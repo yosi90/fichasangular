@@ -233,6 +233,18 @@ describe('DetallesConjuroComponent', () => {
         expect(lateral.textContent).not.toContain('Dados de golpe necesarios');
     });
 
+    it('como aptitud sortílega sin nivel de lanzador fijo (0) no lo enseña', () => {
+        component.sortilega = {
+            ap: { Conjuro: desvioDeRayos(), Nivel_lanzador: 0, Usos_diarios: '3/día', Descripcion: '', Dgs_necesarios: 0, Origen: 'Raza drow' },
+            fuente: 'Eren',
+        };
+        fixture.detectChanges();
+
+        const lateral = elemento().querySelector('.ficha-lateral-tarjeta') as HTMLElement;
+        expect(lateral.textContent).toContain('3/día');
+        expect(lateral.textContent).not.toContain('Nivel de lanzador');
+    });
+
     it('pulsar el manual abre su detalle', () => {
         component.conjuro = desvioDeRayos();
         fixture.detectChanges();

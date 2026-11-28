@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { TipoRol, tipoRolDeConjuro } from 'src/app/services/utils/iconos-rol';
-import { DatoFicha, EtiquetaFicha, unirTipo } from 'src/app/components/detalles/ficha';
+import { DatoFicha, EtiquetaFicha, tieneNivelLanzadorFijo, unirTipo } from 'src/app/components/detalles/ficha';
 import { AptitudSortilega } from 'src/app/interfaces/aptitud-sortilega';
 import { Conjuro } from 'src/app/interfaces/conjuro';
 import { Id_nombre } from 'src/app/interfaces/genericas';
@@ -166,7 +166,8 @@ export class DetallesConjuroComponent {
         if (!this.esSortilega)
             return [];
         return [
-            { etiqueta: 'Nivel de lanzador', valor: this.ap.Nivel_lanzador },
+            // Sin uno fijo (0 o vacío), nada: como en las líneas de la raza, el monstruo y la plantilla.
+            { etiqueta: 'Nivel de lanzador', valor: tieneNivelLanzadorFijo(this.ap.Nivel_lanzador) ? this.ap.Nivel_lanzador : null },
             { etiqueta: 'Usos diarios', valor: this.ap.Usos_diarios },
             { etiqueta: 'Dados de golpe necesarios', valor: tieneNumeroVisible(this.ap.Dgs_necesarios) ? this.ap.Dgs_necesarios : null },
             { etiqueta: 'La obtuvo de', valor: this.ap.Origen !== this.fuente ? this.ap.Origen : null },
