@@ -335,7 +335,7 @@ describe('El reciclaje de un nivel de sustitución (R8, tanda 2)', () => {
         // Lo que dice la API con la ficha de entonces (la raza): la opción, bloqueada con su frase.
         const svc = subir(crearYGuardar(ENANO, GUERRERO, null), ENANO);
         const [hueco] = huecosDeNivelSustitucion(svc, true, [{ idClase: GUERRERO.Id, nivelClase: 1, idNivelSustitucion: 11, faltan: ['Enano'] }]);
-        expect(hueco.opciones[0].motivo).toBe('Al tomar el nivel 1 de guerrero no cumplía: Enano.');
+        expect(hueco.opciones[0].motivo).toBe('Al tomar el nivel 1 de guerrero no cumplía lo que pide el nivel 1 de guerrero enano: Enano.');
         // De otro nivel o de otro juego, no cuenta.
         const [otro] = huecosDeNivelSustitucion(svc, true, [{ idClase: GUERRERO.Id, nivelClase: 2, idNivelSustitucion: 12, faltan: ['Enano'] }]);
         expect(otro.opciones[0].motivo).toBeNull();
@@ -346,7 +346,7 @@ describe('El reciclaje de un nivel de sustitución (R8, tanda 2)', () => {
         motor.setCatalogoClases([conRangosGuerrero, BARBARO, EXPLORADOR, HECHICERO]);
         expect(motor.requisitosDeSustitucionAhora(conRangosGuerrero.Sustituciones![0], 1).cumple).toBeTrue();
         const [conRangosHueco] = huecosDeNivelSustitucion(motor, true);
-        expect(conRangosHueco.opciones[0].motivo).toBe('Al tomar el nivel 1 de guerrero no cumplía: Trepar 2 rangos.');
+        expect(conRangosHueco.opciones[0].motivo).toBe('Al tomar el nivel 1 de guerrero no cumplía lo que pide el nivel 1 de guerrero enano: Trepar 2 rangos.');
         // Sin saber el orden del nivel, solo lo de ahora.
         expect(motor.requisitosDeSustitucionAlTomarlo(conRangosGuerrero.Sustituciones![0], 1, -1)).toBeNull();
     });

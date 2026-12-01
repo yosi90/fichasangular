@@ -4,6 +4,7 @@ import { SustitucionQueNoCumplia } from 'src/app/interfaces/sesiones';
 import type { CambioDeRasgoEnElMotor, FilaDeTablaDeClase, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { conocidoDeLaClase, esConjuroDeLaClase, nivelDelConjuroEnLaClase } from 'src/app/services/nuevo-personaje.service';
 import { sacarPrimero } from './correccion-ficha';
+import { minusculaInicial } from './formato-registros';
 import { textoConSigno } from './equipo-texto';
 import { esLaHabilidad, idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from './habilidad-extra-visible';
 import { nivelDelOrden, origenDeNivelDeClase, ponerNivelDeSustitucion } from './niveles-creacion';
@@ -237,13 +238,15 @@ function opcionDeJuego(motor: NuevoPersonajeService, juego: NivelDeSustitucion, 
 /**
  * Por qué no lo cumplía cuando tomó el nivel original (MJ II, pág. 197), o `null`: lo que dice la API con la ficha de
  * entonces (la raza, el alineamiento, la deidad…) y lo que mira la web con su registro (los rangos y los tipos de dote).
- * «Al tomar el nivel 1 de guerrero no cumplía: Enano.», como la API.
+ * «Al tomar el nivel 1 de guerrero no cumplía lo que pide el nivel 1 de guerrero enano: Enano.», la misma frase que la API.
  */
 function faltabaAlTomarlo(motor: NuevoPersonajeService, juego: NivelDeSustitucion, nivelClase: number, original: NivelOriginal): string | null {
     const deLaApi = original.noCumplia.find((x) => x.idNivelSustitucion === juego.nivel.Id)?.faltan ?? [];
     const enLaWeb = motor.requisitosDeSustitucionAlTomarlo(juego.juego, nivelClase, original.indice);
     const faltan = Array.from(new Set([...deLaApi, ...(enLaWeb && !enLaWeb.cumple ? enLaWeb.faltan : [])]));
-    return faltan.length > 0 ? `Al tomar el nivel ${nivelClase} de ${original.clase.toLowerCase()} no cumplía: ${faltan.join('; ')}.` : null;
+    return faltan.length > 0
+        ? `Al tomar el nivel ${nivelClase} de ${original.clase.toLowerCase()} no cumplía lo que pide el nivel ${nivelClase} de ${minusculaInicial(juego.juego.Nombre)}: ${faltan.join('; ')}.`
+        : null;
 }
 
 // --- Lo que cambia -------------------------------------------------------------------------------------------------------
