@@ -65,7 +65,7 @@ import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase } from './utils/clase-elegibilidad';
 import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConCuentaComo, evaluarElegibilidadDote, nivelLanzadorMaximoDeSortilegas } from './utils/dote-elegibilidad';
 import { esDoteSuspendida } from './utils/dote-mapper';
-import { ClaseConNivel, HabilidadParaPrerrequisitos, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
+import { ClaseConNivel, HabilidadParaPrerrequisitos, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
 import { ClaveHabilidad, claveDeHabilidad, claveHabilidad, clavesDeReferenciaGuardada } from './utils/habilidad-clave';
 import { CapacidadEsencia, Chakra, FormacionIncarnumDto, Fusion, PersonajeIncarnum } from '../interfaces/incarnum';
@@ -8336,12 +8336,8 @@ export class NuevoPersonajeService {
         if (indice < 0 || indice >= orden.length || this.ordenConocidoNiveles[indice] === false)
             return null;
         const elecciones = orden.slice(indice).flatMap((n) => n?.elecciones ?? []);
-        const dotes = [...(this.personajeCreacion?.DotesContextuales ?? [])];
-        elecciones.filter((e) => e.tipo === 'dote').forEach((e) => {
-            const i = dotes.findIndex((d) => toInt(d?.Dote?.Id) === toInt(e.idElemento) && mismoExtra(d?.Contexto?.Id_extra, e.idExtra));
-            if (i >= 0)
-                dotes.splice(i, 1);
-        });
+        const dotes = sinLasDotesDe(this.personajeCreacion?.DotesContextuales ?? [], elecciones,
+            (d) => ({ id: d?.Dote?.Id, idExtra: d?.Contexto?.Id_extra }));
         const contexto = this.contextoRequisitosSustitucion();
         return evaluarRequisitosDeSustitucion(juego, nivelClase, {
             ...contexto,
@@ -12676,12 +12672,7 @@ export class NuevoPersonajeService {
         };
         const ataqueAhora = (contexto.nivelesClase ?? []).reduce((acc, c) => acc + ataqueDe(toInt(c.id), toInt(c.nivel)), 0);
         const ataqueEntonces = Array.from(hasta.entries()).reduce((acc, [id, nivel]) => acc + ataqueDe(id, nivel), 0);
-        const dotes = [...(contexto.dotes ?? [])];
-        elecciones.filter((e) => e.tipo === 'dote').forEach((e) => {
-            const i = dotes.findIndex((d) => toInt(d.id) === toInt(e.idElemento) && mismoExtra(d.idExtra, e.idExtra));
-            if (i >= 0)
-                dotes.splice(i, 1);
-        });
+        const dotes = sinLasDotesDe(contexto.dotes ?? [], elecciones, (d) => ({ id: d.id, idExtra: d.idExtra }));
         const habilidades = sinLosRangosDe(contexto.habilidades ?? [], elecciones);
         return {
             ...contexto,

@@ -366,6 +366,24 @@ export function sinLosRangosDe<T extends Pick<HabilidadParaPrerrequisitos, 'id' 
     return salida;
 }
 
+/**
+ * Las dotes sin las que eligió en esas elecciones de nivel (las `dote` de su registro; una por elección, la primera con ese
+ * id y ese extra): lo que tenía antes de esos niveles, como `sinLosRangosDe`. [clave] da el id y el extra de cada dote.
+ */
+export function sinLasDotesDe<T>(dotes: readonly T[], elecciones: ReadonlyArray<{ tipo?: string; idElemento?: number | null; idExtra?: number | null; }>,
+    clave: (dote: T) => { id: unknown; idExtra: unknown; }): T[] {
+    const salida = [...(dotes ?? [])];
+    elecciones.filter((e) => e.tipo === 'dote').forEach((e) => {
+        const i = salida.findIndex((d) => {
+            const { id, idExtra } = clave(d);
+            return toInt(id) === toInt(e.idElemento) && mismoExtra(idExtra, e.idExtra);
+        });
+        if (i >= 0)
+            salida.splice(i, 1);
+    });
+    return salida;
+}
+
 function idHabilidadPedida(pedido: Record<string, any>): number {
     return ['Id_habilidad', 'id_habilidad', 'IdHabilidad', 'idHabilidad', 'Id', 'id', 'i']
         .map((clave) => toNumber(pedido?.[clave]))
