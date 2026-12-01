@@ -25,7 +25,7 @@ import { Conjuro } from 'src/app/interfaces/conjuro';
 import { EscuelaConjuros } from 'src/app/interfaces/escuela-conjuros';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
-import { ExperienciaPersonaje, NivelPerdido, SesionPersonaje, TipoDeMascota } from 'src/app/interfaces/sesiones';
+import { ExperienciaPersonaje, NivelPerdido, SesionPersonaje, SustitucionQueNoCumplia, TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { CampanaService } from 'src/app/services/campana.service';
 import { DisciplinaConjurosService } from 'src/app/services/disciplina-conjuros.service';
 import { EnemigoPredilectoService } from 'src/app/services/enemigo-predilecto.service';
@@ -49,6 +49,7 @@ import { ofreceHomebrewALaFicha } from 'src/app/services/utils/politica-campana'
 import {
     analizarElNivelParaReciclar,
     aplicarReciclajeAlMotor,
+    aprendiblesDelNivel,
     aptitudesDelReciclaje,
     cantidadesDeRangos,
     ClaseConConocidos,
@@ -92,6 +93,7 @@ import {
 import {
     CambioDeRangosDelNivel, ConocidosDeMas, destinosDelTraspaso, HabilidadDelNivel, habilidadesParaLosPuntos, huecoDeLaDoteDelNivel, HuecoDeNivelSustitucion,
     huecosDeNivelSustitucion, motivoDelPlan, OpcionDeNivelReciclable, PlanNivelSustitucion, RefHabilidadDelNivel, textoDePg,
+    EnemigoDelNivel,
 } from 'src/app/services/utils/reciclaje-nivel-sustitucion';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import { cambiosDeLasMascotas, sinLoQueYaNoDaLaMascota } from 'src/app/services/utils/mascota-al-dia';
@@ -170,6 +172,8 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     entrada: PersonajeCreateRequestDto | null = null;
     /** Los niveles que ha perdido (fase 7): un nivel perdido de otra clase cierra al paladín y al monje (MJ pág. 55). */
     private nivelesPerdidos: NivelPerdido[] = [];
+    /** Los niveles de sustitución que no cumplía al tomar cada nivel (de la API): el reciclaje de un nivel los bloquea. */
+    private sustitucionesQueNoCumplia: SustitucionQueNoCumplia[] = [];
     sesion: SesionPersonaje | null = null;
     experiencia: ExperienciaPersonaje | null = null;
     clases: ClaseDelNivel[] = [];
@@ -238,6 +242,14 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     nivelesReciclables: HuecoDeNivelSustitucion[] = [];
     nivelElegido: HuecoDeNivelSustitucion | null = null;
     planNivel: PlanNivelSustitucion | null = null;
+    /** Los conocidos que aprende en el nivel reciclado: por grupo de `aprendibles`, uno por hueco (`null`, sin elegir). */
+    aprendidosDelNivel: Array<Array<number | null>> = [];
+    /** Las elecciones de enemigo predilecto que pierde (el enemigo de cada una) o que gana, en el nivel reciclado. */
+    enemigosQuitaDelNivel: Array<number | null> = [];
+    enemigosPoneDelNivel: Array<number | null> = [];
+    /** Los enemigos que tiene (con sus elecciones) y el catálogo, para el nivel reciclado. */
+    enemigosQueTiene: Array<EnemigoDelNivel & { veces: number; }> = [];
+    enemigosDelCatalogo: EnemigoDelNivel[] = [];
     /** Las habilidades en las que se reparte la diferencia de puntos del nivel, y los rangos elegidos en cada una. */
     habilidadesDelNivel: HabilidadDelNivel[] = [];
     rangosDelNivel: Record<string, number> = {};
@@ -333,8 +345,9 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
             });
             if (!leida)
                 return;
-            const { sesion, entrada, pj, nivelesPerdidos } = leida.cargada;
+            const { sesion, entrada, pj, nivelesPerdidos, sustitucionesQueNoCumplia } = leida.cargada;
             this.nivelesPerdidos = nivelesPerdidos ?? [];
+            this.sustitucionesQueNoCumplia = sustitucionesQueNoCumplia ?? [];
             this.sesion = sesion;
             this.entrada = entrada;
             this.pj = pj;
@@ -473,7 +486,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         this.catalogosMascotas = await this.catalogosDeMascotas();
         this.mascotasReciclables = huecosDeMascota(this.svc, this.entrada, this.catalogosMascotas);
         this.dotesReciclables = dotesParaReciclar(this.svc, this.rasgosReciclables);
-        this.nivelesReciclables = huecosDeNivelSustitucion(this.svc, this.permiteNivelesSustitucion);
+        this.nivelesReciclables = huecosDeNivelSustitucion(this.svc, this.permiteNivelesSustitucion, this.sustitucionesQueNoCumplia);
         const idiomas = idiomasParaReciclar(this.svc, this.entrada, this.conHomebrew);
         this.idiomasReciclables = idiomas.quitables;
         this.idiomasAprendibles = idiomas.aprendibles;
@@ -874,6 +887,9 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
 
     private limpiarPlanNivel(): void {
         this.planNivel = null;
+        this.aprendidosDelNivel = [];
+        this.enemigosQuitaDelNivel = [];
+        this.enemigosPoneDelNivel = [];
         this.habilidadesDelNivel = [];
         this.rangosDelNivel = {};
         this.traspasoOrigen = this.traspasoDestino = null;
@@ -892,9 +908,21 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
             return;
         this.limpiarPlanNivel();
         const analisis = analizarElNivelParaReciclar(this.svc, this.entrada, hueco, opcion, this.nivelDeAntes);
-        const plan: PlanNivelSustitucion = { tipo: 'nivel_sustitucion', hueco, pone: opcion, analisis, doteElegida: null, rangos: [], traspaso: null, olvidados: [] };
+        const plan: PlanNivelSustitucion = {
+            tipo: 'nivel_sustitucion', hueco, pone: opcion, analisis, doteElegida: null, rangos: [], traspaso: null, olvidados: [],
+            aprendibles: analisis.motivo ? [] : aprendiblesDelNivel(this.svc, this.entrada, hueco, analisis, this.conHomebrew), aprendidos: [],
+            enemigos: { quita: [], pone: [] },
+        };
         this.habilidadesDelNivel = analisis.motivo ? [] : habilidadesParaLosPuntos(this.svc, this.entrada, hueco, opcion, analisis.puntos, this.nivelDeAntes);
+        this.aprendidosDelNivel = plan.aprendibles.map((g) => Array.from({ length: Math.min(g.cantidad, g.candidatos.length) }, () => null));
+        this.enemigosQuitaDelNivel = Array.from({ length: Math.max(0, -analisis.enemigos) }, () => null);
+        this.enemigosPoneDelNivel = Array.from({ length: Math.max(0, analisis.enemigos) }, () => null);
+        this.enemigosQueTiene = this.svc.getEnemigosPredilectos().map((e) => ({ id: e.id, nombre: e.nombre, veces: e.veces }));
         this.planNivel = plan;
+        if (!analisis.motivo && analisis.enemigos > 0)
+            this.enemigosDelCatalogo = ((await catalogosDelNivel(this.motor, this.escuelaSvc, this.disciplinaSvc, this.enemigoSvc, this.especialSvc).enemigos()) ?? [])
+                .map((e: any) => ({ id: toInt(e?.Id), nombre: `${e?.Nombre ?? ''}` })).filter((e) => e.id > 0)
+                .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
         const dote = analisis.doteAElegir;
         if (analisis.motivo || !dote)
             return;
@@ -1015,7 +1043,30 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
                 rangos: toInt(this.traspasoRangos),
             }
             : null;
-        return { ...this.planNivel, rangos: this.rangosElegidos(), traspaso };
+        const aprendidos = this.planNivel.aprendibles.flatMap((g, i) => (this.aprendidosDelNivel[i] ?? [])
+            .map((id) => g.candidatos.find((c) => c.idConjuro === toInt(id)))
+            .filter((c): c is NonNullable<typeof c> => !!c));
+        const deLaLista = (ids: Array<number | null>, lista: EnemigoDelNivel[]) => ids
+            .map((id) => lista.find((e) => e.id === toInt(id))).filter((e): e is EnemigoDelNivel => !!e).map((e) => ({ id: e.id, nombre: e.nombre }));
+        const enemigos = { quita: deLaLista(this.enemigosQuitaDelNivel, this.enemigosQueTiene), pone: deLaLista(this.enemigosPoneDelNivel, this.enemigosDelCatalogo) };
+        return { ...this.planNivel, rangos: this.rangosElegidos(), traspaso, aprendidos, enemigos };
+    }
+
+    /** Para los `*ngFor` de los desplegables de un hueco cada uno (`aprendidosDelNivel`, los enemigos): por su posición. */
+    readonly porIndice = (i: number) => i;
+
+    /** Los enemigos que puede elegir para perder la elección `i`: los que tiene, sin pasar de las elecciones de cada uno. */
+    enemigosParaQuitar(i: number): Array<EnemigoDelNivel & { veces: number; motivo: string | null; }> {
+        return this.enemigosQueTiene.map((e) => {
+            const otras = this.enemigosQuitaDelNivel.filter((id, j) => j !== i && toInt(id) === e.id).length;
+            return { ...e, motivo: otras >= e.veces ? 'Ya pierde todas sus elecciones.' : null };
+        });
+    }
+
+    /** Los puntos de habilidad de más del nivel nuevo que no reparte (se pierden). */
+    private get puntosSinGastarDelNivel(): number {
+        const puntos = this.planNivel?.analisis.puntos ?? 0;
+        return puntos > 0 ? Math.max(0, puntos - this.repartidoDelNivel) : 0;
     }
 
     /** El plan del nivel, completo; `null` si falta algo. */
@@ -1081,6 +1132,18 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         if (this.empezada || !this.puedeConfirmarReciclaje)
             return;
         const plan = this.planElegido();
+        // Los puntos de más que no gasta se pierden (MJ II, pág. 197: se gastan de inmediato): se avisa antes.
+        const sinGastar = plan?.tipo === 'nivel_sustitucion' ? this.puntosSinGastarDelNivel : 0;
+        if (sinGastar > 0) {
+            const r = await Swal.fire({
+                icon: 'warning', title: `${sinGastar === 1 ? 'Se pierde 1 punto' : `Se pierden ${sinGastar} puntos`} de habilidad`,
+                text: `El nivel nuevo da ${plan!.tipo === 'nivel_sustitucion' ? plan!.analisis.puntos : 0} puntos más y el reparto gasta ${this.repartidoDelNivel}: los que no gastes ahora no se pueden gastar después.`,
+                showCancelButton: true, confirmButtonText: 'Seguir sin gastarlos', cancelButtonText: 'Volver al reparto',
+                target: document.body, heightAuto: false, scrollbarPadding: false,
+            });
+            if (!r.isConfirmed)
+                return;
+        }
         if (plan) {
             if (!aplicarReciclajeAlMotor(this.svc, plan)) {
                 await avisarPaso('No se puede reciclar', 'Lo elegido ya no vale con el personaje de ahora. Elige otra cosa.');

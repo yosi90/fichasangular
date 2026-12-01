@@ -65,7 +65,7 @@ import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase } from './utils/clase-elegibilidad';
 import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConCuentaComo, evaluarElegibilidadDote, nivelLanzadorMaximoDeSortilegas } from './utils/dote-elegibilidad';
 import { esDoteSuspendida } from './utils/dote-mapper';
-import { ClaseConNivel, HabilidadParaPrerrequisitos } from './utils/prerrequisitos-evaluacion';
+import { ClaseConNivel, HabilidadParaPrerrequisitos, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
 import { ClaveHabilidad, claveDeHabilidad, claveHabilidad, clavesDeReferenciaGuardada } from './utils/habilidad-clave';
 import { CapacidadEsencia, Chakra, FormacionIncarnumDto, Fusion, PersonajeIncarnum } from '../interfaces/incarnum';
@@ -4134,6 +4134,26 @@ export class NuevoPersonajeService {
             { Id: id, Nombre: nombre }
         );
         return true;
+    }
+
+    /**
+     * Quita una elección de enemigo predilecto de ese enemigo (su +2; sin más, el enemigo): la que pierde un nivel de
+     * sustitución reciclado (el explorador elfo de 10.º). `false` si no lo tiene.
+     */
+    quitarSeleccionEnemigoPredilecto(idEnemigo: number): boolean {
+        const actuales = this.getEnemigosPredilectos();
+        const enemigo = actuales.find((e) => e.id === toInt(idEnemigo));
+        if (!enemigo)
+            return false;
+        enemigo.veces = Math.max(0, enemigo.veces - 1);
+        enemigo.bono = Math.max(0, enemigo.bono - 2);
+        this.personajeCreacion.enemigosPredilectos = actuales.filter((e) => e.veces > 0);
+        return true;
+    }
+
+    /** Si una aptitud de clase es una elección de enemigo predilecto (por su nombre, como al subir de nivel). */
+    esAptitudDeEnemigoPredilecto(nombre: string): boolean {
+        return this.esEspecialEnemigoPredilecto({ Especial: { Nombre: nombre } } as unknown as ClaseEspecialNivel);
     }
 
     mergeEnemigoPredilectoSeleccion(
@@ -8304,6 +8324,32 @@ export class NuevoPersonajeService {
         return evaluarRequisitosDeSustitucion(juego, nivelClase, this.contextoRequisitosSustitucion());
     }
 
+    /**
+     * Los requisitos de un juego para el nivel `nivelClase` de su clase con lo que tenía al tomar el nivel `indice` de su
+     * registro (`Orden_niveles`), a punto de tomarlo: el reciclaje de un nivel los pide ahora y cuando eligió el nivel
+     * original (MJ II, pág. 197). Desde lo de ahora, sin lo que llegó en ese nivel y los siguientes según su registro: sus
+     * rangos y sus dotes (los tipos de dote). Lo que no está en el registro (la raza, el alineamiento, la deidad) lo mira la
+     * API con la ficha de entonces (`sustitucionesQueNoCumplia` de la sesión). `null` si no se sabe el orden de ese nivel.
+     */
+    requisitosDeSustitucionAlTomarlo(juego: SustitucionDetalle, nivelClase: number, indice: number): EvaluacionRequisitosSustitucion | null {
+        const orden = this.personajeCreacion?.Orden_niveles ?? [];
+        if (indice < 0 || indice >= orden.length || this.ordenConocidoNiveles[indice] === false)
+            return null;
+        const elecciones = orden.slice(indice).flatMap((n) => n?.elecciones ?? []);
+        const dotes = [...(this.personajeCreacion?.DotesContextuales ?? [])];
+        elecciones.filter((e) => e.tipo === 'dote').forEach((e) => {
+            const i = dotes.findIndex((d) => toInt(d?.Dote?.Id) === toInt(e.idElemento) && mismoExtra(d?.Contexto?.Id_extra, e.idExtra));
+            if (i >= 0)
+                dotes.splice(i, 1);
+        });
+        const contexto = this.contextoRequisitosSustitucion();
+        return evaluarRequisitosDeSustitucion(juego, nivelClase, {
+            ...contexto,
+            habilidades: sinLosRangosDe(contexto.habilidades, elecciones),
+            tiposDeDote: this.tiposDeDoteDe(dotes),
+        });
+    }
+
     /** El nivel de la clase en que está ahora (su entrada del desglose), 0 si no la tiene. */
     nivelActualDeLaClase(clase: Clase | null | undefined): number {
         return this.obtenerNivelActualClase(clase?.Nombre ?? '');
@@ -8361,9 +8407,6 @@ export class NuevoPersonajeService {
     /** Lo que miran los requisitos de un juego (`evaluarRequisitosDeSustitucion`), con lo que tiene ahora. */
     private contextoRequisitosSustitucion(): ContextoRequisitosSustitucion {
         const alineamiento = `${this.personajeCreacion?.Alineamiento ?? ''}`;
-        const tiposDeDote = (this.personajeCreacion?.DotesContextuales ?? [])
-            .flatMap((d) => (this.doteDelCatalogo(toNumber(d?.Dote?.Id))?.Tipos ?? (d?.Dote as any)?.Tipos ?? []) as any[])
-            .map((t: any) => ({ id: toInt(t?.Id) > 0 ? toInt(t?.Id) : null, nombre: `${t?.Nombre ?? ''}` }));
         const escuela = `${this.personajeCreacion?.Escuela_especialista?.Nombre ?? ''}`.trim();
         return {
             identidad: this.identidadPrerrequisitosActual(),
@@ -8371,9 +8414,16 @@ export class NuevoPersonajeService {
             genero: `${this.personajeCreacion?.Genero ?? ''}`,
             deidad: this.deidadParaPrerrequisitos(),
             habilidades: this.habilidadesParaPrerrequisitos(),
-            tiposDeDote,
+            tiposDeDote: this.tiposDeDoteDe(this.personajeCreacion?.DotesContextuales ?? []),
             escuelaEspecialista: escuela.length > 0 ? { id: this.resolverIdEscuelaPorNombre(escuela), nombre: escuela } : null,
         };
+    }
+
+    /** Los tipos de esas dotes (para `tipo_dote`), del catálogo o de la propia dote. */
+    private tiposDeDoteDe(dotes: ReadonlyArray<DoteContextual>): ContextoRequisitosSustitucion['tiposDeDote'] {
+        return dotes
+            .flatMap((d) => (this.doteDelCatalogo(toNumber(d?.Dote?.Id))?.Tipos ?? (d?.Dote as any)?.Tipos ?? []) as any[])
+            .map((t: any) => ({ id: toInt(t?.Id) > 0 ? toInt(t?.Id) : null, nombre: `${t?.Nombre ?? ''}` }));
     }
 
     /**
@@ -12632,12 +12682,7 @@ export class NuevoPersonajeService {
             if (i >= 0)
                 dotes.splice(i, 1);
         });
-        const habilidades = (contexto.habilidades ?? []).map((h) => ({ ...h }));
-        elecciones.filter((e) => e.tipo === 'rangos').forEach((e) => {
-            const h = habilidades.find((x) => toInt(x.id) === toInt(e.idElemento) && mismoExtra(x.idExtra, e.idExtra));
-            if (h)
-                h.rangos = Math.max(0, toNumber(h.rangos) - toInt(e.valor));
-        });
+        const habilidades = sinLosRangosDe(contexto.habilidades ?? [], elecciones);
         return {
             ...contexto,
             caracteristicas: caracteristicas as DoteEvaluacionContexto['caracteristicas'],

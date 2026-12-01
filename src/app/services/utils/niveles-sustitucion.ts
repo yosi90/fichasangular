@@ -431,6 +431,8 @@ export interface EvaluacionRequisitosSustitucion {
     cumple: boolean;
     /** «No cumple: …» de cada requisito o grupo que no cumple, y lo que no se ha podido comprobar por falta de datos. */
     motivos: string[];
+    /** Lo mismo sin «No cumple:»: la frase de cada requisito o grupo que no cumple, y lo que no se ha podido comprobar. */
+    faltan: string[];
     /** Lo que nadie puede comprobar (D6): se deja elegir con el aviso. */
     avisos: string[];
 }
@@ -511,7 +513,10 @@ export function evaluarRequisitosDeSustitucion(juego: SustitucionDetalle, nivelC
         });
     motivos.cerrarGrupos();
     const fallos = Array.from(new Set([...motivos.fail, ...motivos.unknown]));
-    return { cumple: fallos.length < 1, motivos: fallos, avisos: Array.from(new Set(motivos.avisos)) };
+    return {
+        cumple: fallos.length < 1, motivos: fallos, faltan: Array.from(new Set([...motivos.frasesFail, ...motivos.unknown])),
+        avisos: Array.from(new Set(motivos.avisos)),
+    };
 }
 
 // --- Los textos ---------------------------------------------------------------------------------------------------------

@@ -39,6 +39,7 @@ import {
     MascotaPerdida,
     TIPOS_DE_MASCOTA,
     TipoDeMascota,
+    SustitucionQueNoCumplia,
 } from 'src/app/interfaces/sesiones';
 import { environment } from 'src/environments/environment';
 import { AppToastService } from './app-toast.service';
@@ -88,6 +89,16 @@ export function leerCostesDeLasMascotas(valor: unknown): CosteDeLaMascota[] {
                 idClase: toInt(t?.idClase), clase: `${t?.clase ?? ''}`.trim(), nivel: toInt(t?.nivel), px: toInt(t?.px),
             })),
         }));
+}
+
+/** `sustitucionesQueNoCumplia` de `GET …/sesiones/{numero}` (contrato, «El reciclaje», `nivel_sustitucion`); sin ella, vacía. */
+export function leerSustitucionesQueNoCumplia(crudo: unknown): SustitucionQueNoCumplia[] {
+    return (Array.isArray(crudo) ? crudo : [])
+        .map((x: any) => ({
+            idClase: toInt(x?.idClase), nivelClase: toInt(x?.nivelClase), idNivelSustitucion: toInt(x?.idNivelSustitucion),
+            faltan: (Array.isArray(x?.faltan) ? x.faltan : []).map((f: unknown) => `${f ?? ''}`.trim()).filter((f: string) => f.length > 0),
+        }))
+        .filter((x) => x.idClase > 0 && x.nivelClase > 0 && x.idNivelSustitucion > 0);
 }
 
 /** `mascotasPerdidas` de `GET …/sesiones/{numero}` (contrato, «La mascota fuera del reciclaje»); sin ella, vacía. */
@@ -284,6 +295,7 @@ export class SesionesService {
             })),
             mascotasPerdidas: leerMascotasPerdidas(respuesta?.mascotasPerdidas),
             mascotas: leerCostesDeLasMascotas(respuesta?.mascotas),
+            sustitucionesQueNoCumplia: leerSustitucionesQueNoCumplia(respuesta?.sustitucionesQueNoCumplia),
         };
     }
 

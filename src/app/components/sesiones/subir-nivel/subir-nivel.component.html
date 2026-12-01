@@ -294,6 +294,46 @@
                                         </label>
                                     </div>
                                 </ng-container>
+
+                                <!-- Los conocidos que faltan: los aprende ya (MJ II, pág. 197) -->
+                                <ng-container *ngFor="let grupo of p.aprendibles; let gi = index">
+                                    <h3 class="subida__seccion">Conocidos que aprende{{grupo.nivelConjuro === null ? '' : ' de nivel ' + grupo.nivelConjuro}} ({{grupo.cantidad}})</h3>
+                                    <p *ngIf="grupo.candidatos.length < grupo.cantidad" class="subida__nota">De su lista solo le quedan {{grupo.candidatos.length}} sin conocer.</p>
+                                    <div class="subida__campos">
+                                        <label *ngFor="let hueco of aprendidosDelNivel[gi]; let si = index; trackBy: porIndice" class="subida__campo">Aprender
+                                            <select [(ngModel)]="aprendidosDelNivel[gi][si]" [name]="'aprendeNivel' + gi + '-' + si">
+                                                <option [ngValue]="null">—</option>
+                                                <option *ngFor="let c of grupo.candidatos" [ngValue]="c.idConjuro">{{c.nombre}}{{grupo.nivelConjuro === null ? ' (nivel ' + c.nivel + ')' : ''}}</option>
+                                            </select>
+                                        </label>
+                                    </div>
+                                </ng-container>
+
+                                <!-- Las elecciones de enemigo predilecto que pierde o gana (el explorador elfo de 10.º) -->
+                                <ng-container *ngIf="p.analisis.enemigos < 0">
+                                    <h3 class="subida__seccion">Enemigo predilecto que pierde ({{-p.analisis.enemigos}})</h3>
+                                    <p class="subida__nota">Pierde el +2 de una elección; si el enemigo solo tenía esa, deja de ser predilecto.</p>
+                                    <div class="subida__campos">
+                                        <label *ngFor="let hueco of enemigosQuitaDelNivel; let i = index; trackBy: porIndice" class="subida__campo">Enemigo
+                                            <select [(ngModel)]="enemigosQuitaDelNivel[i]" [name]="'enemigoQuita' + i">
+                                                <option [ngValue]="null">—</option>
+                                                <option *ngFor="let e of enemigosParaQuitar(i)" [ngValue]="e.id" [disabled]="!!e.motivo">{{e.nombre}} (+{{e.veces * 2}}){{e.motivo ? ' — ' + e.motivo : ''}}</option>
+                                            </select>
+                                        </label>
+                                    </div>
+                                </ng-container>
+                                <ng-container *ngIf="p.analisis.enemigos > 0">
+                                    <h3 class="subida__seccion">Enemigo predilecto que gana ({{p.analisis.enemigos}})</h3>
+                                    <p class="subida__nota">Uno nuevo, o +2 a uno que ya tiene.</p>
+                                    <div class="subida__campos">
+                                        <label *ngFor="let hueco of enemigosPoneDelNivel; let i = index; trackBy: porIndice" class="subida__campo">Enemigo
+                                            <select [(ngModel)]="enemigosPoneDelNivel[i]" [name]="'enemigoPone' + i">
+                                                <option [ngValue]="null">—</option>
+                                                <option *ngFor="let e of enemigosDelCatalogo" [ngValue]="e.id">{{e.nombre}}</option>
+                                            </select>
+                                        </label>
+                                    </div>
+                                </ng-container>
                                 <p *ngIf="motivoDelNivel as m" class="subida__fila-motivo" role="status">{{m}}</p>
                             </ng-template>
                         </ng-container>

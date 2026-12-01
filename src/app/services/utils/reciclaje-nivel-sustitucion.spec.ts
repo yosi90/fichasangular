@@ -2,19 +2,21 @@ import { NuevoPersonajeService } from '../nuevo-personaje.service';
 import { PersonajeService } from '../personaje.service';
 import { normalizeClase } from '../clase.service';
 import { Clase } from '../../interfaces/clase';
+import { Conjuro } from '../../interfaces/conjuro';
 import { Personaje } from '../../interfaces/personaje';
 import { PersonajeCreateRequestDto } from '../../interfaces/personajes-api';
 import { Raza } from '../../interfaces/raza';
 import { TipoCriatura } from '../../interfaces/tipo_criatura';
 import { claveHabilidad } from './habilidad-clave';
 import { toInt } from './normalizacion';
-import { analizarElNivelParaReciclar, fichaConElReciclaje, reciclajeDelPlan } from './reciclaje';
+import { analizarElNivelParaReciclar, aprendiblesDelNivel, fichaConElReciclaje, reciclajeDelPlan } from './reciclaje';
 import {
     aplicarNivelSustitucionAlMotor, destinosDelTraspaso, habilidadesParaLosPuntos, HuecoDeNivelSustitucion, huecosDeNivelSustitucion, motivoDelPlan,
     OpcionDeNivelReciclable, PlanNivelSustitucion,
 } from './reciclaje-nivel-sustitucion';
 import {
-    barbaroConSustitucionApi, guerreroConSustitucionApi, ID_DOTE_ADICIONAL, ID_FIRMEZA_ENANA, ID_FURIA, ID_FURIA_DE_LA_MONTANA,
+    barbaroConSustitucionApi, exploradorConSustitucionApi, guerreroConSustitucionApi, ID_DOTE_ADICIONAL, ID_FIRMEZA_ENANA, ID_FURIA,
+    ID_FURIA_DE_LA_MONTANA,
 } from 'src/testing/sustituciones-api';
 
 // El reciclaje de un nivel de sustitución en la web (R8, segunda tanda; contrato: personajes.md, «El reciclaje»,
@@ -60,37 +62,104 @@ const HABILIDADES = [
 
 const GUERRERO: Clase = normalizeClase({ Nivel_max_claseo: 20, ...guerreroConSustitucionApi() });
 const BARBARO: Clase = normalizeClase({ Nivel_max_claseo: 20, ...barbaroConSustitucionApi() });
+/** El explorador de las pruebas, con todas sus filas hasta 15.º (las que no traen nada, vacías) para crearlo nivel a nivel. */
+function exploradorCompletoApi(): any {
+    const e = exploradorConSustitucionApi();
+    const filas = new Map<number, any>(e.Desglose_niveles.map((f: any) => [f.Nivel, f]));
+    e.Desglose_niveles = Array.from({ length: 15 }, (_, i) => filas.get(i + 1) ?? {
+        Nivel: i + 1, Ataque_base: `+${i + 1}`, Salvaciones: { Fortaleza: '+2', Reflejos: '+2', Voluntad: '+0' }, Especiales: [], Dotes: [],
+        Conjuros_diarios: {}, Conjuros_conocidos_nivel_a_nivel: {}, Conjuros_conocidos_total: 0,
+    });
+    return e;
+}
+const EXPLORADOR: Clase = normalizeClase({ Nivel_max_claseo: 20, ...exploradorCompletoApi() });
+
+/** El guerrero cuyo juego enano pide además 2 rangos de Trepar (un requisito que mira la web: el de rangos). */
+function guerreroConRangosApi(): any {
+    const g = guerreroConSustitucionApi();
+    g.Sustituciones[0].Prerrequisitos.push({
+        Tipo: 'habilidad', Nivel: null, Opcional: 0, Elemento: { Id: 10, Nombre: 'Trepar' }, Extra: null, Cantidad: 2, Texto: null,
+        Frase: 'Trepar 2 rangos', Comprueba_la_api: false,
+    });
+    return g;
+}
+
+const diarios = (...valores: number[]) => Object.fromEntries(Array.from({ length: 10 }, (_, n) => [`Nivel_${n}`, valores[n] ?? -1]));
+const ID_HECHICERO = 9;
+
+/** El hechicero con su tabla de conocidos (4 y 2 en 1.º) y el juego «Hechicero enano», con un conocido de nivel 1 menos. */
+function hechiceroConSustitucionApi(): any {
+    return {
+        Id: ID_HECHICERO, Nombre: 'Hechicero', Tipo_dado: { Id: 1, Nombre: 'd4' }, Puntos_habilidad: { Id: 2, Valor: 2 },
+        Mod_salv_conjuros: 'Carisma', Habilidades: { Base: [], Custom: [] },
+        Competencias: { Armas: [], Armaduras: [], Grupos_arma: [], Grupos_armadura: [] },
+        Conjuros: { Arcanos: true, Lanzamiento_espontaneo: true, Conocidos_nivel_a_nivel: true, Listado: [] },
+        Desglose_niveles: [{
+            Nivel: 1, Ataque_base: '+0', Salvaciones: { Fortaleza: '+0', Reflejos: '+0', Voluntad: '+2' }, Especiales: [], Dotes: [],
+            Conjuros_diarios: diarios(5, 3), Conjuros_conocidos_nivel_a_nivel: diarios(4, 2), Conjuros_conocidos_total: 0,
+        }],
+        Oficial: true,
+        Sustituciones: [{
+            Id: 4, Nombre: 'Hechicero enano', Nombre_original: 'Dwarf sorcerer', Traducido: true, Familia: 'racial',
+            Titulo: 'Niveles de sustitución racial del hechicero enano', Clase: { Id: ID_HECHICERO, Nombre: 'Hechicero' },
+            Tipo_dado: null, Puntos_habilidad: null, Retroactivo: false, Descripcion: '', Manual: { Id: 40, Nombre: 'Races of Stone', Pagina: 147 },
+            Oficial: true, Prerrequisitos: [], Habilidades: [],
+            Niveles: [{
+                Id: 41, Nivel: 1, Ajustes: { Ataque_base: 0, Fortaleza: 0, Reflejos: 0, Voluntad: 0 }, Descripcion: '', Especiales: [], Dotes: [],
+                Quita: [{ Tipo: 'conjuros_conocidos', Elemento: null, Id_extra: null, Extra: null, Nivel_conjuro: 1, Cantidad: 1, Alcance: 'desde', Aplaza_a_nivel: null }],
+                Conjuros: [],
+            }],
+        }],
+    };
+}
+const HECHICERO: Clase = normalizeClase({ Nivel_max_claseo: 20, ...hechiceroConSustitucionApi() });
+
+function conjuro(id: number, nombre: string, nivel: number): Conjuro {
+    return {
+        Id: id, Nombre: nombre, Arcano: true, Divino: false, Psionico: false, Escuela: { Id: 0, Nombre: 'Universal' },
+        Disciplina: { Id: 0, Nombre: '' }, Descriptores: [], Nivel_dominio: [], Nivel_disciplinas: [], Oficial: true,
+        Nivel_clase: [{ Id_clase: ID_HECHICERO, Clase: 'Hechicero', Nivel: nivel, Espontaneo: false }],
+    } as unknown as Conjuro;
+}
+const CONJUROS = [conjuro(211, 'Proyectil mágico', 1), conjuro(212, 'Escudo', 1), conjuro(213, 'Dormir', 1)];
 const ENANO = crearRaza(2, 'Enano');
 const HUMANO = crearRaza(1, 'Humano');
 
 function catalogos(svc: NuevoPersonajeService): NuevoPersonajeService {
     svc.setCatalogoTiposCriatura([TIPO]);
     svc.setCatalogoHabilidades(HABILIDADES as any);
-    svc.setCatalogoClases([GUERRERO, BARBARO]);
+    svc.setCatalogoClases([GUERRERO, BARBARO, EXPLORADOR, HECHICERO]);
     svc.setCatalogoDotes([]);
-    svc.setCatalogoConjuros([]);
+    svc.setCatalogoConjuros(CONJUROS);
     return svc;
 }
 
-/** Crea el personaje de 1.er nivel de `clase` (de sustitución con `idNivelSustitucion`) y lo guarda: la ficha de la API. */
-function crearYGuardar(raza: Raza, clase: Clase, idNivelSustitucion: number | null)
+/**
+ * Crea el personaje de `clase` (de sustitución con `idNivelSustitucion` en el 1.º; con `opciones.niveles`, más niveles,
+ * con los de `opciones.sustituciones` por nivel de clase) y lo guarda: la ficha de la API. Antes de guardar, `preparar`.
+ */
+function crearYGuardar(raza: Raza, clase: Clase, idNivelSustitucion: number | null,
+    opciones: { niveles?: number; sustituciones?: Record<number, number>; preparar?: (svc: NuevoPersonajeService) => void; } = {})
     : { entrada: PersonajeCreateRequestDto; personaje: Personaje; } {
     const svc = catalogos(new NuevoPersonajeService());
     svc.seleccionarRaza(raza);
     svc.aplicarCaracteristicasGeneradas({ Fuerza: 14, Destreza: 10, Constitucion: 12, Inteligencia: 14, Sabiduria: 10, Carisma: 10 });
-    expect(svc.elegirSustitucionSiguienteNivel(clase, idNivelSustitucion)).toBeTrue();
-    const r = svc.aplicarSiguienteNivelClase(clase, null, null, false, null, null);
-    expect(r.aplicado).withContext(`${r.razon}`).toBeTrue();
-    svc.iniciarDistribucionHabilidadesPorClase(clase);
-    for (const habilidad of svc.getHabilidadesSesion()) {
-        for (let i = 0; i < 20 && svc.puedeSubirRangoHabilidad(claveHabilidad(habilidad)); i++)
-            svc.ajustarRangoHabilidad(claveHabilidad(habilidad), 1);
-        if (svc.esExtraHabilidadPendienteParaSesion(habilidad))
-            svc.setExtraHabilidad(claveHabilidad(habilidad), 'Dungeons');
+    for (let n = 1; n <= (opciones.niveles ?? 1); n++) {
+        expect(svc.elegirSustitucionSiguienteNivel(clase, n === 1 ? idNivelSustitucion : opciones.sustituciones?.[n] ?? null)).toBeTrue();
+        const r = svc.aplicarSiguienteNivelClase(clase, null, null, false, null, null);
+        expect(r.aplicado).withContext(`${n}: ${r.razon}`).toBeTrue();
+        svc.iniciarDistribucionHabilidadesPorClase(clase);
+        for (const habilidad of svc.getHabilidadesSesion()) {
+            for (let i = 0; i < 20 && svc.puedeSubirRangoHabilidad(claveHabilidad(habilidad)); i++)
+                svc.ajustarRangoHabilidad(claveHabilidad(habilidad), 1);
+            if (svc.esExtraHabilidadPendienteParaSesion(habilidad))
+                svc.setExtraHabilidad(claveHabilidad(habilidad), 'Dungeons');
+        }
+        svc.cerrarDistribucionHabilidades();
+        for (let p = svc.getSiguienteDotePendiente(), i = 0; p && i < 10; p = svc.getSiguienteDotePendiente(), i++)
+            svc.omitirDotePendiente(p.id);
     }
-    svc.cerrarDistribucionHabilidades();
-    for (let p = svc.getSiguienteDotePendiente(), i = 0; p && i < 10; p = svc.getSiguienteDotePendiente(), i++)
-        svc.omitirDotePendiente(p.id);
+    opciones.preparar?.(svc);
     const pj = svc.PersonajeCreacion;
     pj.Nombre = 'Tordek';
     pj.Campana = 'Sin campaña';
@@ -104,7 +173,7 @@ function crearYGuardar(raza: Raza, clase: Clase, idNivelSustitucion: number | nu
 
 function cuerpo(svc: NuevoPersonajeService): PersonajeCreateRequestDto {
     return new PersonajeService({ currentUser: null } as any, {} as any).construirPayloadCreacionDesdePersonaje(svc.PersonajeCreacion,
-        { idAlineamiento: 1, idGenero: 1, idDeidad: 0, catalogos: { clases: [GUERRERO, BARBARO].map((c) => ({ id: c.Id, nombre: c.Nombre })) } } as any,
+        { idAlineamiento: 1, idGenero: 1, idDeidad: 0, catalogos: { clases: [GUERRERO, BARBARO, EXPLORADOR, HECHICERO].map((c) => ({ id: c.Id, nombre: c.Nombre })) } } as any,
         null, svc.getProgresionLanzadorPersistible());
 }
 
@@ -124,7 +193,10 @@ function subir(guardado: { entrada: PersonajeCreateRequestDto; personaje: Person
 
 function plan(svc: NuevoPersonajeService, entrada: PersonajeCreateRequestDto, hueco: HuecoDeNivelSustitucion, pone: OpcionDeNivelReciclable): PlanNivelSustitucion {
     const analisis = analizarElNivelParaReciclar(svc, entrada, hueco, pone, 1);
-    return { tipo: 'nivel_sustitucion', hueco, pone, analisis, doteElegida: null, rangos: [], traspaso: null, olvidados: [] };
+    return {
+        tipo: 'nivel_sustitucion', hueco, pone, analisis, doteElegida: null, rangos: [], traspaso: null, olvidados: [],
+        aprendibles: aprendiblesDelNivel(svc, entrada, hueco, analisis, false), aprendidos: [], enemigos: { quita: [], pone: [] },
+    };
 }
 
 const idsClaseas = (svc: NuevoPersonajeService) => (svc.PersonajeCreacion.Claseas ?? []).map((e: any) => toInt(e?.Id));
@@ -257,5 +329,87 @@ describe('El reciclaje de un nivel de sustitución (R8, tanda 2)', () => {
         expect(motivoDelPlan(p2, quitables)).toContain(`quita ${Math.min(8, tiene)} rangos`);
         const todos = quitables.map((h) => ({ idHabilidad: h.idHabilidad, idExtra: h.idExtra, nombre: h.nombre, rangos: -h.maximo }));
         expect(motivoDelPlan({ ...p2, rangos: todos }, quitables)).withContext(`${tiene} rangos`).toBeNull();
+    });
+
+    it('los requisitos se miran también al tomar el nivel original (MJ II, pág. 197): los de la API y los rangos de entonces', () => {
+        // Lo que dice la API con la ficha de entonces (la raza): la opción, bloqueada con su frase.
+        const svc = subir(crearYGuardar(ENANO, GUERRERO, null), ENANO);
+        const [hueco] = huecosDeNivelSustitucion(svc, true, [{ idClase: GUERRERO.Id, nivelClase: 1, idNivelSustitucion: 11, faltan: ['Enano'] }]);
+        expect(hueco.opciones[0].motivo).toBe('Al tomar el nivel 1 de guerrero no cumplía: Enano.');
+        // De otro nivel o de otro juego, no cuenta.
+        const [otro] = huecosDeNivelSustitucion(svc, true, [{ idClase: GUERRERO.Id, nivelClase: 2, idNivelSustitucion: 12, faltan: ['Enano'] }]);
+        expect(otro.opciones[0].motivo).toBeNull();
+
+        // Los rangos, con su registro: tiene 2 de Trepar ahora, pero los compró en ese mismo nivel (antes de tomarlo, 0).
+        const conRangosGuerrero = normalizeClase({ Nivel_max_claseo: 20, ...guerreroConRangosApi() });
+        const motor = subir(conRangos(crearYGuardar(ENANO, GUERRERO, null), 10, 2), ENANO);
+        motor.setCatalogoClases([conRangosGuerrero, BARBARO, EXPLORADOR, HECHICERO]);
+        expect(motor.requisitosDeSustitucionAhora(conRangosGuerrero.Sustituciones![0], 1).cumple).toBeTrue();
+        const [conRangosHueco] = huecosDeNivelSustitucion(motor, true);
+        expect(conRangosHueco.opciones[0].motivo).toBe('Al tomar el nivel 1 de guerrero no cumplía: Trepar 2 rangos.');
+        // Sin saber el orden del nivel, solo lo de ahora.
+        expect(motor.requisitosDeSustitucionAlTomarlo(conRangosGuerrero.Sustituciones![0], 1, -1)).toBeNull();
+    });
+
+    it('el hechicero enano que vuelve al estándar: el conocido de nivel 1 que le faltaba, se aprende', () => {
+        const guardado = crearYGuardar(ENANO, HECHICERO, 41);
+        const svc = subir(guardado, ENANO);
+        const [hueco] = huecosDeNivelSustitucion(svc, true);
+        expect(hueco.tiene?.nivel.Id).toBe(41);
+        const p = plan(svc, guardado.entrada, hueco, hueco.opciones[0]);
+        expect(p.analisis.motivo).toBeNull();
+        expect(p.analisis.conocidosQueFaltan).toEqual([{ nivelConjuro: 1, cantidad: 1, niveles: [1] }]);
+        expect(p.analisis.conocidosDeMas).toEqual([]);
+        expect(p.aprendibles[0].candidatos.map((c) => c.idConjuro)).toEqual([213, 212, 211]);
+        expect(motivoDelPlan(p, [])).toBe('El nivel nuevo da 1 conocido más de nivel 1: elige cuál aprende.');
+        const conElegido: PlanNivelSustitucion = { ...p, aprendidos: [{ idConjuro: 211, nombre: 'Proyectil mágico', nivel: 1 }] };
+        expect(motivoDelPlan(conElegido, [])).toBeNull();
+        expect(motivoDelPlan({ ...conElegido, aprendidos: [...conElegido.aprendidos, { idConjuro: 212, nombre: 'Escudo', nivel: 1 }] }, []))
+            .toBe('Aprende más conjuros de los que da el nivel nuevo.');
+
+        const antes = cuerpo(svc);
+        expect(aplicarNivelSustitucionAlMotor(svc, conElegido)).toBeTrue();
+        const ficha = fichaConElReciclaje(guardado.entrada, reciclajeDelPlan(conElegido), { nivel: conElegido, motor: { antes, despues: cuerpo(svc) } });
+        expect((ficha.colecciones?.conjurosConocidos ?? []).map((c) => [toInt(c.idConjuro), toInt(c.idClase)])).toContain([211, ID_HECHICERO]);
+        // Y en el registro del nivel reciclado.
+        expect((ficha.niveles?.[0].elecciones ?? []).some((e) => e.tipo === 'conjuro' && toInt(e.idElemento) === 211 && toInt(e.idExtra) === ID_HECHICERO)).toBeTrue();
+
+        // Al revés, del estándar al hechicero enano, sobra uno: se olvida, no se aprende.
+        const estandar = crearYGuardar(ENANO, HECHICERO, null);
+        const svc2 = subir(estandar, ENANO);
+        const [hueco2] = huecosDeNivelSustitucion(svc2, true);
+        const p2 = plan(svc2, estandar.entrada, hueco2, hueco2.opciones[0]);
+        expect(p2.analisis.conocidosQueFaltan).toEqual([]);
+        expect(p2.analisis.conocidosDeMas.map((c) => [c.nivelConjuro, c.cantidad])).toEqual([[1, 1]]);
+    });
+
+    it('el explorador de 10.º que pasa al elfo: pierde una elección de enemigo predilecto, la que elija', () => {
+        const enemigos = [{ id: 1, nombre: 'Orcos', bono: 4, veces: 2 }, { id: 2, nombre: 'Dragones', bono: 2, veces: 1 }];
+        const elfo = crearRaza(3, 'Elfo');
+        const guardado = crearYGuardar(elfo, EXPLORADOR, null, { niveles: 10, preparar: (svc) => svc.PersonajeCreacion.enemigosPredilectos = enemigos });
+        const svc = subir(guardado, elfo);
+        const hueco = huecosDeNivelSustitucion(svc, true).find((h) => h.nivelClase === 10)!;
+        expect(hueco.opciones.map((o) => [o.idNivelSustitucion, o.motivo])).toEqual([[31, null]]);
+        const p = plan(svc, guardado.entrada, hueco, hueco.opciones[0]);
+        expect(p.analisis.motivo).toBeNull();
+        expect(p.analisis.enemigos).toBe(-1);
+        expect(motivoDelPlan(p, [])).toBe('El nivel nuevo da una elección de enemigo predilecto menos: elige cuál pierde (su +2).');
+        const conQuita: PlanNivelSustitucion = { ...p, enemigos: { quita: [{ id: 1, nombre: 'Orcos' }], pone: [] } };
+        expect(motivoDelPlan(conQuita, [])).toBeNull();
+        const antes = cuerpo(svc);
+        expect(aplicarNivelSustitucionAlMotor(svc, conQuita)).toBeTrue();
+        expect(svc.getEnemigosPredilectos().map((e) => [e.id, e.bono, e.veces])).toEqual([[1, 2, 1], [2, 2, 1]]);
+        const ficha = fichaConElReciclaje(guardado.entrada, reciclajeDelPlan(conQuita), { nivel: conQuita, motor: { antes, despues: cuerpo(svc) } });
+        expect((ficha.colecciones?.enemigosPredilectos ?? []).map((e) => [e.idEnemigo, e.cantidad]).sort()).toEqual([[1, 1], [2, 1]]);
+
+        // Y al revés, del elfo al estándar: gana una (un enemigo nuevo, o +2 a uno que tiene).
+        const deElfo = crearYGuardar(elfo, EXPLORADOR, null, { niveles: 10, sustituciones: { 10: 31 }, preparar: (s) => s.PersonajeCreacion.enemigosPredilectos = enemigos });
+        const svc2 = subir(deElfo, elfo);
+        const hueco2 = huecosDeNivelSustitucion(svc2, true).find((h) => h.nivelClase === 10)!;
+        const p2 = plan(svc2, deElfo.entrada, hueco2, hueco2.opciones[0]);
+        expect(p2.analisis.enemigos).toBe(1);
+        expect(motivoDelPlan({ ...p2, enemigos: { quita: [], pone: [{ id: 2, nombre: 'Dragones' }] } }, [])).toBeNull();
+        // En el 1.er nivel, el que cambia el enemigo predilecto por el suyo (el mismo número de elecciones) no pide nada.
+        expect(huecosDeNivelSustitucion(svc2, true).some((h) => h.nivelClase === 1)).toBeFalse();
     });
 });

@@ -6,7 +6,7 @@ import { extraHabilidadElegido } from 'src/app/services/utils/habilidad-extra-vi
 import { sonDeLaMismaFamilia } from 'src/app/services/utils/habilidad-familia';
 import { esLaHabilidadDeLaRegla } from 'src/app/services/utils/habilidades-bonos';
 import { ClaveEntidadPrerrequisito, existeCoincidenciaClaveEntidad } from 'src/app/services/utils/identidad-prerrequisitos';
-import { normalizarTexto, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
+import { mismoExtra, normalizarTexto, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { frasePrerrequisito, grupoOpcionalPrerrequisito, avisoSinComprobar, razonNoCumple } from 'src/app/services/utils/prerrequisito-frase';
 
 // Lo común de evaluar los prerrequisitos contra el personaje (`dote-elegibilidad`, `clase-elegibilidad`,
@@ -74,6 +74,8 @@ interface EstadoGrupo {
  */
 export class MotivosPrerrequisitos {
     readonly fail: string[] = [];
+    /** Las frases de lo que no cumple, sin «No cumple:» (una por motivo de `fail`; de un grupo, «A o B»). */
+    readonly frasesFail: string[] = [];
     readonly unknown: string[] = [];
     readonly avisos: string[] = [];
     private readonly grupos = new Map<number, EstadoGrupo>();
@@ -88,7 +90,7 @@ export class MotivosPrerrequisitos {
             else if (!evaluacion.evaluable)
                 this.anotar(this.unknown, evaluacion.razonUnknown, claves);
             else if (!evaluacion.cumple)
-                this.anotar(this.fail, razonNoCumple([evaluacion.frase]), claves);
+                this.anotarFallo([evaluacion.frase], claves);
             return;
         }
 
@@ -116,7 +118,7 @@ export class MotivosPrerrequisitos {
             else if (estado.unknown)
                 this.anotar(this.unknown, `No se pudo validar por completo el grupo opcional ${grupo}`, estado.claves);
             else if (estado.falla)
-                this.anotar(this.fail, razonNoCumple(estado.frases), estado.claves);
+                this.anotarFallo(estado.frases, estado.claves);
         });
     }
 
@@ -129,6 +131,11 @@ export class MotivosPrerrequisitos {
         return total > 0
             && this.clavesDeMotivos.length === total
             && this.clavesDeMotivos.every((claves) => claves.length > 0 && claves.every((clave) => tipos.includes(clave)));
+    }
+
+    private anotarFallo(frases: string[], claves: string[]): void {
+        this.anotar(this.fail, razonNoCumple(frases), claves);
+        this.frasesFail.push(textosUnicos(frases).join(' o '));
     }
 
     private anotar(destino: string[], motivo: string, claves: string[]): void {
@@ -342,6 +349,21 @@ export interface HabilidadParaPrerrequisitos {
     idExtra?: number | null;
     extra?: string;
     idsExtras?: number[];
+}
+
+/**
+ * Las habilidades sin los rangos que compró en esas elecciones de nivel (las `rangos` de su registro): lo que tenía antes
+ * de esos niveles (la dote que se juzga en su nivel, MJ pág. 87; el nivel de sustitución que se recicla, MJ II pág. 197).
+ */
+export function sinLosRangosDe<T extends Pick<HabilidadParaPrerrequisitos, 'id' | 'idExtra' | 'rangos'>>(
+    habilidades: readonly T[], elecciones: ReadonlyArray<{ tipo?: string; idElemento?: number | null; idExtra?: number | null; valor?: number | null; }>): T[] {
+    const salida = (habilidades ?? []).map((h) => ({ ...h }));
+    elecciones.filter((e) => e.tipo === 'rangos').forEach((e) => {
+        const h = salida.find((x) => toInt(x.id) === toInt(e.idElemento) && mismoExtra(x.idExtra, e.idExtra));
+        if (h)
+            h.rangos = Math.max(0, toNumber(h.rangos) - toInt(e.valor));
+    });
+    return salida;
 }
 
 function idHabilidadPedida(pedido: Record<string, any>): number {

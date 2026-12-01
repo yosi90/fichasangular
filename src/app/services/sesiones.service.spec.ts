@@ -319,6 +319,20 @@ describe('SesionesService', () => {
             expect(detalle.nivelesPerdidos!.map((n) => [n.causa, n.restablecible])).toEqual([['conversion', false], ['nivel_negativo', true], [null, false]]);
         });
 
+        it('los niveles de sustitución que no cumplía al tomar cada nivel (R8, MJ II pág. 197); sin el campo, ninguno', async () => {
+            http.request.and.returnValue(of({
+                ...respuestaSesiones<any>('detalle_abierta'), ficha: crearDetalleApi(),
+                sustitucionesQueNoCumplia: [
+                    { idClase: 7, nivelClase: 1, idNivelSustitucion: 79, faltan: ['Enano', ''] },
+                    { idClase: 7, nivelClase: 0, idNivelSustitucion: 80, faltan: ['Kóbold'] },
+                ],
+            }));
+            const detalle = await servicio.sesion(129, 1);
+            expect(detalle.sustitucionesQueNoCumplia).toEqual([{ idClase: 7, nivelClase: 1, idNivelSustitucion: 79, faltan: ['Enano'] }]);
+            http.request.and.returnValue(of({ ...respuestaSesiones<any>('detalle_abierta'), ficha: crearDetalleApi() }));
+            expect((await servicio.sesion(129, 1)).sustitucionesQueNoCumplia).toEqual([]);
+        });
+
         it('un NEP que falta o no es un número se lee como null, no como 0 (toIntOrNull)', async () => {
             http.request.and.returnValue(of({
                 ...respuestaSesiones<any>('venta'), reglasIgnoradas: [],

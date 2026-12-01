@@ -1,5 +1,6 @@
 import { Clase } from 'src/app/interfaces/clase';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
+import { SustitucionQueNoCumplia } from 'src/app/interfaces/sesiones';
 import type { CambioDeRasgoEnElMotor, FilaDeTablaDeClase, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { esConjuroDeLaClase, nivelDelConjuroEnLaClase } from 'src/app/services/nuevo-personaje.service';
 import { sacarPrimero } from './correccion-ficha';
@@ -72,6 +73,30 @@ export interface ConocidosDeMas {
     candidatos: Array<{ idConjuro: number; nombre: string; }>;
 }
 
+/**
+ * Los conocidos que le faltan con el nivel nuevo (da más: volver al estándar desde el hechicero enano): hay que aprender
+ * `cantidad`, de su clase y de un nivel de conjuro de `niveles` (el suyo; en una clase con conocidos en total, los que
+ * lanza).
+ */
+export interface ConocidosQueFaltan {
+    nivelConjuro: number | null;
+    cantidad: number;
+    niveles: number[];
+}
+
+/** Un conocido que se puede aprender en el nivel reciclado, con su nivel de conjuro en la clase. */
+export interface ConocidoAprendible {
+    idConjuro: number;
+    nombre: string;
+    nivel: number;
+}
+
+/** Un enemigo predilecto, por su id y su nombre (el del catálogo). */
+export interface EnemigoDelNivel {
+    id: number;
+    nombre: string;
+}
+
 /** Lo que cambia al poner `pone` en el hueco, calculado de los datos (sin lo que elige el jugador). */
 export interface AnalisisDelNivel {
     /** Las aptitudes y las dotes de la tabla de la clase que salen y entran, en su nivel. */
@@ -86,6 +111,14 @@ export interface AnalisisDelNivel {
     habilidadesAnadidas: RefHabilidadDelNivel[];
     habilidadesQuitadas: RefHabilidadDelNivel[];
     conocidosDeMas: ConocidosDeMas[];
+    /** Los conocidos que le faltan con la tabla nueva: se aprenden en el reciclaje (MJ II, pág. 197). */
+    conocidosQueFaltan: ConocidosQueFaltan[];
+    /**
+     * Las elecciones de enemigo predilecto que gana (positivo) o pierde (negativo) con la tabla nueva: el explorador elfo
+     * de 10.º retrasa el tercero a 15.º (`retrasa`). Las aptitudes que solo cambian de nombre (el del explorador gnomo de
+     * 1.er nivel por el estándar) no cuentan: el enemigo elegido se queda.
+     */
+    enemigos: number;
     /** Los conocidos que daba fijos el nivel que se va y no da el nuevo. */
     conocidosFijosQueSalen: Array<{ idConjuro: number; idClase: number; }>;
     /** Por qué no se puede: algo que la web aún no hace, o lo que dejaría de cumplir lo que tiene. `null` si se puede. */
@@ -123,6 +156,12 @@ export interface PlanNivelSustitucion {
     traspaso: TraspasoDeRangos | null;
     /** Los conocidos que olvida porque el nivel nuevo da menos. */
     olvidados: Array<{ idConjuro: number; nombre: string; }>;
+    /** Lo que puede aprender en cada grupo de `conocidosQueFaltan` (de su clase, del nivel y que no conozca). */
+    aprendibles: Array<ConocidosQueFaltan & { candidatos: ConocidoAprendible[]; }>;
+    /** Los conocidos que aprende porque el nivel nuevo da más. */
+    aprendidos: ConocidoAprendible[];
+    /** Los enemigos predilectos que pierden una elección (`analisis.enemigos` < 0) y los que la ganan (> 0). */
+    enemigos: { quita: EnemigoDelNivel[]; pone: EnemigoDelNivel[]; };
 }
 
 /** El nombre del nivel del hueco: «Guerrero, nivel 1 (estándar)» o «nivel 1 de guerrero enano». */
@@ -133,10 +172,12 @@ export function nombreDelNivel(clase: string, nivelClase: number, nivel: NivelDe
 /**
  * Los niveles de sus clases que se pueden reciclar (con el motor recién hidratado, el personaje de antes de subir): los de
  * un nivel de clase con algún juego de ese nivel, o que ya son de sustitución. Cada uno con lo que puede poner (el estándar
- * u otro juego de ese nivel) y, si no, por qué: los requisitos de ahora (D3 y MJ II pág. 197) y la campaña
+ * u otro juego de ese nivel) y, si no, por qué: los requisitos de ahora y los de cuando tomó el nivel original (D3 y MJ II
+ * pág. 197: `noCumplia`, los que la API dice que no cumplía entonces, y los que mira la web con su registro) y la campaña
  * (`permiteSustitucion`; para volver al estándar no hace falta).
  */
-export function huecosDeNivelSustitucion(motor: NuevoPersonajeService, permiteSustitucion: boolean): HuecoDeNivelSustitucion[] {
+export function huecosDeNivelSustitucion(motor: NuevoPersonajeService, permiteSustitucion: boolean,
+    noCumplia: readonly SustitucionQueNoCumplia[] = []): HuecoDeNivelSustitucion[] {
     const pj = motor.PersonajeCreacion;
     const orden = pj.Orden_niveles ?? [];
     const huecos: HuecoDeNivelSustitucion[] = [];
@@ -151,9 +192,12 @@ export function huecosDeNivelSustitucion(motor: NuevoPersonajeService, permiteSu
             if (juegos.length < 1 && !tiene)
                 continue;
             const indice = orden.findIndex((o) => toInt(o?.idClase) === idClase && toInt(o?.nivelClase) === n);
+            const original: NivelOriginal = {
+                indice, clase: `${clase.Nombre}`, noCumplia: noCumplia.filter((x) => x.idClase === idClase && x.nivelClase === n),
+            };
             const opciones: OpcionDeNivelReciclable[] = [
                 ...(tiene ? [{ clave: 'estandar', idNivelSustitucion: null, nivel: null, nombre: nombreDelNivel(`${clase.Nombre}`, n, null), motivo: null, avisos: [] }] : []),
-                ...juegos.filter((j) => j.nivel.Id !== tiene?.nivel.Id).map((j) => opcionDeJuego(motor, j, n, permiteSustitucion)),
+                ...juegos.filter((j) => j.nivel.Id !== tiene?.nivel.Id).map((j) => opcionDeJuego(motor, j, n, permiteSustitucion, original)),
             ];
             huecos.push({
                 clave: `${idClase}:${n}`, idClase, clase: `${clase.Nombre}`, nivelClase: n, indiceNivel: indice, tiene,
@@ -166,17 +210,40 @@ export function huecosDeNivelSustitucion(motor: NuevoPersonajeService, permiteSu
     return huecos;
 }
 
-function opcionDeJuego(motor: NuevoPersonajeService, juego: NivelDeSustitucion, nivelClase: number, permite: boolean): OpcionDeNivelReciclable {
+/** Lo que mira el reciclaje del nivel original: su índice en el registro, el nombre de su clase y lo que dice la API. */
+interface NivelOriginal {
+    indice: number;
+    clase: string;
+    noCumplia: readonly SustitucionQueNoCumplia[];
+}
+
+function opcionDeJuego(motor: NuevoPersonajeService, juego: NivelDeSustitucion, nivelClase: number, permite: boolean,
+    original: NivelOriginal): OpcionDeNivelReciclable {
     const base = { clave: `${juego.nivel.Id}`, idNivelSustitucion: juego.nivel.Id, nivel: juego, nombre: nombreDeOpcionDeSustitucion(juego) };
     if (!permite)
         return { ...base, motivo: 'La campaña no deja tomar niveles de sustitución.', avisos: [] };
     const requisitos = motor.requisitosDeSustitucionAhora(juego.juego, nivelClase);
     if (!requisitos.cumple)
         return { ...base, motivo: requisitos.motivos.join(' · '), avisos: requisitos.avisos };
+    const entonces = faltabaAlTomarlo(motor, juego, nivelClase, original);
+    if (entonces)
+        return { ...base, motivo: entonces, avisos: requisitos.avisos };
     const sinAplicar = quitasSinAplicar(juego);
     if (sinAplicar.length > 0)
         return { ...base, motivo: 'Quita algo que la web aún no aplica (el libro de conjuros, la escuela o los dominios): no se recicla en la web.', avisos: requisitos.avisos };
     return { ...base, motivo: null, avisos: requisitos.avisos };
+}
+
+/**
+ * Por qué no lo cumplía cuando tomó el nivel original (MJ II, pág. 197), o `null`: lo que dice la API con la ficha de
+ * entonces (la raza, el alineamiento, la deidad…) y lo que mira la web con su registro (los rangos y los tipos de dote).
+ * «Al tomar el nivel 1 de guerrero no cumplía: Enano.», como la API.
+ */
+function faltabaAlTomarlo(motor: NuevoPersonajeService, juego: NivelDeSustitucion, nivelClase: number, original: NivelOriginal): string | null {
+    const deLaApi = original.noCumplia.find((x) => x.idNivelSustitucion === juego.nivel.Id)?.faltan ?? [];
+    const enLaWeb = motor.requisitosDeSustitucionAlTomarlo(juego.juego, nivelClase, original.indice);
+    const faltan = Array.from(new Set([...deLaApi, ...(enLaWeb && !enLaWeb.cumple ? enLaWeb.faltan : [])]));
+    return faltan.length > 0 ? `Al tomar el nivel ${nivelClase} de ${original.clase.toLowerCase()} no cumplía: ${faltan.join('; ')}.` : null;
 }
 
 // --- Lo que cambia -------------------------------------------------------------------------------------------------------
@@ -278,8 +345,8 @@ export function analizarElNivel(motor: NuevoPersonajeService, entrada: Personaje
     if (sobreElTope.length > 0)
         motivos.push(`El nivel nuevo no tiene de clase ${sobreElTope.join(', ')}, y tiene más rangos que el tope de una transclásea.`);
 
-    // Los conocidos: los que sobran con la tabla nueva y los que daba fijos el que se va.
-    const conocidosDeMas = conocidosQueSobran(motor, clase, entrada, hueco, pone, hasta);
+    // Los conocidos: los que sobran o faltan con la tabla nueva y los que daba fijos el que se va.
+    const { deMas: conocidosDeMas, faltan: conocidosQueFaltan } = conocidosQueCambian(motor, clase, entrada, hueco, pone, hasta);
     const fijosQueEntran = new Set(conjurosConocidosDelNivel(pone.nivel).map((c) => c.Id));
     const conocidosFijosQueSalen = conjurosConocidosDelNivel(hueco.tiene).filter((c) => !fijosQueEntran.has(c.Id))
         .map((c) => ({ idConjuro: c.Id, idClase: hueco.idClase }));
@@ -287,12 +354,18 @@ export function analizarElNivel(motor: NuevoPersonajeService, entrada: Personaje
     // Lo que dejaría de cumplir lo que tiene sin lo que sale lo mira `nivelesParaReciclar` (`reciclaje.ts`).
     return {
         cambios, doteAElegir, pg: { carasAntes: antes.caras, carasDespues: despues.caras, pasos, tiradaAntes, tiradaDespues, delta },
-        puntos, habilidadesAnadidas, habilidadesQuitadas, conocidosDeMas, conocidosFijosQueSalen,
+        puntos, habilidadesAnadidas, habilidadesQuitadas, conocidosDeMas, conocidosQueFaltan, conocidosFijosQueSalen,
+        enemigos: eleccionesDeEnemigo(motor, despues.filas) - eleccionesDeEnemigo(motor, antes.filas),
         motivo: motivos.length > 0 ? motivos.join(' ') : null,
     };
 }
 
 type FilaConNivel = { nivelClase: number; fila: FilaDeTablaDeClase; };
+
+/** Cuántas elecciones de enemigo predilecto dan esas filas de la tabla (como al subir: una por aptitud de enemigo predilecto). */
+function eleccionesDeEnemigo(motor: NuevoPersonajeService, filas: FilaConNivel[]): number {
+    return filas.filter((x) => x.fila.tipo === 'especial' && motor.esAptitudDeEnemigoPredilecto(x.fila.nombre)).length;
+}
 
 /** Lo de `a` que no está en `b` (contando repetidos), comparando el nivel, la fila y su grupo. */
 function resta(a: FilaConNivel[], b: FilaConNivel[]): FilaConNivel[] {
@@ -451,18 +524,19 @@ function rangosPorEncimaDelTope(motor: NuevoPersonajeService, clase: Clase, huec
 }
 
 /**
- * Los conocidos que sobran con el nivel nuevo: la tabla de conocidos de la clase en su nivel de ahora, con los niveles de
- * sustitución de antes y de después (`conjuros_conocidos`); si da menos, hay que olvidar esos (los elige el jugador).
+ * Los conocidos que sobran o faltan con el nivel nuevo: la tabla de conocidos de la clase en su nivel de ahora, con los
+ * niveles de sustitución de antes y de después (`conjuros_conocidos`); si da menos, hay que olvidar esos, y si da más,
+ * aprenderlos (los elige el jugador: MJ II, pág. 197).
  */
-function conocidosQueSobran(motor: NuevoPersonajeService, clase: Clase, entrada: PersonajeCreateRequestDto, hueco: HuecoDeNivelSustitucion,
-    pone: OpcionDeNivelReciclable, hasta: number): ConocidosDeMas[] {
+function conocidosQueCambian(motor: NuevoPersonajeService, clase: Clase, entrada: PersonajeCreateRequestDto, hueco: HuecoDeNivelSustitucion,
+    pone: OpcionDeNivelReciclable, hasta: number): { deMas: ConocidosDeMas[]; faltan: ConocidosQueFaltan[]; } {
     const tomados = sustitucionesDeLaClase(motor.PersonajeCreacion.Orden_niveles, hueco.idClase);
     const sinElHueco = tomados.filter((t) => t.nivelClase !== hueco.nivelClase);
     const despues = pone.idNivelSustitucion ? [...sinElHueco, { nivelClase: hueco.nivelClase, idNivelSustitucion: pone.idNivelSustitucion }] : sinElHueco;
     const dA = detalleConSustituciones(clase, hasta, tomados);
     const dD = detalleConSustituciones(clase, hasta, despues);
     if (!dA || !dD)
-        return [];
+        return { deMas: [], faltan: [] };
     const catalogo = motor.CatalogoConjuros;
     const claseRef = { id: hueco.idClase, nombre: `${clase.Nombre}` };
     const conocidos = (entrada.colecciones?.conjurosConocidos ?? []).filter((c) => !c.copiado && toInt(c.idClase) === hueco.idClase)
@@ -471,16 +545,29 @@ function conocidosQueSobran(motor: NuevoPersonajeService, clase: Clase, entrada:
             return { idConjuro: toInt(c.idConjuro), nombre: `${conjuro?.Nombre ?? `#${toInt(c.idConjuro)}`}`, nivel: nivelDelConjuroEnLaClase(conjuro, claseRef) };
         });
     const salida: ConocidosDeMas[] = [];
+    const faltan: ConocidosQueFaltan[] = [];
     const total = toInt(dA.Conjuros_conocidos_total) - toInt(dD.Conjuros_conocidos_total);
     if (total > 0)
         salida.push({ nivelConjuro: null, cantidad: total, candidatos: conocidos.map(({ idConjuro, nombre }) => ({ idConjuro, nombre })) });
-    Object.entries(dA.Conjuros_conocidos_nivel_a_nivel ?? {}).forEach(([clave, valor]) => {
-        const menos = toInt(valor) - toInt((dD.Conjuros_conocidos_nivel_a_nivel ?? {})[clave]);
+    else if (total < 0) {
+        // En total: de cualquier nivel de conjuro que ya lanza con la tabla nueva.
+        const niveles = Object.entries(dD.Conjuros_diarios ?? {}).filter(([, valor]) => toInt(valor) > 0)
+            .map(([clave]) => nivelDeClaveConjuro(clave)).filter((n) => n >= 0).sort((a, b) => a - b);
+        faltan.push({ nivelConjuro: null, cantidad: -total, niveles });
+    }
+    const porNivelA = dA.Conjuros_conocidos_nivel_a_nivel ?? {};
+    const porNivelD = dD.Conjuros_conocidos_nivel_a_nivel ?? {};
+    Array.from(new Set([...Object.keys(porNivelA), ...Object.keys(porNivelD)])).forEach((clave) => {
+        const menos = toInt((porNivelA as any)[clave]) - toInt((porNivelD as any)[clave]);
         const nivel = nivelDeClaveConjuro(clave);
-        if (menos > 0 && nivel >= 0)
+        if (nivel < 0)
+            return;
+        if (menos > 0)
             salida.push({ nivelConjuro: nivel, cantidad: menos, candidatos: conocidos.filter((c) => c.nivel === nivel).map(({ idConjuro, nombre }) => ({ idConjuro, nombre })) });
+        else if (menos < 0)
+            faltan.push({ nivelConjuro: nivel, cantidad: -menos, niveles: [nivel] });
     });
-    return salida;
+    return { deMas: salida, faltan };
 }
 
 // --- Lo que elige el jugador ---------------------------------------------------------------------------------------------
@@ -579,7 +666,41 @@ export function motivoDelPlan(plan: PlanNivelSustitucion, habilidades: Habilidad
         if (elegidos < c.cantidad)
             return `El nivel nuevo da ${c.cantidad} ${c.cantidad === 1 ? 'conocido' : 'conocidos'} menos${c.nivelConjuro === null ? '' : ` de nivel ${c.nivelConjuro}`}: elige ${c.cantidad === 1 ? 'cuál olvida' : 'cuáles olvida'}.`;
     }
+    const motivoAprendidos = motivoDeLosAprendidos(plan);
+    if (motivoAprendidos)
+        return motivoAprendidos;
+    const motivoEnemigos = motivoDeLosEnemigos(analisis.enemigos, plan.enemigos);
+    if (motivoEnemigos)
+        return motivoEnemigos;
     return motivoDeLosRangos(analisis.puntos, plan.rangos, habilidades);
+}
+
+/**
+ * Por qué no cuadran los conocidos que aprende (`null` si cuadran): de cada grupo, tantos como da de más el nivel nuevo
+ * (o todos los que puede, si quedan menos sin conocer), de sus candidatos y sin repetir.
+ */
+function motivoDeLosAprendidos(plan: PlanNivelSustitucion): string | null {
+    const ids = plan.aprendidos.map((a) => a.idConjuro);
+    if (new Set(ids).size !== ids.length)
+        return 'Ese conjuro ya lo aprende en otro hueco: elige otro.';
+    const usados = new Set<number>();
+    for (const g of plan.aprendibles) {
+        const delGrupo = plan.aprendidos.filter((a) => !usados.has(a.idConjuro) && g.candidatos.some((c) => c.idConjuro === a.idConjuro));
+        const hacen = Math.min(g.cantidad, g.candidatos.length);
+        delGrupo.slice(0, hacen).forEach((a) => usados.add(a.idConjuro));
+        if (delGrupo.length < hacen)
+            return `El nivel nuevo da ${g.cantidad} ${g.cantidad === 1 ? 'conocido' : 'conocidos'} más${g.nivelConjuro === null ? '' : ` de nivel ${g.nivelConjuro}`}: elige ${hacen === 1 ? 'cuál aprende' : 'cuáles aprende'}.`;
+    }
+    return usados.size === ids.length ? null : 'Aprende más conjuros de los que da el nivel nuevo.';
+}
+
+/** Por qué no cuadran los enemigos predilectos (`null` si cuadran): tantas elecciones como gana o pierde el nivel nuevo. */
+function motivoDeLosEnemigos(cambio: number, enemigos: PlanNivelSustitucion['enemigos']): string | null {
+    if (cambio < 0 && enemigos.quita.length !== -cambio)
+        return `El nivel nuevo da ${-cambio === 1 ? 'una elección' : `${-cambio} elecciones`} de enemigo predilecto menos: elige ${-cambio === 1 ? 'cuál pierde' : 'cuáles pierde'} (su +2).`;
+    if (cambio > 0 && enemigos.pone.length !== cambio)
+        return `El nivel nuevo da ${cambio === 1 ? 'una elección' : `${cambio} elecciones`} de enemigo predilecto más: elige ${cambio === 1 ? 'el enemigo' : 'los enemigos'} (uno nuevo, o +2 a uno que ya tiene).`;
+    return null;
 }
 
 // --- Aplicarlo ---------------------------------------------------------------------------------------------------------
@@ -655,12 +776,27 @@ export function aplicarNivelSustitucionAlMotor(motor: NuevoPersonajeService, pla
     for (const o of plan.olvidados)
         if (!sacarPrimero(pj.Conjuros ?? [], (x) => toInt(x?.Id) === o.idConjuro && esConjuroDeLaClase(x, claseNorm)))
             return false;
+    for (const a of plan.aprendidos) {
+        const conjuro = motor.CatalogoConjuros.find((k) => toInt(k?.Id) === a.idConjuro);
+        if (!conjuro)
+            return false;
+        pj.Conjuros.push({ ...JSON.parse(JSON.stringify(conjuro)), Clase_origen: hueco.clase, Origen_clase: hueco.clase });
+    }
+    for (const e of plan.enemigos.quita)
+        if (!motor.quitarSeleccionEnemigoPredilecto(e.id))
+            return false;
+    for (const e of plan.enemigos.pone)
+        if (!motor.aplicarSeleccionEnemigoPredilecto({ Id: e.id, Nombre: e.nombre } as any))
+            return false;
     return true;
 }
 
-/** Las colecciones de las que la ficha quita lo que quita el motor al reciclar el nivel: las competencias de la clase. */
+/**
+ * Las colecciones de las que la ficha quita lo que quita el motor al reciclar el nivel: las competencias de la clase y los
+ * enemigos predilectos (la elección que pierde: otra `cantidad`).
+ */
 const QUITAR_EN_EL_NIVEL: ReadonlySet<string> = new Set([
-    'raciales', 'competencia_arma', 'competencia_armadura', 'competencia_grupo_arma', 'competencia_grupo_armadura',
+    'raciales', 'competencia_arma', 'competencia_armadura', 'competencia_grupo_arma', 'competencia_grupo_armadura', 'enemigosPredilectos',
 ]);
 
 /**
@@ -691,6 +827,9 @@ export function fichaConElNivelDeSustitucion(entrada: PersonajeCreateRequestDto,
         ponerNivelDeSustitucion(nivel, plan.pone.idNivelSustitucion);
         if (n.pg && plan.analisis.pg.tiradaDespues !== null && !n.pg.maximo)
             nivel.pg = { ...n.pg, tirada: plan.analisis.pg.tiradaDespues };
+        // Los conocidos que aprende, en el registro del nivel reciclado (como los que se eligen al subirlo).
+        if (plan.aprendidos.length > 0)
+            nivel.elecciones = [...(n.elecciones ?? []), ...plan.aprendidos.map((a) => ({ tipo: 'conjuro' as const, idElemento: a.idConjuro, idExtra: plan.hueco.idClase }))];
         return nivel;
     });
     return ficha;

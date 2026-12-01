@@ -146,6 +146,19 @@ export interface SesionConFicha {
     mascotasPerdidas?: MascotaPerdida[];
     /** Para quien apunta: lo que le costaría perder u obtener cada mascota, ya calculado por la API (`mascotas`, tanda (j)). */
     mascotas?: CosteDeLaMascota[];
+    /** Para quien apunta: los niveles de sustitución que no cumplía al tomar cada nivel que tiene (R8, MJ II pág. 197). */
+    sustitucionesQueNoCumplia?: SustitucionQueNoCumplia[];
+}
+
+/**
+ * Un nivel de sustitución que no cumplía cuando tomó ese nivel de su clase (`sustitucionesQueNoCumplia` de `GET
+ * …/sesiones/{numero}`): con la ficha de entonces, lo que comprueba la API («Enano»). El reciclaje de un nivel lo bloquea.
+ */
+export interface SustitucionQueNoCumplia {
+    idClase: number;
+    nivelClase: number;
+    idNivelSustitucion: number;
+    faltan: string[];
 }
 
 /**

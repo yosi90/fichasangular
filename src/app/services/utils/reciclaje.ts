@@ -753,6 +753,20 @@ export function conjurosParaAprender(motor: NuevoPersonajeService, entrada: Pers
 }
 
 /**
+ * Lo que puede aprender en el reciclaje de un nivel de sustitución que da más conocidos (`analisis.conocidosQueFaltan`):
+ * de cada grupo, los conjuros de su clase de sus niveles de conjuro que no conoce (`conjurosParaAprender`).
+ */
+export function aprendiblesDelNivel(motor: NuevoPersonajeService, entrada: PersonajeCreateRequestDto, hueco: HuecoDeNivelSustitucion,
+    analisis: AnalisisDelNivel, conHomebrew: boolean): PlanNivelSustitucion['aprendibles'] {
+    const clase = { id: hueco.idClase, nombre: hueco.clase };
+    return analisis.conocidosQueFaltan.map((g) => ({
+        ...g,
+        candidatos: g.niveles.flatMap((nivel) => conjurosParaAprender(motor, entrada, clase, nivel, conHomebrew)
+            .map((c) => ({ idConjuro: toInt(c.Id), nombre: `${c.Nombre}`, nivel }))),
+    }));
+}
+
+/**
  * Hace el reciclaje en el motor, antes del nivel: así el nivel sigue ya con el cambio (los topes de rangos, los conocidos
  * del intercambio, los prerrequisitos de lo que elija). La dote, en su hueco con el selector de la creación
  * (`huecoDeLaDoteReciclada` y lo elegido en él); el idioma, los rangos y los conocidos, cambiados en el personaje.

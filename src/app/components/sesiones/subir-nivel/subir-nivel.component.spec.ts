@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { firstValueFrom, of } from 'rxjs';
+import Swal from 'sweetalert2';
 import { construirCatalogoCompanerosDesdeMonstruos } from 'src/app/services/utils/companero-reglas';
 import { Auth } from '@angular/fire/auth';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
@@ -195,6 +196,31 @@ describe('SubirNivelComponent (la subida de nivel, fase 4)', () => {
             expect(texto).toContain('El druídico es un idioma secreto');
             expect(texto).toContain('Reciclaje: idioma: Orco → Gnomo');
             expect(texto).toContain('Volver al resumen');
+        });
+
+        it('el nivel de sustitución con puntos de más sin gastar avisa antes de seguir de que se pierden (MJ II, pág. 197)', async () => {
+            const componente = await crear({}, { pj: { PoliticaCompra: null } });
+            const c = componente as any;
+            const analisis = {
+                cambios: [], doteAElegir: null, pg: { carasAntes: 12, carasDespues: 12, pasos: 0, tiradaAntes: 12, tiradaDespues: 12, delta: 0 },
+                puntos: 8, habilidadesAnadidas: [], habilidadesQuitadas: [], conocidosDeMas: [], conocidosQueFaltan: [], enemigos: 0,
+                conocidosFijosQueSalen: [], motivo: null,
+            };
+            const hueco = { clave: '7:1', idClase: 7, clase: 'Bárbaro', nivelClase: 1, indiceNivel: 0, tiene: null, nombreTiene: 'Bárbaro 1.º (estándar)', opciones: [], motivo: null };
+            componente.tipoReciclaje = 'nivel_sustitucion';
+            componente.planNivel = {
+                tipo: 'nivel_sustitucion', hueco, pone: { clave: '21', idNivelSustitucion: 21, nivel: null, nombre: 'Bárbaro de la montaña 1.º', motivo: null, avisos: [] },
+                analisis, doteElegida: null, rangos: [], traspaso: null, olvidados: [], aprendibles: [], aprendidos: [], enemigos: { quita: [], pone: [] },
+            } as any;
+            c.habilidadesDelNivel = [];
+            const swal = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+            await componente.confirmarReciclaje();
+            expect(swal).toHaveBeenCalledTimes(1);
+            expect((swal.calls.mostRecent().args[0] as any).title).toBe('Se pierden 8 puntos de habilidad');
+            expect((swal.calls.mostRecent().args[0] as any).cancelButtonText).toBe('Volver al reparto');
+            // Vuelve al reparto: no recicla ni sigue.
+            expect(componente.paso).toBe('reciclar');
+            expect(componente.plan).toBeNull();
         });
 
         it('un rasgo de clase va en el cuerpo con su hueco, lo que quita y lo que pone; el resumen dice lo que cambia solo', async () => {
