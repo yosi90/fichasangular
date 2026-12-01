@@ -4,7 +4,7 @@ import { EspecialClaseDetalle } from 'src/app/interfaces/especial';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { ReciclajeSubidaDto } from 'src/app/interfaces/sesiones';
 import type { DotePendienteState, DoteSelectorCandidato, DoteSeleccionConfirmada, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
-import { esConjuroDeLaClase, nivelDelConjuroEnLaClase } from 'src/app/services/nuevo-personaje.service';
+import { conocidoDeLaClase, esConjuroDeLaClase, nivelDelConjuroEnLaClase } from 'src/app/services/nuevo-personaje.service';
 import { claveDoteDeLaFicha, DoteDeLaFicha, sacarDoteDeLaFicha, sacarPrimero } from './correccion-ficha';
 import { textoConSigno } from './equipo-texto';
 import { esLaHabilidad, idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from './habilidad-extra-visible';
@@ -804,7 +804,7 @@ export function aplicarReciclajeAlMotor(motor: NuevoPersonajeService, plan: Plan
         const nuevo = catalogo.find((k) => toInt(k?.Id) === c.aprende.id);
         if (!nuevo || !sacarPrimero(pj.Conjuros ?? [], (x) => toInt(x?.Id) === c.olvida.id && esConjuroDeLaClase(x, normalizarTexto(c.clase))))
             return false;
-        pj.Conjuros.push({ ...JSON.parse(JSON.stringify(nuevo)), Clase_origen: c.clase, Origen_clase: c.clase } as Conjuro);
+        pj.Conjuros.push(conocidoDeLaClase(nuevo, c.clase));
     }
     return true;
 }

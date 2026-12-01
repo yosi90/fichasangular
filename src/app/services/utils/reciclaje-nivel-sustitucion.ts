@@ -2,7 +2,7 @@ import { Clase } from 'src/app/interfaces/clase';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { SustitucionQueNoCumplia } from 'src/app/interfaces/sesiones';
 import type { CambioDeRasgoEnElMotor, FilaDeTablaDeClase, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
-import { esConjuroDeLaClase, nivelDelConjuroEnLaClase } from 'src/app/services/nuevo-personaje.service';
+import { conocidoDeLaClase, esConjuroDeLaClase, nivelDelConjuroEnLaClase } from 'src/app/services/nuevo-personaje.service';
 import { sacarPrimero } from './correccion-ficha';
 import { textoConSigno } from './equipo-texto';
 import { esLaHabilidad, idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from './habilidad-extra-visible';
@@ -780,7 +780,7 @@ export function aplicarNivelSustitucionAlMotor(motor: NuevoPersonajeService, pla
         const conjuro = motor.CatalogoConjuros.find((k) => toInt(k?.Id) === a.idConjuro);
         if (!conjuro)
             return false;
-        pj.Conjuros.push({ ...JSON.parse(JSON.stringify(conjuro)), Clase_origen: hueco.clase, Origen_clase: hueco.clase });
+        pj.Conjuros.push(conocidoDeLaClase(conjuro, hueco.clase));
     }
     for (const e of plan.enemigos.quita)
         if (!motor.quitarSeleccionEnemigoPredilecto(e.id))

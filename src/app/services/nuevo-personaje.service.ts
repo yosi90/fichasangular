@@ -1298,6 +1298,11 @@ export function esConjuroDeLaClase(conjuro: Conjuro, claseNorm: string): boolean
     return origenClase.length < 1 || origenClase === claseNorm;
 }
 
+/** Una copia del conjuro del catálogo como conocido de esa clase (su origen, el que lee `esConjuroDeLaClase`). */
+export function conocidoDeLaClase(conjuro: Conjuro, clase: string): Conjuro {
+    return { ...JSON.parse(JSON.stringify(conjuro)), Clase_origen: clase, Origen_clase: clase } as Conjuro;
+}
+
 /** Los niveles del conjuro en las listas de dominio (`Nivel_dominio`), leídos igual de la API y de la caché. */
 export function nivelesDeDominioDelConjuro(conjuro: Conjuro): NivelListaConjuro[] {
     return toArray<Record<string, any>>(conjuro?.Nivel_dominio).map((nivel) => ({
