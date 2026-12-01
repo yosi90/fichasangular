@@ -107,6 +107,10 @@
     --rol-conmutador: var(--rol-primario)
     // La línea entre las filas de las tablas de los listados (en A, ninguna: las filas alternan).
     --rol-fila-linea: 0
+    // La ventana flotante (la ficha en la creación, el chat): su fondo y su barra de título. En A, los de siempre; en
+    // los demás temas y modos, la zona (donde va la ficha en su pestaña) y el primario, con `zona-oscura` en la barra.
+    --rol-ventana: #2f3135
+    --rol-ventana-cabecera: linear-gradient(180deg, #3b3f45 0%, #34383d 100%)
 
     // Las superficies y los textos de lo de dentro (antes, `ficha-tonos`).
     --rol-tarjeta: #424242
@@ -243,6 +247,7 @@
     --rol-cinta-fondo: #373c41
     --rol-pozo: #aeb7be
     --rol-zona: #dde2e6
+    --rol-ventana: var(--rol-zona)
     // Lo hundido dentro de lo claro (campos, recuadros, el botón apagado de un conmutador). La barra de pestañas y los
     // campos de las cabeceras siguen oscuros con `zona-oscura`.
     --rol-zona-oscura: #e4e9ec
@@ -362,6 +367,8 @@
     --rol-cabecera: transparent
     --rol-cabecera-raya: #2e2a37
     --rol-cabecera-raya-grosor: 1px
+    --rol-ventana: var(--rol-zona)
+    --rol-ventana-cabecera: var(--rol-primario)
     --rol-tabla-cabecera: #1c1a22
     --rol-tabla-cabecera-texto: #958ea4
     --rol-tabla-cabecera-flecha: #958ea4
@@ -446,6 +453,8 @@
     --rol-texto-base: #6a6477
     --rol-exito: #2e7d32
     --rol-cabecera-raya: #e1dce9
+    --rol-ventana: var(--rol-zona)
+    --rol-ventana-cabecera: var(--rol-primario)
     --rol-tabla-cabecera: #ffffff
     --rol-tabla-cabecera-texto: #6a6477
     --rol-tabla-cabecera-flecha: #6a6477
@@ -556,6 +565,8 @@
     --rol-primario-hover: #46372a
     --rol-cabecera: #4a121f
     --rol-cabecera-raya: #a8843f
+    --rol-ventana: var(--rol-zona)
+    --rol-ventana-cabecera: var(--rol-primario)
     --rol-cabecera-raya-estilo: double
     --rol-conmutador: #2e0b13
     --rol-activo: #e27c86
@@ -637,6 +648,8 @@
     --rol-primario-hover: #3b2e22
     --rol-cabecera: #6b1525
     --rol-cabecera-raya: #c9a45c
+    --rol-ventana: var(--rol-zona)
+    --rol-ventana-cabecera: var(--rol-primario)
     --rol-conmutador: #4d0e1a
     --rol-activo: #8c1c2e
     --rol-activo-texto: #fff6e3
