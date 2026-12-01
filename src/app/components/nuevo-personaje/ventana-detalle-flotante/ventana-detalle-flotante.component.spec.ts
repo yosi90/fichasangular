@@ -1,3 +1,10 @@
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatSidenavModule } from '@angular/material/sidenav';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { VentanaDetalleFlotanteComponent } from './ventana-detalle-flotante.component';
 import { UserSettingsService } from 'src/app/services/user-settings.service';
 
@@ -754,5 +761,71 @@ describe('VentanaDetalleFlotanteComponent', () => {
 
         expect(component.containerStyle['width']).toBe('320px');
         expect(component.rect.width).toBe(560);
+    });
+});
+
+/** El marco de la web (`cont-principal`): el menú lateral fijo y la zona principal, con la ventana dentro de la zona. */
+@Component({
+    template: `
+        <mat-sidenav-container class="marco" [class.marco--cajon]="cajon" style="position: fixed; inset: 0">
+            <mat-sidenav class="marco__menu" mode="side" [opened]="true" style="width: 260px">Menú</mat-sidenav>
+            <mat-sidenav-content class="marco__contenido">
+                <app-ventana-detalle-flotante *ngIf="ventana" titulo="Prueba - En creación" [persistPreviewPlacements]="false">
+                    <p>La ficha</p>
+                </app-ventana-detalle-flotante>
+            </mat-sidenav-content>
+        </mat-sidenav-container>`,
+    standalone: false,
+})
+class MarcoConVentanaComponent {
+    ventana = true;
+    cajon = false;
+}
+
+describe('La ventana flotante dentro del marco', () => {
+    let fixture: ComponentFixture<MarcoConVentanaComponent>;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            declarations: [MarcoConVentanaComponent, VentanaDetalleFlotanteComponent],
+            imports: [MatSidenavModule, MatIconModule, MatButtonModule, NoopAnimationsModule],
+            providers: [{ provide: UserSettingsService, useValue: {} }],
+        }).compileComponents();
+        fixture = TestBed.createComponent(MarcoConVentanaComponent);
+        fixture.detectChanges();
+    });
+
+    afterEach(() => fixture.destroy());
+
+    function ponerVentanaJuntoAlMenu(): HTMLElement {
+        const ventana = fixture.debugElement.query(By.directive(VentanaDetalleFlotanteComponent))
+            .componentInstance as VentanaDetalleFlotanteComponent;
+        // Empieza encima del menú (0-260 px) y sigue por la zona principal, como cuando se centra en la pantalla ancha.
+        ventana.rect = { x: 100, y: 20, width: 300, height: 200 };
+        fixture.detectChanges();
+        return fixture.nativeElement.querySelector('.ventana-flotante') as HTMLElement;
+    }
+
+    it('el menú lateral no tapa el trozo de la ventana que pasa por su lado', () => {
+        const ventana = ponerVentanaJuntoAlMenu();
+        const encimaDelMenu = document.elementFromPoint(150, 120);
+        const encimaDeLaZona = document.elementFromPoint(350, 120);
+
+        expect(ventana.contains(encimaDelMenu)).withContext('sobre el menú').toBeTrue();
+        expect(ventana.contains(encimaDeLaZona)).withContext('sobre la zona principal').toBeTrue();
+    });
+
+    it('la zona principal solo sube mientras hay una ventana y fuera del cajón', () => {
+        const zona = fixture.nativeElement.querySelector('.marco__contenido') as HTMLElement;
+        expect(getComputedStyle(zona).zIndex).toBe('3');
+
+        fixture.componentInstance.cajon = true;
+        fixture.detectChanges();
+        expect(getComputedStyle(zona).zIndex).toBe('1');
+
+        fixture.componentInstance.cajon = false;
+        fixture.componentInstance.ventana = false;
+        fixture.detectChanges();
+        expect(getComputedStyle(zona).zIndex).toBe('1');
     });
 });

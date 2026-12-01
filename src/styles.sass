@@ -123,6 +123,17 @@ body.swal2-shown
 .nuevo-personaje-shell .tabla-ventajas tbody tr:hover
     background: con-alfa(var(--rol-tinta), .06)
 
+// La ventana flotante de la ficha en la creación (`app-ventana-detalle-flotante`, `position: fixed` contra la ventana del
+// navegador) vive dentro de la zona principal del marco, y su z-index solo cuenta dentro de ella: la zona
+// (`mat-drawer-content`) crea su contexto de apilamiento con z-index 1, y el menú lateral fijo (`.mat-drawer-side`), con
+// 2, se pintaba encima del trozo de la ventana que pasaba por su lado («rueba - En creación»). Mientras haya una, la zona
+// sube por encima del menú; los dos no se solapan, así que solo cambia la ventana. Lo demás sigue igual: la ventana queda
+// por debajo de las ventanas de la creación (z-index 65, en la misma pestaña), de los diálogos, menús y tooltips de
+// Material (en el overlay de la CDK, z-index 1000) y de SweetAlert2, y se oculta con su pestaña. En el cajón (< 960 px)
+// el menú flota encima de todo y la ventana no se abre (necesita más de 1250 px), así que no se toca.
+.marco:not(.marco--cajon) > .marco__contenido:has(app-ventana-detalle-flotante)
+    z-index: 3
+
 // Mientras una ventana modal de Rol necesita toda la pantalla, el chat de la plataforma se oculta.
 body.rol-ocultar-chat yosi-chat,
 body.rol-ocultar-chat app-chat-floating-host
