@@ -88,7 +88,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "conjuros", label: "Conjuros", schemaVersion: 6 },
     { key: "extras", label: "Extras", schemaVersion: 1 },
     { key: "dotes", label: "Dotes", schemaVersion: 13 },
-    { key: "clases", label: "Clases", schemaVersion: 27 },
+    // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
+    // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
+    { key: "clases", label: "Clases", schemaVersion: 28 },
     { key: "especiales", label: "Especiales", schemaVersion: 9 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },

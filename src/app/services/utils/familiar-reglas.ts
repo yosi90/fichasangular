@@ -271,15 +271,17 @@ export function tablaDelFamiliar(progresion: FamiliarProgresion | null | undefin
 /**
  * Lo que da su tabla a ese nivel del amo (Manual del jugador, págs. 44-45), como lo comprueba la API: lo del amo (al
  * personaje: las aptitudes; Alerta, como dote con su nota) y lo del familiar, sin lo que excluye su plantilla
- * (`Sin_aptitudes`). Una dote del familiar, si su monstruo no la tiene ya.
+ * (`Sin_aptitudes`) ni lo que excluye una aptitud del amo (`sinAptitudes`, `EstadoMascota.sinAptitudes`). Una dote del
+ * familiar, si su monstruo no la tiene ya.
  */
 export function aptitudesFamiliarDelNivel(
     tabla: TablaDelFamiliar,
     monstruoTieneDote: (idDote: number) => boolean,
+    sinAptitudes: readonly number[] = [],
 ): AptitudesMascotaDelNivel<FamiliarAptitudNivel> {
     return aptitudesMascotaDelNivel(tabla.tabla?.Aptitudes, tabla.nivel, {
         cumpleDote: () => true,
         monstruoTieneDote,
-        sinAptitudes: new Set(tabla.plantilla?.Sin_aptitudes ?? []),
+        sinAptitudes: new Set([...(tabla.plantilla?.Sin_aptitudes ?? []), ...sinAptitudes]),
     });
 }

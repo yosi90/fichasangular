@@ -141,6 +141,27 @@ describe('ClaseService normalizeClase: el Mascota de la tabla (el compañero ani
         });
         expect(clase.Sustituciones?.[0].Niveles[0].Especiales[0].Mascota?.Solo_lista_propia).toBeTrue();
     });
+
+    it('las filas de la tabla de la mascota que excluye una aptitud (Sin_aptitudes_de_mascota), en la tabla y en un nivel de sustitución', () => {
+        const clase = normalizeClase({
+            Id: 6, Nombre: 'Explorador', Desglose_niveles: [{
+                Nivel: 4, Especiales: [
+                    { Especial: { Id: 29, Nombre: 'Compañero animal', Otorga_companero: true }, Sin_aptitudes_de_mascota: [] },
+                    // La caché no escribe la lista vacía.
+                    { Especial: { Id: 30, Nombre: 'Rastrear' } },
+                ],
+            }],
+            Sustituciones: [{
+                Id: 32, Nombre: 'Explorador gnomo', Clase: { Id: 6, Nombre: 'Explorador' }, Niveles: [{
+                    Id: 53, Nivel: 4, Especiales: [{
+                        Especial: { Id: 903, Nombre: 'Compañero animal excavador' }, Sin_aptitudes_de_mascota: [3, '1', 1, 0],
+                    }],
+                }],
+            }],
+        });
+        expect(clase.Desglose_niveles[0].Especiales.map((e) => e.Sin_aptitudes_de_mascota)).toEqual([[], []]);
+        expect(clase.Sustituciones?.[0].Niveles[0].Especiales[0].Sin_aptitudes_de_mascota).toEqual([1, 3]);
+    });
 });
 
 describe('ClaseService, cabecera de la API', () => {

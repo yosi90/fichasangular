@@ -31,6 +31,10 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
 
     it('lleva las versiones de las mascotas de los niveles de sustitución (las del backend, tanda 1b)', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('familiares'), version('companeros'), version('familiares_progresion'), version('clases')]).toEqual([18, 18, 3, 27]);
+        expect([version('familiares'), version('companeros'), version('familiares_progresion')]).toEqual([18, 18, 3]);
+    });
+
+    it('lleva la versión de las clases con `Sin_aptitudes_de_mascota` (la del backend, 2026-12-02)', () => {
+        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'clases')?.schemaVersion).toBe(28);
     });
 });

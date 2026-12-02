@@ -304,12 +304,17 @@ export function bonosCompaneroPorDgAdicionales(progresion: CompaneroProgresion |
  * Lo que da la tabla del compañero a ese nivel de la tabla (Manual del jugador, pág. 36), como lo comprueba la API: las
  * aptitudes del amo, y las del compañero (y las que no le tocan aún). Una dote se gana como dote adicional si la cumple
  * (`cumpleDote`, los prerrequisitos de armas naturales) y su monstruo no la tiene ya; si no la cumple, su `Alternativa`
- * (el lobo de druida 9 gana el segundo mordisco y no Ataque múltiple).
+ * (el lobo de druida 9 gana el segundo mordisco y no Ataque múltiple). Las filas de `sinAptitudes` (las que excluye una
+ * aptitud del amo, `EstadoMascota.sinAptitudes`: el explorador gnomo no comparte conjuros) no las gana nadie.
  */
 export function aptitudesCompaneroDelNivel(
     progresion: CompaneroProgresion | null | undefined,
     nivelTabla: number,
-    opciones: { cumpleDote: (idDote: number) => boolean; monstruoTieneDote: (idDote: number) => boolean; },
+    opciones: {
+        cumpleDote: (idDote: number) => boolean;
+        monstruoTieneDote: (idDote: number) => boolean;
+        sinAptitudes?: ReadonlySet<number>;
+    },
 ): AptitudesCompaneroDelNivel {
     return aptitudesMascotaDelNivel(progresion?.Aptitudes, nivelTabla, opciones);
 }

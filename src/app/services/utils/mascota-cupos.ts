@@ -30,8 +30,9 @@ import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
  *   nivel mínimo y, si la fila lo pide, el ataque base del personaje (`resolverFilaMascota`), y el catálogo de la creación, una entrada por monstruo y plantilla con las filas
  *   de esa mascota (`Mascota` de cada fila: `filasPorPlantilla`). Una fila con `Especial` solo vale si el personaje tiene
  *   esa aptitud, y la fuente con `Mascota.Solo_lista_propia` solo elige de las de su aptitud (`esFilaDeSusListas`);
- * - **lo que da cada nivel** (`mascota_aptitudes`): al amo, a la mascota o a los dos (`aptitudesMascotaDelNivel`), y la
- *   fila de una tabla por nivel (`filaDelNivel`).
+ * - **lo que da cada nivel** (`mascota_aptitudes`): al amo, a la mascota o a los dos (`aptitudesMascotaDelNivel`), sin las
+ *   filas que excluye una aptitud del personaje (`Sin_aptitudes_de_mascota`: el explorador gnomo no comparte conjuros con
+ *   su compañero; `filasExcluidasDeLaMascota`), y la fila de una tabla por nivel (`filaDelNivel`).
  */
 
 /**
@@ -91,6 +92,12 @@ export interface EstadoMascota extends CupoMascota {
      */
     aptitudesQueAbren: number[];
     /**
+     * Las filas de la tabla de la mascota (`Aptitudes[].Id`) que no gana nadie por una aptitud del personaje
+     * (`Sin_aptitudes_de_mascota`: el «Compañero animal excavador» del explorador gnomo quita compartir conjuros), como la
+     * API (`utils/mascotas.aptitudes_excluidas`).
+     */
+    sinAptitudes: number[];
+    /**
      * El ataque base del personaje, el primero de su `Ataque_base` («+7/+2» → 7; sin número, 0), como la API: el que mira
      * una fila de la lista con `Ataque_base_minimo`.
      */
@@ -140,6 +147,8 @@ export interface AptitudesMascotaDelNivel<A extends MascotaAptitudNivel = Mascot
     /** Las aptitudes y dotes de la tabla que la mascota no tiene a ese nivel (de un nivel que no ha alcanzado o excluidas). */
     especialesQueNo: number[];
     dotesQueNo: number[];
+    /** Las aptitudes del amo (`amo` y `ambos`) de las filas excluidas: no las tiene, aunque las llevara de antes. */
+    delAmoQueNo: number[];
 }
 
 interface AptitudMascotaDeClase {
@@ -319,15 +328,14 @@ function laPerdioPorEx(entrada: Personaje['desgloseClases'][number], idEspecial:
 
 /**
  * Las aptitudes que tiene el personaje de las tablas de sus clases, con sus niveles de sustitución (a su nivel de clase y,
- * si son de un grupo opcional, elegidas; sin las que perdió por una ex clase): las que abren las filas de las listas con
- * `Especial` (el sabueso élfico del explorador elfo, los excavadores del explorador gnomo), como la API
- * (`utils/mascotas.aptitudes_que_abren`).
+ * si son de un grupo opcional, elegidas; sin las que perdió por una ex clase), como las mira la API
+ * (`utils/mascotas._filas_de_sus_tablas` y `_las_que_tiene`).
  */
-export function aptitudesQueAbrenFilas(personaje: Personaje, catalogoClases: Clase[]): number[] {
+function aptitudesQueTieneDeSusTablas(personaje: Personaje, catalogoClases: Clase[]): ClaseEspecialNivel[] {
     const clases = Array.isArray(catalogoClases) ? catalogoClases : [];
     const elegidas = new Set((personaje?.Claseas ?? []).map((especial) => toInt(especial?.Id)).filter((id) => id > 0));
     const perdidaPor = perdidasPorEx(personaje);
-    const ids = new Set<number>();
+    const tiene: ClaseEspecialNivel[] = [];
     (personaje?.desgloseClases ?? []).forEach((entrada) => {
         const nivelActual = Math.max(0, toInt(entrada?.Nivel));
         const clase = claseDelDesglose(clases, `${entrada?.Nombre ?? ''}`.trim());
@@ -337,9 +345,31 @@ export function aptitudesQueAbrenFilas(personaje: Personaje, catalogoClases: Cla
             const idEspecial = toInt(especialNivel?.Especial?.['Id']);
             if (idEspecial > 0 && nivelActual >= nivel && (toInt(especialNivel?.Opcional) <= 0 || elegidas.has(idEspecial))
                 && !laPerdioPorEx(entrada, idEspecial, perdidaPor))
-                ids.add(idEspecial);
+                tiene.push(especialNivel);
         });
     });
+    return tiene;
+}
+
+/**
+ * De las aptitudes que tiene el personaje de las tablas de sus clases (`aptitudesQueTieneDeSusTablas`), las que abren las
+ * filas de las listas con `Especial` (el sabueso élfico del explorador elfo, los excavadores del explorador gnomo), como la
+ * API (`utils/mascotas.aptitudes_que_abren`).
+ */
+export function aptitudesQueAbrenFilas(personaje: Personaje, catalogoClases: Clase[]): number[] {
+    const ids = new Set(aptitudesQueTieneDeSusTablas(personaje, catalogoClases).map((e) => toInt(e?.Especial?.['Id'])));
+    return Array.from(ids).sort((a, b) => a - b);
+}
+
+/**
+ * Las filas de la tabla de la mascota (`Aptitudes[].Id`) que no gana nadie por una aptitud que tiene el personaje
+ * (`aptitudesQueTieneDeSusTablas`, con su `Sin_aptitudes_de_mascota`): el explorador gnomo con «Compañero animal
+ * excavador» no comparte conjuros con su compañero (*Races of Stone*, pág. 150), como la API
+ * (`utils/mascotas.aptitudes_excluidas`).
+ */
+export function filasExcluidasDeLaMascota(personaje: Personaje, catalogoClases: Clase[]): number[] {
+    const ids = new Set(aptitudesQueTieneDeSusTablas(personaje, catalogoClases)
+        .flatMap((e) => e?.Sin_aptitudes_de_mascota ?? []).map((id) => toInt(id)).filter((id) => id > 0));
     return Array.from(ids).sort((a, b) => a - b);
 }
 
@@ -410,6 +440,7 @@ export function resolverEstadoMascota(
         fuentesMascota: fuentes,
         listasIds: Array.from(new Set(fuentes.map((fuente) => fuente.lista.id))).filter((id) => id > 0),
         aptitudesQueAbren: fuentes.length > 0 ? aptitudesQueAbrenFilas(personaje, catalogoClases) : [],
+        sinAptitudes: fuentes.length > 0 ? filasExcluidasDeLaMascota(personaje, catalogoClases) : [],
         ataqueBase: primerEntero(personaje?.Ataque_base) ?? 0,
     };
 }
@@ -638,10 +669,11 @@ export function filaDelNivel<T extends { Nivel: number; }>(filas: readonly T[] |
 
 /**
  * Lo que da la tabla de una mascota a ese nivel, como lo comprueba la API: lo del amo, lo de la mascota y lo que aún no le
- * toca. Las de `sinAptitudes` (los `Id` de las filas que excluye su plantilla: el familiar mejorado no se comunica con los
- * animales de su mismo tipo) no las tiene nadie. Una dote se gana como dote adicional si la cumple (`cumpleDote`) y su
- * monstruo no la tiene ya; si no la cumple, su `Alternativa`, si la tiene (el lobo de druida 9 gana el segundo mordisco y
- * no Ataque múltiple).
+ * toca. Las de `sinAptitudes` (los `Id` de las filas que excluye su plantilla, el familiar mejorado no se comunica con los
+ * animales de su mismo tipo; o una aptitud del amo, `EstadoMascota.sinAptitudes`: el explorador gnomo no comparte conjuros)
+ * no las tiene nadie: las del amo van en `delAmoQueNo`. Una dote se gana como dote adicional si la cumple (`cumpleDote`) y
+ * su monstruo no la tiene ya; si no la cumple, su `Alternativa`, si la tiene (el lobo de druida 9 gana el segundo mordisco
+ * y no Ataque múltiple).
  */
 export function aptitudesMascotaDelNivel<A extends MascotaAptitudNivel & { Alternativa?: Id_nombre | null; }>(
     aptitudes: readonly A[] | null | undefined,
@@ -652,7 +684,9 @@ export function aptitudesMascotaDelNivel<A extends MascotaAptitudNivel & { Alter
         sinAptitudes?: ReadonlySet<number>;
     },
 ): AptitudesMascotaDelNivel<A> {
-    const resultado: AptitudesMascotaDelNivel<A> = { delAmo: [], dotesDelAmo: [], especiales: [], dotes: [], especialesQueNo: [], dotesQueNo: [] };
+    const resultado: AptitudesMascotaDelNivel<A> = {
+        delAmo: [], dotesDelAmo: [], especiales: [], dotes: [], especialesQueNo: [], dotesQueNo: [], delAmoQueNo: [],
+    };
     (aptitudes ?? []).forEach((aptitud) => {
         const excluida = !!opciones.sinAptitudes?.has(toInt(aptitud.Id));
         const llega = !excluida && toInt(aptitud.Nivel) <= toInt(nivel);
@@ -661,6 +695,8 @@ export function aptitudesMascotaDelNivel<A extends MascotaAptitudNivel & { Alter
         if (aptitud.Especial) {
             if (alAmo && llega)
                 resultado.delAmo.push(aptitud.Especial);
+            if (alAmo && excluida)
+                resultado.delAmoQueNo.push(toInt(aptitud.Especial.Id));
             if (aLaMascota)
                 llega ? resultado.especiales.push(aptitud.Especial) : resultado.especialesQueNo.push(aptitud.Especial.Id);
             return;
