@@ -4991,8 +4991,20 @@ export class NuevoPersonajeComponent {
         });
     }
 
+    /**
+     * Lo del final de un nivel: las dotes, el compañero animal y el familiar, en ese orden (una dote puede abrir filas de la
+     * lista de la mascota: Compañero elevado, Familiar mejorado). Las dotes cuentan ya con lo que la tabla de la mascota por
+     * elegir dará al amo («Compartir fusión» pide compartir conjuros con ella; dictamen del máster de Rol del 2026-12-02):
+     * si al final no la elige, las que solo la cumplían así se quitan y se vuelven a elegir.
+     */
     private async resolverFlujoPostDotesFinNivel(): Promise<boolean> {
-        const dotesCompletadas = await this.resolverDotesPendientes();
+        this.nuevoPSvc.contarConLasMascotasPorElegir(true);
+        let dotesCompletadas: boolean;
+        try {
+            dotesCompletadas = await this.resolverDotesPendientes();
+        } finally {
+            this.nuevoPSvc.contarConLasMascotasPorElegir(false);
+        }
         if (!dotesCompletadas)
             return false;
 
@@ -5004,7 +5016,25 @@ export class NuevoPersonajeComponent {
         if (!familiarResuelto)
             return false;
 
-        return true;
+        return this.volverAElegirLasDotesQueContabanConLaMascota();
+    }
+
+    /** Las dotes que solo cumplían sus prerrequisitos con la mascota que no ha elegido: se avisa y se eligen otra vez. */
+    private async volverAElegirLasDotesQueContabanConLaMascota(): Promise<boolean> {
+        const devueltas = this.nuevoPSvc.devolverDotesQueContabanConLaMascota();
+        if (devueltas.length < 1)
+            return true;
+        this.Personaje = this.nuevoPSvc.PersonajeCreacion;
+        await Swal.fire({
+            icon: 'info',
+            title: devueltas.length === 1 ? 'Elige otra dote' : 'Elige otras dotes',
+            text: `${devueltas.join(', ')} ${devueltas.length === 1 ? 'pide' : 'piden'} una mascota que no has elegido.`,
+            confirmButtonText: 'Continuar',
+            target: document.body,
+            heightAuto: false,
+            scrollbarPadding: false,
+        });
+        return this.resolverDotesPendientes();
     }
 
     private resolverPasoPostDotesFinNivel(): StepNuevoPersonaje {

@@ -1979,6 +1979,90 @@ describe('NuevoPersonajeService (clases)', () => {
         expect(payloadDeLaCreacion().companero!.especiales.map((especial) => especial.idEspecial).sort((a, b) => a - b)).toEqual([EVASION, VINCULO]);
     });
 
+    describe('Compartir fusión cuenta con la mascota de ese nivel (dictamen del máster de Rol del 2026-12-02, «Tema 2»)', () => {
+        // Magic of Incarnum, pág. 41: «with whom you can share spells». La aptitud la dan los especiales de compartir
+        // conjuros, que el amo gana con la tabla de su mascota; las dotes del nivel se eligen antes que ella.
+        const COMPARTIR_FUSION = {
+            Id: 900, Nombre: 'Compartir fusión', Descripcion: '', Beneficio: '', Manual: { Id: 1, Nombre: 'Manual', Pagina: 1 },
+            Prerrequisitos: {
+                aptitud_especial: [{
+                    Id_aptitud_especial: 17, Opcional: 0, Frase: 'Compañero que comparte conjuros', Raciales: [], Plantillas: [], Dotes: [],
+                    Especiales: [{ Id: COMPARTIR_CONJUROS, Nombre: 'Compartir conjuros (Compañero animal)' }],
+                }],
+            },
+        } as any;
+        const LOBO = {
+            Id: 55, Id_companero: 55, Nombre: 'Lobo', Monstruo_origen: { Id: 55, Nombre: 'Lobo' },
+            Plantilla: { Id: 0, Nombre: '' }, Manual: { Id: 1, Nombre: 'Manual', Pagina: 1 }, Niveles_clase: [FILA_LOBO_DRUIDA],
+            Alineamientos_requeridos: { Familiar: [], Companero: [] }, Oficial: true,
+            Dados_golpe: { Cantidad: '2', Tipo_dado: { Id: 3, Nombre: 'd8' }, Suma: 4 },
+            Caracteristicas: { Fuerza: 13, Destreza: 15, Constitucion: 15, Constitucion_modificador: 2, Inteligencia: 2, Sabiduria: 12, Carisma: 6 },
+            Defensa: { Ca: 14, Toque: 12, Desprevenido: 12, Armadura_natural: 2, Reduccion_dano: '', Resistencia_conjuros: '', Resistencia_elemental: '' },
+            Habilidades: [], Dotes: [], Especiales: [],
+        } as any;
+
+        /** Un druida 1 (con la dote de su nivel por elegir) y, si se pide, la aptitud del explorador gnomo. */
+        function druida1(sinCompartir = false) {
+            const nivel = nivelConEspecial(29, 'Compañero animal');
+            if (sinCompartir)
+                nivel.Especiales = [...nivel.Especiales, {
+                    Especial: { Id: 999, Nombre: 'Compañero animal excavador' }, Nivel: 1, Id_extra: -1, Extra: '', Opcional: 0,
+                    Id_interno: 999, Id_especial_requerido: 0, Id_dote_requerida: 0, Sin_aptitudes_de_mascota: [1],
+                }] as any;
+            const druida = crearClaseBase({ Id: 5, Nombre: 'Druida', Desglose_niveles: [nivel] });
+            const raza = crearRazaBase(crearTipoBase());
+            raza.Dgs_adicionales.Cantidad = 0;
+            raza.Dgs_adicionales.Dotes_extra = 0;
+            service.seleccionarRaza(raza);
+            service.aplicarCaracteristicasGeneradas({ Fuerza: 10, Destreza: 12, Constitucion: 13, Inteligencia: 10, Sabiduria: 15, Carisma: 9 });
+            service.setCatalogoClases([druida]);
+            service.setProgresionCompanero(leerCompaneroProgresion(PROGRESION_API));
+            service.setCatalogoDotes([COMPARTIR_FUSION]);
+            expect(service.aplicarSiguienteNivelClase(druida).aplicado).toBeTrue();
+            const [pendiente] = service.registrarDotesPendientesPorProgresion('Druida nivel 1');
+            return pendiente;
+        }
+
+        const estado = (idPendiente: number) =>
+            service.obtenerCandidatosDotePendiente(idPendiente).find((c) => c.dote.Id === 900)?.evaluacion.estado;
+
+        it('sin la mascota por elegir no la cumple; contando con ella, sí, y con la mascota elegida se queda', () => {
+            const pendiente = druida1();
+            expect(service.getEstadoCuposCompanero().cuposDisponibles).toBe(1);
+            expect(estado(pendiente.id)).toBe('blocked_failed');
+
+            service.contarConLasMascotasPorElegir(true);
+            expect(estado(pendiente.id)).toBe('eligible');
+            expect(service.aplicarDotePendiente(pendiente.id, { idDote: 900, idExtra: 0, extra: '' })).toBeTrue();
+            service.contarConLasMascotasPorElegir(false);
+
+            expect(service.registrarCompaneroSeleccionado(LOBO, 'Colmillo').registrado).toBeTrue();
+            expect(service.devolverDotesQueContabanConLaMascota()).toEqual([]);
+            expect((service.PersonajeCreacion.DotesContextuales ?? []).map((d) => Number(d.Dote?.Id))).toContain(900);
+        });
+
+        it('si al final no elige la mascota, la dote se quita y su hueco vuelve a estar pendiente', () => {
+            const pendiente = druida1();
+            service.contarConLasMascotasPorElegir(true);
+            expect(service.aplicarDotePendiente(pendiente.id, { idDote: 900, idExtra: 0, extra: '' })).toBeTrue();
+            service.contarConLasMascotasPorElegir(false);
+
+            expect(service.devolverDotesQueContabanConLaMascota()).toEqual(['Compartir fusión']);
+            expect((service.PersonajeCreacion.DotesContextuales ?? []).map((d) => Number(d.Dote?.Id))).not.toContain(900);
+            expect(service.getSiguienteDotePendiente()?.id).toBe(pendiente.id);
+            expect(estado(pendiente.id)).toBe('blocked_failed');
+            // Una segunda vez no hay nada que devolver.
+            expect(service.devolverDotesQueContabanConLaMascota()).toEqual([]);
+        });
+
+        it('el explorador gnomo no comparte conjuros con su compañero: ni contando con él la cumple', () => {
+            const pendiente = druida1(true);
+            service.contarConLasMascotasPorElegir(true);
+            expect(estado(pendiente.id)).toBe('blocked_failed');
+            service.contarConLasMascotasPorElegir(false);
+        });
+    });
+
     it('los DG adicionales del compañero dan puntos de habilidad por su tipo y su Int, y se reparten en la pestaña de habilidades', () => {
         const druida = crearClaseBase({ Id: 5, Nombre: 'Druida', Desglose_niveles: [nivelConEspecial(29, 'Compañero animal')] });
         service.setCatalogoClases([druida]);

@@ -902,6 +902,11 @@ export interface DotePendienteState {
     alNivel?: number | null;
     /** La del compañero animal (`fuente` «companero»): el DG total en que la gana. */
     dgCompanero?: number | null;
+    /**
+     * La dote elegida en ella, si solo cumplía sus prerrequisitos con lo que dará la mascota que aún se va a elegir en ese
+     * nivel (`contarConLasMascotasPorElegir`): si no la elige, se devuelve (`devolverDotesQueContabanConLaMascota`).
+     */
+    contabaConLaMascota?: { idDote: number; idExtra: number; extra: string; origen: string; } | null;
 }
 
 /** Las dotes de quien elige (el personaje o su compañero animal), para no repetirlas. */
@@ -1377,6 +1382,8 @@ export class NuevoPersonajeService {
     private idsEspecialesInternosActivos = new Set<string>();
     private idsDotesInternosActivos = new Set<string>();
     private dotesPendientes: DotePendienteState[] = [];
+    /** Si lo que dará la mascota por elegir cuenta ya para las dotes (`contarConLasMascotasPorElegir`). */
+    private contandoConLasMascotasPorElegir = false;
     private secuenciaDotePendiente = 1;
     private dotesProgresionConcedidas = 0;
     private dotesExtraRazaConcedidas = 0;
@@ -3883,9 +3890,12 @@ export class NuevoPersonajeService {
             return this.aplicarDoteDelCompanero(pendiente, dote, idExtra, extraTexto);
 
         const origen = this.construirOrigenDoteDesdePendiente(pendiente);
+        const contabaConLaMascota = this.soloLaCumpleConLaMascotaPorElegir(dote, pendiente, idExtraSeleccion, extraSeleccion);
         const agregado = this.agregarDoteAlPersonaje(dote, origen, idExtra, extraTexto);
         if (!agregado)
             return false;
+        if (contabaConLaMascota)
+            pendiente.contabaConLaMascota = { idDote, idExtra, extra: extraTexto, origen };
         this.apuntarEnNivel(pendiente.nivel, { tipo: 'dote', idElemento: idDote, idExtra, origen });
 
         this.aplicarModificadoresDote(dote, origen, idExtra, extraTexto);
@@ -3926,6 +3936,79 @@ export class NuevoPersonajeService {
     /** Las clases que le dan el compañero animal, su cupo y su nivel efectivo de druida (de los datos de sus clases). */
     getEstadoCuposCompanero(): EstadoCuposCompanero {
         return resolverEstadoCuposCompanero(this.personajeCreacion, this.catalogoClases);
+    }
+
+    /**
+     * Al final de un nivel de la creación, las dotes se eligen antes que la mascota que ese nivel deja elegir (una dote
+     * puede abrir filas de su lista: Compañero elevado, Familiar mejorado). Mientras tanto (`activo`), lo que la tabla de
+     * esa mascota dará al amo cuenta ya para los prerrequisitos de las dotes: «Compartir fusión» pide compartir conjuros
+     * con ella (dictamen del máster de Rol del 2026-12-02, «Tema 2»). La dote que solo la cumplía así se marca y, si al
+     * final no elige la mascota, `devolverDotesQueContabanConLaMascota` la quita y devuelve su hueco.
+     */
+    contarConLasMascotasPorElegir(activo: boolean): void {
+        this.contandoConLasMascotasPorElegir = activo;
+    }
+
+    /**
+     * Las aptitudes que dará al amo la tabla de cada mascota que aún puede elegir (con cupo), a su nivel efectivo y sin las
+     * filas que excluye una aptitud suya (`sinAptitudes`: el explorador gnomo no comparte conjuros); solo mientras
+     * `contarConLasMascotasPorElegir`. El familiar, con la tabla por defecto: la de su pseudoplantilla aún no se sabe.
+     */
+    private especialesDeLasMascotasPorElegir(): Array<{ id: number; nombre: string; }> {
+        if (!this.contandoConLasMascotasPorElegir)
+            return [];
+        const delAmo: AptitudesMascotaDelNivel['delAmo'] = [];
+        const companero = this.getEstadoCuposCompanero();
+        if (companero.cuposDisponibles > 0)
+            delAmo.push(...aptitudesCompaneroDelNivel(this.progresionCompanero, companero.nivelEfectivo, {
+                cumpleDote: () => true, monstruoTieneDote: () => false, sinAptitudes: new Set(companero.sinAptitudes),
+            }).delAmo);
+        const familiar = this.getEstadoCuposFamiliar();
+        if (familiar.cuposDisponibles > 0)
+            delAmo.push(...aptitudesFamiliarDelNivel(tablaDelFamiliar(this.progresionFamiliar, 0, familiar.nivelEfectivo),
+                () => false, familiar.sinAptitudes).delAmo);
+        return delAmo
+            .map((especial) => ({ id: toInt(especial?.Id), nombre: `${especial?.Nombre ?? ''}`.trim() }))
+            .filter((especial) => especial.id > 0);
+    }
+
+    /**
+     * Si la dote de esa pendiente solo cumple sus prerrequisitos con lo que dará la mascota por elegir
+     * (`contarConLasMascotasPorElegir`): sin contarlo, no los cumpliría.
+     */
+    private soloLaCumpleConLaMascotaPorElegir(dote: Dote, pendiente: DotePendienteState, idExtra: number, extra: string): boolean {
+        if (!this.contandoConLasMascotasPorElegir || this.especialesDeLasMascotasPorElegir().length < 1)
+            return false;
+        this.contandoConLasMascotasPorElegir = false;
+        try {
+            return this.crearCandidatoDote(dote, pendiente, idExtra, extra)?.evaluacion.estado !== 'eligible';
+        } finally {
+            this.contandoConLasMascotasPorElegir = true;
+        }
+    }
+
+    /**
+     * Tras los selectores de la mascota: las dotes elegidas que solo cumplían sus prerrequisitos con la mascota por elegir
+     * (`contarConLasMascotasPorElegir`) y que sin ella (no la eligió) no los cumplen se quitan, con lo que daban, y su
+     * hueco vuelve a estar pendiente. Devuelve sus nombres.
+     */
+    devolverDotesQueContabanConLaMascota(): string[] {
+        const devueltas: string[] = [];
+        this.dotesPendientes
+            .filter((pendiente) => pendiente.estado === 'resuelta' && !!pendiente.contabaConLaMascota)
+            .forEach((pendiente) => {
+                const elegida = pendiente.contabaConLaMascota!;
+                delete pendiente.contabaConLaMascota;
+                const dote = this.doteDelCatalogo(elegida.idDote);
+                if (!dote)
+                    return;
+                const evaluacion = this.evaluarPrerrequisitosDote(dote, elegida.idExtra, elegida.extra, pendiente.alNivel ?? null, true);
+                if (evaluacion.estado === 'eligible' || !this.quitarDoteDeLaFicha(elegida.idDote, elegida.idExtra, elegida.origen))
+                    return;
+                pendiente.estado = 'pendiente';
+                devueltas.push(`${dote.Nombre ?? ''}`.trim());
+            });
+        return devueltas;
     }
 
     tieneCompaneroPendienteSinSelector(): boolean {
@@ -4563,14 +4646,17 @@ export class NuevoPersonajeService {
             }))
             .filter((item) => item.nombre.length > 0);
 
-        const claseas = (this.personajeCreacion.Claseas ?? [])
-            .map((item) => ({
-                id: toNumber((item as any)?.Id) > 0 ? toNumber((item as any)?.Id) : null,
-                nombre: `${item?.Nombre ?? ''}`.trim(),
-                idExtra: toNumber((item as any)?.Id_extra) > 0 ? toNumber((item as any)?.Id_extra) : null,
-                extra: `${(item as any)?.Extra ?? ''}`.trim(),
-            }))
-            .filter((item) => item.nombre.length > 0);
+        const claseas = [
+            ...(this.personajeCreacion.Claseas ?? [])
+                .map((item) => ({
+                    id: toNumber((item as any)?.Id) > 0 ? toNumber((item as any)?.Id) : null,
+                    nombre: `${item?.Nombre ?? ''}`.trim(),
+                    idExtra: toNumber((item as any)?.Id_extra) > 0 ? toNumber((item as any)?.Id_extra) : null,
+                    extra: `${(item as any)?.Extra ?? ''}`.trim(),
+                })),
+            // Lo que dará al amo la mascota que aún va a elegir en este nivel (`contarConLasMascotasPorElegir`).
+            ...this.especialesDeLasMascotasPorElegir().map((item) => ({ ...item, idExtra: null, extra: '' })),
+        ].filter((item) => item.nombre.length > 0);
 
         const idiomas = (this.personajeCreacion.Idiomas ?? [])
             .map((idioma) => ({
