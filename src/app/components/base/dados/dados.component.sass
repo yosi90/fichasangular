@@ -241,8 +241,7 @@ $dados-rojo: var(--yosi-color-error)
     font-size: 15px
 
 .dados-acciones__tirar
-    --mat-button-filled-container-color: #{$active}
-    --mat-button-filled-label-text-color: #{$ficha-sobre-activo}
+    @include ficha-boton-relleno-activo
     flex: 0 0 180px
     width: 180px
     min-width: 0

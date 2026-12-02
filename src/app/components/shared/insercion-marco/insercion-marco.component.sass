@@ -291,8 +291,7 @@ app-insercion-marco
     color: $ficha-aviso
 
 .insercion-pie .insercion-pie__accion
-    --mat-button-filled-container-color: #{$active}
-    --mat-button-filled-label-text-color: #{$ficha-sobre-activo}
+    @include ficha-boton-relleno-activo
     height: 40px
     padding: 0 20px
     font-weight: 700

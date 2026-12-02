@@ -34,6 +34,12 @@ $ficha-sombra: var(--rol-sombra)
     text-transform: uppercase
     color: $accent
 
+// El botón relleno de Material (`mat-flat-button`) de la acción principal, en el rosa del tema y con el texto que va sobre
+// él ($ficha-sobre-activo): «Tirar» de los dados, la acción de la gestión de campañas y la del pie de las inserciones.
+@mixin ficha-boton-relleno-activo
+    --mat-button-filled-container-color: #{$active}
+    --mat-button-filled-label-text-color: #{$ficha-sobre-activo}
+
 // La tarjeta #424242 de la ficha, la creación, las inserciones, las campañas, la ayuda y el inicio: el fondo, el radio y
 // la sombra. Cada pieza pone su relleno y su disposición.
 @mixin ficha-tarjeta
