@@ -1,7 +1,7 @@
 import { SubtipoCuerpo, SubtipoDetalle } from 'src/app/interfaces/subtipo';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from './habilidad-extra-visible';
 import { CAMPOS_VELOCIDAD } from './movimientos-mapper';
-import { idsUnicosOrdenados, toInt, toNullableText, toPositiveInt, toText } from './normalizacion';
+import { idsUnicosOrdenados, toInt, toIntOrNull, toNullableText, toPositiveInt, toText } from './normalizacion';
 import { CARACTERISTICAS_PLANTILLA } from './plantilla-formulario';
 
 /**
@@ -127,8 +127,7 @@ export function valoresDeSubtipo(subtipo: SubtipoDetalle): ValoresSubtipo {
         id_tipo_que_lo_incluye: toPositiveInt(subtipo.Incluido_en_tipo?.Id),
         pierde_fuerza: subtipo.Pierde_fuerza === true,
         pierde_armadura_natural: subtipo.Pierde_armadura_natural === true,
-        desvio_carisma_minimo: subtipo.Desvio_carisma_minimo === null || subtipo.Desvio_carisma_minimo === undefined
-            ? null : toInt(subtipo.Desvio_carisma_minimo),
+        desvio_carisma_minimo: toIntOrNull(subtipo.Desvio_carisma_minimo),
         // Sin vuelo, la API da la maniobrabilidad `null` (el mapper la deja vacía).
         id_maniobrabilidad: toPositiveInt(subtipo.Maniobrabilidad?.['Id']),
         id_alineamiento: toInt(subtipo.Alineamiento?.Id),
@@ -190,8 +189,7 @@ export function cuerpoDeSubtipo(valores: ValoresSubtipo, listas: ListasSubtipo):
             pierde_fuerza: valores.pierde_fuerza === true,
             pierde_armadura_natural: valores.pierde_armadura_natural === true,
             // Vacío, `null`: no da desvío.
-            desvio_carisma_minimo: valores.desvio_carisma_minimo === null || `${valores.desvio_carisma_minimo}`.trim() === ''
-                ? null : toInt(valores.desvio_carisma_minimo),
+            desvio_carisma_minimo: toIntOrNull(valores.desvio_carisma_minimo),
             id_maniobrabilidad: valores.id_maniobrabilidad ?? null,
             id_alineamiento: toInt(valores.id_alineamiento),
             oficial: valores.oficial === true,

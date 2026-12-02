@@ -10,7 +10,7 @@ import {
 import { leerComodin } from "./comodin";
 import { toDoteContextualArray } from "./dote-mapper";
 import { normalizeMovimientos } from "./movimientos-mapper";
-import { normalizarTexto, toArray, toBoolean, toNumber, toText } from 'src/app/services/utils/normalizacion';
+import { idNombre, normalizarTexto, toArray, toBoolean, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 import { normalizeManualApi } from './manual-mapper';
 
 function normalizeSubtipoRefItem(raw: any): SubtipoRef | null {
@@ -96,25 +96,19 @@ export function normalizeSubtipoResumen(raw: any): SubtipoResumen {
         Ajuste_nivel: toNumber(raw?.Ajuste_nivel),
         Al_cambiar_tipo: toBoolean(raw?.Al_cambiar_tipo),
         Conserva_constitucion: toBoolean(raw?.Conserva_constitucion),
-        Incluido_en_tipo: normalizeIncluidoEnTipo(raw?.Incluido_en_tipo),
+        // El tipo que lo incluye; sin él (`null`, o la caché, que no escribe los `null`), `null`.
+        Incluido_en_tipo: idNombre(raw?.Incluido_en_tipo),
         ...normalizeEstadoIncorporal(raw),
     };
 }
 
 /** El estado incorporal del subtipo; sin el desvío (`null`, o la caché, que no escribe los `null`), `null`. */
 function normalizeEstadoIncorporal(raw: any): Pick<SubtipoResumen, 'Pierde_fuerza' | 'Pierde_armadura_natural' | 'Desvio_carisma_minimo'> {
-    const desvio = raw?.Desvio_carisma_minimo;
     return {
         Pierde_fuerza: toBoolean(raw?.Pierde_fuerza),
         Pierde_armadura_natural: toBoolean(raw?.Pierde_armadura_natural),
-        Desvio_carisma_minimo: desvio === null || desvio === undefined || `${desvio}`.trim() === '' ? null : toNumber(desvio),
+        Desvio_carisma_minimo: toNumberOrNull(raw?.Desvio_carisma_minimo),
     };
-}
-
-/** El tipo que incluye el subtipo, `{ Id, Nombre }`; sin él (`null`, o la caché, que no escribe los `null`), `null`. */
-function normalizeIncluidoEnTipo(raw: any): SubtipoRef | null {
-    const id = toNumber(raw?.Id);
-    return id > 0 ? { Id: id, Nombre: toText(raw?.Nombre) } : null;
 }
 
 export function normalizeSubtipoDetalle(raw: any): SubtipoDetalle {
@@ -146,7 +140,7 @@ export function normalizeSubtipoDetalle(raw: any): SubtipoDetalle {
         Ajuste_nivel: toNumber(raw?.Ajuste_nivel),
         Al_cambiar_tipo: toBoolean(raw?.Al_cambiar_tipo),
         Conserva_constitucion: toBoolean(raw?.Conserva_constitucion),
-        Incluido_en_tipo: normalizeIncluidoEnTipo(raw?.Incluido_en_tipo),
+        Incluido_en_tipo: idNombre(raw?.Incluido_en_tipo),
         ...normalizeEstadoIncorporal(raw),
         Presa: toNumber(raw?.Presa),
         Fortaleza: toNumber(raw?.Fortaleza),
