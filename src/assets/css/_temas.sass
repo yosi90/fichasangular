@@ -251,6 +251,9 @@
     // Lo hundido dentro de lo claro (campos, recuadros, el botón apagado de un conmutador). La barra de pestañas y los
     // campos de las cabeceras siguen oscuros con `zona-oscura`.
     --rol-zona-oscura: #e4e9ec
+    // El texto sobre el rosa de la acción fuera de las zonas oscuras: el blanco de siempre (el oscuro del claro se quedaba
+    // en 2,7:1 en «Guardar la política» y los botones de guardar).
+    --rol-sobre-activo: var(--rol-activo-texto)
     --rol-acento: #52606a
     --rol-texto-base: #52606a
     --rol-exito: #2e7d32
@@ -399,7 +402,9 @@
     --rol-tinta: #ffffff
     --rol-texto-vivo: #efecf4
     --rol-texto-apagado: #958ea4
-    --rol-enlace: var(--rol-activo)
+    // El rosa como texto (enlaces y botones perfilados): un punto más claro que el de la acción, que sobre los paneles
+    // (#353538) se quedaba en 4,2:1; este, 4,9:1.
+    --rol-enlace: #ff74a9
     --rol-texto-tenue: #8a8499
     --rol-linea-tenue: #2e2a37
     --rol-borde-apagado: #6b6578
@@ -419,7 +424,8 @@
     --rol-mat-linea-fuerte: rgba(239, 236, 244, .38)
     --rol-mat-inversa: #efecf4
     --rol-mat-inversa-texto: #15131a
-    --rol-mat-control: #ff5c9a
+    // El de los botones perfilados de Material con `color="accent"` (Mi perfil): el rosa de los enlaces.
+    --rol-mat-control: #ff74a9
     --rol-mat-control-texto: #1a0a12
     --rol-mat-control-pista: color-mix(in srgb, #ff5c9a 45%, #1c1a22)
     --rol-mat-activo-pista: color-mix(in srgb, #ff5c9a 45%, #1c1a22)
@@ -441,6 +447,8 @@
     --rol-cinta-sdk: #1c1922
     --rol-cinta-sdk-realce: #ebe7f1
     --rol-cinta-sdk-realce-texto: #1c1922
+    // El rosa como texto es el de su acción (sin esto, heredaría el más claro de B oscuro).
+    --rol-enlace: var(--rol-activo)
     --rol-pozo: #f5f3f7
     --rol-zona: #f5f3f7
     --rol-zona-oscura: #ffffff
@@ -601,7 +609,8 @@
     --rol-tinta: #fbf3df
     --rol-texto-vivo: #fbf3df
     --rol-texto-apagado: #a99878
-    --rol-enlace: var(--rol-activo)
+    // El rosa como texto, un punto más claro que el de la acción: sobre los paneles (#353436) se quedaba en 4,4:1; este, 4,8:1.
+    --rol-enlace: #e6858f
     --rol-texto-tenue: #9a8a6e
     --rol-linea-tenue: #3b2e22
     --rol-borde-apagado: #7d6c55
