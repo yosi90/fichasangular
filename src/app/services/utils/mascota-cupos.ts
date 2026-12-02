@@ -11,7 +11,7 @@ import {
 import { Personaje } from 'src/app/interfaces/personaje';
 import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
-import { normalizarTexto, primerEntero, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
+import { idsUnicosOrdenados, normalizarTexto, primerEntero, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { doteDeNivelClase, idPlantillaDeNivel } from 'src/app/services/utils/nivel-clase-monstruo';
 import { detalleConSustituciones, NivelSustitucionTomado, sustitucionesDeLaClase } from 'src/app/services/utils/niveles-sustitucion';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
@@ -357,8 +357,7 @@ function aptitudesQueTieneDeSusTablas(personaje: Personaje, catalogoClases: Clas
  * API (`utils/mascotas.aptitudes_que_abren`).
  */
 export function aptitudesQueAbrenFilas(personaje: Personaje, catalogoClases: Clase[]): number[] {
-    const ids = new Set(aptitudesQueTieneDeSusTablas(personaje, catalogoClases).map((e) => toInt(e?.Especial?.['Id'])));
-    return Array.from(ids).sort((a, b) => a - b);
+    return idsUnicosOrdenados(aptitudesQueTieneDeSusTablas(personaje, catalogoClases).map((e) => e?.Especial?.['Id']));
 }
 
 /**
@@ -368,9 +367,8 @@ export function aptitudesQueAbrenFilas(personaje: Personaje, catalogoClases: Cla
  * (`utils/mascotas.aptitudes_excluidas`).
  */
 export function filasExcluidasDeLaMascota(personaje: Personaje, catalogoClases: Clase[]): number[] {
-    const ids = new Set(aptitudesQueTieneDeSusTablas(personaje, catalogoClases)
-        .flatMap((e) => e?.Sin_aptitudes_de_mascota ?? []).map((id) => toInt(id)).filter((id) => id > 0));
-    return Array.from(ids).sort((a, b) => a - b);
+    return idsUnicosOrdenados(aptitudesQueTieneDeSusTablas(personaje, catalogoClases)
+        .flatMap((e) => e?.Sin_aptitudes_de_mascota ?? []));
 }
 
 /**

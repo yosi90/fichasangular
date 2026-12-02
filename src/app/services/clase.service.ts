@@ -28,7 +28,7 @@ import {
 } from "../interfaces/clase";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
 import { cabeceraApiConFirebase } from './platform-session.service';
-import { idNombre, idNombres, normalizarTexto, toArray, toBoolean, toInt, toIntOrNull, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
+import { idNombre, idNombres, idsUnicosOrdenados, normalizarTexto, toArray, toBoolean, toInt, toIntOrNull, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 import { normalizeManualApi } from 'src/app/services/utils/manual-mapper';
 import { cacheRtdbOApi, escucharRtdb, listaRtdb } from './catalogo-api';
 import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
@@ -283,7 +283,7 @@ function normalizeMascotaEspecial(raw: any): ClaseEspecialMascota | null {
  * 2026-12-02): sus `Id`, sin repetir; sin ninguna (o sin el campo: la caché no escribe las vacías), `[]`.
  */
 function normalizeSinAptitudesDeMascota(raw: any): number[] {
-    return Array.from(new Set(toArray(raw).map((id: any) => toInt(id)).filter((id: number) => id > 0))).sort((a, b) => a - b);
+    return idsUnicosOrdenados(toArray(raw));
 }
 
 function normalizeNivel(raw: any): ClaseNivelDetalle {
