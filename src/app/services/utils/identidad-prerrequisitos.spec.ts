@@ -70,4 +70,25 @@ describe('identidad-prerrequisitos', () => {
         expect(existeCoincidenciaClaveEntidad(claves, null, 'SANGRE DE DRAGON')).toBeTrue();
         expect(existeCoincidenciaClaveEntidad(claves, 77, 'elfo')).toBeFalse();
     });
+
+    describe('los subtipos que incluye un tipo (C24, Races of the Dragon, pág. 4)', () => {
+        const CATALOGO = [
+            { Id: 3, Nombre: 'Sangre dracónica', Incluido_en_tipo: { Id: 7, Nombre: 'Dragón' } },
+            { Id: 16, Nombre: 'Reptiliano', Incluido_en_tipo: null },
+        ] as any;
+
+        it('una raza de tipo dragón cuenta como si tuviera la sangre dracónica', () => {
+            const dragonAzul = { Id: 30, Nombre: 'Dragón azul', Tipo_criatura: { Id: 7, Nombre: 'Dragón' }, Subtipos: [] } as any;
+            const identidad = buildIdentidadPrerrequisitos(dragonAzul, null, [], null, { catalogoSubtipos: CATALOGO });
+            expect(identidad.subtipos).toEqual([{ id: 3, nombre: 'Sangre dracónica' }]);
+        });
+
+        it('el tipo de ahora (el de sus plantillas) también cuenta; sin catálogo, no', () => {
+            const humano = { Id: 1, Nombre: 'Humano', Tipo_criatura: { Id: 1, Nombre: 'Humanoide' }, Subtipos: [] } as any;
+            expect(buildIdentidadPrerrequisitos(humano, null, [], null, { catalogoSubtipos: CATALOGO }).subtipos).toEqual([]);
+            expect(buildIdentidadPrerrequisitos(humano, null, [], null,
+                { catalogoSubtipos: CATALOGO, tipoActual: { Id: 7, Nombre: 'Dragón' } }).subtipos).toEqual([{ id: 3, nombre: 'Sangre dracónica' }]);
+            expect(buildIdentidadPrerrequisitos(humano, null, [], null, { tipoActual: { Id: 7 } }).subtipos).toEqual([]);
+        });
+    });
 });

@@ -52,6 +52,19 @@
                             [error]="form.controls.id_alineamiento.invalid && form.controls.id_alineamiento.touched ? errores.textoDe('id_alineamiento', 'Alineamiento obligatorio.') : errores.mensajeDe('id_alineamiento')"
                             (elegir)="elegir('id_alineamiento', $event)">
                         </app-catalogo-buscador>
+                        <div class="subtipo-con-quitar insercion-campos__doble">
+                            <mat-form-field appearance="fill">
+                                <mat-label>Lo incluye el tipo</mat-label>
+                                <mat-select formControlName="id_tipo_que_lo_incluye" placeholder="Ninguno">
+                                    <mat-option *ngFor="let tipo of tiposCriatura" [value]="tipo.id">{{tipo.nombre}}</mat-option>
+                                </mat-select>
+                                <mat-hint>Una criatura de ese tipo no tiene el subtipo y cumple lo que lo pide.</mat-hint>
+                            </mat-form-field>
+                            <button mat-icon-button type="button" class="row-action-btn" *ngIf="form.controls.id_tipo_que_lo_incluye.value !== null"
+                                aria-label="Ningún tipo" (click)="quitarTipoQueLoIncluye()">
+                                <mat-icon>close</mat-icon>
+                            </button>
+                        </div>
                         <mat-form-field appearance="fill" class="insercion-campos__entero">
                             <mat-label>Descripción</mat-label>
                             <textarea matInput formControlName="descripcion" rows="4" maxlength="8000"></textarea>

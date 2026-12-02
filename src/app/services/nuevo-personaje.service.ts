@@ -62,6 +62,7 @@ import { aplicarProgresionRacial, momentoDeProgresion, ResultadoProgresionRacial
 import { sortilegasConLasDeRasgos } from './utils/racial-sortilegas';
 import { esRazaMutada, especialesDevueltos, especialQueLaSustituye } from './utils/raza-mutacion';
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
+import { sinLosQueIncluyeElTipo } from './utils/subtipos-del-tipo';
 import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase } from './utils/clase-elegibilidad';
 import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConCuentaComo, evaluarElegibilidadDote, nivelLanzadorMaximoDeSortilegas } from './utils/dote-elegibilidad';
 import { esDoteSuspendida } from './utils/dote-mapper';
@@ -1329,6 +1330,10 @@ export class NuevoPersonajeService {
     /** Las progresiones de ataque base y salvaciones (`GET /clases/catalogos/progresion`): las de los DG de una plantilla. */
     /** Los subtipos con su ajuste de nivel (el NEP lo suma). */
     private catalogoSubtipos: SubtipoResumen[] = [];
+    /** El catálogo de subtipos (con lo que incluye cada tipo: `Incluido_en_tipo`), para la identidad de otras pantallas. */
+    get CatalogoSubtipos(): readonly SubtipoResumen[] {
+        return this.catalogoSubtipos;
+    }
     /** La tabla del compañero animal y lo que da cada nivel (`GET /companeros/progresion`); `null` sin cargar. */
     private progresionCompanero: CompaneroProgresion | null = null;
     /** Los trucos y los fines de Trato con animales (`GET /trucos` o su caché): los adicionales del compañero. */
@@ -1525,7 +1530,8 @@ export class NuevoPersonajeService {
     identidadPrerrequisitosActual(): IdentidadPrerrequisitos {
         // Con los rasgos que tiene ya (los de su raza, los que gana o elige con la progresión): su «cuenta como».
         return buildIdentidadPrerrequisitos(this.razaSeleccionada, this.razaBaseSeleccionadaCompleta, this.personajeCreacion?.Subtipos,
-            this.personajeCreacion?.Raciales?.length ? this.personajeCreacion.Raciales : null);
+            this.personajeCreacion?.Raciales?.length ? this.personajeCreacion.Raciales : null,
+            { catalogoSubtipos: this.catalogoSubtipos, tipoActual: this.personajeCreacion?.Tipo_criatura });
     }
 
     /**
@@ -11115,7 +11121,7 @@ export class NuevoPersonajeService {
         );
         const subtiposBase = this.copiarSubtipos(this.razaSeleccionada?.Subtipos ?? []);
         const subtiposResultantes = this.resolverSubtiposResultantes(subtiposBase, seleccionadas,
-            simulacion.cambianElTipo.length > 0 || this.mutacionCambiaElTipo());
+            simulacion.cambianElTipo.length > 0 || this.mutacionCambiaElTipo(), toNumber(tipoResultante?.Id));
         // Sin los rasgos de su tipo que quitan sus plantillas (el fantasma, ajeno sin «sin alma»).
         const rasgosTipoConOrigen = rasgosTipoSinQuitados(this.asignarOrigenRasgosTipo(
             tipoResultante.Rasgos,
@@ -11187,9 +11193,11 @@ export class NuevoPersonajeService {
      * Los subtipos de la raza con los de sus plantillas y, si algo le cambia de verdad el tipo (`cambiaElTipo`: una
      * plantilla cuya pareja de tipos lleva a otro tipo, no a «Cualquiera», de `simularEstadoPlantillas`, o su raza mutada,
      * `mutacionCambiaElTipo`), los que da cambiar de tipo (`Al_cambiar_tipo` del catálogo de subtipos: el agrandado, MM1,
-     * pág. 291). Sale de los datos, no del nombre.
+     * pág. 291); sin los que incluye su tipo final `idTipoFinal` (`Incluido_en_tipo`: el semidragón pierde la sangre
+     * dracónica, *Races of the Dragon*, pág. 4). Sale de los datos, no del nombre.
      */
-    private resolverSubtiposResultantes(subtiposBase: SubtipoRef[], seleccionadas: Plantilla[], cambiaElTipo = false): SubtipoRef[] {
+    private resolverSubtiposResultantes(subtiposBase: SubtipoRef[], seleccionadas: Plantilla[], cambiaElTipo = false,
+        idTipoFinal = 0): SubtipoRef[] {
         let actuales = this.copiarSubtipos(subtiposBase);
         seleccionadas.forEach((plantilla) => {
             const subtiposPlantilla = this.copiarSubtipos(plantilla?.Subtipos ?? []);
@@ -11202,7 +11210,7 @@ export class NuevoPersonajeService {
                 .map((subtipo) => ({ Id: toNumber(subtipo.Id), Nombre: `${subtipo.Nombre ?? ''}`.trim() }));
             actuales = this.unirSubtiposDeduplicados(actuales, alCambiarTipo);
         }
-        return actuales;
+        return sinLosQueIncluyeElTipo(actuales, this.catalogoSubtipos, idTipoFinal);
     }
 
     private sincronizarPlantillasOtorgadasPorRaza(): void {

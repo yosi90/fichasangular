@@ -530,7 +530,8 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         const { grupos } = agruparRacialesPorOpcional(combinada.Raciales ?? []);
         if (grupos.length < 1)
             return {};
-        const identidad = buildIdentidadPrerrequisitos(combinada, this.anterior, combinada.Subtipos ?? []);
+        const identidad = buildIdentidadPrerrequisitos(combinada, this.anterior, combinada.Subtipos ?? [], null,
+            { catalogoSubtipos: this.svc.CatalogoSubtipos, tipoActual: combinada.Tipo_criatura });
         const evaluados = evaluarGruposParaSelectorRacial(grupos, identidad, this.svc.caracteristicasActuales({ sinValor: 'sinComprobar' }));
         return this.selectores.abrir<SeleccionRacialesOpcionales>(SelectorRacialesOpcionalesModalComponent, {
             grupos: evaluados, titulo: `Las elecciones de ${combinada.Nombre}`, razaContextoNombre: `${combinada.Nombre ?? ''}`,

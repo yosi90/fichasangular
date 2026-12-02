@@ -74,6 +74,11 @@ export interface SubtipoResumen {
      * campaña de Eberron*, pág. 17): la creación no se la quita. Desde el 2026-11-13 (caché `Subtipos` 5).
      */
     Conserva_constitucion?: boolean;
+    /**
+     * El tipo que lo incluye (`null`: ninguno): una criatura de ese tipo no lo tiene y cumple lo que lo pide (la sangre
+     * dracónica y el tipo dragón, *Races of the Dragon*, pág. 4). Desde el 2026-12-02 (caché `Subtipos` 6).
+     */
+    Incluido_en_tipo?: SubtipoRef | null;
 }
 
 export interface SubtipoReferenciaCorta {
@@ -96,6 +101,8 @@ export interface SubtipoDetalle {
     Al_cambiar_tipo?: boolean;
     /** La criatura conserva la Constitución aunque su tipo no la tenga (el constructo viviente). */
     Conserva_constitucion?: boolean;
+    /** El tipo que lo incluye (`null`: ninguno), como en `SubtipoResumen`. */
+    Incluido_en_tipo?: SubtipoRef | null;
     Presa: number;
     Fortaleza: number;
     Reflejos: number;
@@ -137,6 +144,8 @@ export interface SubtipoCuerpo {
         al_cambiar_tipo?: boolean;
         /** Opcional, igual: sin él, la edición conserva el que tiene. */
         conserva_constitucion?: boolean;
+        /** Opcional, igual: el tipo que lo incluye (`null`: ninguno). */
+        id_tipo_que_lo_incluye?: number | null;
         fuerza: number;
         destreza: number;
         constitucion: number;

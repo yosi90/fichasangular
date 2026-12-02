@@ -19,6 +19,7 @@ import { PlantillaService } from 'src/app/services/plantilla.service';
 import { RasgoService } from 'src/app/services/rasgo.service';
 import { RazaCatalogosService } from 'src/app/services/raza-catalogos.service';
 import { SubtipoService } from 'src/app/services/subtipo.service';
+import { TipoCriaturaService } from 'src/app/services/tipo-criatura.service';
 import { UserService } from 'src/app/services/user.service';
 import { normalizeSubtipoDetalle } from 'src/app/services/utils/subtipo-mapper';
 import { IDA_Y_VUELTA_CRIATURAS_MUNDO } from 'src/testing/ida-y-vuelta-criaturas-mundo';
@@ -46,6 +47,7 @@ describe('NuevoSubtipoComponent', () => {
                 { provide: RasgoService, useValue: { getRasgos: () => of([{ Id: 0, Nombre: 'Ninguno' }, { Id: 1, Nombre: 'Aura amenazadora' }]) } },
                 { provide: PlantillaService, useValue: { getPlantillas: () => of([{ Id: 1, Nombre: 'Celestial' }]) } },
                 { provide: ConjuroService, useValue: { getConjuros: () => of([{ Id: 20, Nombre: 'Luz' }]) } },
+                { provide: TipoCriaturaService, useValue: { getTiposCriatura: () => of([{ Id: 0, Nombre: 'Cualquiera' }, { Id: 7, Nombre: 'Dragón' }]) } },
                 {
                     provide: DoteService, useValue: {
                         getDotes: () => of([{ Id: 10, Nombre: 'Soltura con un arma', Extras_disponibles: { Armas: [{ Id: 3, Nombre: 'Espada larga' }] } }]),
@@ -145,6 +147,16 @@ describe('NuevoSubtipoComponent', () => {
         component.quitarFila('habilidades_custom', component.listas.habilidades_custom[0]);
         expect(component.cuerpo().habilidades_custom).toEqual([]);
         expect(component.edicion.hayCambios).toBeTrue();
+    });
+
+    it('«Lo incluye el tipo» (C24): el tipo que incluye el subtipo, o ninguno', async () => {
+        await montar();
+        expect(component.tiposCriatura.map((opcion) => opcion.id)).toEqual([7]);
+        expect(component.cuerpo().subtipo.id_tipo_que_lo_incluye).toBeNull();
+        component.form.patchValue({ id_tipo_que_lo_incluye: 7 });
+        expect(component.cuerpo().subtipo.id_tipo_que_lo_incluye).toBe(7);
+        component.quitarTipoQueLoIncluye();
+        expect(component.cuerpo().subtipo.id_tipo_que_lo_incluye).toBeNull();
     });
 
     it('«Nueva habilidad personalizada»: la que crea el modal entra en las opciones y en la lista', async () => {

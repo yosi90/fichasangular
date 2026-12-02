@@ -14,6 +14,7 @@ import { PlantillaService } from 'src/app/services/plantilla.service';
 import { RasgoService } from 'src/app/services/rasgo.service';
 import { RazaCatalogosService } from 'src/app/services/raza-catalogos.service';
 import { SubtipoService } from 'src/app/services/subtipo.service';
+import { TipoCriaturaService } from 'src/app/services/tipo-criatura.service';
 import { UserService } from 'src/app/services/user.service';
 import { nombreCombinacionAlineamiento } from 'src/app/services/utils/alineamiento-contrato';
 import { opcionesDeExtrasDeDote } from 'src/app/services/utils/dote-mapper';
@@ -46,6 +47,7 @@ const CAMPOS: CamposDeFormulario = {
     id_manual: { etiqueta: 'Manual', paso: 0 },
     pagina: { etiqueta: 'Página', paso: 0 },
     id_alineamiento: { etiqueta: 'Alineamiento', paso: 0 },
+    id_tipo_que_lo_incluye: { etiqueta: 'Lo incluye el tipo', paso: 0 },
     descripcion: { etiqueta: 'Descripción', paso: 0 },
     ...Object.fromEntries(CARACTERISTICAS_PLANTILLA.flatMap((c) => [
         [c.modificador, { etiqueta: c.nombre, paso: 1 }], [c.minimo, { etiqueta: `${c.nombre} mínima`, paso: 1 }]])),
@@ -97,6 +99,8 @@ export class NuevoSubtipoComponent implements OnInit, OnDestroy, OnChanges, Edit
     manuales: OpcionCatalogo[] = [];
     alineamientos: OpcionCatalogo[] = [];
     maniobrabilidades: OpcionCatalogo[] = [];
+    /** Los tipos de criatura, para «Lo incluye el tipo» (la sangre dracónica, el dragón). */
+    tiposCriatura: OpcionCatalogo[] = [];
     opciones: Record<ListaDeIds | ListaConFilas, OpcionCatalogo[]> = {
         idiomas: [], rasgos: [], plantillas: [], dotes: [], habilidades: [], habilidades_custom: [], sortilegas: [],
     };
@@ -141,6 +145,7 @@ export class NuevoSubtipoComponent implements OnInit, OnDestroy, OnChanges, Edit
         private doteSvc: DoteService,
         private habilidadSvc: HabilidadService,
         private conjuroSvc: ConjuroService,
+        private tipoCriaturaSvc: TipoCriaturaService,
     ) {
         const vacios = valoresVaciosDeSubtipo();
         const numeros = [...CARACTERISTICAS_PLANTILLA.flatMap((c) => [c.modificador, c.minimo]), ...COMBATE_SUBTIPO.map((c) => c.clave),
@@ -157,6 +162,7 @@ export class NuevoSubtipoComponent implements OnInit, OnDestroy, OnChanges, Edit
             heredada: new FormControl(vacios.heredada),
             al_cambiar_tipo: new FormControl(vacios.al_cambiar_tipo),
             conserva_constitucion: new FormControl(vacios.conserva_constitucion),
+            id_tipo_que_lo_incluye: new FormControl(vacios.id_tipo_que_lo_incluye),
             id_maniobrabilidad: new FormControl(vacios.id_maniobrabilidad),
             id_alineamiento: new FormControl(vacios.id_alineamiento, [Validators.required]),
             oficial: new FormControl(vacios.oficial),
@@ -200,6 +206,10 @@ export class NuevoSubtipoComponent implements OnInit, OnDestroy, OnChanges, Edit
 
     quitarManiobrabilidad(): void {
         vaciarControl(this.form.controls.id_maniobrabilidad);
+    }
+
+    quitarTipoQueLoIncluye(): void {
+        vaciarControl(this.form.controls.id_tipo_que_lo_incluye);
     }
 
     // Las listas
@@ -328,6 +338,8 @@ export class NuevoSubtipoComponent implements OnInit, OnDestroy, OnChanges, Edit
             opcionesDeCatalogo(items, (item) => ({ id: toInt(item?.Id), nombre: nombreCombinacionAlineamiento(item) })));
         cargar(this.razaCatalogosSvc.getManiobrabilidades(), (items) => this.maniobrabilidades =
             opcionesPorId(opcionesDeCatalogo((items as any[]).filter((item) => toInt(item?.Id) > 0))));
+        cargar(this.tipoCriaturaSvc.getTiposCriatura(), (items) => this.tiposCriatura =
+            opcionesDeCatalogo((items as any[]).filter((item) => toInt(item?.Id) > 0)));
         const enOpciones = (lista: ListaDeIds | ListaConFilas, opciones: OpcionCatalogo[]) =>
             this.opciones = { ...this.opciones, [lista]: opciones.filter((opcion) => opcion.id > 0) };
         cargar(this.idiomaSvc.getIdiomas(), (items) => enOpciones('idiomas', opcionesDeCatalogo(items)));

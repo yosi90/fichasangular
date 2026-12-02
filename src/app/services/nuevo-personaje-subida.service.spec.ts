@@ -703,6 +703,46 @@ describe('Las dotes, los subtipos y los requisitos de las plantillas (2026-11-13
         expect(subtipos(animal)).toEqual(['Agrandado']);
     });
 
+    it('C24: quien gana el tipo dragón pierde la sangre dracónica y cuenta como si la tuviera (Races of the Dragon, pág. 4)', () => {
+        const DRAGON: TipoCriatura = { ...TIPO, Id: 7, Nombre: 'Dragón' } as TipoCriatura;
+        const pareja = (comp: number, nuevo: number) =>
+            ({ Id_tipo_compatible: comp, Tipo_compatible: '', Id_tipo_nuevo: nuevo, Tipo_nuevo: '', Tipo_nuevo_comodin: null, Opcional: 1, Frase: '' });
+        // Como el semidragón: el humanoide pasa a dragón.
+        const SEMIDRAGON = { ...BASE, Id: 150, Nombre: 'Semidragón',
+            Prerrequisitos: { ...BASE.Prerrequisitos, criaturas_compatibles: [pareja(1, 7)] },
+            Compatibilidad_tipos: [
+                { Id_tipo_comp: 1, Id_tipo_nuevo: 7, Tipo_comp: 'Humanoide', Tipo_nuevo: 'Dragón', Tipo_nuevo_comodin: null, Opcional: 1 },
+            ] } as unknown as Plantilla;
+        const SUBTIPOS = [
+            { Id: 3, Nombre: 'Sangre dracónica', Incluido_en_tipo: { Id: 7, Nombre: 'Dragón' } },
+            { Id: 16, Nombre: 'Reptiliano', Incluido_en_tipo: null },
+        ] as any;
+        const nombres = (svc: NuevoPersonajeService) => (svc.PersonajeCreacion.Subtipos ?? []).map((s) => s.Nombre);
+        const cuentaConSangre = (svc: NuevoPersonajeService) => svc.identidadPrerrequisitosActual().subtipos.some((s) => s.id === 3);
+
+        // El kóbold (humanoide, reptiliano y sangre dracónica) semidragón: dragón, sin el subtipo, y la sigue cumpliendo.
+        const KOBOLD = { ...crearRaza('Kóbold'), Subtipos: [{ Id: 16, Nombre: 'Reptiliano' }, { Id: 3, Nombre: 'Sangre dracónica' }] } as Raza;
+        const kobold = catalogos(new NuevoPersonajeService());
+        kobold.setCatalogoTiposCriatura([TIPO, DRAGON]);
+        kobold.setCatalogoSubtipos(SUBTIPOS);
+        kobold.seleccionarRaza(KOBOLD);
+        expect(nombres(kobold)).toEqual(['Reptiliano', 'Sangre dracónica']);
+        expect(kobold.agregarPlantillaSeleccion(SEMIDRAGON)).toBeTrue();
+        expect(kobold.PersonajeCreacion.Tipo_criatura.Nombre).toBe('Dragón');
+        expect(nombres(kobold)).toEqual(['Reptiliano']);
+        expect(cuentaConSangre(kobold)).toBeTrue();
+
+        // El humano semidragón no la tenía: con el tipo dragón, la cumple (Hechicero sangre de dragón, el discípulo del ojo).
+        const humano = catalogos(new NuevoPersonajeService());
+        humano.setCatalogoTiposCriatura([TIPO, DRAGON]);
+        humano.setCatalogoSubtipos(SUBTIPOS);
+        humano.seleccionarRaza(HUMANO);
+        expect(cuentaConSangre(humano)).toBeFalse();
+        expect(humano.agregarPlantillaSeleccion(SEMIDRAGON)).toBeTrue();
+        expect(nombres(humano)).toEqual([]);
+        expect(cuentaConSangre(humano)).toBeTrue();
+    });
+
     it('los requisitos nuevos: un psiónico que manifieste poderes de 6.º nivel (el erudito espectral, El psiónico completo, pág. 138)', () => {
         const svc = crear(HUMANO, { Fuerza: 15 });
         aplicarNivel(svc, GUERRERO, 'Fuerza');

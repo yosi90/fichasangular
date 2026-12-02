@@ -1,7 +1,8 @@
 import { Raza } from 'src/app/interfaces/raza';
-import { SubtipoRef } from 'src/app/interfaces/subtipo';
+import { SubtipoRef, SubtipoResumen } from 'src/app/interfaces/subtipo';
 import { TipoCriatura } from 'src/app/interfaces/tipo_criatura';
 import { normalizarTexto, toArray, toNumber } from 'src/app/services/utils/normalizacion';
+import { subtiposQueIncluyeElTipo } from 'src/app/services/utils/subtipos-del-tipo';
 
 export interface ClaveEntidadPrerrequisito {
     id: number | null;
@@ -85,16 +86,27 @@ function cuentaComoDeRaciales(raciales: unknown, catalogo: 'raza' | 'tipo_criatu
         .map((c) => crearClave(c?.Id, c?.Nombre));
 }
 
+/** Lo que necesita la identidad para los subtipos que incluye un tipo (C24): el catálogo y el tipo de ahora. */
+export interface OpcionesIdentidadPrerrequisitos {
+    /** El catálogo de subtipos, con su `Incluido_en_tipo`. */
+    catalogoSubtipos?: readonly SubtipoResumen[] | null;
+    /** El tipo del personaje con sus plantillas (el semidragón: dragón), además de los de sus razas. */
+    tipoActual?: { Id?: unknown; Nombre?: unknown; } | null;
+}
+
 /**
  * La identidad del personaje para los prerrequisitos de dotes, clases, plantillas y rasgos: su raza y su raza base (una
  * mutada cuenta como su raza original), sus tipos de criatura, sus subtipos y lo que cuenta como por sus rasgos
- * (`Cuenta_como`, de los rasgos de su raza o de `raciales` si se pasan: los que tiene ya).
+ * (`Cuenta_como`, de los rasgos de su raza o de `raciales` si se pasan: los que tiene ya). Con el catálogo de subtipos
+ * (`opciones`), cuenta también como si tuviera los que incluyen sus tipos y el de ahora (C24: el dragón cumple lo que
+ * pide la sangre dracónica; *Races of the Dragon*, pág. 4).
  */
 export function buildIdentidadPrerrequisitos(
     razaEfectiva: Partial<Raza> | null | undefined,
     razaBase: Partial<Raza> | null | undefined,
     subtiposActuales?: SubtipoRef[] | null,
     raciales?: unknown[] | null,
+    opciones: OpcionesIdentidadPrerrequisitos = {},
 ): IdentidadPrerrequisitos {
     const rasgos = raciales ?? (razaEfectiva as any)?.Raciales;
     const tipoRazaEfectiva = extraerTipoCriatura(razaEfectiva);
@@ -103,6 +115,13 @@ export function buildIdentidadPrerrequisitos(
     const subtiposRazaEfectiva = toArray<SubtipoRef>((razaEfectiva as any)?.Subtipos);
     const subtiposRazaBase = toArray<SubtipoRef>((razaBase as any)?.Subtipos);
     const subtiposDerivados = toArray<SubtipoRef>(subtiposActuales);
+    const tiposCriatura = dedupeClaves([
+        crearClave(tipoRazaEfectiva?.Id, tipoRazaEfectiva?.Nombre),
+        crearClave(tipoRazaBase?.Id, tipoRazaBase?.Nombre),
+        ...cuentaComoDeRaciales(rasgos, 'tipo_criatura'),
+    ]);
+    const subtiposPorSuTipo = subtiposQueIncluyeElTipo(opciones.catalogoSubtipos,
+        [...extraerIdsPositivos(tiposCriatura), toNumber(opciones.tipoActual?.Id)]);
 
     return {
         razas: dedupeClaves([
@@ -110,15 +129,12 @@ export function buildIdentidadPrerrequisitos(
             crearClave((razaBase as any)?.Id, (razaBase as any)?.Nombre),
             ...cuentaComoDeRaciales(rasgos, 'raza'),
         ]),
-        tiposCriatura: dedupeClaves([
-            crearClave(tipoRazaEfectiva?.Id, tipoRazaEfectiva?.Nombre),
-            crearClave(tipoRazaBase?.Id, tipoRazaBase?.Nombre),
-            ...cuentaComoDeRaciales(rasgos, 'tipo_criatura'),
-        ]),
+        tiposCriatura,
         subtipos: dedupeClaves([
             ...subtiposRazaEfectiva.map((s) => crearClave((s as any)?.Id, (s as any)?.Nombre)),
             ...subtiposRazaBase.map((s) => crearClave((s as any)?.Id, (s as any)?.Nombre)),
             ...subtiposDerivados.map((s) => crearClave((s as any)?.Id, (s as any)?.Nombre)),
+            ...subtiposPorSuTipo.map((s) => crearClave(s.Id, s.Nombre)),
         ]),
     };
 }

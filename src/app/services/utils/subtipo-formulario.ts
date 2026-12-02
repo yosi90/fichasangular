@@ -48,6 +48,8 @@ export type ValoresSubtipo = Record<ClaveNumerica, number | null> & Record<Clave
     al_cambiar_tipo: boolean;
     /** La criatura conserva la Constitución aunque su tipo no la tenga (el constructo viviente). */
     conserva_constitucion: boolean;
+    /** El tipo que lo incluye (la sangre dracónica, el dragón); `null`, ninguno. */
+    id_tipo_que_lo_incluye: number | null;
     /** `null`: no vuela. */
     id_maniobrabilidad: number | null;
     id_alineamiento: number | null;
@@ -86,7 +88,7 @@ export function valoresVaciosDeSubtipo(): ValoresSubtipo {
         ...Object.fromEntries(NUMERICAS.map((clave) => [clave, 0])),
         ...Object.fromEntries(TEXTOS_SUBTIPO.map(({ clave }) => [clave, ''])),
         nombre: '', descripcion: '', id_manual: null, pagina: null, heredada: true, al_cambiar_tipo: false, conserva_constitucion: false,
-        id_maniobrabilidad: null,
+        id_tipo_que_lo_incluye: null, id_maniobrabilidad: null,
         id_alineamiento: null, oficial: true,
     } as ValoresSubtipo;
 }
@@ -117,6 +119,7 @@ export function valoresDeSubtipo(subtipo: SubtipoDetalle): ValoresSubtipo {
         heredada: subtipo.Heredada === true,
         al_cambiar_tipo: subtipo.Al_cambiar_tipo === true,
         conserva_constitucion: subtipo.Conserva_constitucion === true,
+        id_tipo_que_lo_incluye: toPositiveInt(subtipo.Incluido_en_tipo?.Id),
         // Sin vuelo, la API da la maniobrabilidad `null` (el mapper la deja vacía).
         id_maniobrabilidad: toPositiveInt(subtipo.Maniobrabilidad?.['Id']),
         id_alineamiento: toInt(subtipo.Alineamiento?.Id),
@@ -174,6 +177,7 @@ export function cuerpoDeSubtipo(valores: ValoresSubtipo, listas: ListasSubtipo):
             heredada: valores.heredada === true,
             al_cambiar_tipo: valores.al_cambiar_tipo === true,
             conserva_constitucion: valores.conserva_constitucion === true,
+            id_tipo_que_lo_incluye: valores.id_tipo_que_lo_incluye ?? null,
             id_maniobrabilidad: valores.id_maniobrabilidad ?? null,
             id_alineamiento: toInt(valores.id_alineamiento),
             oficial: valores.oficial === true,

@@ -3722,7 +3722,9 @@ export class NuevoPersonajeComponent {
         const identidad = buildIdentidadPrerrequisitos(
             razaEfectiva,
             razaBase,
-            razaEfectiva?.Subtipos ?? []
+            razaEfectiva?.Subtipos ?? [],
+            null,
+            { catalogoSubtipos: this.nuevoPSvc.CatalogoSubtipos },
         );
         // Una característica que aún no tiene deja el prerrequisito «sin comprobar», con aviso (no lo da por incumplido).
         const caracteristicas = this.nuevoPSvc.caracteristicasActuales({ sinValor: 'sinComprobar' });

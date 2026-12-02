@@ -66,6 +66,8 @@ export class DetallesSubtipoComponent {
         const cambio = (valor: unknown) => toNumber(valor) !== 0 ? textoConSigno(toNumber(valor)) : null;
         this.datos = datosVisibles([
             { etiqueta: 'Ajuste de nivel', valor: cambio(value?.Ajuste_nivel) },
+            // Una criatura de ese tipo no lo tiene y cumple lo que lo pide (la sangre dracónica y el dragón).
+            { etiqueta: 'Lo incluye el tipo', valor: value?.Incluido_en_tipo?.Nombre || null },
             datoAlineamiento(value?.Alineamiento),
             { etiqueta: 'Tesoro', valor: value?.Tesoro },
         ]);

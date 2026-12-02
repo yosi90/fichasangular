@@ -92,6 +92,13 @@ describe('DetallesSubtipoComponent', () => {
         expect(datos(seccion('Movimiento'))).toEqual([['Volar', "50'"], ['Maniobrabilidad', 'Perfecta']]);
     });
 
+    it('el tipo que lo incluye (C24: la sangre dracónica y el dragón), entre los datos clave', () => {
+        component.subtipo = crearSubtipo({ Nombre: 'Sangre dracónica', Incluido_en_tipo: { Id: 7, Nombre: 'Dragón' } });
+        fixture.detectChanges();
+
+        expect(datos(elemento().querySelector('.ficha-datos-contenedor--tarjeta'))).toContain(['Lo incluye el tipo', 'Dragón']);
+    });
+
     it('no enseña lo que la API da vacío o null, ni las secciones sin datos', () => {
         component.subtipo = crearSubtipo({ Descripcion: null as any, Fortaleza: 0, Re: null as any, Heredada: false, Oficial: false });
         fixture.detectChanges();
