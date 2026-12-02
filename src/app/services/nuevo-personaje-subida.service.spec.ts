@@ -11,6 +11,8 @@ import { TipoCriatura } from '../interfaces/tipo_criatura';
 import { claveDeHabilidad, claveHabilidad } from './utils/habilidad-clave';
 import { mismoExtra, toInt, toNumber } from './utils/normalizacion';
 import { plantillaApiDeEjemplo } from 'src/testing/plantilla-api';
+import { caToqueYDesprevenidaSinDefensa } from './utils/ficha-pdf-totales';
+import { totalesPersonaje } from './utils/personaje-totales';
 import { fichaDeLaSubida, modConstitucionDeEntrada, puntosGolpeTrasSubida } from './utils/subida-nivel';
 import { campoDelErrorASubida } from './utils/subida-nivel-vista';
 import { fichaDeLaPlantilla } from './utils/adquirir-plantilla';
@@ -741,6 +743,61 @@ describe('Las dotes, los subtipos y los requisitos de las plantillas (2026-11-13
         expect(humano.agregarPlantillaSeleccion(SEMIDRAGON)).toBeTrue();
         expect(nombres(humano)).toEqual([]);
         expect(cuentaConSangre(humano)).toBeTrue();
+    });
+
+    describe('C23: el estado incorporal, del dato del subtipo (MM, págs. 306 y 312)', () => {
+        const SUBTIPOS = [{ Id: 1, Nombre: 'Incorporal', Pierde_fuerza: true, Pierde_armadura_natural: true, Desvio_carisma_minimo: 1 }] as any;
+        const pareja = (comp: number, nuevo: number, comodin: string | null = null) =>
+            ({ Id_tipo_compatible: comp, Tipo_compatible: '', Id_tipo_nuevo: nuevo, Tipo_nuevo: '', Tipo_nuevo_comodin: comodin, Opcional: 1, Frase: '' });
+        const incorporal = (id: number, nombre: string, ca: string) => ({ ...BASE, Id: id, Nombre: nombre, Ca: ca,
+            Subtipos: [{ Id: 1, Nombre: 'Incorporal' }],
+            Prerrequisitos: { ...BASE.Prerrequisitos, criaturas_compatibles: [pareja(1, 0, 'cualquiera')] },
+            Compatibilidad_tipos: [
+                { Id_tipo_comp: 1, Id_tipo_nuevo: 0, Tipo_comp: 'Humanoide', Tipo_nuevo: 'Cualquiera', Tipo_nuevo_comodin: 'cualquiera', Opcional: 1 },
+            ] }) as unknown as Plantilla;
+        // Los textos de `rol_dev`.
+        const FANTASMA = incorporal(207, 'Fantasma (La senda de los fantasmas)', 'Incorporal, gana un bonificador de desvío igual a su '
+            + 'modificador de Carisma (como mínimo +1); manifestado por completo, ese bonificador pasa a ser de armadura natural.');
+        const ERUDITO = incorporal(156, 'Erudito espectral', 'Gana un bonificador de desvío a la CA igual a 5 + su modificador de Carisma.');
+        const ENANO = { ...crearRaza('Enano'), Armadura_natural: 2 } as Raza;
+        const crearCon = (caracteristicas: Partial<Record<Car, number>>) => {
+            const svc = crear(ENANO, caracteristicas);
+            svc.setCatalogoSubtipos(SUBTIPOS);
+            return svc;
+        };
+
+        it('el fantasma enano del libro (La senda de los fantasmas, págs. 166-167): «Fue 11 (−)», CA 11 y de toque 11', () => {
+            const svc = crearCon({ Fuerza: 11, Destreza: 10, Carisma: 8 });
+            const pj = svc.PersonajeCreacion;
+            expect(pj.Armadura_natural).toBe(2);
+            const caSinPlantilla = toNumber(pj.Ca);
+            expect(svc.agregarPlantillaSeleccion(FANTASMA)).toBeTrue();
+
+            expect(svc.PersonajeCreacion.Caracteristicas_perdidas?.Fuerza).toBeTrue();
+            // Sin armadura natural (ni la de su raza, ni el «+1» del texto de la plantilla) y con desvío +1 (Car 8, mínimo +1).
+            expect(svc.PersonajeCreacion.Armadura_natural).toBe(0);
+            expect(svc.PersonajeCreacion.Ca_desvio).toBe(1);
+            expect(toNumber(svc.PersonajeCreacion.Ca)).toBe(caSinPlantilla - 2 + 1);
+            // De toque cuenta el desvío: la misma CA, sin armadura natural que quitar.
+            expect(caToqueYDesprevenidaSinDefensa(svc.PersonajeCreacion).toque).toBe(toNumber(svc.PersonajeCreacion.Ca));
+            // Sin Fuerza, la presa con la Destreza.
+            const presa = svc.PersonajeCreacion.Totales ? null : totalesPersonaje(svc.PersonajeCreacion).presa;
+            expect(presa?.desglose.map((parte) => parte.origen)).toContain('Destreza');
+            expect(presa?.desglose.map((parte) => parte.origen)).not.toContain('Fuerza');
+
+            // Sin la plantilla, recupera la Fuerza y la armadura natural.
+            svc.quitarPlantillaSeleccion(FANTASMA.Id);
+            expect(svc.PersonajeCreacion.Caracteristicas_perdidas?.Fuerza).toBeFalse();
+            expect(svc.PersonajeCreacion.Armadura_natural).toBe(2);
+            expect(svc.PersonajeCreacion.Ca_desvio).toBe(0);
+        });
+
+        it('el erudito espectral: 5 + su modificador de Carisma, de desvío (El psiónico completo, pág. 136)', () => {
+            const svc = crearCon({ Carisma: 14 });
+            expect(svc.agregarPlantillaSeleccion(ERUDITO)).toBeTrue();
+            expect(svc.PersonajeCreacion.Ca_desvio).toBe(7);
+            expect(svc.PersonajeCreacion.Ca_varios).toBe(0);
+        });
     });
 
     it('los requisitos nuevos: un psiónico que manifieste poderes de 6.º nivel (el erudito espectral, El psiónico completo, pág. 138)', () => {

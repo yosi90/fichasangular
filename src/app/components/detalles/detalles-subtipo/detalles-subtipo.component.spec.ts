@@ -99,6 +99,15 @@ describe('DetallesSubtipoComponent', () => {
         expect(datos(elemento().querySelector('.ficha-datos-contenedor--tarjeta'))).toContain(['Lo incluye el tipo', 'Dragón']);
     });
 
+    it('el estado incorporal (C23): sin Fuerza, sin armadura natural y el desvío por Carisma', () => {
+        component.subtipo = crearSubtipo({ Nombre: 'Incorporal', Pierde_fuerza: true, Pierde_armadura_natural: true, Desvio_carisma_minimo: 1 });
+        fixture.detectChanges();
+
+        expect(Array.from(elemento().querySelectorAll('.ficha-etiqueta')).map((e) => limpio(e))).toEqual(
+            jasmine.arrayContaining(['Sin Fuerza', 'Sin armadura natural']));
+        expect(datos(elemento().querySelector('.ficha-datos-contenedor--tarjeta'))).toContain(['Desvío', 'Carisma (mínimo +1)']);
+    });
+
     it('no enseña lo que la API da vacío o null, ni las secciones sin datos', () => {
         component.subtipo = crearSubtipo({ Descripcion: null as any, Fortaleza: 0, Re: null as any, Heredada: false, Oficial: false });
         fixture.detectChanges();

@@ -2,6 +2,7 @@ import { Personaje, PersonajeTotales } from 'src/app/interfaces/personaje';
 import { PersonajeParteDto, PersonajeTipoParteDto, PersonajeTotalDto } from 'src/app/interfaces/personajes-api';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { primerEntero, toArray, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
+import { caracteristicasPerdidasDe } from 'src/app/services/utils/caracteristicas';
 import { tamanoQueCuenta } from 'src/app/services/utils/tamano-efectivo';
 
 export type TipoSalvacion = 'fortaleza' | 'reflejos' | 'voluntad';
@@ -137,7 +138,10 @@ function totalesDelBorrador(pj: Personaje | null | undefined): PersonajeTotales 
             ? null
             : sumar([
                 parte('ataqueBase', 'Ataque base', ataqueBase),
-                parte('caracteristica', 'Fuerza', pj?.ModFuerza),
+                // Sin Fuerza (el incorporal), la Destreza (Manual de monstruos, págs. 306-307), como la API.
+                caracteristicasPerdidasDe(pj).Fuerza
+                    ? parte('caracteristica', 'Destreza', pj?.ModDestreza)
+                    : parte('caracteristica', 'Fuerza', pj?.ModFuerza),
                 // El tamaño que cuenta: el de la raza movido por sus aptitudes (`Tamano_efectivo`), como la ficha de la API.
                 ...partesVarias('tamano', [{ valor: tamano?.modificadorPresa, origen: `Tamaño (${tamano?.nombre ?? ''})` }]),
                 ...partesVarias('varios', pj?.Presa_varios),

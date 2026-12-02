@@ -63,6 +63,7 @@ import { sortilegasConLasDeRasgos } from './utils/racial-sortilegas';
 import { esRazaMutada, especialesDevueltos, especialQueLaSustituye } from './utils/raza-mutacion';
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { sinLosQueIncluyeElTipo } from './utils/subtipos-del-tipo';
+import { caDelTextoDePlantilla, desvioPorSubtipos, pierdeArmaduraNaturalPorSubtipos, pierdeFuerzaPorSubtipos } from './utils/estado-incorporal';
 import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase } from './utils/clase-elegibilidad';
 import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConCuentaComo, evaluarElegibilidadDote, nivelLanzadorMaximoDeSortilegas } from './utils/dote-elegibilidad';
 import { esDoteSuspendida } from './utils/dote-mapper';
@@ -7548,15 +7549,13 @@ export class NuevoPersonajeService {
                 }
             });
 
-            const textoCa = `${plantilla?.Ca ?? ''}`.trim();
-            const valorCa = primerEntero(textoCa) ?? 0;
-            if (valorCa !== 0) {
-                const normalizado = normalizarTexto(textoCa);
-                if (normalizado.includes('natural'))
-                    armaduraNatural += valorCa;
-                else
-                    caVarios += valorCa;
-            }
+            // El número del texto de su CA: a la armadura natural, sin tipo o (el de desvío) al desvío, que se calcula con
+            // el de sus subtipos (`recalcularDefensasYPresa`).
+            const caPlantilla = caDelTextoDePlantilla(plantilla?.Ca);
+            if (caPlantilla?.tipo === 'armadura_natural')
+                armaduraNatural += caPlantilla.valor;
+            else if (caPlantilla?.tipo === 'varios')
+                caVarios += caPlantilla.valor;
 
             if (this.esTextoReglaValido(`${plantilla?.Reduccion_dano ?? ''}`)) {
                 this.personajeCreacion.Rds.push({
@@ -7607,7 +7606,10 @@ export class NuevoPersonajeService {
         });
 
         this.personajeCreacion.Ataque_base = textoAtaqueBase(ataqueBase);
-        this.personajeCreacion.Armadura_natural = armaduraNatural;
+        // Con un subtipo que la quita (el incorporal, MM pág. 312), la armadura natural de su raza, sus plantillas y sus
+        // mutaciones es 0 (C23).
+        this.personajeCreacion.Armadura_natural = pierdeArmaduraNaturalPorSubtipos(this.catalogoSubtipos, this.personajeCreacion.Subtipos)
+            ? 0 : armaduraNatural;
         this.personajeCreacion.Ca_varios = caVarios;
         this.personajeCreacion.Dados_golpe = dadoGolpe;
 
@@ -10965,6 +10967,7 @@ export class NuevoPersonajeService {
     private recalcularDefensasYPresa(): void {
         this.recalcularTamanoEfectivo();
         const modTamanoCa = toNumber(tamanoQueCuenta(this.personajeCreacion)?.modificador);
+        this.personajeCreacion.Ca_desvio = this.desvioDelPersonaje();
 
         this.personajeCreacion.Ca = 10
             + toNumber(this.personajeCreacion.ModDestreza)
@@ -10979,6 +10982,20 @@ export class NuevoPersonajeService {
 
         // Ataque base + Fuerza + tamaño + varios, la misma regla que la presa de la API.
         this.personajeCreacion.Presa = totalesPersonaje(this.personajeCreacion).presa?.total ?? 0;
+    }
+
+    /**
+     * Su desvío (C23): el de sus subtipos (el incorporal: su modificador de Carisma, como mínimo +1; MM pág. 312) con lo que
+     * le suman sus plantillas a ese desvío (el +5 del Erudito espectral), o solo lo de sus plantillas. Hoy no lo da nada más
+     * en la creación: los conjuros y los objetos van en la defensa de la API, que se queda con el mayor.
+     */
+    private desvioDelPersonaje(): number {
+        const extra = (this.estadoFlujo.plantillas.seleccionadas ?? [])
+            .map((plantilla) => caDelTextoDePlantilla(plantilla?.Ca))
+            .filter((ca) => ca?.tipo === 'desvio')
+            .reduce((suma, ca) => suma + toNumber(ca?.valor), 0);
+        const carisma = this.esCaracteristicaPerdida('Carisma') ? 0 : toNumber(this.personajeCreacion.ModCarisma);
+        return desvioPorSubtipos(this.catalogoSubtipos, this.personajeCreacion.Subtipos, carisma, extra);
     }
 
     private agregarRacialPlantillaTexto(
@@ -13896,6 +13913,8 @@ export class NuevoPersonajeService {
      */
     private sincronizarCaracteristicasPerdidasConTipoActual(subtipos: SubtipoRef[] = this.personajeCreacion?.Subtipos ?? []): void {
         this.setCaracteristicaPerdida('Constitucion', this.tipoQuitaLaConstitucion(this.personajeCreacion?.Tipo_criatura, subtipos), 'tipo_criatura');
+        // Un subtipo sin Fuerza (el incorporal, MM págs. 306 y 312; C23): la pierde mientras lo tenga, como la Constitución.
+        this.setCaracteristicaPerdida('Fuerza', pierdeFuerzaPorSubtipos(this.catalogoSubtipos, subtipos), 'subtipo');
     }
 
     private tipoQuitaLaConstitucion(tipo: TipoCriatura | null | undefined, subtipos: SubtipoRef[]): boolean {

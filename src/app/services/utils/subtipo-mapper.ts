@@ -97,6 +97,17 @@ export function normalizeSubtipoResumen(raw: any): SubtipoResumen {
         Al_cambiar_tipo: toBoolean(raw?.Al_cambiar_tipo),
         Conserva_constitucion: toBoolean(raw?.Conserva_constitucion),
         Incluido_en_tipo: normalizeIncluidoEnTipo(raw?.Incluido_en_tipo),
+        ...normalizeEstadoIncorporal(raw),
+    };
+}
+
+/** El estado incorporal del subtipo; sin el desvío (`null`, o la caché, que no escribe los `null`), `null`. */
+function normalizeEstadoIncorporal(raw: any): Pick<SubtipoResumen, 'Pierde_fuerza' | 'Pierde_armadura_natural' | 'Desvio_carisma_minimo'> {
+    const desvio = raw?.Desvio_carisma_minimo;
+    return {
+        Pierde_fuerza: toBoolean(raw?.Pierde_fuerza),
+        Pierde_armadura_natural: toBoolean(raw?.Pierde_armadura_natural),
+        Desvio_carisma_minimo: desvio === null || desvio === undefined || `${desvio}`.trim() === '' ? null : toNumber(desvio),
     };
 }
 
@@ -136,6 +147,7 @@ export function normalizeSubtipoDetalle(raw: any): SubtipoDetalle {
         Al_cambiar_tipo: toBoolean(raw?.Al_cambiar_tipo),
         Conserva_constitucion: toBoolean(raw?.Conserva_constitucion),
         Incluido_en_tipo: normalizeIncluidoEnTipo(raw?.Incluido_en_tipo),
+        ...normalizeEstadoIncorporal(raw),
         Presa: toNumber(raw?.Presa),
         Fortaleza: toNumber(raw?.Fortaleza),
         Reflejos: toNumber(raw?.Reflejos),

@@ -62,12 +62,20 @@ export class DetallesSubtipoComponent {
             ...(value?.Heredada ? ['Heredado'] : []),
             ...(value?.Al_cambiar_tipo ? ['Al cambiar de tipo'] : []),
             ...(value?.Conserva_constitucion ? ['Conserva la Constitución'] : []),
+            ...(value?.Pierde_fuerza ? ['Sin Fuerza'] : []),
+            ...(value?.Pierde_armadura_natural ? ['Sin armadura natural'] : []),
         ];
         const cambio = (valor: unknown) => toNumber(valor) !== 0 ? textoConSigno(toNumber(valor)) : null;
         this.datos = datosVisibles([
             { etiqueta: 'Ajuste de nivel', valor: cambio(value?.Ajuste_nivel) },
             // Una criatura de ese tipo no lo tiene y cumple lo que lo pide (la sangre dracónica y el dragón).
             { etiqueta: 'Lo incluye el tipo', valor: value?.Incluido_en_tipo?.Nombre || null },
+            // El desvío del incorporal: su modificador de Carisma, como mínimo este (MM, pág. 312).
+            {
+                etiqueta: 'Desvío',
+                valor: value?.Desvio_carisma_minimo === null || value?.Desvio_carisma_minimo === undefined
+                    ? null : `Carisma (mínimo ${textoConSigno(toNumber(value.Desvio_carisma_minimo))})`,
+            },
             datoAlineamiento(value?.Alineamiento),
             { etiqueta: 'Tesoro', valor: value?.Tesoro },
         ]);

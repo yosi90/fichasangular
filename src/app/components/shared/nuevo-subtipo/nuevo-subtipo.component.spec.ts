@@ -159,6 +159,19 @@ describe('NuevoSubtipoComponent', () => {
         expect(component.cuerpo().subtipo.id_tipo_que_lo_incluye).toBeNull();
     });
 
+    it('el estado incorporal (C23): sin Fuerza, sin armadura natural y el desvío por Carisma (vacío, `null`)', async () => {
+        await montar();
+        expect(component.cuerpo().subtipo).toEqual(jasmine.objectContaining({
+            pierde_fuerza: false, pierde_armadura_natural: false, desvio_carisma_minimo: null }));
+        component.alternar('pierde_fuerza');
+        component.alternar('pierde_armadura_natural');
+        component.form.patchValue({ desvio_carisma_minimo: 1 });
+        expect(component.cuerpo().subtipo).toEqual(jasmine.objectContaining({
+            pierde_fuerza: true, pierde_armadura_natural: true, desvio_carisma_minimo: 1 }));
+        component.form.patchValue({ desvio_carisma_minimo: -1 });
+        expect(component.form.controls.desvio_carisma_minimo.invalid).toBeTrue();
+    });
+
     it('«Nueva habilidad personalizada»: la que crea el modal entra en las opciones y en la lista', async () => {
         await montar();
         component.customModalAbierto = true;

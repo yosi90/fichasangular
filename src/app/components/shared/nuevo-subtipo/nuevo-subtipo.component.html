@@ -35,6 +35,10 @@
                                     matTooltip="Lo gana una criatura cuando una plantilla le cambia el tipo (el agrandado)">Al cambiar de tipo</mat-chip-option>
                                 <mat-chip-option [selected]="form.controls.conserva_constitucion.value === true" (click)="alternar('conserva_constitucion')"
                                     matTooltip="La criatura tiene Constitución aunque su tipo no la tenga (el constructo viviente)">Conserva la Constitución</mat-chip-option>
+                                <mat-chip-option [selected]="form.controls.pierde_fuerza.value === true" (click)="alternar('pierde_fuerza')"
+                                    matTooltip="No tiene Fuerza: aplica la Destreza al ataque y a la presa (el incorporal)">Sin Fuerza</mat-chip-option>
+                                <mat-chip-option [selected]="form.controls.pierde_armadura_natural.value === true" (click)="alternar('pierde_armadura_natural')"
+                                    matTooltip="Su armadura natural es 0 (el incorporal)">Sin armadura natural</mat-chip-option>
                             </mat-chip-listbox>
                         </div>
                         <app-catalogo-buscador class="insercion-campos__doble" etiqueta="Manual" [opciones]="manuales" [valor]="form.controls.id_manual.value"
@@ -104,6 +108,12 @@
                                 <mat-label>{{campo.etiqueta}}</mat-label>
                                 <input matInput type="number" step="1" [formControl]="control(campo.clave)">
                                 <mat-error *ngIf="control(campo.clave).invalid">{{errores.textoDe(campo.clave, 'Un entero.')}}</mat-error>
+                            </mat-form-field>
+                            <mat-form-field appearance="fill">
+                                <mat-label>Desvío por Carisma, como mínimo</mat-label>
+                                <input matInput type="number" min="0" max="99" step="1" formControlName="desvio_carisma_minimo" placeholder="No da desvío">
+                                <mat-hint>Vacío, no da desvío.</mat-hint>
+                                <mat-error *ngIf="form.controls.desvio_carisma_minimo.invalid">{{errores.textoDe('desvio_carisma_minimo', 'De 0 a 99.')}}</mat-error>
                             </mat-form-field>
                         </div>
                     </section>

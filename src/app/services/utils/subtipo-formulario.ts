@@ -50,6 +50,10 @@ export type ValoresSubtipo = Record<ClaveNumerica, number | null> & Record<Clave
     conserva_constitucion: boolean;
     /** El tipo que lo incluye (la sangre dracónica, el dragón); `null`, ninguno. */
     id_tipo_que_lo_incluye: number | null;
+    /** El estado incorporal: sin Fuerza, sin armadura natural y el mínimo del desvío por Carisma (`null`: no lo da). */
+    pierde_fuerza: boolean;
+    pierde_armadura_natural: boolean;
+    desvio_carisma_minimo: number | null;
     /** `null`: no vuela. */
     id_maniobrabilidad: number | null;
     id_alineamiento: number | null;
@@ -88,7 +92,8 @@ export function valoresVaciosDeSubtipo(): ValoresSubtipo {
         ...Object.fromEntries(NUMERICAS.map((clave) => [clave, 0])),
         ...Object.fromEntries(TEXTOS_SUBTIPO.map(({ clave }) => [clave, ''])),
         nombre: '', descripcion: '', id_manual: null, pagina: null, heredada: true, al_cambiar_tipo: false, conserva_constitucion: false,
-        id_tipo_que_lo_incluye: null, id_maniobrabilidad: null,
+        id_tipo_que_lo_incluye: null, pierde_fuerza: false, pierde_armadura_natural: false, desvio_carisma_minimo: null,
+        id_maniobrabilidad: null,
         id_alineamiento: null, oficial: true,
     } as ValoresSubtipo;
 }
@@ -120,6 +125,10 @@ export function valoresDeSubtipo(subtipo: SubtipoDetalle): ValoresSubtipo {
         al_cambiar_tipo: subtipo.Al_cambiar_tipo === true,
         conserva_constitucion: subtipo.Conserva_constitucion === true,
         id_tipo_que_lo_incluye: toPositiveInt(subtipo.Incluido_en_tipo?.Id),
+        pierde_fuerza: subtipo.Pierde_fuerza === true,
+        pierde_armadura_natural: subtipo.Pierde_armadura_natural === true,
+        desvio_carisma_minimo: subtipo.Desvio_carisma_minimo === null || subtipo.Desvio_carisma_minimo === undefined
+            ? null : toInt(subtipo.Desvio_carisma_minimo),
         // Sin vuelo, la API da la maniobrabilidad `null` (el mapper la deja vacía).
         id_maniobrabilidad: toPositiveInt(subtipo.Maniobrabilidad?.['Id']),
         id_alineamiento: toInt(subtipo.Alineamiento?.Id),
@@ -178,6 +187,11 @@ export function cuerpoDeSubtipo(valores: ValoresSubtipo, listas: ListasSubtipo):
             al_cambiar_tipo: valores.al_cambiar_tipo === true,
             conserva_constitucion: valores.conserva_constitucion === true,
             id_tipo_que_lo_incluye: valores.id_tipo_que_lo_incluye ?? null,
+            pierde_fuerza: valores.pierde_fuerza === true,
+            pierde_armadura_natural: valores.pierde_armadura_natural === true,
+            // Vacío, `null`: no da desvío.
+            desvio_carisma_minimo: valores.desvio_carisma_minimo === null || `${valores.desvio_carisma_minimo}`.trim() === ''
+                ? null : toInt(valores.desvio_carisma_minimo),
             id_maniobrabilidad: valores.id_maniobrabilidad ?? null,
             id_alineamiento: toInt(valores.id_alineamiento),
             oficial: valores.oficial === true,

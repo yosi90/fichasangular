@@ -48,6 +48,7 @@ const CAMPOS: CamposDeFormulario = {
     pagina: { etiqueta: 'Página', paso: 0 },
     id_alineamiento: { etiqueta: 'Alineamiento', paso: 0 },
     id_tipo_que_lo_incluye: { etiqueta: 'Lo incluye el tipo', paso: 0 },
+    desvio_carisma_minimo: { etiqueta: 'Desvío por Carisma, como mínimo', paso: 1 },
     descripcion: { etiqueta: 'Descripción', paso: 0 },
     ...Object.fromEntries(CARACTERISTICAS_PLANTILLA.flatMap((c) => [
         [c.modificador, { etiqueta: c.nombre, paso: 1 }], [c.minimo, { etiqueta: `${c.nombre} mínima`, paso: 1 }]])),
@@ -163,6 +164,9 @@ export class NuevoSubtipoComponent implements OnInit, OnDestroy, OnChanges, Edit
             al_cambiar_tipo: new FormControl(vacios.al_cambiar_tipo),
             conserva_constitucion: new FormControl(vacios.conserva_constitucion),
             id_tipo_que_lo_incluye: new FormControl(vacios.id_tipo_que_lo_incluye),
+            pierde_fuerza: new FormControl(vacios.pierde_fuerza),
+            pierde_armadura_natural: new FormControl(vacios.pierde_armadura_natural),
+            desvio_carisma_minimo: new FormControl(vacios.desvio_carisma_minimo, [Validators.min(0), Validators.max(99), entero]),
             id_maniobrabilidad: new FormControl(vacios.id_maniobrabilidad),
             id_alineamiento: new FormControl(vacios.id_alineamiento, [Validators.required]),
             oficial: new FormControl(vacios.oficial),
@@ -196,7 +200,7 @@ export class NuevoSubtipoComponent implements OnInit, OnDestroy, OnChanges, Edit
         return (this.form.controls as Record<string, FormControl>)[campo];
     }
 
-    alternar(campo: 'oficial' | 'heredada' | 'al_cambiar_tipo' | 'conserva_constitucion'): void {
+    alternar(campo: 'oficial' | 'heredada' | 'al_cambiar_tipo' | 'conserva_constitucion' | 'pierde_fuerza' | 'pierde_armadura_natural'): void {
         alternarControl(this.form.controls[campo]);
     }
 

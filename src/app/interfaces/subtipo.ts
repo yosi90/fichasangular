@@ -79,6 +79,14 @@ export interface SubtipoResumen {
      * dracónica y el tipo dragón, *Races of the Dragon*, pág. 4). Desde el 2026-12-02 (caché `Subtipos` 6).
      */
     Incluido_en_tipo?: SubtipoRef | null;
+    /**
+     * El estado incorporal (MM, págs. 306 y 312; desde el 2026-12-02, caché `Subtipos` 6): sin Fuerza (la Destreza va al
+     * ataque y a la presa), sin armadura natural y un desvío igual a su modificador de Carisma con este mínimo (`null`: no
+     * da desvío).
+     */
+    Pierde_fuerza?: boolean;
+    Pierde_armadura_natural?: boolean;
+    Desvio_carisma_minimo?: number | null;
 }
 
 export interface SubtipoReferenciaCorta {
@@ -103,6 +111,10 @@ export interface SubtipoDetalle {
     Conserva_constitucion?: boolean;
     /** El tipo que lo incluye (`null`: ninguno), como en `SubtipoResumen`. */
     Incluido_en_tipo?: SubtipoRef | null;
+    /** El estado incorporal, como en `SubtipoResumen`. */
+    Pierde_fuerza?: boolean;
+    Pierde_armadura_natural?: boolean;
+    Desvio_carisma_minimo?: number | null;
     Presa: number;
     Fortaleza: number;
     Reflejos: number;
@@ -146,6 +158,10 @@ export interface SubtipoCuerpo {
         conserva_constitucion?: boolean;
         /** Opcional, igual: el tipo que lo incluye (`null`: ninguno). */
         id_tipo_que_lo_incluye?: number | null;
+        /** Opcionales, igual: el estado incorporal (el desvío, `null`: no lo da). */
+        pierde_fuerza?: boolean;
+        pierde_armadura_natural?: boolean;
+        desvio_carisma_minimo?: number | null;
         fuerza: number;
         destreza: number;
         constitucion: number;

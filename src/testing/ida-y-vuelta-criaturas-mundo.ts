@@ -8,7 +8,7 @@
  * Generado desde la comprobación del backend; no se edita a mano. El 2026-11-13, a los subtipos se les puso desde `rol_dev`
  * su marca `Al_cambiar_tipo`/`al_cambiar_tipo` (el agrandado) y, después, `Conserva_constitucion`/`conserva_constitucion`
  * (el constructo viviente, el 70), lo único que cambió en ellos. El 2026-12-02, `Incluido_en_tipo`/`id_tipo_que_lo_incluye`
- * (la sangre dracónica, el 3, la incluye el tipo dragón, el 7; C24).
+ * (la sangre dracónica, el 3, la incluye el tipo dragón, el 7; C24) y el estado incorporal del 1 (C23).
  */
 import type { IdaYVuelta } from './cuerpo-de-catalogo';
 
@@ -11200,7 +11200,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": true,
+     "pierde_armadura_natural": true,
+     "desvio_carisma_minimo": 1
     }
    },
    "get": {
@@ -11277,7 +11280,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": true,
+    "Pierde_armadura_natural": true,
+    "Desvio_carisma_minimo": 1
    },
    "id": 1,
    "nombre": "Incorporal"
@@ -11346,7 +11352,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -11494,7 +11503,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 2,
    "nombre": "Arconte"
@@ -11551,7 +11563,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": 7
+     "id_tipo_que_lo_incluye": 7,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -11639,7 +11654,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluido_en_tipo": {
      "Id": 7,
      "Nombre": "Dragón"
-    }
+    },
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 3,
    "nombre": "Sangre de dragón"
@@ -11694,7 +11712,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -11771,7 +11792,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 8,
    "nombre": "Incarnum"
@@ -11828,7 +11852,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -11912,7 +11939,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 40,
    "nombre": "Acuático"
@@ -11967,7 +11997,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": true,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -12044,7 +12077,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": true,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 41,
    "nombre": "Agrandado"
@@ -12101,7 +12137,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -12185,7 +12224,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 42,
    "nombre": "Agua"
@@ -12240,7 +12282,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -12317,7 +12362,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 43,
    "nombre": "Aire"
@@ -12379,7 +12427,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -12493,7 +12544,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 44,
    "nombre": "Ángel"
@@ -12554,7 +12608,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -12662,7 +12719,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 45,
    "nombre": "Baatezu"
@@ -12719,7 +12779,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -12803,7 +12866,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 46,
    "nombre": "Bueno"
@@ -12860,7 +12926,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -12944,7 +13013,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 47,
    "nombre": "Cambiaformas"
@@ -13001,7 +13073,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -13085,7 +13160,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 48,
    "nombre": "Caótico"
@@ -13145,7 +13223,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -13247,7 +13328,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 49,
    "nombre": "Eladrín"
@@ -13302,7 +13386,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -13379,7 +13466,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 50,
    "nombre": "Extraplanario"
@@ -13437,7 +13527,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -13527,7 +13620,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 51,
    "nombre": "Frío"
@@ -13585,7 +13681,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -13675,7 +13774,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 52,
    "nombre": "Fuego"
@@ -13737,7 +13839,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -13851,7 +13956,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 53,
    "nombre": "Guardinal"
@@ -13908,7 +14016,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -13992,7 +14103,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 54,
    "nombre": "Legal"
@@ -14049,7 +14163,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -14133,7 +14250,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 55,
    "nombre": "Maligno"
@@ -14188,7 +14308,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -14265,7 +14388,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 56,
    "nombre": "Nativo"
@@ -14322,7 +14448,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -14406,7 +14535,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 57,
    "nombre": "Plaga"
@@ -14461,7 +14593,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -14538,7 +14673,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 58,
    "nombre": "Reptiliano"
@@ -14598,7 +14736,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -14700,7 +14841,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 59,
    "nombre": "Tanar'ri"
@@ -14755,7 +14899,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -14832,7 +14979,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 60,
    "nombre": "Tierra"
@@ -14889,7 +15039,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -14974,7 +15127,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 61,
    "nombre": "Trasgoide"
@@ -15029,7 +15185,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -15106,7 +15265,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 62,
    "nombre": "Enano"
@@ -15161,7 +15323,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -15238,7 +15403,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 63,
    "nombre": "Elfo"
@@ -15293,7 +15461,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -15370,7 +15541,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 64,
    "nombre": "Gnoll"
@@ -15425,7 +15599,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -15502,7 +15679,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 65,
    "nombre": "Gnomo"
@@ -15557,7 +15737,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -15634,7 +15817,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 66,
    "nombre": "Mediano"
@@ -15689,7 +15875,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -15766,7 +15955,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 67,
    "nombre": "Humano"
@@ -15821,7 +16013,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -15898,7 +16093,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 68,
    "nombre": "Orco"
@@ -15953,7 +16151,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -16030,7 +16231,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 69,
    "nombre": "Psiónico"
@@ -16087,7 +16291,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": true,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -16171,7 +16378,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": true,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 70,
    "nombre": "Constructo viviente"
@@ -16226,7 +16436,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -16303,7 +16516,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 72,
    "nombre": "Félido"
@@ -16358,7 +16574,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -16435,7 +16654,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 85,
    "nombre": "Jacquar"
@@ -16490,7 +16712,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -16567,7 +16792,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 86,
    "nombre": "Vrykolaka"
@@ -16622,7 +16850,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      "voluntad": 0,
      "al_cambiar_tipo": false,
      "conserva_constitucion": false,
-     "id_tipo_que_lo_incluye": null
+     "id_tipo_que_lo_incluye": null,
+     "pierde_fuerza": false,
+     "pierde_armadura_natural": false,
+     "desvio_carisma_minimo": null
     }
    },
    "get": {
@@ -16699,7 +16930,10 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Voluntad": 0,
     "Al_cambiar_tipo": false,
     "Conserva_constitucion": false,
-    "Incluido_en_tipo": null
+    "Incluido_en_tipo": null,
+    "Pierde_fuerza": false,
+    "Pierde_armadura_natural": false,
+    "Desvio_carisma_minimo": null
    },
    "id": 87,
    "nombre": "Etheri"
