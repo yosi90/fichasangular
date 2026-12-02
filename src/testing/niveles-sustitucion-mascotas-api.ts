@@ -3,7 +3,8 @@
  * de los niveles de sustitución»), como las dan la API y sus cachés tras `scripts/sql/niveles_sustitucion_tanda_1b_datos.sql`
  * del backend (rama `sustitucion/tanda-1b`): el explorador kóbold y su comadreja terrible (lista propia), el explorador elfo
  * y su sabueso élfico, el explorador gnomo y sus excavadores (+3) y el hechicero raptorán y su familiar elemental (lista
- * propia, con `Pg_mayores`). Los ids de las clases y las aptitudes estándar, los de las pruebas del backend
+ * propia, con `Pg_mayores`). El gnomo no comparte conjuros con su compañero (`Sin_aptitudes_de_mascota` de su aptitud, con
+ * la fila de «Compartir conjuros (Compañero animal)»; 2026-12-02). Los ids de las clases y las aptitudes estándar, los de las pruebas del backend
  * (`tests/test_niveles_sustitucion_mascotas.py`); los demás, inventados. Recortado a lo que leen las reglas.
  */
 /* eslint-disable */
@@ -33,6 +34,8 @@ export const ELEMENTAL_AIRE_PEQUENO = 1004;
 export const GATO = 11;
 export const BASICA = 1;
 export const FAMILIAR_ELEMENTAL = 6;
+/** La fila «Compartir conjuros (Compañero animal)» de la tabla del compañero (`GET /companeros/progresion`, `Aptitudes[].Id`). */
+export const FILA_COMPARTIR_CONJUROS = 1;
 
 const LISTA_DRUIDA = { Id: DRUIDA, Nombre: 'Druida' };
 const LISTA_HECHICERO = { Id: HECHICERO, Nombre: 'Hechicero' };
@@ -92,7 +95,9 @@ export const CLASES_SUSTITUCION_MASCOTAS: Clase[] = [
             Id: ELFO_4, Nivel: 4, Especiales: [aptitud(4, SABUESO_APTITUD, 'Compañero sabueso élfico', null, null)], Quita: [],
         }]),
         juego(32, 'Explorador gnomo', { Id: EXPLORADOR, Nombre: 'Explorador' }, [{
-            Id: GNOMO_4, Nivel: 4, Especiales: [aptitud(4, EXCAVADOR_APTITUD, 'Compañero animal excavador', null, null)], Quita: [],
+            Id: GNOMO_4, Nivel: 4,
+            Especiales: [{ ...aptitud(4, EXCAVADOR_APTITUD, 'Compañero animal excavador', null, null), Sin_aptitudes_de_mascota: [FILA_COMPARTIR_CONJUROS] }],
+            Quita: [],
         }]),
     ]),
     clase(HECHICERO, 'Hechicero', { 1: [aptitud(1, CONVOCAR_A_UN_FAMILIAR, 'Convocar a un familiar', 'Otorga_familiar', MASCOTA_DEL_HECHICERO)] }, [

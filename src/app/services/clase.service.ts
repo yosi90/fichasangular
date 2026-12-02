@@ -278,6 +278,14 @@ function normalizeMascotaEspecial(raw: any): ClaseEspecialMascota | null {
     };
 }
 
+/**
+ * Las filas de la tabla de su mascota que no gana quien tiene la aptitud (`Sin_aptitudes_de_mascota`, desde el
+ * 2026-12-02): sus `Id`, sin repetir; sin ninguna (o sin el campo: la caché no escribe las vacías), `[]`.
+ */
+function normalizeSinAptitudesDeMascota(raw: any): number[] {
+    return Array.from(new Set(toArray(raw).map((id: any) => toInt(id)).filter((id: number) => id > 0))).sort((a, b) => a - b);
+}
+
 function normalizeNivel(raw: any): ClaseNivelDetalle {
     const diariosRaw = raw?.Conjuros_diarios ?? {};
     const conocidosNivelRaw = raw?.Conjuros_conocidos_nivel_a_nivel ?? {};
@@ -315,6 +323,7 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
             Especial: item?.Especial ?? {},
             ...normalizeOtorgadoNivel(item),
             Mascota: normalizeMascotaEspecial(item?.Mascota),
+            Sin_aptitudes_de_mascota: normalizeSinAptitudesDeMascota(item?.Sin_aptitudes_de_mascota),
         })),
         // La tabla por nivel de una clase de monstruo. Sin tabla (y en la caché, que no escribe los `null`): un DG en cada
         // nivel, las dotes por nivel de personaje y ninguna armadura natural.
@@ -367,6 +376,7 @@ function normalizeNivelSustitucion(raw: any): SustitucionNivel {
             Especial: item?.Especial ?? {},
             ...normalizeOtorgadoNivel(item),
             Mascota: normalizeMascotaEspecial(item?.Mascota),
+            Sin_aptitudes_de_mascota: normalizeSinAptitudesDeMascota(item?.Sin_aptitudes_de_mascota),
             Por_nivel_del_juego: toBoolean(item?.Por_nivel_del_juego),
             Extra_del_juego: toBoolean(item?.Extra_del_juego),
         })),

@@ -1,13 +1,14 @@
 import { MonstruoNivelClase } from 'src/app/interfaces/monstruo';
 import {
     CLASES_SUSTITUCION_MASCOTAS, COMADREJA_APTITUD, COMADREJA_TERRIBLE, COMPANERO_ANIMAL, CONVOCAR_A_UN_FAMILIAR, DRUIDA,
-    ELEMENTAL_AIRE_PEQUENO, ELFO_4, EXCAVADOR_APTITUD, EXPLORADOR, FAMILIAR_ELEMENTAL, FAMILIAR_ELEMENTAL_APTITUD, GATO, GNOMO_4,
+    ELEMENTAL_AIRE_PEQUENO, ELFO_4, EXCAVADOR_APTITUD, EXPLORADOR, FAMILIAR_ELEMENTAL, FAMILIAR_ELEMENTAL_APTITUD, FILA_COMPARTIR_CONJUROS, GATO, GNOMO_4,
     HECHICERO, KOBOLD_4, LOBO, MONSTRUOS_SUSTITUCION_MASCOTAS, personajeConSustituciones, RAPTORAN_1, SABUESO_APTITUD,
     SABUESO_ELFICO, TEJON, TEJON_TERRIBLE,
 } from 'src/testing/niveles-sustitucion-mascotas-api';
-import { construirCatalogoCompanerosDesdeMonstruos, resolverEstadoCuposCompanero, resolverFilaCompanero } from './companero-reglas';
+import { COMPARTIR_CONJUROS, PROGRESION_API, VINCULO } from 'src/testing/companero-animal-api';
+import { aptitudesCompaneroDelNivel, construirCatalogoCompanerosDesdeMonstruos, resolverEstadoCuposCompanero, resolverFilaCompanero } from './companero-reglas';
 import { construirCatalogoFamiliaresDesdeMonstruos, entradasDelSelectorFamiliar, resolverEstadoCuposFamiliar, resolverFilaFamiliar } from './familiar-reglas';
-import { aportaAlDarla, esFilaDeSusListas, fuentesMascota } from './mascota-cupos';
+import { aportaAlDarla, esFilaDeSusListas, filasExcluidasDeLaMascota, fuentesMascota } from './mascota-cupos';
 import { fuentesDeLaMascota, puedeObtenerLaMascota } from './mascota-sesion';
 import { catalogoDelReciclaje } from './reciclaje-mascota';
 
@@ -90,6 +91,23 @@ describe('Las mascotas de los niveles de sustitución (R8, tanda 1b)', () => {
             const estandar = personajeConSustituciones([['Explorador', 4]]);
             expect([filaDelCompanero(estandar, TEJON).ajuste, filaDelCompanero(estandar, TEJON).nivelTabla]).toEqual([0, 2]);
             expect(filaDelCompanero(estandar, TEJON_TERRIBLE).fila).toBeNull();
+        });
+
+        it('no comparte conjuros con su compañero (RoS pág. 150): la fila que excluye su aptitud, sea cual sea el compañero', () => {
+            expect(filasExcluidasDeLaMascota(gnomo, CLASES_SUSTITUCION_MASCOTAS)).toEqual([FILA_COMPARTIR_CONJUROS]);
+            expect(resolverEstadoCuposCompanero(gnomo, CLASES_SUSTITUCION_MASCOTAS).sinAptitudes).toEqual([FILA_COMPARTIR_CONJUROS]);
+            // Sin ese nivel (o antes de 4.º), nada.
+            expect(resolverEstadoCuposCompanero(personajeConSustituciones([['Explorador', 4]]), CLASES_SUSTITUCION_MASCOTAS).sinAptitudes).toEqual([]);
+            expect(filasExcluidasDeLaMascota(personajeConSustituciones([['Explorador', 3, [[4, GNOMO_4]]]]), CLASES_SUSTITUCION_MASCOTAS)).toEqual([]);
+            // El amo gana el vínculo y no compartir conjuros, aunque la tabla se lo dé a su nivel; la quita si la llevaba.
+            const aptitudes = aptitudesCompaneroDelNivel(PROGRESION_API as any, 5, {
+                cumpleDote: () => true, monstruoTieneDote: () => false, sinAptitudes: new Set([FILA_COMPARTIR_CONJUROS]),
+            });
+            expect(aptitudes.delAmo.map((a) => a.Id)).toEqual([VINCULO]);
+            expect(aptitudes.delAmoQueNo).toEqual([COMPARTIR_CONJUROS]);
+            const sinExcluir = aptitudesCompaneroDelNivel(PROGRESION_API as any, 5, { cumpleDote: () => true, monstruoTieneDote: () => false });
+            expect(sinExcluir.delAmo.map((a) => a.Id)).toEqual([COMPARTIR_CONJUROS, VINCULO]);
+            expect(sinExcluir.delAmoQueNo).toEqual([]);
         });
     });
 

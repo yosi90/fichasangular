@@ -3970,7 +3970,7 @@ export class NuevoPersonajeService {
             ...(this.personajeCreacion.Familiares ?? []),
             familiarGuardar,
         ];
-        const { especialesAgregadosIds, dotesAgregadasIds } = this.ponerAptitudesFamiliar(familiarGuardar, resuelta.nivelTabla);
+        const { especialesAgregadosIds, dotesAgregadasIds } = this.ponerAptitudesFamiliar(familiarGuardar, resuelta.nivelTabla, estado.sinAptitudes);
 
         this.recalcularDerivadasPorCaracteristicas();
         this.recalcularDerivadasPorCombate();
@@ -4092,7 +4092,7 @@ export class NuevoPersonajeService {
             ...(this.personajeCreacion.Companeros ?? []),
             companeroGuardar,
         ];
-        const { especialesAgregadosIds, dotesAgregadasIds } = this.ponerAptitudesCompanero(companeroGuardar, resuelta.nivelTabla);
+        const { especialesAgregadosIds, dotesAgregadasIds } = this.ponerAptitudesCompanero(companeroGuardar, resuelta.nivelTabla, estado.sinAptitudes);
 
         this.recalcularDerivadasPorCaracteristicas();
         this.recalcularDerivadasPorCombate();
@@ -5410,12 +5410,12 @@ export class NuevoPersonajeService {
         const resuelta = this.conSuAlineamiento(resolverFilaFamiliar(familiar, estado, dotes), familiar, 'familiar');
         if (resuelta.fila) {
             delete familiar.Inactiva;
-            this.ponerAptitudesFamiliar(familiar, resuelta.nivelTabla);
+            this.ponerAptitudesFamiliar(familiar, resuelta.nivelTabla, estado.sinAptitudes);
             return;
         }
         if (!desactivar || !this.seJuzgaLaMascota(familiar))
             return;
-        this.ponerAptitudesFamiliar(familiar, 0);
+        this.ponerAptitudesFamiliar(familiar, 0, estado.sinAptitudes);
         familiar.Inactiva = true;
         this.quitarLoQueLeDaSuMascota('familiar');
     }
@@ -5427,12 +5427,15 @@ export class NuevoPersonajeService {
 
     /**
      * Las aptitudes de la tabla del familiar al nivel de su amo (`GET /familiares/progresion`), sin las que excluye su
-     * pseudoplantilla: las del amo, al personaje (con el extra «Familiar»; Alerta, como dote con origen «Familiar» y la nota
-     * de su tabla); las suyas, al familiar; y fuera del familiar las que aún no le tocan. Devuelve lo que añade.
+     * pseudoplantilla ni las que excluye una aptitud del amo (`sinAptitudes`, de `EstadoMascota`): las del amo, al personaje
+     * (con el extra «Familiar»; Alerta, como dote con origen «Familiar» y la nota de su tabla); las suyas, al familiar; y
+     * fuera del familiar las que aún no le tocan. Devuelve lo que añade.
      */
-    private ponerAptitudesFamiliar(familiar: FamiliarMonstruoDetalle, nivel: number): AptitudesMascotaAgregadas {
+    private ponerAptitudesFamiliar(familiar: FamiliarMonstruoDetalle, nivel: number,
+        sinAptitudes: readonly number[] = []): AptitudesMascotaAgregadas {
         return this.ponerAptitudesMascota(familiar, {
-            aptitudes: (monstruoTieneDote) => aptitudesFamiliarDelNivel(this.tablaDelFamiliar(familiar, nivel), monstruoTieneDote),
+            aptitudes: (monstruoTieneDote) => aptitudesFamiliarDelNivel(this.tablaDelFamiliar(familiar, nivel), monstruoTieneDote,
+                sinAptitudes),
             esDotePropia: (item) => item?.Contexto?.['Entidad'] === 'personaje',
             extra: EXTRA_ESPECIAL_FAMILIAR,
             entidad: 'familiar',
@@ -5473,10 +5476,10 @@ export class NuevoPersonajeService {
         conLaInteligenciaDeSuFila(companero, resuelta.fila);
         if (resuelta.fila) {
             delete companero.Inactiva;
-            this.ponerAptitudesCompanero(companero, resuelta.nivelTabla);
+            this.ponerAptitudesCompanero(companero, resuelta.nivelTabla, estado.sinAptitudes);
             return;
         }
-        this.ponerAptitudesCompanero(companero, 0);
+        this.ponerAptitudesCompanero(companero, 0, estado.sinAptitudes);
         companero.Inactiva = true;
         this.quitarLoQueLeDaSuMascota('companero');
     }
@@ -5484,10 +5487,12 @@ export class NuevoPersonajeService {
     /**
      * Las aptitudes y la dote de la tabla del compañero a su nivel de la tabla (`GET /companeros/progresion`): las del amo,
      * al personaje (con el extra «Compañero animal»); las suyas, al compañero; y fuera del compañero las que aún no le
-     * tocan. Una dote, si la cumple con las armas naturales de su monstruo y no la tiene ya; si no, su alternativa.
+     * tocan. Una dote, si la cumple con las armas naturales de su monstruo y no la tiene ya; si no, su alternativa. Sin las
+     * que excluye una aptitud del amo (`sinAptitudes`, de `EstadoMascota`: el explorador gnomo no comparte conjuros).
      * Devuelve lo que añade.
      */
-    private ponerAptitudesCompanero(companero: CompaneroMonstruoDetalle, nivelTabla: number): AptitudesMascotaAgregadas {
+    private ponerAptitudesCompanero(companero: CompaneroMonstruoDetalle, nivelTabla: number,
+        sinAptitudes: readonly number[] = []): AptitudesMascotaAgregadas {
         this.conSuTipoDePrerrequisitos(companero);
         const armas = armasNaturalesDelCompanero(companero);
         return this.ponerAptitudesMascota(companero, {
@@ -5497,6 +5502,7 @@ export class NuevoPersonajeService {
                     return !dote || cumpleArmasNaturalesDeLaDote(dote, armas);
                 },
                 monstruoTieneDote,
+                sinAptitudes: new Set(sinAptitudes),
             }),
             esDotePropia: esDotePropiaDelCompanero,
             extra: EXTRA_ESPECIAL_COMPANERO,
@@ -5507,9 +5513,10 @@ export class NuevoPersonajeService {
     /**
      * Lo común de `ponerAptitudesFamiliar` y `ponerAptitudesCompanero`: lo que da la tabla de la mascota a su nivel
      * (`aptitudes`, con las dotes que ya tiene su monstruo: las que no son suyas, `esDotePropia`). Las aptitudes del amo, al
-     * personaje con el `extra` de la mascota; las dotes del amo, con `dotesDelAmo` (Alerta, por el familiar); las aptitudes
-     * de la mascota, a ella con su `entidad`; sus dotes adicionales, con el `extra` de origen; y fuera de la mascota las aptitudes y
-     * las dotes suyas que aún no le tocan. Devuelve lo que añade.
+     * personaje con el `extra` de la mascota (y fuera las que excluye una aptitud suya, `delAmoQueNo`: el explorador gnomo
+     * no comparte conjuros, aunque las llevara de antes); las dotes del amo, con `dotesDelAmo` (Alerta, por el familiar); las
+     * aptitudes de la mascota, a ella con su `entidad`; sus dotes adicionales, con el `extra` de origen; y fuera de la mascota
+     * las aptitudes y las dotes suyas que aún no le tocan. Devuelve lo que añade.
      */
     private ponerAptitudesMascota<A extends MascotaAptitudNivel>(
         mascota: CompaneroMonstruoDetalle | FamiliarMonstruoDetalle,
@@ -5528,6 +5535,12 @@ export class NuevoPersonajeService {
             if (this.asegurarEspecialDelVinculo(especial.Id, especial.Nombre, opciones.extra))
                 especialesAgregadosIds.push(especial.Id);
         });
+        if (aptitudes.delAmoQueNo.length > 0) {
+            const excluidas = new Set(aptitudes.delAmoQueNo);
+            const extra = normalizarTexto(opciones.extra);
+            this.personajeCreacion.Claseas = (this.personajeCreacion.Claseas ?? []).filter((especial) =>
+                !(excluidas.has(toInt(especial?.Id)) && normalizarTexto(especial?.Extra ?? '') === extra));
+        }
         aptitudes.especiales.forEach((especial) => {
             if (this.asegurarEspecialMascota(mascota, especial.Id, especial.Nombre, opciones.entidad))
                 especialesAgregadosIds.push(especial.Id);

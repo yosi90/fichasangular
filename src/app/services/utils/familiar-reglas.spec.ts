@@ -103,6 +103,7 @@ function estadoMock(nivel: number, listas: number[] = [10]): EstadoCuposFamiliar
         fuentesMascota: fuentes,
         listasIds: fuentes.map((f) => f.lista.id),
         aptitudesQueAbren: [],
+        sinAptitudes: [],
         ataqueBase: 0,
     };
 }

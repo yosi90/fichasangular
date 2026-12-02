@@ -193,6 +193,12 @@ export interface ClaseEspecialNivel {
     Id_dote_requerida: number;
     /** Si la aptitud da una mascota (el compañero o el familiar), cómo cuenta la clase para ella; `null` si no. */
     Mascota?: ClaseEspecialMascota | null;
+    /**
+     * Los `Id` de las filas de la tabla de su mascota (`Aptitudes[].Id` de las progresiones) que no gana quien tiene esta
+     * aptitud, ni el amo ni la mascota (desde el 2026-12-02): el «Compañero animal excavador» del explorador gnomo quita
+     * «Compartir conjuros (Compañero animal)». Vacía, ninguna (la caché no la escribe).
+     */
+    Sin_aptitudes_de_mascota?: number[];
 }
 
 export interface ClaseNivelDetalle {
