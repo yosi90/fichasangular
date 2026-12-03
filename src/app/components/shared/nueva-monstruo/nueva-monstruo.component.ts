@@ -350,9 +350,18 @@ export class NuevaMonstruoComponent implements OnInit, OnChanges, OnDestroy, Edi
         this.plegadas = { ...this.plegadas, [lista]: !this.plegadas[lista] };
     }
 
+    /**
+     * Los que ya no se pueden añadir a la lista: los que ya tiene, salvo una dote con extras, que cabe otra vez con otra
+     * elección («Ataque natural mejorado (garra)» y «(mordisco)» del tigre; la API rechaza la misma dos veces).
+     */
+    excluidosDe(lista: ListaMonstruo): number[] {
+        const ids = this.idsDe(lista);
+        return lista === 'dotes' ? ids.filter((id) => this.extrasDote(id).length < 1) : ids;
+    }
+
     anadirALista(lista: ListaMonstruo, id: number): void {
         const opcion = this.opcionesDe(lista).find((item) => item.id === toInt(id));
-        if (!opcion || this.idsDe(lista).includes(opcion.id))
+        if (!opcion || this.excluidosDe(lista).includes(opcion.id))
             return;
         const base: FilaNombrada = { uid: this.uid(), id: opcion.id, nombre: opcion.nombre };
         if (lista === 'habilidades')

@@ -95,6 +95,17 @@ describe('NuevaMonstruoComponent', () => {
             expect(component.errorDe('espacio')).toBe('En pies, en medios: 2,5, 5, 10…');
         });
 
+        it('una dote con extras cabe otra vez (con otra elección); una sin extras, una sola vez', () => {
+            component.anadirALista('dotes', 4);
+            component.listas.dotes[0].id_extra = 72;
+            component.anadirALista('dotes', 4);
+            component.anadirALista('dotes', 45);
+            component.anadirALista('dotes', 45);
+
+            expect(component.listas.dotes.map((fila) => fila.id)).toEqual([4, 4, 45]);
+            expect(component.excluidosDe('dotes')).toEqual([45]);
+        });
+
         it('al elegir el tamaño, el espacio y el alcance son los suyos', () => {
             component.alElegirTamano(3);
             expect(component.form.controls.espacio.value).toBe(2.5);
