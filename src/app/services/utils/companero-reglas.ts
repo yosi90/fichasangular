@@ -62,6 +62,8 @@ export interface CompaneroElegibilidadEvaluadaItem {
     nivelMinimoRequerido: number | null;
     /** El ajuste de la fila que le vale (o de la de menos nivel): lo que su lista suma para la tabla. */
     ajuste: number;
+    /** Que esa fila solo vale en un entorno acuático (MJ págs. 35-36): un aviso, no bloquea. */
+    soloAcuatico: boolean;
 }
 
 /** La fila de la lista con la que el personaje tiene ese compañero y el nivel de la tabla que le toca. */
@@ -218,6 +220,7 @@ export function evaluarCompanerosElegibilidad(input: FiltroCompanerosElegiblesIn
             return {
                 companero, elegible: razones.length < 1, razones: Array.from(new Set(razones)),
                 nivelMinimoRequerido: resuelta.nivelMinimo, ajuste: resuelta.ajuste,
+                soloAcuatico: esSoloAcuatico(resuelta.fila ? [resuelta.fila] : filasDeSusListas(companero, input.estado)),
             };
         },
     });
@@ -246,6 +249,8 @@ export interface EntradasSelectorCompanero {
     nivelesRequeridos: Record<string, number>;
     /** El ajuste de su lista, por `claveCompanero`. */
     ajustes: Record<string, number>;
+    /** Los que solo valen en un entorno acuático (MJ págs. 35-36), por `claveCompanero`: un aviso, no bloquea. */
+    soloAcuaticos: Record<string, boolean>;
 }
 
 /**
@@ -259,21 +264,36 @@ export function entradasDelSelectorCompanero(input: FiltroCompanerosElegiblesInp
     const evaluaciones = evaluarCompanerosElegibilidad({ ...input, nivelSeleccionado });
     const nivelesRequeridos: Record<string, number> = {};
     const ajustes: Record<string, number> = {};
+    const soloAcuaticos: Record<string, boolean> = {};
     evaluaciones.forEach((item) => {
         const clave = claveCompanero(item.companero);
         ajustes[clave] = Math.trunc(Number(item?.ajuste ?? 0));
+        if (item.soloAcuatico)
+            soloAcuaticos[clave] = true;
         const nivel = Number(item?.nivelMinimoRequerido ?? 0);
         if (Number.isFinite(nivel) && nivel > 0)
             nivelesRequeridos[clave] = Math.trunc(nivel);
     });
     return {
-        nivelesDisponibles, nivelSeleccionado, nivelesRequeridos, ajustes,
+        nivelesDisponibles, nivelSeleccionado, nivelesRequeridos, ajustes, soloAcuaticos,
         elegibles: evaluaciones.filter((item) => item.elegible).map((item) => item.companero),
         bloqueados: evaluaciones.filter((item) => !item.elegible).map((item) => ({
             companero: item.companero, razones: [...(item.razones ?? [])], nivelMinimoRequerido: item.nivelMinimoRequerido ?? null,
         })),
     };
 }
+
+/**
+ * Si el compañero de esas filas (la que le vale o, si no le vale ninguna, las de sus listas) solo está disponible en un
+ * entorno acuático (`Solo_entorno_acuatico`, MJ págs. 35-36): la creación y la subida lo avisan, sin bloquear, porque la
+ * campaña no guarda su entorno.
+ */
+export function esSoloAcuatico(filas: readonly { Solo_entorno_acuatico?: boolean; }[] | null | undefined): boolean {
+    return (filas ?? []).some((fila) => fila?.Solo_entorno_acuatico === true);
+}
+
+/** El aviso de un compañero que solo vale en un entorno acuático (dictamen del máster de Rol del 2026-11-25). */
+export const AVISO_SOLO_ACUATICO = 'Solo en un entorno acuático: consúltalo con tu máster.';
 
 /** La clave de un compañero del catálogo de la creación: su monstruo y su plantilla. */
 export function claveCompanero(companero: CompaneroMonstruoDetalle | null | undefined): string {

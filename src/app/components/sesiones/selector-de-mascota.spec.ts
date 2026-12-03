@@ -25,7 +25,7 @@ describe('selector-de-mascota', () => {
         const filtros: Array<{ incluirHomebrew: boolean; nivelSeleccionado: number | null; }> = [];
         const entradas = (f: { incluirHomebrew: boolean; nivelSeleccionado: number | null; }): EntradasSelectorCompanero => {
             filtros.push(f);
-            return { nivelesDisponibles: [1, 4], nivelSeleccionado: f.nivelSeleccionado, elegibles: catalogo, bloqueados: [], nivelesRequeridos: {}, ajustes: {} };
+            return { nivelesDisponibles: [1, 4], nivelSeleccionado: f.nivelSeleccionado, elegibles: catalogo, bloqueados: [], nivelesRequeridos: {}, ajustes: {}, soloAcuaticos: {} };
         };
         const { selectores, abierto } = hueco({ companero: { Id_companero: 2 }, nombre: 'Risco' });
         const elegido = await elegirCompaneroEnElSelector(selectores, { titulo: 'Llamar', cuposDisponibles: 1, homebrew: false, catalogo, entradas });

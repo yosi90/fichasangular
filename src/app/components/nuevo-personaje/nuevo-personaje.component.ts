@@ -657,6 +657,8 @@ export class NuevoPersonajeComponent {
     selectorCompaneroBloqueados: SelectorCompaneroBloqueadoItem[] = [];
     selectorCompaneroNivelesRequeridos: Record<string, number> = {};
     selectorCompaneroAjustes: Record<string, number> = {};
+    /** Los compañeros que solo valen en un entorno acuático (MJ págs. 35-36): un aviso, no bloquea. */
+    selectorCompaneroSoloAcuaticos: Record<string, boolean> = {};
     selectorCompaneroNivelesDisponibles: number[] = [];
     selectorCompaneroNivelSeleccionado: number | null = null;
     /** El motivo por el que la API no aceptó el compañero al guardar; se enseña al volver a elegirlo. */
@@ -6243,6 +6245,7 @@ export class NuevoPersonajeComponent {
         this.selectorCompaneroNivelSeleccionado = entradas.nivelSeleccionado;
         this.selectorCompaneroNivelesRequeridos = entradas.nivelesRequeridos;
         this.selectorCompaneroAjustes = entradas.ajustes;
+        this.selectorCompaneroSoloAcuaticos = entradas.soloAcuaticos;
         this.selectorCompaneroElegibles = entradas.elegibles;
         this.selectorCompaneroBloqueados = entradas.bloqueados;
     }
@@ -6283,6 +6286,7 @@ export class NuevoPersonajeComponent {
         this.selectorCompaneroBloqueados = [];
         this.selectorCompaneroNivelesRequeridos = {};
         this.selectorCompaneroAjustes = {};
+        this.selectorCompaneroSoloAcuaticos = {};
         this.selectorCompaneroNivelesDisponibles = [];
         this.selectorCompaneroNivelSeleccionado = null;
         this.selectorCompaneroErrorApi = '';

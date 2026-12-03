@@ -14,6 +14,7 @@ import {
     bonosCompaneroPorDgAdicionales,
     claveCompanero,
     construirCatalogoCompanerosDesdeMonstruos,
+    entradasDelSelectorCompanero,
     EstadoCuposCompanero,
     evaluarCompanerosElegibilidad,
     filtrarCompanerosElegibles,
@@ -181,6 +182,18 @@ describe('companero-reglas (el compañero animal, de los datos)', () => {
             const conAlineamiento = { ...delCatalogo(LOBO), Alineamientos_requeridos: { Familiar: [], Companero: [{ Id: 1, Nombre: 'Legal bueno' }] } };
             expect(evaluarCompanerosElegibilidad({ ...base, companeros: [conAlineamiento] })[0].razones).toContain('Requiere alineamiento Legal bueno.');
         });
+    });
+
+    it('el compañero de una fila solo acuática (MJ págs. 35-36) se avisa y no se bloquea', () => {
+        const fila = delCatalogo(TEJON).Niveles_clase[0];
+        const tiburon = { ...delCatalogo(TEJON), Id_companero: 71, Nombre: 'Tiburón Mediano',
+            Niveles_clase: [{ ...fila, Solo_entorno_acuatico: true }] };
+        const entradas = entradasDelSelectorCompanero({
+            companeros: [...catalogo(), tiburon], estado: estadoDe([['Druida', 1]]), alineamientoPersonaje: 'Neutral autentico',
+            incluirHomebrew: false, dotesPersonaje: new Set<number>(),
+        });
+        expect(entradas.elegibles.map((c) => c.Nombre)).toContain('Tiburón Mediano');
+        expect(entradas.soloAcuaticos).toEqual({ '71:0': true });
     });
 
     // Las filas nuevas del 2026-11-21 (tanda 3a, `mascotas_listas_datos.sql`) salen solas: son datos de `Niveles_clase`.

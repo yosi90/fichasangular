@@ -47,6 +47,7 @@ export async function elegirCompaneroEnElSelector(
         nivel = e.nivelSeleccionado;
         return {
             companerosElegibles: e.elegibles, companerosBloqueados: e.bloqueados, nivelesRequeridos: e.nivelesRequeridos, ajustes: e.ajustes,
+            soloAcuaticos: e.soloAcuaticos,
             nivelesDisponibles: e.nivelesDisponibles, nivelSeleccionado: e.nivelSeleccionado, incluirHomebrew: homebrew,
         };
     };

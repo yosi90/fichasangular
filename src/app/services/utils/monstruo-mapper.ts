@@ -241,6 +241,7 @@ function normalizeNivelClase(raw: any): MonstruoNivelClase {
         // su Inteligencia (`null`, la de su monstruo) y si sus DG adicionales no le dan habilidades ni dotes.
         Inteligencia: raw?.Inteligencia === null || raw?.Inteligencia === undefined ? null : toInt(raw.Inteligencia),
         Sin_habilidades_dotes: raw?.Sin_habilidades_dotes === true,
+        Solo_entorno_acuatico: raw?.Solo_entorno_acuatico === true,
         // La aptitud que abre la fila (R8, tanda 1b); `null`, ninguna.
         Especial: toInt(raw?.Especial?.Id) > 0 ? { Id: toInt(raw.Especial.Id), Nombre: toText(raw?.Especial?.Nombre) } : null,
     };

@@ -128,6 +128,12 @@ export interface MonstruoNivelClase {
     Inteligencia?: number | null;
     /** Que sus DG adicionales no le dan habilidades ni dotes (F21). */
     Sin_habilidades_dotes?: boolean;
+    /**
+     * Que la mascota de la fila solo está disponible en un entorno acuático (MJ págs. 35-36: el calamar, la marsopa, los
+     * tiburones…). Un aviso al elegirla, que no bloquea. Desde el 2026-12-03 (cachés `Monstruos` 22, `Familiares` y
+     * `Compañeros animales` 19).
+     */
+    Solo_entorno_acuatico?: boolean;
     Dote: {
         Id: number;
         Nombre: string;

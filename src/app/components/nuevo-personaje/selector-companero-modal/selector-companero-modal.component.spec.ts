@@ -57,6 +57,14 @@ describe('SelectorCompaneroModalComponent', () => {
         expect(payload?.nivel).toBe(3);
     });
 
+    it('avisa del compañero que solo vale en un entorno acuático, sin bloquearlo', () => {
+        component.soloAcuaticos = { '3:0': true };
+        expect(component.esSoloAcuatico(component.companerosElegibles[2])).toBeTrue();
+        expect(component.esSoloAcuatico(component.companerosElegibles[0])).toBeFalse();
+        expect(component.esCompaneroElegible(component.companerosElegibles[2])).toBeTrue();
+        expect(component.avisoSoloAcuatico).toBe('Solo en un entorno acuático: consúltalo con tu máster.');
+    });
+
     it('emite detalle y omitir', () => {
         const spyDetalle = spyOn(component.detalle, 'emit');
         const spyOmitir = spyOn(component.omitir, 'emit');

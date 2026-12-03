@@ -1,6 +1,6 @@
 import { Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
 import { CompaneroMonstruoDetalle } from 'src/app/interfaces/monstruo';
-import { claveCompanero } from 'src/app/services/utils/companero-reglas';
+import { AVISO_SOLO_ACUATICO, claveCompanero } from 'src/app/services/utils/companero-reglas';
 import { textoDelAjuste } from 'src/app/services/utils/nivel-clase-monstruo';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { porNombre } from 'src/app/services/utils/orden-texto';
@@ -36,6 +36,8 @@ export class SelectorCompaneroModalComponent {
     @Input() nivelesRequeridos: Record<string, number> = {};
     /** El ajuste de la lista de cada compañero (por `claveCompanero`): 0 o menos, salvo en una fila de aptitud (R8, tanda 1b). */
     @Input() ajustes: Record<string, number> = {};
+    /** Los que solo valen en un entorno acuático (por `claveCompanero`; MJ págs. 35-36): un aviso, no bloquea. */
+    @Input() soloAcuaticos: Record<string, boolean> = {};
     @Input() companerosSeleccionados: CompaneroMonstruoDetalle[] = [];
     @Input() incluirHomebrew = false;
     @Input() cuposDisponibles = 0;
@@ -52,6 +54,7 @@ export class SelectorCompaneroModalComponent {
     @Output() nombreCompaneroChange = new EventEmitter<string>();
     @Output() nivelChange = new EventEmitter<number | null>();
 
+    readonly avisoSoloAcuatico = AVISO_SOLO_ACUATICO;
     filtroTexto = '';
     mostrarSoloElegibles = true;
     claveSeleccionada = '';
@@ -154,6 +157,11 @@ export class SelectorCompaneroModalComponent {
     /** El ajuste de su lista («−3»; el de una fila de aptitud puede sumar: «+3», el tejón del explorador gnomo); vacío si no ajusta. */
     getEtiquetaAjuste(companero: CompaneroMonstruoDetalle): string {
         return textoDelAjuste(this.ajustes?.[claveCompanero(companero)]);
+    }
+
+    /** Si solo vale en un entorno acuático (el calamar, la marsopa, los tiburones…): se avisa, no se bloquea. */
+    esSoloAcuatico(companero: CompaneroMonstruoDetalle): boolean {
+        return this.soloAcuaticos?.[claveCompanero(companero)] === true;
     }
 
     esCompaneroElegible(companero: CompaneroMonstruoDetalle): boolean {

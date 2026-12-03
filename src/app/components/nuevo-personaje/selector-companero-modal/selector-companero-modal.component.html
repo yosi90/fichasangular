@@ -32,6 +32,8 @@
                                     *ngIf="getNivelRequerido(companero) as nivel">nivel {{nivel}} · </ng-container><ng-container
                                     *ngIf="getEtiquetaAjuste(companero) as ajuste">ajuste {{ajuste}} · </ng-container>{{companero.Manual.Nombre || '-'}}</span>
                         </span>
+                        <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="esSoloAcuatico(companero)"
+                            [matTooltip]="avisoSoloAcuatico" matTooltipClass="tt-accent tt-multiline">Solo acuático</span>
                         <span class="creacion-opcion__estado" *ngIf="!esCompaneroElegible(companero)">{{getEtiquetaEstado(companero)}}</span>
                     </button>
                 </li>
@@ -51,6 +53,7 @@
                         <button type="button" class="creacion-enlace" (click)="onAbrirDetalle(companero, $event)">Ver su ficha completa</button>
                     </div>
                     <p class="creacion-texto-suave" *ngIf="getExplicacionNivel(companero) as explicacion">{{explicacion}}</p>
+                    <p class="creacion-aviso" role="status" *ngIf="esSoloAcuatico(companero)">{{avisoSoloAcuatico}}</p>
                     <ul class="creacion-motivos" *ngIf="!esCompaneroElegible(companero)">
                         <li *ngFor="let motivo of getMotivosBloqueo(companero)">{{motivo}}</li>
                     </ul>
