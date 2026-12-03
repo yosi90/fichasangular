@@ -1139,7 +1139,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
                 icon: 'warning', title: `${sinGastar === 1 ? 'Se pierde 1 punto' : `Se pierden ${sinGastar} puntos`} de habilidad`,
                 text: `El nivel nuevo da ${plan!.tipo === 'nivel_sustitucion' ? plan!.analisis.puntos : 0} puntos más y el reparto gasta ${this.repartidoDelNivel}: los que no gastes ahora no se pueden gastar después.`,
                 showCancelButton: true, confirmButtonText: 'Seguir sin gastarlos', cancelButtonText: 'Volver al reparto',
-                target: document.body, heightAuto: false, scrollbarPadding: false,
+                focusCancel: true, target: document.body, heightAuto: false, scrollbarPadding: false,
             });
             if (!r.isConfirmed)
                 return;
@@ -1421,7 +1421,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         if (confirmar) {
             const r = await Swal.fire({
                 icon: 'question', title: 'Empezar la subida de nuevo', text: 'Se pierde lo elegido en este nivel.',
-                showCancelButton: true, confirmButtonText: 'Empezar de nuevo', cancelButtonText: 'Seguir',
+                showCancelButton: true, confirmButtonText: 'Empezar de nuevo', cancelButtonText: 'Seguir', focusCancel: true,
                 target: document.body, heightAuto: false, scrollbarPadding: false,
             });
             if (!r.isConfirmed)

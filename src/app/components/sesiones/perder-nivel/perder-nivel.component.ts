@@ -285,7 +285,7 @@ export class PerderNivelComponent implements OnInit, OnDestroy {
             text: this.unSoloDg
                 ? 'Pierde 2 puntos de Constitución en lugar del nivel. Se puede deshacer mientras la sesión siga abierta.'
                 : 'Pierde el nivel con lo que se ve en la lista. Lo vuelve a subir cuando le lleguen los PX, eligiendo otra vez lo de ese nivel. Se puede deshacer mientras la sesión siga abierta.',
-            showCancelButton: true, confirmButtonText: 'Perder el nivel', cancelButtonText: 'Volver',
+            showCancelButton: true, confirmButtonText: 'Perder el nivel', cancelButtonText: 'Volver', focusCancel: true,
             target: document.body, heightAuto: false, scrollbarPadding: false,
         });
         if (!r.isConfirmed)

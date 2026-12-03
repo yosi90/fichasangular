@@ -30,6 +30,7 @@ export async function confirmarCierreConCambios(deQue: string): Promise<boolean>
         showCancelButton: true,
         confirmButtonText: 'Cerrar sin guardar',
         cancelButtonText: 'Seguir editando',
+        focusCancel: true,
     });
     return resultado.isConfirmed === true;
 }

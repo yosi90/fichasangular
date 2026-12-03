@@ -389,9 +389,8 @@ export class TabControlComponent implements OnInit, OnDestroy {
                     text: "Perderás el personaje que estás creando",
                     icon: "warning",
                     showCancelButton: true,
-                    confirmButtonColor: "#3085d6",
-                    cancelButtonColor: "#d33",
-                    confirmButtonText: "Sí, sácame de aquí"
+                    confirmButtonText: "Sí, sácame de aquí",
+                    focusCancel: true,
                 }).then((result) => {
                     if (result.isConfirmed)
                         this.onEscPressed();

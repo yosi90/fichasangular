@@ -10,6 +10,7 @@ import { toUserFacingErrorMessage } from './services/utils/user-facing-error.uti
 import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { BuscadorGlobalVentanaService } from './components/shared/buscador-global/buscador-global.component';
 import { BienvenidaTemaService } from './services/tema-web/bienvenida-tema.service';
+import { opcionesDeVentanaSwal } from './services/utils/ventanas-swal';
 
 @Component({
     selector: 'app-root',
@@ -73,36 +74,31 @@ export class AppComponent implements OnInit, OnDestroy {
         if (AppComponent.swalConfigurado)
             return;
 
+        // Todas las ventanas de SweetAlert2 pasan por aquí: lo común (la clase del tema, el orden de los botones; ver
+        // `opcionesDeVentanaSwal`) y el texto saneado para la persona.
         const originalFire = (Swal.fire as any).bind(Swal);
-        const baseConfig = {
-            target: typeof document !== 'undefined' ? document.body : undefined,
-            heightAuto: false,
-            scrollbarPadding: false,
-        };
 
         (Swal as any).fire = ((...args: any[]) => {
             const normalizedArgs = args;
 
             if (normalizedArgs.length === 0)
-                return originalFire(baseConfig);
+                return originalFire(opcionesDeVentanaSwal());
 
             if (normalizedArgs.length === 1 && normalizedArgs[0] && typeof normalizedArgs[0] === 'object' && !Array.isArray(normalizedArgs[0])) {
                 const options = normalizedArgs[0];
-                return originalFire({
-                    ...baseConfig,
+                return originalFire(opcionesDeVentanaSwal({
                     ...options,
                     text: this.sanitizeSwalText(options?.text, options?.title, options?.icon),
-                });
+                }));
             }
 
             if (normalizedArgs.length <= 3) {
                 const [title, text, icon] = normalizedArgs;
-                return originalFire({
-                    ...baseConfig,
+                return originalFire(opcionesDeVentanaSwal({
                     title,
                     text: this.sanitizeSwalText(text, title, icon),
                     icon,
-                });
+                }));
             }
 
             return originalFire(...normalizedArgs);

@@ -173,6 +173,7 @@ describe('SocialAmistadesEstado', () => {
 
         await estado.dejarAmistad(estado.amistades.vinculos[0]);
         expect(social.dejarAmistad).not.toHaveBeenCalled();
+        expect(confirmar).toHaveBeenCalledWith(jasmine.objectContaining({ confirmButtonText: 'Dejar la amistad', focusCancel: true }));
 
         confirmar.and.resolveTo({ isConfirmed: true } as any);
         await estado.dejarAmistad(estado.amistades.vinculos[0]);

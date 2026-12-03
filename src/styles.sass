@@ -1,6 +1,7 @@
 // Angular Material con los valores del tema (antes, el tema compilado `pink-bluegrey.css`), el primero, como iba él.
 @use 'assets/css/material'
 @use 'assets/css/variables' as *
+@use 'app/components/detalles/ficha/ficha-tonos' as *
 @use 'assets/css/marco' as marco
 // Los valores de cada tema y modo como propiedades CSS en la raíz (`data-tema` y `data-modo` en `<html>`).
 @use 'assets/css/temas'
@@ -33,53 +34,131 @@ body.swal2-shown
     overflow: auto !important
     padding-right: 0 !important
 
+// Todas las ventanas de SweetAlert2 (confirmaciones, avisos, errores y toasts), con los valores del tema (propuesta 3c
+// del lienzo «Rol: propuestas de los temas», propietario, 2026-12-03). La clase la pone `opcionesDeVentanaSwal`
+// (`services/utils/ventanas-swal.ts`) en todo `Swal.fire`: ninguna llamada lleva colores propios. SweetAlert2 11 lee sus
+// colores y medidas de variables (`--swal2-*`, con su valor en `:root` y selectores `:where()`), así que aquí casi todo
+// es darles los valores de Rol: la superficie de los diálogos de Material (`--rol-mat-superficie`), el título en la letra
+// de los nombres, las esquinas del tema, el aviso en su ámbar y la acción en su color, con su texto encima.
 .profile-swal
-    background: linear-gradient(180deg, #2f3137 0%, #272a30 100%) !important
-    border: 1px solid con-alfa($accent, .28) !important
-    border-radius: 14px !important
-    color: #f3f6ff !important
-    box-shadow: 0 24px 60px rgba(0, 0, 0, .45) !important
+    --swal2-background: var(--rol-mat-superficie)
+    --swal2-color: var(--rol-texto)
+    --swal2-border: 1px solid var(--rol-mat-linea)
+    --swal2-border-radius: var(--rol-radio-grande)
+    --swal2-padding: 0 0 1.5em
+    // El icono, a 56 px (80 en SweetAlert2), con todo lo de dentro a escala.
+    --swal2-icon-zoom: .7
+    --swal2-title-padding: .5em 1.25em 0
+    --swal2-html-container-padding: .75em 1.75em .25em
+    --swal2-actions-margin: 1.5em auto 0
+    --swal2-confirm-button-background-color: var(--rol-activo)
+    --swal2-confirm-button-color: #{$ficha-sobre-activo}
+    --swal2-confirm-button-border-radius: var(--rol-radio-boton)
+    --swal2-deny-button-background-color: transparent
+    --swal2-deny-button-color: var(--rol-texto-fuerte)
+    --swal2-deny-button-border-radius: var(--rol-radio-boton)
+    --swal2-cancel-button-background-color: transparent
+    --swal2-cancel-button-color: var(--rol-texto-fuerte)
+    --swal2-cancel-button-border-radius: var(--rol-radio-boton)
+    // El foco, un anillo de 2 px en el texto fuerte, separado 2 px del botón.
+    --swal2-action-button-focus-box-shadow: 0 0 0 2px var(--rol-mat-superficie), 0 0 0 4px var(--rol-texto-fuerte)
+    --swal2-input-background: var(--rol-mat-superficie-variante)
+    --swal2-input-border: 1px solid var(--rol-mat-linea-fuerte)
+    --swal2-input-border-radius: var(--rol-radio-boton)
+    --swal2-input-box-shadow: none
+    --swal2-input-hover-box-shadow: none
+    --swal2-input-focus-border: 1px solid var(--rol-activo)
+    --swal2-input-focus-box-shadow: 0 0 0 3px #{con-alfa($active, .35)}
+    --swal2-validation-message-background: var(--rol-error-fondo)
+    --swal2-validation-message-color: var(--rol-error-texto)
+    --swal2-close-button-color: var(--rol-texto-suave)
+    --swal2-close-button-focus-box-shadow: inset 0 0 0 2px var(--rol-texto-fuerte)
+    --swal2-footer-border-color: var(--rol-mat-linea)
+    --swal2-timer-progress-bar-background: #{con-alfa(var(--rol-tinta), .3)}
+    --swal2-toast-border: 1px solid var(--rol-mat-linea)
+    font-family: var(--rol-fuente-ui)
+    // La elevación de los diálogos de Material.
+    box-shadow: 0 11px 15px -7px rgba(0, 0, 0, .2), 0 24px 38px 3px rgba(0, 0, 0, .14), 0 9px 46px 8px rgba(0, 0, 0, .12)
 
-    // En claro, una tarjeta clara con los valores del tema.
-    @include en-claro($global: true)
-        background: var(--rol-panel) !important
-        color: var(--rol-texto) !important
-        box-shadow: 0 24px 60px rgba(0, 0, 0, .22) !important
+    .swal2-title
+        @include nombre-del-tema
+        font-size: 1.375rem
+        line-height: 1.3
+        color: var(--rol-texto-fuerte)
 
-.profile-swal__title
-    color: #f3f6ff !important
-    font-size: 1.75rem !important
-    font-weight: 700 !important
+    .swal2-html-container
+        font-size: .9375rem
+        line-height: 1.45
+        color: var(--rol-texto-suave)
 
-    @include en-claro($global: true)
-        color: var(--rol-texto-fuerte) !important
+    .swal2-styled
+        min-height: 2.25rem
+        padding: .5rem 1rem
+        border: 1px solid transparent
+        font: 500 .875rem/1.2 var(--rol-fuente-ui)
+        letter-spacing: .04em
 
-.swal2-html-container--policy
-    color: con-alfa(var(--rol-texto-vivo), .88) !important
-    margin-top: 0.75rem !important
-    padding: 0 1.25rem 0.5rem !important
+    // Lo que no es la acción («Cancelar», la otra opción), perfilado.
+    .swal2-cancel, .swal2-deny
+        border-color: var(--rol-mat-linea-fuerte)
 
-.profile-swal__confirm.swal2-confirm
-    background: #6d6fe6 !important
-    color: #ffffff !important
-    border-radius: 8px !important
-    padding: .7rem 1.2rem !important
-    box-shadow: none !important
+        &:hover, &:active
+            background-color: con-alfa(var(--rol-tinta), .08)
 
-    // Con los temas, un punto más oscuro: el blanco sobre `#6d6fe6` se queda en 4,1:1 (AA pide 4,5).
-    html[data-iconos] &
-        background: #5b5dd6 !important
+    .swal2-close:hover
+        color: var(--rol-texto-fuerte)
 
-.profile-swal__cancel.swal2-cancel
-    background: con-alfa(var(--rol-tinta), .12) !important
-    color: #f3f6ff !important
-    border: 1px solid con-alfa(var(--rol-tinta), .14) !important
-    border-radius: 8px !important
-    padding: .7rem 1.2rem !important
-    box-shadow: none !important
+    .swal2-select
+        border: var(--swal2-input-border)
+        border-radius: var(--swal2-input-border-radius)
 
-    @include en-claro($global: true)
-        color: var(--rol-texto) !important
+        option
+            background-color: var(--rol-mat-superficie)
+            color: var(--rol-texto)
+
+    .swal2-input::placeholder, .swal2-textarea::placeholder
+        color: var(--rol-texto-suave)
+
+    .swal2-validation-message::before
+        background-color: var(--rol-error-texto)
+        color: var(--rol-mat-superficie)
+
+    // Los iconos: el aviso en el ámbar del tema; la información, la pregunta, el error y el éxito, en los suyos (todos a
+    // 3:1 o más sobre la superficie).
+    .swal2-icon.swal2-warning
+        border-color: var(--rol-aviso)
+        color: var(--rol-aviso)
+
+    .swal2-icon.swal2-info
+        border-color: var(--rol-info)
+        color: var(--rol-info)
+
+    .swal2-icon.swal2-question
+        border-color: var(--rol-acento)
+        color: var(--rol-acento)
+
+    .swal2-icon.swal2-error
+        border-color: var(--rol-error-texto)
+        color: var(--rol-error-texto)
+
+        [class^=swal2-x-mark-line]
+            background-color: var(--rol-error-texto)
+
+    .swal2-icon.swal2-success
+        border-color: var(--rol-exito)
+        color: var(--rol-exito)
+
+        [class^=swal2-success-line]
+            background-color: var(--rol-exito)
+
+        .swal2-success-ring
+            border-color: con-alfa(var(--rol-exito), .3)
+
+    &.swal2-toast
+        box-shadow: var(--rol-sombra-panel)
+
+        .swal2-title
+            font-size: 1rem
 
 // Regla global: chips con contenido interno deben envolver lineas sin overflow.
 .mat-mdc-chip

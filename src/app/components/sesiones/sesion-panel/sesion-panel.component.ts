@@ -669,6 +669,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             showCancelButton: true,
             confirmButtonText: 'Deshacer',
             cancelButtonText: 'Cancelar',
+            focusCancel: true,
             target: document.body,
             heightAuto: false,
             scrollbarPadding: false,

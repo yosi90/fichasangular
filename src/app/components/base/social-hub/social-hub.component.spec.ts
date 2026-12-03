@@ -318,7 +318,7 @@ describe('SocialHubComponent', () => {
         void component.leaveSelectedCampaign();
         tick();
 
-        expect(swal).toHaveBeenCalled();
+        expect(swal).toHaveBeenCalledWith(jasmine.objectContaining({ title: 'Salir de la campaña', focusCancel: true }));
         expect(platformSpacesSvc.salir).toHaveBeenCalledWith(41);
         expect(campanaSvc.syncMembership).toHaveBeenCalledWith(4);
     }));

@@ -129,6 +129,7 @@ export class IdeasIaComponent implements OnInit, OnDestroy {
                 confirmButtonText: 'Sustituir',
                 denyButtonText: 'Añadir al final',
                 cancelButtonText: 'Cancelar',
+                focusCancel: true,
                 target: document.body,
                 heightAuto: false,
                 scrollbarPadding: false,

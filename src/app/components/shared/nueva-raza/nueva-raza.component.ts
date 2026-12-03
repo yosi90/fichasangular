@@ -1760,6 +1760,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             showCancelButton: true,
             confirmButtonText: 'Cerrar igualmente',
             cancelButtonText: 'Seguir editando',
+            focusCancel: true,
             target: document.body,
             heightAuto: false,
             scrollbarPadding: false,

@@ -810,6 +810,7 @@ export class CampanasGestionEstado implements OnDestroy {
             showCancelButton: true,
             confirmButtonText: 'Sacar',
             cancelButtonText: 'Cancelar',
+            focusCancel: true,
         });
         if (!result.isConfirmed)
             return;
