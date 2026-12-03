@@ -13,13 +13,14 @@ export const hayVentanaDeCreacionAbierta = computed(() => ventanasAbiertas() > 0
  * principal a la derecha. Lo de dentro lo pone cada ventana; para la lista a la izquierda y el detalle de lo
  * seleccionado a la derecha tiene las clases `creacion-ventana__columnas`, `__lista` y `__detalle`, y para cada opción,
  * `creacion-opcion`. Sus estilos son globales (prefijo `creacion-`). Pulsar fuera solo avisa (`pulsarFondo`) y cada
- * ventana decide si se cierra, como antes del marco.
+ * ventana decide si se cierra, como antes del marco. La ventana se puede enfocar (`tabindex="-1"`), y sin nada en el pie
+ * no lo pinta (el mini test del generador lleva los botones en cada paso).
  */
 @Component({
     selector: 'app-creacion-ventana',
     template: `
         <div class="creacion-ventana-fondo" (click)="alPulsarFondo($event)">
-            <div class="creacion-ventana" role="dialog" aria-modal="true" [attr.aria-labelledby]="idTitulo"
+            <div class="creacion-ventana" role="dialog" aria-modal="true" tabindex="-1" [attr.aria-labelledby]="idTitulo"
                 [ngClass]="'creacion-ventana--' + ancho" (click)="$event.stopPropagation()">
                 <header class="creacion-ventana__cabecera">
                     <div class="creacion-ventana__textos">

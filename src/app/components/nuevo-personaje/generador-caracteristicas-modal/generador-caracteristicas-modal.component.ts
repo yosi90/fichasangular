@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, DoCheck, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, DoCheck, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output } from '@angular/core';
 import { Raza } from 'src/app/interfaces/raza';
 import {
     AsignacionCaracteristicas,
@@ -61,7 +61,6 @@ export class GeneradorCaracteristicasModalComponent implements AfterViewInit, Do
 
     @Output() cerrar: EventEmitter<void> = new EventEmitter<void>();
     @Output() finalizar: EventEmitter<AsignacionCaracteristicas> = new EventEmitter<AsignacionCaracteristicas>();
-    @ViewChild('modalPanel') modalPanelRef?: ElementRef<HTMLElement>;
 
     readonly minimos: number[] = Array.from({ length: 11 }, (_, i) => i + 3);
     readonly tablasPermitidasOpciones: number[] = [1, 2, 3, 4, 5];
@@ -137,7 +136,7 @@ export class GeneradorCaracteristicasModalComponent implements AfterViewInit, Do
     private resolverCuestionarioAuto: ((respuesta: GeneradorAutoCuestionario | null) => void) | null = null;
     private firmaViewModel = '';
 
-    constructor(private nuevoPSvc: NuevoPersonajeService) {
+    constructor(private nuevoPSvc: NuevoPersonajeService, private host?: ElementRef<HTMLElement>) {
         this.nuevoPSvc.abrirModalCaracteristicas();
         document.body.classList.add('generador-caracteristicas-modal-activo');
     }
@@ -557,7 +556,8 @@ export class GeneradorCaracteristicasModalComponent implements AfterViewInit, Do
         if (typeof document === 'undefined')
             return;
 
-        const panel = this.modalPanelRef?.nativeElement;
+        // La ventana del generador (la primera; el mini test va en la segunda).
+        const panel = this.host?.nativeElement.querySelector<HTMLElement>('.creacion-ventana');
         if (!panel)
             return;
 

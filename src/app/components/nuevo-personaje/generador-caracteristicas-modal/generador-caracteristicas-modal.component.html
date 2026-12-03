@@ -1,210 +1,185 @@
-<div class="modal-local-backdrop" (click)="cerrarModal()"></div>
-
-<div class="modal-local-panel" #modalPanel tabindex="-1" (click)="$event.stopPropagation()">
-    <mat-card class="tw-h-full">
-        <mat-card-header class="modal-header">
-            <div class="header-text">
-                <mat-card-title>{{tituloModal}}</mat-card-title>
-                <p class="campaign-override-warning tw-m-0" *ngIf="avisoOverrideReglasCampana as aviso">
-                    {{aviso}}
-                </p>
-            </div>
-            <div class="header-actions">
-                <mat-form-field appearance="fill" class="minimo-selector">
-                    <mat-label>Tirada mínima</mat-label>
-                    <mat-select [value]="estado.minimoSeleccionado" [disabled]="generadorRestringidoPorCampana" (selectionChange)="onMinimoChange($event.value)">
-                        <mat-option *ngFor="let minimo of minimos" [value]="minimo">{{minimo}}</mat-option>
-                    </mat-select>
-                </mat-form-field>
-                <mat-form-field appearance="fill" class="tablas-selector">
-                    <mat-label>Tablas permitidas</mat-label>
-                    <mat-select [value]="estado.tablasPermitidas" [disabled]="generadorRestringidoPorCampana" (selectionChange)="onTablasPermitidasChange($event.value)">
-                        <mat-option *ngFor="let cantidad of tablasPermitidasOpciones" [value]="cantidad">{{cantidad}}</mat-option>
-                    </mat-select>
-                </mat-form-field>
-                <button class="close-modal-btn" mat-icon-button (click)="cerrarModal()" aria-label="Cerrar modal">
-                    <mat-icon>close</mat-icon>
-                </button>
-            </div>
-        </mat-card-header>
-
-        <mat-card-content class="modal-content">
-            <section class="bloque">
-                <div class="bloque-header">
-                    <h4 class="tw-m-0">Tablas de tiradas disponibles</h4>
-                    <p class="bloque-subtitulo tw-m-0">Elige la tabla de características que más te convenza para tu personaje.</p>
-                </div>
-                <div class="tablas-scroll">
-                    <div class="tablas-grid">
-                        <div class="tabla-card" *ngFor="let tabla of tablasVisiblesVm; trackBy: trackByTablaNumero"
-                            [class.tabla-seleccionada]="tabla.seleccionada"
-                            (click)="seleccionarTabla(tabla.numero)">
-                            <h4>Tabla {{tabla.numero}}</h4>
-                            <div class="valores">
-                                <span class="valor" *ngFor="let valor of tabla.valores">{{valor}}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            </section>
-
-            <section class="bloque" *ngIf="estado.tablaSeleccionada !== null">
-                <div class="bloque-header">
-                    <h4 class="tw-m-0">Pool disponible</h4>
-                    <p class="bloque-subtitulo tw-m-0">Arrastra cada valor a la característica que desees.</p>
-                </div>
-                <div class="pool-grid">
-                    <button
-                        mat-stroked-button
-                        class="pool-item"
-                        *ngFor="let item of poolItemsVm; trackBy: trackByPoolIndex"
-                        [draggable]="item.draggable"
-                        [class.pool-item-usado]="item.usado"
-                        (dragstart)="iniciarArrastre(item.index, $event)"
-                        (click)="onClickPoolItem(item.index)">
-                        {{item.texto}}
-                    </button>
-                </div>
-            </section>
-
-            <section class="bloque">
-                <div class="bloque-header">
-                    <h4 class="tw-m-0">Asignación</h4>
-                    <p class="bloque-subtitulo tw-m-0">Una vez asignadas todas las características podrás continuar con la creación de tu personaje.</p>
-                </div>
-                <div class="atributos-grid">
-                    <div class="atributo-item" *ngFor="let item of caracteristicasVm; trackBy: trackByCaracteristicaKey">
-                        <div class="atributo-label">{{item.label}}</div>
-                        <div class="atributo-mod">Mod. racial: {{item.modRacialTexto}}</div>
-                        <div
-                            class="atributo-drop"
-                            [class.atributo-drop-bloqueado]="item.bloqueada"
-                            [class.atributo-drop-completo]="estado.asignaciones[item.key] !== null"
-                            [class.atributo-drop-clickable]="item.conValor"
-                            (dragover)="permitirSoltar($event)"
-                            (drop)="soltarEnCaracteristica(item.key, $event)"
-                            (click)="onClickCaracteristica(item.key)">
-                            {{item.valorAsignadoTexto}}
-                        </div>
-                        <div class="atributo-preview" *ngIf="item.preview as preview">
-                            <span>Resultado: {{preview.valorFinal}}</span>
-                            <span>Mod: {{formatMod(preview.modificador)}}</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </mat-card-content>
-
-        <mat-card-actions class="modal-actions">
-            <button mat-stroked-button class="auto-reparto-btn" (click)="repartirAutomaticamente()">
-                <mat-icon data-icono="leyenda">quiz</mat-icon>
-                <span>Repartir automáticamente</span>
-            </button>
-            <button mat-stroked-button (click)="cerrarModal()">Cerrar</button>
-            <button mat-raised-button color="primary" [disabled]="!puedeFinalizar" (click)="finalizarAsignacion()">Finalizar</button>
-        </mat-card-actions>
-    </mat-card>
-
-    <div class="auto-quiz-overlay" *ngIf="modalCuestionarioAutoAbierto" (click)="cancelarCuestionarioAuto()">
-        <div class="auto-quiz-dialog" (click)="$event.stopPropagation()">
-            <div class="auto-quiz-header">
-                <h3 class="tw-m-0">Mini test de enfoque</h3>
-                <button
-                    class="auto-quiz-close-btn"
-                    mat-icon-button
-                    type="button"
-                    aria-label="Cerrar mini test"
-                    (click)="cancelarCuestionarioAuto()">
-                    <mat-icon>close</mat-icon>
-                </button>
-            </div>
-
-            <mat-horizontal-stepper
-                [linear]="true"
-                [selectedIndex]="autoStepperIndex"
-                (selectionChange)="autoStepperIndex = $event.selectedIndex"
-                class="auto-stepper">
-                <mat-step [completed]="q1Respondida">
-                    <ng-template matStepLabel>Arma principal</ng-template>
-                    <p class="tw-m-0 auto-quiz-text">En una pelea, ¿qué te apetece que sea tu arma principal?</p>
-                    <div class="auto-opciones-grid">
-                        <button type="button" class="auto-opcion auto-opcion-boton" [class.auto-opcion-seleccionada]="cuestionarioAuto.q1 === opcion.key" *ngFor="let opcion of opcionesQ1" (click)="onSeleccionarQ1(opcion.key)">
-                            <span class="auto-opcion-main">{{opcion.label}}</span>
-                            <small>{{opcion.description}}</small>
-                        </button>
-                    </div>
-                    <div class="auto-quiz-actions">
-                        <button mat-stroked-button type="button" (click)="cancelarCuestionarioAuto()">Cancelar</button>
-                        <button mat-raised-button color="primary" matStepperNext [disabled]="!q1Respondida">Siguiente</button>
-                    </div>
-                </mat-step>
-
-                <mat-step [completed]="q2Respondida">
-                    <ng-template matStepLabel>Posición en combate</ng-template>
-                    <p class="tw-m-0 auto-quiz-text">{{textoPregunta2}}</p>
-                    <div class="auto-opciones-grid">
-                        <button type="button" class="auto-opcion auto-opcion-boton" [class.auto-opcion-seleccionada]="cuestionarioAuto.q2 === opcion.key" *ngFor="let opcion of q2Opciones" (click)="onSeleccionarQ2(opcion.key)">
-                            <span class="auto-opcion-main">{{opcion.label}}</span>
-                            <small>{{opcion.description}}</small>
-                        </button>
-                    </div>
-                    <div class="auto-quiz-actions">
-                        <button mat-stroked-button matStepperPrevious type="button">Anterior</button>
-                        <button mat-raised-button color="primary" matStepperNext [disabled]="!q2Respondida">Siguiente</button>
-                    </div>
-                </mat-step>
-
-                <mat-step [completed]="q3Respondida">
-                    <ng-template matStepLabel>Fuera de combate</ng-template>
-                    <p class="tw-m-0 auto-quiz-text">{{textoPregunta3}}</p>
-                    <div class="auto-opciones-grid">
-                        <button type="button" class="auto-opcion auto-opcion-boton" [class.auto-opcion-seleccionada]="cuestionarioAuto.q3 === opcion.key" *ngFor="let opcion of q3Opciones" (click)="onSeleccionarQ3(opcion.key)">
-                            <span class="auto-opcion-main">{{opcion.label}}</span>
-                            <small>{{opcion.description}}</small>
-                        </button>
-                    </div>
-                    <div class="auto-quiz-actions">
-                        <button mat-stroked-button matStepperPrevious type="button">Anterior</button>
-                        <button mat-raised-button color="primary" matStepperNext [disabled]="!q3Respondida">Siguiente</button>
-                    </div>
-                </mat-step>
-
-                <mat-step *ngIf="mostrarPregunta4" [completed]="q4Respondida">
-                    <ng-template matStepLabel>Desempate</ng-template>
-                    <p class="tw-m-0 auto-quiz-text">¿Qué te fastidiaría más que tu personaje hiciera mal?</p>
-                    <div class="auto-opciones-grid">
-                        <button type="button" class="auto-opcion auto-opcion-boton" [class.auto-opcion-seleccionada]="cuestionarioAuto.q4 === opcion.key" *ngFor="let opcion of opcionesQ4" (click)="onSeleccionarQ4(opcion.key)">
-                            <span class="auto-opcion-main">{{opcion.label}}</span>
-                            <small>{{opcion.description}}</small>
-                        </button>
-                    </div>
-                    <div class="auto-quiz-actions">
-                        <button mat-stroked-button matStepperPrevious type="button">Anterior</button>
-                        <button mat-raised-button color="primary" matStepperNext [disabled]="!q4Respondida">Siguiente</button>
-                    </div>
-                </mat-step>
-
-                <mat-step>
-                    <ng-template matStepLabel>Aplicar reparto</ng-template>
-                    <p class="tw-m-0 auto-quiz-text">Pues yo de ti, elegiría esto…</p>
-
-                    <div class="auto-recomendacion-card" *ngIf="recomendacionAuto as recomendacion">
-                        <div class="auto-recomendacion-clases">
-                            <mat-chip class="auto-recomendacion-chip">{{recomendacion.clases[0]}}</mat-chip>
-                            <mat-chip class="auto-recomendacion-chip">{{recomendacion.clases[1]}}</mat-chip>
-                        </div>
-                        <p class="tw-m-0 auto-recomendacion-texto">{{recomendacion.explicacion}}</p>
-                    </div>
-
-                    <div class="auto-quiz-actions">
-                        <button mat-stroked-button matStepperPrevious type="button">Anterior</button>
-                        <button mat-raised-button color="primary" type="button" [disabled]="!puedeAplicarCuestionarioAuto" (click)="confirmarCuestionarioAuto()">
-                            Aplicar reparto
-                        </button>
-                    </div>
-                </mat-step>
-            </mat-horizontal-stepper>
-        </div>
+<!-- El marco común de las ventanas de la creación (app-creacion-ventana): cabecera, cuerpo y pie, como las demás. -->
+<app-creacion-ventana [titulo]="tituloModal" ancho="ancha" (cerrar)="cerrarModal()" (pulsarFondo)="cerrarModal()">
+    <!-- Los desplegables, arriba del cuerpo, como los filtros de las demás ventanas. -->
+    <div class="creacion-ventana__filtros generador-selectores">
+        <mat-form-field appearance="fill">
+            <mat-label>Tirada mínima</mat-label>
+            <mat-select [value]="estado.minimoSeleccionado" [disabled]="generadorRestringidoPorCampana" (selectionChange)="onMinimoChange($event.value)">
+                <mat-option *ngFor="let minimo of minimos" [value]="minimo">{{minimo}}</mat-option>
+            </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="fill">
+            <mat-label>Tablas permitidas</mat-label>
+            <mat-select [value]="estado.tablasPermitidas" [disabled]="generadorRestringidoPorCampana" (selectionChange)="onTablasPermitidasChange($event.value)">
+                <mat-option *ngFor="let cantidad of tablasPermitidasOpciones" [value]="cantidad">{{cantidad}}</mat-option>
+            </mat-select>
+        </mat-form-field>
     </div>
-</div>
+
+    <p class="campaign-override-warning" *ngIf="avisoOverrideReglasCampana as aviso">{{aviso}}</p>
+
+    <section class="bloque">
+        <div class="bloque-header">
+            <h4 class="tw-m-0">Tablas de tiradas disponibles</h4>
+            <p class="bloque-subtitulo tw-m-0">Elige la tabla de características que más te convenza para tu personaje.</p>
+        </div>
+        <div class="tablas-scroll">
+            <div class="tablas-grid">
+                <div class="tabla-card" *ngFor="let tabla of tablasVisiblesVm; trackBy: trackByTablaNumero"
+                    [class.tabla-seleccionada]="tabla.seleccionada"
+                    (click)="seleccionarTabla(tabla.numero)">
+                    <h4>Tabla {{tabla.numero}}</h4>
+                    <div class="valores">
+                        <span class="valor" *ngFor="let valor of tabla.valores">{{valor}}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <section class="bloque" *ngIf="estado.tablaSeleccionada !== null">
+        <div class="bloque-header">
+            <h4 class="tw-m-0">Pool disponible</h4>
+            <p class="bloque-subtitulo tw-m-0">Arrastra cada valor a la característica que desees.</p>
+        </div>
+        <div class="pool-grid">
+            <button
+                mat-stroked-button
+                class="pool-item"
+                *ngFor="let item of poolItemsVm; trackBy: trackByPoolIndex"
+                [draggable]="item.draggable"
+                [class.pool-item-usado]="item.usado"
+                (dragstart)="iniciarArrastre(item.index, $event)"
+                (click)="onClickPoolItem(item.index)">
+                {{item.texto}}
+            </button>
+        </div>
+    </section>
+
+    <section class="bloque">
+        <div class="bloque-header">
+            <h4 class="tw-m-0">Asignación</h4>
+            <p class="bloque-subtitulo tw-m-0">Una vez asignadas todas las características podrás continuar con la creación de tu personaje.</p>
+        </div>
+        <div class="atributos-grid">
+            <div class="atributo-item" *ngFor="let item of caracteristicasVm; trackBy: trackByCaracteristicaKey">
+                <div class="atributo-label">{{item.label}}</div>
+                <div class="atributo-mod">Mod. racial: {{item.modRacialTexto}}</div>
+                <div
+                    class="atributo-drop"
+                    [class.atributo-drop-bloqueado]="item.bloqueada"
+                    [class.atributo-drop-completo]="estado.asignaciones[item.key] !== null"
+                    [class.atributo-drop-clickable]="item.conValor"
+                    (dragover)="permitirSoltar($event)"
+                    (drop)="soltarEnCaracteristica(item.key, $event)"
+                    (click)="onClickCaracteristica(item.key)">
+                    {{item.valorAsignadoTexto}}
+                </div>
+                <div class="atributo-preview" *ngIf="item.preview as preview">
+                    <span>Resultado: {{preview.valorFinal}}</span>
+                    <span>Mod: {{formatMod(preview.modificador)}}</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <button ventanaSecundaria mat-stroked-button (click)="repartirAutomaticamente()">
+        <mat-icon data-icono="leyenda">quiz</mat-icon>
+        <span>Repartir automáticamente</span>
+    </button>
+    <ng-container ventanaPrincipal>
+        <button mat-stroked-button (click)="cerrarModal()">Cerrar</button>
+        <button mat-raised-button color="primary" [disabled]="!puedeFinalizar" (click)="finalizarAsignacion()">Finalizar</button>
+    </ng-container>
+</app-creacion-ventana>
+
+<!-- El mini test, otra ventana de la creación encima del generador. -->
+<app-creacion-ventana *ngIf="modalCuestionarioAutoAbierto" class="generador-mini-test" titulo="Mini test de enfoque"
+    (cerrar)="cancelarCuestionarioAuto()" (pulsarFondo)="cancelarCuestionarioAuto()">
+    <mat-horizontal-stepper
+        [linear]="true"
+        [selectedIndex]="autoStepperIndex"
+        (selectionChange)="autoStepperIndex = $event.selectedIndex"
+        class="auto-stepper">
+        <mat-step [completed]="q1Respondida">
+            <ng-template matStepLabel>Arma principal</ng-template>
+            <p class="tw-m-0 auto-quiz-text">En una pelea, ¿qué te apetece que sea tu arma principal?</p>
+            <div class="auto-opciones-grid">
+                <button type="button" class="auto-opcion auto-opcion-boton" [class.auto-opcion-seleccionada]="cuestionarioAuto.q1 === opcion.key" *ngFor="let opcion of opcionesQ1" (click)="onSeleccionarQ1(opcion.key)">
+                    <span class="auto-opcion-main">{{opcion.label}}</span>
+                    <small>{{opcion.description}}</small>
+                </button>
+            </div>
+            <div class="auto-quiz-actions">
+                <button mat-stroked-button type="button" (click)="cancelarCuestionarioAuto()">Cancelar</button>
+                <button mat-raised-button color="primary" matStepperNext [disabled]="!q1Respondida">Siguiente</button>
+            </div>
+        </mat-step>
+
+        <mat-step [completed]="q2Respondida">
+            <ng-template matStepLabel>Posición en combate</ng-template>
+            <p class="tw-m-0 auto-quiz-text">{{textoPregunta2}}</p>
+            <div class="auto-opciones-grid">
+                <button type="button" class="auto-opcion auto-opcion-boton" [class.auto-opcion-seleccionada]="cuestionarioAuto.q2 === opcion.key" *ngFor="let opcion of q2Opciones" (click)="onSeleccionarQ2(opcion.key)">
+                    <span class="auto-opcion-main">{{opcion.label}}</span>
+                    <small>{{opcion.description}}</small>
+                </button>
+            </div>
+            <div class="auto-quiz-actions">
+                <button mat-stroked-button matStepperPrevious type="button">Anterior</button>
+                <button mat-raised-button color="primary" matStepperNext [disabled]="!q2Respondida">Siguiente</button>
+            </div>
+        </mat-step>
+
+        <mat-step [completed]="q3Respondida">
+            <ng-template matStepLabel>Fuera de combate</ng-template>
+            <p class="tw-m-0 auto-quiz-text">{{textoPregunta3}}</p>
+            <div class="auto-opciones-grid">
+                <button type="button" class="auto-opcion auto-opcion-boton" [class.auto-opcion-seleccionada]="cuestionarioAuto.q3 === opcion.key" *ngFor="let opcion of q3Opciones" (click)="onSeleccionarQ3(opcion.key)">
+                    <span class="auto-opcion-main">{{opcion.label}}</span>
+                    <small>{{opcion.description}}</small>
+                </button>
+            </div>
+            <div class="auto-quiz-actions">
+                <button mat-stroked-button matStepperPrevious type="button">Anterior</button>
+                <button mat-raised-button color="primary" matStepperNext [disabled]="!q3Respondida">Siguiente</button>
+            </div>
+        </mat-step>
+
+        <mat-step *ngIf="mostrarPregunta4" [completed]="q4Respondida">
+            <ng-template matStepLabel>Desempate</ng-template>
+            <p class="tw-m-0 auto-quiz-text">¿Qué te fastidiaría más que tu personaje hiciera mal?</p>
+            <div class="auto-opciones-grid">
+                <button type="button" class="auto-opcion auto-opcion-boton" [class.auto-opcion-seleccionada]="cuestionarioAuto.q4 === opcion.key" *ngFor="let opcion of opcionesQ4" (click)="onSeleccionarQ4(opcion.key)">
+                    <span class="auto-opcion-main">{{opcion.label}}</span>
+                    <small>{{opcion.description}}</small>
+                </button>
+            </div>
+            <div class="auto-quiz-actions">
+                <button mat-stroked-button matStepperPrevious type="button">Anterior</button>
+                <button mat-raised-button color="primary" matStepperNext [disabled]="!q4Respondida">Siguiente</button>
+            </div>
+        </mat-step>
+
+        <mat-step>
+            <ng-template matStepLabel>Aplicar reparto</ng-template>
+            <p class="tw-m-0 auto-quiz-text">Pues yo de ti, elegiría esto…</p>
+
+            <div class="auto-recomendacion-card" *ngIf="recomendacionAuto as recomendacion">
+                <div class="auto-recomendacion-clases">
+                    <mat-chip class="auto-recomendacion-chip">{{recomendacion.clases[0]}}</mat-chip>
+                    <mat-chip class="auto-recomendacion-chip">{{recomendacion.clases[1]}}</mat-chip>
+                </div>
+                <p class="tw-m-0 auto-recomendacion-texto">{{recomendacion.explicacion}}</p>
+            </div>
+
+            <div class="auto-quiz-actions">
+                <button mat-stroked-button matStepperPrevious type="button">Anterior</button>
+                <button mat-raised-button color="primary" type="button" [disabled]="!puedeAplicarCuestionarioAuto" (click)="confirmarCuestionarioAuto()">
+                    Aplicar reparto
+                </button>
+            </div>
+        </mat-step>
+    </mat-horizontal-stepper>
+</app-creacion-ventana>

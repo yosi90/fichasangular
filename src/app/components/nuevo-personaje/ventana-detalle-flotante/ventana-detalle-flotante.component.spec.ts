@@ -178,9 +178,9 @@ describe('VentanaDetalleFlotanteComponent', () => {
         expect(anchoLargo).toBeGreaterThan(anchoCorto);
     });
 
-    it('bloqueadaPorOverlay desactiva interacción sin perder estado', () => {
+    it('apagada desactiva la interacción sin perder el estado', () => {
         const start = { ...component.rect };
-        component.bloqueadaPorOverlay = true;
+        component.apagada = true;
         component.onTitleBarPointerDown({
             button: 0,
             clientX: 200,

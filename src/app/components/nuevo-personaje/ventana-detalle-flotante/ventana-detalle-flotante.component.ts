@@ -51,7 +51,6 @@ export class VentanaDetalleFlotanteComponent implements OnInit, OnChanges {
     @Input() minimizedBubbleIcon = 'forum';
     @Input() minimizedBubbleLabel = 'Restaurar ventana';
     @Input() titulo = 'Sin nombre - En creación';
-    @Input() bloqueadaPorOverlay = false;
     /** A la vista, pero apagada y sin clics ni teclado (una ventana de la creación abierta encima). */
     @Input() apagada = false;
     /**
@@ -134,14 +133,14 @@ export class VentanaDetalleFlotanteComponent implements OnInit, OnChanges {
     }
 
     onContainerPointerDown(): void {
-        if (this.bloqueadaPorOverlay)
+        if (this.apagada)
             return;
         this.focoSolicitado.emit();
     }
 
     onTitleBarPointerDown(event: PointerEvent): void {
         this.onContainerPointerDown();
-        if (event.button !== 0 || this.isMaximized || this.bloqueadaPorOverlay)
+        if (event.button !== 0 || this.isMaximized || this.apagada)
             return;
 
         const target = event.target as HTMLElement | null;
@@ -160,7 +159,7 @@ export class VentanaDetalleFlotanteComponent implements OnInit, OnChanges {
 
     onResizePointerDown(event: PointerEvent, direction: ResizeDirection): void {
         this.onContainerPointerDown();
-        if (event.button !== 0 || this.isMaximized || this.isMinimized || this.bloqueadaPorOverlay || !this.resizable)
+        if (event.button !== 0 || this.isMaximized || this.isMinimized || this.apagada || !this.resizable)
             return;
 
         this.activeInteraction = {
@@ -176,7 +175,7 @@ export class VentanaDetalleFlotanteComponent implements OnInit, OnChanges {
 
     onMinimizedBubblePointerDown(event: PointerEvent): void {
         this.onContainerPointerDown();
-        if (event.button !== 0 || this.isMaximized || this.bloqueadaPorOverlay || !this.isBubbleMinimized)
+        if (event.button !== 0 || this.isMaximized || this.apagada || !this.isBubbleMinimized)
             return;
 
         this.activeInteraction = {
@@ -191,7 +190,7 @@ export class VentanaDetalleFlotanteComponent implements OnInit, OnChanges {
     }
 
     onMinimizedBubbleClick(event: MouseEvent): void {
-        if (this.bloqueadaPorOverlay || !this.isBubbleMinimized)
+        if (this.apagada || !this.isBubbleMinimized)
             return;
         if (this.suppressMinimizedBubbleClick) {
             this.suppressMinimizedBubbleClick = false;
@@ -204,7 +203,7 @@ export class VentanaDetalleFlotanteComponent implements OnInit, OnChanges {
     }
 
     toggleMinimize(): void {
-        if (this.bloqueadaPorOverlay)
+        if (this.apagada)
             return;
 
         this.onContainerPointerDown();
@@ -243,7 +242,7 @@ export class VentanaDetalleFlotanteComponent implements OnInit, OnChanges {
     }
 
     toggleMaximize(): void {
-        if (this.bloqueadaPorOverlay)
+        if (this.apagada)
             return;
 
         this.onContainerPointerDown();
@@ -265,7 +264,7 @@ export class VentanaDetalleFlotanteComponent implements OnInit, OnChanges {
     }
 
     solicitarCierre(): void {
-        if (this.bloqueadaPorOverlay)
+        if (this.apagada)
             return;
         this.cerrarSolicitado.emit();
     }
@@ -308,7 +307,7 @@ export class VentanaDetalleFlotanteComponent implements OnInit, OnChanges {
 
     @HostListener('document:pointermove', ['$event'])
     onDocumentPointerMove(event: PointerEvent): void {
-        if (!this.activeInteraction || this.bloqueadaPorOverlay)
+        if (!this.activeInteraction || this.apagada)
             return;
 
         if (this.activeInteraction.type === 'move') {

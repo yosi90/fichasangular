@@ -35,6 +35,10 @@ app-creacion-ventana
     color: $accent
     font-family: Roboto, "Segoe UI", system-ui, sans-serif
 
+    // Se enfoca desde el código (el generador, al abrirse) para que el teclado empiece dentro; no es un control.
+    &:focus
+        outline: none
+
 .creacion-ventana--estrecha
     width: min(520px, 100%)
 
@@ -96,6 +100,10 @@ app-creacion-ventana
     background: #2f3337
     @include en-claro($global: true)
         background: var(--rol-fila-alterna)
+
+// Sin nada a ningún lado, no hay pie.
+.creacion-ventana__pie:not(:has(> .creacion-ventana__pie-lado:not(:empty)))
+    display: none
 
 .creacion-ventana__pie-lado
     display: flex

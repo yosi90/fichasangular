@@ -982,9 +982,9 @@
         </div>
     </ng-template>
 
-    <ng-container *ngIf="ventanaDetalleAbierta && !modalCaracteristicasAbierto">
+    <ng-container *ngIf="ventanaDetalleAbierta">
         <app-ventana-detalle-flotante [titulo]="tituloVentanaDetalle"
-            [bloqueadaPorOverlay]="modalCaracteristicasAbierto" [apagada]="hayVentanaDeCreacionAbierta()" veloExterior=".creacion-ventana-fondo" [zIndex]="140"
+            [apagada]="hayVentanaDeCreacionAbierta()" veloExterior=".creacion-ventana-fondo" [zIndex]="140"
             [minimizedAnchorsToViewportSides]="false"
             (cerrarSolicitado)="onSolicitarCerrarVentanaDetalle()">
             <app-detalles-personaje [pj]="Personaje" [clasesCatalogo]="catalogoClases" [mostrarBotonGenerarPdf]="false"
