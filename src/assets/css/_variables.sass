@@ -43,8 +43,7 @@ $accent: var(--rol-acento)
     @if $material
         @include _zona-oscura-material
 
-// Lo que es oscuro en todos los temas y modos, con su fondo propio (los avisos, las burbujas flotantes, el generador de
-// características): los textos del oscuro del tema (`--rol-so-*`). En A y C son los de `zona-oscura`; en B claro, que no
+// Lo que es oscuro en todos los temas y modos, con su fondo propio (los avisos y las burbujas flotantes): los textos del oscuro del tema (`--rol-so-*`). En A y C son los de `zona-oscura`; en B claro, que no
 // tiene zonas oscuras en el marco, los de B en oscuro.
 @mixin siempre-oscura($material: true)
     @include zona-oscura($material, 'so')

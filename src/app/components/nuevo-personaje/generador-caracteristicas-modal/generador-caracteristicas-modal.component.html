@@ -96,12 +96,12 @@
             </section>
         </mat-card-content>
 
-        <mat-card-actions class="modal-actions tw-p-3">
-            <button mat-raised-button class="auto-reparto-btn" (click)="repartirAutomaticamente()">
-                <mat-icon>quiz</mat-icon>
+        <mat-card-actions class="modal-actions">
+            <button mat-stroked-button class="auto-reparto-btn" (click)="repartirAutomaticamente()">
+                <mat-icon data-icono="leyenda">quiz</mat-icon>
                 <span>Repartir automáticamente</span>
             </button>
-            <button mat-raised-button color="accent" (click)="cerrarModal()">Cerrar</button>
+            <button mat-stroked-button (click)="cerrarModal()">Cerrar</button>
             <button mat-raised-button color="primary" [disabled]="!puedeFinalizar" (click)="finalizarAsignacion()">Finalizar</button>
         </mat-card-actions>
     </mat-card>
