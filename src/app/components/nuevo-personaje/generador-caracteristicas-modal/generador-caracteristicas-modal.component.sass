@@ -1,4 +1,11 @@
 @use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+
+// El generador de características con los valores de cada tema, en sus dos modos (lienzo «Rol: propuestas de los temas»,
+// 2b y 2c; decisión del propietario del 2026-12-03): el marco de las ventanas de la creación (la cabecera en el primario
+// del tema con su raya y el pie), la zona del tema dentro con sus tarjetas y tres apartados con su título, sin bloques
+// dentro de bloques. El rosa, solo en la tabla elegida y en «Finalizar».
+
 :host
     position: fixed
     inset: 0
@@ -12,46 +19,61 @@
     background: rgba(0, 0, 0, 0.58)
 
 .modal-local-panel
-    // El generador tiene su propio diseño azul oscuro: se queda oscuro también en el claro, con la tarjeta de Material
-    // de A en oscuro.
-    @include siempre-oscura
     position: absolute
     inset: 4% 6%
     z-index: 1
     outline: none
-
-    @include en-claro
-        color-scheme: dark
-        --mat-card-elevated-container-color: #424242
-        --mat-card-subtitle-text-color: #{con-alfa(var(--rol-tinta), .7)}
-        // Los desplegables de la cabecera (tirada mínima, tablas): el relleno claro de Material dejaba el texto blanco
-        // sobre blanco.
-        --mat-form-field-filled-container-color: var(--rol-zona-oscura)
-        --mat-select-enabled-arrow-color: #{con-alfa(var(--rol-tinta), .7)}
+    // La tarjeta de Material es la ventana: la zona del tema, sus esquinas grandes y su línea.
+    --mat-card-elevated-container-color: var(--rol-zona)
+    --mat-card-elevated-container-shape: var(--rol-radio-grande)
+    --mat-card-elevated-container-elevation: 0 10px 40px black
+    @include marco-plano
+        --mat-card-elevated-container-elevation: var(--rol-sombra-panel)
 
     mat-card
         height: 100%
         display: flex
         flex-direction: column
+        overflow: hidden
+        border: 1px solid var(--rol-mat-linea)
+        color: $ficha-texto
 
+// Las tarjetas de dentro (las tablas y las características): la del tema, con la sombra pequeña (en B, su línea).
+@mixin tarjeta-del-generador
+    background: $ficha-tarjeta
+    border-radius: $ficha-radio
+    box-shadow: var(--rol-sombra-sm)
+    @include marco-plano
+        box-shadow: $ficha-sombra
+
+// La cabecera de las ventanas de la creación: el primario del tema (pizarra, cuero; en B, su gris) con la raya de sus
+// cabeceras (rosa en A, el filete doble dorado en C, la línea fina en B). Oscura también en el claro de A y C.
 .modal-header
+    @include zona-oscura
     display: flex
     justify-content: space-between
     align-items: flex-start
     gap: 14px
-    border-bottom: 1px solid con-alfa(var(--rol-tinta), .15)
-    padding-bottom: 8px
+    padding: 12px 20px 2px
+    background: $primary
+    @include cabecera-raya
+    // Los desplegables (tirada mínima, tablas): el campo de lo oscuro del tema.
+    --mat-form-field-filled-container-color: var(--rol-zona-oscura)
+    --mat-select-enabled-arrow-color: #{con-alfa(var(--rol-tinta), .7)}
 
 .header-text
     min-width: 0
 
     .mat-mdc-card-title
-        color: #f4f8ff
-        font-weight: 700
+        @include nombre-del-tema
+        margin: 0
+        font-size: 22px
+        line-height: 1.3
+        color: $ficha-blanco
 
 .campaign-override-warning
     margin-top: 5px !important
-    color: #ff6b6b
+    color: var(--rol-error-texto)
     font-size: 0.9rem
     line-height: 1.3
     font-weight: 700
@@ -63,9 +85,7 @@
     margin-left: auto
 
 .close-modal-btn
-    color: #f3f6ff
-    background: rgba(61, 71, 90, 0.92)
-    border: 1px solid rgba(177, 196, 229, 0.28)
+    color: $ficha-texto-suave
 
 .minimo-selector
     width: 210px
@@ -79,84 +99,80 @@
     display: flex
     flex-direction: column
     gap: 16px
-    padding: 15px
+    padding: 16px 20px
 
+// Cada apartado, su título y la línea que lo explica, sin tarjeta propia.
 .bloque
-    background: rgba(29, 38, 56, 0.62)
-    border: 1px solid rgba(123, 168, 255, 0.45)
-    border-radius: 8px
-    padding: 12px
     display: flex
     flex-direction: column
-    gap: 10px
-
-    > h4
-        color: #f2f8ff
-        font-weight: 700
+    gap: 8px
 
 .bloque-header
     display: flex
     flex-wrap: wrap
     align-items: baseline
-    gap: 8px 12px
+    gap: 4px 12px
 
     h4
-        color: #eef5ff
-        font-weight: 700
-        font-size: 1.02rem
+        @include nombre-del-tema
+        color: $ficha-blanco
+        font-size: 16px
         line-height: 1.25
 
 .bloque-subtitulo
-    color: #d4e2fb
-    font-size: 0.84rem
-    line-height: 1.28
-    font-weight: 500
+    color: $ficha-texto-suave
+    font-size: 13px
+    line-height: 1.3
 
 .tablas-scroll
     overflow-x: auto
-    padding-bottom: 2px
+    padding: 2px
 
 .tablas-grid
     display: flex
     width: 100%
     justify-content: space-evenly
     align-items: stretch
-    gap: 10px
+    gap: 12px
 
 .tabla-card
-    border: 1px solid rgba(130, 182, 255, 0.4)
-    border-radius: 8px
-    padding: 10px
+    @include tarjeta-del-generador
+    padding: 10px 12px
     cursor: pointer
-    background: rgba(12, 19, 33, 0.45)
     min-width: 230px
 
     h4
         margin: 0 0 8px 0
-        font-size: 1rem
-        color: #edf5ff
+        font-size: 14px
+        font-weight: 500
+        color: $ficha-blanco
 
-.tabla-seleccionada
-    border-color: #16c6ff
-    box-shadow: 0 0 0 1px #16c6ff inset
-    background: rgba(10, 44, 79, 0.5)
+// La tabla elegida: el fondo de lo elegido y el rosa alrededor (el de los enlaces, que llega a 3:1 sobre las tarjetas
+// también en A oscuro; el de la acción se quedaba en 1,7:1).
+.tabla-card.tabla-seleccionada
+    background: $ficha-elegida
+    box-shadow: 0 0 0 2px var(--rol-enlace)
+    @include marco-plano
+        box-shadow: 0 0 0 2px var(--rol-enlace)
 
 .valores
     display: flex
     flex-wrap: wrap
     gap: 6px
 
+// Los valores sueltos y los ya asignados: el gris de los datos neutros.
 .valor
     display: inline-flex
     align-items: center
     justify-content: center
     min-width: 34px
     min-height: 30px
-    border-radius: 4px
-    background: rgba(51, 83, 138, 0.55)
-    border: 1px solid rgba(168, 209, 255, 0.4)
-    color: #f2f8ff
-    font-weight: 600
+    border-radius: var(--rol-radio-boton)
+    background: var(--rol-neutro-fondo)
+    border: 1px solid var(--rol-mat-linea)
+    color: $ficha-blanco
+    font-weight: 700
+    font-variant-numeric: tabular-nums
 
 .pool-grid
     display: grid
@@ -164,12 +180,17 @@
     gap: 8px
 
 .pool-item
+    --mat-button-outlined-outline-color: var(--rol-mat-linea-fuerte)
+    --mat-button-outlined-label-text-color: #{$ficha-blanco}
+    --mat-button-outlined-container-shape: var(--rol-radio-boton)
     min-height: 40px
-    background: rgba(28, 50, 90, 0.55)
-    color: #f3f8ff
+    background: $ficha-tarjeta
+    font-weight: 700
+    font-size: 15px
 
+// Lo ya repartido (se pulsa para quitarlo): atenuado sin bajar de 4,5:1.
 .pool-item-usado
-    opacity: 0.6
+    opacity: 0.65
     cursor: pointer
 
     &:hover
@@ -181,38 +202,39 @@
     gap: 10px
 
 .atributo-item
-    border: 1px solid rgba(130, 182, 255, 0.38)
-    border-radius: 8px
+    @include tarjeta-del-generador
     padding: 10px
     display: flex
     flex-direction: column
     gap: 6px
-    background: rgba(14, 27, 46, 0.5)
 
 .atributo-label
     font-weight: 600
-    color: #eaf4ff
+    color: $ficha-blanco
 
 .atributo-mod
-    font-size: 0.85rem
-    opacity: 0.95
-    color: #d8e8ff
+    font-size: 12.5px
+    color: $ficha-texto-suave
 
 .atributo-drop
     min-height: 42px
-    border: 1px dashed rgba(158, 206, 255, 0.65)
-    border-radius: 6px
+    border: 1px dashed var(--rol-borde-apagado)
+    border-radius: $ficha-radio
     display: flex
     align-items: center
     justify-content: center
     text-align: center
     padding: 4px
-    color: #f1f8ff
+    color: $ficha-texto-suave
+    font-size: 13px
 
 .atributo-drop-completo
     border-style: solid
-    border-color: #16c6ff
-    background: rgba(26, 76, 125, 0.38)
+    border-color: var(--rol-mat-linea-fuerte)
+    background: var(--rol-neutro-fondo)
+    color: $ficha-blanco
+    font-weight: 700
+    font-size: 18px
 
 .atributo-drop-clickable
     cursor: pointer
@@ -226,39 +248,27 @@
     align-items: center
     gap: 8px
     padding: 0 2px
-    font-size: 0.82rem
-    color: #d4e6ff
+    font-size: 12.5px
+    color: $ficha-texto-suave
 
     span
         white-space: nowrap
 
+// El pie de las ventanas de la creación: el primario del tema en oscuro y la fila alterna en el claro. «Finalizar», en
+// el rosa de la acción (Material, `color="primary"`); lo demás, perfilado y neutro.
 .modal-actions
     display: flex
     align-items: center
     gap: 8px
-
-    > button:not(.auto-reparto-btn)
-        color: #f5fbff
-
-    > button:not(.auto-reparto-btn):not([color="primary"])
-        background: rgba(61, 71, 90, 0.92)
-        border: 1px solid rgba(177, 196, 229, 0.28)
+    padding: 12px 20px
+    border-top: 1px solid var(--rol-mat-linea)
+    background: $primary
+    --mat-button-outlined-outline-color: var(--rol-mat-linea-fuerte)
+    @include en-claro
+        background: var(--rol-fila-alterna)
 
 .auto-reparto-btn
     margin-right: auto
-    min-height: 40px
-    background: linear-gradient(135deg, #0f8ec0, #2f5cc6)
-    border: 1px solid rgba(151, 215, 255, 0.35)
-    color: #f5fbff
-    font-weight: 600
-    display: inline-flex
-    align-items: center
-    gap: 6px
-
-    .mat-icon
-        width: 19px
-        height: 19px
-        font-size: 19px
 
 .auto-quiz-overlay
     position: absolute
@@ -270,17 +280,22 @@
     align-items: center
     padding: 16px
 
+// El mini test: la misma ventana (la zona del tema, su línea y sus esquinas), con las opciones en tarjetas.
 .auto-quiz-dialog
     width: min(920px, 100%)
     max-height: 90vh
     overflow: auto
-    background: linear-gradient(180deg, #2f3137 0%, #272a30 100%)
-    border: 1px solid #6f7683
-    border-radius: 10px
+    background: var(--rol-zona)
+    border: 1px solid var(--rol-mat-linea)
+    border-radius: var(--rol-radio-grande)
+    box-shadow: 0 10px 40px black
     padding: 14px
     display: flex
     flex-direction: column
     gap: 12px
+    color: $ficha-texto
+    @include marco-plano
+        box-shadow: var(--rol-sombra-panel)
 
 .auto-quiz-header
     display: flex
@@ -289,17 +304,15 @@
     gap: 8px
 
     h3
-        color: #f3f6ff
+        @include nombre-del-tema
+        color: $ficha-blanco
         font-size: 1.5rem
-        font-weight: 700
 
 .auto-quiz-close-btn
-    color: #f3f6ff
-    background: rgba(61, 71, 90, 0.92)
-    border: 1px solid rgba(177, 196, 229, 0.28)
+    color: $ficha-texto-suave
 
 .auto-quiz-text
-    color: #e7ebf6
+    color: $ficha-texto
     font-size: 1.08rem
     line-height: 1.35
     margin-bottom: 10px !important
@@ -315,15 +328,15 @@
     gap: 4px
     margin: 0
     padding: 8px 10px
-    border-radius: 8px
-    border: 1px solid con-alfa(var(--rol-tinta), .2)
-    background: con-alfa(var(--rol-tinta), .05)
-    color: #edf1fb
+    border-radius: $ficha-radio
+    border: 1px solid var(--rol-mat-linea)
+    background: $ficha-tarjeta
+    color: $ficha-blanco
     min-width: 0
     cursor: pointer
 
     small
-        color: #d0d8ee
+        color: $ficha-texto-suave
         line-height: 1.25
 
 .auto-opcion-boton
@@ -336,9 +349,11 @@
     font-weight: 600
     line-height: 1.25
 
+// Lo elegido, como las opciones de la creación: el fondo rosado y el rosa alrededor.
 .auto-opcion-seleccionada
-    border-color: #9fb3ff
-    background: rgba(122, 154, 255, 0.2)
+    border-color: var(--rol-enlace)
+    background: $ficha-elegida
+    box-shadow: inset 0 0 0 1px var(--rol-enlace)
 
 .auto-quiz-actions
     margin-top: 12px
@@ -347,11 +362,11 @@
     gap: 8px
 
 .auto-recomendacion-card
-    border: 1px solid rgba(150, 178, 240, 0.4)
-    border-radius: 10px
+    border: 1px solid var(--rol-mat-linea)
+    border-radius: $ficha-radio
     padding: 12px
-    background: rgba(18, 26, 44, 0.55)
-    color: #edf1fb
+    background: $ficha-tarjeta
+    color: $ficha-texto
     display: flex
     flex-direction: column
     gap: 10px
@@ -365,7 +380,7 @@
     font-weight: 700
 
 .auto-recomendacion-texto
-    color: #e2e9ff
+    color: $ficha-texto
     line-height: 1.4
 
 ::ng-deep .auto-stepper
@@ -375,10 +390,10 @@
     padding: 14px 0 0 0
 
 ::ng-deep .auto-stepper .mat-step-label
-    color: #d8e1fb !important
+    color: var(--rol-texto-suave) !important
 
 ::ng-deep .auto-stepper .mat-step-label-active
-    color: #f4f7ff !important
+    color: var(--rol-texto-fuerte) !important
 
 @media (max-width: 992px)
     .modal-local-panel
