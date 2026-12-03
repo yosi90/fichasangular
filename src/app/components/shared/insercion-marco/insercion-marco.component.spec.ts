@@ -219,6 +219,8 @@ describe('confirmarCierreConCambios', () => {
             text: 'Si cierras esta pestaña perderás los cambios del idioma.',
             confirmButtonText: 'Cerrar sin guardar',
             cancelButtonText: 'Seguir editando',
+            // Se pierde algo: el foco empieza en «Seguir editando».
+            focusCancel: true,
         }));
 
         swal.and.resolveTo({ isConfirmed: false } as any);

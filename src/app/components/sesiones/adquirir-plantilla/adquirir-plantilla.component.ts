@@ -567,7 +567,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     async descartar(): Promise<void> {
         const r = await Swal.fire({
             icon: 'question', title: 'Empezar de nuevo', text: 'Se pierde la plantilla elegida y lo que has elegido con ella.',
-            showCancelButton: true, confirmButtonText: 'Empezar de nuevo', cancelButtonText: 'Seguir',
+            showCancelButton: true, confirmButtonText: 'Empezar de nuevo', cancelButtonText: 'Seguir', focusCancel: true,
             target: document.body, heightAuto: false, scrollbarPadding: false,
         });
         if (!r.isConfirmed)

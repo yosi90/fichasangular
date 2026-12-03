@@ -367,6 +367,7 @@ export class ImagenesPersonajeComponent implements OnInit, OnChanges, AfterViewI
             showCancelButton: true,
             confirmButtonText: 'Sí',
             cancelButtonText: 'Cancelar',
+            focusCancel: true,
             target: document.body,
             heightAuto: false,
             scrollbarPadding: false,

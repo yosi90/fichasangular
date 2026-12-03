@@ -2699,6 +2699,7 @@ export class NuevoPersonajeComponent {
             showCancelButton: true,
             confirmButtonText: 'Sí, cerrar todo',
             cancelButtonText: 'Cancelar',
+            focusCancel: true,
             target: document.body,
             heightAuto: false,
             scrollbarPadding: false,

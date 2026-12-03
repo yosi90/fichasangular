@@ -220,6 +220,7 @@ export class SocialHubComponent implements OnInit, OnChanges, OnDestroy {
             showCancelButton: true,
             confirmButtonText: 'Salir',
             cancelButtonText: 'Cancelar',
+            focusCancel: true,
         });
         if (!result.isConfirmed || !this.shouldRunGuardedApiAction(`social.campaign.leave.${campaignId}`))
             return;

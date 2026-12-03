@@ -73,7 +73,7 @@ $accent: var(--rol-acento)
 
 // Lo que en el claro cambia más allá de los valores: el degradado, el tinte o la superficie propios de una vista, con
 // los valores del tema dentro (`var(--rol-tarjeta)`, `var(--rol-texto)`…). En oscuro la regla de siempre sigue sola. En
-// las hojas sin encapsular y en lo que va en el overlay (paneles de `mat-menu`, `.profile-swal`), `$global: true`.
+// las hojas sin encapsular y en lo que va en el overlay (paneles de `mat-menu`), `$global: true`.
 @mixin en-claro($global: false)
     @if $global
         html[data-modo="claro"] &

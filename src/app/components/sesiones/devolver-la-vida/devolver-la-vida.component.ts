@@ -1092,7 +1092,7 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
             const r = await Swal.fire({
                 icon: 'question', title: this.claseNueva ? 'Empezar su 1.er nivel de nuevo' : 'Empezar de nuevo',
                 text: this.claseNueva ? 'Se pierde lo elegido en su 1.er nivel.' : 'Se pierde lo elegido.',
-                showCancelButton: true, confirmButtonText: 'Empezar de nuevo', cancelButtonText: 'Seguir',
+                showCancelButton: true, confirmButtonText: 'Empezar de nuevo', cancelButtonText: 'Seguir', focusCancel: true,
                 target: document.body, heightAuto: false, scrollbarPadding: false,
             });
             if (!r.isConfirmed)
@@ -1131,7 +1131,7 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
             text: `${nombre} pierde todos sus niveles de ${this.claseDeMonstruo?.Nombre ?? 'su clase de monstruo'} y vuelve a ser ${raza}${nivelNuevo}`
                 + (this.pierdeConstitucion ? ', con 2 puntos menos de Constitución' : this.pierdeOtroNivel ? ', con un nivel menos' : '')
                 + '. Lo que pierde no se restablece. Se puede deshacer mientras la sesión siga abierta.',
-            showCancelButton: true, confirmButtonText: 'Devolver la vida', cancelButtonText: 'Volver',
+            showCancelButton: true, confirmButtonText: 'Devolver la vida', cancelButtonText: 'Volver', focusCancel: true,
             target: document.body, heightAuto: false, scrollbarPadding: false,
         });
         if (!r.isConfirmed)

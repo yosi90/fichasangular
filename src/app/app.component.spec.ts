@@ -47,6 +47,25 @@ describe('AppComponent Swal wrapper', () => {
         }));
     });
 
+    it('todas las ventanas llevan la clase del tema y «Cancelar» a la izquierda, sin perder lo que pide la llamada', async () => {
+        await component.ngOnInit();
+
+        await Swal.fire({ icon: 'warning', title: 'Salir', showCancelButton: true, focusCancel: true });
+        expect(baseFireSpy.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
+            customClass: { popup: 'profile-swal' },
+            reverseButtons: true,
+            focusCancel: true,
+            heightAuto: false,
+        }));
+
+        await Swal.fire('Hecho', 'Se guardó', 'success');
+        expect(baseFireSpy.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
+            title: 'Hecho',
+            customClass: { popup: 'profile-swal' },
+            reverseButtons: true,
+        }));
+    });
+
     it('Ctrl+K y ⌘K abren y cierran la búsqueda global; la K sola, no', () => {
         const tecla = (init: KeyboardEventInit) => {
             const evento = new KeyboardEvent('keydown', init);

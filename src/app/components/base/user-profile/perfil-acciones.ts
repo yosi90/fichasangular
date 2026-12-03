@@ -85,6 +85,7 @@ export async function confirmarAccion(texto: string, boton: string): Promise<boo
         showCancelButton: true,
         confirmButtonText: boton,
         cancelButtonText: 'Cancelar',
+        focusCancel: true,
     });
     return resultado.isConfirmed === true;
 }
