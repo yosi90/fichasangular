@@ -5,7 +5,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { FICHA_DETALLE_COMPONENTES } from 'src/app/components/detalles/ficha';
 import { TextoManualComponent } from 'src/app/components/shared/texto-manual/texto-manual.component';
 import { Personaje } from 'src/app/interfaces/personaje';
-import { CREACION_MARCO_COMPONENTES, PasoCreacionId, lineaPersonajeCreacion, modeloTuPersonaje, pasoCreacionDeLaPestana, pasosCreacionVisibles, textoContinuarCreacion } from '.';
+import { CREACION_MARCO_COMPONENTES, PasoCreacionId, hayVentanaDeCreacionAbierta, lineaPersonajeCreacion, modeloTuPersonaje, pasoCreacionDeLaPestana, pasosCreacionVisibles, textoContinuarCreacion } from '.';
 
 @Component({
     template: `
@@ -141,6 +141,16 @@ describe('El marco de la creación', () => {
         host.cerrable = false;
         fixture.detectChanges();
         expect(ventana.querySelector('[aria-label="Cerrar"]')).toBeNull();
+    });
+
+    it('mientras hay una ventana de elección abierta, se sabe (la ficha flotante se apaga)', () => {
+        expect(hayVentanaDeCreacionAbierta()).toBeFalse();
+        host.ventana = true;
+        fixture.detectChanges();
+        expect(hayVentanaDeCreacionAbierta()).toBeTrue();
+        host.ventana = false;
+        fixture.detectChanges();
+        expect(hayVentanaDeCreacionAbierta()).toBeFalse();
     });
 });
 

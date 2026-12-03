@@ -1,6 +1,11 @@
-import { Component, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ViewEncapsulation, computed, signal } from '@angular/core';
 
 let siguienteId = 0;
+
+const ventanasAbiertas = signal(0);
+
+/** Si hay alguna ventana de la creación abierta: mientras la haya, la ficha flotante se apaga (no se puede pulsar). */
+export const hayVentanaDeCreacionAbierta = computed(() => ventanasAbiertas() > 0);
 
 /**
  * La forma común de las ventanas de elección de la creación (dotes, aumentos, dominios, idiomas, familiar…): cabecera
@@ -42,7 +47,7 @@ let siguienteId = 0;
     encapsulation: ViewEncapsulation.None,
     standalone: false
 })
-export class CreacionVentanaComponent {
+export class CreacionVentanaComponent implements OnInit, OnDestroy {
     @Input() titulo = '';
     @Input() subtitulo: string | null | undefined = '';
     /** Si lleva la ✕. Las elecciones obligatorias no se pueden cerrar. */
@@ -58,6 +63,14 @@ export class CreacionVentanaComponent {
     @Output() pulsarFondo = new EventEmitter<void>();
 
     readonly idTitulo = `creacion-ventana-titulo-${++siguienteId}`;
+
+    ngOnInit(): void {
+        ventanasAbiertas.update(n => n + 1);
+    }
+
+    ngOnDestroy(): void {
+        ventanasAbiertas.update(n => Math.max(0, n - 1));
+    }
 
     alPulsarFondo(evento: MouseEvent): void {
         if (evento.target === evento.currentTarget)

@@ -148,7 +148,7 @@ import { ClaseConMoldeado, DatoFranja, FilaMoldeado, IncarnumTuPersonaje, filasM
 import { IncarnumService } from 'src/app/services/incarnum.service';
 import { CapacidadEsencia, Chakra, FormacionIncarnumDto, Fusion, PersonajeIncarnum } from 'src/app/interfaces/incarnum';
 import { AlineamientoParaFusiones, CODIGOS_FALLO_FORMACION, FalloFormacion } from 'src/app/services/utils/incarnum';
-import { PasoCreacionId, lineaPersonajeCreacion, pasoCreacionDeLaPestana, textoContinuarCreacion } from './marco';
+import { PasoCreacionId, hayVentanaDeCreacionAbierta, lineaPersonajeCreacion, pasoCreacionDeLaPestana, textoContinuarCreacion } from './marco';
 import {
     ContextoEdad, MOTIVO_PJ_SIN_CLASE, nombreEdadEnFrase, OpcionCategoriaEdad, OpcionPasoEdad, opcionesEdad, pasoEdadInicial,
     puedeQuedarseSinClases, rangoEdadPaso, razaConEdad, razaPorEdades, textoRangoEdad
@@ -414,6 +414,8 @@ const TITULO_RACIALES_OPCIONALES = 'Seleccionar raciales opcionales';
     standalone: false
 })
 export class NuevoPersonajeComponent {
+    /** Con una ventana de la creación abierta, la ficha flotante se apaga entera (lienzo de las propuestas de los temas, 4b). */
+    readonly hayVentanaDeCreacionAbierta = hayVentanaDeCreacionAbierta;
     private static readonly EMPTY_BASICS_EVALUATION: EvaluacionInconsistenciasBasicos = {
         previewWarnings: [],
         hardConflicts: [],

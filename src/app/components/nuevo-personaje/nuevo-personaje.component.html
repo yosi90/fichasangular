@@ -984,7 +984,8 @@
 
     <ng-container *ngIf="ventanaDetalleAbierta && !modalCaracteristicasAbierto">
         <app-ventana-detalle-flotante [titulo]="tituloVentanaDetalle"
-            [bloqueadaPorOverlay]="modalCaracteristicasAbierto" [minimizedAnchorsToViewportSides]="false"
+            [bloqueadaPorOverlay]="modalCaracteristicasAbierto" [apagada]="hayVentanaDeCreacionAbierta()" veloExterior=".creacion-ventana-fondo"
+            [minimizedAnchorsToViewportSides]="false"
             (cerrarSolicitado)="onSolicitarCerrarVentanaDetalle()">
             <app-detalles-personaje [pj]="Personaje" [clasesCatalogo]="catalogoClases" [mostrarBotonGenerarPdf]="false"
                 [esPreviewNuevoPersonaje]="true" [caracteristicasConfirmadas]="caracteristicasGeneradas"

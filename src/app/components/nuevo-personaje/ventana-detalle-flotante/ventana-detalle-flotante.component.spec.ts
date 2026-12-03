@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { VentanaDetalleFlotanteComponent } from './ventana-detalle-flotante.component';
+import { VentanaDetalleFlotanteComponent, recorteFueraDe } from './ventana-detalle-flotante.component';
 import { UserSettingsService } from 'src/app/services/user-settings.service';
 
 describe('VentanaDetalleFlotanteComponent', () => {
@@ -770,7 +770,8 @@ describe('VentanaDetalleFlotanteComponent', () => {
         <mat-sidenav-container class="marco" [class.marco--cajon]="cajon" style="position: fixed; inset: 0">
             <mat-sidenav class="marco__menu" mode="side" [opened]="true" style="width: 260px">Menú</mat-sidenav>
             <mat-sidenav-content class="marco__contenido">
-                <app-ventana-detalle-flotante *ngIf="ventana" titulo="Prueba - En creación" [persistPreviewPlacements]="false">
+                <app-ventana-detalle-flotante *ngIf="ventana" titulo="Prueba - En creación" [persistPreviewPlacements]="false"
+                    [apagada]="apagada">
                     <p>La ficha</p>
                 </app-ventana-detalle-flotante>
             </mat-sidenav-content>
@@ -780,6 +781,7 @@ describe('VentanaDetalleFlotanteComponent', () => {
 class MarcoConVentanaComponent {
     ventana = true;
     cajon = false;
+    apagada = false;
 }
 
 describe('La ventana flotante dentro del marco', () => {
@@ -827,5 +829,37 @@ describe('La ventana flotante dentro del marco', () => {
         fixture.componentInstance.ventana = false;
         fixture.detectChanges();
         expect(getComputedStyle(zona).zIndex).toBe('1');
+    });
+
+    it('apagada, se ve entera bajo el velo y no responde ni a clics ni al teclado, también sobre el menú', () => {
+        const ventana = ponerVentanaJuntoAlMenu();
+        expect(ventana.hasAttribute('inert')).toBeFalse();
+
+        fixture.componentInstance.apagada = true;
+        fixture.detectChanges();
+
+        expect(ventana.hasAttribute('inert')).toBeTrue();
+        expect(ventana.classList).toContain('ventana-flotante--apagada');
+        expect(getComputedStyle(ventana, '::after').backgroundColor).toBe('rgba(0, 0, 0, 0.6)');
+        // Sigue a la vista: no se retira.
+        expect(getComputedStyle(ventana).display).not.toBe('none');
+
+        fixture.componentInstance.apagada = false;
+        fixture.detectChanges();
+        expect(ventana.hasAttribute('inert')).toBeFalse();
+    });
+});
+
+describe('El recorte del velo de la ventana apagada', () => {
+    const caja = (left: number, top: number, width: number, height: number) => new DOMRect(left, top, width, height);
+
+    it('deja fuera el trozo que ya tapa el velo exterior, en coordenadas de la ventana', () => {
+        // La ventana empieza sobre el menú (x 240) y el velo de la zona empieza en x 282.
+        expect(recorteFueraDe(caja(240, 100, 960, 700), caja(282, 100, 1140, 790)))
+            .toBe('polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 42px 0px, 960px 0px, 960px 700px, 42px 700px, 42px 0px)');
+    });
+
+    it('sin solaparse, la ventana se oscurece entera', () => {
+        expect(recorteFueraDe(caja(0, 0, 200, 200), caja(300, 0, 200, 200))).toBeNull();
     });
 });

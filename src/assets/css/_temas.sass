@@ -92,7 +92,9 @@
     // (`initial`), el texto de siempre de cada pieza (`$ficha-sobre-activo`); C usa el de su acción.
     --rol-sobre-activo: initial
     --rol-acento: #adbdc4
-    --rol-texto-base: #90a4ae
+    // Las etiquetas y notas pequeñas: #b0bec5 llega a AA sobre las tarjetas (5,3:1) y la fila alterna (4,7:1); antes,
+    // #90a4ae (3,9:1). Lienzo «Rol: propuestas de los temas», 1c (decisión del propietario del 2026-12-03).
+    --rol-texto-base: #b0bec5
     --rol-exito: rgb(62, 228, 98)
 
     // Las cabeceras (de la ficha, los listados, la creación, las inserciones…) y su raya inferior de 3px; las cabeceras
@@ -111,6 +113,8 @@
     // los demás temas y modos, la zona (donde va la ficha en su pestaña) y el primario, con `zona-oscura` en la barra.
     --rol-ventana: #2f3135
     --rol-ventana-cabecera: linear-gradient(180deg, #3b3f45 0%, #34383d 100%)
+    // Su sombra: la negra de siempre; en B, la suave de los paneles (lienzo de las propuestas de los temas, 4f).
+    --rol-ventana-sombra: 0 16px 34px rgba(0, 0, 0, .48)
 
     // Las superficies y los textos de lo de dentro (antes, `ficha-tonos`).
     --rol-tarjeta: #424242
@@ -161,7 +165,11 @@
     --rol-aviso-suave: #ffccbc
     --rol-ambar-texto: #ffe39a
     --rol-naranja: #ffab91
-    --rol-texto-tenue: #8a949b
+    // Los pasos que faltan: 4,9:1 (antes #8a949b, 3,2:1; lienzo de las propuestas, 1c).
+    --rol-texto-tenue: #adb6bc
+    // Lo pequeño que va directamente sobre la zona (el título de lo que miras en la creación, la nota de su pie): en A
+    // oscuro, el texto suave (5,6:1 sobre #505050; el acento se quedaba en 4,2:1). En los demás, el acento de siempre.
+    --rol-texto-sobre-zona: var(--rol-texto-suave)
     --rol-linea-tenue: #4b5157
     // La creación: el borde de lo que aún no toca o no se ha hecho (los pasos, los botones pequeños), la línea entre
     // los pasos y el tramo que falta de su barra de progreso (el móvil).
@@ -248,6 +256,7 @@
     --rol-pozo: #aeb7be
     --rol-zona: #dde2e6
     --rol-ventana: var(--rol-zona)
+    --rol-texto-sobre-zona: var(--rol-acento)
     // Lo hundido dentro de lo claro (campos, recuadros, el botón apagado de un conmutador). La barra de pestañas y los
     // campos de las cabeceras siguen oscuros con `zona-oscura`.
     --rol-zona-oscura: #e4e9ec
@@ -294,7 +303,7 @@
     --rol-zo-texto-fuerte: #ffffff
     --rol-zo-texto-vivo: #f5f7ff
     --rol-zo-acento: #adbdc4
-    --rol-zo-texto-base: #90a4ae
+    --rol-zo-texto-base: #b0bec5
     --rol-zo-separador: #555555
     --rol-zo-tinta: #ffffff
     --rol-zo-enlace: #f48fb1
@@ -372,6 +381,8 @@
     --rol-cabecera-raya-grosor: 1px
     --rol-ventana: var(--rol-zona)
     --rol-ventana-cabecera: var(--rol-primario)
+    --rol-ventana-sombra: var(--rol-sombra-panel)
+    --rol-texto-sobre-zona: var(--rol-acento)
     --rol-tabla-cabecera: #1c1a22
     --rol-tabla-cabecera-texto: #958ea4
     --rol-tabla-cabecera-flecha: #958ea4
@@ -573,6 +584,7 @@
     --rol-cabecera-raya: #a8843f
     --rol-ventana: var(--rol-zona)
     --rol-ventana-cabecera: var(--rol-primario)
+    --rol-texto-sobre-zona: var(--rol-acento)
     --rol-cabecera-raya-estilo: double
     --rol-conmutador: #2e0b13
     --rol-activo: #e27c86

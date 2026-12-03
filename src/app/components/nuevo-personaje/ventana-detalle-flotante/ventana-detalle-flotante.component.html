@@ -1,4 +1,6 @@
-<div class="ventana-flotante" [ngStyle]="containerStyle" [class.ventana-bloqueada]="bloqueadaPorOverlay" [class.ventana-flotante--bubble]="isBubbleMinimized" (pointerdown)="onContainerPointerDown()">
+<div class="ventana-flotante" [ngStyle]="containerStyle" [class.ventana-bloqueada]="bloqueadaPorOverlay" [class.ventana-flotante--bubble]="isBubbleMinimized"
+    [class.ventana-flotante--apagada]="apagada" [attr.inert]="apagada ? '' : null"
+    [style.--recorte-del-velo]="recorteDelVelo" (pointerdown)="onContainerPointerDown()">
     <button
         *ngIf="isBubbleMinimized; else ventanaNormal"
         type="button"

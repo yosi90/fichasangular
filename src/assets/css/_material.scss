@@ -80,15 +80,20 @@ $tema: _con-valores-de-rol($tema-base);
 @include mat.all-component-themes($tema);
 @include mat.typography-hierarchy($tema);
 
-// En B y C, el texto de los botones perfilados y de texto en rosa (`color="primary"`) es el rosa de los enlaces, el que se
-// lee como texto sobre las superficies (en oscuro, un punto más claro que el de la acción, que es para rellenar). A se
-// queda con el de siempre (decisión del 2026-10-25: sus colores no se tocan).
+// En B y C, el texto de los botones de texto en rosa (`color="primary"`) es el rosa de los enlaces, el que se lee como
+// texto sobre las superficies (en oscuro, un punto más claro que el de la acción, que es para rellenar).
 :root[data-tema="b"], :root[data-tema="c"] {
-    .mat-mdc-button.mat-primary,
-    .mat-mdc-outlined-button.mat-primary {
+    .mat-mdc-button.mat-primary {
         --mat-button-text-label-text-color: var(--rol-enlace);
-        --mat-button-outlined-label-text-color: var(--rol-enlace);
     }
+}
+
+// Los botones perfilados, neutros en todos los temas: el texto de siempre y un borde suave. El rosa se queda para la
+// acción principal y lo elegido (lienzo «Rol: propuestas de los temas», 1c; decisión del propietario del 2026-12-03).
+// En A oscuro, el rosa de la acción como texto sobre las tarjetas se quedaba en 2:1.
+.mat-mdc-outlined-button.mat-primary {
+    --mat-button-outlined-label-text-color: var(--rol-texto-fuerte);
+    --mat-button-outlined-outline-color: color-mix(in srgb, var(--rol-tinta) 24%, transparent);
 }
 
 // La pista de la barra de progreso: el tema la calcula con una transparencia de Sass, que con variables no se puede.

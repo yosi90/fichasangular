@@ -4,6 +4,8 @@ import { CreacionPersonajeComponent } from './creacion-personaje.component';
 import { CreacionTipoComponent } from './creacion-tipo.component';
 import { CreacionVentanaComponent } from './creacion-ventana.component';
 
+export { hayVentanaDeCreacionAbierta } from './creacion-ventana.component';
+
 export * from './creacion';
 export { modeloTuPersonaje } from './creacion-personaje.component';
 

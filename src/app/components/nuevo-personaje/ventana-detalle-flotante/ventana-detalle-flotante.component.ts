@@ -1,4 +1,4 @@
-import { Component, EventEmitter, HostListener, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
 import {
     FloatingWindowPlacementMinimized,
     FloatingWindowPlacementRestored,
@@ -52,6 +52,15 @@ export class VentanaDetalleFlotanteComponent implements OnInit, OnChanges {
     @Input() minimizedBubbleLabel = 'Restaurar ventana';
     @Input() titulo = 'Sin nombre - En creación';
     @Input() bloqueadaPorOverlay = false;
+    /** A la vista, pero apagada y sin clics ni teclado (una ventana de la creación abierta encima). */
+    @Input() apagada = false;
+    /**
+     * Con `apagada`, el velo que ya oscurece parte de la ventana (un selector; en la creación, el de sus ventanas, que tapa
+     * la zona de la pestaña): ese trozo no se oscurece dos veces y la ventana se ve apagada de una pieza.
+     */
+    @Input() veloExterior: string | null = null;
+    /** El recorte del velo propio (`clip-path`) que deja fuera el trozo que ya tapa `veloExterior`. */
+    recorteDelVelo: string | null = null;
     @Input() minWidth = 560;
     @Input() minHeight = 340;
     @Input() fixedWidth: number | null = null;
@@ -91,7 +100,11 @@ export class VentanaDetalleFlotanteComponent implements OnInit, OnChanges {
     private suppressMinimizedBubbleClick = false;
     private initialized = false;
 
-    constructor(private userSettingsSvc?: UserSettingsService) { }
+    constructor(
+        private userSettingsSvc?: UserSettingsService,
+        private host?: ElementRef<HTMLElement>,
+        private cdr?: ChangeDetectorRef,
+    ) { }
 
     ngOnInit(): void {
         this.rect = this.getInitialRect();
@@ -103,6 +116,9 @@ export class VentanaDetalleFlotanteComponent implements OnInit, OnChanges {
     }
 
     ngOnChanges(changes: SimpleChanges): void {
+        if (changes['apagada'] || changes['veloExterior'])
+            this.programarRecorteDelVelo();
+
         if (changes['titulo'] && this.isMinimized) {
             if (this.minimizedAnchorsToViewportSides)
                 this.rect = this.clampRectToViewport(this.rect);
@@ -332,6 +348,29 @@ export class VentanaDetalleFlotanteComponent implements OnInit, OnChanges {
         this.suppressMinimizedBubbleClick = interaction.type === 'move' && this.isBubbleMinimized && this.moveHasDelta;
         this.activeInteraction = null;
         this.moveHasDelta = false;
+    }
+
+    @HostListener('window:resize')
+    onVentanaRedimensionada(): void {
+        if (this.apagada)
+            this.medirRecorteDelVelo();
+    }
+
+    private programarRecorteDelVelo(): void {
+        this.recorteDelVelo = null;
+        if (!this.apagada || !this.veloExterior)
+            return;
+        // El velo exterior aparece en la misma pasada que lo apaga: se mide después de pintarlo.
+        requestAnimationFrame(() => this.medirRecorteDelVelo());
+    }
+
+    medirRecorteDelVelo(): void {
+        const ventana = this.host?.nativeElement.querySelector('.ventana-flotante');
+        const velo = this.veloExterior ? document.querySelector(this.veloExterior) : null;
+        this.recorteDelVelo = ventana && velo && this.apagada
+            ? recorteFueraDe(ventana.getBoundingClientRect(), velo.getBoundingClientRect())
+            : null;
+        this.cdr?.markForCheck();
     }
 
     @HostListener('window:blur')
@@ -798,4 +837,20 @@ export class VentanaDetalleFlotanteComponent implements OnInit, OnChanges {
     private clonePlacementRestored(source: FloatingWindowPlacementRestored | null): FloatingWindowPlacementRestored | null {
         return source ? { ...source } : null;
     }
+}
+
+/**
+ * El `clip-path` que deja todo `ventana` menos lo que tapa `velo` (los dos en coordenadas de la pantalla), o `null` si no
+ * se tocan.
+ */
+export function recorteFueraDe(ventana: DOMRectReadOnly, velo: DOMRectReadOnly): string | null {
+    const izquierda = Math.max(0, velo.left - ventana.left);
+    const arriba = Math.max(0, velo.top - ventana.top);
+    const derecha = Math.min(ventana.width, velo.right - ventana.left);
+    const abajo = Math.min(ventana.height, velo.bottom - ventana.top);
+    if (derecha <= izquierda || abajo <= arriba)
+        return null;
+    const px = (n: number) => `${Math.round(n)}px`;
+    return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${px(izquierda)} ${px(arriba)}, ${px(derecha)} ${px(arriba)}, `
+        + `${px(derecha)} ${px(abajo)}, ${px(izquierda)} ${px(abajo)}, ${px(izquierda)} ${px(arriba)})`;
 }
