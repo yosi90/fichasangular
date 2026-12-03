@@ -14,6 +14,10 @@ $primary-hover: var(--rol-primario-hover)
 $active: var(--rol-activo)
 $accent: var(--rol-acento)
 
+// El velo que oscurece lo de detrás de una ventana (las de la creación, la ficha flotante apagada bajo ellas, la búsqueda
+// global, la ventana del tema, las inserciones): el mismo en todos, para que dos velos que se tocan no dejen costura.
+$velo: rgba(0, 0, 0, .6)
+
 // Un color de la paleta con transparencia: lo mismo que `rgba(color, alfa)` (`color-mix` con `transparent` mezcla con
 // el alfa premultiplicado), pero vale con las propiedades CSS.
 @function con-alfa($color, $alfa)
