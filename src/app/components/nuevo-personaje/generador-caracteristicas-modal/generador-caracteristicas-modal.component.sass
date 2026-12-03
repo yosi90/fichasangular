@@ -38,10 +38,10 @@
         border: 1px solid var(--rol-mat-linea)
         color: $ficha-texto
 
-// Las tarjetas de dentro (las tablas y las características): la del tema, con la sombra pequeña (en B, su línea).
+// Las tarjetas de dentro (las tablas y las características): la del tema (`ficha-tarjeta`), con la sombra pequeña (en B,
+// la suya).
 @mixin tarjeta-del-generador
-    background: $ficha-tarjeta
-    border-radius: $ficha-radio
+    @include ficha-tarjeta
     box-shadow: var(--rol-sombra-sm)
     @include marco-plano
         box-shadow: $ficha-sombra
