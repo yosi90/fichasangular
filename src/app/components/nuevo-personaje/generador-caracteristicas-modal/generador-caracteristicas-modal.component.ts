@@ -357,6 +357,7 @@ export class GeneradorCaracteristicasModalComponent implements AfterViewInit, Do
                 showCancelButton: true,
                 confirmButtonText: 'Reemplazar',
                 cancelButtonText: 'Cancelar',
+                focusCancel: true,
             });
             if (!confirmar.isConfirmed)
                 return;

@@ -21,6 +21,15 @@ describe('ventanas-swal', () => {
         expect(opciones.focusCancel).toBeUndefined();
     });
 
+    it('los botones, en español si la llamada no dice otra cosa', () => {
+        const porDefecto = opcionesDeVentanaSwal({ showCancelButton: true });
+        expect(porDefecto.confirmButtonText).toBe('Aceptar');
+        expect(porDefecto.cancelButtonText).toBe('Cancelar');
+        const propios = opcionesDeVentanaSwal({ confirmButtonText: 'Sí, sácame de aquí', cancelButtonText: 'Seguir' });
+        expect(propios.confirmButtonText).toBe('Sí, sácame de aquí');
+        expect(propios.cancelButtonText).toBe('Seguir');
+    });
+
     it('lo de la llamada manda, y su clase de la ventana se suma a la común', () => {
         const opciones = opcionesDeVentanaSwal({
             focusCancel: true,

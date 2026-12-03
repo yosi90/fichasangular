@@ -10,7 +10,8 @@ app-creacion-ventana
 .creacion-ventana-fondo
     position: absolute
     inset: 0
-    z-index: 65
+    // Por encima de las cabeceras fijas de las tablas (el CDK les pone `z-index: 100`) y del generador (150).
+    z-index: 165
     display: flex
     align-items: center
     justify-content: center
@@ -23,6 +24,10 @@ app-creacion-ventana
     width: min(760px, 100%)
     max-height: 100%
     background: $primary
+    // En el claro, `$primary` sigue en pizarra (A) o en cuero (C) y el texto es el oscuro del claro: la superficie de los
+    // diálogos del tema, como las confirmaciones.
+    @include en-claro($global: true)
+        background: var(--rol-mat-superficie)
     border: 1px solid con-alfa(var(--rol-tinta), .12)
     border-radius: 8px
     box-shadow: 0 10px 40px black

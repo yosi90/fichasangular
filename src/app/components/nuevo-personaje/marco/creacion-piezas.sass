@@ -57,6 +57,9 @@
     padding: 0 12px
     border-radius: 4px
     background: $primary
+    // En el claro, `$primary` sigue en pizarra (A) o en cuero (C): el relleno de los campos del tema.
+    @include en-claro($global: true)
+        background: var(--rol-mat-superficie-variante)
 
     .mat-icon
         flex-shrink: 0
