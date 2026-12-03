@@ -46,6 +46,18 @@ export async function avisarPaso(titulo: string, texto: string): Promise<void> {
 }
 
 /**
+ * La confirmación de «Empezar de nuevo» de una sesión (la subida, la plantilla, la raza mutada, la vuelta a la vida): lo
+ * elegido se pierde, así que el foco empieza en «Seguir». Devuelve si la persona confirma.
+ */
+export async function confirmarEmpezarDeNuevo(titulo: string, texto: string): Promise<boolean> {
+    const r = await Swal.fire({
+        icon: 'question', title: titulo, text: texto,
+        showCancelButton: true, confirmButtonText: 'Empezar de nuevo', cancelButtonText: 'Seguir', focusCancel: true,
+    });
+    return r.isConfirmed;
+}
+
+/**
  * Cuántas veces puede tirar los PG: un PNJ, como al crearlo y como la API, sin el límite de la campaña (propietario,
  * 2026-11-12); en una campaña, las de su política de creación (`maxTiradasPuntosGolpe`); sin campaña, o si no se puede
  * leer, una.

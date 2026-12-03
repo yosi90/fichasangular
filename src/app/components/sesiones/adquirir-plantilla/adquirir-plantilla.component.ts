@@ -3,11 +3,10 @@ import { Component, Input, OnDestroy, OnInit, ViewChild, ViewContainerRef } from
 import { Auth } from '@angular/fire/auth';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import Swal from 'sweetalert2';
 import { CosteAlAdquirirComponent } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
-import { resolverDotesPendientes, resolverIncrementoPendiente, tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
+import { confirmarEmpezarDeNuevo, resolverDotesPendientes, resolverIncrementoPendiente, tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -565,11 +564,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     }
 
     async descartar(): Promise<void> {
-        const r = await Swal.fire({
-            icon: 'question', title: 'Empezar de nuevo', text: 'Se pierde la plantilla elegida y lo que has elegido con ella.',
-            showCancelButton: true, confirmButtonText: 'Empezar de nuevo', cancelButtonText: 'Seguir', focusCancel: true,
-        });
-        if (!r.isConfirmed)
+        if (!await confirmarEmpezarDeNuevo('Empezar de nuevo', 'Se pierde la plantilla elegida y lo que has elegido con ella.'))
             return;
         this.elegida = null;
         this.sinRequisitos = false;

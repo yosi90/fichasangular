@@ -3,14 +3,13 @@ import { Component, Input, OnDestroy, OnInit, ViewChild, ViewContainerRef } from
 import { Auth } from '@angular/fire/auth';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import Swal from 'sweetalert2';
 import { SelectorRacialesOpcionalesModalComponent } from 'src/app/components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
 import { CosteAlAdquirirComponent } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { NivelQuePierdeComponent } from 'src/app/components/sesiones/nivel-que-pierde/nivel-que-pierde.component';
 import {
-    catalogosDelNivel, politicaDeCreacionDe, resolverDotesPendientes, resolverIncrementoPendiente, tiradasDeLaPolitica, tomarNivelDeClase,
+    catalogosDelNivel, confirmarEmpezarDeNuevo, politicaDeCreacionDe, resolverDotesPendientes, resolverIncrementoPendiente, tiradasDeLaPolitica, tomarNivelDeClase,
 } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
@@ -965,11 +964,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
     }
 
     async descartar(): Promise<void> {
-        const r = await Swal.fire({
-            icon: 'question', title: 'Empezar de nuevo', text: 'Se pierde la raza mutada elegida y lo que has elegido con ella.',
-            showCancelButton: true, confirmButtonText: 'Empezar de nuevo', cancelButtonText: 'Seguir', focusCancel: true,
-        });
-        if (!r.isConfirmed)
+        if (!await confirmarEmpezarDeNuevo('Empezar de nuevo', 'Se pierde la raza mutada elegida y lo que has elegido con ella.'))
             return;
         await this.reiniciar(false);
     }

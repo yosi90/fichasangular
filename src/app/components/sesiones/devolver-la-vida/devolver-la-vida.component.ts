@@ -10,7 +10,7 @@ import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores'
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { NivelQuePierdeComponent } from 'src/app/components/sesiones/nivel-que-pierde/nivel-que-pierde.component';
 import {
-    catalogosDelNivel, ClaseDelNivel, clasesParaElNivel, resolverDotesPendientes, resolverIncrementoPendiente, tomarNivelDeClase,
+    catalogosDelNivel, ClaseDelNivel, clasesParaElNivel, confirmarEmpezarDeNuevo, resolverDotesPendientes, resolverIncrementoPendiente, tomarNivelDeClase,
 } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
@@ -1089,12 +1089,10 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
      */
     async empezarDeNuevo(confirmar = true): Promise<void> {
         if (confirmar) {
-            const r = await Swal.fire({
-                icon: 'question', title: this.claseNueva ? 'Empezar su 1.er nivel de nuevo' : 'Empezar de nuevo',
-                text: this.claseNueva ? 'Se pierde lo elegido en su 1.er nivel.' : 'Se pierde lo elegido.',
-                showCancelButton: true, confirmButtonText: 'Empezar de nuevo', cancelButtonText: 'Seguir', focusCancel: true,
-            });
-            if (!r.isConfirmed)
+            const confirmado = await confirmarEmpezarDeNuevo(
+                this.claseNueva ? 'Empezar su 1.er nivel de nuevo' : 'Empezar de nuevo',
+                this.claseNueva ? 'Se pierde lo elegido en su 1.er nivel.' : 'Se pierde lo elegido.');
+            if (!confirmado)
                 return;
         }
         await this.recalcular();

@@ -15,7 +15,7 @@ import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { ClasesDelNivelComponent } from 'src/app/components/sesiones/clases-del-nivel/clases-del-nivel.component';
 import { ConjurosDelNivelComponent, nombreDeConjuro } from 'src/app/components/sesiones/conjuros-del-nivel/conjuros-del-nivel.component';
 import {
-    avisarPaso, catalogosDelNivel, ClaseDelNivel, clasesParaElNivel, doteElegidaEnElHueco, resolverDotesPendientes, resolverLoQueEligeElCompanero, resolverIncrementoPendiente,
+    avisarPaso, catalogosDelNivel, ClaseDelNivel, clasesParaElNivel, confirmarEmpezarDeNuevo, doteElegidaEnElHueco, resolverDotesPendientes, resolverLoQueEligeElCompanero, resolverIncrementoPendiente,
     tiradasPermitidasDe, tomarNivelDeClase,
 } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
@@ -1419,11 +1419,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
 
     async descartar(confirmar = true): Promise<void> {
         if (confirmar) {
-            const r = await Swal.fire({
-                icon: 'question', title: 'Empezar la subida de nuevo', text: 'Se pierde lo elegido en este nivel.',
-                showCancelButton: true, confirmButtonText: 'Empezar de nuevo', cancelButtonText: 'Seguir', focusCancel: true,
-            });
-            if (!r.isConfirmed)
+            if (!await confirmarEmpezarDeNuevo('Empezar la subida de nuevo', 'Se pierde lo elegido en este nivel.'))
                 return;
         }
         this.borrarBorrador();
