@@ -1761,9 +1761,6 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             confirmButtonText: 'Cerrar igualmente',
             cancelButtonText: 'Seguir editando',
             focusCancel: true,
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
 
         return result.isConfirmed === true;
@@ -1888,9 +1885,6 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
                     denyButtonText: 'Empezar de cero',
                     allowOutsideClick: false,
                     allowEscapeKey: false,
-                    target: document.body,
-                    heightAuto: false,
-                    scrollbarPadding: false,
                 });
 
                 if (result.isConfirmed) {

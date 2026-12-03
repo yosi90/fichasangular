@@ -211,7 +211,6 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
                     <input id="restablecer-lanzador" type="number" min="1" max="60" class="swal2-input">
                 </label>`,
             showCancelButton: true, confirmButtonText: 'Restablecer', cancelButtonText: 'Volver',
-            target: document.body, heightAuto: false, scrollbarPadding: false,
             preConfirm: () => ({
                 conjuro: (document.getElementById('restablecer-conjuro') as HTMLSelectElement | null)?.value === 'restablecimiento_mayor'
                     ? 'restablecimiento_mayor' as const : 'restablecimiento' as const,
@@ -236,7 +235,6 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
         } catch (error: any) {
             await Swal.fire({
                 icon: 'error', title: 'Restablecer un nivel', text: `${error?.message ?? ''}`.trim() || 'No se ha podido restablecer el nivel.',
-                target: document.body, heightAuto: false, scrollbarPadding: false,
             });
         } finally {
             this.restableciendo = false;
@@ -348,10 +346,6 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
                 : 'Podrás apuntar y deshacer en ella otra vez; su versión se guarda de nuevo al cerrarla.',
             showCancelButton: true,
             confirmButtonText: 'Reabrir',
-            cancelButtonText: 'Cancelar',
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
         if (!confirmacion.isConfirmed)
             return;

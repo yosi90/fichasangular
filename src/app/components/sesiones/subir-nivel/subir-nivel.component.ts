@@ -1139,7 +1139,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
                 icon: 'warning', title: `${sinGastar === 1 ? 'Se pierde 1 punto' : `Se pierden ${sinGastar} puntos`} de habilidad`,
                 text: `El nivel nuevo da ${plan!.tipo === 'nivel_sustitucion' ? plan!.analisis.puntos : 0} puntos más y el reparto gasta ${this.repartidoDelNivel}: los que no gastes ahora no se pueden gastar después.`,
                 showCancelButton: true, confirmButtonText: 'Seguir sin gastarlos', cancelButtonText: 'Volver al reparto',
-                focusCancel: true, target: document.body, heightAuto: false, scrollbarPadding: false,
+                focusCancel: true,
             });
             if (!r.isConfirmed)
                 return;
@@ -1411,7 +1411,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
                 ? 'Con este nivel le toca un compañero animal: se llama con una ceremonia de 24 horas de oración (Manual del jugador, pág. 35).'
                 : 'Con este nivel puede tener un familiar: cuesta 24 horas y sus po (Manual del jugador, pág. 45).',
             showCancelButton: true, confirmButtonText: TEXTOS_MASCOTA[mascota].obtener,
-            cancelButtonText: 'Ahora no', target: document.body, heightAuto: false, scrollbarPadding: false,
+            cancelButtonText: 'Ahora no',
         });
         if (r.isConfirmed)
             this.puerta.solicitarMascota(this.idPersonaje, 'obtener', mascota);
@@ -1422,7 +1422,6 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
             const r = await Swal.fire({
                 icon: 'question', title: 'Empezar la subida de nuevo', text: 'Se pierde lo elegido en este nivel.',
                 showCancelButton: true, confirmButtonText: 'Empezar de nuevo', cancelButtonText: 'Seguir', focusCancel: true,
-                target: document.body, heightAuto: false, scrollbarPadding: false,
             });
             if (!r.isConfirmed)
                 return;
@@ -1499,7 +1498,6 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         const r = await Swal.fire({
             icon: 'question', title: 'Tienes una subida a medias', text: 'Puedes seguir donde lo dejaste o empezarla de nuevo.',
             showCancelButton: true, confirmButtonText: 'Seguir', cancelButtonText: 'Empezar de nuevo',
-            target: document.body, heightAuto: false, scrollbarPadding: false,
         });
         // Sin clase, el borrador de lo reciclado antes de elegirla.
         const clase = toInt(borrador.idClase) > 0 ? this.svc.claseDelCatalogo(borrador.idClase) : null;

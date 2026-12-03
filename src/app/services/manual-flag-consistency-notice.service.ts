@@ -33,9 +33,6 @@ export class ManualFlagConsistencyNoticeService {
             icon: 'info',
             title: 'Manual desincronizado',
             text: `El manual "${manual.Nombre}" tiene flags de contenido desajustadas respecto a sus asociados. Renueva «Manuales asociados» en la pestaña Cachés del plugin de Rol, en la administración de Yosiftware: corrige las flags y la caché.`,
-            target: typeof document !== 'undefined' ? document.body : undefined,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
     }
 }

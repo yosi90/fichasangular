@@ -356,7 +356,6 @@ export class GeneradorCaracteristicasModalComponent implements AfterViewInit, Do
                 text: 'Ya hay valores asignados. Si continúas, se reemplazarán por el nuevo reparto automático.',
                 showCancelButton: true,
                 confirmButtonText: 'Reemplazar',
-                cancelButtonText: 'Cancelar',
                 focusCancel: true,
             });
             if (!confirmar.isConfirmed)

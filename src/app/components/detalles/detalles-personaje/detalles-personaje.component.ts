@@ -672,9 +672,6 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
             title: 'No hay sesión activa',
             text: texto,
             showConfirmButton: true,
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
         return false;
     }
@@ -685,9 +682,6 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
             title: titulo,
             text: error?.message ?? 'Error no identificado',
             showConfirmButton: true,
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
     }
 

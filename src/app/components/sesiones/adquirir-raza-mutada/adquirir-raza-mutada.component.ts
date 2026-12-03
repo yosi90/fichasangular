@@ -968,7 +968,6 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         const r = await Swal.fire({
             icon: 'question', title: 'Empezar de nuevo', text: 'Se pierde la raza mutada elegida y lo que has elegido con ella.',
             showCancelButton: true, confirmButtonText: 'Empezar de nuevo', cancelButtonText: 'Seguir', focusCancel: true,
-            target: document.body, heightAuto: false, scrollbarPadding: false,
         });
         if (!r.isConfirmed)
             return;

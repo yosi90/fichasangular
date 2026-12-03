@@ -16,10 +16,6 @@ export async function confirmarEleccionHomebrew(titulo: string, motivos: string[
         html: `<ul style="text-align:left; margin-top: 4px;">${lista}</ul>${AVISO_HOMEBREW_REGLA_SALTADA}`,
         showCancelButton: true,
         confirmButtonText: 'Aceptar y elegir',
-        cancelButtonText: 'Cancelar',
-        target: document.body,
-        heightAuto: false,
-        scrollbarPadding: false,
     });
     return confirmacion.isConfirmed;
 }

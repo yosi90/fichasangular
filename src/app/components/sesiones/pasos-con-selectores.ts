@@ -42,7 +42,7 @@ import { idDeLaClaveDelSelector, opcionesDelSelectorDeNivel } from 'src/app/serv
 
 /** El aviso de algo que no se puede aplicar en un paso (una clase, una dote, un incremento que falta), con «Entendido». */
 export async function avisarPaso(titulo: string, texto: string): Promise<void> {
-    await Swal.fire({ icon: 'warning', title: titulo, text: texto, confirmButtonText: 'Entendido', target: document.body, heightAuto: false, scrollbarPadding: false });
+    await Swal.fire({ icon: 'warning', title: titulo, text: texto, confirmButtonText: 'Entendido' });
 }
 
 /**
@@ -355,8 +355,7 @@ export async function tomarNivelDeClase(svc: NuevoPersonajeService, selectores: 
             (pendiente.opciones ?? []).forEach((o) => opcionesLanzador[`${o.idClase}`] = `${o.nombreClase} (${o.tipoLanzamiento})`);
             const r = await Swal.fire({
                 icon: 'question', title: `${clase.Nombre}: aumento de lanzador`, text: pendiente.descripcion, input: 'select',
-                inputOptions: opcionesLanzador, showCancelButton: true, confirmButtonText: 'Aplicar', cancelButtonText: 'Cancelar',
-                target: document.body, heightAuto: false, scrollbarPadding: false,
+                inputOptions: opcionesLanzador, showCancelButton: true, confirmButtonText: 'Aplicar',
                 inputValidator: (valor) => valor ? undefined : 'Elige la clase que sube',
             });
             if (!r.isConfirmed || !r.value)

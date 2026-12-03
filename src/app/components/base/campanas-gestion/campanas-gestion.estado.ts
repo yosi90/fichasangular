@@ -809,7 +809,6 @@ export class CampanasGestionEstado implements OnDestroy {
             text: `${textoPersona(member.displayName, member.email)} dejará de ver la campaña. Sus personajes se quedan en ella, y solo podrá volver con una invitación nueva.`,
             showCancelButton: true,
             confirmButtonText: 'Sacar',
-            cancelButtonText: 'Cancelar',
             focusCancel: true,
         });
         if (!result.isConfirmed)

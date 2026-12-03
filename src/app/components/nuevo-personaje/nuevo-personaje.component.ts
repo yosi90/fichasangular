@@ -2622,7 +2622,6 @@ export class NuevoPersonajeComponent {
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: 'Aceptar y continuar',
-                cancelButtonText: 'Cancelar',
                 returnFocus: false,
             });
 
@@ -2698,11 +2697,7 @@ export class NuevoPersonajeComponent {
             text: 'Si cierras esta ventana, también se cerrará la pestaña de nuevo personaje y se perderán los datos.',
             showCancelButton: true,
             confirmButtonText: 'Sí, cerrar todo',
-            cancelButtonText: 'Cancelar',
             focusCancel: true,
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
 
         if (!result.isConfirmed) {
@@ -3432,9 +3427,6 @@ export class NuevoPersonajeComponent {
                 </p>
             `,
             confirmButtonText: 'Entendido',
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
     }
 
@@ -3458,10 +3450,6 @@ export class NuevoPersonajeComponent {
                 text: item.avisos.join(' '),
                 showCancelButton: true,
                 confirmButtonText: 'Usar esta base',
-                cancelButtonText: 'Cancelar',
-                target: document.body,
-                heightAuto: false,
-                scrollbarPadding: false,
             });
             if (!result.isConfirmed)
                 return;
@@ -3595,9 +3583,6 @@ export class NuevoPersonajeComponent {
                     })
                     .join('<br><br>'),
                 confirmButtonText: 'Entendido',
-                target: document.body,
-                heightAuto: false,
-                scrollbarPadding: false,
             });
             return;
         }
@@ -3645,9 +3630,6 @@ export class NuevoPersonajeComponent {
                 </p>
             `,
             confirmButtonText: 'Entendido',
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
     }
 
@@ -3843,9 +3825,6 @@ export class NuevoPersonajeComponent {
             text: `No se cumple: ${incumplidos.map((requisito) => requisito.Frase).join('; ')}. `
                 + 'Así no se podrá guardar el personaje con esta raza.',
             showConfirmButton: true,
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
         return false;
     }
@@ -4158,9 +4137,6 @@ export class NuevoPersonajeComponent {
                 title: 'La campaña no permite este nivel',
                 text: `${mayusculaInicial(motivo)}. Así no se podría guardar el personaje.`,
                 confirmButtonText: 'Entendido',
-                target: document.body,
-                heightAuto: false,
-                scrollbarPadding: false,
             });
             this.recalcularClasesVisibles();
             return false;
@@ -4174,10 +4150,6 @@ export class NuevoPersonajeComponent {
             text: `${aviso} ${textoPenalizacionExperiencia(penalizacion)}`,
             showCancelButton: true,
             confirmButtonText: `Elegir ${`${clase?.Nombre ?? 'la clase'}`.trim()} igualmente`,
-            cancelButtonText: 'Cancelar',
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
         return confirmacion.isConfirmed;
     }
@@ -4204,9 +4176,6 @@ export class NuevoPersonajeComponent {
                     html: `${detalleAlineamiento}<br><br><strong>Esta campaña no permite saltarse restricciones de alineamiento. Debes elegir una clase compatible.</strong>`,
                     showConfirmButton: true,
                     confirmButtonText: 'Entendido',
-                    target: document.body,
-                    heightAuto: false,
-                    scrollbarPadding: false,
                 });
                 return;
             }
@@ -5037,9 +5006,6 @@ export class NuevoPersonajeComponent {
             title: devueltas.length === 1 ? 'Elige otra dote' : 'Elige otras dotes',
             text: `${devueltas.join(', ')} ${devueltas.length === 1 ? 'pide' : 'piden'} una mascota que no has elegido.`,
             confirmButtonText: 'Continuar',
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
         return this.resolverDotesPendientes();
     }
@@ -5068,9 +5034,6 @@ export class NuevoPersonajeComponent {
                 title: 'No se pudo registrar el familiar',
                 text: resultado.razon || 'No se pudo aplicar la selección de familiar con el estado actual.',
                 confirmButtonText: 'Entendido',
-                target: document.body,
-                heightAuto: false,
-                scrollbarPadding: false,
             });
             return false;
         }
@@ -5097,9 +5060,6 @@ export class NuevoPersonajeComponent {
                 title: 'No se pudo registrar el compañero animal',
                 text: resultado.razon || 'No se pudo aplicar la selección de compañero animal con el estado actual.',
                 confirmButtonText: 'Entendido',
-                target: document.body,
-                heightAuto: false,
-                scrollbarPadding: false,
             });
             return false;
         }
@@ -5160,9 +5120,6 @@ export class NuevoPersonajeComponent {
                 title: 'No se pudo crear el personaje',
                 text: errorApi,
                 confirmButtonText: 'Entendido',
-                target: document.body,
-                heightAuto: false,
-                scrollbarPadding: false,
             });
             return true;
         }
@@ -5276,9 +5233,6 @@ export class NuevoPersonajeComponent {
                     title: 'Sin dotes elegibles',
                     text: `No hay dotes elegibles para la pendiente (${pendiente.origen || pendiente.fuente}). Se omitirá automáticamente.`,
                     confirmButtonText: 'Continuar',
-                    target: document.body,
-                    heightAuto: false,
-                    scrollbarPadding: false,
                 });
                 this.nuevoPSvc.omitirDotePendiente(pendiente.id);
                 continue;
@@ -5299,9 +5253,6 @@ export class NuevoPersonajeComponent {
                     title: 'No se pudo aplicar la dote',
                     text: 'La selección ya no es válida con el estado actual del personaje. Elige otra opción.',
                     confirmButtonText: 'Entendido',
-                    target: document.body,
-                    heightAuto: false,
-                    scrollbarPadding: false,
                 });
                 continue;
             }
@@ -5487,9 +5438,6 @@ export class NuevoPersonajeComponent {
             title: titulo,
             html: `<div style="text-align:left;">${avisos.map((aviso) => `• ${aviso}`).join('<br>')}</div>`,
             confirmButtonText: 'Continuar',
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
     }
 
@@ -5533,9 +5481,6 @@ export class NuevoPersonajeComponent {
                 title: 'Finalizacion pendiente',
                 text: 'La creación ya comenzó y no se puede cerrar hasta completar la finalización y apertura de detalles.',
                 showConfirmButton: true,
-                target: document.body,
-                heightAuto: false,
-                scrollbarPadding: false,
             });
             return;
         }
@@ -5567,9 +5512,6 @@ export class NuevoPersonajeComponent {
                 title: 'No puedes finalizar el personaje',
                 text: accessRestrictionMessage,
                 showConfirmButton: true,
-                target: document.body,
-                heightAuto: false,
-                scrollbarPadding: false,
             });
             return;
         }
@@ -5673,9 +5615,6 @@ export class NuevoPersonajeComponent {
                 title: titulo,
                 text: texto.length > 0 ? texto : 'Reintenta la finalización.',
                 showConfirmButton: true,
-                target: document.body,
-                heightAuto: false,
-                scrollbarPadding: false,
             });
         } finally {
             this.finalizacionEnCurso = false;
@@ -6095,9 +6034,6 @@ export class NuevoPersonajeComponent {
             denyButtonText: 'Empezar de cero',
             allowOutsideClick: false,
             allowEscapeKey: false,
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
 
         if (result.isConfirmed) {
@@ -6129,9 +6065,6 @@ export class NuevoPersonajeComponent {
             denyButtonText: 'Empezar de cero',
             allowOutsideClick: false,
             allowEscapeKey: false,
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
 
         this.nuevoPSvc.descartarBorradorLocal(uid);
@@ -6173,9 +6106,6 @@ export class NuevoPersonajeComponent {
                 title: 'No se pudo cargar el catálogo de monstruos familiares',
                 text: 'Revisa la conexión o vuelve a intentarlo en unos segundos.',
                 confirmButtonText: 'Entendido',
-                target: document.body,
-                heightAuto: false,
-                scrollbarPadding: false,
             });
             return false;
         }
@@ -6219,9 +6149,6 @@ export class NuevoPersonajeComponent {
                 title: 'No se pudo cargar el catálogo de monstruos compañeros',
                 text: 'Revisa la conexión o vuelve a intentarlo en unos segundos.',
                 confirmButtonText: 'Entendido',
-                target: document.body,
-                heightAuto: false,
-                scrollbarPadding: false,
             });
             return false;
         }
@@ -6593,10 +6520,6 @@ export class NuevoPersonajeComponent {
                 inputPlaceholder: 'Selecciona una clase',
                 showCancelButton: true,
                 confirmButtonText: 'Aplicar',
-                cancelButtonText: 'Cancelar',
-                target: document.body,
-                heightAuto: false,
-                scrollbarPadding: false,
                 inputValidator: (value) => value ? undefined : 'Debes elegir una clase objetivo',
             });
 
@@ -6648,7 +6571,6 @@ export class NuevoPersonajeComponent {
         event?.preventDefault();
         event?.stopPropagation();
         Swal.fire({
-            target: document.body,
             icon: 'info',
             title: 'Ventajas y desventajas (homebrew)',
             width: 560,
@@ -6750,7 +6672,6 @@ export class NuevoPersonajeComponent {
             return;
 
         Swal.fire({
-            target: document.body,
             icon: 'info',
             title: 'Recomendaciones',
             width: 560,
@@ -7344,9 +7265,6 @@ export class NuevoPersonajeComponent {
             title,
             html: `<p style="text-align:left; margin: 0 0 6px 0;"><strong>Debes corregir estas incompatibilidades antes de seguir.</strong></p><ul style="text-align:left; margin-top: 4px;">${detailHtml}</ul>${sourcesHtml}`,
             confirmButtonText: 'Entendido',
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
         return false;
     }
@@ -7378,9 +7296,6 @@ export class NuevoPersonajeComponent {
                 title: 'Cargando campaña',
                 text: 'Espera un momento a que se cargue la política de creación de la campaña.',
                 confirmButtonText: 'Entendido',
-                target: document.body,
-                heightAuto: false,
-                scrollbarPadding: false,
             });
             return false;
         }

@@ -351,7 +351,6 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
                 ? 'Pierde la mascota, los PX y el último nivel que ganó, como se ve en la lista. Se puede deshacer mientras la sesión siga abierta.'
                 : 'Pierde la mascota con lo que le daba. Se puede deshacer mientras la sesión siga abierta.',
             showCancelButton: true, confirmButtonText: 'Apuntarlo', cancelButtonText: 'Volver', focusCancel: true,
-            target: document.body, heightAuto: false, scrollbarPadding: false,
         });
         if (!r.isConfirmed)
             return;

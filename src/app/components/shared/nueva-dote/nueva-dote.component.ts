@@ -821,7 +821,6 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         event?.preventDefault();
         event?.stopPropagation();
         Swal.fire({
-            target: document.body,
             icon: 'info',
             title: 'Repetición de dotes',
             width: 620,

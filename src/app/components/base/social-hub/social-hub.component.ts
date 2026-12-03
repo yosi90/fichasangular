@@ -219,7 +219,6 @@ export class SocialHubComponent implements OnInit, OnChanges, OnDestroy {
             text: `Dejarás de ver «${this.selectedCampaignSummary?.nombre ?? 'la campaña'}». Tus personajes se quedan en ella. Para volver, el máster tendrá que invitarte otra vez.`,
             showCancelButton: true,
             confirmButtonText: 'Salir',
-            cancelButtonText: 'Cancelar',
             focusCancel: true,
         });
         if (!result.isConfirmed || !this.shouldRunGuardedApiAction(`social.campaign.leave.${campaignId}`))

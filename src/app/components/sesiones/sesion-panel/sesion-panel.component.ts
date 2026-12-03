@@ -668,11 +668,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             text: evento.texto,
             showCancelButton: true,
             confirmButtonText: 'Deshacer',
-            cancelButtonText: 'Cancelar',
             focusCancel: true,
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
         if (confirmacion.isConfirmed && await this.escribir(() => this.sesionesSvc.deshacer(this.idPersonaje, this.actual))
             && CAMBIAN_LA_FICHA.has(evento.tipo))
@@ -690,9 +686,6 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             showCancelButton: true,
             confirmButtonText: 'Cerrar la sesión',
             cancelButtonText: 'Seguir en ella',
-            target: document.body,
-            heightAuto: false,
-            scrollbarPadding: false,
         });
         if (!confirmacion.isConfirmed)
             return;
