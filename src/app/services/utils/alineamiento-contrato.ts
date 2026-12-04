@@ -1,6 +1,6 @@
-import { Alineamiento } from 'src/app/interfaces/alineamiento';
+import { Alineamiento, AlineamientoBasicoCatalogItem } from 'src/app/interfaces/alineamiento';
 import { mayusculaInicial } from 'src/app/services/utils/formato-registros';
-import { normalizarTexto, toBoolean, toInt, toIntOrNull } from 'src/app/services/utils/normalizacion';
+import { normalizarTexto, toArray, toBoolean, toInt, toIntOrNull } from 'src/app/services/utils/normalizacion';
 import { tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 
 export interface AlineamientoVector {
@@ -13,59 +13,151 @@ export interface AlineamientoEjes {
     moral: number | null;
 }
 
-/**
- * Los nueve alineamientos básicos (`alineamientos_basicos`): su id, su nombre y su vector (ley, moral). Una sola tabla
- * para los nombres por id, los ids por nombre y los vectores.
- */
-const ALINEAMIENTOS_BASICOS: ReadonlyArray<{ id: number; nombre: string; ley: number; moral: number; }> = [
-    { id: 1, nombre: 'Legal bueno', ley: 1, moral: 1 },
-    { id: 2, nombre: 'Legal neutral', ley: 1, moral: 0 },
-    { id: 3, nombre: 'Legal maligno', ley: 1, moral: -1 },
-    { id: 4, nombre: 'Neutral bueno', ley: 0, moral: 1 },
-    { id: 5, nombre: 'Neutral auténtico', ley: 0, moral: 0 },
-    { id: 6, nombre: 'Neutral maligno', ley: 0, moral: -1 },
-    { id: 7, nombre: 'Caótico bueno', ley: -1, moral: 1 },
-    { id: 8, nombre: 'Caótico neutral', ley: -1, moral: 0 },
-    { id: 9, nombre: 'Caótico maligno', ley: -1, moral: -1 },
-];
+/** Un eje del alineamiento: el de la ley o el moral. */
+export type EjeAlineamiento = 'ley' | 'moral';
 
-const ALINEAMIENTO_POR_NOMBRE: Record<string, AlineamientoVector> = Object.fromEntries(
-    ALINEAMIENTOS_BASICOS.map((b) => [normalizarTexto(b.nombre), { ley: b.ley, moral: b.moral }]));
-
-const BASICO_ID_POR_NOMBRE: Record<string, number> = {
-    ...Object.fromEntries(ALINEAMIENTOS_BASICOS.map((b) => [normalizarTexto(b.nombre), b.id])),
-    "neutral verdadero": 5,
-};
-
-/** El nombre de un alineamiento básico por su id («Neutral auténtico»), o vacío si no es uno de los nueve. */
-export function nombreDeAlineamientoBasico(idBasico: number): string {
-    return ALINEAMIENTOS_BASICOS.find((b) => b.id === idBasico)?.nombre ?? '';
+/** Una actitud (`actitudes`) en un eje: su id y su nombre. */
+interface ActitudRegistrada {
+    id: number;
+    nombre: string;
 }
 
-const NOMBRE_POR_VECTOR: Record<string, string> = {
-    "1,1": "Legal bueno",
-    "1,0": "Legal neutral",
-    "1,-1": "Legal maligno",
-    "0,1": "Neutral bueno",
-    "0,0": "Neutral autentico",
-    "0,-1": "Neutral maligno",
-    "-1,1": "Caotico bueno",
-    "-1,0": "Caotico neutral",
-    "-1,-1": "Caotico maligno",
-};
+/** Un alineamiento básico (`alineamientos_basicos`) como lo dan sus datos: su id, su nombre, su vector y sus dos actitudes. */
+interface BasicoRegistrado extends AlineamientoVector {
+    id: number;
+    nombre: string;
+    actitudes: ReadonlySet<number>;
+}
+
+/*
+ * Los alineamientos básicos y sus actitudes, de los datos (`GET /alineamientos/basicos`, caché `alineamientos_basicos` 4:
+ * cada básico con sus `Actitudes`, cada una con su `Eje` y su `Valor`). Nada de esto está escrito en el código (bugs.md de
+ * personajes, «Las actitudes y los alineamientos básicos de la web, de los datos»; tanda 6 de la fase 1): lo llena
+ * `AlineamientoService` al arrancar la web y cada vez que lee el catálogo (`registrarAlineamientosBasicos`). Es la
+ * misma regla que la API (`utils/alineamiento_clase.cargar_basicos`).
+ */
+let basicosRegistrados: ReadonlyArray<BasicoRegistrado> = [];
+let actitudesPorEje: ReadonlyMap<string, ActitudRegistrada> = new Map();
+
+const claveEje = (eje: EjeAlineamiento, valor: number): string => `${eje},${valor}`;
+
+interface ActitudLeida extends ActitudRegistrada {
+    eje: EjeAlineamiento;
+    valor: number;
+}
+
+/** Una actitud de un básico tal como llega (`{ Id, Nombre, Eje, Valor }`), o `null` si no trae eje o valor. */
+function leerActitud(raw: any): ActitudLeida | null {
+    const eje = normalizarTexto(raw?.Eje);
+    const valor = toIntOrNull(raw?.Valor);
+    if ((eje !== 'ley' && eje !== 'moral') || valor === null)
+        return null;
+    return { eje, valor, id: toInt(raw?.Id), nombre: `${raw?.Nombre ?? ''}`.trim() };
+}
+
+/**
+ * Guarda los alineamientos básicos del catálogo (`GET /alineamientos/basicos` o su caché). Un básico sin las dos actitudes
+ * con su eje y su valor («No aplica», o una caché de antes) no entra: no es un alineamiento interpretable. Un catálogo sin
+ * ninguno no borra lo que ya había.
+ */
+export function registrarAlineamientosBasicos(items: ReadonlyArray<AlineamientoBasicoCatalogItem> | null | undefined): void {
+    const basicos: BasicoRegistrado[] = [];
+    const actitudes = new Map<string, ActitudRegistrada>();
+    toArray<any>(items).forEach((item) => {
+        const id = toInt(item?.Id);
+        const nombre = `${item?.Nombre ?? ''}`.trim();
+        const leidas = toArray<any>(item?.Actitudes).map(leerActitud).filter((a): a is ActitudLeida => a !== null);
+        const ley = leidas.find((a) => a.eje === 'ley');
+        const moral = leidas.find((a) => a.eje === 'moral');
+        if (id <= 0 || nombre.length < 1 || !ley || !moral)
+            return;
+        basicos.push({ id, nombre, ley: ley.valor, moral: moral.valor, actitudes: new Set([ley.id, moral.id]) });
+        [ley, moral].forEach((a) => actitudes.set(claveEje(a.eje, a.valor), { id: a.id, nombre: a.nombre }));
+    });
+    if (basicos.length < 1)
+        return;
+    basicosRegistrados = basicos.sort((a, b) => a.id - b.id);
+    actitudesPorEje = actitudes;
+}
+
+/**
+ * La actitud de cada descriptor de alineamiento (`Actitud` de `GET /descriptores`, caché `descriptores_conjuros` 3): id
+ * del descriptor → id de la actitud. Los demás no salen.
+ */
+export function actitudesDeDescriptores(
+    descriptores: ReadonlyArray<{ Id: number; Actitud?: { Id: number; } | null; }> | null | undefined,
+): Map<number, number> {
+    const mapa = new Map<number, number>();
+    toArray<any>(descriptores).forEach((d) => {
+        const actitud = toInt(d?.Actitud?.Id);
+        if (toInt(d?.Id) > 0 && actitud > 0)
+            mapa.set(toInt(d.Id), actitud);
+    });
+    return mapa;
+}
+
+/** Cuántos básicos del catálogo traen sus dos actitudes con su eje y su valor (0 en una caché de antes de la 4). */
+export function basicosInterpretables(items: ReadonlyArray<AlineamientoBasicoCatalogItem> | null | undefined): number {
+    return toArray<any>(items).filter((item) => {
+        const ejes = toArray<any>(item?.Actitudes).map(leerActitud).filter((a): a is ActitudLeida => a !== null).map((a) => a.eje);
+        return ejes.includes('ley') && ejes.includes('moral');
+    }).length;
+}
+
+/** Los alineamientos básicos registrados, por id (`{ Id, Nombre }`): los que se pueden elegir. */
+export function alineamientosBasicosRegistrados(): { Id: number; Nombre: string; }[] {
+    return basicosRegistrados.map((b) => ({ Id: b.id, Nombre: b.nombre }));
+}
+
+function basicoPorId(idBasico: number): BasicoRegistrado | undefined {
+    const id = toInt(idBasico);
+    return basicosRegistrados.find((b) => b.id === id);
+}
+
+function basicoPorNombre(nombre: string): BasicoRegistrado | undefined {
+    const normalizado = normalizarTexto(nombre, true);
+    return normalizado.length > 0
+        ? basicosRegistrados.find((b) => normalizarTexto(b.nombre, true) === normalizado)
+        : undefined;
+}
+
+/** El nombre de un alineamiento básico por su id («Neutral auténtico»), o vacío si no es uno de los registrados. */
+export function nombreDeAlineamientoBasico(idBasico: number): string {
+    return basicoPorId(idBasico)?.nombre ?? '';
+}
+
+/** El nombre en minúscula de la actitud de ese valor en ese eje («legal», «caótico», «maligno»…), de los datos. */
+export function textoEjeAlineamientoPorValor(eje: EjeAlineamiento, valor: number): string {
+    return (actitudesPorEje.get(claveEje(eje, valor))?.nombre ?? '').toLowerCase();
+}
+
+/**
+ * Las actitudes opuestas a un alineamiento (la del valor contrario en cada eje que no es neutral: legal bueno → caótico y
+ * maligno), por su id. Con ellas se sabe qué descriptores de alineamiento le son opuestos (MJ cap. 3, Clérigo).
+ */
+export function actitudesOpuestas(vector: AlineamientoVector | null | undefined): number[] {
+    if (!vector)
+        return [];
+    return (['ley', 'moral'] as const)
+        .filter((eje) => vector[eje] !== 0)
+        .map((eje) => actitudesPorEje.get(claveEje(eje, -vector[eje]))?.id ?? 0)
+        .filter((id) => id > 0);
+}
 
 export function esAlineamientoSinPreferencia(valor: string): boolean {
     const n = normalizarTexto(valor);
     return n.length < 1 || n.includes("ninguna preferencia") || n.includes("no aplica");
 }
 
+/** El id de un alineamiento básico por su nombre (sin mirar tildes ni mayúsculas), o 0 si no es uno de los registrados. */
 export function getAlineamientoBasicoIdPorNombre(nombre: string): number {
-    return BASICO_ID_POR_NOMBRE[normalizarTexto(nombre)] ?? 0;
+    return basicoPorNombre(nombre)?.id ?? 0;
 }
 
+/** El vector (ley, moral) de un alineamiento básico por su nombre, o `null` si no es uno de los registrados. */
 export function getVectorDesdeNombreBasico(nombre: string): AlineamientoVector | null {
-    const vector = ALINEAMIENTO_POR_NOMBRE[normalizarTexto(nombre)];
-    return vector ? { ...vector } : null;
+    const basico = basicoPorNombre(nombre);
+    return basico ? { ley: basico.ley, moral: basico.moral } : null;
 }
 
 /**
@@ -134,9 +226,9 @@ function valorExigido(preferencia: DatoPreferenciaAlineamiento | null | undefine
     return regla && !regla.prohibe ? regla.valor : null;
 }
 
-/** El vector (ley, moral) de un alineamiento básico por su id (`alineamientos_basicos`: 1 legal bueno … 9 caótico maligno). */
+/** El vector (ley, moral) de un alineamiento básico por su id, de sus datos, o `null` si no es uno de los registrados. */
 export function getVectorDesdeIdBasico(idBasico: number): AlineamientoVector | null {
-    const basico = ALINEAMIENTOS_BASICOS.find((b) => b.id === idBasico);
+    const basico = basicoPorId(idBasico);
     return basico ? { ley: basico.ley, moral: basico.moral } : null;
 }
 
@@ -146,24 +238,11 @@ export function distanciaEntreAlineamientos(a: AlineamientoVector, b: Alineamien
 }
 
 /**
- * Si un alineamiento básico cumple una actitud (`actitudes`: 1 legal, 2 neutral en algún eje, 3 caótico, 4 bueno,
- * 5 maligno). Un solo sitio para las clases, las dotes, las plantillas y las razas.
+ * Si un alineamiento básico cumple una actitud: si la tiene en uno de sus dos ejes (neutral, en cualquiera), de sus datos.
+ * Un solo sitio para las clases, las dotes, las plantillas y las razas (la API: `utils/alineamiento_clase.cumple_actitud`).
  */
 export function cumpleActitud(idActitud: number, idBasico: number): boolean {
-    const vector = getVectorDesdeIdBasico(idBasico);
-    if (!vector)
-        return false;
-    if (idActitud === 1)
-        return vector.ley === 1;
-    if (idActitud === 2)
-        return vector.ley === 0 || vector.moral === 0;
-    if (idActitud === 3)
-        return vector.ley === -1;
-    if (idActitud === 4)
-        return vector.moral === 1;
-    if (idActitud === 5)
-        return vector.moral === -1;
-    return false;
+    return basicoPorId(idBasico)?.actitudes.has(toInt(idActitud)) ?? false;
 }
 
 /**
@@ -178,8 +257,9 @@ export function idBasicoDePrerrequisitoAlineamiento(entry: Record<string, any>):
     return getAlineamientoBasicoIdPorNombre(`${entry?.["Alineamiento_basico"] ?? entry?.["alineamiento_basico"] ?? ""}`);
 }
 
+/** El nombre del alineamiento básico de ese vector («Caótico bueno»), de sus datos, o vacío si no hay ninguno. */
 export function nombreBasicoDesdeVector(ley: number, moral: number): string {
-    return NOMBRE_POR_VECTOR[`${ley},${moral}`] ?? "Neutral autentico";
+    return basicosRegistrados.find((b) => b.ley === ley && b.moral === moral)?.nombre ?? '';
 }
 
 /** Un eje del alineamiento en minúscula («nunca legal»), o vacío si no tiene preferencia. */

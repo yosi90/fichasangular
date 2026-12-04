@@ -1,4 +1,4 @@
-import { NgModule, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { NgModule, CUSTOM_ELEMENTS_SCHEMA, inject, provideAppInitializer } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
 import { environment } from '../environments/environment';
@@ -37,6 +37,7 @@ import { ListaPersonajesComponent } from './components/base/lista-personajes/lis
 import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { NormasCreacionInterceptor } from './services/normas-creacion.interceptor';
 import { DataServices } from './data.services';
+import { AlineamientoService } from './services/alineamiento.service';
 import { provideAuth, initializeAuth, inMemoryPersistence } from '@angular/fire/auth';
 import { provideDatabase, getDatabase } from '@angular/fire/database';
 import { provideFirestore, getFirestore } from '@angular/fire/firestore';
@@ -368,6 +369,8 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
             return getDatabase();
         }),
         provideFirestore(() => getFirestore(getApp(), environment.firestoreDatabaseId)),
+        // Los alineamientos básicos y sus actitudes, de los datos, para las reglas de toda la web (sin esperar a leerlos).
+        provideAppInitializer(() => inject(AlineamientoService).registrarAlArrancar()),
     ],
     // Elementos de la plataforma (<yosi-chat>, <yosi-notificaciones>…), registrados por su SDK.
     schemas: [CUSTOM_ELEMENTS_SCHEMA],

@@ -5544,6 +5544,7 @@ describe('NuevoPersonajeService (clases)', () => {
             } as any,
         ]);
 
+        service.setCatalogoDescriptoresConjuros([{ Id: 1, Nombre: 'Maligno', Actitud: { Id: 5, Nombre: 'Maligno' } }]);
         service.aplicarSiguienteNivelClase(claseFiltrada);
         const disponibles = service.filtrarConjurosDisponibles();
         // El Manual de psiónica expandido no tiene disciplina prohibida: la disciplina del conjuro ya no lo quita.

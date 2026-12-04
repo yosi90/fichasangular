@@ -25,8 +25,12 @@ export interface Alineamiento {
 export interface AlineamientoBasicoCatalogItem {
     Id: number;
     Nombre: string;
-    /** Sus dos componentes, el de ley y el moral (Magic of Incarnum: qué fusiones puede moldear). Vacío en «No aplica». */
-    Actitudes?: { Id: number; Nombre: string; }[];
+    /**
+     * Sus dos componentes, el de ley y el moral (Magic of Incarnum: qué fusiones puede moldear), con su eje y su valor
+     * (1 legal o bueno, 0 neutral, −1 caótico o maligno; caché `alineamientos_basicos` 4): de ahí sale el (ley, moral) de
+     * cada básico (`registrarAlineamientosBasicos`). Vacío en «No aplica».
+     */
+    Actitudes?: { Id: number; Nombre: string; Eje?: 'ley' | 'moral'; Valor?: number | null; }[];
 }
 
 export interface PrioridadAlineamientoCatalogItem {

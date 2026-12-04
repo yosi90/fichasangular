@@ -60,11 +60,13 @@ describe('ConjuroCatalogosService', () => {
         expect(service.writes).toEqual([]);
     });
 
-    it('los descriptores conservan sus Dotes_requeridas (la caché 2 las guarda como objeto); los demás no las llevan', async () => {
-        const service = createService({ get: jasmine.createSpy('get') });
+    it('los descriptores conservan sus Dotes_requeridas (la caché las guarda como objeto) y su Actitud; los demás no las llevan', async () => {
+        const httpMock = { get: jasmine.createSpy('get') };
+        const service = createService(httpMock);
         service.snapshotFactory = () => snapshot({
             7: { Id: 7, Nombre: 'Incarnum', Dotes_requeridas: { 0: { Id: 1100, Nombre: 'Moldear conjuros de incarnum' } } },
             3: { Id: 3, Nombre: 'Fuego' },
+            12: { Id: 12, Nombre: 'Maligno', Actitud: { Id: 5, Nombre: 'Maligno' } },
         });
 
         const items = await firstValueFrom(service.getDescriptores());
@@ -72,7 +74,25 @@ describe('ConjuroCatalogosService', () => {
         expect(items).toEqual([
             { Id: 3, Nombre: 'Fuego' },
             { Id: 7, Nombre: 'Incarnum', Dotes_requeridas: [{ Id: 1100, Nombre: 'Moldear conjuros de incarnum' }] },
+            { Id: 12, Nombre: 'Maligno', Actitud: { Id: 5, Nombre: 'Maligno' } },
         ]);
+        expect(httpMock.get).not.toHaveBeenCalled();
+    });
+
+    it('una caché de descriptores de antes de la 3 (sin ninguna Actitud) va a la API', async () => {
+        const httpMock = {
+            get: jasmine.createSpy('get').and.returnValue(of([
+                { Id: 3, Nombre: 'Fuego', Dotes_requeridas: [], Actitud: null },
+                { Id: 12, Nombre: 'Maligno', Dotes_requeridas: [], Actitud: { Id: 5, Nombre: 'Maligno' } },
+            ])),
+        };
+        const service = createService(httpMock);
+        service.snapshotFactory = () => snapshot({ 3: { Id: 3, Nombre: 'Fuego' }, 12: { Id: 12, Nombre: 'Maligno' } });
+
+        const items = await firstValueFrom(service.getDescriptores());
+
+        expect(httpMock.get).toHaveBeenCalled();
+        expect(items.map((item) => item.Actitud ?? null)).toEqual([null, { Id: 5, Nombre: 'Maligno' }]);
     });
 
 });

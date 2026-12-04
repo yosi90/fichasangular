@@ -134,6 +134,7 @@
           "builder": "@angular-devkit/build-angular:karma",
           "options": {
             "karmaConfig": "karma.conf.js",
+            "main": "src/test.ts",
             "polyfills": [
               "zone.js",
               "zone.js/testing"

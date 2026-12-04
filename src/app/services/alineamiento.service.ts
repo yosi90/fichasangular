@@ -1,8 +1,8 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable } from "@angular/core";
 import { Database, Unsubscribe, onValue, ref } from '@angular/fire/database';
-import { Observable } from "rxjs";
-import Swal from "sweetalert2";
+import { Observable, tap } from "rxjs";
+import { environment } from 'src/environments/environment';
 import {
     Alineamiento,
     AlineamientoBasicoCatalogItem,
@@ -12,7 +12,9 @@ import {
     PrioridadAlineamientoCatalogItem,
 } from "../interfaces/alineamiento";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
-import { toNumber } from 'src/app/services/utils/normalizacion';
+import { toArray, toNumber } from 'src/app/services/utils/normalizacion';
+import { basicosInterpretables, registrarAlineamientosBasicos } from 'src/app/services/utils/alineamiento-contrato';
+import { cacheRtdbOApi, escucharCatalogo } from './catalogo-api';
 
 @Injectable({
     providedIn: 'root'
@@ -55,8 +57,28 @@ export class AlineamientoService {
         });
     }
 
+    /**
+     * Los alineamientos básicos con sus actitudes (caché `alineamientos_basicos`; si no trae el eje y el valor de las
+     * actitudes, una de antes de la 4, `GET /alineamientos/basicos`). Cada lectura los registra para las reglas de la web
+     * (`registrarAlineamientosBasicos`): el (ley, moral) de cada básico y sus actitudes salen de aquí, no de su id.
+     */
     getAlineamientosBasicosCatalogo(): Observable<AlineamientoBasicoCatalogItem[]> {
-        return this.watchArrayPath<AlineamientoBasicoCatalogItem>('AlineamientosCatalogo/Basicos');
+        return cacheRtdbOApi<AlineamientoBasicoCatalogItem[]>({
+            escuchar: escucharCatalogo(this.db, this.firebaseContextSvc, 'AlineamientosCatalogo/Basicos'),
+            desdeCache: (snapshot) => this.sortById(toArray(snapshot.val?.())),
+            cacheIncompleta: (items) => basicosInterpretables(items) < 1,
+            pedir: () => this.http.get<any[]>(`${environment.apiUrl}alineamientos/basicos`),
+            desdeApi: (respuesta) => this.sortById(toArray(respuesta)),
+            unaPeticionALaVez: true,
+        }).pipe(tap((items) => registrarAlineamientosBasicos(items)));
+    }
+
+    /**
+     * Al arrancar la web (`provideAppInitializer`, sin esperar): registra los alineamientos básicos y los mantiene al día
+     * mientras dure la página, para las reglas que los usan fuera de la creación (la ficha, los detalles, las sesiones).
+     */
+    registrarAlArrancar(): void {
+        this.getAlineamientosBasicosCatalogo().subscribe({ error: () => undefined });
     }
 
     getAlineamientosCombinacionesCatalogo(): Observable<AlineamientoCombinacionCatalogItem[]> {

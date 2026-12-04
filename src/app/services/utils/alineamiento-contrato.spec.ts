@@ -1,13 +1,77 @@
+import { ALINEAMIENTOS_BASICOS_DE_PRUEBA } from 'src/testing/alineamientos-basicos';
 import {
+    actitudesDeDescriptores,
+    actitudesOpuestas,
+    alineamientosBasicosRegistrados,
+    basicosInterpretables,
     nombreCombinacionAlineamiento,
     cumpleActitud,
     datoDePreferencia,
     extraerEjesAlineamientoDesdeContrato,
+    getAlineamientoBasicoIdPorNombre,
+    getVectorDesdeIdBasico,
+    getVectorDesdeNombreBasico,
     idBasicoDePrerrequisitoAlineamiento,
+    nombreBasicoDesdeVector,
+    nombreDeAlineamientoBasico,
     reglaDePreferenciaAlineamiento,
+    registrarAlineamientosBasicos,
+    textoEjeAlineamientoPorValor,
 } from './alineamiento-contrato';
 
 describe('alineamiento-contrato', () => {
+    describe('los básicos y sus actitudes, de los datos (tanda 6 de la fase 1, B21)', () => {
+        afterEach(() => registrarAlineamientosBasicos(ALINEAMIENTOS_BASICOS_DE_PRUEBA));
+
+        it('el vector, el nombre y el id de cada básico salen del catálogo, sin mirar tildes', () => {
+            expect(getVectorDesdeIdBasico(7)).toEqual({ ley: -1, moral: 1 });
+            expect(getVectorDesdeNombreBasico('Caotico bueno')).toEqual({ ley: -1, moral: 1 });
+            expect(getAlineamientoBasicoIdPorNombre('neutral autentico')).toBe(5);
+            expect(nombreDeAlineamientoBasico(5)).toBe('Neutral auténtico');
+            expect(nombreBasicoDesdeVector(0, 0)).toBe('Neutral auténtico');
+            expect(textoEjeAlineamientoPorValor('ley', -1)).toBe('caótico');
+            expect(textoEjeAlineamientoPorValor('moral', 0)).toBe('neutral');
+            // «No aplica» no tiene actitudes: no es un alineamiento interpretable.
+            expect(getVectorDesdeIdBasico(0)).toBeNull();
+            expect(alineamientosBasicosRegistrados().map((b) => b.Id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        });
+
+        it('otros datos dan otras reglas: nada está fijado por id', () => {
+            // Un catálogo con otros ids y otro nombre: manda lo que dicen sus actitudes.
+            registrarAlineamientosBasicos([
+                { Id: 20, Nombre: 'Ordenado y justo', Actitudes: [
+                    { Id: 31, Nombre: 'Ordenado', Eje: 'ley', Valor: 1 }, { Id: 34, Nombre: 'Justo', Eje: 'moral', Valor: 1 }] },
+                { Id: 21, Nombre: 'Libre y cruel', Actitudes: [
+                    { Id: 33, Nombre: 'Libre', Eje: 'ley', Valor: -1 }, { Id: 35, Nombre: 'Cruel', Eje: 'moral', Valor: -1 }] },
+            ]);
+            expect(getVectorDesdeIdBasico(20)).toEqual({ ley: 1, moral: 1 });
+            expect(getVectorDesdeIdBasico(1)).toBeNull();
+            expect(cumpleActitud(31, 20)).toBeTrue();
+            expect(cumpleActitud(1, 20)).toBeFalse();
+            expect(textoEjeAlineamientoPorValor('moral', -1)).toBe('cruel');
+            expect(actitudesOpuestas({ ley: 1, moral: 1 })).toEqual([33, 35]);
+        });
+
+        it('un catálogo sin el eje ni el valor de las actitudes (una caché de antes) no borra lo registrado', () => {
+            const antigua = [{ Id: 1, Nombre: 'Legal bueno', Actitudes: [{ Id: 1, Nombre: 'Legal' }, { Id: 4, Nombre: 'Bueno' }] }];
+            expect(basicosInterpretables(antigua)).toBe(0);
+            expect(basicosInterpretables(ALINEAMIENTOS_BASICOS_DE_PRUEBA)).toBe(9);
+            registrarAlineamientosBasicos(antigua);
+            expect(getVectorDesdeIdBasico(9)).toEqual({ ley: -1, moral: -1 });
+        });
+
+        it('las actitudes opuestas, en los ejes que no son neutrales; y la actitud de cada descriptor', () => {
+            expect(actitudesOpuestas({ ley: 1, moral: 1 })).toEqual([3, 5]);
+            expect(actitudesOpuestas({ ley: 0, moral: -1 })).toEqual([4]);
+            expect(actitudesOpuestas({ ley: 0, moral: 0 })).toEqual([]);
+            expect(actitudesOpuestas(null)).toEqual([]);
+            const mapa = actitudesDeDescriptores([
+                { Id: 12, Actitud: { Id: 5 } }, { Id: 2, Actitud: null }, { Id: 21, Actitud: { Id: 3 } },
+            ]);
+            expect([...mapa.entries()]).toEqual([[12, 5], [21, 3]]);
+        });
+    });
+
     it('lo que pide una preferencia sale de su dato, no de su nombre (bugs.md de sesiones, 2026-11-13)', () => {
         // Un nombre que diría otra cosa no cuenta: manda el dato.
         expect(reglaDePreferenciaAlineamiento({ Nombre: 'Siempre Legal', Valor: -1, Prohibe: false, Id_prioridad: 3 } as any))

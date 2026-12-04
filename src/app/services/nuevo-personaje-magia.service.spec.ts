@@ -343,6 +343,11 @@ describe('Reglas de la magia: el clérigo y sus dominios (MJ cap. 3)', () => {
             { ...conjuro(202, 'Toque maligno', 'Nigromancia', deClerigo), Descriptores: [{ Id: 12, Nombre: 'Maligno' }] } as Conjuro,
             { ...conjuro(203, 'Desorden', 'Encantamiento', deClerigo), Descriptores: [{ Id: 21, Nombre: 'Caótico' }] } as Conjuro,
         ]);
+        // Lo que dice el descriptor de alineamiento sale de su `Actitud` (caché `descriptores_conjuros` 3), no de su nombre.
+        service.setCatalogoDescriptoresConjuros([
+            { Id: 12, Nombre: 'Maligno', Actitud: { Id: 5, Nombre: 'Maligno' } },
+            { Id: 21, Nombre: 'Caótico', Actitud: { Id: 3, Nombre: 'Caótico' } },
+        ]);
         service.aplicarSiguienteNivelClase(clerigo, null, [33, 12]);
         expect(service.getConjurosSesionActual().entradas[0].elegiblesIds).toEqual([201]);
     });
