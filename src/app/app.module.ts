@@ -101,7 +101,6 @@ import { ListadoVentajasComponent } from './components/shared/listado-ventajas/l
 import { ListadoMonstruosComponent } from './components/shared/listado-monstruos/listado-monstruos.component';
 import { DetallesMonstruoComponent } from './components/detalles/detalles-monstruo/detalles-monstruo.component';
 import { FichasDescargaToastHostComponent } from './components/shared/fichas-descarga-toast-host/fichas-descarga-toast-host.component';
-import { AppToastHostComponent } from './components/shared/app-toast-host/app-toast-host.component';
 import { ManualAutocompleteComponent } from './components/shared/manual-autocomplete/manual-autocomplete.component';
 import { NuevaDoteComponent } from './components/shared/nueva-dote/nueva-dote.component';
 import { NuevaConjuroComponent } from './components/shared/nueva-conjuro/nueva-conjuro.component';
@@ -286,7 +285,6 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         FormacionIncarnumComponent,
         ListadoIdiomasComponent,
         DetallesIdiomaComponent,
-        AppToastHostComponent,
         FichasDescargaToastHostComponent,
         ManualAutocompleteComponent,
         NuevaDoteComponent,
