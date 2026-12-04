@@ -49,6 +49,7 @@ import {
     habilidadesDeRasgos,
     sinApilarRaciales,
 } from './utils/habilidades-raciales';
+import { habilidadesPorVelocidad } from './utils/habilidades-velocidad';
 import { ArmaNatural } from 'src/app/interfaces/arma-natural';
 import { contarArmasNaturales, tiposDeArmasNaturales } from './utils/armas-naturales';
 import { armasNaturalesDeLaDoteDeArma, claveDeExtra, CriaturaParaExtras, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura } from './utils/dote-extras-de-criatura';
@@ -7261,7 +7262,7 @@ export class NuevoPersonajeService {
         const pendientesOro: PendienteOroState[] = [];
         this.aplicarEfectosPlantillasFase2(caracteristicasVarios, nuevosRaciales, bonosHabilidades);
         this.aplicarVelocidadesDeProgresionRacial(progresion);
-        this.aplicarHabilidadesSiempreDeClase(nuevosRaciales);
+        this.aplicarHabilidadesSiempreDeClase(nuevosRaciales, bonosHabilidades);
         this.aplicarHabilidadesDeRasgos(nuevosRaciales, bonosHabilidades);
         this.aplicarModificadoresDotesDelPersonaje({ caracteristicasVarios, bonosHabilidades });
         this.aplicarCaracteristicasEspecialesDelPersonaje(caracteristicasVarios);
@@ -8526,8 +8527,15 @@ export class NuevoPersonajeService {
      * Las habilidades que un racial hace siempre de clase (`Se_considera_clasea` de sus `Habilidades`: el uldra, Saber
      * (naturaleza), *Escarcha ardiente*, pág. 41): de clase en todos los repartos (niveles de clase y DG raciales), como
      * las `Habilidades_claseas` de un dominio. Con su especialidad, si la nombra (`Id_extra`), en su hueco.
+     *
+     * Y las que hace de clase su velocidad nadadora o trepadora (MM pág. 308; `habilidadesPorVelocidad`), con su +8 racial
+     * en los rangos varios, que no se apila con el de la raza ni con los de sus rasgos (`sinApilarRaciales`). Va después
+     * de poner sus velocidades (la raza, sus plantillas y la progresión de sus rasgos).
      */
-    private aplicarHabilidadesSiempreDeClase(raciales: RacialDetalle[]): void {
+    private aplicarHabilidadesSiempreDeClase(
+        raciales: RacialDetalle[],
+        bonosHabilidades: Record<ClaveHabilidad, HabilidadBonoVario[]>,
+    ): void {
         const aseguradas = (raciales ?? []).flatMap((racial) => {
             const habilidades = racial?.Habilidades;
             return [
@@ -8536,6 +8544,12 @@ export class NuevoPersonajeService {
             ]
                 .filter(({ ref }) => toBoolean(ref?.['Se_considera_clasea']))
                 .map(({ ref, custom }) => this.asegurarHabilidadDesdeReferencia(ref, { marcarClasea: true, customPreferido: custom }));
+        });
+        habilidadesPorVelocidad(this.estadoFlujo.ventajas.catalogoHabilidades, this.personajeCreacion).forEach((porVelocidad) => {
+            const habilidad = this.asegurarHabilidadDesdeReferencia({ Id_habilidad: porVelocidad.idHabilidad }, { marcarClasea: true });
+            aseguradas.push(habilidad);
+            if (habilidad && porVelocidad.bonificador > 0)
+                this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), porVelocidad.bonificador, porVelocidad.origen, 'rasgo');
         });
         this.anotarHabilidadesDeClase(ORIGEN_SIEMPRE_DE_CLASE, aseguradas, true);
     }

@@ -19,6 +19,9 @@ export interface ReglaSinergia {
     Condicion: string | null;
 }
 
+/** Las velocidades que hacen de clase una habilidad (`Velocidad` de `GET /habilidades`). */
+export type VelocidadDeHabilidad = 'nadar' | 'trepar';
+
 export interface HabilidadBasicaDetalle {
     Id_habilidad: number;
     Nombre: string;
@@ -32,6 +35,12 @@ export interface HabilidadBasicaDetalle {
     Penalizador_armadura?: number;
     /** Suma a sus pruebas el modificador de tamaño a Esconderse (`Modificador_esconderse` del tamaño): Esconderse. */
     Modificador_tamano?: boolean;
+    /**
+     * La velocidad que la hace siempre de clase y le da su bonificador racial (`Bonificador_velocidad`) si la criatura la
+     * tiene (MM pág. 308: la nadadora, Nadar +8; la trepadora, Trepar +8); `null` en las demás.
+     */
+    Velocidad?: VelocidadDeHabilidad | null;
+    Bonificador_velocidad?: number;
     /** Las sinergias que da esta habilidad (MJ tabla 4-5). */
     Sinergias?: ReglaSinergia[];
 }

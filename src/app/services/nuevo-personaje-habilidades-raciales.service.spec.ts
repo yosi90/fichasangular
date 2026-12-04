@@ -24,6 +24,14 @@ const GUERRERO = normalizeClase({
         Nivel: i + 1, Ataque_base: `+${i + 1}`, Salvaciones: { Fortaleza: '+2', Reflejos: '+0', Voluntad: '+0' },
     })),
 });
+// Nadar y Trepar con su velocidad (`Velocidad` y `Bonificador_velocidad` de `GET /habilidades`, MM pág. 308).
+const HABILIDADES = [
+    ...HABILIDADES_API,
+    { Id_habilidad: 27, Nombre: 'Nadar', Id_caracteristica: 1, Caracteristica: 'Fuerza', Descripcion: '', Soporta_extra: false,
+      Entrenada: false, Extras: [], Penalizador_armadura: 2, Modificador_tamano: false, Velocidad: 'nadar', Bonificador_velocidad: 8 },
+    { Id_habilidad: 42, Nombre: 'Trepar', Id_caracteristica: 1, Caracteristica: 'Fuerza', Descripcion: '', Soporta_extra: false,
+      Entrenada: false, Extras: [], Penalizador_armadura: 1, Modificador_tamano: false, Velocidad: 'trepar', Bonificador_velocidad: 8 },
+];
 const CARACTERISTICAS = { Fuerza: 14, Destreza: 12, Constitucion: 12, Inteligencia: 10, Sabiduria: 10, Carisma: 10 };
 
 const PROLE = normalizeRazaApi(PROLE_SOBRE_HUMANO_API);
@@ -36,7 +44,7 @@ function motor(): NuevoPersonajeService {
     const svc = new NuevoPersonajeService();
     const tipo = PROLE.Tipo_criatura;
     svc.setCatalogoTiposCriatura([tipo, ENANO.Tipo_criatura, GNOMO.Tipo_criatura]);
-    svc.setCatalogoHabilidades(HABILIDADES_API.map(normalizeHabilidadBasica));
+    svc.setCatalogoHabilidades(HABILIDADES.map(normalizeHabilidadBasica));
     svc.setCatalogoClases([GUERRERO]);
     svc.setCatalogoDotes([]);
     svc.setCatalogoConjuros([]);
@@ -180,5 +188,42 @@ describe('Lo que llega con un rasgo ganado por la progresión', () => {
         const avistar = ficha.colecciones?.habilidades?.base?.find((h: any) => h.idHabilidad === 6) as any;
         expect(avistar.rangosVarios).toBe(4);
         expect(claveHabilidad(habilidad(svc, 'Avistar'))).toBeTruthy();
+    });
+});
+
+describe('Las velocidades nadadora y trepadora en la creación (MM pág. 308)', () => {
+    const con = (cambios: Partial<Raza>): Raza => ({ ...HUMANO, ...cambios } as Raza);
+    const NADAR_DE_LA_RAZA = (cantidad: number) => ({
+        Habilidades: { Base: [{ Id_habilidad: 27, Habilidad: 'Nadar', Id_extra: -1, Cantidad: cantidad }], Custom: [] },
+    } as unknown as Partial<Raza>);
+
+    it('con velocidad nadadora, Nadar es de clase y suma +8 racial; Trepar no', () => {
+        const svc = crear(con({ Nadar: 40 }), null);
+        expect(habilidad(svc, 'Nadar').Clasea).toBeTrue();
+        expect(habilidad(svc, 'Nadar').Rangos_varios).toBe(8);
+        expect(habilidad(svc, 'Nadar').Varios).toBe('Velocidad nadadora +8');
+        expect(habilidad(svc, 'Trepar')?.Rangos_varios ?? 0).toBe(0);
+        // Y el alta lo guarda como de clase y en sus rangos varios.
+        const nadar = cuerpo(svc).colecciones?.habilidades?.base?.find((h: any) => h.idHabilidad === 27) as any;
+        expect([nadar.clasea, nadar.rangosVarios, nadar.modVarios]).toEqual([true, 8, 'Velocidad nadadora +8']);
+    });
+
+    it('con velocidad trepadora, Trepar', () => {
+        const svc = crear(con({ Trepar: 20 }), null);
+        expect([habilidad(svc, 'Trepar').Clasea, habilidad(svc, 'Trepar').Rangos_varios]).toEqual([true, 8]);
+    });
+
+    it('sin velocidad, nada', () => {
+        const svc = crear(HUMANO, null);
+        expect(habilidad(svc, 'Nadar')?.Rangos_varios ?? 0).toBe(0);
+    });
+
+    it('no se apila con el racial de la raza: cuenta el mayor', () => {
+        const con8 = crear(con({ Nadar: 40, ...NADAR_DE_LA_RAZA(8) }), null);
+        expect([habilidad(con8, 'Nadar').Rangos_varios, habilidad(con8, 'Nadar').Varios]).toEqual([8, 'Humano +8']);
+        const con4 = crear(con({ Nadar: 40, ...NADAR_DE_LA_RAZA(4) }), null);
+        expect([habilidad(con4, 'Nadar').Rangos_varios, habilidad(con4, 'Nadar').Varios]).toEqual([8, 'Velocidad nadadora +8']);
+        const con10 = crear(con({ Nadar: 40, ...NADAR_DE_LA_RAZA(10) }), null);
+        expect(habilidad(con10, 'Nadar').Rangos_varios).toBe(10);
     });
 });
