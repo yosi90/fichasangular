@@ -157,8 +157,9 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     ];
 
     readonly form = this.fb.group({
-        nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(200)]],
-        descripcion: ['', [Validators.maxLength(5000)]],
+        // Los límites de la API (`especial_controller`): nombre de 100 como mucho y descripción obligatoria.
+        nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(100)]],
+        descripcion: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(5000)]],
         oficial: [true],
         extra: [false],
         repetible: [false],

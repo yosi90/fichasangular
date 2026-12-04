@@ -1308,10 +1308,30 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
 
     /**
      * Las aptitudes que da la clase en sus niveles (las filas de «Otorgados por nivel» con su aptitud elegida, hasta su
-     * nivel máximo), sin repetir y por nombre: las que puede perder al ser ex.
+     * nivel máximo), sin repetir y por nombre: las que puede perder al ser ex. Se guarda mientras no cambien sus
+     * entradas: una lista nueva en cada detección de cambios rehacía los chips sin fin y congelaba el editor.
      */
     get aptitudesDeLaClase(): { Id: number; Nombre: string; }[] {
         const nivelMax = this.entero(this.form.controls.nivel_max_claseo.value, 20);
+        // Las filas se editan en sitio (`[(ngModel)]="row.nivel"`): la clave lleva lo que cuenta de cada una.
+        const clave = `${nivelMax}|${this.relacionesRows.map((row) => `${row.tipo}:${row.id}:${row.nivel}:${row.busqueda ?? ''}`).join(',')}`;
+        const cache = this.aptitudesDeLaClaseCache;
+        if (cache && cache.clave === clave && cache.especiales === this.especiales)
+            return cache.valor;
+        const valor = this.calcularAptitudesDeLaClase(nivelMax);
+        this.aptitudesDeLaClaseCache = { clave, especiales: this.especiales, valor };
+        return valor;
+    }
+
+    private aptitudesDeLaClaseCache: {
+        clave: string; especiales: unknown; valor: { Id: number; Nombre: string; }[];
+    } | null = null;
+
+    trackAptitudPorId(_: number, aptitud: { Id: number; }): number {
+        return aptitud.Id;
+    }
+
+    private calcularAptitudesDeLaClase(nivelMax: number): { Id: number; Nombre: string; }[] {
         const porId = new Map<number, string>();
         for (const row of this.relacionesRows) {
             const id = this.entero(row.id);
