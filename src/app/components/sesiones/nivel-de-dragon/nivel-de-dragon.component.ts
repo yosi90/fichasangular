@@ -9,6 +9,7 @@ import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { confirmarEmpezarDeNuevo, resolverDotesPendientes, resolverIncrementoPendiente, tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
+import { SIN_TIRADAS, TiradaDeDgsComponent, TiradasDeDgs, tiradaElegidaDe } from 'src/app/components/sesiones/tirada-de-dgs/tirada-de-dgs.component';
 import { NivelDeDragonPersonaje, Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { Raza } from 'src/app/interfaces/raza';
@@ -21,7 +22,6 @@ import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { CambioPlantilla, PgPlantilla, puntosGolpeTrasPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import { modConstitucionQueCuenta } from 'src/app/services/utils/caracteristicas';
-import { otraTiradaDeDgs } from 'src/app/services/utils/dados';
 import { cambiosDelNivelDeDragon, nepTrasElNivelDeDragon } from 'src/app/services/utils/nivel-de-dragon';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { textoDelNivelDeDragon } from 'src/app/services/utils/razas-por-edades';
@@ -45,7 +45,7 @@ export type PasoNivelDeDragon = 'incremento' | 'pg' | 'habilidades' | 'dotes' | 
 @Component({
     selector: 'app-nivel-de-dragon',
     standalone: true,
-    imports: [CommonModule, ConjurosDelNivelComponent, MatButtonModule, MatIconModule, PasosSesionComponent, RepartoRangosComponent],
+    imports: [CommonModule, ConjurosDelNivelComponent, MatButtonModule, MatIconModule, PasosSesionComponent, RepartoRangosComponent, TiradaDeDgsComponent],
     templateUrl: './nivel-de-dragon.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass'],
     providers: [NuevoPersonajeService],
@@ -71,9 +71,8 @@ export class NivelDeDragonComponent implements OnInit, OnDestroy {
     nivel: NivelDeDragonPersonaje | null = null;
 
     tiradasPermitidas = 1;
-    /** Cada tirada, todos los DG nuevos a la vez; se queda con la que elija. */
-    tiradas: number[][] = [];
-    tiradaElegida: number | null = null;
+    /** Las tiradas de sus DG nuevos (cada una, todos a la vez) y la que se queda (`app-tirada-de-dgs`). */
+    tiradas: TiradasDeDgs = SIN_TIRADAS;
     pg: PgPlantilla | null = null;
     cambios: CambioPlantilla[] = [];
 
@@ -127,15 +126,11 @@ export class NivelDeDragonComponent implements OnInit, OnDestroy {
     }
 
     get puedeSeguirPg(): boolean {
-        return this.dgsNuevos < 1 || this.tiradaElegida !== null;
+        return this.dgsNuevos < 1 || this.tiradas.elegida !== null;
     }
 
     px(valor: number): string {
         return formatoPx(valor);
-    }
-
-    sumaTirada(tirada: number[]): number {
-        return tirada.reduce((a, b) => a + b, 0);
     }
 
     /** El texto de cada paso en la fila de pasos (`app-pasos-sesion`), con su número. */
@@ -257,22 +252,13 @@ export class NivelDeDragonComponent implements OnInit, OnDestroy {
     }
 
     // PG
-    tirar(): void {
-        if (this.tiradas.length >= this.tiradasPermitidas || this.dgsNuevos < 1 || this.carasNuevos < 1)
-            return;
-        const { tiradas, elegida } = otraTiradaDeDgs(this.tiradas, this.dgsNuevos, this.carasNuevos);
-        this.tiradas = tiradas;
-        this.tiradaElegida = elegida;
-        this.calcularPg();
-    }
-
-    elegirTirada(indice: number): void {
-        this.tiradaElegida = indice;
+    alTirar(estado: TiradasDeDgs): void {
+        this.tiradas = estado;
         this.calcularPg();
     }
 
     private get tiradasElegidas(): number[] {
-        return this.tiradaElegida !== null ? this.tiradas[this.tiradaElegida] ?? [] : [];
+        return tiradaElegidaDe(this.tiradas);
     }
 
     /**
@@ -371,8 +357,7 @@ export class NivelDeDragonComponent implements OnInit, OnDestroy {
     async descartar(): Promise<void> {
         if (!await confirmarEmpezarDeNuevo('Empezar de nuevo', 'Se pierde lo que has elegido con este nivel.'))
             return;
-        this.tiradas = [];
-        this.tiradaElegida = null;
+        this.tiradas = SIN_TIRADAS;
         this.pg = null;
         this.cambios = [];
         this.error = '';

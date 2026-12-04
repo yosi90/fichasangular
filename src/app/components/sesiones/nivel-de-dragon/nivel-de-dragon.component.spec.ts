@@ -80,10 +80,16 @@ describe('NivelDeDragonComponent (el nivel de dragón, dragones tanda 6)', () =>
             return destino;
         });
         componente.tiradasPermitidas = 1;
-        componente.tirar();
-        componente.tirar();
-        expect(componente.tiradas).toEqual([[9]]);
-        expect(componente.tiradaElegida).toBe(0);
+        componente.entrada = { personaje: { puntosGolpe: 90 } };
+        componente.cargando = false;
+        fixture.detectChanges();
+        // La tirada es la común de la plantilla y del nivel de dragón (`app-tirada-de-dgs`), con su dado: 1d12.
+        const tirar: HTMLButtonElement = fixture.nativeElement.querySelector('app-tirada-de-dgs button');
+        expect(tirar.textContent).toContain('Tirar 1d12');
+        tirar.click();
+        tirar.click();
+        expect(componente.tiradas).toEqual({ tiradas: [[9]], elegida: 0 });
+        expect(componente.calcularPg).toHaveBeenCalledTimes(1);
         expect(componente.puedeSeguirPg).toBeTrue();
     });
 });
