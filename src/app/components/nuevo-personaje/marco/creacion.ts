@@ -1,8 +1,8 @@
 import { unirTipo } from 'src/app/components/detalles/ficha/ficha';
 import { esVisibleEnPersonaje, textoClasePersonaje } from 'src/app/components/detalles/ficha/personaje';
+import { razaConEdadPersonaje } from 'src/app/components/detalles/ficha/personaje-edad';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { toNumber } from 'src/app/services/utils/normalizacion';
-import { razaConEdad } from 'src/app/services/utils/razas-por-edades';
 
 /*
  * El marco común de la creación de personaje (lienzo aprobado por el propietario el 2026-10-26): cabecera, fila de
@@ -94,7 +94,7 @@ export function pasoCreacionDeLaPestana(
  * (joven)»); sin raza, «Elige la raza».
  */
 export function lineaPersonajeCreacion(pj: Personaje | null | undefined): string {
-    const raza = esVisibleEnPersonaje(pj?.Raza?.Nombre) ? razaConEdad(pj?.Raza?.Nombre, pj?.CategoriaEdad?.categoria?.Nombre) : '';
+    const raza = esVisibleEnPersonaje(pj?.Raza?.Nombre) ? razaConEdadPersonaje(pj) : '';
     if (!raza)
         return 'Elige la raza';
     const clases = (pj?.desgloseClases ?? [])
