@@ -324,7 +324,7 @@ describe('DetallesMonstruoComponent', () => {
             'Aptitudes sortílegas', 'En resumen', 'Subtipos',
         ]);
         // El valor del manual (el total), con su signo (N5): no son rangos.
-        expect(component.habilidades).toEqual([{ nombre: 'Avistar', valor: '+4' }, { nombre: 'Esconderse', valor: '-4' }]);
+        expect(component.habilidades).toEqual([{ nombre: 'Avistar', valor: '+4', nota: '' }, { nombre: 'Esconderse', valor: '-4', nota: '' }]);
         expect(texto()).toContain('Avistar');
         expect(texto()).not.toContain('Saltar');
         expect(texto()).toContain('NL 3 · 3/día');

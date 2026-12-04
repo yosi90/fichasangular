@@ -127,7 +127,7 @@ import { extraComparable, mismoExtra, normalizarTexto, primerEntero, toArray, to
 import { esPnj, leerTipoPersonaje, TipoPersonaje } from 'src/app/services/utils/tipo-personaje';
 import { caracteristicaDeHabilidadPorTipo, normalizarHabilidadesCaracteristica } from 'src/app/services/utils/tipo-habilidad-caracteristica';
 import { esLaHabilidad, extraHabilidadElegido, idExtraHabilidadParaGuardar } from 'src/app/services/utils/habilidad-extra-visible';
-import { ajustesCaracteristicaDeRaciales, caracteristicaPorId, caracteristicaPorTexto, caracteristicasPerdidasDe, modificadorCaracteristica, modificadorParaSumar } from './utils/caracteristicas';
+import { NOMBRES_CARACTERISTICAS, ajustesCaracteristicaDeRaciales, caracteristicaPorId, caracteristicaPorTexto, caracteristicasPerdidasDe, modificadorCaracteristica, modificadorParaSumar } from './utils/caracteristicas';
 import { experienciaParaNivel } from './utils/experiencia-nivel';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
 import { sumarPartes, totalesPersonaje } from './utils/personaje-totales';
@@ -14060,10 +14060,8 @@ export class NuevoPersonajeService {
     private caracteristicaDeHabilidadDelCatalogo(h: Personaje['Habilidades'][number], tipo: TipoCriatura | null): string {
         const id = toNumber(h.Id);
         const porTipo = caracteristicaDeHabilidadPorTipo(tipo, id);
-        if (porTipo) {
-            const fila = (tipo?.Habilidades_caracteristica ?? []).find((f) => toNumber(f.Id_habilidad) === id);
-            return this.etiquetaCaracteristica(porTipo, `${fila?.Caracteristica ?? ''}`);
-        }
+        if (porTipo)
+            return NOMBRES_CARACTERISTICAS[porTipo];
         const delCatalogo = this.buscarDefinicionHabilidadCatalogo(id, '', false);
         if (!delCatalogo)
             return `${h.Car ?? ''}`;

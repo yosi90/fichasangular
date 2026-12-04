@@ -30,14 +30,7 @@
 
         <app-ficha-lateral *ngIf="hayAptitudes">
             <app-ficha-seccion titulo="Habilidades" *ngIf="habilidades.length > 0">
-                <table class="ficha-pares">
-                    <tbody>
-                        <tr *ngFor="let habilidad of habilidades">
-                            <td>{{habilidad.nombre}}</td>
-                            <td>{{habilidad.valor}}</td>
-                        </tr>
-                    </tbody>
-                </table>
+                <app-ficha-habilidades [base]="habilidades"></app-ficha-habilidades>
             </app-ficha-seccion>
             <app-ficha-seccion titulo="Dotes" *ngIf="dotes.length > 0">
                 <ul class="ficha-lista">

@@ -4,11 +4,13 @@ import {
     DatoFicha,
     DatoFranja,
     DoteFicha,
+    HabilidadFicha,
     SortilegaFicha,
     datoAlineamiento,
     datoFranjaVelocidad,
     datosVisibles,
     dotesVisibles,
+    habilidadesVisibles,
     sortilegasVisibles,
     textoDato,
     unirTipo,
@@ -124,7 +126,7 @@ export class DetallesMonstruoComponent {
      * Sus habilidades con el valor del manual con su signo («Avistar +4»): el *Manual de monstruos* da totales (rangos +
      * característica + raciales), y es lo que guarda `monstruo_habilidades.rangos` (N5 del dictamen de la fase 1).
      */
-    habilidades: { nombre: string; valor: string; }[] = [];
+    habilidades: HabilidadFicha[] = [];
     dotes: DoteFicha[] = [];
     /** Los trucos que sabe (contrato: «Los trucos del compañero»): en el compañero, con su origen. */
     trucos: string[] = [];
@@ -268,15 +270,12 @@ export class DetallesMonstruoComponent {
         this.combate = this.calcularCombate();
         this.resumen = this.calcularResumen();
         this.sortilegas = sortilegasVisibles(m?.Sortilegas);
-        this.habilidades = (m?.Habilidades ?? [])
-            .map((h) => {
-                const habilidad = `${h?.Habilidad ?? ''}`.trim();
-                const extra = `${h?.Extra ?? ''}`.trim();
-                return { nombre: tieneTextoVisible(extra) ? `${habilidad} (${extra})` : habilidad, habilidad, total: toNumber(h?.Rangos) };
-            })
-            // Un total negativo también es del manual (Esconderse −4 de una criatura grande); el 0, no se enseña.
-            .filter((h) => tieneTextoVisible(h.habilidad) && h.total !== 0)
-            .map(({ nombre, total }) => ({ nombre, valor: textoConSigno(total) }));
+        // Un total negativo también es del manual (Esconderse −4 de una criatura grande); el 0, no se enseña.
+        this.habilidades = habilidadesVisibles(
+            (m?.Habilidades ?? []).filter((h) => toNumber(h?.Rangos) !== 0),
+            (h) => h.Rangos,
+            (h) => textoVisible(h.Extra),
+        );
         this.dotes = dotesVisibles(m?.Dotes);
         this.trucos = trucosParaLaFicha(m, esMonstruoDerivado(m));
         this.raciales = (m?.Raciales ?? []).filter((racial) => tieneTextoVisible(racial?.Nombre));
