@@ -503,6 +503,8 @@ export interface Clase {
     Grupo_edad_inicial?: number;
     /** Guía del DM, cap. 4: una clase de PNJ (adepto, combatiente…); cuenta distinto en el VD de un PNJ. */
     Clase_pnj?: boolean;
+    /** Guía del DM, pág. 107: un PJ no la toma (el adepto, el combatiente y el plebeyo; la API, `400 clase_solo_pnj`). */
+    Solo_pnj?: boolean;
     /** *Libris Mortis*, págs. 34-35: quien la empieza la termina antes de tomar cualquier otra clase. */
     Progresion_obligatoria?: boolean;
     /** *Libris Mortis*, pág. 35: no cuenta para la penalización de PX por multiclase, como las de prestigio. */

@@ -49,6 +49,7 @@ export const CAMPOS_CLASE: Readonly<Record<string, CampoDeClase>> = {
     Clases_multiclase_lanzadoras: { etiqueta: 'Clases que lanzan conjuros y no la cierran', paso: 0 },
     Grupo_edad_inicial: { etiqueta: 'Edad inicial', paso: 0, control: 'grupo_edad_inicial' },
     Clase_pnj: { etiqueta: 'Clase de PNJ', paso: 0, control: 'clase_pnj' },
+    Solo_pnj: { etiqueta: 'Solo para PNJ', paso: 0, control: 'solo_pnj' },
     Progresion_obligatoria: { etiqueta: 'Progresión obligatoria', paso: 0, control: 'progresion_obligatoria' },
     Sin_penalizacion_multiclase: { etiqueta: 'Sin penalización por multiclase', paso: 0, control: 'sin_penalizacion_multiclase' },
     // `400 raza_no_mutada`, `409 mutacion_de_otra_clase` y el `404` de una raza que no existe.
