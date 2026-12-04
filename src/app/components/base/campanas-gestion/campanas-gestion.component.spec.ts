@@ -155,6 +155,19 @@ describe('CampanasGestionComponent', () => {
         expect((estado as any).buildCampaignPolicyForSave().permitirReciclaje).toBeTrue();
     });
 
+    it('las puntuaciones de élite y corrientes (Guía del DM, pág. 169), en «Tiradas»: sin dato, sí; el «no» se lee y se guarda', async () => {
+        await elegir(7);
+        expect(textos('.campanas-fila__etiqueta')).toContain('Puntuaciones de élite y corrientes');
+        expect(raiz().querySelector('[aria-label="Permitir las puntuaciones de élite y las corrientes"]')).not.toBeNull();
+        expect(estado.campaignCreatePolicyDraft.permitirPuntuacionesFijas).toBeTrue();
+        expect((estado as any).buildCampaignPolicyForSave().permitirPuntuacionesFijas).toBeTrue();
+
+        campanaSvc.getCampaignDetail.and.resolveTo(detalle({ politicaCreacion: { permitirPuntuacionesFijas: false } }) as any);
+        await elegir(8);
+        expect(estado.campaignCreatePolicyDraft.permitirPuntuacionesFijas).toBeFalse();
+        expect((estado as any).buildCampaignPolicyForSave().permitirPuntuacionesFijas).toBeFalse();
+    });
+
     it('las pestañas abren jugadores e historias con las mismas acciones de siempre', async () => {
         await elegir(7);
 

@@ -2,6 +2,7 @@ import { AfterViewInit, Component, DoCheck, ElementRef, EventEmitter, HostListen
 import { Raza } from 'src/app/interfaces/raza';
 import {
     AsignacionCaracteristicas,
+    MetodoGeneradorOpcion,
     GeneradorAutoCuestionario,
     GeneradorAutoDiagnostico,
     GeneradorAutoPreguntaOpcion,
@@ -17,6 +18,7 @@ import { esElementoInteractivoParaEnter } from 'src/app/services/utils/teclado';
 import { toBoolean } from 'src/app/services/utils/normalizacion';
 import { NOMBRES_CARACTERISTICAS, modificadorCaracteristica } from 'src/app/services/utils/caracteristicas';
 import { CARACTERISTICAS } from 'src/app/interfaces/caracteristica';
+import { MetodoCaracteristicas, esMetodoFijo } from 'src/app/services/utils/metodos-caracteristicas';
 
 type CaracteristicaKey = keyof AsignacionCaracteristicas;
 type CaracteristicasPerdidasState = Partial<Record<CaracteristicaKey, boolean>>;
@@ -155,6 +157,26 @@ export class GeneradorCaracteristicasModalComponent implements AfterViewInit, Do
 
     get estado() {
         return this.nuevoPSvc.EstadoFlujo.generador;
+    }
+
+    get metodo(): MetodoCaracteristicas {
+        return this.nuevoPSvc.MetodoGenerador;
+    }
+
+    /** Élite o corrientes: sus seis puntuaciones, sin tiradas ni tablas. */
+    get metodoFijo(): boolean {
+        return esMetodoFijo(this.metodo);
+    }
+
+    get metodos(): MetodoGeneradorOpcion[] {
+        return this.nuevoPSvc.MetodosGenerador;
+    }
+
+    onMetodoChange(value: MetodoCaracteristicas): void {
+        if (this.metodo === value)
+            return;
+        this.nuevoPSvc.setMetodoGenerador(value);
+        this.programarFocoModal();
     }
 
     get generadorRestringidoPorCampana(): boolean {
@@ -428,7 +450,7 @@ export class GeneradorCaracteristicasModalComponent implements AfterViewInit, Do
     }
 
     caracteristicaBloqueada(caracteristica: CaracteristicaKey): boolean {
-        if (this.estado.tablaSeleccionada === null) {
+        if (this.estado.tablaSeleccionada === null && !this.metodoFijo) {
             return true;
         }
 
@@ -605,6 +627,7 @@ export class GeneradorCaracteristicasModalComponent implements AfterViewInit, Do
 
     private construirFirmaViewModel(): string {
         const partes: string[] = [
+            this.metodo,
             `${this.estado.minimoSeleccionado}`,
             `${this.estado.indiceMinimo}`,
             `${this.estado.tablasPermitidas}`,

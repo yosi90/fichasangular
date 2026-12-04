@@ -2,13 +2,22 @@
 <app-creacion-ventana [titulo]="tituloModal" ancho="ancha" (cerrar)="cerrarModal()" (pulsarFondo)="cerrarModal()">
     <!-- Los desplegables, arriba del cuerpo, como los filtros de las demás ventanas. -->
     <div class="creacion-ventana__filtros generador-selectores">
+        <!-- Tiradas o una serie fija de la Guía del DM, pág. 169 (fase 5, tanda 4); la campaña puede no permitir las fijas -->
         <mat-form-field appearance="fill">
+            <mat-label>Método</mat-label>
+            <mat-select [value]="metodo" (selectionChange)="onMetodoChange($event.value)">
+                <mat-option *ngFor="let m of metodos" [value]="m.clave" [disabled]="!m.disponible">
+                    {{m.nombre}}<ng-container *ngIf="m.puntuaciones as p"> ({{p.join(', ')}})</ng-container><ng-container *ngIf="!m.disponible"> (la campaña no lo permite)</ng-container>
+                </mat-option>
+            </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="fill" *ngIf="!metodoFijo">
             <mat-label>Tirada mínima</mat-label>
             <mat-select [value]="estado.minimoSeleccionado" [disabled]="generadorRestringidoPorCampana" (selectionChange)="onMinimoChange($event.value)">
                 <mat-option *ngFor="let minimo of minimos" [value]="minimo">{{minimo}}</mat-option>
             </mat-select>
         </mat-form-field>
-        <mat-form-field appearance="fill">
+        <mat-form-field appearance="fill" *ngIf="!metodoFijo">
             <mat-label>Tablas permitidas</mat-label>
             <mat-select [value]="estado.tablasPermitidas" [disabled]="generadorRestringidoPorCampana" (selectionChange)="onTablasPermitidasChange($event.value)">
                 <mat-option *ngFor="let cantidad of tablasPermitidasOpciones" [value]="cantidad">{{cantidad}}</mat-option>
@@ -18,7 +27,7 @@
 
     <p class="campaign-override-warning" *ngIf="avisoOverrideReglasCampana as aviso">{{aviso}}</p>
 
-    <section class="bloque">
+    <section class="bloque" *ngIf="!metodoFijo">
         <div class="bloque-header">
             <h4 class="tw-m-0">Tablas de tiradas disponibles</h4>
             <p class="bloque-subtitulo tw-m-0">Elige la tabla de características que más te convenza para tu personaje.</p>
@@ -38,7 +47,7 @@
 
     </section>
 
-    <section class="bloque" *ngIf="estado.tablaSeleccionada !== null">
+    <section class="bloque" *ngIf="estado.tablaSeleccionada !== null || metodoFijo">
         <div class="bloque-header">
             <h4 class="tw-m-0">Pool disponible</h4>
             <p class="bloque-subtitulo tw-m-0">Arrastra cada valor a la característica que desees.</p>

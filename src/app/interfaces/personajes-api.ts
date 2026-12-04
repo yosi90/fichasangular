@@ -1,3 +1,4 @@
+import type { MetodoCaracteristicas } from 'src/app/services/utils/metodos-caracteristicas';
 import { Comodin } from './comodin';
 import { FormacionIncarnumDto } from './incarnum';
 import type { OrigenTruco } from './monstruo';
@@ -118,6 +119,8 @@ export interface PersonajeContextoCreacionCampanaDto {
     tiradaMinimaDeclarada?: number | null;
     tablasDadosUsadas?: number | null;
     overrideReglasCampana?: boolean;
+    /** Tiradas o una serie fija (élite o corrientes; fase 5, tanda 4). Sin él, tiradas. */
+    metodoCaracteristicas?: MetodoCaracteristicas;
 }
 
 export interface PersonajeProgresionLanzadorSeleccionDto {

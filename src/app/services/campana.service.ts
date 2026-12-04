@@ -1154,6 +1154,7 @@ export class CampanaService {
             permitirClasesDeMonstruo: toBoolean(raw?.permitirClasesDeMonstruo, true),
             permitirReciclaje: toBoolean(raw?.permitirReciclaje, true),
             permitirNivelesSustitucion: toBoolean(raw?.permitirNivelesSustitucion, true),
+            permitirPuntuacionesFijas: toBoolean(raw?.permitirPuntuacionesFijas, true),
         };
     }
 
@@ -1287,6 +1288,8 @@ export class CampanaService {
             payload.permitirReciclaje = toBoolean(raw.permitirReciclaje, true);
         if ('permitirNivelesSustitucion' in raw)
             payload.permitirNivelesSustitucion = toBoolean(raw.permitirNivelesSustitucion, true);
+        if ('permitirPuntuacionesFijas' in raw)
+            payload.permitirPuntuacionesFijas = toBoolean(raw.permitirPuntuacionesFijas, true);
 
         return payload;
     }

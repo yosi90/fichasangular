@@ -6441,6 +6441,40 @@ describe('NuevoPersonajeComponent', () => {
         );
     });
 
+    it('finalizarPersonajeCompleto envía el método; con una serie fija, sin tirada mínima ni tablas (fase 5, tanda 4)', async () => {
+        component.modalSelectorVisibilidadAbierto = true;
+        component.Campanas = [{ Id: 7, Nombre: 'Campaña A', CampaignRole: 'jugador', Tramas: [] }];
+        component.Personaje.Campana = 'Campaña A';
+        component.Personaje.Trama = 'Trama base';
+        component.Personaje.Subtrama = 'Subtrama base';
+        component.selectedCampaignPolicy = {
+            tiradaMinimaCaracteristica: null,
+            nepMaximoPersonajeNuevo: null,
+            maxTablasDadosCaracteristicas: null,
+            permitirHomebrewGeneral: true,
+            permitirVentajasDesventajas: true,
+            permitirIgnorarRestriccionesAlineamiento: true,
+            maxFuentesHomebrewGeneralesPorPersonaje: null,
+        };
+        (component as any).selectedCampaignPolicyResolved = true;
+        (component as any).selectedCampaignActiveMasterUid = 'uid-otro';
+        nuevoPSvc.setMetodoGenerador('elite');
+
+        await component.onConfirmarSelectorVisibilidad(true);
+
+        expect(personajeSvcMock.construirPayloadCreacionDesdePersonaje).toHaveBeenCalledWith(
+            component.Personaje,
+            jasmine.any(Object),
+            jasmine.objectContaining({
+                tiradaMinimaDeclarada: null,
+                tablasDadosUsadas: null,
+                metodoCaracteristicas: 'elite',
+            }),
+            null,
+            {}
+        );
+    });
+
     it('cerrar selector visibilidad no altera la preferencia actual', () => {
         component.Personaje.visible_otros_usuarios = false;
         component.modalSelectorVisibilidadAbierto = true;

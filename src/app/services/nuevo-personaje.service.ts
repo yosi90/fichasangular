@@ -124,6 +124,9 @@ import { Truco } from '../interfaces/truco';
 import { calcularNivelesLanzadorPersonaje, nivelesDeOtrasClasesAlNivelDeLanzador } from './utils/nivel-lanzador-personaje';
 import { UserSettingsService } from './user-settings.service';
 import { NuevoPersonajeGeneradorConfig } from '../interfaces/user-settings';
+import {
+    METODOS_CARACTERISTICAS, MetodoCaracteristicas, esMetodoFijo, leerMetodoCaracteristicas, puntuacionesDelMetodo,
+} from './utils/metodos-caracteristicas';
 import { extraComparable, idNombres, mismoExtra, normalizarTexto, primerEntero, sinRepetidos, toArray, toBoolean, toInt, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
 import { esPnj, leerTipoPersonaje, TipoPersonaje } from 'src/app/services/utils/tipo-personaje';
 import { caracteristicaDeHabilidadPorTipo, normalizarHabilidadesCaracteristica } from 'src/app/services/utils/tipo-habilidad-caracteristica';
@@ -657,7 +660,22 @@ interface AplicarRestriccionCampanaGeneradorOptions {
     permitirOverride?: boolean;
 }
 
+/** Un método del selector del generador y si se puede elegir (la campaña puede no permitir las puntuaciones fijas). */
+export interface MetodoGeneradorOpcion {
+    clave: MetodoCaracteristicas;
+    nombre: string;
+    /** Sus seis puntuaciones; `null` en las tiradas. */
+    puntuaciones: readonly number[] | null;
+    fuente: string;
+    disponible: boolean;
+}
+
 export interface GeneradorCaracteristicasState {
+    /**
+     * Tiradas o una serie fija (élite o corrientes; Guía del DM, pág. 169; fase 5, tanda 4). Un borrador de antes no lo
+     * tiene: son tiradas.
+     */
+    metodo?: MetodoCaracteristicas;
     minimoSeleccionado: number;
     indiceMinimo: number;
     tiradasCache: number[][];
@@ -1496,6 +1514,8 @@ export class NuevoPersonajeService {
     private restriccionCampanaGenerador: GeneradorCampanaRestriccionNormalizada | null = null;
     private referenciaRestriccionCampanaGenerador: GeneradorCampanaRestriccionNormalizada | null = null;
     private permiteOverrideRestriccionCampanaGenerador = false;
+    /** Si la campaña elegida permite las puntuaciones de élite y corrientes (`permitirPuntuacionesFijas`); sin campaña, sí. */
+    private puntuacionesFijasCampana = true;
     private estadoFlujo: EstadoFlujoNuevoPersonaje = this.crearEstadoFlujoBase();
     /**
      * El nivel de clase que se está tomando (desde `aplicarSiguienteNivelClase` hasta que se pasa a algo que no es de un
@@ -1556,10 +1576,46 @@ export class NuevoPersonajeService {
         if (tablasActuales > this.referenciaRestriccionCampanaGenerador.tablasPermitidas)
             avisos.push(`tablas permitidas ${tablasActuales} frente a ${this.referenciaRestriccionCampanaGenerador.tablasPermitidas}`);
 
+        if (!this.puntuacionesFijasCampana && esMetodoFijo(this.MetodoGenerador))
+            avisos.push('puntuaciones fijas, que no permite');
+
         if (avisos.length < 1)
             return null;
 
         return `Como master estás saltándote tus reglas de campaña: ${avisos.join(' y ')}.`;
+    }
+
+    /** El método del generador (tiradas, élite o corrientes). */
+    get MetodoGenerador(): MetodoCaracteristicas {
+        return leerMetodoCaracteristicas(this.estadoFlujo.generador.metodo);
+    }
+
+    /** Los métodos del selector: las fijas no se pueden elegir si la campaña no las permite (salvo al máster). */
+    get MetodosGenerador(): MetodoGeneradorOpcion[] {
+        return METODOS_CARACTERISTICAS.map((m) => ({
+            clave: m.clave,
+            nombre: m.nombre,
+            puntuaciones: m.puntuaciones,
+            fuente: m.fuente,
+            disponible: !esMetodoFijo(m.clave) || this.puntuacionesFijasPermitidas(),
+        }));
+    }
+
+    /**
+     * Cambia el método y empieza el reparto de nuevo: con uno fijo, sus seis puntuaciones son la reserva (sin tablas). `false`
+     * si la campaña no lo permite.
+     */
+    setMetodoGenerador(metodo: MetodoCaracteristicas): boolean {
+        const clave = leerMetodoCaracteristicas(metodo);
+        if (esMetodoFijo(clave) && !this.puntuacionesFijasPermitidas())
+            return false;
+        this.estadoFlujo.generador.metodo = clave;
+        this.resetearGeneradorCaracteristicas();
+        return true;
+    }
+
+    private puntuacionesFijasPermitidas(): boolean {
+        return this.puntuacionesFijasCampana || this.permiteOverrideRestriccionCampanaGenerador;
     }
 
     getProgresionLanzadorPersistible(): PersonajeProgresionLanzadorDto | null {
@@ -1826,13 +1882,18 @@ export class NuevoPersonajeService {
     }
 
     aplicarRestriccionCampanaGenerador(
-        restriccion: { tiradaMinimaCaracteristica?: number | null; maxTablasDadosCaracteristicas?: number | null; } | null | undefined,
+        restriccion: {
+            tiradaMinimaCaracteristica?: number | null;
+            maxTablasDadosCaracteristicas?: number | null;
+            permitirPuntuacionesFijas?: boolean | null;
+        } | null | undefined,
         options?: AplicarRestriccionCampanaGeneradorOptions
     ): void {
         if (!restriccion) {
             this.restriccionCampanaGenerador = null;
             this.referenciaRestriccionCampanaGenerador = null;
             this.permiteOverrideRestriccionCampanaGenerador = false;
+            this.puntuacionesFijasCampana = true;
             this.aplicarConfigGeneradorEfectiva({ preservarRepartoCompatible: true });
             return;
         }
@@ -1840,6 +1901,12 @@ export class NuevoPersonajeService {
         const restriccionNormalizada = this.normalizarRestriccionCampanaGenerador(restriccion);
         this.referenciaRestriccionCampanaGenerador = restriccionNormalizada;
         this.permiteOverrideRestriccionCampanaGenerador = options?.permitirOverride === true;
+        // Sin el dato, sí (`campanas.md`); si no las permite, un reparto con una serie fija vuelve a las tiradas.
+        this.puntuacionesFijasCampana = restriccion.permitirPuntuacionesFijas !== false;
+        if (esMetodoFijo(this.MetodoGenerador) && !this.puntuacionesFijasPermitidas()) {
+            this.estadoFlujo.generador.metodo = 'tiradas';
+            this.resetearGeneradorCaracteristicas();
+        }
 
         if (this.permiteOverrideRestriccionCampanaGenerador) {
             this.restriccionCampanaGenerador = null;
@@ -6913,7 +6980,8 @@ export class NuevoPersonajeService {
         this.estadoFlujo.generador.minimoSeleccionado = this.getMinimoByIndex(indice);
         this.estadoFlujo.generador.indiceMinimo = indice;
         this.estadoFlujo.generador.tablaSeleccionada = null;
-        this.estadoFlujo.generador.poolDisponible = [];
+        // Con una serie fija, sus seis puntuaciones son la reserva desde el principio; con tiradas, la de la tabla elegida.
+        this.estadoFlujo.generador.poolDisponible = puntuacionesDelMetodo(this.MetodoGenerador) ?? [];
         this.estadoFlujo.generador.asignaciones = this.crearAsignacionesVacias();
         this.estadoFlujo.generador.origenesAsignacion = this.crearOrigenesAsignacionVacios();
         CARACTERISTICAS.forEach((key) => {
@@ -6938,19 +7006,25 @@ export class NuevoPersonajeService {
         if (diagnostico.requierePregunta4 && !input.q4)
             return { aplicado: false };
 
-        this.asegurarTiradasPorIndice(this.estadoFlujo.generador.indiceMinimo);
-        const tablasDisponibles = Array.from({ length: this.estadoFlujo.generador.tablasPermitidas }, (_, i) => i + 1);
-        if (tablasDisponibles.length < 1)
-            return { aplicado: false };
-
         const rankingGlobal = diagnostico.ranking as CaracteristicaKey[];
         const rankingActivas = rankingGlobal.filter((key) => !this.esCaracteristicaPerdida(key));
         if (rankingActivas.length < 1)
             return { aplicado: false };
 
-        const tablaSeleccionada = this.seleccionarMejorTablaAutoGenerador(tablasDisponibles, rankingActivas);
-        if (tablaSeleccionada === null || !this.seleccionarTablaGenerador(tablaSeleccionada))
-            return { aplicado: false };
+        // Con una serie fija no hay tabla que elegir: se reparte la serie entera.
+        let tablaSeleccionada: number | undefined;
+        if (esMetodoFijo(this.MetodoGenerador)) {
+            this.resetearGeneradorCaracteristicas();
+        } else {
+            this.asegurarTiradasPorIndice(this.estadoFlujo.generador.indiceMinimo);
+            const tablasDisponibles = Array.from({ length: this.estadoFlujo.generador.tablasPermitidas }, (_, i) => i + 1);
+            if (tablasDisponibles.length < 1)
+                return { aplicado: false };
+            const mejor = this.seleccionarMejorTablaAutoGenerador(tablasDisponibles, rankingActivas);
+            if (mejor === null || !this.seleccionarTablaGenerador(mejor))
+                return { aplicado: false };
+            tablaSeleccionada = mejor;
+        }
 
         const poolOrdenado = this.estadoFlujo.generador.poolDisponible
             .map((valor, index) => ({ valor, index }))
@@ -7082,7 +7156,7 @@ export class NuevoPersonajeService {
     }
 
     asignarDesdePoolACaracteristica(caracteristica: CaracteristicaKey, indexPool: number): boolean {
-        if (this.estadoFlujo.generador.tablaSeleccionada === null || this.estadoFlujo.generador.poolDisponible.length < 1) {
+        if (!this.poolGeneradorActivo()) {
             return false;
         }
 
@@ -7110,7 +7184,7 @@ export class NuevoPersonajeService {
     }
 
     desasignarCaracteristicaGenerador(caracteristica: CaracteristicaKey): boolean {
-        if (this.estadoFlujo.generador.tablaSeleccionada === null || this.estadoFlujo.generador.poolDisponible.length < 1) {
+        if (!this.poolGeneradorActivo()) {
             return false;
         }
 
@@ -7135,7 +7209,7 @@ export class NuevoPersonajeService {
     }
 
     desasignarDesdeIndicePoolGenerador(indexPool: number): boolean {
-        if (this.estadoFlujo.generador.tablaSeleccionada === null || this.estadoFlujo.generador.poolDisponible.length < 1) {
+        if (!this.poolGeneradorActivo()) {
             return false;
         }
 
@@ -7157,6 +7231,12 @@ export class NuevoPersonajeService {
         }
 
         return this.desasignarCaracteristicaGenerador(caracteristica);
+    }
+
+    /** Si hay reserva que repartir: la de la tabla elegida o, con una serie fija, la serie. */
+    private poolGeneradorActivo(): boolean {
+        const generador = this.estadoFlujo.generador;
+        return (generador.tablaSeleccionada !== null || esMetodoFijo(this.MetodoGenerador)) && generador.poolDisponible.length > 0;
     }
 
     puedeFinalizarGenerador(): boolean {
@@ -12108,6 +12188,7 @@ export class NuevoPersonajeService {
             modalCaracteristicasAbierto: false,
             caracteristicasGeneradas: false,
             generador: {
+                metodo: 'tiradas',
                 minimoSeleccionado: this.getMinimoByIndex(indiceMinimo),
                 indiceMinimo,
                 tiradasCache: this.crearTiradasCache(),
@@ -12642,6 +12723,10 @@ export class NuevoPersonajeService {
     }
 
     private puedePreservarRepartoGenerador(indicePrevio: number, indiceNuevo: number, tablasPermitidasNuevas: number): boolean {
+        // Una serie fija no depende de la tirada mínima ni de las tablas.
+        if (esMetodoFijo(this.MetodoGenerador))
+            return true;
+
         if (indicePrevio !== indiceNuevo)
             return false;
 
