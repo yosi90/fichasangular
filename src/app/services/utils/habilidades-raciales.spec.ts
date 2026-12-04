@@ -139,6 +139,23 @@ describe('habilidades-raciales', () => {
         expect(caToqueYDesprevenidaSinDefensa(pj)).toEqual({ toque: 10, desprevenido: 13 });
     });
 
+    // El desvío del dragón radiante (Draconomicón, pág. 172): «CA +1 (desvío)» con `Cantidad_del_valor` y la cifra de su
+    // categoría en `Valor` (+3 de joven). Cuenta esa cifra aunque el rasgo llegue sin pasar por la progresión, como en
+    // `racial_bonificadores` de la API.
+    it('un bonificador con la cifra del rasgo cuenta con su Valor, no con su cantidad base', () => {
+        const desvio = { Id: 6, Nombre: 'Desvío', Apila: false, Cuenta_toque: true, Cuenta_desprevenido: true, Campo_ficha: 'desvio' };
+        const radiante = racial(4702, 'Bonificador de desvío (dragón radiante)', {
+            Valor: '+3',
+            Bonificadores_condicionales: [{ Id: 1, Objetivo: { Id: 1, Nombre: 'CA', Cifra_ficha: 'ca' }, Tipo_bonificador: desvio,
+                Cantidad: 1, Condicion: null, Contra: [], Cantidad_del_valor: true, Frase: 'CA +1 (desvío)' }],
+        });
+        expect(caDeSiempreDeRaciales([radiante])).toEqual({
+            total: 3, sinToque: 0, sinDesprevenido: 0, partes: [{ origen: radiante.Nombre, tipo: 'Desvío', valor: 3 }],
+        });
+        // Ya con la cifra (tras la progresión), igual: no se suma dos veces.
+        expect(caDeSiempreDeRaciales(aplicarProgresionRacial([radiante], { dg: 0, nivel: 1 }).raciales).total).toBe(3);
+    });
+
     // Krau (Races of Destiny, pág. 54): +1 sin tipo (+2 desde nivel 2) al nivel de lanzador, sin pasar de sus DG.
     it('krau suma al nivel de lanzador sin pasar de sus DG, y solo a una clase que ya lanza', () => {
         const krau = racial(4873, 'Sigilo de poder: krau (magia)', {

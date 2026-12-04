@@ -25,6 +25,7 @@ import { filasDeLasMascotas, perdidaConSusMascotas, sinLoQueYaNoDaLaMascota } fr
 import { MotorDesdeFichaService } from './motor-desde-ficha.service';
 import { construirCatalogoCompanerosDesdeMonstruos, claveCompanero } from './utils/companero-reglas';
 import { leerCompaneroProgresion, leerFamiliarProgresion } from './utils/monstruo-mapper';
+import { normalizeRacial } from './utils/racial-mapper';
 import { claveFamiliar, construirCatalogoFamiliaresDesdeMonstruos } from './utils/familiar-reglas';
 import {
     ALERTA as ALERTA_FAMILIAR, BASICA as FAMILIAR_BASICO, CLASES_CON_FAMILIAR, COMPARTIR as COMPARTIR_FAMILIAR,
@@ -2628,6 +2629,24 @@ describe('El nivel de dragón con el motor de la creación (dragones, tanda 6; D
         expect(ficha.caracteristicas.inteligencia.valor).toBe(g.entrada.caracteristicas.inteligencia.valor + 2);
         expect(ficha.personaje.edad).toBe(g.entrada.personaje.edad);
         expect(ficha.niveles).toEqual(g.entrada.niveles!);
+    });
+
+    // El desvío del dragón radiante (Draconomicón, pág. 172; dictamen de las dudas del 2026-12-04, punto 5): su rasgo da
+    // «CA +1 (desvío)» con `Cantidad_del_valor`, y la raza a su edad le pone la cifra de su categoría (`Valor`: «+3» de
+    // joven). La creación suma esa cifra, como la defensa de la API.
+    it('el desvío de un rasgo cuenta con la cifra de su categoría, no con la de la base', () => {
+        const DESVIO = { Id: 6, Nombre: 'Desvío', Apila: false, Cuenta_toque: true, Cuenta_desprevenido: true, Campo_ficha: 'desvio' };
+        const rasgo = normalizeRacial({
+            Id: 4702, Nombre: 'Bonificador de desvío (dragón de prueba)', Valor: '+3', Descripcion: 'Desvío por edad.',
+            Bonificadores_condicionales: [{
+                Id: 1, Objetivo: { Id: 1, Nombre: 'CA', Cifra_ficha: 'ca' }, Tipo_bonificador: DESVIO, Cantidad: 1, Condicion: null,
+                Contra: [], Caracteristica: null, Cantidad_del_valor: true, Frase: 'CA +1 (desvío)',
+            }],
+        });
+        const sinRasgo = crear(CRIA, {}).PersonajeCreacion;
+        const conRasgo = crear({ ...CRIA, Raciales: [rasgo] } as Raza, {}).PersonajeCreacion;
+        expect(conRasgo.Ca - sinRasgo.Ca).toBe(3);
+        expect(caToqueYDesprevenidaSinDefensa(conRasgo).toque - caToqueYDesprevenidaSinDefensa(sinRasgo).toque).toBe(3);
     });
 
     it('sin la raza a su edad nueva (sin `Paso_edad`), no hace nada', () => {

@@ -85,7 +85,7 @@ import { etiquetaPenalizacionExperiencia, textoPenalizacionExperiencia } from 's
 import { motivosHomebrewGuardado } from 'src/app/services/utils/personaje-oficialidad';
 import {
     aptitudesDeEdadPersonaje, AptitudesDeEdadFicha, etiquetasTipoPersonaje, lanzamientoRacialPersonaje, LanzamientoRacialFicha,
-    razaConCategoriaPersonaje
+    razaConEdadPersonaje
 } from '../ficha/personaje-edad';
 
 /** Cómo se enseña la ficha: toda en una página o con pestañas internas (las dos propuestas aprobadas del lienzo). */
@@ -1392,7 +1392,7 @@ ${envejecimiento}` : edades;
     private construirModelo(): ModeloFicha {
         const pj = this.pj;
         const preview = this.esPreviewNuevoPersonaje;
-        const raza = this.texto(razaConCategoriaPersonaje(pj));
+        const raza = this.texto(razaConEdadPersonaje(pj));
         const clases = (pj.desgloseClases ?? []).filter((c) => this.esVisible(c?.Nombre));
         const textoClases = clases.map((c) => textoClasePersonaje(c)).join(' / ');
         const alineamiento = this.texto(pj.Alineamiento);

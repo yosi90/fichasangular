@@ -1,7 +1,7 @@
 import { normalizeRazaApi } from './raza-mapper';
 import {
     categoriaEdadDelPaso, leerCategoriaEdadListado, leerNivelDeDragon, MOTIVO_EDAD_SOLO_PNJ, nivelDeDragonPendiente, textoDelNivelDeDragon, MOTIVO_PJ_SIN_CLASE, motivoBloqueoPasoEdad, opcionesEdad, pasoEdadInicial,
-    puedeQuedarseSinClases, rangoEdadPaso, razaConCategoria, razaConEdad, razaPorEdades, SOLO_PNJ, textoNepDePaso, textoRangoEdad
+    puedeQuedarseSinClases, rangoEdadPaso, razaConEdad, razaPorEdades, SOLO_PNJ, textoNepDePaso, textoRangoEdad
 } from './razas-por-edades';
 import { razaPorEdadesApi } from 'src/testing/raza-por-edades';
 
@@ -84,12 +84,6 @@ describe('razas-por-edades', () => {
         expect(MOTIVO_PJ_SIN_CLASE).toContain('Un PJ necesita al menos un nivel de clase');
     });
 
-    it('la raza con su categoría se escribe «Dragón rojo · cría»; sin categoría, solo la raza', () => {
-        expect(razaConCategoria('Dragón rojo', 'Cría')).toBe('Dragón rojo · cría');
-        expect(razaConCategoria('Humano', null)).toBe('Humano');
-        expect(razaConCategoria('  ', 'Adulto')).toBe('adulto');
-    });
-
     it('la categoría de los listados: cadena en Firestore y en la API, `Categoria_edad` en la RTDB, objeto en la ficha', () => {
         expect(leerCategoriaEdadListado({ categoriaEdad: 'Cría' })).toBe('Cría');
         expect(leerCategoriaEdadListado({ Categoria_edad: 'Joven' })).toBe('Joven');
@@ -100,9 +94,11 @@ describe('razas-por-edades', () => {
         expect(leerCategoriaEdadListado(null)).toBeNull();
     });
 
-    it('la raza con su edad se escribe «Dragón rojo (joven)»', () => {
+    it('la raza con su edad se escribe «Dragón rojo (joven)» en todas partes; sin edad, la raza; sin raza, la edad', () => {
         expect(razaConEdad('Dragón rojo', 'Adulto maduro')).toBe('Dragón rojo (adulto maduro)');
+        expect(razaConEdad('Dragón rojo', 'Cría')).toBe('Dragón rojo (cría)');
         expect(razaConEdad('Humano', null)).toBe('Humano');
+        expect(razaConEdad('  ', 'Adulto')).toBe('adulto');
     });
 });
 

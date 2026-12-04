@@ -90,11 +90,6 @@ export function nombreEdadEnFrase(nombre: string | null | undefined): string {
     return texto.length > 0 ? texto.charAt(0).toLocaleLowerCase('es') + texto.slice(1) : '';
 }
 
-/** «Dragón rojo · cría»: la raza con su edad, en la ficha y en el listado de personajes; sin edad, la raza. */
-export function razaConCategoria(nombreRaza: string | null | undefined, categoria: string | null | undefined): string {
-    return [`${nombreRaza ?? ''}`.trim(), nombreEdadEnFrase(categoria)].filter((parte) => parte.length > 0).join(' · ');
-}
-
 /**
  * El nombre de la categoría de edad de un personaje de los listados («Cría»), o `null` si su raza no tiene edades:
  * `categoriaEdad` (una cadena) en la copia de Firestore y en `GET /usuarios/me/personajes`, `Categoria_edad` en
@@ -116,10 +111,15 @@ export function puedeQuedarseSinClases(datos: { tipo: TipoPersonaje | null | und
     return esPnj(datos.tipo) || (datos.porEdades ? dgs > 0 : dgs >= DGS_RACIALES_PJ_SIN_CLASE);
 }
 
-/** «Dragón rojo (joven)»: la raza con su edad, para el botón de elegirla y la cabecera de la creación. */
+/**
+ * «Dragón rojo (joven)»: la raza con su edad, igual en todas partes (el botón de elegirla, la cabecera de la creación, la
+ * ficha y el listado de personajes; decisión del propietario del 2026-12-04). Sin edad, la raza; sin raza, la edad.
+ */
 export function razaConEdad(nombreRaza: string | null | undefined, categoria: string | null | undefined): string {
     const raza = `${nombreRaza ?? ''}`.trim();
     const edad = nombreEdadEnFrase(categoria);
+    if (raza.length === 0)
+        return edad;
     return edad.length > 0 ? `${raza} (${edad})` : raza;
 }
 
