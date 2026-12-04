@@ -128,7 +128,7 @@
             <ng-container [ngSwitch]="paso">
                 <button *ngSwitchCase="'pg'" mat-flat-button color="primary" type="button" [disabled]="!puedeSeguirPg" (click)="siguiente()">Continuar</button>
                 <button *ngSwitchCase="'habilidades'" mat-flat-button color="primary" type="button" [disabled]="!svc.puedeCerrarDistribucionHabilidades()" (click)="cerrarHabilidades()">Continuar</button>
-                <button *ngSwitchCase="'resumen'" mat-flat-button color="primary" type="button" [disabled]="guardando" (click)="guardar()">Adquirir la plantilla</button>
+                <button *ngSwitchCase="'resumen'" mat-flat-button color="primary" type="button" [disabled]="guardando || faltanPo" (click)="guardar()">Adquirir la plantilla</button>
             </ng-container>
         </footer>
     </ng-container>

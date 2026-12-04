@@ -261,6 +261,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     relacionesRows: ClaseRelacionNivelRow[] = [];
     /** La ex clase: los ids de las aptitudes de la clase que pierde (`Ex.Especiales`). */
     exEspeciales = new Set<number>();
+    /** Las que pierde al caer por su conducta, si no son todas las de `exEspeciales` (`Ex.Especiales_caida`). */
+    exEspecialesCaida = new Set<number>();
     /**
      * Con «Multiclase restringida»: las clases que puede tomar sin cerrarla (`Clases_multiclase_compatibles`: el paladín que
      * se hace hospitalario, El divino completo, pág. 48), con su condición si la tiene (se conserva tal como llegó: el
@@ -432,6 +434,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         // La ex clase (MJ págs. 26-55): si pierde su magia y si solo lo recupera con una expiación.
         ex_pierde_magia: [false],
         ex_requiere_expiacion: [false],
+        ex_caida_sin_vuelta: [false],
         mutacion_id: [0],
         tabla_propia: [false],
         aumenta_clase_lanzadora: [false],
@@ -1202,6 +1205,9 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                 Pierde_magia: raw.ex_pierde_magia === true,
                 Requiere_expiacion: raw.ex_requiere_expiacion === true,
                 Especiales: this.aptitudesDeLaClase.filter((item) => this.exEspeciales.has(item.Id)),
+                // La caída por su conducta (dictamen de la fase 1, B18 (8)): sin vuelta y lo que pierde al caer.
+                Caida_sin_vuelta: raw.ex_caida_sin_vuelta === true,
+                Especiales_caida: this.aptitudesDeLaClase.filter((item) => this.exEspecialesCaida.has(item.Id)),
             },
             // `null`: ninguna (al modificar, la quita). La API solo lee el `Id`.
             Mutacion: this.entero(raw.mutacion_id) > 0 ? { Id: this.entero(raw.mutacion_id), Nombre: this.mutacionNombre } : null,
@@ -1345,11 +1351,15 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         return [...porId].map(([Id, Nombre]) => ({ Id, Nombre })).sort((a, b) => compararTexto(a.Nombre, b.Nombre));
     }
 
-    toggleExEspecial(id: number): void {
-        const siguiente = new Set(this.exEspeciales);
+    /** Marca o desmarca una aptitud que pierde la ex clase o, con `alCaer`, la que pierde al caer por su conducta. */
+    toggleExEspecial(id: number, alCaer = false): void {
+        const siguiente = new Set(alCaer ? this.exEspecialesCaida : this.exEspeciales);
         if (!siguiente.delete(id))
             siguiente.add(id);
-        this.exEspeciales = siguiente;
+        if (alCaer)
+            this.exEspecialesCaida = siguiente;
+        else
+            this.exEspeciales = siguiente;
     }
 
     /** Las aptitudes que da la clase en sus niveles (las del paso «Dotes y especiales»); sin ninguna, todas. */
@@ -1755,6 +1765,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             sin_penalizacion_multiclase: clase.Sin_penalizacion_multiclase === true,
             ex_pierde_magia: clase.Ex?.Pierde_magia === true,
             ex_requiere_expiacion: clase.Ex?.Requiere_expiacion === true,
+            ex_caida_sin_vuelta: clase.Ex?.Caida_sin_vuelta === true,
             mutacion_id: this.entero(clase.Mutacion?.Id),
             tabla_propia: tieneTablaPorNivel(clase),
             aumenta_clase_lanzadora: clase.Aumenta_clase_lanzadora === true,
@@ -1805,6 +1816,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         this.niveles = this.hidratarNiveles(clase);
         this.relacionesRows = this.hidratarRelaciones(clase);
         this.exEspeciales = new Set((clase.Ex?.Especiales ?? []).map((item) => this.entero(item.Id)).filter((id) => id > 0));
+        this.exEspecialesCaida = new Set((clase.Ex?.Especiales_caida ?? []).map((item) => this.entero(item.Id)).filter((id) => id > 0));
         this.compatiblesMulticlase = (clase.Clases_multiclase_compatibles ?? [])
             .map((item) => ({ Id: this.entero(item.Id), Nombre: this.texto(item.Nombre), Condicion: item.Condicion ?? null }))
             .filter((item) => item.Id > 0);
@@ -1922,6 +1934,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         this.habilidadesRows = [this.crearHabilidadRow('base')];
         this.relacionesRows = [];
         this.exEspeciales = new Set();
+        this.exEspecialesCaida = new Set();
         this.compatiblesMulticlase = [];
         this.lanzadorasMulticlase = [];
         this.conjurosPorEspecialRows = [];
@@ -1967,6 +1980,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             sin_penalizacion_multiclase: false,
             ex_pierde_magia: false,
             ex_requiere_expiacion: false,
+            ex_caida_sin_vuelta: false,
             mutacion_id: 0,
             tabla_propia: false,
             aumenta_clase_lanzadora: false,

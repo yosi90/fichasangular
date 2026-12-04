@@ -815,6 +815,12 @@
                             matTooltip="No basta con volver a su alineamiento: necesita una expiación (MJ, pág. 242)">
                             Solo con una expiación
                         </mat-chip-option>
+                        <mat-chip-option
+                            [selected]="form.controls.ex_caida_sin_vuelta.value === true"
+                            (click)="toggleBoolean('ex_caida_sin_vuelta')"
+                            matTooltip="Si cae por su conducta, ninguna expiación la devuelve y no vuelve a subir (el caballero protector, El combatiente completo, pág. 26)">
+                            Su caída no tiene vuelta
+                        </mat-chip-option>
                     </mat-chip-listbox>
                     <span class="ex-clase-subtitulo">Aptitudes que pierde</span>
                     <mat-chip-listbox *ngIf="aptitudesDeLaClase.length > 0; else sinAptitudesEx" class="boolean-chips"
@@ -827,6 +833,16 @@
                     <ng-template #sinAptitudesEx>
                         <p class="panel-nota">La clase aún no da ninguna aptitud en «Otorgados por nivel».</p>
                     </ng-template>
+                    <ng-container *ngIf="aptitudesDeLaClase.length > 0">
+                        <span class="ex-clase-subtitulo">Aptitudes que pierde al caer por su conducta</span>
+                        <p class="panel-nota">Solo si no son todas las de arriba (el caballero protector pierde las sobrenaturales).</p>
+                        <mat-chip-listbox class="boolean-chips" aria-label="Aptitudes que pierde al caer por su conducta" [multiple]="true">
+                            <mat-chip-option *ngFor="let aptitud of aptitudesDeLaClase; trackBy: trackAptitudPorId"
+                                [selected]="exEspecialesCaida.has(aptitud.Id)" (click)="toggleExEspecial(aptitud.Id, true)">
+                                {{aptitud.Nombre}}
+                            </mat-chip-option>
+                        </mat-chip-listbox>
+                    </ng-container>
                     <div class="ex-clase__error" *ngIf="errores.mensajeDe('Ex') as error">{{error}}</div>
                 </section>
             </div>

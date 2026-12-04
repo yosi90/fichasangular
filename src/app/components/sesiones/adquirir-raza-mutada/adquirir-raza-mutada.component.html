@@ -184,7 +184,7 @@
                 <button *ngSwitchCase="'rangos'" mat-flat-button color="primary" type="button" [disabled]="!svc.puedeCerrarDistribucionHabilidades()" (click)="cerrarRangos()">Continuar</button>
                 <button *ngSwitchCase="'habilidades'" mat-flat-button color="primary" type="button" [disabled]="!puedeCerrarHabilidades || rangosAplicados" (click)="cerrarHabilidades()">Continuar</button>
                 <button *ngSwitchCase="'dotes'" mat-flat-button color="primary" type="button" [disabled]="!dotesResueltas" (click)="siguiente()">Continuar</button>
-                <button *ngSwitchCase="'resumen'" mat-flat-button color="primary" type="button" [disabled]="guardando" (click)="guardar()">{{conversion ? 'Convertirse en muerto viviente' : 'Adquirir la raza mutada'}}</button>
+                <button *ngSwitchCase="'resumen'" mat-flat-button color="primary" type="button" [disabled]="guardando || faltanPo" (click)="guardar()">{{conversion ? 'Convertirse en muerto viviente' : 'Adquirir la raza mutada'}}</button>
             </ng-container>
         </footer>
     </ng-container>

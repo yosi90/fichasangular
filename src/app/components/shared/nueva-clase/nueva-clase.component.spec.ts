@@ -594,6 +594,7 @@ describe('NuevaClaseComponent (la ex clase: lo que pierde al dejar de cumplir su
         expect(editor.aptitudesDeLaClase.map((item) => item.Nombre)).toEqual(['Aura de bien', 'Castigar al mal', 'Gracia divina']);
         expect((editor as any).construirPayload().Ex).toEqual({
             Pierde_magia: true, Requiere_expiacion: true, Especiales: [{ Id: 30, Nombre: 'Castigar al mal' }],
+            Caida_sin_vuelta: false, Especiales_caida: [],
         });
         expect(editor.isDirty).toBeFalse();
     });
@@ -616,15 +617,40 @@ describe('NuevaClaseComponent (la ex clase: lo que pierde al dejar de cumplir su
         expect(editor.isDirty).toBeTrue();
         expect((editor as any).construirPayload().Ex).toEqual({
             Pierde_magia: false, Requiere_expiacion: true, Especiales: [{ Id: 32, Nombre: 'Gracia divina' }],
+            Caida_sin_vuelta: false, Especiales_caida: [],
         });
         editor.quitarRelacion(editor.relacionesRows.findIndex((row) => row.id === 32));
         expect((editor as any).construirPayload().Ex.Especiales).toEqual([]);
     });
 
+    it('la caída por su conducta: sin vuelta y lo que pierde al caer, cargados y editados (B18 (8))', () => {
+        const editor = crearEditor();
+        (editor as any).hidratarDesdeClase(normalizeClase({
+            Id: 7, Nombre: 'Caballero de prueba', Nivel_max_claseo: 1,
+            Manual: { Id: 1, Nombre: 'Manual', Pagina: 26 },
+            Ataque_base: { Id: 1 }, Salvaciones: { Fortaleza: { Id: 1 }, Reflejos: { Id: 2 }, Voluntad: { Id: 2 } },
+            Desglose_niveles: [{ Nivel: 1, Especiales: [{ Especial: { Id: 40, Nombre: 'Luz radiante' } }, { Especial: { Id: 41, Nombre: 'Desafío' } }] }],
+            Ex: { Pierde_magia: false, Requiere_expiacion: false, Especiales: [], Caida_sin_vuelta: true, Especiales_caida: [{ Id: 40, Nombre: 'Luz radiante' }] },
+        }));
+        expect(editor.form.controls.ex_caida_sin_vuelta.value).toBeTrue();
+        expect((editor as any).construirPayload().Ex).toEqual({
+            Pierde_magia: false, Requiere_expiacion: false, Especiales: [],
+            Caida_sin_vuelta: true, Especiales_caida: [{ Id: 40, Nombre: 'Luz radiante' }],
+        });
+        editor.toggleBoolean('ex_caida_sin_vuelta');
+        editor.toggleExEspecial(41, true);
+        editor.toggleExEspecial(40, true);
+        const ex = (editor as any).construirPayload().Ex;
+        expect([ex.Caida_sin_vuelta, ex.Especiales_caida, ex.Especiales]).toEqual([false, [{ Id: 41, Nombre: 'Desafío' }], []]);
+        expect(CAMPOS_CLASE['Ex.Caida_sin_vuelta'].control).toBe('ex_caida_sin_vuelta');
+    });
+
     it('al crear no pierde nada; el error de la API va a su paso', () => {
         const editor = crearEditor();
         editor.modo = 'crear';
-        expect((editor as any).construirPayload().Ex).toEqual({ Pierde_magia: false, Requiere_expiacion: false, Especiales: [] });
+        expect((editor as any).construirPayload().Ex).toEqual({
+            Pierde_magia: false, Requiere_expiacion: false, Especiales: [], Caida_sin_vuelta: false, Especiales_caida: [],
+        });
         expect(CAMPOS_CLASE['Ex'].paso).toBe(CAMPOS_CLASE['Desglose_niveles.Especiales'].paso);
     });
 });

@@ -160,6 +160,22 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
             expect(fixture.nativeElement.textContent).toContain('la campaña no admite homebrew: solo se puede quitar');
         });
 
+        it('una dote marcada sin sus prerrequisitos (perdidos en juego) no se decide otra vez; si lo corregido se los devuelve, vuelve a valer (B19 (4))', async () => {
+            const marcada = { idDote: 3, idExtra: 0, origen: 'Nivel 1', sinPrerrequisitos: true };
+            const componente = await crear({}, { colecciones: { dotes: [marcada] } }, { PoliticaCompra: sinHomebrew });
+            componente.dotes = [{ idDote: 3, idExtra: 0, origen: 'Nivel 1', nombre: 'Soltura con un arma', extra: '', quitada: false, indiceNivel: 0, sustituta: null }] as any;
+            const espia = spyOn(componente.svc, 'dotesSinSusPrerrequisitos').and.returnValue([rota] as any);
+            componente.cambiarMedidas();
+            // Sigue sin ellos: se queda marcada, sin preguntar si se quita o se mantiene como homebrew.
+            expect(componente.rotas).toEqual([]);
+            expect(componente.vuelvenAValer).toEqual([]);
+            // Lo corregido se los devuelve: se guarda sin la marca y el resumen lo dice.
+            espia.and.returnValue([]);
+            componente.cambiarMedidas();
+            expect(componente.vuelvenAValer.map((d) => d.nombre)).toEqual(['Soltura con un arma']);
+            expect(componente.cambios).toContain('Vuelve a poder usar Soltura con un arma: ya cumple sus prerrequisitos');
+        });
+
         it('el máster se salta la política, con su aviso', async () => {
             const componente = await crear({ rolActor: 'master' }, {}, { PoliticaCompra: sinHomebrew });
             spyOn(componente.svc, 'dotesSinSusPrerrequisitos').and.returnValue([rota] as any);

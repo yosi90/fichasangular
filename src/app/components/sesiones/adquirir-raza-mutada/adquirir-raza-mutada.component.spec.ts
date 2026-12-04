@@ -138,6 +138,23 @@ describe('AdquirirRazaMutadaComponent (adquirir una raza mutada, fase 7)', () =>
             expect(opcion.motivo).toContain('Su tipo, con sus plantillas: Criatura de tipo humanoide');
         });
 
+        it('el saldo, antes de guardar: un aviso al elegirla y el botón deshabilitado si no le llega y no las paga otro (B13 (6))', async () => {
+            const componente = await preparado();
+            componente.svc.PersonajeCreacion.Tipo_criatura = { Id: HUMANOIDE, Nombre: 'Humanoide' };
+            componente.pj = { ...(componente.pj ?? {}), Dinero: { po: 100 } };
+            const cara = { ...PROLE, Coste_al_adquirir: { Px: 0, Po: 500 } };
+            const opcion = await componente.evaluar(cara, MEDIANO, false);
+            expect(opcion.estado).toBe('elegible');
+            expect(opcion.avisos).toContain('Cuesta 500 po y tiene 100: solo si las paga otro.');
+            componente.elegida = { ...opcion, raza: cara };
+            expect(componente.faltanPo).toBeTrue();
+            componente.poPagadasPorOtro = true;
+            expect(componente.faltanPo).toBeFalse();
+            componente.poPagadasPorOtro = false;
+            componente.pj = { ...componente.pj, Dinero: { po: 500 } };
+            expect(componente.faltanPo).toBeFalse();
+        });
+
         it('lo que no cumple del personaje, con su frase; la condición del máster, un aviso; el homebrew que no admite la campaña', async () => {
             const componente = await preparado();
             componente.svc.PersonajeCreacion.Tipo_criatura = { Id: HUMANOIDE, Nombre: 'Humanoide' };

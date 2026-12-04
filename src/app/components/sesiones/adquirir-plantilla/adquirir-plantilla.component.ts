@@ -3,7 +3,7 @@ import { Component, Input, OnDestroy, OnInit, ViewChild, ViewContainerRef } from
 import { Auth } from '@angular/fire/auth';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { CosteAlAdquirirComponent } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
+import { CosteAlAdquirirComponent, faltanPo } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { confirmarEmpezarDeNuevo, resolverDotesPendientes, resolverIncrementoPendiente, tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
@@ -117,6 +117,11 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     /** Las po que tiene, para «Lo que cuesta». */
     get saldo(): number {
         return toNumber(this.pj?.Dinero?.po);
+    }
+
+    /** No le llegan las po y no las paga otro: no se guarda (`faltanPo`). */
+    get faltanPo(): boolean {
+        return faltanPo(this.coste, this.saldo, this.poPagadasPorOtro);
     }
 
     tiradasPermitidas = 1;
@@ -535,7 +540,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     }
 
     async guardar(): Promise<void> {
-        if (this.guardando || !this.elegida || !this.sesion || !this.puedeSeguirPg)
+        if (this.guardando || this.faltanPo || !this.elegida || !this.sesion || !this.puedeSeguirPg)
             return;
         this.guardando = true;
         this.error = '';
