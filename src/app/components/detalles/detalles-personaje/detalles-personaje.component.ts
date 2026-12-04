@@ -1710,16 +1710,17 @@ ${envejecimiento}` : edades;
             return {
                 nombre: h.Nombre.trim() + (tieneTextoVisible(extra) ? ` (${extra})` : ''),
                 car: `${h.Car ?? ''}`.trim().slice(0, 3),
-                rangos: toNumber(h.Rangos) + toNumber(h.Rangos_varios),
+                rangos: toNumber(h.Rangos) + toNumber(h.Rangos_gratuitos) + toNumber(h.Rangos_varios),
                 total: textoConSigno(totalHabilidad(h)),
-                nota: [h.Clasea ? 'de clase' : '', h.Guardada === false ? 'sin guardar' : '', this.texto(h.Varios), textoBonosHabilidad(h)]
+                nota: [h.Clasea ? 'de clase' : '', h.Guardada === false ? 'sin guardar' : '',
+                    toNumber(h.Rangos_gratuitos) > 0 ? `${toNumber(h.Rangos_gratuitos)} rangos gratuitos` : '', this.texto(h.Varios), textoBonosHabilidad(h)]
                     .filter(Boolean).join(' · '),
                 sinGuardar: h.Guardada === false,
             };
         };
         const habilidades = todas.map(fila);
         const habilidadesConRangos = todas
-            .filter((h) => toNumber(h.Rangos) + toNumber(h.Rangos_varios) > 0 || this.esVisible(h.Varios))
+            .filter((h) => toNumber(h.Rangos) + toNumber(h.Rangos_gratuitos) + toNumber(h.Rangos_varios) > 0 || this.esVisible(h.Varios))
             .map(fila);
         return {
             habilidades,

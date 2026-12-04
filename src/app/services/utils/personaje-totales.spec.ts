@@ -76,5 +76,7 @@ describe('personaje-totales', () => {
     it('toma el total de la habilidad de la API o lo suma en el borrador', () => {
         expect(totalHabilidad({ Total: 18, Rangos: 1, Rangos_varios: 1, Mod_car: 1 })).toBe(18);
         expect(totalHabilidad({ Rangos: 1, Rangos_varios: 2, Mod_car: -5 })).toBe(-2);
+        // Con los rangos gratuitos de sus rasgos (el zafiro, Trepar).
+        expect(totalHabilidad({ Rangos: 1, Rangos_gratuitos: 14, Rangos_varios: 0, Mod_car: 2 })).toBe(17);
     });
 });

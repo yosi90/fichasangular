@@ -181,6 +181,7 @@ export class DetallesRacialComponent {
                     notas: [
                         textoVisible(item['Condicion']),
                         toBoolean(item['Se_considera_clasea']) ? 'Se considera de clase' : '',
+                        this.textoRangosPorDg(item['Rangos_por_dg']),
                     ].filter(Boolean),
                 };
             });
@@ -195,6 +196,12 @@ export class DetallesRacialComponent {
                 valor: this.textoBonificador(item['Cantidad']),
                 notas: tieneTextoVisible(item['Condicion']) ? [`${item['Condicion']}`.trim()] : [],
             }));
+    }
+
+    /** «1 rango por DG»: los rangos gratuitos por DG de la habilidad del rasgo (el dragón zafiro, Trepar). */
+    private textoRangosPorDg(valor: unknown): string {
+        const numero = Math.trunc(Number(valor));
+        return Number.isFinite(numero) && numero > 0 ? `${numero} ${numero === 1 ? 'rango' : 'rangos'} por DG` : '';
     }
 
     private textoBonificador(valor: unknown): string {

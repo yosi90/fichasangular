@@ -483,7 +483,14 @@ export interface Personaje extends PersonajeSimple {
         Entrenada?: boolean;
         Car: string;
         Mod_car: number;
+        /** Los rangos comprados: los que se guardan y cuentan para el máximo por nivel. */
         Rangos: number;
+        /**
+         * Los rangos gratuitos por DG de sus rasgos (`Rangos_por_dg` del racial × sus DG raciales que cuentan; el dragón
+         * zafiro, 1 de Trepar por DG). Suman como rangos (total, sinergias, prerrequisitos), pero no se guardan ni cuentan
+         * para el máximo por nivel: en la creación los pone `recalcularSinergiasHabilidades` y en la ficha, la API.
+         */
+        Rangos_gratuitos?: number;
         Rangos_varios: number;
         Extra: string;
         Extra_bloqueado?: boolean;

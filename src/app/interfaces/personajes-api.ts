@@ -444,8 +444,8 @@ export interface PersonajeEspecialDto extends PersonajeNombreIdDto {
  * El tipo de una parte: `equipo` en las salvaciones (lo que suma el equipo); `base` y `bonificador` en la defensa (la CA de
  * base 10 y los bonificadores de armadura, escudo, armadura natural, desvío, esquiva…).
  */
-export type PersonajeTipoParteDto = 'caracteristica' | 'ataqueBase' | 'tamano' | 'clase' | 'varios' | 'rangos' | 'rangosVarios'
-    | 'sinergia' | 'armadura' | 'equipo' | 'base' | 'bonificador';
+export type PersonajeTipoParteDto = 'caracteristica' | 'ataqueBase' | 'tamano' | 'clase' | 'varios' | 'rangos' | 'rangosGratuitos'
+    | 'rangosVarios' | 'sinergia' | 'armadura' | 'equipo' | 'base' | 'bonificador';
 
 /** Una parte de un total: de dónde sale y cuánto suma. `origen` es `null` si la base no lo dice. */
 export interface PersonajeParteDto {
@@ -491,7 +491,13 @@ export interface PersonajeHabilidadDto extends PersonajeNombreIdDto, PersonajeTo
     extraComodin: PersonajeExtraComodinDto | null;
     caracteristica: string | null;
     modificadorCaracteristica: number;
+    /** Los rangos comprados (los que guarda la ficha), sin los gratuitos. */
     rangos: number;
+    /**
+     * Los rangos gratuitos por DG de sus rasgos (el dragón zafiro, 1 de Trepar por DG), ya en el total y en una parte
+     * `rangosGratuitos` del desglose; no se guardan ni cuentan para el máximo por nivel (desde el 2026-12-04).
+     */
+    rangosGratuitos?: number;
     rangosVarios: number;
     varios: string | null;
     /**

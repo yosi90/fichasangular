@@ -198,6 +198,11 @@
                             <input matInput type="number" min="0" max="200" [(ngModel)]="row.rangos" [ngModelOptions]="{standalone: true}">
                         </mat-form-field>
 
+                        <mat-form-field appearance="fill">
+                            <mat-label>Rangos por DG</mat-label>
+                            <input matInput type="number" min="0" max="200" [(ngModel)]="row.rangos_por_dg" [ngModelOptions]="{standalone: true}">
+                        </mat-form-field>
+
                         <mat-form-field appearance="fill" *ngIf="getHabilidadBaseExtras(row).length > 0">
                             <mat-label>Extra</mat-label>
                             <input matInput [value]="row.extraBusqueda" (input)="row.extraBusqueda = $any($event.target).value" [matAutocomplete]="habBaseExtraAuto">

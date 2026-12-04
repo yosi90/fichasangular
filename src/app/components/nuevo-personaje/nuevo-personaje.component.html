@@ -769,6 +769,9 @@
                                             class="habilidad-rango" [class.habilidad-rango--nuevo]="esRangoNuevoHabilidad(habilidad)"
                                             [matTooltip]="getTooltipRangoHabilidad(habilidad)" matTooltipClass="tt-accent">{{habilidad.Rangos}}</span>
                                         <ng-template #sinRangosHabilidadTpl>0</ng-template>
+                                        <span *ngIf="rangosGratuitosHabilidad(habilidad) > 0" class="habilidad-rango-gratuito"
+                                            [matTooltip]="getTooltipRangosGratuitos(habilidad)" matTooltipClass="tt-accent">
+                                            +{{rangosGratuitosHabilidad(habilidad)}}</span>
                                     </td>
                                     <td class="ficha-num">{{habilidad.Rangos_varios}}</td>
                                     <td [matTooltip]="getTextoVariosHabilidad(habilidad)" matTooltipClass="tt-accent tt-multiline"

@@ -116,6 +116,8 @@ interface HabilidadBaseRow {
     uid: string;
     id_habilidad: number;
     rangos: number;
+    /** Rangos gratuitos por cada DG racial (el dragón zafiro, 1 de Trepar). */
+    rangos_por_dg: number;
     id_extra: number;
     se_considera_clasea: boolean;
     condicion: string;
@@ -1081,6 +1083,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
             .map((row) => ({
                 id_habilidad: this.entero(row.id_habilidad),
                 rangos: this.entero(row.rangos),
+                ...(this.entero(row.rangos_por_dg) > 0 ? { rangos_por_dg: this.entero(row.rangos_por_dg) } : {}),
                 id_extra: this.idExtraHabilidad(row.id_extra),
                 se_considera_clasea: row.se_considera_clasea === true,
                 // Sin condición, cuenta siempre (la API la guarda NULL).
@@ -1247,6 +1250,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
             uid: this.uid(),
             id_habilidad: this.entero(this.pick(item, 'Id_habilidad', 'id_habilidad', 'id_h', 'ih', 'Id', 'id')),
             rangos: this.entero(this.pick(item, 'Rangos', 'rangos', 'Cantidad', 'cantidad', 'r')),
+            rangos_por_dg: Math.max(0, this.entero(this.pick(item, 'Rangos_por_dg', 'rangos_por_dg'))),
             id_extra: this.entero(this.pick(item, 'Id_extra', 'id_extra', 'i_ex', 'ie'), ID_EXTRA_HABILIDAD_SIN_EXTRA),
             se_considera_clasea: toBoolean(this.pick(item, 'Se_considera_clasea', 'se_considera_clasea', 'Clasea', 'clasea', 'sc')),
             condicion: this.texto(this.pick(item, 'Condicion', 'condicion', 'c')),
@@ -1357,7 +1361,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     }
 
     private crearHabilidadBaseRow(): HabilidadBaseRow {
-        return { uid: this.uid(), id_habilidad: 0, rangos: 0, id_extra: ID_EXTRA_HABILIDAD_SIN_EXTRA, se_considera_clasea: false, condicion: '', busqueda: '', extraBusqueda: '' };
+        return { uid: this.uid(), id_habilidad: 0, rangos: 0, rangos_por_dg: 0, id_extra: ID_EXTRA_HABILIDAD_SIN_EXTRA, se_considera_clasea: false, condicion: '', busqueda: '', extraBusqueda: '' };
     }
 
     private crearHabilidadCustomRow(): HabilidadCustomRow {

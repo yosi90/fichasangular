@@ -377,6 +377,26 @@ describe('PersonajeService', () => {
         expect(textoBonosHabilidad(habilidad)).toBe('Svirfneblin +2 (solo bajo tierra)');
     });
 
+    it('mapApiDetalleToPersonaje lee los rangos gratuitos de sus rasgos aparte de los comprados, ya en el total', () => {
+        const service = crearServicio({} as any);
+        const trepar = {
+            id: 42, nombre: 'Trepar', custom: false, deClase: true, idExtra: null, extra: null, extraComodin: null,
+            caracteristica: 'Fuerza', modificadorCaracteristica: 2, rangos: 3, rangosGratuitos: 14, rangosVarios: 0, varios: null, total: 19,
+            desglose: [
+                { tipo: 'rangos', origen: 'Rangos', valor: 3 },
+                { tipo: 'rangosGratuitos', origen: 'Rangos gratuitos de Trepar (dragón zafiro)', valor: 14 },
+                { tipo: 'caracteristica', origen: 'Fuerza', valor: 2 },
+            ],
+        };
+        const habilidad = ((service as any).mapApiDetalleToPersonaje(crearDetalleApi({ habilidades: [trepar] })) as Personaje).Habilidades[0];
+
+        expect([habilidad.Rangos, habilidad.Rangos_gratuitos]).toEqual([3, 14]);
+        expect(habilidad.Bonos).toEqual([]);
+        expect(totalHabilidad(habilidad)).toBe(19);
+        // Sin el total de la API (el borrador), la misma cifra.
+        expect(totalHabilidad({ ...habilidad, Total: undefined })).toBe(19);
+    });
+
     it('mapApiDetalleToPersonaje lee las habilidades que la API completa al leer (`guardada: false`) tal cual, con su total', () => {
         const service = crearServicio({} as any);
         const habilidad = (guardada: boolean | undefined) => ({

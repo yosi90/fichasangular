@@ -143,6 +143,18 @@ describe('NuevaRacialComponent (progresión, bonificadores e ida y vuelta)', () 
         expect(component.isDirty).toBeTrue();
     });
 
+    it('los rangos gratuitos por DG de una habilidad (el dragón zafiro) van y vuelven; sin ellos, no se mandan', () => {
+        const caso = IDA_Y_VUELTA_RACIALES.find((c) => (c.get?.Habilidades?.Base ?? []).length > 0)!;
+        const get = JSON.parse(JSON.stringify(caso.get));
+        get.Habilidades.Base[0].Rangos_por_dg = 1;
+        editar(get);
+        const cuerpo = JSON.parse(JSON.stringify(caso.cuerpo));
+        cuerpo.habilidades.base[0].rangos_por_dg = 1;
+        expect((component as any).construirPayload()).toEqual(cuerpo);
+        expect(component.habilidadesBaseRows[0].rangos_por_dg).toBe(1);
+        expect((caso.cuerpo.habilidades?.base ?? []).some((h: any) => 'rangos_por_dg' in h)).toBeFalse();
+    });
+
     it('las filas nuevas van al cuerpo con lo que tienen', () => {
         component.form.patchValue({ nombre: 'Alas de prueba' });
         component.agregarProgresion();

@@ -316,7 +316,8 @@ export class FichaPersonajeService {
                 if (h.Clasea)
                     self.tryCheck(form, `clasea${habilidadIndex}`, true);
 
-                self.trySetText(form, `rangos${habilidadIndex}`, `${toNumber(h.Rangos)}`);
+                // Con los gratuitos de sus rasgos (el zafiro, Trepar): en la hoja son rangos.
+                self.trySetText(form, `rangos${habilidadIndex}`, `${toNumber(h.Rangos) + toNumber(h.Rangos_gratuitos)}`);
                 if (`${h.Extra ?? ''}`.trim() !== '' && !habilidadConExtraPorElegir(h))
                     self.trySetText(form, `extra${habilidadIndex}`, `${h.Extra ?? ''}`);
                 if (h.Rangos_varios > 0)
