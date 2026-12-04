@@ -73,6 +73,7 @@ import { TamanoService } from 'src/app/services/tamano.service';
 import { TipoCriaturaService } from 'src/app/services/tipo-criatura.service';
 import { UserService } from 'src/app/services/user.service';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
+import { CatalogosDeExtrasDeDote, opcionesDeExtraDeDote } from 'src/app/services/utils/dote-extras-soportados';
 import { claseDeLaRaza } from 'src/app/services/utils/clases-de-monstruo';
 import { dgsDeClase, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
 import { Raza } from 'src/app/interfaces/raza';
@@ -244,6 +245,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     clasesCatalogo: Clase[] = [];
     armas: NombreIdItem[] = [];
     armaduras: NombreIdItem[] = [];
+    /** Los catálogos del «Extra» de una dote de «Otorgados por nivel» que se elige de todo un catálogo (`opcionesDeExtraDeDote`). */
+    private catalogosExtrasDeDote: CatalogosDeExtrasDeDote = { armas: [], armaduras: [], escuelas: [], habilidades: [] };
     gruposArma: NombreIdItem[] = [];
     gruposArmadura: NombreIdItem[] = [];
     idiomas: NombreIdItem[] = [];
@@ -880,8 +883,17 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         return this.filtrarPorNombre(this.clasesCatalogo, this.claseOrigenBusqueda);
     }
 
+    /**
+     * Las habilidades que se pueden poner en la fila: las de su catálogo menos las que ya tiene otra fila del mismo tipo.
+     * Cada una va una sola vez en la clase (la API responde `400 habilidad_de_clase_repetida`): cada especialidad va en su
+     * propia habilidad (Saber 1 con Arcano, Saber 2 con Arquitectura e ingeniería).
+     */
     getHabilidadesFiltradas(row: ClaseHabilidadRow): HabilidadBasicaDetalle[] {
-        return this.filtrarHabilidades(this.getCatalogoHabilidades(row.tipo), row.busqueda);
+        const elegidas = new Set(this.habilidadesRows
+            .filter((otra) => otra.uid !== row.uid && otra.tipo === row.tipo && this.entero(otra.id_habilidad) > 0)
+            .map((otra) => this.entero(otra.id_habilidad)));
+        const libres = this.getCatalogoHabilidades(row.tipo).filter((item) => !elegidas.has(item.Id_habilidad));
+        return this.filtrarHabilidades(libres, row.busqueda);
     }
 
     getExtrasHabilidad(row: ClaseHabilidadRow): Array<{ Id_extra: number; Extra: string; }> {
@@ -1053,16 +1065,28 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         return this.filtrarPorNombre(this.getCatalogoRelacion(row), row.busqueda);
     }
 
+    /** Otra dote u otro especial vacía el extra: el mismo id es otra cosa en otra dote (un arma, una escuela…). */
     seleccionarRelacion(row: ClaseRelacionNivelRow, id: number): void {
         const item = this.getCatalogoRelacion(row).find((actual) => this.getId(actual) === this.entero(id));
+        const nuevo = item ? this.getId(item) : 0;
         this.relacionesRows = this.relacionesRows.map((actual) => actual.uid === row.uid
-            ? { ...actual, id: item ? this.getId(item) : 0, busqueda: item?.Nombre ?? '' }
+            ? {
+                ...actual, id: nuevo, busqueda: item?.Nombre ?? '',
+                ...(nuevo !== actual.id ? { id_extra: -1, extraBusqueda: '' } : {}),
+            }
             : actual);
     }
 
+    /**
+     * Las opciones del «Extra» de la fila: las de su especial (`Extras`) o, en una dote, los suyos (`opcionesDeExtraDeDote`:
+     * sus `Extras_disponibles` o, si se elige de todo un catálogo, las armas, armaduras, escuelas o habilidades), con el
+     * id que guarda `clases_dotes.id_extra`. Sin extra fijado, el personaje lo elige al tomarla.
+     */
     getExtrasRelacion(row: ClaseRelacionNivelRow): Array<{ Id_extra: number; Extra: string; }> {
-        if (row.tipo !== 'especial')
-            return this.extras.map((item) => ({ Id_extra: item.Id, Extra: item.Nombre }));
+        if (row.tipo !== 'especial') {
+            const dote = this.dotes.find((item) => this.getId(item) === this.entero(row.id));
+            return opcionesDeExtraDeDote(dote, this.catalogosExtrasDeDote).map((item) => ({ Id_extra: item.Id, Extra: item.Nombre }));
+        }
         const especial = this.especiales.find((item) => item.Id === this.entero(row.id));
         return (especial?.Extras ?? []).map((item) => ({ Id_extra: item.Id_extra, Extra: item.Extra }));
     }
@@ -1674,10 +1698,16 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         });
         this.armaSvc.getArmas().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.armas = this.toNombreId(items);
+            this.catalogosExtrasDeDote = { ...this.catalogosExtrasDeDote, armas: this.armas };
             this.catalogosPrerrequisito['armas'] = this.toCatalog(items, 'Id', 'Nombre');
         });
         this.armaduraSvc.getArmaduras().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.armaduras = this.toNombreId(items);
+            const escudos = new Set((items ?? []).filter((item) => item?.Es_escudo === true).map((item) => this.getId(item)));
+            this.catalogosExtrasDeDote = {
+                ...this.catalogosExtrasDeDote,
+                armaduras: this.armaduras.map((item) => ({ ...item, Es_escudo: escudos.has(item.Id) })),
+            };
             this.catalogosPrerrequisito['armaduras'] = this.toCatalog(items, 'Id', 'Nombre');
         });
         this.grupoArmaSvc.getGruposArmas().pipe(takeUntil(this.destroy$)).subscribe((items) => {
@@ -1694,6 +1724,10 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         });
         this.habilidadSvc.getHabilidades().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.habilidadesBase = this.ordenarHabilidades(items ?? []);
+            this.catalogosExtrasDeDote = {
+                ...this.catalogosExtrasDeDote,
+                habilidades: this.habilidadesBase.map((item) => ({ Id: item.Id_habilidad, Nombre: item.Nombre })),
+            };
             this.catalogosPrerrequisito['habilidades'] = this.habilidadesBase.map(opcionDeHabilidad);
         });
         // Cada fila ya es de su catálogo (`Habilidades.Base` o `.Custom` del GET, o el botón con el que se añadió): los ids
@@ -1718,6 +1752,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         });
         this.escuelaSvc.getEscuelas().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.escuelas = (items ?? []).filter((escuela) => escuela.Id > 0).sort(porNombre);
+            this.catalogosExtrasDeDote = { ...this.catalogosExtrasDeDote, escuelas: this.escuelas };
         });
         this.conjuroSvc.getConjuros().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.conjuros = this.ordenar(items ?? []);
