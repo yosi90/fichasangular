@@ -342,7 +342,7 @@ export function modeloIncarnumFicha(
     const totalFusiones = fusionesALaVez(incarnum);
     const totalVinculos = vinculosALaVez(incarnum);
     // El doble vínculo gasta dos.
-    const vinculadas = formacion ? formacion.fusiones.reduce((suma, f) => suma + [f.vinculo, f.segundoVinculo].filter(Boolean).length, 0) : 0;
+    const vinculadas = formacion ? formacion.fusiones.reduce((suma, f) => suma + vinculosDe(f).length, 0) : 0;
     return {
         datos,
         puedeMoldear: incarnum.puedeMoldear,
