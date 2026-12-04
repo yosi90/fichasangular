@@ -90,7 +90,7 @@ function cuentaComoDeRaciales(raciales: unknown, catalogo: 'raza' | 'tipo_criatu
 export interface OpcionesIdentidadPrerrequisitos {
     /** El catálogo de subtipos, con su `Incluido_en_tipo`. */
     catalogoSubtipos?: readonly SubtipoResumen[] | null;
-    /** El tipo del personaje con sus plantillas (el semidragón: dragón), además de los de sus razas. */
+    /** El tipo del personaje con sus plantillas (el semidragón: dragón), además de los de sus razas: cuenta en `tiposCriatura`. */
     tipoActual?: { Id?: unknown; Nombre?: unknown; } | null;
 }
 
@@ -115,13 +115,15 @@ export function buildIdentidadPrerrequisitos(
     const subtiposRazaEfectiva = toArray<SubtipoRef>((razaEfectiva as any)?.Subtipos);
     const subtiposRazaBase = toArray<SubtipoRef>((razaBase as any)?.Subtipos);
     const subtiposDerivados = toArray<SubtipoRef>(subtiposActuales);
+    // Con el tipo de ahora, el que le dan sus plantillas (el semidragón: dragón), como la API
+    // (`utils/niveles_sustitucion`, el tipo de la ficha).
     const tiposCriatura = dedupeClaves([
+        crearClave(opciones.tipoActual?.Id, opciones.tipoActual?.Nombre),
         crearClave(tipoRazaEfectiva?.Id, tipoRazaEfectiva?.Nombre),
         crearClave(tipoRazaBase?.Id, tipoRazaBase?.Nombre),
         ...cuentaComoDeRaciales(rasgos, 'tipo_criatura'),
     ]);
-    const subtiposPorSuTipo = subtiposQueIncluyeElTipo(opciones.catalogoSubtipos,
-        [...extraerIdsPositivos(tiposCriatura), toNumber(opciones.tipoActual?.Id)]);
+    const subtiposPorSuTipo = subtiposQueIncluyeElTipo(opciones.catalogoSubtipos, extraerIdsPositivos(tiposCriatura));
 
     return {
         razas: dedupeClaves([

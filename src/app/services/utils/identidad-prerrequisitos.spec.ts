@@ -90,5 +90,13 @@ describe('identidad-prerrequisitos', () => {
                 { catalogoSubtipos: CATALOGO, tipoActual: { Id: 7, Nombre: 'Dragón' } }).subtipos).toEqual([{ id: 3, nombre: 'Sangre dracónica' }]);
             expect(buildIdentidadPrerrequisitos(humano, null, [], null, { tipoActual: { Id: 7 } }).subtipos).toEqual([]);
         });
+
+        it('cuenta el tipo que le dan sus plantillas para un prerrequisito de tipo (el semidragón: dragón)', () => {
+            const humano = { Id: 1, Nombre: 'Humano', Tipo_criatura: { Id: 1, Nombre: 'Humanoide' }, Subtipos: [] } as any;
+            const conPlantilla = buildIdentidadPrerrequisitos(humano, null, [], null, { tipoActual: { Id: 7, Nombre: 'Dragón' } });
+            expect(extraerIdsPositivos(conPlantilla.tiposCriatura)).toEqual([7, 1]);
+            expect(existeCoincidenciaClaveEntidad(conPlantilla.tiposCriatura, 7, 'Dragón')).toBeTrue();
+            expect(extraerIdsPositivos(buildIdentidadPrerrequisitos(humano, null).tiposCriatura)).toEqual([1]);
+        });
     });
 });
