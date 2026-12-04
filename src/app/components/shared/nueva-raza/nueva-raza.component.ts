@@ -532,7 +532,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     readonly ensureMutacionPrerequisiteCatalogs = async () => undefined;
 
     readonly form = this.fb.group({
-        nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(30)]],
+        nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(50)]],
         descripcion: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(5000)]],
         ataques_naturales: [TEXTO_SIN_ESPECIFICAR, [this.textoOpcionalValidator(1000)]],
         espacio: [5, [Validators.required, Validators.min(0), Validators.max(40)]],

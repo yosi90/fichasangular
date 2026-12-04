@@ -1,6 +1,14 @@
-import { leerTipoPersonaje, leerTipoYNivelPersonaje, nombreTipoPersonaje, textoNivelPersonaje, textoVd, tituloNuevoPersonaje } from './tipo-personaje';
+import { leerTipoPersonaje, leerTipoYNivelPersonaje, motivoRazaSoloPnj, nombreTipoPersonaje, textoNivelPersonaje, textoVd, tituloNuevoPersonaje } from './tipo-personaje';
 
 describe('tipo-personaje', () => {
+    it('una raza solo de PNJ no la toma un PJ (ni sin tipo); un PNJ, sí (fase 5, tanda 3a)', () => {
+        expect(motivoRazaSoloPnj({ Solo_pnj: true }, 'pj')).toContain('raza de PNJ');
+        expect(motivoRazaSoloPnj({ Solo_pnj: true }, null)).toContain('raza de PNJ');
+        expect(motivoRazaSoloPnj({ Solo_pnj: true }, 'pnj')).toBeNull();
+        expect(motivoRazaSoloPnj({ Solo_pnj: false }, 'pj')).toBeNull();
+        expect(motivoRazaSoloPnj(null, 'pj')).toBeNull();
+    });
+
     it('lee el tipo del contrato y descarta lo demás', () => {
         expect(leerTipoPersonaje('pnj')).toBe('pnj');
         expect(leerTipoPersonaje(' PJ ')).toBe('pj');

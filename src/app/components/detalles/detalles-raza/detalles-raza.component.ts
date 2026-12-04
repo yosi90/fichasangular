@@ -280,7 +280,13 @@ export class DetallesRazaComponent {
         return !!this.navegacion;
     }
 
-    private abrirReferencia(tipo: 'conjuro' | 'clase', ref: Id_nombre): void {
+    /** El monstruo del que sale la raza (fase 5, tanda 3a), en su pestaña. */
+    abrirDetalleMonstruo(): void {
+        if (this.raza?.Monstruo)
+            this.abrirReferencia('monstruo', this.raza.Monstruo);
+    }
+
+    private abrirReferencia(tipo: 'conjuro' | 'clase' | 'monstruo', ref: Id_nombre): void {
         const id = Number(ref?.Id);
         if (!this.navegacion || !Number.isFinite(id) || id <= 0)
             return;
@@ -464,7 +470,16 @@ export class DetallesRazaComponent {
             ? { ...dato, detalle: `de ${this.edadCifras}` }
             : dato;
         return [
-            deEdad({ etiqueta: 'Ajuste de nivel', valor: tieneNumeroVisible(r?.Ajuste_nivel) ? `+${r.Ajuste_nivel}` : null }),
+            // La raza de un monstruo sin ajuste de nivel (fase 5, tanda 3a): solo la toma un PNJ (`400 raza_solo_pnj`).
+            r?.Solo_pnj
+                ? { etiqueta: 'Ajuste de nivel', valor: 'Solo PNJ', ayuda: 'Su monstruo no tiene ajuste de nivel: solo la toma un PNJ' }
+                : deEdad({ etiqueta: 'Ajuste de nivel', valor: tieneNumeroVisible(r?.Ajuste_nivel) ? `+${r.Ajuste_nivel}` : null }),
+            {
+                etiqueta: 'Monstruo',
+                valor: r?.Monstruo?.Nombre || null,
+                ayuda: r?.Monstruo ? 'La raza sale de este monstruo: sus rasgos y sus DG raciales' : null,
+                alPulsar: r?.Monstruo && this.navegacion ? () => this.abrirDetalleMonstruo() : undefined,
+            },
             this.datoClasesPredilectas(),
             {
                 etiqueta: 'Multiclase libre',

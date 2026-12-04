@@ -139,6 +139,18 @@ describe('DetallesRazaComponent', () => {
         expect(valor('Correr')).toBe("30'");
     });
 
+    it('la raza de un monstruo: «Solo PNJ» en el ajuste y su monstruo enlazado (fase 5, tanda 3a)', () => {
+        pintar({ Ajuste_nivel: 0, Solo_pnj: true, Monstruo: { Id: 4299, Nombre: 'Saga marina' } });
+        expect(valor('Ajuste de nivel')).toBe('Solo PNJ');
+        enlace('Saga marina').click();
+        expect(navegacion.abrir).toHaveBeenCalledWith({
+            clase: 'referencia-manual', referencia: { tipo: 'monstruo', id: 4299, nombre: 'Saga marina', manualId: 0 },
+        });
+        pintar({ Ajuste_nivel: 2, Solo_pnj: false, Monstruo: null });
+        expect(valor('Ajuste de nivel')).toBe('+2');
+        expect(etiquetasDatos()).not.toContain('Monstruo');
+    });
+
     it('la clase predilecta en minúscula se enseña con la primera letra en mayúscula', () => {
         pintar({ Clase_predilecta: 'explorador', Ajuste_nivel: 2, Armadura_natural: 1, Varios_armadura: -1 });
         expect(valor('Clase predilecta')).toBe('Explorador');

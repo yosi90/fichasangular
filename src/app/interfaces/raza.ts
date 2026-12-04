@@ -379,6 +379,13 @@ export interface Raza {
     Vd_mod_clases_pnj?: number | null;
     Clases_asociadas?: Id_nombre[];
     /**
+     * La raza de un monstruo sin ajuste de nivel («—», «(allegado)», los libros de 3.0): un PJ no la toma (la API responde
+     * `400 raza_solo_pnj`); un PNJ, sí (fase 5, tanda 3a; catalogos.md, «La raza de PNJ de un monstruo»).
+     */
+    Solo_pnj?: boolean;
+    /** El monstruo del que sale la raza; `null` si no sale de ninguno. */
+    Monstruo?: Id_nombre | null;
+    /**
      * Las armas naturales como dato (`Ataques_naturales` es su descripción). Resuelta a una edad, las de esa edad. Las
      * cuenta la creación para el prerrequisito `armas_naturales` de las dotes (`contarArmasNaturales`).
      */
