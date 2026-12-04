@@ -21,6 +21,7 @@ import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from 'src/app/services/utils/habilidad-e
 import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
 import { HABILIDAD } from "src/app/services/utils/nombres-de-catalogo";
 import { porNombre } from "src/app/services/utils/orden-texto";
+import { velocidadDeHabilidad } from "src/app/services/utils/habilidades-velocidad";
 
 function toArray<T = any>(value: any): T[] {
     if (Array.isArray(value))
@@ -57,6 +58,8 @@ export function normalizeHabilidadBasica(raw: any): HabilidadBasicaDetalle {
         Extras: toArray(raw?.Extras).map(normalizeExtra),
         Penalizador_armadura: toNumber(raw?.Penalizador_armadura),
         Modificador_tamano: toBoolean(raw?.Modificador_tamano),
+        Velocidad: velocidadDeHabilidad(raw?.Velocidad),
+        Bonificador_velocidad: toNumber(raw?.Bonificador_velocidad),
         Sinergias: toArray(raw?.Sinergias).map(normalizeSinergia),
     };
 }
