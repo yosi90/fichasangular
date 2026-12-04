@@ -2737,11 +2737,8 @@ export class NuevoPersonajeComponent {
 
         this.restaurarChatTrasModalCaracteristicas();
 
-        this.nuevoPSvc.registrarAumentosPendientesPorProgresion('Progresion inicial por DGs raciales');
-        const aumentosCompletados = await this.abrirSelectorAumentosCaracteristica();
-        if (!aumentosCompletados)
-            return;
-
+        // Los DG raciales no dan aumentos de característica: ya están en las puntuaciones de la raza (Manual de monstruos,
+        // pág. 290). Los que tocan cada 4 DG totales llegan con las plantillas y los niveles de clase.
         this.recalcularOficialidad();
         this.recalcularPlantillasVisibles();
         this.recalcularClasesVisibles();

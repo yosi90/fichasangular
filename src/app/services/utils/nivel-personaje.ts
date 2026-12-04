@@ -69,6 +69,17 @@ export function dgsTotales(partes: PartesNivelPersonaje): number {
     return Math.max(0, toInt(partes.nivelesClase) + Math.max(0, toInt(partes.dgsRaza)) + Math.max(0, toInt(partes.dgsPlantillas)));
 }
 
+/**
+ * Los aumentos de característica de la progresión (+1 cada 4 DG totales) que le tocan al personaje: los de sus DG totales
+ * menos los que ya alcanzó con sus DG raciales, que ya están en las puntuaciones de la raza (*Manual de monstruos*,
+ * pág. 290: «no obtienen incrementos… por los niveles "ya alcanzados" con sus DG raciales»). El ogro (4 DG) no gana
+ * ninguno al crearlo; con guerrero 4 (8 DG), uno. Vale también para las razas por edades, cuyas tablas lo incluyen todo.
+ */
+export function aumentosCaracteristicaPorProgresion(partes: PartesNivelPersonaje): number {
+    const yaAlcanzados = Math.floor(Math.max(0, toInt(partes.dgsRaza)) / 4);
+    return Math.max(0, Math.floor(dgsTotales(partes) / 4) - yaAlcanzados);
+}
+
 /** DG totales + ajuste de nivel de la raza, de las plantillas y de los subtipos. */
 export function nivelEfectivoPersonaje(partes: PartesNivelPersonaje): number {
     return Math.max(0, dgsTotales(partes) + toInt(partes.ajusteRaza) + toInt(partes.ajustePlantillas) + toInt(partes.ajusteSubtipos));

@@ -3381,11 +3381,11 @@ describe('NuevoPersonajeService (clases)', () => {
         expect(service.registrarDotesPendientesPorProgresion('Guerrero nivel 1').length).toBe(1);
     });
 
-    it('DGs raciales 4/8/12 generan 1/2/3 aumentos por progresion', () => {
+    it('los DG raciales ya alcanzados (4/8/12) no dan aumentos: ya están en la raza (MM, pág. 290)', () => {
         const casos = [
-            { dgs: 4, esperado: 1 },
-            { dgs: 8, esperado: 2 },
-            { dgs: 12, esperado: 3 },
+            { dgs: 4, esperado: 0 },
+            { dgs: 8, esperado: 0 },
+            { dgs: 12, esperado: 0 },
         ];
 
         casos.forEach(({ dgs, esperado }) => {
@@ -3406,6 +3406,56 @@ describe('NuevoPersonajeService (clases)', () => {
             expect(creados.length).withContext(`DGs ${dgs}`).toBe(esperado);
             expect(service.getAumentosCaracteristicaPendientes().length).withContext(`DGs ${dgs}`).toBe(esperado);
         });
+    });
+
+    it('el ogro (4 DG raciales) no gana aumento al crearlo; con guerrero 4 (8 DG totales), uno', () => {
+        const tipo = crearTipoBase();
+        const raza = crearRazaBase(tipo);
+        raza.Nombre = 'Ogro';
+        raza.Dgs_adicionales.Cantidad = 4;
+        service.seleccionarRaza(raza);
+        service.aplicarCaracteristicasGeneradas({
+            Fuerza: 14,
+            Destreza: 12,
+            Constitucion: 13,
+            Inteligencia: 10,
+            Sabiduria: 11,
+            Carisma: 9,
+        });
+
+        // El guerrero de prueba, con su tabla hasta el 4.º nivel.
+        const guerrero = crearClaseBase({
+            Desglose_niveles: [1, 2, 3, 4].map((nivel) => ({ ...claseBase.Desglose_niveles[0], Nivel: nivel })),
+        });
+        expect(service.registrarAumentosPendientesPorProgresion('Inicio').length).toBe(0);
+        [1, 2, 3].forEach((nivel) => {
+            service.aplicarSiguienteNivelClase(guerrero);
+            expect(service.registrarAumentosPendientesPorProgresion(`Guerrero nivel ${nivel}`).length)
+                .withContext(`guerrero ${nivel} (${4 + nivel} DG)`).toBe(0);
+        });
+        service.aplicarSiguienteNivelClase(guerrero);
+        expect(service.registrarAumentosPendientesPorProgresion('Guerrero nivel 4').length).toBe(1);
+        expect(service.getAumentosCaracteristicaPendientes().length).toBe(1);
+    });
+
+    it('con 6 DG raciales, el aumento llega a los 8 DG totales (el minotauro bárbaro 2, MM pág. 291)', () => {
+        const tipo = crearTipoBase();
+        const raza = crearRazaBase(tipo);
+        raza.Dgs_adicionales.Cantidad = 6;
+        service.seleccionarRaza(raza);
+        service.aplicarCaracteristicasGeneradas({
+            Fuerza: 14,
+            Destreza: 12,
+            Constitucion: 13,
+            Inteligencia: 10,
+            Sabiduria: 11,
+            Carisma: 9,
+        });
+
+        service.aplicarSiguienteNivelClase(claseBase);
+        expect(service.registrarAumentosPendientesPorProgresion('Bárbaro nivel 1').length).toBe(0);
+        service.aplicarSiguienteNivelClase(claseBase);
+        expect(service.registrarAumentosPendientesPorProgresion('Bárbaro nivel 2').length).toBe(1);
     });
 
     it('DGs raciales 2 y dos niveles de clase generan aumento al cruzar 4', () => {
