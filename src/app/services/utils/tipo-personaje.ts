@@ -29,6 +29,23 @@ export function motivoRazaSoloPnj(raza: { Solo_pnj?: boolean; } | null | undefin
         : null;
 }
 
+/**
+ * Su PNJ lo crea solo el máster, en una campaña que dirija (fase 5, tanda 3b; propietario, 2026-12-04). La API: sin
+ * campaña, `400 raza_solo_pnj_sin_campana`; en una que no dirige, `403 pnj_solo_master`.
+ */
+export const MOTIVO_RAZA_SOLO_PNJ_CAMPANA = 'Un PNJ de una raza de PNJ solo se crea en una campaña que dirijas.';
+
+/**
+ * En el paso Raza, por qué un PNJ no puede tomar una raza solo de PNJ: quien crea no dirige ninguna campaña
+ * (`dirigeAlguna` en `false`; sin saberlo aún, `null`, no se bloquea: lo mira Básicos). Un PJ, `motivoRazaSoloPnj`.
+ */
+export function motivoRazaSoloPnjSinCampana(raza: { Solo_pnj?: boolean; } | null | undefined, tipo: TipoPersonaje | null | undefined,
+    dirigeAlguna: boolean | null): string | null {
+    return raza?.Solo_pnj === true && esPnj(tipo) && dirigeAlguna === false
+        ? `${MOTIVO_RAZA_SOLO_PNJ_CAMPANA} No diriges ninguna.`
+        : null;
+}
+
 /** «Personaje jugador» o «PNJ». */
 export function nombreTipoPersonaje(tipo: TipoPersonaje | null | undefined): string {
     return esPnj(tipo) ? 'PNJ' : 'Personaje jugador';

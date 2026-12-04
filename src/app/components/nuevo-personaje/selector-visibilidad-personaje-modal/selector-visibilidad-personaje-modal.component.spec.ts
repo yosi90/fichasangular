@@ -61,4 +61,16 @@ describe('SelectorVisibilidadPersonajeModalComponent', () => {
         component.onConfirmar();
         expect(confirmarSpy).toHaveBeenCalledWith(false);
     });
+
+    it('en una campaña, «visible» es para sus jugadores (fase 5, tanda 3b)', () => {
+        const component = new SelectorVisibilidadPersonajeModalComponent();
+        expect(component.textoVisible).toBe('Todo el mundo');
+        component.soloPrivado = true;
+        expect(component.subtitulo).toContain('sin campaña nace privado');
+
+        component.soloPrivado = false;
+        component.enCampana = true;
+        expect(component.textoVisible).toBe('Los jugadores de la campaña');
+        expect(component.subtitulo).toContain('jugadores de la campaña');
+    });
 });

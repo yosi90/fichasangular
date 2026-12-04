@@ -55,7 +55,7 @@
             <ng-container *ngIf="mostrarControlVisibilidad">
                 <mat-slide-toggle class="personaje-interruptor" [checked]="personajeVisiblePublicamente" [disabled]="actualizandoEstadoPersonaje"
                     (change)="actualizarVisibilidad($event.checked)">
-                    {{personajeVisiblePublicamente ? 'Visible para todos' : 'Visible solo para el creador'}}
+                    {{textoVisibilidad}}
                 </mat-slide-toggle>
                 <mat-slide-toggle class="personaje-interruptor" [checked]="personajeArchivado" [disabled]="actualizandoEstadoPersonaje"
                     (change)="actualizarArchivado($event.checked)">

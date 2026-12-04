@@ -1,6 +1,7 @@
 import type { NombresDeLaMascota } from './utils/mascota-al-dia';
 import type { LoQueLeFaltaAlCompanero } from './utils/completar-companero';
 import { Injectable } from '@angular/core';
+import { Observable, Subject } from 'rxjs';
 import { AptitudSortilega } from '../interfaces/aptitud-sortilega';
 import { CARACTERISTICAS, Caracteristica } from '../interfaces/caracteristica';
 import { Clase, ClaseAumentoLanzador, ClaseConjuroRef, ClaseDoteNivel, ClaseEscuelaEspecialista, ClaseEspecialNivel, ClaseNivelDetalle, SustitucionDetalle, SustitucionEspecialNivel } from '../interfaces/clase';
@@ -1357,11 +1358,21 @@ export function nivelesDeDominioDelConjuro(conjuro: Conjuro): NivelListaConjuro[
     }));
 }
 
+/** «Crear PNJ con clases» del detalle de un monstruo (fase 5, tanda 3b): la raza enlazada con la que empieza el PNJ. */
+export interface InicioPnjDeRaza {
+    idRaza: number;
+    nombre: string;
+}
+
 @Injectable({
     providedIn: 'root'
 })
 export class NuevoPersonajeService {
     private visibilidadPorDefectoPersonajes = false;
+    private inicioPedido: InicioPnjDeRaza | null = null;
+    private readonly iniciosPedidosSubject = new Subject<void>();
+    /** Avisa a «Nuevo personaje» ya abierto de un inicio pedido (`pedirInicioPnjDeRaza`). */
+    readonly iniciosPedidos$: Observable<void> = this.iniciosPedidosSubject.asObservable();
     private personajeCreacion: Personaje = this.crearPersonajeBase();
     private razaSeleccionada: Raza | null = null;
     private razaBaseSeleccionadaCompleta: Raza | null = null;
@@ -1901,6 +1912,26 @@ export class NuevoPersonajeService {
 
     resetearCreacionNuevoPersonaje(): void {
         this.reiniciar();
+    }
+
+    /**
+     * Que «Nuevo personaje» empiece un PNJ con esa raza (fase 5, tanda 3b): lo toma al abrirse o, si ya está abierto, al
+     * recibir el aviso (`iniciosPedidos$`).
+     */
+    pedirInicioPnjDeRaza(inicio: InicioPnjDeRaza): void {
+        this.inicioPedido = { idRaza: inicio.idRaza, nombre: inicio.nombre };
+        this.iniciosPedidosSubject.next();
+    }
+
+    get hayInicioPedido(): boolean {
+        return this.inicioPedido !== null;
+    }
+
+    /** El inicio pedido, una sola vez (después, `null`). */
+    tomarInicioPedido(): InicioPnjDeRaza | null {
+        const inicio = this.inicioPedido;
+        this.inicioPedido = null;
+        return inicio;
     }
 
     /** PJ o PNJ; `null` hasta que se elige, lo primero de la creación. */

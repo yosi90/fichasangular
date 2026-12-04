@@ -1,6 +1,7 @@
 import { Component, Injector, OnDestroy, Type } from '@angular/core';
 import { Subscription, combineLatest } from 'rxjs';
 import { MarcoMovilService } from 'src/app/services/marco-movil.service';
+import { InicioPnjDeRaza, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { TemaWebService } from 'src/app/services/tema-web/tema-web.service';
 import { MenuLateral } from 'src/app/services/tema-web/temas-web';
 import { UserService } from 'src/app/services/user.service';
@@ -37,6 +38,7 @@ export class ContPrincipalComponent implements OnDestroy {
         private usrService: UserService,
         tema: TemaWebService,
         injector: Injector,
+        private nuevoPSvc?: NuevoPersonajeService,
     ) {
         const acciones: AccionesDelMenu = {
             nuevoPersonaje: () => this.solicitarNuevoPersonaje(),
@@ -65,11 +67,16 @@ export class ContPrincipalComponent implements OnDestroy {
     }
 
     /**
-     * «Nuevo personaje» del menú por catálogo o de la pestaña «Personajes»: la sesión, el permiso y las normas, como el
-     * botón del menú de siempre (`pedirNuevoPersonaje`).
+     * «Nuevo personaje» del menú por catálogo, de la pestaña «Personajes» o, con un `inicio`, «Crear PNJ con clases» del
+     * detalle de un monstruo (fase 5, tanda 3b): la sesión, el permiso y las normas, como el botón del menú de siempre
+     * (`pedirNuevoPersonaje`); el inicio, solo si se abre.
      */
-    solicitarNuevoPersonaje(): void {
-        pedirNuevoPersonaje(this.usrService, () => this.AbrirNuevoPersonaje());
+    solicitarNuevoPersonaje(inicio?: InicioPnjDeRaza | null): void {
+        pedirNuevoPersonaje(this.usrService, () => {
+            if (inicio)
+                this.nuevoPSvc?.pedirInicioPnjDeRaza(inicio);
+            this.AbrirNuevoPersonaje();
+        });
     }
 
     AbrirNuevoPersonaje() {

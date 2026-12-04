@@ -8,7 +8,9 @@ import { RacialDetalle } from 'src/app/interfaces/racial';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { UserService } from 'src/app/services/user.service';
 import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
-import { DetallesMonstruoComponent, textoAvance } from './detalles-monstruo.component';
+import { CampanaService } from 'src/app/services/campana.service';
+import { of } from 'rxjs';
+import { DetallesMonstruoComponent, puedeTomarClasesConSuRaza, textoAvance } from './detalles-monstruo.component';
 import { lectorFicha, limpio } from 'src/testing/ficha-detalle';
 
 function crearMonstruoMock(partial?: Partial<MonstruoDetalle>): MonstruoDetalle {
@@ -100,11 +102,13 @@ describe('DetallesMonstruoComponent', () => {
         return dts.map((dt, i) => [dt, dds[i]]);
     };
 
-    let usuario: { can: jasmine.Spy };
+    let usuario: { can: jasmine.Spy; IsLoggedIn?: boolean; };
     let navegacion: { abrir: jasmine.Spy };
+    let campanas: { CampaignRole: string; }[];
 
     beforeEach(async () => {
         navegacion = { abrir: jasmine.createSpy('abrir') };
+        campanas = [];
         manualNavSpy = jasmine.createSpyObj<ManualDetalleNavigationService>('ManualDetalleNavigationService', ['abrirDetalleManual']);
         usuario = { can: jasmine.createSpy('can').and.returnValue(false) };
 
@@ -114,6 +118,7 @@ describe('DetallesMonstruoComponent', () => {
                 { provide: ManualDetalleNavigationService, useValue: manualNavSpy },
                 { provide: UserService, useValue: usuario },
                 { provide: NavegacionRolService, useValue: navegacion },
+                { provide: CampanaService, useValue: { getListCampanas: () => Promise.resolve(of(campanas)) } },
             ],
             schemas: [NO_ERRORS_SCHEMA],
         }).compileComponents();
@@ -133,6 +138,47 @@ describe('DetallesMonstruoComponent', () => {
         enlace('Saga marina (solo PNJ)').click();
         expect(navegacion.abrir).toHaveBeenCalledWith({
             clase: 'referencia-manual', referencia: { tipo: 'raza', id: 500, nombre: 'Saga marina', manualId: 0 },
+        });
+    });
+
+    describe('«Crear PNJ con clases» (fase 5, tanda 3b)', () => {
+        const conRaza = (inteligencia: number | null): MonstruoDetalle => ({
+            ...crearMonstruoMock(), Nombre: 'Hombre lagarto', Raza: { Id: 77, Nombre: 'Hombre lagarto', Solo_pnj: false },
+            Caracteristicas: { ...crearMonstruoMock().Caracteristicas, Inteligencia: inteligencia },
+        } as MonstruoDetalle);
+        const boton = (): HTMLButtonElement | undefined => Array.from(elemento().querySelectorAll('button'))
+            .find((b) => limpio(b).includes('Crear PNJ con clases')) as HTMLButtonElement | undefined;
+
+        async function abrir(monstruo: MonstruoDetalle, dirige: boolean): Promise<jasmine.Spy> {
+            usuario.IsLoggedIn = true;
+            usuario.can.and.callFake((recurso: string, accion: string) => recurso === 'personajes' && accion === 'create');
+            campanas = [{ CampaignRole: dirige ? 'master' : 'jugador' }];
+            const emitido = jasmine.createSpy('crearPnj');
+            component.crearPnj.subscribe(emitido);
+            component.monstruo = monstruo;
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+            return emitido;
+        }
+
+        it('lo ve quien dirige alguna campaña y abre el PNJ del monstruo', async () => {
+            const monstruo = conRaza(10);
+            const emitido = await abrir(monstruo, true);
+            boton()!.click();
+            expect(emitido).toHaveBeenCalledWith(monstruo);
+        });
+
+        it('no lo ve quien no dirige ninguna', async () => {
+            await abrir(conRaza(10), false);
+            expect(boton()).toBeUndefined();
+        });
+
+        it('solo con su raza enlazada y con Inteligencia 3 o más', () => {
+            expect(puedeTomarClasesConSuRaza(conRaza(3))).toBeTrue();
+            expect(puedeTomarClasesConSuRaza(conRaza(2))).toBeFalse();
+            expect(puedeTomarClasesConSuRaza(conRaza(null))).toBeFalse();
+            expect(puedeTomarClasesConSuRaza({ ...conRaza(10), Raza: null })).toBeFalse();
         });
     });
 

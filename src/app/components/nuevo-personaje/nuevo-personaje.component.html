@@ -21,14 +21,15 @@
                     <div creacionTarea class="paso-raza">
                         <app-listado-razas [homebrewSeleccionado]="homebrewForzado ? true : undefined"
                             [homebrewBloqueado]="homebrewForzado" [vistaPrevia]="true" [razaAbiertaId]="razaMirada?.Id ?? null"
-                            [ocultarSoloPnj]="!esPnjCreacion" (razaDetalles)="mirarRaza($event)">
+                            [ocultarSoloPnj]="ocultarRazasSoloPnj" (razaDetalles)="mirarRaza($event)">
                         </app-listado-razas>
                     </div>
                     <div creacionLateral class="paso-lateral">
                         <app-creacion-vista-previa *ngIf="razaMirada as raza" titulo="La raza que miras" [clave]="raza.Id"
                             (cerrar)="cerrarRazaMirada()">
                             <p class="creacion-aviso paso-raza__aviso" *ngIf="esPnjCreacion">Un PNJ no sigue la política de creación de la
-                                campaña, se mide por su VD y nace privado.</p>
+                                campaña, se mide por su VD y tus jugadores solo lo ven si tú quieres.<ng-container
+                                    *ngIf="raza.Solo_pnj"> Con esta raza, solo en una campaña que dirijas.</ng-container></p>
                             <p class="creacion-aviso paso-raza__aviso" *ngIf="avisoClaseDeMonstruoRazaMirada as aviso">{{aviso}}</p>
                             <app-creacion-edad *ngIf="razaMiradaPorEdades" [opciones]="opcionesEdadMirada" [idPaso]="pasoEdadMiradoId"
                                 [pnj]="esPnjCreacion" [permitirSaltar]="puedeElegirEdadSinAjusteIgualmente"
@@ -1141,7 +1142,7 @@
 
     <ng-container *ngIf="modalSelectorVisibilidadAbierto">
         <app-selector-visibilidad-personaje-modal [seleccionInicial]="selectorVisibilidadValorInicial"
-            [soloPrivado]="esPnjCreacion" [bloqueado]="finalizacionEnCurso" (confirmar)="onConfirmarSelectorVisibilidad($event)"
+            [soloPrivado]="esPnjCreacion && !creaEnCampana" [enCampana]="creaEnCampana" [bloqueado]="finalizacionEnCurso" (confirmar)="onConfirmarSelectorVisibilidad($event)"
             (cerrar)="onCerrarSelectorVisibilidad()">
         </app-selector-visibilidad-personaje-modal>
     </ng-container>

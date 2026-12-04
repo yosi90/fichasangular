@@ -622,6 +622,16 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
         return toBoolean(this.pj?.visible_otros_usuarios);
     }
 
+    /**
+     * El interruptor de la visibilidad: en una campaña, «visible» es para sus jugadores (así el máster les enseña o les
+     * esconde un PNJ; fase 5, tanda 3b); sin campaña, para todos.
+     */
+    get textoVisibilidad(): string {
+        if (!this.personajeVisiblePublicamente)
+            return 'Visible solo para el creador';
+        return toNumber(this.pj?.IdCampana) > 0 ? 'Visible para la campaña' : 'Visible para todos';
+    }
+
     get personajeArchivado(): boolean {
         return toBoolean(this.pj?.Archivado);
     }

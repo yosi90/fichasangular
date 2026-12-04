@@ -1,4 +1,7 @@
-import { leerTipoPersonaje, leerTipoYNivelPersonaje, motivoRazaSoloPnj, nombreTipoPersonaje, textoNivelPersonaje, textoVd, tituloNuevoPersonaje } from './tipo-personaje';
+import {
+    leerTipoPersonaje, leerTipoYNivelPersonaje, motivoRazaSoloPnj, motivoRazaSoloPnjSinCampana, nombreTipoPersonaje, textoNivelPersonaje, textoVd,
+    tituloNuevoPersonaje
+} from './tipo-personaje';
 
 describe('tipo-personaje', () => {
     it('una raza solo de PNJ no la toma un PJ (ni sin tipo); un PNJ, sí (fase 5, tanda 3a)', () => {
@@ -7,6 +10,16 @@ describe('tipo-personaje', () => {
         expect(motivoRazaSoloPnj({ Solo_pnj: true }, 'pnj')).toBeNull();
         expect(motivoRazaSoloPnj({ Solo_pnj: false }, 'pj')).toBeNull();
         expect(motivoRazaSoloPnj(null, 'pj')).toBeNull();
+    });
+
+    it('el PNJ de una raza solo de PNJ, solo para quien dirige alguna campaña (fase 5, tanda 3b)', () => {
+        expect(motivoRazaSoloPnjSinCampana({ Solo_pnj: true }, 'pnj', false)).toContain('campaña que dirijas');
+        // Sin saber aún sus campañas, no se bloquea (lo mira Básicos).
+        expect(motivoRazaSoloPnjSinCampana({ Solo_pnj: true }, 'pnj', null)).toBeNull();
+        expect(motivoRazaSoloPnjSinCampana({ Solo_pnj: true }, 'pnj', true)).toBeNull();
+        // Un PJ ya lo dice `motivoRazaSoloPnj`; otra raza, nada.
+        expect(motivoRazaSoloPnjSinCampana({ Solo_pnj: true }, 'pj', false)).toBeNull();
+        expect(motivoRazaSoloPnjSinCampana({ Solo_pnj: false }, 'pnj', false)).toBeNull();
     });
 
     it('lee el tipo del contrato y descarta lo demás', () => {

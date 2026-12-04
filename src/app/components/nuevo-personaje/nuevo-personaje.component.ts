@@ -160,7 +160,9 @@ import {
     ContextoEdad, MOTIVO_PJ_SIN_CLASE, nombreEdadEnFrase, OpcionCategoriaEdad, OpcionPasoEdad, opcionesEdad, pasoEdadInicial,
     puedeQuedarseSinClases, rangoEdadPaso, razaConEdad, razaPorEdades, textoRangoEdad
 } from 'src/app/services/utils/razas-por-edades';
-import { esPnj, motivoRazaSoloPnj, TipoPersonaje, tituloNuevoPersonaje } from 'src/app/services/utils/tipo-personaje';
+import {
+    esPnj, MOTIVO_RAZA_SOLO_PNJ_CAMPANA, motivoRazaSoloPnj, motivoRazaSoloPnjSinCampana, TipoPersonaje, tituloNuevoPersonaje
+} from 'src/app/services/utils/tipo-personaje';
 import { codigoDeError, mensajeDeError } from 'src/app/services/utils/error-api';
 import { PasoEdadRaza } from 'src/app/interfaces/raza';
 import { normalizarTexto, primerEntero, toInt, toNumber, toPositiveInt } from 'src/app/services/utils/normalizacion';
@@ -701,6 +703,7 @@ export class NuevoPersonajeComponent {
         };
     selectedInternalTabIndex = 0;
     private campanasSub?: Subscription;
+    private iniciosSub?: Subscription;
     private plantillasSub?: Subscription;
     private ventajasSub?: Subscription;
     private desventajasSub?: Subscription;
@@ -1189,7 +1192,7 @@ export class NuevoPersonajeComponent {
 
     /** La raza que elige el botón del pie: en una raza por edades, la resuelta a un paso que puede elegir. */
     get razaParaElegir(): Raza | null {
-        if (!this.razaMirada || motivoRazaSoloPnj(this.razaMirada, this.tipoPersonajeCreacion))
+        if (!this.razaMirada || this.motivoRazaSoloPnjMirada)
             return null;
         if (!this.razaMiradaPorEdades)
             return this.razaMirada;
@@ -1256,7 +1259,7 @@ export class NuevoPersonajeComponent {
     get notaPieRaza(): { texto: string; aviso: boolean; } {
         if (!this.razaMirada)
             return { texto: 'Pulsa una raza para verla a la derecha antes de elegirla.', aviso: false };
-        const soloPnj = motivoRazaSoloPnj(this.razaMirada, this.tipoPersonajeCreacion);
+        const soloPnj = this.motivoRazaSoloPnjMirada;
         if (soloPnj)
             return { texto: soloPnj, aviso: true };
         if (this.razaMiradaPorEdades) {
@@ -1279,6 +1282,27 @@ export class NuevoPersonajeComponent {
                 : { texto: 'Las edades sin ajuste de nivel solo se eligen creando un PNJ.', aviso: false };
         }
         return { texto: 'Elígela con «Elegir y continuar». Un paso hecho no se puede deshacer.', aviso: false };
+    }
+
+    /**
+     * Por qué no puede tomar la raza que mira si es solo de PNJ: un PJ, nunca; un PNJ, si no dirige ninguna campaña (fase
+     * 5, tanda 3b). `null` si puede.
+     */
+    get motivoRazaSoloPnjMirada(): string | null {
+        return motivoRazaSoloPnj(this.razaMirada, this.tipoPersonajeCreacion)
+            ?? motivoRazaSoloPnjSinCampana(this.razaMirada, this.tipoPersonajeCreacion, this.dirigeAlgunaCampana);
+    }
+
+    /** Si dirige alguna campaña; `null` mientras se cargan. */
+    get dirigeAlgunaCampana(): boolean | null {
+        if (this.campanasLoading)
+            return null;
+        return this.Campanas.some((campana) => campana?.CampaignRole === 'master');
+    }
+
+    /** El listado de razas esconde las solo de PNJ (siguen buscables) a un PJ y al PNJ de quien no dirige ninguna campaña. */
+    get ocultarRazasSoloPnj(): boolean {
+        return !this.esPnjCreacion || this.dirigeAlgunaCampana === false;
     }
 
     /** «Elegir y continuar»; una raza homebrew, tras confirmarlo (elegir raza empieza la ficha: no hay homebrew de antes). */
@@ -1346,6 +1370,7 @@ export class NuevoPersonajeComponent {
         this.nuevoPSvc.persistirBorradorLocalAhora();
         this.nuevoPSvc.desactivarPersistenciaBorradorLocal();
         this.campanasSub?.unsubscribe();
+        this.iniciosSub?.unsubscribe();
         this.plantillasSub?.unsubscribe();
         this.ventajasSub?.unsubscribe();
         this.desventajasSub?.unsubscribe();
@@ -1419,6 +1444,55 @@ export class NuevoPersonajeComponent {
         this.cargarCatalogosIncarnum();
         if (uid.length > 0)
             this.nuevoPSvc.activarPersistenciaBorradorLocal(uid);
+        // «Crear PNJ con clases» del detalle de un monstruo: al abrirse y, ya abierta, cada vez que se pida.
+        this.iniciosSub = this.nuevoPSvc.iniciosPedidos$.subscribe(() => void this.atenderInicioPedido());
+        void this.atenderInicioPedido();
+    }
+
+    /**
+     * «Crear PNJ con clases» (fase 5, tanda 3b): un PNJ con la raza enlazada al monstruo ya elegida, y la campaña por
+     * elegir en Básicos (si solo dirige una, puesta). Con otra creación ya empezada (la raza elegida), no la pisa: lo dice.
+     */
+    private async atenderInicioPedido(): Promise<void> {
+        const inicio = this.nuevoPSvc.tomarInicioPedido();
+        if (!inicio)
+            return;
+        if (this.razaElegida) {
+            await Swal.fire({
+                icon: 'info',
+                title: 'Ya estás creando un personaje',
+                text: `Termínalo o cierra su pestaña antes de crear el PNJ de ${inicio.nombre}.`,
+                showConfirmButton: true,
+            });
+            return;
+        }
+        this.elegirTipoPersonaje('pnj');
+        let raza: Raza | null = null;
+        try {
+            raza = await firstValueFrom((await this.razaSvc.getRaza(inicio.idRaza)).pipe(take(1)));
+        } catch {
+            return;
+        }
+        if (!raza || this.razaElegida)
+            return;
+        this.mirarRaza(raza);
+        // Una raza por edades espera a que se elija la edad en su vista previa; las demás se eligen ya.
+        if (this.razaParaElegir === raza)
+            await this.elegirRazaMirada();
+    }
+
+    /**
+     * El PNJ de una raza solo de PNJ va en una campaña que dirija (tanda 3b): si solo dirige una y aún no hay campaña, se
+     * pone esa.
+     */
+    private ponerLaUnicaCampanaQueDirige(): void {
+        if (!this.esPnjCreacion || !this.razaSoloPnjElegida || this.hasSelectedCampaignContext)
+            return;
+        const suyas = this.Campanas.filter((campana) => campana?.CampaignRole === 'master');
+        if (suyas.length !== 1)
+            return;
+        this.Personaje.Campana = suyas[0].Nombre;
+        this.actualizarTramas();
     }
 
     get flujo() {
@@ -1811,6 +1885,7 @@ export class NuevoPersonajeComponent {
             && !this.tieneHistoriaCampanaIncompleta
             && !this.hasCampaignBlockersForBasicos()
             && !this.motivoPnjCampana
+            && !this.motivoRazaSoloPnjCampana
             && !this.motivoEdadSinAjusteCampana
             && !this.motivoEdadFueraDeCategoria;
     }
@@ -1828,6 +1903,23 @@ export class NuevoPersonajeComponent {
         if (!this.esPnjCreacion || !this.hasSelectedCampaignContext)
             return null;
         return this.esMasterDeLaCampanaElegida ? null : 'En una campaña, solo su máster puede crear PNJ. Elige otra campaña o «Sin campaña».';
+    }
+
+    /** Si la raza elegida (o la base de su mutada) es solo de PNJ: la de un monstruo sin ajuste de nivel (fase 5, tanda 3a). */
+    get razaSoloPnjElegida(): boolean {
+        return this.razaSeleccionada?.Solo_pnj === true || this.nuevoPSvc.RazaBaseSeleccionadaCompleta?.Solo_pnj === true;
+    }
+
+    /**
+     * El PNJ de una raza solo de PNJ, solo en una campaña que dirija (tanda 3b): el motivo si está «Sin campaña» (las que no
+     * dirige ya salen desactivadas, `campanaSoloDelMaster`). La API: `400 raza_solo_pnj_sin_campana`.
+     */
+    get motivoRazaSoloPnjCampana(): string | null {
+        if (!this.esPnjCreacion || !this.razaSoloPnjElegida)
+            return null;
+        if (this.hasSelectedCampaignContext && this.esMasterDeLaCampanaElegida)
+            return null;
+        return `${MOTIVO_RAZA_SOLO_PNJ_CAMPANA} Elige una campaña que dirijas.`;
     }
 
     /** Un PJ en una edad sin ajuste de nivel (elegida igualmente en el paso Raza): homebrew y solo para el máster. */
@@ -1899,6 +1991,8 @@ export class NuevoPersonajeComponent {
             motivos.push(this.motivoEdadFueraDeCategoria);
         if (this.motivoPnjCampana)
             motivos.push(this.motivoPnjCampana);
+        if (this.motivoRazaSoloPnjCampana)
+            motivos.push(this.motivoRazaSoloPnjCampana);
         if (this.motivoEdadSinAjusteCampana)
             motivos.push(this.motivoEdadSinAjusteCampana);
         if (!this.esNumeroValidoPositivo(this.Personaje.Peso))
@@ -3102,6 +3196,7 @@ export class NuevoPersonajeComponent {
                 this.Campanas = nextCampanas;
                 this.campanasLoading = false;
                 this.actualizarTramas();
+                this.ponerLaUnicaCampanaQueDirige();
             },
             error: () => {
                 this.campanasLoading = false;
@@ -3759,6 +3854,7 @@ export class NuevoPersonajeComponent {
         this.recalcularPlantillasVisibles();
         this.recalcularClasesVisibles();
         void this.refrescarRequisitosMutacion();
+        this.ponerLaUnicaCampanaQueDirige();
         this.irABasicos();
     }
 
@@ -6027,18 +6123,23 @@ export class NuevoPersonajeComponent {
         if (resumen && await this.tryOpenPersistedCharacterFromDraft(uid, resumen))
             return 'opened-existing';
 
+        // Con «Crear PNJ con clases» pendiente, la otra opción es ese PNJ (tanda 3b).
+        const conInicio = this.nuevoPSvc.hayInicioPedido;
         const result = await Swal.fire({
             icon: 'question',
             title: 'Borrador encontrado',
-            text: 'Encontré una creación de personaje guardada en este navegador. ¿Quieres continuarla o empezar de cero?',
+            text: conInicio
+                ? 'Encontré una creación de personaje guardada en este navegador. ¿Quieres continuarla o crear el PNJ?'
+                : 'Encontré una creación de personaje guardada en este navegador. ¿Quieres continuarla o empezar de cero?',
             showDenyButton: true,
             confirmButtonText: 'Continuar borrador',
-            denyButtonText: 'Empezar de cero',
+            denyButtonText: conInicio ? 'Crear el PNJ' : 'Empezar de cero',
             allowOutsideClick: false,
             allowEscapeKey: false,
         });
 
         if (result.isConfirmed) {
+            this.nuevoPSvc.tomarInicioPedido();
             this.nuevoPSvc.restaurarBorradorLocal(uid);
             return 'restored';
         }
@@ -7114,6 +7215,11 @@ export class NuevoPersonajeComponent {
 
     private get hasSelectedCampaignContext(): boolean {
         return normalizarTexto(this.Personaje?.Campana ?? '') !== normalizarTexto('Sin campaña');
+    }
+
+    /** Si se crea en una campaña: «visible» es entonces para sus jugadores (la visibilidad del final). */
+    get creaEnCampana(): boolean {
+        return this.hasSelectedCampaignContext;
     }
 
     /**
