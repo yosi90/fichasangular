@@ -1,6 +1,16 @@
+import { Campana } from 'src/app/interfaces/campaña';
 import { CampaignCreationPolicy, CampaignPurchasePolicy } from 'src/app/interfaces/campaign-management';
 import { toBoolean, toIntOrNull } from 'src/app/services/utils/normalizacion';
 import { normalizarPrecioMaximoPorPieza } from 'src/app/services/utils/tienda-equipo';
+
+/**
+ * Las campañas que dirige la cuenta (su papel en la lista de `CampanaService.getListCampanas`, `CampaignRole: 'master'`):
+ * solo en ellas crea PNJ (`pnj_solo_master`). Lo usan «Nuevo personaje» (los PNJ, sus razas de PNJ y la edad sin ajuste)
+ * y «Crear PNJ con clases» del detalle de un monstruo (fase 5, tanda 3b).
+ */
+export function campanasQueDirige(campanas: readonly Campana[] | null | undefined): Campana[] {
+    return (campanas ?? []).filter((campana) => campana?.CampaignRole === 'master');
+}
 
 /**
  * Qué homebrew deja la campaña: todo (`unrestricted`), hasta un número de fuentes (`limited`) o nada (`forbidden`).

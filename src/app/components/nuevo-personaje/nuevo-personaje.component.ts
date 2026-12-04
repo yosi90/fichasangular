@@ -194,7 +194,10 @@ import {
     politicaTienda,
     reglaDineroInicial,
 } from 'src/app/services/utils/tienda-equipo';
-import { ModoHomebrewCampana, campanaDejaSaltarAlineamiento, campanaDejaSaltarRequisitosPlantilla, maximoFuentesHomebrew, modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
+import {
+    ModoHomebrewCampana, campanaDejaSaltarAlineamiento, campanaDejaSaltarRequisitosPlantilla, campanasQueDirige, maximoFuentesHomebrew,
+    modoHomebrewDeCampana
+} from 'src/app/services/utils/politica-campana';
 import { extraConTipoArma, extraDeArmadura, extraDeDote } from 'src/app/services/utils/extras-dotes';
 import { doteSoportaArmaduras, doteSoportaEscudos } from 'src/app/services/utils/dote-extras-soportados';
 import { LibroTienda, libroTienda } from 'src/app/services/utils/libro-conjuros';
@@ -1212,7 +1215,7 @@ export class NuevoPersonajeComponent {
             return false;
         if (this.hasSelectedCampaignContext)
             return this.esMasterDeLaCampanaElegida;
-        return this.Campanas.some((campana) => campana?.CampaignRole === 'master');
+        return campanasQueDirige(this.Campanas).length > 0;
     }
 
     /** La raza resuelta a una edad sin ajuste que el máster puede elegir igualmente para un PJ; `null` si no es el caso. */
@@ -1297,7 +1300,7 @@ export class NuevoPersonajeComponent {
     get dirigeAlgunaCampana(): boolean | null {
         if (this.campanasLoading)
             return null;
-        return this.Campanas.some((campana) => campana?.CampaignRole === 'master');
+        return campanasQueDirige(this.Campanas).length > 0;
     }
 
     /** El listado de razas esconde las solo de PNJ (siguen buscables) a un PJ y al PNJ de quien no dirige ninguna campaña. */
@@ -1488,7 +1491,7 @@ export class NuevoPersonajeComponent {
     private ponerLaUnicaCampanaQueDirige(): void {
         if (!this.esPnjCreacion || !this.razaSoloPnjElegida || this.hasSelectedCampaignContext)
             return;
-        const suyas = this.Campanas.filter((campana) => campana?.CampaignRole === 'master');
+        const suyas = campanasQueDirige(this.Campanas);
         if (suyas.length !== 1)
             return;
         this.Personaje.Campana = suyas[0].Nombre;

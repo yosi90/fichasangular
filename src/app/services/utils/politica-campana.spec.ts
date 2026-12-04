@@ -1,10 +1,17 @@
 import {
-    campanaDejaMantenerDoteSinPrerrequisitos, campanaDejaSaltarAlineamiento, campanaDejaSaltarRequisitosPlantilla, leerPoliticaCompra,
-    modoHomebrewDeCampana, ofreceHomebrewALaFicha,
+    campanaDejaMantenerDoteSinPrerrequisitos, campanaDejaSaltarAlineamiento, campanaDejaSaltarRequisitosPlantilla, campanasQueDirige,
+    leerPoliticaCompra, modoHomebrewDeCampana, ofreceHomebrewALaFicha,
 } from './politica-campana';
 import { politicaTienda } from './tienda-equipo';
 
 describe('politica-campana', () => {
+    it('campanasQueDirige: solo las de su papel de máster, también sin lista', () => {
+        const campana = (Id: number, CampaignRole: 'master' | 'jugador' | null) => ({ Id, Nombre: `C${Id}`, CampaignRole, Tramas: [] });
+        expect(campanasQueDirige([campana(1, 'jugador'), campana(2, 'master'), campana(3, null)]).map((c) => c.Id)).toEqual([2]);
+        expect(campanasQueDirige(null)).toEqual([]);
+        expect(campanasQueDirige(undefined)).toEqual([]);
+    });
+
     describe('modoHomebrewDeCampana (la regla de la creación y de la tienda de una sesión)', () => {
         // La regla del contrato (campanas.md, «Los tres modos de homebrew»), la misma que aplica la API.
         it('sin política (sin campaña o un PNJ) o con homebrew general sin límite, todo', () => {

@@ -21,6 +21,7 @@ import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristi
 import { MonstruoAvance, MonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { CampanaService } from 'src/app/services/campana.service';
+import { campanasQueDirige } from 'src/app/services/utils/politica-campana';
 import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { UserService } from 'src/app/services/user.service';
 import { esMonstruoDerivado } from 'src/app/services/utils/monstruo-mapper';
@@ -106,7 +107,7 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
     private async vigilarSusCampanas(): Promise<void> {
         const campanas$ = await this.campanaSvc!.getListCampanas();
         this.campanasSub = campanas$.subscribe((campanas) => {
-            this.dirigeAlgunaCampana = (campanas ?? []).some((campana) => campana?.CampaignRole === 'master');
+            this.dirigeAlgunaCampana = campanasQueDirige(campanas).length > 0;
         });
     }
 
