@@ -125,7 +125,8 @@ import { calcularNivelesLanzadorPersonaje, nivelesDeOtrasClasesAlNivelDeLanzador
 import { UserSettingsService } from './user-settings.service';
 import { NuevoPersonajeGeneradorConfig } from '../interfaces/user-settings';
 import {
-    METODOS_CARACTERISTICAS, MetodoCaracteristicas, esMetodoFijo, leerMetodoCaracteristicas, puntuacionesDelMetodo,
+    METODOS_CARACTERISTICAS, MetodoCaracteristicas, MetodoCaracteristicasInfo, esMetodoFijo, leerMetodoCaracteristicas,
+    puntuacionesDelMetodo,
 } from './utils/metodos-caracteristicas';
 import { extraComparable, idNombres, mismoExtra, normalizarTexto, primerEntero, sinRepetidos, toArray, toBoolean, toInt, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
 import { esPnj, leerTipoPersonaje, TipoPersonaje } from 'src/app/services/utils/tipo-personaje';
@@ -661,12 +662,7 @@ interface AplicarRestriccionCampanaGeneradorOptions {
 }
 
 /** Un método del selector del generador y si se puede elegir (la campaña puede no permitir las puntuaciones fijas). */
-export interface MetodoGeneradorOpcion {
-    clave: MetodoCaracteristicas;
-    nombre: string;
-    /** Sus seis puntuaciones; `null` en las tiradas. */
-    puntuaciones: readonly number[] | null;
-    fuente: string;
+export interface MetodoGeneradorOpcion extends MetodoCaracteristicasInfo {
     disponible: boolean;
 }
 
@@ -1593,10 +1589,7 @@ export class NuevoPersonajeService {
     /** Los métodos del selector: las fijas no se pueden elegir si la campaña no las permite (salvo al máster). */
     get MetodosGenerador(): MetodoGeneradorOpcion[] {
         return METODOS_CARACTERISTICAS.map((m) => ({
-            clave: m.clave,
-            nombre: m.nombre,
-            puntuaciones: m.puntuaciones,
-            fuente: m.fuente,
+            ...m,
             disponible: !esMetodoFijo(m.clave) || this.puntuacionesFijasPermitidas(),
         }));
     }
