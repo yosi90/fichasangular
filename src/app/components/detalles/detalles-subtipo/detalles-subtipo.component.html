@@ -34,6 +34,12 @@
             </ul>
         </app-ficha-lateral>
 
+        <app-ficha-lateral titulo="Rasgos de su tipo que no tiene" *ngIf="rasgosTipoQuitados.length > 0">
+            <ul class="ficha-lista">
+                <li class="ficha-lista__item" *ngFor="let rasgo of rasgosTipoQuitados">{{rasgo}}</li>
+            </ul>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Habilidades" *ngIf="habilidadesBase.length > 0 || habilidadesCustom.length > 0">
             <app-ficha-habilidades [base]="habilidadesBase" [custom]="habilidadesCustom"></app-ficha-habilidades>
         </app-ficha-lateral>

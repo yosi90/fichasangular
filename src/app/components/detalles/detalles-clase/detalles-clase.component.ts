@@ -649,6 +649,7 @@ export class DetallesClaseComponent {
             conjuros?.Conocidos_nivel_a_nivel === true ? 'Conocidos nivel a nivel' : '',
             conjuros?.Conocidos_total === true ? 'Conocidos en total' : '',
             conjuros?.Lanzamiento_espontaneo === true ? 'Lanzamiento espontáneo' : '',
+            conjuros?.Suma_nivel_lanzador === true ? 'Suma al nivel de lanzador de su mismo tipo' : '',
             conjuros?.Dependientes_alineamiento === true ? 'Dependen del alineamiento' : '',
             conjuros?.Dominio === true ? 'Dominios' : '',
             conjuros?.puede_elegir_especialidad === true ? 'Puede elegir especialidad' : '',

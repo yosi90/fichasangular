@@ -15,6 +15,7 @@ import {
     aptitudesMascotaDelNivel,
     catalogoDeMascotaDesdeMonstruos,
     criaturaDeLaMascota,
+    DotesDelAmo,
     EstadoMascota,
     evaluarMascotasDelCatalogo,
     filaDelNivel,
@@ -77,9 +78,12 @@ const SIN_BONOS: CompaneroBonosNivel = { Nivel: 0, Dg_adicionales: 0, Armadura_n
 /** Cómo se llama el compañero y su lista en las frases (también las del reciclaje, `reciclaje-mascota.ts`). */
 export const TEXTOS_COMPANERO: TextosMascota = { mascota: 'compañero animal', listaDe: 'compañeros animales', listaPorDefecto: 'druida' };
 
-/** Las fuentes del compañero, su cupo (uno por personaje), su nivel efectivo de druida y las listas de las que elige. */
-export function resolverEstadoCuposCompanero(personaje: Personaje, catalogoClases: Clase[]): EstadoCuposCompanero {
-    return resolverEstadoMascota(personaje, catalogoClases, 'Otorga_companero', personaje?.Companeros);
+/**
+ * Las fuentes del compañero, su cupo (uno por personaje), su nivel efectivo de druida (con lo que le suman las dotes del
+ * amo, `delAmo`: *Vínculo natural*) y las listas de las que elige.
+ */
+export function resolverEstadoCuposCompanero(personaje: Personaje, catalogoClases: Clase[], delAmo: DotesDelAmo | null = null): EstadoCuposCompanero {
+    return resolverEstadoMascota(personaje, catalogoClases, 'Otorga_companero', personaje?.Companeros, 0, delAmo);
 }
 
 /** Los DG del compañero animal: los de su monstruo y los adicionales que le da el nivel de su amo (MJ, cap. 3). */

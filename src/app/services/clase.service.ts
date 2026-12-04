@@ -168,6 +168,7 @@ function normalizeConjuros(raw: any): ClaseConjurosConfig {
         Libro: normalizeLibro(raw?.Libro),
         Intercambio: normalizeIntercambio(raw?.Intercambio),
         Nivel_lanzador_divisor: Math.max(1, toInt(raw?.Nivel_lanzador_divisor, 1)),
+        Suma_nivel_lanzador: toBoolean(raw?.Suma_nivel_lanzador),
         Clase_origen: {
             Id: toNumber(raw?.Clase_origen?.Id),
             Nombre: toText(raw?.Clase_origen?.Nombre),

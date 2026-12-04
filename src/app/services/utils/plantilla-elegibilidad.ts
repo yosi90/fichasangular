@@ -376,13 +376,17 @@ export function simularEstadoPlantillas(
 }
 
 /**
- * Los rasgos del tipo de la criatura sin los que quitan sus plantillas (`Rasgos_tipo_quitados`): con la plantilla no
- * los tiene aunque sean de su tipo (el fantasma de *La senda de los fantasmas*, ajeno sin «sin alma (ajenos)» ni su
- * visión en la oscuridad). La misma regla que la ficha de la API (`tc.Rasgos`, `tipo_sin_rasgos_quitados`).
+ * Los rasgos del tipo de la criatura sin los que quitan sus plantillas y sus subtipos (`Rasgos_tipo_quitados`): con la
+ * plantilla o el subtipo no los tiene aunque sean de su tipo (el fantasma de *La senda de los fantasmas*, ajeno sin «sin
+ * alma (ajenos)» ni su visión en la oscuridad; el constructo viviente del forjado, sin la visión ni las inmunidades del
+ * constructo que no conserva). La misma regla que la ficha de la API (`tc.Rasgos`, `tipo_sin_rasgos_quitados`).
  */
-export function rasgosTipoSinQuitados<T extends { Id?: number | null; }>(rasgos: T[], plantillas: Plantilla[]): T[] {
+export function rasgosTipoSinQuitados<T extends { Id?: number | null; }>(
+    rasgos: T[],
+    quitan: readonly ({ Rasgos_tipo_quitados?: readonly { Id?: number | null; }[] | null; } | null | undefined)[],
+): T[] {
     const quitados = new Set<number>();
-    (plantillas ?? []).forEach((plantilla) => (plantilla?.Rasgos_tipo_quitados ?? [])
+    (quitan ?? []).forEach((origen) => (origen?.Rasgos_tipo_quitados ?? [])
         .forEach((rasgo) => quitados.add(toNumber(rasgo?.Id))));
     if (quitados.size < 1)
         return rasgos;

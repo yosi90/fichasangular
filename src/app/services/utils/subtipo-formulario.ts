@@ -73,6 +73,8 @@ export interface ElementoSubtipo { id: number; nombre?: string; }
 export interface ListasSubtipo {
     idiomas: readonly ElementoSubtipo[];
     rasgos: readonly ElementoSubtipo[];
+    /** Los rasgos de su tipo que no tiene la criatura con el subtipo (`rasgos_tipo_quitados`: el constructo viviente). */
+    rasgos_tipo_quitados: readonly ElementoSubtipo[];
     plantillas: readonly ElementoSubtipo[];
     dotes: readonly FilaDoteSubtipo[];
     habilidades: readonly FilaHabilidadSubtipo[];
@@ -140,6 +142,7 @@ export function listasDeSubtipo(subtipo: SubtipoDetalle, nuevoUid: () => string)
     return {
         idiomas: elementos(subtipo.Idiomas),
         rasgos: elementos(subtipo.Rasgos),
+        rasgos_tipo_quitados: elementos(subtipo.Rasgos_tipo_quitados),
         plantillas: elementos(subtipo.Plantillas),
         dotes: (subtipo.Dotes ?? []).map((dote) => ({
             // Sin extra, la API da el `Id_extra` `null` (el mapper, 0): -1, como en el monstruo.
@@ -166,7 +169,7 @@ function elementos(lista: readonly { Id?: unknown; Nombre?: unknown; }[] | null 
 }
 
 export function listasVaciasDeSubtipo(): ListasSubtipo {
-    return { idiomas: [], rasgos: [], plantillas: [], dotes: [], habilidades: [], habilidades_custom: [], sortilegas: [] };
+    return { idiomas: [], rasgos: [], rasgos_tipo_quitados: [], plantillas: [], dotes: [], habilidades: [], habilidades_custom: [], sortilegas: [] };
 }
 
 /** El cuerpo de `POST /subtipos/add` y `PUT /subtipos/<id>`: las listas de ids, de menor a mayor; las filas, en su orden. */
@@ -196,6 +199,7 @@ export function cuerpoDeSubtipo(valores: ValoresSubtipo, listas: ListasSubtipo):
         } as SubtipoCuerpo['subtipo'],
         idiomas: idsUnicosOrdenados(listas.idiomas.map((elemento) => elemento.id)),
         rasgos: idsUnicosOrdenados(listas.rasgos.map((elemento) => elemento.id)),
+        rasgos_tipo_quitados: idsUnicosOrdenados(listas.rasgos_tipo_quitados.map((elemento) => elemento.id)),
         plantillas: idsUnicosOrdenados(listas.plantillas.map((elemento) => elemento.id)),
         dotes: listas.dotes.map((fila) => ({ id_dote: fila.id, id_extra: toInt(fila.id_extra, -1) })),
         habilidades: listas.habilidades.map((fila) => ({

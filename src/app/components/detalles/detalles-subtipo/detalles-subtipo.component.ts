@@ -52,6 +52,8 @@ export class DetallesSubtipoComponent {
     dotes: DoteFicha[] = [];
     sortilegas: SortilegaFicha[] = [];
     rasgos: Rasgo[] = [];
+    /** Los rasgos de su tipo que no tiene la criatura con el subtipo (el constructo viviente). */
+    rasgosTipoQuitados: string[] = [];
     idiomas: { Nombre: string; Descripcion: string; }[] = [];
     plantillas: { Id: number; Nombre: string; Descripcion: string; }[] = [];
 
@@ -101,6 +103,9 @@ export class DetallesSubtipoComponent {
         this.habilidadesCustom = habilidadesVisibles(value?.Habilidades?.Custom, (habilidad) => habilidad.Cantidad);
         // Lo que da el subtipo (inmunidades, vulnerabilidades, resistencias…), con su descripción en el tooltip.
         this.rasgos = (value?.Rasgos ?? []).filter((rasgo) => tieneTextoVisible(rasgo?.Nombre));
+        this.rasgosTipoQuitados = (value?.Rasgos_tipo_quitados ?? [])
+            .map((rasgo) => `${rasgo?.Nombre ?? ''}`.trim())
+            .filter((nombre) => tieneTextoVisible(nombre));
         this.idiomas = idiomasVisibles(value?.Idiomas);
         this.plantillas = (value?.Plantillas ?? []).filter((plantilla) => tieneTextoVisible(plantilla?.Nombre))
             .map((plantilla) => ({ ...plantilla, Descripcion: textoVisible(plantilla.Descripcion) }));

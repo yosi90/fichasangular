@@ -1,4 +1,4 @@
-import { Dote, DoteCompetenciasOtorgadas, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
+import { Dote, DoteCompetenciasOtorgadas, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteMascotaNivelEfectivo, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
 import { DoteContexto, DoteContextoPersonaje, DoteContextual, DoteLegacy } from "src/app/interfaces/dote-contextual";
 import { idNombre, idNombres, toBoolean, toInt, toNumber, toText } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
@@ -195,6 +195,7 @@ export function normalizeDoteApi(raw: any): Dote {
         // Los trucos de más de su criatura (Truco adicional, 3; sin el dato, 0).
         Trucos_extra: Math.max(0, toNumber(raw?.Trucos_extra, 0)),
         Inteligencia_para_trucos: inteligenciaParaTrucos(raw?.Inteligencia_para_trucos),
+        Mascota_nivel_efectivo: mascotaNivelEfectivo(raw?.Mascota_nivel_efectivo),
         Prerrequisitos: normalizePrerrequisitosApi(raw?.Prerrequisitos),
     };
 }
@@ -254,6 +255,7 @@ export function normalizeDoteLegacy(raw: any): Dote {
         Salvaciones_condicionales: normalizeSalvacionesCondicionales(raw?.Salvaciones_condicionales),
         Trucos_extra: Math.max(0, toNumber(raw?.Trucos_extra, 0)),
         Inteligencia_para_trucos: inteligenciaParaTrucos(raw?.Inteligencia_para_trucos),
+        Mascota_nivel_efectivo: mascotaNivelEfectivo(raw?.Mascota_nivel_efectivo),
         Prerrequisitos: normalizePrerrequisitosLegacy(raw?.Prerrequisitos),
     };
 }
@@ -321,6 +323,17 @@ export function normalizeContexto(raw: any): DoteContexto {
  */
 export function esDoteSuspendida(item: Pick<DoteContextual, 'Contexto'> | null | undefined): boolean {
     return (item?.Contexto as DoteContextoPersonaje | undefined)?.Suspendida === true;
+}
+
+/** `Mascota_nivel_efectivo` de la dote: las filas con su mascota y una suma de 1 o más. */
+function mascotaNivelEfectivo(raw: any): DoteMascotaNivelEfectivo[] {
+    return asArray(raw)
+        .map((item: any) => ({
+            Mascota: `${item?.Mascota ?? ''}`.trim() as DoteMascotaNivelEfectivo['Mascota'],
+            Suma: toNumber(item?.Suma, 0),
+            Hasta_nivel_personaje: toBoolean(item?.Hasta_nivel_personaje),
+        }))
+        .filter((fila) => (fila.Mascota === 'companero' || fila.Mascota === 'familiar') && fila.Suma > 0);
 }
 
 /** `Inteligencia_para_trucos` de la dote: `{ Inteligencia, Tipo }` con su tipo y una Inteligencia de 1 o más, o `null`. */

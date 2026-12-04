@@ -36,7 +36,7 @@ import { CamposDeFormulario, ErroresDeFormulario, entero } from '../insercion-ma
 import { alternarControl, elegirEnControl, uidDeFila, vaciarControl } from '../insercion-marco/filas-repetibles';
 import { FilaDeLista, anadirALista } from '../lista-de-catalogo/lista-de-catalogo.component';
 
-type ListaDeIds = 'idiomas' | 'rasgos' | 'plantillas';
+type ListaDeIds = 'idiomas' | 'rasgos' | 'rasgos_tipo_quitados' | 'plantillas';
 type ListaConFilas = 'dotes' | 'habilidades' | 'habilidades_custom' | 'sortilegas';
 
 const PASOS = ['Identidad', 'Modificadores', 'Lo que da'];
@@ -58,6 +58,7 @@ const CAMPOS: CamposDeFormulario = {
     id_maniobrabilidad: { etiqueta: 'Maniobrabilidad', paso: 1 },
     idiomas: { etiqueta: 'Idiomas', paso: 2 },
     rasgos: { etiqueta: 'Rasgos', paso: 2 },
+    rasgos_tipo_quitados: { etiqueta: 'Rasgos de su tipo que no tiene', paso: 2 },
     plantillas: { etiqueta: 'Plantillas', paso: 2 },
     dotes: { etiqueta: 'Dotes', paso: 2 },
     habilidades: { etiqueta: 'Habilidades', paso: 2 },
@@ -103,7 +104,7 @@ export class NuevoSubtipoComponent implements OnInit, OnDestroy, OnChanges, Edit
     /** Los tipos de criatura, para «Lo incluye el tipo» (la sangre dracónica, el dragón). */
     tiposCriatura: OpcionCatalogo[] = [];
     opciones: Record<ListaDeIds | ListaConFilas, OpcionCatalogo[]> = {
-        idiomas: [], rasgos: [], plantillas: [], dotes: [], habilidades: [], habilidades_custom: [], sortilegas: [],
+        idiomas: [], rasgos: [], rasgos_tipo_quitados: [], plantillas: [], dotes: [], habilidades: [], habilidades_custom: [], sortilegas: [],
     };
     private dotes: Dote[] = [];
     private habilidades: HabilidadBasicaDetalle[] = [];
@@ -347,7 +348,10 @@ export class NuevoSubtipoComponent implements OnInit, OnDestroy, OnChanges, Edit
         const enOpciones = (lista: ListaDeIds | ListaConFilas, opciones: OpcionCatalogo[]) =>
             this.opciones = { ...this.opciones, [lista]: opciones.filter((opcion) => opcion.id > 0) };
         cargar(this.idiomaSvc.getIdiomas(), (items) => enOpciones('idiomas', opcionesDeCatalogo(items)));
-        cargar(this.rasgoSvc.getRasgos(), (items) => enOpciones('rasgos', opcionesDeCatalogo(items)));
+        cargar(this.rasgoSvc.getRasgos(), (items) => {
+            enOpciones('rasgos', opcionesDeCatalogo(items));
+            enOpciones('rasgos_tipo_quitados', opcionesDeCatalogo(items));
+        });
         cargar(this.plantillaSvc.getPlantillas(), (items) => enOpciones('plantillas', opcionesDeCatalogo(items)));
         cargar(this.conjuroSvc.getConjuros(), (items) => enOpciones('sortilegas', opcionesDeCatalogo(items)));
         cargar(this.doteSvc.getDotes(), (items) => {

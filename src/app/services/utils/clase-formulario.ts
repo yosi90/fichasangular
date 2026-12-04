@@ -59,6 +59,7 @@ export const CAMPOS_CLASE: Readonly<Record<string, CampoDeClase>> = {
     'Conjuros.Divinos': { etiqueta: 'Divinos', paso: 0, control: 'conjuros_divinos' },
     'Conjuros.Psionicos': { etiqueta: 'Psiónicos', paso: 0, control: 'conjuros_psionicos' },
     'Conjuros.Lanzamiento_espontaneo': { etiqueta: 'Lanzamiento espontáneo', paso: 0, control: 'lanzamiento_espontaneo' },
+    'Conjuros.Suma_nivel_lanzador': { etiqueta: 'Suma al nivel de lanzador', paso: 0, control: 'suma_nivel_lanzador' },
     'Conjuros.puede_elegir_especialidad': { etiqueta: 'Puede especializarse', paso: 0, control: 'puede_elegir_especialidad' },
     'Conjuros.Dependientes_alineamiento': { etiqueta: 'Conjuros de su alineamiento', paso: 0, control: 'conjuros_dependientes_alineamiento' },
     'Conjuros.Conocidos_total': { etiqueta: 'Conocidos en total', paso: 0, control: 'conocidos_total' },

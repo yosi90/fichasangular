@@ -10,7 +10,7 @@ import {
 import { leerComodin } from "./comodin";
 import { toDoteContextualArray } from "./dote-mapper";
 import { normalizeMovimientos } from "./movimientos-mapper";
-import { idNombre, normalizarTexto, toArray, toBoolean, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
+import { idNombre, idNombres, normalizarTexto, toArray, toBoolean, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 import { normalizeManualApi } from './manual-mapper';
 
 function normalizeSubtipoRefItem(raw: any): SubtipoRef | null {
@@ -99,6 +99,7 @@ export function normalizeSubtipoResumen(raw: any): SubtipoResumen {
         // El tipo que lo incluye; sin él (`null`, o la caché, que no escribe los `null`), `null`.
         Incluido_en_tipo: idNombre(raw?.Incluido_en_tipo),
         ...normalizeEstadoIncorporal(raw),
+        Rasgos_tipo_quitados: idNombres(raw?.Rasgos_tipo_quitados),
     };
 }
 
@@ -178,6 +179,7 @@ export function normalizeSubtipoDetalle(raw: any): SubtipoDetalle {
         },
         Sortilegas: toArray(raw?.Sortilegas).map((item: any) => normalizeSortilega(item)),
         Rasgos: toArray(raw?.Rasgos),
+        Rasgos_tipo_quitados: idNombres(raw?.Rasgos_tipo_quitados),
         Plantillas: toArray(raw?.Plantillas).map((item: any) => ({
             Id: toNumber(item?.Id),
             Nombre: toText(item?.Nombre),
