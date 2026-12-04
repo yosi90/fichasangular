@@ -47,7 +47,7 @@ export function textoBonoCapacidad(bonificador: number, chakra: NombreTraducible
 }
 
 /** «Su nivel de clase», «La mitad de su nivel de clase» o «Su nivel de clase entre 3»: un nivel entre su divisor. */
-function textoNivelEntre(nivel: 'su nivel de clase' | 'tu nivel de personaje', divisor: number | null | undefined): string {
+export function textoNivelEntre(nivel: 'su nivel de clase' | 'tu nivel de personaje', divisor: number | null | undefined): string {
     const d = Math.max(1, Math.trunc(Number(divisor) || 1));
     if (d === 1)
         return mayusculaInicial(nivel);

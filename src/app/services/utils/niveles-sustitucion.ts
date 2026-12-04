@@ -4,6 +4,7 @@ import {
 } from 'src/app/interfaces/clase';
 import { SustitucionMoldeado } from 'src/app/interfaces/incarnum';
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
+import { textoCdFusiones, textoNivelEntre } from 'src/app/components/detalles/ficha/incarnum';
 import { textoAtaqueBase } from './ataque-base';
 import { filaDeNivel } from './clase-niveles';
 import { textoConSigno } from './equipo-texto';
@@ -673,15 +674,14 @@ export interface VistaJuegoSustitucion {
 export function textoMoldeadoDeSustitucion(m: SustitucionMoldeado | null | undefined): string {
     if (!m)
         return '';
-    const divisor = Math.max(1, toInt(m.Divisor_nivel_moldeador, 1));
-    const nivel = divisor === 1 ? 'su nivel de clase' : divisor === 2 ? 'la mitad de su nivel de clase' : `su nivel de clase entre ${divisor}`;
     const chakras = unirLista(m.Chakras.map((c) => c.Nombre), 'o');
+    const cd = textoCdFusiones(m.Caracteristica_cd);
     return [
         `Moldea crisoles de almas de la lista de ${m.Lista.Nombre}: ${m.Fusiones} a la vez`
             + (m.Caracteristica_fusiones?.Nombre ? ` (como mucho, su ${m.Caracteristica_fusiones.Nombre} − 10)` : '')
             + (m.Vinculos > 0 ? ` y ${m.Vinculos} ${m.Vinculos === 1 ? 'vínculo' : 'vínculos'}${chakras ? `, en ${chakras}` : ''}` : ''),
-        `nivel de moldeador, ${nivel}`,
-        m.Caracteristica_cd?.Nombre ? `CD 10 + mod. de ${m.Caracteristica_cd.Nombre} + esencia invertida` : '',
+        `nivel de moldeador, ${minusculaInicial(textoNivelEntre('su nivel de clase', m.Divisor_nivel_moldeador))}`,
+        cd ? `CD ${cd}` : '',
         m.Esencia > 0 ? `${m.Esencia} de esencia` : '',
     ].filter((t) => t.length > 0).join('; ');
 }
