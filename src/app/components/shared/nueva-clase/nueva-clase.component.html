@@ -29,7 +29,7 @@
                             <mat-label>Manual</mat-label>
                             <input matInput [(ngModel)]="manualBusqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="manualAuto">
                             <mat-autocomplete #manualAuto="matAutocomplete" (optionSelected)="seleccionarManual($event.option.value)">
-                                <mat-option *ngFor="let manual of getManualesFiltrados()" [value]="manual.Id">{{manual.Nombre}}</mat-option>
+                                <mat-option *ngFor="let manual of getManualesFiltrados(); trackBy: trackById" [value]="manual.Id">{{manual.Nombre}}</mat-option>
                             </mat-autocomplete>
                             <mat-error *ngIf="form.controls.id_manual.hasError('min')">Selecciona un manual.</mat-error>
                         </mat-form-field>
@@ -437,7 +437,7 @@
                     </div>
                 </div>
                 <div class="panel-card">
-                    <span class="panel-title"><mat-icon>translate</mat-icon>Idiomas automaticos</span>
+                    <span class="panel-title"><mat-icon>translate</mat-icon>Idiomas automáticos</span>
                     <div class="chips-checkbox-grid">
                         <mat-checkbox
                             *ngFor="let idioma of idiomas"
@@ -483,14 +483,14 @@
                             <mat-label>Habilidad</mat-label>
                             <input matInput [(ngModel)]="row.busqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="habAuto">
                             <mat-autocomplete #habAuto="matAutocomplete" (optionSelected)="seleccionarHabilidad(i, $event.option.value)">
-                                <mat-option *ngFor="let habilidad of getHabilidadesFiltradas(row)" [value]="habilidad.Id_habilidad">{{habilidad.Nombre}}</mat-option>
+                                <mat-option *ngFor="let habilidad of getHabilidadesFiltradas(row); trackBy: trackByIdHabilidad" [value]="habilidad.Id_habilidad">{{habilidad.Nombre}}</mat-option>
                             </mat-autocomplete>
                         </mat-form-field>
                         <mat-form-field appearance="fill">
                             <mat-label>Extra</mat-label>
                             <input matInput [(ngModel)]="row.extraBusqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="habExtraAuto" [disabled]="getExtrasHabilidad(row).length < 1">
                             <mat-autocomplete #habExtraAuto="matAutocomplete" (optionSelected)="seleccionarExtraHabilidad(i, $event.option.value)">
-                                <mat-option *ngFor="let extra of getExtrasHabilidadFiltrados(row)" [value]="extra.Id_extra">{{extra.Extra}}</mat-option>
+                                <mat-option *ngFor="let extra of getExtrasHabilidadFiltrados(row); trackBy: trackByIdExtra" [value]="extra.Id_extra">{{extra.Extra}}</mat-option>
                             </mat-autocomplete>
                         </mat-form-field>
                         <mat-form-field appearance="fill">
@@ -516,7 +516,7 @@
                                 <mat-label>Habilidad</mat-label>
                                 <input matInput [(ngModel)]="row.busqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="habAliAuto">
                                 <mat-autocomplete #habAliAuto="matAutocomplete" (optionSelected)="seleccionarHabilidadAlineamiento(row, $event.option.value)">
-                                    <mat-option *ngFor="let habilidad of getHabilidadesAlineamientoFiltradas(row)" [value]="habilidad.Id_habilidad">{{habilidad.Nombre}}</mat-option>
+                                    <mat-option *ngFor="let habilidad of getHabilidadesAlineamientoFiltradas(row); trackBy: trackByIdHabilidad" [value]="habilidad.Id_habilidad">{{habilidad.Nombre}}</mat-option>
                                 </mat-autocomplete>
                             </mat-form-field>
                             <mat-form-field appearance="fill">
@@ -524,7 +524,7 @@
                                 <input matInput [(ngModel)]="row.extraBusqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="habAliExtraAuto" placeholder="Sin extra">
                                 <mat-autocomplete #habAliExtraAuto="matAutocomplete" (optionSelected)="seleccionarExtraHabilidadAlineamiento(row, $event.option.value)">
                                     <mat-option [value]="sinExtraHabilidad">Sin extra</mat-option>
-                                    <mat-option *ngFor="let extra of getExtrasHabilidadAlineamiento(row)" [value]="extra.Id_extra">{{extra.Extra}}</mat-option>
+                                    <mat-option *ngFor="let extra of getExtrasHabilidadAlineamiento(row); trackBy: trackByIdExtra" [value]="extra.Id_extra">{{extra.Extra}}</mat-option>
                                 </mat-autocomplete>
                             </mat-form-field>
                             <mat-form-field appearance="fill">
@@ -550,7 +550,7 @@
                             <input matInput [(ngModel)]="claseOrigenBusqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="claseOrigenAuto">
                             <mat-autocomplete #claseOrigenAuto="matAutocomplete" (optionSelected)="seleccionarClaseOrigen($event.option.value)">
                                 <mat-option [value]="0">No copia lista</mat-option>
-                                <mat-option *ngFor="let clase of getClasesFiltradas()" [value]="clase.Id">{{clase.Nombre}}</mat-option>
+                                <mat-option *ngFor="let clase of getClasesFiltradas(); trackBy: trackById" [value]="clase.Id">{{clase.Nombre}}</mat-option>
                             </mat-autocomplete>
                         </mat-form-field>
                         <mat-form-field appearance="fill" *ngIf="esLanzadorConjuros">
@@ -648,7 +648,7 @@
                                 <mat-label>Conjuro</mat-label>
                                 <input matInput [(ngModel)]="row.conjuroBusqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="conjuroEspecialAuto">
                                 <mat-autocomplete #conjuroEspecialAuto="matAutocomplete" (optionSelected)="seleccionarConjuroPorEspecial(row, $event.option.value)">
-                                    <mat-option *ngFor="let conjuro of getConjurosFiltrados(row)" [value]="conjuro.Id">{{conjuro.Nombre}}</mat-option>
+                                    <mat-option *ngFor="let conjuro of getConjurosFiltrados(row); trackBy: trackById" [value]="conjuro.Id">{{conjuro.Nombre}}</mat-option>
                                 </mat-autocomplete>
                             </mat-form-field>
                             <mat-form-field appearance="fill">
@@ -659,7 +659,7 @@
                                 <mat-label>Aptitud</mat-label>
                                 <input matInput [(ngModel)]="row.especialBusqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="especialConjuroAuto">
                                 <mat-autocomplete #especialConjuroAuto="matAutocomplete" (optionSelected)="seleccionarEspecialConjuro(row, $event.option.value)">
-                                    <mat-option *ngFor="let especial of getEspecialesDeLaClase(row.especialBusqueda)" [value]="especial.Id">{{especial.Nombre}}</mat-option>
+                                    <mat-option *ngFor="let especial of getEspecialesDeLaClase(row.especialBusqueda); trackBy: trackById" [value]="especial.Id">{{especial.Nombre}}</mat-option>
                                 </mat-autocomplete>
                             </mat-form-field>
                             <mat-form-field appearance="fill">
@@ -667,7 +667,7 @@
                                 <input matInput [(ngModel)]="row.extraBusqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="extraConjuroAuto" placeholder="Cualquiera">
                                 <mat-autocomplete #extraConjuroAuto="matAutocomplete" (optionSelected)="seleccionarExtraConjuroPorEspecial(row, $event.option.value)">
                                     <mat-option [value]="0">Cualquiera</mat-option>
-                                    <mat-option *ngFor="let extra of getExtrasConjuroPorEspecial(row)" [value]="extra.Id_extra">{{extra.Extra}}</mat-option>
+                                    <mat-option *ngFor="let extra of getExtrasConjuroPorEspecial(row); trackBy: trackByIdExtra" [value]="extra.Id_extra">{{extra.Extra}}</mat-option>
                                 </mat-autocomplete>
                             </mat-form-field>
                             <mat-checkbox [(ngModel)]="row.espontaneo" [ngModelOptions]="{standalone: true}">Espontáneo</mat-checkbox>
@@ -700,7 +700,7 @@
                                 <mat-label>{{row.tipo === 'dote' ? 'Dote' : 'Aptitud'}}</mat-label>
                                 <input matInput [(ngModel)]="row.busqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="requisitoNivelAuto">
                                 <mat-autocomplete #requisitoNivelAuto="matAutocomplete" (optionSelected)="seleccionarRequisitoNivel(row, $event.option.value)">
-                                    <mat-option *ngFor="let item of getRequisitosFiltrados(row)" [value]="item.Id">{{item.Nombre}}</mat-option>
+                                    <mat-option *ngFor="let item of getRequisitosFiltrados(row); trackBy: trackById" [value]="item.Id">{{item.Nombre}}</mat-option>
                                 </mat-autocomplete>
                             </mat-form-field>
                             <button mat-icon-button type="button" class="row-action-btn" aria-label="Borrar fila" matTooltip="Borrar fila" (click)="quitarNivelRequisito(i)">
@@ -770,14 +770,14 @@
                             <mat-label>{{row.tipo === 'dote' ? 'Dote' : 'Especial'}}</mat-label>
                             <input matInput [(ngModel)]="row.busqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="relAuto">
                             <mat-autocomplete #relAuto="matAutocomplete" (optionSelected)="seleccionarRelacion(row, $event.option.value)">
-                                <mat-option *ngFor="let item of getRelacionesFiltradas(row)" [value]="item.Id">{{item.Nombre}}</mat-option>
+                                <mat-option *ngFor="let item of getRelacionesFiltradas(row); trackBy: trackById" [value]="item.Id">{{item.Nombre}}</mat-option>
                             </mat-autocomplete>
                         </mat-form-field>
                         <mat-form-field appearance="fill">
                             <mat-label>Extra</mat-label>
                             <input matInput [(ngModel)]="row.extraBusqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="relExtraAuto">
                             <mat-autocomplete #relExtraAuto="matAutocomplete" (optionSelected)="seleccionarExtraRelacion(row, $event.option.value)">
-                                <mat-option *ngFor="let extra of getExtrasRelacionFiltrados(row)" [value]="extra.Id_extra">{{extra.Extra}}</mat-option>
+                                <mat-option *ngFor="let extra of getExtrasRelacionFiltrados(row); trackBy: trackByIdExtra" [value]="extra.Id_extra">{{extra.Extra}}</mat-option>
                             </mat-autocomplete>
                         </mat-form-field>
                         <mat-form-field appearance="fill">

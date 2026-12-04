@@ -887,6 +887,11 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         return (habilidad?.Extras ?? []).map((item) => ({ Id_extra: item.Id_extra, Extra: item.Extra }));
     }
 
+    /** Las opciones de los autocompletados se rehacen en cada detección de cambios: sin esto, el panel de «Extra» no deja elegir ninguna. */
+    readonly trackById = (_: number, item: { Id: number; }): number => item.Id;
+    readonly trackByIdExtra = (_: number, extra: { Id_extra: number; }): number => extra.Id_extra;
+    readonly trackByIdHabilidad = (_: number, habilidad: { Id_habilidad: number; }): number => habilidad.Id_habilidad;
+
     getExtrasHabilidadFiltrados(row: ClaseHabilidadRow): Array<{ Id_extra: number; Extra: string; }> {
         return this.filtrarExtras(this.getExtrasHabilidad(row), row.extraBusqueda);
     }

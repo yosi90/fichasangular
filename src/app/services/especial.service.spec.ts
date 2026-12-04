@@ -58,7 +58,7 @@ describe('EspecialService', () => {
         return { service, http, context };
     }
 
-    it('crea especial con Bearer, sin uid en body y actualiza cache', async () => {
+    it('crea especial con Bearer, sin uid en body y sin escribir la caché de la RTDB (la renueva la API)', async () => {
         const { service, http, context } = createService();
         http.post.and.returnValue(of({
             message: 'Creado',
@@ -90,7 +90,7 @@ describe('EspecialService', () => {
             { headers: { Authorization: 'Bearer token-123' } },
         );
         expect(JSON.stringify(http.post.calls.mostRecent().args[1])).not.toContain('uid');
-        expect(context.run).toHaveBeenCalled();
+        expect(context.run).not.toHaveBeenCalled();
         expect(response.idEspecial).toBe(77);
         expect(response.especial.Nombre).toBe('Aura de mando');
     });

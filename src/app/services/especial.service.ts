@@ -1,9 +1,8 @@
-import { HttpClient, HttpErrorResponse } from "@angular/common/http";
+import { HttpClient } from "@angular/common/http";
 import { Injectable } from "@angular/core";
 import { Auth } from "@angular/fire/auth";
-import { Database, ref, set } from "@angular/fire/database";
+import { Database } from "@angular/fire/database";
 import { Observable, Subject, firstValueFrom, map } from "rxjs";
-import Swal from "sweetalert2";
 import { environment } from "src/environments/environment";
 import {
     EspecialBonificadores,
@@ -23,7 +22,6 @@ import { cacheRtdbOApi, escucharRtdb } from './catalogo-api';
 import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
 import { ESPECIAL } from "src/app/services/utils/nombres-de-catalogo";
 import { leerComodin } from "src/app/services/utils/comodin";
-import { mensajeDeError } from './utils/error-api';
 import { normalizarEsenciaRasgo } from './utils/incarnum-mapper';
 import { normalizarPrerrequisitosEspecial } from './utils/aptitudes-clase';
 import { leerArmasNaturales } from './utils/armas-naturales';
@@ -152,10 +150,6 @@ export class EspecialService {
         });
     }
 
-    private syncEspeciales(): Observable<any> {
-        return this.http.get(`${environment.apiUrl}clases/habilidades`);
-    }
-
     public async crearEspecial(payload: EspecialClaseMutationRequest): Promise<EspecialClaseMutationResponse> {
         try {
             const headers = await cabeceraApiConFirebase(this.auth);
@@ -163,7 +157,6 @@ export class EspecialService {
                 this.http.post<EspecialClaseMutationApiResponse>(`${environment.apiUrl}clases/habilidades/add`, payload, { headers })
             );
             const normalized = this.normalizarMutacionResponse(response, payload, "Especial creado");
-            await this.actualizarCacheLocal(normalized.especial);
             this.notificarEspecialMutado(normalized.especial);
             return normalized;
         } catch (error: any) {
@@ -179,49 +172,10 @@ export class EspecialService {
                 this.http.put<EspecialClaseMutationApiResponse>(`${environment.apiUrl}clases/habilidades/${id}`, payload, { headers })
             );
             const normalized = this.normalizarMutacionResponse(response, payload, "Especial actualizado");
-            await this.actualizarCacheLocal(normalized.especial);
             this.notificarEspecialMutado(normalized.especial);
             return normalized;
         } catch (error: any) {
             throw errorDeCatalogo(error, "actualizar", ESPECIAL);
-        }
-    }
-
-    public async RenovarEspeciales(): Promise<boolean> {
-        try {
-            const response = await firstValueFrom(this.syncEspeciales());
-            await Promise.all(
-                toArray(response).map((raw: any) => {
-                    const especial = normalizeEspecial(raw);
-                    return this.firebaseContextSvc.run(() => set(ref(this.db, `Especiales/${especial.Id}`), especial));
-                })
-            );
-
-            Swal.fire({
-                icon: "success",
-                title: "Listado de especiales actualizado con éxito",
-                showConfirmButton: true,
-                timer: 2000
-            });
-            return true;
-        } catch (error: any) {
-            const httpError = error as HttpErrorResponse;
-            if (httpError.status === 404) {
-                Swal.fire({
-                    icon: "warning",
-                    title: "Endpoint de especiales no disponible",
-                    text: "No se encontró /clases/habilidades en la API",
-                    showConfirmButton: true
-                });
-            } else {
-                Swal.fire({
-                    icon: "warning",
-                    title: "Error al actualizar el listado de especiales",
-                    text: mensajeDeError(error, "Error no identificado"),
-                    showConfirmButton: true
-                });
-            }
-            return false;
         }
     }
 
@@ -274,12 +228,6 @@ export class EspecialService {
                 Oficial: payload.especial.oficial,
             }),
         };
-    }
-
-    private async actualizarCacheLocal(especial: EspecialClaseDetalle): Promise<void> {
-        if (!especial || Number(especial.Id) <= 0)
-            return;
-        await this.firebaseContextSvc.run(() => set(ref(this.db, `Especiales/${especial.Id}`), especial));
     }
 
     private notificarEspecialMutado(especial: EspecialClaseDetalle): void {
