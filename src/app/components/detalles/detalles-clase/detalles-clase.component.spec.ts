@@ -658,9 +658,9 @@ describe('DetallesClaseComponent', () => {
         component.clase = crearClaseMock({ Moldeado: normalizarClaseMoldeado(moldeadoEncarnadoApi()) });
         fixture.detectChanges();
 
-        expect(titulos()).toEqual(jasmine.arrayContaining(['Moldeado de fusiones', 'Moldeado por nivel', 'Lista de fusiones (2)']));
+        expect(titulos()).toEqual(jasmine.arrayContaining(['Moldeado de crisoles de almas', 'Moldeado por nivel', 'Lista de crisoles de almas (2)']));
         expect(valor('Nivel de moldeador')).toBe('Su nivel de clase');
-        expect(valor('CD de sus fusiones')).toBe('10 + mod. de Sabiduría + esencia invertida');
+        expect(valor('CD de sus crisoles')).toBe('10 + mod. de Sabiduría + esencia invertida');
         expect(texto()).toContain('Corona, desde el nivel 2');
         expect(texto()).toContain('+1 desde el nivel 3');
         const fusion = spyOn(component.fusionDetalles, 'emit');
@@ -682,7 +682,7 @@ describe('DetallesClaseComponent', () => {
         });
         fixture.detectChanges();
 
-        expect(titulos()).not.toContain('Moldeado de fusiones');
+        expect(titulos()).not.toContain('Moldeado de crisoles de almas');
         expect(titulos()).not.toContain('Moldeado por nivel');
         expect(lateral('Habilidades de clase')?.textContent).toContain('Según el alineamiento');
         expect(lateral('Habilidades de clase')?.textContent).toContain('Diplomacia');

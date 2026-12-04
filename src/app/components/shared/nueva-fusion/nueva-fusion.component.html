@@ -2,7 +2,7 @@
     <form class="nueva-fusion-form" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         <app-insercion-marco
             [modo]="modo"
-            tipo="Fusión del alma"
+            tipo="Crisol de almas"
             iconoTipo="fusion"
             [nombre]="form.controls.nombre.value"
             [oficial]="form.controls.oficial.value"
@@ -39,10 +39,10 @@
                         <mat-error *ngIf="form.controls.pagina.invalid">{{errores.textoDe('pagina', 'Página obligatoria (0 o más).')}}</mat-error>
                     </mat-form-field>
                     <div class="estado-row insercion-campos__entero">
-                        <mat-chip-listbox class="boolean-chips" aria-label="Estado de la fusión" [multiple]="true">
+                        <mat-chip-listbox class="boolean-chips" aria-label="Estado del crisol" [multiple]="true">
                             <mat-chip-option [selected]="form.controls.oficial.value === true" (click)="alternar('oficial')">Oficial</mat-chip-option>
                             <mat-chip-option [selected]="form.controls.traducido.value === true" (click)="alternar('traducido')">Traducción nuestra</mat-chip-option>
-                            <mat-chip-option [selected]="form.controls.alineado_portador.value === true" (click)="alternar('alineado_portador')">Toma el alineamiento de quien la moldea</mat-chip-option>
+                            <mat-chip-option [selected]="form.controls.alineado_portador.value === true" (click)="alternar('alineado_portador')">Toma el alineamiento de quien lo moldea</mat-chip-option>
                         </mat-chip-listbox>
                     </div>
                 </div>

@@ -12,10 +12,16 @@ import { cacheRtdbOApi, escucharRtdb } from './catalogo-api';
 import { porNombre } from 'src/app/services/utils/orden-texto';
 
 function normalizeCatalogItem(raw: any): ConjuroCatalogItem {
-    return {
+    const item: ConjuroCatalogItem = {
         Id: Number(raw?.Id ?? 0),
         Nombre: `${raw?.Nombre ?? ''}`.trim(),
     };
+    // Los descriptores traen las dotes que piden sus conjuros ([Incarnum]); la RTDB guarda la lista como objeto.
+    if (raw?.Dotes_requeridas !== undefined)
+        item.Dotes_requeridas = toArray(raw.Dotes_requeridas)
+            .map((dote: any) => ({ Id: Number(dote?.Id ?? 0), Nombre: `${dote?.Nombre ?? ''}`.trim() }))
+            .filter((dote) => dote.Id > 0);
+    return item;
 }
 
 function sortCatalog(items: ConjuroCatalogItem[]): ConjuroCatalogItem[] {

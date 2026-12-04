@@ -6,15 +6,15 @@
             La API no ha aceptado la formación: {{errorApi.mensaje}}
         </p>
         <div class="formacion-columnas">
-            <section class="formacion-lista" [attr.aria-label]="listaActual?.titulo ?? 'Fusiones'">
+            <section class="formacion-lista" [attr.aria-label]="listaActual?.titulo ?? 'Crisoles de almas'">
                 <div class="formacion-lista__cabecera">
-                    <h2 class="ficha-titulo">{{listaActual?.titulo ?? 'Fusiones'}} ({{filasLista.length}})</h2>
+                    <h2 class="ficha-titulo">{{listaActual?.titulo ?? 'Crisoles de almas'}} ({{filasLista.length}})</h2>
                     <div class="creacion-conmutador" role="group" aria-label="Qué lista" *ngIf="listas.length > 1">
                         <button type="button" *ngFor="let lista of listas" [attr.aria-pressed]="lista.clave === listaActiva"
                             (click)="elegirLista(lista.clave)">{{lista.titulo}}</button>
                     </div>
                 </div>
-                <p class="creacion-vacio" *ngIf="filasLista.length < 1">No hay fusiones que pueda moldear con esta lista.</p>
+                <p class="creacion-vacio" *ngIf="filasLista.length < 1">No hay crisoles de almas que pueda moldear con esta lista.</p>
                 <ul class="creacion-opciones formacion-opciones" *ngIf="filasLista.length > 0">
                     <li *ngFor="let fila of filasLista" class="creacion-opcion creacion-opcion--caja"
                         [class.creacion-opcion--activa]="fila.moldeada" [class.creacion-opcion--bloqueada]="!fila.moldeada && !!fila.motivo">
@@ -23,7 +23,7 @@
                             <span class="creacion-opcion__nota">{{fila.chakras}}</span>
                         </span>
                         <button type="button" mat-stroked-button *ngIf="fila.moldeada" (click)="quitar(fila.fusion.Id)"
-                            [attr.aria-label]="'Quitar ' + fila.fusion.Nombre" matTooltip="Quitarla de la formación">Moldeada</button>
+                            [attr.aria-label]="'Quitar ' + fila.fusion.Nombre" matTooltip="Quitarlo de la formación">Moldeado</button>
                         <ng-container *ngIf="!fila.moldeada">
                             <span class="formacion-motivo" *ngIf="fila.motivo" [matTooltip]="fila.motivo" matTooltipClass="tt-accent">Sin hueco</span>
                             <button type="button" mat-stroked-button *ngIf="!fila.motivo && fila.opciones.length === 1"
@@ -48,7 +48,7 @@
                     <thead>
                         <tr>
                             <th scope="col">Chakra</th>
-                            <th scope="col">Fusión</th>
+                            <th scope="col">Crisol de almas</th>
                             <th scope="col">Vínculo</th>
                             <th scope="col" class="ficha-num">Esencia</th>
                         </tr>

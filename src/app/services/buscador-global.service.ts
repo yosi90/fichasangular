@@ -204,7 +204,7 @@ export class BuscadorGlobalService {
                 switchMap((ventajas) => this.ventajas.getDesventajas().pipe(take(1), map((desventajas) => [...ventajas, ...desventajas]))),
                 map((todas) => this.filas(todas).map((v) => this.elemento('ventajas', tipoRolDeVentaja(v), v, ICONOS_ROL[tipoRolDeVentaja(v)].etiqueta))),
             )),
-            fuente('fusiones', 'fusiones del alma', true, () => this.catalogo(this.incarnum.getFusiones(), (f) => this.elemento('fusiones del alma', 'fusion', f))),
+            fuente('fusiones', 'crisoles de almas', true, () => this.catalogo(this.incarnum.getFusiones(), (f) => this.elemento('crisoles de almas', 'fusion', f))),
             fuente('chakras', 'chakras', false, () => this.catalogo(this.incarnum.getChakras(), (c) => this.elemento('chakras', 'chakra', c, ''))),
             fuente('tipos', 'tipos de criatura', false, () => this.catalogo(this.tiposCriatura.getTiposCriatura(), (t) => this.elemento('tipos de criatura', 'tipo-criatura', t))),
             fuente('subtipos', 'subtipos', false, () => this.catalogo(this.subtipos.getSubtipos(), (s) => this.elemento('subtipos', 'subtipo', s))),

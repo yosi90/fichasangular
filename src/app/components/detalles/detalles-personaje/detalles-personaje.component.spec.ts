@@ -251,7 +251,7 @@ describe('DetallesPersonajeComponent', () => {
             abrirPestana('Incarnum');
             expect(titulos('[role="tabpanel"]')).toEqual(['Incarnum', 'Chakras y formación de partida', 'Receptáculos de esencia']);
             expect(valor('Reserva de esencia')).toBe('7 Encarnado 5, Esencia del azurín 1, Dureza azur 1');
-            expect(valor('Fusiones a la vez · vínculos')).toBe('4 · 1');
+            expect(valor('Crisoles a la vez · vínculos')).toBe('4 · 1');
             expect(texto()).toContain('Vinculada · 2 de esencia');
             const fusion = spyOn(component.fusionDetallesId, 'emit');
             enlace('Yelmo de cristal').click();

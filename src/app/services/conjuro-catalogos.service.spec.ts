@@ -60,4 +60,19 @@ describe('ConjuroCatalogosService', () => {
         expect(service.writes).toEqual([]);
     });
 
+    it('los descriptores conservan sus Dotes_requeridas (la caché 2 las guarda como objeto); los demás no las llevan', async () => {
+        const service = createService({ get: jasmine.createSpy('get') });
+        service.snapshotFactory = () => snapshot({
+            7: { Id: 7, Nombre: 'Incarnum', Dotes_requeridas: { 0: { Id: 1100, Nombre: 'Moldear conjuros de incarnum' } } },
+            3: { Id: 3, Nombre: 'Fuego' },
+        });
+
+        const items = await firstValueFrom(service.getDescriptores());
+
+        expect(items).toEqual([
+            { Id: 3, Nombre: 'Fuego' },
+            { Id: 7, Nombre: 'Incarnum', Dotes_requeridas: [{ Id: 1100, Nombre: 'Moldear conjuros de incarnum' }] },
+        ]);
+    });
+
 });

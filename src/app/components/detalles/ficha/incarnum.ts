@@ -61,29 +61,29 @@ export function textoCdFusiones(caracteristica: { Nombre: string; } | null | und
     return caracteristica?.Nombre ? `10 + mod. de ${caracteristica.Nombre} + esencia invertida` : null;
 }
 
-/** Los datos del moldeado de una clase, para su lateral «Moldeado de fusiones». */
+/** Los datos del moldeado de una clase, para su lateral «Moldeado de crisoles de almas». */
 export function datosMoldeadoClase(moldeado: ClaseMoldeado | null | undefined): DatoFicha[] {
     if (!moldeado)
         return [];
     const fusiones = moldeado.Caracteristica_fusiones?.Nombre;
     return [
         { etiqueta: 'Nivel de moldeador', valor: textoNivelEntre('su nivel de clase', moldeado.Divisor_nivel_moldeador) },
-        { etiqueta: 'CD de sus fusiones', valor: textoCdFusiones(moldeado.Caracteristica_cd) },
+        { etiqueta: 'CD de sus crisoles', valor: textoCdFusiones(moldeado.Caracteristica_cd) },
         {
-            etiqueta: 'Fusiones a la vez',
+            etiqueta: 'Crisoles a la vez',
             valor: fusiones ? `Las de la tabla, como mucho ${fusiones} − 10` : null,
             ayuda: fusiones ? `El menor entre la tabla y la puntuación de ${fusiones} − 10.` : null,
         },
         {
             etiqueta: 'Nivel de moldeador por chakra',
             valor: (moldeado.Nivel_moldeador_chakras ?? [])
-                .map((f) => `${textoConSigno(f.Bonificador)} en la fusión vinculada a ${f.Chakra.Nombre} desde el nivel ${f.Nivel}`).join(', ') || null,
+                .map((f) => `${textoConSigno(f.Bonificador)} en el crisol vinculado a ${f.Chakra.Nombre} desde el nivel ${f.Nivel}`).join(', ') || null,
         },
         {
             etiqueta: 'Lista según el alineamiento',
             valor: moldeado.Limitado_por_alineamiento,
             ayuda: moldeado.Limitado_por_alineamiento
-                ? 'No moldea las fusiones con un descriptor de alineamiento que no sea componente del suyo (un encarnado bueno no moldea las legales, caóticas ni malignas).'
+                ? 'No moldea los crisoles de almas con un descriptor de alineamiento que no sea componente del suyo (un encarnado bueno no moldea los legales, caóticos ni malignos).'
                 : null,
         },
     ];
@@ -119,27 +119,27 @@ export function datosIncarnumDote(incarnum: DoteIncarnum | null | undefined): Da
         {
             etiqueta: 'Esencia en la reserva',
             valor: reserva ?? (moldeador ? '+0' : null),
-            detalle: moldeador !== null && moldeador !== undefined ? `${textoConSigno(moldeador)} si ya moldea fusiones` : null,
+            detalle: moldeador !== null && moldeador !== undefined ? `${textoConSigno(moldeador)} si ya moldea crisoles de almas` : null,
         },
         { etiqueta: 'Receptáculo de esencia', valor: incarnum.Receptaculo ? 'Sí' : null },
         {
             etiqueta: 'Capacidad de esencia',
             valor: capacidad
-                ? `${textoConSigno(capacidad.Bono)} ${capacidad.Ambito === 'dotes' ? 'en las dotes de incarnum' : 'en una fusión'}`
+                ? `${textoConSigno(capacidad.Bono)} ${capacidad.Ambito === 'dotes' ? 'en las dotes de incarnum' : 'en un crisol'}`
                 : null,
             detalle: capacidad?.Tope_constitucion ? 'como mucho, tu mod. de Constitución' : null,
         },
         {
             etiqueta: 'Chakra elegido',
             valor: incarnum.Abre_chakra ? 'Queda abierto para vincular' : null,
-            ayuda: incarnum.Abre_chakra ? 'Con los vínculos de tus clases; si no tienes ninguno, puedes vincular ahí una fusión.' : null,
+            ayuda: incarnum.Abre_chakra ? 'Con los vínculos de tus clases; si no tienes ninguno, puedes vincular ahí un crisol de almas.' : null,
         },
         {
-            etiqueta: 'Nivel de moldeador de su fusión',
+            etiqueta: 'Nivel de moldeador de su crisol',
             valor: incarnum.Divisor_nivel_moldeador ? textoNivelEntre('tu nivel de personaje', incarnum.Divisor_nivel_moldeador) : null,
         },
         {
-            etiqueta: 'CD de su fusión',
+            etiqueta: 'CD de su crisol',
             valor: textoCdFusiones(incarnum.Caracteristica_cd_fusion),
         },
         {
@@ -147,7 +147,7 @@ export function datosIncarnumDote(incarnum: DoteIncarnum | null | undefined): Da
             valor: incarnum.Sustituye_caracteristica
                 ? `${incarnum.Sustituye_caracteristica.Por.Nombre} en vez de ${incarnum.Sustituye_caracteristica.De.Nombre}`
                 : null,
-            ayuda: incarnum.Sustituye_caracteristica ? 'Para las fusiones a la vez y la CD de sus fusiones.' : null,
+            ayuda: incarnum.Sustituye_caracteristica ? 'Para los crisoles a la vez y la CD de sus crisoles.' : null,
         },
         {
             etiqueta: 'Puntos de golpe',
@@ -159,7 +159,7 @@ export function datosIncarnumDote(incarnum: DoteIncarnum | null | undefined): Da
         {
             etiqueta: 'Moldea sin mirar el alineamiento',
             valor: incarnum.Descriptores_sin_alineamiento.map((descriptor) => descriptor.Nombre).join(', '),
-            ayuda: 'Las fusiones con estos descriptores, aunque su clase limite la lista por alineamiento.',
+            ayuda: 'Los crisoles de almas con estos descriptores, aunque su clase limite la lista por alineamiento.',
         },
     ];
 }
@@ -174,14 +174,14 @@ export function datosEsenciaRasgo(esencia: EsenciaRasgo | null | undefined): Dat
         ...(esencia.Habilidades_por_fusiones ?? []).map((h): DatoFicha => ({
             etiqueta: h.Habilidad,
             valor: textoHabilidadPorFusiones(h),
-            ayuda: 'A todas sus pruebas; cuentan las fusiones moldeadas en cada momento.',
+            ayuda: 'A todas sus pruebas; cuentan los crisoles moldeados en cada momento.',
         })),
     ];
 }
 
-/** «+1, y +1 más por cada 2 fusiones moldeadas». */
+/** «+1, y +1 más por cada 2 crisoles moldeados». */
 export function textoHabilidadPorFusiones(h: HabilidadPorFusiones): string {
-    return `${textoConSigno(h.Bono)}, y +1 más por cada ${h.Fusiones_por_punto} ${h.Fusiones_por_punto === 1 ? 'fusión moldeada' : 'fusiones moldeadas'}`;
+    return `${textoConSigno(h.Bono)}, y +1 más por cada ${h.Fusiones_por_punto} ${h.Fusiones_por_punto === 1 ? 'crisol moldeado' : 'crisoles moldeados'}`;
 }
 
 /** «+1 de esencia, receptáculo»: la `Esencia` de un rasgo en una línea; vacío si no da ni recibe esencia. */
@@ -269,16 +269,16 @@ export function modeloIncarnumFicha(
             detalle: [
                 ...incarnum.clases
                     .filter((clase) => clase.capacidadFusiones !== incarnum.capacidad.basica)
-                    .map((clase) => `${clase.capacidadFusiones} en fusiones de ${clase.nombre}`),
+                    .map((clase) => `${clase.capacidadFusiones} en crisoles de ${clase.nombre}`),
                 ...incarnum.clases.flatMap((clase) => clase.capacidadChakras
-                    .map((chakra) => `${chakra.capacidad} en la fusión vinculada a ${chakra.chakra.nombre}`)),
+                    .map((chakra) => `${chakra.capacidad} en el crisol vinculado a ${chakra.chakra.nombre}`)),
                 ...incarnum.capacidad.modificadores.map((m) =>
-                    `${textoConSigno(m.bono)} ${m.ambito === 'dotes' ? 'en dotes' : 'en una fusión'}${m.tope !== null ? `, hasta ${m.tope}` : ''} (${m.origen})`),
+                    `${textoConSigno(m.bono)} ${m.ambito === 'dotes' ? 'en dotes' : 'en un crisol'}${m.tope !== null ? `, hasta ${m.tope}` : ''} (${m.origen})`),
             ].join(', '),
         },
         ...incarnum.clases.flatMap((clase): DatoFicha[] => [
             {
-                etiqueta: `${prefijo(clase.nombre)}Fusiones a la vez · vínculos`,
+                etiqueta: `${prefijo(clase.nombre)}Crisoles a la vez · vínculos`,
                 valor: `${clase.fusionesMaximas} · ${clase.vinculos}`,
                 ayuda: clase.caracteristicaFusiones
                     ? `La tabla da ${clase.fusionesTabla}; como mucho, su ${clase.caracteristicaFusiones} − 10.`
@@ -288,8 +288,8 @@ export function modeloIncarnumFicha(
                 etiqueta: `${prefijo(clase.nombre)}Nivel de moldeador · CD`,
                 valor: `${clase.nivelMoldeador} · ${clase.cd ? `${clase.cd.base} + esencia invertida` : '—'}`,
                 detalle: clase.nivelMoldeadorChakras
-                    .map((n) => `${n.nivelMoldeador} en la fusión vinculada a ${n.chakra.nombre}`).join(', ') || null,
-                ayuda: clase.cd ? `10 + ${clase.cd.caracteristica} (${textoConSigno(clase.cd.modificador)}) + la esencia de la fusión.` : null,
+                    .map((n) => `${n.nivelMoldeador} en el crisol vinculado a ${n.chakra.nombre}`).join(', ') || null,
+                ayuda: clase.cd ? `10 + ${clase.cd.caracteristica} (${textoConSigno(clase.cd.modificador)}) + la esencia del crisol.` : null,
             },
         ]),
         ...(incarnum.puntosGolpe.length > 0 ? [{
@@ -301,8 +301,8 @@ export function modeloIncarnumFicha(
         ...incarnum.bonosHabilidad.map((b): DatoFicha => ({
             etiqueta: b.habilidad,
             valor: textoConSigno(b.bono),
-            detalle: `${b.origen}, con ${b.fusiones} ${b.fusiones === 1 ? 'fusión' : 'fusiones'} de la formación de partida`,
-            ayuda: 'Ya va sumado en sus habilidades; con otras fusiones moldeadas, cambia.',
+            detalle: `${b.origen}, con ${b.fusiones} ${b.fusiones === 1 ? 'crisol' : 'crisoles'} de la formación de partida`,
+            ayuda: 'Ya va sumado en sus habilidades; con otros crisoles moldeados, cambia.',
         })),
     ];
     const receptaculos = incarnum.receptaculos.map((r) => ({
@@ -327,12 +327,12 @@ export function modeloIncarnumFicha(
         conFormacion: !!formacion,
         tituloChakras: formacion ? 'Chakras y formación de partida' : 'Chakras',
         notaChakras: formacion
-            ? `Fusiones ${formacion.fusiones.length} de ${totalFusiones} · vínculos ${vinculadas} de ${totalVinculos} · esencia ${formacion.esenciaInvertida} de ${incarnum.reserva.total}`
+            ? `Crisoles ${formacion.fusiones.length} de ${totalFusiones} · vínculos ${vinculadas} de ${totalVinculos} · esencia ${formacion.esenciaInvertida} de ${incarnum.reserva.total}`
             : 'Puede moldear en todos; vincular, en los abiertos',
         chakras,
         pie: formacion
-            ? 'La formación de partida es la que se eligió al crearlo: cada mañana puede cambiarla, y la esencia de las fusiones se mueve en cada asalto.'
-            : 'Las fusiones se eligen cada mañana y no se guardan en la ficha. Aquí se ve qué chakras puede vincular y desde qué nivel.',
+            ? 'La formación de partida es la que se eligió al crearlo: cada mañana puede cambiarla, y la esencia de los crisoles se mueve en cada asalto.'
+            : 'Los crisoles de almas se eligen cada mañana y no se guardan en la ficha. Aquí se ve qué chakras puede vincular y desde qué nivel.',
         receptaculos,
         dotes,
     };
@@ -411,7 +411,7 @@ export function franjaIncarnum(bloque: PersonajeIncarnum | null | undefined): Da
             detalle: bloque.reserva.desglose.map((p) => `${p.valor} de ${p.origen}`).join(', '),
         },
         {
-            etiqueta: 'Fusiones a la vez',
+            etiqueta: 'Crisoles a la vez',
             valor: fusionesALaVez(bloque),
             detalle: bloque.clases.map((c) => c.caracteristicaFusiones ? `tabla ${c.fusionesTabla} · con ${c.caracteristicaFusiones} deja ${c.fusionesMaximas}` : '').filter(Boolean).join(' · '),
         },
@@ -424,7 +424,7 @@ export function franjaIncarnum(bloque: PersonajeIncarnum | null | undefined): Da
             etiqueta: 'Capacidad de esencia',
             valor: bloque.capacidad.basica,
             detalle: bloque.clases.filter((c) => c.capacidadFusiones !== bloque.capacidad.basica)
-                .map((c) => `${c.capacidadFusiones} en fusiones de ${c.nombre}`).join(', '),
+                .map((c) => `${c.capacidadFusiones} en crisoles de ${c.nombre}`).join(', '),
         },
     ];
 }

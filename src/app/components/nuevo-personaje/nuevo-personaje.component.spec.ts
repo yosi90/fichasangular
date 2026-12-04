@@ -1900,7 +1900,7 @@ describe('NuevoPersonajeComponent', () => {
         expect(continuar).not.toHaveBeenCalled();
         expect(component.Personaje.Oficial).toBeTrue();
         const html = `${(swalSpy.calls.mostRecent().args[0] as any).html}`;
-        expect(html).toContain('Fusión homebrew: Fusión de la casa');
+        expect(html).toContain('Crisol de almas homebrew: Fusión de la casa');
         expect(html).toContain('Chakra homebrew: Chakra de la casa');
 
         swalSpy.and.resolveTo({ isConfirmed: true } as any);

@@ -120,7 +120,7 @@ export class FormacionIncarnumComponent implements OnChanges {
     get nota(): string {
         if (this.fallo)
             return this.fallo.mensaje;
-        return 'Es la formación con la que empieza a jugar: cada mañana puede cambiarla, y la esencia de las fusiones se reasigna en cada asalto.';
+        return 'Es la formación con la que empieza a jugar: cada mañana puede cambiarla, y la esencia de los crisoles se reasigna en cada asalto.';
     }
 
     elegirLista(clave: string): void {
@@ -191,7 +191,7 @@ export class FormacionIncarnumComponent implements OnChanges {
             .map((d) => this.fusiones.find((f) => f.Id === d.fusion.id))
             .filter((f): f is Fusion => !!f);
         if (deDotes.length > 0)
-            listas.push({ clave: 'dotes', titulo: 'Elegidas con dotes', idClase: null, fusiones: deDotes });
+            listas.push({ clave: 'dotes', titulo: 'Elegidos con dotes', idClase: null, fusiones: deDotes });
         return listas;
     }
 
@@ -222,7 +222,7 @@ export class FormacionIncarnumComponent implements OnChanges {
         let motivo = '';
         if (!moldeada) {
             if (opciones.length < 1)
-                motivo = 'Sus chakras ya tienen otra fusión.';
+                motivo = 'Sus chakras ya tienen otro crisol.';
             else {
                 const prueba = this.conFusion(fusion, opciones[0].idChakra, lista.idClase);
                 const fallo = prueba ? this.falloNuevo(prueba) : null;
@@ -287,10 +287,10 @@ export class FormacionIncarnumComponent implements OnChanges {
         const vinculos = vinculosALaVez(bloque);
         const idsAbiertos = new Set(chakrasAbiertos(bloque).map((chakra) => chakra.id));
         const abiertos = this.chakras.filter((c) => idsAbiertos.has(c.Id)).map((c) => c.Nombre.toLowerCase());
-        const capacidades = bloque.clases.map((c) => `${c.capacidadFusiones} en fusiones de ${c.nombre}`);
+        const capacidades = bloque.clases.map((c) => `${c.capacidadFusiones} en crisoles de ${c.nombre}`);
         const receptaculoDote = bloque.receptaculos.find((r) => r.tipo === 'dote');
         return [
-            { etiqueta: 'Fusiones moldeadas', valor: this.formacion.fusiones.length, detalle: `de ${maximo}` },
+            { etiqueta: 'Crisoles moldeados', valor: this.formacion.fusiones.length, detalle: `de ${maximo}` },
             {
                 etiqueta: 'Vínculos',
                 valor: this.formacion.fusiones.filter((f) => !!f.idChakraVinculo).length,

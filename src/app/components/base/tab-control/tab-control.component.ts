@@ -201,7 +201,7 @@ export class TabControlComponent implements OnInit, OnDestroy {
     public detallesEquipoAbiertos: EntradaEquipo[] = [];
     public detallesDeidadAbiertos: DeidadDetalle[] = [];
     public detallesIdiomaAbiertos: IdiomaDetalle[] = [];
-    /** Magic of Incarnum: las fusiones del alma y los chakras. */
+    /** Magic of Incarnum: las crisoles de almas y los chakras. */
     public detallesFusionAbiertos: Fusion[] = [];
     public detallesChakraAbiertos: ChakraDetalle[] = [];
     public listadoTabsAbiertos: ListadoTabAbierto[] = [];
@@ -864,7 +864,7 @@ export class TabControlComponent implements OnInit, OnDestroy {
             this.abrirDetallesDeidad(value.item);
         } else if (value.tipo === 'idiomas') {
             this.abrirDetallesIdioma(value.item);
-        } else if (value.tipo === 'fusiones del alma') {
+        } else if (value.tipo === 'crisoles de almas') {
             this.abrirDetallesFusion(value.item);
         } else if (value.tipo === 'chakras') {
             this.abrirDetallesChakraPorId(Number(value.item?.Id));
@@ -1129,7 +1129,7 @@ export class TabControlComponent implements OnInit, OnDestroy {
     }
 
     getEtiquetaFusion(fusion: Fusion): string {
-        return `${fusion.Nombre} (Fusión)`;
+        return `${fusion.Nombre} (Crisol de almas)`;
     }
 
     getEtiquetaChakra(chakra: ChakraDetalle): string {

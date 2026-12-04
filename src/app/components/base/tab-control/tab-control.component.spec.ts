@@ -497,7 +497,7 @@ describe('TabControlComponent navegación por origen', () => {
         expect(component.detallesChakraAbiertos.map((c) => c.Id)).toEqual([34]);
         expect((component as any).activeTabKey).toBe('chakra:34');
 
-        expect(component.quitarDetallesFusion('Yelmo de cristal (Fusión)')).toBeTrue();
+        expect(component.quitarDetallesFusion('Yelmo de cristal (Crisol de almas)')).toBeTrue();
         tick(120);
         expect(component.detallesFusionAbiertos.length).toBe(0);
         expect(component.quitarDetallesChakra(component.detallesChakraAbiertos[0])).toBeTrue();
@@ -933,7 +933,7 @@ describe('TabControlComponent navegación por origen', () => {
 
     it('cada pestaña lleva el icono de su catálogo y variante', () => {
         const component = crearComponente();
-        expect(component.tipoRolDeListado('fusiones del alma')).toBe('fusion');
+        expect(component.tipoRolDeListado('crisoles de almas')).toBe('fusion');
         expect(component.tipoRolDeClase({ Prestigio: true } as any)).toBe('clase-prestigio');
         expect(component.tipoRolDeVentaja({ Coste: 1 } as any)).toBe('desventaja');
         expect(component.tipoRolDeEquipo('conjunto')).toBe('conjunto');

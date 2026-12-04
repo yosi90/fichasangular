@@ -34,6 +34,7 @@ import { ArmaService } from 'src/app/services/arma.service';
 import { ArmaduraService } from 'src/app/services/armadura.service';
 import { ClaseService } from 'src/app/services/clase.service';
 import { ConjuroService } from 'src/app/services/conjuro.service';
+import { ConjuroCatalogosService } from 'src/app/services/conjuro-catalogos.service';
 import { DisciplinaConjurosService } from 'src/app/services/disciplina-conjuros.service';
 import { DeidadService } from 'src/app/services/deidad.service';
 import { DominioService } from 'src/app/services/dominio.service';
@@ -1333,6 +1334,7 @@ export class NuevoPersonajeComponent {
         private razaCatalogosSvc?: RazaCatalogosService,
         private incarnumSvc?: IncarnumService,
         private trucoSvc?: TrucoService,
+        private conjuroCatalogosSvc?: ConjuroCatalogosService,
     ) {
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
     }
@@ -7459,8 +7461,13 @@ export class NuevoPersonajeComponent {
             return;
 
         try {
-            const conjuros = await firstValueFrom(this.conjuroSvc.getConjuros().pipe(take(1)));
+            const [conjuros, descriptores] = await Promise.all([
+                firstValueFrom(this.conjuroSvc.getConjuros().pipe(take(1))),
+                // Los descriptores, con las dotes que piden sus conjuros ([Incarnum]); sin ellos, no se filtra.
+                this.conjuroCatalogosSvc ? firstValueFrom(this.conjuroCatalogosSvc.getDescriptores().pipe(take(1))).catch(() => []) : Promise.resolve([]),
+            ]);
             this.catalogoConjuros = conjuros ?? [];
+            this.nuevoPSvc.setCatalogoDescriptoresConjuros(descriptores ?? []);
             this.nuevoPSvc.setCatalogoConjuros(this.catalogoConjuros);
         } catch {
             this.catalogoConjuros = [];

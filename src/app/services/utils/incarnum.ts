@@ -549,7 +549,7 @@ export function validarFormacionIncarnum(
         const ruta = `incarnum.fusiones[${i}]`;
         const fusion = fusiones.find((item) => item.Id === f.idFusion);
         if (!fusion)
-            return fallo('fusion_no_encontrada', `${ruta}.idFusion`, 'Alguna fusión de la formación no existe.');
+            return fallo('fusion_no_encontrada', `${ruta}.idFusion`, 'Algún crisol de almas de la formación no existe.');
         const nombre = fusion.Nombre;
         if (vistas.has(f.idFusion))
             return fallo('fusion_repetida', `${ruta}.idFusion`, `${nombre} solo se puede moldear una vez.`);
@@ -557,9 +557,9 @@ export function validarFormacionIncarnum(
         const clase = f.idClase ? clases.get(f.idClase) : undefined;
         if (f.idClase) {
             if (!clase)
-                return fallo('clase_sin_moldeado', `${ruta}.idClase`, `${nombre}: el personaje no moldea fusiones con esa clase.`);
+                return fallo('clase_sin_moldeado', `${ruta}.idClase`, `${nombre}: el personaje no moldea crisoles de almas con esa clase.`);
             if (!fusion.Clases.some((c) => c.Id === f.idClase))
-                return fallo('fusion_fuera_de_lista', `${ruta}.idFusion`, `${nombre} no está en la lista de fusiones de ${clase.nombre}.`);
+                return fallo('fusion_fuera_de_lista', `${ruta}.idFusion`, `${nombre} no está en la lista de crisoles de almas de ${clase.nombre}.`);
             if (clase.limitadoPorAlineamiento && !alineamientoPermiteFusion(fusion, alineamiento))
                 return fallo('fusion_no_alineada', `${ruta}.idFusion`, `${nombre} no se puede moldear con el alineamiento del personaje.`);
             porClase.set(clase.id, (porClase.get(clase.id) ?? 0) + 1);
@@ -570,7 +570,7 @@ export function validarFormacionIncarnum(
         if (!chakra || !chakra.Ocupa)
             return fallo('chakra_no_valido', `${ruta}.idChakra`, `${nombre} no se puede moldear en el chakra ${nombreChakra(f.idChakra, chakra?.Nombre ?? 'elegido')}.`);
         if (ocupados.has(f.idChakra))
-            return fallo('chakra_ocupado', `${ruta}.idChakra`, `El chakra ${nombreChakra(f.idChakra, chakra.Nombre)} ya tiene una fusión.`);
+            return fallo('chakra_ocupado', `${ruta}.idChakra`, `El chakra ${nombreChakra(f.idChakra, chakra.Nombre)} ya tiene un crisol de almas.`);
         ocupados.add(f.idChakra);
         const vinculo = f.idChakraVinculo;
         if (!vinculo)
@@ -580,7 +580,7 @@ export function validarFormacionIncarnum(
         if (!destino || !destino.Vinculo || (vinculo !== f.idChakra && destino.Ocupa))
             return fallo('vinculo_no_valido', campo, `${nombre} no se puede vincular al chakra ${nombreChakra(vinculo, destino?.Nombre ?? 'elegido')}.`);
         if (vinculados.has(vinculo))
-            return fallo('vinculo_repetido', campo, `El chakra ${nombreChakra(vinculo, destino.Nombre)} ya tiene una fusión vinculada.`);
+            return fallo('vinculo_repetido', campo, `El chakra ${nombreChakra(vinculo, destino.Nombre)} ya tiene un crisol de almas vinculado.`);
         vinculados.add(vinculo);
         const porDote = abiertosPorDotes.has(vinculo);
         if (porDote && sinVinculosDeClase)
@@ -597,12 +597,12 @@ export function validarFormacionIncarnum(
     for (const [idClase, cantidad] of porClase) {
         const c = clases.get(idClase)!;
         if (cantidad > c.fusionesMaximas)
-            return fallo('demasiadas_fusiones', 'incarnum.fusiones', `Con ${c.nombre} puede moldear como mucho ${c.fusionesMaximas} fusiones a la vez.`);
+            return fallo('demasiadas_fusiones', 'incarnum.fusiones', `Con ${c.nombre} puede moldear como mucho ${c.fusionesMaximas} crisoles de almas a la vez.`);
     }
     for (const [idClase, cantidad] of vinculosPorClase) {
         const c = clases.get(idClase)!;
         if (cantidad > c.vinculos)
-            return fallo('demasiados_vinculos', 'incarnum.fusiones', `Con ${c.nombre} puede vincular como mucho ${c.vinculos} fusiones a la vez.`);
+            return fallo('demasiados_vinculos', 'incarnum.fusiones', `Con ${c.nombre} puede vincular como mucho ${c.vinculos} crisoles de almas a la vez.`);
     }
     const libres = new Map(b.clases.map((c) => [c.id, c.vinculos - (vinculosPorClase.get(c.id) ?? 0)]));
     const sinVinculo = sinVinculoLibre(pendientes, libres);

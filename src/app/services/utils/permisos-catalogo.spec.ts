@@ -60,7 +60,7 @@ describe('Catálogos con pantalla de insertar o modificar', () => {
         expect(tipoEdicionDeListado('raciales')).toBe('racial');
         expect(tipoEdicionDeListado('razas')).toBe('raza');
         expect(tipoEdicionDeListado('rasgos')).toBe('rasgo');
-        expect(tipoEdicionDeListado('fusiones del alma')).toBe('fusion');
+        expect(tipoEdicionDeListado('crisoles de almas')).toBe('fusion');
         expect(tipoEdicionDeListado('chakras')).toBe('chakra');
         expect(tipoEdicionDeListado('deidades')).toBe('deidad');
         expect(tipoEdicionDeListado('tipos de criatura')).toBe('tipo_criatura');

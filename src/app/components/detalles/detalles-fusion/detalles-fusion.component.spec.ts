@@ -37,7 +37,7 @@ describe('DetallesFusionComponent', () => {
     });
 
     it('la cabecera: tipo con sus clases, el nombre, el manual, Oficial, Traducido y los descriptores', () => {
-        expect(tipoCabecera()).toBe('Fusión del alma · Encarnado · Nacido del alma');
+        expect(tipoCabecera()).toBe('Crisol de almas · Encarnado · Nacido del alma');
         expect(texto()).toContain('Yelmo de cristal');
         expect(elemento().querySelector('.ficha-cabecera__manual')?.textContent).toContain('Magia del incarnum · pág. 63');
         expect(etiquetasCabecera()).toEqual(jasmine.arrayContaining(['Oficial', 'Traducido', 'Fuerza']));
@@ -55,7 +55,7 @@ describe('DetallesFusionComponent', () => {
     });
 
     it('el efecto, la esencia y el vínculo de cada chakra, con la nota de la descripción propia', () => {
-        expect(titulos()).toEqual(jasmine.arrayContaining(['Efecto', 'Esencia', 'Vínculo de Corona', 'Chakras', 'La moldean']));
+        expect(titulos()).toEqual(jasmine.arrayContaining(['Efecto', 'Esencia', 'Vínculo de Corona', 'Chakras', 'Lo moldean']));
         expect(texto()).toContain('Bonificador de desvío a la CA');
         expect(texto()).toContain('Descripción propia');
         expect(filasPares()[0]).toEqual(['Corona Chakra mínimo: lo abren Encarnado a nivel 2, Totemista a nivel 5', 'se moldea · vincula']);
@@ -73,7 +73,7 @@ describe('DetallesFusionComponent', () => {
     it('la que toma el alineamiento del portador lo dice; sin textos, no salen sus secciones', () => {
         component.fusion = normalizarFusion(fusionApi({ Alineado_portador: true, Efecto_esencia: null, Descripcion: null, Origen_descripcion: 'srd' }));
         fixture.detectChanges();
-        expect(valor('Alineamiento')).toBe('El de quien la moldea');
+        expect(valor('Alineamiento')).toBe('El de quien lo moldea');
         expect(titulos()).not.toContain('Esencia');
         expect(titulos()).not.toContain('Descripción');
         expect(texto()).not.toContain('Descripción propia');

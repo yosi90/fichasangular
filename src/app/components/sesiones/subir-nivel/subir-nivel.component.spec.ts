@@ -9,6 +9,7 @@ import { ArmaduraService } from 'src/app/services/armadura.service';
 import { CampanaService } from 'src/app/services/campana.service';
 import { ClaseService } from 'src/app/services/clase.service';
 import { ConjuroService } from 'src/app/services/conjuro.service';
+import { ConjuroCatalogosService } from 'src/app/services/conjuro-catalogos.service';
 import { DisciplinaConjurosService } from 'src/app/services/disciplina-conjuros.service';
 import { DominioService } from 'src/app/services/dominio.service';
 import { DoteService } from 'src/app/services/dote.service';
@@ -71,7 +72,7 @@ describe('SubirNivelComponent (la subida de nivel, fase 4)', () => {
                 { provide: PersonajeService, useValue: {} },
                 { provide: UserSettingsService, useValue: {} },
                 { provide: SubidaNivelPuertaService, useValue: new SubidaNivelPuertaService() },
-                ...[CampanaService, ClaseService, DoteService, ConjuroService, HabilidadService, IdiomaService, DominioService, RazaService,
+                ...[CampanaService, ClaseService, DoteService, ConjuroService, ConjuroCatalogosService, HabilidadService, IdiomaService, DominioService, RazaService,
                     PlantillaService, EscuelaConjurosService, DisciplinaConjurosService, EnemigoPredilectoService, ArmaService, ArmaduraService,
                     GrupoArmaService, GrupoArmaduraService, SubtipoService, EspecialService, DeidadService, MonstruoService, TipoCriaturaService, TrucoService].map((provide) => ({ provide, useValue: {} })),
                 ...(motor ? [{ provide: MotorDesdeFichaService, useValue: motor }] : []),

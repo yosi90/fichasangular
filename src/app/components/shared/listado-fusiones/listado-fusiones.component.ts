@@ -41,7 +41,7 @@ export function filaFusion(fusion: Fusion, ordenChakras: Map<number, number> = n
 }
 
 /**
- * El catálogo de las fusiones del alma (Magic of Incarnum; lienzo aprobado el 2026-10-27): nombre en español con el
+ * El catálogo de las crisoles de almas (Magic of Incarnum; lienzo aprobado el 2026-10-27): nombre en español con el
  * original del libro, clases, chakras donde se moldea, vínculos, descriptores y manual. Se busca en español o en
  * inglés y se filtra por clase, chakra, descriptor, manual y homebrew.
  */
@@ -125,7 +125,7 @@ export class ListadoFusionesComponent implements OnDestroy, ListadoBuscable {
     }
 
     get anuncioHomebrew(): string {
-        return this.mostrarHomebrew ? 'Mostrando fusiones homebrew' : 'Clic para mostrar fusiones homebrew';
+        return this.mostrarHomebrew ? 'Mostrando crisoles homebrew' : 'Clic para mostrar crisoles homebrew';
     }
 
     get homebrewActivo(): boolean {

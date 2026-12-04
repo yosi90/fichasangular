@@ -26,7 +26,7 @@ export const INSERCIONES_CATALOGO: Readonly<Record<string, string>> = {
     // Hito 8 del roadmap de inserciones: rasgos, ventajas (y desventajas, en la misma pantalla) y el incarnum.
     'rasgos': 'Nuevo rasgo',
     'ventajas': 'Nueva ventaja',
-    'fusiones del alma': 'Nueva fusión',
+    'crisoles de almas': 'Nuevo crisol de almas',
     'chakras': 'Nuevo chakra',
     'munición': 'Nueva munición',
     'materiales especiales': 'Nuevo material',
@@ -99,7 +99,7 @@ export const EDICIONES_CATALOGO: Readonly<Record<TipoEdicion, DefinicionEdicion>
     rasgo: { listado: 'rasgos', ...editar('rasgo') },
     ventaja: { listado: 'ventajas', ...editar('ventaja'), admite: (entrada) => tipoRolDeVentaja(entrada as { Coste?: unknown; }) === 'ventaja' },
     desventaja: { listado: 'ventajas', ...editar('desventaja'), admite: (entrada) => tipoRolDeVentaja(entrada as { Coste?: unknown; }) === 'desventaja' },
-    fusion: { listado: 'fusiones del alma', ...editar('fusión') },
+    fusion: { listado: 'crisoles de almas', ...editar('crisol de almas') },
     chakra: { listado: 'chakras', ...editar('chakra') },
     municion: { listado: 'munición', ...editar('munición') },
     material: { listado: 'materiales especiales', ...editar('material') },

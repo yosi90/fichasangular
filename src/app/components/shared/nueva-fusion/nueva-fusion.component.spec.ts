@@ -126,7 +126,7 @@ describe('NuevaFusionComponent', () => {
         component.chakras[1].id_chakra = 44;
         component.alternarChakra(component.chakras[0], 'ocupa');
         await component.guardar();
-        expect(component.avisoDeFila(component.chakras[1])).toContain('ya está en la fusión');
+        expect(component.avisoDeFila(component.chakras[1])).toContain('ya está en el crisol');
         expect(component.chakrasLibres(component.chakras[1]).map((c) => c.Id)).toEqual([34, 39, 44]);
     });
 

@@ -84,7 +84,7 @@ describe('personaje-oficialidad (decisión del 2026-10-17)', () => {
         })).toEqual([
             'Subtipo homebrew: Subtipo de la casa',
             'Conjuro homebrew: Luz de la casa',
-            'Fusión homebrew: Fusión de la casa',
+            'Crisol de almas homebrew: Fusión de la casa',
         ]);
     });
 

@@ -86,7 +86,7 @@ export const FAMILIAS_HOMEBREW: Readonly<Record<FamiliaHomebrew, FamiliaHomebrew
     idioma: { etiqueta: 'Idioma', tablaApi: 'idiomas', sinManual: true },
     conjuro: { etiqueta: 'Conjuro', tablaApi: 'conjuros' },
     escuela_especialista: { etiqueta: 'Escuela de especialista', tablaApi: 'escuelas_conjuros', sinManual: true },
-    fusion: { etiqueta: 'Fusión', tablaApi: 'soulmelds' },
+    fusion: { etiqueta: 'Crisol de almas', tablaApi: 'soulmelds' },
     chakra: { etiqueta: 'Chakra', tablaApi: 'chakras', sinManual: true },
     familiar: { etiqueta: 'Familiar', tablaApi: 'monstruos' },
     companero: { etiqueta: 'Compañero', tablaApi: 'monstruos' },

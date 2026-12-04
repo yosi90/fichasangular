@@ -232,7 +232,7 @@ export class SelectorDotesModalComponent implements OnChanges {
             : null;
         this.requiereExtraSeleccionado = !!this.candidatoSeleccionado?.requiereExtra;
         const soportados = this.candidatoSeleccionado?.dote?.Extras_soportados;
-        this.etiquetaExtra = soportados?.Extra_chakra ? 'Chakra' : soportados?.Extra_fusion ? 'Fusión' : 'Extra';
+        this.etiquetaExtra = soportados?.Extra_chakra ? 'Chakra' : soportados?.Extra_fusion ? 'Crisol de almas' : 'Extra';
         this.extrasCandidatoSeleccionado = (this.candidatoSeleccionado?.extrasDisponibles ?? [])
             .map((extra) => ({
                 Id: toNumber(extra?.Id),

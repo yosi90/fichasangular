@@ -81,7 +81,7 @@ export class ListadoComponent {
         'munición': ListadoEquipoComponent,
         'aptitudes de armas y armaduras': ListadoEquipoComponent,
         'conjuntos de objetos': ListadoEquipoComponent,
-        'fusiones del alma': ListadoFusionesComponent,
+        'crisoles de almas': ListadoFusionesComponent,
         'chakras': ListadoChakrasComponent,
         'manuales': ListadoManualesComponent,
     };

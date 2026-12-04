@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { firstValueFrom, Observable, take } from 'rxjs';
+import { firstValueFrom, Observable, of, take } from 'rxjs';
 import { MonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeContextoIdsDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
@@ -8,6 +8,7 @@ import { ArmaService } from './arma.service';
 import { ArmaduraService } from './armadura.service';
 import { ClaseService } from './clase.service';
 import { ConjuroService } from './conjuro.service';
+import { ConjuroCatalogosService } from './conjuro-catalogos.service';
 import { DeidadService } from './deidad.service';
 import { DominioService } from './dominio.service';
 import { DoteService } from './dote.service';
@@ -77,6 +78,7 @@ export class MotorDesdeFichaService {
         private monstruoSvc: MonstruoService,
         private tipoCriaturaSvc: TipoCriaturaService,
         private trucoSvc: TrucoService,
+        private conjuroCatalogosSvc?: ConjuroCatalogosService,
     ) { }
 
     /** El primer valor de un catálogo, o `null` si falla. */
@@ -141,7 +143,7 @@ export class MotorDesdeFichaService {
 
     /** Los catálogos que usa el motor, como en la creación. */
     async cargarCatalogos(motor: NuevoPersonajeService): Promise<void> {
-        const [clases, dotes, conjuros, habilidades, custom, idiomas, dominios, escuelas, armas, armaduras, gruposArmas, gruposArmaduras, subtipos, deidades, progresionCompanero, progresionFamiliar, trucos] = await Promise.all([
+        const [clases, dotes, conjuros, habilidades, custom, idiomas, dominios, escuelas, armas, armaduras, gruposArmas, gruposArmaduras, subtipos, deidades, progresionCompanero, progresionFamiliar, trucos, descriptores] = await Promise.all([
             this.primero(this.claseSvc.getClases()), this.primero(this.doteSvc.getDotes()), this.primero(this.conjuroSvc.getConjuros()),
             this.primero(this.habilidadSvc.getHabilidades()), this.primero(this.habilidadSvc.getHabilidadesCustom()),
             this.primero(this.idiomaSvc.getIdiomas()), this.primero(this.dominioSvc.getDominios()), this.primero(this.escuelaSvc.getEscuelas()),
@@ -157,10 +159,13 @@ export class MotorDesdeFichaService {
             this.primero(this.monstruoSvc.getFamiliaresProgresion()),
             // Los trucos de Trato con animales: los adicionales del compañero, que se eligen al subir.
             this.primero(Promise.resolve().then(() => this.trucoSvc.getTrucos())),
+            // Los descriptores, con las dotes que piden sus conjuros ([Incarnum]).
+            this.primero(this.conjuroCatalogosSvc?.getDescriptores() ?? of([])),
         ]);
         motor.setCatalogoClases(clases ?? []);
         motor.setCatalogoDotes(dotes ?? []);
         motor.setCatalogoConjuros(conjuros ?? []);
+        motor.setCatalogoDescriptoresConjuros(descriptores ?? []);
         motor.setCatalogoHabilidades(habilidades ?? []);
         motor.setCatalogoHabilidadesCustom(custom ?? []);
         motor.setCatalogoIdiomas(idiomas ?? []);

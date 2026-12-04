@@ -40,7 +40,7 @@ export const GRUPOS_DE_CATALOGOS: readonly GrupoDeCatalogos[] = [
     {
         id: 'rasgos',
         titulo: 'Rasgos y aptitudes',
-        listas: ['especiales', 'raciales', 'rasgos', 'idiomas', 'ventajas', 'fusiones del alma', 'chakras'],
+        listas: ['especiales', 'raciales', 'rasgos', 'idiomas', 'ventajas', 'crisoles de almas', 'chakras'],
     },
     {
         id: 'mundo',

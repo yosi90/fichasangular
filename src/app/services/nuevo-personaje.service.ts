@@ -161,6 +161,8 @@ import {
     origenDeNivelDeClase, origenDotePorNivelDePersonaje, ponerNivelDeSustitucion, RefNivelTomado,
 } from './utils/niveles-creacion';
 import { tocaIntercambioConjuros } from './utils/subida-nivel';
+import { conjuroSinSuDote, DotesPorDescriptor, dotesRequeridasPorDescriptor } from './utils/conjuros-dote-requerida';
+import { ConjuroCatalogItem } from '../interfaces/conjuro-catalogos';
 import { armaduraNaturalDeClase, daDgEnNivel, dgsDeClase, hitosDotesProgresion } from './utils/clase-niveles';
 import { claveDoteDeLaFicha, sacarPrimero } from './utils/correccion-ficha';
 import { doteContextualPorId } from './utils/perder-nivel';
@@ -1361,6 +1363,8 @@ export class NuevoPersonajeService {
     private catalogoGruposArmadurasDotes: { Id: number; Nombre: string; }[] = [];
     private catalogoEscuelasDotes: { Id: number; Nombre: string; }[] = [];
     private catalogoConjuros: Conjuro[] = [];
+    /** Las dotes que pide cada descriptor de conjuro ([Incarnum]: Moldear conjuros de incarnum), de la caché de descriptores. */
+    private dotesPorDescriptor: DotesPorDescriptor = new Map();
     private conjurosSesionPlaceholderPorId: Record<number, Conjuro> = {};
     private catalogoDominios: DominioDetalle[] = [];
     private catalogoRegiones: RegionDetalle[] = [];
@@ -2295,6 +2299,11 @@ export class NuevoPersonajeService {
     setCatalogoConjuros(conjuros: Conjuro[]): void {
         this.catalogoConjuros = [...(conjuros ?? [])];
         this.conjurosSesionPlaceholderPorId = {};
+    }
+
+    /** Los descriptores de conjuro con sus `Dotes_requeridas`: sin la dote, sus conjuros no se pueden elegir. */
+    setCatalogoDescriptoresConjuros(descriptores: ConjuroCatalogItem[]): void {
+        this.dotesPorDescriptor = dotesRequeridasPorDescriptor(descriptores);
     }
 
     setCatalogoDominios(dominios: DominioDetalle[]): void {
@@ -10074,6 +10083,7 @@ export class NuevoPersonajeService {
         const puntuacion = puntuacionLanzamiento(this.personajeCreacion, claseObjetivo);
 
         const listasRaciales = this.listasLanzamientoRacial(claseObjetivo);
+        const dotesDelPersonaje = this.idsDotesDelPersonaje();
         // Los de las listas extra del lanzamiento racial se lanzan como arcanos, aunque en su lista sean divinos.
         const puedeAgregar = (conjuro: Conjuro, nivelConjuro: number, deListaRacial = false): boolean => {
             const id = toNumber(conjuro?.Id);
@@ -10092,6 +10102,9 @@ export class NuevoPersonajeService {
                 return false;
             const escuela = normalizarTexto(conjuro?.Escuela?.Nombre ?? '');
             if (escuela.length > 0 && escuelasProhibidas.has(escuela))
+                return false;
+            // Un descriptor que pide una dote que no tiene ([Incarnum]: Moldear conjuros de incarnum), como la API.
+            if (conjuroSinSuDote(conjuro, this.dotesPorDescriptor, dotesDelPersonaje))
                 return false;
             if (!incluirConjurosYaConocidos && this.esConjuroYaConocidoPorClase(claseObjetivo?.Nombre ?? '', id))
                 return false;

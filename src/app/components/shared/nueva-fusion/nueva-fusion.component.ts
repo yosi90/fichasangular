@@ -100,7 +100,7 @@ export class NuevaFusionComponent implements OnInit, OnDestroy, OnChanges, Edito
         hidratar: (fusion) => this.hidratar(fusion),
         foto: () => JSON.stringify(this.cuerpo()),
         destruir$: this.destroy$,
-        alFallar: (error) => this.errores.mostrar(error, 'No se ha podido cargar la fusión.'),
+        alFallar: (error) => this.errores.mostrar(error, 'No se ha podido cargar el crisol de almas.'),
     });
 
     constructor(
@@ -237,7 +237,7 @@ export class NuevaFusionComponent implements OnInit, OnDestroy, OnChanges, Edito
                 this.reiniciar();
             }
         } catch (error: unknown) {
-            this.errores.mostrar(error, 'No se ha podido guardar la fusión.');
+            this.errores.mostrar(error, 'No se ha podido guardar el crisol de almas.');
         } finally {
             this.guardando = false;
         }
@@ -285,6 +285,6 @@ export class NuevaFusionComponent implements OnInit, OnDestroy, OnChanges, Edito
     }
 
     private actualizarPermisos(): void {
-        this.puedeCrear = puedeGestionarCatalogo(this.userSvc, 'fusiones del alma');
+        this.puedeCrear = puedeGestionarCatalogo(this.userSvc, 'crisoles de almas');
     }
 }

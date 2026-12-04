@@ -82,7 +82,7 @@ export class DetallesFusionComponent implements OnInit, OnDestroy {
     ) { }
 
     get puedeModificar(): boolean {
-        return puedeModificarDesdeDetalle(this.modificar, this.userSvc, 'fusiones del alma');
+        return puedeModificarDesdeDetalle(this.modificar, this.userSvc, 'crisoles de almas');
     }
 
     ngOnInit(): void {
@@ -125,7 +125,7 @@ export class DetallesFusionComponent implements OnInit, OnDestroy {
         const fusion = this.fusionActual;
         if (!fusion)
             return;
-        this.tipoCabecera = unirTipo(['Fusión del alma', ...fusion.Clases.map((clase) => clase.Nombre)]);
+        this.tipoCabecera = unirTipo(['Crisol de almas', ...fusion.Clases.map((clase) => clase.Nombre)]);
         this.etiquetas = [
             etiquetaTraducido(fusion),
             ...fusion.Descriptores.map((descriptor) => ({ texto: descriptor.Nombre })),
@@ -146,7 +146,7 @@ export class DetallesFusionComponent implements OnInit, OnDestroy {
             },
             {
                 etiqueta: 'Alineamiento',
-                valor: fusion.Alineado_portador ? 'El de quien la moldea' : null,
+                valor: fusion.Alineado_portador ? 'El de quien lo moldea' : null,
                 ayuda: 'Toma el alineamiento de quien la moldea: el alineamiento no la limita.',
             },
             { etiqueta: 'Ranura que cierra al vincular', valor: Array.from(new Set(ranuras)).join(', ') },

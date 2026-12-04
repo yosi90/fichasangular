@@ -108,7 +108,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "componentes_conjuros", label: "Componentes de conjuros", schemaVersion: 1 },
     { key: "tiempos_lanzamiento", label: "Tiempos de lanzamiento", schemaVersion: 2 },
     { key: "alcances_conjuros", label: "Alcances de conjuros", schemaVersion: 1 },
-    { key: "descriptores_conjuros", label: "Descriptores de conjuros", schemaVersion: 1 },
+    { key: "descriptores_conjuros", label: "Descriptores de conjuros", schemaVersion: 2 },
     { key: "habilidades", label: "Habilidades", schemaVersion: 4 },
     { key: "habilidades_custom", label: "Habilidades custom", schemaVersion: 3 },
     { key: "idiomas", label: "Idiomas", schemaVersion: 1 },
@@ -135,7 +135,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "plantillas", label: "Plantillas", schemaVersion: 17 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 1 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
-    { key: "fusiones", label: "Fusiones del incarnum", schemaVersion: 1 },
+    { key: "fusiones", label: "Crisoles de almas", schemaVersion: 1 },
     // Versión 2 (hito 8 del roadmap de inserciones, 2026-11-05): `Oficial`.
     { key: "chakras", label: "Chakras del incarnum", schemaVersion: 2 },
 ];

@@ -1,7 +1,7 @@
 <div id="container-lista">
-    <app-listado-cabecera icono="fusion" titulo="Fusiones del alma" [total]="cargado && !errorCarga ? fusionesDS.data.length : null"
-        [texto]="textoBusqueda" (textoChange)="buscar($event)" etiquetaBuscar="Buscar fusiones" placeholder="En español o en inglés">
-        <app-menu-filtros titulo="Filtros de fusiones" [hayFiltros]="hayFiltros" (limpiar)="limpiarFiltros()">
+    <app-listado-cabecera icono="fusion" titulo="Crisoles de almas" [total]="cargado && !errorCarga ? fusionesDS.data.length : null"
+        [texto]="textoBusqueda" (textoChange)="buscar($event)" etiquetaBuscar="Buscar crisoles de almas" placeholder="En español o en inglés">
+        <app-menu-filtros titulo="Filtros de crisoles" [hayFiltros]="hayFiltros" (limpiar)="limpiarFiltros()">
             <app-menu-filtros-grupo titulo="Buscar">
                 <mat-form-field>
                     <mat-label>Clase</mat-label>
@@ -35,9 +35,9 @@
     </app-listado-cabecera>
 
     <div class="listado__tabla" [class.listado-oculto]="!cargado || errorCarga">
-        <table id="fusiones" mat-table [dataSource]="fusionesDS" matSort aria-label="Fusiones del alma">
+        <table id="fusiones" mat-table [dataSource]="fusionesDS" matSort aria-label="Crisoles de almas">
             <ng-container matColumnDef="Nombre">
-                <th mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Ordenar por fusión">Fusión</th>
+                <th mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Ordenar por crisol">Crisol de almas</th>
                 <td mat-cell *matCellDef="let fila">
                     <app-listado-nombre tipo="fusion" [nombre]="fila.Nombre" [original]="fila.Original" (abrir)="verDetallesFusion(fila)"></app-listado-nombre>
                 </td>
@@ -68,15 +68,15 @@
             <tr mat-row *matRowDef="let fila; columns: fusionColumns;" class="elegir" (click)="seleccionarFusion(fila)"></tr>
             <tr class="mat-row" *matNoDataRow>
                 <td class="mat-cell" [attr.colspan]="fusionColumns.length">
-                    <app-listado-estado tipo="vacio" [mensaje]="hayFiltros ? 'Ninguna fusión cumple los filtros.' : 'Aún no hay fusiones.'"
+                    <app-listado-estado tipo="vacio" [mensaje]="hayFiltros ? 'Ningún crisol cumple los filtros.' : 'Aún no hay crisoles de almas.'"
                         [textoAccion]="hayFiltros ? 'Limpiar filtros' : ''" (accion)="limpiarFiltros()"></app-listado-estado>
                 </td>
             </tr>
         </table>
     </div>
 
-    <app-listado-estado *ngIf="!cargado" tipo="cargando" etiqueta="Cargando fusiones"></app-listado-estado>
-    <app-listado-estado *ngIf="cargado && errorCarga" tipo="error" mensaje="No se pudieron cargar las fusiones." (accion)="cargar()"></app-listado-estado>
+    <app-listado-estado *ngIf="!cargado" tipo="cargando" etiqueta="Cargando crisoles de almas"></app-listado-estado>
+    <app-listado-estado *ngIf="cargado && errorCarga" tipo="error" mensaje="No se pudieron cargar los crisoles de almas." (accion)="cargar()"></app-listado-estado>
 
-    <mat-paginator class="listado-paginador" [class.listado-oculto]="!cargado || errorCarga" aria-label="Páginas de fusiones"></mat-paginator>
+    <mat-paginator class="listado-paginador" [class.listado-oculto]="!cargado || errorCarga" aria-label="Páginas de crisoles"></mat-paginator>
 </div>

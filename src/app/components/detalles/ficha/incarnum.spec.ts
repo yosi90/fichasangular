@@ -25,19 +25,19 @@ describe('ficha/incarnum', () => {
 
     it('los datos del moldeado de una clase salen de su `Moldeado`', () => {
         const datos = datosVisibles(datosMoldeadoClase(moldeado));
-        expect(datos.map((d) => d.etiqueta)).toEqual(['Nivel de moldeador', 'CD de sus fusiones', 'Fusiones a la vez', 'Lista según el alineamiento']);
+        expect(datos.map((d) => d.etiqueta)).toEqual(['Nivel de moldeador', 'CD de sus crisoles', 'Crisoles a la vez', 'Lista según el alineamiento']);
         expect(datos[0].valor).toBe('Su nivel de clase');
         expect(datos[1].valor).toBe('10 + mod. de Sabiduría + esencia invertida');
         const nacido = datosVisibles(datosMoldeadoClase({ ...moldeado, Divisor_nivel_moldeador: 2, Caracteristica_cd: null }));
         expect(nacido[0].valor).toBe('La mitad de su nivel de clase');
-        expect(nacido.map((d) => d.etiqueta)).not.toContain('CD de sus fusiones');
+        expect(nacido.map((d) => d.etiqueta)).not.toContain('CD de sus crisoles');
     });
 
     it('lo que da una dote de incarnum', () => {
         const esencia = datosVisibles(datosIncarnumDote(normalizarDoteIncarnum({ Esencia_reserva: 1, Esencia_reserva_moldeador: 2 })));
-        expect(esencia).toEqual([jasmine.objectContaining({ etiqueta: 'Esencia en la reserva', valor: '+1', detalle: '+2 si ya moldea fusiones' })]);
+        expect(esencia).toEqual([jasmine.objectContaining({ etiqueta: 'Esencia en la reserva', valor: '+1', detalle: '+2 si ya moldea crisoles de almas' })]);
         const capacidad = datosVisibles(datosIncarnumDote(normalizarDoteIncarnum({ Capacidad: { Bono: 1, Ambito: 'fusiones', Tope_constitucion: true } })));
-        expect(capacidad[0]).toEqual(jasmine.objectContaining({ valor: '+1 en una fusión', detalle: 'como mucho, tu mod. de Constitución' }));
+        expect(capacidad[0]).toEqual(jasmine.objectContaining({ valor: '+1 en un crisol', detalle: 'como mucho, tu mod. de Constitución' }));
         const moldear = datosVisibles(datosIncarnumDote(normalizarDoteIncarnum({ Divisor_nivel_moldeador: 2, Abre_chakra: true })));
         expect(moldear.map((d) => d.valor)).toEqual(['Queda abierto para vincular', 'La mitad de tu nivel de personaje']);
         // Lo que añadió el máster (2026-10-29): la CD de su fusión, la característica que cambia y los PG.
@@ -52,7 +52,7 @@ describe('ficha/incarnum', () => {
         ]);
         expect(datosVisibles(datosEsenciaRasgo({ Reserva: 0, Receptaculo: false, Habilidades_por_fusiones: [
             { Habilidad: 'Saber', Ids_habilidad: [32], Bono: 1, Fusiones_por_punto: 2 }] })).map((d) => d.valor))
-            .toEqual(['+1, y +1 más por cada 2 fusiones moldeadas']);
+            .toEqual(['+1, y +1 más por cada 2 crisoles moldeados']);
         expect(datosIncarnumDote(null)).toEqual([]);
     });
 
@@ -82,10 +82,10 @@ describe('ficha/incarnum', () => {
             const m = modeloIncarnumFicha(normalizarPersonajeIncarnum(personajeIncarnumApi()), clases)!;
             expect(m.conFormacion).toBeTrue();
             expect(m.tituloChakras).toBe('Chakras y formación de partida');
-            expect(m.notaChakras).toBe('Fusiones 1 de 4 · vínculos 1 de 1 · esencia 3 de 7');
+            expect(m.notaChakras).toBe('Crisoles 1 de 4 · vínculos 1 de 1 · esencia 3 de 7');
             expect(m.datos[0]).toEqual(jasmine.objectContaining({ valor: 7, detalle: 'Encarnado 5, Esencia del azurín 1, Dureza azur 1' }));
-            expect(m.datos[1]).toEqual(jasmine.objectContaining({ valor: 1, detalle: '2 en fusiones de Encarnado' }));
-            expect(m.datos[2]).toEqual(jasmine.objectContaining({ etiqueta: 'Fusiones a la vez · vínculos', valor: '4 · 1' }));
+            expect(m.datos[1]).toEqual(jasmine.objectContaining({ valor: 1, detalle: '2 en crisoles de Encarnado' }));
+            expect(m.datos[2]).toEqual(jasmine.objectContaining({ etiqueta: 'Crisoles a la vez · vínculos', valor: '4 · 1' }));
             expect(m.datos[3]).toEqual(jasmine.objectContaining({ etiqueta: 'Nivel de moldeador · CD', valor: '5 · 12 + esencia invertida' }));
             expect(m.chakras.map((c) => c.nombre)).toEqual(['Corona', 'Pies', 'Manos', 'Brazos']);
             expect(m.chakras[0]).toEqual(jasmine.objectContaining({ texto: 'Yelmo de cristal', estado: 'Vinculada · 2 de esencia', vinculada: true, idFusion: 284 }));

@@ -14,7 +14,7 @@ export const RECURSO_DE_CATALOGO: Readonly<Record<string, PermissionResource>> =
     'idiomas': 'razas',
     'clases': 'clases',
     'especiales': 'clases',
-    'fusiones del alma': 'clases',
+    'crisoles de almas': 'clases',
     'chakras': 'clases',
     'dotes': 'dotes',
     'conjuros': 'conjuros',

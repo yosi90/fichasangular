@@ -35,8 +35,8 @@ export class DetallesChakraComponent {
         this.datos = [
             { etiqueta: 'Categoría', valor: valor.Categoria?.Nombre },
             { etiqueta: 'Ranura que cierra al vincular', valor: valor.Ranura?.Nombre ?? null },
-            { etiqueta: 'Fusiones que se moldean aquí', valor: valor.Fusiones.filter((f) => f.Ocupa).length },
-            { etiqueta: 'Fusiones que se vinculan aquí', valor: valor.Fusiones.filter((f) => f.Vinculo).length },
+            { etiqueta: 'Crisoles que se moldean aquí', valor: valor.Fusiones.filter((f) => f.Ocupa).length },
+            { etiqueta: 'Crisoles que se vinculan aquí', valor: valor.Fusiones.filter((f) => f.Vinculo).length },
             { etiqueta: 'Nombre original', valor: nombreOriginalVisible(valor) },
         ];
         this.clases = [...valor.Clases].sort((a, b) => a.Nivel - b.Nivel || porNombre(a, b));

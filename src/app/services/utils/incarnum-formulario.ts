@@ -123,13 +123,13 @@ export function problemaDeFusion(chakras: readonly FilaChakraFusion[]): Problema
         if (id <= 0)
             continue;
         if (vistos.has(id))
-            return { campo: 'chakras', uid: fila.uid, mensaje: 'Ese chakra ya está en la fusión.' };
+            return { campo: 'chakras', uid: fila.uid, mensaje: 'Ese chakra ya está en el crisol.' };
         vistos.add(id);
         if (!fila.ocupa && !fila.vinculo)
             return { campo: 'chakras', uid: fila.uid, mensaje: 'Marca si se moldea aquí, si se vincula aquí o las dos cosas.' };
     }
     if (!chakras.some((fila) => toInt(fila.id_chakra, 0) > 0 && fila.ocupa))
-        return { campo: 'chakras', uid: null, mensaje: 'La fusión tiene que poder moldearse en algún chakra.' };
+        return { campo: 'chakras', uid: null, mensaje: 'El crisol tiene que poder moldearse en algún chakra.' };
     return null;
 }
 

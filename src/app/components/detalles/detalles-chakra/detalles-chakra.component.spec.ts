@@ -31,15 +31,15 @@ describe('DetallesChakraComponent', () => {
         expect(tipoCabecera()).toBe('Chakra · Mínimo');
         expect(valor('Categoría')).toBe('Mínimo');
         expect(valor('Ranura que cierra al vincular')).toBe('Cabeza');
-        expect(valor('Fusiones que se moldean aquí')).toBe('2');
+        expect(valor('Crisoles que se moldean aquí')).toBe('2');
         expect(valor('Nombre original')).toBe('Crown');
         expect(texto()).toContain('Chakra mínimo de la cabeza');
     });
 
     it('las clases que lo abren, por nivel, y sus fusiones por nombre, con enlaces', () => {
         expect(filasPares()).toEqual([['Encarnado', 'desde el nivel 2'], ['Totemista', 'desde el nivel 5']]);
-        expect(titulos()).toContain('Fusiones (2)');
-        expect(bloque('Fusiones (2)')?.textContent).toContain('Diadema del domador de bestias');
+        expect(titulos()).toContain('Crisoles de almas (2)');
+        expect(bloque('Crisoles de almas (2)')?.textContent).toContain('Diadema del domador de bestias');
         const clase = spyOn(component.claseDetallesId, 'emit');
         const fusion = spyOn(component.fusionDetallesId, 'emit');
         enlace('Encarnado').click();
@@ -53,7 +53,7 @@ describe('DetallesChakraComponent', () => {
         fixture.detectChanges();
         expect(valor('Ranura que cierra al vincular')).toBeNull();
         expect(titulos()).not.toContain('Lo abren para vincular');
-        expect(titulos().some((t) => t.startsWith('Fusiones ('))).toBeFalse();
+        expect(titulos().some((t) => t.startsWith('Crisoles de almas ('))).toBeFalse();
     });
 
     it('enseña el lápiz «Modificar» solo con el permiso de clases y si alguien lo escucha (el de clases)', () => {

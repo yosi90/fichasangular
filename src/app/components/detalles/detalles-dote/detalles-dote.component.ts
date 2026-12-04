@@ -143,7 +143,7 @@ export class DetallesDoteComponent {
             bloque('Escuelas', this.doteData.Extras_disponibles.Escuelas ?? [], 'Escuelas'),
             bloque('Habilidades', this.doteData.Extras_disponibles.Habilidades ?? [], 'Habilidades'),
             bloque('Chakras', this.doteData.Extras_disponibles.Chakras ?? [], 'Chakras'),
-            bloque('Fusiones', this.doteData.Extras_disponibles.Fusiones ?? [], 'Fusiones'),
+            bloque('Crisoles de almas', this.doteData.Extras_disponibles.Fusiones ?? [], 'Fusiones'),
         ].filter(item => activas.has(item.nombre) && (item.items.length > 0 || item.todoElCatalogo));
     }
 
@@ -154,7 +154,7 @@ export class DetallesDoteComponent {
     }
 
     esExtraNavegable(nombreBloque: string): boolean {
-        return ['Armas', 'Armaduras', 'Escudos', 'Chakras', 'Fusiones'].includes(nombreBloque);
+        return ['Armas', 'Armaduras', 'Escudos', 'Chakras', 'Crisoles de almas'].includes(nombreBloque);
     }
 
     abrirDetalleExtra(nombreBloque: string, item: { Id: number, Nombre: string }): void {
@@ -169,7 +169,7 @@ export class DetallesDoteComponent {
             this.chakraDetallesId.emit(id);
             return;
         }
-        if (nombreBloque === 'Fusiones') {
+        if (nombreBloque === 'Crisoles de almas') {
             this.fusionDetallesId.emit(id);
             return;
         }
@@ -186,7 +186,7 @@ export class DetallesDoteComponent {
             { nombre: 'Escuelas', activo: !!this.doteData.Extras_soportados.Extra_escuela },
             { nombre: 'Habilidades', activo: !!this.doteData.Extras_soportados.Extra_habilidad },
             { nombre: 'Chakras', activo: !!this.doteData.Extras_soportados.Extra_chakra },
-            { nombre: 'Fusiones', activo: !!this.doteData.Extras_soportados.Extra_fusion },
+            { nombre: 'Crisoles de almas', activo: !!this.doteData.Extras_soportados.Extra_fusion },
             // Los de las dotes de monstruo: algo que ya tiene la criatura (catalogos.md).
             { nombre: 'Sus armas naturales', activo: !!this.doteData.Extras_soportados.Extra_arma_natural },
             { nombre: 'Sus ataques especiales', activo: !!this.doteData.Extras_soportados.Extra_ataque_especial },

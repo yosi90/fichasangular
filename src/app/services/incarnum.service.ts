@@ -29,7 +29,7 @@ function porOrden(a: Chakra, b: Chakra): number {
 }
 
 /**
- * Los catálogos de Magic of Incarnum (`docs/publica/INCARNUM.md`): las fusiones del alma y los chakras, de la caché de
+ * Los catálogos de Magic of Incarnum (`docs/publica/INCARNUM.md`): las crisoles de almas y los chakras, de la caché de
  * la RTDB (`Fusiones/{id}`, `Chakras/{id}`, con la forma de la respuesta HTTP) y, si no está, de la API; la tabla de
  * capacidad de esencia, solo de la API (no tiene caché).
  */
@@ -83,8 +83,8 @@ export class IncarnumService {
             desdeApi: (raw) => toArray(raw).map(normalizarFusion).filter((fusion) => fusion.Id > 0).sort(porNombre),
             unaPeticionALaVez: true,
             avisos: {
-                noEncontrado: { titulo: 'Fusiones no disponibles', texto: 'No se encontró /incarnum/fusiones en la API' },
-                error: 'Error al obtener las fusiones del alma',
+                noEncontrado: { titulo: 'Crisoles de almas no disponibles', texto: 'No se encontró /incarnum/fusiones en la API' },
+                error: 'Error al obtener los crisoles de almas',
             },
         });
     }
@@ -96,8 +96,8 @@ export class IncarnumService {
             pedir: () => this.http.get(`${environment.apiUrl}incarnum/fusiones/${id}`),
             desdeApi: (raw) => normalizarFusion(raw),
             avisos: {
-                noEncontrado: { titulo: 'Fusión no encontrada', texto: 'No se ha encontrado la fusión.' },
-                error: 'Error al obtener la fusión',
+                noEncontrado: { titulo: 'Crisol de almas no encontrado', texto: 'No se ha encontrado el crisol de almas.' },
+                error: 'Error al obtener el crisol de almas',
             },
         });
     }

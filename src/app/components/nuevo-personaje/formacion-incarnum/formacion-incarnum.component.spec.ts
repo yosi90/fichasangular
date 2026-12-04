@@ -67,10 +67,10 @@ describe('FormacionIncarnumComponent', () => {
         expect(Array.from(elemento().querySelectorAll('.formacion-chakras tbody tr')).map((tr) => limpio((tr as HTMLTableRowElement).cells[0])))
             .toEqual(['Corona', 'Pies', 'Dote']);
         expect(component.franja.map((d) => [d.etiqueta, d.valor, d.detalle])).toEqual([
-            ['Fusiones moldeadas', 0, 'de 4'],
+            ['Crisoles moldeados', 0, 'de 4'],
             ['Vínculos', 0, 'de 1 · corona, pies o manos'],
             ['Esencia repartida', 0, 'de 6'],
-            ['Capacidad', 1, '2 en fusiones de Encarnado · 1 en dotes'],
+            ['Capacidad', 1, '2 en crisoles de Encarnado · 1 en dotes'],
         ]);
     });
 

@@ -12,6 +12,7 @@ import { ArmaduraService } from 'src/app/services/armadura.service';
 import { CampanaService } from 'src/app/services/campana.service';
 import { ClaseService } from 'src/app/services/clase.service';
 import { ConjuroService } from 'src/app/services/conjuro.service';
+import { ConjuroCatalogosService } from 'src/app/services/conjuro-catalogos.service';
 import { DisciplinaConjurosService } from 'src/app/services/disciplina-conjuros.service';
 import { DominioService } from 'src/app/services/dominio.service';
 import { DoteService } from 'src/app/services/dote.service';
@@ -66,7 +67,7 @@ describe('AdquirirRazaMutadaComponent (adquirir una raza mutada, fase 7)', () =>
                 { provide: SubidaNivelPuertaService, useValue: new SubidaNivelPuertaService() },
                 { provide: NavegacionRolService, useValue: new NavegacionRolService() },
                 ...(motor ? [{ provide: MotorDesdeFichaService, useValue: motor }] : []),
-                ...[CampanaService, ClaseService, DoteService, ConjuroService, HabilidadService, IdiomaService, DominioService,
+                ...[CampanaService, ClaseService, DoteService, ConjuroService, ConjuroCatalogosService, HabilidadService, IdiomaService, DominioService,
                     PlantillaService, EscuelaConjurosService, DisciplinaConjurosService, EnemigoPredilectoService, ArmaService, ArmaduraService,
                     GrupoArmaService, GrupoArmaduraService, SubtipoService, DeidadService, MonstruoService, TipoCriaturaService, TrucoService].map((provide) => ({ provide, useValue: {} })),
             ],
