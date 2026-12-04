@@ -151,7 +151,7 @@ import {
 import { getAlineamientoBasicoIdPorNombre, getVectorDesdeNombreBasico } from './utils/alineamiento-contrato';
 import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, listadoConjurosClase, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud } from './utils/aptitudes-clase';
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
-import { ajusteDePlantillas, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
+import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
 import {
     ClaseParaPenalizacion, ClasePredilecta, clasePredilectaDeRaza, noPenalizaMulticlase, PenalizacionExperiencia, penalizacionExperiencia,
 } from './utils/penalizacion-experiencia';
@@ -3289,9 +3289,12 @@ export class NuevoPersonajeService {
         this.estadoFlujo.pasoActual = 'habilidades';
     }
 
+    /**
+     * Los aumentos de característica cada 4 DG totales que aún no se han concedido, sin los que ya alcanzó con sus DG
+     * raciales (`aumentosCaracteristicaPorProgresion`).
+     */
     registrarAumentosPendientesPorProgresion(origen: string): AumentoCaracteristicaPendiente[] {
-        const nivelEfectivoAumentos = this.getNivelEfectivoParaAumentos();
-        const totalPorProgresion = Math.max(0, Math.floor(nivelEfectivoAumentos / 4));
+        const totalPorProgresion = aumentosCaracteristicaPorProgresion(this.getPartesNivelPersonaje());
         const nuevos = Math.max(0, totalPorProgresion - this.aumentosProgresionConcedidos);
         if (nuevos < 1)
             return [];

@@ -5001,9 +5001,9 @@ describe('NuevoPersonajeComponent', () => {
         expect(nuevoPSvc.EstadoFlujo.pasoActual).toBe('habilidades');
     });
 
-    it('tras generar caracteristicas con DGs suficientes, dispara selector de aumentos', async () => {
+    it('tras generar caracteristicas, los DG raciales no dan aumentos (ya están en la raza; MM, pág. 290)', async () => {
         const razaConDgs = crearRazaMock();
-        razaConDgs.Dgs_adicionales.Cantidad = 4;
+        razaConDgs.Dgs_adicionales.Cantidad = 8;
         component.seleccionarRaza(razaConDgs);
         const abrirAumentosSpy = spyOn<any>(component, 'abrirSelectorAumentosCaracteristica').and.resolveTo(true);
 
@@ -5016,8 +5016,8 @@ describe('NuevoPersonajeComponent', () => {
             Carisma: 8,
         });
 
-        expect(abrirAumentosSpy).toHaveBeenCalled();
-        expect(nuevoPSvc.getAumentosCaracteristicaPendientes().length).toBe(1);
+        expect(abrirAumentosSpy).not.toHaveBeenCalled();
+        expect(nuevoPSvc.getAumentosCaracteristicaPendientes().length).toBe(0);
     });
 
     it('si coinciden idiomas y aumentos, resuelve idiomas antes de aumentos', async () => {
