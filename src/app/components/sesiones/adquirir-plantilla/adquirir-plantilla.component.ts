@@ -36,7 +36,7 @@ import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import {
     cambiosDeLasMascotas, EstadoDeLasMascotas, sinLoQueYaNoDaLaMascota,
 } from 'src/app/services/utils/mascota-al-dia';
-import { tirarDado } from 'src/app/services/utils/dados';
+import { otraTiradaDeDgs } from 'src/app/services/utils/dados';
 
 export type PasoPlantilla = 'plantilla' | 'incremento' | 'pg' | 'habilidades' | 'dotes' | 'resumen';
 
@@ -351,10 +351,9 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     tirar(): void {
         if (this.tiradas.length >= this.tiradasPermitidas || this.dgsNuevos < 1 || this.carasNuevos < 1)
             return;
-        const tirada = Array.from({ length: this.dgsNuevos }, () => tirarDado(this.carasNuevos));
-        this.tiradas = [...this.tiradas, tirada];
-        const suma = (t: number[]) => t.reduce((a, b) => a + b, 0);
-        this.tiradaElegida = this.tiradas.reduce((mejor, t, i) => suma(t) > suma(this.tiradas[mejor]) ? i : mejor, 0);
+        const { tiradas, elegida } = otraTiradaDeDgs(this.tiradas, this.dgsNuevos, this.carasNuevos);
+        this.tiradas = tiradas;
+        this.tiradaElegida = elegida;
         this.calcularPg();
     }
 

@@ -317,6 +317,19 @@
                                     </label>
                                 }
                             }
+                            @case ('cumpleanos') {
+                                <div class="sesion__fila">
+                                    <label class="sesion__campo">
+                                        <span>Edad nueva (años)</span>
+                                        <input type="number" name="edadNueva" [min]="(pj.Edad || 0) + 1" step="1" inputmode="numeric" [(ngModel)]="edadNueva">
+                                    </label>
+                                    <label class="sesion__campo sesion__campo--ancho">
+                                        <span>Concepto (opcional)</span>
+                                        <input type="text" name="edadConcepto" [(ngModel)]="edadConcepto" [maxlength]="maximoConcepto">
+                                    </label>
+                                </div>
+                                <p class="sesion__nota">{{notaCumpleanos}}</p>
+                            }
                             @case ('nota') {
                                 <label class="sesion__campo sesion__campo--ancho">
                                     <span>Nota (solo la veis tú y el máster)</span>

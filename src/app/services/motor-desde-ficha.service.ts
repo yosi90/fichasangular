@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { firstValueFrom, Observable, of, take } from 'rxjs';
 import { MonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
+import { Raza } from 'src/app/interfaces/raza';
 import { PersonajeContextoIdsDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { CosteDeLaMascota, HistorialSesiones, MascotaPerdida, NivelPerdido, SesionPersonaje, SustitucionQueNoCumplia } from 'src/app/interfaces/sesiones';
 import { ArmaService } from './arma.service';
@@ -242,13 +243,23 @@ export class MotorDesdeFichaService {
         nivelesPerdidos: NivelPerdido[] = []): Promise<void> {
         const idRaza = toInt(entrada.personaje?.idRaza);
         const idRazaBase = toInt(entrada.personaje?.idRazaBase);
-        const raza = idRaza > 0 ? await this.primero(this.razaSvc.getRaza(idRaza)) : null;
+        const raza = idRaza > 0 ? await this.razaDeLaFicha(idRaza, idRazaBase, toInt(entrada.personaje?.idPasoEdad)) : null;
         const razaBase = idRazaBase > 0 && idRazaBase !== idRaza ? await this.primero(this.razaSvc.getRaza(idRazaBase)) : null;
         const plantillas = (await Promise.all((entrada.colecciones?.plantillas ?? [])
             .map((p) => this.primero(this.plantillaSvc.getPlantilla(toInt(p.idPlantilla))))))
             .filter((p): p is NonNullable<typeof p> => !!p);
         const personaje = await this.conLaCriaturaDelCompanero(await this.conLaCriaturaDelFamiliar(pj), motor.CatalogoTrucos);
         motor.iniciarSubidaDesdeFicha({ personaje, entrada, raza, razaBase, plantillas, nivelesPerdidos });
+    }
+
+    /**
+     * La raza del personaje: la del catálogo o, en una raza por edades (un dragón, sin raza mutada), la de su edad
+     * (`GET /razas/{id}/pasos-edad/{idPaso}`): sus DG, su lanzamiento racial y lo demás de su paso, no los del primero.
+     */
+    private async razaDeLaFicha(idRaza: number, idRazaBase: number, idPasoEdad: number): Promise<Raza | null> {
+        if (idPasoEdad > 0 && (idRazaBase < 1 || idRazaBase === idRaza))
+            return this.razaSvc.getRazaEnPasoEdad(idRaza, idPasoEdad);
+        return this.primero(this.razaSvc.getRaza(idRaza));
     }
 
     /**

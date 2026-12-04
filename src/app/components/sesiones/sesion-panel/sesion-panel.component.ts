@@ -52,6 +52,7 @@ import { nivelLanzadorMinimo, precioCopiaLibro } from 'src/app/services/utils/li
 import { normalizarTexto, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
 import { ETIQUETA_EVENTO, barraExperiencia, cambiosSesion, formatoPx, pxConPenalizacion } from 'src/app/services/utils/sesiones-texto';
+import { nivelDeDragonPendiente, textoDelNivelDeDragon } from 'src/app/services/utils/razas-por-edades';
 import {
     ArticuloTienda,
     POLITICA_TIENDA_LIBRE,
@@ -63,7 +64,8 @@ import {
 } from 'src/app/services/utils/tienda-equipo';
 
 /** Los tipos de lo que se apunta (lienzo de sesiones, pantalla 2), cada uno con su formulario corto; «Comprar» abre la tienda. */
-export type TipoApunte = 'experiencia' | 'dinero' | 'objeto' | 'comprar' | 'vender' | 'libro' | 'alineamiento' | 'truco' | 'mascota' | 'nota';
+export type TipoApunte = 'experiencia' | 'dinero' | 'objeto' | 'comprar' | 'vender' | 'libro' | 'alineamiento' | 'cumpleanos' | 'truco'
+    | 'mascota' | 'nota';
 
 /** Lo que apunta el máster en «Alineamiento y expiación»: el cambio en juego, la caída por conducta o la expiación. */
 export type ModoAlineamiento = 'cambio' | 'caida' | 'expiacion';
@@ -101,8 +103,22 @@ const MAXIMO_CONJUROS_LISTA = 30;
 /** El tipo de dote de las dotes elevadas (`tipos_dotes`), por su nombre normalizado: un dato, como en la API. */
 const TIPO_DOTE_ELEVADA = 'elevada';
 /** Los eventos del panel que cambian la ficha (su alineamiento, su deidad o sus ex clases): al apuntarlos o deshacerlos se vuelve a leer. */
+/**
+ * Lo que dice el formulario del cumpleaños: su edad de ahora y, si ya sabe cuándo, la del paso siguiente de su edad
+ * (`categoriaEdad.nivelDeDragon`; *Draconomicón*, págs. 142-144).
+ */
+export function notaDelCumpleanos(pj: Pick<Personaje, 'Edad' | 'CategoriaEdad'> | null | undefined): string {
+    const ahora = `Tiene ${toInt(pj?.Edad)} años.`;
+    const siguiente = pj?.CategoriaEdad?.nivelDeDragon ?? null;
+    if (!siguiente)
+        return `${ahora} No le quedan más niveles de dragón: su edad sigue contando, pero sus niveles son de clase.`;
+    if (siguiente.pendiente)
+        return `${ahora} Ya le toca un nivel de dragón (${textoDelNivelDeDragon(siguiente)}): cumplir más años puede sumarle otros.`;
+    return `${ahora} A los ${toInt(siguiente.edad)} su siguiente nivel será de dragón (${textoDelNivelDeDragon(siguiente)}).`;
+}
+
 const CAMBIAN_LA_FICHA: ReadonlySet<string> = new Set(['cambio_alineamiento', 'caida', 'expiacion', 'truco_ensenado', 'mascota_perdida',
-    'mascota_obtenida', 'mascota_revivida']);
+    'mascota_obtenida', 'mascota_revivida', 'cumpleanos', 'nivel_dragon']);
 const AVISO_DESACTUALIZADA = 'Otra persona ha apuntado algo en esta sesión mientras la tenías abierta. Ya está al día: '
     + 'revisa lo que ha cambiado y, si hace falta, vuelve a apuntarlo.';
 
@@ -189,6 +205,9 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     basicos: OpcionPanel[] = [];
     deidades: OpcionPanel[] = [];
     cargandoAlineamiento = false;
+    /** El cumpleaños de una raza por edades: su edad nueva y su concepto. */
+    edadNueva: number | null = null;
+    edadConcepto = '';
     /** El truco que se le enseña al compañero, y su concepto. */
     trucoElegido: Truco | null = null;
     trucoConcepto = '';
@@ -270,19 +289,27 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             { id: 'vender', nombre: 'Vender' },
             ...(this.libros.length > 0 && this.politica.copiarConjuros ? [{ id: 'libro' as const, nombre: 'Conjuro al libro' }] : []),
             ...(this.controlaAlineamiento ? [{ id: 'alineamiento' as const, nombre: 'Alineamiento y expiación' }] : []),
+            // El cumpleaños de una raza por edades (un dragón): lo apunta quien lleva el tiempo de la partida, como el alineamiento.
+            ...(this.controlaAlineamiento && this.pj?.CategoriaEdad ? [{ id: 'cumpleanos' as const, nombre: 'Cumpleaños' }] : []),
             ...(this.companero ? [{ id: 'truco' as const, nombre: 'Enseñar un truco' }] : []),
             ...(this.hayAlgoDeLaMascota ? [{ id: 'mascota' as const, nombre: 'Su mascota' }] : []),
             { id: 'nota', nombre: 'Nota' },
         ];
     }
 
-    /** «Con 6.100 PX puede subir a nivel 4.» y su botón, si le llegan los PX y puede apuntar. */
+    /**
+     * «Con 6.100 PX puede subir a nivel 4.» y su botón, si le llegan los PX y puede apuntar; con un nivel de dragón pendiente,
+     * «Ha cumplido 6 años: su nivel 16 es de dragón (muy joven, 11 DG, ajuste +5).» (contrato: «El avance de edad»).
+     */
     get subida(): { texto: string; boton: string; } | null {
         if (!this.exp?.puedeSubir || !this.puedeApuntar)
             return null;
-        const barra = barraExperiencia(this.exp);
+        const dragon = nivelDeDragonPendiente(this.pj);
+        const barra = barraExperiencia(this.exp, dragon !== null);
         return {
-            texto: `Con ${formatoPx(this.exp.px)} PX puede subir a nivel ${barra.siguienteNivel}.`,
+            texto: dragon
+                ? `Ha cumplido ${toInt(this.pj?.Edad)} años: su nivel ${barra.siguienteNivel} es de dragón (${textoDelNivelDeDragon(dragon)}).`
+                : `Con ${formatoPx(this.exp.px)} PX puede subir a nivel ${barra.siguienteNivel}.`,
             boton: barra.varios ? `${barra.boton} ${barra.varios}` : barra.boton,
         };
     }
@@ -290,6 +317,11 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     /** El % que pierde de lo que gana por multiclase ahora (Manual del jugador, cap. 3), el mismo cálculo que la API. */
     get penalizacion(): number {
         return toInt(this.pj?.Penalizacion_experiencia?.porcentaje);
+    }
+
+    /** Lo que se dice bajo la edad del cumpleaños. */
+    get notaCumpleanos(): string {
+        return notaDelCumpleanos(this.pj);
     }
 
     /** Lo que se dice bajo los PX antes de apuntarlos. */
@@ -520,6 +552,12 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
                 return this.libroElegido && this.conjuroElegido ? null : 'Elige el libro y el conjuro.';
             case 'alineamiento':
                 return this.motivoNoApuntarAlineamiento();
+            case 'cumpleanos': {
+                const edad = Number(this.edadNueva);
+                if (!Number.isInteger(edad) || edad <= toInt(this.pj?.Edad))
+                    return `Pon su edad nueva en años, más de ${toInt(this.pj?.Edad)}.`;
+                return this.edadConcepto.length > MAXIMO_CONCEPTO_EVENTO ? `El concepto puede tener como mucho ${MAXIMO_CONCEPTO_EVENTO} caracteres.` : null;
+            }
             case 'truco': {
                 if (this.cargandoTrucos)
                     return 'Cargando los trucos…';
@@ -575,6 +613,8 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             void this.cargarTrucos();
         if (this.tipo === 'mascota')
             void this.cargarMascotasPerdidas();
+        if (this.tipo === 'cumpleanos')
+            this.edadNueva ??= toInt(this.pj?.Edad) + 1;
     }
 
     elegirTruco(opcion: TrucoEnsenablePanel): void {
@@ -695,7 +735,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
 
     pedirSubida(): void {
         if (this.idPersonaje > 0)
-            this.puertaSubida.solicitar(this.idPersonaje);
+            this.puertaSubida.solicitar(this.idPersonaje, nivelDeDragonPendiente(this.pj) ? 'dragon' : 'subida');
     }
 
     /**
@@ -827,6 +867,8 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
                     : null;
             case 'alineamiento':
                 return this.eventoDeAlineamiento();
+            case 'cumpleanos':
+                return { tipo: 'cumpleanos', edad: toInt(this.edadNueva), ...concepto(this.edadConcepto) };
             case 'truco':
                 return this.trucoElegido ? { tipo: 'truco_ensenado', idTruco: this.trucoElegido.Id, ...concepto(this.trucoConcepto) } : null;
             case 'mascota':
@@ -918,6 +960,8 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         this.busquedaConjuro = '';
         this.conjuroElegido = null;
         this.notaTexto = '';
+        this.edadNueva = null;
+        this.edadConcepto = '';
         this.idBasico = null;
         this.idDeidad = null;
         this.alineamientoConcepto = '';

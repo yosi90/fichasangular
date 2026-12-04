@@ -81,6 +81,10 @@ export const PESTANAS_DE_SESION: Record<ModoPestanaSesion, { titulo: string; cor
         titulo: 'Subir de nivel', corta: 'Subir', icono: 'trending_up',
         cargar: async () => (await import('src/app/components/sesiones/subir-nivel/subir-nivel.component')).SubirNivelComponent,
     },
+    dragon: {
+        titulo: 'Nivel de dragón', corta: 'Dragón', icono: 'trending_up',
+        cargar: async () => (await import('src/app/components/sesiones/nivel-de-dragon/nivel-de-dragon.component')).NivelDeDragonComponent,
+    },
     correccion: {
         titulo: 'Corregir la ficha', corta: 'Corregir', icono: 'build',
         cargar: async () => (await import('src/app/components/sesiones/corregir-ficha/corregir-ficha.component')).CorregirFichaComponent,

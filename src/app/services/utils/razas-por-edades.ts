@@ -1,6 +1,7 @@
+import { CategoriaEdadPersonaje, NivelDeDragonPersonaje, Personaje } from 'src/app/interfaces/personaje';
 import { CategoriaEdadRaza, PasoEdadRaza, Raza } from 'src/app/interfaces/raza';
 import { textoConSigno } from './equipo-texto';
-import { toNullableText } from './normalizacion';
+import { idNombre, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull } from './normalizacion';
 import { esPnj, TipoPersonaje, textoVd } from './tipo-personaje';
 
 /*
@@ -342,4 +343,53 @@ export function textoNivelLanzamientoRaza(raza: Pick<Raza, 'Lanzamiento' | 'Cate
     if (nivel > 0)
         return `${nivel}`;
     return raza?.Categoria_edad ? 'Aún no lanza a esta edad' : null;
+}
+
+// --- El avance de edad (dragones, tanda 6; contrato: `personajes.md`, «El avance de edad») -------------------------------
+
+/** `categoriaEdad.nivelDeDragon` de la ficha (o `nivelDragon.nivelDeDragon` de la respuesta): `null` sin paso siguiente. */
+export function leerNivelDeDragon(raw: any): NivelDeDragonPersonaje | null {
+    if (!raw || typeof raw !== 'object' || toInt(raw?.idPasoEdad) <= 0)
+        return null;
+    return {
+        pendiente: toBoolean(raw?.pendiente),
+        idPasoEdad: toInt(raw.idPasoEdad),
+        edad: toNumber(raw?.edad),
+        categoria: idNombre(raw?.categoria, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
+        orden: toNumber(raw?.orden),
+        dgs: toNumber(raw?.dgs),
+        dgsNuevos: Math.max(0, toInt(raw?.dgsNuevos)),
+        dado: Math.max(0, toInt(raw?.dado)),
+        ajusteNivel: toNumberOrNull(raw?.ajusteNivel),
+        jugable: toBoolean(raw?.jugable),
+        vd: toNumberOrNull(raw?.vd),
+        cambiaDeCategoria: toBoolean(raw?.cambiaDeCategoria),
+    };
+}
+
+/** Su nivel de dragón, si ya le toca (`pendiente`): su siguiente nivel tiene que ser ese y no uno de clase. */
+export function nivelDeDragonPendiente(pj: Pick<Personaje, 'CategoriaEdad'> | null | undefined): NivelDeDragonPersonaje | null {
+    const nivel = pj?.CategoriaEdad?.nivelDeDragon ?? null;
+    return nivel?.pendiente ? nivel : null;
+}
+
+/** La edad del personaje en ese paso (`categoriaEdad`): al elegir la raza a esa edad y con un nivel de dragón. */
+export function categoriaEdadDelPaso(paso: PasoEdadRaza): CategoriaEdadPersonaje {
+    return {
+        idPasoEdad: paso.Id,
+        edad: paso.Edad,
+        categoria: { ...paso.Categoria },
+        orden: paso.Orden,
+        dgs: paso.Dgs,
+        ajusteNivel: paso.Ajuste_nivel,
+        jugable: paso.Jugable,
+        vd: paso.Vd,
+    };
+}
+
+/** «cría, 10 DG, ajuste +5» o «muy joven, 11 DG»: el paso de un nivel de dragón, como lo dice la API. */
+export function textoDelNivelDeDragon(nivel: Pick<NivelDeDragonPersonaje, 'categoria' | 'dgs' | 'ajusteNivel'>): string {
+    const categoria = `${nivel.categoria?.Nombre ?? ''}`.trim().toLocaleLowerCase('es');
+    return [categoria, `${toInt(nivel.dgs)} DG`, nivel.ajusteNivel === null ? '' : `ajuste ${textoConSigno(nivel.ajusteNivel)}`]
+        .filter(Boolean).join(', ');
 }

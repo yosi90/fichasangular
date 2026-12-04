@@ -57,6 +57,31 @@ export function puntosHabilidadDgRaciales(entrada: PuntosHabilidadDgRaciales): n
     return multiplicador * puntosPorNivel(entrada.puntosPorDg, entrada.modInteligencia);
 }
 
+export interface PuntosHabilidadNivelDeDragon {
+    /** Puntos por DG de su tipo (`Dgs_adicionales.Multiplicador_puntos_habilidad`: 6 en un dragón). */
+    puntosPorDg: number;
+    /** Sus DG de dragón antes y después del nivel (los del paso de su edad). */
+    dgsAntes: number;
+    dgsDespues: number;
+    /** El modificador de Inteligencia antes del nivel, con la categoría nueva y con lo que elija en ese nivel. */
+    modInteligenciaAntes: number;
+    modInteligenciaTrasLaCategoria: number;
+    modInteligencia: number;
+}
+
+/**
+ * Los puntos de un nivel de dragón (*Draconomicón*, pág. 143): los de cada DG nuevo con su Inteligencia de ahora y, de forma
+ * retroactiva, lo que la Inteligencia de su categoría nueva suma a cada DG de dragón que ya tenía (1 por DG por cada +1 a su
+ * modificador; no a sus niveles de clase). Sin ×4: no es su primer DG.
+ */
+export function puntosHabilidadNivelDeDragon(entrada: PuntosHabilidadNivelDeDragon): number {
+    const dgsAntes = Math.max(0, toInt(entrada.dgsAntes));
+    const nuevos = Math.max(0, toInt(entrada.dgsDespues) - dgsAntes) * puntosPorNivel(entrada.puntosPorDg, entrada.modInteligencia);
+    const retroactivo = dgsAntes * Math.max(0, puntosPorNivel(entrada.puntosPorDg, entrada.modInteligenciaTrasLaCategoria)
+        - puntosPorNivel(entrada.puntosPorDg, entrada.modInteligenciaAntes));
+    return nuevos + retroactivo;
+}
+
 export interface PuntosHabilidadDgPlantilla {
     /** Puntos por DG del tipo de esos DG (`Licantronia_dg.Tipo_criatura.Puntos_habilidad`: 2 en un animal). */
     puntosPorDg: number;

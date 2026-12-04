@@ -13,7 +13,7 @@ import { mismoExtra, toInt, toNumber } from './utils/normalizacion';
 import { plantillaApiDeEjemplo } from 'src/testing/plantilla-api';
 import { caToqueYDesprevenidaSinDefensa } from './utils/ficha-pdf-totales';
 import { totalesPersonaje } from './utils/personaje-totales';
-import { fichaDeLaSubida, modConstitucionDeEntrada, puntosGolpeTrasSubida } from './utils/subida-nivel';
+import { fichaConLoDelMotor, fichaDeLaSubida, modConstitucionDeEntrada, puntosGolpeTrasSubida } from './utils/subida-nivel';
 import { campoDelErrorASubida } from './utils/subida-nivel-vista';
 import { fichaDeLaPlantilla } from './utils/adquirir-plantilla';
 import { fichaDeLaMutacion, loQuePierdeEnSuHueco } from './utils/adquirir-raza-mutada';
@@ -2577,5 +2577,62 @@ describe('La mascota en los cambios de la ficha: con los valores de su nivel o i
             expect(estado.companero?.inactiva).toBeTrue();
             expect(estado.companero?.motivo).toBe('El compañero animal «Lobo» pide la dote «Compañero elevado», y el personaje la tiene sin sus prerrequisitos');
         });
+    });
+});
+
+describe('El nivel de dragón con el motor de la creación (dragones, tanda 6; Draconomicón, págs. 142-144)', () => {
+    // Un dragón de prueba con dos pasos, como los da la API a cada edad: cría (2 DG, lanza como hechicero de nivel 1) y muy
+    // joven (3 DG, Fue +2 e Int +2 más que la cría, +1 a la armadura natural y hechicero de nivel 2).
+    const paso = (id: number, edad: number, categoria: number, dgs: number) => ({
+        Id: id, Edad: edad, Categoria: { Id: categoria, Nombre: ['Cría', 'Muy joven'][categoria - 1] }, Orden: categoria, Dgs: dgs,
+        Ajuste_nivel: 2, Armadura_natural: dgs - 1, Nep_base: dgs + 2, Jugable: true, Vd: 2,
+    });
+    const aSuEdad = (p: ReturnType<typeof paso>, modificadores: Partial<Record<Car, number>>, nivelLanzador: number): Raza => ({
+        ...crearRaza('Dragón de prueba', modificadores), Id: 873, Armadura_natural: p.Armadura_natural, Paso_edad: p,
+        Dgs_adicionales: {
+            Cantidad: p.Dgs, Dado: 'd12', Tipo_criatura: 'Humanoide', Ataque_base: p.Dgs, Dotes_extra: 0, Puntos_habilidad: p.Dgs + 3,
+            Multiplicador_puntos_habilidad: 6, Fortaleza: 3, Reflejos: 3, Voluntad: 3,
+        },
+        Lanzamiento: { Clase: { Id: 8, Nombre: 'Hechicero' }, Nivel: nivelLanzador, Listas: [] },
+    } as unknown as Raza);
+    const CRIA = aSuEdad(paso(1, 0, 1, 2), {}, 1);
+    const MUY_JOVEN = aSuEdad(paso(2, 6, 2, 3), { Fuerza: 2, Inteligencia: 2 }, 2);
+    const cuerpo = (motor: NuevoPersonajeService) => new PersonajeService({ currentUser: null } as any, {} as any).construirPayloadCreacionDesdePersonaje(
+        { ...motor.PersonajeCreacion, Nombre: 'Kano', Campana: 'Sin campaña' } as Personaje,
+        { idAlineamiento: 1, idGenero: 1, idDeidad: 0, catalogos: { clases: CLASES.map((c) => ({ id: c.Id, nombre: c.Nombre })) } } as any);
+
+    it('pasa al paso siguiente: la categoría nueva, sus DG y su armadura natural; la edad no cambia', () => {
+        const g = guardar(crear(CRIA, { Fuerza: 15, Inteligencia: 10 }));
+        const motor = subir(g, CRIA);
+        // Su lanzamiento racial ya lo tiene: el siguiente nivel no lo vuelve a pedir (antes de la tanda 6, sí).
+        expect(motor.hayLanzamientoRacialPendiente()).toBeFalse();
+        const antes = cuerpo(motor);
+        const pj = motor.PersonajeCreacion;
+        const [fue, int, an, edad] = [pj.Fuerza, pj.Inteligencia, pj.Armadura_natural, pj.Edad];
+
+        const tomado = motor.tomarNivelDeDragon(CRIA, MUY_JOVEN)!;
+        expect(tomado).toEqual({ dgsAntes: 2, modInteligenciaAntes: 0, modInteligenciaTrasLaCategoria: 1 });
+        expect([pj.Fuerza, pj.Inteligencia, pj.Armadura_natural - an, pj.Edad]).toEqual([fue + 2, int + 2, 1, edad]);
+        expect([pj.IdPasoEdad, pj.CategoriaEdad?.categoria.Nombre, pj.CategoriaEdad?.dgs]).toEqual([2, 'Muy joven', 3]);
+        expect(motor.RazaSeleccionada?.Dgs_adicionales?.Cantidad).toBe(3);
+        // Su lanzamiento racial sube un nivel: se eligen solo sus conjuros nuevos.
+        expect(motor.hayLanzamientoRacialPendiente()).toBeTrue();
+
+        // Sus puntos: los del DG nuevo con su Inteligencia de ahora (6 + 1) y 1 por cada DG de antes por el +1 de su
+        // modificador (Draconomicón, pág. 143).
+        expect(motor.iniciarDistribucionHabilidadesDelNivelDeDragon(tomado)).toBeTrue();
+        expect(motor.EstadoFlujo.habilidades.puntosTotales).toBe(7 + 2);
+
+        const ficha = fichaConLoDelMotor({ entrada: g.entrada, antes, despues: cuerpo(motor), puntosGolpe: 30 });
+        expect(ficha.caracteristicas.fuerza.valor).toBe(g.entrada.caracteristicas.fuerza.valor + 2);
+        expect(ficha.caracteristicas.inteligencia.valor).toBe(g.entrada.caracteristicas.inteligencia.valor + 2);
+        expect(ficha.personaje.edad).toBe(g.entrada.personaje.edad);
+        expect(ficha.niveles).toEqual(g.entrada.niveles!);
+    });
+
+    it('sin la raza a su edad nueva (sin `Paso_edad`), no hace nada', () => {
+        const motor = subir(guardar(crear(CRIA, { Fuerza: 15 })), CRIA);
+        expect(motor.tomarNivelDeDragon(CRIA, { ...MUY_JOVEN, Paso_edad: null } as Raza)).toBeNull();
+        expect(motor.RazaSeleccionada?.Dgs_adicionales?.Cantidad).toBe(2);
     });
 });

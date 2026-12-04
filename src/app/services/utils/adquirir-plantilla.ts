@@ -251,7 +251,8 @@ export function filaDeLosPx(experiencia: ExperienciaPersonaje | null | undefined
     };
 }
 
-function velocidades(pj: Personaje): string {
+/** «30', volar 150'»: sus velocidades, para «Lo que cambia» (la plantilla y el nivel de dragón). */
+export function velocidades(pj: Personaje): string {
     const partes: Array<[string, number]> = [['', toInt(pj?.Correr)], ['nadar', toInt(pj?.Nadar)], ['volar', toInt(pj?.Volar)],
         ['trepar', toInt(pj?.Trepar)], ['excavar', toInt(pj?.Excavar)]];
     return partes.filter(([, v]) => v > 0).map(([k, v]) => k ? `${k} ${v}'` : `${v}'`).join(', ') || '—';

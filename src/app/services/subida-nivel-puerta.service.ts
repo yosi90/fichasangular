@@ -7,7 +7,7 @@ import { toInt } from './utils/normalizacion';
 export type AccionMascota = 'perder' | 'obtener';
 
 /** Las pestañas de la sesión: la subida de nivel y cada vía que se abre como ella (la del personaje, su historial o su sesión). */
-export type ModoPestanaSesion = 'subida' | 'correccion' | 'plantilla' | 'mutacion' | 'perdida' | 'vuelta' | 'companero' | 'mascota';
+export type ModoPestanaSesion = 'subida' | 'dragon' | 'correccion' | 'plantilla' | 'mutacion' | 'perdida' | 'vuelta' | 'companero' | 'mascota';
 
 /** Las vías que se piden solo con el id del personaje: todas menos la mascota, que lleva su acción (`solicitarMascota`). */
 export type VistaDeSesion = Exclude<ModoPestanaSesion, 'mascota'>;
