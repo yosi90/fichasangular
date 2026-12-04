@@ -20,6 +20,11 @@ interface DoteContextoBase {
      * traen los monstruos y las plantillas.
      */
     Adicional?: boolean;
+    /**
+     * Su `Id_extra` es un arma natural (`armas_naturales`), no un arma del catálogo: Soltura con un arma con su mordisco
+     * (contrato: catalogos.md, «Los extras de las dotes de monstruo»). Solo viene si es verdad.
+     */
+    Extra_arma_natural?: boolean;
 }
 
 export interface DoteContextoPersonaje extends DoteContextoBase {

@@ -22,11 +22,15 @@ export interface CriaturaParaExtras {
 
 type Familia = 'arma_natural' | 'ataque_especial' | 'sortilega';
 
-/** La familia de extra de criatura de la dote, o `null` si no tiene ninguna (no se juntan con las demás). */
+/**
+ * La familia de extra de criatura de la dote, o `null` si no tiene ninguna (no se juntan con las demás). Una dote de arma
+ * que admite también un arma natural (Soltura con un arma; F24) no es de criatura: sus armas naturales se ofrecen junto a
+ * las del catálogo (`armasNaturalesDeLaDoteDeArma`).
+ */
 export function familiaDeExtraDeCriatura(dote: Dote | null | undefined): Familia | null {
     const soportados = dote?.Extras_soportados;
     if (toBoolean(soportados?.Extra_arma_natural))
-        return 'arma_natural';
+        return toBoolean(soportados?.Extra_arma) ? null : 'arma_natural';
     if (toBoolean(soportados?.Extra_ataque_especial))
         return 'ataque_especial';
     if (toBoolean(soportados?.Extra_sortilega))
@@ -48,6 +52,19 @@ export function nivelLanzadorQuePide(dote: Dote | null | undefined): number {
 /** Las referencias con id y nombre, sin repetir el id (`idNombres` y `sinRepetidos`). */
 function extrasConNombre(referencias: readonly unknown[]): Id_nombre[] {
     return sinRepetidos(idNombres(referencias).filter((extra) => extra.Nombre.length > 0), (extra) => `${extra.Id}`);
+}
+
+/**
+ * Las armas naturales que ofrece una dote de arma que también las admite (Soltura, Especialización o Crítico mejorado con
+ * un arma, con el mordisco o las garras: «un arma natural cuenta como un arma», MM, pág. 304; F24), marcadas con
+ * `Arma_natural`: su `idExtra` es de `armas_naturales` y se guarda con `extraArmaNatural`. Vacío si no las admite.
+ */
+export function armasNaturalesDeLaDoteDeArma(dote: Dote | null | undefined, criatura: CriaturaParaExtras):
+    Array<Id_nombre & { Arma_natural: true; }> {
+    const soportados = dote?.Extras_soportados;
+    if (!toBoolean(soportados?.Extra_arma) || !toBoolean(soportados?.Extra_arma_natural))
+        return [];
+    return extrasConNombre(criatura.armasNaturales).map((arma) => ({ ...arma, Arma_natural: true as const }));
 }
 
 /** Los extras de la dote que tiene la criatura (vacío si la dote no tiene extra de criatura). */

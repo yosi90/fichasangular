@@ -170,7 +170,7 @@ function buildValuePayload(row: PrerequisiteRowModel): Record<string, any> {
     // Con `Cantidad`, también las dotes de monstruo (catalogos.md, «Los prerrequisitos de las dotes de monstruo»).
     if (tipo === 'ataque_base' || tipo === 'dg' || tipo === 'nivel' || tipo === 'nivel_max' || tipo === 'reserva_psionica'
         || tipo === 'armas_naturales' || tipo === 'volar' || tipo === 'armadura_natural' || tipo === 'ataque_especial'
-        || tipo === 'trucos')
+        || tipo === 'trucos' || tipo === 'manos_minimas')
         return { ...base, Cantidad: valor };
     if (tipo === 'sortilega')
         return { ...base, Nivel_lanzador: valor };
@@ -339,6 +339,12 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
     }),
     definition('trucos', 'value-only', {
         valueLabel: 'Trucos conocidos minimos',
+        isComplete: isValueOnlyComplete,
+        toPayload: (row) => buildValuePayload(row),
+    }),
+    // Manos mínimas de la raza (Combate con múltiples armas, tres o más; N3).
+    definition('manos_minimas', 'value-only', {
+        valueLabel: 'Manos minimas',
         isComplete: isValueOnlyComplete,
         toPayload: (row) => buildValuePayload(row),
     }),

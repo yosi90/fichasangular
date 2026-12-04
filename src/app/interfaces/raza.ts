@@ -307,6 +307,8 @@ export interface Raza {
     Coste_al_adquirir?: CosteAlAdquirir;
     /** Carga como un cuadrúpedo (Manual del jugador, tabla 9-1; el centauro). */
     Cuadrupedo?: boolean;
+    /** Sus manos (2; el thri-kreen, 4): las cuenta el prerrequisito `manos_minimas` (Combate con múltiples armas; N3). */
+    Manos?: number;
     /**
      * Si los idiomas adicionales por Inteligencia pueden ser cualquiera no secreto (MJ cap. 2: humano y semielfo). Con
      * `false`, solo los de `Idiomas_adicionales` más los de la clase. Sin dato (borradores antiguos), cualquiera.

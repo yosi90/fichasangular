@@ -50,7 +50,7 @@ import {
 } from './utils/habilidades-raciales';
 import { ArmaNatural } from 'src/app/interfaces/arma-natural';
 import { contarArmasNaturales, tiposDeArmasNaturales } from './utils/armas-naturales';
-import { CriaturaParaExtras, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura } from './utils/dote-extras-de-criatura';
+import { armasNaturalesDeLaDoteDeArma, CriaturaParaExtras, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura } from './utils/dote-extras-de-criatura';
 import { esPlantillaLicantropa, PlantillaEvaluacionContexto, rasgosTipoSinQuitados, resolverAlineamientoPlantillas, simularEstadoPlantillas } from './utils/plantilla-elegibilidad';
 import { extraerEjesAlineamientoDesdeContrato } from './utils/alineamiento-contrato';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, buildIdentidadPrerrequisitos, clavesDeEntidades, coincideClaveEntidad, existeCoincidenciaClaveEntidad } from './utils/identidad-prerrequisitos';
@@ -912,6 +912,11 @@ export interface DotePendienteState {
      * nivel (`contarConLasMascotasPorElegir`): si no la elige, se devuelve (`devolverDotesQueContabanConLaMascota`).
      */
     contabaConLaMascota?: { idDote: number; idExtra: number; extra: string; origen: string; } | null;
+    /**
+     * La de una aptitud con `Extra_arma_deidad` (la dote adicional del templario pío; B18 (3)): una dote que se elige con un
+     * arma solo se puede elegir con la predilecta de su deidad. Sin deidad (o sin arma), con ninguna.
+     */
+    conArmaDeidad?: boolean;
 }
 
 /** Las dotes de quien elige (el personaje o su compañero animal), para no repetirlas. */
@@ -930,6 +935,13 @@ export interface DoteEvaluacionResultado {
 export interface DoteExtraOpcion {
     Id: number;
     Nombre: string;
+    /** Su `Id` es un arma natural de la criatura, no un arma del catálogo (Soltura con un arma con su mordisco; F24). */
+    Arma_natural?: boolean;
+}
+
+/** Si la opción es esa: el mismo id y la misma familia (un arma natural y un arma con el mismo id no son la misma). */
+export function esLaOpcionDeExtra(opcion: DoteExtraOpcion | null | undefined, idExtra: number, armaNatural = false): boolean {
+    return toNumber(opcion?.Id) === toNumber(idExtra) && (opcion?.Arma_natural === true) === armaNatural;
 }
 
 export interface DoteSelectorCandidato {
@@ -971,6 +983,8 @@ export interface DoteSeleccionConfirmada {
     idDote: number;
     idExtra: number;
     extra: string;
+    /** El extra es un arma natural (`DoteExtraOpcion.Arma_natural`; se guarda con `extraArmaNatural`). */
+    extraArmaNatural?: boolean;
 }
 
 export interface ClaseOpcionInternaPendiente {
@@ -3642,7 +3656,10 @@ export class NuevoPersonajeService {
             if (!toBoolean(especial?.['Otorga_dote']))
                 return;
 
-            creadas.push(this.crearDotePendiente('adicional', origenNormalizado, tipoDeDoteDeLaAptitud(especialNivel)));
+            const pendiente = this.crearDotePendiente('adicional', origenNormalizado, tipoDeDoteDeLaAptitud(especialNivel));
+            if (especialNivel?.Extra_arma_deidad === true)
+                pendiente.conArmaDeidad = true;
+            creadas.push(pendiente);
         });
 
         if (creadas.length < 1)
@@ -3758,7 +3775,8 @@ export class NuevoPersonajeService {
     }
 
     /** La dote elegida para el compañero: con su extra y el DG en que la gana (`Contexto.Dg`), sin tocar al personaje. */
-    private aplicarDoteDelCompanero(pendiente: DotePendienteState, dote: Dote, idExtra: number, extraTexto: string): boolean {
+    private aplicarDoteDelCompanero(pendiente: DotePendienteState, dote: Dote, idExtra: number, extraTexto: string,
+        armaNatural = false): boolean {
         const companero = (this.personajeCreacion.Companeros ?? [])[0];
         const dg = toInt(pendiente.dgCompanero);
         if (!companero || dg < 1)
@@ -3772,6 +3790,7 @@ export class NuevoPersonajeService {
                 Id_extra: extraComparable(idExtra),
                 Origen: pendiente.origen,
                 Dg: dg,
+                ...(armaNatural ? { Extra_arma_natural: true } : {}),
             },
         };
         if (esDoteDelMonstruoDelCompanero(companero, nueva))
@@ -3889,7 +3908,8 @@ export class NuevoPersonajeService {
 
         const idExtraSeleccion = Math.max(0, toNumber(seleccion?.idExtra));
         const extraSeleccion = `${seleccion?.extra ?? ''}`.trim();
-        const candidato = this.crearCandidatoDote(dote, pendiente, idExtraSeleccion, extraSeleccion);
+        const armaNatural = seleccion?.extraArmaNatural === true && idExtraSeleccion > 0;
+        const candidato = this.crearCandidatoDote(dote, pendiente, idExtraSeleccion, extraSeleccion, armaNatural);
         if (!candidato || candidato.restringidaPorTipo || !candidato.repeticionValida)
             return false;
         if (candidato.evaluacion.estado !== 'eligible')
@@ -3899,19 +3919,20 @@ export class NuevoPersonajeService {
         const idExtra = requiereExtra ? idExtraSeleccion : 0;
         if (requiereExtra && idExtra <= 0)
             return false;
-        if (requiereExtra && !candidato.extrasDisponibles.some((extra) => toNumber(extra?.Id) === idExtra))
+        if (requiereExtra && !candidato.extrasDisponibles.some((extra) => esLaOpcionDeExtra(extra, idExtra, armaNatural)))
             return false;
 
-        const extraTexto = this.resolverExtraTextoDote(dote, idExtra, extraSeleccion, this.dotesDelSujetoDeLaPendiente(pendiente));
+        const extraTexto = this.resolverExtraTextoDote(dote, idExtra, extraSeleccion, this.dotesDelSujetoDeLaPendiente(pendiente),
+            armaNatural);
         if (requiereExtra && normalizarTexto(extraTexto).length < 1)
             return false;
 
         if (pendiente.fuente === 'companero')
-            return this.aplicarDoteDelCompanero(pendiente, dote, idExtra, extraTexto);
+            return this.aplicarDoteDelCompanero(pendiente, dote, idExtra, extraTexto, armaNatural);
 
         const origen = this.construirOrigenDoteDesdePendiente(pendiente);
         const contabaConLaMascota = this.soloLaCumpleConLaMascotaPorElegir(dote, pendiente, idExtraSeleccion, extraSeleccion);
-        const agregado = this.agregarDoteAlPersonaje(dote, origen, idExtra, extraTexto);
+        const agregado = this.agregarDoteAlPersonaje(dote, origen, idExtra, extraTexto, armaNatural);
         if (!agregado)
             return false;
         if (contabaConLaMascota)
@@ -4357,7 +4378,8 @@ export class NuevoPersonajeService {
         dote: Dote,
         pendiente: DotePendienteState,
         idExtraSeleccionado: number = 0,
-        extraSeleccionado: string = ''
+        extraSeleccionado: string = '',
+        armaNatural = false
     ): DoteSelectorCandidato | null {
         if (!dote || !pendiente)
             return null;
@@ -4365,7 +4387,7 @@ export class NuevoPersonajeService {
         const restringidaPorTipo = !this.cumpleRestriccionTipoDote(dote, pendiente.tipoPermitido);
         const requiereExtra = doteAdmiteExtra(dote);
         const sujeto = this.dotesDelSujetoDeLaPendiente(pendiente);
-        const extrasBase = this.resolverExtrasDisponiblesDote(dote, sujeto);
+        const extrasBase = this.soloConElArmaDeSuDeidad(dote, pendiente, this.resolverExtrasDisponiblesDote(dote, sujeto));
         const extrasDisponibles = this.filtrarExtrasPorRepeticionDote(dote, extrasBase, sujeto);
         // Las del compañero se juzgan como criatura, con lo que tiene en el DG en que la gana.
         const contextoFijo = sujeto.companero
@@ -4404,10 +4426,10 @@ export class NuevoPersonajeService {
         const idExtra = Math.max(0, toNumber(idExtraSeleccionado));
         const extraTexto = `${extraSeleccionado ?? ''}`.trim();
         if (idExtra > 0) {
-            const extra = extrasDisponibles.find((item) => toNumber(item?.Id) === idExtra);
+            const extra = extrasDisponibles.find((item) => esLaOpcionDeExtra(item, idExtra, armaNatural));
             const extraNombre = `${extra?.Nombre ?? extraTexto}`.trim();
-            const repeticionValida = this.validarRepeticionDote(dote, idExtra, extraNombre, sujeto);
-            const evaluacion = this.evaluarPrerrequisitosDote(dote, idExtra, extraNombre, alNivel, false, contextoFijo);
+            const repeticionValida = this.validarRepeticionDote(dote, idExtra, extraNombre, sujeto, armaNatural);
+            const evaluacion = this.evaluarPrerrequisitosDote(dote, idExtra, extraNombre, alNivel, false, contextoFijo, armaNatural);
             return {
                 dote,
                 restringidaPorTipo,
@@ -4425,8 +4447,9 @@ export class NuevoPersonajeService {
         extrasDisponibles.forEach((extra) => {
             const id = toNumber(extra?.Id);
             const nombre = `${extra?.Nombre ?? ''}`.trim();
-            const repeticionValida = this.validarRepeticionDote(dote, id, nombre, sujeto);
-            const evaluacion = this.evaluarPrerrequisitosDote(dote, id, nombre, alNivel, false, contextoFijo);
+            const natural = extra?.Arma_natural === true;
+            const repeticionValida = this.validarRepeticionDote(dote, id, nombre, sujeto, natural);
+            const evaluacion = this.evaluarPrerrequisitosDote(dote, id, nombre, alNivel, false, contextoFijo, natural);
             if (repeticionValida && evaluacion.estado === 'eligible')
                 hayElegible = true;
             if (evaluacion.estado === 'blocked_unknown')
@@ -4455,6 +4478,17 @@ export class NuevoPersonajeService {
         };
     }
 
+    /**
+     * En una pendiente `conArmaDeidad` (la dote adicional del templario pío; B18 (3)), una dote que se elige con un arma
+     * solo ofrece la predilecta de su deidad (ni otra arma ni un arma natural); las demás, sus extras de siempre.
+     */
+    private soloConElArmaDeSuDeidad(dote: Dote, pendiente: DotePendienteState, extras: DoteExtraOpcion[]): DoteExtraOpcion[] {
+        if (!pendiente?.conArmaDeidad || !toBoolean(dote?.Extras_soportados?.Extra_arma))
+            return extras;
+        const idArma = toInt(this.obtenerDeidadSeleccionada()?.Arma?.Id);
+        return extras.filter((extra) => extra.Arma_natural !== true && idArma > 0 && toInt(extra.Id) === idArma);
+    }
+
     /** Si la dote es del tipo que admite un hueco (`tipoPermitido`; sin él, cualquiera). La usa también el reciclaje de un rasgo. */
     cumpleRestriccionTipoDote(dote: Dote, tipoPermitido: string | null): boolean {
         const tipoNorm = normalizarTexto(`${tipoPermitido ?? ''}`);
@@ -4465,9 +4499,23 @@ export class NuevoPersonajeService {
     }
 
     /**
+     * Los ataques especiales del personaje: los de sus plantillas y los rasgos raciales con `Ataque_especial` (el aliento,
+     * la explosión mental; B8 (5)), sin repetir el racial.
+     */
+    private ataquesEspecialesDelPersonaje(): Array<{ Id: number; Nombre: string; }> {
+        const deLasPlantillas = (this.estadoFlujo.plantillas.seleccionadas ?? [])
+            .flatMap((plantilla) => (plantilla?.Ataques_especiales ?? []).map((a) => a?.Racial));
+        const deLaRaza = (this.personajeCreacion.Raciales ?? []).filter((racial) => racial?.Ataque_especial === true);
+        const vistos = new Set<number>();
+        return [...deLasPlantillas, ...deLaRaza]
+            .map((racial) => ({ Id: toInt(racial?.Id), Nombre: `${racial?.Nombre ?? ''}`.trim() }))
+            .filter((racial) => racial.Id > 0 && !vistos.has(racial.Id) && !!vistos.add(racial.Id));
+    }
+
+    /**
      * Lo que tiene la criatura que adquiere la dote, para sus extras de criatura (catalogos.md, «Los extras de las dotes de
      * monstruo»): el compañero, lo de su monstruo; el personaje, sus armas naturales (raza a su edad, aptitudes de clase y
-     * plantillas), los ataques especiales de sus plantillas (la raza no dice cuáles de sus raciales lo son) y sus sortílegas.
+     * plantillas), sus ataques especiales (`ataquesEspecialesDelPersonaje`) y sus sortílegas.
      */
     private criaturaParaExtras(sujeto: SujetoDeDotes): CriaturaParaExtras {
         const companero = sujeto.companero;
@@ -4480,7 +4528,7 @@ export class NuevoPersonajeService {
         const plantillas = this.estadoFlujo.plantillas.seleccionadas ?? [];
         return {
             armasNaturales: tiposDeArmasNaturales(this.razaSeleccionada, plantillas, this.armasNaturalesDeAptitudes()),
-            ataquesEspeciales: plantillas.flatMap((plantilla) => (plantilla?.Ataques_especiales ?? []).map((a) => a?.Racial)),
+            ataquesEspeciales: this.ataquesEspecialesDelPersonaje(),
             sortilegas: this.personajeCreacion.Sortilegas ?? [],
         };
     }
@@ -4525,7 +4573,10 @@ export class NuevoPersonajeService {
         anadir(toBoolean(soportados?.Extra_fusion), normalizar(disponibles?.Fusiones), deTodoElCatalogo?.Fusiones,
             () => this.catalogoFusiones.map((f) => ({ Id: f.Id, Nombre: f.Nombre })));
 
-        return this.normalizarCatalogoExtras(extras);
+        // Una dote de arma que admite también un arma natural (F24): sus armas naturales, aparte (su id es de otra tabla).
+        const naturales: DoteExtraOpcion[] = this.normalizarCatalogoExtras(armasNaturalesDeLaDoteDeArma(dote, this.criaturaParaExtras(sujeto)))
+            .map((arma) => ({ Id: arma.Id, Nombre: arma.Nombre, Arma_natural: true }));
+        return [...this.normalizarCatalogoExtras(extras), ...naturales];
     }
 
     /**
@@ -4546,7 +4597,9 @@ export class NuevoPersonajeService {
 
         const doteNorm = normalizarTexto(`${dote?.Nombre ?? ''}`);
         const idDote = toNumber(dote?.Id);
-        const usadosId = new Set<number>();
+        // Por su id y su familia: el arma natural 3 y el arma 3 no son el mismo extra (F24).
+        const usadosId = new Set<string>();
+        const claveId = (id: number, natural: boolean) => `${natural ? 'n' : 'a'}:${id}`;
         const usadosNombre = new Set<string>();
 
         sujeto.contextuales
@@ -4558,7 +4611,7 @@ export class NuevoPersonajeService {
             .forEach((item) => {
                 const idExtra = toNumber(item?.Contexto?.Id_extra);
                 if (idExtra > 0)
-                    usadosId.add(idExtra);
+                    usadosId.add(claveId(idExtra, item?.Contexto?.Extra_arma_natural === true));
                 const extra = normalizarTexto(item?.Contexto?.Extra ?? '');
                 if (extra.length > 0)
                     usadosNombre.add(extra);
@@ -4567,7 +4620,7 @@ export class NuevoPersonajeService {
         return extras.filter((extra) => {
             const id = toNumber(extra?.Id);
             const nombreNorm = normalizarTexto(extra?.Nombre ?? '');
-            if (id > 0 && usadosId.has(id))
+            if (id > 0 && usadosId.has(claveId(id, extra?.Arma_natural === true)))
                 return false;
             if (nombreNorm.length > 0 && usadosNombre.has(nombreNorm))
                 return false;
@@ -4576,7 +4629,7 @@ export class NuevoPersonajeService {
     }
 
     private validarRepeticionDote(dote: Dote, idExtra: number, extraTexto: string,
-        sujeto: SujetoDeDotes = this.dotesDelSujetoDeLaPendiente(null)): boolean {
+        sujeto: SujetoDeDotes = this.dotesDelSujetoDeLaPendiente(null), armaNatural = false): boolean {
         const idDote = toNumber(dote?.Id);
         const nombreNorm = normalizarTexto(`${dote?.Nombre ?? ''}`);
         const repetibleDistintoExtra = toBoolean(dote?.Repetible_distinto_extra) && doteAdmiteExtra(dote);
@@ -4604,7 +4657,7 @@ export class NuevoPersonajeService {
                 const existenteIdExtra = toNumber(item?.Contexto?.Id_extra);
                 const existenteExtraNorm = normalizarTexto(item?.Contexto?.Extra ?? '');
                 if (idExtraNorm > 0 && existenteIdExtra > 0)
-                    return existenteIdExtra === idExtraNorm;
+                    return existenteIdExtra === idExtraNorm && (item?.Contexto?.Extra_arma_natural === true) === armaNatural;
                 if (extraNorm.length > 0 && existenteExtraNorm.length > 0)
                     return existenteExtraNorm === extraNorm;
                 return existenteIdExtra === idExtraNorm;
@@ -4635,10 +4688,10 @@ export class NuevoPersonajeService {
      * que tenía al tomar ese nivel (`contextoAlNivel`: la corrección de la ficha, MJ pág. 87).
      */
     private evaluarPrerrequisitosDote(dote: Dote, idExtra: number, extraTexto: string, alNivel: number | null = null,
-        yaLaTiene = false, contextoFijo: DoteEvaluacionContexto | null = null): DoteEvaluacionResultado {
+        yaLaTiene = false, contextoFijo: DoteEvaluacionContexto | null = null, armaNatural = false): DoteEvaluacionResultado {
         // Con un contexto ya hecho (el del compañero animal, `contextoDeDotesDelCompanero`), se juzga con él.
         if (contextoFijo)
-            return this.resultadoDeLaEvaluacionDote(dote, contextoFijo, idExtra, extraTexto);
+            return this.resultadoDeLaEvaluacionDote(dote, contextoFijo, idExtra, extraTexto, armaNatural);
         const identidad = this.identidadPrerrequisitosActual();
 
         const nivelesClase = this.nivelesDeClaseParaPrerrequisitos();
@@ -4651,6 +4704,7 @@ export class NuevoPersonajeService {
                 nombre: `${item?.Dote?.Nombre ?? ''}`.trim(),
                 idExtra: toNumber(item?.Contexto?.Id_extra),
                 extra: `${item?.Contexto?.Extra ?? ''}`.trim(),
+                ...(item?.Contexto?.Extra_arma_natural === true ? { armaNatural: true } : {}),
             }))
             .filter((item) => item.nombre.length > 0);
         const legacySinContexto = (this.personajeCreacion.Dotes ?? [])
@@ -4849,25 +4903,28 @@ export class NuevoPersonajeService {
             reservaPsionica: this.resolverReservaPsionicaActual(),
             nivelPoderPsionicoMaximo: this.resolverNivelPoderPsionicoMaximo(),
             // Las dotes de monstruo: su vuelo y su armadura natural (los de su raza a su edad, sus plantillas y subtipos, que
-            // la creación ya pone en la ficha), sus aptitudes sortílegas y los ataques especiales de sus plantillas. Un
-            // personaje no sabe trucos.
+            // la creación ya pone en la ficha), sus aptitudes sortílegas y sus ataques especiales (los de sus plantillas y los
+            // de su raza). Un personaje no sabe trucos. Sus manos, las de su raza (N3).
             velocidadVuelo: toNumber(this.personajeCreacion.Volar),
             armaduraNatural: toNumber(this.personajeCreacion.Armadura_natural),
             nivelLanzadorSortilegas: nivelLanzadorMaximoDeSortilegas(this.personajeCreacion.Sortilegas),
-            ataquesEspeciales: (this.estadoFlujo.plantillas.seleccionadas ?? [])
-                .reduce((total, plantilla) => total + (plantilla?.Ataques_especiales ?? []).length, 0),
+            ataquesEspeciales: this.ataquesEspecialesDelPersonaje().length,
+            manos: this.razaSeleccionada?.Manos ?? 2,
             trucosConocidos: 0,
         };
 
-        return this.resultadoDeLaEvaluacionDote(dote, alNivel === null ? contexto : this.contextoAlNivel(contexto, alNivel), idExtra, extraTexto);
+        return this.resultadoDeLaEvaluacionDote(dote, alNivel === null ? contexto : this.contextoAlNivel(contexto, alNivel), idExtra, extraTexto,
+            armaNatural);
     }
 
-    private resultadoDeLaEvaluacionDote(dote: Dote, contexto: DoteEvaluacionContexto, idExtra: number, extraTexto: string): DoteEvaluacionResultado {
+    private resultadoDeLaEvaluacionDote(dote: Dote, contexto: DoteEvaluacionContexto, idExtra: number, extraTexto: string,
+        armaNatural = false): DoteEvaluacionResultado {
         const evaluacion = evaluarElegibilidadDote({
             dote,
             contexto,
             idExtraSeleccionado: Math.max(0, toNumber(idExtra)),
             extraSeleccionado: `${extraTexto ?? ''}`.trim(),
+            extraArmaNatural: armaNatural,
         });
 
         return {
@@ -5971,7 +6028,7 @@ export class NuevoPersonajeService {
     }
 
     private resolverExtraTextoDote(dote: Dote, idExtra: number, extraSeleccionado: string,
-        sujeto: SujetoDeDotes = this.dotesDelSujetoDeLaPendiente(null)): string {
+        sujeto: SujetoDeDotes = this.dotesDelSujetoDeLaPendiente(null), armaNatural = false): string {
         const requiereExtra = doteAdmiteExtra(dote);
         if (!requiereExtra)
             return 'No aplica';
@@ -5979,7 +6036,7 @@ export class NuevoPersonajeService {
         const id = Math.max(0, toNumber(idExtra));
         if (id > 0) {
             const extra = this.resolverExtrasDisponiblesDote(dote, sujeto)
-                .find((item) => toNumber(item?.Id) === id);
+                .find((item) => esLaOpcionDeExtra(item, id, armaNatural));
             if (extra)
                 return `${extra?.Nombre ?? ''}`.trim();
         }
@@ -5988,7 +6045,7 @@ export class NuevoPersonajeService {
         return extraTexto.length > 0 ? extraTexto : 'No aplica';
     }
 
-    private agregarDoteAlPersonaje(dote: Dote, origen: string, idExtra: number, extraTexto: string): boolean {
+    private agregarDoteAlPersonaje(dote: Dote, origen: string, idExtra: number, extraTexto: string, armaNatural = false): boolean {
         const nombre = `${dote?.Nombre ?? ''}`.trim();
         if (nombre.length < 1)
             return false;
@@ -6020,6 +6077,7 @@ export class NuevoPersonajeService {
             const duplicadaContextual = (this.personajeCreacion.DotesContextuales ?? []).some((item) =>
                 toNumber(item?.Dote?.Id) === idDote
                 && toNumber(item?.Contexto?.Id_extra) === idExtraNormalizado
+                && (item?.Contexto?.Extra_arma_natural === true) === armaNatural
                 && normalizarTexto((item?.Contexto as any)?.Origen ?? '') === normalizarTexto(origenNormalizado)
             );
             if (!duplicadaContextual) {
@@ -6031,6 +6089,7 @@ export class NuevoPersonajeService {
                         Extra: extra,
                         Id_extra: idExtraNormalizado,
                         Origen: origenNormalizado,
+                        ...(armaNatural && idExtraNormalizado > 0 ? { Extra_arma_natural: true } : {}),
                     },
                 });
                 agregadoContextual = true;
@@ -8537,6 +8596,11 @@ export class NuevoPersonajeService {
             habilidades: this.habilidadesParaPrerrequisitos(),
             tiposDeDote: this.tiposDeDoteDe(this.personajeCreacion?.DotesContextuales ?? []),
             escuelaEspecialista: escuela.length > 0 ? { id: this.resolverIdEscuelaPorNombre(escuela), nombre: escuela } : null,
+            // Sus dominios (el clérigo raptorán; B2 (1b)).
+            dominios: (this.personajeCreacion.Dominios ?? [])
+                .map((item) => `${item?.Nombre ?? ''}`.trim())
+                .filter((nombre) => nombre.length > 0)
+                .map((nombre) => ({ id: this.resolverIdDominioPorNombre(nombre), nombre })),
         };
     }
 
@@ -9266,8 +9330,13 @@ export class NuevoPersonajeService {
             if (nombre.length < 1)
                 return;
 
-            const idExtra = toNumber(doteNivel?.Id_extra);
-            const extra = `${doteNivel?.Extra ?? ''}`.trim() || 'No aplica';
+            // Con el arma predilecta de su deidad (el cruzado divino; B18 (3)), como la dote del dominio de la Guerra: sin
+            // deidad con arma, no la gana (la clase la pide).
+            const armaDeidad = doteNivel?.Extra_arma_deidad === true ? this.obtenerDeidadSeleccionada()?.Arma ?? null : null;
+            if (doteNivel?.Extra_arma_deidad === true && !(toInt(armaDeidad?.Id) > 0))
+                return;
+            const idExtra = armaDeidad ? toInt(armaDeidad.Id) : toNumber(doteNivel?.Id_extra);
+            const extra = (armaDeidad ? `${armaDeidad.Nombre ?? ''}` : `${doteNivel?.Extra ?? ''}`).trim() || 'No aplica';
             const agregado = this.agregarDoteAlPersonaje(doteNivel.Dote, origen, idExtra, extra);
             if (agregado) {
                 this.aplicarModificadoresDote(doteNivel.Dote, origen, idExtra, extra);
