@@ -55,6 +55,12 @@ function leerActitud(raw: any): ActitudLeida | null {
     return { eje, valor, id: toInt(raw?.Id), nombre: `${raw?.Nombre ?? ''}`.trim() };
 }
 
+/** La actitud de la ley y la moral de un básico del catálogo, sin la que no trae su eje o su valor. */
+function actitudesDelBasico(item: any): { ley?: ActitudLeida; moral?: ActitudLeida; } {
+    const leidas = toArray<any>(item?.Actitudes).map(leerActitud).filter((a): a is ActitudLeida => a !== null);
+    return { ley: leidas.find((a) => a.eje === 'ley'), moral: leidas.find((a) => a.eje === 'moral') };
+}
+
 /**
  * Guarda los alineamientos básicos del catálogo (`GET /alineamientos/basicos` o su caché). Un básico sin las dos actitudes
  * con su eje y su valor («No aplica», o una caché de antes) no entra: no es un alineamiento interpretable. Un catálogo sin
@@ -66,9 +72,7 @@ export function registrarAlineamientosBasicos(items: ReadonlyArray<AlineamientoB
     toArray<any>(items).forEach((item) => {
         const id = toInt(item?.Id);
         const nombre = `${item?.Nombre ?? ''}`.trim();
-        const leidas = toArray<any>(item?.Actitudes).map(leerActitud).filter((a): a is ActitudLeida => a !== null);
-        const ley = leidas.find((a) => a.eje === 'ley');
-        const moral = leidas.find((a) => a.eje === 'moral');
+        const { ley, moral } = actitudesDelBasico(item);
         if (id <= 0 || nombre.length < 1 || !ley || !moral)
             return;
         basicos.push({ id, nombre, ley: ley.valor, moral: moral.valor, actitudes: new Set([ley.id, moral.id]) });
@@ -99,8 +103,8 @@ export function actitudesDeDescriptores(
 /** Cuántos básicos del catálogo traen sus dos actitudes con su eje y su valor (0 en una caché de antes de la 4). */
 export function basicosInterpretables(items: ReadonlyArray<AlineamientoBasicoCatalogItem> | null | undefined): number {
     return toArray<any>(items).filter((item) => {
-        const ejes = toArray<any>(item?.Actitudes).map(leerActitud).filter((a): a is ActitudLeida => a !== null).map((a) => a.eje);
-        return ejes.includes('ley') && ejes.includes('moral');
+        const { ley, moral } = actitudesDelBasico(item);
+        return !!ley && !!moral;
     }).length;
 }
 
@@ -124,6 +128,14 @@ function basicoPorNombre(nombre: string): BasicoRegistrado | undefined {
 /** El nombre de un alineamiento básico por su id («Neutral auténtico»), o vacío si no es uno de los registrados. */
 export function nombreDeAlineamientoBasico(idBasico: number): string {
     return basicoPorId(idBasico)?.nombre ?? '';
+}
+
+/**
+ * Las actitudes (sus ids) de un alineamiento básico por su nombre, de sus datos (Magic of Incarnum: qué fusiones puede
+ * moldear), o vacío si no es uno de los registrados. Las mismas con las que `cumpleActitud` comprueba una actitud.
+ */
+export function actitudesDeAlineamientoBasico(nombre: string): number[] {
+    return Array.from(basicoPorNombre(nombre)?.actitudes ?? []);
 }
 
 /** El nombre en minúscula de la actitud de ese valor en ese eje («legal», «caótico», «maligno»…), de los datos. */

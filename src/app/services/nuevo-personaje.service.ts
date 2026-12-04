@@ -8798,7 +8798,7 @@ export class NuevoPersonajeService {
             const nombre = normalizarTexto(entrada?.Nombre ?? '');
             if (nombre.length < 1 || nombre === nombreNuevo || toNumber(entrada?.Nivel) < 1)
                 return;
-            const catalogo = this.obtenerClaseCatalogoPorNombre(entrada.Nombre);
+            const catalogo = this.obtenerClaseDeDesglose(entrada);
             if (catalogo?.Multiclase_restringida === true && !libres.has(toInt(catalogo.Id))
                 && !esClaseCompatibleConRestringida(catalogo, toInt(clase?.Id), contexto))
                 this.clasesCerradasPorMulticlase.add(nombre);

@@ -1,5 +1,6 @@
 import { ALINEAMIENTOS_BASICOS_DE_PRUEBA } from 'src/testing/alineamientos-basicos';
 import {
+    actitudesDeAlineamientoBasico,
     actitudesDeDescriptores,
     actitudesOpuestas,
     alineamientosBasicosRegistrados,
@@ -34,6 +35,10 @@ describe('alineamiento-contrato', () => {
             // «No aplica» no tiene actitudes: no es un alineamiento interpretable.
             expect(getVectorDesdeIdBasico(0)).toBeNull();
             expect(alineamientosBasicosRegistrados().map((b) => b.Id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+            // Sus actitudes, por su nombre (las fusiones de Magic of Incarnum que puede moldear).
+            expect(actitudesDeAlineamientoBasico('Neutral bueno')).toEqual([2, 4]);
+            expect(actitudesDeAlineamientoBasico('neutral autentico')).toEqual([2]);
+            expect(actitudesDeAlineamientoBasico('No aplica')).toEqual([]);
         });
 
         it('otros datos dan otras reglas: nada está fijado por id', () => {

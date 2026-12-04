@@ -139,6 +139,7 @@ import { esRazaMutada } from 'src/app/services/utils/raza-mutacion';
 import { avisoRazaConClase, motivoCampanaSinClasesDeMonstruo } from 'src/app/services/utils/clases-de-monstruo';
 import { BasesRazaMutada, EstadoBaseRazaMutada, RequisitoDelPersonajeMutacion } from 'src/app/interfaces/razas-api';
 import {
+    actitudesDeAlineamientoBasico,
     alineamientosBasicosRegistrados,
     distanciaEntreAlineamientos,
     getVectorDesdeNombreBasico,
@@ -877,16 +878,17 @@ export class NuevoPersonajeComponent {
         });
     }
 
-    /** Las actitudes del alineamiento básico del personaje (del catálogo) y los descriptores que sus dotes liberan. */
+    /**
+     * Las actitudes del alineamiento básico del personaje (las de los básicos registrados, `actitudesDeAlineamientoBasico`)
+     * y los descriptores que sus dotes liberan.
+     */
     private alineamientoParaFusiones(): AlineamientoParaFusiones {
-        const nombre = normalizarTexto(this.Personaje?.Alineamiento ?? '');
-        const basico = (this.catalogoAlineamientosBasicos ?? []).find((item) => normalizarTexto(item?.Nombre ?? '') === nombre);
         const descriptores = (this.Personaje?.DotesContextuales ?? [])
             .map((d) => (this.catalogoDotes ?? []).find((dote) => Number(dote?.Id) === Number(d?.Dote?.Id)) ?? d?.Dote)
             .flatMap((dote) => dote?.Incarnum?.Descriptores_sin_alineamiento ?? [])
             .map((descriptor) => descriptor.Id);
         return {
-            actitudes: (basico?.Actitudes ?? []).map((actitud) => Number(actitud?.Id)).filter((id) => id > 0),
+            actitudes: actitudesDeAlineamientoBasico(this.Personaje?.Alineamiento ?? ''),
             descriptoresSinAlineamiento: Array.from(new Set(descriptores)),
         };
     }
