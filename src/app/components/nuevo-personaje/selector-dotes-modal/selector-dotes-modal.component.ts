@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { Dote } from 'src/app/interfaces/dote';
 import { DoteSeleccionConfirmada, DoteSelectorCandidato, DotePendienteState } from 'src/app/services/nuevo-personaje.service';
+import { claveDeExtra } from 'src/app/services/utils/dote-extras-de-criatura';
 import { normalizarTexto, toNumber } from 'src/app/services/utils/normalizacion';
 import { compararTexto, textosDistintos } from 'src/app/services/utils/orden-texto';
 
@@ -278,9 +279,4 @@ export class SelectorDotesModalComponent implements OnChanges {
         return !!target.closest(selector);
     }
 
-}
-
-/** La clave de un extra en el desplegable: su id y si es un arma natural (F24: «n:3», el mordisco; «a:3», un arma). */
-export function claveDeExtra(id: number, armaNatural: boolean): string {
-    return `${armaNatural ? 'n' : 'a'}:${id}`;
 }

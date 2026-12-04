@@ -1,6 +1,6 @@
 import { Dote } from 'src/app/interfaces/dote';
 import { Id_nombre } from 'src/app/interfaces/genericas';
-import { idNombres, primerEntero, sinRepetidos, toArray, toBoolean, toInt } from './normalizacion';
+import { extraComparable, idNombres, primerEntero, sinRepetidos, toArray, toBoolean, toInt } from './normalizacion';
 
 /*
  * Los extras de las dotes de monstruo (contrato: `docs/publica/endpoints/catalogos.md`, «Los extras de las dotes de
@@ -65,6 +65,23 @@ export function armasNaturalesDeLaDoteDeArma(dote: Dote | null | undefined, cria
     if (!toBoolean(soportados?.Extra_arma) || !toBoolean(soportados?.Extra_arma_natural))
         return [];
     return extrasConNombre(criatura.armasNaturales).map((arma) => ({ ...arma, Arma_natural: true as const }));
+}
+
+/**
+ * La clave de un extra por su id y su familia (F24): «n:3», el arma natural 3 (el mordisco); «a:3», el arma 3. Un arma
+ * natural y un arma con el mismo id son dos extras distintos: la usan el desplegable del selector de dotes y las
+ * repeticiones de una dote con distinto extra.
+ */
+export function claveDeExtra(id: number, armaNatural: boolean): string {
+    return `${armaNatural ? 'n' : 'a'}:${id}`;
+}
+
+/**
+ * `extraArmaNatural: true` para el cuerpo de una dote guardada si su extra es un arma natural (`Contexto.Extra_arma_natural`
+ * con un `Id_extra` mayor que 0; F24: Soltura con un arma con su mordisco); si no, nada.
+ */
+export function marcaDeArmaNatural(item: { Contexto?: { Id_extra?: unknown; Extra_arma_natural?: boolean; } | null; } | null | undefined): { extraArmaNatural?: true; } {
+    return item?.Contexto?.Extra_arma_natural === true && extraComparable(item?.Contexto?.Id_extra) > 0 ? { extraArmaNatural: true } : {};
 }
 
 /** Los extras de la dote que tiene la criatura (vacío si la dote no tiene extra de criatura). */

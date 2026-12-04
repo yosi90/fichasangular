@@ -7,7 +7,7 @@ import { CacheEntityKey } from '../config/cache-contract-manifest';
 import { ConjuroCatalogItem } from '../interfaces/conjuro-catalogos';
 import { CacheCatalogMissReportService } from './cache-catalog-miss-report.service';
 import { FirebaseInjectionContextService } from './firebase-injection-context.service';
-import { toArray } from 'src/app/services/utils/normalizacion';
+import { idNombres, toArray } from 'src/app/services/utils/normalizacion';
 import { cacheRtdbOApi, escucharRtdb } from './catalogo-api';
 import { porNombre } from 'src/app/services/utils/orden-texto';
 
@@ -18,9 +18,7 @@ function normalizeCatalogItem(raw: any): ConjuroCatalogItem {
     };
     // Los descriptores traen las dotes que piden sus conjuros ([Incarnum]); la RTDB guarda la lista como objeto.
     if (raw?.Dotes_requeridas !== undefined)
-        item.Dotes_requeridas = toArray(raw.Dotes_requeridas)
-            .map((dote: any) => ({ Id: Number(dote?.Id ?? 0), Nombre: `${dote?.Nombre ?? ''}`.trim() }))
-            .filter((dote) => dote.Id > 0);
+        item.Dotes_requeridas = idNombres(raw.Dotes_requeridas);
     return item;
 }
 

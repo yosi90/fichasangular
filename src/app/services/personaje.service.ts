@@ -15,6 +15,7 @@ import { environment } from 'src/environments/environment';
 import { leerArmasNaturalesPersonaje } from './utils/armas-naturales';
 import { leerBonificadoresCondicionales } from './utils/habilidades-raciales';
 import { toDoteContextualArray, toDoteLegacyArray } from './utils/dote-mapper';
+import { marcaDeArmaNatural } from './utils/dote-extras-de-criatura';
 import {
     CatalogoNombreIdDto,
     PersonajeClaseDto,
@@ -766,7 +767,7 @@ export class PersonajeService {
                     idExtra,
                     origen,
                     // Su extra es un arma natural (F24: Soltura con un arma con su mordisco).
-                    ...((entrada as any)?.Contexto?.Extra_arma_natural === true && idExtra > 0 ? { extraArmaNatural: true } : {}),
+                    ...marcaDeArmaNatural(entrada as any),
                 };
             })
             .filter((entrada) => !!entrada) as { idDote: number; idExtra?: number; origen?: string; extraArmaNatural?: boolean; }[];

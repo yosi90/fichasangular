@@ -4,6 +4,7 @@ import {
     PersonajeCreateFamiliarDto,
     PersonajeCreateHabilidadMascotaDto,
 } from 'src/app/interfaces/personajes-api';
+import { marcaDeArmaNatural } from './dote-extras-de-criatura';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from './habilidad-extra-visible';
 import { claveDeDote, extraComparable, primerEntero, sinRepetidos, toInt, toNumber } from './normalizacion';
 import { carasDado } from './puntos-golpe';
@@ -115,11 +116,6 @@ function dotesPropias(mascota: FamiliarMonstruoDetalle | CompaneroMonstruoDetall
     return (mascota?.Dotes ?? [])
         .filter((item) => item?.Contexto?.Entidad === 'personaje' && toInt(item?.Dote?.Id) > 0)
         .map((item) => ({ idDote: toInt(item.Dote.Id), idExtra: extraComparable(item?.Contexto?.Id_extra), ...marcaDeArmaNatural(item) }));
-}
-
-/** `extraArmaNatural: true` si su extra es un arma natural (F24: Soltura con un arma con su mordisco); si no, nada. */
-function marcaDeArmaNatural(item: { Contexto?: { Id_extra?: number; Extra_arma_natural?: boolean; } | null; } | null | undefined): { extraArmaNatural?: true; } {
-    return item?.Contexto?.Extra_arma_natural === true && extraComparable(item?.Contexto?.Id_extra) > 0 ? { extraArmaNatural: true } : {};
 }
 
 /**

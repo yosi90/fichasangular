@@ -50,7 +50,7 @@ import {
 } from './utils/habilidades-raciales';
 import { ArmaNatural } from 'src/app/interfaces/arma-natural';
 import { contarArmasNaturales, tiposDeArmasNaturales } from './utils/armas-naturales';
-import { armasNaturalesDeLaDoteDeArma, CriaturaParaExtras, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura } from './utils/dote-extras-de-criatura';
+import { armasNaturalesDeLaDoteDeArma, claveDeExtra, CriaturaParaExtras, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura } from './utils/dote-extras-de-criatura';
 import { esPlantillaLicantropa, PlantillaEvaluacionContexto, rasgosTipoSinQuitados, resolverAlineamientoPlantillas, simularEstadoPlantillas } from './utils/plantilla-elegibilidad';
 import { extraerEjesAlineamientoDesdeContrato } from './utils/alineamiento-contrato';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, buildIdentidadPrerrequisitos, clavesDeEntidades, coincideClaveEntidad, existeCoincidenciaClaveEntidad } from './utils/identidad-prerrequisitos';
@@ -123,7 +123,7 @@ import { Truco } from '../interfaces/truco';
 import { calcularNivelesLanzadorPersonaje, nivelesDeOtrasClasesAlNivelDeLanzador } from './utils/nivel-lanzador-personaje';
 import { UserSettingsService } from './user-settings.service';
 import { NuevoPersonajeGeneradorConfig } from '../interfaces/user-settings';
-import { extraComparable, mismoExtra, normalizarTexto, primerEntero, toArray, toBoolean, toInt, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
+import { extraComparable, idNombres, mismoExtra, normalizarTexto, primerEntero, sinRepetidos, toArray, toBoolean, toInt, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
 import { esPnj, leerTipoPersonaje, TipoPersonaje } from 'src/app/services/utils/tipo-personaje';
 import { caracteristicaDeHabilidadPorTipo, normalizarHabilidadesCaracteristica } from 'src/app/services/utils/tipo-habilidad-caracteristica';
 import { esLaHabilidad, extraHabilidadElegido, idExtraHabilidadParaGuardar } from 'src/app/services/utils/habilidad-extra-visible';
@@ -4521,10 +4521,7 @@ export class NuevoPersonajeService {
         const deLasPlantillas = (this.estadoFlujo.plantillas.seleccionadas ?? [])
             .flatMap((plantilla) => (plantilla?.Ataques_especiales ?? []).map((a) => a?.Racial));
         const deLaRaza = (this.personajeCreacion.Raciales ?? []).filter((racial) => racial?.Ataque_especial === true);
-        const vistos = new Set<number>();
-        return [...deLasPlantillas, ...deLaRaza]
-            .map((racial) => ({ Id: toInt(racial?.Id), Nombre: `${racial?.Nombre ?? ''}`.trim() }))
-            .filter((racial) => racial.Id > 0 && !vistos.has(racial.Id) && !!vistos.add(racial.Id));
+        return sinRepetidos(idNombres([...deLasPlantillas, ...deLaRaza]), (racial) => `${racial.Id}`);
     }
 
     /**
@@ -4614,7 +4611,6 @@ export class NuevoPersonajeService {
         const idDote = toNumber(dote?.Id);
         // Por su id y su familia: el arma natural 3 y el arma 3 no son el mismo extra (F24).
         const usadosId = new Set<string>();
-        const claveId = (id: number, natural: boolean) => `${natural ? 'n' : 'a'}:${id}`;
         const usadosNombre = new Set<string>();
 
         sujeto.contextuales
@@ -4626,7 +4622,7 @@ export class NuevoPersonajeService {
             .forEach((item) => {
                 const idExtra = toNumber(item?.Contexto?.Id_extra);
                 if (idExtra > 0)
-                    usadosId.add(claveId(idExtra, item?.Contexto?.Extra_arma_natural === true));
+                    usadosId.add(claveDeExtra(idExtra, item?.Contexto?.Extra_arma_natural === true));
                 const extra = normalizarTexto(item?.Contexto?.Extra ?? '');
                 if (extra.length > 0)
                     usadosNombre.add(extra);
@@ -4635,7 +4631,7 @@ export class NuevoPersonajeService {
         return extras.filter((extra) => {
             const id = toNumber(extra?.Id);
             const nombreNorm = normalizarTexto(extra?.Nombre ?? '');
-            if (id > 0 && usadosId.has(claveId(id, extra?.Arma_natural === true)))
+            if (id > 0 && usadosId.has(claveDeExtra(id, extra?.Arma_natural === true)))
                 return false;
             if (nombreNorm.length > 0 && usadosNombre.has(nombreNorm))
                 return false;
