@@ -253,6 +253,60 @@ describe('NuevaClaseComponent (una habilidad del catálogo y una personalizada c
     });
 });
 
+describe('NuevaClaseComponent (fallos G y H de la checklist de especiales)', () => {
+    const saber1 = { Id_habilidad: 32, Nombre: 'Saber 1', Soporta_extra: true, Extras: [{ Id_extra: 51, Extra: 'Arcano' }] };
+    const saber2 = { Id_habilidad: 33, Nombre: 'Saber 2', Soporta_extra: true, Extras: [{ Id_extra: 52, Extra: 'Arquitectura e ingeniería' }] };
+    const trepar = { Id_habilidad: 40, Nombre: 'Trepar', Soporta_extra: false, Extras: [] };
+    const soltura = {
+        Id: 4, Nombre: 'Soltura con un arma',
+        Extras_soportados: { Extra_arma: 1 }, Extras_disponibles: { Armas: [{ Id: 0, Nombre: 'Elegir' }], Armaduras: [], Escuelas: [], Habilidades: [] },
+        Extras_de_todo_el_catalogo: { Armas: true, Armaduras: false, Escuelas: false, Habilidades: false },
+    };
+    const alerta = {
+        Id: 1, Nombre: 'Alerta', Extras_soportados: {}, Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [] },
+        Extras_de_todo_el_catalogo: { Armas: false, Armaduras: false, Escuelas: false, Habilidades: false },
+    };
+
+    it('G: una habilidad ya elegida en otra fila no se ofrece otra vez (cada especialidad, en su propia habilidad)', () => {
+        const editor = crearEditor();
+        editor.habilidadesBase = [saber1, saber2, trepar] as any;
+        editor.habilidadesRows = [];
+        editor.agregarHabilidad('base');
+        editor.seleccionarHabilidad(0, 32);
+        editor.agregarHabilidad('base');
+        editor.agregarHabilidad('custom');
+
+        expect(editor.getHabilidadesFiltradas(editor.habilidadesRows[1]).map((h) => h.Nombre)).toEqual(['Saber 2', 'Trepar']);
+        // La propia fila sigue viendo la suya (filtrada por lo escrito, «Saber 1»), y las personalizadas son otro catálogo.
+        expect(editor.getHabilidadesFiltradas(editor.habilidadesRows[0]).map((h) => h.Nombre)).toEqual(['Saber 1']);
+        expect(editor.getHabilidadesFiltradas(editor.habilidadesRows[2])).toEqual([]);
+    });
+
+    it('H: el «Extra» de una dote ofrece los suyos (las armas de Soltura con un arma), no la tabla genérica de extras', () => {
+        const editor = crearEditor();
+        editor.extras = [{ Id: 1, Nombre: '-1' }, { Id: 2, Nombre: '+10\'' }] as any;
+        editor.dotes = [alerta, soltura];
+        (editor as any).catalogosExtrasDeDote = {
+            armas: [{ Id: 22, Nombre: 'Daga' }, { Id: 9, Nombre: 'Espada larga' }], armaduras: [], escuelas: [], habilidades: [],
+        };
+        editor.agregarRelacion('dote');
+        const fila = editor.relacionesRows[editor.relacionesRows.length - 1];
+
+        editor.seleccionarRelacion(fila, 4);
+        const conSoltura = editor.relacionesRows[editor.relacionesRows.length - 1];
+        expect(editor.getExtrasRelacion(conSoltura)).toEqual([{ Id_extra: 22, Extra: 'Daga' }, { Id_extra: 9, Extra: 'Espada larga' }]);
+
+        editor.seleccionarExtraRelacion(conSoltura, 9);
+        expect(editor.relacionesRows[editor.relacionesRows.length - 1]).toEqual(jasmine.objectContaining({ id_extra: 9, extraBusqueda: 'Espada larga' }));
+
+        // Otra dote vacía el extra; Alerta no admite ninguno.
+        editor.seleccionarRelacion(editor.relacionesRows[editor.relacionesRows.length - 1], 1);
+        const conAlerta = editor.relacionesRows[editor.relacionesRows.length - 1];
+        expect(conAlerta).toEqual(jasmine.objectContaining({ id: 1, id_extra: -1, extraBusqueda: '' }));
+        expect(editor.getExtrasRelacion(conAlerta)).toEqual([]);
+    });
+});
+
 function porId(lista: any[] | undefined): any[] {
     return [...(lista ?? [])].sort((a, b) => a.Id - b.Id);
 }

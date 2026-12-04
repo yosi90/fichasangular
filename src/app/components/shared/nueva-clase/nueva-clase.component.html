@@ -775,7 +775,7 @@
                         </mat-form-field>
                         <mat-form-field appearance="fill">
                             <mat-label>Extra</mat-label>
-                            <input matInput [(ngModel)]="row.extraBusqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="relExtraAuto">
+                            <input matInput [(ngModel)]="row.extraBusqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="relExtraAuto" [disabled]="getExtrasRelacion(row).length < 1">
                             <mat-autocomplete #relExtraAuto="matAutocomplete" (optionSelected)="seleccionarExtraRelacion(row, $event.option.value)">
                                 <mat-option *ngFor="let extra of getExtrasRelacionFiltrados(row); trackBy: trackByIdExtra" [value]="extra.Id_extra">{{extra.Extra}}</mat-option>
                             </mat-autocomplete>
