@@ -598,6 +598,16 @@ describe('NuevaClaseComponent (la ex clase: lo que pierde al dejar de cumplir su
         expect(editor.isDirty).toBeFalse();
     });
 
+    it('da la misma lista de aptitudes mientras no cambian sus filas (una nueva en cada pasada congelaba el editor)', () => {
+        const editor = paladinCargado();
+        const primera = editor.aptitudesDeLaClase;
+        expect(editor.aptitudesDeLaClase).toBe(primera);
+        const fila = editor.relacionesRows.find((row) => row.tipo === 'especial' && Number(row.id) === 32)!;
+        fila.nivel = 3;
+        expect(editor.aptitudesDeLaClase).not.toBe(primera);
+        expect(editor.aptitudesDeLaClase.map((item) => item.Nombre)).toEqual(['Aura de bien', 'Castigar al mal']);
+    });
+
     it('se editan las dos marcas y las aptitudes que pierde; una aptitud que la clase ya no da no se manda', () => {
         const editor = paladinCargado();
         editor.toggleBoolean('ex_pierde_magia');

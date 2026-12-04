@@ -206,7 +206,7 @@ describe('NuevaEspecialComponent', () => {
     });
 
     it('tras crear un especial que otorga un familiar, el formulario vuelve a no otorgar nada', async () => {
-        component.form.patchValue({ nombre: 'Convocar familiar arcano' });
+        component.form.patchValue({ nombre: 'Convocar familiar arcano', descripcion: 'Obtiene un familiar.' });
         component.toggleBoolean('otorga_familiar');
 
         await component.guardarEspecial();
@@ -243,7 +243,7 @@ describe('NuevaEspecialComponent', () => {
 
     describe('las armas naturales de la aptitud (las garras del necrófago: GET /clases/habilidades/3103 de rol_dev)', () => {
         const GARRAS = normalizeEspecial({
-            Id: 3103, Nombre: 'Garras (Necrófago)', Oficial: true, Extra: true, Activa_extra: true,
+            Id: 3103, Nombre: 'Garras (Necrófago)', Descripcion: 'Dos garras.', Oficial: true, Extra: true, Activa_extra: true,
             Bonificadores: { Armadura_natural: 0, CA: 0, Carisma: 0, Constitucion: 0, Destreza: 0, Fuerza: 0, Inteligencia: 0, Sabiduria: 0, Tamano_pasos: 0 },
             Flags_extra: { Da_CA: false, Da_RD: false, Da_armadura_natural: false, Da_velocidad: false, No_aplica: true },
             Extras: [{ Extra: '1d3', Id_extra: 154, Orden: 1 }, { Extra: '1d4', Id_extra: 155, Orden: 2 }],

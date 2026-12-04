@@ -35,7 +35,7 @@
                         </mat-form-field>
 
                         <mat-form-field appearance="fill">
-                            <mat-label>Pagina</mat-label>
+                            <mat-label>Página</mat-label>
                             <input matInput type="number" min="0" formControlName="pagina">
                             <mat-error *ngIf="form.controls.pagina.invalid">{{errores.textoDe('Manual.Pagina', 'La página no puede ser negativa.')}}</mat-error>
                         </mat-form-field>
@@ -57,7 +57,7 @@
                         </mat-form-field>
 
                         <mat-form-field appearance="fill">
-                            <mat-label>Nivel maximo</mat-label>
+                            <mat-label>Nivel máximo</mat-label>
                             <input matInput type="number" min="1" max="20" formControlName="nivel_max_claseo">
                             <mat-error *ngIf="form.controls.nivel_max_claseo.invalid">{{errores.textoDe('Nivel_max_claseo', 'Entre 1 y 20.')}}</mat-error>
                         </mat-form-field>
@@ -69,7 +69,7 @@
                         </mat-form-field>
 
                         <mat-form-field appearance="fill" class="full-span">
-                            <mat-label>Descripcion</mat-label>
+                            <mat-label>Descripción</mat-label>
                             <textarea matInput formControlName="descripcion" rows="5" maxlength="4000"></textarea>
                             <mat-error *ngIf="form.controls.descripcion.invalid">{{errores.textoDe('Descripcion', 'Hasta 4000 caracteres.')}}</mat-error>
                         </mat-form-field>
@@ -232,7 +232,7 @@
                             <mat-chip-listbox class="boolean-chips magic-primary-chips" aria-label="Tipo de lanzador" [multiple]="true">
                                 <mat-chip-option [selected]="form.controls.conjuros_arcanos.value === true" (click)="toggleBoolean('conjuros_arcanos')">Arcano</mat-chip-option>
                                 <mat-chip-option [selected]="form.controls.conjuros_divinos.value === true" (click)="toggleBoolean('conjuros_divinos')">Divino</mat-chip-option>
-                                <mat-chip-option [selected]="form.controls.conjuros_psionicos.value === true" (click)="toggleBoolean('conjuros_psionicos')">Psionico</mat-chip-option>
+                                <mat-chip-option [selected]="form.controls.conjuros_psionicos.value === true" (click)="toggleBoolean('conjuros_psionicos')">Psiónico</mat-chip-option>
                             </mat-chip-listbox>
                         </div>
 
@@ -243,8 +243,8 @@
                                 <mat-chip-option
                                     [selected]="form.controls.lanzamiento_espontaneo.value === true"
                                     (click)="toggleBoolean('lanzamiento_espontaneo')"
-                                    matTooltip="Esta clase lanza sus conjuros de forma espontánea espontánea">
-                                    Espontaneo
+                                    matTooltip="Esta clase lanza sus conjuros de forma espontánea">
+                                    Espontáneo
                                 </mat-chip-option>
                                 <mat-chip-option *ngIf="puedeEspecializarse" [selected]="form.controls.puede_elegir_especialidad.value === true" (click)="toggleBoolean('puede_elegir_especialidad')">
                                     {{etiquetaEspecialidadLanzador}}
@@ -255,7 +255,7 @@
                             </mat-chip-listbox>
 
                             <mat-form-field appearance="fill" class="magic-save-field">
-                                <mat-label>Salvacion conjuros</mat-label>
+                                <mat-label>Salvación de conjuros</mat-label>
                                 <mat-select formControlName="mod_salv_conjuros">
                                     <mat-option *ngFor="let caracteristica of caracteristicas" [value]="caracteristica.Nombre">{{caracteristica.Nombre}}</mat-option>
                                 </mat-select>
@@ -270,17 +270,17 @@
                                 </mat-chip-listbox>
 
                                 <div class="magic-known-options">
-                                    <mat-chip-listbox class="boolean-chips" aria-label="Limite de conjuros conocidos" [multiple]="true">
+                                    <mat-chip-listbox class="boolean-chips" aria-label="Límite de conjuros conocidos" [multiple]="true">
                                         <mat-chip-option [selected]="conjurosConocidosLimitados" (click)="toggleConjurosConocidosLimitados()">
                                             Conjuros conocidos limitados
                                         </mat-chip-option>
                                     </mat-chip-listbox>
 
-                                    <mat-chip-listbox *ngIf="conjurosConocidosLimitados" class="boolean-chips magic-known-mode" aria-label="Tipo de limite de conjuros conocidos">
-                                        <mat-chip-option [selected]="form.controls.conocidos_nivel.value === true" (click)="setModoConjurosConocidos('nivel')">
-                                            Valor segun espacios de conjuro
+                                    <mat-chip-listbox *ngIf="conjurosConocidosLimitados" class="boolean-chips magic-known-mode" aria-label="Tipo de límite de conjuros conocidos">
+                                        <mat-chip-option [selected]="form.controls.conocidos_nivel.value === true" [selectable]="form.controls.conocidos_nivel.value !== true" (click)="setModoConjurosConocidos('nivel')">
+                                            Valor según espacios de conjuro
                                         </mat-chip-option>
-                                        <mat-chip-option [selected]="form.controls.conocidos_total.value === true" (click)="setModoConjurosConocidos('total')">
+                                        <mat-chip-option [selected]="form.controls.conocidos_total.value === true" [selectable]="form.controls.conocidos_total.value !== true" (click)="setModoConjurosConocidos('total')">
                                             Valor total
                                         </mat-chip-option>
                                     </mat-chip-listbox>
@@ -533,7 +533,7 @@
 
             <div class="insercion-paso" [hidden]="pasoActual !== 4">
                 <div class="panel-card">
-                    <span class="panel-title"><mat-icon>auto_fix_high</mat-icon>Conjuros y psionica</span>
+                    <span class="panel-title"><mat-icon>auto_fix_high</mat-icon>Conjuros y psiónica</span>
                     <div class="base-grid">
                         <mat-form-field appearance="fill">
                             <mat-label>Clase origen conjuros</mat-label>
@@ -815,7 +815,7 @@
                     <span class="ex-clase-subtitulo">Aptitudes que pierde</span>
                     <mat-chip-listbox *ngIf="aptitudesDeLaClase.length > 0; else sinAptitudesEx" class="boolean-chips"
                         aria-label="Aptitudes que pierde la ex clase" [multiple]="true">
-                        <mat-chip-option *ngFor="let aptitud of aptitudesDeLaClase"
+                        <mat-chip-option *ngFor="let aptitud of aptitudesDeLaClase; trackBy: trackAptitudPorId"
                             [selected]="exEspeciales.has(aptitud.Id)" (click)="toggleExEspecial(aptitud.Id)">
                             {{aptitud.Nombre}}
                         </mat-chip-option>
