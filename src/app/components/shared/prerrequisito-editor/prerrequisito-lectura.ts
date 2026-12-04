@@ -46,6 +46,7 @@ export const ID_DE_LECTURA: Partial<Readonly<Record<PrerequisiteType, string>>> 
     tamano_maximo: 'Id_tamano',
     tamano_minimo: 'Id_tamano',
     tipo_criatura: 'Id_tipo_criatura',
+    tipo_criatura_prohibido: 'Id_tipo_criatura',
     tipo_dote: 'Id_tipo_dote',
 };
 

@@ -158,6 +158,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         'no_raza',
         'reserva_psionica',
         'subtipo',
+        'subtipo_prohibido',
+        'tipo_criatura_prohibido',
     ]);
     readonly modificadoresCatalogo: ModificadorCatalogoItem[] = [
         { key: 'pg_a_n', label: 'Puntos de golpe adicionales por nivel' },

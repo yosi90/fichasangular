@@ -629,6 +629,64 @@ describe('clase-elegibilidad', () => {
             .toEqual(['No cumple: No tener niveles de lanzador arcano']);
     });
 
+    describe('los requisitos de criatura (fase 5 del roadmap de personajes)', () => {
+        const clase = (flags: Record<string, boolean>, prer: Record<string, any[]>) =>
+            crearClaseBase({ Prerrequisitos_flags: flags as any, Prerrequisitos: prer as any });
+        const noMuerto = { Id_tipo_criatura: 13, Tipo_criatura: 'Muerto viviente', Opcional: 0, Frase: 'Criatura que no es de tipo muerto viviente' };
+
+        it('el tipo de criatura pedido y el prohibido, con el tipo de ahora (con sus plantillas)', () => {
+            const soloNoMuertos = clase({ tipo_criatura: true }, { tipo_criatura: [{ ...noMuerto, Frase: 'Criatura de tipo muerto viviente' }] });
+            const sinNoMuertos = clase({ tipo_criatura_prohibido: true }, { tipo_criatura_prohibido: [noMuerto] });
+            const humano = crearContextoBase();
+            expect(evaluarElegibilidadClase(soloNoMuertos, humano).estado).toBe('blocked_failed');
+            expect(evaluarElegibilidadClase(sinNoMuertos, humano).estado).toBe('eligible');
+            // El vampiro humano: muerto viviente ahora; su raza sigue siendo de humanoide, pero no cuenta para la clase.
+            const vampiro = {
+                ...humano,
+                identidad: {
+                    ...humano.identidad,
+                    tiposCriatura: [{ id: 13, nombre: 'Muerto viviente' }, { id: 1, nombre: 'Humanoide' }],
+                    tiposEfectivos: [{ id: 13, nombre: 'Muerto viviente' }],
+                },
+            };
+            expect(evaluarElegibilidadClase(soloNoMuertos, vampiro).estado).toBe('eligible');
+            const fallo = evaluarElegibilidadClase(sinNoMuertos, vampiro);
+            expect(fallo.estado).toBe('blocked_failed');
+            expect(fallo.razones).toEqual(['No cumple: Criatura que no es de tipo muerto viviente']);
+            const soloHumanoides = clase({ tipo_criatura: true }, { tipo_criatura: [{ Id_tipo_criatura: 1, Tipo_criatura: 'Humanoide', Opcional: 0 }] });
+            expect(evaluarElegibilidadClase(soloHumanoides, vampiro).estado).toBe('blocked_failed');
+        });
+
+        it('el tipo «Cualquiera» lo cumple cualquiera', () => {
+            const cualquiera = { Id_tipo_criatura: 0, Tipo_criatura: 'Cualquiera', Tipo_criatura_comodin: 'cualquiera', Opcional: 0 };
+            expect(evaluarElegibilidadClase(clase({ tipo_criatura: true }, { tipo_criatura: [cualquiera] }), crearContextoBase()).estado).toBe('eligible');
+        });
+
+        it('el subtipo prohibido', () => {
+            const sinFuego = clase({ subtipo_prohibido: true }, { subtipo_prohibido: [{ Id_subtipo: 20, Subtipo: 'Fuego', Opcional: 0 }] });
+            expect(evaluarElegibilidadClase(sinFuego, crearContextoBase()).estado).toBe('blocked_failed');
+            const sinFrio = clase({ subtipo_prohibido: true }, { subtipo_prohibido: [{ Id_subtipo: 21, Subtipo: 'Frío', Opcional: 0 }] });
+            expect(evaluarElegibilidadClase(sinFrio, crearContextoBase()).estado).toBe('eligible');
+        });
+
+        it('la característica con un máximo', () => {
+            // Inteligencia 13.
+            const torpe = (maximo: number | null) => clase({ caracteristica: true },
+                { caracteristica: [{ Id_caracteristica: 4, Caracteristica: 'Inteligencia', Cantidad: 3, Maximo: maximo, Opcional: 0 }] });
+            expect(evaluarElegibilidadClase(torpe(10), crearContextoBase()).estado).toBe('blocked_failed');
+            expect(evaluarElegibilidadClase(torpe(13), crearContextoBase()).estado).toBe('eligible');
+            expect(evaluarElegibilidadClase(torpe(null), crearContextoBase()).estado).toBe('eligible');
+        });
+
+        it('un grupo «uno de estos» con el tipo y el subtipo', () => {
+            const grupo = clase({ tipo_criatura: true, subtipo: true }, {
+                tipo_criatura: [{ ...noMuerto, Opcional: 1 }],
+                subtipo: [{ Id_subtipo: 20, Subtipo: 'Fuego', Opcional: 1 }],
+            });
+            expect(evaluarElegibilidadClase(grupo, crearContextoBase()).estado).toBe('eligible');
+        });
+    });
+
     describe('la deidad tutelar (la Hoja brillante de Heironeous, El divino completo, pág. 46)', () => {
         const hoja = crearClaseBase({
             Prerrequisitos_flags: { deidad: true } as any,

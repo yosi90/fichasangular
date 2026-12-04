@@ -98,5 +98,16 @@ describe('identidad-prerrequisitos', () => {
             expect(existeCoincidenciaClaveEntidad(conPlantilla.tiposCriatura, 7, 'Dragón')).toBeTrue();
             expect(extraerIdsPositivos(buildIdentidadPrerrequisitos(humano, null).tiposCriatura)).toEqual([1]);
         });
+
+        it('el tipo efectivo (los requisitos de criatura de las clases): el de ahora y los que cuenta como, sin el de su raza', () => {
+            const humano = {
+                Id: 1, Nombre: 'Humano', Tipo_criatura: { Id: 1, Nombre: 'Humanoide' }, Subtipos: [],
+                Raciales: [{ Id: 9, Nombre: 'Sangre de gigante', Cuenta_como: [{ Catalogo: 'tipo_criatura', Id: 10, Nombre: 'Gigante' }] }],
+            } as any;
+            const vampiro = buildIdentidadPrerrequisitos(humano, null, [], null, { tipoActual: { Id: 13, Nombre: 'Muerto viviente' } });
+            expect(extraerIdsPositivos(vampiro.tiposEfectivos ?? [])).toEqual([13, 10]);
+            // Sin plantillas, el de su raza.
+            expect(extraerIdsPositivos(buildIdentidadPrerrequisitos(humano, null).tiposEfectivos ?? [])).toEqual([1, 10]);
+        });
     });
 });

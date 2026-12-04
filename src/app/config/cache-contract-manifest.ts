@@ -94,7 +94,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de
     // cada aptitud de sus niveles (tanda 3 de Magic of Incarnum, 2026-12-04): la del backend.
-    { key: "clases", label: "Clases", schemaVersion: 32 },
+    // 33 con los requisitos de criatura (`tipo_criatura`, `tipo_criatura_prohibido`, `subtipo_prohibido` y el `Maximo` de
+    // `caracteristica`; fase 5 del roadmap de personajes, tanda 1): la del backend.
+    { key: "clases", label: "Clases", schemaVersion: 33 },
     { key: "especiales", label: "Especiales", schemaVersion: 9 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },

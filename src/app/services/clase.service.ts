@@ -72,6 +72,9 @@ export const CLAVES_PRERREQUISITOS: (keyof ClasePrerrequisitos)[] = [
     "raza",
     "no_raza",
     "deidad",
+    "tipo_criatura",
+    "tipo_criatura_prohibido",
+    "subtipo_prohibido",
     ...(CLAVES_PRERREQUISITOS_INCARNUM as (keyof ClasePrerrequisitos)[]),
 ];
 
@@ -109,6 +112,9 @@ const ALIAS_PRERREQUISITOS: Record<keyof ClasePrerrequisitos, string[]> = {
     raza: ["raza"],
     no_raza: ["no_raza"],
     deidad: ["deidad"],
+    tipo_criatura: ["tipo_criatura"],
+    tipo_criatura_prohibido: ["tipo_criatura_prohibido"],
+    subtipo_prohibido: ["subtipo_prohibido"],
     esencia_minima: ["esencia_minima"],
     sin_esencia: ["sin_esencia"],
     nivel_moldeador: ["nivel_moldeador"],

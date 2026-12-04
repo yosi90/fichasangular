@@ -304,6 +304,33 @@ export function compararSubtipo(
     return { evaluable: true, cumple: prohibido ? !tiene : tiene, razonUnknown };
 }
 
+/**
+ * `tipo_criatura` y `tipo_criatura_prohibido` (las clases con requisitos de criatura): si el personaje es de ese tipo, por
+ * su `Id_tipo_criatura` (o `Id_tipo`) o, sin él, por su nombre. El tipo «Cualquiera» (`Tipo_criatura_comodin`) lo cumple
+ * cualquiera, pedido o prohibido. Sin tipos del personaje, queda sin comprobar.
+ */
+export function compararTipoCriatura(
+    pedido: Record<string, any>,
+    tipos: ClaveEntidadPrerrequisito[],
+    prohibido: boolean,
+): ComparacionPrerrequisito {
+    const id = ['Id_tipo_criatura', 'id_tipo_criatura', 'Id_tipo', 'id_tipo', 'Id', 'id']
+        .map((clave) => toNumber(pedido?.[clave]))
+        .find((valor) => valor > 0) ?? 0;
+    const nombre = ['Tipo_criatura', 'tipo_criatura', 'Tipo', 'tipo', 'Nombre', 'nombre']
+        .map((clave) => `${pedido?.[clave] ?? ''}`.trim())
+        .find((texto) => texto.length > 0) ?? '';
+    const razonUnknown = prohibido
+        ? 'Prerrequisito de tipo de criatura prohibido con formato no reconocido'
+        : 'Prerrequisito de tipo de criatura con formato no reconocido';
+    if (leerComodin(pedido?.['Tipo_criatura_comodin']) === 'cualquiera')
+        return { evaluable: true, cumple: true, razonUnknown };
+    if ((id <= 0 && normalizarTexto(nombre).length < 1) || (tipos ?? []).length < 1)
+        return { evaluable: false, cumple: false, razonUnknown };
+    const tiene = existeCoincidenciaClaveEntidad(tipos, id, nombre);
+    return { evaluable: true, cumple: prohibido ? !tiene : tiene, razonUnknown };
+}
+
 /** Una clase del personaje con su nivel, para `nivel_de_clase` (el id, del catálogo por su nombre; `null` si no está). */
 export interface ClaseConNivel {
     id: number | null;

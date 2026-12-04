@@ -13,6 +13,12 @@ export interface IdentidadPrerrequisitos {
     razas: ClaveEntidadPrerrequisito[];
     tiposCriatura: ClaveEntidadPrerrequisito[];
     subtipos: ClaveEntidadPrerrequisito[];
+    /**
+     * El tipo que tiene ahora (el de su raza con sus plantillas: el vampiro humano, muerto viviente) y los que cuenta como
+     * por sus rasgos, sin el tipo de su raza de antes de las plantillas: el de los requisitos de criatura de las clases,
+     * como la API (`personaje.idTipoCriatura`, `utils/clase_requisitos_criatura.py`). Sin él, `tiposCriatura`.
+     */
+    tiposEfectivos?: ClaveEntidadPrerrequisito[];
 }
 
 function crearClave(id: any, nombre: any): ClaveEntidadPrerrequisito | null {
@@ -124,6 +130,9 @@ export function buildIdentidadPrerrequisitos(
         ...cuentaComoDeRaciales(rasgos, 'tipo_criatura'),
     ]);
     const subtiposPorSuTipo = subtiposQueIncluyeElTipo(opciones.catalogoSubtipos, extraerIdsPositivos(tiposCriatura));
+    const tipoAhora = crearClave(opciones.tipoActual?.Id, opciones.tipoActual?.Nombre)
+        ?? crearClave(tipoRazaEfectiva?.Id, tipoRazaEfectiva?.Nombre);
+    const tiposEfectivos = dedupeClaves([tipoAhora, ...cuentaComoDeRaciales(rasgos, 'tipo_criatura')]);
 
     return {
         razas: dedupeClaves([
@@ -132,6 +141,7 @@ export function buildIdentidadPrerrequisitos(
             ...cuentaComoDeRaciales(rasgos, 'raza'),
         ]),
         tiposCriatura,
+        tiposEfectivos,
         subtipos: dedupeClaves([
             ...subtiposRazaEfectiva.map((s) => crearClave((s as any)?.Id, (s as any)?.Nombre)),
             ...subtiposRazaBase.map((s) => crearClave((s as any)?.Id, (s as any)?.Nombre)),
