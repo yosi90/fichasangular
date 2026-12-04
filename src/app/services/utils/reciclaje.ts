@@ -9,7 +9,7 @@ import { conocidoDeLaClase, esConjuroDeLaClase, nivelDelConjuroEnLaClase } from 
 import { claveDoteDeLaFicha, DoteDeLaFicha, sacarDoteDeLaFicha, sacarPrimero } from './correccion-ficha';
 import { textoConSigno } from './equipo-texto';
 import { esLaHabilidad, idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from './habilidad-extra-visible';
-import { extraComparable, mismoExtra, normalizarTexto, toInt, toNumber } from './normalizacion';
+import { claveDeHabilidadConExtra, extraComparable, mismoExtra, normalizarTexto, toInt, toNumber } from './normalizacion';
 import { limiteRangosHabilidad } from './puntos-habilidad';
 import {
     aplicarRasgoAlMotor, candidatasEnLugarDe, derivadasDelCambio, fichaConElRasgo, HuecoDeRasgo, huecoDelCuerpo, huecosDeRasgo, nombreConExtra,
@@ -337,7 +337,7 @@ export function fichaConElReciclaje(entrada: PersonajeCreateRequestDto, reciclaj
         idiomas.push({ idIdioma: toInt(reciclaje.pone.idIdioma), ...(origen ? { origen } : {}) });
     } else if (reciclaje.tipo === 'rangos') {
         const rangos = Math.max(0, toInt(reciclaje.rangos));
-        const clave = (h: any) => `${toInt(h?.idHabilidad)}:${extraComparable(h?.idExtra)}`;
+        const clave = claveDeHabilidadConExtra;
         const base: any[] = (col.habilidades?.base ?? []).map((h: any) => ({ ...h }));
         const origen = base.find((h) => clave(h) === clave(reciclaje.quita));
         if (origen)
@@ -725,11 +725,6 @@ export function destinosDeRangos(motor: NuevoPersonajeService, entrada: Personaj
             return { ...base, clases: deLasSuyas ? null : deLaQueSube, motivo: `Con ${rangos} más pasaría de ${tope} rangos (su nivel, ${toInt(nivelPersonaje)}, + 3).` };
         return { ...base, clases: deLasSuyas ? null : deLaQueSube, motivo: null };
     }
-}
-
-/** La clave de un destino de rangos en el selector: la habilidad y su especialidad («Saber (arcano)» y «Saber (los planos)»). */
-export function claveDeDestino(destino: { idHabilidad: number; idExtra: number; } | null | undefined): string | null {
-    return destino ? `${toInt(destino.idHabilidad)}:${extraComparable(destino.idExtra)}` : null;
 }
 
 /**

@@ -93,7 +93,7 @@
                             <label class="subida__campo">Ponerlos en
                                 <select [(ngModel)]="rangosDestino" name="rangosDestino" [disabled]="!habilidadOrigen">
                                     <option [ngValue]="null">—</option>
-                                    <option *ngFor="let h of destinosRangos" [ngValue]="claveDeDestino(h)" [disabled]="!!h.motivo">{{h.nombre}} ({{h.rangos}}){{h.motivo ? ' — ' + h.motivo : ''}}</option>
+                                    <option *ngFor="let h of destinosRangos" [ngValue]="claveDeHabilidadConExtra(h)" [disabled]="!!h.motivo">{{h.nombre}} ({{h.rangos}}){{h.motivo ? ' — ' + h.motivo : ''}}</option>
                                 </select>
                             </label>
                         </div>

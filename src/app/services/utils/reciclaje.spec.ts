@@ -1,6 +1,7 @@
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { ENTRADA_ENANO_CLERIGO_1 } from 'src/testing/subida-nivel-api';
-import { aplicarReciclajeAlMotor, cantidadesDeRangos, claveDeDestino, destinosDeRangos, fichaConElReciclaje, filaDelReciclaje, habilidadesConRangos, PlanReciclaje, reciclajeDelPlan } from './reciclaje';
+import { aplicarReciclajeAlMotor, cantidadesDeRangos, destinosDeRangos, fichaConElReciclaje, filaDelReciclaje, habilidadesConRangos, PlanReciclaje, reciclajeDelPlan } from './reciclaje';
+import { claveDeHabilidadConExtra } from './normalizacion';
 import { fichaDeLaSubida } from './subida-nivel';
 
 const copia = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -141,7 +142,7 @@ describe('el reciclaje de rangos con dos especialidades de la misma habilidad', 
         const destinos = destinosDeRangos(conElegir, entrada, arcano, 2, 3, []);
         expect(destinos.map((d) => [d.nombre, d.idExtra, d.rangos, d.motivo])).toEqual([
             ['Saber (Los planos)', 7, 0, null], ['Saber (Religión)', 6, 1, null]]);
-        expect(destinos.map(claveDeDestino)).toEqual(['20:7', '20:6']);
+        expect(destinos.map((d) => claveDeHabilidadConExtra(d))).toEqual(['20:7', '20:6']);
         // Sin especialidades en el catálogo, como estaba: no se puede.
         conElegir.PersonajeCreacion.Habilidades[1].Extras = [];
         expect(destinosDeRangos(conElegir, entrada, arcano, 2, 3, []).map((d) => d.motivo)).toEqual(['Aún no tiene elegida su especialidad.']);

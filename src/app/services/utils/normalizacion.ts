@@ -48,6 +48,14 @@ export function claveDeDote(idDote: unknown, idExtra: unknown): string {
     return `${toInt(idDote)}|${extraComparable(idExtra)}`;
 }
 
+/**
+ * La clave de una habilidad con su extra (`idHabilidad:idExtra`, con el extra de `extraComparable`): «Saber (arcano)» y
+ * «Saber (los planos)» son dos. Para buscar, quitar repetidos o elegirla en un selector.
+ */
+export function claveDeHabilidadConExtra(h: { idHabilidad?: unknown; idExtra?: unknown; } | null | undefined): string {
+    return `${toInt(h?.idHabilidad)}:${extraComparable(h?.idExtra)}`;
+}
+
 /** El entero (truncado) que representa `value` si es mayor que 0 (los ids), o `null` si no lo es o no es un número. */
 export function toPositiveInt(value: unknown): number | null {
     const parsed = Math.trunc(Number(value));
