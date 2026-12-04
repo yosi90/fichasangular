@@ -1,4 +1,5 @@
 import { Clase, ClaseEspecialMascota, ClaseEspecialNivel } from 'src/app/interfaces/clase';
+import { Dote } from 'src/app/interfaces/dote';
 import { Id_nombre } from 'src/app/interfaces/genericas';
 import {
     EspecialContextualMonstruo,
@@ -102,6 +103,55 @@ export interface EstadoMascota extends CupoMascota {
      * una fila de la lista con `Ataque_base_minimo`.
      */
     ataqueBase: number;
+    /**
+     * Lo que le suman las dotes del amo a `nivelEfectivo` (`nivelConLasDotes`: *Vínculo natural*, +3 sin pasar de su
+     * nivel de personaje): `[{ dote, valor }]`, ya en `nivelEfectivo`. `[]` si nada.
+     */
+    sumasDeDotes?: SumaDeDoteAlNivel[];
+}
+
+/** Lo que suma una dote del amo al nivel efectivo de su mascota. */
+export interface SumaDeDoteAlNivel {
+    dote: string;
+    valor: number;
+}
+
+/**
+ * Lo que mira de las dotes del amo el nivel efectivo de la mascota: sus dotes (del catálogo, con
+ * `Mascota_nivel_efectivo`; las que puede usar) y su nivel de personaje (sus DG, el tope de *Vínculo natural*; sin él,
+ * sin tope).
+ */
+export interface DotesDelAmo {
+    dotes?: readonly Pick<Dote, 'Nombre' | 'Mascota_nivel_efectivo'>[] | null;
+    nivelPersonaje?: number | null;
+}
+
+/**
+ * El nivel efectivo de la mascota (`nivel`, el de sus clases) con lo que le suman las dotes del amo, y lo que suma cada
+ * una. Solo si ya tiene la mascota (`nivel` > 0). Una suma con `Hasta_nivel_personaje` no deja el nivel por encima del
+ * nivel de personaje del amo: un druida 6 con *Vínculo natural* cuenta como druida 6; un explorador 8 (druida efectivo
+ * 4), como druida 7 (*El aventurero completo*, pág. 112). La misma regla que la API (`utils/mascotas.nivel_con_las_dotes`).
+ */
+export function nivelConLasDotes(nivel: number, mascota: TipoDeMascota, delAmo: DotesDelAmo | null | undefined): { nivel: number; sumas: SumaDeDoteAlNivel[]; } {
+    const sumas: SumaDeDoteAlNivel[] = [];
+    let total = Math.max(0, toInt(nivel));
+    if (total <= 0)
+        return { nivel: total, sumas };
+    const tope = delAmo?.nivelPersonaje === null || delAmo?.nivelPersonaje === undefined ? null : toInt(delAmo.nivelPersonaje);
+    [...(delAmo?.dotes ?? [])]
+        .sort((a, b) => compararTexto(`${a?.Nombre ?? ''}`, `${b?.Nombre ?? ''}`))
+        .forEach((dote) => (dote?.Mascota_nivel_efectivo ?? [])
+            .filter((fila) => fila?.Mascota === mascota)
+            .forEach((fila) => {
+                let valor = toInt(fila.Suma);
+                if (fila.Hasta_nivel_personaje && tope !== null)
+                    valor = Math.min(valor, Math.max(0, tope - total));
+                if (valor > 0) {
+                    total += valor;
+                    sumas.push({ dote: `${dote?.Nombre ?? ''}`.trim(), valor });
+                }
+            }));
+    return { nivel: total, sumas };
 }
 
 /** Lo que dicen las frases de la lista de una mascota. */
@@ -426,10 +476,15 @@ export function resolverEstadoMascota(
     otorga: OtorgaMascota,
     mascotas: readonly unknown[] | null | undefined,
     nivelMinimo = 0,
+    delAmo: DotesDelAmo | null = null,
 ): EstadoMascota {
     const todas = fuentesMascota(personaje, catalogoClases, otorga);
-    const nivel = todas.reduce((total, fuente) => total + fuente.aporta, 0);
-    const fuentes = nivel < nivelMinimo ? [] : todas;
+    const deSusClases = todas.reduce((total, fuente) => total + fuente.aporta, 0);
+    const fuentes = deSusClases < nivelMinimo ? [] : todas;
+    // Con lo que le suman las dotes del amo (Vínculo natural; F26), como la API.
+    const conLasDotes = nivelConLasDotes(fuentes.length > 0 ? deSusClases : 0,
+        otorga === 'Otorga_companero' ? 'companero' : 'familiar', delAmo);
+    const nivel = conLasDotes.nivel;
     const idsFuente = new Set(fuentes.map((fuente) => fuente.idClase));
     const cupo = resolverCupoMascota(personaje, catalogoClases, (clase) => idsFuente.has(toInt(clase?.Id)), mascotas);
     return {
@@ -440,6 +495,7 @@ export function resolverEstadoMascota(
         aptitudesQueAbren: fuentes.length > 0 ? aptitudesQueAbrenFilas(personaje, catalogoClases) : [],
         sinAptitudes: fuentes.length > 0 ? filasExcluidasDeLaMascota(personaje, catalogoClases) : [],
         ataqueBase: primerEntero(personaje?.Ataque_base) ?? 0,
+        sumasDeDotes: conLasDotes.sumas,
     };
 }
 

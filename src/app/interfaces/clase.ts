@@ -88,6 +88,12 @@ export interface ClaseConjurosConfig {
     Intercambio?: ClaseIntercambioConjuros | null;
     /** 1: su nivel de lanzador son sus niveles con conjuros; 2: la mitad de su nivel (paladín, explorador). */
     Nivel_lanzador_divisor?: number;
+    /**
+     * Sus niveles se apilan con los de las demás clases del personaje de su mismo tipo de magia (arcana o divina) para su
+     * nivel de lanzador, sin subir sus conjuros al día: el hierofante (*Guía del DM*, pág. 191). Desde el 2026-12-04
+     * (caché `clases` 30); `false` en casi todas.
+     */
+    Suma_nivel_lanzador?: boolean;
     Clase_origen: {
         Id: number;
         Nombre: string;

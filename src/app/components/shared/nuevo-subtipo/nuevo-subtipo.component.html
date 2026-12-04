@@ -165,6 +165,10 @@
                         [filas]="listas.rasgos" [opciones]="opciones.rasgos" [deshabilitado]="edicion.cargando" [error]="errores.mensajeDe('rasgos')"
                         (anadir)="anadirId('rasgos', $event)" (quitar)="quitarId('rasgos', $event)">
                     </app-lista-de-catalogo>
+                    <app-lista-de-catalogo titulo="Rasgos de su tipo que no tiene" icono="rasgo" vacio="Tiene todos los rasgos de su tipo." textoAnadir="Añadir rasgo que no tiene"
+                        [filas]="listas.rasgos_tipo_quitados" [opciones]="opciones.rasgos_tipo_quitados" [deshabilitado]="edicion.cargando" [error]="errores.mensajeDe('rasgos_tipo_quitados')"
+                        (anadir)="anadirId('rasgos_tipo_quitados', $event)" (quitar)="quitarId('rasgos_tipo_quitados', $event)">
+                    </app-lista-de-catalogo>
                     <app-lista-de-catalogo titulo="Plantillas que trae a las razas" icono="plantilla" vacio="Sin plantillas." textoAnadir="Añadir plantilla"
                         [filas]="listas.plantillas" [opciones]="opciones.plantillas" [deshabilitado]="edicion.cargando" [error]="errores.mensajeDe('plantillas')"
                         (anadir)="anadirId('plantillas', $event)" (quitar)="quitarId('plantillas', $event)">

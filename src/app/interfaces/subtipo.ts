@@ -87,6 +87,12 @@ export interface SubtipoResumen {
     Pierde_fuerza?: boolean;
     Pierde_armadura_natural?: boolean;
     Desvio_carisma_minimo?: number | null;
+    /**
+     * Los rasgos de su tipo que no tiene la criatura con el subtipo (el constructo viviente del forjado, *Escenario de
+     * campaña de Eberron*, pág. 17): la creación los quita del tipo, como los de sus plantillas. Desde el 2026-12-04
+     * (caché `Subtipos` 7); `[]` en casi todos.
+     */
+    Rasgos_tipo_quitados?: SubtipoRef[];
 }
 
 export interface SubtipoReferenciaCorta {
@@ -141,6 +147,8 @@ export interface SubtipoDetalle {
     Habilidades: SubtipoHabilidades;
     Sortilegas: SubtipoSortilega[];
     Rasgos: Rasgo[];
+    /** Los rasgos de su tipo que no tiene la criatura con el subtipo, como en `SubtipoResumen`. */
+    Rasgos_tipo_quitados?: SubtipoRef[];
     Plantillas: SubtipoReferenciaCorta[];
 }
 
@@ -206,4 +214,6 @@ export interface SubtipoCuerpo {
     /** Las habilidades personalizadas (`habilidades_custom`) con su bono. */
     habilidades_custom: { id_habilidad: number; cantidad: number; }[];
     sortilegas: { id_conjuro: number; nivel_lanzador: number; usos_diarios: string | null; }[];
+    /** Opcional en el contrato: los rasgos de su tipo que no tiene la criatura con el subtipo (sin él, se conservan). */
+    rasgos_tipo_quitados?: number[];
 }

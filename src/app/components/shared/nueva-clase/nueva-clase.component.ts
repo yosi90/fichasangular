@@ -451,6 +451,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         dominio_cantidad: [0],
         puede_elegir_especialidad: [false],
         lanzamiento_espontaneo: [false],
+        suma_nivel_lanzador: [false],
         clase_origen_id: [0],
         clase_origen_nombre: [''],
         escuela_especialista_id: [0],
@@ -829,6 +830,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             this.form.patchValue({
                 lanzamiento_espontaneo: false,
                 puede_elegir_especialidad: false,
+                suma_nivel_lanzador: false,
             }, { emitEvent: false });
         }
     }
@@ -1170,6 +1172,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                 Clase_origen: idOrigen > 0 ? { Id: idOrigen, Nombre: this.texto(raw.clase_origen_nombre) } : null,
                 Libro: this.construirLibro(raw),
                 Nivel_lanzador_divisor: Math.max(1, this.entero(raw.nivel_lanzador_divisor, 1)),
+                Suma_nivel_lanzador: raw.suma_nivel_lanzador === true,
                 Listado: this.listadoRows
                     .filter((row) => this.entero(row.id_conjuro) > 0)
                     .map((row) => ({ Id: this.entero(row.id_conjuro), Nombre: row.nombre, Nivel: this.entero(row.nivel), Espontaneo: row.espontaneo === true })),
@@ -1771,6 +1774,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             dominio_cantidad: this.entero(clase.Conjuros?.Dominio_cantidad),
             puede_elegir_especialidad: clase.Conjuros?.puede_elegir_especialidad === true,
             lanzamiento_espontaneo: clase.Conjuros?.Lanzamiento_espontaneo === true,
+            suma_nivel_lanzador: clase.Conjuros?.Suma_nivel_lanzador === true,
             clase_origen_id: this.entero(clase.Conjuros?.Clase_origen?.Id),
             clase_origen_nombre: clase.Conjuros?.Clase_origen?.Nombre ?? '',
             escuela_especialista_id: this.entero(clase.Conjuros?.Escuela_especialista?.Id),
@@ -1982,6 +1986,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             dominio_cantidad: 0,
             puede_elegir_especialidad: false,
             lanzamiento_espontaneo: false,
+            suma_nivel_lanzador: false,
             clase_origen_id: 0,
             clase_origen_nombre: '',
             escuela_especialista_id: 0,

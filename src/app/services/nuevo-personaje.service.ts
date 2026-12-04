@@ -24,7 +24,7 @@ import {
     FamiliarProgresion,
     MascotaAptitudNivel,
 } from '../interfaces/monstruo';
-import { AptitudesMascotaDelNivel, criaturaDeLaMascota, FilaMascotaResuelta } from './utils/mascota-cupos';
+import { AptitudesMascotaDelNivel, criaturaDeLaMascota, DotesDelAmo, FilaMascotaResuelta } from './utils/mascota-cupos';
 import { razonesAlineamientoMascota } from './utils/nivel-clase-monstruo';
 import type { EstadoDeLasMascotas, LoQueDanLasMascotasAlAmo } from './utils/mascota-al-dia';
 import { Personaje, PersonajeNivelLanzadorResumen } from '../interfaces/personaje';
@@ -120,7 +120,7 @@ import {
     trucosDeSuMonstruo,
 } from './utils/companero-trucos';
 import { Truco } from '../interfaces/truco';
-import { calcularNivelesLanzadorPersonaje } from './utils/nivel-lanzador-personaje';
+import { calcularNivelesLanzadorPersonaje, nivelesDeOtrasClasesAlNivelDeLanzador } from './utils/nivel-lanzador-personaje';
 import { UserSettingsService } from './user-settings.service';
 import { NuevoPersonajeGeneradorConfig } from '../interfaces/user-settings';
 import { extraComparable, mismoExtra, normalizarTexto, primerEntero, toArray, toBoolean, toInt, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
@@ -3962,12 +3962,27 @@ export class NuevoPersonajeService {
 
     /** Las clases que le dan el familiar, su cupo y el nivel del amo (de los datos de sus clases). */
     getEstadoCuposFamiliar(): EstadoCuposFamiliar {
-        return resolverEstadoCuposFamiliar(this.personajeCreacion, this.catalogoClases);
+        return resolverEstadoCuposFamiliar(this.personajeCreacion, this.catalogoClases, this.dotesDelAmoParaSuMascota());
     }
 
-    /** Las clases que le dan el compañero animal, su cupo y su nivel efectivo de druida (de los datos de sus clases). */
+    /**
+     * Las clases que le dan el compañero animal, su cupo y su nivel efectivo de druida (de los datos de sus clases y con lo
+     * que le suman sus dotes: Vínculo natural, sin pasar de su nivel de personaje).
+     */
     getEstadoCuposCompanero(): EstadoCuposCompanero {
-        return resolverEstadoCuposCompanero(this.personajeCreacion, this.catalogoClases);
+        return resolverEstadoCuposCompanero(this.personajeCreacion, this.catalogoClases, this.dotesDelAmoParaSuMascota());
+    }
+
+    /**
+     * Lo que mira de sus dotes el nivel efectivo de su mascota (`nivelConLasDotes`): las suyas del catálogo
+     * (`Mascota_nivel_efectivo`) y su nivel de personaje (sus DG), como la API.
+     */
+    private dotesDelAmoParaSuMascota(): DotesDelAmo {
+        const ids = this.idsDotesDelPersonaje();
+        return {
+            dotes: (this.catalogoDotes ?? []).filter((dote) => ids.has(toNumber(dote?.Id))),
+            nivelPersonaje: dgsTotales(this.getPartesNivelPersonaje()),
+        };
     }
 
     /**
@@ -4986,6 +5001,8 @@ export class NuevoPersonajeService {
      */
     private resolverNivelLanzadorMaximoPorTipo(tipo: 'arcano' | 'divino' | 'psionico'): number {
         let maximo = 0;
+        const clasesDelPersonaje = (this.personajeCreacion?.desgloseClases ?? [])
+            .map((entrada) => ({ clase: this.obtenerClaseDeDesglose(entrada), nivel: toInt(entrada?.Nivel) }));
         (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
             const nombre = `${entrada?.Nombre ?? ''}`.trim();
             const clase = this.obtenerClaseDeDesglose(entrada);
@@ -4997,10 +5014,11 @@ export class NuevoPersonajeService {
             if (!coincide || this.nivelesConjuroLanzablesClase(clase, nombre).length < 1)
                 return;
             const nivel = this.getNivelLanzadorRealClase(clase, nombre);
-            // Lo que suman sus rasgos al nivel de lanzador de una clase que lanza conjuros (krau, sin pasar de sus DG);
-            // no al de manifestador (máster de Rol).
+            // Lo que suman otras clases (el hierofante) y sus rasgos (krau, sin pasar de sus DG) al nivel de lanzador de
+            // una clase que lanza conjuros; no al de manifestador (máster de Rol).
             maximo = Math.max(maximo, tipo === 'psionico' ? nivel
-                : nivelLanzadorConRasgos(nivel, this.personajeCreacion?.Raciales, this.resolverDgTotalActual()));
+                : nivelLanzadorConRasgos(nivel + nivelesDeOtrasClasesAlNivelDeLanzador(clase, clasesDelPersonaje),
+                    this.personajeCreacion?.Raciales, this.resolverDgTotalActual()));
         });
         return Math.max(0, maximo);
     }
@@ -11212,11 +11230,13 @@ export class NuevoPersonajeService {
         const subtiposBase = this.copiarSubtipos(this.razaSeleccionada?.Subtipos ?? []);
         const subtiposResultantes = this.resolverSubtiposResultantes(subtiposBase, seleccionadas,
             simulacion.cambianElTipo.length > 0 || this.mutacionCambiaElTipo(), toNumber(tipoResultante?.Id));
-        // Sin los rasgos de su tipo que quitan sus plantillas (el fantasma, ajeno sin «sin alma»).
+        // Sin los rasgos de su tipo que quitan sus plantillas (el fantasma, ajeno sin «sin alma») y sus subtipos (el
+        // constructo viviente del forjado), los de sus subtipos del catálogo (`Rasgos_tipo_quitados`).
+        const idsSubtipos = new Set(subtiposResultantes.map((subtipo) => toNumber(subtipo?.Id)));
         const rasgosTipoConOrigen = rasgosTipoSinQuitados(this.asignarOrigenRasgosTipo(
             tipoResultante.Rasgos,
             tipoResultante.Nombre
-        ), seleccionadas);
+        ), [...seleccionadas, ...this.catalogoSubtipos.filter((subtipo) => idsSubtipos.has(toNumber(subtipo?.Id)))]);
 
         this.personajeCreacion.Tipo_criatura = {
             ...tipoResultante,

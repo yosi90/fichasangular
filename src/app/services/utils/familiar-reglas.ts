@@ -17,6 +17,7 @@ import {
     AptitudesMascotaDelNivel,
     aptitudesMascotaDelNivel,
     catalogoDeMascotaDesdeMonstruos,
+    DotesDelAmo,
     EstadoMascota,
     evaluarMascotasDelCatalogo,
     filaDelNivel,
@@ -92,8 +93,8 @@ const SIN_BONOS: FamiliarBonosNivel = { Nivel: 0, Armadura_natural: 0, Inteligen
  * Las fuentes del familiar, su cupo (uno por personaje), el nivel del amo y las listas de las que elige. Sin nivel del amo
  * (un filo aojador 3), ninguna clase le da un familiar.
  */
-export function resolverEstadoCuposFamiliar(personaje: Personaje, catalogoClases: Clase[]): EstadoCuposFamiliar {
-    return resolverEstadoMascota(personaje, catalogoClases, 'Otorga_familiar', personaje?.Familiares, 1);
+export function resolverEstadoCuposFamiliar(personaje: Personaje, catalogoClases: Clase[], delAmo: DotesDelAmo | null = null): EstadoCuposFamiliar {
+    return resolverEstadoMascota(personaje, catalogoClases, 'Otorga_familiar', personaje?.Familiares, 1, delAmo);
 }
 
 /**

@@ -83,6 +83,34 @@ function normalizarSeleccionesProgresion(
         : [];
 }
 
+/**
+ * Lo que le suman otras clases del personaje al nivel de lanzador de `clase`: los niveles de las que tienen
+ * `Conjuros.Suma_nivel_lanzador` y su mismo tipo de magia (arcana o divina), el hierofante (*Guía del DM*, pág. 191). Solo
+ * a una clase que ya lanza; no le sube los conjuros al día. De los datos, no por su nombre; la misma regla que la ficha
+ * de la API (`sumas_al_nivel_de_lanzador`, partes `clase` de `bonificadoresNivelLanzador`). Se suma antes que los rasgos
+ * (krau, sin pasar de sus DG).
+ */
+export function nivelesDeOtrasClasesAlNivelDeLanzador(
+    clase: Pick<Clase, 'Id' | 'Conjuros'> | null | undefined,
+    clasesDelPersonaje: readonly { clase: Pick<Clase, 'Id' | 'Conjuros'> | null | undefined; nivel: number | null | undefined; }[] | null | undefined,
+): number {
+    const arcanos = !!clase?.Conjuros?.Arcanos;
+    const divinos = !!clase?.Conjuros?.Divinos;
+    if (!arcanos && !divinos)
+        return 0;
+    const idClase = toInt(clase?.Id);
+    const contadas = new Set<number>();
+    return (clasesDelPersonaje ?? []).reduce((total, { clase: otra, nivel }) => {
+        const id = toInt(otra?.Id);
+        if (!otra || id <= 0 || id === idClase || contadas.has(id) || otra.Conjuros?.Suma_nivel_lanzador !== true)
+            return total;
+        if (!((arcanos && otra.Conjuros?.Arcanos) || (divinos && otra.Conjuros?.Divinos)))
+            return total;
+        contadas.add(id);
+        return total + Math.max(0, toInt(nivel));
+    }, 0);
+}
+
 export function normalizarProgresionLanzadorPersonaje(
     progresion?: PersonajeProgresionLanzadorDto | null
 ): PersonajeProgresionLanzadorDto {
@@ -93,7 +121,8 @@ export function normalizarProgresionLanzadorPersonaje(
 
 /**
  * El nivel de lanzador de cada clase del personaje que lanza (su tabla, los aumentos de prestigio de `ProgresionLanzador`
- * y el divisor del paladín y el explorador). Con `dgsTotales` (los DG del personaje), también lo que le suman sus rasgos
+ * y el divisor del paladín y el explorador), con lo que le suman otras clases a una que lanza conjuros arcanos o divinos
+ * (`nivelesDeOtrasClasesAlNivelDeLanzador`: el hierofante). Con `dgsTotales` (los DG del personaje), también lo que le suman sus rasgos
  * (`personaje.Raciales`) a una clase que lanza conjuros, no al nivel de manifestador: krau, sin pasar de sus DG, con
  * `nivelLanzadorConRasgos`, la regla de la ficha de la API (`bonificadoresNivelLanzador`). Sin ellos, solo las clases.
  */
@@ -114,6 +143,11 @@ export function calcularNivelesLanzadorPersonaje(
         );
     });
 
+    const buscarClase = (nombre: unknown): Clase | null => clases.find((item) =>
+        normalizarTexto(item?.Nombre) === normalizarTexto(`${nombre ?? ''}`.trim())
+    ) ?? null;
+    const clasesDelPersonaje = desglose.map((entrada) => ({ clase: buscarClase(entrada?.Nombre), nivel: toInt(entrada?.Nivel) }));
+
     const usados = new Set<number>();
     return desglose
         .map((entrada) => {
@@ -122,9 +156,7 @@ export function calcularNivelesLanzadorPersonaje(
             if (nombreClase.length < 1 || nivelClase < 1)
                 return null;
 
-            const clase = clases.find((item) =>
-                normalizarTexto(item?.Nombre) === normalizarTexto(nombreClase)
-            ) ?? null;
+            const clase = buscarClase(nombreClase);
             if (!clase || !tieneLanzamientoPropio(clase))
                 return null;
 
@@ -141,7 +173,8 @@ export function calcularNivelesLanzadorPersonaje(
             if (progresion < 1)
                 return null;
             const tipoLanzamiento = resolverTipoLanzamientoClase(clase);
-            const deLaClase = nivelLanzadorDeClase(clase, progresion, nivelClase, bonusNivelLanzador);
+            const deLaClase = nivelLanzadorDeClase(clase, progresion, nivelClase, bonusNivelLanzador)
+                + (tipoLanzamiento === 'psionico' ? 0 : nivelesDeOtrasClasesAlNivelDeLanzador(clase, clasesDelPersonaje));
             const nivelLanzador = dgsTotales === null || dgsTotales === undefined || tipoLanzamiento === 'psionico'
                 ? deLaClase
                 : nivelLanzadorConRasgos(deLaClase, personaje?.Raciales, dgsTotales);

@@ -126,7 +126,20 @@ export interface Dote {
      * `Inteligencia_para_trucos`). `null` en las demás.
      */
     Inteligencia_para_trucos?: { Inteligencia: number; Tipo: { Id: number; Nombre: string; }; } | null;
+    /**
+     * Lo que suma al nivel efectivo de la mascota de su amo, sin pasar de su nivel de personaje si `Hasta_nivel_personaje`
+     * (*Vínculo natural*: +3 al del compañero, *El aventurero completo*, pág. 112; contrato: catalogos.md,
+     * `Mascota_nivel_efectivo`). `[]` en las demás.
+     */
+    Mascota_nivel_efectivo?: DoteMascotaNivelEfectivo[];
     Prerrequisitos: DotePrerrequisitos;
+}
+
+/** Una fila de `Mascota_nivel_efectivo` de una dote. */
+export interface DoteMascotaNivelEfectivo {
+    Mascota: 'companero' | 'familiar';
+    Suma: number;
+    Hasta_nivel_personaje: boolean;
 }
 
 /** Un bonificador a una salvación con su condición (Cuerpo fortalecido por el incarnum: +4 a Fortaleza contra el daño masivo). */

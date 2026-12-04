@@ -246,6 +246,10 @@
                                     matTooltip="Esta clase lanza sus conjuros de forma espontánea">
                                     Espontáneo
                                 </mat-chip-option>
+                                <mat-chip-option *ngIf="esLanzadorArcanoODivino" [selected]="form.controls.suma_nivel_lanzador.value === true" (click)="toggleBoolean('suma_nivel_lanzador')"
+                                    matTooltip="Sus niveles suman al nivel de lanzador de las demás clases de su mismo tipo de magia, sin subirles los conjuros al día">
+                                    Suma al nivel de lanzador
+                                </mat-chip-option>
                                 <mat-chip-option *ngIf="puedeEspecializarse" [selected]="form.controls.puede_elegir_especialidad.value === true" (click)="toggleBoolean('puede_elegir_especialidad')">
                                     {{etiquetaEspecialidadLanzador}}
                                 </mat-chip-option>

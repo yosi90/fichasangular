@@ -8,7 +8,9 @@
  * Generado desde la comprobación del backend; no se edita a mano. El 2026-11-13, a los subtipos se les puso desde `rol_dev`
  * su marca `Al_cambiar_tipo`/`al_cambiar_tipo` (el agrandado) y, después, `Conserva_constitucion`/`conserva_constitucion`
  * (el constructo viviente, el 70), lo único que cambió en ellos. El 2026-12-02, `Incluido_en_tipo`/`id_tipo_que_lo_incluye`
- * (la sangre dracónica, el 3, la incluye el tipo dragón, el 7; C24) y el estado incorporal del 1 (C23).
+ * (la sangre dracónica, el 3, la incluye el tipo dragón, el 7; C24) y el estado incorporal del 1 (C23). El 2026-12-04,
+ * `Rasgos_tipo_quitados`/`rasgos_tipo_quitados` (los diez rasgos del constructo que no tiene el constructo viviente, el
+ * 70; B18 (5)); `[]` en los demás.
  */
 import type { IdaYVuelta } from './cuerpo-de-catalogo';
 
@@ -11158,6 +11160,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -11271,6 +11274,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -11310,6 +11314,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      6,
      7
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -11494,6 +11499,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -11521,6 +11527,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     ],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -11642,6 +11649,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -11670,6 +11678,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -11783,6 +11792,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -11810,6 +11820,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "rasgos": [
      61
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -11930,6 +11941,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -11955,6 +11967,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -12068,6 +12081,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -12095,6 +12109,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "rasgos": [
      61
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -12215,6 +12230,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -12240,6 +12256,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -12353,6 +12370,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -12385,6 +12403,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      63,
      64
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -12535,6 +12554,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -12566,6 +12586,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      68,
      69
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -12710,6 +12731,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -12737,6 +12759,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "rasgos": [
      70
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -12857,6 +12880,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -12884,6 +12908,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "rasgos": [
      71
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -13004,6 +13029,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -13031,6 +13057,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "rasgos": [
      70
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -13151,6 +13178,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -13181,6 +13209,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      7,
      72
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -13319,6 +13348,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -13344,6 +13374,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -13457,6 +13488,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -13485,6 +13517,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      73,
      74
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -13611,6 +13644,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -13639,6 +13673,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      75,
      76
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -13765,6 +13800,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -13797,6 +13833,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      78,
      79
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -13947,6 +13984,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -13974,6 +14012,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "rasgos": [
      70
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -14094,6 +14133,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -14121,6 +14161,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "rasgos": [
      70
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -14241,6 +14282,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -14266,6 +14308,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -14379,6 +14422,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -14406,6 +14450,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "rasgos": [
      80
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -14526,6 +14571,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -14551,6 +14597,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -14664,6 +14711,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -14694,6 +14742,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
      81,
      82
     ],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -14832,6 +14881,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -14857,6 +14907,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -14970,6 +15021,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -14997,6 +15049,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     ],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -15118,6 +15171,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -15143,6 +15197,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -15256,6 +15311,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -15281,6 +15337,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -15394,6 +15451,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -15419,6 +15477,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -15532,6 +15591,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -15557,6 +15617,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -15670,6 +15731,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -15695,6 +15757,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -15808,6 +15871,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -15833,6 +15897,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -15946,6 +16011,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -15971,6 +16037,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -16084,6 +16151,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -16109,6 +16177,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -16222,6 +16291,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -16248,6 +16318,18 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "plantillas": [],
     "rasgos": [
      83
+    ],
+    "rasgos_tipo_quitados": [
+     7,
+     20,
+     24,
+     25,
+     26,
+     28,
+     29,
+     30,
+     31,
+     32
     ],
     "sortilegas": [],
     "subtipo": {
@@ -16369,6 +16451,48 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
       "Oficial": true
      }
     ],
+    "Rasgos_tipo_quitados": [
+     {
+      "Id": 7,
+      "Nombre": "Visión en la oscuridad hasta 60' y visión en la penumbra."
+     },
+     {
+      "Id": 20,
+      "Nombre": "Inmunidad al aturdimiento"
+     },
+     {
+      "Id": 24,
+      "Nombre": "Inmunidad a todos los efectos enajenadores"
+     },
+     {
+      "Id": 25,
+      "Nombre": "Inmunidad a efectos de muerte"
+     },
+     {
+      "Id": 26,
+      "Nombre": "Inmunidad a efectos necrománticos"
+     },
+     {
+      "Id": 28,
+      "Nombre": "Resistencia a golpes (constructos)"
+     },
+     {
+      "Id": 29,
+      "Nombre": "Inmunidad a efectos con salvación por fortaleza"
+     },
+     {
+      "Id": 30,
+      "Nombre": "Causas de muerte (constructos)"
+     },
+     {
+      "Id": 31,
+      "Nombre": "Incapacidad de revivir (constructos)"
+     },
+     {
+      "Id": 32,
+      "Nombre": "Dgs adicionales según tamaño (constructos)"
+     }
+    ],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -16394,6 +16518,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -16507,6 +16632,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -16532,6 +16658,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -16645,6 +16772,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -16670,6 +16798,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -16783,6 +16912,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
@@ -16808,6 +16938,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "idiomas": [],
     "plantillas": [],
     "rasgos": [],
+    "rasgos_tipo_quitados": [],
     "sortilegas": [],
     "subtipo": {
      "ajuste_nivel": 0,
@@ -16921,6 +17052,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Plantillas": [],
     "Presa": 0,
     "Rasgos": [],
+    "Rasgos_tipo_quitados": [],
     "Rc": null,
     "Rd": null,
     "Re": null,
