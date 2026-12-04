@@ -9,6 +9,7 @@ import { EscrituraDeCatalogo, guardarEnCatalogo } from "./escritura-de-catalogo"
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
 import { normalizeRasgoTipo } from "./rasgo.service";
 import { leerComodin } from "./utils/comodin";
+import { normalizarHabilidadesCaracteristica } from "./utils/tipo-habilidad-caracteristica";
 import { TIPO_CRIATURA } from "./utils/nombres-de-catalogo";
 import { toArray, toBoolean, toInt, toText } from "./utils/normalizacion";
 import { EntradaGuardada } from "./utils/respuesta-de-escritura";
@@ -39,6 +40,7 @@ function tipoCriaturaDesdeRtdb(nodo: any, id: number): TipoCriatura {
         Tesoro: nodo.child('Tesoro').val(),
         Id_alineamiento: nodo.child('Id_alineamiento').val(),
         Rasgos: nodo.child('Rasgos').val(),
+        Habilidades_caracteristica: normalizarHabilidadesCaracteristica(nodo.child('Habilidades_caracteristica').val()),
         Oficial: nodo.child('Oficial').val(),
     };
 }
@@ -72,6 +74,7 @@ export function normalizeTipoCriaturaApi(raw: any): TipoCriaturaEditable {
         Tesoro: toText(raw?.t),
         Id_alineamiento: toInt(raw?.ial),
         Rasgos: toArray(raw?.ra).map((rasgo) => normalizeRasgoTipo(rasgo)),
+        Habilidades_caracteristica: normalizarHabilidadesCaracteristica(raw?.hc),
         Oficial: toBoolean(raw?.o, true),
         Id_manual: toInt(raw?.im),
         Pagina: toInt(raw?.pg),

@@ -8431,6 +8431,39 @@ describe('NuevoPersonajeService (tipo y subtipos derivados)', () => {
         expect(svc.PersonajeCreacion.ModConstitucion).toBe(1);
     });
 
+    it('un muerto viviente suma el Carisma a Concentración, por el dato de su tipo, y vuelve a la Constitución al dejar de serlo (MM pág. 317)', () => {
+        const svc = new NuevoPersonajeService();
+        const tipoHumanoide = crearTipo(1, 'Humanoide');
+        const tipoNoMuerto = crearTipo(6, 'Muerto viviente');
+        tipoNoMuerto.Pierde_constitucion = true;
+        tipoNoMuerto.Habilidades_caracteristica = [
+            { Id_habilidad: 8, Habilidad: 'Concentración', Id_caracteristica: 6, Caracteristica: 'Carisma' },
+        ];
+        svc.setCatalogoTiposCriatura([tipoHumanoide, tipoNoMuerto]);
+        svc.setCatalogoHabilidades([
+            { Id_habilidad: 8, Nombre: 'Concentración', Id_caracteristica: 3, Caracteristica: 'Constitución', Extras: [] } as any,
+            { Id_habilidad: 9, Nombre: 'Diplomacia', Id_caracteristica: 6, Caracteristica: 'Carisma', Extras: [] } as any,
+        ]);
+        svc.seleccionarRaza(crearRazaMock(tipoHumanoide, []));
+        svc.aplicarCaracteristicasGeneradas({ Fuerza: 10, Destreza: 10, Constitucion: 14, Inteligencia: 10, Sabiduria: 10, Carisma: 16 });
+        const concentracion = () => svc.PersonajeCreacion.Habilidades.find((h) => h.Id === 8)!;
+
+        expect([concentracion().Car, concentracion().Mod_car]).toEqual(['Constitución', 2]);
+
+        const plantilla = crearPlantillaMock({
+            Id: 503,
+            Nombre: 'Plantilla no-muerta',
+            Compatibilidad_tipos: [{ Id_tipo_comp: 1, Id_tipo_nuevo: 6, Tipo_comp: 'Humanoide', Tipo_nuevo: 'Muerto viviente', Opcional: 0 }],
+        });
+        svc.agregarPlantillaSeleccion(plantilla);
+        expect([concentracion().Car, concentracion().Mod_car]).toEqual(['Carisma', 3]);
+        // Las demás, con la suya.
+        expect(svc.PersonajeCreacion.Habilidades.find((h) => h.Id === 9)?.Car).toBe('Carisma');
+
+        svc.quitarPlantillaSeleccion(plantilla.Id);
+        expect([concentracion().Car, concentracion().Mod_car]).toEqual(['Constitución', 2]);
+    });
+
     it('el constructo viviente conserva la Constitución aunque su tipo no la tenga (el forjado, ECS pág. 17)', () => {
         const svc = new NuevoPersonajeService();
         const tipoConstructo = crearTipo(6, 'Constructo');

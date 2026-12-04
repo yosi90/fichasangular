@@ -125,6 +125,7 @@ import { UserSettingsService } from './user-settings.service';
 import { NuevoPersonajeGeneradorConfig } from '../interfaces/user-settings';
 import { extraComparable, mismoExtra, normalizarTexto, primerEntero, toArray, toBoolean, toInt, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
 import { esPnj, leerTipoPersonaje, TipoPersonaje } from 'src/app/services/utils/tipo-personaje';
+import { caracteristicaDeHabilidadPorTipo, normalizarHabilidadesCaracteristica } from 'src/app/services/utils/tipo-habilidad-caracteristica';
 import { esLaHabilidad, extraHabilidadElegido, idExtraHabilidadParaGuardar } from 'src/app/services/utils/habilidad-extra-visible';
 import { ajustesCaracteristicaDeRaciales, caracteristicaPorId, caracteristicaPorTexto, caracteristicasPerdidasDe, modificadorCaracteristica, modificadorParaSumar } from './utils/caracteristicas';
 import { experienciaParaNivel } from './utils/experiencia-nivel';
@@ -11163,6 +11164,8 @@ export class NuevoPersonajeService {
         } else {
             this.aplicarPerdidasSinGenerador();
         }
+        // El tipo nuevo puede cambiar la característica de alguna habilidad (el muerto viviente, Carisma en Concentración).
+        this.actualizarModsHabilidadesPorCaracteristica();
     }
 
     private resolverTipoBaseRaza(): TipoCriatura {
@@ -11344,6 +11347,7 @@ export class NuevoPersonajeService {
             Tesoro: `${tipo.Tesoro ?? ''}`,
             Id_alineamiento: toNumber(tipo.Id_alineamiento),
             Rasgos: this.asignarOrigenRasgosTipo(tipo.Rasgos, tipo.Nombre),
+            Habilidades_caracteristica: normalizarHabilidadesCaracteristica(tipo.Habilidades_caracteristica),
             Oficial: toBoolean(tipo.Oficial),
         };
     }
@@ -14025,14 +14029,44 @@ export class NuevoPersonajeService {
         };
     }
 
+    /**
+     * La característica de cada habilidad y su modificador. En las del catálogo, la que le da el tipo del personaje
+     * (`Habilidades_caracteristica`: un muerto viviente suma el Carisma a Concentración, Manual de monstruos, pág. 317) o,
+     * si su tipo no la cambia, la de la habilidad en el catálogo: así vuelve a la suya si deja de ser de ese tipo. Como la
+     * API en la ficha guardada.
+     */
     private actualizarModsHabilidadesPorCaracteristica(): void {
+        const tipo = this.tipoCriaturaParaHabilidades();
         this.personajeCreacion.Habilidades = this.personajeCreacion.Habilidades.map((h) => {
-            const key = this.resolverCaracteristicaPorTexto(h.Car);
+            const car = h.Custom ? `${h.Car ?? ''}` : this.caracteristicaDeHabilidadDelCatalogo(h, tipo);
             return {
                 ...h,
-                Mod_car: this.modificadorPorCaracteristica(key),
+                Car: car,
+                Mod_car: this.modificadorPorCaracteristica(this.resolverCaracteristicaPorTexto(car)),
             };
         });
+    }
+
+    /** El tipo del personaje en curso, del catálogo de tipos si está cargado (con sus datos al día). */
+    private tipoCriaturaParaHabilidades(): TipoCriatura | null {
+        const actual = this.personajeCreacion?.Tipo_criatura ?? null;
+        return this.buscarTipoCriaturaPorId(toNumber(actual?.Id)) ?? actual;
+    }
+
+    /** El texto de la característica de una habilidad del catálogo con el tipo `tipo` (`Car` de la ficha en curso). */
+    private caracteristicaDeHabilidadDelCatalogo(h: Personaje['Habilidades'][number], tipo: TipoCriatura | null): string {
+        const id = toNumber(h.Id);
+        const porTipo = caracteristicaDeHabilidadPorTipo(tipo, id);
+        if (porTipo) {
+            const fila = (tipo?.Habilidades_caracteristica ?? []).find((f) => toNumber(f.Id_habilidad) === id);
+            return this.etiquetaCaracteristica(porTipo, `${fila?.Caracteristica ?? ''}`);
+        }
+        const delCatalogo = this.buscarDefinicionHabilidadCatalogo(id, '', false);
+        if (!delCatalogo)
+            return `${h.Car ?? ''}`;
+        return this.etiquetaCaracteristica(
+            this.resolverCaracteristicaPorIdOTexto(delCatalogo.Id_caracteristica, delCatalogo.Caracteristica),
+            delCatalogo.Caracteristica);
     }
 
     private sanitizarSeleccionesVentajas(): void {

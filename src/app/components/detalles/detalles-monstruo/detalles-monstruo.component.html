@@ -29,12 +29,12 @@
         <app-ficha-seccion titulo="Descripción" [texto]="monstruo.Descripcion"></app-ficha-seccion>
 
         <app-ficha-lateral *ngIf="hayAptitudes">
-            <app-ficha-seccion titulo="Habilidades (rangos)" *ngIf="habilidades.length > 0">
+            <app-ficha-seccion titulo="Habilidades" *ngIf="habilidades.length > 0">
                 <table class="ficha-pares">
                     <tbody>
                         <tr *ngFor="let habilidad of habilidades">
                             <td>{{habilidad.nombre}}</td>
-                            <td>{{habilidad.rangos}}</td>
+                            <td>{{habilidad.valor}}</td>
                         </tr>
                     </tbody>
                 </table>

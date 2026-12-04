@@ -45,6 +45,10 @@ export class DetallesTipoCriaturaComponent {
             { etiqueta: 'Reflejos', valor: value ? this.progresionSalvacion(value.Id_reflejos) : null },
             { etiqueta: 'Voluntad', valor: value ? this.progresionSalvacion(value.Id_voluntad) : null },
             { etiqueta: 'Puntos de habilidad por DG', valor: value ? puntos : null, detalle: '+ mod. de Int' },
+            // Las habilidades a las que el tipo cambia la característica (el muerto viviente, Carisma en Concentración).
+            ...(value?.Habilidades_caracteristica ?? []).map((h) => ({
+                etiqueta: `Característica de ${h.Habilidad}`, valor: tieneTextoVisible(h.Caracteristica) ? h.Caracteristica : null,
+            })),
             { etiqueta: 'Tesoro', valor: mayusculaInicial(value?.Tesoro) },
             // -1: sin límite. Los demás, la Inteligencia más alta que puede tener (2 los animales, 0 los cienos).
             {

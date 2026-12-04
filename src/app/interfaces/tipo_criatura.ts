@@ -27,7 +27,20 @@ export interface TipoCriatura {
     Tesoro: string;
     Id_alineamiento: number;
     Rasgos: Rasgo[];
+    /**
+     * Las habilidades a las que el tipo cambia la característica (los muertos vivientes, el Carisma en Concentración;
+     * Manual de monstruos, pág. 317). `[]` o sin el campo (una caché anterior a la versión 4): ninguna.
+     */
+    Habilidades_caracteristica?: TipoHabilidadCaracteristica[];
     Oficial: boolean;
+}
+
+/** Una habilidad a la que el tipo de criatura cambia la característica (`TipoHabilidadCaracteristica` del contrato). */
+export interface TipoHabilidadCaracteristica {
+    Id_habilidad: number;
+    Habilidad: string;
+    Id_caracteristica: number;
+    Caracteristica: string;
 }
 
 /**

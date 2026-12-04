@@ -106,6 +106,18 @@ describe('DetallesTipoCriaturaComponent', () => {
         expect(valor('Inteligencia máxima')).toBeNull();
     });
 
+    it('enseña la característica que el tipo cambia a una habilidad (el muerto viviente, Carisma en Concentración)', () => {
+        component.tipo = crearTipo({
+            Habilidades_caracteristica: [{ Id_habilidad: 8, Habilidad: 'Concentración', Id_caracteristica: 6, Caracteristica: 'Carisma' }],
+        });
+        fixture.detectChanges();
+        expect(valor('Característica de Concentración')).toBe('Carisma');
+
+        component.tipo = crearTipo();
+        fixture.detectChanges();
+        expect(valor('Característica de Concentración')).toBeNull();
+    });
+
     it('no enseña lo que la API da vacío o null', () => {
         component.tipo = crearTipo({ Descripcion: null as any, Tipo_dado: null as any, Pierde_constitucion: false, Oficial: false });
         fixture.detectChanges();

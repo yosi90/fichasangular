@@ -120,7 +120,11 @@ export class DetallesMonstruoComponent {
     combate: ParPintado[] = [];
     resumen: DatoFicha[] = [];
     sortilegas: SortilegaFicha[] = [];
-    habilidades: { nombre: string; rangos: number; }[] = [];
+    /**
+     * Sus habilidades con el valor del manual con su signo («Avistar +4»): el *Manual de monstruos* da totales (rangos +
+     * característica + raciales), y es lo que guarda `monstruo_habilidades.rangos` (N5 del dictamen de la fase 1).
+     */
+    habilidades: { nombre: string; valor: string; }[] = [];
     dotes: DoteFicha[] = [];
     /** Los trucos que sabe (contrato: «Los trucos del compañero»): en el compañero, con su origen. */
     trucos: string[] = [];
@@ -268,10 +272,11 @@ export class DetallesMonstruoComponent {
             .map((h) => {
                 const habilidad = `${h?.Habilidad ?? ''}`.trim();
                 const extra = `${h?.Extra ?? ''}`.trim();
-                return { nombre: tieneTextoVisible(extra) ? `${habilidad} (${extra})` : habilidad, habilidad, rangos: toNumber(h?.Rangos) };
+                return { nombre: tieneTextoVisible(extra) ? `${habilidad} (${extra})` : habilidad, habilidad, total: toNumber(h?.Rangos) };
             })
-            .filter((h) => tieneTextoVisible(h.habilidad) && h.rangos > 0)
-            .map(({ nombre, rangos }) => ({ nombre, rangos }));
+            // Un total negativo también es del manual (Esconderse −4 de una criatura grande); el 0, no se enseña.
+            .filter((h) => tieneTextoVisible(h.habilidad) && h.total !== 0)
+            .map(({ nombre, total }) => ({ nombre, valor: textoConSigno(total) }));
         this.dotes = dotesVisibles(m?.Dotes);
         this.trucos = trucosParaLaFicha(m, esMonstruoDerivado(m));
         this.raciales = (m?.Raciales ?? []).filter((racial) => tieneTextoVisible(racial?.Nombre));

@@ -313,15 +313,18 @@ describe('DetallesMonstruoComponent', () => {
             Habilidades: [
                 { Habilidad: 'Avistar', Extra: '', Rangos: 4 } as any,
                 { Habilidad: 'Saltar', Extra: '', Rangos: 0 } as any,
+                { Habilidad: 'Esconderse', Extra: '', Rangos: -4 } as any,
             ],
             Subtipos: [{ Id: 3, Nombre: 'Frío', Descripcion: '' }],
         });
         fixture.detectChanges();
 
         expect(titulos()).toEqual([
-            'Combate', 'Descripción', 'Habilidades (rangos)', 'Dotes', 'Aptitudes raciales', 'Ataques especiales',
+            'Combate', 'Descripción', 'Habilidades', 'Dotes', 'Aptitudes raciales', 'Ataques especiales',
             'Aptitudes sortílegas', 'En resumen', 'Subtipos',
         ]);
+        // El valor del manual (el total), con su signo (N5): no son rangos.
+        expect(component.habilidades).toEqual([{ nombre: 'Avistar', valor: '+4' }, { nombre: 'Esconderse', valor: '-4' }]);
         expect(texto()).toContain('Avistar');
         expect(texto()).not.toContain('Saltar');
         expect(texto()).toContain('NL 3 · 3/día');
