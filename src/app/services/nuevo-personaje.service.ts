@@ -137,7 +137,7 @@ import { esLaHabilidad, extraHabilidadElegido, idExtraHabilidadParaGuardar } fro
 import { NOMBRES_CARACTERISTICAS, ajustesCaracteristicaDeRaciales, caracteristicaPorId, caracteristicaPorTexto, caracteristicasPerdidasDe, modificadorCaracteristica, modificadorParaSumar } from './utils/caracteristicas';
 import { experienciaParaNivel } from './utils/experiencia-nivel';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
-import { sumarPartes, totalesPersonaje } from './utils/personaje-totales';
+import { rangosConGratuitos, sumarPartes, totalesPersonaje } from './utils/personaje-totales';
 import { resumenClases } from './utils/resumen-clases';
 import { construirCompaneroParaGuardar, construirFamiliarParaGuardar } from './utils/mascota-payload';
 import {
@@ -2654,7 +2654,7 @@ export class NuevoPersonajeService {
                     id: toNumber(habilidad?.Id) > 0 ? toNumber(habilidad?.Id) : null,
                     nombre: `${habilidad?.Nombre ?? ''}`.trim(),
                     // Con los gratuitos de sus rasgos (el zafiro, Trepar): son rangos.
-                    rangos: toNumber(habilidad?.Rangos) + toNumber(habilidad?.Rangos_gratuitos),
+                    rangos: rangosConGratuitos(habilidad),
                     idExtra: idExtra > 0 ? idExtra : null,
                     extra: `${habilidad?.Extra ?? ''}`.trim(),
                     idsExtras: this.especialidadesDeHabilidad(habilidad),
@@ -3202,7 +3202,7 @@ export class NuevoPersonajeService {
         const refs = habilidades.map((habilidad) => ({
             id: toNumber(habilidad.Id),
             idExtra: idExtraHabilidadParaGuardar(habilidad),
-            rangos: toNumber(habilidad.Rangos) + toNumber(habilidad.Rangos_gratuitos),
+            rangos: rangosConGratuitos(habilidad),
         }));
         const condicionalesRaza = this.bonosRacialesCondicionales();
         const deCaracteristica = bonosDeCaracteristicaDeRaciales(this.personajeCreacion.Raciales);

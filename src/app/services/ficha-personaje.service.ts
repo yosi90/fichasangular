@@ -10,7 +10,7 @@ import { experienciaParaNivel } from './utils/experiencia-nivel';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { AYUDA_MASCOTA_INACTIVA, NOTA_MASCOTA_INACTIVA } from 'src/app/services/utils/mascota-cupos';
 import { trucosParaLaFicha } from 'src/app/services/utils/companero-trucos';
-import { sumarPartes, totalesPersonaje } from 'src/app/services/utils/personaje-totales';
+import { rangosConGratuitos, sumarPartes, totalesPersonaje } from 'src/app/services/utils/personaje-totales';
 import { extraHabilidadElegido, habilidadConExtraPorElegir } from 'src/app/services/utils/habilidad-extra-visible';
 import { esNombreComodin } from 'src/app/services/utils/comodin';
 import {
@@ -317,7 +317,7 @@ export class FichaPersonajeService {
                     self.tryCheck(form, `clasea${habilidadIndex}`, true);
 
                 // Con los gratuitos de sus rasgos (el zafiro, Trepar): en la hoja son rangos.
-                self.trySetText(form, `rangos${habilidadIndex}`, `${toNumber(h.Rangos) + toNumber(h.Rangos_gratuitos)}`);
+                self.trySetText(form, `rangos${habilidadIndex}`, `${rangosConGratuitos(h)}`);
                 if (`${h.Extra ?? ''}`.trim() !== '' && !habilidadConExtraPorElegir(h))
                     self.trySetText(form, `extra${habilidadIndex}`, `${h.Extra ?? ''}`);
                 if (h.Rangos_varios > 0)

@@ -106,8 +106,17 @@ export function textoDesglose(total: PersonajeTotalDto | null | undefined, separ
 }
 
 /**
- * El total de una habilidad: el de la API o, en el borrador, rangos + rangos gratuitos de sus rasgos + rangos varios +
- * modificador de su característica + sus sinergias (`Bonos`).
+ * Los rangos de una habilidad que cuentan como rangos (el total, las sinergias, los prerrequisitos y la hoja): los
+ * comprados (`Rangos`) y los gratuitos por DG de sus rasgos (`Rangos_gratuitos`: el dragón zafiro, Trepar), que no se
+ * guardan ni cuentan para el máximo por nivel.
+ */
+export function rangosConGratuitos(habilidad: { Rangos?: unknown; Rangos_gratuitos?: unknown; } | null | undefined): number {
+    return toNumber(habilidad?.Rangos) + toNumber(habilidad?.Rangos_gratuitos);
+}
+
+/**
+ * El total de una habilidad: el de la API o, en el borrador, sus rangos con los gratuitos (`rangosConGratuitos`) + rangos
+ * varios + modificador de su característica + sus sinergias (`Bonos`).
  */
 export function totalHabilidad(
     habilidad: {
@@ -116,7 +125,7 @@ export function totalHabilidad(
 ): number {
     if (habilidad?.Total !== undefined && habilidad?.Total !== null)
         return toNumber(habilidad.Total);
-    return toNumber(habilidad?.Rangos) + toNumber(habilidad?.Rangos_gratuitos) + toNumber(habilidad?.Rangos_varios) + toNumber(habilidad?.Mod_car)
+    return rangosConGratuitos(habilidad) + toNumber(habilidad?.Rangos_varios) + toNumber(habilidad?.Mod_car)
         + toArray<PersonajeParteDto>(habilidad?.Bonos).reduce((acc, parte) => acc + toNumber(parte?.valor), 0);
 }
 
