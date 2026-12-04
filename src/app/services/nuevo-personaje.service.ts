@@ -133,7 +133,10 @@ import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
 import { sumarPartes, totalesPersonaje } from './utils/personaje-totales';
 import { resumenClases } from './utils/resumen-clases';
 import { construirCompaneroParaGuardar, construirFamiliarParaGuardar } from './utils/mascota-payload';
-import { costeRangoHabilidad, limiteRangosHabilidad, puntosHabilidadDgPlantilla, puntosHabilidadDgRaciales, puntosHabilidadNivelClase } from './utils/puntos-habilidad';
+import {
+    costeRangoHabilidad, limiteRangosHabilidad, puntosHabilidadDgPlantilla, puntosHabilidadDgRaciales, puntosHabilidadNivelClase,
+    puntosHabilidadNivelDeDragon,
+} from './utils/puntos-habilidad';
 import { tieneTextoVisible } from './utils/texto-visible';
 import {
     conjurosAdicionales,
@@ -176,6 +179,7 @@ import { ElementoConTipoArma, armasDeGrupos, competenciasDeDotes } from './utils
 import { DEIDAD_SIN_SELECCION, esSinDeidad } from './utils/deidad-seleccion';
 import { vectorAlineamientoDeidad } from './utils/alineamiento-deidad';
 import { ajustesEnvejecimiento, edadPorDefecto, etapaEdad } from './utils/edad-personaje';
+import { categoriaEdadDelPaso } from './utils/razas-por-edades';
 import { armadurasQueAdmiteLaDote, doteAdmiteExtra, doteSoportaArmaduras, doteSoportaEscudos } from './utils/dote-extras-soportados';
 import {
     ContextoRequisitosSustitucion, EvaluacionRequisitosSustitucion, NivelDeSustitucion, NivelSustitucionTomado, OpcionDeSustitucion, cambiosDeLaListaDeConjuros,
@@ -1204,6 +1208,17 @@ export interface CambiosDePerdidaDeNivel {
     dotesQuitadas?: ReadonlyArray<{ idDote: number; idExtra: number; }>;
 }
 
+/**
+ * Lo que había antes de un nivel de dragón (`tomarNivelDeDragon`), para sus puntos de habilidad
+ * (`iniciarDistribucionHabilidadesDelNivelDeDragon`): sus DG raciales y su modificador de Inteligencia antes y después del
+ * cambio de categoría (sin los incrementos que elija con ese nivel).
+ */
+export interface NivelDeDragonTomado {
+    dgsAntes: number;
+    modInteligenciaAntes: number;
+    modInteligenciaTrasLaCategoria: number;
+}
+
 /** Lo que necesita `iniciarSubidaDesdeFicha`. */
 export interface DatosSubidaDesdeFicha {
     /** La ficha de ahora (`PersonajeService.fichaDeApi` de la de la sesión abierta). */
@@ -1959,16 +1974,7 @@ export class NuevoPersonajeService {
         // edad más los dados del grupo que más tira de la tabla 6-4; sin esos dados, la mayoría de edad).
         const pasoEdad = razaEfectiva.Paso_edad ?? null;
         this.personajeCreacion.IdPasoEdad = pasoEdad ? pasoEdad.Id : null;
-        this.personajeCreacion.CategoriaEdad = pasoEdad ? {
-            idPasoEdad: pasoEdad.Id,
-            edad: pasoEdad.Edad,
-            categoria: { ...pasoEdad.Categoria },
-            orden: pasoEdad.Orden,
-            dgs: pasoEdad.Dgs,
-            ajusteNivel: pasoEdad.Ajuste_nivel,
-            jugable: pasoEdad.Jugable,
-            vd: pasoEdad.Vd,
-        } : null;
+        this.personajeCreacion.CategoriaEdad = pasoEdad ? categoriaEdadDelPaso(pasoEdad) : null;
         this.personajeCreacion.Edad = pasoEdad ? pasoEdad.Edad : edadPorDefecto(razaEfectiva);
         this.personajeCreacion.Altura = razaEfectiva.Altura_rango_inf ?? 0;
         this.personajeCreacion.Peso = razaEfectiva.Peso_rango_inf ?? 0;
@@ -2674,17 +2680,48 @@ export class NuevoPersonajeService {
         if (total < 1)
             return false;
 
-        // Las habilidades de la entrada de la raza son de clase para los puntos de sus DG raciales, y solo para ellos
-        // (Manual de monstruos, «Monstruos como razas»), como las del animal en los DG de una plantilla.
+        if (sinClases)
+            this.dgRacialSinClasesRepartido = true;
+        this.abrirRepartoDeDgRaciales(raza, total, pasoVuelta);
+        return true;
+    }
+
+    /**
+     * Abre el reparto de `total` puntos de los DG raciales de `raza`: las habilidades de la entrada de la raza son de clase
+     * para ellos, y solo para ellos (Manual de monstruos, «Monstruos como razas»), como las del animal en los DG de una
+     * plantilla. Lo usan los DG raciales de la creación y el nivel de dragón.
+     */
+    private abrirRepartoDeDgRaciales(raza: Raza, total: number, pasoVuelta: StepNuevoPersonaje): void {
         const classSkillTemporales = this.referenciasHabilidadesRaza(raza)
             .map(({ raw, custom }) => this.asegurarHabilidadDesdeRaza(raw, custom))
             .filter((habilidad) => toNumber(habilidad?.Id) > 0)
             .map((habilidad) => claveHabilidad(habilidad));
-
-        if (sinClases)
-            this.dgRacialSinClasesRepartido = true;
         this.anotarHabilidadesDeClase(ORIGEN_DG_RACIALES, classSkillTemporales, true);
         this.iniciarDistribucionHabilidadesInterna('raza_dg', pasoVuelta, total, classSkillTemporales, null, this.habilidadesSiempreDeClase());
+    }
+
+    /**
+     * Los puntos de habilidad de un nivel de dragón (`tomado`, de `tomarNivelDeDragon`), al cerrar sus incrementos: los de
+     * sus DG nuevos con su Inteligencia de ahora y los que da su Inteligencia nueva a sus DG de dragón de antes
+     * (`puntosHabilidadNivelDeDragon`, *Draconomicón*, pág. 143). `false` si no da ninguno (la fila del asterisco sin
+     * cambio de Inteligencia).
+     */
+    iniciarDistribucionHabilidadesDelNivelDeDragon(tomado: NivelDeDragonTomado): boolean {
+        this.nivelEnCurso = null;
+        const raza = this.razaSeleccionada;
+        if (!raza)
+            return false;
+        const total = puntosHabilidadNivelDeDragon({
+            puntosPorDg: toNumber(raza.Dgs_adicionales?.Multiplicador_puntos_habilidad),
+            dgsAntes: tomado.dgsAntes,
+            dgsDespues: toNumber(raza.Dgs_adicionales?.Cantidad),
+            modInteligenciaAntes: tomado.modInteligenciaAntes,
+            modInteligenciaTrasLaCategoria: tomado.modInteligenciaTrasLaCategoria,
+            modInteligencia: toNumber(this.personajeCreacion?.ModInteligencia),
+        });
+        if (total < 1)
+            return false;
+        this.abrirRepartoDeDgRaciales(raza, total, 'clases');
         return true;
     }
 
@@ -12666,6 +12703,13 @@ export class NuevoPersonajeService {
         this.aumentosPendientesCaracteristica = [];
         this.idiomasInicialesConcedidos = true;
         this.dgRacialSinClasesRepartido = this.getNivelClasesActual() < 1;
+        // Su lanzamiento racial ya lo tiene (lo eligió al crearlo o con su último nivel de dragón): su nivel ya suma al de su
+        // clase y no se vuelve a elegir con el siguiente nivel (*Draconomicón*, pág. 24); solo lo que suba un nivel de dragón.
+        const racial = this.lanzamientoRacialActual();
+        if (racial?.clase) {
+            this.incrementarBonusNivelLanzadorClase(racial.clase.Nombre, racial.nivel);
+            this.nivelLanzamientoRacialAplicado = racial.nivel;
+        }
         // Los rangos de los DG adicionales que ya tenía su compañero ya están repartidos: al subir, solo los de los nuevos.
         this.dgsCompaneroRepartidos = Math.max(0, toInt((pj.Companeros ?? [])[0]?.Dg_adi));
         this.rangosDelCompaneroRepartidos = false;
@@ -13461,6 +13505,64 @@ export class NuevoPersonajeService {
         this.recalcularEfectosConservandoVentajas();
         this.recalcularDerivadasPorCombate();
         return true;
+    }
+
+    // --- El nivel de dragón (dragones, tanda 6) --------------------------------------------------------------------------
+
+    /**
+     * Pasa el personaje guardado (hidratado con `iniciarSubidaDesdeFicha`) de su raza a su edad, `actual`, al paso siguiente,
+     * `nueva` (las dos como las da la API: `GET /razas/{id}/pasos-edad/{idPaso}` o, con una raza mutada, la combinada sobre
+     * su base a esa edad): un nivel de dragón (*Draconomicón*, págs. 142-144; contrato: `personajes.md`, «El avance de
+     * edad»). Como `adquirirRazaMutada`, rehace lo que sale de la raza sin tocar lo demás: los ajustes de característica de
+     * la categoría nueva (en la base de sus puntuaciones), sus rasgos (sin los opcionales que ya eligió), sus sortílegas y
+     * las dotes de su raza, y con el recálculo de la creación sus DG, su ataque base, sus salvaciones, su armadura natural,
+     * su tamaño y sus velocidades. La edad no cambia (la apuntó el cumpleaños). Registra lo que dan sus DG nuevos (los
+     * incrementos y las dotes por DG totales); sus puntos de habilidad, con `iniciarDistribucionHabilidadesDelNivelDeDragon`,
+     * y su lanzamiento racial, si sube, con `hayLanzamientoRacialPendiente`. `null` sin raza o sin el paso nuevo.
+     */
+    tomarNivelDeDragon(actual: Raza, nueva: Raza): NivelDeDragonTomado | null {
+        const delMotor = this.razaSeleccionada;
+        const paso = nueva?.Paso_edad ?? null;
+        if (!delMotor || !actual || !paso)
+            return null;
+        const pj = this.personajeCreacion;
+        const tomado: NivelDeDragonTomado = {
+            dgsAntes: toNumber(actual.Dgs_adicionales?.Cantidad),
+            modInteligenciaAntes: toNumber(pj.ModInteligencia),
+            modInteligenciaTrasLaCategoria: toNumber(pj.ModInteligencia),
+        };
+        const raza = this.copiarRaza(nueva);
+        const nombres = new Set([delMotor.Nombre, actual.Nombre, raza.Nombre].map((n) => normalizarTexto(`${n ?? ''}`)));
+        const deLaRaza = (origen: unknown) => nombres.has(normalizarTexto(`${origen ?? ''}`));
+
+        this.cambiarAjusteDeRaza(actual, raza);
+        [...this.resolverDotesDeRaza(delMotor), ...(actual !== delMotor ? this.resolverDotesDeRaza(actual) : [])]
+            .forEach((d) => this.quitarDoteDeRaza(d));
+        this.razaSeleccionada = raza;
+        pj.Raza = raza;
+        // Sus rasgos: los de su edad nueva, con los opcionales que ya eligió.
+        this.estadoFlujo.ventajas.baseRaciales = [
+            ...(this.estadoFlujo.ventajas.baseRaciales ?? []).filter((r) => !deLaRaza(r?.Origen) || toInt(r?.Opcional) > 0),
+            ...this.asignarOrigenRaciales(this.copiarRaciales(raza.Raciales).filter((r) => toInt(r?.Opcional) <= 0), raza.Nombre),
+        ];
+        pj.Sortilegas = [
+            ...(pj.Sortilegas ?? []).filter((s) => !deLaRaza(s?.Origen)),
+            ...this.asignarOrigenSortilegas(this.copiarSortilegas(raza.Sortilegas), raza.Nombre),
+        ];
+        pj.IdPasoEdad = paso.Id;
+        pj.CategoriaEdad = categoriaEdadDelPaso(paso);
+        this.agregarDotesDeRaza(raza);
+        this.recalcularTipoYSubtiposDerivados();
+        this.recalcularEfectosConservandoVentajas();
+        this.recalcularDerivadasPorCombate();
+        tomado.modInteligenciaTrasLaCategoria = toNumber(pj.ModInteligencia);
+
+        // Lo que dan sus DG nuevos: los incrementos y las dotes por DG totales (y las de su raza, si da más).
+        const origen = `Nivel de dragón (${`${paso.Categoria?.Nombre ?? ''}`.trim().toLocaleLowerCase('es')}, ${toInt(paso.Dgs)} DG)`;
+        this.registrarAumentosPendientesPorProgresion(origen);
+        this.registrarDotesPendientesPorRazaExtras(origen);
+        this.registrarDotesPendientesPorProgresion(origen);
+        return tomado;
     }
 
     /**

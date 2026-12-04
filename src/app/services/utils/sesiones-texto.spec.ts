@@ -20,6 +20,8 @@ describe('sesiones-texto', () => {
         expect(barra.porcentaje).toBe(100);
         expect(barra.boton).toBe('Subir a nivel 2');
         expect(barraExperiencia({ ...venta.experiencia!, px: 6100, nivelesPorSubir: 2 }).varios).toBe('(2 niveles)');
+        // Con un nivel de dragón pendiente, el botón es ese (contrato: «El avance de edad»).
+        expect(barraExperiencia(venta.experiencia!, true).boton).toBe('Nivel de dragón');
     });
 
     it('la penalización por multiclase, como la API: el neto hacia abajo', () => {

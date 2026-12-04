@@ -37,7 +37,7 @@ export function formatoPx(px: number): string {
     return entero < 0 ? `−${texto}` : texto;
 }
 
-export function barraExperiencia(experiencia: ExperienciaPersonaje): BarraExperiencia {
+export function barraExperiencia(experiencia: ExperienciaPersonaje, nivelDeDragon = false): BarraExperiencia {
     const siguienteNivel = experiencia.nivel + 1;
     const tramo = experiencia.pxSiguienteNivel - experiencia.pxNivelActual;
     const porcentaje = experiencia.puedeSubir || tramo <= 0
@@ -49,7 +49,8 @@ export function barraExperiencia(experiencia: ExperienciaPersonaje): BarraExperi
         porcentaje,
         puedeSubir: experiencia.puedeSubir,
         siguienteNivel,
-        boton: `Subir a nivel ${siguienteNivel}`,
+        // Con un nivel de dragón pendiente, su siguiente nivel es ese (contrato: `personajes.md`, «El avance de edad»).
+        boton: nivelDeDragon ? 'Nivel de dragón' : `Subir a nivel ${siguienteNivel}`,
         varios: experiencia.puedeSubir && experiencia.nivelesPorSubir > 1 ? `(${experiencia.nivelesPorSubir} niveles)` : '',
         etiqueta: `Experiencia hacia el nivel ${siguienteNivel}`,
     };
@@ -125,5 +126,7 @@ export const ETIQUETA_EVENTO: Record<TipoEventoSesion, string> = {
     mascota_perdida: 'Mascota perdida',
     mascota_obtenida: 'Mascota nueva',
     mascota_revivida: 'Mascota revivida',
+    cumpleanos: 'Cumpleaños',
+    nivel_dragon: 'Nivel de dragón',
     nota: 'Nota',
 };

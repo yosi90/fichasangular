@@ -44,6 +44,7 @@ import { UserService } from 'src/app/services/user.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { BarraExperiencia, barraExperiencia, fechaSesion, tituloPropioSesion } from 'src/app/services/utils/sesiones-texto';
+import { nivelDeDragonPendiente } from 'src/app/services/utils/razas-por-edades';
 import { esNombreComodin } from 'src/app/services/utils/comodin';
 import { AYUDA_MASCOTA_INACTIVA, NOTA_MASCOTA_INACTIVA } from 'src/app/services/utils/mascota-cupos';
 import {
@@ -404,11 +405,19 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
             && !!this.userSvc.IsLoggedIn;
     }
 
-    /** «Subir a nivel N»: lo abre la pantalla de la subida (fase 4), que escucha la puerta. */
+    /**
+     * «Subir a nivel N»: lo abre la pantalla de la subida (fase 4), que escucha la puerta; con un nivel de dragón pendiente,
+     * la del nivel de dragón (contrato: `personajes.md`, «El avance de edad»).
+     */
     pedirSubida(): void {
         const id = toNumber(this.fichaActual?.Id);
         if (id > 0)
-            this.puertaSubida.solicitar(id);
+            this.puertaSubida.solicitar(id, this.conNivelDeDragon ? 'dragon' : 'subida');
+    }
+
+    /** Si ya le toca un nivel de dragón (`categoriaEdad.nivelDeDragon.pendiente`). */
+    private get conNivelDeDragon(): boolean {
+        return nivelDeDragonPendiente(this.fichaActual as Personaje | null) !== null;
     }
 
     /** Carga el historial (un componente aparte, con carga diferida) la primera vez que hace falta. */
@@ -469,7 +478,7 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
 
     private actualizarSesiones(): void {
         this.experiencia = this.fichaActual?.ExperienciaSesiones ?? null;
-        this.barra = this.experiencia ? barraExperiencia(this.experiencia) : null;
+        this.barra = this.experiencia ? barraExperiencia(this.experiencia, this.conNivelDeDragon) : null;
         if (this.historialEntradas && this.fichaActual)
             this.historialEntradas = this.crearEntradasHistorial();
     }
@@ -487,7 +496,7 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
     private readonly alCambiarSesion = (experiencia: ExperienciaPersonaje | null): void => {
         if (experiencia) {
             this.experiencia = experiencia;
-            this.barra = barraExperiencia(experiencia);
+            this.barra = barraExperiencia(experiencia, this.conNivelDeDragon);
         }
         void this.recargarFicha();
     };

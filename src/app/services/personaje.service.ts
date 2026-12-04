@@ -50,6 +50,7 @@ import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { cabeceraApiConFirebase } from './platform-session.service';
 import { extraComparable, idNombre, normalizarTexto, toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
 import { esPnj, leerTipoYNivelPersonaje } from './utils/tipo-personaje';
+import { leerNivelDeDragon } from './utils/razas-por-edades';
 import { esSinDeidad } from 'src/app/services/utils/deidad-seleccion';
 import { experienciaParaNivel } from './utils/experiencia-nivel';
 import { getAlineamientoBasicoIdPorNombre } from './utils/alineamiento-contrato';
@@ -1368,6 +1369,7 @@ function normalizarCategoriaEdadPersonaje(raw: any): CategoriaEdadPersonaje | nu
         ajusteNivel: toNumberOrNull(raw?.ajusteNivel),
         jugable: toBoolean(raw?.jugable),
         vd: toNumberOrNull(raw?.vd),
+        nivelDeDragon: leerNivelDeDragon(raw?.nivelDeDragon),
     };
 }
 

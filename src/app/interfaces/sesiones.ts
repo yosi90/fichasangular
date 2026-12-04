@@ -1,5 +1,6 @@
 import { PersonajeCompraConjuroLibroDto, PersonajeCompraPiezaDto, PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateRequestDto } from './personajes-api';
 import type { ReglaIgnorada } from '../services/utils/reglas-ignoradas';
+import type { NivelDeDragonPersonaje } from './personaje';
 
 /*
  * Las sesiones de un personaje y su historial (`docs/publica/endpoints/personajes.md`, «Sesiones e historial»; guía
@@ -60,6 +61,12 @@ export type TipoEventoSesion =
     | 'mascota_perdida'
     | 'mascota_obtenida'
     | 'mascota_revivida'
+    /**
+     * El avance de edad de una raza por edades (desde el 2026-12-04; contrato: `personajes.md`, «El avance de edad»): el
+     * cumpleaños que apunta el máster y el nivel de dragón (`POST /personajes/{id}/niveles/dragon`).
+     */
+    | 'cumpleanos'
+    | 'nivel_dragon'
     | 'nota';
 
 export type ActorRolSesion = 'jugador' | 'master' | 'sistema';
@@ -341,6 +348,25 @@ export interface CosteDePlantillaCobrado extends CosteCobrado {
     niveles: number;
 }
 
+/**
+ * El cuerpo de `POST /personajes/{id}/niveles/dragon` (desde el 2026-12-04): el paso al que pasa, una tirada por cada DG
+ * nuevo y la ficha completa en su paso nuevo, con las mismas clases y niveles de clase.
+ */
+export interface NivelDeDragonDto {
+    idPasoEdad: number;
+    pg: { tiradas: number[]; };
+    ficha: PersonajeCreateRequestDto;
+    version: string;
+}
+
+/** Lo que responde el nivel de dragón: la sesión, los PX y el siguiente (con varios pendientes, aún `pendiente`). */
+export interface RespuestaNivelDeDragon extends RespuestaSesion {
+    nivelDragon: {
+        idEvento: number; numeroSesion: number; nivel: number; nivelesPorSubir: number;
+        nivelDeDragon: NivelDeDragonPersonaje | null;
+    };
+}
+
 /** Lo que responde la adquisición: la sesión donde queda, los PX (que no cambian) y el NEP de antes y de ahora. */
 export interface RespuestaPlantilla extends RespuestaSesion {
     plantilla: {
@@ -539,6 +565,8 @@ export type EventoSesionDto =
     /** El bloque de la mascota con la forma del alta (`companero` o `familiar` de `POST /personajes/add`). */
     | { tipo: 'mascota_obtenida'; mascota: TipoDeMascota; companero?: PersonajeCreateCompaneroDto; familiar?: PersonajeCreateFamiliarDto; plazoCumplido?: boolean; poPagadasPorOtro?: boolean; concepto?: string; }
     | { tipo: 'mascota_revivida'; mascota: TipoDeMascota; concepto?: string; }
+    /** Su edad nueva en años, mayor que la de ahora; solo el máster (sin campaña, el dueño) y en una raza por edades. */
+    | { tipo: 'cumpleanos'; edad: number; concepto?: string; }
     | { tipo: 'nota'; texto: string; };
 
 /** El cuerpo de `POST …/{numero}/compras` (sin la `version`): añade y cobra del saldo, sin `dineroInicial`. */

@@ -1140,8 +1140,26 @@ describe('DetallesPersonajeComponent', () => {
             expect(barra.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('100');
             expect(limpio(barra.querySelector('.personaje-experiencia__aviso'))).toBe('Puede subir de nivel');
             (barra.querySelector('.personaje-experiencia__boton') as HTMLButtonElement).click();
-            expect(puerta.solicitar).toHaveBeenCalledWith(10);
+            expect(puerta.solicitar).toHaveBeenCalledWith(10, 'subida');
             expect(pestanas()).toContain('Historial');
+        });
+
+        it('con un nivel de dragón pendiente, el botón es «Nivel de dragón» y abre su pestaña (contrato: «El avance de edad»)', () => {
+            const puerta = TestBed.inject(SubidaNivelPuertaService);
+            spyOn(puerta, 'solicitar');
+            component.pj = fichaDeLaApi({
+                experiencia: experienciaParaSubir(),
+                categoriaEdad: {
+                    idPasoEdad: 3240, edad: 5, categoria: { Id: 1, Nombre: 'Cría' }, orden: 1, dgs: 10, ajusteNivel: 5, jugable: true, vd: 4,
+                    nivelDeDragon: { pendiente: true, idPasoEdad: 3241, edad: 6, categoria: { Id: 2, Nombre: 'Muy joven' }, orden: 2, dgs: 11,
+                        dgsNuevos: 1, dado: 12, ajusteNivel: 5, jugable: true, vd: 5, cambiaDeCategoria: true },
+                },
+            });
+            fixture.detectChanges();
+            const boton = elemento().querySelector('.personaje-experiencia__boton') as HTMLButtonElement;
+            expect(limpio(boton)).toBe('Nivel de dragón');
+            boton.click();
+            expect(puerta.solicitar).toHaveBeenCalledWith(10, 'dragon');
         });
 
         it('sin `experiencia` en la ficha (o sin sesión), ni barra ni historial', () => {

@@ -145,6 +145,27 @@ describe('SesionesService', () => {
             expect(toasts.showInfo).toHaveBeenCalledTimes(3);
         });
 
+        it('el nivel de dragón (dragones, tanda 6): la ruta, su cuerpo, el siguiente y el evento nuevo con su frase', async () => {
+            const venta = respuestaSesiones<any>('venta');
+            const texto = 'subió a nivel 16: nivel de dragón: pasa a muy joven (11 DG), PG 90 → 99 (tirada 9 + Con 2)';
+            const evento = { ...venta.sesion.eventos[venta.sesion.eventos.length - 1], id: 98, tipo: 'nivel_dragon', texto, deshacible: true };
+            http.request.and.returnValue(of({
+                ...venta, sesion: { ...venta.sesion, eventos: [...venta.sesion.eventos.map((e: any) => ({ ...e, deshacible: false })), evento] },
+                nivelDragon: {
+                    idEvento: 98, numeroSesion: 1, nivel: 16, nivelesPorSubir: 0,
+                    nivelDeDragon: { pendiente: false, idPasoEdad: 3242, edad: 8, categoria: { Id: 2, Nombre: 'Muy joven' }, orden: 2, dgs: 12,
+                        dgsNuevos: 1, dado: 12, ajusteNivel: 5, jugable: true, vd: 6, cambiaDeCategoria: false },
+                },
+                reglasIgnoradas: [],
+            }));
+            const cuerpo = { idPasoEdad: 3241, pg: { tiradas: [9] }, ficha: {} as any, version: sesion.version };
+            const respuesta = await servicio.subirNivelDeDragon(129, cuerpo);
+            expect(ultima()).toEqual(['POST', `${environment.apiUrl}personajes/129/niveles/dragon`, jasmine.objectContaining({ body: cuerpo })]);
+            expect([respuesta.nivelDragon.idEvento, respuesta.nivelDragon.nivel, respuesta.nivelDragon.nivelDeDragon?.idPasoEdad]).toEqual([98, 16, 3242]);
+            const ultimo = respuesta.sesion.eventos[respuesta.sesion.eventos.length - 1];
+            expect([ultimo.tipo, ultimo.texto, ultimo.deshacible]).toEqual(['nivel_dragon', texto, true]);
+        });
+
         it('adquirir una plantilla (fase 7): la ruta, su cuerpo, el NEP de antes y de ahora y el evento nuevo con su frase', async () => {
             const venta = respuestaSesiones<any>('venta');
             const texto = 'adquirió la plantilla Licántropo (lobo) [Infectado] (NEP 5 → 9): Sabiduría 16 → 18, PG 10 → 24, 2 DG nuevos (tiradas 5, 3)';

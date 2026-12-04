@@ -1,3 +1,4 @@
+import { of } from 'rxjs';
 import { HistorialSesiones } from 'src/app/interfaces/sesiones';
 import { MotorDesdeFichaService } from './motor-desde-ficha.service';
 import { NuevoPersonajeService } from './nuevo-personaje.service';
@@ -78,5 +79,36 @@ describe('MotorDesdeFichaService.cargarSesionDeJuego', () => {
         sesiones.historial.and.resolveTo(historial());
         expect(await servicio.cargarSesionDeJuego(motor, 5, () => false, FRASES)).toBeNull();
         expect(servicio.cargarCatalogos).not.toHaveBeenCalled();
+    });
+});
+
+// La raza con la que se hidrata el motor: la de su edad en una raza por edades (dragones, tanda 6), no la del catálogo
+// (que es la de su primer paso: sus DG, su lanzamiento racial…).
+describe('MotorDesdeFichaService.hidratar: la raza de la ficha', () => {
+    const pj = { Nombre: 'Kano' } as any;
+    let razas: jasmine.SpyObj<any>;
+    let motor: jasmine.SpyObj<NuevoPersonajeService>;
+    let servicio: MotorDesdeFichaService;
+
+    beforeEach(() => {
+        razas = jasmine.createSpyObj('RazaService', ['getRaza', 'getRazaEnPasoEdad']);
+        razas.getRaza.and.callFake(async (id: number) => of({ Id: id, Nombre: 'Del catálogo' }));
+        razas.getRazaEnPasoEdad.and.callFake(async (id: number, paso: number) => ({ Id: id, Nombre: `A su edad (${paso})` }));
+        motor = jasmine.createSpyObj<NuevoPersonajeService>('NuevoPersonajeService', ['iniciarSubidaDesdeFicha'], { CatalogoTrucos: [] });
+        const argumentos = Array.from({ length: 21 }, () => null as any) as any[];
+        argumentos[6] = razas;
+        servicio = new (MotorDesdeFichaService as any)(...argumentos);
+    });
+
+    it('un dragón, a su edad (`GET /razas/{id}/pasos-edad/{idPaso}`)', async () => {
+        await servicio.hidratar(motor, pj, { personaje: { idRaza: 873, idPasoEdad: 3240 } } as any);
+        expect(razas.getRazaEnPasoEdad).toHaveBeenCalledWith(873, 3240);
+        expect(motor.iniciarSubidaDesdeFicha.calls.mostRecent().args[0].raza?.Nombre).toBe('A su edad (3240)');
+    });
+
+    it('una raza sin edades, la del catálogo', async () => {
+        await servicio.hidratar(motor, pj, { personaje: { idRaza: 5 } } as any);
+        expect(razas.getRazaEnPasoEdad).not.toHaveBeenCalled();
+        expect(motor.iniciarSubidaDesdeFicha.calls.mostRecent().args[0].raza?.Nombre).toBe('Del catálogo');
     });
 });

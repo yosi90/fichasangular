@@ -16,6 +16,7 @@ import {
     tiradaConAlgo,
     tirar,
     tirarDado,
+    otraTiradaDeDgs,
 } from './dados';
 
 /** Una fuente que devuelve, en orden, los números de 32 bits que se le den (y repite el último). */
@@ -159,5 +160,19 @@ describe('dados', () => {
         expect(etiquetaDado(DADOS_FILA[1], 0)).toBe('Añadir un d6');
         expect(etiquetaDado(DADOS_FILA[1], 2)).toBe('d6, llevas 2');
         expect(etiquetaDado(DADOS_FILA[6], 0)).toBe('Añadir un d100');
+    });
+});
+
+describe('las tiradas de los DG nuevos (la plantilla y el nivel de dragón)', () => {
+    it('cada tirada, todos los DG a la vez; queda elegida la que más suma', () => {
+        const valores = [2, 5, 0, 0];
+        spyOn(crypto, 'getRandomValues').and.callFake(<T extends ArrayBufferView | null>(destino: T): T => {
+            (destino as unknown as Uint32Array)[0] = valores.shift() ?? 0;
+            return destino;
+        });
+        const primera = otraTiradaDeDgs([], 2, 12);
+        expect(primera).toEqual({ tiradas: [[3, 6]], elegida: 0 });
+        expect(otraTiradaDeDgs(primera.tiradas, 2, 12)).toEqual({ tiradas: [[3, 6], [1, 1]], elegida: 0 });
+        expect(otraTiradaDeDgs([[1]], 1, 12).elegida).toBe(0);
     });
 });

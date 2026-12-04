@@ -142,6 +142,17 @@ export function tirarDado(caras: number, fuente: FuenteAleatoria = fuenteCripto)
     return (valor[0] % caras) + 1;
 }
 
+/**
+ * Los PG de varios DG nuevos de una vez (los de una plantilla o un nivel de dragón): cada tirada, `cantidad` dados de `caras`
+ * con `tirarDado`; con varias tiradas permitidas, se añade una más a `tiradas`. Devuelve las tiradas y la que más suma (la
+ * primera, si empatan), que es la que queda elegida.
+ */
+export function otraTiradaDeDgs(tiradas: number[][], cantidad: number, caras: number): { tiradas: number[][]; elegida: number; } {
+    const todas = [...tiradas, Array.from({ length: Math.max(0, cantidad) }, () => tirarDado(caras))];
+    const suma = (t: number[]) => t.reduce((a, b) => a + b, 0);
+    return { tiradas: todas, elegida: todas.reduce((mejor, t, i) => suma(t) > suma(todas[mejor]) ? i : mejor, 0) };
+}
+
 /** Tira la reserva y suma el bonificador; `null` si no lleva ningún dado. */
 export function tirar(tirada: TiradaPreparada, fuente: FuenteAleatoria = fuenteCripto, fecha: Date = new Date()): ResultadoTirada | null {
     if (!tieneDados(tirada))

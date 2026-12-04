@@ -20,6 +20,8 @@ import {
     EventoSesionDto,
     ExperienciaPersonaje,
     HistorialSesiones,
+    NivelDeDragonDto,
+    RespuestaNivelDeDragon,
     RespuestaCorreccion,
     RespuestaPerdida,
     RespuestaPlantilla,
@@ -47,6 +49,7 @@ import { cabeceraApiConFirebase } from './platform-session.service';
 import { errorDePerfil } from './utils/error-api';
 import { avisarReglasIgnoradas, leerReglasIgnoradas } from './utils/reglas-ignoradas';
 import { toArray, toBoolean, toInt, toIntOrNull, toNumberOrNull, toText } from './utils/normalizacion';
+import { leerNivelDeDragon } from './utils/razas-por-edades';
 
 /*
  * El cliente de las rutas de sesiones (`docs/publica/endpoints/personajes.md`, «Sesiones e historial»; guía
@@ -63,7 +66,7 @@ const TIPOS_EVENTO: ReadonlySet<string> = new Set<TipoEventoSesion>([
     'conjuro_copiado', 'subida_nivel', 'modificacion', 'correccion_master', 'plantilla_adquirida', 'raza_mutada_adquirida',
     'conversion_muerto_viviente', 'nivel_perdido', 'vuelta_a_la_vida',
     'nivel_restablecido', 'cambio_alineamiento', 'caida', 'expiacion', 'truco_ensenado', 'mascota_perdida', 'mascota_obtenida',
-    'mascota_revivida', 'nota',
+    'mascota_revivida', 'cumpleanos', 'nivel_dragon', 'nota',
 ]);
 
 const MASCOTAS: ReadonlySet<string> = new Set<string>(TIPOS_DE_MASCOTA);
@@ -329,6 +332,28 @@ export class SesionesService {
     }
 
     /** Adquirir una plantilla (fase 7): queda en la sesión de juego abierta; el máster, con el aviso de lo que se salta. */
+    /**
+     * El nivel de dragón (dragones, tanda 6; contrato: `personajes.md`, «El avance de edad»): su próximo nivel pasa al paso
+     * siguiente de su edad en lugar de subir una clase. Queda en la sesión de juego abierta; el PNJ, con el aviso de lo que
+     * se salta.
+     */
+    async subirNivelDeDragon(idPersonaje: number, cuerpo: NivelDeDragonDto): Promise<RespuestaNivelDeDragon> {
+        const id = toInt(idPersonaje);
+        if (id <= 0)
+            throw new Error('Id de personaje no válido');
+        const respuesta = await this.pedir<any>('POST', `${environment.apiUrl}personajes/${id}/niveles/dragon`, cuerpo, 'No se ha podido subir el nivel de dragón.');
+        return {
+            ...this.conAviso(leerRespuestaSesion(respuesta)),
+            nivelDragon: {
+                idEvento: toInt(respuesta?.nivelDragon?.idEvento),
+                numeroSesion: toInt(respuesta?.nivelDragon?.numeroSesion),
+                nivel: toInt(respuesta?.nivelDragon?.nivel),
+                nivelesPorSubir: toInt(respuesta?.nivelDragon?.nivelesPorSubir),
+                nivelDeDragon: leerNivelDeDragon(respuesta?.nivelDragon?.nivelDeDragon),
+            },
+        };
+    }
+
     async adquirirPlantilla(idPersonaje: number, cuerpo: AdquirirPlantillaDto): Promise<RespuestaPlantilla> {
         const id = toInt(idPersonaje);
         if (id <= 0)

@@ -509,7 +509,51 @@ describe('SesionPanelComponent', () => {
         expect(limpio(elemento().querySelector('.sesion__subida span'))).toBe('Con 1.000 PX puede subir a nivel 2.');
         boton('Subir a nivel 2')!.click();
 
-        expect(puerta.solicitar).toHaveBeenCalledWith(129);
+        expect(puerta.solicitar).toHaveBeenCalledWith(129, 'subida');
+    });
+
+    describe('el avance de edad (dragones, tanda 6; contrato: «El avance de edad»)', () => {
+        const categoriaEdad = (pendiente: boolean) => ({
+            idPasoEdad: 3239, edad: 3, categoria: { Id: 1, Nombre: 'Cría' }, orden: 1, dgs: 10, ajusteNivel: 4, jugable: true, vd: 4,
+            nivelDeDragon: { pendiente, idPasoEdad: 3240, edad: 5, categoria: { Id: 1, Nombre: 'Cría' }, orden: 1, dgs: 10, dgsNuevos: 0,
+                dado: 12, ajusteNivel: 5, jugable: true, vd: 4, cambiaDeCategoria: false },
+        });
+
+        it('«Cumpleaños», solo para quien lleva el tiempo de la partida y en una raza por edades: su edad nueva y su concepto', async () => {
+            crear({ pj: ficha(0, { edad: 3, categoriaEdad: categoriaEdad(false) }) });
+            expect(boton('Cumpleaños')).toBeUndefined();
+            crear({ pj: ficha(0, { edad: 3, categoriaEdad: categoriaEdad(false) }), controlaAlineamiento: true });
+            boton('Cumpleaños')!.click();
+            fixture.detectChanges();
+            expect(component.edadNueva).toBe(4);
+            expect(limpio(elemento().querySelector('.sesion__formulario .sesion__nota')))
+                .toBe('Tiene 3 años. A los 5 su siguiente nivel será de dragón (cría, 10 DG, ajuste +5).');
+            component.edadNueva = 3;
+            expect(component.motivoNoApuntar).toBe('Pon su edad nueva en años, más de 3.');
+            component.edadNueva = 5;
+            component.edadConcepto = ' Pasan dos inviernos ';
+            sesiones.apuntar.and.resolveTo(leerRespuestaSesion(respuestaSesiones('dinero')));
+            const puerta = TestBed.inject(SubidaNivelPuertaService);
+            spyOn(puerta, 'subidaHecha');
+            await component.apuntar();
+            expect(sesiones.apuntar).toHaveBeenCalledWith(129, jasmine.anything(), { tipo: 'cumpleanos', edad: 5, concepto: 'Pasan dos inviernos' });
+            // Cambia la ficha (su edad y, quizá, su nivel de dragón): se vuelve a leer.
+            expect(puerta.subidaHecha).toHaveBeenCalledWith(129);
+        });
+
+        it('sin una raza por edades, no hay cumpleaños', () => {
+            crear({ controlaAlineamiento: true });
+            expect(boton('Cumpleaños')).toBeUndefined();
+        });
+
+        it('con su nivel de dragón pendiente, el aviso lo dice y su botón abre «Nivel de dragón»', () => {
+            crear({ pj: ficha(0, { edad: 5, categoriaEdad: categoriaEdad(true), experiencia: respuestaSesiones<any>('venta').experiencia }) });
+            const puerta = TestBed.inject(SubidaNivelPuertaService);
+            spyOn(puerta, 'solicitar');
+            expect(limpio(elemento().querySelector('.sesion__subida span'))).toBe('Ha cumplido 5 años: su nivel 2 es de dragón (cría, 10 DG, ajuste +5).');
+            boton('Nivel de dragón')!.click();
+            expect(puerta.solicitar).toHaveBeenCalledWith(129, 'dragon');
+        });
     });
 
     it('sin `puedeApuntar`, solo se lee: ni tipos, ni deshacer, ni cerrar, ni subida', () => {

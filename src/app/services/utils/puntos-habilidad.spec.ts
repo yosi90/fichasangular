@@ -1,4 +1,4 @@
-import { costeRangoHabilidad, limiteRangosHabilidad, puntosHabilidadDgRaciales, puntosHabilidadNivelClase } from './puntos-habilidad';
+import { costeRangoHabilidad, limiteRangosHabilidad, puntosHabilidadDgRaciales, puntosHabilidadNivelClase, puntosHabilidadNivelDeDragon } from './puntos-habilidad';
 
 describe('puntos de habilidad por nivel de clase (MJ cap. 4)', () => {
     it('×4 solo en el primer nivel del personaje', () => {
@@ -44,5 +44,24 @@ describe('puntos de habilidad de los DG raciales (MM cap. 1)', () => {
         expect(puntosHabilidadDgRaciales({ puntosPorDg: 2, multiplicador: 7, modInteligencia: 0 })).toBe(14);
         expect(puntosHabilidadDgRaciales({ puntosPorDg: 2, multiplicador: 7, modInteligencia: -1 })).toBe(7);
         expect(puntosHabilidadDgRaciales({ puntosPorDg: 2, multiplicador: 7, modInteligencia: -3 })).toBe(7);
+    });
+});
+
+describe('puntos de habilidad del nivel de dragón (Draconomicón, pág. 143)', () => {
+    const base = { puntosPorDg: 6, dgsAntes: 10, dgsDespues: 11, modInteligenciaAntes: 2, modInteligenciaTrasLaCategoria: 2, modInteligencia: 2 };
+
+    it('un DG nuevo: los puntos de su tipo más la Inteligencia, sin ×4', () => {
+        expect(puntosHabilidadNivelDeDragon(base)).toBe(8);
+    });
+
+    it('la Inteligencia nueva de su categoría da 1 punto por cada DG de dragón de antes y por cada +1 a su modificador', () => {
+        expect(puntosHabilidadNivelDeDragon({ ...base, modInteligenciaTrasLaCategoria: 3, modInteligencia: 3 })).toBe(9 + 10);
+        // El incremento que elige con ese nivel no es retroactivo: solo cuenta en el DG nuevo.
+        expect(puntosHabilidadNivelDeDragon({ ...base, modInteligencia: 3 })).toBe(9);
+    });
+
+    it('la fila del asterisco, sin DG nuevos: solo lo retroactivo (nada si no cambia la Inteligencia)', () => {
+        expect(puntosHabilidadNivelDeDragon({ ...base, dgsDespues: 10 })).toBe(0);
+        expect(puntosHabilidadNivelDeDragon({ ...base, dgsDespues: 10, modInteligenciaTrasLaCategoria: 3, modInteligencia: 3 })).toBe(10);
     });
 });

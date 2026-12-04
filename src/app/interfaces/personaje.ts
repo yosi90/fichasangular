@@ -117,6 +117,30 @@ export interface CategoriaEdadPersonaje {
     ajusteNivel: number | null;
     jugable: boolean;
     vd: number | null;
+    /** Su próximo nivel de dragón (desde el 2026-12-04; `null` si no le queda ninguno o fuera de la ficha de la API). */
+    nivelDeDragon?: NivelDeDragonPersonaje | null;
+}
+
+/**
+ * El paso que tomaría con su próximo nivel de dragón (`categoriaEdad.nivelDeDragon` de la ficha; *Draconomicón*, págs.
+ * 142-144; contrato: `personajes.md`, «El avance de edad»). `pendiente`: ya tiene su edad (el máster apuntó su
+ * cumpleaños) y su siguiente nivel tiene que ser este (`POST /personajes/{id}/niveles/dragon`).
+ */
+export interface NivelDeDragonPersonaje {
+    pendiente: boolean;
+    idPasoEdad: number;
+    edad: number;
+    categoria: { Id: number; Nombre: string; };
+    orden: number;
+    dgs: number;
+    /** Los DG que gana (0 en la fila del asterisco, que solo sube el ajuste). */
+    dgsNuevos: number;
+    /** Las caras del dado de esos DG. */
+    dado: number;
+    ajusteNivel: number | null;
+    jugable: boolean;
+    vd: number | null;
+    cambiaDeCategoria: boolean;
 }
 
 /**

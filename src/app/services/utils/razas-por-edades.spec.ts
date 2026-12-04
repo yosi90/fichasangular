@@ -1,6 +1,6 @@
 import { normalizeRazaApi } from './raza-mapper';
 import {
-    leerCategoriaEdadListado, MOTIVO_EDAD_SOLO_PNJ, MOTIVO_PJ_SIN_CLASE, motivoBloqueoPasoEdad, opcionesEdad, pasoEdadInicial,
+    categoriaEdadDelPaso, leerCategoriaEdadListado, leerNivelDeDragon, MOTIVO_EDAD_SOLO_PNJ, nivelDeDragonPendiente, textoDelNivelDeDragon, MOTIVO_PJ_SIN_CLASE, motivoBloqueoPasoEdad, opcionesEdad, pasoEdadInicial,
     puedeQuedarseSinClases, rangoEdadPaso, razaConCategoria, razaConEdad, razaPorEdades, SOLO_PNJ, textoNepDePaso, textoRangoEdad
 } from './razas-por-edades';
 import { razaPorEdadesApi } from 'src/testing/raza-por-edades';
@@ -103,5 +103,38 @@ describe('razas-por-edades', () => {
     it('la raza con su edad se escribe «Dragón rojo (joven)»', () => {
         expect(razaConEdad('Dragón rojo', 'Adulto maduro')).toBe('Dragón rojo (adulto maduro)');
         expect(razaConEdad('Humano', null)).toBe('Humano');
+    });
+});
+
+describe('el avance de edad (dragones, tanda 6)', () => {
+    const raw = {
+        pendiente: true, idPasoEdad: 3241, edad: 6, categoria: { Id: 2, Nombre: 'Muy joven' }, orden: 2, dgs: 11, dgsNuevos: 1, dado: 12,
+        ajusteNivel: 5, jugable: true, vd: 5, cambiaDeCategoria: true,
+    };
+
+    it('lee `categoriaEdad.nivelDeDragon` de la ficha; sin paso, `null`', () => {
+        expect(leerNivelDeDragon(raw)).toEqual({ ...raw, categoria: { Id: 2, Nombre: 'Muy joven' } });
+        expect(leerNivelDeDragon(null)).toBeNull();
+        expect(leerNivelDeDragon({ idPasoEdad: 0 })).toBeNull();
+    });
+
+    it('solo le toca si ya tiene su edad (`pendiente`)', () => {
+        const nivel = leerNivelDeDragon(raw)!;
+        expect(nivelDeDragonPendiente({ CategoriaEdad: { nivelDeDragon: nivel } as any })).toBe(nivel);
+        expect(nivelDeDragonPendiente({ CategoriaEdad: { nivelDeDragon: { ...nivel, pendiente: false } } as any })).toBeNull();
+        expect(nivelDeDragonPendiente({ CategoriaEdad: null } as any)).toBeNull();
+    });
+
+    it('lo dice como la API: categoría, DG y ajuste', () => {
+        expect(textoDelNivelDeDragon(leerNivelDeDragon(raw)!)).toBe('muy joven, 11 DG, ajuste +5');
+        expect(textoDelNivelDeDragon({ ...leerNivelDeDragon(raw)!, ajusteNivel: null })).toBe('muy joven, 11 DG');
+    });
+
+    it('la edad del personaje en un paso', () => {
+        const paso = { Id: 7, Edad: 6, Categoria: { Id: 2, Nombre: 'Muy joven' }, Orden: 2, Dgs: 11, Ajuste_nivel: 5, Armadura_natural: 7,
+            Nep_base: 16, Jugable: true, Vd: 5 };
+        expect(categoriaEdadDelPaso(paso)).toEqual({
+            idPasoEdad: 7, edad: 6, categoria: { Id: 2, Nombre: 'Muy joven' }, orden: 2, dgs: 11, ajusteNivel: 5, jugable: true, vd: 5,
+        });
     });
 });
