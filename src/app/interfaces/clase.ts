@@ -152,6 +152,11 @@ export interface ClaseDoteNivel {
     Id_interno: number;
     Id_especial_requerido: number;
     Id_dote_requerida: number;
+    /**
+     * Con el arma predilecta de la deidad del personaje, no con `Id_extra` (el cruzado divino, Especialización con un arma;
+     * El divino completo; B18 (3)). Sin dato, no.
+     */
+    Extra_arma_deidad?: boolean;
 }
 
 /**
@@ -191,6 +196,11 @@ export interface ClaseEspecialNivel {
     Id_interno: number;
     Id_especial_requerido: number;
     Id_dote_requerida: number;
+    /**
+     * La dote que da a elegir (`Otorga_dote`), si se elige con un arma, con la predilecta de su deidad (la dote adicional del
+     * templario pío; B18 (3)). Solo viene si es verdad.
+     */
+    Extra_arma_deidad?: boolean;
     /** Si la aptitud da una mascota (el compañero o el familiar), cómo cuenta la clase para ella; `null` si no. */
     Mascota?: ClaseEspecialMascota | null;
     /**

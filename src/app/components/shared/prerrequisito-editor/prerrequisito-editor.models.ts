@@ -78,6 +78,7 @@ export type PrerequisiteType =
     | 'tipo_criatura'
     | 'tipo_dote'
     | 'trucos'
+    | 'manos_minimas'
     | 'volar'
     | TipoEditorMutacion;
 

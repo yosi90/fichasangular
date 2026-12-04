@@ -26,7 +26,8 @@ export interface DoteEvaluacionContexto {
     };
     ataqueBase: number;
     nivelesClase: ClaseConNivel[];
-    dotes: Array<{ id: number | null; nombre: string; idExtra: number; extra: string; }>;
+    /** `armaNatural`: su extra es un arma natural (F24: Soltura con un arma con su mordisco). */
+    dotes: Array<{ id: number | null; nombre: string; idExtra: number; extra: string; armaNatural?: boolean; }>;
     claseas?: Array<{ id: number | null; nombre: string; idExtra: number | null; extra: string; }>;
     /** Los raciales del personaje (los de su raza), para `aptitud_especial`. */
     raciales?: ClaveEntidadPrerrequisito[];
@@ -105,6 +106,8 @@ export interface DoteEvaluacionContexto {
     nivelLanzadorSortilegas?: number;
     ataquesEspeciales?: number;
     trucosConocidos?: number;
+    /** Sus manos, para `manos_minimas` (Combate con múltiples armas, tres o más; N3). Sin el dato, 2. */
+    manos?: number;
 }
 
 /**
@@ -134,6 +137,8 @@ export interface DoteEvaluacionInput {
     contexto: DoteEvaluacionContexto;
     idExtraSeleccionado?: number | null;
     extraSeleccionado?: string | null;
+    /** El extra elegido es un arma natural (F24): no pide competencia (MM, pág. 312) y solo casa con otra natural. */
+    extraArmaNatural?: boolean;
 }
 
 export interface DoteEvaluacionResultado {
@@ -585,13 +590,17 @@ function buildEvaluacionCompArma(
     entry: Record<string, any>,
     ctx: DoteEvaluacionContexto,
     idExtraSeleccionado: number,
-    extraSeleccionado: string
+    extraSeleccionado: string,
+    armaNatural = false
 ): EvaluacionItem {
     const grupoOpcional = parseOpcional(entry);
     const idArma = parseId(entry, ['Id_arma', 'id_arma', 'IdArma', 'idArma']);
     const arma = parseText(entry, ['Arma', 'arma', 'Nombre', 'nombre']);
     // «Elegir» (la competencia con el arma que se elija como extra de la dote) lo marca la API en `Arma_comodin`.
     const esElegir = leerComodin(entry?.['Arma_comodin']) === 'elegir';
+    // Con un arma natural, la tiene: toda criatura es competente con las suyas (MM, pág. 312; F24).
+    if (esElegir && armaNatural && idExtraSeleccionado > 0)
+        return { grupoOpcional, evaluable: true, cumple: true, razonUnknown: 'Prerrequisito competencia_arma con formato no reconocido' };
 
     if (esElegir && idExtraSeleccionado <= 0 && normalizarTexto(extraSeleccionado).length < 1) {
         return {
@@ -625,7 +634,8 @@ function buildEvaluacionDote(
     entry: Record<string, any>,
     ctx: DoteEvaluacionContexto,
     idExtraSeleccionado: number,
-    extraSeleccionado: string
+    extraSeleccionado: string,
+    armaNatural = false
 ): EvaluacionItem {
     const grupoOpcional = parseOpcional(entry);
     const idDoteReq = parseId(entry, ['Id_dote_prerrequisito', 'id_dote_prerrequisito', 'Id_dote', 'id_dote', 'Id', 'id']);
@@ -639,7 +649,10 @@ function buildEvaluacionDote(
     const coincidencias = ctx.dotes.filter((dote) => {
         const coincideDote = (idDoteReq > 0 && toNumber(dote.id) === idDoteReq)
             || (nombreNorm.length > 0 && normalizarTexto(dote.nombre) === nombreNorm);
-        return coincideDote && cumpleExtraPedido(entry, dote, seleccion);
+        // Con el extra «Elegir», un arma natural solo casa con la misma natural (la Soltura con el mordisco; F24).
+        const mismaFamilia = leerComodin(entry?.['Extra_comodin']) !== 'elegir' || idExtraSeleccionado <= 0
+            || (dote.armaNatural === true) === armaNatural;
+        return coincideDote && mismaFamilia && cumpleExtraPedido(entry, dote, seleccion);
     });
 
     return {
@@ -656,7 +669,8 @@ function evaluateFamily(
     ctx: DoteEvaluacionContexto,
     idExtraSeleccionado: number,
     extraSeleccionado: string,
-    idAlineamiento: number
+    idAlineamiento: number,
+    armaNatural = false
 ): EvaluacionItem[] {
     if (entries.length < 1)
         return [];
@@ -690,7 +704,7 @@ function evaluateFamily(
     if (keyNorm === 'clase_especial')
         return entries.map((entry) => buildEvaluacionClaseEspecial(entry, ctx));
     if (keyNorm === 'competencia_arma')
-        return entries.map((entry) => buildEvaluacionCompArma(entry, ctx, idExtraSeleccionado, extraSeleccionado));
+        return entries.map((entry) => buildEvaluacionCompArma(entry, ctx, idExtraSeleccionado, extraSeleccionado, armaNatural));
     if (keyNorm === 'competencia_armadura') {
         return entries.map((entry) => buildEvaluacionCompetencia(
             entry,
@@ -723,7 +737,7 @@ function evaluateFamily(
     if (keyNorm === 'dominio')
         return entries.map((entry) => buildEvaluacionDominio(entry, ctx));
     if (keyNorm === 'dote')
-        return entries.map((entry) => buildEvaluacionDote(entry, ctx, idExtraSeleccionado, extraSeleccionado));
+        return entries.map((entry) => buildEvaluacionDote(entry, ctx, idExtraSeleccionado, extraSeleccionado, armaNatural));
     if (keyNorm === 'escuela_nivel')
         return entries.map((entry) => buildEvaluacionEscuelaNivel(entry, ctx));
     if (keyNorm === 'lanzador_arcano')
@@ -786,6 +800,7 @@ function evaluateFamily(
         sortilega: ctx.nivelLanzadorSortilegas,
         ataque_especial: ctx.ataquesEspeciales,
         trucos: ctx.trucosConocidos,
+        manos_minimas: ctx.manos ?? 2,
     };
     if (Object.prototype.hasOwnProperty.call(DE_MONSTRUO, keyNorm))
         return entries.map((entry) => buildEvaluacionNumeroMinimo(entry, toNumber(DE_MONSTRUO[keyNorm]), `Prerrequisito ${keyNorm} con formato no reconocido`));
@@ -862,7 +877,8 @@ export function evaluarElegibilidadDote(input: DoteEvaluacionInput): DoteEvaluac
             ctx,
             idExtraSeleccionado,
             extraSeleccionado,
-            idAlineamiento
+            idAlineamiento,
+            input?.extraArmaNatural === true
         );
         evaluaciones.forEach((evaluacion, index) => {
             motivos.registrar({ ...evaluacion, frase: frasePrerrequisito(key, entries[index]) });

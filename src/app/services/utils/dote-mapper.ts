@@ -272,6 +272,8 @@ function getEntidad(raw: any): "personaje" | "raza" | "plantilla" {
  */
 export function normalizeContexto(raw: any): DoteContexto {
     const entidad = getEntidad(raw);
+    // Su extra es un arma natural (F24): solo si es verdad, como lo da la API.
+    const armaNatural = raw?.Extra_arma_natural === true ? { Extra_arma_natural: true as const } : {};
 
     if (entidad === "raza") {
         return {
@@ -279,6 +281,7 @@ export function normalizeContexto(raw: any): DoteContexto {
             Extra: raw?.Extra ?? "",
             Id_extra: toNumber(raw?.Id_extra, 0),
             Id_raza: toNumber(raw?.Id_raza, 0),
+            ...armaNatural,
         };
     }
 
@@ -291,6 +294,7 @@ export function normalizeContexto(raw: any): DoteContexto {
             Dg: toNumber(raw?.Dg, 0),
             Solo_si_cumple: raw?.Solo_si_cumple === true,
             Adicional: raw?.Adicional === true,
+            ...armaNatural,
         };
     }
 
@@ -307,6 +311,7 @@ export function normalizeContexto(raw: any): DoteContexto {
         ...(toNumber(raw?.Dg, 0) > 0 ? { Dg: toNumber(raw?.Dg, 0) } : {}),
         // La de un monstruo (`Entidad` «Monstruo»), la «(B)» de su bloque.
         ...(typeof raw?.Adicional === "boolean" ? { Adicional: raw.Adicional } : {}),
+        ...armaNatural,
     };
 }
 

@@ -70,6 +70,34 @@ describe('SelectorDotesModalComponent', () => {
         expect(component.candidatoSeleccionado?.dote?.Id).toBe(7);
         expect(component.puedeConfirmar).toBeTrue();
     });
+
+    it('F24: un arma y un arma natural con el mismo id son dos opciones; la natural confirma con extraArmaNatural', () => {
+        component.candidatos = [{
+            dote: { Id: 9, Nombre: 'Soltura con un arma', Manual: { Nombre: 'PHB', Pagina: 102 }, Tipos: [] } as any,
+            restringidaPorTipo: false,
+            repeticionValida: true,
+            requiereExtra: true,
+            extrasDisponibles: [{ Id: 1, Nombre: 'Daga' }, { Id: 1, Nombre: 'Mordisco', Arma_natural: true }],
+            evaluacion: { estado: 'eligible', razones: [], advertencias: [] },
+        } as any];
+        component.ngOnChanges({ candidatos: {} as any });
+        component.seleccionarCandidato(component.candidatos[0] as any);
+        expect(component.extrasCandidatoSeleccionado.map((e) => e.Clave)).toEqual(['a:1', 'n:1']);
+        expect(component.puedeConfirmar).toBeFalse();
+
+        const emitidas: any[] = [];
+        component.confirmar.subscribe((s) => emitidas.push(s));
+        component.claveExtraSeleccionada = 'n:1';
+        component.onExtraSeleccionChange();
+        component.onConfirmar();
+        component.claveExtraSeleccionada = 'a:1';
+        component.onExtraSeleccionChange();
+        component.onConfirmar();
+        expect(emitidas).toEqual([
+            { idDote: 9, idExtra: 1, extra: 'Mordisco', extraArmaNatural: true },
+            { idDote: 9, idExtra: 1, extra: 'Daga' },
+        ]);
+    });
 });
 
 // Sin TestBed: los motivos y avisos de cada candidato son métodos puros del componente.

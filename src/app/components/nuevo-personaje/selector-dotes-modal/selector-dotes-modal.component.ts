@@ -26,7 +26,8 @@ export class SelectorDotesModalComponent implements OnChanges {
     filtroTipo = 'Cualquiera';
     mostrarSoloElegibles = false;
     idDoteSeleccionada = 0;
-    idExtraSeleccionado = 0;
+    /** La clave del extra elegido (`claveDeExtra`; '' sin elegir): un arma natural y un arma con el mismo id son dos (F24). */
+    claveExtraSeleccionada = '';
 
     candidatosFiltrados: DoteSelectorCandidato[] = [];
     candidatosColumnaA: DoteSelectorCandidato[] = [];
@@ -35,7 +36,7 @@ export class SelectorDotesModalComponent implements OnChanges {
     tiposDisponibles: string[] = ['Cualquiera'];
     cantidadElegibles = 0;
     candidatoSeleccionado: DoteSelectorCandidato | null = null;
-    extrasCandidatoSeleccionado: Array<{ Id: number; Nombre: string; }> = [];
+    extrasCandidatoSeleccionado: Array<{ Id: number; Nombre: string; Arma_natural: boolean; Clave: string; }> = [];
     requiereExtraSeleccionado = false;
     /** «Chakra» o «Fusión» si la dote pide uno (Magic of Incarnum); si no, «Extra». */
     etiquetaExtra = 'Extra';
@@ -44,7 +45,6 @@ export class SelectorDotesModalComponent implements OnChanges {
     ngOnChanges(changes: SimpleChanges): void {
         if (changes['candidatos']) {
             this.idDoteSeleccionada = toNumber(this.idDoteSeleccionada);
-            this.idExtraSeleccionado = toNumber(this.idExtraSeleccionado);
         }
         this.refreshViewModel();
     }
@@ -119,7 +119,7 @@ export class SelectorDotesModalComponent implements OnChanges {
         if (!candidato)
             return;
         this.idDoteSeleccionada = toNumber(candidato?.dote?.Id);
-        this.idExtraSeleccionado = 0;
+        this.claveExtraSeleccionada = '';
         this.syncSelectedCandidateState();
     }
 
@@ -156,15 +156,14 @@ export class SelectorDotesModalComponent implements OnChanges {
             return;
 
         const idDote = toNumber(candidato?.dote?.Id);
-        const idExtra = candidato.requiereExtra ? toNumber(this.idExtraSeleccionado) : 0;
-        const extraNombre = candidato.requiereExtra
-            ? (this.extrasCandidatoSeleccionado.find((extra) => toNumber(extra?.Id) === idExtra)?.Nombre ?? '')
-            : 'No aplica';
+        const elegido = candidato.requiereExtra ? this.extraElegido() : null;
+        const extraNombre = candidato.requiereExtra ? (elegido?.Nombre ?? '') : 'No aplica';
 
         this.confirmar.emit({
             idDote,
-            idExtra,
+            idExtra: elegido?.Id ?? 0,
             extra: `${extraNombre ?? ''}`.trim(),
+            ...(elegido?.Arma_natural ? { extraArmaNatural: true } : {}),
         });
     }
 
@@ -234,16 +233,15 @@ export class SelectorDotesModalComponent implements OnChanges {
         const soportados = this.candidatoSeleccionado?.dote?.Extras_soportados;
         this.etiquetaExtra = soportados?.Extra_chakra ? 'Chakra' : soportados?.Extra_fusion ? 'Fusión' : 'Extra';
         this.extrasCandidatoSeleccionado = (this.candidatoSeleccionado?.extrasDisponibles ?? [])
-            .map((extra) => ({
-                Id: toNumber(extra?.Id),
-                Nombre: `${extra?.Nombre ?? ''}`.trim(),
-            }))
+            .map((extra) => {
+                const id = toNumber(extra?.Id);
+                const natural = extra?.Arma_natural === true;
+                return { Id: id, Nombre: `${extra?.Nombre ?? ''}`.trim(), Arma_natural: natural, Clave: claveDeExtra(id, natural) };
+            })
             .filter((extra) => extra.Id > 0 && extra.Nombre.length > 0);
 
-        if (this.requiereExtraSeleccionado
-            && !this.extrasCandidatoSeleccionado.some((extra) => toNumber(extra?.Id) === toNumber(this.idExtraSeleccionado))) {
-            this.idExtraSeleccionado = 0;
-        }
+        if (this.requiereExtraSeleccionado && !this.extraElegido())
+            this.claveExtraSeleccionada = '';
 
         this.puedeConfirmar = this.computePuedeConfirmar();
     }
@@ -256,7 +254,11 @@ export class SelectorDotesModalComponent implements OnChanges {
         if (!candidato.requiereExtra)
             return true;
 
-        return this.extrasCandidatoSeleccionado.some((extra) => toNumber(extra?.Id) === toNumber(this.idExtraSeleccionado));
+        return !!this.extraElegido();
+    }
+
+    private extraElegido(): { Id: number; Nombre: string; Arma_natural: boolean; } | null {
+        return this.extrasCandidatoSeleccionado.find((extra) => extra.Clave === this.claveExtraSeleccionada) ?? null;
     }
 
     private buildTiposDisponibles(): string[] {
@@ -276,4 +278,9 @@ export class SelectorDotesModalComponent implements OnChanges {
         return !!target.closest(selector);
     }
 
+}
+
+/** La clave de un extra en el desplegable: su id y si es un arma natural (F24: «n:3», el mordisco; «a:3», un arma). */
+export function claveDeExtra(id: number, armaNatural: boolean): string {
+    return `${armaNatural ? 'n' : 'a'}:${id}`;
 }

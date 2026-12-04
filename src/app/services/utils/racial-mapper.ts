@@ -158,6 +158,8 @@ export function normalizeRacial(raw: any): RacialDetalle {
         Esencia: normalizarEsenciaRasgo(pick(raw, "Esencia")),
         ...camposEdadRacial(raw),
         Cuenta_como: normalizarCuentaComo(pick(raw, "Cuenta_como")),
+        // Un ataque especial de la raza (B8 (5)): solo si es verdad.
+        ...(toBoolean(pick(raw, "Ataque_especial"), false) ? { Ataque_especial: true } : {}),
         Prerrequisitos_flags: {
             raza: toBoolean(pick(flagsRaw, "raza", "r")),
             caracteristica_minima: toBoolean(pick(flagsRaw, "caracteristica_minima", "caracteristica", "c")),

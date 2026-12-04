@@ -1,6 +1,17 @@
 import { createRacialPlaceholder, normalizeRacial, normalizeRaciales } from './racial-mapper';
+import { normalizarCamposCreacionRaza } from './raza-mapper';
 
 describe('racial-mapper', () => {
+    it('B8 (5): el ataque especial de la raza, solo si es verdad', () => {
+        expect(normalizeRacial({ Id: 1, Nombre: 'Aliento', Ataque_especial: true }).Ataque_especial).toBeTrue();
+        expect(normalizeRacial({ Id: 2, Nombre: 'Visión en la oscuridad' }).Ataque_especial).toBeUndefined();
+    });
+
+    it('N3: las manos de la raza; sin el dato, 2', () => {
+        expect(normalizarCamposCreacionRaza({ Manos: 4 }).Manos).toBe(4);
+        expect(normalizarCamposCreacionRaza({}).Manos).toBe(2);
+    });
+
     it('normaliza un racial completo', () => {
         const racial = normalizeRacial({
             Id: 10,

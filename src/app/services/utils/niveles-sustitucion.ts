@@ -424,7 +424,15 @@ export interface ContextoRequisitosSustitucion {
     tiposDeDote: ClaveEntidadPrerrequisito[];
     /** La escuela de la que es especialista, o `null`. */
     escuelaEspecialista: ClaveEntidadPrerrequisito | null;
+    /** Sus dominios (para `dominio`: el clérigo raptorán, Aire o Cielo; B2 (1b)). Sin el dato, ninguno. */
+    dominios?: ClaveEntidadPrerrequisito[];
 }
+
+/**
+ * El aviso de un requisito de dominio cuando aún no tiene ninguno (el 1.er nivel de clérigo, que los elige después): se
+ * deja elegir y la API lo comprueba al guardar con los que elija.
+ */
+export const AVISO_DOMINIO_POR_ELEGIR = 'hace falta entre los dominios que elijas';
 
 export interface EvaluacionRequisitosSustitucion {
     /** Se puede tomar: cumple todo lo que se puede comprobar. */
@@ -504,6 +512,15 @@ export function evaluarRequisitosDeSustitucion(juego: SustitucionDetalle, nivelC
                 case 'escuela_especialista':
                     registrar(!!e, !!e && !!ctx.escuelaEspecialista && existeCoincidenciaClaveEntidad([ctx.escuelaEspecialista], e.Id, e.Nombre));
                     break;
+                case 'dominio': {
+                    const dominios = ctx.dominios ?? [];
+                    if (dominios.length < 1) {
+                        motivos.registrar({ ...base, evaluable: true, cumple: false, aviso: `${p.Frase}: ${AVISO_DOMINIO_POR_ELEGIR}.` });
+                        break;
+                    }
+                    registrar(!!e, !!e && existeCoincidenciaClaveEntidad(dominios, e.Id, e.Nombre));
+                    break;
+                }
                 case 'no_verificable':
                     motivos.registrar({ ...base, evaluable: true, cumple: false, aviso: `${p.Texto || p.Frase}: ${minusculaInicial(AVISO_NO_VERIFICABLE)}.` });
                     break;

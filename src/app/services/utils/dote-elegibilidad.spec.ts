@@ -637,6 +637,40 @@ describe('dote-elegibilidad', () => {
             .toBe('blocked_failed');
     });
 
+    it('F24: con un arma natural, competencia_arma «elegir» se cumple (toda criatura es competente con las suyas)', () => {
+        const dote = crearDoteBase({
+            Prerrequisitos: {
+                competencia_arma: [{ Id_arma: 0, Arma: 'Elegir', Arma_comodin: 'elegir', Opcional: 0 }],
+            },
+        });
+        const contexto = crearContextoBase({ competenciasArmas: [] });
+        expect(evaluarElegibilidadDote({ dote, contexto, idExtraSeleccionado: 1, extraSeleccionado: 'Mordisco', extraArmaNatural: true }).estado)
+            .toBe('eligible');
+        expect(evaluarElegibilidadDote({ dote, contexto, idExtraSeleccionado: 1, extraSeleccionado: 'Mordisco' }).estado)
+            .toBe('blocked_failed');
+    });
+
+    it('F24: la dote pedida con el extra elegido casa solo con la de la misma familia (arma natural o arma)', () => {
+        const dote = crearDoteBase({
+            Prerrequisitos: { dote: [{ Id_dote: 5, Dote: 'Soltura con un arma', Extra_comodin: 'elegir', Opcional: 0 }] },
+        });
+        const contexto = crearContextoBase({
+            dotes: [{ id: 5, nombre: 'Soltura con un arma', idExtra: 1, extra: 'Mordisco', armaNatural: true }],
+        });
+        expect(evaluarElegibilidadDote({ dote, contexto, idExtraSeleccionado: 1, extraSeleccionado: 'Mordisco', extraArmaNatural: true }).estado)
+            .toBe('eligible');
+        // El arma 1 del catálogo no es su mordisco.
+        expect(evaluarElegibilidadDote({ dote, contexto, idExtraSeleccionado: 1, extraSeleccionado: 'Daga' }).estado)
+            .toBe('blocked_failed');
+    });
+
+    it('N3: manos_minimas con las manos de la raza (sin el dato, 2)', () => {
+        const dote = crearDoteBase({ Prerrequisitos: { manos_minimas: [{ Cantidad: 3, Opcional: 0 }] } });
+        expect(evaluarElegibilidadDote({ dote, contexto: crearContextoBase({ manos: 4 }) }).estado).toBe('eligible');
+        expect(evaluarElegibilidadDote({ dote, contexto: crearContextoBase({ manos: 2 }) }).estado).toBe('blocked_failed');
+        expect(evaluarElegibilidadDote({ dote, contexto: crearContextoBase({}) }).estado).toBe('blocked_failed');
+    });
+
     it('competencia_arma sin la marca de comodín no compara el nombre «Elegir»', () => {
         const dote = crearDoteBase({
             Prerrequisitos: {

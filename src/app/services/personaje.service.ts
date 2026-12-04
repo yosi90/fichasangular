@@ -765,9 +765,11 @@ export class PersonajeService {
                     idDote,
                     idExtra,
                     origen,
+                    // Su extra es un arma natural (F24: Soltura con un arma con su mordisco).
+                    ...((entrada as any)?.Contexto?.Extra_arma_natural === true && idExtra > 0 ? { extraArmaNatural: true } : {}),
                 };
             })
-            .filter((entrada) => !!entrada) as { idDote: number; idExtra?: number; origen?: string; }[];
+            .filter((entrada) => !!entrada) as { idDote: number; idExtra?: number; origen?: string; extraArmaNatural?: boolean; }[];
         if (dotes.length > 0)
             colecciones.dotes = dotes;
 

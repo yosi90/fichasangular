@@ -151,6 +151,11 @@ export interface RacialDetalle {
      * semielfo: elfo); `[]` si nada (o en datos de antes). Los cuenta la identidad de los prerrequisitos.
      */
     Cuenta_como?: RacialCuentaComo[];
+    /**
+     * Es un ataque especial de la raza (el aliento, la explosión mental del azotamentes): lo que elige Soltura con una
+     * aptitud y lo que cuenta `ataque_especial` (B8 (5)). Sin dato (cachés de antes), no.
+     */
+    Ataque_especial?: boolean;
 }
 
 /** Una raza o un tipo de criatura como el que cuenta quien tiene un rasgo («cuenta como»). */

@@ -111,10 +111,15 @@ function especialesDe(mascota: FamiliarMonstruoDetalle | CompaneroMonstruoDetall
 }
 
 /** Las dotes que la creación le dio a la mascota (no las de su monstruo, que la API ya lee de él). */
-function dotesPropias(mascota: FamiliarMonstruoDetalle | CompaneroMonstruoDetalle): Array<{ idDote: number; idExtra: number; }> {
+function dotesPropias(mascota: FamiliarMonstruoDetalle | CompaneroMonstruoDetalle): Array<{ idDote: number; idExtra: number; extraArmaNatural?: boolean; }> {
     return (mascota?.Dotes ?? [])
         .filter((item) => item?.Contexto?.Entidad === 'personaje' && toInt(item?.Dote?.Id) > 0)
-        .map((item) => ({ idDote: toInt(item.Dote.Id), idExtra: extraComparable(item?.Contexto?.Id_extra) }));
+        .map((item) => ({ idDote: toInt(item.Dote.Id), idExtra: extraComparable(item?.Contexto?.Id_extra), ...marcaDeArmaNatural(item) }));
+}
+
+/** `extraArmaNatural: true` si su extra es un arma natural (F24: Soltura con un arma con su mordisco); si no, nada. */
+function marcaDeArmaNatural(item: { Contexto?: { Id_extra?: number; Extra_arma_natural?: boolean; } | null; } | null | undefined): { extraArmaNatural?: true; } {
+    return item?.Contexto?.Extra_arma_natural === true && extraComparable(item?.Contexto?.Id_extra) > 0 ? { extraArmaNatural: true } : {};
 }
 
 /**
@@ -122,13 +127,14 @@ function dotesPropias(mascota: FamiliarMonstruoDetalle | CompaneroMonstruoDetall
  * `dg`, y las que eligió con sus DG, con su `dg`; las de su monstruo (`Dotes_monstruo`) no se mandan. Sin `Dotes_monstruo`,
  * las que la creación le dio (`dotesPropias`). Una repetida con otro extra se manda (antes se perdía).
  */
-function dotesDelCompanero(companero: CompaneroMonstruoDetalle): Array<{ idDote: number; idExtra: number; dg?: number; }> {
+function dotesDelCompanero(companero: CompaneroMonstruoDetalle): Array<{ idDote: number; idExtra: number; dg?: number; extraArmaNatural?: boolean; }> {
     const propias = (companero?.Dotes ?? [])
         .filter((item) => item?.Contexto?.Entidad === 'personaje' && toInt(item?.Dote?.Id) > 0)
         .filter((item) => dgDeLaDoteDelCompanero(item) > 0 || !companero.Dotes_monstruo || !esDoteDelMonstruoDelCompanero(companero, item));
     return sinRepetidos(propias.map((item) => {
         const dg = dgDeLaDoteDelCompanero(item);
-        return { idDote: toInt(item.Dote.Id), idExtra: extraComparable(item?.Contexto?.Id_extra), ...(dg > 0 ? { dg } : {}) };
+        return { idDote: toInt(item.Dote.Id), idExtra: extraComparable(item?.Contexto?.Id_extra), ...(dg > 0 ? { dg } : {}),
+            ...marcaDeArmaNatural(item) };
     }), claveDeDoteDelCompaneroGuardada);
 }
 
@@ -136,8 +142,8 @@ function dotesDelCompanero(companero: CompaneroMonstruoDetalle): Array<{ idDote:
  * La clave de una dote del compañero en la forma del alta (`companero.dotes`): su dote, su extra (sin él, 0) y su `dg`
  * (sin él, 0). Una repetida con otro extra o en otro DG es otra. La usan el alta y la subida de nivel (`subida-nivel`).
  */
-export function claveDeDoteDelCompaneroGuardada(d: { idDote?: number; idExtra?: number; dg?: number; } | null | undefined): string {
-    return `${claveDeDote(d?.idDote, d?.idExtra)}|${toInt(d?.dg)}`;
+export function claveDeDoteDelCompaneroGuardada(d: { idDote?: number; idExtra?: number; dg?: number; extraArmaNatural?: boolean; } | null | undefined): string {
+    return `${claveDeDote(d?.idDote, d?.idExtra)}|${toInt(d?.dg)}${d?.extraArmaNatural === true ? '|n' : ''}`;
 }
 
 /**

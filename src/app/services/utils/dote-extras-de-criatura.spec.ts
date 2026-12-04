@@ -1,6 +1,7 @@
 import { Dote } from 'src/app/interfaces/dote';
 import { tiposDeArmasNaturales } from './armas-naturales';
 import {
+    armasNaturalesDeLaDoteDeArma,
     CriaturaParaExtras,
     extrasDeCriaturaDeLaDote,
     familiaDeExtraDeCriatura,
@@ -29,6 +30,18 @@ describe('dote-extras-de-criatura', () => {
         expect(familiaDeExtraDeCriatura(dote({ Extra_ataque_especial: 1 }))).toBe('ataque_especial');
         expect(familiaDeExtraDeCriatura(dote({ Extra_sortilega: 1 }))).toBe('sortilega');
         expect(familiaDeExtraDeCriatura(dote({ Extra_arma: 1 }))).toBeNull();
+    });
+
+    it('F24: Soltura con un arma, que admite también un arma natural, no es de criatura; ofrece sus naturales aparte y marcadas', () => {
+        const soltura = dote({ Extra_arma: 1, Extra_arma_natural: 1 });
+        expect(familiaDeExtraDeCriatura(soltura)).toBeNull();
+        expect(extrasDeCriaturaDeLaDote(soltura, criatura)).toEqual([]);
+        expect(armasNaturalesDeLaDoteDeArma(soltura, criatura)).toEqual([
+            { Id: 1, Nombre: 'Mordisco', Arma_natural: true }, { Id: 2, Nombre: 'Garra', Arma_natural: true },
+        ]);
+        // Sin las dos banderas, ninguna.
+        expect(armasNaturalesDeLaDoteDeArma(dote({ Extra_arma: 1 }), criatura)).toEqual([]);
+        expect(armasNaturalesDeLaDoteDeArma(dote({ Extra_arma_natural: 1 }), criatura)).toEqual([]);
     });
 
     it('Ataque natural mejorado: sus tipos de armas naturales, con su Id_arma_natural', () => {

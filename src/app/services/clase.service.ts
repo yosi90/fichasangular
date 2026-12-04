@@ -255,6 +255,8 @@ function normalizeOtorgadoNivel(item: any) {
         Id_interno: toNumber(item?.Id_interno),
         Id_especial_requerido: toNumber(item?.Id_especial_requerido),
         Id_dote_requerida: toNumber(item?.Id_dote_requerida),
+        // Con el arma predilecta de su deidad (B18 (3)): solo si es verdad.
+        ...(item?.Extra_arma_deidad === true ? { Extra_arma_deidad: true } : {}),
     };
 }
 

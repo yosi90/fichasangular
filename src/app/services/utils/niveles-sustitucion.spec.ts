@@ -1,6 +1,6 @@
 import { normalizeClase } from '../clase.service';
 import {
-    AVISO_NO_VERIFICABLE, ContextoRequisitosSustitucion, ajustarAtaqueBase, ajustarCifras, competenciasQueQuita, conjurosConocidosDelNivel,
+    AVISO_DOMINIO_POR_ELEGIR, AVISO_NO_VERIFICABLE, ContextoRequisitosSustitucion, ajustarAtaqueBase, ajustarCifras, competenciasQueQuita, conjurosConocidosDelNivel,
     dadoDelNivel, detalleConSustituciones, evaluarRequisitosDeSustitucion, habilidadesDelJuego, listadoConSustituciones,
     nivelDeSustitucion, opcionesDeSustitucion, puntosHabilidadDelNivel, sustitucionDelNivel, sustitucionesDeLaClase,
     textoNivelesSustitucion, opcionesDelSelectorDeNivel, idDeLaClaveDelSelector, vistaDeLosJuegos, CLAVE_NIVEL_ESTANDAR,
@@ -150,6 +150,24 @@ describe('niveles-sustitucion (R8, primera tanda)', () => {
         const r = evaluarRequisitosDeSustitucion(barbaro.Sustituciones![0], 1, contexto(ID_RAZA_ENANO, 'Enano'));
         expect(r.cumple).toBeTrue();
         expect(r.avisos).toEqual([`Haber vivido en las montañas: ${AVISO_NO_VERIFICABLE.charAt(0).toLowerCase()}${AVISO_NO_VERIFICABLE.slice(1)}.`]);
+    });
+
+    it('B2 (1b): el dominio del clérigo raptorán, uno del grupo; sin dominios aún, se deja elegir con el aviso', () => {
+        const juego = {
+            ...guerrero.Sustituciones![0],
+            Prerrequisitos: [
+                { Tipo: 'dominio', Nivel: null, Opcional: 1, Elemento: { Id: 2, Nombre: 'Aire' }, Extra: null, Cantidad: null,
+                    Texto: null, Frase: 'Dominio Aire', Comprueba_la_api: true },
+            ],
+        } as any;
+        const con = (dominios: Array<{ id: number; nombre: string; }>) => ({ ...contexto(ID_RAZA_ENANO, 'Enano'), dominios });
+        expect(evaluarRequisitosDeSustitucion(juego, 1, con([{ id: 2, nombre: 'Aire' }])).cumple).toBeTrue();
+        const sinAire = evaluarRequisitosDeSustitucion(juego, 1, con([{ id: 7, nombre: 'Suerte' }]));
+        expect(sinAire.cumple).toBeFalse();
+        expect(sinAire.motivos).toEqual(['No cumple: Dominio Aire']);
+        const sinDominios = evaluarRequisitosDeSustitucion(juego, 1, con([]));
+        expect(sinDominios.cumple).toBeTrue();
+        expect(sinDominios.avisos).toEqual([`Dominio Aire: ${AVISO_DOMINIO_POR_ELEGIR}.`]);
     });
 
     it('la ficha: «sustitución: guerrero enano 1.º y 2.º»', () => {
