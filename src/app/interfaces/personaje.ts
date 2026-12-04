@@ -5,6 +5,7 @@ import { ArmaNaturalPersonaje } from "./arma-natural";
 import type { PenalizacionExperiencia } from "src/app/services/utils/penalizacion-experiencia";
 import type { HomebrewGuardado } from "src/app/services/utils/personaje-oficialidad";
 import type { NivelTomado } from "src/app/services/utils/niveles-creacion";
+import type { ClaseAsociadaPersonaje } from "src/app/services/utils/clases-asociadas";
 import { Conjuro } from "./conjuro";
 import { DoteContextual, DoteLegacy } from "./dote-contextual";
 import { EnemigoPredilectoSeleccion } from "./enemigo-predilecto-seleccion";
@@ -299,6 +300,13 @@ export interface Personaje extends PersonajeSimple {
      */
     IdCampana?: number | null;
     PoliticaCompra?: CampaignPurchasePolicy | null;
+    /**
+     * Solo en la ficha de la API de un PNJ cuyo VD cuenta sus clases asociadas (`clasesAsociadas`, fase 5, tanda 4): cada
+     * clase con si cuenta como asociada. `null` en un PJ, con plantillas o sin DG raciales que cuenten.
+     */
+    ClasesAsociadas?: ClaseAsociadaPersonaje[] | null;
+    /** Si quien la ve las decide (`puedeCambiarClasesAsociadas`): el máster de su campaña o, sin campaña, su dueño. */
+    PuedeCambiarClasesAsociadas?: boolean;
     /**
      * Solo en la creación: lo que deja de ganar de experiencia por multiclase (Manual del jugador, cap. 3; no cambia la
      * experiencia con la que se crea). No se guarda: sale de sus clases y de la clase predilecta de su raza.

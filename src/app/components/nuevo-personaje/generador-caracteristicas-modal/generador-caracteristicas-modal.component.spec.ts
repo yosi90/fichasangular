@@ -415,4 +415,77 @@ describe('GeneradorCaracteristicasModalComponent', () => {
 
         expect(autoSpy).not.toHaveBeenCalled();
     });
+
+    describe('las puntuaciones de élite y corrientes (Guía del DM, pág. 169)', () => {
+        it('ofrece los tres métodos, con las tiradas por defecto', () => {
+            expect(component.metodo).toBe('tiradas');
+            expect(component.metodos.map((m) => [m.clave, m.puntuaciones, m.disponible])).toEqual([
+                ['tiradas', null, true],
+                ['elite', [15, 14, 13, 12, 10, 8], true],
+                ['corrientes', [13, 12, 11, 10, 9, 8], true],
+            ]);
+        });
+
+        it('una serie fija es la reserva desde el principio, sin tablas, y se reparte', () => {
+            component.seleccionarTabla(1);
+            service.asignarDesdePoolACaracteristica('Fuerza', 0);
+
+            component.onMetodoChange('elite');
+
+            expect(component.metodoFijo).toBeTrue();
+            expect(component.estado.tablaSeleccionada).toBeNull();
+            expect(component.estado.poolDisponible).toEqual([15, 14, 13, 12, 10, 8]);
+            expect(component.estado.asignaciones.Fuerza).toBeNull();
+            expect(component.caracteristicaBloqueada('Fuerza')).toBeFalse();
+            ['Fuerza', 'Destreza', 'Constitucion', 'Inteligencia', 'Sabiduria', 'Carisma']
+                .forEach((key, indice) => expect(service.asignarDesdePoolACaracteristica(key as any, indice)).toBeTrue());
+            expect(component.puedeFinalizar).toBeTrue();
+            expect(service.desasignarCaracteristicaGenerador('Carisma')).toBeTrue();
+            expect(component.estado.poolDisponible[5]).toBe(8);
+        });
+
+        it('cambiar la tirada mínima no toca una serie fija ya repartida', () => {
+            component.onMetodoChange('corrientes');
+            service.asignarDesdePoolACaracteristica('Fuerza', 0);
+
+            service.aplicarRestriccionCampanaGenerador({ tiradaMinimaCaracteristica: 8, maxTablasDadosCaracteristicas: 1 });
+
+            expect(component.estado.asignaciones.Fuerza).toBe(13);
+        });
+
+        it('el reparto automático reparte la serie sin elegir tabla', () => {
+            component.onMetodoChange('elite');
+            const resultado = service.autoRepartirGenerador({ q1: 'acero_musculo', q2: 'delante', q3: 'explorar' });
+
+            expect(resultado.aplicado).toBeTrue();
+            expect(resultado.tablaSeleccionada).toBeUndefined();
+            expect(Object.values(component.estado.asignaciones).sort((a, b) => b! - a!)).toEqual([15, 14, 13, 12, 10, 8]);
+        });
+
+        it('la campaña que no las permite deja solo las tiradas y devuelve a ellas un reparto fijo', () => {
+            component.onMetodoChange('elite');
+
+            service.aplicarRestriccionCampanaGenerador({
+                tiradaMinimaCaracteristica: 3, maxTablasDadosCaracteristicas: 1, permitirPuntuacionesFijas: false,
+            });
+
+            expect(component.metodo).toBe('tiradas');
+            expect(component.estado.poolDisponible).toEqual([]);
+            expect(component.metodos.filter((m) => m.disponible).map((m) => m.clave)).toEqual(['tiradas']);
+            expect(service.setMetodoGenerador('corrientes')).toBeFalse();
+        });
+
+        it('el máster se lo salta y se le avisa', () => {
+            service.setTablasPermitidasGenerador(1);
+            service.aplicarRestriccionCampanaGenerador({
+                tiradaMinimaCaracteristica: 13, maxTablasDadosCaracteristicas: 1, permitirPuntuacionesFijas: false,
+            }, { permitirOverride: true });
+
+            expect(component.avisoOverrideReglasCampana).toBeNull();
+            component.onMetodoChange('elite');
+
+            expect(component.metodo).toBe('elite');
+            expect(component.avisoOverrideReglasCampana).toContain('puntuaciones fijas');
+        });
+    });
 });

@@ -67,6 +67,7 @@ import { caracteristicasPerdidasDe, normalizarCaracteristicasPerdidas } from './
 import { RequisitosDelPersonajeConsulta } from 'src/app/interfaces/razas-api';
 import { leerExperiencia } from './sesiones.service';
 import { leerPoliticaCompra } from 'src/app/services/utils/politica-campana';
+import { CambioClasesAsociadas, leerCambioClasesAsociadas, leerClasesAsociadas } from 'src/app/services/utils/clases-asociadas';
 import { AppToastService } from './app-toast.service';
 import { ReglaIgnorada, avisarReglasIgnoradas, leerReglasIgnoradas } from 'src/app/services/utils/reglas-ignoradas';
 
@@ -247,6 +248,28 @@ export class PersonajeService {
             idPersonaje: toInt(response?.idPersonaje),
             archivado: !!archivado,
         };
+    }
+
+    /**
+     * Las clases que cuentan como asociadas para el VD de un PNJ (`PUT /personajes/{id}/clases-asociadas`; fase 5, tanda 4):
+     * la lista de sus clases asociadas, o `null` para volver a las de su raza. Devuelve su VD y sus clases ya recalculados.
+     */
+    public async cambiarClasesAsociadas(idPersonaje: number, asociadas: number[] | null): Promise<CambioClasesAsociadas> {
+        const id = toInt(idPersonaje);
+        if (id <= 0)
+            throw new Error('Id de personaje no válido');
+        try {
+            const respuesta = await firstValueFrom(
+                this.http.put<any>(
+                    `${environment.apiUrl}personajes/${id}/clases-asociadas`,
+                    { asociadas },
+                    { headers: new HttpHeaders(await cabeceraApiConFirebase(this.auth)) }
+                )
+            );
+            return leerCambioClasesAsociadas(respuesta);
+        } catch (error) {
+            throw errorDePerfil(error, 'No se han podido cambiar las clases asociadas.');
+        }
     }
 
     public construirPayloadCreacionDesdePersonaje(
@@ -1199,6 +1222,9 @@ export class PersonajeService {
             // Su campaña y lo que deja comprar u obtener, para la tienda de sus sesiones (solo en `GET /personajes/{id}`).
             IdCampana: toPositiveInt(element?.idCampana),
             PoliticaCompra: leerPoliticaCompra(element?.politicaCompra),
+            // Las clases asociadas de un PNJ para su VD y si quien lo ve las decide (fase 5, tanda 4).
+            ClasesAsociadas: leerClasesAsociadas(element?.clasesAsociadas),
+            PuedeCambiarClasesAsociadas: element?.puedeCambiarClasesAsociadas === true,
             Trama: toText(element?.ntr),
             Subtrama: toText(element?.nst),
             Vida: element?.v,

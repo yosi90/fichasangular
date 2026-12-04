@@ -96,6 +96,11 @@ export interface CampaignCreationPolicy {
      * los usa»; 2026-11-22, R8); sin dato, sí. Con `false`, `niveles_sustitucion_no_permitidos`, salvo a un PNJ o al máster.
      */
     permitirNivelesSustitucion?: boolean;
+    /**
+     * Si al crear se pueden usar las puntuaciones de élite o las corrientes en vez de tirar (Guía del DM, pág. 169; fase 5
+     * de personajes, tanda 4); sin dato, sí. Con `false`, `puntuaciones_fijas_no_permitidas`, salvo a un PNJ o al máster.
+     */
+    permitirPuntuacionesFijas?: boolean;
 }
 
 /**

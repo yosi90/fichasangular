@@ -80,6 +80,7 @@ import Swal from 'sweetalert2';
 import { destinoEnTablist } from 'src/app/services/utils/teclado';
 import { edadesDeLaRaza, etapaEdad, EtapaEdad, textoEnvejecimiento } from 'src/app/services/utils/edad-personaje';
 import { esPnj, textoNivelPersonaje, textoVd } from 'src/app/services/utils/tipo-personaje';
+import { asociadasTrasCambiar, difiereDeLosDatos } from 'src/app/services/utils/clases-asociadas';
 import { etiquetaPenalizacionExperiencia, textoPenalizacionExperiencia } from 'src/app/services/utils/penalizacion-experiencia';
 import { motivosHomebrewGuardado } from 'src/app/services/utils/personaje-oficialidad';
 import {
@@ -192,6 +193,15 @@ interface LanzadorFila {
  * Todo lo que pinta la ficha, calculado una vez al recibir el personaje. Las dos vistas leen lo mismo; solo cambia la
  * colocación. Las referencias que se abren al pulsar van en `ref`, que no cuenta al comparar dos cálculos.
  */
+interface ClaseAsociadaFila {
+    idClase: number;
+    nombre: string;
+    asociada: boolean;
+    /** Una clase de PNJ, que nunca es asociada: su casilla no se puede marcar. */
+    fija: boolean;
+    nota: string;
+}
+
 interface ModeloFicha {
     tipoPagina: string;
     tipoPestanas: string;
@@ -220,6 +230,8 @@ interface ModeloFicha {
     raciales: EntradaLista<RacialReferencia>[];
     rasgosTipo: EntradaLista<Rasgo>[];
     plantillas: EntradaLista<any>[];
+    /** Las clases de un PNJ y si cuentan como asociadas para su VD (fase 5, tanda 4); vacío si no cuentan. */
+    clasesAsociadas: ClaseAsociadaFila[];
     ventajas: EntradaLista<VentajaVisible>[];
     idiomas: EntradaLista[];
     magia: DatoFicha[];
@@ -305,6 +317,7 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
     salvacionesVisibles: SalvacionVisible[] = [];
     actualizandoVisibilidad = false;
     actualizandoArchivado = false;
+    cambiandoClasesAsociadas = false;
     mostrarInfoManiobrabilidad = false;
     etiquetaCreador = 'Desconocido';
     perfilPublicoDisponible = false;
@@ -681,6 +694,54 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
         } finally {
             this.actualizandoArchivado = false;
         }
+    }
+
+    /** Si quien ve la ficha decide las clases asociadas de este PNJ (el máster de su campaña o, sin campaña, su dueño). */
+    get puedeCambiarClasesAsociadas(): boolean {
+        return !this.esPreviewNuevoPersonaje && this.version === null && toNumber(this.pj?.Id) > 0
+            && this.pj?.PuedeCambiarClasesAsociadas === true;
+    }
+
+    /** Si lo que cuenta es distinto de lo que dicen los datos de su raza: se puede volver a ellos. */
+    get clasesAsociadasCambiadas(): boolean {
+        return difiereDeLosDatos(this.pj?.ClasesAsociadas);
+    }
+
+    async cambiarClaseAsociada(idClase: number, asociada: boolean): Promise<void> {
+        await this.guardarClasesAsociadas(asociadasTrasCambiar(this.pj?.ClasesAsociadas ?? [], idClase, asociada));
+    }
+
+    async volverClasesAsociadasDeLaRaza(): Promise<void> {
+        await this.guardarClasesAsociadas(null);
+    }
+
+    /** `PUT /personajes/{id}/clases-asociadas`: se aplica en el momento y la ficha enseña el VD que devuelve la API. */
+    private async guardarClasesAsociadas(asociadas: number[] | null): Promise<void> {
+        if (!this.puedeCambiarClasesAsociadas || this.cambiandoClasesAsociadas)
+            return;
+        this.cambiandoClasesAsociadas = true;
+        try {
+            const cambio = await this.pSvc.cambiarClasesAsociadas(this.pj.Id, asociadas);
+            this.pj.vd = cambio.vd;
+            this.pj.ClasesAsociadas = cambio.clasesAsociadas;
+        } catch (error: any) {
+            await this.avisar('No se pudieron cambiar las clases asociadas', error);
+        } finally {
+            this.cambiandoClasesAsociadas = false;
+            this.calcular();
+        }
+    }
+
+    private calcularClasesAsociadas(): ClaseAsociadaFila[] {
+        return (this.pj?.ClasesAsociadas ?? []).map((c) => ({
+            idClase: c.idClase,
+            nombre: c.nombre,
+            asociada: c.asociada,
+            fija: c.clasePnj,
+            nota: c.clasePnj
+                ? 'Clase de PNJ: nunca es asociada'
+                : c.asociada !== c.deLosDatos ? (c.deLosDatos ? 'Su raza la tiene asociada' : 'Su raza no la tiene asociada') : '',
+        }));
     }
 
     private async haySesion(texto: string): Promise<boolean> {
@@ -1389,6 +1450,7 @@ ${envejecimiento}` : edades;
                 ref: r,
             })),
             plantillas: this.getPlantillasVisibles().map((p: any) => ({ texto: `${p.Nombre}`.trim(), nota: this.detallePlantilla(p), clave: `${p.Id ?? ''}`, ref: p })),
+            clasesAsociadas: this.calcularClasesAsociadas(),
             ventajas: this.getVentajasVisibles().map((v) => ({ texto: v.nombre, nota: v.origen ?? '', ref: v })),
             idiomas: (pj.Idiomas ?? []).filter((i) => this.esVisible(i?.Nombre)).map((i) => ({
                 texto: i.Nombre.trim(),
@@ -1429,7 +1491,7 @@ ${envejecimiento}` : edades;
             tipoPagina: '', tipoPestanas: '', etiquetas: [], motivosHomebrew: [], creador: null, datos: [], franja: [], caracteristicas: [], casillasPagina: [],
             salvaciones: [], defensa: [], bonificadoresCondicionales: [], presaIniciativa: [], defensasEspeciales: [], enemigos: [], habilidades: [],
             habilidadesConRangos: [], verHabilidades: false, dotes: [], aptitudes: [], armasNaturales: [], raciales: [], rasgosTipo: [], plantillas: [],
-            ventajas: [], idiomas: [], magia: [], lanzadores: [], lanzamientoRacial: null, aptitudesEdad: null, conjuros: [], sortilegas: [],
+            clasesAsociadas: [], ventajas: [], idiomas: [], magia: [], lanzadores: [], lanzamientoRacial: null, aptitudesEdad: null, conjuros: [], sortilegas: [],
             incarnum: null, piezas: [], equipo: [], carga: [],
             modificadoresEquipo: [], sinEquipo: false, familiares: [], companeros: [], personalidad: '', contexto: '',
             multimedia: false, pestanas: [],
@@ -1493,7 +1555,7 @@ ${envejecimiento}` : edades;
             {
                 etiqueta: 'Valor de desafío (VD)',
                 valor: esPnj(pj.tipo) && typeof pj.vd === 'number' ? textoVd(pj.vd) : null,
-                ayuda: 'Orientativo: el de su raza a su edad, más sus niveles de clase (Manual de monstruos, pág. 294).',
+                ayuda: 'Orientativo: el de su raza a su edad, más sus niveles de clase: +1 por nivel de una clase asociada y +½ por los de las demás hasta sus DG (Manual de monstruos, pág. 294).',
             },
             {
                 etiqueta: 'Nivel efectivo (NEP)',
@@ -1774,7 +1836,7 @@ ${envejecimiento}` : edades;
         const visibles: Record<PestanaFicha, boolean> = {
             combate: true,
             habilidades: m.verHabilidades,
-            capacidades: !!m.aptitudesEdad || hay(m.dotes, m.aptitudes, m.armasNaturales, m.raciales, m.rasgosTipo, m.plantillas, m.ventajas, m.idiomas, m.familiares, m.companeros),
+            capacidades: !!m.aptitudesEdad || hay(m.dotes, m.aptitudes, m.armasNaturales, m.raciales, m.rasgosTipo, m.plantillas, m.clasesAsociadas, m.ventajas, m.idiomas, m.familiares, m.companeros),
             magia: !!m.lanzamientoRacial || this.tieneDatos(m.magia) || hay(m.lanzadores, m.conjuros, m.sortilegas),
             incarnum: !!m.incarnum,
             equipo: this.tieneDatos(m.equipo) || this.tieneDatos(m.carga) || hay(m.piezas, m.modificadoresEquipo) || m.sinEquipo,

@@ -166,6 +166,7 @@ import {
 import { codigoDeError, mensajeDeError } from 'src/app/services/utils/error-api';
 import { PasoEdadRaza } from 'src/app/interfaces/raza';
 import { normalizarTexto, primerEntero, toInt, toNumber, toPositiveInt } from 'src/app/services/utils/normalizacion';
+import { esMetodoFijo } from 'src/app/services/utils/metodos-caracteristicas';
 import { idManiobrabilidadDelPersonaje } from 'src/app/services/utils/racial-progresion';
 import { caracteristicasPerdidasDe } from 'src/app/services/utils/caracteristicas';
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
@@ -414,6 +415,7 @@ const DEFAULT_CAMPAIGN_CREATION_POLICY: CampaignCreationPolicy = {
     maxFuentesHomebrewGeneralesPorPersonaje: null,
     maxTiradasPuntosGolpe: null,
     permitirClasesDeMonstruo: true,
+    permitirPuntuacionesFijas: true,
 };
 
 /** El título del selector de raciales opcionales al elegir la raza. */
@@ -5916,13 +5918,17 @@ export class NuevoPersonajeComponent {
             return null;
 
         const generatorState = this.nuevoPSvc.EstadoFlujo?.generador ?? null;
-        const tiradaMinimaDeclarada = this.toNonNegativeIntegerOrNull(generatorState?.minimoSeleccionado);
-        const tablasDadosUsadas = this.toNonNegativeIntegerOrNull(generatorState?.tablasPermitidas);
+        // Con una serie fija (élite o corrientes) no hubo tiradas: ni tirada mínima ni tablas.
+        const metodoCaracteristicas = this.nuevoPSvc.MetodoGenerador;
+        const conTiradas = !esMetodoFijo(metodoCaracteristicas);
+        const tiradaMinimaDeclarada = conTiradas ? this.toNonNegativeIntegerOrNull(generatorState?.minimoSeleccionado) : null;
+        const tablasDadosUsadas = conTiradas ? this.toNonNegativeIntegerOrNull(generatorState?.tablasPermitidas) : null;
 
         return {
             tiradaMinimaDeclarada,
             tablasDadosUsadas,
             overrideReglasCampana: this.isSelectedCampaignActiveMaster,
+            metodoCaracteristicas,
         };
     }
 
@@ -7453,6 +7459,7 @@ export class NuevoPersonajeComponent {
                 {
                     tiradaMinimaCaracteristica: 3,
                     maxTablasDadosCaracteristicas: 1,
+                    permitirPuntuacionesFijas: false,
                 }
             );
         } finally {

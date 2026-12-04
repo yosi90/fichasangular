@@ -515,6 +515,65 @@ describe('DetallesPersonajeComponent', () => {
         });
     });
 
+    describe('las clases asociadas de un PNJ (Manual de monstruos, pág. 294; fase 5, tanda 4)', () => {
+        const clasesApi = [
+            { idClase: 1, nombre: 'Guerrero', asociada: false, deLosDatos: true, clasePnj: false },
+            { idClase: 9, nombre: 'Mago', asociada: true, deLosDatos: false, clasePnj: false },
+            { idClase: 40, nombre: 'Combatiente', asociada: false, deLosDatos: false, clasePnj: true },
+        ];
+        const pnj = (puede: boolean): Personaje => ({
+            ...fichaDeLaApi({ tipo: 'pnj', vd: 7, clasesAsociadas: clasesApi, puedeCambiarClasesAsociadas: puede }),
+            Id: 1,
+        });
+
+        it('el mapper lee las clases y quién las decide', () => {
+            const ficha = pnj(true);
+            expect(ficha.ClasesAsociadas?.map((c) => [c.idClase, c.asociada, c.deLosDatos, c.clasePnj])).toEqual([
+                [1, false, true, false], [9, true, false, false], [40, false, false, true],
+            ]);
+            expect(ficha.PuedeCambiarClasesAsociadas).toBeTrue();
+            expect(fichaDeLaApi().ClasesAsociadas).toBeNull();
+            expect(fichaDeLaApi().PuedeCambiarClasesAsociadas).toBeFalse();
+        });
+
+        it('la ficha las enseña con lo que dice su raza; la de PNJ, fija', () => {
+            component.pj = pnj(false);
+            verPagina();
+
+            const tarjeta = limpio(lateral('Clases asociadas (VD)'));
+            expect(tarjeta).toContain('Guerrero Su raza la tiene asociada');
+            expect(tarjeta).toContain('Mago Su raza no la tiene asociada');
+            expect(tarjeta).toContain('Combatiente Clase de PNJ: nunca es asociada');
+            expect(component.puedeCambiarClasesAsociadas).toBeFalse();
+            expect(tarjeta).not.toContain('Como en la raza');
+        });
+
+        it('el máster las cambia y la ficha enseña el VD que devuelve la API', async () => {
+            personajeSvcMock.cambiarClasesAsociadas = jasmine.createSpy('cambiarClasesAsociadas').and.resolveTo({
+                idPersonaje: 1, vd: 8, clasesAsociadas: clasesApi.map((c) => ({ ...c, asociada: c.idClase !== 40 })),
+            });
+            component.pj = pnj(true);
+            verPagina();
+            expect(limpio(lateral('Clases asociadas (VD)'))).toContain('Como en la raza');
+
+            await component.cambiarClaseAsociada(1, true);
+            fixture.detectChanges();
+
+            expect(personajeSvcMock.cambiarClasesAsociadas).toHaveBeenCalledOnceWith(1, [1, 9]);
+            expect(component.pj.vd).toBe(8);
+            expect(valor('Valor de desafío (VD)')).toBe('8');
+
+            await component.volverClasesAsociadasDeLaRaza();
+            expect(personajeSvcMock.cambiarClasesAsociadas).toHaveBeenCalledWith(1, null);
+        });
+
+        it('un PJ o un PNJ sin DG raciales que cuenten no tiene la tarjeta', () => {
+            component.pj = { ...fichaDeLaApi({ tipo: 'pnj', vd: 2 }), Id: 1 };
+            verPagina();
+            expect(lateral('Clases asociadas (VD)')).toBeNull();
+        });
+    });
+
     describe('datos del personaje', () => {
         it('enseña la región del catálogo cuando tiene una, y nada con 0', () => {
             regionSvcMock.getRegiones = () => of([{ Id: 2, Nombre: 'Costa de la espada', Oficial: true }]);

@@ -407,6 +407,18 @@
     <app-ficha-lateral titulo="Plantillas" *ngIf="m.plantillas.length > 0">
         <ng-container *ngTemplateOutlet="listaTpl; context: { $implicit: m.plantillas, abrir: abrirPlantilla }"></ng-container>
     </app-ficha-lateral>
+    <!-- Las clases asociadas de un PNJ para su VD (MM, pág. 294; fase 5, tanda 4): las marca su máster y se aplican al momento -->
+    <app-ficha-lateral titulo="Clases asociadas (VD)" *ngIf="m.clasesAsociadas.length > 0">
+        <ul class="ficha-lista">
+            <li class="ficha-lista__item" *ngFor="let c of m.clasesAsociadas">
+                <mat-checkbox [checked]="c.asociada" [disabled]="!puedeCambiarClasesAsociadas || c.fija || cambiandoClasesAsociadas"
+                    (change)="cambiarClaseAsociada(c.idClase, $event.checked)">{{c.nombre}}</mat-checkbox>
+                <span class="personaje-nota" *ngIf="c.nota"> {{c.nota}}</span>
+            </li>
+        </ul>
+        <button type="button" class="ficha-enlace" *ngIf="puedeCambiarClasesAsociadas && clasesAsociadasCambiadas"
+            [disabled]="cambiandoClasesAsociadas" (click)="volverClasesAsociadasDeLaRaza()">Como en la raza</button>
+    </app-ficha-lateral>
 </ng-template>
 
 <ng-template #idiomasTpl>
