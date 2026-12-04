@@ -64,7 +64,7 @@ import { esRazaMutada, especialesDevueltos, especialQueLaSustituye } from './uti
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { sinLosQueIncluyeElTipo } from './utils/subtipos-del-tipo';
 import { caDelTextoDePlantilla, desvioPorSubtipos, pierdeArmaduraNaturalPorSubtipos, pierdeFuerzaPorSubtipos } from './utils/estado-incorporal';
-import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase } from './utils/clase-elegibilidad';
+import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj } from './utils/clase-elegibilidad';
 import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConCuentaComo, evaluarElegibilidadDote, nivelLanzadorMaximoDeSortilegas } from './utils/dote-elegibilidad';
 import { esDoteSuspendida } from './utils/dote-mapper';
 import { ClaseConNivel, HabilidadParaPrerrequisitos, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
@@ -2380,6 +2380,15 @@ export class NuevoPersonajeService {
             return {
                 estado: 'blocked_failed',
                 razones: [motivoMonstruo],
+                advertencias: [],
+            };
+        }
+        // La clase solo de PNJ (`Solo_pnj`), en un PJ; también al subir de nivel (el tipo viene de su ficha).
+        const motivoSoloPnj = soloPrerrequisitos ? null : motivoClaseSoloPnj(clase, this.TipoPersonajeCreacion);
+        if (motivoSoloPnj) {
+            return {
+                estado: 'blocked_failed',
+                razones: [motivoSoloPnj],
                 advertencias: [],
             };
         }

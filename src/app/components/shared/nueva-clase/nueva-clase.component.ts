@@ -427,6 +427,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         // La columna de la tabla 6-4 del Manual del jugador (la edad inicial); 0, sin dato. Y si es una clase de PNJ (el VD).
         grupo_edad_inicial: [0],
         clase_pnj: [false],
+        solo_pnj: [false],
         // Las clases de monstruo (*Libris Mortis*, págs. 34-35): se termina antes de tomar otra, no penaliza los PX por
         // multiclase, la raza mutada que lleva (0: ninguna) y si tiene su propia tabla de DG, dotes y armadura natural.
         progresion_obligatoria: [false],
@@ -1199,6 +1200,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             Clases_multiclase_lanzadoras: raw.multiclase_restringida === true ? this.lanzadorasMulticlase.map((item) => ({ ...item })) : [],
             Grupo_edad_inicial: Number(raw.grupo_edad_inicial) || 0,
             Clase_pnj: raw.clase_pnj === true,
+            Solo_pnj: raw.solo_pnj === true,
             Progresion_obligatoria: raw.progresion_obligatoria === true,
             Sin_penalizacion_multiclase: raw.sin_penalizacion_multiclase === true,
             Ex: {
@@ -1761,6 +1763,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             alineamiento_deidad_igual: clase.Alineamiento_deidad_igual === true,
             grupo_edad_inicial: Number(clase.Grupo_edad_inicial) || 0,
             clase_pnj: clase.Clase_pnj === true,
+            solo_pnj: clase.Solo_pnj === true,
             progresion_obligatoria: clase.Progresion_obligatoria === true,
             sin_penalizacion_multiclase: clase.Sin_penalizacion_multiclase === true,
             ex_pierde_magia: clase.Ex?.Pierde_magia === true,
@@ -1976,6 +1979,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             alineamiento_deidad_igual: false,
             grupo_edad_inicial: 0,
             clase_pnj: false,
+            solo_pnj: false,
             progresion_obligatoria: false,
             sin_penalizacion_multiclase: false,
             ex_pierde_magia: false,

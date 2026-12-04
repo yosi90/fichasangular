@@ -116,6 +116,12 @@
                                         matTooltip="Clase de PNJ (Guía del DM, cap. 4: adepto, combatiente…); cuenta distinto en el VD">
                                         Clase de PNJ
                                     </mat-chip-option>
+                                    <mat-chip-option
+                                        [selected]="form.controls.solo_pnj.value === true"
+                                        (click)="toggleBoolean('solo_pnj')"
+                                        matTooltip="Un PJ no la puede tomar (Guía del DM, pág. 107: adepto, combatiente y plebeyo)">
+                                        Solo para PNJ
+                                    </mat-chip-option>
                                 </mat-chip-listbox>
                             </div>
 

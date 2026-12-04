@@ -306,6 +306,19 @@ describe('NuevoPersonajeService (generador)', () => {
         expect(service.EstadoFlujo.generador.tablasPermitidas).toBe(5);
     });
 
+    it('evaluarClaseParaSeleccion no ofrece a un PJ una clase solo de PNJ', () => {
+        const service = new NuevoPersonajeService();
+        const combatiente = crearClaseBase({ Nombre: 'Combatiente', Clase_pnj: true, Solo_pnj: true });
+        service.elegirTipoPersonaje('pj');
+        const evaluacion = service.evaluarClaseParaSeleccion(combatiente);
+        expect(evaluacion.estado).toBe('blocked_failed');
+        expect(evaluacion.razones).toEqual(['Es una clase de PNJ: un personaje jugador no la puede tomar']);
+        // Lo que compara el reciclaje (sus prerrequisitos) no cuenta esta regla.
+        expect(service.evaluarClaseParaSeleccion(combatiente, { soloPrerrequisitos: true }).estado).toBe('eligible');
+        service.elegirTipoPersonaje('pnj');
+        expect(service.evaluarClaseParaSeleccion(combatiente).estado).toBe('eligible');
+    });
+
     it('evaluarClaseParaSeleccion considera competencias directas persistidas en el personaje', () => {
         const service = new NuevoPersonajeService();
         service.PersonajeCreacion.competencia_arma = [{ Id: 7, Nombre: 'Espada larga' }];

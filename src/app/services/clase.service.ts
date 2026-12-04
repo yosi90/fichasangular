@@ -503,6 +503,7 @@ export function normalizeClase(raw: any): Clase {
         },
         Grupo_edad_inicial: toNumber(raw?.Grupo_edad_inicial),
         Clase_pnj: toBoolean(raw?.Clase_pnj),
+        Solo_pnj: toBoolean(raw?.Solo_pnj),
         Progresion_obligatoria: toBoolean(raw?.Progresion_obligatoria),
         Sin_penalizacion_multiclase: toBoolean(raw?.Sin_penalizacion_multiclase),
         // En la caché, `Mutacion: null` no se escribe: su ausencia es `null`.

@@ -1,5 +1,5 @@
 import { Clase } from 'src/app/interfaces/clase';
-import { ClaseEvaluacionContexto, esClaseCompatibleConRestringida, evaluarElegibilidadClase, incumpleArmaDeSuDeidad, incumpleDeidadTutelar } from './clase-elegibilidad';
+import { ClaseEvaluacionContexto, esClaseCompatibleConRestringida, evaluarElegibilidadClase, incumpleArmaDeSuDeidad, incumpleDeidadTutelar, motivoClaseSoloPnj } from './clase-elegibilidad';
 
 function crearClaseBase(partial?: Partial<Clase>): Clase {
     return {
@@ -119,6 +119,16 @@ function crearContextoBase(): ClaseEvaluacionContexto {
 }
 
 describe('clase-elegibilidad', () => {
+    it('una clase solo de PNJ no la toma un PJ (Guía del DM, pág. 107)', () => {
+        const combatiente = crearClaseBase({ Nombre: 'Combatiente', Clase_pnj: true, Solo_pnj: true });
+        expect(motivoClaseSoloPnj(combatiente, 'pj')).toBe('Es una clase de PNJ: un personaje jugador no la puede tomar');
+        // Sin tipo, es un PJ.
+        expect(motivoClaseSoloPnj(combatiente, null)).not.toBeNull();
+        expect(motivoClaseSoloPnj(combatiente, 'pnj')).toBeNull();
+        // El aristócrata es de PNJ, pero un PJ también lo puede tomar.
+        expect(motivoClaseSoloPnj(crearClaseBase({ Nombre: 'Aristócrata', Clase_pnj: true, Solo_pnj: false }), 'pj')).toBeNull();
+    });
+
     it('retorna eligible cuando cumple prerrequisitos soportados', () => {
         const clase = crearClaseBase({
             Prerrequisitos_flags: {

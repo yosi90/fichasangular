@@ -7,6 +7,7 @@ import { frasePrerrequisito } from './prerrequisito-frase';
 import { lanzaConjurosDiarios } from './nivel-lanzador-personaje';
 import { EvaluacionPrerrequisito, DeidadDelPersonaje, compararDeidad, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
+import { esPnj, TipoPersonaje } from './tipo-personaje';
 
 export type EstadoElegibilidadClase = "eligible" | "blocked_failed" | "blocked_unknown";
 
@@ -238,6 +239,14 @@ export function incumpleArmaDeSuDeidad(
         .filter((entry) => entry?.['Extra_arma_deidad'] === true)
         .filter((entry) => arma <= 0 || !(dotes ?? []).some((d) => toInt(d.idDote) === toInt(entry?.['Id_dote_prerrequisito']) && toInt(d.idExtra) === arma))
         .map((entry) => frasePrerrequisito('dote_elegida', entry));
+}
+
+/**
+ * Por qué un PJ no puede tomar la clase si es solo de PNJ (`Solo_pnj`: el adepto, el combatiente y el plebeyo; Guía del
+ * DM, pág. 107), o `null`. Sin tipo, es un PJ (el valor por defecto del contrato). La API: `400 clase_solo_pnj`.
+ */
+export function motivoClaseSoloPnj(clase: Clase | null | undefined, tipo: TipoPersonaje | null | undefined): string | null {
+    return clase?.Solo_pnj === true && !esPnj(tipo) ? 'Es una clase de PNJ: un personaje jugador no la puede tomar' : null;
 }
 
 /**
