@@ -114,6 +114,11 @@ export function rangosConGratuitos(habilidad: { Rangos?: unknown; Rangos_gratuit
     return toNumber(habilidad?.Rangos) + toNumber(habilidad?.Rangos_gratuitos);
 }
 
+/** «1 rango gratuito» o «N rangos gratuitos»: los de los rasgos de una habilidad, con su concordancia. */
+export function textoRangosGratuitos(cantidad: number): string {
+    return cantidad === 1 ? '1 rango gratuito' : `${cantidad} rangos gratuitos`;
+}
+
 /**
  * El total de una habilidad: el de la API o, en el borrador, sus rangos con los gratuitos (`rangosConGratuitos`) + rangos
  * varios + modificador de su característica + sus sinergias (`Bonos`).

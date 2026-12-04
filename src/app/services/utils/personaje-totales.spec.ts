@@ -1,5 +1,5 @@
 import { Personaje } from 'src/app/interfaces/personaje';
-import { origenesDePartes, sumarPartes, textoDesglose, totalesPersonaje, totalHabilidad } from './personaje-totales';
+import { origenesDePartes, sumarPartes, textoDesglose, textoRangosGratuitos, totalesPersonaje, totalHabilidad } from './personaje-totales';
 
 describe('personaje-totales', () => {
     it('usa los totales de la ficha de la API tal cual', () => {
@@ -78,5 +78,10 @@ describe('personaje-totales', () => {
         expect(totalHabilidad({ Rangos: 1, Rangos_varios: 2, Mod_car: -5 })).toBe(-2);
         // Con los rangos gratuitos de sus rasgos (el zafiro, Trepar).
         expect(totalHabilidad({ Rangos: 1, Rangos_gratuitos: 14, Rangos_varios: 0, Mod_car: 2 })).toBe(17);
+    });
+
+    it('escribe los rangos gratuitos con su concordancia', () => {
+        expect(textoRangosGratuitos(1)).toBe('1 rango gratuito');
+        expect(textoRangosGratuitos(14)).toBe('14 rangos gratuitos');
     });
 });

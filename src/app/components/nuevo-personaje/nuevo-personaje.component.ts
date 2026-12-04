@@ -208,7 +208,7 @@ import {
     avisoPenalizacionConLimite, etiquetaPenalizacionExperiencia, limiteNepConPenalizacion, motivoLimiteNepCampana,
     textoLimiteNepCampana, textoPenalizacionExperiencia,
 } from 'src/app/services/utils/penalizacion-experiencia';
-import { textoDesglose } from 'src/app/services/utils/personaje-totales';
+import { textoDesglose, textoRangosGratuitos } from 'src/app/services/utils/personaje-totales';
 
 interface VectorAlineamiento {
     ley: number;
@@ -4644,7 +4644,7 @@ export class NuevoPersonajeComponent {
     }
 
     getTooltipRangosGratuitos(habilidad: Personaje['Habilidades'][number]): string {
-        return `${this.rangosGratuitosHabilidad(habilidad)} rangos gratuitos de sus rasgos: no cuentan para el límite.`;
+        return `${textoRangosGratuitos(this.rangosGratuitosHabilidad(habilidad))} de sus rasgos: no cuentan para el límite.`;
     }
 
     esRangoNuevoHabilidad(habilidad: Personaje['Habilidades'][number]): boolean {

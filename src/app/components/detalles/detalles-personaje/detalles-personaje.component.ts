@@ -68,6 +68,7 @@ import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
 import {
     origenesDePartes,
     rangosConGratuitos,
+    textoRangosGratuitos,
     sumarPartes,
     textoBonosHabilidad,
     textoDesglose,
@@ -1714,7 +1715,7 @@ ${envejecimiento}` : edades;
                 rangos: rangosConGratuitos(h) + toNumber(h.Rangos_varios),
                 total: textoConSigno(totalHabilidad(h)),
                 nota: [h.Clasea ? 'de clase' : '', h.Guardada === false ? 'sin guardar' : '',
-                    toNumber(h.Rangos_gratuitos) > 0 ? `${toNumber(h.Rangos_gratuitos)} rangos gratuitos` : '', this.texto(h.Varios), textoBonosHabilidad(h)]
+                    toNumber(h.Rangos_gratuitos) > 0 ? textoRangosGratuitos(toNumber(h.Rangos_gratuitos)) : '', this.texto(h.Varios), textoBonosHabilidad(h)]
                     .filter(Boolean).join(' · '),
                 sinGuardar: h.Guardada === false,
             };
