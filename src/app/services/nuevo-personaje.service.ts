@@ -7,7 +7,7 @@ import { CARACTERISTICAS, Caracteristica } from '../interfaces/caracteristica';
 import { Clase, ClaseAumentoLanzador, ClaseConjuroRef, ClaseDoteNivel, ClaseEscuelaEspecialista, ClaseEspecialNivel, ClaseNivelDetalle, SustitucionDetalle, SustitucionEspecialNivel } from '../interfaces/clase';
 import { Conjuro } from '../interfaces/conjuro';
 import { DisciplinaConjuros } from '../interfaces/disciplina-conjuros';
-import { Dote, DoteExtraItem } from '../interfaces/dote';
+import { Dote } from '../interfaces/dote';
 import { DoteContextual, DoteLegacy } from '../interfaces/dote-contextual';
 import { EnemigoPredilectoDetalle } from '../interfaces/enemigo-predilecto-detalle';
 import { EnemigoPredilectoSeleccion } from '../interfaces/enemigo-predilecto-seleccion';
@@ -191,7 +191,7 @@ import { DEIDAD_SIN_SELECCION, esSinDeidad } from './utils/deidad-seleccion';
 import { vectorAlineamientoDeidad } from './utils/alineamiento-deidad';
 import { ajustesEnvejecimiento, edadPorDefecto, etapaEdad } from './utils/edad-personaje';
 import { categoriaEdadDelPaso } from './utils/razas-por-edades';
-import { armadurasQueAdmiteLaDote, doteAdmiteExtra, doteSoportaArmaduras, doteSoportaEscudos } from './utils/dote-extras-soportados';
+import { doteAdmiteExtra, opcionesDeExtraDeDote } from './utils/dote-extras-soportados';
 import {
     ContextoRequisitosSustitucion, EvaluacionRequisitosSustitucion, NivelDeSustitucion, NivelSustitucionTomado, OpcionDeSustitucion, cambiosDeLaListaDeConjuros,
     competenciasQueQuita, especialesDeSusSustituciones, multiplicarCifra, nivelDeSustitucion,
@@ -4541,13 +4541,6 @@ export class NuevoPersonajeService {
         return normalizado.sort(porNombre);
     }
 
-    private filtrarExtrasArmaduraPorSoporte(
-        dote: Dote,
-        extras: Array<{ Id: number; Nombre: string; Es_escudo?: boolean; }>
-    ): Array<{ Id: number; Nombre: string; Es_escudo?: boolean; }> {
-        return armadurasQueAdmiteLaDote(dote, extras, (item) => item.Es_escudo === true);
-    }
-
     private crearCandidatoDote(
         dote: Dote,
         pendiente: DotePendienteState,
@@ -4708,41 +4701,18 @@ export class NuevoPersonajeService {
         // Lo que se elige es algo de la criatura (sus armas naturales, sus ataques especiales, sus sortílegas).
         if (familiaDeExtraDeCriatura(dote) !== null)
             return this.normalizarCatalogoExtras(extrasDeCriaturaDeLaDote(dote, this.criaturaParaExtras(sujeto)));
-        const fuenteHabilidades = (this.estadoFlujo.ventajas.catalogoHabilidades ?? [])
-            .map((habilidad) => ({
-                Id: toNumber(habilidad?.Id_habilidad),
-                Nombre: `${habilidad?.Nombre ?? ''}`.trim(),
-            }))
-            .filter((item) => item.Id > 0 && item.Nombre.length > 0);
-
-        const normalizar = (items: DoteExtraItem[] | null | undefined): DoteExtraOpcion[] =>
-            this.normalizarCatalogoExtras(items as Array<{ Id: number; Nombre: string; }>);
-        // La API dice en `Extras_de_todo_el_catalogo` si cada tipo de extra se elige de todo el catálogo (la dote lista
-        // el comodín «Elegir» o «Cualquiera», o ninguno): ya no se busca «Elegir» por el nombre.
-        const deTodoElCatalogo = dote?.Extras_de_todo_el_catalogo;
-
-        const extras: DoteExtraOpcion[] = [];
-        // Los que lista la dote o, si no lista ninguno o es de todo el catálogo, los del catálogo.
-        const anadir = (soporta: boolean, directos: DoteExtraOpcion[], todoElCatalogo: boolean | undefined, catalogo: () => DoteExtraOpcion[]) => {
-            if (soporta)
-                extras.push(...(directos.length < 1 || todoElCatalogo === true ? catalogo() : directos));
-        };
-        const soportados = dote?.Extras_soportados;
-        const disponibles = dote?.Extras_disponibles;
-        anadir(toBoolean(soportados?.Extra_arma), normalizar(disponibles?.Armas), deTodoElCatalogo?.Armas, () => this.catalogoArmasDotes);
-        anadir(
-            doteSoportaArmaduras(dote) || doteSoportaEscudos(dote),
-            this.filtrarExtrasArmaduraPorSoporte(dote, normalizar(disponibles?.Armaduras)),
-            deTodoElCatalogo?.Armaduras,
-            () => this.filtrarExtrasArmaduraPorSoporte(dote, this.catalogoArmadurasDotes),
-        );
-        anadir(toBoolean(soportados?.Extra_escuela), normalizar(disponibles?.Escuelas), deTodoElCatalogo?.Escuelas, () => this.catalogoEscuelasDotes);
-        anadir(toBoolean(soportados?.Extra_habilidad), normalizar(disponibles?.Habilidades), deTodoElCatalogo?.Habilidades, () => fuenteHabilidades);
-        // Magic of Incarnum: «elige un chakra» (Abrir chakra) o «elige una fusión» (Moldear fusión).
-        anadir(toBoolean(soportados?.Extra_chakra), normalizar(disponibles?.Chakras), deTodoElCatalogo?.Chakras,
-            () => this.catalogoChakras.map((c) => ({ Id: c.Id, Nombre: c.Nombre })));
-        anadir(toBoolean(soportados?.Extra_fusion), normalizar(disponibles?.Fusiones), deTodoElCatalogo?.Fusiones,
-            () => this.catalogoFusiones.map((f) => ({ Id: f.Id, Nombre: f.Nombre })));
+        // Los que lista la dote o, si no lista ninguno o es de todo el catálogo, los del catálogo (`opcionesDeExtraDeDote`,
+        // la misma que el «Extra» de las dotes de una clase).
+        const extras = opcionesDeExtraDeDote(dote, {
+            armas: this.catalogoArmasDotes,
+            armaduras: this.catalogoArmadurasDotes,
+            escuelas: this.catalogoEscuelasDotes,
+            habilidades: (this.estadoFlujo.ventajas.catalogoHabilidades ?? [])
+                .map((habilidad) => ({ Id: toNumber(habilidad?.Id_habilidad), Nombre: `${habilidad?.Nombre ?? ''}`.trim() }))
+                .filter((item) => item.Id > 0 && item.Nombre.length > 0),
+            chakras: this.catalogoChakras.map((c) => ({ Id: c.Id, Nombre: c.Nombre })),
+            fusiones: this.catalogoFusiones.map((f) => ({ Id: f.Id, Nombre: f.Nombre })),
+        });
 
         // Una dote de arma que admite también un arma natural (F24): sus armas naturales, aparte (su id es de otra tabla).
         const naturales: DoteExtraOpcion[] = this.normalizarCatalogoExtras(armasNaturalesDeLaDoteDeArma(dote, this.criaturaParaExtras(sujeto)))

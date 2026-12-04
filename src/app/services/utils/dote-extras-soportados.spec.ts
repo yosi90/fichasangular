@@ -44,4 +44,14 @@ describe('opcionesDeExtraDeDote (el «Extra» de una dote que da una clase)', ()
             Extras_de_todo_el_catalogo: { ...ninguna, Chakras: false },
         })).toEqual(['Corazón']);
     });
+
+    it('con su catálogo (la creación del personaje), los chakras de todo el catálogo', () => {
+        const dote: any = {
+            Extras_soportados: { Extra_chakra: 1 }, Extras_disponibles: { ...vacias, Chakras: [{ Id: 0, Nombre: 'Elegir' }] },
+            Extras_de_todo_el_catalogo: { ...ninguna, Chakras: true },
+        };
+        const conChakras = { ...catalogos, chakras: [{ Id: 4, Nombre: 'Corazón' }, { Id: 6, Nombre: 'Manos' }] };
+        expect(opcionesDeExtraDeDote(dote, conChakras).map((opcion) => opcion.Nombre)).toEqual(['Corazón', 'Manos']);
+        expect(nombres(dote)).toEqual([]);
+    });
 });

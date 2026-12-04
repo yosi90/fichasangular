@@ -54,18 +54,21 @@ type OpcionDeExtra = { Id: number; Nombre: string; };
 /** Los catálogos de los que se elige el extra de una dote que se elige de todo un catálogo (`opcionesDeExtraDeDote`). */
 export interface CatalogosDeExtrasDeDote {
     armas: readonly OpcionDeExtra[];
-    armaduras: readonly (OpcionDeExtra & { Es_escudo: boolean; })[];
+    armaduras: readonly (OpcionDeExtra & { Es_escudo?: boolean; })[];
     escuelas: readonly OpcionDeExtra[];
     habilidades: readonly OpcionDeExtra[];
+    /** Sin ellos (el editor de clases no los carga), solo los chakras o las fusiones que lista la dote. */
+    chakras?: readonly OpcionDeExtra[];
+    fusiones?: readonly OpcionDeExtra[];
 }
 
 /**
- * Los extras que se le pueden fijar a una dote fuera de una criatura (la dote que da una clase en un nivel): por cada
- * familia que admite, los que lista (`Extras_disponibles`, sin el comodín «Elegir») o, si se elige de todo su catálogo
- * (`Extras_de_todo_el_catalogo`, o no lista ninguno), los de ese catálogo; las armaduras o los escudos, según su bandera.
- * El id es el que guarda la API (`clases_dotes.id_extra`; `ClaseDoteNivel` en `catalogos.md`) y comprueba al guardar
- * (`400 extra_de_dote_no_valido`). Los chakras y las fusiones, solo los que lista; los de criatura, ninguno (los elige la
- * criatura que los tiene).
+ * Los extras de una dote que no son de criatura, para fijárselos (la dote que da una clase en un nivel) o para elegirlos
+ * al tomarla (la creación del personaje, `resolverExtrasDisponiblesDote`): por cada familia que admite, los que lista
+ * (`Extras_disponibles`, sin el comodín «Elegir») o, si se elige de todo su catálogo (`Extras_de_todo_el_catalogo`, o no
+ * lista ninguno), los de ese catálogo; las armaduras o los escudos, según su bandera. El id es el que guarda la API
+ * (`clases_dotes.id_extra`, `personaje_dotes.id_extra`) y comprueba al guardar una clase (`400 extra_de_dote_no_valido`).
+ * Los de criatura, ninguno (los elige la criatura que los tiene). Sin repetir ids, en el orden de las familias.
  */
 export function opcionesDeExtraDeDote(
     dote: Pick<Dote, 'Extras_soportados' | 'Extras_disponibles' | 'Extras_de_todo_el_catalogo'> | null | undefined,
@@ -76,23 +79,26 @@ export function opcionesDeExtraDeDote(
     const soportados = dote.Extras_soportados;
     const disponibles = dote.Extras_disponibles;
     const deTodo = dote.Extras_de_todo_el_catalogo;
-    const propios = (items: DoteExtraItem[] | undefined): OpcionDeExtra[] => (items ?? [])
-        .map((item) => ({ Id: toInt(item?.Id), Nombre: `${item?.Nombre ?? ''}`.trim() }))
+    const propios = (items: DoteExtraItem[] | undefined) => (items ?? [])
+        .map((item) => ({ Id: toInt(item?.Id), Nombre: `${item?.Nombre ?? ''}`.trim(), Es_escudo: toBoolean(item?.Es_escudo) }))
         .filter((item) => item.Id > 0 && item.Nombre.length > 0);
     const opciones: OpcionDeExtra[] = [];
-    const anadir = (soporta: boolean, lista: OpcionDeExtra[], todoElCatalogo: boolean | undefined, catalogo: () => readonly OpcionDeExtra[]) => {
+    const anadir = (soporta: boolean, lista: readonly OpcionDeExtra[], todoElCatalogo: boolean | undefined, catalogo: () => readonly OpcionDeExtra[]) => {
         if (soporta)
             opciones.push(...(todoElCatalogo === true || lista.length < 1 ? catalogo() : lista));
     };
+    const armadurasDeLaDote = <T extends { Es_escudo?: boolean; }>(items: readonly T[]) =>
+        armadurasQueAdmiteLaDote(dote, items, (armadura) => armadura.Es_escudo === true);
     anadir(toBoolean(soportados?.Extra_arma), propios(disponibles?.Armas), deTodo?.Armas, () => catalogos.armas);
-    anadir(doteSoportaArmaduras(dote) || doteSoportaEscudos(dote), propios(disponibles?.Armaduras), deTodo?.Armaduras,
-        () => armadurasQueAdmiteLaDote(dote, catalogos.armaduras, (armadura) => armadura.Es_escudo));
+    anadir(doteSoportaArmaduras(dote) || doteSoportaEscudos(dote), armadurasDeLaDote(propios(disponibles?.Armaduras)),
+        deTodo?.Armaduras, () => armadurasDeLaDote(catalogos.armaduras));
     anadir(toBoolean(soportados?.Extra_escuela), propios(disponibles?.Escuelas), deTodo?.Escuelas, () => catalogos.escuelas);
     anadir(toBoolean(soportados?.Extra_habilidad), propios(disponibles?.Habilidades), deTodo?.Habilidades, () => catalogos.habilidades);
-    if (toBoolean(soportados?.Extra_chakra))
-        opciones.push(...propios(disponibles?.Chakras));
-    if (toBoolean(soportados?.Extra_fusion))
-        opciones.push(...propios(disponibles?.Fusiones));
+    // Magic of Incarnum: «elige un chakra» (Abrir chakra) o «elige una fusión» (Moldear fusión).
+    const chakras = propios(disponibles?.Chakras);
+    anadir(toBoolean(soportados?.Extra_chakra), chakras, deTodo?.Chakras, () => catalogos.chakras ?? chakras);
+    const fusiones = propios(disponibles?.Fusiones);
+    anadir(toBoolean(soportados?.Extra_fusion), fusiones, deTodo?.Fusiones, () => catalogos.fusiones ?? fusiones);
     const vistos = new Set<number>();
     return opciones
         .filter((opcion) => opcion.Id > 0 && !vistos.has(opcion.Id) && (vistos.add(opcion.Id), true))
