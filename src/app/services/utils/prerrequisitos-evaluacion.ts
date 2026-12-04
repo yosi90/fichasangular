@@ -305,7 +305,7 @@ export function compararSubtipo(
 }
 
 /**
- * `tipo_criatura` y `tipo_criatura_prohibido` (las clases con requisitos de criatura): si el personaje es de ese tipo, por
+ * `tipo_criatura` (dotes y clases) y `tipo_criatura_prohibido` (las clases con requisitos de criatura): si el personaje es de ese tipo, por
  * su `Id_tipo_criatura` (o `Id_tipo`) o, sin él, por su nombre. El tipo «Cualquiera» (`Tipo_criatura_comodin`) lo cumple
  * cualquiera, pedido o prohibido. Sin tipos del personaje, queda sin comprobar.
  */
@@ -314,7 +314,7 @@ export function compararTipoCriatura(
     tipos: ClaveEntidadPrerrequisito[],
     prohibido: boolean,
 ): ComparacionPrerrequisito {
-    const id = ['Id_tipo_criatura', 'id_tipo_criatura', 'Id_tipo', 'id_tipo', 'Id', 'id']
+    const id = ['Id_tipo_criatura', 'id_tipo_criatura', 'Id_tipo', 'id_tipo', 'Id', 'id', 'i']
         .map((clave) => toNumber(pedido?.[clave]))
         .find((valor) => valor > 0) ?? 0;
     const nombre = ['Tipo_criatura', 'tipo_criatura', 'Tipo', 'tipo', 'Nombre', 'nombre']

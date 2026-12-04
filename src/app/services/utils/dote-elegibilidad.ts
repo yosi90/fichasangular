@@ -9,7 +9,7 @@ import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento }
 import { extraComparable, normalizarTexto, primerEntero, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { frasePrerrequisito } from './prerrequisito-frase';
-import { ClaseConNivel, DeidadDelPersonaje, EvaluacionPrerrequisito, compararDeidad, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararTamano, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
+import { ClaseConNivel, DeidadDelPersonaje, EvaluacionPrerrequisito, compararDeidad, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 
 export type EstadoElegibilidadDote = 'eligible' | 'blocked_failed' | 'blocked_unknown';
@@ -414,23 +414,12 @@ function buildEvaluacionTamano(entry: Record<string, any>, ctx: DoteEvaluacionCo
 }
 
 function buildEvaluacionTipoCriatura(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const tipoIdReq = parseId(entry, ['Id_tipo', 'id_tipo', 'Id_tipo_criatura', 'id_tipo_criatura', 'Id', 'id', 'i']);
-    const tipoNombreReq = parseText(entry, ['Tipo', 'tipo', 'Tipo_criatura', 'tipo_criatura', 'Nombre', 'nombre']);
-    const tipoNombreReqNorm = normalizarTexto(tipoNombreReq);
-    // Su tipo y los otros con los que cuenta (la mascota: el de su progresión); vale cualquiera.
+    // Su tipo y los otros con los que cuenta (la mascota: el de su progresión); vale cualquiera. La comparación es la de
+    // las clases (`compararTipoCriatura`, con el comodín «Cualquiera»).
     const actuales = [{ id: ctx.tipoCriaturaId ?? null, nombre: ctx.tipoCriaturaNombre ?? '' }, ...(ctx.otrosTiposCriatura ?? [])]
-        .map((t) => ({ id: toInt(t.id), nombre: normalizarTexto(t.nombre ?? '') }))
-        .filter((t) => t.id > 0 || t.nombre.length > 0);
-    const evaluable = (tipoIdReq > 0 || tipoNombreReqNorm.length > 0) && actuales.length > 0;
-    const cumple = actuales.some((t) => (tipoIdReq > 0 && t.id > 0 && t.id === tipoIdReq)
-        || (tipoNombreReqNorm.length > 0 && t.nombre.length > 0 && tipoNombreReqNorm === t.nombre));
-    return {
-        grupoOpcional,
-        evaluable,
-        cumple: evaluable ? cumple : false,
-        razonUnknown: 'Prerrequisito tipo_criatura con formato no reconocido',
-    };
+        .map((t) => ({ id: toInt(t.id), nombre: t.nombre ?? '' }))
+        .filter((t) => t.id > 0 || normalizarTexto(t.nombre).length > 0);
+    return { grupoOpcional: parseOpcional(entry), ...compararTipoCriatura(entry, actuales, false) };
 }
 
 function buildEvaluacionTipoDote(
