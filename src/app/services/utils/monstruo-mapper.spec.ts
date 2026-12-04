@@ -182,6 +182,18 @@ describe("monstruo-mapper: el compañero animal, de los datos", () => {
 });
 
 describe("monstruo-mapper", () => {
+    it("lee su raza de PNJ y su avance (fase 5, tanda 3a); sin ellos, null y sin leer", () => {
+        const troll = normalizeMonstruoDetalle(createRawMonstruo({
+            Raza: { Id: 433, Nombre: "Troll", Solo_pnj: false },
+            Avance: { Segun_clase: true, Rangos_dg: [{ Desde: 7, Hasta: 12, Tamano: { Id: 6, Nombre: "Grande" } }] },
+        }), 1);
+        expect(troll.Raza).toEqual({ Id: 433, Nombre: "Troll", Solo_pnj: false });
+        expect(troll.Avance).toEqual({ Segun_clase: true, Rangos_dg: [{ Desde: 7, Hasta: 12, Tamano: { Id: 6, Nombre: "Grande" } }] });
+        const sin = normalizeMonstruoDetalle(createRawMonstruo({ Raza: null }), 1);
+        expect(sin.Raza).toBeNull();
+        expect(sin.Avance).toEqual({ Segun_clase: null, Rangos_dg: [] });
+    });
+
     it("lee la dieta de la API y deja null lo que no es una dieta", () => {
         expect(normalizeMonstruoDetalle(createRawMonstruo({ Dieta: "omnivoro" }), 1).Dieta).toBe("omnivoro");
         expect(normalizeMonstruoDetalle(createRawMonstruo({ Dieta: null }), 1).Dieta).toBeNull();

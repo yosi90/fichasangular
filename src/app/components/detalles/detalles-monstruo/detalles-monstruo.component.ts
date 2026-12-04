@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Optional, Output } from '@angular/core';
 import {
     CasillaFicha,
     DatoFicha,
@@ -17,7 +17,8 @@ import {
 } from 'src/app/components/detalles/ficha';
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
-import { MonstruoDetalle } from 'src/app/interfaces/monstruo';
+import { MonstruoAvance, MonstruoDetalle } from 'src/app/interfaces/monstruo';
+import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { UserService } from 'src/app/services/user.service';
 import { esMonstruoDerivado } from 'src/app/services/utils/monstruo-mapper';
@@ -81,7 +82,19 @@ export class DetallesMonstruoComponent {
     private monstruoData!: MonstruoDetalle;
     mostrarInfoManiobrabilidad = false;
 
-    constructor(private manualDetalleNavSvc: ManualDetalleNavigationService, private userSvc: UserService) { }
+    constructor(
+        private manualDetalleNavSvc: ManualDetalleNavigationService,
+        private userSvc: UserService,
+        @Optional() private navegacion?: NavegacionRolService,
+    ) { }
+
+    /** Su raza de PNJ (fase 5, tanda 3a), en su pestaña. */
+    abrirDetalleRaza(): void {
+        const raza = this.monstruoData?.Raza;
+        if (!raza || !this.navegacion || raza.Id <= 0)
+            return;
+        this.navegacion.abrir({ clase: 'referencia-manual', referencia: { tipo: 'raza', id: raza.Id, nombre: raza.Nombre, manualId: 0 } });
+    }
 
     @Input()
     set monstruo(value: MonstruoDetalle) {
@@ -380,6 +393,14 @@ export class DetallesMonstruoComponent {
             { etiqueta: 'Tamaño', valor: m?.Tamano?.Nombre },
             // Un animal carnívoro u omnívoro de 1 DG o más tiene licántropos (los licántropos automáticos, 2026-11-06).
             { etiqueta: 'Dieta', valor: nombreDeDieta(m?.Dieta) },
+            // Su raza de PNJ y su avance (fase 5, tanda 3a; MM, «Avance»).
+            {
+                etiqueta: 'Raza',
+                valor: m?.Raza ? `${m.Raza.Nombre}${m.Raza.Solo_pnj ? ' (solo PNJ)' : ''}` : null,
+                ayuda: m?.Raza ? 'La raza con la que se crea un personaje de este monstruo con niveles de clase' : null,
+                alPulsar: m?.Raza && this.navegacion ? () => this.abrirDetalleRaza() : undefined,
+            },
+            { etiqueta: 'Avance', valor: textoAvance(m?.Avance), ancho: 2 },
             datoAlineamiento(this.monstruoData?.Alineamiento),
             { etiqueta: 'Tesoro', valor: m?.Tesoro },
             {
@@ -505,4 +526,14 @@ export class DetallesMonstruoComponent {
         return ['Familiar', 'Companero'];
     }
 
+}
+
+/** «Según clase de personaje», los rangos de DG («7-12 DG (Grande); 13-21 DG (Enorme)») o los dos; `null` sin leer. */
+export function textoAvance(avance: MonstruoAvance | null | undefined): string | null {
+    const rangos = (avance?.Rangos_dg ?? []).map((r) => `${r.Desde}-${r.Hasta} DG${r.Tamano?.Nombre ? ` (${r.Tamano.Nombre})` : ''}`);
+    const partes = [...rangos, ...(avance?.Segun_clase ? ['según clase de personaje'] : [])];
+    if (partes.length === 0)
+        return avance?.Segun_clase === false ? 'Ninguno' : null;
+    const texto = partes.join('; ');
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
 }

@@ -65,7 +65,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 21 con la `Especial` de cada fila de `Niveles_clase` (la aptitud que la abre); `familiares` y `companeros` 18, igual;
     // `familiares_progresion` 3, con `Pg_mayores` en cada pseudoplantilla; y `clases` 27, con `Solo_lista_propia` en la
     // `Mascota` de cada aptitud (catalogos.md, «Las mascotas de los niveles de sustitución»; 2026-11-26).
-    { key: "monstruos", label: "Monstruos", schemaVersion: 21 },
+    // 24 con `Raza` (su raza de PNJ, `{ Id, Nombre, Solo_pnj }`) y `Avance` (`Segun_clase`, `Rangos_dg`): fase 5, tanda 3a.
+    { key: "monstruos", label: "Monstruos", schemaVersion: 24 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     { key: "monstruos_indice", label: "Índice de los monstruos", schemaVersion: 1 },
@@ -79,7 +80,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // `Condicion` `null` si cuentan siempre y el `Apila` de su tipo (la esquiva del svirfneblin; 2026-11-12); 31 con
     // `Cuenta_toque` y `Cuenta_desprevenido` de su tipo y su `Caracteristica` y `Cantidad_del_valor` (los sigilos de poder).
     // 32 con `Tope_dg` en cada bonificador (krau), `Cifra_ficha` en su `Objetivo` y `Campo_ficha` en su tipo.
-    { key: "razas", label: "Razas", schemaVersion: 32 },
+    // 38 con `Solo_pnj` y `Monstruo` (`{ Id, Nombre }`): la raza de PNJ de un monstruo (fase 5, tanda 3a).
+    { key: "razas", label: "Razas", schemaVersion: 38 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 2 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).

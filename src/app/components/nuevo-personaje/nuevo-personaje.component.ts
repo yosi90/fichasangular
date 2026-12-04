@@ -160,7 +160,7 @@ import {
     ContextoEdad, MOTIVO_PJ_SIN_CLASE, nombreEdadEnFrase, OpcionCategoriaEdad, OpcionPasoEdad, opcionesEdad, pasoEdadInicial,
     puedeQuedarseSinClases, rangoEdadPaso, razaConEdad, razaPorEdades, textoRangoEdad
 } from 'src/app/services/utils/razas-por-edades';
-import { esPnj, TipoPersonaje, tituloNuevoPersonaje } from 'src/app/services/utils/tipo-personaje';
+import { esPnj, motivoRazaSoloPnj, TipoPersonaje, tituloNuevoPersonaje } from 'src/app/services/utils/tipo-personaje';
 import { codigoDeError, mensajeDeError } from 'src/app/services/utils/error-api';
 import { PasoEdadRaza } from 'src/app/interfaces/raza';
 import { normalizarTexto, primerEntero, toInt, toNumber, toPositiveInt } from 'src/app/services/utils/normalizacion';
@@ -1189,7 +1189,7 @@ export class NuevoPersonajeComponent {
 
     /** La raza que elige el botón del pie: en una raza por edades, la resuelta a un paso que puede elegir. */
     get razaParaElegir(): Raza | null {
-        if (!this.razaMirada)
+        if (!this.razaMirada || motivoRazaSoloPnj(this.razaMirada, this.tipoPersonajeCreacion))
             return null;
         if (!this.razaMiradaPorEdades)
             return this.razaMirada;
@@ -1256,6 +1256,9 @@ export class NuevoPersonajeComponent {
     get notaPieRaza(): { texto: string; aviso: boolean; } {
         if (!this.razaMirada)
             return { texto: 'Pulsa una raza para verla a la derecha antes de elegirla.', aviso: false };
+        const soloPnj = motivoRazaSoloPnj(this.razaMirada, this.tipoPersonajeCreacion);
+        if (soloPnj)
+            return { texto: soloPnj, aviso: true };
         if (this.razaMiradaPorEdades) {
             if (this.errorRazaAEdad)
                 return { texto: this.errorRazaAEdad, aviso: true };

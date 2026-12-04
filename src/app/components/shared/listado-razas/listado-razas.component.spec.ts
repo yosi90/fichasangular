@@ -62,6 +62,20 @@ describe('ListadoRazasComponent', () => {
         expect(componente.hayFiltros).toBeTrue();
     });
 
+    it('en la creación de un PJ no ofrece las razas solo de PNJ; en la de un PNJ, sí (fase 5, tanda 3a)', () => {
+        const componente = crear();
+        componente.razas = [{ Id: 1, Nombre: 'Locathah', Oficial: true, Manual: '' } as any,
+            { Id: 2, Nombre: 'Saga marina', Oficial: true, Manual: '', Solo_pnj: true } as any];
+
+        componente.ocultarSoloPnj = true;
+        componente.filtroRazas();
+        expect(componente.razasDS.data.map((r) => r.Nombre)).toEqual(['Locathah']);
+
+        componente.ocultarSoloPnj = false;
+        componente.filtroRazas();
+        expect(componente.razasDS.data.map((r) => r.Nombre)).toEqual(['Locathah', 'Saga marina']);
+    });
+
     it('cargar pasa a error si la lectura falla y vuelve a leer con «Reintentar»', () => {
         const getRazas = jasmine.createSpy('getRazas').and.returnValues(throwError(() => new Error('caída')), of([{ Id: 1, Nombre: 'Elfo', Oficial: true }]));
         const componente = new ListadoRazasComponent({ detectChanges: () => undefined } as any, { getRazas } as any);

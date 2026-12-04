@@ -7184,6 +7184,19 @@ describe('NuevoPersonajeComponent', () => {
             expect(component.puedeCambiarTipoPersonaje).toBeFalse();
         });
 
+        it('una raza solo de PNJ no la elige un PJ (el pie dice por qué); un PNJ, sí (fase 5, tanda 3a)', () => {
+            const saga: Raza = { ...crearRazaMock(), Nombre: 'Saga marina', Solo_pnj: true, Monstruo: { Id: 4299, Nombre: 'Saga marina' } };
+            component.elegirTipoPersonaje('pj');
+            component.mirarRaza(saga);
+            expect(component.razaParaElegir).toBeNull();
+            expect(component.notaPieRaza.aviso).toBeTrue();
+            expect(component.notaPieRaza.texto).toContain('raza de PNJ');
+
+            component.cambiarTipoPersonaje();
+            expect(component.razaParaElegir).toBe(saga);
+            expect(component.notaPieRaza.aviso).toBeFalse();
+        });
+
         it('mirar una raza por edades pide la raza a esa edad y el botón dice la edad', async () => {
             component.elegirTipoPersonaje('pj');
             component.mirarRaza(razaPorEdades());

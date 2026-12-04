@@ -50,7 +50,10 @@
             <ng-container matColumnDef="Ajuste_nivel">
                 <th mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Ordenar por ajuste de nivel">Ajuste</th>
                 <td mat-cell *matCellDef="let raza">
-                    <span *ngIf="raza.Ajuste_nivel > 0"><span class="solo-lectores">Ajuste de nivel </span>+{{raza.Ajuste_nivel}}</span>
+                    <span *ngIf="raza.Solo_pnj; else ajusteNumerico">Solo PNJ</span>
+                    <ng-template #ajusteNumerico>
+                        <span *ngIf="raza.Ajuste_nivel > 0"><span class="solo-lectores">Ajuste de nivel </span>+{{raza.Ajuste_nivel}}</span>
+                    </ng-template>
                 </td>
             </ng-container>
             <ng-container matColumnDef="Dgs_adicionales">

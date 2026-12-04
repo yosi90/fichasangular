@@ -39,6 +39,8 @@ export class ListadoRazasComponent implements OnDestroy, ListadoBuscable {
     @Input() vistaPrevia = false;
     /** La raza cuya vista previa está abierta: su fila se marca. */
     @Input() razaAbiertaId: number | null = null;
+    /** En la creación de un PJ: sin las razas solo de PNJ (`Solo_pnj`), que no puede tomar (`400 raza_solo_pnj`). */
+    @Input() ocultarSoloPnj = false;
     private vistaInicializada = false;
     private catalogosSub?: Subscription;
 
@@ -102,6 +104,7 @@ export class ListadoRazasComponent implements OnDestroy, ListadoBuscable {
                 && (texto === '' || this.coincideConTexto(raza, texto))
                 && (this.defaultManual == 'Cualquiera' || `${raza.Manual ?? ''}`.includes(this.defaultManual))
                 && (homebrew || this.esOficialParaFiltro(raza))
+                && !(this.ocultarSoloPnj && raza.Solo_pnj === true)
             )
             .sort((a, b) => {
                 const nombreA = normalizarTexto(a?.Nombre ?? '', true);

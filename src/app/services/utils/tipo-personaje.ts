@@ -19,6 +19,16 @@ export function esPnj(tipo: TipoPersonaje | null | undefined): boolean {
     return tipo === 'pnj';
 }
 
+/**
+ * Por qué un PJ no puede tomar la raza si es solo de PNJ (`Solo_pnj`: la raza de un monstruo sin ajuste de nivel; fase 5,
+ * tanda 3a), o `null`. Sin tipo, es un PJ. La API: `400 raza_solo_pnj`.
+ */
+export function motivoRazaSoloPnj(raza: { Solo_pnj?: boolean; } | null | undefined, tipo: TipoPersonaje | null | undefined): string | null {
+    return raza?.Solo_pnj === true && !esPnj(tipo)
+        ? 'Es una raza de PNJ (su monstruo no tiene ajuste de nivel): un personaje jugador no la puede tomar; créalo como PNJ.'
+        : null;
+}
+
 /** «Personaje jugador» o «PNJ». */
 export function nombreTipoPersonaje(tipo: TipoPersonaje | null | undefined): string {
     return esPnj(tipo) ? 'PNJ' : 'Personaje jugador';

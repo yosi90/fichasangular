@@ -7,7 +7,8 @@ import { MonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { RacialDetalle } from 'src/app/interfaces/racial';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { UserService } from 'src/app/services/user.service';
-import { DetallesMonstruoComponent } from './detalles-monstruo.component';
+import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
+import { DetallesMonstruoComponent, textoAvance } from './detalles-monstruo.component';
 import { lectorFicha, limpio } from 'src/testing/ficha-detalle';
 
 function crearMonstruoMock(partial?: Partial<MonstruoDetalle>): MonstruoDetalle {
@@ -100,8 +101,10 @@ describe('DetallesMonstruoComponent', () => {
     };
 
     let usuario: { can: jasmine.Spy };
+    let navegacion: { abrir: jasmine.Spy };
 
     beforeEach(async () => {
+        navegacion = { abrir: jasmine.createSpy('abrir') };
         manualNavSpy = jasmine.createSpyObj<ManualDetalleNavigationService>('ManualDetalleNavigationService', ['abrirDetalleManual']);
         usuario = { can: jasmine.createSpy('can').and.returnValue(false) };
 
@@ -110,6 +113,7 @@ describe('DetallesMonstruoComponent', () => {
             providers: [
                 { provide: ManualDetalleNavigationService, useValue: manualNavSpy },
                 { provide: UserService, useValue: usuario },
+                { provide: NavegacionRolService, useValue: navegacion },
             ],
             schemas: [NO_ERRORS_SCHEMA],
         }).compileComponents();
@@ -117,6 +121,30 @@ describe('DetallesMonstruoComponent', () => {
         fixture = TestBed.createComponent(DetallesMonstruoComponent);
         component = fixture.componentInstance;
         component.monstruo = crearMonstruoMock();
+    });
+
+    it('enlaza su raza de PNJ y dice su avance (fase 5, tanda 3a)', () => {
+        component.monstruo = {
+            ...crearMonstruoMock(), Raza: { Id: 500, Nombre: 'Saga marina', Solo_pnj: true },
+            Avance: { Segun_clase: true, Rangos_dg: [] },
+        } as MonstruoDetalle;
+        fixture.detectChanges();
+        expect(valor('Avance')).toBe('Según clase de personaje');
+        enlace('Saga marina (solo PNJ)').click();
+        expect(navegacion.abrir).toHaveBeenCalledWith({
+            clase: 'referencia-manual', referencia: { tipo: 'raza', id: 500, nombre: 'Saga marina', manualId: 0 },
+        });
+    });
+
+    it('el texto del avance: los rangos con su tamaño, según clase o ninguno', () => {
+        expect(textoAvance({ Segun_clase: false, Rangos_dg: [
+            { Desde: 7, Hasta: 12, Tamano: { Id: 6, Nombre: 'Grande' } }, { Desde: 13, Hasta: 21, Tamano: { Id: 7, Nombre: 'Enorme' } }] }))
+            .toBe('7-12 DG (Grande); 13-21 DG (Enorme)');
+        expect(textoAvance({ Segun_clase: true, Rangos_dg: [{ Desde: 3, Hasta: 5, Tamano: { Id: 4, Nombre: 'Mediano' } }] }))
+            .toBe('3-5 DG (Mediano); según clase de personaje');
+        expect(textoAvance({ Segun_clase: false, Rangos_dg: [] })).toBe('Ninguno');
+        expect(textoAvance({ Segun_clase: null, Rangos_dg: [] })).toBeNull();
+        expect(textoAvance(undefined)).toBeNull();
     });
 
     it('emite eventos de navegación principales', () => {

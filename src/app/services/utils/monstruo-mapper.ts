@@ -22,6 +22,7 @@ import {
     MonstruoAlineamientoBasicoRef,
     MonstruoAlineamientosRequeridos,
     MonstruoAtaque,
+    MonstruoAvance,
     MonstruoCaracteristicas,
     MonstruoDadosGolpe,
     MonstruoDefensa,
@@ -31,6 +32,7 @@ import {
     MonstruoIndice,
     MonstruoNivelClase,
     MonstruoPersonajesRelacionados,
+    MonstruoRazaRef,
     MonstruoSalvaciones,
     MonstruoSortilega,
     MonstruoSubtipoRef,
@@ -348,6 +350,8 @@ function normalizeMonstruoBase(raw: any, depth: number): MonstruoDetalle {
         Companero: toBoolean(raw?.Companero),
         Oficial: toBoolean(raw?.Oficial),
         Dieta: leerDieta(raw?.Dieta),
+        Raza: leerRaza(raw?.Raza),
+        Avance: leerAvance(raw?.Avance),
         Idiomas: normalizeIdiomaArray(raw?.Idiomas),
         Alineamientos_requeridos: normalizeAlineamientosRequeridos(raw?.Alineamientos_requeridos),
         Sortilegas: toArray(raw?.Sortilegas).map((item) => normalizeSortilega(item)),
@@ -562,6 +566,25 @@ export function normalizeCompaneroMonstruoDetalleArray(raw: any, depth = 1): Com
     return toArray(raw)
         .map((item) => normalizeCompaneroMonstruoDetalle(item, depth))
         .filter((item) => item.Id_companero > 0);
+}
+
+/** La raza de PNJ del monstruo (fase 5, tanda 3a); sin ella, `null`. */
+function leerRaza(raw: any): MonstruoRazaRef | null {
+    const id = toNumber(raw?.Id);
+    return id > 0 ? { Id: id, Nombre: toText(raw?.Nombre).trim(), Solo_pnj: toBoolean(raw?.Solo_pnj) } : null;
+}
+
+/** Su avance; sin leer (la caché no lo trae), `Segun_clase` `null` y sin rangos. */
+function leerAvance(raw: any): MonstruoAvance {
+    const segun = raw?.Segun_clase;
+    return {
+        Segun_clase: segun === null || segun === undefined ? null : toBoolean(segun),
+        Rangos_dg: toArray(raw?.Rangos_dg).map((rango: any) => ({
+            Desde: toNumber(rango?.Desde),
+            Hasta: toNumber(rango?.Hasta),
+            Tamano: idNombre(rango?.Tamano, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
+        })),
+    };
 }
 
 /** La dieta, si es una de las que da la API; si no, `null` (sin decir). */

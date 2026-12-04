@@ -26,7 +26,7 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
 
     it('incluye el índice ligero de los monstruos y la versión de la caché de su detalle (la del backend)', () => {
         expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'monstruos_indice')).toEqual({ key: 'monstruos_indice', label: 'Índice de los monstruos', schemaVersion: 1 });
-        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'monstruos')?.schemaVersion).toBe(21);
+        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'monstruos')?.schemaVersion).toBe(24);
     });
 
     it('lleva las versiones de las mascotas de los niveles de sustitución (las del backend, tanda 1b)', () => {
@@ -37,5 +37,10 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
     it('lleva las versiones de clases (los requisitos de criatura) y dotes (la tanda 3 de Magic of Incarnum), las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
         expect([version('clases'), version('dotes')]).toEqual([33, 21]);
+    });
+
+    it('lleva las versiones de razas y monstruos con la raza de PNJ de un monstruo (fase 5, tanda 3a), las del backend', () => {
+        const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
+        expect([version('razas'), version('monstruos')]).toEqual([38, 24]);
     });
 });

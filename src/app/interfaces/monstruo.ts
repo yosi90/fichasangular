@@ -234,6 +234,13 @@ export interface MonstruoDetalle {
      * u omnívoro»; 2026-11-06). `null` sin decir; los familiares y compañeros no la traen.
      */
     Dieta?: MonstruoDieta | null;
+    /**
+     * Su raza de PNJ (fase 5, tanda 3a; catalogos.md, «La raza de PNJ de un monstruo»): la que usa un PNJ con niveles de
+     * clase de este monstruo. `null` si no tiene; los familiares y compañeros no la traen.
+     */
+    Raza?: MonstruoRazaRef | null;
+    /** Su avance (MM, «Avance»); los familiares y compañeros no lo traen. */
+    Avance?: MonstruoAvance;
     Idiomas: IdiomaDetalle[];
     Alineamientos_requeridos: MonstruoAlineamientosRequeridos;
     Sortilegas: MonstruoSortilega[];
@@ -546,4 +553,20 @@ export interface LicantroposDelMonstruo {
 
 /** La dieta de un monstruo (`monstruos.dieta`). */
 export type MonstruoDieta = 'carnivoro' | 'omnivoro' | 'herbivoro';
+
+/** La raza de PNJ de un monstruo; `Solo_pnj`, un PJ no la toma. */
+export interface MonstruoRazaRef {
+    Id: number;
+    Nombre: string;
+    Solo_pnj: boolean;
+}
+
+/**
+ * El avance de un monstruo: `Segun_clase` `true` si avanza «según clase de personaje», `false` si no y `null` si aún no se
+ * ha leído del libro; `Rangos_dg`, los rangos de DG con su tamaño («7-12 DG (Grande)»).
+ */
+export interface MonstruoAvance {
+    Segun_clase: boolean | null;
+    Rangos_dg: { Desde: number; Hasta: number; Tamano: Id_nombre; }[];
+}
 export const DIETAS_MONSTRUO: readonly MonstruoDieta[] = ['carnivoro', 'omnivoro', 'herbivoro'];

@@ -26,8 +26,8 @@
                                     <div class="source-grid">
                                         <mat-form-field appearance="fill" class="name-field">
                                             <mat-label>Nombre</mat-label>
-                                            <input matInput formControlName="nombre" maxlength="30" />
-                                            <mat-error *ngIf="form.controls.nombre.invalid">Nombre obligatorio entre 3 y 30 caracteres.</mat-error>
+                                            <input matInput formControlName="nombre" maxlength="50" />
+                                            <mat-error *ngIf="form.controls.nombre.invalid">Nombre obligatorio entre 3 y 50 caracteres.</mat-error>
                                         </mat-form-field>
 
                                         <app-catalogo-buscador class="manual-field"
