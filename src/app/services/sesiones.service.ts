@@ -331,7 +331,6 @@ export class SesionesService {
         };
     }
 
-    /** Adquirir una plantilla (fase 7): queda en la sesión de juego abierta; el máster, con el aviso de lo que se salta. */
     /**
      * El nivel de dragón (dragones, tanda 6; contrato: `personajes.md`, «El avance de edad»): su próximo nivel pasa al paso
      * siguiente de su edad en lugar de subir una clase. Queda en la sesión de juego abierta; el PNJ, con el aviso de lo que
@@ -354,6 +353,7 @@ export class SesionesService {
         };
     }
 
+    /** Adquirir una plantilla (fase 7): queda en la sesión de juego abierta; el máster, con el aviso de lo que se salta. */
     async adquirirPlantilla(idPersonaje: number, cuerpo: AdquirirPlantillaDto): Promise<RespuestaPlantilla> {
         const id = toInt(idPersonaje);
         if (id <= 0)

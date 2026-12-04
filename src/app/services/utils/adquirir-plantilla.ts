@@ -251,11 +251,38 @@ export function filaDeLosPx(experiencia: ExperienciaPersonaje | null | undefined
     };
 }
 
-/** «30', volar 150'»: sus velocidades, para «Lo que cambia» (la plantilla y el nivel de dragón). */
-export function velocidades(pj: Personaje): string {
+/** «30', volar 150'»: sus velocidades, para «Lo que cambia». */
+function velocidades(pj: Personaje): string {
     const partes: Array<[string, number]> = [['', toInt(pj?.Correr)], ['nadar', toInt(pj?.Nadar)], ['volar', toInt(pj?.Volar)],
         ['trepar', toInt(pj?.Trepar)], ['excavar', toInt(pj?.Excavar)]];
     return partes.filter(([, v]) => v > 0).map(([k, v]) => k ? `${k} ${v}'` : `${v}'`).join(', ') || '—';
+}
+
+/**
+ * Las filas de «Lo que cambia» de los PG y del combate al ganar DG de una vez (la plantilla y el nivel de dragón): los PG
+ * (los de sus DG nuevos, con sus `tiradas`, y el cambio en los de antes), el ataque base, la armadura natural y las
+ * velocidades, cada una si cambia.
+ */
+export function filasDePgYCombate(antes: Personaje, despues: Personaje, pg: PgPlantilla | null, tiradas: number[],
+    porque: string): CambioPlantilla[] {
+    const filas: CambioPlantilla[] = [];
+    const dgs = tiradas.length;
+    if (pg) {
+        const partes = [
+            dgs ? `${dgs === 1 ? 'DG nuevo (tirada' : `${dgs} DG nuevos (tiradas`} ${tiradas.join(', ')}): +${pg.nuevos}` : '',
+            pg.cambio ? `${pg.cambio > 0 ? '+' : ''}${pg.cambio} en los DG de antes${pg.exacto ? '' : ' (aproximado: faltan tiradas de antes)'}` : '',
+        ].filter(Boolean);
+        filas.push({ que: 'Puntos de golpe', antes: `${toInt(antes?.Vida)}`, ahora: `${pg.total}`, porque: partes.join('; ') || 'Sin cambios' });
+    }
+    const texto = (a: string, d: string, que: string) => {
+        if (normalizarTexto(a) !== normalizarTexto(d))
+            filas.push({ que, antes: a || '—', ahora: d || '—', porque });
+    };
+    texto(`${antes?.Ataque_base ?? ''}`.trim(), `${despues?.Ataque_base ?? ''}`.trim(), 'Ataque base');
+    if (toInt(antes?.Armadura_natural) !== toInt(despues?.Armadura_natural))
+        filas.push({ que: 'Armadura natural', antes: `${toInt(antes?.Armadura_natural)}`, ahora: `${toInt(despues?.Armadura_natural)}`, porque });
+    texto(velocidades(antes), velocidades(despues), 'Velocidades');
+    return filas;
 }
 
 /**
@@ -284,17 +311,7 @@ export function cambiosDeLaPlantilla(e: EntradaCambiosPlantilla): CambioPlantill
     filas.push(...filasDelTipo(e.antes, e.despues, porPlantilla));
     texto(`${e.antes?.Alineamiento ?? ''}`, `${e.despues?.Alineamiento ?? ''}`, 'Alineamiento', `${nombre} fija su alineamiento`);
     filas.push(...filasDeCaracteristicas(e.antes, e.despues, porPlantilla));
-    if (e.pg) {
-        const partes = [
-            dgs ? `${dgs} DG nuevos (tiradas ${e.tiradas.join(', ')}): +${e.pg.nuevos}` : '',
-            e.pg.cambio ? `${e.pg.cambio > 0 ? '+' : ''}${e.pg.cambio} en los DG de antes${e.pg.exacto ? '' : ' (aproximado: faltan tiradas de antes)'}` : '',
-        ].filter(Boolean);
-        filas.push({ que: 'Puntos de golpe', antes: `${toInt(e.antes?.Vida)}`, ahora: `${e.pg.total}`, porque: partes.join('; ') || 'Sin cambios' });
-    }
-    texto(`${e.antes?.Ataque_base ?? ''}`.trim(), `${e.despues?.Ataque_base ?? ''}`.trim(), 'Ataque base');
-    if (toInt(e.antes?.Armadura_natural) !== toInt(e.despues?.Armadura_natural))
-        filas.push({ que: 'Armadura natural', antes: `${toInt(e.antes?.Armadura_natural)}`, ahora: `${toInt(e.despues?.Armadura_natural)}`, porque: porPlantilla });
-    texto(velocidades(e.antes), velocidades(e.despues), 'Velocidades');
+    filas.push(...filasDePgYCombate(e.antes, e.despues, e.pg, e.tiradas, porPlantilla));
     const nuevas = nombresNuevos(nombresDeDotes(e.antes), nombresDeDotes(e.despues));
     if (nuevas.length)
         filas.push({ que: 'Dotes', antes: '—', ahora: nuevas.join(', '), porque: porPlantilla });

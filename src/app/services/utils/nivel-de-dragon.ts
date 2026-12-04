@@ -1,7 +1,7 @@
 import { CategoriaEdadPersonaje, NivelDeDragonPersonaje, Personaje } from 'src/app/interfaces/personaje';
 import { ExperienciaPersonaje } from 'src/app/interfaces/sesiones';
 import {
-    CambioPlantilla, filasDeCaracteristicas, filasDeRasgosRaciales, nombresDeDotes, nombresNuevos, PgPlantilla, velocidades,
+    CambioPlantilla, filasDeCaracteristicas, filasDePgYCombate, filasDeRasgosRaciales, nombresDeDotes, nombresNuevos, PgPlantilla,
 } from './adquirir-plantilla';
 import { textoConSigno } from './equipo-texto';
 import { normalizarTexto, toInt } from './normalizacion';
@@ -64,17 +64,7 @@ export function cambiosDelNivelDeDragon(e: EntradaCambiosNivelDeDragon): CambioP
     texto(categoria(e.antes), categoria(e.despues), 'Edad');
     texto(`${e.antes?.Raza?.Tamano?.Nombre ?? ''}`, `${e.despues?.Raza?.Tamano?.Nombre ?? ''}`, 'Tamaño');
     filas.push(...filasDeCaracteristicas(e.antes, e.despues, porque));
-    if (e.pg) {
-        const partes = [
-            dgs ? `${dgs === 1 ? 'DG nuevo (tirada' : `${dgs} DG nuevos (tiradas`} ${e.tiradas.join(', ')}): +${e.pg.nuevos}` : '',
-            e.pg.cambio ? `${e.pg.cambio > 0 ? '+' : ''}${e.pg.cambio} en los DG de antes${e.pg.exacto ? '' : ' (aproximado: faltan tiradas de antes)'}` : '',
-        ].filter(Boolean);
-        filas.push({ que: 'Puntos de golpe', antes: `${toInt(e.antes?.Vida)}`, ahora: `${e.pg.total}`, porque: partes.join('; ') || 'Sin cambios' });
-    }
-    texto(`${e.antes?.Ataque_base ?? ''}`.trim(), `${e.despues?.Ataque_base ?? ''}`.trim(), 'Ataque base');
-    if (toInt(e.antes?.Armadura_natural) !== toInt(e.despues?.Armadura_natural))
-        filas.push({ que: 'Armadura natural', antes: `${toInt(e.antes?.Armadura_natural)}`, ahora: `${toInt(e.despues?.Armadura_natural)}`, porque });
-    texto(velocidades(e.antes), velocidades(e.despues), 'Velocidades');
+    filas.push(...filasDePgYCombate(e.antes, e.despues, e.pg, e.tiradas, porque));
     filas.push(...filasDeRasgosRaciales(e.antes, e.despues, porque));
     const nuevas = nombresNuevos(nombresDeDotes(e.antes), nombresDeDotes(e.despues));
     if (nuevas.length)
