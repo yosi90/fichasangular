@@ -3,7 +3,7 @@ import { Alineamiento } from "./alineamiento";
 import { Comodin } from "./comodin";
 import { Dote } from "./dote";
 import { ManualReferencia } from "./manual";
-import { ClaseHabilidadPorAlineamiento, ClaseMoldeado } from "./incarnum";
+import { ClaseHabilidadPorAlineamiento, ClaseMoldeado, SustitucionMoldeado } from "./incarnum";
 
 export interface ClaseTipoDado {
     Id: number;
@@ -324,6 +324,8 @@ export interface SustitucionNivel {
     Dotes: ClaseDoteNivel[];
     Quita: SustitucionQuita[];
     Conjuros: SustitucionConjuro[];
+    /** El moldeado que da a una clase que no moldea (el monje skarn de 10.º); `null` si no da. */
+    Moldeado: SustitucionMoldeado | null;
 }
 
 /** Un juego de niveles de sustitución de una clase (`SustitucionDetalle`, `ClaseDetalle.Sustituciones`). */

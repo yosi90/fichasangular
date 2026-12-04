@@ -192,7 +192,7 @@
             <tbody>
                 <tr *ngFor="let nivel of juego.niveles">
                     <td>{{nivel.nivel}}</td>
-                    <td>{{nivel.gana || '—'}}<div class="ficha-nota" *ngIf="nivel.descripcion">{{nivel.descripcion}}</div></td>
+                    <td>{{nivel.gana || '—'}}<div class="ficha-nota" *ngIf="nivel.moldeado">{{nivel.moldeado}}</div><div class="ficha-nota" *ngIf="nivel.descripcion">{{nivel.descripcion}}</div></td>
                     <td>{{nivel.enLugarDe || '—'}}</td>
                 </tr>
             </tbody>

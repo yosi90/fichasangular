@@ -14,7 +14,9 @@ import {
     incarnumParaPrerrequisitos,
     validarFormacionIncarnum,
 } from './incarnum';
-import { normalizarCapacidadEsencia, normalizarClaseMoldeado, normalizarDoteIncarnum, normalizarEsenciaRasgo, normalizarFusion } from './incarnum-mapper';
+import {
+    normalizarCapacidadEsencia, normalizarClaseMoldeado, normalizarDoteIncarnum, normalizarEsenciaRasgo, normalizarFusion, normalizarSustitucionMoldeado,
+} from './incarnum-mapper';
 
 const TABLA = [
     { Capacidad: 1, Incremento_cada: null, Nivel_maximo: 5, Nivel_minimo: 1 },
@@ -272,6 +274,88 @@ describe('incarnum (reglas de la creación)', () => {
                 { idFusion: 283, idClase: 405, idChakra: 35, idChakraVinculo: 35, esencia: 0 },
                 { idFusion: 284, idChakra: 34, idChakraVinculo: 34, esencia: 0 },
             ]), conMoldear, fusiones, neutralBueno)?.code).toBe('demasiados_vinculos');
+        });
+
+        it('Chakra doble (MoI pág. 38): dos fusiones moldeadas y vinculadas en el chakra, cada una con su vínculo', () => {
+            const otrasSandalias = normalizarFusion(fusionApi({ Id: 285, Nombre: 'Sandalias de las nubes', Descriptores: [], Chakras: [
+                { Id: 35, Nombre: 'Pies', Ocupa: true, Vinculo: true },
+            ] }));
+            const todas = [...fusiones, otrasSandalias];
+            const doble = dote(1110, 'Chakra doble', { Fusiones_en_chakra: 2 }, {
+                Extras_soportados: { Extra_arma: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0, Extra_chakra: 1 },
+                Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [], Chakras: [{ Id: 35, Nombre: 'Pies' }] },
+            } as Partial<Dote>);
+            const dos = formacion([
+                { idFusion: 283, idClase: 405, idChakra: 35, esencia: 0 },
+                { idFusion: 285, idClase: 405, idChakra: 35, esencia: 0 },
+            ]);
+            const sinDote = calcularIncarnumBorrador(entrada({ fusiones: todas }))!;
+            expect(validarFormacionIncarnum(dos, sinDote, todas, neutralBueno)?.code).toBe('chakra_ocupado');
+            const conDote = calcularIncarnumBorrador(entrada({ fusiones: todas, dotes: [{ dote: doble, idExtra: 35 }] }))!;
+            expect(conDote.chakrasDobles).toEqual([{ chakra: jasmine.objectContaining({ id: 35 }), dote: { id: 1110, nombre: 'Chakra doble' }, fusiones: 2 }]);
+            expect(validarFormacionIncarnum(dos, conDote, todas, neutralBueno)).toBeNull();
+            // Cada vínculo gasta uno: el encarnado 5 tiene uno.
+            const vinculadas = formacion(dos.fusiones.map((f) => ({ ...f, idChakraVinculo: 35 })));
+            expect(validarFormacionIncarnum(vinculadas, conDote, todas, neutralBueno)?.code).toBe('demasiados_vinculos');
+        });
+
+        it('el doble vínculo del totemista 11 (MoI pág. 30): el tótem y su chakra a la vez, gastando dos vínculos', () => {
+            const sandaliasTotem = normalizarFusion(fusionApi({ Id: 283, Nombre: 'Sandalias cerúleas', Descriptores: [], Clases: [{ Id: 407, Nombre: 'Totemista' }], Chakras: [
+                { Id: 35, Nombre: 'Pies', Ocupa: true, Vinculo: true }, { Id: 44, Nombre: 'Tótem', Ocupa: false, Vinculo: true },
+            ] }));
+            const totemista = (nivelDoble: number) => ({ Id: 407, Nombre: 'Totemista', Moldeado: normalizarClaseMoldeado({
+                ...moldeadoEncarnadoApi(),
+                Niveles: [{ Nivel: 1, Fusiones: 4, Esencia: 5, Vinculos: 2 }],
+                Chakras: [{ Id: 35, Nombre: 'Pies', Nivel: 1 }, { Id: 44, Nombre: 'Tótem', Nivel: 1 }],
+                Capacidad: [{ Nivel: 1, Bonificador: 2, Chakra: { Id: 44, Nombre: 'Tótem' } }],
+                Nivel_moldeador_chakras: [{ Nivel: 6, Bonificador: 1, Chakra: { Id: 44, Nombre: 'Tótem' } }],
+                Doble_vinculo: [{ Nivel: nivelDoble, Chakra: { Id: 44, Nombre: 'Tótem' } }],
+            }) } as Clase);
+            const bloqueDe = (nivelDoble: number) => calcularIncarnumBorrador(entrada({
+                clases: [{ clase: totemista(nivelDoble), nombre: 'Totemista', nivel: 11 }], nivelPersonaje: 11, fusiones: [sandaliasTotem],
+            }))!;
+            const doble = formacion([{ idFusion: 283, idClase: 407, idChakra: 35, idChakraVinculo: 44, idChakraSegundoVinculo: 35, esencia: 0 }]);
+            const once = bloqueDe(11);
+            expect(once.clases[0].chakrasDobleVinculo.map((c) => c.id)).toEqual([44]);
+            expect(validarFormacionIncarnum(doble, once, [sandaliasTotem], neutralBueno)).toBeNull();
+            // La capacidad y el nivel de moldeador, los mejores de los dos (los del tótem).
+            const formada = calcularIncarnumBorrador(entrada({
+                clases: [{ clase: totemista(11), nombre: 'Totemista', nivel: 11 }], nivelPersonaje: 11, fusiones: [sandaliasTotem], formacion: doble,
+            }))!.formacion!.fusiones[0];
+            expect([formada.vinculo?.id, formada.segundoVinculo?.id, formada.capacidad, formada.nivelMoldeador]).toEqual([44, 35, once.capacidad.basica + 2, 12]);
+            // Sin el doble vínculo a su nivel, o con otro par, no.
+            const fallo = (f: FormacionIncarnumDto, b: PersonajeIncarnum) => validarFormacionIncarnum(f, b, [sandaliasTotem], neutralBueno);
+            expect([fallo(doble, bloqueDe(12))?.code, fallo(doble, bloqueDe(12))?.field]).toEqual(['vinculo_no_valido', 'incarnum.fusiones[0].idChakraSegundoVinculo']);
+            expect(fallo(formacion([{ ...doble.fusiones[0], idChakraSegundoVinculo: 44 }]), once)?.code).toBe('vinculo_no_valido');
+            // Gasta dos vínculos.
+            const unVinculo = { ...once, clases: [{ ...once.clases[0], vinculos: 1 }] };
+            expect(fallo(doble, unVinculo)?.code).toBe('demasiados_vinculos');
+        });
+
+        it('el moldeado de un nivel de sustitución (el monje skarn 10): la lista del nacido del alma y sus chakras', () => {
+            const brazalesDelAlma = normalizarFusion(fusionApi({ Id: 291, Nombre: 'Brazales del alma', Descriptores: [], Clases: [{ Id: 406, Nombre: 'Nacido del alma' }],
+                Chakras: [{ Id: 37, Nombre: 'Brazos', Ocupa: true, Vinculo: true }] }));
+            const moldeado = normalizarSustitucionMoldeado({
+                Lista: { Id: 406, Nombre: 'Nacido del alma' }, Divisor_nivel_moldeador: 2, Caracteristica_cd: { Id: 5, Nombre: 'Sabiduría' },
+                Caracteristica_fusiones: { Id: 3, Nombre: 'Constitución' }, Limitado_por_alineamiento: false, Fusiones: 1, Esencia: 0, Vinculos: 1,
+                Chakras: [{ Id: 37, Nombre: 'Brazos' }],
+            })!;
+            const brazalesEncarnado = { ...brazales, Clases: [{ Id: 405, Nombre: 'Encarnado' }] };
+            const monje = { Id: 10, Nombre: 'Monje', Moldeado: null } as unknown as Clase;
+            const bloque = calcularIncarnumBorrador(entrada({
+                clases: [{ clase: monje, nombre: 'Monje', nivel: 10, moldeadoSustitucion: { moldeado, nivel: 10 } }],
+                dotes: [], raciales: [], nivelPersonaje: 10, fusiones: [brazalesDelAlma, brazalesEncarnado],
+            }))!;
+            const clase = bloque.clases[0];
+            expect([clase.lista, clase.nivelMoldeador, clase.fusionesMaximas, clase.vinculos, clase.chakrasAbiertos.map((c) => c.id), clase.cd?.caracteristica])
+                .toEqual([{ id: 406, nombre: 'Nacido del alma' }, 5, 1, 1, [37], 'Sabiduría']);
+            expect(fusionesMoldeables(clase.lista.id, clase.limitadoPorAlineamiento, [brazalesDelAlma, brazalesEncarnado], neutralBueno).map((f) => f.Id)).toEqual([291]);
+            expect(validarFormacionIncarnum(formacion([{ idFusion: 291, idClase: 10, idChakra: 37, idChakraVinculo: 37, esencia: 0 }]),
+                bloque, [brazalesDelAlma, brazalesEncarnado], neutralBueno)).toBeNull();
+            expect(validarFormacionIncarnum(formacion([{ idFusion: 270, idClase: 10, idChakra: 37, esencia: 0 }]), bloque, [brazalesDelAlma, brazalesEncarnado], neutralBueno)?.mensaje)
+                .toBe('Brazales no está en la lista de crisoles de almas de Nacido del alma.');
+            // Sin el nivel de sustitución, el monje no moldea.
+            expect(calcularIncarnumBorrador(entrada({ clases: [{ clase: monje, nombre: 'Monje', nivel: 10 }], dotes: [], raciales: [] }))).toBeNull();
         });
     });
 });

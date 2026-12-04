@@ -54,7 +54,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr *ngFor="let fila of filasChakras" [class.formacion-fila--error]="fila.conError">
+                        <tr *ngFor="let fila of filasChakras; trackBy: porClave" [class.formacion-fila--error]="fila.conError">
                             <td>{{fila.nombre}}</td>
                             <td>
                                 <button type="button" class="ficha-enlace" *ngIf="fila.fusion; else libre"
@@ -68,7 +68,7 @@
                                             [class.formacion-vinculo--activo]="vinculo.activo" [attr.aria-pressed]="vinculo.activo"
                                             [disabled]="!vinculo.activo && !!vinculo.motivo"
                                             [matTooltip]="vinculo.motivo" [matTooltipDisabled]="!vinculo.motivo" matTooltipClass="tt-accent"
-                                            (click)="vincular(fila.fusion.Id, vinculo.activo ? null : vinculo.idChakra)">{{vinculo.texto}}</button>
+                                            (click)="vincular(fila.fusion.Id, vinculo.idChakra)">{{vinculo.texto}}</button>
                                     </span>
                                     <span class="ficha-nota" *ngIf="fila.nota">{{fila.nota}}</span>
                                 </ng-container>

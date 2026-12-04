@@ -7,6 +7,7 @@ import {
     normalizarFusion,
     normalizarHabilidadesPorAlineamiento,
     normalizarPersonajeIncarnum,
+    normalizarSustitucionMoldeado,
 } from './incarnum-mapper';
 
 describe('incarnum-mapper', () => {
@@ -53,6 +54,29 @@ describe('incarnum-mapper', () => {
             { Id_habilidad: 11, Habilidad: 'Diplomacia', Id_extra: null, Extra: null, Alineamiento: { Id: 1, Nombre: 'Legal bueno' } },
             { Id_habilidad: 0, Habilidad: '', Alineamiento: { Id: 1, Nombre: 'Legal bueno' } },
         ])).toEqual([{ Id_habilidad: 11, Habilidad: 'Diplomacia', Id_extra: null, Extra: null, Alineamiento: { Id: 1, Nombre: 'Legal bueno' } }]);
+    });
+
+    it('la tanda 3: el doble vínculo de la clase, las fusiones por chakra de la dote, el moldeado de sustitución y la ficha', () => {
+        expect(normalizarClaseMoldeado({ Niveles: [], Doble_vinculo: [{ Nivel: 11, Chakra: { Id: 44, Nombre: 'Tótem' } }] })!.Doble_vinculo)
+            .toEqual([{ Nivel: 11, Chakra: jasmine.objectContaining({ Id: 44, Nombre: 'Tótem' }) }]);
+        expect(normalizarClaseMoldeado({ Niveles: [] })!.Doble_vinculo).toEqual([]);
+        expect(normalizarDoteIncarnum({ Fusiones_en_chakra: 2 })!.Fusiones_en_chakra).toBe(2);
+        expect(normalizarDoteIncarnum({})!.Fusiones_en_chakra).toBeNull();
+        expect(normalizarSustitucionMoldeado(null)).toBeNull();
+        expect(normalizarSustitucionMoldeado({ Lista: { Id: 406, Nombre: 'Nacido del alma' }, Divisor_nivel_moldeador: 2, Fusiones: 1, Vinculos: 1,
+            Chakras: [{ Id: 37, Nombre: 'Brazos' }] })).toEqual(jasmine.objectContaining({ Lista: { Id: 406, Nombre: 'Nacido del alma' }, Divisor_nivel_moldeador: 2 }));
+        const ficha = normalizarPersonajeIncarnum({
+            clases: [{ id: 10, nombre: 'Monje', lista: { id: 406, nombre: 'Nacido del alma' }, chakrasDobleVinculo: [{ id: 44, nombre: 'Tótem' }] },
+                { id: 405, nombre: 'Encarnado' }],
+            chakrasDobles: [{ chakra: { id: 35, nombre: 'Pies' }, dote: { id: 1, nombre: 'Chakra doble' }, fusiones: 2 }],
+            formacion: { fusiones: [{ fusion: { id: 1, nombre: 'A' }, chakra: { id: 35, nombre: 'Pies' }, vinculo: { id: 44, nombre: 'Tótem' },
+                segundoVinculo: { id: 35, nombre: 'Pies' } }], esenciaInvertida: 0 },
+        })!;
+        expect(ficha.clases.map((c) => [c.lista, c.chakrasDobleVinculo.map((ch) => ch.id)])).toEqual([
+            [{ id: 406, nombre: 'Nacido del alma' }, [44]], [{ id: 405, nombre: 'Encarnado' }, []],
+        ]);
+        expect(ficha.chakrasDobles[0].fusiones).toBe(2);
+        expect(ficha.formacion!.fusiones[0].segundoVinculo?.id).toBe(35);
     });
 
     it('`Incarnum` de una dote y `Esencia` de un rasgo', () => {

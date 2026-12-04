@@ -166,7 +166,28 @@ export interface ClaseMoldeado {
     Capacidad: ClaseMoldeadoCapacidad[];
     /** Desde un nivel, la fusión vinculada a ese chakra suma al nivel de moldeador (total; el tótem del totemista, +1 a nivel 6). */
     Nivel_moldeador_chakras: { Nivel: number; Bonificador: number; Chakra: NombreTraducible; }[];
+    /**
+     * Desde un nivel, una fusión se vincula a la vez a ese chakra y al que ocupa, con los dos beneficios y gastando dos
+     * vínculos (el tótem del totemista de nivel 11).
+     */
+    Doble_vinculo: { Nivel: number; Chakra: NombreTraducible; }[];
     Fusiones: NombreTraducible[];
+}
+
+/**
+ * El moldeado que da un nivel de sustitución a una clase que no moldea (`SustitucionNivel.Moldeado`; el monje skarn de
+ * 10.º): la lista de otra clase, sus características y lo que da desde ese nivel.
+ */
+export interface SustitucionMoldeado {
+    Lista: { Id: number; Nombre: string; };
+    Divisor_nivel_moldeador: number;
+    Caracteristica_cd: { Id: number; Nombre: string; } | null;
+    Caracteristica_fusiones: { Id: number; Nombre: string; } | null;
+    Limitado_por_alineamiento: boolean;
+    Fusiones: number;
+    Esencia: number;
+    Vinculos: number;
+    Chakras: NombreTraducible[];
 }
 
 /** Una habilidad que es de clase solo con un alineamiento básico (`Habilidades.Por_alineamiento`). */
@@ -187,6 +208,8 @@ export interface DoteIncarnum {
     Capacidad: { Bono: number; Ambito: 'fusiones' | 'dotes'; Tope_constitucion: boolean; } | null;
     /** El chakra elegido como extra queda abierto: se le vincula con los vínculos de sus clases (sin ninguno, uno de la dote). */
     Abre_chakra: boolean;
+    /** Cuántas fusiones admite a la vez el chakra elegido como extra, moldeadas y vinculadas (Chakra doble: 2); `null`, una. */
+    Fusiones_en_chakra: number | null;
     /** Si la dote da una fusión, su nivel de moldeador es el nivel de personaje entre esto. */
     Divisor_nivel_moldeador: number | null;
     /** Si la dote da una fusión, la característica de su CD (Moldear fusión: Constitución). */
@@ -257,6 +280,10 @@ export interface PersonajeIncarnumClase {
     capacidadChakras: { chakra: PersonajeIncarnumRef; capacidad: number; }[];
     cd: PersonajeIncarnumCd | null;
     limitadoPorAlineamiento: boolean;
+    /** La clase de cuya lista moldea: ella misma o, con el moldeado de un nivel de sustitución, otra (el nacido del alma). */
+    lista: { id: number; nombre: string; };
+    /** Los chakras a los que una fusión suya se vincula a la vez que al que ocupa (gasta dos vínculos; el tótem desde el 11). */
+    chakrasDobleVinculo: PersonajeIncarnumRef[];
 }
 
 export interface PersonajeIncarnumReceptaculo {
@@ -272,6 +299,8 @@ export interface PersonajeIncarnumFusionFormada {
     clase: { id: number; nombre: string; } | null;
     chakra: PersonajeIncarnumRef;
     vinculo: PersonajeIncarnumRef | null;
+    /** El otro chakra al que se vincula a la vez (el doble vínculo del tótem), o `null`. */
+    segundoVinculo: PersonajeIncarnumRef | null;
     esencia: number;
     capacidad: number;
     nivelMoldeador: number | null;
@@ -295,6 +324,8 @@ export interface PersonajeIncarnum {
     puedeMoldear: boolean;
     clases: PersonajeIncarnumClase[];
     chakrasDeDotes: { chakra: PersonajeIncarnumRef; dote: { id: number; nombre: string; }; }[];
+    /** Los chakras que admiten más de una fusión a la vez, moldeadas y vinculadas, por una dote (Chakra doble: 2). */
+    chakrasDobles: { chakra: PersonajeIncarnumRef; dote: { id: number; nombre: string; }; fusiones: number; }[];
     fusionesDeDotes: {
         fusion: PersonajeIncarnumRef;
         dote: { id: number; nombre: string; };
@@ -318,6 +349,8 @@ export interface FormacionIncarnumFusionDto {
     idClase?: number | null;
     idChakra: number;
     idChakraVinculo?: number | null;
+    /** El otro chakra al que se vincula a la vez (doble vínculo): con `idChakraVinculo`, el que ocupa y el del tótem. */
+    idChakraSegundoVinculo?: number | null;
     esencia: number;
 }
 

@@ -117,6 +117,57 @@ describe('FormacionIncarnumComponent', () => {
         expect(limpio(filaChakra('Corona').cells[1])).toBe('Libre');
     });
 
+    it('el totemista 11 vincula una fusión a la vez a su chakra y al tótem, y la quita de uno sin perder el otro', () => {
+        const totem = normalizarChakraDetalle(chakraApi({ Id: 44, Nombre: 'Tótem', Orden: 11 }));
+        const sandaliasTotem = normalizarFusion(fusionApi({ Id: 283, Nombre: 'Sandalias cerúleas', Descriptores: [], Clases: [{ Id: 407, Nombre: 'Totemista' }],
+            Chakras: [{ Id: 35, Nombre: 'Pies', Ocupa: true, Vinculo: true }, { Id: 44, Nombre: 'Tótem', Ocupa: false, Vinculo: true }] }));
+        const totemista = { Id: 407, Nombre: 'Totemista', Moldeado: normalizarClaseMoldeado({
+            ...moldeadoEncarnadoApi(), Limitado_por_alineamiento: false,
+            Niveles: [{ Nivel: 1, Fusiones: 4, Esencia: 5, Vinculos: 2 }],
+            Chakras: [{ Id: 35, Nombre: 'Pies', Nivel: 1 }, { Id: 44, Nombre: 'Tótem', Nivel: 1 }],
+            Doble_vinculo: [{ Nivel: 11, Chakra: { Id: 44, Nombre: 'Tótem' } }],
+        }) } as Clase;
+        component.bloque = calcularIncarnumBorrador({
+            clases: [{ clase: totemista, nombre: 'Totemista', nivel: 11 }], dotes: [], raciales: [], especiales: [],
+            puntuaciones: { constitucion: 14, sabiduria: 15 }, nivelPersonaje: 11,
+            capacidad: [normalizarCapacidadEsencia({ Nivel_minimo: 1, Nivel_maximo: 20, Capacidad: 2 })],
+        });
+        component.fusiones = [sandaliasTotem];
+        component.chakras = [chakras[1], totem];
+        component.formacion = { fusiones: [{ idFusion: 283, idClase: 407, idChakra: 35, idChakraVinculo: 35, esencia: 0 }], receptaculos: [] };
+        component.ngOnChanges();
+        fixture.detectChanges();
+
+        boton('Vincular a Tótem', filaChakra('Pies')).click();
+        fixture.detectChanges();
+        expect(component.formacion.fusiones[0]).toEqual(jasmine.objectContaining({ idChakraVinculo: 35, idChakraSegundoVinculo: 44 }));
+        expect(boton('Vinculada a Tótem', filaChakra('Pies')).getAttribute('aria-pressed')).toBe('true');
+        expect(component.franja.find((d) => d.etiqueta === 'Vínculos')?.valor).toBe(2);
+
+        boton('Vinculada', filaChakra('Pies')).click();
+        fixture.detectChanges();
+        expect(component.formacion.fusiones[0]).toEqual(jasmine.objectContaining({ idChakraVinculo: 44, idChakraSegundoVinculo: null }));
+        const emitido = spyOn(component.confirmar, 'emit');
+        boton('Continuar: Equipo').click();
+        expect(emitido).toHaveBeenCalledWith({
+            fusiones: [{ idFusion: 283, idClase: 407, idChakra: 35, idChakraVinculo: 44, esencia: 0 }], receptaculos: [],
+        });
+    });
+
+    it('con Chakra doble, el chakra admite otro crisol: una fila por crisol y otra libre', () => {
+        const otras = normalizarFusion(fusionApi({ Id: 285, Nombre: 'Sandalias de las nubes', Descriptores: [], Chakras: [
+            { Id: 35, Nombre: 'Pies', Ocupa: true, Vinculo: true },
+        ] }));
+        component.bloque = { ...component.bloque!, chakrasDobles: [{ chakra: { id: 35, nombre: 'Pies', nombreOriginal: null, traducido: false }, dote: { id: 1, nombre: 'Chakra doble' }, fusiones: 2 }] };
+        component.fusiones = [yelmo, sandalias, otras];
+        component.formacion = { fusiones: [{ idFusion: 283, idClase: 405, idChakra: 35, esencia: 0 }], receptaculos: [] };
+        component.ngOnChanges();
+        fixture.detectChanges();
+        const pies = component.filasChakras.filter((f) => f.idChakra === 35);
+        expect(pies.map((f) => f.fusion?.Nombre ?? 'Libre')).toEqual(['Sandalias cerúleas', 'Libre']);
+        expect(component.filasLista.find((f) => f.fusion.Id === 285)?.opciones).toEqual([{ idChakra: 35, nombre: 'Pies' }]);
+    });
+
     it('enseña el error de la API y lo señala en su fila; saltar el paso lo dice', () => {
         component.formacion = { fusiones: [{ idFusion: 284, idClase: 405, idChakra: 34, esencia: 0 }], receptaculos: [] };
         component.errorApi = { code: 'capacidad_superada', field: 'incarnum.fusiones[0].esencia', mensaje: 'Yelmo de cristal admite como mucho 2 de esencia.' };

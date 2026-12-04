@@ -1,4 +1,7 @@
-import { ClaseMoldeado, DoteIncarnum, EsenciaRasgo, Fusion, FusionChakra, HabilidadPorFusiones, NombreTraducible, PersonajeIncarnum } from 'src/app/interfaces/incarnum';
+import {
+    ClaseMoldeado, DoteIncarnum, EsenciaRasgo, Fusion, FusionChakra, HabilidadPorFusiones, NombreTraducible, PersonajeIncarnum,
+    PersonajeIncarnumFusionFormada,
+} from 'src/app/interfaces/incarnum';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { mayusculaInicial } from 'src/app/services/utils/formato-registros';
 import { chakrasAbiertos, fusionesALaVez, vinculosALaVez } from 'src/app/services/utils/incarnum';
@@ -80,6 +83,12 @@ export function datosMoldeadoClase(moldeado: ClaseMoldeado | null | undefined): 
                 .map((f) => `${textoConSigno(f.Bonificador)} en el crisol vinculado a ${f.Chakra.Nombre} desde el nivel ${f.Nivel}`).join(', ') || null,
         },
         {
+            etiqueta: 'Doble vínculo',
+            valor: (moldeado.Doble_vinculo ?? [])
+                .map((f) => `Un crisol vinculado a la vez a ${f.Chakra.Nombre} y al chakra que ocupa, desde el nivel ${f.Nivel}`).join(', ') || null,
+            ayuda: (moldeado.Doble_vinculo ?? []).length > 0 ? 'Tiene los dos beneficios de vínculo y gasta dos vínculos.' : null,
+        },
+        {
             etiqueta: 'Lista según el alineamiento',
             valor: moldeado.Limitado_por_alineamiento,
             ayuda: moldeado.Limitado_por_alineamiento
@@ -133,6 +142,11 @@ export function datosIncarnumDote(incarnum: DoteIncarnum | null | undefined): Da
             etiqueta: 'Chakra elegido',
             valor: incarnum.Abre_chakra ? 'Queda abierto para vincular' : null,
             ayuda: incarnum.Abre_chakra ? 'Con los vínculos de tus clases; si no tienes ninguno, puedes vincular ahí un crisol de almas.' : null,
+        },
+        {
+            etiqueta: 'Crisoles en el chakra elegido',
+            valor: incarnum.Fusiones_en_chakra ? `${incarnum.Fusiones_en_chakra} a la vez, moldeados y vinculados` : null,
+            ayuda: incarnum.Fusiones_en_chakra ? 'Cada crisol vinculado gasta uno de tus vínculos.' : null,
         },
         {
             etiqueta: 'Nivel de moldeador de su crisol',
@@ -280,6 +294,12 @@ export function modeloIncarnumFicha(
             {
                 etiqueta: `${prefijo(clase.nombre)}Crisoles a la vez · vínculos`,
                 valor: `${clase.fusionesMaximas} · ${clase.vinculos}`,
+                detalle: [
+                    clase.lista && clase.lista.id !== clase.id ? `de la lista de ${clase.lista.nombre}` : '',
+                    (clase.chakrasDobleVinculo ?? []).length > 0
+                        ? `doble vínculo con ${unirLista(clase.chakrasDobleVinculo.map((chakra) => chakra.nombre), 'o')}`
+                        : '',
+                ].filter(Boolean).join(' · ') || null,
                 ayuda: clase.caracteristicaFusiones
                     ? `La tabla da ${clase.fusionesTabla}; como mucho, su ${clase.caracteristicaFusiones} − 10.`
                     : null,
@@ -316,11 +336,13 @@ export function modeloIncarnumFicha(
                 .filter(Boolean).join(' · '),
         })),
         ...incarnum.chakrasDeDotes.map((d) => ({ texto: `${d.dote.nombre}: ${d.chakra.nombre}`, nota: 'abierto para vincular' })),
+        ...(incarnum.chakrasDobles ?? []).map((d) => ({ texto: `${d.dote.nombre}: ${d.chakra.nombre}`, nota: `${d.fusiones} crisoles a la vez` })),
     ];
     const chakras = incarnum.puedeMoldear ? celdasChakras(incarnum, clases, !!formacion) : [];
     const totalFusiones = fusionesALaVez(incarnum);
     const totalVinculos = vinculosALaVez(incarnum);
-    const vinculadas = formacion ? formacion.fusiones.filter((f) => f.vinculo).length : 0;
+    // El doble vínculo gasta dos.
+    const vinculadas = formacion ? formacion.fusiones.reduce((suma, f) => suma + [f.vinculo, f.segundoVinculo].filter(Boolean).length, 0) : 0;
     return {
         datos,
         puedeMoldear: incarnum.puedeMoldear,
@@ -359,10 +381,13 @@ function celdasChakras(incarnum: PersonajeIncarnum, clases: ClaseConMoldeado[], 
     fusiones.forEach((f) => {
         anadir(f.chakra);
         anadir(f.vinculo);
+        anadir(f.segundoVinculo);
     });
     return orden.map((chakra) => {
-        const formada = fusiones.find((f) => f.chakra.id === chakra.id);
-        const vinculoAjeno = fusiones.find((f) => f.vinculo?.id === chakra.id && f.chakra.id !== chakra.id);
+        // Con Chakra doble, puede haber dos.
+        const formadas = fusiones.filter((f) => f.chakra.id === chakra.id);
+        const formada = formadas[0];
+        const vinculoAjeno = fusiones.find((f) => vinculosDe(f).some((v) => v.id === chakra.id) && f.chakra.id !== chakra.id);
         const abierto = abiertos.has(chakra.id);
         const apertura = porAbrir.get(chakra.id);
         const celda: CeldaChakraFicha = {
@@ -370,15 +395,17 @@ function celdasChakras(incarnum: PersonajeIncarnum, clases: ClaseConMoldeado[], 
             formada: !!formada, vinculada: false, abierto,
         };
         if (formada) {
-            celda.texto = formada.fusion.nombre;
+            const varias = formadas.length > 1;
+            celda.texto = unirLista(formadas.map((f) => f.fusion.nombre), 'y');
             celda.idFusion = formada.fusion.id;
-            celda.vinculada = !!formada.vinculo;
-            celda.estado = [
-                formada.vinculo ? (formada.vinculo.id === chakra.id ? 'Vinculada' : `Vinculada a ${formada.vinculo.nombre}`) : '',
-                `${formada.esencia} de esencia`,
-            ].filter(Boolean).join(' · ');
-            celda.ayuda = [`Capacidad ${formada.capacidad}`, formada.cd !== null ? `CD ${formada.cd}` : '',
-                formada.clase ? `de ${formada.clase.nombre}` : ''].filter(Boolean).join(' · ');
+            celda.vinculada = formadas.some((f) => !!f.vinculo);
+            celda.estado = formadas.map((f) => [
+                varias ? f.fusion.nombre : '',
+                textoVinculada(f, chakra.id),
+                `${f.esencia} de esencia`,
+            ].filter(Boolean).join(' · ')).join(' / ');
+            celda.ayuda = formadas.map((f) => [varias ? f.fusion.nombre : '', `Capacidad ${f.capacidad}`, f.cd !== null ? `CD ${f.cd}` : '',
+                f.clase ? `de ${f.clase.nombre}` : ''].filter(Boolean).join(' · ')).join(' / ');
         } else if (vinculoAjeno) {
             celda.texto = `Vínculo de ${vinculoAjeno.fusion.nombre}`;
             celda.idFusion = vinculoAjeno.fusion.id;
@@ -392,6 +419,21 @@ function celdasChakras(incarnum: PersonajeIncarnum, clases: ClaseConMoldeado[], 
         }
         return celda;
     });
+}
+
+/** Los chakras a los que está vinculada una fusión de la formación (el vínculo y el segundo, el doble vínculo). */
+function vinculosDe(f: PersonajeIncarnumFusionFormada): { id: number; nombre: string; }[] {
+    return [f.vinculo, f.segundoVinculo].filter((v): v is NonNullable<typeof v> => !!v);
+}
+
+/** «Vinculada», «Vinculada a Tótem» o, con el doble vínculo, «Vinculada aquí y a Tótem»; vacío sin vínculo. */
+function textoVinculada(f: PersonajeIncarnumFusionFormada, idChakra: number): string {
+    const vinculos = vinculosDe(f);
+    const aqui = vinculos.some((v) => v.id === idChakra);
+    const otros = vinculos.filter((v) => v.id !== idChakra).map((v) => v.nombre);
+    if (otros.length < 1)
+        return aqui ? 'Vinculada' : '';
+    return aqui ? `Vinculada aquí y a ${unirLista(otros, 'y')}` : `Vinculada a ${unirLista(otros, 'y')}`;
 }
 
 // --- La creación de personaje: el paso de clases de una moldeadora (lienzo `Clases.dc.html`) --------------------------

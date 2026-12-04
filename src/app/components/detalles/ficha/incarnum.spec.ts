@@ -94,6 +94,32 @@ describe('ficha/incarnum', () => {
             expect(m.receptaculos).toEqual([{ texto: 'Dureza azur', nota: 'dote · 1 de 1 de esencia' }]);
         });
 
+        it('con Chakra doble y el doble vínculo: dos crisoles en un chakra y el que se vincula aquí y al tótem gasta dos', () => {
+            const pies = { id: 35, nombre: 'Pies', nombreOriginal: 'Feet', traducido: true };
+            const totem = { id: 44, nombre: 'Tótem', nombreOriginal: 'Totem', traducido: true };
+            const api = personajeIncarnumApi();
+            const m = modeloIncarnumFicha(normalizarPersonajeIncarnum({
+                ...api,
+                clases: [{ ...api.clases[0], vinculos: 3, chakrasDobleVinculo: [{ id: 44, nombre: 'Tótem' }] }],
+                chakrasDobles: [{ chakra: pies, dote: { id: 1110, nombre: 'Chakra doble' }, fusiones: 2 }],
+                formacion: {
+                    fusiones: [
+                        { fusion: { id: 283, nombre: 'Sandalias cerúleas' }, clase: { id: 405, nombre: 'Encarnado' }, chakra: pies, vinculo: pies,
+                            segundoVinculo: totem, esencia: 1, capacidad: 4, nivelMoldeador: 12, cd: 13 },
+                        { fusion: { id: 285, nombre: 'Sandalias de las nubes' }, clase: { id: 405, nombre: 'Encarnado' }, chakra: pies, vinculo: null,
+                            esencia: 0, capacidad: 2, nivelMoldeador: 5, cd: 12 },
+                    ],
+                    esenciaInvertida: 1,
+                },
+            }), clases)!;
+            expect(m.notaChakras).toContain('vínculos 2 de 3');
+            expect(m.datos[2].detalle).toBe('doble vínculo con Tótem');
+            const celda = m.chakras.find((c) => c.nombre === 'Pies')!;
+            expect(celda.texto).toBe('Sandalias cerúleas y Sandalias de las nubes');
+            expect(celda.estado).toBe('Sandalias cerúleas · Vinculada aquí y a Tótem · 1 de esencia / Sandalias de las nubes · 0 de esencia');
+            expect(m.chakras.find((c) => c.nombre === 'Tótem')).toBeTruthy();
+        });
+
         it('sin formación: qué chakras puede vincular y desde qué nivel', () => {
             const m = modeloIncarnumFicha(normalizarPersonajeIncarnum(personajeIncarnumApi({ formacion: null })), clases)!;
             expect(m.conFormacion).toBeFalse();
