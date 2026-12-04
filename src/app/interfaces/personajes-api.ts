@@ -167,7 +167,7 @@ export interface PersonajeCreateRequestDto {
         idEspPsionica?: number;
         idDisProhibida?: number;
         visible_otros_usuarios: boolean;
-        /** `pj` (por defecto) o `pnj` (desde el 2026-10-31). Un PNJ se guarda privado aunque llegue `visible_otros_usuarios`. */
+        /** `pj` (por defecto) o `pnj` (desde el 2026-10-31). Un PNJ sin campaña se guarda privado aunque llegue `visible_otros_usuarios`; el de una campaña, con lo que llega (sus jugadores lo ven si es `true`). */
         tipo?: 'pj' | 'pnj';
         /** La edad elegida en una raza por edades: un `Pasos_edad[].Id` de la raza (obligatorio en ellas). */
         idPasoEdad?: number;

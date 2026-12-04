@@ -1,5 +1,6 @@
 import { Injector } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
+import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { MenuLateral } from 'src/app/services/tema-web/temas-web';
 import { ACCIONES_DEL_MENU } from '../menu-catalogo/acciones-del-menu';
 import { MenuCatalogoComponent } from '../menu-catalogo/menu-catalogo.component';
@@ -64,6 +65,20 @@ describe('ContPrincipalComponent: el menú lateral de cada tema', () => {
         componente.solicitarNuevoPersonaje();
         expect(usuario.entrar).toHaveBeenCalled();
         expect(componente.NuevoPersonaje).toBe(1);
+    });
+
+    it('«Crear PNJ con clases» de un monstruo: abre «Nuevo personaje» con su inicio pedido (fase 5, tanda 3b)', () => {
+        const nuevoPSvc = new NuevoPersonajeService();
+        const conInicio = new ContPrincipalComponent(marco, usuario, { menuLateral$: menu } as any, Injector.create({ providers: [] }), nuevoPSvc);
+        conInicio.solicitarNuevoPersonaje({ idRaza: 500, nombre: 'Saga marina' });
+        expect(conInicio.NuevoPersonaje).toBe(1);
+        expect(nuevoPSvc.tomarInicioPedido()).toEqual({ idRaza: 500, nombre: 'Saga marina' });
+        expect(nuevoPSvc.tomarInicioPedido()).toBeNull();
+
+        usuario.can.and.returnValue(false);
+        conInicio.solicitarNuevoPersonaje({ idRaza: 500, nombre: 'Saga marina' });
+        expect(nuevoPSvc.hayInicioPedido).toBeFalse();
+        conInicio.ngOnDestroy();
     });
 
     it('el plegable (700-960 px): el menú en un cajón, sin el resto del móvil; el móvil, las dos cosas', () => {

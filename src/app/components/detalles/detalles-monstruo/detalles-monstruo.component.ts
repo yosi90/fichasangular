@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, Optional, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Optional, Output } from '@angular/core';
+import { Subscription } from 'rxjs';
 import {
     CasillaFicha,
     DatoFicha,
@@ -19,6 +20,7 @@ import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
 import { MonstruoAvance, MonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
+import { CampanaService } from 'src/app/services/campana.service';
 import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { UserService } from 'src/app/services/user.service';
 import { esMonstruoDerivado } from 'src/app/services/utils/monstruo-mapper';
@@ -78,15 +80,46 @@ interface RequisitosRelacion {
     styleUrls: ['./detalles-monstruo.component.sass'],
     standalone: false
 })
-export class DetallesMonstruoComponent {
+export class DetallesMonstruoComponent implements OnInit, OnDestroy {
     private monstruoData!: MonstruoDetalle;
     mostrarInfoManiobrabilidad = false;
+    /** Si quien mira dirige alguna campaña: solo entonces sale «Crear PNJ con clases». */
+    dirigeAlgunaCampana = false;
+    private campanasSub?: Subscription;
 
     constructor(
         private manualDetalleNavSvc: ManualDetalleNavigationService,
         private userSvc: UserService,
         @Optional() private navegacion?: NavegacionRolService,
+        @Optional() private campanaSvc?: CampanaService,
     ) { }
+
+    ngOnInit(): void {
+        if (this.crearPnj.observed && this.campanaSvc && this.userSvc.IsLoggedIn)
+            void this.vigilarSusCampanas();
+    }
+
+    ngOnDestroy(): void {
+        this.campanasSub?.unsubscribe();
+    }
+
+    private async vigilarSusCampanas(): Promise<void> {
+        const campanas$ = await this.campanaSvc!.getListCampanas();
+        this.campanasSub = campanas$.subscribe((campanas) => {
+            this.dirigeAlgunaCampana = (campanas ?? []).some((campana) => campana?.CampaignRole === 'master');
+        });
+    }
+
+    /**
+     * «Crear PNJ con clases» (fase 5, tanda 3b): un monstruo con su raza enlazada y que puede tomar clases (Inteligencia 3
+     * o más), para quien dirige alguna campaña y puede crear personajes (los PNJ de su raza, solo en sus campañas).
+     */
+    get puedeCrearPnj(): boolean {
+        return this.dirigeAlgunaCampana
+            && !this.esDetalleFamiliarOCompanero
+            && puedeTomarClasesConSuRaza(this.monstruoData)
+            && this.userSvc.can('personajes', 'create');
+    }
 
     /** Su raza de PNJ (fase 5, tanda 3a), en su pestaña. */
     abrirDetalleRaza(): void {
@@ -113,6 +146,8 @@ export class DetallesMonstruoComponent {
     @Output() subtipoDetalles: EventEmitter<{ Id?: number | null; Nombre: string; }> = new EventEmitter<{ Id?: number | null; Nombre: string; }>();
     @Output() tipoCriaturaDetallesId: EventEmitter<number> = new EventEmitter<number>();
     @Output() monstruoRelacionadoDetalles: EventEmitter<MonstruoDetalle> = new EventEmitter<MonstruoDetalle>();
+    /** «Crear PNJ con clases»: abre «Nuevo personaje» con un PNJ de su raza. Sin quien lo escuche, no sale. */
+    @Output() crearPnj: EventEmitter<MonstruoDetalle> = new EventEmitter<MonstruoDetalle>();
     /** El lápiz «Modificar»: abre la pestaña de modificar el monstruo. Sin quien lo escuche, no sale. */
     @Output() modificar: EventEmitter<MonstruoDetalle> = new EventEmitter<MonstruoDetalle>();
 
@@ -526,6 +561,15 @@ export class DetallesMonstruoComponent {
         return ['Familiar', 'Companero'];
     }
 
+}
+
+/**
+ * Si de un monstruo se crea un PNJ con clases: con su raza enlazada (`Raza`) y con Inteligencia 3 o más (MM1, pág. 290;
+ * propietario, 2026-12-04: nunca los de 1-2 ni los de «—»).
+ */
+export function puedeTomarClasesConSuRaza(monstruo: MonstruoDetalle | null | undefined): boolean {
+    const inteligencia = monstruo?.Caracteristicas?.Inteligencia;
+    return (monstruo?.Raza?.Id ?? 0) > 0 && typeof inteligencia === 'number' && inteligencia >= 3;
 }
 
 /** «Según clase de personaje», los rangos de DG («7-12 DG (Grande); 13-21 DG (Enorme)») o los dos; `null` sin leer. */

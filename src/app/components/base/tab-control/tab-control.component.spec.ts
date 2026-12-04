@@ -142,6 +142,18 @@ describe('TabControlComponent navegación por origen', () => {
     const crearRaza = (id: number, nombre: string) => ({ Id: id, Nombre: nombre } as any);
     const crearMonstruo = (id: number, nombre: string) => ({ Id: id, Nombre: nombre } as any);
 
+    it('«Crear PNJ con clases» de un monstruo pide «Nuevo personaje» con su raza (fase 5, tanda 3b)', () => {
+        const component = crearComponente();
+        const pedido = jasmine.createSpy('NuevoPersonajeSolicitado');
+        component.NuevoPersonajeSolicitado.subscribe(pedido);
+
+        component.crearPnjDeMonstruo({ Id: 4299, Nombre: 'Saga marina', Raza: { Id: 500, Nombre: 'Saga marina', Solo_pnj: true } } as any);
+        expect(pedido).toHaveBeenCalledOnceWith({ idRaza: 500, nombre: 'Saga marina' });
+
+        component.crearPnjDeMonstruo({ Id: 1, Nombre: 'Sin raza' } as any);
+        expect(pedido).toHaveBeenCalledTimes(1);
+    });
+
     it('cierra pestaña activa y vuelve a su origen inmediato', fakeAsync(() => {
         const component = crearComponente();
         const clase = crearClase(11, 'Guerrero');

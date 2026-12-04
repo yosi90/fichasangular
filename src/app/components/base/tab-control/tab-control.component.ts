@@ -25,7 +25,7 @@ import { EspecialClaseDetalle } from 'src/app/interfaces/especial';
 import { EspecialService } from 'src/app/services/especial.service';
 import { RacialDetalle, RacialReferencia } from 'src/app/interfaces/racial';
 import { RacialService } from 'src/app/services/racial.service';
-import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
+import { InicioPnjDeRaza, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { TipoCriaturaService } from 'src/app/services/tipo-criatura.service';
 import { ManualReferenciaNavegacion } from 'src/app/interfaces/manual-referencia-navegacion';
 import { ManualAsociadoDetalle } from 'src/app/interfaces/manual-asociado';
@@ -2523,8 +2523,19 @@ export class TabControlComponent implements OnInit, OnDestroy {
     }
 
     @Output() CerrarNuevoPersonajeTab: EventEmitter<void> = new EventEmitter();
-    /** «Nuevo personaje» desde el inicio vacío: lo abre el menú, que comprueba la sesión y el permiso. */
-    @Output() NuevoPersonajeSolicitado: EventEmitter<void> = new EventEmitter();
+    /**
+     * «Nuevo personaje» desde el inicio vacío o, con su raza, «Crear PNJ con clases» del detalle de un monstruo (fase 5,
+     * tanda 3b): lo abre el menú, que comprueba la sesión y el permiso.
+     */
+    @Output() NuevoPersonajeSolicitado: EventEmitter<InicioPnjDeRaza | null> = new EventEmitter();
+
+    /** «Crear PNJ con clases»: un PNJ de la raza enlazada al monstruo. */
+    crearPnjDeMonstruo(monstruo: MonstruoDetalle): void {
+        const raza = monstruo?.Raza;
+        if (!raza || !(raza.Id > 0))
+            return;
+        this.NuevoPersonajeSolicitado.emit({ idRaza: raza.Id, nombre: raza.Nombre });
+    }
     /** La pestaña dice qué se crea: «Nuevo personaje» hasta elegirlo y después «Nuevo personaje jugador» o «Nuevo PNJ». */
     get etiquetaNuevoPersonaje(): string {
         return tituloNuevoPersonaje(this.nuevoPSvc?.TipoPersonajeCreacion);

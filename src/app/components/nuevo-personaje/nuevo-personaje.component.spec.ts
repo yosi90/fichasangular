@@ -7192,9 +7192,77 @@ describe('NuevoPersonajeComponent', () => {
             expect(component.notaPieRaza.aviso).toBeTrue();
             expect(component.notaPieRaza.texto).toContain('raza de PNJ');
 
+            // El PNJ, de quien dirige alguna campaña (tanda 3b).
+            component.Campanas = [{ Id: 6, Nombre: 'Mía', CampaignRole: 'master', Tramas: [] } as unknown as Campana];
             component.cambiarTipoPersonaje();
             expect(component.razaParaElegir).toBe(saga);
             expect(component.notaPieRaza.aviso).toBeFalse();
+        });
+
+        describe('el PNJ de una raza solo de PNJ, solo en una campaña que dirija (fase 5, tanda 3b)', () => {
+            const saga = (): Raza => ({ ...crearRazaMock(), Nombre: 'Saga marina', Solo_pnj: true, Monstruo: { Id: 4299, Nombre: 'Saga marina' } });
+            const mia = { Id: 6, Nombre: 'Mía', CampaignRole: 'master', Tramas: [] } as unknown as Campana;
+            const ajena = { Id: 5, Nombre: 'Ajena', CampaignRole: 'jugador', Tramas: [] } as unknown as Campana;
+
+            it('sin dirigir ninguna campaña no la elige (el pie dice por qué) y el listado la esconde', () => {
+                component.campanasLoading = false;
+                component.Campanas = [ajena];
+                component.elegirTipoPersonaje('pnj');
+                expect(component.ocultarRazasSoloPnj).toBeTrue();
+                component.mirarRaza(saga());
+                expect(component.razaParaElegir).toBeNull();
+                expect(component.notaPieRaza.aviso).toBeTrue();
+                expect(component.notaPieRaza.texto).toContain('No diriges ninguna');
+            });
+
+            it('mientras se cargan las campañas no la bloquea (lo mira Básicos)', () => {
+                component.campanasLoading = true;
+                component.Campanas = [];
+                component.elegirTipoPersonaje('pnj');
+                expect(component.dirigeAlgunaCampana).toBeNull();
+                expect(component.ocultarRazasSoloPnj).toBeFalse();
+                const raza = saga();
+                component.mirarRaza(raza);
+                expect(component.razaParaElegir).toBe(raza);
+            });
+
+            it('con una sola campaña que dirige, la pone; «Sin campaña» no deja seguir', async () => {
+                component.campanasLoading = false;
+                component.Campanas = [ajena, mia];
+                component.elegirTipoPersonaje('pnj');
+                expect(component.ocultarRazasSoloPnj).toBeFalse();
+                component.mirarRaza(saga());
+                await component.elegirRazaMirada();
+                expect(component.Personaje.Campana).toBe('Mía');
+                expect(component.motivoRazaSoloPnjCampana).toBeNull();
+
+                component.Personaje.Campana = 'Sin campaña';
+                expect(component.motivoRazaSoloPnjCampana).toContain('Elige una campaña que dirijas');
+                expect(component.puedeContinuarBasicos).toBeFalse();
+            });
+
+            it('una raza cualquiera no pide campaña', () => {
+                component.elegirTipoPersonaje('pnj');
+                component.seleccionarRaza(crearRazaMock());
+                component.Personaje.Campana = 'Sin campaña';
+                expect(component.motivoRazaSoloPnjCampana).toBeNull();
+            });
+
+            it('«Crear PNJ con clases» del monstruo: elige PNJ y su raza', async () => {
+                const raza = saga();
+                razaSvcMock.getRaza = jasmine.createSpy('getRaza').and.callFake(async () => of(raza));
+                component.campanasLoading = false;
+                component.Campanas = [mia];
+                nuevoPSvc.pedirInicioPnjDeRaza({ idRaza: 500, nombre: 'Saga marina' });
+                // Lo atiende al abrirse (aquí sin `ngOnInit`) y, ya abierta, con `iniciosPedidos$`.
+                await (component as any).atenderInicioPedido();
+
+                expect(razaSvcMock.getRaza).toHaveBeenCalledWith(500);
+                expect(component.esPnjCreacion).toBeTrue();
+                expect(component.Personaje.Raza.Nombre).toBe('Saga marina');
+                expect(component.Personaje.Campana).toBe('Mía');
+                expect(nuevoPSvc.hayInicioPedido).toBeFalse();
+            });
         });
 
         it('mirar una raza por edades pide la raza a esa edad y el botón dice la edad', async () => {

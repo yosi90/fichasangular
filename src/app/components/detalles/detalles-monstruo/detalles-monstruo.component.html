@@ -8,6 +8,10 @@
         [modificable]="puedeModificar"
         (abrirManual)="abrirDetalleManual()"
         (modificar)="modificar.emit(monstruo)">
+        <button mat-stroked-button type="button" *ngIf="puedeCrearPnj" (click)="crearPnj.emit(monstruo)">
+            <mat-icon data-icono="adorno">person_add</mat-icon>
+            Crear PNJ con clases
+        </button>
     </app-ficha-cabecera>
 
     <app-ficha-franja [datos]="principales"></app-ficha-franja>

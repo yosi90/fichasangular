@@ -13,7 +13,7 @@
             <span class="pestana-etiqueta">Personajes</span>
         </ng-template>
         <app-lista-personajes
-            (nuevoPersonaje)="NuevoPersonajeSolicitado.emit()"
+            (nuevoPersonaje)="NuevoPersonajeSolicitado.emit(null)"
             (NewDetallesTab)="abrirDetallesPersonaje($event)"
             (RazaDetallesTab)="abrirDetallesRazaPorId($event)"
             (ClaseDetallesTab)="abrirDetallesClasePorNombre($event)">
@@ -762,7 +762,8 @@
             (subtipoDetalles)="abrirDetallesSubtipoDesdeReferencia($event)"
             (tipoCriaturaDetallesId)="abrirDetallesTipoCriaturaPorId($event)"
             (monstruoRelacionadoDetalles)="abrirDetallesMonstruo($event)"
-            (modificar)="abrirEdicion('monstruo', $event)">
+            (modificar)="abrirEdicion('monstruo', $event)"
+            (crearPnj)="crearPnjDeMonstruo($event)">
         </app-detalles-monstruo>
     </mat-tab>
     <mat-tab *ngFor="let arma of detallesArmaAbiertos; let index = index" [label]="getEtiquetaArma(arma)">
