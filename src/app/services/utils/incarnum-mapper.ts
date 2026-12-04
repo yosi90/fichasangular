@@ -8,6 +8,7 @@ import {
     DoteIncarnum,
     EsenciaRasgo,
     Fusion,
+    MoldeadoCabecera,
     NombreTraducible,
     PersonajeIncarnum,
     PersonajeIncarnumCd,
@@ -114,15 +115,22 @@ function filasBonificadorChakra(raw: any): ClaseMoldeadoCapacidad[] {
     })).sort((a, b) => a.Nivel - b.Nivel);
 }
 
-/** `Moldeado` de una clase, o `null` si no moldea fusiones. */
-export function normalizarClaseMoldeado(raw: any): ClaseMoldeado | null {
-    if (!raw || typeof raw !== 'object')
-        return null;
+/** Cómo moldea (`MoldeadoCabecera`), igual en el `Moldeado` de una clase y en el de un nivel de sustitución. */
+function normalizarMoldeadoCabecera(raw: any): MoldeadoCabecera {
     return {
         Divisor_nivel_moldeador: Math.max(1, toInt(raw?.Divisor_nivel_moldeador, 1)),
         Caracteristica_cd: idNombre(raw?.Caracteristica_cd),
         Caracteristica_fusiones: idNombre(raw?.Caracteristica_fusiones),
         Limitado_por_alineamiento: toBoolean(raw?.Limitado_por_alineamiento),
+    };
+}
+
+/** `Moldeado` de una clase, o `null` si no moldea fusiones. */
+export function normalizarClaseMoldeado(raw: any): ClaseMoldeado | null {
+    if (!raw || typeof raw !== 'object')
+        return null;
+    return {
+        ...normalizarMoldeadoCabecera(raw),
         Niveles: toArray(raw?.Niveles).map((nivel: any) => ({
             Nivel: toInt(nivel?.Nivel),
             Fusiones: toInt(nivel?.Fusiones),
@@ -149,10 +157,7 @@ export function normalizarSustitucionMoldeado(raw: any): SustitucionMoldeado | n
         return null;
     return {
         Lista: idNombreOVacio(raw.Lista),
-        Divisor_nivel_moldeador: Math.max(1, toInt(raw?.Divisor_nivel_moldeador, 1)),
-        Caracteristica_cd: idNombre(raw?.Caracteristica_cd),
-        Caracteristica_fusiones: idNombre(raw?.Caracteristica_fusiones),
-        Limitado_por_alineamiento: toBoolean(raw?.Limitado_por_alineamiento),
+        ...normalizarMoldeadoCabecera(raw),
         Fusiones: toInt(raw?.Fusiones),
         Esencia: toInt(raw?.Esencia),
         Vinculos: toInt(raw?.Vinculos),

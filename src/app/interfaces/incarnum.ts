@@ -155,12 +155,16 @@ export interface ClaseMoldeadoCapacidad {
     Chakra: NombreTraducible | null;
 }
 
-/** `Moldeado` de la clase: lo que dice que una clase es de moldeador (`null` si no moldea). */
-export interface ClaseMoldeado {
+/** Cómo moldea: igual en el `Moldeado` de una clase y en el de un nivel de sustitución. */
+export interface MoldeadoCabecera {
     Divisor_nivel_moldeador: number;
     Caracteristica_cd: { Id: number; Nombre: string; } | null;
     Caracteristica_fusiones: { Id: number; Nombre: string; } | null;
     Limitado_por_alineamiento: boolean;
+}
+
+/** `Moldeado` de la clase: lo que dice que una clase es de moldeador (`null` si no moldea). */
+export interface ClaseMoldeado extends MoldeadoCabecera {
     Niveles: ClaseMoldeadoNivel[];
     Chakras: ClaseMoldeadoChakra[];
     Capacidad: ClaseMoldeadoCapacidad[];
@@ -178,12 +182,8 @@ export interface ClaseMoldeado {
  * El moldeado que da un nivel de sustitución a una clase que no moldea (`SustitucionNivel.Moldeado`; el monje skarn de
  * 10.º): la lista de otra clase, sus características y lo que da desde ese nivel.
  */
-export interface SustitucionMoldeado {
+export interface SustitucionMoldeado extends MoldeadoCabecera {
     Lista: { Id: number; Nombre: string; };
-    Divisor_nivel_moldeador: number;
-    Caracteristica_cd: { Id: number; Nombre: string; } | null;
-    Caracteristica_fusiones: { Id: number; Nombre: string; } | null;
-    Limitado_por_alineamiento: boolean;
     Fusiones: number;
     Esencia: number;
     Vinculos: number;
