@@ -74,6 +74,19 @@ export interface EncargoPlataforma {
     idExterno: string | null;
 }
 
+/** Un aviso propio de Rol para la cola de la plataforma (`yosiftware.avisos.mostrar`, SDK 1.34; ecosistema-kit/AVISOS.md). */
+export interface AvisoPlataforma {
+    texto: string;
+    /** Su icono, su color y, sin `duracion`, lo que dura. */
+    tipo: 'info' | 'exito' | 'aviso' | 'error';
+    /** Otro con la misma etiqueta lo sustituye en su sitio y suma «×2». */
+    etiqueta?: string;
+    /** En ms, desde que se ve; sin ella, la del SDK según el tipo. */
+    duracion?: number;
+    /** Líneas debajo del texto. */
+    lista?: string[];
+}
+
 /** Bloque de ajustes de Rol en la plataforma (`yosiftware.ajustes`): solo lo lee y lo escribe esta web. */
 export interface BloqueAjustes {
     version: number;
@@ -113,6 +126,10 @@ interface YosiftwareSdk {
     encargos: {
         imagenes(id: string): Promise<Blob[] | null>;
         recoger(id: string): Promise<EncargoPlataforma | null>;
+    };
+    /** La cola de los avisos emergentes de la página, la de la campana y la de Rol (SDK 1.34). */
+    avisos: {
+        mostrar(opciones: AvisoPlataforma): unknown;
     };
 }
 
@@ -173,6 +190,9 @@ export async function cabecerasPlataforma(sesion: Pick<PlatformSessionService, '
 export class PlatformSessionService {
     private readonly estadoSubject = new BehaviorSubject<EstadoPlataforma>({ tipo: 'comprobando' });
     private cargaSdk: Promise<YosiftwareSdk> | null = null;
+    /** El SDK, en cuanto carga la primera vez (lo resuelve `cargarSdk`, también en un reintento). */
+    private resolverSdkCargado!: (sdk: YosiftwareSdk) => void;
+    private readonly sdkCargado = new Promise<YosiftwareSdk>((resolve) => this.resolverSdkCargado = resolve);
     private iniciado = false;
     /** La ventana del código del correo, abierta (`ofrecerConfirmarCorreo`), y si ya la cerraron con «Ahora no». */
     private confirmacionCorreo: Promise<boolean> | null = null;
@@ -375,6 +395,16 @@ export class PlatformSessionService {
         await (await this.cargarSdk()).espacios.verInvitaciones();
     }
 
+    /**
+     * Un aviso propio de Rol en la cola de la plataforma (ecosistema-kit/AVISOS.md): espera su turno con los de la
+     * campana, con un tope según el ancho, y el SDK lo anuncia al lector de pantalla. Fuera de la zona de Angular, para
+     * que sus temporizadores no despierten la detección de cambios.
+     */
+    mostrarAviso(aviso: AvisoPlataforma): void {
+        // Sin el SDK aún cargado, el aviso espera a que lo cargue `iniciar` (o su reintento) y sale entonces, en su orden.
+        void this.sdkCargado.then((sdk) => this.zone.runOutsideAngular(() => sdk.avisos.mostrar(aviso)));
+    }
+
     /** Los ajustes de Rol de la cuenta; `null` sin sesión. */
     async leerAjustes(): Promise<BloqueAjustes | null> {
         return (await this.cargarSdk()).ajustes.leer();
@@ -458,7 +488,10 @@ export class PlatformSessionService {
                 reject(new Error('El SDK de la plataforma no responde.'));
             };
             document.head.appendChild(script);
-        }).catch((error: unknown) => {
+        }).then((sdk) => {
+            this.resolverSdkCargado(sdk);
+            return sdk;
+        }, (error: unknown) => {
             this.cargaSdk = null;
             throw error;
         });

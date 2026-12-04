@@ -1,17 +1,25 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
-import { AppToast, AppToastOptions, AppToastType } from '../interfaces/app-toast';
+import { AppToastOptions, AppToastType } from '../interfaces/app-toast';
+import { AvisoPlataforma, PlatformSessionService } from './platform-session.service';
 import { toUserFacingErrorMessage } from './utils/user-facing-error.util';
 
+/** El tipo de aviso de la plataforma que corresponde a cada toast de Rol. */
+const TIPO_DE_AVISO: Record<AppToastType, AvisoPlataforma['tipo']> = {
+    success: 'exito',
+    error: 'error',
+    info: 'info',
+    system: 'aviso',
+};
+
+/**
+ * Los avisos que no interrumpen. Van por la cola de la plataforma (`yosiftware.avisos.mostrar`, ecosistema-kit/AVISOS.md):
+ * esperan su turno con los de la campana, y la plataforma los pinta, los cierra y suma los repetidos («×2»).
+ */
 @Injectable({
     providedIn: 'root'
 })
 export class AppToastService {
-    private readonly toastsSubject = new BehaviorSubject<AppToast[]>([]);
-    private readonly closeTimers = new Map<string, number>();
-    private sequence = 0;
-
-    readonly toasts$ = this.toastsSubject.asObservable();
+    constructor(private sesion: PlatformSessionService) { }
 
     showSuccess(message: string, options?: AppToastOptions): void {
         this.show('success', message, options);
@@ -29,45 +37,19 @@ export class AppToastService {
         this.show('system', message, options);
     }
 
-    dismiss(id: string): void {
-        const timer = this.closeTimers.get(id);
-        if (timer !== undefined) {
-            clearTimeout(timer);
-            this.closeTimers.delete(id);
-        }
-
-        const next = this.toastsSubject.value.filter((toast) => toast.id !== id);
-        this.toastsSubject.next(next);
-    }
-
     private show(type: AppToastType, rawMessage: string, options?: AppToastOptions): void {
-        const message = toUserFacingErrorMessage(rawMessage, this.getDefaultFallback(type));
-        if (message.length < 1)
+        const texto = toUserFacingErrorMessage(rawMessage, this.getDefaultFallback(type));
+        if (texto.length < 1)
             return;
 
-        const explicitDedupeKey = `${options?.dedupeKey ?? ''}`.trim();
-        const dedupeKey = this.resolveDedupeKey(type, message, options);
-        const durationMs = this.resolveDuration(type, options?.durationMs);
-        const existing = dedupeKey
-            ? this.toastsSubject.value.find((toast) => toast.dedupeKey === dedupeKey) ?? null
-            : null;
-        const toast: AppToast = {
-            id: existing?.id ?? `app-toast-${Date.now()}-${++this.sequence}`,
-            dedupeKey,
-            message,
-            type,
-            category: options?.category,
-            createdAt: Date.now(),
-            durationMs,
-            lista: (options?.lista ?? []).map((linea) => `${linea ?? ''}`.trim()).filter((linea) => linea.length > 0),
-            repeatCount: existing && this.sameToastSignature(existing, type, message, options?.category, explicitDedupeKey.length > 0)
-                ? existing.repeatCount + 1
-                : 1,
-        };
-        this.toastsSubject.next(existing
-            ? [...this.toastsSubject.value.filter((item) => item.id !== existing.id), toast]
-            : [...this.toastsSubject.value, toast]);
-        this.scheduleDismiss(toast.id, durationMs);
+        const aviso: AvisoPlataforma = { texto, tipo: TIPO_DE_AVISO[type], etiqueta: this.resolveEtiqueta(type, texto, options) };
+        const duracion = Number(options?.durationMs);
+        if (Number.isFinite(duracion) && duracion > 0)
+            aviso.duracion = Math.trunc(duracion);
+        const lista = (options?.lista ?? []).map((linea) => `${linea ?? ''}`.trim()).filter((linea) => linea.length > 0);
+        if (lista.length > 0)
+            aviso.lista = lista;
+        this.sesion.mostrarAviso(aviso);
     }
 
     private getDefaultFallback(type: AppToastType): string {
@@ -78,49 +60,15 @@ export class AppToastService {
         return 'No se pudo completar la acción.';
     }
 
-    private resolveDuration(type: AppToastType, explicit?: number): number {
-        if (Number.isFinite(explicit) && Number(explicit) > 0)
-            return Math.trunc(Number(explicit));
-        if (type === 'success')
-            return 3200;
-        if (type === 'info')
-            return 4200;
-        if (type === 'system')
-            return 7600;
-        return 7200;
-    }
-
-    private scheduleDismiss(id: string, durationMs: number): void {
-        const previous = this.closeTimers.get(id);
-        if (previous !== undefined)
-            clearTimeout(previous);
-
-        const timer = window.setTimeout(() => {
-            this.closeTimers.delete(id);
-            this.dismiss(id);
-        }, durationMs);
-        this.closeTimers.set(id, timer);
-    }
-
-    private resolveDedupeKey(type: AppToastType, message: string, options?: AppToastOptions): string | null {
+    /**
+     * La `dedupeKey` dada (la cuenta atrás de un bloqueo cambia el texto y sigue siendo el mismo aviso); sin ella, el
+     * tipo, la categoría y el texto: el mismo aviso de otra categoría no se suma.
+     */
+    private resolveEtiqueta(type: AppToastType, texto: string, options?: AppToastOptions): string {
         const explicit = `${options?.dedupeKey ?? ''}`.trim();
         if (explicit.length > 0)
             return explicit;
         const category = `${options?.category ?? ''}`.trim();
-        return `toast:${type}:${category}:${message}`.toLowerCase();
-    }
-
-    private sameToastSignature(
-        toast: AppToast,
-        type: AppToastType,
-        message: string,
-        category: AppToastOptions['category'],
-        allowMessageVariance: boolean
-    ): boolean {
-        if (allowMessageVariance)
-            return toast.type === type && `${toast.category ?? ''}` === `${category ?? ''}`;
-        return toast.type === type
-            && toast.message === message
-            && `${toast.category ?? ''}` === `${category ?? ''}`;
+        return `toast:${type}:${category}:${texto}`.toLowerCase();
     }
 }
