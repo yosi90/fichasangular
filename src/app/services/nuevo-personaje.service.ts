@@ -1675,7 +1675,7 @@ export class NuevoPersonajeService {
             return catalogo;
         const permitidos = new Set<number>((raza.Idiomas_adicionales ?? []).map((idioma) => toNumber(idioma?.Id)));
         (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) =>
-            (this.obtenerClaseCatalogoPorNombre(entrada?.Nombre ?? '')?.Idiomas_adicionales ?? [])
+            (this.obtenerClaseDeDesglose(entrada)?.Idiomas_adicionales ?? [])
                 .forEach((idioma) => permitidos.add(toNumber(idioma?.Id))));
         return (catalogo ?? []).filter((idioma) => permitidos.has(toNumber(idioma?.Id)));
     }
@@ -2271,7 +2271,7 @@ export class NuevoPersonajeService {
         const clases = (pj.desgloseClases ?? [])
             .filter((entrada) => `${entrada?.Nombre ?? ''}`.trim().length > 0)
             .map((entrada) => ({
-                clase: this.obtenerClaseCatalogoPorNombre(entrada.Nombre),
+                clase: this.obtenerClaseDeDesglose(entrada),
                 nombre: `${entrada.Nombre}`.trim(),
                 nivel: Math.max(0, toInt(entrada?.Nivel)),
             }));
@@ -5002,7 +5002,7 @@ export class NuevoPersonajeService {
             if (nombreClase.length < 1)
                 return;
 
-            const clase = this.obtenerClaseCatalogoPorNombre(nombreClase);
+            const clase = this.obtenerClaseDeDesglose(entrada);
             if (!clase || !this.tieneLanzamientoPropio(clase))
                 return;
 
@@ -8791,7 +8791,7 @@ export class NuevoPersonajeService {
         const libres = new Set((this.razaSeleccionada?.Clases_multiclase_libre ?? []).map((libre) => toInt(libre?.Id)));
         // Las compatibles con condición miran las clases que tiene, con la nueva (el pícaro del paladín inquisidor).
         const contexto = this.contextoCompatibles([
-            ...(this.personajeCreacion.desgloseClases ?? []).map((entrada) => toInt(this.obtenerClaseCatalogoPorNombre(entrada.Nombre)?.Id)),
+            ...(this.personajeCreacion.desgloseClases ?? []).map((entrada) => toInt(this.obtenerClaseDeDesglose(entrada)?.Id)),
             toInt(clase?.Id),
         ]);
         (this.personajeCreacion.desgloseClases ?? []).forEach((entrada) => {
