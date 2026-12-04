@@ -39,7 +39,8 @@ import { CARACTERISTICAS_DEL_ALTA, CambiosCorreccion, DoteDeLaFicha, fichaDeLaCo
 import { comoSaleLaEdadDelManual, motivoEdadFueraDelManual } from 'src/app/services/utils/edad-personaje';
 import { alturaFueraDeRango, pesoFueraDeRango, textoRangoAltura, textoRangoPeso } from 'src/app/services/utils/medidas-raza';
 import { etiquetaDelNivel } from 'src/app/services/utils/niveles-creacion';
-import { toInt, toNumber } from 'src/app/services/utils/normalizacion';
+import { claveDeDote, toInt, toNumber } from 'src/app/services/utils/normalizacion';
+import { dotesQueVuelvenACumplir, marcarDotesSinPrerrequisitos } from 'src/app/services/utils/perder-nivel';
 import {
     claveFuenteHomebrewDe,
     ConOficial,
@@ -150,6 +151,11 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     base: Record<Caracteristica, number> = {} as Record<Caracteristica, number>;
     dotes: FilaDote[] = [];
     rotas: DoteRota[] = [];
+    /**
+     * Las dotes que conservaba sin sus prerrequisitos (`sinPrerrequisitos`, perdidos en juego) y lo corregido se los devuelve:
+     * se guardan sin la marca (*Manual del jugador*, pág. 87; dictamen de la fase 1, B19 (4)).
+     */
+    vuelvenAValer: Array<DoteDeLaFicha & { nombre: string; }> = [];
     reglas: ReglaSaltada[] = [];
     idiomas: FilaQuitable[] = [];
     conjuros: FilaQuitable[] = [];
@@ -265,6 +271,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             ? `Cambia la dote ${d.nombre}${d.extra ? ` (${d.extra})` : ''} por ${d.sustituta.nombre}${d.sustituta.extra ? ` (${d.sustituta.extra})` : ''}`
             : `Quita la dote ${d.nombre}${d.extra ? ` (${d.extra})` : ''}`));
         this.rotas.filter((r) => r.mantenida).forEach((r) => salida.push(`Mantiene ${r.nombre} sin sus prerrequisitos (homebrew)`));
+        this.vuelvenAValer.forEach((d) => salida.push(`Vuelve a poder usar ${d.nombre}: ya cumple sus prerrequisitos`));
         this.reglas.filter((r) => r.mantenida).forEach((r) => salida.push(`Mantiene ${r.nombre} (homebrew)`));
         if (this.rangosRepartidos)
             salida.push('Reparte de nuevo los rangos de todos sus niveles');
@@ -392,10 +399,18 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         // Mantener una dote sin sus prerrequisitos vuelve homebrew la ficha: solo si la campaña admite homebrew (la regla de la
         // API, `requisitos_dote_no_permitido_campana`); si no, solo se puede quitar. Las que ya mantenía siguen.
         const dejaMantenerDotes = campanaDejaMantenerDoteSinPrerrequisitos(this.politica);
-        this.rotas = this.svc.dotesSinSusPrerrequisitos().map((r) => {
+        // Las que ya conservaba sin sus prerrequisitos (perdidos en juego, `sinPrerrequisitos`) no se deciden otra vez: siguen
+        // marcadas o, si lo corregido se los devuelve, vuelven a valer (dictamen de la fase 1, B19 (4)).
+        const sinEllos = this.svc.dotesSinSusPrerrequisitos();
+        const guardadas: any[] = this.entrada?.colecciones?.dotes ?? [];
+        const marcadas = new Set(guardadas.filter((d) => d?.sinPrerrequisitos).map((d) => claveDeDote(d.idDote, d.idExtra)));
+        this.rotas = sinEllos.filter((r) => !marcadas.has(claveDeDote(r.idDote, r.idExtra))).map((r) => {
             const mantenida = this.mantenidas.has(r.idDote);
             return { ...r, mantenida, puedeMantener: mantenida || dejaMantenerDotes };
         });
+        this.vuelvenAValer = dotesQueVuelvenACumplir(guardadas, sinEllos).map((d) => ({
+            ...d, nombre: this.dotes.find((f) => f.idDote === d.idDote && f.idExtra === d.idExtra)?.nombre ?? `${d.idDote}`,
+        }));
         this.avisos = [];
         this.reglas = this.reglasSaltadas();
     }
@@ -789,7 +804,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         this.error = '';
         try {
             await this.sesionesSvc.corregirFicha(this.idPersonaje, {
-                ficha: fichaDeLaCorreccion(this.entrada, this.cambiosParaGuardar()),
+                ficha: marcarDotesSinPrerrequisitos(fichaDeLaCorreccion(this.entrada, this.cambiosParaGuardar()), [], this.vuelvenAValer),
                 version: this.sesion.version,
                 ...(this.motivo.trim() ? { motivo: this.motivo.trim().slice(0, this.maximoMotivo) } : {}),
             });

@@ -90,6 +90,8 @@ export const CAMPOS_CLASE: Readonly<Record<string, CampoDeClase>> = {
     // La ex clase (`400 ex_especial_ajeno`: una aptitud que pierde y la clase no da).
     'Ex.Pierde_magia': { etiqueta: 'Pierde su magia', paso: 5, control: 'ex_pierde_magia' },
     'Ex.Requiere_expiacion': { etiqueta: 'Solo con una expiación', paso: 5, control: 'ex_requiere_expiacion' },
+    'Ex.Caida_sin_vuelta': { etiqueta: 'Su caída no tiene vuelta', paso: 5, control: 'ex_caida_sin_vuelta' },
+    'Ex.Especiales_caida': { etiqueta: 'Aptitudes que pierde al caer por su conducta', paso: 5 },
     Ex: { etiqueta: 'Si deja de cumplir su alineamiento', paso: 5 },
     Prerrequisitos: { etiqueta: 'Prerrequisitos', paso: 6 },
 };

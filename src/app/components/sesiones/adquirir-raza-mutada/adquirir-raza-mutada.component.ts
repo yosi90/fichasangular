@@ -4,7 +4,7 @@ import { Auth } from '@angular/fire/auth';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { SelectorRacialesOpcionalesModalComponent } from 'src/app/components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
-import { CosteAlAdquirirComponent } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
+import { CosteAlAdquirirComponent, faltanPo } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { NivelQuePierdeComponent } from 'src/app/components/sesiones/nivel-que-pierde/nivel-que-pierde.component';
@@ -328,6 +328,11 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         return toNumber(this.pj?.Dinero?.po);
     }
 
+    /** No le llegan las po y no las paga otro: no se guarda (`faltanPo`). */
+    get faltanPo(): boolean {
+        return faltanPo(this.coste, this.saldo, this.poPagadasPorOtro);
+    }
+
     get puntosPorPagar(): number {
         return Math.max(0, this.pierde.puntos - puntosDevueltos(this.rangos.map((r) => ({ rangos: r.quitados, coste: r.coste }))));
     }
@@ -462,6 +467,10 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         if (categoria)
             motivos.push(`Con las edades de ${raza.Nombre}, a sus ${edad} años no es adulto (${categoria.toLowerCase()}), y renace adulto.`);
         opcion.avisos = condicionesDelMaster(raza).map((frase) => `${frase} (lo confirma el máster)`);
+        // El saldo, antes de hacer nada (dictamen de la fase 1, B13 (6)): al guardar, solo si las paga otro.
+        const po = toNumber(raza.Coste_al_adquirir?.Po);
+        if (faltanPo({ po }, this.saldo, false))
+            opcion.avisos.push(`Cuesta ${formatoPx(po)} po y tiene ${formatoPx(this.saldo)}: solo si las paga otro.`);
         try {
             const consulta = this.personajeSvc.consultaRequisitosMutacion(this.svc.PersonajeCreacion, anterior.Id,
                 toInt(this.entrada?.personaje?.idAlineamiento) || null, this.svc.getProgresionLanzadorPersistible());
@@ -909,7 +918,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
     }
 
     async guardar(): Promise<void> {
-        if (this.guardando || !this.elegida || !this.sesion || this.paso !== 'resumen')
+        if (this.guardando || this.faltanPo || !this.elegida || !this.sesion || this.paso !== 'resumen')
             return;
         this.guardando = true;
         this.error = '';

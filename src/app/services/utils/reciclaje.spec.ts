@@ -1,6 +1,6 @@
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { ENTRADA_ENANO_CLERIGO_1 } from 'src/testing/subida-nivel-api';
-import { aplicarReciclajeAlMotor, cantidadesDeRangos, destinosDeRangos, fichaConElReciclaje, filaDelReciclaje, habilidadesConRangos, PlanReciclaje, reciclajeDelPlan } from './reciclaje';
+import { aplicarReciclajeAlMotor, cantidadesDeRangos, claveDeDestino, destinosDeRangos, fichaConElReciclaje, filaDelReciclaje, habilidadesConRangos, PlanReciclaje, reciclajeDelPlan } from './reciclaje';
 import { fichaDeLaSubida } from './subida-nivel';
 
 const copia = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -128,5 +128,22 @@ describe('el reciclaje de rangos con dos especialidades de la misma habilidad', 
         const destinos = destinosDeRangos(motor, entrada, arcano, 2, 3, []);
         expect(destinos.map((d) => [d.idExtra, d.rangos])).toEqual([[6, 1]]);
         expect(destinos[0].motivo).toBeNull();
+    });
+
+    it('a una con la especialidad por elegir, cada especialidad que no tiene ya, cada una con su clave (B15)', () => {
+        const extras = [{ Id_extra: 5, Extra: 'Arcano', Descripcion: '' }, { Id_extra: 6, Extra: 'Religión', Descripcion: '' },
+            { Id_extra: 7, Extra: 'Los planos', Descripcion: '' }];
+        const conElegir: any = {
+            PersonajeCreacion: { Habilidades: [{ ...saber(5, 'Arcano', 4), Extras: extras }, { ...saber(0, 'Elegir', 0), Id_extra: 0, Extras: extras }] },
+            esHabilidadDeClaseEnAlguna: () => true,
+        };
+        const arcano = habilidadesConRangos(conElegir, entrada).find((h) => h.idExtra === 5)!;
+        const destinos = destinosDeRangos(conElegir, entrada, arcano, 2, 3, []);
+        expect(destinos.map((d) => [d.nombre, d.idExtra, d.rangos, d.motivo])).toEqual([
+            ['Saber (Los planos)', 7, 0, null], ['Saber (Religión)', 6, 1, null]]);
+        expect(destinos.map(claveDeDestino)).toEqual(['20:7', '20:6']);
+        // Sin especialidades en el catálogo, como estaba: no se puede.
+        conElegir.PersonajeCreacion.Habilidades[1].Extras = [];
+        expect(destinosDeRangos(conElegir, entrada, arcano, 2, 3, []).map((d) => d.motivo)).toEqual(['Aún no tiene elegida su especialidad.']);
     });
 });

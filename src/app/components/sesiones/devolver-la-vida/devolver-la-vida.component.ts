@@ -34,6 +34,7 @@ import { modificadorCaracteristica, NOMBRES_CARACTERISTICAS } from 'src/app/serv
 import { daDgEnNivel, daDotePorNivelDePersonaje, daIncrementoPorNivelDePersonaje, dgsDeClase } from 'src/app/services/utils/clase-niveles';
 import { caracteristicaDelAlta } from 'src/app/services/utils/correccion-ficha';
 import { idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from 'src/app/services/utils/habilidad-extra-visible';
+import { sustitucionesDeLaClase } from 'src/app/services/utils/niveles-sustitucion';
 import { claveDeDote, extraComparable, toInt } from 'src/app/services/utils/normalizacion';
 import { limiteRangosHabilidad } from 'src/app/services/utils/puntos-habilidad';
 import { clasesQueDejanDeCumplir, razonesDeSusClases } from 'src/app/services/utils/reciclaje';
@@ -535,7 +536,9 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
         const { marcar, desmarcar } = this.dotesVueltasAEvaluar(sin.rotasAntes);
         this.ficha = sinLoQueYaNoDaLaMascota(fichaDeLaVuelta({
             entrada, sinLosNiveles: ficha, antes: sin.antes, despues, sustituidos, marcar, desmarcar, dotesNuevas: r?.dotesNuevas,
-            deLasTablas: especialesDeLasTablas((ficha.colecciones?.clases ?? []).map((c) => ({ clase: svc.claseDelCatalogo(c.idClase), nivel: toInt(c.nivel) }))),
+            deLasTablas: especialesDeLasTablas((ficha.colecciones?.clases ?? []).map((c) => ({
+                clase: svc.claseDelCatalogo(c.idClase), nivel: toInt(c.nivel), tomados: sustitucionesDeLaClase(ficha.niveles, c.idClase),
+            }))),
         }), sin.antes, despues, svc.loQueDanLasMascotasAlAmo());
 
         const nep = toInt(this.experiencia?.nivel);

@@ -17,6 +17,7 @@ import { puntosHabilidadNivelClase } from './puntos-habilidad';
 import {
     CONSTITUCION_PERDIDA, FilaPerdida, marcarDotesSinPrerrequisitos, ordenConocido, ordenPorConocer, pxTrasPerder, quitadoVacio, ResultadoPerdida,
 } from './perder-nivel';
+import { detalleConSustituciones, NivelSustitucionTomado } from './niveles-sustitucion';
 import { especialesDevueltos } from './raza-mutacion';
 import { formatoPx } from './sesiones-texto';
 import { diferencia, fichaConLoDelMotor, pgDeUnDgGuardado, pgTrasCambioDeCon, PgSubida, puntosGolpeTrasSubida } from './subida-nivel';
@@ -289,13 +290,18 @@ export function sumarPerdidas(perdidas: ReadonlyArray<ResultadoPerdida>): Result
     };
 }
 
-/** Las aptitudes de las tablas de sus clases en los niveles que tiene (`{ idEspecial, idExtra }`), sin repetir. */
-export function especialesDeLasTablas(clases: ReadonlyArray<{ clase: Pick<Clase, 'Desglose_niveles'> | null | undefined; nivel: number; }>)
-    : Array<{ idEspecial: number; idExtra: number; }> {
+/**
+ * Las aptitudes de las tablas de sus clases en los niveles que tiene (`{ idEspecial, idExtra }`), sin repetir. Con los
+ * niveles de sustitución que conserva (`tomados`, `sustitucionesDeLaClase`), la tabla con ellos (`detalleConSustituciones`):
+ * sin lo que quitan y con lo que dan (dictamen de la fase 1, B2 (5)).
+ */
+export function especialesDeLasTablas(clases: ReadonlyArray<{
+    clase: Pick<Clase, 'Desglose_niveles'> | null | undefined; nivel: number; tomados?: readonly NivelSustitucionTomado[];
+}>): Array<{ idEspecial: number; idExtra: number; }> {
     const lista: Array<{ idEspecial: number; idExtra: number; }> = [];
-    clases.forEach(({ clase, nivel }) => {
+    clases.forEach(({ clase, nivel, tomados }) => {
         for (let n = 1; clase && n <= toInt(nivel); n++)
-            (filaDeNivel(clase, n)?.Especiales ?? []).forEach((e) => {
+            ((tomados?.length ? detalleConSustituciones(clase as Clase, n, tomados) : filaDeNivel(clase, n))?.Especiales ?? []).forEach((e) => {
                 const especial = { idEspecial: toInt((e?.Especial as any)?.Id), idExtra: extraComparable(e?.Id_extra) };
                 if (especial.idEspecial > 0 && !lista.some((x) => x.idEspecial === especial.idEspecial && x.idExtra === especial.idExtra))
                     lista.push(especial);

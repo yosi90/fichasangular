@@ -53,6 +53,7 @@ import {
     aptitudesDelReciclaje,
     cantidadesDeRangos,
     ClaseConConocidos,
+    claveDeDestino,
     conjurosParaAprender,
     conocidosParaReciclar,
     DestinoDeRangos,
@@ -207,7 +208,8 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     idiomaPone: number | null = null;
     habilidadesReciclables: HabilidadConRangos[] = [];
     rangosOrigen: number | null = null;
-    rangosDestino: number | null = null;
+    /** El destino elegido, por su clave (`claveDeDestino`: la habilidad y su especialidad). */
+    rangosDestino: string | null = null;
     rangosCantidad = 1;
     destinosRangos: DestinoDeRangos[] = [];
     /** Lo que dejaría de cumplir quitar esos rangos («Maestro del saber (No cumple: Saber (religión) 8 rangos)»). */
@@ -233,6 +235,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     planMascota: PlanMascota | null = null;
     /** Los catálogos de la creación de las mascotas (solo si tiene alguna). */
     private catalogosMascotas: CatalogosDeMascotas = { companeros: null, familiares: null };
+    readonly claveDeDestino = claveDeDestino;
     readonly nombreDeLaCriatura = nombreDeLaCriatura;
     readonly nombreDeLaMascota = nombreDeLaMascota;
     readonly nombreDeLoQueTiene = nombreDeLoQueTiene;
@@ -828,7 +831,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         }
         const puedeSubir = this.clases.filter((c) => c.elegible).map((c) => c.clase);
         this.destinosRangos = destinosDeRangos(this.svc, this.entrada, origen, this.rangosCantidad, this.nivelDeAntes, puedeSubir);
-        if (!this.destinosRangos.some((d) => d.idHabilidad === this.rangosDestino && !d.motivo))
+        if (!this.destinosRangos.some((d) => claveDeDestino(d) === this.rangosDestino && !d.motivo))
             this.rangosDestino = null;
         const rotas = loQueDejariaDeCumplir(this.svc, { rangos: { idHabilidad: origen.idHabilidad, idExtra: origen.idExtra, rangos: this.rangosCantidad } });
         this.bloqueoRangos = rotas.length > 0 ? `Sin esos rangos dejaría de cumplir lo que tiene: ${rotas.join('; ')}.` : '';
@@ -836,7 +839,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
 
     /** La de destino elegida, si solo es de clase para alguna de las clases que puede subir (la subida tendrá que ser de ellas). */
     get clasesDelDestino(): string {
-        const destino = this.destinosRangos.find((d) => d.idHabilidad === this.rangosDestino);
+        const destino = this.destinosRangos.find((d) => claveDeDestino(d) === this.rangosDestino);
         return (destino?.clases ?? []).map((c) => c.nombre).join(' o ');
     }
 
@@ -1090,7 +1093,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         }
         if (this.tipoReciclaje === 'rangos') {
             const origen = this.habilidadOrigen;
-            const destino = this.destinosRangos.find((d) => d.idHabilidad === toInt(this.rangosDestino) && !d.motivo);
+            const destino = this.destinosRangos.find((d) => claveDeDestino(d) === this.rangosDestino && !d.motivo);
             if (!origen || !destino || this.bloqueoRangos || !this.cantidadesRangos.includes(toInt(this.rangosCantidad)))
                 return null;
             return {
@@ -1150,7 +1153,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
                 await this.hidratar();
                 return;
             }
-            const destino = plan.tipo === 'rangos' ? this.destinosRangos.find((d) => d.idHabilidad === plan.pone.idHabilidad) ?? null : null;
+            const destino = plan.tipo === 'rangos' ? this.destinosRangos.find((d) => claveDeDestino(d) === claveDeDestino(plan.pone)) ?? null : null;
             this.plan = plan;
             const despues = this.cuerpoDelMotor();
             this.entradaReciclada = fichaConElReciclaje(this.entrada!, reciclajeDelPlan(plan), {

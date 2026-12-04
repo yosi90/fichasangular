@@ -1,6 +1,7 @@
 import { Clase } from 'src/app/interfaces/clase';
 import { Conjuro } from 'src/app/interfaces/conjuro';
 import { EspecialClaseDetalle } from 'src/app/interfaces/especial';
+import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { ReciclajeSubidaDto } from 'src/app/interfaces/sesiones';
 import type { DotePendienteState, DoteSelectorCandidato, DoteSeleccionConfirmada, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
@@ -680,38 +681,55 @@ export function habilidadesConRangos(motor: NuevoPersonajeService, entrada: Pers
 /**
  * Las habilidades a las que puede traspasar `rangos` desde `origen`: de clase para alguna de sus clases, contando la que
  * sube (`clasesQuePuedeSubir`: si solo lo es para una de ellas, `clases` dice cuáles), o por su raza o un dominio, como en
- * la ficha (contrato, «El reciclaje»), con su especialidad elegida y sin pasar del tope (nivel de antes + 3). Las que no
- * valen, con su motivo. Las personalizadas no: el contrato no las tiene.
+ * la ficha (contrato, «El reciclaje»), y sin pasar del tope (nivel de antes + 3). Una con la especialidad por elegir, cada
+ * una de sus especialidades que no tenga ya (dictamen de la fase 1, B15). Las que no valen, con su motivo. Las
+ * personalizadas no: el contrato no las tiene.
  */
 export function destinosDeRangos(motor: NuevoPersonajeService, entrada: PersonajeCreateRequestDto, origen: HabilidadConRangos,
     rangos: number, nivelPersonaje: number, clasesQuePuedeSubir: Clase[]): DestinoDeRangos[] {
     // El de una de clase con el nivel de antes de subir (MJ II, pág. 196).
     const tope = limiteRangosHabilidad(nivelPersonaje, true);
     const guardadas = entrada.colecciones?.habilidades?.base ?? [];
-    return (motor.PersonajeCreacion.Habilidades ?? [])
-        .filter((h) => !h?.Custom && toInt(h?.Id) > 0
-            && !(toInt(h.Id) === origen.idHabilidad && mismoExtra(idExtraHabilidadParaGuardar(h), origen.idExtra)))
-        .map((h) => {
-            const idHabilidad = toInt(h.Id);
+    const delMotor = (motor.PersonajeCreacion.Habilidades ?? []).filter((h) => !h?.Custom && toInt(h?.Id) > 0);
+    const esElOrigen = (idHabilidad: number, idExtra: number) => idHabilidad === origen.idHabilidad && mismoExtra(idExtra, origen.idExtra);
+    return delMotor
+        .filter((h) => !esElOrigen(toInt(h.Id), idExtraHabilidadParaGuardar(h)))
+        .flatMap((h) => {
             // -1 sin extra y 0 («Elegir») si lo admite y falta: el contrato lleva 0 en los dos.
             const extraGuardado = idExtraHabilidadParaGuardar(h);
-            const idExtra = Math.max(0, extraGuardado);
-            const guardada = guardadas.find((g) => toInt(g?.idHabilidad) === idHabilidad && mismoExtra(g?.idExtra, idExtra));
-            const tiene = toInt(guardada?.rangos ?? h.Rangos);
-            const base = { idHabilidad, idExtra, nombre: nombreDeHabilidadConExtra(h), rangos: tiene };
-            if (h.Soporta_extra && extraGuardado <= 0)
-                return { ...base, clases: null, motivo: 'Aún no tiene elegida su especialidad.' };
-            // De clase como en la ficha: por sus clases (con sus dominios) o su raza (el motor, `esHabilidadDeClaseEnAlguna`).
-            const deLasSuyas = motor.esHabilidadDeClaseEnAlguna(h);
-            const deLaQueSube = deLasSuyas ? [] : clasesQuePuedeSubir.filter((c) => esHabilidadDeClaseDe(motor, c, idHabilidad, idExtra))
-                .map((c) => ({ id: toInt(c.Id), nombre: `${c.Nombre}` }));
-            if (!deLasSuyas && deLaQueSube.length < 1)
-                return { ...base, clases: null, motivo: 'No es de clase para ninguna de sus clases, ni por su raza o un dominio, ni para las que puede subir.' };
-            if (tiene + rangos > tope)
-                return { ...base, clases: deLasSuyas ? null : deLaQueSube, motivo: `Con ${rangos} más pasaría de ${tope} rangos (su nivel, ${toInt(nivelPersonaje)}, + 3).` };
-            return { ...base, clases: deLasSuyas ? null : deLaQueSube, motivo: null };
+            if (!h.Soporta_extra || extraGuardado > 0)
+                return [destinoDeRangos(h, Math.max(0, extraGuardado), nombreDeHabilidadConExtra(h))];
+            // Por elegir: cada especialidad que no tiene ya en otra fila (esa sale con la suya).
+            const idHabilidad = toInt(h.Id);
+            const especialidades = (h.Extras ?? []).filter((e) => toInt(e?.Id_extra) > 0 && !esElOrigen(idHabilidad, toInt(e.Id_extra))
+                && !delMotor.some((x) => toInt(x.Id) === idHabilidad && mismoExtra(idExtraHabilidadParaGuardar(x), e.Id_extra)));
+            return especialidades.length > 0
+                ? especialidades.map((e) => destinoDeRangos(h, toInt(e.Id_extra), `${h.Nombre ?? ''} (${e.Extra})`))
+                : [{ idHabilidad, idExtra: 0, nombre: nombreDeHabilidadConExtra(h), rangos: toInt(h.Rangos), clases: null,
+                    motivo: 'Aún no tiene elegida su especialidad.' }];
         })
         .sort((a, b) => Number(!!a.motivo) - Number(!!b.motivo) || a.nombre.localeCompare(b.nombre, 'es'));
+
+    function destinoDeRangos(h: Personaje['Habilidades'][number], idExtra: number, nombre: string): DestinoDeRangos {
+        const idHabilidad = toInt(h.Id);
+        const guardada = guardadas.find((g) => toInt(g?.idHabilidad) === idHabilidad && mismoExtra(g?.idExtra, idExtra));
+        const tiene = toInt(guardada?.rangos ?? (idExtra === Math.max(0, idExtraHabilidadParaGuardar(h)) ? h.Rangos : 0));
+        const base = { idHabilidad, idExtra, nombre, rangos: tiene };
+        // De clase como en la ficha: por sus clases (con sus dominios) o su raza (el motor, `esHabilidadDeClaseEnAlguna`).
+        const deLasSuyas = motor.esHabilidadDeClaseEnAlguna(h);
+        const deLaQueSube = deLasSuyas ? [] : clasesQuePuedeSubir.filter((c) => esHabilidadDeClaseDe(motor, c, idHabilidad, idExtra))
+            .map((c) => ({ id: toInt(c.Id), nombre: `${c.Nombre}` }));
+        if (!deLasSuyas && deLaQueSube.length < 1)
+            return { ...base, clases: null, motivo: 'No es de clase para ninguna de sus clases, ni por su raza o un dominio, ni para las que puede subir.' };
+        if (tiene + rangos > tope)
+            return { ...base, clases: deLasSuyas ? null : deLaQueSube, motivo: `Con ${rangos} más pasaría de ${tope} rangos (su nivel, ${toInt(nivelPersonaje)}, + 3).` };
+        return { ...base, clases: deLasSuyas ? null : deLaQueSube, motivo: null };
+    }
+}
+
+/** La clave de un destino de rangos en el selector: la habilidad y su especialidad («Saber (arcano)» y «Saber (los planos)»). */
+export function claveDeDestino(destino: { idHabilidad: number; idExtra: number; } | null | undefined): string | null {
+    return destino ? `${toInt(destino.idHabilidad)}:${extraComparable(destino.idExtra)}` : null;
 }
 
 /**

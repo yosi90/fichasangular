@@ -7,6 +7,7 @@ import {
     MOTIVO_VUELTA_NIVEL_DE_MAS_RACIAL, MOTIVO_VUELTA_NIVELES_DESPUES, MOTIVO_VUELTA_SIN_CLASE_DE_MONSTRUO, nepTrasLaVuelta, NO_SIRVEN_PARA_LA_VUELTA,
     pgDelPrimerNivel, pxTrasLaVuelta, restringidasCerradasAlVolver, sumarPerdidas, nivelesDespuesDeLaClase,
 } from './vuelta-a-la-vida';
+import { sustitucionesDeLaClase } from './niveles-sustitucion';
 import {
     APTITUD_ENGENDRO, claseClerigo, claseEngendro, claseGuerrero, CLERIGO, cuerposDeLaVuelta, enanoEngendro, ENGENDRO, EXPULSAR,
     EXPULSAR_O_REPRENDER, GUERRERO, nivelDe, REPRENDER, SUSTITUIDOS, SUSTITUIDOS_DOS,
@@ -168,6 +169,26 @@ describe('vuelta-a-la-vida', () => {
                 .toEqual([{ idEspecial: REPRENDER, idExtra: 0 }, { idEspecial: EXPULSAR_O_REPRENDER, idExtra: 0 }]);
             // Sin sustituciones, las mismas.
             expect(especialesDevueltos([{ idEspecial: REPRENDER, idExtra: 0 }], [], deLasTablas, clave)).toEqual([{ idEspecial: REPRENDER, idExtra: 0 }]);
+        });
+
+        it('con un nivel de sustitución que conserva, la tabla con él: sin lo que quita y con lo que da (B2 (5))', () => {
+            const ID_NIVEL = 77;
+            const conSustitucion = {
+                ...claseClerigo,
+                Sustituciones: [{
+                    Id: 7, Nombre: 'Clérigo de prueba', Clase: { Id: CLERIGO, Nombre: 'Clérigo' },
+                    Niveles: [{
+                        Id: ID_NIVEL, Nivel: 1, Ajustes: { Ataque_base: 0, Fortaleza: 0, Reflejos: 0, Voluntad: 0 }, Dotes: [], Conjuros: [],
+                        Especiales: [{ Especial: { Id: EXPULSAR, Nombre: 'Expulsar muertos vivientes' }, Id_extra: 3 }],
+                        Quita: [{ Tipo: 'especial', Elemento: { Id: EXPULSAR_O_REPRENDER, Nombre: 'Expulsar o reprender muertos vivientes' },
+                            Id_extra: null, Extra: null, Nivel_conjuro: null, Cantidad: 1, Alcance: 'nivel', Aplaza_a_nivel: null }],
+                    }],
+                }],
+            };
+            const tomados = sustitucionesDeLaClase([{ idClase: CLERIGO, nivelClase: 1, idNivelSustitucion: ID_NIVEL }], CLERIGO);
+            expect(especialesDeLasTablas([{ clase: conSustitucion, nivel: 2, tomados }])).toEqual([{ idEspecial: EXPULSAR, idExtra: 3 }]);
+            // Sin el nivel de sustitución (o sin tomarlo), la tabla de la clase.
+            expect(especialesDeLasTablas([{ clase: conSustitucion, nivel: 2, tomados: [] }])).toEqual([{ idEspecial: EXPULSAR_O_REPRENDER, idExtra: 0 }]);
         });
 
         it('en la ficha: el humano clérigo 2 / engendro 1 con resurrección verdadera vuelve a expulsar, sin la aptitud del engendro', () => {
