@@ -8,6 +8,8 @@ import { PersonajeCreateRequestDto } from '../interfaces/personajes-api';
 import { Raza } from '../interfaces/raza';
 import { claveHabilidad } from './utils/habilidad-clave';
 import { normalizeRazaApi } from './utils/raza-mapper';
+import { normalizeRacial } from './utils/racial-mapper';
+import { totalHabilidad } from './utils/personaje-totales';
 import { fichaDeLaSubida } from './utils/subida-nivel';
 import { ENANO_API, GNOMO_API, HABILIDADES_API, HUMANO_API, PROLE_SOBRE_HUMANO_API } from 'src/testing/razas-condicionales-api';
 
@@ -225,5 +227,36 @@ describe('Las velocidades nadadora y trepadora en la creación (MM pág. 308)', 
         expect([habilidad(con4, 'Nadar').Rangos_varios, habilidad(con4, 'Nadar').Varios]).toEqual([8, 'Velocidad nadadora +8']);
         const con10 = crear(con({ Nadar: 40, ...NADAR_DE_LA_RAZA(10) }), null);
         expect(habilidad(con10, 'Nadar').Rangos_varios).toBe(10);
+    });
+});
+
+describe('Los rangos gratuitos por DG de un rasgo en la creación (el dragón zafiro, MM2 pág. 89)', () => {
+    // La misma regla que la ficha de la API (`aplicar_rangos_gratuitos`): `Rangos_por_dg` × sus DG raciales que cuentan.
+    const TREPAR_ZAFIRO = normalizeRacial({
+        Id: 35920, Nombre: 'Rangos gratuitos de Trepar (dragón zafiro)', Descripcion: '(Ex) Gana gratis 1 rango de Trepar por cada DG.',
+        Habilidades: { Base: [{ Id_habilidad: 42, Habilidad: 'Trepar', Id_extra: -1, Rangos: 0, Rangos_por_dg: 1 }], Custom: [] },
+    });
+    const con6Dg = (raciales: Raza['Raciales']): Raza => ({
+        ...HUMANO, Raciales: raciales, Dgs_adicionales: { ...HUMANO.Dgs_adicionales, Cantidad: 6 },
+    } as Raza);
+
+    it('son rangos aparte de los comprados: suman al total, no se guardan y no cambian el límite', () => {
+        const svc = crear(con6Dg([...HUMANO.Raciales, TREPAR_ZAFIRO]), null);
+        const trepar = habilidad(svc, 'Trepar');
+        expect([trepar.Rangos, trepar.Rangos_gratuitos]).toEqual([0, 6]);
+        expect(totalHabilidad(trepar)).toBe(6 + trepar.Mod_car);
+        expect(habilidad(svc, 'Nadar').Rangos_gratuitos ?? 0).toBe(0);
+        // El límite por nivel es el de cualquier otra transclásea: no los cuenta.
+        expect(svc.obtenerLimiteRangoHabilidad(claveHabilidad(trepar)))
+            .toBe(svc.obtenerLimiteRangoHabilidad(claveHabilidad(habilidad(svc, 'Nadar'))));
+        // El alta guarda solo los comprados.
+        const guardada = cuerpo(svc).colecciones?.habilidades?.base?.find((h: any) => h.idHabilidad === 42) as any;
+        expect(guardada?.rangos ?? 0).toBe(0);
+        expect(Object.keys(guardada ?? {})).not.toContain('rangosGratuitos');
+    });
+
+    it('sin el rasgo, ninguno', () => {
+        const svc = crear(con6Dg([...HUMANO.Raciales]), null);
+        expect(habilidad(svc, 'Trepar').Rangos_gratuitos ?? 0).toBe(0);
     });
 });

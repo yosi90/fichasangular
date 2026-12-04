@@ -9,6 +9,7 @@ import {
     nivelLanzadorConRasgos,
     habilidadesDeRasgos,
     leerBonificadoresCondicionales,
+    rangosGratuitosDeRasgos,
     sinApilarRaciales,
 } from './habilidades-raciales';
 import { normalizeRacial } from './racial-mapper';
@@ -206,5 +207,19 @@ describe('habilidades-raciales', () => {
         expect(aesh.Bonificadores_condicionales?.[0].Cantidad).toBe(1);
         expect(caDeSiempreDeRaciales(dos).total).toBe(0);
         expect(bonificadoresCondicionalesDeRaciales(dos)).toEqual([]);
+    });
+
+    it('los rangos gratuitos por DG del zafiro: Rangos_por_dg × sus DG, una vez por rasgo; sin DG, ninguno', () => {
+        // MM2, pág. 89 (`rangos_gratuitos_de_rasgos` de la API).
+        const zafiro = racial(35920, 'Rangos gratuitos de Trepar (dragón zafiro)', {
+            Habilidades: { Base: [{ Id_habilidad: 42, Habilidad: 'Trepar', Id_extra: -1, Rangos: 0, Rangos_por_dg: 1 }], Custom: [] },
+        });
+        const filas = rangosGratuitosDeRasgos([zafiro, zafiro], 14);
+        expect(filas.map((f) => [f.origen, f.ref['Id_habilidad'], f.rangos])).toEqual([['Rangos gratuitos de Trepar (dragón zafiro)', 42, 14]]);
+        expect(rangosGratuitosDeRasgos([zafiro], 0)).toEqual([]);
+        // No es un bonificador: ni sale en las habilidades con cantidad, ni una con cantidad da rangos gratuitos.
+        expect(habilidadesDeRasgos([zafiro])).toEqual([]);
+        const mente = racial(38, 'Aspecto dracónico (mente)', { Habilidades: { Base: [{ Id_habilidad: 6, Rangos: 2 }], Custom: [] } });
+        expect(rangosGratuitosDeRasgos([mente], 14)).toEqual([]);
     });
 });

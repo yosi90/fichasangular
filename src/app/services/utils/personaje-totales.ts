@@ -14,6 +14,7 @@ const ETIQUETA_TIPO: Record<PersonajeTipoParteDto, string> = {
     clase: 'Clase',
     varios: 'Varios',
     rangos: 'Rangos',
+    rangosGratuitos: 'Rangos gratuitos',
     rangosVarios: 'Rangos varios',
     sinergia: 'Sinergia',
     armadura: 'Penalizador de armadura',
@@ -105,15 +106,17 @@ export function textoDesglose(total: PersonajeTotalDto | null | undefined, separ
 }
 
 /**
- * El total de una habilidad: el de la API o, en el borrador, rangos + rangos varios + modificador de su característica +
- * sus sinergias (`Bonos`).
+ * El total de una habilidad: el de la API o, en el borrador, rangos + rangos gratuitos de sus rasgos + rangos varios +
+ * modificador de su característica + sus sinergias (`Bonos`).
  */
 export function totalHabilidad(
-    habilidad: { Total?: number; Mod_car?: number; Rangos?: number; Rangos_varios?: number; Bonos?: PersonajeParteDto[]; } | null | undefined,
+    habilidad: {
+        Total?: number; Mod_car?: number; Rangos?: number; Rangos_gratuitos?: number; Rangos_varios?: number; Bonos?: PersonajeParteDto[];
+    } | null | undefined,
 ): number {
     if (habilidad?.Total !== undefined && habilidad?.Total !== null)
         return toNumber(habilidad.Total);
-    return toNumber(habilidad?.Rangos) + toNumber(habilidad?.Rangos_varios) + toNumber(habilidad?.Mod_car)
+    return toNumber(habilidad?.Rangos) + toNumber(habilidad?.Rangos_gratuitos) + toNumber(habilidad?.Rangos_varios) + toNumber(habilidad?.Mod_car)
         + toArray<PersonajeParteDto>(habilidad?.Bonos).reduce((acc, parte) => acc + toNumber(parte?.valor), 0);
 }
 

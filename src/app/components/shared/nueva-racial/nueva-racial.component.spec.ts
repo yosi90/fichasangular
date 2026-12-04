@@ -112,6 +112,7 @@ describe('NuevaRacialComponent', () => {
             uid: 'hb1',
             id_habilidad: 7,
             rangos: 2,
+            rangos_por_dg: 0,
             id_extra: -1,
             se_considera_clasea: true,
             condicion: '',

@@ -1291,6 +1291,8 @@ export class PersonajeService {
                 Car: toText(habilidad?.caracteristica),
                 Mod_car: toNumber(habilidad?.modificadorCaracteristica),
                 Rangos: toNumber(habilidad?.rangos),
+                // Los gratuitos de sus rasgos (el zafiro, Trepar): ya en el total; no se guardan.
+                Rangos_gratuitos: toNumber(habilidad?.rangosGratuitos),
                 Rangos_varios: toNumber(habilidad?.rangosVarios),
                 Extra: toText(habilidad?.extra),
                 Varios: toText(habilidad?.varios),

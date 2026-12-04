@@ -47,6 +47,7 @@ import {
     camposCaDeLaRaza,
     nivelLanzadorConRasgos,
     habilidadesDeRasgos,
+    rangosGratuitosDeRasgos,
     sinApilarRaciales,
 } from './utils/habilidades-raciales';
 import { habilidadesPorVelocidad } from './utils/habilidades-velocidad';
@@ -2652,7 +2653,8 @@ export class NuevoPersonajeService {
                 return {
                     id: toNumber(habilidad?.Id) > 0 ? toNumber(habilidad?.Id) : null,
                     nombre: `${habilidad?.Nombre ?? ''}`.trim(),
-                    rangos: toNumber(habilidad?.Rangos),
+                    // Con los gratuitos de sus rasgos (el zafiro, Trepar): son rangos.
+                    rangos: toNumber(habilidad?.Rangos) + toNumber(habilidad?.Rangos_gratuitos),
                     idExtra: idExtra > 0 ? idExtra : null,
                     extra: `${habilidad?.Extra ?? ''}`.trim(),
                     idsExtras: this.especialidadesDeHabilidad(habilidad),
@@ -3178,7 +3180,9 @@ export class NuevoPersonajeService {
      * raza, como la ficha, y lo que la raza suma solo en un caso (`Cantidad_condicional` y `Condicion`, el svirfneblin
      * «+2 bajo tierra»), que va con las condicionales y no se suma. También lo que suman sus rasgos a las pruebas de
      * la característica de cada habilidad (el sigilo de poder del iluminiano, `bonosDeCaracteristicaDeRaciales`), a las
-     * del catálogo y a las personalizadas. La ficha guardada los calcula la API: no se guardan.
+     * del catálogo y a las personalizadas. Y los rangos gratuitos por DG de sus rasgos (`Rangos_gratuitos`: el dragón
+     * zafiro, 1 de Trepar por DG), que cuentan como rangos para las sinergias pero no para el máximo por nivel. La ficha
+     * guardada los calcula la API: no se guardan.
      */
     recalcularSinergiasHabilidades(): void {
         const catalogo = this.estadoFlujo.ventajas.catalogoHabilidades ?? [];
@@ -3189,10 +3193,16 @@ export class NuevoPersonajeService {
         const tamano = tamanoQueCuenta(this.personajeCreacion);
         const parteTamano = bonoTamano(tamano ? { Nombre: tamano.nombre, Modificador_esconderse: tamano.modificadorEsconderse } : null);
         const habilidades = (this.personajeCreacion.Habilidades ?? []).filter((habilidad) => !habilidad?.Custom);
+        const gratuitos = this.rangosGratuitosPorHabilidad();
+        habilidades.forEach((habilidad) => {
+            const rangos = gratuitos.get(claveHabilidad(habilidad)) ?? 0;
+            if (rangos > 0 || habilidad.Rangos_gratuitos !== undefined)
+                habilidad.Rangos_gratuitos = rangos;
+        });
         const refs = habilidades.map((habilidad) => ({
             id: toNumber(habilidad.Id),
             idExtra: idExtraHabilidadParaGuardar(habilidad),
-            rangos: toNumber(habilidad.Rangos),
+            rangos: toNumber(habilidad.Rangos) + toNumber(habilidad.Rangos_gratuitos),
         }));
         const condicionalesRaza = this.bonosRacialesCondicionales();
         const deCaracteristica = bonosDeCaracteristicaDeRaciales(this.personajeCreacion.Raciales);
@@ -3215,6 +3225,21 @@ export class NuevoPersonajeService {
             if (partes.length > 0 || habilidad.Bonos)
                 habilidad.Bonos = partes;
         });
+    }
+
+    /**
+     * Los rangos gratuitos por DG de sus rasgos (`rangosGratuitosDeRasgos`, por sus DG raciales que cuentan: en una raza
+     * por edades, los de su paso), por la clave de la habilidad del personaje a la que van (la del hueco de su referencia).
+     */
+    private rangosGratuitosPorHabilidad(): Map<ClaveHabilidad, number> {
+        const porClave = new Map<ClaveHabilidad, number>();
+        rangosGratuitosDeRasgos(this.personajeCreacion?.Raciales, this.dgsRacialesEfectivos()).forEach(({ ref, rangos }) => {
+            const habilidad = this.buscarHabilidadDelPersonaje(toNumber(ref?.['Id_habilidad']),
+                normalizarTexto(`${ref?.['Habilidad'] ?? ''}`), false);
+            if (habilidad)
+                porClave.set(claveHabilidad(habilidad), (porClave.get(claveHabilidad(habilidad)) ?? 0) + rangos);
+        });
+        return porClave;
     }
 
     /**

@@ -25,7 +25,11 @@ import { conLaCifraDelRasgo, frasesDeRasgo } from 'src/app/services/utils/racial
  *   nivel de lanzador de cada clase que lanza, sin pasar de sus DG si lo dice `Tope_dg` (krau;
  *   `nivelLanzadorConRasgos`; en la ficha, `bonificadoresNivelLanzador` de cada clase). Si cuentan de toque o
  *   desprevenido, si se apilan, qué cifra de la ficha es su tipo (`Campo_ficha`) y su cantidad (`Cantidad_del_valor`, que
- *   sigue la cifra del rasgo) salen del dato, no de su nombre ni de su id.
+ *   sigue la cifra del rasgo) salen del dato, no de su nombre ni de su id;
+ * - los rangos gratuitos por DG de una habilidad del rasgo (`Rangos_por_dg`: el dragón zafiro, 1 de Trepar por DG; MM2,
+ *   pág. 89) son rangos, no un bonificador: `Rangos_por_dg` × sus DG raciales que cuentan (en una raza por edades, los de
+ *   su paso), en `Rangos_gratuitos` de la habilidad (`rangosGratuitosDeRasgos`). Suman al total, a las sinergias y a los
+ *   prerrequisitos, pero no se guardan, no cuestan puntos ni cuentan para el máximo por nivel.
  */
 
 /** Una habilidad con cantidad de un rasgo: de qué rasgo, la referencia tal como llega, si es personalizada y su condición. */
@@ -48,6 +52,33 @@ function unaVezPorRasgo(raciales: RacialDetalle[] | null | undefined): RacialDet
     return (raciales ?? [])
         .filter((racial) => !!racial && !vistos.has(Number(racial.Id)) && !!vistos.add(Number(racial.Id)))
         .map(conLaCifraDelRasgo);
+}
+
+/** Los rangos gratuitos de una habilidad de un rasgo: de qué rasgo, la referencia tal como llega y cuántos. */
+export interface RangosGratuitosDeRasgo {
+    origen: string;
+    ref: Record<string, any>;
+    rangos: number;
+}
+
+/**
+ * Los rangos gratuitos de las habilidades de los rasgos (los que tiene el personaje), una vez por rasgo: `Rangos_por_dg`
+ * × `dgsRaciales` (los DG raciales que cuentan). Sin DG que cuenten, ninguno. Solo las del catálogo (`Base`).
+ */
+export function rangosGratuitosDeRasgos(raciales: RacialDetalle[] | null | undefined, dgsRaciales: number): RangosGratuitosDeRasgo[] {
+    const dgs = Math.max(0, toNumber(dgsRaciales));
+    if (dgs <= 0)
+        return [];
+    const salida: RangosGratuitosDeRasgo[] = [];
+    unaVezPorRasgo(raciales).forEach((racial) => {
+        const origen = `${racial.Nombre ?? ''}`.trim();
+        (racial.Habilidades?.Base ?? []).forEach((ref) => {
+            const porDg = Math.max(0, toNumber(ref?.['Rangos_por_dg']));
+            if (porDg > 0)
+                salida.push({ origen, ref, rangos: porDg * dgs });
+        });
+    });
+    return salida;
 }
 
 /** Las habilidades con cantidad de los rasgos (los que tiene el personaje, con su progresión), una vez por rasgo. */

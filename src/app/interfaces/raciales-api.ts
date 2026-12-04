@@ -22,6 +22,8 @@ export interface RacialCreateHabilidadBase {
     se_considera_clasea: boolean;
     /** El caso en que cuenta; sin ella, cuenta siempre. */
     condicion?: string;
+    /** Rangos gratuitos por cada DG racial del personaje (sin él, 0; desde el 2026-12-04). */
+    rangos_por_dg?: number;
 }
 
 export interface RacialCreateHabilidadCustom {
