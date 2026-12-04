@@ -34,7 +34,7 @@ import { cacheRtdbOApi, escucharRtdb, listaRtdb } from './catalogo-api';
 import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
 import { CLASE } from "src/app/services/utils/nombres-de-catalogo";
 import { leerComodin } from "src/app/services/utils/comodin";
-import { normalizarClaseMoldeado, normalizarHabilidadesPorAlineamiento } from "src/app/services/utils/incarnum-mapper";
+import { normalizarClaseMoldeado, normalizarHabilidadesPorAlineamiento, normalizarSustitucionMoldeado } from "src/app/services/utils/incarnum-mapper";
 import { CLAVES_PRERREQUISITOS_INCARNUM } from "src/app/services/utils/incarnum";
 
 /** Los tipos de prerrequisito de las clases (`Prerrequisitos` de la API y de sus escrituras). */
@@ -402,6 +402,7 @@ function normalizeNivelSustitucion(raw: any): SustitucionNivel {
             Quita: toBoolean(item?.Quita),
             Conocido: toBoolean(item?.Conocido),
         })),
+        Moldeado: normalizarSustitucionMoldeado(raw?.Moldeado),
     };
 }
 

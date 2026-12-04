@@ -191,8 +191,8 @@ import {
     ContextoRequisitosSustitucion, EvaluacionRequisitosSustitucion, NivelDeSustitucion, NivelSustitucionTomado, OpcionDeSustitucion, cambiosDeLaListaDeConjuros,
     competenciasQueQuita, especialesDeSusSustituciones, multiplicarCifra, nivelDeSustitucion,
     conjurosConocidosDelNivel, dadoDelNivel, detalleConSustituciones, evaluarRequisitosDeSustitucion, habilidadesDelJuego,
-    listadoConSustituciones, opcionesDeSustitucion, origenDeSustitucion, puntosHabilidadDelNivel, quitasSinAplicar,
-    sustitucionDelNivel, sustitucionesDeLaClase,
+    listadoConSustituciones, moldeadoDeSusSustituciones, opcionesDeSustitucion, origenDeSustitucion, puntosHabilidadDelNivel,
+    quitasSinAplicar, sustitucionDelNivel, sustitucionesDeLaClase,
 } from './utils/niveles-sustitucion';
 
 export type StepNuevoPersonaje = 'raza' | 'basicos' | 'plantillas' | 'ventajas' | 'clases' | 'habilidades' | 'conjuros' | 'dotes';
@@ -2270,22 +2270,32 @@ export class NuevoPersonajeService {
         const pj = this.personajeCreacion;
         const clases = (pj.desgloseClases ?? [])
             .filter((entrada) => `${entrada?.Nombre ?? ''}`.trim().length > 0)
-            .map((entrada) => ({
-                clase: this.obtenerClaseDeDesglose(entrada),
-                nombre: `${entrada.Nombre}`.trim(),
-                nivel: Math.max(0, toInt(entrada?.Nivel)),
-            }));
-        // La esencia de las aptitudes de clase sale de su clase del catálogo; cuenta la de las que tiene el personaje.
+            .map((entrada) => {
+                const clase = this.obtenerClaseDeDesglose(entrada);
+                return {
+                    clase,
+                    nombre: `${entrada.Nombre}`.trim(),
+                    nivel: Math.max(0, toInt(entrada?.Nivel)),
+                    // El moldeado de un nivel de sustitución tomado, si la clase no moldea (el monje skarn de 10.º).
+                    moldeadoSustitucion: moldeadoDeSusSustituciones(clase, this.sustitucionesTomadasDe(clase)),
+                };
+            });
+        // La esencia de las aptitudes de clase sale de su clase del catálogo (y de sus niveles de sustitución: la
+        // Perspicacia defensiva del monje skarn); cuenta la de las que tiene el personaje.
         const idsEspeciales = new Set((pj.Claseas ?? []).map((especial) => toInt((especial as any)?.Id)).filter((id) => id > 0));
         const especiales = new Map<number, { id: number; nombre: string; esencia: ReturnType<typeof normalizarEsenciaRasgo>; }>();
-        clases.forEach(({ clase, nivel }) => (clase?.Desglose_niveles ?? [])
-            .filter((fila) => toInt(fila?.Nivel) <= nivel)
-            .forEach((fila) => (fila?.Especiales ?? []).forEach((item) => {
-                const id = toInt(item?.Especial?.['Id']);
-                const esencia = normalizarEsenciaRasgo(item?.Especial?.['Esencia']);
-                if (id > 0 && esencia && idsEspeciales.has(id) && !especiales.has(id))
-                    especiales.set(id, { id, nombre: `${item?.Especial?.['Nombre'] ?? ''}`.trim(), esencia });
-            })));
+        const contarEspecial = (item: { Especial?: Record<string, any>; } | null | undefined) => {
+            const id = toInt(item?.Especial?.['Id']);
+            const esencia = normalizarEsenciaRasgo(item?.Especial?.['Esencia']);
+            if (id > 0 && esencia && idsEspeciales.has(id) && !especiales.has(id))
+                especiales.set(id, { id, nombre: `${item?.Especial?.['Nombre'] ?? ''}`.trim(), esencia });
+        };
+        clases.forEach(({ clase, nivel }) => {
+            (clase?.Desglose_niveles ?? [])
+                .filter((fila) => toInt(fila?.Nivel) <= nivel)
+                .forEach((fila) => (fila?.Especiales ?? []).forEach(contarEspecial));
+            especialesDeSusSustituciones(clase, this.sustitucionesTomadasDe(clase)).forEach(contarEspecial);
+        });
         return {
             clases,
             dotes: (pj.DotesContextuales ?? []).map((item) => ({

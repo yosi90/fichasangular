@@ -2,6 +2,7 @@ import {
     Clase, ClaseConjuroRef, ClaseDoteNivel, ClaseEspecialNivel, ClaseNivelDetalle, SustitucionDetalle, SustitucionEspecialNivel,
     SustitucionNivel, SustitucionQuita,
 } from 'src/app/interfaces/clase';
+import { SustitucionMoldeado } from 'src/app/interfaces/incarnum';
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { textoAtaqueBase } from './ataque-base';
 import { filaDeNivel } from './clase-niveles';
@@ -343,6 +344,19 @@ export function especialesDeSusSustituciones(clase: Clase | null | undefined, to
     });
 }
 
+/**
+ * El moldeado que dan a la clase sus niveles de sustitución (el monje skarn de 10.º: la lista del nacido del alma), con el
+ * nivel de la clase en que se tomó el primero que lo da, o `null` si ninguno lo da.
+ */
+export function moldeadoDeSusSustituciones(
+    clase: Clase | null | undefined, tomados: readonly NivelSustitucionTomado[],
+): { moldeado: SustitucionMoldeado; nivel: number; } | null {
+    const conMoldeado = tomadosConDatos(clase, tomados)
+        .filter(({ nivel }) => !!nivel.Moldeado)
+        .sort((a, b) => a.nivel.Nivel - b.nivel.Nivel);
+    return conMoldeado.length > 0 ? { moldeado: conMoldeado[0].nivel.Moldeado!, nivel: conMoldeado[0].nivel.Nivel } : null;
+}
+
 /** Los tipos de quita que no son de una fila de la tabla: las competencias de la clase. */
 const QUITA_DE_COMPETENCIA: Record<keyof Clase['Competencias'], string> = {
     Armas: 'competencia_arma',
@@ -648,7 +662,28 @@ export interface VistaJuegoSustitucion {
     datos: string[];
     habilidadesAnade: string[];
     habilidadesQuita: string[];
-    niveles: Array<{ nivel: string; gana: string; enLugarDe: string; descripcion: string; }>;
+    /** `moldeado`: el que da el nivel a una clase que no moldea (el monje skarn de 10.º), en una frase; vacío si no da. */
+    niveles: Array<{ nivel: string; gana: string; enLugarDe: string; descripcion: string; moldeado: string; }>;
+}
+
+/**
+ * «Moldea crisoles de almas de la lista de Nacido del alma: 1 a la vez (como mucho, su Constitución − 10) y 1 vínculo, en
+ * Brazos; nivel de moldeador, la mitad de su nivel de clase; CD 10 + mod. de Sabiduría + esencia invertida».
+ */
+export function textoMoldeadoDeSustitucion(m: SustitucionMoldeado | null | undefined): string {
+    if (!m)
+        return '';
+    const divisor = Math.max(1, toInt(m.Divisor_nivel_moldeador, 1));
+    const nivel = divisor === 1 ? 'su nivel de clase' : divisor === 2 ? 'la mitad de su nivel de clase' : `su nivel de clase entre ${divisor}`;
+    const chakras = unirLista(m.Chakras.map((c) => c.Nombre), 'o');
+    return [
+        `Moldea crisoles de almas de la lista de ${m.Lista.Nombre}: ${m.Fusiones} a la vez`
+            + (m.Caracteristica_fusiones?.Nombre ? ` (como mucho, su ${m.Caracteristica_fusiones.Nombre} − 10)` : '')
+            + (m.Vinculos > 0 ? ` y ${m.Vinculos} ${m.Vinculos === 1 ? 'vínculo' : 'vínculos'}${chakras ? `, en ${chakras}` : ''}` : ''),
+        `nivel de moldeador, ${nivel}`,
+        m.Caracteristica_cd?.Nombre ? `CD 10 + mod. de ${m.Caracteristica_cd.Nombre} + esencia invertida` : '',
+        m.Esencia > 0 ? `${m.Esencia} de esencia` : '',
+    ].filter((t) => t.length > 0).join('; ');
 }
 
 function nombreDeHabilidad(h: SustitucionDetalle['Habilidades'][number]): string {
@@ -697,6 +732,7 @@ export function vistaDeLosJuegos(clase: Clase | null | undefined): VistaJuegoSus
                 ...n.Conjuros.filter((c) => c.Quita).map((c) => `${c.Conjuro.Nombre} (fuera de su lista)`),
             ].filter((t) => t.length > 0), 'y'),
             descripcion: `${n.Descripcion ?? ''}`.trim(),
+            moldeado: textoMoldeadoDeSustitucion(n.Moldeado),
         })),
     }));
 }

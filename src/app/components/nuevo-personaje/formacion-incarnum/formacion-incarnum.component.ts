@@ -16,8 +16,10 @@ import {
     esenciaInvertida,
     fusionesALaVez,
     fusionesMoldeables,
+    fusionesPorChakra,
     validarFormacionIncarnum,
     vinculosALaVez,
+    vinculosDeFusion,
 } from 'src/app/services/utils/incarnum';
 
 /** Una lista de fusiones que puede moldear: la de una de sus clases o las que eligió con una dote. */
@@ -37,8 +39,12 @@ interface FilaLista {
     motivo: string;
 }
 
-/** Un chakra de la tabla de la derecha: la fusión moldeada en él, sus vínculos posibles y su esencia. */
+/**
+ * Un chakra de la tabla de la derecha: la fusión moldeada en él, sus vínculos posibles y su esencia. Con Chakra doble, una
+ * fila por fusión del chakra (y una libre mientras quepa otra).
+ */
 interface FilaChakra {
+    clave: string;
     idChakra: number;
     nombre: string;
     fusion: Fusion | null;
@@ -138,11 +144,11 @@ export class FormacionIncarnumComponent implements OnChanges {
         this.aplicar({ ...this.formacion, fusiones: this.formacion.fusiones.filter((f) => f.idFusion !== idFusion) });
     }
 
-    vincular(idFusion: number, idChakraVinculo: number | null): void {
-        this.aplicar({
-            ...this.formacion,
-            fusiones: this.formacion.fusiones.map((f) => f.idFusion === idFusion ? { ...f, idChakraVinculo } : f),
-        });
+    /** Pulsar un vínculo: lo quita si está o lo pone (como segundo vínculo si vale, el del tótem; si no, en lugar del que tenía). */
+    vincular(idFusion: number, idChakra: number): void {
+        const nueva = this.conVinculo(idFusion, idChakra);
+        if (nueva)
+            this.aplicar(nueva);
     }
 
     cambiarEsenciaFusion(idFusion: number, delta: number): void {
@@ -161,9 +167,15 @@ export class FormacionIncarnumComponent implements OnChanges {
         if (this.fallo || this.guardando)
             return;
         this.confirmar.emit({
-            fusiones: this.formacion.fusiones.map((f) => ({ ...f })),
+            // El segundo vínculo, solo si lo tiene (el doble vínculo del tótem).
+            fusiones: this.formacion.fusiones.map(({ idChakraSegundoVinculo, ...f }) =>
+                idChakraSegundoVinculo ? { ...f, idChakraSegundoVinculo } : { ...f }),
             receptaculos: this.formacion.receptaculos.filter((r) => r.esencia > 0).map((r) => ({ ...r })),
         });
+    }
+
+    porClave(_indice: number, fila: FilaChakra): string {
+        return fila.clave;
     }
 
     verFusion(id: number): void {
@@ -181,12 +193,16 @@ export class FormacionIncarnumComponent implements OnChanges {
     private construirListas(): ListaFusiones[] {
         const listas: ListaFusiones[] = (this.bloque?.clases ?? [])
             .filter((clase) => clase.fusionesMaximas > 0)
-            .map((clase) => ({
-                clave: `clase:${clase.id}`,
-                titulo: `Lista de ${clase.nombre}`,
-                idClase: clase.id,
-                fusiones: fusionesMoldeables(clase.id, clase.limitadoPorAlineamiento, this.fusiones, this.alineamiento),
-            }));
+            .map((clase) => {
+                // La de su clase o, con el moldeado de un nivel de sustitución, la de otra (el monje skarn: la del nacido del alma).
+                const lista = clase.lista ?? { id: clase.id, nombre: clase.nombre };
+                return {
+                    clave: `clase:${clase.id}`,
+                    titulo: lista.id === clase.id ? `Lista de ${clase.nombre}` : `Lista de ${lista.nombre} (${clase.nombre})`,
+                    idClase: clase.id,
+                    fusiones: fusionesMoldeables(lista.id, clase.limitadoPorAlineamiento, this.fusiones, this.alineamiento),
+                };
+            });
         const deDotes = (this.bloque?.fusionesDeDotes ?? [])
             .map((d) => this.fusiones.find((f) => f.Id === d.fusion.id))
             .filter((f): f is Fusion => !!f);
@@ -217,8 +233,9 @@ export class FormacionIncarnumComponent implements OnChanges {
 
     private filaLista(fusion: Fusion, lista: ListaFusiones): FilaLista {
         const moldeada = this.formacion.fusiones.some((f) => f.idFusion === fusion.Id);
-        const ocupados = new Set(this.formacion.fusiones.map((f) => f.idChakra));
-        const opciones = fusion.Chakras.filter((c) => c.Ocupa && !ocupados.has(c.Id)).map((c) => ({ idChakra: c.Id, nombre: c.Nombre }));
+        const limites = fusionesPorChakra(this.bloque);
+        const lleno = (id: number) => this.formacion.fusiones.filter((f) => f.idChakra === id).length >= (limites.get(id) ?? 1);
+        const opciones = fusion.Chakras.filter((c) => c.Ocupa && !lleno(c.Id)).map((c) => ({ idChakra: c.Id, nombre: c.Nombre }));
         let motivo = '';
         if (!moldeada) {
             if (opciones.length < 1)
@@ -244,39 +261,49 @@ export class FormacionIncarnumComponent implements OnChanges {
         const orden = this.chakras.length > 0
             ? this.chakras.filter((c) => enListas.has(c.Id)).map((c) => ({ id: c.Id, nombre: c.Nombre }))
             : Array.from(enListas).map((id) => ({ id, nombre: this.nombresChakras().get(id) ?? `#${id}` }));
-        return orden.map((chakra) => {
-            const f = this.formacion.fusiones.find((x) => x.idChakra === chakra.id) ?? null;
-            const fusion = f ? this.fusiones.find((x) => x.Id === f.idFusion) ?? null : null;
-            const opciones = f && fusion ? fusion.Chakras
-                .filter((c) => c.Vinculo && (c.Id === f.idChakra || !c.Ocupa))
-                .map((c) => {
-                    const activo = f.idChakraVinculo === c.Id;
-                    const prueba = { ...this.formacion, fusiones: this.formacion.fusiones.map((x) => x.idFusion === f.idFusion ? { ...x, idChakraVinculo: c.Id } : x) };
-                    const fallo = activo ? null : this.falloNuevo(prueba);
-                    return {
-                        idChakra: c.Id,
-                        texto: c.Id === f.idChakra ? (activo ? 'Vinculada' : 'Vincular') : (activo ? `Vinculada a ${c.Nombre}` : `Vincular a ${c.Nombre}`),
-                        activo,
-                        motivo: fallo?.mensaje ?? '',
-                        cerrado: fallo?.code === 'chakra_cerrado',
-                    };
-                }) : [];
-            // Los chakras aún cerrados no se ofrecen: la nota lo dice.
-            const vinculos = opciones.filter((v) => v.activo || !v.cerrado);
-            const nota = !f ? '' : opciones.length < 1 ? 'sin vínculo' : vinculos.length < 1 ? 'chakra aún cerrado' : '';
-            const esencia = f?.esencia ?? 0;
-            return {
-                idChakra: chakra.id,
-                nombre: chakra.nombre,
-                fusion,
-                vinculos,
-                nota,
-                esencia,
-                motivoMas: f ? this.motivoEsencia(this.conEsenciaFusion(f.idFusion, 1), 1) : '',
-                motivoMenos: esencia > 0 ? '' : 'Ya está a 0.',
-                conError: !!f && (this.claveConErrorApi === `fusion:${this.formacion.fusiones.indexOf(f)}` || this.esCampoDelFallo(f)),
-            };
+        const limites = fusionesPorChakra(this.bloque);
+        return orden.flatMap((chakra) => {
+            const enChakra = this.formacion.fusiones.filter((x) => x.idChakra === chakra.id);
+            // Una fila por fusión y, mientras quepa otra (Chakra doble), una libre.
+            const filas: (FormacionIncarnumFusionDto | null)[] = [...enChakra];
+            if (enChakra.length < (limites.get(chakra.id) ?? 1))
+                filas.push(null);
+            return filas.map((f) => this.filaChakra(chakra, f));
         });
+    }
+
+    private filaChakra(chakra: { id: number; nombre: string; }, f: FormacionIncarnumFusionDto | null): FilaChakra {
+        const fusion = f ? this.fusiones.find((x) => x.Id === f.idFusion) ?? null : null;
+        const opciones = f && fusion ? fusion.Chakras
+            .filter((c) => c.Vinculo && (c.Id === f.idChakra || !c.Ocupa))
+            .map((c) => {
+                const activo = vinculosDeFusion(f).includes(c.Id);
+                const prueba = activo ? null : this.conVinculo(f.idFusion, c.Id);
+                const fallo = prueba ? this.falloNuevo(prueba) : null;
+                return {
+                    idChakra: c.Id,
+                    texto: c.Id === f.idChakra ? (activo ? 'Vinculada' : 'Vincular') : (activo ? `Vinculada a ${c.Nombre}` : `Vincular a ${c.Nombre}`),
+                    activo,
+                    motivo: fallo?.mensaje ?? '',
+                    cerrado: fallo?.code === 'chakra_cerrado',
+                };
+            }) : [];
+        // Los chakras aún cerrados no se ofrecen: la nota lo dice.
+        const vinculos = opciones.filter((v) => v.activo || !v.cerrado);
+        const nota = !f ? '' : opciones.length < 1 ? 'sin vínculo' : vinculos.length < 1 ? 'chakra aún cerrado' : '';
+        const esencia = f?.esencia ?? 0;
+        return {
+            clave: `${chakra.id}:${f?.idFusion ?? 'libre'}`,
+            idChakra: chakra.id,
+            nombre: chakra.nombre,
+            fusion,
+            vinculos,
+            nota,
+            esencia,
+            motivoMas: f ? this.motivoEsencia(this.conEsenciaFusion(f.idFusion, 1), 1) : '',
+            motivoMenos: esencia > 0 ? '' : 'Ya está a 0.',
+            conError: !!f && (this.claveConErrorApi === `fusion:${this.formacion.fusiones.indexOf(f)}` || this.esCampoDelFallo(f)),
+        };
     }
 
     private construirFranja(): DatoFranja[] {
@@ -293,7 +320,8 @@ export class FormacionIncarnumComponent implements OnChanges {
             { etiqueta: 'Crisoles moldeados', valor: this.formacion.fusiones.length, detalle: `de ${maximo}` },
             {
                 etiqueta: 'Vínculos',
-                valor: this.formacion.fusiones.filter((f) => !!f.idChakraVinculo).length,
+                // El doble vínculo gasta dos.
+                valor: this.formacion.fusiones.reduce((suma, f) => suma + vinculosDeFusion(f).length, 0),
                 detalle: [`de ${vinculos}`, unirLista(abiertos, 'o')].filter(Boolean).join(' · '),
             },
             { etiqueta: 'Esencia repartida', valor: esenciaInvertida(this.formacion), detalle: `de ${bloque.reserva.total}` },
@@ -311,6 +339,28 @@ export class FormacionIncarnumComponent implements OnChanges {
             return null;
         const nueva: FormacionIncarnumFusionDto = { idFusion: fusion.Id, idClase, idChakra, idChakraVinculo: null, esencia: 0 };
         return { ...this.formacion, fusiones: [...this.formacion.fusiones, nueva] };
+    }
+
+    /**
+     * La formación tras pulsar el vínculo a ese chakra de la fusión: si ya lo tiene, sin él (el segundo pasa a ser el
+     * primero); si no, como segundo vínculo cuando vale (el doble vínculo del tótem) y, si no, en lugar del que tenía.
+     */
+    private conVinculo(idFusion: number, idChakra: number): FormacionIncarnumDto | null {
+        const f = this.formacion.fusiones.find((x) => x.idFusion === idFusion);
+        if (!f)
+            return null;
+        const con = (cambio: Partial<FormacionIncarnumFusionDto>): FormacionIncarnumDto => ({
+            ...this.formacion, fusiones: this.formacion.fusiones.map((x) => x === f ? { ...x, ...cambio } : x),
+        });
+        const segundo = f.idChakraSegundoVinculo ?? null;
+        if (f.idChakraVinculo === idChakra)
+            return con({ idChakraVinculo: segundo, idChakraSegundoVinculo: null });
+        if (segundo === idChakra)
+            return con({ idChakraSegundoVinculo: null });
+        if (!f.idChakraVinculo)
+            return con({ idChakraVinculo: idChakra, idChakraSegundoVinculo: null });
+        const doble = con({ idChakraSegundoVinculo: idChakra });
+        return this.falloNuevo(doble) ? con({ idChakraVinculo: idChakra, idChakraSegundoVinculo: null }) : doble;
     }
 
     private conEsenciaFusion(idFusion: number, delta: number): FormacionIncarnumDto | null {
