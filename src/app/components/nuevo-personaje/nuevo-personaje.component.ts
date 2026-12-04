@@ -4640,8 +4640,7 @@ export class NuevoPersonajeComponent {
 
     /** Los rangos gratuitos de sus rasgos (el dragón zafiro, Trepar): se enseñan aparte de los comprados. */
     rangosGratuitosHabilidad(habilidad: Personaje['Habilidades'][number]): number {
-        const rangos = Number(habilidad?.Rangos_gratuitos ?? 0);
-        return Number.isFinite(rangos) && rangos > 0 ? Math.trunc(rangos) : 0;
+        return toPositiveInt(habilidad?.Rangos_gratuitos) ?? 0;
     }
 
     getTooltipRangosGratuitos(habilidad: Personaje['Habilidades'][number]): string {

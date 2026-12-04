@@ -3,7 +3,7 @@ import { DatoFicha, datosEsenciaRasgo, datosVisibles, nivelLanzadorEnFrase, tien
 import { RacialDetalle } from 'src/app/interfaces/racial';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
-import { toBoolean } from 'src/app/services/utils/normalizacion';
+import { toBoolean, toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { textoVisible, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { frasesProgresionRacial, textoCdRacial } from 'src/app/services/utils/racial-progresion';
 import { frasesBonificadoresDeRasgo } from 'src/app/services/utils/habilidades-raciales';
@@ -200,8 +200,8 @@ export class DetallesRacialComponent {
 
     /** «1 rango por DG»: los rangos gratuitos por DG de la habilidad del rasgo (el dragón zafiro, Trepar). */
     private textoRangosPorDg(valor: unknown): string {
-        const numero = Math.trunc(Number(valor));
-        return Number.isFinite(numero) && numero > 0 ? `${numero} ${numero === 1 ? 'rango' : 'rangos'} por DG` : '';
+        const numero = toPositiveInt(valor);
+        return numero ? `${numero} ${numero === 1 ? 'rango' : 'rangos'} por DG` : '';
     }
 
     private textoBonificador(valor: unknown): string {
