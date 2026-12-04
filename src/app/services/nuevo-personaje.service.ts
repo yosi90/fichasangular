@@ -151,7 +151,13 @@ import {
     puntosPoderAdicionales,
     puntuacionLanzamiento,
 } from './utils/reglas-magia';
-import { getAlineamientoBasicoIdPorNombre, getVectorDesdeNombreBasico } from './utils/alineamiento-contrato';
+import {
+    actitudesDeDescriptores,
+    actitudesOpuestas,
+    getAlineamientoBasicoIdPorNombre,
+    getVectorDesdeNombreBasico,
+    nombreBasicoDesdeVector,
+} from './utils/alineamiento-contrato';
 import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, listadoConjurosClase, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud } from './utils/aptitudes-clase';
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
 import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
@@ -1394,6 +1400,8 @@ export class NuevoPersonajeService {
     private catalogoConjuros: Conjuro[] = [];
     /** Las dotes que pide cada descriptor de conjuro ([Incarnum]: Moldear conjuros de incarnum), de la caché de descriptores. */
     private dotesPorDescriptor: DotesPorDescriptor = new Map();
+    /** La actitud de cada descriptor de alineamiento (los conjuros opuestos al alineamiento, sin mirar su nombre). */
+    private actitudPorDescriptor = new Map<number, number>();
     private conjurosSesionPlaceholderPorId: Record<number, Conjuro> = {};
     private catalogoDominios: DominioDetalle[] = [];
     private catalogoRegiones: RegionDetalle[] = [];
@@ -1667,7 +1675,7 @@ export class NuevoPersonajeService {
             return catalogo;
         const permitidos = new Set<number>((raza.Idiomas_adicionales ?? []).map((idioma) => toNumber(idioma?.Id)));
         (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) =>
-            (this.obtenerClaseCatalogoPorNombre(entrada?.Nombre ?? '')?.Idiomas_adicionales ?? [])
+            (this.obtenerClaseDeDesglose(entrada)?.Idiomas_adicionales ?? [])
                 .forEach((idioma) => permitidos.add(toNumber(idioma?.Id))));
         return (catalogo ?? []).filter((idioma) => permitidos.has(toNumber(idioma?.Id)));
     }
@@ -2263,7 +2271,7 @@ export class NuevoPersonajeService {
         const clases = (pj.desgloseClases ?? [])
             .filter((entrada) => `${entrada?.Nombre ?? ''}`.trim().length > 0)
             .map((entrada) => ({
-                clase: this.obtenerClaseCatalogoPorNombre(entrada.Nombre),
+                clase: this.obtenerClaseDeDesglose(entrada),
                 nombre: `${entrada.Nombre}`.trim(),
                 nivel: Math.max(0, toInt(entrada?.Nivel)),
             }));
@@ -2321,9 +2329,13 @@ export class NuevoPersonajeService {
         this.conjurosSesionPlaceholderPorId = {};
     }
 
-    /** Los descriptores de conjuro con sus `Dotes_requeridas`: sin la dote, sus conjuros no se pueden elegir. */
+    /**
+     * Los descriptores de conjuro con sus `Dotes_requeridas` (sin la dote, sus conjuros no se pueden elegir) y su
+     * `Actitud` (los de un alineamiento opuesto).
+     */
     setCatalogoDescriptoresConjuros(descriptores: ConjuroCatalogItem[]): void {
         this.dotesPorDescriptor = dotesRequeridasPorDescriptor(descriptores);
+        this.actitudPorDescriptor = actitudesDeDescriptores(descriptores);
     }
 
     setCatalogoDominios(dominios: DominioDetalle[]): void {
@@ -4990,7 +5002,7 @@ export class NuevoPersonajeService {
             if (nombreClase.length < 1)
                 return;
 
-            const clase = this.obtenerClaseCatalogoPorNombre(nombreClase);
+            const clase = this.obtenerClaseDeDesglose(entrada);
             if (!clase || !this.tieneLanzamientoPropio(clase))
                 return;
 
@@ -8779,7 +8791,7 @@ export class NuevoPersonajeService {
         const libres = new Set((this.razaSeleccionada?.Clases_multiclase_libre ?? []).map((libre) => toInt(libre?.Id)));
         // Las compatibles con condición miran las clases que tiene, con la nueva (el pícaro del paladín inquisidor).
         const contexto = this.contextoCompatibles([
-            ...(this.personajeCreacion.desgloseClases ?? []).map((entrada) => toInt(this.obtenerClaseCatalogoPorNombre(entrada.Nombre)?.Id)),
+            ...(this.personajeCreacion.desgloseClases ?? []).map((entrada) => toInt(this.obtenerClaseDeDesglose(entrada)?.Id)),
             toInt(clase?.Id),
         ]);
         (this.personajeCreacion.desgloseClases ?? []).forEach((entrada) => {
@@ -10323,34 +10335,17 @@ export class NuevoPersonajeService {
 
     /**
      * Si el conjuro es de un alineamiento opuesto al del personaje o al de su deidad (MJ cap. 3, Clérigo: un clérigo
-     * neutral de una deidad buena tampoco lanza conjuros malignos).
+     * neutral de una deidad buena tampoco lanza conjuros malignos): si alguno de sus descriptores es de una actitud
+     * opuesta (la `Actitud` del descriptor y las de los básicos, de los datos; nunca por su nombre).
      */
     private esConjuroOpuestoAAlineamientoActual(conjuro: Conjuro): boolean {
         const deidad = this.obtenerDeidadSeleccionada();
-        const opuestos = new Set<string>();
-        [getVectorDesdeNombreBasico(`${this.personajeCreacion?.Alineamiento ?? ''}`), vectorAlineamientoDeidad(deidad)].forEach((vector) => {
-            if (!vector)
-                return;
-            if (vector.ley > 0)
-                opuestos.add('caotico');
-            if (vector.ley < 0)
-                opuestos.add('legal');
-            if (vector.moral > 0)
-                opuestos.add('maligno');
-            if (vector.moral < 0)
-                opuestos.add('bueno');
-        });
-        if (opuestos.size < 1)
+        const opuestas = new Set([getVectorDesdeNombreBasico(`${this.personajeCreacion?.Alineamiento ?? ''}`), vectorAlineamientoDeidad(deidad)]
+            .flatMap((vector) => actitudesOpuestas(vector)));
+        if (opuestas.size < 1)
             return false;
-
-        const descriptores = (Array.isArray(conjuro?.Descriptores)
-            ? conjuro.Descriptores
-            : (conjuro?.Descriptores && typeof conjuro.Descriptores === 'object'
-                ? Object.values(conjuro.Descriptores as any)
-                : [])
-        ).map((item) => normalizarTexto((item as Record<string, any>)?.['Nombre'] ?? (item as Record<string, any>)?.['nombre'] ?? `${item ?? ''}`));
-
-        return descriptores.some((descriptor) => opuestos.has(descriptor));
+        return toArray<any>(conjuro?.Descriptores)
+            .some((descriptor) => opuestas.has(this.actitudPorDescriptor.get(toInt(descriptor?.Id ?? descriptor?.id)) ?? 0));
     }
 
     /** Las escuelas en que se puede especializar un mago: las que lo dicen sus datos (Universal no; MJ cap. 3). */
@@ -14481,7 +14476,8 @@ export class NuevoPersonajeService {
             NEP: 0,
             Experiencia: 0,
             Deidad: DEIDAD_SIN_SELECCION,
-            Alineamiento: 'Neutral autentico',
+            // El neutral auténtico, de los datos (vacío si aún no se han leído: la creación lo pone al leerlos).
+            Alineamiento: nombreBasicoDesdeVector(0, 0),
             Genero: 'Sin genero',
             Vida: 0,
             Correr: 0,

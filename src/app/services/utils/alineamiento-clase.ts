@@ -1,6 +1,14 @@
 import { Clase } from 'src/app/interfaces/clase';
 import { DeidadDetalle } from 'src/app/interfaces/deidad';
-import { PRIORIDAD_ALINEAMIENTO_ESTRICTA, getVectorDesdeIdBasico, getVectorDesdeNombreBasico, incumplePreferenciaAlineamiento, reglaDePreferenciaAlineamiento } from './alineamiento-contrato';
+import {
+    PRIORIDAD_ALINEAMIENTO_ESTRICTA,
+    getVectorDesdeIdBasico,
+    getVectorDesdeNombreBasico,
+    incumplePreferenciaAlineamiento,
+    nombreDeAlineamientoBasico,
+    reglaDePreferenciaAlineamiento,
+    textoEjeAlineamientoPorValor,
+} from './alineamiento-contrato';
 import { incumpleAlineamientoDeidad } from './alineamiento-deidad';
 import { evaluarPrerrequisitosDeAlineamientoClase } from './clase-elegibilidad';
 import { toInt } from './normalizacion';
@@ -56,12 +64,6 @@ export interface EntradaAlineamientoClase {
 
 const EJES = [['Ley', 'ley'], ['Moral', 'moral']] as const;
 
-function textoEje(eje: 'ley' | 'moral', valor: number): string {
-    return eje === 'ley'
-        ? (valor > 0 ? 'legal' : valor < 0 ? 'caótico' : 'neutral')
-        : (valor > 0 ? 'bueno' : valor < 0 ? 'maligno' : 'neutral');
-}
-
 /** Si el personaje cumple el alineamiento de una clase, solo eso (sin nivel, características ni otros prerrequisitos). */
 export function evaluarAlineamientoClase(clase: Clase | null | undefined, entrada: EntradaAlineamientoClase): EvaluacionAlineamientoClase {
     const vacia: EvaluacionAlineamientoClase = { incumple: [], sinComprobar: [], prioridad: 0, estricta: false, restringe: false };
@@ -77,11 +79,12 @@ export function evaluarAlineamientoClase(clase: Clase | null | undefined, entrad
     let estrictoPorRegla = false;
     const alineamiento = clase.Alineamiento;
 
-    const basico = getVectorDesdeIdBasico(toInt(alineamiento?.Basico?.Id_basico));
+    const idBasico = toInt(alineamiento?.Basico?.Id_basico);
+    const basico = getVectorDesdeIdBasico(idBasico);
     if (basico) {
         restringe = true;
         if (basico.ley !== personaje.ley || basico.moral !== personaje.moral)
-            incumple.push(`Requiere ${basico.ley === 0 && basico.moral === 0 ? 'neutral auténtico' : `${textoEje('ley', basico.ley)} ${textoEje('moral', basico.moral)}`}`);
+            incumple.push(`Requiere ${nombreDeAlineamientoBasico(idBasico).toLowerCase()}`);
     }
     EJES.forEach(([campo, eje]) => {
         const regla = reglaDePreferenciaAlineamiento(alineamiento?.[campo]);
@@ -90,7 +93,7 @@ export function evaluarAlineamientoClase(clase: Clase | null | undefined, entrad
         restringe = true;
         const falla = incumplePreferenciaAlineamiento(regla, personaje[eje]);
         if (falla)
-            incumple.push(`${regla.prohibe ? 'Prohíbe' : 'Requiere'} ${textoEje(eje, regla.valor)}`);
+            incumple.push(`${regla.prohibe ? 'Prohíbe' : 'Requiere'} ${textoEjeAlineamientoPorValor(eje, regla.valor)}`);
         estrictoPorRegla = estrictoPorRegla || (falla && regla.estricta);
     });
 

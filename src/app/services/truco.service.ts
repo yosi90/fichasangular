@@ -7,7 +7,7 @@ import { Truco, TrucoRef } from '../interfaces/truco';
 import { cacheRtdbOApi, escucharCatalogo } from './catalogo-api';
 import { FirebaseInjectionContextService } from './firebase-injection-context.service';
 import { normalizeManualLegacy } from './utils/manual-mapper';
-import { toArray, toBoolean, toInt, toIntOrNull, toText } from './utils/normalizacion';
+import { idNombre, toArray, toBoolean, toInt, toIntOrNull, toText } from './utils/normalizacion';
 import { porNombre } from './utils/orden-texto';
 
 /*
@@ -15,8 +15,9 @@ import { porNombre } from './utils/orden-texto';
  * `docs/publica/endpoints/catalogos.md`, «Los trucos»). Sin alta ni edición: se cargan con un script de datos.
  */
 
+/** Un truco referido (`{ Id, Nombre }`, la lectura común `idNombre`); sin dato, vacío. */
 function normalizeTrucoRef(raw: any): TrucoRef {
-    return { Id: toInt(raw?.Id), Nombre: toText(raw?.Nombre) };
+    return idNombre(raw, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' };
 }
 
 /** Un truco de la caché o de la API (permisivo: lo que falta, vacío). */

@@ -138,7 +138,12 @@ import { ClaseEvaluacionResultado } from 'src/app/services/utils/clase-elegibili
 import { esRazaMutada } from 'src/app/services/utils/raza-mutacion';
 import { avisoRazaConClase, motivoCampanaSinClasesDeMonstruo } from 'src/app/services/utils/clases-de-monstruo';
 import { BasesRazaMutada, EstadoBaseRazaMutada, RequisitoDelPersonajeMutacion } from 'src/app/interfaces/razas-api';
-import { distanciaEntreAlineamientos, getVectorDesdeNombreBasico } from 'src/app/services/utils/alineamiento-contrato';
+import {
+    alineamientosBasicosRegistrados,
+    distanciaEntreAlineamientos,
+    getVectorDesdeNombreBasico,
+    nombreBasicoDesdeVector,
+} from 'src/app/services/utils/alineamiento-contrato';
 import { EvaluacionAlineamientoRaza, evaluarAlineamientoRaza } from 'src/app/services/utils/alineamiento-raza';
 import { CatalogoNombreIdDto, PersonajeContextoCreacionCampanaDto, PersonajeContextoIdsDto } from 'src/app/interfaces/personajes-api';
 import { CampaignCreationPolicy } from 'src/app/interfaces/campaign-management';
@@ -431,17 +436,6 @@ export class NuevoPersonajeComponent {
         `${(tipo === 'personalidad' ? this.Personaje?.Personalidad : this.Personaje?.Contexto) ?? ''}`;
     readonly fallbackContexto = 'Eres totalmente antirol hijo mio.';
     readonly fallbackPersonalidad = 'Rellena un fisco puto vago.';
-    readonly alineamientos: string[] = [
-        'Legal bueno',
-        'Legal neutral',
-        'Legal maligno',
-        'Neutral bueno',
-        'Neutral autentico',
-        'Neutral maligno',
-        'Caotico bueno',
-        'Caotico neutral',
-        'Caotico maligno',
-    ];
     readonly generos: string[] = [
         'Macho',
         'Hembra',
@@ -671,7 +665,7 @@ export class NuevoPersonajeComponent {
     private basicosDerivedState: BasicosDerivedState = {
         preferenciasRazaItems: [],
         deidadesFiltradas: [],
-        alineamientosDisponibles: [...this.alineamientos],
+        alineamientosDisponibles: alineamientosBasicosRegistrados().map((basico) => basico.Nombre),
         evaluacionBasicos: NuevoPersonajeComponent.EMPTY_BASICS_EVALUATION,
     };
     private basicosDerivedSignature = '';
@@ -2553,7 +2547,8 @@ export class NuevoPersonajeComponent {
             .map((item) => `${item?.Nombre ?? ''}`.trim())
             .filter((nombre) => nombre.length > 0);
 
-        const fuente = nombresCatalogo.length > 0 ? nombresCatalogo : this.alineamientos;
+        // Sin el catálogo aún, los que ya registró la web al arrancar (los mismos datos).
+        const fuente = nombresCatalogo.length > 0 ? nombresCatalogo : alineamientosBasicosRegistrados().map((basico) => basico.Nombre);
         const vistos = new Set<string>();
         const resultado: string[] = [];
         fuente.forEach((nombre) => {
@@ -3054,7 +3049,10 @@ export class NuevoPersonajeComponent {
             return;
         }
 
-        this.Personaje.Alineamiento = alineamientosDisponibles[0] ?? 'Legal bueno';
+        // Sin elegir aún, el neutral auténtico (el de un personaje nuevo); uno que no es de la lista, el primero.
+        const neutral = normalizado.length < 1 ? normalizarTexto(nombreBasicoDesdeVector(0, 0)) : '';
+        this.Personaje.Alineamiento = alineamientosDisponibles.find((a) => neutral.length > 0 && normalizarTexto(a) === neutral)
+            ?? alineamientosDisponibles[0] ?? '';
     }
 
     private hayModalBloqueandoAtajos(): boolean {

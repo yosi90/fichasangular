@@ -1,0 +1,8 @@
+<div class="subida__tiradas">
+    <button mat-stroked-button type="button" (click)="tirar()" [disabled]="agotadas">
+        <mat-icon aria-hidden="true">casino</mat-icon> Tirar {{dgs}}d{{caras}}
+    </button>
+    <label *ngFor="let t of estado.tiradas; let i = index" class="subida__tirada">
+        <input type="radio" name="tirada" [checked]="estado.elegida === i" (change)="elegir(i)"> {{t.join(' + ')}} = {{suma(t)}}
+    </label>
+</div>

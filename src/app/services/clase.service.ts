@@ -357,11 +357,9 @@ function normalizePrerrequisitosFlags(raw: any): ClasePrerrequisitosFlags {
     }, {});
 }
 
-/** `{ Id, Nombre }`, o `null` sin dato (la caché no escribe los `null`). */
+/** `{ Id, Nombre }`, o `null` sin dato (la caché no escribe los `null`): la lectura común de una referencia (`idNombre`). */
 function refSustitucion(raw: any): SustitucionRef | null {
-    if (!raw || typeof raw !== 'object')
-        return null;
-    return { Id: toInt(raw?.Id), Nombre: toText(raw?.Nombre) };
+    return idNombre(raw, { filtro: 'conIdONombre' });
 }
 
 function normalizeNivelSustitucion(raw: any): SustitucionNivel {

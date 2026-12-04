@@ -29,14 +29,8 @@
                 <ng-container *ngIf="dgsNuevos > 0; else pgSinDados">
                     <h2 class="subida__seccion">Puntos de golpe: {{dgsNuevos}}d{{carasNuevos}} de sus DG nuevos</h2>
                     <p class="subida__nota">{{tiradasPermitidas === 1 ? 'Una tirada' : tiradasPermitidas + ' tiradas como mucho'}}<ng-container *ngIf="dgsNuevos > 1"> de todos a la vez</ng-container>; te quedas con la que elijas.</p>
-                    <div class="subida__tiradas">
-                        <button mat-stroked-button type="button" (click)="tirar()" [disabled]="tiradas.length >= tiradasPermitidas">
-                            <mat-icon aria-hidden="true">casino</mat-icon> Tirar {{dgsNuevos}}d{{carasNuevos}}
-                        </button>
-                        <label *ngFor="let t of tiradas; let i = index" class="subida__tirada">
-                            <input type="radio" name="tirada" [checked]="tiradaElegida === i" (change)="elegirTirada(i)"> {{t.join(' + ')}} = {{sumaTirada(t)}}
-                        </label>
-                    </div>
+                    <app-tirada-de-dgs [dgs]="dgsNuevos" [caras]="carasNuevos" [permitidas]="tiradasPermitidas" [estado]="tiradas"
+                        (estadoChange)="alTirar($event)"></app-tirada-de-dgs>
                 </ng-container>
                 <ng-template #pgSinDados>
                     <h2 class="subida__seccion">Puntos de golpe</h2>

@@ -9,6 +9,7 @@ import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { confirmarEmpezarDeNuevo, resolverDotesPendientes, resolverIncrementoPendiente, tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
+import { SIN_TIRADAS, TiradaDeDgsComponent, TiradasDeDgs, tiradaElegidaDe } from 'src/app/components/sesiones/tirada-de-dgs/tirada-de-dgs.component';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { Plantilla } from 'src/app/interfaces/plantilla';
@@ -36,7 +37,6 @@ import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import {
     cambiosDeLasMascotas, EstadoDeLasMascotas, sinLoQueYaNoDaLaMascota,
 } from 'src/app/services/utils/mascota-al-dia';
-import { otraTiradaDeDgs } from 'src/app/services/utils/dados';
 
 export type PasoPlantilla = 'plantilla' | 'incremento' | 'pg' | 'habilidades' | 'dotes' | 'resumen';
 
@@ -75,7 +75,7 @@ export interface OpcionPlantilla {
 @Component({
     selector: 'app-adquirir-plantilla',
     standalone: true,
-    imports: [CommonModule, CosteAlAdquirirComponent, MatButtonModule, MatIconModule, PasosSesionComponent, RepartoRangosComponent],
+    imports: [CommonModule, CosteAlAdquirirComponent, MatButtonModule, MatIconModule, PasosSesionComponent, RepartoRangosComponent, TiradaDeDgsComponent],
     templateUrl: './adquirir-plantilla.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass'],
     providers: [NuevoPersonajeService],
@@ -125,9 +125,8 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     }
 
     tiradasPermitidas = 1;
-    /** Cada tirada, todos los DG nuevos a la vez; se queda con la que elija. */
-    tiradas: number[][] = [];
-    tiradaElegida: number | null = null;
+    /** Las tiradas de sus DG nuevos (cada una, todos a la vez) y la que se queda (`app-tirada-de-dgs`). */
+    tiradas: TiradasDeDgs = SIN_TIRADAS;
     pg: PgPlantilla | null = null;
     cambios: CambioPlantilla[] = [];
     /** Cómo quedan sus mascotas, juzgadas otra vez antes del resumen (`ponerMascotasAlDia`). */
@@ -181,7 +180,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     }
 
     get puedeSeguirPg(): boolean {
-        return this.dgsNuevos < 1 || this.tiradaElegida !== null;
+        return this.dgsNuevos < 1 || this.tiradas.elegida !== null;
     }
 
     px(valor: number): string {
@@ -353,22 +352,9 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     }
 
     // PG
-    tirar(): void {
-        if (this.tiradas.length >= this.tiradasPermitidas || this.dgsNuevos < 1 || this.carasNuevos < 1)
-            return;
-        const { tiradas, elegida } = otraTiradaDeDgs(this.tiradas, this.dgsNuevos, this.carasNuevos);
-        this.tiradas = tiradas;
-        this.tiradaElegida = elegida;
+    alTirar(estado: TiradasDeDgs): void {
+        this.tiradas = estado;
         this.calcularPg();
-    }
-
-    elegirTirada(indice: number): void {
-        this.tiradaElegida = indice;
-        this.calcularPg();
-    }
-
-    sumaTirada(tirada: number[]): number {
-        return tirada.reduce((a, b) => a + b, 0);
     }
 
     /** La Constitución con la que suman los DG nuevos: la de su forma animal (Manual de monstruos, «Licántropo»). */
@@ -392,7 +378,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
             carasClaseDespues: (id) => this.svc.carasDadoGolpeDeClase(clase(id)),
             carasRacialAntes: this.carasRacialAntes,
             carasRacialDespues: this.svc.carasDadoGolpeRacial(),
-            tiradasNuevas: this.tiradaElegida !== null ? this.tiradas[this.tiradaElegida] ?? [] : [],
+            tiradasNuevas: tiradaElegidaDe(this.tiradas),
             modConNuevos: this.modConNuevos(),
         });
     }
@@ -424,7 +410,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
             despues: this.svc.PersonajeCreacion,
             plantilla: this.elegida!,
             pg: this.pg,
-            tiradas: this.tiradaElegida !== null ? this.tiradas[this.tiradaElegida] ?? [] : [],
+            tiradas: tiradaElegidaDe(this.tiradas),
             experiencia: this.experiencia,
             nepDespues: this.nepDespues,
             exClases: this.clasesContraAlineamiento,
@@ -544,7 +530,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
         this.guardando = true;
         this.error = '';
         try {
-            const tiradas = this.tiradaElegida !== null ? this.tiradas[this.tiradaElegida] ?? [] : [];
+            const tiradas = tiradaElegidaDe(this.tiradas);
             await this.sesionesSvc.adquirirPlantilla(this.idPersonaje, {
                 idPlantilla: toInt(this.elegida.Id),
                 ficha: this.fichaParaGuardar(),
@@ -574,8 +560,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
         this.sinRequisitos = false;
         this.pasos = ['plantilla', 'resumen'];
         this.paso = 'plantilla';
-        this.tiradas = [];
-        this.tiradaElegida = null;
+        this.tiradas = SIN_TIRADAS;
         this.pg = null;
         this.cambios = [];
         this.clasesContraAlineamiento = [];

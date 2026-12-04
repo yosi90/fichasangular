@@ -7,7 +7,7 @@ import { CacheEntityKey } from '../config/cache-contract-manifest';
 import { ConjuroCatalogItem } from '../interfaces/conjuro-catalogos';
 import { CacheCatalogMissReportService } from './cache-catalog-miss-report.service';
 import { FirebaseInjectionContextService } from './firebase-injection-context.service';
-import { idNombres, toArray } from 'src/app/services/utils/normalizacion';
+import { idNombre, idNombres, toArray } from 'src/app/services/utils/normalizacion';
 import { cacheRtdbOApi, escucharRtdb } from './catalogo-api';
 import { porNombre } from 'src/app/services/utils/orden-texto';
 
@@ -19,6 +19,9 @@ function normalizeCatalogItem(raw: any): ConjuroCatalogItem {
     // Los descriptores traen las dotes que piden sus conjuros ([Incarnum]); la RTDB guarda la lista como objeto.
     if (raw?.Dotes_requeridas !== undefined)
         item.Dotes_requeridas = idNombres(raw.Dotes_requeridas);
+    // Y la actitud de los de alineamiento (la RTDB no guarda el `null` de los demás).
+    if (raw?.Actitud !== undefined)
+        item.Actitud = idNombre(raw.Actitud);
     return item;
 }
 
@@ -53,7 +56,9 @@ export class ConjuroCatalogosService {
     }
 
     getDescriptores(): Observable<ConjuroCatalogItem[]> {
-        return this.getCatalogoCacheFirst('DescriptoresConjuros', 'descriptores', 'descriptores_conjuros');
+        // Una caché de antes de la 3 no trae la actitud de ningún descriptor: entonces, la API.
+        return this.getCatalogoCacheFirst('DescriptoresConjuros', 'descriptores', 'descriptores_conjuros',
+            (cached) => !cached.some((descriptor) => !!descriptor.Actitud));
     }
 
     protected watchCatalogPath(path: string, onNext: (snapshot: any) => void, onError: (error: any) => void): Unsubscribe {
@@ -64,13 +69,14 @@ export class ConjuroCatalogosService {
         path: 'ComponentesConjuros' | 'TiemposLanzamiento' | 'AlcancesConjuros' | 'DescriptoresConjuros',
         endpoint: 'componentes-conjuros' | 'tiempos-lanzamiento' | 'alcances-conjuros' | 'descriptores',
         cacheKey: CacheEntityKey,
+        incompleta: (cached: ConjuroCatalogItem[]) => boolean = () => false,
     ): Observable<ConjuroCatalogItem[]> {
         return cacheRtdbOApi({
             escuchar: (onNext, onError) => this.watchCatalogPath(path, onNext, onError),
             // El normalizador ya trata la caché vacía o inexistente: si queda vacía, se va a la API.
             sirveLaCache: () => true,
             desdeCache: (snapshot) => this.normalizeSnapshot(snapshot),
-            cacheIncompleta: (cached) => cached.length < 1,
+            cacheIncompleta: (cached) => cached.length < 1 || incompleta(cached),
             pedir: () => this.http.get<any[]>(`${environment.apiUrl}${endpoint}`),
             desdeApi: (raw) => sortCatalog(toArray(raw).map(normalizeCatalogItem)),
             unaPeticionALaVez: true,
