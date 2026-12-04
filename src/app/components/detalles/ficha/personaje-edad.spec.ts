@@ -1,5 +1,5 @@
 import { Personaje } from 'src/app/interfaces/personaje';
-import { aptitudesDeEdadPersonaje, etiquetasTipoPersonaje, lanzamientoRacialPersonaje, razaConCategoriaPersonaje } from './personaje-edad';
+import { aptitudesDeEdadPersonaje, etiquetasTipoPersonaje, lanzamientoRacialPersonaje, razaConEdadPersonaje } from './personaje-edad';
 
 describe('ficha: raza por edades y lanzamiento racial', () => {
     function pnjDragon(extra: Partial<Personaje> = {}): Personaje {
@@ -33,8 +33,8 @@ describe('ficha: raza por edades y lanzamiento racial', () => {
     }
 
     it('la raza va con su edad', () => {
-        expect(razaConCategoriaPersonaje(pnjDragon())).toBe('Dragón rojo · adulto maduro');
-        expect(razaConCategoriaPersonaje(pnjDragon({ CategoriaEdad: null }))).toBe('Dragón rojo');
+        expect(razaConEdadPersonaje(pnjDragon())).toBe('Dragón rojo (adulto maduro)');
+        expect(razaConEdadPersonaje(pnjDragon({ CategoriaEdad: null }))).toBe('Dragón rojo');
     });
 
     it('un PNJ lleva su etiqueta y su VD; un PJ, ninguna', () => {

@@ -142,9 +142,9 @@ const CIFRA_ENTERA = /^[+-]?\d+$/;
 /**
  * El rasgo con la cifra que alcanza (`Valor`: «+2») como cantidad de sus bonificadores con `Cantidad_del_valor`, y la
  * frase de la API con esa cantidad. Sin `Valor` o si no es un entero (el aliento, «2d8»), igual. Como
- * `racial_bonificadores.con_la_cifra_del_rasgo` de la API.
+ * `racial_bonificadores.con_la_cifra_del_rasgo` de la API. Con la cifra ya puesta, igual (se puede aplicar dos veces).
  */
-function conLaCifraDelRasgo(racial: RacialDetalle): RacialDetalle {
+export function conLaCifraDelRasgo(racial: RacialDetalle): RacialDetalle {
     const valor = `${racial.Valor ?? ''}`.trim();
     const cantidad = Number(valor);
     if (!CIFRA_ENTERA.test(valor) || cantidad === 0 || !(racial.Bonificadores_condicionales ?? []).some(b => b.Cantidad_del_valor))

@@ -1,6 +1,6 @@
 import { Personaje } from 'src/app/interfaces/personaje';
 import { ListaLanzamientoRaza } from 'src/app/interfaces/raza';
-import { nombreEdadEnFrase, razaConCategoria } from 'src/app/services/utils/razas-por-edades';
+import { nombreEdadEnFrase, razaConEdad } from 'src/app/services/utils/razas-por-edades';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { esPnj, textoNivelPersonaje } from 'src/app/services/utils/tipo-personaje';
 import { EtiquetaFicha, unirLista } from './ficha';
@@ -12,9 +12,9 @@ import { EtiquetaFicha, unirLista } from './ficha';
  * ficha solo lo pinta.
  */
 
-/** «Dragón rojo · adulto maduro»; sin edad, la raza. */
-export function razaConCategoriaPersonaje(pj: Personaje | null | undefined): string {
-    return razaConCategoria(pj?.Raza?.Nombre, pj?.CategoriaEdad?.categoria?.Nombre);
+/** «Dragón rojo (adulto maduro)»; sin edad, la raza. */
+export function razaConEdadPersonaje(pj: Personaje | null | undefined): string {
+    return razaConEdad(pj?.Raza?.Nombre, pj?.CategoriaEdad?.categoria?.Nombre);
 }
 
 /** Las etiquetas del tipo de la cabecera: «PNJ» y su nivel («VD 18»); un PJ no lleva ninguna. */

@@ -5,7 +5,7 @@ import { CampoFichaBonificador, CifraFichaObjetivo } from 'src/app/interfaces/eq
 import { RacialBonificadorCondicional, RacialDetalle } from 'src/app/interfaces/racial';
 import { normalizarTexto, toNullableText, toNumber, idNombre } from 'src/app/services/utils/normalizacion';
 import { normalizarContraBonificador } from 'src/app/services/utils/racial-mapper';
-import { frasesDeRasgo } from 'src/app/services/utils/racial-progresion';
+import { conLaCifraDelRasgo, frasesDeRasgo } from 'src/app/services/utils/racial-progresion';
 
 /*
  * Las habilidades y los bonificadores condicionales de los rasgos raciales del personaje (roadmap
@@ -38,10 +38,16 @@ export interface HabilidadDeRasgo {
     condicion: string | null;
 }
 
-/** Los rasgos que tiene el personaje (con su progresión) sin repetir uno (por `Id`). */
+/**
+ * Los rasgos que tiene el personaje (con su progresión) sin repetir uno (por `Id`), con la cifra que alcanzan como
+ * cantidad de sus bonificadores con `Cantidad_del_valor` (`conLaCifraDelRasgo`: el desvío del dragón radiante es +3 de
+ * joven, no el +1 de la base), también si llegan sin pasar por la progresión, como la defensa de la API.
+ */
 function unaVezPorRasgo(raciales: RacialDetalle[] | null | undefined): RacialDetalle[] {
     const vistos = new Set<number>();
-    return (raciales ?? []).filter((racial) => !!racial && !vistos.has(Number(racial.Id)) && !!vistos.add(Number(racial.Id)));
+    return (raciales ?? [])
+        .filter((racial) => !!racial && !vistos.has(Number(racial.Id)) && !!vistos.add(Number(racial.Id)))
+        .map(conLaCifraDelRasgo);
 }
 
 /** Las habilidades con cantidad de los rasgos (los que tiene el personaje, con su progresión), una vez por rasgo. */
