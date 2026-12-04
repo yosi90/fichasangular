@@ -192,8 +192,16 @@ describe('prerrequisito-editor.registry, los tipos de las plantillas', () => {
             .toEqual([{ Id_tipo_compatible: 5, Tipo_compatible: 'Humanoide', Id_tipo_nuevo: 7, Tipo_nuevo: 'Bestia mágica' }]);
     });
 
-    it('los tres solo los ofrecen las plantillas', () => {
-        expect(Array.from(TIPOS_PRERREQUISITO_SOLO_PLANTILLA).sort()).toEqual(['criaturas_compatibles', 'nivel_lanzador', 'subtipo_prohibido']);
+    it('los dos solo los ofrecen las plantillas (el subtipo prohibido, también las clases)', () => {
+        expect(Array.from(TIPOS_PRERREQUISITO_SOLO_PLANTILLA).sort()).toEqual(['criaturas_compatibles', 'nivel_lanzador']);
+    });
+
+    it('tipo_criatura_prohibido elige un tipo del catálogo de tipos de criatura, como tipo_criatura', () => {
+        const definicion = getPrerequisiteDefinition('tipo_criatura_prohibido');
+        expect(definicion.editorKind).toBe('catalog-only');
+        expect(definicion.requiredCatalogs).toEqual(['tipos_criatura']);
+        expect(buildPrerequisitePayload([fila('tipo_criatura_prohibido', { id: 5, opcional: 1 })], context)['tipo_criatura_prohibido'])
+            .toEqual([{ Opcional: 1, Id_tipo: 5, Tipo: 'Humanoide' }]);
     });
     describe('los tipos de las razas mutadas (datos de la API, fase 3)', () => {
         const tipo = (Clave: string, pide: { referencia?: boolean; cantidad?: boolean; texto?: boolean; }) => ({

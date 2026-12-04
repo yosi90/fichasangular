@@ -6,6 +6,7 @@ describe('filaDeLectura (los prerrequisitos de la API como filas del editor)', (
         expect(fila).toEqual(jasmine.objectContaining({ uid: 'u1', tipo: 'caracteristica', id: 2, valor: 13, opcional: 1 }));
         expect(filaDeLectura('nivel_lanzador', { Nivel: 5 }, 'u2').valor).toBe(5);
         expect(filaDeLectura('subtipo_prohibido', { Id_subtipo: 9 }, 'u3').id).toBe(9);
+        expect(filaDeLectura('tipo_criatura_prohibido', { Id_tipo_criatura: 13 }, 'u4').id).toBe(13);
     });
 
     it('lee el destino de criaturas_compatibles (0: conserva su tipo)', () => {

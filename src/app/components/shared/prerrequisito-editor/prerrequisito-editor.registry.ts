@@ -155,7 +155,7 @@ function buildCatalogPayload(
             Tipo_nuevo: context.getCatalogName(tipo, destino),
         };
     }
-    if (tipo === 'tipo_criatura')
+    if (tipo === 'tipo_criatura' || tipo === 'tipo_criatura_prohibido')
         return { ...base, Id_tipo: id, Tipo: context.getCatalogName(tipo, id) };
     if (tipo === 'tipo_dote')
         return { ...base, Id_tipo: id, Tipo_dote: context.getCatalogName(tipo, id) };
@@ -541,6 +541,12 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         isComplete: isCatalogOnlyComplete,
         toPayload: buildCatalogPayload,
     }),
+    definition('tipo_criatura_prohibido', 'catalog-only', {
+        requiredCatalogs: ['tipos_criatura'],
+        catalogLabel: 'Tipo criatura',
+        isComplete: isCatalogOnlyComplete,
+        toPayload: buildCatalogPayload,
+    }),
     definition('tipo_dote', 'catalog-only', {
         requiredCatalogs: ['tipos_dote'],
         catalogLabel: 'Tipo dote',
@@ -551,12 +557,11 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
 
 /**
  * Los tipos que solo tienen las plantillas (`Prerrequisitos` de `PlantillaDetalle`): las demás inserciones no los ofrecen,
- * porque sus contratos no los admiten.
+ * porque sus contratos no los admiten. `subtipo_prohibido` lo tienen también las clases (los requisitos de criatura).
  */
 export const TIPOS_PRERREQUISITO_SOLO_PLANTILLA: ReadonlySet<PrerequisiteType> = new Set<PrerequisiteType>([
     'criaturas_compatibles',
     'nivel_lanzador',
-    'subtipo_prohibido',
 ]);
 
 const PREREQUISITE_DEFINITION_MAP = new Map<PrerequisiteType, PrerequisiteEditorDefinition>(

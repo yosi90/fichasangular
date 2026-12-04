@@ -397,6 +397,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         getDoteExtraOptions: (idDote) => this.getOpcionesExtraDote(idDote),
         dotePermiteExtra: (idDote) => this.getOpcionesExtraDote(idDote).length > 0,
         admiteArmaDeidad: () => true,
+        // El tope de una característica (los requisitos de criatura: «Inteligencia de 3 a 10»).
+        admiteMaximoDeCaracteristica: () => true,
         getGlobalExtraOptions: () => this.catalogosPrerrequisito['extras'],
         habilidadPermiteExtra: (idHabilidad) => this.habilidadesBase.some((item) => item.Id_habilidad === this.entero(idHabilidad) && item.Soporta_extra),
         getHabilidadExtraOptions: (idHabilidad) => opcionesDeExtrasDeHabilidad(this.habilidadesBase, idHabilidad),

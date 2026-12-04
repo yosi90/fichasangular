@@ -76,6 +76,7 @@ export type PrerequisiteType =
     | 'tamano_maximo'
     | 'tamano_minimo'
     | 'tipo_criatura'
+    | 'tipo_criatura_prohibido'
     | 'tipo_dote'
     | 'trucos'
     | 'manos_minimas'
@@ -139,7 +140,7 @@ export interface PrerequisiteCatalogContext {
     dotePermiteExtra(idDote: number): boolean;
     /** Si quien edita admite «con el arma predilecta de su deidad» en sus dotes (las clases; las dotes no). */
     admiteArmaDeidad?(): boolean;
-    /** Si quien edita admite el tope de una característica (`Maximo`: las dotes; las clases y las plantillas, no). */
+    /** Si quien edita admite el tope de una característica (`Maximo`: las dotes y las clases; las plantillas, no). */
     admiteMaximoDeCaracteristica?(): boolean;
     getGlobalExtraOptions(): PrerequisiteCatalogItem[];
     habilidadPermiteExtra(idHabilidad: number): boolean;

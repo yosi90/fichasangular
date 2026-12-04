@@ -5,7 +5,7 @@ import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento }
 import { normalizarTexto, textosUnicos, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { frasePrerrequisito } from './prerrequisito-frase';
 import { lanzaConjurosDiarios } from './nivel-lanzador-personaje';
-import { EvaluacionPrerrequisito, DeidadDelPersonaje, compararDeidad, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
+import { EvaluacionPrerrequisito, DeidadDelPersonaje, compararDeidad, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 import { esPnj, TipoPersonaje } from './tipo-personaje';
 
@@ -103,6 +103,9 @@ const FLAGS_SOPORTADAS: (keyof Clase["Prerrequisitos_flags"])[] = [
     "tamano_maximo",
     "tamano_minimo",
     "deidad",
+    "tipo_criatura",
+    "tipo_criatura_prohibido",
+    "subtipo_prohibido",
     ...(CLAVES_PRERREQUISITOS_INCARNUM as (keyof Clase["Prerrequisitos_flags"])[]),
 ];
 
@@ -264,17 +267,25 @@ export function incumpleDeidadTutelar(clase: Clase | null | undefined, deidad: D
     return Array.from(new Set(motivos.fail));
 }
 
-function buildEvaluacionSubtipo(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
-    return { grupoOpcional: parseOpcional(entry), ...compararSubtipo(entry, ctx.identidad.subtipos, false) };
+function buildEvaluacionSubtipo(entry: Record<string, any>, ctx: ClaseEvaluacionContexto, prohibido = false): EvaluacionItem {
+    return { grupoOpcional: parseOpcional(entry), ...compararSubtipo(entry, ctx.identidad.subtipos, prohibido) };
+}
+
+/** El tipo de criatura que pide o prohíbe la clase, con el que tiene ahora (con sus plantillas) y los que cuenta como. */
+function buildEvaluacionTipoCriatura(entry: Record<string, any>, ctx: ClaseEvaluacionContexto, prohibido: boolean): EvaluacionItem {
+    const tipos = ctx.identidad.tiposEfectivos ?? ctx.identidad.tiposCriatura;
+    return { grupoOpcional: parseOpcional(entry), ...compararTipoCriatura(entry, tipos, prohibido) };
 }
 
 function buildEvaluacionCaracteristica(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
     const grupoOpcional = parseOpcional(entry);
     const idCaracteristica = parseId(entry, ["Id_caracteristica", "id_caracteristica", "c", "Id", "id"]);
     const cantidad = toNumber(pick(entry, ["Cantidad", "cantidad", "Valor", "valor", "d"]), Number.NaN);
+    // El máximo, opcional (`Maximo`; `null` o sin él, sin tope).
+    const maximo = toNumber(pick(entry, ["Maximo", "maximo"]), 0);
     const actual = valorCaracteristicaPorId(ctx.caracteristicas, idCaracteristica);
     const evaluable = idCaracteristica > 0 && Number.isFinite(cantidad) && Number.isFinite(actual);
-    const cumple = evaluable ? actual >= cantidad : false;
+    const cumple = evaluable ? actual >= cantidad && (maximo <= 0 || actual <= maximo) : false;
     return {
         grupoOpcional,
         evaluable,
@@ -577,6 +588,9 @@ export function evaluarElegibilidadClase(clase: Clase, ctx: ClaseEvaluacionConte
     evaluarFamilia(motivos, "raza", flags?.raza, toArray(prer?.raza), (entry) => buildEvaluacionRaza(entry, ctx));
     evaluarFamilia(motivos, "no_raza", flags?.no_raza, toArray(prer?.no_raza), (entry) => buildEvaluacionNoRaza(entry, ctx));
     evaluarFamilia(motivos, "subtipo", flags?.subtipo, toArray(prer?.subtipo), (entry) => buildEvaluacionSubtipo(entry, ctx));
+    evaluarFamilia(motivos, "subtipo_prohibido", flags?.subtipo_prohibido, toArray(prer?.subtipo_prohibido), (entry) => buildEvaluacionSubtipo(entry, ctx, true));
+    evaluarFamilia(motivos, "tipo_criatura", flags?.tipo_criatura, toArray(prer?.tipo_criatura), (entry) => buildEvaluacionTipoCriatura(entry, ctx, false));
+    evaluarFamilia(motivos, "tipo_criatura_prohibido", flags?.tipo_criatura_prohibido, toArray(prer?.tipo_criatura_prohibido), (entry) => buildEvaluacionTipoCriatura(entry, ctx, true));
     evaluarFamilia(motivos, "caracteristica", flags?.caracteristica, toArray(prer?.caracteristica), (entry) => buildEvaluacionCaracteristica(entry, ctx));
     evaluarFamilia(motivos, "ataque_base", flags?.ataque_base, toArray(prer?.ataque_base), (entry) => buildEvaluacionAtaqueBase(entry, ctx));
     evaluarFamiliasDeAlineamiento(motivos, clase, alineamientoActualId);

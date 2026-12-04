@@ -386,6 +386,10 @@ export interface ClasePrerrequisitosFlags {
     tamano_minimo?: boolean;
     /** La deidad tutelar (`Prerrequisitos.deidad`): la bandera sale de sus filas. */
     deidad?: boolean;
+    /** Los requisitos de criatura (tipo pedido, tipo prohibido y subtipo prohibido): la bandera sale de sus filas. */
+    tipo_criatura?: boolean;
+    tipo_criatura_prohibido?: boolean;
+    subtipo_prohibido?: boolean;
     esencia_minima?: boolean;
     sin_esencia?: boolean;
     nivel_moldeador?: boolean;
@@ -433,6 +437,14 @@ export interface ClasePrerrequisitos {
      * divino completo, pág. 46). Opcional en los borradores de antes.
      */
     deidad?: PrerrequisitoItem[];
+    /**
+     * Los requisitos de criatura: el tipo de criatura que pide o prohíbe (`{ Id_tipo_criatura, Tipo_criatura, Opcional,
+     * Frase }`) y el subtipo que prohíbe (`{ Id_subtipo, Subtipo, Opcional, Frase }`), con el tipo y los subtipos de la
+     * criatura con su raza y sus plantillas. Opcionales en los borradores de antes.
+     */
+    tipo_criatura?: PrerrequisitoItem[];
+    tipo_criatura_prohibido?: PrerrequisitoItem[];
+    subtipo_prohibido?: PrerrequisitoItem[];
     /** Magic of Incarnum (el mapper de la clase siempre los pone; los borradores de la web pueden no traerlos). */
     esencia_minima?: PrerrequisitoItem[];
     sin_esencia?: PrerrequisitoItem[];
