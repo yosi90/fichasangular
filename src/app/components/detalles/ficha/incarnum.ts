@@ -1,6 +1,6 @@
 import {
     ClaseMoldeado, DoteIncarnum, EsenciaRasgo, Fusion, FusionChakra, HabilidadPorFusiones, NombreTraducible, PersonajeIncarnum,
-    PersonajeIncarnumFusionFormada,
+    PersonajeIncarnumFusionFormada, PersonajeIncarnumModificadorCapacidad,
 } from 'src/app/interfaces/incarnum';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { mayusculaInicial } from 'src/app/services/utils/formato-registros';
@@ -255,6 +255,20 @@ export interface ClaseConMoldeado {
 const TIPOS_RECEPTACULO: Record<string, string> = { dote: 'dote', racial: 'racial', especial: 'aptitud de clase' };
 
 /**
+ * A qué sube la capacidad un modificador: las dotes de incarnum, un crisol (una dote de una sola fusión) o, la de más de
+ * una clase, el crisol vinculado a un chakra, los crisoles con un descriptor o una dote.
+ */
+export function textoAmbitoCapacidad(m: PersonajeIncarnumModificadorCapacidad): string {
+    switch (m.ambito) {
+        case 'dotes': return 'en dotes';
+        case 'chakra': return `en el crisol vinculado a ${m.chakra?.nombre ?? '?'}`;
+        case 'descriptor': return `en los crisoles con el descriptor ${m.descriptor?.nombre ?? '?'}`;
+        case 'dote': return `en ${m.dote?.nombre ?? '?'}`;
+        default: return 'en un crisol';
+    }
+}
+
+/**
  * La pestaña Incarnum de la ficha: los datos (reserva con su desglose, capacidad y, por clase, fusiones a la vez,
  * vínculos, nivel de moldeador y CD), la rejilla de chakras con la formación de partida si la tiene, los receptáculos y
  * lo que dan sus dotes. Todo sale del bloque `incarnum` que calcula la API; las clases del catálogo solo dicen desde qué
@@ -287,7 +301,7 @@ export function modeloIncarnumFicha(
                 ...incarnum.clases.flatMap((clase) => clase.capacidadChakras
                     .map((chakra) => `${chakra.capacidad} en el crisol vinculado a ${chakra.chakra.nombre}`)),
                 ...incarnum.capacidad.modificadores.map((m) =>
-                    `${textoConSigno(m.bono)} ${m.ambito === 'dotes' ? 'en dotes' : 'en un crisol'}${m.tope !== null ? `, hasta ${m.tope}` : ''} (${m.origen})`),
+                    `${textoConSigno(m.bono)} ${textoAmbitoCapacidad(m)}${m.tope !== null ? `, hasta ${m.tope}` : ''} (${m.origen})`),
             ].join(', '),
         },
         ...incarnum.clases.flatMap((clase): DatoFicha[] => [
@@ -301,17 +315,25 @@ export function modeloIncarnumFicha(
                         : '',
                 ].filter(Boolean).join(' · ') || null,
                 ayuda: clase.caracteristicaFusiones
-                    ? `La tabla da ${clase.fusionesTabla}; como mucho, su ${clase.caracteristicaFusiones} − 10.`
+                    ? `La tabla${clase.nivelTabla !== clase.nivel ? ` de nivel ${clase.nivelTabla}` : ''} da ${clase.fusionesTabla}; como mucho, su ${clase.caracteristicaFusiones} − 10.`
                     : null,
             },
             {
                 etiqueta: `${prefijo(clase.nombre)}Nivel de moldeador · CD`,
                 valor: `${clase.nivelMoldeador} · ${clase.cd ? `${clase.cd.base} + esencia invertida` : '—'}`,
-                detalle: clase.nivelMoldeadorChakras
-                    .map((n) => `${n.nivelMoldeador} en el crisol vinculado a ${n.chakra.nombre}`).join(', ') || null,
+                detalle: [
+                    ...clase.nivelMoldeadorChakras.map((n) => `${n.nivelMoldeador} en el crisol vinculado a ${n.chakra.nombre}`),
+                    ...(clase.aumentos ?? []).map((au) => `${au.tipo.nombre.toLowerCase()} (${au.clase.nombre} ${au.nivel})`),
+                ].join(', ') || null,
                 ayuda: clase.cd ? `10 + ${clase.cd.caracteristica} (${textoConSigno(clase.cd.modificador)}) + la esencia del crisol.` : null,
             },
         ]),
+        ...((incarnum.chakrasDeClases ?? []).length > 0 ? [{
+            etiqueta: 'Chakras que abren sus clases',
+            valor: unirLista([...new Set(incarnum.chakrasDeClases.map((d) => d.chakra.nombre))], 'y'),
+            detalle: [...new Set(incarnum.chakrasDeClases.map((d) => d.clase.nombre))].join(', '),
+            ayuda: 'Para los crisoles de todas sus clases moldeadoras, con los vínculos de cada una.',
+        }] : []),
         ...(incarnum.puntosGolpe.length > 0 ? [{
             etiqueta: 'Puntos de golpe del incarnum',
             valor: incarnum.puntosGolpe.reduce((suma, p) => suma + p.valor, 0),
@@ -376,6 +398,7 @@ function celdasChakras(incarnum: PersonajeIncarnum, clases: ClaseConMoldeado[], 
             porAbrir.set(chakra.Id, variasMoldeadoras ? `${clase.nombre} ${chakra.Nivel}` : `nivel ${chakra.Nivel}`);
     }));
     incarnum.clases.forEach((clase) => clase.chakrasAbiertos.forEach(anadir));
+    (incarnum.chakrasDeClases ?? []).forEach((d) => anadir(d.chakra));
     incarnum.chakrasDeDotes.forEach((d) => anadir(d.chakra));
     const fusiones = incarnum.formacion?.fusiones ?? [];
     fusiones.forEach((f) => {

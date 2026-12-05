@@ -3,8 +3,12 @@ import { Dote } from 'src/app/interfaces/dote';
 import { FormacionIncarnumDto, PersonajeIncarnum } from 'src/app/interfaces/incarnum';
 import { fusionApi, moldeadoEncarnadoApi } from 'src/testing/incarnum';
 import {
+    aumentosMoldeadorPorClase,
     calcularIncarnumBorrador,
     capacidadBasica,
+    chakrasAbiertos,
+    chakrasDeSusClases,
+    clasesObjetivoAumentoMoldeador,
     capacidadConTope,
     capacidadesDeFormacion,
     cumplePrerrequisitoIncarnum,
@@ -371,6 +375,74 @@ describe('incarnum (reglas de la creación)', () => {
                 .toBe('Brazales no está en la lista de crisoles de almas de Nacido del alma.');
             // Sin el nivel de sustitución, el monje no moldea.
             expect(calcularIncarnumBorrador(entrada({ clases: [{ clase: monje, nombre: 'Monje', nivel: 10 }], dotes: [], raciales: [] }))).toBeNull();
+        });
+    });
+
+    describe('los aumentos de clase moldeadora y los chakras que abren las clases (subtanda C)', () => {
+        const AUMENTA_TABLA = { Id: 1, Nombre: 'Aumenta clase moldeadora', Sube_tabla: true, Fusiones_extra: 1, Vinculos_extra: 0 };
+        const AUMENTA_NIVEL = { Id: 2, Nombre: 'Aumenta el nivel de moldeador', Sube_tabla: false, Fusiones_extra: 0, Vinculos_extra: 1 };
+        const prestigio = { Id: 900, Nombre: 'Prestigio de prueba', Desglose_niveles: [
+            { Nivel: 1, Aumentos_clase_moldeadora: [AUMENTA_TABLA] },
+            { Nivel: 2, Aumentos_clase_moldeadora: [AUMENTA_NIVEL] },
+        ], Chakras_abiertos: [{ Id: 37, Nombre: 'Brazos', Nombre_original: 'Arms', Traducido: true, Nivel: 2 }] } as unknown as Clase;
+        const selecciones = [
+            { idClaseAplicada: 900, nivelClaseAplicado: 1, idClaseObjetivo: 405 },
+            { idClaseAplicada: 900, nivelClaseAplicado: 2, idClaseObjetivo: 405 },
+        ];
+        const conNivel = (nivelPrestigio: number) => [{ clase: encarnado(), nivel: 3 }, { clase: prestigio, nivel: nivelPrestigio }];
+        const bloqueCon = (nivelPrestigio: number, sinMagia: Set<number> = new Set()) => {
+            const clases = conNivel(nivelPrestigio);
+            const aumentos = aumentosMoldeadorPorClase(selecciones, clases, sinMagia);
+            return calcularIncarnumBorrador(entrada({
+                clases: [
+                    { clase: encarnado(), nombre: 'Encarnado', nivel: 3, aumentos: aumentos.get(405) },
+                    { clase: prestigio, nombre: 'Prestigio de prueba', nivel: nivelPrestigio },
+                ],
+                chakrasDeClases: chakrasDeSusClases(clases, sinMagia),
+                nivelPersonaje: 3 + nivelPrestigio,
+            }))!;
+        };
+
+        it('suben la fila de la tabla y el nivel de moldeador; los chakras y la capacidad siguen con su nivel (D1, D4)', () => {
+            const bloque = bloqueCon(2);
+            const clase = bloque.clases[0];
+            expect(clase).toEqual(jasmine.objectContaining({ nivel: 3, nivelTabla: 4, nivelMoldeador: 5, esencia: 4, vinculos: 2 }));
+            // La fila 4 da 4 y el aumento 1 más; con Constitución 14, como mucho 4.
+            expect(clase.fusionesTabla).toBe(5);
+            expect(clase.fusionesMaximas).toBe(4);
+            expect(clase.chakrasAbiertos.map((ch) => ch.nombre)).toEqual(['Corona']);
+            expect(clase.capacidadFusiones).toBe(bloque.capacidad.basica + 1);
+            expect(clase.aumentos.map((a) => [a.clase.nombre, a.nivel, a.subeTabla])).toEqual([['Prestigio de prueba', 1, true], ['Prestigio de prueba', 2, false]]);
+            expect(incarnumParaPrerrequisitos(bloque).nivelMoldeador).toBe(5);
+        });
+
+        it('el chakra que abre una clase vale para los crisoles de todas, con sus vínculos (D5)', () => {
+            const brazales = normalizarFusion(fusionApi({ Id: 270, Nombre: 'Brazales', Descriptores: [], Chakras: [
+                { Id: 37, Nombre: 'Brazos', Ocupa: true, Vinculo: true },
+            ] }));
+            const neutralBueno = { actitudes: [2, 4], descriptoresSinAlineamiento: [] };
+            const formacion: FormacionIncarnumDto = { fusiones: [{ idFusion: 270, idClase: 405, idChakra: 37, idChakraVinculo: 37, esencia: 0 }], receptaculos: [] };
+            expect(validarFormacionIncarnum(formacion, bloqueCon(1), [brazales], neutralBueno)?.code).toBe('chakra_cerrado');
+            const bloque = bloqueCon(2);
+            expect(bloque.chakrasDeClases.map((d) => d.chakra.id)).toEqual([37]);
+            expect(chakrasAbiertos(bloque).map((ch) => ch.id)).toEqual([34, 37]);
+            expect(incarnumParaPrerrequisitos(bloque).chakrasVinculables).toContain(37);
+            expect(validarFormacionIncarnum(formacion, bloque, [brazales], neutralBueno)).toBeNull();
+        });
+
+        it('no cuentan los de un nivel que aún no tiene ni los de una ex clase que pierde su magia', () => {
+            expect(aumentosMoldeadorPorClase(selecciones, conNivel(1)).get(405)!.length).toBe(1);
+            expect(chakrasDeSusClases(conNivel(1))).toEqual([]);
+            expect(aumentosMoldeadorPorClase(selecciones, conNivel(2), new Set([900])).size).toBe(0);
+            expect(bloqueCon(2, new Set([900])).clases[0]).toEqual(jasmine.objectContaining({ nivelTabla: 3, nivelMoldeador: 3, vinculos: 1 }));
+            expect(bloqueCon(2, new Set([900])).chakrasDeClases).toEqual([]);
+        });
+
+        it('las clases que pueden recibirlo: las que moldean, nunca la propia (D2)', () => {
+            const bloque = calcularIncarnumBorrador(entrada())!;
+            expect(clasesObjetivoAumentoMoldeador(bloque, 900)).toEqual([{ id: 405, nombre: 'Encarnado' }]);
+            expect(clasesObjetivoAumentoMoldeador(bloque, 405)).toEqual([]);
+            expect(clasesObjetivoAumentoMoldeador(null, 900)).toEqual([]);
         });
     });
 });

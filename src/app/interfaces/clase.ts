@@ -3,7 +3,7 @@ import { Alineamiento } from "./alineamiento";
 import { Comodin } from "./comodin";
 import { Dote } from "./dote";
 import { ManualReferencia } from "./manual";
-import { ClaseHabilidadPorAlineamiento, ClaseMoldeado, SustitucionMoldeado } from "./incarnum";
+import { ClaseCapacidadExtra, ClaseHabilidadPorAlineamiento, ClaseMoldeado, ClaseMoldeadoChakra, SustitucionMoldeado } from "./incarnum";
 
 export interface ClaseTipoDado {
     Id: number;
@@ -68,6 +68,18 @@ export interface ClaseAumentoLanzador {
     Arcanos?: boolean;
     Divinos?: boolean;
     Psionicos?: boolean;
+}
+
+/**
+ * El aumento de clase moldeadora de un nivel (*Magic of Incarnum*): sube la fila de la tabla de moldeado de la clase
+ * moldeadora que elige el jugador (`Sube_tabla`) o solo su nivel de moldeador, y puede dar fusiones o vínculos de más.
+ */
+export interface ClaseAumentoClaseMoldeadora {
+    Id: number;
+    Nombre: string;
+    Sube_tabla: boolean;
+    Fusiones_extra: number;
+    Vinculos_extra: number;
 }
 
 export interface ClaseConjurosConfig {
@@ -235,6 +247,8 @@ export interface ClaseNivelDetalle {
     /** La reserva de esencia propia de la clase a ese nivel de clase (total; Magic of Incarnum): 0 si no da. */
     Reserva_esencia: number;
     Aumentos_clase_lanzadora: ClaseAumentoLanzador[];
+    /** El aumento de clase moldeadora de ese nivel: ninguno o uno (desde la caché `clases` 36; el mapper siempre lo pone). */
+    Aumentos_clase_moldeadora?: ClaseAumentoClaseMoldeadora[];
     Conjuros_diarios: Record<string, number>;
     Conjuros_conocidos_nivel_a_nivel: Record<string, number>;
     Conjuros_conocidos_total: number;
@@ -553,6 +567,17 @@ export interface Clase {
     /** Magic of Incarnum: lo que dice que la clase moldea fusiones; `null` si no (la API siempre lo da). */
     Moldeado?: ClaseMoldeado | null;
     /**
+     * Los chakras que la clase abre desde un nivel para los crisoles de todas las clases moldeadoras del personaje, con
+     * los vínculos de cada una (el maestro forjador del alma de hierro; desde la caché `clases` 36). Vacía si no abre.
+     */
+    Chakras_abiertos?: ClaseMoldeadoChakra[];
+    /**
+     * La capacidad de esencia de más que da desde un nivel a los crisoles de todas las clases por chakra o descriptor, o a
+     * una dote (el furioso totémico, el necrocarnado; desde la caché `clases` 37). Vacía si no da. Si no viene en el cuerpo
+     * del alta o de la edición, la API conserva la guardada.
+     */
+    Capacidad_extra?: ClaseCapacidadExtra[];
+    /**
      * Los juegos de niveles de sustitución de la clase, por nombre (desde la caché `clases` 26; catalogos.md, «Los niveles
      * de sustitución»). Vacía si no tiene. Solo de lectura: no va en el alta ni en la edición de la clase.
      */
@@ -568,8 +593,10 @@ export interface ClaseProgresionBaseMutationRef {
 }
 
 /** Un nivel en el cuerpo de escritura: el poder máximo va con la clave con la que lo lee la API (en minúscula). */
-export interface ClaseNivelMutation extends Omit<ClaseNivelDetalle, 'Nivel_max_poder_accesible_nivel_lanzadorPsionico'> {
+export interface ClaseNivelMutation extends Omit<ClaseNivelDetalle, 'Nivel_max_poder_accesible_nivel_lanzadorPsionico' | 'Aumentos_clase_moldeadora'> {
     nivel_max_poder_accesible_nivel_lanzadorPsionico: number;
+    /** El aumento de clase moldeadora (`{ Id }`, uno como mucho). Si ningún nivel lo trae, la edición conserva los guardados. */
+    Aumentos_clase_moldeadora?: Pick<ClaseAumentoClaseMoldeadora, 'Id'>[];
 }
 
 export interface ClaseMutationRequest extends Omit<Clase, 'Id' | 'Desglose_niveles' | 'Conjuros' | 'Sustituciones'> {

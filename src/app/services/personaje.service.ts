@@ -45,7 +45,7 @@ import { normalizarProgresionLanzadorPersonaje } from './utils/nivel-lanzador-pe
 import { normalizeRaciales } from './utils/racial-mapper';
 import { idManiobrabilidadDelPersonaje } from './utils/racial-progresion';
 import { normalizarListasLanzamiento } from './utils/raza-mapper';
-import { normalizarPersonajeIncarnum } from './utils/incarnum-mapper';
+import { normalizarPersonajeIncarnum, normalizarProgresionMoldeador } from './utils/incarnum-mapper';
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { cabeceraApiConFirebase } from './platform-session.service';
 import { extraComparable, idNombre, normalizarTexto, toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
@@ -401,6 +401,10 @@ export class PersonajeService {
             payload.colecciones = colecciones;
         if (progresionLanzadorNormalizada)
             payload.progresionLanzador = progresionLanzadorNormalizada;
+        // Los aumentos de clase moldeadora van con el personaje (`ProgresionMoldeador`, que lleva el motor).
+        const progresionMoldeador = normalizarProgresionMoldeador(personaje?.ProgresionMoldeador);
+        if (progresionMoldeador.selecciones.length > 0)
+            payload.progresionMoldeador = progresionMoldeador;
         if (mascotas?.familiar)
             payload.familiar = mascotas.familiar;
         if (mascotas?.companero)
@@ -1071,6 +1075,7 @@ export class PersonajeService {
         clonado.Caracteristicas_perdidas = caracteristicasPerdidasDe(clonado);
         clonado.Constitucion_perdida = !!clonado?.Caracteristicas_perdidas?.Constitucion;
         clonado.ProgresionLanzador = normalizarProgresionLanzadorPersonaje(clonado?.ProgresionLanzador);
+        clonado.ProgresionMoldeador = normalizarProgresionMoldeador(clonado?.ProgresionMoldeador);
         clonado.Niveles_lanzador = Array.isArray(clonado?.Niveles_lanzador) ? clonado.Niveles_lanzador : [];
         const idRegion = this.toNonNegativeIntOrNull(
             (clonado as any)?.Id_region
@@ -1245,6 +1250,7 @@ export class PersonajeService {
             Clases: resumenClases(clases),
             desgloseClases: clases,
             ProgresionLanzador: normalizarProgresionLanzadorPersonaje(element?.progresionLanzador),
+            ProgresionMoldeador: normalizarProgresionMoldeador(element?.progresionMoldeador),
             Niveles_lanzador: [],
             Dominios: nombresConId(element?.dominios),
             ...dominiosPerdidos(element?.dominios),

@@ -148,6 +148,19 @@ export interface ClaseMoldeadoChakra extends NombreTraducible {
     Nivel: number;
 }
 
+/**
+ * La capacidad de esencia de más que da una clase desde un nivel (`Clase.Capacidad_extra`, desde la caché `clases` 37) a los
+ * crisoles de todas las clases del personaje vinculados a `Chakra` o con `Descriptor`, o al receptáculo de `Dote`: uno solo
+ * de los tres (los otros, `null`). De cada objetivo cuenta la fila de nivel más alto que alcanza la clase (es total).
+ */
+export interface ClaseCapacidadExtra {
+    Nivel: number;
+    Bono: number;
+    Chakra: NombreTraducible | null;
+    Descriptor: { Id: number; Nombre: string; } | null;
+    Dote: { Id: number; Nombre: string; } | null;
+}
+
 /** Bonificador de capacidad desde un nivel (total, sustituye al anterior); con `Chakra`, solo para la fusión vinculada a él. */
 export interface ClaseMoldeadoCapacidad {
     Nivel: number;
@@ -263,10 +276,25 @@ export interface PersonajeIncarnumCd {
     modificador: number;
 }
 
+/**
+ * Un aumento de clase moldeadora que eligió esta clase: la clase y el nivel que lo dan, su tipo, si sube la fila de su
+ * tabla (`subeTabla`; si no, solo el nivel de moldeador) y las fusiones y los vínculos de más.
+ */
+export interface PersonajeIncarnumAumento {
+    clase: { id: number; nombre: string; };
+    nivel: number;
+    tipo: { id: number; nombre: string; };
+    subeTabla: boolean;
+    fusionesExtra: number;
+    vinculosExtra: number;
+}
+
 export interface PersonajeIncarnumClase {
     id: number;
     nombre: string;
     nivel: number;
+    /** La fila de su tabla de moldeado: su nivel más los aumentos que la suben (los chakras siguen con `nivel`). */
+    nivelTabla: number;
     nivelMoldeador: number;
     /** El nivel de moldeador de la fusión vinculada a un chakra que lo sube (el tótem). */
     nivelMoldeadorChakras: { chakra: PersonajeIncarnumRef; nivelMoldeador: number; }[];
@@ -284,6 +312,8 @@ export interface PersonajeIncarnumClase {
     lista: { id: number; nombre: string; };
     /** Los chakras a los que una fusión suya se vincula a la vez que al que ocupa (gasta dos vínculos; el tótem desde el 11). */
     chakrasDobleVinculo: PersonajeIncarnumRef[];
+    /** Los aumentos de clase moldeadora que la eligieron (vacía si ninguno). */
+    aumentos: PersonajeIncarnumAumento[];
 }
 
 export interface PersonajeIncarnumReceptaculo {
@@ -312,18 +342,40 @@ export interface PersonajeIncarnumFormacion {
     esenciaInvertida: number;
 }
 
+/** El ámbito de una capacidad de más de una clase (`ClaseCapacidadExtra`) en `capacidad.modificadores`. */
+export type AmbitoCapacidadDeClase = 'chakra' | 'descriptor' | 'dote';
+
+/**
+ * Lo que sube la capacidad de esencia. Las dotes (`fusiones`: una sola fusión; `dotes`: los receptáculos de dotes): `bono`,
+ * el de la dote (+1); `tope`, el modificador de Constitución si la dote lo tiene, la capacidad que no pasa con ella (nunca
+ * baja la que ya tenía), o `null`. Las clases a su nivel (`chakra`, `descriptor`, `dote`; desde la API 1.28.0): `clase`, la
+ * que la da, y el objetivo con la clave de su ámbito; sin tope, para los crisoles de todas las clases vinculados a ese
+ * chakra o con ese descriptor, o para el receptáculo de esa dote.
+ */
+export interface PersonajeIncarnumModificadorCapacidad {
+    origen: string;
+    ambito: 'fusiones' | 'dotes' | AmbitoCapacidadDeClase;
+    bono: number;
+    tope: number | null;
+    clase?: { id: number; nombre: string; };
+    chakra?: PersonajeIncarnumRef;
+    descriptor?: { id: number; nombre: string; };
+    dote?: { id: number; nombre: string; };
+}
+
 /** `incarnum` de la ficha: `null` si el personaje no tiene nada de incarnum. */
 export interface PersonajeIncarnum {
     nivelPersonaje: number;
     reserva: { total: number; desglose: PersonajeIncarnumParte[]; };
-    /**
-     * `bono`: el de la dote (+1); `tope`: el modificador de Constitución si la dote lo tiene, la capacidad que no pasa con
-     * ella (nunca baja la que ya tenía), o `null`.
-     */
-    capacidad: { basica: number; modificadores: { origen: string; ambito: 'fusiones' | 'dotes'; bono: number; tope: number | null; }[]; };
+    capacidad: { basica: number; modificadores: PersonajeIncarnumModificadorCapacidad[]; };
     puedeMoldear: boolean;
     clases: PersonajeIncarnumClase[];
     chakrasDeDotes: { chakra: PersonajeIncarnumRef; dote: { id: number; nombre: string; }; }[];
+    /**
+     * Los chakras que abren sus clases para los crisoles de todas sus clases moldeadoras, con los vínculos de cada una (el
+     * maestro forjador del alma de hierro); sin la excepción de quien no tiene vínculos de clase.
+     */
+    chakrasDeClases: { chakra: PersonajeIncarnumRef; clase: { id: number; nombre: string; }; }[];
     /** Los chakras que admiten más de una fusión a la vez, moldeadas y vinculadas, por una dote (Chakra doble: 2). */
     chakrasDobles: { chakra: PersonajeIncarnumRef; dote: { id: number; nombre: string; }; fusiones: number; }[];
     fusionesDeDotes: {

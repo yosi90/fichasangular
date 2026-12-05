@@ -35,7 +35,7 @@ import { cacheRtdbOApi, escucharRtdb, listaRtdb } from './catalogo-api';
 import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
 import { CLASE } from "src/app/services/utils/nombres-de-catalogo";
 import { leerComodin } from "src/app/services/utils/comodin";
-import { normalizarClaseMoldeado, normalizarHabilidadesPorAlineamiento, normalizarSustitucionMoldeado } from "src/app/services/utils/incarnum-mapper";
+import { normalizarCapacidadExtra, normalizarChakrasConNivel, normalizarClaseMoldeado, normalizarHabilidadesPorAlineamiento, normalizarSustitucionMoldeado } from "src/app/services/utils/incarnum-mapper";
 import { CLAVES_PRERREQUISITOS_INCARNUM } from "src/app/services/utils/incarnum";
 
 /** Los tipos de prerrequisito de las clases (`Prerrequisitos` de la API y de sus escrituras). */
@@ -323,6 +323,14 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
             Divinos: toBoolean(item?.Divinos),
             Psionicos: toBoolean(item?.Psionicos),
         })),
+        // Sin el campo (la caché de antes de la versión 36), ninguno.
+        Aumentos_clase_moldeadora: toArray(raw?.Aumentos_clase_moldeadora).map((item: any) => ({
+            Id: toNumber(item?.Id),
+            Nombre: toText(item?.Nombre),
+            Sube_tabla: toBoolean(item?.Sube_tabla),
+            Fusiones_extra: toNumber(item?.Fusiones_extra, 0),
+            Vinculos_extra: toNumber(item?.Vinculos_extra, 0),
+        })).filter((item) => item.Id > 0),
         Conjuros_diarios: Object.keys(diariosRaw).reduce((acc: Record<string, number>, key) => {
             acc[key] = toNumber(diariosRaw[key], -1);
             return acc;
@@ -551,6 +559,8 @@ export function normalizeClase(raw: any): Clase {
         })),
         Desglose_niveles: toArray(raw?.Desglose_niveles).map(normalizeNivel),
         Moldeado: normalizarClaseMoldeado(raw?.Moldeado),
+        Chakras_abiertos: normalizarChakrasConNivel(raw?.Chakras_abiertos),
+        Capacidad_extra: normalizarCapacidadExtra(raw?.Capacidad_extra),
         Sustituciones: toArray(raw?.Sustituciones).map(normalizeSustitucion),
         Prerrequisitos_flags: prerrequisitosFlags,
         Prerrequisitos: prerrequisitos,

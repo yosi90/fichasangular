@@ -427,14 +427,17 @@ export class FormacionIncarnumComponent implements OnChanges {
         return indice >= 0 && campo.startsWith(`incarnum.receptaculos[${indice}]`);
     }
 
-    /** Lo que admite cada fusión de la formación (su capacidad con las dotes de una sola fusión), para el tooltip. */
+    /**
+     * Lo que admite cada fusión de la formación (su capacidad con la de más de las clases y las dotes de una sola fusión),
+     * para el tooltip.
+     */
     capacidadDe(idFusion: number): number | null {
         if (!this.bloque)
             return null;
         const indice = this.formacion.fusiones.findIndex((f) => f.idFusion === idFusion);
         if (indice < 0)
             return null;
-        const { bases, extra } = capacidadesDeFormacion(this.bloque, this.formacion.fusiones);
+        const { bases, extra } = capacidadesDeFormacion(this.bloque, this.formacion.fusiones, this.fusiones);
         return bases[indice] + (extra?.[indice] ?? 0);
     }
 }

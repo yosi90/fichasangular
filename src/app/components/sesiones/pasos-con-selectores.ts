@@ -1,4 +1,5 @@
 import Swal from 'sweetalert2';
+import { elegirAumentoClaseMoldeadora, elegirAumentosClaseLanzadora } from 'src/app/components/nuevo-personaje/aumentos-de-clase';
 import { SelectorAumentosCaracteristicaModalComponent } from 'src/app/components/nuevo-personaje/selector-aumentos-caracteristica-modal/selector-aumentos-caracteristica-modal.component';
 import { SelectorClaseOpcionalModalComponent } from 'src/app/components/nuevo-personaje/selector-clase-opcional-modal/selector-clase-opcional-modal.component';
 import { SelectorDominiosModalComponent } from 'src/app/components/nuevo-personaje/selector-dominios-modal/selector-dominios-modal.component';
@@ -359,22 +360,21 @@ export async function tomarNivelDeClase(svc: NuevoPersonajeService, selectores: 
     }
     const porAlineamiento = opciones.permitirBloqueoSoloAlineamiento === true;
     let aumentos: SeleccionAumentosClaseLanzadora | null = null;
-    let resultado = svc.aplicarSiguienteNivelClase(clase, seleccionesOpcionales, seleccionesDominios, porAlineamiento, aumentos, seleccionesExtras);
+    let aumentoMoldeador: number | null = null;
+    const aplicar = () => svc.aplicarSiguienteNivelClase(clase, seleccionesOpcionales, seleccionesDominios, porAlineamiento, aumentos,
+        seleccionesExtras, aumentoMoldeador);
+    let resultado = aplicar();
     if (!resultado.aplicado && (resultado.aumentosClaseLanzadoraPendientes ?? []).length > 0) {
-        aumentos = [];
-        for (const pendiente of resultado.aumentosClaseLanzadoraPendientes ?? []) {
-            const opcionesLanzador: Record<string, string> = {};
-            (pendiente.opciones ?? []).forEach((o) => opcionesLanzador[`${o.idClase}`] = `${o.nombreClase} (${o.tipoLanzamiento})`);
-            const r = await Swal.fire({
-                icon: 'question', title: `${clase.Nombre}: aumento de lanzador`, text: pendiente.descripcion, input: 'select',
-                inputOptions: opcionesLanzador, showCancelButton: true, confirmButtonText: 'Aplicar',
-                inputValidator: (valor) => valor ? undefined : 'Elige la clase que sube',
-            });
-            if (!r.isConfirmed || !r.value)
-                return { estado: 'cancelado' };
-            aumentos[Math.max(0, toInt(pendiente.indice) - 1)] = toInt(r.value);
-        }
-        resultado = svc.aplicarSiguienteNivelClase(clase, seleccionesOpcionales, seleccionesDominios, porAlineamiento, aumentos, seleccionesExtras);
+        aumentos = await elegirAumentosClaseLanzadora(clase.Nombre, resultado.aumentosClaseLanzadoraPendientes ?? []);
+        if (!aumentos)
+            return { estado: 'cancelado' };
+        resultado = aplicar();
+    }
+    if (!resultado.aplicado && resultado.aumentoClaseMoldeadoraPendiente) {
+        aumentoMoldeador = await elegirAumentoClaseMoldeadora(clase.Nombre, resultado.aumentoClaseMoldeadoraPendiente);
+        if (aumentoMoldeador === null)
+            return { estado: 'cancelado' };
+        resultado = aplicar();
     }
     if (!resultado.aplicado) {
         await avisarPaso('No se puede subir en esta clase', resultado.evaluacion?.razones?.join(' · ') || resultado.razon || 'No se puede aplicar el nivel.');

@@ -76,8 +76,11 @@ import { ClaseConNivel, HabilidadParaPrerrequisitos, sinLasDotesDe, sinLosRangos
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
 import { ClaveHabilidad, claveDeHabilidad, claveHabilidad, clavesDeReferenciaGuardada } from './utils/habilidad-clave';
 import { CapacidadEsencia, Chakra, FormacionIncarnumDto, Fusion, PersonajeIncarnum } from '../interfaces/incarnum';
-import { EntradaIncarnumBorrador, calcularIncarnumBorrador, incarnumParaPrerrequisitos } from './utils/incarnum';
-import { normalizarEsenciaRasgo } from './utils/incarnum-mapper';
+import {
+    EntradaIncarnumBorrador, aumentosMoldeadorPorClase, calcularIncarnumBorrador, capacidadExtraDeSusClases, chakrasDeSusClases, clasesObjetivoAumentoMoldeador,
+    incarnumParaPrerrequisitos,
+} from './utils/incarnum';
+import { normalizarEsenciaRasgo, normalizarProgresionMoldeador } from './utils/incarnum-mapper';
 import { mayusculaInicial, minusculaInicial } from './utils/formato-registros';
 import {
     aptitudesFamiliarDelNivel,
@@ -826,6 +829,8 @@ export interface AplicacionClaseResultado {
     gruposOpcionalesPendientes?: ClaseGrupoOpcionalPendiente[];
     dominiosPendientes?: ClaseDominiosPendientes;
     aumentosClaseLanzadoraPendientes?: ClaseAumentoLanzadorPendiente[];
+    /** El aumento de clase moldeadora del nivel cuya clase objetivo falta por elegir (hay más de una que moldea). */
+    aumentoClaseMoldeadoraPendiente?: ClaseAumentoMoldeadorPendiente;
     /** Las aptitudes del nivel cuyo extra falta por elegir: el nivel no se aplica hasta que se elijan. */
     especialesExtraPendientes?: ClaseEspecialExtraPendiente[];
     especialesAplicados?: ClaseEspecialNivel[];
@@ -1133,6 +1138,12 @@ export interface ClaseAumentoLanzadorSeleccion {
 }
 
 export type SeleccionAumentosClaseLanzadora = Array<number | string>;
+
+/** El aumento de clase moldeadora de un nivel: su nombre y las clases moldeadoras del personaje que lo pueden recibir. */
+export interface ClaseAumentoMoldeadorPendiente {
+    descripcion: string;
+    opciones: { idClase: number; nombreClase: string; }[];
+}
 
 interface ClaseNivelOpcionInterna {
     tipo: 'dote' | 'especial';
@@ -2131,6 +2142,7 @@ export class NuevoPersonajeService {
         this.idiomasInicialesConcedidos = false;
         this.clasesCerradasPorMulticlase.clear();
         this.progresionLanzadorSelecciones = [];
+        this.personajeCreacion.ProgresionMoldeador = { selecciones: [] };
         this.aumentosPendientesCaracteristica = [];
         this.aumentosProgresionConcedidos = 0;
         this.secuenciaAumentoPendiente = 1;
@@ -2377,6 +2389,14 @@ export class NuevoPersonajeService {
                     moldeadoSustitucion: moldeadoDeSusSustituciones(clase, this.sustitucionesTomadasDe(clase)),
                 };
             });
+        // Los aumentos de clase moldeadora, los chakras que abren sus clases y su capacidad de más; los de una ex clase que
+        // pierde su magia, no.
+        const sinMagia = new Set((pj.desgloseClases ?? [])
+            .filter((entrada) => (entrada as any)?.Ex?.Pierde_magia === true)
+            .map((entrada) => toInt(this.obtenerClaseDeDesglose(entrada)?.Id))
+            .filter((id) => id > 0));
+        const aumentos = aumentosMoldeadorPorClase(pj.ProgresionMoldeador?.selecciones, clases, sinMagia);
+        clases.forEach((c) => (c as EntradaIncarnumBorrador['clases'][number]).aumentos = aumentos.get(toInt(c.clase?.Id)) ?? []);
         // La esencia de las aptitudes de clase sale de su clase del catálogo (y de sus niveles de sustitución: la
         // Perspicacia defensiva del monje skarn); cuenta la de las que tiene el personaje.
         const idsEspeciales = new Set((pj.Claseas ?? []).map((especial) => toInt((especial as any)?.Id)).filter((id) => id > 0));
@@ -2395,6 +2415,8 @@ export class NuevoPersonajeService {
         });
         return {
             clases,
+            chakrasDeClases: chakrasDeSusClases(clases, sinMagia),
+            capacidadDeClases: capacidadExtraDeSusClases(clases, sinMagia),
             dotes: (pj.DotesContextuales ?? []).map((item) => ({
                 dote: this.doteDelCatalogo(toNumber(item?.Dote?.Id)) ?? item?.Dote,
                 idExtra: toInt(item?.Contexto?.Id_extra),
@@ -6646,7 +6668,8 @@ export class NuevoPersonajeService {
         seleccionesDominios: SeleccionDominiosClase | null = null,
         permitirBloqueoSoloAlineamiento: boolean = false,
         seleccionesAumentosClaseLanzadora: SeleccionAumentosClaseLanzadora | null = null,
-        seleccionesExtrasEspeciales: SeleccionExtrasEspecialesClase | null = null
+        seleccionesExtrasEspeciales: SeleccionExtrasEspecialesClase | null = null,
+        seleccionAumentoClaseMoldeadora: number | null = null
     ): AplicacionClaseResultado {
         const evaluacion = this.evaluarClaseParaSeleccion(clase);
         const bloqueoSoloAlineamiento = this.esBloqueoSoloPorAlineamiento(evaluacion);
@@ -6696,6 +6719,15 @@ export class NuevoPersonajeService {
                 aumentosClaseLanzadoraPendientes: resolucionAumentosClaseLanzadora.pendientes,
             };
         }
+        const aumentoMoldeador = this.resolverAumentoClaseMoldeadora(clase, detalleSiguiente, seleccionAumentoClaseMoldeadora);
+        if (aumentoMoldeador.pendiente) {
+            return {
+                aplicado: false,
+                razon: 'Falta elegir la clase moldeadora que recibe el aumento',
+                evaluacion,
+                aumentoClaseMoldeadoraPendiente: aumentoMoldeador.pendiente,
+            };
+        }
 
         const erroresContratoConjuros = this.validarContratoConjurosParaAplicacionNivelClase(
             clase,
@@ -6739,6 +6771,7 @@ export class NuevoPersonajeService {
         this.anotarSustitucionesEnElDesglose(clase);
         // Lo que se elija hasta terminar este nivel se apunta en él (`niveles[].elecciones`; sesiones, fase 4).
         this.nivelEnCurso = { idClase: toInt(clase?.Id), nivelClase: siguienteNivel };
+        this.registrarAumentoClaseMoldeadora(clase, siguienteNivel, aumentoMoldeador.idClaseObjetivo);
         this.aplicarDeltaAtaqueBaseClase(clase.Nombre, siguienteNivel, detalleSiguiente, detalleAnterior);
         this.recalcularDerivadasPorCombate();
         this.aplicarDeltaSalvacionesClase(clase.Nombre, siguienteNivel, detalleSiguiente, detalleAnterior);
@@ -6822,6 +6855,7 @@ export class NuevoPersonajeService {
                 ...(evaluacion.advertencias ?? []),
                 ...resolucionOpcionales.advertencias,
                 ...advertenciasConjuros,
+                ...aumentoMoldeador.advertencias,
             ],
             gruposOpcionalesPendientes: resolucionOpcionales.gruposPendientes,
             especialesAplicados: especialesAplicar.map((especialNivel) => ({ ...especialNivel })),
@@ -9750,6 +9784,45 @@ export class NuevoPersonajeService {
         });
 
         return resultado;
+    }
+
+    /**
+     * El aumento de clase moldeadora del nivel (`Aumentos_clase_moldeadora`; *Magic of Incarnum*): va a una clase del
+     * personaje que moldea, que no sea la propia (decisión D2 del estudio de las clases de prestigio de incarnum). Con una
+     * sola, se elige sola; con varias, hace falta `seleccion` (su id); sin ninguna, el aumento se pierde con un aviso.
+     */
+    private resolverAumentoClaseMoldeadora(
+        clase: Clase,
+        detalleNivel: ClaseNivelDetalle,
+        seleccion: number | null
+    ): { idClaseObjetivo: number | null; pendiente: ClaseAumentoMoldeadorPendiente | null; advertencias: string[]; } {
+        const aumento = (detalleNivel?.Aumentos_clase_moldeadora ?? [])[0];
+        if (!aumento)
+            return { idClaseObjetivo: null, pendiente: null, advertencias: [] };
+        const opciones = clasesObjetivoAumentoMoldeador(this.getIncarnumBorrador(), toInt(clase?.Id))
+            .map((c) => ({ idClase: c.id, nombreClase: c.nombre }))
+            .sort((a, b) => compararTexto(a.nombreClase, b.nombreClase));
+        if (opciones.length < 1)
+            return { idClaseObjetivo: null, pendiente: null, advertencias: [`${aumento.Nombre}: no tiene otra clase que moldee crisoles de almas.`] };
+        if (opciones.length === 1)
+            return { idClaseObjetivo: opciones[0].idClase, pendiente: null, advertencias: [] };
+        const elegida = opciones.find((o) => o.idClase === toInt(seleccion));
+        return elegida
+            ? { idClaseObjetivo: elegida.idClase, pendiente: null, advertencias: [] }
+            : { idClaseObjetivo: null, pendiente: { descripcion: aumento.Nombre, opciones }, advertencias: [] };
+    }
+
+    /** Guarda a qué clase va el aumento de clase moldeadora de ese nivel y lo apunta en sus elecciones (`aumento_moldeador`). */
+    private registrarAumentoClaseMoldeadora(clase: Clase, nivelClase: number, idClaseObjetivo: number | null): void {
+        const idClase = toInt(clase?.Id);
+        if (!idClaseObjetivo || idClase <= 0)
+            return;
+        const selecciones = normalizarProgresionMoldeador(this.personajeCreacion.ProgresionMoldeador).selecciones
+            .filter((s) => !(s.idClaseAplicada === idClase && s.nivelClaseAplicado === nivelClase));
+        this.personajeCreacion.ProgresionMoldeador = {
+            selecciones: [...selecciones, { idClaseAplicada: idClase, nivelClaseAplicado: nivelClase, idClaseObjetivo }],
+        };
+        this.apuntarEnNivel(this.nivelEnCurso, { tipo: 'aumento_moldeador', idElemento: idClaseObjetivo });
     }
 
     private listarOpcionesAumentoClaseLanzadora(
@@ -12855,6 +12928,8 @@ export class NuevoPersonajeService {
             elecciones: (n?.elecciones ?? []).map((e) => ({ ...e })),
         }));
         this.ordenConocidoNiveles = niveles.map((n) => (n as any)?.ordenConocido !== false);
+        // Los aumentos de clase moldeadora elegidos, de la entrada (como los de lanzador).
+        pj.ProgresionMoldeador = normalizarProgresionMoldeador(datos.entrada?.progresionMoldeador ?? ficha.ProgresionMoldeador);
         this.razaSeleccionada = this.clonarProfundo(datos.raza ?? (pj.Raza as Raza) ?? null);
         this.razaBaseSeleccionadaCompleta = this.clonarProfundo(datos.razaBase ?? null);
         const plantillas = this.clonarProfundo(datos.plantillas ?? []);
@@ -14593,6 +14668,7 @@ export class NuevoPersonajeService {
             },
             RazaBase: null,
             ProgresionLanzador: { selecciones: [] },
+            ProgresionMoldeador: { selecciones: [] },
             Niveles_lanzador: [],
             Clases: '',
             desgloseClases: [],
