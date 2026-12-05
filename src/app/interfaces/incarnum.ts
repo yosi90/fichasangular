@@ -178,6 +178,11 @@ export interface MoldeadoCabecera {
 
 /** `Moldeado` de la clase: lo que dice que una clase es de moldeador (`null` si no moldea). */
 export interface ClaseMoldeado extends MoldeadoCabecera {
+    /**
+     * La clase de cuya lista de crisoles moldea, con su propio divisor, sus características y su límite por alineamiento
+     * (el guerrero de las púas, la del nacido del alma); `null`, la suya. Con ella, `Fusiones` es la de esa clase.
+     */
+    Lista?: { Id: number; Nombre: string; } | null;
     Niveles: ClaseMoldeadoNivel[];
     Chakras: ClaseMoldeadoChakra[];
     Capacidad: ClaseMoldeadoCapacidad[];
@@ -249,6 +254,11 @@ export interface HabilidadPorFusiones {
 export interface EsenciaRasgo {
     Reserva: number;
     Receptaculo: boolean;
+    /**
+     * Solo en los especiales: si es receptáculo, su capacidad es el nivel de las clases que lo dan entre esto (la Mejora
+     * de las púas: 2), en vez de la de la tabla; `null`, la de la tabla.
+     */
+    Capacidad_divisor_nivel_clase?: number | null;
     /** El Saber racial del rilkan (vacío en los especiales). */
     Habilidades_por_fusiones: HabilidadPorFusiones[];
 }

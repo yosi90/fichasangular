@@ -245,6 +245,22 @@ export interface RasgoIncarnumEntrada {
     id: number;
     nombre: string;
     esencia: EsenciaRasgo | null | undefined;
+    /**
+     * Solo en un especial con `Capacidad_divisor_nivel_clase`: la suma de los niveles de las clases del personaje que lo
+     * dan (por su tabla o por un nivel de sustitución tomado), como la ficha de la API.
+     */
+    nivelClase?: number;
+}
+
+/**
+ * La capacidad de un racial o un especial receptáculo: la básica o, con divisor por nivel de clase (la Mejora de las
+ * púas, 2), el nivel de las clases que lo dan entre él, redondeando hacia abajo (D22; sin las dotes que la suben).
+ */
+export function capacidadDeReceptaculo(rasgo: RasgoIncarnumEntrada, basica: number): number {
+    const divisor = toInt(rasgo.esencia?.Capacidad_divisor_nivel_clase);
+    if (divisor < 1)
+        return basica;
+    return Math.floor(Math.max(0, toInt(rasgo.nivelClase)) / divisor);
 }
 
 /** El moldeado de un nivel de sustitución tomado (el monje skarn de 10.º), con el nivel de la clase en que se tomó. */
@@ -392,7 +408,9 @@ export function calcularIncarnumBorrador(e: EntradaIncarnumBorrador): PersonajeI
             // El moldeado de la clase o, si no moldea, el de un nivel de sustitución tomado (el monje skarn de 10.º).
             const deSustitucion = !c.clase.Moldeado && c.moldeadoSustitucion ? c.moldeadoSustitucion : null;
             const m = c.clase.Moldeado ?? (deSustitucion ? moldeadoComoClase(deSustitucion.moldeado, deSustitucion.nivel) : null);
-            const lista = deSustitucion ? { id: deSustitucion.moldeado.Lista.Id, nombre: deSustitucion.moldeado.Lista.Nombre } : null;
+            // La lista de otra clase: la del nivel de sustitución o la de su propio moldeado (el guerrero de las púas).
+            const deOtra = deSustitucion?.moldeado.Lista ?? c.clase.Moldeado?.Lista ?? null;
+            const lista = deOtra ? { id: deOtra.Id, nombre: deOtra.Nombre } : null;
             return m ? claseIncarnum(c.nombre, c.nivel, c.clase.Id, m, lista, basica, e.puntuaciones, sustituciones, c.aumentos ?? []) : null;
         })
         .filter((c): c is PersonajeIncarnumClase => !!c);
@@ -445,7 +463,7 @@ export function calcularIncarnumBorrador(e: EntradaIncarnumBorrador): PersonajeI
         ...dotes.filter(({ dote }) => !!dote.Incarnum?.Receptaculo)
             .map(({ dote }) => ({ tipo: 'dote' as const, id: dote.Id, nombre: dote.Nombre, capacidad: capacidadDote(dote.Id), esencia: 0 })),
         ...otros.filter(([, r]) => !!r.esencia?.Receptaculo)
-            .map(([tipo, r]) => ({ tipo, id: r.id, nombre: r.nombre, capacidad: basica, esencia: 0 })),
+            .map(([tipo, r]) => ({ tipo, id: r.id, nombre: r.nombre, capacidad: capacidadDeReceptaculo(r, basica), esencia: 0 })),
     ];
     receptaculos.forEach((r) => r.esencia = esenciaDe.get(`${r.tipo}:${r.id}`) ?? 0);
     const chakrasDeDotes = dotes

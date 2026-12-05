@@ -697,6 +697,20 @@ describe('DetallesClaseComponent', () => {
         expect(chakra).toHaveBeenCalledWith(35);
     });
 
+    it('una clase que moldea de la lista de otra la enseña con su enlace y en el título de la lista (subtanda E)', () => {
+        component.clase = crearClaseMock({
+            Moldeado: normalizarClaseMoldeado(moldeadoEncarnadoApi({ Lista: { Id: 406, Nombre: 'Nacido del alma' } })),
+        });
+        fixture.detectChanges();
+
+        expect(titulos()).toContain('Lista de crisoles de almas de Nacido del alma (2)');
+        enlace('Nacido del alma').click();
+        expect(navegacion.abrir).toHaveBeenCalledWith({
+            clase: 'referencia-manual',
+            referencia: { tipo: 'clase', id: 406, nombre: 'Nacido del alma', manualId: 0 },
+        });
+    });
+
     it('enseña la capacidad de esencia de más para todas sus clases, con enlace al chakra y a la dote (subtanda D)', () => {
         component.clase = crearClaseMock({
             Capacidad_extra: [

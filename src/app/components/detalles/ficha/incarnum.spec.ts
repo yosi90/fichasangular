@@ -31,6 +31,20 @@ describe('ficha/incarnum', () => {
         const nacido = datosVisibles(datosMoldeadoClase({ ...moldeado, Divisor_nivel_moldeador: 2, Caracteristica_cd: null }));
         expect(nacido[0].valor).toBe('La mitad de su nivel de clase');
         expect(nacido.map((d) => d.etiqueta)).not.toContain('CD de sus crisoles');
+        // La lista de otra clase (el guerrero de las púas), con su enlace si la pantalla lo da.
+        const abrir = jasmine.createSpy('abrir');
+        const guerrero = datosVisibles(datosMoldeadoClase({ ...moldeado, Lista: { Id: 406, Nombre: 'Nacido del alma' } }, abrir));
+        expect(guerrero[0]).toEqual(jasmine.objectContaining({ etiqueta: 'Lista de crisoles', valor: 'Nacido del alma' }));
+        guerrero[0].alPulsar!();
+        expect(abrir).toHaveBeenCalled();
+    });
+
+    it('la capacidad de un receptáculo por nivel de clase (la Mejora de las púas)', () => {
+        const esencia = { Reserva: 0, Receptaculo: true, Capacidad_divisor_nivel_clase: 2, Habilidades_por_fusiones: [] };
+        expect(datosVisibles(datosEsenciaRasgo(esencia)).map((d) => [d.etiqueta, d.valor]))
+            .toEqual([['Receptáculo de esencia', 'Sí'], ['Capacidad de esencia', 'La mitad de su nivel de clase']]);
+        expect(textoEsenciaRasgo(esencia)).toBe('receptáculo de esencia (capacidad: la mitad de su nivel de clase)');
+        expect(textoEsenciaRasgo({ ...esencia, Capacidad_divisor_nivel_clase: null })).toBe('receptáculo de esencia');
     });
 
     it('lo que da una dote de incarnum', () => {

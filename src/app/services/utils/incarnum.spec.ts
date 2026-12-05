@@ -445,4 +445,44 @@ describe('incarnum (reglas de la creación)', () => {
             expect(clasesObjetivoAumentoMoldeador(null, 900)).toEqual([]);
         });
     });
+
+    describe('la lista de otra clase y la capacidad por nivel de clase (subtanda E)', () => {
+        // El guerrero de las púas: moldea de la lista del nacido del alma, con su tabla (nivel 5: 1 crisol, 3 de esencia).
+        const guerrero = {
+            Id: 815, Nombre: 'Guerrero de las púas',
+            Moldeado: normalizarClaseMoldeado(moldeadoEncarnadoApi({
+                Lista: { Id: 406, Nombre: 'Nacido del alma' }, Limitado_por_alineamiento: false,
+                Caracteristica_cd: { Id: 3, Nombre: 'Constitución' }, Caracteristica_fusiones: { Id: 3, Nombre: 'Constitución' },
+                Niveles: [1, 2, 3, 4, 5].map((n) => ({ Nivel: n, Fusiones: n >= 3 ? 1 : 0, Esencia: [0, 1, 2, 3, 3][n - 1], Vinculos: 0 })),
+                Chakras: [{ Id: 37, Nombre: 'Brazos', Nivel: 7 }], Capacidad: [],
+            })),
+        } as unknown as Clase;
+        const mejora = (nivelClase: number) => ({
+            id: 15761, nombre: 'Mejora de las púas', nivelClase,
+            esencia: normalizarEsenciaRasgo({ Reserva: 0, Receptaculo: true, Capacidad_divisor_nivel_clase: 2 }),
+        });
+
+        it('la lista es la de su `Moldeado.Lista`, con su propia tabla', () => {
+            const bloque = calcularIncarnumBorrador(entrada({
+                clases: [{ clase: guerrero, nombre: 'Guerrero de las púas', nivel: 5 }], dotes: [], raciales: [],
+            }))!;
+            const clase = bloque.clases[0];
+            expect([clase.lista, clase.nivelMoldeador, clase.fusionesTabla, clase.esencia]).toEqual([{ id: 406, nombre: 'Nacido del alma' }, 5, 1, 3]);
+            // De nivel 1 ya es clase moldeadora, con 0 crisoles (D21).
+            const uno = calcularIncarnumBorrador(entrada({ clases: [{ clase: guerrero, nombre: 'Guerrero de las púas', nivel: 1 }], dotes: [], raciales: [] }))!;
+            expect(clasesObjetivoAumentoMoldeador(uno, 900)).toEqual([{ id: 815, nombre: 'Guerrero de las púas' }]);
+        });
+
+        it('la Mejora de las púas admite la mitad de su nivel de clase, no la básica (D22)', () => {
+            const capacidad = (nivelClase: number) => calcularIncarnumBorrador(entrada({
+                clases: [{ clase: guerrero, nombre: 'Guerrero de las púas', nivel: 5 }], dotes: [], raciales: [], especiales: [mejora(nivelClase)],
+                nivelPersonaje: 12,
+            }))!.receptaculos.find((r) => r.id === 15761)!.capacidad;
+            expect([capacidad(1), capacidad(2), capacidad(5), capacidad(10)]).toEqual([0, 1, 2, 5]);
+            // Sin divisor, la básica (nivel de personaje 12: 3).
+            const sinDivisor = { ...mejora(5), esencia: normalizarEsenciaRasgo({ Reserva: 0, Receptaculo: true }) };
+            expect(calcularIncarnumBorrador(entrada({ clases: [], dotes: [], raciales: [], especiales: [sinDivisor], nivelPersonaje: 12 }))!
+                .receptaculos[0].capacidad).toBe(3);
+        });
+    });
 });

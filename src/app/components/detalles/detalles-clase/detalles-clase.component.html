@@ -244,7 +244,7 @@
         </table>
     </app-ficha-bloque>
 
-    <app-ficha-bloque [titulo]="'Lista de crisoles de almas (' + fusionesClase.length + ')'" *ngIf="fusionesClase.length > 0">
+    <app-ficha-bloque [titulo]="tituloFusionesClase" *ngIf="fusionesClase.length > 0">
         <ul class="ficha-lista ficha-lista--columnas">
             <li class="ficha-lista__item" *ngFor="let fusion of fusionesClase">
                 <button type="button" class="ficha-enlace" (click)="abrirDetallesFusion(fusion.Id)">{{fusion.Nombre}}</button>

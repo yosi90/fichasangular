@@ -105,8 +105,11 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // prestigio de Magic of Incarnum).
     // 37 con `Capacidad_extra` en la clase (subtanda D de las clases de prestigio de Magic of Incarnum) y
     // `Id_enemigo_predilecto_fijo` en las aptitudes que no dejan elegir el enemigo (el matagigantes gnomo); API 1.27.0: la del backend.
-    { key: "clases", label: "Clases", schemaVersion: 37 },
-    { key: "especiales", label: "Especiales", schemaVersion: 10 },
+    // 38 con `Moldeado.Lista` (moldea de la lista de otra clase: el guerrero de las púas) y `Esencia.Capacidad_divisor_nivel_clase`
+    // en el `Especial` de cada nivel (subtanda E de las clases de prestigio de Magic of Incarnum; API 1.28.0): la del backend.
+    { key: "clases", label: "Clases", schemaVersion: 38 },
+    // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
+    { key: "especiales", label: "Especiales", schemaVersion: 11 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },
