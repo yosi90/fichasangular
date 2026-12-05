@@ -349,6 +349,15 @@
                         <p class="tabla-propia__error" role="alert" *ngIf="errorTablaDeNiveles">{{errorTablaDeNiveles}}</p>
                     </div>
 
+                    <div class="tabla-propia">
+                        <mat-chip-listbox class="boolean-chips" aria-label="Reserva de esencia propia" [multiple]="true">
+                            <mat-chip-option [selected]="esenciaPropia" (click)="toggleBoolean('esencia_propia')">
+                                La clase da reserva de esencia propia
+                            </mat-chip-option>
+                        </mat-chip-listbox>
+                        <p class="panel-nota" *ngIf="esenciaPropia">La esencia total a cada nivel de la clase; el personaje la tiene aunque no moldee.</p>
+                    </div>
+
                     <div class="progression-table">
                         <div class="progression-head">
                             <span>Nivel</span>
@@ -361,6 +370,7 @@
                             <span *ngIf="tablaPropia">Dote</span>
                             <span *ngIf="tablaPropia">Armadura natural (total)</span>
                             <span *ngIf="esLanzadorPsionico">Reserva</span>
+                            <span *ngIf="esenciaPropia">Esencia</span>
                             <span *ngIf="esLanzadorPsionico">Poder</span>
                             <span *ngIf="muestraAumentosLanzador" class="progression-head__aumentos">Aumenta lanzador</span>
                         </div>
@@ -381,6 +391,8 @@
                             </ng-container>
                             <input *ngIf="esLanzadorPsionico" type="number" [(ngModel)]="nivel.reserva_psionica" [ngModelOptions]="{standalone: true}">
                             <input *ngIf="esLanzadorPsionico" type="number" [(ngModel)]="nivel.nivel_max_poder" [ngModelOptions]="{standalone: true}">
+                            <input *ngIf="esenciaPropia" type="number" min="0" [(ngModel)]="nivel.reserva_esencia" [ngModelOptions]="{standalone: true}"
+                                [attr.aria-label]="'Reserva de esencia propia del nivel ' + nivel.nivel">
                             <mat-select
                                 *ngIf="muestraAumentosLanzador"
                                 class="progression-aumentos"

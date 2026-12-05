@@ -47,6 +47,7 @@ function claseLanzadora(id: number, nombre: string, niveles: number, cambios: Re
             Nivel: index + 1,
             Nivel_max_poder_accesible_nivel_lanzadorPsionico: -1,
             Reserva_psionica: 0,
+            Reserva_esencia: 0,
             Conjuros_diarios: { Nivel_0: 0, Nivel_1: 1, Nivel_2: -1 },
             Conjuros_conocidos_nivel_a_nivel: {},
             Conjuros_conocidos_total: 3,

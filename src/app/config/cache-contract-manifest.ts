@@ -98,7 +98,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // cada aptitud de sus niveles (tanda 3 de Magic of Incarnum, 2026-12-04): la del backend.
     // 33 con los requisitos de criatura (`tipo_criatura`, `tipo_criatura_prohibido`, `subtipo_prohibido` y el `Maximo` de
     // `caracteristica`; fase 5 del roadmap de personajes, tanda 1): la del backend.
-    { key: "clases", label: "Clases", schemaVersion: 33 },
+    // 34 con `Reserva_esencia` en cada nivel de `Desglose_niveles` (la esencia propia de la clase, `clases_esencia`; tanda 4
+    // de Magic of Incarnum): la del backend.
+    { key: "clases", label: "Clases", schemaVersion: 34 },
     { key: "especiales", label: "Especiales", schemaVersion: 9 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },

@@ -251,6 +251,12 @@ export function calcularIncarnumBorrador(e: EntradaIncarnumBorrador): PersonajeI
         .filter((c): c is PersonajeIncarnumClase => !!c);
     const reserva: PersonajeIncarnumParte[] = clases.filter((c) => c.esencia > 0)
         .map((c) => ({ tipo: 'clase', origen: c.nombre, valor: c.esencia }));
+    // La esencia propia de una clase a su nivel (`Reserva_esencia` de su tabla), moldee o no: el campeón incandescente.
+    e.clases.forEach((c) => {
+        const propia = toInt(c.clase?.Desglose_niveles?.find((n) => toInt(n.Nivel) === toInt(c.nivel))?.Reserva_esencia);
+        if (propia > 0)
+            reserva.push({ tipo: 'clase', origen: c.nombre, valor: propia });
+    });
     const fusionDeDote = (d: { dote: Dote; idExtra: number; }) => extraDe(d.dote, d.idExtra, 'Fusiones');
     const puedeMoldear = clases.some((c) => c.fusionesMaximas > 0) || dotes.some((d) => !!fusionDeDote(d));
     dotes.forEach(({ dote }) => {
