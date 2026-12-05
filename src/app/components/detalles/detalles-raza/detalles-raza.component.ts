@@ -45,7 +45,7 @@ import { GrupoPrerrequisitos, agruparPrerrequisitos } from 'src/app/services/uti
 import { Comodin } from 'src/app/interfaces/comodin';
 import { leerComodin } from 'src/app/services/utils/comodin';
 import { edadesDeLaRaza, GRUPOS_EDAD_INICIAL, textoDadosEdadInicial, textoEdadMaxima } from 'src/app/services/utils/edad-personaje';
-import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
+import { abrirReferencia, NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { abreviaturaCaracteristica, NOMBRES_CARACTERISTICAS, SIN_CARACTERISTICA } from 'src/app/services/utils/caracteristicas';
 import { textoVd } from 'src/app/services/utils/tipo-personaje';
 import { textoDeArmasNaturales } from 'src/app/services/utils/armas-naturales';
@@ -256,13 +256,13 @@ export class DetallesRazaComponent {
 
     /** El conjuro de una sortílega que gana con la edad, en su pestaña. */
     abrirDetalleConjuro(conjuro: Id_nombre): void {
-        this.abrirReferencia('conjuro', conjuro);
+        abrirReferencia(this.navegacion, 'conjuro', conjuro);
     }
 
     /** La clase como la que lanza la raza, en su pestaña. */
     abrirDetalleClaseLanzamiento(): void {
         if (this.lanzamientoClase)
-            this.abrirReferencia('clase', this.lanzamientoClase);
+            abrirReferencia(this.navegacion, 'clase', this.lanzamientoClase);
     }
 
     /** Una aptitud que gana con la edad, como los demás raciales. */
@@ -273,7 +273,7 @@ export class DetallesRazaComponent {
     /** La clase de monstruo que lleva la raza, en su pestaña. */
     abrirDetalleClaseDeMonstruo(): void {
         if (this.claseDeMonstruo)
-            this.abrirReferencia('clase', { Id: this.claseDeMonstruo.Id, Nombre: this.claseDeMonstruo.Nombre });
+            abrirReferencia(this.navegacion, 'clase', { Id: this.claseDeMonstruo.Id, Nombre: this.claseDeMonstruo.Nombre });
     }
 
     get puedeAbrirReferencias(): boolean {
@@ -283,14 +283,7 @@ export class DetallesRazaComponent {
     /** El monstruo del que sale la raza (fase 5, tanda 3a), en su pestaña. */
     abrirDetalleMonstruo(): void {
         if (this.raza?.Monstruo)
-            this.abrirReferencia('monstruo', this.raza.Monstruo);
-    }
-
-    private abrirReferencia(tipo: 'conjuro' | 'clase' | 'monstruo', ref: Id_nombre): void {
-        const id = Number(ref?.Id);
-        if (!this.navegacion || !Number.isFinite(id) || id <= 0)
-            return;
-        this.navegacion.abrir({ clase: 'referencia-manual', referencia: { tipo, id, nombre: ref.Nombre, manualId: 0 } });
+            abrirReferencia(this.navegacion, 'monstruo', this.raza.Monstruo);
     }
 
     abrirDetalleManual() {

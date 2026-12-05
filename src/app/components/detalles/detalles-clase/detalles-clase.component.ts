@@ -8,7 +8,7 @@ import { NombreTraducible } from 'src/app/interfaces/incarnum';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { Clase, ClaseConjuroRef, ClaseDoteNivel, ClaseNivelDetalle } from 'src/app/interfaces/clase';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
-import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
+import { abrirReferencia, NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { dgsDeClase, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
@@ -245,24 +245,12 @@ export class DetallesClaseComponent {
 
     /** La clase de cuya lista de crisoles moldea (el guerrero de las púas, la del nacido del alma), en su pestaña. */
     abrirDetalleListaMoldeado(): void {
-        const lista = this.claseData?.Moldeado?.Lista;
-        if (!this.navegacion || !lista || lista.Id <= 0)
-            return;
-        this.navegacion.abrir({
-            clase: 'referencia-manual',
-            referencia: { tipo: 'clase', id: lista.Id, nombre: lista.Nombre, manualId: 0 },
-        });
+        abrirReferencia(this.navegacion, 'clase', this.claseData?.Moldeado?.Lista);
     }
 
     /** La raza mutada que lleva la clase, en su pestaña. */
     abrirDetalleMutacion(): void {
-        const id = Number(this.claseData?.Mutacion?.Id);
-        if (!this.navegacion || !Number.isFinite(id) || id <= 0)
-            return;
-        this.navegacion.abrir({
-            clase: 'referencia-manual',
-            referencia: { tipo: 'raza', id, nombre: `${this.claseData.Mutacion?.Nombre ?? ''}`, manualId: 0 },
-        });
+        abrirReferencia(this.navegacion, 'raza', this.claseData?.Mutacion);
     }
 
     abrirDetalleManual() {

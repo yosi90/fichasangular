@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, Subject, distinctUntilChanged } from 'rxjs';
 import { ManualAsociadoDetalle } from '../interfaces/manual-asociado';
-import { ManualReferenciaNavegacion } from '../interfaces/manual-referencia-navegacion';
+import { ManualReferenciaNavegacion, ManualReferenciaTipo } from '../interfaces/manual-referencia-navegacion';
 import { normalizarTexto } from './utils/normalizacion';
 
 /**
@@ -32,6 +32,19 @@ export function claveDePestanaListado(lista: string, operacion: string): string 
     const tipo = normalizarTexto(lista).replace(/\s+/g, '-');
     const accion = normalizarTexto(operacion).replace(/\s+/g, '-');
     return `listado:${accion}:${tipo}`;
+}
+
+/**
+ * Abre en su pestaña la referencia `{ Id, Nombre }` de un detalle (sin manual): la clase de cuya lista moldea una clase, la
+ * raza de una mutación o de un PNJ, el conjuro, la clase o el monstruo de una raza. Sin pestañas (`navegacion` opcional) o
+ * sin id, nada.
+ */
+export function abrirReferencia(navegacion: Pick<NavegacionRolService, 'abrir'> | null | undefined, tipo: ManualReferenciaTipo,
+    ref: { Id?: unknown; Nombre?: unknown; } | null | undefined): void {
+    const id = Number(ref?.Id);
+    if (!navegacion || !Number.isFinite(id) || id <= 0)
+        return;
+    navegacion.abrir({ clase: 'referencia-manual', referencia: { tipo, id, nombre: `${ref?.Nombre ?? ''}`, manualId: 0 } });
 }
 
 @Injectable({
