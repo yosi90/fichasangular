@@ -4,17 +4,17 @@ import { Database } from "@angular/fire/database";
 import { Observable } from "rxjs";
 import { EnemigoPredilectoDetalle } from "../interfaces/enemigo-predilecto-detalle";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
-import { toBoolean, toNumber, toText } from 'src/app/services/utils/normalizacion';
+import { toArray, toBoolean, toNumber, toText } from 'src/app/services/utils/normalizacion';
+import { PASO_DE_ENEMIGO } from 'src/app/services/utils/enemigos-predilectos';
 import { escucharRtdb, listaRtdb } from './catalogo-api';
 
 export function normalizeEnemigoPredilecto(raw: any): EnemigoPredilectoDetalle {
-    const aptitudes = Array.isArray(raw?.Aptitudes) ? raw.Aptitudes : Object.values(raw?.Aptitudes ?? {});
     return {
         Id: toNumber(raw?.Id),
         Nombre: toText(raw?.Nombre),
         Solo_con_aptitud: toBoolean(raw?.Solo_con_aptitud),
-        Aptitudes: aptitudes
-            .map((a: any) => ({ Id: toNumber(a?.Id), Nombre: toText(a?.Nombre), Paso: toNumber(a?.Paso) || 2 }))
+        Aptitudes: toArray(raw?.Aptitudes)
+            .map((a: any) => ({ Id: toNumber(a?.Id), Nombre: toText(a?.Nombre), Paso: toNumber(a?.Paso) || PASO_DE_ENEMIGO }))
             .filter((a: { Id: number; }) => a.Id > 0),
     };
 }
