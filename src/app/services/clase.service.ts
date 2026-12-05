@@ -19,6 +19,7 @@ import {
     ClaseMutationResponse,
     ClaseNivelDetalle,
     ClasePrerequisitosUpdateRequest,
+    ClaseProgressionCatalogItem,
     ClaseProgressionCatalogs,
     ClasePrerrequisitos,
     ClasePrerrequisitosFlags,
@@ -240,7 +241,11 @@ function normalizeAlineamiento(raw: any): Alineamiento {
     };
 }
 
-function normalizeProgressionRef(raw: any): any {
+/**
+ * Una progresión de ataque base o de salvación (`{ Id, Nombre, Valores }`, la de `GET /clases/catalogos/progresion`): la de
+ * una clase y la de un tipo de criatura (`normalizarProgresionDeTipo`).
+ */
+export function normalizarProgresion(raw: any): ClaseProgressionCatalogItem {
     return {
         Id: toNumber(raw?.Id),
         Nombre: toText(raw?.Nombre),
@@ -474,11 +479,11 @@ export function normalizeClase(raw: any): Clase {
             Id: toNumber(raw?.Puntos_habilidad?.Id),
             Valor: toNumber(raw?.Puntos_habilidad?.Valor),
         },
-        Ataque_base: normalizeProgressionRef(raw?.Ataque_base),
+        Ataque_base: normalizarProgresion(raw?.Ataque_base),
         Salvaciones: {
-            Fortaleza: normalizeProgressionRef(raw?.Salvaciones?.Fortaleza),
-            Reflejos: normalizeProgressionRef(raw?.Salvaciones?.Reflejos),
-            Voluntad: normalizeProgressionRef(raw?.Salvaciones?.Voluntad),
+            Fortaleza: normalizarProgresion(raw?.Salvaciones?.Fortaleza),
+            Reflejos: normalizarProgresion(raw?.Salvaciones?.Reflejos),
+            Voluntad: normalizarProgresion(raw?.Salvaciones?.Voluntad),
         },
         Nivel_max_claseo: toNumber(raw?.Nivel_max_claseo),
         Mod_salv_conjuros: toText(raw?.Mod_salv_conjuros),
@@ -600,8 +605,8 @@ export class ClaseService {
     getCatalogosProgresion(): Observable<ClaseProgressionCatalogs> {
         return this.http.get(`${environment.apiUrl}clases/catalogos/progresion`)
             .pipe(map((raw: any) => ({
-                ataques_base: toArray(raw?.ataques_base).map(normalizeProgressionRef),
-                salvaciones: toArray(raw?.salvaciones).map(normalizeProgressionRef),
+                ataques_base: toArray(raw?.ataques_base).map(normalizarProgresion),
+                salvaciones: toArray(raw?.salvaciones).map(normalizarProgresion),
                 puntos_habilidad: toArray(raw?.puntos_habilidad).map((item: any) => ({
                     Id: toNumber(item?.Id),
                     Valor: toNumber(item?.Valor),

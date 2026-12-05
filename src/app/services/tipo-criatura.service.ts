@@ -6,6 +6,7 @@ import { Observable, map } from "rxjs";
 import { environment } from "src/environments/environment";
 import { ClaseProgressionCatalogItem } from "../interfaces/clase";
 import { TipoCriatura, TipoCriaturaCuerpo, TipoCriaturaEditable } from "../interfaces/tipo_criatura";
+import { normalizarProgresion } from "./clase.service";
 import { EscrituraDeCatalogo, guardarEnCatalogo } from "./escritura-de-catalogo";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
 import { normalizeRasgoTipo } from "./rasgo.service";
@@ -15,11 +16,11 @@ import { TIPO_CRIATURA } from "./utils/nombres-de-catalogo";
 import { toArray, toBoolean, toInt, toText } from "./utils/normalizacion";
 import { EntradaGuardada } from "./utils/respuesta-de-escritura";
 
-/** Una progresión del tipo (`{ Id, Nombre, Valores }`, la de `GET /clases/catalogos/progresion`); `null` si no viene. */
+/** Una progresión del tipo (la de una clase, `normalizarProgresion`); `null` si no viene (una caché anterior). */
 export function normalizarProgresionDeTipo(raw: any): ClaseProgressionCatalogItem | null {
     if (!raw || typeof raw !== 'object' || toText(raw.Nombre).length < 1)
         return null;
-    return { Id: toInt(raw.Id), Nombre: toText(raw.Nombre), Valores: toArray(raw.Valores).map((valor) => toText(valor)) };
+    return normalizarProgresion(raw);
 }
 
 /** Un tipo de criatura de la caché de la RTDB (`TiposCriatura/{id}`). */
