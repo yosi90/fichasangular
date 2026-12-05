@@ -29,6 +29,7 @@ describe('DetallesEspecialComponent', () => {
             Otorga_dote: false,
             Otorga_familiar: false,
             Otorga_companero: false,
+            Otorga_enemigo_predilecto: false,
             Caracteristica: { Id: 3, Nombre: 'Constitución' },
             Bonificadores: { Fuerza: 4, Destreza: 0, Constitucion: 4, Inteligencia: 0, Sabiduria: 0, Carisma: 0, CA: -2, Armadura_natural: 1, Tamano_pasos: 0 },
             Flags_extra: { No_aplica: false, Da_CA: true, Da_armadura_natural: false, Da_RD: false, Da_velocidad: true },
@@ -81,10 +82,11 @@ describe('DetallesEspecialComponent', () => {
 
     it('dice lo que da en la creación del personaje, si da algo', () => {
         expect(titulos()).not.toContain('En la creación');
-        component.especial = furia({ Otorga_dote: true, Otorga_companero: true });
+        component.especial = furia({ Otorga_dote: true, Otorga_companero: true, Otorga_enemigo_predilecto: true });
         fixture.detectChanges();
         expect(lateral('En la creación')?.textContent).toContain('Una dote adicional');
         expect(lateral('En la creación')?.textContent).toContain('Un compañero animal');
+        expect(lateral('En la creación')?.textContent).toContain('Una elección de enemigo predilecto');
         expect(lateral('En la creación')?.textContent).not.toContain('Un familiar');
     });
 

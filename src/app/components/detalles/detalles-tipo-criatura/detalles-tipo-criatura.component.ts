@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { DatoFicha } from 'src/app/components/detalles/ficha';
+import { ClaseProgressionCatalogItem } from 'src/app/interfaces/clase';
 import { Rasgo } from 'src/app/interfaces/rasgo';
 import { TipoCriatura } from 'src/app/interfaces/tipo_criatura';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
@@ -40,10 +41,10 @@ export class DetallesTipoCriaturaComponent {
         const puntos = toNumber(value?.Puntos_habilidad) || toNumber(value?.Id_puntos_habilidad) * 2;
         this.datos = [
             { etiqueta: 'Dados de golpe', valor: this.textoDado(value?.Tipo_dado) },
-            { etiqueta: 'Ataque base', valor: value ? this.progresionAtaque(value.Id_ataque) : null },
-            { etiqueta: 'Fortaleza', valor: value ? this.progresionSalvacion(value.Id_fortaleza) : null },
-            { etiqueta: 'Reflejos', valor: value ? this.progresionSalvacion(value.Id_reflejos) : null },
-            { etiqueta: 'Voluntad', valor: value ? this.progresionSalvacion(value.Id_voluntad) : null },
+            { etiqueta: 'Ataque base', valor: this.textoProgresion(value?.Progresion_ataque) },
+            { etiqueta: 'Fortaleza', valor: this.textoProgresion(value?.Progresion_fortaleza) },
+            { etiqueta: 'Reflejos', valor: this.textoProgresion(value?.Progresion_reflejos) },
+            { etiqueta: 'Voluntad', valor: this.textoProgresion(value?.Progresion_voluntad) },
             { etiqueta: 'Puntos de habilidad por DG', valor: value ? puntos : null, detalle: '+ mod. de Int' },
             // Las habilidades a las que el tipo cambia la característica (el muerto viviente, Carisma en Concentración).
             ...(value?.Habilidades_caracteristica ?? []).map((h) => ({
@@ -89,13 +90,11 @@ export class DetallesTipoCriaturaComponent {
         return tieneTextoVisible(`${dado ?? ''}`) ? `${dado}` : null;
     }
 
-    /** La progresión del ataque base, con el que da a nivel 20. */
-    private progresionAtaque(id: number): string {
-        return id === 1 ? 'Alta (+20)' : id === 2 ? 'Media (+15)' : 'Baja (+10)';
-    }
-
-    /** La progresión de una salvación, con la que da a nivel 20. */
-    private progresionSalvacion(id: number): string {
-        return id === 1 ? 'Alta (+12)' : 'Baja (+6)';
+    /** «Bueno (+20)»: el nombre de la progresión (de la API, por sus valores) y su primer bonificador a nivel 20. */
+    private textoProgresion(progresion: ClaseProgressionCatalogItem | null | undefined): string | null {
+        if (!progresion)
+            return null;
+        const ultimo = `${progresion.Valores[progresion.Valores.length - 1] ?? ''}`.split('/')[0].trim();
+        return ultimo.length > 0 ? `${progresion.Nombre} (${ultimo})` : progresion.Nombre;
     }
 }

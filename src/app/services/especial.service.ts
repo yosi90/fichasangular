@@ -91,6 +91,7 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         Otorga_dote: toBoolean(raw?.Otorga_dote),
         Otorga_familiar: toBoolean(raw?.Otorga_familiar),
         Otorga_companero: toBoolean(raw?.Otorga_companero),
+        Otorga_enemigo_predilecto: toBoolean(raw?.Otorga_enemigo_predilecto),
         Caracteristica: normalizeRefSimple(raw?.Caracteristica),
         Bonificadores: normalizeBonificadores(raw?.Bonificadores),
         Flags_extra: normalizeFlagsExtra(raw?.Flags_extra),
@@ -203,6 +204,7 @@ export class EspecialService {
                 Otorga_dote: payload.especial.otorga_dote,
                 Otorga_familiar: payload.especial.otorga_familiar,
                 Otorga_companero: payload.especial.otorga_companero,
+                Otorga_enemigo_predilecto: payload.especial.otorga_enemigo_predilecto,
                 Caracteristica: { Id: payload.especial.caracteristica, Nombre: "" },
                 Bonificadores: {
                     Fuerza: payload.especial.bonificadores.fuerza,

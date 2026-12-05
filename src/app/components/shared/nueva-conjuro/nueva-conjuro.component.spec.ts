@@ -71,7 +71,7 @@ describe('NuevaConjuroComponent', () => {
                         { Id: 8, Nombre: 'Foco o foco divino' },
                         { Id: 9, Nombre: 'Auditivo' },
                         { Id: 10, Nombre: 'Mental' },
-                        { Id: 11, Nombre: 'Olfavito' },
+                        { Id: 11, Nombre: 'Olfativo' },
                         { Id: 12, Nombre: 'Visual' },
                     ]),
                     getTiemposLanzamiento: () => of([{ Id: 1, Nombre: '1 acción estándar' }]),

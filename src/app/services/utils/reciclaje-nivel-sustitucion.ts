@@ -358,16 +358,17 @@ export function analizarElNivel(motor: NuevoPersonajeService, entrada: Personaje
     return {
         cambios, doteAElegir, pg: { carasAntes: antes.caras, carasDespues: despues.caras, pasos, tiradaAntes, tiradaDespues, delta },
         puntos, habilidadesAnadidas, habilidadesQuitadas, conocidosDeMas, conocidosQueFaltan, conocidosFijosQueSalen,
-        enemigos: eleccionesDeEnemigo(motor, despues.filas) - eleccionesDeEnemigo(motor, antes.filas),
+        enemigos: eleccionesDeEnemigo(despues.filas) - eleccionesDeEnemigo(antes.filas),
         motivo: motivos.length > 0 ? motivos.join(' ') : null,
     };
 }
 
 type FilaConNivel = { nivelClase: number; fila: FilaDeTablaDeClase; };
 
-/** Cuántas elecciones de enemigo predilecto dan esas filas de la tabla (como al subir: una por aptitud de enemigo predilecto). */
-function eleccionesDeEnemigo(motor: NuevoPersonajeService, filas: FilaConNivel[]): number {
-    return filas.filter((x) => x.fila.tipo === 'especial' && motor.esAptitudDeEnemigoPredilecto(x.fila.nombre)).length;
+/** Cuántas elecciones de enemigo predilecto dan esas filas de la tabla (como al subir: una por aptitud con
+ * `Otorga_enemigo_predilecto`). */
+function eleccionesDeEnemigo(filas: FilaConNivel[]): number {
+    return filas.filter((x) => x.fila.tipo === 'especial' && x.fila.otorgaEnemigoPredilecto).length;
 }
 
 /** Lo de `a` que no está en `b` (contando repetidos), comparando el nivel, la fila y su grupo. */

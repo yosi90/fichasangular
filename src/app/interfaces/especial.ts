@@ -92,10 +92,12 @@ export interface EspecialClaseMutationCore {
     };
     id_subtipo: number;
     oficial: boolean;
-    /** Lo que da en la creación del personaje: una dote adicional, un familiar o un compañero animal. */
+    /** Lo que da en la creación del personaje: una dote adicional, un familiar, un compañero animal o una elección de
+     * enemigo predilecto. */
     otorga_dote: boolean;
     otorga_familiar: boolean;
     otorga_companero: boolean;
+    otorga_enemigo_predilecto: boolean;
 }
 
 export interface EspecialClaseMutationExtra {
@@ -154,6 +156,9 @@ export interface EspecialClaseDetalle {
     Otorga_familiar: boolean;
     /** Da un compañero animal en la creación (el del druida y el del explorador). */
     Otorga_companero: boolean;
+    /** Deja elegir un enemigo predilecto (el del explorador y los de sus niveles de sustitución; no los de enemigo fijo).
+     * API 1.26.0; antes, la web lo deducía del nombre. */
+    Otorga_enemigo_predilecto: boolean;
     Caracteristica: EspecialRefSimple;
     Bonificadores: EspecialBonificadores;
     Flags_extra: EspecialFlagsExtra;

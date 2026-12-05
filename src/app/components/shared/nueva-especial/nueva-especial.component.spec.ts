@@ -170,20 +170,21 @@ describe('NuevaEspecialComponent', () => {
         expect(component.catalogContext.getCatalog('actitud_requerido')).toEqual([{ id: 4, nombre: 'Bueno' }, { id: 5, nombre: 'Maligno' }]);
     });
 
-    it('un especial nuevo no otorga nada; los chips de la creación mandan la dote, el familiar y el compañero', () => {
-        expect(component.marcasOtorga.map((marca) => marca.clave)).toEqual(['otorga_dote', 'otorga_familiar', 'otorga_companero']);
+    it('un especial nuevo no otorga nada; los chips de la creación mandan la dote, el familiar, el compañero y el enemigo predilecto', () => {
+        expect(component.marcasOtorga.map((marca) => marca.clave)).toEqual(['otorga_dote', 'otorga_familiar', 'otorga_companero', 'otorga_enemigo_predilecto']);
         component.marcasOtorga.forEach((marca) => expect(marca.ayuda.length).toBeGreaterThan(0));
         let payload = (component as any).construirPayload();
-        expect(payload.especial).toEqual(jasmine.objectContaining({ otorga_dote: false, otorga_familiar: false, otorga_companero: false }));
+        expect(payload.especial).toEqual(jasmine.objectContaining({ otorga_dote: false, otorga_familiar: false, otorga_companero: false, otorga_enemigo_predilecto: false }));
 
         component.toggleBoolean('otorga_dote');
         component.toggleBoolean('otorga_companero');
+        component.toggleBoolean('otorga_enemigo_predilecto');
         payload = (component as any).construirPayload();
-        expect(payload.especial).toEqual(jasmine.objectContaining({ otorga_dote: true, otorga_familiar: false, otorga_companero: true }));
+        expect(payload.especial).toEqual(jasmine.objectContaining({ otorga_dote: true, otorga_familiar: false, otorga_companero: true, otorga_enemigo_predilecto: true }));
     });
 
     it('al editar, carga lo que otorga, guardar sin tocar lo manda igual y cambiarlo cuenta como cambio', async () => {
-        especialSvc.getEspecialFresco.and.returnValue(of(buildEspecial({ Otorga_dote: false, Otorga_familiar: true, Otorga_companero: true })));
+        especialSvc.getEspecialFresco.and.returnValue(of(buildEspecial({ Otorga_dote: false, Otorga_familiar: true, Otorga_companero: true, Otorga_enemigo_predilecto: true })));
         component.modo = 'editar';
         component.idEspecial = 77;
         component.ngOnChanges({
@@ -191,7 +192,7 @@ describe('NuevaEspecialComponent', () => {
             idEspecial: { currentValue: 77, previousValue: null, firstChange: false, isFirstChange: () => false },
         });
 
-        expect(component.form.value).toEqual(jasmine.objectContaining({ otorga_dote: false, otorga_familiar: true, otorga_companero: true }));
+        expect(component.form.value).toEqual(jasmine.objectContaining({ otorga_dote: false, otorga_familiar: true, otorga_companero: true, otorga_enemigo_predilecto: true }));
         expect(component.isDirty).toBeFalse();
 
         component.toggleBoolean('otorga_familiar');
@@ -202,7 +203,7 @@ describe('NuevaEspecialComponent', () => {
         await component.guardarEspecial();
         const [id, payload] = especialSvc.actualizarEspecial.calls.mostRecent().args;
         expect(id).toBe(77);
-        expect(payload.especial).toEqual(jasmine.objectContaining({ otorga_dote: false, otorga_familiar: true, otorga_companero: true }));
+        expect(payload.especial).toEqual(jasmine.objectContaining({ otorga_dote: false, otorga_familiar: true, otorga_companero: true, otorga_enemigo_predilecto: true }));
     });
 
     it('tras crear un especial que otorga un familiar, el formulario vuelve a no otorgar nada', async () => {

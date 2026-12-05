@@ -39,6 +39,7 @@ describe('EspecialService', () => {
             otorga_dote: false,
             otorga_familiar: true,
             otorga_companero: false,
+            otorga_enemigo_predilecto: false,
         },
         extras: [{ id_extra: 4, orden: 1 }],
         habilidades: [{ id_habilidad: 8, id_extra: -1, rangos: 2 }],
@@ -130,16 +131,18 @@ describe('EspecialService', () => {
         expect(response.especial.Oficial).toBeFalse();
     });
 
-    it('lee lo que otorga el especial en la creación (Otorga_dote, Otorga_familiar, Otorga_companero)', () => {
-        expect(normalizeEspecial({ Id: 5, Otorga_dote: true, Otorga_familiar: false, Otorga_companero: 1 })).toEqual(jasmine.objectContaining({
+    it('lee lo que otorga el especial en la creación (Otorga_dote, Otorga_familiar, Otorga_companero, Otorga_enemigo_predilecto)', () => {
+        expect(normalizeEspecial({ Id: 5, Otorga_dote: true, Otorga_familiar: false, Otorga_companero: 1, Otorga_enemigo_predilecto: true })).toEqual(jasmine.objectContaining({
             Otorga_dote: true,
             Otorga_familiar: false,
             Otorga_companero: true,
+            Otorga_enemigo_predilecto: true,
         }));
         expect(normalizeEspecial({ Id: 5 })).toEqual(jasmine.objectContaining({
             Otorga_dote: false,
             Otorga_familiar: false,
             Otorga_companero: false,
+            Otorga_enemigo_predilecto: false,
         }));
     });
 

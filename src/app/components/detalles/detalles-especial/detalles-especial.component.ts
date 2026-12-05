@@ -66,7 +66,8 @@ export class DetallesEspecialComponent {
     datos: DatoFicha[] = [];
     bonificadores: { clave: string, valor: number }[] = [];
     flagsExtra: string[] = [];
-    /** Lo que da en la creación del personaje (`Otorga_dote`, `Otorga_familiar`, `Otorga_companero`). */
+    /** Lo que da en la creación del personaje (`Otorga_dote`, `Otorga_familiar`, `Otorga_companero`,
+     * `Otorga_enemigo_predilecto`). */
     otorga: string[] = [];
     extras: EspecialExtraRef[] = [];
     habilidades: HabilidadVisible[] = [];
@@ -106,6 +107,7 @@ export class DetallesEspecialComponent {
             especial?.Otorga_dote ? 'Una dote adicional' : '',
             especial?.Otorga_familiar ? 'Un familiar' : '',
             especial?.Otorga_companero ? 'Un compañero animal' : '',
+            especial?.Otorga_enemigo_predilecto ? 'Una elección de enemigo predilecto' : '',
         ].filter((texto) => texto.length > 0);
     }
 

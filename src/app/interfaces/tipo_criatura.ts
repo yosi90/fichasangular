@@ -1,3 +1,4 @@
+import { ClaseProgressionCatalogItem } from "./clase";
 import { Comodin } from "./comodin";
 import { Rasgo } from "./rasgo";
 
@@ -14,6 +15,14 @@ export interface TipoCriatura {
     Id_fortaleza: number;
     Id_reflejos: number;
     Id_voluntad: number;
+    /**
+     * Las progresiones de su ataque base y sus salvaciones (`pa`, `pf`, `pr`, `pv` de la API; caché `tipos_criatura` 5), con
+     * su nombre por sus valores («Bueno», «Buena»…) y los veinte valores. `null` con una caché anterior.
+     */
+    Progresion_ataque?: ClaseProgressionCatalogItem | null;
+    Progresion_fortaleza?: ClaseProgressionCatalogItem | null;
+    Progresion_reflejos?: ClaseProgressionCatalogItem | null;
+    Progresion_voluntad?: ClaseProgressionCatalogItem | null;
     Id_puntos_habilidad: number;
     /** Puntos de habilidad por DG del tipo (2, 4, 6 u 8). */
     Puntos_habilidad?: number;

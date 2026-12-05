@@ -131,7 +131,10 @@ export function barbaroConSustitucionApi(): any {
 
 /** El explorador con su tercer enemigo predilecto en 10, y el juego «Explorador elfo», cuyo 10.º lo aplaza a 15.º. */
 export function exploradorConSustitucionApi(): any {
-    const ep = (Nivel: number) => especial(ID_ENEMIGO_PREDILECTO, 'Enemigo predilecto', Nivel);
+    const ep = (Nivel: number) => ({
+        ...especial(ID_ENEMIGO_PREDILECTO, 'Enemigo predilecto', Nivel),
+        Especial: { Id: ID_ENEMIGO_PREDILECTO, Nombre: 'Enemigo predilecto', Otorga_enemigo_predilecto: true },
+    });
     return {
         Id: 8, Nombre: 'Explorador', Tipo_dado: { Id: 4, Nombre: 'd8' }, Puntos_habilidad: { Id: 6, Valor: 6 },
         Habilidades: { Base: [], Custom: [] }, Competencias: { Armas: [], Armaduras: [], Grupos_arma: [], Grupos_armadura: [] },

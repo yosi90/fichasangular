@@ -8,6 +8,8 @@ import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-
 import { DetallesTipoCriaturaComponent } from './detalles-tipo-criatura.component';
 import { lectorFicha, limpio } from 'src/testing/ficha-detalle';
 
+const progresion = (Id: number, Nombre: string, veinte: string) => ({ Id, Nombre, Valores: [...Array(19).fill('+0'), veinte] });
+
 function crearTipo(partial: Partial<TipoCriatura> = {}): TipoCriatura {
     return {
         Id: 5,
@@ -20,6 +22,10 @@ function crearTipo(partial: Partial<TipoCriatura> = {}): TipoCriatura {
         Id_fortaleza: 2,
         Id_reflejos: 2,
         Id_voluntad: 1,
+        Progresion_ataque: progresion(2, 'Medio', '+15/+10/+5'),
+        Progresion_fortaleza: progresion(2, 'Mala', '+6'),
+        Progresion_reflejos: progresion(2, 'Mala', '+6'),
+        Progresion_voluntad: progresion(1, 'Buena', '+12'),
         Id_puntos_habilidad: 2,
         Come: false,
         Respira: false,
@@ -61,6 +67,12 @@ describe('DetallesTipoCriaturaComponent', () => {
         expect(datos(elemento().querySelector('.ficha-datos-contenedor--tarjeta'))).toContain(['Puntos de habilidad por DG', '8 + mod. de Int']);
     });
 
+    it('el nombre de cada progresión es el de la API, no el de su id', () => {
+        component.tipo = crearTipo({ Id_ataque: 1, Progresion_ataque: progresion(1, 'Propia', '+7') });
+        fixture.detectChanges();
+        expect(datos(elemento().querySelector('.ficha-datos-contenedor--tarjeta'))).toContain(['Ataque base', 'Propia (+7)']);
+    });
+
     it('pinta la cabecera, las progresiones en los datos clave y la naturaleza en la lateral', () => {
         component.tipo = crearTipo();
         fixture.detectChanges();
@@ -71,10 +83,10 @@ describe('DetallesTipoCriaturaComponent', () => {
         expect(Array.from(elemento().querySelectorAll('.ficha-etiqueta')).map((e) => limpio(e))).toEqual(['Oficial']);
         expect(datos(elemento().querySelector('.ficha-datos-contenedor--tarjeta'))).toEqual([
             ['Dados de golpe', 'd12'],
-            ['Ataque base', 'Media (+15)'],
-            ['Fortaleza', 'Baja (+6)'],
-            ['Reflejos', 'Baja (+6)'],
-            ['Voluntad', 'Alta (+12)'],
+            ['Ataque base', 'Medio (+15)'],
+            ['Fortaleza', 'Mala (+6)'],
+            ['Reflejos', 'Mala (+6)'],
+            ['Voluntad', 'Buena (+12)'],
             ['Puntos de habilidad por DG', '4 + mod. de Int'],
         ]);
         expect(titulos()).toEqual(['Descripción', 'Naturaleza']);

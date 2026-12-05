@@ -33,12 +33,13 @@ const TIPOS_PRERREQUISITO_ESPECIAL: readonly PrerequisiteType[] = ['actitud_requ
 
 /** Una marca de lo que da el especial en la creación del personaje: su control, que es la clave del cuerpo. */
 interface MarcaOtorga {
-    clave: 'otorga_dote' | 'otorga_familiar' | 'otorga_companero';
+    clave: 'otorga_dote' | 'otorga_familiar' | 'otorga_companero' | 'otorga_enemigo_predilecto';
     etiqueta: string;
     ayuda: string;
 }
 
-/** Lo que la creación de personajes hace con cada marca (dotes pendientes, hueco de familiar, hueco de compañero). */
+/** Lo que la creación de personajes hace con cada marca (dotes pendientes, hueco de familiar, hueco de compañero, elección
+ * de enemigo predilecto). */
 export const MARCAS_OTORGA_ESPECIAL: readonly MarcaOtorga[] = [
     {
         clave: 'otorga_dote',
@@ -54,6 +55,11 @@ export const MARCAS_OTORGA_ESPECIAL: readonly MarcaOtorga[] = [
         clave: 'otorga_companero',
         etiqueta: 'Da un compañero animal',
         ayuda: 'Al tenerlo, la creación le deja elegir un compañero animal.',
+    },
+    {
+        clave: 'otorga_enemigo_predilecto',
+        etiqueta: 'Da una elección de enemigo predilecto',
+        ayuda: 'Al tenerlo, el personaje elige un enemigo predilecto. No lo marques si el enemigo es fijo.',
     },
 ];
 
@@ -169,6 +175,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         otorga_dote: [false],
         otorga_familiar: [false],
         otorga_companero: [false],
+        otorga_enemigo_predilecto: [false],
         caracteristica: [0],
         id_caracteristica_ca: [0],
         id_subtipo: [0],
@@ -403,6 +410,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 otorga_dote: raw.otorga_dote === true,
                 otorga_familiar: raw.otorga_familiar === true,
                 otorga_companero: raw.otorga_companero === true,
+                otorga_enemigo_predilecto: raw.otorga_enemigo_predilecto === true,
             },
             extras: this.extraRows
                 .filter((row) => this.entero(row.id_extra) > 0)
@@ -468,6 +476,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             otorga_dote: especial.Otorga_dote === true,
             otorga_familiar: especial.Otorga_familiar === true,
             otorga_companero: especial.Otorga_companero === true,
+            otorga_enemigo_predilecto: especial.Otorga_enemigo_predilecto === true,
             caracteristica: this.entero(especial.Caracteristica?.Id),
             id_caracteristica_ca: 0,
             id_subtipo: this.entero(especial.Subtipo?.Id),
@@ -543,6 +552,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             otorga_dote: false,
             otorga_familiar: false,
             otorga_companero: false,
+            otorga_enemigo_predilecto: false,
             caracteristica: 0,
             id_caracteristica_ca: 0,
             id_subtipo: 0,

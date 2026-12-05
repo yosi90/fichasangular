@@ -1073,6 +1073,8 @@ export interface FilaDeTablaDeClase {
     /** Una aptitud que da a elegir una dote (`Otorga_dote`), y de qué tipo (`null`, de cualquiera). */
     otorgaDote: boolean;
     tipoDeDote: string | null;
+    /** Una aptitud que deja elegir un enemigo predilecto (`Otorga_enemigo_predilecto`). */
+    otorgaEnemigoPredilecto: boolean;
     idInterno: number;
     idEspecialRequerido: number;
     idDoteRequerida: number;
@@ -4489,11 +4491,6 @@ export class NuevoPersonajeService {
         enemigo.bono = Math.max(0, enemigo.bono - 2);
         this.personajeCreacion.enemigosPredilectos = actuales.filter((e) => e.veces > 0);
         return true;
-    }
-
-    /** Si una aptitud de clase es una elección de enemigo predilecto (por su nombre, como al subir de nivel). */
-    esAptitudDeEnemigoPredilecto(nombre: string): boolean {
-        return this.esEspecialEnemigoPredilecto({ Especial: { Nombre: nombre } } as unknown as ClaseEspecialNivel);
     }
 
     mergeEnemigoPredilectoSeleccion(
@@ -13401,6 +13398,7 @@ export class NuevoPersonajeService {
                 elegir: fila?.Extra_comodin === 'elegir',
                 otorgaDote,
                 tipoDeDote: otorgaDote ? tipoDeDoteDeLaAptitud(fila) : null,
+                otorgaEnemigoPredilecto: opcion.tipo === 'especial' && this.esEspecialEnemigoPredilecto(opcion.especialNivel),
                 idInterno: toInt(opcion.idInterno),
                 idEspecialRequerido: toInt(opcion.idEspecialRequerido),
                 idDoteRequerida: toInt(opcion.idDoteRequerida),
@@ -14223,13 +14221,10 @@ export class NuevoPersonajeService {
         return 0;
     }
 
-    private esEspecialEnemigoPredilecto(especialNivel: ClaseEspecialNivel): boolean {
-        const especialRaw = (especialNivel?.Especial ?? {}) as Record<string, any>;
-        const nombre = normalizarTexto(`${especialRaw?.['Nombre'] ?? especialRaw?.['nombre'] ?? ''}`);
-        if (nombre.length < 1)
-            return false;
-        return nombre.includes('enemigo predilecto')
-            || nombre.includes('enemigos predilectos');
+    /** Si la aptitud del nivel deja elegir un enemigo predilecto: su marca `Otorga_enemigo_predilecto` (API 1.26.0; antes,
+     * por su nombre, que también pedía elegir en las de enemigo fijo, como «Enemigo predilecto (diablos)»). */
+    private esEspecialEnemigoPredilecto(especialNivel: ClaseEspecialNivel | null | undefined): boolean {
+        return toBoolean((especialNivel?.Especial as Record<string, any> | undefined)?.['Otorga_enemigo_predilecto']);
     }
 
     private esCaracteristicaPerdida(key: CaracteristicaKey): boolean {

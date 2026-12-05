@@ -4,6 +4,7 @@ import { Auth } from "@angular/fire/auth";
 import { Database, Unsubscribe, onValue, ref } from '@angular/fire/database';
 import { Observable, map } from "rxjs";
 import { environment } from "src/environments/environment";
+import { ClaseProgressionCatalogItem } from "../interfaces/clase";
 import { TipoCriatura, TipoCriaturaCuerpo, TipoCriaturaEditable } from "../interfaces/tipo_criatura";
 import { EscrituraDeCatalogo, guardarEnCatalogo } from "./escritura-de-catalogo";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
@@ -13,6 +14,13 @@ import { normalizarHabilidadesCaracteristica } from "./utils/tipo-habilidad-cara
 import { TIPO_CRIATURA } from "./utils/nombres-de-catalogo";
 import { toArray, toBoolean, toInt, toText } from "./utils/normalizacion";
 import { EntradaGuardada } from "./utils/respuesta-de-escritura";
+
+/** Una progresión del tipo (`{ Id, Nombre, Valores }`, la de `GET /clases/catalogos/progresion`); `null` si no viene. */
+export function normalizarProgresionDeTipo(raw: any): ClaseProgressionCatalogItem | null {
+    if (!raw || typeof raw !== 'object' || toText(raw.Nombre).length < 1)
+        return null;
+    return { Id: toInt(raw.Id), Nombre: toText(raw.Nombre), Valores: toArray(raw.Valores).map((valor) => toText(valor)) };
+}
 
 /** Un tipo de criatura de la caché de la RTDB (`TiposCriatura/{id}`). */
 function tipoCriaturaDesdeRtdb(nodo: any, id: number): TipoCriatura {
@@ -28,6 +36,10 @@ function tipoCriaturaDesdeRtdb(nodo: any, id: number): TipoCriatura {
         Id_fortaleza: nodo.child('Id_fortaleza').val(),
         Id_reflejos: nodo.child('Id_reflejos').val(),
         Id_voluntad: nodo.child('Id_voluntad').val(),
+        Progresion_ataque: normalizarProgresionDeTipo(nodo.child('Progresion_ataque').val()),
+        Progresion_fortaleza: normalizarProgresionDeTipo(nodo.child('Progresion_fortaleza').val()),
+        Progresion_reflejos: normalizarProgresionDeTipo(nodo.child('Progresion_reflejos').val()),
+        Progresion_voluntad: normalizarProgresionDeTipo(nodo.child('Progresion_voluntad').val()),
         Id_puntos_habilidad: nodo.child('Id_puntos_habilidad').val(),
         Puntos_habilidad: nodo.child('Puntos_habilidad').val() ?? 0,
         Come: nodo.child('Come').val(),
@@ -62,6 +74,10 @@ export function normalizeTipoCriaturaApi(raw: any): TipoCriaturaEditable {
         Id_fortaleza: toInt(raw?.ift),
         Id_reflejos: toInt(raw?.ir),
         Id_voluntad: toInt(raw?.iv),
+        Progresion_ataque: normalizarProgresionDeTipo(raw?.pa),
+        Progresion_fortaleza: normalizarProgresionDeTipo(raw?.pf),
+        Progresion_reflejos: normalizarProgresionDeTipo(raw?.pr),
+        Progresion_voluntad: normalizarProgresionDeTipo(raw?.pv),
         Id_puntos_habilidad: toInt(raw?.iph),
         Puntos_habilidad: toInt(raw?.ph),
         Come: toBoolean(raw?.c),

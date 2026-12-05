@@ -1732,7 +1732,7 @@ describe('NuevoPersonajeService (clases)', () => {
             Desglose_niveles: [{
                 ...nivel1,
                 Especiales: [
-                    { Especial: { Id: 12, Nombre: 'Enemigo predilecto' }, Nivel: 1, Id_extra: 40, Extra: 'Humanoide (orco)', Opcional: 0, Id_interno: 1, Id_especial_requerido: 0, Id_dote_requerida: 0 },
+                    { Especial: { Id: 12, Nombre: 'Enemigo predilecto', Otorga_enemigo_predilecto: true }, Nivel: 1, Id_extra: 40, Extra: 'Humanoide (orco)', Opcional: 0, Id_interno: 1, Id_especial_requerido: 0, Id_dote_requerida: 0 },
                     { Especial: { Id: 30, Nombre: 'Empatía salvaje' }, Nivel: 1, Id_extra: -1, Extra: '', Opcional: 0, Id_interno: 2, Id_especial_requerido: 0, Id_dote_requerida: 0 },
                 ] as any,
             }],
@@ -8806,11 +8806,11 @@ describe('NuevoPersonajeService (tipo y subtipos derivados)', () => {
         expect(ataqueRacial?.Origen).toBe('Liche');
     });
 
-    it('contarSeleccionesEnemigoPredilectoPorEspeciales detecta ocurrencias del especial', () => {
+    it('contarSeleccionesEnemigoPredilectoPorEspeciales cuenta las aptitudes con Otorga_enemigo_predilecto, no por su nombre', () => {
         const svc = new NuevoPersonajeService();
         const total = svc.contarSeleccionesEnemigoPredilectoPorEspeciales([
             {
-                Especial: { Nombre: 'Enemigo predilecto' },
+                Especial: { Nombre: 'Enemigo predilecto', Otorga_enemigo_predilecto: true },
                 Nivel: 1,
                 Id_extra: -1,
                 Extra: '',
@@ -8830,7 +8830,7 @@ describe('NuevoPersonajeService (tipo y subtipos derivados)', () => {
                 Id_dote_requerida: 0,
             },
             {
-                Especial: { Nombre: 'Enemigo Predilecto superior' },
+                Especial: { Nombre: 'Enemigo predilecto (diablos)', Otorga_enemigo_predilecto: false },
                 Nivel: 5,
                 Id_extra: -1,
                 Extra: '',
@@ -8839,7 +8839,17 @@ describe('NuevoPersonajeService (tipo y subtipos derivados)', () => {
                 Id_especial_requerido: 0,
                 Id_dote_requerida: 0,
             },
-        ]);
+            {
+                Especial: { Nombre: 'Enemigo predilecto (explorador elfo)', Otorga_enemigo_predilecto: true },
+                Nivel: 10,
+                Id_extra: -1,
+                Extra: '',
+                Opcional: 0,
+                Id_interno: 4,
+                Id_especial_requerido: 0,
+                Id_dote_requerida: 0,
+            },
+        ] as any);
 
         expect(total).toBe(2);
     });

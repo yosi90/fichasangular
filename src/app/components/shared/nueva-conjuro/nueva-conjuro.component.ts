@@ -84,7 +84,6 @@ export class NuevaConjuroComponent implements OnInit, OnDestroy, OnChanges, Edit
     ]);
     private readonly componentesPsionicos = new Set([
         'olfativo',
-        'olfavito',
         'material',
         'visual',
         'mental',
@@ -398,10 +397,6 @@ export class NuevaConjuroComponent implements OnInit, OnDestroy, OnChanges, Edit
         const permitidos = this.varianteActualEsBase ? this.componentesBase : this.componentesPsionicos;
         return (this.componentesCatalogo ?? [])
             .filter((item) => permitidos.has(normalizarTexto(item?.Nombre ?? '')) || this.componentesDeLaEntrada.has(toInt(item?.Id, 0)))
-            .map((item) => ({
-                ...item,
-                Nombre: this.getEtiquetaComponente(item),
-            }))
             .sort(porNombre);
     }
 
@@ -484,13 +479,6 @@ export class NuevaConjuroComponent implements OnInit, OnDestroy, OnChanges, Edit
 
     isDescriptorSeleccionado(id: number): boolean {
         return this.descriptoresSeleccionados.includes(toInt(id, 0));
-    }
-
-    getEtiquetaComponente(item: ConjuroCatalogItem): string {
-        const nombre = `${item?.Nombre ?? ''}`.trim();
-        if (normalizarTexto(nombre) === 'olfavito')
-            return 'Olfativo';
-        return nombre;
     }
 
     seleccionarManual(id: number): void {
