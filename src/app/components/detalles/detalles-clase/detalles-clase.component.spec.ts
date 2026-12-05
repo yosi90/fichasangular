@@ -59,6 +59,7 @@ function crearClaseMock(partial?: Partial<Clase>): Clase {
             Salvaciones: { Fortaleza: '+0', Reflejos: '+0', Voluntad: '+0' },
             Nivel_max_poder_accesible_nivel_lanzadorPsionico: -1,
             Reserva_psionica: 0,
+            Reserva_esencia: 0,
             Aumentos_clase_lanzadora: [],
             Conjuros_diarios: {},
             Conjuros_conocidos_nivel_a_nivel: {},
@@ -123,6 +124,7 @@ describe('DetallesClaseComponent', () => {
             Salvaciones: { Fortaleza: '+2', Reflejos: '+0', Voluntad: '+0' },
             Nivel_max_poder_accesible_nivel_lanzadorPsionico: -1,
             Reserva_psionica: 0,
+            Reserva_esencia: 0,
             Aumentos_clase_lanzadora: [],
             Conjuros_diarios: {},
             Conjuros_conocidos_nivel_a_nivel: {},
@@ -162,6 +164,7 @@ describe('DetallesClaseComponent', () => {
                 Salvaciones: { Fortaleza: '+0', Reflejos: '+0', Voluntad: '+0' },
                 Nivel_max_poder_accesible_nivel_lanzadorPsionico: 7,
                 Reserva_psionica: 3,
+                Reserva_esencia: 0,
                 Aumentos_clase_lanzadora: [],
                 Conjuros_diarios: {},
                 Conjuros_conocidos_nivel_a_nivel: {},
@@ -178,6 +181,25 @@ describe('DetallesClaseComponent', () => {
         expect(texto).toContain('7');
     });
 
+    it('muestra la reserva de esencia propia de cada nivel solo si la clase la da', () => {
+        const nivel = (n: number, esencia: number) => ({
+            Nivel: n, Ataque_base: '+0', Salvaciones: { Fortaleza: '+0', Reflejos: '+0', Voluntad: '+0' },
+            Nivel_max_poder_accesible_nivel_lanzadorPsionico: -1, Reserva_psionica: 0, Reserva_esencia: esencia,
+            Aumentos_clase_lanzadora: [], Conjuros_diarios: {}, Conjuros_conocidos_nivel_a_nivel: {}, Conjuros_conocidos_total: 0,
+            Dotes: [], Especiales: [],
+        });
+        component.clase = crearClaseMock({ Desglose_niveles: [nivel(1, 1), nivel(2, 2)] });
+        fixture.detectChanges();
+        expect(component.mostrarReservaEsencia).toBeTrue();
+        expect(component.filasTabla.slice(0, 2).map((f) => f.reservaEsencia)).toEqual(['1', '2']);
+        expect((fixture.nativeElement as HTMLElement).textContent).toContain('Reserva de esencia');
+
+        component.clase = crearClaseMock({ Desglose_niveles: [nivel(1, 0)] });
+        fixture.detectChanges();
+        expect(component.mostrarReservaEsencia).toBeFalse();
+        expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Reserva de esencia');
+    });
+
     it('oculta la columna de nivel max poder accesible cuando no hay datos psionicos', () => {
         component.clase = crearClaseMock({
             Desglose_niveles: [{
@@ -186,6 +208,7 @@ describe('DetallesClaseComponent', () => {
                 Salvaciones: { Fortaleza: '+0', Reflejos: '+0', Voluntad: '+0' },
                 Nivel_max_poder_accesible_nivel_lanzadorPsionico: -1,
                 Reserva_psionica: 0,
+                Reserva_esencia: 0,
                 Aumentos_clase_lanzadora: [],
                 Conjuros_diarios: {},
                 Conjuros_conocidos_nivel_a_nivel: {},
@@ -246,6 +269,7 @@ describe('DetallesClaseComponent', () => {
                 Salvaciones: { Fortaleza: '+0', Reflejos: '+0', Voluntad: '+0' },
                 Nivel_max_poder_accesible_nivel_lanzadorPsionico: -1,
                 Reserva_psionica: 0,
+                Reserva_esencia: 0,
                 Aumentos_clase_lanzadora: [],
                 Conjuros_diarios: {},
                 Conjuros_conocidos_nivel_a_nivel: {},
@@ -284,6 +308,7 @@ describe('DetallesClaseComponent', () => {
                 Salvaciones: { Fortaleza: '+0', Reflejos: '+0', Voluntad: '+0' },
                 Nivel_max_poder_accesible_nivel_lanzadorPsionico: -1,
                 Reserva_psionica: 0,
+                Reserva_esencia: 0,
                 Aumentos_clase_lanzadora: [],
                 Conjuros_diarios: {},
                 Conjuros_conocidos_nivel_a_nivel: {},
@@ -326,6 +351,7 @@ describe('DetallesClaseComponent', () => {
                 Salvaciones: { Fortaleza: '+0', Reflejos: '+0', Voluntad: '+0' },
                 Nivel_max_poder_accesible_nivel_lanzadorPsionico: -1,
                 Reserva_psionica: 0,
+                Reserva_esencia: 0,
                 Aumentos_clase_lanzadora: [],
                 Conjuros_diarios: {},
                 Conjuros_conocidos_nivel_a_nivel: {},

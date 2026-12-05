@@ -122,6 +122,7 @@
                     <th scope="col" [attr.rowspan]="filasCabecera" *ngIf="mostrarEspeciales">Especiales</th>
                     <th scope="col" class="ficha-num" [attr.rowspan]="filasCabecera" *ngIf="mostrarNivelMaxPoderAccesible">Nivel máx. de poder accesible</th>
                     <th scope="col" class="ficha-num" [attr.rowspan]="filasCabecera" *ngIf="mostrarReservaPsionica">Reserva psiónica</th>
+                    <th scope="col" class="ficha-num" [attr.rowspan]="filasCabecera" *ngIf="mostrarReservaEsencia">Reserva de esencia</th>
                     <th scope="col" [attr.rowspan]="filasCabecera" *ngIf="mostrarAumentosClaseLanzadora">Aumentos de clase lanzadora</th>
                     <th scope="colgroup" class="ficha-num" [attr.colspan]="columnasDiarios.length" *ngIf="columnasDiarios.length > 0">Conjuros diarios</th>
                     <th scope="colgroup" class="ficha-num" [attr.colspan]="columnasConocidos.length" *ngIf="columnasConocidos.length > 0">Conjuros conocidos</th>
@@ -163,6 +164,7 @@
                     </td>
                     <td class="ficha-num" *ngIf="mostrarNivelMaxPoderAccesible">{{fila.nivelMaxPoder}}</td>
                     <td class="ficha-num" *ngIf="mostrarReservaPsionica">{{fila.reservaPsionica}}</td>
+                    <td class="ficha-num" *ngIf="mostrarReservaEsencia">{{fila.reservaEsencia}}</td>
                     <td *ngIf="mostrarAumentosClaseLanzadora">{{fila.aumentos}}</td>
                     <td class="ficha-num" *ngFor="let valor of fila.diarios">{{valor}}</td>
                     <td class="ficha-num" *ngFor="let valor of fila.conocidos">{{valor}}</td>

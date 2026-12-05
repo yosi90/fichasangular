@@ -85,7 +85,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 2 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
-    { key: "tipos_criatura", label: "Tipos de criatura", schemaVersion: 4 },
+    { key: "tipos_criatura", label: "Tipos de criatura", schemaVersion: 5 },
     { key: "subtipos", label: "Subtipos", schemaVersion: 1 },
     { key: "rasgos", label: "Rasgos", schemaVersion: 1 },
     { key: "conjuros", label: "Conjuros", schemaVersion: 6 },
@@ -98,8 +98,11 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // cada aptitud de sus niveles (tanda 3 de Magic of Incarnum, 2026-12-04): la del backend.
     // 33 con los requisitos de criatura (`tipo_criatura`, `tipo_criatura_prohibido`, `subtipo_prohibido` y el `Maximo` de
     // `caracteristica`; fase 5 del roadmap de personajes, tanda 1): la del backend.
-    { key: "clases", label: "Clases", schemaVersion: 33 },
-    { key: "especiales", label: "Especiales", schemaVersion: 9 },
+    // 34 con `Reserva_esencia` en cada nivel de `Desglose_niveles` (la esencia propia de la clase, `clases_esencia`; tanda 4
+    // de Magic of Incarnum): la del backend.
+    // 35 con `Otorga_enemigo_predilecto` en el `Especial` de cada nivel (la marca del especial, API 1.26.0): la del backend.
+    { key: "clases", label: "Clases", schemaVersion: 35 },
+    { key: "especiales", label: "Especiales", schemaVersion: 10 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },

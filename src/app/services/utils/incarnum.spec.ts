@@ -92,6 +92,21 @@ describe('incarnum (reglas de la creación)', () => {
         expect(calcularIncarnumBorrador(entrada({ clases: [], dotes: [], raciales: [] }))).toBeNull();
     });
 
+    it('la esencia propia de una clase a su nivel suma a la reserva aunque no moldee (el campeón incandescente)', () => {
+        const campeon = {
+            Id: 793, Nombre: 'Campeón incandescente', Moldeado: null,
+            Desglose_niveles: [1, 2, 3, 3, 4].map((esencia, i) => ({ Nivel: i + 1, Reserva_esencia: esencia })),
+        } as unknown as Clase;
+        const bloque = calcularIncarnumBorrador(entrada({ clases: [{ clase: campeon, nombre: 'Campeón incandescente', nivel: 4 }], dotes: [], raciales: [] }))!;
+        expect(bloque.reserva).toEqual({ total: 3, desglose: [{ tipo: 'clase', origen: 'Campeón incandescente', valor: 3 }] });
+        expect(bloque.clases).toEqual([]);
+        expect(bloque.puedeMoldear).toBeFalse();
+        // Con un nivel sin esencia propia (o sin tabla), nada.
+        const sinEsencia = { ...campeon, Desglose_niveles: [{ Nivel: 1, Reserva_esencia: 0 }] } as unknown as Clase;
+        expect(calcularIncarnumBorrador(entrada({ clases: [{ clase: sinEsencia, nombre: 'Campeón incandescente', nivel: 1 }], dotes: [], raciales: [] })))
+            .toBeNull();
+    });
+
     it('Esencia adicional suma más si ya moldea; las dotes de capacidad llevan el tope de la Constitución', () => {
         const bloque = calcularIncarnumBorrador(entrada({ dotes: [{ dote: ESENCIA_ADICIONAL, idExtra: 0 }, { dote: CAPACIDAD_FUSION, idExtra: 0 }] }))!;
         expect(bloque.reserva.desglose.find((p) => p.origen === 'Esencia adicional')?.valor).toBe(2);

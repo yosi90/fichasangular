@@ -171,6 +171,8 @@ interface ClaseNivelRequisitoRow {
 interface ClaseNivelEditor {
     nivel: number;
     reserva_psionica: number;
+    /** La reserva de esencia propia de la clase a ese nivel (total; Magic of Incarnum). */
+    reserva_esencia: number;
     nivel_max_poder: number;
     /** Los aumentos de clase lanzadora de ese nivel (ids de `aumentos_clase_lanzadora`). */
     aumentos: number[];
@@ -443,6 +445,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         ex_caida_sin_vuelta: [false],
         mutacion_id: [0],
         tabla_propia: [false],
+        // Si la clase da reserva de esencia propia por nivel (el campeón incandescente): enseña su columna.
+        esencia_propia: [false],
         aumenta_clase_lanzadora: [false],
         rol_dps: [false],
         rol_tanque: [false],
@@ -550,6 +554,11 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     /** Si la clase tiene su propia tabla de DG, dotes y armadura natural (las clases de monstruo). */
     get tablaPropia(): boolean {
         return this.form.controls.tabla_propia.value === true;
+    }
+
+    /** Si la clase da reserva de esencia propia por nivel (`Desglose_niveles[].Reserva_esencia`). */
+    get esenciaPropia(): boolean {
+        return this.form.controls.esencia_propia.value === true;
     }
 
     /**
@@ -1552,6 +1561,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             // La clave con la que la API lee y escribe el poder máximo (en minúscula, como la da `GET /clases/<id>`).
             nivel_max_poder_accesible_nivel_lanzadorPsionico: this.entero(nivel.nivel_max_poder, -1),
             Reserva_psionica: this.entero(nivel.reserva_psionica),
+            Reserva_esencia: this.esenciaPropia ? Math.max(0, this.entero(nivel.reserva_esencia)) : 0,
             Aumentos_clase_lanzadora: [...nivel.aumentos].sort((a, b) => a - b).map((id) => ({
                 Id: id,
                 Nombre: this.aumentosClaseLanzadoraCatalogo.find((item) => item.Id === id)?.Nombre ?? '',
@@ -1813,6 +1823,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             ex_caida_sin_vuelta: clase.Ex?.Caida_sin_vuelta === true,
             mutacion_id: this.entero(clase.Mutacion?.Id),
             tabla_propia: tieneTablaPorNivel(clase),
+            esencia_propia: (clase.Desglose_niveles ?? []).some((nivel) => this.entero(nivel.Reserva_esencia) > 0),
             aumenta_clase_lanzadora: clase.Aumenta_clase_lanzadora === true,
             rol_dps: clase.Roles?.Dps === true,
             rol_tanque: clase.Roles?.Tanque === true,
@@ -1908,6 +1919,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             return {
                 nivel,
                 reserva_psionica: this.entero(source?.Reserva_psionica),
+                reserva_esencia: this.entero(source?.Reserva_esencia),
                 nivel_max_poder: this.entero(source?.Nivel_max_poder_accesible_nivel_lanzadorPsionico, -1),
                 aumentos: (source?.Aumentos_clase_lanzadora ?? []).map((item) => this.entero(item.Id)).filter((id) => id > 0),
                 conjuros_diarios: { ...(source?.Conjuros_diarios ?? {}) },
@@ -1961,6 +1973,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             niveles.push(current.get(nivel) ?? {
                 nivel,
                 reserva_psionica: 0,
+                reserva_esencia: 0,
                 nivel_max_poder: -1,
                 aumentos: [],
                 conjuros_diarios: {},
@@ -2029,6 +2042,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             ex_caida_sin_vuelta: false,
             mutacion_id: 0,
             tabla_propia: false,
+            esencia_propia: false,
             aumenta_clase_lanzadora: false,
             rol_dps: false,
             rol_tanque: false,

@@ -227,6 +227,8 @@ export interface ClaseNivelDetalle {
     };
     Nivel_max_poder_accesible_nivel_lanzadorPsionico: number;
     Reserva_psionica: number;
+    /** La reserva de esencia propia de la clase a ese nivel de clase (total; Magic of Incarnum): 0 si no da. */
+    Reserva_esencia: number;
     Aumentos_clase_lanzadora: ClaseAumentoLanzador[];
     Conjuros_diarios: Record<string, number>;
     Conjuros_conocidos_nivel_a_nivel: Record<string, number>;

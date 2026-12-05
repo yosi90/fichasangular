@@ -13,6 +13,7 @@ describe('ClaseService normalizeClase', () => {
                 Voluntad: '+0',
             },
             Reserva_psionica: 0,
+            Reserva_esencia: 0,
             Aumentos_clase_lanzadora: [],
             Conjuros_diarios: {},
             Conjuros_conocidos_nivel_a_nivel: {},

@@ -70,6 +70,7 @@ type FilaProgresion = {
     especiales: ResumenEspecialRenderItem[];
     nivelMaxPoder: string;
     reservaPsionica: string;
+    reservaEsencia: string;
     aumentos: string;
     /** En el orden de `columnasDiarios` y `columnasConocidos`. */
     diarios: string[];
@@ -145,6 +146,8 @@ export class DetallesClaseComponent {
     mostrarEspeciales: boolean = false;
     mostrarNivelMaxPoderAccesible: boolean = false;
     mostrarReservaPsionica: boolean = false;
+    /** La reserva de esencia propia por nivel (Magic of Incarnum: el campeón incandescente). */
+    mostrarReservaEsencia: boolean = false;
     mostrarAumentosClaseLanzadora: boolean = false;
     /**
      * Si la clase tiene su propia tabla de DG, dotes y armadura natural (las clases de monstruo de *Libris Mortis*;
@@ -507,6 +510,7 @@ export class DetallesClaseComponent {
             this.mostrarEspeciales = false;
             this.mostrarNivelMaxPoderAccesible = false;
             this.mostrarReservaPsionica = false;
+            this.mostrarReservaEsencia = false;
             this.mostrarAumentosClaseLanzadora = false;
             this.mostrarTablaPropia = false;
             return;
@@ -544,6 +548,7 @@ export class DetallesClaseComponent {
         this.mostrarEspeciales = Object.values(this.renderEspecialesPorNivel).some(items => items.length > 0);
         this.mostrarNivelMaxPoderAccesible = this.filasNivel.some(n => (n.Nivel_max_poder_accesible_nivel_lanzadorPsionico ?? -1) >= 0);
         this.mostrarReservaPsionica = this.filasNivel.some(n => (n.Reserva_psionica ?? 0) > 0);
+        this.mostrarReservaEsencia = this.filasNivel.some(n => (n.Reserva_esencia ?? 0) > 0);
         this.mostrarAumentosClaseLanzadora = this.filasNivel.some(n => this.getAumentosLanzadora(n).length > 0);
         this.mostrarTablaPropia = tieneTablaPorNivel(this.claseData);
         this.filasCabecera = this.columnasDiarios.length > 0 || this.columnasConocidos.length > 0 ? 2 : 1;
@@ -562,6 +567,7 @@ export class DetallesClaseComponent {
             especiales: this.getRenderEspecialesFila(nivel),
             nivelMaxPoder: nivelMaxPoder >= 0 ? `${nivelMaxPoder}` : '',
             reservaPsionica: nivel.Reserva_psionica > 0 ? `${nivel.Reserva_psionica}` : '',
+            reservaEsencia: (nivel.Reserva_esencia ?? 0) > 0 ? `${nivel.Reserva_esencia}` : '',
             aumentos: this.getAumentosLanzadora(nivel).join(', '),
             diarios: this.columnasDiarios.map((nivelConjuro) => this.getValorDiarios(nivel, nivelConjuro)),
             conocidos: this.columnasConocidos.map((nivelConjuro) => this.getValorConocidos(nivel, nivelConjuro)),
@@ -735,6 +741,7 @@ export class DetallesClaseComponent {
             },
             Nivel_max_poder_accesible_nivel_lanzadorPsionico: -1,
             Reserva_psionica: 0,
+            Reserva_esencia: 0,
             Aumentos_clase_lanzadora: [],
             Conjuros_diarios: {},
             Conjuros_conocidos_nivel_a_nivel: {},

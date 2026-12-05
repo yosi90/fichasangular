@@ -46,6 +46,24 @@ function claseCargada(): Clase {
 }
 
 describe('NuevaClaseComponent (lo que manda al guardar)', () => {
+    it('la reserva de esencia propia de cada nivel: se edita con su columna y, sin ella, se manda 0', () => {
+        const editor = crearEditor();
+        const clase = claseCargada();
+        clase.Nivel_max_claseo = 2;
+        clase.Desglose_niveles = [1, 2].map((nivel) => ({ ...clase.Desglose_niveles[0], Nivel: nivel, Reserva_esencia: nivel }));
+        (editor as any).hidratarDesdeClase(clase);
+        expect(editor.esenciaPropia).toBeTrue();
+        expect((editor as any).construirPayload().Desglose_niveles.map((n: any) => n.Reserva_esencia)).toEqual([1, 2]);
+
+        editor.toggleBoolean('esencia_propia');
+        expect(editor.esenciaPropia).toBeFalse();
+        expect((editor as any).construirPayload().Desglose_niveles.map((n: any) => n.Reserva_esencia)).toEqual([0, 0]);
+
+        const sinEsencia = crearEditor();
+        (sinEsencia as any).hidratarDesdeClase(claseCargada());
+        expect(sinEsencia.esenciaPropia).toBeFalse();
+    });
+
     it('al editar reenvía la lista, el libro y el divisor, y los campos de las clases propias tal como llegaron', () => {
         const editor = crearEditor();
         (editor as any).hidratarDesdeClase(claseCargada());

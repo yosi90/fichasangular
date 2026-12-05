@@ -308,6 +308,7 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
         },
         Nivel_max_poder_accesible_nivel_lanzadorPsionico: toNumber(raw?.nivel_max_poder_accesible_nivel_lanzadorPsionico, -1),
         Reserva_psionica: toNumber(raw?.Reserva_psionica, 0),
+        Reserva_esencia: toNumber(raw?.Reserva_esencia, 0),
         Aumentos_clase_lanzadora: toArray(raw?.Aumentos_clase_lanzadora).map((item: any) => ({
             Id: toNumber(item?.Id),
             Nombre: toText(item?.Nombre),
