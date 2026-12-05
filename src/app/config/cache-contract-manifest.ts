@@ -107,8 +107,11 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // `Id_enemigo_predilecto_fijo` en las aptitudes que no dejan elegir el enemigo (el matagigantes gnomo); API 1.27.0: la del backend.
     // 38 con `Enemigos_predilectos` (`[{ Id, Nombre, Paso, Solo_con_aptitud }]`) en el `Especial` de cada aptitud de sus
     // niveles y de sus niveles de sustitución (los enemigos raciales de los exploradores elfo, gnomo y kóbold): la del backend.
+    // 38 con `Moldeado.Lista` (moldea de la lista de otra clase: el guerrero de las púas) y `Esencia.Capacidad_divisor_nivel_clase`
+    // en el `Especial` de cada nivel (subtanda E de las clases de prestigio de Magic of Incarnum; API 1.28.0): la del backend.
     { key: "clases", label: "Clases", schemaVersion: 38 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
+    // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     { key: "especiales", label: "Especiales", schemaVersion: 11 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },

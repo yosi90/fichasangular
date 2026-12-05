@@ -2402,19 +2402,26 @@ export class NuevoPersonajeService {
         // La esencia de las aptitudes de clase sale de su clase del catálogo (y de sus niveles de sustitución: la
         // Perspicacia defensiva del monje skarn); cuenta la de las que tiene el personaje.
         const idsEspeciales = new Set((pj.Claseas ?? []).map((especial) => toInt((especial as any)?.Id)).filter((id) => id > 0));
-        const especiales = new Map<number, { id: number; nombre: string; esencia: ReturnType<typeof normalizarEsenciaRasgo>; }>();
+        const especiales = new Map<number, { id: number; nombre: string; esencia: ReturnType<typeof normalizarEsenciaRasgo>; nivelClase: number; }>();
+        // La suma de los niveles de las clases que dan cada especial, para la capacidad por nivel de clase (la Mejora de las púas).
+        const nivelesDe = new Map<number, number>();
         const contarEspecial = (item: { Especial?: Record<string, any>; } | null | undefined) => {
             const id = toInt(item?.Especial?.['Id']);
             const esencia = normalizarEsenciaRasgo(item?.Especial?.['Esencia']);
             if (id > 0 && esencia && idsEspeciales.has(id) && !especiales.has(id))
-                especiales.set(id, { id, nombre: `${item?.Especial?.['Nombre'] ?? ''}`.trim(), esencia });
+                especiales.set(id, { id, nombre: `${item?.Especial?.['Nombre'] ?? ''}`.trim(), esencia, nivelClase: 0 });
+            return id;
         };
         clases.forEach(({ clase, nivel }) => {
-            (clase?.Desglose_niveles ?? [])
-                .filter((fila) => toInt(fila?.Nivel) <= nivel)
-                .forEach((fila) => (fila?.Especiales ?? []).forEach(contarEspecial));
-            especialesDeSusSustituciones(clase, this.sustitucionesTomadasDe(clase)).forEach(contarEspecial);
+            const deLaClase = new Set<number>([
+                ...(clase?.Desglose_niveles ?? [])
+                    .filter((fila) => toInt(fila?.Nivel) <= nivel)
+                    .flatMap((fila) => (fila?.Especiales ?? []).map(contarEspecial)),
+                ...especialesDeSusSustituciones(clase, this.sustitucionesTomadasDe(clase)).map(contarEspecial),
+            ]);
+            deLaClase.forEach((id) => nivelesDe.set(id, (nivelesDe.get(id) ?? 0) + nivel));
         });
+        especiales.forEach((especial) => especial.nivelClase = nivelesDe.get(especial.id) ?? 0);
         return {
             clases,
             chakrasDeClases: chakrasDeSusClases(clases, sinMagia),

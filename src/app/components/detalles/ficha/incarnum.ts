@@ -65,11 +65,18 @@ export function textoCdFusiones(caracteristica: { Nombre: string; } | null | und
 }
 
 /** Los datos del moldeado de una clase, para su lateral «Moldeado de crisoles de almas». */
-export function datosMoldeadoClase(moldeado: ClaseMoldeado | null | undefined): DatoFicha[] {
+export function datosMoldeadoClase(moldeado: ClaseMoldeado | null | undefined, abrirLista?: () => void): DatoFicha[] {
     if (!moldeado)
         return [];
     const fusiones = moldeado.Caracteristica_fusiones?.Nombre;
     return [
+        {
+            // La de otra clase (el guerrero de las púas, la del nacido del alma), con sus propias reglas.
+            etiqueta: 'Lista de crisoles',
+            valor: moldeado.Lista?.Nombre ?? null,
+            ayuda: moldeado.Lista ? 'Moldea de la lista de esa clase, con su propio nivel de moldeador, su tabla y sus características.' : null,
+            alPulsar: moldeado.Lista && abrirLista ? abrirLista : undefined,
+        },
         { etiqueta: 'Nivel de moldeador', valor: textoNivelEntre('su nivel de clase', moldeado.Divisor_nivel_moldeador) },
         { etiqueta: 'CD de sus crisoles', valor: textoCdFusiones(moldeado.Caracteristica_cd) },
         {
@@ -185,12 +192,29 @@ export function datosEsenciaRasgo(esencia: EsenciaRasgo | null | undefined): Dat
     return [
         { etiqueta: 'Esencia en la reserva', valor: esencia.Reserva > 0 ? textoConSigno(esencia.Reserva) : null },
         { etiqueta: 'Receptáculo de esencia', valor: esencia.Receptaculo ? 'Sí' : null },
+        {
+            etiqueta: 'Capacidad de esencia',
+            valor: esencia.Receptaculo ? textoCapacidadPorNivelClase(esencia) : null,
+            ayuda: 'La suma de los niveles de las clases que dan la aptitud; no la suben las dotes ni las clases.',
+        },
         ...(esencia.Habilidades_por_fusiones ?? []).map((h): DatoFicha => ({
             etiqueta: h.Habilidad,
             valor: textoHabilidadPorFusiones(h),
             ayuda: 'A todas sus pruebas; cuentan los crisoles moldeados en cada momento.',
         })),
     ];
+}
+
+/** «receptáculo de esencia (capacidad: la mitad de su nivel de clase)». */
+function textoReceptaculo(esencia: EsenciaRasgo): string {
+    const capacidad = textoCapacidadPorNivelClase(esencia);
+    return capacidad ? `receptáculo de esencia (capacidad: ${capacidad.toLowerCase()})` : 'receptáculo de esencia';
+}
+
+/** «La mitad de su nivel de clase»: la capacidad de un receptáculo por nivel de clase; `null` si es la de la tabla. */
+export function textoCapacidadPorNivelClase(esencia: EsenciaRasgo | null | undefined): string | null {
+    const divisor = Number(esencia?.Capacidad_divisor_nivel_clase);
+    return Number.isFinite(divisor) && divisor >= 1 ? textoNivelEntre('su nivel de clase', divisor) : null;
 }
 
 /** «+1, y +1 más por cada 2 crisoles moldeados». */
@@ -204,7 +228,7 @@ export function textoEsenciaRasgo(esencia: EsenciaRasgo | null | undefined): str
         return '';
     return [
         esencia.Reserva > 0 ? `${textoConSigno(esencia.Reserva)} de esencia` : '',
-        esencia.Receptaculo ? 'receptáculo de esencia' : '',
+        esencia.Receptaculo ? textoReceptaculo(esencia) : '',
         ...(esencia.Habilidades_por_fusiones ?? []).map((h) => `${h.Habilidad} ${textoHabilidadPorFusiones(h)}`),
     ].filter(Boolean).join(', ');
 }

@@ -184,6 +184,7 @@ export class DetallesClaseComponent {
     capacidadParaTodas: { antes: string; enlace: { tipo: 'chakra' | 'dote'; id: number; nombre: string; } | null; despues: string; }[] = [];
     capacidadMoldeado: string[] = [];
     fusionesClase: NombreTraducible[] = [];
+    tituloFusionesClase = '';
 
     /** Los prerrequisitos con la frase de la API, agrupados por `Opcional`. */
     prerrequisitosAgrupados: GrupoPrerrequisitos[] = [];
@@ -240,6 +241,17 @@ export class DetallesClaseComponent {
     /** Solo con permiso: el de crear clases, que es el que pide `PUT /clases/<id>` (`permisos-catalogo.ts`). */
     get puedeModificar(): boolean {
         return puedeModificarDesdeDetalle(this.modificar, this.userSvc, 'clases');
+    }
+
+    /** La clase de cuya lista de crisoles moldea (el guerrero de las púas, la del nacido del alma), en su pestaña. */
+    abrirDetalleListaMoldeado(): void {
+        const lista = this.claseData?.Moldeado?.Lista;
+        if (!this.navegacion || !lista || lista.Id <= 0)
+            return;
+        this.navegacion.abrir({
+            clase: 'referencia-manual',
+            referencia: { tipo: 'clase', id: lista.Id, nombre: lista.Nombre, manualId: 0 },
+        });
     }
 
     /** La raza mutada que lleva la clase, en su pestaña. */
@@ -791,13 +803,15 @@ export class DetallesClaseComponent {
     /** El moldeado de fusiones de Magic of Incarnum: sus datos, su tabla, los chakras que abre, su capacidad y su lista. */
     private recalcularMoldeado(): void {
         const moldeado = this.claseData?.Moldeado ?? null;
-        this.datosMoldeado = datosMoldeadoClase(moldeado);
+        this.datosMoldeado = datosMoldeadoClase(moldeado, this.navegacion ? () => this.abrirDetalleListaMoldeado() : undefined);
         this.filasMoldeado = filasMoldeado(moldeado);
         this.chakrasMoldeado = (moldeado?.Chakras ?? [])
             .map((chakra) => ({ id: chakra.Id, texto: `${chakra.Nombre}, desde el nivel ${chakra.Nivel}` }));
         this.capacidadMoldeado = (moldeado?.Capacidad ?? [])
             .map((fila) => `${textoBonoCapacidad(fila.Bonificador, fila.Chakra)} desde el nivel ${fila.Nivel}`);
         this.fusionesClase = [...(moldeado?.Fusiones ?? [])];
+        // La de otra clase lleva su nombre en el título (el guerrero de las púas: la del nacido del alma).
+        this.tituloFusionesClase = `Lista de crisoles de almas${moldeado?.Lista ? ` de ${moldeado.Lista.Nombre}` : ''} (${this.fusionesClase.length})`;
         this.chakrasParaTodas = (this.claseData?.Chakras_abiertos ?? [])
             .map((chakra) => ({ id: chakra.Id, texto: `${chakra.Nombre}, desde el nivel ${chakra.Nivel}` }));
         this.capacidadParaTodas = (this.claseData?.Capacidad_extra ?? []).map((x) => {

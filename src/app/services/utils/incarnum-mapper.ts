@@ -157,6 +157,8 @@ export function normalizarClaseMoldeado(raw: any): ClaseMoldeado | null {
     if (!raw || typeof raw !== 'object')
         return null;
     return {
+        // Sin el campo (la caché de antes de la versión 38) o sin id, la suya.
+        Lista: toInt(raw?.Lista?.Id) > 0 ? idNombreOVacio(raw.Lista) : null,
         ...normalizarMoldeadoCabecera(raw),
         Niveles: toArray(raw?.Niveles).map((nivel: any) => ({
             Nivel: toInt(nivel?.Nivel),
@@ -239,6 +241,8 @@ export function normalizarEsenciaRasgo(raw: any): EsenciaRasgo | null {
     const esencia: EsenciaRasgo = {
         Reserva: toInt(raw?.Reserva),
         Receptaculo: toBoolean(raw?.Receptaculo),
+        // Sin el campo (los raciales; la caché de antes de la versión 11 de especiales y 38 de clases), la de la tabla.
+        Capacidad_divisor_nivel_clase: toInt(raw?.Capacidad_divisor_nivel_clase) >= 1 ? toInt(raw.Capacidad_divisor_nivel_clase) : null,
         Habilidades_por_fusiones: toArray(raw?.Habilidades_por_fusiones).map((h: any) => ({
             Habilidad: toText(h?.Habilidad).trim(),
             Ids_habilidad: toArray(h?.Ids_habilidad).map((id: any) => toInt(id)).filter((id: number) => id > 0),

@@ -84,7 +84,18 @@ describe('incarnum-mapper', () => {
         expect(normalizarDoteIncarnum({ Esencia_reserva: 1, Esencia_reserva_moldeador: 2, Capacidad: { Bono: 1, Ambito: 'dotes', Tope_constitucion: 1 } }))
             .toEqual(jasmine.objectContaining({ Esencia_reserva: 1, Esencia_reserva_moldeador: 2, Capacidad: { Bono: 1, Ambito: 'dotes', Tope_constitucion: true } }));
         expect(normalizarEsenciaRasgo({ Reserva: 0, Receptaculo: false })).toBeNull();
-        expect(normalizarEsenciaRasgo({ Reserva: 1, Receptaculo: false })).toEqual({ Reserva: 1, Receptaculo: false, Habilidades_por_fusiones: [] });
+        expect(normalizarEsenciaRasgo({ Reserva: 1, Receptaculo: false }))
+            .toEqual({ Reserva: 1, Receptaculo: false, Capacidad_divisor_nivel_clase: null, Habilidades_por_fusiones: [] });
+    });
+
+    it('la subtanda E: la lista de otra clase del `Moldeado` y la capacidad del receptáculo por nivel de clase', () => {
+        expect(normalizarClaseMoldeado(moldeadoEncarnadoApi({ Lista: { Id: 406, Nombre: 'Nacido del alma' } }))!.Lista)
+            .toEqual({ Id: 406, Nombre: 'Nacido del alma' });
+        // Sin el campo (la caché de antes) o a `null`, la suya.
+        expect(normalizarClaseMoldeado(moldeadoEncarnadoApi())!.Lista).toBeNull();
+        expect(normalizarClaseMoldeado(moldeadoEncarnadoApi({ Lista: null }))!.Lista).toBeNull();
+        expect(normalizarEsenciaRasgo({ Reserva: 0, Receptaculo: true, Capacidad_divisor_nivel_clase: 2 })!.Capacidad_divisor_nivel_clase).toBe(2);
+        expect(normalizarEsenciaRasgo({ Reserva: 0, Receptaculo: true, Capacidad_divisor_nivel_clase: 0 })!.Capacidad_divisor_nivel_clase).toBeNull();
     });
 
     it('el bloque `incarnum` de la ficha, con su formación de partida', () => {

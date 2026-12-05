@@ -9848,6 +9848,23 @@ describe('NuevoPersonajeService (Magic of Incarnum)', () => {
         expect(service.getIncarnumBorrador()).toBeNull();
     });
 
+    it('la Mejora de las púas cuenta el nivel de su clase para su capacidad (subtanda E)', () => {
+        const service = new NuevoPersonajeService();
+        const mejora = { Id: 15761, Nombre: 'Mejora de las púas', Esencia: { Reserva: 0, Receptaculo: true, Capacidad_divisor_nivel_clase: 2 } };
+        const guerrero = {
+            Id: 815, Nombre: 'Guerrero de las púas',
+            Moldeado: normalizarClaseMoldeado(moldeadoEncarnadoApi({ Lista: { Id: 406, Nombre: 'Nacido del alma' } })),
+            Desglose_niveles: [{ Nivel: 2, Especiales: [{ Especial: mejora, Nivel: 2 }] }],
+        } as unknown as Clase;
+        service.setCatalogoClases([guerrero]);
+        const pj = service.PersonajeCreacion;
+        pj.desgloseClases = [{ Nombre: 'Guerrero de las púas', Nivel: 5 }];
+        pj.Claseas = [{ Id: 15761, Nombre: 'Mejora de las púas' }] as any;
+        const bloque = service.getIncarnumBorrador()!;
+        expect(bloque.clases[0].lista).toEqual({ id: 406, nombre: 'Nacido del alma' });
+        expect(bloque.receptaculos.find((r) => r.id === 15761)?.capacidad).toBe(2);
+    });
+
     it('las habilidades de clase según el alineamiento: solo las de su alineamiento básico', () => {
         const service = new NuevoPersonajeService();
         service.PersonajeCreacion.Alineamiento = 'Legal bueno';
