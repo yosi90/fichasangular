@@ -39,8 +39,8 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
         expect([version('clases'), version('dotes')]).toEqual([33, 21]);
     });
 
-    it('lleva las versiones de razas y monstruos con la raza de PNJ de un monstruo (fase 5, tanda 3a), las del backend', () => {
+    it('lleva las versiones de razas (las habilidades sin entrenar de sus rasgos) y monstruos (la raza de PNJ), las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('razas'), version('monstruos')]).toEqual([38, 24]);
+        expect([version('razas'), version('monstruos')]).toEqual([39, 24]);
     });
 });

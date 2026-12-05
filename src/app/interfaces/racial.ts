@@ -124,6 +124,11 @@ export interface RacialDetalle {
     Opcional?: number;
     Dotes: RacialDoteRef[];
     Habilidades: RacialHabilidades;
+    /**
+     * Las habilidades de «solo entrenada» que deja usar sin rangos (el Saber racial del rilkan, *Magic of Incarnum*,
+     * pág. 12); `[]` si ninguna (o en datos de antes).
+     */
+    Habilidades_sin_entrenar?: { Id: number; Nombre: string; }[];
     Caracteristicas: Record<string, any>[];
     Salvaciones: Record<string, any>[];
     Sortilegas: RacialSortilega[];

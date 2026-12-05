@@ -260,3 +260,20 @@ describe('Los rangos gratuitos por DG de un rasgo en la creación (el dragón za
         expect(habilidad(svc, 'Trepar').Rangos_gratuitos ?? 0).toBe(0);
     });
 });
+
+describe('La marca de «solo entrenada» en la creación', () => {
+    // El Saber racial del rilkan (Magic of Incarnum, pág. 12): la habilidad del rasgo no lleva «*» (como `soloEntrenada`
+    // de la ficha); sin el rasgo, una entrenada sí, y una personalizada con el mismo id no cuenta.
+    const saber = { Id: 31, Nombre: 'Saber 1', Entrenada: true, Custom: false } as Personaje['Habilidades'][number];
+
+    it('una habilidad que el rasgo deja usar sin entrenar, sin la marca; las demás, como el catálogo', () => {
+        const svc = crear(HUMANO, null);
+        expect(svc.esHabilidadSoloEntrenada(saber)).toBeTrue();
+        svc.PersonajeCreacion.Raciales = [...svc.PersonajeCreacion.Raciales,
+            normalizeRacial({ Id: 9, Nombre: 'Saber racial (rilkan)', Habilidades_sin_entrenar: [{ Id: 31, Nombre: 'Saber 1' }] })];
+        expect(svc.esHabilidadSoloEntrenada(saber)).toBeFalse();
+        expect(svc.esHabilidadSoloEntrenada({ ...saber, Id: 32, Nombre: 'Saber 2' })).toBeTrue();
+        expect(svc.esHabilidadSoloEntrenada({ ...saber, Custom: true })).toBeTrue();
+        expect(svc.esHabilidadSoloEntrenada({ ...saber, Entrenada: false })).toBeFalse();
+    });
+});
