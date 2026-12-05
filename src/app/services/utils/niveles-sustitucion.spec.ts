@@ -117,6 +117,36 @@ describe('niveles-sustitucion (R8, primera tanda)', () => {
         expect(ids(detalleConSustituciones(explorador, 5, tomados)!.Especiales)).toEqual([ID_ENEMIGO_PREDILECTO]);
     });
 
+    it('la quita «desde» con su sustituto va después de las demás y trae el especial entero del sustituto', () => {
+        // El explorador elfo: su enemigo predilecto entero a 1.º (con la aptitud suya, con sus enemigos) y Corazón firme,
+        // que retrasa los de 10.º en adelante: la de 10.º se pierde y no pasa a ser la suya.
+        const ID_DEL_ELFO = 950;
+        const delElfo = {
+            Id: ID_DEL_ELFO, Nombre: 'Enemigo predilecto (explorador elfo)', Otorga_enemigo_predilecto: true,
+            Enemigos_predilectos: [{ Id: 34, Nombre: 'Siervos de Lolth', Paso: 3, Solo_con_aptitud: true }],
+        };
+        const api = exploradorConSustitucionApi();
+        const juego = api.Sustituciones[0];
+        juego.Niveles[0].Quita[0] = { ...juego.Niveles[0].Quita[0], Alcance: 'retrasa', Aplaza_a_nivel: null };
+        juego.Niveles.unshift({
+            Id: 30, Nivel: 1, Ajustes: juego.Niveles[0].Ajustes, Descripcion: '', Dotes: [], Conjuros: [],
+            Especiales: [{ ...api.Desglose_niveles[0].Especiales[0], Especial: delElfo, Por_nivel_del_juego: false, Extra_del_juego: false }],
+            Quita: [{ ...juego.Niveles[0].Quita[0], Alcance: 'desde', Sustituto: { Id: ID_DEL_ELFO, Nombre: delElfo.Nombre } }],
+        });
+        const elfo = normalizeClase(api);
+        const tomados = [{ nivelClase: 1, idNivelSustitucion: 30 }, { nivelClase: 10, idNivelSustitucion: 31 }];
+        expect(ids(detalleConSustituciones(elfo, 1, tomados)!.Especiales)).toEqual([ID_DEL_ELFO]);
+        const n5 = detalleConSustituciones(elfo, 5, tomados)!.Especiales;
+        expect(ids(n5)).toEqual([ID_DEL_ELFO]);
+        expect(n5[0].Especial['Enemigos_predilectos']).toEqual(delElfo.Enemigos_predilectos);
+        const n10 = ids(detalleConSustituciones(elfo, 10, tomados)!.Especiales);
+        expect(n10).not.toContain(ID_ENEMIGO_PREDILECTO);
+        expect(n10).not.toContain(ID_DEL_ELFO);
+        expect(ids(detalleConSustituciones(elfo, 15, tomados)!.Especiales)).toEqual([ID_DEL_ELFO]);
+        // Sin Corazón firme, la de 10.º también es la suya.
+        expect(ids(detalleConSustituciones(elfo, 10, tomados.slice(0, 1))!.Especiales)).toEqual([ID_DEL_ELFO]);
+    });
+
     it('los conjuros que entran y salen de la lista desde su nivel', () => {
         const tomados = [{ nivelClase: 10, idNivelSustitucion: 31 }];
         const lista = explorador.Conjuros.Listado;

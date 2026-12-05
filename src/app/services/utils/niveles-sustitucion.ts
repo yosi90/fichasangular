@@ -210,14 +210,33 @@ function aplicarQuitaDeFilas(clase: Clase, detalle: ClaseNivelDetalle, nivelClas
         return;
     // Con `Sustituto` (solo `desde` en una aptitud), cada fila quitada pasa a ser esa aptitud con el mismo extra: los usos
     // de más de la furia llegan como Furia de la montaña. La de su propio nivel se quita sin más: ese nivel da la suya.
-    const sustituto = quita.Alcance === 'desde' && tipo === 'especial' && toInt(quita.Sustituto?.Id) > 0 ? quita.Sustituto! : null;
+    const sustituto = conSustituto(quita, tipo) ? quita.Sustituto! : null;
     ponerFilas(detalle, tipo, filas.flatMap((f) => {
         if (!esDeLaQuita(f, quita, tipo))
             return [f];
         if (!sustituto || nivelClase === nivelTomado)
             return [];
-        return [{ ...f, Especial: { ...((f as ClaseEspecialNivel).Especial ?? {}), Id: toInt(sustituto.Id), Nombre: `${sustituto.Nombre ?? ''}` } } as ClaseEspecialNivel];
+        return [{ ...f, Especial: especialSustituto(clase, sustituto, (f as ClaseEspecialNivel).Especial) } as ClaseEspecialNivel];
     }));
+}
+
+/** Una quita `desde` de una aptitud con su `Sustituto`: se aplica después de las demás (`detalleConSustituciones`). */
+function conSustituto(quita: SustitucionQuita, tipo: 'especial' | 'dote'): boolean {
+    return quita.Alcance === 'desde' && tipo === 'especial' && toInt(quita.Sustituto?.Id) > 0;
+}
+
+/**
+ * El `Especial` entero de la aptitud sustituta, del nivel de sustitución de la clase que la da (con sus marcas, como
+ * `Otorga_enemigo_predilecto` y `Enemigos_predilectos`); si ninguno la da, el de la fila quitada con su id y su nombre.
+ */
+function especialSustituto(clase: Clase, sustituto: { Id: number; Nombre: string; }, original: Record<string, any> | undefined): Record<string, any> {
+    const id = toInt(sustituto.Id);
+    const delJuego = juegosDeLaClase(clase)
+        .flatMap((juego) => juego.Niveles ?? [])
+        .flatMap((nivel) => nivel.Especiales ?? [])
+        .map((e) => e.Especial as Record<string, any>)
+        .find((e) => toInt(e?.['Id']) === id);
+    return delJuego ? { ...delJuego } : { ...(original ?? {}), Id: id, Nombre: `${sustituto.Nombre ?? ''}` };
 }
 
 /**
@@ -243,14 +262,20 @@ export function detalleConSustituciones(clase: Clase, nivelClase: number, tomado
         Dotes: [...(base.Dotes ?? [])],
     };
     const ajustes = { Ataque_base: 0, Fortaleza: 0, Reflejos: 0, Voluntad: 0 };
-    conDatos.sort((a, b) => a.nivel.Nivel - b.nivel.Nivel).forEach(({ juego, nivel: tomado }) => {
+    conDatos.sort((a, b) => a.nivel.Nivel - b.nivel.Nivel);
+    // La quita `desde` con su `Sustituto`, después de las demás (como la API, `utils/niveles_sustitucion.py`): una fila que
+    // quita otra (`nivel`, `retrasa`) ya no se sustituye. El explorador elfo: Corazón firme quita la de 10.º y las demás
+    // pasan a ser la suya.
+    conDatos.forEach(({ nivel: tomado }) => tomado.Quita
+        .filter((quita) => (quita.Tipo === 'especial' || quita.Tipo === 'dote') && !conSustituto(quita, quita.Tipo))
+        .forEach((quita) => aplicarQuitaDeFilas(clase, detalle, nivel, tomado.Nivel, quita, quita.Tipo as 'especial' | 'dote')));
+    conDatos.forEach(({ nivel: tomado }) => tomado.Quita
+        .filter((quita) => quita.Tipo === 'especial' && conSustituto(quita, quita.Tipo))
+        .forEach((quita) => aplicarQuitaDeFilas(clase, detalle, nivel, tomado.Nivel, quita, 'especial')));
+    conDatos.forEach(({ juego, nivel: tomado }) => {
         tomado.Quita.forEach((quita) => {
             const cantidad = Math.max(1, toInt(quita.Cantidad ?? 1));
             switch (quita.Tipo) {
-                case 'especial':
-                case 'dote':
-                    aplicarQuitaDeFilas(clase, detalle, nivel, tomado.Nivel, quita, quita.Tipo);
-                    break;
                 case 'conjuros_diarios':
                     if (quitaEnElNivel(quita, tomado.Nivel, nivel))
                         detalle.Conjuros_diarios = restarConjuros(detalle.Conjuros_diarios, quita.Nivel_conjuro, cantidad);

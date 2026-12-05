@@ -706,7 +706,7 @@ function motivoDeLosAprendidos(plan: PlanNivelSustitucion): string | null {
 
 /**
  * Por qué no cuadran los enemigos predilectos (`null` si cuadran): los +2 que gana o pierde el nivel nuevo, con tantos
- * enemigos nuevos o que dejan de serlo como aptitudes (*Manual del jugador*, pág. 47; `motivoDeLosEnemigosDelNivel`).
+ * enemigos nuevos o que dejan de serlo como aptitudes (*Manual del jugador*, pág. 39; `motivoDeLosEnemigosDelNivel`).
  */
 function motivoDeLosEnemigos(cambio: number, enemigos: PlanNivelSustitucion['enemigos']): string | null {
     const tiene = enemigos.tiene ?? [];

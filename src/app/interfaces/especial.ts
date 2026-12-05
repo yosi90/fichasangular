@@ -159,6 +159,12 @@ export interface EspecialClaseDetalle {
     /** Deja elegir un enemigo predilecto (el del explorador y los de sus niveles de sustitución; no los de enemigo fijo).
      * API 1.26.0; antes, la web lo deducía del nombre. */
     Otorga_enemigo_predilecto: boolean;
+    /**
+     * Con `Otorga_enemigo_predilecto`, los enemigos de su lista propia (los exploradores elfo, gnomo y kóbold; cachés
+     * `especiales` 11 y `clases` 38): quien la tiene elige también los de `Solo_con_aptitud`, y cada incremento contra uno
+     * de ellos sube `Paso` en vez de +2 (`utils/enemigos-predilectos.ts`). Sin dato, ninguno.
+     */
+    Enemigos_predilectos?: Array<{ Id: number; Nombre: string; Paso: number; Solo_con_aptitud: boolean; }>;
     Caracteristica: EspecialRefSimple;
     Bonificadores: EspecialBonificadores;
     Flags_extra: EspecialFlagsExtra;

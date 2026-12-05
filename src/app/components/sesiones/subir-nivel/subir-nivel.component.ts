@@ -95,7 +95,7 @@ import {
     huecosDeNivelSustitucion, motivoDelPlan, OpcionDeNivelReciclable, PlanNivelSustitucion, RefHabilidadDelNivel, textoDePg,
     EnemigoDelNivel,
 } from 'src/app/services/utils/reciclaje-nivel-sustitucion';
-import { cambioDeIncrementos } from 'src/app/services/utils/enemigos-predilectos';
+import { cambioDeIncrementos, enemigosQuePuedeElegir } from 'src/app/services/utils/enemigos-predilectos';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import { cambiosDeLasMascotas, sinLoQueYaNoDaLaMascota } from 'src/app/services/utils/mascota-al-dia';
 import { sinMascotaNueva, TEXTOS_MASCOTA } from 'src/app/services/utils/mascota-sesion';
@@ -251,7 +251,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     enemigosQuitaDelNivel: Array<number | null> = [];
     enemigosPoneDelNivel: Array<number | null> = [];
     /** Los enemigos que tiene (con sus +2), las aptitudes que dejan elegir que ya tenía y el catálogo, para el nivel reciclado. */
-    enemigosQueTiene: Array<EnemigoDelNivel & { veces: number; }> = [];
+    enemigosQueTiene: Array<EnemigoDelNivel & { veces: number; bono: number; }> = [];
     eleccionesLibresDeEnemigo = 0;
     enemigosDelCatalogo: EnemigoDelNivel[] = [];
     /** Las habilidades en las que se reparte la diferencia de puntos del nivel, y los rangos elegidos en cada una. */
@@ -919,15 +919,17 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         };
         this.habilidadesDelNivel = analisis.motivo ? [] : habilidadesParaLosPuntos(this.svc, this.entrada, hueco, opcion, analisis.puntos, this.nivelDeAntes);
         this.aprendidosDelNivel = plan.aprendibles.map((g) => Array.from({ length: Math.min(g.cantidad, g.candidatos.length) }, () => null));
-        // Cada aptitud que gana o pierde es un enemigo y dos +2 (uno, si es la única; Manual del jugador, pág. 47).
+        // Cada aptitud que gana o pierde es un enemigo y dos +2 (uno, si es la única; Manual del jugador, pág. 39).
         this.eleccionesLibresDeEnemigo = this.svc.eleccionesLibresDeEnemigo();
         const masDos = cambioDeIncrementos(this.eleccionesLibresDeEnemigo, analisis.enemigos);
         this.enemigosQuitaDelNivel = Array.from({ length: Math.max(0, -masDos) }, () => null);
         this.enemigosPoneDelNivel = Array.from({ length: Math.max(0, masDos) }, () => null);
-        this.enemigosQueTiene = this.svc.getEnemigosPredilectos().map((e) => ({ id: e.id, nombre: e.nombre, veces: e.veces }));
+        this.enemigosQueTiene = this.svc.getEnemigosPredilectos().map((e) => ({ id: e.id, nombre: e.nombre, veces: e.veces, bono: e.bono }));
         this.planNivel = plan;
+        // Los de `Solo_con_aptitud` (los siervos de Lolth), solo si una de sus aptitudes los lista.
         if (!analisis.motivo && analisis.enemigos > 0)
-            this.enemigosDelCatalogo = ((await catalogosDelNivel(this.motor, this.escuelaSvc, this.disciplinaSvc, this.enemigoSvc, this.especialSvc).enemigos()) ?? [])
+            this.enemigosDelCatalogo = enemigosQuePuedeElegir((await catalogosDelNivel(this.motor, this.escuelaSvc, this.disciplinaSvc, this.enemigoSvc,
+                this.especialSvc).enemigos()) ?? [], this.svc.pasosDeEnemigosDelPersonaje())
                 .map((e: any) => ({ id: toInt(e?.Id), nombre: `${e?.Nombre ?? ''}` })).filter((e) => e.id > 0)
                 .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
         const dote = analisis.doteAElegir;
@@ -1066,7 +1068,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     readonly porIndice = (i: number) => i;
 
     /** Los enemigos que puede elegir para perder el +2 `i`: los que tiene, sin pasar de los +2 de cada uno. */
-    enemigosParaQuitar(i: number): Array<EnemigoDelNivel & { veces: number; motivo: string | null; }> {
+    enemigosParaQuitar(i: number): Array<EnemigoDelNivel & { veces: number; bono: number; motivo: string | null; }> {
         return this.enemigosQueTiene.map((e) => {
             const otras = this.enemigosQuitaDelNivel.filter((id, j) => j !== i && toInt(id) === e.id).length;
             return { ...e, motivo: otras >= e.veces ? 'Ya pierde todos sus +2.' : null };

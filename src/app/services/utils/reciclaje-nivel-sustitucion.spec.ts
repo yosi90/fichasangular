@@ -384,7 +384,7 @@ describe('El reciclaje de un nivel de sustitución (R8, tanda 2)', () => {
         expect(p2.analisis.conocidosDeMas.map((c) => [c.nivelConjuro, c.cantidad])).toEqual([[1, 1]]);
     });
 
-    it('el explorador de 10.º que pasa al elfo: pierde un enemigo predilecto y dos +2, los que elija (Manual del jugador, pág. 47)', () => {
+    it('el explorador de 10.º que pasa al elfo: pierde un enemigo predilecto y dos +2, los que elija (Manual del jugador, pág. 39)', () => {
         // Explorador 10: tres aptitudes, tres enemigos y cinco +2; el elfo retrasa la de 10.º: dos enemigos y tres +2.
         const enemigos = [
             { id: 1, nombre: 'Orcos', bono: 6, veces: 3 }, { id: 2, nombre: 'Dragones', bono: 2, veces: 1 }, { id: 3, nombre: 'Gigantes', bono: 2, veces: 1 },

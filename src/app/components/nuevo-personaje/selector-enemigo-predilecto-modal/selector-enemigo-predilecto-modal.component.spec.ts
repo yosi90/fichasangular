@@ -72,7 +72,7 @@ describe('SelectorEnemigoPredilectoModalComponent', () => {
         ]);
     });
 
-    it('en modo nuevo no deja elegir un enemigo que ya tiene (Manual del jugador, pág. 47)', () => {
+    it('en modo nuevo no deja elegir un enemigo que ya tiene (Manual del jugador, pág. 39)', () => {
         const spy = spyOn(component.confirmar, 'emit');
         component.enemigosYaElegidos = [{ id: 1, nombre: 'No muerto', bono: 2, veces: 1 }];
 
@@ -83,6 +83,20 @@ describe('SelectorEnemigoPredilectoModalComponent', () => {
 
         expect(component.idSeleccionado).toBe(0);
         expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('con el paso de su aptitud: la nota, el resultado y el botón (+3 los del explorador elfo, gnomo y kóbold)', () => {
+        component.pasos = { 1: 3 };
+        expect(component.subtitulo).toBe('Uno nuevo, a +2 (+3 los de su aptitud)');
+        expect(component.notaDePaso(1)).toBe('+3 por su aptitud');
+        expect(component.notaDePaso(2)).toBeNull();
+        component.onSeleccionar(1);
+        expect(component.previewEnemigos).toEqual([{ id: 1, nombre: 'No muerto', bono: 3, veces: 1 }]);
+
+        component.modo = 'mas2';
+        component.enemigosYaElegidos = [{ id: 1, nombre: 'No muerto', bono: 3, veces: 1 }];
+        expect(component.previewEnemigos).toEqual([{ id: 1, nombre: 'No muerto', bono: 6, veces: 2 }]);
+        expect(component.textoConfirmar).toBe('Confirmar +3');
     });
 
     it('en modo +2 deja subir uno de los que tiene', () => {

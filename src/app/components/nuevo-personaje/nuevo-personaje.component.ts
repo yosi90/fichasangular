@@ -642,6 +642,8 @@ export class NuevoPersonajeComponent {
     /** Lo que pide el selector: un enemigo nuevo (del catálogo) o +2 a uno de los que tiene (`selectorEnemigoPredilectoEnemigos`). */
     selectorEnemigoPredilectoModo: PeticionEnemigoPredilecto['modo'] = 'nuevo';
     selectorEnemigoPredilectoEnemigos: EnemigoPredilectoDetalle[] = [];
+    /** El paso de cada enemigo con sus aptitudes (+3 los de los exploradores elfo, gnomo y kóbold; los demás, +2). */
+    selectorEnemigoPredilectoPasos: Record<number, number> = {};
     selectorFamiliarTitulo = 'Seleccionar familiar';
     selectorFamiliarPlantillaSeleccionada: FamiliarPlantillaId | null = null;
     selectorFamiliarPlantillas: FamiliarPlantillaOpcion[] = [];
@@ -4509,11 +4511,11 @@ export class NuevoPersonajeComponent {
 
     /**
      * Los enemigos predilectos de las aptitudes del nivel aplicado (`resolverEnemigosPredilectos` del servicio: el *Manual
-     * del jugador*, pág. 47), con el selector de la creación en cada paso. `false` si falta el catálogo o no se completa.
+     * del jugador*, pág. 39), con el selector de la creación en cada paso. `false` si falta el catálogo o no se completa.
      */
     private async resolverEnemigosPredilectosPendientes(especiales: ClaseEspecialNivel[]): Promise<boolean> {
         const catalogo = [...(this.catalogoEnemigosPredilectos ?? [])]
-            .map((item) => ({ Id: Number(item?.Id ?? 0), Nombre: `${item?.Nombre ?? ''}`.trim() }))
+            .map((item) => ({ ...item, Id: Number(item?.Id ?? 0), Nombre: `${item?.Nombre ?? ''}`.trim() }))
             .filter((item) => item.Id > 0 && item.Nombre.length > 0)
             .sort(porNombre);
         if (catalogo.length < 1) {
@@ -4535,6 +4537,7 @@ export class NuevoPersonajeComponent {
         this.selectorEnemigoPredilectoTitulo = peticion.titulo;
         this.selectorEnemigoPredilectoModo = peticion.modo;
         this.selectorEnemigoPredilectoEnemigos = peticion.enemigos;
+        this.selectorEnemigoPredilectoPasos = peticion.pasos ?? {};
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
         this.modalSelectorEnemigoPredilectoAbierto = true;
         return new Promise<number | null>((resolve) => {
@@ -4555,6 +4558,7 @@ export class NuevoPersonajeComponent {
         this.selectorEnemigoPredilectoTitulo = 'Seleccionar enemigo predilecto';
         this.selectorEnemigoPredilectoModo = 'nuevo';
         this.selectorEnemigoPredilectoEnemigos = [];
+        this.selectorEnemigoPredilectoPasos = {};
 
         const resolver = this.resolverSelectorEnemigoPredilecto;
         this.resolverSelectorEnemigoPredilecto = null;

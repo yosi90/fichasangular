@@ -11,7 +11,9 @@ import { Dote } from '../interfaces/dote';
 import { DoteContextual, DoteLegacy } from '../interfaces/dote-contextual';
 import { EnemigoPredilectoDetalle } from '../interfaces/enemigo-predilecto-detalle';
 import { EnemigoPredilectoSeleccion } from '../interfaces/enemigo-predilecto-seleccion';
-import { conMasDos, idEnemigoFijo, PeticionEnemigoPredilecto } from './utils/enemigos-predilectos';
+import {
+    conLosPasos, conMasDos, enemigosQuePuedeElegir, idEnemigoFijo, PASO_DE_ENEMIGO, pasoDe, pasosDeEnemigos, PeticionEnemigoPredilecto,
+} from './utils/enemigos-predilectos';
 import { EscuelaConjuros } from '../interfaces/escuela-conjuros';
 import { DeidadDetalle } from '../interfaces/deidad';
 import { DominioDetalle } from '../interfaces/dominio';
@@ -4488,7 +4490,11 @@ export class NuevoPersonajeService {
         }));
     }
 
-    aplicarSeleccionEnemigoPredilecto(enemigo: EnemigoPredilectoDetalle | null | undefined): boolean {
+    /**
+     * Un incremento a ese enemigo (el nuevo, a su paso), con el paso de sus aptitudes (`pasos`; sin ellos, los de las tablas
+     * de sus clases, `pasosDeEnemigosDelPersonaje`).
+     */
+    aplicarSeleccionEnemigoPredilecto(enemigo: EnemigoPredilectoDetalle | null | undefined, pasos?: ReadonlyMap<number, number>): boolean {
         const id = toNumber(enemigo?.Id);
         const nombre = `${enemigo?.Nombre ?? ''}`.trim();
         if (id <= 0 || nombre.length < 1)
@@ -4497,30 +4503,58 @@ export class NuevoPersonajeService {
         const actuales = this.getEnemigosPredilectos();
         this.personajeCreacion.enemigosPredilectos = this.mergeEnemigoPredilectoSeleccion(
             actuales,
-            { Id: id, Nombre: nombre }
+            { Id: id, Nombre: nombre },
+            pasoDe(pasos ?? this.pasosDeEnemigosDelPersonaje(), id)
         );
         return true;
     }
 
     /**
-     * Quita una elección de enemigo predilecto de ese enemigo (su +2; sin más, el enemigo): la que pierde un nivel de
-     * sustitución reciclado (el explorador elfo de 10.º). `false` si no lo tiene.
+     * Quita una elección de enemigo predilecto de ese enemigo (un incremento; sin más, el enemigo): la que pierde un nivel
+     * de sustitución reciclado (el explorador elfo de 10.º). `false` si no lo tiene.
      */
     quitarSeleccionEnemigoPredilecto(idEnemigo: number): boolean {
         const actuales = this.getEnemigosPredilectos();
         const enemigo = actuales.find((e) => e.id === toInt(idEnemigo));
         if (!enemigo)
             return false;
+        const paso = enemigo.veces > 0 && enemigo.bono > 0 ? Math.round(enemigo.bono / enemigo.veces) : pasoDe(this.pasosDeEnemigosDelPersonaje(), enemigo.id);
         enemigo.veces = Math.max(0, enemigo.veces - 1);
-        enemigo.bono = 2 * enemigo.veces;
+        enemigo.bono = paso * enemigo.veces;
         this.personajeCreacion.enemigosPredilectos = actuales.filter((e) => e.veces > 0);
         return true;
     }
 
-    /** La lista con +2 a ese enemigo (`conMasDos`; el nuevo, a +2). */
+    /**
+     * Las aptitudes de sus clases hasta su nivel, con sus niveles de sustitución (`obtenerDetalleNivelClase`), y las de
+     * `extra` (las del nivel que gana): su `Especial`, con sus `Enemigos_predilectos`.
+     */
+    private especialesDeSusClases(extra: readonly ClaseEspecialNivel[] = []): Record<string, any>[] {
+        const especiales: Record<string, any>[] = [];
+        (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
+            const clase = this.obtenerClaseDeDesglose(entrada);
+            if (!clase)
+                return;
+            for (let nivel = 1; nivel <= toInt(entrada?.Nivel); nivel++)
+                (this.obtenerDetalleNivelClase(clase, nivel)?.Especiales ?? []).forEach((e) => especiales.push(e?.Especial ?? {}));
+        });
+        (extra ?? []).forEach((e) => especiales.push(e?.Especial ?? {}));
+        return especiales;
+    }
+
+    /**
+     * El paso de cada enemigo con sus aptitudes (`pasosDeEnemigos`: el mayor de las que lo listan; los demás, +2): +3 los
+     * exploradores elfo, gnomo y kóbold contra los suyos.
+     */
+    pasosDeEnemigosDelPersonaje(extra: readonly ClaseEspecialNivel[] = []): Map<number, number> {
+        return pasosDeEnemigos(this.especialesDeSusClases(extra));
+    }
+
+    /** La lista con un incremento a ese enemigo (`conMasDos`; el nuevo, a su paso). */
     mergeEnemigoPredilectoSeleccion(
         actuales: EnemigoPredilectoSeleccion[],
-        enemigo: EnemigoPredilectoDetalle
+        enemigo: EnemigoPredilectoDetalle,
+        paso: number = PASO_DE_ENEMIGO
     ): EnemigoPredilectoSeleccion[] {
         const id = toNumber(enemigo?.Id);
         const nombre = `${enemigo?.Nombre ?? ''}`.trim();
@@ -4530,7 +4564,7 @@ export class NuevoPersonajeService {
             bono: Math.max(0, toNumber(item?.bono)),
             veces: Math.max(0, toNumber(item?.veces)),
         }));
-        return id <= 0 || nombre.length < 1 ? lista : conMasDos(lista, { id, nombre });
+        return id <= 0 || nombre.length < 1 ? lista : conMasDos(lista, { id, nombre }, paso);
     }
 
     /**
@@ -4556,35 +4590,42 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Los enemigos predilectos de las aptitudes de un nivel (*Manual del jugador*, pág. 47; `utils/enemigos-predilectos.ts`):
-     * la de enemigo fijo, +2 contra él sin elegir; cada una de las que dejan elegir, un enemigo nuevo (`elegir` en modo
-     * `nuevo`, con el catálogo) y, si no es la primera que gana, +2 a uno de los que tiene (modo `mas2`). `false` si se
-     * cierra sin elegir o lo elegido no vale.
+     * Los enemigos predilectos de las aptitudes de un nivel (*Manual del jugador*, pág. 39; `utils/enemigos-predilectos.ts`):
+     * la de enemigo fijo, un incremento contra él sin elegir; cada una de las que dejan elegir, un enemigo nuevo (`elegir`
+     * en modo `nuevo`, con los del catálogo que puede elegir: los de `Solo_con_aptitud`, solo si una de sus aptitudes los
+     * lista) y, si no es la primera que gana, un incremento a uno de los que tiene (modo `mas2`). Cada incremento sube el
+     * paso de ese enemigo con sus aptitudes (+2; +3 los de los exploradores elfo, gnomo y kóbold), y al terminar los bonos de
+     * todos se ponen con su paso. `false` si se cierra sin elegir o lo elegido no vale.
      */
     async resolverEnemigosPredilectos(especiales: ClaseEspecialNivel[], catalogo: readonly EnemigoPredilectoDetalle[],
         elegir: (peticion: PeticionEnemigoPredilecto) => Promise<number | null>): Promise<boolean> {
         const marcadas = (especiales ?? []).filter((e) => this.esEspecialEnemigoPredilecto(e));
-        const enCatalogo = (id: number) => (catalogo ?? []).find((e) => toInt(e?.Id) === toInt(id)) ?? null;
+        const pasos = this.pasosDeEnemigosDelPersonaje(marcadas);
+        const deLosPasos = Object.fromEntries(pasos);
+        const puedeElegir = enemigosQuePuedeElegir(catalogo, pasos);
+        const enCatalogo = (id: number) => puedeElegir.find((e) => toInt(e?.Id) === toInt(id)) ?? null;
         for (const fija of marcadas.filter((e) => idEnemigoFijo(e) > 0)) {
-            const enemigo = enCatalogo(idEnemigoFijo(fija));
-            if (!enemigo || !this.aplicarSeleccionEnemigoPredilecto(enemigo))
+            const enemigo = (catalogo ?? []).find((e) => toInt(e?.Id) === idEnemigoFijo(fija));
+            if (!enemigo || !this.aplicarSeleccionEnemigoPredilecto(enemigo, pasos))
                 return false;
         }
         const libres = marcadas.filter((e) => idEnemigoFijo(e) < 1);
         for (let i = 1; i <= libres.length; i++) {
             const deTotal = libres.length > 1 ? ` (${i} de ${libres.length})` : '';
             const primera = this.eleccionesLibresDeEnemigo() < 1;
-            const nuevo = enCatalogo(toInt(await elegir({ modo: 'nuevo', titulo: `Enemigo predilecto nuevo${deTotal}`, enemigos: [...(catalogo ?? [])] })));
-            if (!nuevo || this.getEnemigosPredilectos().some((e) => e.id === toInt(nuevo.Id)) || !this.aplicarSeleccionEnemigoPredilecto(nuevo))
+            const nuevo = enCatalogo(toInt(await elegir({ modo: 'nuevo', titulo: `Enemigo predilecto nuevo${deTotal}`, enemigos: [...puedeElegir], pasos: deLosPasos })));
+            if (!nuevo || this.getEnemigosPredilectos().some((e) => e.id === toInt(nuevo.Id)) || !this.aplicarSeleccionEnemigoPredilecto(nuevo, pasos))
                 return false;
             if (primera)
                 continue;
             const tiene = this.getEnemigosPredilectos().map((e) => ({ Id: e.id, Nombre: e.nombre }));
-            const id = toInt(await elegir({ modo: 'mas2', titulo: `+2 a un enemigo predilecto${deTotal}`, enemigos: tiene }));
+            const titulo = tiene.every((e) => pasoDe(pasos, e.Id) === PASO_DE_ENEMIGO) ? '+2 a un enemigo predilecto' : 'Sube un enemigo predilecto';
+            const id = toInt(await elegir({ modo: 'mas2', titulo: `${titulo}${deTotal}`, enemigos: tiene, pasos: deLosPasos }));
             const subido = tiene.find((e) => e.Id === id);
-            if (!subido || !this.aplicarSeleccionEnemigoPredilecto(subido))
+            if (!subido || !this.aplicarSeleccionEnemigoPredilecto(subido, pasos))
                 return false;
         }
+        this.personajeCreacion.enemigosPredilectos = conLosPasos(this.getEnemigosPredilectos(), pasos);
         return true;
     }
 

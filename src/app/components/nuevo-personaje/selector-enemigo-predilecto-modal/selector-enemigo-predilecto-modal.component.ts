@@ -1,6 +1,7 @@
 import { Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
 import { EnemigoPredilectoDetalle } from 'src/app/interfaces/enemigo-predilecto-detalle';
 import { EnemigoPredilectoSeleccion } from 'src/app/interfaces/enemigo-predilecto-seleccion';
+import { PASO_DE_ENEMIGO, pasoDe } from 'src/app/services/utils/enemigos-predilectos';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
 
@@ -15,8 +16,10 @@ export class SelectorEnemigoPredilectoModalComponent {
     /** `enemigos`: el catálogo, en `nuevo` (los que ya tiene, bloqueados), o los que tiene, en `mas2`. */
     @Input() enemigos: EnemigoPredilectoDetalle[] = [];
     @Input() enemigosYaElegidos: EnemigoPredilectoSeleccion[] = [];
-    /** Un enemigo nuevo, a +2, o +2 a uno de los que tiene (*Manual del jugador*, pág. 47). */
+    /** Un enemigo nuevo, a su paso, o un incremento a uno de los que tiene (*Manual del jugador*, pág. 39). */
     @Input() modo: 'nuevo' | 'mas2' = 'nuevo';
+    /** El paso de cada enemigo con sus aptitudes (`pasosDeEnemigos`): +3 los de los exploradores elfo, gnomo y kóbold; sin él, +2. */
+    @Input() pasos: Record<number, number> = {};
 
     @Output() confirmar = new EventEmitter<number>();
 
@@ -73,7 +76,7 @@ export class SelectorEnemigoPredilectoModalComponent {
                 {
                     id: seleccionadoId,
                     nombre: nombreSeleccionado,
-                    bono: 2,
+                    bono: this.pasoDe(seleccionadoId),
                     veces: 1,
                 }
             ].sort((a, b) => compararTexto(a.nombre, b.nombre));
@@ -86,7 +89,7 @@ export class SelectorEnemigoPredilectoModalComponent {
                 return {
                     ...item,
                     nombre: nombreSeleccionado,
-                    bono: 2 * (Math.max(0, Number(item?.veces ?? 0)) + 1),
+                    bono: this.pasoDe(seleccionadoId) * (Math.max(0, Number(item?.veces ?? 0)) + 1),
                     veces: Math.max(0, Number(item?.veces ?? 0)) + 1,
                 };
             })
@@ -94,7 +97,25 @@ export class SelectorEnemigoPredilectoModalComponent {
     }
 
     get subtitulo(): string {
-        return this.modo === 'mas2' ? 'Sube +2 a uno de los que tiene' : 'Uno nuevo, a +2';
+        const otros = [...new Set(this.enemigosDisponibles.map((e) => this.pasoDe(e.Id)).filter((p) => p !== PASO_DE_ENEMIGO))]
+            .sort((a, b) => a - b);
+        const deSuAptitud = otros.length > 0 ? ` (+${otros.join(' o +')} los de su aptitud)` : '';
+        return this.modo === 'mas2' ? `Sube +2 a uno de los que tiene${deSuAptitud}` : `Uno nuevo, a +2${deSuAptitud}`;
+    }
+
+    /** Lo que sube cada incremento contra ese enemigo: +2, o el paso de su aptitud. */
+    pasoDe(id: number): number {
+        return pasoDe(this.pasos, Number(id));
+    }
+
+    /** La nota de la opción de un enemigo con otro paso (su aptitud racial). */
+    notaDePaso(id: number): string | null {
+        const paso = this.pasoDe(id);
+        return paso !== PASO_DE_ENEMIGO ? `+${paso} por su aptitud` : null;
+    }
+
+    get textoConfirmar(): string {
+        return this.modo === 'mas2' ? `Confirmar +${this.pasoDe(this.idSeleccionado)}` : 'Confirmar enemigo';
     }
 
     get puedeConfirmar(): boolean {

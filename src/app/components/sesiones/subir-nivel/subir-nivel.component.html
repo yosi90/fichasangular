@@ -309,7 +309,7 @@
                                     </div>
                                 </ng-container>
 
-                                <!-- Los +2 de enemigo predilecto que pierde o gana (el explorador elfo de 10.º; MJ pág. 47) -->
+                                <!-- Los +2 de enemigo predilecto que pierde o gana (el explorador elfo de 10.º; MJ pág. 39) -->
                                 <ng-container *ngIf="p.analisis.enemigos < 0">
                                     <h3 class="subida__seccion">+2 de enemigo predilecto que pierde ({{enemigosQuitaDelNivel.length}})</h3>
                                     <p class="subida__nota">{{p.analisis.enemigos === -1 ? 'Uno de sus enemigos deja' : -p.analisis.enemigos + ' de sus enemigos dejan'}} de ser predilecto: quítale todos sus +2.</p>
@@ -317,7 +317,7 @@
                                         <label *ngFor="let hueco of enemigosQuitaDelNivel; let i = index; trackBy: porIndice" class="subida__campo">Enemigo
                                             <select [(ngModel)]="enemigosQuitaDelNivel[i]" [name]="'enemigoQuita' + i">
                                                 <option [ngValue]="null">—</option>
-                                                <option *ngFor="let e of enemigosParaQuitar(i)" [ngValue]="e.id" [disabled]="!!e.motivo">{{e.nombre}} (+{{e.veces * 2}}){{e.motivo ? ' — ' + e.motivo : ''}}</option>
+                                                <option *ngFor="let e of enemigosParaQuitar(i)" [ngValue]="e.id" [disabled]="!!e.motivo">{{e.nombre}} (+{{e.bono}}){{e.motivo ? ' — ' + e.motivo : ''}}</option>
                                             </select>
                                         </label>
                                     </div>

@@ -105,8 +105,11 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // prestigio de Magic of Incarnum).
     // 37 con `Capacidad_extra` en la clase (subtanda D de las clases de prestigio de Magic of Incarnum) y
     // `Id_enemigo_predilecto_fijo` en las aptitudes que no dejan elegir el enemigo (el matagigantes gnomo); API 1.27.0: la del backend.
-    { key: "clases", label: "Clases", schemaVersion: 37 },
-    { key: "especiales", label: "Especiales", schemaVersion: 10 },
+    // 38 con `Enemigos_predilectos` (`[{ Id, Nombre, Paso, Solo_con_aptitud }]`) en el `Especial` de cada aptitud de sus
+    // niveles y de sus niveles de sustitución (los enemigos raciales de los exploradores elfo, gnomo y kóbold): la del backend.
+    { key: "clases", label: "Clases", schemaVersion: 38 },
+    // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
+    { key: "especiales", label: "Especiales", schemaVersion: 11 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },
@@ -126,7 +129,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "habilidades", label: "Habilidades", schemaVersion: 4 },
     { key: "habilidades_custom", label: "Habilidades custom", schemaVersion: 3 },
     { key: "idiomas", label: "Idiomas", schemaVersion: 1 },
-    { key: "enemigos_predilectos", label: "Enemigos predilectos", schemaVersion: 1 },
+    // 2 con `Solo_con_aptitud` (los siervos de Lolth) y `Aptitudes` (`[{ Id, Nombre, Paso }]`): la del backend.
+    { key: "enemigos_predilectos", label: "Enemigos predilectos", schemaVersion: 2 },
     { key: "tamanos", label: "Tamaños", schemaVersion: 3 },
     { key: "armas", label: "Armas", schemaVersion: 3 },
     { key: "armaduras", label: "Armaduras", schemaVersion: 5 },

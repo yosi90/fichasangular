@@ -8926,7 +8926,7 @@ describe('NuevoPersonajeService (tipo y subtipos derivados)', () => {
         expect(enemigos[0].veces).toBe(2);
     });
 
-    describe('resolverEnemigosPredilectos (Manual del jugador, pág. 47)', () => {
+    describe('resolverEnemigosPredilectos (Manual del jugador, pág. 39)', () => {
         const catalogo = [{ Id: 1, Nombre: 'Orcos' }, { Id: 2, Nombre: 'Dragones' }, { Id: 18, Nombre: 'Gigantes' }];
         const aptitud = (extra: Record<string, any> = {}) => ({
             Especial: { Nombre: 'Enemigo predilecto', Otorga_enemigo_predilecto: true }, Nivel: 1, Id_extra: -1, Extra: '', Opcional: 0,
@@ -8976,6 +8976,43 @@ describe('NuevoPersonajeService (tipo y subtipos derivados)', () => {
             expect(await svc.resolverEnemigosPredilectos([aptitud({ Id_enemigo_predilecto_fijo: 18 })], catalogo, elegir)).toBeTrue();
             expect(elegir).not.toHaveBeenCalled();
             expect(resumen(svc)).toEqual([[18, 1, 2]]);
+        });
+
+        it('la aptitud racial (el explorador elfo) ofrece los suyos de Solo_con_aptitud y les sube su paso, +3', async () => {
+            const conLolth = [...catalogo, { Id: 34, Nombre: 'Siervos de Lolth', Solo_con_aptitud: true }];
+            const delElfo = aptitud({
+                Especial: {
+                    Id: 907, Nombre: 'Enemigo predilecto (explorador elfo)', Otorga_enemigo_predilecto: true,
+                    Enemigos_predilectos: [{ Id: 1, Nombre: 'Orcos', Paso: 3, Solo_con_aptitud: false },
+                        { Id: 34, Nombre: 'Siervos de Lolth', Paso: 3, Solo_con_aptitud: true }],
+                },
+            });
+            // Sin la aptitud, los siervos de Lolth no se ofrecen.
+            const ofrecidos: string[] = [];
+            const humano = new NuevoPersonajeService();
+            expect(await humano.resolverEnemigosPredilectos([aptitud()], conLolth, async (p) => {
+                ofrecidos.push(p.enemigos.map((e) => e.Id).join(','));
+                return 1;
+            })).toBeTrue();
+            expect(ofrecidos).toEqual(['1,2,18']);
+            expect(resumen(humano)).toEqual([[1, 1, 2]]);
+
+            const svc = new NuevoPersonajeService();
+            const respuestas = [34, 2, 34];
+            const pedidas: string[] = [];
+            expect(await svc.resolverEnemigosPredilectos([delElfo, { ...delElfo, Id_interno: 2 }], conLolth, async (p) => {
+                pedidas.push(`${p.modo}:${p.titulo}:${p.enemigos.map((e) => e.Id).join(',')}:${p.pasos[34] ?? 2}`);
+                return respuestas.shift() ?? null;
+            })).toBeTrue();
+            expect(pedidas).toEqual([
+                'nuevo:Enemigo predilecto nuevo (1 de 2):1,2,18,34:3',
+                'nuevo:Enemigo predilecto nuevo (2 de 2):1,2,18,34:3',
+                'mas2:Sube un enemigo predilecto (2 de 2):2,34:3',
+            ]);
+            expect(resumen(svc)).toEqual([[2, 1, 2], [34, 2, 6]]);
+            // Un reciclaje que le quita un incremento mantiene su paso.
+            expect(svc.quitarSeleccionEnemigoPredilecto(34)).toBeTrue();
+            expect(resumen(svc)).toEqual([[2, 1, 2], [34, 1, 3]]);
         });
     });
 });

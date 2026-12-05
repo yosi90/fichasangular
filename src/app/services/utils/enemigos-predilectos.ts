@@ -1,22 +1,68 @@
 import { ClaseEspecialNivel } from 'src/app/interfaces/clase';
 import { EnemigoPredilectoDetalle } from 'src/app/interfaces/enemigo-predilecto-detalle';
 import { EnemigoPredilectoSeleccion } from 'src/app/interfaces/enemigo-predilecto-seleccion';
-import { toInt } from './normalizacion';
+import { toBoolean, toInt } from './normalizacion';
 import { compararTexto } from './orden-texto';
 
 /**
- * Los enemigos predilectos con la regla del *Manual del jugador* (pág. 47; la misma que la API, `utils/enemigos_predilectos.py`;
+ * Los enemigos predilectos con la regla del *Manual del jugador* (pág. 39; la misma que la API, `utils/enemigos_predilectos.py`;
  * contrato: personajes.md, `colecciones.enemigosPredilectos[]`). Cada aptitud con `Otorga_enemigo_predilecto` da un enemigo:
  * la primera que gana el personaje, uno nuevo a +2; cada una de las siguientes, otro nuevo a +2 y +2 a uno cualquiera. Con
  * N, N enemigos y `2N − 1` +2. La fila con `Id_enemigo_predilecto_fijo` (el matagigantes gnomo) no deja elegir: +2 contra
- * ese enemigo. En la selección, `veces` son sus +2 (la `cantidad` del contrato) y `bono`, `2 × veces`.
+ * ese enemigo. En la selección, `veces` son sus incrementos (la `cantidad` del contrato) y `bono`, `paso × veces`.
+ *
+ * El paso: una aptitud con `Enemigos_predilectos` (catalogos.md; los exploradores elfo, gnomo y kóbold) da a elegir también
+ * los enemigos de su lista con `Solo_con_aptitud` (los siervos de Lolth) y cada incremento contra uno de su lista sube su
+ * `Paso` (+3) en vez de +2. Con varias que lo listan, el mayor; sin ninguna, 2. Genérico: vale para cualquier aptitud.
  */
 
-/** Lo que pide elegir una aptitud: un enemigo nuevo o +2 a uno de los que tiene. */
+/** Lo que sube cada incremento contra un enemigo que no lista ninguna de sus aptitudes. */
+export const PASO_DE_ENEMIGO = 2;
+
+/** Lo que pide elegir una aptitud: un enemigo nuevo o un incremento a uno de los que tiene. */
 export interface PeticionEnemigoPredilecto {
     modo: 'nuevo' | 'mas2';
     titulo: string;
     enemigos: EnemigoPredilectoDetalle[];
+    /** El paso de cada enemigo con las aptitudes del personaje (`pasosDeEnemigos`); los que no están, +2. */
+    pasos: Record<number, number>;
+}
+
+function lista(valor: unknown): any[] {
+    return Array.isArray(valor) ? valor : (valor && typeof valor === 'object' ? Object.values(valor) : []);
+}
+
+/** El paso de cada enemigo de la lista propia de esas aptitudes (`Enemigos_predilectos` de su `Especial`): el mayor. */
+export function pasosDeEnemigos(especiales: Iterable<Record<string, any> | null | undefined>): Map<number, number> {
+    const pasos = new Map<number, number>();
+    for (const especial of especiales) {
+        if (!toBoolean(especial?.['Otorga_enemigo_predilecto']))
+            continue;
+        lista(especial?.['Enemigos_predilectos']).forEach((e) => {
+            const id = toInt(e?.Id);
+            const paso = Math.max(1, toInt(e?.Paso) || PASO_DE_ENEMIGO);
+            if (id > 0)
+                pasos.set(id, Math.max(paso, pasos.get(id) ?? 0));
+        });
+    }
+    return pasos;
+}
+
+/** El paso de ese enemigo (+2 si ninguna de sus aptitudes lo lista). */
+export function pasoDe(pasos: ReadonlyMap<number, number> | Record<number, number> | null | undefined, id: number): number {
+    const valor = pasos instanceof Map ? pasos.get(toInt(id)) : (pasos as Record<number, number> | null | undefined)?.[toInt(id)];
+    return toInt(valor) > 0 ? toInt(valor) : PASO_DE_ENEMIGO;
+}
+
+/** Los enemigos del catálogo que puede elegir: los de todos y los de `Solo_con_aptitud` que lista una de sus aptitudes. */
+export function enemigosQuePuedeElegir(catalogo: readonly EnemigoPredilectoDetalle[] | null | undefined,
+    pasos: ReadonlyMap<number, number>): EnemigoPredilectoDetalle[] {
+    return (catalogo ?? []).filter((e) => !toBoolean(e?.Solo_con_aptitud) || pasos.has(toInt(e?.Id)));
+}
+
+/** La lista con el bono de cada enemigo con su paso (`paso × veces`). */
+export function conLosPasos(actuales: readonly EnemigoPredilectoSeleccion[], pasos: ReadonlyMap<number, number>): EnemigoPredilectoSeleccion[] {
+    return (actuales ?? []).map((e) => ({ ...e, bono: pasoDe(pasos, e.id) * e.veces }));
 }
 
 /** Los +2 entre todos que dan `libres` aptitudes que dejan elegir: `2N − 1` (ninguno sin ellas). */
@@ -35,17 +81,18 @@ export function idEnemigoFijo(especialNivel: ClaseEspecialNivel | null | undefin
     return Math.max(0, toInt((especialNivel as Record<string, any> | null | undefined)?.['Id_enemigo_predilecto_fijo']));
 }
 
-/** La lista con +2 a ese enemigo (el nuevo, a +2), por su nombre. */
-export function conMasDos(actuales: readonly EnemigoPredilectoSeleccion[], enemigo: { id: number; nombre: string; }): EnemigoPredilectoSeleccion[] {
-    const lista = (actuales ?? []).map((e) => ({ ...e }));
-    const existente = lista.find((e) => e.id === enemigo.id);
+/** La lista con un incremento a ese enemigo (el nuevo, a su paso; sin él, +2), por su nombre. */
+export function conMasDos(actuales: readonly EnemigoPredilectoSeleccion[], enemigo: { id: number; nombre: string; },
+    paso: number = PASO_DE_ENEMIGO): EnemigoPredilectoSeleccion[] {
+    const elegidos = (actuales ?? []).map((e) => ({ ...e }));
+    const existente = elegidos.find((e) => e.id === enemigo.id);
     if (existente) {
         existente.nombre = enemigo.nombre || existente.nombre;
         existente.veces += 1;
-        existente.bono = 2 * existente.veces;
+        existente.bono = paso * existente.veces;
     } else
-        lista.push({ id: enemigo.id, nombre: enemigo.nombre, bono: 2, veces: 1 });
-    return lista.sort((a, b) => compararTexto(a.nombre, b.nombre));
+        elegidos.push({ id: enemigo.id, nombre: enemigo.nombre, bono: paso, veces: 1 });
+    return elegidos.sort((a, b) => compararTexto(a.nombre, b.nombre));
 }
 
 /** Los enemigos de la ficha de la API (`enemigosPredilectos`: `{ id, nombre, cantidad, bonificador }`). */

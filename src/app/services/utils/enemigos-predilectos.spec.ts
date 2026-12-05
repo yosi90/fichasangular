@@ -1,11 +1,12 @@
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { ENTRADA_ENANO_CLERIGO_1 } from 'src/testing/subida-nivel-api';
 import {
-    cambioDeIncrementos, conMasDos, enemigosConLoDelMotor, enemigosDeLaFicha, idEnemigoFijo, incrementosDeEnemigos, motivoDeLosEnemigosDelNivel,
+    cambioDeIncrementos, conLosPasos, conMasDos, enemigosConLoDelMotor, enemigosDeLaFicha, enemigosQuePuedeElegir, idEnemigoFijo,
+    incrementosDeEnemigos, motivoDeLosEnemigosDelNivel, pasoDe, pasosDeEnemigos,
 } from './enemigos-predilectos';
 import { fichaDeLaSubida } from './subida-nivel';
 
-describe('enemigos-predilectos (Manual del jugador, pág. 47)', () => {
+describe('enemigos-predilectos (Manual del jugador, pág. 39)', () => {
     it('N aptitudes que dejan elegir dan 2N − 1 +2; ganar o perder una cambia dos (una, si es la única)', () => {
         expect([0, 1, 2, 3, 5].map(incrementosDeEnemigos)).toEqual([0, 1, 3, 5, 9]);
         expect(cambioDeIncrementos(0, 1)).toBe(1);
@@ -29,6 +30,35 @@ describe('enemigos-predilectos (Manual del jugador, pág. 47)', () => {
             { id: 1, nombre: 'Orcos', bono: 2, veces: 1 },
         ]);
         expect(actuales[0].veces).toBe(1);
+    });
+
+    it('el paso de cada enemigo sale de las aptitudes que lo listan (el mayor; sin ninguna, +2)', () => {
+        const delElfo = {
+            Id: 907, Otorga_enemigo_predilecto: true,
+            Enemigos_predilectos: [{ Id: 26, Nombre: 'Humanoides (orcos)', Paso: 3 }, { Id: 34, Nombre: 'Siervos de Lolth', Paso: 3 }],
+        };
+        // Sin la marca, su lista no cuenta; en la caché de Firebase, la lista puede llegar como objeto.
+        const sinMarca = { Id: 1, Enemigos_predilectos: [{ Id: 18, Paso: 5 }] };
+        const otra = { Id: 2, Otorga_enemigo_predilecto: true, Enemigos_predilectos: { 0: { Id: 26, Paso: 4 } } };
+        const pasos = pasosDeEnemigos([delElfo, sinMarca, otra, null]);
+        expect([...pasos.entries()].sort()).toEqual([[26, 4], [34, 3]]);
+        expect(pasoDe(pasos, 34)).toBe(3);
+        expect(pasoDe(pasos, 18)).toBe(2);
+        expect(pasoDe({ 34: 3 }, 34)).toBe(3);
+    });
+
+    it('los de Solo_con_aptitud, solo si una de sus aptitudes los lista', () => {
+        const catalogo = [{ Id: 26, Nombre: 'Humanoides (orcos)' }, { Id: 34, Nombre: 'Siervos de Lolth', Solo_con_aptitud: true }];
+        expect(enemigosQuePuedeElegir(catalogo, new Map()).map((e) => e.Id)).toEqual([26]);
+        expect(enemigosQuePuedeElegir(catalogo, new Map([[34, 3]])).map((e) => e.Id)).toEqual([26, 34]);
+    });
+
+    it('cada incremento sube el paso del enemigo: +3 y de 3 en 3 contra los de su aptitud', () => {
+        expect(conMasDos([], { id: 26, nombre: 'Orcos' }, 3)).toEqual([{ id: 26, nombre: 'Orcos', bono: 3, veces: 1 }]);
+        expect(conMasDos([{ id: 26, nombre: 'Orcos', bono: 3, veces: 1 }], { id: 26, nombre: 'Orcos' }, 3))
+            .toEqual([{ id: 26, nombre: 'Orcos', bono: 6, veces: 2 }]);
+        expect(conLosPasos([{ id: 26, nombre: 'Orcos', bono: 4, veces: 2 }, { id: 1, nombre: 'Elfos', bono: 2, veces: 1 }], new Map([[26, 3]])))
+            .toEqual([{ id: 26, nombre: 'Orcos', bono: 6, veces: 2 }, { id: 1, nombre: 'Elfos', bono: 2, veces: 1 }]);
     });
 
     it('enemigosDeLaFicha lee los de la API (cantidad y bonificador), sin los vacíos', () => {
