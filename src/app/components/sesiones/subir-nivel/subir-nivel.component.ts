@@ -95,6 +95,7 @@ import {
     huecosDeNivelSustitucion, motivoDelPlan, OpcionDeNivelReciclable, PlanNivelSustitucion, RefHabilidadDelNivel, textoDePg,
     EnemigoDelNivel,
 } from 'src/app/services/utils/reciclaje-nivel-sustitucion';
+import { cambioDeIncrementos } from 'src/app/services/utils/enemigos-predilectos';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import { cambiosDeLasMascotas, sinLoQueYaNoDaLaMascota } from 'src/app/services/utils/mascota-al-dia';
 import { sinMascotaNueva, TEXTOS_MASCOTA } from 'src/app/services/utils/mascota-sesion';
@@ -246,11 +247,12 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     planNivel: PlanNivelSustitucion | null = null;
     /** Los conocidos que aprende en el nivel reciclado: por grupo de `aprendibles`, uno por hueco (`null`, sin elegir). */
     aprendidosDelNivel: Array<Array<number | null>> = [];
-    /** Las elecciones de enemigo predilecto que pierde (el enemigo de cada una) o que gana, en el nivel reciclado. */
+    /** Los +2 de enemigo predilecto que pierde (el enemigo de cada uno) o que gana, en el nivel reciclado. */
     enemigosQuitaDelNivel: Array<number | null> = [];
     enemigosPoneDelNivel: Array<number | null> = [];
-    /** Los enemigos que tiene (con sus elecciones) y el catálogo, para el nivel reciclado. */
+    /** Los enemigos que tiene (con sus +2), las aptitudes que dejan elegir que ya tenía y el catálogo, para el nivel reciclado. */
     enemigosQueTiene: Array<EnemigoDelNivel & { veces: number; }> = [];
+    eleccionesLibresDeEnemigo = 0;
     enemigosDelCatalogo: EnemigoDelNivel[] = [];
     /** Las habilidades en las que se reparte la diferencia de puntos del nivel, y los rangos elegidos en cada una. */
     habilidadesDelNivel: HabilidadDelNivel[] = [];
@@ -917,8 +919,11 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         };
         this.habilidadesDelNivel = analisis.motivo ? [] : habilidadesParaLosPuntos(this.svc, this.entrada, hueco, opcion, analisis.puntos, this.nivelDeAntes);
         this.aprendidosDelNivel = plan.aprendibles.map((g) => Array.from({ length: Math.min(g.cantidad, g.candidatos.length) }, () => null));
-        this.enemigosQuitaDelNivel = Array.from({ length: Math.max(0, -analisis.enemigos) }, () => null);
-        this.enemigosPoneDelNivel = Array.from({ length: Math.max(0, analisis.enemigos) }, () => null);
+        // Cada aptitud que gana o pierde es un enemigo y dos +2 (uno, si es la única; Manual del jugador, pág. 47).
+        this.eleccionesLibresDeEnemigo = this.svc.eleccionesLibresDeEnemigo();
+        const masDos = cambioDeIncrementos(this.eleccionesLibresDeEnemigo, analisis.enemigos);
+        this.enemigosQuitaDelNivel = Array.from({ length: Math.max(0, -masDos) }, () => null);
+        this.enemigosPoneDelNivel = Array.from({ length: Math.max(0, masDos) }, () => null);
         this.enemigosQueTiene = this.svc.getEnemigosPredilectos().map((e) => ({ id: e.id, nombre: e.nombre, veces: e.veces }));
         this.planNivel = plan;
         if (!analisis.motivo && analisis.enemigos > 0)
@@ -1050,18 +1055,21 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
             .filter((c): c is NonNullable<typeof c> => !!c));
         const deLaLista = (ids: Array<number | null>, lista: EnemigoDelNivel[]) => ids
             .map((id) => lista.find((e) => e.id === toInt(id))).filter((e): e is EnemigoDelNivel => !!e).map((e) => ({ id: e.id, nombre: e.nombre }));
-        const enemigos = { quita: deLaLista(this.enemigosQuitaDelNivel, this.enemigosQueTiene), pone: deLaLista(this.enemigosPoneDelNivel, this.enemigosDelCatalogo) };
+        const enemigos = {
+            quita: deLaLista(this.enemigosQuitaDelNivel, this.enemigosQueTiene), pone: deLaLista(this.enemigosPoneDelNivel, this.enemigosDelCatalogo),
+            libres: this.eleccionesLibresDeEnemigo, tiene: this.enemigosQueTiene.map((e) => ({ id: e.id, veces: e.veces })),
+        };
         return { ...this.planNivel, rangos: this.rangosElegidos(), traspaso, aprendidos, enemigos };
     }
 
     /** Para los `*ngFor` de los desplegables de un hueco cada uno (`aprendidosDelNivel`, los enemigos): por su posición. */
     readonly porIndice = (i: number) => i;
 
-    /** Los enemigos que puede elegir para perder la elección `i`: los que tiene, sin pasar de las elecciones de cada uno. */
+    /** Los enemigos que puede elegir para perder el +2 `i`: los que tiene, sin pasar de los +2 de cada uno. */
     enemigosParaQuitar(i: number): Array<EnemigoDelNivel & { veces: number; motivo: string | null; }> {
         return this.enemigosQueTiene.map((e) => {
             const otras = this.enemigosQuitaDelNivel.filter((id, j) => j !== i && toInt(id) === e.id).length;
-            return { ...e, motivo: otras >= e.veces ? 'Ya pierde todas sus elecciones.' : null };
+            return { ...e, motivo: otras >= e.veces ? 'Ya pierde todos sus +2.' : null };
         });
     }
 

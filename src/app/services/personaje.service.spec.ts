@@ -310,6 +310,19 @@ describe('PersonajeService', () => {
             .toEqual([[1, diarios, null], [1, null, 3]]);
     });
 
+    it('mapApiDetalleToPersonaje lee los enemigos predilectos de la ficha con sus +2', () => {
+        const service = crearServicio({} as any);
+        const personaje = (service as any).mapApiDetalleToPersonaje(crearDetalleApi({
+            enemigosPredilectos: [{ id: 3, nombre: 'Orcos', cantidad: 2, bonificador: 4 }, { id: 9, nombre: 'Dragones', cantidad: 1, bonificador: 2 }],
+        })) as Personaje;
+
+        expect(personaje.enemigosPredilectos).toEqual([
+            { id: 9, nombre: 'Dragones', veces: 1, bono: 2 },
+            { id: 3, nombre: 'Orcos', veces: 2, bono: 4 },
+        ]);
+        expect(((service as any).mapApiDetalleToPersonaje(crearDetalleApi({})) as Personaje).enemigosPredilectos).toEqual([]);
+    });
+
     it('mapApiDetalleToPersonaje lee las listas de objetos de la ficha nueva', () => {
         const service = crearServicio({} as any);
         const personaje = (service as any).mapApiDetalleToPersonaje(crearDetalleApi({

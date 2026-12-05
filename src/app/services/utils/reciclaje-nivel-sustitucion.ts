@@ -18,6 +18,7 @@ import { COSTE_RANGO_CLASEA, COSTE_RANGO_TRANSCLASEA, limiteRangosHabilidad, MUL
 import { nivelDeClaveConjuro } from './reglas-magia';
 import { CambioDeRasgo, DoteElegidaEnElRasgo, fichaConLosCambiosDeClase, nombreConExtra } from './reciclaje-rasgos';
 import { fichaConLoDelMotor } from './subida-nivel';
+import { motivoDeLosEnemigosDelNivel } from './enemigos-predilectos';
 
 /*
  * El reciclaje de un nivel de sustitución (R8, segunda tanda; *Manual del jugador II*, págs. 196-197; contrato en
@@ -115,9 +116,10 @@ export interface AnalisisDelNivel {
     /** Los conocidos que le faltan con la tabla nueva: se aprenden en el reciclaje (MJ II, pág. 197). */
     conocidosQueFaltan: ConocidosQueFaltan[];
     /**
-     * Las elecciones de enemigo predilecto que gana (positivo) o pierde (negativo) con la tabla nueva: el explorador elfo
-     * de 10.º retrasa el tercero a 15.º (`retrasa`). Las aptitudes que solo cambian de nombre (el del explorador gnomo de
-     * 1.er nivel por el estándar) no cuentan: el enemigo elegido se queda.
+     * Las aptitudes de enemigo predilecto que dejan elegir que gana (positivo) o pierde (negativo) con la tabla nueva: el
+     * explorador elfo de 10.º retrasa el tercero a 15.º (`retrasa`). Cada una es un enemigo y dos +2 (uno, si es la única:
+     * `cambioDeIncrementos`). Las aptitudes que solo cambian de nombre (el del explorador gnomo de 1.er nivel por el
+     * estándar) no cuentan: el enemigo elegido se queda.
      */
     enemigos: number;
     /** Los conocidos que daba fijos el nivel que se va y no da el nuevo. */
@@ -161,8 +163,12 @@ export interface PlanNivelSustitucion {
     aprendibles: Array<ConocidosQueFaltan & { candidatos: ConocidoAprendible[]; }>;
     /** Los conocidos que aprende porque el nivel nuevo da más. */
     aprendidos: ConocidoAprendible[];
-    /** Los enemigos predilectos que pierden una elección (`analisis.enemigos` < 0) y los que la ganan (> 0). */
-    enemigos: { quita: EnemigoDelNivel[]; pone: EnemigoDelNivel[]; };
+    /**
+     * Los +2 de enemigo predilecto que pierde (`quita`, uno por +2; `analisis.enemigos` < 0) o gana (`pone`, > 0), con las
+     * aptitudes que dejan elegir que ya tenía (`libres`) y sus enemigos con sus +2 (`tiene`). Sin `tiene`, ninguno; sin
+     * `libres`, los enemigos de `tiene`.
+     */
+    enemigos: { quita: EnemigoDelNivel[]; pone: EnemigoDelNivel[]; libres?: number; tiene?: Array<{ id: number; veces: number; }>; };
 }
 
 /** El nombre del nivel del hueco: «Guerrero, nivel 1 (estándar)» o «nivel 1 de guerrero enano». */
@@ -698,13 +704,13 @@ function motivoDeLosAprendidos(plan: PlanNivelSustitucion): string | null {
     return usados.size === ids.length ? null : 'Aprende más conjuros de los que da el nivel nuevo.';
 }
 
-/** Por qué no cuadran los enemigos predilectos (`null` si cuadran): tantas elecciones como gana o pierde el nivel nuevo. */
+/**
+ * Por qué no cuadran los enemigos predilectos (`null` si cuadran): los +2 que gana o pierde el nivel nuevo, con tantos
+ * enemigos nuevos o que dejan de serlo como aptitudes (*Manual del jugador*, pág. 47; `motivoDeLosEnemigosDelNivel`).
+ */
 function motivoDeLosEnemigos(cambio: number, enemigos: PlanNivelSustitucion['enemigos']): string | null {
-    if (cambio < 0 && enemigos.quita.length !== -cambio)
-        return `El nivel nuevo da ${-cambio === 1 ? 'una elección' : `${-cambio} elecciones`} de enemigo predilecto menos: elige ${-cambio === 1 ? 'cuál pierde' : 'cuáles pierde'} (su +2).`;
-    if (cambio > 0 && enemigos.pone.length !== cambio)
-        return `El nivel nuevo da ${cambio === 1 ? 'una elección' : `${cambio} elecciones`} de enemigo predilecto más: elige ${cambio === 1 ? 'el enemigo' : 'los enemigos'} (uno nuevo, o +2 a uno que ya tiene).`;
-    return null;
+    const tiene = enemigos.tiene ?? [];
+    return motivoDeLosEnemigosDelNivel(enemigos.libres ?? tiene.filter((e) => e.veces > 0).length, cambio, tiene, enemigos.quita, enemigos.pone);
 }
 
 // --- Aplicarlo ---------------------------------------------------------------------------------------------------------
@@ -796,11 +802,11 @@ export function aplicarNivelSustitucionAlMotor(motor: NuevoPersonajeService, pla
 }
 
 /**
- * Las colecciones de las que la ficha quita lo que quita el motor al reciclar el nivel: las competencias de la clase y los
- * enemigos predilectos (la elección que pierde: otra `cantidad`).
+ * Las colecciones de las que la ficha quita lo que quita el motor al reciclar el nivel: las competencias de la clase. Los
+ * enemigos predilectos (los +2 que pierde) los pone `fichaConLoDelMotor` por enemigo.
  */
 const QUITAR_EN_EL_NIVEL: ReadonlySet<string> = new Set([
-    'raciales', 'competencia_arma', 'competencia_armadura', 'competencia_grupo_arma', 'competencia_grupo_armadura', 'enemigosPredilectos',
+    'raciales', 'competencia_arma', 'competencia_armadura', 'competencia_grupo_arma', 'competencia_grupo_armadura',
 ]);
 
 /**

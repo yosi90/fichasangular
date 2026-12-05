@@ -1429,7 +1429,7 @@ ${envejecimiento}` : edades;
             enemigos: this.getEnemigosPredilectosVisibles().map((e) => ({
                 nombre: e.nombre,
                 valor: textoConSigno(e.bono),
-                nota: e.veces > 1 ? `${e.veces} veces` : '',
+                nota: '',
             })),
             // La que conserva sin sus prerrequisitos (al perder un nivel, MJ pág. 87): «… · sin sus prerrequisitos (no se puede usar)».
             dotes: dotesVisiblesPersonaje(pj).map((d) => ({

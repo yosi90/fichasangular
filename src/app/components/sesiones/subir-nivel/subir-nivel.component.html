@@ -309,10 +309,10 @@
                                     </div>
                                 </ng-container>
 
-                                <!-- Las elecciones de enemigo predilecto que pierde o gana (el explorador elfo de 10.º) -->
+                                <!-- Los +2 de enemigo predilecto que pierde o gana (el explorador elfo de 10.º; MJ pág. 47) -->
                                 <ng-container *ngIf="p.analisis.enemigos < 0">
-                                    <h3 class="subida__seccion">Enemigo predilecto que pierde ({{-p.analisis.enemigos}})</h3>
-                                    <p class="subida__nota">Pierde el +2 de una elección; si el enemigo solo tenía esa, deja de ser predilecto.</p>
+                                    <h3 class="subida__seccion">+2 de enemigo predilecto que pierde ({{enemigosQuitaDelNivel.length}})</h3>
+                                    <p class="subida__nota">{{p.analisis.enemigos === -1 ? 'Uno de sus enemigos deja' : -p.analisis.enemigos + ' de sus enemigos dejan'}} de ser predilecto: quítale todos sus +2.</p>
                                     <div class="subida__campos">
                                         <label *ngFor="let hueco of enemigosQuitaDelNivel; let i = index; trackBy: porIndice" class="subida__campo">Enemigo
                                             <select [(ngModel)]="enemigosQuitaDelNivel[i]" [name]="'enemigoQuita' + i">
@@ -323,8 +323,8 @@
                                     </div>
                                 </ng-container>
                                 <ng-container *ngIf="p.analisis.enemigos > 0">
-                                    <h3 class="subida__seccion">Enemigo predilecto que gana ({{p.analisis.enemigos}})</h3>
-                                    <p class="subida__nota">Uno nuevo, o +2 a uno que ya tiene.</p>
+                                    <h3 class="subida__seccion">+2 de enemigo predilecto que gana ({{enemigosPoneDelNivel.length}})</h3>
+                                    <p class="subida__nota">{{p.analisis.enemigos === 1 ? 'Uno de ellos, a un enemigo nuevo' : p.analisis.enemigos + ' de ellos, a enemigos nuevos'}}; los demás, a cualquiera.</p>
                                     <div class="subida__campos">
                                         <label *ngFor="let hueco of enemigosPoneDelNivel; let i = index; trackBy: porIndice" class="subida__campo">Enemigo
                                             <select [(ngModel)]="enemigosPoneDelNivel[i]" [name]="'enemigoPone' + i">

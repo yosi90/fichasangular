@@ -11,6 +11,7 @@ import { Dote } from '../interfaces/dote';
 import { DoteContextual, DoteLegacy } from '../interfaces/dote-contextual';
 import { EnemigoPredilectoDetalle } from '../interfaces/enemigo-predilecto-detalle';
 import { EnemigoPredilectoSeleccion } from '../interfaces/enemigo-predilecto-seleccion';
+import { conMasDos, idEnemigoFijo, PeticionEnemigoPredilecto } from './utils/enemigos-predilectos';
 import { EscuelaConjuros } from '../interfaces/escuela-conjuros';
 import { DeidadDetalle } from '../interfaces/deidad';
 import { DominioDetalle } from '../interfaces/dominio';
@@ -4158,6 +4159,7 @@ export class NuevoPersonajeService {
             this.refrescarSesionConjurosPorEspecialidad();
     }
 
+    /** Las aptitudes de enemigo predilecto de esas (`Otorga_enemigo_predilecto`): las que dejan elegir y las de enemigo fijo. */
     contarSeleccionesEnemigoPredilectoPorEspeciales(especiales: ClaseEspecialNivel[]): number {
         const listaEspeciales = Array.isArray(especiales) ? especiales : [];
         return listaEspeciales.reduce((total, especialNivel) => {
@@ -4488,43 +4490,80 @@ export class NuevoPersonajeService {
         if (!enemigo)
             return false;
         enemigo.veces = Math.max(0, enemigo.veces - 1);
-        enemigo.bono = Math.max(0, enemigo.bono - 2);
+        enemigo.bono = 2 * enemigo.veces;
         this.personajeCreacion.enemigosPredilectos = actuales.filter((e) => e.veces > 0);
         return true;
     }
 
+    /** La lista con +2 a ese enemigo (`conMasDos`; el nuevo, a +2). */
     mergeEnemigoPredilectoSeleccion(
         actuales: EnemigoPredilectoSeleccion[],
         enemigo: EnemigoPredilectoDetalle
     ): EnemigoPredilectoSeleccion[] {
         const id = toNumber(enemigo?.Id);
         const nombre = `${enemigo?.Nombre ?? ''}`.trim();
-        if (id <= 0 || nombre.length < 1)
-            return Array.isArray(actuales) ? [...actuales] : [];
+        const lista = (Array.isArray(actuales) ? actuales : []).map((item) => ({
+            id: toNumber(item?.id),
+            nombre: `${item?.nombre ?? ''}`.trim(),
+            bono: Math.max(0, toNumber(item?.bono)),
+            veces: Math.max(0, toNumber(item?.veces)),
+        }));
+        return id <= 0 || nombre.length < 1 ? lista : conMasDos(lista, { id, nombre });
+    }
 
-        const lista = Array.isArray(actuales)
-            ? actuales.map((item) => ({
-                id: toNumber(item?.id),
-                nombre: `${item?.nombre ?? ''}`.trim(),
-                bono: Math.max(0, toNumber(item?.bono)),
-                veces: Math.max(0, toNumber(item?.veces)),
-            }))
-            : [];
-        const existente = lista.find((item) => toNumber(item?.id) === id);
-        if (!existente) {
-            lista.push({
-                id,
-                nombre,
-                bono: 2,
-                veces: 1,
-            });
-            return lista.sort((a, b) => compararTexto(a.nombre, b.nombre));
+    /**
+     * Los enemigos fijos de las aptitudes de sus clases hasta su nivel (`Id_enemigo_predilecto_fijo`: los gigantes del
+     * matagigantes gnomo): no cuentan como elegidos al ver si una aptitud que deja elegir es la primera.
+     */
+    private enemigosFijosDelPersonaje(): Set<number> {
+        const fijos = new Set<number>();
+        (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => (this.obtenerClaseDeDesglose(entrada)?.Desglose_niveles ?? [])
+            .filter((nivel) => toInt(nivel?.Nivel) <= toInt(entrada?.Nivel))
+            .forEach((nivel) => (nivel?.Especiales ?? []).forEach((e) => {
+                const fijo = idEnemigoFijo(e);
+                if (fijo > 0)
+                    fijos.add(fijo);
+            })));
+        return fijos;
+    }
+
+    /** Los enemigos que eligió con las aptitudes que dejan elegir (sin los fijos): las que ya ha ganado. */
+    eleccionesLibresDeEnemigo(): number {
+        const fijos = this.enemigosFijosDelPersonaje();
+        return this.getEnemigosPredilectos().filter((e) => e.veces > 0 && !fijos.has(e.id)).length;
+    }
+
+    /**
+     * Los enemigos predilectos de las aptitudes de un nivel (*Manual del jugador*, pág. 47; `utils/enemigos-predilectos.ts`):
+     * la de enemigo fijo, +2 contra él sin elegir; cada una de las que dejan elegir, un enemigo nuevo (`elegir` en modo
+     * `nuevo`, con el catálogo) y, si no es la primera que gana, +2 a uno de los que tiene (modo `mas2`). `false` si se
+     * cierra sin elegir o lo elegido no vale.
+     */
+    async resolverEnemigosPredilectos(especiales: ClaseEspecialNivel[], catalogo: readonly EnemigoPredilectoDetalle[],
+        elegir: (peticion: PeticionEnemigoPredilecto) => Promise<number | null>): Promise<boolean> {
+        const marcadas = (especiales ?? []).filter((e) => this.esEspecialEnemigoPredilecto(e));
+        const enCatalogo = (id: number) => (catalogo ?? []).find((e) => toInt(e?.Id) === toInt(id)) ?? null;
+        for (const fija of marcadas.filter((e) => idEnemigoFijo(e) > 0)) {
+            const enemigo = enCatalogo(idEnemigoFijo(fija));
+            if (!enemigo || !this.aplicarSeleccionEnemigoPredilecto(enemigo))
+                return false;
         }
-
-        existente.nombre = nombre;
-        existente.bono = Math.max(0, toNumber(existente.bono)) + 2;
-        existente.veces = Math.max(0, toNumber(existente.veces)) + 1;
-        return lista.sort((a, b) => compararTexto(a.nombre, b.nombre));
+        const libres = marcadas.filter((e) => idEnemigoFijo(e) < 1);
+        for (let i = 1; i <= libres.length; i++) {
+            const deTotal = libres.length > 1 ? ` (${i} de ${libres.length})` : '';
+            const primera = this.eleccionesLibresDeEnemigo() < 1;
+            const nuevo = enCatalogo(toInt(await elegir({ modo: 'nuevo', titulo: `Enemigo predilecto nuevo${deTotal}`, enemigos: [...(catalogo ?? [])] })));
+            if (!nuevo || this.getEnemigosPredilectos().some((e) => e.id === toInt(nuevo.Id)) || !this.aplicarSeleccionEnemigoPredilecto(nuevo))
+                return false;
+            if (primera)
+                continue;
+            const tiene = this.getEnemigosPredilectos().map((e) => ({ Id: e.id, Nombre: e.nombre }));
+            const id = toInt(await elegir({ modo: 'mas2', titulo: `+2 a un enemigo predilecto${deTotal}`, enemigos: tiene }));
+            const subido = tiene.find((e) => e.Id === id);
+            if (!subido || !this.aplicarSeleccionEnemigoPredilecto(subido))
+                return false;
+        }
+        return true;
     }
 
     private crearDotePendiente(
@@ -13398,7 +13437,9 @@ export class NuevoPersonajeService {
                 elegir: fila?.Extra_comodin === 'elegir',
                 otorgaDote,
                 tipoDeDote: otorgaDote ? tipoDeDoteDeLaAptitud(fila) : null,
-                otorgaEnemigoPredilecto: opcion.tipo === 'especial' && this.esEspecialEnemigoPredilecto(opcion.especialNivel),
+                // Las que dejan elegir (las de enemigo fijo no cuentan: no cambian con el reciclaje).
+                otorgaEnemigoPredilecto: opcion.tipo === 'especial' && this.esEspecialEnemigoPredilecto(opcion.especialNivel)
+                    && idEnemigoFijo(opcion.especialNivel) < 1,
                 idInterno: toInt(opcion.idInterno),
                 idEspecialRequerido: toInt(opcion.idEspecialRequerido),
                 idDoteRequerida: toInt(opcion.idDoteRequerida),

@@ -215,6 +215,11 @@ export interface ClaseEspecialNivel {
      * «Compartir conjuros (Compañero animal)». Vacía, ninguna (la caché no la escribe).
      */
     Sin_aptitudes_de_mascota?: number[];
+    /**
+     * Una aptitud de enemigo predilecto (`Otorga_enemigo_predilecto`) que no deja elegir: +2 contra ese enemigo (el
+     * matagigantes gnomo y los gigantes; caché `clases` 36). Solo viene si lo tiene.
+     */
+    Id_enemigo_predilecto_fijo?: number;
 }
 
 export interface ClaseNivelDetalle {

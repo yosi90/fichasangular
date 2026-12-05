@@ -70,6 +70,7 @@ import { leerPoliticaCompra } from 'src/app/services/utils/politica-campana';
 import { CambioClasesAsociadas, leerCambioClasesAsociadas, leerClasesAsociadas } from 'src/app/services/utils/clases-asociadas';
 import { AppToastService } from './app-toast.service';
 import { ReglaIgnorada, avisarReglasIgnoradas, leerReglasIgnoradas } from 'src/app/services/utils/reglas-ignoradas';
+import { enemigosDeLaFicha } from 'src/app/services/utils/enemigos-predilectos';
 
 interface PersonajeVisibilityUpdateResponse {
     message: string;
@@ -1336,6 +1337,8 @@ export class PersonajeService {
             },
             Disciplina_prohibida: toText(element?.disp),
             Escuelas_prohibidas: nombresConId(element?.escuelasProhibidas),
+            // Sus enemigos predilectos (`{ id, nombre, cantidad, bonificador }`): los de la ficha, el detalle y la subida.
+            enemigosPredilectos: enemigosDeLaFicha(element?.enemigosPredilectos),
             // `archivado` viene siempre en `PersonajeDetalle` (docs/publica/endpoints/personajes.md).
             Archivado: toBoolean(element?.archivado),
             CaracteristicasVarios: {

@@ -195,7 +195,8 @@ function plan(svc: NuevoPersonajeService, entrada: PersonajeCreateRequestDto, hu
     const analisis = analizarElNivelParaReciclar(svc, entrada, hueco, pone, 1);
     return {
         tipo: 'nivel_sustitucion', hueco, pone, analisis, doteElegida: null, rangos: [], traspaso: null, olvidados: [],
-        aprendibles: aprendiblesDelNivel(svc, entrada, hueco, analisis, false), aprendidos: [], enemigos: { quita: [], pone: [] },
+        aprendibles: aprendiblesDelNivel(svc, entrada, hueco, analisis, false), aprendidos: [],
+        enemigos: { quita: [], pone: [], libres: svc.eleccionesLibresDeEnemigo(), tiene: svc.getEnemigosPredilectos().map((e) => ({ id: e.id, veces: e.veces })) },
     };
 }
 
@@ -383,8 +384,11 @@ describe('El reciclaje de un nivel de sustitución (R8, tanda 2)', () => {
         expect(p2.analisis.conocidosDeMas.map((c) => [c.nivelConjuro, c.cantidad])).toEqual([[1, 1]]);
     });
 
-    it('el explorador de 10.º que pasa al elfo: pierde una elección de enemigo predilecto, la que elija', () => {
-        const enemigos = [{ id: 1, nombre: 'Orcos', bono: 4, veces: 2 }, { id: 2, nombre: 'Dragones', bono: 2, veces: 1 }];
+    it('el explorador de 10.º que pasa al elfo: pierde un enemigo predilecto y dos +2, los que elija (Manual del jugador, pág. 47)', () => {
+        // Explorador 10: tres aptitudes, tres enemigos y cinco +2; el elfo retrasa la de 10.º: dos enemigos y tres +2.
+        const enemigos = [
+            { id: 1, nombre: 'Orcos', bono: 6, veces: 3 }, { id: 2, nombre: 'Dragones', bono: 2, veces: 1 }, { id: 3, nombre: 'Gigantes', bono: 2, veces: 1 },
+        ];
         const elfo = crearRaza(3, 'Elfo');
         const guardado = crearYGuardar(elfo, EXPLORADOR, null, { niveles: 10, preparar: (svc) => svc.PersonajeCreacion.enemigosPredilectos = enemigos });
         const svc = subir(guardado, elfo);
@@ -393,22 +397,34 @@ describe('El reciclaje de un nivel de sustitución (R8, tanda 2)', () => {
         const p = plan(svc, guardado.entrada, hueco, hueco.opciones[0]);
         expect(p.analisis.motivo).toBeNull();
         expect(p.analisis.enemigos).toBe(-1);
-        expect(motivoDelPlan(p, [])).toBe('El nivel nuevo da una elección de enemigo predilecto menos: elige cuál pierde (su +2).');
-        const conQuita: PlanNivelSustitucion = { ...p, enemigos: { quita: [{ id: 1, nombre: 'Orcos' }], pone: [] } };
+        const sinQuitar = 'El nivel nuevo da un enemigo predilecto menos: quita 2 de sus +2, y que uno de sus enemigos deje de serlo.';
+        expect(motivoDelPlan(p, [])).toBe(sinQuitar);
+        // Dos +2 de Orcos: ninguno deja de ser predilecto.
+        expect(motivoDelPlan({ ...p, enemigos: { ...p.enemigos, quita: [{ id: 1, nombre: 'Orcos' }, { id: 1, nombre: 'Orcos' }] } }, [])).toBe(sinQuitar);
+        const conQuita: PlanNivelSustitucion = { ...p, enemigos: { ...p.enemigos, quita: [{ id: 3, nombre: 'Gigantes' }, { id: 1, nombre: 'Orcos' }] } };
         expect(motivoDelPlan(conQuita, [])).toBeNull();
         const antes = cuerpo(svc);
         expect(aplicarNivelSustitucionAlMotor(svc, conQuita)).toBeTrue();
-        expect(svc.getEnemigosPredilectos().map((e) => [e.id, e.bono, e.veces])).toEqual([[1, 2, 1], [2, 2, 1]]);
+        expect(svc.getEnemigosPredilectos().map((e) => [e.id, e.bono, e.veces]).sort()).toEqual([[1, 4, 2], [2, 2, 1]]);
         const ficha = fichaConElReciclaje(guardado.entrada, reciclajeDelPlan(conQuita), { nivel: conQuita, motor: { antes, despues: cuerpo(svc) } });
-        expect((ficha.colecciones?.enemigosPredilectos ?? []).map((e) => [e.idEnemigo, e.cantidad]).sort()).toEqual([[1, 1], [2, 1]]);
+        // Uno por enemigo, sin el que deja de serlo.
+        expect((ficha.colecciones?.enemigosPredilectos ?? []).map((e) => [e.idEnemigo, e.cantidad]).sort()).toEqual([[1, 2], [2, 1]]);
 
-        // Y al revés, del elfo al estándar: gana una (un enemigo nuevo, o +2 a uno que tiene).
-        const deElfo = crearYGuardar(elfo, EXPLORADOR, null, { niveles: 10, sustituciones: { 10: 31 }, preparar: (s) => s.PersonajeCreacion.enemigosPredilectos = enemigos });
+        // Y al revés, del elfo al estándar: gana un enemigo nuevo y dos +2 (uno, al nuevo; el otro, a cualquiera).
+        const deElfoEnemigos = [{ id: 1, nombre: 'Orcos', bono: 4, veces: 2 }, { id: 2, nombre: 'Dragones', bono: 2, veces: 1 }];
+        const deElfo = crearYGuardar(elfo, EXPLORADOR, null, { niveles: 10, sustituciones: { 10: 31 }, preparar: (s) => s.PersonajeCreacion.enemigosPredilectos = deElfoEnemigos });
         const svc2 = subir(deElfo, elfo);
         const hueco2 = huecosDeNivelSustitucion(svc2, true).find((h) => h.nivelClase === 10)!;
         const p2 = plan(svc2, deElfo.entrada, hueco2, hueco2.opciones[0]);
         expect(p2.analisis.enemigos).toBe(1);
-        expect(motivoDelPlan({ ...p2, enemigos: { quita: [], pone: [{ id: 2, nombre: 'Dragones' }] } }, [])).toBeNull();
+        expect(motivoDelPlan({ ...p2, enemigos: { ...p2.enemigos, pone: [{ id: 2, nombre: 'Dragones' }] } }, []))
+            .toBe('El nivel nuevo da un enemigo predilecto más: elige 2 +2, con un enemigo nuevo.');
+        const conPone: PlanNivelSustitucion = { ...p2, enemigos: { ...p2.enemigos, pone: [{ id: 3, nombre: 'Gigantes' }, { id: 2, nombre: 'Dragones' }] } };
+        expect(motivoDelPlan(conPone, [])).toBeNull();
+        const antes2 = cuerpo(svc2);
+        expect(aplicarNivelSustitucionAlMotor(svc2, conPone)).toBeTrue();
+        const ficha2 = fichaConElReciclaje(deElfo.entrada, reciclajeDelPlan(conPone), { nivel: conPone, motor: { antes: antes2, despues: cuerpo(svc2) } });
+        expect((ficha2.colecciones?.enemigosPredilectos ?? []).map((e) => [e.idEnemigo, e.cantidad]).sort()).toEqual([[1, 2], [2, 2], [3, 1]]);
         // En el 1.er nivel, el que cambia el enemigo predilecto por el suyo (el mismo número de elecciones) no pide nada.
         expect(huecosDeNivelSustitucion(svc2, true).some((h) => h.nivelClase === 1)).toBeFalse();
     });

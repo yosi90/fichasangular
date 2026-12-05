@@ -269,6 +269,8 @@ function normalizeOtorgadoNivel(item: any) {
         Id_dote_requerida: toNumber(item?.Id_dote_requerida),
         // Con el arma predilecta de su deidad (B18 (3)): solo si es verdad.
         ...(item?.Extra_arma_deidad === true ? { Extra_arma_deidad: true } : {}),
+        // El enemigo predilecto fijo de la aptitud (el matagigantes gnomo): solo si lo tiene.
+        ...(toInt(item?.Id_enemigo_predilecto_fijo) > 0 ? { Id_enemigo_predilecto_fijo: toInt(item.Id_enemigo_predilecto_fijo) } : {}),
     };
 }
 

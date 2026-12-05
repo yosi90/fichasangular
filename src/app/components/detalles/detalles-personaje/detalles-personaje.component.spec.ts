@@ -1086,7 +1086,7 @@ describe('DetallesPersonajeComponent', () => {
                 ['Resistencia a conjuros Drow', '12'],
                 ['Resistencia a la energía Tiflin', 'Fuego 10'],
             ]);
-            expect(filasPares(lateral('Enemigos predilectos'))).toEqual([['Orcos 2 veces', '+4']]);
+            expect(filasPares(lateral('Enemigos predilectos'))).toEqual([['Orcos', '+4']]);
         });
 
         it('una característica perdida sale con «—» y «Perdida»', () => {

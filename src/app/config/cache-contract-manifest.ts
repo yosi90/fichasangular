@@ -101,7 +101,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 34 con `Reserva_esencia` en cada nivel de `Desglose_niveles` (la esencia propia de la clase, `clases_esencia`; tanda 4
     // de Magic of Incarnum): la del backend.
     // 35 con `Otorga_enemigo_predilecto` en el `Especial` de cada nivel (la marca del especial, API 1.26.0): la del backend.
-    { key: "clases", label: "Clases", schemaVersion: 35 },
+    // 36 con `Id_enemigo_predilecto_fijo` en las aptitudes que no dejan elegir el enemigo (el matagigantes gnomo): la del
+    // backend.
+    { key: "clases", label: "Clases", schemaVersion: 36 },
     { key: "especiales", label: "Especiales", schemaVersion: 10 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },

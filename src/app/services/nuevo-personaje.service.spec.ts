@@ -8925,6 +8925,59 @@ describe('NuevoPersonajeService (tipo y subtipos derivados)', () => {
         expect(enemigos[0].bono).toBe(4);
         expect(enemigos[0].veces).toBe(2);
     });
+
+    describe('resolverEnemigosPredilectos (Manual del jugador, pág. 47)', () => {
+        const catalogo = [{ Id: 1, Nombre: 'Orcos' }, { Id: 2, Nombre: 'Dragones' }, { Id: 18, Nombre: 'Gigantes' }];
+        const aptitud = (extra: Record<string, any> = {}) => ({
+            Especial: { Nombre: 'Enemigo predilecto', Otorga_enemigo_predilecto: true }, Nivel: 1, Id_extra: -1, Extra: '', Opcional: 0,
+            Id_interno: 1, Id_especial_requerido: 0, Id_dote_requerida: 0, ...extra,
+        }) as any;
+        const resumen = (svc: NuevoPersonajeService) => svc.getEnemigosPredilectos().map((e) => [e.id, e.veces, e.bono]).sort();
+
+        it('la primera que gana, solo un enemigo nuevo; la siguiente, otro nuevo y +2 a uno cualquiera', async () => {
+            const svc = new NuevoPersonajeService();
+            const respuestas = [1, 2, 1];
+            const pedidas: string[] = [];
+            const ok = await svc.resolverEnemigosPredilectos([aptitud(), aptitud({ Id_interno: 2 })], catalogo, async (p) => {
+                pedidas.push(`${p.modo}:${p.titulo}:${p.enemigos.map((e) => e.Id).join(',')}`);
+                return respuestas.shift() ?? null;
+            });
+
+            expect(ok).toBeTrue();
+            expect(pedidas).toEqual([
+                'nuevo:Enemigo predilecto nuevo (1 de 2):1,2,18',
+                'nuevo:Enemigo predilecto nuevo (2 de 2):1,2,18',
+                'mas2:+2 a un enemigo predilecto (2 de 2):2,1',
+            ]);
+            expect(resumen(svc)).toEqual([[1, 2, 4], [2, 1, 2]]);
+        });
+
+        it('en la subida, con un enemigo guardado, la aptitud nueva pide uno nuevo y el +2 (también al recién elegido)', async () => {
+            const svc = new NuevoPersonajeService();
+            svc.PersonajeCreacion.enemigosPredilectos = [{ id: 1, nombre: 'Orcos', bono: 2, veces: 1 }];
+            const respuestas = [2, 2];
+            const modos: string[] = [];
+            expect(await svc.resolverEnemigosPredilectos([aptitud()], catalogo, async (p) => { modos.push(p.modo); return respuestas.shift() ?? null; })).toBeTrue();
+            expect(modos).toEqual(['nuevo', 'mas2']);
+            expect(resumen(svc)).toEqual([[1, 1, 2], [2, 2, 4]]);
+        });
+
+        it('el enemigo nuevo no puede ser uno que ya tiene; cerrar sin elegir no aplica nada más', async () => {
+            const svc = new NuevoPersonajeService();
+            svc.PersonajeCreacion.enemigosPredilectos = [{ id: 1, nombre: 'Orcos', bono: 2, veces: 1 }];
+            expect(await svc.resolverEnemigosPredilectos([aptitud()], catalogo, async () => 1)).toBeFalse();
+            expect(await svc.resolverEnemigosPredilectos([aptitud()], catalogo, async () => null)).toBeFalse();
+            expect(resumen(svc)).toEqual([[1, 1, 2]]);
+        });
+
+        it('la aptitud de enemigo fijo (el matagigantes gnomo) da +2 contra él sin preguntar ni contar como la primera', async () => {
+            const svc = new NuevoPersonajeService();
+            const elegir = jasmine.createSpy('elegir').and.resolveTo(null);
+            expect(await svc.resolverEnemigosPredilectos([aptitud({ Id_enemigo_predilecto_fijo: 18 })], catalogo, elegir)).toBeTrue();
+            expect(elegir).not.toHaveBeenCalled();
+            expect(resumen(svc)).toEqual([[18, 1, 2]]);
+        });
+    });
 });
 
 describe('NuevoPersonajeService (vida final)', () => {

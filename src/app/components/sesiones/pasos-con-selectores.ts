@@ -417,22 +417,20 @@ async function resolverEspecialidad(svc: NuevoPersonajeService, selectores: Huec
     return true;
 }
 
+/**
+ * Los enemigos predilectos de las aptitudes del nivel (`resolverEnemigosPredilectos` del servicio, *Manual del jugador*,
+ * pág. 47): un enemigo nuevo por cada una que deja elegir y, salvo en la primera que gana, +2 a uno de los que tiene (los
+ * guardados, también: el motor los trae de la ficha); las de enemigo fijo, sin elegir.
+ */
 async function resolverEnemigos(svc: NuevoPersonajeService, selectores: HuecoDeSelectores, especiales: any[],
     catalogos: CatalogosDelNivel): Promise<boolean> {
-    const total = svc.contarSeleccionesEnemigoPredilectoPorEspeciales(especiales);
-    if (total < 1)
+    if (svc.contarSeleccionesEnemigoPredilectoPorEspeciales(especiales) < 1)
         return true;
-    const enemigos = (await catalogos.enemigos()) ?? [];
-    for (let i = 1; i <= total; i++) {
-        const id = await selectores.abrir<number>(SelectorEnemigoPredilectoModalComponent, {
-            titulo: total > 1 ? `Enemigo predilecto (${i} de ${total})` : 'Enemigo predilecto',
-            enemigos, enemigosYaElegidos: svc.PersonajeCreacion.enemigosPredilectos ?? [],
-        }, ['confirmar'], []);
-        const enemigo = enemigos.find((e: any) => toInt(e?.Id) === toInt(id));
-        if (!enemigo || !svc.aplicarSeleccionEnemigoPredilecto(enemigo))
-            return false;
-    }
-    return true;
+    const catalogo = (await catalogos.enemigos()) ?? [];
+    return svc.resolverEnemigosPredilectos(especiales, catalogo, (peticion) => selectores.abrir<number>(SelectorEnemigoPredilectoModalComponent, {
+        titulo: peticion.titulo, modo: peticion.modo, enemigos: peticion.enemigos,
+        enemigosYaElegidos: svc.PersonajeCreacion.enemigosPredilectos ?? [],
+    }, ['confirmar'], []));
 }
 
 /**

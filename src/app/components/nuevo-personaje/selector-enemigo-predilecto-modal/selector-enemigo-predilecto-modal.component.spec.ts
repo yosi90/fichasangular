@@ -46,7 +46,8 @@ describe('SelectorEnemigoPredilectoModalComponent', () => {
         expect(component.enemigosColumnaC.map((x) => x.Nombre)).toEqual(['Gigante']);
     });
 
-    it('preview suma +2 al enemigo repetido según la selección actual', () => {
+    it('preview suma +2 al enemigo repetido según la selección actual (modo +2)', () => {
+        component.modo = 'mas2';
         component.enemigosYaElegidos = [
             { id: 1, nombre: 'No muerto', bono: 4, veces: 2 },
             { id: 2, nombre: 'Dragón', bono: 2, veces: 1 },
@@ -69,5 +70,32 @@ describe('SelectorEnemigoPredilectoModalComponent', () => {
             { id: 2, nombre: 'Dragón', bono: 2, veces: 1 },
             { id: 1, nombre: 'No muerto', bono: 2, veces: 1 },
         ]);
+    });
+
+    it('en modo nuevo no deja elegir un enemigo que ya tiene (Manual del jugador, pág. 47)', () => {
+        const spy = spyOn(component.confirmar, 'emit');
+        component.enemigosYaElegidos = [{ id: 1, nombre: 'No muerto', bono: 2, veces: 1 }];
+
+        expect(component.subtitulo).toBe('Uno nuevo, a +2');
+        expect(component.yaLoTiene(1)).toBeTrue();
+        component.onSeleccionar(1);
+        component.onConfirmar();
+
+        expect(component.idSeleccionado).toBe(0);
+        expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('en modo +2 deja subir uno de los que tiene', () => {
+        const spy = spyOn(component.confirmar, 'emit');
+        component.modo = 'mas2';
+        component.enemigos = [{ Id: 1, Nombre: 'No muerto' }];
+        component.enemigosYaElegidos = [{ id: 1, nombre: 'No muerto', bono: 2, veces: 1 }];
+
+        expect(component.subtitulo).toBe('Sube +2 a uno de los que tiene');
+        expect(component.yaLoTiene(1)).toBeFalse();
+        component.onSeleccionar(1);
+        component.onConfirmar();
+
+        expect(spy).toHaveBeenCalledWith(1);
     });
 });

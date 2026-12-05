@@ -16,6 +16,7 @@ import { DisciplinaConjuros } from 'src/app/interfaces/disciplina-conjuros';
 import { Dote } from 'src/app/interfaces/dote';
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { EnemigoPredilectoDetalle } from 'src/app/interfaces/enemigo-predilecto-detalle';
+import { PeticionEnemigoPredilecto } from 'src/app/services/utils/enemigos-predilectos';
 import { EscuelaConjuros } from 'src/app/interfaces/escuela-conjuros';
 import { HabilidadBasicaDetalle } from 'src/app/interfaces/habilidad';
 import { IdiomaDetalle } from 'src/app/interfaces/idioma';
@@ -391,6 +392,8 @@ const CODIGOS_FALLO_DE_REGLAS: readonly string[] = [
     'raza_no_encontrada', 'raza_base_obligatoria', 'raza_base_sin_mutada', 'raza_base_no_encontrada', 'raza_base_mutada',
     'raza_base_no_cumple_requisitos', 'alineamiento_no_cumple_mutacion', 'mutacion_fuera_de_momento', 'personaje_no_cumple_mutacion',
     'clase_requiere_mutacion', 'mutacion_requiere_clase', 'progresion_obligatoria_incompleta', 'clase_de_monstruo_no_permitida',
+    // Los enemigos predilectos que no cuadran con sus clases (personajes.md, `colecciones.enemigosPredilectos[]`).
+    'enemigo_predilecto_no_valido',
 ];
 
 /**
@@ -636,8 +639,9 @@ export class NuevoPersonajeComponent {
     selectorIdiomaCantidadSeleccionada = 0;
     selectorIdiomaBloquearCierre = false;
     selectorEnemigoPredilectoTitulo = 'Seleccionar enemigo predilecto';
-    selectorEnemigoPredilectoIndice = 1;
-    selectorEnemigoPredilectoTotal = 1;
+    /** Lo que pide el selector: un enemigo nuevo (del catálogo) o +2 a uno de los que tiene (`selectorEnemigoPredilectoEnemigos`). */
+    selectorEnemigoPredilectoModo: PeticionEnemigoPredilecto['modo'] = 'nuevo';
+    selectorEnemigoPredilectoEnemigos: EnemigoPredilectoDetalle[] = [];
     selectorFamiliarTitulo = 'Seleccionar familiar';
     selectorFamiliarPlantillaSeleccionada: FamiliarPlantillaId | null = null;
     selectorFamiliarPlantillas: FamiliarPlantillaOpcion[] = [];
@@ -4379,7 +4383,7 @@ export class NuevoPersonajeComponent {
             resultado.especialesAplicados ?? []
         );
         if (enemigosPredilectosPendientes > 0) {
-            const completado = await this.resolverEnemigosPredilectosPendientes(enemigosPredilectosPendientes);
+            const completado = await this.resolverEnemigosPredilectosPendientes(resultado.especialesAplicados ?? []);
             if (!completado) {
                 this.recalcularClasesVisibles();
                 return;
@@ -4498,71 +4502,36 @@ export class NuevoPersonajeComponent {
         return true;
     }
 
-    private async resolverEnemigosPredilectosPendientes(cantidadPendiente: number): Promise<boolean> {
-        const total = Math.max(0, Math.trunc(Number(cantidadPendiente ?? 0)));
-        if (total < 1)
-            return true;
-
-        for (let indice = 1; indice <= total; indice++) {
-            const seleccionId = await this.abrirSelectorEnemigoPredilecto(indice, total);
-            if (!Number.isFinite(Number(seleccionId)) || Number(seleccionId) <= 0)
-                return false;
-
-            const enemigo = this.catalogoEnemigosPredilectos.find((item) => Number(item?.Id) === Number(seleccionId));
-            if (!enemigo) {
-                await Swal.fire({
-                    icon: 'warning',
-                    title: 'Selección inválida',
-                    text: 'El enemigo predilecto seleccionado no existe en el catálogo.',
-                    showConfirmButton: true,
-                });
-                return false;
-            }
-
-            const aplicado = this.nuevoPSvc.aplicarSeleccionEnemigoPredilecto(enemigo);
-            if (!aplicado) {
-                await Swal.fire({
-                    icon: 'warning',
-                    title: 'No se pudo aplicar enemigo predilecto',
-                    text: 'Revisa el catálogo de enemigos predilectos y vuelve a intentarlo.',
-                    showConfirmButton: true,
-                });
-                return false;
-            }
-
-            this.Personaje = this.nuevoPSvc.PersonajeCreacion;
-        }
-
-        return true;
-    }
-
-    private async abrirSelectorEnemigoPredilecto(indice: number, total: number): Promise<number | null> {
-        const opciones = [...(this.catalogoEnemigosPredilectos ?? [])]
-            .map((item) => ({
-                Id: Number(item?.Id ?? 0),
-                Nombre: `${item?.Nombre ?? ''}`.trim(),
-            }))
+    /**
+     * Los enemigos predilectos de las aptitudes del nivel aplicado (`resolverEnemigosPredilectos` del servicio: el *Manual
+     * del jugador*, pág. 47), con el selector de la creación en cada paso. `false` si falta el catálogo o no se completa.
+     */
+    private async resolverEnemigosPredilectosPendientes(especiales: ClaseEspecialNivel[]): Promise<boolean> {
+        const catalogo = [...(this.catalogoEnemigosPredilectos ?? [])]
+            .map((item) => ({ Id: Number(item?.Id ?? 0), Nombre: `${item?.Nombre ?? ''}`.trim() }))
             .filter((item) => item.Id > 0 && item.Nombre.length > 0)
             .sort(porNombre);
-
-        if (opciones.length < 1) {
+        if (catalogo.length < 1) {
             await Swal.fire({
                 icon: 'error',
                 title: 'Catálogo de enemigos predilectos no disponible',
                 text: 'No hay enemigos predilectos cargados en caché. Sin catálogo no se puede continuar.',
                 showConfirmButton: true,
             });
-            return null;
+            return false;
         }
+        const resuelto = await this.nuevoPSvc.resolverEnemigosPredilectos(especiales, catalogo,
+            (peticion) => this.abrirSelectorEnemigoPredilecto(peticion));
+        this.Personaje = this.nuevoPSvc.PersonajeCreacion;
+        return resuelto;
+    }
 
-        this.selectorEnemigoPredilectoIndice = Math.max(1, Math.trunc(Number(indice ?? 1)));
-        this.selectorEnemigoPredilectoTotal = Math.max(1, Math.trunc(Number(total ?? 1)));
-        this.selectorEnemigoPredilectoTitulo = this.getTituloSelectorEnemigoPredilecto(
-            this.selectorEnemigoPredilectoIndice,
-            this.selectorEnemigoPredilectoTotal
-        );
+    private abrirSelectorEnemigoPredilecto(peticion: PeticionEnemigoPredilecto): Promise<number | null> {
+        this.selectorEnemigoPredilectoTitulo = peticion.titulo;
+        this.selectorEnemigoPredilectoModo = peticion.modo;
+        this.selectorEnemigoPredilectoEnemigos = peticion.enemigos;
+        this.Personaje = this.nuevoPSvc.PersonajeCreacion;
         this.modalSelectorEnemigoPredilectoAbierto = true;
-
         return new Promise<number | null>((resolve) => {
             this.resolverSelectorEnemigoPredilecto = resolve;
         });
@@ -4579,36 +4548,13 @@ export class NuevoPersonajeComponent {
     private cerrarSelectorEnemigoPredilectoContexto(seleccionId: number | null): void {
         this.modalSelectorEnemigoPredilectoAbierto = false;
         this.selectorEnemigoPredilectoTitulo = 'Seleccionar enemigo predilecto';
-        this.selectorEnemigoPredilectoIndice = 1;
-        this.selectorEnemigoPredilectoTotal = 1;
+        this.selectorEnemigoPredilectoModo = 'nuevo';
+        this.selectorEnemigoPredilectoEnemigos = [];
 
         const resolver = this.resolverSelectorEnemigoPredilecto;
         this.resolverSelectorEnemigoPredilecto = null;
         if (resolver)
             resolver(seleccionId);
-    }
-
-    private getTituloSelectorEnemigoPredilecto(indice: number, total: number): string {
-        const indiceLimpio = Math.max(1, Math.trunc(Number(indice ?? 1)));
-        const totalLimpio = Math.max(1, Math.trunc(Number(total ?? 1)));
-        const ordinal = this.getOrdinalEnemigoPredilecto(indiceLimpio);
-        if (totalLimpio <= 1)
-            return 'Seleccionar enemigo predilecto';
-        return `Seleccionar ${ordinal} enemigo predilecto (${indiceLimpio}/${totalLimpio})`;
-    }
-
-    private getOrdinalEnemigoPredilecto(indice: number): string {
-        if (indice === 1)
-            return 'primer';
-        if (indice === 2)
-            return 'segundo';
-        if (indice === 3)
-            return 'tercer';
-        if (indice === 4)
-            return 'cuarto';
-        if (indice === 5)
-            return 'quinto';
-        return `${indice}º`;
     }
 
     esHabilidadClaseaEfectiva(habilidad: Personaje['Habilidades'][number]): boolean {

@@ -1,4 +1,4 @@
-<app-creacion-ventana [titulo]="titulo" subtitulo="Elige el tipo de criatura" [cerrable]="false" ancho="ancha" [relleno]="false">
+<app-creacion-ventana [titulo]="titulo" [subtitulo]="subtitulo" [cerrable]="false" ancho="ancha" [relleno]="false">
     <div class="creacion-ventana__columnas">
         <div class="creacion-ventana__lista">
             <label class="creacion-buscador">
@@ -8,11 +8,13 @@
             <ul class="creacion-opciones" *ngIf="enemigosFiltrados.length > 0; else sinEnemigosTpl">
                 <li *ngFor="let enemigo of enemigosFiltrados; trackBy: trackByEnemigoId">
                     <button type="button" class="creacion-opcion" [class.creacion-opcion--activa]="esSeleccionado(enemigo.Id)"
+                        [class.creacion-opcion--bloqueada]="yaLoTiene(enemigo.Id)" [attr.aria-disabled]="yaLoTiene(enemigo.Id) ? true : null"
                         [attr.aria-pressed]="esSeleccionado(enemigo.Id)"
                         (click)="onSeleccionar(enemigo.Id)"
                         (keydown.enter)="onSeleccionarFilaTeclado(enemigo.Id, $event)"
                         (keydown.space)="onSeleccionarFilaTeclado(enemigo.Id, $event)">
-                        <span class="creacion-opcion__texto">{{enemigo.Nombre}}</span>
+                        <span class="creacion-opcion__texto">{{enemigo.Nombre}}<span class="creacion-opcion__nota"
+                                *ngIf="yaLoTiene(enemigo.Id)">Ya es predilecto</span></span>
                     </button>
                 </li>
             </ul>
@@ -36,6 +38,6 @@
     </div>
 
     <button ventanaPrincipal mat-raised-button color="primary" type="button" [disabled]="!puedeConfirmar" (click)="onConfirmar()">
-        Confirmar enemigo
+        {{modo === 'mas2' ? 'Confirmar +2' : 'Confirmar enemigo'}}
     </button>
 </app-creacion-ventana>

@@ -12,8 +12,11 @@ import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
 })
 export class SelectorEnemigoPredilectoModalComponent {
     @Input() titulo = 'Seleccionar enemigo predilecto';
+    /** `enemigos`: el catálogo, en `nuevo` (los que ya tiene, bloqueados), o los que tiene, en `mas2`. */
     @Input() enemigos: EnemigoPredilectoDetalle[] = [];
     @Input() enemigosYaElegidos: EnemigoPredilectoSeleccion[] = [];
+    /** Un enemigo nuevo, a +2, o +2 a uno de los que tiene (*Manual del jugador*, pág. 47). */
+    @Input() modo: 'nuevo' | 'mas2' = 'nuevo';
 
     @Output() confirmar = new EventEmitter<number>();
 
@@ -83,21 +86,30 @@ export class SelectorEnemigoPredilectoModalComponent {
                 return {
                     ...item,
                     nombre: nombreSeleccionado,
-                    bono: Math.max(0, Number(item?.bono ?? 0)) + 2,
+                    bono: 2 * (Math.max(0, Number(item?.veces ?? 0)) + 1),
                     veces: Math.max(0, Number(item?.veces ?? 0)) + 1,
                 };
             })
             .sort((a, b) => compararTexto(a.nombre, b.nombre));
     }
 
+    get subtitulo(): string {
+        return this.modo === 'mas2' ? 'Sube +2 a uno de los que tiene' : 'Uno nuevo, a +2';
+    }
+
     get puedeConfirmar(): boolean {
         const id = Number(this.idSeleccionado);
-        return this.enemigosDisponibles.some((enemigo) => enemigo.Id === id);
+        return this.enemigosDisponibles.some((enemigo) => enemigo.Id === id) && !this.yaLoTiene(id);
+    }
+
+    /** En `nuevo`, si ya es uno de sus enemigos (no se puede elegir otra vez como nuevo). */
+    yaLoTiene(id: number): boolean {
+        return this.modo === 'nuevo' && this.normalizarEnemigosYaElegidos(this.enemigosYaElegidos).some((e) => e.id === Number(id));
     }
 
     onSeleccionar(id: number): void {
         const parsed = Number(id);
-        if (!Number.isFinite(parsed) || parsed <= 0)
+        if (!Number.isFinite(parsed) || parsed <= 0 || this.yaLoTiene(parsed))
             return;
         this.idSeleccionado = parsed;
     }

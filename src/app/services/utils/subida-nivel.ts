@@ -3,6 +3,7 @@ import { PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreat
 import { modificadorCaracteristica } from './caracteristicas';
 import { claveDeDoteDelCompaneroGuardada, mitadDeLosPg } from './mascota-payload';
 import { claveDeHabilidadConExtra, extraComparable, toInt } from './normalizacion';
+import { enemigosConLoDelMotor } from './enemigos-predilectos';
 
 /*
  * La subida de nivel (roadmap de sesiones, fase 4; guía `docs/publica/SESIONES_FRONT.md`, «La subida de nivel»): la web
@@ -525,6 +526,13 @@ export function fichaConLoDelMotor(datos: EntradaFichaDelMotor): PersonajeCreate
     Object.keys({ ...colA, ...colD }).forEach((k) => {
         if (k === 'clases' || k === 'habilidades' || k === 'conjurosConocidos' || !Array.isArray(colD[k] ?? colA[k] ?? []))
             return;
+        // Los enemigos predilectos, por enemigo: los +2 de la entrada con los que gana o pierde en el motor (el +2 a uno que
+        // ya tenía, el que pierde un nivel reciclado), uno por enemigo.
+        if (k === 'enemigosPredilectos') {
+            if (claveElemento(colA[k] ?? []) !== claveElemento(colD[k] ?? []))
+                col[k] = enemigosConLoDelMotor(col[k], colA[k], colD[k]);
+            return;
+        }
         // Los raciales, también lo que quitan: el rasgo que sustituye otro al llegar a N DG (la visión en la oscuridad 30'
         // que pasa a 60'); con `quitarEn`, esas. Lo demás, solo se añade.
         if (claveElemento(colA[k] ?? []) !== claveElemento(colD[k] ?? []))

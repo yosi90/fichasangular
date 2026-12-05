@@ -1030,8 +1030,8 @@
     </ng-container>
 
     <ng-container *ngIf="modalSelectorEnemigoPredilectoAbierto">
-        <app-selector-enemigo-predilecto-modal [titulo]="selectorEnemigoPredilectoTitulo"
-            [enemigos]="catalogoEnemigosPredilectos" [enemigosYaElegidos]="Personaje.enemigosPredilectos ?? []"
+        <app-selector-enemigo-predilecto-modal [titulo]="selectorEnemigoPredilectoTitulo" [modo]="selectorEnemigoPredilectoModo"
+            [enemigos]="selectorEnemigoPredilectoEnemigos" [enemigosYaElegidos]="Personaje.enemigosPredilectos ?? []"
             (confirmar)="onConfirmarEnemigoPredilecto($event)">
         </app-selector-enemigo-predilecto-modal>
     </ng-container>
