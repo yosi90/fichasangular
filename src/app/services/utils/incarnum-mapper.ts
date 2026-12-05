@@ -143,13 +143,12 @@ export function normalizarChakrasConNivel(raw: any): ClaseMoldeadoChakra[] {
  * sin objetivo o con más de uno, la fila no vale.
  */
 export function normalizarCapacidadExtra(raw: any): ClaseCapacidadExtra[] {
-    const idNombreONulo = (x: any) => x && typeof x === 'object' && toInt(x?.Id) > 0 ? { Id: toInt(x.Id), Nombre: toText(x?.Nombre).trim() } : null;
     return toArray(raw).map((x: any): ClaseCapacidadExtra => ({
         Nivel: toInt(x?.Nivel),
         Bono: toInt(x?.Bono),
-        Chakra: x?.Chakra && typeof x.Chakra === 'object' && toInt(x.Chakra?.Id) > 0 ? normalizarNombreTraducible(x.Chakra) : null,
-        Descriptor: idNombreONulo(x?.Descriptor),
-        Dote: idNombreONulo(x?.Dote),
+        Chakra: nombreTraducibleONulo(x?.Chakra),
+        Descriptor: idNombre(x?.Descriptor),
+        Dote: idNombre(x?.Dote),
     })).filter((x) => x.Nivel > 0 && x.Bono > 0 && [x.Chakra, x.Descriptor, x.Dote].filter((o) => !!o).length === 1);
 }
 
