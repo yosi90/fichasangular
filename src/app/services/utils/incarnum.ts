@@ -87,6 +87,9 @@ const refDe = (item: { Id: number; Nombre: string; Nombre_original?: string | nu
     id: item.Id, nombre: item.Nombre, nombreOriginal: item.Nombre_original ?? null, traducido: !!item.Traducido,
 });
 
+/** `{ id, nombre }` de una clase del catálogo: la que da un aumento de clase moldeadora, abre un chakra o da capacidad de más. */
+const idNombreDeClase = (clase: Clase): { id: number; nombre: string; } => ({ id: toInt(clase.Id), nombre: clase.Nombre });
+
 /** La referencia del elemento del catálogo o, si no está, la de su id con el nombre «#id». */
 const refODesconocido = (item: Parameters<typeof refDe>[0] | null | undefined, id: number): PersonajeIncarnumRef =>
     item ? refDe(item) : { id, nombre: `#${id}`, nombreOriginal: null, traducido: false };
@@ -150,7 +153,7 @@ export function aumentosMoldeadorPorClase(
                 return;
             const objetivo = toInt(s.idClaseObjetivo);
             resultado.set(objetivo, [...(resultado.get(objetivo) ?? []), {
-                clase: { id: toInt(aplicada.clase.Id), nombre: aplicada.clase.Nombre },
+                clase: idNombreDeClase(aplicada.clase),
                 nivel,
                 tipo: { id: aumento.Id, nombre: aumento.Nombre },
                 subeTabla: aumento.Sube_tabla,
@@ -161,16 +164,20 @@ export function aumentosMoldeadorPorClase(
     return resultado;
 }
 
+/** Las clases con su ficha del catálogo, sin las ex clases que pierden su magia (`sinMagia`). */
+function conSuMagia(clases: ClaseConNivel[], sinMagia: ReadonlySet<number>): Array<ClaseConNivel & { clase: Clase; }> {
+    return clases.filter((c): c is ClaseConNivel & { clase: Clase; } => !!c.clase && !sinMagia.has(toInt(c.clase.Id)));
+}
+
 /**
  * Los chakras que sus clases abren a su nivel para los crisoles de todas (`Chakras_abiertos`), como `chakrasDeClases` de
  * la ficha de la API; los de sus ex clases que pierden su magia (`sinMagia`), no.
  */
 export function chakrasDeSusClases(clases: ClaseConNivel[], sinMagia: ReadonlySet<number> = new Set()): PersonajeIncarnum['chakrasDeClases'] {
-    return clases
-        .filter((c) => !!c.clase && !sinMagia.has(toInt(c.clase.Id)))
-        .flatMap((c) => (c.clase!.Chakras_abiertos ?? [])
+    return conSuMagia(clases, sinMagia)
+        .flatMap((c) => (c.clase.Chakras_abiertos ?? [])
             .filter((chakra) => chakra.Nivel <= toInt(c.nivel))
-            .map((chakra) => ({ chakra: refDe(chakra), clase: { id: toInt(c.clase!.Id), nombre: c.clase!.Nombre } })));
+            .map((chakra) => ({ chakra: refDe(chakra), clase: idNombreDeClase(c.clase) })));
 }
 
 /**
@@ -179,12 +186,11 @@ export function chakrasDeSusClases(clases: ClaseConNivel[], sinMagia: ReadonlySe
  * Las de sus ex clases que pierden su magia (`sinMagia`), no.
  */
 export function capacidadExtraDeSusClases(clases: ClaseConNivel[], sinMagia: ReadonlySet<number> = new Set()): PersonajeIncarnumModificadorCapacidad[] {
-    return clases
-        .filter((c) => !!c.clase && !sinMagia.has(toInt(c.clase.Id)))
+    return conSuMagia(clases, sinMagia)
         .flatMap((c) => {
-            const clase = { id: toInt(c.clase!.Id), nombre: c.clase!.Nombre };
+            const clase = idNombreDeClase(c.clase);
             const porObjetivo = new Map<string, PersonajeIncarnumModificadorCapacidad>();
-            [...(c.clase!.Capacidad_extra ?? [])]
+            [...(c.clase.Capacidad_extra ?? [])]
                 .filter((x) => x.Nivel <= toInt(c.nivel))
                 .sort((a, b) => a.Nivel - b.Nivel)
                 .forEach((x) => {
