@@ -740,6 +740,23 @@ describe('NuevaClaseComponent (las clases que no cierran una restringida y el mi
         return editor;
     }
 
+    it('guardar conserva el enemigo predilecto fijo y el arma de la deidad de cada fila, y otra aptitud los pierde', () => {
+        const editor = cargada({
+            Desglose_niveles: [{
+                Nivel: 1,
+                Especiales: [{ Especial: { Id: 38, Nombre: 'Enemigo predilecto' }, Nivel: 1, Id_extra: 0, Extra: 'Nada', Id_enemigo_predilecto_fijo: 18 }],
+                Dotes: [{ Dote: { Id: 5, Nombre: 'Soltura con un arma' }, Nivel: 1, Id_extra: -1, Extra: 'No aplica', Extra_arma_deidad: true }],
+            }],
+        });
+        const nivel = (editor as any).construirPayload().Desglose_niveles[0];
+        expect(nivel.Especiales[0].Id_enemigo_predilecto_fijo).toBe(18);
+        expect(nivel.Dotes[0].Extra_arma_deidad).toBeTrue();
+        const fila = editor.relacionesRows.find((row) => row.tipo === 'especial')!;
+        (editor as any).especiales = [{ Id: 38, Nombre: 'Enemigo predilecto' }, { Id: 39, Nombre: 'Otro' }];
+        editor.seleccionarRelacion(fila, 39);
+        expect((editor as any).construirPayload().Desglose_niveles[0].Especiales[0].Id_enemigo_predilecto_fijo).toBeUndefined();
+    });
+
     it('guardar sin tocar nada manda sus compatibles y su marca como llegaron', () => {
         const editor = cargada({
             Multiclase_restringida: true, Alineamiento_deidad: true, Alineamiento_deidad_igual: true,

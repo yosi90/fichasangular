@@ -99,6 +99,9 @@ interface NombreIdItem {
     Nombre: string;
 }
 
+/** Los campos de una dote o una aptitud por nivel que el editor no edita y conserva (`ClaseRelacionNivelRow.conservado`). */
+const CAMPOS_CONSERVADOS_NIVEL = ['Extra_arma_deidad', 'Id_enemigo_predilecto_fijo'] as const;
+
 interface ClaseHabilidadRow {
     uid: string;
     tipo: 'base' | 'custom';
@@ -143,6 +146,11 @@ interface ClaseRelacionNivelRow {
     id_dote_requerida: number;
     busqueda: string;
     extraBusqueda: string;
+    /**
+     * Lo que el editor no enseña pero la fila guardada lleva (`Extra_arma_deidad`, `Id_enemigo_predilecto_fijo`): se
+     * devuelve tal cual, porque la API reescribe la fila con lo que llega y, sin esto, lo perdería al guardar.
+     */
+    conservado: { Extra_arma_deidad?: boolean; Id_enemigo_predilecto_fijo?: number; };
 }
 
 /** Un conjuro de la lista de la clase que solo da una de sus aptitudes (`Conjuros.Listado_por_especial`). */
@@ -1054,7 +1062,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     /** Cambiar entre dote y especial vacía lo elegido: el mismo id es otra cosa en el otro catálogo. */
     cambiarTipoRelacion(row: ClaseRelacionNivelRow, tipo: 'dote' | 'especial'): void {
         this.relacionesRows = this.relacionesRows.map((actual) => actual.uid === row.uid && actual.tipo !== tipo
-            ? { ...actual, tipo, id: 0, id_extra: -1, busqueda: '', extraBusqueda: '' }
+            ? { ...actual, tipo, id: 0, id_extra: -1, busqueda: '', extraBusqueda: '', conservado: {} }
             : actual);
     }
 
@@ -1081,7 +1089,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         this.relacionesRows = this.relacionesRows.map((actual) => actual.uid === row.uid
             ? {
                 ...actual, id: nuevo, busqueda: item?.Nombre ?? '',
-                ...(nuevo !== actual.id ? { id_extra: -1, extraBusqueda: '' } : {}),
+                ...(nuevo !== actual.id ? { id_extra: -1, extraBusqueda: '', conservado: {} } : {}),
             }
             : actual);
     }
@@ -1139,7 +1147,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         this.upsertEspecial(especial);
         if (this.especialModalRowUid.length > 0) {
             this.relacionesRows = this.relacionesRows.map((row) => row.uid === this.especialModalRowUid
-                ? { ...row, tipo: 'especial', id: especial.Id, busqueda: especial.Nombre, id_extra: -1, extraBusqueda: '' }
+                ? { ...row, tipo: 'especial', id: especial.Id, busqueda: especial.Nombre, id_extra: -1, extraBusqueda: '', conservado: row.id === especial.Id ? row.conservado : {} }
                 : row);
         }
         this.cerrarEspecialModal();
@@ -1578,6 +1586,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                 Id_interno: this.entero(row.id_interno),
                 Id_especial_requerido: this.entero(row.id_especial_requerido),
                 Id_dote_requerida: this.entero(row.id_dote_requerida),
+                ...row.conservado,
             })),
             Especiales: this.relacionesRows.filter((row) => row.tipo === 'especial' && row.nivel === nivel.nivel && this.entero(row.id) > 0).map((row) => {
                 const especial = this.especiales.find((item) => item.Id === this.entero(row.id));
@@ -1591,6 +1600,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                     Id_interno: this.entero(row.id_interno),
                     Id_especial_requerido: this.entero(row.id_especial_requerido),
                     Id_dote_requerida: this.entero(row.id_dote_requerida),
+                    ...row.conservado,
                 };
             }),
         }));
@@ -1955,6 +1965,9 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             id_dote_requerida: this.entero(item?.Id_dote_requerida, -1),
             busqueda: this.texto(source?.Nombre),
             extraBusqueda: this.texto(item?.Extra, 'No aplica'),
+            conservado: Object.fromEntries(CAMPOS_CONSERVADOS_NIVEL
+                .filter((campo) => item?.[campo] !== undefined && item?.[campo] !== null)
+                .map((campo) => [campo, item[campo]])),
         };
     }
 
@@ -2106,6 +2119,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             id_dote_requerida: -1,
             busqueda: '',
             extraBusqueda: '',
+            conservado: {},
         };
     }
 
