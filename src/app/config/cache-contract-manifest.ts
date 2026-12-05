@@ -103,7 +103,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 35 con `Otorga_enemigo_predilecto` en el `Especial` de cada nivel (la marca del especial, API 1.26.0): la del backend.
     // 36 con `Aumentos_clase_moldeadora` en cada nivel y `Chakras_abiertos` en la clase (subtanda C de las clases de
     // prestigio de Magic of Incarnum, API 1.27.0): la del backend.
-    { key: "clases", label: "Clases", schemaVersion: 36 },
+    // 37 con `Capacidad_extra` en la clase (subtanda D de las clases de prestigio de Magic of Incarnum, API 1.28.0).
+    { key: "clases", label: "Clases", schemaVersion: 37 },
     { key: "especiales", label: "Especiales", schemaVersion: 10 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },

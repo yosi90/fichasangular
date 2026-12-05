@@ -34,7 +34,7 @@ import { cacheRtdbOApi, escucharRtdb, listaRtdb } from './catalogo-api';
 import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
 import { CLASE } from "src/app/services/utils/nombres-de-catalogo";
 import { leerComodin } from "src/app/services/utils/comodin";
-import { normalizarChakrasConNivel, normalizarClaseMoldeado, normalizarHabilidadesPorAlineamiento, normalizarSustitucionMoldeado } from "src/app/services/utils/incarnum-mapper";
+import { normalizarCapacidadExtra, normalizarChakrasConNivel, normalizarClaseMoldeado, normalizarHabilidadesPorAlineamiento, normalizarSustitucionMoldeado } from "src/app/services/utils/incarnum-mapper";
 import { CLAVES_PRERREQUISITOS_INCARNUM } from "src/app/services/utils/incarnum";
 
 /** Los tipos de prerrequisito de las clases (`Prerrequisitos` de la API y de sus escrituras). */
@@ -553,6 +553,7 @@ export function normalizeClase(raw: any): Clase {
         Desglose_niveles: toArray(raw?.Desglose_niveles).map(normalizeNivel),
         Moldeado: normalizarClaseMoldeado(raw?.Moldeado),
         Chakras_abiertos: normalizarChakrasConNivel(raw?.Chakras_abiertos),
+        Capacidad_extra: normalizarCapacidadExtra(raw?.Capacidad_extra),
         Sustituciones: toArray(raw?.Sustituciones).map(normalizeSustitucion),
         Prerrequisitos_flags: prerrequisitosFlags,
         Prerrequisitos: prerrequisitos,

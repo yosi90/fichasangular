@@ -5,6 +5,7 @@ import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-cata
 import { ICONOS_ROL, TipoRol, tipoRolDeClase } from 'src/app/services/utils/iconos-rol';
 import { DatoFicha, EtiquetaFicha, FilaMoldeado, datoAlineamiento, datosMoldeadoClase, datosVisibles, filasMoldeado, textoBonoCapacidad, unirLista, unirTipo } from 'src/app/components/detalles/ficha';
 import { NombreTraducible } from 'src/app/interfaces/incarnum';
+import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { Clase, ClaseConjuroRef, ClaseDoteNivel, ClaseNivelDetalle } from 'src/app/interfaces/clase';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
@@ -176,6 +177,11 @@ export class DetallesClaseComponent {
     chakrasMoldeado: { id: number; texto: string; }[] = [];
     /** Los chakras que abre para los crisoles de todas las clases moldeadoras del personaje (`Chakras_abiertos`). */
     chakrasParaTodas: { id: number; texto: string; }[] = [];
+    /**
+     * La capacidad de esencia de más que da a los crisoles de todas sus clases o a una dote (`Capacidad_extra`): `antes`,
+     * el enlace al chakra o a la dote (el descriptor no tiene detalle: va en `antes`) y `despues`, el bono y su nivel.
+     */
+    capacidadParaTodas: { antes: string; enlace: { tipo: 'chakra' | 'dote'; id: number; nombre: string; } | null; despues: string; }[] = [];
     capacidadMoldeado: string[] = [];
     fusionesClase: NombreTraducible[] = [];
 
@@ -794,6 +800,19 @@ export class DetallesClaseComponent {
         this.fusionesClase = [...(moldeado?.Fusiones ?? [])];
         this.chakrasParaTodas = (this.claseData?.Chakras_abiertos ?? [])
             .map((chakra) => ({ id: chakra.Id, texto: `${chakra.Nombre}, desde el nivel ${chakra.Nivel}` }));
+        this.capacidadParaTodas = (this.claseData?.Capacidad_extra ?? []).map((x) => {
+            const despues = `: ${textoConSigno(x.Bono)}, desde el nivel ${x.Nivel}`;
+            if (x.Chakra)
+                return { antes: 'Crisol vinculado a ', enlace: { tipo: 'chakra' as const, id: x.Chakra.Id, nombre: x.Chakra.Nombre }, despues };
+            if (x.Descriptor)
+                return { antes: `Crisoles con el descriptor ${x.Descriptor.Nombre}`, enlace: null, despues };
+            return { antes: '', enlace: x.Dote ? { tipo: 'dote' as const, id: x.Dote.Id, nombre: x.Dote.Nombre } : null, despues };
+        });
+    }
+
+    abrirDetallesDote(id: number): void {
+        if (Number(id) > 0)
+            this.doteDetalles.emit(Number(id));
     }
 
     abrirDetallesFusion(id: number): void {

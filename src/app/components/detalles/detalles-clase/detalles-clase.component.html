@@ -79,6 +79,14 @@
             </ul>
         </app-ficha-lateral>
 
+        <app-ficha-lateral titulo="Capacidad de esencia de más para todas sus clases" *ngIf="capacidadParaTodas.length > 0">
+            <ul class="ficha-lista">
+                <li class="ficha-lista__item" *ngFor="let item of capacidadParaTodas">{{item.antes}}<button type="button" class="ficha-enlace"
+                        *ngIf="item.enlace as enlace"
+                        (click)="enlace.tipo === 'chakra' ? abrirDetallesChakra(enlace.id) : abrirDetallesDote(enlace.id)">{{enlace.nombre}}</button>{{item.despues}}</li>
+            </ul>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Prerrequisitos" *ngIf="prerrequisitosAgrupados.length > 0 || flagsPrerrequisito.length > 0">
             <!-- Cada condición es la frase que escribe la API («Lanzador arcano de nivel 3»). -->
             <app-ficha-prerrequisitos

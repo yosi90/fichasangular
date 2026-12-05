@@ -148,6 +148,19 @@ export interface ClaseMoldeadoChakra extends NombreTraducible {
     Nivel: number;
 }
 
+/**
+ * La capacidad de esencia de más que da una clase desde un nivel (`Clase.Capacidad_extra`, desde la caché `clases` 37) a los
+ * crisoles de todas las clases del personaje vinculados a `Chakra` o con `Descriptor`, o al receptáculo de `Dote`: uno solo
+ * de los tres (los otros, `null`). De cada objetivo cuenta la fila de nivel más alto que alcanza la clase (es total).
+ */
+export interface ClaseCapacidadExtra {
+    Nivel: number;
+    Bono: number;
+    Chakra: NombreTraducible | null;
+    Descriptor: { Id: number; Nombre: string; } | null;
+    Dote: { Id: number; Nombre: string; } | null;
+}
+
 /** Bonificador de capacidad desde un nivel (total, sustituye al anterior); con `Chakra`, solo para la fusión vinculada a él. */
 export interface ClaseMoldeadoCapacidad {
     Nivel: number;
@@ -329,15 +342,32 @@ export interface PersonajeIncarnumFormacion {
     esenciaInvertida: number;
 }
 
+/** El ámbito de una capacidad de más de una clase (`ClaseCapacidadExtra`) en `capacidad.modificadores`. */
+export type AmbitoCapacidadDeClase = 'chakra' | 'descriptor' | 'dote';
+
+/**
+ * Lo que sube la capacidad de esencia. Las dotes (`fusiones`: una sola fusión; `dotes`: los receptáculos de dotes): `bono`,
+ * el de la dote (+1); `tope`, el modificador de Constitución si la dote lo tiene, la capacidad que no pasa con ella (nunca
+ * baja la que ya tenía), o `null`. Las clases a su nivel (`chakra`, `descriptor`, `dote`; desde la API 1.28.0): `clase`, la
+ * que la da, y el objetivo con la clave de su ámbito; sin tope, para los crisoles de todas las clases vinculados a ese
+ * chakra o con ese descriptor, o para el receptáculo de esa dote.
+ */
+export interface PersonajeIncarnumModificadorCapacidad {
+    origen: string;
+    ambito: 'fusiones' | 'dotes' | AmbitoCapacidadDeClase;
+    bono: number;
+    tope: number | null;
+    clase?: { id: number; nombre: string; };
+    chakra?: PersonajeIncarnumRef;
+    descriptor?: { id: number; nombre: string; };
+    dote?: { id: number; nombre: string; };
+}
+
 /** `incarnum` de la ficha: `null` si el personaje no tiene nada de incarnum. */
 export interface PersonajeIncarnum {
     nivelPersonaje: number;
     reserva: { total: number; desglose: PersonajeIncarnumParte[]; };
-    /**
-     * `bono`: el de la dote (+1); `tope`: el modificador de Constitución si la dote lo tiene, la capacidad que no pasa con
-     * ella (nunca baja la que ya tenía), o `null`.
-     */
-    capacidad: { basica: number; modificadores: { origen: string; ambito: 'fusiones' | 'dotes'; bono: number; tope: number | null; }[]; };
+    capacidad: { basica: number; modificadores: PersonajeIncarnumModificadorCapacidad[]; };
     puedeMoldear: boolean;
     clases: PersonajeIncarnumClase[];
     chakrasDeDotes: { chakra: PersonajeIncarnumRef; dote: { id: number; nombre: string; }; }[];

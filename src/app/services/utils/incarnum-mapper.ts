@@ -2,6 +2,7 @@ import {
     CapacidadEsencia,
     Chakra,
     ChakraDetalle,
+    ClaseCapacidadExtra,
     ClaseHabilidadPorAlineamiento,
     ClaseMoldeado,
     ClaseMoldeadoCapacidad,
@@ -13,6 +14,7 @@ import {
     NombreTraducible,
     PersonajeIncarnum,
     PersonajeIncarnumCd,
+    PersonajeIncarnumModificadorCapacidad,
     PersonajeIncarnumRef,
     SustitucionMoldeado,
 } from 'src/app/interfaces/incarnum';
@@ -134,6 +136,21 @@ function normalizarMoldeadoCabecera(raw: any): MoldeadoCabecera {
 export function normalizarChakrasConNivel(raw: any): ClaseMoldeadoChakra[] {
     return toArray(raw).map((chakra: any) => ({ ...normalizarNombreTraducible(chakra), Nivel: toInt(chakra?.Nivel) }))
         .filter((chakra) => chakra.Id > 0);
+}
+
+/**
+ * La capacidad de más de una clase (`Clase.Capacidad_extra`): sin el campo (la caché de antes de la versión 37), ninguna;
+ * sin objetivo o con más de uno, la fila no vale.
+ */
+export function normalizarCapacidadExtra(raw: any): ClaseCapacidadExtra[] {
+    const idNombreONulo = (x: any) => x && typeof x === 'object' && toInt(x?.Id) > 0 ? { Id: toInt(x.Id), Nombre: toText(x?.Nombre).trim() } : null;
+    return toArray(raw).map((x: any): ClaseCapacidadExtra => ({
+        Nivel: toInt(x?.Nivel),
+        Bono: toInt(x?.Bono),
+        Chakra: x?.Chakra && typeof x.Chakra === 'object' && toInt(x.Chakra?.Id) > 0 ? normalizarNombreTraducible(x.Chakra) : null,
+        Descriptor: idNombreONulo(x?.Descriptor),
+        Dote: idNombreONulo(x?.Dote),
+    })).filter((x) => x.Nivel > 0 && x.Bono > 0 && [x.Chakra, x.Descriptor, x.Dote].filter((o) => !!o).length === 1);
 }
 
 /** `Moldeado` de una clase, o `null` si no moldea fusiones. */
@@ -272,6 +289,9 @@ export function normalizarProgresionMoldeador(raw: any): PersonajeProgresionMold
     };
 }
 
+/** Los ámbitos de `capacidad.modificadores`; uno que no conoce, `fusiones`. */
+const AMBITOS_CAPACIDAD: PersonajeIncarnumModificadorCapacidad['ambito'][] = ['fusiones', 'dotes', 'chakra', 'descriptor', 'dote'];
+
 /** `incarnum` de la ficha de la API (`PersonajeIncarnum`), o `null` si el personaje no tiene nada de incarnum. */
 export function normalizarPersonajeIncarnum(raw: any): PersonajeIncarnum | null {
     if (!raw || typeof raw !== 'object')
@@ -302,12 +322,20 @@ export function normalizarPersonajeIncarnum(raw: any): PersonajeIncarnum | null 
         },
         capacidad: {
             basica: toInt(raw?.capacidad?.basica),
-            modificadores: toArray(raw?.capacidad?.modificadores).map((m: any) => ({
-                origen: toText(m?.origen).trim(),
-                ambito: (toText(m?.ambito) === 'dotes' ? 'dotes' : 'fusiones') as 'fusiones' | 'dotes',
-                bono: toInt(m?.bono),
-                tope: toNumberOrNull(m?.tope),
-            })),
+            modificadores: toArray(raw?.capacidad?.modificadores).map((m: any): PersonajeIncarnumModificadorCapacidad => {
+                const ambito = AMBITOS_CAPACIDAD.find((a) => a === toText(m?.ambito)) ?? 'fusiones';
+                const modificador: PersonajeIncarnumModificadorCapacidad = {
+                    origen: toText(m?.origen).trim(), ambito, bono: toInt(m?.bono), tope: toNumberOrNull(m?.tope),
+                };
+                // La capacidad de más de una clase (desde la API 1.28.0): la clase y su objetivo.
+                if (m?.clase)
+                    modificador.clase = idNombreFicha(m.clase);
+                if (ambito === 'chakra')
+                    modificador.chakra = refFicha(m?.chakra);
+                if (ambito === 'descriptor' || ambito === 'dote')
+                    modificador[ambito] = idNombreFicha(m?.[ambito]);
+                return modificador;
+            }),
         },
         puedeMoldear: toBoolean(raw?.puedeMoldear),
         clases: toArray(raw?.clases).map((c: any) => ({

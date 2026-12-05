@@ -76,7 +76,7 @@ import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-f
 import { ClaveHabilidad, claveDeHabilidad, claveHabilidad, clavesDeReferenciaGuardada } from './utils/habilidad-clave';
 import { CapacidadEsencia, Chakra, FormacionIncarnumDto, Fusion, PersonajeIncarnum } from '../interfaces/incarnum';
 import {
-    EntradaIncarnumBorrador, aumentosMoldeadorPorClase, calcularIncarnumBorrador, chakrasDeSusClases, clasesObjetivoAumentoMoldeador,
+    EntradaIncarnumBorrador, aumentosMoldeadorPorClase, calcularIncarnumBorrador, capacidadExtraDeSusClases, chakrasDeSusClases, clasesObjetivoAumentoMoldeador,
     incarnumParaPrerrequisitos,
 } from './utils/incarnum';
 import { normalizarEsenciaRasgo, normalizarProgresionMoldeador } from './utils/incarnum-mapper';
@@ -2388,7 +2388,8 @@ export class NuevoPersonajeService {
                     moldeadoSustitucion: moldeadoDeSusSustituciones(clase, this.sustitucionesTomadasDe(clase)),
                 };
             });
-        // Los aumentos de clase moldeadora y los chakras que abren sus clases; los de una ex clase que pierde su magia, no.
+        // Los aumentos de clase moldeadora, los chakras que abren sus clases y su capacidad de más; los de una ex clase que
+        // pierde su magia, no.
         const sinMagia = new Set((pj.desgloseClases ?? [])
             .filter((entrada) => (entrada as any)?.Ex?.Pierde_magia === true)
             .map((entrada) => toInt(this.obtenerClaseDeDesglose(entrada)?.Id))
@@ -2414,6 +2415,7 @@ export class NuevoPersonajeService {
         return {
             clases,
             chakrasDeClases: chakrasDeSusClases(clases, sinMagia),
+            capacidadDeClases: capacidadExtraDeSusClases(clases, sinMagia),
             dotes: (pj.DotesContextuales ?? []).map((item) => ({
                 dote: this.doteDelCatalogo(toNumber(item?.Dote?.Id)) ?? item?.Dote,
                 idExtra: toInt(item?.Contexto?.Id_extra),

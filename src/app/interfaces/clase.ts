@@ -3,7 +3,7 @@ import { Alineamiento } from "./alineamiento";
 import { Comodin } from "./comodin";
 import { Dote } from "./dote";
 import { ManualReferencia } from "./manual";
-import { ClaseHabilidadPorAlineamiento, ClaseMoldeado, ClaseMoldeadoChakra, SustitucionMoldeado } from "./incarnum";
+import { ClaseCapacidadExtra, ClaseHabilidadPorAlineamiento, ClaseMoldeado, ClaseMoldeadoChakra, SustitucionMoldeado } from "./incarnum";
 
 export interface ClaseTipoDado {
     Id: number;
@@ -566,6 +566,12 @@ export interface Clase {
      * los vínculos de cada una (el maestro forjador del alma de hierro; desde la caché `clases` 36). Vacía si no abre.
      */
     Chakras_abiertos?: ClaseMoldeadoChakra[];
+    /**
+     * La capacidad de esencia de más que da desde un nivel a los crisoles de todas las clases por chakra o descriptor, o a
+     * una dote (el furioso totémico, el necrocarnado; desde la caché `clases` 37). Vacía si no da. Si no viene en el cuerpo
+     * del alta o de la edición, la API conserva la guardada.
+     */
+    Capacidad_extra?: ClaseCapacidadExtra[];
     /**
      * Los juegos de niveles de sustitución de la clase, por nombre (desde la caché `clases` 26; catalogos.md, «Los niveles
      * de sustitución»). Vacía si no tiene. Solo de lectura: no va en el alta ni en la edición de la clase.

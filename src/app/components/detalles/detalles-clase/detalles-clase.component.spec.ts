@@ -697,6 +697,29 @@ describe('DetallesClaseComponent', () => {
         expect(chakra).toHaveBeenCalledWith(35);
     });
 
+    it('enseña la capacidad de esencia de más para todas sus clases, con enlace al chakra y a la dote (subtanda D)', () => {
+        component.clase = crearClaseMock({
+            Capacidad_extra: [
+                { Nivel: 1, Bono: 1, Chakra: null, Descriptor: null, Dote: { Id: 1099, Nombre: 'Furia de cobalto' } },
+                { Nivel: 10, Bono: 1, Chakra: { Id: 44, Nombre: 'Tótem', Nombre_original: 'Totem', Traducido: true }, Descriptor: null, Dote: null },
+                { Nivel: 9, Bono: 1, Chakra: null, Descriptor: { Id: 40, Nombre: 'Necrocarnum' }, Dote: null },
+            ],
+        });
+        fixture.detectChanges();
+
+        const lista = lateral('Capacidad de esencia de más para todas sus clases')?.textContent ?? '';
+        expect(lista).toContain('Furia de cobalto: +1, desde el nivel 1');
+        expect(lista).toContain('Crisol vinculado a Tótem: +1, desde el nivel 10');
+        expect(lista).toContain('Crisoles con el descriptor Necrocarnum: +1, desde el nivel 9');
+        const dote = spyOn(component.doteDetalles, 'emit');
+        const chakra = spyOn(component.chakraDetalles, 'emit');
+        enlace('Furia de cobalto').click();
+        enlace('Tótem').click();
+        expect(dote).toHaveBeenCalledWith(1099);
+        expect(chakra).toHaveBeenCalledWith(44);
+        expect(enlace('Necrocarnum')).toBeFalsy();
+    });
+
     it('sin moldeado no hay nada de incarnum; las habilidades por alineamiento salen con su alineamiento', () => {
         component.clase = crearClaseMock({
             Moldeado: null,

@@ -11,6 +11,7 @@ import {
     PersonajeIncarnumCd,
     PersonajeIncarnumClase,
     PersonajeIncarnumFormacion,
+    PersonajeIncarnumModificadorCapacidad,
     PersonajeIncarnumParte,
     PersonajeIncarnumReceptaculo,
     PersonajeIncarnumRef,
@@ -173,6 +174,50 @@ export function chakrasDeSusClases(clases: ClaseConNivel[], sinMagia: ReadonlySe
 }
 
 /**
+ * La capacidad de más que dan sus clases a su nivel real (`Capacidad_extra`), como los modificadores de ámbito `chakra`,
+ * `descriptor` y `dote` de la ficha de la API: de cada clase y objetivo, la fila de nivel más alto que alcanza (es total).
+ * Las de sus ex clases que pierden su magia (`sinMagia`), no.
+ */
+export function capacidadExtraDeSusClases(clases: ClaseConNivel[], sinMagia: ReadonlySet<number> = new Set()): PersonajeIncarnumModificadorCapacidad[] {
+    return clases
+        .filter((c) => !!c.clase && !sinMagia.has(toInt(c.clase.Id)))
+        .flatMap((c) => {
+            const clase = { id: toInt(c.clase!.Id), nombre: c.clase!.Nombre };
+            const porObjetivo = new Map<string, PersonajeIncarnumModificadorCapacidad>();
+            [...(c.clase!.Capacidad_extra ?? [])]
+                .filter((x) => x.Nivel <= toInt(c.nivel))
+                .sort((a, b) => a.Nivel - b.Nivel)
+                .forEach((x) => {
+                    const base = { origen: clase.nombre, bono: x.Bono, tope: null, clase };
+                    const modificador: PersonajeIncarnumModificadorCapacidad | null = x.Chakra
+                        ? { ...base, ambito: 'chakra', chakra: refDe(x.Chakra) }
+                        : x.Descriptor
+                            ? { ...base, ambito: 'descriptor', descriptor: { id: x.Descriptor.Id, nombre: x.Descriptor.Nombre } }
+                            : x.Dote ? { ...base, ambito: 'dote', dote: { id: x.Dote.Id, nombre: x.Dote.Nombre } } : null;
+                    if (modificador)
+                        porObjetivo.set(`${modificador.ambito}:${idObjetivo(modificador)}`, modificador);
+                });
+            return [...porObjetivo.values()];
+        });
+}
+
+/** El id del objetivo de una capacidad de más de una clase: el del chakra, el del descriptor o el de la dote. */
+function idObjetivo(m: PersonajeIncarnumModificadorCapacidad): number {
+    return toInt((m.ambito === 'chakra' ? m.chakra : m.ambito === 'descriptor' ? m.descriptor : m.ambito === 'dote' ? m.dote : null)?.id);
+}
+
+/**
+ * Lo que suma la capacidad de más de las clases de un ámbito (`chakra`, `descriptor` o `dote`) a un crisol vinculado a
+ * esos chakras, con esos descriptores, o al receptáculo de esa dote (`ids`): todas las que le tocan, una vez cada una.
+ */
+export function capacidadDeClasesPara(
+    modificadores: PersonajeIncarnumModificadorCapacidad[], ambito: 'chakra' | 'descriptor' | 'dote', ids: Iterable<number>,
+): number {
+    const buscados = new Set(ids);
+    return modificadores.filter((m) => m.ambito === ambito && buscados.has(idObjetivo(m))).reduce((suma, m) => suma + m.bono, 0);
+}
+
+/**
  * Las clases del personaje que pueden recibir el aumento de clase moldeadora de un nivel de `idClaseAplicada`: las que
  * moldean a su nivel (con su tabla o con un nivel de sustitución tomado), menos la propia clase (decisión D2 del estudio de
  * las clases de prestigio de incarnum). `bloque`: el incarnum del personaje antes de ese nivel.
@@ -214,6 +259,8 @@ export interface EntradaIncarnumBorrador {
     }[];
     /** Los chakras que sus clases abren para todas (`chakrasDeSusClases`). */
     chakrasDeClases?: PersonajeIncarnum['chakrasDeClases'];
+    /** La capacidad de más que dan sus clases a los crisoles de todas o a una dote (`capacidadExtraDeSusClases`). */
+    capacidadDeClases?: PersonajeIncarnumModificadorCapacidad[];
     dotes: DoteIncarnumEntrada[];
     raciales: RasgoIncarnumEntrada[];
     especiales: RasgoIncarnumEntrada[];
@@ -380,13 +427,17 @@ export function calcularIncarnumBorrador(e: EntradaIncarnumBorrador): PersonajeI
             tope: capacidad.Tope_constitucion ? Math.max(0, modCon) : null,
         });
     });
-    const capacidadDotes = modificadoresCapacidad.filter((m) => m.ambito === 'dotes')
-        .reduce((capacidad, m) => capacidadConTope(capacidad, m.bono, m.tope), basica);
+    // La capacidad de más de sus clases, sin tope: un crisol por chakra o descriptor, o el receptáculo de una dote.
+    modificadoresCapacidad.push(...(e.capacidadDeClases ?? []).map((m) => ({ ...m })));
+    // La de una dote: la básica más la de más de sus clases para ella, y después las dotes que suben las de incarnum (con su tope).
+    const capacidadDote = (idDote: number) => modificadoresCapacidad.filter((m) => m.ambito === 'dotes')
+        .reduce((capacidad, m) => capacidadConTope(capacidad, m.bono, m.tope),
+            basica + capacidadDeClasesPara(modificadoresCapacidad, 'dote', [idDote]));
     const formacion = e.formacion ?? { fusiones: [], receptaculos: [] };
     const esenciaDe = new Map(formacion.receptaculos.map((r) => [`${r.tipo}:${r.id}`, r.esencia]));
     const receptaculos: PersonajeIncarnumReceptaculo[] = [
         ...dotes.filter(({ dote }) => !!dote.Incarnum?.Receptaculo)
-            .map(({ dote }) => ({ tipo: 'dote' as const, id: dote.Id, nombre: dote.Nombre, capacidad: capacidadDotes, esencia: 0 })),
+            .map(({ dote }) => ({ tipo: 'dote' as const, id: dote.Id, nombre: dote.Nombre, capacidad: capacidadDote(dote.Id), esencia: 0 })),
         ...otros.filter(([, r]) => !!r.esencia?.Receptaculo)
             .map(([tipo, r]) => ({ tipo, id: r.id, nombre: r.nombre, capacidad: basica, esencia: 0 })),
     ];
@@ -498,13 +549,22 @@ function asignarCapacidadExtra(bases: number[], esencias: number[], modificadore
     return cubrir(0) ? asignado : null;
 }
 
-/** La capacidad de cada fusión de la formación: la de su clase y lo que le suman las dotes de una sola fusión. */
+/**
+ * La capacidad de cada fusión de la formación: la de su clase más la de más de las clases por su chakra de vínculo y por
+ * sus descriptores (del catálogo de fusiones, `catalogo`), y lo que le suman las dotes de una sola fusión.
+ */
 export function capacidadesDeFormacion(
     bloque: PersonajeIncarnum,
-    fusiones: { idClase?: number | null; idChakraVinculo?: number | null; idChakraSegundoVinculo?: number | null; esencia: number; }[],
+    fusiones: { idFusion?: number; idClase?: number | null; idChakraVinculo?: number | null; idChakraSegundoVinculo?: number | null; esencia: number; }[],
+    catalogo: Fusion[] = [],
 ): { bases: number[]; extra: number[] | null; } {
     const clases = new Map(bloque.clases.map((c) => [c.id, c]));
-    const bases = fusiones.map((f) => capacidadDeFusion(f.idClase ? clases.get(f.idClase) : undefined, vinculosDeFusion(f), bloque.capacidad.basica));
+    const descriptores = (idFusion: number | undefined) =>
+        (catalogo.find((item) => item.Id === toInt(idFusion))?.Descriptores ?? []).map((d) => d.Id);
+    const deClases = bloque.capacidad.modificadores;
+    const bases = fusiones.map((f) => capacidadDeFusion(f.idClase ? clases.get(f.idClase) : undefined, vinculosDeFusion(f), bloque.capacidad.basica)
+        + capacidadDeClasesPara(deClases, 'chakra', vinculosDeFusion(f))
+        + capacidadDeClasesPara(deClases, 'descriptor', descriptores(f.idFusion)));
     const modificadores = bloque.capacidad.modificadores.filter((m) => m.ambito === 'fusiones');
     return { bases, extra: asignarCapacidadExtra(bases, fusiones.map((f) => f.esencia), modificadores) };
 }
@@ -520,7 +580,7 @@ function formacionDelBorrador(formacion: FormacionIncarnumDto, bloque: Personaje
         return null;
     const clases = new Map(bloque.clases.map((c) => [c.id, c]));
     const deDote = new Map(bloque.fusionesDeDotes.map((d) => [d.fusion.id, d]));
-    const { bases, extra } = capacidadesDeFormacion(bloque, formacion.fusiones);
+    const { bases, extra } = capacidadesDeFormacion(bloque, formacion.fusiones, catalogo);
     const chakraRef = (fusion: Fusion | undefined, id: number | null | undefined): PersonajeIncarnumRef | null =>
         id ? refODesconocido(fusion?.Chakras.find((c) => c.Id === id), id) : null;
     return {
@@ -815,7 +875,7 @@ export function validarFormacionIncarnum(
     const sinVinculo = sinVinculoLibre(pendientes, libres);
     if (sinVinculo !== null)
         return fallo('demasiados_vinculos', 'incarnum.fusiones', `${sinVinculo}: sus clases ya no tienen vínculos libres en ese chakra.`);
-    const { bases, extra } = capacidadesDeFormacion(b, formacion.fusiones);
+    const { bases, extra } = capacidadesDeFormacion(b, formacion.fusiones, fusiones);
     if (extra === null) {
         let peor = 0;
         formacion.fusiones.forEach((f, i) => {
