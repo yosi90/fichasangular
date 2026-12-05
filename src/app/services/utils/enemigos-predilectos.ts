@@ -1,7 +1,7 @@
 import { ClaseEspecialNivel } from 'src/app/interfaces/clase';
 import { EnemigoPredilectoDetalle } from 'src/app/interfaces/enemigo-predilecto-detalle';
 import { EnemigoPredilectoSeleccion } from 'src/app/interfaces/enemigo-predilecto-seleccion';
-import { toBoolean, toInt } from './normalizacion';
+import { toArray, toBoolean, toInt } from './normalizacion';
 import { compararTexto } from './orden-texto';
 
 /**
@@ -28,17 +28,13 @@ export interface PeticionEnemigoPredilecto {
     pasos: Record<number, number>;
 }
 
-function lista(valor: unknown): any[] {
-    return Array.isArray(valor) ? valor : (valor && typeof valor === 'object' ? Object.values(valor) : []);
-}
-
 /** El paso de cada enemigo de la lista propia de esas aptitudes (`Enemigos_predilectos` de su `Especial`): el mayor. */
 export function pasosDeEnemigos(especiales: Iterable<Record<string, any> | null | undefined>): Map<number, number> {
     const pasos = new Map<number, number>();
     for (const especial of especiales) {
         if (!toBoolean(especial?.['Otorga_enemigo_predilecto']))
             continue;
-        lista(especial?.['Enemigos_predilectos']).forEach((e) => {
+        toArray(especial?.['Enemigos_predilectos']).forEach((e) => {
             const id = toInt(e?.Id);
             const paso = Math.max(1, toInt(e?.Paso) || PASO_DE_ENEMIGO);
             if (id > 0)

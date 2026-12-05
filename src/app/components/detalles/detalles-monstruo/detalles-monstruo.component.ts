@@ -19,7 +19,7 @@ import {
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
 import { MonstruoAvance, MonstruoDetalle } from 'src/app/interfaces/monstruo';
-import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
+import { abrirReferencia, NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { CampanaService } from 'src/app/services/campana.service';
 import { campanasQueDirige } from 'src/app/services/utils/politica-campana';
 import { TipoDeMascota } from 'src/app/interfaces/sesiones';
@@ -124,10 +124,7 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
 
     /** Su raza de PNJ (fase 5, tanda 3a), en su pestaña. */
     abrirDetalleRaza(): void {
-        const raza = this.monstruoData?.Raza;
-        if (!raza || !this.navegacion || raza.Id <= 0)
-            return;
-        this.navegacion.abrir({ clase: 'referencia-manual', referencia: { tipo: 'raza', id: raza.Id, nombre: raza.Nombre, manualId: 0 } });
+        abrirReferencia(this.navegacion, 'raza', this.monstruoData?.Raza);
     }
 
     @Input()

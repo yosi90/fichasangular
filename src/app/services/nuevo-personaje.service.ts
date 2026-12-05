@@ -4533,20 +4533,18 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Las aptitudes de sus clases hasta su nivel, con sus niveles de sustitución (`obtenerDetalleNivelClase`), y las de
-     * `extra` (las del nivel que gana): su `Especial`, con sus `Enemigos_predilectos`.
+     * Las filas de aptitudes de las tablas de sus clases hasta su nivel, con sus niveles de sustitución
+     * (`obtenerDetalleNivelClase`), con su clase y el nivel de clase de cada una, en el orden de su desglose. La usan los
+     * pasos de sus enemigos predilectos, los huecos de las dotes de sus aptitudes y las aptitudes que devuelve la raza.
      */
-    private especialesDeSusClases(extra: readonly ClaseEspecialNivel[] = []): Record<string, any>[] {
-        const especiales: Record<string, any>[] = [];
+    private filasDeEspecialesDeSusClases(): Array<{ clase: Clase; nivel: number; fila: ClaseEspecialNivel; }> {
+        const filas: Array<{ clase: Clase; nivel: number; fila: ClaseEspecialNivel; }> = [];
         (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
             const clase = this.obtenerClaseDeDesglose(entrada);
-            if (!clase)
-                return;
-            for (let nivel = 1; nivel <= toInt(entrada?.Nivel); nivel++)
-                (this.obtenerDetalleNivelClase(clase, nivel)?.Especiales ?? []).forEach((e) => especiales.push(e?.Especial ?? {}));
+            for (let nivel = 1; clase && nivel <= toInt(entrada?.Nivel); nivel++)
+                (this.obtenerDetalleNivelClase(clase, nivel)?.Especiales ?? []).forEach((fila) => filas.push({ clase, nivel, fila }));
         });
-        (extra ?? []).forEach((e) => especiales.push(e?.Especial ?? {}));
-        return especiales;
+        return filas;
     }
 
     /**
@@ -4554,7 +4552,9 @@ export class NuevoPersonajeService {
      * exploradores elfo, gnomo y kóbold contra los suyos.
      */
     pasosDeEnemigosDelPersonaje(extra: readonly ClaseEspecialNivel[] = []): Map<number, number> {
-        return pasosDeEnemigos(this.especialesDeSusClases(extra));
+        // Las aptitudes de sus clases y las de `extra` (las del nivel que gana), con sus `Enemigos_predilectos`.
+        return pasosDeEnemigos([...this.filasDeEspecialesDeSusClases().map(({ fila }) => fila), ...(extra ?? [])]
+            .map((e) => e?.Especial ?? {}));
     }
 
     /** La lista con un incremento a ese enemigo (`conMasDos`; el nuevo, a su paso). */
@@ -13497,13 +13497,9 @@ export class NuevoPersonajeService {
             this.dotesPendientes = huecos;
             const raza = `${this.razaSeleccionada?.Nombre ?? 'Raza'}`;
             this.getHitosDotesProgresion().forEach((n) => huecos.push(this.crearDotePendiente('nivel', '', null, n)));
-            (this.personajeCreacion.desgloseClases ?? []).forEach((entrada) => {
-                const clase = this.obtenerClaseDeDesglose(entrada);
-                for (let n = 1; clase && n <= toInt(entrada?.Nivel); n++)
-                    (this.obtenerDetalleNivelClase(clase, n)?.Especiales ?? [])
-                        .filter((e) => toBoolean((e?.Especial as Record<string, any>)?.['Otorga_dote']))
-                        .forEach((e) => huecos.push(this.crearDotePendiente('adicional', origenDeNivelDeClase(clase.Nombre, n), tipoDeDoteDeLaAptitud(e))));
-            });
+            this.filasDeEspecialesDeSusClases()
+                .filter(({ fila }) => toBoolean((fila?.Especial as Record<string, any>)?.['Otorga_dote']))
+                .forEach(({ clase, nivel, fila }) => huecos.push(this.crearDotePendiente('adicional', origenDeNivelDeClase(clase.Nombre, nivel), tipoDeDoteDeLaAptitud(fila))));
             for (let n = 0; n < toNumber(this.razaSeleccionada?.Dotes_adicionales); n++)
                 huecos.push(this.crearDotePendiente('raza', raza, null));
             for (let n = 0; n < toNumber(this.razaSeleccionada?.Dgs_adicionales?.Dotes_extra); n++)
@@ -13978,14 +13974,10 @@ export class NuevoPersonajeService {
     /** Las aptitudes que la raza sustituía (`sustituidos`), otra vez de las tablas de sus clases (`especialesDevueltos`). */
     private devolverEspecialesSustituidos(sustituidos: ReadonlyArray<EspecialSustituido>): void {
         const deLasTablas: Personaje['Claseas'] = [];
-        (this.personajeCreacion.desgloseClases ?? []).forEach((entrada) => {
-            const clase = this.obtenerClaseDeDesglose(entrada);
-            for (let nivel = 1; clase && nivel <= toInt(entrada?.Nivel); nivel++)
-                (this.obtenerDetalleNivelClase(clase, nivel)?.Especiales ?? []).forEach((e) => {
-                    const id = toInt((e?.Especial as Record<string, any>)?.['Id']);
-                    if (id > 0)
-                        deLasTablas.push({ Id: id, Id_extra: toNumber(e?.Id_extra), Nombre: `${(e?.Especial as Record<string, any>)?.['Nombre'] ?? ''}`.trim(), Extra: `${e?.Extra ?? ''}`.trim() });
-                });
+        this.filasDeEspecialesDeSusClases().forEach(({ fila: e }) => {
+            const id = toInt((e?.Especial as Record<string, any>)?.['Id']);
+            if (id > 0)
+                deLasTablas.push({ Id: id, Id_extra: toNumber(e?.Id_extra), Nombre: `${(e?.Especial as Record<string, any>)?.['Nombre'] ?? ''}`.trim(), Extra: `${e?.Extra ?? ''}`.trim() });
         });
         this.personajeCreacion.Claseas = especialesDevueltos(this.personajeCreacion.Claseas ?? [], sustituidos, deLasTablas,
             (e) => ({ id: toInt(e?.Id), extra: extraComparable(e?.Id_extra) }));
