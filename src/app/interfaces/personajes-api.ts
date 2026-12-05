@@ -134,6 +134,20 @@ export interface PersonajeProgresionLanzadorDto {
     selecciones: PersonajeProgresionLanzadorSeleccionDto[];
 }
 
+/**
+ * El aumento de clase moldeadora de un nivel (*Magic of Incarnum*; `docs/publica/INCARNUM.md`): la clase y el nivel que lo
+ * dan y la clase moldeadora del personaje a la que va (nunca la propia clase).
+ */
+export interface PersonajeProgresionMoldeadorSeleccionDto {
+    idClaseAplicada: number;
+    nivelClaseAplicado: number;
+    idClaseObjetivo: number;
+}
+
+export interface PersonajeProgresionMoldeadorDto {
+    selecciones: PersonajeProgresionMoldeadorSeleccionDto[];
+}
+
 export interface PersonajeCreateRequestDto {
     personaje: {
         nombre: string;
@@ -190,6 +204,8 @@ export interface PersonajeCreateRequestDto {
     modificadores?: PersonajeCreateModificadoresDto;
     colecciones?: PersonajeCreateColeccionesDto;
     progresionLanzador?: PersonajeProgresionLanzadorDto;
+    /** Los aumentos de clase moldeadora elegidos (desde la API 1.27.0). */
+    progresionMoldeador?: PersonajeProgresionMoldeadorDto;
     contextoCreacionCampana?: PersonajeContextoCreacionCampanaDto;
     familiar?: PersonajeCreateFamiliarDto;
     companero?: PersonajeCreateCompaneroDto;
@@ -209,7 +225,8 @@ export interface PersonajeCreateRequestDto {
 
 /** Lo que se eligió en un nivel (`niveles[].elecciones[]`): `idElemento` es del catálogo de su `tipo`. */
 export interface PersonajeCreateNivelEleccionDto {
-    tipo: 'dote' | 'incremento' | 'especial' | 'dominio' | 'conjuro' | 'idioma' | 'rangos' | 'aumento_lanzador' | 'conjuro_olvidado';
+    tipo: 'dote' | 'incremento' | 'especial' | 'dominio' | 'conjuro' | 'idioma' | 'rangos' | 'aumento_lanzador' | 'conjuro_olvidado'
+        | 'aumento_moldeador';
     idElemento?: number | null;
     /** El extra de la dote, la aptitud o la habilidad; en un conjuro (también el olvidado), la clase que lo da. */
     idExtra?: number | null;

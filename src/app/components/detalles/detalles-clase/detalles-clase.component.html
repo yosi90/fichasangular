@@ -71,6 +71,14 @@
             </div>
         </app-ficha-lateral>
 
+        <app-ficha-lateral titulo="Chakras que abre para todas sus clases moldeadoras" *ngIf="chakrasParaTodas.length > 0">
+            <ul class="ficha-lista">
+                <li class="ficha-lista__item" *ngFor="let chakra of chakrasParaTodas">
+                    <button type="button" class="ficha-enlace" (click)="abrirDetallesChakra(chakra.id)">{{chakra.texto}}</button>
+                </li>
+            </ul>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Prerrequisitos" *ngIf="prerrequisitosAgrupados.length > 0 || flagsPrerrequisito.length > 0">
             <!-- Cada condición es la frase que escribe la API («Lanzador arcano de nivel 3»). -->
             <app-ficha-prerrequisitos
@@ -124,6 +132,7 @@
                     <th scope="col" class="ficha-num" [attr.rowspan]="filasCabecera" *ngIf="mostrarReservaPsionica">Reserva psiónica</th>
                     <th scope="col" class="ficha-num" [attr.rowspan]="filasCabecera" *ngIf="mostrarReservaEsencia">Reserva de esencia</th>
                     <th scope="col" [attr.rowspan]="filasCabecera" *ngIf="mostrarAumentosClaseLanzadora">Aumentos de clase lanzadora</th>
+                    <th scope="col" [attr.rowspan]="filasCabecera" *ngIf="mostrarAumentosClaseMoldeadora">Aumento de clase moldeadora</th>
                     <th scope="colgroup" class="ficha-num" [attr.colspan]="columnasDiarios.length" *ngIf="columnasDiarios.length > 0">Conjuros diarios</th>
                     <th scope="colgroup" class="ficha-num" [attr.colspan]="columnasConocidos.length" *ngIf="columnasConocidos.length > 0">Conjuros conocidos</th>
                     <th scope="col" class="ficha-num" [attr.rowspan]="filasCabecera" *ngIf="mostrarConocidosTotal">Conocidos en total</th>
@@ -166,6 +175,7 @@
                     <td class="ficha-num" *ngIf="mostrarReservaPsionica">{{fila.reservaPsionica}}</td>
                     <td class="ficha-num" *ngIf="mostrarReservaEsencia">{{fila.reservaEsencia}}</td>
                     <td *ngIf="mostrarAumentosClaseLanzadora">{{fila.aumentos}}</td>
+                    <td *ngIf="mostrarAumentosClaseMoldeadora">{{fila.aumentoMoldeador}}</td>
                     <td class="ficha-num" *ngFor="let valor of fila.diarios">{{valor}}</td>
                     <td class="ficha-num" *ngFor="let valor of fila.conocidos">{{valor}}</td>
                     <td class="ficha-num" *ngIf="mostrarConocidosTotal">{{fila.conocidosTotal}}</td>

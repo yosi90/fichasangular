@@ -72,6 +72,7 @@ type FilaProgresion = {
     reservaPsionica: string;
     reservaEsencia: string;
     aumentos: string;
+    aumentoMoldeador: string;
     /** En el orden de `columnasDiarios` y `columnasConocidos`. */
     diarios: string[];
     conocidos: string[];
@@ -149,6 +150,8 @@ export class DetallesClaseComponent {
     /** La reserva de esencia propia por nivel (Magic of Incarnum: el campeón incandescente). */
     mostrarReservaEsencia: boolean = false;
     mostrarAumentosClaseLanzadora: boolean = false;
+    /** El aumento de clase moldeadora por nivel (Magic of Incarnum: el jerarca de zafiro). */
+    mostrarAumentosClaseMoldeadora: boolean = false;
     /**
      * Si la clase tiene su propia tabla de DG, dotes y armadura natural (las clases de monstruo de *Libris Mortis*;
      * `Desglose_niveles[].Dg`, `.Dote` y `.Armadura_natural`): la tabla lleva sus tres columnas.
@@ -171,6 +174,8 @@ export class DetallesClaseComponent {
     datosMoldeado: DatoFicha[] = [];
     filasMoldeado: FilaMoldeado[] = [];
     chakrasMoldeado: { id: number; texto: string; }[] = [];
+    /** Los chakras que abre para los crisoles de todas las clases moldeadoras del personaje (`Chakras_abiertos`). */
+    chakrasParaTodas: { id: number; texto: string; }[] = [];
     capacidadMoldeado: string[] = [];
     fusionesClase: NombreTraducible[] = [];
 
@@ -512,6 +517,7 @@ export class DetallesClaseComponent {
             this.mostrarReservaPsionica = false;
             this.mostrarReservaEsencia = false;
             this.mostrarAumentosClaseLanzadora = false;
+            this.mostrarAumentosClaseMoldeadora = false;
             this.mostrarTablaPropia = false;
             return;
         }
@@ -550,6 +556,7 @@ export class DetallesClaseComponent {
         this.mostrarReservaPsionica = this.filasNivel.some(n => (n.Reserva_psionica ?? 0) > 0);
         this.mostrarReservaEsencia = this.filasNivel.some(n => (n.Reserva_esencia ?? 0) > 0);
         this.mostrarAumentosClaseLanzadora = this.filasNivel.some(n => this.getAumentosLanzadora(n).length > 0);
+        this.mostrarAumentosClaseMoldeadora = this.filasNivel.some(n => (n.Aumentos_clase_moldeadora ?? []).length > 0);
         this.mostrarTablaPropia = tieneTablaPorNivel(this.claseData);
         this.filasCabecera = this.columnasDiarios.length > 0 || this.columnasConocidos.length > 0 ? 2 : 1;
         this.filasTabla = this.filasNivel.map((nivel) => this.construirFilaProgresion(nivel));
@@ -569,6 +576,7 @@ export class DetallesClaseComponent {
             reservaPsionica: nivel.Reserva_psionica > 0 ? `${nivel.Reserva_psionica}` : '',
             reservaEsencia: (nivel.Reserva_esencia ?? 0) > 0 ? `${nivel.Reserva_esencia}` : '',
             aumentos: this.getAumentosLanzadora(nivel).join(', '),
+            aumentoMoldeador: (nivel.Aumentos_clase_moldeadora ?? []).map((au) => mayusculaInicial(au.Nombre)).join(', '),
             diarios: this.columnasDiarios.map((nivelConjuro) => this.getValorDiarios(nivel, nivelConjuro)),
             conocidos: this.columnasConocidos.map((nivelConjuro) => this.getValorConocidos(nivel, nivelConjuro)),
             conocidosTotal: this.getValorConocidosTotal(nivel),
@@ -743,6 +751,7 @@ export class DetallesClaseComponent {
             Reserva_psionica: 0,
             Reserva_esencia: 0,
             Aumentos_clase_lanzadora: [],
+            Aumentos_clase_moldeadora: [],
             Conjuros_diarios: {},
             Conjuros_conocidos_nivel_a_nivel: {},
             Conjuros_conocidos_total: 0,
@@ -783,6 +792,8 @@ export class DetallesClaseComponent {
         this.capacidadMoldeado = (moldeado?.Capacidad ?? [])
             .map((fila) => `${textoBonoCapacidad(fila.Bonificador, fila.Chakra)} desde el nivel ${fila.Nivel}`);
         this.fusionesClase = [...(moldeado?.Fusiones ?? [])];
+        this.chakrasParaTodas = (this.claseData?.Chakras_abiertos ?? [])
+            .map((chakra) => ({ id: chakra.Id, texto: `${chakra.Nombre}, desde el nivel ${chakra.Nivel}` }));
     }
 
     abrirDetallesFusion(id: number): void {

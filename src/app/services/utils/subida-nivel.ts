@@ -497,7 +497,7 @@ export function conElNivelNuevo(ficha: PersonajeCreateRequestDto, guardados: Per
 /**
  * La `entrada` con lo que ha cambiado el motor (la diferencia entre su cuerpo del alta antes y después): lo de `personaje`
  * que no se conserva, las características (como diferencia), el tamaño, los modificadores, las colecciones (salvo las
- * clases, que no toca), los rangos, los conjuros conocidos nuevos y la progresión de lanzador; los niveles, como en la
+ * clases, que no toca), los rangos, los conjuros conocidos nuevos y las progresiones de lanzador y de moldeador; los niveles, como en la
  * `entrada`. La usan la subida (`fichaDeLaSubida`) y la adquisición de una plantilla (`fichaDeLaPlantilla`).
  */
 export function fichaConLoDelMotor(datos: EntradaFichaDelMotor): PersonajeCreateRequestDto {
@@ -542,6 +542,11 @@ export function fichaConLoDelMotor(datos: EntradaFichaDelMotor): PersonajeCreate
         ficha.progresionLanzador = {
             selecciones: aplicarDiferencia(ficha.progresionLanzador?.selecciones as any, antes.progresionLanzador?.selecciones as any,
                 despues.progresionLanzador?.selecciones as any, false) as any,
+        };
+    if (claveElemento(antes.progresionMoldeador?.selecciones ?? []) !== claveElemento(despues.progresionMoldeador?.selecciones ?? []))
+        ficha.progresionMoldeador = {
+            selecciones: aplicarDiferencia(ficha.progresionMoldeador?.selecciones as any, antes.progresionMoldeador?.selecciones as any,
+                despues.progresionMoldeador?.selecciones as any, false) as any,
         };
 
     // El compañero animal y el familiar, puestos al día por el motor (la tabla y las aptitudes de su nivel, o inactivos).

@@ -301,17 +301,25 @@ export function modeloIncarnumFicha(
                         : '',
                 ].filter(Boolean).join(' · ') || null,
                 ayuda: clase.caracteristicaFusiones
-                    ? `La tabla da ${clase.fusionesTabla}; como mucho, su ${clase.caracteristicaFusiones} − 10.`
+                    ? `La tabla${clase.nivelTabla !== clase.nivel ? ` de nivel ${clase.nivelTabla}` : ''} da ${clase.fusionesTabla}; como mucho, su ${clase.caracteristicaFusiones} − 10.`
                     : null,
             },
             {
                 etiqueta: `${prefijo(clase.nombre)}Nivel de moldeador · CD`,
                 valor: `${clase.nivelMoldeador} · ${clase.cd ? `${clase.cd.base} + esencia invertida` : '—'}`,
-                detalle: clase.nivelMoldeadorChakras
-                    .map((n) => `${n.nivelMoldeador} en el crisol vinculado a ${n.chakra.nombre}`).join(', ') || null,
+                detalle: [
+                    ...clase.nivelMoldeadorChakras.map((n) => `${n.nivelMoldeador} en el crisol vinculado a ${n.chakra.nombre}`),
+                    ...(clase.aumentos ?? []).map((au) => `${au.tipo.nombre.toLowerCase()} (${au.clase.nombre} ${au.nivel})`),
+                ].join(', ') || null,
                 ayuda: clase.cd ? `10 + ${clase.cd.caracteristica} (${textoConSigno(clase.cd.modificador)}) + la esencia del crisol.` : null,
             },
         ]),
+        ...((incarnum.chakrasDeClases ?? []).length > 0 ? [{
+            etiqueta: 'Chakras que abren sus clases',
+            valor: unirLista([...new Set(incarnum.chakrasDeClases.map((d) => d.chakra.nombre))], 'y'),
+            detalle: [...new Set(incarnum.chakrasDeClases.map((d) => d.clase.nombre))].join(', '),
+            ayuda: 'Para los crisoles de todas sus clases moldeadoras, con los vínculos de cada una.',
+        }] : []),
         ...(incarnum.puntosGolpe.length > 0 ? [{
             etiqueta: 'Puntos de golpe del incarnum',
             valor: incarnum.puntosGolpe.reduce((suma, p) => suma + p.valor, 0),
@@ -376,6 +384,7 @@ function celdasChakras(incarnum: PersonajeIncarnum, clases: ClaseConMoldeado[], 
             porAbrir.set(chakra.Id, variasMoldeadoras ? `${clase.nombre} ${chakra.Nivel}` : `nivel ${chakra.Nivel}`);
     }));
     incarnum.clases.forEach((clase) => clase.chakrasAbiertos.forEach(anadir));
+    (incarnum.chakrasDeClases ?? []).forEach((d) => anadir(d.chakra));
     incarnum.chakrasDeDotes.forEach((d) => anadir(d.chakra));
     const fusiones = incarnum.formacion?.fusiones ?? [];
     fusiones.forEach((f) => {

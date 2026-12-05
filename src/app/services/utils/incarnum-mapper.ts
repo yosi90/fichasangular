@@ -5,6 +5,7 @@ import {
     ClaseHabilidadPorAlineamiento,
     ClaseMoldeado,
     ClaseMoldeadoCapacidad,
+    ClaseMoldeadoChakra,
     DoteIncarnum,
     EsenciaRasgo,
     Fusion,
@@ -15,6 +16,7 @@ import {
     PersonajeIncarnumRef,
     SustitucionMoldeado,
 } from 'src/app/interfaces/incarnum';
+import { PersonajeProgresionMoldeadorDto } from 'src/app/interfaces/personajes-api';
 import { normalizeManualApi } from './manual-mapper';
 import { idNombre, idNombres, toArray, toBoolean, toInt, toNullableText, toNumberOrNull, toText } from './normalizacion';
 
@@ -125,6 +127,15 @@ function normalizarMoldeadoCabecera(raw: any): MoldeadoCabecera {
     };
 }
 
+/**
+ * Unos chakras con el nivel desde el que se abren: los de `Moldeado.Chakras` y los que una clase abre para todas sus clases
+ * moldeadoras (`Clase.Chakras_abiertos`; sin el campo, la caché de antes de la versión 36, ninguno).
+ */
+export function normalizarChakrasConNivel(raw: any): ClaseMoldeadoChakra[] {
+    return toArray(raw).map((chakra: any) => ({ ...normalizarNombreTraducible(chakra), Nivel: toInt(chakra?.Nivel) }))
+        .filter((chakra) => chakra.Id > 0);
+}
+
 /** `Moldeado` de una clase, o `null` si no moldea fusiones. */
 export function normalizarClaseMoldeado(raw: any): ClaseMoldeado | null {
     if (!raw || typeof raw !== 'object')
@@ -137,8 +148,7 @@ export function normalizarClaseMoldeado(raw: any): ClaseMoldeado | null {
             Esencia: toInt(nivel?.Esencia),
             Vinculos: toInt(nivel?.Vinculos),
         })).filter((nivel) => nivel.Nivel > 0).sort((a, b) => a.Nivel - b.Nivel),
-        Chakras: toArray(raw?.Chakras).map((chakra: any) => ({ ...normalizarNombreTraducible(chakra), Nivel: toInt(chakra?.Nivel) }))
-            .filter((chakra) => chakra.Id > 0),
+        Chakras: normalizarChakrasConNivel(raw?.Chakras),
         Capacidad: filasBonificadorChakra(raw?.Capacidad),
         Nivel_moldeador_chakras: filasBonificadorChakra(raw?.Nivel_moldeador_chakras)
             .filter((fila): fila is ClaseMoldeado['Nivel_moldeador_chakras'][number] => !!fila.Chakra),
@@ -246,6 +256,22 @@ function idNombreFicha(raw: any): { id: number; nombre: string; } {
     return { id: toInt(raw?.id), nombre: toText(raw?.nombre).trim() };
 }
 
+/**
+ * `progresionMoldeador` de la ficha o del alta: sus selecciones con los ids como enteros, sin las incompletas (sin el campo,
+ * ninguna).
+ */
+export function normalizarProgresionMoldeador(raw: any): PersonajeProgresionMoldeadorDto {
+    return {
+        selecciones: toArray(raw?.selecciones)
+            .map((s: any) => ({
+                idClaseAplicada: toInt(s?.idClaseAplicada),
+                nivelClaseAplicado: toInt(s?.nivelClaseAplicado),
+                idClaseObjetivo: toInt(s?.idClaseObjetivo),
+            }))
+            .filter((s) => s.idClaseAplicada > 0 && s.nivelClaseAplicado > 0 && s.idClaseObjetivo > 0),
+    };
+}
+
 /** `incarnum` de la ficha de la API (`PersonajeIncarnum`), o `null` si el personaje no tiene nada de incarnum. */
 export function normalizarPersonajeIncarnum(raw: any): PersonajeIncarnum | null {
     if (!raw || typeof raw !== 'object')
@@ -288,6 +314,8 @@ export function normalizarPersonajeIncarnum(raw: any): PersonajeIncarnum | null 
             id: toInt(c?.id),
             nombre: toText(c?.nombre).trim(),
             nivel: toInt(c?.nivel),
+            // Sin el campo (una ficha de antes de la subtanda C), su nivel.
+            nivelTabla: toInt(c?.nivelTabla ?? c?.nivel),
             nivelMoldeador: toInt(c?.nivelMoldeador),
             nivelMoldeadorChakras: toArray(c?.nivelMoldeadorChakras)
                 .map((n: any) => ({ chakra: refFicha(n?.chakra), nivelMoldeador: toInt(n?.nivelMoldeador) })),
@@ -306,8 +334,17 @@ export function normalizarPersonajeIncarnum(raw: any): PersonajeIncarnum | null 
                 ? idNombreFicha(c.lista)
                 : { id: toInt(c?.id), nombre: toText(c?.nombre).trim() },
             chakrasDobleVinculo: toArray(c?.chakrasDobleVinculo).map(refFicha).filter((ch) => ch.id > 0),
+            aumentos: toArray(c?.aumentos).map((a: any) => ({
+                clase: idNombreFicha(a?.clase),
+                nivel: toInt(a?.nivel),
+                tipo: idNombreFicha(a?.tipo),
+                subeTabla: toBoolean(a?.subeTabla),
+                fusionesExtra: toInt(a?.fusionesExtra),
+                vinculosExtra: toInt(a?.vinculosExtra),
+            })),
         })),
         chakrasDeDotes: toArray(raw?.chakrasDeDotes).map((d: any) => ({ chakra: refFicha(d?.chakra), dote: idNombreFicha(d?.dote) })),
+        chakrasDeClases: toArray(raw?.chakrasDeClases).map((d: any) => ({ chakra: refFicha(d?.chakra), clase: idNombreFicha(d?.clase) })),
         chakrasDobles: toArray(raw?.chakrasDobles).map((d: any) => ({
             chakra: refFicha(d?.chakra), dote: idNombreFicha(d?.dote), fusiones: Math.max(1, toInt(d?.fusiones, 1)),
         })),

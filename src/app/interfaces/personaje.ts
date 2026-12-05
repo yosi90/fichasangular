@@ -25,6 +25,7 @@ import {
     PersonajeModificadorEquipoDto,
     PersonajeParteDto,
     PersonajeProgresionLanzadorDto,
+    PersonajeProgresionMoldeadorDto,
     PersonajePuntosPoderDto,
     PersonajeSalvacionesDto,
     PersonajeTamanoDto,
@@ -186,6 +187,8 @@ export interface Personaje extends PersonajeSimple {
     Id_region?: number;
     Region?: { Id: number; Nombre: string; } | null;
     ProgresionLanzador?: PersonajeProgresionLanzadorDto;
+    /** Los aumentos de clase moldeadora elegidos (`progresionMoldeador` de la ficha y del alta). */
+    ProgresionMoldeador?: PersonajeProgresionMoldeadorDto;
     Niveles_lanzador?: PersonajeNivelLanzadorResumen[];
     /**
      * Solo en la creación: el orden en que se tomaron sus niveles de clase (`aplicarSiguienteNivelClase`), para mandarlo

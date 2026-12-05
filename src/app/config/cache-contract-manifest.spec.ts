@@ -34,9 +34,9 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
         expect([version('familiares'), version('companeros'), version('familiares_progresion')]).toEqual([18, 18, 3]);
     });
 
-    it('lleva las versiones de clases (la esencia propia por nivel, tanda 4 de Magic of Incarnum) y dotes (la tanda 3), las del backend', () => {
+    it('lleva las versiones de clases (los aumentos de clase moldeadora, subtanda C de incarnum) y dotes (la tanda 3), las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('clases'), version('dotes')]).toEqual([35, 21]);
+        expect([version('clases'), version('dotes')]).toEqual([36, 21]);
     });
 
     it('lleva las versiones de razas (las habilidades sin entrenar de sus rasgos) y monstruos (la raza de PNJ), las del backend', () => {

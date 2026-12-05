@@ -384,11 +384,13 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
         avisos.push('No se sabe qué eligió en ese nivel: se quita lo de la Guía del DM (el incremento de la característica más alta y los rangos de las habilidades con más).');
     }
 
-    // Los aumentos de nivel de lanzador de ese nivel.
+    // Los aumentos de nivel de lanzador y de clase moldeadora de ese nivel (la API rechaza el de un nivel que ya no tiene).
+    const deEseNivel = (s: { idClaseAplicada: number; nivelClaseAplicado: number; }) =>
+        toInt(s.idClaseAplicada) === idClase && toInt(s.nivelClaseAplicado) === nivelClase;
     if (ficha.progresionLanzador?.selecciones)
-        ficha.progresionLanzador = {
-            selecciones: ficha.progresionLanzador.selecciones.filter((s) => !(toInt(s.idClaseAplicada) === idClase && toInt(s.nivelClaseAplicado) === nivelClase)),
-        };
+        ficha.progresionLanzador = { selecciones: ficha.progresionLanzador.selecciones.filter((s) => !deEseNivel(s)) };
+    if (ficha.progresionMoldeador?.selecciones)
+        ficha.progresionMoldeador = { selecciones: ficha.progresionMoldeador.selecciones.filter((s) => !deEseNivel(s)) };
 
     // El ataque base y las salvaciones de clase de ese nivel (las de la creación: un modificador por nivel con su origen).
     const ahora = filaConSustituciones(nivelClase);

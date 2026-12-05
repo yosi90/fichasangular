@@ -263,10 +263,25 @@ export interface PersonajeIncarnumCd {
     modificador: number;
 }
 
+/**
+ * Un aumento de clase moldeadora que eligió esta clase: la clase y el nivel que lo dan, su tipo, si sube la fila de su
+ * tabla (`subeTabla`; si no, solo el nivel de moldeador) y las fusiones y los vínculos de más.
+ */
+export interface PersonajeIncarnumAumento {
+    clase: { id: number; nombre: string; };
+    nivel: number;
+    tipo: { id: number; nombre: string; };
+    subeTabla: boolean;
+    fusionesExtra: number;
+    vinculosExtra: number;
+}
+
 export interface PersonajeIncarnumClase {
     id: number;
     nombre: string;
     nivel: number;
+    /** La fila de su tabla de moldeado: su nivel más los aumentos que la suben (los chakras siguen con `nivel`). */
+    nivelTabla: number;
     nivelMoldeador: number;
     /** El nivel de moldeador de la fusión vinculada a un chakra que lo sube (el tótem). */
     nivelMoldeadorChakras: { chakra: PersonajeIncarnumRef; nivelMoldeador: number; }[];
@@ -284,6 +299,8 @@ export interface PersonajeIncarnumClase {
     lista: { id: number; nombre: string; };
     /** Los chakras a los que una fusión suya se vincula a la vez que al que ocupa (gasta dos vínculos; el tótem desde el 11). */
     chakrasDobleVinculo: PersonajeIncarnumRef[];
+    /** Los aumentos de clase moldeadora que la eligieron (vacía si ninguno). */
+    aumentos: PersonajeIncarnumAumento[];
 }
 
 export interface PersonajeIncarnumReceptaculo {
@@ -324,6 +341,11 @@ export interface PersonajeIncarnum {
     puedeMoldear: boolean;
     clases: PersonajeIncarnumClase[];
     chakrasDeDotes: { chakra: PersonajeIncarnumRef; dote: { id: number; nombre: string; }; }[];
+    /**
+     * Los chakras que abren sus clases para los crisoles de todas sus clases moldeadoras, con los vínculos de cada una (el
+     * maestro forjador del alma de hierro); sin la excepción de quien no tiene vínculos de clase.
+     */
+    chakrasDeClases: { chakra: PersonajeIncarnumRef; clase: { id: number; nombre: string; }; }[];
     /** Los chakras que admiten más de una fusión a la vez, moldeadas y vinculadas, por una dote (Chakra doble: 2). */
     chakrasDobles: { chakra: PersonajeIncarnumRef; dote: { id: number; nombre: string; }; fusiones: number; }[];
     fusionesDeDotes: {

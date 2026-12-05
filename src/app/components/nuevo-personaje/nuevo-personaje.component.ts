@@ -61,7 +61,6 @@ import {
     AumentoCaracteristicaPendiente,
     EstadoCuposFamiliar,
     EstadoCuposCompanero,
-    ClaseAumentoLanzadorPendiente,
     ClaseDominiosPendientes,
     ClaseEspecialExtraPendiente,
     ClaseGrupoOpcionalPendiente,
@@ -82,6 +81,7 @@ import {
     StepNuevoPersonaje,
 } from 'src/app/services/nuevo-personaje.service';
 import { extrasElegiblesEspecial } from 'src/app/services/utils/aptitudes-clase';
+import { elegirAumentoClaseMoldeadora, elegirAumentosClaseLanzadora } from './aumentos-de-clase';
 import {
     construirCatalogoFamiliaresDesdeMonstruos,
     entradasDelSelectorFamiliar,
@@ -4330,29 +4330,34 @@ export class NuevoPersonajeComponent {
         await this.asegurarCatalogoConjuros();
 
         let seleccionesAumentosClaseLanzadora: SeleccionAumentosClaseLanzadora | null = null;
-        let resultado = this.nuevoPSvc.aplicarSiguienteNivelClase(
+        let seleccionAumentoClaseMoldeadora: number | null = null;
+        const aplicar = () => this.nuevoPSvc.aplicarSiguienteNivelClase(
             seleccion.clase,
             seleccionesOpcionales,
             seleccionesDominios,
             seleccion.bloqueoSoloAlineamiento,
             seleccionesAumentosClaseLanzadora,
-            seleccionesExtrasEspeciales
+            seleccionesExtrasEspeciales,
+            seleccionAumentoClaseMoldeadora
         );
+        let resultado = aplicar();
         if (!resultado.aplicado && (resultado.aumentosClaseLanzadoraPendientes ?? []).length > 0) {
-            seleccionesAumentosClaseLanzadora = await this.solicitarSeleccionesAumentosClaseLanzadora(
-                resultado.aumentosClaseLanzadoraPendientes ?? [],
-                seleccion.clase
+            seleccionesAumentosClaseLanzadora = await elegirAumentosClaseLanzadora(
+                seleccion.clase?.Nombre ?? 'Clase',
+                resultado.aumentosClaseLanzadoraPendientes ?? []
             );
             if (!seleccionesAumentosClaseLanzadora)
                 return;
-            resultado = this.nuevoPSvc.aplicarSiguienteNivelClase(
-                seleccion.clase,
-                seleccionesOpcionales,
-                seleccionesDominios,
-                seleccion.bloqueoSoloAlineamiento,
-                seleccionesAumentosClaseLanzadora,
-                seleccionesExtrasEspeciales
+            resultado = aplicar();
+        }
+        if (!resultado.aplicado && resultado.aumentoClaseMoldeadoraPendiente) {
+            seleccionAumentoClaseMoldeadora = await elegirAumentoClaseMoldeadora(
+                seleccion.clase?.Nombre ?? 'Clase',
+                resultado.aumentoClaseMoldeadoraPendiente
             );
+            if (seleccionAumentoClaseMoldeadora === null)
+                return;
+            resultado = aplicar();
         }
         if (!resultado.aplicado) {
             const razones = resultado.evaluacion?.razones?.join(' | ') || resultado.razon || 'No se pudo aplicar el nivel de clase';
@@ -6615,43 +6620,6 @@ export class NuevoPersonajeComponent {
         this.resolverSelectorClaseOpcional = null;
         if (resolver)
             resolver(resultado);
-    }
-
-    private async solicitarSeleccionesAumentosClaseLanzadora(
-        pendientes: ClaseAumentoLanzadorPendiente[],
-        clase: Clase
-    ): Promise<SeleccionAumentosClaseLanzadora | null> {
-        const selecciones: SeleccionAumentosClaseLanzadora = [];
-        for (const pendiente of (pendientes ?? [])) {
-            const opciones = pendiente.opciones ?? [];
-            if (opciones.length < 1)
-                continue;
-
-            const inputOptions: Record<string, string> = {};
-            opciones.forEach((opcion) => {
-                inputOptions[`${opcion.idClase}`] = `${opcion.nombreClase} (${opcion.tipoLanzamiento})`;
-            });
-
-            const result = await Swal.fire({
-                icon: 'question',
-                title: `${clase?.Nombre ?? 'Clase'}: aumento de lanzador`,
-                text: pendiente.descripcion || 'Selecciona la clase objetivo para aplicar el aumento de nivel de lanzador.',
-                input: 'select',
-                inputOptions,
-                inputPlaceholder: 'Selecciona una clase',
-                showCancelButton: true,
-                confirmButtonText: 'Aplicar',
-                inputValidator: (value) => value ? undefined : 'Debes elegir una clase objetivo',
-            });
-
-            if (!result.isConfirmed || !result.value)
-                return null;
-
-            const indice = Math.max(0, Number(pendiente.indice ?? 1) - 1);
-            selecciones[indice] = Number(result.value);
-        }
-
-        return selecciones;
     }
 
     getClaseFilaCss(item: ClaseListadoItem): string {
