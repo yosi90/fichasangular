@@ -81,6 +81,16 @@ export function rangosGratuitosDeRasgos(raciales: RacialDetalle[] | null | undef
     return salida;
 }
 
+/**
+ * Los ids de las habilidades del catálogo de «solo entrenada» que los rasgos del personaje dejan usar sin rangos
+ * (`Habilidades_sin_entrenar`: el Saber racial del rilkan, *Magic of Incarnum*, pág. 12). La misma regla que la ficha de
+ * la API (`soloEntrenada`, `racial_habilidades_sin_entrenar`): sale del dato, no del nombre del rasgo.
+ */
+export function habilidadesSinEntrenarDeRasgos(raciales: RacialDetalle[] | null | undefined): Set<number> {
+    return new Set((raciales ?? []).flatMap((racial) => (racial?.Habilidades_sin_entrenar ?? []).map((h) => toNumber(h?.Id)))
+        .filter((id) => id > 0));
+}
+
 /** Las habilidades con cantidad de los rasgos (los que tiene el personaje, con su progresión), una vez por rasgo. */
 export function habilidadesDeRasgos(raciales: RacialDetalle[] | null | undefined): HabilidadDeRasgo[] {
     const salida: HabilidadDeRasgo[] = [];

@@ -81,7 +81,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // `Cuenta_toque` y `Cuenta_desprevenido` de su tipo y su `Caracteristica` y `Cantidad_del_valor` (los sigilos de poder).
     // 32 con `Tope_dg` en cada bonificador (krau), `Cifra_ficha` en su `Objetivo` y `Campo_ficha` en su tipo.
     // 38 con `Solo_pnj` y `Monstruo` (`{ Id, Nombre }`): la raza de PNJ de un monstruo (fase 5, tanda 3a).
-    { key: "razas", label: "Razas", schemaVersion: 38 },
+    { key: "razas", label: "Razas", schemaVersion: 39 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 2 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).

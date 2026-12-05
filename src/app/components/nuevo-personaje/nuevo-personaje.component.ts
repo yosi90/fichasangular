@@ -4630,7 +4630,7 @@ export class NuevoPersonajeComponent {
     }
 
     esHabilidadEntrenada(habilidad: Personaje['Habilidades'][number]): boolean {
-        return !!habilidad?.Entrenada;
+        return this.nuevoPSvc.esHabilidadSoloEntrenada(habilidad);
     }
 
     tieneRangosHabilidad(habilidad: Personaje['Habilidades'][number]): boolean {

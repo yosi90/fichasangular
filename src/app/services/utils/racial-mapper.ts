@@ -1,6 +1,6 @@
 import { Conjuro } from "src/app/interfaces/conjuro";
 import { RacialBonificadorCondicional, RacialBonificadorContra, RacialCuentaComo, RacialDetalle, RacialProgresion, RacialProgresionVelocidad } from "src/app/interfaces/racial";
-import { toArray, toBoolean, toNullableText, toNumber, toNumberOrNull, idNombre, toText } from 'src/app/services/utils/normalizacion';
+import { toArray, toBoolean, toNullableText, toNumber, toNumberOrNull, idNombre, idNombres, toText } from 'src/app/services/utils/normalizacion';
 import { normalizeConjuroLegacy } from './conjuro-mapper';
 import { cifraFichaObjetivo, normalizeTipoBonificador } from './equipo-mapper';
 import { normalizarEsenciaRasgo } from './incarnum-mapper';
@@ -145,6 +145,8 @@ export function normalizeRacial(raw: any): RacialDetalle {
             Base: toArray(baseHabilidadesRaw),
             Custom: toArray(customHabilidadesRaw),
         },
+        // Las de «solo entrenada» que deja usar sin rangos (API 1.24.0, caché `razas` 39); sin id, fuera.
+        Habilidades_sin_entrenar: idNombres(pick(raw, "Habilidades_sin_entrenar")),
         Caracteristicas: toArray(caracteristicasRaw),
         Salvaciones: toArray(salvacionesRaw),
         Sortilegas: toArray(sortilegasRaw).map((item: any) => ({

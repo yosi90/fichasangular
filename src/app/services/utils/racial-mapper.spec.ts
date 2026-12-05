@@ -2,6 +2,12 @@ import { createRacialPlaceholder, normalizeRacial, normalizeRaciales } from './r
 import { normalizarCamposCreacionRaza } from './raza-mapper';
 
 describe('racial-mapper', () => {
+    it('las habilidades que deja usar sin entrenar (caché `razas` 39); sin el dato, ninguna', () => {
+        expect(normalizeRacial({ Id: 9, Nombre: 'Saber racial (rilkan)', Habilidades_sin_entrenar: [{ Id: 31, Nombre: 'Saber 1' }, { Nombre: 'Sin id' }] })
+            .Habilidades_sin_entrenar).toEqual([{ Id: 31, Nombre: 'Saber 1' }]);
+        expect(normalizeRacial({ Id: 2, Nombre: 'Visión en la oscuridad' }).Habilidades_sin_entrenar).toEqual([]);
+    });
+
     it('B8 (5): el ataque especial de la raza, solo si es verdad', () => {
         expect(normalizeRacial({ Id: 1, Nombre: 'Aliento', Ataque_especial: true }).Ataque_especial).toBeTrue();
         expect(normalizeRacial({ Id: 2, Nombre: 'Visión en la oscuridad' }).Ataque_especial).toBeUndefined();

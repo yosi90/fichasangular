@@ -47,6 +47,7 @@ import {
     camposCaDeLaRaza,
     nivelLanzadorConRasgos,
     habilidadesDeRasgos,
+    habilidadesSinEntrenarDeRasgos,
     rangosGratuitosDeRasgos,
     sinApilarRaciales,
 } from './utils/habilidades-raciales';
@@ -2991,6 +2992,16 @@ export class NuevoPersonajeService {
     }
 
     /** Puntos que cuesta un rango de la habilidad en esta sesión: 1 si es clásea y 2 si es transclásea. */
+    /**
+     * Si la habilidad solo se usa entrenada para el personaje que se crea: la marca del catálogo (`Entrenada`), salvo que
+     * uno de sus rasgos la deje usar sin rangos (`habilidadesSinEntrenarDeRasgos`: el Saber del rilkan), como la ficha.
+     */
+    esHabilidadSoloEntrenada(habilidad: Personaje['Habilidades'][number] | null | undefined): boolean {
+        if (!habilidad?.Entrenada)
+            return false;
+        return !!habilidad.Custom || !habilidadesSinEntrenarDeRasgos(this.personajeCreacion?.Raciales).has(toNumber(habilidad.Id));
+    }
+
     obtenerCosteRangoHabilidad(clave: ClaveHabilidad): number {
         const habilidad = this.habilidadDelPersonaje(clave);
         return costeRangoHabilidad(!!habilidad && this.esHabilidadClaseaParaSesion(habilidad));

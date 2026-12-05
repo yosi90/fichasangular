@@ -8,6 +8,7 @@ import {
     frasesBonificadoresDeRasgo,
     nivelLanzadorConRasgos,
     habilidadesDeRasgos,
+    habilidadesSinEntrenarDeRasgos,
     leerBonificadoresCondicionales,
     rangosGratuitosDeRasgos,
     sinApilarRaciales,
@@ -221,5 +222,12 @@ describe('habilidades-raciales', () => {
         expect(habilidadesDeRasgos([zafiro])).toEqual([]);
         const mente = racial(38, 'Aspecto dracónico (mente)', { Habilidades: { Base: [{ Id_habilidad: 6, Rangos: 2 }], Custom: [] } });
         expect(rangosGratuitosDeRasgos([mente], 14)).toEqual([]);
+    });
+
+    it('las habilidades que los rasgos dejan usar sin entrenar, de su dato (el Saber del rilkan)', () => {
+        // Magic of Incarnum, pág. 12 (`racial_habilidades_sin_entrenar` de la API, el `soloEntrenada` de la ficha).
+        const rilkan = racial(9, 'Saber racial (rilkan)', { Habilidades_sin_entrenar: [{ Id: 31, Nombre: 'Saber 1' }, { Id: 32, Nombre: 'Saber 2' }] });
+        expect([...habilidadesSinEntrenarDeRasgos([rilkan, racial(10, 'Otro')])]).toEqual([31, 32]);
+        expect(habilidadesSinEntrenarDeRasgos(null).size).toBe(0);
     });
 });
