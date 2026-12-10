@@ -1,4 +1,5 @@
 import { CreacionCabeceraComponent, CreacionCuerpoComponent, CreacionMarcoComponent, CreacionPieComponent, CreacionVistaPreviaComponent } from './creacion-marco.component';
+import { CreacionAvanceDgComponent } from './creacion-avance-dg.component';
 import { CreacionEdadComponent } from './creacion-edad.component';
 import { CreacionPersonajeComponent } from './creacion-personaje.component';
 import { CreacionTipoComponent } from './creacion-tipo.component';
@@ -23,4 +24,5 @@ export const CREACION_MARCO_COMPONENTES = [
     CreacionVistaPreviaComponent,
     CreacionTipoComponent,
     CreacionEdadComponent,
+    CreacionAvanceDgComponent,
 ];

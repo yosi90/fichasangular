@@ -1,0 +1,66 @@
+import { razaAvanzadaApi, razaConAvanceApi } from 'src/testing/raza-con-avance';
+import {
+    AVISO_AVANCE_ATAQUES_ESPECIALES, AVISO_AVANCE_VD_DOBLADO, avisosDelAvanceDg, opcionesAvanceDg, razaConAvanceDg, razaConDgs,
+} from './avance-dg';
+import { aumentosCaracteristicaPorProgresion } from './nivel-personaje';
+import { normalizeRazaApi } from './raza-mapper';
+
+describe('El avance por DG de un PNJ (fase 5, tanda 5b)', () => {
+    it('lee `Avance_dg`, `Pg_adicionales` y `Avance` de la raza; sin ellos, null y 0', () => {
+        const raza = normalizeRazaApi(razaConAvanceApi({ Pg_adicionales: 30 }));
+        expect(raza.Avance_dg?.Dgs_base).toBe(4);
+        expect(raza.Avance_dg?.Tamano_base).toEqual({ Id: 5, Nombre: 'Mediano' });
+        expect(raza.Avance_dg?.Opciones.map((o) => o.Dgs)).toEqual([5, 6, 7, 8, 9, 10, 11, 12]);
+        expect(raza.Avance_dg?.Rangos_dg[1]).toEqual({ Desde: 7, Hasta: 12, Tamano: { Id: 6, Nombre: 'Grande' } });
+        expect(raza.Pg_adicionales).toBe(30);
+        expect(raza.Avance).toBeNull();
+
+        const avanzada = normalizeRazaApi(razaAvanzadaApi(12));
+        expect(avanzada.Avance).toEqual(jasmine.objectContaining({ Dgs_base: 4, Dgs: 12, Dgs_anadidos: 8, Pasos_tamano: 1, Vd_doblado: false, Mejoras: [8, 12] }));
+        expect(avanzada.Dgs_adicionales.Cantidad).toBe(12);
+
+        const sinAvance = normalizeRazaApi(razaConAvanceApi({ Avance_dg: null, Pg_adicionales: undefined }));
+        expect(sinAvance.Avance_dg).toBeNull();
+        expect(sinAvance.Pg_adicionales).toBe(0);
+    });
+
+    it('las opciones del selector: sus DG sin avanzar y después cada una, «12 DG» con «Grande · VD 7»', () => {
+        const opciones = opcionesAvanceDg(normalizeRazaApi(razaConAvanceApi()).Avance_dg);
+        expect(opciones.length).toBe(9);
+        expect(opciones[0]).toEqual({ dgs: 4, nombre: '4 DG', pie: 'Mediano · VD 4', etiqueta: '4 DG · Mediano · VD 4' });
+        expect(opciones[8]).toEqual({ dgs: 12, nombre: '12 DG', pie: 'Grande · VD 7', etiqueta: '12 DG · Grande · VD 7' });
+        expect(opcionesAvanceDg(null)).toEqual([]);
+    });
+
+    it('solo un PNJ, con `Avance_dg`, sin edades ni base de una mutada', () => {
+        const raza = normalizeRazaApi(razaConAvanceApi());
+        expect(razaConAvanceDg(raza, true)).toBeTrue();
+        expect(razaConAvanceDg(raza, false)).toBeFalse();
+        expect(razaConAvanceDg(raza, true, true)).toBeFalse();
+        expect(razaConAvanceDg(normalizeRazaApi(razaConAvanceApi({ Avance_dg: null })), true)).toBeFalse();
+    });
+
+    it('los avisos de lo que no se calcula: con DG añadidos, el de los ataques especiales y, si dobla su VD, el del VD', () => {
+        const avance = normalizeRazaApi(razaAvanzadaApi(12)).Avance!;
+        expect(avisosDelAvanceDg(avance)).toEqual([AVISO_AVANCE_ATAQUES_ESPECIALES]);
+        expect(avisosDelAvanceDg({ ...avance, Vd_doblado: true })).toEqual([AVISO_AVANCE_ATAQUES_ESPECIALES, AVISO_AVANCE_VD_DOBLADO]);
+        expect(avisosDelAvanceDg({ ...avance, Dgs_anadidos: 0 })).toEqual([]);
+        expect(AVISO_AVANCE_ATAQUES_ESPECIALES).toBe('Revisa los ataques especiales que dependen del tamaño o de los DG (MM, pág. 291).');
+        expect(AVISO_AVANCE_VD_DOBLADO).toBe('Ha doblado su VD: revisa su ataque, sus salvaciones y sus CD (MM, pág. 294).');
+    });
+
+    it('«Gárgola (12 DG)» con DG añadidos; si no, su nombre', () => {
+        expect(razaConDgs('Gárgola', normalizeRazaApi(razaAvanzadaApi(12)).Avance)).toBe('Gárgola (12 DG)');
+        expect(razaConDgs('Gárgola', null)).toBe('Gárgola');
+    });
+
+    it('los aumentos de característica cuentan los ya alcanzados desde los DG de la raza sin avanzar (MM, pág. 291)', () => {
+        const partes = { nivelesClase: 0, dgsRaza: 12, dgsPlantillas: 0, ajusteRaza: 5, ajustePlantillas: 0, ajusteSubtipos: 0 };
+        // Sin avance, los 12 DG de la raza ya traen sus 3 incrementos.
+        expect(aumentosCaracteristicaPorProgresion(partes)).toBe(0);
+        // La gárgola de 4 DG avanzada a 12: los de los 8 y los 12 DG.
+        expect(aumentosCaracteristicaPorProgresion({ ...partes, dgsRazaBase: 4 })).toBe(2);
+        expect(aumentosCaracteristicaPorProgresion({ ...partes, dgsRaza: 7, dgsRazaBase: 4 })).toBe(0);
+        expect(aumentosCaracteristicaPorProgresion({ ...partes, dgsRaza: 7, dgsRazaBase: 4, nivelesClase: 1 })).toBe(1);
+    });
+});
