@@ -1,11 +1,21 @@
+import type { RangoAvanceDg } from 'src/app/interfaces/monstruo';
 import { AvanceDgRaza, AvanceRaza, Raza } from 'src/app/interfaces/raza';
 import { textoVd } from 'src/app/services/utils/tipo-personaje';
-import { toInt } from 'src/app/services/utils/normalizacion';
+import { idNombre, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 
 /**
  * El avance por DG de un PNJ en la creación (fase 5, tanda 5b; *Manual de monstruos*, págs. 290-294). La regla la aplica
  * la API (`GET /razas/{id}/avance-dg/{dgs}`, `utils/avance_dg.py`): aquí solo lo que se pinta y cuándo se ofrece.
  */
+
+/** Los rangos de DG de un avance (`Rangos_dg` del monstruo y de `Raza.Avance_dg`), con su tamaño (sin él, `{ Id: 0, Nombre: '' }`). */
+export function leerRangosDg(raw: unknown): RangoAvanceDg[] {
+    return toArray(raw).map((rango: any) => ({
+        Desde: toNumber(rango?.Desde),
+        Hasta: toNumber(rango?.Hasta),
+        Tamano: idNombre(rango?.Tamano, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
+    }));
+}
 
 /** Una opción del selector «DG raciales»: «12 DG» y, debajo, «Grande · VD 7». */
 export interface OpcionAvanceDgPintada {

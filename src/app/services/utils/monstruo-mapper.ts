@@ -57,6 +57,7 @@ import { normalizarNombreTraducible, nombreTraducibleONulo } from 'src/app/servi
 import { normalizeConjuroLegacy } from './conjuro-mapper';
 import { normalizeManualLegacy } from './manual-mapper';
 import { leerArmasNaturales } from './armas-naturales';
+import { leerRangosDg } from './avance-dg';
 
 function normalizeDepth(depth: number): number {
     const parsed = Number(depth);
@@ -594,11 +595,7 @@ function leerAvance(raw: any): MonstruoAvance {
     const segun = raw?.Segun_clase;
     return {
         Segun_clase: segun === null || segun === undefined ? null : toBoolean(segun),
-        Rangos_dg: toArray(raw?.Rangos_dg).map((rango: any) => ({
-            Desde: toNumber(rango?.Desde),
-            Hasta: toNumber(rango?.Hasta),
-            Tamano: idNombre(rango?.Tamano, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
-        })),
+        Rangos_dg: leerRangosDg(raw?.Rangos_dg),
     };
 }
 

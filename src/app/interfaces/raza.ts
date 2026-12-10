@@ -7,6 +7,7 @@ import { Id_nombre } from "./genericas";
 import { ArmaNatural } from "./arma-natural";
 import { IdiomaDetalle } from "./idioma";
 import { ManualReferencia } from "./manual";
+import type { RangoAvanceDg } from "./monstruo";
 import { Maniobrabilidad } from "./maniobrabilidad";
 import type { CosteAlAdquirir } from "./plantilla";
 import { RacialDetalle } from "./racial";
@@ -179,7 +180,7 @@ export interface AvanceDgRaza {
     Dgs_base: number;
     Tamano_base: Id_nombre | null;
     Vd_base: number | null;
-    Rangos_dg: { Desde: number; Hasta: number; Tamano: Id_nombre | null; }[];
+    Rangos_dg: RangoAvanceDg[];
     Opciones: OpcionAvanceDg[];
 }
 
