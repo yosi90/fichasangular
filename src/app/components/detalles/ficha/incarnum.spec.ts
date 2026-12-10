@@ -25,7 +25,8 @@ describe('ficha/incarnum', () => {
 
     it('los datos del moldeado de una clase salen de su `Moldeado`', () => {
         const datos = datosVisibles(datosMoldeadoClase(moldeado));
-        expect(datos.map((d) => d.etiqueta)).toEqual(['Nivel de moldeador', 'CD de sus crisoles', 'Crisoles a la vez', 'Lista según el alineamiento']);
+        expect(datos.map((d) => d.etiqueta)).toEqual(['Nivel de moldeador', 'CD de sus crisoles', 'Crisoles a la vez, como mucho', 'Lista según el alineamiento']);
+        expect(datos[2].valor).toBe('Su Constitución − 10');
         expect(datos[0].valor).toBe('Su nivel de clase');
         expect(datos[1].valor).toBe('10 + mod. de Sabiduría + esencia invertida');
         const nacido = datosVisibles(datosMoldeadoClase({ ...moldeado, Divisor_nivel_moldeador: 2, Caracteristica_cd: null }));

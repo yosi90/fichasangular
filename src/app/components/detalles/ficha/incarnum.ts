@@ -79,11 +79,7 @@ export function datosMoldeadoClase(moldeado: ClaseMoldeado | null | undefined, a
         },
         { etiqueta: 'Nivel de moldeador', valor: textoNivelEntre('su nivel de clase', moldeado.Divisor_nivel_moldeador) },
         { etiqueta: 'CD de sus crisoles', valor: textoCdFusiones(moldeado.Caracteristica_cd) },
-        {
-            etiqueta: 'Crisoles a la vez',
-            valor: fusiones ? `Las de la tabla, como mucho ${fusiones} − 10` : null,
-            ayuda: fusiones ? `El menor entre la tabla y la puntuación de ${fusiones} − 10.` : null,
-        },
+        datoTopeDeCrisoles(fusiones),
         {
             etiqueta: 'Nivel de moldeador por chakra',
             valor: (moldeado.Nivel_moldeador_chakras ?? [])
@@ -132,6 +128,18 @@ function textoChakrasRacial(fila: RacialMoldeadoFila): string {
 }
 
 /**
+ * El tope de los crisoles a la vez de una clase o un racial que moldea: «Crisoles a la vez, como mucho · Su Constitución − 10»
+ * (T1b del lienzo de Companion 1.4.0; la tabla ya da la cifra de cada nivel o edad). Sin característica, nada.
+ */
+function datoTopeDeCrisoles(caracteristica: string | undefined): DatoFicha {
+    return {
+        etiqueta: 'Crisoles a la vez, como mucho',
+        valor: caracteristica ? `Su ${caracteristica} − 10` : null,
+        ayuda: caracteristica ? `El menor entre la cifra de la tabla y la puntuación de ${caracteristica} − 10.` : null,
+    };
+}
+
+/**
  * Los datos del moldeado de un racial que moldea como una clase (el dragón de incarnum, el gigante totémico), para su
  * lateral «Moldeado de crisoles de almas». Con una sola fila (la de todas las edades), también lo que da; con varias, eso
  * va en su tabla (`filasMoldeadoRacial`).
@@ -144,11 +152,8 @@ export function datosMoldeadoRacial(moldeado: RacialMoldeado | null | undefined)
     return [
         { etiqueta: 'Lista de crisoles', valor: moldeado.Lista.Nombre },
         { etiqueta: 'CD de sus crisoles', valor: textoCdFusiones(moldeado.Caracteristica_cd) },
-        {
-            etiqueta: 'Crisoles a la vez',
-            valor: unica ? unica.Fusiones : fusiones ? `Los de su edad, como mucho ${fusiones} − 10` : null,
-            ayuda: fusiones ? `Como mucho, la puntuación de ${fusiones} − 10.` : null,
-        },
+        ...(unica ? [{ etiqueta: 'Crisoles a la vez', valor: unica.Fusiones }] : []),
+        datoTopeDeCrisoles(fusiones),
         ...(unica ? [
             { etiqueta: 'Vínculos', valor: unica.Vinculos },
             { etiqueta: 'Esencia en la reserva', valor: unica.Esencia > 0 ? textoConSigno(unica.Esencia) : null },

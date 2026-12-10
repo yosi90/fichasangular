@@ -179,7 +179,8 @@ describe('DetallesRacialComponent', () => {
         expect(titulos()).toContain('Moldeado de crisoles de almas');
         expect(titulos()).toContain('Moldeado por edad');
         expect(texto()).toContain('Nacido del alma');
-        expect(texto()).toContain('Los de su edad, como mucho Constitución − 10');
+        expect(texto()).toContain('Su Constitución − 10');
+        expect(texto()).not.toContain('Los de su edad');
         expect(Array.from(elemento().querySelectorAll('.ficha-tabla tbody tr')).map((tr) => (tr as HTMLTableRowElement).cells[0].textContent?.trim()))
             .toEqual(['Joven adulto', 'Adulto']);
 
@@ -189,6 +190,8 @@ describe('DetallesRacialComponent', () => {
         expect(texto()).toContain('Tótem (+1 de capacidad)');
         expect(texto()).toContain('Sus DG raciales');
         expect(texto()).toContain('La de su nivel');
+        // El gigante totémico: su cifra y, aparte, el tope (T1b).
+        expect(texto()).toContain('Su Constitución − 10');
     });
 
     it('no pinta las listas vacías ni la descripción nula', () => {
