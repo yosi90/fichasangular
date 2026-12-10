@@ -235,11 +235,8 @@ export interface RacialMoldeadoFila {
  * `Moldeado` de un racial que moldea crisoles como una clase (el dragón de incarnum, el gigante totémico; API 1.30.0):
  * de la lista de una clase, con una fila por categoría de edad o una para todas.
  */
-export interface RacialMoldeado {
+export interface RacialMoldeado extends Omit<MoldeadoCabecera, 'Divisor_nivel_moldeador'> {
     Lista: { Id: number; Nombre: string; };
-    Caracteristica_cd: { Id: number; Nombre: string; } | null;
-    Caracteristica_fusiones: { Id: number; Nombre: string; } | null;
-    Limitado_por_alineamiento: boolean;
     Filas: RacialMoldeadoFila[];
 }
 

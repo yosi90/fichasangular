@@ -44,7 +44,7 @@ export function normalizarNombreTraducible(raw: any): NombreTraducible {
     };
 }
 
-function nombreTraducibleONulo(raw: any): NombreTraducible | null {
+export function nombreTraducibleONulo(raw: any): NombreTraducible | null {
     return raw && typeof raw === 'object' && toInt(raw?.Id) > 0 ? normalizarNombreTraducible(raw) : null;
 }
 
@@ -189,11 +189,11 @@ export function normalizarClaseMoldeado(raw: any): ClaseMoldeado | null {
 export function normalizarRacialMoldeado(raw: any): RacialMoldeado | null {
     if (!raw || typeof raw !== 'object' || toInt(raw?.Lista?.Id) <= 0)
         return null;
+    // La cabecera, la de una clase sin divisor: el nivel de moldeador sale de la fila (o de sus DG raciales).
+    const { Divisor_nivel_moldeador, ...cabecera } = normalizarMoldeadoCabecera(raw);
     return {
         Lista: idNombreOVacio(raw.Lista),
-        Caracteristica_cd: idNombre(raw?.Caracteristica_cd),
-        Caracteristica_fusiones: idNombre(raw?.Caracteristica_fusiones),
-        Limitado_por_alineamiento: toBoolean(raw?.Limitado_por_alineamiento),
+        ...cabecera,
         Filas: toArray(raw?.Filas).map((fila: any) => ({
             Categoria_edad: idNombre(fila?.Categoria_edad),
             Fusiones: toInt(fila?.Fusiones),

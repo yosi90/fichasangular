@@ -53,7 +53,7 @@ import { toDoteContextualArray } from "./dote-mapper";
 import { normalizeMovimientos } from "./movimientos-mapper";
 import { normalizeRacial } from "./racial-mapper";
 import { idNombre, toArray, toBoolean, toInt, toIntOrNull, toNumber, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
-import { normalizarNombreTraducible } from 'src/app/services/utils/incarnum-mapper';
+import { normalizarNombreTraducible, nombreTraducibleONulo } from 'src/app/services/utils/incarnum-mapper';
 import { normalizeConjuroLegacy } from './conjuro-mapper';
 import { normalizeManualLegacy } from './manual-mapper';
 import { leerArmasNaturales } from './armas-naturales';
@@ -381,7 +381,7 @@ function crisolesDelMonstruo(raw: unknown): Pick<MonstruoDetalle, 'Crisoles'> {
     const crisoles = toArray(raw)
         .map((c: any): MonstruoCrisol => ({
             Fusion: normalizarNombreTraducible(c?.Fusion),
-            Vinculo: c?.Vinculo && toInt(c.Vinculo?.Id) > 0 ? normalizarNombreTraducible(c.Vinculo) : null,
+            Vinculo: nombreTraducibleONulo(c?.Vinculo),
             Esencia: toInt(c?.Esencia),
         }))
         .filter((c) => c.Fusion.Id > 0);
