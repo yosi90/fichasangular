@@ -37,8 +37,8 @@ export class DetallesChakraComponent {
             { etiqueta: 'Ranura que cierra al vincular', valor: valor.Ranura?.Nombre ?? null },
             { etiqueta: 'Crisoles que se moldean aquí', valor: valor.Fusiones.filter((f) => f.Ocupa).length },
             { etiqueta: 'Crisoles que se vinculan aquí', valor: valor.Fusiones.filter((f) => f.Vinculo).length },
-            // Una criatura sin Constitución no lo tiene (el del alma).
-            ...(valor.Requiere_constitucion ? [{ etiqueta: 'Sin Constitución', valor: 'No lo tiene' }] : []),
+            // Una criatura sin Constitución no lo tiene (el del alma): «Requiere Constitución · Sí», como Companion (lienzo de la 1.4.0, B2).
+            ...(valor.Requiere_constitucion ? [{ etiqueta: 'Requiere Constitución', valor: 'Sí' }] : []),
             { etiqueta: 'Nombre original', valor: nombreOriginalVisible(valor) },
         ];
         this.clases = [...valor.Clases].sort((a, b) => a.Nivel - b.Nivel || porNombre(a, b));

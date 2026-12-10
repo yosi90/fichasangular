@@ -56,6 +56,13 @@ describe('DetallesChakraComponent', () => {
         expect(titulos().some((t) => t.startsWith('Crisoles de almas ('))).toBeFalse();
     });
 
+    it('el del alma dice que requiere Constitución; los demás no lo dicen', () => {
+        expect(valor('Requiere Constitución')).toBeNull();
+        component.chakra = normalizarChakraDetalle(chakraApi({ Requiere_constitucion: true }));
+        fixture.detectChanges();
+        expect(valor('Requiere Constitución')).toBe('Sí');
+    });
+
     it('enseña el lápiz «Modificar» solo con el permiso de clases y si alguien lo escucha (el de clases)', () => {
         const abiertas: unknown[] = [];
         component.modificar.subscribe((entrada) => abiertas.push(entrada));
