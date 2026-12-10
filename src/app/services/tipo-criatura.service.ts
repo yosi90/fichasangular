@@ -5,7 +5,7 @@ import { Database, Unsubscribe, onValue, ref } from '@angular/fire/database';
 import { Observable, map } from "rxjs";
 import { environment } from "src/environments/environment";
 import { ClaseProgressionCatalogItem } from "../interfaces/clase";
-import { TipoCriatura, TipoCriaturaCuerpo, TipoCriaturaEditable } from "../interfaces/tipo_criatura";
+import { TipoCriatura, TipoCriaturaCuerpo, TipoCriaturaEditable, TipoPgPorTamano } from "../interfaces/tipo_criatura";
 import { normalizarProgresion } from "./clase.service";
 import { EscrituraDeCatalogo, guardarEnCatalogo } from "./escritura-de-catalogo";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
@@ -54,8 +54,18 @@ function tipoCriaturaDesdeRtdb(nodo: any, id: number): TipoCriatura {
         Id_alineamiento: nodo.child('Id_alineamiento').val(),
         Rasgos: nodo.child('Rasgos').val(),
         Habilidades_caracteristica: normalizarHabilidadesCaracteristica(nodo.child('Habilidades_caracteristica').val()),
+        Dg_por_vd_avance: toInt(nodo.child('Dg_por_vd_avance').val()) || null,
+        Pg_por_tamano: normalizarPgPorTamano(nodo.child('Pg_por_tamano').val()),
         Oficial: nodo.child('Oficial').val(),
     };
+}
+
+/** `Pg_por_tamano` de la caché (lista o, en la RTDB, objeto por índice): los que tienen PG, en su orden. */
+export function normalizarPgPorTamano(raw: any): TipoPgPorTamano[] {
+    const filas = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? Object.values(raw) : [];
+    return filas
+        .map((f: any) => ({ Id_tamano: toInt(f?.Id_tamano), Tamano: toText(f?.Tamano), Pg: toInt(f?.Pg) }))
+        .filter((f) => f.Pg > 0 && f.Tamano.length > 0);
 }
 
 /**

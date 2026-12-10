@@ -41,7 +41,21 @@ export interface TipoCriatura {
      * Manual de monstruos, pág. 317). `[]` o sin el campo (una caché anterior a la versión 4): ninguna.
      */
     Habilidades_caracteristica?: TipoHabilidadCaracteristica[];
+    /**
+     * Cuántos DG añadidos dan +1 al VD al avanzar a un monstruo de este tipo por DG (*Manual de monstruos*, tabla 4-4,
+     * pág. 293; API 1.33.0, caché `TiposCriatura` 6). `null` o sin el campo: sin dato.
+     */
+    Dg_por_vd_avance?: number | null;
+    /** Los PG adicionales del tipo por su tamaño (el constructo, *Manual de monstruos*, pág. 315; API 1.33.0). `[]`: ninguno. */
+    Pg_por_tamano?: TipoPgPorTamano[];
     Oficial: boolean;
+}
+
+/** Los PG adicionales de un tipo a un tamaño (`Pg_por_tamano`): el constructo Grande, 30. */
+export interface TipoPgPorTamano {
+    Id_tamano: number;
+    Tamano: string;
+    Pg: number;
 }
 
 /** Una habilidad a la que el tipo de criatura cambia la característica (`TipoHabilidadCaracteristica` del contrato). */

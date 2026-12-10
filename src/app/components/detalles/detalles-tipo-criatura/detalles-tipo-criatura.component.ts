@@ -56,6 +56,16 @@ export class DetallesTipoCriaturaComponent {
                 etiqueta: 'Inteligencia máxima',
                 valor: value && toNumber(value.Limite_inteligencia) >= 0 ? toNumber(value.Limite_inteligencia) : null,
             },
+            // Al avanzar a un monstruo por DG (Manual de monstruos, págs. 290-294): la tabla 4-4 y los PG del constructo.
+            {
+                etiqueta: 'DG añadidos por cada +1 al VD',
+                valor: toNumber(value?.Dg_por_vd_avance) > 0 ? toNumber(value?.Dg_por_vd_avance) : null,
+                detalle: 'al avanzarlo por DG',
+            },
+            {
+                etiqueta: 'PG adicionales por tamaño',
+                valor: (value?.Pg_por_tamano ?? []).map((f) => `${f.Tamano} ${f.Pg}`).join(' · ') || null,
+            },
         ];
         this.naturaleza = value ? [
             { etiqueta: 'Necesita comer', valor: !!value.Come },

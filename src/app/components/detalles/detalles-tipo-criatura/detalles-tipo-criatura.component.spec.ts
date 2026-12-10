@@ -6,6 +6,7 @@ import { TextoManualComponent } from 'src/app/components/shared/texto-manual/tex
 import { TipoCriatura } from 'src/app/interfaces/tipo_criatura';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { DetallesTipoCriaturaComponent } from './detalles-tipo-criatura.component';
+import { normalizarPgPorTamano } from 'src/app/services/tipo-criatura.service';
 import { lectorFicha, limpio } from 'src/testing/ficha-detalle';
 
 const progresion = (Id: number, Nombre: string, veinte: string) => ({ Id, Nombre, Valores: [...Array(19).fill('+0'), veinte] });
@@ -101,6 +102,26 @@ describe('DetallesTipoCriaturaComponent', () => {
         ]);
     });
 
+    it('enseña los DG por cada +1 al VD (tabla 4-4) y los PG adicionales por tamaño del constructo', () => {
+        component.tipo = crearTipo({
+            Nombre: 'Constructo',
+            Dg_por_vd_avance: 4,
+            Pg_por_tamano: [{ Id_tamano: 4, Tamano: 'Pequeño', Pg: 10 }, { Id_tamano: 6, Tamano: 'Grande', Pg: 30 }],
+        });
+        fixture.detectChanges();
+
+        expect(valor('DG añadidos por cada +1 al VD')).toBe('4 al avanzarlo por DG');
+        expect(valor('PG adicionales por tamaño')).toBe('Pequeño 10 · Grande 30');
+    });
+
+    it('sin PG por tamaño ni DG por VD no salen esas filas', () => {
+        component.tipo = crearTipo({ Dg_por_vd_avance: null, Pg_por_tamano: [] });
+        fixture.detectChanges();
+
+        expect(valor('DG añadidos por cada +1 al VD')).toBeNull();
+        expect(valor('PG adicionales por tamaño')).toBeNull();
+    });
+
     it('enseña el tesoro y la Inteligencia máxima (también la 0) y no el «sin límite» (-1)', () => {
         component.tipo = crearTipo({ Tesoro: 'ninguno', Limite_inteligencia: 2 });
         fixture.detectChanges();
@@ -170,5 +191,14 @@ describe('DetallesTipoCriaturaComponent', () => {
         component.tipo = crearTipo();
         fixture.detectChanges();
         expect(Array.from(elemento().querySelectorAll('button')).some((b) => b.textContent?.includes('Modificar'))).toBeFalse();
+    });
+});
+
+describe('normalizarPgPorTamano', () => {
+    it('lee la lista de la caché, también como objeto por índice de la RTDB, y descarta las filas sin PG', () => {
+        const filas = [{ Id_tamano: 6, Tamano: 'Grande', Pg: 30 }, { Id_tamano: 5, Tamano: 'Mediano', Pg: 0 }];
+        expect(normalizarPgPorTamano(filas)).toEqual([{ Id_tamano: 6, Tamano: 'Grande', Pg: 30 }]);
+        expect(normalizarPgPorTamano({ 0: filas[0] })).toEqual([{ Id_tamano: 6, Tamano: 'Grande', Pg: 30 }]);
+        expect(normalizarPgPorTamano(null)).toEqual([]);
     });
 });
