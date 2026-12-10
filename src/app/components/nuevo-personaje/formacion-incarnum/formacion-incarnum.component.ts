@@ -18,6 +18,7 @@ import {
     fusionesALaVez,
     fusionesMoldeables,
     fusionesPorChakra,
+    idsChakrasNoDisponibles,
     validarFormacionIncarnum,
     vinculosALaVez,
     vinculosDeFusion,
@@ -247,7 +248,7 @@ export class FormacionIncarnumComponent implements OnChanges {
         const moldeada = this.formacion.fusiones.some((f) => f.idFusion === fusion.Id);
         const limites = fusionesPorChakra(this.bloque);
         const lleno = (id: number) => this.formacion.fusiones.filter((f) => f.idChakra === id).length >= (limites.get(id) ?? 1);
-        const noDisponibles = this.chakrasNoDisponibles();
+        const noDisponibles = idsChakrasNoDisponibles(this.bloque);
         const opciones = fusion.Chakras.filter((c) => c.Ocupa && !lleno(c.Id) && !noDisponibles.has(c.Id))
             .map((c) => ({ idChakra: c.Id, nombre: c.Nombre }));
         let motivo = '';
@@ -273,7 +274,7 @@ export class FormacionIncarnumComponent implements OnChanges {
 
     private construirFilasChakras(): FilaChakra[] {
         // Sin los chakras que no tiene (sin Constitución, el del alma).
-        const noDisponibles = this.chakrasNoDisponibles();
+        const noDisponibles = idsChakrasNoDisponibles(this.bloque);
         const enListas = new Set(this.listas.flatMap((l) => l.fusiones)
             .flatMap((f) => f.Chakras.filter((c) => c.Ocupa && !noDisponibles.has(c.Id)).map((c) => c.Id)));
         this.formacion.fusiones.forEach((f) => enListas.add(f.idChakra));
@@ -293,7 +294,7 @@ export class FormacionIncarnumComponent implements OnChanges {
 
     private filaChakra(chakra: { id: number; nombre: string; }, f: FormacionIncarnumFusionDto | null): FilaChakra {
         const fusion = f ? this.fusiones.find((x) => x.Id === f.idFusion) ?? null : null;
-        const noDisponibles = this.chakrasNoDisponibles();
+        const noDisponibles = idsChakrasNoDisponibles(this.bloque);
         const opciones = f && fusion ? fusion.Chakras
             .filter((c) => c.Vinculo && (c.Id === f.idChakra || !c.Ocupa) && !noDisponibles.has(c.Id))
             .map((c) => {
@@ -420,11 +421,6 @@ export class FormacionIncarnumComponent implements OnChanges {
         if (!fallo || (this.fallo && fallo.code === this.fallo.code && fallo.field === this.fallo.field))
             return null;
         return fallo;
-    }
-
-    /** Los chakras que no tiene (sin Constitución, el del alma): no se ofrecen. */
-    private chakrasNoDisponibles(): Set<number> {
-        return new Set((this.bloque?.chakrasNoDisponibles ?? []).map((ch) => ch.id));
     }
 
     private nombresChakras(): Map<number, string> {

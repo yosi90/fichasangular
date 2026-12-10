@@ -85,7 +85,8 @@ function filasPorChakra<T extends { Nivel: number; Chakra: { Id: number; } | nul
     return Array.from(porChakra.values());
 }
 
-const refDe = (item: { Id: number; Nombre: string; Nombre_original?: string | null; Traducido?: boolean; }): PersonajeIncarnumRef => ({
+/** La referencia de la ficha (`{ id, nombre, nombreOriginal, traducido }`) de un chakra o una fusión del catálogo. */
+export const refDe = (item: { Id: number; Nombre: string; Nombre_original?: string | null; Traducido?: boolean; }): PersonajeIncarnumRef => ({
     id: item.Id, nombre: item.Nombre, nombreOriginal: item.Nombre_original ?? null, traducido: !!item.Traducido,
 });
 
@@ -139,6 +140,11 @@ export function vinculosALaVez(bloque: PersonajeIncarnum): number {
  * Los chakras abiertos para vincular, sin repetir: los de sus clases, los que una clase abre para todas (`chakrasDeClases`)
  * y después los de sus dotes.
  */
+/** Los ids de los chakras que no tiene (sin Constitución, los que la piden: el del alma): no se ocupan ni se vinculan. */
+export function idsChakrasNoDisponibles(bloque: Pick<PersonajeIncarnum, 'chakrasNoDisponibles'> | null | undefined): Set<number> {
+    return new Set((bloque?.chakrasNoDisponibles ?? []).map((ch) => ch.id));
+}
+
 export function chakrasAbiertos(bloque: PersonajeIncarnum): PersonajeIncarnumRef[] {
     const vistos = new Set<number>();
     return [
@@ -905,7 +911,7 @@ export function validarFormacionIncarnum(
     // Por su clave (`claveFuenteIncarnum`): una clase y un racial que moldea pueden tener el mismo id.
     const clases = fuentesPorClave(b);
     // Sin Constitución no tiene los chakras que la piden (el del alma): no se ocupan ni se vinculan.
-    const noDisponibles = new Set((b.chakrasNoDisponibles ?? []).map((ch) => ch.id));
+    const noDisponibles = idsChakrasNoDisponibles(b);
     const deDotes = new Set(b.fusionesDeDotes.map((d) => d.fusion.id));
     // Las dotes Chakra … abierto abren su chakra: se vincula con los vínculos de la clase y, sin ninguno, con el de la dote.
     const abiertosPorDotes = new Set(b.chakrasDeDotes.map((d) => d.chakra.id));

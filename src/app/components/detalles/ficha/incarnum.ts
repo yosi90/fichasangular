@@ -4,7 +4,7 @@ import {
 } from 'src/app/interfaces/incarnum';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { mayusculaInicial } from 'src/app/services/utils/formato-registros';
-import { chakrasAbiertos, fusionesALaVez, vinculosALaVez } from 'src/app/services/utils/incarnum';
+import { chakrasAbiertos, fusionesALaVez, idsChakrasNoDisponibles, vinculosALaVez } from 'src/app/services/utils/incarnum';
 import { DatoFicha, DatoFranja, unirLista } from './ficha';
 
 /*
@@ -487,7 +487,7 @@ export function modeloIncarnumFicha(
 function celdasChakras(incarnum: PersonajeIncarnum, clases: ClaseConMoldeado[], conFormacion: boolean): CeldaChakraFicha[] {
     const orden: { id: number; nombre: string; }[] = [];
     // Sin Constitución, los chakras que la piden (el del alma) no los tiene.
-    const noDisponibles = new Set((incarnum.chakrasNoDisponibles ?? []).map((ch) => ch.id));
+    const noDisponibles = idsChakrasNoDisponibles(incarnum);
     const anadir = (ref: { id: number; nombre: string; } | null | undefined) => {
         if (ref && ref.id > 0 && !noDisponibles.has(ref.id) && !orden.some((r) => r.id === ref.id))
             orden.push({ id: ref.id, nombre: ref.nombre });

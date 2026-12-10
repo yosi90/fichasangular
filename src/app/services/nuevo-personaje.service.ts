@@ -80,7 +80,7 @@ import { ClaveHabilidad, claveDeHabilidad, claveHabilidad, clavesDeReferenciaGua
 import { CapacidadEsencia, Chakra, FormacionIncarnumDto, Fusion, PersonajeIncarnum } from '../interfaces/incarnum';
 import {
     EntradaIncarnumBorrador, aumentosMoldeadorPorClase, calcularIncarnumBorrador, capacidadExtraDeSusClases, chakrasDeSusClases, clasesObjetivoAumentoMoldeador,
-    incarnumParaPrerrequisitos,
+    incarnumParaPrerrequisitos, refDe,
 } from './utils/incarnum';
 import { normalizarEsenciaRasgo, normalizarProgresionMoldeador } from './utils/incarnum-mapper';
 import { mayusculaInicial, minusculaInicial } from './utils/formato-registros';
@@ -2440,7 +2440,7 @@ export class NuevoPersonajeService {
             // Sin Constitución (la quita su tipo), los chakras que la piden no están (el del alma).
             sinConstitucion: this.tipoQuitaLaConstitucion(pj.Tipo_criatura, pj.Subtipos ?? []) || toBoolean(pj.Constitucion_perdida),
             chakrasConConstitucion: this.catalogoChakras.filter((c) => c.Requiere_constitucion)
-                .map((c) => ({ id: c.Id, nombre: c.Nombre, nombreOriginal: c.Nombre_original ?? null, traducido: !!c.Traducido })),
+                .map(refDe),
             // La fila del moldeado racial de su categoría de edad y, sin nivel de moldeador propio, sus DG raciales.
             idCategoriaEdad: pj.CategoriaEdad?.categoria?.Id ?? null,
             dgsRaciales: Math.max(0, toInt(partes.dgsRaza)),
