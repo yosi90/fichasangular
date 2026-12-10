@@ -75,7 +75,7 @@ import { idsUnicosOrdenados, normalizarTexto, toInt } from 'src/app/services/uti
 import { conOpcionSinValor } from 'src/app/services/utils/opcion-sin-valor';
 import { familiaDeExtraDeCriatura } from 'src/app/services/utils/dote-extras-de-criatura';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
-import { armadurasQueAdmiteLaDote, doteAdmiteExtra, doteSoportaArmaduras, doteSoportaEscudos } from 'src/app/services/utils/dote-extras-soportados';
+import { doteAdmiteExtra, doteSoportaArmaduras, doteSoportaEscudos, opcionesDeExtraDeDote } from 'src/app/services/utils/dote-extras-soportados';
 
 type RepeticionKey = 'repetible' | 'repetible_distinto_extra' | 'repetible_comb';
 type ExtraFamilyKey = 'extra_arma' | 'extra_armadura' | 'extra_escuela' | 'extra_habilidad' | ExtraDeCriaturaKey;
@@ -1815,19 +1815,6 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             : idsUnicosOrdenados(ids, 0);
     }
 
-    private uniqueItemsById(items: ExtraSelectorItem[]): ExtraSelectorItem[] {
-        const map = new Map<number, string>();
-        (items ?? []).forEach((item) => {
-            const id = toInt(item?.id, 0);
-            const nombre = `${item?.nombre ?? ''}`.trim();
-            if (id > 0 && nombre.length > 0 && !map.has(id))
-                map.set(id, nombre);
-        });
-        return Array.from(map.entries())
-            .map(([id, nombre]) => ({ id, nombre }))
-            .sort((a, b) => compararTexto(a.nombre, b.nombre));
-    }
-
     private armaduraCoincideConSubtiposActivos(item: ArmaduraSelectorItem | null | undefined): boolean {
         if (!item)
             return false;
@@ -1856,60 +1843,21 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         return idsUnicosOrdenados(ids, 0).filter((id) => this.armaduraSeleccionablePorSubtipo(id));
     }
 
-    private getOpcionesArmaduraParaDote(dote: Dote): ExtraSelectorItem[] {
-        const directos = (dote?.Extras_disponibles?.Armaduras ?? [])
-            .map((item) => ({
-                id: toInt(item?.Id, 0),
-                nombre: `${item?.Nombre ?? ''}`.trim(),
-                esEscudo: !!item?.Es_escudo,
-            }))
-            .filter((item) => item.id > 0 && item.nombre.length > 0);
-
-        const base = directos.length > 0
-            ? directos
-            : this.armadurasCatalogo;
-
-        return armadurasQueAdmiteLaDote(dote, base, (item) => item.esEscudo === true);
-    }
-
+    /**
+     * Los extras con los que se pide una dote como prerrequisito: los que lista o, si se elige de todo su catálogo, los de
+     * ese catálogo (`opcionesDeExtraDeDote`, la misma regla que la creación y el editor de clases). Sin el chakra ni la
+     * fusión: este formulario no los ofrece (`doteCatalogoPermiteExtra`).
+     */
     private resolverOpcionesExtraDote(dote: Dote): ExtraSelectorItem[] {
-        const directosArmas = this.uniqueItemsById(
-            (dote?.Extras_disponibles?.Armas ?? [])
-                .map((item) => ({ id: toInt((item as any)?.Id, 0), nombre: `${(item as any)?.Nombre ?? ''}`.trim() }))
-        );
-        const directosEscuelas = this.uniqueItemsById(
-            (dote?.Extras_disponibles?.Escuelas ?? [])
-                .map((item) => ({ id: toInt((item as any)?.Id, 0), nombre: `${(item as any)?.Nombre ?? ''}`.trim() }))
-        );
-        const directosHabilidades = this.uniqueItemsById(
-            (dote?.Extras_disponibles?.Habilidades ?? [])
-                .map((item) => ({ id: toInt((item as any)?.Id, 0), nombre: `${(item as any)?.Nombre ?? ''}`.trim() }))
-        );
-
-        // Si un tipo de extra se elige de todo el catálogo lo dice la API (`Extras_de_todo_el_catalogo`), no el nombre
-        // «Elegir» de la lista.
-        const deTodoElCatalogo = dote?.Extras_de_todo_el_catalogo;
-        if (toInt(dote?.Extras_soportados?.Extra_arma, 0) > 0)
-            return directosArmas.length > 0 && deTodoElCatalogo?.Armas !== true ? directosArmas : this.armasCatalogo;
-
-        if (doteSoportaArmaduras(dote) || doteSoportaEscudos(dote)) {
-            const directosArmadura = this.getOpcionesArmaduraParaDote(dote);
-            if (directosArmadura.length > 0 && deTodoElCatalogo?.Armaduras !== true)
-                return directosArmadura;
-            return armadurasQueAdmiteLaDote(dote, this.armadurasCatalogo, (item) => item.esEscudo === true);
-        }
-
-        if (toInt(dote?.Extras_soportados?.Extra_escuela, 0) > 0)
-            return directosEscuelas.length > 0 && deTodoElCatalogo?.Escuelas !== true ? directosEscuelas : this.escuelasCatalogo;
-
-        if (toInt(dote?.Extras_soportados?.Extra_habilidad, 0) > 0)
-            return directosHabilidades.length > 0 && deTodoElCatalogo?.Habilidades !== true ? directosHabilidades : this.habilidadesCatalogoPrerrequisito;
-
-        return [];
+        const comoOpcion = (item: ExtraSelectorItem) => ({ Id: item.id, Nombre: item.nombre });
+        const sinIncarnum = { ...dote, Extras_soportados: { ...dote?.Extras_soportados, Extra_chakra: 0, Extra_fusion: 0 } } as Dote;
+        return opcionesDeExtraDeDote(sinIncarnum, {
+            armas: this.armasCatalogo.map(comoOpcion),
+            armaduras: this.armadurasCatalogo.map((item) => ({ ...comoOpcion(item), Es_escudo: item.esEscudo })),
+            escuelas: this.escuelasCatalogo.map(comoOpcion),
+            habilidades: this.habilidadesCatalogoPrerrequisito.map(comoOpcion),
+        }).map((opcion) => ({ id: opcion.Id, nombre: opcion.Nombre }));
     }
-
-
-
 
     private esExtraFamilyKey(value: any): value is ExtraFamilyKey {
         return this.extraFamilyKeys.includes(value as ExtraFamilyKey);

@@ -366,9 +366,24 @@ describe('NuevaDoteComponent', () => {
     it('limita a escudos los extras de una dote prerrequisito con soporte solo de escudos', async () => {
         await (component as any).asegurarCatalogo('armaduras');
 
-        expect(component.getOpcionesExtraDote(2)).toEqual([
-            { id: 302, nombre: 'Escudo pesado', esEscudo: true } as any,
-        ]);
+        expect(component.getOpcionesExtraDote(2)).toEqual([{ id: 302, nombre: 'Escudo pesado' }]);
+    });
+
+    it('los extras de una dote prerrequisito salen de opcionesDeExtraDeDote: los que lista o, de todo el catálogo, los del catálogo', async () => {
+        await (component as any).asegurarCatalogo('armas');
+        (component as any).opcionesExtraDotePorId = new Map();
+        component.dotesExistentes = [
+            ...component.dotesExistentes,
+            { Id: 3, Nombre: 'Soltura con un arma', Extras_soportados: { Extra_arma: 1 },
+              Extras_disponibles: { Armas: [{ Id: 101, Nombre: 'Espada larga' }] }, Extras_de_todo_el_catalogo: { Armas: true } } as any,
+            { Id: 4, Nombre: 'Abrir chakra', Extras_soportados: { Extra_chakra: 1 },
+              Extras_disponibles: { Chakras: [{ Id: 7, Nombre: 'Corona' }] } } as any,
+        ];
+
+        expect(component.getOpcionesExtraDote(1)).toEqual([{ id: 101, nombre: 'Espada larga' }]);
+        expect(component.getOpcionesExtraDote(3)).toEqual([{ id: 201, nombre: 'Arco corto' }]);
+        // El chakra y la fusión no se ofrecen en este formulario.
+        expect(component.getOpcionesExtraDote(4)).toEqual([]);
     });
 
     it('carga tamanos desde el catalogo dedicado y no desde razas', async () => {
