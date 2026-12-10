@@ -3,6 +3,7 @@ import { PersonajeBonificadorCondicional } from 'src/app/interfaces/personaje';
 import { PersonajeParteDto } from 'src/app/interfaces/personajes-api';
 import { CampoFichaBonificador, CifraFichaObjetivo } from 'src/app/interfaces/equipo';
 import { RacialBonificadorCondicional, RacialDetalle } from 'src/app/interfaces/racial';
+import { apilarPorTipo } from 'src/app/services/utils/bonificadores-apilados';
 import { normalizarTexto, toNullableText, toNumber, idNombre } from 'src/app/services/utils/normalizacion';
 import { normalizarContraBonificador } from 'src/app/services/utils/racial-mapper';
 import { conLaCifraDelRasgo, frasesDeRasgo } from 'src/app/services/utils/racial-progresion';
@@ -162,22 +163,6 @@ export interface CamposCaDeLaRaza {
 /** Los campos de la CA de un personaje (`Armadura_natural`, `Ca_desvio`, `Ca_varios`), por la cifra que es cada uno. */
 export function camposCaDeLaRaza(pj: { Armadura_natural?: unknown; Ca_desvio?: unknown; Ca_varios?: unknown; } | null | undefined): CamposCaDeLaRaza {
     return { armadura_natural: toNumber(pj?.Armadura_natural), desvio: toNumber(pj?.Ca_desvio), varios: toNumber(pj?.Ca_varios) };
-}
-
-/**
- * Los que cuentan de unos bonificadores que van a la misma cifra (Manual del jugador, «Bonificadores»): los de un tipo
- * que apila (esquiva, sin tipo), todos; de los demás, el mayor de cada tipo y todos los penalizadores. La regla de
- * `utils/bonificadores_apilados.py` de la API.
- */
-function apilarPorTipo(filas: readonly BonificadorDeSiempre[]): BonificadorDeSiempre[] {
-    const porTipo = new Map<number, BonificadorDeSiempre[]>();
-    filas.forEach((f) => porTipo.set(f.idTipo, [...(porTipo.get(f.idTipo) ?? []), f]));
-    return [...porTipo.values()].flatMap((grupo) => {
-        if (grupo[0].apila)
-            return grupo;
-        const mayor = grupo.filter((f) => f.valor > 0).reduce<BonificadorDeSiempre | null>((m, f) => (!m || f.valor > m.valor ? f : m), null);
-        return [...(mayor ? [mayor] : []), ...grupo.filter((f) => f.valor < 0)];
-    });
 }
 
 /** Los bonificadores de siempre de los rasgos (una vez por rasgo) que cumplen `filtro`, con su tipo. */

@@ -11506,7 +11506,7 @@ export class NuevoPersonajeService {
      * `porAptitudLaMayor` con los niveles que cuentan como de otra clase (`Niveles_como_clase`): quien tiene una aptitud
      * que los suma (el discípulo del ojo) cuenta los niveles de las clases que se la dan como niveles de esa clase para su
      * aptitud (el movimiento rápido del monje), con la cifra de la tabla de esa clase al nivel conjunto; si no la tiene, la
-     * gana con esa cifra (`propia: false`). Sin `aunSinNiveles`, solo si ya tiene niveles de esa clase.
+     * gana con esa cifra (`propia: false`). Sin `Aun_sin_niveles`, solo si ya tiene niveles de esa clase.
      */
     private conNivelesComoClase(
         cifra: (especialNivel: ClaseEspecialNivel, extra: string | null | undefined) => number,
@@ -11518,13 +11518,13 @@ export class NuevoPersonajeService {
         this.clasesDelDesglose().forEach(({ id, nivel }) => niveles.set(id, (niveles.get(id) ?? 0) + nivel));
         const sumados = new Map<string, { idClase: number; idEspecial: number; deMas: number; }>();
         porId.forEach(({ especialNivel }, id) => nivelesComoClaseEspecialNivel(especialNivel).forEach((regla) => {
-            if (!regla.aunSinNiveles && (niveles.get(regla.idClase) ?? 0) <= 0)
+            if (!regla.Aun_sin_niveles && (niveles.get(regla.Clase.Id) ?? 0) <= 0)
                 return;
             const deMas = clasesQueDanLaAptitud(this.catalogoClases, id)
                 .reduce((total, idClase) => total + (niveles.get(idClase) ?? 0), 0);
-            const clave = `${regla.idClase}:${regla.idEspecial}`;
+            const clave = `${regla.Clase.Id}:${regla.Especial.Id}`;
             const previo = sumados.get(clave);
-            sumados.set(clave, { idClase: regla.idClase, idEspecial: regla.idEspecial, deMas: (previo?.deMas ?? 0) + deMas });
+            sumados.set(clave, { idClase: regla.Clase.Id, idEspecial: regla.Especial.Id, deMas: (previo?.deMas ?? 0) + deMas });
         }));
         sumados.forEach(({ idClase, idEspecial, deMas }) => {
             if (deMas <= 0)

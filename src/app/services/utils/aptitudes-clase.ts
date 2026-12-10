@@ -1,10 +1,11 @@
 import { ArmaNatural } from 'src/app/interfaces/arma-natural';
 import { Clase, ClaseConjuroRef, ClaseEspecialNivel, ClaseNivelConjuroRequisito } from 'src/app/interfaces/clase';
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
-import { EspecialClaseDetalle, EspecialPrerrequisitos } from 'src/app/interfaces/especial';
+import { EspecialClaseDetalle, EspecialNivelesComoClase, EspecialPrerrequisitos } from 'src/app/interfaces/especial';
 import { leerArmasNaturales } from 'src/app/services/utils/armas-naturales';
+import { apilarPorTipo } from 'src/app/services/utils/bonificadores-apilados';
 import { caracteristicaPorId } from 'src/app/services/utils/caracteristicas';
-import { primerEntero, toArray, toInt, toText } from 'src/app/services/utils/normalizacion';
+import { idNombre, primerEntero, toArray, toBoolean, toInt, toText } from 'src/app/services/utils/normalizacion';
 import { MotivosPrerrequisitos, compararActitud } from 'src/app/services/utils/prerrequisitos-evaluacion';
 import { frasePrerrequisito, grupoOpcionalPrerrequisito } from 'src/app/services/utils/prerrequisito-frase';
 
@@ -103,42 +104,36 @@ export function tipoBonificadorEspecialNivel(especialNivel: ClaseEspecialNivel |
 }
 
 /**
- * La suma de unas cifras con su tipo de bonificador, como la API (`utils/cifras_de_aptitudes.py`): las sin tipo o de un
- * tipo que se apila se suman; de las de un tipo que no se apila, la mayor (el movimiento rápido del monje y el del puño
- * sagrado, de mejora, no se suman; el del bárbaro, sin tipo, sí; Manual del jugador, págs. 305 y 307).
+ * La suma de unas cifras con su tipo de bonificador, como la API (`utils/cifras_de_aptitudes.py`), con la regla de
+ * siempre (`apilarPorTipo`): las sin tipo o de un tipo que se apila se suman; de las de un tipo que no se apila, la mayor
+ * (el movimiento rápido del monje y el del puño sagrado, de mejora, no se suman; el del bárbaro, sin tipo, sí; Manual
+ * del jugador, págs. 305 y 307), y los penalizadores, todos.
  */
 export function sumarPorTipoDeBonificador(partes: Array<{ tipo: { Id: number; Apila: boolean; } | null; valor: number; }>): number {
-    let sueltas = 0;
-    const mayorPorTipo = new Map<number, number>();
-    partes.forEach(({ tipo, valor }) => {
-        if (!tipo || tipo.Apila)
-            sueltas += valor;
-        else
-            mayorPorTipo.set(tipo.Id, Math.max(mayorPorTipo.get(tipo.Id) ?? valor, valor));
-    });
-    return sueltas + Array.from(mayorPorTipo.values()).reduce((total, valor) => total + valor, 0);
+    return apilarPorTipo(partes.map(({ tipo, valor }) => ({ idTipo: tipo?.Id ?? 0, apila: !tipo || tipo.Apila, valor })))
+        .reduce((total, parte) => total + parte.valor, 0);
 }
 
-/** Una aptitud de otra clase a la que quien tiene el especial suma los niveles de las clases que se lo dan. */
-export interface NivelesComoClase {
-    idEspecial: number;
-    idClase: number;
-    aunSinNiveles: boolean;
+/**
+ * `Niveles_como_clase` de un especial (API 1.32.0; cachés `especiales` 13 y `clases` 40), la única lectura de la web: la
+ * del detalle del especial (`especial.service.ts`) y la de los especiales de la tabla de una clase
+ * (`nivelesComoClaseEspecialNivel`). Sin la aptitud o la clase, la fila no cuenta; sin dato, ninguna.
+ */
+export function leerNivelesComoClase(raw: unknown): EspecialNivelesComoClase[] {
+    return toArray<any>(raw).flatMap((item) => {
+        const especial = idNombre(item?.Especial);
+        const clase = idNombre(item?.Clase);
+        return especial && clase ? [{ Especial: especial, Clase: clase, Aun_sin_niveles: toBoolean(item?.Aun_sin_niveles) }] : [];
+    });
 }
 
 /**
  * Las aptitudes de otra clase a las que quien tiene el especial de un nivel suma los niveles de las clases que se lo dan
  * (`Niveles_como_clase`, API 1.32.0): el discípulo del ojo, al movimiento rápido del monje, también sin niveles de monje
- * (`aunSinNiveles`); el monje tatuado, solo si ya los tiene.
+ * (`Aun_sin_niveles`); el monje tatuado, solo si ya los tiene.
  */
-export function nivelesComoClaseEspecialNivel(especialNivel: ClaseEspecialNivel | null | undefined): NivelesComoClase[] {
-    return toArray(especialDelNivel(especialNivel)?.['Niveles_como_clase'])
-        .map((item) => ({
-            idEspecial: toInt(item?.Especial?.Id),
-            idClase: toInt(item?.Clase?.Id),
-            aunSinNiveles: item?.Aun_sin_niveles === true,
-        }))
-        .filter((item) => item.idEspecial > 0 && item.idClase > 0);
+export function nivelesComoClaseEspecialNivel(especialNivel: ClaseEspecialNivel | null | undefined): EspecialNivelesComoClase[] {
+    return leerNivelesComoClase(especialDelNivel(especialNivel)?.['Niveles_como_clase']);
 }
 
 /** Los ids de las clases del catálogo que dan en su tabla el especial `idEspecial`. */
