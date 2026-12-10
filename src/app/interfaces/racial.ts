@@ -141,6 +141,8 @@ export interface RacialDetalle {
     Caracteristica_cd?: { Id: number; Nombre: string; } | null;
     /** Si esa CD cuenta todos los DG del personaje y no solo los raciales (el aliento del aspecto dracónico del corazón). */
     Cd_dg_totales?: boolean;
+    /** Lo que se suma además a esa CD: el bonificador racial de su texto (el veneno del diablillo, +2); 0 si no lleva. */
+    Cd_bonificador?: number;
     /** En una raza por edades: su cifra a esa edad («4d10»), si la edad la cambia. */
     Valor?: string | null;
     /** En una raza resuelta a una edad: la categoría en la que se ganó. */

@@ -82,9 +82,30 @@ describe('NuevaRacialComponent', () => {
         const payload = (component as any).construirPayload();
 
         expect(payload).toEqual({
-            racial: { nombre: 'Piel pétrea', oficial: true, cd_dg_totales: false },
+            racial: { nombre: 'Piel pétrea', oficial: true, cd_dg_totales: false, cd_bonificador: 0 },
             progresion: [], bonificadores_condicionales: [], cuenta_como: [],
         });
+    });
+
+    it('el bonificador de la CD: sale con la característica, va en el payload y en la frase, y se vacía al quitarla', () => {
+        component.form.patchValue({ nombre: 'Veneno (diablillo)' });
+        expect(component.muestraCdBonificador).toBeFalse();
+
+        component.form.patchValue({ id_caracteristica_cd: 3, cd_bonificador: 2 });
+        expect(component.muestraCdBonificador).toBeTrue();
+        expect((component as any).construirPayload().racial).toEqual(jasmine.objectContaining({ id_caracteristica_cd: 3, cd_bonificador: 2 }));
+
+        component.form.controls.cd_bonificador.setValue(1.5 as any);
+        expect(component.form.controls.cd_bonificador.invalid).toBeTrue();
+        component.form.controls.cd_bonificador.setValue(21);
+        expect(component.form.controls.cd_bonificador.invalid).toBeTrue();
+        component.form.controls.cd_bonificador.setValue(-1);
+        expect(component.form.controls.cd_bonificador.valid).toBeTrue();
+
+        component.form.patchValue({ id_caracteristica_cd: 0 });
+        component.alCambiarCaracteristicaCd();
+        expect(component.form.controls.cd_bonificador.value).toBe(0);
+        expect(component.muestraCdBonificador).toBeFalse();
     });
 
     it('permite alternar oficial y lo incluye en el payload', () => {

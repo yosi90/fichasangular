@@ -1,5 +1,5 @@
 import { normalizarProgresionRacial, normalizeRacial } from './racial-mapper';
-import { aplicarProgresionRacial, frasesProgresionRacial, idManiobrabilidadDelPersonaje, tieneProgresionRacial, velocidadConProgresion } from './racial-progresion';
+import { aplicarProgresionRacial, frasesProgresionRacial, idManiobrabilidadDelPersonaje, textoCdCorto, textoCdRacial, tieneProgresionRacial, velocidadConProgresion } from './racial-progresion';
 
 // Los mismos casos que la regla de la API (`tests/test_racial_progresion.py`): los aspectos de la prole de Bahamut
 // (Races of the Dragon, págs. 9-10) y del nacido del Infierno (Fiendish Codex II, pág. 78).
@@ -92,5 +92,22 @@ describe('racial-progresion: lo que crece con los DG o llega por nivel', () => {
         expect(idManiobrabilidadDelPersonaje({ Maniobrabilidad: null, Raza: raza } as any)).toBe(2);
         expect(idManiobrabilidadDelPersonaje({ Raza: { Maniobrabilidad: null } } as any)).toBe(0);
         expect(idManiobrabilidadDelPersonaje(null)).toBe(0);
+    });
+});
+
+describe('la CD de un rasgo con su bonificador (API 1.34.0)', () => {
+    const CON = { Id: 3, Nombre: 'Constitución' };
+
+    it('la frase del detalle suma el bonificador racial, con su signo', () => {
+        expect(textoCdRacial({ Caracteristica_cd: CON, Cd_bonificador: 2 })).toBe('10 + ½ de sus DG raciales + su modificador de Constitución + 2');
+        expect(textoCdRacial({ Caracteristica_cd: CON, Cd_bonificador: -1 })).toBe('10 + ½ de sus DG raciales + su modificador de Constitución − 1');
+        expect(textoCdRacial({ Caracteristica_cd: CON, Cd_bonificador: 0 })).toBe('10 + ½ de sus DG raciales + su modificador de Constitución');
+        expect(textoCdRacial({ Caracteristica_cd: null, Cd_bonificador: 2 })).toBeNull();
+    });
+
+    it('la corta de las listas: «CD por Constitución +1»; sin bonificador, como antes; sin CD, nada', () => {
+        expect(textoCdCorto({ Caracteristica_cd: CON, Cd_bonificador: 1 })).toBe('CD por Constitución +1');
+        expect(textoCdCorto({ Caracteristica_cd: CON })).toBe('CD por Constitución');
+        expect(textoCdCorto({ Caracteristica_cd: null, Cd_bonificador: 1 })).toBe('');
     });
 });

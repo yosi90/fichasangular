@@ -269,6 +269,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         id_caracteristica_cd: [0],
         /** Si esa CD cuenta todos los DG del personaje y no solo los raciales (el aliento del aspecto del corazón). */
         cd_dg_totales: [false],
+        /** Lo que se suma además a esa CD: el bonificador racial de su texto (el veneno del diablillo, +2); 0, ninguno. */
+        cd_bonificador: [0, [Validators.min(-20), Validators.max(20), Validators.pattern(/^-?\d+$/)]],
     });
 
     constructor(
@@ -416,10 +418,12 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         alternarControl(this.form.controls.cd_dg_totales);
     }
 
-    /** Al quitar la característica de la CD (lo elige quien edita), la CD deja de contar todos los DG. */
+    /** Al quitar la característica de la CD (lo elige quien edita), la CD deja de contar todos los DG y de llevar bonificador. */
     alCambiarCaracteristicaCd(): void {
-        if (toInt(this.form.controls.id_caracteristica_cd.value) <= 0)
+        if (toInt(this.form.controls.id_caracteristica_cd.value) <= 0) {
             this.form.controls.cd_dg_totales.setValue(false);
+            this.form.controls.cd_bonificador.setValue(0);
+        }
     }
 
     /** La CD como la lee el detalle del racial, o que no tiene. */
@@ -429,6 +433,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         const texto = textoCdRacial({
             Caracteristica_cd: caracteristica ? { Id: id, Nombre: caracteristica.nombre } : null,
             Cd_dg_totales: this.form.controls.cd_dg_totales.value === true,
+            Cd_bonificador: toInt(this.form.controls.cd_bonificador.value),
         });
         return texto ? `La CD: ${texto}.` : 'Sin CD: la aptitud no pide salvación.';
     }
@@ -436,6 +441,11 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     /** El chip de la CD con todos los DG sale con una característica de la CD (o si ya lo tenía, para no esconderlo). */
     get muestraCdDgTotales(): boolean {
         return toInt(this.form.controls.id_caracteristica_cd.value) > 0 || this.form.controls.cd_dg_totales.value === true;
+    }
+
+    /** El bonificador de la CD sale con una característica de la CD (o si ya lo tenía, para no esconderlo). */
+    get muestraCdBonificador(): boolean {
+        return toInt(this.form.controls.id_caracteristica_cd.value) > 0 || toInt(this.form.controls.cd_bonificador.value) !== 0;
     }
 
     filasCuentaComo(catalogo: CatalogoCuentaComo): FilaCuentaComo[] {
@@ -913,6 +923,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
             oficial: racial?.Oficial !== false,
             id_caracteristica_cd: toInt(racial?.Caracteristica_cd?.Id),
             cd_dg_totales: racial?.Cd_dg_totales === true,
+            cd_bonificador: toInt(racial?.Cd_bonificador),
         });
 
         this.progresionRows = filasDeProgresion(racial);
@@ -944,6 +955,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
                 ...(idCaracteristicaCd > 0 ? { id_caracteristica_cd: idCaracteristicaCd } : {}),
                 // Siempre: al modificar, sin él se conservaría el que había.
                 cd_dg_totales: this.form.value.cd_dg_totales === true,
+                cd_bonificador: toInt(this.form.value.cd_bonificador),
             },
         };
 
@@ -995,6 +1007,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
                     : {}),
                 ...(payload?.racial?.id_caracteristica_cd ? { id_caracteristica_cd: payload.racial.id_caracteristica_cd } : {}),
                 cd_dg_totales: payload?.racial?.cd_dg_totales === true,
+                cd_bonificador: toInt(payload?.racial?.cd_bonificador),
             },
             // En su orden: el de las filas es el de la progresión (y el de los bonificadores, el de la ficha; el del
             // «cuenta como», el que se guarda).
@@ -1174,7 +1187,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     }
 
     private resetFormulario(): void {
-        this.form.reset({ nombre: '', descripcion: '', oficial: true, id_caracteristica_cd: 0, cd_dg_totales: false });
+        this.form.reset({ nombre: '', descripcion: '', oficial: true, id_caracteristica_cd: 0, cd_dg_totales: false, cd_bonificador: 0 });
         this.resetFilas();
         this.edicion.olvidar();
     }

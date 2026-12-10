@@ -191,15 +191,33 @@ export function frasesProgresionRacial(racial: RacialDetalle | null | undefined)
     return frasesDeRasgo(racial?.Progresion);
 }
 
+/** Lo que se suma además a la CD de un rasgo (`Cd_bonificador`, el bonificador racial de su texto), entero; 0 si nada. */
+function bonificadorCd(racial: Pick<RacialDetalle, 'Cd_bonificador'> | null | undefined): number {
+    const bono = Math.trunc(Number(racial?.Cd_bonificador));
+    return Number.isFinite(bono) ? bono : 0;
+}
+
 /**
  * La CD de un rasgo, en frase para su detalle: «10 + ½ de sus DG raciales + su modificador de Constitución» (MM, pág.
  * 300) o, si la cuenta con todos sus DG (`Cd_dg_totales`), «10 + ½ de todos sus DG + …» (el aliento del aspecto dracónico
- * del corazón). `null` si el rasgo no tiene CD.
+ * del corazón), y su bonificador si lleva (`Cd_bonificador`: «… + su modificador de Constitución + 2», el veneno del
+ * diablillo). `null` si el rasgo no tiene CD.
  */
-export function textoCdRacial(racial: Pick<RacialDetalle, 'Caracteristica_cd' | 'Cd_dg_totales'> | null | undefined): string | null {
+export function textoCdRacial(racial: Pick<RacialDetalle, 'Caracteristica_cd' | 'Cd_dg_totales' | 'Cd_bonificador'> | null | undefined): string | null {
     const caracteristica = `${racial?.Caracteristica_cd?.Nombre ?? ''}`.trim();
     if (!caracteristica)
         return null;
     const dg = racial?.Cd_dg_totales ? 'todos sus DG' : 'sus DG raciales';
-    return `10 + ½ de ${dg} + su modificador de ${caracteristica}`;
+    const bono = bonificadorCd(racial);
+    const extra = bono > 0 ? ` + ${bono}` : bono < 0 ? ` − ${-bono}` : '';
+    return `10 + ½ de ${dg} + su modificador de ${caracteristica}${extra}`;
+}
+
+/** La CD de un rasgo, corta, para una lista: «CD por Constitución» o, con bonificador, «CD por Constitución +2»; `''` si no tiene. */
+export function textoCdCorto(racial: Pick<RacialDetalle, 'Caracteristica_cd' | 'Cd_bonificador'> | null | undefined): string {
+    const caracteristica = `${racial?.Caracteristica_cd?.Nombre ?? ''}`.trim();
+    if (!caracteristica)
+        return '';
+    const bono = bonificadorCd(racial);
+    return `CD por ${caracteristica}${bono !== 0 ? ` ${textoConSigno(bono)}` : ''}`;
 }

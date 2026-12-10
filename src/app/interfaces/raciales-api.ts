@@ -8,6 +8,8 @@ export interface RacialCreateCore {
     id_caracteristica_cd?: number;
     /** Si esa CD cuenta todos los DG y no solo los raciales; al modificar, sin él se conserva (el formulario lo manda siempre). */
     cd_dg_totales?: boolean;
+    /** Lo que se suma además a esa CD (el bonificador racial de su texto); al modificar, sin él se conserva (el formulario lo manda siempre). */
+    cd_bonificador?: number;
 }
 
 export interface RacialCreateDote {
