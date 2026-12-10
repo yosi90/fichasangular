@@ -16,6 +16,7 @@ import {
     PersonajeIncarnumCd,
     PersonajeIncarnumModificadorCapacidad,
     PersonajeIncarnumRef,
+    RacialMoldeado,
     SustitucionMoldeado,
 } from 'src/app/interfaces/incarnum';
 import { PersonajeProgresionMoldeadorDto } from 'src/app/interfaces/personajes-api';
@@ -57,6 +58,8 @@ export function normalizarChakra(raw: any): Chakra {
         Descripcion: toNullableText(raw?.Descripcion),
         // Sin el campo (la caché de antes de la versión 2), del libro: los once lo son.
         Oficial: toBoolean(raw?.Oficial, true),
+        // Sin el campo (la caché de antes de la versión 3), no.
+        Requiere_constitucion: toBoolean(raw?.Requiere_constitucion),
     };
 }
 
@@ -176,6 +179,32 @@ export function normalizarClaseMoldeado(raw: any): ClaseMoldeado | null {
             .filter((fila): fila is ClaseMoldeado['Doble_vinculo'][number] => !!fila.Chakra)
             .sort((a, b) => a.Nivel - b.Nivel),
         Fusiones: toArray(raw?.Fusiones).map(normalizarNombreTraducible).filter((fusion) => fusion.Id > 0),
+    };
+}
+
+/**
+ * `Moldeado` de un racial que moldea como una clase (el dragón de incarnum, el gigante totémico), o `null` si no moldea (o
+ * la caché de antes de la versión 40 de razas y 25 de monstruos, sin el campo). La fila de todas, la primera.
+ */
+export function normalizarRacialMoldeado(raw: any): RacialMoldeado | null {
+    if (!raw || typeof raw !== 'object' || toInt(raw?.Lista?.Id) <= 0)
+        return null;
+    return {
+        Lista: idNombreOVacio(raw.Lista),
+        Caracteristica_cd: idNombre(raw?.Caracteristica_cd),
+        Caracteristica_fusiones: idNombre(raw?.Caracteristica_fusiones),
+        Limitado_por_alineamiento: toBoolean(raw?.Limitado_por_alineamiento),
+        Filas: toArray(raw?.Filas).map((fila: any) => ({
+            Categoria_edad: idNombre(fila?.Categoria_edad),
+            Fusiones: toInt(fila?.Fusiones),
+            Vinculos: toInt(fila?.Vinculos),
+            Esencia: toInt(fila?.Esencia),
+            Nivel_moldeador: toNumberOrNull(fila?.Nivel_moldeador),
+            Capacidad: toNumberOrNull(fila?.Capacidad),
+            Chakras: toArray(fila?.Chakras)
+                .map((chakra: any) => ({ ...normalizarNombreTraducible(chakra), Capacidad_bono: toInt(chakra?.Capacidad_bono) }))
+                .filter((chakra) => chakra.Id > 0),
+        })),
     };
 }
 
@@ -304,6 +333,7 @@ export function normalizarPersonajeIncarnum(raw: any): PersonajeIncarnum | null 
             fusiones: toArray(raw.formacion.fusiones).map((f: any) => ({
                 fusion: refFicha(f?.fusion),
                 clase: f?.clase && typeof f.clase === 'object' ? idNombreFicha(f.clase) : null,
+                racial: f?.racial && typeof f.racial === 'object' ? idNombreFicha(f.racial) : null,
                 chakra: refFicha(f?.chakra),
                 vinculo: refFichaONula(f?.vinculo),
                 segundoVinculo: refFichaONula(f?.segundoVinculo),
@@ -344,6 +374,9 @@ export function normalizarPersonajeIncarnum(raw: any): PersonajeIncarnum | null 
         clases: toArray(raw?.clases).map((c: any) => ({
             id: toInt(c?.id),
             nombre: toText(c?.nombre).trim(),
+            // Sin el campo (una ficha de antes de la API 1.30.0), una clase.
+            origen: (toText(c?.origen) === 'racial' ? 'racial' : 'clase') as 'clase' | 'racial',
+            categoriaEdad: c?.categoriaEdad && typeof c.categoriaEdad === 'object' ? idNombreFicha(c.categoriaEdad) : null,
             nivel: toInt(c?.nivel),
             // Sin el campo (una ficha de antes de la subtanda C), su nivel.
             nivelTabla: toInt(c?.nivelTabla ?? c?.nivel),
@@ -376,6 +409,7 @@ export function normalizarPersonajeIncarnum(raw: any): PersonajeIncarnum | null 
         })),
         chakrasDeDotes: toArray(raw?.chakrasDeDotes).map((d: any) => ({ chakra: refFicha(d?.chakra), dote: idNombreFicha(d?.dote) })),
         chakrasDeClases: toArray(raw?.chakrasDeClases).map((d: any) => ({ chakra: refFicha(d?.chakra), clase: idNombreFicha(d?.clase) })),
+        chakrasNoDisponibles: toArray(raw?.chakrasNoDisponibles).map(refFicha).filter((ch) => ch.id > 0),
         chakrasDobles: toArray(raw?.chakrasDobles).map((d: any) => ({
             chakra: refFicha(d?.chakra), dote: idNombreFicha(d?.dote), fusiones: Math.max(1, toInt(d?.fusiones, 1)),
         })),

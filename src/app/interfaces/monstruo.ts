@@ -10,6 +10,7 @@ import { Id_nombre } from "./genericas";
 import { IdiomaDetalle } from "./idioma";
 import { Maniobrabilidad } from "./maniobrabilidad";
 import { Movimientos } from "./movimientos";
+import { NombreTraducible } from "./incarnum";
 import { RacialDetalle } from "./racial";
 import { Tamano } from "./tamaño";
 import type { TipoDeMascota } from "./sesiones";
@@ -257,6 +258,18 @@ export interface MonstruoDetalle {
     Familiares: FamiliarMonstruoDetalle[];
     Companeros: CompaneroMonstruoDetalle[];
     Personajes_relacionados: MonstruoPersonajesRelacionados;
+    /**
+     * Los crisoles típicos de su bloque (Magic of Incarnum; API 1.30.0): cada fusión, el chakra al que va vinculada
+     * (`null`: sin vincular) y su esencia. Sin crisoles, no está.
+     */
+    Crisoles?: MonstruoCrisol[];
+}
+
+/** Un crisol típico del bloque de un monstruo (`MonstruoDetalle.Crisoles`). */
+export interface MonstruoCrisol {
+    Fusion: NombreTraducible;
+    Vinculo: NombreTraducible | null;
+    Esencia: number;
 }
 
 /**

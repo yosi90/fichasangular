@@ -26,6 +26,7 @@ import {
     MonstruoCaracteristicas,
     MonstruoDadosGolpe,
     MonstruoDefensa,
+    MonstruoCrisol,
     MonstruoDetalle,
     MonstruoDieta,
     MonstruoHabilidad,
@@ -52,6 +53,7 @@ import { toDoteContextualArray } from "./dote-mapper";
 import { normalizeMovimientos } from "./movimientos-mapper";
 import { normalizeRacial } from "./racial-mapper";
 import { idNombre, toArray, toBoolean, toInt, toIntOrNull, toNumber, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
+import { normalizarNombreTraducible } from 'src/app/services/utils/incarnum-mapper';
 import { normalizeConjuroLegacy } from './conjuro-mapper';
 import { normalizeManualLegacy } from './manual-mapper';
 import { leerArmasNaturales } from './armas-naturales';
@@ -370,7 +372,20 @@ function normalizeMonstruoBase(raw: any, depth: number): MonstruoDetalle {
             ? normalizeCompaneroMonstruoDetalleArray(raw?.Companeros, nestedDepth)
             : [],
         Personajes_relacionados: normalizePersonajesRelacionados(raw?.Personajes_relacionados),
+        ...crisolesDelMonstruo(raw?.Crisoles),
     };
+}
+
+/** Los crisoles típicos de su bloque (`Crisoles`, API 1.30.0); sin ninguno (o la caché, que no los escribe), no está. */
+function crisolesDelMonstruo(raw: unknown): Pick<MonstruoDetalle, 'Crisoles'> {
+    const crisoles = toArray(raw)
+        .map((c: any): MonstruoCrisol => ({
+            Fusion: normalizarNombreTraducible(c?.Fusion),
+            Vinculo: c?.Vinculo && toInt(c.Vinculo?.Id) > 0 ? normalizarNombreTraducible(c.Vinculo) : null,
+            Esencia: toInt(c?.Esencia),
+        }))
+        .filter((c) => c.Fusion.Id > 0);
+    return crisoles.length > 0 ? { Crisoles: crisoles } : {};
 }
 
 /**

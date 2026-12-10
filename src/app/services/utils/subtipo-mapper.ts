@@ -100,6 +100,8 @@ export function normalizeSubtipoResumen(raw: any): SubtipoResumen {
         Incluido_en_tipo: idNombre(raw?.Incluido_en_tipo),
         ...normalizeEstadoIncorporal(raw),
         Rasgos_tipo_quitados: idNombres(raw?.Rasgos_tipo_quitados),
+        // Sin el campo (la caché de antes de la versión 8), no.
+        Por_reserva_esencia: toBoolean(raw?.Por_reserva_esencia),
     };
 }
 
@@ -180,6 +182,7 @@ export function normalizeSubtipoDetalle(raw: any): SubtipoDetalle {
         Sortilegas: toArray(raw?.Sortilegas).map((item: any) => normalizeSortilega(item)),
         Rasgos: toArray(raw?.Rasgos),
         Rasgos_tipo_quitados: idNombres(raw?.Rasgos_tipo_quitados),
+        Por_reserva_esencia: toBoolean(raw?.Por_reserva_esencia),
         Plantillas: toArray(raw?.Plantillas).map((item: any) => ({
             Id: toNumber(item?.Id),
             Nombre: toText(item?.Nombre),

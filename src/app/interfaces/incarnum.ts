@@ -28,6 +28,11 @@ export interface Chakra extends NombreTraducible {
     Descripcion: string | null;
     /** Del libro u homebrew (desde el hito 8 del roadmap de inserciones, que deja dar de alta chakras). */
     Oficial: boolean;
+    /**
+     * Una criatura sin Constitución no lo tiene (el del alma, *Magic of Incarnum*, pág. 51): no se ocupa ni se vincula
+     * (caché `chakras` 3, API 1.30.0).
+     */
+    Requiere_constitucion: boolean;
 }
 
 /** Una fusión que se moldea o se vincula en un chakra (`ChakraDetalle.Fusiones`). */
@@ -208,6 +213,36 @@ export interface SustitucionMoldeado extends MoldeadoCabecera {
     Chakras: NombreTraducible[];
 }
 
+/** Un chakra de una fila del moldeado racial, con la capacidad de más que da a la fusión vinculada a él (el tótem, +1). */
+export interface RacialMoldeadoChakra extends NombreTraducible {
+    Capacidad_bono: number;
+}
+
+/** Una fila del moldeado racial: la de una categoría de edad (el dragón de incarnum) o la de todas (`Categoria_edad` `null`). */
+export interface RacialMoldeadoFila {
+    Categoria_edad: { Id: number; Nombre: string; } | null;
+    Fusiones: number;
+    Vinculos: number;
+    Esencia: number;
+    /** `null`: sus DG raciales. */
+    Nivel_moldeador: number | null;
+    /** `null`: la básica por nivel de personaje. */
+    Capacidad: number | null;
+    Chakras: RacialMoldeadoChakra[];
+}
+
+/**
+ * `Moldeado` de un racial que moldea crisoles como una clase (el dragón de incarnum, el gigante totémico; API 1.30.0):
+ * de la lista de una clase, con una fila por categoría de edad o una para todas.
+ */
+export interface RacialMoldeado {
+    Lista: { Id: number; Nombre: string; };
+    Caracteristica_cd: { Id: number; Nombre: string; } | null;
+    Caracteristica_fusiones: { Id: number; Nombre: string; } | null;
+    Limitado_por_alineamiento: boolean;
+    Filas: RacialMoldeadoFila[];
+}
+
 /** Una habilidad que es de clase solo con un alineamiento básico (`Habilidades.Por_alineamiento`). */
 export interface ClaseHabilidadPorAlineamiento {
     Id_habilidad: number;
@@ -302,6 +337,13 @@ export interface PersonajeIncarnumAumento {
 export interface PersonajeIncarnumClase {
     id: number;
     nombre: string;
+    /**
+     * De dónde salen sus crisoles: una clase o el moldeado de un racial (el dragón de incarnum; API 1.30.0). Sin el campo,
+     * una clase. La clave de la entrada es la pareja (`claveFuenteIncarnum`): una clase y un racial pueden tener el mismo id.
+     */
+    origen?: 'clase' | 'racial';
+    /** En un racial, la categoría de edad de la fila que cuenta (`null`: la de todas). */
+    categoriaEdad?: { id: number; nombre: string; } | null;
     nivel: number;
     /** La fila de su tabla de moldeado: su nivel más los aumentos que la suben (los chakras siguen con `nivel`). */
     nivelTabla: number;
@@ -337,6 +379,8 @@ export interface PersonajeIncarnumReceptaculo {
 export interface PersonajeIncarnumFusionFormada {
     fusion: PersonajeIncarnumRef;
     clase: { id: number; nombre: string; } | null;
+    /** El racial de cuyo moldeado sale (el dragón de incarnum), o `null`. */
+    racial?: { id: number; nombre: string; } | null;
     chakra: PersonajeIncarnumRef;
     vinculo: PersonajeIncarnumRef | null;
     /** El otro chakra al que se vincula a la vez (el doble vínculo del tótem), o `null`. */
@@ -386,6 +430,11 @@ export interface PersonajeIncarnum {
      * maestro forjador del alma de hierro); sin la excepción de quien no tiene vínculos de clase.
      */
     chakrasDeClases: { chakra: PersonajeIncarnumRef; clase: { id: number; nombre: string; }; }[];
+    /**
+     * Los chakras que no tiene por no tener Constitución (`Chakra.Requiere_constitucion`: el del alma): no salen en los
+     * demás y la formación no los usa. Sin el campo, ninguno.
+     */
+    chakrasNoDisponibles?: PersonajeIncarnumRef[];
     /** Los chakras que admiten más de una fusión a la vez, moldeadas y vinculadas, por una dote (Chakra doble: 2). */
     chakrasDobles: { chakra: PersonajeIncarnumRef; dote: { id: number; nombre: string; }; fusiones: number; }[];
     fusionesDeDotes: {
@@ -407,8 +456,10 @@ export interface PersonajeIncarnum {
 
 export interface FormacionIncarnumFusionDto {
     idFusion: number;
-    /** La clase de cuya lista sale; sin él, la fusión elegida con una dote (Moldear fusión). */
+    /** La clase de cuya lista sale; sin él ni `idRacial`, la fusión elegida con una dote (Moldear fusión). */
     idClase?: number | null;
+    /** El racial de cuyo moldeado sale (el dragón de incarnum); nunca con `idClase`. */
+    idRacial?: number | null;
     idChakra: number;
     idChakraVinculo?: number | null;
     /** El otro chakra al que se vincula a la vez (doble vínculo): con `idChakraVinculo`, el que ocupa y el del tótem. */
