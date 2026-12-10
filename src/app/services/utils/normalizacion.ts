@@ -163,6 +163,17 @@ export function idNombre(raw: unknown, { filtro = 'conId' }: Pick<OpcionesIdNomb
     return ref.Id > 0 || (filtro === 'conIdONombre' && ref.Nombre.length > 0) ? ref : null;
 }
 
+/**
+ * Una referencia `{ id, nombre }` (en minúsculas) de la ficha, del alta o de las sesiones (una raza, una clase, una dote):
+ * la única lectura de estas referencias en la web (antes, `idNombreFicha` de incarnum, `leerIdNombre` de las sesiones e
+ * `idNombreMinusculas` de la ficha). Con la regla de `idNombre`: el id entero (`toInt`) y el nombre sin espacios a los
+ * lados. Siempre da una: sin objeto, `{ id: 0, nombre: '' }`; quien la quiere `null` sin id lo mira antes.
+ */
+export function idNombreFicha(raw: unknown): { id: number; nombre: string; } {
+    const item = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    return { id: toInt(item['id']), nombre: toText(item['nombre']).trim() };
+}
+
 const VALORES_SI = new Set(['true', '1', 'sí', 'si', 'yes']);
 
 /**

@@ -48,7 +48,7 @@ import { AppToastService } from './app-toast.service';
 import { cabeceraApiConFirebase } from './platform-session.service';
 import { errorDePerfil } from './utils/error-api';
 import { avisarReglasIgnoradas, leerReglasIgnoradas } from './utils/reglas-ignoradas';
-import { toArray, toBoolean, toInt, toIntOrNull, toNumberOrNull, toText } from './utils/normalizacion';
+import { idNombreFicha, toArray, toBoolean, toInt, toIntOrNull, toNumberOrNull, toText } from './utils/normalizacion';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
 
 /*
@@ -221,11 +221,6 @@ export function leerCosteCobrado(valor: any): CosteCobrado | null {
     };
 }
 
-/** Una referencia de la respuesta (una raza, una clase): su id y su nombre. */
-function leerIdNombre(valor: any): { id: number; nombre: string; } {
-    return { id: toInt(valor?.id), nombre: `${valor?.nombre ?? ''}` };
-}
-
 /** Las causas de un nivel perdido que da la API (`nivelesPerdidos[].causa`); otra, sin causa. */
 const CAUSAS_CONOCIDAS: ReadonlySet<string> = new Set<string>(CAUSAS_NIVEL_PERDIDO);
 
@@ -238,8 +233,8 @@ export function leerConversion(valor: any): ConversionMuertoViviente | null {
         return null;
     const perdida = valor.perdida && typeof valor.perdida === 'object' ? valor.perdida : null;
     return {
-        perdida: perdida ? { clase: leerIdNombre(perdida.clase), nivelClase: toInt(perdida.nivelClase) } : null,
-        claseDeMonstruo: leerIdNombre(valor.claseDeMonstruo),
+        perdida: perdida ? { clase: idNombreFicha(perdida.clase), nivelClase: toInt(perdida.nivelClase) } : null,
+        claseDeMonstruo: idNombreFicha(valor.claseDeMonstruo),
         pxAntes: toInt(valor.pxAntes),
         pxDespues: toInt(valor.pxDespues),
     };
@@ -386,7 +381,7 @@ export class SesionesService {
         return {
             ...this.conAviso(leerRespuestaSesion(respuesta)),
             razaMutada: {
-                idEvento: toInt(r?.idEvento), numeroSesion: toInt(r?.numeroSesion), raza: leerIdNombre(r?.raza), razaBase: leerIdNombre(r?.razaBase),
+                idEvento: toInt(r?.idEvento), numeroSesion: toInt(r?.numeroSesion), raza: idNombreFicha(r?.raza), razaBase: idNombreFicha(r?.razaBase),
                 nepAntes: toIntOrNull(r?.nepAntes), nepDespues: toIntOrNull(r?.nepDespues), coste: leerCosteCobrado(r?.coste),
                 conversion: leerConversion(r?.conversion),
             },
@@ -405,7 +400,7 @@ export class SesionesService {
             perdida: {
                 idEvento: toInt(p.idEvento),
                 numeroSesion: toInt(p.numeroSesion),
-                clase: p.clase ? leerIdNombre(p.clase) : null,
+                clase: p.clase ? idNombreFicha(p.clase) : null,
                 nivelClase: toIntOrNull(p.nivelClase),
                 nepAntes: toIntOrNull(p.nepAntes),
                 nepDespues: toIntOrNull(p.nepDespues),
@@ -437,16 +432,16 @@ export class SesionesService {
                 idEvento: toInt(v.idEvento),
                 numeroSesion: toInt(v.numeroSesion),
                 pierdeNivel: v.pierdeNivel === true,
-                razaAntes: leerIdNombre(v.razaAntes),
-                raza: leerIdNombre(v.raza),
-                claseDeMonstruo: leerIdNombre(v.claseDeMonstruo),
+                razaAntes: idNombreFicha(v.razaAntes),
+                raza: idNombreFicha(v.raza),
+                claseDeMonstruo: idNombreFicha(v.claseDeMonstruo),
                 nivelesQuitados: Math.max(0, toInt(v.nivelesQuitados)),
-                perdida: perdida ? { clase: leerIdNombre(perdida.clase), nivelClase: toInt(perdida.nivelClase) } : null,
+                perdida: perdida ? { clase: idNombreFicha(perdida.clase), nivelClase: toInt(perdida.nivelClase) } : null,
                 constitucion: v.constitucion ? { antes: toInt(v.constitucion.antes), despues: toInt(v.constitucion.despues) } : null,
-                nivelNuevo: nivelNuevo ? { clase: leerIdNombre(nivelNuevo.clase) } : null,
+                nivelNuevo: nivelNuevo ? { clase: idNombreFicha(nivelNuevo.clase) } : null,
                 renumerado: renumerado ? {
                     puestos: Math.max(0, toInt(renumerado.puestos)),
-                    primerDg: primerDg ? { clase: leerIdNombre(primerDg.clase), nivelClase: toInt(primerDg.nivelClase) } : null,
+                    primerDg: primerDg ? { clase: idNombreFicha(primerDg.clase), nivelClase: toInt(primerDg.nivelClase) } : null,
                 } : null,
                 nepAntes: toIntOrNull(v.nepAntes),
                 nepDespues: toIntOrNull(v.nepDespues),
@@ -469,7 +464,7 @@ export class SesionesService {
             restablecimiento: {
                 idEvento: toInt(r.idEvento),
                 numeroSesion: toInt(r.numeroSesion),
-                clase: r.clase ? leerIdNombre(r.clase) : null,
+                clase: r.clase ? idNombreFicha(r.clase) : null,
                 nivelClase: r.nivelClase === null || r.nivelClase === undefined ? null : toInt(r.nivelClase),
                 pxAntes: toInt(r.pxAntes),
                 pxDespues: toInt(r.pxDespues),

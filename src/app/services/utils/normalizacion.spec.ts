@@ -1,4 +1,4 @@
-import { enteroEntre, idNombres, idsUnicosOrdenados, normalizarTexto, redondearCentesimas, textosUnicos, toBoolean, toInt, toIntOrNull, toPositiveInt, idNombre } from './normalizacion';
+import { enteroEntre, idNombres, idsUnicosOrdenados, normalizarTexto, redondearCentesimas, textosUnicos, toBoolean, toInt, toIntOrNull, toPositiveInt, idNombre, idNombreFicha } from './normalizacion';
 
 describe('toBoolean', () => {
     it('es sí con true, 1 y los textos de sí, sin distinguir mayúsculas ni espacios alrededor', () => {
@@ -128,6 +128,15 @@ describe('idNombre', () => {
         const crudos = [{ Id: 3, Nombre: ' Legal ' }, { Id: 0, Nombre: 'Elegir' }, { Id: 0, Nombre: ' ' }, 'x', null];
         (['conId', 'conIdONombre'] as const).forEach((filtro) =>
             expect(idNombres(crudos, { filtro })).toEqual(crudos.map((c) => idNombre(c, { filtro })).filter((c) => c !== null) as any));
+    });
+});
+
+describe('idNombreFicha', () => {
+    it('una referencia { id, nombre } de la ficha o de las sesiones: id entero y nombre sin espacios; sin objeto, la vacía', () => {
+        expect(idNombreFicha({ id: '12', nombre: ' Gárgola ' })).toEqual({ id: 12, nombre: 'Gárgola' });
+        expect(idNombreFicha({ nombre: 'Guerrero' })).toEqual({ id: 0, nombre: 'Guerrero' });
+        expect(idNombreFicha(null)).toEqual({ id: 0, nombre: '' });
+        expect(idNombreFicha('Grande')).toEqual({ id: 0, nombre: '' });
     });
 });
 
