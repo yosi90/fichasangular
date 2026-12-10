@@ -4,17 +4,22 @@ import {
     armasNaturalesEspecialNivel,
     caEspecialNivel,
     caracteristicaCaEspecialNivel,
+    clasesQueDanLaAptitud,
     conjurosDeAptitudes,
+    especialDeLaTablaAlNivel,
     habilidadesEspecialNivel,
     evaluarActitudEspecial,
     extrasElegiblesEspecial,
     listadoConjurosClase,
     modificadoresCaracteristicaEspecialNivel,
+    nivelesComoClaseEspecialNivel,
     nivelesConjuroSinRequisito,
     pasosTamanoEspecialNivel,
     prerrequisitosEspecialNivel,
     reduccionDanoEspecialNivel,
+    sumarPorTipoDeBonificador,
     textoRequisitoNivelConjuro,
+    tipoBonificadorEspecialNivel,
     velocidadEspecialNivel,
 } from 'src/app/services/utils/aptitudes-clase';
 import { normalizeEspecial } from 'src/app/services/especial.service';
@@ -208,6 +213,55 @@ describe('aptitudes-clase', () => {
             const conDano = { Armas_naturales: [{ ...golpetazo.Armas_naturales[0], Dano: '2d6' }] };
             expect(armasNaturalesEspecialNivel(nivel(conDano), '1d6')[0].Dano).toBe('2d6');
             expect(armasNaturalesEspecialNivel(nivel({}), '1d6')).toEqual([]);
+        });
+    });
+
+    describe('el tipo de bonificador y los niveles como de otra clase (API 1.32.0)', () => {
+        const nivel = (especial: Record<string, any>, extra: string | null = null, n = 1) =>
+            ({ Especial: especial, Nivel: n, Id_extra: null, Extra: extra, Extra_comodin: null, Opcional: 0, Id_interno: 1,
+               Id_especial_requerido: -1, Id_dote_requerida: -1 } as any);
+        const MEJORA = { Id: 10, Nombre: 'Mejora', Apila: false };
+        const ESQUIVA = { Id: 8, Nombre: 'Esquiva', Apila: true };
+
+        it('el tipo del especial: null sin tipo', () => {
+            expect(tipoBonificadorEspecialNivel(nivel({ Tipo_bonificador: MEJORA }))).toEqual({ Id: 10, Apila: false });
+            expect(tipoBonificadorEspecialNivel(nivel({ Tipo_bonificador: null }))).toBeNull();
+            expect(tipoBonificadorEspecialNivel(nivel({}))).toBeNull();
+        });
+
+        it('dos de un tipo que no se apila cuentan por el mayor; los sin tipo y los que se apilan, se suman', () => {
+            const mejora = { Id: 10, Apila: false };
+            expect(sumarPorTipoDeBonificador([{ tipo: mejora, valor: 10 }, { tipo: mejora, valor: 20 }])).toBe(20);
+            expect(sumarPorTipoDeBonificador([{ tipo: null, valor: 10 }, { tipo: mejora, valor: 10 }])).toBe(20);
+            expect(sumarPorTipoDeBonificador([{ tipo: { Id: 8, Apila: true }, valor: 1 }, { tipo: { Id: 8, Apila: true }, valor: 2 }])).toBe(3);
+            expect(sumarPorTipoDeBonificador([])).toBe(0);
+        });
+
+        it('las aptitudes a las que suma sus niveles, sin las que no traen especial o clase', () => {
+            const discipulo = { Niveles_como_clase: [
+                { Especial: { Id: 51, Nombre: 'Movimiento rápido (Monje)' }, Clase: { Id: 10, Nombre: 'Monje' }, Aun_sin_niveles: true },
+                { Especial: { Id: 0, Nombre: '' }, Clase: { Id: 10, Nombre: 'Monje' }, Aun_sin_niveles: false },
+            ] };
+            expect(nivelesComoClaseEspecialNivel(nivel(discipulo))).toEqual([{ idEspecial: 51, idClase: 10, aunSinNiveles: true }]);
+            expect(nivelesComoClaseEspecialNivel(nivel({ Tipo_bonificador: ESQUIVA }))).toEqual([]);
+        });
+
+        it('la tabla de una clase: el especial de la fila más alta a la que llega y las clases que lo dan', () => {
+            const movimiento = { Id: 51, Extras_soportados: { Extra_da_vel: true }, Tipo_bonificador: MEJORA };
+            const monje = {
+                Id: 10, Nombre: 'Monje',
+                Desglose_niveles: [1, 2, 3, 4, 5, 6].map((n) => ({
+                    Nivel: n,
+                    Especiales: n === 1 ? [nivel(movimiento, '+0', 1)] : n === 3 ? [nivel(movimiento, "10'", 3)]
+                        : n === 6 ? [nivel(movimiento, "20'", 6)] : [],
+                })),
+            } as any as Clase;
+            expect(especialDeLaTablaAlNivel(monje, 51, 2)?.Extra).toBe('+0');
+            expect(especialDeLaTablaAlNivel(monje, 51, 5)?.Extra).toBe("10'");
+            expect(especialDeLaTablaAlNivel(monje, 51, 9)?.Extra).toBe("20'");
+            expect(especialDeLaTablaAlNivel(monje, 51, 0)).toBeNull();
+            expect(especialDeLaTablaAlNivel(monje, 48, 9)).toBeNull();
+            expect(clasesQueDanLaAptitud([monje, { Id: 1, Desglose_niveles: [] } as any], 51)).toEqual([10]);
         });
     });
 });

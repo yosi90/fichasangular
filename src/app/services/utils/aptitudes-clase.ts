@@ -20,7 +20,9 @@ import { frasePrerrequisito, grupoOpcionalPrerrequisito } from 'src/app/services
  * - una aptitud puede mejorar la armadura natural (`Armadura_natural`, o la cifra de su extra con `Extra_da_armnat`);
  * - una aptitud puede sumar a la CA (`Ca`, la cifra de su extra con `Extra_da_ca` y el modificador de su característica
  *   `Id_caracteristica_ca`: el bonificador a la CA del monje) y a la velocidad en tierra (la cifra de su extra con
- *   `Extra_da_vel`: el movimiento rápido del monje y del bárbaro);
+ *   `Extra_da_vel`: el movimiento rápido del monje y del bárbaro), con su tipo (`Tipo_bonificador`: de dos de un tipo que
+ *   no se apila, la mayor; `sumarPorTipoDeBonificador`) y sumando niveles a la tabla de otra clase (`Niveles_como_clase`:
+ *   el discípulo del ojo, como monje; `nivelesComoClaseEspecialNivel`);
  * - una aptitud puede mejorar unas habilidades (`Habilidades`, sus rangos: el bonificador de habilidad del engendro
  *   vampírico), dar una reducción del daño (la de su extra con `Extra_da_rd`: «5/plateada») y dar armas naturales
  *   (`Armas_naturales`, con el daño de su extra si no traen el suyo: el golpetazo de las clases de monstruo).
@@ -90,6 +92,81 @@ export function caracteristicaCaEspecialNivel(especialNivel: ClaseEspecialNivel 
  * movimiento rápido); 0 si no da. */
 export function velocidadEspecialNivel(especialNivel: ClaseEspecialNivel | null | undefined, extra: string | null | undefined): number {
     return especialDelNivel(especialNivel)?.['Extras_soportados']?.['Extra_da_vel'] === true ? primerEntero(extra) ?? 0 : 0;
+}
+
+/** El tipo de bonificador de lo que suma el especial de un nivel a la CA y a la velocidad (`Tipo_bonificador`, API
+ * 1.32.0); `null`, sin tipo. */
+export function tipoBonificadorEspecialNivel(especialNivel: ClaseEspecialNivel | null | undefined): { Id: number; Apila: boolean; } | null {
+    const tipo = especialDelNivel(especialNivel)?.['Tipo_bonificador'];
+    const id = toInt(tipo?.Id);
+    return id > 0 ? { Id: id, Apila: tipo?.Apila === true } : null;
+}
+
+/**
+ * La suma de unas cifras con su tipo de bonificador, como la API (`utils/cifras_de_aptitudes.py`): las sin tipo o de un
+ * tipo que se apila se suman; de las de un tipo que no se apila, la mayor (el movimiento rápido del monje y el del puño
+ * sagrado, de mejora, no se suman; el del bárbaro, sin tipo, sí; Manual del jugador, págs. 305 y 307).
+ */
+export function sumarPorTipoDeBonificador(partes: Array<{ tipo: { Id: number; Apila: boolean; } | null; valor: number; }>): number {
+    let sueltas = 0;
+    const mayorPorTipo = new Map<number, number>();
+    partes.forEach(({ tipo, valor }) => {
+        if (!tipo || tipo.Apila)
+            sueltas += valor;
+        else
+            mayorPorTipo.set(tipo.Id, Math.max(mayorPorTipo.get(tipo.Id) ?? valor, valor));
+    });
+    return sueltas + Array.from(mayorPorTipo.values()).reduce((total, valor) => total + valor, 0);
+}
+
+/** Una aptitud de otra clase a la que quien tiene el especial suma los niveles de las clases que se lo dan. */
+export interface NivelesComoClase {
+    idEspecial: number;
+    idClase: number;
+    aunSinNiveles: boolean;
+}
+
+/**
+ * Las aptitudes de otra clase a las que quien tiene el especial de un nivel suma los niveles de las clases que se lo dan
+ * (`Niveles_como_clase`, API 1.32.0): el discípulo del ojo, al movimiento rápido del monje, también sin niveles de monje
+ * (`aunSinNiveles`); el monje tatuado, solo si ya los tiene.
+ */
+export function nivelesComoClaseEspecialNivel(especialNivel: ClaseEspecialNivel | null | undefined): NivelesComoClase[] {
+    return toArray(especialDelNivel(especialNivel)?.['Niveles_como_clase'])
+        .map((item) => ({
+            idEspecial: toInt(item?.Especial?.Id),
+            idClase: toInt(item?.Clase?.Id),
+            aunSinNiveles: item?.Aun_sin_niveles === true,
+        }))
+        .filter((item) => item.idEspecial > 0 && item.idClase > 0);
+}
+
+/** Los ids de las clases del catálogo que dan en su tabla el especial `idEspecial`. */
+export function clasesQueDanLaAptitud(clases: Clase[] | null | undefined, idEspecial: number): number[] {
+    return (clases ?? [])
+        .filter((clase) => (clase?.Desglose_niveles ?? []).some((nivel) => (nivel?.Especiales ?? [])
+            .some((especialNivel) => toInt(especialDelNivel(especialNivel)?.['Id']) === idEspecial)))
+        .map((clase) => toInt(clase?.Id));
+}
+
+/**
+ * El especial `idEspecial` de la tabla de `clase` a su nivel `nivel`: el de la fila más alta a la que llega, con su extra,
+ * que es el total a ese nivel (el movimiento rápido del monje 6.º, «20'»); `null` si no llega a ninguna.
+ */
+export function especialDeLaTablaAlNivel(clase: Clase | null | undefined, idEspecial: number, nivel: number): ClaseEspecialNivel | null {
+    let encontrado: ClaseEspecialNivel | null = null;
+    let nivelEncontrado = 0;
+    (clase?.Desglose_niveles ?? []).forEach((fila) => {
+        const nivelFila = toInt(fila?.Nivel);
+        if (nivelFila > nivel || nivelFila < nivelEncontrado)
+            return;
+        const especialNivel = (fila?.Especiales ?? []).find((e) => toInt(especialDelNivel(e)?.['Id']) === idEspecial);
+        if (especialNivel) {
+            encontrado = especialNivel;
+            nivelEncontrado = nivelFila;
+        }
+    });
+    return encontrado;
 }
 
 /** Una habilidad que mejora el especial de un nivel de la clase (`Especial.Habilidades`). */
