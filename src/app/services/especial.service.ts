@@ -13,6 +13,7 @@ import {
     EspecialExtraRef,
     EspecialFlagsExtra,
     EspecialHabilidadRef,
+    EspecialNivelesComoClase,
     EspecialRefSimple,
     EspecialSePierde
 } from "../interfaces/especial";
@@ -36,6 +37,7 @@ function normalizeRefSimple(raw: any): EspecialRefSimple {
 
 function normalizeBonificadores(raw: any): EspecialBonificadores {
     return {
+        Caracteristica: toNumber(raw?.Caracteristica),
         Fuerza: toNumber(raw?.Fuerza),
         Destreza: toNumber(raw?.Destreza),
         Constitucion: toNumber(raw?.Constitucion),
@@ -65,6 +67,17 @@ export function normalizeSePierde(raw: any): EspecialSePierde {
         Escudo: toBoolean(raw?.Escudo),
         Carga: idNombre(raw?.Carga),
     };
+}
+
+/** `Niveles_como_clase` del especial (API 1.32.0); sin él, ninguna. */
+export function normalizeNivelesComoClase(raw: any): EspecialNivelesComoClase[] {
+    return toArray(raw)
+        .map((item: any) => ({
+            Especial: normalizeRefSimple(item?.Especial),
+            Clase: normalizeRefSimple(item?.Clase),
+            Aun_sin_niveles: toBoolean(item?.Aun_sin_niveles),
+        }))
+        .filter((item) => item.Especial.Id > 0 && item.Clase.Id > 0);
 }
 
 function normalizeExtra(raw: any): EspecialExtraRef {
@@ -107,6 +120,8 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         Bonificadores: normalizeBonificadores(raw?.Bonificadores),
         Flags_extra: normalizeFlagsExtra(raw?.Flags_extra),
         Se_pierde: normalizeSePierde(raw?.Se_pierde),
+        Tipo_bonificador: idNombre(raw?.Tipo_bonificador),
+        Niveles_como_clase: normalizeNivelesComoClase(raw?.Niveles_como_clase),
         Subtipo: normalizeRefSimple(raw?.Subtipo),
         Extras: toArray(raw?.Extras).map(normalizeExtra),
         Habilidades: toArray(raw?.Habilidades).map(normalizeHabilidad),
@@ -219,6 +234,7 @@ export class EspecialService {
                 Otorga_enemigo_predilecto: payload.especial.otorga_enemigo_predilecto,
                 Caracteristica: { Id: payload.especial.id_caracteristica_ca, Nombre: "" },
                 Bonificadores: {
+                    Caracteristica: payload.especial.caracteristica,
                     Fuerza: payload.especial.bonificadores.fuerza,
                     Destreza: payload.especial.bonificadores.destreza,
                     Constitucion: payload.especial.bonificadores.constitucion,
@@ -243,6 +259,13 @@ export class EspecialService {
                     Carga: (payload.especial.se_pierde?.id_carga ?? 0) > 0
                         ? { Id: payload.especial.se_pierde!.id_carga, Nombre: "" } : null,
                 },
+                Tipo_bonificador: (payload.especial.id_tipo_bonificador ?? 0) > 0
+                    ? { Id: payload.especial.id_tipo_bonificador!, Nombre: "" } : null,
+                Niveles_como_clase: (payload.niveles_como_clase ?? []).map((item) => ({
+                    Especial: { Id: item.id_especial, Nombre: "" },
+                    Clase: { Id: item.id_clase, Nombre: "" },
+                    Aun_sin_niveles: item.aun_sin_niveles === true,
+                })),
                 Subtipo: { Id: payload.especial.id_subtipo, Nombre: "" },
                 Extras: [],
                 Habilidades: [],

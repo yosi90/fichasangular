@@ -969,6 +969,130 @@ describe('Clases propias con las respuestas reales de la API', () => {
     });
 });
 
+describe('La velocidad y la CA de las aptitudes: el tipo de bonificador y los niveles como de otra clase (API 1.32.0)', () => {
+    // Datos inventados con la forma de la caché `clases` 40: el movimiento rápido del monje (de mejora) y el de otra clase
+    // (de mejora o sin tipo), y una aptitud que suma sus niveles a la tabla del monje (el discípulo del ojo).
+    const MEJORA = { Id: 10, Nombre: 'Mejora', Apila: false };
+    const movimiento = (id: number, nombre: string, tipo: Record<string, any> | null) => ({
+        Id: id, Nombre: nombre, Extra: true, Repetible: false, Modificadores: { Ca: 0, Id_caracteristica_ca: 0 },
+        Extras_soportados: { Extra_no_aplica: false, Extra_da_ca: false, Extra_da_armnat: false, Extra_da_rd: false, Extra_da_vel: true },
+        Tipo_bonificador: tipo, Niveles_como_clase: [],
+    });
+    const deMonje = movimiento(9051, 'Movimiento rápido (Monje de prueba)', MEJORA);
+    const conTabla = (id: number, nombre: string, filas: Array<[number, Record<string, any>, string]>, niveles = 6) => clase({
+        Id: id, Nombre: nombre,
+        Desglose_niveles: Array.from({ length: niveles }, (_, i) => i + 1).map((n) => nivel(n, {
+            Especiales: filas.filter(([nf]) => nf === n)
+                .map(([nf, especial, extra]) => ({ Especial: especial, Nivel: nf, Id_extra: 1, Extra: extra, Id_interno: 0, Opcional: 0 })),
+        })),
+    });
+    const monje = conTabla(9010, 'Monje de prueba', [[1, deMonje, '+0'], [3, deMonje, "10'"], [6, deMonje, "20'"]]);
+    const subir = (service: NuevoPersonajeService, claseObjetivo: Clase, veces: number) => {
+        for (let i = 0; i < veces; i++)
+            expect(service.aplicarSiguienteNivelClase(claseObjetivo).aplicado).toBeTrue();
+    };
+
+    it('dos movimientos rápidos de mejora no se suman; uno sin tipo, sí', () => {
+        const sagrado = movimiento(9052, 'Movimiento rápido (Puño de prueba)', MEJORA);
+        const puno = conTabla(9011, 'Puño de prueba', [[1, sagrado, "10'"]]);
+        const service = crearServicio({});
+        service.setCatalogoClases([monje, puno]);
+        subir(service, monje, 3);
+        // El del monje 3.º cuenta en el mismo nivel en que lo gana.
+        expect(service.PersonajeCreacion.Correr_aptitudes).toBe(10);
+        subir(service, puno, 1);
+        expect(service.PersonajeCreacion.Correr_aptitudes).toBe(10);
+
+        const barbaro = movimiento(9053, 'Movimiento rápido (Bárbaro de prueba)', null);
+        const otra = conTabla(9012, 'Bárbaro de prueba', [[1, barbaro, "10'"]]);
+        const conBarbaro = crearServicio({});
+        conBarbaro.setCatalogoClases([monje, otra]);
+        subir(conBarbaro, monje, 3);
+        subir(conBarbaro, otra, 1);
+        expect(conBarbaro.PersonajeCreacion.Correr_aptitudes).toBe(20);
+    });
+
+    it('el discípulo del ojo suma sus niveles a los de monje, también sin niveles de monje', () => {
+        const ojo = {
+            ...movimiento(9160, 'Movimiento rápido (Ojo de prueba)', null),
+            Extras_soportados: { Extra_no_aplica: true, Extra_da_ca: false, Extra_da_armnat: false, Extra_da_rd: false, Extra_da_vel: false },
+            Niveles_como_clase: [{ Especial: { Id: 9051, Nombre: deMonje.Nombre }, Clase: { Id: 9010, Nombre: 'Monje de prueba' }, Aun_sin_niveles: true }],
+        };
+        const discipulo = conTabla(9023, 'Ojo de prueba', [[1, ojo, 'Nada']], 3);
+        const cifras: number[] = [];
+        const service = crearServicio({});
+        service.setCatalogoClases([monje, discipulo]);
+        for (let i = 0; i < 3; i++) {
+            subir(service, discipulo, 1);
+            cifras.push(service.PersonajeCreacion.Correr_aptitudes ?? 0);
+        }
+        expect(cifras).toEqual([0, 0, 10]);
+
+        // Monje 3 y discípulo 3: monje de 6.º, 20'.
+        const conMonje = crearServicio({});
+        conMonje.setCatalogoClases([monje, discipulo]);
+        subir(conMonje, monje, 3);
+        subir(conMonje, discipulo, 3);
+        expect(conMonje.PersonajeCreacion.Correr_aptitudes).toBe(20);
+    });
+
+    it('sin Aun_sin_niveles, solo con niveles de la clase de la tabla (el monje tatuado)', () => {
+        const tatuado = {
+            ...movimiento(9296, 'Aptitudes de monje (Tatuado de prueba)', null),
+            Extras_soportados: { Extra_no_aplica: true, Extra_da_ca: false, Extra_da_armnat: false, Extra_da_rd: false, Extra_da_vel: false },
+            Niveles_como_clase: [{ Especial: { Id: 9051, Nombre: deMonje.Nombre }, Clase: { Id: 9010, Nombre: 'Monje de prueba' }, Aun_sin_niveles: false }],
+        };
+        const clasePrueba = conTabla(9296, 'Tatuado de prueba', [[1, tatuado, 'Nada']], 3);
+        const service = crearServicio({});
+        service.setCatalogoClases([monje, clasePrueba]);
+        subir(service, clasePrueba, 3);
+        expect(service.PersonajeCreacion.Correr_aptitudes).toBe(0);
+        subir(service, monje, 1);
+        expect(service.PersonajeCreacion.Correr_aptitudes).toBe(10);
+    });
+});
+
+describe('La dote de una clase con el extra «Elegir» (la Soltura con una habilidad del anacoreta de las nubes)', () => {
+    // Datos inventados con la forma de la caché `clases` 39: la dote de la tabla lleva «Elegir» (`Extra_comodin`, id 0) y
+    // la del catálogo de dotes dice que se elige una habilidad.
+    const soltura = {
+        Id: 9070, Nombre: 'Soltura con una habilidad de prueba', Descripcion: '', Beneficio: '',
+        Extras_soportados: { Extra_arma: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 1 },
+        Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [] },
+        Extras_de_todo_el_catalogo: { Habilidades: true },
+    };
+    const anacoreta = clase({
+        Id: 9071, Nombre: 'Anacoreta de prueba',
+        Desglose_niveles: [nivel(1, { Dotes: [{ Dote: soltura, Nivel: 1, Id_extra: 0, Extra: 'Elegir', Extra_comodin: 'elegir',
+            Opcional: 0, Id_interno: 0, Id_especial_requerido: 0, Id_dote_requerida: 0 }] })],
+    });
+    const preparar = () => {
+        const service = crearServicio({});
+        service.setCatalogoClases([anacoreta]);
+        service.setCatalogoDotes([soltura as any]);
+        service.setCatalogoHabilidades([
+            { Id_habilidad: 5, Nombre: 'Concentración' }, { Id_habilidad: 8, Nombre: 'Avistar' },
+        ] as any);
+        return service;
+    };
+
+    it('pide elegir la habilidad, con las del catálogo, y no aplica el nivel sin ella', () => {
+        const service = preparar();
+        const [pendiente] = service.obtenerEspecialesExtraPendientesSiguienteNivelClase(anacoreta);
+        expect(pendiente).toEqual(jasmine.objectContaining({ clave: 'dote:0', idEspecial: 0, nombre: 'Soltura con una habilidad de prueba' }));
+        expect(pendiente.opciones?.map((o) => o.nombre)).toEqual(['Avistar', 'Concentración']);
+        expect(service.aplicarSiguienteNivelClase(anacoreta).aplicado).toBeFalse();
+    });
+
+    it('con la habilidad elegida, el personaje tiene la dote con ese extra', () => {
+        const service = preparar();
+        const resultado = service.aplicarSiguienteNivelClase(anacoreta, null, null, false, null, { 'dote:0': { idExtra: 5, extra: 'Concentración' } });
+        expect(resultado.aplicado).toBeTrue();
+        expect(service.PersonajeCreacion.DotesContextuales.map((d) => [d.Dote.Id, d.Contexto.Id_extra, d.Contexto.Extra]))
+            .toContain([9070, 5, 'Concentración']);
+    });
+});
+
 describe('Lanzamiento racial (Draconomicón, pág. 24): la raza lanza como una clase y suma sus niveles', () => {
     const hechicero = clase({
         Id: 7, Nombre: 'Hechicero', Mod_salv_conjuros: 'Carisma', Conjuros: { Arcanos: true, Conocidos_total: true },

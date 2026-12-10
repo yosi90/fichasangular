@@ -9,6 +9,8 @@ export interface EspecialRefSimple {
 }
 
 export interface EspecialBonificadores {
+    /** Lo que suma a una característica que elige quien la tiene («Característica +2»: 2); 0 si nada. API 1.32.0. */
+    Caracteristica: number;
     Fuerza: number;
     Destreza: number;
     Constitucion: number;
@@ -47,13 +49,32 @@ export interface EspecialFlagsExtra {
 /**
  * Con qué pierde lo que la aptitud suma a la CA (la cifra del extra con «Da CA», su CA y su característica) y a la
  * velocidad en tierra (la del extra con «Da velocidad»): la armadura y la carga más ligeras con las que lo pierde
- * (`pesos_armaduras`: 1 ligera, 2 intermedia, 3 pesada; `null`, nunca) y si lo pierde con escudo (solo la CA). API 1.31.0,
- * caché `especiales` 12; el monje, cualquier armadura, escudo y carga intermedia.
+ * (`pesos_armaduras`: 1 ligera, 2 intermedia, 3 pesada; `null`, nunca) y si lo pierde con escudo (las dos cifras desde
+ * la API 1.32.0; MJ pág. 50). API 1.31.0, caché `especiales` 12; el monje, cualquier armadura, escudo y carga intermedia.
  */
 export interface EspecialSePierde {
     Armadura: EspecialRefSimple | null;
     Escudo: boolean;
     Carga: EspecialRefSimple | null;
+}
+
+/**
+ * Una aptitud de otra clase a la que quien tiene esta suma los niveles de las clases que se la dan (el discípulo del ojo,
+ * al movimiento rápido del monje): la cifra sale de la tabla de `Clase` al nivel conjunto y, si no la tiene, la gana sin
+ * su característica. Sin `Aun_sin_niveles`, solo si ya tiene niveles de `Clase`. API 1.32.0, cachés `especiales` 13 y
+ * `clases` 40.
+ */
+export interface EspecialNivelesComoClase {
+    Especial: EspecialRefSimple;
+    Clase: EspecialRefSimple;
+    Aun_sin_niveles: boolean;
+}
+
+/** `niveles_como_clase` al guardar un especial. */
+export interface EspecialNivelesComoClaseMutation {
+    id_especial: number;
+    id_clase: number;
+    aun_sin_niveles?: boolean;
 }
 
 /** `se_pierde` al guardar un especial: 0, nunca. */
@@ -111,6 +132,9 @@ export interface EspecialClaseMutationCore {
     };
     /** Con qué pierde lo que suma a la CA y a la velocidad (API 1.31.0). */
     se_pierde?: EspecialSePierdeMutation;
+    /** El tipo de bonificador de lo que suma a la CA y a la velocidad (API 1.32.0); `null`, sin tipo; sin la clave, la
+     * edición conserva el que tenía. */
+    id_tipo_bonificador?: number | null;
     id_subtipo: number;
     oficial: boolean;
     /** Lo que da en la creación del personaje: una dote adicional, un familiar, un compañero animal o una elección de
@@ -141,6 +165,9 @@ export interface EspecialClaseMutationRequest {
      * edición conserva las que tenía. Sin `dano`, el de su extra en cada nivel.
      */
     armas_naturales?: ArmaNaturalCreate[];
+    /** Las aptitudes de otra clase a las que suma sus niveles (API 1.32.0); sin el campo, la edición conserva las que
+     * tenía. */
+    niveles_como_clase?: EspecialNivelesComoClaseMutation[];
     /** Opcional: si viene, reemplaza los dos tipos (el que no viene, vacío); sin él, la edición conserva los que tenía. */
     prerrequisitos?: {
         actitud_requerido: EspecialPrerrequisitoActitudMutation[];
@@ -192,6 +219,13 @@ export interface EspecialClaseDetalle {
     Flags_extra: EspecialFlagsExtra;
     /** Con qué pierde lo que suma a la CA y a la velocidad; sin dato (cachés de antes), nunca. */
     Se_pierde?: EspecialSePierde;
+    /**
+     * El tipo de bonificador de lo que suma a la CA y a la velocidad (API 1.32.0); `null`, sin tipo. De dos del mismo
+     * tipo que no se apila, cuenta el mayor (el movimiento rápido del monje y el del puño sagrado, de mejora).
+     */
+    Tipo_bonificador?: EspecialRefSimple | null;
+    /** Las aptitudes de otra clase a las que suma sus niveles (API 1.32.0); sin dato, ninguna. */
+    Niveles_como_clase?: EspecialNivelesComoClase[];
     Subtipo: EspecialRefSimple;
     Extras: EspecialExtraRef[];
     Habilidades: EspecialHabilidadRef[];

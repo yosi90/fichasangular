@@ -172,7 +172,7 @@ import {
     getVectorDesdeNombreBasico,
     nombreBasicoDesdeVector,
 } from './utils/alineamiento-contrato';
-import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, listadoConjurosClase, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
+import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, listadoConjurosClase, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
 import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
 import {
@@ -1047,15 +1047,20 @@ export type SeleccionOpcionalesClase = Record<number, string>;
 export type SeleccionDominiosClase = Array<number | string>;
 
 /**
- * Una aptitud del siguiente nivel de la clase cuyo extra se elige al tomarla: su fila de la tabla de la clase lleva el
- * extra comodín «Elegir» (`Extra_comodin: "elegir"`; el elemento de la senda del asenda, el gran arcano del archimago).
- * Las opciones son los `Extras` del especial (`GET /clases/habilidades/<id>`, ver `extrasElegiblesEspecial`).
+ * Una aptitud o una dote del siguiente nivel de la clase cuyo extra se elige al tomarla: su fila de la tabla de la clase
+ * lleva el extra comodín «Elegir» (`Extra_comodin: "elegir"`; el elemento de la senda del asenda, el gran arcano del
+ * archimago, la Soltura con una habilidad del anacoreta de las nubes). Las opciones de una aptitud son los `Extras` del
+ * especial (`GET /clases/habilidades/<id>`, ver `extrasElegiblesEspecial`); las de una dote las trae `opciones`
+ * (`opcionesDeExtraDeDote`, sin los extras con los que ya la tiene).
  */
 export interface ClaseEspecialExtraPendiente {
     /** La fila de la tabla del nivel; con ella se manda la elección (`SeleccionExtrasEspecialesClase`). */
     clave: string;
+    /** El especial de la aptitud; 0 en una dote. */
     idEspecial: number;
     nombre: string;
+    /** Solo en una dote: los extras que se pueden elegir. */
+    opciones?: Array<{ id: number; nombre: string; }>;
 }
 
 export interface SeleccionExtraEspecial {
@@ -2750,7 +2755,7 @@ export class NuevoPersonajeService {
         seleccionesOpcionales: SeleccionOpcionalesClase | null
     ): ClaseEspecialExtraPendiente[] {
         const resolucion = this.resolverOpcionalesNivelClase(clase, detalleNivel, seleccionesOpcionales);
-        return [...resolucion.obligatoriasEspecial, ...resolucion.seleccionadasEspecial]
+        const especiales: ClaseEspecialExtraPendiente[] = [...resolucion.obligatoriasEspecial, ...resolucion.seleccionadasEspecial]
             .filter((especialNivel) => especialNivel?.Extra_comodin === 'elegir')
             .map((especialNivel) => {
                 const especial = (especialNivel?.Especial as Record<string, any>) ?? {};
@@ -2762,11 +2767,43 @@ export class NuevoPersonajeService {
             })
             // Sin el id del especial no se pueden leer sus extras: se queda con el comodín, como antes.
             .filter((pendiente) => pendiente.idEspecial > 0 && pendiente.nombre.length > 0);
+        const dotes: ClaseEspecialExtraPendiente[] = [...resolucion.obligatoriasDote, ...resolucion.seleccionadasDote]
+            .filter((doteNivel) => doteNivel?.Extra_comodin === 'elegir' && doteNivel?.Extra_arma_deidad !== true)
+            .map((doteNivel) => ({
+                clave: this.claveDoteNivel(detalleNivel, doteNivel),
+                idEspecial: 0,
+                nombre: `${doteNivel?.Dote?.Nombre ?? ''}`.trim(),
+                opciones: this.extrasElegiblesDoteDeClase(doteNivel),
+            }))
+            // Sin catálogo con el que elegir, se queda con el comodín, como antes.
+            .filter((pendiente) => pendiente.nombre.length > 0 && (pendiente.opciones ?? []).length > 0);
+        return [...especiales, ...dotes];
     }
 
     /** La fila de un especial en la tabla del nivel (su posición: `Id_interno` se repite entre filas de un mismo nivel). */
     private claveEspecialNivel(detalleNivel: ClaseNivelDetalle, especialNivel: ClaseEspecialNivel): string {
         return `especial:${(detalleNivel?.Especiales ?? []).indexOf(especialNivel)}`;
+    }
+
+    /** La fila de una dote en la tabla del nivel, como `claveEspecialNivel`. */
+    private claveDoteNivel(detalleNivel: ClaseNivelDetalle, doteNivel: ClaseDoteNivel): string {
+        return `dote:${(detalleNivel?.Dotes ?? []).indexOf(doteNivel)}`;
+    }
+
+    /**
+     * Los extras con los que se puede tomar la dote de una fila de la tabla de la clase con «Elegir» (la Soltura con una
+     * habilidad del anacoreta de las nubes): los de `resolverExtrasDisponiblesDote` con la dote del catálogo de dotes (la
+     * de la tabla puede no traer su lista), sin las armas naturales ni los extras con los que ya la tiene.
+     */
+    private extrasElegiblesDoteDeClase(doteNivel: ClaseDoteNivel): Array<{ id: number; nombre: string; }> {
+        const idDote = toInt(doteNivel?.Dote?.Id);
+        const dote = this.catalogoDotes.find((item) => toInt(item?.Id) === idDote) ?? doteNivel.Dote;
+        const yaTiene = new Set((this.personajeCreacion?.DotesContextuales ?? [])
+            .filter((item) => toInt(item?.Dote?.Id) === idDote)
+            .map((item) => toInt(item?.Contexto?.Id_extra)));
+        return this.resolverExtrasDisponiblesDote(dote)
+            .filter((extra) => !extra.Arma_natural && toInt(extra.Id) > 0 && !yaTiene.has(toInt(extra.Id)))
+            .map((extra) => ({ id: toInt(extra.Id), nombre: `${extra.Nombre ?? ''}`.trim() }));
     }
 
     obtenerDominiosPendientesSiguienteNivelClase(clase: Clase): ClaseDominiosPendientes | null {
@@ -6862,7 +6899,7 @@ export class NuevoPersonajeService {
             ...resolucionOpcionales.obligatoriasEspecial,
             ...resolucionOpcionales.seleccionadasEspecial,
         ];
-        this.aplicarDotesNivelClase(clase, siguienteNivel, dotesAplicar);
+        this.aplicarDotesNivelClase(clase, siguienteNivel, dotesAplicar, detalleSiguiente, seleccionesExtrasEspeciales);
         this.aplicarEspecialesNivelClase(clase, especialesAplicar, detalleSiguiente, seleccionesExtrasEspeciales);
         // Un nivel más de un juego sube lo que valen sus aptitudes de `Por_nivel_del_juego` (su fila es la del primero).
         const subeUnaPorNivel = !!sustitucionDelNivel && especialesDeSusSustituciones(clase, this.sustitucionesTomadasDe(clase))
@@ -6894,6 +6931,10 @@ export class NuevoPersonajeService {
             this.recalcularDerivadasPorCaracteristicas();
             this.recalcularSinergiasHabilidades();
         }
+        // Lo que suman sus aptitudes a la CA y a la velocidad, con las de este nivel y sus niveles en cada clase (el
+        // movimiento rápido del monje 3.º, el del discípulo del ojo a 3.º sin aptitud nueva): antes se recalculaba al
+        // empezar el nivel, sin las aptitudes que da, y no se veía hasta el siguiente.
+        this.recalcularDefensasYPresa();
         this.aplicarDominiosNivelClase(clase, siguienteNivel, seleccionDominios);
         const advertenciasConjuros = this.prepararSesionConjurosTrasNivelClase(
             clase,
@@ -9661,7 +9702,13 @@ export class NuevoPersonajeService {
             this.idsEspecialesInternosActivos.add(claveIdInterno(clase?.Nombre, id));
     }
 
-    private aplicarDotesNivelClase(clase: Clase, nivel: number, dotesNivel: ClaseDoteNivel[]): void {
+    private aplicarDotesNivelClase(
+        clase: Clase,
+        nivel: number,
+        dotesNivel: ClaseDoteNivel[],
+        detalleNivel: ClaseNivelDetalle | null = null,
+        seleccionesExtras: SeleccionExtrasEspecialesClase | null = null,
+    ): void {
         const origen = origenDeNivelDeClase(clase.Nombre, nivel);
         dotesNivel.forEach((doteNivel) => {
             const nombre = `${doteNivel?.Dote?.Nombre ?? ''}`.trim();
@@ -9673,8 +9720,13 @@ export class NuevoPersonajeService {
             const armaDeidad = doteNivel?.Extra_arma_deidad === true ? this.obtenerDeidadSeleccionada()?.Arma ?? null : null;
             if (doteNivel?.Extra_arma_deidad === true && !(toInt(armaDeidad?.Id) > 0))
                 return;
-            const idExtra = armaDeidad ? toInt(armaDeidad.Id) : toNumber(doteNivel?.Id_extra);
-            const extra = (armaDeidad ? `${armaDeidad.Nombre ?? ''}` : `${doteNivel?.Extra ?? ''}`).trim() || 'No aplica';
+            // El extra «Elegir» de la tabla se cambia por el que se ha elegido (la habilidad de la Soltura del anacoreta).
+            const elegido = !armaDeidad && detalleNivel && doteNivel?.Extra_comodin === 'elegir'
+                ? seleccionesExtras?.[this.claveDoteNivel(detalleNivel, doteNivel)] ?? null
+                : null;
+            const idExtra = armaDeidad ? toInt(armaDeidad.Id) : elegido ? toInt(elegido.idExtra) : toNumber(doteNivel?.Id_extra);
+            const extra = (armaDeidad ? `${armaDeidad.Nombre ?? ''}` : elegido ? `${elegido.extra ?? ''}` : `${doteNivel?.Extra ?? ''}`).trim()
+                || 'No aplica';
             const agregado = this.agregarDoteAlPersonaje(doteNivel.Dote, origen, idExtra, extra);
             if (agregado) {
                 this.aplicarModificadoresDote(doteNivel.Dote, origen, idExtra, extra);
@@ -11424,31 +11476,84 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Lo que las aptitudes del personaje suman a su CA (`caEspecialNivel` y su característica, si es positiva), sin tipo,
-     * como `utils/cifras_de_aptitudes.py` de la API. De cada aptitud, la cifra más alta de sus extras (el extra es el total
-     * a ese nivel). La creación no lleva armadura ni carga, así que no las pierde (la ficha sí lo mira).
+     * Lo que las aptitudes del personaje suman a su CA (`caEspecialNivel` y su característica, si es positiva), con el tipo
+     * de cada una, como `utils/cifras_de_aptitudes.py` de la API. De cada aptitud, la cifra más alta de sus extras (el
+     * extra es el total a ese nivel), contando los niveles que suma a la tabla de otra clase (`conNivelesComoClase`); la que
+     * gana así sin tenerla no suma su característica («pero no puede añadir su bonificador de Sabiduría a la CA», El
+     * arcano completo, pág. 66). La creación no lleva armadura ni carga, así que no las pierde (la ficha sí lo mira).
      */
     private caDeAptitudes(): number {
-        return this.porAptitudLaMayor(caEspecialNivel)
-            .reduce((total, { especialNivel, valor }) => {
-                const caracteristica = caracteristicaCaEspecialNivel(especialNivel);
+        return sumarPorTipoDeBonificador(this.conNivelesComoClase(caEspecialNivel)
+            .flatMap(({ especialNivel, valor, propia }) => {
+                const tipo = tipoBonificadorEspecialNivel(especialNivel);
+                const caracteristica = propia ? caracteristicaCaEspecialNivel(especialNivel) : null;
                 const modificador = caracteristica && !this.esCaracteristicaPerdida(caracteristica)
                     ? Math.max(0, toNumber(this.modificadorPorCaracteristica(caracteristica)))
                     : 0;
-                return total + valor + modificador;
-            }, 0);
+                return [{ tipo, valor }, { tipo, valor: modificador }];
+            }));
     }
 
     /** Los pies que suman a su velocidad en tierra sus aptitudes con «Da velocidad» (`velocidadEspecialNivel`), la cifra
-     * más alta de cada una. */
+     * más alta de cada una, contando los niveles que suma a la tabla de otra clase; de las de un tipo que no se apila, la
+     * mayor. */
     private velocidadDeAptitudes(): number {
-        return this.porAptitudLaMayor(velocidadEspecialNivel).reduce((total, { valor }) => total + valor, 0);
+        return sumarPorTipoDeBonificador(this.conNivelesComoClase(velocidadEspecialNivel)
+            .map(({ especialNivel, valor }) => ({ tipo: tipoBonificadorEspecialNivel(especialNivel), valor })));
+    }
+
+    /**
+     * `porAptitudLaMayor` con los niveles que cuentan como de otra clase (`Niveles_como_clase`): quien tiene una aptitud
+     * que los suma (el discípulo del ojo) cuenta los niveles de las clases que se la dan como niveles de esa clase para su
+     * aptitud (el movimiento rápido del monje), con la cifra de la tabla de esa clase al nivel conjunto; si no la tiene, la
+     * gana con esa cifra (`propia: false`). Sin `aunSinNiveles`, solo si ya tiene niveles de esa clase.
+     */
+    private conNivelesComoClase(
+        cifra: (especialNivel: ClaseEspecialNivel, extra: string | null | undefined) => number,
+    ): Array<{ especialNivel: ClaseEspecialNivel; valor: number; propia: boolean; }> {
+        const porId = this.porAptitudLaMayorPorId(cifra);
+        const salida = new Map<number, { especialNivel: ClaseEspecialNivel; valor: number; propia: boolean; }>();
+        porId.forEach((entrada, id) => salida.set(id, { ...entrada, propia: true }));
+        const niveles = new Map<number, number>();
+        this.clasesDelDesglose().forEach(({ id, nivel }) => niveles.set(id, (niveles.get(id) ?? 0) + nivel));
+        const sumados = new Map<string, { idClase: number; idEspecial: number; deMas: number; }>();
+        porId.forEach(({ especialNivel }, id) => nivelesComoClaseEspecialNivel(especialNivel).forEach((regla) => {
+            if (!regla.aunSinNiveles && (niveles.get(regla.idClase) ?? 0) <= 0)
+                return;
+            const deMas = clasesQueDanLaAptitud(this.catalogoClases, id)
+                .reduce((total, idClase) => total + (niveles.get(idClase) ?? 0), 0);
+            const clave = `${regla.idClase}:${regla.idEspecial}`;
+            const previo = sumados.get(clave);
+            sumados.set(clave, { idClase: regla.idClase, idEspecial: regla.idEspecial, deMas: (previo?.deMas ?? 0) + deMas });
+        }));
+        sumados.forEach(({ idClase, idEspecial, deMas }) => {
+            if (deMas <= 0)
+                return;
+            const clase = this.catalogoClases.find((item) => toInt(item?.Id) === idClase) ?? null;
+            const fila = especialDeLaTablaAlNivel(clase, idEspecial, (niveles.get(idClase) ?? 0) + deMas);
+            if (!fila)
+                return;
+            const valor = cifra(fila, fila.Extra);
+            const previa = salida.get(idEspecial);
+            if (previa)
+                previa.valor = Math.max(previa.valor, valor);
+            else
+                salida.set(idEspecial, { especialNivel: fila, valor, propia: false });
+        });
+        return Array.from(salida.values());
     }
 
     /** De cada aptitud que tiene (`Claseas`), su especial de nivel y la cifra más alta de `cifra` entre sus extras. */
     private porAptitudLaMayor(
         cifra: (especialNivel: ClaseEspecialNivel, extra: string | null | undefined) => number,
     ): Array<{ especialNivel: ClaseEspecialNivel; valor: number; }> {
+        return Array.from(this.porAptitudLaMayorPorId(cifra).values());
+    }
+
+    /** `porAptitudLaMayor`, por el id de cada aptitud. */
+    private porAptitudLaMayorPorId(
+        cifra: (especialNivel: ClaseEspecialNivel, extra: string | null | undefined) => number,
+    ): Map<number, { especialNivel: ClaseEspecialNivel; valor: number; }> {
         const porId = this.especialesNivelPorId();
         const mayores = new Map<number, { especialNivel: ClaseEspecialNivel; valor: number; }>();
         (this.personajeCreacion?.Claseas ?? []).forEach((aptitud) => {
@@ -11459,7 +11564,7 @@ export class NuevoPersonajeService {
             const valor = cifra(especialNivel, aptitud?.Extra);
             mayores.set(id, { especialNivel, valor: Math.max(mayores.get(id)?.valor ?? Number.NEGATIVE_INFINITY, valor) });
         });
-        return Array.from(mayores.values());
+        return mayores;
     }
 
     /**

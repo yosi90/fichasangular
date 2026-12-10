@@ -6471,9 +6471,10 @@ export class NuevoPersonajeComponent {
     }
 
     /**
-     * El extra de cada aptitud del nivel que lo pide («Elegir»: el elemento de la senda del asenda), con el selector de
-     * extras. Las opciones son los extras del especial sin los que el personaje ya tiene en esa aptitud. `null` si se
-     * cancela o si una aptitud no tiene ningún extra que elegir.
+     * El extra de cada aptitud o dote del nivel que lo pide («Elegir»: el elemento de la senda del asenda, la habilidad de
+     * la Soltura del anacoreta de las nubes), con el selector de extras. Las opciones de una aptitud son los extras del
+     * especial sin los que el personaje ya tiene en esa aptitud; las de una dote, las que trae (`opciones`). `null` si se
+     * cancela o si no hay ningún extra que elegir.
      */
     private async solicitarExtrasEspecialesClase(pendientes: ClaseEspecialExtraPendiente[]): Promise<SeleccionExtrasEspecialesClase | null> {
         const selecciones: SeleccionExtrasEspecialesClase = {};
@@ -6481,8 +6482,9 @@ export class NuevoPersonajeComponent {
             const elegidosEnEsteNivel = Object.entries(selecciones)
                 .filter(([clave]) => pendientes.find((item) => item.clave === clave)?.idEspecial === pendiente.idEspecial)
                 .map(([, elegido]) => elegido.idExtra);
-            const especial = await this.cargarEspecialDelNivel(pendiente.idEspecial);
-            const extras = extrasElegiblesEspecial(especial, [...this.nuevoPSvc.idsExtraDeAptitud(pendiente.idEspecial), ...elegidosEnEsteNivel]);
+            const extras = pendiente.opciones
+                ?? extrasElegiblesEspecial(await this.cargarEspecialDelNivel(pendiente.idEspecial),
+                    [...this.nuevoPSvc.idsExtraDeAptitud(pendiente.idEspecial), ...elegidosEnEsteNivel]);
             if (extras.length < 1) {
                 await Swal.fire({
                     icon: 'warning',

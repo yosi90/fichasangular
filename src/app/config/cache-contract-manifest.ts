@@ -114,11 +114,14 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // en el `Especial` de cada nivel (subtanda E de las clases de prestigio de Magic of Incarnum; API 1.28.0): la del backend.
     // 39 con «Elegir» (`Extra_comodin: "elegir"`) en la dote de un nivel que deja elegir su extra (id 0), que antes se leía
     // como sin extra (fase 4 de personajes; API 1.31.0): la del backend.
-    { key: "clases", label: "Clases", schemaVersion: 39 },
+    // 40 con `Tipo_bonificador` (`TipoBonificador` o `null`) y `Niveles_como_clase` en el `Especial` de cada nivel, y
+    // las aptitudes de cada clase separadas (el movimiento rápido y el bonificador a la CA; API 1.32.0): la del backend.
+    { key: "clases", label: "Clases", schemaVersion: 40 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
-    { key: "especiales", label: "Especiales", schemaVersion: 12 },
+    // 13 con `Tipo_bonificador`, `Niveles_como_clase` y `Bonificadores.Caracteristica` (API 1.32.0): la del backend.
+    { key: "especiales", label: "Especiales", schemaVersion: 13 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },

@@ -68,6 +68,7 @@ describe('NuevaEspecialComponent', () => {
             {
                 getCatalogos: () => of({
                     Pesos_armadura: [{ Id: 3, Nombre: 'Pesada' }, { Id: 0, Nombre: 'No aplica' }, { Id: 1, Nombre: 'Ligera' }, { Id: 2, Nombre: 'Intermedia' }],
+                    Tipos_bonificador: [{ Id: 10, Nombre: 'Mejora', Apila: false }, { Id: 8, Nombre: 'Esquiva', Apila: true }],
                 }),
             } as any,
         );
@@ -152,6 +153,28 @@ describe('NuevaEspecialComponent', () => {
         expect(especial.caracteristica).toBe(0);
         expect(component.loQueDaElExtra).toBe('da_ca');
         expect(component.isDirty).toBeFalse();
+    });
+
+    it('el tipo de bonificador y lo que suma a una característica a elegir: la ida y vuelta al editar (API 1.32.0)', () => {
+        expect(component.tiposBonificador.map((t) => t.Nombre)).toEqual(['Esquiva', 'Mejora']);
+        expect((component as any).construirPayload().especial.id_tipo_bonificador).toBeNull();
+
+        especialSvc.getEspecialFresco.and.returnValue(of(buildEspecial({
+            Bonificadores: { ...buildEspecial().Bonificadores, Caracteristica: 2 },
+            Tipo_bonificador: { Id: 10, Nombre: 'Mejora' },
+        })));
+        component.modo = 'editar';
+        component.idEspecial = 77;
+        component.ngOnChanges({
+            modo: { currentValue: 'editar', previousValue: 'crear', firstChange: false, isFirstChange: () => false },
+        });
+        let especial = (component as any).construirPayload().especial;
+        expect([especial.caracteristica, especial.id_tipo_bonificador]).toEqual([2, 10]);
+        expect(component.isDirty).toBeFalse();
+
+        component.form.patchValue({ id_tipo_bonificador: 0 });
+        especial = (component as any).construirPayload().especial;
+        expect(especial.id_tipo_bonificador).toBeNull();
     });
 
     it('hidrata modo edición desde GET fresco y detecta cambios', () => {
