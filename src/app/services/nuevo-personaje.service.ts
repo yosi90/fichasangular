@@ -11281,17 +11281,7 @@ export class NuevoPersonajeService {
      * total a ese nivel («se incrementa al nivel 4 a +2»), no se suman.
      */
     private armaduraNaturalDeAptitudes(): number {
-        const porId = this.especialesNivelPorId();
-        const porAptitud = new Map<number, number>();
-        (this.personajeCreacion?.Claseas ?? []).forEach((aptitud) => {
-            const id = toNumber(aptitud?.Id);
-            const especialNivel = porId.get(id);
-            if (!especialNivel)
-                return;
-            const valor = armaduraNaturalEspecialNivel(especialNivel, aptitud?.Extra);
-            porAptitud.set(id, Math.max(porAptitud.get(id) ?? 0, valor));
-        });
-        return Array.from(porAptitud.values()).reduce((total, valor) => total + valor, 0);
+        return this.porAptitudLaMayor(armaduraNaturalEspecialNivel).reduce((total, { valor }) => total + Math.max(0, valor), 0);
     }
 
     /**
