@@ -170,6 +170,9 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     /** Las categorías de armadura (`Pesos_armadura` de los catálogos del equipo), de la más ligera a la más pesada: con
      * cuál se pierde lo que suma a la CA y a la velocidad. */
     pesosArmadura: EquipoRef[] = [];
+    /** Los tipos de bonificador (`Tipos_bonificador` de los catálogos del equipo): el de lo que suma a la CA y a la
+     * velocidad (API 1.32.0). */
+    tiposBonificador: EquipoRef[] = [];
 
     readonly caracteristicas: NombreIdItem[] = [
         { Id: 0, Nombre: 'No aplica' },
@@ -195,8 +198,11 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         otorga_familiar: [false],
         otorga_companero: [false],
         otorga_enemigo_predilecto: [false],
+        // Lo que suma a una característica que elige quien la tiene («Característica +2»: 2; API 1.32.0 la devuelve).
         caracteristica: [0],
         id_caracteristica_ca: [0],
+        // El tipo de bonificador de lo que suma a la CA y a la velocidad (API 1.32.0): 0, sin tipo.
+        id_tipo_bonificador: [0],
         id_subtipo: [0],
         subtipoBusqueda: [''],
         fuerza: [0],
@@ -454,6 +460,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                     escudo: raw.pierde_escudo === true,
                     id_carga: this.entero(raw.pierde_carga),
                 },
+                id_tipo_bonificador: this.entero(raw.id_tipo_bonificador) > 0 ? this.entero(raw.id_tipo_bonificador) : null,
                 id_subtipo: this.entero(raw.id_subtipo),
                 oficial: raw.oficial === true,
                 otorga_dote: raw.otorga_dote === true,
@@ -509,6 +516,9 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             this.pesosArmadura = (catalogos?.Pesos_armadura ?? [])
                 .filter((item) => this.entero(item?.Id) > 0 && this.texto(item?.Nombre).length > 0)
                 .sort((a, b) => this.entero(a.Id) - this.entero(b.Id));
+            this.tiposBonificador = (catalogos?.Tipos_bonificador ?? [])
+                .filter((item) => this.entero(item?.Id) > 0 && this.texto(item?.Nombre).length > 0)
+                .sort((a, b) => this.texto(a.Nombre).localeCompare(this.texto(b.Nombre), 'es'));
         });
         this.razaCatalogosSvc.getActitudes().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.actitudes = (items ?? [])
@@ -531,9 +541,11 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             otorga_familiar: especial.Otorga_familiar === true,
             otorga_companero: especial.Otorga_companero === true,
             otorga_enemigo_predilecto: especial.Otorga_enemigo_predilecto === true,
-            // `Caracteristica` del detalle es la que suma a la CA (`id_c_ca`); la asociada no la trae.
-            caracteristica: 0,
+            // `Caracteristica` del detalle es la que suma a la CA (`id_c_ca`); lo que suma a una característica a elegir va
+            // en `Bonificadores.Caracteristica` (API 1.32.0).
+            caracteristica: this.entero(especial.Bonificadores?.Caracteristica),
             id_caracteristica_ca: this.entero(especial.Caracteristica?.Id),
+            id_tipo_bonificador: this.entero(especial.Tipo_bonificador?.Id),
             id_subtipo: this.entero(especial.Subtipo?.Id),
             subtipoBusqueda: especial.Subtipo?.Nombre ?? '',
             fuerza: this.entero(especial.Bonificadores?.Fuerza),
@@ -613,6 +625,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             otorga_enemigo_predilecto: false,
             caracteristica: 0,
             id_caracteristica_ca: 0,
+            id_tipo_bonificador: 0,
             id_subtipo: 0,
             subtipoBusqueda: '',
             fuerza: 0,

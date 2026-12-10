@@ -31,7 +31,7 @@ describe('DetallesEspecialComponent', () => {
             Otorga_companero: false,
             Otorga_enemigo_predilecto: false,
             Caracteristica: { Id: 3, Nombre: 'Constitución' },
-            Bonificadores: { Fuerza: 4, Destreza: 0, Constitucion: 4, Inteligencia: 0, Sabiduria: 0, Carisma: 0, CA: -2, Armadura_natural: 1, Tamano_pasos: 0 },
+            Bonificadores: { Caracteristica: 0, Fuerza: 4, Destreza: 0, Constitucion: 4, Inteligencia: 0, Sabiduria: 0, Carisma: 0, CA: -2, Armadura_natural: 1, Tamano_pasos: 0 },
             Flags_extra: { No_aplica: false, Da_CA: true, Da_armadura_natural: false, Da_RD: false, Da_velocidad: true },
             Subtipo: { Id: 12, Nombre: 'Fuego' },
             Extras: [{ Id_extra: 2, Extra: 'Frío', Orden: 2 }, { Id_extra: 1, Extra: 'Fuego', Orden: 1 }],
@@ -110,7 +110,7 @@ describe('DetallesEspecialComponent', () => {
 
     it('enseña el cambio de tamaño entre los bonificadores y los prerrequisitos de actitud con su frase', () => {
         component.especial = furia({
-            Bonificadores: { Fuerza: 2, Destreza: -2, Constitucion: 0, Inteligencia: 0, Sabiduria: 0, Carisma: 0, CA: 0, Armadura_natural: 0, Tamano_pasos: 1 },
+            Bonificadores: { Caracteristica: 0, Fuerza: 2, Destreza: -2, Constitucion: 0, Inteligencia: 0, Sabiduria: 0, Carisma: 0, CA: 0, Armadura_natural: 0, Tamano_pasos: 1 },
             Prerrequisitos: {
                 actitud_requerido: [],
                 actitud_prohibido: [
@@ -124,6 +124,18 @@ describe('DetallesEspecialComponent', () => {
         expect(filas('Bonificadores')).toEqual(['Fuerza · +2', 'Destreza · -2', 'Categorías de tamaño · +1']);
         expect(lateral('Prerrequisitos')?.textContent).toContain('Cualquier alineamiento no bueno');
         expect(lateral('Prerrequisitos')?.textContent).toContain('Cualquier alineamiento no maligno');
+    });
+
+    it('el tipo de bonificador, la tabla de otra clase a la que suma niveles y lo que da a una característica (API 1.32.0)', () => {
+        component.especial = furia({
+            Bonificadores: { Caracteristica: 2, Fuerza: 0, Destreza: 0, Constitucion: 0, Inteligencia: 0, Sabiduria: 0, Carisma: 0, CA: 0, Armadura_natural: 0, Tamano_pasos: 0 },
+            Tipo_bonificador: { Id: 10, Nombre: 'Mejora' },
+            Niveles_como_clase: [{ Especial: { Id: 51, Nombre: 'Movimiento rápido (Monje)' }, Clase: { Id: 10, Nombre: 'Monje' }, Aun_sin_niveles: true }],
+        });
+        fixture.detectChanges();
+        expect(valor('Tipo de bonificador')).toBe('Mejora');
+        expect(valor('Cuenta como niveles de')).toBe('Monje (Movimiento rápido (Monje))');
+        expect(filas('Bonificadores')).toEqual(['Característica a elegir · +2']);
     });
 
     it('las armas naturales que da, con su frase y la nota del daño del extra (las garras del necrófago de rol_dev)', () => {
@@ -145,7 +157,7 @@ describe('DetallesEspecialComponent', () => {
             Repite_combinacion: false,
             Caracteristica: { Id: 0, Nombre: '' },
             Subtipo: { Id: 0, Nombre: '' },
-            Bonificadores: { Fuerza: 0, Destreza: 0, Constitucion: 0, Inteligencia: 0, Sabiduria: 0, Carisma: 0, CA: 0, Armadura_natural: 0, Tamano_pasos: 0 },
+            Bonificadores: { Caracteristica: 0, Fuerza: 0, Destreza: 0, Constitucion: 0, Inteligencia: 0, Sabiduria: 0, Carisma: 0, CA: 0, Armadura_natural: 0, Tamano_pasos: 0 },
             Flags_extra: { No_aplica: true, Da_CA: false, Da_armadura_natural: false, Da_RD: false, Da_velocidad: false },
             Extras: [],
             Habilidades: [],

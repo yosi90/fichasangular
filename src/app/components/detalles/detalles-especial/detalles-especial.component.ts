@@ -12,6 +12,7 @@ import { GrupoPrerrequisitos, agruparPrerrequisitos } from 'src/app/services/uti
 /** Cómo se enseñan las claves de `Bonificadores` que no se leen bien tal cual. */
 const NOMBRE_BONIFICADOR: Readonly<Record<string, string>> = {
     ...NOMBRES_CARACTERISTICAS,
+    Caracteristica: 'Característica a elegir',
     Armadura_natural: 'Armadura natural',
     Tamano_pasos: 'Categorías de tamaño',
 };
@@ -178,6 +179,14 @@ export class DetallesEspecialComponent {
         return [
             // La que suma a la CA (`id_c_ca`: la Sabiduría del monje).
             { etiqueta: 'Característica a la CA', valor: (especial.Caracteristica?.Id ?? 0) > 0 ? especial.Caracteristica.Nombre : null },
+            // El tipo de lo que suma a la CA y a la velocidad, y la tabla de otra clase a la que suma sus niveles (API 1.32.0).
+            { etiqueta: 'Tipo de bonificador', valor: especial.Tipo_bonificador?.Nombre || null },
+            {
+                etiqueta: 'Cuenta como niveles de',
+                valor: (especial.Niveles_como_clase ?? [])
+                    .map((nivel) => `${nivel.Clase.Nombre} (${nivel.Especial.Nombre})`)
+                    .join(', ') || null,
+            },
             {
                 etiqueta: 'Subtipo',
                 valor: (especial.Subtipo?.Id ?? 0) > 0 ? especial.Subtipo.Nombre : null,
