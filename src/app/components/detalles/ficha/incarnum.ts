@@ -398,8 +398,10 @@ export function modeloIncarnumFicha(
                 ...incarnum.clases
                     .filter((clase) => clase.capacidadFusiones !== incarnum.capacidad.basica)
                     .map((clase) => `${clase.capacidadFusiones} en crisoles de ${clase.nombre}`),
-                ...incarnum.clases.flatMap((clase) => clase.capacidadChakras
-                    .map((chakra) => `${chakra.capacidad} en el crisol vinculado a ${chakra.chakra.nombre}`)),
+                // Un chakra tiene un solo crisol vinculado: si dos moldeadoras dan la misma cifra para él (el totemista y
+                // el racial del gigante totémico, los dos con el tótem), es una frase, no dos iguales.
+                ...new Set(incarnum.clases.flatMap((clase) => clase.capacidadChakras
+                    .map((chakra) => `${chakra.capacidad} en el crisol vinculado a ${chakra.chakra.nombre}`))),
                 ...incarnum.capacidad.modificadores.map((m) =>
                     `${textoConSigno(m.bono)} ${textoAmbitoCapacidad(m)}${m.tope !== null ? `, hasta ${m.tope}` : ''} (${m.origen})`),
             ].join(', '),

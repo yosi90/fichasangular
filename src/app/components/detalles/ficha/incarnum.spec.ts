@@ -134,6 +134,18 @@ describe('ficha/incarnum', () => {
             expect(m.chakras.find((c) => c.nombre === 'Tótem')).toBeTruthy();
         });
 
+        it('el crisol vinculado al tótem que dan dos moldeadoras con la misma cifra sale una vez', () => {
+            const api = personajeIncarnumApi();
+            const totem = [{ chakra: { id: 11, nombre: 'Tótem', nombreOriginal: 'Totem', traducido: true }, capacidad: 3 }];
+            api.clases = [
+                { ...api.clases[0], nombre: 'Totemista', capacidadChakras: totem },
+                { ...api.clases[0], id: 36112, nombre: 'Crisoles de almas (gigante totémico)', origen: 'racial', capacidadChakras: totem },
+            ];
+            const m = modeloIncarnumFicha(normalizarPersonajeIncarnum(api), [])!;
+            const capacidad = m.datos.find((d) => d.etiqueta === 'Capacidad de esencia')!;
+            expect(capacidad.detalle).toBe('2 en crisoles de Totemista, 2 en crisoles de Crisoles de almas (gigante totémico), 3 en el crisol vinculado a Tótem');
+        });
+
         it('sin formación: qué chakras puede vincular y desde qué nivel', () => {
             const m = modeloIncarnumFicha(normalizarPersonajeIncarnum(personajeIncarnumApi({ formacion: null })), clases)!;
             expect(m.conFormacion).toBeFalse();
