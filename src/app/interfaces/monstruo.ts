@@ -580,6 +580,13 @@ export interface MonstruoRazaRef {
  */
 export interface MonstruoAvance {
     Segun_clase: boolean | null;
-    Rangos_dg: { Desde: number; Hasta: number; Tamano: Id_nombre; }[];
+    Rangos_dg: RangoAvanceDg[];
+}
+
+/** Un rango de DG del avance de un monstruo con su tamaño («7-12 DG (Grande)»): el del monstruo y el de su raza (`Avance_dg`). */
+export interface RangoAvanceDg {
+    Desde: number;
+    Hasta: number;
+    Tamano: Id_nombre;
 }
 export const DIETAS_MONSTRUO: readonly MonstruoDieta[] = ['carnivoro', 'omnivoro', 'herbivoro'];

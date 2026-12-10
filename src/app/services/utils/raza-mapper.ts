@@ -19,6 +19,7 @@ import { camposEdadRacial, normalizarBonificadoresCondicionales, normalizarCuent
 import { parteCondicionalHabilidadRaza } from 'src/app/services/utils/habilidad-raza-condicional';
 import { leerArmasNaturales } from './armas-naturales';
 import { leerCosteAlAdquirir } from './coste-al-adquirir';
+import { leerRangosDg } from './avance-dg';
 
 function toStrictArray<T = any>(value: any): T[] {
     return Array.isArray(value) ? value : [];
@@ -285,11 +286,7 @@ function leerAvanceDg(raw: any): AvanceDgRaza | null {
         Dgs_base: toNumber(raw.Dgs_base),
         Tamano_base: idNombre(raw.Tamano_base, { filtro: 'conIdONombre' }),
         Vd_base: toNumberOrNull(raw.Vd_base),
-        Rangos_dg: toArray(raw.Rangos_dg).map((r: any) => ({
-            Desde: toNumber(r?.Desde),
-            Hasta: toNumber(r?.Hasta),
-            Tamano: idNombre(r?.Tamano, { filtro: 'conIdONombre' }),
-        })),
+        Rangos_dg: leerRangosDg(raw.Rangos_dg),
         Opciones: opciones,
     };
 }

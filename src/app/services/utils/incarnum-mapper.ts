@@ -21,7 +21,7 @@ import {
 } from 'src/app/interfaces/incarnum';
 import { PersonajeProgresionMoldeadorDto } from 'src/app/interfaces/personajes-api';
 import { normalizeManualApi } from './manual-mapper';
-import { idNombre, idNombres, toArray, toBoolean, toInt, toNullableText, toNumberOrNull, toText } from './normalizacion';
+import { idNombre, idNombreFicha, idNombres, toArray, toBoolean, toInt, toNullableText, toNumberOrNull, toText } from './normalizacion';
 
 /*
  * Los mappers de Magic of Incarnum (`docs/publica/INCARNUM.md`). Las cachés nuevas (`Fusiones`, `Chakras`) y los
@@ -299,10 +299,6 @@ function cdFicha(raw: any): PersonajeIncarnumCd | null {
     return raw && typeof raw === 'object'
         ? { base: toInt(raw.base), caracteristica: toText(raw.caracteristica).trim(), modificador: toInt(raw.modificador) }
         : null;
-}
-
-function idNombreFicha(raw: any): { id: number; nombre: string; } {
-    return { id: toInt(raw?.id), nombre: toText(raw?.nombre).trim() };
 }
 
 /**

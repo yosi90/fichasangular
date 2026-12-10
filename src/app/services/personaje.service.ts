@@ -50,7 +50,7 @@ import { normalizarListasLanzamiento } from './utils/raza-mapper';
 import { normalizarPersonajeIncarnum, normalizarProgresionMoldeador } from './utils/incarnum-mapper';
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { cabeceraApiConFirebase } from './platform-session.service';
-import { extraComparable, idNombre, normalizarTexto, toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
+import { extraComparable, idNombre, idNombreFicha, normalizarTexto, toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
 import { esPnj, leerTipoYNivelPersonaje } from './utils/tipo-personaje';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
 import { esSinDeidad } from 'src/app/services/utils/deidad-seleccion';
@@ -1409,7 +1409,7 @@ function normalizarAvanceDgPersonaje(raw: any): AvanceDgPersonaje | null {
     return {
         dgsBase: toInt(raw.dgsBase),
         dgs: toInt(raw.dgs),
-        tamanoBase: idNombreMinusculas(raw.tamanoBase),
+        tamanoBase: toInt(raw.tamanoBase?.id) > 0 ? idNombreFicha(raw.tamanoBase) : null,
         vdBase: toNumberOrNull(raw.vdBase),
     };
 }
@@ -1418,13 +1418,7 @@ function normalizarAvanceDgPersonaje(raw: any): AvanceDgPersonaje | null {
 function normalizarPgAdicionalesPersonaje(raw: any): PgAdicionalesPersonaje | null {
     if (!raw || typeof raw !== 'object' || toInt(raw?.pg) <= 0)
         return null;
-    return { pg: toInt(raw.pg), tamano: idNombreMinusculas(raw.tamano) };
-}
-
-function idNombreMinusculas(raw: any): { id: number; nombre: string; } | null {
-    if (!raw || typeof raw !== 'object' || toInt(raw?.id) <= 0)
-        return null;
-    return { id: toInt(raw.id), nombre: toText(raw.nombre) };
+    return { pg: toInt(raw.pg), tamano: toInt(raw.tamano?.id) > 0 ? idNombreFicha(raw.tamano) : null };
 }
 
 /** `categoriaEdad` de la ficha (su edad en una raza por edades), o `null`. */
