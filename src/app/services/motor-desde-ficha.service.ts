@@ -243,7 +243,9 @@ export class MotorDesdeFichaService {
         nivelesPerdidos: NivelPerdido[] = []): Promise<void> {
         const idRaza = toInt(entrada.personaje?.idRaza);
         const idRazaBase = toInt(entrada.personaje?.idRazaBase);
-        const raza = idRaza > 0 ? await this.razaDeLaFicha(idRaza, idRazaBase, toInt(entrada.personaje?.idPasoEdad)) : null;
+        const raza = idRaza > 0
+            ? await this.razaDeLaFicha(idRaza, idRazaBase, toInt(entrada.personaje?.idPasoEdad), toInt(entrada.personaje?.dgsRacialesAvance))
+            : null;
         const razaBase = idRazaBase > 0 && idRazaBase !== idRaza ? await this.primero(this.razaSvc.getRaza(idRazaBase)) : null;
         const plantillas = (await Promise.all((entrada.colecciones?.plantillas ?? [])
             .map((p) => this.primero(this.plantillaSvc.getPlantilla(toInt(p.idPlantilla))))))
@@ -254,11 +256,14 @@ export class MotorDesdeFichaService {
 
     /**
      * La raza del personaje: la del catálogo o, en una raza por edades (un dragón, sin raza mutada), la de su edad
-     * (`GET /razas/{id}/pasos-edad/{idPaso}`): sus DG, su lanzamiento racial y lo demás de su paso, no los del primero.
+     * (`GET /razas/{id}/pasos-edad/{idPaso}`): sus DG, su lanzamiento racial y lo demás de su paso, no los del primero. Un
+     * PNJ avanzado por DG, la de sus DG (`GET /razas/{id}/avance-dg/{dgs}`; nunca con una raza mutada).
      */
-    private async razaDeLaFicha(idRaza: number, idRazaBase: number, idPasoEdad: number): Promise<Raza | null> {
+    private async razaDeLaFicha(idRaza: number, idRazaBase: number, idPasoEdad: number, dgsAvance = 0): Promise<Raza | null> {
         if (idPasoEdad > 0 && (idRazaBase < 1 || idRazaBase === idRaza))
             return this.razaSvc.getRazaEnPasoEdad(idRaza, idPasoEdad);
+        if (dgsAvance > 0 && (idRazaBase < 1 || idRazaBase === idRaza))
+            return this.razaSvc.getRazaAvanzada(idRaza, dgsAvance);
         return this.primero(this.razaSvc.getRaza(idRaza));
     }
 

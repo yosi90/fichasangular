@@ -370,6 +370,11 @@ export class RazaService {
         return this.leerRazaDeApi(`razas/${idRaza}/pasos-edad/${idPasoEdad}`, 'No se pudo leer la raza a esa edad.');
     }
 
+    /** La raza de un PNJ avanzada a unos DG raciales (`GET /razas/{id}/avance-dg/{dgs}`; MM, págs. 290-294). */
+    public getRazaAvanzada(idRaza: number, dgs: number): Promise<Raza> {
+        return this.leerRazaDeApi(`razas/${idRaza}/avance-dg/${dgs}`, 'No se pudo leer la raza con esos DG.');
+    }
+
     /**
      * Las razas que pueden ser la base de una raza mutada (`GET /razas/{id}/bases`): la API decide cuáles cumplen lo que la
      * mutación pide de la base. Con `idAlineamiento`, comprueba también lo que pide del personaje. Con un error de la API,

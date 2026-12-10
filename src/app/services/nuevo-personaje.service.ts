@@ -324,6 +324,8 @@ export interface ResultadoCalculoVidaFinal {
         bonoPorDadoClaseDotes: number;
         /** Lo que da la Con de su forma a los DG de las plantillas (el «+4» de «2d8+4»): se guarda en `Pgs_lic`. */
         pgsConstitucionDgsPlantillas: number;
+        /** Los PG adicionales de su tipo por su tamaño (`Raza.Pg_adicionales`: el constructo Grande, 30), ya en el total. */
+        pgAdicionales?: number;
         /** Cada DG de esta tirada, en orden: la tirada de cada nivel que se manda en `niveles` del alta. */
         dados?: DadoDeGolpe[];
         flags: {
@@ -1400,6 +1402,8 @@ export function nivelesDeDominioDelConjuro(conjuro: Conjuro): NivelListaConjuro[
 export interface InicioPnjDeRaza {
     idRaza: number;
     nombre: string;
+    /** Los DG raciales a los que avanza, si ya se eligieron (fase 5, tanda 5b); sin ellos, se eligen en la vista previa. */
+    dgs?: number | null;
 }
 
 @Injectable({
@@ -2003,7 +2007,7 @@ export class NuevoPersonajeService {
      * recibir el aviso (`iniciosPedidos$`).
      */
     pedirInicioPnjDeRaza(inicio: InicioPnjDeRaza): void {
-        this.inicioPedido = { idRaza: inicio.idRaza, nombre: inicio.nombre };
+        this.inicioPedido = { idRaza: inicio.idRaza, nombre: inicio.nombre, ...(toInt(inicio.dgs) > 0 ? { dgs: toInt(inicio.dgs) } : {}) };
         this.iniciosPedidosSubject.next();
     }
 
@@ -2097,6 +2101,8 @@ export class NuevoPersonajeService {
         // edad más los dados del grupo que más tira de la tabla 6-4; sin esos dados, la mayoría de edad).
         const pasoEdad = razaEfectiva.Paso_edad ?? null;
         this.personajeCreacion.IdPasoEdad = pasoEdad ? pasoEdad.Id : null;
+        // Un PNJ avanzado por DG llega ya avanzado (`GET /razas/{id}/avance-dg/{dgs}`): guarda sus DG raciales.
+        this.personajeCreacion.DgsRacialesAvance = razaEfectiva.Avance?.Dgs ?? null;
         this.personajeCreacion.CategoriaEdad = pasoEdad ? categoriaEdadDelPaso(pasoEdad) : null;
         this.personajeCreacion.Edad = pasoEdad ? pasoEdad.Edad : edadPorDefecto(razaEfectiva);
         this.personajeCreacion.Altura = razaEfectiva.Altura_rango_inf ?? 0;
@@ -12562,6 +12568,8 @@ export class NuevoPersonajeService {
             ajusteRaza: toNumber(this.razaSeleccionada?.Ajuste_nivel),
             ajustePlantillas: ajusteDePlantillas(seleccionadas),
             ajusteSubtipos: this.getAjusteSubtiposActual(),
+            // Un PNJ avanzado por DG: los aumentos de sus DG añadidos sí le tocan (MM, pág. 291).
+            dgsRazaBase: this.razaSeleccionada?.Avance?.Dgs_base ?? null,
         };
     }
 
@@ -14369,10 +14377,12 @@ export class NuevoPersonajeService {
         });
         // Los DG raciales que cuentan los decide `calcularPuntosGolpe` (con 1 o menos, el primer nivel de clase ocupa su lugar).
         flags.dgsRacialesExtra = resultado.dgsRaciales > 0;
+        // Los PG adicionales de su tipo por su tamaño (el constructo, MM, pág. 315): se suman una vez, sin dado.
+        const pgAdicionales = Math.max(0, toInt(raza?.Pg_adicionales));
 
         return {
-            total: resultado.total,
-            maximo: resultado.maximo,
+            total: resultado.total + pgAdicionales,
+            maximo: resultado.maximo + pgAdicionales,
             detalle: {
                 constitucionAplicada: reglaConstitucion.aplica,
                 modificadorConstitucion: reglaConstitucion.modificador,
@@ -14383,6 +14393,7 @@ export class NuevoPersonajeService {
                 bonoPorDadoClaseDotes: bonoDotes.bonoPorDadoClase,
                 pgsConstitucionDgsPlantillas: dgsPlantillas
                     .reduce((suma, grupo) => suma + toInt(grupo.modConstitucion) * toInt(grupo.cantidad), 0),
+                pgAdicionales,
                 dados: resultado.dados,
                 flags,
             },
@@ -14824,6 +14835,7 @@ export class NuevoPersonajeService {
             // Qué se crea (PJ o PNJ) se elige lo primero; hasta entonces, sin dato.
             tipo: null,
             IdPasoEdad: null,
+            DgsRacialesAvance: null,
             CategoriaEdad: null,
             Id_region: 0,
             Region: {

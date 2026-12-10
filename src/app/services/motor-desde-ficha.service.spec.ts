@@ -91,7 +91,8 @@ describe('MotorDesdeFichaService.hidratar: la raza de la ficha', () => {
     let servicio: MotorDesdeFichaService;
 
     beforeEach(() => {
-        razas = jasmine.createSpyObj('RazaService', ['getRaza', 'getRazaEnPasoEdad']);
+        razas = jasmine.createSpyObj('RazaService', ['getRaza', 'getRazaEnPasoEdad', 'getRazaAvanzada']);
+        razas.getRazaAvanzada.and.callFake(async (id: number, dgs: number) => ({ Id: id, Nombre: `Con ${dgs} DG` }));
         razas.getRaza.and.callFake(async (id: number) => of({ Id: id, Nombre: 'Del catálogo' }));
         razas.getRazaEnPasoEdad.and.callFake(async (id: number, paso: number) => ({ Id: id, Nombre: `A su edad (${paso})` }));
         motor = jasmine.createSpyObj<NuevoPersonajeService>('NuevoPersonajeService', ['iniciarSubidaDesdeFicha'], { CatalogoTrucos: [] });
@@ -104,6 +105,12 @@ describe('MotorDesdeFichaService.hidratar: la raza de la ficha', () => {
         await servicio.hidratar(motor, pj, { personaje: { idRaza: 873, idPasoEdad: 3240 } } as any);
         expect(razas.getRazaEnPasoEdad).toHaveBeenCalledWith(873, 3240);
         expect(motor.iniciarSubidaDesdeFicha.calls.mostRecent().args[0].raza?.Nombre).toBe('A su edad (3240)');
+    });
+
+    it('un PNJ avanzado por DG, a sus DG (`GET /razas/{id}/avance-dg/{dgs}`)', async () => {
+        await servicio.hidratar(motor, pj, { personaje: { idRaza: 417, dgsRacialesAvance: 12 } } as any);
+        expect(razas.getRazaAvanzada).toHaveBeenCalledWith(417, 12);
+        expect(motor.iniciarSubidaDesdeFicha.calls.mostRecent().args[0].raza?.Nombre).toBe('Con 12 DG');
     });
 
     it('una raza sin edades, la del catálogo', async () => {

@@ -20,6 +20,7 @@ import { normalizeEspecial } from 'src/app/services/especial.service';
 import { CONVOCADOR_DIVINO_API, GRAN_ARCANO_API, SENDA_ASENDA_API } from 'src/testing/clases-propias-api';
 import { normalizeRazaApi } from 'src/app/services/utils/raza-mapper';
 import { razaPorEdadesApi, razaPorEdadesEnPasoApi } from 'src/testing/raza-por-edades';
+import { razaAvanzadaApi, razaConAvanceApi } from 'src/testing/raza-con-avance';
 import { claveDeHabilidad } from 'src/app/services/utils/habilidad-clave';
 import { baseApi, claseDeMonstruoApi, ENGENDRO_VAMPIRICO, razaDeMonstruoSobreApi } from 'src/testing/clases-de-monstruo-api';
 
@@ -7609,6 +7610,96 @@ describe('NuevoPersonajeComponent', () => {
             const opciones = swal.calls.mostRecent().args[0] as any;
             expect(opciones.title).toBe('No se pudo crear el personaje');
             expect(opciones.text).toBe('El manual no da ajuste de nivel a esta edad; solo como PNJ.');
+        });
+    });
+    describe('el avance por DG de un PNJ (fase 5, tanda 5b)', () => {
+        // La gárgola (4 DG; MM, págs. 290-294); sin «solo PNJ», para no depender aquí de las campañas que dirige.
+        const gargola = () => normalizeRazaApi(razaConAvanceApi({ Solo_pnj: false }));
+
+        beforeEach(() => {
+            razaSvcMock.getRazaAvanzada = jasmine.createSpy('getRazaAvanzada')
+                .and.callFake(async (_id: number, dgs: number) => normalizeRazaApi(razaAvanzadaApi(dgs)));
+            nuevoPSvc.reiniciar();
+            component.Personaje = nuevoPSvc.PersonajeCreacion;
+            component.selectedInternalTabIndex = 0;
+        });
+
+        it('un PJ no ve «DG raciales»; un PNJ sí, y sin elegir DG elige la raza tal cual', () => {
+            component.elegirTipoPersonaje('pj');
+            component.mirarRaza(gargola());
+            expect(component.razaMiradaConAvanceDg).toBeFalse();
+
+            component.cambiarTipoPersonaje();
+            expect(component.razaMiradaConAvanceDg).toBeTrue();
+            expect(component.razaParaElegir?.Id).toBe(417);
+            expect(component.razaParaElegir?.Avance).toBeNull();
+            expect(component.textoElegirRaza).toBe('Elegir Gárgola y continuar');
+        });
+
+        it('al elegir 12 DG pide la raza avanzada, la pinta, la elige y guarda sus DG raciales', async () => {
+            component.elegirTipoPersonaje('pnj');
+            component.mirarRaza(gargola());
+            await component.mirarDgsAvance(12);
+
+            expect(razaSvcMock.getRazaAvanzada).toHaveBeenCalledWith(417, 12);
+            expect(component.razaVistaPrevia?.Tamano.Nombre).toBe('Grande');
+            expect(component.textoElegirRaza).toBe('Elegir Gárgola (12 DG) y continuar');
+            expect(component.razaParaElegir?.Avance?.Dgs).toBe(12);
+
+            await component.elegirRazaMirada();
+            expect(component.Personaje.DgsRacialesAvance).toBe(12);
+            expect(nuevoPSvc.RazaSeleccionada?.Dgs_adicionales.Cantidad).toBe(12);
+        });
+
+        it('volver a sus DG la deja como era; pasar a PJ olvida los DG', async () => {
+            component.elegirTipoPersonaje('pnj');
+            component.mirarRaza(gargola());
+            await component.mirarDgsAvance(8);
+            expect(component.razaParaElegir?.Avance?.Dgs).toBe(8);
+
+            await component.mirarDgsAvance(4);
+            expect(component.razaParaElegir?.Avance).toBeNull();
+            expect(razaSvcMock.getRazaAvanzada).toHaveBeenCalledTimes(1);
+
+            await component.mirarDgsAvance(12);
+            component.cambiarTipoPersonaje();
+            expect(component.dgsAvanceMirados).toBeNull();
+            expect(component.razaVistaPrevia?.Avance).toBeNull();
+        });
+
+        it('sin la raza a esos DG (error de la API) no se puede elegir y el pie dice por qué', async () => {
+            razaSvcMock.getRazaAvanzada.and.rejectWith(new ProfileApiError('Esos DG no valen para esta raza.', 'dgs_avance_no_validos', 400, 'dgs'));
+            component.elegirTipoPersonaje('pnj');
+            component.mirarRaza(gargola());
+            await component.mirarDgsAvance(13);
+            expect(component.razaParaElegir).toBeNull();
+            expect(component.notaPieRaza).toEqual({ texto: 'Esos DG no valen para esta raza.', aviso: true });
+        });
+
+        it('«Crear PNJ con clases» se queda en la vista previa para elegir los DG, y con los DG del inicio, a esos DG', async () => {
+            razaSvcMock.getRaza = jasmine.createSpy('getRaza').and.callFake(async () => of(gargola()));
+            component.campanasLoading = true;
+            nuevoPSvc.pedirInicioPnjDeRaza({ idRaza: 417, nombre: 'Gárgola', dgs: 10 });
+            await (component as any).atenderInicioPedido();
+
+            expect(component.esPnjCreacion).toBeTrue();
+            expect(component.razaElegida).toBeFalsy();
+            expect(component.razaMirada?.Id).toBe(417);
+            expect(razaSvcMock.getRazaAvanzada).toHaveBeenCalledWith(417, 10);
+            expect(component.razaParaElegir?.Avance?.Dgs).toBe(10);
+        });
+
+        it('los PG suman los adicionales de su tipo por su tamaño (el constructo Grande, 30)', () => {
+            component.elegirTipoPersonaje('pnj');
+            component.seleccionarRaza(normalizeRazaApi(razaConAvanceApi({ Solo_pnj: false, Pg_adicionales: 30 })));
+            spyOn(nuevoPSvc as any, 'randomInt').and.returnValue(1);
+            const con = nuevoPSvc.calcularVidaFinalAleatoria();
+            (nuevoPSvc as any).razaSeleccionada = { ...(nuevoPSvc as any).razaSeleccionada, Pg_adicionales: 0 };
+            const sin = nuevoPSvc.calcularVidaFinalAleatoria();
+
+            expect(con.total - sin.total).toBe(30);
+            expect(con.maximo - sin.maximo).toBe(30);
+            expect(con.detalle.pgAdicionales).toBe(30);
         });
     });
 });

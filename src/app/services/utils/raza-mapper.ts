@@ -5,7 +5,7 @@ import { DoteContextual } from "src/app/interfaces/dote-contextual";
 import { IdiomaDetalle } from "src/app/interfaces/idioma";
 import { RacialDetalle } from "src/app/interfaces/racial";
 import {
-    CambioMutacion, CategoriaEdadRaza, ClaveCaracteristicaRaza, EspecialSustituido, LanzamientoRaza, ListaLanzamientoRaza, PasoEdadRaza,
+    AvanceDgRaza, AvanceRaza, CambioMutacion, CategoriaEdadRaza, ClaveCaracteristicaRaza, EspecialSustituido, LanzamientoRaza, ListaLanzamientoRaza, OpcionAvanceDg, PasoEdadRaza,
     PrerrequisitoMutacion, Raza, RazaCompetencias, RazaHabilidades, RazaPrerrequisitos, ReferenciasEdicionRaza,
     SujetoPrerrequisitoMutacion
 } from "src/app/interfaces/raza";
@@ -206,7 +206,7 @@ type CamposCreacionRaza = 'Dotes_adicionales' | 'Puntos_habilidad_extra_primer_n
     | 'Edad_inicial_dados_1' | 'Edad_inicial_caras_1' | 'Edad_inicial_dados_2' | 'Edad_inicial_caras_2'
     | 'Edad_inicial_dados_3' | 'Edad_inicial_caras_3' | 'Vd' | 'Vd_mod_clases_pj' | 'Vd_mod_clases_pnj' | 'Clases_asociadas'
     | 'Clases_predilectas_extra' | 'Clases_multiclase_libre' | 'Armas_naturales' | 'Coste_al_adquirir' | 'Solo_pnj'
-    | 'Monstruo';
+    | 'Monstruo' | 'Avance_dg' | 'Pg_adicionales' | 'Avance';
 
 /**
  * Lo que la raza aporta a las reglas de la creación: su dote adicional y sus puntos de habilidad extra, si carga como un
@@ -260,6 +260,52 @@ export function normalizarCamposCreacionRaza(raw: any): Pick<Raza, CamposCreacio
         // La raza de un monstruo (fase 5, tanda 3a; caché `razas` 38): si es solo de PNJ y su monstruo (sin él, `null`).
         Solo_pnj: toBoolean(raw?.Solo_pnj),
         Monstruo: idNombre(raw?.Monstruo, { filtro: 'conIdONombre' }),
+        // El avance por DG de un PNJ (fase 5, tanda 5b; caché `razas` 41): lo que puede elegir, los PG adicionales de su
+        // tipo por su tamaño y, en la raza avanzada, lo que ha avanzado.
+        Avance_dg: leerAvanceDg(raw?.Avance_dg),
+        Pg_adicionales: toNumber(raw?.Pg_adicionales),
+        Avance: leerAvance(raw?.Avance),
+    };
+}
+
+function leerAvanceDg(raw: any): AvanceDgRaza | null {
+    if (!raw || typeof raw !== 'object')
+        return null;
+    const opciones: OpcionAvanceDg[] = toArray(raw.Opciones)
+        .map((o: any) => ({
+            Dgs: toNumber(o?.Dgs),
+            Tamano: idNombre(o?.Tamano, { filtro: 'conIdONombre' }),
+            Vd: toNumberOrNull(o?.Vd),
+        }))
+        .filter((o) => o.Dgs > 0)
+        .sort((a, b) => a.Dgs - b.Dgs);
+    if (opciones.length < 1)
+        return null;
+    return {
+        Dgs_base: toNumber(raw.Dgs_base),
+        Tamano_base: idNombre(raw.Tamano_base, { filtro: 'conIdONombre' }),
+        Vd_base: toNumberOrNull(raw.Vd_base),
+        Rangos_dg: toArray(raw.Rangos_dg).map((r: any) => ({
+            Desde: toNumber(r?.Desde),
+            Hasta: toNumber(r?.Hasta),
+            Tamano: idNombre(r?.Tamano, { filtro: 'conIdONombre' }),
+        })),
+        Opciones: opciones,
+    };
+}
+
+function leerAvance(raw: any): AvanceRaza | null {
+    if (!raw || typeof raw !== 'object' || toNumber(raw.Dgs) <= 0)
+        return null;
+    return {
+        Dgs_base: toNumber(raw.Dgs_base),
+        Dgs: toNumber(raw.Dgs),
+        Dgs_anadidos: toNumber(raw.Dgs_anadidos),
+        Pasos_tamano: toNumber(raw.Pasos_tamano),
+        Tamano_base: idNombre(raw.Tamano_base, { filtro: 'conIdONombre' }),
+        Vd_base: toNumberOrNull(raw.Vd_base),
+        Vd_doblado: toBoolean(raw.Vd_doblado),
+        Mejoras: toArray(raw.Mejoras).map(toNumber).filter((d) => d > 0),
     };
 }
 

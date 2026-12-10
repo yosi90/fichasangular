@@ -188,6 +188,8 @@ export interface PersonajeCreateRequestDto {
         tipo?: 'pj' | 'pnj';
         /** La edad elegida en una raza por edades: un `Pasos_edad[].Id` de la raza (obligatorio en ellas). */
         idPasoEdad?: number;
+        /** Un PNJ avanzado por DG: sus DG raciales totales, uno de `Raza.Avance_dg.Opciones` (API 1.33.0). */
+        dgsRacialesAvance?: number;
     };
     caracteristicas: {
         fuerza: PersonajeCaracteristicaCreateDto;

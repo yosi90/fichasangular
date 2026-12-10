@@ -166,6 +166,7 @@ import {
 } from 'src/app/services/utils/tipo-personaje';
 import { codigoDeError, mensajeDeError } from 'src/app/services/utils/error-api';
 import { PasoEdadRaza } from 'src/app/interfaces/raza';
+import { razaConAvanceDg, razaConDgs } from 'src/app/services/utils/avance-dg';
 import { normalizarTexto, primerEntero, toInt, toNumber, toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { esMetodoFijo } from 'src/app/services/utils/metodos-caracteristicas';
 import { idManiobrabilidadDelPersonaje } from 'src/app/services/utils/racial-progresion';
@@ -758,6 +759,15 @@ export class NuevoPersonajeComponent {
     errorRazaAEdad: string | null = null;
     private razaMiradaAEdadPasoId: number | null = null;
     private peticionRazaAEdad = 0;
+    /**
+     * Un PNJ de una raza que avanza por DG (fase 5, tanda 5b): los DG que se miran (`null`, los de la raza) y la raza a esos
+     * DG (`GET /razas/{id}/avance-dg/{dgs}`), cuando llega.
+     */
+    dgsAvanceMirados: number | null = null;
+    razaMiradaAvanzada: Raza | null = null;
+    cargandoRazaAvanzada = false;
+    errorRazaAvanzada: string | null = null;
+    private peticionRazaAvanzada = 0;
     private opcionesEdadCache: { clave: string; valor: OpcionCategoriaEdad[]; } = { clave: '', valor: [] };
 
     get pasoCreacion(): PasoCreacionId {
@@ -1040,6 +1050,7 @@ export class NuevoPersonajeComponent {
         this.pasoEdadMiradoId = null;
         this.peticionRazaAEdad++;
         this.cargandoRazaAEdad = false;
+        this.olvidarAvanceMirado();
         if (razaPorEdades(raza)) {
             const paso = pasoEdadInicial(this.opcionesEdadMirada);
             if (paso)
@@ -1074,6 +1085,9 @@ export class NuevoPersonajeComponent {
         if (!this.nuevoPSvc.elegirTipoPersonaje(tipo))
             return;
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
+        // Un PJ no avanza por DG: vuelve a los de su raza.
+        if (!this.esPnjCreacion)
+            this.olvidarAvanceMirado();
         // Con el otro tipo cambian las edades que se pueden elegir: si la que se mira ya no vale, la primera que sí.
         if (this.razaMirada && razaPorEdades(this.razaMirada)) {
             const paso = pasoEdadInicial(this.opcionesEdadMirada, this.pasoEdadMiradoId);
@@ -1161,11 +1175,68 @@ export class NuevoPersonajeComponent {
     cerrarRazaMirada(): void {
         this.razaMirada = null;
         this.baseDeLaRazaMirada = null;
+        this.olvidarAvanceMirado();
     }
 
-    /** Lo que pinta la vista previa: la raza a la edad que se mira, si ya llegó; si no, la raza. */
+    /** Si la vista previa lleva «DG raciales»: un PNJ de una raza con `Avance_dg` (ni por edades ni mutada sobre una base). */
+    get razaMiradaConAvanceDg(): boolean {
+        return razaConAvanceDg(this.razaMirada, this.esPnjCreacion, !!this.baseDeLaRazaMirada);
+    }
+
+    /** Si se mira la raza con DG añadidos (no los suyos). */
+    private get mirandoAvance(): boolean {
+        const base = this.razaMirada?.Avance_dg?.Dgs_base ?? 0;
+        return this.razaMiradaConAvanceDg && this.dgsAvanceMirados !== null && this.dgsAvanceMirados !== base;
+    }
+
+    /** La raza avanzada que se mira, si ya llegó y es la de los DG que se miran. */
+    private get razaAvanzadaMirada(): Raza | null {
+        if (!this.mirandoAvance || this.cargandoRazaAvanzada || this.razaMiradaAvanzada?.Avance?.Dgs !== this.dgsAvanceMirados)
+            return null;
+        return this.razaMiradaAvanzada;
+    }
+
+    /** Mira la raza a esos DG: pide sus cifras a la API y las pinta debajo (las de la petición más reciente). */
+    async mirarDgsAvance(dgs: number): Promise<void> {
+        const raza = this.razaMirada;
+        if (!raza || !this.razaMiradaConAvanceDg)
+            return;
+        const peticion = ++this.peticionRazaAvanzada;
+        this.dgsAvanceMirados = dgs;
+        this.errorRazaAvanzada = null;
+        if (dgs === (raza.Avance_dg?.Dgs_base ?? 0)) {
+            this.razaMiradaAvanzada = null;
+            this.cargandoRazaAvanzada = false;
+            return;
+        }
+        this.cargandoRazaAvanzada = true;
+        try {
+            const avanzada = await this.razaSvc.getRazaAvanzada(raza.Id, dgs);
+            if (peticion !== this.peticionRazaAvanzada)
+                return;
+            this.razaMiradaAvanzada = avanzada;
+        } catch (error) {
+            if (peticion !== this.peticionRazaAvanzada)
+                return;
+            this.razaMiradaAvanzada = null;
+            this.errorRazaAvanzada = mensajeDeError(error, 'No se pudo leer la raza con esos DG.');
+        } finally {
+            if (peticion === this.peticionRazaAvanzada)
+                this.cargandoRazaAvanzada = false;
+        }
+    }
+
+    private olvidarAvanceMirado(): void {
+        this.dgsAvanceMirados = null;
+        this.razaMiradaAvanzada = null;
+        this.errorRazaAvanzada = null;
+        this.cargandoRazaAvanzada = false;
+        this.peticionRazaAvanzada++;
+    }
+
+    /** Lo que pinta la vista previa: la raza a la edad (o a los DG) que se mira, si ya llegó; si no, la raza. */
     get razaVistaPrevia(): Raza | null {
-        return this.razaMiradaAEdad ?? this.razaMirada;
+        return this.razaMiradaAEdad ?? this.razaAvanzadaMirada ?? this.razaMirada;
     }
 
     /**
@@ -1205,6 +1276,9 @@ export class NuevoPersonajeComponent {
     get razaParaElegir(): Raza | null {
         if (!this.razaMirada || this.motivoRazaSoloPnjMirada)
             return null;
+        // Un PNJ con DG añadidos: la raza a esos DG, cuando llegue.
+        if (this.mirandoAvance)
+            return this.razaAvanzadaMirada;
         if (!this.razaMiradaPorEdades)
             return this.razaMirada;
         const opcion = this.opcionPasoEdadMirado;
@@ -1262,6 +1336,8 @@ export class NuevoPersonajeComponent {
     get textoElegirRaza(): string {
         if (!this.razaMirada)
             return 'Elegir y continuar';
+        if (this.mirandoAvance)
+            return `Elegir ${razaConDgs(this.razaMirada.Nombre, this.razaAvanzadaMirada?.Avance)} y continuar`;
         const categoria = this.razaMiradaPorEdades ? this.opcionPasoEdadMirado?.paso.Categoria.Nombre : null;
         return `Elegir ${razaConEdad(this.razaMirada.Nombre, categoria)} y continuar`;
     }
@@ -1273,6 +1349,8 @@ export class NuevoPersonajeComponent {
         const soloPnj = this.motivoRazaSoloPnjMirada;
         if (soloPnj)
             return { texto: soloPnj, aviso: true };
+        if (this.mirandoAvance && this.errorRazaAvanzada)
+            return { texto: this.errorRazaAvanzada, aviso: true };
         if (this.razaMiradaPorEdades) {
             if (this.errorRazaAEdad)
                 return { texto: this.errorRazaAEdad, aviso: true };
@@ -1487,7 +1565,13 @@ export class NuevoPersonajeComponent {
         if (!raza || this.razaElegida)
             return;
         this.mirarRaza(raza);
-        // Una raza por edades espera a que se elija la edad en su vista previa; las demás se eligen ya.
+        // Una raza que avanza por DG se mira a los DG que traiga el inicio y espera, como la de edades, a que se elija en
+        // su vista previa; las demás se eligen ya.
+        if (this.razaMiradaConAvanceDg) {
+            if (toInt(inicio.dgs) > 0)
+                await this.mirarDgsAvance(toInt(inicio.dgs));
+            return;
+        }
         if (this.razaParaElegir === raza)
             await this.elegirRazaMirada();
     }

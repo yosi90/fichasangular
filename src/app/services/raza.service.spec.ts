@@ -6,6 +6,7 @@ import { RazaService, normalizeAlineamientoRaza, normalizeHabilidadesRaza, norma
 import { simularTokenApi } from 'src/testing/simular-token-api';
 import { razaPorEdadesApi, razaPorEdadesEnPasoApi } from 'src/testing/raza-por-edades';
 import { PROLE_SOBRE_API } from 'src/testing/razas-mutadas-api';
+import { razaAvanzadaApi } from 'src/testing/raza-con-avance';
 
 describe('RazaService helpers', () => {
     beforeEach(() => simularTokenApi('token-firebase'));
@@ -846,6 +847,17 @@ describe('RazaService helpers', () => {
         const service = new TestRazaService({} as any, http as any, { run: (fn: () => any) => fn() } as any);
 
         await expectAsync(service.getRazaEnPasoEdad(709, 99)).toBeRejectedWithError('Esa edad no es de esta raza.');
+    });
+
+    it('getRazaAvanzada pide GET /razas/{id}/avance-dg/{dgs} y da la raza a esos DG (fase 5, tanda 5b)', async () => {
+        const http = { get: jasmine.createSpy().and.returnValue(of(razaAvanzadaApi(12))) };
+        const service = new TestRazaService({} as any, http as any, { run: (fn: () => any) => fn() } as any);
+
+        const raza = await service.getRazaAvanzada(417, 12);
+
+        expect(http.get).toHaveBeenCalledWith(jasmine.stringMatching(/razas\/417\/avance-dg\/12$/));
+        expect(raza.Avance?.Dgs).toBe(12);
+        expect(raza.Tamano.Nombre).toBe('Grande');
     });
 
     it('getRazaSobreBase pide GET /razas/{id}/sobre/{idBase} y da la raza ya combinada', async () => {

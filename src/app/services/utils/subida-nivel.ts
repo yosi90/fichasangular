@@ -135,7 +135,7 @@ export function modConstitucionDeEntrada(ficha: PersonajeCreateRequestDto | null
 
 export const SE_CONSERVAN_PERSONAJE: ReadonlySet<string> = new Set([
     // Lo que una subida no cambia (si llega distinto, la API responde `subida_cambio_no_permitido`) o no toca.
-    'nombre', 'idRaza', 'idRazaBase', 'idAlineamiento', 'deidad', 'edad', 'idPasoEdad', 'tipo', 'campana', 'trama', 'subtrama',
+    'nombre', 'idRaza', 'idRazaBase', 'idAlineamiento', 'deidad', 'edad', 'idPasoEdad', 'dgsRacialesAvance', 'tipo', 'campana', 'trama', 'subtrama',
     'descripcionPersonalidad', 'descripcionHistoria', 'idRegion', 'idGenero', 'visible_otros_usuarios', 'idTipoCriatura',
     'altura', 'peso',
 ]);

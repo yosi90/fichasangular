@@ -47,6 +47,11 @@ export interface PartesNivelPersonaje {
     ajusteRaza: number;
     ajustePlantillas: number;
     ajusteSubtipos: number;
+    /**
+     * Un PNJ avanzado por DG (fase 5, tanda 5b): los DG de su raza antes de avanzar. Los aumentos ya alcanzados se cuentan
+     * desde ellos, porque los de los DG añadidos sí le tocan (*Manual de monstruos*, pág. 291). Sin avance, `dgsRaza`.
+     */
+    dgsRazaBase?: number | null;
 }
 
 /** Los DG que añade una plantilla (los del animal base de un licántropo), o 0 si actualiza los DG de la criatura. */
@@ -74,9 +79,11 @@ export function dgsTotales(partes: PartesNivelPersonaje): number {
  * menos los que ya alcanzó con sus DG raciales, que ya están en las puntuaciones de la raza (*Manual de monstruos*,
  * pág. 290: «no obtienen incrementos… por los niveles "ya alcanzados" con sus DG raciales»). El ogro (4 DG) no gana
  * ninguno al crearlo; con guerrero 4 (8 DG), uno. Vale también para las razas por edades, cuyas tablas lo incluyen todo.
+ * Un PNJ avanzado por DG cuenta desde los DG de su raza sin avanzar (`dgsRazaBase`): la gárgola (4 DG) a 12 DG, dos.
  */
 export function aumentosCaracteristicaPorProgresion(partes: PartesNivelPersonaje): number {
-    const yaAlcanzados = Math.floor(Math.max(0, toInt(partes.dgsRaza)) / 4);
+    const dgsYaEnLaRaza = toInt(partes.dgsRazaBase) > 0 ? toInt(partes.dgsRazaBase) : toInt(partes.dgsRaza);
+    const yaAlcanzados = Math.floor(Math.max(0, dgsYaEnLaRaza) / 4);
     return Math.max(0, Math.floor(dgsTotales(partes) / 4) - yaAlcanzados);
 }
 

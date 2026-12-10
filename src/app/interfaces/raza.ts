@@ -167,6 +167,36 @@ export interface CategoriaEdadRaza {
     Sortilegas: { Conjuro: Id_nombre; Usos_diarios: string; Descripcion: string; }[];
 }
 
+/** Una opción del selector «DG raciales» de la creación de un PNJ: «12 DG · Grande · VD 7». */
+export interface OpcionAvanceDg {
+    Dgs: number;
+    Tamano: Id_nombre | null;
+    Vd: number | null;
+}
+
+/** `Raza.Avance_dg`: los DG de la raza, sus rangos de avance y las opciones que se pueden elegir. */
+export interface AvanceDgRaza {
+    Dgs_base: number;
+    Tamano_base: Id_nombre | null;
+    Vd_base: number | null;
+    Rangos_dg: { Desde: number; Hasta: number; Tamano: Id_nombre | null; }[];
+    Opciones: OpcionAvanceDg[];
+}
+
+/** `Raza.Avance`: la raza avanzada a unos DG (`GET /razas/{id}/avance-dg/{dgs}`). */
+export interface AvanceRaza {
+    Dgs_base: number;
+    Dgs: number;
+    Dgs_anadidos: number;
+    Pasos_tamano: number;
+    Tamano_base: Id_nombre | null;
+    Vd_base: number | null;
+    /** El VD llega al doble del de la raza: hay que revisar a mano el ataque, las salvaciones y las CD (MM, pág. 294). */
+    Vd_doblado: boolean;
+    /** Los DG en que gana +1 a una característica. */
+    Mejoras: number[];
+}
+
 /** Un paso de edad que puede elegir el personaje (`RazaCompleta.Pasos_edad[]`, *Draconomicón*, tabla 3-21). */
 export interface PasoEdadRaza {
     /** El que manda la creación en `personaje.idPasoEdad`. */
@@ -385,6 +415,15 @@ export interface Raza {
     Solo_pnj?: boolean;
     /** El monstruo del que sale la raza; `null` si no sale de ninguno. */
     Monstruo?: Id_nombre | null;
+    /**
+     * Los DG raciales a los que puede avanzar un PNJ de esta raza (MM, págs. 290-294; fase 5, tanda 5b, API 1.33.0);
+     * `null` si no avanza.
+     */
+    Avance_dg?: AvanceDgRaza | null;
+    /** Los PG adicionales de su tipo por su tamaño (el constructo Grande, 30), que la creación suma a los de sus dados. */
+    Pg_adicionales?: number;
+    /** Solo en la raza avanzada (`GET /razas/{id}/avance-dg/{dgs}`): lo que ha avanzado. */
+    Avance?: AvanceRaza | null;
     /**
      * Las armas naturales como dato (`Ataques_naturales` es su descripción). Resuelta a una edad, las de esa edad. Las
      * cuenta la creación para el prerrequisito `armas_naturales` de las dotes (`contarArmasNaturales`).

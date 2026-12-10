@@ -109,6 +109,20 @@ export interface PersonajeCompetenciaArmaduraDirecta extends PersonajeCompetenci
     Es_escudo?: boolean;
 }
 
+/** El avance por DG de un PNJ (`avanceDg` de la ficha; *Manual de monstruos*, págs. 290-294). */
+export interface AvanceDgPersonaje {
+    dgsBase: number;
+    dgs: number;
+    tamanoBase: { id: number; nombre: string; } | null;
+    vdBase: number | null;
+}
+
+/** Los PG adicionales de su tipo a su tamaño (`pgAdicionales` de la ficha: el constructo, *Manual de monstruos*, pág. 315). */
+export interface PgAdicionalesPersonaje {
+    pg: number;
+    tamano: { id: number; nombre: string; } | null;
+}
+
 /** Su edad en una raza por edades (`categoriaEdad` de la ficha; en la creación, la del paso elegido). */
 export interface CategoriaEdadPersonaje {
     idPasoEdad: number;
@@ -180,6 +194,15 @@ export interface PersonajeBonificadorCondicional {
 export interface Personaje extends PersonajeSimple {
     /** En la creación: el paso de edad elegido de una raza por edades (`personaje.idPasoEdad`); `null` en las demás. */
     IdPasoEdad?: number | null;
+    /**
+     * Un PNJ avanzado por DG (fase 5, tanda 5b): sus DG raciales totales (`personaje.dgsRacialesAvance` del alta y de la
+     * ficha); `null` si no avanzó.
+     */
+    DgsRacialesAvance?: number | null;
+    /** Solo en la ficha de la API: su avance por DG (`avanceDg`); `null` si no avanzó. */
+    AvanceDg?: AvanceDgPersonaje | null;
+    /** Solo en la ficha de la API: los PG adicionales de su tipo a su tamaño, ya en sus PG (`pgAdicionales`); `null` si no tiene. */
+    PgAdicionales?: PgAdicionalesPersonaje | null;
     /** Su edad en una raza por edades; `null` en las demás. */
     CategoriaEdad?: CategoriaEdadPersonaje | null;
     /** Solo en la ficha de la API: si su raza lanza conjuros como una clase; `null` si no. */
