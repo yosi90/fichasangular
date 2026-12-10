@@ -3,6 +3,7 @@ import { Clase, ClaseConjuroRef, ClaseEspecialNivel, ClaseNivelConjuroRequisito 
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
 import { EspecialClaseDetalle, EspecialPrerrequisitos } from 'src/app/interfaces/especial';
 import { leerArmasNaturales } from 'src/app/services/utils/armas-naturales';
+import { caracteristicaPorId } from 'src/app/services/utils/caracteristicas';
 import { primerEntero, toArray, toInt, toText } from 'src/app/services/utils/normalizacion';
 import { MotivosPrerrequisitos, compararActitud } from 'src/app/services/utils/prerrequisitos-evaluacion';
 import { frasePrerrequisito, grupoOpcionalPrerrequisito } from 'src/app/services/utils/prerrequisito-frase';
@@ -82,8 +83,7 @@ export function caEspecialNivel(especialNivel: ClaseEspecialNivel | null | undef
 /** La característica que el especial de un nivel suma a la CA (`Modificadores.Id_caracteristica_ca`: la Sabiduría del
  * monje); `null` si ninguna. */
 export function caracteristicaCaEspecialNivel(especialNivel: ClaseEspecialNivel | null | undefined): Caracteristica | null {
-    const id = toInt(especialDelNivel(especialNivel)?.['Modificadores']?.['Id_caracteristica_ca']);
-    return id > 0 ? CARACTERISTICAS[id - 1] ?? null : null;
+    return caracteristicaPorId(toInt(especialDelNivel(especialNivel)?.['Modificadores']?.['Id_caracteristica_ca']));
 }
 
 /** Los pies que el especial de un nivel suma a la velocidad en tierra con el extra `extra` (`Extra_da_vel`: los 10' del

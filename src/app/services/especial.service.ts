@@ -18,7 +18,7 @@ import {
 } from "../interfaces/especial";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
 import { cabeceraApiConFirebase } from './platform-session.service';
-import { toArray, toBoolean, toInt, toNumber, toText } from 'src/app/services/utils/normalizacion';
+import { idNombre, toArray, toBoolean, toInt, toNumber, toText } from 'src/app/services/utils/normalizacion';
 import { cacheRtdbOApi, escucharRtdb } from './catalogo-api';
 import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
 import { ESPECIAL } from "src/app/services/utils/nombres-de-catalogo";
@@ -58,17 +58,12 @@ function normalizeFlagsExtra(raw: any): EspecialFlagsExtra {
     };
 }
 
-function normalizeRefONull(raw: any): EspecialRefSimple | null {
-    const ref = normalizeRefSimple(raw);
-    return ref.Id > 0 ? ref : null;
-}
-
 /** `Se_pierde` del especial (API 1.31.0); sin él, nunca. */
 export function normalizeSePierde(raw: any): EspecialSePierde {
     return {
-        Armadura: normalizeRefONull(raw?.Armadura),
+        Armadura: idNombre(raw?.Armadura),
         Escudo: toBoolean(raw?.Escudo),
-        Carga: normalizeRefONull(raw?.Carga),
+        Carga: idNombre(raw?.Carga),
     };
 }
 
