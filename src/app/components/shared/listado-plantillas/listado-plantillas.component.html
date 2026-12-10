@@ -34,7 +34,7 @@
             </ng-container>
             <ng-container matColumnDef="Ajuste_nivel">
                 <th mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Ordenar por ajuste de nivel">Ajuste</th>
-                <td mat-cell *matCellDef="let plantilla">{{plantilla.Ajuste_nivel === null ? 'Solo PNJ' : plantilla.Ajuste_nivel > 0 ? '+' + plantilla.Ajuste_nivel : plantilla.Ajuste_nivel}}</td>
+                <td mat-cell *matCellDef="let plantilla">{{plantilla.Ajuste_nivel === null ? soloPnj : plantilla.Ajuste_nivel > 0 ? '+' + plantilla.Ajuste_nivel : plantilla.Ajuste_nivel}}</td>
             </ng-container>
             <ng-container matColumnDef="Nacimiento">
                 <th mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Ordenar por nacimiento">Nacimiento</th>

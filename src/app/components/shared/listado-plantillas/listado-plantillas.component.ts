@@ -6,6 +6,7 @@ import { Plantilla } from 'src/app/interfaces/plantilla';
 import { PlantillaService } from 'src/app/services/plantilla.service';
 import { ordenarEnEspanol } from 'src/app/services/utils/orden-tabla';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
+import { SOLO_PNJ } from 'src/app/services/utils/razas-por-edades';
 import { Subscription } from 'rxjs';
 import { nombreOriginalVisible } from 'src/app/components/detalles/ficha/ficha';
 import { ListadoBuscable } from '../listado-cabecera/listado-cabecera.component';
@@ -20,6 +21,8 @@ export class ListadoPlantillasComponent implements OnDestroy, ListadoBuscable {
     plantillas: Plantilla[] = [];
     plantillasDS = new MatTableDataSource<Plantilla>([]);
     plantillaColumns = ['Nombre', 'Manual', 'Ajuste_nivel', 'Nacimiento', 'Prerrequisitos', 'Oficial'];
+    /** Lo que se lee de una sin ajuste de nivel (`Ajuste_nivel` `null`). */
+    readonly soloPnj = SOLO_PNJ;
     manuales: string[] = [];
     defaultManual: string = 'Cualquiera';
     incluirHomebrew: boolean = false;

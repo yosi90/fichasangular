@@ -28,6 +28,7 @@ import { toNumber } from 'src/app/services/utils/normalizacion';
 import { tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { GrupoPrerrequisitos, agruparPrerrequisitos } from 'src/app/services/utils/prerrequisito-frase';
 import { porNombre } from 'src/app/services/utils/orden-texto';
+import { SOLO_PNJ } from 'src/app/services/utils/razas-por-edades';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 
 @Component({
@@ -82,7 +83,7 @@ export class DetallesPlantillaComponent {
         this.datos = datosVisibles([
             // Sin ajuste («—» del libro, API 1.29.0): solo la lleva un PNJ (`400 plantilla_solo_pnj`), como una raza de PNJ.
             value?.Ajuste_nivel === null
-                ? { etiqueta: 'Ajuste de nivel', valor: 'Solo PNJ', ayuda: 'Sin ajuste de nivel: solo la lleva un PNJ' }
+                ? { etiqueta: 'Ajuste de nivel', valor: SOLO_PNJ, ayuda: 'Sin ajuste de nivel: solo la lleva un PNJ' }
                 : { etiqueta: 'Ajuste de nivel', valor: toNumber(value?.Ajuste_nivel) > 0 ? `+${toNumber(value?.Ajuste_nivel)}` : null },
             { etiqueta: 'Tamaño', valor: value?.Tamano?.Nombre },
             { etiqueta: 'Cambio de tamaño', valor: value?.Modificacion_tamano?.Nombre },
