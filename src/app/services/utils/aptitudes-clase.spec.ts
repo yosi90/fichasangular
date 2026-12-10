@@ -2,6 +2,8 @@ import { Clase } from 'src/app/interfaces/clase';
 import { normalizeClase } from 'src/app/services/clase.service';
 import {
     armasNaturalesEspecialNivel,
+    caEspecialNivel,
+    caracteristicaCaEspecialNivel,
     conjurosDeAptitudes,
     habilidadesEspecialNivel,
     evaluarActitudEspecial,
@@ -13,6 +15,7 @@ import {
     prerrequisitosEspecialNivel,
     reduccionDanoEspecialNivel,
     textoRequisitoNivelConjuro,
+    velocidadEspecialNivel,
 } from 'src/app/services/utils/aptitudes-clase';
 import { normalizeEspecial } from 'src/app/services/especial.service';
 import { GRAN_ARCANO_API, SENDA_ASENDA_API } from 'src/testing/clases-propias-api';
@@ -182,6 +185,19 @@ describe('aptitudes-clase', () => {
             expect(reduccionDanoEspecialNivel(nivel(rd), '3/-')).toBe('3/-');
             expect(reduccionDanoEspecialNivel(nivel(rd), 'Nada')).toBe('');
             expect(reduccionDanoEspecialNivel(nivel({ Extras_soportados: { Extra_da_rd: false } }), '5/plateada')).toBe('');
+        });
+
+        it('la CA y la velocidad: la cifra del extra con Extra_da_ca o Extra_da_vel, su columna Ca y su característica (el monje)', () => {
+            const bonificadorCa = { Modificadores: { Ca: 0, Id_caracteristica_ca: 5 }, Extras_soportados: { Extra_da_ca: true } };
+            expect(caEspecialNivel(nivel(bonificadorCa), '+1')).toBe(1);
+            expect(caEspecialNivel(nivel(bonificadorCa), '+0')).toBe(0);
+            expect(caracteristicaCaEspecialNivel(nivel(bonificadorCa))).toBe('Sabiduria');
+            expect(caEspecialNivel(nivel({ Modificadores: { Ca: 2 }, Extras_soportados: { Extra_da_ca: false } }), '+4')).toBe(2);
+            expect(caracteristicaCaEspecialNivel(nivel({ Modificadores: { Id_caracteristica_ca: 0 } }))).toBeNull();
+            const movimiento = { Extras_soportados: { Extra_da_vel: true } };
+            expect(velocidadEspecialNivel(nivel(movimiento), "20'")).toBe(20);
+            expect(velocidadEspecialNivel(nivel(movimiento), 'Nada')).toBe(0);
+            expect(velocidadEspecialNivel(nivel({ Extras_soportados: { Extra_da_vel: false } }), "10'")).toBe(0);
         });
 
         it('las armas naturales que da, con el daño de su extra si no traen el suyo', () => {

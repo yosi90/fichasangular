@@ -198,6 +198,9 @@ describe('Las reglas del marco de la creación', () => {
         expect(generado.casillas[0]).toEqual(jasmine.objectContaining({ abreviatura: 'FUE', valor: '16', modificador: '+3' }));
         expect(generado.pares.map((p) => p.nombre)).toEqual(['Puntos de golpe', 'Clase de armadura', 'Iniciativa', 'Ataque base', 'Fortaleza', 'Reflejos', 'Voluntad', 'Velocidad']);
         expect(generado.dotes.map((d) => d.texto)).toEqual(['Soltura con un arma (Espada larga)']);
+        // Con lo que suman sus aptitudes a la velocidad en tierra (el monje 3), solo si la tiene.
+        expect(modeloTuPersonaje({ ...sinGenerar, Correr_aptitudes: 10 } as Personaje).pares.find((p) => p.nombre === 'Velocidad')?.valor).toBe("40'");
+        expect(modeloTuPersonaje({ ...sinGenerar, Correr: 0, Correr_aptitudes: 10 } as Personaje).pares.map((p) => p.nombre)).toEqual([]);
     });
 });
 

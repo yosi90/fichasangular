@@ -34,14 +34,14 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
         expect([version('familiares'), version('companeros'), version('familiares_progresion')]).toEqual([18, 18, 3]);
     });
 
-    it('lleva las versiones de clases (los enemigos predilectos de cada aptitud) y dotes (la tanda 3), las del backend', () => {
+    it('lleva las versiones de clases («Elegir» en la dote de un nivel) y dotes (la tanda 3), las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('clases'), version('dotes')]).toEqual([38, 21]);
+        expect([version('clases'), version('dotes')]).toEqual([39, 21]);
     });
 
-    it('lleva las versiones de especiales y enemigos predilectos (los enemigos de cada aptitud, con su paso), las del backend', () => {
+    it('lleva las versiones de especiales (con qué se pierde lo que suman) y enemigos predilectos, las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('especiales'), version('enemigos_predilectos')]).toEqual([11, 2]);
+        expect([version('especiales'), version('enemigos_predilectos')]).toEqual([12, 2]);
     });
 
     it('lleva la versión de plantillas (las de PNJ y de catálogo, y su VD), la del backend', () => {

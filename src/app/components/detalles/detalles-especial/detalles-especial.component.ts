@@ -44,6 +44,7 @@ export class DetallesEspecialComponent {
         this.datos = this.construirDatos();
         this.bonificadores = this.getBonificadoresActivos();
         this.flagsExtra = this.getFlagsExtraActivos();
+        this.sePierde = this.getSePierde();
         this.otorga = this.getLoQueOtorga();
         this.extras = this.getExtrasOrdenados();
         this.prerrequisitosAgrupados = agruparPrerrequisitos(valor?.Prerrequisitos);
@@ -66,6 +67,8 @@ export class DetallesEspecialComponent {
     datos: DatoFicha[] = [];
     bonificadores: { clave: string, valor: number }[] = [];
     flagsExtra: string[] = [];
+    /** Con qué pierde lo que suma a la CA y a la velocidad (`Se_pierde`). */
+    sePierde: string[] = [];
     /** Lo que da en la creación del personaje (`Otorga_dote`, `Otorga_familiar`, `Otorga_companero`,
      * `Otorga_enemigo_predilecto`). */
     otorga: string[] = [];
@@ -101,6 +104,18 @@ export class DetallesEspecialComponent {
         return activos;
     }
 
+    /** Con qué pierde lo que suma a la CA y a la velocidad: «Armadura ligera o más», «Escudo», «Carga intermedia o más». */
+    getSePierde(): string[] {
+        const sePierde = this.especial?.Se_pierde;
+        if (!sePierde)
+            return [];
+        return [
+            sePierde.Armadura ? `Armadura ${sePierde.Armadura.Nombre.toLocaleLowerCase('es')} o más` : '',
+            sePierde.Escudo ? 'Escudo' : '',
+            sePierde.Carga ? `Carga ${sePierde.Carga.Nombre.toLocaleLowerCase('es')} o más` : '',
+        ].filter((texto) => texto.length > 0);
+    }
+
     getLoQueOtorga(): string[] {
         const especial = this.especial;
         return [
@@ -123,18 +138,14 @@ export class DetallesEspecialComponent {
             .sort((a, b) => compararTexto(a.Habilidad, b.Habilidad));
     }
 
+    /** El extra de una habilidad que mejora la aptitud: «Elegir» solo con la marca de la API (`Extra_comodin`), nunca por
+     * su id ni porque la aptitud use extra (Trepar, sin extras, no es «Trepar (Elegir)»). */
     getExtraVisibleHabilidad(habilidad: { Id_extra?: number | null; Extra?: string; Extra_comodin?: Comodin | null; }): string {
-        const hasIdExtra = Object.prototype.hasOwnProperty.call(habilidad ?? {}, 'Id_extra')
-            || Object.prototype.hasOwnProperty.call(habilidad ?? {}, 'id_extra')
-            || Object.prototype.hasOwnProperty.call(habilidad ?? {}, 'i_ex')
-            || Object.prototype.hasOwnProperty.call(habilidad ?? {}, 'ie');
-
         return resolverExtraHabilidadVisible({
             extra: habilidad?.Extra,
             idExtra: habilidad?.Id_extra,
             extraComodin: habilidad?.Extra_comodin,
-            soportaExtra: this.especial?.Extra || this.especial?.Activa_extra,
-            allowIdZeroAsChoose: hasIdExtra,
+            soportaExtra: false,
         });
     }
 
@@ -165,7 +176,8 @@ export class DetallesEspecialComponent {
         if (!especial)
             return [];
         return [
-            { etiqueta: 'Característica', valor: (especial.Caracteristica?.Id ?? 0) > 0 ? especial.Caracteristica.Nombre : null },
+            // La que suma a la CA (`id_c_ca`: la Sabiduría del monje).
+            { etiqueta: 'Característica a la CA', valor: (especial.Caracteristica?.Id ?? 0) > 0 ? especial.Caracteristica.Nombre : null },
             {
                 etiqueta: 'Subtipo',
                 valor: (especial.Subtipo?.Id ?? 0) > 0 ? especial.Subtipo.Nombre : null,

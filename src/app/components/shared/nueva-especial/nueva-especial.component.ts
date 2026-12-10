@@ -6,10 +6,12 @@ import {
     EspecialClaseMutationHabilidad,
     EspecialClaseMutationRequest,
 } from 'src/app/interfaces/especial';
+import { EquipoRef } from 'src/app/interfaces/equipo';
 import { ExtraDetalle } from 'src/app/interfaces/extra';
 import { HabilidadBasicaDetalle } from 'src/app/interfaces/habilidad';
 import { SubtipoResumen } from 'src/app/interfaces/subtipo';
 import { EspecialService } from 'src/app/services/especial.service';
+import { EquipoService } from 'src/app/services/equipo.service';
 import { ExtraService } from 'src/app/services/extra.service';
 import { HabilidadService } from 'src/app/services/habilidad.service';
 import { SubtipoService } from 'src/app/services/subtipo.service';
@@ -67,6 +69,19 @@ interface NombreIdItem {
     Id: number;
     Nombre: string;
 }
+
+/** La marca de `flags_extra` de lo que da la cifra del extra en cada nivel; `null`, nada (`no_aplica`). */
+export type LoQueDaElExtra = 'da_ca' | 'da_armadura_natural' | 'da_rd' | 'da_velocidad' | null;
+
+/** Lo que puede dar la cifra del extra: una sola cosa o nada (la API da `400 extra_da_excluyentes` con dos). La ficha suma
+ * la de la CA a la CA y la de la velocidad a la velocidad en tierra (el monje: +1 a la CA en 5.º, 10' en 3.º). */
+export const LO_QUE_DA_EL_EXTRA: readonly { clave: LoQueDaElExtra; etiqueta: string; }[] = [
+    { clave: null, etiqueta: 'Nada' },
+    { clave: 'da_ca', etiqueta: 'CA' },
+    { clave: 'da_armadura_natural', etiqueta: 'Armadura natural' },
+    { clave: 'da_rd', etiqueta: 'RD' },
+    { clave: 'da_velocidad', etiqueta: 'Velocidad' },
+];
 
 interface EspecialExtraRow {
     uid: string;
@@ -151,6 +166,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     };
 
     readonly marcasOtorga = MARCAS_OTORGA_ESPECIAL;
+    readonly loQueDaElExtraOpciones = LO_QUE_DA_EL_EXTRA;
+    /** Las categorías de armadura (`Pesos_armadura` de los catálogos del equipo), de la más ligera a la más pesada: con
+     * cuál se pierde lo que suma a la CA y a la velocidad. */
+    pesosArmadura: EquipoRef[] = [];
 
     readonly caracteristicas: NombreIdItem[] = [
         { Id: 0, Nombre: 'No aplica' },
@@ -194,6 +213,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         da_armadura_natural: [false],
         da_rd: [false],
         da_velocidad: [false],
+        // Con qué pierde lo que suma a la CA y a la velocidad (API 1.31.0): 0, nunca.
+        pierde_armadura: [0],
+        pierde_escudo: [false],
+        pierde_carga: [0],
     });
 
     constructor(
@@ -204,6 +227,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         private extraSvc: ExtraService,
         private subtipoSvc: SubtipoService,
         private razaCatalogosSvc: RazaCatalogosService,
+        private equipoSvc: EquipoService,
     ) { }
 
     ngOnInit(): void {
@@ -295,6 +319,26 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
 
     toggleBoolean(controlName: keyof typeof this.form.controls): void {
         alternarControl(this.form.controls[controlName]);
+    }
+
+    /** Lo que da la cifra del extra (la primera marca puesta), o `null` si nada. */
+    get loQueDaElExtra(): LoQueDaElExtra {
+        return LO_QUE_DA_EL_EXTRA.find((opcion) => opcion.clave && this.form.controls[opcion.clave].value === true)?.clave ?? null;
+    }
+
+    /** Elige lo que da la cifra del extra: una sola cosa, o nada (`no_aplica`). */
+    elegirLoQueDaElExtra(clave: LoQueDaElExtra): void {
+        const valores: Record<string, boolean> = { no_aplica: clave === null };
+        for (const opcion of LO_QUE_DA_EL_EXTRA)
+            if (opcion.clave)
+                valores[opcion.clave] = opcion.clave === clave;
+        this.form.patchValue(valores);
+        this.form.markAsDirty();
+    }
+
+    /** Las cargas con las que se puede perder: todas menos la más ligera (con carga ligera no se pierde nada). */
+    get pesosCarga(): EquipoRef[] {
+        return this.pesosArmadura.slice(1);
     }
 
     agregarExtra(): void {
@@ -405,6 +449,11 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                     da_rd: raw.da_rd === true,
                     da_velocidad: raw.da_velocidad === true,
                 },
+                se_pierde: {
+                    id_armadura: this.entero(raw.pierde_armadura),
+                    escudo: raw.pierde_escudo === true,
+                    id_carga: this.entero(raw.pierde_carga),
+                },
                 id_subtipo: this.entero(raw.id_subtipo),
                 oficial: raw.oficial === true,
                 otorga_dote: raw.otorga_dote === true,
@@ -456,6 +505,11 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.extraSvc.getExtras().pipe(takeUntil(this.destroy$)).subscribe((extras) => this.extras = this.ordenar(extras));
         this.habilidadSvc.getHabilidades().pipe(takeUntil(this.destroy$)).subscribe((items) => this.habilidades = this.ordenarHabilidades(items));
         this.subtipoSvc.getSubtipos().pipe(takeUntil(this.destroy$)).subscribe((items) => this.subtipos = this.ordenar(items));
+        this.equipoSvc.getCatalogos().pipe(takeUntil(this.destroy$)).subscribe((catalogos) => {
+            this.pesosArmadura = (catalogos?.Pesos_armadura ?? [])
+                .filter((item) => this.entero(item?.Id) > 0 && this.texto(item?.Nombre).length > 0)
+                .sort((a, b) => this.entero(a.Id) - this.entero(b.Id));
+        });
         this.razaCatalogosSvc.getActitudes().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.actitudes = (items ?? [])
                 .map((item) => ({ id: this.entero(item?.Id), nombre: this.texto(item?.Nombre) }))
@@ -477,8 +531,9 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             otorga_familiar: especial.Otorga_familiar === true,
             otorga_companero: especial.Otorga_companero === true,
             otorga_enemigo_predilecto: especial.Otorga_enemigo_predilecto === true,
-            caracteristica: this.entero(especial.Caracteristica?.Id),
-            id_caracteristica_ca: 0,
+            // `Caracteristica` del detalle es la que suma a la CA (`id_c_ca`); la asociada no la trae.
+            caracteristica: 0,
+            id_caracteristica_ca: this.entero(especial.Caracteristica?.Id),
             id_subtipo: this.entero(especial.Subtipo?.Id),
             subtipoBusqueda: especial.Subtipo?.Nombre ?? '',
             fuerza: this.entero(especial.Bonificadores?.Fuerza),
@@ -495,6 +550,9 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             da_armadura_natural: especial.Flags_extra?.Da_armadura_natural === true,
             da_rd: especial.Flags_extra?.Da_RD === true,
             da_velocidad: especial.Flags_extra?.Da_velocidad === true,
+            pierde_armadura: this.entero(especial.Se_pierde?.Armadura?.Id),
+            pierde_escudo: especial.Se_pierde?.Escudo === true,
+            pierde_carga: this.entero(especial.Se_pierde?.Carga?.Id),
         });
         this.extraRows = this.hidratarExtras(especial);
         this.habilidadRows = this.hidratarHabilidades(especial);
@@ -571,6 +629,9 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             da_armadura_natural: false,
             da_rd: false,
             da_velocidad: false,
+            pierde_armadura: 0,
+            pierde_escudo: false,
+            pierde_carga: 0,
         });
         this.resetFilas();
         this.edicion.olvidar();

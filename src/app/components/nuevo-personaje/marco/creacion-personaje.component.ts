@@ -93,9 +93,11 @@ export function modeloTuPersonaje(pj: Personaje | null | undefined): ModeloTuPer
             pares.push({ nombre, valor: textoConSigno(toNumber(salvacion?.total)), ayuda: textoDesglose(salvacion) });
         });
     }
-    const velocidad = textosMovimiento(pj, null)[0];
+    // Con lo que suman sus aptitudes a la velocidad en tierra, si la tiene (el monje 3, +10'), como la ficha.
+    const movimientos = toNumber(pj.Correr) > 0 ? { ...pj, Correr: toNumber(pj.Correr) + toNumber(pj.Correr_aptitudes) } : pj;
+    const velocidad = textosMovimiento(movimientos, null)[0];
     if (velocidad)
-        pares.push({ nombre: 'Velocidad', valor: velocidad, ayuda: textosMovimiento(pj, null).slice(1).join(', ') });
+        pares.push({ nombre: 'Velocidad', valor: velocidad, ayuda: textosMovimiento(movimientos, null).slice(1).join(', ') });
     // La experiencia que deja de ganar por multiclase (Manual del jugador, cap. 3), solo si pierde algo.
     const penalizacion = etiquetaPenalizacionExperiencia(pj.Penalizacion_experiencia);
     if (penalizacion)

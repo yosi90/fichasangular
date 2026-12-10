@@ -60,7 +60,7 @@ describe('DetallesEspecialComponent', () => {
 
     it('enseña la característica, el subtipo (que se abre) y la descripción', () => {
         const emitSpy = spyOn(component.subtipoDetalles, 'emit');
-        expect(valor('Característica')).toBe('Constitución');
+        expect(valor('Característica a la CA')).toBe('Constitución');
         expect(valor('Subtipo')).toBe('Fuego');
         expect(texto()).toContain('Entra en un estado de furia.');
         (elemento().querySelector('.ficha-dato button.ficha-enlace') as HTMLButtonElement).click();
@@ -74,10 +74,28 @@ describe('DetallesEspecialComponent', () => {
         expect(texto()).toContain('Da velocidad');
         expect(texto()).not.toContain('Da RD');
         expect(filas('Extras')).toEqual(['Fuego · orden 1', 'Frío · orden 2']);
-        // Con un especial que usa extra, el extra 0 de la habilidad es «Elegir».
-        expect(filas('Habilidades')).toEqual(['Trepar (Elegir) · 1 rango']);
+        // «Elegir» solo con la marca de la API, no por el 0 ni porque el especial use extra (Trepar no tiene extras).
+        expect(filas('Habilidades')).toEqual(['Trepar · 1 rango']);
         expect(elemento().querySelector('mat-expansion-panel')).toBeNull();
         expect(elemento().querySelector('mat-chip')).toBeNull();
+    });
+
+    it('el extra de una habilidad es «Elegir» con la marca de la API', () => {
+        component.especial = furia({
+            Habilidades: [{ Id_habilidad: 9, Habilidad: 'Saber 1', Id_extra: 0, Extra: 'Elegir', Extra_comodin: 'elegir', Rangos: 2 }],
+        });
+        fixture.detectChanges();
+        expect(filas('Habilidades')).toEqual(['Saber 1 (Elegir) · 2 rangos']);
+    });
+
+    it('dice con qué se pierde lo que suma a la CA y a la velocidad (el bonificador a la CA del monje)', () => {
+        expect(titulos()).not.toContain('Se pierde con');
+        component.especial = furia({
+            Se_pierde: { Armadura: { Id: 1, Nombre: 'Ligera' }, Escudo: true, Carga: { Id: 2, Nombre: 'Intermedia' } },
+        });
+        fixture.detectChanges();
+        expect(Array.from(lateral('Se pierde con')!.querySelectorAll('li span')).map((li) => limpio(li)))
+            .toEqual(['Armadura ligera o más', 'Escudo', 'Carga intermedia o más']);
     });
 
     it('dice lo que da en la creación del personaje, si da algo', () => {

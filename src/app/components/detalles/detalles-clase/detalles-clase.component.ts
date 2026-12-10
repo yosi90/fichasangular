@@ -22,7 +22,6 @@ import {
     agruparPrerrequisitos,
     destinoPrerrequisito,
 } from 'src/app/services/utils/prerrequisito-frase';
-import { doteAdmiteExtra } from 'src/app/services/utils/dote-extras-soportados';
 
 type ElementoVisual = {
     nombre: string;
@@ -1131,7 +1130,14 @@ export class DetallesClaseComponent {
         return true;
     }
 
+    /** El extra de una dote de un nivel: el de la tabla; «extra a elegir» solo si la API lo marca (`Extra_comodin`
+     * «elegir»: el 0 de una dote con extras, la Soltura con una habilidad del anacoreta de las nubes); el arma de su deidad
+     * con `Extra_arma_deidad`; y nada sin extra (-1, `null`). */
     private getExtraVisibleDoteNivel(doteNivel: ClaseDoteNivel): string {
+        if (doteNivel?.Extra_arma_deidad === true)
+            return 'el arma predilecta de su deidad';
+        if (doteNivel?.Extra_comodin === 'elegir')
+            return 'extra a elegir';
         const extraRaw = `${doteNivel?.Extra ?? ''}`.trim();
         if (this.tieneTextoVisible(extraRaw) && !this.esExtraDesconocido(extraRaw))
             return extraRaw;
@@ -1142,9 +1148,6 @@ export class DetallesClaseComponent {
             if (encontrada && this.tieneTextoVisible(encontrada.Nombre))
                 return encontrada.Nombre;
         }
-
-        if (this.doteTieneExtras(doteNivel))
-            return 'extra a elegir';
 
         return '';
     }
@@ -1162,10 +1165,6 @@ export class DetallesClaseComponent {
 
     private getExtrasDisponiblesDote(doteNivel: ClaseDoteNivel): { Id: number, Nombre: string }[] {
         return extrasDisponiblesDeDote(doteNivel?.Dote);
-    }
-
-    private doteTieneExtras(doteNivel: ClaseDoteNivel): boolean {
-        return doteAdmiteExtra(doteNivel?.Dote) || this.getExtrasDisponiblesDote(doteNivel).length > 0;
     }
 
     private esExtraDesconocido(extra: string): boolean {

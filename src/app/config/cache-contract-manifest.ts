@@ -112,10 +112,13 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // niveles y de sus niveles de sustitución (los enemigos raciales de los exploradores elfo, gnomo y kóbold): la del backend.
     // 38 con `Moldeado.Lista` (moldea de la lista de otra clase: el guerrero de las púas) y `Esencia.Capacidad_divisor_nivel_clase`
     // en el `Especial` de cada nivel (subtanda E de las clases de prestigio de Magic of Incarnum; API 1.28.0): la del backend.
-    { key: "clases", label: "Clases", schemaVersion: 38 },
+    // 39 con «Elegir» (`Extra_comodin: "elegir"`) en la dote de un nivel que deja elegir su extra (id 0), que antes se leía
+    // como sin extra (fase 4 de personajes; API 1.31.0): la del backend.
+    { key: "clases", label: "Clases", schemaVersion: 39 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
-    { key: "especiales", label: "Especiales", schemaVersion: 11 },
+    // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
+    { key: "especiales", label: "Especiales", schemaVersion: 12 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },

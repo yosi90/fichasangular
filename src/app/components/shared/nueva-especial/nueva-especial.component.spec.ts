@@ -65,6 +65,11 @@ describe('NuevaEspecialComponent', () => {
             { getExtras: () => of([{ Id: 4, Nombre: 'Fuego' }]) } as any,
             { getSubtipos: () => of([{ Id: 9, Nombre: 'Fuego' }]) } as any,
             { getActitudes: () => of([{ Id: 4, Nombre: 'Bueno' }, { Id: 5, Nombre: 'Maligno' }]) } as any,
+            {
+                getCatalogos: () => of({
+                    Pesos_armadura: [{ Id: 3, Nombre: 'Pesada' }, { Id: 0, Nombre: 'No aplica' }, { Id: 1, Nombre: 'Ligera' }, { Id: 2, Nombre: 'Intermedia' }],
+                }),
+            } as any,
         );
         component = crearComponente();
         spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: true } as any));
@@ -109,6 +114,44 @@ describe('NuevaEspecialComponent', () => {
         expect(payload.especial.flags_extra.da_ca).toBeTrue();
         expect(payload.extras).toEqual([{ id_extra: 4, orden: 2 }]);
         expect(payload.habilidades).toEqual([{ id_habilidad: 8, id_extra: -1, rangos: 2 }]);
+    });
+
+    it('el extra da una sola cosa o nada: elegir una apaga las demás', () => {
+        expect(component.loQueDaElExtra).toBeNull();
+        expect(component.form.value.no_aplica).toBeTrue();
+        component.elegirLoQueDaElExtra('da_ca');
+        component.elegirLoQueDaElExtra('da_velocidad');
+        let flags = (component as any).construirPayload().especial.flags_extra;
+        expect(flags).toEqual({ no_aplica: false, da_ca: false, da_armadura_natural: false, da_rd: false, da_velocidad: true });
+        expect(component.loQueDaElExtra).toBe('da_velocidad');
+        component.elegirLoQueDaElExtra(null);
+        flags = (component as any).construirPayload().especial.flags_extra;
+        expect(flags).toEqual({ no_aplica: true, da_ca: false, da_armadura_natural: false, da_rd: false, da_velocidad: false });
+    });
+
+    it('con qué se pierde: las categorías de los datos, sin la ligera en la carga, y la ida y vuelta al editar', () => {
+        expect(component.pesosArmadura.map((p) => p.Id)).toEqual([1, 2, 3]);
+        expect(component.pesosCarga.map((p) => p.Id)).toEqual([2, 3]);
+        expect((component as any).construirPayload().especial.se_pierde).toEqual({ id_armadura: 0, escudo: false, id_carga: 0 });
+
+        // El bonificador a la CA del monje: la Sabiduría (`Caracteristica`, la de la CA), con cualquier armadura, escudo y
+        // carga intermedia.
+        especialSvc.getEspecialFresco.and.returnValue(of(buildEspecial({
+            Caracteristica: { Id: 5, Nombre: 'Sabiduría' },
+            Flags_extra: { No_aplica: false, Da_CA: true, Da_armadura_natural: false, Da_RD: false, Da_velocidad: false },
+            Se_pierde: { Armadura: { Id: 1, Nombre: 'Ligera' }, Escudo: true, Carga: { Id: 2, Nombre: 'Intermedia' } },
+        })));
+        component.modo = 'editar';
+        component.idEspecial = 77;
+        component.ngOnChanges({
+            modo: { currentValue: 'editar', previousValue: 'crear', firstChange: false, isFirstChange: () => false },
+        });
+        const especial = (component as any).construirPayload().especial;
+        expect(especial.se_pierde).toEqual({ id_armadura: 1, escudo: true, id_carga: 2 });
+        expect(especial.id_caracteristica_ca).toBe(5);
+        expect(especial.caracteristica).toBe(0);
+        expect(component.loQueDaElExtra).toBe('da_ca');
+        expect(component.isDirty).toBeFalse();
     });
 
     it('hidrata modo edición desde GET fresco y detecta cambios', () => {

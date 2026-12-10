@@ -44,6 +44,25 @@ export interface EspecialFlagsExtra {
     Da_velocidad: boolean;
 }
 
+/**
+ * Con qué pierde lo que la aptitud suma a la CA (la cifra del extra con «Da CA», su CA y su característica) y a la
+ * velocidad en tierra (la del extra con «Da velocidad»): la armadura y la carga más ligeras con las que lo pierde
+ * (`pesos_armaduras`: 1 ligera, 2 intermedia, 3 pesada; `null`, nunca) y si lo pierde con escudo (solo la CA). API 1.31.0,
+ * caché `especiales` 12; el monje, cualquier armadura, escudo y carga intermedia.
+ */
+export interface EspecialSePierde {
+    Armadura: EspecialRefSimple | null;
+    Escudo: boolean;
+    Carga: EspecialRefSimple | null;
+}
+
+/** `se_pierde` al guardar un especial: 0, nunca. */
+export interface EspecialSePierdeMutation {
+    id_armadura: number;
+    escudo: boolean;
+    id_carga: number;
+}
+
 export interface EspecialExtraRef {
     Id_extra: number;
     Extra: string;
@@ -90,6 +109,8 @@ export interface EspecialClaseMutationCore {
         da_rd: boolean;
         da_velocidad: boolean;
     };
+    /** Con qué pierde lo que suma a la CA y a la velocidad (API 1.31.0). */
+    se_pierde?: EspecialSePierdeMutation;
     id_subtipo: number;
     oficial: boolean;
     /** Lo que da en la creación del personaje: una dote adicional, un familiar, un compañero animal o una elección de
@@ -165,9 +186,12 @@ export interface EspecialClaseDetalle {
      * de ellos sube `Paso` en vez de +2 (`utils/enemigos-predilectos.ts`). Sin dato, ninguno.
      */
     Enemigos_predilectos?: Array<{ Id: number; Nombre: string; Paso: number; Solo_con_aptitud: boolean; }>;
+    /** La característica que suma a la CA (`id_c_ca`: la Sabiduría del bonificador a la CA del monje). */
     Caracteristica: EspecialRefSimple;
     Bonificadores: EspecialBonificadores;
     Flags_extra: EspecialFlagsExtra;
+    /** Con qué pierde lo que suma a la CA y a la velocidad; sin dato (cachés de antes), nunca. */
+    Se_pierde?: EspecialSePierde;
     Subtipo: EspecialRefSimple;
     Extras: EspecialExtraRef[];
     Habilidades: EspecialHabilidadRef[];

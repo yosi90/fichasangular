@@ -172,7 +172,7 @@ import {
     getVectorDesdeNombreBasico,
     nombreBasicoDesdeVector,
 } from './utils/alineamiento-contrato';
-import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, listadoConjurosClase, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud } from './utils/aptitudes-clase';
+import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, listadoConjurosClase, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
 import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
 import {
@@ -11424,10 +11424,52 @@ export class NuevoPersonajeService {
             // Los bonificadores de siempre de sus rasgos, con su tipo (la esquiva +4 del svirfneblin) y apilados con la
             // armadura natural, el desvío y los varios de la raza, como la defensa de la API; la API los suma al leer la
             // ficha, así que no se guardan en `Ca_varios`.
-            + caDeSiempreDeRaciales(this.personajeCreacion.Raciales, camposCaDeLaRaza(this.personajeCreacion)).total;
+            + caDeSiempreDeRaciales(this.personajeCreacion.Raciales, camposCaDeLaRaza(this.personajeCreacion)).total
+            // Y lo que suman sus aptitudes, como la API al leer la ficha (el monje 5: +1 y su Sabiduría).
+            + this.caDeAptitudes();
+        this.personajeCreacion.Correr_aptitudes = this.velocidadDeAptitudes();
 
         // Ataque base + Fuerza + tamaño + varios, la misma regla que la presa de la API.
         this.personajeCreacion.Presa = totalesPersonaje(this.personajeCreacion).presa?.total ?? 0;
+    }
+
+    /**
+     * Lo que las aptitudes del personaje suman a su CA (`caEspecialNivel` y su característica, si es positiva), sin tipo,
+     * como `utils/cifras_de_aptitudes.py` de la API. De cada aptitud, la cifra más alta de sus extras (el extra es el total
+     * a ese nivel). La creación no lleva armadura ni carga, así que no las pierde (la ficha sí lo mira).
+     */
+    private caDeAptitudes(): number {
+        return this.porAptitudLaMayor(caEspecialNivel)
+            .reduce((total, { especialNivel, valor }) => {
+                const caracteristica = caracteristicaCaEspecialNivel(especialNivel);
+                const modificador = caracteristica && !this.esCaracteristicaPerdida(caracteristica)
+                    ? Math.max(0, toNumber(this.modificadorPorCaracteristica(caracteristica)))
+                    : 0;
+                return total + valor + modificador;
+            }, 0);
+    }
+
+    /** Los pies que suman a su velocidad en tierra sus aptitudes con «Da velocidad» (`velocidadEspecialNivel`), la cifra
+     * más alta de cada una. */
+    private velocidadDeAptitudes(): number {
+        return this.porAptitudLaMayor(velocidadEspecialNivel).reduce((total, { valor }) => total + valor, 0);
+    }
+
+    /** De cada aptitud que tiene (`Claseas`), su especial de nivel y la cifra más alta de `cifra` entre sus extras. */
+    private porAptitudLaMayor(
+        cifra: (especialNivel: ClaseEspecialNivel, extra: string | null | undefined) => number,
+    ): Array<{ especialNivel: ClaseEspecialNivel; valor: number; }> {
+        const porId = this.especialesNivelPorId();
+        const mayores = new Map<number, { especialNivel: ClaseEspecialNivel; valor: number; }>();
+        (this.personajeCreacion?.Claseas ?? []).forEach((aptitud) => {
+            const id = toNumber(aptitud?.Id);
+            const especialNivel = porId.get(id);
+            if (!especialNivel)
+                return;
+            const valor = cifra(especialNivel, aptitud?.Extra);
+            mayores.set(id, { especialNivel, valor: Math.max(mayores.get(id)?.valor ?? Number.NEGATIVE_INFINITY, valor) });
+        });
+        return Array.from(mayores.values());
     }
 
     /**

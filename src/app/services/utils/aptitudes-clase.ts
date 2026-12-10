@@ -17,6 +17,9 @@ import { frasePrerrequisito, grupoOpcionalPrerrequisito } from 'src/app/services
  * - un nivel de conjuro de la clase puede pedir una aptitud o una dote (`Conjuros.Niveles_con_requisito`);
  * - una aptitud puede cambiar el tamaño (`Tamano_pasos`; ver `tamano-efectivo.ts`);
  * - una aptitud puede mejorar la armadura natural (`Armadura_natural`, o la cifra de su extra con `Extra_da_armnat`);
+ * - una aptitud puede sumar a la CA (`Ca`, la cifra de su extra con `Extra_da_ca` y el modificador de su característica
+ *   `Id_caracteristica_ca`: el bonificador a la CA del monje) y a la velocidad en tierra (la cifra de su extra con
+ *   `Extra_da_vel`: el movimiento rápido del monje y del bárbaro);
  * - una aptitud puede mejorar unas habilidades (`Habilidades`, sus rangos: el bonificador de habilidad del engendro
  *   vampírico), dar una reducción del daño (la de su extra con `Extra_da_rd`: «5/plateada») y dar armas naturales
  *   (`Armas_naturales`, con el daño de su extra si no traen el suyo: el golpetazo de las clases de monstruo).
@@ -63,6 +66,30 @@ export function armaduraNaturalEspecialNivel(especialNivel: ClaseEspecialNivel |
     if (columna !== 0)
         return columna;
     return especial?.['Extras_soportados']?.['Extra_da_armnat'] === true ? primerEntero(extra) ?? 0 : 0;
+}
+
+/**
+ * Lo que el especial de un nivel de la clase suma a la CA del personaje que lo tiene con el extra `extra`, sin su
+ * característica: su columna (`Modificadores.Ca`) y, si la cifra la da el extra (`Extras_soportados.Extra_da_ca`: el «+1»
+ * del monje 5), la de ese extra. Sin tipo: se apila (Manual del jugador, pág. 41).
+ */
+export function caEspecialNivel(especialNivel: ClaseEspecialNivel | null | undefined, extra: string | null | undefined): number {
+    const especial = especialDelNivel(especialNivel);
+    const delExtra = especial?.['Extras_soportados']?.['Extra_da_ca'] === true ? primerEntero(extra) ?? 0 : 0;
+    return toInt(especial?.['Modificadores']?.['Ca']) + delExtra;
+}
+
+/** La característica que el especial de un nivel suma a la CA (`Modificadores.Id_caracteristica_ca`: la Sabiduría del
+ * monje); `null` si ninguna. */
+export function caracteristicaCaEspecialNivel(especialNivel: ClaseEspecialNivel | null | undefined): Caracteristica | null {
+    const id = toInt(especialDelNivel(especialNivel)?.['Modificadores']?.['Id_caracteristica_ca']);
+    return id > 0 ? CARACTERISTICAS[id - 1] ?? null : null;
+}
+
+/** Los pies que el especial de un nivel suma a la velocidad en tierra con el extra `extra` (`Extra_da_vel`: los 10' del
+ * movimiento rápido); 0 si no da. */
+export function velocidadEspecialNivel(especialNivel: ClaseEspecialNivel | null | undefined, extra: string | null | undefined): number {
+    return especialDelNivel(especialNivel)?.['Extras_soportados']?.['Extra_da_vel'] === true ? primerEntero(extra) ?? 0 : 0;
 }
 
 /** Una habilidad que mejora el especial de un nivel de la clase (`Especial.Habilidades`). */

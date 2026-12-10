@@ -13,7 +13,8 @@ import {
     EspecialExtraRef,
     EspecialFlagsExtra,
     EspecialHabilidadRef,
-    EspecialRefSimple
+    EspecialRefSimple,
+    EspecialSePierde
 } from "../interfaces/especial";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
 import { cabeceraApiConFirebase } from './platform-session.service';
@@ -57,6 +58,20 @@ function normalizeFlagsExtra(raw: any): EspecialFlagsExtra {
     };
 }
 
+function normalizeRefONull(raw: any): EspecialRefSimple | null {
+    const ref = normalizeRefSimple(raw);
+    return ref.Id > 0 ? ref : null;
+}
+
+/** `Se_pierde` del especial (API 1.31.0); sin él, nunca. */
+export function normalizeSePierde(raw: any): EspecialSePierde {
+    return {
+        Armadura: normalizeRefONull(raw?.Armadura),
+        Escudo: toBoolean(raw?.Escudo),
+        Carga: normalizeRefONull(raw?.Carga),
+    };
+}
+
 function normalizeExtra(raw: any): EspecialExtraRef {
     return {
         Id_extra: toNumber(raw?.Id_extra),
@@ -70,7 +85,8 @@ function normalizeHabilidad(raw: any): EspecialHabilidadRef {
     return {
         Id_habilidad: toNumber(raw?.Id_habilidad),
         Habilidad: toText(raw?.Habilidad),
-        Id_extra: toNumber(raw?.Id_extra),
+        // Sin extra, la API manda `null` (el «-» de relleno): -1, no el 0 de «Elegir».
+        Id_extra: raw?.Id_extra === null || raw?.Id_extra === undefined ? -1 : toNumber(raw.Id_extra),
         Extra: toText(raw?.Extra),
         Extra_comodin: leerComodin(raw?.Extra_comodin),
         Rangos: toNumber(raw?.Rangos),
@@ -95,6 +111,7 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         Caracteristica: normalizeRefSimple(raw?.Caracteristica),
         Bonificadores: normalizeBonificadores(raw?.Bonificadores),
         Flags_extra: normalizeFlagsExtra(raw?.Flags_extra),
+        Se_pierde: normalizeSePierde(raw?.Se_pierde),
         Subtipo: normalizeRefSimple(raw?.Subtipo),
         Extras: toArray(raw?.Extras).map(normalizeExtra),
         Habilidades: toArray(raw?.Habilidades).map(normalizeHabilidad),
@@ -205,7 +222,7 @@ export class EspecialService {
                 Otorga_familiar: payload.especial.otorga_familiar,
                 Otorga_companero: payload.especial.otorga_companero,
                 Otorga_enemigo_predilecto: payload.especial.otorga_enemigo_predilecto,
-                Caracteristica: { Id: payload.especial.caracteristica, Nombre: "" },
+                Caracteristica: { Id: payload.especial.id_caracteristica_ca, Nombre: "" },
                 Bonificadores: {
                     Fuerza: payload.especial.bonificadores.fuerza,
                     Destreza: payload.especial.bonificadores.destreza,
@@ -223,6 +240,13 @@ export class EspecialService {
                     Da_armadura_natural: payload.especial.flags_extra.da_armadura_natural,
                     Da_RD: payload.especial.flags_extra.da_rd,
                     Da_velocidad: payload.especial.flags_extra.da_velocidad,
+                },
+                Se_pierde: {
+                    Armadura: (payload.especial.se_pierde?.id_armadura ?? 0) > 0
+                        ? { Id: payload.especial.se_pierde!.id_armadura, Nombre: "" } : null,
+                    Escudo: payload.especial.se_pierde?.escudo === true,
+                    Carga: (payload.especial.se_pierde?.id_carga ?? 0) > 0
+                        ? { Id: payload.especial.se_pierde!.id_carga, Nombre: "" } : null,
                 },
                 Subtipo: { Id: payload.especial.id_subtipo, Nombre: "" },
                 Extras: [],
