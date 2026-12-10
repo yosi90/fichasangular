@@ -518,7 +518,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 .sort((a, b) => this.entero(a.Id) - this.entero(b.Id));
             this.tiposBonificador = (catalogos?.Tipos_bonificador ?? [])
                 .filter((item) => this.entero(item?.Id) > 0 && this.texto(item?.Nombre).length > 0)
-                .sort((a, b) => this.texto(a.Nombre).localeCompare(this.texto(b.Nombre), 'es'));
+                .sort(porNombre);
         });
         this.razaCatalogosSvc.getActitudes().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.actitudes = (items ?? [])
