@@ -62,8 +62,7 @@ function tipoCriaturaDesdeRtdb(nodo: any, id: number): TipoCriatura {
 
 /** `Pg_por_tamano` de la caché (lista o, en la RTDB, objeto por índice): los que tienen PG, en su orden. */
 export function normalizarPgPorTamano(raw: any): TipoPgPorTamano[] {
-    const filas = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? Object.values(raw) : [];
-    return filas
+    return toArray(raw)
         .map((f: any) => ({ Id_tamano: toInt(f?.Id_tamano), Tamano: toText(f?.Tamano), Pg: toInt(f?.Pg) }))
         .filter((f) => f.Pg > 0 && f.Tamano.length > 0);
 }
