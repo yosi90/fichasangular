@@ -7886,6 +7886,9 @@ export class NuevoPersonajeService {
 
             if (toNumber(plantilla?.Movimientos?.Correr) > 0)
                 this.personajeCreacion.Correr = toNumber(plantilla.Movimientos.Correr);
+            // Lo que suma a la velocidad en tierra (el perdido, +10 pies; API 1.29.0), sobre la que tenga.
+            if (toNumber(plantilla?.Bonificador_correr) !== 0)
+                this.personajeCreacion.Correr = Math.max(0, toNumber(this.personajeCreacion.Correr) + toNumber(plantilla.Bonificador_correr));
             if (toNumber(plantilla?.Movimientos?.Nadar) > 0)
                 this.personajeCreacion.Nadar = toNumber(plantilla.Movimientos.Nadar);
             if (toNumber(plantilla?.Movimientos?.Volar) > 0)

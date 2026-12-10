@@ -308,6 +308,17 @@ function parseTipoNuevoId(entry: Record<string, any>): number {
 }
 
 /**
+ * Si se ofrece la plantilla al crear el personaje o al adquirirla (API 1.29.0, las reglas de `400 plantilla_solo_catalogo`
+ * y `plantilla_solo_pnj`, que ni el máster se salta): una solo de catálogo (`Solo_catalogo`), nunca; una sin ajuste de
+ * nivel (`Ajuste_nivel` `null`, el «—» del libro), solo a un PNJ. Sale de los datos, no del nombre.
+ */
+export function plantillaSeOfrece(plantilla: Pick<Plantilla, 'Solo_catalogo' | 'Ajuste_nivel'> | null | undefined, esPnj: boolean): boolean {
+    if (!plantilla || plantilla.Solo_catalogo === true)
+        return false;
+    return esPnj || plantilla.Ajuste_nivel !== null;
+}
+
+/**
  * Si la plantilla es de licántropo: la que añade los DG del animal (`Licantronia_dg`, que solo tienen los licántropos;
  * decisión del 2026-10-24 sobre el Manual de monstruos 1). Sale de los datos, no del nombre.
  */

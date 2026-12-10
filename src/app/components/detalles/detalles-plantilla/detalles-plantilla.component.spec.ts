@@ -255,6 +255,26 @@ describe('DetallesPlantillaComponent', () => {
         expect(limpio(seccion('Armas naturales'))).toContain('2 garras (si no tiene ya)');
     });
 
+    it('una plantilla de PNJ y de catálogo: «Solo PNJ», la etiqueta, lo que suma a la velocidad y el daño por tamaño', () => {
+        component.plantilla = crearPlantilla({
+            Ajuste_nivel: null,
+            Solo_catalogo: true,
+            Bonificador_correr: 10,
+            Movimientos: { Correr: 0, Nadar: 0, Volar: 0, Trepar: 0, Excavar: 0 },
+            Armas_naturales: [{
+                Id_arma_natural: 4, Arma_natural: 'Golpetazo', Cantidad: 1, Dano: null, Primaria: true, Modo: 'minimo', Forma: 'todas',
+                Texto: 'Golpetazo según el tamaño (si no tiene ya)',
+                Danos_por_tamano: [{ Id_tamano: 4, Tamano: 'Pequeño', Dano: '1d3' }, { Id_tamano: 5, Tamano: 'Mediano', Dano: '1d4' }],
+            }],
+        });
+        fixture.detectChanges();
+
+        expect(datos(elemento().querySelector('.ficha-datos-contenedor--tarjeta'))).toContain(['Ajuste de nivel', 'Solo PNJ']);
+        expect(Array.from(elemento().querySelectorAll('.ficha-etiqueta')).map((e) => limpio(e))).toContain('Solo catálogo');
+        expect(datos(seccion('Movimiento'))).toContain(['Velocidad en tierra', '+10 pies']);
+        expect(limpio(seccion('Armas naturales'))).toContain('Golpetazo según el tamaño (si no tiene ya): Pequeño 1d3, Mediano 1d4');
+    });
+
     it('enseña las habilidades, los puntos de habilidad del animal y las aptitudes raciales y ataques especiales, enlazados', () => {
         const racialSpy = spyOn(component.racialDetalles, 'emit');
         const resistencia = { Id: 21, Nombre: 'Resistencia al frío' } as any;

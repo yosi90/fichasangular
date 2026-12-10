@@ -121,6 +121,21 @@ describe('plantilla-formulario', () => {
         expect(valorDesdePlantilla(plantilla)).toEqual(jasmine.objectContaining({ coste_po: 2.5 }));
     });
 
+    it('una plantilla sin ajuste de nivel (solo PNJ) lo deja vacío y lo manda a null; la de catálogo y su VD, del mapeo', () => {
+        const plantilla = normalizePlantillaApi({
+            ...plantillaApiDeEjemplo(), Ajuste_nivel: null, Solo_catalogo: true, Vd_ajuste: 2, Bonificador_correr: 10,
+        });
+        expect([plantilla.Ajuste_nivel, plantilla.Solo_catalogo, plantilla.Vd_ajuste, plantilla.Bonificador_correr]).toEqual([null, true, 2, 10]);
+        const valor = valorDesdePlantilla(plantilla);
+        expect(valor.ajuste_nivel).toBeNull();
+        expect(construirPlantillaRequest(valor, listasPlantillaVacias()).plantilla.ajuste_nivel).toBeNull();
+        expect(construirPlantillaRequest({ ...valor, ajuste_nivel: 3 }, listasPlantillaVacias()).plantilla.ajuste_nivel).toBe(3);
+        // La caché no guarda el ajuste nulo: sin el campo, también `null`; una de antes, sin los campos nuevos.
+        const { Ajuste_nivel, ...sinAjuste } = plantillaApiDeEjemplo() as any;
+        expect(normalizePlantillaApi(sinAjuste).Ajuste_nivel).toBeNull();
+        expect(normalizePlantillaApi(plantillaApiDeEjemplo()).Solo_catalogo).toBeFalse();
+    });
+
     it('cambiar la forma animal marca su campo, en el paso de los DG', () => {
         const plantilla = normalizePlantillaApi(plantillaApiDeEjemplo());
         const antes = construirPlantillaRequest(valorDesdePlantilla(plantilla), listasPlantillaVacias());

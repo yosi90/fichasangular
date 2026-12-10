@@ -167,7 +167,10 @@ function construirPlantilla(raw: any, partes: Pick<Plantilla, 'Dotes' | 'Subtipo
             Constitucion: toNumber(raw?.Modificadores_forma_animal?.Constitucion),
         },
         Minimos_caracteristicas: normalizeCaracteristicas(raw?.Minimos_caracteristicas),
-        Ajuste_nivel: toNumber(raw?.Ajuste_nivel),
+        // Sin ajuste («—», API 1.29.0), solo PNJ: `null` en la API; en la caché, el campo no está.
+        Ajuste_nivel: toNumberOrNull(raw?.Ajuste_nivel),
+        Solo_catalogo: toBoolean(raw?.Solo_catalogo),
+        Vd_ajuste: toNumberOrNull(raw?.Vd_ajuste),
         // Lo que cuesta adquirirla (desde el 2026-11-13); una caché anterior, nada.
         Coste_al_adquirir: leerCosteAlAdquirirPlantilla(raw?.Coste_al_adquirir),
         // Solo los licántropos traen los DG de su animal; en las demás, la API (y la caché) los dan a `null`.
@@ -193,6 +196,7 @@ function construirPlantilla(raw: any, partes: Pick<Plantilla, 'Dotes' | 'Subtipo
         },
         Nacimiento: toBoolean(raw?.Nacimiento),
         Movimientos: normalizeMovimientos(raw?.Movimientos),
+        Bonificador_correr: toNumber(raw?.Bonificador_correr),
         Maniobrabilidad: {
             Id: toNumber(raw?.Maniobrabilidad?.Id),
             Nombre: toText(raw?.Maniobrabilidad?.Nombre),

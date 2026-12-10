@@ -110,7 +110,7 @@ import { TamanoService } from 'src/app/services/tamano.service';
 import { SubtipoService } from 'src/app/services/subtipo.service';
 import { RazaCatalogosService } from 'src/app/services/raza-catalogos.service';
 import { VentajaService } from 'src/app/services/ventaja.service';
-import { PlantillaEvaluacionResultado, evaluarPlantillaParaElegir } from 'src/app/services/utils/plantilla-elegibilidad';
+import { PlantillaEvaluacionResultado, evaluarPlantillaParaElegir, plantillaSeOfrece } from 'src/app/services/utils/plantilla-elegibilidad';
 import { confirmarEleccionHomebrew } from 'src/app/services/utils/confirmar-homebrew';
 import { DEIDAD_SIN_SELECCION, esSinDeidad } from 'src/app/services/utils/deidad-seleccion';
 import { evaluarAlineamientoClase } from 'src/app/services/utils/alineamiento-clase';
@@ -8247,7 +8247,8 @@ export class NuevoPersonajeComponent {
         this.plantillasCatalogo.forEach((plantilla) => {
             const idPlantilla = Number(plantilla?.Id);
             if ((Number.isFinite(idPlantilla) && idsNoDisponibles.has(idPlantilla))
-                || this.nuevoPSvc.esPlantillaConfirmada(idPlantilla))
+                || this.nuevoPSvc.esPlantillaConfirmada(idPlantilla)
+                || !plantillaSeOfrece(plantilla, this.esPnjCreacion))
                 return;
 
             const nombre = normalizarTexto(plantilla.Nombre);
@@ -8299,7 +8300,8 @@ export class NuevoPersonajeComponent {
         return this.plantillasCatalogo.some((plantilla) => {
             const idPlantilla = Number(plantilla?.Id);
             if ((Number.isFinite(idPlantilla) && idsNoDisponibles.has(idPlantilla))
-                || this.nuevoPSvc.esPlantillaConfirmada(idPlantilla))
+                || this.nuevoPSvc.esPlantillaConfirmada(idPlantilla)
+                || !plantillaSeOfrece(plantilla, this.esPnjCreacion))
                 return false;
 
             return evaluarPlantillaParaElegir(plantilla, ctx, this.Personaje.Alineamiento, this.plantillasSeleccionadas).estado === 'eligible';

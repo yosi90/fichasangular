@@ -54,6 +54,20 @@ describe('armas naturales', () => {
         expect(textoDeArmasNaturales(TROLL.Armas_naturales)).toBe('2 Garra, 1 Mordisco');
     });
 
+    it('el arma de una plantilla con su daño en cada tamaño lo lee y el formulario lo conserva al guardar', () => {
+        const [golpetazo] = leerArmasNaturalesPlantilla([{
+            Id_arma_natural: 4, Arma_natural: 'Golpetazo', Cantidad: 1, Dano: null, Primaria: true, Modo: 'minimo', Forma: 'todas',
+            Texto: 'Golpetazo según el tamaño (si no tiene ya)',
+            Danos_por_tamano: [{ Id_tamano: 3, Tamano: 'Menudo', Dano: '1d2' }, { Id_tamano: 5, Tamano: 'Mediano', Dano: '1d4' }],
+        }]);
+        expect(golpetazo.Danos_por_tamano).toEqual([{ Id_tamano: 3, Tamano: 'Menudo', Dano: '1d2' }, { Id_tamano: 5, Tamano: 'Mediano', Dano: '1d4' }]);
+        const [cuerpo] = cuerpoDeArmasNaturales(filasDeArmasNaturales([golpetazo]), true);
+        expect(cuerpo.danos_por_tamano).toEqual([{ id_tamano: 3, dano: '1d2' }, { id_tamano: 5, dano: '1d4' }]);
+        // Sin daños por tamaño, el cuerpo no lleva el campo.
+        expect(cuerpoDeArmasNaturales(filasDeArmasNaturales(leerArmasNaturalesPlantilla([{ Id_arma_natural: 4, Arma_natural: 'Golpetazo', Cantidad: 1 }])), true)[0].danos_por_tamano)
+            .toBeUndefined();
+    });
+
     it('cuenta las de la raza: el elfo y el humano, ninguna; el troll, tres', () => {
         expect(contarArmasNaturales(ELFO)).toBe(0);
         expect(contarArmasNaturales(HUMANO)).toBe(0);

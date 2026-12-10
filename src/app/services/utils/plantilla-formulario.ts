@@ -319,7 +319,8 @@ export function valorDesdePlantilla(plantilla: Plantilla): PlantillaFormularioVa
         ca: toText(plantilla.Ca),
         ataques: toText(plantilla.Ataques),
         ataque_completo: toText(plantilla.Ataque_completo),
-        ajuste_nivel: toInt(plantilla.Ajuste_nivel),
+        // Sin ajuste (solo PNJ, API 1.29.0), el campo vacío.
+        ajuste_nivel: plantilla.Ajuste_nivel === null ? null : toInt(plantilla.Ajuste_nivel),
         fortaleza: toInt(plantilla.Fortaleza),
         reflejos: toInt(plantilla.Reflejos),
         voluntad: toInt(plantilla.Voluntad),
@@ -526,6 +527,8 @@ export function construirPlantillaRequest(valor: PlantillaFormularioValor, lista
     Object.keys(escritura)
         .filter((campo) => !CAMPOS_NO_NUMERICOS.has(campo))
         .forEach((campo) => escritura[campo] = toInt(escritura[campo]));
+    // El ajuste de nivel vacío es «—» del libro: sin ajuste, solo la lleva un PNJ (API 1.29.0).
+    plantilla.ajuste_nivel = `${valor.ajuste_nivel ?? ''}`.trim() === '' ? null : toInt(valor.ajuste_nivel);
     // Lo que cuesta adquirirla, siempre (la edición lo pone tal como está en el formulario).
     plantilla.coste_al_adquirir = costeAlAdquirirPlantillaParaGuardar(coste_px, coste_po, coste_niveles);
 

@@ -153,7 +153,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "ambitos", label: "Ambitos", schemaVersion: 1 },
     { key: "pabellones", label: "Pabellones", schemaVersion: 1 },
     { key: "deidades", label: "Deidades", schemaVersion: 3 },
-    { key: "plantillas", label: "Plantillas", schemaVersion: 17 },
+    // 22 con `Ajuste_nivel` que puede no estar (solo PNJ), `Solo_catalogo`, `Vd_ajuste`, `Bonificador_correr` y
+    // `Danos_por_tamano` en sus armas naturales (tanda B de los monstruos de Incarnum; API 1.29.0): la del backend.
+    { key: "plantillas", label: "Plantillas", schemaVersion: 22 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 1 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
     { key: "fusiones", label: "Crisoles de almas", schemaVersion: 1 },

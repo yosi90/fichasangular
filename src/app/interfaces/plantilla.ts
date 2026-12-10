@@ -181,7 +181,15 @@ export interface Plantilla {
     /** Lo que cambian las físicas en la forma animal de un licántropo (desde el 2026-11-06). */
     Modificadores_forma_animal: PlantillaFormaAnimal;
     Minimos_caracteristicas: PlantillaCaracteristicas;
-    Ajuste_nivel: number;
+    /** `null`: ajuste «—» del libro, solo la lleva un PNJ (API 1.29.0; un PJ no la toma ni la adquiere). */
+    Ajuste_nivel: number | null;
+    /**
+     * Solo se enseña en el catálogo (API 1.29.0): no se ofrece al crear ni al adquirir, tampoco a un PNJ (el zombi de
+     * necrocarnum). Sin el campo (una caché anterior), `false`.
+     */
+    Solo_catalogo?: boolean;
+    /** Lo que suma al VD de la criatura base (API 1.29.0); `null` si va por tabla de DG o el libro no lo da. */
+    Vd_ajuste?: number | null;
     /** Los DG del animal base de un licántropo; `null` en las demás plantillas, que no añaden DG de animal. */
     Licantronia_dg: PlantillaLicantroniaDg | null;
     Cd: number;
@@ -193,6 +201,8 @@ export interface Plantilla {
      */
     Coste_al_adquirir?: PlantillaCosteAlAdquirir;
     Movimientos: Movimientos;
+    /** Pies que suma a la velocidad en tierra, además de `Movimientos.Correr` (el perdido, +10; API 1.29.0). 0 si nada. */
+    Bonificador_correr?: number;
     Maniobrabilidad: Maniobrabilidad;
     Alineamiento: Alineamiento;
     /** Lo que dice el manual de la criatura con la plantilla; `null` si no lo da (desde el 2026-10-29). */
@@ -270,7 +280,8 @@ export interface PlantillaEscalaresRequest {
     min_inteligencia: number;
     min_sabiduria: number;
     min_carisma: number;
-    ajuste_nivel: number;
+    /** `null`: sin ajuste, solo PNJ (API 1.29.0). */
+    ajuste_nivel: number | null;
     mult_dg_lic: number;
     id_tipo_dado_lic: number;
     suma_dg_lic: number;

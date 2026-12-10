@@ -69,11 +69,21 @@ export class DetallesPlantillaComponent {
     set plantilla(value: Plantilla) {
         this.plantillaData = value;
         this.prerrequisitosAgrupados = agruparPrerrequisitos(value?.Prerrequisitos);
-        this.etiquetas = [value?.Nacimiento ? 'Heredada' : null, etiquetaTraducido(value)]
+        this.etiquetas = [
+            value?.Nacimiento ? 'Heredada' : null,
+            // Solo se enseña en el catálogo (API 1.29.0): no se ofrece al crear ni al adquirir.
+            value?.Solo_catalogo
+                ? { texto: 'Solo catálogo', ayuda: 'Ninguna criatura que se crea en Rol puede llevarla: no se ofrece al crear ni al adquirir' }
+                : null,
+            etiquetaTraducido(value),
+        ]
             .filter((etiqueta): etiqueta is string | EtiquetaFicha => etiqueta !== null);
         const puntosHabilidad = toNumber(value?.Puntos_habilidad?.Suma);
         this.datos = datosVisibles([
-            { etiqueta: 'Ajuste de nivel', valor: toNumber(value?.Ajuste_nivel) > 0 ? `+${toNumber(value?.Ajuste_nivel)}` : null },
+            // Sin ajuste («—» del libro, API 1.29.0): solo la lleva un PNJ (`400 plantilla_solo_pnj`), como una raza de PNJ.
+            value?.Ajuste_nivel === null
+                ? { etiqueta: 'Ajuste de nivel', valor: 'Solo PNJ', ayuda: 'Sin ajuste de nivel: solo la lleva un PNJ' }
+                : { etiqueta: 'Ajuste de nivel', valor: toNumber(value?.Ajuste_nivel) > 0 ? `+${toNumber(value?.Ajuste_nivel)}` : null },
             { etiqueta: 'Tamaño', valor: value?.Tamano?.Nombre },
             { etiqueta: 'Cambio de tamaño', valor: value?.Modificacion_tamano?.Nombre },
             {
@@ -99,7 +109,12 @@ export class DetallesPlantillaComponent {
         this.modificadoresFormaAnimal = datosModificadoresCaracteristicas(value?.Modificadores_forma_animal);
         this.minimosCaracteristicas = datosMinimosCaracteristicas(value?.Minimos_caracteristicas);
         this.combate = this.calcularCombate();
-        this.movimiento = datosMovimiento(value?.Movimientos, value?.Maniobrabilidad?.Nombre);
+        // Lo que suma a la velocidad en tierra de la criatura (el perdido, +10; API 1.29.0), antes de lo que la fija.
+        const bonificadorCorrer = toNumber(value?.Bonificador_correr);
+        this.movimiento = [
+            ...(bonificadorCorrer !== 0 ? [{ etiqueta: 'Velocidad en tierra', valor: `${textoConSigno(bonificadorCorrer)} pies` }] : []),
+            ...datosMovimiento(value?.Movimientos, value?.Maniobrabilidad?.Nombre),
+        ];
         this.dadosGolpeAnimal = this.calcularDadosGolpeAnimal();
         this.dotes = dotesVisibles(value?.Dotes);
         this.sortilegas = sortilegasVisibles(value?.Sortilegas);

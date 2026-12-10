@@ -1,5 +1,5 @@
 import { Plantilla } from "src/app/interfaces/plantilla";
-import { evaluarElegibilidadPlantilla, evaluarPlantillaParaElegir, PlantillaEvaluacionContexto, rasgosTipoSinQuitados, resolverAlineamientoPlantillas, simularEstadoPlantillas } from "./plantilla-elegibilidad";
+import { evaluarElegibilidadPlantilla, evaluarPlantillaParaElegir, PlantillaEvaluacionContexto, plantillaSeOfrece, rasgosTipoSinQuitados, resolverAlineamientoPlantillas, simularEstadoPlantillas } from "./plantilla-elegibilidad";
 
 function crearPlantillaMock(overrides?: Partial<Plantilla>): Plantilla {
     return {
@@ -586,5 +586,17 @@ describe("evaluarPlantillaParaElegir (la creación y la adquisición de una plan
         expect(esperado.conflicto).toBeTrue();
         expect(res).toEqual({ estado: "blocked_failed", razones: esperado.razones, advertencias: [], bloqueo: "alineamiento" });
         expect(evaluarPlantillaParaElegir(santa, crearContextoBase(), "Neutral autentico", [profana]).bloqueo).toBe("alineamiento");
+    });
+});
+
+describe("plantillaSeOfrece", () => {
+    it("una solo de catálogo, a nadie; una sin ajuste de nivel, solo a un PNJ; las demás, a todos", () => {
+        const pnj = crearPlantillaMock({ Ajuste_nivel: null });
+        const catalogo = crearPlantillaMock({ Ajuste_nivel: null, Solo_catalogo: true });
+        const normal = crearPlantillaMock({ Ajuste_nivel: 2 });
+        expect([plantillaSeOfrece(pnj, false), plantillaSeOfrece(pnj, true)]).toEqual([false, true]);
+        expect([plantillaSeOfrece(catalogo, false), plantillaSeOfrece(catalogo, true)]).toEqual([false, false]);
+        expect([plantillaSeOfrece(normal, false), plantillaSeOfrece(normal, true)]).toEqual([true, true]);
+        expect(plantillaSeOfrece(null, true)).toBeFalse();
     });
 });

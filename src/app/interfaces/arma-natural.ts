@@ -23,9 +23,21 @@ export type ModoArmaNatural = 'suma' | 'minimo' | 'sustituye' | 'quita';
 /** En qué forma la tiene: en todas, o solo en la animal o la híbrida (el licántropo). */
 export type FormaArmaNatural = 'todas' | 'animal' | 'hibrida';
 
+/** El daño de un arma natural en un tamaño (`plantilla_arma_natural_danos`). */
+export interface ArmaNaturalDanoTamano {
+    Id_tamano: number;
+    Tamano: string;
+    Dano: string;
+}
+
 export interface ArmaNaturalPlantilla extends ArmaNatural {
     Modo: ModoArmaNatural;
     Forma: FormaArmaNatural;
+    /**
+     * Su daño en cada tamaño, de menor a mayor, cuando no es el de la tabla estándar (el golpetazo del perdido, un paso
+     * por debajo; API 1.29.0). Vacío si va por la tabla estándar.
+     */
+    Danos_por_tamano?: ArmaNaturalDanoTamano[];
 }
 
 /** La forma del personaje en que tiene un arma natural: la de siempre, o la que le da una plantilla (el licántropo). */
@@ -57,4 +69,6 @@ export interface ArmaNaturalCreate {
     primaria: boolean;
     modo?: ModoArmaNatural;
     forma?: FormaArmaNatural;
+    /** En una plantilla, su daño en cada tamaño (API 1.29.0); sin él, la API los quita. */
+    danos_por_tamano?: { id_tamano: number; dano: string; }[];
 }

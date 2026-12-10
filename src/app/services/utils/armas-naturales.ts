@@ -52,6 +52,11 @@ export function leerArmasNaturalesPlantilla(raw: any): ArmaNaturalPlantilla[] {
         ...armaNatural(item),
         Modo: MODOS.includes(item?.Modo) ? item.Modo : 'suma',
         Forma: FORMAS.includes(item?.Forma) ? item.Forma : 'todas',
+        Danos_por_tamano: toArray(item?.Danos_por_tamano).map((d: any) => ({
+            Id_tamano: toInt(d?.Id_tamano),
+            Tamano: toText(d?.Tamano),
+            Dano: toText(d?.Dano),
+        })).filter((d) => d.Dano.length > 0),
     })).filter(conDato);
 }
 
@@ -183,6 +188,8 @@ export interface FilaArmaNatural extends FilaDeLista {
     primaria: boolean;
     modo: ModoArmaNatural;
     forma: FormaArmaNatural;
+    /** El daño en cada tamaño de un arma de plantilla que lo trae: el formulario no lo edita, pero lo conserva. */
+    danosPorTamano?: { id_tamano: number; dano: string; }[];
 }
 
 export const MODOS_ARMA_NATURAL: readonly { valor: ModoArmaNatural; etiqueta: string; }[] = [
@@ -217,6 +224,9 @@ export function filasDeArmasNaturales(armas: readonly (ArmaNatural | ArmaNatural
         primaria: arma.Primaria,
         modo: (arma as ArmaNaturalPlantilla).Modo ?? 'suma',
         forma: (arma as ArmaNaturalPlantilla).Forma ?? 'todas',
+        ...((arma as ArmaNaturalPlantilla).Danos_por_tamano?.length
+            ? { danosPorTamano: (arma as ArmaNaturalPlantilla).Danos_por_tamano!.map((d) => ({ id_tamano: d.Id_tamano, dano: d.Dano })) }
+            : {}),
     }));
 }
 
@@ -257,6 +267,8 @@ export function cuerpoDeArmasNaturales(filas: readonly FilaArmaNatural[], planti
         if (plantilla) {
             cuerpo.modo = fila.modo;
             cuerpo.forma = fila.forma;
+            if (fila.danosPorTamano?.length)
+                cuerpo.danos_por_tamano = fila.danosPorTamano.map((d) => ({ ...d }));
         }
         return cuerpo;
     });

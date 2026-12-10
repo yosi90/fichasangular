@@ -147,7 +147,7 @@
                             <ng-container *ngTemplateOutlet="texto; context: { $implicit: 'ca', clase: 'insercion-campos__entero', vacio: 'Vacío: no cambia' }"></ng-container>
                             <ng-container *ngTemplateOutlet="texto; context: { $implicit: 'ataques', clase: 'insercion-campos__entero', vacio: 'Vacío: no cambia' }"></ng-container>
                             <ng-container *ngTemplateOutlet="texto; context: { $implicit: 'ataque_completo', clase: 'insercion-campos__entero', vacio: 'Vacío: no cambia' }"></ng-container>
-                            <ng-container *ngTemplateOutlet="numero; context: { $implicit: 'ajuste_nivel' }"></ng-container>
+                            <ng-container *ngTemplateOutlet="numero; context: { $implicit: 'ajuste_nivel', vacio: 'Vacío: sin ajuste, solo PNJ' }"></ng-container>
                         </div>
                     </section>
 
@@ -280,10 +280,10 @@
         </app-insercion-marco>
 
         <!-- Piezas repetidas -->
-        <ng-template #numero let-campo let-paso="paso">
+        <ng-template #numero let-campo let-paso="paso" let-vacio="vacio">
             <mat-form-field appearance="fill" [class.insercion-campo-cambiado]="cambiado(campo)">
                 <mat-label>{{etiqueta(campo)}}</mat-label>
-                <input matInput type="number" [attr.step]="paso || 1" [formControl]="control(campo)">
+                <input matInput type="number" [attr.step]="paso || 1" [formControl]="control(campo)" [placeholder]="vacio || ''">
                 <mat-error *ngIf="errorDe(campo) as error">{{error}}</mat-error>
             </mat-form-field>
         </ng-template>

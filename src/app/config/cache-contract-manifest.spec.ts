@@ -44,6 +44,10 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
         expect([version('especiales'), version('enemigos_predilectos')]).toEqual([11, 2]);
     });
 
+    it('lleva la versión de plantillas (las de PNJ y de catálogo, y su VD), la del backend', () => {
+        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'plantillas')?.schemaVersion).toBe(22);
+    });
+
     it('lleva las versiones de razas (las habilidades sin entrenar de sus rasgos) y monstruos (la raza de PNJ), las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
         expect([version('razas'), version('monstruos')]).toEqual([39, 24]);

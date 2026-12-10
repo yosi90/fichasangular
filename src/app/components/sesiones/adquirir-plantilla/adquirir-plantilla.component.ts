@@ -30,7 +30,7 @@ import { ajusteDePlantillas, dgsDePlantilla } from 'src/app/services/utils/nivel
 import { normalizarTexto, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { confirmarEleccionHomebrew } from 'src/app/services/utils/confirmar-homebrew';
 import { DecisionHomebrew, motivoHomebrew, motivosQueConfirmar } from 'src/app/services/utils/personaje-oficialidad';
-import { evaluarPlantillaParaElegir, PlantillaEvaluacionParaElegir } from 'src/app/services/utils/plantilla-elegibilidad';
+import { evaluarPlantillaParaElegir, PlantillaEvaluacionParaElegir, plantillaSeOfrece } from 'src/app/services/utils/plantilla-elegibilidad';
 import { campanaDejaSaltarAlineamiento, campanaDejaSaltarRequisitosPlantilla, modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
 import { carasDado } from 'src/app/services/utils/puntos-golpe';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
@@ -259,7 +259,9 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
         const actuales = this.svc.EstadoFlujo.plantillas.seleccionadas ?? [];
         const alineamiento = this.svc.PersonajeCreacion.Alineamiento;
         this.opciones = (catalogo ?? [])
-            .filter((p) => esPlantillaAdquirible(p) && !tiene.has(toInt(p.Id)))
+            // Ni las solo de catálogo ni, en un PJ, las de PNJ (API 1.29.0): ni el máster se las salta.
+            .filter((p) => esPlantillaAdquirible(p) && !tiene.has(toInt(p.Id))
+                && plantillaSeOfrece(p, this.entrada?.personaje?.tipo === 'pnj'))
             .map((plantilla) => this.opcion(plantilla, evaluarPlantillaParaElegir(plantilla, ctx, alineamiento, actuales),
                 sinHomebrew && !salta, saltaRequisitos))
             .filter((o) => o.estado !== 'bloqueada' || o.plantilla.Oficial !== false || homebrewPj || !sinHomebrew)
