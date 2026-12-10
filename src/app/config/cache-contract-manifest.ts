@@ -67,7 +67,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // `Mascota` de cada aptitud (catalogos.md, «Las mascotas de los niveles de sustitución»; 2026-11-26).
     // 24 con `Raza` (su raza de PNJ, `{ Id, Nombre, Solo_pnj }`) y `Avance` (`Segun_clase`, `Rangos_dg`): fase 5, tanda 3a.
     // 25 con los `Crisoles` típicos de su bloque (Magic of Incarnum; API 1.30.0) y el `Moldeado` de sus raciales.
-    { key: "monstruos", label: "Monstruos", schemaVersion: 25 },
+    // 26 con la esencia por DG de sus raciales (las chispas de alma; API 1.33.0).
+    { key: "monstruos", label: "Monstruos", schemaVersion: 26 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     { key: "monstruos_indice", label: "Índice de los monstruos", schemaVersion: 1 },
@@ -83,11 +84,13 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 32 con `Tope_dg` en cada bonificador (krau), `Cifra_ficha` en su `Objetivo` y `Campo_ficha` en su tipo.
     // 38 con `Solo_pnj` y `Monstruo` (`{ Id, Nombre }`): la raza de PNJ de un monstruo (fase 5, tanda 3a).
     // 40 con el `Moldeado` de cada racial (el dragón de incarnum, el gigante totémico; API 1.30.0).
-    { key: "razas", label: "Razas", schemaVersion: 40 },
+    // 41 con `Avance_dg` y `Pg_adicionales` (el avance por DG de un PNJ, fase 5, tanda 5b; API 1.33.0).
+    { key: "razas", label: "Razas", schemaVersion: 41 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 2 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
-    { key: "tipos_criatura", label: "Tipos de criatura", schemaVersion: 5 },
+    // 6 con `Dg_por_vd_avance` y `Pg_por_tamano` (API 1.33.0).
+    { key: "tipos_criatura", label: "Tipos de criatura", schemaVersion: 6 },
     // 8 con `Por_reserva_esencia` (el incarnum; API 1.30.0).
     { key: "subtipos", label: "Subtipos", schemaVersion: 8 },
     { key: "rasgos", label: "Rasgos", schemaVersion: 1 },
@@ -143,7 +146,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "idiomas", label: "Idiomas", schemaVersion: 1 },
     // 2 con `Solo_con_aptitud` (los siervos de Lolth) y `Aptitudes` (`[{ Id, Nombre, Paso }]`): la del backend.
     { key: "enemigos_predilectos", label: "Enemigos predilectos", schemaVersion: 2 },
-    { key: "tamanos", label: "Tamaños", schemaVersion: 3 },
+    // 5 con `Avance` (lo que cambia una categoría más al avanzar: tabla 4-2 del MM; API 1.33.0): la del backend.
+    { key: "tamanos", label: "Tamaños", schemaVersion: 5 },
     { key: "armas", label: "Armas", schemaVersion: 3 },
     { key: "armaduras", label: "Armaduras", schemaVersion: 5 },
     // 5 desde `De_siempre_en_el_rasgo` en cada objetivo (2026-11-12).
@@ -164,7 +168,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "deidades", label: "Deidades", schemaVersion: 3 },
     // 22 con `Ajuste_nivel` que puede no estar (solo PNJ), `Solo_catalogo`, `Vd_ajuste`, `Bonificador_correr` y
     // `Danos_por_tamano` en sus armas naturales (tanda B de los monstruos de Incarnum; API 1.29.0): la del backend.
-    { key: "plantillas", label: "Plantillas", schemaVersion: 22 },
+    // 23 con la esencia por DG de sus raciales (el zombi de necrocarnum; API 1.33.0).
+    { key: "plantillas", label: "Plantillas", schemaVersion: 23 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 1 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
     { key: "fusiones", label: "Crisoles de almas", schemaVersion: 1 },
