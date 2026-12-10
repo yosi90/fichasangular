@@ -727,6 +727,29 @@ describe('PersonajeService', () => {
         const pnj = service.construirPayloadCreacionDesdePersonaje(pj, { idCampana: 1, idTrama: 1, idSubtrama: 1 });
         expect(pnj.personaje.tipo).toBe('pnj');
         expect(pnj.personaje.idPasoEdad).toBe(15);
+        expect(pnj.personaje.dgsRacialesAvance).toBeUndefined();
+
+        // Un PNJ avanzado por DG (fase 5, tanda 5b; API 1.33.0).
+        pj.IdPasoEdad = null;
+        pj.DgsRacialesAvance = 12;
+        expect(service.construirPayloadCreacionDesdePersonaje(pj, { idCampana: 1, idTrama: 1, idSubtrama: 1 }).personaje.dgsRacialesAvance).toBe(12);
+    });
+
+    it('mapApiDetalleToPersonaje lee el avance por DG y los PG adicionales de la ficha (API 1.33.0)', () => {
+        const service = crearServicio({} as any);
+        const personaje = (service as any).mapApiDetalleToPersonaje(crearDetalleApi({
+            tipo: 'pnj',
+            avanceDg: { dgsBase: 4, dgs: 12, tamanoBase: { id: 5, nombre: 'Mediano' }, vdBase: 4 },
+            pgAdicionales: { pg: 30, tamano: { id: 6, nombre: 'Grande' } },
+        })) as Personaje;
+        expect(personaje.AvanceDg).toEqual({ dgsBase: 4, dgs: 12, tamanoBase: { id: 5, nombre: 'Mediano' }, vdBase: 4 });
+        expect(personaje.DgsRacialesAvance).toBe(12);
+        expect(personaje.PgAdicionales).toEqual({ pg: 30, tamano: { id: 6, nombre: 'Grande' } });
+
+        const sinAvance = (service as any).mapApiDetalleToPersonaje(crearDetalleApi({})) as Personaje;
+        expect(sinAvance.AvanceDg).toBeNull();
+        expect(sinAvance.DgsRacialesAvance).toBeNull();
+        expect(sinAvance.PgAdicionales).toBeNull();
     });
 
     it('la consulta de lo que pide la raza mutada lleva lo mismo que el alta', () => {

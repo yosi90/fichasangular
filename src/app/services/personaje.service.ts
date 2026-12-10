@@ -3,13 +3,15 @@ import { Auth } from '@angular/fire/auth';
 import { Observable, firstValueFrom, of } from 'rxjs';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import {
+    AvanceDgPersonaje,
     CategoriaEdadPersonaje,
     LanzamientoRacialPersonaje,
     Personaje,
     PersonajeCompetenciaArmaduraDirecta,
     PersonajeCompetenciaDirecta,
     PersonajeExClase,
-    PersonajeTotales
+    PersonajeTotales,
+    PgAdicionalesPersonaje
 } from '../interfaces/personaje';
 import { environment } from 'src/environments/environment';
 import { leerArmasNaturalesPersonaje } from './utils/armas-naturales';
@@ -377,6 +379,10 @@ export class PersonajeService {
         const idPasoEdad = toInt(personaje?.IdPasoEdad);
         if (idPasoEdad > 0)
             personajePayload.idPasoEdad = idPasoEdad;
+        // Un PNJ avanzado por DG (API 1.33.0).
+        const dgsRacialesAvance = toInt(personaje?.DgsRacialesAvance);
+        if (dgsRacialesAvance > 0)
+            personajePayload.dgsRacialesAvance = dgsRacialesAvance;
         if (idRazaBase > 0)
             personajePayload.idRazaBase = idRazaBase;
         if (tieneCampana)
@@ -1168,6 +1174,9 @@ export class PersonajeService {
             ...leerTipoYNivelPersonaje(element),
             CategoriaEdad: normalizarCategoriaEdadPersonaje(element?.categoriaEdad),
             IdPasoEdad: toNumberOrNull(element?.categoriaEdad?.idPasoEdad),
+            AvanceDg: normalizarAvanceDgPersonaje(element?.avanceDg),
+            DgsRacialesAvance: toInt(element?.avanceDg?.dgs) > 0 ? toInt(element.avanceDg.dgs) : null,
+            PgAdicionales: normalizarPgAdicionalesPersonaje(element?.pgAdicionales),
             LanzamientoRacial: normalizarLanzamientoRacial(element?.lanzamientoRacial),
             Id_region: idRegion,
             Region: idRegion > 0 ? { Id: idRegion, Nombre: '' } : null,
@@ -1393,6 +1402,31 @@ function extractOwnerDisplayName(value: any): string | null {
 }
 
 /** Las listas `{ id, nombre }` de la ficha (dominios, ventajas, escuelas prohibidas). */
+/** `avanceDg` de la ficha (un PNJ avanzado por DG; API 1.33.0), o `null`. */
+function normalizarAvanceDgPersonaje(raw: any): AvanceDgPersonaje | null {
+    if (!raw || typeof raw !== 'object' || toInt(raw?.dgs) <= 0)
+        return null;
+    return {
+        dgsBase: toInt(raw.dgsBase),
+        dgs: toInt(raw.dgs),
+        tamanoBase: idNombreMinusculas(raw.tamanoBase),
+        vdBase: toNumberOrNull(raw.vdBase),
+    };
+}
+
+/** `pgAdicionales` de la ficha (los PG de su tipo a su tamaño, ya en sus PG; API 1.33.0), o `null`. */
+function normalizarPgAdicionalesPersonaje(raw: any): PgAdicionalesPersonaje | null {
+    if (!raw || typeof raw !== 'object' || toInt(raw?.pg) <= 0)
+        return null;
+    return { pg: toInt(raw.pg), tamano: idNombreMinusculas(raw.tamano) };
+}
+
+function idNombreMinusculas(raw: any): { id: number; nombre: string; } | null {
+    if (!raw || typeof raw !== 'object' || toInt(raw?.id) <= 0)
+        return null;
+    return { id: toInt(raw.id), nombre: toText(raw.nombre) };
+}
+
 /** `categoriaEdad` de la ficha (su edad en una raza por edades), o `null`. */
 function normalizarCategoriaEdadPersonaje(raw: any): CategoriaEdadPersonaje | null {
     if (!raw || typeof raw !== 'object' || toInt(raw?.idPasoEdad) <= 0)
