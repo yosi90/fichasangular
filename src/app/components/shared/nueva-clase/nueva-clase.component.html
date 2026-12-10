@@ -605,10 +605,13 @@
                         </ng-container>
                     </div>
 
-                    <div class="spell-known-table" *ngIf="esLanzadorArcanoODivino">
-                        <ng-container *ngTemplateOutlet="tablaPorNivelDeConjuro; context: { campo: 'conjuros_diarios', cabecera: 'Diarios', que: 'Conjuros diarios', minimo: -1, relleno: '—' }"></ng-container>
+                    <ng-container *ngIf="esLanzadorArcanoODivino">
+                        <div class="spell-known-table">
+                            <ng-container *ngTemplateOutlet="tablaPorNivelDeConjuro; context: { campo: 'conjuros_diarios', cabecera: 'Diarios', que: 'Conjuros diarios', minimo: -1, relleno: '—' }"></ng-container>
+                        </div>
+                        <!-- Debajo de la tabla, no a su lado: en la fila de la tabla quedaba en una columna estrecha y se cortaba. -->
                         <p class="panel-nota">Vacío o -1: no tiene espacios de ese nivel; 0: solo los de su característica.</p>
-                    </div>
+                    </ng-container>
 
                     <div class="subpanel" *ngIf="esLanzadorConjuros">
                         <div class="subpanel-head">

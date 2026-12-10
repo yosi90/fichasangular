@@ -320,6 +320,9 @@ export interface Personaje extends PersonajeSimple {
     Genero: string;
     Vida: number;
     Correr: number;
+    /** Solo en la creación, para enseñarla: lo que suman a `Correr` sus aptitudes con «Da velocidad» (el monje 3, 10').
+     * No se guarda: la API lo suma al leer la ficha. */
+    Correr_aptitudes?: number;
     Nadar: number;
     Volar: number;
     /** La maniobrabilidad del vuelo que da la progresión de un rasgo (las alas de la prole de Bahamut a 6 DG); sin él, la de la raza. */

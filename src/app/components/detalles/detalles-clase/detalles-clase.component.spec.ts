@@ -554,6 +554,26 @@ describe('DetallesClaseComponent', () => {
         expect(doteSpy).toHaveBeenCalledWith(7);
     });
 
+    it('el extra de una dote del nivel: «a elegir» solo con la marca de la API, el arma de la deidad y nada sin extra', () => {
+        const soltura = { Id: 8, Nombre: 'Soltura con una habilidad', Extras_soportados: { Extra_habilidad: 1 } } as any;
+        const especializacion = { Id: 9, Nombre: 'Especialización con un arma', Extras_soportados: { Extra_arma: 1 } } as any;
+        component.clase = crearClaseMock({
+            Nivel_max_claseo: 3,
+            Desglose_niveles: [
+                nivel(1, { Dotes: [{ Dote: soltura, Nivel: 1, Id_extra: 0, Extra: 'Elegir', Extra_comodin: 'elegir', Opcional: 0, Id_interno: 0, Id_especial_requerido: 0, Id_dote_requerida: 0 }] }),
+                nivel(2, { Dotes: [{ Dote: soltura, Nivel: 2, Id_extra: null as any, Extra: null as any, Opcional: 0, Id_interno: 0, Id_especial_requerido: 0, Id_dote_requerida: 0 }] }),
+                nivel(3, { Dotes: [{ Dote: especializacion, Nivel: 3, Id_extra: null as any, Extra: null as any, Extra_arma_deidad: true, Opcional: 0, Id_interno: 0, Id_especial_requerido: 0, Id_dote_requerida: 0 }] }),
+            ],
+        });
+        fixture.detectChanges();
+
+        expect(celdas(0, 'tbody').map((fila) => fila[5])).toEqual([
+            'Soltura con una habilidad (extra a elegir)',
+            'Soltura con una habilidad',
+            'Especialización con un arma (el arma predilecta de su deidad)',
+        ]);
+    });
+
     it('enseña las opciones de un nivel como «Elige entre … o …»', () => {
         component.clase = crearClaseMock({
             Nivel_max_claseo: 1,

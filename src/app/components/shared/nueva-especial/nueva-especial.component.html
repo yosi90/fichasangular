@@ -130,15 +130,39 @@
                 <div class="panel-card">
                     <span class="panel-title">
                         <mat-icon>flag</mat-icon>
-                        Flags extra
+                        El extra da
                     </span>
-                    <mat-chip-listbox class="boolean-chips" aria-label="Flags extra">
-                        <mat-chip-option [selected]="form.controls.no_aplica.value === true" (click)="toggleBoolean('no_aplica')">No aplica</mat-chip-option>
-                        <mat-chip-option [selected]="form.controls.da_ca.value === true" (click)="toggleBoolean('da_ca')">Da CA</mat-chip-option>
-                        <mat-chip-option [selected]="form.controls.da_armadura_natural.value === true" (click)="toggleBoolean('da_armadura_natural')">Da armadura natural</mat-chip-option>
-                        <mat-chip-option [selected]="form.controls.da_rd.value === true" (click)="toggleBoolean('da_rd')">Da RD</mat-chip-option>
-                        <mat-chip-option [selected]="form.controls.da_velocidad.value === true" (click)="toggleBoolean('da_velocidad')">Da velocidad</mat-chip-option>
+                    <mat-chip-listbox class="boolean-chips" aria-label="El extra da">
+                        <mat-chip-option *ngFor="let opcion of loQueDaElExtraOpciones" [selected]="loQueDaElExtra === opcion.clave"
+                            (click)="elegirLoQueDaElExtra(opcion.clave)">{{opcion.etiqueta}}</mat-chip-option>
                     </mat-chip-listbox>
+                </div>
+
+                <div class="panel-card">
+                    <span class="panel-title">
+                        <mat-icon>shield</mat-icon>
+                        Se pierde con
+                    </span>
+                    <p class="otorga-ayuda">Lo que suma a la CA y a la velocidad. El escudo solo quita lo de la CA.</p>
+                    <div class="se-pierde">
+                        <mat-form-field appearance="fill">
+                            <mat-label>Armadura</mat-label>
+                            <mat-select formControlName="pierde_armadura">
+                                <mat-option [value]="0">Nunca</mat-option>
+                                <mat-option *ngFor="let peso of pesosArmadura" [value]="peso.Id">{{peso.Nombre}} o más</mat-option>
+                            </mat-select>
+                        </mat-form-field>
+                        <mat-form-field appearance="fill">
+                            <mat-label>Carga</mat-label>
+                            <mat-select formControlName="pierde_carga">
+                                <mat-option [value]="0">Nunca</mat-option>
+                                <mat-option *ngFor="let peso of pesosCarga" [value]="peso.Id">{{peso.Nombre}} o más</mat-option>
+                            </mat-select>
+                        </mat-form-field>
+                        <mat-chip-listbox class="boolean-chips" aria-label="Se pierde con escudo">
+                            <mat-chip-option [selected]="form.controls.pierde_escudo.value === true" (click)="toggleBoolean('pierde_escudo')">Escudo</mat-chip-option>
+                        </mat-chip-listbox>
+                    </div>
                 </div>
             </div>
 

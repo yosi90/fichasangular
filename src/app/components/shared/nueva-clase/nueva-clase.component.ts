@@ -102,6 +102,9 @@ interface NombreIdItem {
 /** Los campos de una dote o una aptitud por nivel que el editor no edita y conserva (`ClaseRelacionNivelRow.conservado`). */
 const CAMPOS_CONSERVADOS_NIVEL = ['Extra_arma_deidad', 'Id_enemigo_predilecto_fijo'] as const;
 
+/** El extra «Elegir» de una dote de un nivel (`clases_dotes.id_extra` 0; la API lo lee con `Extra_comodin: "elegir"`). */
+const ID_EXTRA_DOTE_ELEGIR = 0;
+
 interface ClaseHabilidadRow {
     uid: string;
     tipo: 'base' | 'custom';
@@ -1097,12 +1100,14 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     /**
      * Las opciones del «Extra» de la fila: las de su especial (`Extras`) o, en una dote, los suyos (`opcionesDeExtraDeDote`:
      * sus `Extras_disponibles` o, si se elige de todo un catálogo, las armas, armaduras, escuelas o habilidades), con el
-     * id que guarda `clases_dotes.id_extra`. Sin extra fijado, el personaje lo elige al tomarla.
+     * id que guarda `clases_dotes.id_extra`. En una dote con extras, primero «Elegir» (el 0: el personaje lo elige al
+     * ganarla, como la Soltura con una habilidad del anacoreta de las nubes), que no es lo mismo que sin extra (-1).
      */
     getExtrasRelacion(row: ClaseRelacionNivelRow): Array<{ Id_extra: number; Extra: string; }> {
         if (row.tipo !== 'especial') {
             const dote = this.dotes.find((item) => this.getId(item) === this.entero(row.id));
-            return opcionesDeExtraDeDote(dote, this.catalogosExtrasDeDote).map((item) => ({ Id_extra: item.Id, Extra: item.Nombre }));
+            const opciones = opcionesDeExtraDeDote(dote, this.catalogosExtrasDeDote).map((item) => ({ Id_extra: item.Id, Extra: item.Nombre }));
+            return opciones.length > 0 ? [{ Id_extra: ID_EXTRA_DOTE_ELEGIR, Extra: 'Elegir' }, ...opciones] : opciones;
         }
         const especial = this.especiales.find((item) => item.Id === this.entero(row.id));
         return (especial?.Extras ?? []).map((item) => ({ Id_extra: item.Id_extra, Extra: item.Extra }));
@@ -1951,8 +1956,9 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
 
     private relacionDesdeNivel(tipo: 'dote' | 'especial', nivel: number, item: any): ClaseRelacionNivelRow {
         const source = tipo === 'dote' ? item?.Dote : item?.Especial;
-        // Sin extra en la lectura (`null`): el especial guarda el 0 («Nada») y la dote el -1.
-        const sinExtra = tipo === 'especial' ? 0 : -1;
+        // Sin extra en la lectura (`null`): el especial guarda el 0 («Nada») y la dote el -1, salvo la del arma de la deidad,
+        // que guarda el 0 (su extra es el arma de la deidad de cada personaje). «Elegir» llega con su 0.
+        const sinExtra = tipo === 'especial' || item?.Extra_arma_deidad === true ? 0 : -1;
         return {
             uid: this.uid(),
             tipo,

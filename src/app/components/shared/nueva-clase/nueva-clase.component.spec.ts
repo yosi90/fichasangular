@@ -312,7 +312,10 @@ describe('NuevaClaseComponent (fallos G y H de la checklist de especiales)', () 
 
         editor.seleccionarRelacion(fila, 4);
         const conSoltura = editor.relacionesRows[editor.relacionesRows.length - 1];
-        expect(editor.getExtrasRelacion(conSoltura)).toEqual([{ Id_extra: 22, Extra: 'Daga' }, { Id_extra: 9, Extra: 'Espada larga' }]);
+        // Primero «Elegir» (el 0: el personaje lo elige al ganarla), que no es lo mismo que sin extra (-1).
+        expect(editor.getExtrasRelacion(conSoltura)).toEqual([{ Id_extra: 0, Extra: 'Elegir' }, { Id_extra: 22, Extra: 'Daga' }, { Id_extra: 9, Extra: 'Espada larga' }]);
+        editor.seleccionarExtraRelacion(conSoltura, 0);
+        expect(editor.relacionesRows[editor.relacionesRows.length - 1]).toEqual(jasmine.objectContaining({ id_extra: 0, extraBusqueda: 'Elegir' }));
 
         editor.seleccionarExtraRelacion(conSoltura, 9);
         expect(editor.relacionesRows[editor.relacionesRows.length - 1]).toEqual(jasmine.objectContaining({ id_extra: 9, extraBusqueda: 'Espada larga' }));
@@ -755,6 +758,21 @@ describe('NuevaClaseComponent (las clases que no cierran una restringida y el mi
         (editor as any).especiales = [{ Id: 38, Nombre: 'Enemigo predilecto' }, { Id: 39, Nombre: 'Otro' }];
         editor.seleccionarRelacion(fila, 39);
         expect((editor as any).construirPayload().Desglose_niveles[0].Especiales[0].Id_enemigo_predilecto_fijo).toBeUndefined();
+    });
+
+    it('guardar conserva el «Elegir» (0) de una dote, el 0 de la del arma de la deidad y el sin extra (-1)', () => {
+        const editor = cargada({
+            Desglose_niveles: [{
+                Nivel: 1,
+                Dotes: [
+                    { Dote: { Id: 6, Nombre: 'Soltura con una habilidad' }, Nivel: 1, Id_extra: 0, Extra: 'Elegir', Extra_comodin: 'elegir' },
+                    { Dote: { Id: 5, Nombre: 'Soltura con un arma' }, Nivel: 1, Id_extra: null, Extra: null, Extra_arma_deidad: true },
+                    { Dote: { Id: 7, Nombre: 'Alerta' }, Nivel: 1, Id_extra: null, Extra: null },
+                ],
+            }],
+        });
+        const dotes = (editor as any).construirPayload().Desglose_niveles[0].Dotes;
+        expect(dotes.map((d: any) => d.Id_extra)).toEqual([0, 0, -1]);
     });
 
     it('guardar sin tocar nada manda sus compatibles y su marca como llegaron', () => {
