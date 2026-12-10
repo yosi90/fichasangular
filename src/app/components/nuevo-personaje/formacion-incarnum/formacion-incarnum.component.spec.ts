@@ -5,7 +5,9 @@ import { CREACION_MARCO_COMPONENTES } from 'src/app/components/nuevo-personaje/m
 import { Clase } from 'src/app/interfaces/clase';
 import { Dote } from 'src/app/interfaces/dote';
 import { calcularIncarnumBorrador } from 'src/app/services/utils/incarnum';
-import { normalizarCapacidadEsencia, normalizarChakraDetalle, normalizarClaseMoldeado, normalizarDoteIncarnum, normalizarFusion } from 'src/app/services/utils/incarnum-mapper';
+import {
+    normalizarCapacidadEsencia, normalizarChakraDetalle, normalizarClaseMoldeado, normalizarDoteIncarnum, normalizarFusion, normalizarRacialMoldeado,
+} from 'src/app/services/utils/incarnum-mapper';
 import { chakraApi, fusionApi, moldeadoEncarnadoApi } from 'src/testing/incarnum';
 import { limpio } from 'src/testing/ficha-detalle';
 import { FormacionIncarnumComponent } from './formacion-incarnum.component';
@@ -179,5 +181,39 @@ describe('FormacionIncarnumComponent', () => {
         const saltar = spyOn(component.saltar, 'emit');
         boton('Saltar este paso').click();
         expect(saltar).toHaveBeenCalled();
+    });
+
+    it('un racial que moldea como una clase tiene su lista y su fusión va con idRacial; sin Constitución no ofrece sus chakras', () => {
+        const moldeado = normalizarRacialMoldeado({
+            Lista: { Id: 405, Nombre: 'Encarnado' }, Caracteristica_cd: { Id: 3, Nombre: 'Constitución' },
+            Caracteristica_fusiones: { Id: 3, Nombre: 'Constitución' }, Limitado_por_alineamiento: false,
+            Filas: [{ Categoria_edad: null, Fusiones: 1, Vinculos: 1, Esencia: 1, Nivel_moldeador: 4, Capacidad: 2,
+                Chakras: [{ Id: 34, Nombre: 'Corona', Capacidad_bono: 0 }] }],
+        });
+        const entrada = {
+            clases: [], dotes: [], especiales: [], puntuaciones: { constitucion: 14 }, nivelPersonaje: 4,
+            raciales: [{ id: 36120, nombre: 'Crisoles del dragón', esencia: null, moldeado }],
+            capacidad: [normalizarCapacidadEsencia({ Nivel_minimo: 1, Nivel_maximo: 5, Capacidad: 1 })],
+        };
+        component.bloque = calcularIncarnumBorrador(entrada);
+        component.ngOnChanges();
+        fixture.detectChanges();
+        expect(component.listas.map((l) => [l.clave, l.titulo])).toEqual([['racial:36120', 'Lista de Encarnado (Crisoles del dragón)']]);
+        boton('Moldear').click();
+        fixture.detectChanges();
+        const emitido = spyOn(component.confirmar, 'emit');
+        component.continuar();
+        expect(emitido).toHaveBeenCalledWith({
+            fusiones: [{ idFusion: 284, idClase: null, idRacial: 36120, idChakra: 34, idChakraVinculo: null, esencia: 0 }],
+            receptaculos: [],
+        });
+        // Sin Constitución, la Corona (si la pidiera) no se ofrece.
+        component.bloque = calcularIncarnumBorrador({
+            ...entrada, sinConstitucion: true, chakrasConConstitucion: [{ id: 34, nombre: 'Corona', nombreOriginal: null, traducido: false }],
+        });
+        component.formacion = { fusiones: [], receptaculos: [] };
+        component.ngOnChanges();
+        expect([component.filasLista[0].opciones, component.filasLista[0].motivo]).toEqual([[], 'Sin Constitución no tiene su chakra.']);
+        expect(component.filasChakras.map((f) => f.nombre)).not.toContain('Corona');
     });
 });

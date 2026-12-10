@@ -66,7 +66,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // `familiares_progresion` 3, con `Pg_mayores` en cada pseudoplantilla; y `clases` 27, con `Solo_lista_propia` en la
     // `Mascota` de cada aptitud (catalogos.md, «Las mascotas de los niveles de sustitución»; 2026-11-26).
     // 24 con `Raza` (su raza de PNJ, `{ Id, Nombre, Solo_pnj }`) y `Avance` (`Segun_clase`, `Rangos_dg`): fase 5, tanda 3a.
-    { key: "monstruos", label: "Monstruos", schemaVersion: 24 },
+    // 25 con los `Crisoles` típicos de su bloque (Magic of Incarnum; API 1.30.0) y el `Moldeado` de sus raciales.
+    { key: "monstruos", label: "Monstruos", schemaVersion: 25 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     { key: "monstruos_indice", label: "Índice de los monstruos", schemaVersion: 1 },
@@ -81,12 +82,14 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // `Cuenta_toque` y `Cuenta_desprevenido` de su tipo y su `Caracteristica` y `Cantidad_del_valor` (los sigilos de poder).
     // 32 con `Tope_dg` en cada bonificador (krau), `Cifra_ficha` en su `Objetivo` y `Campo_ficha` en su tipo.
     // 38 con `Solo_pnj` y `Monstruo` (`{ Id, Nombre }`): la raza de PNJ de un monstruo (fase 5, tanda 3a).
-    { key: "razas", label: "Razas", schemaVersion: 39 },
+    // 40 con el `Moldeado` de cada racial (el dragón de incarnum, el gigante totémico; API 1.30.0).
+    { key: "razas", label: "Razas", schemaVersion: 40 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 2 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
     { key: "tipos_criatura", label: "Tipos de criatura", schemaVersion: 5 },
-    { key: "subtipos", label: "Subtipos", schemaVersion: 1 },
+    // 8 con `Por_reserva_esencia` (el incarnum; API 1.30.0).
+    { key: "subtipos", label: "Subtipos", schemaVersion: 8 },
     { key: "rasgos", label: "Rasgos", schemaVersion: 1 },
     { key: "conjuros", label: "Conjuros", schemaVersion: 6 },
     { key: "extras", label: "Extras", schemaVersion: 1 },
@@ -160,5 +163,6 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
     { key: "fusiones", label: "Crisoles de almas", schemaVersion: 1 },
     // Versión 2 (hito 8 del roadmap de inserciones, 2026-11-05): `Oficial`.
-    { key: "chakras", label: "Chakras del incarnum", schemaVersion: 2 },
+    // Versión 3 (API 1.30.0): `Requiere_constitucion` (el chakra del alma).
+    { key: "chakras", label: "Chakras del incarnum", schemaVersion: 3 },
 ];

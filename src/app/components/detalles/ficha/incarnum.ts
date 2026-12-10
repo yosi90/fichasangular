@@ -1,6 +1,6 @@
 import {
     ClaseMoldeado, DoteIncarnum, EsenciaRasgo, Fusion, FusionChakra, HabilidadPorFusiones, NombreTraducible, PersonajeIncarnum,
-    PersonajeIncarnumFusionFormada, PersonajeIncarnumModificadorCapacidad,
+    PersonajeIncarnumFusionFormada, PersonajeIncarnumModificadorCapacidad, RacialMoldeado, RacialMoldeadoFila,
 } from 'src/app/interfaces/incarnum';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { mayusculaInicial } from 'src/app/services/utils/formato-registros';
@@ -103,6 +103,82 @@ export function datosMoldeadoClase(moldeado: ClaseMoldeado | null | undefined, a
                 : null,
         },
     ];
+}
+
+/** Una fila del moldeado de un racial por categoría de edad (el dragón de incarnum), con lo que enseña cada celda. */
+export interface FilaMoldeadoRacial {
+    edad: string;
+    fusiones: number;
+    vinculos: number;
+    esencia: number;
+    nivelMoldeador: string;
+    capacidad: string;
+    chakras: string;
+}
+
+/** «Sus DG raciales» o la cifra: el nivel de moldeador de una fila del moldeado racial. */
+function textoNivelMoldeadorRacial(fila: RacialMoldeadoFila): string {
+    return fila.Nivel_moldeador === null ? 'Sus DG raciales' : `${fila.Nivel_moldeador}`;
+}
+
+/** «La de su nivel» o la cifra: la capacidad de los crisoles de una fila del moldeado racial. */
+function textoCapacidadRacial(fila: RacialMoldeadoFila): string {
+    return fila.Capacidad === null ? 'La de su nivel' : `${fila.Capacidad}`;
+}
+
+/** «Coronilla, Frente» o «Tótem (+1 de capacidad)»: los chakras de una fila del moldeado racial. */
+function textoChakrasRacial(fila: RacialMoldeadoFila): string {
+    return fila.Chakras.map((c) => c.Capacidad_bono > 0 ? `${c.Nombre} (${textoConSigno(c.Capacidad_bono)} de capacidad)` : c.Nombre).join(', ');
+}
+
+/**
+ * Los datos del moldeado de un racial que moldea como una clase (el dragón de incarnum, el gigante totémico), para su
+ * lateral «Moldeado de crisoles de almas». Con una sola fila (la de todas las edades), también lo que da; con varias, eso
+ * va en su tabla (`filasMoldeadoRacial`).
+ */
+export function datosMoldeadoRacial(moldeado: RacialMoldeado | null | undefined): DatoFicha[] {
+    if (!moldeado)
+        return [];
+    const fusiones = moldeado.Caracteristica_fusiones?.Nombre;
+    const unica = moldeado.Filas.length === 1 ? moldeado.Filas[0] : null;
+    return [
+        { etiqueta: 'Lista de crisoles', valor: moldeado.Lista.Nombre },
+        { etiqueta: 'CD de sus crisoles', valor: textoCdFusiones(moldeado.Caracteristica_cd) },
+        {
+            etiqueta: 'Crisoles a la vez',
+            valor: unica ? unica.Fusiones : fusiones ? `Los de su edad, como mucho ${fusiones} − 10` : null,
+            ayuda: fusiones ? `Como mucho, la puntuación de ${fusiones} − 10.` : null,
+        },
+        ...(unica ? [
+            { etiqueta: 'Vínculos', valor: unica.Vinculos },
+            { etiqueta: 'Esencia en la reserva', valor: unica.Esencia > 0 ? textoConSigno(unica.Esencia) : null },
+            { etiqueta: 'Nivel de moldeador', valor: textoNivelMoldeadorRacial(unica) },
+            { etiqueta: 'Capacidad de esencia', valor: textoCapacidadRacial(unica) },
+            { etiqueta: 'Chakras para vincular', valor: textoChakrasRacial(unica) || null },
+        ] : []),
+        {
+            etiqueta: 'Lista según el alineamiento',
+            valor: moldeado.Limitado_por_alineamiento,
+            ayuda: moldeado.Limitado_por_alineamiento
+                ? 'No moldea los crisoles de almas con un descriptor de alineamiento que no sea componente del suyo.'
+                : null,
+        },
+    ];
+}
+
+/** Las filas del moldeado de un racial por categoría de edad, para su tabla; con una sola fila, ninguna (va en los datos). */
+export function filasMoldeadoRacial(moldeado: RacialMoldeado | null | undefined): FilaMoldeadoRacial[] {
+    if (!moldeado || moldeado.Filas.length < 2)
+        return [];
+    return moldeado.Filas.map((fila) => ({
+        edad: fila.Categoria_edad?.Nombre ?? 'Cualquiera',
+        fusiones: fila.Fusiones,
+        vinculos: fila.Vinculos,
+        esencia: fila.Esencia,
+        nivelMoldeador: textoNivelMoldeadorRacial(fila),
+        capacidad: textoCapacidadRacial(fila),
+        chakras: textoChakrasRacial(fila),
+    }));
 }
 
 /** Los chakras de una fusión donde se moldea («Corona o Pies»). */
@@ -333,7 +409,9 @@ export function modeloIncarnumFicha(
                 etiqueta: `${prefijo(clase.nombre)}Crisoles a la vez · vínculos`,
                 valor: `${clase.fusionesMaximas} · ${clase.vinculos}`,
                 detalle: [
-                    clase.lista && clase.lista.id !== clase.id ? `de la lista de ${clase.lista.nombre}` : '',
+                    clase.lista && (clase.lista.id !== clase.id || clase.origen === 'racial') ? `de la lista de ${clase.lista.nombre}` : '',
+                    // La fila del moldeado racial que cuenta (el dragón de incarnum, por su categoría de edad).
+                    clase.categoriaEdad ? `como ${clase.categoriaEdad.nombre.toLowerCase()}` : '',
                     (clase.chakrasDobleVinculo ?? []).length > 0
                         ? `doble vínculo con ${unirLista(clase.chakrasDobleVinculo.map((chakra) => chakra.nombre), 'o')}`
                         : '',
@@ -408,8 +486,10 @@ export function modeloIncarnumFicha(
 
 function celdasChakras(incarnum: PersonajeIncarnum, clases: ClaseConMoldeado[], conFormacion: boolean): CeldaChakraFicha[] {
     const orden: { id: number; nombre: string; }[] = [];
+    // Sin Constitución, los chakras que la piden (el del alma) no los tiene.
+    const noDisponibles = new Set((incarnum.chakrasNoDisponibles ?? []).map((ch) => ch.id));
     const anadir = (ref: { id: number; nombre: string; } | null | undefined) => {
-        if (ref && ref.id > 0 && !orden.some((r) => r.id === ref.id))
+        if (ref && ref.id > 0 && !noDisponibles.has(ref.id) && !orden.some((r) => r.id === ref.id))
             orden.push({ id: ref.id, nombre: ref.nombre });
     };
     const abiertos = new Set(chakrasAbiertos(incarnum).map((chakra) => chakra.id));
@@ -452,7 +532,7 @@ function celdasChakras(incarnum: PersonajeIncarnum, clases: ClaseConMoldeado[], 
                 `${f.esencia} de esencia`,
             ].filter(Boolean).join(' · ')).join(' / ');
             celda.ayuda = formadas.map((f) => [varias ? f.fusion.nombre : '', `Capacidad ${f.capacidad}`, f.cd !== null ? `CD ${f.cd}` : '',
-                f.clase ? `de ${f.clase.nombre}` : ''].filter(Boolean).join(' · ')).join(' / ');
+                f.clase ? `de ${f.clase.nombre}` : f.racial ? `de ${f.racial.nombre}` : ''].filter(Boolean).join(' · ')).join(' / ');
         } else if (vinculoAjeno) {
             celda.texto = `Vínculo de ${vinculoAjeno.fusion.nombre}`;
             celda.idFusion = vinculoAjeno.fusion.id;

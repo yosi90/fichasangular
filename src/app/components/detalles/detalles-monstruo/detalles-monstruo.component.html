@@ -75,6 +75,17 @@
             </table>
         </app-ficha-lateral>
 
+        <app-ficha-lateral titulo="Crisoles de almas" *ngIf="crisoles.length > 0">
+            <table class="ficha-pares">
+                <tbody>
+                    <tr *ngFor="let crisol of crisoles">
+                        <td>{{crisol.nombre}}</td>
+                        <td>{{crisol.detalle}}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="En resumen">
             <app-ficha-datos [datos]="resumen" [columnas]="2" [tarjeta]="false" titulo="Resumen del monstruo"></app-ficha-datos>
         </app-ficha-lateral>

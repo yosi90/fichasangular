@@ -26,7 +26,7 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
 
     it('incluye el índice ligero de los monstruos y la versión de la caché de su detalle (la del backend)', () => {
         expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'monstruos_indice')).toEqual({ key: 'monstruos_indice', label: 'Índice de los monstruos', schemaVersion: 1 });
-        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'monstruos')?.schemaVersion).toBe(24);
+        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'monstruos')?.schemaVersion).toBe(25);
     });
 
     it('lleva las versiones de las mascotas de los niveles de sustitución (las del backend, tanda 1b)', () => {
@@ -48,8 +48,8 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
         expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'plantillas')?.schemaVersion).toBe(22);
     });
 
-    it('lleva las versiones de razas (las habilidades sin entrenar de sus rasgos) y monstruos (la raza de PNJ), las del backend', () => {
+    it('lleva las versiones de razas y monstruos (el moldeado racial y los crisoles), subtipos y chakras, las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('razas'), version('monstruos')]).toEqual([39, 24]);
+        expect([version('razas'), version('monstruos'), version('subtipos'), version('chakras')]).toEqual([40, 25, 8, 3]);
     });
 });

@@ -93,6 +93,11 @@ export interface SubtipoResumen {
      * (caché `Subtipos` 7); `[]` en casi todos.
      */
     Rasgos_tipo_quitados?: SubtipoRef[];
+    /**
+     * Lo tiene toda criatura con reserva de esencia (el incarnum, *Magic of Incarnum*, pág. 169): la ficha lo añade con
+     * reserva mayor que 0 (caché `Subtipos` 8, API 1.30.0).
+     */
+    Por_reserva_esencia?: boolean;
 }
 
 export interface SubtipoReferenciaCorta {
@@ -149,6 +154,8 @@ export interface SubtipoDetalle {
     Rasgos: Rasgo[];
     /** Los rasgos de su tipo que no tiene la criatura con el subtipo, como en `SubtipoResumen`. */
     Rasgos_tipo_quitados?: SubtipoRef[];
+    /** Si lo tiene toda criatura con reserva de esencia, como en `SubtipoResumen`. */
+    Por_reserva_esencia?: boolean;
     Plantillas: SubtipoReferenciaCorta[];
 }
 

@@ -2422,6 +2422,7 @@ export class NuevoPersonajeService {
             deLaClase.forEach((id) => nivelesDe.set(id, (nivelesDe.get(id) ?? 0) + nivel));
         });
         especiales.forEach((especial) => especial.nivelClase = nivelesDe.get(especial.id) ?? 0);
+        const partes = this.getPartesNivelPersonaje();
         return {
             clases,
             chakrasDeClases: chakrasDeSusClases(clases, sinMagia),
@@ -2430,10 +2431,20 @@ export class NuevoPersonajeService {
                 dote: this.doteDelCatalogo(toNumber(item?.Dote?.Id)) ?? item?.Dote,
                 idExtra: toInt(item?.Contexto?.Id_extra),
             })),
-            raciales: (pj.Raciales ?? []).map((racial) => ({ id: toInt(racial?.Id), nombre: `${racial?.Nombre ?? ''}`.trim(), esencia: racial?.Esencia })),
+            // Con su moldeado, si moldea como una clase (el dragón de incarnum, el gigante totémico).
+            raciales: (pj.Raciales ?? []).map((racial) => ({
+                id: toInt(racial?.Id), nombre: `${racial?.Nombre ?? ''}`.trim(), esencia: racial?.Esencia, moldeado: racial?.Moldeado ?? null,
+            })),
             especiales: Array.from(especiales.values()),
             puntuaciones: Object.fromEntries(CARACTERISTICAS.map((caracteristica) => [normalizarTexto(caracteristica), toNumber(pj[caracteristica])])),
-            nivelPersonaje: dgsTotales(this.getPartesNivelPersonaje()),
+            // Sin Constitución (la quita su tipo), los chakras que la piden no están (el del alma).
+            sinConstitucion: this.tipoQuitaLaConstitucion(pj.Tipo_criatura, pj.Subtipos ?? []) || toBoolean(pj.Constitucion_perdida),
+            chakrasConConstitucion: this.catalogoChakras.filter((c) => c.Requiere_constitucion)
+                .map((c) => ({ id: c.Id, nombre: c.Nombre, nombreOriginal: c.Nombre_original ?? null, traducido: !!c.Traducido })),
+            // La fila del moldeado racial de su categoría de edad y, sin nivel de moldeador propio, sus DG raciales.
+            idCategoriaEdad: pj.CategoriaEdad?.categoria?.Id ?? null,
+            dgsRaciales: Math.max(0, toInt(partes.dgsRaza)),
+            nivelPersonaje: dgsTotales(partes),
             capacidad: this.capacidadEsencia,
             formacion,
             fusiones: this.catalogoFusiones,

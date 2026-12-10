@@ -3,7 +3,7 @@ import { RacialBonificadorCondicional, RacialBonificadorContra, RacialCuentaComo
 import { toArray, toBoolean, toNullableText, toNumber, toNumberOrNull, idNombre, idNombres, toText } from 'src/app/services/utils/normalizacion';
 import { normalizeConjuroLegacy } from './conjuro-mapper';
 import { cifraFichaObjetivo, normalizeTipoBonificador } from './equipo-mapper';
-import { normalizarEsenciaRasgo } from './incarnum-mapper';
+import { normalizarEsenciaRasgo, normalizarRacialMoldeado } from './incarnum-mapper';
 
 function toOptionalNumber(value: any): number {
     const n = Number(value);
@@ -158,6 +158,7 @@ export function normalizeRacial(raw: any): RacialDetalle {
             Descripcion: toText(pick(item, "Descripcion", "descripcion", "d")),
         })),
         Esencia: normalizarEsenciaRasgo(pick(raw, "Esencia")),
+        Moldeado: normalizarRacialMoldeado(pick(raw, "Moldeado")),
         ...camposEdadRacial(raw),
         Cuenta_como: normalizarCuentaComo(pick(raw, "Cuenta_como")),
         // Un ataque especial de la raza (B8 (5)): solo si es verdad.

@@ -1,6 +1,6 @@
 import { PrerrequisitoItem } from "./prerrequisito";
 import { Conjuro } from "./conjuro";
-import { EsenciaRasgo } from "./incarnum";
+import { EsenciaRasgo, RacialMoldeado } from "./incarnum";
 import { CifraFichaObjetivo, EquipoTipoBonificador } from "./equipo";
 
 export interface RacialReferencia {
@@ -135,6 +135,8 @@ export interface RacialDetalle {
     Ataques: RacialAtaque[];
     /** Magic of Incarnum: la esencia que da a la reserva y si es receptáculo (`null` si nada). */
     Esencia?: EsenciaRasgo | null;
+    /** Magic of Incarnum: si moldea crisoles como una clase (el dragón de incarnum, el gigante totémico), cómo; `null` si no. */
+    Moldeado?: RacialMoldeado | null;
     /** La característica de la CD de la aptitud (10 + ½ DG raciales + su modificador); `null` si no tiene. */
     Caracteristica_cd?: { Id: number; Nombre: string; } | null;
     /** Si esa CD cuenta todos los DG del personaje y no solo los raciales (el aliento del aspecto dracónico del corazón). */

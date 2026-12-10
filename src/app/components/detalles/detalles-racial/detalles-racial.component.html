@@ -69,6 +69,11 @@
             <app-ficha-datos [datos]="datosEsencia" [columnas]="2" [tarjeta]="false" titulo="Incarnum"></app-ficha-datos>
         </app-ficha-lateral>
 
+        <!-- Moldea crisoles como una clase (el dragón de incarnum, el gigante totémico); con varias edades, su tabla abajo. -->
+        <app-ficha-lateral titulo="Moldeado de crisoles de almas" *ngIf="datosMoldeado.length > 0">
+            <app-ficha-datos [datos]="datosMoldeado" [columnas]="2" [tarjeta]="false" titulo="Moldeado de crisoles de almas"></app-ficha-datos>
+        </app-ficha-lateral>
+
         <!-- Lo que da o cambia al llegar a N DG o a nivel N (la visión de la prole de Bahamut que pasa de 30' a 60' a 6 DG). -->
         <!-- Lo que suma siempre (la esquiva +4 del svirfneblin, krau al nivel de lanzador): entra en su cifra. -->
         <app-ficha-lateral titulo="Bonificadores" *ngIf="bonificadoresDeSiempre.length > 0">
@@ -113,6 +118,33 @@
             </ul>
         </app-ficha-lateral>
     </app-ficha-cuerpo>
+
+    <app-ficha-bloque titulo="Moldeado por edad" *ngIf="filasMoldeado.length > 0">
+        <table class="ficha-tabla">
+            <thead>
+                <tr>
+                    <th scope="col">Edad</th>
+                    <th scope="col" class="ficha-num">Crisoles</th>
+                    <th scope="col" class="ficha-num">Vínculos</th>
+                    <th scope="col" class="ficha-num">Esencia</th>
+                    <th scope="col" class="ficha-num">Nivel de moldeador</th>
+                    <th scope="col" class="ficha-num">Capacidad</th>
+                    <th scope="col">Chakras para vincular</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let fila of filasMoldeado">
+                    <td>{{fila.edad}}</td>
+                    <td class="ficha-num">{{fila.fusiones}}</td>
+                    <td class="ficha-num">{{fila.vinculos}}</td>
+                    <td class="ficha-num">{{fila.esencia}}</td>
+                    <td class="ficha-num">{{fila.nivelMoldeador}}</td>
+                    <td class="ficha-num">{{fila.capacidad}}</td>
+                    <td>{{fila.chakras || '—'}}</td>
+                </tr>
+            </tbody>
+        </table>
+    </app-ficha-bloque>
 </app-ficha-detalle>
 
 <!-- Nombre a la izquierda y bonificador a la derecha, con la condición debajo («Voluntad … +1»). -->
