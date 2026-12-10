@@ -114,7 +114,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // en el `Especial` de cada nivel (subtanda E de las clases de prestigio de Magic of Incarnum; API 1.28.0): la del backend.
     // 39 con «Elegir» (`Extra_comodin: "elegir"`) en la dote de un nivel que deja elegir su extra (id 0), que antes se leía
     // como sin extra (fase 4 de personajes; API 1.31.0): la del backend.
-    // 40 con `Tipo_bonificador` (`{ Id, Nombre, Apila }` o `null`) y `Niveles_como_clase` en el `Especial` de cada nivel, y
+    // 40 con `Tipo_bonificador` (`TipoBonificador` o `null`) y `Niveles_como_clase` en el `Especial` de cada nivel, y
     // las aptitudes de cada clase separadas (el movimiento rápido y el bonificador a la CA; API 1.32.0): la del backend.
     { key: "clases", label: "Clases", schemaVersion: 40 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
