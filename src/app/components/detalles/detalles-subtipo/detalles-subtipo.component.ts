@@ -66,6 +66,8 @@ export class DetallesSubtipoComponent {
             ...(value?.Conserva_constitucion ? ['Conserva la Constitución'] : []),
             ...(value?.Pierde_fuerza ? ['Sin Fuerza'] : []),
             ...(value?.Pierde_armadura_natural ? ['Sin armadura natural'] : []),
+            // Lo tiene toda criatura con reserva de esencia (el incarnum).
+            ...(value?.Por_reserva_esencia ? ['Con reserva de esencia'] : []),
         ];
         const cambio = (valor: unknown) => toNumber(valor) !== 0 ? textoConSigno(toNumber(valor)) : null;
         this.datos = datosVisibles([

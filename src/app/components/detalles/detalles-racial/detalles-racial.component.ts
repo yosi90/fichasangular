@@ -1,5 +1,8 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { DatoFicha, datosEsenciaRasgo, datosVisibles, nivelLanzadorEnFrase, tieneNivelLanzadorFijo } from 'src/app/components/detalles/ficha';
+import {
+    DatoFicha, FilaMoldeadoRacial, datosEsenciaRasgo, datosMoldeadoRacial, datosVisibles, filasMoldeadoRacial, nivelLanzadorEnFrase,
+    tieneNivelLanzadorFijo,
+} from 'src/app/components/detalles/ficha';
 import { RacialDetalle } from 'src/app/interfaces/racial';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
@@ -71,6 +74,9 @@ export class DetallesRacialComponent {
     bonificadoresCondicionales: string[] = [];
     /** Magic of Incarnum: la esencia que da y si es receptáculo. */
     datosEsencia: DatoFicha[] = [];
+    /** Magic of Incarnum: si moldea crisoles como una clase (el dragón de incarnum), cómo, y su tabla por edad. */
+    datosMoldeado: DatoFicha[] = [];
+    filasMoldeado: FilaMoldeadoRacial[] = [];
 
     @Input()
     set racial(value: RacialDetalle) {
@@ -100,6 +106,8 @@ export class DetallesRacialComponent {
             .map((ataque) => `${ataque?.Descripcion ?? ''}`.trim())
             .filter((descripcion) => tieneTextoVisible(descripcion));
         this.datosEsencia = datosVisibles(datosEsenciaRasgo(value?.Esencia));
+        this.datosMoldeado = datosVisibles(datosMoldeadoRacial(value?.Moldeado));
+        this.filasMoldeado = filasMoldeadoRacial(value?.Moldeado);
         this.progresion = frasesProgresionRacial(value) ?? [];
         this.cd = textoCdRacial(value);
         this.cuentaComo = (value?.Cuenta_como ?? [])

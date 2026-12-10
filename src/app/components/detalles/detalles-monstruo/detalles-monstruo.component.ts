@@ -168,6 +168,8 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
     combate: ParPintado[] = [];
     resumen: DatoFicha[] = [];
     sortilegas: SortilegaFicha[] = [];
+    /** Los crisoles típicos de su bloque (Magic of Incarnum): la fusión y «vinculado a Tótem · 2 de esencia». */
+    crisoles: { nombre: string; detalle: string; }[] = [];
     /**
      * Sus habilidades con el valor del manual con su signo («Avistar +4»): el *Manual de monstruos* da totales (rangos +
      * característica + raciales), y es lo que guarda `monstruo_habilidades.rangos` (N5 del dictamen de la fase 1).
@@ -316,6 +318,11 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
         this.combate = this.calcularCombate();
         this.resumen = this.calcularResumen();
         this.sortilegas = sortilegasVisibles(m?.Sortilegas);
+        this.crisoles = (m?.Crisoles ?? []).map((c) => ({
+            nombre: c.Fusion.Nombre,
+            detalle: [c.Vinculo ? `vinculado a ${c.Vinculo.Nombre}` : '', c.Esencia > 0 ? `${c.Esencia} de esencia` : '']
+                .filter(Boolean).join(' · '),
+        }));
         // Un total negativo también es del manual (Esconderse −4 de una criatura grande); el 0, no se enseña.
         this.habilidades = habilidadesVisibles(
             (m?.Habilidades ?? []).filter((h) => toNumber(h?.Rangos) !== 0),

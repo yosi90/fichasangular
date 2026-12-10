@@ -163,6 +163,34 @@ describe('DetallesRacialComponent', () => {
         expect(titulos()).not.toContain('Cuenta como');
     });
 
+    it('el moldeado de crisoles de un racial: sus datos y, con varias edades, su tabla por edad', () => {
+        const fila = (edad: object | null, fusiones: number, chakras: object[]) => ({
+            Categoria_edad: edad, Fusiones: fusiones, Vinculos: 1, Esencia: 2, Nivel_moldeador: edad ? 10 : null, Capacidad: edad ? 2 : null, Chakras: chakras,
+        });
+        const moldeado = (filas: object[]) => ({
+            Lista: { Id: 406, Nombre: 'Nacido del alma' }, Caracteristica_cd: { Id: 3, Nombre: 'Constitución' },
+            Caracteristica_fusiones: { Id: 3, Nombre: 'Constitución' }, Limitado_por_alineamiento: false, Filas: filas,
+        });
+        component.racial = sangreAntigua({ Moldeado: moldeado([
+            fila({ Id: 5, Nombre: 'Joven adulto' }, 2, [{ Id: 34, Nombre: 'Coronilla' }]),
+            fila({ Id: 6, Nombre: 'Adulto' }, 3, [{ Id: 34, Nombre: 'Coronilla' }, { Id: 38, Nombre: 'Frente' }]),
+        ]) });
+        fixture.detectChanges();
+        expect(titulos()).toContain('Moldeado de crisoles de almas');
+        expect(titulos()).toContain('Moldeado por edad');
+        expect(texto()).toContain('Nacido del alma');
+        expect(texto()).toContain('Los de su edad, como mucho Constitución − 10');
+        expect(Array.from(elemento().querySelectorAll('.ficha-tabla tbody tr')).map((tr) => (tr as HTMLTableRowElement).cells[0].textContent?.trim()))
+            .toEqual(['Joven adulto', 'Adulto']);
+
+        component.racial = sangreAntigua({ Moldeado: moldeado([fila(null, 2, [{ Id: 44, Nombre: 'Tótem', Capacidad_bono: 1 }])]) });
+        fixture.detectChanges();
+        expect(titulos()).not.toContain('Moldeado por edad');
+        expect(texto()).toContain('Tótem (+1 de capacidad)');
+        expect(texto()).toContain('Sus DG raciales');
+        expect(texto()).toContain('La de su nivel');
+    });
+
     it('no pinta las listas vacías ni la descripción nula', () => {
         component.racial = normalizeRacial({ Id: 3, Nombre: 'Vacío', Descripcion: null, Oficial: false });
         fixture.detectChanges();
