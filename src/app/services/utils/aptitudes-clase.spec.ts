@@ -235,6 +235,8 @@ describe('aptitudes-clase', () => {
             expect(sumarPorTipoDeBonificador([{ tipo: null, valor: 10 }, { tipo: mejora, valor: 10 }])).toBe(20);
             expect(sumarPorTipoDeBonificador([{ tipo: { Id: 8, Apila: true }, valor: 1 }, { tipo: { Id: 8, Apila: true }, valor: 2 }])).toBe(3);
             expect(sumarPorTipoDeBonificador([])).toBe(0);
+            // Los penalizadores de un mismo tipo, todos (la regla de `apilarPorTipo`, como la API).
+            expect(sumarPorTipoDeBonificador([{ tipo: mejora, valor: 10 }, { tipo: mejora, valor: -2 }, { tipo: mejora, valor: -1 }])).toBe(7);
         });
 
         it('las aptitudes a las que suma sus niveles, sin las que no traen especial o clase', () => {
@@ -242,7 +244,7 @@ describe('aptitudes-clase', () => {
                 { Especial: { Id: 51, Nombre: 'Movimiento rápido (Monje)' }, Clase: { Id: 10, Nombre: 'Monje' }, Aun_sin_niveles: true },
                 { Especial: { Id: 0, Nombre: '' }, Clase: { Id: 10, Nombre: 'Monje' }, Aun_sin_niveles: false },
             ] };
-            expect(nivelesComoClaseEspecialNivel(nivel(discipulo))).toEqual([{ idEspecial: 51, idClase: 10, aunSinNiveles: true }]);
+            expect(nivelesComoClaseEspecialNivel(nivel(discipulo))).toEqual([discipulo.Niveles_como_clase[0]]);
             expect(nivelesComoClaseEspecialNivel(nivel({ Tipo_bonificador: ESQUIVA }))).toEqual([]);
         });
 

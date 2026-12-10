@@ -13,7 +13,6 @@ import {
     EspecialExtraRef,
     EspecialFlagsExtra,
     EspecialHabilidadRef,
-    EspecialNivelesComoClase,
     EspecialRefSimple,
     EspecialSePierde
 } from "../interfaces/especial";
@@ -25,7 +24,7 @@ import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
 import { ESPECIAL } from "src/app/services/utils/nombres-de-catalogo";
 import { leerComodin } from "src/app/services/utils/comodin";
 import { normalizarEsenciaRasgo } from './utils/incarnum-mapper';
-import { normalizarPrerrequisitosEspecial } from './utils/aptitudes-clase';
+import { leerNivelesComoClase, normalizarPrerrequisitosEspecial } from './utils/aptitudes-clase';
 import { leerArmasNaturales } from './utils/armas-naturales';
 
 function normalizeRefSimple(raw: any): EspecialRefSimple {
@@ -69,17 +68,6 @@ export function normalizeSePierde(raw: any): EspecialSePierde {
     };
 }
 
-/** `Niveles_como_clase` del especial (API 1.32.0); sin él, ninguna. */
-export function normalizeNivelesComoClase(raw: any): EspecialNivelesComoClase[] {
-    return toArray(raw)
-        .map((item: any) => ({
-            Especial: normalizeRefSimple(item?.Especial),
-            Clase: normalizeRefSimple(item?.Clase),
-            Aun_sin_niveles: toBoolean(item?.Aun_sin_niveles),
-        }))
-        .filter((item) => item.Especial.Id > 0 && item.Clase.Id > 0);
-}
-
 function normalizeExtra(raw: any): EspecialExtraRef {
     return {
         Id_extra: toNumber(raw?.Id_extra),
@@ -121,7 +109,7 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         Flags_extra: normalizeFlagsExtra(raw?.Flags_extra),
         Se_pierde: normalizeSePierde(raw?.Se_pierde),
         Tipo_bonificador: idNombre(raw?.Tipo_bonificador),
-        Niveles_como_clase: normalizeNivelesComoClase(raw?.Niveles_como_clase),
+        Niveles_como_clase: leerNivelesComoClase(raw?.Niveles_como_clase),
         Subtipo: normalizeRefSimple(raw?.Subtipo),
         Extras: toArray(raw?.Extras).map(normalizeExtra),
         Habilidades: toArray(raw?.Habilidades).map(normalizeHabilidad),
