@@ -417,12 +417,13 @@ describe('GeneradorCaracteristicasModalComponent', () => {
     });
 
     describe('las puntuaciones de élite y corrientes (Guía del DM, pág. 169)', () => {
-        it('ofrece los tres métodos, con las tiradas por defecto', () => {
+        it('ofrece los cuatro métodos, con las tiradas por defecto', () => {
             expect(component.metodo).toBe('tiradas');
             expect(component.metodos.map((m) => [m.clave, m.puntuaciones, m.disponible])).toEqual([
                 ['tiradas', null, true],
                 ['elite', [15, 14, 13, 12, 10, 8], true],
                 ['corrientes', [13, 12, 11, 10, 9, 8], true],
+                ['estandar', [11, 11, 11, 10, 10, 10], true],
             ]);
         });
 
