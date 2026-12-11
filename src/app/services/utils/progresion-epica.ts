@@ -7,6 +7,8 @@ import { NIVEL_EPICO } from 'src/app/services/utils/niveles-epicos';
  *
  * - Una clase con `Dote_epica_cada` (no nulo) sigue por encima de `Nivel_max_claseo` hasta `Nivel_max_epico` (Guía del DM,
  *   págs. 206-209), y solo con niveles épicos (el NEP queda en 21 o más al ganarlos). Sin él, no pasa de su máximo (R6).
+ *   Las clases de prestigio de 10 niveles con progresión (tanda 5a) igual: pasan del 10 con NEP 20 o más antes de subir
+ *   (R7); las de menos de 10 niveles y las de otros libros sin progresión publicada no la tienen en sus datos (P5).
  * - Gana una **dote adicional épica** en `Dote_epica_primera` y cada `Dote_epica_cada` niveles de clase desde ahí (con 0,
  *   ninguna: el indómito). Va en su propio hueco (`hueco: 'epica'`) y sale de su lista (`Dotes_adicionales_epicas`: unas
  *   dotes o unos tipos); sin lista, cualquier dote épica (R14).
@@ -89,7 +91,7 @@ export function motivoNivelDeClase(clase: ClaseConProgresionEpica | null | undef
     if (nivel > nivelMaximoDeClase(clase))
         return MOTIVO_NIVEL_MAXIMO;
     if (toInt(nepTrasGanarlo) < NIVEL_EPICO)
-        return `Solo pasa de su nivel ${maximo} con niveles épicos (NEP ${NIVEL_EPICO} o más; Guía del DM, pág. 206)`;
+        return `Solo pasa de su nivel ${maximo} con niveles épicos (NEP ${NIVEL_EPICO - 1} o más antes de subir; Guía del DM, pág. 206)`;
     return null;
 }
 

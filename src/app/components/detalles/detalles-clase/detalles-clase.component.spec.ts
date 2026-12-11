@@ -588,6 +588,28 @@ describe('DetallesClaseComponent', () => {
         expect(doteSpy).toHaveBeenCalledWith(90);
     });
 
+    it('la clase de prestigio pasado el 10: sus aumentos de clase lanzadora épicos y el NEP 20 para pasar del 10 (tanda 5a)', () => {
+        const epico = (n: number, aumento: any) => nivel(n, {
+            Ataque_base: '', Salvaciones: { Fortaleza: '', Reflejos: '', Voluntad: '' },
+            Aumentos_clase_lanzadora: [aumento],
+        });
+        component.clase = crearClaseMock({
+            Nivel_max_claseo: 2, Dote_epica_cada: 3, Nivel_max_epico: 4,
+            Dotes_adicionales_epicas: { Dotes: [], Tipos: [] },
+            Desglose_niveles: [nivel(1), nivel(2),
+                epico(3, { Id: 5, Nombre: 'aumenta solo el nivel de lanzador de una clase', Sube_tabla: false }),
+                epico(4, { Id: 2, Nombre: 'aumenta clase lanzadora de conjuros arcanos', Arcanos: true, Sube_tabla: true })],
+        });
+        fixture.detectChanges();
+
+        expect(celdas(1, 'thead')).toEqual([['Nivel', 'Aumentos de clase lanzadora']]);
+        expect(celdas(1, 'tbody')).toEqual([
+            ['3.º', 'Aumenta solo el nivel de lanzador de una clase'],
+            ['4.º', 'Aumenta clase lanzadora de conjuros arcanos'],
+        ]);
+        expect(valor('Para pasar de su nivel 2')).toBe('NEP 20 o más antes de subir');
+    });
+
     it('sin progresión épica no hay tabla épica; sin lista, cualquier dote épica', () => {
         component.clase = crearClaseMock({ Nivel_max_claseo: 2, Desglose_niveles: [nivel(1), nivel(2)] });
         fixture.detectChanges();

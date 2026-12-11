@@ -43,7 +43,7 @@ describe('La progresión épica de las clases (reglas épicas, tanda 3; la API, 
         expect(motivoNivelDeClase(ARISTOCRATA, 21, 21)).toBe(MOTIVO_NIVEL_MAXIMO);
         // Una clase de 10 niveles con progresión: su 11.º solo si el personaje llega con él a NEP 21.
         const corta = { ...GUERRERO, Nivel_max_claseo: 10 };
-        expect(motivoNivelDeClase(corta, 11, 15)).toContain('Solo pasa de su nivel 10 con niveles épicos');
+        expect(motivoNivelDeClase(corta, 11, 15)).toContain('Solo pasa de su nivel 10 con niveles épicos (NEP 20 o más antes de subir');
         expect(motivoNivelDeClase(corta, 11, 21)).toBeNull();
     });
 });

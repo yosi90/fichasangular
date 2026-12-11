@@ -14,6 +14,7 @@ import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { esNivelDeDoteEpica, nivelMaximoDeClase, textoCadenciaDoteEpica, tieneListaDeDoteEpica, tieneProgresionEpica } from 'src/app/services/utils/progresion-epica';
+import { NIVEL_EPICO } from 'src/app/services/utils/niveles-epicos';
 import { textoRequisitoNivelConjuro } from 'src/app/services/utils/aptitudes-clase';
 import { idiomasVisibles, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { esCampoId, extraerValorSimple, formatearClave, formatearValor, mayusculaInicial } from 'src/app/services/utils/formato-registros';
@@ -62,11 +63,15 @@ type ResumenEspecialRenderItem = {
 };
 
 /** Una fila de la tabla de progresión, ya con lo que enseña cada celda. */
-/** Una fila de la tabla de sus niveles épicos (reglas épicas, tanda 3): si da la dote adicional épica y sus aptitudes. */
+/**
+ * Una fila de la tabla de sus niveles épicos (reglas épicas, tandas 3 y 5a): si da la dote adicional épica, sus aptitudes y
+ * sus aumentos de clase lanzadora (las clases de prestigio que siguen subiendo la magia de otra clase).
+ */
 type FilaEpica = {
     nivel: number;
     dote: boolean;
     especiales: ResumenEspecialRenderItem[];
+    aumentos: string;
 };
 
 type FilaProgresion = {
@@ -150,6 +155,7 @@ export class DetallesClaseComponent {
     filasEpicas: FilaEpica[] = [];
     mostrarDoteEpica = false;
     mostrarEspecialesEpicos = false;
+    mostrarAumentosEpicos = false;
     /** La progresión épica: sus niveles y su dote adicional épica, con su lista (vacía, cualquier dote épica). */
     datosEpicos: DatoFicha[] = [];
     listaDoteEpica: { dotes: { Id: number; Nombre: string; }[]; tipos: string[]; } | null = null;
@@ -594,6 +600,7 @@ export class DetallesClaseComponent {
         this.listaDoteEpica = null;
         this.mostrarDoteEpica = false;
         this.mostrarEspecialesEpicos = false;
+        this.mostrarAumentosEpicos = false;
         if (!clase || !tieneProgresionEpica(clase))
             return;
         const desde = Number(clase.Nivel_max_claseo) + 1;
@@ -605,13 +612,20 @@ export class DetallesClaseComponent {
                 nivel,
                 dote: esNivelDeDoteEpica(clase, nivel),
                 especiales: fila ? this.getRenderEspeciales(fila) : [],
+                aumentos: fila ? this.getAumentosLanzadora(fila).join(', ') : '',
             });
         }
         this.mostrarDoteEpica = this.filasEpicas.some((fila) => fila.dote);
         this.mostrarEspecialesEpicos = this.filasEpicas.some((fila) => fila.especiales.length > 0);
+        this.mostrarAumentosEpicos = this.filasEpicas.some((fila) => fila.aumentos.length > 0);
         const cadencia = textoCadenciaDoteEpica(clase);
+        // La que llega a su máximo antes del NEP 20 (las de prestigio de 10 niveles, R7) solo pasa de él con NEP 20 o más.
+        const maximo = Number(clase.Nivel_max_claseo);
         this.datosEpicos = datosVisibles([
             { etiqueta: 'Niveles épicos', valor: `${desde} a ${hasta}` },
+            ...(maximo < NIVEL_EPICO - 1
+                ? [{ etiqueta: `Para pasar de su nivel ${maximo}`, valor: `NEP ${NIVEL_EPICO - 1} o más antes de subir` }]
+                : []),
             {
                 etiqueta: 'Ataque base y salvaciones',
                 valor: 'Bonificadores épicos',

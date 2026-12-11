@@ -84,6 +84,21 @@ function normalizarSeleccionesProgresion(
 }
 
 /**
+ * Si el aumento de lanzador de esa selección sube también la fila de la tabla de la clase objetivo (`Sube_tabla`, desde
+ * la caché `clases` 44) o solo su nivel de lanzador (el maestro del saber épico, del 11 al 40; SRD 3.5 épico). Del
+ * aumento de la tabla de la clase aplicada en ese nivel; si no se encuentra, sube la tabla (como todos los de antes).
+ */
+export function aumentoSubeTabla(
+    clasesCatalogo: readonly Pick<Clase, 'Id' | 'Desglose_niveles'>[] | null | undefined,
+    seleccion: Pick<PersonajeProgresionLanzadorSeleccionDto, 'idClaseAplicada' | 'nivelClaseAplicado' | 'indiceAumento'>,
+): boolean {
+    const aplicada = (clasesCatalogo ?? []).find((clase) => toInt(clase?.Id) === toInt(seleccion?.idClaseAplicada));
+    const nivel = (aplicada?.Desglose_niveles ?? []).find((detalle) => toInt(detalle?.Nivel) === toInt(seleccion?.nivelClaseAplicado));
+    const aumento = (nivel?.Aumentos_clase_lanzadora ?? [])[toInt(seleccion?.indiceAumento) - 1];
+    return aumento?.Sube_tabla !== false;
+}
+
+/**
  * Lo que le suman otras clases del personaje al nivel de lanzador de `clase`: los niveles de las que tienen
  * `Conjuros.Suma_nivel_lanzador` y su mismo tipo de magia (arcana o divina), el hierofante (*Guía del DM*, pág. 191). Solo
  * a una clase que ya lanza; no le sube los conjuros al día. De los datos, no por su nombre; la misma regla que la ficha
@@ -135,12 +150,11 @@ export function calcularNivelesLanzadorPersonaje(
     const desglose = Array.isArray(personaje?.desgloseClases) ? personaje.desgloseClases : [];
     const progresion = normalizarSeleccionesProgresion(personaje?.ProgresionLanzador);
     const bonusPorIdClase = new Map<number, number>();
+    const soloNivelPorIdClase = new Map<number, number>();
 
     progresion.forEach((seleccion) => {
-        bonusPorIdClase.set(
-            seleccion.idClaseObjetivo,
-            (bonusPorIdClase.get(seleccion.idClaseObjetivo) ?? 0) + 1
-        );
+        const destino = aumentoSubeTabla(clases, seleccion) ? bonusPorIdClase : soloNivelPorIdClase;
+        destino.set(seleccion.idClaseObjetivo, (destino.get(seleccion.idClaseObjetivo) ?? 0) + 1);
     });
 
     const buscarClase = (nombre: unknown): Clase | null => clases.find((item) =>
@@ -167,13 +181,16 @@ export function calcularNivelesLanzadorPersonaje(
 
             const nivelesDesgloseLanzador = obtenerNivelesDesgloseLanzador(clase);
             const nivelLanzadorBase = nivelesDesgloseLanzador.filter((nivel) => nivel <= nivelClase).length;
-            const bonusNivelLanzador = Math.max(0, bonusPorIdClase.get(idClase) ?? 0);
+            const bonusTabla = Math.max(0, bonusPorIdClase.get(idClase) ?? 0);
+            // Los aumentos que solo suben el nivel de lanzador, no la fila de la tabla (el maestro del saber épico).
+            const soloNivel = Math.max(0, soloNivelPorIdClase.get(idClase) ?? 0);
+            const bonusNivelLanzador = bonusTabla + soloNivel;
             // La progresión elige la fila de la tabla; el nivel de lanzador puede ser la mitad (paladín, explorador).
-            const progresion = Math.max(0, nivelLanzadorBase + bonusNivelLanzador);
+            const progresion = Math.max(0, nivelLanzadorBase + bonusTabla);
             if (progresion < 1)
                 return null;
             const tipoLanzamiento = resolverTipoLanzamientoClase(clase);
-            const deLaClase = nivelLanzadorDeClase(clase, progresion, nivelClase, bonusNivelLanzador)
+            const deLaClase = nivelLanzadorDeClase(clase, progresion + soloNivel, nivelClase, bonusNivelLanzador)
                 + (tipoLanzamiento === 'psionico' ? 0 : nivelesDeOtrasClasesAlNivelDeLanzador(clase, clasesDelPersonaje));
             const nivelLanzador = dgsTotales === null || dgsTotales === undefined || tipoLanzamiento === 'psionico'
                 ? deLaClase

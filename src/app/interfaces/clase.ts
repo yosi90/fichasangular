@@ -68,6 +68,11 @@ export interface ClaseAumentoLanzador {
     Arcanos?: boolean;
     Divinos?: boolean;
     Psionicos?: boolean;
+    /**
+     * Si sube también la fila de la tabla de la clase que aumenta (sus conjuros al día y sus conocidos) o solo su nivel de
+     * lanzador (`false`: el maestro del saber épico). Desde la caché `clases` 44; sin él, sube la tabla.
+     */
+    Sube_tabla?: boolean;
 }
 
 /**

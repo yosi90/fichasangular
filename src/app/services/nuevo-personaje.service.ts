@@ -130,7 +130,7 @@ import {
     trucosDeSuMonstruo,
 } from './utils/companero-trucos';
 import { Truco } from '../interfaces/truco';
-import { calcularNivelesLanzadorPersonaje, nivelesDeOtrasClasesAlNivelDeLanzador } from './utils/nivel-lanzador-personaje';
+import { aumentoSubeTabla, calcularNivelesLanzadorPersonaje, nivelesDeOtrasClasesAlNivelDeLanzador } from './utils/nivel-lanzador-personaje';
 import { UserSettingsService } from './user-settings.service';
 import { NuevoPersonajeGeneradorConfig } from '../interfaces/user-settings';
 import {
@@ -10345,6 +10345,9 @@ export class NuevoPersonajeService {
                 errores.push(`No se pudo resolver la clase objetivo del aumento de lanzador #${toNumber(seleccion?.indice)} para validar contrato de conjuros.`);
                 return;
             }
+            // El que solo sube el nivel de lanzador (el maestro del saber épico) no le da una fila nueva de su tabla.
+            if (!this.aumentoLanzadorSubeTabla(claseAplicada, nivelAplicado, seleccion))
+                return;
 
             const nivelPrevio = this.getNivelLanzadorEfectivoClase(objetivo.Nombre);
             const nivelActual = nivelPrevio + 1;
@@ -10418,6 +10421,12 @@ export class NuevoPersonajeService {
             if (!this.tieneLanzamientoPropio(objetivo))
                 return;
 
+            // El que solo sube el nivel de lanzador (`Sube_tabla` false: el maestro del saber épico, SRD 3.5 épico) se
+            // guarda, pero no sube la fila de la tabla de la clase objetivo: ni conjuros al día ni conocidos nuevos.
+            if (!this.aumentoLanzadorSubeTabla(claseAplicada, nivelAplicado, seleccion)) {
+                this.registrarSeleccionProgresionLanzador(claseAplicada, nivelAplicado, seleccion, objetivo);
+                return;
+            }
             const nivelPrevio = this.getNivelLanzadorEfectivoClase(objetivo.Nombre);
             const nivelActual = nivelPrevio + 1;
             this.incrementarBonusNivelLanzadorClase(objetivo.Nombre, 1);
@@ -11222,6 +11231,15 @@ export class NuevoPersonajeService {
         if (tipos.length === 1)
             return tipos[0];
         return 'mixto';
+    }
+
+    /** Si el aumento de lanzador `seleccion` del nivel `nivelAplicado` de `claseAplicada` sube la fila de la tabla. */
+    private aumentoLanzadorSubeTabla(claseAplicada: Clase, nivelAplicado: number, seleccion: ClaseAumentoLanzadorSeleccion): boolean {
+        return aumentoSubeTabla(this.catalogoClases, {
+            idClaseAplicada: toInt(claseAplicada?.Id),
+            nivelClaseAplicado: toInt(nivelAplicado),
+            indiceAumento: toInt(seleccion?.indice),
+        });
     }
 
     private getNivelLanzadorEfectivoClase(nombreClase: string): number {
@@ -13667,7 +13685,8 @@ export class NuevoPersonajeService {
         this.progresionLanzadorSelecciones.forEach((seleccion) => {
             const objetivo = this.catalogoClases.find((c) => toInt(c?.Id) === toInt(seleccion.idClaseObjetivo));
             const aplicada = this.catalogoClases.find((c) => toInt(c?.Id) === toInt(seleccion.idClaseAplicada));
-            if (objetivo && !(aplicada && exSinMagia.has(normalizarTexto(aplicada.Nombre))))
+            if (objetivo && !(aplicada && exSinMagia.has(normalizarTexto(aplicada.Nombre)))
+                && aumentoSubeTabla(this.catalogoClases, seleccion))
                 this.incrementarBonusNivelLanzadorClase(objetivo.Nombre, 1);
         });
 

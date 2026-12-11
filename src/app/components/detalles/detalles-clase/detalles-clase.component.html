@@ -192,14 +192,16 @@
         </table>
     </app-ficha-bloque>
 
-    <!-- Sus niveles épicos (reglas épicas, tanda 3): la dote adicional épica y las aptitudes; la magia, la de su último nivel. -->
-    <app-ficha-bloque titulo="Niveles épicos" *ngIf="filasEpicas.length > 0 && (mostrarDoteEpica || mostrarEspecialesEpicos)">
+    <!-- Sus niveles épicos (reglas épicas, tandas 3 y 5a): la dote adicional épica, las aptitudes y los aumentos de clase
+         lanzadora; la magia propia, la de su último nivel. -->
+    <app-ficha-bloque titulo="Niveles épicos" *ngIf="filasEpicas.length > 0 && (mostrarDoteEpica || mostrarEspecialesEpicos || mostrarAumentosEpicos)">
         <table class="ficha-tabla">
             <thead>
                 <tr>
                     <th scope="col">Nivel</th>
                     <th scope="col" class="ficha-num" *ngIf="mostrarDoteEpica">Dote adicional épica</th>
                     <th scope="col" *ngIf="mostrarEspecialesEpicos">Especiales</th>
+                    <th scope="col" *ngIf="mostrarAumentosEpicos">Aumentos de clase lanzadora</th>
                 </tr>
             </thead>
             <tbody>
@@ -211,6 +213,7 @@
                     <td *ngIf="mostrarEspecialesEpicos">
                         <ng-container *ngTemplateOutlet="especialesDeFila; context: { $implicit: fila.especiales }"></ng-container>
                     </td>
+                    <td *ngIf="mostrarAumentosEpicos">{{fila.aumentos}}</td>
                 </tr>
             </tbody>
         </table>
