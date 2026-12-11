@@ -21,7 +21,7 @@ import { fichaDeLaMutacion, loQuePierdeEnSuHueco } from './utils/adquirir-raza-m
 import { fichaDeLaCorreccion } from './utils/correccion-ficha';
 import { fichaDeLaConversion } from './utils/conversion-muerto-viviente';
 import { idExtraHabilidadParaGuardar } from './utils/habilidad-extra-visible';
-import { fichaSinElNivel, quitarElNivelDelMotor, sinLoQueDabanLasDotes } from './utils/perder-nivel';
+import { fichaSinElNivel, perdidaDelNivel, quitarElNivelDelMotor, sinLoQueDabanLasDotes } from './utils/perder-nivel';
 import { filasDeLasMascotas, perdidaConSusMascotas, sinLoQueYaNoDaLaMascota } from './utils/mascota-al-dia';
 import { MotorDesdeFichaService } from './motor-desde-ficha.service';
 import { construirCatalogoCompanerosDesdeMonstruos, claveCompanero } from './utils/companero-reglas';
@@ -2733,5 +2733,65 @@ describe('El personaje épico en el motor (reglas épicas, tanda 1: Guía del DM
         (svc as any).razaSeleccionada = { ...(svc as any).razaSeleccionada, Dotes_epicas_sin_nivel_epico: true };
         expect(candidato(hueco(1)).evaluacion.razones).not.toContain(MOTIVO_DOTE_EPICA);
         expect(candidato(hueco(1, 'companero')).evaluacion.razones).toContain(MOTIVO_DOTE_EPICA);
+    });
+});
+
+describe('Los PG que dan las dotes en los cambios de la ficha (reglas épicas, tanda 2): como en la creación, sin contarlos dos veces', () => {
+    const HUMANO = crearRaza('Humano');
+    const DUREZA = { ...dote(80, 'Dureza'), Modificadores: { Pg_a: 3 } };
+    const MEJORADA = { ...dote(81, 'Dureza mejorada'), Modificadores: { Pg_a_n: 1 } };
+    const CHAKRA = { ...dote(82, 'Chakra del corazón abierto'), Modificadores: { Pg_por_dg_divisor: 2 } };
+    const CATALOGO = [...DOTES, DUREZA, MEJORADA, CHAKRA];
+    const cuerpo = (motor: NuevoPersonajeService) => new PersonajeService({ currentUser: null } as any, {} as any).construirPayloadCreacionDesdePersonaje(
+        { ...motor.PersonajeCreacion, Nombre: 'Tordek', Campana: 'Sin campaña' } as Personaje, { idAlineamiento: 1, idGenero: 1, idDeidad: 0 } as any);
+    const conDotes = (...ids: number[]) => ({ colecciones: { dotes: ids.map((idDote) => ({ idDote })) } }) as any;
+
+    it('la diferencia: las dotes nuevas con todos sus DG, las de antes por los DG que gana o pierde y las que se van', () => {
+        const svc = catalogos(new NuevoPersonajeService());
+        svc.setCatalogoDotes(CATALOGO);
+        // Chakra del corazón abierto al llegar al DG 21: ⌊21 ÷ 2⌋, retroactivo.
+        expect(svc.cambioDePgPorLasDotes(conDotes(), 20, conDotes(82), 21)).toBe(10);
+        // Con un DG más: +1 de Dureza mejorada y el divisor, que solo sube en los DG pares.
+        expect(svc.cambioDePgPorLasDotes(conDotes(81, 82), 21, conDotes(81, 82), 22)).toBe(2);
+        expect(svc.cambioDePgPorLasDotes(conDotes(81, 82), 22, conDotes(81, 82), 23)).toBe(1);
+        // Dureza nueva con el DG nuevo: +3 y +1 de la mejorada.
+        expect(svc.cambioDePgPorLasDotes(conDotes(81), 3, conDotes(80, 81), 4)).toBe(4);
+        // Perder un DG y la Dureza que vino con él.
+        expect(svc.cambioDePgPorLasDotes(conDotes(80, 81), 4, conDotes(81), 3)).toBe(-4);
+        // Sin ningún DG antes (la vuelta a la vida con un 1.er nivel nuevo): todo lo que dan con uno.
+        expect(svc.cambioDePgPorLasDotes(null, 0, conDotes(80, 81), 1)).toBe(4);
+        // Sin dotes de PG, nada.
+        expect(svc.cambioDePgPorLasDotes(conDotes(50), 3, conDotes(50, 51), 4)).toBe(0);
+    });
+
+    it('la subida: la dote del nivel 3 con todos sus DG y la que ya tenía por el DG nuevo, del cuerpo del motor', () => {
+        const svc = crear(HUMANO, {});
+        svc.setCatalogoDotes(CATALOGO);
+        aplicarNivel(svc, GUERRERO, 'Fuerza', undefined, { dotes: [MEJORADA, ...DOTES] });
+        aplicarNivel(svc, GUERRERO, 'Fuerza', undefined, { dotes: DOTES });
+        const motor = subir(guardar(svc), HUMANO, CLASES, CATALOGO);
+        const antes = cuerpo(motor);
+        aplicarNivel(motor, GUERRERO, 'Fuerza', undefined, { dotes: [DUREZA] });
+        expect(cuerpo(motor).colecciones?.dotes?.map((d) => d.idDote)).toContain(80);
+        expect(motor.cambioDePgPorLasDotes(antes, 2, cuerpo(motor), 3)).toBe(3 + 1);
+    });
+
+    it('perder un nivel: las dotes que quedan pierden lo que daban por ese DG (Dureza mejorada, -1)', () => {
+        const svc = crear(HUMANO, {});
+        svc.setCatalogoDotes(CATALOGO);
+        aplicarNivel(svc, GUERRERO, 'Fuerza', undefined, { dotes: [MEJORADA, ...DOTES] });
+        aplicarNivel(svc, GUERRERO, 'Fuerza', undefined, { dotes: DOTES });
+        const g = guardar(svc);
+        const motor = subir(g, HUMANO, CLASES, CATALOGO);
+        const loQueDaban = (m: NuevoPersonajeService, entrada: PersonajeCreateRequestDto, dotes: Array<{ idDote: number; idExtra: number; }>, dgs: number) =>
+            MotorDesdeFichaService.prototype.loQueDabanLasDotes.call({ cuerpoDelMotor: (x: NuevoPersonajeService) => cuerpo(x) } as any, m, entrada, dotes, dgs);
+        const conDadoGuardado = fichaSinElNivel({ entrada: g.entrada, indice: 1, clase: GUERRERO, caras: motor.carasDadoGolpeDeClase(GUERRERO, 2), dgsAntes: 2 });
+        const sinLasDotes = sinLoQueDabanLasDotes(conDadoGuardado, loQueDaban(motor, g.entrada, conDadoGuardado.quitado.dotes, 1));
+
+        const { resultado } = perdidaDelNivel(motor, { loQueDabanLasDotes: loQueDaban } as any,
+            { entrada: g.entrada, indice: 1, dgs: 2, incremento: null, dote: null });
+
+        expect(resultado.pg.despues).toBe(sinLasDotes.pg.despues - 1);
+        expect(resultado.ficha.personaje.puntosGolpe).toBe(toInt(sinLasDotes.ficha.personaje.puntosGolpe) - 1);
     });
 });

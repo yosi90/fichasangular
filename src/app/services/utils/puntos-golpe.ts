@@ -103,6 +103,17 @@ export function pgPorDivisoresDeDg(divisores: readonly number[] | null | undefin
     return (divisores ?? []).reduce((suma, divisor) => toInt(divisor) >= 1 ? suma + Math.floor(total / toInt(divisor)) : suma, 0);
 }
 
+/**
+ * Los PG que dan unas dotes (sus `Modificadores`) con `dgs` DG: `Pg_a` (Dureza, +3), `Pg_a_n` por cada DG y
+ * ⌊DG ÷ `Pg_por_dg_divisor`⌋, cada una. Es lo que suma la creación (`calcularPuntosGolpe`); los cambios de la ficha que
+ * ganan o pierden DG o dotes suman la diferencia (`NuevoPersonajeService.cambioDePgPorLasDotes`).
+ */
+export function pgDeLasDotes(modificadores: ReadonlyArray<Record<string, unknown> | null | undefined>, dgs: number): number {
+    const total = Math.max(0, toInt(dgs));
+    return modificadores.reduce<number>((suma, mods) => suma + toInt(mods?.['Pg_a']) + toInt(mods?.['Pg_a_n']) * total
+        + pgPorDivisoresDeDg([toInt(mods?.['Pg_por_dg_divisor'])], total), 0);
+}
+
 export function calcularPuntosGolpe(entrada: EntradaPuntosGolpe): ResultadoPuntosGolpe {
     const conPersonaje = toInt(entrada.modConstitucion);
     const bonoPorDg = toInt(entrada.bonoPorDg);

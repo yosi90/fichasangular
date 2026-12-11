@@ -179,7 +179,7 @@ import { epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorCl
 import {
     ClaseParaPenalizacion, ClasePredilecta, clasePredilectaDeRaza, noPenalizaMulticlase, PenalizacionExperiencia, penalizacionExperiencia,
 } from './utils/penalizacion-experiencia';
-import { calcularPuntosGolpe, carasDado, dadoTrasPasos, DadoDeGolpe, GrupoDadosGolpe, pgPorDivisoresDeDg } from './utils/puntos-golpe';
+import { calcularPuntosGolpe, carasDado, dadoTrasPasos, DadoDeGolpe, GrupoDadosGolpe, pgDeLasDotes } from './utils/puntos-golpe';
 import {
     apuntarEleccion, construirNivelesCreacion, esLaEleccion, etiquetaDelNivel, nivelDelOrden, nivelesDeClaseHasta, ORIGEN_DOTE_ADICIONAL_DE_RAZA, ORIGEN_DOTE_POR_NIVEL, ORIGEN_IDIOMAS_INICIALES,
     origenDeNivelDeClase, origenDotePorNivelDePersonaje, ponerNivelDeSustitucion, RefNivelTomado,
@@ -13555,15 +13555,24 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Los PG que dan esas dotes (`Modificadores.Pg_a`, Dureza +3, y `Pg_a_n`, +N por DG) con `dgs` DG, del catálogo: lo
-     * que se va con ellas al perder el nivel en que se eligieron.
+     * Los PG que dan esas dotes (`Modificadores.Pg_a`, Dureza +3; `Pg_a_n`, +N por DG; y ⌊DG ÷ `Pg_por_dg_divisor`⌋) con
+     * `dgs` DG, del catálogo (`pgDeLasDotes`): lo que se va con ellas al perder el nivel en que se eligieron.
      */
     pgQueDanLasDotes(dotes: ReadonlyArray<{ idDote: number; }>, dgs: number): number {
-        return dotes.reduce((suma, d) => {
-            const mods = this.doteDelCatalogo(toInt(d.idDote))?.Modificadores as Record<string, unknown> | undefined;
-            return suma + toInt(mods?.['Pg_a']) + toInt(mods?.['Pg_a_n']) * Math.max(0, toInt(dgs))
-                + pgPorDivisoresDeDg([toInt(mods?.['Pg_por_dg_divisor'])], dgs);
-        }, 0);
+        return pgDeLasDotes(dotes.map((d) => this.doteDelCatalogo(toInt(d.idDote))?.Modificadores as Record<string, unknown> | undefined), dgs);
+    }
+
+    /**
+     * Lo que cambian los PG que dan las dotes de un cuerpo del alta (`colecciones.dotes`) con `dgsAntes` DG a otro con
+     * `dgsDespues`: las dotes nuevas (con todos sus DG: `Pg_a_n` y el divisor son retroactivos), las que se van y, con los
+     * DG que gana o pierde, lo que dan por DG las que ya tenía. Lo suman los cambios de la ficha a los PG de sus dados (la
+     * subida, la plantilla, la raza mutada, el nivel de dragón, los DG raciales y la vuelta a la vida), que no los cuentan.
+     */
+    cambioDePgPorLasDotes(antes: Pick<PersonajeCreateRequestDto, 'colecciones'> | null | undefined, dgsAntes: number,
+        despues: Pick<PersonajeCreateRequestDto, 'colecciones'> | null | undefined, dgsDespues: number): number {
+        const dotes = (cuerpo: Pick<PersonajeCreateRequestDto, 'colecciones'> | null | undefined) =>
+            (cuerpo?.colecciones?.dotes ?? []).map((d) => ({ idDote: toInt(d?.idDote) }));
+        return this.pgQueDanLasDotes(dotes(despues), dgsDespues) - this.pgQueDanLasDotes(dotes(antes), dgsAntes);
     }
 
     /**

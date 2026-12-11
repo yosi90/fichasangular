@@ -717,7 +717,16 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
      */
     private calcularPg(): void {
         const tirada = !this.daDg ? null : this.primerDg ? this.carasDg : this.tiradaElegida;
-        this.pg = pgDeLaConversion(this.perdida?.ficha ?? this.entrada!, this.dgs - (this.perdida ? 1 : 0), this.daDg ? tirada ?? 0 : null);
+        const dgsTrasPerder = this.dgs - (this.perdida ? 1 : 0);
+        const pg = pgDeLaConversion(this.perdida?.ficha ?? this.entrada!, dgsTrasPerder, this.daDg ? tirada ?? 0 : null);
+        // Lo que dan las dotes con el DG de la clase de monstruo (las que se van con el nivel perdido ya las quita la pérdida).
+        this.pg = this.conLoDeLasDotes(pg, this.antesConversion, dgsTrasPerder, dgsTrasPerder + (this.daDg ? 1 : 0));
+    }
+
+    /** Los PG con lo que cambian las dotes del cuerpo `antes` al del motor ahora (`cambioDePgPorLasDotes`). */
+    private conLoDeLasDotes<T extends { total: number; }>(pg: T, antes: PersonajeCreateRequestDto | null, dgsAntes: number, dgsDespues: number): T {
+        const deLasDotes = antes ? this.svc.cambioDePgPorLasDotes(antes, dgsAntes, this.motor.cuerpoDelMotor(this.svc, this.entrada!), dgsDespues) : 0;
+        return deLasDotes ? { ...pg, total: Math.max(1, pg.total + deLasDotes) } : pg;
     }
 
     cerrarRangos(): void {
@@ -864,7 +873,8 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
             this.sinPrerrequisitos = this.svc.dotesSinSusPrerrequisitos().filter((d) => !this.claveRotasAntes.has(claveDoteDeLaFicha(d)))
                 .map(({ idDote, idExtra, origen, nombre }) => ({ idDote, idExtra, origen, nombre }));
         } else
-            this.pg = pgTrasCambioDeCon(this.entrada!, toInt(this.pj?.Nivel_personaje), modConstitucionQueCuenta(this.svc.PersonajeCreacion), null);
+            this.pg = this.conLoDeLasDotes(pgTrasCambioDeCon(this.entrada!, this.dgs, modConstitucionQueCuenta(this.svc.PersonajeCreacion), null),
+                this.antes, this.dgs, this.dgs);
         this.cambios = cambiosDeLaMutacion({
             antes: this.pjAntes!,
             despues: this.svc.PersonajeCreacion,

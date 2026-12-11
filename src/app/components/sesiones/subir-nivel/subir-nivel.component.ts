@@ -272,6 +272,8 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     /** Las clases que puede subir si los rangos van a una habilidad que solo es de clase para alguna de ellas. */
     private clasesDelReciclaje: number[] | null = null;
     private antes: PersonajeCreateRequestDto | null = null;
+    /** El cuerpo del motor recién hidratado (antes del reciclaje y del nivel): la base de los PG que dan las dotes. */
+    private cuerpoAlEmpezar: PersonajeCreateRequestDto | null = null;
     /** La cuenta con la que se abrió: lo que llega después de cerrarla o de cambiar de cuenta se descarta. */
     private readonly cuenta: MismaCuenta;
     private readonly selectores = new HuecoDeSelectores(() => this.modalHost);
@@ -375,6 +377,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         await this.motor.hidratar(this.svc, this.pj!, this.entrada!, this.nivelesPerdidos);
         this.svc.setPermiteNivelesSustitucion(this.permiteNivelesSustitucion);
         this.antes = this.cuerpoDelMotor();
+        this.cuerpoAlEmpezar = this.antes;
         this.recalcularClases();
         await this.prepararReciclaje();
     }
@@ -1256,11 +1259,17 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     }
 
     private calcularPg(): void {
-        const pg = pgTrasCambioDeCon(this.entrada!, toInt(this.pj?.Nivel_personaje),
+        const dgsAntes = toInt(this.pj?.Nivel_personaje);
+        const pg = pgTrasCambioDeCon(this.entrada!, dgsAntes,
             toInt(this.svc.PersonajeCreacion.ModConstitucion), this.daDg ? this.tiradaElegida : null);
         // El nivel reciclado cambia sus PG sin volver a tirar (MJ II, pág. 197): lo mismo que guarda la API.
         const delReciclaje = this.plan?.tipo === 'nivel_sustitucion' ? this.plan.analisis.pg.delta : 0;
-        this.pg = delReciclaje ? { ...pg, total: Math.max(1, pg.total + delReciclaje) } : pg;
+        // Lo que dan las dotes: las nuevas (y las recicladas) con todos sus DG, y las de antes por el DG nuevo.
+        const deLasDotes = this.cuerpoAlEmpezar
+            ? this.svc.cambioDePgPorLasDotes(this.cuerpoAlEmpezar, dgsAntes, this.cuerpoDelMotor(), dgsAntes + (this.daDg ? 1 : 0))
+            : 0;
+        const suma = delReciclaje + deLasDotes;
+        this.pg = suma ? { ...pg, total: Math.max(1, pg.total + suma) } : pg;
     }
 
     get puedeSeguirPg(): boolean {

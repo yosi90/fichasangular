@@ -1049,9 +1049,12 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
         const svc = this.svc;
         const elecciones = svc.getEleccionesDelNivelEnCurso();
         const pg = pgDelPrimerNivel(this.carasNueva, toInt(b.fichaVuelta.caracteristicas?.constitucion?.valor));
+        const despues = this.motor.cuerpoDelMotor(svc, this.entrada);
+        // Sin ningún DG antes: lo que dan todas sus dotes con su único DG (Dureza, `Pg_a_n`).
+        const conLasDotes = Math.max(1, pg.total + svc.cambioDePgPorLasDotes(null, 0, despues, 1));
         const conElNivel = fichaDeLaSubida({
-            entrada: b.fichaVuelta, antes: b.cuerpo, despues: this.motor.cuerpoDelMotor(svc, this.entrada), idClase: toInt(clase.Id),
-            nivel: { idClase: toInt(clase.Id), nivelClase: 1, elecciones: [...b.delPrimerNivel, ...elecciones] }, puntosGolpe: pg.total,
+            entrada: b.fichaVuelta, antes: b.cuerpo, despues, idClase: toInt(clase.Id),
+            nivel: { idClase: toInt(clase.Id), nivelClase: 1, elecciones: [...b.delPrimerNivel, ...elecciones] }, puntosGolpe: conLasDotes,
         });
         const { marcar, desmarcar } = this.dotesVueltasAEvaluar(b.rotasAntes);
         this.ficha = marcarDotesSinPrerrequisitos(conElNivel, marcar, desmarcar);
@@ -1070,7 +1073,7 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
             ...this.loComunDelResumen(b, this.ficha, marcar, desmarcar),
             nivelDeMas: null,
             px: { antes: px, enMedio: pxs.enMedio, despues: pxs.despues },
-            pg: { antes: toInt(this.entrada.personaje.puntosGolpe), despues: pg.total, exacto: true },
+            pg: { antes: toInt(this.entrada.personaje.puntosGolpe), despues: conLasDotes, exacto: true },
             nivelNuevo: {
                 clase: `${clase.Nombre ?? ''}`, caras: this.carasNueva,
                 filas: cambiosDeLaSubida({

@@ -366,9 +366,10 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
         if (!this.entrada || !this.elegida)
             return;
         const clase = (id: number) => this.svc.claseDelCatalogo(id);
-        this.pg = puntosGolpeTrasPlantilla({
+        const dgsAntes = toInt(this.pj?.Nivel_personaje);
+        const pg = puntosGolpeTrasPlantilla({
             entrada: this.entrada,
-            dgsAntes: toInt(this.pj?.Nivel_personaje),
+            dgsAntes,
             modConAntes: this.modConAntes,
             modConDespues: modConstitucionQueCuenta(this.svc.PersonajeCreacion),
             carasClaseAntes: (id) => this.carasClaseAntes.get(id) ?? this.svc.carasDadoGolpeDeClase(clase(id)),
@@ -378,6 +379,10 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
             tiradasNuevas: tiradaElegidaDe(this.tiradas),
             modConNuevos: this.modConNuevos(),
         });
+        // Lo que dan las dotes: las nuevas con todos sus DG, y las de antes por sus DG nuevos.
+        const deLasDotes = this.antes ? this.svc.cambioDePgPorLasDotes(this.antes, dgsAntes,
+            this.motor.cuerpoDelMotor(this.svc, this.entrada), dgsAntes + this.dgsNuevos) : 0;
+        this.pg = deLasDotes ? { ...pg, total: Math.max(1, pg.total + deLasDotes) } : pg;
     }
 
     // Habilidades (la tabla es `app-reparto-rangos`, la de la subida)

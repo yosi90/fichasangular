@@ -577,7 +577,15 @@ export function perdidaDelNivel(svc: NuevoPersonajeService, motor: MotorDesdeFic
         entrada, indice, clase, caras: svc.carasDadoGolpeDeClase(clase, toInt(nivel.nivelClase)), dgsAntes: dgs,
         incrementoSinRegistro: datos.incremento, doteSinRegistro: datos.dote,
     });
-    const resultado = sinLoQueDabanLasDotes(sinElNivel, motor.loQueDabanLasDotes(svc, entrada, sinElNivel.quitado.dotes, dgs - 1));
+    // Lo que daban por DG todas sus dotes con el DG que se va (`Pg_a_n` y el divisor); las que se van con el nivel, además,
+    // lo que les quedaba con los DG de después (`loQueDabanLasDotes`).
+    const porElDg = svc.cambioDePgPorLasDotes(entrada, dgs, entrada, dgs - 1);
+    const sinElDgDeLasDotes: ResultadoPerdida = porElDg === 0 ? sinElNivel : {
+        ...sinElNivel,
+        ficha: { ...sinElNivel.ficha, personaje: { ...sinElNivel.ficha.personaje, puntosGolpe: Math.max(0, toInt(sinElNivel.ficha.personaje.puntosGolpe) + porElDg) } },
+        pg: { ...sinElNivel.pg, despues: Math.max(0, toInt(sinElNivel.pg.despues) + porElDg) },
+    };
+    const resultado = sinLoQueDabanLasDotes(sinElDgDeLasDotes, motor.loQueDabanLasDotes(svc, entrada, sinElNivel.quitado.dotes, dgs - 1));
     const nombreClase = clase?.Nombre ?? `Clase ${nivel.idClase}`;
     return {
         resultado, nivel,

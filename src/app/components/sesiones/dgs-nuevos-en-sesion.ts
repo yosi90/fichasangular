@@ -146,8 +146,11 @@ export abstract class DgsNuevosEnSesion<P extends string> implements OnInit, OnD
             this.svc.iniciarSesionLanzamientoRacial('clases');
             if (!this.svc.getConjurosSesionActual().activa)
                 await this.saltar(paso);
-        } else if (paso === 'resumen')
+        } else if (paso === 'resumen') {
+            // Con las dotes ya elegidas: sus PG.
+            this.calcularPg();
             this.prepararResumen();
+        }
     }
 
     /** Un paso que al final no tiene nada que elegir: se quita y se sigue con el de después. */
@@ -174,16 +177,20 @@ export abstract class DgsNuevosEnSesion<P extends string> implements OnInit, OnD
 
     /**
      * Sus PG: los de antes (con la Constitución nueva en todos sus DG, que es retroactiva) y los de sus DG nuevos (cada uno
-     * con su tirada y su Constitución, al menos 1), como la plantilla adquirida, y `pgAdicionales`.
+     * con su tirada y su Constitución, al menos 1), como la plantilla adquirida, `pgAdicionales` y lo que dan las dotes
+     * (`cambioDePgPorLasDotes`).
      */
     protected calcularPg(): void {
         if (!this.entrada)
             return;
+        const dgsAntes = toInt(this.pj?.Nivel_personaje);
         const pg = pgDeLosDgsNuevos(this.svc, {
-            entrada: this.entrada, dgsAntes: toInt(this.pj?.Nivel_personaje), modConAntes: this.modConAntes,
+            entrada: this.entrada, dgsAntes, modConAntes: this.modConAntes,
             carasRacialAntes: this.carasRacialAntes, tiradas: this.tiradasElegidas,
         });
-        const adicionales = this.pgAdicionales;
+        // Lo que dan las dotes: las nuevas con todos sus DG, y las de antes por sus DG nuevos.
+        const adicionales = this.pgAdicionales + (this.antes ? this.svc.cambioDePgPorLasDotes(this.antes, dgsAntes,
+            this.motor.cuerpoDelMotor(this.svc, this.entrada), dgsAntes + this.dgsNuevos) : 0);
         this.pg = adicionales ? { ...pg, total: Math.max(1, pg.total + adicionales) } : pg;
     }
 
