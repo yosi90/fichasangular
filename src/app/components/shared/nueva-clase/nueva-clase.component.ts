@@ -1943,8 +1943,13 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         };
     }
 
+    /** Los niveles de su tabla, sin los épicos: `Nivel_max_claseo`, al menos 1 (20 si no es un número). */
+    private nivelesDeLaTabla(clase: Clase): number {
+        return Math.max(1, this.entero(clase.Nivel_max_claseo, 20));
+    }
+
     private hidratarNiveles(clase: Clase): ClaseNivelEditor[] {
-        const max = Math.max(1, this.entero(clase.Nivel_max_claseo, 20));
+        const max = this.nivelesDeLaTabla(clase);
         const byNivel = new Map((clase.Desglose_niveles ?? []).map((item) => [this.entero(item.Nivel), item]));
         return Array.from({ length: max }, (_, index) => {
             const nivel = index + 1;
@@ -1970,7 +1975,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
      * reglas épicas, tanda 3) no se editan aquí: las conserva la API.
      */
     private hidratarRelaciones(clase: Clase): ClaseRelacionNivelRow[] {
-        const max = Math.max(1, this.entero(clase.Nivel_max_claseo, 20));
+        const max = this.nivelesDeLaTabla(clase);
         return (clase.Desglose_niveles ?? []).filter((nivel) => this.entero(nivel.Nivel) <= max).flatMap((nivel) => [
             ...(nivel.Dotes ?? []).map((item: any) => this.relacionDesdeNivel('dote', nivel.Nivel, item)),
             ...(nivel.Especiales ?? []).map((item: any) => this.relacionDesdeNivel('especial', nivel.Nivel, item)),

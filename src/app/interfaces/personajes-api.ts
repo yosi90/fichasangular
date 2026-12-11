@@ -3,6 +3,7 @@ import { Comodin } from './comodin';
 import { FormacionIncarnumDto } from './incarnum';
 import type { OrigenTruco } from './monstruo';
 import type { DecisionHomebrew } from '../services/utils/personaje-oficialidad';
+import type { HuecoDote } from '../services/utils/progresion-epica';
 import type { ReglaIgnorada } from '../services/utils/reglas-ignoradas';
 
 export interface PersonajeContextoIdsDto {
@@ -245,7 +246,7 @@ export interface PersonajeCreateNivelEleccionDto {
      * `adicional` (de una aptitud o de un rasgo), `epica` (la dote adicional épica de la clase de ese nivel) o `raza`. Sin
      * él, no se sabe (las fichas de antes) o se otorga sin elegirla.
      */
-    hueco?: 'nivel' | 'adicional' | 'epica' | 'raza' | null;
+    hueco?: HuecoDote | null;
 }
 
 /** Un nivel de clase en el orden en que se tomó (`niveles[]` de `POST /personajes/add`). */
