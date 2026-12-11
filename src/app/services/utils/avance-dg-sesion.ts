@@ -4,6 +4,7 @@ import {
     CambioPlantilla, filasDeCaracteristicas, filasDePgYCombate, filasDeRasgosRaciales, nombresDeDotes, nombresNuevos, PgPlantilla,
 } from './adquirir-plantilla';
 import { textoDadosRaciales } from './avance-dg';
+import { textoConSigno } from './equipo-texto';
 import { FilaAvanceDg, filasDelAvanceDg } from './avance-dg-comparacion';
 import { CARACTERISTICAS } from 'src/app/interfaces/caracteristica';
 import { NOMBRES_CARACTERISTICAS } from './caracteristicas';
@@ -142,7 +143,7 @@ export function cambiosDelAvanceDg(e: EntradaCambiosAvanceDg): CambioPlantilla[]
         const tamano = clave ? porTamano(clave) : 0;
         const resto = toInt(fila.ahora) - toInt(fila.antes) - tamano;
         const partes = [
-            tamano ? `${tamano > 0 ? '+' : '−'}${Math.abs(tamano)} por el tamaño` : '',
+            tamano ? `${textoConSigno(tamano, '−')} por el tamaño` : '',
             resto > 0 ? `+${resto} por el incremento` : '',
         ].filter(Boolean);
         return { ...fila, porque: partes.length ? partes.join(' y ') : porque };
@@ -151,7 +152,7 @@ export function cambiosDelAvanceDg(e: EntradaCambiosAvanceDg): CambioPlantilla[]
     const pgYCombate = filasDePgYCombate(e.antes, e.despues, e.pg, e.tiradas, porque);
     if (e.pgPorTamano)
         pgYCombate.filter((f) => f.que === 'Puntos de golpe')
-            .forEach((f) => f.porque = `${f.porque}; ${e.pgPorTamano > 0 ? '+' : '−'}${Math.abs(e.pgPorTamano)} de su tipo por el tamaño`);
+            .forEach((f) => f.porque = `${f.porque}; ${textoConSigno(e.pgPorTamano, '−')} de su tipo por el tamaño`);
     filas.push(...pgYCombate);
     deLaComparacion('Salvaciones base', porque);
     deLaComparacion('Espacio / alcance', 'Por el tamaño');
