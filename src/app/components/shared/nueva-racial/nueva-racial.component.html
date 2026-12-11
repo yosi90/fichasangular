@@ -46,6 +46,12 @@
                             <mat-hint>{{textoCd}}</mat-hint>
                         </mat-form-field>
 
+                        <mat-form-field appearance="fill" *ngIf="muestraCdBonificador">
+                            <mat-label>Bonificador de la CD</mat-label>
+                            <input matInput type="number" step="1" min="-20" max="20" formControlName="cd_bonificador">
+                            <mat-error *ngIf="form.controls.cd_bonificador.invalid">Un entero entre -20 y 20.</mat-error>
+                        </mat-form-field>
+
                         <div class="estado-row racial-status-row insercion-campos__doble" *ngIf="muestraCdDgTotales">
                             <mat-chip-listbox class="boolean-chips" aria-label="Qué DG cuenta la CD">
                                 <mat-chip-option [selected]="form.controls.cd_dg_totales.value === true" (click)="toggleCdDgTotales()">

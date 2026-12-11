@@ -8,6 +8,12 @@ describe('racial-mapper', () => {
         expect(normalizeRacial({ Id: 2, Nombre: 'Visión en la oscuridad' }).Habilidades_sin_entrenar).toEqual([]);
     });
 
+    it('el bonificador de la CD (caché `razas` 42, API 1.34.0); sin el dato, 0', () => {
+        expect(normalizeRacial({ Id: 1, Nombre: 'Veneno (diablillo)', Caracteristica_cd: { Id: 3, Nombre: 'Constitución' }, Cd_bonificador: 2 })
+            .Cd_bonificador).toBe(2);
+        expect(normalizeRacial({ Id: 2, Nombre: 'Visión en la oscuridad' }).Cd_bonificador).toBe(0);
+    });
+
     it('B8 (5): el ataque especial de la raza, solo si es verdad', () => {
         expect(normalizeRacial({ Id: 1, Nombre: 'Aliento', Ataque_especial: true }).Ataque_especial).toBeTrue();
         expect(normalizeRacial({ Id: 2, Nombre: 'Visión en la oscuridad' }).Ataque_especial).toBeUndefined();

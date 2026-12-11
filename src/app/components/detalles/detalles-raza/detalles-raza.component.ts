@@ -49,7 +49,7 @@ import { abrirReferencia, NavegacionRolService } from 'src/app/services/navegaci
 import { abreviaturaCaracteristica, NOMBRES_CARACTERISTICAS, SIN_CARACTERISTICA } from 'src/app/services/utils/caracteristicas';
 import { textoVd } from 'src/app/services/utils/tipo-personaje';
 import { textoDeArmasNaturales } from 'src/app/services/utils/armas-naturales';
-import { frasesProgresionRacial } from 'src/app/services/utils/racial-progresion';
+import { frasesProgresionRacial, textoCdCorto } from 'src/app/services/utils/racial-progresion';
 import { frasesBonificadoresDeRasgo } from 'src/app/services/utils/habilidades-raciales';
 import {
     SOLO_PNJ,
@@ -618,7 +618,7 @@ export class DetallesRazaComponent {
             edad: ganancia.categoria.Categoria.Nombre,
             raciales: ganancia.raciales.map((racial) => ({
                 racial,
-                detalle: racial.Caracteristica_cd?.Nombre ? `CD por ${racial.Caracteristica_cd.Nombre}` : '',
+                detalle: textoCdCorto(racial),
             })),
             sortilegas: ganancia.sortilegas.map((sortilega) => ({
                 conjuro: sortilega.Conjuro,

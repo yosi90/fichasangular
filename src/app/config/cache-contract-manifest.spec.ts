@@ -48,8 +48,8 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
         expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'plantillas')?.schemaVersion).toBe(23);
     });
 
-    it('lleva las versiones de razas y monstruos (el moldeado racial y los crisoles), subtipos y chakras, las del backend', () => {
+    it('lleva las versiones de razas (el bonificador de la CD de sus raciales) y monstruos, subtipos y chakras, las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('razas'), version('monstruos'), version('subtipos'), version('chakras')]).toEqual([41, 26, 8, 3]);
+        expect([version('razas'), version('monstruos'), version('subtipos'), version('chakras')]).toEqual([42, 26, 8, 3]);
     });
 });

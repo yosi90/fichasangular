@@ -85,7 +85,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 38 con `Solo_pnj` y `Monstruo` (`{ Id, Nombre }`): la raza de PNJ de un monstruo (fase 5, tanda 3a).
     // 40 con el `Moldeado` de cada racial (el dragón de incarnum, el gigante totémico; API 1.30.0).
     // 41 con `Avance_dg` y `Pg_adicionales` (el avance por DG de un PNJ, fase 5, tanda 5b; API 1.33.0).
-    { key: "razas", label: "Razas", schemaVersion: 41 },
+    // 42 con `Cd_bonificador` en cada racial (el +2 racial del veneno del diablillo; API 1.34.0).
+    { key: "razas", label: "Razas", schemaVersion: 42 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 2 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).

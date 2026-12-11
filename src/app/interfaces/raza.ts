@@ -128,6 +128,8 @@ export interface RacialDeEdad {
     Valor: string | null;
     /** La característica de su CD (10 + ½ DG raciales + su modificador); `null` si no tiene. */
     Caracteristica_cd: Id_nombre | null;
+    /** Lo que se suma además a esa CD (el bonificador racial de su texto); 0 si no lleva. */
+    Cd_bonificador?: number;
 }
 
 /**

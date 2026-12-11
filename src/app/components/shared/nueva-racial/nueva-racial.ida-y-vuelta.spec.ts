@@ -134,6 +134,20 @@ describe('NuevaRacialComponent (progresión, bonificadores e ida y vuelta)', () 
         expect(component.muestraCdDgTotales).toBeFalse();
     });
 
+    it('carga el bonificador de la CD del racial, lo enseña en la frase y lo manda al guardar', () => {
+        const corazon = IDA_Y_VUELTA_RACIALES.find((caso) => caso.get.Cd_dg_totales === true)!;
+        editar({ ...corazon.get, Cd_bonificador: 2 });
+
+        expect(component.form.controls.cd_bonificador.value).toBe(2);
+        expect(component.muestraCdBonificador).toBeTrue();
+        expect(component.isDirty).toBeFalse();
+        expect(component.textoCd).toBe('La CD: 10 + ½ de todos sus DG + su modificador de Constitución + 2.');
+        expect((component as any).construirPayload().racial.cd_bonificador).toBe(2);
+
+        component.form.controls.cd_bonificador.setValue(1);
+        expect(component.isDirty).toBeTrue();
+    });
+
     it('al quitar el «cuenta como» que tenía, manda la lista vacía (la API lo quita)', () => {
         const sangre = IDA_Y_VUELTA_RACIALES.find((caso) => (caso.cuerpo.cuenta_como ?? []).length > 0)!;
         editar(sangre.get);

@@ -359,6 +359,7 @@ function categoriaEdad(raw: any): CategoriaEdadRaza {
             Nombre: toText(racial?.Nombre).trim(),
             Valor: toNullableText(racial?.Valor),
             Caracteristica_cd: idNombre(racial?.Caracteristica_cd, { filtro: 'conIdONombre' }),
+            Cd_bonificador: Math.trunc(toNumber(racial?.Cd_bonificador)),
         })).filter((racial) => racial.Nombre.length > 0),
         Sortilegas: toArray(raw?.Sortilegas).map((sortilega: any) => ({
             Conjuro: idNombre(sortilega?.Conjuro, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },

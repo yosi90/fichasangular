@@ -27,11 +27,13 @@ function pick(raw: any, ...keys: string[]): any {
  * característica de su CD, su cifra a esa edad, la categoría en la que se ganó y la CD ya calculada. Igual en la API, la
  * caché y la ficha; sin dato, cada campo es `null`.
  */
-export function camposEdadRacial(raw: any): Pick<RacialDetalle, 'Caracteristica_cd' | 'Cd_dg_totales' | 'Valor' | 'Categoria_edad' | 'Cd'> {
+export function camposEdadRacial(raw: any): Pick<RacialDetalle, 'Caracteristica_cd' | 'Cd_dg_totales' | 'Cd_bonificador' | 'Valor' | 'Categoria_edad' | 'Cd'> {
     return {
         Caracteristica_cd: idNombre(raw?.Caracteristica_cd, { filtro: 'conIdONombre' }),
         // Si la CD cuenta todos los DG del personaje (caché `razas` 29); sin el campo, no.
         Cd_dg_totales: toBoolean(raw?.Cd_dg_totales),
+        // Lo que se suma además a la CD (caché `razas` 42, API 1.34.0); sin el campo, 0.
+        Cd_bonificador: Math.trunc(toNumber(raw?.Cd_bonificador)),
         Valor: toNullableText(raw?.Valor),
         Categoria_edad: idNombre(raw?.Categoria_edad, { filtro: 'conIdONombre' }),
         Cd: toNumberOrNull(raw?.Cd),
