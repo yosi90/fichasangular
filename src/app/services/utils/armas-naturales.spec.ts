@@ -52,6 +52,9 @@ describe('armas naturales', () => {
         expect([toque.Modo, toque.Forma]).toEqual(['sustituye', 'todas']);
         expect(leerArmasNaturalesPlantilla([{ Id_arma_natural: 4, Arma_natural: 'Golpetazo', Cantidad: 1 }])[0].Modo).toBe('suma');
         expect(textoDeArmasNaturales(TROLL.Armas_naturales)).toBe('2 Garra, 1 Mordisco');
+        // Sin frase (o solo espacios), no deja una coma de más.
+        expect(textoDeArmasNaturales([{ ...arma('Garra', 2), Texto: ' 2 garras 1d4 ' }, { ...arma('Mordisco', 1), Texto: '  ' }]))
+            .toBe('2 garras 1d4');
     });
 
     it('el arma de una plantilla con su daño en cada tamaño lo lee y el formulario lo conserva al guardar', () => {

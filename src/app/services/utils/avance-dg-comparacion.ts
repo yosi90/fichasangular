@@ -2,6 +2,8 @@ import { textoPies } from 'src/app/components/detalles/ficha/criatura';
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { AvanceRaza, Raza } from 'src/app/interfaces/raza';
 import type { Tamano } from 'src/app/interfaces/tamaño';
+import { textoDeArmasNaturales } from 'src/app/services/utils/armas-naturales';
+import { textoDadosRaciales } from 'src/app/services/utils/avance-dg';
 import { NOMBRES_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { toInt } from 'src/app/services/utils/normalizacion';
@@ -24,12 +26,6 @@ export interface FilaAvanceDg {
 
 const SIN_DATO = '—';
 const conSigno = (valor: unknown): string => textoConSigno(toInt(valor), '−');
-
-/** «4d8»: los DG raciales con su dado. */
-function textoDadosRaza(raza: Raza): string {
-    const cantidad = toInt(raza.Dgs_adicionales?.Cantidad);
-    return cantidad > 0 ? `${cantidad}${`${raza.Dgs_adicionales?.Dado ?? ''}`.trim().toLowerCase()}` : '';
-}
 
 /** «mod. −1, presa +4, Esconderse −4», solo si el tamaño cambia alguno de los tres; si no (Mediano), nada. */
 function detalleTamano(tamano: Tamano | null | undefined): string | null {
@@ -59,7 +55,7 @@ export function filasDelAvanceDg(base: Raza, avanzada: Raza): FilaAvanceDg[] {
     });
     const dg = (raza: Raza) => raza.Dgs_adicionales;
     return [
-        fila('Dados de golpe', textoDadosRaza),
+        fila('Dados de golpe', (raza) => textoDadosRaciales(raza.Dgs_adicionales)),
         fila('Tamaño', (raza) => `${raza.Tamano?.Nombre ?? ''}`.trim(), (raza) => detalleTamano(raza.Tamano)),
         fila('Valor de desafío', (raza) => (raza.Vd === null || raza.Vd === undefined ? '' : textoVd(raza.Vd))),
         fila('Ataque base', (raza) => conSigno(dg(raza)?.Ataque_base)),
@@ -67,8 +63,7 @@ export function filasDelAvanceDg(base: Raza, avanzada: Raza): FilaAvanceDg[] {
             + `Voluntad ${conSigno(dg(raza)?.Voluntad)}`),
         fila('Armadura natural', (raza) => conSigno(raza.Armadura_natural)),
         fila('Espacio / alcance', (raza) => `${textoPies(raza.Espacio) ?? SIN_DATO} / ${textoPies(raza.Alcance) ?? SIN_DATO}`),
-        fila('Armas naturales', (raza) => (raza.Armas_naturales ?? []).map((arma) => `${arma.Texto ?? ''}`.trim())
-            .filter((texto) => texto.length > 0).join(', ')),
+        fila('Armas naturales', (raza) => textoDeArmasNaturales(raza.Armas_naturales)),
         fila('Dotes', (raza) => `${toInt(dg(raza)?.Dotes_extra)}`),
     ].filter((f) => f.manual !== f.avanzado || f.detalleManual !== f.detalleAvanzado);
 }

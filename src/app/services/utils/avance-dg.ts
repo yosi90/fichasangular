@@ -58,6 +58,15 @@ export function avisosDelAvanceDg(avance: AvanceRaza | null | undefined): string
     return [AVISO_AVANCE_ATAQUES_ESPECIALES, ...(avance.Vd_doblado ? [AVISO_AVANCE_VD_DOBLADO] : [])];
 }
 
+/**
+ * «4d8»: los DG raciales con su dado (`Dgs_adicionales`), con o sin avance; `''` sin DG. La usan el detalle de la raza,
+ * el del personaje y el bloque «Avance» del detalle del monstruo.
+ */
+export function textoDadosRaciales(dgs: { Cantidad?: unknown; Dado?: unknown; } | null | undefined): string {
+    const cantidad = toInt(dgs?.Cantidad);
+    return cantidad > 0 ? `${cantidad}${`${dgs?.Dado ?? ''}`.trim().toLowerCase()}` : '';
+}
+
 /** «Gárgola (12 DG)»: la raza con sus DG si ha avanzado; si no, su nombre. */
 export function razaConDgs(nombre: string | null | undefined, avance: AvanceRaza | null | undefined): string {
     const texto = `${nombre ?? ''}`.trim();

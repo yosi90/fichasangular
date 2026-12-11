@@ -1,6 +1,6 @@
 import { razaAvanzadaApi, razaConAvanceApi } from 'src/testing/raza-con-avance';
 import {
-    AVISO_AVANCE_ATAQUES_ESPECIALES, AVISO_AVANCE_VD_DOBLADO, avisosDelAvanceDg, opcionesAvanceDg, razaConAvanceDg, razaConDgs,
+    AVISO_AVANCE_ATAQUES_ESPECIALES, AVISO_AVANCE_VD_DOBLADO, avisosDelAvanceDg, opcionesAvanceDg, razaConAvanceDg, razaConDgs, textoDadosRaciales,
 } from './avance-dg';
 import { caracteristicasDelAvanceDg, filasDelAvanceDg, textoMejorasDelAvanceDg } from './avance-dg-comparacion';
 import { aumentosCaracteristicaPorProgresion } from './nivel-personaje';
@@ -55,6 +55,13 @@ describe('El avance por DG de un PNJ (fase 5, tanda 5b)', () => {
     it('«Gárgola (12 DG)» con DG añadidos; si no, su nombre', () => {
         expect(razaConDgs('Gárgola', normalizeRazaApi(razaAvanzadaApi(12)).Avance)).toBe('Gárgola (12 DG)');
         expect(razaConDgs('Gárgola', null)).toBe('Gárgola');
+    });
+
+    it('«4d8»: los DG raciales con su dado, en minúscula; nada sin DG', () => {
+        expect(textoDadosRaciales({ Cantidad: 4, Dado: ' D8 ' })).toBe('4d8');
+        expect(textoDadosRaciales({ Cantidad: '12', Dado: 'd10' })).toBe('12d10');
+        expect(textoDadosRaciales({ Cantidad: 0, Dado: 'd8' })).toBe('');
+        expect(textoDadosRaciales(null)).toBe('');
     });
 
     it('los aumentos de característica cuentan los ya alcanzados desde los DG de la raza sin avanzar (MM, pág. 291)', () => {

@@ -45,6 +45,7 @@ import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { BarraExperiencia, barraExperiencia, fechaSesion, tituloPropioSesion } from 'src/app/services/utils/sesiones-texto';
 import { nivelDeDragonPendiente } from 'src/app/services/utils/razas-por-edades';
+import { textoDadosRaciales } from 'src/app/services/utils/avance-dg';
 import { esNombreComodin } from 'src/app/services/utils/comodin';
 import { AYUDA_MASCOTA_INACTIVA, NOTA_MASCOTA_INACTIVA } from 'src/app/services/utils/mascota-cupos';
 import {
@@ -1576,7 +1577,7 @@ ${envejecimiento}` : edades;
             {
                 etiqueta: 'DG raciales',
                 valor: this.positivo(dgsRaza?.Cantidad)
-                    ? `+${dgsRaza.Cantidad}${`${dgsRaza.Dado ?? ''}`.trim().toLowerCase()}${this.texto(dgsRaza.Tipo_criatura) ? ` de ${dgsRaza.Tipo_criatura.trim()}` : ''}`
+                    ? `+${textoDadosRaciales(dgsRaza)}${this.texto(dgsRaza.Tipo_criatura) ? ` de ${dgsRaza.Tipo_criatura.trim()}` : ''}`
                     : null,
             },
             { etiqueta: 'Ajuste de nivel', valor: this.positivo(pj.Raza?.Ajuste_nivel) ? `+${toNumber(pj.Raza.Ajuste_nivel)}` : null },

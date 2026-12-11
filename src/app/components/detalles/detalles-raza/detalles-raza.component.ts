@@ -49,6 +49,7 @@ import { abrirReferencia, NavegacionRolService } from 'src/app/services/navegaci
 import { abreviaturaCaracteristica, NOMBRES_CARACTERISTICAS, SIN_CARACTERISTICA } from 'src/app/services/utils/caracteristicas';
 import { textoVd } from 'src/app/services/utils/tipo-personaje';
 import { textoDeArmasNaturales } from 'src/app/services/utils/armas-naturales';
+import { textoDadosRaciales } from 'src/app/services/utils/avance-dg';
 import { frasesProgresionRacial, textoCdCorto } from 'src/app/services/utils/racial-progresion';
 import { frasesBonificadoresDeRasgo } from 'src/app/services/utils/habilidades-raciales';
 import {
@@ -694,7 +695,7 @@ export class DetallesRazaComponent {
         if (!dgs || !(dgs.Cantidad > 0))
             return [];
         return [
-            { etiqueta: 'Dados de golpe', valor: `+${dgs.Cantidad}${dgs.Dado} de ${dgs.Tipo_criatura}`, ancho: 2 },
+            { etiqueta: 'Dados de golpe', valor: `+${textoDadosRaciales(dgs)} de ${dgs.Tipo_criatura}`, ancho: 2 },
             { etiqueta: 'Ataque base', valor: textoConSigno(Number(dgs.Ataque_base ?? 0)) },
             { etiqueta: 'Fortaleza', valor: textoConSigno(Number(dgs.Fortaleza ?? 0)) },
             { etiqueta: 'Reflejos', valor: textoConSigno(Number(dgs.Reflejos ?? 0)) },

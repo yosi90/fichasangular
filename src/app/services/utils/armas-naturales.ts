@@ -68,9 +68,12 @@ export function leerArmasNaturalesPersonaje(raw: any): ArmaNaturalPersonaje[] {
     })).filter(conDato);
 }
 
-/** Las frases de las armas naturales en una línea («Mordisco 2d6, 2 garras 1d8 (ataques secundarios)»); vacío sin ninguna. */
+/**
+ * Las frases de las armas naturales en una línea («Mordisco 2d6, 2 garras 1d8 (ataques secundarios)»); vacío sin ninguna.
+ * La usan el detalle de la raza y el bloque «Avance» del detalle del monstruo.
+ */
 export function textoDeArmasNaturales(armas: readonly ArmaNatural[] | null | undefined): string {
-    return (armas ?? []).map((arma) => arma.Texto).filter((texto) => texto.length > 0).join(', ');
+    return (armas ?? []).map((arma) => `${arma.Texto ?? ''}`.trim()).filter((texto) => texto.length > 0).join(', ');
 }
 
 // --- Cuántas tiene un personaje ---------------------------------------------------------------------------------------
