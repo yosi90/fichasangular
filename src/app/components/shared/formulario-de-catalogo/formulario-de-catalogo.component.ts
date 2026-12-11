@@ -33,15 +33,17 @@ import { NuevoTipoCriaturaComponent } from '../nuevo-tipo-criatura/nuevo-tipo-cr
 /** Lo que devuelve un formulario al guardar una modificación: lo que necesitan las pestañas para refrescarse. */
 export type EntradaGuardada = { Id?: unknown; Nombre?: unknown; };
 
-/** El formulario de cada catálogo: el de equipo, el de objetos y el de ventajas sirven a varios (`tipo` les dice cuál). */
-type Formulario = Exclude<TipoEdicion, 'arma' | 'armadura' | 'municion' | 'material' | 'encantamiento' | 'objeto' | 'conjunto' | 'ventaja' | 'desventaja'>
-    | 'equipo' | 'objeto' | 'ventaja';
+/** Los catálogos que comparten formulario: el de equipo, el de objetos y el de ventajas (`tipo` les dice cuál). */
+type TipoConFormularioComun = TipoEquipoEditable | TipoObjetoEditable | TipoVentaja;
+
+/** El formulario de cada catálogo: el suyo o el que comparte. */
+type Formulario = Exclude<TipoEdicion, TipoConFormularioComun> | 'equipo' | 'objeto' | 'ventaja';
 
 const FORMULARIO_DE: Readonly<Partial<Record<TipoEdicion, Formulario>>> = {
     arma: 'equipo', armadura: 'equipo', municion: 'equipo', material: 'equipo', encantamiento: 'equipo',
     objeto: 'objeto', conjunto: 'objeto',
     ventaja: 'ventaja', desventaja: 'ventaja',
-};
+} satisfies Record<TipoConFormularioComun, Formulario>;
 
 /**
  * El formulario de alta o de modificación de un catálogo en su pestaña (`TabControlComponent`), cargado aparte: su código
