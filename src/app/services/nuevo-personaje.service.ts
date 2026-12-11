@@ -1538,7 +1538,7 @@ export class NuevoPersonajeService {
     private restriccionCampanaGenerador: GeneradorCampanaRestriccionNormalizada | null = null;
     private referenciaRestriccionCampanaGenerador: GeneradorCampanaRestriccionNormalizada | null = null;
     private permiteOverrideRestriccionCampanaGenerador = false;
-    /** Si la campaña elegida permite las puntuaciones de élite y corrientes (`permitirPuntuacionesFijas`); sin campaña, sí. */
+    /** Si la campaña elegida permite las puntuaciones fijas (`permitirPuntuacionesFijas`); sin campaña, sí. */
     private puntuacionesFijasCampana = true;
     private estadoFlujo: EstadoFlujoNuevoPersonaje = this.crearEstadoFlujoBase();
     /**
@@ -1609,7 +1609,7 @@ export class NuevoPersonajeService {
         return `Como master estás saltándote tus reglas de campaña: ${avisos.join(' y ')}.`;
     }
 
-    /** El método del generador (tiradas, élite o corrientes). */
+    /** El método del generador (tiradas, élite, corrientes o estándar). */
     get MetodoGenerador(): MetodoCaracteristicas {
         return leerMetodoCaracteristicas(this.estadoFlujo.generador.metodo);
     }

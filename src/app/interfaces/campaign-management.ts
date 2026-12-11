@@ -97,7 +97,7 @@ export interface CampaignCreationPolicy {
      */
     permitirNivelesSustitucion?: boolean;
     /**
-     * Si al crear se pueden usar las puntuaciones de élite o las corrientes en vez de tirar (Guía del DM, pág. 169; fase 5
+     * Si al crear se pueden usar las puntuaciones fijas (de élite, corrientes o estándar) en vez de tirar (Guía del DM, pág. 169; fase 5
      * de personajes, tanda 4); sin dato, sí. Con `false`, `puntuaciones_fijas_no_permitidas`, salvo a un PNJ o al máster.
      */
     permitirPuntuacionesFijas?: boolean;

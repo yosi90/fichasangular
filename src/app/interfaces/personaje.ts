@@ -1,3 +1,4 @@
+import type { MetodoCaracteristicas } from 'src/app/services/utils/metodos-caracteristicas';
 import { ExperienciaPersonaje } from './sesiones';
 import type { CampaignPurchasePolicy } from './campaign-management';
 import { AptitudSortilega } from "./aptitud-sortilega";
@@ -199,6 +200,8 @@ export interface Personaje extends PersonajeSimple {
      * ficha); `null` si no avanzó.
      */
     DgsRacialesAvance?: number | null;
+    /** Cómo se generaron sus características (`metodoCaracteristicas` de la ficha, API 1.35.0); `null` en las de antes. */
+    MetodoCaracteristicas?: MetodoCaracteristicas | null;
     /** Solo en la ficha de la API: su avance por DG (`avanceDg`); `null` si no avanzó. */
     AvanceDg?: AvanceDgPersonaje | null;
     /** Solo en la ficha de la API: los PG adicionales de su tipo a su tamaño, ya en sus PG (`pgAdicionales`); `null` si no tiene. */

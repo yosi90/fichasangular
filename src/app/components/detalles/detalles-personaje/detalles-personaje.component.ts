@@ -83,6 +83,7 @@ import Swal from 'sweetalert2';
 import { destinoEnTablist } from 'src/app/services/utils/teclado';
 import { edadesDeLaRaza, etapaEdad, EtapaEdad, textoEnvejecimiento } from 'src/app/services/utils/edad-personaje';
 import { esPnj, textoNivelPersonaje, textoVd } from 'src/app/services/utils/tipo-personaje';
+import { METODOS_CARACTERISTICAS } from 'src/app/services/utils/metodos-caracteristicas';
 import { asociadasTrasCambiar, difiereDeLosDatos } from 'src/app/services/utils/clases-asociadas';
 import { etiquetaPenalizacionExperiencia, textoPenalizacionExperiencia } from 'src/app/services/utils/penalizacion-experiencia';
 import { motivosHomebrewGuardado } from 'src/app/services/utils/personaje-oficialidad';
@@ -1558,7 +1559,11 @@ ${envejecimiento}` : edades;
             {
                 etiqueta: 'Valor de desafío (VD)',
                 valor: esPnj(pj.tipo) && typeof pj.vd === 'number' ? textoVd(pj.vd) : null,
-                ayuda: 'Orientativo: el de su raza a su edad, más sus niveles de clase: +1 por nivel de una clase asociada y +½ por los de las demás hasta sus DG (Manual de monstruos, pág. 294).',
+                ayuda: 'Orientativo: el de su raza a su edad, más sus niveles de clase: +1 por nivel de una clase asociada y +½ por los de las demás hasta sus DG; sin clases, +1 con puntuaciones de élite (Manual de monstruos, pág. 294).',
+            },
+            {
+                etiqueta: 'Características',
+                valor: METODOS_CARACTERISTICAS.find((m) => m.clave === pj.MetodoCaracteristicas)?.nombre ?? null,
             },
             {
                 etiqueta: 'Nivel efectivo (NEP)',

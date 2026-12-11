@@ -735,6 +735,20 @@ describe('PersonajeService', () => {
         expect(service.construirPayloadCreacionDesdePersonaje(pj, { idCampana: 1, idTrama: 1, idSubtrama: 1 }).personaje.dgsRacialesAvance).toBe(12);
     });
 
+    it('el método de las características va en el alta, también sin campaña (API 1.35.0)', () => {
+        const service = crearServicio({} as any);
+        const pj = crearPersonajeMock();
+        expect(service.construirPayloadCreacionDesdePersonaje(pj, { idCampana: 0, idTrama: 0, idSubtrama: 0 }).personaje.metodoCaracteristicas).toBeUndefined();
+        pj.MetodoCaracteristicas = 'estandar';
+        expect(service.construirPayloadCreacionDesdePersonaje(pj, { idCampana: 0, idTrama: 0, idSubtrama: 0 }).personaje.metodoCaracteristicas).toBe('estandar');
+    });
+
+    it('mapApiDetalleToPersonaje lee el método de las características (API 1.35.0)', () => {
+        const service = crearServicio({} as any);
+        expect(((service as any).mapApiDetalleToPersonaje(crearDetalleApi({ metodoCaracteristicas: 'elite' })) as Personaje).MetodoCaracteristicas).toBe('elite');
+        expect(((service as any).mapApiDetalleToPersonaje(crearDetalleApi({ metodoCaracteristicas: null })) as Personaje).MetodoCaracteristicas).toBeNull();
+    });
+
     it('mapApiDetalleToPersonaje lee el avance por DG y los PG adicionales de la ficha (API 1.33.0)', () => {
         const service = crearServicio({} as any);
         const personaje = (service as any).mapApiDetalleToPersonaje(crearDetalleApi({

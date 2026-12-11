@@ -527,6 +527,16 @@ describe('DetallesPersonajeComponent', () => {
             Id: 1,
         });
 
+        it('la ficha enseña cómo se generaron sus características; sin el dato, sin la fila (API 1.35.0)', () => {
+            component.pj = { ...fichaDeLaApi({ tipo: 'pnj', vd: 5, metodoCaracteristicas: 'elite' }), Id: 1 };
+            verPagina();
+            expect(valor('Características')).toBe('Puntuaciones de élite');
+
+            component.pj = { ...fichaDeLaApi({ tipo: 'pnj', vd: 5 }), Id: 1 };
+            verPagina();
+            expect(valor('Características')).toBeNull();
+        });
+
         it('el mapper lee las clases y quién las decide', () => {
             const ficha = pnj(true);
             expect(ficha.ClasesAsociadas?.map((c) => [c.idClase, c.asociada, c.deLosDatos, c.clasePnj])).toEqual([

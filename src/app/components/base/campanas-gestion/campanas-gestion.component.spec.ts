@@ -157,8 +157,8 @@ describe('CampanasGestionComponent', () => {
 
     it('las puntuaciones de élite y corrientes (Guía del DM, pág. 169), en «Tiradas»: sin dato, sí; el «no» se lee y se guarda', async () => {
         await elegir(7);
-        expect(textos('.campanas-fila__etiqueta')).toContain('Puntuaciones de élite y corrientes');
-        expect(raiz().querySelector('[aria-label="Permitir las puntuaciones de élite y las corrientes"]')).not.toBeNull();
+        expect(textos('.campanas-fila__etiqueta')).toContain('Puntuaciones fijas');
+        expect(raiz().querySelector('[aria-label="Permitir las puntuaciones fijas: de élite, corrientes y estándar"]')).not.toBeNull();
         expect(estado.campaignCreatePolicyDraft.permitirPuntuacionesFijas).toBeTrue();
         expect((estado as any).buildCampaignPolicyForSave().permitirPuntuacionesFijas).toBeTrue();
 

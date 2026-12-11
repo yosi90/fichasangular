@@ -5690,6 +5690,8 @@ export class NuevoPersonajeComponent {
                 this.recalcularOficialidad();
                 const contextoIds = this.resolverContextoIdsCreacion();
                 const contextoCreacionCampana = this.buildCampaignCreationContextForApi();
+                // El método de las características va en la ficha también sin campaña (API 1.35.0): el +1 al VD de élite.
+                this.Personaje.MetodoCaracteristicas = this.nuevoPSvc.MetodoGenerador;
                 const payload = this.personajeSvc.construirPayloadCreacionDesdePersonaje(
                     this.Personaje,
                     contextoIds,
@@ -5966,7 +5968,7 @@ export class NuevoPersonajeComponent {
             return null;
 
         const generatorState = this.nuevoPSvc.EstadoFlujo?.generador ?? null;
-        // Con una serie fija (élite o corrientes) no hubo tiradas: ni tirada mínima ni tablas.
+        // Con una serie fija (élite, corrientes o estándar) no hubo tiradas: ni tirada mínima ni tablas.
         const metodoCaracteristicas = this.nuevoPSvc.MetodoGenerador;
         const conTiradas = !esMetodoFijo(metodoCaracteristicas);
         const tiradaMinimaDeclarada = conTiradas ? this.toNonNegativeIntegerOrNull(generatorState?.minimoSeleccionado) : null;

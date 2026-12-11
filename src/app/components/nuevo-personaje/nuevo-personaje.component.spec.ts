@@ -6483,6 +6483,8 @@ describe('NuevoPersonajeComponent', () => {
 
         await component.onConfirmarSelectorVisibilidad(true);
 
+        // También en la ficha, para el +1 al VD de élite (API 1.35.0).
+        expect(component.Personaje.MetodoCaracteristicas).toBe('elite');
         expect(personajeSvcMock.construirPayloadCreacionDesdePersonaje).toHaveBeenCalledWith(
             component.Personaje,
             jasmine.any(Object),

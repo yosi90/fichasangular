@@ -51,6 +51,7 @@ import { normalizarPersonajeIncarnum, normalizarProgresionMoldeador } from './ut
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { cabeceraApiConFirebase } from './platform-session.service';
 import { extraComparable, idNombre, idNombreFicha, normalizarTexto, toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
+import { leerMetodoCaracteristicas } from 'src/app/services/utils/metodos-caracteristicas';
 import { esPnj, leerTipoYNivelPersonaje } from './utils/tipo-personaje';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
 import { esSinDeidad } from 'src/app/services/utils/deidad-seleccion';
@@ -383,6 +384,9 @@ export class PersonajeService {
         const dgsRacialesAvance = toInt(personaje?.DgsRacialesAvance);
         if (dgsRacialesAvance > 0)
             personajePayload.dgsRacialesAvance = dgsRacialesAvance;
+        // Cómo se generaron sus características (API 1.35.0), también sin campaña: el +1 al VD de élite.
+        if (personaje?.MetodoCaracteristicas)
+            personajePayload.metodoCaracteristicas = leerMetodoCaracteristicas(personaje.MetodoCaracteristicas);
         if (idRazaBase > 0)
             personajePayload.idRazaBase = idRazaBase;
         if (tieneCampana)
@@ -1176,6 +1180,7 @@ export class PersonajeService {
             IdPasoEdad: toNumberOrNull(element?.categoriaEdad?.idPasoEdad),
             AvanceDg: normalizarAvanceDgPersonaje(element?.avanceDg),
             DgsRacialesAvance: toInt(element?.avanceDg?.dgs) > 0 ? toInt(element.avanceDg.dgs) : null,
+            MetodoCaracteristicas: element?.metodoCaracteristicas ? leerMetodoCaracteristicas(element.metodoCaracteristicas) : null,
             PgAdicionales: normalizarPgAdicionalesPersonaje(element?.pgAdicionales),
             LanzamientoRacial: normalizarLanzamientoRacial(element?.lanzamientoRacial),
             Id_region: idRegion,

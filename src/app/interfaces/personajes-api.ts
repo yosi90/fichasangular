@@ -119,7 +119,7 @@ export interface PersonajeContextoCreacionCampanaDto {
     tiradaMinimaDeclarada?: number | null;
     tablasDadosUsadas?: number | null;
     overrideReglasCampana?: boolean;
-    /** Tiradas o una serie fija (élite o corrientes; fase 5, tanda 4). Sin él, tiradas. */
+    /** Tiradas o una serie fija (élite, corrientes o estándar; fase 5). Sin él, tiradas. */
     metodoCaracteristicas?: MetodoCaracteristicas;
 }
 
@@ -190,6 +190,8 @@ export interface PersonajeCreateRequestDto {
         idPasoEdad?: number;
         /** Un PNJ avanzado por DG: sus DG raciales totales, uno de `Raza.Avance_dg.Opciones` (API 1.33.0). */
         dgsRacialesAvance?: number;
+        /** Cómo se generaron sus características (API 1.35.0); sin él, el de `contextoCreacionCampana` o las tiradas. */
+        metodoCaracteristicas?: MetodoCaracteristicas;
     };
     caracteristicas: {
         fuerza: PersonajeCaracteristicaCreateDto;
