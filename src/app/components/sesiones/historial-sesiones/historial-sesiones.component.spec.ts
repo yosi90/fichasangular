@@ -156,6 +156,33 @@ describe('HistorialSesionesComponent', () => {
         expect(boton('Adquirir una plantilla')).toBeTruthy();
     });
 
+    it('«Añadir DG raciales» (tanda 5c): con una sesión de juego abierta y `avanceDgDisponible`; con sus DG máximos, desactivado con el motivo', async () => {
+        const disponible = { dgs: 4, dgsMaximos: 12, dado: 8, opciones: [{ dgs: 5, tamano: null, vd: 4, dgsAnadidos: 1, dotes: 0, mejoras: [],
+            puntosHabilidad: 1, admitida: true, motivo: null }] };
+        await crear('historial');
+        component.pj = { ...component.pj, AvanceDgDisponible: disponible } as Personaje;
+        fixture.detectChanges();
+        expect(boton('Añadir DG raciales')).withContext('sin sesión de juego abierta').toBeUndefined();
+
+        await crear('historial_con_abierta');
+        expect(boton('Añadir DG raciales')).withContext('su raza no avanza').toBeUndefined();
+        component.pj = { ...component.pj, AvanceDgDisponible: disponible } as Personaje;
+        fixture.detectChanges();
+        const pedidas: number[] = [];
+        puerta.solicitudes$.subscribe((s) => s.modo === 'dgRacial' && pedidas.push(s.idPersonaje));
+        expect(boton('Añadir DG raciales')!.querySelector('mat-icon')?.textContent).toContain('trending_up');
+        boton('Añadir DG raciales')!.click();
+        expect(pedidas).toEqual([129]);
+
+        component.pj = { ...component.pj, AvanceDgDisponible: { ...disponible, dgs: 12, opciones: [] } } as Personaje;
+        fixture.detectChanges();
+        const alMaximo = boton('Añadir DG raciales')!;
+        expect(alMaximo.getAttribute('aria-disabled')).toBe('true');
+        expect(component.avanceDgAlMaximo).toBeTrue();
+        alMaximo.click();
+        expect(pedidas).toEqual([129]);
+    });
+
     it('«Devolver la vida»: solo si su raza es una mutada con clase de monstruo (la clase que la tiene como `Mutacion`); abre su pestaña', async () => {
         await crear('historial_con_abierta');
         expect(boton('Devolver la vida')).withContext('sin raza mutada').toBeUndefined();

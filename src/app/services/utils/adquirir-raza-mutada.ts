@@ -300,7 +300,12 @@ export function cambiosDeLaMutacion(e: EntradaCambiosMutacion): CambioPlantilla[
     const base = `${e.anterior?.Nombre ?? ''}`.trim() || 'su raza';
     const conversion = e.conversion ?? null;
     const porLaRaza = conversion ? `Se convierte en ${nombre.toLowerCase()}` : `Raza mutada ${nombre}`;
-    filas.push({ que: 'Raza', antes: base, ahora: nombre, porque: `${base} pasa a ser su raza base` });
+    // Un PNJ avanzado por DG (API 1.36.0): su base conserva sus DG (lienzo «Rol: añadir DG raciales en una sesión», D).
+    const dgsBase = toInt(e.anterior?.Avance?.Dgs_anadidos) > 0 ? toInt(e.anterior?.Avance?.Dgs) : 0;
+    if (dgsBase > 0)
+        filas.push({ que: 'Raza', antes: `${base} (${dgsBase} DG)`, ahora: `${nombre} sobre ${base} (${dgsBase} DG)`, porque: `La base conserva sus ${dgsBase} DG` });
+    else
+        filas.push({ que: 'Raza', antes: base, ahora: nombre, porque: `${base} pasa a ser su raza base` });
     if (conversion)
         filas.push(...filasDeLaConversion(conversion));
     const nivel = toInt(e.experiencia?.nivel);

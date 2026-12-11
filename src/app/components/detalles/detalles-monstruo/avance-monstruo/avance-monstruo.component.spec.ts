@@ -21,10 +21,10 @@ describe('AvanceMonstruoComponent (el bloque «Avance» del detalle del monstruo
     const bloque = (): HTMLElement | null => elemento().querySelector('.monstruo-avance');
     const radios = (): HTMLInputElement[] => Array.from(elemento().querySelectorAll('.monstruo-avance input[type="radio"]'));
     const radio = (dgs: number): HTMLInputElement => radios().find((r) => r.value === `${dgs}`)!;
-    const filas = (): string[][] => Array.from(elemento().querySelectorAll('.monstruo-avance__tabla tbody tr'))
+    const filas = (): string[][] => Array.from(elemento().querySelectorAll('.comparacion-avance__tabla tbody tr'))
         .map((fila) => Array.from(fila.children).map((celda) => limpio(celda)));
     const estado = (): string => limpio(elemento().querySelector('.monstruo-avance [role="status"]'));
-    const error = (): HTMLElement | null => elemento().querySelector('.monstruo-avance__error');
+    const error = (): HTMLElement | null => elemento().querySelector('.comparacion-avance__error');
 
     beforeEach(async () => {
         dgsAvisados = [];
@@ -67,7 +67,7 @@ describe('AvanceMonstruoComponent (el bloque «Avance» del detalle del monstruo
             '9 DG · Grande · VD 7', '10 DG · Grande · VD 7', '11 DG · Grande · VD 7', '12 DG · Grande · VD 7',
         ]);
         expect(radio(4).checked).toBeTrue();
-        expect(elemento().querySelector('.monstruo-avance__tabla')).toBeNull();
+        expect(elemento().querySelector('.comparacion-avance__tabla')).toBeNull();
         expect(estado()).toBe('');
     });
 
@@ -82,7 +82,7 @@ describe('AvanceMonstruoComponent (el bloque «Avance» del detalle del monstruo
         expect(dgsAvisados).toEqual([12]);
         expect(bloque()!.getAttribute('aria-busy')).toBe('true');
         expect(estado()).toBe('Calculando el avance a 12 DG');
-        expect(elemento().querySelector('.monstruo-avance__esqueleto')).not.toBeNull();
+        expect(elemento().querySelector('.comparacion-avance__esqueleto')).not.toBeNull();
 
         responder(avanzada(12));
         await fixture.whenStable();
@@ -90,7 +90,7 @@ describe('AvanceMonstruoComponent (el bloque «Avance» del detalle del monstruo
 
         expect(bloque()!.getAttribute('aria-busy')).toBeNull();
         expect(estado()).toBe('');
-        expect(Array.from(elemento().querySelectorAll('.monstruo-avance__tabla thead th')).map((th) => limpio(th)))
+        expect(Array.from(elemento().querySelectorAll('.comparacion-avance__tabla thead th')).map((th) => limpio(th)))
             .toEqual(['Dato', 'Manual', '12 DG']);
         expect(filas()).toEqual([
             ['Dados de golpe', '4d8', '12d8'],
@@ -103,12 +103,12 @@ describe('AvanceMonstruoComponent (el bloque «Avance» del detalle del monstruo
             ['Armas naturales', '2 garras 1d4, Mordisco 1d6 (ataque secundario)', '2 garras 1d6, Mordisco 1d8 (ataque secundario)'],
             ['Dotes', '2', '5'],
         ]);
-        const lateral = elemento().querySelector('.monstruo-avance__lateral')!;
+        const lateral = elemento().querySelector('.comparacion-avance__lateral')!;
         expect(limpio(lateral.querySelector('h3'))).toBe('Características por el tamaño');
         expect(Array.from(lateral.querySelectorAll('dt, dd')).map((n) => limpio(n)))
             .toEqual(['Fuerza', '+8', 'Destreza', '−2', 'Constitución', '+4']);
-        expect(limpio(lateral.querySelector('.ficha-nota'))).toBe('Gana +1 a una característica a los 8 y a los 12 DG.');
-        expect(Array.from(lateral.querySelectorAll('.monstruo-avance__aviso')).map((p) => limpio(p))).toEqual([AVISO_AVANCE_ATAQUES_ESPECIALES]);
+        expect(limpio(lateral.querySelector('.comparacion-avance__nota'))).toBe('Gana +1 a una característica a los 8 y a los 12 DG.');
+        expect(Array.from(lateral.querySelectorAll('.comparacion-avance__aviso')).map((p) => limpio(p))).toEqual([AVISO_AVANCE_ATAQUES_ESPECIALES]);
         expect(limpio(elemento())).not.toContain('Puntos de habilidad');
     });
 
@@ -116,10 +116,10 @@ describe('AvanceMonstruoComponent (el bloque «Avance» del detalle del monstruo
         razaSvc.getRazaAvanzada.and.resolveTo(avanzada(12, { Mejoras: [], Caracteristicas: { Fuerza: 0, Destreza: 0, Constitucion: 0 }, Vd_doblado: true }));
         await abrir();
         await elegir(12);
-        const lateral = elemento().querySelector('.monstruo-avance__lateral')!;
+        const lateral = elemento().querySelector('.comparacion-avance__lateral')!;
         expect(lateral.querySelector('h3')).toBeNull();
-        expect(lateral.querySelector('.ficha-nota')).toBeNull();
-        expect(Array.from(lateral.querySelectorAll('.monstruo-avance__aviso')).map((p) => limpio(p)))
+        expect(lateral.querySelector('.comparacion-avance__nota')).toBeNull();
+        expect(Array.from(lateral.querySelectorAll('.comparacion-avance__aviso')).map((p) => limpio(p)))
             .toEqual([AVISO_AVANCE_ATAQUES_ESPECIALES, AVISO_AVANCE_VD_DOBLADO]);
     });
 
@@ -145,7 +145,7 @@ describe('AvanceMonstruoComponent (el bloque «Avance» del detalle del monstruo
         await abrir();
         await elegir(12);
         expect(limpio(error()?.querySelector('span'))).toBe('Esa raza no avanza a esos DG.');
-        expect(elemento().querySelector('.monstruo-avance__tabla')).toBeNull();
+        expect(elemento().querySelector('.comparacion-avance__tabla')).toBeNull();
 
         razaSvc.getRazaAvanzada.and.rejectWith(new ProfileApiError('No hay conexión con Rol. Revisa tu red y vuelve a probar.', '', 0));
         Array.from(error()!.querySelectorAll('button')).find((b) => limpio(b) === 'Reintentar')!.click();
@@ -168,7 +168,7 @@ describe('AvanceMonstruoComponent (el bloque «Avance» del detalle del monstruo
         await elegir(12);
         await elegir(4);
         expect(razaSvc.getRazaAvanzada).toHaveBeenCalledTimes(1);
-        expect(elemento().querySelector('.monstruo-avance__tabla')).toBeNull();
+        expect(elemento().querySelector('.comparacion-avance__tabla')).toBeNull();
         expect(dgsAvisados).toEqual([12, null]);
     });
 
@@ -179,7 +179,7 @@ describe('AvanceMonstruoComponent (el bloque «Avance» del detalle del monstruo
         await abrir(ID_RAZA_CON_AVANCE, 2);
         expect(component.dgsAvance).toBeNull();
         expect(radio(4).checked).toBeTrue();
-        expect(elemento().querySelector('.monstruo-avance__tabla')).toBeNull();
+        expect(elemento().querySelector('.comparacion-avance__tabla')).toBeNull();
         expect(dgsAvisados).toEqual([12]);
     });
 

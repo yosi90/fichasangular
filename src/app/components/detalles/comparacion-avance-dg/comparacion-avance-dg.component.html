@@ -1,0 +1,79 @@
+<!-- Lo que cambia al avanzar por DG (lienzos «Rol: elegir los DG de un monstruo» y «Rol: añadir DG raciales en una sesión», A1) -->
+<p class="solo-lectores" role="status">{{estado}}</p>
+@if (cargando) {
+    <div class="comparacion-avance__columnas comparacion-avance__esqueleto" aria-hidden="true">
+        <div class="comparacion-avance__lineas"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="comparacion-avance__lineas"><span></span><span></span><span></span></div>
+    </div>
+}
+@if (error) {
+    <div class="bloque-error comparacion-avance__error" role="alert">
+        <span>{{error}}</span>
+        <button mat-stroked-button type="button" (click)="reintentar.emit()">Reintentar</button>
+    </div>
+}
+@if (!cargando && !error && hayAlgo) {
+    <div class="comparacion-avance__columnas">
+        @if (filas.length > 0) {
+            <div class="comparacion-avance__cambios">
+                <table class="comparacion-avance__tabla">
+                    <thead>
+                        <tr>
+                            <th scope="col"><span class="solo-lectores">Dato</span></th>
+                            <th scope="col">{{columnaAntes}}</th>
+                            <th scope="col">{{columnaDespues}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (fila of filas; track fila.etiqueta) {
+                            <tr>
+                                <th scope="row">{{fila.etiqueta}}</th>
+                                <td class="comparacion-avance__antes">{{fila.manual}}@if (fila.detalleManual) {<span class="comparacion-avance__detalle"> {{fila.detalleManual}}</span>}</td>
+                                <td class="comparacion-avance__despues">{{fila.avanzado}}@if (fila.detalleAvanzado) {<span class="comparacion-avance__detalle"> {{fila.detalleAvanzado}}</span>}</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <!-- En estrecho, la tabla pasa a filas «antes → después» -->
+                <dl class="comparacion-avance__lista">
+                    @for (fila of filas; track fila.etiqueta) {
+                        <div>
+                            <dt>{{fila.etiqueta}}</dt>
+                            <dd>{{fila.manual}} → <b>{{fila.avanzado}}</b>@if (fila.detalleAvanzado) { ({{fila.detalleAvanzado}})}</dd>
+                        </div>
+                    }
+                </dl>
+            </div>
+        }
+        <div class="comparacion-avance__lateral">
+            @if (caracteristicas.length > 0) {
+                <div class="comparacion-avance__grupo">
+                    <h3 class="comparacion-avance__subtitulo">Características por el tamaño</h3>
+                    <dl class="comparacion-avance__pares">
+                        @for (caracteristica of caracteristicas; track caracteristica.nombre) {
+                            <dt>{{caracteristica.nombre}}</dt>
+                            <dd>{{caracteristica.valor}}</dd>
+                        }
+                    </dl>
+                </div>
+            }
+            @if (tituloPares && pares.length > 0) {
+                <div class="comparacion-avance__grupo">
+                    <h3 class="comparacion-avance__subtitulo">{{tituloPares}}</h3>
+                    <dl class="comparacion-avance__pares">
+                        @for (par of pares; track par.nombre) {
+                            <dt>{{par.nombre}}</dt>
+                            <dd>{{par.valor}}</dd>
+                        }
+                    </dl>
+                </div>
+            }
+            @if (nota) {
+                <p class="comparacion-avance__nota">{{nota}}</p>
+            }
+            @for (aviso of avisos; track aviso) {
+                <p class="comparacion-avance__aviso">{{aviso}}</p>
+            }
+        </div>
+    </div>
+}

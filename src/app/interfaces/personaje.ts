@@ -118,6 +118,35 @@ export interface AvanceDgPersonaje {
     vdBase: number | null;
 }
 
+/**
+ * Una opción de `avanceDgDisponible`: un total de DG por encima de los de ahora, con su tamaño, el VD del PNJ con ellos y
+ * lo que elige con los DG nuevos (las dotes, los niveles de personaje con +1 a una característica y los puntos de
+ * habilidad). Con una raza mutada, si la mutación admite la base a esos DG y, si no, la frase de la API.
+ */
+export interface OpcionAvanceDgDisponible {
+    dgs: number;
+    tamano: { id: number; nombre: string; } | null;
+    vd: number | null;
+    dgsAnadidos: number;
+    dotes: number;
+    mejoras: number[];
+    puntosHabilidad: number;
+    admitida: boolean;
+    motivo: string | null;
+}
+
+/**
+ * Hasta dónde puede avanzar por DG en una sesión un PNJ cuya raza (o su base) avanza (`avanceDgDisponible` de la ficha,
+ * API 1.36.0): sus DG de ahora, los máximos, las caras de los DG nuevos y cada total por encima. Sin opciones, ya está al
+ * máximo.
+ */
+export interface AvanceDgDisponiblePersonaje {
+    dgs: number;
+    dgsMaximos: number;
+    dado: number;
+    opciones: OpcionAvanceDgDisponible[];
+}
+
 /** Los PG adicionales de su tipo a su tamaño (`pgAdicionales` de la ficha: el constructo, *Manual de monstruos*, pág. 315). */
 export interface PgAdicionalesPersonaje {
     pg: number;
@@ -204,6 +233,8 @@ export interface Personaje extends PersonajeSimple {
     MetodoCaracteristicas?: MetodoCaracteristicas | null;
     /** Solo en la ficha de la API: su avance por DG (`avanceDg`); `null` si no avanzó. */
     AvanceDg?: AvanceDgPersonaje | null;
+    /** Solo en la ficha de la API: hasta dónde puede avanzar por DG en una sesión (`avanceDgDisponible`); `null` si no puede. */
+    AvanceDgDisponible?: AvanceDgDisponiblePersonaje | null;
     /** Solo en la ficha de la API: los PG adicionales de su tipo a su tamaño, ya en sus PG (`pgAdicionales`); `null` si no tiene. */
     PgAdicionales?: PgAdicionalesPersonaje | null;
     /** Su edad en una raza por edades; `null` en las demás. */

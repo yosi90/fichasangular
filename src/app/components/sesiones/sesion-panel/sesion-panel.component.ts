@@ -118,7 +118,7 @@ export function notaDelCumpleanos(pj: Pick<Personaje, 'Edad' | 'CategoriaEdad'> 
 
 /** Los eventos del panel que cambian la ficha (su alineamiento, su deidad o sus ex clases): al apuntarlos o deshacerlos se vuelve a leer. */
 const CAMBIAN_LA_FICHA: ReadonlySet<string> = new Set(['cambio_alineamiento', 'caida', 'expiacion', 'truco_ensenado', 'mascota_perdida',
-    'mascota_obtenida', 'mascota_revivida', 'cumpleanos', 'nivel_dragon']);
+    'mascota_obtenida', 'mascota_revivida', 'cumpleanos', 'nivel_dragon', 'dgs_raciales_anadidos']);
 const AVISO_DESACTUALIZADA = 'Otra persona ha apuntado algo en esta sesión mientras la tenías abierta. Ya está al día: '
     + 'revisa lo que ha cambiado y, si hace falta, vuelve a apuntarlo.';
 

@@ -166,7 +166,7 @@ import {
 } from 'src/app/services/utils/tipo-personaje';
 import { codigoDeError, mensajeDeError } from 'src/app/services/utils/error-api';
 import { PasoEdadRaza } from 'src/app/interfaces/raza';
-import { razaConAvanceDg, razaConDgs } from 'src/app/services/utils/avance-dg';
+import { opcionesAvanceDg, razaConAvanceDg, razaConDgs } from 'src/app/services/utils/avance-dg';
 import { normalizarTexto, primerEntero, toInt, toNumber, toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { esMetodoFijo } from 'src/app/services/utils/metodos-caracteristicas';
 import { idManiobrabilidadDelPersonaje } from 'src/app/services/utils/racial-progresion';
@@ -1178,9 +1178,13 @@ export class NuevoPersonajeComponent {
         this.olvidarAvanceMirado();
     }
 
-    /** Si la vista previa lleva «DG raciales»: un PNJ de una raza con `Avance_dg` (ni por edades ni mutada sobre una base). */
+    /**
+     * Si la vista previa lleva «DG raciales»: un PNJ de una raza con `Avance_dg` (no por edades). Con una raza mutada sobre
+     * su base, el de la combinada, que lleva el de la base («DG de la raza base», lienzo «Rol: añadir DG raciales en una
+     * sesión», C1; API 1.36.0).
+     */
     get razaMiradaConAvanceDg(): boolean {
-        return razaConAvanceDg(this.razaMirada, this.esPnjCreacion, !!this.baseDeLaRazaMirada);
+        return razaConAvanceDg(this.razaMirada, this.esPnjCreacion);
     }
 
     /** Si se mira la raza con DG añadidos (no los suyos). */
@@ -1211,7 +1215,11 @@ export class NuevoPersonajeComponent {
         }
         this.cargandoRazaAvanzada = true;
         try {
-            const avanzada = await this.razaSvc.getRazaAvanzada(raza.Id, dgs);
+            // Con una raza mutada, la combinada sobre su base avanzada a esos DG (`dgsAvance`, API 1.36.0).
+            const base = this.baseDeLaRazaMirada;
+            const avanzada = base
+                ? await this.razaSvc.getRazaSobreBase(raza.Id, base.Id, null, null, dgs)
+                : await this.razaSvc.getRazaAvanzada(raza.Id, dgs);
             if (peticion !== this.peticionRazaAvanzada)
                 return;
             this.razaMiradaAvanzada = avanzada;
@@ -1332,10 +1340,23 @@ export class NuevoPersonajeComponent {
         this.seleccionarRaza(raza);
     }
 
+    /** Los DG de la base que se miran en una raza mutada que avanza su base: los elegidos o, sin elegir, los suyos. */
+    get dgsBaseMirados(): number {
+        return this.dgsAvanceMirados ?? this.razaMirada?.Avance_dg?.Dgs_base ?? 0;
+    }
+
+    /** «DG raciales»; con una raza mutada, «DG de la raza base · Gárgola» (lienzo C1). */
+    get tituloAvanceDgMirado(): string {
+        return this.baseDeLaRazaMirada ? `DG de la raza base · ${this.baseDeLaRazaMirada.Nombre}` : 'DG raciales';
+    }
+
     /** «Elegir Dragón rojo (joven) y continuar». */
     get textoElegirRaza(): string {
         if (!this.razaMirada)
             return 'Elegir y continuar';
+        // «Elegir Engendro vampírico (Gárgola, 6 DG) y continuar»: con una raza mutada que avanza su base, la base y sus DG.
+        if (this.baseDeLaRazaMirada && this.razaMiradaConAvanceDg)
+            return `Elegir ${this.razaMirada.Nombre} (${this.baseDeLaRazaMirada.Nombre}, ${this.dgsBaseMirados} DG) y continuar`;
         if (this.mirandoAvance)
             return `Elegir ${razaConDgs(this.razaMirada.Nombre, this.razaAvanzadaMirada?.Avance)} y continuar`;
         const categoria = this.razaMiradaPorEdades ? this.opcionPasoEdadMirado?.paso.Categoria.Nombre : null;
@@ -1370,6 +1391,8 @@ export class NuevoPersonajeComponent {
                 ? { texto: 'Creando un PNJ: todas las edades, sin la política de la campaña.', aviso: false }
                 : { texto: 'Las edades sin ajuste de nivel solo se eligen creando un PNJ.', aviso: false };
         }
+        if (this.baseDeLaRazaMirada && this.razaMiradaConAvanceDg)
+            return { texto: `Sobre ${this.baseDeLaRazaMirada.Nombre}: elige los DG de la raza base.`, aviso: false };
         return { texto: 'Elígela con «Elegir y continuar». Un paso hecho no se puede deshacer.', aviso: false };
     }
 
@@ -3741,6 +3764,12 @@ export class NuevoPersonajeComponent {
             // Una base por edades cuyas edades se quedan (el nacido del Infierno sobre un dragón): antes, su edad. Se mira la
             // combinada como una raza por edades, a la derecha, y el pie la elige a esa edad (`baseDeLaRazaMirada`).
             if (razaPorEdades(razaElegida) && !razaElegida.Paso_edad) {
+                this.mirarRaza(razaElegida, razaBase);
+                return;
+            }
+            // Un PNJ de una raza mutada que avanza su base (API 1.36.0; lienzo «Rol: añadir DG raciales en una sesión», C1):
+            // antes, los DG de la base. Se mira la combinada, con «DG de la raza base» a la derecha, y el pie la elige a esos DG.
+            if (razaConAvanceDg(razaElegida, this.esPnjCreacion) && opcionesAvanceDg(razaElegida.Avance_dg ?? null, false).some((o) => o.admitida)) {
                 this.mirarRaza(razaElegida, razaBase);
                 return;
             }

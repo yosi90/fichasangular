@@ -1,6 +1,6 @@
 import { PersonajeCompraConjuroLibroDto, PersonajeCompraPiezaDto, PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateRequestDto } from './personajes-api';
 import type { ReglaIgnorada } from '../services/utils/reglas-ignoradas';
-import type { NivelDeDragonPersonaje } from './personaje';
+import type { AvanceDgDisponiblePersonaje, NivelDeDragonPersonaje } from './personaje';
 
 /*
  * Las sesiones de un personaje y su historial (`docs/publica/endpoints/personajes.md`, «Sesiones e historial»; guía
@@ -67,6 +67,8 @@ export type TipoEventoSesion =
      */
     | 'cumpleanos'
     | 'nivel_dragon'
+    /** Los DG raciales que añade un PNJ cuya raza avanza (API 1.36.0; `POST /personajes/{id}/niveles/dg-racial`). */
+    | 'dgs_raciales_anadidos'
     | 'nota';
 
 export type ActorRolSesion = 'jugador' | 'master' | 'sistema';
@@ -364,6 +366,26 @@ export interface RespuestaNivelDeDragon extends RespuestaSesion {
     nivelDragon: {
         idEvento: number; numeroSesion: number; nivel: number; nivelesPorSubir: number;
         nivelDeDragon: NivelDeDragonPersonaje | null;
+    };
+}
+
+/**
+ * El cuerpo de `POST /personajes/{id}/niveles/dg-racial` (API 1.36.0): los DG raciales totales que tendrá (uno de
+ * `avanceDgDisponible.opciones`), una tirada por cada DG nuevo y la ficha completa con ellos, con las mismas clases.
+ */
+export interface DgRacialDto {
+    dgs: number;
+    pg: { tiradas: number[]; };
+    ficha: PersonajeCreateRequestDto;
+    version: string;
+    concepto?: string;
+}
+
+/** Lo que responde: la sesión, los PX (que no cambian), los DG de antes y de ahora, su nivel y lo que le queda por avanzar. */
+export interface RespuestaDgRacial extends RespuestaSesion {
+    dgRacial: {
+        idEvento: number; numeroSesion: number; dgsAntes: number; dgs: number; nivel: number;
+        avanceDgDisponible: AvanceDgDisponiblePersonaje | null;
     };
 }
 

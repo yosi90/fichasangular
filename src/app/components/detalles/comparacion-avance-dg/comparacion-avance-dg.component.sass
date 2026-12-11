@@ -1,0 +1,188 @@
+@use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/marco' as *
+@use '../ficha/ficha-tonos' as *
+
+// Lo que cambia al avanzar por DG: la tabla a la izquierda y lo del tamaño, lo que se elige, las mejoras y los avisos a la
+// derecha. Mide su propio ancho (`comparacion-avance`): en el detalle del monstruo y en la pestaña de la sesión se apila
+// igual, sin depender de quién lo pinte.
+:host
+    display: block
+    container: comparacion-avance / inline-size
+
+.comparacion-avance__columnas
+    display: grid
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)
+    gap: 22px
+    align-items: start
+
+.comparacion-avance__tabla
+    width: 100%
+    border-collapse: collapse
+    font-size: 14px
+    color: $ficha-blanco
+
+    thead tr
+        @include ficha-tabla-cabecera
+
+    th, td
+        padding: 7px 12px
+        text-align: left
+        vertical-align: top
+
+    thead th
+        padding: 9px 12px
+        font-size: 12px
+        font-weight: 700
+        letter-spacing: .08em
+        text-transform: uppercase
+
+    th:first-child
+        width: 24%
+
+    tbody th
+        font-size: 14px
+        font-weight: 400
+        color: $font-base
+
+    tbody tr:nth-child(odd)
+        background: $ficha-tarjeta
+
+    tbody tr:nth-child(even)
+        background: $ficha-fila-alterna
+
+.comparacion-avance__antes
+    color: $ficha-texto-suave
+
+.comparacion-avance__despues
+    font-weight: 500
+
+.comparacion-avance__detalle
+    font-weight: 400
+    color: $ficha-texto-suave
+
+// La versión estrecha de la tabla: solo por debajo de 560 px.
+.comparacion-avance__lista
+    display: none
+    flex-direction: column
+    margin: 0
+
+    div
+        display: flex
+        flex-direction: column
+        gap: 2px
+        padding: 8px 0
+        border-top: 1px solid $ficha-separador
+
+    dt
+        font-size: 13px
+        color: $font-base
+
+    dd
+        margin: 0
+        font-size: 14px
+        color: $ficha-texto-suave
+
+        b
+            font-weight: 500
+            color: $ficha-blanco
+
+.comparacion-avance__lateral
+    display: flex
+    flex-direction: column
+    gap: 16px
+    min-width: 0
+
+.comparacion-avance__grupo
+    display: flex
+    flex-direction: column
+    gap: 8px
+
+.comparacion-avance__subtitulo
+    margin: 0
+    font-size: 13px
+    font-weight: 500
+    line-height: 1.4
+    color: $ficha-texto-suave
+
+.comparacion-avance__pares
+    display: grid
+    grid-template-columns: minmax(0, 1fr) auto
+    gap: 6px 12px
+    margin: 0
+    font-size: 15px
+    color: $ficha-blanco
+
+    dd
+        margin: 0
+        font-weight: 500
+        text-align: right
+
+.comparacion-avance__nota
+    margin: 0
+    font-size: 14px
+    color: $font-base
+
+// Lo que la API no calcula (MM, págs. 291 y 294): el aviso de la creación (`creacion-aviso`).
+.comparacion-avance__aviso
+    @include aviso-naranja
+
+.comparacion-avance__error
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    justify-content: space-between
+    gap: 8px 16px
+    padding: 10px 14px
+    font-size: 14px
+
+// Mientras llega el avance: el hueco de la tabla y de la columna derecha (sin brillo).
+.comparacion-avance__lineas
+    display: flex
+    flex-direction: column
+    gap: 12px
+
+    span
+        display: block
+        height: 14px
+        border-radius: 3px
+        background: con-alfa(var(--rol-tinta), .1)
+
+        &:first-child
+            height: 30px
+
+        &:nth-child(2)
+            width: 82%
+
+        &:nth-child(3)
+            width: 64%
+
+        &:nth-child(4)
+            width: 76%
+
+        &:nth-child(5)
+            width: 58%
+
+        &:nth-child(6)
+            width: 70%
+
+.comparacion-avance__lineas + .comparacion-avance__lineas span
+    &:first-child
+        height: 14px
+        width: 60%
+
+    &:nth-child(2)
+        width: 88%
+
+    &:nth-child(3)
+        width: 74%
+
+@container comparacion-avance (max-width: 760px)
+    .comparacion-avance__columnas
+        grid-template-columns: minmax(0, 1fr)
+
+@container comparacion-avance (max-width: 560px)
+    .comparacion-avance__tabla
+        display: none
+
+    .comparacion-avance__lista
+        display: flex

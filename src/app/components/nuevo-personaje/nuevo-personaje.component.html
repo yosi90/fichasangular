@@ -34,7 +34,7 @@
                             <app-creacion-edad *ngIf="razaMiradaPorEdades" [opciones]="opcionesEdadMirada" [idPaso]="pasoEdadMiradoId"
                                 [pnj]="esPnjCreacion" [permitirSaltar]="puedeElegirEdadSinAjusteIgualmente"
                                 (elegir)="mirarPasoEdad($event)"></app-creacion-edad>
-                            <app-creacion-avance-dg *ngIf="razaMiradaConAvanceDg" [avanceDg]="raza.Avance_dg ?? null"
+                            <app-creacion-avance-dg *ngIf="razaMiradaConAvanceDg" [avanceDg]="raza.Avance_dg ?? null" [titulo]="tituloAvanceDgMirado"
                                 [dgs]="dgsAvanceMirados" [avance]="razaVistaPrevia?.Avance ?? null"
                                 (elegir)="mirarDgsAvance($event)"></app-creacion-avance-dg>
                             <p class="creacion-texto-suave" *ngIf="razaMiradaConAvanceDg && cargandoRazaAvanzada" role="status">Cargando la raza con esos DG…</p>

@@ -310,6 +310,8 @@ export interface RequisitosDelPersonajeConsulta {
     idsRaciales: number[];
     /** El paso de edad (`personaje.idPasoEdad`): con una base por edades, sus DG y su ajuste a esa edad. */
     idPasoEdad: number | null;
+    /** Los DG raciales de un PNJ con la base avanzada (`personaje.dgsRacialesAvance`, API 1.36.0): los de la base. */
+    dgsRacialesAvance: number | null;
 }
 
 /**

@@ -54,6 +54,7 @@ import { extraComparable, idNombre, idNombreFicha, normalizarTexto, toArray, toB
 import { leerMetodoCaracteristicas } from 'src/app/services/utils/metodos-caracteristicas';
 import { esPnj, leerTipoYNivelPersonaje } from './utils/tipo-personaje';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
+import { leerAvanceDgDisponible } from './utils/avance-dg';
 import { esSinDeidad } from 'src/app/services/utils/deidad-seleccion';
 import { experienciaParaNivel } from './utils/experiencia-nivel';
 import { getAlineamientoBasicoIdPorNombre } from './utils/alineamiento-contrato';
@@ -553,8 +554,8 @@ export class PersonajeService {
      * (`POST /razas/{id}/requisitos-del-personaje`): su raza base, su alineamiento básico y lo mismo que manda el alta
      * (`caracteristicasParaGuardar`, `construirPayloadColecciones` y `normalizarProgresionLanzadorParaPayload`): sus
      * características, sus clases, sus plantillas y sus subtipos (su NEP), sus dotes, su progresión de lanzador y sus
-     * rasgos raciales (su nivel de lanzador, con lo que le suma krau) y su paso de edad (con una base por edades). La
-     * regla la aplica la API.
+     * rasgos raciales (su nivel de lanzador, con lo que le suma krau), su paso de edad (con una base por edades) y los DG
+     * de su base avanzada (un PNJ). La regla la aplica la API.
      */
     consultaRequisitosMutacion(
         personaje: Personaje,
@@ -582,6 +583,8 @@ export class PersonajeService {
             idsRaciales: [...new Set((colecciones.raciales ?? []).map((r) => r.idRacial))],
             // La edad de una base por edades (la del alta): sus DG y su ajuste cuentan con los de la mutación.
             idPasoEdad: toInt(personaje?.IdPasoEdad) > 0 ? toInt(personaje?.IdPasoEdad) : null,
+            // Un PNJ con la base avanzada por DG (API 1.36.0): los DG de la base son esos.
+            dgsRacialesAvance: toInt(idRazaBase) > 0 && toInt(personaje?.DgsRacialesAvance) > 0 ? toInt(personaje.DgsRacialesAvance) : null,
         };
     }
 
@@ -1179,6 +1182,7 @@ export class PersonajeService {
             CategoriaEdad: normalizarCategoriaEdadPersonaje(element?.categoriaEdad),
             IdPasoEdad: toNumberOrNull(element?.categoriaEdad?.idPasoEdad),
             AvanceDg: normalizarAvanceDgPersonaje(element?.avanceDg),
+            AvanceDgDisponible: leerAvanceDgDisponible(element?.avanceDgDisponible),
             DgsRacialesAvance: toInt(element?.avanceDg?.dgs) > 0 ? toInt(element.avanceDg.dgs) : null,
             MetodoCaracteristicas: element?.metodoCaracteristicas ? leerMetodoCaracteristicas(element.metodoCaracteristicas) : null,
             PgAdicionales: normalizarPgAdicionalesPersonaje(element?.pgAdicionales),

@@ -1,0 +1,132 @@
+<!-- Añadir DG raciales en una sesión (tanda 5c; lienzo «Rol: añadir DG raciales en una sesión», A1): las piezas de la subida (subir-nivel.component.sass) -->
+<section class="subida" aria-live="polite">
+    <header class="subida__cabecera">
+        <div class="subida__titulos">
+            <span class="subida__antetitulo">DG raciales@if (sesion) { · Sesión {{sesion.numero}}}</span>
+            <h1 class="subida__titulo">{{pj?.Nombre || 'Personaje'}}@if (opcion) { pasa a {{opcion.dgs}} DG}</h1>
+        </div>
+        @if (pj) {
+            <span class="subida__px">PNJ · {{textoVd}}</span>
+        }
+    </header>
+
+    @if (cargando) {
+        <p class="subida__estado">Preparando los DG raciales…</p>
+    }
+    @if (!cargando && error) {
+        <div class="subida__aviso subida__aviso--error" role="alert">
+            <mat-icon aria-hidden="true">error_outline</mat-icon>
+            <span>{{error}}</span>
+        </div>
+    }
+    @if (!cargando && alMaximo) {
+        <div class="subida__aviso" role="status">
+            <mat-icon aria-hidden="true">info</mat-icon>
+            <span>{{pj?.Nombre || 'Su personaje'}} ya tiene {{disponible?.dgs}} DG, el máximo de su avance.</span>
+        </div>
+    }
+
+    @if (!cargando && pj && entrada && avanceDg && !alMaximo) {
+        <app-pasos-sesion [pasos]="pasos" [actual]="paso" [etiqueta]="etiquetaPaso" nombre="Pasos de los DG raciales"></app-pasos-sesion>
+
+        <section class="subida__tarjeta">
+            @switch (paso) {
+                @case ('dgs') {
+                    <!-- DG: la rejilla por tamaño y lo que cambia debajo -->
+                    <app-creacion-avance-dg [avanceDg]="avanceDg" [dgs]="dgsElegidos" [conLosDeAhora]="false" [porTamano]="true"
+                        [tarjeta]="false" [nota]="notaAhora" (elegir)="elegir($event)"></app-creacion-avance-dg>
+                    @if (dgsElegidos !== null) {
+                        <app-comparacion-avance-dg [filas]="filas" [columnaAntes]="'Ahora · ' + (disponible?.dgs ?? 0) + ' DG'"
+                            [columnaDespues]="'Con ' + dgsElegidos + ' DG'" [caracteristicas]="caracteristicas"
+                            tituloPares="Lo que elige después" [pares]="loQueElige" [avisos]="avisos" [cargando]="cargandoNueva"
+                            [error]="errorNueva" [estado]="textoCalculando" (reintentar)="reintentar()"></app-comparacion-avance-dg>
+                    }
+                }
+                @case ('incremento') {
+                    <!-- Incremento: se elige en el selector de la creación -->
+                    <h2 class="subida__seccion">Incremento de característica</h2>
+                    <p class="subida__nota">Sus DG nuevos le dan +1 a la característica que elijas.</p>
+                }
+                @case ('pg') {
+                    <!-- PG -->
+                    <h2 class="subida__seccion">Puntos de golpe: {{dgsNuevos}}d{{carasNuevos}} de sus DG nuevos</h2>
+                    <p class="subida__nota">{{tiradasPermitidas === 1 ? 'Una tirada' : tiradasPermitidas + ' tiradas como mucho'}}@if (dgsNuevos > 1) { de todos a la vez}; te quedas con la que elijas.</p>
+                    <app-tirada-de-dgs [dgs]="dgsNuevos" [caras]="carasNuevos" [permitidas]="tiradasPermitidas" [estado]="tiradas"
+                        (estadoChange)="alTirar($event)"></app-tirada-de-dgs>
+                    @if (pg) {
+                        <p class="subida__resultado">
+                            PG {{entrada.personaje.puntosGolpe}} → <strong>{{pg.total}}</strong>
+                            @if (pg.nuevos) { (+{{pg.nuevos}} de los DG nuevos)}
+                            @if (pg.cambio !== 0) { ({{pg.cambio > 0 ? '+' : ''}}{{pg.cambio}} en los DG de antes)}
+                        </p>
+                        @if (!pg.exacto) {
+                            <p class="subida__nota">Algunos DG de antes no tienen guardada su tirada: el cambio en ellos es la media. El máster lo puede corregir después.</p>
+                        }
+                    }
+                }
+                @case ('habilidades') {
+                    <!-- Habilidades: los puntos de sus DG nuevos -->
+                    <app-reparto-rangos [motor]="svc" titulo="Habilidades de sus DG nuevos"></app-reparto-rangos>
+                }
+                @case ('dotes') {
+                    <!-- Dotes: en el selector de la creación -->
+                    <h2 class="subida__seccion">Dotes por sus DG nuevos</h2>
+                    <p class="subida__nota">Elige en el selector la dote que le dan sus {{opcion?.dgs}} DG.</p>
+                }
+                @case ('conjuros') {
+                    <!-- Conjuros: lo que sube su lanzamiento racial -->
+                    <app-conjuros-del-nivel [motor]="svc" [homebrew]="pj.Oficial === false"></app-conjuros-del-nivel>
+                }
+                @case ('resumen') {
+                    <!-- Resumen -->
+                    <h2 class="subida__seccion">Lo que cambia</h2>
+                    <table class="subida__tabla subida__tabla--resumen">
+                        <thead><tr><th scope="col">Qué</th><th scope="col">Antes</th><th scope="col">Ahora</th><th scope="col">Por qué</th></tr></thead>
+                        <tbody>
+                            @for (c of cambios; track c.que) {
+                                <tr><th scope="row">{{c.que}}</th><td>{{c.antes}}</td><td class="subida__ahora">{{c.ahora}}</td><td>{{c.porque}}</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                    @for (aviso of avisos; track aviso) {
+                        <p class="subida__nota">{{aviso}}</p>
+                    }
+                    <p class="subida__nota">Los DG quedan en la sesión {{sesion?.numero}} y se pueden deshacer mientras la sesión siga abierta.</p>
+                }
+            }
+        </section>
+
+        <footer class="subida__pie">
+            @if (paso === 'dgs') {
+                <button mat-button type="button" (click)="cancelar()">Cancelar</button>
+            } @else {
+                <button mat-button type="button" (click)="descartar()">Empezar de nuevo</button>
+            }
+            <span class="subida__hueco"></span>
+            @switch (paso) {
+                @case ('dgs') {
+                    <button mat-flat-button color="primary" type="button" [disabled]="!puedeContinuarDgs" (click)="continuar()">Continuar</button>
+                }
+                @case ('pg') {
+                    <button mat-flat-button color="primary" type="button" [disabled]="!puedeSeguirPg" (click)="siguiente()">Continuar</button>
+                }
+                @case ('habilidades') {
+                    <button mat-flat-button color="primary" type="button" [disabled]="!svc.puedeCerrarDistribucionHabilidades()" (click)="cerrarHabilidades()">Continuar</button>
+                }
+                @case ('conjuros') {
+                    <button mat-flat-button color="primary" type="button" [disabled]="!svc.puedeCerrarSesionConjuros()" (click)="cerrarConjuros()">Continuar</button>
+                }
+                @case ('resumen') {
+                    <button mat-flat-button color="primary" type="button" [disabled]="guardando" (click)="guardar()">Añadir los DG raciales</button>
+                }
+            }
+        </footer>
+    }
+    @if (!cargando && (alMaximo || !avanceDg)) {
+        <footer class="subida__pie">
+            <span class="subida__hueco"></span>
+            <button mat-button type="button" (click)="cancelar()">Cerrar</button>
+        </footer>
+    }
+    <ng-container #modalHost></ng-container>
+</section>

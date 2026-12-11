@@ -803,11 +803,15 @@ describe('PersonajeService', () => {
             progresionLanzador: { selecciones: [{ idClaseObjetivo: 9 }] },
             idsRaciales: [...new Set((payload.colecciones?.raciales ?? []).map((r) => r.idRacial))],
             idPasoEdad: null,
+            dgsRacialesAvance: null,
         });
         expect(consulta.plantillas).toEqual([70]);
         expect(consulta.idsRaciales).toEqual([4877, 4873]);
         // Con una base por edades, su paso (el del alta).
         expect(service.consultaRequisitosMutacion({ ...pj, IdPasoEdad: 3053 } as any, 864, 3).idPasoEdad).toBe(3053);
+        // Un PNJ avanzado por DG: con una base, sus DG (API 1.36.0); sin base, nada.
+        expect(service.consultaRequisitosMutacion({ ...pj, DgsRacialesAvance: 8 } as any, 417, 3).dgsRacialesAvance).toBe(8);
+        expect(service.consultaRequisitosMutacion({ ...pj, DgsRacialesAvance: 8 } as any, 0, 3).dgsRacialesAvance).toBeNull();
         expect(consulta.subtipos).toEqual([4]);
         expect(consulta.dotes.length).toBe(new Set(dotes.map((d) => d.Dote.Id)).size);
         expect(service.consultaRequisitosMutacion(pj, 25, 3).progresionLanzador).toBeNull();

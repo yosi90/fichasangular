@@ -45,6 +45,15 @@
                                     Adquirir una raza mutada
                                 </button>
                             }
+                            @if (avanceDgDisponible) {
+                                <!-- Tanda 5c: un PNJ cuya raza (o su base) avanza por DG suma DG raciales, en su pestaña -->
+                                <button type="button" mat-stroked-button class="historial__boton" (click)="anadirDgRaciales()"
+                                    [disabled]="avanceDgAlMaximo" [disabledInteractive]="avanceDgAlMaximo"
+                                    [matTooltip]="avanceDgAlMaximo ? 'Ya tiene los ' + avanceDgDisponible.dgsMaximos + ' DG de su avance' : 'Su raza avanza por DG: queda en la sesión abierta'">
+                                    <mat-icon aria-hidden="true">trending_up</mat-icon>
+                                    Añadir DG raciales
+                                </button>
+                            }
                             @if (puedeDevolverLaVida) {
                                 <!-- Fase 7: devolver la vida a un muerto viviente de clase de monstruo, en su pestaña -->
                                 <button type="button" mat-stroked-button class="historial__boton" (click)="devolverLaVida()"

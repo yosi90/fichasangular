@@ -68,12 +68,17 @@ export function filasDelAvanceDg(base: Raza, avanzada: Raza): FilaAvanceDg[] {
     ].filter((f) => f.manual !== f.avanzado || f.detalleManual !== f.detalleAvanzado);
 }
 
-/** «Fuerza +8», «Destreza −2»…: lo que suma la tabla 4-2 por el tamaño (`Avance.Caracteristicas`), sin las que son 0. */
-export function caracteristicasDelAvanceDg(avance: AvanceRaza | null | undefined): { nombre: string; valor: string; }[] {
-    const caracteristicas = avance?.Caracteristicas;
+/**
+ * «Fuerza +8», «Destreza −2»…: lo que suma la tabla 4-2 por el tamaño (`Avance.Caracteristicas`), sin las que son 0. Con
+ * `desde` (la raza ya avanzada de la que se parte, en una sesión), solo lo que suma de más.
+ */
+export function caracteristicasDelAvanceDg(avance: AvanceRaza | null | undefined,
+    desde: AvanceRaza | null = null): { nombre: string; valor: string; }[] {
+    const suma = (clave: 'Fuerza' | 'Destreza' | 'Constitucion') => toInt(avance?.Caracteristicas?.[clave])
+        - (avance ? toInt(desde?.Caracteristicas?.[clave]) : 0);
     return (['Fuerza', 'Destreza', 'Constitucion'] as const)
-        .filter((clave) => toInt(caracteristicas?.[clave]) !== 0)
-        .map((clave) => ({ nombre: NOMBRES_CARACTERISTICAS[clave], valor: conSigno(caracteristicas?.[clave]) }));
+        .filter((clave) => suma(clave) !== 0)
+        .map((clave) => ({ nombre: NOMBRES_CARACTERISTICAS[clave], valor: conSigno(suma(clave)) }));
 }
 
 /** «Gana +1 a una característica a los 8 y a los 12 DG.» (`Avance.Mejoras`); `null` si no gana ninguno. */

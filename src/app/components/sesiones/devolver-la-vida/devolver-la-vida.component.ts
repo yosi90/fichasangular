@@ -391,7 +391,9 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
             return null;
         const paso = razaPorEdades(this.razaDeAntes) ? toInt(this.entrada?.personaje?.idPasoEdad) || null : null;
         try {
-            return await this.razaSvc.getRazaSobreBase(this.raza.Id, this.razaDeAntes.Id, paso, MOMENTO_DESPUES);
+            // Un PNJ con la base avanzada por DG: sobre la base con esos DG (API 1.36.0).
+            const dgsAvance = paso ? null : toInt(this.entrada?.personaje?.dgsRacialesAvance) || null;
+            return await this.razaSvc.getRazaSobreBase(this.raza.Id, this.razaDeAntes.Id, paso, MOMENTO_DESPUES, dgsAvance);
         } catch {
             return null;
         }

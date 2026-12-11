@@ -149,5 +149,14 @@ describe('Adquirir una raza mutada (la utilidad)', () => {
         expect(fila('Alineamiento')).toEqual(jasmine.objectContaining({ aviso: true }));
         expect(fila('Alineamiento')?.porque).toContain('Cambio de alineamiento');
         expect(fila('Ex paladín')).toEqual(jasmine.objectContaining({ aviso: true }));
+
+        // Sobre una base avanzada por DG (tanda 5c): la base lleva sus DG en la fila de la raza.
+        const avanzada = cambiosDeLaMutacion({
+            antes: pj({}), despues: pj({}), anterior: { ...DROW, Avance: { Dgs: 8, Dgs_anadidos: 4 } } as Raza, combinada: { ...PROLE } as Raza,
+            experiencia: null, nepDespues: 7, pg: null, dotesPerdidas: [], rangosQuitados: [], dotesCambiadas: [], exClases: [], alineamientoExigido: null,
+        } as any);
+        expect(avanzada.find((f) => f.que === 'Raza')).toEqual({
+            que: 'Raza', antes: `${DROW.Nombre} (8 DG)`, ahora: `${PROLE.Nombre} sobre ${DROW.Nombre} (8 DG)`, porque: 'La base conserva sus 8 DG',
+        });
     });
 });

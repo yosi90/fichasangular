@@ -1,132 +1,15 @@
-@use '../../../../../assets/css/variables' as *
-@use '../../../../../assets/css/marco' as *
-@use '../../ficha/ficha-tonos' as *
-
 // Sin caja propia: la tarjeta es una pieza más de la columna de la ficha (y, sin avance, no deja hueco).
 :host
     display: contents
 
 // El bloque «Avance» (lienzo «Rol: elegir los DG de un monstruo», A1): el selector de los DG y, al elegir, lo que cambia
-// frente al manual a la izquierda y lo del tamaño, las mejoras y los avisos a la derecha. Se apila en una ficha estrecha
-// (el plegable y el móvil).
+// frente al manual (`app-comparacion-avance-dg`, que se apila en una ficha estrecha).
 .monstruo-avance
     display: flex
     flex-direction: column
     gap: 14px
     padding: 20px 22px
 
-.monstruo-avance__columnas
-    display: grid
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)
-    gap: 22px
-    align-items: start
-
-.monstruo-avance__tabla
-    th:first-child
-        width: 24%
-
-    tbody th
-        padding: 7px 12px
-        font-size: 14px
-        font-weight: 400
-        letter-spacing: normal
-        text-transform: none
-        vertical-align: top
-        color: $font-base
-
-.monstruo-avance__manual
-    color: $ficha-texto-suave
-
-.monstruo-avance__avanzado
-    font-weight: 500
-
-.monstruo-avance__detalle
-    font-weight: 400
-    color: $ficha-texto-suave
-
-.monstruo-avance__lateral
-    display: flex
-    flex-direction: column
-    gap: 12px
-    min-width: 0
-
-.monstruo-avance__pares
-    display: grid
-    grid-template-columns: minmax(0, 1fr) auto
-    gap: 6px 12px
-    margin: 0
-    font-size: 15px
-    color: $ficha-blanco
-
-    dd
-        margin: 0
-        font-weight: 500
-
-// Lo que la API no calcula (MM, págs. 291 y 294): el aviso de la creación (`creacion-aviso`).
-.monstruo-avance__aviso
-    @include aviso-naranja
-
-.monstruo-avance__error
-    display: flex
-    flex-wrap: wrap
-    align-items: center
-    justify-content: space-between
-    gap: 8px 16px
-    padding: 10px 14px
-    font-size: 14px
-
-// Mientras llega el avance: el hueco de la tabla y de la columna derecha (sin brillo).
-.monstruo-avance__lineas
-    display: flex
-    flex-direction: column
-    gap: 12px
-
-    span
-        display: block
-        height: 14px
-        border-radius: 3px
-        background: con-alfa(var(--rol-tinta), .1)
-
-        &:first-child
-            height: 30px
-
-        &:nth-child(2)
-            width: 82%
-
-        &:nth-child(3)
-            width: 64%
-
-        &:nth-child(4)
-            width: 76%
-
-        &:nth-child(5)
-            width: 58%
-
-        &:nth-child(6)
-            width: 70%
-
-.monstruo-avance__lineas + .monstruo-avance__lineas span
-    &:first-child
-        height: 14px
-        width: 60%
-
-    &:nth-child(2)
-        width: 88%
-
-    &:nth-child(3)
-        width: 74%
-
-@container ficha (max-width: 900px)
-    .monstruo-avance__columnas
-        grid-template-columns: minmax(0, 1fr)
-
 @container ficha (max-width: 640px)
     .monstruo-avance
         padding: 16px
-
-    .monstruo-avance__tabla
-        th, td, tbody th
-            padding: 7px 8px
-
-        th:first-child
-            width: 32%

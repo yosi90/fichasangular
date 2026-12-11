@@ -1,6 +1,7 @@
-import { razaAvanzadaApi, razaConAvanceApi } from 'src/testing/raza-con-avance';
+import { avanceDgGargolaApi, razaAvanzadaApi, razaConAvanceApi } from 'src/testing/raza-con-avance';
 import {
-    AVISO_AVANCE_ATAQUES_ESPECIALES, AVISO_AVANCE_VD_DOBLADO, avisosDelAvanceDg, opcionesAvanceDg, razaConAvanceDg, razaConDgs, textoDadosRaciales,
+    AVISO_AVANCE_ATAQUES_ESPECIALES, AVISO_AVANCE_VD_DOBLADO, avisosDelAvanceDg, gruposPorTamano, leerAvanceDgDisponible, motivosNoAdmitidas,
+    opcionesAvanceDg, razaConAvanceDg, razaConDgs, textoDadosRaciales,
 } from './avance-dg';
 import { caracteristicasDelAvanceDg, filasDelAvanceDg, textoMejorasDelAvanceDg } from './avance-dg-comparacion';
 import { aumentosCaracteristicaPorProgresion } from './nivel-personaje';
@@ -30,16 +31,59 @@ describe('El avance por DG de un PNJ (fase 5, tanda 5b)', () => {
     it('las opciones del selector: sus DG sin avanzar y después cada una, «12 DG» con «Grande · VD 7»', () => {
         const opciones = opcionesAvanceDg(normalizeRazaApi(razaConAvanceApi()).Avance_dg);
         expect(opciones.length).toBe(9);
-        expect(opciones[0]).toEqual({ dgs: 4, nombre: '4 DG', pie: 'Mediano · VD 4', etiqueta: '4 DG · Mediano · VD 4' });
-        expect(opciones[8]).toEqual({ dgs: 12, nombre: '12 DG', pie: 'Grande · VD 7', etiqueta: '12 DG · Grande · VD 7' });
+        expect(opciones[0]).toEqual({ dgs: 4, nombre: '4 DG', pie: 'Mediano · VD 4', etiqueta: '4 DG · Mediano · VD 4',
+            tamano: 'Mediano', pieSinTamano: 'VD 4', admitida: true, motivo: null });
+        expect(opciones[8]).toEqual({ dgs: 12, nombre: '12 DG', pie: 'Grande · VD 7', etiqueta: '12 DG · Grande · VD 7',
+            tamano: 'Grande', pieSinTamano: 'VD 7', admitida: true, motivo: null });
         expect(opcionesAvanceDg(null)).toEqual([]);
+        // En una sesión, solo las de encima de los de ahora.
+        expect(opcionesAvanceDg(normalizeRazaApi(razaConAvanceApi()).Avance_dg, false).map((o) => o.dgs)).toEqual([5, 6, 7, 8, 9, 10, 11, 12]);
+    });
+
+    it('con una raza mutada (API 1.36.0): las que no admite, sin VD, «no se admite» y su motivo una vez', () => {
+        const motivo = 'De 7 a 12 DG la gárgola es Grande: esta raza mutada pide una base Mediana como mucho.';
+        const avanceDg = avanceDgGargolaApi();
+        avanceDg.Opciones = avanceDg.Opciones.map((o: any) => ({ ...o, Admitida: o.Dgs <= 6, Motivo: o.Dgs <= 6 ? null : motivo }));
+        const raza = normalizeRazaApi(razaConAvanceApi({ Avance_dg: avanceDg }));
+        expect(raza.Avance_dg?.Opciones[0]).toEqual(jasmine.objectContaining({ Dgs: 5, Admitida: true, Motivo: null }));
+        expect(raza.Avance_dg?.Opciones[2]).toEqual(jasmine.objectContaining({ Dgs: 7, Admitida: false, Motivo: motivo }));
+        // Sin `Admitida` (fuera de una raza mutada), se admite.
+        expect(normalizeRazaApi(razaConAvanceApi()).Avance_dg?.Opciones[0].Admitida).toBeTrue();
+
+        const opciones = opcionesAvanceDg(raza.Avance_dg);
+        expect(opciones[3]).toEqual({ dgs: 7, nombre: '7 DG', pie: 'Grande', etiqueta: '7 DG · Grande · no se admite', tamano: 'Grande',
+            pieSinTamano: '', admitida: false, motivo });
+        expect(motivosNoAdmitidas(opciones)).toEqual([motivo]);
+        expect(motivosNoAdmitidas(opcionesAvanceDg(normalizeRazaApi(razaConAvanceApi()).Avance_dg))).toEqual([]);
+    });
+
+    it('en filas por tamaño, en su orden', () => {
+        const grupos = gruposPorTamano(opcionesAvanceDg(normalizeRazaApi(razaConAvanceApi()).Avance_dg, false));
+        expect(grupos.map((g) => [g.tamano, g.opciones.map((o) => o.dgs)])).toEqual([['Mediano', [5, 6]], ['Grande', [7, 8, 9, 10, 11, 12]]]);
+        expect(gruposPorTamano([])).toEqual([]);
+    });
+
+    it('`avanceDgDisponible` de la ficha (API 1.36.0): sus opciones en orden; null sin él', () => {
+        const disponible = leerAvanceDgDisponible({
+            dgs: 4, dgsMaximos: 12, dado: 8,
+            opciones: [
+                { dgs: 8, tamano: { id: 6, nombre: 'Grande' }, vd: 6, dgsAnadidos: 4, dotes: 1, mejoras: [8], puntosHabilidad: 4, admitida: true, motivo: null },
+                { dgs: 5, tamano: { id: 5, nombre: 'Mediano' }, vd: 4, dgsAnadidos: 1, dotes: 0, mejoras: [], puntosHabilidad: 1 },
+            ],
+        });
+        expect(disponible).toEqual(jasmine.objectContaining({ dgs: 4, dgsMaximos: 12, dado: 8 }));
+        expect(disponible?.opciones.map((o) => o.dgs)).toEqual([5, 8]);
+        expect(disponible?.opciones[0]).toEqual(jasmine.objectContaining({ admitida: true, motivo: null, mejoras: [] }));
+        expect(disponible?.opciones[1]).toEqual(jasmine.objectContaining({ tamano: { id: 6, nombre: 'Grande' }, vd: 6, dotes: 1, mejoras: [8] }));
+        expect(leerAvanceDgDisponible({ dgs: 12, dgsMaximos: 12, dado: 8, opciones: [] })?.opciones).toEqual([]);
+        expect(leerAvanceDgDisponible(null)).toBeNull();
+        expect(leerAvanceDgDisponible(undefined)).toBeNull();
     });
 
     it('solo un PNJ, con `Avance_dg`, sin edades ni base de una mutada', () => {
         const raza = normalizeRazaApi(razaConAvanceApi());
         expect(razaConAvanceDg(raza, true)).toBeTrue();
         expect(razaConAvanceDg(raza, false)).toBeFalse();
-        expect(razaConAvanceDg(raza, true, true)).toBeFalse();
         expect(razaConAvanceDg(normalizeRazaApi(razaConAvanceApi({ Avance_dg: null })), true)).toBeFalse();
     });
 

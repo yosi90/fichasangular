@@ -879,6 +879,11 @@ describe('RazaService helpers', () => {
         expect(http.get).toHaveBeenCalledWith(jasmine.stringMatching(/razas\/21\/sobre\/18\?momento=despues$/));
         await service.getRazaSobreBase(952, 864, 3053, 'despues');
         expect(http.get).toHaveBeenCalledWith(jasmine.stringMatching(/razas\/952\/sobre\/864\?idPasoEdad=3053&momento=despues$/));
+        // Sobre su base avanzada a unos DG (`?dgsAvance=`, API 1.36.0); con 0, sin ellos.
+        await service.getRazaSobreBase(21, 417, null, 'despues', 8);
+        expect(http.get).toHaveBeenCalledWith(jasmine.stringMatching(/razas\/21\/sobre\/417\?momento=despues&dgsAvance=8$/));
+        await service.getRazaSobreBase(21, 417, null, null, 0);
+        expect(http.get).toHaveBeenCalledWith(jasmine.stringMatching(/razas\/21\/sobre\/417$/));
     });
 
     it('getRazaSobreBase da el texto del error de la API (raza_base_no_cumple_requisitos)', async () => {
@@ -917,7 +922,7 @@ describe('RazaService helpers', () => {
 
     it('comprobarRequisitosDelPersonaje manda POST /razas/{id}/requisitos-del-personaje con lo que sabe la creación', async () => {
         const consulta = { idRazaBase: 25, idAlineamiento: 3, caracteristicas: { inteligencia: 2 }, clases: [{ idClase: 9, nivel: 1 }],
-            plantillas: [], subtipos: [], dotes: [12], progresionLanzador: null, idsRaciales: [4873], idPasoEdad: 3053 };
+            plantillas: [], subtipos: [], dotes: [12], progresionLanzador: null, idsRaciales: [4873], idPasoEdad: 3053, dgsRacialesAvance: null };
         const requisitos = [
             { Frase: 'Cualquier alineamiento no maligno', Cumple: true, Confirma_master: false },
             { Frase: 'Inteligencia 3', Cumple: false, Confirma_master: false },
@@ -938,7 +943,7 @@ describe('RazaService helpers', () => {
         const service = new TestRazaService({} as any, http as any, { run: (fn: () => any) => fn() } as any);
 
         await expectAsync(service.comprobarRequisitosDelPersonaje(5, { idRazaBase: null, idAlineamiento: null,
-            caracteristicas: {}, clases: [], plantillas: [], subtipos: [], dotes: [], progresionLanzador: null, idsRaciales: [], idPasoEdad: null }))
+            caracteristicas: {}, clases: [], plantillas: [], subtipos: [], dotes: [], progresionLanzador: null, idsRaciales: [], idPasoEdad: null, dgsRacialesAvance: null }))
             .toBeRejectedWithError(mensaje);
     });
 

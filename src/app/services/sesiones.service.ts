@@ -20,7 +20,9 @@ import {
     EventoSesionDto,
     ExperienciaPersonaje,
     HistorialSesiones,
+    DgRacialDto,
     NivelDeDragonDto,
+    RespuestaDgRacial,
     RespuestaNivelDeDragon,
     RespuestaCorreccion,
     RespuestaPerdida,
@@ -50,6 +52,7 @@ import { errorDePerfil } from './utils/error-api';
 import { avisarReglasIgnoradas, leerReglasIgnoradas } from './utils/reglas-ignoradas';
 import { idNombreFicha, toArray, toBoolean, toInt, toIntOrNull, toNumberOrNull, toText } from './utils/normalizacion';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
+import { leerAvanceDgDisponible } from './utils/avance-dg';
 
 /*
  * El cliente de las rutas de sesiones (`docs/publica/endpoints/personajes.md`, «Sesiones e historial»; guía
@@ -66,7 +69,7 @@ const TIPOS_EVENTO: ReadonlySet<string> = new Set<TipoEventoSesion>([
     'conjuro_copiado', 'subida_nivel', 'modificacion', 'correccion_master', 'plantilla_adquirida', 'raza_mutada_adquirida',
     'conversion_muerto_viviente', 'nivel_perdido', 'vuelta_a_la_vida',
     'nivel_restablecido', 'cambio_alineamiento', 'caida', 'expiacion', 'truco_ensenado', 'mascota_perdida', 'mascota_obtenida',
-    'mascota_revivida', 'cumpleanos', 'nivel_dragon', 'nota',
+    'mascota_revivida', 'cumpleanos', 'nivel_dragon', 'dgs_raciales_anadidos', 'nota',
 ]);
 
 const MASCOTAS: ReadonlySet<string> = new Set<string>(TIPOS_DE_MASCOTA);
@@ -344,6 +347,28 @@ export class SesionesService {
                 nivel: toInt(respuesta?.nivelDragon?.nivel),
                 nivelesPorSubir: toInt(respuesta?.nivelDragon?.nivelesPorSubir),
                 nivelDeDragon: leerNivelDeDragon(respuesta?.nivelDragon?.nivelDeDragon),
+            },
+        };
+    }
+
+    /**
+     * Añadir DG raciales a un PNJ cuya raza avanza (API 1.36.0; *Manual de monstruos*, págs. 290-294): queda en la sesión de
+     * juego abierta, sin PX, con la ficha que calcula la web.
+     */
+    async anadirDgRaciales(idPersonaje: number, cuerpo: DgRacialDto): Promise<RespuestaDgRacial> {
+        const id = toInt(idPersonaje);
+        if (id <= 0)
+            throw new Error('Id de personaje no válido');
+        const respuesta = await this.pedir<any>('POST', `${environment.apiUrl}personajes/${id}/niveles/dg-racial`, cuerpo, 'No se han podido añadir los DG raciales.');
+        return {
+            ...this.conAviso(leerRespuestaSesion(respuesta)),
+            dgRacial: {
+                idEvento: toInt(respuesta?.dgRacial?.idEvento),
+                numeroSesion: toInt(respuesta?.dgRacial?.numeroSesion),
+                dgsAntes: toInt(respuesta?.dgRacial?.dgsAntes),
+                dgs: toInt(respuesta?.dgRacial?.dgs),
+                nivel: toInt(respuesta?.dgRacial?.nivel),
+                avanceDgDisponible: leerAvanceDgDisponible(respuesta?.dgRacial?.avanceDgDisponible),
             },
         };
     }

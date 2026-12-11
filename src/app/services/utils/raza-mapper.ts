@@ -277,6 +277,9 @@ function leerAvanceDg(raw: any): AvanceDgRaza | null {
             Dgs: toNumber(o?.Dgs),
             Tamano: idNombre(o?.Tamano, { filtro: 'conIdONombre' }),
             Vd: toNumberOrNull(o?.Vd),
+            // Solo en `/sobre/{idBase}` (API 1.36.0): sin el dato, la admite.
+            Admitida: o?.Admitida === undefined || o?.Admitida === null ? true : toBoolean(o.Admitida),
+            Motivo: `${o?.Motivo ?? ''}`.trim() || null,
         }))
         .filter((o) => o.Dgs > 0)
         .sort((a, b) => a.Dgs - b.Dgs);
@@ -309,6 +312,8 @@ function leerAvance(raw: any): AvanceRaza | null {
             Constitucion: toNumber(raw.Caracteristicas?.Constitucion),
         },
         Armadura_natural: toNumber(raw.Armadura_natural),
+        Dotes_anadidas: toNumber(raw.Dotes_anadidas),
+        Puntos_habilidad_por_dg: toNumber(raw.Puntos_habilidad_por_dg),
     };
 }
 

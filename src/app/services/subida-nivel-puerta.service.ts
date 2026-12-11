@@ -7,7 +7,7 @@ import { toInt } from './utils/normalizacion';
 export type AccionMascota = 'perder' | 'obtener';
 
 /** Las pestañas de la sesión: la subida de nivel y cada vía que se abre como ella (la del personaje, su historial o su sesión). */
-export type ModoPestanaSesion = 'subida' | 'dragon' | 'correccion' | 'plantilla' | 'mutacion' | 'perdida' | 'vuelta' | 'companero' | 'mascota';
+export type ModoPestanaSesion = 'subida' | 'dragon' | 'dgRacial' | 'correccion' | 'plantilla' | 'mutacion' | 'perdida' | 'vuelta' | 'companero' | 'mascota';
 
 /** Las vías que se piden solo con el id del personaje: todas menos la mascota, que lleva su acción (`solicitarMascota`). */
 export type VistaDeSesion = Exclude<ModoPestanaSesion, 'mascota'>;
@@ -29,9 +29,9 @@ export interface SolicitudMascota {
  * La puerta entre la ficha y la subida de nivel (roadmap de sesiones: fase 3, la ficha y la sesión; fase 4, la subida).
  * La ficha, el historial y el panel de la sesión piden una vía con `solicitar(idPersonaje, modo)`: la subida (el botón
  * «Subir a nivel N», el modo por defecto), «Corregir la ficha» (fase 6), «Adquirir una plantilla» o «una raza mutada»,
- * «Perder un nivel», «Devolver la vida» (fase 7) y «Completar el compañero» (tanda (f) de las mascotas); la mascota fuera
- * del reciclaje (tanda (i)) lleva además su acción y su mascota (`solicitarMascota`). La pestaña de la sesión se suscribe
- * a `solicitudes$` y `mascotas$` para abrirse. Cuando una vía guarda, avisa con `subidaHecha(idPersonaje)` y la ficha y
+ * «Perder un nivel», «Devolver la vida» (fase 7), «Añadir DG raciales» (tanda 5c de personajes) y «Completar el compañero»
+ * (tanda (f) de las mascotas); la mascota fuera del reciclaje (tanda (i)) lleva además su acción y su mascota
+ * (`solicitarMascota`). La pestaña de la sesión se suscribe a `solicitudes$` y `mascotas$` para abrirse. Cuando una vía guarda, avisa con `subidaHecha(idPersonaje)` y la ficha y
  * el historial de ese personaje se vuelven a cargar (`subidasHechas$`). Solo lleva ids: ni la ficha ni la sesión pasan
  * por aquí.
  */

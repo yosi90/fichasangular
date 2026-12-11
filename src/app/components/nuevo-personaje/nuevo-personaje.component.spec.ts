@@ -7691,6 +7691,39 @@ describe('NuevoPersonajeComponent', () => {
             expect(component.razaParaElegir?.Avance?.Dgs).toBe(10);
         });
 
+        it('una raza mutada sobre una base que avanza (tanda 5c, C1): antes de elegirla, «DG de la raza base» con la combinada', async () => {
+            // El engendro vampírico sobre la gárgola: la combinada lleva el `Avance_dg` de la base (API 1.36.0).
+            const mutada = { ...gargola(), Id: 21, Nombre: 'Engendro vampírico', Mutada: true, Avance_dg: null } as any;
+            const combinada = (dgs: number | null) => normalizeRazaApi(dgs ? razaAvanzadaApi(dgs, { i: 21, n: 'Engendro vampírico', Solo_pnj: false })
+                : razaConAvanceApi({ i: 21, n: 'Engendro vampírico', Solo_pnj: false }));
+            razaSvcMock.getRazaSobreBase.and.callFake(async (_id: number, _base: number, _paso: number | null, _momento: string | null, dgs: number | null) =>
+                combinada(dgs ?? null));
+            component.elegirTipoPersonaje('pnj');
+
+            await (component as any).prepararSeleccionRazaFinal(mutada, gargola());
+            expect(component.razaElegida).toBeFalsy();
+            expect(component.razaMirada?.Nombre).toBe('Engendro vampírico');
+            expect(component.baseDeLaRazaMirada?.Nombre).toBe('Gárgola');
+            expect(component.razaMiradaConAvanceDg).toBeTrue();
+            expect(component.tituloAvanceDgMirado).toBe('DG de la raza base · Gárgola');
+            expect(component.notaPieRaza).toEqual({ texto: 'Sobre Gárgola: elige los DG de la raza base.', aviso: false });
+            expect(component.textoElegirRaza).toBe('Elegir Engendro vampírico (Gárgola, 4 DG) y continuar');
+
+            await component.mirarDgsAvance(6);
+            expect(razaSvcMock.getRazaSobreBase).toHaveBeenCalledWith(21, 417, null, null, 6);
+            expect(razaSvcMock.getRazaAvanzada).not.toHaveBeenCalled();
+            expect(component.textoElegirRaza).toBe('Elegir Engendro vampírico (Gárgola, 6 DG) y continuar');
+            expect(component.razaParaElegir?.Avance?.Dgs).toBe(6);
+
+            // Un PJ no avanza: la combinada se elige en el acto.
+            component.cerrarRazaMirada();
+            nuevoPSvc.reiniciar();
+            component.Personaje = nuevoPSvc.PersonajeCreacion;
+            component.elegirTipoPersonaje('pj');
+            await (component as any).prepararSeleccionRazaFinal(mutada, gargola());
+            expect(component.razaMirada).toBeNull();
+        });
+
         it('los PG suman los adicionales de su tipo por su tamaño (el constructo Grande, 30)', () => {
             component.elegirTipoPersonaje('pnj');
             component.seleccionarRaza(normalizeRazaApi(razaConAvanceApi({ Solo_pnj: false, Pg_adicionales: 30 })));

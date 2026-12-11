@@ -175,6 +175,12 @@ export interface OpcionAvanceDg {
     Dgs: number;
     Tamano: Id_nombre | null;
     Vd: number | null;
+    /**
+     * En una raza mutada sobre su base (`GET /razas/{id}/sobre/{idBase}`, API 1.36.0): si la mutación admite la base a
+     * esos DG y, si no, por qué (la frase de la API). Fuera de ahí, `true` y `null`.
+     */
+    Admitida: boolean;
+    Motivo: string | null;
 }
 
 /** `Raza.Avance_dg`: los DG de la raza, sus rangos de avance y las opciones que se pueden elegir. */
@@ -202,6 +208,10 @@ export interface AvanceRaza {
     Caracteristicas: { Fuerza: number; Destreza: number; Constitucion: number; };
     /** Lo que suma la tabla 4-2 a su armadura natural, ya incluido en ella (API 1.34.0). */
     Armadura_natural: number;
+    /** Las dotes de más de sus DG: una cada 3 DG totales, sin contar sus niveles de clase (API 1.36.0). */
+    Dotes_anadidas: number;
+    /** Los puntos de habilidad de su tipo por DG añadido, sin el modificador de Inteligencia (API 1.36.0). */
+    Puntos_habilidad_por_dg: number;
 }
 
 /** Un paso de edad que puede elegir el personaje (`RazaCompleta.Pasos_edad[]`, *Draconomicón*, tabla 3-21). */

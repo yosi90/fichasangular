@@ -128,5 +128,6 @@ export const ETIQUETA_EVENTO: Record<TipoEventoSesion, string> = {
     mascota_revivida: 'Mascota revivida',
     cumpleanos: 'Cumpleaños',
     nivel_dragon: 'Nivel de dragón',
+    dgs_raciales_anadidos: 'DG raciales',
     nota: 'Nota',
 };

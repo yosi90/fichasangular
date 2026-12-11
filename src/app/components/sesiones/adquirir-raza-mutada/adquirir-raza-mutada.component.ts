@@ -415,6 +415,24 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         this.anterior = this.svc.RazaSeleccionada ? JSON.parse(JSON.stringify(this.svc.RazaSeleccionada)) : null;
     }
 
+    /**
+     * Su raza de ahora en la nota de arriba: «Gárgola» o, avanzada por DG, «Gárgola (8 DG, Grande)» (lienzo «Rol: añadir
+     * DG raciales en una sesión», D).
+     */
+    get textoRazaDeAhora(): string {
+        const nombre = `${this.anterior?.Nombre ?? ''}`.trim();
+        const avance = this.anterior?.Avance;
+        if (!avance || toInt(avance.Dgs_anadidos) < 1)
+            return nombre;
+        const tamano = `${this.anterior?.Tamano?.Nombre ?? ''}`.trim();
+        return `${nombre} (${[`${toInt(avance.Dgs)} DG`, tamano].filter((t) => !!t).join(', ')})`;
+    }
+
+    /** Si su raza de ahora ha avanzado por DG: la base los conserva. */
+    get razaDeAhoraAvanzada(): boolean {
+        return toInt(this.anterior?.Avance?.Dgs_anadidos) > 0;
+    }
+
     // --- Las razas mutadas -------------------------------------------------------------------------------------------
 
     /**
@@ -456,7 +474,9 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
             motivos.push(motivoCampanaSinClasesDeMonstruo(raza.Nombre, raza.Clase_de_monstruo?.Nombre));
         try {
             const paso = razaPorEdades(anterior) ? toInt(this.entrada?.personaje?.idPasoEdad) || null : null;
-            opcion.combinada = await this.razaSvc.getRazaSobreBase(raza.Id, anterior.Id, paso, MOMENTO_DESPUES);
+            // Un PNJ avanzado por DG: sobre su base con esos DG (`dgsAvance`, API 1.36.0), que la API comprueba con ellos.
+            const dgsAvance = paso ? null : toInt(this.entrada?.personaje?.dgsRacialesAvance) || null;
+            opcion.combinada = await this.razaSvc.getRazaSobreBase(raza.Id, anterior.Id, paso, MOMENTO_DESPUES, dgsAvance);
         } catch (error: any) {
             motivos.push(`${error?.message ?? ''}`.trim() || `No se puede aplicar sobre ${anterior.Nombre}.`);
         }

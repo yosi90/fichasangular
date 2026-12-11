@@ -1,6 +1,6 @@
 import { Component, Input, OnChanges } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
 import { firstValueFrom, take } from 'rxjs';
+import { ComparacionAvanceDgComponent } from 'src/app/components/detalles/comparacion-avance-dg/comparacion-avance-dg.component';
 import { CreacionAvanceDgComponent } from 'src/app/components/nuevo-personaje/marco/creacion-avance-dg.component';
 import { AvanceDgRaza, Raza } from 'src/app/interfaces/raza';
 import { RazaService } from 'src/app/services/raza.service';
@@ -16,8 +16,8 @@ import { codigoDeError, mensajeDeError } from 'src/app/services/utils/error-api'
 /**
  * El bloque «Avance» del detalle del monstruo (fase 5, tanda 5b; lienzo «Rol: elegir los DG de un monstruo», A1): sale
  * solo si su raza (la de la caché, como en la creación) trae `Avance_dg`. Con el selector de los DG y, al elegir unos que
- * no son los del manual, lo que cambia (de `GET /razas/{id}/avance-dg/{dgs}`): las filas a la izquierda y lo del tamaño,
- * las mejoras y los avisos a la derecha. La ficha sigue siendo la del manual, y no se calcula nada que no dé la API (ni PG,
+ * no son los del manual, lo que cambia (de `GET /razas/{id}/avance-dg/{dgs}`; `app-comparacion-avance-dg`): las filas a
+ * la izquierda y lo del tamaño, las mejoras y los avisos a la derecha. La ficha sigue siendo la del manual, y no se calcula nada que no dé la API (ni PG,
  * ni CA, ni habilidades, ni ataques con sus bonificadores).
  *
  * El detalle lo carga aparte (`ngComponentOutlet`, con el bundle inicial en el tope) y le pasa una función, porque el
@@ -27,7 +27,7 @@ import { codigoDeError, mensajeDeError } from 'src/app/services/utils/error-api'
     selector: 'app-avance-monstruo',
     templateUrl: './avance-monstruo.component.html',
     styleUrls: ['./avance-monstruo.component.sass'],
-    imports: [CreacionAvanceDgComponent, MatButtonModule],
+    imports: [ComparacionAvanceDgComponent, CreacionAvanceDgComponent],
 })
 export class AvanceMonstruoComponent implements OnChanges {
     /** Cambia con cada monstruo que recibe el detalle: se empieza de nuevo aunque sea el mismo o comparta raza. */

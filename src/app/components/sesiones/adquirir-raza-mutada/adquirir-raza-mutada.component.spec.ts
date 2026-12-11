@@ -127,7 +127,22 @@ describe('AdquirirRazaMutadaComponent (adquirir una raza mutada, fase 7)', () =>
             expect(opcion.estado).toBe('elegible');
             expect(opcion.combinada?.Nombre).toBe('Prole de Bahamut');
             // Con el momento de la adquisición (`?momento=despues`); la creación lo pide sin él.
-            expect(razas.getRazaSobreBase).toHaveBeenCalledWith(21, 5, null, 'despues');
+            expect(razas.getRazaSobreBase).toHaveBeenCalledWith(21, 5, null, 'despues', null);
+        });
+
+        it('un PNJ avanzado por DG: sobre su base con esos DG (`dgsAvance`), y la nota dice sus DG y su tamaño', async () => {
+            const componente = await preparado();
+            componente.entrada.personaje = { ...componente.entrada.personaje, tipo: 'pnj', dgsRacialesAvance: 8 };
+            componente.svc.PersonajeCreacion.Tipo_criatura = { Id: HUMANOIDE, Nombre: 'Humanoide' };
+            await componente.evaluar(PROLE, MEDIANO, false);
+            expect(razas.getRazaSobreBase).toHaveBeenCalledWith(21, 5, null, 'despues', 8);
+
+            componente.anterior = { Nombre: 'Gárgola', Tamano: { Id: 6, Nombre: 'Grande' }, Avance: { Dgs: 8, Dgs_anadidos: 4 } };
+            expect(componente.textoRazaDeAhora).toBe('Gárgola (8 DG, Grande)');
+            expect(componente.razaDeAhoraAvanzada).toBeTrue();
+            componente.anterior = { Nombre: 'Gárgola', Tamano: { Id: 5, Nombre: 'Mediano' }, Avance: null };
+            expect(componente.textoRazaDeAhora).toBe('Gárgola');
+            expect(componente.razaDeAhoraAvanzada).toBeFalse();
         });
 
         it('un mediano semicelestial (ajeno, por su plantilla) no hace el Rito, aunque su raza base sea humanoide', async () => {

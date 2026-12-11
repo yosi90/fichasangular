@@ -26,7 +26,7 @@
             <!-- La raza: las que puede adquirir, por su dato «momento», evaluadas con el personaje de ahora -->
             <ng-container *ngSwitchCase="'raza'">
                 <h2 class="subida__seccion">Elige la raza mutada que adquiere</h2>
-                <p class="subida__nota">Se aplica sobre su raza de ahora, {{anterior.Nombre}}, que pasa a ser su raza base: la prole de Bahamut con el Rito del Renacimiento, el nacido del Infierno con la Flagelación. Las de nacimiento (las variantes elementales) se eligen al crear el personaje. Sus PX no cambian.</p>
+                <p class="subida__nota">Se aplica sobre su raza de ahora, {{textoRazaDeAhora}}, que pasa a ser su raza base<ng-container *ngIf="razaDeAhoraAvanzada"> con esos DG</ng-container>: la prole de Bahamut con el Rito del Renacimiento, el nacido del Infierno con la Flagelación. Las de nacimiento (las variantes elementales) se eligen al crear el personaje. Sus PX no cambian.</p>
                 <p class="subida__nota">Las que llevan una clase de monstruo son la conversión en muerto viviente (Libris Mortis, pág. 34): pierde su último nivel de clase, como si hubiese muerto y le hubieran revivido, gana el 1.er nivel de esa clase y sus PX quedan en la mitad de su nivel.</p>
                 <p *ngIf="evaluando" class="subida__estado">Comprobando lo que pide cada una…</p>
                 <p *ngIf="!evaluando && opciones.length < 1" class="subida__nota">No hay razas mutadas que pueda adquirir.</p>

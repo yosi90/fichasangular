@@ -7,7 +7,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import { Clase } from 'src/app/interfaces/clase';
-import { Personaje } from 'src/app/interfaces/personaje';
+import { AvanceDgDisponiblePersonaje, Personaje } from 'src/app/interfaces/personaje';
 import { ExperienciaPersonaje, HistorialSesiones, MAXIMO_TITULO_SESION, RespuestaSesion, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { DatosLibresComponent } from '../datos-libres/datos-libres.component';
@@ -156,6 +156,25 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
 
     adquirirRazaMutada(): void {
         this.puertaSubida.solicitar(this.idPersonaje, 'mutacion');
+    }
+
+    /**
+     * «Añadir DG raciales» (tanda 5c; contrato: `personajes.md`, «Añadir DG raciales en una sesión»): como la plantilla, en
+     * un PNJ cuya raza (o, con una raza mutada, su base) avanza por DG (`avanceDgDisponible` de la ficha). Con sus DG
+     * máximos, desactivado y con el motivo al pasar el ratón o al enfocarlo (lienzo «Rol: añadir DG raciales en una
+     * sesión», B1).
+     */
+    get avanceDgDisponible(): AvanceDgDisponiblePersonaje | null {
+        return this.puedeAdquirirPlantilla ? this.pj?.AvanceDgDisponible ?? null : null;
+    }
+
+    get avanceDgAlMaximo(): boolean {
+        return (this.avanceDgDisponible?.opciones.length ?? 0) < 1;
+    }
+
+    anadirDgRaciales(): void {
+        if (!this.avanceDgAlMaximo)
+            this.puertaSubida.solicitar(this.idPersonaje, 'dgRacial');
     }
 
     /**

@@ -433,12 +433,15 @@ export class RazaService {
      * Con `idPasoEdad`, a esa edad (`?idPasoEdad=`): el paso es de la raza cuyas edades se quedan (la base si la mutada no
      * trae las suyas), que la API resuelve a esa edad antes de combinar; la respuesta trae su `Paso_edad`. Con `momento`
      * (`?momento=despues`, al adquirirla con el personaje ya creado), la API comprueba ese momento; sin él, el de la creación.
+     * Con `dgsAvance` (`?dgsAvance=`, API 1.36.0), sobre la base avanzada a esos DG raciales totales (un PNJ): lo que pide de
+     * la base se comprueba con esos DG y su tamaño. Con o sin él, cada opción de su `Avance_dg` dice si la mutación la admite.
      */
     public getRazaSobreBase(idRaza: number, idRazaBase: number, idPasoEdad: number | null = null,
-        momento: 'al_crear' | 'despues' | null = null): Promise<Raza> {
+        momento: 'al_crear' | 'despues' | null = null, dgsAvance: number | null = null): Promise<Raza> {
         const query = [
             ...(toInt(idPasoEdad) > 0 ? [`idPasoEdad=${toInt(idPasoEdad)}`] : []),
             ...(momento ? [`momento=${momento}`] : []),
+            ...(toInt(dgsAvance) > 0 ? [`dgsAvance=${toInt(dgsAvance)}`] : []),
         ];
         return this.leerRazaDeApi(
             `razas/${toInt(idRaza)}/sobre/${toInt(idRazaBase)}${query.length ? `?${query.join('&')}` : ''}`,
