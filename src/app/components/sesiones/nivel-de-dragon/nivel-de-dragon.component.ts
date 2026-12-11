@@ -1,34 +1,24 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnDestroy, OnInit, ViewChild, ViewContainerRef } from '@angular/core';
-import { Auth } from '@angular/fire/auth';
+import { Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ConjurosDelNivelComponent } from 'src/app/components/sesiones/conjuros-del-nivel/conjuros-del-nivel.component';
-import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
-import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
-import { confirmarEmpezarDeNuevo, pgDeLosDgsNuevos, resolverDotesPendientes, resolverIncrementoPendiente, tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
+import { DgsNuevosEnSesion, PasoDeDgsNuevos } from 'src/app/components/sesiones/dgs-nuevos-en-sesion';
+import { tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
-import { SIN_TIRADAS, TiradaDeDgsComponent, TiradasDeDgs, tiradaElegidaDe } from 'src/app/components/sesiones/tirada-de-dgs/tirada-de-dgs.component';
-import { NivelDeDragonPersonaje, Personaje } from 'src/app/interfaces/personaje';
+import { TiradaDeDgsComponent } from 'src/app/components/sesiones/tirada-de-dgs/tirada-de-dgs.component';
+import { NivelDeDragonPersonaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { Raza } from 'src/app/interfaces/raza';
-import { ExperienciaPersonaje, SesionPersonaje } from 'src/app/interfaces/sesiones';
-import { CampanaService } from 'src/app/services/campana.service';
-import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
-import { NivelDeDragonTomado, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
-import { RazaService } from 'src/app/services/raza.service';
-import { SesionesService } from 'src/app/services/sesiones.service';
-import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
-import { CambioPlantilla, PgPlantilla } from 'src/app/services/utils/adquirir-plantilla';
-import { modConstitucionQueCuenta } from 'src/app/services/utils/caracteristicas';
+import { ExperienciaPersonaje } from 'src/app/interfaces/sesiones';
+import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { cambiosDelNivelDeDragon, nepTrasElNivelDeDragon } from 'src/app/services/utils/nivel-de-dragon';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { textoDelNivelDeDragon } from 'src/app/services/utils/razas-por-edades';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
-import { fichaConLoDelMotor } from 'src/app/services/utils/subida-nivel';
 
-export type PasoNivelDeDragon = 'incremento' | 'pg' | 'habilidades' | 'dotes' | 'conjuros' | 'resumen';
+export type PasoNivelDeDragon = PasoDeDgsNuevos;
 
 /**
  * El nivel de dragón (dragones, tanda 6; *Draconomicón*, págs. 142-144; contrato: `personajes.md`, «El avance de edad», y
@@ -40,7 +30,7 @@ export type PasoNivelDeDragon = 'incremento' | 'pg' | 'habilidades' | 'dotes' | 
  * retroactivos de su Inteligencia nueva), los conjuros de su lanzamiento racial si sube, y el resumen antes de guardar
  * (`POST /personajes/{id}/niveles/dragon`). Las piezas y el aspecto son los de la plantilla adquirida y la subida
  * (`subir-nivel.component.sass`). Se abre desde «Nivel de dragón» de la ficha o del panel de la sesión
- * (`SubidaNivelPuertaService.solicitar(id, 'dragon')`) en su pestaña.
+ * (`SubidaNivelPuertaService.solicitar(id, 'dragon')`) en su pestaña. Lo común con los DG raciales, en `DgsNuevosEnSesion`.
  */
 @Component({
     selector: 'app-nivel-de-dragon',
@@ -50,63 +40,23 @@ export type PasoNivelDeDragon = 'incremento' | 'pg' | 'habilidades' | 'dotes' | 
     styleUrls: ['../subir-nivel/subir-nivel.component.sass'],
     providers: [NuevoPersonajeService],
 })
-export class NivelDeDragonComponent implements OnInit, OnDestroy {
-    @Input() idPersonaje = 0;
-    /** Lo que hace la pestaña al terminar o cancelar (la cierra). */
-    @Input() alTerminar: (() => void) | null = null;
-
-    @ViewChild('modalHost', { read: ViewContainerRef }) modalHost?: ViewContainerRef;
-
-    cargando = true;
-    guardando = false;
-    error = '';
+export class NivelDeDragonComponent extends DgsNuevosEnSesion<PasoNivelDeDragon> {
     paso: PasoNivelDeDragon = 'pg';
     pasos: PasoNivelDeDragon[] = ['pg', 'resumen'];
 
-    pj: Personaje | null = null;
-    entrada: PersonajeCreateRequestDto | null = null;
-    sesion: SesionPersonaje | null = null;
     experiencia: ExperienciaPersonaje | null = null;
     /** El paso que toma (`categoriaEdad.nivelDeDragon` de la ficha de la sesión). */
     nivel: NivelDeDragonPersonaje | null = null;
 
-    tiradasPermitidas = 1;
-    /** Las tiradas de sus DG nuevos (cada una, todos a la vez) y la que se queda (`app-tirada-de-dgs`). */
-    tiradas: TiradasDeDgs = SIN_TIRADAS;
-    pg: PgPlantilla | null = null;
-    cambios: CambioPlantilla[] = [];
-
-    private antes: PersonajeCreateRequestDto | null = null;
-    private pjAntes: Personaje | null = null;
-    private carasRacialAntes = 0;
-    private modConAntes = 0;
-    private tomado: NivelDeDragonTomado | null = null;
     /** Su raza a su edad y a la del paso nuevo, como las da la API. */
     private razas: { actual: Raza; nueva: Raza; } | null = null;
-    /** La cuenta con la que se abrió: lo que llega después de cerrarla o de cambiar de cuenta se descarta. */
-    private readonly cuenta: MismaCuenta;
-    private readonly selectores = new HuecoDeSelectores(() => this.modalHost);
 
-    constructor(
-        public svc: NuevoPersonajeService,
-        auth: Auth,
-        private sesionesSvc: SesionesService,
-        private puerta: SubidaNivelPuertaService,
-        private campanaSvc: CampanaService,
-        private motor: MotorDesdeFichaService,
-        private razaSvc: RazaService,
-    ) {
-        this.cuenta = new MismaCuenta(auth);
-    }
-
-    ngOnInit(): void {
-        void this.cargar();
-    }
-
-    ngOnDestroy(): void {
-        this.cuenta.destruir();
-        this.selectores.cerrar();
-    }
+    protected readonly nombresDePasos: Record<PasoNivelDeDragon, string> = {
+        incremento: 'Incremento', pg: 'Puntos de golpe', habilidades: 'Habilidades', dotes: 'Dotes', conjuros: 'Conjuros', resumen: 'Resumen',
+    };
+    protected readonly noSePrepara = 'No se ha podido preparar el nivel de dragón.';
+    protected readonly noSeGuarda = 'No se ha podido subir el nivel de dragón.';
+    protected readonly seEmpiezaDeNuevo = 'Se pierde lo que has elegido con este nivel.';
 
     get dgsNuevos(): number {
         return Math.max(0, toInt(this.nivel?.dgsNuevos));
@@ -125,26 +75,13 @@ export class NivelDeDragonComponent implements OnInit, OnDestroy {
         return this.nivel ? textoDelNivelDeDragon(this.nivel) : '';
     }
 
-    get puedeSeguirPg(): boolean {
-        return this.dgsNuevos < 1 || this.tiradas.elegida !== null;
-    }
-
     px(valor: number): string {
         return formatoPx(valor);
     }
 
-    /** El texto de cada paso en la fila de pasos (`app-pasos-sesion`), con su número. */
-    readonly etiquetaPaso = (paso: PasoNivelDeDragon): string => {
-        const nombres: Record<PasoNivelDeDragon, string> = {
-            incremento: 'Incremento', pg: 'Puntos de golpe', habilidades: 'Habilidades', dotes: 'Dotes', conjuros: 'Conjuros',
-            resumen: 'Resumen',
-        };
-        return `${this.pasos.indexOf(paso) + 1} · ${nombres[paso]}`;
-    };
-
     // --- Carga -------------------------------------------------------------------------------------------------------
 
-    private async cargar(): Promise<void> {
+    protected async cargar(): Promise<void> {
         this.cargando = true;
         this.error = '';
         this.cuenta.fijar();
@@ -174,7 +111,7 @@ export class NivelDeDragonComponent implements OnInit, OnDestroy {
                 return;
             await this.preparar();
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar el nivel de dragón.';
+            this.error = `${error?.message ?? ''}`.trim() || this.noSePrepara;
         } finally {
             this.cargando = false;
         }
@@ -195,104 +132,18 @@ export class NivelDeDragonComponent implements OnInit, OnDestroy {
     }
 
     /** El motor con su ficha, pasado al paso nuevo, y los pasos que le tocan. */
-    private async preparar(): Promise<void> {
-        await this.motor.hidratar(this.svc, this.pj!, this.entrada!);
-        this.antes = this.motor.cuerpoDelMotor(this.svc, this.entrada!);
-        this.pjAntes = JSON.parse(JSON.stringify(this.svc.PersonajeCreacion));
-        this.carasRacialAntes = this.svc.carasDadoGolpeRacial();
-        this.modConAntes = modConstitucionQueCuenta(this.svc.PersonajeCreacion);
+    protected async preparar(): Promise<void> {
+        await this.fotoDelMotor();
         this.tomado = this.svc.tomarNivelDeDragon(this.razas!.actual, this.razas!.nueva);
         if (!this.tomado)
             throw new Error('No se ha podido pasar su raza a la edad nueva.');
-        const conRangos = this.dgsNuevos > 0 || this.tomado.modInteligenciaTrasLaCategoria > this.tomado.modInteligenciaAntes;
-        this.pasos = [
-            ...(this.svc.getAumentosCaracteristicaPendientes().length > 0 ? ['incremento' as const] : []),
-            'pg',
-            ...(conRangos ? ['habilidades' as const] : []),
-            ...(this.svc.getDotesPendientes().some((d) => d.estado === 'pendiente') ? ['dotes' as const] : []),
-            ...(this.svc.hayLanzamientoRacialPendiente() ? ['conjuros' as const] : []),
-            'resumen',
-        ];
+        this.pasos = this.pasosTrasTomar(this.dgsNuevos > 0 || this.tomado.modInteligenciaTrasLaCategoria > this.tomado.modInteligenciaAntes);
         await this.entrar(this.pasos[0]);
-    }
-
-    // --- Los pasos -----------------------------------------------------------------------------------------------------
-
-    async siguiente(): Promise<void> {
-        await this.entrar(this.pasos[this.pasos.indexOf(this.paso) + 1] ?? 'resumen');
-    }
-
-    private async entrar(paso: PasoNivelDeDragon): Promise<void> {
-        this.paso = paso;
-        if (paso === 'incremento') {
-            await resolverIncrementoPendiente(this.svc, this.selectores, 'Incremento de característica por sus DG nuevos');
-            await this.siguiente();
-        } else if (paso === 'pg')
-            this.calcularPg();
-        else if (paso === 'habilidades') {
-            // Con la Inteligencia ya elegida (el incremento va antes): los de sus DG nuevos y los retroactivos.
-            if (!this.svc.iniciarDistribucionHabilidadesDelNivelDeDragon(this.tomado!))
-                await this.saltar(paso);
-        } else if (paso === 'dotes') {
-            if (await resolverDotesPendientes(this.svc, this.selectores))
-                await this.siguiente();
-        } else if (paso === 'conjuros') {
-            this.svc.iniciarSesionLanzamientoRacial('clases');
-            if (!this.svc.getConjurosSesionActual().activa)
-                await this.saltar(paso);
-        } else
-            this.prepararResumen();
-    }
-
-    /** Un paso que al final no tiene nada que elegir: se quita y se sigue con el de después. */
-    private async saltar(paso: PasoNivelDeDragon): Promise<void> {
-        const i = this.pasos.indexOf(paso);
-        this.pasos = this.pasos.filter((p) => p !== paso);
-        await this.entrar(this.pasos[i] ?? 'resumen');
-    }
-
-    // PG
-    alTirar(estado: TiradasDeDgs): void {
-        this.tiradas = estado;
-        this.calcularPg();
-    }
-
-    private get tiradasElegidas(): number[] {
-        return tiradaElegidaDe(this.tiradas);
-    }
-
-    /**
-     * Sus PG: los de antes (con la Constitución de su categoría nueva en todos sus DG, que es retroactiva) y los de sus DG
-     * nuevos (cada uno con su tirada y su Constitución, al menos 1), como la plantilla adquirida.
-     */
-    private calcularPg(): void {
-        if (!this.entrada)
-            return;
-        this.pg = pgDeLosDgsNuevos(this.svc, {
-            entrada: this.entrada, dgsAntes: toInt(this.pj?.Nivel_personaje), modConAntes: this.modConAntes,
-            carasRacialAntes: this.carasRacialAntes, tiradas: this.tiradasElegidas,
-        });
-    }
-
-    // Habilidades (la tabla es `app-reparto-rangos`, la de la subida)
-    cerrarHabilidades(): void {
-        if (!this.svc.puedeCerrarDistribucionHabilidades())
-            return;
-        this.svc.cerrarDistribucionHabilidades();
-        void this.siguiente();
-    }
-
-    // Conjuros (la lista es `app-conjuros-del-nivel`)
-    cerrarConjuros(): void {
-        if (!this.svc.puedeCerrarSesionConjuros())
-            return;
-        this.svc.cerrarSesionConjuros();
-        void this.siguiente();
     }
 
     // --- El resumen y el guardado --------------------------------------------------------------------------------------
 
-    private prepararResumen(): void {
+    protected prepararResumen(): void {
         this.calcularPg();
         this.cambios = cambiosDelNivelDeDragon({
             antes: this.pjAntes!,
@@ -305,60 +156,19 @@ export class NivelDeDragonComponent implements OnInit, OnDestroy {
         });
     }
 
-    /** La `entrada` con lo que cambia el motor y el paso nuevo (lo único de `personaje` que cambia, con los PG). */
-    private fichaParaGuardar(): PersonajeCreateRequestDto {
-        const ficha = fichaConLoDelMotor({
-            entrada: this.entrada!,
-            antes: this.antes!,
-            despues: this.motor.cuerpoDelMotor(this.svc, this.entrada!),
-            puntosGolpe: this.pg?.total ?? toInt(this.entrada?.personaje.puntosGolpe),
-        });
+    protected puedeGuardar(): boolean {
+        return !!this.nivel;
+    }
+
+    /** La ficha con lo que cambia el motor y el paso nuevo (lo único de `personaje` que cambia, con los PG). */
+    protected enviar(): Promise<unknown> {
+        const ficha = this.fichaDelMotor();
         ficha.personaje.idPasoEdad = toInt(this.nivel?.idPasoEdad);
-        return ficha;
-    }
-
-    async guardar(): Promise<void> {
-        if (this.guardando || !this.nivel || !this.sesion || !this.puedeSeguirPg)
-            return;
-        this.guardando = true;
-        this.error = '';
-        try {
-            await this.sesionesSvc.subirNivelDeDragon(this.idPersonaje, {
-                idPasoEdad: this.nivel.idPasoEdad,
-                pg: { tiradas: this.tiradasElegidas },
-                ficha: this.fichaParaGuardar(),
-                version: this.sesion.version,
-            });
-            if (!this.cuenta.sigue())
-                return;
-            this.puerta.subidaHecha(this.idPersonaje);
-            this.alTerminar?.();
-        } catch (error: any) {
-            if (!this.cuenta.sigue())
-                return;
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido subir el nivel de dragón.';
-            if (`${error?.field ?? ''}`.startsWith('pg'))
-                this.paso = 'pg';
-        } finally {
-            this.guardando = false;
-        }
-    }
-
-    async descartar(): Promise<void> {
-        if (!await confirmarEmpezarDeNuevo('Empezar de nuevo', 'Se pierde lo que has elegido con este nivel.'))
-            return;
-        this.tiradas = SIN_TIRADAS;
-        this.pg = null;
-        this.cambios = [];
-        this.error = '';
-        try {
-            await this.preparar();
-        } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar el nivel de dragón.';
-        }
-    }
-
-    cancelar(): void {
-        this.alTerminar?.();
+        return this.sesionesSvc.subirNivelDeDragon(this.idPersonaje, {
+            idPasoEdad: this.nivel!.idPasoEdad,
+            pg: { tiradas: this.tiradasElegidas },
+            ficha,
+            version: this.sesion!.version,
+        });
     }
 }

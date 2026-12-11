@@ -15,8 +15,7 @@ import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { ClasesDelNivelComponent } from 'src/app/components/sesiones/clases-del-nivel/clases-del-nivel.component';
 import { ConjurosDelNivelComponent, nombreDeConjuro } from 'src/app/components/sesiones/conjuros-del-nivel/conjuros-del-nivel.component';
 import {
-    avisarPaso, catalogosDelNivel, ClaseDelNivel, clasesParaElNivel, confirmarEmpezarDeNuevo, doteElegidaEnElHueco, resolverDotesPendientes, resolverLoQueEligeElCompanero, resolverIncrementoPendiente,
-    tiradasPermitidasDe, tomarNivelDeClase,
+    avisarPaso, catalogosDelNivel, ClaseDelNivel, clasesParaElNivel, confirmarEmpezarDeNuevo, doteElegidaEnElHueco, pasosDelMotor, resolverDotesPendientes, resolverIncrementoPendiente, resolverLoQueEligeElCompanero, tiradasPermitidasDe, tomarNivelDeClase,
 } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
@@ -431,11 +430,11 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         this.pasos = [
             ...(this.permiteReciclar ? ['reciclar' as const] : []),
             'clase',
-            ...(this.svc.getAumentosCaracteristicaPendientes().length > 0 ? ['incremento' as const] : []),
-            ...(this.daDg && this.carasDg > 0 ? ['pg' as const] : []),
-            ...(this.svc.EstadoFlujo.habilidades.activa ? ['habilidades' as const] : []),
-            ...(this.svc.getDotesPendientes().some((d) => d.estado === 'pendiente') ? ['dotes' as const] : []),
-            ...(this.svc.getConjurosSesionActual().activa ? ['conjuros' as const] : []),
+            ...pasosDelMotor(this.svc, {
+                pg: this.daDg && this.carasDg > 0,
+                habilidades: this.svc.EstadoFlujo.habilidades.activa,
+                conjuros: this.svc.getConjurosSesionActual().activa,
+            }),
             ...(this.intercambio ? ['intercambio' as const] : []),
             ...(this.repartirRangosDelCompanero || this.svc.companeroTieneAlgoQueElegir() ? ['companero' as const] : []),
             'resumen',

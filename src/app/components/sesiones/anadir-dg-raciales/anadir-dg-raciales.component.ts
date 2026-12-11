@@ -1,39 +1,27 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnDestroy, OnInit, ViewChild, ViewContainerRef } from '@angular/core';
-import { Auth } from '@angular/fire/auth';
+import { Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ComparacionAvanceDgComponent, ParAvanceDg } from 'src/app/components/detalles/comparacion-avance-dg/comparacion-avance-dg.component';
 import { CreacionAvanceDgComponent } from 'src/app/components/nuevo-personaje/marco/creacion-avance-dg.component';
 import { ConjurosDelNivelComponent } from 'src/app/components/sesiones/conjuros-del-nivel/conjuros-del-nivel.component';
-import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
-import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
-import { confirmarEmpezarDeNuevo, pgDeLosDgsNuevos, resolverDotesPendientes, resolverIncrementoPendiente, tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
+import { DgsNuevosEnSesion, PasoDeDgsNuevos } from 'src/app/components/sesiones/dgs-nuevos-en-sesion';
+import { tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
-import { SIN_TIRADAS, TiradaDeDgsComponent, TiradasDeDgs, tiradaElegidaDe } from 'src/app/components/sesiones/tirada-de-dgs/tirada-de-dgs.component';
-import { AvanceDgDisponiblePersonaje, OpcionAvanceDgDisponible, Personaje } from 'src/app/interfaces/personaje';
-import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
+import { TiradaDeDgsComponent } from 'src/app/components/sesiones/tirada-de-dgs/tirada-de-dgs.component';
+import { AvanceDgDisponiblePersonaje, OpcionAvanceDgDisponible } from 'src/app/interfaces/personaje';
 import { AvanceDgRaza, Raza } from 'src/app/interfaces/raza';
-import { SesionPersonaje } from 'src/app/interfaces/sesiones';
-import { CampanaService } from 'src/app/services/campana.service';
-import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
-import { NivelDeDragonTomado, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
-import { RazaService } from 'src/app/services/raza.service';
-import { SesionesService } from 'src/app/services/sesiones.service';
-import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
-import { CambioPlantilla, PgPlantilla } from 'src/app/services/utils/adquirir-plantilla';
+import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { esRazaMutadaAdquirible, MOMENTO_DESPUES } from 'src/app/services/utils/adquirir-raza-mutada';
 import { avisosDelAvanceDg } from 'src/app/services/utils/avance-dg';
 import { caracteristicasDelAvanceDg, FilaAvanceDg } from 'src/app/services/utils/avance-dg-comparacion';
 import { cambiosDelAvanceDg, filasDelAvanceEnLaSesion, loQueEligeDespues, pasosDeLaOpcion } from 'src/app/services/utils/avance-dg-sesion';
-import { modConstitucionQueCuenta } from 'src/app/services/utils/caracteristicas';
 import { codigoDeError, mensajeDeError } from 'src/app/services/utils/error-api';
 import { toInt } from 'src/app/services/utils/normalizacion';
-import { fichaConLoDelMotor } from 'src/app/services/utils/subida-nivel';
 import { textoVd } from 'src/app/services/utils/tipo-personaje';
 
-export type PasoDgRacial = 'dgs' | 'incremento' | 'pg' | 'habilidades' | 'dotes' | 'conjuros' | 'resumen';
+export type PasoDgRacial = 'dgs' | PasoDeDgsNuevos;
 
 /**
  * Añadir DG raciales en una sesión (API 1.36.0; fase 5 de personajes, tanda 5c; *Manual de monstruos*, págs. 290-294;
@@ -46,7 +34,7 @@ export type PasoDgRacial = 'dgs' | 'incremento' | 'pg' | 'habilidades' | 'dotes'
  * creación, los PG con una tirada por DG nuevo, los rangos de sus DG nuevos y el resumen, antes de guardar
  * (`POST /personajes/{id}/niveles/dg-racial`). No pide ni gasta PX. Las piezas y el aspecto son los de la subida
  * (`subir-nivel.component.sass`). Se abre desde «Añadir DG raciales» del historial
- * (`SubidaNivelPuertaService.solicitar(id, 'dgRacial')`) en su pestaña, «DG raciales: <nombre>».
+ * (`SubidaNivelPuertaService.solicitar(id, 'dgRacial')`) en su pestaña, «DG raciales: <nombre>». Lo común con el nivel de dragón, en `DgsNuevosEnSesion`.
  */
 @Component({
     selector: 'app-anadir-dg-raciales',
@@ -57,24 +45,12 @@ export type PasoDgRacial = 'dgs' | 'incremento' | 'pg' | 'habilidades' | 'dotes'
     styleUrls: ['../subir-nivel/subir-nivel.component.sass'],
     providers: [NuevoPersonajeService],
 })
-export class AnadirDgRacialesComponent implements OnInit, OnDestroy {
-    @Input() idPersonaje = 0;
-    /** Lo que hace la pestaña al terminar o cancelar (la cierra). */
-    @Input() alTerminar: (() => void) | null = null;
-
-    @ViewChild('modalHost', { read: ViewContainerRef }) modalHost?: ViewContainerRef;
-
-    cargando = true;
-    guardando = false;
-    error = '';
+export class AnadirDgRacialesComponent extends DgsNuevosEnSesion<PasoDgRacial> {
     paso: PasoDgRacial = 'dgs';
     pasos: PasoDgRacial[] = pasosDeLaOpcion(null);
     /** Se ha empezado a elegir lo que dan sus DG nuevos (después del paso «DG»). */
     tomados = false;
 
-    pj: Personaje | null = null;
-    entrada: PersonajeCreateRequestDto | null = null;
-    sesion: SesionPersonaje | null = null;
     /** Hasta dónde puede avanzar (`avanceDgDisponible` de la ficha de la sesión). */
     disponible: AvanceDgDisponiblePersonaje | null = null;
     /** Las opciones para el selector (las de `disponible`, con la forma de `Avance_dg`). */
@@ -93,42 +69,15 @@ export class AnadirDgRacialesComponent implements OnInit, OnDestroy {
     loQueElige: ParAvanceDg[] = [];
     avisos: string[] = [];
 
-    tiradasPermitidas = 1;
-    /** Las tiradas de sus DG nuevos (cada una, todos a la vez) y la que se queda (`app-tirada-de-dgs`). */
-    tiradas: TiradasDeDgs = SIN_TIRADAS;
-    pg: PgPlantilla | null = null;
-    cambios: CambioPlantilla[] = [];
-
-    private antes: PersonajeCreateRequestDto | null = null;
-    private pjAntes: Personaje | null = null;
-    private carasRacialAntes = 0;
-    private modConAntes = 0;
-    private tomado: NivelDeDragonTomado | null = null;
     private peticionNueva = 0;
-    /** La cuenta con la que se abrió: lo que llega después de cerrarla o de cambiar de cuenta se descarta. */
-    private readonly cuenta: MismaCuenta;
-    private readonly selectores = new HuecoDeSelectores(() => this.modalHost);
 
-    constructor(
-        public svc: NuevoPersonajeService,
-        auth: Auth,
-        private sesionesSvc: SesionesService,
-        private puerta: SubidaNivelPuertaService,
-        private campanaSvc: CampanaService,
-        private motor: MotorDesdeFichaService,
-        private razaSvc: RazaService,
-    ) {
-        this.cuenta = new MismaCuenta(auth);
-    }
-
-    ngOnInit(): void {
-        void this.cargar();
-    }
-
-    ngOnDestroy(): void {
-        this.cuenta.destruir();
-        this.selectores.cerrar();
-    }
+    protected readonly nombresDePasos: Record<PasoDgRacial, string> = {
+        dgs: 'DG', incremento: 'Incremento', pg: 'Puntos de golpe', habilidades: 'Habilidades', dotes: 'Dotes', conjuros: 'Conjuros',
+        resumen: 'Resumen',
+    };
+    protected readonly noSePrepara = 'No se han podido preparar los DG raciales.';
+    protected readonly noSeGuarda = 'No se han podido añadir los DG raciales.';
+    protected readonly seEmpiezaDeNuevo = 'Se pierde lo que has elegido con estos DG.';
 
     /** Ya tiene los DG máximos de su avance: sin pasos ni selector. */
     get alMaximo(): boolean {
@@ -166,26 +115,13 @@ export class AnadirDgRacialesComponent implements OnInit, OnDestroy {
         return !!this.opcion && this.opcion.admitida && !!this.nuevaElegida && !!this.actual;
     }
 
-    get puedeSeguirPg(): boolean {
-        return this.dgsNuevos < 1 || this.tiradas.elegida !== null;
-    }
-
     get textoCalculando(): string {
         return this.cargandoNueva && this.dgsElegidos ? `Calculando el avance a ${this.dgsElegidos} DG` : '';
     }
 
-    /** El texto de cada paso en la fila de pasos (`app-pasos-sesion`), con su número. */
-    readonly etiquetaPaso = (paso: PasoDgRacial): string => {
-        const nombres: Record<PasoDgRacial, string> = {
-            dgs: 'DG', incremento: 'Incremento', pg: 'Puntos de golpe', habilidades: 'Habilidades', dotes: 'Dotes', conjuros: 'Conjuros',
-            resumen: 'Resumen',
-        };
-        return `${this.pasos.indexOf(paso) + 1} · ${nombres[paso]}`;
-    };
-
     // --- Carga -------------------------------------------------------------------------------------------------------
 
-    private async cargar(): Promise<void> {
+    protected async cargar(): Promise<void> {
         this.cargando = true;
         this.error = '';
         this.cuenta.fijar();
@@ -212,19 +148,15 @@ export class AnadirDgRacialesComponent implements OnInit, OnDestroy {
                 return;
             await this.preparar();
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se han podido preparar los DG raciales.';
+            this.error = `${error?.message ?? ''}`.trim() || this.noSePrepara;
         } finally {
             this.cargando = false;
         }
     }
 
     /** El motor con su ficha y su raza con los DG de ahora, de vuelta al paso «DG». */
-    private async preparar(): Promise<void> {
-        await this.motor.hidratar(this.svc, this.pj!, this.entrada!);
-        this.antes = this.motor.cuerpoDelMotor(this.svc, this.entrada!);
-        this.pjAntes = JSON.parse(JSON.stringify(this.svc.PersonajeCreacion));
-        this.carasRacialAntes = this.svc.carasDadoGolpeRacial();
-        this.modConAntes = modConstitucionQueCuenta(this.svc.PersonajeCreacion);
+    protected async preparar(): Promise<void> {
+        await this.fotoDelMotor();
         this.actual ??= await this.razaConDgs(null);
         this.tomado = null;
         this.tomados = false;
@@ -314,102 +246,18 @@ export class AnadirDgRacialesComponent implements OnInit, OnDestroy {
         }
         this.error = '';
         this.tomados = true;
-        this.pasos = [
-            'dgs',
-            ...(this.svc.getAumentosCaracteristicaPendientes().length > 0 ? ['incremento' as const] : []),
-            'pg',
-            'habilidades',
-            ...(this.svc.getDotesPendientes().some((d) => d.estado === 'pendiente') ? ['dotes' as const] : []),
-            ...(this.svc.hayLanzamientoRacialPendiente() ? ['conjuros' as const] : []),
-            'resumen',
-        ];
+        this.pasos = ['dgs', ...this.pasosTrasTomar(true)];
         await this.siguiente();
     }
 
-    // --- Los pasos de después ----------------------------------------------------------------------------------------
+    // --- PG, resumen y guardado --------------------------------------------------------------------------------------
 
-    async siguiente(): Promise<void> {
-        await this.entrar(this.pasos[this.pasos.indexOf(this.paso) + 1] ?? 'resumen');
-    }
-
-    private async entrar(paso: PasoDgRacial): Promise<void> {
-        this.paso = paso;
-        if (paso === 'incremento') {
-            await resolverIncrementoPendiente(this.svc, this.selectores, 'Incremento de característica por sus DG nuevos');
-            await this.siguiente();
-        } else if (paso === 'pg')
-            this.calcularPg();
-        else if (paso === 'habilidades') {
-            // Con la Inteligencia ya elegida (el incremento va antes): los de sus DG nuevos.
-            if (!this.svc.iniciarDistribucionHabilidadesDelNivelDeDragon(this.tomado!))
-                await this.saltar(paso);
-        } else if (paso === 'dotes') {
-            if (await resolverDotesPendientes(this.svc, this.selectores))
-                await this.siguiente();
-        } else if (paso === 'conjuros') {
-            this.svc.iniciarSesionLanzamientoRacial('clases');
-            if (!this.svc.getConjurosSesionActual().activa)
-                await this.saltar(paso);
-        } else if (paso === 'resumen')
-            this.prepararResumen();
-    }
-
-    /** Un paso que al final no tiene nada que elegir: se quita y se sigue con el de después. */
-    private async saltar(paso: PasoDgRacial): Promise<void> {
-        const i = this.pasos.indexOf(paso);
-        this.pasos = this.pasos.filter((p) => p !== paso);
-        await this.entrar(this.pasos[i] ?? 'resumen');
-    }
-
-    // PG
-    alTirar(estado: TiradasDeDgs): void {
-        this.tiradas = estado;
-        this.calcularPg();
-    }
-
-    private get tiradasElegidas(): number[] {
-        return tiradaElegidaDe(this.tiradas);
-    }
-
-    /** Los PG adicionales de su tipo que cambian con el tamaño (el constructo, MM, pág. 315). */
-    private get pgPorTamano(): number {
+    /** Lo que cambian los PG adicionales de su tipo con el tamaño (el constructo, MM, pág. 315). */
+    protected override get pgAdicionales(): number {
         return toInt(this.nuevaElegida?.Pg_adicionales) - toInt(this.actual?.Pg_adicionales);
     }
 
-    /**
-     * Sus PG, como en el nivel de dragón: los de antes (con la Constitución de su tamaño nuevo en todos sus DG, que es
-     * retroactiva) y los de sus DG nuevos (cada uno con su tirada y su Constitución, al menos 1), y lo que cambian los PG
-     * adicionales de su tipo con el tamaño.
-     */
-    private calcularPg(): void {
-        if (!this.entrada)
-            return;
-        const pg = pgDeLosDgsNuevos(this.svc, {
-            entrada: this.entrada, dgsAntes: toInt(this.pj?.Nivel_personaje), modConAntes: this.modConAntes,
-            carasRacialAntes: this.carasRacialAntes, tiradas: this.tiradasElegidas,
-        });
-        this.pg = { ...pg, total: Math.max(1, pg.total + this.pgPorTamano) };
-    }
-
-    // Habilidades (la tabla es `app-reparto-rangos`, la de la subida)
-    cerrarHabilidades(): void {
-        if (!this.svc.puedeCerrarDistribucionHabilidades())
-            return;
-        this.svc.cerrarDistribucionHabilidades();
-        void this.siguiente();
-    }
-
-    // Conjuros (la lista es `app-conjuros-del-nivel`): si sus DG nuevos suben su lanzamiento racial
-    cerrarConjuros(): void {
-        if (!this.svc.puedeCerrarSesionConjuros())
-            return;
-        this.svc.cerrarSesionConjuros();
-        void this.siguiente();
-    }
-
-    // --- El resumen y el guardado --------------------------------------------------------------------------------------
-
-    private prepararResumen(): void {
+    protected prepararResumen(): void {
         this.calcularPg();
         this.cambios = cambiosDelAvanceDg({
             antes: this.pjAntes!,
@@ -420,66 +268,24 @@ export class AnadirDgRacialesComponent implements OnInit, OnDestroy {
             vdAntes: this.pj?.vd,
             pg: this.pg,
             tiradas: this.tiradasElegidas,
-            pgPorTamano: this.pgPorTamano,
+            pgPorTamano: this.pgAdicionales,
         });
     }
 
-    /** La `entrada` con lo que cambia el motor, sus PG y sus DG raciales nuevos. */
-    private fichaParaGuardar(): PersonajeCreateRequestDto {
-        const ficha = fichaConLoDelMotor({
-            entrada: this.entrada!,
-            antes: this.antes!,
-            despues: this.motor.cuerpoDelMotor(this.svc, this.entrada!),
-            puntosGolpe: this.pg?.total ?? toInt(this.entrada?.personaje.puntosGolpe),
-        });
+    protected puedeGuardar(): boolean {
+        return !!this.opcion && this.tomados;
+    }
+
+    /** La ficha con lo que cambia el motor, sus PG y sus DG raciales nuevos. */
+    protected enviar(): Promise<unknown> {
+        const ficha = this.fichaDelMotor();
         ficha.personaje.dgsRacialesAvance = toInt(this.opcion?.dgs);
-        return ficha;
-    }
-
-    async guardar(): Promise<void> {
-        if (this.guardando || !this.opcion || !this.sesion || !this.tomados || !this.puedeSeguirPg)
-            return;
-        this.guardando = true;
-        this.error = '';
-        try {
-            await this.sesionesSvc.anadirDgRaciales(this.idPersonaje, {
-                dgs: this.opcion.dgs,
-                pg: { tiradas: this.tiradasElegidas },
-                ficha: this.fichaParaGuardar(),
-                version: this.sesion.version,
-            });
-            if (!this.cuenta.sigue())
-                return;
-            this.puerta.subidaHecha(this.idPersonaje);
-            this.alTerminar?.();
-        } catch (error: any) {
-            if (!this.cuenta.sigue())
-                return;
-            this.error = `${error?.message ?? ''}`.trim() || 'No se han podido añadir los DG raciales.';
-            if (`${error?.field ?? ''}`.startsWith('pg'))
-                this.paso = 'pg';
-        } finally {
-            this.guardando = false;
-        }
-    }
-
-    /** «Empezar de nuevo»: se pierde lo elegido después del paso «DG», y se vuelve a él con los DG que se miraban. */
-    async descartar(): Promise<void> {
-        if (!await confirmarEmpezarDeNuevo('Empezar de nuevo', 'Se pierde lo que has elegido con estos DG.'))
-            return;
-        this.tiradas = SIN_TIRADAS;
-        this.pg = null;
-        this.cambios = [];
-        this.error = '';
-        try {
-            await this.preparar();
-        } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se han podido preparar los DG raciales.';
-        }
-    }
-
-    cancelar(): void {
-        this.alTerminar?.();
+        return this.sesionesSvc.anadirDgRaciales(this.idPersonaje, {
+            dgs: this.opcion!.dgs,
+            pg: { tiradas: this.tiradasElegidas },
+            ficha,
+            version: this.sesion!.version,
+        });
     }
 }
 
