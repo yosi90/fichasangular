@@ -168,6 +168,19 @@ describe('CampanasGestionComponent', () => {
         expect((estado as any).buildCampaignPolicyForSave().permitirPuntuacionesFijas).toBeFalse();
     });
 
+    it('los niveles épicos (Guía del DM, págs. 206-209), en «Contenido»: sin dato, sí; el «no» se lee y se guarda', async () => {
+        await elegir(7);
+        expect(textos('.campanas-fila__etiqueta')).toContain('Niveles épicos (más allá de NEP 20)');
+        expect(raiz().querySelector('[aria-label="Permitir niveles épicos"]')).not.toBeNull();
+        expect(estado.campaignCreatePolicyDraft.permitirNivelesEpicos).toBeTrue();
+        expect((estado as any).buildCampaignPolicyForSave().permitirNivelesEpicos).toBeTrue();
+
+        campanaSvc.getCampaignDetail.and.resolveTo(detalle({ politicaCreacion: { permitirNivelesEpicos: false } }) as any);
+        await elegir(8);
+        expect(estado.campaignCreatePolicyDraft.permitirNivelesEpicos).toBeFalse();
+        expect((estado as any).buildCampaignPolicyForSave().permitirNivelesEpicos).toBeFalse();
+    });
+
     it('las pestañas abren jugadores e historias con las mismas acciones de siempre', async () => {
         await elegir(7);
 

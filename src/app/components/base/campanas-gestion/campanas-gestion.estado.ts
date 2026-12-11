@@ -1128,6 +1128,7 @@ export class CampanasGestionEstado implements OnDestroy {
             permitirReciclaje: true,
             permitirNivelesSustitucion: true,
             permitirPuntuacionesFijas: true,
+            permitirNivelesEpicos: true,
         };
     }
 
@@ -1157,6 +1158,7 @@ export class CampanasGestionEstado implements OnDestroy {
             permitirReciclaje: this.campaignCreatePolicyDraft.permitirReciclaje !== false,
             permitirNivelesSustitucion: this.campaignCreatePolicyDraft.permitirNivelesSustitucion !== false,
             permitirPuntuacionesFijas: this.campaignCreatePolicyDraft.permitirPuntuacionesFijas !== false,
+            permitirNivelesEpicos: this.campaignCreatePolicyDraft.permitirNivelesEpicos !== false,
         };
     }
 
@@ -1452,6 +1454,7 @@ export class CampanasGestionEstado implements OnDestroy {
             permitirReciclaje: source?.permitirReciclaje !== false,
             permitirNivelesSustitucion: source?.permitirNivelesSustitucion !== false,
             permitirPuntuacionesFijas: source?.permitirPuntuacionesFijas !== false,
+            permitirNivelesEpicos: source?.permitirNivelesEpicos !== false,
         };
     }
 

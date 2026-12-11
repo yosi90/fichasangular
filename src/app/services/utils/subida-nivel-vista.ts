@@ -7,6 +7,7 @@ import { textoConSigno } from './equipo-texto';
 import { normalizarTexto, toInt } from './normalizacion';
 import { PgSubida } from './subida-nivel';
 import { tieneTextoVisible } from './texto-visible';
+import { EpicoDeLaFicha } from './niveles-epicos';
 
 /**
  * Los pasos de la subida, en el orden del MJ (p. 58-59); solo salen los que dispara el nivel. «Reciclar» va antes de todos
@@ -35,6 +36,11 @@ export interface CambioSubida {
 
 function clasesTexto(pj: Personaje): string {
     return (pj?.desgloseClases ?? []).filter((c) => toInt(c?.Nivel) > 0).map((c) => `${c.Nombre} ${toInt(c.Nivel)}`).join(' · ') || '—';
+}
+
+/** «Ataque +1, salvaciones +0»: los bonificadores épicos de un personaje épico; «—» si no lo es. */
+function textoEpico(epico: EpicoDeLaFicha | null | undefined): string {
+    return epico ? `Ataque ${textoConSigno(epico.bonificadorAtaque)}, salvaciones ${textoConSigno(epico.bonificadorSalvacion)}` : '—';
 }
 
 function salvacion(pj: Personaje, clave: 'fortaleza' | 'reflejos' | 'voluntad'): number {
@@ -90,7 +96,18 @@ export function cambiosDeLaSubida(e: EntradaCambiosSubida): CambioSubida[] {
 
     const ataqueA = `${e.antes?.Ataque_base ?? ''}`.trim();
     const ataqueD = `${e.despues?.Ataque_base ?? ''}`.trim();
-    filas.push({ que: 'Ataque base', antes: ataqueA || '—', ahora: ataqueD || '—', porque: ataqueA === ataqueD ? `${nombreClase} ${e.nivelClase} no lo sube` : `${nombreClase} ${e.nivelClase}` });
+    // Un nivel épico (reglas épicas, tanda 1) no da ataque base ni salvaciones base: da los bonificadores épicos.
+    const nivelEpico = toInt(e.despues?.Epico?.nivelesEpicos) > toInt(e.antes?.Epico?.nivelesEpicos);
+    filas.push({
+        que: 'Ataque base', antes: ataqueA || '—', ahora: ataqueD || '—',
+        porque: nivelEpico ? `${nombreClase} ${e.nivelClase} es un nivel épico: no lo sube`
+            : ataqueA === ataqueD ? `${nombreClase} ${e.nivelClase} no lo sube` : `${nombreClase} ${e.nivelClase}`,
+    });
+    if (nivelEpico)
+        filas.push({
+            que: 'Bonificadores épicos', antes: textoEpico(e.antes?.Epico), ahora: textoEpico(e.despues?.Epico),
+            porque: `${toInt(e.despues?.Epico?.nivelesEpicos)} ${toInt(e.despues?.Epico?.nivelesEpicos) === 1 ? 'nivel épico' : 'niveles épicos'} (Guía del DM, pág. 206)`,
+        });
     ([['fortaleza', 'Fortaleza'], ['reflejos', 'Reflejos'], ['voluntad', 'Voluntad']] as const).forEach(([k, nombre]) => {
         const a = salvacion(e.antes, k);
         const d = salvacion(e.despues, k);

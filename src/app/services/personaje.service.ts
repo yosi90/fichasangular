@@ -54,6 +54,7 @@ import { extraComparable, idNombre, idNombreFicha, normalizarTexto, toArray, toB
 import { leerMetodoCaracteristicas } from 'src/app/services/utils/metodos-caracteristicas';
 import { esPnj, leerTipoYNivelPersonaje } from './utils/tipo-personaje';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
+import { leerEpico } from './utils/niveles-epicos';
 import { leerAvanceDgDisponible } from './utils/avance-dg';
 import { esSinDeidad } from 'src/app/services/utils/deidad-seleccion';
 import { experienciaParaNivel } from './utils/experiencia-nivel';
@@ -1226,6 +1227,8 @@ export class PersonajeService {
             Carisma: element?.car,
             ModCarisma: element?.mcar,
             NEP: nep,
+            // Si es épico: sus niveles épicos y sus bonificadores (reglas épicas, tanda 1).
+            Epico: leerEpico(element?.epico),
             Nivel_personaje: toNumberOrNull(element?.nivelPersonaje),
             // Los PX vigentes de la API (`experiencia`, desde las sesiones); sin ella, los mínimos de su NEP, como antes.
             Experiencia: experienciaSesiones?.px ?? experienciaParaNivel(nep),

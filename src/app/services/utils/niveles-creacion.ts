@@ -106,6 +106,11 @@ export interface NivelTomado {
     /** El nivel de sustitución que tomó en lugar del estándar (`SustitucionNivel.Id`); sin él o `null`, el estándar. */
     idNivelSustitucion?: number | null;
     elecciones?: PersonajeCreateNivelEleccionDto[];
+    /**
+     * La marca de nivel épico de un nivel ya guardado (`niveles[].epico` de la entrada), que conserva; los nuevos no la
+     * llevan: la toman con el NEP de ahora (`services/utils/niveles-epicos.ts`). El alta no la manda.
+     */
+    epico?: boolean;
 }
 
 /** El nivel de una elección (su clase y su nivel en ella), sin lo elegido. */

@@ -175,6 +175,7 @@ import {
 import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, listadoConjurosClase, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
 import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
+import { epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorClase } from './utils/niveles-epicos';
 import {
     ClaseParaPenalizacion, ClasePredilecta, clasePredilectaDeRaza, noPenalizaMulticlase, PenalizacionExperiencia, penalizacionExperiencia,
 } from './utils/penalizacion-experiencia';
@@ -5225,7 +5226,8 @@ export class NuevoPersonajeService {
                 id: regionIdContexto,
                 nombre: regionNombre,
             },
-            salvacionesBase: this.resolverSalvacionesBaseClase(),
+            // Con el bonificador épico de salvación (R8 de las reglas épicas): un prerrequisito de salvación base mínima lo cuenta.
+            salvacionesBase: this.salvacionesBaseConEpicas(),
             alineamiento: `${this.personajeCreacion.Alineamiento ?? ''}`.trim(),
             // «Poder adquirir un compañero (o un familiar) nuevo» solo vale al elegir la dote (Libro de obras elevadas, pág. 41;
             // GDM, pág. 200): al volver a juzgar una que ya tiene (`yaLaTiene`), con su mascota ya elegida, se cumple.
@@ -5593,6 +5595,54 @@ export class NuevoPersonajeService {
             base.voluntad += deSusDgs.voluntad;
         });
         return base;
+    }
+
+    /**
+     * Las salvaciones base para un prerrequisito de «salvación base mínima»: las de `resolverSalvacionesBaseClase` más el
+     * bonificador épico de salvación (R8 de las reglas épicas: Guía del DM, pág. 206, los niveles épicos no dan salvación
+     * base y el bonificador épico ocupa su lugar). El familiar sigue con las base, sin él.
+     */
+    private salvacionesBaseConEpicas(): { fortaleza: number; reflejos: number; voluntad: number; } {
+        const base = this.resolverSalvacionesBaseClase();
+        const epica = this.epicoActual()?.bonificadorSalvacion ?? 0;
+        return { fortaleza: base.fortaleza + epica, reflejos: base.reflejos + epica, voluntad: base.voluntad + epica };
+    }
+
+    // --- Los niveles épicos (reglas épicas, tanda 1; `services/utils/niveles-epicos.ts`) ---------------------------------
+
+    /**
+     * Si es épico cada nivel de `Orden_niveles`, con la regla de la API: los guardados conservan su marca (`epico`) y los
+     * nuevos la toman con el NEP de ahora (o `nep`), en su orden y con los de orden desconocido al final.
+     */
+    private marcasNivelesEpicos(nep?: number): boolean[] {
+        const orden = this.personajeCreacion?.Orden_niveles ?? [];
+        return marcarNivelesEpicos(orden.map((n, i) => ({
+            idClase: toInt(n?.idClase),
+            nivelClase: toInt(n?.nivelClase),
+            ordenConocido: this.ordenConocidoNiveles[i] !== false,
+            ...(typeof n?.epico === 'boolean' ? { epico: n.epico } : {}),
+        })), nep ?? nivelEfectivoPersonaje(this.getPartesNivelPersonaje()));
+    }
+
+    /** Los niveles épicos de una clase del personaje (0 si no tiene). */
+    private nivelesEpicosDeClase(idClase: number, nep?: number): number {
+        return nivelesEpicosPorClase(this.personajeCreacion?.Orden_niveles, this.marcasNivelesEpicos(nep)).get(toInt(idClase)) ?? 0;
+    }
+
+    /** Si el nivel `nivelClase` de `idClase` es épico (con el NEP de ahora). */
+    private esNivelEpico(idClase: number, nivelClase: number): boolean {
+        const i = (this.personajeCreacion?.Orden_niveles ?? [])
+            .findIndex((n) => toInt(n?.idClase) === toInt(idClase) && toInt(n?.nivelClase) === toInt(nivelClase));
+        return i >= 0 && this.marcasNivelesEpicos()[i] === true;
+    }
+
+    /**
+     * Si el personaje es épico (NEP 21 o más): sus niveles épicos de clase y sus bonificadores épicos de ataque y de
+     * salvación, como `epico` de la ficha de la API; `null` si no lo es.
+     */
+    epicoActual(nep?: number): EpicoDeLaFicha | null {
+        const nivel = nep ?? nivelEfectivoPersonaje(this.getPartesNivelPersonaje());
+        return epicoDeLaFicha(nivel, this.marcasNivelesEpicos(nivel).filter((epico) => epico).length);
     }
 
     private resolverCompetenciasClaseActuales(
@@ -6874,9 +6924,14 @@ export class NuevoPersonajeService {
         // Lo que se elija hasta terminar este nivel se apunta en él (`niveles[].elecciones`; sesiones, fase 4).
         this.nivelEnCurso = { idClase: toInt(clase?.Id), nivelClase: siguienteNivel };
         this.registrarAumentoClaseMoldeadora(clase, siguienteNivel, aumentoMoldeador.idClaseObjetivo);
-        this.aplicarDeltaAtaqueBaseClase(clase.Nombre, siguienteNivel, detalleSiguiente, detalleAnterior);
+        // Un nivel épico (el NEP pasa de 20 al ganarlo) no da ataque base ni salvaciones base: los bonificadores épicos
+        // van aparte (`Epico`; Guía del DM, págs. 206-207).
+        const nivelEpico = this.esNivelEpico(toInt(clase?.Id), siguienteNivel);
+        if (!nivelEpico)
+            this.aplicarDeltaAtaqueBaseClase(clase.Nombre, siguienteNivel, detalleSiguiente, detalleAnterior);
         this.recalcularDerivadasPorCombate();
-        this.aplicarDeltaSalvacionesClase(clase.Nombre, siguienteNivel, detalleSiguiente, detalleAnterior);
+        if (!nivelEpico)
+            this.aplicarDeltaSalvacionesClase(clase.Nombre, siguienteNivel, detalleSiguiente, detalleAnterior);
 
         if (siguienteNivel === 1) {
             this.aplicarHabilidadesPrimerNivelClase(clase);
@@ -8935,14 +8990,16 @@ export class NuevoPersonajeService {
         const nuevo = toInt(idNivelSustitucion) > 0 ? nivelDeSustitucion(clase, idNivelSustitucion) : null;
         if (toInt(idNivelSustitucion) > 0 && (!nuevo || nuevo.nivel.Nivel !== toInt(nivelClase)))
             return false;
-        const actual = this.obtenerNivelActualClase(clase.Nombre);
+        // La fila que cuenta para el ataque base y las salvaciones: la de su último nivel que no es épico.
+        const actual = this.obtenerNivelActualClase(clase.Nombre) - this.nivelesEpicosDeClase(toInt(clase.Id));
         const viejo = this.sustitucionDelNivelDeClase(clase, nivelClase);
         const detalleAntes = this.obtenerDetalleNivelClase(clase, actual);
         ponerNivelDeSustitucion(nivel, nuevo?.nivel.Id ?? null);
         const detalleDespues = this.obtenerDetalleNivelClase(clase, actual);
         this.anotarSustitucionesEnElDesglose(clase);
-        // Los ajustes de los niveles de sustitución (el −1 al ataque base de la prole de Bahamut): la diferencia, en su nivel.
-        if (detalleAntes && detalleDespues) {
+        // Los ajustes de los niveles de sustitución (el −1 al ataque base de la prole de Bahamut): la diferencia, en su nivel
+        // (un nivel épico no cuenta en ellos).
+        if (detalleAntes && detalleDespues && toInt(nivelClase) <= actual) {
             this.aplicarDeltaAtaqueBaseClase(clase.Nombre, toInt(nivelClase), detalleDespues, detalleAntes);
             this.recalcularDerivadasPorCombate();
             this.aplicarDeltaSalvacionesClase(clase.Nombre, toInt(nivelClase), detalleDespues, detalleAntes);
@@ -11076,7 +11133,11 @@ export class NuevoPersonajeService {
             if (!claseCatalogo)
                 return acumulado;
 
-            const detalleNivel = this.obtenerDetalleNivelClase(claseCatalogo, nivel);
+            // Sus niveles épicos no dan ataque base (Guía del DM, pág. 206): cuenta la fila de su último nivel que no lo es.
+            const nivelBase = nivel - this.nivelesEpicosDeClase(toInt(claseCatalogo.Id));
+            if (nivelBase <= 0)
+                return acumulado;
+            const detalleNivel = this.obtenerDetalleNivelClase(claseCatalogo, nivelBase);
             if (!detalleNivel)
                 return acumulado;
 
@@ -11091,6 +11152,7 @@ export class NuevoPersonajeService {
     private recalcularNepExperienciaOro(plantillasSeleccionadas?: Plantilla[]): void {
         const nep = nivelEfectivoPersonaje(this.getPartesNivelPersonaje(plantillasSeleccionadas));
         this.personajeCreacion.NEP = nep;
+        this.personajeCreacion.Epico = this.epicoActual(nep);
         this.personajeCreacion.Experiencia = experienciaParaNivel(nep);
         this.personajeCreacion.Penalizacion_experiencia = this.penalizacionExperiencia();
     }
@@ -13133,6 +13195,8 @@ export class NuevoPersonajeService {
             idClase: toInt(n?.idClase), nivelClase: toInt(n?.nivelClase),
             ...(toInt(n?.idNivelSustitucion) > 0 ? { idNivelSustitucion: toInt(n?.idNivelSustitucion) } : {}),
             elecciones: (n?.elecciones ?? []).map((e) => ({ ...e })),
+            // La marca de nivel épico que tiene guardada (reglas épicas, tanda 1): la conserva.
+            ...(typeof n?.epico === 'boolean' ? { epico: n.epico } : {}),
         }));
         this.ordenConocidoNiveles = niveles.map((n) => (n as any)?.ordenConocido !== false);
         // Los aumentos de clase moldeadora elegidos, de la entrada (como los de lanzador).

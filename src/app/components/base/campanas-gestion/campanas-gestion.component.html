@@ -192,6 +192,12 @@
                                 <mat-slide-toggle color="primary" aria-label="Permitir niveles de sustitución"
                                     [(ngModel)]="g.campaignCreatePolicyDraft.permitirNivelesSustitucion" [disabled]="g.campaignEditorFormDisabled"></mat-slide-toggle>
                             </div>
+                            <!-- Reglas de los libros (Guía del DM, págs. 206-209): viene activado; apagado, nadie pasa de NEP 20. -->
+                            <div class="campanas-fila">
+                                <span class="campanas-fila__etiqueta">Niveles épicos (más allá de NEP 20)</span>
+                                <mat-slide-toggle color="primary" aria-label="Permitir niveles épicos"
+                                    [(ngModel)]="g.campaignCreatePolicyDraft.permitirNivelesEpicos" [disabled]="g.campaignEditorFormDisabled"></mat-slide-toggle>
+                            </div>
                         </section>
 
                         <section class="campanas-bloque">

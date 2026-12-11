@@ -101,18 +101,26 @@ export interface CampaignCreationPolicy {
      * de personajes, tanda 4); sin dato, sí. Con `false`, `puntuaciones_fijas_no_permitidas`, salvo a un PNJ o al máster.
      */
     permitirPuntuacionesFijas?: boolean;
+    /**
+     * Si los personajes pueden pasar de NEP 20 (niveles épicos; Guía del DM, págs. 206-209; reglas épicas, tanda 1); sin
+     * dato, sí. Con `false`, nada que gane un nivel o un DG deja a un PJ por encima de NEP 20
+     * (`niveles_epicos_no_permitidos`), salvo a un PNJ o al máster.
+     */
+    permitirNivelesEpicos?: boolean;
 }
 
 /**
  * La parte de la política que decide qué se puede comprar u obtener en la tienda (`politicaCompra` de
  * `GET /personajes/{id}`, desde el 2026-11-12): la que comprueba la API en la compra de la creación y en la de una sesión.
  * Con `permitirIgnorarRestriccionesAlineamiento` (2026-11-13): si deja saltarse una regla de alineamiento al corregir; con
- * `permitirReciclaje` (2026-11-19): si la subida de nivel deja reciclar.
+ * `permitirReciclaje` (2026-11-19): si la subida de nivel deja reciclar; con `permitirNivelesEpicos` (reglas épicas,
+ * tanda 1): si la subida puede pasar de NEP 20.
  */
 export type CampaignPurchasePolicy = Required<Pick<CampaignCreationPolicy,
     'permitirHomebrewGeneral' | 'maxFuentesHomebrewGeneralesPorPersonaje' | 'permitirObjetosMagicos' | 'permitirObjetosAMedida'
     | 'precioMaximoPorObjeto' | 'permitirCopiarConjuros'>>
-    & Partial<Pick<CampaignCreationPolicy, 'permitirIgnorarRestriccionesAlineamiento' | 'permitirReciclaje' | 'permitirNivelesSustitucion'>>;
+    & Partial<Pick<CampaignCreationPolicy, 'permitirIgnorarRestriccionesAlineamiento' | 'permitirReciclaje' | 'permitirNivelesSustitucion'
+        | 'permitirNivelesEpicos'>>;
 
 export interface CreateCampaignInput {
     nombre: string;

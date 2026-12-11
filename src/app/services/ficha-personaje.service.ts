@@ -91,13 +91,14 @@ export class FichaPersonajeService {
         form.getTextField('ca_toque').setText(`${toque}`);
         form.getTextField('ca_desprevenido').setText(`${desprevenido}`);
         form.getTextField('pg').setText(pj.Vida.toString());
-        form.getTextField('fort_clase').setText(`${sumarPartes(totales.salvaciones.fortaleza, 'clase')}`);
+        // La salvación base de la hoja, con el bonificador épico de salvación (Guía del DM, pág. 206: ocupa su lugar).
+        form.getTextField('fort_clase').setText(`${sumarPartes(totales.salvaciones.fortaleza, 'clase') + sumarPartes(totales.salvaciones.fortaleza, 'epico')}`);
         form.getTextField('mod_magico_fortaleza').setText('0');
         form.getTextField('mod_varios_fortaleza').setText(`${sumarPartes(totales.salvaciones.fortaleza, 'varios')}`);
-        form.getTextField('ref_clase').setText(`${sumarPartes(totales.salvaciones.reflejos, 'clase')}`);
+        form.getTextField('ref_clase').setText(`${sumarPartes(totales.salvaciones.reflejos, 'clase') + sumarPartes(totales.salvaciones.reflejos, 'epico')}`);
         form.getTextField('mod_magico_reflejos').setText('0');
         form.getTextField('mod_varios_reflejos').setText(`${sumarPartes(totales.salvaciones.reflejos, 'varios')}`);
-        form.getTextField('vol_clase').setText(`${sumarPartes(totales.salvaciones.voluntad, 'clase')}`);
+        form.getTextField('vol_clase').setText(`${sumarPartes(totales.salvaciones.voluntad, 'clase') + sumarPartes(totales.salvaciones.voluntad, 'epico')}`);
         form.getTextField('mod_magico_voluntad').setText('0');
         form.getTextField('mod_varios_voluntad').setText(`${sumarPartes(totales.salvaciones.voluntad, 'varios')}`);
         var notas = `Personalidad:\r\n${pj.Personalidad}\r\n\r\nContexto:\r\n${pj.Contexto}`;

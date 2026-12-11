@@ -83,6 +83,7 @@ import Swal from 'sweetalert2';
 import { destinoEnTablist } from 'src/app/services/utils/teclado';
 import { edadesDeLaRaza, etapaEdad, EtapaEdad, textoEnvejecimiento } from 'src/app/services/utils/edad-personaje';
 import { esPnj, textoNivelPersonaje, textoVd } from 'src/app/services/utils/tipo-personaje';
+import { ayudaEpico } from 'src/app/services/utils/niveles-epicos';
 import { infoDelMetodo } from 'src/app/services/utils/metodos-caracteristicas';
 import { asociadasTrasCambiar, difiereDeLosDatos } from 'src/app/services/utils/clases-asociadas';
 import { etiquetaPenalizacionExperiencia, textoPenalizacionExperiencia } from 'src/app/services/utils/penalizacion-experiencia';
@@ -1504,7 +1505,8 @@ ${envejecimiento}` : edades;
 
     private calcularEtiquetas(): EtiquetaFicha[] {
         // PJ o PNJ se ve en todas partes (decisión del propietario del 2026-10-31): el PNJ, con su VD.
-        const tipo = etiquetasTipoPersonaje(this.pj);
+        // El personaje épico (NEP 21 o más; reglas épicas, tanda 1), con sus bonificadores en la ayuda.
+        const tipo = [...etiquetasTipoPersonaje(this.pj), ...(this.pj?.Epico ? [{ texto: 'Épico', ayuda: ayudaEpico(this.pj.Epico) }] : [])];
         if (this.esPreviewNuevoPersonaje || toNumber(this.pj?.Id) <= 0)
             return tipo;
         return [
@@ -1641,7 +1643,13 @@ ${envejecimiento}` : edades;
                 ayuda: this.caDisclaimer,
             },
             { etiqueta: 'Iniciativa', valor: this.iniciativaVisible() ? this.iniciativa : null, ayuda: this.iniciativaDesglose },
-            { etiqueta: 'Ataque base', valor: this.texto(pj.Ataque_base) || null },
+            {
+                etiqueta: 'Ataque base',
+                valor: this.texto(pj.Ataque_base) || null,
+                // El bonificador épico de ataque va aparte: suma a todas sus tiradas de ataque, no al ataque base ni a la presa.
+                detalle: toNumber(pj.Epico?.bonificadorAtaque) > 0 ? `épico ${textoConSigno(toNumber(pj.Epico?.bonificadorAtaque))}` : null,
+                ayuda: pj.Epico ? ayudaEpico(pj.Epico) : null,
+            },
             { etiqueta: 'Presa', valor: this.presaDisponible ? this.presa : null, ayuda: this.presaDesglose },
             {
                 ...datoFranjaVelocidad(pj, this.mostrarManiobrabilidad()

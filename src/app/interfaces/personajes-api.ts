@@ -254,6 +254,11 @@ export interface PersonajeCreateNivelDto {
     /** Su DG: lo que salió en el dado y si se tomó al máximo sin tirar (el primer DG del personaje). */
     pg?: { tirada: number | null; maximo: boolean; };
     elecciones?: PersonajeCreateNivelEleccionDto[];
+    /**
+     * Solo al leer la entrada de una sesión (reglas épicas, tanda 1): si es un nivel épico (el NEP quedó en 21 o más al
+     * ganarlo). Lo pone la API; el alta y los cambios no lo leen (`services/utils/niveles-epicos.ts`).
+     */
+    epico?: boolean;
 }
 
 /** Una habilidad de un familiar o un compañero (`familiar.habilidades[]`, `companero.habilidades[]`). */
@@ -465,7 +470,7 @@ export interface PersonajeEspecialDto extends PersonajeNombreIdDto {
  * El tipo de una parte: `equipo` en las salvaciones (lo que suma el equipo); `base` y `bonificador` en la defensa (la CA de
  * base 10 y los bonificadores de armadura, escudo, armadura natural, desvío, esquiva…).
  */
-export type PersonajeTipoParteDto = 'caracteristica' | 'ataqueBase' | 'tamano' | 'clase' | 'varios' | 'rangos' | 'rangosGratuitos'
+export type PersonajeTipoParteDto = 'caracteristica' | 'ataqueBase' | 'tamano' | 'clase' | 'epico' | 'varios' | 'rangos' | 'rangosGratuitos'
     | 'rangosVarios' | 'sinergia' | 'armadura' | 'equipo' | 'base' | 'bonificador';
 
 /** Una parte de un total: de dónde sale y cuánto suma. `origen` es `null` si la base no lo dice. */

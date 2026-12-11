@@ -2655,3 +2655,59 @@ describe('El nivel de dragón con el motor de la creación (dragones, tanda 6; D
         expect(motor.RazaSeleccionada?.Dgs_adicionales?.Cantidad).toBe(2);
     });
 });
+
+describe('El personaje épico en el motor (reglas épicas, tanda 1: Guía del DM, págs. 206-207)', () => {
+    // Una raza de 19 de ajuste: su primer nivel de clase la deja en NEP 20 y el segundo, en 21 (el primero épico).
+    const SEMIDIOS = { ...crearRaza('Semidiós'), Ajuste_nivel: 19 } as Raza;
+    // El mago de prueba: +1 de Voluntad por nivel en su tabla, para ver lo que no suma un nivel épico.
+    const SABIO = clase({
+        Id: 30, Nombre: 'Sabio', Tipo_dado: { Id: 1, Nombre: 'd4' }, Puntos_habilidad: { Id: 1, Valor: 2 },
+        Habilidades: { Base: [ref(3, 'Concentración')], Custom: [] },
+        Desglose_niveles: [1, 2, 3, 4].map((n) => nivel(n, { Salvaciones: { Fortaleza: '+0', Reflejos: '+0', Voluntad: `+${n + 1}` } })),
+    });
+    const voluntadDeClase = (svc: NuevoPersonajeService) =>
+        (svc.PersonajeCreacion.Salvaciones.voluntad.modsClaseos ?? []).reduce((acc, m: any) => acc + toNumber(m?.valor), 0);
+    const partesEpicas = (svc: NuevoPersonajeService) =>
+        totalesPersonaje(svc.PersonajeCreacion).salvaciones.voluntad.desglose.filter((p) => p.tipo === 'epico');
+
+    function conSabio(): NuevoPersonajeService {
+        const svc = crear(SEMIDIOS, { Inteligencia: 14 });
+        svc.setCatalogoClases([...CLASES, SABIO]);
+        return svc;
+    }
+
+    it('los niveles épicos no dan ataque base ni salvaciones base: dan los bonificadores épicos', () => {
+        const svc = conSabio();
+        expect(svc.aplicarSiguienteNivelClase(SABIO).aplicado).toBeTrue();
+        expect([svc.PersonajeCreacion.NEP, svc.PersonajeCreacion.Ataque_base, voluntadDeClase(svc)]).toEqual([20, '+1', 2]);
+        expect(svc.PersonajeCreacion.Epico).toBeNull();
+
+        expect(svc.aplicarSiguienteNivelClase(SABIO).aplicado).toBeTrue();
+        expect([svc.PersonajeCreacion.NEP, svc.PersonajeCreacion.Ataque_base, voluntadDeClase(svc)]).toEqual([21, '+1', 2]);
+        expect(svc.PersonajeCreacion.Epico).toEqual({ nivelesEpicos: 1, bonificadorAtaque: 1, bonificadorSalvacion: 0 });
+        expect(partesEpicas(svc)).toEqual([]);
+
+        expect(svc.aplicarSiguienteNivelClase(SABIO).aplicado).toBeTrue();
+        expect([svc.PersonajeCreacion.Ataque_base, voluntadDeClase(svc)]).toEqual(['+1', 2]);
+        expect(svc.PersonajeCreacion.Epico).toEqual({ nivelesEpicos: 2, bonificadorAtaque: 1, bonificadorSalvacion: 1 });
+        expect(partesEpicas(svc)).toEqual([{ tipo: 'epico', origen: 'Épico', valor: 1 }]);
+        // Para una salvación base mínima cuenta la épica (R8); el familiar, solo la base.
+        expect((svc as any).salvacionesBaseConEpicas().voluntad).toBe(3);
+        expect((svc as any).resolverSalvacionesBaseClase().voluntad).toBe(2);
+    });
+
+    it('la subida conserva las marcas guardadas y marca el nivel nuevo con el NEP de después', () => {
+        const svc = conSabio();
+        svc.aplicarSiguienteNivelClase(SABIO);
+        const guardado = guardar(svc);
+        // Lo que guarda la API: su único nivel, no épico.
+        guardado.entrada.niveles = (guardado.entrada.niveles ?? []).map((n) => ({ ...n, epico: false }));
+        const subida = subir(guardado, SEMIDIOS, [...CLASES, SABIO]);
+        expect(subida.PersonajeCreacion.Orden_niveles?.map((n) => n.epico)).toEqual([false]);
+        expect(subida.aplicarSiguienteNivelClase(SABIO).aplicado).toBeTrue();
+        expect(subida.PersonajeCreacion.Ataque_base).toBe('+1');
+        expect(subida.PersonajeCreacion.Epico).toEqual({ nivelesEpicos: 1, bonificadorAtaque: 1, bonificadorSalvacion: 0 });
+        // El alta y la subida no mandan la marca: la pone la API.
+        expect(Object.keys((subida.getNivelesParaGuardar(null, null) ?? [])[0] ?? {})).not.toContain('epico');
+    });
+});

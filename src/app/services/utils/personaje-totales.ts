@@ -4,6 +4,7 @@ import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { primerEntero, toArray, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
 import { caracteristicasPerdidasDe } from 'src/app/services/utils/caracteristicas';
 import { tamanoQueCuenta } from 'src/app/services/utils/tamano-efectivo';
+import { ORIGEN_EPICO } from 'src/app/services/utils/niveles-epicos';
 
 export type TipoSalvacion = 'fortaleza' | 'reflejos' | 'voluntad';
 
@@ -12,6 +13,7 @@ const ETIQUETA_TIPO: Record<PersonajeTipoParteDto, string> = {
     ataqueBase: 'Ataque base',
     tamano: 'Tamaño',
     clase: 'Clase',
+    epico: ORIGEN_EPICO,
     varios: 'Varios',
     rangos: 'Rangos',
     rangosGratuitos: 'Rangos gratuitos',
@@ -164,9 +166,9 @@ function totalesDelBorrador(pj: Personaje | null | undefined): PersonajeTotales 
                 ...partesVarias('varios', pj?.Presa_varios),
             ]),
         salvaciones: {
-            fortaleza: salvacionDelBorrador('Constitución', pj?.ModConstitucion, pj?.Salvaciones?.fortaleza),
-            reflejos: salvacionDelBorrador('Destreza', pj?.ModDestreza, pj?.Salvaciones?.reflejos),
-            voluntad: salvacionDelBorrador('Sabiduría', pj?.ModSabiduria, pj?.Salvaciones?.voluntad),
+            fortaleza: salvacionDelBorrador('Constitución', pj?.ModConstitucion, pj?.Salvaciones?.fortaleza, pj?.Epico?.bonificadorSalvacion),
+            reflejos: salvacionDelBorrador('Destreza', pj?.ModDestreza, pj?.Salvaciones?.reflejos, pj?.Epico?.bonificadorSalvacion),
+            voluntad: salvacionDelBorrador('Sabiduría', pj?.ModSabiduria, pj?.Salvaciones?.voluntad, pj?.Epico?.bonificadorSalvacion),
         },
     };
 }
@@ -175,12 +177,15 @@ function salvacionDelBorrador(
     caracteristica: string,
     modificador: number | undefined,
     mods: { modsClaseos?: unknown; modsVarios?: unknown; } | undefined,
+    epico?: number | null,
 ): PersonajeTotalDto {
     const varios = toArray<any>(mods?.modsVarios);
     const esCondicional = (mod: any) => toNullableText(mod?.condicion) !== null;
     const total = sumar([
         parte('caracteristica', caracteristica, modificador),
         ...partesVarias('clase', mods?.modsClaseos),
+        // El bonificador épico de salvación (Guía del DM, pág. 206), como la parte «Épico» de la API.
+        ...partesVarias('epico', [{ valor: epico, origen: ORIGEN_EPICO }]),
         ...partesVarias('varios', varios.filter((mod) => !esCondicional(mod))),
     ]);
     const condicionales = varios.filter(esCondicional)

@@ -6,6 +6,7 @@ import { ArmaNaturalPersonaje } from "./arma-natural";
 import type { PenalizacionExperiencia } from "src/app/services/utils/penalizacion-experiencia";
 import type { HomebrewGuardado } from "src/app/services/utils/personaje-oficialidad";
 import type { NivelTomado } from "src/app/services/utils/niveles-creacion";
+import type { EpicoDeLaFicha } from "src/app/services/utils/niveles-epicos";
 import type { ClaseAsociadaPersonaje } from "src/app/services/utils/clases-asociadas";
 import { Conjuro } from "./conjuro";
 import { DoteContextual, DoteLegacy } from "./dote-contextual";
@@ -344,6 +345,12 @@ export interface Personaje extends PersonajeSimple {
         }[];
     }
     NEP: number;
+    /**
+     * Si es épico (NEP 21 o más): sus niveles épicos de clase y sus bonificadores épicos de ataque y de salvación (`epico`
+     * de la ficha de la API; en la creación y la subida, el motor con la misma regla, `services/utils/niveles-epicos.ts`).
+     * `null` o sin dato si no lo es.
+     */
+    Epico?: EpicoDeLaFicha | null;
     /** Sus DG sin ajustes de nivel (`nivelPersonaje` de la ficha): el nivel con el que compra un PNJ sin NEP. */
     Nivel_personaje?: number | null;
     Experiencia: number;

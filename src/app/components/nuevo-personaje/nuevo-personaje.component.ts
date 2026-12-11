@@ -210,6 +210,7 @@ import {
     avisoPenalizacionConLimite, etiquetaPenalizacionExperiencia, limiteNepConPenalizacion, motivoLimiteNepCampana,
     textoLimiteNepCampana, textoPenalizacionExperiencia,
 } from 'src/app/services/utils/penalizacion-experiencia';
+import { esEpico, mensajeNivelesEpicosNoPermitidos, NIVEL_MAXIMO_SIN_EPICOS, permiteNivelesEpicos } from 'src/app/services/utils/niveles-epicos';
 import { textoDesglose, textoRangosGratuitos } from 'src/app/services/utils/personaje-totales';
 
 interface VectorAlineamiento {
@@ -420,6 +421,7 @@ const DEFAULT_CAMPAIGN_CREATION_POLICY: CampaignCreationPolicy = {
     maxTiradasPuntosGolpe: null,
     permitirClasesDeMonstruo: true,
     permitirPuntuacionesFijas: true,
+    permitirNivelesEpicos: true,
 };
 
 /** El título del selector de raciales opcionales al elegir la raza. */
@@ -1272,6 +1274,17 @@ export class NuevoPersonajeComponent {
         if (!this.selectedCampaignPolicyResolved || this.isSelectedCampaignActiveMaster)
             return null;
         return this.normalizarCampaignMaxNep(this.effectiveSelectedCampaignPolicy?.nepMaximoPersonajeNuevo ?? null);
+    }
+
+    /**
+     * Si la campaña no deja pasar de NEP 20 (`permitirNivelesEpicos: false`; reglas épicas, tanda 1): no con un PNJ (no
+     * sigue la política) ni para su máster, que se lo salta, como el límite de NEP y como la API.
+     */
+    private get sinNivelesEpicosCampana(): boolean {
+        if (!this.selectedCampaignPolicyResolved || this.isSelectedCampaignActiveMaster)
+            return false;
+        const politica = this.effectiveSelectedCampaignPolicy;
+        return !!politica && !permiteNivelesEpicos(politica);
     }
 
     /** El NEP máximo efectivo del paso de clases, con la penalización de PX que ya tiene (`textoLimiteNepCampana`). */
@@ -4348,6 +4361,17 @@ export class NuevoPersonajeComponent {
      * aplica. `true` si se sigue.
      */
     private async confirmarPenalizacionConLimiteNep(clase: Clase): Promise<boolean> {
+        // Sin niveles épicos en la campaña, el nivel que pasa de NEP 20 no se puede (la lista ya lo atenúa).
+        if (this.sinNivelesEpicosCampana && esEpico(this.nuevoPSvc.nepConUnNivelMas())) {
+            await Swal.fire({
+                icon: 'warning',
+                title: 'La campaña no permite este nivel',
+                text: mensajeNivelesEpicosNoPermitidos(this.nuevoPSvc.nepConUnNivelMas()),
+                confirmButtonText: 'Entendido',
+            });
+            this.recalcularClasesVisibles();
+            return false;
+        }
         const penalizacion = this.nuevoPSvc.penalizacionExperiencia(clase);
         const limite = limiteNepConPenalizacion(this.nepLimiteCampanaClases, penalizacion);
         if (!limite)
@@ -7334,6 +7358,10 @@ export class NuevoPersonajeComponent {
         if (blocksExistingNep) {
             blockers.push(`La campaña limita el NEP de personajes nuevos a ${nepLimit} y este personaje tiene NEP ${currentNep}.`);
         }
+        // Sin niveles épicos (`permitirNivelesEpicos`), nadie pasa de NEP 20: tampoco por la raza o las plantillas.
+        if (this.sinNivelesEpicosCampana && esEpico(currentNep)) {
+            blockers.push(`La campaña no permite los niveles épicos (NEP ${NIVEL_MAXIMO_SIN_EPICOS} como mucho) y este personaje tiene NEP ${currentNep}.`);
+        }
         // Con penalización de PX por multiclase, el límite cuenta en experiencia (`limiteNepConPenalizacion`, como la API:
         // `400 nivel_maximo_por_penalizacion`). El paso de clases ya no deja llegar; esto lo cubre al terminar.
         const limitePx = nepLimit === null || this.isSelectedCampaignActiveMaster
@@ -7832,7 +7860,12 @@ export class NuevoPersonajeComponent {
         // El límite de NEP de la campaña cuenta en experiencia (`limiteNepConPenalizacion`): un nivel que, con la
         // penalización de PX que tendría, pasa del NEP máximo no se puede elegir (la API lo rechazaría al guardar).
         const nepLimite = this.nepLimiteCampanaClases;
-        const nepTras = nepLimite === null ? 0 : this.nuevoPSvc.nepConUnNivelMas();
+        const sinEpicos = this.sinNivelesEpicosCampana;
+        const nepTras = nepLimite === null && !sinEpicos ? 0 : this.nuevoPSvc.nepConUnNivelMas();
+        // Sin niveles épicos en la campaña, ningún nivel que pase de NEP 20 (la API: `niveles_epicos_no_permitidos`).
+        const motivoEpico = sinEpicos && esEpico(nepTras)
+            ? `bloqueada por campaña: no permite los niveles épicos (NEP ${NIVEL_MAXIMO_SIN_EPICOS} como mucho) y tendría NEP ${nepTras}`
+            : null;
         const porcentajeActual = nepLimite === null ? 0 : this.nuevoPSvc.penalizacionExperiencia().porcentaje;
 
         this.catalogoClases.forEach((clase) => {
@@ -7853,7 +7886,7 @@ export class NuevoPersonajeComponent {
             const penalizacion = this.nuevoPSvc.penalizacionExperiencia(clase);
             const limiteNep = limiteNepConPenalizacion(nepLimite, penalizacion);
             const campaignBlockedReason = this.getCampaignBlockedReasonForCandidate('clase', clase)
-                ?? (elegiblePorReglasBase ? motivoLimiteNepCampana(limiteNep, nepTras) : null);
+                ?? (elegiblePorReglasBase ? motivoEpico ?? motivoLimiteNepCampana(limiteNep, nepTras) : null);
             if (!elegiblePorReglasBase && !campaignBlockedReason)
                 return;
             const puedeAplicarse = elegiblePorReglasBase && !campaignBlockedReason;

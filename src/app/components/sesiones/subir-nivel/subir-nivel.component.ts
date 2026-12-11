@@ -43,6 +43,7 @@ import { construirCatalogoCompanerosDesdeMonstruos } from 'src/app/services/util
 import { construirCatalogoFamiliaresDesdeMonstruos } from 'src/app/services/utils/familiar-reglas';
 import { claveDeHabilidadConExtra, mismoExtra, toInt } from 'src/app/services/utils/normalizacion';
 import { esPnj } from 'src/app/services/utils/tipo-personaje';
+import { mensajeNivelesEpicosNoPermitidos, superaNivelesEpicos } from 'src/app/services/utils/niveles-epicos';
 import { dotesQueVuelvenACumplir, marcarDotesSinPrerrequisitos } from 'src/app/services/utils/perder-nivel';
 import { ofreceHomebrewALaFicha } from 'src/app/services/utils/politica-campana';
 import {
@@ -167,6 +168,8 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     permiteReciclar = false;
     /** Si la subida deja tomar un nivel de sustitución: la campaña (`permitirNivelesSustitucion`); sin campaña o en un PNJ, sí. */
     private permiteNivelesSustitucion = true;
+    /** Si la subida puede pasar de NEP 20: la campaña (`permitirNivelesEpicos`); sin campaña o en un PNJ, sí. */
+    private permiteNivelesEpicos = true;
 
     pj: Personaje | null = null;
     entrada: PersonajeCreateRequestDto | null = null;
@@ -353,6 +356,8 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
             this.permiteReciclar = pj.PoliticaCompra?.permitirReciclaje !== false;
             // Los niveles de sustitución (R8): los de la campaña; sin campaña o en un PNJ, sí (D10).
             this.permiteNivelesSustitucion = pj.PoliticaCompra?.permitirNivelesSustitucion !== false || esPnj((pj as any)?.tipo);
+            // Los niveles épicos (reglas épicas, tanda 1): los de la campaña; un PNJ es del máster y no sigue la política.
+            this.permiteNivelesEpicos = pj.PoliticaCompra?.permitirNivelesEpicos !== false || esPnj((pj as any)?.tipo);
             this.pasos = this.pasosIniciales();
             await this.hidratar();
             if (!this.cuenta.sigue())
@@ -392,10 +397,22 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     // --- La clase ------------------------------------------------------------------------------------------------------
 
     private recalcularClases(): void {
+        const motivoEpico = this.motivoNivelesEpicos();
         this.clases = clasesParaElNivel(this.svc, this.pj?.Oficial)
+            .map((item) => motivoEpico && item.elegible ? { ...item, elegible: false, motivo: motivoEpico } : item)
             .map((item) => this.clasesDelReciclaje && item.elegible && !this.clasesDelReciclaje.includes(toInt(item.clase.Id))
                 ? { ...item, elegible: false, motivo: this.motivoClaseDelReciclaje() }
                 : item);
+    }
+
+    /**
+     * Sin niveles épicos en la campaña, el nivel que pasa de NEP 20 no se puede tomar (la API: `niveles_epicos_no_permitidos`):
+     * su frase, o `''` si se puede.
+     */
+    private motivoNivelesEpicos(): string {
+        const despues = this.svc.nepConUnNivelMas();
+        return superaNivelesEpicos({ permitirNivelesEpicos: this.permiteNivelesEpicos }, toInt(this.pj?.NEP), despues)
+            ? mensajeNivelesEpicosNoPermitidos(despues) : '';
     }
 
     private motivoClaseDelReciclaje(): string {
