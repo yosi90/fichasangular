@@ -105,6 +105,16 @@ export function sinDecisionesDeDotesQueNoTiene(decisiones: DecisionHomebrew[], d
 }
 
 /**
+ * Si el conjuro conocido `conocido` (de `colecciones.conjurosConocidos`) conserva la dote que lo da: no sale de una dote
+ * (`idDote`: los de más de Conocimiento de conjuros; reglas épicas, tanda 4b) o su dote sigue en `dotes`
+ * (`colecciones.dotes`) con su clase. Lo usan la corrección, el reciclaje y la pérdida de nivel.
+ */
+export function conservaSuDote(conocido: any, dotes: any[] | undefined): boolean {
+    return toInt(conocido?.idDote) < 1
+        || (dotes ?? []).some((d: any) => toInt(d?.idDote) === toInt(conocido.idDote) && toInt(d?.idExtra) === toInt(conocido.idClase));
+}
+
+/**
  * Los conjuros conocidos de la ficha sin los de una dote (`idDote`: los de más de Conocimiento de conjuros; reglas épicas,
  * tanda 4b) que se van con ella: los de una dote y clase que ya no está en sus `dotes` (`colecciones.dotes`) y los que el
  * `motor` quita (los tenía antes y no después: los de más de una dote que se quita, `conjurosSinLosDeDotesDeMas`). Si se
@@ -119,8 +129,7 @@ export function sinLosConjurosDeDotesQueSeVan(conocidos: any[] | undefined, dote
         diferencia(motor.antes.colecciones?.conjurosConocidos ?? [], motor.despues.colecciones?.conjurosConocidos ?? []).quitados
             .filter((q: any) => toInt(q?.idDote) > 0)
             .forEach((q) => sacarPrimero(resto, (x: any) => mismo(x, q)));
-    return resto.filter((c: any) => toInt(c?.idDote) < 1
-        || (dotes ?? []).some((d: any) => toInt(d?.idDote) === toInt(c.idDote) && toInt(d?.idExtra) === toInt(c.idClase)));
+    return resto.filter((c: any) => conservaSuDote(c, dotes));
 }
 
 /** Las elecciones de los niveles guardados sin la de ese tipo y ese elemento (la primera, de abajo arriba). */

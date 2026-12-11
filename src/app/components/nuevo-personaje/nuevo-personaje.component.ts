@@ -5110,6 +5110,11 @@ export class NuevoPersonajeComponent {
             return;
         }
         this.pasoTrasConjurosDeDotes = siguientePaso;
+        this.irAlPasoDeConjuros();
+    }
+
+    /** Lleva al paso de conjuros, con la sesión ya abierta en el servicio y sus filtros limpios. */
+    private irAlPasoDeConjuros(): void {
         this.filtroConjurosTexto = '';
         this.filtroConjurosNivel = null;
         this.nuevoPSvc.actualizarPasoActual('conjuros');
@@ -5659,11 +5664,7 @@ export class NuevoPersonajeComponent {
             return false;
         }
         this.finalizarTrasLanzamientoRacial = true;
-        this.filtroConjurosTexto = '';
-        this.filtroConjurosNivel = null;
-        this.nuevoPSvc.actualizarPasoActual('conjuros');
-        this.Personaje = this.nuevoPSvc.PersonajeCreacion;
-        this.sincronizarTabConPaso();
+        this.irAlPasoDeConjuros();
         return true;
     }
 

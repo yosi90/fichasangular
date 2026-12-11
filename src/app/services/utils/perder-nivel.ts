@@ -8,7 +8,7 @@ import { CAUSAS_DE_PERDIDA, CausaPerdidaDto } from 'src/app/interfaces/sesiones'
 import { textoAtaqueBase } from './ataque-base';
 import { modificadorCaracteristica, NOMBRES_CARACTERISTICAS } from './caracteristicas';
 import { daDgEnNivel, daIncrementoPorNivelDePersonaje } from './clase-niveles';
-import { CARACTERISTICAS_DEL_ALTA, caracteristicaDelAlta, sacarDoteDeLaFicha, sacarPrimero } from './correccion-ficha';
+import { CARACTERISTICAS_DEL_ALTA, caracteristicaDelAlta, conservaSuDote, sacarDoteDeLaFicha, sacarPrimero } from './correccion-ficha';
 import { bajaDeNivel, experienciaParaNivel } from './experiencia-nivel';
 import { claveDeDote, extraComparable, mismoExtra, primerEntero, toInt } from './normalizacion';
 import { aplicarLoQueDanLasDotes, modConstitucionDeEntrada, pgDeUnDgGuardado, pgTrasCambioDeCon } from './subida-nivel';
@@ -388,8 +388,7 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
     }
     // Los conocidos de más de una dote que se pierde (Conocimiento de conjuros; tanda 4b) que se quedan (el mago conserva
     // su libro): sin la dote, como uno más de su clase, o la API los rechaza (`conjuro_de_dote_no_valido`).
-    col.conjurosConocidos = col.conjurosConocidos.map((c: any) => toInt(c?.idDote) < 1
-        || col.dotes.some((d: any) => toInt(d?.idDote) === toInt(c.idDote) && toInt(d?.idExtra) === toInt(c.idClase))
+    col.conjurosConocidos = col.conjurosConocidos.map((c: any) => conservaSuDote(c, col.dotes)
         ? c : (({ idDote: _idDote, ...resto }) => resto)(c));
 
     // Los aumentos de nivel de lanzador y de clase moldeadora de ese nivel (la API rechaza el de un nivel que ya no tiene).

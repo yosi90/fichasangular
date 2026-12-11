@@ -1438,10 +1438,13 @@ export function nivelDelConjuroEnLaClase(conjuro: Conjuro | null | undefined, cl
 
 /** Si un conjuro conocido del personaje es de esa clase (su origen, `claseNorm` normalizado); sin origen, cuenta para todas. */
 export function esConjuroDeLaClase(conjuro: Conjuro, claseNorm: string): boolean {
-    const origenClase = normalizarTexto(
-        `${(conjuro as Record<string, any>)?.['Clase_origen'] ?? (conjuro as Record<string, any>)?.['Origen_clase'] ?? ''}`
-    );
+    const origenClase = normalizarTexto(claseDelConocido(conjuro));
     return origenClase.length < 1 || origenClase === claseNorm;
+}
+
+/** El nombre de la clase por la que sabe el conjuro conocido (`Clase_origen` u `Origen_clase`), o '' si no lo dice. */
+export function claseDelConocido(conjuro: Conjuro | null | undefined): string {
+    return `${(conjuro as Record<string, any> | null | undefined)?.['Clase_origen'] ?? (conjuro as Record<string, any> | null | undefined)?.['Origen_clase'] ?? ''}`;
 }
 
 /** Una copia del conjuro del catálogo como conocido de esa clase (su origen, el que lee `esConjuroDeLaClase`). */
@@ -10483,8 +10486,7 @@ export class NuevoPersonajeService {
             const idDote = doteDelConjuro(conjuro);
             if (idDote < 1)
                 return true;
-            const nombreClase = normalizarTexto(`${(conjuro as Record<string, any>)?.['Clase_origen'] ?? ''}`);
-            const idClase = toInt(this.catalogoClases.find((clase) => normalizarTexto(clase?.Nombre ?? '') === nombreClase)?.Id);
+            const idClase = toInt(this.obtenerClaseCatalogoPorNombre(claseDelConocido(conjuro))?.Id);
             const clave = `${idDote}:${idClase}`;
             usados.set(clave, (usados.get(clave) ?? 0) + 1);
             return usados.get(clave)! <= (cupos.get(clave)?.cupo ?? 0);
