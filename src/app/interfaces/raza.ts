@@ -196,6 +196,10 @@ export interface AvanceRaza {
     Vd_doblado: boolean;
     /** Los DG en que gana +1 a una característica. */
     Mejoras: number[];
+    /** Lo que suma la tabla 4-2 por el tamaño (MM, pág. 291), ya incluido en sus modificadores (API 1.34.0). */
+    Caracteristicas: { Fuerza: number; Destreza: number; Constitucion: number; };
+    /** Lo que suma la tabla 4-2 a su armadura natural, ya incluido en ella (API 1.34.0). */
+    Armadura_natural: number;
 }
 
 /** Un paso de edad que puede elegir el personaje (`RazaCompleta.Pasos_edad[]`, *Draconomicón*, tabla 3-21). */

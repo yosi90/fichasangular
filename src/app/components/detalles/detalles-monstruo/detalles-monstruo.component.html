@@ -8,14 +8,19 @@
         [modificable]="puedeModificar"
         (abrirManual)="abrirDetalleManual()"
         (modificar)="modificar.emit(monstruo)">
-        <button mat-stroked-button type="button" *ngIf="puedeCrearPnj" (click)="crearPnj.emit(monstruo)">
+        <button mat-stroked-button type="button" *ngIf="puedeCrearPnj" (click)="pedirPnj()">
             <mat-icon data-icono="adorno">person_add</mat-icon>
-            Crear PNJ con clases
+            {{textoCrearPnj}}
         </button>
     </app-ficha-cabecera>
 
     <app-ficha-franja [datos]="principales"></app-ficha-franja>
     <app-ficha-casillas [casillas]="casillas"></app-ficha-casillas>
+
+    <!-- «Avance» (lienzo «Rol: elegir los DG de un monstruo», A1), cargado aparte: sale si su raza avanza. -->
+    <ng-container *ngIf="avanceComponente && avanceEntradas">
+        <ng-container *ngComponentOutlet="avanceComponente; inputs: avanceEntradas"></ng-container>
+    </ng-container>
 
     <app-ficha-cuerpo>
         <app-ficha-seccion titulo="Combate" *ngIf="combate.length > 0">

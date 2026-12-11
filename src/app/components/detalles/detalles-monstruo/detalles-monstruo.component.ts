@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Optional, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Optional, Output, Type } from '@angular/core';
 import { Subscription } from 'rxjs';
 import {
     CasillaFicha,
@@ -75,6 +75,13 @@ interface RequisitosRelacion {
     niveles: NivelClaseRequerido[];
 }
 
+/** «Crear PNJ con clases»: el monstruo y, si se eligieron en su bloque «Avance», los DG raciales a los que avanza. */
+export interface PnjDeMonstruoPedido {
+    monstruo: MonstruoDetalle;
+    /** Los DG totales elegidos; `null` sin DG añadidos (los del manual). */
+    dgs: number | null;
+}
+
 @Component({
     selector: 'app-detalles-monstruo',
     templateUrl: './detalles-monstruo.component.html',
@@ -131,6 +138,8 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
     set monstruo(value: MonstruoDetalle) {
         this.monstruoData = value;
         this.calcular();
+        this.dgsPnj = null;
+        this.cargaAvance = this.cargarAvance();
     }
 
     get monstruo(): MonstruoDetalle {
@@ -144,8 +153,11 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
     @Output() subtipoDetalles: EventEmitter<{ Id?: number | null; Nombre: string; }> = new EventEmitter<{ Id?: number | null; Nombre: string; }>();
     @Output() tipoCriaturaDetallesId: EventEmitter<number> = new EventEmitter<number>();
     @Output() monstruoRelacionadoDetalles: EventEmitter<MonstruoDetalle> = new EventEmitter<MonstruoDetalle>();
-    /** «Crear PNJ con clases»: abre «Nuevo personaje» con un PNJ de su raza. Sin quien lo escuche, no sale. */
-    @Output() crearPnj: EventEmitter<MonstruoDetalle> = new EventEmitter<MonstruoDetalle>();
+    /**
+     * «Crear PNJ con clases»: abre «Nuevo personaje» con un PNJ de su raza (y los DG elegidos en «Avance», si los hay). Sin
+     * quien lo escuche, no sale.
+     */
+    @Output() crearPnj: EventEmitter<PnjDeMonstruoPedido> = new EventEmitter<PnjDeMonstruoPedido>();
     /** El lápiz «Modificar»: abre la pestaña de modificar el monstruo. Sin quien lo escuche, no sale. */
     @Output() modificar: EventEmitter<MonstruoDetalle> = new EventEmitter<MonstruoDetalle>();
 
@@ -191,6 +203,43 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
     especiales: { nombre: string; contexto: string; }[] = [];
     personajesPorFamiliar = '';
     personajesPorCompanero = '';
+
+    // El bloque «Avance» (fase 5, tanda 5b; lienzo «Rol: elegir los DG de un monstruo», A1): se carga aparte, con el
+    // bundle inicial en el tope, y solo si el monstruo tiene raza; él mira si esa raza avanza (`avance-monstruo/`).
+    avanceComponente: Type<unknown> | null = null;
+    avanceEntradas: Record<string, unknown> | null = null;
+    /** La carga del bloque: las pruebas la esperan. */
+    cargaAvance: Promise<void> = Promise.resolve();
+    /** Los DG añadidos que se eligieron en el bloque; `null`, los del manual. */
+    dgsPnj: number | null = null;
+    private vecesAvance = 0;
+    private readonly alCambiarDgsAvance = (dgs: number | null): void => {
+        this.dgsPnj = dgs;
+    };
+
+    /** «Crear PNJ con clases», y con DG añadidos, «… (12 DG)». */
+    get textoCrearPnj(): string {
+        return this.dgsPnj ? `Crear PNJ con clases (${this.dgsPnj} DG)` : 'Crear PNJ con clases';
+    }
+
+    pedirPnj(): void {
+        this.crearPnj.emit({ monstruo: this.monstruo, dgs: this.dgsPnj });
+    }
+
+    private async cargarAvance(): Promise<void> {
+        const idRaza = toNumber(this.monstruoData?.Raza?.Id);
+        if (idRaza <= 0 || this.esDetalleFamiliarOCompanero) {
+            this.avanceEntradas = null;
+            return;
+        }
+        // `vez`, para que empiece de nuevo con cada monstruo que llega (aunque sea el mismo o comparta raza): el botón vuelve
+        // a «Crear PNJ con clases» y el bloque, a los DG del manual.
+        this.avanceEntradas = { vez: ++this.vecesAvance, idRaza, alCambiarDgs: this.alCambiarDgsAvance };
+        if (!this.avanceComponente) {
+            const { AvanceMonstruoComponent } = await import('./avance-monstruo/avance-monstruo.component');
+            this.avanceComponente = AvanceMonstruoComponent;
+        }
+    }
 
     get hayAptitudes(): boolean {
         return this.habilidades.length > 0 || this.dotes.length > 0 || this.trucos.length > 0 || this.raciales.length > 0

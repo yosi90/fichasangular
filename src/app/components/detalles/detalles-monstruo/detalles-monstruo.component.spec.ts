@@ -12,6 +12,12 @@ import { CampanaService } from 'src/app/services/campana.service';
 import { of } from 'rxjs';
 import { DetallesMonstruoComponent, puedeTomarClasesConSuRaza, textoAvance } from './detalles-monstruo.component';
 import { lectorFicha, limpio } from 'src/testing/ficha-detalle';
+import { By } from '@angular/platform-browser';
+import { Raza } from 'src/app/interfaces/raza';
+import { RazaService } from 'src/app/services/raza.service';
+import { normalizeRazaApi } from 'src/app/services/utils/raza-mapper';
+import { ID_RAZA_CON_AVANCE, razaAvanzadaDetalleApi, razaConAvanceApi, razaConAvanceDetalleApi } from 'src/testing/raza-con-avance';
+import { AvanceMonstruoComponent } from './avance-monstruo/avance-monstruo.component';
 
 function crearMonstruoMock(partial?: Partial<MonstruoDetalle>): MonstruoDetalle {
     return {
@@ -105,18 +111,24 @@ describe('DetallesMonstruoComponent', () => {
     let usuario: { can: jasmine.Spy; IsLoggedIn?: boolean; };
     let navegacion: { abrir: jasmine.Spy };
     let campanas: { CampaignRole: string; }[];
+    let razaSvc: { getRaza: jasmine.Spy; getRazaAvanzada: jasmine.Spy; };
 
     beforeEach(async () => {
         navegacion = { abrir: jasmine.createSpy('abrir') };
         campanas = [];
         manualNavSpy = jasmine.createSpyObj<ManualDetalleNavigationService>('ManualDetalleNavigationService', ['abrirDetalleManual']);
         usuario = { can: jasmine.createSpy('can').and.returnValue(false) };
+        razaSvc = {
+            getRaza: jasmine.createSpy('getRaza').and.callFake(async (id: number) => of({ Id: id, Nombre: 'Sin avance' } as Raza)),
+            getRazaAvanzada: jasmine.createSpy('getRazaAvanzada'),
+        };
 
         await TestBed.configureTestingModule({
             declarations: [DetallesMonstruoComponent, TextoManualComponent, ...FICHA_DETALLE_COMPONENTES],
             providers: [
                 { provide: ManualDetalleNavigationService, useValue: manualNavSpy },
                 { provide: UserService, useValue: usuario },
+                { provide: RazaService, useValue: razaSvc },
                 { provide: NavegacionRolService, useValue: navegacion },
                 { provide: CampanaService, useValue: { getListCampanas: () => Promise.resolve(of(campanas)) } },
             ],
@@ -166,7 +178,7 @@ describe('DetallesMonstruoComponent', () => {
             const monstruo = conRaza(10);
             const emitido = await abrir(monstruo, true);
             boton()!.click();
-            expect(emitido).toHaveBeenCalledWith(monstruo);
+            expect(emitido).toHaveBeenCalledWith({ monstruo, dgs: null });
         });
 
         it('no lo ve quien no dirige ninguna', async () => {
@@ -627,5 +639,103 @@ describe('DetallesMonstruoComponent', () => {
         expect(component.mostrarInfoManiobrabilidad).toBeTrue();
         expect(texto).toContain('Buena');
         expect(texto).toContain('Giro: 90 grados.');
+    });
+
+    describe('El bloque «Avance» (fase 5, tanda 5b; lienzo «Rol: elegir los DG de un monstruo», A1), cargado aparte', () => {
+        const conGargola = (inteligencia = 6): MonstruoDetalle => ({
+            ...crearMonstruoMock(), Id: 4152, Nombre: 'Gárgola',
+            Raza: { Id: ID_RAZA_CON_AVANCE, Nombre: 'Gárgola', Solo_pnj: true },
+            Caracteristicas: { ...crearMonstruoMock().Caracteristicas, Inteligencia: inteligencia },
+        } as MonstruoDetalle);
+        const anfitrion = (): HTMLElement | null => elemento().querySelector('app-avance-monstruo');
+        const bloque = (): HTMLElement | null => elemento().querySelector('.monstruo-avance');
+        const radio = (dgs: number): HTMLInputElement => elemento().querySelector(`.monstruo-avance input[type="radio"][value="${dgs}"]`)!;
+        const botonCrear = (): HTMLButtonElement | undefined => Array.from(elemento().querySelectorAll('button'))
+            .find((b) => limpio(b).includes('Crear PNJ con clases')) as HTMLButtonElement | undefined;
+
+        /** Pinta el monstruo y espera la carga del bloque (el `import()`) y la de su raza. */
+        async function pintar(monstruo: MonstruoDetalle): Promise<void> {
+            component.monstruo = monstruo;
+            fixture.detectChanges();
+            await component.cargaAvance;
+            fixture.detectChanges();
+            const avance = fixture.debugElement.query(By.directive(AvanceMonstruoComponent))?.componentInstance as AvanceMonstruoComponent | undefined;
+            await avance?.carga;
+            fixture.detectChanges();
+        }
+
+        async function abrir(monstruo: MonstruoDetalle = conGargola(), crea = false): Promise<jasmine.Spy> {
+            razaSvc.getRaza.and.callFake(async () => of(normalizeRazaApi(razaConAvanceDetalleApi())));
+            const emitido = jasmine.createSpy('crearPnj');
+            if (crea) {
+                usuario.IsLoggedIn = true;
+                usuario.can.and.callFake((recurso: string, accion: string) => recurso === 'personajes' && accion === 'create');
+                campanas = [{ CampaignRole: 'master' }];
+                component.crearPnj.subscribe(emitido);
+            }
+            await pintar(monstruo);
+            await fixture.whenStable();
+            fixture.detectChanges();
+            return emitido;
+        }
+
+        async function elegir(dgs: number): Promise<void> {
+            radio(dgs).click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+        }
+
+        it('sale entre las casillas y el cuerpo, con su raza de la caché', async () => {
+            await abrir();
+            expect(razaSvc.getRaza).toHaveBeenCalledWith(ID_RAZA_CON_AVANCE);
+            expect(anfitrion()!.previousElementSibling?.tagName.toLowerCase()).toBe('app-ficha-casillas');
+            expect(anfitrion()!.nextElementSibling?.tagName.toLowerCase()).toBe('app-ficha-cuerpo');
+            expect(limpio(bloque()!.querySelector('legend'))).toBe('Avance');
+            expect(radio(4).checked).toBeTrue();
+        });
+
+        it('«Crear PNJ con clases (12 DG)» lleva los DG; de vuelta a los del manual o con otro monstruo, como siempre', async () => {
+            razaSvc.getRazaAvanzada.and.resolveTo(normalizeRazaApi(razaAvanzadaDetalleApi(12)));
+            const monstruo = conGargola();
+            const emitido = await abrir(monstruo, true);
+            expect(limpio(botonCrear())).toBe('person_add Crear PNJ con clases');
+
+            await elegir(12);
+            expect(limpio(botonCrear())).toBe('person_add Crear PNJ con clases (12 DG)');
+            botonCrear()!.click();
+            expect(emitido).toHaveBeenCalledWith({ monstruo, dgs: 12 });
+
+            await elegir(4);
+            expect(limpio(botonCrear())).toBe('person_add Crear PNJ con clases');
+            botonCrear()!.click();
+            expect(emitido).toHaveBeenCalledWith({ monstruo, dgs: null });
+
+            await elegir(12);
+            await pintar({ ...monstruo } as MonstruoDetalle);
+            expect(limpio(botonCrear())).toBe('person_add Crear PNJ con clases');
+            expect(radio(4).checked).toBeTrue();
+        });
+
+        it('en solo lectura (no dirige ninguna campaña, o no puede tomar clases), el bloque igual y sin botón', async () => {
+            await abrir(conGargola(2));
+            expect(bloque()).not.toBeNull();
+            expect(botonCrear()).toBeUndefined();
+        });
+
+        it('no sale si su raza no avanza, si no tiene raza o en el detalle de un familiar o un compañero', async () => {
+            razaSvc.getRaza.and.callFake(async () => of(normalizeRazaApi(razaConAvanceApi({ Avance_dg: null }))));
+            await pintar(conGargola());
+            expect(bloque()).toBeNull();
+
+            razaSvc.getRaza.calls.reset();
+            await pintar(crearMonstruoMock());
+            expect(anfitrion()).toBeNull();
+            expect(razaSvc.getRaza).not.toHaveBeenCalled();
+
+            await pintar({ ...conGargola(), Id_familiar: 3 } as any);
+            expect(anfitrion()).toBeNull();
+            expect(razaSvc.getRaza).not.toHaveBeenCalled();
+        });
     });
 });

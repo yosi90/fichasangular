@@ -1,0 +1,87 @@
+@use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/marco' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+
+// El selector de los DG de una raza que avanza (lienzo «Rol: elegir los DG de un monstruo»): un grupo de radios nativos;
+// cada opción es su `<label>`, con el radio fuera de la vista (pero con el foco y las flechas del navegador), pintada como
+// elegida con `:has(:checked)` y con el anillo del foco con `:has(:focus-visible)`. En la creación lleva su tarjeta; en el
+// detalle del monstruo va dentro de la del bloque «Avance».
+:host
+    display: block
+
+// Los tonos de las opciones, con un solo bloque para el claro (en A y C, `$primary` es la pizarra o el cuero también en
+// el claro; ahí van sobre la tarjeta clara).
+.avance-dg
+    --avance-dg-fondo: #{$primary}
+    --avance-dg-encima: #{$primary-hover}
+    --avance-dg-pie: #f8bbd0
+    display: flex
+    flex-direction: column
+    gap: 10px
+    min-inline-size: 0
+    margin: 0
+    padding: 0
+    border: 0
+
+    @include en-claro
+        --avance-dg-fondo: #{$ficha-fila-alterna}
+        --avance-dg-encima: #{con-alfa(var(--rol-tinta), .08)}
+        --avance-dg-pie: var(--rol-enlace)
+
+.avance-dg--tarjeta
+    margin: 0 0 12px
+    padding: 12px 14px
+    border-radius: 6px
+    background: $ficha-tarjeta
+
+// Flotando, la leyenda deja de pintarse sobre el borde y es una pieza más de la columna (con su hueco).
+.avance-dg__titulo
+    float: left
+    width: 100%
+    padding: 0
+    @include ficha-versalitas
+
+.avance-dg__opciones
+    display: grid
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr))
+    gap: 6px
+
+.avance-dg__opcion
+    position: relative
+    display: flex
+    flex-direction: column
+    align-items: flex-start
+    gap: 2px
+    box-sizing: border-box
+    min-height: 44px
+    padding: 6px 10px
+    border: 1px solid transparent
+    border-radius: 4px
+    background: var(--avance-dg-fondo)
+    color: $ficha-blanco
+    font-size: 13px
+    line-height: 1.4
+    cursor: pointer
+
+    &:hover
+        background: var(--avance-dg-encima)
+
+    // Detrás de `:hover` y con su misma especificidad: elegida, gana.
+    &:has(:checked)
+        border-color: $active
+        background: $ficha-elegida
+        --avance-dg-pie-elegida: var(--avance-dg-pie)
+
+    &:has(:focus-visible)
+        outline: 2px solid $active
+        outline-offset: 2px
+
+.avance-dg__radio
+    @include solo-lectores
+
+.avance-dg__nombre
+    font-weight: 500
+
+.avance-dg__pie
+    font-size: 12px
+    color: var(--avance-dg-pie-elegida, #{$ficha-texto-suave})

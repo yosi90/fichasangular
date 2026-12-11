@@ -147,11 +147,20 @@ describe('TabControlComponent navegación por origen', () => {
         const pedido = jasmine.createSpy('NuevoPersonajeSolicitado');
         component.NuevoPersonajeSolicitado.subscribe(pedido);
 
-        component.crearPnjDeMonstruo({ Id: 4299, Nombre: 'Saga marina', Raza: { Id: 500, Nombre: 'Saga marina', Solo_pnj: true } } as any);
+        component.crearPnjDeMonstruo({ monstruo: { Id: 4299, Nombre: 'Saga marina', Raza: { Id: 500, Nombre: 'Saga marina', Solo_pnj: true } } as any, dgs: null });
         expect(pedido).toHaveBeenCalledOnceWith({ idRaza: 500, nombre: 'Saga marina' });
 
-        component.crearPnjDeMonstruo({ Id: 1, Nombre: 'Sin raza' } as any);
+        component.crearPnjDeMonstruo({ monstruo: { Id: 1, Nombre: 'Sin raza' } as any, dgs: null });
         expect(pedido).toHaveBeenCalledTimes(1);
+    });
+
+    it('con los DG elegidos en «Avance», «Nuevo personaje» los trae ya elegidos (fase 5, tanda 5b)', () => {
+        const component = crearComponente();
+        const pedido = jasmine.createSpy('NuevoPersonajeSolicitado');
+        component.NuevoPersonajeSolicitado.subscribe(pedido);
+
+        component.crearPnjDeMonstruo({ monstruo: { Id: 4152, Nombre: 'Gárgola', Raza: { Id: 417, Nombre: 'Gárgola', Solo_pnj: true } } as any, dgs: 12 });
+        expect(pedido).toHaveBeenCalledOnceWith({ idRaza: 417, nombre: 'Gárgola', dgs: 12 });
     });
 
     it('cierra pestaña activa y vuelve a su origen inmediato', fakeAsync(() => {

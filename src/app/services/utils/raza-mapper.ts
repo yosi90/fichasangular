@@ -303,6 +303,12 @@ function leerAvance(raw: any): AvanceRaza | null {
         Vd_base: toNumberOrNull(raw.Vd_base),
         Vd_doblado: toBoolean(raw.Vd_doblado),
         Mejoras: toArray(raw.Mejoras).map(toNumber).filter((d) => d > 0),
+        Caracteristicas: {
+            Fuerza: toNumber(raw.Caracteristicas?.Fuerza),
+            Destreza: toNumber(raw.Caracteristicas?.Destreza),
+            Constitucion: toNumber(raw.Caracteristicas?.Constitucion),
+        },
+        Armadura_natural: toNumber(raw.Armadura_natural),
     };
 }
 

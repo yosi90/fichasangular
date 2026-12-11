@@ -61,7 +61,7 @@ import { ListadoDotesComponent } from './components/shared/listado-dotes/listado
 import { DetallesDoteComponent } from './components/detalles/detalles-dote/detalles-dote.component';
 import { TextoManualComponent } from './components/shared/texto-manual/texto-manual.component';
 import { FICHA_DETALLE_COMPONENTES } from './components/detalles/ficha';
-import { CREACION_MARCO_COMPONENTES } from './components/nuevo-personaje/marco';
+import { CREACION_MARCO_COMPONENTES, CreacionAvanceDgComponent } from './components/nuevo-personaje/marco';
 import { DescripcionEquipoComponent } from './components/shared/descripcion-equipo/descripcion-equipo.component';
 import { IdeasIaComponent } from './components/shared/ideas-ia/ideas-ia.component';
 import { ModeloIaMenuComponent } from './components/shared/ideas-ia/modelo-ia-menu.component';
@@ -351,6 +351,8 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         MatTooltipModule,
         MatStepperModule,
         ReactiveFormsModule,
+        // Independiente: lo usan la creación y el bloque «Avance» del detalle del monstruo, que se carga aparte.
+        CreacionAvanceDgComponent,
     ],
     providers: [
         DataServices,

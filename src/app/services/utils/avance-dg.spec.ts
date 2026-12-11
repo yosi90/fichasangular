@@ -2,6 +2,7 @@ import { razaAvanzadaApi, razaConAvanceApi } from 'src/testing/raza-con-avance';
 import {
     AVISO_AVANCE_ATAQUES_ESPECIALES, AVISO_AVANCE_VD_DOBLADO, avisosDelAvanceDg, opcionesAvanceDg, razaConAvanceDg, razaConDgs,
 } from './avance-dg';
+import { caracteristicasDelAvanceDg, filasDelAvanceDg, textoMejorasDelAvanceDg } from './avance-dg-comparacion';
 import { aumentosCaracteristicaPorProgresion } from './nivel-personaje';
 import { normalizeRazaApi } from './raza-mapper';
 
@@ -18,6 +19,8 @@ describe('El avance por DG de un PNJ (fase 5, tanda 5b)', () => {
         const avanzada = normalizeRazaApi(razaAvanzadaApi(12));
         expect(avanzada.Avance).toEqual(jasmine.objectContaining({ Dgs_base: 4, Dgs: 12, Dgs_anadidos: 8, Pasos_tamano: 1, Vd_doblado: false, Mejoras: [8, 12] }));
         expect(avanzada.Dgs_adicionales.Cantidad).toBe(12);
+        expect(avanzada.Avance?.Caracteristicas).toEqual({ Fuerza: 8, Destreza: -2, Constitucion: 4 });
+        expect(avanzada.Avance?.Armadura_natural).toBe(2);
 
         const sinAvance = normalizeRazaApi(razaConAvanceApi({ Avance_dg: null, Pg_adicionales: undefined }));
         expect(sinAvance.Avance_dg).toBeNull();
@@ -62,5 +65,36 @@ describe('El avance por DG de un PNJ (fase 5, tanda 5b)', () => {
         expect(aumentosCaracteristicaPorProgresion({ ...partes, dgsRazaBase: 4 })).toBe(2);
         expect(aumentosCaracteristicaPorProgresion({ ...partes, dgsRaza: 7, dgsRazaBase: 4 })).toBe(0);
         expect(aumentosCaracteristicaPorProgresion({ ...partes, dgsRaza: 7, dgsRazaBase: 4, nivelesClase: 1 })).toBe(1);
+    });
+
+    describe('el bloque «Avance» del detalle del monstruo (lienzo «Rol: elegir los DG de un monstruo», A1)', () => {
+        it('solo las filas que cambian; lo que falta, «—»; el tamaño con su detalle si no es Mediano', () => {
+            const base = normalizeRazaApi(razaConAvanceApi({ ant: 4, esp: 5, alc: 5, Vd: null }));
+            const seis = normalizeRazaApi(razaAvanzadaApi(6, { ant: 4, esp: 5, alc: 5,
+                dg: { Cantidad: 6, Dado: 'D8', Ataque_base: 6, Dotes_extra: 3, Puntos_habilidad: 9 } }));
+            expect(filasDelAvanceDg(base, seis).map((f) => [f.etiqueta, f.manual, f.avanzado])).toEqual([
+                ['Dados de golpe', '4d8', '6d8'],
+                ['Valor de desafío', '—', '5'],
+                ['Ataque base', '+4', '+6'],
+                ['Dotes', '2', '3'],
+            ]);
+
+            const grande = normalizeRazaApi(razaAvanzadaApi(12, { t: { Id: 6, Nombre: 'Grande', Modificador: -1, Modificador_presa: 4 } }));
+            const tamano = filasDelAvanceDg(base, grande).find((f) => f.etiqueta === 'Tamaño')!;
+            expect([tamano.detalleManual, tamano.detalleAvanzado]).toEqual([null, 'mod. −1, presa +4']);
+        });
+
+        it('las características por el tamaño, sin las que son 0, y las mejoras en una frase', () => {
+            const avance = normalizeRazaApi(razaAvanzadaApi(12)).Avance!;
+            expect(caracteristicasDelAvanceDg(avance)).toEqual([
+                { nombre: 'Fuerza', valor: '+8' }, { nombre: 'Destreza', valor: '−2' }, { nombre: 'Constitución', valor: '+4' },
+            ]);
+            expect(caracteristicasDelAvanceDg({ ...avance, Caracteristicas: { Fuerza: 0, Destreza: 0, Constitucion: 2 } }))
+                .toEqual([{ nombre: 'Constitución', valor: '+2' }]);
+            expect(caracteristicasDelAvanceDg(null)).toEqual([]);
+            expect(textoMejorasDelAvanceDg(avance)).toBe('Gana +1 a una característica a los 8 y a los 12 DG.');
+            expect(textoMejorasDelAvanceDg({ ...avance, Mejoras: [8] })).toBe('Gana +1 a una característica a los 8 DG.');
+            expect(textoMejorasDelAvanceDg({ ...avance, Mejoras: [] })).toBeNull();
+        });
     });
 });

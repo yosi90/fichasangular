@@ -1,0 +1,63 @@
+<!-- «Avance» (lienzo «Rol: elegir los DG de un monstruo», A1): lo que cambia frente al manual; la ficha sigue siendo la
+     del manual. Solo lo que da la API: nada de PG, CA, habilidades ni ataques con sus bonificadores. -->
+@if (avanceDg) {
+    <section class="ficha-tarjeta monstruo-avance" [attr.aria-labelledby]="selectorAvance.idTitulo"
+        [attr.aria-busy]="cargandoAvance ? 'true' : null">
+        <app-creacion-avance-dg #selectorAvance titulo="Avance" [tarjeta]="false" [avanceDg]="avanceDg" [dgs]="dgsAvance"
+            (elegir)="mirarAvance($event)"></app-creacion-avance-dg>
+        <p class="monstruo-avance__oculto" role="status">{{textoCargandoAvance}}</p>
+        @if (cargandoAvance) {
+            <div class="monstruo-avance__columnas monstruo-avance__esqueleto" aria-hidden="true">
+                <div class="monstruo-avance__lineas"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="monstruo-avance__lineas"><span></span><span></span><span></span></div>
+            </div>
+        }
+        @if (errorAvance) {
+            <div class="bloque-error monstruo-avance__error" role="alert">
+                <span>{{errorAvance}}</span>
+                <button mat-stroked-button type="button" (click)="reintentarAvance()">Reintentar</button>
+            </div>
+        }
+        @if (!cargandoAvance && (filasAvance.length > 0 || avisosAvance.length > 0)) {
+            <div class="monstruo-avance__columnas">
+                @if (filasAvance.length > 0) {
+                    <table class="ficha-tabla monstruo-avance__tabla">
+                        <thead>
+                            <tr>
+                                <th scope="col"><span class="monstruo-avance__oculto">Dato</span></th>
+                                <th scope="col">Manual</th>
+                                <th scope="col">{{dgsAvance}} DG</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (fila of filasAvance; track fila.etiqueta) {
+                                <tr>
+                                    <th scope="row">{{fila.etiqueta}}</th>
+                                    <td class="monstruo-avance__manual">{{fila.manual}}@if (fila.detalleManual) {<span class="monstruo-avance__detalle"> {{fila.detalleManual}}</span>}</td>
+                                    <td class="monstruo-avance__avanzado">{{fila.avanzado}}@if (fila.detalleAvanzado) {<span class="monstruo-avance__detalle"> {{fila.detalleAvanzado}}</span>}</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                <div class="monstruo-avance__lateral">
+                    @if (caracteristicasAvance.length > 0) {
+                        <h3 class="ficha-subtitulo">Características por el tamaño</h3>
+                        <dl class="monstruo-avance__pares">
+                            @for (caracteristica of caracteristicasAvance; track caracteristica.nombre) {
+                                <dt>{{caracteristica.nombre}}</dt>
+                                <dd>{{caracteristica.valor}}</dd>
+                            }
+                        </dl>
+                    }
+                    @if (mejorasAvance) {
+                        <p class="ficha-nota">{{mejorasAvance}}</p>
+                    }
+                    @for (aviso of avisosAvance; track aviso) {
+                        <p class="monstruo-avance__aviso">{{aviso}}</p>
+                    }
+                </div>
+            </div>
+        }
+    </section>
+}

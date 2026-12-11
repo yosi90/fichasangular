@@ -38,6 +38,7 @@ import { VentajaDetalle } from 'src/app/interfaces/ventaja';
 import { VentajaService } from 'src/app/services/ventaja.service';
 import { combineLatest } from 'rxjs';
 import { MonstruoDetalle } from 'src/app/interfaces/monstruo';
+import type { PnjDeMonstruoPedido } from 'src/app/components/detalles/detalles-monstruo/detalles-monstruo.component';
 import { MonstruoService } from 'src/app/services/monstruo.service';
 import { esMonstruoDerivado } from 'src/app/services/utils/monstruo-mapper';
 import { ArmaDetalle } from 'src/app/interfaces/arma';
@@ -2529,12 +2530,12 @@ export class TabControlComponent implements OnInit, OnDestroy {
      */
     @Output() NuevoPersonajeSolicitado: EventEmitter<InicioPnjDeRaza | null> = new EventEmitter();
 
-    /** «Crear PNJ con clases»: un PNJ de la raza enlazada al monstruo. */
-    crearPnjDeMonstruo(monstruo: MonstruoDetalle): void {
+    /** «Crear PNJ con clases»: un PNJ de la raza enlazada al monstruo, con los DG elegidos en su bloque «Avance», si los hay. */
+    crearPnjDeMonstruo({ monstruo, dgs }: PnjDeMonstruoPedido): void {
         const raza = monstruo?.Raza;
         if (!raza || !(raza.Id > 0))
             return;
-        this.NuevoPersonajeSolicitado.emit({ idRaza: raza.Id, nombre: raza.Nombre });
+        this.NuevoPersonajeSolicitado.emit({ idRaza: raza.Id, nombre: raza.Nombre, ...(dgs ? { dgs } : {}) });
     }
     /** La pestaña dice qué se crea: «Nuevo personaje» hasta elegirlo y después «Nuevo personaje jugador» o «Nuevo PNJ». */
     get etiquetaNuevoPersonaje(): string {
