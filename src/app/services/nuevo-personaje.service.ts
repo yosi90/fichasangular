@@ -5520,9 +5520,28 @@ export class NuevoPersonajeService {
             if (!detalle || !puedeLanzarNivelConjuro(puntuacion, 0))
                 return;
             total += Math.max(0, toInt(detalle?.Reserva_psionica))
-                + puntosPoderAdicionales(modificadorDePuntuacion(puntuacion), this.getNivelLanzadorRealClase(clase, nombre));
+                + puntosPoderAdicionales(modificadorDePuntuacion(puntuacion), this.nivelManifestadorDeLaTabla(clase, nombre));
         });
         return Math.max(0, total);
+    }
+
+    /**
+     * El nivel de manifestador con el que se cuentan los puntos de poder adicionales: el de la clase, sin pasar del de la
+     * fila más alta de su tabla. No suben más allá del 20 (MPE, pág. 33; tabla 2-1): un psiónico 25, o un psiónico 20 con
+     * 5 aumentos de prestigio, los cuenta como uno de 20.
+     */
+    private nivelManifestadorDeLaTabla(clase: Clase, nombreClase: string): number {
+        const real = this.getNivelLanzadorRealClase(clase, nombreClase);
+        const maximo = Math.max(0, toInt(clase?.Nivel_max_claseo));
+        if (maximo < 1)
+            return real;
+        const tope = nivelLanzadorDeClase(
+            clase,
+            this.obtenerNivelesClaseQueAumentanNivelLanzador(clase).filter((nivel) => nivel <= maximo).length,
+            maximo,
+            0
+        );
+        return Math.min(real, tope);
     }
 
     /**

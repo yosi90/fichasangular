@@ -478,6 +478,45 @@ describe('Reglas de la magia: nivel de lanzador, característica mínima y punto
         expect((conPsionico(16, 1) as any).resolverReservaPsionicaActual()).toBe(9);
     });
 
+    describe('los puntos de poder adicionales pasado el 20 (MPE, pág. 33; H1 de la revisión del máster)', () => {
+        // Un psiónico de 20 filas (puntos de la fila = nivel × 10) con sus filas épicas, que copian la 20 (R9).
+        const epico = clase({
+            Id: 23, Nombre: 'Psiónico épico', Mod_salv_conjuros: 'Inteligencia', Conjuros: { Psionicos: true },
+            Dote_epica_cada: 3, Nivel_max_epico: 40,
+            Desglose_niveles: [
+                ...Array.from({ length: 20 }, (_, i) => nivel(i + 1, {
+                    nivel_max_poder_accesible_nivel_lanzadorPsionico: Math.ceil((i + 1) / 2), Reserva_psionica: (i + 1) * 10,
+                })),
+                ...Array.from({ length: 20 }, (_, i) => ({
+                    Nivel: i + 21, Ataque_base: '', Salvaciones: { Fortaleza: '', Reflejos: '', Voluntad: '' },
+                    nivel_max_poder_accesible_nivel_lanzadorPsionico: 10, Reserva_psionica: 200,
+                })),
+            ],
+        });
+
+        function reserva(nivelClase: number, bonus = 0): number {
+            const service = crearServicio({ Inteligencia: 30 });
+            service.setCatalogoClases([epico]);
+            service.PersonajeCreacion.desgloseClases = [{ Id: 23, Nombre: 'Psiónico épico', Nivel: nivelClase }];
+            if (bonus > 0)
+                (service as any).incrementarBonusNivelLanzadorClase('Psiónico épico', bonus);
+            return (service as any).resolverReservaPsionicaActual();
+        }
+
+        it('un psiónico 25 con Int 30 tiene 100 adicionales (los de un manifestador 20), no 125', () => {
+            expect(reserva(25)).toBe(200 + 100);
+        });
+
+        it('un psiónico 20 con 5 aumentos de prestigio, también 100', () => {
+            expect(reserva(20, 5)).toBe(200 + 100);
+        });
+
+        it('dentro de la tabla, ½ × modificador × nivel de manifestador, como siempre', () => {
+            expect(reserva(12)).toBe(120 + 60);
+            expect(reserva(15, 3)).toBe(180 + 90);
+        });
+    });
+
     it('el psiónico aprende los poderes de su disciplina y los de la lista común, sin disciplina prohibida', () => {
         const service = crearServicio({ Inteligencia: 16 });
         const psionicoConLista = clase({
