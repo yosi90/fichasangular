@@ -1,7 +1,7 @@
 import type { Personaje } from 'src/app/interfaces/personaje';
 import { RacialDetalle, RacialProgresion, RacialProgresionVelocidad } from 'src/app/interfaces/racial';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
-import { toPositiveInt } from 'src/app/services/utils/normalizacion';
+import { toInt, toPositiveInt } from 'src/app/services/utils/normalizacion';
 
 /**
  * Lo que un rasgo racial da o cambia al llegar a N DG o a nivel N de personaje (`Progresion` de cada racial; contrato
@@ -191,12 +191,6 @@ export function frasesProgresionRacial(racial: RacialDetalle | null | undefined)
     return frasesDeRasgo(racial?.Progresion);
 }
 
-/** Lo que se suma además a la CD de un rasgo (`Cd_bonificador`, el bonificador racial de su texto), entero; 0 si nada. */
-function bonificadorCd(racial: Pick<RacialDetalle, 'Cd_bonificador'> | null | undefined): number {
-    const bono = Math.trunc(Number(racial?.Cd_bonificador));
-    return Number.isFinite(bono) ? bono : 0;
-}
-
 /**
  * La CD de un rasgo, en frase para su detalle: «10 + ½ de sus DG raciales + su modificador de Constitución» (MM, pág.
  * 300) o, si la cuenta con todos sus DG (`Cd_dg_totales`), «10 + ½ de todos sus DG + …» (el aliento del aspecto dracónico
@@ -208,7 +202,7 @@ export function textoCdRacial(racial: Pick<RacialDetalle, 'Caracteristica_cd' | 
     if (!caracteristica)
         return null;
     const dg = racial?.Cd_dg_totales ? 'todos sus DG' : 'sus DG raciales';
-    const bono = bonificadorCd(racial);
+    const bono = toInt(racial?.Cd_bonificador);
     const extra = bono > 0 ? ` + ${bono}` : bono < 0 ? ` − ${-bono}` : '';
     return `10 + ½ de ${dg} + su modificador de ${caracteristica}${extra}`;
 }
@@ -218,6 +212,6 @@ export function textoCdCorto(racial: Pick<RacialDetalle, 'Caracteristica_cd' | '
     const caracteristica = `${racial?.Caracteristica_cd?.Nombre ?? ''}`.trim();
     if (!caracteristica)
         return '';
-    const bono = bonificadorCd(racial);
+    const bono = toInt(racial?.Cd_bonificador);
     return `CD por ${caracteristica}${bono !== 0 ? ` ${textoConSigno(bono)}` : ''}`;
 }

@@ -11,7 +11,7 @@ import {
 } from "src/app/interfaces/raza";
 import { SubtipoRef } from "src/app/interfaces/subtipo";
 import { toDoteContextualArray } from "./dote-mapper";
-import { idNombres, normalizarTexto, toArray, toBoolean, toNullableText, toNumber, toNumberOrNull, idNombre, toText } from 'src/app/services/utils/normalizacion';
+import { idNombres, normalizarTexto, toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, idNombre, toText } from 'src/app/services/utils/normalizacion';
 import { normalizeConjuroApi } from './conjuro-mapper';
 import { leerComodin } from './comodin';
 import { normalizeManualApi } from './manual-mapper';
@@ -359,7 +359,7 @@ function categoriaEdad(raw: any): CategoriaEdadRaza {
             Nombre: toText(racial?.Nombre).trim(),
             Valor: toNullableText(racial?.Valor),
             Caracteristica_cd: idNombre(racial?.Caracteristica_cd, { filtro: 'conIdONombre' }),
-            Cd_bonificador: Math.trunc(toNumber(racial?.Cd_bonificador)),
+            Cd_bonificador: toInt(racial?.Cd_bonificador),
         })).filter((racial) => racial.Nombre.length > 0),
         Sortilegas: toArray(raw?.Sortilegas).map((sortilega: any) => ({
             Conjuro: idNombre(sortilega?.Conjuro, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },

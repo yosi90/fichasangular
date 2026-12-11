@@ -1,6 +1,6 @@
 import { Conjuro } from "src/app/interfaces/conjuro";
 import { RacialBonificadorCondicional, RacialBonificadorContra, RacialCuentaComo, RacialDetalle, RacialProgresion, RacialProgresionVelocidad } from "src/app/interfaces/racial";
-import { toArray, toBoolean, toNullableText, toNumber, toNumberOrNull, idNombre, idNombres, toText } from 'src/app/services/utils/normalizacion';
+import { toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, idNombre, idNombres, toText } from 'src/app/services/utils/normalizacion';
 import { normalizeConjuroLegacy } from './conjuro-mapper';
 import { cifraFichaObjetivo, normalizeTipoBonificador } from './equipo-mapper';
 import { normalizarEsenciaRasgo, normalizarRacialMoldeado } from './incarnum-mapper';
@@ -33,7 +33,7 @@ export function camposEdadRacial(raw: any): Pick<RacialDetalle, 'Caracteristica_
         // Si la CD cuenta todos los DG del personaje (caché `razas` 29); sin el campo, no.
         Cd_dg_totales: toBoolean(raw?.Cd_dg_totales),
         // Lo que se suma además a la CD (caché `razas` 42, API 1.34.0); sin el campo, 0.
-        Cd_bonificador: Math.trunc(toNumber(raw?.Cd_bonificador)),
+        Cd_bonificador: toInt(raw?.Cd_bonificador),
         Valor: toNullableText(raw?.Valor),
         Categoria_edad: idNombre(raw?.Categoria_edad, { filtro: 'conIdONombre' }),
         Cd: toNumberOrNull(raw?.Cd),
