@@ -57,7 +57,7 @@ import {
 import { habilidadesPorVelocidad } from './utils/habilidades-velocidad';
 import { ArmaNatural } from 'src/app/interfaces/arma-natural';
 import { contarArmasNaturales, tiposDeArmasNaturales } from './utils/armas-naturales';
-import { armasNaturalesDeLaDoteDeArma, claveDeExtra, ClaseLanzadoraParaExtras, CriaturaParaExtras, extrasDeClaseLanzadora, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura } from './utils/dote-extras-de-criatura';
+import { armasNaturalesDeLaDoteDeArma, claveDeExtra, ClaseLanzadoraParaExtras, CriaturaParaExtras, extrasDeClaseLanzadora, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura, nivelEspacioConjuroDe } from './utils/dote-extras-de-criatura';
 import { esPlantillaLicantropa, PlantillaEvaluacionContexto, rasgosTipoSinQuitados, resolverAlineamientoPlantillas, simularEstadoPlantillas } from './utils/plantilla-elegibilidad';
 import { extraerEjesAlineamientoDesdeContrato } from './utils/alineamiento-contrato';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, buildIdentidadPrerrequisitos, clavesDeEntidades, coincideClaveEntidad, existeCoincidenciaClaveEntidad } from './utils/identidad-prerrequisitos';
@@ -5042,8 +5042,8 @@ export class NuevoPersonajeService {
     private espaciosDeConjuroElegidos(idClase: number): number[] {
         return (this.personajeCreacion?.DotesContextuales ?? [])
             .filter((item) => item?.Dote?.Espacio_conjuro_adicional === true && toInt(item?.Contexto?.Id_extra) === idClase)
-            .map((item) => (item?.Contexto as { Nivel_espacio_conjuro?: number } | undefined)?.Nivel_espacio_conjuro)
-            .filter((nivel): nivel is number => typeof nivel === 'number' && nivel >= 0);
+            .map((item) => nivelEspacioConjuroDe(item))
+            .filter((nivel): nivel is number => nivel !== null);
     }
 
     private resolverExtrasDisponiblesDote(dote: Dote, sujeto: SujetoDeDotes = this.dotesDelSujetoDeLaPendiente(null)): DoteExtraOpcion[] {
@@ -6675,7 +6675,7 @@ export class NuevoPersonajeService {
                 toNumber(item?.Dote?.Id) === idDote
                 && toNumber(item?.Contexto?.Id_extra) === idExtraNormalizado
                 && (item?.Contexto?.Extra_arma_natural === true) === armaNatural
-                && ((item?.Contexto as any)?.Nivel_espacio_conjuro ?? null) === nivelEspacioConjuro
+                && nivelEspacioConjuroDe(item) === nivelEspacioConjuro
                 && normalizarTexto((item?.Contexto as any)?.Origen ?? '') === normalizarTexto(origenNormalizado)
             );
             if (!duplicadaContextual) {

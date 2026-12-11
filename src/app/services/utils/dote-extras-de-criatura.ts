@@ -157,12 +157,22 @@ export function claveDeExtra(id: number, armaNatural: boolean, nivelEspacioConju
 }
 
 /**
- * `nivelEspacioConjuro` para el cuerpo de una dote guardada que da un espacio de conjuro (`Contexto.Nivel_espacio_conjuro`:
- * Capacidad de conjuros mejorada; reglas épicas, tanda 4); si no, nada.
+ * El nivel del espacio de conjuro de una dote del personaje (`Contexto.Nivel_espacio_conjuro`: Capacidad de conjuros
+ * mejorada; reglas épicas, tanda 4), o `null` si no lo lleva: los espacios ya elegidos en una clase, las repeticiones de
+ * la dote y el cuerpo de la dote guardada (`marcaDeEspacioDeConjuro`).
  */
-export function marcaDeEspacioDeConjuro(item: { Contexto?: { Nivel_espacio_conjuro?: unknown; } | null; } | null | undefined): { nivelEspacioConjuro?: number; } {
-    const nivel = item?.Contexto?.Nivel_espacio_conjuro;
-    return typeof nivel === 'number' && Number.isFinite(nivel) && nivel >= 0 ? { nivelEspacioConjuro: Math.trunc(nivel) } : {};
+export function nivelEspacioConjuroDe(item: { Contexto?: unknown; } | null | undefined): number | null {
+    const nivel = (item?.Contexto as { Nivel_espacio_conjuro?: unknown; } | null | undefined)?.Nivel_espacio_conjuro;
+    return typeof nivel === 'number' && Number.isFinite(nivel) && nivel >= 0 ? Math.trunc(nivel) : null;
+}
+
+/**
+ * `nivelEspacioConjuro` para el cuerpo de una dote guardada que da un espacio de conjuro (`nivelEspacioConjuroDe`); si
+ * no, nada.
+ */
+export function marcaDeEspacioDeConjuro(item: { Contexto?: unknown; } | null | undefined): { nivelEspacioConjuro?: number; } {
+    const nivel = nivelEspacioConjuroDe(item);
+    return nivel === null ? {} : { nivelEspacioConjuro: nivel };
 }
 
 /**
