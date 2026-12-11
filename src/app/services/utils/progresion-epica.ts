@@ -1,5 +1,5 @@
 import { toInt } from 'src/app/services/utils/normalizacion';
-import { NIVEL_EPICO } from 'src/app/services/utils/niveles-epicos';
+import { NIVEL_EPICO, NIVEL_MAXIMO_SIN_EPICOS } from 'src/app/services/utils/niveles-epicos';
 
 /**
  * La progresión épica de las clases: la misma regla que la API (`utils/progresion_epica.py`; reglas épicas, tanda 3,
@@ -100,7 +100,7 @@ export function motivoNivelDeClase(clase: ClaseConProgresionEpica | null | undef
     if (nivel > nivelMaximoDeClase(clase))
         return MOTIVO_NIVEL_MAXIMO;
     if (toInt(nepTrasGanarlo) < NIVEL_EPICO)
-        return `Solo pasa de su nivel ${maximo} con niveles épicos (NEP ${NIVEL_EPICO - 1} o más antes de subir; Guía del DM, pág. 206)`;
+        return `Solo pasa de su nivel ${maximo} con niveles épicos (NEP ${NIVEL_MAXIMO_SIN_EPICOS} o más antes de subir; Guía del DM, pág. 206)`;
     return null;
 }
 

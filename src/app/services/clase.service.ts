@@ -323,7 +323,7 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
             Divinos: toBoolean(item?.Divinos),
             Psionicos: toBoolean(item?.Psionicos),
             // Sin el campo (la caché de antes de la 44), sube la tabla.
-            Sube_tabla: item?.Sube_tabla === undefined || item?.Sube_tabla === null ? true : toBoolean(item?.Sube_tabla),
+            Sube_tabla: toBoolean(item?.Sube_tabla, true),
         })),
         // Sin el campo (la caché de antes de la versión 36), ninguno.
         Aumentos_clase_moldeadora: toArray(raw?.Aumentos_clase_moldeadora).map((item: any) => ({

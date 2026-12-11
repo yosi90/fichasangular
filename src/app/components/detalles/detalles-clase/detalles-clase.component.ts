@@ -14,7 +14,7 @@ import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { esNivelDeDoteEpica, nivelMaximoDeClase, textoCadenciaDoteEpica, tieneListaDeDoteEpica, tieneProgresionEpica } from 'src/app/services/utils/progresion-epica';
-import { NIVEL_EPICO } from 'src/app/services/utils/niveles-epicos';
+import { NIVEL_MAXIMO_SIN_EPICOS } from 'src/app/services/utils/niveles-epicos';
 import { textoRequisitoNivelConjuro } from 'src/app/services/utils/aptitudes-clase';
 import { idiomasVisibles, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { esCampoId, extraerValorSimple, formatearClave, formatearValor, mayusculaInicial } from 'src/app/services/utils/formato-registros';
@@ -623,8 +623,8 @@ export class DetallesClaseComponent {
         const maximo = Number(clase.Nivel_max_claseo);
         this.datosEpicos = datosVisibles([
             { etiqueta: 'Niveles épicos', valor: `${desde} a ${hasta}` },
-            ...(maximo < NIVEL_EPICO - 1
-                ? [{ etiqueta: `Para pasar de su nivel ${maximo}`, valor: `NEP ${NIVEL_EPICO - 1} o más antes de subir` }]
+            ...(maximo < NIVEL_MAXIMO_SIN_EPICOS
+                ? [{ etiqueta: `Para pasar de su nivel ${maximo}`, valor: `NEP ${NIVEL_MAXIMO_SIN_EPICOS} o más antes de subir` }]
                 : []),
             {
                 etiqueta: 'Ataque base y salvaciones',
