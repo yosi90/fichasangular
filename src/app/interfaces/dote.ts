@@ -116,7 +116,7 @@ export interface Dote {
     Comp_arma: number;
     Oficial: boolean;
     /**
-     * Da un espacio de conjuro más en la clase elegida, de cualquier nivel hasta uno más que el más alto de la clase
+     * Da un espacio de conjuro más en la clase elegida, del nivel más bajo de la clase hasta uno más que el más alto que lanza en ella (`nivelMasAltoQueLanza`)
      * (Capacidad de conjuros mejorada, Guía del DM, pág. 209; reglas épicas, tanda 4). Su nivel, en `Contexto.Nivel_espacio_conjuro`.
      */
     Espacio_conjuro_adicional?: boolean;

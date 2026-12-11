@@ -160,6 +160,7 @@ import {
     modificadorDePuntuacion,
     nivelDeClaveConjuro,
     nivelConjuroMaximoDeLaTabla,
+    nivelConjuroMinimoDeLaTabla,
     nivelLanzadorDeClase,
     prohibidasAlEspecializarse,
     puedeLanzarNivelConjuro,
@@ -3988,7 +3989,7 @@ export class NuevoPersonajeService {
         const racial = this.lanzamientoRacialActual();
         if (filas.length < 1 || !racial)
             return [];
-        const nivelLanzador = racial.nivel + Math.max(0, this.obtenerNivelLanzadorBaseClase(racial.nombre));
+        const nivelLanzador = this.nivelLanzadorDelLanzamientoRacial(racial);
         return filas.flatMap((fila) => {
             const cada = Math.max(1, toInt(fila?.Cada));
             const veces = Math.max(0, Math.floor((nivelLanzador - toInt(fila?.Desde)) / cada));
@@ -5020,18 +5021,29 @@ export class NuevoPersonajeService {
                 // La del lanzamiento racial, con su nivel por edad aunque aún no se hayan elegido sus conjuros; sin pasar de la
                 // última fila de su tabla (el hechicero 36 del dragón de fuerza lanza como el de 20).
                 const progresion = Math.min(this.obtenerNivelesClaseQueAumentanNivelLanzador(clase).length,
-                    Math.max(this.getNivelLanzadorEfectivoClase(nombre), racial && toInt(racial.clase?.Id) === toInt(clase.Id)
-                        ? racial.nivel + Math.max(0, this.obtenerNivelLanzadorBaseClase(nombre)) : 0));
+                    racial && toInt(racial.clase?.Id) === toInt(clase.Id)
+                        ? this.nivelLanzadorDelLanzamientoRacial(racial) : this.getNivelLanzadorEfectivoClase(nombre));
                 return {
                     Id: toInt(clase.Id),
                     Nombre: nombre,
                     arcana: !!clase.Conjuros?.Arcanos,
                     divina: !!clase.Conjuros?.Divinos,
                     nivelMaximo,
+                    nivelMinimo: nivelConjuroMinimoDeLaTabla(clase),
                     lanzaSuNivelMaximo: nivelMaximo >= 0 && this.nivelesConjuroLanzablesClase(clase, nombre, progresion).includes(nivelMaximo),
+                    puntuacion: puntuacionLanzamiento(this.personajeCreacion, clase),
+                    espaciosElegidos: this.espaciosDeConjuroElegidos(toInt(clase.Id)),
                 };
             })
             .filter((clase) => clase.nivelMaximo >= 0);
+    }
+
+    /** Los niveles de los espacios de conjuro que le dan en la clase sus dotes ya elegidas (Capacidad de conjuros mejorada). */
+    private espaciosDeConjuroElegidos(idClase: number): number[] {
+        return (this.personajeCreacion?.DotesContextuales ?? [])
+            .filter((item) => item?.Dote?.Espacio_conjuro_adicional === true && toInt(item?.Contexto?.Id_extra) === idClase)
+            .map((item) => (item?.Contexto as { Nivel_espacio_conjuro?: number } | undefined)?.Nivel_espacio_conjuro)
+            .filter((nivel): nivel is number => typeof nivel === 'number' && nivel >= 0);
     }
 
     private resolverExtrasDisponiblesDote(dote: Dote, sujeto: SujetoDeDotes = this.dotesDelSujetoDeLaPendiente(null)): DoteExtraOpcion[] {
@@ -10415,6 +10427,18 @@ export class NuevoPersonajeService {
             return null;
         const clase = this.obtenerClaseDeDesglose(lanzamiento.Clase);
         return { clase, nombre: clase?.Nombre ?? `${lanzamiento.Clase?.Nombre ?? ''}`.trim(), nivel };
+    }
+
+    /**
+     * El nivel de lanzador del lanzamiento racial, como el de la ficha (`lanzamientoRacial.nivelLanzador`): su nivel por
+     * edad más sus niveles reales de esa clase (*Draconomicón*, pág. 24) y los aumentos de las clases de prestigio que
+     * suben esa clase (el archimago de un dragón hechicero; MNE, pág. 184). Es el nivel de lanzador efectivo de la clase
+     * (`getNivelLanzadorEfectivoClase`, con lo que ya se aplicó del racial) más lo que falta por aplicar del racial. La
+     * dote adicional del dragón épico (`dotesPorNivelLanzadorDeRaza`) y sus clases lanzadoras lo usan (C7 de la revisión
+     * del máster de la tanda 4 de las reglas épicas).
+     */
+    private nivelLanzadorDelLanzamientoRacial(racial: LanzamientoRacialCreacion): number {
+        return this.getNivelLanzadorEfectivoClase(racial.nombre) + Math.max(0, racial.nivel - this.nivelLanzamientoRacialAplicado);
     }
 
     /** El lanzamiento racial y los niveles suyos que aún no se aplicaron (al menos 1); `null` si no lanza o ya están todos. */

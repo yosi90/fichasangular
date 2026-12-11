@@ -1,6 +1,7 @@
 import { Dote } from 'src/app/interfaces/dote';
 import { Id_nombre } from 'src/app/interfaces/genericas';
 import { compararTexto } from './orden-texto';
+import { puedeLanzarNivelConjuro } from './reglas-magia';
 import { extraComparable, idNombres, normalizarTexto, primerEntero, sinRepetidos, toArray, toBoolean, toInt } from './normalizacion';
 
 /*
@@ -13,7 +14,8 @@ import { extraComparable, idNombres, normalizarTexto, primerEntero, sinRepetidos
  * Desde la tanda 4 de las reglas épicas, también las dotes que se eligen con una clase lanzadora (`Extra_clase_lanzadora`:
  * Capacidad de conjuros mejorada y Conocimiento de conjuros, Guía del DM, págs. 209-210): una de las clases con las que
  * lanza conjuros del nivel más alto de su tabla (su prerrequisito `lanzar_nivel_maximo`); la que da un espacio de conjuro
- * (`Espacio_conjuro_adicional`) se elige además con su nivel, de 0 al más alto de la clase más uno.
+ * (`Espacio_conjuro_adicional`) se elige además con su nivel: del más bajo de la clase hasta uno más que el más alto que
+ * ya lanza en ella, contando sus otros espacios de esa dote (`nivelMasAltoQueLanza`).
  */
 
 /** Una clase con la que lanza conjuros, por sus niveles o por el lanzamiento de su raza (reglas épicas, tanda 4). */
@@ -24,8 +26,14 @@ export interface ClaseLanzadoraParaExtras {
     divina: boolean;
     /** El nivel de conjuro más alto de su tabla (`nivelConjuroMaximoDeLaTabla`). */
     nivelMaximo: number;
+    /** El más bajo (`nivelConjuroMinimoDeLaTabla`): 0, o 1 en el paladín y el explorador. */
+    nivelMinimo: number;
     /** Si ya lanza conjuros de ese nivel (con la característica para lanzarlos). */
     lanzaSuNivelMaximo: boolean;
+    /** Su característica de lanzamiento (`puntuacionLanzamiento`); `null`, sin ella en el catálogo (no se comprueba). */
+    puntuacion?: number | null;
+    /** Los niveles de los espacios que ya le dan sus Capacidad de conjuros mejorada en esta clase. */
+    espaciosElegidos?: readonly number[];
 }
 
 /** Un extra de una clase lanzadora: la clase y, en la dote que da un espacio de conjuro, su nivel. */
@@ -80,9 +88,20 @@ export function lanzaSuNivelMaximoComo(clase: Pick<ClaseLanzadoraParaExtras, 'ar
 }
 
 /**
+ * El nivel más alto que lanza en la clase, contando los espacios de sus Capacidad de conjuros mejorada (C1 de la revisión
+ * del máster de la tanda 4; GDM, pág. 209, y MNE, pág. 52): empieza en el más alto de su tabla y, con sus espacios de
+ * menor a mayor, sube al de uno que es justo el siguiente si la característica llega (10 + nivel). Un mago con Int 40 y
+ * un espacio de nivel 10 lanza el 10.º: la dote siguiente llega al 11.º. Lo mismo que comprueba la API al guardar.
+ */
+export function nivelMasAltoQueLanza(clase: Pick<ClaseLanzadoraParaExtras, 'nivelMaximo' | 'puntuacion' | 'espaciosElegidos'>): number {
+    return [...(clase.espaciosElegidos ?? [])].sort((a, b) => a - b).reduce((escalon, nivel) =>
+        nivel === escalon + 1 && puedeLanzarNivelConjuro(clase.puntuacion ?? null, nivel) ? nivel : escalon, clase.nivelMaximo);
+}
+
+/**
  * Los extras de una dote de una clase lanzadora: sus clases que cumplen `lanzar_nivel_maximo` (del tipo que pida) y, en la
- * que da un espacio de conjuro, una opción por clase y nivel (de 0 al más alto de la clase más uno: «Hechicero, espacio
- * de nivel 10»). Por nombre de clase y nivel.
+ * que da un espacio de conjuro, una opción por clase y nivel (del más bajo de la clase a uno más que el más alto que lanza
+ * en ella: «Hechicero, espacio de nivel 10»). Por nombre de clase y nivel.
  */
 export function extrasDeClaseLanzadora(dote: Dote | null | undefined, clases: readonly ClaseLanzadoraParaExtras[]): ExtraDeClaseLanzadora[] {
     const tipo = tipoDeLanzadorQuePide(dote);
@@ -91,8 +110,11 @@ export function extrasDeClaseLanzadora(dote: Dote | null | undefined, clases: re
         .sort((a, b) => compararTexto(a.Nombre, b.Nombre));
     if (dote?.Espacio_conjuro_adicional !== true)
         return validas.map((clase) => ({ Id: clase.Id, Nombre: clase.Nombre }));
-    return validas.flatMap((clase) => Array.from({ length: Math.max(0, clase.nivelMaximo + 2) },
-        (_valor, nivel) => ({ Id: clase.Id, Nombre: clase.Nombre, Nivel_espacio_conjuro: nivel })));
+    return validas.flatMap((clase) => {
+        const desde = Math.max(0, clase.nivelMinimo);
+        return Array.from({ length: Math.max(0, nivelMasAltoQueLanza(clase) + 2 - desde) },
+            (_valor, i) => ({ Id: clase.Id, Nombre: clase.Nombre, Nivel_espacio_conjuro: desde + i }));
+    });
 }
 
 /** El nivel de lanzador que pide la dote a su sortílega (su prerrequisito `sortilega`; con varios en grupo, el menor). */

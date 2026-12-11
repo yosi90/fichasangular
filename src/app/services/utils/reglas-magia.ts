@@ -126,9 +126,25 @@ export function conjurosDiariosPorNivel(mapa: Record<string, unknown> | null | u
  * conjuros (Guía del DM, págs. 209-210; reglas épicas, tanda 4), como `utils/espacios_de_conjuro.py` de la API.
  */
 export function nivelConjuroMaximoDeLaTabla(clase: Pick<Clase, 'Desglose_niveles'> | null | undefined): number {
-    return (clase?.Desglose_niveles ?? []).reduce((maximo, fila) => {
+    const niveles = nivelesConjuroDeLaTabla(clase);
+    return niveles.length > 0 ? niveles[niveles.length - 1] : -1;
+}
+
+/**
+ * El nivel de conjuro más bajo al que la clase tiene acceso en su tabla, o -1 si no lanza: el 0 en el mago, el 1 en el
+ * paladín y el explorador, sin conjuros de nivel 0 (C2 de la revisión del máster de la tanda 4 de las reglas épicas).
+ */
+export function nivelConjuroMinimoDeLaTabla(clase: Pick<Clase, 'Desglose_niveles'> | null | undefined): number {
+    const niveles = nivelesConjuroDeLaTabla(clase);
+    return niveles.length > 0 ? niveles[0] : -1;
+}
+
+/** Los niveles de conjuro con algún valor de 0 o más en alguna fila de la tabla de la clase, en orden. */
+function nivelesConjuroDeLaTabla(clase: Pick<Clase, 'Desglose_niveles'> | null | undefined): number[] {
+    const niveles = new Set<number>();
+    for (const fila of clase?.Desglose_niveles ?? []) {
         const diarios = conjurosDiariosPorNivel(fila?.Conjuros_diarios);
-        const niveles = Object.keys(diarios).map((nivel) => toInt(nivel)).filter((nivel) => diarios[nivel] >= 0);
-        return Math.max(maximo, ...niveles);
-    }, -1);
+        Object.keys(diarios).map((nivel) => toInt(nivel)).filter((nivel) => diarios[nivel] >= 0).forEach((nivel) => niveles.add(nivel));
+    }
+    return [...niveles].sort((a, b) => a - b);
 }

@@ -2930,6 +2930,28 @@ describe('Las dotes de una clase lanzadora (reglas épicas, tanda 4: Guía del D
         expect((entrada.colecciones?.dotes ?? []).find((d) => d.idDote === 95)).toEqual(jasmine.objectContaining({ idExtra: 9, nivelEspacioConjuro: 3 }));
     });
 
+    it('con un espacio de uno más que el más alto, la siguiente llega a uno más todavía si la característica lo lanza (C1)', () => {
+        const tomarEspacio = (svc: NuevoPersonajeService, nivel: number, origen: string) => {
+            (svc as any).dotesPendientes = [{ ...hueco(), origen }];
+            return svc.aplicarDotePendiente(1, { idDote: 95, idExtra: 9, extra: 'Mago', nivelEspacioConjuro: nivel });
+        };
+        const niveles = (svc: NuevoPersonajeService) => (svc as any).crearCandidatoDote(ISC, hueco()).extrasDisponibles
+            .map((e: any) => e.Nivel_espacio_conjuro);
+        // Int 14 lanza el 3.º (10 + 3): con ese espacio, la siguiente llega al 4.º, y con este (Int 14 = 10 + 4), al 5.º.
+        const svc = motor({ Inteligencia: 14 });
+        [1, 2, 3].forEach(() => expect(svc.aplicarSiguienteNivelClase(MAGO).aplicado).toBeTrue());
+        expect(tomarEspacio(svc, 3, 'Nivel 3')).toBeTrue();
+        expect(niveles(svc)).toEqual([0, 1, 2, 3, 4]);
+        expect(tomarEspacio(svc, 5, 'Nivel 6')).toBeFalse();
+        expect(tomarEspacio(svc, 4, 'Nivel 6')).toBeTrue();
+        expect(niveles(svc)).toEqual([0, 1, 2, 3, 4, 5]);
+        // Int 12 lanza el 2.º pero no el 3.º: el espacio de nivel 3 no sube el escalón.
+        const justo = motor({ Inteligencia: 12 });
+        [1, 2, 3].forEach(() => expect(justo.aplicarSiguienteNivelClase(MAGO).aplicado).toBeTrue());
+        expect(tomarEspacio(justo, 3, 'Nivel 3')).toBeTrue();
+        expect(niveles(justo)).toEqual([0, 1, 2, 3]);
+    });
+
     it('sin la característica para lanzar su nivel más alto, no cumple', () => {
         const svc = motor({ Inteligencia: 11 });
         [1, 2, 3].forEach(() => expect(svc.aplicarSiguienteNivelClase(MAGO).aplicado).toBeTrue());
@@ -2958,6 +2980,10 @@ describe('Las dotes de una clase lanzadora (reglas épicas, tanda 4: Guía del D
         } as unknown as Raza;
         const svc = motor({ Carisma: 14 }, dragon);
         expect((svc as any).dotesPorNivelLanzadorDeRaza().map((d: any) => d.nivelLanzador)).toEqual([23, 26]);
+        // Con 3 aumentos de prestigio de su hechicero (un archimago, C7), lanza al 29: una más.
+        (svc as any).bonusNivelLanzadorPorClase = { hechicero: 3 };
+        expect((svc as any).dotesPorNivelLanzadorDeRaza().map((d: any) => d.nivelLanzador)).toEqual([23, 26, 29]);
+        (svc as any).bonusNivelLanzadorPorClase = {};
 
         const creadas = svc.registrarDotesPendientesPorRazaExtras('Dragón de fuerza').filter((p) => p.soloDote);
         expect(creadas.map((p) => (svc as any).construirOrigenDoteDesdePendiente(p))).toEqual([
