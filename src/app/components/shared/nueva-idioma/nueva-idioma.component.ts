@@ -10,12 +10,21 @@ import { IdiomaCreateRequest, IdiomaDetalle, IdiomaUpdateRequest } from 'src/app
 import { IdiomaService } from 'src/app/services/idioma.service';
 import { UserService } from 'src/app/services/user.service';
 import { puedeGestionarCatalogo } from 'src/app/services/utils/permisos-catalogo';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 
 @Component({
     selector: 'app-nueva-idioma',
     templateUrl: './nueva-idioma.component.html',
     styleUrls: ['./nueva-idioma.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatInputModule, InsercionMarcoComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaIdiomaComponent) }],
 })
 export class NuevaIdiomaComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {

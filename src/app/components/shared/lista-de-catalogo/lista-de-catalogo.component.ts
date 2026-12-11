@@ -1,6 +1,11 @@
 import { Component, ContentChild, EventEmitter, Input, Output, TemplateRef } from '@angular/core';
 import { TipoRol } from 'src/app/services/utils/iconos-rol';
 import { OpcionCatalogo, nombreDeOpcion } from '../catalogo-buscador/catalogo-buscador.component';
+import { CommonModule } from '@angular/common';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
+import { PiezasComunesModule } from '../../piezas-comunes.module';
 
 /** Una fila de una lista de catálogo: el id del elemento, su nombre (si ya se sabe) y su `uid` si se repite el id. */
 export interface FilaDeLista {
@@ -22,7 +27,8 @@ export interface FilaDeLista {
     selector: 'app-lista-de-catalogo',
     templateUrl: './lista-de-catalogo.component.html',
     styleUrls: ['./lista-de-catalogo.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, MatButtonModule, MatIconModule, CatalogoBuscadorComponent, PiezasComunesModule],
 })
 export class ListaDeCatalogoComponent {
     @Input() titulo = '';

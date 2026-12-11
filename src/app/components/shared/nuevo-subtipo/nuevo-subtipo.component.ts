@@ -35,6 +35,19 @@ import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-
 import { CamposDeFormulario, ErroresDeFormulario, entero } from '../insercion-marco/errores-de-formulario';
 import { alternarControl, elegirEnControl, uidDeFila, vaciarControl } from '../insercion-marco/filas-repetibles';
 import { FilaDeLista, anadirALista } from '../lista-de-catalogo/lista-de-catalogo.component';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
+import { HabilidadCustomModalComponent } from '../habilidad-custom-modal/habilidad-custom-modal.component';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
+import { ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
 
 type ListaDeIds = 'idiomas' | 'rasgos' | 'rasgos_tipo_quitados' | 'plantillas';
 type ListaConFilas = 'dotes' | 'habilidades' | 'habilidades_custom' | 'sortilegas';
@@ -76,7 +89,8 @@ const CAMPOS: CamposDeFormulario = {
     selector: 'app-nuevo-subtipo',
     templateUrl: './nuevo-subtipo.component.html',
     styleUrls: ['./nuevo-subtipo.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevoSubtipoComponent) }],
 })
 export class NuevoSubtipoComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {

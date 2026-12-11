@@ -93,6 +93,23 @@ import {
     prerrequisitosDeClase,
     tipoDePrerrequisitoDeClase,
 } from 'src/app/services/utils/clase-formulario';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
+import { HabilidadCustomModalComponent } from '../habilidad-custom-modal/habilidad-custom-modal.component';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
+import { NuevaEspecialComponent } from '../nueva-especial/nueva-especial.component';
+import { PrerrequisitoEditorHostComponent } from '../prerrequisito-editor/prerrequisito-editor-host.component';
+import { PrerrequisitosConservadosComponent } from '../prerrequisito-editor/prerrequisitos-conservados.component';
 
 interface NombreIdItem {
     Id: number;
@@ -213,7 +230,8 @@ const NOMBRES_DE_CATALOGO = new Set([
     selector: 'app-nueva-clase',
     templateUrl: './nueva-clase.component.html',
     styleUrls: ['./nueva-clase.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, NuevaEspecialComponent, PrerrequisitoEditorHostComponent, PrerrequisitosConservadosComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaClaseComponent) }],
 })
 export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {

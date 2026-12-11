@@ -24,6 +24,15 @@ import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-
 import { CamposDeFormulario, camposSinPasos, entero, ErroresDeFormulario } from '../insercion-marco/errores-de-formulario';
 import { alternarControl, elegirEnControl } from '../insercion-marco/filas-repetibles';
 import { FilaDeLista, anadirALista, filasDeIds } from '../lista-de-catalogo/lista-de-catalogo.component';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
+import { ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
 
 /** Los campos con su etiqueta, para llevar el error de la API (`field` `tipo.<clave>` o `rasgos[i]`). Sin pasos. */
 const CAMPOS: CamposDeFormulario = camposSinPasos([
@@ -42,7 +51,8 @@ const CAMPOS: CamposDeFormulario = camposSinPasos([
     selector: 'app-nuevo-tipo-criatura',
     templateUrl: './nuevo-tipo-criatura.component.html',
     styleUrls: ['./nuevo-tipo-criatura.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule, CatalogoBuscadorComponent, InsercionMarcoComponent, ListaDeCatalogoComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevoTipoCriaturaComponent) }],
 })
 export class NuevoTipoCriaturaComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {

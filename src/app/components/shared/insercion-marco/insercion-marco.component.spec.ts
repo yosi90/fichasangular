@@ -8,7 +8,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { TipoRol } from 'src/app/services/utils/iconos-rol';
-import { IconoRolComponent } from '../icono-rol/icono-rol.component';
 import Swal from 'sweetalert2';
 import { InsercionMarcoComponent, ModoInsercion, confirmarCierreConCambios } from './insercion-marco.component';
 
@@ -48,8 +47,8 @@ describe('InsercionMarcoComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            declarations: [AnfitrionComponent, InsercionMarcoComponent, IconoRolComponent],
-            imports: [FormsModule, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatSelectModule, MatIconModule, MatTooltipModule, NoopAnimationsModule],
+            declarations: [AnfitrionComponent],
+            imports: [InsercionMarcoComponent, FormsModule, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatSelectModule, MatIconModule, MatTooltipModule, NoopAnimationsModule],
         }).compileComponents();
         fixture = TestBed.createComponent(AnfitrionComponent);
         anfitrion = fixture.componentInstance;

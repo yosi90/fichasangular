@@ -37,8 +37,7 @@ describe('NuevaFusionComponent', () => {
         if (get)
             incarnumSvc.getFusionFresca.and.returnValue(of(normalizarFusion(get)));
         await TestBed.configureTestingModule({
-            declarations: [NuevaFusionComponent],
-            imports: [ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatIconModule,
+            imports: [NuevaFusionComponent, ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatIconModule,
                 MatInputModule, MatSelectModule],
             providers: [
                 { provide: IncarnumService, useValue: incarnumSvc },

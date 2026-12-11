@@ -34,8 +34,7 @@ describe('NuevoChakraComponent', () => {
         if (get)
             incarnumSvc.getChakraFresco.and.returnValue(of(normalizarChakraDetalle(get)));
         await TestBed.configureTestingModule({
-            declarations: [NuevoChakraComponent],
-            imports: [ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+            imports: [NuevoChakraComponent, ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
             providers: [
                 { provide: IncarnumService, useValue: incarnumSvc },
                 { provide: EquipoService, useValue: { getCatalogos: () => of({ Ranuras: [{ Id: 1, Nombre: 'Cabeza', Maximo: 1 }, { Id: 9, Nombre: 'Anillo', Maximo: 2 }] }) } },

@@ -72,6 +72,21 @@ import {
 } from '../prerrequisito-editor/prerrequisito-editor.registry';
 import { OpcionCatalogo, opcionesDeCatalogo, opcionesPorId } from '../catalogo-buscador/catalogo-buscador.component';
 import { FilaArmaNatural, problemaDeArmasNaturales } from 'src/app/services/utils/armas-naturales';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { ArmasNaturalesEditorComponent } from '../armas-naturales-editor/armas-naturales-editor.component';
+import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
+import { PiezasComunesModule } from '../../piezas-comunes.module';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
+import { PrerrequisitoEditorHostComponent } from '../prerrequisito-editor/prerrequisito-editor-host.component';
 
 /** Las listas de rasgos del paso 3 (las tarjetas). */
 export type ListaRasgos = 'raciales' | 'ataquesEspeciales' | 'sortilegas' | 'dotes' | 'habilidades' | 'subtipos' | 'rasgos_tipo_quitados';
@@ -94,7 +109,8 @@ function elegido(control: AbstractControl): ValidationErrors | null {
     selector: 'app-nueva-plantilla',
     templateUrl: './nueva-plantilla.component.html',
     styleUrls: ['./nueva-plantilla.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, InsercionMarcoComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaPlantillaComponent) }],
 })
 export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, EditorDeCatalogo {

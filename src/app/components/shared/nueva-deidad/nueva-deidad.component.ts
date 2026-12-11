@@ -22,6 +22,17 @@ import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-
 import { CamposDeFormulario, camposSinPasos, entero, ErroresDeFormulario } from '../insercion-marco/errores-de-formulario';
 import { alternarControl, elegirEnControl, vaciarControl } from '../insercion-marco/filas-repetibles';
 import { FilaDeLista, anadirALista, filasDeIds } from '../lista-de-catalogo/lista-de-catalogo.component';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
+import { ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
 
 type ListaDeidad = 'ambitos' | 'dominios';
 
@@ -41,7 +52,8 @@ const CAMPOS: CamposDeFormulario = camposSinPasos([
     selector: 'app-nueva-deidad',
     templateUrl: './nueva-deidad.component.html',
     styleUrls: ['./nueva-deidad.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, CatalogoBuscadorComponent, InsercionMarcoComponent, ListaDeCatalogoComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaDeidadComponent) }],
 })
 export class NuevaDeidadComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {

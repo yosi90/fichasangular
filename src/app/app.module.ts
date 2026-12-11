@@ -103,39 +103,23 @@ import { ManualAutocompleteComponent } from './components/shared/manual-autocomp
 import { NuevaDoteComponent } from './components/shared/nueva-dote/nueva-dote.component';
 import { NuevaConjuroComponent } from './components/shared/nueva-conjuro/nueva-conjuro.component';
 import { NuevaRazaComponent } from './components/shared/nueva-raza/nueva-raza.component';
-import { RazaEdadesComponent } from './components/shared/nueva-raza/raza-edades/raza-edades.component';
 import { NuevaRacialComponent } from './components/shared/nueva-racial/nueva-racial.component';
 import { NuevaPlantillaComponent } from './components/shared/nueva-plantilla/nueva-plantilla.component';
 import { NuevaMonstruoComponent } from './components/shared/nueva-monstruo/nueva-monstruo.component';
-import { CatalogoBuscadorComponent } from './components/shared/catalogo-buscador/catalogo-buscador.component';
-import { PrerrequisitoCatalogPairEditorComponent } from './components/shared/prerrequisito-editor/prerrequisito-catalog-pair-editor.component';
 import { NuevaIdiomaComponent } from './components/shared/nueva-idioma/nueva-idioma.component';
 import { NuevoEquipoComponent } from './components/shared/nuevo-equipo/nuevo-equipo.component';
 import { NuevoRasgoComponent } from './components/shared/nuevo-rasgo/nuevo-rasgo.component';
 import { NuevaVentajaComponent } from './components/shared/nueva-ventaja/nueva-ventaja.component';
 import { NuevaFusionComponent } from './components/shared/nueva-fusion/nueva-fusion.component';
 import { NuevoChakraComponent } from './components/shared/nuevo-chakra/nuevo-chakra.component';
-import { ListaDeCatalogoComponent } from './components/shared/lista-de-catalogo/lista-de-catalogo.component';
 import { NuevoTipoCriaturaComponent } from './components/shared/nuevo-tipo-criatura/nuevo-tipo-criatura.component';
 import { NuevoSubtipoComponent } from './components/shared/nuevo-subtipo/nuevo-subtipo.component';
 import { NuevaDeidadComponent } from './components/shared/nueva-deidad/nueva-deidad.component';
 import { NuevoManualComponent } from './components/shared/nuevo-manual/nuevo-manual.component';
 import { ListadoManualesComponent } from './components/shared/listado-manuales/listado-manuales.component';
 import { NuevoObjetoComponent } from './components/shared/nuevo-objeto/nuevo-objeto.component';
-import { EquipoMagiaComponent } from './components/shared/equipo-magia/equipo-magia.component';
-import { ArmasNaturalesEditorComponent } from './components/shared/armas-naturales-editor/armas-naturales-editor.component';
-import { InsercionMarcoComponent } from './components/shared/insercion-marco/insercion-marco.component';
 import { NuevaEspecialComponent } from './components/shared/nueva-especial/nueva-especial.component';
 import { NuevaClaseComponent } from './components/shared/nueva-clase/nueva-clase.component';
-import { HabilidadCustomModalComponent } from './components/shared/habilidad-custom-modal/habilidad-custom-modal.component';
-import { PrerrequisitoCatalogEditorComponent } from './components/shared/prerrequisito-editor/prerrequisito-catalog-editor.component';
-import { PrerrequisitoCatalogValueEditorComponent } from './components/shared/prerrequisito-editor/prerrequisito-catalog-value-editor.component';
-import { PrerrequisitoEditorHostComponent } from './components/shared/prerrequisito-editor/prerrequisito-editor-host.component';
-import { PrerrequisitosConservadosComponent } from './components/shared/prerrequisito-editor/prerrequisitos-conservados.component';
-import { PrerrequisitoFlagEditorComponent } from './components/shared/prerrequisito-editor/prerrequisito-flag-editor.component';
-import { PrerrequisitoSpecialEditorComponent } from './components/shared/prerrequisito-editor/prerrequisito-special-editor.component';
-import { PrerrequisitoValueEditorComponent } from './components/shared/prerrequisito-editor/prerrequisito-value-editor.component';
-import { PrerrequisitoTextEditorComponent } from './components/shared/prerrequisito-editor/prerrequisito-text-editor.component';
 import { DetallesArmaComponent } from './components/detalles/detalles-arma/detalles-arma.component';
 import { DetallesArmaduraComponent } from './components/detalles/detalles-armadura/detalles-armadura.component';
 import { ListadoArmasComponent } from './components/shared/listado-armas/listado-armas.component';
@@ -279,42 +263,7 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         DetallesIdiomaComponent,
         FichasDescargaToastHostComponent,
         ManualAutocompleteComponent,
-        NuevaDoteComponent,
-        NuevaConjuroComponent,
-        NuevaRazaComponent,
-        RazaEdadesComponent,
-        NuevaRacialComponent,
-        NuevaPlantillaComponent,
-        NuevaMonstruoComponent,
-        CatalogoBuscadorComponent,
-        NuevaIdiomaComponent,
-        NuevoEquipoComponent,
-        NuevoRasgoComponent,
-        NuevaVentajaComponent,
-        NuevaFusionComponent,
-        NuevoChakraComponent,
-        ListaDeCatalogoComponent,
-        NuevoTipoCriaturaComponent,
-        NuevoSubtipoComponent,
-        NuevaDeidadComponent,
-        NuevoManualComponent,
         ListadoManualesComponent,
-        NuevoObjetoComponent,
-        EquipoMagiaComponent,
-        ArmasNaturalesEditorComponent,
-        InsercionMarcoComponent,
-        NuevaEspecialComponent,
-        NuevaClaseComponent,
-        HabilidadCustomModalComponent,
-        PrerrequisitoEditorHostComponent,
-        PrerrequisitosConservadosComponent,
-        PrerrequisitoFlagEditorComponent,
-        PrerrequisitoValueEditorComponent,
-        PrerrequisitoTextEditorComponent,
-        PrerrequisitoCatalogEditorComponent,
-        PrerrequisitoCatalogValueEditorComponent,
-        PrerrequisitoSpecialEditorComponent,
-        PrerrequisitoCatalogPairEditorComponent,
     ],
     imports: [
         BrowserModule,
@@ -344,6 +293,25 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         MatStepperModule,
         ReactiveFormsModule,
         PiezasComunesModule,
+        NuevaDoteComponent,
+        NuevaConjuroComponent,
+        NuevaRazaComponent,
+        NuevaRacialComponent,
+        NuevaPlantillaComponent,
+        NuevaMonstruoComponent,
+        NuevaIdiomaComponent,
+        NuevoEquipoComponent,
+        NuevoRasgoComponent,
+        NuevaVentajaComponent,
+        NuevaFusionComponent,
+        NuevoChakraComponent,
+        NuevoTipoCriaturaComponent,
+        NuevoSubtipoComponent,
+        NuevaDeidadComponent,
+        NuevoManualComponent,
+        NuevoObjetoComponent,
+        NuevaEspecialComponent,
+        NuevaClaseComponent,
         // Independiente: lo usan la creación y el bloque «Avance» del detalle del monstruo, que se carga aparte.
         CreacionAvanceDgComponent,
     ],

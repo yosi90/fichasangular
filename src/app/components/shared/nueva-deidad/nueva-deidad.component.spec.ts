@@ -31,8 +31,7 @@ describe('NuevaDeidadComponent', () => {
         if (get)
             deidadSvc.getDeidadFresca.and.returnValue(of(normalizeDeidad(get)));
         await TestBed.configureTestingModule({
-            declarations: [NuevaDeidadComponent],
-            imports: [ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+            imports: [NuevaDeidadComponent, ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
             providers: [
                 { provide: DeidadService, useValue: deidadSvc },
                 { provide: ManualService, useValue: { getManuales: () => of([{ Id: 9, Nombre: 'Dioses y semidioses' }]) } },

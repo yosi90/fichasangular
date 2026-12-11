@@ -31,6 +31,16 @@ import { alternarControl, elegirEnControl } from '../insercion-marco/filas-repet
 import { idsUnicosOrdenados, normalizarTexto, toArray, toInt } from 'src/app/services/utils/normalizacion';
 import { TEXTOS_CONJURO_CON_RELLENO } from 'src/app/services/utils/conjuro-mapper';
 import { porNombre } from 'src/app/services/utils/orden-texto';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 
 interface CrearConjuroEmitPayload {
     idConjuro: number;
@@ -66,7 +76,8 @@ type NivelCollectionKey = 'baseClase' | 'baseDominio' | 'psiClase' | 'psiDiscipl
     selector: 'app-nueva-conjuro',
     templateUrl: './nueva-conjuro.component.html',
     styleUrls: ['./nueva-conjuro.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, CatalogoBuscadorComponent, InsercionMarcoComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaConjuroComponent) }],
 })
 export class NuevaConjuroComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {

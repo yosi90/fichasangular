@@ -126,8 +126,7 @@ describe('NuevaRazaComponent', () => {
         }));
 
         await TestBed.configureTestingModule({
-            imports: [ReactiveFormsModule],
-            declarations: [NuevaRazaComponent],
+            imports: [NuevaRazaComponent, ReactiveFormsModule],
             providers: [
                 { provide: RazaService, useValue: razaSvc },
                 { provide: PrerrequisitosTiposService, useValue: { cargar: () => Promise.resolve() } },

@@ -24,8 +24,7 @@ describe('NuevoManualComponent', () => {
         if (get)
             manualSvc.getManualFresco.and.returnValue(of(normalizeManual(get)));
         await TestBed.configureTestingModule({
-            declarations: [NuevoManualComponent],
-            imports: [ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule],
+            imports: [NuevoManualComponent, ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule],
             providers: [
                 { provide: ManualService, useValue: manualSvc },
                 {

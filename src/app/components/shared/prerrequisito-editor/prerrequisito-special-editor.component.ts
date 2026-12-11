@@ -4,12 +4,19 @@ import {
     PrerequisiteEditorDefinition,
     PrerequisiteRowModel,
 } from './prerrequisito-editor.models';
+import { CommonModule } from '@angular/common';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 @Component({
     selector: 'app-prerrequisito-special-editor',
     templateUrl: './prerrequisito-special-editor.component.html',
     styleUrls: ['./prerrequisito-row-editor.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule],
 })
 export class PrerrequisitoSpecialEditorComponent {
     @Input() row!: PrerequisiteRowModel;

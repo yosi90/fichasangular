@@ -53,6 +53,18 @@ import { ErrorDeCampo, ErroresDeFormulario, entero } from '../insercion-marco/er
 import { etiquetaDeCampo, notaDeCambios, pasosConCambios } from '../insercion-marco/cambios-de-formulario';
 import { FilaNombrada, alternarControl, elegirEnControl } from '../insercion-marco/filas-repetibles';
 import { ModoInsercion, detalleDeManual } from '../insercion-marco/insercion-marco.component';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
+import { PiezasComunesModule } from '../../piezas-comunes.module';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 
 /** Las listas de catálogo del paso «Aptitudes» (las tarjetas) y las del paso «Identidad» (subtipos e idiomas). */
 export type ListaMonstruo = 'raciales' | 'ataquesEspeciales' | 'sortilegas' | 'dotes' | 'habilidades' | 'subtipos' | 'idiomas';
@@ -85,7 +97,8 @@ const PATRON_DG = /^\d{1,4}(\/\d{1,3})?$/;
     selector: 'app-nueva-monstruo',
     templateUrl: './nueva-monstruo.component.html',
     styleUrls: ['./nueva-monstruo.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, InsercionMarcoComponent, PiezasComunesModule],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaMonstruoComponent) }],
 })
 export class NuevaMonstruoComponent implements OnInit, OnChanges, OnDestroy, EditorDeCatalogo {

@@ -20,7 +20,7 @@ describe('RazaEdadesComponent', () => {
     beforeEach(async () => {
         categoriaSvc = jasmine.createSpyObj<CategoriaEdadService>('CategoriaEdadService', ['crearCategoriaEdad']);
         await TestBed.configureTestingModule({
-            declarations: [RazaEdadesComponent],
+            imports: [RazaEdadesComponent],
             providers: [{ provide: CategoriaEdadService, useValue: categoriaSvc }],
             schemas: [NO_ERRORS_SCHEMA],
         }).compileComponents();

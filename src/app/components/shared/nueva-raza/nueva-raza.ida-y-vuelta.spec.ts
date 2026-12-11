@@ -62,8 +62,7 @@ describe('NuevaRazaComponent (Modificar raza: guardar sin cambios)', () => {
         razaSvc.getModeloMutacion.and.resolveTo(MODELO_MUTACION);
         razaSvc.getRazaFresca.and.returnValue(of(normalizeRazaApi(get)));
         await TestBed.configureTestingModule({
-            imports: [ReactiveFormsModule],
-            declarations: [NuevaRazaComponent],
+            imports: [NuevaRazaComponent, ReactiveFormsModule],
             providers: [
                 { provide: RazaService, useValue: razaSvc },
                 { provide: PrerrequisitosTiposService, useValue: { cargar: () => Promise.resolve() } },
