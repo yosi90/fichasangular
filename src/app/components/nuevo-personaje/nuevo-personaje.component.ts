@@ -4562,6 +4562,7 @@ export class NuevoPersonajeComponent {
             return;
         this.nuevoPSvc.registrarDotesPendientesPorRazaExtras(`${this.razaSeleccionada?.Nombre ?? 'Raza'}`);
         this.nuevoPSvc.registrarDotesPendientesPorEspeciales(resultado.especialesAplicados ?? [], contextoAumentos);
+        this.nuevoPSvc.registrarDoteAdicionalEpica(contextoAumentos);
         this.nuevoPSvc.registrarDotesPendientesPorProgresion(contextoAumentos);
 
         this.nuevoPSvc.iniciarDistribucionHabilidadesPorClase(seleccion.clase);

@@ -445,6 +445,7 @@ export async function tomarNivelDeClase(svc: NuevoPersonajeService, selectores: 
         return { estado: 'deshacer' };
     svc.registrarDotesPendientesPorRazaExtras(`${svc.RazaSeleccionada?.Nombre ?? 'Raza'}`);
     svc.registrarDotesPendientesPorEspeciales(especiales, contexto);
+    svc.registrarDoteAdicionalEpica(contexto);
     svc.registrarDotesPendientesPorProgresion(contexto);
     return { estado: 'aplicado', nivelClase, especiales };
 }

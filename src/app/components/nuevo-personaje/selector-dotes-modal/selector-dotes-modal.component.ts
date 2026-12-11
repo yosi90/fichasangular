@@ -61,6 +61,8 @@ export class SelectorDotesModalComponent implements OnChanges {
             return 'Fuente: dote adicional';
         if (pendiente.fuente === 'nivel')
             return 'Fuente: dote por nivel';
+        if (pendiente.fuente === 'epica')
+            return `Fuente: dote adicional épica: ${pendiente.origen || 'Clase'}`;
         if (pendiente.fuente === 'raza_dg')
             return `Fuente: DGs de raza: ${pendiente.origen || 'Raza'}`;
         if (pendiente.fuente === 'raza')

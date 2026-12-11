@@ -1965,8 +1965,13 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         });
     }
 
+    /**
+     * Las dotes y las aptitudes de cada nivel de su tabla. Las de sus niveles épicos (por encima de `Nivel_max_claseo`;
+     * reglas épicas, tanda 3) no se editan aquí: las conserva la API.
+     */
     private hidratarRelaciones(clase: Clase): ClaseRelacionNivelRow[] {
-        return (clase.Desglose_niveles ?? []).flatMap((nivel) => [
+        const max = Math.max(1, this.entero(clase.Nivel_max_claseo, 20));
+        return (clase.Desglose_niveles ?? []).filter((nivel) => this.entero(nivel.Nivel) <= max).flatMap((nivel) => [
             ...(nivel.Dotes ?? []).map((item: any) => this.relacionDesdeNivel('dote', nivel.Nivel, item)),
             ...(nivel.Especiales ?? []).map((item: any) => this.relacionDesdeNivel('especial', nivel.Nivel, item)),
         ]);

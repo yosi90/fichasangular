@@ -1,0 +1,49 @@
+import {
+    ClaseConProgresionEpica, doteEnListaEpica, esNivelDeDoteEpica, MOTIVO_NIVEL_MAXIMO, motivoNivelDeClase, nivelMaximoDeClase,
+    primeraDoteEpica, textoCadenciaDoteEpica, tieneListaDeDoteEpica, tieneProgresionEpica,
+} from './progresion-epica';
+
+describe('La progresión épica de las clases (reglas épicas, tanda 3; la API, utils/progresion_epica.py)', () => {
+    const GUERRERO: ClaseConProgresionEpica = {
+        Nombre: 'Guerrero', Nivel_max_claseo: 20, Dote_epica_cada: 2, Nivel_max_epico: 40,
+        Dotes_adicionales_epicas: { Dotes: [{ Id: 90 }], Tipos: [{ Id: 6 }] },
+    };
+    const GUERRERO_PSIQUICO: ClaseConProgresionEpica = { Nivel_max_claseo: 20, Dote_epica_cada: 3, Dote_epica_primera: 21, Nivel_max_epico: 40 };
+    const INDOMITO: ClaseConProgresionEpica = { Nivel_max_claseo: 20, Dote_epica_cada: 0, Nivel_max_epico: 40 };
+    const ARISTOCRATA: ClaseConProgresionEpica = { Nivel_max_claseo: 20, Dote_epica_cada: null, Nivel_max_epico: null };
+
+    it('el nivel máximo: el épico con progresión; sin ella, el de su tabla', () => {
+        expect([GUERRERO, INDOMITO, ARISTOCRATA].map(tieneProgresionEpica)).toEqual([true, true, false]);
+        expect([GUERRERO, INDOMITO, ARISTOCRATA].map(nivelMaximoDeClase)).toEqual([40, 40, 20]);
+    });
+
+    it('la dote adicional épica: la primera (la de los datos o el máximo más la cadencia) y cada tantos niveles, hasta el máximo', () => {
+        expect([GUERRERO, GUERRERO_PSIQUICO, INDOMITO, ARISTOCRATA].map(primeraDoteEpica)).toEqual([22, 21, null, null]);
+        const niveles = (clase: ClaseConProgresionEpica) => Array.from({ length: 45 }, (_, i) => i + 1).filter((n) => esNivelDeDoteEpica(clase, n));
+        expect(niveles(GUERRERO)).toEqual([22, 24, 26, 28, 30, 32, 34, 36, 38, 40]);
+        expect(niveles(GUERRERO_PSIQUICO)).toEqual([21, 24, 27, 30, 33, 36, 39]);
+        expect(niveles(INDOMITO)).toEqual([]);
+        expect(textoCadenciaDoteEpica(GUERRERO_PSIQUICO)).toBe('Cada 3 niveles de clase (21, 24, 27…)');
+        expect(textoCadenciaDoteEpica(INDOMITO)).toBeNull();
+    });
+
+    it('su lista: por dote o por uno de sus tipos; sin lista, ninguna (vale cualquier dote épica)', () => {
+        expect(tieneListaDeDoteEpica(GUERRERO)).toBeTrue();
+        expect(tieneListaDeDoteEpica(GUERRERO_PSIQUICO)).toBeFalse();
+        expect(doteEnListaEpica(GUERRERO, { Id: 90, Tipos: [] })).toBeTrue();
+        expect(doteEnListaEpica(GUERRERO, { Id: 91, Tipos: [{ Id: 1 }, { Id: 6 }] })).toBeTrue();
+        expect(doteEnListaEpica(GUERRERO, { Id: 91, Tipos: [{ Id: 1 }] })).toBeFalse();
+    });
+
+    it('el siguiente nivel de clase: por encima de su tabla, solo con progresión, hasta su máximo y con un nivel épico', () => {
+        expect(motivoNivelDeClase(GUERRERO, 20, 20)).toBeNull();
+        expect(motivoNivelDeClase(GUERRERO, 21, 21)).toBeNull();
+        expect(motivoNivelDeClase(GUERRERO, 40, 45)).toBeNull();
+        expect(motivoNivelDeClase(GUERRERO, 41, 46)).toBe(MOTIVO_NIVEL_MAXIMO);
+        expect(motivoNivelDeClase(ARISTOCRATA, 21, 21)).toBe(MOTIVO_NIVEL_MAXIMO);
+        // Una clase de 10 niveles con progresión: su 11.º solo si el personaje llega con él a NEP 21.
+        const corta = { ...GUERRERO, Nivel_max_claseo: 10 };
+        expect(motivoNivelDeClase(corta, 11, 15)).toContain('Solo pasa de su nivel 10 con niveles épicos');
+        expect(motivoNivelDeClase(corta, 11, 21)).toBeNull();
+    });
+});

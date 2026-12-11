@@ -112,6 +112,20 @@
             <app-ficha-datos [datos]="datosConjuros" [columnas]="2" [tarjeta]="false"></app-ficha-datos>
         </app-ficha-lateral>
 
+        <!-- La progresión épica (reglas épicas, tanda 3): sus niveles y la lista de su dote adicional épica. -->
+        <app-ficha-lateral titulo="Progresión épica" *ngIf="datosEpicos.length > 0">
+            <app-ficha-datos [datos]="datosEpicos" [columnas]="2" [tarjeta]="false"></app-ficha-datos>
+            <div class="ficha-grupo" *ngIf="listaDoteEpica as lista">
+                <h3 class="ficha-subtitulo">Dotes adicionales épicas</h3>
+                <ul class="ficha-lista ficha-lista--columnas">
+                    <li class="ficha-lista__item" *ngFor="let dote of lista.dotes">
+                        <button type="button" class="ficha-enlace" (click)="abrirDetallesDote(dote.Id)">{{dote.Nombre}}</button>
+                    </li>
+                    <li class="ficha-lista__item" *ngFor="let tipo of lista.tipos">{{tipo}}</li>
+                </ul>
+            </div>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Idiomas otorgados" *ngIf="idiomas.length > 0">
             <ul class="ficha-lista ficha-lista--columnas">
                 <li class="ficha-lista__item" *ngFor="let idioma of idiomas"
@@ -163,21 +177,7 @@
                     </td>
                     <td class="ficha-num" *ngIf="mostrarTablaPropia">{{fila.armaduraNatural}}</td>
                     <td *ngIf="mostrarEspeciales">
-                        <!-- Los especiales y las dotes del nivel como texto, cada uno un enlace a su detalle. -->
-                        <ng-container *ngFor="let render of fila.especiales; let ultimo = last">
-                            <ng-container *ngIf="render.tipoRender === 'simple'">
-                                <ng-container *ngTemplateOutlet="especial; context: { $implicit: render.item }"></ng-container>
-                                <span class="ficha-nota" *ngIf="render.item.grupoOpcional > 0"> (opcional)</span>
-                            </ng-container>
-                            <ng-container *ngIf="render.tipoRender === 'grupo_opcional'">
-                                <span class="ficha-nota">Elige entre </span>
-                                <ng-container *ngFor="let opcion of render.opciones; let ultimaOpcion = last">
-                                    <ng-container *ngTemplateOutlet="especial; context: { $implicit: opcion }"></ng-container>
-                                    <span class="ficha-nota" *ngIf="!ultimaOpcion"> o </span>
-                                </ng-container>
-                            </ng-container>
-                            <ng-container *ngIf="!ultimo">, </ng-container>
-                        </ng-container>
+                        <ng-container *ngTemplateOutlet="especialesDeFila; context: { $implicit: fila.especiales }"></ng-container>
                     </td>
                     <td class="ficha-num" *ngIf="mostrarNivelMaxPoderAccesible">{{fila.nivelMaxPoder}}</td>
                     <td class="ficha-num" *ngIf="mostrarReservaPsionica">{{fila.reservaPsionica}}</td>
@@ -187,6 +187,30 @@
                     <td class="ficha-num" *ngFor="let valor of fila.diarios">{{valor}}</td>
                     <td class="ficha-num" *ngFor="let valor of fila.conocidos">{{valor}}</td>
                     <td class="ficha-num" *ngIf="mostrarConocidosTotal">{{fila.conocidosTotal}}</td>
+                </tr>
+            </tbody>
+        </table>
+    </app-ficha-bloque>
+
+    <!-- Sus niveles épicos (reglas épicas, tanda 3): la dote adicional épica y las aptitudes; la magia, la de su último nivel. -->
+    <app-ficha-bloque titulo="Niveles épicos" *ngIf="filasEpicas.length > 0 && (mostrarDoteEpica || mostrarEspecialesEpicos)">
+        <table class="ficha-tabla">
+            <thead>
+                <tr>
+                    <th scope="col">Nivel</th>
+                    <th scope="col" class="ficha-num" *ngIf="mostrarDoteEpica">Dote adicional épica</th>
+                    <th scope="col" *ngIf="mostrarEspecialesEpicos">Especiales</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let fila of filasEpicas">
+                    <td>{{fila.nivel}}.º</td>
+                    <td class="ficha-num" *ngIf="mostrarDoteEpica">
+                        <mat-icon class="ficha-icono" *ngIf="fila.dote" aria-hidden="false" aria-label="Da una dote adicional épica">check</mat-icon>
+                    </td>
+                    <td *ngIf="mostrarEspecialesEpicos">
+                        <ng-container *ngTemplateOutlet="especialesDeFila; context: { $implicit: fila.especiales }"></ng-container>
+                    </td>
                 </tr>
             </tbody>
         </table>
@@ -303,6 +327,24 @@
         </table>
     </app-ficha-bloque>
 </app-ficha-detalle>
+
+<!-- Los especiales y las dotes de un nivel como texto, cada uno un enlace a su detalle. -->
+<ng-template #especialesDeFila let-especiales>
+    <ng-container *ngFor="let render of especiales; let ultimo = last">
+        <ng-container *ngIf="render.tipoRender === 'simple'">
+            <ng-container *ngTemplateOutlet="especial; context: { $implicit: render.item }"></ng-container>
+            <span class="ficha-nota" *ngIf="render.item.grupoOpcional > 0"> (opcional)</span>
+        </ng-container>
+        <ng-container *ngIf="render.tipoRender === 'grupo_opcional'">
+            <span class="ficha-nota">Elige entre </span>
+            <ng-container *ngFor="let opcion of render.opciones; let ultimaOpcion = last">
+                <ng-container *ngTemplateOutlet="especial; context: { $implicit: opcion }"></ng-container>
+                <span class="ficha-nota" *ngIf="!ultimaOpcion"> o </span>
+            </ng-container>
+        </ng-container>
+        <ng-container *ngIf="!ultimo">, </ng-container>
+    </ng-container>
+</ng-template>
 
 <!-- Un especial o una dote de la progresión: enlace a su detalle, con su extra entre paréntesis. -->
 <ng-template #especial let-item>

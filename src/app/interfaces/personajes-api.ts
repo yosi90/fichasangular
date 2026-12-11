@@ -240,6 +240,12 @@ export interface PersonajeCreateNivelEleccionDto {
      */
     valor?: number | null;
     origen?: string | null;
+    /**
+     * Solo en una dote: el hueco en que va (reglas épicas, tanda 3; API 1.40.0): `nivel` (la de cada tres niveles),
+     * `adicional` (de una aptitud o de un rasgo), `epica` (la dote adicional épica de la clase de ese nivel) o `raza`. Sin
+     * él, no se sabe (las fichas de antes) o se otorga sin elegirla.
+     */
+    hueco?: 'nivel' | 'adicional' | 'epica' | 'raza' | null;
 }
 
 /** Un nivel de clase en el orden en que se tomó (`niveles[]` de `POST /personajes/add`). */

@@ -554,6 +554,56 @@ describe('DetallesClaseComponent', () => {
         expect(doteSpy).toHaveBeenCalledWith(7);
     });
 
+    it('la progresión épica: la tabla de sus niveles por encima del máximo, sin ataque base ni salvaciones, y la lista de su dote adicional épica (tanda 3)', () => {
+        const epico = (n: number, extra: Partial<ClaseNivelDetalle> = {}) =>
+            nivel(n, { Ataque_base: '', Salvaciones: { Fortaleza: '', Reflejos: '', Voluntad: '' }, ...extra });
+        component.clase = crearClaseMock({
+            Nivel_max_claseo: 2,
+            Dote_epica_cada: 2,
+            Dote_epica_primera: 4,
+            Nivel_max_epico: 5,
+            Dotes_adicionales_epicas: { Dotes: [{ Id: 90, Nombre: 'Fortaleza épica' }], Tipos: [{ Id: 6, Nombre: 'Guerrero' }] },
+            Desglose_niveles: [
+                nivel(1), nivel(2), epico(3, {
+                    Especiales: [{ Especial: { Id: 4, Nombre: 'Furia' }, Nivel: 3, Id_extra: null, Extra: '7/día', Opcional: 0, Id_interno: 0, Id_especial_requerido: 0, Id_dote_requerida: 0 } as any],
+                }), epico(4), epico(5),
+            ],
+        });
+        fixture.detectChanges();
+
+        // La tabla de siempre llega a su máximo; la épica, aparte.
+        expect(celdas(0, 'tbody').map((fila) => fila[0])).toEqual(['1.º', '2.º']);
+        expect(titulos()).toContain('Niveles épicos');
+        expect(celdas(1, 'thead')).toEqual([['Nivel', 'Dote adicional épica', 'Especiales']]);
+        expect(celdas(1, 'tbody').map((fila) => [fila[0], fila[2]])).toEqual([['3.º', 'Furia (7/día)'], ['4.º', ''], ['5.º', '']]);
+        expect(elemento().querySelectorAll('table.ficha-tabla')[1].querySelectorAll('tbody tr')[1].querySelector('mat-icon')).not.toBeNull();
+        expect(elemento().querySelectorAll('table.ficha-tabla')[1].querySelectorAll('tbody tr')[2].querySelector('mat-icon')).toBeNull();
+
+        expect(valor('Niveles')).toBe('1 a 2 épicos hasta el 5');
+        expect(valor('Niveles épicos')).toBe('3 a 5');
+        expect(valor('Dote adicional épica')).toBe('Cada 2 niveles de clase (4…)');
+        expect(limpio(lateral('Progresión épica'))).toContain('Cualquier dote de tipo Guerrero');
+        const doteSpy = spyOn(component.doteDetalles, 'emit');
+        enlace('Fortaleza épica').click();
+        expect(doteSpy).toHaveBeenCalledWith(90);
+    });
+
+    it('sin progresión épica no hay tabla épica; sin lista, cualquier dote épica', () => {
+        component.clase = crearClaseMock({ Nivel_max_claseo: 2, Desglose_niveles: [nivel(1), nivel(2)] });
+        fixture.detectChanges();
+        expect(titulos()).not.toContain('Niveles épicos');
+        expect(titulos()).not.toContain('Progresión épica');
+        expect(valor('Niveles')).toBe('1 a 2');
+
+        component.clase = crearClaseMock({
+            Nivel_max_claseo: 2, Dote_epica_cada: 1, Nivel_max_epico: 3,
+            Dotes_adicionales_epicas: { Dotes: [], Tipos: [] },
+            Desglose_niveles: [nivel(1), nivel(2), nivel(3, { Ataque_base: '' })],
+        });
+        fixture.detectChanges();
+        expect(limpio(lateral('Progresión épica'))).toContain('Cualquier dote épica');
+    });
+
     it('el extra de una dote del nivel: «a elegir» solo con la marca de la API, el arma de la deidad y nada sin extra', () => {
         const soltura = { Id: 8, Nombre: 'Soltura con una habilidad', Extras_soportados: { Extra_habilidad: 1 } } as any;
         const especializacion = { Id: 9, Nombre: 'Especialización con un arma', Extras_soportados: { Extra_arma: 1 } } as any;

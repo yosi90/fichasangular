@@ -505,6 +505,18 @@ export interface Clase {
         Voluntad?: ClaseProgresionBaseMutationRef;
     };
     Nivel_max_claseo: number;
+    /**
+     * La progresión épica (reglas épicas, tanda 3; caché `clases` 42; `services/utils/progresion-epica.ts`): con él, la
+     * clase sigue por encima de `Nivel_max_claseo` hasta `Nivel_max_epico` con niveles épicos y gana una dote adicional
+     * épica cada tantos niveles de clase (0, ninguna: el indómito). `null`: sin progresión épica.
+     */
+    Dote_epica_cada?: number | null;
+    /** El nivel de clase de su primera dote adicional épica (`null` si no da ninguna). */
+    Dote_epica_primera?: number | null;
+    /** El último nivel de clase con la progresión épica (40); `null` sin ella. */
+    Nivel_max_epico?: number | null;
+    /** La lista de su dote adicional épica, por dote o por tipo de dote; las dos vacías, cualquier dote épica. */
+    Dotes_adicionales_epicas?: { Dotes: { Id: number; Nombre: string; }[]; Tipos: { Id: number; Nombre: string; }[]; };
     Mod_salv_conjuros: string;
     Conjuros: ClaseConjurosConfig;
     Roles: ClaseRoles;

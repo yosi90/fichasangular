@@ -1,4 +1,4 @@
-import { NuevoPersonajeService } from './nuevo-personaje.service';
+import { huecoDeLaFuente, NuevoPersonajeService } from './nuevo-personaje.service';
 import { MOTIVO_DOTE_EPICA } from './utils/dote-elegibilidad';
 import { PersonajeService } from './personaje.service';
 import { normalizeClase } from './clase.service';
@@ -2724,8 +2724,9 @@ describe('El personaje épico en el motor (reglas épicas, tanda 1: Guía del DM
         // El primer nivel de Sabio (NEP 20) no es épico; el tercero (NEP 22), sí.
         expect(candidato(hueco(1)).evaluacion).toEqual({ estado: 'blocked_failed', razones: [MOTIVO_DOTE_EPICA], advertencias: [] });
         expect(candidato(hueco(3)).evaluacion.razones).not.toContain(MOTIVO_DOTE_EPICA);
-        // Una dote adicional de clase en un nivel épico es de la tanda 3: de momento, no.
+        // Una dote adicional de una aptitud de clase, tampoco; la dote adicional épica de su clase, sí (tanda 3).
         expect(candidato(hueco(3, 'adicional')).evaluacion.razones).toContain(MOTIVO_DOTE_EPICA);
+        expect(candidato(hueco(3, 'epica')).evaluacion.razones).not.toContain(MOTIVO_DOTE_EPICA);
         // Una dote que no es épica no lo mira.
         expect((svc as any).crearCandidatoDote(dote(91, 'Dureza'), hueco(1)).evaluacion.razones).not.toContain(MOTIVO_DOTE_EPICA);
 
@@ -2733,6 +2734,88 @@ describe('El personaje épico en el motor (reglas épicas, tanda 1: Guía del DM
         (svc as any).razaSeleccionada = { ...(svc as any).razaSeleccionada, Dotes_epicas_sin_nivel_epico: true };
         expect(candidato(hueco(1)).evaluacion.razones).not.toContain(MOTIVO_DOTE_EPICA);
         expect(candidato(hueco(1, 'companero')).evaluacion.razones).toContain(MOTIVO_DOTE_EPICA);
+    });
+});
+
+describe('La progresión épica de las clases en el motor (reglas épicas, tanda 3: Guía del DM, págs. 206-209)', () => {
+    const SEMIDIOS = { ...crearRaza('Semidiós'), Ajuste_nivel: 19 } as Raza;
+    const HUMANO = crearRaza('Humano');
+    const sinBases = { Ataque_base: '', Salvaciones: { Fortaleza: '', Reflejos: '', Voluntad: '' } };
+    // Una clase de 2 niveles con progresión épica hasta el 6: su dote adicional épica en el 4 y en el 6, de su lista.
+    const CAMPEON = clase({
+        Id: 31, Nombre: 'Campeón', Tipo_dado: { Id: 4, Nombre: 'd10' }, Puntos_habilidad: { Id: 1, Valor: 2 },
+        Nivel_max_claseo: 2, Dote_epica_cada: 2, Nivel_max_epico: 6,
+        Dotes_adicionales_epicas: { Dotes: [{ Id: 90, Nombre: 'Fortaleza épica' }], Tipos: [{ Id: 6, Nombre: 'Guerrero' }] },
+        Habilidades: { Base: [ref(2, 'Trepar')], Custom: [] },
+        Desglose_niveles: [1, 2, 3, 4, 5, 6].map((n) => n <= 2 ? nivel(n) : nivel(n, sinBases)),
+    });
+    const CORTA = clase({ ...CAMPEON, Id: 32, Nombre: 'Corta', Dote_epica_cada: null, Nivel_max_epico: null, Dotes_adicionales_epicas: null });
+    const EPICA = { ...dote(90, 'Fortaleza épica'), Tipos: [{ Id: 5, Nombre: 'Épica', Usado: 1, Solo_epica: true }] };
+    const DE_GUERRERO = { ...dote(92, 'Ataque poderoso'), Tipos: [{ Id: 6, Nombre: 'Guerrero', Usado: 1 }] };
+    const GENERAL = dote(93, 'Dureza');
+
+    function motor(raza: Raza): NuevoPersonajeService {
+        const svc = crear(raza, { Fuerza: 14 });
+        svc.setCatalogoClases([...CLASES, CAMPEON, CORTA]);
+        svc.setCatalogoDotes([...DOTES, EPICA, DE_GUERRERO, GENERAL]);
+        return svc;
+    }
+
+    it('pasa de su tabla solo con la progresión épica, con niveles épicos y hasta su máximo; sin ataque base ni salvaciones', () => {
+        const humano = motor(HUMANO);
+        [1, 2].forEach(() => expect(humano.aplicarSiguienteNivelClase(CAMPEON).aplicado).toBeTrue());
+        // NEP 3: su tercer nivel no sería épico.
+        expect(humano.evaluarClaseParaSeleccion(CAMPEON).razones[0]).toContain('Solo pasa de su nivel 2 con niveles épicos');
+
+        const svc = motor(SEMIDIOS);
+        // Con 19 de ajuste, su 2.º nivel ya es épico (NEP 21): solo el 1.º da ataque base.
+        [1, 2].forEach(() => expect(svc.aplicarSiguienteNivelClase(CAMPEON).aplicado).toBeTrue());
+        expect(svc.PersonajeCreacion.Ataque_base).toBe('+1');
+        [3, 4, 5, 6].forEach(() => expect(svc.aplicarSiguienteNivelClase(CAMPEON).aplicado).toBeTrue());
+        expect([svc.PersonajeCreacion.NEP, svc.PersonajeCreacion.Ataque_base]).toEqual([25, '+1']);
+        expect(svc.evaluarClaseParaSeleccion(CAMPEON).razones).toEqual(['Nivel máximo alcanzado para esta clase']);
+
+        const corta = motor(SEMIDIOS);
+        [1, 2].forEach(() => expect(corta.aplicarSiguienteNivelClase(CORTA).aplicado).toBeTrue());
+        expect(corta.evaluarClaseParaSeleccion(CORTA).razones).toEqual(['Nivel máximo alcanzado para esta clase']);
+    });
+
+    it('la dote adicional épica, en su hueco y de su lista; se apunta con su hueco', () => {
+        const svc = motor(SEMIDIOS);
+        const pendientes: Record<number, any[]> = {};
+        for (let n = 1; n <= 4; n++) {
+            const r = svc.aplicarSiguienteNivelClase(CAMPEON);
+            expect(r.aplicado).toBeTrue();
+            pendientes[n] = svc.registrarDoteAdicionalEpica(`Campeón nivel ${n}`);
+        }
+        expect([1, 2, 3].map((n) => pendientes[n].length)).toEqual([0, 0, 0]);
+        expect(pendientes[4].length).toBe(1);
+        const pendiente = pendientes[4][0];
+        expect([pendiente.fuente, pendiente.nivel]).toEqual(['epica', { idClase: 31, nivelClase: 4 }]);
+        // No la repite si se vuelve a pedir en el mismo nivel.
+        expect(svc.registrarDoteAdicionalEpica('Campeón nivel 4')).toEqual([]);
+
+        const motivo = (d: any) => (svc as any).crearCandidatoDote(d, pendiente).evaluacion.razones as string[];
+        expect(motivo(EPICA)).toEqual([]);
+        expect(motivo(DE_GUERRERO)).toEqual([]);
+        expect(motivo(GENERAL)).toEqual(['No está en la lista de dotes adicionales épicas de Campeón']);
+
+        expect(svc.aplicarDotePendiente(pendiente.id, { idDote: 90, idExtra: 0, extra: '' })).toBeTrue();
+        const nivel4 = (svc.PersonajeCreacion.Orden_niveles ?? []).find((n) => n.idClase === 31 && n.nivelClase === 4);
+        expect(nivel4?.elecciones?.find((e) => e.tipo === 'dote' && e.idElemento === 90))
+            .toEqual(jasmine.objectContaining({ hueco: 'epica', origen: 'Dote adicional épica: Campeón nivel 4' }));
+    });
+
+    it('sin lista, cualquier dote épica; y el hueco de cada fuente', () => {
+        const svc = motor(SEMIDIOS);
+        svc.setCatalogoClases([...CLASES, { ...CAMPEON, Dotes_adicionales_epicas: { Dotes: [], Tipos: [] } }]);
+        for (let n = 1; n <= 4; n++)
+            svc.aplicarSiguienteNivelClase((svc as any).catalogoClases.find((c: Clase) => c.Id === 31));
+        const [pendiente] = svc.registrarDoteAdicionalEpica('Campeón nivel 4');
+        expect((svc as any).crearCandidatoDote(EPICA, pendiente).evaluacion.razones).toEqual([]);
+        expect((svc as any).crearCandidatoDote(GENERAL, pendiente).evaluacion.razones).toEqual(['La dote adicional épica de Campeón es una dote épica']);
+        expect((['nivel', 'adicional', 'epica', 'raza', 'raza_dg', 'companero'] as const).map(huecoDeLaFuente))
+            .toEqual(['nivel', 'adicional', 'epica', 'raza', 'raza', undefined]);
     });
 });
 

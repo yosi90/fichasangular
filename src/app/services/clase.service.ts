@@ -496,6 +496,14 @@ export function normalizeClase(raw: any): Clase {
             Voluntad: normalizarProgresion(raw?.Salvaciones?.Voluntad),
         },
         Nivel_max_claseo: toNumber(raw?.Nivel_max_claseo),
+        // La progresión épica (caché `clases` 42); sin ella, `null`.
+        Dote_epica_cada: toIntOrNull(raw?.Dote_epica_cada),
+        Dote_epica_primera: toIntOrNull(raw?.Dote_epica_primera),
+        Nivel_max_epico: toIntOrNull(raw?.Nivel_max_epico),
+        Dotes_adicionales_epicas: {
+            Dotes: toArray(raw?.Dotes_adicionales_epicas?.Dotes).map((item: any) => ({ Id: toNumber(item?.Id), Nombre: toText(item?.Nombre) })).filter((item) => item.Id > 0),
+            Tipos: toArray(raw?.Dotes_adicionales_epicas?.Tipos).map((item: any) => ({ Id: toNumber(item?.Id), Nombre: toText(item?.Nombre) })).filter((item) => item.Id > 0),
+        },
         Mod_salv_conjuros: toText(raw?.Mod_salv_conjuros),
         Conjuros: normalizeConjuros(raw?.Conjuros),
         Roles: {

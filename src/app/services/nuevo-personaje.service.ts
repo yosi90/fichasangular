@@ -176,6 +176,7 @@ import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspeci
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
 import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
 import { epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorClase } from './utils/niveles-epicos';
+import { doteEnListaEpica, esNivelDeDoteEpica, HuecoDote, motivoNivelDeClase, tieneListaDeDoteEpica } from './utils/progresion-epica';
 import {
     ClaseParaPenalizacion, ClasePredilecta, clasePredilectaDeRaza, noPenalizaMulticlase, PenalizacionExperiencia, penalizacionExperiencia,
 } from './utils/penalizacion-experiencia';
@@ -902,8 +903,20 @@ interface DestinoModificadoresDote {
     bonosHabilidades: Record<ClaveHabilidad, HabilidadBonoVario[]>;
 }
 
-/** `companero`: una dote que elige el compañero animal con sus DG (`dgCompanero`), juzgada como criatura. */
-export type DoteFuentePendiente = 'nivel' | 'adicional' | 'raza' | 'raza_dg' | 'companero';
+/**
+ * El hueco de una dote pendiente: la de cada tres niveles (`nivel`), una adicional de una aptitud o de un rasgo
+ * (`adicional`), la dote adicional épica de una clase (`epica`; reglas épicas, tanda 3), la de la raza (`raza`), la de los
+ * DG raciales (`raza_dg`) o la del compañero animal (`companero`: la elige con sus DG, `dgCompanero`, juzgada como
+ * criatura).
+ */
+export type DoteFuentePendiente = 'nivel' | 'adicional' | 'epica' | 'raza' | 'raza_dg' | 'companero';
+
+/** El hueco que se guarda de una dote elegida en una pendiente de esa fuente (`niveles[].elecciones[].hueco`). */
+export function huecoDeLaFuente(fuente: DoteFuentePendiente): HuecoDote | undefined {
+    if (fuente === 'raza' || fuente === 'raza_dg')
+        return 'raza';
+    return fuente === 'companero' ? undefined : fuente;
+}
 export type DoteEstadoPendiente = 'pendiente' | 'resuelta' | 'omitida';
 export type EstadoElegibilidadDote = 'eligible' | 'blocked_failed' | 'blocked_unknown';
 
@@ -2519,11 +2532,13 @@ export class NuevoPersonajeService {
      */
     evaluarClaseParaSeleccion(clase: Clase, { soloPrerrequisitos = false }: { soloPrerrequisitos?: boolean; } = {}): ClaseEvaluacionResultado {
         const siguienteNivel = this.obtenerSiguienteNivelClase(clase.Nombre);
-        const nivelMaximo = toNumber(clase?.Nivel_max_claseo);
-        if (!soloPrerrequisitos && nivelMaximo > 0 && siguienteNivel > nivelMaximo) {
+        // Por encima de su tabla, solo con la progresión épica y con un nivel épico (`progresion-epica.ts`; tanda 3).
+        const motivoNivel = soloPrerrequisitos ? null
+            : motivoNivelDeClase(clase, siguienteNivel, nivelEfectivoPersonaje(this.getPartesNivelPersonaje()) + 1);
+        if (motivoNivel) {
             return {
                 estado: 'blocked_failed',
-                razones: ['Nivel máximo alcanzado para esta clase'],
+                razones: [motivoNivel],
                 advertencias: [],
             };
         }
@@ -3930,6 +3945,23 @@ export class NuevoPersonajeService {
         return creadas.map((item) => ({ ...item }));
     }
 
+    /**
+     * La dote adicional épica del nivel de clase en curso, si su clase la da en él (`Dote_epica_cada`; reglas épicas,
+     * tanda 3): en su propio hueco (`epica`) y de su lista (`Dotes_adicionales_epicas`; sin lista, una dote épica).
+     */
+    registrarDoteAdicionalEpica(origen: string): DotePendienteState[] {
+        const nivel = this.nivelEnCurso;
+        const clase = nivel ? this.claseDelCatalogo(nivel.idClase) : null;
+        if (!nivel || !clase || !esNivelDeDoteEpica(clase, nivel.nivelClase))
+            return [];
+        if (this.dotesPendientes.some((p) => p.fuente === 'epica' && toInt(p.nivel?.idClase) === toInt(nivel.idClase)
+            && toInt(p.nivel?.nivelClase) === toInt(nivel.nivelClase)))
+            return [];
+        const pendiente = this.crearDotePendiente('epica', `${origen ?? ''}`.trim() || origenDeNivelDeClase(clase.Nombre, nivel.nivelClase), null);
+        this.dotesPendientes = [...this.dotesPendientes, pendiente];
+        return [{ ...pendiente }];
+    }
+
     registrarDotesPendientesPorEspeciales(especiales: ClaseEspecialNivel[], origen: string): DotePendienteState[] {
         const listaEspeciales = Array.isArray(especiales) ? especiales : [];
         const origenNormalizado = `${origen ?? ''}`.trim() || 'Especial de clase';
@@ -4222,7 +4254,7 @@ export class NuevoPersonajeService {
             return false;
         if (contabaConLaMascota)
             pendiente.contabaConLaMascota = { idDote, idExtra, extra: extraTexto, origen };
-        this.apuntarEnNivel(pendiente.nivel, { tipo: 'dote', idElemento: idDote, idExtra, origen });
+        this.apuntarEnNivel(pendiente.nivel, { tipo: 'dote', idElemento: idDote, idExtra, origen, hueco: huecoDeLaFuente(pendiente.fuente) });
 
         this.aplicarModificadoresDote(dote, origen, idExtra, extraTexto);
         this.recalcularDerivadasPorCaracteristicas();
@@ -4751,8 +4783,9 @@ export class NuevoPersonajeService {
 
         const restringidaPorTipo = !this.cumpleRestriccionTipoDote(dote, pendiente.tipoPermitido);
         const requiereExtra = doteAdmiteExtra(dote);
-        // La dote épica, solo en un hueco de un nivel épico o con la raza que se lo salta (reglas épicas, tanda 2).
-        const motivoEpica = this.motivoDoteEpicaEnElHueco(dote, pendiente);
+        // La dote épica, solo en un hueco de un nivel épico o con la raza que se lo salta (reglas épicas, tanda 2); en el
+        // de la dote adicional épica, solo las de la lista de su clase (tanda 3).
+        const motivoEpica = this.motivoDoteEpicaEnElHueco(dote, pendiente) ?? this.motivoFueraDeLaListaEpica(dote, pendiente);
         if (motivoEpica)
             return {
                 dote,
@@ -5649,10 +5682,25 @@ export class NuevoPersonajeService {
         if (!esDoteSoloEpica(dote))
             return null;
         const nivel = pendiente.nivel ?? null;
-        const huecoEpico = pendiente.fuente === 'nivel' && !!nivel && this.esNivelEpico(nivel.idClase, nivel.nivelClase);
+        const huecoEpico = pendiente.fuente === 'epica'
+            || (pendiente.fuente === 'nivel' && !!nivel && this.esNivelEpico(nivel.idClase, nivel.nivelClase));
         const razaExenta = pendiente.fuente !== 'companero'
             && razaTomaDotesEpicasSinNivelEpico(this.personajeCreacion?.IdPasoEdad, this.razaSeleccionada, this.razaBaseSeleccionadaCompleta);
         return motivoDoteEpicaFueraDeHueco(dote, huecoEpico, razaExenta);
+    }
+
+    /**
+     * Por qué la dote no va en el hueco de la dote adicional épica de su clase, o `null` (la API,
+     * `400 dote_hueco_no_valido`): no está en su lista (por ella o por uno de sus tipos) o, sin lista, no es épica.
+     */
+    private motivoFueraDeLaListaEpica(dote: Dote, pendiente: DotePendienteState): string | null {
+        if (pendiente.fuente !== 'epica')
+            return null;
+        const clase = this.claseDelCatalogo(pendiente.nivel?.idClase);
+        const nombre = `${clase?.Nombre ?? ''}`.trim();
+        if (tieneListaDeDoteEpica(clase))
+            return doteEnListaEpica(clase, dote) ? null : `No está en la lista de dotes adicionales épicas de ${nombre}`;
+        return esDoteSoloEpica(dote) ? null : `La dote adicional épica de ${nombre} es una dote épica`;
     }
 
     /** Si el nivel `nivelClase` de `idClase` es épico (con el NEP de ahora). */
@@ -6416,6 +6464,7 @@ export class NuevoPersonajeService {
         const prefijos: Record<DoteFuentePendiente, string> = {
             nivel: ORIGEN_DOTE_POR_NIVEL,
             adicional: 'Dote adicional',
+            epica: 'Dote adicional épica',
             raza: ORIGEN_DOTE_ADICIONAL_DE_RAZA,
             raza_dg: 'DGs de raza',
             companero: 'Compañero animal',
@@ -13764,6 +13813,12 @@ export class NuevoPersonajeService {
             for (let n = 0; n < toNumber(this.razaSeleccionada?.Dgs_adicionales?.Dotes_extra); n++)
                 huecos.push(this.crearDotePendiente('raza_dg', raza, null));
             this.progresionRacialActual().dotes.forEach((d) => huecos.push(this.crearDotePendiente('adicional', d.Racial.Nombre, d.Tipo_dote.Nombre)));
+            (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
+                const clase = this.obtenerClaseDeDesglose(entrada);
+                for (let nivel = 1; clase && nivel <= toInt(entrada?.Nivel); nivel++)
+                    if (esNivelDeDoteEpica(clase, nivel))
+                        huecos.push(this.crearDotePendiente('epica', origenDeNivelDeClase(clase.Nombre, nivel), null));
+            });
             const hueco = huecos.find((h) => this.construirOrigenDoteDesdePendiente(h) === buscado);
             return hueco ? { fuente: hueco.fuente, tipoPermitido: hueco.tipoPermitido, nivelProgresion: hueco.nivelProgresion } : null;
         } finally {
