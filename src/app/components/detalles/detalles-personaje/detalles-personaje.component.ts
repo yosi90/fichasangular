@@ -145,6 +145,8 @@ interface SalvacionVisible {
     variosOrigenes: string;
     equipo: number;
     equipoOrigenes: string;
+    /** El bonificador épico de salvación (la parte «Épico»; reglas épicas, tanda 1). */
+    epico: number;
 }
 
 const SALVACIONES: { tipo: TipoSalvacion; nombre: string; }[] = [
@@ -1390,6 +1392,7 @@ ${envejecimiento}` : edades;
                 variosOrigenes: origenesDePartes(salvacion, 'varios').join(', '),
                 equipo: sumarPartes(salvacion, 'equipo'),
                 equipoOrigenes: origenesDePartes(salvacion, 'equipo').join(', '),
+                epico: sumarPartes(salvacion, 'epico'),
             };
         });
     }
@@ -1675,6 +1678,7 @@ ${envejecimiento}` : edades;
                 `clase ${textoConSigno(s.clase)}`,
                 s.varios !== 0 ? `varios ${textoConSigno(s.varios)}` : '',
                 s.equipo !== 0 ? `equipo ${textoConSigno(s.equipo)}` : '',
+                s.epico !== 0 ? `épico ${textoConSigno(s.epico)}` : '',
             ].filter(Boolean).join(' · ');
             return {
                 abreviatura: s.nombre.toUpperCase(),

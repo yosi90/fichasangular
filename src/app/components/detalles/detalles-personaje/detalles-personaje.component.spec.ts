@@ -375,6 +375,26 @@ describe('DetallesPersonajeComponent', () => {
             expect(casillas()[8]).toEqual(['VOLUNTAD', '+6', 'clase +2']);
         });
 
+        it('la casilla de la salvación enseña la parte épica, que cuenta en su total (reglas épicas, tanda 1)', () => {
+            component.pj = fichaDeLaApi({
+                salvaciones: {
+                    fortaleza: {
+                        total: 13,
+                        desglose: [
+                            { tipo: 'caracteristica', origen: 'Constitución', valor: 4 },
+                            { tipo: 'clase', origen: 'Explorador', valor: 6 },
+                            { tipo: 'varios', origen: 'Centauro', valor: 1 },
+                            { tipo: 'epico', origen: 'Épico', valor: 2 },
+                        ],
+                    },
+                    reflejos: { total: 0, desglose: [] },
+                    voluntad: { total: 0, desglose: [] },
+                },
+            });
+            verPagina();
+            expect(casillas()[6]).toEqual(['FORTALEZA', '+13', 'clase +6 · varios +1 · épico +2']);
+        });
+
         it('enseña el tamaño que cuenta con su espacio y su alcance, y por qué no es el de la raza', () => {
             component.pj = fichaDeLaApi({
                 tamano: {
