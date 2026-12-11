@@ -50,7 +50,7 @@ import { DeidadService } from 'src/app/services/deidad.service';
 import { UserProfileNavigationService } from 'src/app/services/user-profile-navigation.service';
 import { FormularioDeCatalogoComponent } from '../../shared/formulario-de-catalogo/formulario-de-catalogo.component';
 import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../../shared/insercion-marco/editor-de-catalogo';
-import { EDICIONES_CATALOGO, EdicionCatalogoTab, INSERCIONES_CATALOGO, TIPOS_EDICION, TipoEdicion, claveEdicion, edicionesVacias, tieneInsercion, tipoEdicionDeListado } from 'src/app/services/utils/catalogos-editables';
+import { EDICIONES_CATALOGO, EdicionCatalogoTab, INSERCIONES_CATALOGO, TIPOS_EDICION, TipoEdicion, claveEdicion, edicionesVacias, tieneInsercion, tipoEdicionDeListado, tipoRolDeEdicion } from 'src/app/services/utils/catalogos-editables';
 import { puedeGestionarCatalogo } from 'src/app/services/utils/permisos-catalogo';
 import { IdiomaDetalle } from 'src/app/interfaces/idioma';
 import { normalizarTexto, toBoolean } from 'src/app/services/utils/normalizacion';
@@ -1156,6 +1156,9 @@ export class TabControlComponent implements OnInit, OnDestroy {
     readonly tieneInsercion = tieneInsercion;
     /** El formulario de la pestaña de inserción de un listado («razas» → `raza`). */
     readonly tipoEdicionDeListado = tipoEdicionDeListado;
+    /** Los catálogos con pestaña de «Modificar», en su orden, y el icono de cada una. */
+    readonly tiposEdicion = TIPOS_EDICION;
+    readonly tipoRolDeEdicion = tipoRolDeEdicion;
 
     /** El menú lateral del tema (`TemaWebService.menuLateral$`): por acción (A y C) o por catálogo (B). */
     menuLateral: MenuLateral = 'accion';

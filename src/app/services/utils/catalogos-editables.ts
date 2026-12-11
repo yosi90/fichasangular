@@ -1,4 +1,4 @@
-import { tipoRolDeVentaja } from './iconos-rol';
+import { TipoRol, tipoRolDeListado, tipoRolDeVentaja } from './iconos-rol';
 
 /**
  * Los catálogos que ya tienen pantalla de insertar o de modificar en la web. Lo leen el menú lateral (si una opción abre
@@ -6,9 +6,8 @@ import { tipoRolDeVentaja } from './iconos-rol';
  *
  * Para añadir la inserción de un catálogo: su fila en `INSERCIONES_CATALOGO` y su formulario (independiente) en un
  * `@defer` de `formulario-de-catalogo.component.html`, que lo carga aparte. Para añadir su modificación: su fila en
- * `EDICIONES_CATALOGO`, su `<mat-tab>` en `tab-control.component.html` (con `<app-formulario-de-catalogo>` en modo
- * `editar`) y, si tiene detalle, su lista en `detallesDeEdicion` de las pestañas. El permiso de los dos, en
- * `permisos-catalogo.ts`.
+ * `EDICIONES_CATALOGO` (las pestañas de «Modificar» de `tab-control.component.html` salen de ella) y, si tiene detalle,
+ * su lista en `detallesDeEdicion` de las pestañas. El permiso de los dos, en `permisos-catalogo.ts`.
  */
 
 /** Las inserciones con pantalla, por el listado con el que se abren, con el nombre de su pestaña. */
@@ -77,6 +76,8 @@ interface DefinicionEdicion {
      * distinguen por el signo de su coste). Sin él, todas las del listado.
      */
     readonly admite?: (entrada: unknown) => boolean;
+    /** El icono de la pestaña, si no es el de su listado (`LISTADOS_ROL`). */
+    readonly icono?: TipoRol;
 }
 
 const editar = (tipo: string): Pick<DefinicionEdicion, 'etiqueta' | 'texto'> => ({
@@ -99,7 +100,7 @@ export const EDICIONES_CATALOGO: Readonly<Record<TipoEdicion, DefinicionEdicion>
     armadura: { listado: 'armaduras', ...editar('armadura') },
     rasgo: { listado: 'rasgos', ...editar('rasgo') },
     ventaja: { listado: 'ventajas', ...editar('ventaja'), admite: (entrada) => tipoRolDeVentaja(entrada as { Coste?: unknown; }) === 'ventaja' },
-    desventaja: { listado: 'ventajas', ...editar('desventaja'), admite: (entrada) => tipoRolDeVentaja(entrada as { Coste?: unknown; }) === 'desventaja' },
+    desventaja: { listado: 'ventajas', icono: 'desventaja', ...editar('desventaja'), admite: (entrada) => tipoRolDeVentaja(entrada as { Coste?: unknown; }) === 'desventaja' },
     fusion: { listado: 'crisoles de almas', ...editar('crisol de almas') },
     chakra: { listado: 'chakras', ...editar('chakra') },
     municion: { listado: 'munición', ...editar('munición') },
@@ -128,6 +129,12 @@ export function tipoEdicionDeListado(lista: string | null | undefined, entrada?:
     const texto = `${lista ?? ''}`.trim();
     return TIPOS_EDICION.find((tipo) => EDICIONES_CATALOGO[tipo].listado === texto
         && (entrada === undefined || EDICIONES_CATALOGO[tipo].admite?.(entrada) !== false)) ?? null;
+}
+
+/** El icono de la pestaña de «Modificar» de un catálogo: el de su listado o el suyo (la desventaja). */
+export function tipoRolDeEdicion(tipo: TipoEdicion): TipoRol | null {
+    const definicion = EDICIONES_CATALOGO[tipo];
+    return definicion.icono ?? tipoRolDeListado(definicion.listado);
 }
 
 export function claveEdicion(tipo: TipoEdicion, id: number): string {
