@@ -6,7 +6,6 @@ import { PlatformSessionService } from 'src/app/services/platform-session.servic
 import { ImagenesPersonajeService } from 'src/app/services/imagenes-personaje.service';
 import { VozPersonajeService } from 'src/app/services/voz-personaje.service';
 import Swal from 'sweetalert2';
-import { TextoManualComponent } from '../texto-manual/texto-manual.component';
 import { IdeasIaComponent } from './ideas-ia.component';
 import { ImagenesPersonajeComponent } from './imagenes-personaje.component';
 import { ModeloIaMenuComponent } from './modelo-ia-menu.component';
@@ -59,7 +58,7 @@ describe('IdeasIaComponent', () => {
         servicio = crearServicio();
         servicio.disponibilidad.and.resolveTo(disponibilidad);
         await TestBed.configureTestingModule({
-            declarations: [IdeasIaComponent],
+            imports: [IdeasIaComponent],
             providers: [
                 { provide: IdeasIaService, useValue: servicio },
                 { provide: PlatformSessionService, useValue: { estado$ } },
@@ -162,7 +161,7 @@ describe('IdeasIaComponent: la respuesta de la IA, como texto (kit 1.58)', () =>
             proveedor: 'anthropic', modelo: 'claude-haiku-5-5', recortada: false,
         });
         await TestBed.configureTestingModule({
-            declarations: [IdeasIaComponent, TextoManualComponent],
+            imports: [IdeasIaComponent],
             providers: [
                 { provide: IdeasIaService, useValue: servicio },
                 { provide: PlatformSessionService, useValue: { estado$: new BehaviorSubject<any>({ tipo: 'con_sesion' }) } },
@@ -193,7 +192,7 @@ describe('VozPersonajeComponent', () => {
         voz = crearServicioDeVoz();
         servicio.pedir.and.resolveTo({ texto: '«¡Por Moradin!»', proveedor: 'openai', modelo: 'gpt-5.4-mini', recortada: false });
         await TestBed.configureTestingModule({
-            declarations: [VozPersonajeComponent],
+            imports: [VozPersonajeComponent],
             providers: [
                 { provide: IdeasIaService, useValue: servicio },
                 { provide: VozPersonajeService, useValue: voz },
@@ -384,7 +383,7 @@ describe('ImagenesPersonajeComponent', () => {
             quitar: jasmine.createSpy('quitar').and.resolveTo(),
         };
         await TestBed.configureTestingModule({
-            declarations: [ImagenesPersonajeComponent],
+            imports: [ImagenesPersonajeComponent],
             providers: [
                 { provide: IdeasIaService, useValue: servicio },
                 { provide: ImagenesPersonajeService, useValue: imagenes },
@@ -595,7 +594,7 @@ describe('ModeloIaMenuComponent', () => {
     it('con uso «imagen» ofrece los modelos de imagen y guarda su propia elección', async () => {
         const servicio = crearServicio();
         await TestBed.configureTestingModule({
-            declarations: [ModeloIaMenuComponent],
+            imports: [ModeloIaMenuComponent],
             providers: [{ provide: IdeasIaService, useValue: servicio }],
             schemas: [NO_ERRORS_SCHEMA],
         }).overrideTemplate(ModeloIaMenuComponent, '').compileComponents();

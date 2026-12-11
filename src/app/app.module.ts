@@ -62,10 +62,6 @@ import { DetallesDoteComponent } from './components/detalles/detalles-dote/detal
 import { CreacionAvanceDgComponent } from './components/nuevo-personaje/marco';
 import { PiezasComunesModule } from './components/piezas-comunes.module';
 import { DescripcionEquipoComponent } from './components/shared/descripcion-equipo/descripcion-equipo.component';
-import { IdeasIaComponent } from './components/shared/ideas-ia/ideas-ia.component';
-import { ModeloIaMenuComponent } from './components/shared/ideas-ia/modelo-ia-menu.component';
-import { ImagenesPersonajeComponent } from './components/shared/ideas-ia/imagenes-personaje.component';
-import { VozPersonajeComponent } from './components/shared/ideas-ia/voz-personaje.component';
 import { ListadoClasesComponent } from './components/shared/listado-clases/listado-clases.component';
 import { DetallesClaseComponent } from './components/detalles/detalles-clase/detalles-clase.component';
 import { ListadoEspecialesComponent } from './components/shared/listado-especiales/listado-especiales.component';
@@ -101,6 +97,8 @@ import { DetallesMonstruoComponent } from './components/detalles/detalles-monstr
 import { FichasDescargaToastHostComponent } from './components/shared/fichas-descarga-toast-host/fichas-descarga-toast-host.component';
 import { ManualAutocompleteComponent } from './components/shared/manual-autocomplete/manual-autocomplete.component';
 import { FormularioDeCatalogoComponent } from './components/shared/formulario-de-catalogo/formulario-de-catalogo.component';
+import { IdeasIaDiferidaComponent } from './components/shared/ideas-ia/ideas-ia-diferida.component';
+import { MultimediaPersonajeComponent } from './components/shared/ideas-ia/multimedia-personaje.component';
 import { ListadoManualesComponent } from './components/shared/listado-manuales/listado-manuales.component';
 import { DetallesArmaComponent } from './components/detalles/detalles-arma/detalles-arma.component';
 import { DetallesArmaduraComponent } from './components/detalles/detalles-armadura/detalles-armadura.component';
@@ -188,10 +186,6 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         ListadoDotesComponent,
         DetallesDoteComponent,
         DescripcionEquipoComponent,
-        IdeasIaComponent,
-        ModeloIaMenuComponent,
-        VozPersonajeComponent,
-        ImagenesPersonajeComponent,
         ListadoClasesComponent,
         DetallesClaseComponent,
         ListadoEspecialesComponent,
@@ -277,6 +271,9 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         PiezasComunesModule,
         // Los formularios de catálogo, cada uno en su trozo: se cargan la primera vez que se abre su pestaña.
         FormularioDeCatalogoComponent,
+        // Las ideas, las imágenes y las voces con IA, también aparte.
+        IdeasIaDiferidaComponent,
+        MultimediaPersonajeComponent,
         // Independiente: lo usan la creación y el bloque «Avance» del detalle del monstruo, que se carga aparte.
         CreacionAvanceDgComponent,
     ],

@@ -151,7 +151,7 @@ import { CatalogoNombreIdDto, PersonajeContextoCreacionCampanaDto, PersonajeCont
 import { CampaignCreationPolicy } from 'src/app/interfaces/campaign-management';
 import Swal from 'sweetalert2';
 import { DatosIdeaIa, datosIdeaDePersonaje, TipoIdeaIa } from 'src/app/services/ideas-ia.service';
-import { UsoIdeaIa } from '../shared/ideas-ia/ideas-ia.component';
+import type { UsoIdeaIa } from '../shared/ideas-ia/ideas-ia.component';
 import { ClaseConMoldeado, DatoFranja, FilaMoldeado, IncarnumTuPersonaje, filasMoldeado, franjaIncarnum, incarnumTuPersonaje } from '../detalles/ficha';
 import { IncarnumService } from 'src/app/services/incarnum.service';
 import { CapacidadEsencia, Chakra, FormacionIncarnumDto, Fusion, PersonajeIncarnum } from 'src/app/interfaces/incarnum';

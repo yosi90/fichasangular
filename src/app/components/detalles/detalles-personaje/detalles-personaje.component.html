@@ -438,14 +438,7 @@
 
 <!-- Imágenes y voces: cada una se enseña sola si tiene algo (o al dueño, para subirlas o generarlas) -->
 <ng-template #multimediaTpl>
-    <ng-container *ngIf="m.multimedia">
-        <app-ficha-lateral titulo="Imágenes" [class.ficha-oculta]="!imagenes.visible">
-            <app-imagenes-personaje #imagenes [pj]="pj"></app-imagenes-personaje>
-        </app-ficha-lateral>
-        <app-ficha-lateral titulo="Voces" [class.ficha-oculta]="!voz.visible">
-            <app-voz-personaje #voz [pj]="pj"></app-voz-personaje>
-        </app-ficha-lateral>
-    </ng-container>
+    <app-multimedia-personaje *ngIf="m.multimedia" [pj]="pj"></app-multimedia-personaje>
 </ng-template>
 
 <app-informacion-basicos-modal *ngIf="mostrarInfoManiobrabilidad"
