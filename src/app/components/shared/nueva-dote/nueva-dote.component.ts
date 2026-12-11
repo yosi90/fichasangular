@@ -76,6 +76,21 @@ import { conOpcionSinValor } from 'src/app/services/utils/opcion-sin-valor';
 import { familiaDeExtraDeCriatura } from 'src/app/services/utils/dote-extras-de-criatura';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
 import { doteAdmiteExtra, doteSoportaArmaduras, doteSoportaEscudos, opcionesDeExtraDeDote } from 'src/app/services/utils/dote-extras-soportados';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatRadioModule } from '@angular/material/radio';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
+import { HabilidadCustomModalComponent } from '../habilidad-custom-modal/habilidad-custom-modal.component';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
+import { PrerrequisitosConservadosComponent } from '../prerrequisito-editor/prerrequisitos-conservados.component';
 
 type RepeticionKey = 'repetible' | 'repetible_distinto_extra' | 'repetible_comb';
 type ExtraFamilyKey = 'extra_arma' | 'extra_armadura' | 'extra_escuela' | 'extra_habilidad' | ExtraDeCriaturaKey;
@@ -143,7 +158,8 @@ type ArmaduraSelectorItem = ExtraSelectorItem & { esEscudo: boolean; };
     selector: 'app-nueva-dote',
     templateUrl: './nueva-dote.component.html',
     styleUrls: ['./nueva-dote.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatRadioModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, PrerrequisitoEditorHostComponent, PrerrequisitosConservadosComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaDoteComponent) }],
 })
 export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {

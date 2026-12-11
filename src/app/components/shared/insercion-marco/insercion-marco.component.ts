@@ -2,6 +2,13 @@ import { Component, ElementRef, EventEmitter, Input, Output, ViewChild, ViewEnca
 import Swal from 'sweetalert2';
 import { TipoRol } from 'src/app/services/utils/iconos-rol';
 import { toInt, toText } from 'src/app/services/utils/normalizacion';
+import { CommonModule } from '@angular/common';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { PiezasComunesModule } from '../../piezas-comunes.module';
 
 /** Lo que dice la cabecera según se cree o se modifique. */
 export type ModoInsercion = 'crear' | 'editar';
@@ -52,7 +59,8 @@ export async function confirmarCierreConCambios(deQue: string): Promise<boolean>
     templateUrl: './insercion-marco.component.html',
     styleUrls: ['./insercion-marco.component.sass'],
     encapsulation: ViewEncapsulation.None,
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatTooltipModule, PiezasComunesModule]
 })
 export class InsercionMarcoComponent {
     @Input() modo: ModoInsercion = 'crear';

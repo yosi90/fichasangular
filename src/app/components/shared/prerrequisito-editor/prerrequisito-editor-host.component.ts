@@ -10,12 +10,23 @@ import {
     syncPrerequisiteRows,
     updatePrerequisiteRow,
 } from './prerrequisito-editor.registry';
+import { CommonModule } from '@angular/common';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { PrerrequisitoCatalogEditorComponent } from './prerrequisito-catalog-editor.component';
+import { PrerrequisitoCatalogPairEditorComponent } from './prerrequisito-catalog-pair-editor.component';
+import { PrerrequisitoCatalogValueEditorComponent } from './prerrequisito-catalog-value-editor.component';
+import { PrerrequisitoFlagEditorComponent } from './prerrequisito-flag-editor.component';
+import { PrerrequisitoSpecialEditorComponent } from './prerrequisito-special-editor.component';
+import { PrerrequisitoTextEditorComponent } from './prerrequisito-text-editor.component';
+import { PrerrequisitoValueEditorComponent } from './prerrequisito-value-editor.component';
 
 @Component({
     selector: 'app-prerrequisito-editor-host',
     templateUrl: './prerrequisito-editor-host.component.html',
     styleUrls: ['./prerrequisito-editor-host.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, MatButtonModule, MatIconModule, PrerrequisitoCatalogEditorComponent, PrerrequisitoCatalogPairEditorComponent, PrerrequisitoCatalogValueEditorComponent, PrerrequisitoFlagEditorComponent, PrerrequisitoSpecialEditorComponent, PrerrequisitoTextEditorComponent, PrerrequisitoValueEditorComponent],
 })
 export class PrerrequisitoEditorHostComponent implements OnChanges {
     @Input() selectedTypes: PrerequisiteType[] = [];

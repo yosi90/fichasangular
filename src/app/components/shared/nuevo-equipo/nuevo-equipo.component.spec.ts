@@ -22,6 +22,7 @@ import { IDA_Y_VUELTA_OBJETOS } from 'src/testing/ida-y-vuelta-objetos';
 import { normalizeEncantamiento, normalizeMaterial, normalizeMunicion } from 'src/app/services/utils/equipo-mapper';
 import { TipoEquipoEditable } from 'src/app/services/utils/equipo-formulario';
 import { NuevoEquipoComponent } from './nuevo-equipo.component';
+import { EquipoMagiaComponent } from '../equipo-magia/equipo-magia.component';
 
 describe('NuevoEquipoComponent', () => {
     let fixture: ComponentFixture<NuevoEquipoComponent>;
@@ -64,8 +65,7 @@ describe('NuevoEquipoComponent', () => {
             equipoSvc.getEncantamientoFresco.and.returnValue(of(normalizeEncantamiento(get)));
         }
         await TestBed.configureTestingModule({
-            declarations: [NuevoEquipoComponent],
-            imports: [ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule,
+            imports: [NuevoEquipoComponent, ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule,
                 MatInputModule, MatSelectModule],
             providers: [
                 { provide: ArmaService, useValue: armaSvc },
@@ -81,7 +81,10 @@ describe('NuevoEquipoComponent', () => {
                 },
             ],
             schemas: [NO_ERRORS_SCHEMA],
-        }).compileComponents();
+        })
+            // El bloque de la magia del objeto (`EquipoMagiaComponent`) tiene sus propias pruebas: aquí no se pinta.
+            .overrideComponent(NuevoEquipoComponent, { remove: { imports: [EquipoMagiaComponent] }, add: { schemas: [NO_ERRORS_SCHEMA] } })
+            .compileComponents();
         fixture = TestBed.createComponent(NuevoEquipoComponent);
         component = fixture.componentInstance;
         component.tipo = tipo;

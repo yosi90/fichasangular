@@ -8,7 +8,7 @@ describe('PrerrequisitosConservadosComponent («Se guardan tal cual»)', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            declarations: [PrerrequisitosConservadosComponent],
+            imports: [PrerrequisitosConservadosComponent],
             schemas: [NO_ERRORS_SCHEMA],
         }).compileComponents();
         fixture = TestBed.createComponent(PrerrequisitosConservadosComponent);

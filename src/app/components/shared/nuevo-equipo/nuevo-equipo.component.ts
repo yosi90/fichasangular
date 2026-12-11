@@ -43,6 +43,17 @@ import { EdicionDeCatalogo, cargadorDeCatalogos } from '../insercion-marco/edici
 import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-de-catalogo';
 import { CamposDeFormulario, camposSinPasos, ErroresDeFormulario, OpcionesErroresDeFormulario } from '../insercion-marco/errores-de-formulario';
 import { alternarControl, elegirEnControl, uidDeFila, vaciarControl } from '../insercion-marco/filas-repetibles';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
+import { EquipoMagiaComponent } from '../equipo-magia/equipo-magia.component';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 
 type EntradaEquipo = ArmaDetalle | ArmaduraDetalle | MunicionDetalle | MaterialDetalle | EncantamientoDetalle;
 
@@ -107,7 +118,8 @@ const MULTIPLICADORES = [2, 3, 4, 5, 6, 7, 8];
     selector: 'app-nuevo-equipo',
     templateUrl: './nuevo-equipo.component.html',
     styleUrls: ['./nuevo-equipo.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, CatalogoBuscadorComponent, EquipoMagiaComponent, InsercionMarcoComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevoEquipoComponent) }],
 })
 export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {

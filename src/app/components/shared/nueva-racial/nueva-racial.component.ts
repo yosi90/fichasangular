@@ -84,6 +84,21 @@ import { SubtipoService } from 'src/app/services/subtipo.service';
 import { TipoCriaturaService } from 'src/app/services/tipo-criatura.service';
 import { OpcionCatalogo, nombreDeOpcion, opcionesDeCatalogo, opcionesPorId } from '../catalogo-buscador/catalogo-buscador.component';
 import { cargadorDeCatalogos } from '../insercion-marco/edicion-de-catalogo';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
+import { HabilidadCustomModalComponent } from '../habilidad-custom-modal/habilidad-custom-modal.component';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
+import { ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
 
 type RacialPrerequisiteType = Extract<PrerequisiteType, 'raza' | 'caracteristica'>;
 const RAZA_EN_CREACION_PREREQ_ID = 2147483647;
@@ -166,7 +181,8 @@ interface AtaqueRow {
     selector: 'app-nueva-racial',
     templateUrl: './nueva-racial.component.html',
     styleUrls: ['./nueva-racial.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, PrerrequisitoEditorHostComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaRacialComponent) }],
 })
 export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {

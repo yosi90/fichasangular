@@ -24,7 +24,8 @@ describe('ListaDeCatalogoComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            declarations: [ListaDeCatalogoComponent, AnfitrionComponent],
+            imports: [ListaDeCatalogoComponent],
+            declarations: [AnfitrionComponent],
             schemas: [NO_ERRORS_SCHEMA],
         }).compileComponents();
         fixture = TestBed.createComponent(AnfitrionComponent);

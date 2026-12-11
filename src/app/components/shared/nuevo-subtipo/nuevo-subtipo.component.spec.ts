@@ -36,8 +36,7 @@ describe('NuevoSubtipoComponent', () => {
         if (get)
             subtipoSvc.getSubtipoFresco.and.returnValue(of(normalizeSubtipoDetalle(get)));
         await TestBed.configureTestingModule({
-            declarations: [NuevoSubtipoComponent],
-            imports: [ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+            imports: [NuevoSubtipoComponent, ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
             providers: [
                 { provide: SubtipoService, useValue: subtipoSvc },
                 { provide: ManualService, useValue: { getManuales: () => of([{ Id: 47, Nombre: 'Manual de monstruos 1' }]) } },

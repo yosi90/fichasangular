@@ -12,6 +12,12 @@ import { EdicionDeCatalogo } from '../insercion-marco/edicion-de-catalogo';
 import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-de-catalogo';
 import { CamposDeFormulario, ErroresDeFormulario } from '../insercion-marco/errores-de-formulario';
 import { alternarControl } from '../insercion-marco/filas-repetibles';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 
 /** Las banderas de contenido, en el orden de las secciones del detalle del manual (con su nombre). */
 const BANDERAS = MANUAL_SECCIONES_CONFIG.map((seccion) => ({ clave: seccion.includeFlag, etiqueta: seccion.label }));
@@ -29,7 +35,8 @@ const CAMPOS: CamposDeFormulario = { nombre: { etiqueta: 'Nombre', paso: 0 }, of
     selector: 'app-nuevo-manual',
     templateUrl: './nuevo-manual.component.html',
     styleUrls: ['./nuevo-manual.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatChipsModule, MatFormFieldModule, MatInputModule, InsercionMarcoComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevoManualComponent) }],
 })
 export class NuevoManualComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {

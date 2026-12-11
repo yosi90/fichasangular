@@ -43,8 +43,8 @@ describe('NuevaConjuroComponent', () => {
         spyOn(Swal, 'fire').and.resolveTo({} as any);
 
         await TestBed.configureTestingModule({
-            declarations: [NuevaConjuroComponent],
             imports: [
+                NuevaConjuroComponent,
                 ReactiveFormsModule,
                 NoopAnimationsModule,
                 MatAutocompleteModule,

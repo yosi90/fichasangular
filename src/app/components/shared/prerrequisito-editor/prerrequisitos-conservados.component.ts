@@ -1,4 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatIconModule } from '@angular/material/icon';
 
 /** Un prerrequisito cargado que el editor compartido no enseña como fila: su frase (la `Frase` de la API). */
 export interface PrerrequisitoConservadoVisible {
@@ -14,7 +17,8 @@ export interface PrerrequisitoConservadoVisible {
     selector: 'app-prerrequisitos-conservados',
     templateUrl: './prerrequisitos-conservados.component.html',
     styleUrls: ['./prerrequisitos-conservados.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, MatChipsModule, MatIconModule],
 })
 export class PrerrequisitosConservadosComponent {
     @Input() conservados: readonly PrerrequisitoConservadoVisible[] = [];

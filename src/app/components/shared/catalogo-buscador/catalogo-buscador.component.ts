@@ -1,6 +1,11 @@
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { normalizarTexto, toInt, toText } from 'src/app/services/utils/normalizacion';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
+import { CommonModule } from '@angular/common';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 
 /** Una opción de un catálogo: su id y su nombre. */
 export interface OpcionCatalogo {
@@ -53,7 +58,8 @@ const MAXIMO_OPCIONES = 50;
     selector: 'app-catalogo-buscador',
     templateUrl: './catalogo-buscador.component.html',
     styleUrls: ['./catalogo-buscador.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, MatAutocompleteModule, MatFormFieldModule, MatIconModule, MatInputModule],
 })
 export class CatalogoBuscadorComponent implements OnChanges {
     @Input() etiqueta = '';

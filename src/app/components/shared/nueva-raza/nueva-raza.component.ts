@@ -100,6 +100,26 @@ import {
     filaDeRazaDesdePrimeraEdad,
     problemaDeEdades,
 } from 'src/app/services/utils/raza-edades-formulario';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { ArmasNaturalesEditorComponent } from '../armas-naturales-editor/armas-naturales-editor.component';
+import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
+import { HabilidadCustomModalComponent } from '../habilidad-custom-modal/habilidad-custom-modal.component';
+import { PiezasComunesModule } from '../../piezas-comunes.module';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
+import { ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
+import { NuevaIdiomaComponent } from '../nueva-idioma/nueva-idioma.component';
+import { NuevaRacialComponent } from '../nueva-racial/nueva-racial.component';
+import { RazaEdadesComponent } from './raza-edades/raza-edades.component';
 
 interface CrearRazaEmitPayload {
     idRaza: number;
@@ -375,7 +395,8 @@ export interface FilaSustitucion extends FilaDeLista {
     selector: 'app-nueva-raza',
     templateUrl: './nueva-raza.component.html',
     styleUrls: ['./nueva-raza.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, NuevaIdiomaComponent, NuevaRacialComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent, RazaEdadesComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaRazaComponent) }],
 })
 export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {

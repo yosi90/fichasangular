@@ -15,6 +15,15 @@ import {
 import { OpcionCatalogo, nombreDeOpcion, opcionesDeCatalogo } from '../catalogo-buscador/catalogo-buscador.component';
 import { cargadorDeCatalogos } from '../insercion-marco/edicion-de-catalogo';
 import { uidDeFila } from '../insercion-marco/filas-repetibles';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
 
 /**
  * Lo mágico que comparten las aptitudes especiales de armas y armaduras y los objetos en su alta y su edición (segunda
@@ -26,7 +35,8 @@ import { uidDeFila } from '../insercion-marco/filas-repetibles';
     selector: 'app-equipo-magia',
     templateUrl: './equipo-magia.component.html',
     styleUrls: ['./equipo-magia.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, CatalogoBuscadorComponent],
 })
 export class EquipoMagiaComponent implements OnInit, OnDestroy {
     @Input() relaciones!: RelacionesMagicas;

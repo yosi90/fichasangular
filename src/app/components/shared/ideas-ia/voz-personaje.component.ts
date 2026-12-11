@@ -6,6 +6,15 @@ import { PlatformSessionService } from 'src/app/services/platform-session.servic
 import { elegirVozAutomatica, ordenarVoces } from 'src/app/services/utils/voz-personaje';
 import { VozGuardada, VozPersonajeService } from 'src/app/services/voz-personaje.service';
 import { clavePorCuenta, guardarPreferenciaLocal, leerPreferenciaLocal } from 'src/app/services/utils/preferencia-local';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { ModeloIaMenuComponent } from './modelo-ia-menu.component';
 
 /** Una voz de la lista, con su proveedor. */
 interface VozElegible {
@@ -24,7 +33,8 @@ interface VozElegible {
     selector: 'app-voz-personaje',
     templateUrl: './voz-personaje.component.html',
     styleUrls: ['./ideas-ia.component.sass'],
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, ModeloIaMenuComponent]
 })
 export class VozPersonajeComponent implements OnInit, OnChanges, OnDestroy {
     @Input() pj: Personaje | null = null;

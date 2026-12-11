@@ -5,12 +5,21 @@ import { HabilidadService } from 'src/app/services/habilidad.service';
 import { CATALOGO_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
 import { HABILIDAD } from 'src/app/services/utils/nombres-de-catalogo';
 import { avisarErrorAlGuardar } from '../insercion-marco/avisos-insercion';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 @Component({
     selector: 'app-habilidad-custom-modal',
     templateUrl: './habilidad-custom-modal.component.html',
     styleUrls: ['./habilidad-custom-modal.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule],
 })
 export class HabilidadCustomModalComponent implements OnChanges {
     @Input() abierto = false;

@@ -24,8 +24,7 @@ describe('NuevoRasgoComponent', () => {
         if (get)
             rasgoSvc.getRasgoFresco.and.returnValue(of(normalizeRasgoApi(get)));
         await TestBed.configureTestingModule({
-            declarations: [NuevoRasgoComponent],
-            imports: [ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule],
+            imports: [NuevoRasgoComponent, ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule],
             providers: [
                 { provide: RasgoService, useValue: rasgoSvc },
                 {

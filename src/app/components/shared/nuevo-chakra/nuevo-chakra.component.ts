@@ -14,6 +14,13 @@ import { EdicionDeCatalogo, cargadorDeCatalogos } from '../insercion-marco/edici
 import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-de-catalogo';
 import { CamposDeFormulario, camposSinPasos, entero, ErroresDeFormulario } from '../insercion-marco/errores-de-formulario';
 import { alternarControl } from '../insercion-marco/filas-repetibles';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 
 const CAMPOS: CamposDeFormulario = camposSinPasos([
     ['nombre', 'Nombre'], ['nombre_original', 'Nombre original'], ['id_categoria', 'Categoría'], ['id_ranura', 'Ranura'],
@@ -29,7 +36,8 @@ const CAMPOS: CamposDeFormulario = camposSinPasos([
     selector: 'app-nuevo-chakra',
     templateUrl: './nuevo-chakra.component.html',
     styleUrls: ['./nuevo-chakra.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule, InsercionMarcoComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevoChakraComponent) }],
 })
 export class NuevoChakraComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {

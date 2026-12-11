@@ -261,8 +261,8 @@
                         <div creacionLateral class="paso-lateral">
                             <section class="ficha-tarjeta paso-tarjeta">
                                 <h2 class="ficha-titulo">Trasfondo y rasgos de personalidad</h2>
-                                <app-ideas-ia [obtenerDatos]="datosParaIdeasIa" [textoActual]="textoActualIdeaIa"
-                                    (usar)="usarIdeaIa($event)"></app-ideas-ia>
+                                <app-ideas-ia-diferida [obtenerDatos]="datosParaIdeasIa" [textoActual]="textoActualIdeaIa"
+                                    (usar)="usarIdeaIa($event)"></app-ideas-ia-diferida>
                                 <mat-form-field appearance="fill" class="tw-w-full">
                                     <mat-label>Trasfondo</mat-label>
                                     <textarea matInput rows="7" [(ngModel)]="Personaje.Contexto"

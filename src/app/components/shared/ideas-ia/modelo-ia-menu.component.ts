@@ -1,5 +1,10 @@
 import { Component, Input } from '@angular/core';
 import { IdeasIaService, ModelosIaProveedor, SeleccionModeloIa } from 'src/app/services/ideas-ia.service';
+import { CommonModule } from '@angular/common';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 const NOMBRES_PROVEEDOR: Record<string, string> = { anthropic: 'Anthropic (Claude)', openai: 'OpenAI' };
 
@@ -19,7 +24,8 @@ const ERRORES_MODELOS: Record<string, string> = {
     selector: 'app-modelo-ia-menu',
     templateUrl: './modelo-ia-menu.component.html',
     styleUrls: ['./ideas-ia.component.sass'],
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule]
 })
 export class ModeloIaMenuComponent {
     @Input() uso: 'texto' | 'imagen' = 'texto';

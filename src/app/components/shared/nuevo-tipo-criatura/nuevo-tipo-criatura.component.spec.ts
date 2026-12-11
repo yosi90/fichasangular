@@ -31,8 +31,7 @@ describe('NuevoTipoCriaturaComponent', () => {
         if (get)
             tipoSvc.getTipoCriaturaFresco.and.returnValue(of(normalizeTipoCriaturaApi(get)));
         await TestBed.configureTestingModule({
-            declarations: [NuevoTipoCriaturaComponent],
-            imports: [ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+            imports: [NuevoTipoCriaturaComponent, ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
             providers: [
                 { provide: TipoCriaturaService, useValue: tipoSvc },
                 { provide: ManualService, useValue: { getManuales: () => of([{ Id: 47, Nombre: 'Manual de monstruos 1' }]) } },

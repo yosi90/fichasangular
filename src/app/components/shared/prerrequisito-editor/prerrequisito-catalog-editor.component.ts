@@ -4,6 +4,10 @@ import {
     PrerequisiteEditorDefinition,
     PrerequisiteRowModel,
 } from './prerrequisito-editor.models';
+import { CommonModule } from '@angular/common';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 
 /** El valor del selector para el comodín 0 del catálogo (el 0 es «Seleccionar…», sin elegir). */
 export const VALOR_COMODIN = 'comodin';
@@ -12,7 +16,8 @@ export const VALOR_COMODIN = 'comodin';
     selector: 'app-prerrequisito-catalog-editor',
     templateUrl: './prerrequisito-catalog-editor.component.html',
     styleUrls: ['./prerrequisito-row-editor.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
 })
 export class PrerrequisitoCatalogEditorComponent {
     @Input() row!: PrerequisiteRowModel;

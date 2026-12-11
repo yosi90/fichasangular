@@ -48,7 +48,7 @@ import { ArmaduraService } from 'src/app/services/armadura.service';
 import { DeidadDetalle } from 'src/app/interfaces/deidad';
 import { DeidadService } from 'src/app/services/deidad.service';
 import { UserProfileNavigationService } from 'src/app/services/user-profile-navigation.service';
-import { NuevaRazaComponent } from '../../shared/nueva-raza/nueva-raza.component';
+import { FormularioDeCatalogoComponent } from '../../shared/formulario-de-catalogo/formulario-de-catalogo.component';
 import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../../shared/insercion-marco/editor-de-catalogo';
 import { EDICIONES_CATALOGO, EdicionCatalogoTab, INSERCIONES_CATALOGO, TIPOS_EDICION, TipoEdicion, claveEdicion, edicionesVacias, tieneInsercion, tipoEdicionDeListado } from 'src/app/services/utils/catalogos-editables';
 import { puedeGestionarCatalogo } from 'src/app/services/utils/permisos-catalogo';
@@ -261,8 +261,9 @@ export class TabControlComponent implements OnInit, OnDestroy {
     ) { }
 
     @ViewChild(MatTabGroup) TabGroup!: MatTabGroup;
-    @ViewChildren(NuevaRazaComponent) nuevasRazasInsertadas!: QueryList<NuevaRazaComponent>;
-    /** Los formularios de inserción y de «Modificar» abiertos, por `EDITOR_DE_CATALOGO`. */
+    /** Los formularios de inserción y de «Modificar» abiertos (cada uno, en su `FormularioDeCatalogoComponent`). */
+    @ViewChildren(FormularioDeCatalogoComponent) formulariosDeCatalogo!: QueryList<FormularioDeCatalogoComponent>;
+    /** Los mismos, por `EDITOR_DE_CATALOGO`: si hay cambios sin guardar antes de cerrar su pestaña. */
     @ViewChildren(EDITOR_DE_CATALOGO) editoresDeCatalogo!: QueryList<EditorDeCatalogo>;
 
     ngOnInit() {
@@ -1153,6 +1154,8 @@ export class TabControlComponent implements OnInit, OnDestroy {
 
     /** Si la inserción de un listado ya tiene pantalla (si no, «Insertar» abre su listado). */
     readonly tieneInsercion = tieneInsercion;
+    /** El formulario de la pestaña de inserción de un listado («razas» → `raza`). */
+    readonly tipoEdicionDeListado = tipoEdicionDeListado;
 
     /** El menú lateral del tema (`TemaWebService.menuLateral$`): por acción (A y C) o por catálogo (B). */
     menuLateral: MenuLateral = 'accion';
@@ -2616,10 +2619,10 @@ export class TabControlComponent implements OnInit, OnDestroy {
         if (tab.tipo !== 'razas' || tab.operacion !== 'insertar')
             return true;
         // La de «Nueva raza»: las de «Modificar» preguntan desde su pestaña (`quitarEdicion`).
-        const componente = this.nuevasRazasInsertadas?.find((raza) => !raza.edicion.editando);
-        if (!componente)
+        const formulario = this.formulariosDeCatalogo?.find((item) => item.tipo === 'raza' && item.modo !== 'editar');
+        if (!formulario)
             return true;
-        return componente.confirmarSalidaConRacialesPendientes();
+        return formulario.confirmarSalidaConRacialesPendientes();
     }
 
     /** Un nombre vacío no abre nada. Los nombres de relleno («No aplica», «Nada») ya llegan a `null` de la API. */

@@ -18,6 +18,15 @@ import { SOLO_PNJ, textoNepDePaso, textoRangoEdad } from 'src/app/services/utils
 import { toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { USOS_SORTILEGA_INICIALES } from 'src/app/services/utils/texto-sin-especificar';
 import { OpcionCatalogo, nombreDeOpcion } from '../../catalogo-buscador/catalogo-buscador.component';
+import { CommonModule } from '@angular/common';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { CatalogoBuscadorComponent } from '../../catalogo-buscador/catalogo-buscador.component';
 
 /** Las etiquetas cortas de las puntuaciones y las velocidades, como en el paso «Valores». */
 const ETIQUETA_CARACTERISTICA: Record<CaracteristicaEdad, string> = {
@@ -43,7 +52,8 @@ const CAMPOS_ANULABLES = new Set<string>(['edad_hasta', 'ajuste_nivel', 'vd']);
     selector: 'app-raza-edades',
     templateUrl: './raza-edades.component.html',
     styleUrls: ['./raza-edades.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatSlideToggleModule, MatTooltipModule, CatalogoBuscadorComponent],
 })
 export class RazaEdadesComponent {
     @Input() edades: EdadesDeRaza = { categorias: [], pasos: [] };

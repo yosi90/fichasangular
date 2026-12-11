@@ -672,19 +672,27 @@ describe('TabControlComponent navegación por origen', () => {
         const component = crearComponente();
         component.abrirListadoTab('razas', 'insertar');
         const insercion = {
-            edicion: { editando: false },
+            tipo: 'raza',
+            modo: 'crear',
             confirmarSalidaConRacialesPendientes: jasmine.createSpy('confirmarSalidaConRacialesPendientes').and.resolveTo(false),
         };
         const modificacion = {
-            edicion: { editando: true },
+            tipo: 'raza',
+            modo: 'editar',
             confirmarSalidaConRacialesPendientes: jasmine.createSpy('confirmarSalidaConRacialesPendientes').and.resolveTo(true),
         };
-        // La de «Modificar» puede ir antes en las pestañas: pregunta la de «Nueva raza».
-        (component as any).nuevasRazasInsertadas = { find: (fn: (c: any) => boolean) => [modificacion, insercion].find(fn) };
+        const otraInsercion = {
+            tipo: 'clase',
+            modo: 'crear',
+            confirmarSalidaConRacialesPendientes: jasmine.createSpy('confirmarSalidaConRacialesPendientes').and.resolveTo(true),
+        };
+        // La de «Modificar» y la de otro catálogo pueden ir antes en las pestañas: pregunta la de «Nueva raza».
+        (component as any).formulariosDeCatalogo = { find: (fn: (c: any) => boolean) => [modificacion, otraInsercion, insercion].find(fn) };
 
         const cerrado = await component.quitarListado('listado:insertar:razas');
 
         expect(cerrado).toBeFalse();
+        expect(insercion.confirmarSalidaConRacialesPendientes).toHaveBeenCalled();
         expect(component.listadoTabsAbiertos.length).toBe(1);
     });
 

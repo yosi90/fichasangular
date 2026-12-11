@@ -5,12 +5,18 @@ import {
     PrerequisiteRowModel,
 } from './prerrequisito-editor.models';
 import { idsUnicosOrdenados } from 'src/app/services/utils/normalizacion';
+import { CommonModule } from '@angular/common';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 
 @Component({
     selector: 'app-prerrequisito-catalog-value-editor',
     templateUrl: './prerrequisito-catalog-value-editor.component.html',
     styleUrls: ['./prerrequisito-row-editor.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule],
 })
 export class PrerrequisitoCatalogValueEditorComponent {
     @Input() row!: PrerequisiteRowModel;

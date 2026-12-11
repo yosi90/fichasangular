@@ -11,6 +11,12 @@ import { EdicionDeCatalogo } from '../insercion-marco/edicion-de-catalogo';
 import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-de-catalogo';
 import { CamposDeFormulario, ErroresDeFormulario } from '../insercion-marco/errores-de-formulario';
 import { alternarControl } from '../insercion-marco/filas-repetibles';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 
 /** Los campos con su etiqueta, para llevar el error de la API (`field` `rasgo.<clave>`) a su control. Sin pasos. */
 const CAMPOS: CamposDeFormulario = {
@@ -28,7 +34,8 @@ const CAMPOS: CamposDeFormulario = {
     selector: 'app-nuevo-rasgo',
     templateUrl: './nuevo-rasgo.component.html',
     styleUrls: ['./nuevo-rasgo.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatChipsModule, MatFormFieldModule, MatInputModule, InsercionMarcoComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevoRasgoComponent) }],
 })
 export class NuevoRasgoComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {

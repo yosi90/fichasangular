@@ -177,19 +177,7 @@ app-insercion-marco
 
 // Avisos de arriba: permisos en ámbar (no en rojo: no es un error), carga en neutro y error global en rojo.
 .insercion-aviso, .insercion-cargando, .insercion-error
-    display: flex
-    align-items: center
-    gap: 8px
-    margin: 0
-    padding: 10px 14px
-    border-radius: $ficha-radio
-    font-size: 14px
-
-    .mat-icon
-        flex-shrink: 0
-        width: 20px
-        height: 20px
-        font-size: 20px
+    @include inserciones.aviso-de-insercion
 
 .insercion-aviso
     color: $ficha-aviso
@@ -202,9 +190,7 @@ app-insercion-marco
         background: color-mix(in srgb, #{$ficha-aviso} 12%, var(--rol-tarjeta))
 
 .insercion-cargando
-    color: $ficha-texto-suave
-    background: con-alfa($accent, .1)
-    border: 1px solid con-alfa($accent, .35)
+    @include inserciones.aviso-cargando
 
 // Cuerpo, pasos y tarjetas
 .insercion-cuerpo

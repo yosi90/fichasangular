@@ -11,6 +11,11 @@ import {
 } from 'src/app/services/utils/armas-naturales';
 import { OpcionCatalogo, opcionesDeCatalogo } from '../catalogo-buscador/catalogo-buscador.component';
 import { FilaDeLista } from '../lista-de-catalogo/lista-de-catalogo.component';
+import { CommonModule } from '@angular/common';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
 
 /**
  * Las armas naturales de una raza o de una plantilla en su alta y su edición (`armas_naturales` del cuerpo): la lista de
@@ -22,7 +27,8 @@ import { FilaDeLista } from '../lista-de-catalogo/lista-de-catalogo.component';
     selector: 'app-armas-naturales-editor',
     templateUrl: './armas-naturales-editor.component.html',
     styleUrls: ['./armas-naturales-editor.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, MatFormFieldModule, MatInputModule, MatSelectModule, ListaDeCatalogoComponent],
 })
 export class ArmasNaturalesEditorComponent implements OnInit, OnDestroy {
     @Input() filas: readonly FilaArmaNatural[] = [];

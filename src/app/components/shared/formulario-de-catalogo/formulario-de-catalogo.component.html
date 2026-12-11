@@ -1,0 +1,203 @@
+<!-- Cada formulario, en su @defer: su código se descarga la primera vez que se abre su pestaña. -->
+@switch (formulario) {
+    @case ('racial') {
+        @defer (on immediate) {
+            <app-nueva-racial [modo]="modo" [idRacial]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (racialActualizado)="guardado.emit($event)"></app-nueva-racial>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('idioma') {
+        @defer (on immediate) {
+            <app-nueva-idioma [modo]="modo" [idIdioma]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (idiomaActualizado)="guardado.emit($event)"></app-nueva-idioma>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('especial') {
+        @defer (on immediate) {
+            <app-nueva-especial [modo]="modo" [idEspecial]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (especialActualizado)="guardado.emit($event)"></app-nueva-especial>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('clase') {
+        @defer (on immediate) {
+            <app-nueva-clase [modo]="modo" [idClase]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (claseActualizada)="guardado.emit($event)"></app-nueva-clase>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('plantilla') {
+        @defer (on immediate) {
+            <app-nueva-plantilla [modo]="modo" [idPlantilla]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (plantillaActualizada)="guardado.emit($event)"></app-nueva-plantilla>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('raza') {
+        @defer (on immediate) {
+            <app-nueva-raza [modo]="modo" [idRaza]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (razaActualizada)="guardado.emit($event)"></app-nueva-raza>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('dote') {
+        @defer (on immediate) {
+            <app-nueva-dote [modo]="modo" [idDote]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (doteActualizada)="guardado.emit($event)"></app-nueva-dote>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('conjuro') {
+        @defer (on immediate) {
+            <app-nueva-conjuro [modo]="modo" [idConjuro]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (conjuroActualizado)="guardado.emit($event)"></app-nueva-conjuro>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('monstruo') {
+        @defer (on immediate) {
+            <app-nueva-monstruo [modo]="modo" [idMonstruo]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (monstruoActualizado)="guardado.emit($event)"></app-nueva-monstruo>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('equipo') {
+        @defer (on immediate) {
+            <app-nuevo-equipo [tipo]="tipoEquipo" [modo]="modo" [idEntrada]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (equipoActualizado)="guardado.emit($event)"></app-nuevo-equipo>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('rasgo') {
+        @defer (on immediate) {
+            <app-nuevo-rasgo [modo]="modo" [idRasgo]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (rasgoActualizado)="guardado.emit($event)"></app-nuevo-rasgo>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('ventaja') {
+        @defer (on immediate) {
+            <app-nueva-ventaja [tipo]="tipoVentaja" [modo]="modo" [idVentaja]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (ventajaActualizada)="guardado.emit($event)"></app-nueva-ventaja>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('fusion') {
+        @defer (on immediate) {
+            <app-nueva-fusion [modo]="modo" [idFusion]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (fusionActualizada)="guardado.emit($event)"></app-nueva-fusion>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('chakra') {
+        @defer (on immediate) {
+            <app-nuevo-chakra [modo]="modo" [idChakra]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (chakraActualizado)="guardado.emit($event)"></app-nuevo-chakra>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('objeto') {
+        @defer (on immediate) {
+            <app-nuevo-objeto [tipo]="tipoObjeto" [modo]="modo" [idEntrada]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (objetoActualizado)="guardado.emit($event)"></app-nuevo-objeto>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('tipo_criatura') {
+        @defer (on immediate) {
+            <app-nuevo-tipo-criatura [modo]="modo" [idTipo]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (tipoActualizado)="guardado.emit($event)"></app-nuevo-tipo-criatura>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('subtipo') {
+        @defer (on immediate) {
+            <app-nuevo-subtipo [modo]="modo" [idSubtipo]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (subtipoActualizado)="guardado.emit($event)"></app-nuevo-subtipo>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('deidad') {
+        @defer (on immediate) {
+            <app-nueva-deidad [modo]="modo" [idDeidad]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (deidadActualizada)="guardado.emit($event)"></app-nueva-deidad>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+    @case ('manual') {
+        @defer (on immediate) {
+            <app-nuevo-manual [modo]="modo" [idManual]="idEntrada" [editorTabKey]="editorTabKey"
+                (cerrar)="cerrar.emit()" (manualActualizado)="guardado.emit($event)"></app-nuevo-manual>
+        } @loading (after 100ms; minimum 300ms) {
+            <ng-container [ngTemplateOutlet]="cargando"></ng-container>
+        } @error {
+            <ng-container [ngTemplateOutlet]="fallo"></ng-container>
+        }
+    }
+}
+
+<ng-template #cargando>
+    <p class="formulario-cargando" role="status">
+        <mat-icon aria-hidden="true" data-icono="estado">hourglass_top</mat-icon>
+        <span>Cargando el formulario…</span>
+    </p>
+</ng-template>
+<ng-template #fallo>
+    <p class="bloque-error formulario-error" role="alert">No se ha podido cargar el formulario. Recarga la página para intentarlo de nuevo.</p>
+</ng-template>

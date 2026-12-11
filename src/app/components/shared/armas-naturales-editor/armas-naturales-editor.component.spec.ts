@@ -18,7 +18,7 @@ describe('ArmasNaturalesEditorComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            declarations: [ArmasNaturalesEditorComponent, ListaDeCatalogoComponent],
+            imports: [ArmasNaturalesEditorComponent, ListaDeCatalogoComponent],
             providers: [{ provide: ArmaNaturalService, useValue: { getTipos: () => of(TIPOS) } }],
             schemas: [NO_ERRORS_SCHEMA],
         }).compileComponents();

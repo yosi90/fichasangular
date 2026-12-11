@@ -11,6 +11,11 @@ import {
 } from 'src/app/services/ideas-ia.service';
 import { PlatformSessionService } from 'src/app/services/platform-session.service';
 import Swal from 'sweetalert2';
+import { CommonModule } from '@angular/common';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { ModeloIaMenuComponent } from './modelo-ia-menu.component';
+import { PiezasComunesModule } from '../../piezas-comunes.module';
 
 export interface UsoIdeaIa {
     tipo: TipoIdeaIa;
@@ -40,7 +45,8 @@ const DESTINOS: Record<TipoIdeaIa, string> = {
     selector: 'app-ideas-ia',
     templateUrl: './ideas-ia.component.html',
     styleUrls: ['./ideas-ia.component.sass'],
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, MatButtonModule, MatIconModule, ModeloIaMenuComponent, PiezasComunesModule]
 })
 export class IdeasIaComponent implements OnInit, OnDestroy {
     @Input() tipos: TipoIdeaIa[] = ['personaje', 'trasfondo', 'personalidad'];

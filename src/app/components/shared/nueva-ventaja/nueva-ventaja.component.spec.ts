@@ -32,8 +32,7 @@ describe('NuevaVentajaComponent', () => {
         if (get)
             ventajaSvc.getVentajaFresca.and.returnValue(of(normalizeVentaja(get)));
         await TestBed.configureTestingModule({
-            declarations: [NuevaVentajaComponent],
-            imports: [ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule],
+            imports: [NuevaVentajaComponent, ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule],
             providers: [
                 { provide: VentajaService, useValue: ventajaSvc },
                 { provide: ManualService, useValue: { getManuales: () => of([{ Id: 65, Nombre: 'Rol mapa mundi' }]) } },

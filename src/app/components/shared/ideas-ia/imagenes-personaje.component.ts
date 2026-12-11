@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnDestroy, OnInit, QueryList, SimpleChanges, ViewChildren } from '@angular/core';
+import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, Component, ElementRef, Input, OnChanges, OnDestroy, OnInit, QueryList, SimpleChanges, ViewChildren } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { datosIdeaDePersonaje, DisponibilidadIa, IdeasIaError, IdeasIaService, MAX_DETALLES_IMAGEN_IA } from 'src/app/services/ideas-ia.service';
@@ -12,6 +12,14 @@ import {
 } from 'src/app/services/imagenes-personaje.service';
 import { EncargoPlataforma, PlatformSessionService } from 'src/app/services/platform-session.service';
 import Swal from 'sweetalert2';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { ModeloIaMenuComponent } from './modelo-ia-menu.component';
 
 const NOMBRES: Record<TipoImagenPersonaje, string> = { retrato: 'Retrato', cuerpo: 'Cuerpo entero' };
 /** Cuántas imágenes se piden en un encargo: la persona elige una (petición de la plataforma, kit 1.55). */
@@ -50,7 +58,10 @@ export interface LlegadaDeEncargo {
     selector: 'app-imagenes-personaje',
     templateUrl: './imagenes-personaje.component.html',
     styleUrls: ['./ideas-ia.component.sass'],
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatTooltipModule, ModeloIaMenuComponent],
+    // <yosi-encargos>, del SDK de la plataforma.
+    schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ImagenesPersonajeComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
     @Input() pj: Personaje | null = null;

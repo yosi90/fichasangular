@@ -123,8 +123,8 @@ describe('NuevaDoteComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            declarations: [NuevaDoteComponent],
             imports: [
+                NuevaDoteComponent,
                 ReactiveFormsModule,
                 NoopAnimationsModule,
                 MatAutocompleteModule,

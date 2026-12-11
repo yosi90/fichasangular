@@ -4,6 +4,10 @@ import {
     PrerequisiteEditorDefinition,
     PrerequisiteRowModel,
 } from './prerrequisito-editor.models';
+import { CommonModule } from '@angular/common';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 
 /**
  * Una fila con dos elementos del mismo catálogo: el que se pide (`id`) y en qué se convierte (`id_destino`). Es la de
@@ -14,7 +18,8 @@ import {
     selector: 'app-prerrequisito-catalog-pair-editor',
     templateUrl: './prerrequisito-catalog-pair-editor.component.html',
     styleUrls: ['./prerrequisito-row-editor.component.sass'],
-    standalone: false,
+    standalone: true,
+    imports: [CommonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
 })
 export class PrerrequisitoCatalogPairEditorComponent {
     @Input() row!: PrerequisiteRowModel;
