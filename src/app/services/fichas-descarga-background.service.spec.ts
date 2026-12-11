@@ -1,6 +1,5 @@
 import { fakeAsync, flushMicrotasks, TestBed, tick } from '@angular/core/testing';
-import { FichasDescargaBackgroundService } from './fichas-descarga-background.service';
-import { FichaPersonajeService } from './ficha-personaje.service';
+import { CARGAR_FICHA_PDF, FichasDescargaBackgroundService } from './fichas-descarga-background.service';
 import { Personaje } from '../interfaces/personaje';
 
 describe('FichasDescargaBackgroundService', () => {
@@ -27,7 +26,7 @@ describe('FichasDescargaBackgroundService', () => {
         TestBed.configureTestingModule({
             providers: [
                 FichasDescargaBackgroundService,
-                { provide: FichaPersonajeService, useValue: fichaSvcMock },
+                { provide: CARGAR_FICHA_PDF, useValue: () => Promise.resolve(fichaSvcMock) },
             ],
         });
 

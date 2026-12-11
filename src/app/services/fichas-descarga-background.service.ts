@@ -1,11 +1,26 @@
-import { Injectable } from '@angular/core';
+import { Injectable, InjectionToken, Injector, inject } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { FichasDescargaJobView, FichasDescargaOpciones } from '../interfaces/fichas-descarga-background';
 import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle } from '../interfaces/monstruo';
 import { Personaje } from '../interfaces/personaje';
-import { FichaPersonajeService } from './ficha-personaje.service';
+import type { FichaPersonajeService } from './ficha-personaje.service';
 import { toArray } from 'src/app/services/utils/normalizacion';
 import { mensajeDeError } from './utils/error-api';
+
+/** Lo que usa la descarga de la ficha en PDF. */
+export type FichaPdf = Pick<FichaPersonajeService, 'generarPDF' | 'generarPDF_Conjuros' | 'generarPDF_Familiar' | 'generarPDF_Companero'>;
+
+/**
+ * Carga la ficha en PDF la primera vez que se descarga: `pdf-lib` y sus fuentes no van en el bundle inicial, que está en
+ * el tope. Las pruebas dan aquí su doble.
+ */
+export const CARGAR_FICHA_PDF = new InjectionToken<() => Promise<FichaPdf>>('CARGAR_FICHA_PDF', {
+    providedIn: 'root',
+    factory: () => {
+        const injector = inject(Injector);
+        return async () => injector.get((await import('./ficha-personaje.service')).FichaPersonajeService);
+    },
+});
 
 @Injectable({
     providedIn: 'root'
@@ -18,7 +33,7 @@ export class FichasDescargaBackgroundService {
 
     readonly jobs$ = this.jobsSubject.asObservable();
 
-    constructor(private fichaSvc: FichaPersonajeService) { }
+    private readonly cargarFichaPdf = inject(CARGAR_FICHA_PDF);
 
     descargarFichas(personaje: Personaje, opciones: FichasDescargaOpciones): void {
         const nombre = this.resolverNombrePersonaje(personaje);
@@ -38,21 +53,22 @@ export class FichasDescargaBackgroundService {
 
     private async ejecutarTrabajo(id: string, personaje: Personaje, opciones: FichasDescargaOpciones): Promise<void> {
         try {
-            await this.fichaSvc.generarPDF(personaje);
+            const fichaSvc = await this.cargarFichaPdf();
+            await fichaSvc.generarPDF(personaje);
 
             if (opciones.incluirConjuros && this.tieneConjuros(personaje))
-                await this.fichaSvc.generarPDF_Conjuros(personaje);
+                await fichaSvc.generarPDF_Conjuros(personaje);
 
             if (opciones.incluirFamiliares) {
                 const familiares = toArray<FamiliarMonstruoDetalle>((personaje as any)?.Familiares);
                 for (let i = 0; i < familiares.length; i++)
-                    await this.fichaSvc.generarPDF_Familiar(personaje, familiares[i], i);
+                    await fichaSvc.generarPDF_Familiar(personaje, familiares[i], i);
             }
 
             if (opciones.incluirCompaneros) {
                 const companeros = toArray<CompaneroMonstruoDetalle>((personaje as any)?.Companeros);
                 for (let i = 0; i < companeros.length; i++)
-                    await this.fichaSvc.generarPDF_Companero(personaje, companeros[i], i);
+                    await fichaSvc.generarPDF_Companero(personaje, companeros[i], i);
             }
 
             this.removeJob(id);
