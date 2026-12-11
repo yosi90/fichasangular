@@ -14,6 +14,10 @@ import { NIVEL_EPICO, NIVEL_MAXIMO_SIN_EPICOS } from 'src/app/services/utils/niv
  *   dotes o unos tipos; el tipo «Épica», cualquier dote épica: R14). Sin lista, ninguna dote de su lista está aún en Rol:
  *   su hueco no ofrece nada y se omite (el arquero arcano; revisión del máster de la tanda 5a, C1).
  * - Las filas de la tabla por encima de `Nivel_max_claseo` no dan ataque base ni salvaciones (vacías en el catálogo).
+ * - Las clases de prestigio épicas (`Solo_epica`, tanda 5b; Manual de niveles épicos, págs. 24-36): solo las toma un
+ *   personaje que ya es épico (NEP 21 o más antes de subir; si no, `400 clase_solo_epica`), todos sus niveles son épicos
+ *   (sin ataque base ni salvaciones) y llegan a su `Nivel_max_claseo` (19), que es también su `Nivel_max_epico`; su dote
+ *   adicional épica cae dentro de su tabla.
  */
 
 /** Lo que mira la regla de una clase del catálogo. */
@@ -23,6 +27,7 @@ export interface ClaseConProgresionEpica {
     Dote_epica_cada?: number | null;
     Dote_epica_primera?: number | null;
     Nivel_max_epico?: number | null;
+    Solo_epica?: boolean | null;
     Dotes_adicionales_epicas?: { Dotes?: { Id: number; }[]; Tipos?: { Id: number; }[]; } | null;
 }
 
@@ -32,11 +37,23 @@ export type HuecoDote = 'nivel' | 'adicional' | 'epica' | 'raza';
 export const CODIGO_DOTE_HUECO_NO_VALIDO = 'dote_hueco_no_valido';
 /** La razón de la creación y la subida cuando la clase ya no sube más. */
 export const MOTIVO_NIVEL_MAXIMO = 'Nivel máximo alcanzado para esta clase';
+/** La razón de la creación y la subida cuando el personaje aún no es épico para una clase de prestigio épica. */
+export const MOTIVO_SOLO_EPICA = `Clase de prestigio épica: solo la toma un personaje que ya es épico (NEP ${NIVEL_EPICO} o más antes de subir; Manual de niveles épicos, pág. 24)`;
 
-/** Si la clase tiene progresión épica. */
+/** Si es una clase de prestigio épica (`Solo_epica`): todos sus niveles son épicos. */
+export function esClaseSoloEpica(clase: ClaseConProgresionEpica | null | undefined): boolean {
+    return clase?.Solo_epica === true;
+}
+
+/** Si la clase tiene progresión épica (una clase de prestigio épica la tiene en toda su tabla). */
 export function tieneProgresionEpica(clase: ClaseConProgresionEpica | null | undefined): boolean {
     return clase?.Dote_epica_cada !== null && clase?.Dote_epica_cada !== undefined
-        && toInt(clase?.Nivel_max_epico) > toInt(clase?.Nivel_max_claseo);
+        && (esClaseSoloEpica(clase) || toInt(clase?.Nivel_max_epico) > toInt(clase?.Nivel_max_claseo));
+}
+
+/** El primer nivel épico de la clase: el 1 en una clase de prestigio épica; si no, el siguiente a su tabla. */
+export function primerNivelEpicoDeClase(clase: ClaseConProgresionEpica | null | undefined): number {
+    return esClaseSoloEpica(clase) ? 1 : toInt(clase?.Nivel_max_claseo) + 1;
 }
 
 /** El nivel de clase más alto al que se llega: `Nivel_max_epico` con progresión épica; si no, `Nivel_max_claseo`. */
@@ -89,12 +106,15 @@ export function doteEnListaEpica(clase: ClaseConProgresionEpica | null | undefin
 
 /**
  * Por qué no se puede ganar el nivel `siguienteNivel` de la clase, o `null`: por encima de su máximo (con la progresión
- * épica, `Nivel_max_epico`), o por encima de `Nivel_max_claseo` sin que sea épico (`nepTrasGanarlo` < 21).
+ * épica, `Nivel_max_epico`), por encima de `Nivel_max_claseo` sin que sea épico (`nepTrasGanarlo` < 21), o el de una clase
+ * de prestigio épica sin ser ya épico (NEP antes de subir, `nepTrasGanarlo` − 1, < 21).
  */
 export function motivoNivelDeClase(clase: ClaseConProgresionEpica | null | undefined, siguienteNivel: number,
     nepTrasGanarlo: number): string | null {
     const maximo = toInt(clase?.Nivel_max_claseo);
     const nivel = toInt(siguienteNivel);
+    if (esClaseSoloEpica(clase) && toInt(nepTrasGanarlo) - 1 < NIVEL_EPICO)
+        return MOTIVO_SOLO_EPICA;
     if (maximo <= 0 || nivel <= maximo)
         return null;
     if (nivel > nivelMaximoDeClase(clase))

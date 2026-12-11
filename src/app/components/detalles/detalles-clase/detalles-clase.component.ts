@@ -13,8 +13,8 @@ import { dgsDeClase, tieneTablaPorNivel } from 'src/app/services/utils/clase-niv
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
-import { esNivelDeDoteEpica, nivelMaximoDeClase, textoCadenciaDoteEpica, tieneListaDeDoteEpica, tieneProgresionEpica } from 'src/app/services/utils/progresion-epica';
-import { NIVEL_MAXIMO_SIN_EPICOS } from 'src/app/services/utils/niveles-epicos';
+import { esClaseSoloEpica, esNivelDeDoteEpica, nivelMaximoDeClase, primerNivelEpicoDeClase, textoCadenciaDoteEpica, tieneListaDeDoteEpica, tieneProgresionEpica } from 'src/app/services/utils/progresion-epica';
+import { NIVEL_EPICO, NIVEL_MAXIMO_SIN_EPICOS } from 'src/app/services/utils/niveles-epicos';
 import { textoRequisitoNivelConjuro } from 'src/app/services/utils/aptitudes-clase';
 import { idiomasVisibles, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { esCampoId, extraerValorSimple, formatearClave, formatearValor, mayusculaInicial } from 'src/app/services/utils/formato-registros';
@@ -589,7 +589,8 @@ export class DetallesClaseComponent {
         this.mostrarAumentosClaseMoldeadora = this.filasNivel.some(n => (n.Aumentos_clase_moldeadora ?? []).length > 0);
         this.mostrarTablaPropia = tieneTablaPorNivel(this.claseData);
         this.filasCabecera = this.columnasDiarios.length > 0 || this.columnasConocidos.length > 0 ? 2 : 1;
-        this.filasTabla = this.filasNivel.map((nivel) => this.construirFilaProgresion(nivel));
+        // Una clase de prestigio épica (tanda 5b): todos sus niveles van en la tabla de los niveles épicos.
+        this.filasTabla = esClaseSoloEpica(this.claseData) ? [] : this.filasNivel.map((nivel) => this.construirFilaProgresion(nivel));
     }
 
     /** Sus niveles épicos y su dote adicional épica (`progresion-epica.ts`); nada sin progresión épica. */
@@ -603,8 +604,9 @@ export class DetallesClaseComponent {
         this.mostrarAumentosEpicos = false;
         if (!clase || !tieneProgresionEpica(clase))
             return;
-        const desde = Number(clase.Nivel_max_claseo) + 1;
+        const desde = primerNivelEpicoDeClase(clase);
         const hasta = nivelMaximoDeClase(clase);
+        const soloEpica = esClaseSoloEpica(clase);
         const porNivel = new Map((clase.Desglose_niveles ?? []).map((n) => [Number(n?.Nivel ?? 0), n] as const));
         for (let nivel = desde; nivel <= hasta; nivel++) {
             const fila = porNivel.get(nivel);
@@ -622,10 +624,16 @@ export class DetallesClaseComponent {
         // La que llega a su máximo antes del NEP 20 (las de prestigio de 10 niveles, R7) solo pasa de él con NEP 20 o más.
         const maximo = Number(clase.Nivel_max_claseo);
         this.datosEpicos = datosVisibles([
-            { etiqueta: 'Niveles épicos', valor: `${desde} a ${hasta}` },
-            ...(maximo < NIVEL_MAXIMO_SIN_EPICOS
-                ? [{ etiqueta: `Para pasar de su nivel ${maximo}`, valor: `NEP ${NIVEL_MAXIMO_SIN_EPICOS} o más antes de subir` }]
-                : []),
+            { etiqueta: 'Niveles épicos', valor: soloEpica ? `Todos (${desde} a ${hasta})` : `${desde} a ${hasta}` },
+            ...(soloEpica
+                ? [{
+                    etiqueta: 'Para tomarla',
+                    valor: `NEP ${NIVEL_EPICO} o más antes de subir`,
+                    ayuda: 'Es una clase de prestigio épica: solo la toma un personaje que ya es épico (Manual de niveles épicos, pág. 24).',
+                }]
+                : maximo < NIVEL_MAXIMO_SIN_EPICOS
+                    ? [{ etiqueta: `Para pasar de su nivel ${maximo}`, valor: `NEP ${NIVEL_MAXIMO_SIN_EPICOS} o más antes de subir` }]
+                    : []),
             {
                 etiqueta: 'Ataque base y salvaciones',
                 valor: 'Bonificadores épicos',
@@ -705,13 +713,16 @@ export class DetallesClaseComponent {
             {
                 etiqueta: 'Niveles',
                 valor: c?.Nivel_max_claseo > 0 ? `1 a ${c.Nivel_max_claseo}` : null,
-                detalle: tieneProgresionEpica(c) ? `épicos hasta el ${nivelMaximoDeClase(c)}` : null,
+                detalle: esClaseSoloEpica(c) ? 'todos épicos' : tieneProgresionEpica(c) ? `épicos hasta el ${nivelMaximoDeClase(c)}` : null,
             },
-            // Las progresiones («Medio», «Buena»); sus valores, nivel a nivel, en la tabla.
-            { etiqueta: 'Ataque base', valor: c?.Ataque_base?.Nombre },
-            { etiqueta: 'Fortaleza', valor: c?.Salvaciones?.Fortaleza?.Nombre },
-            { etiqueta: 'Reflejos', valor: c?.Salvaciones?.Reflejos?.Nombre },
-            { etiqueta: 'Voluntad', valor: c?.Salvaciones?.Voluntad?.Nombre },
+            // Las progresiones («Medio», «Buena»); sus valores, nivel a nivel, en la tabla. Una clase de prestigio épica no
+            // las usa (sus niveles dan los bonificadores épicos: «Progresión épica»).
+            ...(esClaseSoloEpica(c) ? [] : [
+                { etiqueta: 'Ataque base', valor: c?.Ataque_base?.Nombre },
+                { etiqueta: 'Fortaleza', valor: c?.Salvaciones?.Fortaleza?.Nombre },
+                { etiqueta: 'Reflejos', valor: c?.Salvaciones?.Reflejos?.Nombre },
+                { etiqueta: 'Voluntad', valor: c?.Salvaciones?.Voluntad?.Nombre },
+            ]),
             { etiqueta: 'Roles', valor: roles.join(', ') },
             {
                 etiqueta: 'Progresión obligatoria',

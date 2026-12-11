@@ -1,6 +1,7 @@
 import {
-    ClaseConProgresionEpica, doteEnListaEpica, esNivelDeDoteEpica, MOTIVO_NIVEL_MAXIMO, motivoNivelDeClase, nivelMaximoDeClase,
-    ofreceDoteEpica, primeraDoteEpica, textoCadenciaDoteEpica, tieneListaDeDoteEpica, tieneProgresionEpica,
+    ClaseConProgresionEpica, doteEnListaEpica, esClaseSoloEpica, esNivelDeDoteEpica, MOTIVO_NIVEL_MAXIMO, MOTIVO_SOLO_EPICA,
+    motivoNivelDeClase, nivelMaximoDeClase, ofreceDoteEpica, primeraDoteEpica, primerNivelEpicoDeClase, textoCadenciaDoteEpica,
+    tieneListaDeDoteEpica, tieneProgresionEpica,
 } from './progresion-epica';
 
 describe('La progresión épica de las clases (reglas épicas, tanda 3; la API, utils/progresion_epica.py)', () => {
@@ -47,5 +48,33 @@ describe('La progresión épica de las clases (reglas épicas, tanda 3; la API, 
         const corta = { ...GUERRERO, Nivel_max_claseo: 10 };
         expect(motivoNivelDeClase(corta, 11, 15)).toContain('Solo pasa de su nivel 10 con niveles épicos (NEP 20 o más antes de subir');
         expect(motivoNivelDeClase(corta, 11, 21)).toBeNull();
+    });
+
+    describe('las clases de prestigio épicas (tanda 5b; Manual de niveles épicos, págs. 24-36)', () => {
+        const GUARDIAN: ClaseConProgresionEpica = {
+            Nombre: 'Guardián supremo', Nivel_max_claseo: 19, Solo_epica: true, Dote_epica_cada: 3, Dote_epica_primera: 1,
+            Nivel_max_epico: 19, Dotes_adicionales_epicas: { Dotes: [{ Id: 420 }], Tipos: [] },
+        };
+        const INFILTRADO: ClaseConProgresionEpica = {
+            Nombre: 'Infiltrado épico', Nivel_max_claseo: 19, Solo_epica: true, Dote_epica_cada: 0, Dote_epica_primera: null, Nivel_max_epico: 19,
+        };
+
+        it('tienen la progresión épica en toda su tabla: del 1 al 19, con su dote adicional épica dentro', () => {
+            expect([GUARDIAN, INFILTRADO, GUERRERO].map(esClaseSoloEpica)).toEqual([true, true, false]);
+            expect([GUARDIAN, INFILTRADO].map(tieneProgresionEpica)).toEqual([true, true]);
+            expect([GUARDIAN, INFILTRADO].map(nivelMaximoDeClase)).toEqual([19, 19]);
+            expect([GUARDIAN, GUERRERO].map(primerNivelEpicoDeClase)).toEqual([1, 21]);
+            expect(Array.from({ length: 20 }, (_, i) => i + 1).filter((n) => esNivelDeDoteEpica(GUARDIAN, n))).toEqual([1, 4, 7, 10, 13, 16, 19]);
+            expect(ofreceDoteEpica(GUARDIAN, 1)).toBeTrue();
+            expect(primeraDoteEpica(INFILTRADO)).toBeNull();
+        });
+
+        it('solo las toma un personaje que ya es épico: NEP 21 o más antes de subir', () => {
+            expect(motivoNivelDeClase(GUARDIAN, 1, 21)).toBe(MOTIVO_SOLO_EPICA);
+            expect(MOTIVO_SOLO_EPICA).toContain('NEP 21 o más antes de subir');
+            expect(motivoNivelDeClase(GUARDIAN, 1, 22)).toBeNull();
+            expect(motivoNivelDeClase(GUARDIAN, 19, 40)).toBeNull();
+            expect(motivoNivelDeClase(GUARDIAN, 20, 41)).toBe(MOTIVO_NIVEL_MAXIMO);
+        });
     });
 });

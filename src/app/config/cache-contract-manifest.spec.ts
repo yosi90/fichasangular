@@ -34,9 +34,9 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
         expect([version('familiares'), version('companeros'), version('familiares_progresion')]).toEqual([22, 22, 3]);
     });
 
-    it('lleva las versiones de clases y dotes (Capacidad de conjuros mejorada, tanda 4 de las reglas épicas), las del backend', () => {
+    it('lleva las versiones de clases y dotes (las clases de prestigio épicas, tanda 5b de las reglas épicas), las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('clases'), version('dotes')]).toEqual([43, 23]);
+        expect([version('clases'), version('dotes')]).toEqual([45, 23]);
     });
 
     it('lleva las versiones de especiales (el tipo, los niveles como de otra clase y la característica) y enemigos predilectos, las del backend', () => {

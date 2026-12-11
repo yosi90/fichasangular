@@ -1,6 +1,7 @@
 import { huecoDeLaFuente, mensajeConjurosDeDote, NuevoPersonajeService } from './nuevo-personaje.service';
 import { conElPasoDeConjurosDeDotes } from '../components/sesiones/pasos-con-selectores';
 import { MOTIVO_DOTE_EPICA } from './utils/dote-elegibilidad';
+import { MOTIVO_SOLO_EPICA } from './utils/progresion-epica';
 import { PersonajeService } from './personaje.service';
 import { normalizeClase } from './clase.service';
 import { Clase } from '../interfaces/clase';
@@ -2696,6 +2697,32 @@ describe('El personaje épico en el motor (reglas épicas, tanda 1: Guía del DM
         // Para una salvación base mínima cuenta la épica (R8); el familiar, solo la base.
         expect((svc as any).salvacionesBaseConEpicas().voluntad).toBe(3);
         expect((svc as any).resolverSalvacionesBaseClase().voluntad).toBe(2);
+    });
+
+    it('la clase de prestigio épica pide NEP 21 antes de subir, y el ataque base de un prerrequisito suma el épico (tanda 5b)', () => {
+        const svc = conSabio();
+        // Sin progresiones que valgan: todos sus niveles son épicos (la tabla es la mala y no se usa).
+        const GUARDIAN = clase({
+            Id: 31, Nombre: 'Guardián supremo', Prestigio: true, Solo_epica: true, Nivel_max_claseo: 3, Nivel_max_epico: 3,
+            Dote_epica_cada: 3, Dote_epica_primera: 1, Tipo_dado: { Id: 3, Nombre: 'd10' }, Puntos_habilidad: { Id: 2, Valor: 4 },
+            Habilidades: { Base: [], Custom: [] },
+            Desglose_niveles: [1, 2, 3].map((n) => nivel(n, { Ataque_base: '', Salvaciones: { Fortaleza: '', Reflejos: '', Voluntad: '' } })),
+        });
+        svc.setCatalogoClases([...CLASES, SABIO, GUARDIAN]);
+        expect(GUARDIAN.Solo_epica).toBeTrue();
+        // NEP 19: su primer nivel lo dejaría en 20; con NEP 20, en 21 (sin ser épico antes): no.
+        expect(svc.evaluarClaseParaSeleccion(GUARDIAN).razones).toEqual([MOTIVO_SOLO_EPICA]);
+        expect(svc.aplicarSiguienteNivelClase(SABIO).aplicado).toBeTrue();
+        expect(svc.evaluarClaseParaSeleccion(GUARDIAN).razones).toEqual([MOTIVO_SOLO_EPICA]);
+        // NEP 21 (ya épico): sí, y su nivel es épico (no suma ataque base de su tabla).
+        expect(svc.aplicarSiguienteNivelClase(SABIO).aplicado).toBeTrue();
+        expect(svc.evaluarClaseParaSeleccion(GUARDIAN).razones ?? []).not.toContain(MOTIVO_SOLO_EPICA);
+        // El ataque base de un prerrequisito: +1 del sabio y +1 del bonificador épico de ataque (SRD, «Epic Attack Bonus»).
+        expect(svc.PersonajeCreacion.Ataque_base).toBe('+1');
+        expect((svc as any).ataqueBaseParaPrerrequisitos()).toBe(2);
+        expect(svc.aplicarSiguienteNivelClase(GUARDIAN).aplicado).toBeTrue();
+        expect(svc.PersonajeCreacion.Ataque_base).toBe('+1');
+        expect(svc.PersonajeCreacion.Epico).toEqual({ nivelesEpicos: 2, bonificadorAtaque: 1, bonificadorSalvacion: 1 });
     });
 
     it('la subida conserva las marcas guardadas y marca el nivel nuevo con el NEP de después', () => {

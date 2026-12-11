@@ -502,6 +502,8 @@ export function normalizeClase(raw: any): Clase {
         Dote_epica_cada: toIntOrNull(raw?.Dote_epica_cada),
         Dote_epica_primera: toIntOrNull(raw?.Dote_epica_primera),
         Nivel_max_epico: toIntOrNull(raw?.Nivel_max_epico),
+        // Clase de prestigio épica (caché `clases` 45, tanda 5b).
+        Solo_epica: toBoolean(raw?.Solo_epica),
         Dotes_adicionales_epicas: {
             Dotes: idNombres(raw?.Dotes_adicionales_epicas?.Dotes),
             Tipos: idNombres(raw?.Dotes_adicionales_epicas?.Tipos),

@@ -520,6 +520,11 @@ export interface Clase {
     Dote_epica_primera?: number | null;
     /** El último nivel de clase con la progresión épica (40); `null` sin ella. */
     Nivel_max_epico?: number | null;
+    /**
+     * Clase de prestigio épica (reglas épicas, tanda 5b; caché `clases` 45): solo la toma un personaje que ya es épico (NEP
+     * 21 o más antes de subir) y todos sus niveles son épicos (sin ataque base ni salvaciones de su tabla).
+     */
+    Solo_epica?: boolean;
     /** La lista de su dote adicional épica, por dote o por tipo de dote; las dos vacías, ninguna dote de su lista en Rol. */
     Dotes_adicionales_epicas?: { Dotes: { Id: number; Nombre: string; }[]; Tipos: { Id: number; Nombre: string; }[]; };
     Mod_salv_conjuros: string;

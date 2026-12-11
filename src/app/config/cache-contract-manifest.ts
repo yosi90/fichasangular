@@ -134,7 +134,10 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 42 con la progresión épica (`Dote_epica_cada`, `Dote_epica_primera`, `Nivel_max_epico`, `Dotes_adicionales_epicas`)
     // y las filas de `Desglose_niveles` hasta `Nivel_max_epico`, sin ataque base ni salvaciones (tanda 3; API 1.40.0).
     // 43 con las dotes de la 23 dentro (tanda 4 de las reglas épicas; API 1.41.0).
-    { key: "clases", label: "Clases", schemaVersion: 43 },
+    // 44 con `Sube_tabla` en los `Aumentos_clase_lanzadora` de cada nivel y varios por nivel (tanda 5a; API 1.43.0).
+    // 45 con `Solo_epica` (las clases de prestigio épicas: todas sus filas de `Desglose_niveles` sin ataque base ni
+    // salvaciones; tanda 5b; API 1.44.0).
+    { key: "clases", label: "Clases", schemaVersion: 45 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).

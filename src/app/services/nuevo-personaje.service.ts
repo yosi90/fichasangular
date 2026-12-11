@@ -177,7 +177,7 @@ import {
 import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, listadoConjurosClase, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
 import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
-import { epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorClase } from './utils/niveles-epicos';
+import { bonificadorAtaqueEpico, epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorClase } from './utils/niveles-epicos';
 import { doteEnListaEpica, HuecoDote, motivoNivelDeClase, ofreceDoteEpica } from './utils/progresion-epica';
 import {
     ClaseParaPenalizacion, ClasePredilecta, clasePredilectaDeRaza, noPenalizaMulticlase, PenalizacionExperiencia, penalizacionExperiencia,
@@ -2721,7 +2721,7 @@ export class NuevoPersonajeService {
         return evaluarElegibilidadClase(clase, {
             identidad,
             caracteristicas: this.caracteristicasActuales(),
-            ataqueBase: primerEntero(this.personajeCreacion.Ataque_base) ?? 0,
+            ataqueBase: this.ataqueBaseParaPrerrequisitos(),
             alineamiento: `${this.personajeCreacion.Alineamiento ?? ''}`,
             genero: `${this.personajeCreacion.Genero ?? ''}`,
             dotes: dotesConCuentaComo([...dotesDesdeContexto, ...dotesLegacy], (id) => this.doteDelCatalogo(id)),
@@ -5386,7 +5386,7 @@ export class NuevoPersonajeService {
             deidad: this.deidadParaPrerrequisitos(),
             identidad,
             caracteristicas: this.caracteristicasActuales(),
-            ataqueBase: primerEntero(this.personajeCreacion.Ataque_base) ?? 0,
+            ataqueBase: this.ataqueBaseParaPrerrequisitos(),
             nivelesClase,
             dotes: dotesConCuentaComo([...dotes, ...legacySinContexto], (id) => this.doteDelCatalogo(id)),
             claseas,
@@ -5817,6 +5817,15 @@ export class NuevoPersonajeService {
             base.voluntad += deSusDgs.voluntad;
         });
         return base;
+    }
+
+    /**
+     * El ataque base para un prerrequisito de ataque base mínimo (de una clase o de una dote): el de sus clases más el
+     * bonificador épico de ataque (SRD 3.5 épico, «Epic Attack Bonus»: cuando una dote, una clase de prestigio u otra regla
+     * habla del ataque base, salvo para los ataques adicionales, cuenta la suma; reglas épicas, tanda 5b).
+     */
+    private ataqueBaseParaPrerrequisitos(): number {
+        return (primerEntero(this.personajeCreacion.Ataque_base) ?? 0) + (this.epicoActual()?.bonificadorAtaque ?? 0);
     }
 
     /**
@@ -13899,14 +13908,20 @@ export class NuevoPersonajeService {
             const clase = this.catalogoClases.find((c) => toInt(c?.Id) === idClase);
             return clase && nivel > 0 ? (primerEntero(this.obtenerDetalleNivelClase(clase, nivel)?.Ataque_base) ?? 0) : 0;
         };
-        const ataqueAhora = (contexto.nivelesClase ?? []).reduce((acc, c) => acc + ataqueDe(toInt(c.id), toInt(c.nivel)), 0);
-        const ataqueEntonces = Array.from(hasta.entries()).reduce((acc, [id, nivel]) => acc + ataqueDe(id, nivel), 0);
+        // Lo que sumaron al ataque base los niveles posteriores: la diferencia de su tabla, salvo los épicos, que no dan
+        // ataque base (los de una clase de prestigio épica, ninguno). Y el bonificador épico de ataque, que cuenta para el
+        // ataque base de un prerrequisito (`ataqueBaseParaPrerrequisitos`): el de entonces, con los niveles épicos de entonces.
+        const marcas = this.marcasNivelesEpicos();
+        const ataquePosteriores = posteriores.reduce((acc, n, i) => marcas[indice + 1 + i] === true ? acc
+            : acc + ataqueDe(toInt(n?.idClase), toInt(n?.nivelClase)) - ataqueDe(toInt(n?.idClase), toInt(n?.nivelClase) - 1), 0);
+        const epicoAhora = this.epicoActual()?.bonificadorAtaque ?? 0;
+        const epicoEntonces = Math.min(epicoAhora, bonificadorAtaqueEpico(marcas.slice(0, indice + 1).filter((epico) => epico).length));
         const dotes = sinLasDotesDe(contexto.dotes ?? [], elecciones, (d) => ({ id: d.id, idExtra: d.idExtra }));
         const habilidades = sinLosRangosDe(contexto.habilidades ?? [], elecciones);
         return {
             ...contexto,
             caracteristicas: caracteristicas as DoteEvaluacionContexto['caracteristicas'],
-            ataqueBase: toNumber(contexto.ataqueBase) - (ataqueAhora - ataqueEntonces),
+            ataqueBase: toNumber(contexto.ataqueBase) - ataquePosteriores - (epicoAhora - epicoEntonces),
             nivelesClase: (contexto.nivelesClase ?? [])
                 .map((c) => ({ ...c, nivel: hasta.get(toInt(c.id)) ?? 0 }))
                 .filter((c) => c.nivel > 0),

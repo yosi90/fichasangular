@@ -610,6 +610,30 @@ describe('DetallesClaseComponent', () => {
         expect(valor('Para pasar de su nivel 2')).toBe('NEP 20 o más antes de subir');
     });
 
+    it('la clase de prestigio épica: todos sus niveles en la tabla épica, sin las progresiones de su tabla y con el NEP para tomarla (tanda 5b)', () => {
+        const epico = (n: number, extra: Partial<ClaseNivelDetalle> = {}) =>
+            nivel(n, { Ataque_base: '', Salvaciones: { Fortaleza: '', Reflejos: '', Voluntad: '' }, ...extra });
+        component.clase = crearClaseMock({
+            Nivel_max_claseo: 3, Solo_epica: true, Dote_epica_cada: 3, Dote_epica_primera: 1, Nivel_max_epico: 3,
+            Dotes_adicionales_epicas: { Dotes: [{ Id: 90, Nombre: 'Fortaleza épica' }], Tipos: [] },
+            Desglose_niveles: [epico(1, {
+                Especiales: [{ Especial: { Id: 4, Nombre: 'Permitir esquiva asombrosa' }, Nivel: 1, Id_extra: null, Extra: '3/día', Opcional: 0, Id_interno: 0, Id_especial_requerido: 0, Id_dote_requerida: 0 } as any],
+            }), epico(2), epico(3)],
+        });
+        fixture.detectChanges();
+
+        expect(titulos()).not.toContain('Progresión por nivel');
+        expect(titulos()).toContain('Niveles épicos');
+        expect(celdas(0, 'thead')).toEqual([['Nivel', 'Dote adicional épica', 'Especiales']]);
+        expect(celdas(0, 'tbody').map((fila) => [fila[0], fila[2]])).toEqual([['1.º', 'Permitir esquiva asombrosa (3/día)'], ['2.º', ''], ['3.º', '']]);
+        expect(elemento().querySelectorAll('table.ficha-tabla')[0].querySelectorAll('tbody tr')[0].querySelector('mat-icon')).not.toBeNull();
+        expect(valor('Niveles')).toBe('1 a 3 todos épicos');
+        expect(valor('Niveles épicos')).toBe('Todos (1 a 3)');
+        expect(valor('Para tomarla')).toBe('NEP 21 o más antes de subir');
+        expect(valor('Ataque base')).toBeNull();
+        expect(valor('Fortaleza')).toBeNull();
+    });
+
     it('sin progresión épica no hay tabla épica; sin lista, ninguna dote en Rol todavía', () => {
         component.clase = crearClaseMock({ Nivel_max_claseo: 2, Desglose_niveles: [nivel(1), nivel(2)] });
         fixture.detectChanges();
