@@ -59,9 +59,8 @@ import { DetallesRasgoRacialComponent } from './components/detalles/detalles-ras
 import { ListadoRasgoRacialComponent } from './components/shared/listado-rasgo/listado-rasgo.component';
 import { ListadoDotesComponent } from './components/shared/listado-dotes/listado-dotes.component';
 import { DetallesDoteComponent } from './components/detalles/detalles-dote/detalles-dote.component';
-import { TextoManualComponent } from './components/shared/texto-manual/texto-manual.component';
-import { FICHA_DETALLE_COMPONENTES } from './components/detalles/ficha';
-import { CREACION_MARCO_COMPONENTES, CreacionAvanceDgComponent } from './components/nuevo-personaje/marco';
+import { CreacionAvanceDgComponent } from './components/nuevo-personaje/marco';
+import { PiezasComunesModule } from './components/piezas-comunes.module';
 import { DescripcionEquipoComponent } from './components/shared/descripcion-equipo/descripcion-equipo.component';
 import { IdeasIaComponent } from './components/shared/ideas-ia/ideas-ia.component';
 import { ModeloIaMenuComponent } from './components/shared/ideas-ia/modelo-ia-menu.component';
@@ -92,7 +91,6 @@ import { SelectorCompaneroModalComponent } from './components/nuevo-personaje/se
 import { SelectorPuntosGolpeModalComponent } from './components/nuevo-personaje/selector-puntos-golpe-modal/selector-puntos-golpe-modal.component';
 import { SelectorVisibilidadPersonajeModalComponent } from './components/nuevo-personaje/selector-visibilidad-personaje-modal/selector-visibilidad-personaje-modal.component';
 import { VentanaDetalleFlotanteComponent } from './components/nuevo-personaje/ventana-detalle-flotante/ventana-detalle-flotante.component';
-import { InformacionBasicosModalComponent } from './components/nuevo-personaje/informacion-basicos-modal/informacion-basicos-modal.component';
 import { SelectorClaseOpcionalModalComponent } from './components/nuevo-personaje/selector-clase-opcional-modal/selector-clase-opcional-modal.component';
 import { ListadoSubtiposComponent } from './components/shared/listado-subtipos/listado-subtipos.component';
 import { DetallesSubtipoComponent } from './components/detalles/detalles-subtipo/detalles-subtipo.component';
@@ -172,7 +170,6 @@ import { HelpUsageAboutComponent } from './components/base/help-usage-about/help
 import { AyudaComponent } from './components/base/ayuda/ayuda.component';
 import { DadosComponent } from './components/base/dados/dados.component';
 import { MENU_FILTROS_COMPONENTES } from './components/shared/menu-filtros/menu-filtros.component';
-import { IconoRolComponent } from './components/shared/icono-rol/icono-rol.component';
 import { BuscadorGlobalComponent } from './components/shared/buscador-global/buscador-global.component';
 import { ListadoCabeceraComponent } from './components/shared/listado-cabecera/listado-cabecera.component';
 import { ListadoEstadoComponent } from './components/shared/listado-estado/listado-estado.component';
@@ -204,7 +201,6 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         AyudaComponent,
         DadosComponent,
         ...MENU_FILTROS_COMPONENTES,
-        IconoRolComponent,
         BuscadorGlobalComponent,
         ListadoCabeceraComponent,
         ListadoEstadoComponent,
@@ -225,9 +221,6 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         ListadoRasgoRacialComponent,
         ListadoDotesComponent,
         DetallesDoteComponent,
-        TextoManualComponent,
-        ...FICHA_DETALLE_COMPONENTES,
-        ...CREACION_MARCO_COMPONENTES,
         DescripcionEquipoComponent,
         IdeasIaComponent,
         ModeloIaMenuComponent,
@@ -252,7 +245,6 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         SelectorCompaneroModalComponent,
         SelectorPuntosGolpeModalComponent,
         SelectorVisibilidadPersonajeModalComponent,
-        InformacionBasicosModalComponent,
         SelectorClaseOpcionalModalComponent,
         SelectorRazaBaseModalComponent,
         SelectorRacialesOpcionalesModalComponent,
@@ -351,6 +343,7 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         MatTooltipModule,
         MatStepperModule,
         ReactiveFormsModule,
+        PiezasComunesModule,
         // Independiente: lo usan la creación y el bloque «Avance» del detalle del monstruo, que se carga aparte.
         CreacionAvanceDgComponent,
     ],
