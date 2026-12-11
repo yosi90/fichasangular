@@ -52,6 +52,22 @@ describe('personaje-totales', () => {
         });
     });
 
+    it('suma los bonificadores épicos del borrador: el de ataque en la presa y el de salvación en las tres, como la API', () => {
+        const totales = totalesPersonaje({
+            Ataque_base: '+6/+1',
+            ModFuerza: 3,
+            ModSabiduria: 2,
+            Salvaciones: { voluntad: { modsClaseos: [{ valor: 2, origen: 'Mago nivel 1' }] } },
+            Epico: { nivelesEpicos: 2, bonificadorAtaque: 1, bonificadorSalvacion: 1 },
+        } as any);
+        expect(totales.presa?.total).toBe(10);
+        expect(totales.presa?.desglose).toContain({ tipo: 'epico', origen: 'Épico', valor: 1 });
+        expect(totales.salvaciones.voluntad.total).toBe(5);
+        expect(sumarPartes(totales.salvaciones.voluntad, 'epico')).toBe(1);
+        // Sin épico, sin parte.
+        expect(totalesPersonaje({ Ataque_base: '+6/+1', ModFuerza: 3 } as any).presa?.desglose.map((p) => p.tipo)).not.toContain('epico');
+    });
+
     it('deja la presa del borrador sin total si el ataque base no tiene número', () => {
         expect(totalesPersonaje({ Ataque_base: '' } as any).presa).toBeNull();
     });

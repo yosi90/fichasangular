@@ -161,6 +161,8 @@ function totalesDelBorrador(pj: Personaje | null | undefined): PersonajeTotales 
                 caracteristicasPerdidasDe(pj).Fuerza
                     ? parte('caracteristica', 'Destreza', pj?.ModDestreza)
                     : parte('caracteristica', 'Fuerza', pj?.ModFuerza),
+                // El bonificador épico de ataque: la presa es una tirada de ataque (Guía del DM, pág. 206), como la API.
+                ...partesVarias('epico', [{ valor: pj?.Epico?.bonificadorAtaque, origen: ORIGEN_EPICO }]),
                 // El tamaño que cuenta: el de la raza movido por sus aptitudes (`Tamano_efectivo`), como la ficha de la API.
                 ...partesVarias('tamano', [{ valor: tamano?.modificadorPresa, origen: `Tamaño (${tamano?.nombre ?? ''})` }]),
                 ...partesVarias('varios', pj?.Presa_varios),

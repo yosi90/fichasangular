@@ -220,6 +220,21 @@ describe('FichaPersonajeService', () => {
         return (await PDFDocument.load(await blob.arrayBuffer())).getForm();
     }
 
+    it('la parte «Épico» de la presa va con sus varios (la hoja no tiene otra casilla)', async () => {
+        const form = await hojaDe({
+            presa: {
+                total: 12,
+                desglose: [
+                    { tipo: 'ataqueBase', origen: 'Ataque base', valor: 6 },
+                    { tipo: 'caracteristica', origen: 'Fuerza', valor: 3 },
+                    { tipo: 'epico', origen: 'Épico', valor: 1 },
+                    { tipo: 'varios', origen: 'Agarrón mejorado', valor: 2 },
+                ],
+            },
+        });
+        expect(form.getTextField('mod_varios_presa').getText()).toBe('3');
+    });
+
     it('una habilidad custom va a sus filas propias y no pisa la fila de la base con su mismo número', async () => {
         const form = await hojaDe({
             habilidades: [

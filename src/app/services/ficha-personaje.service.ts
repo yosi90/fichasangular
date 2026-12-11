@@ -79,7 +79,8 @@ export class FichaPersonajeService {
         this.rellenarCaracteristicasPersonaje(form, pj);
         form.getTextField('mod_varios_iniciativa').setText(`${sumarPartes(totales.iniciativa, 'varios')}`);
         form.getTextField('mod_tamaño_presa').setText(`${tamano?.modificadorPresa ?? 0}`);
-        form.getTextField('mod_varios_presa').setText(`${sumarPartes(totales.presa, 'varios')}`);
+        // El bonificador épico de ataque (la parte «Épico» de la presa) va con los varios: la hoja no tiene otra casilla.
+        form.getTextField('mod_varios_presa').setText(`${sumarPartes(totales.presa, 'varios') + sumarPartes(totales.presa, 'epico')}`);
         form.getTextField('ca').setText(pj.Ca.toString());
         form.getTextField('ca_armadura').setText('0');
         form.getTextField('ca_escudo').setText('0');
