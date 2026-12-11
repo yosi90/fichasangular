@@ -8,7 +8,7 @@ import { CreacionAvanceDgComponent } from 'src/app/components/nuevo-personaje/ma
 import { ConjurosDelNivelComponent } from 'src/app/components/sesiones/conjuros-del-nivel/conjuros-del-nivel.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
-import { confirmarEmpezarDeNuevo, resolverDotesPendientes, resolverIncrementoPendiente, tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
+import { confirmarEmpezarDeNuevo, pgDeLosDgsNuevos, resolverDotesPendientes, resolverIncrementoPendiente, tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { SIN_TIRADAS, TiradaDeDgsComponent, TiradasDeDgs, tiradaElegidaDe } from 'src/app/components/sesiones/tirada-de-dgs/tirada-de-dgs.component';
@@ -22,7 +22,7 @@ import { NivelDeDragonTomado, NuevoPersonajeService } from 'src/app/services/nue
 import { RazaService } from 'src/app/services/raza.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
-import { CambioPlantilla, PgPlantilla, puntosGolpeTrasPlantilla } from 'src/app/services/utils/adquirir-plantilla';
+import { CambioPlantilla, PgPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import { esRazaMutadaAdquirible, MOMENTO_DESPUES } from 'src/app/services/utils/adquirir-raza-mutada';
 import { avisosDelAvanceDg } from 'src/app/services/utils/avance-dg';
 import { caracteristicasDelAvanceDg, FilaAvanceDg } from 'src/app/services/utils/avance-dg-comparacion';
@@ -384,19 +384,9 @@ export class AnadirDgRacialesComponent implements OnInit, OnDestroy {
     private calcularPg(): void {
         if (!this.entrada)
             return;
-        const clase = (id: number) => this.svc.carasDadoGolpeDeClase(this.svc.claseDelCatalogo(id));
-        const modCon = modConstitucionQueCuenta(this.svc.PersonajeCreacion);
-        const pg = puntosGolpeTrasPlantilla({
-            entrada: this.entrada,
-            dgsAntes: toInt(this.pj?.Nivel_personaje),
-            modConAntes: this.modConAntes,
-            modConDespues: modCon,
-            carasClaseAntes: clase,
-            carasClaseDespues: clase,
-            carasRacialAntes: this.carasRacialAntes,
-            carasRacialDespues: this.svc.carasDadoGolpeRacial(),
-            tiradasNuevas: this.tiradasElegidas,
-            modConNuevos: modCon,
+        const pg = pgDeLosDgsNuevos(this.svc, {
+            entrada: this.entrada, dgsAntes: toInt(this.pj?.Nivel_personaje), modConAntes: this.modConAntes,
+            carasRacialAntes: this.carasRacialAntes, tiradas: this.tiradasElegidas,
         });
         this.pg = { ...pg, total: Math.max(1, pg.total + this.pgPorTamano) };
     }

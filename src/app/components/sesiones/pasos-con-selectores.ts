@@ -23,7 +23,8 @@ import {
 import { EspecialClaseDetalle } from 'src/app/interfaces/especial';
 import { EspecialService } from 'src/app/services/especial.service';
 import { extrasElegiblesEspecial } from 'src/app/services/utils/aptitudes-clase';
-import { caracteristicasPerdidasDe } from 'src/app/services/utils/caracteristicas';
+import { PgPlantilla, puntosGolpeTrasPlantilla } from 'src/app/services/utils/adquirir-plantilla';
+import { caracteristicasPerdidasDe, modConstitucionQueCuenta } from 'src/app/services/utils/caracteristicas';
 import { nombreDelCompanero, tituloDeLasMejorasDelCompanero } from 'src/app/services/utils/companero-dotes';
 import { AVISO_TRUCOS_QUE_YA_NO_VALEN, tituloDeLosTrucosDelCompanero } from 'src/app/services/utils/companero-trucos';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
@@ -137,6 +138,32 @@ export async function resolverDotesPendientes(svc: NuevoPersonajeService, select
         else if (!svc.aplicarDotePendiente(pendiente.id, seleccion))
             await avisarPaso('No se pudo aplicar la dote', 'La selección ya no vale con el personaje de ahora. Elige otra.');
     }
+}
+
+/**
+ * Los PG tras sumar DG raciales sin nivel de clase (el nivel de dragón y los DG raciales de una sesión), con el motor ya
+ * pasado a su raza nueva: los de antes, con la Constitución de ahora en todos sus DG (es retroactiva) y el dado racial de
+ * ahora, y los de sus DG nuevos, cada uno con su tirada y su Constitución, al menos 1 (`puntosGolpeTrasPlantilla`).
+ * `dgsAntes`, sus DG de antes (su nivel de personaje); `modConAntes` y `carasRacialAntes`, los del motor antes de
+ * tomarlos.
+ */
+export function pgDeLosDgsNuevos(svc: NuevoPersonajeService, datos: {
+    entrada: PersonajeCreateRequestDto; dgsAntes: number; modConAntes: number; carasRacialAntes: number; tiradas: number[];
+}): PgPlantilla {
+    const clase = (id: number) => svc.carasDadoGolpeDeClase(svc.claseDelCatalogo(id));
+    const modCon = modConstitucionQueCuenta(svc.PersonajeCreacion);
+    return puntosGolpeTrasPlantilla({
+        entrada: datos.entrada,
+        dgsAntes: datos.dgsAntes,
+        modConAntes: datos.modConAntes,
+        modConDespues: modCon,
+        carasClaseAntes: clase,
+        carasClaseDespues: clase,
+        carasRacialAntes: datos.carasRacialAntes,
+        carasRacialDespues: svc.carasDadoGolpeRacial(),
+        tiradasNuevas: datos.tiradas,
+        modConNuevos: modCon,
+    });
 }
 
 /**
