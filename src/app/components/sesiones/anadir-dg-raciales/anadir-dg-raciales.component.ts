@@ -6,7 +6,7 @@ import { ComparacionAvanceDgComponent, ParAvanceDg } from 'src/app/components/de
 import { CreacionAvanceDgComponent } from 'src/app/components/nuevo-personaje/marco/creacion-avance-dg.component';
 import { ConjurosDelNivelComponent } from 'src/app/components/sesiones/conjuros-del-nivel/conjuros-del-nivel.component';
 import { DgsNuevosEnSesion, PasoDeDgsNuevos } from 'src/app/components/sesiones/dgs-nuevos-en-sesion';
-import { tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
+import { NOMBRES_DE_PASOS_DEL_MOTOR, tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { TiradaDeDgsComponent } from 'src/app/components/sesiones/tirada-de-dgs/tirada-de-dgs.component';
@@ -71,10 +71,7 @@ export class AnadirDgRacialesComponent extends DgsNuevosEnSesion<PasoDgRacial> {
 
     private peticionNueva = 0;
 
-    protected readonly nombresDePasos: Record<PasoDgRacial, string> = {
-        dgs: 'DG', incremento: 'Incremento', pg: 'Puntos de golpe', habilidades: 'Habilidades', dotes: 'Dotes', conjuros: 'Conjuros',
-        resumen: 'Resumen',
-    };
+    protected readonly nombresDePasos: Record<PasoDgRacial, string> = { ...NOMBRES_DE_PASOS_DEL_MOTOR, dgs: 'DG' };
     protected readonly noSePrepara = 'No se han podido preparar los DG raciales.';
     protected readonly noSeGuarda = 'No se han podido añadir los DG raciales.';
     protected readonly seEmpiezaDeNuevo = 'Se pierde lo que has elegido con estos DG.';

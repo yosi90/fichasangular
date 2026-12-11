@@ -95,18 +95,27 @@ export async function politicaDeCreacionDe(entrada: PersonajeCreateRequestDto, c
 /** Los pasos del motor que pueden tocarle a un cambio de la ficha en una sesión. */
 export type PasoDelMotor = 'incremento' | 'pg' | 'habilidades' | 'dotes' | 'conjuros';
 
+/** El nombre de cada paso del motor y del resumen en la fila de pasos (`app-pasos-sesion`); cada pestaña añade los suyos. */
+export const NOMBRES_DE_PASOS_DEL_MOTOR: Readonly<Record<PasoDelMotor | 'resumen', string>> = {
+    incremento: 'Incremento', pg: 'Puntos de golpe', habilidades: 'Habilidades', dotes: 'Dotes', conjuros: 'Conjuros', resumen: 'Resumen',
+};
+
+/** Los pasos que solo quien llama sabe si le tocan: el que no nombra no puede salir (ni en su tipo). */
+type QueDelMotor = { pg?: boolean; habilidades?: boolean; conjuros?: boolean; };
+
 /**
  * Los pasos del motor que le tocan, en su orden: el incremento y las dotes, si el motor los deja pendientes; los PG, los
- * rangos y los conjuros, si quien llama dice que los hay. Lo usan la subida, el nivel de dragón y los DG raciales.
+ * rangos y los conjuros, si quien llama dice que los hay. Lo usan la subida, el nivel de dragón, los DG raciales, la
+ * plantilla adquirida y la vuelta a la vida.
  */
-export function pasosDelMotor(svc: NuevoPersonajeService, que: { pg: boolean; habilidades: boolean; conjuros: boolean; }): PasoDelMotor[] {
+export function pasosDelMotor<Q extends QueDelMotor>(svc: NuevoPersonajeService, que: Q): ('incremento' | 'dotes' | (keyof Q & PasoDelMotor))[] {
     return [
         ...(svc.getAumentosCaracteristicaPendientes().length > 0 ? ['incremento' as const] : []),
         ...(que.pg ? ['pg' as const] : []),
         ...(que.habilidades ? ['habilidades' as const] : []),
         ...(svc.getDotesPendientes().some((d) => d.estado === 'pendiente') ? ['dotes' as const] : []),
         ...(que.conjuros ? ['conjuros' as const] : []),
-    ];
+    ] as ('incremento' | 'dotes' | (keyof Q & PasoDelMotor))[];
 }
 
 /**

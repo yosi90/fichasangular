@@ -10,7 +10,8 @@ import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores'
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { NivelQuePierdeComponent } from 'src/app/components/sesiones/nivel-que-pierde/nivel-que-pierde.component';
 import {
-    catalogosDelNivel, ClaseDelNivel, clasesParaElNivel, confirmarEmpezarDeNuevo, resolverDotesPendientes, resolverIncrementoPendiente, tomarNivelDeClase,
+    catalogosDelNivel, ClaseDelNivel, clasesParaElNivel, confirmarEmpezarDeNuevo, NOMBRES_DE_PASOS_DEL_MOTOR, pasosDelMotor, resolverDotesPendientes,
+    resolverIncrementoPendiente, tomarNivelDeClase,
 } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
@@ -319,12 +320,8 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
     /** El texto de cada paso del 1.er nivel nuevo en la fila de pasos (`app-pasos-sesion`), con su número. */
     readonly etiquetaPaso = (paso: PasoNivelNuevo): string => {
         const nombres: Record<PasoNivelNuevo, string> = {
+            ...NOMBRES_DE_PASOS_DEL_MOTOR,
             clase: this.claseNueva ? `Clase: ${this.claseNueva.Nombre.toLowerCase()}` : 'Clase',
-            incremento: 'Incremento',
-            habilidades: 'Habilidades',
-            dotes: 'Dotes',
-            conjuros: 'Conjuros',
-            resumen: 'Resumen',
         };
         return `${this.pasos.indexOf(paso) + 1} · ${nombres[paso]}`;
     };
@@ -986,10 +983,9 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
         this.svc.iniciarDistribucionHabilidadesPorClase(clase);
         this.pasos = [
             'clase',
-            ...(this.svc.getAumentosCaracteristicaPendientes().length > 0 ? ['incremento' as const] : []),
-            ...(this.svc.EstadoFlujo.habilidades.activa ? ['habilidades' as const] : []),
-            ...(this.svc.getDotesPendientes().some((d) => d.estado === 'pendiente') ? ['dotes' as const] : []),
-            ...(this.svc.getConjurosSesionActual().activa ? ['conjuros' as const] : []),
+            ...pasosDelMotor(this.svc, {
+                habilidades: this.svc.EstadoFlujo.habilidades.activa, conjuros: this.svc.getConjurosSesionActual().activa,
+            }),
             'resumen',
         ];
         await this.siguiente();

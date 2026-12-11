@@ -6,7 +6,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { CosteAlAdquirirComponent, faltanPo } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
-import { confirmarEmpezarDeNuevo, resolverDotesPendientes, resolverIncrementoPendiente, tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
+import {
+    confirmarEmpezarDeNuevo, NOMBRES_DE_PASOS_DEL_MOTOR, pasosDelMotor, resolverDotesPendientes, resolverIncrementoPendiente, tiradasPermitidasDe,
+} from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { SIN_TIRADAS, TiradaDeDgsComponent, TiradasDeDgs, tiradaElegidaDe } from 'src/app/components/sesiones/tirada-de-dgs/tirada-de-dgs.component';
@@ -190,12 +192,8 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     /** El texto de cada paso en la fila de pasos (`app-pasos-sesion`), con su número. */
     readonly etiquetaPaso = (paso: PasoPlantilla): string => {
         const nombres: Record<PasoPlantilla, string> = {
+            ...NOMBRES_DE_PASOS_DEL_MOTOR,
             plantilla: this.elegida ? `Plantilla: ${this.elegida.Nombre}` : 'Plantilla',
-            incremento: 'Incremento',
-            pg: 'Puntos de golpe',
-            habilidades: 'Habilidades',
-            dotes: 'Dotes',
-            resumen: 'Resumen',
         };
         return `${this.pasos.indexOf(paso) + 1} · ${nombres[paso]}`;
     };
@@ -317,10 +315,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
         this.svc.registrarDotesPendientesPorProgresion(contexto);
         this.pasos = [
             'plantilla',
-            ...(this.svc.getAumentosCaracteristicaPendientes().length > 0 ? ['incremento' as const] : []),
-            'pg',
-            ...(conRangos ? ['habilidades' as const] : []),
-            ...(this.svc.getDotesPendientes().some((d) => d.estado === 'pendiente') ? ['dotes' as const] : []),
+            ...pasosDelMotor(this.svc, { pg: true, habilidades: conRangos }),
             'resumen',
         ];
         this.calcularPg();

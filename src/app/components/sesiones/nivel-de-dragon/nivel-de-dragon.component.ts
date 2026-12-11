@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ConjurosDelNivelComponent } from 'src/app/components/sesiones/conjuros-del-nivel/conjuros-del-nivel.component';
 import { DgsNuevosEnSesion, PasoDeDgsNuevos } from 'src/app/components/sesiones/dgs-nuevos-en-sesion';
-import { tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
+import { NOMBRES_DE_PASOS_DEL_MOTOR, tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { TiradaDeDgsComponent } from 'src/app/components/sesiones/tirada-de-dgs/tirada-de-dgs.component';
@@ -51,9 +51,7 @@ export class NivelDeDragonComponent extends DgsNuevosEnSesion<PasoNivelDeDragon>
     /** Su raza a su edad y a la del paso nuevo, como las da la API. */
     private razas: { actual: Raza; nueva: Raza; } | null = null;
 
-    protected readonly nombresDePasos: Record<PasoNivelDeDragon, string> = {
-        incremento: 'Incremento', pg: 'Puntos de golpe', habilidades: 'Habilidades', dotes: 'Dotes', conjuros: 'Conjuros', resumen: 'Resumen',
-    };
+    protected readonly nombresDePasos: Record<PasoNivelDeDragon, string> = NOMBRES_DE_PASOS_DEL_MOTOR;
     protected readonly noSePrepara = 'No se ha podido preparar el nivel de dragón.';
     protected readonly noSeGuarda = 'No se ha podido subir el nivel de dragón.';
     protected readonly seEmpiezaDeNuevo = 'Se pierde lo que has elegido con este nivel.';

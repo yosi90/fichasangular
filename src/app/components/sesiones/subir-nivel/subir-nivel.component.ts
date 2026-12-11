@@ -15,7 +15,7 @@ import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { ClasesDelNivelComponent } from 'src/app/components/sesiones/clases-del-nivel/clases-del-nivel.component';
 import { ConjurosDelNivelComponent, nombreDeConjuro } from 'src/app/components/sesiones/conjuros-del-nivel/conjuros-del-nivel.component';
 import {
-    avisarPaso, catalogosDelNivel, ClaseDelNivel, clasesParaElNivel, confirmarEmpezarDeNuevo, doteElegidaEnElHueco, pasosDelMotor, resolverDotesPendientes, resolverIncrementoPendiente, resolverLoQueEligeElCompanero, tiradasPermitidasDe, tomarNivelDeClase,
+    avisarPaso, catalogosDelNivel, ClaseDelNivel, clasesParaElNivel, confirmarEmpezarDeNuevo, doteElegidaEnElHueco, NOMBRES_DE_PASOS_DEL_MOTOR, pasosDelMotor, resolverDotesPendientes, resolverIncrementoPendiente, resolverLoQueEligeElCompanero, tiradasPermitidasDe, tomarNivelDeClase,
 } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
@@ -317,16 +317,11 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     /** El texto de cada paso en la fila de pasos (`app-pasos-sesion`), con su número. */
     readonly etiquetaPaso = (paso: PasoSubida): string => {
         const nombres: Record<PasoSubida, string> = {
+            ...NOMBRES_DE_PASOS_DEL_MOTOR,
             reciclar: 'Reciclar',
             clase: this.claseElegida ? `Clase: ${this.claseElegida.Nombre.toLowerCase()}` : 'Clase',
-            incremento: 'Incremento',
-            pg: 'Puntos de golpe',
-            habilidades: 'Habilidades',
-            dotes: 'Dotes',
-            conjuros: 'Conjuros',
             intercambio: 'Cambiar un conjuro',
             companero: 'Habilidades del compañero',
-            resumen: 'Resumen',
         };
         return `${this.pasos.indexOf(paso) + 1} · ${nombres[paso]}`;
     };
