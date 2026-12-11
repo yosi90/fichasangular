@@ -4,10 +4,11 @@ import { tipoRolDeVentaja } from './iconos-rol';
  * Los catálogos que ya tienen pantalla de insertar o de modificar en la web. Lo leen el menú lateral (si una opción abre
  * algo o todavía solo cierra el menú) y las pestañas (qué formulario abren).
  *
- * Para añadir la inserción de un catálogo: su fila en `INSERCIONES_CATALOGO` y su formulario en la pestaña de inserción
- * de `tab-control.component.html`. Para añadir su modificación: su fila en `EDICIONES_CATALOGO`, su `<mat-tab>` en la
- * misma plantilla (con su formulario en modo `editar`) y, si tiene detalle, su lista en `detallesDeEdicion` de las
- * pestañas. El permiso de los dos, en `permisos-catalogo.ts`.
+ * Para añadir la inserción de un catálogo: su fila en `INSERCIONES_CATALOGO` y su formulario (independiente) en un
+ * `@defer` de `formulario-de-catalogo.component.html`, que lo carga aparte. Para añadir su modificación: su fila en
+ * `EDICIONES_CATALOGO`, su `<mat-tab>` en `tab-control.component.html` (con `<app-formulario-de-catalogo>` en modo
+ * `editar`) y, si tiene detalle, su lista en `detallesDeEdicion` de las pestañas. El permiso de los dos, en
+ * `permisos-catalogo.ts`.
  */
 
 /** Las inserciones con pantalla, por el listado con el que se abren, con el nombre de su pestaña. */

@@ -28,6 +28,28 @@
     border: 0
     color: $ficha-texto
 
+// Un aviso de una línea con su icono, bajo la cabecera del marco (permisos, «Cargando…», error global).
+@mixin aviso-de-insercion
+    display: flex
+    align-items: center
+    gap: 8px
+    margin: 0
+    padding: 10px 14px
+    border-radius: $ficha-radio
+    font-size: 14px
+
+    .mat-icon
+        flex-shrink: 0
+        width: 20px
+        height: 20px
+        font-size: 20px
+
+// «Cargando…», en neutro: el del marco y el del formulario mientras llega su código (`formulario-de-catalogo`).
+@mixin aviso-cargando
+    color: $ficha-texto-suave
+    background: con-alfa($accent, .1)
+    border: 1px solid con-alfa($accent, .35)
+
 @mixin insercion-form-base
     display: flex
     flex: 1 1 auto

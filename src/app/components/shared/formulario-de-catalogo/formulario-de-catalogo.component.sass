@@ -1,0 +1,14 @@
+@use '../../../../assets/css/preformas/inserciones' as inserciones
+
+// Sin caja propia: el formulario queda como hijo directo de la pestaña (`.insercion-dotes-shell`), como antes.
+:host
+    display: contents
+
+.formulario-cargando
+    @include inserciones.aviso-de-insercion
+    @include inserciones.aviso-cargando
+
+.formulario-error
+    margin: 0
+    padding: 10px 14px
+    font-size: 14px
