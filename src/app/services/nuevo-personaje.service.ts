@@ -72,7 +72,7 @@ import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { sinLosQueIncluyeElTipo } from './utils/subtipos-del-tipo';
 import { caDelTextoDePlantilla, desvioPorSubtipos, pierdeArmaduraNaturalPorSubtipos, pierdeFuerzaPorSubtipos } from './utils/estado-incorporal';
 import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj } from './utils/clase-elegibilidad';
-import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConCuentaComo, evaluarElegibilidadDote, nivelLanzadorMaximoDeSortilegas } from './utils/dote-elegibilidad';
+import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
 import { esDoteSuspendida } from './utils/dote-mapper';
 import { ClaseConNivel, HabilidadParaPrerrequisitos, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
@@ -179,7 +179,7 @@ import { epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorCl
 import {
     ClaseParaPenalizacion, ClasePredilecta, clasePredilectaDeRaza, noPenalizaMulticlase, PenalizacionExperiencia, penalizacionExperiencia,
 } from './utils/penalizacion-experiencia';
-import { calcularPuntosGolpe, carasDado, dadoTrasPasos, DadoDeGolpe, GrupoDadosGolpe } from './utils/puntos-golpe';
+import { calcularPuntosGolpe, carasDado, dadoTrasPasos, DadoDeGolpe, GrupoDadosGolpe, pgPorDivisoresDeDg } from './utils/puntos-golpe';
 import {
     apuntarEleccion, construirNivelesCreacion, esLaEleccion, etiquetaDelNivel, nivelDelOrden, nivelesDeClaseHasta, ORIGEN_DOTE_ADICIONAL_DE_RAZA, ORIGEN_DOTE_POR_NIVEL, ORIGEN_IDIOMAS_INICIALES,
     origenDeNivelDeClase, origenDotePorNivelDePersonaje, ponerNivelDeSustitucion, RefNivelTomado,
@@ -4751,6 +4751,17 @@ export class NuevoPersonajeService {
 
         const restringidaPorTipo = !this.cumpleRestriccionTipoDote(dote, pendiente.tipoPermitido);
         const requiereExtra = doteAdmiteExtra(dote);
+        // La dote épica, solo en un hueco de un nivel épico o con la raza que se lo salta (reglas épicas, tanda 2).
+        const motivoEpica = this.motivoDoteEpicaEnElHueco(dote, pendiente);
+        if (motivoEpica)
+            return {
+                dote,
+                restringidaPorTipo,
+                requiereExtra,
+                extrasDisponibles: [],
+                repeticionValida: true,
+                evaluacion: { estado: 'blocked_failed', razones: [motivoEpica], advertencias: [] },
+            };
         const sujeto = this.dotesDelSujetoDeLaPendiente(pendiente);
         const extrasBase = this.soloConElArmaDeSuDeidad(dote, pendiente, this.resolverExtrasDisponiblesDote(dote, sujeto));
         const extrasDisponibles = this.filtrarExtrasPorRepeticionDote(dote, extrasBase, sujeto);
@@ -5627,6 +5638,21 @@ export class NuevoPersonajeService {
     /** Los niveles épicos de una clase del personaje (0 si no tiene). */
     private nivelesEpicosDeClase(idClase: number, nep?: number): number {
         return nivelesEpicosPorClase(this.personajeCreacion?.Orden_niveles, this.marcasNivelesEpicos(nep)).get(toInt(idClase)) ?? 0;
+    }
+
+    /**
+     * Por qué una dote de un tipo `Solo_epica` no va en el hueco `pendiente`, o `null` (reglas épicas, tanda 2; la API,
+     * `400 dote_epica_sin_nivel_epico`): solo en la dote de cada tres niveles ganada con un nivel de clase épico, o en
+     * cualquier hueco del personaje (no del compañero) si su raza o su raza base se lo saltan.
+     */
+    private motivoDoteEpicaEnElHueco(dote: Dote, pendiente: DotePendienteState): string | null {
+        if (!esDoteSoloEpica(dote))
+            return null;
+        const nivel = pendiente.nivel ?? null;
+        const huecoEpico = pendiente.fuente === 'nivel' && !!nivel && this.esNivelEpico(nivel.idClase, nivel.nivelClase);
+        const razaExenta = pendiente.fuente !== 'companero'
+            && razaTomaDotesEpicasSinNivelEpico(this.personajeCreacion?.IdPasoEdad, this.razaSeleccionada, this.razaBaseSeleccionadaCompleta);
+        return motivoDoteEpicaFueraDeHueco(dote, huecoEpico, razaExenta);
     }
 
     /** Si el nivel `nivelClase` de `idClase` es épico (con el NEP de ahora). */
@@ -13535,7 +13561,8 @@ export class NuevoPersonajeService {
     pgQueDanLasDotes(dotes: ReadonlyArray<{ idDote: number; }>, dgs: number): number {
         return dotes.reduce((suma, d) => {
             const mods = this.doteDelCatalogo(toInt(d.idDote))?.Modificadores as Record<string, unknown> | undefined;
-            return suma + toInt(mods?.['Pg_a']) + toInt(mods?.['Pg_a_n']) * Math.max(0, toInt(dgs));
+            return suma + toInt(mods?.['Pg_a']) + toInt(mods?.['Pg_a_n']) * Math.max(0, toInt(dgs))
+                + pgPorDivisoresDeDg([toInt(mods?.['Pg_por_dg_divisor'])], dgs);
         }, 0);
     }
 
@@ -14399,7 +14426,7 @@ export class NuevoPersonajeService {
             plantillasDgsAdicionales: false,
             plantillasAumentoReduccionDgs: false,
             plantillasActualizacionDgsRazaClase: false,
-            dotesSumaAdicionalDgs: bonoDotes.bonoPlano !== 0 || bonoDotes.bonoPorDadoClase !== 0,
+            dotesSumaAdicionalDgs: bonoDotes.bonoPlano !== 0 || bonoDotes.bonoPorDadoClase !== 0 || bonoDotes.divisoresPorDg.length > 0,
         };
 
         let dadoRacial = this.resolverCarasDadoRacialParaVida(raza);
@@ -14465,6 +14492,7 @@ export class NuevoPersonajeService {
             modConstitucion: reglaConstitucion.modificador,
             bonoPorDg: bonoDotes.bonoPorDadoClase,
             bonoPlano: bonoDotes.bonoPlano,
+            divisoresPorDg: bonoDotes.divisoresPorDg,
             tirar: (caras) => this.randomInt(1, caras),
         });
         // Los DG raciales que cuentan los decide `calcularPuntosGolpe` (con 1 o menos, el primer nivel de clase ocupa su lugar).
@@ -14533,13 +14561,16 @@ export class NuevoPersonajeService {
      * del incarnum (Corazón de incarnum, la reserva; Cuerpo fortalecido por el incarnum, 2 por dote de incarnum), que
      * calcula el bloque `incarnum` del borrador como la API (`puntosGolpe`).
      */
-    private resolverBonosPgsDesdeDotes(): { bonoPlano: number; bonoPorDadoClase: number; } {
-        const deDotes = (this.personajeCreacion.DotesContextuales ?? []).reduce((acc, entrada) => ({
+    private resolverBonosPgsDesdeDotes(): { bonoPlano: number; bonoPorDadoClase: number; divisoresPorDg: number[]; } {
+        const dotes = this.personajeCreacion.DotesContextuales ?? [];
+        const deDotes = dotes.reduce((acc, entrada) => ({
             bonoPlano: acc.bonoPlano + toInt(entrada?.Dote?.Modificadores?.['Pg_a']),
             bonoPorDadoClase: acc.bonoPorDadoClase + toInt(entrada?.Dote?.Modificadores?.['Pg_a_n']),
         }), { bonoPlano: 0, bonoPorDadoClase: 0 });
+        // ⌊DG ÷ divisor⌋ (`Modificadores.Pg_por_dg_divisor`: Chakra del corazón abierto, 2; reglas épicas, tanda 2).
+        const divisoresPorDg = dotes.map((entrada) => toInt(entrada?.Dote?.Modificadores?.['Pg_por_dg_divisor'])).filter((d) => d >= 1);
         const incarnum = (this.getIncarnumBorrador()?.puntosGolpe ?? []).reduce((suma, parte) => suma + toInt(parte.valor), 0);
-        return { ...deDotes, bonoPlano: deDotes.bonoPlano + incarnum };
+        return { ...deDotes, bonoPlano: deDotes.bonoPlano + incarnum, divisoresPorDg };
     }
 
     private esCaracteristicaAumentoValida(value: string): value is CaracteristicaKey {

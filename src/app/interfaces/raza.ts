@@ -433,6 +433,13 @@ export interface Raza {
     /** El monstruo del que sale la raza; `null` si no sale de ninguno. */
     Monstruo?: Id_nombre | null;
     /**
+     * Las dotes épicas sin nivel épico (reglas épicas, tanda 2): desde esta categoría de edad (de `Categorias_edad`, por su
+     * `Orden`; los dragones desde «Viejo», Draconomicón, pág. 66) o siempre (los dragones épicos, MNE, pág. 184), la raza
+     * toma las dotes de un tipo `Solo_epica` en cualquier hueco de dote. `null` y `false`: no.
+     */
+    Dotes_epicas_desde_categoria?: Id_nombre | null;
+    Dotes_epicas_sin_nivel_epico?: boolean;
+    /**
      * Los DG raciales a los que puede avanzar un PNJ de esta raza (MM, págs. 290-294; fase 5, tanda 5b, API 1.33.0);
      * `null` si no avanza.
      */

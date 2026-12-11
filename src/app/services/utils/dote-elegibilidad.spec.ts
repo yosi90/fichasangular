@@ -1,7 +1,18 @@
 import { Dote } from 'src/app/interfaces/dote';
 import { buildIdentidadPrerrequisitos } from './identidad-prerrequisitos';
-import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConCuentaComo, evaluarElegibilidadDote } from './dote-elegibilidad';
+import {
+    cumpleArmasNaturalesDeLaDote,
+    DoteEvaluacionContexto,
+    dotesConCuentaComo,
+    esDoteSoloEpica,
+    evaluarElegibilidadDote,
+    MOTIVO_DOTE_EPICA,
+    motivoDoteEpicaFueraDeHueco,
+    razaTomaDotesEpicasSinNivelEpico,
+} from './dote-elegibilidad';
 import { DOTE_ATAQUE_MULTIPLE } from 'src/testing/companero-animal-api';
+import { normalizeDoteApi } from './dote-mapper';
+import { normalizarCamposCreacionRaza } from './raza-mapper';
 
 function crearDoteBase(partial?: Partial<Dote>): Dote {
     return {
@@ -956,5 +967,72 @@ describe('cumpleArmasNaturalesDeLaDote (el compañero animal y Ataque múltiple)
         const dote = { ...DOTE_ATAQUE_MULTIPLE, Prerrequisitos: { armas_naturales: [{ Cantidad: 3, Opcional: 1 }, { Cantidad: 2, Opcional: 1 }] } } as any;
         expect(cumpleArmasNaturalesDeLaDote(dote, 2)).toBeTrue();
         expect(cumpleArmasNaturalesDeLaDote(dote, 1)).toBeFalse();
+    });
+});
+
+describe('dote-elegibilidad: la dote épica como regla (reglas épicas, tanda 2)', () => {
+    const epica = { Tipos: [{ Id: 5, Nombre: 'Épica', Usado: 1, Solo_epica: true }] } as any;
+    const general = { Tipos: [{ Id: 1, Nombre: 'General', Usado: 1, Solo_epica: false }] } as any;
+    const categorias = [
+        { Categoria: { Id: 4, Nombre: 'Adulto' }, Orden: 7 },
+        { Categoria: { Id: 6, Nombre: 'Viejo' }, Orden: 9 },
+        { Categoria: { Id: 7, Nombre: 'Muy viejo' }, Orden: 10 },
+    ];
+    const dragon = (paso: number) => ({
+        Dotes_epicas_sin_nivel_epico: false,
+        Dotes_epicas_desde_categoria: { Id: 6, Nombre: 'Viejo' },
+        Categorias_edad: categorias,
+        Pasos_edad: [
+            { Id: 40, Categoria: { Id: 4, Nombre: 'Adulto' }, Orden: 7 },
+            { Id: 60, Categoria: { Id: 6, Nombre: 'Viejo' }, Orden: 9 },
+            { Id: 70, Categoria: { Id: 7, Nombre: 'Muy viejo' }, Orden: 10 },
+        ],
+        Paso_edad: null,
+        Categoria_edad: null,
+        paso,
+    } as any);
+
+    it('una dote de un tipo Solo_epica es épica; las demás, no', () => {
+        expect(esDoteSoloEpica(epica)).toBeTrue();
+        expect(esDoteSoloEpica(general)).toBeFalse();
+        expect(esDoteSoloEpica({ Tipos: [{ Id: 5, Nombre: 'Épica', Usado: 1 }] } as any)).toBeFalse();
+        expect(esDoteSoloEpica(null)).toBeFalse();
+    });
+
+    it('fuera de un hueco de nivel épico, la dote épica se bloquea con su motivo; en él o con la raza exenta, no', () => {
+        expect(motivoDoteEpicaFueraDeHueco(epica, false, false)).toBe(MOTIVO_DOTE_EPICA);
+        expect(motivoDoteEpicaFueraDeHueco(epica, true, false)).toBeNull();
+        expect(motivoDoteEpicaFueraDeHueco(epica, false, true)).toBeNull();
+        expect(motivoDoteEpicaFueraDeHueco(general, false, false)).toBeNull();
+    });
+
+    it('los dragones, desde «Viejo» (Draconomicón, pág. 66); los dragones épicos, siempre (MNE, pág. 184)', () => {
+        expect(razaTomaDotesEpicasSinNivelEpico(40, dragon(40))).toBeFalse();
+        expect(razaTomaDotesEpicasSinNivelEpico(60, dragon(60))).toBeTrue();
+        expect(razaTomaDotesEpicasSinNivelEpico(70, dragon(70))).toBeTrue();
+        expect(razaTomaDotesEpicasSinNivelEpico(null, dragon(0))).toBeFalse();
+        expect(razaTomaDotesEpicasSinNivelEpico(null, { Dotes_epicas_sin_nivel_epico: true } as any)).toBeTrue();
+        // Cuenta también su raza base (la de una raza mutada).
+        expect(razaTomaDotesEpicasSinNivelEpico(null, { Dotes_epicas_sin_nivel_epico: false } as any,
+            { Dotes_epicas_sin_nivel_epico: true } as any)).toBeTrue();
+        expect(razaTomaDotesEpicasSinNivelEpico(null, null, undefined)).toBeFalse();
+    });
+
+    it('los mapeadores leen Solo_epica de cada tipo y las dos columnas de la raza (sin ellas, falso y null)', () => {
+        expect(normalizeDoteApi({ Id: 9, Nombre: 'Fortaleza épica', Tipos: [{ Id: 5, Nombre: 'Épica', Usado: 1, Solo_epica: true }] })
+            .Tipos.map((t) => t.Solo_epica)).toEqual([true]);
+        expect(normalizeDoteApi({ Id: 9, Nombre: 'Dureza', Tipos: [{ Id: 1, Nombre: 'General', Usado: 1 }] })
+            .Tipos.map((t) => t.Solo_epica)).toEqual([false]);
+        const raza = normalizarCamposCreacionRaza({ Dotes_epicas_desde_categoria: { Id: 6, Nombre: 'Viejo' }, Dotes_epicas_sin_nivel_epico: 1 });
+        expect(raza.Dotes_epicas_desde_categoria).toEqual({ Id: 6, Nombre: 'Viejo' });
+        expect(raza.Dotes_epicas_sin_nivel_epico).toBeTrue();
+        const sin = normalizarCamposCreacionRaza({});
+        expect(sin.Dotes_epicas_desde_categoria).toBeNull();
+        expect(sin.Dotes_epicas_sin_nivel_epico).toBeFalse();
+    });
+
+    it('con la raza resuelta a su edad (Categoria_edad), vale su categoría', () => {
+        const resuelta = { ...dragon(0), Categoria_edad: { Categoria: { Id: 7, Nombre: 'Muy viejo' }, Orden: 10 } } as any;
+        expect(razaTomaDotesEpicasSinNivelEpico(null, resuelta)).toBeTrue();
     });
 });

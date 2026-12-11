@@ -111,7 +111,7 @@ describe('DoteService', () => {
         expect(dote.Id).toBe(9);
         expect(dote.Nombre).toBe('Alerta');
         expect(dote.Manual).toEqual({ Id: 1, Nombre: 'PHB', Pagina: 10 });
-        expect(dote.Tipos).toEqual([{ Id: 2, Nombre: 'General', Usado: 1 }]);
+        expect(dote.Tipos).toEqual([{ Id: 2, Nombre: 'General', Usado: 1, Solo_epica: false }]);
         expect(dote.Extras_disponibles.Armaduras).toEqual([{ Id: 3, Nombre: 'Escudo ligero', Es_escudo: true }]);
         expect(dote.Modificadores).toEqual({ iniciativa: 2 });
     });
@@ -237,7 +237,7 @@ describe('DoteService', () => {
         });
 
         expect(dote.Manual).toEqual({ Id: 0, Nombre: 'PHB p.10', Pagina: 0 });
-        expect(dote.Tipos).toEqual([{ Id: 2, Nombre: 'General', Usado: 1 }]);
+        expect(dote.Tipos).toEqual([{ Id: 2, Nombre: 'General', Usado: 1, Solo_epica: false }]);
         expect(dote.Extras_disponibles.Armaduras).toEqual([{ Id: 3, Nombre: 'Escudo ligero', Es_escudo: true }]);
         expect(dote.Extras_soportados.Extra_armadura_armaduras).toBe(1);
         expect(dote.Extras_soportados.Extra_armadura_escudos).toBe(1);

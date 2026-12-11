@@ -13,7 +13,8 @@ import { dgsRacialesQueCuentan } from 'src/app/services/utils/nivel-personaje';
  *   suma y el primer nivel de clase va al máximo.
  * - Los DG de plantilla suman a los PG como los demás, con la Constitución de su forma si es otra (Manual de monstruos 1,
  *   «Licántropo»: los DG del animal usan la Con de la forma animal; un humano de Con 11 hombre-lobo, «1d4 más 2d8+4»).
- * - Las dotes: `bonoPorDg` (+N por DG: todos los DG, también los raciales y los de plantilla) y `bonoPlano` (Dureza).
+ * - Las dotes: `bonoPorDg` (+N por DG: todos los DG, también los raciales y los de plantilla), `bonoPlano` (Dureza) y
+ *   `divisoresPorDg` (⌊DG ÷ divisor⌋ PG, una vez por dote: Chakra del corazón abierto, 2; reglas épicas, tanda 2).
  * - Sin ningún DG (un PNJ sin clases de una raza sin DG raciales, como un humano), no hay PG de DG: 0, no el mínimo de 1
  *   que da cada DG (contrato, «Sin clases» en `docs/publica/DRAGONES_FRONT.md`).
  * - Las caras de cada dado salen de su nombre en los datos («d8» → 8) y la escalera de dados para los cambios de las
@@ -52,6 +53,8 @@ export interface EntradaPuntosGolpe {
     modConstitucion: number;
     bonoPorDg: number;
     bonoPlano: number;
+    /** Los `Modificadores.Pg_por_dg_divisor` de sus dotes: cada una da ⌊DG que cuentan ÷ divisor⌋ PG. */
+    divisoresPorDg?: readonly number[];
     /** Una tirada de 1 a `caras`. */
     tirar: (caras: number) => number;
 }
@@ -89,6 +92,15 @@ export function dadoTrasPasos(caras: number, pasos: number, escalera: readonly n
     if (indice < 0 || toInt(pasos) === 0)
         return caras;
     return ordenada[Math.max(0, Math.min(ordenada.length - 1, indice + toInt(pasos)))];
+}
+
+/**
+ * Los PG que dan las dotes con `Modificadores.Pg_por_dg_divisor` con `dgs` DG: ⌊DG ÷ divisor⌋ cada una (Chakra del
+ * corazón abierto, ⌊DG ÷ 2⌋; Magic of Incarnum, pág. 213). Los divisores de menos de 1 no cuentan.
+ */
+export function pgPorDivisoresDeDg(divisores: readonly number[] | null | undefined, dgs: number): number {
+    const total = Math.max(0, toInt(dgs));
+    return (divisores ?? []).reduce((suma, divisor) => toInt(divisor) >= 1 ? suma + Math.floor(total / toInt(divisor)) : suma, 0);
 }
 
 export function calcularPuntosGolpe(entrada: EntradaPuntosGolpe): ResultadoPuntosGolpe {
@@ -130,6 +142,9 @@ export function calcularPuntosGolpe(entrada: EntradaPuntosGolpe): ResultadoPunto
 
     total += toInt(entrada.bonoPlano);
     maximo += toInt(entrada.bonoPlano);
+    const porDivisor = pgPorDivisoresDeDg(entrada.divisoresPorDg, dados.length);
+    total += porDivisor;
+    maximo += porDivisor;
     const minimo = primerDgPendiente && !entrada.dgsPlantillas.some((grupo) => toInt(grupo.cantidad) > 0) ? 0 : 1;
     return { total: Math.max(minimo, total), maximo: Math.max(minimo, maximo), tiradas, dgsRaciales, dados };
 }

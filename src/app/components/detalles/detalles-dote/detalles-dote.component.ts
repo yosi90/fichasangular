@@ -4,6 +4,7 @@ import { Dote, DoteExtrasDeTodoElCatalogo, DoteSalvacionCondicional } from 'src/
 import { DoteContexto, DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { UserService } from 'src/app/services/user.service';
+import { esDoteSoloEpica } from 'src/app/services/utils/dote-elegibilidad';
 import { doteSoportaArmaduras, doteSoportaEscudos } from 'src/app/services/utils/dote-extras-soportados';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 import {
@@ -44,7 +45,14 @@ export class DetallesDoteComponent {
         this.datosIncarnum = datosVisibles(datosIncarnumDote(this.doteData?.Incarnum));
         this.cuentaComo = (this.doteData?.Cuenta_como ?? []).filter((dote) => dote.Id > 0 && `${dote.Nombre ?? ''}`.trim().length > 0);
         this.salvacionesCondicionales = this.doteData?.Salvaciones_condicionales ?? [];
+        this.soloEpica = esDoteSoloEpica(this.doteData);
+        this.pgPorDgDivisor = Math.max(0, Math.trunc(Number(this.doteData?.Modificadores?.['Pg_por_dg_divisor'] ?? 0)) || 0);
     }
+
+    /** De un tipo `Solo_epica` (la «Épica»): solo va en un hueco de dote ganado con un nivel épico (reglas épicas, tanda 2). */
+    soloEpica = false;
+    /** `Modificadores.Pg_por_dg_divisor`: da 1 PG por cada tantos DG (Chakra del corazón abierto, 2). */
+    pgPorDgDivisor = 0;
 
     /** Los bonificadores a una salvación que solo cuentan en un caso, con su condición (no se suman al total). */
     salvacionesCondicionales: DoteSalvacionCondicional[] = [];
@@ -120,7 +128,7 @@ export class DetallesDoteComponent {
         if (!this.doteData?.Modificadores)
             return [];
         return Object.entries(this.doteData.Modificadores)
-            .filter(([, value]) => value !== 0)
+            .filter(([clave, value]) => value !== 0 && clave !== 'Pg_por_dg_divisor')
             .map(([clave, valor]) => ({ clave, valor }));
     }
 

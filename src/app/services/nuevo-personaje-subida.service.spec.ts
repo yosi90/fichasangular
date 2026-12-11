@@ -1,4 +1,5 @@
 import { NuevoPersonajeService } from './nuevo-personaje.service';
+import { MOTIVO_DOTE_EPICA } from './utils/dote-elegibilidad';
 import { PersonajeService } from './personaje.service';
 import { normalizeClase } from './clase.service';
 import { Clase } from '../interfaces/clase';
@@ -2709,5 +2710,28 @@ describe('El personaje épico en el motor (reglas épicas, tanda 1: Guía del DM
         expect(subida.PersonajeCreacion.Epico).toEqual({ nivelesEpicos: 1, bonificadorAtaque: 1, bonificadorSalvacion: 0 });
         // El alta y la subida no mandan la marca: la pone la API.
         expect(Object.keys((subida.getNivelesParaGuardar(null, null) ?? [])[0] ?? {})).not.toContain('epico');
+    });
+
+    it('la dote épica solo va en el hueco de un nivel épico, o en cualquiera si la raza se lo salta (tanda 2; GDM, pág. 209)', () => {
+        const svc = conSabio();
+        [1, 2, 3].forEach(() => expect(svc.aplicarSiguienteNivelClase(SABIO).aplicado).toBeTrue());
+        const epica = { ...dote(90, 'Fortaleza épica'), Tipos: [{ Id: 5, Nombre: 'Épica', Usado: 1, Solo_epica: true }] };
+        const hueco = (nivelClase: number, fuente = 'nivel'): any => ({
+            id: 1, fuente, origen: 'Nivel', tipoPermitido: null, estado: 'pendiente', nivel: { idClase: 30, nivelClase },
+        });
+        const candidato = (pendiente: any) => (svc as any).crearCandidatoDote(epica, pendiente);
+
+        // El primer nivel de Sabio (NEP 20) no es épico; el tercero (NEP 22), sí.
+        expect(candidato(hueco(1)).evaluacion).toEqual({ estado: 'blocked_failed', razones: [MOTIVO_DOTE_EPICA], advertencias: [] });
+        expect(candidato(hueco(3)).evaluacion.razones).not.toContain(MOTIVO_DOTE_EPICA);
+        // Una dote adicional de clase en un nivel épico es de la tanda 3: de momento, no.
+        expect(candidato(hueco(3, 'adicional')).evaluacion.razones).toContain(MOTIVO_DOTE_EPICA);
+        // Una dote que no es épica no lo mira.
+        expect((svc as any).crearCandidatoDote(dote(91, 'Dureza'), hueco(1)).evaluacion.razones).not.toContain(MOTIVO_DOTE_EPICA);
+
+        // Un dragón épico (MNE, pág. 184) la toma en cualquier hueco suyo, no en el de su compañero.
+        (svc as any).razaSeleccionada = { ...(svc as any).razaSeleccionada, Dotes_epicas_sin_nivel_epico: true };
+        expect(candidato(hueco(1)).evaluacion.razones).not.toContain(MOTIVO_DOTE_EPICA);
+        expect(candidato(hueco(1, 'companero')).evaluacion.razones).toContain(MOTIVO_DOTE_EPICA);
     });
 });

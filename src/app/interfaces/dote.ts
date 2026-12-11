@@ -7,6 +7,11 @@ export interface DoteTipo {
     Id: number;
     Nombre: string;
     Usado: number;
+    /**
+     * Sus dotes solo van en un hueco de dote ganado con un nivel épico (la «Épica»; Guía del DM, pág. 209), salvo en una
+     * raza que se lo salta (reglas épicas, tanda 2; `services/utils/dotes-epicas.ts`).
+     */
+    Solo_epica?: boolean;
 }
 
 export interface DoteExtraItem {
@@ -79,6 +84,10 @@ export interface DoteCompetenciasOtorgadas {
     Grupos_arma: { Id: number; Nombre: string; }[];
 }
 
+/**
+ * Lo que suma la dote, por clave (`Pg_a_n`, `Pg_a`, `Fuerza`…). `Pg_por_dg_divisor` (reglas épicas, tanda 2): da
+ * ⌊DG ÷ esto⌋ PG (Chakra del corazón abierto, 2); 0 si no.
+ */
 export interface DoteModificadores {
     [key: string]: number;
 }

@@ -1,4 +1,5 @@
 import { Dote } from 'src/app/interfaces/dote';
+import { Raza } from 'src/app/interfaces/raza';
 import { valorCaracteristicaPorId } from './caracteristicas';
 import {
     ClaveEntidadPrerrequisito,
@@ -900,4 +901,58 @@ export function evaluarElegibilidadDote(input: DoteEvaluacionInput): DoteEvaluac
         razones: [],
         advertencias,
     };
+}
+
+// --- La dote épica como regla (reglas épicas, tanda 2; la API, `utils/dotes_epicas.py`) ------------------------------
+
+/** Por qué no se elige una dote de un tipo `Solo_epica` en un hueco que no es de un nivel épico. */
+export const MOTIVO_DOTE_EPICA = 'Dote épica: solo en un hueco de dote ganado con un nivel épico (Guía del DM, pág. 209)';
+
+/** Si la dote es de un tipo `Solo_epica` (la «Épica»): solo va en un hueco de dote ganado con un nivel épico. */
+export function esDoteSoloEpica(dote: Pick<Dote, 'Tipos'> | null | undefined): boolean {
+    return (dote?.Tipos ?? []).some((tipo) => tipo?.Solo_epica === true);
+}
+
+type RazaDotesEpicas = Pick<Raza, 'Dotes_epicas_sin_nivel_epico' | 'Dotes_epicas_desde_categoria' | 'Categorias_edad'
+    | 'Pasos_edad' | 'Paso_edad' | 'Categoria_edad'>;
+
+/** El orden de la categoría de edad del personaje en su raza (la de la raza resuelta a su edad o la de su paso). */
+function ordenDeSuCategoria(raza: RazaDotesEpicas, idPasoEdad: number | null | undefined): number | null {
+    const categorias = raza.Categorias_edad ?? [];
+    const ordenDe = (idCategoria: number) => categorias.find((c) => toInt(c?.Categoria?.Id) === idCategoria)?.Orden;
+    const paso = raza.Paso_edad ?? (raza.Pasos_edad ?? []).find((p) => toInt(p?.Id) === toInt(idPasoEdad)) ?? null;
+    const idCategoria = toInt(raza.Categoria_edad?.Categoria?.Id ?? paso?.Categoria?.Id);
+    const orden = (idCategoria > 0 ? ordenDe(idCategoria) : undefined) ?? raza.Categoria_edad?.Orden ?? paso?.Orden;
+    return orden === undefined || orden === null ? null : toInt(orden);
+}
+
+/**
+ * Si su raza (o su raza base) le deja tomar las dotes épicas en cualquier hueco de dote: siempre
+ * (`Dotes_epicas_sin_nivel_epico`: los dragones de fuerza y prismático, MNE, pág. 184) o desde una categoría de edad que
+ * ya alcanza (`Dotes_epicas_desde_categoria`: los dragones desde «Viejo», Draconomicón, pág. 66).
+ */
+export function razaTomaDotesEpicasSinNivelEpico(idPasoEdad: number | null | undefined,
+    ...razas: Array<RazaDotesEpicas | null | undefined>): boolean {
+    return razas.some((raza) => {
+        if (!raza)
+            return false;
+        if (raza.Dotes_epicas_sin_nivel_epico === true)
+            return true;
+        const desde = toInt(raza.Dotes_epicas_desde_categoria?.Id);
+        if (desde <= 0)
+            return false;
+        const ordenDesde = (raza.Categorias_edad ?? []).find((c) => toInt(c?.Categoria?.Id) === desde)?.Orden;
+        const actual = ordenDeSuCategoria(raza, idPasoEdad);
+        return ordenDesde !== undefined && ordenDesde !== null && actual !== null && actual >= toInt(ordenDesde);
+    });
+}
+
+/**
+ * Por qué la dote no se puede elegir en ese hueco (`MOTIVO_DOTE_EPICA`), o `null`: una dote de un tipo `Solo_epica` solo
+ * en un hueco de un nivel épico (`huecoEpico`: la dote de cada tres niveles que se gana con un nivel de clase épico) o
+ * con la raza que se lo salta (`razaExenta`). Las dotes adicionales épicas de las clases son de la tanda 3.
+ */
+export function motivoDoteEpicaFueraDeHueco(dote: Pick<Dote, 'Tipos'> | null | undefined, huecoEpico: boolean,
+    razaExenta: boolean): string | null {
+    return esDoteSoloEpica(dote) && !huecoEpico && !razaExenta ? MOTIVO_DOTE_EPICA : null;
 }

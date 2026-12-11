@@ -61,6 +61,7 @@ function normalizeTiposApi(raw: any): DoteTipo[] {
             Id: toNumber(item?.Id, 0),
             Nombre: toText(item?.Nombre, ""),
             Usado: toNumber(item?.Usado, 0),
+            Solo_epica: toBoolean(item?.Solo_epica),
         }))
         .filter(item => item.Id > 0 || item.Nombre.trim().length > 0);
 }
@@ -71,6 +72,7 @@ function normalizeTiposLegacy(raw: any): DoteTipo[] {
             Id: toNumber(item?.Id, 0),
             Nombre: toText(item?.Nombre, ""),
             Usado: toNumber(item?.Usado, 0),
+            Solo_epica: toBoolean(item?.Solo_epica),
         }))
         .filter(item => item.Id > 0 || item.Nombre.trim().length > 0);
 }

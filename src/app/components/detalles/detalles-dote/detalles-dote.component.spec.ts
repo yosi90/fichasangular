@@ -212,6 +212,21 @@ describe('DetallesDoteComponent', () => {
         expect(texto()).toContain('Una vez');
     });
 
+    it('una dote épica dice que es solo para personajes épicos, y el divisor de PG va en sus modificadores', () => {
+        component.dote = ataquePoderoso({
+            Tipos: [{ Id: 5, Nombre: 'Épica', Usado: 1, Solo_epica: true }],
+            Modificadores: { Pg_por_dg_divisor: 2 },
+        });
+        fixture.detectChanges();
+        expect(lateral('En resumen')?.textContent).toContain('Solo para personajes épicos.');
+        expect(lateral('Modificadores')?.textContent).toContain('PG +1 por cada 2 DG');
+        expect(lateral('Modificadores')?.textContent).not.toContain('Pg_por_dg_divisor');
+
+        component.dote = ataquePoderoso();
+        fixture.detectChanges();
+        expect(texto()).not.toContain('Solo para personajes épicos');
+    });
+
     it('una descripción larga va como sección y no en la cabecera', () => {
         component.dote = ataquePoderoso({ Descripcion: 'Primer párrafo.\n\nSegundo párrafo.' });
         fixture.detectChanges();

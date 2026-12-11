@@ -1,4 +1,4 @@
-import { calcularPuntosGolpe, EntradaPuntosGolpe } from './puntos-golpe';
+import { calcularPuntosGolpe, EntradaPuntosGolpe, pgPorDivisoresDeDg } from './puntos-golpe';
 import { dgRacialSustituible, dgsRacialesQueCuentan } from './nivel-personaje';
 
 describe('puntos-golpe', () => {
@@ -121,6 +121,31 @@ describe('puntos-golpe', () => {
             { origen: 'clase', idClase: 8, caras: 6, resultado: 5, maximizado: false },
             { origen: 'plantilla', caras: 8, resultado: 2, maximizado: false },
         ]);
+    });
+
+    it('Chakra del corazón abierto: ⌊DG ÷ 2⌋ PG una vez, con todos los DG que cuentan (Magic of Incarnum, pág. 213)', () => {
+        const resultado = calcularPuntosGolpe(entrada({
+            nivelesClase: [{ cantidad: 5, caras: 10 }],
+            dgsPlantillas: [{ cantidad: 2, caras: 8 }],
+            divisoresPorDg: [2],
+            tirar: () => 1,
+        }));
+        const sin = calcularPuntosGolpe(entrada({
+            nivelesClase: [{ cantidad: 5, caras: 10 }],
+            dgsPlantillas: [{ cantidad: 2, caras: 8 }],
+            tirar: () => 1,
+        }));
+
+        expect(resultado.total - sin.total).toBe(3);
+        expect(resultado.maximo - sin.maximo).toBe(3);
+    });
+
+    it('pgPorDivisoresDeDg: redondea hacia abajo, suma cada dote y no cuenta los divisores de menos de 1', () => {
+        expect(pgPorDivisoresDeDg([2], 21)).toBe(10);
+        expect(pgPorDivisoresDeDg([2, 3], 12)).toBe(6 + 4);
+        expect(pgPorDivisoresDeDg([0, -1], 10)).toBe(0);
+        expect(pgPorDivisoresDeDg(undefined, 10)).toBe(0);
+        expect(pgPorDivisoresDeDg([2], -4)).toBe(0);
     });
 
     it('dgsRacialesQueCuentan: 1 o menos con nivel de clase, ninguno; sin clase o con 2 o más, los de la raza', () => {
