@@ -68,9 +68,12 @@ export function totalVacio(): PersonajeTotalDto {
     return { total: 0, desglose: [] };
 }
 
-/** Lo que suman las partes de un `tipo` (la de clase, la de varios…), para enseñarlas por separado. */
-export function sumarPartes(total: PersonajeTotalDto | null | undefined, tipo: PersonajeTipoParteDto): number {
-    return partesDe(total, tipo).reduce((acc, parte) => acc + toNumber(parte?.valor), 0);
+/**
+ * Lo que suman las partes de un `tipo` (la de clase, la de varios…), para enseñarlas por separado; con varios, las de
+ * todos (la hoja en PDF, que junta la parte «Épico» con la de clase o con la de varios).
+ */
+export function sumarPartes(total: PersonajeTotalDto | null | undefined, ...tipos: PersonajeTipoParteDto[]): number {
+    return tipos.reduce((suma, tipo) => suma + partesDe(total, tipo).reduce((acc, parte) => acc + toNumber(parte?.valor), 0), 0);
 }
 
 /** Los orígenes conocidos de las partes de un `tipo` («Clérigo nivel 5», «Gran fortaleza»…). */

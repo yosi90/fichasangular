@@ -80,7 +80,7 @@ export class FichaPersonajeService {
         form.getTextField('mod_varios_iniciativa').setText(`${sumarPartes(totales.iniciativa, 'varios')}`);
         form.getTextField('mod_tamaño_presa').setText(`${tamano?.modificadorPresa ?? 0}`);
         // El bonificador épico de ataque (la parte «Épico» de la presa) va con los varios: la hoja no tiene otra casilla.
-        form.getTextField('mod_varios_presa').setText(`${sumarPartes(totales.presa, 'varios') + sumarPartes(totales.presa, 'epico')}`);
+        form.getTextField('mod_varios_presa').setText(`${sumarPartes(totales.presa, 'varios', 'epico')}`);
         form.getTextField('ca').setText(pj.Ca.toString());
         form.getTextField('ca_armadura').setText('0');
         form.getTextField('ca_escudo').setText('0');
@@ -93,13 +93,13 @@ export class FichaPersonajeService {
         form.getTextField('ca_desprevenido').setText(`${desprevenido}`);
         form.getTextField('pg').setText(pj.Vida.toString());
         // La salvación base de la hoja, con el bonificador épico de salvación (Guía del DM, pág. 206: ocupa su lugar).
-        form.getTextField('fort_clase').setText(`${sumarPartes(totales.salvaciones.fortaleza, 'clase') + sumarPartes(totales.salvaciones.fortaleza, 'epico')}`);
+        form.getTextField('fort_clase').setText(`${sumarPartes(totales.salvaciones.fortaleza, 'clase', 'epico')}`);
         form.getTextField('mod_magico_fortaleza').setText('0');
         form.getTextField('mod_varios_fortaleza').setText(`${sumarPartes(totales.salvaciones.fortaleza, 'varios')}`);
-        form.getTextField('ref_clase').setText(`${sumarPartes(totales.salvaciones.reflejos, 'clase') + sumarPartes(totales.salvaciones.reflejos, 'epico')}`);
+        form.getTextField('ref_clase').setText(`${sumarPartes(totales.salvaciones.reflejos, 'clase', 'epico')}`);
         form.getTextField('mod_magico_reflejos').setText('0');
         form.getTextField('mod_varios_reflejos').setText(`${sumarPartes(totales.salvaciones.reflejos, 'varios')}`);
-        form.getTextField('vol_clase').setText(`${sumarPartes(totales.salvaciones.voluntad, 'clase') + sumarPartes(totales.salvaciones.voluntad, 'epico')}`);
+        form.getTextField('vol_clase').setText(`${sumarPartes(totales.salvaciones.voluntad, 'clase', 'epico')}`);
         form.getTextField('mod_magico_voluntad').setText('0');
         form.getTextField('mod_varios_voluntad').setText(`${sumarPartes(totales.salvaciones.voluntad, 'varios')}`);
         var notas = `Personalidad:\r\n${pj.Personalidad}\r\n\r\nContexto:\r\n${pj.Contexto}`;
