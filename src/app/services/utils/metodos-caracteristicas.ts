@@ -24,14 +24,19 @@ export const METODOS_CARACTERISTICAS: readonly MetodoCaracteristicasInfo[] = [
     { clave: 'estandar', nombre: 'Puntuaciones estándar', puntuaciones: [11, 11, 11, 10, 10, 10], fuente: 'Manual de monstruos, pág. 290' },
 ];
 
+/** La fila de un método (`METODOS_CARACTERISTICAS`); `null` sin dato o si no es ninguno. */
+export function infoDelMetodo(valor: unknown): MetodoCaracteristicasInfo | null {
+    return METODOS_CARACTERISTICAS.find((m) => m.clave === valor) ?? null;
+}
+
 /** El método tal como llega (un borrador antiguo no lo tiene): sin dato o desconocido, las tiradas. */
 export function leerMetodoCaracteristicas(valor: unknown): MetodoCaracteristicas {
-    return METODOS_CARACTERISTICAS.find((m) => m.clave === valor)?.clave ?? 'tiradas';
+    return infoDelMetodo(valor)?.clave ?? 'tiradas';
 }
 
 /** Las puntuaciones fijas del método; `null` si son tiradas. */
 export function puntuacionesDelMetodo(metodo: MetodoCaracteristicas | null | undefined): number[] | null {
-    const puntuaciones = METODOS_CARACTERISTICAS.find((m) => m.clave === metodo)?.puntuaciones;
+    const puntuaciones = infoDelMetodo(metodo)?.puntuaciones;
     return puntuaciones ? puntuaciones.slice() : null;
 }
 

@@ -1,4 +1,4 @@
-import { METODOS_CARACTERISTICAS, esMetodoFijo, leerMetodoCaracteristicas, puntuacionesDelMetodo } from './metodos-caracteristicas';
+import { METODOS_CARACTERISTICAS, esMetodoFijo, infoDelMetodo, leerMetodoCaracteristicas, puntuacionesDelMetodo } from './metodos-caracteristicas';
 
 describe('metodos-caracteristicas', () => {
     it('las puntuaciones estándar son las de los bloques del libro (Manual de monstruos, pág. 290)', () => {
@@ -12,5 +12,11 @@ describe('metodos-caracteristicas', () => {
         expect(leerMetodoCaracteristicas(undefined)).toBe('tiradas');
         expect(leerMetodoCaracteristicas('otro')).toBe('tiradas');
         expect(esMetodoFijo('tiradas')).toBeFalse();
+    });
+
+    it('la fila de un método, con su nombre; sin dato o desconocido, ninguna', () => {
+        expect(infoDelMetodo('elite')?.nombre).toBe('Puntuaciones de élite');
+        expect(infoDelMetodo(null)).toBeNull();
+        expect(infoDelMetodo('otro')).toBeNull();
     });
 });
