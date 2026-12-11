@@ -610,7 +610,7 @@ describe('DetallesClaseComponent', () => {
         expect(valor('Para pasar de su nivel 2')).toBe('NEP 20 o más antes de subir');
     });
 
-    it('sin progresión épica no hay tabla épica; sin lista, cualquier dote épica', () => {
+    it('sin progresión épica no hay tabla épica; sin lista, ninguna dote en Rol todavía', () => {
         component.clase = crearClaseMock({ Nivel_max_claseo: 2, Desglose_niveles: [nivel(1), nivel(2)] });
         fixture.detectChanges();
         expect(titulos()).not.toContain('Niveles épicos');
@@ -623,7 +623,7 @@ describe('DetallesClaseComponent', () => {
             Desglose_niveles: [nivel(1), nivel(2), nivel(3, { Ataque_base: '' })],
         });
         fixture.detectChanges();
-        expect(limpio(lateral('Progresión épica'))).toContain('Cualquier dote épica');
+        expect(limpio(lateral('Progresión épica'))).toContain('Ninguna en Rol todavía');
     });
 
     it('el extra de una dote del nivel: «a elegir» solo con la marca de la API, el arma de la deidad y nada sin extra', () => {

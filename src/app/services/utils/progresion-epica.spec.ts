@@ -1,6 +1,6 @@
 import {
     ClaseConProgresionEpica, doteEnListaEpica, esNivelDeDoteEpica, MOTIVO_NIVEL_MAXIMO, motivoNivelDeClase, nivelMaximoDeClase,
-    primeraDoteEpica, textoCadenciaDoteEpica, tieneListaDeDoteEpica, tieneProgresionEpica,
+    ofreceDoteEpica, primeraDoteEpica, textoCadenciaDoteEpica, tieneListaDeDoteEpica, tieneProgresionEpica,
 } from './progresion-epica';
 
 describe('La progresión épica de las clases (reglas épicas, tanda 3; la API, utils/progresion_epica.py)', () => {
@@ -27,9 +27,11 @@ describe('La progresión épica de las clases (reglas épicas, tanda 3; la API, 
         expect(textoCadenciaDoteEpica(INDOMITO)).toBeNull();
     });
 
-    it('su lista: por dote o por uno de sus tipos; sin lista, ninguna (vale cualquier dote épica)', () => {
+    it('su lista: por dote o por uno de sus tipos; sin ninguna dote en Rol, el hueco no se ofrece (C1 de la revisión de la 5a)', () => {
         expect(tieneListaDeDoteEpica(GUERRERO)).toBeTrue();
         expect(tieneListaDeDoteEpica(GUERRERO_PSIQUICO)).toBeFalse();
+        expect([ofreceDoteEpica(GUERRERO, 22), ofreceDoteEpica(GUERRERO, 23), ofreceDoteEpica(GUERRERO_PSIQUICO, 21)])
+            .toEqual([true, false, false]);
         expect(doteEnListaEpica(GUERRERO, { Id: 90, Tipos: [] })).toBeTrue();
         expect(doteEnListaEpica(GUERRERO, { Id: 91, Tipos: [{ Id: 1 }, { Id: 6 }] })).toBeTrue();
         expect(doteEnListaEpica(GUERRERO, { Id: 91, Tipos: [{ Id: 1 }] })).toBeFalse();

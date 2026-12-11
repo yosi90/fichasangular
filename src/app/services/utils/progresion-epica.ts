@@ -11,7 +11,8 @@ import { NIVEL_EPICO } from 'src/app/services/utils/niveles-epicos';
  *   (R7); las de menos de 10 niveles y las de otros libros sin progresión publicada no la tienen en sus datos (P5).
  * - Gana una **dote adicional épica** en `Dote_epica_primera` y cada `Dote_epica_cada` niveles de clase desde ahí (con 0,
  *   ninguna: el indómito). Va en su propio hueco (`hueco: 'epica'`) y sale de su lista (`Dotes_adicionales_epicas`: unas
- *   dotes o unos tipos); sin lista, cualquier dote épica (R14).
+ *   dotes o unos tipos; el tipo «Épica», cualquier dote épica: R14). Sin lista, ninguna dote de su lista está aún en Rol:
+ *   su hueco no ofrece nada y se omite (el arquero arcano; revisión del máster de la tanda 5a, C1).
  * - Las filas de la tabla por encima de `Nivel_max_claseo` no dan ataque base ni salvaciones (vacías en el catálogo).
  */
 
@@ -61,10 +62,18 @@ export function esNivelDeDoteEpica(clase: ClaseConProgresionEpica | null | undef
     return (nivel - primera) % toInt(clase?.Dote_epica_cada) === 0;
 }
 
-/** Si la clase tiene una lista para su dote adicional épica (si no, vale cualquier dote épica). */
+/** Si la clase tiene alguna dote en la lista de su dote adicional épica (sin ninguna, ninguna de su lista está aún en Rol). */
 export function tieneListaDeDoteEpica(clase: ClaseConProgresionEpica | null | undefined): boolean {
     const lista = clase?.Dotes_adicionales_epicas;
     return (lista?.Dotes ?? []).length > 0 || (lista?.Tipos ?? []).length > 0;
+}
+
+/**
+ * Si el nivel `nivel` de la clase ofrece su dote adicional épica: es nivel de dote épica y su lista tiene alguna dote en
+ * Rol (si no, el hueco se omite; revisión del máster de la tanda 5a, C1).
+ */
+export function ofreceDoteEpica(clase: ClaseConProgresionEpica | null | undefined, nivel: number): boolean {
+    return esNivelDeDoteEpica(clase, nivel) && tieneListaDeDoteEpica(clase);
 }
 
 /** Si la dote está en la lista de la dote adicional épica de la clase: por ella misma o por uno de sus tipos. */

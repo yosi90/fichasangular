@@ -520,7 +520,7 @@ export interface Clase {
     Dote_epica_primera?: number | null;
     /** El último nivel de clase con la progresión épica (40); `null` sin ella. */
     Nivel_max_epico?: number | null;
-    /** La lista de su dote adicional épica, por dote o por tipo de dote; las dos vacías, cualquier dote épica. */
+    /** La lista de su dote adicional épica, por dote o por tipo de dote; las dos vacías, ninguna dote de su lista en Rol. */
     Dotes_adicionales_epicas?: { Dotes: { Id: number; Nombre: string; }[]; Tipos: { Id: number; Nombre: string; }[]; };
     Mod_salv_conjuros: string;
     Conjuros: ClaseConjurosConfig;

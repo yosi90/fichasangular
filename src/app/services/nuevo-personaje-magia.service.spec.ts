@@ -1075,6 +1075,30 @@ describe('La velocidad y la CA de las aptitudes: el tipo de bonificador y los ni
         expect(conMonje.PersonajeCreacion.Correr_aptitudes).toBe(20);
     });
 
+    it('de las filas de una aptitud cuenta la más alta: la CA de esquiva y la reducción del daño del enano defensor', () => {
+        // Revisión del máster de la tanda 5a de las reglas épicas, H2: la cifra de cada fila es el total a ese nivel.
+        const ESQUIVA = { Id: 8, Nombre: 'Esquiva', Apila: true };
+        const ca = {
+            ...movimiento(2394, 'Bonificador en la CA (prueba)', ESQUIVA),
+            Extras_soportados: { Extra_no_aplica: false, Extra_da_ca: true, Extra_da_armnat: false, Extra_da_rd: false, Extra_da_vel: false },
+        };
+        const rd = {
+            ...movimiento(12, 'Reducción de daño (prueba)', null),
+            Extras_soportados: { Extra_no_aplica: false, Extra_da_ca: false, Extra_da_armnat: false, Extra_da_rd: true, Extra_da_vel: false },
+        };
+        const enano = conTabla(9400, 'Enano de prueba', [[1, ca, '+1'], [4, ca, '+2'], [6, rd, '3/-'], [7, ca, '+3'], [10, ca, '+4'],
+            [10, rd, '6/-']], 10);
+        const service = crearServicio({});
+        service.setCatalogoClases([enano]);
+        const cifras: number[] = [];
+        for (let i = 0; i < 10; i++) {
+            subir(service, enano, 1);
+            cifras.push((service as any).caDeAptitudes());
+        }
+        expect(cifras).toEqual([1, 1, 1, 2, 2, 2, 3, 3, 3, 4]);
+        expect((service as any).reduccionesDanoDeAptitudes()).toEqual([{ Modificador: '6/-', Origen: 'Reducción de daño (prueba)' }]);
+    });
+
     it('sin Aun_sin_niveles, solo con niveles de la clase de la tabla (el monje tatuado)', () => {
         const tatuado = {
             ...movimiento(9296, 'Aptitudes de monje (Tatuado de prueba)', null),

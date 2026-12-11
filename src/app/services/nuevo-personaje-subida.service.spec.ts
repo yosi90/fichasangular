@@ -2807,14 +2807,23 @@ describe('La progresión épica de las clases en el motor (reglas épicas, tanda
             .toEqual(jasmine.objectContaining({ hueco: 'epica', origen: 'Dote adicional épica: Campeón nivel 4' }));
     });
 
-    it('sin lista, cualquier dote épica; y el hueco de cada fuente', () => {
+    it('sin ninguna dote de su lista en Rol, el hueco no se ofrece; con el tipo «Épica», cualquier dote épica; y el hueco de cada fuente', () => {
         const svc = motor(SEMIDIOS);
-        svc.setCatalogoClases([...CLASES, { ...CAMPEON, Dotes_adicionales_epicas: { Dotes: [], Tipos: [] } }]);
-        for (let n = 1; n <= 4; n++)
-            svc.aplicarSiguienteNivelClase((svc as any).catalogoClases.find((c: Clase) => c.Id === 31));
-        const [pendiente] = svc.registrarDoteAdicionalEpica('Campeón nivel 4');
+        const subir = (lista: any) => {
+            svc.setCatalogoClases([...CLASES, { ...CAMPEON, Dotes_adicionales_epicas: lista }]);
+            const campeon = (svc as any).catalogoClases.find((c: Clase) => c.Id === 31);
+            while ((svc.PersonajeCreacion.Orden_niveles ?? []).filter((n) => n.idClase === 31).length < 4)
+                svc.aplicarSiguienteNivelClase(campeon);
+            return svc.registrarDoteAdicionalEpica('Campeón nivel 4');
+        };
+        // Revisión del máster de la tanda 5a, C1: una lista vacía ya no es «cualquier dote épica».
+        expect(subir({ Dotes: [], Tipos: [] })).toEqual([]);
+        const hueco = () => (svc as any).huecoDeDote('Dote adicional épica: Campeón nivel 4');
+        expect(hueco()).toBeNull();
+        const [pendiente] = subir({ Dotes: [], Tipos: [{ Id: 5, Nombre: 'Épica' }] });
+        expect(hueco()?.fuente).toBe('epica');
         expect((svc as any).crearCandidatoDote(EPICA, pendiente).evaluacion.razones).toEqual([]);
-        expect((svc as any).crearCandidatoDote(GENERAL, pendiente).evaluacion.razones).toEqual(['La dote adicional épica de Campeón es una dote épica']);
+        expect((svc as any).crearCandidatoDote(GENERAL, pendiente).evaluacion.razones).toEqual(['No está en la lista de dotes adicionales épicas de Campeón']);
         expect((['nivel', 'adicional', 'epica', 'raza', 'raza_dg', 'companero'] as const).map(huecoDeLaFuente))
             .toEqual(['nivel', 'adicional', 'epica', 'raza', 'raza', undefined]);
     });

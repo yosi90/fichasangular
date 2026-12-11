@@ -178,7 +178,7 @@ import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspeci
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
 import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
 import { epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorClase } from './utils/niveles-epicos';
-import { doteEnListaEpica, esNivelDeDoteEpica, HuecoDote, motivoNivelDeClase, tieneListaDeDoteEpica } from './utils/progresion-epica';
+import { doteEnListaEpica, HuecoDote, motivoNivelDeClase, ofreceDoteEpica } from './utils/progresion-epica';
 import {
     ClaseParaPenalizacion, ClasePredilecta, clasePredilectaDeRaza, noPenalizaMulticlase, PenalizacionExperiencia, penalizacionExperiencia,
 } from './utils/penalizacion-experiencia';
@@ -4039,12 +4039,13 @@ export class NuevoPersonajeService {
 
     /**
      * La dote adicional épica del nivel de clase en curso, si su clase la da en él (`Dote_epica_cada`; reglas épicas,
-     * tanda 3): en su propio hueco (`epica`) y de su lista (`Dotes_adicionales_epicas`; sin lista, una dote épica).
+     * tanda 3): en su propio hueco (`epica`) y de su lista (`Dotes_adicionales_epicas`; sin ninguna dote en Rol, el hueco
+     * no ofrece nada y no se registra: revisión del máster de la tanda 5a, C1).
      */
     registrarDoteAdicionalEpica(origen: string): DotePendienteState[] {
         const nivel = this.nivelEnCurso;
         const clase = nivel ? this.claseDelCatalogo(nivel.idClase) : null;
-        if (!nivel || !clase || !esNivelDeDoteEpica(clase, nivel.nivelClase))
+        if (!nivel || !clase || !ofreceDoteEpica(clase, nivel.nivelClase))
             return [];
         if (this.dotesPendientes.some((p) => p.fuente === 'epica' && toInt(p.nivel?.idClase) === toInt(nivel.idClase)
             && toInt(p.nivel?.nivelClase) === toInt(nivel.nivelClase)))
@@ -5868,16 +5869,15 @@ export class NuevoPersonajeService {
 
     /**
      * Por qué la dote no va en el hueco de la dote adicional épica de su clase, o `null` (la API,
-     * `400 dote_hueco_no_valido`): no está en su lista (por ella o por uno de sus tipos) o, sin lista, no es épica.
+     * `400 dote_hueco_no_valido`): no está en su lista (por ella o por uno de sus tipos; sin ninguna dote en Rol, el hueco
+     * no se registra).
      */
     private motivoFueraDeLaListaEpica(dote: Dote, pendiente: DotePendienteState): string | null {
         if (pendiente.fuente !== 'epica')
             return null;
         const clase = this.claseDelCatalogo(pendiente.nivel?.idClase);
         const nombre = `${clase?.Nombre ?? ''}`.trim();
-        if (tieneListaDeDoteEpica(clase))
-            return doteEnListaEpica(clase, dote) ? null : `No está en la lista de dotes adicionales épicas de ${nombre}`;
-        return esDoteSoloEpica(dote) ? null : `La dote adicional épica de ${nombre} es una dote épica`;
+        return doteEnListaEpica(clase, dote) ? null : `No está en la lista de dotes adicionales épicas de ${nombre}`;
     }
 
     /** Si el nivel `nivelClase` de `idClase` es épico (con el NEP de ahora). */
@@ -14167,7 +14167,7 @@ export class NuevoPersonajeService {
             (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
                 const clase = this.obtenerClaseDeDesglose(entrada);
                 for (let nivel = 1; clase && nivel <= toInt(entrada?.Nivel); nivel++)
-                    if (esNivelDeDoteEpica(clase, nivel))
+                    if (ofreceDoteEpica(clase, nivel))
                         huecos.push(this.crearDotePendiente('epica', origenDeNivelDeClase(clase.Nombre, nivel), null));
             });
             const hueco = huecos.find((h) => this.construirOrigenDoteDesdePendiente(h) === buscado);

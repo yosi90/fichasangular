@@ -156,7 +156,7 @@ export class DetallesClaseComponent {
     mostrarDoteEpica = false;
     mostrarEspecialesEpicos = false;
     mostrarAumentosEpicos = false;
-    /** La progresión épica: sus niveles y su dote adicional épica, con su lista (vacía, cualquier dote épica). */
+    /** La progresión épica: sus niveles y su dote adicional épica, con su lista (vacía, ninguna dote de su lista en Rol). */
     datosEpicos: DatoFicha[] = [];
     listaDoteEpica: { dotes: { Id: number; Nombre: string; }[]; tipos: string[]; } | null = null;
     /** Dos filas de cabecera si la tabla lleva conjuros diarios o conocidos por nivel de conjuro. */
@@ -640,7 +640,7 @@ export class DetallesClaseComponent {
                     dotes: [...(lista?.Dotes ?? [])].sort((a, b) => a.Nombre.localeCompare(b.Nombre, 'es')),
                     tipos: (lista?.Tipos ?? []).map((t) => `Cualquier dote de tipo ${mayusculaInicial(t.Nombre)}`),
                 }
-                : { dotes: [], tipos: ['Cualquier dote épica'] };
+                : { dotes: [], tipos: ['Ninguna en Rol todavía'] };
         }
     }
 
