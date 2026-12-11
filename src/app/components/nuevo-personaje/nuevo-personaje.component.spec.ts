@@ -4348,6 +4348,57 @@ describe('NuevoPersonajeComponent', () => {
         expect(component.selectedInternalTabIndex).toBe(4);
     });
 
+    it('tras las dotes del nivel, los conocidos de más de Conocimiento de conjuros en su paso, y después lo de antes (tanda 4b)', async () => {
+        spyOn(nuevoPSvc, 'puedeCerrarDistribucionHabilidades').and.returnValue(true);
+        spyOn<any>(component, 'resolverFlujoPostDotesFinNivel').and.resolveTo(true);
+        spyOn(nuevoPSvc, 'cerrarDistribucionHabilidades').and.returnValue('dotes');
+        spyOn<any>(component, 'resolverPasoPostDotesFinNivel').and.returnValue('clases');
+        spyOn(nuevoPSvc, 'iniciarDistribucionHabilidadesCompanero').and.returnValue(false);
+        spyOn<any>(component, 'resolverLoQueEligeElCompanero').and.resolveTo();
+        spyOn<any>(component, 'sincronizarTabConPaso');
+        const abrir = spyOn(nuevoPSvc, 'abrirConjurosDeDotesEnLaSesion').and.callFake((returnStep) => {
+            (nuevoPSvc.EstadoFlujo.conjuros as any).returnStep = returnStep;
+            return true;
+        });
+        const paso = spyOn(nuevoPSvc, 'actualizarPasoActual');
+        (nuevoPSvc.EstadoFlujo.habilidades as any) = {
+            activa: true, origen: 'clase_nivel', returnStep: 'dotes', puntosTotales: 0, puntosRestantes: 0,
+            nivelPersonajeReferencia: 0, classSkillTemporales: [],
+        };
+
+        await component.continuarDesdeHabilidades();
+        expect(abrir).toHaveBeenCalledWith('clases');
+        expect(paso.calls.mostRecent().args).toEqual(['conjuros']);
+
+        spyOn(nuevoPSvc, 'puedeCerrarSesionConjuros').and.returnValue(true);
+        const cerrar = spyOn(nuevoPSvc, 'cerrarSesionConjuros').and.returnValue('clases');
+        component.continuarDesdeConjuros();
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(cerrar).toHaveBeenCalledTimes(1);
+        expect(paso.calls.mostRecent().args).toEqual(['clases']);
+        expect((component as any).pasoTrasConjurosDeDotes).toBeNull();
+    });
+
+    it('sin conocidos de más que elegir, tras las dotes del nivel se sigue como antes', async () => {
+        spyOn(nuevoPSvc, 'puedeCerrarDistribucionHabilidades').and.returnValue(true);
+        spyOn<any>(component, 'resolverFlujoPostDotesFinNivel').and.resolveTo(true);
+        spyOn(nuevoPSvc, 'cerrarDistribucionHabilidades').and.returnValue('dotes');
+        spyOn<any>(component, 'resolverPasoPostDotesFinNivel').and.returnValue('clases');
+        spyOn(nuevoPSvc, 'iniciarDistribucionHabilidadesCompanero').and.returnValue(false);
+        spyOn<any>(component, 'resolverLoQueEligeElCompanero').and.resolveTo();
+        spyOn<any>(component, 'sincronizarTabConPaso');
+        spyOn(nuevoPSvc, 'abrirConjurosDeDotesEnLaSesion').and.returnValue(false);
+        const paso = spyOn(nuevoPSvc, 'actualizarPasoActual');
+        (nuevoPSvc.EstadoFlujo.habilidades as any) = {
+            activa: true, origen: 'clase_nivel', returnStep: 'dotes', puntosTotales: 0, puntosRestantes: 0,
+            nivelPersonajeReferencia: 0, classSkillTemporales: [],
+        };
+
+        await component.continuarDesdeHabilidades();
+        expect(paso.calls.allArgs()).toEqual([['clases']]);
+    });
+
     it('continuarDesdeConjuros con retorno dotes completa pipeline y vuelve a clases', async () => {
         const claseConConjuros = crearClaseMock({
             Id: 349,

@@ -5,8 +5,8 @@ import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { ReciclajeSubidaDto } from 'src/app/interfaces/sesiones';
 import type { DotePendienteState, DoteSelectorCandidato, DoteSeleccionConfirmada, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
-import { conocidoDeLaClase, esConjuroDeLaClase, nivelDelConjuroEnLaClase } from 'src/app/services/nuevo-personaje.service';
-import { claveDoteDeLaFicha, DoteDeLaFicha, sacarDoteDeLaFicha, sacarPrimero } from './correccion-ficha';
+import { conocidoDeLaClase, doteDelConjuro, esConjuroDeLaClase, nivelDelConjuroEnLaClase } from 'src/app/services/nuevo-personaje.service';
+import { claveDoteDeLaFicha, DoteDeLaFicha, sacarDoteDeLaFicha, sacarPrimero, sinLosConjurosDeDotesQueSeVan } from './correccion-ficha';
 import { textoConSigno } from './equipo-texto';
 import { esLaHabilidad, idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from './habilidad-extra-visible';
 import { claveDeHabilidadConExtra, extraComparable, mismoExtra, normalizarTexto, toInt, toNumber } from './normalizacion';
@@ -326,6 +326,8 @@ export function fichaConElReciclaje(entrada: PersonajeCreateRequestDto, reciclaj
         const quitada = sacarDoteDeLaFicha(dotes, quita.idDote, quita.idExtra, opciones.origenDote);
         const origen = `${quitada?.origen ?? opciones.origenDote ?? ''}`.trim();
         dotes.push({ idDote: toInt(pone.idDote), idExtra: extraComparable(pone.idExtra), ...(origen ? { origen } : {}) });
+        // Los conocidos de más que daba (Conocimiento de conjuros) se van con ella (revisión del máster de la tanda 4, duda 7).
+        col.conjurosConocidos = sinLosConjurosDeDotesQueSeVan(col.conjurosConocidos, dotes, opciones.motor);
         // La que mantenía sin sus prerrequisitos (`requisitos_dote`) y ya no tiene: fuera, o la API la rechaza.
         if (ficha.decisionesHomebrew && !dotes.some((x) => toInt(x?.idDote) === toInt(quita.idDote)))
             ficha.decisionesHomebrew = ficha.decisionesHomebrew
@@ -354,7 +356,9 @@ export function fichaConElReciclaje(entrada: PersonajeCreateRequestDto, reciclaj
         reciclaje.cambios.forEach((c) => {
             const olvidado = sacarPrimero(conocidos, (x) => !x?.copiado && toInt(x?.idConjuro) === toInt(c.olvida) && toInt(x?.idClase) === toInt(c.idClase));
             const origen = `${olvidado?.origen ?? ''}`.trim();
-            conocidos.push({ idConjuro: toInt(c.aprende), idClase: toInt(c.idClase), ...(origen ? { origen } : {}) });
+            // El que entra por uno de más de una dote (Conocimiento de conjuros) ocupa su sitio en ella.
+            const idDote = Math.max(0, toInt(olvidado?.idDote));
+            conocidos.push({ idConjuro: toInt(c.aprende), idClase: toInt(c.idClase), ...(origen ? { origen } : {}), ...(idDote > 0 ? { idDote } : {}) });
         });
     }
     const motor = opciones.motor;
@@ -815,9 +819,12 @@ export function aplicarReciclajeAlMotor(motor: NuevoPersonajeService, plan: Plan
     const catalogo = motor.CatalogoConjuros;
     for (const c of plan.cambios) {
         const nuevo = catalogo.find((k) => toInt(k?.Id) === c.aprende.id);
-        if (!nuevo || !sacarPrimero(pj.Conjuros ?? [], (x) => toInt(x?.Id) === c.olvida.id && esConjuroDeLaClase(x, normalizarTexto(c.clase))))
+        const olvidado = nuevo ? sacarPrimero(pj.Conjuros ?? [], (x) => toInt(x?.Id) === c.olvida.id && esConjuroDeLaClase(x, normalizarTexto(c.clase))) : undefined;
+        if (!nuevo || !olvidado)
             return false;
-        pj.Conjuros.push(conocidoDeLaClase(nuevo, c.clase));
+        // El que entra por uno de más de una dote (Conocimiento de conjuros) ocupa su sitio en ella.
+        const idDote = doteDelConjuro(olvidado);
+        pj.Conjuros.push({ ...conocidoDeLaClase(nuevo, c.clase), ...(idDote > 0 ? { Id_dote: idDote } : {}) } as Conjuro);
     }
     return true;
 }

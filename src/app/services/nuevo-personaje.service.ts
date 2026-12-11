@@ -789,6 +789,18 @@ export interface ConjurosSesionStateEntrada {
     avisos: string[];
     /** El nivel de clase en que se abrió la sesión: el de sus conjuros (`niveles[].elecciones`). */
     nivel?: RefNivelTomado | null;
+    /**
+     * Los conjuros conocidos de más de una dote (Conocimiento de conjuros; reglas épicas, tanda 4b): la dote que los da. Su
+     * cupo no hace falta llenarlo para cerrar la sesión (lo que falta queda pendiente) y cada conjuro se guarda con ella.
+     */
+    idDote?: number;
+}
+
+/** Los conjuros conocidos de más que le faltan por elegir de una dote en una clase (`conjurosDeDotesPendientes`). */
+export interface ConjurosDeDotePendientes {
+    dote: { id: number; nombre: string; };
+    clase: Clase;
+    pendientes: number;
 }
 
 /**
@@ -797,6 +809,19 @@ export interface ConjurosSesionStateEntrada {
  */
 export function idsElegiblesDeEntrada(entrada: ConjurosSesionStateEntrada | null | undefined, conHomebrew: boolean): number[] {
     return [...(entrada?.elegiblesIds ?? []), ...(conHomebrew ? entrada?.elegiblesHomebrewIds ?? [] : [])];
+}
+
+/**
+ * Lo que queda por elegir de los conocidos de más de una dote (Conocimiento de conjuros; reglas épicas, tanda 4b), que no
+ * hace falta elegir ya: «Conocimiento de conjuros (Hechicero): te quedan 2 por elegir; puedes dejarlos para más adelante.».
+ * Lo usan el paso de conjuros de la creación y el de las sesiones (`app-conjuros-del-nivel`).
+ */
+export function mensajeConjurosDeDote(entrada: ConjurosSesionStateEntrada): string {
+    const pendiente = Math.max(0, toInt(entrada.cupoPendiente?.total));
+    const quien = `${entrada.origen} (${entrada.claseObjetivo.nombre})`;
+    return pendiente > 0
+        ? `${quien}: te quedan ${pendiente} por elegir; puedes dejarlos para más adelante.`
+        : `${quien}: elegidos.`;
 }
 
 /** El lanzamiento racial de la raza elegida: la clase del catálogo (si está), su nombre y su nivel a su edad. */
@@ -1422,6 +1447,14 @@ export function esConjuroDeLaClase(conjuro: Conjuro, claseNorm: string): boolean
 /** Una copia del conjuro del catálogo como conocido de esa clase (su origen, el que lee `esConjuroDeLaClase`). */
 export function conocidoDeLaClase(conjuro: Conjuro, clase: string): Conjuro {
     return { ...JSON.parse(JSON.stringify(conjuro)), Clase_origen: clase, Origen_clase: clase } as Conjuro;
+}
+
+/**
+ * La dote que da el conjuro conocido (`Id_dote`, el `idDote` de la entrada: uno de los de más de Conocimiento de conjuros;
+ * reglas épicas, tanda 4b), o 0 si no sale de una dote.
+ */
+export function doteDelConjuro(conjuro: Conjuro | null | undefined): number {
+    return Math.max(0, toInt((conjuro as Record<string, any> | null | undefined)?.['Id_dote']));
 }
 
 /** Los niveles del conjuro en las listas de dominio (`Nivel_dominio`), leídos igual de la API y de la caché. */
@@ -3444,6 +3477,7 @@ export class NuevoPersonajeService {
         const idsNoDisponibles = new Set<number>([
             ...(entrada.seleccionadosIds ?? []),
             ...(entrada.autoadicionadosIds ?? []),
+            ...this.idsElegidosEnOtrasEntradasDeLaClase(entrada),
         ].map((id) => toNumber(id)).filter((id) => id > 0));
 
         return this.obtenerConjurosElegiblesParaEntrada(entrada, incluirHomebrew)
@@ -3476,7 +3510,8 @@ export class NuevoPersonajeService {
         const id = toInt(idConjuro);
         if (id <= 0)
             return false;
-        if (entrada.seleccionadosIds.includes(id) || entrada.autoadicionadosIds.includes(id))
+        if (entrada.seleccionadosIds.includes(id) || entrada.autoadicionadosIds.includes(id)
+            || this.idsElegidosEnOtrasEntradasDeLaClase(entrada).has(id))
             return false;
 
         const conjuro = this.obtenerConjuroCatalogoPorId(id);
@@ -3536,7 +3571,8 @@ export class NuevoPersonajeService {
         return this.estadoFlujo.conjuros.entradas.every((entrada) => {
             if (!entrada.seleccionManual)
                 return true;
-            if (entrada.sinElegibles)
+            // Los de más de una dote (Conocimiento de conjuros): los que no elija quedan pendientes (tanda 4b).
+            if (entrada.sinElegibles || toInt(entrada.idDote) > 0)
                 return true;
             if (toNumber(entrada.cupoPendiente?.total) > 0)
                 return false;
@@ -5018,11 +5054,7 @@ export class NuevoPersonajeService {
             .map((clase) => {
                 const nombre = `${clase.Nombre ?? ''}`.trim();
                 const nivelMaximo = nivelConjuroMaximoDeLaTabla(clase);
-                // La del lanzamiento racial, con su nivel por edad aunque aún no se hayan elegido sus conjuros; sin pasar de la
-                // última fila de su tabla (el hechicero 36 del dragón de fuerza lanza como el de 20).
-                const progresion = Math.min(this.obtenerNivelesClaseQueAumentanNivelLanzador(clase).length,
-                    racial && toInt(racial.clase?.Id) === toInt(clase.Id)
-                        ? this.nivelLanzadorDelLanzamientoRacial(racial) : this.getNivelLanzadorEfectivoClase(nombre));
+                const progresion = this.progresionLanzadoraDe(clase, racial);
                 return {
                     Id: toInt(clase.Id),
                     Nombre: nombre,
@@ -5036,6 +5068,17 @@ export class NuevoPersonajeService {
                 };
             })
             .filter((clase) => clase.nivelMaximo >= 0);
+    }
+
+    /**
+     * El nivel de la tabla de la clase con el que lanza: su nivel de lanzador efectivo o, la del lanzamiento racial, con su
+     * nivel por edad aunque aún no se hayan elegido sus conjuros; sin pasar de la última fila de su tabla (el hechicero 36
+     * del dragón de fuerza lanza como el de 20).
+     */
+    private progresionLanzadoraDe(clase: Clase, racial: LanzamientoRacialCreacion | null = this.lanzamientoRacialActual()): number {
+        return Math.min(this.obtenerNivelesClaseQueAumentanNivelLanzador(clase).length,
+            racial && toInt(racial.clase?.Id) === toInt(clase.Id)
+                ? this.nivelLanzadorDelLanzamientoRacial(racial) : this.getNivelLanzadorEfectivoClase(`${clase.Nombre ?? ''}`.trim()));
     }
 
     /** Los niveles de los espacios de conjuro que le dan en la clase sus dotes ya elegidas (Capacidad de conjuros mejorada). */
@@ -6982,6 +7025,9 @@ export class NuevoPersonajeService {
         const avisos: string[] = [];
 
         entradasActuales.forEach((entradaActual) => {
+            // Las de los conocidos de más de una dote, abajo, con lo elegido de nuevo.
+            if (toInt(entradaActual?.idDote) > 0)
+                return;
             const idClase = toNumber(entradaActual?.claseObjetivo?.id);
             const nombreClase = `${entradaActual?.claseObjetivo?.nombre ?? ''}`.trim();
             const claseObjetivo = this.catalogoClases.find((clase) =>
@@ -7021,6 +7067,7 @@ export class NuevoPersonajeService {
                 ...avisos,
             ],
         };
+        this.abrirConjurosDeDotesEnLaSesion(this.estadoFlujo.conjuros.returnStep);
     }
 
     aplicarSiguienteNivelClase(
@@ -10384,6 +10431,9 @@ export class NuevoPersonajeService {
         });
 
         this.abrirSesionConjuros(entradas, avisos, 'dotes');
+        // Tras los del nivel, los conocidos de más de sus dotes que dejó pendientes (Conocimiento de conjuros; tanda 4b): el
+        // hechicero épico abre la sesión aunque no tenga nada más que elegir.
+        this.abrirConjurosDeDotesEnLaSesion('dotes');
         return avisos;
     }
 
@@ -10401,6 +10451,128 @@ export class NuevoPersonajeService {
             entradas,
             avisos,
         };
+    }
+
+    /**
+     * Los conjuros conocidos de más que dan sus dotes (`Conjuros_conocidos_adicionales`: Conocimiento de conjuros, *Guía del
+     * DM*, pág. 210; reglas épicas, tanda 4b) y aún no ha elegido, por dote y clase (la de su `Id_extra`): los de cada vez que
+     * tiene la dote con esa clase, menos los que ya sabe de ella. Los que no elija quedan pendientes; la API comprueba el cupo.
+     */
+    conjurosDeDotesPendientes(): ConjurosDeDotePendientes[] {
+        return [...this.cuposDeConjurosDeDotes().values()].flatMap((grupo) => {
+            const clase = this.catalogoClases.find((item) => toInt(item?.Id) === grupo.idClase);
+            if (!clase)
+                return [];
+            const claseNorm = normalizarTexto(clase.Nombre ?? '');
+            const sabe = (this.personajeCreacion?.Conjuros ?? [])
+                .filter((conjuro) => doteDelConjuro(conjuro) === grupo.dote.id && esConjuroDeLaClase(conjuro, claseNorm)).length;
+            const pendientes = grupo.cupo - sabe;
+            return pendientes > 0 ? [{ dote: grupo.dote, clase, pendientes }] : [];
+        });
+    }
+
+    /**
+     * Los conocidos sin los de una dote que pasan de su cupo con las dotes que tiene ahora (sin la dote, todos; se quedan
+     * los primeros): lo que queda cuando se quita la dote (el reciclaje, la corrección). La API rechaza los que sobran
+     * (`conjuro_de_dote_no_valido`). Lo usa el cuerpo del motor (`MotorDesdeFichaService.cuerpoDelMotor`).
+     */
+    conjurosSinLosDeDotesDeMas(): Conjuro[] {
+        const cupos = this.cuposDeConjurosDeDotes();
+        const usados = new Map<string, number>();
+        return (this.personajeCreacion?.Conjuros ?? []).filter((conjuro) => {
+            const idDote = doteDelConjuro(conjuro);
+            if (idDote < 1)
+                return true;
+            const nombreClase = normalizarTexto(`${(conjuro as Record<string, any>)?.['Clase_origen'] ?? ''}`);
+            const idClase = toInt(this.catalogoClases.find((clase) => normalizarTexto(clase?.Nombre ?? '') === nombreClase)?.Id);
+            const clave = `${idDote}:${idClase}`;
+            usados.set(clave, (usados.get(clave) ?? 0) + 1);
+            return usados.get(clave)! <= (cupos.get(clave)?.cupo ?? 0);
+        });
+    }
+
+    /**
+     * Los conocidos de más de cada dote y clase (`dote:clase`): `Conjuros_conocidos_adicionales` por cada vez que tiene la
+     * dote con esa clase (la de su `Id_extra`). Solo las del personaje, como las cuenta la API.
+     */
+    private cuposDeConjurosDeDotes(): Map<string, { dote: { id: number; nombre: string; }; idClase: number; cupo: number; }> {
+        const grupos = new Map<string, { dote: { id: number; nombre: string; }; idClase: number; cupo: number; }>();
+        (this.personajeCreacion?.DotesContextuales ?? []).forEach((item) => {
+            const adicionales = Math.max(0, toInt(item?.Dote?.Conjuros_conocidos_adicionales));
+            const idDote = toInt(item?.Dote?.Id);
+            const idClase = toInt(item?.Contexto?.Id_extra);
+            if (adicionales < 1 || idDote < 1 || idClase < 1 || (item?.Contexto?.Entidad ?? 'personaje') !== 'personaje')
+                return;
+            const clave = `${idDote}:${idClase}`;
+            const grupo = grupos.get(clave) ?? { dote: { id: idDote, nombre: `${item.Dote.Nombre ?? ''}`.trim() }, idClase, cupo: 0 };
+            grupo.cupo += adicionales;
+            grupos.set(clave, grupo);
+        });
+        return grupos;
+    }
+
+    /**
+     * Pone en la sesión de conjuros (abriéndola con `returnStep` si no lo está) los conjuros de más que faltan de sus dotes
+     * (`conjurosDeDotesPendientes`), una entrada por dote y clase, tras las demás y en lugar de las de dotes que ya tuviera:
+     * de la lista de la clase, de cualquier nivel que ya lance en ella, sin los que sabe ni los de sus escuelas prohibidas
+     * (en el mago, a su libro). Su cupo no hace falta llenarlo. `true` si la sesión tiene alguna.
+     */
+    abrirConjurosDeDotesEnLaSesion(returnStep: StepNuevoPersonaje): boolean {
+        const nuevas = this.conjurosDeDotesPendientes()
+            .map((pendiente) => this.crearEntradaConjurosDeDote(pendiente))
+            .filter((entrada): entrada is ConjurosSesionStateEntrada => !!entrada);
+        const flujo = this.estadoFlujo.conjuros;
+        if (flujo.activa) {
+            nuevas.forEach((entrada) => entrada.nivel = this.nivelEnCurso ? { ...this.nivelEnCurso } : null);
+            flujo.entradas = [...flujo.entradas.filter((entrada) => toInt(entrada.idDote) < 1), ...nuevas];
+            flujo.activa = flujo.entradas.length > 0;
+            return nuevas.length > 0;
+        }
+        if (nuevas.length < 1)
+            return false;
+        this.abrirSesionConjuros(nuevas, [], returnStep);
+        return true;
+    }
+
+    /** La entrada de la sesión con los conjuros de más de una dote en una clase; `null` si la clase aún no lanza. */
+    private crearEntradaConjurosDeDote(pendiente: ConjurosDeDotePendientes): ConjurosSesionStateEntrada | null {
+        const clase = pendiente.clase;
+        const nivel = this.progresionLanzadoraDe(clase);
+        const detalle = nivel > 0 ? this.obtenerDetallePorNivelLanzadorClase(clase, nivel) : null;
+        if (!detalle)
+            return null;
+        const elegibles = this.obtenerConjurosElegiblesParaClase(clase, detalle, nivel);
+        const ids = elegibles.conjuros.map((conjuro) => toNumber(conjuro?.Id)).filter((id) => id > 0);
+        return {
+            id: `${normalizarTexto(clase.Nombre)}:dote:${pendiente.dote.id}`,
+            origen: pendiente.dote.nombre,
+            claseObjetivo: { id: toNumber(clase.Id), nombre: `${clase.Nombre ?? ''}`.trim() },
+            tipoLanzamiento: this.resolverTipoLanzamientoClase(clase),
+            nivelLanzadorPrevio: nivel,
+            nivelLanzadorActual: nivel,
+            nivelMaxPoderAccesiblePsionico: Math.max(-1, toNumber(elegibles.acceso.nivelMaxPoderAccesiblePsionico)),
+            seleccionManual: true,
+            autoadicion: false,
+            sinElegibles: ids.length < 1,
+            cupoPendiente: { total: pendiente.pendientes, porNivel: {} },
+            cupoInicial: { total: pendiente.pendientes, porNivel: {} },
+            nivelesPorConjuro: { ...elegibles.nivelesPorConjuro },
+            elegiblesIds: ids,
+            elegiblesHomebrewIds: [],
+            seleccionadosIds: [],
+            autoadicionadosIds: [],
+            avisos: [...elegibles.avisos],
+            idDote: pendiente.dote.id,
+        };
+    }
+
+    /** Los conjuros ya elegidos en las demás entradas de la sesión de la misma clase: no se eligen dos veces. */
+    private idsElegidosEnOtrasEntradasDeLaClase(entrada: ConjurosSesionStateEntrada): Set<number> {
+        const idClase = toInt(entrada?.claseObjetivo?.id);
+        return new Set(this.estadoFlujo.conjuros.entradas
+            .filter((otra) => otra !== entrada && otra.id !== entrada.id && toInt(otra?.claseObjetivo?.id) === idClase)
+            .flatMap((otra) => [...(otra.seleccionadosIds ?? []), ...(otra.autoadicionadosIds ?? [])])
+            .map((id) => toInt(id)));
     }
 
     /** Si la raza lanza conjuros (`Lanzamiento`, el de su edad) y aún no se eligieron los de su nivel racial. */
@@ -11186,6 +11358,10 @@ export class NuevoPersonajeService {
         conjuroRaw['Origen'] = `${entrada?.origen ?? ''}`.trim();
         conjuroRaw['Clase_origen'] = nombreClase;
         conjuroRaw['Origen_clase'] = nombreClase;
+        if (toInt(entrada?.idDote) > 0)
+            conjuroRaw['Id_dote'] = toInt(entrada.idDote);
+        else
+            delete conjuroRaw['Id_dote'];
 
         const idClase = toNumber(entrada?.claseObjetivo?.id);
         const nivelesClase = Array.isArray(conjuro.Nivel_clase)
@@ -13432,14 +13608,17 @@ export class NuevoPersonajeService {
         this.plantillasConDotesDecididas = new Set(this.estadoFlujo.plantillas.confirmadasIds);
         this.estadoFlujo.caracteristicasGeneradas = true;
 
-        // La clase de cada conjuro conocido, de la entrada.
-        const clasePorConjuro = new Map<number, number[]>();
+        // La clase de cada conjuro conocido, de la entrada, y la dote que lo da (Conocimiento de conjuros; tanda 4b).
+        const clasePorConjuro = new Map<number, { idClase: number; idDote: number; }[]>();
         (datos.entrada?.colecciones?.conjurosConocidos ?? []).filter((c) => !c.copiado && toInt(c.idClase) > 0)
-            .forEach((c) => clasePorConjuro.set(toInt(c.idConjuro), [...(clasePorConjuro.get(toInt(c.idConjuro)) ?? []), toInt(c.idClase)]));
+            .forEach((c) => clasePorConjuro.set(toInt(c.idConjuro), [...(clasePorConjuro.get(toInt(c.idConjuro)) ?? []),
+                { idClase: toInt(c.idClase), idDote: Math.max(0, toInt(c.idDote)) }]));
         pj.Conjuros = (pj.Conjuros ?? []).flatMap((conjuro) => {
-            const ids = clasePorConjuro.get(toInt(conjuro?.Id)) ?? [];
-            const nombres = ids.map((id) => this.catalogoClases.find((clase) => toInt(clase?.Id) === id)?.Nombre).filter((n): n is string => !!n);
-            return nombres.length < 1 ? [conjuro] : nombres.map((nombre) => ({ ...conjuro, Clase_origen: nombre, Origen_clase: nombre } as Conjuro));
+            const clases = (clasePorConjuro.get(toInt(conjuro?.Id)) ?? [])
+                .map(({ idClase, idDote }) => ({ nombre: this.catalogoClases.find((clase) => toInt(clase?.Id) === idClase)?.Nombre, idDote }))
+                .filter((c): c is { nombre: string; idDote: number; } => !!c.nombre);
+            return clases.length < 1 ? [conjuro] : clases.map(({ nombre, idDote }) =>
+                ({ ...conjuro, Clase_origen: nombre, Origen_clase: nombre, ...(idDote > 0 ? { Id_dote: idDote } : {}) } as Conjuro));
         });
 
         // Lo ya concedido: se registra lo que le toca con lo que tiene y se descarta (ya lo eligió).
@@ -13592,6 +13771,8 @@ export class NuevoPersonajeService {
             .findIndex((c) => toInt(c?.Id) === toInt(idOlvidado) && esConjuroDeLaClase(c, claseNorm));
         if (indice < 0)
             return false;
+        // El que entra por uno de más de una dote (Conocimiento de conjuros) ocupa su sitio en ella.
+        const idDote = doteDelConjuro(this.personajeCreacion.Conjuros[indice]);
         this.personajeCreacion.Conjuros.splice(indice, 1);
         this.apuntarEnNivel(this.nivelEnCurso, { tipo: 'conjuro_olvidado', idElemento: toInt(idOlvidado), idExtra: opciones.clase.id, valor: toInt(idNuevo) });
         this.agregarConjuroSesionAPersonaje({
@@ -13599,6 +13780,7 @@ export class NuevoPersonajeService {
             claseObjetivo: { id: opciones.clase.id, nombre: opciones.clase.nombre },
             nivelesPorConjuro: { [toInt(idNuevo)]: olvidado.nivel },
             nivel: this.nivelEnCurso,
+            ...(idDote > 0 ? { idDote } : {}),
         } as unknown as ConjurosSesionStateEntrada, nuevo);
         return true;
     }

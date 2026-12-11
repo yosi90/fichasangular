@@ -15,7 +15,7 @@ import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { ClasesDelNivelComponent } from 'src/app/components/sesiones/clases-del-nivel/clases-del-nivel.component';
 import { ConjurosDelNivelComponent, nombreDeConjuro } from 'src/app/components/sesiones/conjuros-del-nivel/conjuros-del-nivel.component';
 import {
-    avisarPaso, catalogosDelNivel, ClaseDelNivel, clasesParaElNivel, confirmarEmpezarDeNuevo, doteElegidaEnElHueco, NOMBRES_DE_PASOS_DEL_MOTOR, pasosDelMotor, resolverDotesPendientes, resolverIncrementoPendiente, resolverLoQueEligeElCompanero, tiradasPermitidasDe, tomarNivelDeClase,
+    avisarPaso, catalogosDelNivel, ClaseDelNivel, clasesParaElNivel, confirmarEmpezarDeNuevo, conElPasoDeConjurosDeDotes, doteElegidaEnElHueco, NOMBRES_DE_PASOS_DEL_MOTOR, pasosDelMotor, resolverDotesPendientes, resolverIncrementoPendiente, resolverLoQueEligeElCompanero, tiradasPermitidasDe, tomarNivelDeClase,
 } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
@@ -1238,8 +1238,12 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     }
 
     private async resolverDotes(): Promise<void> {
-        if (await resolverDotesPendientes(this.svc, this.selectores))
-            await this.siguiente();
+        if (!await resolverDotesPendientes(this.svc, this.selectores))
+            return;
+        // Los conocidos de más de una dote recién elegida (Conocimiento de conjuros), en la sesión de conjuros del nivel.
+        this.svc.abrirConjurosDeDotesEnLaSesion('dotes');
+        this.pasos = conElPasoDeConjurosDeDotes(this.svc, this.pasos);
+        await this.siguiente();
     }
 
     // PG

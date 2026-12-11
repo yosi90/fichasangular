@@ -119,6 +119,17 @@ export function pasosDelMotor<Q extends QueDelMotor>(svc: NuevoPersonajeService,
 }
 
 /**
+ * Tras las dotes de un cambio: si le quedan conocidos de más que elegir de una dote (Conocimiento de conjuros; reglas
+ * épicas, tanda 4b), el paso «Conjuros» detrás de «Dotes», si no estaba (el hechicero épico sin más conjuros en el nivel).
+ */
+export function conElPasoDeConjurosDeDotes<P extends string>(svc: NuevoPersonajeService, pasos: P[]): P[] {
+    if (pasos.includes('conjuros' as P) || svc.conjurosDeDotesPendientes().length < 1)
+        return pasos;
+    const i = pasos.indexOf('dotes' as P);
+    return [...pasos.slice(0, i + 1), 'conjuros' as P, ...pasos.slice(i + 1)];
+}
+
+/**
  * El incremento de característica pendiente del motor, con el selector de la creación (`titulo`): no se cierra hasta que
  * se aplica (el +1 es obligatorio).
  */

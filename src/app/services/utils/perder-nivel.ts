@@ -328,10 +328,13 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
                     break;
                 case 'conjuro_olvidado': {
                     const idClaseConjuro = toInt(e.idExtra) || idClase;
-                    if (e.valor && sacarPrimero(col.conjurosConocidos, (x: any) => !x?.copiado && toInt(x?.idConjuro) === toInt(e.valor)
-                        && (toInt(x?.idClase) === idClaseConjuro || toInt(x?.idClase) < 1)))
+                    const aprendido = e.valor ? sacarPrimero(col.conjurosConocidos, (x: any) => !x?.copiado && toInt(x?.idConjuro) === toInt(e.valor)
+                        && (toInt(x?.idClase) === idClaseConjuro || toInt(x?.idClase) < 1)) : undefined;
+                    if (aprendido)
                         quitado.conjuros.push({ idConjuro: toInt(e.valor), idClase: idClaseConjuro });
-                    col.conjurosConocidos.push({ idConjuro: id, idClase: idClaseConjuro });
+                    // El que vuelve ocupa otra vez el sitio en su dote del que entró por él (Conocimiento de conjuros; tanda 4b).
+                    const idDote = Math.max(0, toInt(aprendido?.idDote));
+                    col.conjurosConocidos.push({ idConjuro: id, idClase: idClaseConjuro, ...(idDote > 0 ? { idDote } : {}) });
                     quitado.vuelven.push({ idConjuro: id, idClase: idClaseConjuro });
                     break;
                 }
@@ -383,6 +386,11 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
             avisos.push('No se sabe qué conjuros conocidos ganó en ese nivel: quita los que toquen con «Corregir la ficha».');
         avisos.push('No se sabe qué eligió en ese nivel: se quita lo de la Guía del DM (el incremento de la característica más alta y los rangos de las habilidades con más).');
     }
+    // Los conocidos de más de una dote que se pierde (Conocimiento de conjuros; tanda 4b) que se quedan (el mago conserva
+    // su libro): sin la dote, como uno más de su clase, o la API los rechaza (`conjuro_de_dote_no_valido`).
+    col.conjurosConocidos = col.conjurosConocidos.map((c: any) => toInt(c?.idDote) < 1
+        || col.dotes.some((d: any) => toInt(d?.idDote) === toInt(c.idDote) && toInt(d?.idExtra) === toInt(c.idClase))
+        ? c : (({ idDote: _idDote, ...resto }) => resto)(c));
 
     // Los aumentos de nivel de lanzador y de clase moldeadora de ese nivel (la API rechaza el de un nivel que ya no tiene).
     const deEseNivel = (s: { idClaseAplicada: number; nivelClaseAplicado: number; }) =>

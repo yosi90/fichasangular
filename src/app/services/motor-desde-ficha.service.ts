@@ -190,7 +190,9 @@ export class MotorDesdeFichaService {
      * que lo fija, como el vampiro).
      */
     cuerpoDelMotor(motor: NuevoPersonajeService, entrada: PersonajeCreateRequestDto, idAlineamiento?: number | null): PersonajeCreateRequestDto {
-        const personaje = { ...motor.PersonajeCreacion, Nombre: entrada.personaje.nombre, Campana: 'Sin campaña' } as Personaje;
+        // Sin los conocidos de más de una dote que ya no tiene (Conocimiento de conjuros reciclada o corregida; tanda 4b).
+        const personaje = { ...motor.PersonajeCreacion, Conjuros: motor.conjurosSinLosDeDotesDeMas(), Nombre: entrada.personaje.nombre,
+            Campana: 'Sin campaña' } as Personaje;
         const catalogo = (lista: Array<{ Id?: number; Nombre?: string; }>) => lista
             .map((x) => ({ id: toInt(x?.Id), nombre: `${x?.Nombre ?? ''}` })).filter((x) => x.id > 0);
         const s: any = motor;

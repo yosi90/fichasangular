@@ -2,7 +2,7 @@ import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristi
 import { PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { mismoExtra, toInt } from './normalizacion';
 import { DecisionHomebrew } from './personaje-oficialidad';
-import { aplicarHabilidadesDelMotor, aplicarModificadoresDelMotor } from './subida-nivel';
+import { aplicarHabilidadesDelMotor, aplicarModificadoresDelMotor, diferencia } from './subida-nivel';
 
 /*
  * La corrección de la ficha (roadmap de sesiones, fase 6; guía `docs/publica/SESIONES_FRONT.md`, «Modificar y corregir»):
@@ -104,6 +104,25 @@ export function sinDecisionesDeDotesQueNoTiene(decisiones: DecisionHomebrew[], d
     return decisiones.filter((d) => d.tipo !== 'requisitos_dote' || (dotes ?? []).some((x: any) => toInt(x?.idDote) === toInt(d.idElemento)));
 }
 
+/**
+ * Los conjuros conocidos de la ficha sin los de una dote (`idDote`: los de más de Conocimiento de conjuros; reglas épicas,
+ * tanda 4b) que se van con ella: los de una dote y clase que ya no está en sus `dotes` (`colecciones.dotes`) y los que el
+ * `motor` quita (los tenía antes y no después: los de más de una dote que se quita, `conjurosSinLosDeDotesDeMas`). Si se
+ * quedan, la API los rechaza (`conjuro_de_dote_no_valido`). Lo usan el reciclaje de una dote y la corrección.
+ */
+export function sinLosConjurosDeDotesQueSeVan(conocidos: any[] | undefined, dotes: any[] | undefined,
+    motor?: { antes: PersonajeCreateRequestDto; despues: PersonajeCreateRequestDto; } | null): any[] {
+    const resto = [...(conocidos ?? [])];
+    const mismo = (a: any, b: any) => toInt(a?.idDote) === toInt(b?.idDote) && toInt(a?.idConjuro) === toInt(b?.idConjuro)
+        && toInt(a?.idClase) === toInt(b?.idClase);
+    if (motor)
+        diferencia(motor.antes.colecciones?.conjurosConocidos ?? [], motor.despues.colecciones?.conjurosConocidos ?? []).quitados
+            .filter((q: any) => toInt(q?.idDote) > 0)
+            .forEach((q) => sacarPrimero(resto, (x: any) => mismo(x, q)));
+    return resto.filter((c: any) => toInt(c?.idDote) < 1
+        || (dotes ?? []).some((d: any) => toInt(d?.idDote) === toInt(c.idDote) && toInt(d?.idExtra) === toInt(c.idClase)));
+}
+
 /** Las elecciones de los niveles guardados sin la de ese tipo y ese elemento (la primera, de abajo arriba). */
 function quitarEleccion(ficha: PersonajeCreateRequestDto, tipo: string, idElemento: number, idExtra: number | null): void {
     for (const nivel of [...(ficha.niveles ?? [])].reverse()) {
@@ -169,6 +188,7 @@ export function fichaDeLaCorreccion(entrada: PersonajeCreateRequestDto, cambios:
             && (c.idClase === null || toInt(x?.idClase) === c.idClase));
         quitarEleccion(ficha, 'conjuro', c.idConjuro, c.idClase);
     });
+    col.conjurosConocidos = sinLosConjurosDeDotesQueSeVan(col.conjurosConocidos, col.dotes, cambios.motor);
 
     const recalculadas = cambios.decisionesRecalculadas;
     const decisiones = [...(ficha.decisionesHomebrew ?? [])

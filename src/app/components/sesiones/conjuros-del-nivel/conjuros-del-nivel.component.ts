@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Conjuro } from 'src/app/interfaces/conjuro';
-import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
+import { mensajeConjurosDeDote, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { toInt } from 'src/app/services/utils/normalizacion';
 
 /** El nombre de un conjuro del catálogo del motor, o `#id` si no está. */
@@ -44,6 +44,8 @@ export class ConjurosDelNivelComponent {
     nombre(id: number): string {
         return nombreDeConjuro(this.motor, id);
     }
+
+    readonly mensajeDeDote = mensajeConjurosDeDote;
 
     elegir(conjuro: Conjuro): void {
         this.motor.seleccionarConjuroSesion(toInt(conjuro?.Id), this.homebrew);

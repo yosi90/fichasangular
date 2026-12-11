@@ -66,6 +66,7 @@ import {
     ClaseEspecialExtraPendiente,
     ClaseGrupoOpcionalPendiente,
     ConjurosSesionStateEntrada,
+    mensajeConjurosDeDote,
     DotePendienteState,
     DoteSeleccionConfirmada,
     DoteSelectorCandidato,
@@ -793,6 +794,11 @@ export class NuevoPersonajeComponent {
     private formacionReintento = false;
     /** La sesión de conjuros del lanzamiento racial sin clases se abrió al terminar: al cerrarla, se sigue terminando. */
     private finalizarTrasLanzamientoRacial = false;
+    /**
+     * El paso al que se sigue tras los conocidos de más de una dote elegida al final del nivel (Conocimiento de conjuros;
+     * tanda 4b), que se eligen en el paso de conjuros después de las dotes; `null` si no hay ninguno abierto.
+     */
+    private pasoTrasConjurosDeDotes: StepNuevoPersonaje | null = null;
     /** Se termina sin clases tras repartir lo del DG racial único (`repartirDgRacialSinClases`). */
     private finalizarTrasDgRacial = false;
     private incarnumCapacidad: CapacidadEsencia[] = [];
@@ -1827,6 +1833,8 @@ export class NuevoPersonajeComponent {
         if (!entrada.seleccionManual)
             return 'Este avance no otorga nuevos conjuros conocidos.';
 
+        if (Number(entrada.idDote ?? 0) > 0)
+            return mensajeConjurosDeDote(entrada);
         if (Number(entrada.cupoInicial?.total ?? 0) > 0) {
             const pendiente = Number(entrada.cupoPendiente?.total ?? 0);
             return `Te quedan ${pendiente} conjuros por elegir.`;
@@ -4981,7 +4989,7 @@ export class NuevoPersonajeComponent {
                 return;
             this.Personaje = this.nuevoPSvc.PersonajeCreacion;
             const siguientePaso = this.resolverPasoPostDotesFinNivel();
-            await this.siguienteTrasElCompanero(siguientePaso);
+            await this.seguirTrasLasDotesDelNivel(siguientePaso);
             return;
         }
 
@@ -5064,6 +5072,13 @@ export class NuevoPersonajeComponent {
         }
         const nextStep = this.nuevoPSvc.cerrarSesionConjuros();
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
+        // Los conocidos de más de una dote del final del nivel: se sigue con lo de después de las dotes.
+        const trasDotes = this.pasoTrasConjurosDeDotes;
+        if (trasDotes) {
+            this.pasoTrasConjurosDeDotes = null;
+            void this.siguienteTrasElCompanero(trasDotes);
+            return;
+        }
         this.nuevoPSvc.actualizarPasoActual(nextStep);
         this.sincronizarTabConPaso();
         // La sesión del lanzamiento racial sin clases se abrió al terminar: se sigue terminando.
@@ -5081,7 +5096,25 @@ export class NuevoPersonajeComponent {
         this.nuevoPSvc.cerrarSesionConjuros();
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
         const siguientePaso = this.resolverPasoPostDotesFinNivel();
-        await this.siguienteTrasElCompanero(siguientePaso);
+        await this.seguirTrasLasDotesDelNivel(siguientePaso);
+    }
+
+    /**
+     * Tras las dotes del final de un nivel: si una le da conocidos de más que elegir (Conocimiento de conjuros; reglas épicas,
+     * tanda 4b), el paso de conjuros solo con ellos (al cerrarlo, `siguientePaso`: `pasoTrasConjurosDeDotes`); si no, lo del
+     * compañero y `siguientePaso`.
+     */
+    private async seguirTrasLasDotesDelNivel(siguientePaso: StepNuevoPersonaje): Promise<void> {
+        if (!this.nuevoPSvc.abrirConjurosDeDotesEnLaSesion(siguientePaso)) {
+            await this.siguienteTrasElCompanero(siguientePaso);
+            return;
+        }
+        this.pasoTrasConjurosDeDotes = siguientePaso;
+        this.filtroConjurosTexto = '';
+        this.filtroConjurosNivel = null;
+        this.nuevoPSvc.actualizarPasoActual('conjuros');
+        this.Personaje = this.nuevoPSvc.PersonajeCreacion;
+        this.sincronizarTabConPaso();
     }
 
     /**

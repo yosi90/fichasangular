@@ -113,9 +113,10 @@ export interface PersonajeCreateColeccionesDto {
     dominios?: Array<{ idDominio: number; origen?: string; }>;
     /**
      * `idClase`: la clase que lo da (un mismo conjuro, una vez por clase; desde el 2026-11-07); `origen`: de dónde sale;
-     * `copiado`: se copió al libro (comprado), no se eligió al subir de nivel.
+     * `copiado`: se copió al libro (comprado), no se eligió al subir de nivel; `idDote`: la dote que lo da (uno de los de más
+     * de Conocimiento de conjuros; reglas épicas, tanda 4b), con su `idClase` y sin `copiado`.
      */
-    conjurosConocidos?: Array<{ idConjuro: number; idClase?: number; origen?: string; copiado?: boolean; }>;
+    conjurosConocidos?: Array<{ idConjuro: number; idClase?: number; origen?: string; copiado?: boolean; idDote?: number; }>;
     sortilegas?: Array<{ idConjuro: number; nivelLanz?: string; usos?: string; dgs?: number; origen?: string; }>;
     raciales?: Array<{ idRacial: number; origen?: string; }>;
 }

@@ -846,14 +846,18 @@ export class PersonajeService {
                     return null;
                 const origen = `${entrada?.Origen ?? ''}`.trim().slice(0, 150);
                 const idClase = this.resolverIdPorNombre(entrada?.Clase_origen ?? entrada?.Origen_clase, mapasCatalogo.clases);
+                const copiado = entrada?.Copiado === true;
+                // La dote que lo da (Conocimiento de conjuros; reglas épicas, tanda 4b): con su clase y sin copiar.
+                const idDote = idClase > 0 && !copiado ? Math.max(0, toInt(entrada?.Id_dote ?? entrada?.idDote)) : 0;
                 return {
                     idConjuro,
                     ...(idClase > 0 ? { idClase } : {}),
                     ...(origen.length > 0 ? { origen } : {}),
-                    copiado: entrada?.Copiado === true,
+                    copiado,
+                    ...(idDote > 0 ? { idDote } : {}),
                 };
             })
-            .filter((entrada): entrada is { idConjuro: number; idClase?: number; origen?: string; copiado: boolean; } => !!entrada);
+            .filter((entrada): entrada is { idConjuro: number; idClase?: number; origen?: string; copiado: boolean; idDote?: number; } => !!entrada);
         if (conjurosConocidos.length > 0)
             colecciones.conjurosConocidos = conjurosConocidos;
 

@@ -1,4 +1,5 @@
-import { huecoDeLaFuente, NuevoPersonajeService } from './nuevo-personaje.service';
+import { huecoDeLaFuente, mensajeConjurosDeDote, NuevoPersonajeService } from './nuevo-personaje.service';
+import { conElPasoDeConjurosDeDotes } from '../components/sesiones/pasos-con-selectores';
 import { MOTIVO_DOTE_EPICA } from './utils/dote-elegibilidad';
 import { PersonajeService } from './personaje.service';
 import { normalizeClase } from './clase.service';
@@ -18,7 +19,7 @@ import { fichaConLoDelMotor, fichaDeLaSubida, modConstitucionDeEntrada, puntosGo
 import { campoDelErrorASubida } from './utils/subida-nivel-vista';
 import { fichaDeLaPlantilla } from './utils/adquirir-plantilla';
 import { fichaDeLaMutacion, loQuePierdeEnSuHueco } from './utils/adquirir-raza-mutada';
-import { fichaDeLaCorreccion } from './utils/correccion-ficha';
+import { fichaDeLaCorreccion, sinLosConjurosDeDotesQueSeVan } from './utils/correccion-ficha';
 import { fichaDeLaConversion } from './utils/conversion-muerto-viviente';
 import { idExtraHabilidadParaGuardar } from './utils/habilidad-extra-visible';
 import { fichaSinElNivel, perdidaDelNivel, quitarElNivelDelMotor, sinLoQueDabanLasDotes } from './utils/perder-nivel';
@@ -2997,5 +2998,145 @@ describe('Las dotes de una clase lanzadora (reglas épicas, tanda 4: Guía del D
         const candidato = (svc as any).crearCandidatoDote(ISC, creadas[0]);
         expect(candidato.evaluacion.estado).toBe('eligible');
         expect(candidato.extrasDisponibles.map((e: any) => `${e.Nombre} ${e.Nivel_espacio_conjuro}`)).toEqual(['Hechicero 0', 'Hechicero 1', 'Hechicero 2', 'Hechicero 3']);
+    });
+});
+
+describe('Los conjuros conocidos de más de Conocimiento de conjuros (reglas épicas, tanda 4b: Guía del DM, pág. 210)', () => {
+    const HUMANO = crearRaza('Humano');
+    const CC = {
+        ...dote(96, 'Conocimiento de conjuros'), Repetible: 1, Conjuros_conocidos_adicionales: 2,
+        Extras_soportados: { ...dote(96, '').Extras_soportados, Extra_clase_lanzadora: 1 },
+    };
+    const hueco = (origen = 'Nivel'): any => ({ id: 1, fuente: 'nivel', origen, tipoPermitido: null, estado: 'pendiente', nivel: null });
+    const tomarConocimiento = (svc: NuevoPersonajeService, origen = 'Nivel') => {
+        // En el nivel en curso, como el hueco de una dote del nivel.
+        (svc as any).dotesPendientes = [{ ...hueco(origen), nivel: (svc as any).nivelEnCurso }];
+        return svc.aplicarDotePendiente(1, { idDote: 96, idExtra: 9, extra: 'Mago' });
+    };
+
+    /** Un mago 3 (Int 14) con la sesión de su 3.er nivel abierta y Conocimiento de conjuros con su clase. */
+    function magoConConocimiento(): NuevoPersonajeService {
+        const svc = crear(HUMANO, { Inteligencia: 14 });
+        svc.setCatalogoDotes([...DOTES, CC]);
+        [1, 2, 3].forEach(() => expect(svc.aplicarSiguienteNivelClase(MAGO).aplicado).toBeTrue());
+        expect(tomarConocimiento(svc)).toBeTrue();
+        return svc;
+    }
+
+    it('2 por cada vez que la tiene con la clase, de cualquier nivel que lance en ella, tras los del nivel y sin hacer falta elegirlos', () => {
+        const svc = magoConConocimiento();
+        expect(svc.conjurosDeDotesPendientes().map((p) => [p.dote.nombre, p.clase.Nombre, p.pendientes])).toEqual([['Conocimiento de conjuros', 'Mago', 2]]);
+        expect(svc.abrirConjurosDeDotesEnLaSesion('dotes')).toBeTrue();
+        const sesion = svc.getConjurosSesionActual();
+        const deLaDote = sesion.entradas[sesion.entradas.length - 1];
+        expect([sesion.entradas.length, deLaDote.idDote, deLaDote.origen, deLaDote.cupoPendiente.total]).toEqual([2, 96, 'Conocimiento de conjuros', 2]);
+        // Del 0 al 2.º (el más alto que lanza el mago 3), de su lista.
+        expect([deLaDote.nivelesPorConjuro[101], deLaDote.nivelesPorConjuro[111], deLaDote.nivelesPorConjuro[121]]).toEqual([0, 1, 2]);
+        expect(deLaDote.elegiblesIds).not.toContain(211);
+
+        // Los del nivel, primero (y hay que elegirlos); los de la dote, después, y se puede seguir sin ellos.
+        expect(svc.puedeCerrarSesionConjuros()).toBeFalse();
+        for (let i = 0; i < 5 && svc.getConjurosSesionActual().entradas[0].cupoPendiente.total > 0; i++)
+            expect(svc.seleccionarConjuroSesion(svc.filtrarConjurosDisponibles()[0].Id)).toBeTrue();
+        expect(svc.puedeCerrarSesionConjuros()).toBeTrue();
+        // Lo elegido para el nivel no se ofrece en la dote.
+        const delNivel = svc.getConjurosSesionActual().entradas[0].seleccionadosIds;
+        expect(svc.filtrarConjurosDisponibles().map((c) => c.Id)).not.toContain(delNivel[0]);
+        expect(svc.seleccionarConjuroSesion(delNivel[0])).toBeFalse();
+        expect(svc.seleccionarConjuroSesion(121)).toBeTrue();
+        svc.cerrarSesionConjuros();
+
+        const invisibilidad = svc.PersonajeCreacion.Conjuros.find((c) => c.Id === 121) as any;
+        expect([invisibilidad?.Id_dote, invisibilidad?.Clase_origen, invisibilidad?.Origen]).toEqual([96, 'Mago', 'Conocimiento de conjuros']);
+        expect(svc.conjurosDeDotesPendientes().map((p) => p.pendientes)).toEqual([1]);
+
+        // Otra vez con la clase: 2 más.
+        expect(tomarConocimiento(svc, 'Otro nivel')).toBeTrue();
+        expect(svc.conjurosDeDotesPendientes().map((p) => p.pendientes)).toEqual([3]);
+    });
+
+    it('el alta lo manda con su dote, y la subida lo lee y ofrece el que falta en la sesión del nivel', () => {
+        const svc = magoConConocimiento();
+        svc.abrirConjurosDeDotesEnLaSesion('dotes');
+        while (svc.getConjurosSesionActual().entradas[0].cupoPendiente.total > 0)
+            svc.seleccionarConjuroSesion(svc.filtrarConjurosDisponibles()[0].Id);
+        expect(svc.seleccionarConjuroSesion(121)).toBeTrue();
+        svc.cerrarSesionConjuros();
+        const guardado = guardar(svc);
+        const conocidos = guardado.entrada.colecciones?.conjurosConocidos ?? [];
+        expect(conocidos.find((c) => c.idConjuro === 121)).toEqual({ idConjuro: 121, idClase: 9, origen: 'Conocimiento de conjuros', copiado: false, idDote: 96 });
+        expect(conocidos.filter((c) => c.idConjuro !== 121).every((c) => c.idDote === undefined)).toBeTrue();
+
+        const subida = subir(guardado, HUMANO, CLASES, [...DOTES, CC]);
+        expect((subida.PersonajeCreacion.Conjuros.find((c) => c.Id === 121) as any)?.Id_dote).toBe(96);
+        expect(subida.conjurosDeDotesPendientes().map((p) => p.pendientes)).toEqual([1]);
+        expect(subida.aplicarSiguienteNivelClase(MAGO).aplicado).toBeTrue();
+        const sesion = subida.getConjurosSesionActual();
+        expect(sesion.entradas.map((e) => e.idDote ?? 0)).toEqual([0, 96]);
+        expect(sesion.entradas[1].cupoPendiente.total).toBe(1);
+        expect(sesion.entradas[1].elegiblesIds).not.toContain(121);
+    });
+
+    it('el hechicero épico sin conocidos nuevos en el nivel abre la sesión solo con los de la dote', () => {
+        const svc = magoConConocimiento();
+        // Sin sesión del nivel (ya cerrada) y con los de la dote pendientes.
+        (svc as any).estadoFlujo.conjuros = { ...(svc as any).estadoFlujo.conjuros, activa: false, entradas: [] };
+        expect(svc.abrirConjurosDeDotesEnLaSesion('clases')).toBeTrue();
+        const sesion = svc.getConjurosSesionActual();
+        expect([sesion.activa, sesion.returnStep, sesion.entradas.length]).toEqual([true, 'clases', 1]);
+        expect(svc.puedeCerrarSesionConjuros()).toBeTrue();
+        expect(conElPasoDeConjurosDeDotes<string>(svc, ['clase', 'dotes', 'resumen'])).toEqual(['clase', 'dotes', 'conjuros', 'resumen']);
+        expect(conElPasoDeConjurosDeDotes<string>(svc, ['clase', 'dotes', 'conjuros', 'resumen'])).toEqual(['clase', 'dotes', 'conjuros', 'resumen']);
+        expect(mensajeConjurosDeDote(sesion.entradas[0])).toBe('Conocimiento de conjuros (Mago): te quedan 2 por elegir; puedes dejarlos para más adelante.');
+    });
+
+    it('los que pasan de su cupo o se quedan sin su dote se van con ella; el que entra por uno de ellos ocupa su sitio', () => {
+        const svc = magoConConocimiento();
+        const deLaDote = (id: number) => ({ ...CONJUROS.find((c) => c.Id === id)!, Clase_origen: 'Mago', Origen_clase: 'Mago', Id_dote: 96 } as Conjuro);
+        svc.PersonajeCreacion.Conjuros = [deLaDote(111), deLaDote(112), deLaDote(113)];
+        expect(svc.conjurosSinLosDeDotesDeMas().map((c) => c.Id)).toEqual([111, 112]);
+        svc.PersonajeCreacion.DotesContextuales = (svc.PersonajeCreacion.DotesContextuales ?? []).filter((d) => d.Dote.Id !== 96);
+        expect(svc.conjurosSinLosDeDotesDeMas()).toEqual([]);
+
+        // El reciclaje de la dote: fuera sus conocidos (con el motor, también los que sobran de la que queda).
+        const entrada = {
+            personaje: {}, colecciones: {
+                dotes: [{ idDote: 96, idExtra: 9, origen: 'A' }, { idDote: 96, idExtra: 9, origen: 'B' }],
+                conjurosConocidos: [{ idConjuro: 101, idClase: 9 }, ...[111, 112, 113, 114].map((id) => ({ idConjuro: id, idClase: 9, idDote: 96 }))],
+            },
+        } as unknown as PersonajeCreateRequestDto;
+        const reciclaje = { tipo: 'dote', quita: { idDote: 96, idExtra: 9, orden: null }, pone: { idDote: 50, idExtra: 0 } } as const;
+        const sinMotor = fichaConElReciclaje(entrada, reciclaje, { origenDote: 'B' });
+        expect(sinMotor.colecciones?.conjurosConocidos?.map((c) => c.idConjuro)).toEqual([101, 111, 112, 113, 114]);
+        const motor = {
+            antes: { colecciones: { conjurosConocidos: entrada.colecciones!.conjurosConocidos } },
+            despues: { colecciones: { conjurosConocidos: entrada.colecciones!.conjurosConocidos!.slice(0, 3) } },
+        } as unknown as { antes: PersonajeCreateRequestDto; despues: PersonajeCreateRequestDto; };
+        const conMotor = fichaConElReciclaje(entrada, reciclaje, { origenDote: 'B', motor });
+        expect(conMotor.colecciones?.conjurosConocidos?.map((c) => c.idConjuro)).toEqual([101, 111, 112]);
+        expect(sinLosConjurosDeDotesQueSeVan(entrada.colecciones!.conjurosConocidos, [])).toEqual([{ idConjuro: 101, idClase: 9 }]);
+
+        // El reciclaje de conocidos: el que entra por uno de la dote, con ella.
+        const conocidos = fichaConElReciclaje(entrada, { tipo: 'conjuros', cambios: [{ idClase: 9, olvida: 111, aprende: 121 }] })
+            .colecciones?.conjurosConocidos ?? [];
+        expect(conocidos.find((c) => c.idConjuro === 121)).toEqual({ idConjuro: 121, idClase: 9, idDote: 96 });
+    });
+
+    it('al perder el nivel de la dote, el mago conserva en su libro sus conocidos, ya sin ella', () => {
+        const svc = magoConConocimiento();
+        svc.abrirConjurosDeDotesEnLaSesion('dotes');
+        while (svc.getConjurosSesionActual().entradas[0].cupoPendiente.total > 0)
+            svc.seleccionarConjuroSesion(svc.filtrarConjurosDisponibles()[0].Id);
+        expect(svc.seleccionarConjuroSesion(121)).toBeTrue();
+        svc.cerrarSesionConjuros();
+        const { entrada } = guardar(svc);
+        const ultimo = (entrada.niveles ?? []).length - 1;
+        expect((entrada.niveles ?? [])[ultimo].elecciones).toEqual(jasmine.arrayContaining([
+            jasmine.objectContaining({ tipo: 'dote', idElemento: 96, idExtra: 9 }),
+            jasmine.objectContaining({ tipo: 'conjuro', idElemento: 121, idExtra: 9, origen: 'Conocimiento de conjuros' }),
+        ]));
+        const { ficha } = fichaSinElNivel({ entrada, indice: ultimo, clase: MAGO, caras: 4, dgsAntes: 3 });
+        expect((ficha.colecciones?.dotes ?? []).some((d) => d.idDote === 96)).toBeFalse();
+        expect(ficha.colecciones?.conjurosConocidos?.find((c) => c.idConjuro === 121)).toEqual({ idConjuro: 121, idClase: 9, origen: 'Conocimiento de conjuros', copiado: false });
     });
 });

@@ -3,7 +3,7 @@ import { Auth } from '@angular/fire/auth';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import {
-    confirmarEmpezarDeNuevo, PasoDelMotor, pasosDelMotor, pgDeLosDgsNuevos, resolverDotesPendientes, resolverIncrementoPendiente,
+    conElPasoDeConjurosDeDotes, confirmarEmpezarDeNuevo, PasoDelMotor, pasosDelMotor, pgDeLosDgsNuevos, resolverDotesPendientes, resolverIncrementoPendiente,
 } from 'src/app/components/sesiones/pasos-con-selectores';
 import { SIN_TIRADAS, TiradasDeDgs, tiradaElegidaDe } from 'src/app/components/sesiones/tirada-de-dgs/tirada-de-dgs.component';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -119,7 +119,8 @@ export abstract class DgsNuevosEnSesion<P extends string> implements OnInit, OnD
 
     /** Los pasos que le tocan con la raza ya tomada: siempre los PG; los rangos, si los hay; y el resumen. */
     protected pasosTrasTomar(conRangos: boolean): PasoDeDgsNuevos[] {
-        return [...pasosDelMotor(this.svc, { pg: true, habilidades: conRangos, conjuros: this.svc.hayLanzamientoRacialPendiente() }), 'resumen'];
+        const conjuros = this.svc.hayLanzamientoRacialPendiente() || this.svc.conjurosDeDotesPendientes().length > 0;
+        return [...pasosDelMotor(this.svc, { pg: true, habilidades: conRangos, conjuros }), 'resumen'];
     }
 
     // --- Los pasos -----------------------------------------------------------------------------------------------------
@@ -141,10 +142,14 @@ export abstract class DgsNuevosEnSesion<P extends string> implements OnInit, OnD
             if (!this.svc.iniciarDistribucionHabilidadesDelNivelDeDragon(this.tomado!))
                 await this.saltar(paso);
         } else if (paso === 'dotes') {
-            if (await resolverDotesPendientes(this.svc, this.selectores))
+            if (await resolverDotesPendientes(this.svc, this.selectores)) {
+                // Los conocidos de más de una dote recién elegida (Conocimiento de conjuros), en su paso.
+                this.pasos = conElPasoDeConjurosDeDotes(this.svc, this.pasos);
                 await this.siguiente();
+            }
         } else if (paso === 'conjuros') {
             this.svc.iniciarSesionLanzamientoRacial('clases');
+            this.svc.abrirConjurosDeDotesEnLaSesion('clases');
             if (!this.svc.getConjurosSesionActual().activa)
                 await this.saltar(paso);
         } else if (paso === 'resumen') {

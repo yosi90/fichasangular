@@ -1,6 +1,6 @@
 <h2 class="subida__seccion">Conjuros nuevos<ng-container *ngIf="entrada"> de {{entrada.claseObjetivo.nombre}}</ng-container></h2>
 <ng-container *ngIf="entrada as e">
-    <p class="subida__nota">Te quedan {{e.cupoPendiente.total}} por elegir.</p>
+    <p class="subida__nota">{{e.idDote ? mensajeDeDote(e) : 'Te quedan ' + e.cupoPendiente.total + ' por elegir.'}}</p>
     <ul class="subida__chips" *ngIf="e.seleccionadosIds.length || e.autoadicionadosIds.length">
         <li *ngFor="let id of e.autoadicionadosIds" class="subida__chip">{{nombre(id)}} <span class="subida__etiqueta">Automático</span></li>
         <li *ngFor="let id of e.seleccionadosIds" class="subida__chip">{{nombre(id)}}
