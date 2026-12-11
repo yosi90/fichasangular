@@ -5,7 +5,7 @@
         [attr.aria-busy]="cargandoAvance ? 'true' : null">
         <app-creacion-avance-dg #selectorAvance titulo="Avance" [tarjeta]="false" [avanceDg]="avanceDg" [dgs]="dgsAvance"
             (elegir)="mirarAvance($event)"></app-creacion-avance-dg>
-        <p class="monstruo-avance__oculto" role="status">{{textoCargandoAvance}}</p>
+        <p class="solo-lectores" role="status">{{textoCargandoAvance}}</p>
         @if (cargandoAvance) {
             <div class="monstruo-avance__columnas monstruo-avance__esqueleto" aria-hidden="true">
                 <div class="monstruo-avance__lineas"><span></span><span></span><span></span><span></span><span></span><span></span></div>
@@ -24,7 +24,7 @@
                     <table class="ficha-tabla monstruo-avance__tabla">
                         <thead>
                             <tr>
-                                <th scope="col"><span class="monstruo-avance__oculto">Dato</span></th>
+                                <th scope="col"><span class="solo-lectores">Dato</span></th>
                                 <th scope="col">Manual</th>
                                 <th scope="col">{{dgsAvance}} DG</th>
                             </tr>

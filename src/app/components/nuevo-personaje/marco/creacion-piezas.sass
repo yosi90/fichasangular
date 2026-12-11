@@ -1,4 +1,5 @@
 @use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/marco'
 @use '../../detalles/ficha/ficha-tonos' as *
 
 // Piezas que comparten los pasos de la creación y sus ventanas de elección (lienzo aprobado el 2026-10-26): el título en
@@ -179,12 +180,7 @@
     text-align: center
 
 .ficha .creacion-aviso, .creacion-ventana .creacion-aviso
-    margin: 0
-    padding: 10px 12px
-    border: 1px solid var(--rol-naranja)
-    border-radius: 6px
-    color: var(--rol-aviso-suave)
-    font-size: 14px
+    @include marco.aviso-naranja
 
 // La vista previa de lo que se pulsa en una lista (raza, clase, plantilla), en la columna derecha.
 .creacion-vista-previa

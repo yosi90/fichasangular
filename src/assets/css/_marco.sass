@@ -27,6 +27,16 @@ $movil-hasta: 699.98px
     white-space: nowrap
     border: 0
 
+// El aviso de lo que la web no calcula, con el borde naranja: el de la creación (`creacion-aviso`) y los del bloque
+// «Avance» del detalle del monstruo. Cada uno pone su selector.
+@mixin aviso-naranja
+    margin: 0
+    padding: 10px 12px
+    border: 1px solid var(--rol-naranja)
+    border-radius: 6px
+    color: var(--rol-aviso-suave)
+    font-size: 14px
+
 // El botón de la acción en el rosa del tema, sin borde y con sus estados: «Nuevo personaje» del menú por catálogo y
 // «Nueva …» de la cabecera de un listado (B). Cada uno pone antes su tamaño y el color de su texto.
 @mixin boton-de-accion

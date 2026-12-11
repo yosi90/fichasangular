@@ -15,9 +15,6 @@
     gap: 14px
     padding: 20px 22px
 
-.monstruo-avance__oculto
-    @include solo-lectores
-
 .monstruo-avance__columnas
     display: grid
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)
@@ -65,14 +62,9 @@
         margin: 0
         font-weight: 500
 
-// Lo que la API no calcula (MM, págs. 291 y 294): el aviso de la creación (`creacion-aviso`), con sus mismos valores.
+// Lo que la API no calcula (MM, págs. 291 y 294): el aviso de la creación (`creacion-aviso`).
 .monstruo-avance__aviso
-    margin: 0
-    padding: 10px 12px
-    border: 1px solid var(--rol-naranja)
-    border-radius: 6px
-    color: var(--rol-aviso-suave)
-    font-size: 14px
+    @include aviso-naranja
 
 .monstruo-avance__error
     display: flex
