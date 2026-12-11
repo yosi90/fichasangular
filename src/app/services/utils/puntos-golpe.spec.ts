@@ -1,4 +1,4 @@
-import { calcularPuntosGolpe, EntradaPuntosGolpe, pgPorDivisoresDeDg } from './puntos-golpe';
+import { calcularPuntosGolpe, EntradaPuntosGolpe, pgPorDivisoresDeDg, sumarAlTotalDePg } from './puntos-golpe';
 import { dgRacialSustituible, dgsRacialesQueCuentan } from './nivel-personaje';
 
 describe('puntos-golpe', () => {
@@ -146,6 +146,13 @@ describe('puntos-golpe', () => {
         expect(pgPorDivisoresDeDg([0, -1], 10)).toBe(0);
         expect(pgPorDivisoresDeDg(undefined, 10)).toBe(0);
         expect(pgPorDivisoresDeDg([2], -4)).toBe(0);
+    });
+
+    it('sumarAlTotalDePg: suma al total con un mínimo de 1 y, sin nada que sumar, deja los PG tal cual', () => {
+        const pg = { total: 5, exacto: true };
+        expect(sumarAlTotalDePg(pg, 3)).toEqual({ total: 8, exacto: true });
+        expect(sumarAlTotalDePg(pg, -10)).toEqual({ total: 1, exacto: true });
+        expect(sumarAlTotalDePg(pg, 0)).toBe(pg);
     });
 
     it('dgsRacialesQueCuentan: 1 o menos con nivel de clase, ninguno; sin clase o con 2 o más, los de la raza', () => {

@@ -97,6 +97,7 @@ import {
 } from 'src/app/services/utils/reciclaje-nivel-sustitucion';
 import { cambioDeIncrementos, enemigosQuePuedeElegir } from 'src/app/services/utils/enemigos-predilectos';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
+import { sumarAlTotalDePg } from 'src/app/services/utils/puntos-golpe';
 import { cambiosDeLasMascotas, sinLoQueYaNoDaLaMascota } from 'src/app/services/utils/mascota-al-dia';
 import { sinMascotaNueva, TEXTOS_MASCOTA } from 'src/app/services/utils/mascota-sesion';
 import { claveBorradorSubida, fichaDeLaSubida, PgSubida, pgTrasCambioDeCon } from 'src/app/services/utils/subida-nivel';
@@ -1268,8 +1269,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         const deLasDotes = this.cuerpoAlEmpezar
             ? this.svc.cambioDePgPorLasDotes(this.cuerpoAlEmpezar, dgsAntes, this.cuerpoDelMotor(), dgsAntes + (this.daDg ? 1 : 0))
             : 0;
-        const suma = delReciclaje + deLasDotes;
-        this.pg = suma ? { ...pg, total: Math.max(1, pg.total + suma) } : pg;
+        this.pg = sumarAlTotalDePg(pg, delReciclaje + deLasDotes);
     }
 
     get puedeSeguirPg(): boolean {

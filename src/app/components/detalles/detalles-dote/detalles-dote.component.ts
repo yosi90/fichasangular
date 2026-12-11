@@ -6,6 +6,7 @@ import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-
 import { UserService } from 'src/app/services/user.service';
 import { esDoteSoloEpica } from 'src/app/services/utils/dote-elegibilidad';
 import { doteSoportaArmaduras, doteSoportaEscudos } from 'src/app/services/utils/dote-extras-soportados';
+import { toInt } from 'src/app/services/utils/normalizacion';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 import {
     CondicionPrerrequisito,
@@ -46,7 +47,7 @@ export class DetallesDoteComponent {
         this.cuentaComo = (this.doteData?.Cuenta_como ?? []).filter((dote) => dote.Id > 0 && `${dote.Nombre ?? ''}`.trim().length > 0);
         this.salvacionesCondicionales = this.doteData?.Salvaciones_condicionales ?? [];
         this.soloEpica = esDoteSoloEpica(this.doteData);
-        this.pgPorDgDivisor = Math.max(0, Math.trunc(Number(this.doteData?.Modificadores?.['Pg_por_dg_divisor'] ?? 0)) || 0);
+        this.pgPorDgDivisor = Math.max(0, toInt(this.doteData?.Modificadores?.['Pg_por_dg_divisor']));
     }
 
     /** De un tipo `Solo_epica` (la «Épica»): solo va en un hueco de dote ganado con un nivel épico (reglas épicas, tanda 2). */

@@ -56,6 +56,7 @@ import {
 } from 'src/app/services/utils/perder-nivel';
 import { motivoHomebrew, motivosQueConfirmar } from 'src/app/services/utils/personaje-oficialidad';
 import { modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
+import { sumarAlTotalDePg } from 'src/app/services/utils/puntos-golpe';
 import { costeRangoHabilidad } from 'src/app/services/utils/puntos-habilidad';
 import { evaluarGruposParaSelectorRacial } from 'src/app/services/utils/racial-prerrequisitos';
 import { agruparRacialesPorOpcional, SeleccionRacialesOpcionales } from 'src/app/services/utils/racial-opcionales';
@@ -726,7 +727,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
     /** Los PG con lo que cambian las dotes del cuerpo `antes` al del motor ahora (`cambioDePgPorLasDotes`). */
     private conLoDeLasDotes<T extends { total: number; }>(pg: T, antes: PersonajeCreateRequestDto | null, dgsAntes: number, dgsDespues: number): T {
         const deLasDotes = antes ? this.svc.cambioDePgPorLasDotes(antes, dgsAntes, this.motor.cuerpoDelMotor(this.svc, this.entrada!), dgsDespues) : 0;
-        return deLasDotes ? { ...pg, total: Math.max(1, pg.total + deLasDotes) } : pg;
+        return sumarAlTotalDePg(pg, deLasDotes);
     }
 
     cerrarRangos(): void {

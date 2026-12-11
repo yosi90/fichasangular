@@ -114,6 +114,14 @@ export function pgDeLasDotes(modificadores: ReadonlyArray<Record<string, unknown
         + pgPorDivisoresDeDg([toInt(mods?.['Pg_por_dg_divisor'])], total), 0);
 }
 
+/**
+ * Los PG de un cambio de la ficha con `suma` más en su total, al menos 1 (lo que dan las dotes, el nivel reciclado, los
+ * `pgAdicionales`); sin nada que sumar, tal cual. Lo usan la subida, la plantilla, la raza mutada y los DG nuevos en sesión.
+ */
+export function sumarAlTotalDePg<T extends { total: number; }>(pg: T, suma: number): T {
+    return suma ? { ...pg, total: Math.max(1, pg.total + suma) } : pg;
+}
+
 export function calcularPuntosGolpe(entrada: EntradaPuntosGolpe): ResultadoPuntosGolpe {
     const conPersonaje = toInt(entrada.modConstitucion);
     const bonoPorDg = toInt(entrada.bonoPorDg);

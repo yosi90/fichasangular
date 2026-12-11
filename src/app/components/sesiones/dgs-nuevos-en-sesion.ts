@@ -18,6 +18,7 @@ import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.s
 import { CambioPlantilla, PgPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import { modConstitucionQueCuenta } from 'src/app/services/utils/caracteristicas';
 import { toInt } from 'src/app/services/utils/normalizacion';
+import { sumarAlTotalDePg } from 'src/app/services/utils/puntos-golpe';
 import { fichaConLoDelMotor } from 'src/app/services/utils/subida-nivel';
 
 /** Los pasos que comparten el nivel de dragón y los DG raciales; cada pestaña puede añadir los suyos (`dgs`). */
@@ -191,7 +192,7 @@ export abstract class DgsNuevosEnSesion<P extends string> implements OnInit, OnD
         // Lo que dan las dotes: las nuevas con todos sus DG, y las de antes por sus DG nuevos.
         const adicionales = this.pgAdicionales + (this.antes ? this.svc.cambioDePgPorLasDotes(this.antes, dgsAntes,
             this.motor.cuerpoDelMotor(this.svc, this.entrada), dgsAntes + this.dgsNuevos) : 0);
-        this.pg = adicionales ? { ...pg, total: Math.max(1, pg.total + adicionales) } : pg;
+        this.pg = sumarAlTotalDePg(pg, adicionales);
     }
 
     // Habilidades (la tabla es `app-reparto-rangos`, la de la subida)

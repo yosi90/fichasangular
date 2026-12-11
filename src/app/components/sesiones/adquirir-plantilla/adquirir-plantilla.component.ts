@@ -34,7 +34,7 @@ import { confirmarEleccionHomebrew } from 'src/app/services/utils/confirmar-home
 import { DecisionHomebrew, motivoHomebrew, motivosQueConfirmar } from 'src/app/services/utils/personaje-oficialidad';
 import { evaluarPlantillaParaElegir, PlantillaEvaluacionParaElegir, plantillaSeOfrece } from 'src/app/services/utils/plantilla-elegibilidad';
 import { campanaDejaSaltarAlineamiento, campanaDejaSaltarRequisitosPlantilla, modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
-import { carasDado } from 'src/app/services/utils/puntos-golpe';
+import { carasDado, sumarAlTotalDePg } from 'src/app/services/utils/puntos-golpe';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import {
     cambiosDeLasMascotas, EstadoDeLasMascotas, sinLoQueYaNoDaLaMascota,
@@ -382,7 +382,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
         // Lo que dan las dotes: las nuevas con todos sus DG, y las de antes por sus DG nuevos.
         const deLasDotes = this.antes ? this.svc.cambioDePgPorLasDotes(this.antes, dgsAntes,
             this.motor.cuerpoDelMotor(this.svc, this.entrada), dgsAntes + this.dgsNuevos) : 0;
-        this.pg = deLasDotes ? { ...pg, total: Math.max(1, pg.total + deLasDotes) } : pg;
+        this.pg = sumarAlTotalDePg(pg, deLasDotes);
     }
 
     // Habilidades (la tabla es `app-reparto-rangos`, la de la subida)
