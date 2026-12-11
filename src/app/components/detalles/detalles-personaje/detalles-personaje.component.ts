@@ -1165,13 +1165,15 @@ ${envejecimiento}` : edades;
 
     /**
      * Los conjuros al día que da la API, por nivel («0: 4 · 1: 2+1»): el total y, si los hay, cuántos son adicionales
-     * (por característica, del especialista o de dominio). Un nivel que la característica no deja lanzar no sale.
+     * (por característica, del especialista, de dominio o los espacios de Capacidad de conjuros mejorada, también los de un
+     * nivel por encima de la tabla: «10: 0+2»). Un nivel que la característica no deja lanzar no sale.
      */
     private formatearConjurosDiarios(niveles: Personaje['desgloseClases'][number]['Conjuros_diarios']): string {
         return (niveles ?? [])
             .filter((nivel) => nivel?.puedeLanzar && toNumber(nivel?.total) > 0)
             .map((nivel) => {
-                const extra = toNumber(nivel.adicionales) + toNumber(nivel.especialista) + toNumber(nivel.dominio);
+                const extra = toNumber(nivel.adicionales) + toNumber(nivel.especialista) + toNumber(nivel.dominio)
+                    + toNumber(nivel.espaciosAdicionales);
                 return `${nivel.nivel}: ${extra > 0 ? `${toNumber(nivel.base)}+${extra}` : toNumber(nivel.total)}`;
             })
             .join(' · ');

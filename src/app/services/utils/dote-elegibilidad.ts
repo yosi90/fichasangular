@@ -12,6 +12,7 @@ import { leerComodin } from './comodin';
 import { frasePrerrequisito } from './prerrequisito-frase';
 import { ClaseConNivel, DeidadDelPersonaje, EvaluacionPrerrequisito, compararDeidad, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
+import { ClaseLanzadoraParaExtras, lanzaSuNivelMaximoComo } from './dote-extras-de-criatura';
 
 export type EstadoElegibilidadDote = 'eligible' | 'blocked_failed' | 'blocked_unknown';
 
@@ -109,6 +110,11 @@ export interface DoteEvaluacionContexto {
     trucosConocidos?: number;
     /** Sus manos, para `manos_minimas` (Combate con múltiples armas, tres o más; N3). Sin el dato, 2. */
     manos?: number;
+    /**
+     * Las clases con las que lanza conjuros, para `lanzar_nivel_maximo` (Capacidad de conjuros mejorada y Conocimiento de
+     * conjuros; reglas épicas, tanda 4). Sin el dato, ninguna.
+     */
+    clasesLanzadoras?: ReadonlyArray<Pick<ClaseLanzadoraParaExtras, 'arcana' | 'divina' | 'lanzaSuNivelMaximo'>>;
 }
 
 /**
@@ -749,6 +755,20 @@ function evaluateFamily(
             toNumber(ctx.nivelesConjuroMaximos?.divino),
             'Prerrequisito lanzar_conjuros_divinos_nivel con formato no reconocido'
         ));
+    }
+    // Lanzar conjuros del nivel máximo de una clase (de una arcana o una divina, si lo pide; reglas épicas, tanda 4).
+    if (keyNorm === 'lanzar_nivel_maximo') {
+        return entries.map((entry) => {
+            const tipo = normalizarTexto(`${pick(entry, ['Tipo', 'tipo']) ?? 'cualquiera'}`);
+            const evaluable = ['cualquiera', 'arcano', 'divino'].includes(tipo);
+            const pedido = tipo === 'arcano' || tipo === 'divino' ? tipo : null;
+            return {
+                grupoOpcional: parseOpcional(entry),
+                evaluable,
+                cumple: evaluable && (ctx.clasesLanzadoras ?? []).some((clase) => lanzaSuNivelMaximoComo(clase, pedido)),
+                razonUnknown: 'Prerrequisito lanzar_nivel_maximo con formato no reconocido',
+            };
+        });
     }
     if (keyNorm === 'conjuros_escuela')
         return entries.map((entry) => buildEvaluacionConjuroEscuela(entry, ctx));

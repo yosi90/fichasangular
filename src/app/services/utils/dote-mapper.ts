@@ -165,6 +165,8 @@ export function normalizeDoteApi(raw: any): Dote {
         Repetible_comb: toNumber(raw?.Repetible_comb, 0),
         Comp_arma: toNumber(raw?.Comp_arma, 0),
         Oficial: toBoolean(raw?.Oficial),
+        Espacio_conjuro_adicional: toBoolean(raw?.Espacio_conjuro_adicional),
+        Conjuros_conocidos_adicionales: Math.max(0, toNumber(raw?.Conjuros_conocidos_adicionales, 0)),
         Extras_soportados: {
             Extra_arma: toNumber(raw?.Extras_soportados?.Extra_arma, 0),
             Extra_armadura_armaduras: extraArmaduraArmaduras,
@@ -177,6 +179,7 @@ export function normalizeDoteApi(raw: any): Dote {
             Extra_arma_natural: toNumber(raw?.Extras_soportados?.Extra_arma_natural, 0),
             Extra_ataque_especial: toNumber(raw?.Extras_soportados?.Extra_ataque_especial, 0),
             Extra_sortilega: toNumber(raw?.Extras_soportados?.Extra_sortilega, 0),
+            Extra_clase_lanzadora: toNumber(raw?.Extras_soportados?.Extra_clase_lanzadora, 0),
         },
         Extras_disponibles: {
             Armas: normalizeExtraItemsApi(raw?.Extras_disponibles?.Armas),
@@ -226,6 +229,8 @@ export function normalizeDoteLegacy(raw: any): Dote {
         Repetible_comb: toNumber(raw?.Repetible_comb, 0),
         Comp_arma: toNumber(raw?.Comp_arma, 0),
         Oficial: toBoolean(raw?.Oficial),
+        Espacio_conjuro_adicional: toBoolean(raw?.Espacio_conjuro_adicional),
+        Conjuros_conocidos_adicionales: Math.max(0, toNumber(raw?.Conjuros_conocidos_adicionales, 0)),
         Extras_soportados: {
             Extra_arma: toNumber(raw?.Extras_soportados?.Extra_arma, 0),
             Extra_armadura_armaduras: extraArmaduraArmaduras,
@@ -238,6 +243,7 @@ export function normalizeDoteLegacy(raw: any): Dote {
             Extra_arma_natural: toNumber(raw?.Extras_soportados?.Extra_arma_natural, 0),
             Extra_ataque_especial: toNumber(raw?.Extras_soportados?.Extra_ataque_especial, 0),
             Extra_sortilega: toNumber(raw?.Extras_soportados?.Extra_sortilega, 0),
+            Extra_clase_lanzadora: toNumber(raw?.Extras_soportados?.Extra_clase_lanzadora, 0),
         },
         Extras_disponibles: {
             Armas: normalizeExtraItemsLegacy(raw?.Extras_disponibles?.Armas),
@@ -313,6 +319,10 @@ export function normalizeContexto(raw: any): DoteContexto {
         ...(raw?.Suspendida === true ? { Suspendida: true } : {}),
         // La que eligió el compañero animal con sus DG.
         ...(toNumber(raw?.Dg, 0) > 0 ? { Dg: toNumber(raw?.Dg, 0) } : {}),
+        // El nivel del espacio de conjuro de Capacidad de conjuros mejorada (reglas épicas, tanda 4).
+        ...(raw?.Nivel_espacio_conjuro !== null && raw?.Nivel_espacio_conjuro !== undefined
+            && Number.isFinite(Number(raw.Nivel_espacio_conjuro))
+            ? { Nivel_espacio_conjuro: Math.max(0, Math.trunc(Number(raw.Nivel_espacio_conjuro))) } : {}),
         // La de un monstruo (`Entidad` «Monstruo»), la «(B)» de su bloque.
         ...(typeof raw?.Adicional === "boolean" ? { Adicional: raw.Adicional } : {}),
         ...armaNatural,

@@ -200,6 +200,8 @@ export class DetallesDoteComponent {
             { nombre: 'Sus armas naturales', activo: !!this.doteData.Extras_soportados.Extra_arma_natural },
             { nombre: 'Sus ataques especiales', activo: !!this.doteData.Extras_soportados.Extra_ataque_especial },
             { nombre: 'Sus aptitudes sortílegas', activo: !!this.doteData.Extras_soportados.Extra_sortilega },
+            // Una de las clases con las que lanza conjuros (reglas épicas, tanda 4).
+            { nombre: 'Sus clases lanzadoras', activo: !!this.doteData.Extras_soportados.Extra_clase_lanzadora },
         ].filter(extra => extra.activo);
     }
 

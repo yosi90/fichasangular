@@ -98,6 +98,30 @@ describe('SelectorDotesModalComponent', () => {
             { idDote: 9, idExtra: 1, extra: 'Daga' },
         ]);
     });
+
+    it('Capacidad de conjuros mejorada: una opción por clase y nivel del espacio; confirma con nivelEspacioConjuro (reglas épicas, tanda 4)', () => {
+        component.candidatos = [{
+            dote: { Id: 95, Nombre: 'Capacidad de conjuros mejorada', Manual: { Nombre: 'GDM', Pagina: 209 }, Tipos: [],
+                Extras_soportados: { Extra_clase_lanzadora: 1 } } as any,
+            restringidaPorTipo: false,
+            repeticionValida: true,
+            requiereExtra: true,
+            extrasDisponibles: [9, 10].map((n) => ({ Id: 8, Nombre: 'Hechicero', Nivel_espacio_conjuro: n })),
+            evaluacion: { estado: 'eligible', razones: [], advertencias: [] },
+        } as any];
+        component.ngOnChanges({ candidatos: {} as any });
+        component.seleccionarCandidato(component.candidatos[0] as any);
+        expect(component.etiquetaExtra).toBe('Clase');
+        expect(component.extrasCandidatoSeleccionado.map((e) => [e.Clave, e.Etiqueta])).toEqual([
+            ['a:8:9', 'Hechicero, espacio de nivel 9'], ['a:8:10', 'Hechicero, espacio de nivel 10']]);
+
+        const emitidas: any[] = [];
+        component.confirmar.subscribe((s) => emitidas.push(s));
+        component.claveExtraSeleccionada = 'a:8:10';
+        component.onExtraSeleccionChange();
+        component.onConfirmar();
+        expect(emitidas).toEqual([{ idDote: 95, idExtra: 8, extra: 'Hechicero', nivelEspacioConjuro: 10 }]);
+    });
 });
 
 // Sin TestBed: los motivos y avisos de cada candidato son métodos puros del componente.

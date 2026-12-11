@@ -119,3 +119,16 @@ export function conjurosDiariosPorNivel(mapa: Record<string, unknown> | null | u
     });
     return resultado;
 }
+
+/**
+ * El nivel de conjuro más alto de la tabla de la clase, en cualquiera de sus filas (el 9.º del mago, el 4.º del
+ * explorador); -1 si no tiene conjuros al día. Es el «nivel máximo» de Capacidad de conjuros mejorada y Conocimiento de
+ * conjuros (Guía del DM, págs. 209-210; reglas épicas, tanda 4), como `utils/espacios_de_conjuro.py` de la API.
+ */
+export function nivelConjuroMaximoDeLaTabla(clase: Pick<Clase, 'Desglose_niveles'> | null | undefined): number {
+    return (clase?.Desglose_niveles ?? []).reduce((maximo, fila) => {
+        const diarios = conjurosDiariosPorNivel(fila?.Conjuros_diarios);
+        const niveles = Object.keys(diarios).map((nivel) => toInt(nivel)).filter((nivel) => diarios[nivel] >= 0);
+        return Math.max(maximo, ...niveles);
+    }, -1);
+}

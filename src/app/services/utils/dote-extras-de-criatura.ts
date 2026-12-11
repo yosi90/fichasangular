@@ -1,6 +1,7 @@
 import { Dote } from 'src/app/interfaces/dote';
 import { Id_nombre } from 'src/app/interfaces/genericas';
-import { extraComparable, idNombres, primerEntero, sinRepetidos, toArray, toBoolean, toInt } from './normalizacion';
+import { compararTexto } from './orden-texto';
+import { extraComparable, idNombres, normalizarTexto, primerEntero, sinRepetidos, toArray, toBoolean, toInt } from './normalizacion';
 
 /*
  * Los extras de las dotes de monstruo (contrato: `docs/publica/endpoints/catalogos.md`, «Los extras de las dotes de
@@ -8,7 +9,27 @@ import { extraComparable, idNombres, primerEntero, sinRepetidos, toArray, toBool
  * de sus ataques especiales) y Apresurar o Potenciar aptitud sortílega (una de sus sortílegas, con el nivel de lanzador que
  * pide la dote) es algo que ya tiene la criatura que la adquiere, el personaje o su mascota. Cada extra es un `Id_nombre`:
  * el id que va en `idExtra` (el tipo de arma natural, el racial o el conjuro) y su nombre.
+ *
+ * Desde la tanda 4 de las reglas épicas, también las dotes que se eligen con una clase lanzadora (`Extra_clase_lanzadora`:
+ * Capacidad de conjuros mejorada y Conocimiento de conjuros, Guía del DM, págs. 209-210): una de las clases con las que
+ * lanza conjuros del nivel más alto de su tabla (su prerrequisito `lanzar_nivel_maximo`); la que da un espacio de conjuro
+ * (`Espacio_conjuro_adicional`) se elige además con su nivel, de 0 al más alto de la clase más uno.
  */
+
+/** Una clase con la que lanza conjuros, por sus niveles o por el lanzamiento de su raza (reglas épicas, tanda 4). */
+export interface ClaseLanzadoraParaExtras {
+    Id: number;
+    Nombre: string;
+    arcana: boolean;
+    divina: boolean;
+    /** El nivel de conjuro más alto de su tabla (`nivelConjuroMaximoDeLaTabla`). */
+    nivelMaximo: number;
+    /** Si ya lanza conjuros de ese nivel (con la característica para lanzarlos). */
+    lanzaSuNivelMaximo: boolean;
+}
+
+/** Un extra de una clase lanzadora: la clase y, en la dote que da un espacio de conjuro, su nivel. */
+export type ExtraDeClaseLanzadora = Id_nombre & { Nivel_espacio_conjuro?: number; };
 
 /** Lo que tiene la criatura que adquiere la dote, para ofrecer sus extras. */
 export interface CriaturaParaExtras {
@@ -18,9 +39,11 @@ export interface CriaturaParaExtras {
     ataquesEspeciales: readonly Id_nombre[];
     /** Sus aptitudes sortílegas, con su conjuro y su nivel de lanzador (un número o un texto, el de un rasgo). */
     sortilegas: readonly { Conjuro?: { Id?: number; Nombre?: string; } | null; Nivel_lanzador?: number | string | null; }[];
+    /** Las clases con las que lanza conjuros (una mascota, ninguna). */
+    clasesLanzadoras?: readonly ClaseLanzadoraParaExtras[];
 }
 
-type Familia = 'arma_natural' | 'ataque_especial' | 'sortilega';
+type Familia = 'arma_natural' | 'ataque_especial' | 'sortilega' | 'clase_lanzadora';
 
 /**
  * La familia de extra de criatura de la dote, o `null` si no tiene ninguna (no se juntan con las demás). Una dote de arma
@@ -35,7 +58,41 @@ export function familiaDeExtraDeCriatura(dote: Dote | null | undefined): Familia
         return 'ataque_especial';
     if (toBoolean(soportados?.Extra_sortilega))
         return 'sortilega';
+    if (toBoolean(soportados?.Extra_clase_lanzadora))
+        return 'clase_lanzadora';
     return null;
+}
+
+/**
+ * El tipo de lanzador que pide la dote en su `lanzar_nivel_maximo` (el primero que no es «cualquiera»): `arcano`
+ * (Conocimiento de conjuros), `divino` o `null` (cualquiera).
+ */
+export function tipoDeLanzadorQuePide(dote: Dote | null | undefined): 'arcano' | 'divino' | null {
+    const tipos = toArray((dote?.Prerrequisitos as Record<string, unknown> | undefined)?.['lanzar_nivel_maximo'])
+        .map((fila: any) => normalizarTexto(`${fila?.Tipo ?? fila?.tipo ?? ''}`));
+    return tipos.includes('arcano') ? 'arcano' : tipos.includes('divino') ? 'divino' : null;
+}
+
+/** Si la clase es del tipo de lanzador (`null`, cualquiera) y ya lanza su nivel más alto (`lanzar_nivel_maximo`). */
+export function lanzaSuNivelMaximoComo(clase: Pick<ClaseLanzadoraParaExtras, 'arcana' | 'divina' | 'lanzaSuNivelMaximo'>,
+    tipo: 'arcano' | 'divino' | null): boolean {
+    return clase.lanzaSuNivelMaximo && (tipo === 'arcano' ? clase.arcana : tipo === 'divino' ? clase.divina : (clase.arcana || clase.divina));
+}
+
+/**
+ * Los extras de una dote de una clase lanzadora: sus clases que cumplen `lanzar_nivel_maximo` (del tipo que pida) y, en la
+ * que da un espacio de conjuro, una opción por clase y nivel (de 0 al más alto de la clase más uno: «Hechicero, espacio
+ * de nivel 10»). Por nombre de clase y nivel.
+ */
+export function extrasDeClaseLanzadora(dote: Dote | null | undefined, clases: readonly ClaseLanzadoraParaExtras[]): ExtraDeClaseLanzadora[] {
+    const tipo = tipoDeLanzadorQuePide(dote);
+    const validas = sinRepetidos((clases ?? []).filter((clase) => toInt(clase?.Id) > 0 && lanzaSuNivelMaximoComo(clase, tipo)),
+        (clase) => `${clase.Id}`)
+        .sort((a, b) => compararTexto(a.Nombre, b.Nombre));
+    if (dote?.Espacio_conjuro_adicional !== true)
+        return validas.map((clase) => ({ Id: clase.Id, Nombre: clase.Nombre }));
+    return validas.flatMap((clase) => Array.from({ length: Math.max(0, clase.nivelMaximo + 2) },
+        (_valor, nivel) => ({ Id: clase.Id, Nombre: clase.Nombre, Nivel_espacio_conjuro: nivel })));
 }
 
 /** El nivel de lanzador que pide la dote a su sortílega (su prerrequisito `sortilega`; con varios en grupo, el menor). */
@@ -72,8 +129,18 @@ export function armasNaturalesDeLaDoteDeArma(dote: Dote | null | undefined, cria
  * natural y un arma con el mismo id son dos extras distintos: la usan el desplegable del selector de dotes y las
  * repeticiones de una dote con distinto extra.
  */
-export function claveDeExtra(id: number, armaNatural: boolean): string {
-    return `${armaNatural ? 'n' : 'a'}:${id}`;
+export function claveDeExtra(id: number, armaNatural: boolean, nivelEspacioConjuro?: number | null): string {
+    const nivel = nivelEspacioConjuro === null || nivelEspacioConjuro === undefined ? '' : `:${nivelEspacioConjuro}`;
+    return `${armaNatural ? 'n' : 'a'}:${id}${nivel}`;
+}
+
+/**
+ * `nivelEspacioConjuro` para el cuerpo de una dote guardada que da un espacio de conjuro (`Contexto.Nivel_espacio_conjuro`:
+ * Capacidad de conjuros mejorada; reglas épicas, tanda 4); si no, nada.
+ */
+export function marcaDeEspacioDeConjuro(item: { Contexto?: { Nivel_espacio_conjuro?: unknown; } | null; } | null | undefined): { nivelEspacioConjuro?: number; } {
+    const nivel = item?.Contexto?.Nivel_espacio_conjuro;
+    return typeof nivel === 'number' && Number.isFinite(nivel) && nivel >= 0 ? { nivelEspacioConjuro: Math.trunc(nivel) } : {};
 }
 
 /**
@@ -97,6 +164,8 @@ export function extrasDeCriaturaDeLaDote(dote: Dote | null | undefined, criatura
                 .filter((s) => (primerEntero(s?.Nivel_lanzador) ?? 0) >= pide)
                 .map((s) => s?.Conjuro));
         }
+        case 'clase_lanzadora':
+            return extrasDeClaseLanzadora(dote, criatura.clasesLanzadoras ?? []);
         default:
             return [];
     }
@@ -114,6 +183,10 @@ export function motivoSinExtrasDeCriatura(dote: Dote | null | undefined): string
             return pide > 0
                 ? `No tiene ninguna aptitud sortílega a nivel de lanzador ${pide} o más.`
                 : 'No tiene ninguna aptitud sortílega a la que aplicarla.';
+        }
+        case 'clase_lanzadora': {
+            const tipo = tipoDeLanzadorQuePide(dote);
+            return `No lanza conjuros del nivel más alto de ninguna clase${tipo === 'arcano' ? ' de conjuros arcanos' : tipo === 'divino' ? ' de conjuros divinos' : ''}.`;
         }
         default:
             return 'No hay extras válidos disponibles para esta dote';

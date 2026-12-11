@@ -241,6 +241,13 @@ export interface ListaLanzamientoRaza {
     Nombre: string;
 }
 
+/** Una fila de `Raza.Dotes_por_nivel_lanzador`. */
+export interface DotePorNivelLanzadorRaza {
+    Dote: Id_nombre;
+    Desde: number;
+    Cada: number;
+}
+
 /**
  * La raza lanza conjuros como esa clase (`RazaCompleta.Lanzamiento`): el rakshasa, hechicero 7; los dragones, hechicero
  * del nivel de su edad. En una raza por edades `Nivel` es 0 y el de cada edad va en su categoría (y en la raza resuelta a
@@ -439,6 +446,13 @@ export interface Raza {
      */
     Dotes_epicas_desde_categoria?: Id_nombre | null;
     Dotes_epicas_sin_nivel_epico?: boolean;
+    /**
+     * La dote adicional que gana la raza una vez cada `Cada` niveles de lanzador por encima de `Desde`: ⌊(NL − Desde) ÷
+     * Cada⌋ veces, con el nivel de lanzador de su lanzamiento racial (su nivel por edad más sus niveles de esa clase). Los
+     * dragones de fuerza y prismático: Capacidad de conjuros mejorada cada 3 por encima del 20 (Manual de niveles épicos,
+     * pág. 184; reglas épicas, tanda 4). `[]` en casi todas.
+     */
+    Dotes_por_nivel_lanzador?: DotePorNivelLanzadorRaza[];
     /**
      * Los DG raciales a los que puede avanzar un PNJ de esta raza (MM, págs. 290-294; fase 5, tanda 5b, API 1.33.0);
      * `null` si no avanza.

@@ -2878,3 +2878,98 @@ describe('Los PG que dan las dotes en los cambios de la ficha (reglas épicas, t
         expect(resultado.ficha.personaje.puntosGolpe).toBe(toInt(sinLasDotes.ficha.personaje.puntosGolpe) - 1);
     });
 });
+
+describe('Las dotes de una clase lanzadora (reglas épicas, tanda 4: Guía del DM, págs. 209-210; MNE, pág. 184)', () => {
+    const HUMANO = crearRaza('Humano');
+    const conClaseLanzadora = (base: any, extra: Record<string, any>) => ({
+        ...base, Repetible: 1, ...extra, Extras_soportados: { ...base.Extras_soportados, Extra_clase_lanzadora: 1 },
+    });
+    const ISC = conClaseLanzadora(dote(95, 'Capacidad de conjuros mejorada'), {
+        Espacio_conjuro_adicional: true, Prerrequisitos: { lanzar_nivel_maximo: [{ Tipo: 'cualquiera', Opcional: 0 }] },
+    });
+    const CC = conClaseLanzadora(dote(96, 'Conocimiento de conjuros'), {
+        Conjuros_conocidos_adicionales: 2, Prerrequisitos: { lanzar_nivel_maximo: [{ Tipo: 'arcano', Opcional: 0 }] },
+    });
+    // Una clase divina corta: su tabla llega al 1.er nivel de conjuro en su 1.er nivel.
+    const SACERDOTE = clase({
+        Id: 33, Nombre: 'Sacerdote', Mod_salv_conjuros: 'Sabiduria', Tipo_dado: { Id: 2, Nombre: 'd8' }, Puntos_habilidad: { Id: 1, Valor: 2 },
+        Nivel_max_claseo: 2, Conjuros: { Divinos: true }, Habilidades: { Base: [ref(3, 'Concentración')], Custom: [] },
+        Desglose_niveles: [nivel(1, { Conjuros_diarios: diarios(3, 1) }), nivel(2, { Conjuros_diarios: diarios(4, 2) })],
+    });
+    const hueco = (): any => ({ id: 1, fuente: 'nivel', origen: 'Nivel', tipoPermitido: null, estado: 'pendiente', nivel: null });
+
+    function motor(caracteristicas: Partial<Record<Car, number>>, raza: Raza = HUMANO): NuevoPersonajeService {
+        const svc = crear(raza, caracteristicas);
+        svc.setCatalogoClases([...CLASES, SACERDOTE]);
+        svc.setCatalogoDotes([...DOTES, ISC, CC]);
+        return svc;
+    }
+
+    it('Capacidad de conjuros mejorada: solo con una clase que ya lanza su nivel más alto, con un espacio de 0 a uno más', () => {
+        const svc = motor({ Inteligencia: 14 });
+        [1, 2].forEach(() => expect(svc.aplicarSiguienteNivelClase(MAGO).aplicado).toBeTrue());
+        // El mago 2 aún no lanza el 2.º nivel, el más alto de su tabla.
+        expect((svc as any).crearCandidatoDote(ISC, hueco()).evaluacion)
+            .toEqual({ estado: 'blocked_failed', razones: ['No lanza conjuros del nivel más alto de ninguna clase.'], advertencias: [] });
+
+        expect(svc.aplicarSiguienteNivelClase(MAGO).aplicado).toBeTrue();
+        const candidato = (svc as any).crearCandidatoDote(ISC, hueco());
+        expect(candidato.evaluacion.estado).toBe('eligible');
+        expect(candidato.extrasDisponibles).toEqual([0, 1, 2, 3].map((n) => ({ Id: 9, Nombre: 'Mago', Nivel_espacio_conjuro: n })));
+
+        (svc as any).dotesPendientes = [hueco()];
+        const sinNivel = { idDote: 95, idExtra: 9, extra: 'Mago' };
+        expect(svc.aplicarDotePendiente(1, sinNivel)).toBeFalse();
+        expect(svc.aplicarDotePendiente(1, { ...sinNivel, nivelEspacioConjuro: 4 })).toBeFalse();
+        expect(svc.aplicarDotePendiente(1, { ...sinNivel, nivelEspacioConjuro: 3 })).toBeTrue();
+        const tomada = (svc.PersonajeCreacion.DotesContextuales ?? []).find((d) => d.Dote.Id === 95);
+        expect([tomada?.Contexto.Id_extra, (tomada?.Contexto as any)?.Nivel_espacio_conjuro]).toEqual([9, 3]);
+
+        // El alta la manda con su nivel.
+        const { entrada } = guardar(svc);
+        expect((entrada.colecciones?.dotes ?? []).find((d) => d.idDote === 95)).toEqual(jasmine.objectContaining({ idExtra: 9, nivelEspacioConjuro: 3 }));
+    });
+
+    it('sin la característica para lanzar su nivel más alto, no cumple', () => {
+        const svc = motor({ Inteligencia: 11 });
+        [1, 2, 3].forEach(() => expect(svc.aplicarSiguienteNivelClase(MAGO).aplicado).toBeTrue());
+        expect((svc as any).crearCandidatoDote(ISC, hueco()).evaluacion.estado).toBe('blocked_failed');
+    });
+
+    it('Conocimiento de conjuros: solo con una clase arcana', () => {
+        const sacerdote = motor({ Sabiduria: 12 });
+        expect(sacerdote.aplicarSiguienteNivelClase(SACERDOTE).aplicado).toBeTrue();
+        expect((sacerdote as any).crearCandidatoDote(CC, hueco()).evaluacion.razones)
+            .toEqual(['No lanza conjuros del nivel más alto de ninguna clase de conjuros arcanos.']);
+        // Capacidad de conjuros mejorada sí, con su clase divina.
+        expect((sacerdote as any).crearCandidatoDote(ISC, hueco()).extrasDisponibles.map((e: any) => e.Nivel_espacio_conjuro)).toEqual([0, 1, 2]);
+
+        const mago = motor({ Inteligencia: 14 });
+        [1, 2, 3].forEach(() => expect(mago.aplicarSiguienteNivelClase(MAGO).aplicado).toBeTrue());
+        const candidato = (mago as any).crearCandidatoDote(CC, hueco());
+        expect([candidato.evaluacion.estado, candidato.extrasDisponibles]).toEqual(['eligible', [{ Id: 9, Nombre: 'Mago' }]]);
+    });
+
+    it('el dragón épico gana Capacidad de conjuros mejorada cada 3 niveles de lanzador por encima del 20, solo esa dote', () => {
+        const dragon = {
+            ...crearRaza('Dragón de fuerza'), Dotes_epicas_sin_nivel_epico: true,
+            Lanzamiento: { Clase: { Id: 8, Nombre: 'Hechicero' }, Nivel: 26, Listas: [] },
+            Dotes_por_nivel_lanzador: [{ Dote: { Id: 95, Nombre: 'Capacidad de conjuros mejorada' }, Desde: 20, Cada: 3 }],
+        } as unknown as Raza;
+        const svc = motor({ Carisma: 14 }, dragon);
+        expect((svc as any).dotesPorNivelLanzadorDeRaza().map((d: any) => d.nivelLanzador)).toEqual([23, 26]);
+
+        const creadas = svc.registrarDotesPendientesPorRazaExtras('Dragón de fuerza').filter((p) => p.soloDote);
+        expect(creadas.map((p) => (svc as any).construirOrigenDoteDesdePendiente(p))).toEqual([
+            'Dote adicional de raza: Dragón de fuerza (nivel de lanzador 23)', 'Dote adicional de raza: Dragón de fuerza (nivel de lanzador 26)']);
+        // No las repite.
+        expect(svc.registrarDotesPendientesPorRazaExtras('Dragón de fuerza').filter((p) => p.soloDote)).toEqual([]);
+
+        // Solo esa dote, con su hechicero racial (el más alto de su tabla, aunque aún no haya elegido sus conjuros).
+        expect((svc as any).crearCandidatoDote(dote(50, 'Dote 50'), creadas[0]).evaluacion.razones)
+            .toEqual(['En este hueco solo va Capacidad de conjuros mejorada (la que da su raza por su nivel de lanzador).']);
+        const candidato = (svc as any).crearCandidatoDote(ISC, creadas[0]);
+        expect(candidato.evaluacion.estado).toBe('eligible');
+        expect(candidato.extrasDisponibles.map((e: any) => `${e.Nombre} ${e.Nivel_espacio_conjuro}`)).toEqual(['Hechicero 0', 'Hechicero 1', 'Hechicero 2', 'Hechicero 3']);
+    });
+});

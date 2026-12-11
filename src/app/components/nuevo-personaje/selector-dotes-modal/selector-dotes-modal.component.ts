@@ -37,7 +37,7 @@ export class SelectorDotesModalComponent implements OnChanges {
     tiposDisponibles: string[] = ['Cualquiera'];
     cantidadElegibles = 0;
     candidatoSeleccionado: DoteSelectorCandidato | null = null;
-    extrasCandidatoSeleccionado: Array<{ Id: number; Nombre: string; Arma_natural: boolean; Clave: string; }> = [];
+    extrasCandidatoSeleccionado: Array<{ Id: number; Nombre: string; Arma_natural: boolean; Nivel_espacio_conjuro: number | null; Clave: string; Etiqueta: string; }> = [];
     requiereExtraSeleccionado = false;
     /** «Chakra» o «Fusión» si la dote pide uno (Magic of Incarnum); si no, «Extra». */
     etiquetaExtra = 'Extra';
@@ -167,6 +167,7 @@ export class SelectorDotesModalComponent implements OnChanges {
             idExtra: elegido?.Id ?? 0,
             extra: `${extraNombre ?? ''}`.trim(),
             ...(elegido?.Arma_natural ? { extraArmaNatural: true } : {}),
+            ...(elegido && elegido.Nivel_espacio_conjuro !== null ? { nivelEspacioConjuro: elegido.Nivel_espacio_conjuro } : {}),
         });
     }
 
@@ -234,12 +235,18 @@ export class SelectorDotesModalComponent implements OnChanges {
             : null;
         this.requiereExtraSeleccionado = !!this.candidatoSeleccionado?.requiereExtra;
         const soportados = this.candidatoSeleccionado?.dote?.Extras_soportados;
-        this.etiquetaExtra = soportados?.Extra_chakra ? 'Chakra' : soportados?.Extra_fusion ? 'Crisol de almas' : 'Extra';
+        this.etiquetaExtra = soportados?.Extra_chakra ? 'Chakra'
+            : soportados?.Extra_fusion ? 'Crisol de almas'
+                : soportados?.Extra_clase_lanzadora ? 'Clase' : 'Extra';
         this.extrasCandidatoSeleccionado = (this.candidatoSeleccionado?.extrasDisponibles ?? [])
             .map((extra) => {
                 const id = toNumber(extra?.Id);
                 const natural = extra?.Arma_natural === true;
-                return { Id: id, Nombre: `${extra?.Nombre ?? ''}`.trim(), Arma_natural: natural, Clave: claveDeExtra(id, natural) };
+                const nombre = `${extra?.Nombre ?? ''}`.trim();
+                // Capacidad de conjuros mejorada: una opción por clase y nivel del espacio (reglas épicas, tanda 4).
+                const nivel = Number.isInteger(extra?.Nivel_espacio_conjuro) ? toNumber(extra?.Nivel_espacio_conjuro) : null;
+                const etiqueta = `${nombre}${natural ? ' (arma natural)' : ''}${nivel !== null ? `, espacio de nivel ${nivel}` : ''}`;
+                return { Id: id, Nombre: nombre, Arma_natural: natural, Nivel_espacio_conjuro: nivel, Clave: claveDeExtra(id, natural, nivel), Etiqueta: etiqueta };
             })
             .filter((extra) => extra.Id > 0 && extra.Nombre.length > 0);
 
@@ -260,7 +267,7 @@ export class SelectorDotesModalComponent implements OnChanges {
         return !!this.extraElegido();
     }
 
-    private extraElegido(): { Id: number; Nombre: string; Arma_natural: boolean; } | null {
+    private extraElegido(): SelectorDotesModalComponent['extrasCandidatoSeleccionado'][number] | null {
         return this.extrasCandidatoSeleccionado.find((extra) => extra.Clave === this.claveExtraSeleccionada) ?? null;
     }
 

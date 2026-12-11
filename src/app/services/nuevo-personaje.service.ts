@@ -57,7 +57,7 @@ import {
 import { habilidadesPorVelocidad } from './utils/habilidades-velocidad';
 import { ArmaNatural } from 'src/app/interfaces/arma-natural';
 import { contarArmasNaturales, tiposDeArmasNaturales } from './utils/armas-naturales';
-import { armasNaturalesDeLaDoteDeArma, claveDeExtra, CriaturaParaExtras, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura } from './utils/dote-extras-de-criatura';
+import { armasNaturalesDeLaDoteDeArma, claveDeExtra, ClaseLanzadoraParaExtras, CriaturaParaExtras, extrasDeClaseLanzadora, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura } from './utils/dote-extras-de-criatura';
 import { esPlantillaLicantropa, PlantillaEvaluacionContexto, rasgosTipoSinQuitados, resolverAlineamientoPlantillas, simularEstadoPlantillas } from './utils/plantilla-elegibilidad';
 import { extraerEjesAlineamientoDesdeContrato } from './utils/alineamiento-contrato';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, buildIdentidadPrerrequisitos, clavesDeEntidades, coincideClaveEntidad, existeCoincidenciaClaveEntidad } from './utils/identidad-prerrequisitos';
@@ -159,6 +159,7 @@ import {
     esEspecializable,
     modificadorDePuntuacion,
     nivelDeClaveConjuro,
+    nivelConjuroMaximoDeLaTabla,
     nivelLanzadorDeClase,
     prohibidasAlEspecializarse,
     puedeLanzarNivelConjuro,
@@ -969,6 +970,11 @@ export interface DotePendienteState {
      * arma solo se puede elegir con la predilecta de su deidad. Sin deidad (o sin arma), con ninguna.
      */
     conArmaDeidad?: boolean;
+    /**
+     * La de la raza por su nivel de lanzador (`Raza.Dotes_por_nivel_lanzador`: la Capacidad de conjuros mejorada de los
+     * dragones épicos; reglas épicas, tanda 4): solo esa dote.
+     */
+    soloDote?: { Id: number; Nombre: string; } | null;
 }
 
 /** Las dotes de quien elige (el personaje o su compañero animal), para no repetirlas. */
@@ -989,11 +995,21 @@ export interface DoteExtraOpcion {
     Nombre: string;
     /** Su `Id` es un arma natural de la criatura, no un arma del catálogo (Soltura con un arma con su mordisco; F24). */
     Arma_natural?: boolean;
+    /**
+     * El nivel del espacio de conjuro que da en la clase de su `Id` (Capacidad de conjuros mejorada; reglas épicas, tanda
+     * 4): una opción por clase y nivel.
+     */
+    Nivel_espacio_conjuro?: number;
 }
 
-/** Si la opción es esa: el mismo id y la misma familia (un arma natural y un arma con el mismo id no son la misma). */
-export function esLaOpcionDeExtra(opcion: DoteExtraOpcion | null | undefined, idExtra: number, armaNatural = false): boolean {
-    return toNumber(opcion?.Id) === toNumber(idExtra) && (opcion?.Arma_natural === true) === armaNatural;
+/**
+ * Si la opción es esa: el mismo id y la misma familia (un arma natural y un arma con el mismo id no son la misma) y, si se
+ * da `nivelEspacioConjuro`, el mismo nivel del espacio de conjuro.
+ */
+export function esLaOpcionDeExtra(opcion: DoteExtraOpcion | null | undefined, idExtra: number, armaNatural = false,
+    nivelEspacioConjuro?: number | null): boolean {
+    return toNumber(opcion?.Id) === toNumber(idExtra) && (opcion?.Arma_natural === true) === armaNatural
+        && (nivelEspacioConjuro === undefined || (opcion?.Nivel_espacio_conjuro ?? null) === nivelEspacioConjuro);
 }
 
 export interface DoteSelectorCandidato {
@@ -1037,6 +1053,8 @@ export interface DoteSeleccionConfirmada {
     extra: string;
     /** El extra es un arma natural (`DoteExtraOpcion.Arma_natural`; se guarda con `extraArmaNatural`). */
     extraArmaNatural?: boolean;
+    /** El nivel del espacio de conjuro (`DoteExtraOpcion.Nivel_espacio_conjuro`; se guarda con `nivelEspacioConjuro`). */
+    nivelEspacioConjuro?: number;
 }
 
 export interface ClaseOpcionInternaPendiente {
@@ -1321,6 +1339,8 @@ interface NuevoPersonajeDraftV1 {
     dotesProgresionConcedidas: number;
     dotesExtraRazaConcedidas: number;
     dotesAdicionalesRazaConcedidas?: number;
+    /** Las dotes de la raza por su nivel de lanzador ya concedidas (`dotesPorNivelLanzadorDeRaza`). */
+    dotesPorNivelLanzadorConcedidas?: number;
     /** Las dotes de la progresión de los raciales ya concedidas (`DoteDeProgresion.Clave`). */
     dotesProgresionRacialConcedidas?: string[];
     /** Las elecciones de un grupo opcional de la progresión ya hechas (`EleccionDeProgresion.Clave`). */
@@ -1503,6 +1523,7 @@ export class NuevoPersonajeService {
     private dotesProgresionConcedidas = 0;
     private dotesExtraRazaConcedidas = 0;
     private dotesAdicionalesRazaConcedidas = 0;
+    private dotesPorNivelLanzadorConcedidas = 0;
     /** Las dotes de la progresión de los raciales ya concedidas (`DoteDeProgresion.Clave`: rasgo, medida, desde y tipo). */
     private dotesProgresionRacialConcedidas = new Set<string>();
     /** Las elecciones de un grupo opcional que da la progresión, ya hechas u omitidas (`EleccionDeProgresion.Clave`). */
@@ -1982,6 +2003,7 @@ export class NuevoPersonajeService {
         this.dotesProgresionConcedidas = 0;
         this.dotesExtraRazaConcedidas = 0;
         this.dotesAdicionalesRazaConcedidas = 0;
+        this.dotesPorNivelLanzadorConcedidas = 0;
         this.dotesProgresionRacialConcedidas.clear();
         this.eleccionesProgresionRacialConcedidas.clear();
         this.racialesOpcionalesRaza = [];
@@ -2153,6 +2175,7 @@ export class NuevoPersonajeService {
         this.dotesProgresionConcedidas = 0;
         this.dotesExtraRazaConcedidas = 0;
         this.dotesAdicionalesRazaConcedidas = 0;
+        this.dotesPorNivelLanzadorConcedidas = 0;
         this.dotesProgresionRacialConcedidas.clear();
         this.eleccionesProgresionRacialConcedidas.clear();
         this.racialesElegidosPorProgresion = [];
@@ -3928,13 +3951,22 @@ export class NuevoPersonajeService {
         // diablos a 4 y a 14 DG), una vez cada una.
         const deLaProgresion = this.progresionRacialActual().dotes
             .filter((dote) => !this.dotesProgresionRacialConcedidas.has(dote.Clave));
-        if (nuevasDgs + nuevasAdicionales + deLaProgresion.length < 1)
+        // Las de su nivel de lanzador (la Capacidad de conjuros mejorada de los dragones épicos), las que aún no tiene.
+        const porNivelLanzador = this.dotesPorNivelLanzadorDeRaza().slice(this.dotesPorNivelLanzadorConcedidas);
+        if (nuevasDgs + nuevasAdicionales + deLaProgresion.length + porNivelLanzador.length < 1)
             return [];
         const creadas = [
             ...Array.from({ length: nuevasAdicionales }, () => this.crearDotePendiente('raza', origenNormalizado, null)),
             ...Array.from({ length: nuevasDgs }, () => this.crearDotePendiente('raza_dg', origenNormalizado, null)),
             ...deLaProgresion.map((dote) => this.crearDotePendiente('adicional', dote.Racial.Nombre, dote.Tipo_dote.Nombre)),
+            ...porNivelLanzador.map(({ dote, nivelLanzador }) => ({
+                ...this.crearDotePendiente('raza', origenNormalizado, null),
+                soloDote: dote,
+                origenFijo: `${ORIGEN_DOTE_ADICIONAL_DE_RAZA}: ${this.razaSeleccionada?.Nombre ?? origenNormalizado} (nivel de lanzador ${nivelLanzador})`
+                    .slice(0, LONGITUD_ORIGEN_DOTE),
+            })),
         ];
+        this.dotesPorNivelLanzadorConcedidas += porNivelLanzador.length;
         deLaProgresion.forEach((dote) => this.dotesProgresionRacialConcedidas.add(dote.Clave));
         this.dotesPendientes = [
             ...this.dotesPendientes,
@@ -3943,6 +3975,26 @@ export class NuevoPersonajeService {
         this.dotesExtraRazaConcedidas += nuevasDgs;
         this.dotesAdicionalesRazaConcedidas += nuevasAdicionales;
         return creadas.map((item) => ({ ...item }));
+    }
+
+    /**
+     * Las dotes que da la raza por su nivel de lanzador (`Dotes_por_nivel_lanzador`; reglas épicas, tanda 4): por cada fila,
+     * una cada `Cada` niveles por encima de `Desde` (⌊(NL − Desde) ÷ Cada⌋), con el nivel de lanzador de su lanzamiento
+     * racial (su nivel por edad más sus niveles de esa clase; Manual de niveles épicos, pág. 184: el dragón de fuerza gran
+     * sierpe, 36.º, gana 5 Capacidad de conjuros mejorada). En orden, con el nivel de lanzador con que la gana (23, 26…).
+     */
+    private dotesPorNivelLanzadorDeRaza(): Array<{ dote: { Id: number; Nombre: string; }; nivelLanzador: number; }> {
+        const filas = this.razaSeleccionada?.Dotes_por_nivel_lanzador ?? [];
+        const racial = this.lanzamientoRacialActual();
+        if (filas.length < 1 || !racial)
+            return [];
+        const nivelLanzador = racial.nivel + Math.max(0, this.obtenerNivelLanzadorBaseClase(racial.nombre));
+        return filas.flatMap((fila) => {
+            const cada = Math.max(1, toInt(fila?.Cada));
+            const veces = Math.max(0, Math.floor((nivelLanzador - toInt(fila?.Desde)) / cada));
+            return Array.from({ length: veces }, (_valor, i) => ({ dote: { Id: toInt(fila.Dote.Id), Nombre: `${fila.Dote.Nombre ?? ''}`.trim() },
+                nivelLanzador: toInt(fila.Desde) + cada * (i + 1) }));
+        });
     }
 
     /**
@@ -4226,6 +4278,8 @@ export class NuevoPersonajeService {
         const idExtraSeleccion = Math.max(0, toNumber(seleccion?.idExtra));
         const extraSeleccion = `${seleccion?.extra ?? ''}`.trim();
         const armaNatural = seleccion?.extraArmaNatural === true && idExtraSeleccion > 0;
+        const nivelEspacio = Number.isInteger(seleccion?.nivelEspacioConjuro) && toInt(seleccion?.nivelEspacioConjuro) >= 0
+            ? toInt(seleccion?.nivelEspacioConjuro) : null;
         const candidato = this.crearCandidatoDote(dote, pendiente, idExtraSeleccion, extraSeleccion, armaNatural);
         if (!candidato || candidato.restringidaPorTipo || !candidato.repeticionValida)
             return false;
@@ -4236,7 +4290,10 @@ export class NuevoPersonajeService {
         const idExtra = requiereExtra ? idExtraSeleccion : 0;
         if (requiereExtra && idExtra <= 0)
             return false;
-        if (requiereExtra && !candidato.extrasDisponibles.some((extra) => esLaOpcionDeExtra(extra, idExtra, armaNatural)))
+        if (requiereExtra && !candidato.extrasDisponibles.some((extra) => esLaOpcionDeExtra(extra, idExtra, armaNatural, nivelEspacio)))
+            return false;
+        // La que da un espacio de conjuro se elige con su nivel (Capacidad de conjuros mejorada; reglas épicas, tanda 4).
+        if (dote.Espacio_conjuro_adicional === true && nivelEspacio === null)
             return false;
 
         const extraTexto = this.resolverExtraTextoDote(dote, idExtra, extraSeleccion, this.dotesDelSujetoDeLaPendiente(pendiente),
@@ -4249,7 +4306,8 @@ export class NuevoPersonajeService {
 
         const origen = this.construirOrigenDoteDesdePendiente(pendiente);
         const contabaConLaMascota = this.soloLaCumpleConLaMascotaPorElegir(dote, pendiente, idExtraSeleccion, extraSeleccion);
-        const agregado = this.agregarDoteAlPersonaje(dote, origen, idExtra, extraTexto, armaNatural);
+        const agregado = this.agregarDoteAlPersonaje(dote, origen, idExtra, extraTexto, armaNatural,
+            dote.Espacio_conjuro_adicional === true ? nivelEspacio : null);
         if (!agregado)
             return false;
         if (contabaConLaMascota)
@@ -4785,7 +4843,10 @@ export class NuevoPersonajeService {
         const requiereExtra = doteAdmiteExtra(dote);
         // La dote épica, solo en un hueco de un nivel épico o con la raza que se lo salta (reglas épicas, tanda 2); en el
         // de la dote adicional épica, solo las de la lista de su clase (tanda 3).
-        const motivoEpica = this.motivoDoteEpicaEnElHueco(dote, pendiente) ?? this.motivoFueraDeLaListaEpica(dote, pendiente);
+        const motivoEpica = this.motivoDoteEpicaEnElHueco(dote, pendiente) ?? this.motivoFueraDeLaListaEpica(dote, pendiente)
+            // La de la raza por su nivel de lanzador, solo su dote (reglas épicas, tanda 4).
+            ?? (pendiente.soloDote && toInt(pendiente.soloDote.Id) !== toInt(dote.Id)
+                ? `En este hueco solo va ${pendiente.soloDote.Nombre} (la que da su raza por su nivel de lanzador).` : null);
         if (motivoEpica)
             return {
                 dote,
@@ -4936,10 +4997,47 @@ export class NuevoPersonajeService {
             armasNaturales: tiposDeArmasNaturales(this.razaSeleccionada, plantillas, this.armasNaturalesDeAptitudes()),
             ataquesEspeciales: this.ataquesEspecialesDelPersonaje(),
             sortilegas: this.personajeCreacion.Sortilegas ?? [],
+            clasesLanzadoras: this.clasesLanzadorasDelPersonaje(),
         };
     }
 
+    /**
+     * Las clases con las que lanza conjuros arcanos o divinos (las de su desglose y la de su lanzamiento racial: el
+     * hechicero del dragón), con el nivel más alto de su tabla y si ya lo lanza (`nivelesConjuroLanzablesClase`, con la
+     * característica): los extras y el prerrequisito `lanzar_nivel_maximo` de Capacidad de conjuros mejorada y
+     * Conocimiento de conjuros (reglas épicas, tanda 4).
+     */
+    private clasesLanzadorasDelPersonaje(): ClaseLanzadoraParaExtras[] {
+        const racial = this.lanzamientoRacialActual();
+        const clases = [
+            ...(this.personajeCreacion?.desgloseClases ?? []).map((entrada) => this.obtenerClaseDeDesglose(entrada)),
+            racial?.clase ?? null,
+        ].filter((clase): clase is Clase => !!clase && toInt(clase.Id) > 0 && (!!clase.Conjuros?.Arcanos || !!clase.Conjuros?.Divinos));
+        return sinRepetidos(clases, (clase) => `${toInt(clase.Id)}`)
+            .map((clase) => {
+                const nombre = `${clase.Nombre ?? ''}`.trim();
+                const nivelMaximo = nivelConjuroMaximoDeLaTabla(clase);
+                // La del lanzamiento racial, con su nivel por edad aunque aún no se hayan elegido sus conjuros; sin pasar de la
+                // última fila de su tabla (el hechicero 36 del dragón de fuerza lanza como el de 20).
+                const progresion = Math.min(this.obtenerNivelesClaseQueAumentanNivelLanzador(clase).length,
+                    Math.max(this.getNivelLanzadorEfectivoClase(nombre), racial && toInt(racial.clase?.Id) === toInt(clase.Id)
+                        ? racial.nivel + Math.max(0, this.obtenerNivelLanzadorBaseClase(nombre)) : 0));
+                return {
+                    Id: toInt(clase.Id),
+                    Nombre: nombre,
+                    arcana: !!clase.Conjuros?.Arcanos,
+                    divina: !!clase.Conjuros?.Divinos,
+                    nivelMaximo,
+                    lanzaSuNivelMaximo: nivelMaximo >= 0 && this.nivelesConjuroLanzablesClase(clase, nombre, progresion).includes(nivelMaximo),
+                };
+            })
+            .filter((clase) => clase.nivelMaximo >= 0);
+    }
+
     private resolverExtrasDisponiblesDote(dote: Dote, sujeto: SujetoDeDotes = this.dotesDelSujetoDeLaPendiente(null)): DoteExtraOpcion[] {
+        // Una de sus clases lanzadoras y, en la que da un espacio de conjuro, su nivel (una opción por clase y nivel).
+        if (familiaDeExtraDeCriatura(dote) === 'clase_lanzadora')
+            return sujeto.companero ? [] : extrasDeClaseLanzadora(dote, this.clasesLanzadorasDelPersonaje());
         // Lo que se elige es algo de la criatura (sus armas naturales, sus ataques especiales, sus sortílegas).
         if (familiaDeExtraDeCriatura(dote) !== null)
             return this.normalizarCatalogoExtras(extrasDeCriaturaDeLaDote(dote, this.criaturaParaExtras(sujeto)));
@@ -5294,6 +5392,8 @@ export class NuevoPersonajeService {
             ataquesEspeciales: this.ataquesEspecialesDelPersonaje().length,
             manos: this.razaSeleccionada?.Manos ?? 2,
             trucosConocidos: 0,
+            // Las clases con las que lanza, para `lanzar_nivel_maximo` (reglas épicas, tanda 4).
+            clasesLanzadoras: this.clasesLanzadorasDelPersonaje(),
         };
 
         return this.resultadoDeLaEvaluacionDote(dote, alNivel === null ? contexto : this.contextoAlNivel(contexto, alNivel), idExtra, extraTexto,
@@ -5414,10 +5514,10 @@ export class NuevoPersonajeService {
      * Los niveles de conjuro (o de poder) que la clase puede lanzar ahora: los de su tabla en su nivel de lanzador con
      * algún espacio (de la tabla o adicional por característica, MJ tabla 1-1) y con la característica de lanzamiento a
      * 10 + el nivel (MJ cap. 1; Manual de psiónica expandido). Un paladín 4 con Sab 11 no lanza ninguno (0 de la tabla y
-     * ninguno adicional).
+     * ninguno adicional). Con `progresion`, a ese nivel de lanzador (el del lanzamiento racial aún sin aplicar).
      */
-    private nivelesConjuroLanzablesClase(clase: Clase, nombreClase: string): number[] {
-        const progresion = this.getNivelLanzadorEfectivoClase(nombreClase);
+    private nivelesConjuroLanzablesClase(clase: Clase, nombreClase: string,
+        progresion: number = this.getNivelLanzadorEfectivoClase(nombreClase)): number[] {
         if (progresion < 1)
             return [];
         const detalle = this.obtenerDetallePorNivelLanzadorClase(clase, progresion);
@@ -6529,7 +6629,8 @@ export class NuevoPersonajeService {
         return extraTexto.length > 0 ? extraTexto : 'No aplica';
     }
 
-    private agregarDoteAlPersonaje(dote: Dote, origen: string, idExtra: number, extraTexto: string, armaNatural = false): boolean {
+    private agregarDoteAlPersonaje(dote: Dote, origen: string, idExtra: number, extraTexto: string, armaNatural = false,
+        nivelEspacioConjuro: number | null = null): boolean {
         const nombre = `${dote?.Nombre ?? ''}`.trim();
         if (nombre.length < 1)
             return false;
@@ -6562,6 +6663,7 @@ export class NuevoPersonajeService {
                 toNumber(item?.Dote?.Id) === idDote
                 && toNumber(item?.Contexto?.Id_extra) === idExtraNormalizado
                 && (item?.Contexto?.Extra_arma_natural === true) === armaNatural
+                && ((item?.Contexto as any)?.Nivel_espacio_conjuro ?? null) === nivelEspacioConjuro
                 && normalizarTexto((item?.Contexto as any)?.Origen ?? '') === normalizarTexto(origenNormalizado)
             );
             if (!duplicadaContextual) {
@@ -6574,6 +6676,7 @@ export class NuevoPersonajeService {
                         Id_extra: idExtraNormalizado,
                         Origen: origenNormalizado,
                         ...(armaNatural && idExtraNormalizado > 0 ? { Extra_arma_natural: true } : {}),
+                        ...(nivelEspacioConjuro !== null && idExtraNormalizado > 0 ? { Nivel_espacio_conjuro: nivelEspacioConjuro } : {}),
                     },
                 });
                 agregadoContextual = true;
@@ -12237,6 +12340,7 @@ export class NuevoPersonajeService {
             dotesProgresionConcedidas: Math.max(0, toInt(this.dotesProgresionConcedidas)),
             dotesExtraRazaConcedidas: Math.max(0, toInt(this.dotesExtraRazaConcedidas)),
             dotesAdicionalesRazaConcedidas: Math.max(0, toInt(this.dotesAdicionalesRazaConcedidas)),
+            dotesPorNivelLanzadorConcedidas: Math.max(0, toInt(this.dotesPorNivelLanzadorConcedidas)),
             dotesProgresionRacialConcedidas: [...this.dotesProgresionRacialConcedidas],
             eleccionesProgresionRacialConcedidas: [...this.eleccionesProgresionRacialConcedidas],
             racialesOpcionalesRaza: this.clonarProfundo(this.racialesOpcionalesRaza),
@@ -12324,6 +12428,7 @@ export class NuevoPersonajeService {
         this.dotesProgresionConcedidas = Math.max(0, toInt(borrador.dotesProgresionConcedidas));
         this.dotesExtraRazaConcedidas = Math.max(0, toInt(borrador.dotesExtraRazaConcedidas));
         this.dotesAdicionalesRazaConcedidas = Math.max(0, toInt(borrador.dotesAdicionalesRazaConcedidas));
+        this.dotesPorNivelLanzadorConcedidas = Math.max(0, toInt(borrador.dotesPorNivelLanzadorConcedidas));
         this.dotesProgresionRacialConcedidas = new Set((borrador.dotesProgresionRacialConcedidas ?? []).map((c) => `${c}`));
         this.eleccionesProgresionRacialConcedidas = new Set((borrador.eleccionesProgresionRacialConcedidas ?? []).map((c) => `${c}`));
         this.racialesOpcionalesRaza = this.copiarRaciales(borrador.racialesOpcionalesRaza ?? []);

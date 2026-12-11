@@ -69,13 +69,15 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 25 con los `Crisoles` típicos de su bloque (Magic of Incarnum; API 1.30.0) y el `Moldeado` de sus raciales.
     // 26 con la esencia por DG de sus raciales (las chispas de alma; API 1.33.0).
     // 27 con las dotes de la 22 dentro (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).
-    { key: "monstruos", label: "Monstruos", schemaVersion: 27 },
+    // 28 con las dotes de la 23 dentro (las dotes de una clase lanzadora, tanda 4 de las reglas épicas; API 1.41.0).
+    { key: "monstruos", label: "Monstruos", schemaVersion: 28 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     { key: "monstruos_indice", label: "Índice de los monstruos", schemaVersion: 1 },
     // `familiares` y `companeros` 21 con las dotes de la 22 dentro (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).
-    { key: "familiares", label: "Familiares", schemaVersion: 21 },
-    { key: "companeros", label: "Compañeros animales", schemaVersion: 21 },
+    // 22, con las de la 23 (tanda 4 de las reglas épicas; API 1.41.0).
+    { key: "familiares", label: "Familiares", schemaVersion: 22 },
+    { key: "companeros", label: "Compañeros animales", schemaVersion: 22 },
     { key: "familiares_progresion", label: "Progresión del familiar", schemaVersion: 3 },
     // 27 desde la `Progresion` de cada racial (lo que crece con los DG o llega por nivel, 2026-11-12) y 28 desde sus
     // `Bonificadores_condicionales` (el +1 al ataque contra orcos, la esquiva contra gigantes; 2026-11-12); 29 desde
@@ -89,7 +91,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 41 con `Avance_dg` y `Pg_adicionales` (el avance por DG de un PNJ, fase 5, tanda 5b; API 1.33.0).
     // 42 con `Cd_bonificador` en cada racial (el +2 racial del veneno del diablillo; API 1.34.0).
     // 43 con `Dotes_epicas_desde_categoria` (`{ Id, Nombre }` o `null`) y `Dotes_epicas_sin_nivel_epico` (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).
-    { key: "razas", label: "Razas", schemaVersion: 43 },
+    // 44 con `Dotes_por_nivel_lanzador` (`[{ Dote, Desde, Cada }]`: la Capacidad de conjuros mejorada de los dragones épicos) y las dotes de la 23 dentro (tanda 4 de las reglas épicas; API 1.41.0).
+    { key: "razas", label: "Razas", schemaVersion: 44 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 2 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
@@ -102,7 +105,10 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "extras", label: "Extras", schemaVersion: 1 },
     // 21 con `Incarnum.Fusiones_en_chakra` (Chakra doble; tanda 3 de Magic of Incarnum, 2026-12-04): la del backend.
     // 22 con `Solo_epica` en cada uno de sus `Tipos` y `Modificadores.Pg_por_dg_divisor` (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).
-    { key: "dotes", label: "Dotes", schemaVersion: 22 },
+    // 23 con `Espacio_conjuro_adicional`, `Conjuros_conocidos_adicionales`, `Extras_soportados.Extra_clase_lanzadora`
+    // (la clase se elige entre las del personaje, como las demás familias de criatura) y el prerrequisito `lanzar_nivel_maximo`
+    // (tanda 4 de las reglas épicas; API 1.41.0).
+    { key: "dotes", label: "Dotes", schemaVersion: 23 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de
@@ -127,7 +133,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 41 con las dotes de la 22 dentro (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).
     // 42 con la progresión épica (`Dote_epica_cada`, `Dote_epica_primera`, `Nivel_max_epico`, `Dotes_adicionales_epicas`)
     // y las filas de `Desglose_niveles` hasta `Nivel_max_epico`, sin ataque base ni salvaciones (tanda 3; API 1.40.0).
-    { key: "clases", label: "Clases", schemaVersion: 42 },
+    // 43 con las dotes de la 23 dentro (tanda 4 de las reglas épicas; API 1.41.0).
+    { key: "clases", label: "Clases", schemaVersion: 43 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -178,7 +185,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // `Danos_por_tamano` en sus armas naturales (tanda B de los monstruos de Incarnum; API 1.29.0): la del backend.
     // 23 con la esencia por DG de sus raciales (el zombi de necrocarnum; API 1.33.0).
     // 24 con las dotes de la 22 dentro (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).
-    { key: "plantillas", label: "Plantillas", schemaVersion: 24 },
+    // 25 con las dotes de la 23 dentro (tanda 4 de las reglas épicas; API 1.41.0).
+    { key: "plantillas", label: "Plantillas", schemaVersion: 25 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 1 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
     { key: "fusiones", label: "Crisoles de almas", schemaVersion: 1 },

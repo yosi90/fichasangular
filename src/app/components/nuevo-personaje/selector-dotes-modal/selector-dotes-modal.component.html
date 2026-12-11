@@ -68,7 +68,7 @@
                     <mat-label>{{etiquetaExtra}}</mat-label>
                     <mat-select [(ngModel)]="claveExtraSeleccionada" (ngModelChange)="onExtraSeleccionChange()">
                         <mat-option value="">Elegir</mat-option>
-                        <mat-option *ngFor="let extra of extrasCandidatoSeleccionado" [value]="extra.Clave">{{extra.Nombre}}{{extra.Arma_natural ? ' (arma natural)' : ''}}</mat-option>
+                        <mat-option *ngFor="let extra of extrasCandidatoSeleccionado" [value]="extra.Clave">{{extra.Etiqueta}}</mat-option>
                     </mat-select>
                 </mat-form-field>
             </ng-container>

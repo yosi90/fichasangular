@@ -40,6 +40,11 @@ export interface DoteExtrasSoportados {
     Extra_ataque_especial?: number;
     /** Se elige una de sus aptitudes sortílegas (Apresurar y Potenciar aptitud sortílega). */
     Extra_sortilega?: number;
+    /**
+     * Se elige una de las clases con las que lanza conjuros (Capacidad de conjuros mejorada y Conocimiento de conjuros;
+     * reglas épicas, tanda 4): su `Id_extra` es el `Id` de la clase.
+     */
+    Extra_clase_lanzadora?: number;
 }
 
 export interface DoteExtrasDisponibles {
@@ -110,6 +115,13 @@ export interface Dote {
     Repetible_comb: number;
     Comp_arma: number;
     Oficial: boolean;
+    /**
+     * Da un espacio de conjuro más en la clase elegida, de cualquier nivel hasta uno más que el más alto de la clase
+     * (Capacidad de conjuros mejorada, Guía del DM, pág. 209; reglas épicas, tanda 4). Su nivel, en `Contexto.Nivel_espacio_conjuro`.
+     */
+    Espacio_conjuro_adicional?: boolean;
+    /** Los conjuros conocidos de más en la clase elegida (Conocimiento de conjuros: 2; reglas épicas, tanda 4). 0 en casi todas. */
+    Conjuros_conocidos_adicionales?: number;
     Extras_soportados: DoteExtrasSoportados;
     Extras_disponibles: DoteExtrasDisponibles;
     Extras_de_todo_el_catalogo: DoteExtrasDeTodoElCatalogo;

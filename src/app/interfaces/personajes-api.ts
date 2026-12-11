@@ -105,7 +105,11 @@ export interface PersonajeCreateColeccionesDto {
     ventajas?: Array<{ idVentaja: number; }>;
     especiales?: Array<{ idEspecial: number; idExtra?: number; }>;
     idiomas?: Array<{ idIdioma: number; origen?: string; }>;
-    dotes?: Array<{ idDote: number; idExtra?: number; origen?: string; }>;
+    /**
+     * `nivelEspacioConjuro`: el nivel del espacio de conjuro de una dote con `Espacio_conjuro_adicional` (Capacidad de
+     * conjuros mejorada; reglas épicas, tanda 4). Obligatorio en ellas y prohibido en las demás.
+     */
+    dotes?: Array<{ idDote: number; idExtra?: number; origen?: string; extraArmaNatural?: boolean; nivelEspacioConjuro?: number; }>;
     dominios?: Array<{ idDominio: number; origen?: string; }>;
     /**
      * `idClase`: la clase que lo da (un mismo conjuro, una vez por clase; desde el 2026-11-07); `origen`: de dónde sale;
@@ -453,6 +457,11 @@ export interface PersonajeConjurosDiariosNivelDto {
     adicionales: number;
     especialista: number;
     dominio: number;
+    /**
+     * Los espacios de más de sus dotes de Capacidad de conjuros mejorada en este nivel (reglas épicas, tanda 4; API 1.41.0).
+     * Un nivel por encima de la tabla de la clase (el 10.º de un mago 20) sale solo con ellos. Suma en `total`.
+     */
+    espaciosAdicionales?: number;
     total: number;
     puedeLanzar: boolean;
 }

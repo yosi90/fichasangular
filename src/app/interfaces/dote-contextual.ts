@@ -47,6 +47,11 @@ export interface DoteContextoPersonaje extends DoteContextoBase {
      * compañero»); sin él, la de su monstruo o su tabla.
      */
     Dg?: number;
+    /**
+     * El nivel del espacio de conjuro que da la dote en la clase de su `Id_extra` (Capacidad de conjuros mejorada; reglas épicas, tanda 4).
+     * Solo en las que dan un espacio (`Dote.Espacio_conjuro_adicional`).
+     */
+    Nivel_espacio_conjuro?: number;
 }
 
 export interface DoteContextoRaza extends DoteContextoBase {

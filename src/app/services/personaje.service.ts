@@ -17,7 +17,7 @@ import { environment } from 'src/environments/environment';
 import { leerArmasNaturalesPersonaje } from './utils/armas-naturales';
 import { leerBonificadoresCondicionales } from './utils/habilidades-raciales';
 import { toDoteContextualArray, toDoteLegacyArray } from './utils/dote-mapper';
-import { marcaDeArmaNatural } from './utils/dote-extras-de-criatura';
+import { marcaDeArmaNatural, marcaDeEspacioDeConjuro } from './utils/dote-extras-de-criatura';
 import {
     CatalogoNombreIdDto,
     PersonajeClaseDto,
@@ -811,9 +811,11 @@ export class PersonajeService {
                     origen,
                     // Su extra es un arma natural (F24: Soltura con un arma con su mordisco).
                     ...marcaDeArmaNatural(entrada as any),
+                    // El nivel del espacio de conjuro de Capacidad de conjuros mejorada (reglas épicas, tanda 4).
+                    ...marcaDeEspacioDeConjuro(entrada as any),
                 };
             })
-            .filter((entrada) => !!entrada) as { idDote: number; idExtra?: number; origen?: string; extraArmaNatural?: boolean; }[];
+            .filter((entrada) => !!entrada) as { idDote: number; idExtra?: number; origen?: string; extraArmaNatural?: boolean; nivelEspacioConjuro?: number; }[];
         if (dotes.length > 0)
             colecciones.dotes = dotes;
 

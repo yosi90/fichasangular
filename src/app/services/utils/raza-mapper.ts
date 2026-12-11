@@ -207,7 +207,8 @@ type CamposCreacionRaza = 'Dotes_adicionales' | 'Puntos_habilidad_extra_primer_n
     | 'Edad_inicial_dados_1' | 'Edad_inicial_caras_1' | 'Edad_inicial_dados_2' | 'Edad_inicial_caras_2'
     | 'Edad_inicial_dados_3' | 'Edad_inicial_caras_3' | 'Vd' | 'Vd_mod_clases_pj' | 'Vd_mod_clases_pnj' | 'Clases_asociadas'
     | 'Clases_predilectas_extra' | 'Clases_multiclase_libre' | 'Armas_naturales' | 'Coste_al_adquirir' | 'Solo_pnj'
-    | 'Monstruo' | 'Avance_dg' | 'Pg_adicionales' | 'Avance' | 'Dotes_epicas_desde_categoria' | 'Dotes_epicas_sin_nivel_epico';
+    | 'Monstruo' | 'Avance_dg' | 'Pg_adicionales' | 'Avance' | 'Dotes_epicas_desde_categoria' | 'Dotes_epicas_sin_nivel_epico'
+    | 'Dotes_por_nivel_lanzador';
 
 /**
  * Lo que la raza aporta a las reglas de la creación: su dote adicional y sus puntos de habilidad extra, si carga como un
@@ -270,6 +271,14 @@ export function normalizarCamposCreacionRaza(raw: any): Pick<Raza, CamposCreacio
         // ella, `null`) o siempre.
         Dotes_epicas_desde_categoria: idNombre(raw?.Dotes_epicas_desde_categoria, { filtro: 'conIdONombre' }),
         Dotes_epicas_sin_nivel_epico: toBoolean(raw?.Dotes_epicas_sin_nivel_epico),
+        // La dote adicional por nivel de lanzador (los dragones épicos; reglas épicas, tanda 4, caché `razas` 44).
+        Dotes_por_nivel_lanzador: toArray<any>(raw?.Dotes_por_nivel_lanzador)
+            .map((fila) => ({
+                Dote: idNombre(fila?.Dote, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
+                Desde: Math.max(0, toInt(fila?.Desde)),
+                Cada: Math.max(1, toInt(fila?.Cada)),
+            }))
+            .filter((fila) => fila.Dote.Id > 0),
     };
 }
 
