@@ -7,7 +7,7 @@ import { textoConSigno } from './equipo-texto';
 import { normalizarTexto, toInt } from './normalizacion';
 import { PgSubida } from './subida-nivel';
 import { tieneTextoVisible } from './texto-visible';
-import { EpicoDeLaFicha } from './niveles-epicos';
+import { EpicoDeLaFicha, textoNivelesEpicos } from './niveles-epicos';
 
 /**
  * Los pasos de la subida, en el orden del MJ (p. 58-59); solo salen los que dispara el nivel. «Reciclar» va antes de todos
@@ -106,7 +106,7 @@ export function cambiosDeLaSubida(e: EntradaCambiosSubida): CambioSubida[] {
     if (nivelEpico)
         filas.push({
             que: 'Bonificadores épicos', antes: textoEpico(e.antes?.Epico), ahora: textoEpico(e.despues?.Epico),
-            porque: `${toInt(e.despues?.Epico?.nivelesEpicos)} ${toInt(e.despues?.Epico?.nivelesEpicos) === 1 ? 'nivel épico' : 'niveles épicos'} (Guía del DM, pág. 206)`,
+            porque: `${textoNivelesEpicos(e.despues?.Epico?.nivelesEpicos)} (Guía del DM, pág. 206)`,
         });
     ([['fortaleza', 'Fortaleza'], ['reflejos', 'Reflejos'], ['voluntad', 'Voluntad']] as const).forEach(([k, nombre]) => {
         const a = salvacion(e.antes, k);

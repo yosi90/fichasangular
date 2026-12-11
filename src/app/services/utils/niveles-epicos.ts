@@ -107,14 +107,18 @@ export function nivelesEpicosPorClase(niveles: readonly NivelParaMarcar[] | null
     return salida;
 }
 
+/** «1 nivel épico», «3 niveles épicos». */
+export function textoNivelesEpicos(nivelesEpicos: number | null | undefined): string {
+    const n = Math.max(0, toInt(nivelesEpicos));
+    return n === 1 ? '1 nivel épico' : `${n} niveles épicos`;
+}
+
 /**
  * La ayuda de la marca «Épico» de la ficha: «NEP 21 o más (Guía del DM, pág. 206). 2 niveles épicos: +1 de ataque épico a
  * todas sus tiradas de ataque y +1 de salvación épica en las tres».
  */
 export function ayudaEpico(epico: EpicoDeLaFicha): string {
-    const n = Math.max(0, toInt(epico?.nivelesEpicos));
-    const niveles = n === 1 ? '1 nivel épico' : `${n} niveles épicos`;
-    return `NEP ${NIVEL_EPICO} o más (Guía del DM, pág. 206). ${niveles}: +${toInt(epico?.bonificadorAtaque)} de ataque épico a `
+    return `NEP ${NIVEL_EPICO} o más (Guía del DM, pág. 206). ${textoNivelesEpicos(epico?.nivelesEpicos)}: +${toInt(epico?.bonificadorAtaque)} de ataque épico a `
         + `todas sus tiradas de ataque y +${toInt(epico?.bonificadorSalvacion)} de salvación épica en las tres.`;
 }
 
