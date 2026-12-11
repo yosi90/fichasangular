@@ -33,9 +33,10 @@ import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.s
 import { CambioPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import {
     cambiosDeLaMutacion, condicionesDelMaster, edadNoAdulta, esRazaMutadaAdquirible, fichaDeLaMutacion, loQuePierdeEnSuHueco, MOMENTO_DESPUES, nepTrasLaMutacion,
-    pagaLosPuntos, puntosDevueltos, quitaDgRaciales, tipoQueNoCumpleLaMutacion,
+    pagaLosPuntos, puntosDevueltos, quitaDgRaciales, sobreSuRazaDeAhora, tipoQueNoCumpleLaMutacion,
 } from 'src/app/services/utils/adquirir-raza-mutada';
 import { evaluarAlineamientoRaza } from 'src/app/services/utils/alineamiento-raza';
+import { dgsAvanzados } from 'src/app/services/utils/avance-dg';
 import { caracteristicasPerdidasDe, modConstitucionQueCuenta } from 'src/app/services/utils/caracteristicas';
 import { motivoCampanaSinClasesDeMonstruo } from 'src/app/services/utils/clases-de-monstruo';
 import { daDgEnNivel, daDotePorNivelDePersonaje, daIncrementoPorNivelDePersonaje } from 'src/app/services/utils/clase-niveles';
@@ -58,7 +59,6 @@ import { modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
 import { costeRangoHabilidad } from 'src/app/services/utils/puntos-habilidad';
 import { evaluarGruposParaSelectorRacial } from 'src/app/services/utils/racial-prerrequisitos';
 import { agruparRacialesPorOpcional, SeleccionRacialesOpcionales } from 'src/app/services/utils/racial-opcionales';
-import { razaPorEdades } from 'src/app/services/utils/razas-por-edades';
 import { clasesQueDejanDeCumplir, DoteReciclable, dotesParaReciclar, razonesDeSusClases } from 'src/app/services/utils/reciclaje';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import {
@@ -421,16 +421,16 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
      */
     get textoRazaDeAhora(): string {
         const nombre = `${this.anterior?.Nombre ?? ''}`.trim();
-        const avance = this.anterior?.Avance;
-        if (!avance || toInt(avance.Dgs_anadidos) < 1)
+        const dgs = dgsAvanzados(this.anterior?.Avance);
+        if (dgs < 1)
             return nombre;
         const tamano = `${this.anterior?.Tamano?.Nombre ?? ''}`.trim();
-        return `${nombre} (${[`${toInt(avance.Dgs)} DG`, tamano].filter((t) => !!t).join(', ')})`;
+        return `${nombre} (${[`${dgs} DG`, tamano].filter((t) => !!t).join(', ')})`;
     }
 
     /** Si su raza de ahora ha avanzado por DG: la base los conserva. */
     get razaDeAhoraAvanzada(): boolean {
-        return toInt(this.anterior?.Avance?.Dgs_anadidos) > 0;
+        return dgsAvanzados(this.anterior?.Avance) > 0;
     }
 
     // --- Las razas mutadas -------------------------------------------------------------------------------------------
@@ -473,9 +473,8 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         if (esConversion(raza) && this.sinClasesDeMonstruo)
             motivos.push(motivoCampanaSinClasesDeMonstruo(raza.Nombre, raza.Clase_de_monstruo?.Nombre));
         try {
-            const paso = razaPorEdades(anterior) ? toInt(this.entrada?.personaje?.idPasoEdad) || null : null;
             // Un PNJ avanzado por DG: sobre su base con esos DG (`dgsAvance`, API 1.36.0), que la API comprueba con ellos.
-            const dgsAvance = paso ? null : toInt(this.entrada?.personaje?.dgsRacialesAvance) || null;
+            const { paso, dgsAvance } = sobreSuRazaDeAhora(anterior, this.entrada);
             opcion.combinada = await this.razaSvc.getRazaSobreBase(raza.Id, anterior.Id, paso, MOMENTO_DESPUES, dgsAvance);
         } catch (error: any) {
             motivos.push(`${error?.message ?? ''}`.trim() || `No se puede aplicar sobre ${anterior.Nombre}.`);

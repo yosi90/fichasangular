@@ -113,10 +113,16 @@ export function textoDadosRaciales(dgs: { Cantidad?: unknown; Dado?: unknown; } 
     return cantidad > 0 ? `${cantidad}${`${dgs?.Dado ?? ''}`.trim().toLowerCase()}` : '';
 }
 
+/** Los DG raciales totales de una raza avanzada por DG (su `Avance`), o 0 si no ha avanzado. */
+export function dgsAvanzados(avance: AvanceRaza | null | undefined): number {
+    return avance && toInt(avance.Dgs_anadidos) > 0 ? toInt(avance.Dgs) : 0;
+}
+
 /** «Gárgola (12 DG)»: la raza con sus DG si ha avanzado; si no, su nombre. */
 export function razaConDgs(nombre: string | null | undefined, avance: AvanceRaza | null | undefined): string {
     const texto = `${nombre ?? ''}`.trim();
-    return avance && toInt(avance.Dgs_anadidos) > 0 ? `${texto} (${avance.Dgs} DG)` : texto;
+    const dgs = dgsAvanzados(avance);
+    return dgs > 0 ? `${texto} (${dgs} DG)` : texto;
 }
 
 /**

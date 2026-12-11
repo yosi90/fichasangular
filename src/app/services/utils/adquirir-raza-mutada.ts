@@ -11,7 +11,9 @@ import { sacarDoteDeLaFicha, sinDecisionesDeDotesQueNoTiene } from './correccion
 import { etapaEdad } from './edad-personaje';
 import { dgsRacialesQueCuentan } from './nivel-personaje';
 import { normalizarTexto, toInt, toNumber } from './normalizacion';
+import { dgsAvanzados, razaConDgs } from './avance-dg';
 import { esRazaMutada } from './raza-mutacion';
+import { razaPorEdades } from './razas-por-edades';
 import { formatoPx } from './sesiones-texto';
 import { diferencia, fichaConLoDelMotor, PgSubida, SE_CONSERVAN_PERSONAJE } from './subida-nivel';
 
@@ -46,6 +48,17 @@ function prerrequisitosDe(raza: Pick<Raza, 'Prerrequisitos'> | null | undefined)
 export function esRazaMutadaAdquirible(raza: Raza | null | undefined): boolean {
     const momentos = prerrequisitosDe(raza).filter((p) => p.Sujeto === SUJETO_MOMENTO);
     return esRazaMutada(raza) && (momentos.length < 1 || momentos.some((p) => p.Clave_referencia === MOMENTO_DESPUES));
+}
+
+/**
+ * Con qué se pide la raza mutada sobre su raza de ahora en una sesión (`RazaService.getRazaSobreBase`): su paso de edad,
+ * si su raza de ahora crece por edades, o, si no, sus DG raciales avanzados (un PNJ, `dgsAvance`, API 1.36.0); `null` lo
+ * que no lleva. Lo usan la raza mutada adquirida y la vuelta a la vida.
+ */
+export function sobreSuRazaDeAhora(deAhora: Pick<Raza, 'Pasos_edad'> | null | undefined,
+    entrada: PersonajeCreateRequestDto | null | undefined): { paso: number | null; dgsAvance: number | null; } {
+    const paso = razaPorEdades(deAhora) ? toInt(entrada?.personaje?.idPasoEdad) || null : null;
+    return { paso, dgsAvance: paso ? null : toInt(entrada?.personaje?.dgsRacialesAvance) || null };
 }
 
 /**
@@ -301,9 +314,11 @@ export function cambiosDeLaMutacion(e: EntradaCambiosMutacion): CambioPlantilla[
     const conversion = e.conversion ?? null;
     const porLaRaza = conversion ? `Se convierte en ${nombre.toLowerCase()}` : `Raza mutada ${nombre}`;
     // Un PNJ avanzado por DG (API 1.36.0): su base conserva sus DG (lienzo «Rol: añadir DG raciales en una sesión», D).
-    const dgsBase = toInt(e.anterior?.Avance?.Dgs_anadidos) > 0 ? toInt(e.anterior?.Avance?.Dgs) : 0;
-    if (dgsBase > 0)
-        filas.push({ que: 'Raza', antes: `${base} (${dgsBase} DG)`, ahora: `${nombre} sobre ${base} (${dgsBase} DG)`, porque: `La base conserva sus ${dgsBase} DG` });
+    const dgsBase = dgsAvanzados(e.anterior?.Avance);
+    if (dgsBase > 0) {
+        const baseConDgs = razaConDgs(base, e.anterior?.Avance);
+        filas.push({ que: 'Raza', antes: baseConDgs, ahora: `${nombre} sobre ${baseConDgs}`, porque: `La base conserva sus ${dgsBase} DG` });
+    }
     else
         filas.push({ que: 'Raza', antes: base, ahora: nombre, porque: `${base} pasa a ser su raza base` });
     if (conversion)

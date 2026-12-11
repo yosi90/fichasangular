@@ -29,7 +29,7 @@ import { RazaService } from 'src/app/services/raza.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { CambioPlantilla } from 'src/app/services/utils/adquirir-plantilla';
-import { MOMENTO_DESPUES, puntosDevueltos } from 'src/app/services/utils/adquirir-raza-mutada';
+import { MOMENTO_DESPUES, puntosDevueltos, sobreSuRazaDeAhora } from 'src/app/services/utils/adquirir-raza-mutada';
 import { modificadorCaracteristica, NOMBRES_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
 import { daDgEnNivel, daDotePorNivelDePersonaje, daIncrementoPorNivelDePersonaje, dgsDeClase } from 'src/app/services/utils/clase-niveles';
 import { caracteristicaDelAlta } from 'src/app/services/utils/correccion-ficha';
@@ -43,7 +43,6 @@ import {
     dotesQueVuelvenACumplir, FilaPerdida, filasDelNivelPerdido, indiceDelNivelQueSePierde, indiceDelUltimoNivelDeLaClase, marcarDotesSinPrerrequisitos, NombresDeLaFicha, nombresDeLaFicha, ordenPorConocer,
     perdidaDelNivel, quitarElNivelDelMotor, ResultadoPerdida,
 } from 'src/app/services/utils/perder-nivel';
-import { razaPorEdades } from 'src/app/services/utils/razas-por-edades';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import { cambiosDeLasMascotas, sinLoQueYaNoDaLaMascota } from 'src/app/services/utils/mascota-al-dia';
 import { diferencia, fichaDeLaSubida, modConstitucionDeEntrada, pgTrasCambioDeCon } from 'src/app/services/utils/subida-nivel';
@@ -389,10 +388,9 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
     private async leerCombinada(): Promise<Raza | null> {
         if (!this.raza || !this.razaDeAntes || !this.claseDeMonstruo)
             return null;
-        const paso = razaPorEdades(this.razaDeAntes) ? toInt(this.entrada?.personaje?.idPasoEdad) || null : null;
+        // Su paso de edad o, un PNJ con la base avanzada por DG, sobre la base con esos DG (API 1.36.0).
+        const { paso, dgsAvance } = sobreSuRazaDeAhora(this.razaDeAntes, this.entrada);
         try {
-            // Un PNJ con la base avanzada por DG: sobre la base con esos DG (API 1.36.0).
-            const dgsAvance = paso ? null : toInt(this.entrada?.personaje?.dgsRacialesAvance) || null;
             return await this.razaSvc.getRazaSobreBase(this.raza.Id, this.razaDeAntes.Id, paso, MOMENTO_DESPUES, dgsAvance);
         } catch {
             return null;
