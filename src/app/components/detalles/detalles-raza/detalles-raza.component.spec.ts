@@ -363,7 +363,7 @@ describe('DetallesRazaComponent', () => {
 
         expect(etiquetasCabecera()).toEqual(['Mutada', 'Oficial']);
         expect(limpio(seccion('Ataques naturales')?.querySelector('app-texto-manual'))).toBe('Mordisco (1d8) y golpetazo (1d4).');
-        expect(valor('Reducción de daño')).toBe('10/maligna');
+        expect(valor('Reducción del daño')).toBe('10/maligna');
         expect(valor('Resistencia a conjuros')).toBe('16 + niveles de clase');
         expect(valor('Resistencia elemental')).toBeNull();
     });

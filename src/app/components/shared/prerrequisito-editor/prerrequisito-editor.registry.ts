@@ -87,7 +87,7 @@ function buildCatalogPayload(
     if (tipo === 'conjuros_escuela')
         return { ...base, Id_escuela: id, Escuela: context.getCatalogName(tipo, id), Cantidad: valor };
     if (tipo === 'conjuro_conocido')
-        return { ...base, Id_conjuro: id, Conjuro: context.getCatalogName(tipo, id) };
+        return { ...base, Id_conjuro: id, Conjuro: context.getCatalogName(tipo, id), Tipo_lanzamiento: row.tipo_lanzamiento ?? null };
     if (tipo === 'conocer_poder_psionico')
         return { ...base, Id_conjuro: id, Conjuro: context.getCatalogName(tipo, id) };
     if (tipo === 'dominio')
@@ -204,6 +204,7 @@ function definition(
         catalogLabel: config.catalogLabel,
         valueLabel: config.valueLabel,
         usesSaveSelector: config.usesSaveSelector,
+        supportsCastingType: config.supportsCastingType,
         supportsRepeated: config.supportsRepeated,
         supportsExtraSelector: config.supportsExtraSelector,
         supportsCatalogExtraOptions: config.supportsCatalogExtraOptions,
@@ -301,6 +302,7 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
     definition('conjuro_conocido', 'catalog-only', {
         requiredCatalogs: ['conjuros'],
         catalogLabel: 'Conjuro',
+        supportsCastingType: true,
         isComplete: isCatalogOnlyComplete,
         toPayload: buildCatalogPayload,
     }),

@@ -64,6 +64,8 @@ export abstract class DgsNuevosEnSesion<P extends string> implements OnInit, OnD
     cambios: CambioPlantilla[] = [];
 
     protected antes: PersonajeCreateRequestDto | null = null;
+    /** Los PG de sus aptitudes al empezar (`pgDeAptitudes`: Ignorar castigo), para sumar lo que cambian. */
+    protected pgAptitudesAntes = 0;
     protected pjAntes: Personaje | null = null;
     protected tomado: NivelDeDragonTomado | null = null;
     private carasRacialAntes = 0;
@@ -112,6 +114,7 @@ export abstract class DgsNuevosEnSesion<P extends string> implements OnInit, OnD
     protected async fotoDelMotor(): Promise<void> {
         await this.motor.hidratar(this.svc, this.pj!, this.entrada!);
         this.antes = this.motor.cuerpoDelMotor(this.svc, this.entrada!);
+        this.pgAptitudesAntes = this.svc.pgDeAptitudes();
         this.pjAntes = JSON.parse(JSON.stringify(this.svc.PersonajeCreacion));
         this.carasRacialAntes = this.svc.carasDadoGolpeRacial();
         this.modConAntes = modConstitucionQueCuenta(this.svc.PersonajeCreacion);
@@ -194,9 +197,11 @@ export abstract class DgsNuevosEnSesion<P extends string> implements OnInit, OnD
             entrada: this.entrada, dgsAntes, modConAntes: this.modConAntes,
             carasRacialAntes: this.carasRacialAntes, tiradas: this.tiradasElegidas,
         });
-        // Lo que dan las dotes: las nuevas con todos sus DG, y las de antes por sus DG nuevos.
+        // Lo que dan las dotes: las nuevas con todos sus DG, y las de antes por sus DG nuevos; y lo que cambian los de sus
+        // aptitudes (Ignorar castigo, `Extra_da_pg`).
         const adicionales = this.pgAdicionales + (this.antes ? this.svc.cambioDePgPorLasDotes(this.antes, dgsAntes,
-            this.motor.cuerpoDelMotor(this.svc, this.entrada), dgsAntes + this.dgsNuevos) : 0);
+            this.motor.cuerpoDelMotor(this.svc, this.entrada), dgsAntes + this.dgsNuevos) : 0)
+            + this.svc.pgDeAptitudes() - this.pgAptitudesAntes;
         this.pg = sumarAlTotalDePg(pg, adicionales);
     }
 

@@ -61,6 +61,7 @@ describe('perdida-con-todo: la pérdida de un nivel que comparten «Perder un ni
             claseDelCatalogo: () => claseGuerrero,
             carasDadoGolpeDeClase: () => 10,
             cambioDePgPorLasDotes: () => 0,
+            pgDeAptitudesQuePierde: () => 0,
             dotesSinPrerrequisitosTrasPerder: jasmine.createSpy('dotesSinPrerrequisitosTrasPerder').and.returnValue(sinPrerrequisitos),
             nombresDeLoQueEligeLaMascota: () => ({}),
             conjuroDelCatalogo: () => null,

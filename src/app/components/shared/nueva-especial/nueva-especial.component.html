@@ -146,6 +146,13 @@
                         <mat-chip-option *ngIf="loQueDaElExtra === 'da_rd'" [selected]="form.controls.rd_se_apila.value === true"
                             (click)="toggleBoolean('rd_se_apila')">La RD se suma a la de las clases</mat-chip-option>
                     </mat-chip-listbox>
+                    <mat-form-field appearance="fill" *ngIf="form.controls.grado_sumable.value !== true">
+                        <mat-label>Cuenta en el total de</mat-label>
+                        <mat-select formControlName="grado_id_especial">
+                            <mat-option [value]="0">Ningún especial</mat-option>
+                            <mat-option *ngFor="let especial of especialesParaGrado" [value]="especial.Id">{{especial.Nombre}}</mat-option>
+                        </mat-select>
+                    </mat-form-field>
                 </div>
 
                 <div class="panel-card">

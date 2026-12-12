@@ -119,7 +119,7 @@ interface NombreIdItem {
 }
 
 /** Los campos de una dote o una aptitud por nivel que el editor no edita y conserva (`ClaseRelacionNivelRow.conservado`). */
-const CAMPOS_CONSERVADOS_NIVEL = ['Extra_arma_deidad', 'Id_enemigo_predilecto_fijo'] as const;
+const CAMPOS_CONSERVADOS_NIVEL = ['Extra_arma_deidad', 'Id_enemigo_predilecto_fijo', 'Niveles_como_clase'] as const;
 
 /** El extra «Elegir» de una dote de un nivel (`clases_dotes.id_extra` 0; la API lo lee con `Extra_comodin: "elegir"`). */
 const ID_EXTRA_DOTE_ELEGIR = 0;
@@ -169,10 +169,11 @@ interface ClaseRelacionNivelRow {
     busqueda: string;
     extraBusqueda: string;
     /**
-     * Lo que el editor no enseña pero la fila guardada lleva (`Extra_arma_deidad`, `Id_enemigo_predilecto_fijo`): se
-     * devuelve tal cual, porque la API reescribe la fila con lo que llega y, sin esto, lo perdería al guardar.
+     * Lo que el editor no enseña pero la fila guardada lleva (`Extra_arma_deidad`, `Id_enemigo_predilecto_fijo`,
+     * `Niveles_como_clase`: la furia del ojo de Gruumsh, como bárbaro, tanda 8b): se devuelve tal cual, porque la API
+     * reescribe la fila con lo que llega y, sin esto, lo perdería al guardar.
      */
-    conservado: { Extra_arma_deidad?: boolean; Id_enemigo_predilecto_fijo?: number; };
+    conservado: { Extra_arma_deidad?: boolean; Id_enemigo_predilecto_fijo?: number; Niveles_como_clase?: { Id: number; Nombre: string; }; };
 }
 
 /** Un conjuro de la lista de la clase que solo da una de sus aptitudes (`Conjuros.Listado_por_especial`). */

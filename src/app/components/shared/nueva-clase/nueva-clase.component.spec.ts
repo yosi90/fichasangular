@@ -760,6 +760,16 @@ describe('NuevaClaseComponent (las clases que no cierran una restringida y el mi
         expect((editor as any).construirPayload().Desglose_niveles[0].Especiales[0].Id_enemigo_predilecto_fijo).toBeUndefined();
     });
 
+    it('guardar conserva la clase como la que cuentan los niveles de la fila (el ojo de Gruumsh; tanda 8b)', () => {
+        const editor = cargada({
+            Desglose_niveles: [{
+                Nivel: 1,
+                Especiales: [{ Especial: { Id: 3, Nombre: 'Furia' }, Nivel: 1, Id_extra: 0, Extra: 'Nada', Niveles_como_clase: { Id: 2, Nombre: 'Bárbaro' } }],
+            }],
+        });
+        expect((editor as any).construirPayload().Desglose_niveles[0].Especiales[0].Niveles_como_clase).toEqual({ Id: 2, Nombre: 'Bárbaro' });
+    });
+
     it('guardar conserva el «Elegir» (0) de una dote, el 0 de la del arma de la deidad y el sin extra (-1)', () => {
         const editor = cargada({
             Desglose_niveles: [{

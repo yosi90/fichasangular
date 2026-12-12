@@ -1,5 +1,5 @@
 import { Clase } from 'src/app/interfaces/clase';
-import { ClaseEvaluacionContexto, esClaseCompatibleConRestringida, evaluarElegibilidadClase, incumpleArmaDeSuDeidad, incumpleDeidadTutelar, motivoClaseSoloPnj } from './clase-elegibilidad';
+import { ClaseEvaluacionContexto, esClaseCompatibleConRestringida, evaluarElegibilidadClase, incumpleArmaDeSuDeidad, incumpleDeidadTutelar, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './clase-elegibilidad';
 
 function crearClaseBase(partial?: Partial<Clase>): Clase {
     return {
@@ -774,6 +774,34 @@ describe('clase-elegibilidad', () => {
             expect(evaluarElegibilidadClase(pide, { ...crearContextoBase(), claseas, gradosSumados: grados(2) }).estado).toBe('blocked_failed');
             // Sin los totales, la comparación de siempre (el extra exacto).
             expect(evaluarElegibilidadClase(pide, { ...crearContextoBase(), claseas }).estado).toBe('blocked_failed');
+        });
+    });
+
+    describe('la tanda 8b de las reglas épicas', () => {
+        it('la salvación base mínima (el diabolista, Voluntad +5), con lo que diga el contexto', () => {
+            const diabolista = crearClaseBase({
+                Prerrequisitos_flags: { salvacion_minimo: true } as any,
+                Prerrequisitos: { salvacion_minimo: [{ Fortaleza: 0, Reflejos: 0, Voluntad: 5, Opcional: 0, Frase: 'Salvación base de Voluntad +5' }] } as any,
+            });
+            const con = (Voluntad: number) => ({ ...crearContextoBase(), salvacionesBase: { Fortaleza: 6, Reflejos: 0, Voluntad } });
+            expect(evaluarElegibilidadClase(diabolista, con(5)).estado).toBe('eligible');
+            const corta = evaluarElegibilidadClase(diabolista, con(4));
+            expect(corta.estado).toBe('blocked_failed');
+            expect(corta.razones).toEqual(['No cumple: Salvación base de Voluntad +5']);
+            expect(evaluarElegibilidadClase(diabolista, crearContextoBase()).estado).toBe('blocked_unknown');
+        });
+
+        it('«poder lanzar» como conjuro arcano solo vale desde una clase arcana (la bruja del mar)', () => {
+            const bruja = crearClaseBase({
+                Prerrequisitos_flags: { conjuro_conocido: true } as any,
+                Prerrequisitos: { conjuro_conocido: [{ Id_conjuro: 40, Conjuro: 'Controlar las aguas', Opcional: 0, Tipo_lanzamiento: 'arcano', Frase: 'Poder lanzar el conjuro Controlar las aguas como conjuro arcano' }] } as any,
+            });
+            const conjuro = (tipos: string[]) => [{ id: 40, nombre: 'Controlar las aguas', idEscuela: null, escuela: '', tipos }];
+            expect(evaluarElegibilidadClase(bruja, { ...crearContextoBase(), conjuros: conjuro(['arcano']) }).estado).toBe('eligible');
+            expect(evaluarElegibilidadClase(bruja, { ...crearContextoBase(), conjuros: conjuro(['divino']) }).estado).toBe('blocked_failed');
+            expect(evaluarElegibilidadClase(bruja, { ...crearContextoBase(), conjuros: conjuro(['divino', 'arcano']) }).estado).toBe('eligible');
+            expect(tiposDeLanzamientoDeClase({ Conjuros: { Arcanos: true, Divinos: false } } as any)).toEqual(['arcano']);
+            expect(tiposDeLanzamientoDeClase(null)).toEqual([]);
         });
     });
 

@@ -133,6 +133,10 @@ export function filaDeLectura(tipo: PrerequisiteType, item: PrerrequisitoItem, u
         fila.salvacion_tipo = salvacion;
         fila.valor = toInt(item?.[claveDeSalvacion(salvacion)]);
     }
+    if (tipo === 'conjuro_conocido') {
+        const lanzamiento = `${item?.['Tipo_lanzamiento'] ?? ''}`.trim().toLowerCase();
+        fila.tipo_lanzamiento = lanzamiento === 'arcano' || lanzamiento === 'divino' ? lanzamiento : null;
+    }
     if (tipo === 'criaturas_compatibles')
         // El 0 de destino: «conserva su tipo».
         fila.id_destino = toInt(item?.['Id_tipo_nuevo']);

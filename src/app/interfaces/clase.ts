@@ -237,6 +237,12 @@ export interface ClaseEspecialNivel {
      * matagigantes gnomo y los gigantes; caché `clases` 36). Solo viene si lo tiene.
      */
     Id_enemigo_predilecto_fijo?: number;
+    /**
+     * La clase como la que cuentan los niveles de esta para el especial de la fila (la furia del ojo de Gruumsh, como
+     * bárbaro; caché `clases` 47, tanda 8b de las reglas épicas): su grado sale de la tabla de esa clase con los niveles de
+     * las dos (`totales-ficha.ts`). Solo viene si lo tiene. No es el `Niveles_como_clase` del `Especial` (API 1.32.0).
+     */
+    Niveles_como_clase?: { Id: number; Nombre: string; };
 }
 
 export interface ClaseNivelDetalle {
@@ -418,6 +424,8 @@ export interface ClasePrerrequisitosFlags {
     subtipo_prohibido?: boolean;
     /** Tener una deidad tutelar (`Prerrequisitos.deidad_patrona`; caché `clases` 46, tanda 8a de las reglas épicas). */
     deidad_patrona?: boolean;
+    /** Unas salvaciones base mínimas (`Prerrequisitos.salvacion_minimo`; caché `clases` 47, tanda 8b). */
+    salvacion_minimo?: boolean;
     esencia_minima?: boolean;
     sin_esencia?: boolean;
     nivel_moldeador?: boolean;
@@ -478,6 +486,11 @@ export interface ClasePrerrequisitos {
      * conversor; caché `clases` 46, tanda 8a de las reglas épicas). Opcional en los borradores de antes.
      */
     deidad_patrona?: PrerrequisitoItem[];
+    /**
+     * Unas salvaciones base mínimas (`[{ Fortaleza, Reflejos, Voluntad, Opcional, Frase }]`, «Salvación base de Voluntad
+     * +5»: el diabolista; caché `clases` 47, tanda 8b de las reglas épicas). Opcional en los borradores de antes.
+     */
+    salvacion_minimo?: PrerrequisitoItem[];
     /** Magic of Incarnum (el mapper de la clase siempre los pone; los borradores de la web pueden no traerlos). */
     esencia_minima?: PrerrequisitoItem[];
     sin_esencia?: PrerrequisitoItem[];

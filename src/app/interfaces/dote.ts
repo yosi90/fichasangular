@@ -102,6 +102,11 @@ export interface DoteModificadores {
     Reduccion_dano?: string | null;
     /** Su RD se suma a la de los rasgos de clase en vez de quedarse con la mejor (Piel gruesa). */
     Rd_se_apila?: boolean;
+    /**
+     * La categoría de armadura más ligera con la que deja de sumar lo que da a la velocidad (tanda 8b de las reglas
+     * épicas): 0, siempre suma; 1, ligera; 2, intermedia; 3, pesada (Velocidad épica).
+     */
+    Pierde_armadura?: number;
 }
 
 /**

@@ -182,10 +182,17 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         especialPermiteExtra: () => false,
     };
 
+    /** Los especiales sumables en cuyo total puede contar este: todos menos él mismo. */
+    get especialesParaGrado(): NombreIdItem[] {
+        const propio = this.esModoEdicion ? this.edicion.id : 0;
+        return this.especialesSumables.filter((item) => item.Id !== propio);
+    }
+
     readonly marcasOtorga = MARCAS_OTORGA_ESPECIAL;
     readonly loQueDaElExtraOpciones = LO_QUE_DA_EL_EXTRA;
-    /** El especial en cuyo total cuenta este («Furia +1/día» en la furia); se conserva al editar. */
-    private idEspecialDelGradoGuardado: number | null = null;
+    /** Los especiales que se suman entre clases (`Grado.Sumable`): en el total de cuál cuenta este («Furia +1/día» en
+     * la furia; tanda 8b). */
+    especialesSumables: NombreIdItem[] = [];
     /** Las categorías de armadura (`Pesos_armadura` de los catálogos del equipo), de la más ligera a la más pesada: con
      * cuál se pierde lo que suma a la CA y a la velocidad. */
     pesosArmadura: EquipoRef[] = [];
@@ -243,6 +250,8 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         // entre clases (el ataque furtivo).
         rd_se_apila: [false],
         grado_sumable: [false],
+        // El especial en cuyo total cuenta (`grado.id_especial`): 0, en ninguno. Nunca a la vez que se suma.
+        grado_id_especial: [0],
         // Con qué pierde lo que suma a la CA y a la velocidad (API 1.31.0): 0, nunca.
         pierde_armadura: [0],
         pierde_escudo: [false],
@@ -480,11 +489,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                     da_velocidad: raw.da_velocidad === true,
                     da_pg: raw.da_pg === true,
                 },
-                // El total de otro especial en el que cuenta no se edita aquí: se conserva el guardado salvo si pasa a
-                // sumarse entre clases (las dos cosas a la vez no valen).
+                // Se suma entre clases o cuenta en el total de otro especial: las dos cosas a la vez no valen.
                 grado: {
                     sumable: raw.grado_sumable === true,
-                    id_especial: raw.grado_sumable === true ? null : this.idEspecialDelGradoGuardado,
+                    id_especial: raw.grado_sumable !== true && this.entero(raw.grado_id_especial) > 0 ? this.entero(raw.grado_id_especial) : null,
                 },
                 rd_se_apila: raw.da_rd === true && raw.rd_se_apila === true,
                 se_pierde: {
@@ -544,6 +552,12 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.extraSvc.getExtras().pipe(takeUntil(this.destroy$)).subscribe((extras) => this.extras = this.ordenar(extras));
         this.habilidadSvc.getHabilidades().pipe(takeUntil(this.destroy$)).subscribe((items) => this.habilidades = this.ordenarHabilidades(items));
         this.subtipoSvc.getSubtipos().pipe(takeUntil(this.destroy$)).subscribe((items) => this.subtipos = this.ordenar(items));
+        this.especialSvc.getEspeciales().pipe(takeUntil(this.destroy$)).subscribe((items) => {
+            this.especialesSumables = (items ?? [])
+                .filter((item) => item?.Grado?.Sumable === true && this.entero(item?.Id) > 0)
+                .map((item) => ({ Id: this.entero(item.Id), Nombre: this.texto(item.Nombre) }))
+                .sort(porNombre);
+        });
         this.equipoSvc.getCatalogos().pipe(takeUntil(this.destroy$)).subscribe((catalogos) => {
             this.pesosArmadura = (catalogos?.Pesos_armadura ?? [])
                 .filter((item) => this.entero(item?.Id) > 0 && this.texto(item?.Nombre).length > 0)
@@ -597,11 +611,11 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             da_pg: especial.Flags_extra?.Da_PG === true,
             rd_se_apila: especial.Rd_se_apila === true,
             grado_sumable: especial.Grado?.Sumable === true,
+            grado_id_especial: this.entero(especial.Grado?.Id_especial),
             pierde_armadura: this.entero(especial.Se_pierde?.Armadura?.Id),
             pierde_escudo: especial.Se_pierde?.Escudo === true,
             pierde_carga: this.entero(especial.Se_pierde?.Carga?.Id),
         });
-        this.idEspecialDelGradoGuardado = this.entero(especial.Grado?.Id_especial) > 0 ? this.entero(especial.Grado?.Id_especial) : null;
         this.extraRows = this.hidratarExtras(especial);
         this.habilidadRows = this.hidratarHabilidades(especial);
         this.armasNaturales = filasDeArmasNaturales(especial.Armas_naturales);
@@ -681,11 +695,11 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             da_pg: false,
             rd_se_apila: false,
             grado_sumable: false,
+            grado_id_especial: 0,
             pierde_armadura: 0,
             pierde_escudo: false,
             pierde_carga: 0,
         });
-        this.idEspecialDelGradoGuardado = null;
         this.resetFilas();
         this.edicion.olvidar();
     }

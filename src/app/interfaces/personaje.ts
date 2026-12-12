@@ -171,6 +171,8 @@ export interface BonificadorDotePersonaje {
     origen: string;
     extra: string | null;
     valor: number;
+    /** Solo si la dote no suma con una armadura: la categoría más ligera con la que deja de sumar (tanda 8b; Velocidad épica, 3). */
+    pierdeArmadura?: number;
 }
 
 /** `bonificadoresDotes` de la ficha (tanda 8a): a todos los ataques, al ataque y al daño con el arma elegida, a la RC y a la velocidad. */

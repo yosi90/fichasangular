@@ -203,6 +203,9 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
     private seleccionMutacion: SeleccionRacialesOpcionales | null = null;
     /** El cuerpo del alta del motor tras perder el nivel y antes de la raza y del nivel nuevo. */
     private antesConversion: PersonajeCreateRequestDto | null = null;
+    /** Los PG de sus aptitudes (`pgDeAptitudes`: Ignorar castigo) con cada cuerpo de antes, para sumar lo que cambian. */
+    private pgAptitudesAntes = 0;
+    private pgAptitudesAntesConversion = 0;
     concepto = '';
     /** Las po que cuesta las paga otro (un mecenas, o ya se apuntaron): no salen de su saldo. */
     poPagadasPorOtro = false;
@@ -412,6 +415,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
     private async hidratar(): Promise<void> {
         await this.motor.hidratar(this.svc, this.pj!, this.entrada!);
         this.antes = this.motor.cuerpoDelMotor(this.svc, this.entrada!);
+        this.pgAptitudesAntes = this.svc.pgDeAptitudes();
         this.pjAntes = JSON.parse(JSON.stringify(this.svc.PersonajeCreacion));
         this.anterior = this.svc.RazaSeleccionada ? JSON.parse(JSON.stringify(this.svc.RazaSeleccionada)) : null;
     }
@@ -655,6 +659,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         if (perdida && indice !== null)
             quitarElNivelDelMotor(this.svc, perdida, this.entrada.niveles![indice].idClase, indice);
         this.antesConversion = this.motor.cuerpoDelMotor(this.svc, this.entrada);
+        this.pgAptitudesAntesConversion = this.svc.pgDeAptitudes();
         if (!this.svc.adquirirRazaMutada(combinada, this.seleccionMutacion)) {
             this.error = `No se ha podido aplicar ${this.elegida?.raza.Nombre ?? 'la raza'} sobre ${this.anterior?.Nombre ?? 'su raza'}.`;
             await this.reiniciar();
@@ -721,13 +726,18 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         const dgsTrasPerder = this.dgs - (this.perdida ? 1 : 0);
         const pg = pgDeLaConversion(this.perdida?.ficha ?? this.entrada!, dgsTrasPerder, this.daDg ? tirada ?? 0 : null);
         // Lo que dan las dotes con el DG de la clase de monstruo (las que se van con el nivel perdido ya las quita la pérdida).
-        this.pg = this.conLoDeLasDotes(pg, this.antesConversion, dgsTrasPerder, dgsTrasPerder + (this.daDg ? 1 : 0));
+        this.pg = this.conLoDeLasDotes(pg, this.antesConversion, dgsTrasPerder, dgsTrasPerder + (this.daDg ? 1 : 0),
+            this.pgAptitudesAntesConversion);
     }
 
-    /** Los PG con lo que cambian las dotes del cuerpo `antes` al del motor ahora (`cambioDePgPorLasDotes`). */
-    private conLoDeLasDotes<T extends { total: number; }>(pg: T, antes: PersonajeCreateRequestDto | null, dgsAntes: number, dgsDespues: number): T {
+    /**
+     * Los PG con lo que cambian las dotes del cuerpo `antes` al del motor ahora (`cambioDePgPorLasDotes`) y los de sus
+     * aptitudes desde `pgAptitudesAntes` (`pgDeAptitudes`: Ignorar castigo).
+     */
+    private conLoDeLasDotes<T extends { total: number; }>(pg: T, antes: PersonajeCreateRequestDto | null, dgsAntes: number, dgsDespues: number,
+        pgAptitudesAntes: number): T {
         const deLasDotes = antes ? this.svc.cambioDePgPorLasDotes(antes, dgsAntes, this.motor.cuerpoDelMotor(this.svc, this.entrada!), dgsDespues) : 0;
-        return sumarAlTotalDePg(pg, deLasDotes);
+        return sumarAlTotalDePg(pg, deLasDotes + this.svc.pgDeAptitudes() - pgAptitudesAntes);
     }
 
     cerrarRangos(): void {
@@ -875,7 +885,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
                 .map(({ idDote, idExtra, origen, nombre }) => ({ idDote, idExtra, origen, nombre }));
         } else
             this.pg = this.conLoDeLasDotes(pgTrasCambioDeCon(this.entrada!, this.dgs, modConstitucionQueCuenta(this.svc.PersonajeCreacion), null),
-                this.antes, this.dgs, this.dgs);
+                this.antes, this.dgs, this.dgs, this.pgAptitudesAntes);
         this.cambios = cambiosDeLaMutacion({
             antes: this.pjAntes!,
             despues: this.svc.PersonajeCreacion,

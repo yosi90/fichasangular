@@ -19,6 +19,12 @@ export interface HabilidadOtorgadaFila {
     custom: boolean;
 }
 
+/** Una fila de «Grados de un especial» del formulario: el especial que se suma entre clases y cuántos grados le da. */
+export interface GradoEspecialFila {
+    id_especial: number;
+    cantidad: number;
+}
+
 export interface ModificadorFila {
     key: string;
     value: number;
@@ -39,13 +45,16 @@ const MODIFICADOR_DE_LECTURA: Readonly<Record<string, string>> = {
     Ataque_base: 'ata_base',
 };
 
+/** Las claves numéricas de `Modificadores` que no son una fila: con qué armadura deja de sumar (`Pierde_armadura`). */
+const MODIFICADORES_QUE_NO_SON_FILA: ReadonlySet<string> = new Set(['Pierde_armadura']);
+
 /**
  * Los modificadores numéricos de la dote distintos de 0, como filas del formulario (con la clave del alta). La RD
  * (`Reduccion_dano`, texto) y si se apila no son filas: el alta sin esas claves conserva las guardadas.
  */
 export function modificadoresDeDote(dote: Dote): ModificadorFila[] {
     return Object.entries(dote?.Modificadores ?? {})
-        .filter((par): par is [string, number] => typeof par[1] === 'number')
+        .filter((par): par is [string, number] => typeof par[1] === 'number' && !MODIFICADORES_QUE_NO_SON_FILA.has(par[0]))
         .map(([clave, valor]) => ({ key: MODIFICADOR_DE_LECTURA[clave] ?? clave.toLowerCase(), value: toInt(valor) }))
         .filter((fila) => fila.value !== 0);
 }
@@ -59,6 +68,13 @@ export function habilidadesOtorgadasDeDote(dote: Dote): HabilidadOtorgadaFila[] 
         rangos: toInt(habilidad.Rangos),
         custom: habilidad.Custom === true,
     }));
+}
+
+/** Los grados que suma la dote a un especial (`Grados_especial`, tanda 8a), como filas del formulario. */
+export function gradosEspecialDeDote(dote: Dote): GradoEspecialFila[] {
+    return (dote?.Grados_especial ?? [])
+        .map((grado) => ({ id_especial: toInt(grado?.Id_especial), cantidad: toInt(grado?.Cantidad) }))
+        .filter((fila) => fila.id_especial > 0 && fila.cantidad > 0);
 }
 
 /** Los ids de `Extras_disponibles` de la dote, por la clave del alta (el 0 «Elegir» incluido). */

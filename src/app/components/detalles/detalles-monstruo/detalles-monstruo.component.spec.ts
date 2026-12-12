@@ -322,7 +322,7 @@ describe('DetallesMonstruoComponent', () => {
             ['Salvaciones', 'Fortaleza +4, Reflejos +5, Voluntad +1'],
             ['Armadura natural', '+2'],
             ['Espacio / alcance', "5' / 5'"],
-            ['Reducción de daño', '5/plata'],
+            ['Reducción del daño', '5/plata'],
         ]);
         expect(datos()).toEqual([
             ['Tipo', 'Bestia'],

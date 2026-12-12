@@ -546,6 +546,55 @@ describe('NuevaDoteComponent', () => {
             await abrir({ ...IDA_Y_VUELTA.dotes[0].get, Id: 1, Nombre: 'Ataque poderoso' });
             expect((component as any).validarReglasDominio()).not.toContain('Ya existe una dote');
         });
+
+        it('tanda 8b: con qué armadura se pierde la velocidad y los grados de un especial, sin filas de modificador', async () => {
+            const get = IDA_Y_VUELTA.dotes[0].get;
+            await abrir({
+                ...get,
+                Modificadores: { ...(get.Modificadores ?? {}), Correr: 20, Pierde_armadura: 3 },
+                Grados_especial: [{ Id_especial: 12, Especial: 'Ataque furtivo', Cantidad: 1 }],
+            });
+
+            expect(component.modificadoresEditor.some((mod) => mod.key === 'pierde_armadura')).toBeFalse();
+            expect(component.muestraPierdeArmadura).toBeTrue();
+            expect(component.form.controls.pierde_armadura.value).toBe(3);
+            expect(component.gradosEspecialEditor).toEqual([{ id_especial: 12, cantidad: 1 }]);
+            expect(component.edicion.hayCambios).toBeFalse();
+            let payload = (component as any).buildPayload();
+            expect(payload.modificadores).toEqual(jasmine.objectContaining({ correr: 20, Pierde_armadura: 3 }));
+            expect(payload.grados_especial).toEqual([{ id_especial: 12, cantidad: 1 }]);
+
+            // Quitarlos manda el 0 y la lista vacía, para borrarlos.
+            component.form.controls.pierde_armadura.setValue(0);
+            component.eliminarGradoEspecial(0);
+            payload = (component as any).buildPayload();
+            expect(payload.modificadores.Pierde_armadura).toBe(0);
+            expect(payload.grados_especial).toEqual([]);
+        });
+    });
+
+    it('tanda 8b: el alta sin marca de armadura ni grados no manda esas claves; los grados, solo de especiales que se suman', () => {
+        const payload = () => (component as any).buildPayload();
+        expect('Pierde_armadura' in payload().modificadores).toBeFalse();
+        expect('grados_especial' in payload()).toBeFalse();
+        expect(component.muestraPierdeArmadura).toBeFalse();
+
+        component.especialesCatalogo = [{ id: 12, nombre: 'Ataque furtivo' }, { id: 9, nombre: 'Esquiva asombrosa' }];
+        component.especialesDetalleCatalogo = [
+            { Id: 12, Nombre: 'Ataque furtivo', Grado: { Sumable: true, Id_especial: null } } as any,
+            { Id: 9, Nombre: 'Esquiva asombrosa', Grado: { Sumable: false, Id_especial: null } } as any,
+        ];
+        expect(component.especialesSumables).toEqual([{ id: 12, nombre: 'Ataque furtivo' }]);
+
+        component.agregarGradoEspecial();
+        expect('grados_especial' in payload()).toBeFalse();
+        component.cambiarGradoEspecial(0, { id_especial: 12, cantidad: 2 });
+        expect(payload().grados_especial).toEqual([{ id_especial: 12, cantidad: 2 }]);
+
+        component.onModificadorChange(0, { key: 'correr', value: 30 });
+        expect(component.muestraPierdeArmadura).toBeTrue();
+        component.form.controls.pierde_armadura.setValue(3);
+        expect(payload().modificadores).toEqual(jasmine.objectContaining({ correr: 30, Pierde_armadura: 3 }));
     });
 
     it('los modificadores usan las claves del alta de la API (`modificadores` de POST /dotes/add)', () => {

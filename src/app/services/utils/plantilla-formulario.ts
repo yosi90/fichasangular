@@ -118,7 +118,7 @@ export const CAMPOS_PLANTILLA: CamposDeFormulario = {
     fortaleza: { etiqueta: 'Fortaleza', paso: 1 },
     reflejos: { etiqueta: 'Reflejos', paso: 1 },
     voluntad: { etiqueta: 'Voluntad', paso: 1 },
-    reduccion_dano: { etiqueta: 'Reducción de daño', paso: 1 },
+    reduccion_dano: { etiqueta: 'Reducción del daño', paso: 1 },
     resistencia_conjuros: { etiqueta: 'Resistencia a conjuros', paso: 1 },
     resistencia_elemental: { etiqueta: 'Resistencia a la energía', paso: 1 },
     correr: { etiqueta: 'Correr', paso: 1 },

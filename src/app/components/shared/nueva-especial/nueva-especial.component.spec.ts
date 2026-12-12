@@ -36,13 +36,19 @@ describe('NuevaEspecialComponent', () => {
     beforeEach(() => {
         canCreate = true;
         canUpdate = true;
-        especialSvc = jasmine.createSpyObj('EspecialService', ['crearEspecial', 'actualizarEspecial', 'getEspecialFresco']);
+        especialSvc = jasmine.createSpyObj('EspecialService', ['crearEspecial', 'actualizarEspecial', 'getEspecialFresco', 'getEspeciales']);
         habilidadSvc = jasmine.createSpyObj('HabilidadService', ['getHabilidades', 'getHabilidadesCustom'], {
             habilidadesCustomMutadas$: new Subject().asObservable(),
         });
         especialSvc.crearEspecial.and.resolveTo({ message: 'Creado', idEspecial: 77, especial: buildEspecial() });
         especialSvc.actualizarEspecial.and.resolveTo({ message: 'Actualizado', idEspecial: 77, especial: buildEspecial({ Nombre: 'Aura superior' }) });
         especialSvc.getEspecialFresco.and.returnValue(of(buildEspecial()));
+        especialSvc.getEspeciales.and.returnValue(of([
+            { Id: 13, Nombre: 'Furia', Grado: { Sumable: true, Id_especial: null } },
+            { Id: 12, Nombre: 'Ataque furtivo', Grado: { Sumable: true, Id_especial: null } },
+            { Id: 77, Nombre: 'Aura', Grado: { Sumable: true, Id_especial: null } },
+            { Id: 20, Nombre: 'Evasión', Grado: { Sumable: false, Id_especial: null } },
+        ]));
         habilidadSvc.getHabilidades.and.returnValue(of([{ Id_habilidad: 8, Nombre: 'Avistar', Id_caracteristica: 5, Caracteristica: 'Sabiduría', Extras: [], Soporta_extra: false }]));
         habilidadSvc.getHabilidadesCustom.and.returnValue(of([{ Id_habilidad: 12, Nombre: 'Pilotar aeronave', Id_caracteristica: 3, Caracteristica: 'Inteligencia', Extras: [], Soporta_extra: false }]));
 
@@ -158,6 +164,23 @@ describe('NuevaEspecialComponent', () => {
         especial = (component as any).construirPayload().especial;
         expect(especial.grado).toEqual({ sumable: true, id_especial: null });
         expect(especial.rd_se_apila).toBeFalse();
+    });
+
+    it('tanda 8b: el especial en cuyo total cuenta, de los que se suman entre clases y sin el propio', () => {
+        expect(component.especialesParaGrado.map((item) => item.Nombre)).toEqual(['Ataque furtivo', 'Aura', 'Furia']);
+        component.form.controls.grado_id_especial.setValue(13);
+        expect((component as any).construirPayload().especial.grado).toEqual({ sumable: false, id_especial: 13 });
+
+        especialSvc.getEspecialFresco.and.returnValue(of(buildEspecial({ Grado: { Sumable: false, Id_especial: 13 } })));
+        component.modo = 'editar';
+        component.idEspecial = 77;
+        component.ngOnChanges({
+            modo: { currentValue: 'editar', previousValue: 'crear', firstChange: false, isFirstChange: () => false },
+        });
+        expect(component.especialesParaGrado.map((item) => item.Id)).toEqual([12, 13]);
+        expect(component.form.controls.grado_id_especial.value).toBe(13);
+        component.form.controls.grado_id_especial.setValue(0);
+        expect((component as any).construirPayload().especial.grado).toEqual({ sumable: false, id_especial: null });
     });
 
     it('con qué se pierde: las categorías de los datos, sin la ligera en la carga, y la ida y vuelta al editar', () => {

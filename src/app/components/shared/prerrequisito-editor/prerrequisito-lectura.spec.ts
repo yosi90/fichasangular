@@ -1,3 +1,4 @@
+import { getPrerequisiteDefinition } from './prerrequisito-editor.registry';
 import { filaDeLectura } from './prerrequisito-lectura';
 
 describe('filaDeLectura (los prerrequisitos de la API como filas del editor)', () => {
@@ -22,6 +23,16 @@ describe('filaDeLectura (los prerrequisitos de la API como filas del editor)', (
         // La de una clase con el arma predilecta de su deidad (el cruzado divino) conserva la marca.
         expect(filaDeLectura('dote', { Id_dote_prerrequisito: 4, Id_extra: -1, Extra_arma_deidad: true }, 'u').arma_deidad).toBeTrue();
         expect(filaDeLectura('dote', { Id_dote_prerrequisito: 4, Id_extra: -1 }, 'u').arma_deidad).toBeUndefined();
+    });
+
+    it('el conjuro que puede lanzar lee su tipo de lanzamiento (tanda 8b) y lo devuelve al guardar', () => {
+        const fila = filaDeLectura('conjuro_conocido', { Id_conjuro: 40, Tipo_lanzamiento: 'arcano' }, 'u');
+        expect([fila.id, fila.tipo_lanzamiento]).toEqual([40, 'arcano']);
+        expect(filaDeLectura('conjuro_conocido', { Id_conjuro: 40 }, 'u').tipo_lanzamiento).toBeNull();
+        const contexto = { getCatalogName: () => 'Controlar las aguas' } as any;
+        expect(getPrerequisiteDefinition('conjuro_conocido').toPayload(fila, contexto))
+            .toEqual({ Id_conjuro: 40, Conjuro: 'Controlar las aguas', Tipo_lanzamiento: 'arcano' });
+        expect(getPrerequisiteDefinition('conjuro_conocido').supportsCastingType).toBeTrue();
     });
 
     it('la salvación mínima lee la que tiene valor', () => {

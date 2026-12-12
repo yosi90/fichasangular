@@ -452,7 +452,7 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
             },
             { etiqueta: 'Armadura natural', valor: toNumber(defensa?.Armadura_natural) !== 0 ? textoConSigno(toNumber(defensa?.Armadura_natural)) : null },
             this.espacioYAlcance(),
-            { etiqueta: 'Reducción de daño', valor: defensa?.Reduccion_dano },
+            { etiqueta: 'Reducción del daño', valor: defensa?.Reduccion_dano },
             { etiqueta: 'Resistencia a conjuros', valor: defensa?.Resistencia_conjuros },
             { etiqueta: 'Resistencia elemental', valor: defensa?.Resistencia_elemental },
             { etiqueta: 'CD de las sortílegas', valor: m?.Cd_sortilegas },

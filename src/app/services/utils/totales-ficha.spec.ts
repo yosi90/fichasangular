@@ -1,6 +1,8 @@
 import { Clase } from 'src/app/interfaces/clase';
 import {
+    bonificadoresDeDotes,
     calcularGradosSumados,
+    correrDeDotes,
     combinarReduccionesDano,
     conTotal,
     cumpleGradoPedido,
@@ -64,7 +66,7 @@ describe('totales-ficha', () => {
             especial: 'Ataque furtivo',
             total: 7,
             extra: '7d6',
-            origenes: [{ origen: 'Pícaro', grado: 3 }, { origen: 'Asesino', grado: 2 }, { origen: 'Ataque furtivo mejorado', grado: 2 }],
+            origenes: [{ origen: 'Asesino', grado: 2 }, { origen: 'Pícaro', grado: 3 }, { origen: 'Ataque furtivo mejorado', grado: 2 }],
         }]);
     });
 
@@ -131,5 +133,39 @@ describe('totales-ficha', () => {
         // Sin RC, las dotes no dan ninguna.
         expect(resistenciaConjurosConDotes([], dotes)).toEqual([]);
         expect(resistenciaConjurosConDotes([{ Modificador: '18', Origen: 'Drow' }], [])).toEqual([{ Modificador: '18', Origen: 'Drow' }]);
+    });
+
+    it('las filas del mismo enemigo predilecto fijo son un grado (el matagigantes gnomo; tanda 8b)', () => {
+        const explorador = clase('Explorador', [[1, 5, 'Enemigo predilecto', 'Primero', SUMABLE], [5, 5, 'Enemigo predilecto', 'Segundo', SUMABLE]]);
+        const matagigantes = clase('Matagigantes gnomo', [1, 4, 7, 10].map((nivel) => [nivel, 5, 'Enemigo predilecto', 'Nada', SUMABLE] as [number, number, string, string, { Sumable: boolean; }]));
+        matagigantes.Desglose_niveles.forEach((detalle) => detalle.Especiales.forEach((fila) => (fila as any).Id_enemigo_predilecto_fijo = 18));
+        const grados = calcularGradosSumados([{ clase: explorador, nivel: 5 }, { clase: matagigantes, nivel: 10 }], () => true, []);
+        expect(grados[0].total).toBe(3);
+        expect(grados[0].origenes).toEqual([{ origen: 'Explorador', grado: 2 }, { origen: 'Matagigantes gnomo', grado: 1 }]);
+    });
+
+    it('los niveles que cuentan como de otra clase leen su tabla (la furia del ojo de Gruumsh, como bárbaro; tanda 8b)', () => {
+        const barbaro = { ...clase('Bárbaro', [[1, 3, 'Furia', '1/día', SUMABLE], [4, 3, 'Furia', '2/día', SUMABLE], [8, 3, 'Furia', '3/día', SUMABLE]]), Id: 2 } as Clase;
+        const ojo = { ...clase('Ojo de Gruumsh', [[1, 3, 'Furia', 'Nada', SUMABLE]]), Id: 40 } as Clase;
+        (ojo.Desglose_niveles[0].Especiales[0] as any).Niveles_como_clase = { Id: 2, Nombre: 'Bárbaro' };
+        const catalogo = [barbaro, ojo];
+        // Solo el ojo 1: la fila del 1 del bárbaro, 1/día, aunque no tenga niveles de bárbaro.
+        const solo = calcularGradosSumados([{ clase: ojo, nivel: 1 }], () => true, [], catalogo);
+        expect([solo[0].total, solo[0].extra]).toEqual([1, '1/día']);
+        // Bárbaro 7 y ojo 1: como un bárbaro 8, 3/día.
+        const con = calcularGradosSumados([{ clase: barbaro, nivel: 7 }, { clase: ojo, nivel: 1 }], () => true, [], catalogo);
+        expect([con[0].total, con[0].extra]).toEqual([3, '3/día']);
+        expect(con[0].origenes).toEqual([{ origen: 'Bárbaro', grado: 2 }, { origen: 'Ojo de Gruumsh', grado: 1 }]);
+        // Bárbaro 4 y ojo 1: como un bárbaro 5, sigue en 2/día.
+        expect(calcularGradosSumados([{ clase: barbaro, nivel: 4 }, { clase: ojo, nivel: 1 }], () => true, [], catalogo)[0].total).toBe(2);
+    });
+
+    it('Velocidad épica no suma con armadura pesada (tanda 8b)', () => {
+        const suman = bonificadoresDeDotes([{ nombre: 'Velocidad épica', modificadores: { Correr: 30, Pierde_armadura: 3 } }]);
+        expect(suman.correr).toEqual([{ origen: 'Velocidad épica', extra: null, valor: 30, pierdeArmadura: 3 }]);
+        expect([0, 1, 2, 3].map((armadura) => correrDeDotes(suman, armadura))).toEqual([30, 30, 30, 0]);
+        const sin = bonificadoresDeDotes([{ nombre: 'Otra', modificadores: { Correr: 10 } }]);
+        expect(sin.correr[0].pierdeArmadura).toBeUndefined();
+        expect(correrDeDotes(sin, 3)).toBe(10);
     });
 });

@@ -78,6 +78,8 @@ export const CLAVES_PRERREQUISITOS: (keyof ClasePrerrequisitos)[] = [
     "subtipo_prohibido",
     // Tener una deidad tutelar (el emisario divino y el sumo conversor; caché `clases` 46, tanda 8a de las reglas épicas).
     "deidad_patrona",
+    // Unas salvaciones base mínimas (el diabolista; caché `clases` 47, tanda 8b de las reglas épicas).
+    "salvacion_minimo",
     ...(CLAVES_PRERREQUISITOS_INCARNUM as (keyof ClasePrerrequisitos)[]),
 ];
 
@@ -119,6 +121,7 @@ const ALIAS_PRERREQUISITOS: Record<keyof ClasePrerrequisitos, string[]> = {
     tipo_criatura_prohibido: ["tipo_criatura_prohibido"],
     subtipo_prohibido: ["subtipo_prohibido"],
     deidad_patrona: ["deidad_patrona"],
+    salvacion_minimo: ["salvacion_minimo"],
     esencia_minima: ["esencia_minima"],
     sin_esencia: ["sin_esencia"],
     nivel_moldeador: ["nivel_moldeador"],
@@ -274,6 +277,11 @@ function normalizeOtorgadoNivel(item: any) {
         ...(item?.Extra_arma_deidad === true ? { Extra_arma_deidad: true } : {}),
         // El enemigo predilecto fijo de la aptitud (el matagigantes gnomo): solo si lo tiene.
         ...(toInt(item?.Id_enemigo_predilecto_fijo) > 0 ? { Id_enemigo_predilecto_fijo: toInt(item.Id_enemigo_predilecto_fijo) } : {}),
+        // La clase como la que cuentan sus niveles para el especial (la furia del ojo de Gruumsh, como bárbaro; tanda 8b):
+        // solo si la tiene.
+        ...(item?.Niveles_como_clase && typeof item.Niveles_como_clase === 'object'
+            ? { Niveles_como_clase: { Id: toInt(item.Niveles_como_clase.Id), Nombre: toText(item.Niveles_como_clase.Nombre) } }
+            : {}),
     };
 }
 

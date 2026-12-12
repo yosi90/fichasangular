@@ -1050,8 +1050,8 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
         const elecciones = svc.getEleccionesDelNivelEnCurso();
         const pg = pgDelPrimerNivel(this.carasNueva, toInt(b.fichaVuelta.caracteristicas?.constitucion?.valor));
         const despues = this.motor.cuerpoDelMotor(svc, this.entrada);
-        // Sin ningún DG antes: lo que dan todas sus dotes con su único DG (Dureza, `Pg_a_n`).
-        const conLasDotes = Math.max(1, pg.total + svc.cambioDePgPorLasDotes(null, 0, despues, 1));
+        // Sin ningún DG antes: lo que dan todas sus dotes con su único DG (Dureza, `Pg_a_n`), y sus aptitudes (`Extra_da_pg`).
+        const conLasDotes = Math.max(1, pg.total + svc.cambioDePgPorLasDotes(null, 0, despues, 1) + svc.pgDeAptitudes());
         const conElNivel = fichaDeLaSubida({
             entrada: b.fichaVuelta, antes: b.cuerpo, despues, idClase: toInt(clase.Id),
             nivel: { idClase: toInt(clase.Id), nivelClase: 1, elecciones: [...b.delPrimerNivel, ...elecciones] }, puntosGolpe: conLasDotes,

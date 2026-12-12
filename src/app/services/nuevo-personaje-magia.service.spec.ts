@@ -1436,7 +1436,7 @@ describe('Los totales de la tanda 8a de las reglas épicas en la creación', () 
             especial: 'Ataque furtivo',
             total: 5,
             extra: '5d6',
-            origenes: [{ origen: 'Pícaro de prueba', grado: 2 }, { origen: 'Asesino de prueba', grado: 2 }, { origen: 'Ataque furtivo mejorado', grado: 1 }],
+            origenes: [{ origen: 'Asesino de prueba', grado: 2 }, { origen: 'Pícaro de prueba', grado: 2 }, { origen: 'Ataque furtivo mejorado', grado: 1 }],
         }]);
         service.recalcularEfectosVentajas();
         expect(service.PersonajeCreacion.GradosSumados?.[0]?.total).toBe(5);
@@ -1469,6 +1469,15 @@ describe('Los totales de la tanda 8a de las reglas épicas en la creación', () 
         expect(service.pgDeAptitudes()).toBe(12);
         const vida = service.calcularVidaFinalAleatoria();
         expect(vida.detalle.pgAptitudes).toBe(12);
+
+        // Al perder el nivel 2, se va la de «+12 PG» y queda la de «+3 PG» (tanda 8b: en todos los cambios de la ficha).
+        const delNivel2 = (service.PersonajeCreacion.Claseas ?? []).find((e: any) => `${e?.Extra ?? ''}`.includes('12'));
+        expect(delNivel2).toBeDefined();
+        const claseasAntes = service.PersonajeCreacion.Claseas;
+        expect(service.pgDeAptitudesQuePierde([{ idEspecial: 9720, idExtra: Number(delNivel2?.Id_extra ?? 0) }]))
+            .toBe(service.pgDeAptitudes() - 3);
+        expect(service.PersonajeCreacion.Claseas).toBe(claseasAntes);
+        expect(service.pgDeAptitudesQuePierde([])).toBe(0);
     });
 
     it('la velocidad de las dotes va a la de las aptitudes, no a la de la raza (la API la suma al leer)', () => {

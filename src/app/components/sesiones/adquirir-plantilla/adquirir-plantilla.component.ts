@@ -139,6 +139,8 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     private clasesMantenidas = new Set<number>();
 
     private antes: PersonajeCreateRequestDto | null = null;
+    /** Los PG de sus aptitudes al empezar (`pgDeAptitudes`: Ignorar castigo), para sumar lo que cambian. */
+    private pgAptitudesAntes = 0;
     private pjAntes: Personaje | null = null;
     private carasClaseAntes = new Map<number, number>();
     private carasRacialAntes = 0;
@@ -236,6 +238,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     private async hidratar(): Promise<void> {
         await this.motor.hidratar(this.svc, this.pj!, this.entrada!);
         this.antes = this.motor.cuerpoDelMotor(this.svc, this.entrada!);
+        this.pgAptitudesAntes = this.svc.pgDeAptitudes();
         this.pjAntes = JSON.parse(JSON.stringify(this.svc.PersonajeCreacion));
         this.carasClaseAntes = new Map((this.entrada!.niveles ?? []).map((n) =>
             [toInt(n?.idClase), this.svc.carasDadoGolpeDeClase(this.svc.claseDelCatalogo(n?.idClase))] as const));
@@ -379,10 +382,11 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
             tiradasNuevas: tiradaElegidaDe(this.tiradas),
             modConNuevos: this.modConNuevos(),
         });
-        // Lo que dan las dotes: las nuevas con todos sus DG, y las de antes por sus DG nuevos.
+        // Lo que dan las dotes: las nuevas con todos sus DG, y las de antes por sus DG nuevos; y lo que cambian los de sus
+        // aptitudes (Ignorar castigo, `Extra_da_pg`).
         const deLasDotes = this.antes ? this.svc.cambioDePgPorLasDotes(this.antes, dgsAntes,
             this.motor.cuerpoDelMotor(this.svc, this.entrada), dgsAntes + this.dgsNuevos) : 0;
-        this.pg = sumarAlTotalDePg(pg, deLasDotes);
+        this.pg = sumarAlTotalDePg(pg, deLasDotes + this.svc.pgDeAptitudes() - this.pgAptitudesAntes);
     }
 
     // Habilidades (la tabla es `app-reparto-rangos`, la de la subida)

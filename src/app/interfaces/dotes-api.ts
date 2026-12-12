@@ -50,11 +50,18 @@ export interface DoteHabilidadesOtorgadasDto {
 
 export type DoteHabilidadesOtorgadasPayload = DoteHabilidadOtorgadaDto[] | DoteHabilidadesOtorgadasDto;
 
+export interface DoteGradoEspecialDto {
+    id_especial: number;
+    cantidad: number;
+}
+
 export interface DoteCreateRequest {
     dote: DoteCreateDoteDto;
     /** Los números por clave y, desde la tanda 8a de las reglas épicas, `reduccion_dano` (texto o `null`) y `rd_se_apila`. */
     modificadores?: Record<string, number | string | boolean | null>;
     habilidades_otorgadas?: DoteHabilidadesOtorgadasPayload;
+    /** Los grados que suma a un especial que se suma entre clases (tanda 8a). Sin la clave, la edición conserva los guardados. */
+    grados_especial?: DoteGradoEspecialDto[];
     extras_disponibles?: DoteCreateExtrasDisponiblesDto;
     prerrequisitos?: Record<string, Array<Record<string, any>>>;
     [key: string]: any;

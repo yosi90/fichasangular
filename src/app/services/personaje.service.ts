@@ -1468,6 +1468,7 @@ function normalizarBonificadoresDotes(raw: any): BonificadoresDotesPersonaje | n
             origen: toText(item?.origen).trim(),
             extra: toText(item?.extra).trim() || null,
             valor: toInt(item?.valor),
+            ...(toInt(item?.pierdeArmadura) > 0 ? { pierdeArmadura: toInt(item.pierdeArmadura) } : {}),
         }))
         .filter((item) => item.valor !== 0);
     return {

@@ -93,7 +93,7 @@ export class DetallesSubtipoComponent {
             { etiqueta: 'Reflejos', valor: cambio(value?.Reflejos) },
             { etiqueta: 'Voluntad', valor: cambio(value?.Voluntad) },
             { etiqueta: 'CA', valor: value?.Ca },
-            { etiqueta: 'Reducción de daño', valor: value?.Rd },
+            { etiqueta: 'Reducción del daño', valor: value?.Rd },
             { etiqueta: 'Resistencia a conjuros', valor: value?.Rc },
             { etiqueta: 'Resistencia elemental', valor: value?.Re },
             { etiqueta: 'CD', valor: value?.Cd },

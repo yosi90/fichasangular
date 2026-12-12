@@ -359,7 +359,7 @@ const CAMPOS_RAZA: CamposDeFormulario = {
     dotes_extra: { etiqueta: 'Dotes extra', paso: 1 },
     puntos_extra_1: { etiqueta: 'Puntos de habilidad extra al nivel 1', paso: 1 },
     puntos_extra: { etiqueta: 'Puntos de habilidad extra por nivel', paso: 1 },
-    reduccion_dano: { etiqueta: 'Reducción de daño', paso: 1 },
+    reduccion_dano: { etiqueta: 'Reducción del daño', paso: 1 },
     resistencia_conjuros: { etiqueta: 'Resistencia a conjuros', paso: 1 },
     resistencia_energia: { etiqueta: 'Resistencia a energía', paso: 1 },
     idiomas: { etiqueta: 'Idiomas', paso: 2 },

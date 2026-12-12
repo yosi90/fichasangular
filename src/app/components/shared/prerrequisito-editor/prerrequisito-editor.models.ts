@@ -132,6 +132,11 @@ export interface PrerequisiteRowModel {
     arma_deidad?: boolean;
     /** El tope de una `caracteristica` («Int 1 a 2», Truco adicional): `Maximo` del cuerpo; 0 o sin él, sin tope. */
     maximo?: number;
+    /**
+     * El tipo de lanzamiento de un `conjuro_conocido` («arcano» o «divino»: «poder lanzarlo como conjuro arcano», la bruja
+     * del mar; tanda 8b): `Tipo_lanzamiento` del cuerpo; `null` o sin él, de cualquier clase.
+     */
+    tipo_lanzamiento?: 'arcano' | 'divino' | null;
 }
 
 export interface PrerequisiteCatalogContext {
@@ -158,6 +163,8 @@ export interface PrerequisiteEditorDefinition {
     catalogLabel?: string;
     valueLabel?: string;
     usesSaveSelector?: boolean;
+    /** Admite el tipo de lanzamiento («como conjuro arcano»; `conjuro_conocido` de las clases, tanda 8b). */
+    supportsCastingType?: boolean;
     supportsRepeated?: boolean;
     supportsExtraSelector?: boolean;
     supportsCatalogExtraOptions?: boolean;

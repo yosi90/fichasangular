@@ -511,7 +511,7 @@ export class DetallesRazaComponent {
             deEdad({ etiqueta: 'Excavar', valor: textoPies(r?.Excavar) }),
             deEdad({ etiqueta: 'Armadura natural', valor: this.tieneNumeroNoCero(r?.Armadura_natural) ? textoConSigno(Number(r.Armadura_natural)) : null }),
             { etiqueta: 'CA varios', valor: this.tieneNumeroNoCero(r?.Varios_armadura) ? textoConSigno(Number(r.Varios_armadura)) : null },
-            deEdad({ etiqueta: 'Reducción de daño', valor: r?.Reduccion_dano }),
+            deEdad({ etiqueta: 'Reducción del daño', valor: r?.Reduccion_dano }),
             deEdad({ etiqueta: 'Resistencia a conjuros', valor: r?.Resistencia_magica }),
             deEdad({ etiqueta: 'Resistencia elemental', valor: r?.Resistencia_energia }),
         ];

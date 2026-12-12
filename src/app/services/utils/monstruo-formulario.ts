@@ -115,7 +115,7 @@ export const CAMPOS_MONSTRUO: CamposDeFormulario = {
     fortaleza: { etiqueta: 'Fortaleza', paso: 2 },
     reflejos: { etiqueta: 'Reflejos', paso: 2 },
     voluntad: { etiqueta: 'Voluntad', paso: 2 },
-    reduccion_dano: { etiqueta: 'Reducción de daño', paso: 2 },
+    reduccion_dano: { etiqueta: 'Reducción del daño', paso: 2 },
     resistencia_conjuros: { etiqueta: 'Resistencia a conjuros', paso: 2 },
     resistencia_elemental: { etiqueta: 'Resistencia a la energía', paso: 2 },
     cd_sortilegas: { etiqueta: 'CD de las sortílegas', paso: 2 },

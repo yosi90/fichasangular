@@ -32,7 +32,7 @@ import { AptitudesMascotaDelNivel, criaturaDeLaMascota, DotesDelAmo, FilaMascota
 import { razonesAlineamientoMascota } from './utils/nivel-clase-monstruo';
 import type { EstadoDeLasMascotas, LoQueDanLasMascotasAlAmo } from './utils/mascota-al-dia';
 import { BonificadoresDotesPersonaje, GradoSumadoPersonaje, Personaje, PersonajeNivelLanzadorResumen } from '../interfaces/personaje';
-import { bonificadoresDeDotes, calcularGradosSumados, combinarReduccionesDano, ReduccionDanoFuente, resistenciaConjurosConDotes } from './utils/totales-ficha';
+import { bonificadoresDeDotes, calcularGradosSumados, combinarReduccionesDano, correrDeDotes, ReduccionDanoFuente, resistenciaConjurosConDotes } from './utils/totales-ficha';
 import { Plantilla } from '../interfaces/plantilla';
 import { RegionDetalle } from '../interfaces/region';
 import { RacialDetalle } from '../interfaces/racial';
@@ -72,7 +72,7 @@ import { esRazaMutada, especialesDevueltos, especialQueLaSustituye } from './uti
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { sinLosQueIncluyeElTipo } from './utils/subtipos-del-tipo';
 import { caDelTextoDePlantilla, desvioPorSubtipos, pierdeArmaduraNaturalPorSubtipos, pierdeFuerzaPorSubtipos } from './utils/estado-incorporal';
-import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj } from './utils/clase-elegibilidad';
+import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './utils/clase-elegibilidad';
 import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
 import { doteQueSeUsa, esDoteSuspendida } from './utils/dote-mapper';
 import { ClaseConNivel, HabilidadParaPrerrequisitos, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
@@ -2691,30 +2691,40 @@ export class NuevoPersonajeService {
                 return acc;
             }, []);
         const habilidades = this.habilidadesParaPrerrequisitos();
-        type ConjuroEvaluacionClase = { id: number | null; nombre: string; idEscuela: number | null; escuela: string; };
+        type ConjuroEvaluacionClase = { id: number | null; nombre: string; idEscuela: number | null; escuela: string; tipos: string[]; };
         const conjuros = (this.personajeCreacion.Conjuros ?? [])
             .reduce<ConjuroEvaluacionClase[]>((acc, conjuro) => {
                 const nombre = `${conjuro?.Nombre ?? ''}`.trim();
                 if (nombre.length < 1)
                     return acc;
                 const idEscuela = toNumber(conjuro?.Escuela?.Id);
+                // De qué tipo de clase lo lanza (la de su origen; tanda 8b, `Tipo_lanzamiento`).
+                const origen = `${(conjuro as any)?.Clase_origen ?? (conjuro as any)?.Origen_clase ?? ''}`.trim();
+                const claseOrigen = origen.length > 0
+                    ? this.catalogoClases.find((item) => normalizarTexto(item?.Nombre ?? '') === normalizarTexto(origen))
+                    : undefined;
                 acc.push({
                     id: toNumber(conjuro?.Id) > 0 ? toNumber(conjuro?.Id) : null,
                     nombre,
                     idEscuela: idEscuela > 0 ? idEscuela : null,
                     escuela: `${conjuro?.Escuela?.Nombre ?? ''}`.trim(),
+                    tipos: tiposDeLanzamientoDeClase(claseOrigen),
                 });
                 return acc;
             }, []);
         // «Poder lanzar» (`conjuro_conocido`; D2 de la tanda 8a de las reglas épicas): sus conocidos y los de su libro y,
         // de una clase que prepara de toda su lista, su lista y sus dominios hasta el nivel que ya lanza.
         const claveConjuro = (conjuro: { id: number | null; nombre: string; }) => conjuro.id !== null ? `id:${conjuro.id}` : `nombre:${normalizarTexto(conjuro.nombre)}`;
-        const yaEstan = new Set(conjuros.map(claveConjuro));
+        const porClave = new Map(conjuros.map((conjuro) => [claveConjuro(conjuro), conjuro]));
         this.resolverConjurosAccesiblesParaPrerrequisitosDote(preparaDeTodaSuLista).forEach((conjuro) => {
             const clave = claveConjuro(conjuro);
-            if (!yaEstan.has(clave)) {
-                yaEstan.add(clave);
-                conjuros.push(conjuro);
+            const previo = porClave.get(clave);
+            if (previo)
+                previo.tipos = [...new Set([...previo.tipos, ...conjuro.tipos])];
+            else {
+                const nuevo = { ...conjuro, tipos: [...conjuro.tipos] };
+                porClave.set(clave, nuevo);
+                conjuros.push(nuevo);
             }
         });
         const dominios = (this.personajeCreacion.Dominios ?? [])
@@ -2772,6 +2782,7 @@ export class NuevoPersonajeService {
             tamanoId: this.resolverTamanoActualId(),
             deidad: this.deidadParaPrerrequisitos(),
             gradosSumados: this.gradosSumadosDelPersonaje(),
+            salvacionesBase: (({ fortaleza, reflejos, voluntad }) => ({ Fortaleza: fortaleza, Reflejos: reflejos, Voluntad: voluntad }))(this.salvacionesBaseConEpicas()),
         });
     }
 
@@ -5486,8 +5497,8 @@ export class NuevoPersonajeService {
 
     private resolverConjurosAccesiblesParaPrerrequisitosDote(
         deLaClase: (clase: Clase) => boolean = () => true,
-    ): Array<{ id: number | null; nombre: string; idEscuela: number | null; escuela: string; }> {
-        const resultado = new Map<string, { id: number | null; nombre: string; idEscuela: number | null; escuela: string; }>();
+    ): Array<{ id: number | null; nombre: string; idEscuela: number | null; escuela: string; tipos: string[]; }> {
+        const resultado = new Map<string, { id: number | null; nombre: string; idEscuela: number | null; escuela: string; tipos: string[]; }>();
 
         (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
             const nombreClase = `${entrada?.Nombre ?? ''}`.trim();
@@ -5527,13 +5538,18 @@ export class NuevoPersonajeService {
                 const clave = id > 0
                     ? `id:${id}`
                     : `nombre:${normalizarTexto(nombre)}:escuela:${normalizarTexto(escuela)}`;
-                if (resultado.has(clave))
+                const tipos = tiposDeLanzamientoDeClase(clase);
+                const previo = resultado.get(clave);
+                if (previo) {
+                    previo.tipos = [...new Set([...previo.tipos, ...tipos])];
                     return;
+                }
                 resultado.set(clave, {
                     id: id > 0 ? id : null,
                     nombre,
                     idEscuela: idEscuela > 0 ? idEscuela : null,
                     escuela,
+                    tipos,
                 });
             });
         });
@@ -6405,8 +6421,8 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * El familiar en la forma del alta (`familiar`), o `undefined` sin él: con los PG y el ataque base de su amo (por
-     * defecto, los del personaje: `vidaAmo` para otros) y la fila de su tabla al nivel de su amo. Lo usan el alta y las
+     * El familiar en la forma del alta (`familiar`), o `undefined` sin él: con los PG y el ataque base de su amo (con su
+     * bonificador épico; por defecto, los del personaje: `vidaAmo` para otros) y la fila de su tabla al nivel de su amo. Lo usan el alta y las
      * pantallas de la sesión (`MotorDesdeFichaService.cuerpoDelMotor`), que ponen en la ficha lo que cambia al subir.
      */
     familiarParaGuardar(opciones: { vidaAmo?: number; } = {}): PersonajeCreateFamiliarDto | undefined {
@@ -6416,7 +6432,8 @@ export class NuevoPersonajeService {
         const nivel = this.getEstadoCuposFamiliar().nivelEfectivo;
         return construirFamiliarParaGuardar(familiar, {
             vida: opciones.vidaAmo ?? toNumber(this.personajeCreacion.Vida),
-            ataqueBase: primerEntero(this.personajeCreacion.Ataque_base) ?? 0,
+            // El de su amo con el bonificador épico de ataque (tanda 8b; la API, `familiar.amo_de`): el de un amo épico lo incluye.
+            ataqueBase: this.ataqueBaseParaPrerrequisitos(),
             salvacionesBase: this.resolverSalvacionesBaseClase(),
             habilidades: (this.personajeCreacion.Habilidades ?? [])
                 .filter((habilidad) => !habilidad?.Custom && toNumber(habilidad?.Id) > 0 && toNumber(habilidad?.Rangos) > 0)
@@ -12044,8 +12061,8 @@ export class NuevoPersonajeService {
             + this.caDeAptitudes();
         // Con lo que suman sus dotes (Velocidad épica): la API lo suma al leer la ficha, así que no va en `Correr`.
         const bonificadoresDotes = this.bonificadoresDeSusDotes();
-        this.personajeCreacion.Correr_aptitudes = this.velocidadDeAptitudes()
-            + bonificadoresDotes.correr.reduce((total, item) => total + item.valor, 0);
+        // La creación no lleva armadura (`correrDeDotes` sin ella): Velocidad épica suma siempre.
+        this.personajeCreacion.Correr_aptitudes = this.velocidadDeAptitudes() + correrDeDotes(bonificadoresDotes);
         // Para la vista previa de la ficha, como los da la API al leerla (no se guardan).
         this.personajeCreacion.BonificadoresDotes = bonificadoresDotes;
         this.personajeCreacion.GradosSumados = this.gradosSumadosDelPersonaje();
@@ -12082,6 +12099,45 @@ export class NuevoPersonajeService {
      */
     pgDeAptitudes(): number {
         return this.porAptitudLaMayor(pgEspecialNivel).reduce((total, { valor }) => total + Math.max(0, valor), 0);
+    }
+
+    /**
+     * Los PG de sus aptitudes (`pgDeAptitudes`) que pierde sin esas aptitudes (las del nivel que pierde, `quitado.especiales`
+     * de `fichaSinElNivel`): de cada aptitud queda la más alta que le sigue quedando (Ignorar castigo de un nivel anterior).
+     */
+    pgDeAptitudesQuePierde(especialesQuitados: ReadonlyArray<{ idEspecial: number; idExtra: number; }> | null | undefined): number {
+        if ((especialesQuitados ?? []).length < 1)
+            return 0;
+        const pj = this.personajeCreacion;
+        const guardadas = pj.Claseas;
+        const antes = this.pgDeAptitudes();
+        try {
+            pj.Claseas = this.aptitudesSin(especialesQuitados);
+            return antes - this.pgDeAptitudes();
+        } finally {
+            pj.Claseas = guardadas;
+        }
+    }
+
+    /**
+     * Sus aptitudes (`Claseas`) sin esas, una por cada una: la última del mismo extra o, si no, la última de ese especial
+     * (la del nivel más alto, la que se va con el nivel que pierde).
+     */
+    private aptitudesSin(quitadas: ReadonlyArray<{ idEspecial: number; idExtra: number; }> | null | undefined): Personaje['Claseas'] {
+        const quedan = [...(this.personajeCreacion.Claseas ?? [])];
+        const ultima = (cumple: (e: Personaje['Claseas'][number]) => boolean): number => {
+            for (let k = quedan.length - 1; k >= 0; k--)
+                if (cumple(quedan[k]))
+                    return k;
+            return -1;
+        };
+        (quitadas ?? []).forEach((q) => {
+            const i = ultima((e) => toInt(e?.Id) === toInt(q.idEspecial) && toInt(e?.Id_extra) === toInt(q.idExtra));
+            const j = i >= 0 ? i : ultima((e) => toInt(e?.Id) === toInt(q.idEspecial));
+            if (j >= 0)
+                quedan.splice(j, 1);
+        });
+        return quedan;
     }
 
     private velocidadDeAptitudes(): number {
@@ -14175,12 +14231,7 @@ export class NuevoPersonajeService {
         if (clase && !(pj.desgloseClases ?? []).some((c) => normalizarTexto(c?.Nombre ?? '') === normalizarTexto(clase.Nombre ?? '')))
             this.olvidarHabilidadesDeClase(clase);
         dotes.forEach((quitada) => this.quitarDeLaListaDeDotes(quitada));
-        (cambios.especialesQuitados ?? []).forEach((q) => {
-            const i = (pj.Claseas ?? []).findIndex((e) => toInt(e?.Id) === toInt(q.idEspecial) && toInt(e?.Id_extra) === toInt(q.idExtra));
-            const j = i >= 0 ? i : (pj.Claseas ?? []).findIndex((e) => toInt(e?.Id) === toInt(q.idEspecial));
-            if (j >= 0)
-                pj.Claseas.splice(j, 1);
-        });
+        pj.Claseas = this.aptitudesSin(cambios.especialesQuitados);
         const indice = cambios.indiceNivel;
         if (indice !== null && indice >= 0 && indice < (pj.Orden_niveles ?? []).length) {
             pj.Orden_niveles = (pj.Orden_niveles ?? []).filter((_, i) => i !== indice);

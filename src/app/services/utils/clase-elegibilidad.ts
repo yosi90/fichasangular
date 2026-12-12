@@ -34,7 +34,11 @@ export interface ClaseEvaluacionContexto {
     plantillas?: ClaveEntidadPrerrequisito[];
     /** Para `rangos_habilidad`: cada hueco con su especialidad y las que admite (`compararRangosHabilidad`). */
     habilidades?: HabilidadParaPrerrequisitos[];
-    conjuros?: { id: number | null; nombre: string; idEscuela: number | null; escuela: string; }[];
+    /**
+     * Los conjuros que puede lanzar («poder lanzar»). `tipos`, de qué tipo de clase lo lanza («arcano», «divino»), para
+     * `conjuro_conocido` con `Tipo_lanzamiento` (la bruja del mar; tanda 8b); sin él, no se sabe y no vale para un tipo.
+     */
+    conjuros?: { id: number | null; nombre: string; idEscuela: number | null; escuela: string; tipos?: string[]; }[];
     idiomas: { id: number | null; nombre: string; }[];
     dominios?: { id: number | null; nombre: string; }[];
     competenciasArmas?: { id: number | null; nombre: string; }[];
@@ -53,6 +57,11 @@ export interface ClaseEvaluacionContexto {
     deidad?: DeidadDelPersonaje | null;
     /** Los totales de los especiales que se suman entre clases (`totales-ficha.ts`), para `clase_especial` con un grado. */
     gradosSumados?: GradoSumadoPersonaje[];
+    /**
+     * Sus salvaciones base (las de sus clases, con el bonificador épico de salvación), para `salvacion_minimo` (el
+     * diabolista; tanda 8b). Sin ellas, no se comprueba.
+     */
+    salvacionesBase?: { Fortaleza: number; Reflejos: number; Voluntad: number; } | null;
 }
 
 export type { DeidadDelPersonaje } from './prerrequisitos-evaluacion';
@@ -111,8 +120,20 @@ const FLAGS_SOPORTADAS: (keyof Clase["Prerrequisitos_flags"])[] = [
     "tipo_criatura_prohibido",
     "subtipo_prohibido",
     "deidad_patrona",
+    "salvacion_minimo",
     ...(CLAVES_PRERREQUISITOS_INCARNUM as (keyof Clase["Prerrequisitos_flags"])[]),
 ];
+
+/**
+ * Los tipos de lanzamiento de una clase («arcano», «divino»; `Conjuros.Arcanos` y `Conjuros.Divinos`): de qué tipo son los
+ * conjuros que lanza, para `conjuro_conocido` con `Tipo_lanzamiento` (la bruja del mar; tanda 8b). Sin clase, ninguno.
+ */
+export function tiposDeLanzamientoDeClase(clase: Pick<Clase, 'Conjuros'> | null | undefined): string[] {
+    return [
+        ...(clase?.Conjuros?.Arcanos === true ? ['arcano'] : []),
+        ...(clase?.Conjuros?.Divinos === true ? ['divino'] : []),
+    ];
+}
 
 /** Lo que hace falta saber del personaje para las compatibles con condición: las clases que tiene al subir la restringida. */
 export interface ContextoCompatibles {
@@ -440,8 +461,12 @@ function buildEvaluacionConjuro(entry: Record<string, any>, ctx: ClaseEvaluacion
     const idConjuro = parseId(entry, ["Id_conjuro", "id_conjuro", "IdConjuro", "idConjuro", "Id", "id", "i"]);
     const nombreConjuro = parseNombre(entry, ["Conjuro", "conjuro", "Poder", "poder", "Nombre", "nombre"]);
     const nombreNorm = normalizarTexto(nombreConjuro);
+    // Con `Tipo_lanzamiento` (tanda 8b): solo si lo lanza desde una clase de ese tipo («como conjuro arcano»).
+    const tipo = normalizarTexto(`${entry?.["Tipo_lanzamiento"] ?? entry?.["tipo_lanzamiento"] ?? ""}`);
     const conjurosActuales = ctx.conjuros ?? [];
     const cumple = conjurosActuales.some((conjuro) => {
+        if (tipo.length > 0 && !(conjuro.tipos ?? []).some((suyo) => normalizarTexto(suyo) === tipo))
+            return false;
         if (idConjuro > 0 && toNumber(conjuro.id) === idConjuro)
             return true;
         return nombreNorm.length > 0 && normalizarTexto(conjuro.nombre) === nombreNorm;
@@ -694,6 +719,17 @@ export function evaluarElegibilidadClase(clase: Clase, ctx: ClaseEvaluacionConte
         cumple: !!ctx.deidad,
         razonUnknown: "",
     }));
+    // Unas salvaciones base mínimas (el diabolista, Voluntad +5; tanda 8b): las de sus clases con el bonificador épico.
+    evaluarFamilia(motivos, "salvacion_minimo", flags?.salvacion_minimo, toArray(prer?.salvacion_minimo), (entry) => {
+        const pedidas = (["Fortaleza", "Reflejos", "Voluntad"] as const).map((clave) => toInt(entry?.[clave]));
+        const tiene = ctx.salvacionesBase;
+        return {
+            grupoOpcional: parseOpcional(entry),
+            evaluable: !!tiene,
+            cumple: !!tiene && (["Fortaleza", "Reflejos", "Voluntad"] as const).every((clave, i) => toInt(tiene[clave]) >= pedidas[i]),
+            razonUnknown: "No se conocen sus salvaciones base",
+        };
+    });
     const incarnum = ctx.incarnum ?? incarnumParaPrerrequisitos(null);
     CLAVES_PRERREQUISITOS_INCARNUM.forEach((clave) => evaluarFamilia(
         motivos,

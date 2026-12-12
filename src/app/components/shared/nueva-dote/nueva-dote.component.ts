@@ -21,7 +21,7 @@ import {
 } from '../prerrequisito-editor/prerrequisito-editor.registry';
 import { PrerrequisitosTiposService } from 'src/app/services/prerrequisitos-tipos.service';
 import { RazaCatalogosService } from 'src/app/services/raza-catalogos.service';
-import { DoteCreateRequest, DoteHabilidadOtorgadaDto } from 'src/app/interfaces/dotes-api';
+import { DoteCreateRequest, DoteGradoEspecialDto, DoteHabilidadOtorgadaDto } from 'src/app/interfaces/dotes-api';
 import { Dote } from 'src/app/interfaces/dote';
 import { ArmaduraDetalle } from 'src/app/interfaces/armadura';
 import { EspecialClaseDetalle } from 'src/app/interfaces/especial';
@@ -33,6 +33,8 @@ import { ID_EXTRA_HABILIDAD_SIN_EXTRA, opcionesDeExtrasDeHabilidad } from 'src/a
 import { ClaveHabilidad, claveDeHabilidad } from 'src/app/services/utils/habilidad-clave';
 import {
     extrasDisponiblesDeDote,
+    GradoEspecialFila,
+    gradosEspecialDeDote,
     habilidadesOtorgadasDeDote,
     HabilidadOtorgadaFila,
     modificadoresDeDote,
@@ -120,6 +122,8 @@ const CAMPOS_DOTE: CamposDeFormulario = {
     modificadores: { etiqueta: 'Modificadores', paso: 0 },
     'modificadores.Reduccion_dano': { etiqueta: 'Reducción del daño', paso: 0 },
     'modificadores.Rd_se_apila': { etiqueta: 'Se suma a la de las clases', paso: 0 },
+    'modificadores.Pierde_armadura': { etiqueta: 'Velocidad: se pierde con', paso: 0 },
+    grados_especial: { etiqueta: 'Grados de un especial', paso: 0 },
     habilidades_otorgadas: { etiqueta: 'Habilidades otorgadas', paso: 0 },
     extras_disponibles: { etiqueta: 'Extras', paso: 0 },
     prerrequisitos: { etiqueta: 'Prerrequisitos', paso: 0 },
@@ -244,6 +248,20 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     modificadoresEditor: ModificadorEditorItem[] = [];
     /** Si la dote que se edita ya daba RD: entonces se manda aunque se vacíe, para quitarla. */
     private teniaReduccionDano = false;
+    /** Si la dote que se edita ya dejaba de sumar con armadura: se manda aunque vuelva a 0, para quitarlo. */
+    private teniaPierdeArmadura = false;
+    /** Con qué armadura deja de sumar lo que da a la velocidad (`Modificadores.Pierde_armadura`; tanda 8b): los valores
+     * que admite la API, de la más ligera a la más pesada. */
+    readonly pierdeArmaduraOpciones: ReadonlyArray<{ valor: number; etiqueta: string; }> = [
+        { valor: 0, etiqueta: 'Nunca' },
+        { valor: 1, etiqueta: 'Armadura ligera o más' },
+        { valor: 2, etiqueta: 'Armadura intermedia o más' },
+        { valor: 3, etiqueta: 'Armadura pesada' },
+    ];
+    /** Los grados que suma a un especial que se suma entre clases (`grados_especial`, tanda 8a: Ataque furtivo mejorado). */
+    gradosEspecialEditor: GradoEspecialFila[] = [];
+    /** Si la dote que se edita ya sumaba grados: se mandan aunque se quiten todos, para borrarlos. */
+    private teniaGradosEspecial = false;
     habilidadesCatalogo: HabilidadBasicaDetalle[] = [];
     habilidadesCustomCatalogo: HabilidadBasicaDetalle[] = [];
     armasCatalogo: ExtraSelectorItem[] = [];
@@ -333,6 +351,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         // La RD que da cada vez que se tiene («3/-») y si se suma a la de las clases (tanda 8a de las reglas épicas).
         reduccion_dano: ['', [Validators.maxLength(50)]],
         rd_se_apila: [false],
+        pierde_armadura: [0],
     }, {
         validators: [
             this.tiposDistintosValidator(),
@@ -870,6 +889,33 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         });
     }
 
+    /** El selector de con qué armadura se pierde, solo si la dote da velocidad (o ya lo tenía marcado). */
+    get muestraPierdeArmadura(): boolean {
+        return this.modificadoresEditor.some((mod) => mod.key === 'correr' && toInt(mod.value, 0) !== 0)
+            || toInt(this.form.controls.pierde_armadura.value, 0) > 0;
+    }
+
+    /** Los especiales que se suman entre clases (`Grado.Sumable`): los únicos a los que una dote puede sumar grados. */
+    get especialesSumables(): ExtraSelectorItem[] {
+        const sumables = new Set(this.especialesDetalleCatalogo
+            .filter((especial) => especial?.Grado?.Sumable === true)
+            .map((especial) => toInt(especial?.Id, 0)));
+        return this.especialesCatalogo.filter((item) => sumables.has(toInt(item.id, 0)));
+    }
+
+    agregarGradoEspecial(): void {
+        void this.asegurarCatalogo('especiales').catch(() => undefined);
+        this.gradosEspecialEditor = [...this.gradosEspecialEditor, { id_especial: 0, cantidad: 1 }];
+    }
+
+    cambiarGradoEspecial(index: number, cambio: Partial<GradoEspecialFila>): void {
+        this.gradosEspecialEditor = this.gradosEspecialEditor.map((fila, i) => i === index ? { ...fila, ...cambio } : fila);
+    }
+
+    eliminarGradoEspecial(index: number): void {
+        this.gradosEspecialEditor = this.gradosEspecialEditor.filter((_, i) => i !== index);
+    }
+
     agregarHabilidadOtorgada(): void {
         this.habilidadesOtorgadasEditor = [
             ...this.habilidadesOtorgadasEditor,
@@ -1216,6 +1262,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     private buildPayload(): DoteCreateRequest {
         const raw = this.form.getRawValue();
         const extrasDisponibles = this.construirExtrasDisponiblesPayload();
+        const gradosEspecial = this.construirGradosEspecialPayload();
 
         return {
             dote: {
@@ -1247,6 +1294,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             habilidades_otorgadas: this.construirHabilidadesOtorgadasPayload(),
             extras_disponibles: extrasDisponibles,
             prerrequisitos: this.construirPrerrequisitosPayload(),
+            ...(gradosEspecial ? { grados_especial: gradosEspecial } : {}),
         };
     }
 
@@ -1262,6 +1310,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         const cargas: Promise<void>[] = [this.precargarCatalogosPrerrequisitos(tipos)];
         if (doteSoportaArmaduras(dote) || doteSoportaEscudos(dote))
             cargas.push(this.asegurarCatalogo('armaduras'));
+        if ((dote?.Grados_especial ?? []).length > 0)
+            cargas.push(this.asegurarCatalogo('especiales'));
         await Promise.all(cargas.map((carga) => carga.catch(() => undefined)));
     }
 
@@ -1294,9 +1344,13 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             extra_sortilega: toInt(extras?.Extra_sortilega) > 0,
             reduccion_dano: `${dote?.Modificadores?.Reduccion_dano ?? ''}`.trim(),
             rd_se_apila: dote?.Modificadores?.Rd_se_apila === true,
+            pierde_armadura: toInt(dote?.Modificadores?.Pierde_armadura),
         });
         this.modificadoresEditor = modificadoresDeDote(dote);
         this.teniaReduccionDano = `${dote?.Modificadores?.Reduccion_dano ?? ''}`.trim().length > 0;
+        this.teniaPierdeArmadura = toInt(dote?.Modificadores?.Pierde_armadura) > 0;
+        this.gradosEspecialEditor = gradosEspecialDeDote(dote);
+        this.teniaGradosEspecial = this.gradosEspecialEditor.length > 0;
         if (this.modificadoresEditor.length < 1)
             this.agregarModificador();
         this.habilidadesOtorgadasEditor = habilidadesOtorgadasDeDote(dote);
@@ -1317,6 +1371,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         return JSON.stringify({
             form: this.form.getRawValue(),
             modificadores: this.construirModificadoresPayload(),
+            grados: this.construirGradosEspecialPayload(),
             habilidades: this.habilidadesOtorgadasEditor,
             extras: this.construirExtrasDisponiblesPayload(),
             prerrequisitos: this.prerrequisitosEditor,
@@ -1363,11 +1418,15 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             extra_sortilega: false,
             reduccion_dano: '',
             rd_se_apila: false,
+            pierde_armadura: 0,
         });
         this.form.markAsPristine();
         this.form.markAsUntouched();
         this.modificadoresEditor = [];
         this.teniaReduccionDano = false;
+        this.teniaPierdeArmadura = false;
+        this.gradosEspecialEditor = [];
+        this.teniaGradosEspecial = false;
         this.agregarModificador();
         this.habilidadesOtorgadasEditor = [];
         this.agregarHabilidadOtorgada();
@@ -1732,15 +1791,33 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             if (valor !== 0)
                 out[item.key] = (out[item.key] ?? 0) + valor;
         });
+        // Con qué armadura deja de sumar a la velocidad: sin marca ni antes ni ahora, no se manda.
+        const pierdeArmadura = toInt(this.form.controls.pierde_armadura.value, 0);
+        const conArmadura: Record<string, number> = pierdeArmadura > 0 || this.teniaPierdeArmadura
+            ? { Pierde_armadura: pierdeArmadura }
+            : {};
         // La RD (vacía, ninguna) y si se apila, que pide una RD. Sin RD ni antes ni ahora, no se mandan.
         const reduccionDano = `${this.form.controls.reduccion_dano.value ?? ''}`.trim();
         if (reduccionDano.length < 1 && !this.teniaReduccionDano)
-            return out;
+            return { ...out, ...conArmadura };
         return {
             ...out,
+            ...conArmadura,
             reduccion_dano: reduccionDano.length > 0 ? reduccionDano : null,
             rd_se_apila: reduccionDano.length > 0 && this.form.controls.rd_se_apila.value === true,
         };
+    }
+
+    /** Las filas completas, una por especial (la última manda). Sin filas ni antes ni ahora, no se manda: la API conserva. */
+    private construirGradosEspecialPayload(): DoteGradoEspecialDto[] | null {
+        const porEspecial = new Map<number, DoteGradoEspecialDto>();
+        this.gradosEspecialEditor
+            .map((fila) => ({ id_especial: toInt(fila.id_especial, 0), cantidad: toInt(fila.cantidad, 0) }))
+            .filter((fila) => fila.id_especial > 0 && fila.cantidad > 0)
+            .forEach((fila) => porEspecial.set(fila.id_especial, fila));
+        if (porEspecial.size < 1 && !this.teniaGradosEspecial)
+            return null;
+        return Array.from(porEspecial.values());
     }
 
     /** Sin extra (`ID_EXTRA_HABILIDAD_SIN_EXTRA`), sin `id_extra`: la API guarda el -1 «sin extra» (el 0 es el extra «Elegir»). */

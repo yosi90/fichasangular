@@ -221,7 +221,7 @@ export class DetallesPlantillaComponent {
             { etiqueta: 'Reflejos', valor: cambio(p?.Reflejos) },
             { etiqueta: 'Voluntad', valor: cambio(p?.Voluntad) },
             { etiqueta: 'CA', valor: p?.Ca },
-            { etiqueta: 'Reducción de daño', valor: p?.Reduccion_dano },
+            { etiqueta: 'Reducción del daño', valor: p?.Reduccion_dano },
             { etiqueta: 'Resistencia a conjuros', valor: p?.Resistencia_conjuros },
             { etiqueta: 'Resistencia elemental', valor: p?.Resistencia_elemental },
             { etiqueta: 'CD', valor: toNumber(p?.Cd) > 0 ? toNumber(p?.Cd) : null },

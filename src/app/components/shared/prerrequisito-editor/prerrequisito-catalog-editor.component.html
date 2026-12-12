@@ -13,6 +13,18 @@
         </mat-select>
     </mat-form-field>
 
+    <mat-form-field appearance="fill" *ngIf="definition.supportsCastingType">
+        <mat-label>Como conjuro</mat-label>
+        <mat-select
+            [value]="row.tipo_lanzamiento ?? null"
+            [disabled]="disabled"
+            (selectionChange)="patchChange.emit({ tipo_lanzamiento: $event.value })">
+            <mat-option [value]="null">De cualquier clase</mat-option>
+            <mat-option value="arcano">Arcano</mat-option>
+            <mat-option value="divino">Divino</mat-option>
+        </mat-select>
+    </mat-form-field>
+
     <mat-form-field appearance="fill">
         <mat-label>Combinación (opcional)</mat-label>
         <input

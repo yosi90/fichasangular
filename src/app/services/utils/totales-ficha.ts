@@ -10,7 +10,10 @@ import { normalizarTexto, primerEntero, toInt, toText } from 'src/app/services/u
  *   especiales cuyos grados cuentan en otro (`Grado.Id_especial`). De cada clase cuenta su grado en el especial (la cifra
  *   más alta de sus filas hasta su nivel o, si es mayor, cuántos niveles distintos tienen fila), y el total suma las clases
  *   y lo que suman sus dotes (`Grados_especial`, cada vez que se tiene la dote). Solo cuentan los especiales que tiene el
- *   personaje, y una dote sola no da el especial.
+ *   personaje, y una dote sola no da el especial. Las filas con el mismo enemigo predilecto fijo
+ *   (`Id_enemigo_predilecto_fijo`: el matagigantes gnomo) son un solo enemigo, un grado; y una clase cuyas filas cuentan
+ *   como de otra (`Niveles_como_clase` de la fila: la furia del ojo de Gruumsh, como bárbaro) suma sus niveles a los de esa
+ *   clase y da lo que sube la tabla de esa clase, aunque no tenga niveles en ella (tanda 8b).
  * - **La reducción del daño que se apila** (`Rd_se_apila` del especial o de la dote): la mejor «/-» de las que no se apilan
  *   más la suma de las que se apilan, en una sola entrada.
  */
@@ -76,6 +79,9 @@ export function calcularGradosSumados(
 ): GradoSumadoPersonaje[] {
     // De cada clase y especial, sus filas; agrupadas por el especial al que suman.
     const filas = new Map<number, Map<string, Array<{ nivel: number; extra: unknown; }>>>();
+    // `${idTotal}|${clase}` → sus niveles y la clase como la que cuentan (`Niveles_como_clase` de alguna de sus filas).
+    const como = new Map<string, { nivelClase: number; idComo: number; }>();
+    const fijosVistos = new Set<string>();
     clases.forEach(({ clase, nivel }) => {
         const nombreClase = toText(clase?.Nombre).trim();
         (clase?.Desglose_niveles ?? [])
@@ -86,12 +92,26 @@ export function calcularGradosSumados(
                 const idTotal = idTotalDelEspecial(especial);
                 if (idTotal === null || !tieneEspecial(idEspecial))
                     return;
-                const deLaClase = filas.get(idTotal) ?? new Map<string, Array<{ nivel: number; extra: unknown; }>>();
                 const clave = `${nombreClase}|${idEspecial}`;
+                const idComo = toInt(fila?.Niveles_como_clase?.Id);
+                if (idComo > 0)
+                    como.set(`${idTotal}|${nombreClase}`, { nivelClase: toInt(nivel), idComo });
+                // El mismo enemigo fijo en varias filas es un solo enemigo: su primera fila.
+                const fijo = toInt(fila?.Id_enemigo_predilecto_fijo);
+                if (fijo > 0) {
+                    const visto = `${idTotal}|${clave}|${fijo}`;
+                    if (fijosVistos.has(visto))
+                        return;
+                    fijosVistos.add(visto);
+                }
+                const deLaClase = filas.get(idTotal) ?? new Map<string, Array<{ nivel: number; extra: unknown; }>>();
                 deLaClase.set(clave, [...(deLaClase.get(clave) ?? []), { nivel: toInt(fila?.Nivel) || toInt(detalle?.Nivel), extra: fila?.Extra }]);
                 filas.set(idTotal, deLaClase);
             }));
     });
+    const nivelesEn = (idClase: number) => clases
+        .filter((item) => toInt(item.clase?.Id) === idClase)
+        .reduce((suma, item) => suma + toInt(item.nivel), 0);
 
     const origenes = new Map<number, Map<string, number>>();
     const sumar = (idTotal: number, origen: string, grado: number) => {
@@ -99,11 +119,27 @@ export function calcularGradosSumados(
         deEse.set(origen, (deEse.get(origen) ?? 0) + grado);
         origenes.set(idTotal, deEse);
     };
-    filas.forEach((deLaClase, idTotal) => deLaClase.forEach((filasDeLaClase, clave) => {
-        const grado = gradoDeLasFilas(filasDeLaClase);
-        if (grado > 0)
-            sumar(idTotal, clave.slice(0, clave.lastIndexOf('|')), grado);
-    }));
+    // Los niveles que ya cuentan en la tabla de otra clase, por `${idTotal}|${idClase}`: se van sumando, por orden de clase.
+    const nivelesEnLaTabla = new Map<string, number>();
+    filas.forEach((deLaClase, idTotal) => [...deLaClase.entries()]
+        .map(([clave, filasDeLaClase]) => ({ clase: clave.slice(0, clave.lastIndexOf('|')), idEspecial: toInt(clave.slice(clave.lastIndexOf('|') + 1)), filasDeLaClase }))
+        .sort((a, b) => a.clase < b.clase ? -1 : a.clase > b.clase ? 1 : a.idEspecial - b.idEspecial)
+        .forEach(({ clase, filasDeLaClase }) => {
+            const datosComo = como.get(`${idTotal}|${clase}`);
+            let grado: number;
+            if (datosComo) {
+                const tabla = filasDeLaTabla(catalogo, datosComo.idComo, idTotal);
+                const clave = `${idTotal}|${datosComo.idComo}`;
+                const antes = nivelesEnLaTabla.get(clave) ?? nivelesEn(datosComo.idComo);
+                const despues = antes + datosComo.nivelClase;
+                nivelesEnLaTabla.set(clave, despues);
+                grado = gradoDeLasFilas(tabla.filter((fila) => fila.nivel <= despues))
+                    - gradoDeLasFilas(tabla.filter((fila) => fila.nivel <= antes));
+            } else
+                grado = gradoDeLasFilas(filasDeLaClase);
+            if (grado > 0)
+                sumar(idTotal, clase, grado);
+        }));
     // Una dote sola no da el especial: solo suma a uno que ya tiene de alguna clase.
     dotes.filter((dote) => dote.cuenta !== false).forEach((dote) => (dote.gradosEspecial ?? []).forEach((grado) => {
         const idTotal = toInt(grado?.Id_especial);
@@ -127,6 +163,21 @@ export function calcularGradosSumados(
             };
         })
         .filter((item) => item.total > 0);
+}
+
+/**
+ * Las filas de la tabla de la clase `idClase` (de `catalogo`) en el especial `idTotal` o en los que cuentan en su total
+ * (`Grado.Id_especial`), como `_SQL_TABLA_COMO` de la API: la tabla de la clase como la que cuentan los niveles de otra.
+ */
+function filasDeLaTabla(catalogo: Array<Clase | null | undefined>, idClase: number, idTotal: number): Array<{ nivel: number; extra: unknown; }> {
+    const clase = catalogo.find((item) => toInt(item?.Id) === idClase);
+    return (clase?.Desglose_niveles ?? []).flatMap((detalle) => (detalle?.Especiales ?? [])
+        .filter((fila) => {
+            const especial = (fila?.Especial ?? {}) as Record<string, any>;
+            const otro = toInt(especial['Grado']?.['Id_especial']);
+            return (otro > 0 ? otro : toInt(especial['Id'])) === idTotal;
+        })
+        .map((fila) => ({ nivel: toInt(fila?.Nivel) || toInt(detalle?.Nivel), extra: fila?.Extra })));
 }
 
 /** El nombre de cada especial y la plantilla de su extra (el extra con la cifra más baja de sus filas en cualquier clase). */
@@ -248,8 +299,24 @@ export function bonificadoresDeDotes(
     const salida: BonificadoresDotesPersonaje = { ataque: [], ataqueArma: [], danoArma: [], resistenciaConjuros: [], correr: [] };
     dotes.forEach((dote) => BONIFICADORES_DE_DOTES.forEach(([clave, columna]) => {
         const valor = toInt(dote.modificadores?.[columna]);
+        const pierdeArmadura = toInt(dote.modificadores?.['Pierde_armadura']);
         if (valor !== 0)
-            salida[clave].push({ origen: toText(dote.nombre).trim(), extra: toText(dote.extra).trim() || null, valor });
+            salida[clave].push({
+                origen: toText(dote.nombre).trim(), extra: toText(dote.extra).trim() || null, valor,
+                ...(pierdeArmadura > 0 ? { pierdeArmadura } : {}),
+            });
     }));
     return salida;
+}
+
+/**
+ * Los pies que suman sus dotes a la velocidad en tierra (Velocidad épica, +30), salvo las que no suman con la armadura que
+ * lleva puesta (`armaduraQueLleva`, la categoría que cuenta: 0 sin armadura, 1 ligera, 2 intermedia, 3 pesada; la
+ * `pierdeArmadura` de la entrada: Velocidad épica, «solo con armadura intermedia, ligera o sin armadura»), como
+ * `correr_de_dotes` de la API (tanda 8b).
+ */
+export function correrDeDotes(bonificadores: Pick<BonificadoresDotesPersonaje, 'correr'>, armaduraQueLleva = 0): number {
+    return (bonificadores.correr ?? [])
+        .filter((item) => !(toInt(item.pierdeArmadura) > 0 && armaduraQueLleva >= toInt(item.pierdeArmadura)))
+        .reduce((total, item) => total + toInt(item.valor), 0);
 }

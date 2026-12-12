@@ -26,7 +26,7 @@ export const COMBATE_SUBTIPO = [
 /** Los textos libres de la fila: vacíos, «no modifica» (la API guarda el texto de relleno). */
 export const TEXTOS_SUBTIPO = [
     { clave: 'ca', etiqueta: 'Clase de armadura' },
-    { clave: 'rd', etiqueta: 'Reducción de daño' },
+    { clave: 'rd', etiqueta: 'Reducción del daño' },
     { clave: 'rc', etiqueta: 'Resistencia a conjuros' },
     { clave: 're', etiqueta: 'Resistencia a energías' },
     { clave: 'cd', etiqueta: 'CD de sus aptitudes' },
