@@ -2,13 +2,13 @@ import { Clase } from 'src/app/interfaces/clase';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateNivelDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { textoAtaqueBase } from './ataque-base';
-import { sacarDoteDeLaFicha, sacarPrimero } from './correccion-ficha';
+import { esConjuroConocidoDeLaClase, quitarAumentosDeNiveles, SALVACIONES_DEL_ALTA, sacarDoteDeLaFicha, sacarEspecialDeLaFicha, sacarPrimero } from './correccion-ficha';
 import { origenDeNivelDeClase } from './niveles-creacion';
 import { detalleConSustituciones, sustitucionesDeLaClase } from './niveles-sustitucion';
 import { extraComparable, primerEntero, toInt } from './normalizacion';
 import { ordenConocido } from './perder-nivel';
 import { ExClaseDelPersonaje } from './prerrequisitos-evaluacion';
-import { cabeEnNivelGuardado, nivelMaximoDeClase } from './progresion-epica';
+import { cabeEnNivelGuardado, esClaseSoloEpica, nivelMaximoDeClase } from './progresion-epica';
 import { otorgadasSegunExClaseEnNivel } from './totales-ficha';
 
 /*
@@ -24,7 +24,6 @@ import { otorgadasSegunExClaseEnNivel } from './totales-ficha';
 /** Las elecciones que son de la clase del nivel: se van con él (como `_ELECCIONES_DE_LA_CLASE` de la API). */
 const ELECCIONES_DE_LA_CLASE: ReadonlySet<string> = new Set(['especial', 'conjuro', 'conjuro_olvidado', 'dominio', 'aumento_lanzador', 'aumento_moldeador']);
 const HUECOS_DE_LA_CLASE: ReadonlySet<string> = new Set(['adicional', 'epica']);
-const SALVACIONES = [['fortaleza', 'Fortaleza'], ['reflejos', 'Reflejos'], ['voluntad', 'Voluntad']] as const;
 
 /** Un cambio que puede hacer: la clase, la ex clase, desde cuántos niveles de ella y cuántos puede cambiar como mucho. */
 export interface IntercambioPosible {
@@ -69,8 +68,7 @@ export function maximoDelIntercambio(clase: Clase, idClaseEx: number, nivelClase
     const niveles = datos.niveles;
     if (!niveles) {
         // Los niveles de la clase por encima de su tabla (todos, en una de prestigio épica) ya ocupan niveles épicos.
-        const soloEpica = clase?.Solo_epica === true;
-        const tabla = soloEpica ? 0 : toInt(clase?.Nivel_max_claseo);
+        const tabla = esClaseSoloEpica(clase) ? 0 : toInt(clase?.Nivel_max_claseo);
         const libres = Math.max(0, toInt(datos.nivelesEpicos) - Math.max(0, nivelClase - tabla));
         return Math.min(tope, Math.max(0, tabla - nivelClase) + libres);
     }
@@ -248,8 +246,7 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
             const id = toInt(e.idElemento);
             const idExtra = extraComparable(e.idExtra);
             if (e.tipo === 'especial') {
-                if (!seQueda('especial', id, idExtra) && (sacarPrimero(col.especiales, (x: any) => toInt(x?.idEspecial) === id && extraComparable(x?.idExtra) === idExtra)
-                    || sacarPrimero(col.especiales, (x: any) => toInt(x?.idEspecial) === id)))
+                if (!seQueda('especial', id, idExtra) && sacarEspecialDeLaFicha(col.especiales, id, idExtra))
                     quitado.especiales.push(id);
             } else if (e.tipo === 'dote' && (HUECOS_DE_LA_CLASE.has(`${e.hueco ?? ''}`) || e.origen === origen)) {
                 if (sacarDoteDeLaFicha(col.dotes, id, idExtra, e.origen, { cualquierExtra: true }))
@@ -257,8 +254,7 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
             } else if (e.tipo === 'dominio') {
                 sacarPrimero(col.dominios, (x: any) => toInt(x?.idDominio) === id);
             } else if (e.tipo === 'conjuro' && !conLibro) {
-                sacarPrimero(col.conjurosConocidos, (x: any) => !x?.copiado && toInt(x?.idConjuro) === id
-                    && (toInt(x?.idClase) === toInt(e.idExtra) || toInt(x?.idClase) < 1));
+                sacarPrimero(col.conjurosConocidos, (x: any) => esConjuroConocidoDeLaClase(x, id, e.idExtra));
             } else if (e.tipo === 'conjuro_olvidado') {
                 conjurosOlvidados = true;
             }
@@ -324,10 +320,7 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
     // Los aumentos de nivel de lanzador y de clase moldeadora de los niveles que cambian (la API los rechaza si no cuadran).
     const sale = (s: { idClaseAplicada: number; nivelClaseAplicado: number; }) => [...cambiados].some((i) =>
         toInt(nivelesAntes[i].idClase) === toInt(s.idClaseAplicada) && toInt(nivelesAntes[i].nivelClase) === toInt(s.nivelClaseAplicado));
-    if (ficha.progresionLanzador?.selecciones)
-        ficha.progresionLanzador = { selecciones: ficha.progresionLanzador.selecciones.filter((s) => !sale(s)) };
-    if (ficha.progresionMoldeador?.selecciones)
-        ficha.progresionMoldeador = { selecciones: ficha.progresionMoldeador.selecciones.filter((s) => !sale(s)) };
+    quitarAumentosDeNiveles(ficha, sale);
 
     // El ataque base y las salvaciones de clase: lo de las tablas de las dos clases con sus niveles no épicos.
     const tomadosAntes = (id: number) => sustitucionesDeLaClase(nivelesAntes, id);
@@ -351,7 +344,7 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
     });
     const noEpicosDespues = noEpicos(niveles, marcas, idClase);
     const salvaciones: ResultadoIntercambio['salvaciones'] = {};
-    SALVACIONES.forEach(([s, campo]) => {
+    SALVACIONES_DEL_ALTA.forEach(([s, campo]) => {
         const actual = mods.salvaciones[s] = { ...(mods.salvaciones[s] ?? {}), claseos: [...(mods.salvaciones[s]?.claseos ?? [])] };
         actual.claseos = actual.claseos.filter((m: any) => !origenesQueSalen.has(`${m?.origen ?? ''}`));
         for (let n = 1; n <= noEpicosDespues; n++) {

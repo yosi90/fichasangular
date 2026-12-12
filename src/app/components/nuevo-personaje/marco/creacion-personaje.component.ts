@@ -2,6 +2,7 @@ import { Component, DoCheck, EventEmitter, Input, Output } from '@angular/core';
 import { CasillaFicha, casillasCaracteristicasPersonaje, dotesVisiblesPersonaje, textosMovimiento } from 'src/app/components/detalles/ficha';
 import { DoteLegacy } from 'src/app/interfaces/dote-contextual';
 import { Personaje } from 'src/app/interfaces/personaje';
+import { SALVACIONES_DEL_ALTA } from 'src/app/services/utils/correccion-ficha';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { toNumber } from 'src/app/services/utils/normalizacion';
 import { textoDesglose, totalesPersonaje } from 'src/app/services/utils/personaje-totales';
@@ -88,7 +89,7 @@ export function modeloTuPersonaje(pj: Personaje | null | undefined): ModeloTuPer
     if (esVisibleEnPersonaje(pj.Ataque_base))
         pares.push({ nombre: 'Ataque base', valor: `${pj.Ataque_base}`.trim(), ayuda: '' });
     if (casillas.length > 0) {
-        ([['fortaleza', 'Fortaleza'], ['reflejos', 'Reflejos'], ['voluntad', 'Voluntad']] as const).forEach(([tipo, nombre]) => {
+        SALVACIONES_DEL_ALTA.forEach(([tipo, nombre]) => {
             const salvacion = totales.salvaciones?.[tipo];
             pares.push({ nombre, valor: textoConSigno(toNumber(salvacion?.total)), ayuda: textoDesglose(salvacion) });
         });

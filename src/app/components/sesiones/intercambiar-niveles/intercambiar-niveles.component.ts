@@ -14,11 +14,10 @@ import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service'
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { fichaConElCambio, IntercambioPosible, intercambiosPosibles, ResultadoIntercambio } from 'src/app/services/utils/intercambio-ex-clase';
+import { SALVACIONES_DEL_ALTA } from 'src/app/services/utils/correccion-ficha';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { FilaPerdida } from 'src/app/services/utils/perder-nivel';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
-
-const NOMBRES_SALVACION = { fortaleza: 'Fortaleza', reflejos: 'Reflejos', voluntad: 'Voluntad' } as const;
 
 /**
  * Intercambiar niveles de una ex clase por niveles de otra (reglas épicas, tanda 8f): el paladín caído de 11.º nivel o más que
@@ -177,9 +176,10 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
         ];
         if (r.ataqueBase.antes !== r.ataqueBase.despues)
             filas.push({ que: 'Ataque base', antes: r.ataqueBase.antes, ahora: r.ataqueBase.despues });
-        (Object.keys(r.salvaciones) as Array<keyof typeof NOMBRES_SALVACION>).forEach((s) => {
-            const v = r.salvaciones[s]!;
-            filas.push({ que: `${NOMBRES_SALVACION[s]} de clase`, antes: `+${v.antes}`, ahora: `+${v.despues}` });
+        SALVACIONES_DEL_ALTA.forEach(([s, nombre]) => {
+            const v = r.salvaciones[s];
+            if (v)
+                filas.push({ que: `${nombre} de clase`, antes: `+${v.antes}`, ahora: `+${v.despues}` });
         });
         const pierde = r.quitado.especiales.filter((id) => !r.anadido.especiales.includes(id));
         const gana = r.anadido.especiales.filter((id) => !r.quitado.especiales.includes(id));

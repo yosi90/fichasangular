@@ -8,7 +8,10 @@ import { CAUSAS_DE_PERDIDA, CausaPerdidaDto } from 'src/app/interfaces/sesiones'
 import { textoAtaqueBase } from './ataque-base';
 import { modificadorCaracteristica, NOMBRES_CARACTERISTICAS } from './caracteristicas';
 import { daDgEnNivel, daIncrementoPorNivelDePersonaje } from './clase-niveles';
-import { CARACTERISTICAS_DEL_ALTA, caracteristicaDelAlta, conservaSuDote, sacarDoteDeLaFicha, sacarPrimero } from './correccion-ficha';
+import {
+    CARACTERISTICAS_DEL_ALTA, caracteristicaDelAlta, conservaSuDote, esConjuroConocidoDeLaClase, quitarAumentosDeNiveles, SALVACIONES_DEL_ALTA,
+    sacarDoteDeLaFicha, sacarEspecialDeLaFicha, sacarPrimero,
+} from './correccion-ficha';
 import { bajaDeNivel, experienciaParaNivel } from './experiencia-nivel';
 import { claveDeDote, extraComparable, mismoExtra, primerEntero, toInt } from './normalizacion';
 import { aplicarLoQueDanLasDotes, modConstitucionDeEntrada, pgDeUnDgGuardado, pgTrasCambioDeCon } from './subida-nivel';
@@ -240,8 +243,6 @@ export interface ResultadoPerdida {
     avisos: string[];
 }
 
-const SALVACIONES = [['fortaleza', 'Fortaleza'], ['reflejos', 'Reflejos'], ['voluntad', 'Voluntad']] as const;
-
 /** La característica más alta de la ficha (1 Fuerza … 6 Carisma; empate, la primera), sin las perdidas. */
 export function caracteristicaMasAlta(entrada: PersonajeCreateRequestDto): number {
     let mejor = 0;
@@ -295,8 +296,7 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
     const quitarEspecial = (idEspecial: number, idExtra: number) => {
         if (laDaOtroNivel(idEspecial, idExtra))
             return;
-        if (sacarPrimero(col.especiales, (x: any) => toInt(x?.idEspecial) === idEspecial && toInt(x?.idExtra) === idExtra)
-            || sacarPrimero(col.especiales, (x: any) => toInt(x?.idEspecial) === idEspecial))
+        if (sacarEspecialDeLaFicha(col.especiales, idEspecial, idExtra))
             quitado.especiales.push({ idEspecial, idExtra });
     };
     const bajarCaracteristica = (id: number, cuanto: number) => {
@@ -328,14 +328,12 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
                     break;
                 case 'conjuro':
                     // El mago conserva lo que escribió en su libro (dictamen del máster: el libro es un objeto).
-                    if (!conLibro && sacarPrimero(col.conjurosConocidos, (x: any) => !x?.copiado && toInt(x?.idConjuro) === id
-                        && (toInt(x?.idClase) === toInt(e.idExtra) || toInt(x?.idClase) < 1)))
+                    if (!conLibro && sacarPrimero(col.conjurosConocidos, (x: any) => esConjuroConocidoDeLaClase(x, id, e.idExtra)))
                         quitado.conjuros.push({ idConjuro: id, idClase: toInt(e.idExtra) });
                     break;
                 case 'conjuro_olvidado': {
                     const idClaseConjuro = toInt(e.idExtra) || idClase;
-                    const aprendido = e.valor ? sacarPrimero(col.conjurosConocidos, (x: any) => !x?.copiado && toInt(x?.idConjuro) === toInt(e.valor)
-                        && (toInt(x?.idClase) === idClaseConjuro || toInt(x?.idClase) < 1)) : undefined;
+                    const aprendido = e.valor ? sacarPrimero(col.conjurosConocidos, (x: any) => esConjuroConocidoDeLaClase(x, e.valor, idClaseConjuro)) : undefined;
                     if (aprendido)
                         quitado.conjuros.push({ idConjuro: toInt(e.valor), idClase: idClaseConjuro });
                     // El que vuelve ocupa otra vez el sitio en su dote del que entró por él (Conocimiento de conjuros; tanda 4b).
@@ -400,10 +398,7 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
     // Los aumentos de nivel de lanzador y de clase moldeadora de ese nivel (la API rechaza el de un nivel que ya no tiene).
     const deEseNivel = (s: { idClaseAplicada: number; nivelClaseAplicado: number; }) =>
         toInt(s.idClaseAplicada) === idClase && toInt(s.nivelClaseAplicado) === nivelClase;
-    if (ficha.progresionLanzador?.selecciones)
-        ficha.progresionLanzador = { selecciones: ficha.progresionLanzador.selecciones.filter((s) => !deEseNivel(s)) };
-    if (ficha.progresionMoldeador?.selecciones)
-        ficha.progresionMoldeador = { selecciones: ficha.progresionMoldeador.selecciones.filter((s) => !deEseNivel(s)) };
+    quitarAumentosDeNiveles(ficha, deEseNivel);
 
     // El ataque base y las salvaciones de clase de ese nivel (las de la creación: un modificador por nivel con su origen).
     const ahora = filaConSustituciones(nivelClase);
@@ -414,7 +409,7 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
     const salvaciones: ResultadoPerdida['salvaciones'] = {};
     const origen = origenDeNivelDeClase(clase?.Nombre ?? '', nivelClase);
     const mods: any = ficha.modificadores = { ...(ficha.modificadores ?? {}), salvaciones: { ...((ficha.modificadores as any)?.salvaciones ?? {}) } };
-    SALVACIONES.forEach(([s, campo]) => {
+    SALVACIONES_DEL_ALTA.forEach(([s, campo]) => {
         const delta = (primerEntero(ahora?.Salvaciones?.[campo]) ?? 0) - (primerEntero(previo?.Salvaciones?.[campo]) ?? 0);
         const actual = mods.salvaciones[s] = { ...(mods.salvaciones[s] ?? {}), claseos: [...(mods.salvaciones[s]?.claseos ?? [])] };
         if (sacarPrimero(actual.claseos, (m: any) => `${m?.origen ?? ''}` === origen))

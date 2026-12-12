@@ -16,6 +16,12 @@ import { aplicarHabilidadesDelMotor, aplicarModificadoresDelMotor, diferencia } 
 export const CARACTERISTICAS_DEL_ALTA: ReadonlyArray<readonly [string, Caracteristica]> = CARACTERISTICAS
     .map((key) => [key.toLowerCase(), key] as const);
 
+/**
+ * Las salvaciones: su clave en la ficha del alta («fortaleza», la de `modificadores.salvaciones` y de los totales) y su
+ * nombre, que es también su campo en la tabla de la clase (`Salvaciones.Fortaleza`).
+ */
+export const SALVACIONES_DEL_ALTA = [['fortaleza', 'Fortaleza'], ['reflejos', 'Reflejos'], ['voluntad', 'Voluntad']] as const;
+
 /** Las claves de la característica con ese `id_caracteristica` (1, la fuerza, … 6, el carisma: el orden de `CARACTERISTICAS`). */
 export function caracteristicaDelAlta(id: unknown): readonly [string, Caracteristica] | undefined {
     return CARACTERISTICAS_DEL_ALTA[toInt(id) - 1];
@@ -93,6 +99,37 @@ export function sacarDoteDeLaFicha(dotes: any[] | undefined, idDote: number, idE
     return (origen ? sacarPrimero(dotes, (x) => es(x) && `${x?.origen ?? ''}` === origen) : undefined)
         ?? sacarPrimero(dotes, es)
         ?? (opciones.cualquierExtra ? sacarPrimero(dotes, (x) => toInt(x?.idDote) === toInt(idDote)) : undefined);
+}
+
+/**
+ * Quita de `especiales` (las `colecciones.especiales` de la ficha) la aptitud con ese id y extra (-1 y 0 como el mismo,
+ * `mismoExtra`) o, si no está con él, la primera con ese id. La devuelve (o `undefined`). Lo usan la pérdida de nivel y
+ * el intercambio de niveles de una ex clase.
+ */
+export function sacarEspecialDeLaFicha(especiales: any[] | undefined, idEspecial: number, idExtra: number): any | undefined {
+    return sacarPrimero(especiales, (x) => toInt(x?.idEspecial) === toInt(idEspecial) && mismoExtra(x?.idExtra, idExtra))
+        ?? sacarPrimero(especiales, (x) => toInt(x?.idEspecial) === toInt(idEspecial));
+}
+
+/**
+ * Si `x` (de `colecciones.conjurosConocidos`) es el conjuro `idConjuro` conocido por la clase `idClase` (o sin clase), y
+ * no uno copiado en un libro. Lo usan la pérdida de nivel y el intercambio de niveles de una ex clase.
+ */
+export function esConjuroConocidoDeLaClase(x: any, idConjuro: unknown, idClase: unknown): boolean {
+    return !x?.copiado && toInt(x?.idConjuro) === toInt(idConjuro) && (toInt(x?.idClase) === toInt(idClase) || toInt(x?.idClase) < 1);
+}
+
+/**
+ * Quita de `ficha` los aumentos de nivel de lanzador y de clase moldeadora (`progresionLanzador` y `progresionMoldeador`)
+ * de los niveles que `sale` dice que se van: la API rechaza el de un nivel que ya no tiene. Lo usan la pérdida de nivel y
+ * el intercambio de niveles de una ex clase.
+ */
+export function quitarAumentosDeNiveles(ficha: PersonajeCreateRequestDto,
+    sale: (s: { idClaseAplicada: number; nivelClaseAplicado: number; }) => boolean): void {
+    if (ficha.progresionLanzador?.selecciones)
+        ficha.progresionLanzador = { selecciones: ficha.progresionLanzador.selecciones.filter((s) => !sale(s)) };
+    if (ficha.progresionMoldeador?.selecciones)
+        ficha.progresionMoldeador = { selecciones: ficha.progresionMoldeador.selecciones.filter((s) => !sale(s)) };
 }
 
 /**

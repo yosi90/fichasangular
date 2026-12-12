@@ -3,6 +3,7 @@ import { Clase } from 'src/app/interfaces/clase';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateNivelEleccionDto } from 'src/app/interfaces/personajes-api';
 import { NOMBRES_CARACTERISTICAS } from './caracteristicas';
+import { SALVACIONES_DEL_ALTA } from './correccion-ficha';
 import { textoConSigno } from './equipo-texto';
 import { normalizarTexto, toInt } from './normalizacion';
 import { PgSubida } from './subida-nivel';
@@ -108,7 +109,7 @@ export function cambiosDeLaSubida(e: EntradaCambiosSubida): CambioSubida[] {
             que: 'Bonificadores épicos', antes: textoEpico(e.antes?.Epico), ahora: textoEpico(e.despues?.Epico),
             porque: `${textoNivelesEpicos(e.despues?.Epico?.nivelesEpicos)} (Guía del DM, pág. 206)`,
         });
-    ([['fortaleza', 'Fortaleza'], ['reflejos', 'Reflejos'], ['voluntad', 'Voluntad']] as const).forEach(([k, nombre]) => {
+    SALVACIONES_DEL_ALTA.forEach(([k, nombre]) => {
         const a = salvacion(e.antes, k);
         const d = salvacion(e.despues, k);
         if (a !== d)
