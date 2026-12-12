@@ -11944,7 +11944,8 @@ export class NuevoPersonajeService {
     /**
      * Los totales de los especiales que se suman entre clases (el ataque furtivo del pícaro y del asesino, con Ataque
      * furtivo mejorado; `totales-ficha.ts`), como `gradosSumados` de la ficha de la API: de sus clases a su nivel, de las
-     * aptitudes que tiene y de sus dotes que cuentan (ni suspendidas ni sin sus prerrequisitos).
+     * aptitudes que tiene y de sus dotes que cuentan (ni suspendidas ni sin sus prerrequisitos); el de los enemigos
+     * predilectos, cuántos distintos tiene elegidos.
      */
     gradosSumadosDelPersonaje(): GradoSumadoPersonaje[] {
         const aptitudes = new Set(this.aptitudesDelPersonaje().map((aptitud) => aptitud.id));
@@ -11958,6 +11959,7 @@ export class NuevoPersonajeService {
                 cuenta: doteQueSeUsa(item),
             })),
             [...(this.personajeCreacion?.desgloseClases ?? []).map((entrada) => this.obtenerClaseDeDesglose(entrada)), ...(this.catalogoClases ?? [])],
+            new Set(this.getEnemigosPredilectos().filter((enemigo) => enemigo.id > 0 && enemigo.veces > 0).map((enemigo) => enemigo.id)).size,
         );
     }
 

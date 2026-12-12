@@ -1,7 +1,7 @@
 import type { Clase } from 'src/app/interfaces/clase';
 import type { DoteGradoEspecial } from 'src/app/interfaces/dote';
 import type { BonificadoresDotesPersonaje, GradoSumadoPersonaje } from 'src/app/interfaces/personaje';
-import { normalizarTexto, primerEntero, toInt, toText } from 'src/app/services/utils/normalizacion';
+import { normalizarTexto, primerEntero, toBoolean, toInt, toText } from 'src/app/services/utils/normalizacion';
 
 /*
  * Lo que la ficha suma de varias fuentes (tanda 8a de las reglas épicas), la misma cuenta que la API al leer la ficha
@@ -14,6 +14,11 @@ import { normalizarTexto, primerEntero, toInt, toText } from 'src/app/services/u
  *   (`Id_enemigo_predilecto_fijo`: el matagigantes gnomo) son un solo enemigo, un grado; y una clase cuyas filas cuentan
  *   como de otra (`Cuenta_como_clase` de la fila: la furia del ojo de Gruumsh, como bárbaro) suma sus niveles a los de esa
  *   clase y da lo que sube la tabla de esa clase, aunque no tenga niveles en ella (tanda 8b).
+ * - **Los enemigos predilectos** (C4 de la revisión del máster de la tanda 8b): el total de un especial que se suma y da a
+ *   elegir enemigos predilectos (`Grado.Sumable` y `Otorga_enemigo_predilecto`: «Enemigo predilecto») es cuántos enemigos
+ *   distintos tiene elegidos (`colecciones.enemigosPredilectos`, que ya siguen la regla del *Manual del jugador*, las
+ *   sustituciones y el enemigo fijo). Sale aunque no tenga el especial (los exploradores elfo, gnomo y kóbold tienen el
+ *   suyo) y no sale sin enemigos. Sus orígenes, de las filas de sus clases y de sus dotes, son informativos.
  * - **La reducción del daño que se apila** (`Rd_se_apila` del especial o de la dote): la mejor «/-» de las que no se apilan
  *   más la suma de las que se apilan, en una sola entrada.
  */
@@ -69,13 +74,15 @@ export interface DoteParaGrados {
  * Los totales de los especiales que se suman entre clases que tiene el personaje, como `gradosSumados` de la ficha de la
  * API. `tieneEspecial` dice si el personaje tiene un especial (sus aptitudes de clase: uno sustituido o no elegido no
  * suma). El nombre del especial y la plantilla de su extra (el extra con la cifra más baja: «1d6») salen de las tablas de
- * `catalogo` (por defecto, las de sus clases).
+ * `catalogo` (por defecto, las de sus clases). `enemigosElegidos`, cuántos enemigos predilectos distintos tiene: el total de
+ * los especiales de enemigo predilecto.
  */
 export function calcularGradosSumados(
     clases: ClaseParaGrados[],
     tieneEspecial: (idEspecial: number) => boolean,
     dotes: DoteParaGrados[],
     catalogo: Array<Clase | null | undefined> = clases.map((item) => item.clase),
+    enemigosElegidos = 0,
 ): GradoSumadoPersonaje[] {
     // De cada clase y especial, sus filas; agrupadas por el especial al que suman.
     const filas = new Map<number, Map<string, Array<{ nivel: number; extra: unknown; }>>>();
@@ -148,12 +155,19 @@ export function calcularGradosSumados(
             sumar(idTotal, toText(dote.nombre).trim(), cantidad);
     }));
 
-    const { nombres, plantillas } = nombresYPlantillas(catalogo, [...origenes.keys()]);
-    return [...origenes.entries()]
-        .filter(([idTotal]) => filas.has(idTotal))
-        .sort(([a], [b]) => a - b)
-        .map(([idTotal, deCadaUno]) => {
-            const total = [...deCadaUno.values()].reduce((suma, grado) => suma + grado, 0);
+    // Los enemigos predilectos: el total, de los elegidos; sin ninguno, no sale.
+    const deEnemigos = totalesDeEnemigos(catalogo);
+    const ids = new Set([...origenes.keys()].filter((idTotal) => filas.has(idTotal) && !deEnemigos.has(idTotal)));
+    if (enemigosElegidos > 0)
+        deEnemigos.forEach((idTotal) => ids.add(idTotal));
+    const { nombres, plantillas } = nombresYPlantillas(catalogo, [...ids]);
+    return [...ids]
+        .sort((a, b) => a - b)
+        .map((idTotal) => {
+            const deCadaUno = origenes.get(idTotal) ?? new Map<string, number>();
+            const total = deEnemigos.has(idTotal)
+                ? enemigosElegidos
+                : [...deCadaUno.values()].reduce((suma, grado) => suma + grado, 0);
             return {
                 idEspecial: idTotal,
                 especial: nombres.get(idTotal) ?? '',
@@ -163,6 +177,17 @@ export function calcularGradosSumados(
             };
         })
         .filter((item) => item.total > 0);
+}
+
+/** Los especiales de las tablas de `catalogo` cuyo total es cuántos enemigos predilectos tiene: se suman y dan a elegir uno. */
+function totalesDeEnemigos(catalogo: Array<Clase | null | undefined>): Set<number> {
+    const ids = new Set<number>();
+    catalogo.forEach((clase) => (clase?.Desglose_niveles ?? []).forEach((detalle) => (detalle?.Especiales ?? []).forEach((fila) => {
+        const especial = (fila?.Especial ?? {}) as Record<string, any>;
+        if (especial['Grado']?.['Sumable'] === true && toBoolean(especial['Otorga_enemigo_predilecto']) && toInt(especial['Id']) > 0)
+            ids.add(toInt(especial['Id']));
+    })));
+    return ids;
 }
 
 /**

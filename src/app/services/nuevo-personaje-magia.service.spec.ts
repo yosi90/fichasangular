@@ -1442,6 +1442,21 @@ describe('Los totales de la tanda 8a de las reglas épicas en la creación', () 
         expect(service.PersonajeCreacion.GradosSumados?.[0]?.total).toBe(5);
     });
 
+    it('el total de los enemigos predilectos son los que tiene elegidos, aunque no tenga el especial (C4 de la revisión de la tanda 8b)', () => {
+        const enemigo = aptitud(9720, 'Enemigo predilecto', {}, { Grado: { Sumable: true, Id_especial: null }, Otorga_enemigo_predilecto: true });
+        const explorador = conTabla(9721, 'Explorador de prueba', [[1, enemigo, 'Primero']]);
+        const guerrero = conTabla(9722, 'Guerrero de prueba', []);
+        const service = crearServicio({});
+        service.setCatalogoClases([explorador, guerrero]);
+        subir(service, guerrero, 1);
+        expect(service.gradosSumadosDelPersonaje()).toEqual([]);
+        service.PersonajeCreacion.enemigosPredilectos = [
+            { id: 18, nombre: 'Gigantes', bono: 4, veces: 2 },
+            { id: 26, nombre: 'Humanoides (orcos)', bono: 2, veces: 1 },
+        ];
+        expect(service.gradosSumadosDelPersonaje()).toEqual([{ idEspecial: 9720, especial: 'Enemigo predilecto', total: 2, extra: '2', origenes: [] }]);
+    });
+
     it('la RD que se apila se suma a la mejor «/-» de sus aptitudes, en una sola entrada', () => {
         const rd = aptitud(9710, 'Reducción del daño (prueba)', { Extra_da_rd: true });
         const barbaro = conTabla(9711, 'Bárbaro de prueba', [[1, rd, '1/-'], [2, rd, '5/-']]);

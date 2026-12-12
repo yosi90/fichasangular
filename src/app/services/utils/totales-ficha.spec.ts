@@ -12,12 +12,15 @@ import {
 } from './totales-ficha';
 
 /** Una clase con sus filas de especiales: `[nivel, idEspecial, nombre, extra, grado]`. */
-function clase(nombre: string, filas: Array<[number, number, string, string, { Sumable?: boolean; Id_especial?: number | null; }]>): Clase {
+function clase(nombre: string, filas: Array<[number, number, string, string, { Sumable?: boolean; Id_especial?: number | null; Otorga?: boolean; }]>): Clase {
     const niveles = new Map<number, any[]>();
     filas.forEach(([nivel, id, especial, extra, grado]) => niveles.set(nivel, [...(niveles.get(nivel) ?? []), {
         Nivel: nivel,
         Extra: extra,
-        Especial: { Id: id, Nombre: especial, Grado: { Sumable: grado.Sumable === true, Id_especial: grado.Id_especial ?? null } },
+        Especial: {
+            Id: id, Nombre: especial, Grado: { Sumable: grado.Sumable === true, Id_especial: grado.Id_especial ?? null },
+            Otorga_enemigo_predilecto: grado.Otorga === true,
+        },
     }]));
     return {
         Nombre: nombre,
@@ -142,6 +145,44 @@ describe('totales-ficha', () => {
         const grados = calcularGradosSumados([{ clase: explorador, nivel: 5 }, { clase: matagigantes, nivel: 10 }], () => true, []);
         expect(grados[0].total).toBe(3);
         expect(grados[0].origenes).toEqual([{ origen: 'Explorador', grado: 2 }, { origen: 'Matagigantes gnomo', grado: 1 }]);
+    });
+
+    describe('el total de los enemigos predilectos, de los elegidos (C4 de la revisión de la tanda 8b)', () => {
+        const ENEMIGO = { Sumable: true, Otorga: true };
+        const explorador = clase('Explorador', [1, 5, 10, 15, 20].map((nivel, i) =>
+            [nivel, 38, 'Enemigo predilecto', ['Primero', 'Segundo', 'Tercero', 'Cuarto', 'Quinto'][i], ENEMIGO] as [number, number, string, string, typeof ENEMIGO]));
+        const matagigantes = clase('Matagigantes gnomo', [1, 4, 7, 10].map((nivel) => [nivel, 38, 'Enemigo predilecto', 'Nada', ENEMIGO] as [number, number, string, string, typeof ENEMIGO]));
+        matagigantes.Desglose_niveles.forEach((detalle) => detalle.Especiales.forEach((fila) => (fila as any).Id_enemigo_predilecto_fijo = 18));
+        const elfo = clase('Explorador elfo', [[1, 15341, 'Enemigo predilecto (explorador elfo)', 'Nada', { Otorga: true }]]);
+
+        it('explorador 15 que ya tenía a los gigantes, con matagigantes 1: cuatro, no cinco', () => {
+            const [enemigo] = calcularGradosSumados([{ clase: explorador, nivel: 15 }, { clase: matagigantes, nivel: 1 }], () => true, [], undefined, 4);
+            expect([enemigo.especial, enemigo.total, enemigo.extra]).toEqual(['Enemigo predilecto', 4, '4']);
+            // Los orígenes, de las filas, son informativos.
+            expect(enemigo.origenes).toEqual([{ origen: 'Explorador', grado: 4 }, { origen: 'Matagigantes gnomo', grado: 1 }]);
+        });
+
+        it('el explorador de los Escudos de Colmillo 5 (sin el enemigo del 5.º): uno', () => {
+            expect(calcularGradosSumados([{ clase: explorador, nivel: 5 }], () => true, [], undefined, 1)[0].total).toBe(1);
+        });
+
+        it('el explorador elfo 10 con Corazón firme, sin el especial del explorador: dos; y el gnomo o el kóbold, los suyos', () => {
+            const tieneElSuyo = (id: number) => id === 15341;
+            const grados = calcularGradosSumados([{ clase: explorador, nivel: 10 }], tieneElSuyo, [], [explorador, elfo], 2);
+            expect(grados).toEqual([{ idEspecial: 38, especial: 'Enemigo predilecto', total: 2, extra: '2', origenes: [] }]);
+            expect(calcularGradosSumados([{ clase: explorador, nivel: 20 }], tieneElSuyo, [], [explorador], 5)[0].total).toBe(5);
+        });
+
+        it('sin enemigos elegidos no sale, aunque sus clases tengan la fila', () => {
+            expect(calcularGradosSumados([{ clase: explorador, nivel: 5 }], () => true, [])).toEqual([]);
+        });
+
+        it('pide «Enemigo predilecto (5)» con el total (C5)', () => {
+            const grados = calcularGradosSumados([{ clase: explorador, nivel: 15 }, { clase: matagigantes, nivel: 1 }], () => true, [], undefined, 5);
+            expect(cumpleGradoPedido({ Id_especial: 38, Extra: '5' }, grados)).toBeTrue();
+            expect(cumpleGradoPedido({ Id_especial: 38, Extra: '5' },
+                calcularGradosSumados([{ clase: explorador, nivel: 15 }, { clase: matagigantes, nivel: 1 }], () => true, [], undefined, 4))).toBeFalse();
+        });
     });
 
     it('los niveles que cuentan como de otra clase leen su tabla (la furia del ojo de Gruumsh, como bárbaro; tanda 8b)', () => {
