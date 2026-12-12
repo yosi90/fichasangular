@@ -764,10 +764,10 @@ describe('NuevaClaseComponent (las clases que no cierran una restringida y el mi
         const editor = cargada({
             Desglose_niveles: [{
                 Nivel: 1,
-                Especiales: [{ Especial: { Id: 3, Nombre: 'Furia' }, Nivel: 1, Id_extra: 0, Extra: 'Nada', Niveles_como_clase: { Id: 2, Nombre: 'Bárbaro' } }],
+                Especiales: [{ Especial: { Id: 3, Nombre: 'Furia' }, Nivel: 1, Id_extra: 0, Extra: 'Nada', Cuenta_como_clase: { Id: 2, Nombre: 'Bárbaro' } }],
             }],
         });
-        expect((editor as any).construirPayload().Desglose_niveles[0].Especiales[0].Niveles_como_clase).toEqual({ Id: 2, Nombre: 'Bárbaro' });
+        expect((editor as any).construirPayload().Desglose_niveles[0].Especiales[0].Cuenta_como_clase).toEqual({ Id: 2, Nombre: 'Bárbaro' });
     });
 
     it('guardar conserva el «Elegir» (0) de una dote, el 0 de la del arma de la deidad y el sin extra (-1)', () => {

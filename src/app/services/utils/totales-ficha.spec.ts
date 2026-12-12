@@ -147,7 +147,7 @@ describe('totales-ficha', () => {
     it('los niveles que cuentan como de otra clase leen su tabla (la furia del ojo de Gruumsh, como bárbaro; tanda 8b)', () => {
         const barbaro = { ...clase('Bárbaro', [[1, 3, 'Furia', '1/día', SUMABLE], [4, 3, 'Furia', '2/día', SUMABLE], [8, 3, 'Furia', '3/día', SUMABLE]]), Id: 2 } as Clase;
         const ojo = { ...clase('Ojo de Gruumsh', [[1, 3, 'Furia', 'Nada', SUMABLE]]), Id: 40 } as Clase;
-        (ojo.Desglose_niveles[0].Especiales[0] as any).Niveles_como_clase = { Id: 2, Nombre: 'Bárbaro' };
+        (ojo.Desglose_niveles[0].Especiales[0] as any).Cuenta_como_clase = { Id: 2, Nombre: 'Bárbaro' };
         const catalogo = [barbaro, ojo];
         // Solo el ojo 1: la fila del 1 del bárbaro, 1/día, aunque no tenga niveles de bárbaro.
         const solo = calcularGradosSumados([{ clase: ojo, nivel: 1 }], () => true, [], catalogo);

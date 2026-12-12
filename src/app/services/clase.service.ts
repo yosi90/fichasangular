@@ -279,8 +279,8 @@ function normalizeOtorgadoNivel(item: any) {
         ...(toInt(item?.Id_enemigo_predilecto_fijo) > 0 ? { Id_enemigo_predilecto_fijo: toInt(item.Id_enemigo_predilecto_fijo) } : {}),
         // La clase como la que cuentan sus niveles para el especial (la furia del ojo de Gruumsh, como bárbaro; tanda 8b):
         // solo si la tiene.
-        ...(item?.Niveles_como_clase && typeof item.Niveles_como_clase === 'object'
-            ? { Niveles_como_clase: { Id: toInt(item.Niveles_como_clase.Id), Nombre: toText(item.Niveles_como_clase.Nombre) } }
+        ...(item?.Cuenta_como_clase && typeof item.Cuenta_como_clase === 'object'
+            ? { Cuenta_como_clase: { Id: toInt(item.Cuenta_como_clase.Id), Nombre: toText(item.Cuenta_como_clase.Nombre) } }
             : {}),
     };
 }

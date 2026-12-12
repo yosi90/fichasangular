@@ -12,7 +12,7 @@ import { normalizarTexto, primerEntero, toInt, toText } from 'src/app/services/u
  *   y lo que suman sus dotes (`Grados_especial`, cada vez que se tiene la dote). Solo cuentan los especiales que tiene el
  *   personaje, y una dote sola no da el especial. Las filas con el mismo enemigo predilecto fijo
  *   (`Id_enemigo_predilecto_fijo`: el matagigantes gnomo) son un solo enemigo, un grado; y una clase cuyas filas cuentan
- *   como de otra (`Niveles_como_clase` de la fila: la furia del ojo de Gruumsh, como bárbaro) suma sus niveles a los de esa
+ *   como de otra (`Cuenta_como_clase` de la fila: la furia del ojo de Gruumsh, como bárbaro) suma sus niveles a los de esa
  *   clase y da lo que sube la tabla de esa clase, aunque no tenga niveles en ella (tanda 8b).
  * - **La reducción del daño que se apila** (`Rd_se_apila` del especial o de la dote): la mejor «/-» de las que no se apilan
  *   más la suma de las que se apilan, en una sola entrada.
@@ -79,7 +79,7 @@ export function calcularGradosSumados(
 ): GradoSumadoPersonaje[] {
     // De cada clase y especial, sus filas; agrupadas por el especial al que suman.
     const filas = new Map<number, Map<string, Array<{ nivel: number; extra: unknown; }>>>();
-    // `${idTotal}|${clase}` → sus niveles y la clase como la que cuentan (`Niveles_como_clase` de alguna de sus filas).
+    // `${idTotal}|${clase}` → sus niveles y la clase como la que cuentan (`Cuenta_como_clase` de alguna de sus filas).
     const como = new Map<string, { nivelClase: number; idComo: number; }>();
     const fijosVistos = new Set<string>();
     clases.forEach(({ clase, nivel }) => {
@@ -93,7 +93,7 @@ export function calcularGradosSumados(
                 if (idTotal === null || !tieneEspecial(idEspecial))
                     return;
                 const clave = `${nombreClase}|${idEspecial}`;
-                const idComo = toInt(fila?.Niveles_como_clase?.Id);
+                const idComo = toInt(fila?.Cuenta_como_clase?.Id);
                 if (idComo > 0)
                     como.set(`${idTotal}|${nombreClase}`, { nivelClase: toInt(nivel), idComo });
                 // El mismo enemigo fijo en varias filas es un solo enemigo: su primera fila.

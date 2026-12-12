@@ -242,7 +242,7 @@ export interface ClaseEspecialNivel {
      * bárbaro; caché `clases` 47, tanda 8b de las reglas épicas): su grado sale de la tabla de esa clase con los niveles de
      * las dos (`totales-ficha.ts`). Solo viene si lo tiene. No es el `Niveles_como_clase` del `Especial` (API 1.32.0).
      */
-    Niveles_como_clase?: { Id: number; Nombre: string; };
+    Cuenta_como_clase?: { Id: number; Nombre: string; };
 }
 
 export interface ClaseNivelDetalle {
