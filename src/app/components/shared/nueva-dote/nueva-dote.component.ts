@@ -1334,7 +1334,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     private hidratarDesdeDote(dote: Dote): void {
         const tipos = dote?.Tipos ?? [];
         const extras = dote?.Extras_soportados;
-        this.teniaRepetibleMaximo = toInt(dote?.Repetible_maximo) >= 2;
+        // `Repetible_maximo` ya llega normalizado (`normalizeDoteApi`: 2 o más, o `null`).
+        this.teniaRepetibleMaximo = (dote?.Repetible_maximo ?? null) !== null;
         this.form.reset({
             nombre: dote?.Nombre ?? '',
             beneficio: textoOSinEspecificar(dote?.Beneficio),
@@ -1350,7 +1351,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             repetible: toInt(dote?.Repetible) > 0,
             repetible_distinto_extra: toInt(dote?.Repetible_distinto_extra) > 0,
             repetible_comb: toInt(dote?.Repetible_comb) > 0,
-            repetible_maximo: toInt(dote?.Repetible_maximo) >= 2 ? toInt(dote?.Repetible_maximo) : null,
+            repetible_maximo: dote?.Repetible_maximo ?? null,
             extra_arma: toInt(extras?.Extra_arma) > 0,
             extra_armadura_armaduras: toInt(extras?.Extra_armadura_armaduras) > 0,
             extra_armadura_escudos: toInt(extras?.Extra_armadura_escudos) > 0,

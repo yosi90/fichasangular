@@ -91,6 +91,9 @@ export function nivelLanzadorDeClase(clase: Clase | null | undefined, progresion
     return Math.floor((Math.max(0, nivelClase) + Math.max(0, aumentos)) / divisor);
 }
 
+/** Los niveles de conjuro, del 0 al 9: los que ofrecen los selectores de los editores de catálogo. */
+export const NIVELES_DE_CONJURO: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
 /**
  * El nivel de conjuro de una clave de las tablas de la clase (`Conjuros_diarios`, `Conjuros_conocidos_nivel_a_nivel`):
  * «Nivel_3» o «3» dan 3; lo que no nombra un nivel, -1.

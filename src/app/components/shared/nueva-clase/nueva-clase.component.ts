@@ -73,6 +73,7 @@ import { TamanoService } from 'src/app/services/tamano.service';
 import { TipoCriaturaService } from 'src/app/services/tipo-criatura.service';
 import { UserService } from 'src/app/services/user.service';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
+import { NIVELES_DE_CONJURO } from 'src/app/services/utils/reglas-magia';
 import { CatalogosDeExtrasDeDote, opcionesDeExtraDeDote } from 'src/app/services/utils/dote-extras-soportados';
 import { claseDeLaRaza } from 'src/app/services/utils/clases-de-monstruo';
 import { dgsDeClase, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
@@ -323,7 +324,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     alineamientosBasicos: AlineamientoBasicoCatalogItem[] = [];
     tiposDadoCatalogo: TipoDadoCatalogItem[] = [];
     escuelas: EscuelaConjuros[] = [];
-    readonly nivelesConjuroRequisito = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    readonly nivelesConjuroRequisito = NIVELES_DE_CONJURO;
     /**
      * La clase tal como llegó al editarla, para enseñar lo que la API conserva sin que este editor lo edite (Magic of
      * Incarnum: `Moldeado` y sus prerrequisitos).

@@ -75,7 +75,7 @@ import { caDelTextoDePlantilla, desvioPorSubtipos, pierdeArmaduraNaturalPorSubti
 import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './utils/clase-elegibilidad';
 import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
 import { doteQueSeUsa, esDoteSuspendida } from './utils/dote-mapper';
-import { ClaseConNivel, ConjuroParaPrerrequisitos, HabilidadParaPrerrequisitos, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
+import { ClaseConNivel, ConjuroParaPrerrequisitos, ExClaseDelPersonaje, HabilidadParaPrerrequisitos, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
 import { ClaveHabilidad, claveDeHabilidad, claveHabilidad, clavesDeReferenciaGuardada } from './utils/habilidad-clave';
 import { CapacidadEsencia, Chakra, FormacionIncarnumDto, Fusion, PersonajeIncarnum } from '../interfaces/incarnum';
@@ -2794,7 +2794,7 @@ export class NuevoPersonajeService {
      * Las clases de las que es ex en la ficha guardada (`desgloseClases[].Ex`, de la API), con su nivel en ellas, para
      * `ex_clase` (el asolador; tanda 8d). En el alta ninguna lo lleva.
      */
-    private exClasesParaPrerrequisitos(): { id: number; nivel: number; }[] {
+    private exClasesParaPrerrequisitos(): ExClaseDelPersonaje[] {
         return (this.personajeCreacion?.desgloseClases ?? [])
             .filter((clase) => !!clase?.Ex && toNumber(clase?.Id) > 0)
             .map((clase) => ({ id: toNumber(clase.Id), nivel: toNumber(clase.Nivel) }));

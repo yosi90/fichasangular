@@ -1,5 +1,5 @@
 import { PrerrequisitoItem } from 'src/app/interfaces/prerrequisito';
-import { idsUnicosOrdenados, toInt } from 'src/app/services/utils/normalizacion';
+import { idsUnicosOrdenados, toInt, toIntOrNull } from 'src/app/services/utils/normalizacion';
 import { PrerequisiteRowModel, PrerequisiteType } from './prerrequisito-editor.models';
 import { getPrerequisiteDefinition } from './prerrequisito-editor.registry';
 
@@ -130,7 +130,7 @@ export function filaDeLectura(tipo: PrerequisiteType, item: PrerrequisitoItem, u
     if (tipo === 'narrativo')
         fila.texto = `${item?.['Texto'] ?? ''}`.trim();
     if (tipo === 'ex_clase')
-        fila.nivel_conjuro = item?.['Nivel_conjuro'] === null || item?.['Nivel_conjuro'] === undefined ? null : toInt(item['Nivel_conjuro']);
+        fila.nivel_conjuro = toIntOrNull(item?.['Nivel_conjuro']);
     if (tipo === 'caracteristica' && toInt(item?.['Maximo']) > 0)
         fila.maximo = toInt(item['Maximo']);
     if (tipo === 'salvacion_minimo') {

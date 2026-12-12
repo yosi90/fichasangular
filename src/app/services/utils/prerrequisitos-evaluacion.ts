@@ -6,7 +6,7 @@ import { extraHabilidadElegido } from 'src/app/services/utils/habilidad-extra-vi
 import { sonDeLaMismaFamilia } from 'src/app/services/utils/habilidad-familia';
 import { esLaHabilidadDeLaRegla } from 'src/app/services/utils/habilidades-bonos';
 import { ClaveEntidadPrerrequisito, existeCoincidenciaClaveEntidad } from 'src/app/services/utils/identidad-prerrequisitos';
-import { mismoExtra, normalizarTexto, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
+import { mismoExtra, normalizarTexto, textosUnicos, toArray, toInt, toNumber, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 import { frasePrerrequisito, grupoOpcionalPrerrequisito, avisoQueConfirmaElMaster, avisoSinComprobar, razonNoCumple } from 'src/app/services/utils/prerrequisito-frase';
 
 // Lo común de evaluar los prerrequisitos contra el personaje (`dote-elegibilidad`, `clase-elegibilidad`,
@@ -283,8 +283,8 @@ export function compararExClase(pedido: Record<string, any>, exClases: readonly 
     if (idClase <= 0)
         return { evaluable: false, cumple: false, razonUnknown: 'Prerrequisito ex_clase con formato no reconocido' };
     const ex = exClases.find((item) => item.id === idClase);
-    const pideConjuros = pedido?.['Nivel_conjuro'] !== null && pedido?.['Nivel_conjuro'] !== undefined;
-    const minimo = pedido?.['Nivel_minimo'] === null || pedido?.['Nivel_minimo'] === undefined ? null : toNumber(pedido['Nivel_minimo']);
+    const pideConjuros = toNumberOrNull(pedido?.['Nivel_conjuro']) !== null;
+    const minimo = toNumberOrNull(pedido?.['Nivel_minimo']);
     const cumple = !!ex && (!pideConjuros || (minimo !== null && ex.nivel >= minimo));
     return { evaluable: true, cumple, razonUnknown: '' };
 }

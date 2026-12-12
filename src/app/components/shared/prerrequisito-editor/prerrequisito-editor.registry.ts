@@ -125,8 +125,7 @@ function buildCatalogPayload(
         return { ...base, Id_clase: id, Clase: context.getCatalogName(tipo, id), Nivel: valor };
     // Ser ex de esa clase y, si lo pide, que le diera conjuros de ese nivel (el asolador; tanda 8d).
     if (tipo === 'ex_clase') {
-        const nivel = row.nivel_conjuro === null || row.nivel_conjuro === undefined ? null : toInt(row.nivel_conjuro, 0);
-        return { ...base, Id_clase: id, Clase: context.getCatalogName(tipo, id), Nivel_conjuro: nivel };
+        return { ...base, Id_clase: id, Clase: context.getCatalogName(tipo, id), Nivel_conjuro: toIntOrNull(row.nivel_conjuro) };
     }
     if (tipo === 'raza')
         return { ...base, Id_raza: id, Raza: context.getCatalogName(tipo, id) };

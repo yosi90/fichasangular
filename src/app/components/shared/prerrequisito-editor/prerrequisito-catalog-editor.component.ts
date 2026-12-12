@@ -8,6 +8,7 @@ import { CommonModule } from '@angular/common';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { NIVELES_DE_CONJURO } from 'src/app/services/utils/reglas-magia';
 
 /** El valor del selector para el comodín 0 del catálogo (el 0 es «Seleccionar…», sin elegir). */
 export const VALOR_COMODIN = 'comodin';
@@ -29,7 +30,7 @@ export class PrerrequisitoCatalogEditorComponent {
 
     readonly valorComodin = VALOR_COMODIN;
     /** Los niveles de conjuro de `ex_clase` (0-9). */
-    readonly nivelesDeConjuro = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    readonly nivelesDeConjuro = NIVELES_DE_CONJURO;
 
     get valorSeleccionado(): number | string {
         return this.row.comodin === true ? VALOR_COMODIN : this.row.id;
