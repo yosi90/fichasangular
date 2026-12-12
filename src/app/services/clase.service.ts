@@ -76,7 +76,7 @@ export const CLAVES_PRERREQUISITOS: (keyof ClasePrerrequisitos)[] = [
     "tipo_criatura",
     "tipo_criatura_prohibido",
     "subtipo_prohibido",
-    // Tener una deidad patrona (el emisario divino y el sumo conversor; caché `clases` 46, tanda 8a de las reglas épicas).
+    // Tener una deidad tutelar (el emisario divino y el sumo conversor; caché `clases` 46, tanda 8a de las reglas épicas).
     "deidad_patrona",
     ...(CLAVES_PRERREQUISITOS_INCARNUM as (keyof ClasePrerrequisitos)[]),
 ];

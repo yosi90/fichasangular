@@ -685,7 +685,7 @@ export function evaluarElegibilidadClase(clase: Clase, ctx: ClaseEvaluacionConte
     evaluarFamilia(motivos, "tamano_maximo", flags?.tamano_maximo, toArray(prer?.tamano_maximo), (entry) => buildEvaluacionTamano(entry, ctx, true));
     evaluarFamilia(motivos, "tamano_minimo", flags?.tamano_minimo, toArray(prer?.tamano_minimo), (entry) => buildEvaluacionTamano(entry, ctx, false));
     evaluarFamilia(motivos, "deidad", flags?.deidad, toArray(prer?.deidad), (entry) => compararDeidad(entry, ctx.deidad));
-    // Tener una deidad patrona, cualquiera (el emisario divino y el sumo conversor; tanda 8a de las reglas épicas).
+    // Tener una deidad tutelar, cualquiera (el emisario divino y el sumo conversor; tanda 8a de las reglas épicas).
     // Con la bandera y sin filas, obligatorio igual.
     const deidadPatrona = toArray<Record<string, any>>(prer?.deidad_patrona);
     evaluarFamilia(motivos, "deidad_patrona", flags?.deidad_patrona, deidadPatrona.length > 0 ? deidadPatrona : [{ Opcional: 0 }], (entry) => ({

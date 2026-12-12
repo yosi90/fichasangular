@@ -495,7 +495,7 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         isComplete: isCatalogOnlyComplete,
         toPayload: buildCatalogPayload,
     }),
-    // Tener una deidad patrona, cualquiera (el emisario divino y el sumo conversor; tanda 8a de las reglas épicas).
+    // Tener una deidad tutelar, cualquiera (el emisario divino y el sumo conversor; tanda 8a de las reglas épicas).
     definition('deidad_patrona', 'flag-only', {
         isComplete: () => true,
         toPayload: (row) => buildFlagPayload(row),

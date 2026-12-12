@@ -750,15 +750,15 @@ describe('clase-elegibilidad', () => {
     });
 
     describe('la tanda 8a de las reglas épicas', () => {
-        it('la deidad patrona: cualquier deidad, también con la bandera y sin filas', () => {
+        it('la deidad tutelar: cualquier deidad, también con la bandera y sin filas', () => {
             const emisario = crearClaseBase({
                 Prerrequisitos_flags: { deidad_patrona: true } as any,
-                Prerrequisitos: { deidad_patrona: [{ Opcional: 0, Frase: 'Tener una deidad patrona' }] } as any,
+                Prerrequisitos: { deidad_patrona: [{ Opcional: 0, Frase: 'Tener una deidad tutelar' }] } as any,
             });
             expect(evaluarElegibilidadClase(emisario, { ...crearContextoBase(), deidad: { id: 18, nombre: 'Pelor' } }).estado).toBe('eligible');
             const sinDeidad = evaluarElegibilidadClase(emisario, crearContextoBase());
             expect(sinDeidad.estado).toBe('blocked_failed');
-            expect(sinDeidad.razones).toEqual(['No cumple: Tener una deidad patrona']);
+            expect(sinDeidad.razones).toEqual(['No cumple: Tener una deidad tutelar']);
             const sinFilas = crearClaseBase({ Prerrequisitos_flags: { deidad_patrona: true } as any });
             expect(evaluarElegibilidadClase(sinFilas, crearContextoBase()).estado).toBe('blocked_failed');
         });
