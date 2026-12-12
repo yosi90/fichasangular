@@ -3,6 +3,7 @@ import type { DoteGradoEspecial } from 'src/app/interfaces/dote';
 import type { BonificadoresDotesPersonaje, GradoSumadoPersonaje } from 'src/app/interfaces/personaje';
 import { normalizarTexto, primerEntero, toBoolean, toInt, toText } from 'src/app/services/utils/normalizacion';
 import { detalleConSustituciones, type NivelSustitucionTomado } from 'src/app/services/utils/niveles-sustitucion';
+import type { ExClaseDelPersonaje } from 'src/app/services/utils/prerrequisitos-evaluacion';
 
 /*
  * Lo que la ficha suma de varias fuentes (tanda 8a de las reglas épicas), la misma cuenta que la API al leer la ficha
@@ -90,12 +91,6 @@ function detallesHastaSuNivel({ clase, nivel, tomados }: ClaseParaGrados) {
         .filter((detalle) => !!detalle);
 }
 
-/** Una clase ex del personaje con sus niveles en ella (`Ex` de la clase del desglose). */
-export interface ExClaseParaGrados {
-    id: number;
-    nivel: number;
-}
-
 /** El origen de lo que da una clase según los niveles de otra ex: «Guardia negro (ex paladín)» (tanda 8e; como la API). */
 export function origenSegunExClase(clase: string, claseEx: string): string {
     return `${toText(clase).trim()} (ex ${toText(claseEx).trim().toLowerCase()})`;
@@ -107,7 +102,7 @@ export function origenSegunExClase(clase: string, claseEx: string): string {
  * guardia negro).
  */
 export function filasSegunExClase(clase: Clase | null | undefined, nivel: number,
-    exClases: ReadonlyArray<ExClaseParaGrados>): ClaseSegunExClase[] {
+    exClases: ReadonlyArray<ExClaseDelPersonaje>): ClaseSegunExClase[] {
     return (clase?.Segun_ex_clase ?? []).filter((fila) => {
         const ex = exClases.find((item) => toInt(item.id) === toInt(fila?.Clase_ex?.Id));
         return !!ex && toInt(fila?.Nivel, 1) <= toInt(nivel) && toInt(fila?.Nivel_ex) <= toInt(ex.nivel);
@@ -120,7 +115,7 @@ export function filasSegunExClase(clase: Clase | null | undefined, nivel: number
  * 3/día, no también el 1/día y el 2/día).
  */
 export function otorgadasSegunExClaseEnNivel(clase: Clase | null | undefined, nivel: number,
-    exClases: ReadonlyArray<ExClaseParaGrados>): ClaseSegunExClase[] {
+    exClases: ReadonlyArray<ExClaseDelPersonaje>): ClaseSegunExClase[] {
     const mejores = new Map<number, ClaseSegunExClase>();
     filasSegunExClase(clase, nivel, exClases)
         .filter((fila) => toInt(fila?.Nivel, 1) === toInt(nivel))
@@ -153,7 +148,7 @@ export function calcularGradosSumados(
     dotes: DoteParaGrados[],
     catalogo: Array<Clase | null | undefined> = clases.map((item) => item.clase),
     enemigosElegidos = 0,
-    exClases: ReadonlyArray<ExClaseParaGrados> = [],
+    exClases: ReadonlyArray<ExClaseDelPersonaje> = [],
 ): GradoSumadoPersonaje[] {
     // De cada clase y especial, sus filas; agrupadas por el especial al que suman.
     const filas = new Map<number, Map<string, Array<{ nivel: number; extra: unknown; }>>>();
