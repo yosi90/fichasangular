@@ -164,7 +164,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // `Intercambio_ex_clase` (tanda 8e de las reglas épicas; API 1.49.0).
     // 51 con `Recupera_ex_clase` (lo que devuelve de lo que perdió otra clase ex: el ronin que fue samurái; tanda 8f de las
     // reglas épicas; API 1.50.0).
-    { key: "clases", label: "Clases", schemaVersion: 51 },
+    // 52 con `Dominios` (`[{ Id, Nombre }]`) en cada nivel de `Sustituciones` (el clérigo planario de 7.º; API 1.51.0).
+    { key: "clases", label: "Clases", schemaVersion: 52 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).

@@ -845,8 +845,11 @@ export class NuevoPersonajeComponent {
             return;
         const bloque = this.nuevoPSvc.getIncarnumBorrador(this.formacionIncarnum);
         this.incarnumCache = { firma, bloque, tuPersonaje: incarnumTuPersonaje(bloque, this.clasesConMoldeado()) };
-        if (this.Personaje)
+        if (this.Personaje) {
             this.Personaje.Incarnum = bloque;
+            // El subtipo incarnum que da su reserva, solo para verlo: no se guarda (la API lo deriva al leer la ficha).
+            this.Personaje.Subtipos_por_reserva = this.nuevoPSvc.subtiposPorReserva(bloque);
+        }
     }
 
     /** Una clase del catálogo por su nombre (el del desglose del personaje). */

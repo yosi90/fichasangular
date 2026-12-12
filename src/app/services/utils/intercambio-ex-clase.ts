@@ -8,7 +8,8 @@ import { detalleConSustituciones, sustitucionesDeLaClase } from './niveles-susti
 import { extraComparable, primerEntero, toInt } from './normalizacion';
 import { ordenConocido } from './perder-nivel';
 import { ExClaseDelPersonaje } from './prerrequisitos-evaluacion';
-import { cabeEnNivelGuardado, esClaseSoloEpica, nivelMaximoDeClase } from './progresion-epica';
+import { cabeEnNivelGuardado, esClaseSoloEpica, nivelMaximoDeClase, ofreceDoteEpica } from './progresion-epica';
+import { tipoDeDoteDeLaAptitud } from 'src/app/services/nuevo-personaje.service';
 import { otorgadasSegunExClaseEnNivel } from './totales-ficha';
 
 /*
@@ -168,6 +169,30 @@ export interface DatosIntercambio {
     cuantos: number;
     /** Sus clases ex ahora (`desgloseClases[].Ex`): lo que gana según sus niveles en una ex clase (`Segun_ex_clase`). */
     exClases: ReadonlyArray<ExClaseDelPersonaje>;
+    /** Las dotes elegidas para lo que da a elegir la tabla (`dotesPorElegir`), por su `clave`. */
+    dotesElegidas?: Readonly<Record<string, DoteElegidaEnElIntercambio | null | undefined>>;
+}
+
+/**
+ * Una dote que dan a elegir los niveles que entran: la de una aptitud que da una dote (`Otorga_dote`: la dote adicional del
+ * ronin a 5.º y 9.º, de su tipo si lo dice) o la dote adicional épica de su clase en ese nivel (`ofreceDoteEpica`: el
+ * guardia negro épico). `indiceNivel`, su nivel en los `niveles` de después (como la API); `nivel`, la clase y su número.
+ */
+export interface DoteDelIntercambio {
+    clave: string;
+    indiceNivel: number;
+    nivel: { idClase: number; nivelClase: number; };
+    fuente: 'adicional' | 'epica';
+    /** El origen del nivel («Ronin nivel 5»): la dote lleva el de su pendiente («Dote adicional: Ronin nivel 5»). */
+    origen: string;
+    tipoPermitido: string | null;
+}
+
+export interface DoteElegidaEnElIntercambio {
+    idDote: number;
+    idExtra: number;
+    /** Su origen en la ficha, el de su pendiente. */
+    origen: string;
 }
 
 export interface ResultadoIntercambio {
@@ -181,6 +206,8 @@ export interface ResultadoIntercambio {
     anadido: { especiales: number[]; dotes: number[]; };
     /** Lo que la web no sabe hacer sola y conviene revisar con «Corregir la ficha». */
     avisos: string[];
+    /** Las dotes que dan a elegir los niveles que entran (con las elegidas ya en la ficha). */
+    dotesPorElegir: DoteDelIntercambio[];
 }
 
 /** Lo que dan las tablas de una clase hasta su nivel `n` (0, nada): el ataque base y cada salvación. */
@@ -203,7 +230,9 @@ function noEpicos(niveles: ReadonlyArray<PersonajeCreateNivelDto>, marcas: Reado
  * entran, en cada nivel de la otra clase que cambia, las aptitudes y las dotes fijas de su tabla y lo que gana según sus
  * niveles en una ex clase (`Segun_ex_clase`, con los niveles de la ex clase de después: el guardia negro que se queda con
  * paladín 2 ya no gana lo de 9 de paladín). El ataque base y las salvaciones de clase, con los niveles no épicos de cada
- * una (los épicos conservan su marca y sus bonificadores épicos). Lo opcional de la tabla queda para «Corregir la ficha».
+ * una (los épicos conservan su marca y sus bonificadores épicos). Las dotes que da a elegir (la de una aptitud que da una
+ * dote y la adicional épica) salen en `dotesPorElegir` y entran con `dotesElegidas`; lo opcional de la tabla (grupos y
+ * extras por elegir, que no tiene ningún intercambio de los datos) queda para «Corregir la ficha».
  */
 export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio {
     const { entrada, clase, claseEx } = datos;
@@ -269,13 +298,11 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
         .filter((ex) => toInt(ex.nivel) > 0);
     const tomadosDespues = sustitucionesDeLaClase(niveles, idClase);
     let opcionales = 0;
-    let epicos = 0;
+    const dotesPorElegir: DoteDelIntercambio[] = [];
     [...cambiados].sort((a, b) => a - b).forEach((i) => {
         const n = toInt(niveles[i].nivelClase);
         const origen = origenDeNivelDeClase(clase.Nombre, n);
         const detalle = detalleConSustituciones(clase, n, tomadosDespues);
-        if (!detalle && marcas[i])
-            epicos += 1;
         const apuntar = (e: PersonajeCreateNivelEleccionDto) => niveles[i].elecciones = [...(niveles[i].elecciones ?? []), e];
         const ponerEspecial = (idEspecial: number, idExtra: number) => {
             if (idEspecial < 1)
@@ -291,7 +318,14 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
                 opcionales += 1;
                 return;
             }
-            ponerEspecial(toInt((e?.Especial as any)?.Id), extraComparable(e?.Id_extra));
+            const idEspecial = toInt((e?.Especial as any)?.Id);
+            ponerEspecial(idEspecial, extraComparable(e?.Id_extra));
+            // La aptitud que da una dote (la «Dote adicional»), como al subir: se elige la dote.
+            if (idEspecial > 0 && (e?.Especial as any)?.Otorga_dote)
+                dotesPorElegir.push({
+                    clave: `${i}:adicional:${idEspecial}:${dotesPorElegir.length}`, indiceNivel: i, nivel: { idClase, nivelClase: n },
+                    fuente: 'adicional', origen, tipoPermitido: tipoDeDoteDeLaAptitud(e),
+                });
         });
         (detalle?.Dotes ?? []).forEach((d) => {
             const idDote = toInt(d?.Dote?.Id);
@@ -308,11 +342,28 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
         });
         otorgadasSegunExClaseEnNivel(clase, n, exDespues)
             .forEach((fila) => ponerEspecial(toInt(fila?.Especial?.Id), extraComparable(fila?.Extra?.Id)));
+        // La dote adicional épica de su clase en ese nivel (Guía del DM, pág. 206), como al subir.
+        if (ofreceDoteEpica(clase, n))
+            dotesPorElegir.push({ clave: `${i}:epica`, indiceNivel: i, nivel: { idClase, nivelClase: n }, fuente: 'epica', origen, tipoPermitido: null });
     });
+    // Las dotes elegidas, en la ficha y en su nivel con su hueco (como las apunta la subida).
+    dotesPorElegir.forEach((p) => {
+        const elegida = datos.dotesElegidas?.[p.clave];
+        if (!elegida || toInt(elegida.idDote) < 1)
+            return;
+        const idExtra = extraComparable(elegida.idExtra);
+        col.dotes.push({ idDote: toInt(elegida.idDote), idExtra, origen: elegida.origen });
+        anadido.dotes.push(toInt(elegida.idDote));
+        niveles[p.indiceNivel].elecciones = [...(niveles[p.indiceNivel].elecciones ?? []),
+            { tipo: 'dote', idElemento: toInt(elegida.idDote), idExtra, origen: elegida.origen, hueco: p.fuente }];
+    });
+    const sinElegir = dotesPorElegir.filter((p) => !(toInt(datos.dotesElegidas?.[p.clave]?.idDote) > 0));
+    if (sinElegir.some((p) => p.fuente === 'epica'))
+        avisos.push('Una dote adicional épica sin elegir queda libre: se puede elegir después en «Corregir la ficha».');
+    if (sinElegir.some((p) => p.fuente === 'adicional'))
+        avisos.push(`Falta elegir la dote adicional de ${unirOrigenes(sinElegir.filter((p) => p.fuente === 'adicional'))}.`);
     if (opcionales > 0)
         avisos.push(`La tabla de ${clase.Nombre} da a elegir en los niveles que cambian: elígelo con «Corregir la ficha».`);
-    if (epicos > 0)
-        avisos.push(`Los niveles épicos que pasan de la tabla de ${clase.Nombre} dan sus dotes épicas: elígelas con «Corregir la ficha».`);
     if (((entrada.colecciones?.conjurosConocidos ?? []).some((c) => toInt(c.idClase) === idClaseEx) && !claseEx.Conjuros?.Libro)
         || clase.Conjuros?.Conocidos_total || clase.Conjuros?.Conocidos_nivel_a_nivel)
         avisos.push('Revisa sus conjuros conocidos con «Corregir la ficha»: la web no los elige al intercambiar los niveles.');
@@ -359,5 +410,14 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
     });
 
     ficha.niveles = niveles;
-    return { ficha, nivelExDespues, nivelDespues, ataqueBase: { antes: ataqueAntes, despues: ficha.personaje.ataqueBase }, salvaciones, quitado, anadido, avisos };
+    return {
+        ficha, nivelExDespues, nivelDespues, ataqueBase: { antes: ataqueAntes, despues: ficha.personaje.ataqueBase }, salvaciones, quitado,
+        anadido, avisos, dotesPorElegir,
+    };
+}
+
+/** «Ronin nivel 5 y Ronin nivel 9»: los orígenes de las dotes por elegir, para el aviso. */
+function unirOrigenes(pendientes: ReadonlyArray<DoteDelIntercambio>): string {
+    const origenes = pendientes.map((p) => p.origen.toLowerCase());
+    return origenes.length < 2 ? origenes.join('') : `${origenes.slice(0, -1).join(', ')} y ${origenes[origenes.length - 1]}`;
 }

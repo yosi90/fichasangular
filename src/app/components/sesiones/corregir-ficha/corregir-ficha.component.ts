@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { SelectorDotesModalComponent } from 'src/app/components/nuevo-personaje/selector-dotes-modal/selector-dotes-modal.component';
+import { CatalogoBuscadorComponent, OpcionCatalogo, opcionesDeCatalogo } from 'src/app/components/shared/catalogo-buscador/catalogo-buscador.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { doteElegidaEnElHueco } from 'src/app/components/sesiones/pasos-con-selectores';
@@ -18,7 +19,7 @@ import { MAXIMO_MOTIVO_CORRECCION, SesionPersonaje } from 'src/app/interfaces/se
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { DeidadService } from 'src/app/services/deidad.service';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
-import { DoteSeleccionConfirmada, NuevoPersonajeService, PasoRepartoRangos } from 'src/app/services/nuevo-personaje.service';
+import { DoteSeleccionConfirmada, huecoDeLaFuente, NuevoPersonajeService, PasoRepartoRangos } from 'src/app/services/nuevo-personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { evaluarAlineamientoClase, nombreExClase } from 'src/app/services/utils/alineamiento-clase';
@@ -35,7 +36,16 @@ import {
 } from 'src/app/services/utils/politica-campana';
 import { modificadorCaracteristica, NOMBRES_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
 import { daDgEnNivel } from 'src/app/services/utils/clase-niveles';
-import { CARACTERISTICAS_DEL_ALTA, CambiosCorreccion, DoteDeLaFicha, fichaDeLaCorreccion } from 'src/app/services/utils/correccion-ficha';
+import {
+    CARACTERISTICAS_DEL_ALTA,
+    CambiosCorreccion,
+    ClaveCompetenciaDirecta,
+    COMPETENCIAS_DIRECTAS,
+    CompetenciaDirecta,
+    competenciasDirectasDeLaEntrada,
+    DoteDeLaFicha,
+    fichaDeLaCorreccion,
+} from 'src/app/services/utils/correccion-ficha';
 import { comoSaleLaEdadDelManual, motivoEdadFueraDelManual } from 'src/app/services/utils/edad-personaje';
 import { alturaFueraDeRango, pesoFueraDeRango, textoRangoAltura, textoRangoPeso } from 'src/app/services/utils/medidas-raza';
 import { etiquetaDelNivel } from 'src/app/services/utils/niveles-creacion';
@@ -51,6 +61,7 @@ import {
     fuentesHomebrewDeCampana,
 } from 'src/app/services/utils/personaje-oficialidad';
 import { PgSubida, pgTrasCorreccion } from 'src/app/services/utils/subida-nivel';
+import type { HuecoDote } from 'src/app/services/utils/progresion-epica';
 
 /** Una dote del personaje en la corrección; si se quita, la que se elige en su hueco. */
 interface FilaDote extends DoteDeLaFicha {
@@ -59,7 +70,26 @@ interface FilaDote extends DoteDeLaFicha {
     quitada: boolean;
     /** Su nivel en `niveles` (el de su elección), o `null`. */
     indiceNivel: number | null;
-    sustituta: { idDote: number; idExtra: number; nombre: string; extra: string; } | null;
+    sustituta: DoteElegida | null;
+}
+
+/** La dote elegida en un hueco (el de una quitada o uno libre), con el hueco de su pendiente (`huecoDeLaFuente`). */
+interface DoteElegida {
+    idDote: number;
+    idExtra: number;
+    nombre: string;
+    extra: string;
+    hueco: HuecoDote | null;
+}
+
+/**
+ * Un hueco de dote adicional épica que se quedó sin elegir al subir (no cumplía ninguna de su lista:
+ * `huecosEpicosLibres`), en su nivel del registro, y la que se elige ahora.
+ */
+interface HuecoEpicoLibre {
+    indiceNivel: number;
+    origen: string;
+    elegida: (DoteElegida & { origen: string; }) | null;
 }
 
 /** Una dote que deja de cumplir sus prerrequisitos con lo corregido: se quita o se mantiene como homebrew. */
@@ -97,6 +127,17 @@ interface FilaQuitable {
     quitado: boolean;
 }
 
+/** Una competencia directa de la ficha (`colecciones.competencia_*`) o una que se añade al corregirla. */
+interface FilaCompetencia extends CompetenciaDirecta {
+    clave: ClaveCompetenciaDirecta;
+    nombre: string;
+    quitada: boolean;
+    nueva: boolean;
+}
+
+/** El origen de una competencia directa que se añade al corregir la ficha. */
+const ORIGEN_COMPETENCIA_CORREGIDA = 'Corrección de la ficha';
+
 /** Un nivel con su tirada de PG (`entrada.niveles`). */
 interface FilaTirada {
     indice: number;
@@ -120,7 +161,7 @@ interface FilaTirada {
 @Component({
     selector: 'app-corregir-ficha',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, RepartoRangosComponent],
+    imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, RepartoRangosComponent, CatalogoBuscadorComponent],
     templateUrl: './corregir-ficha.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass', './corregir-ficha.component.sass'],
     providers: [NuevoPersonajeService],
@@ -150,6 +191,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     avisos: string[] = [];
     base: Record<Caracteristica, number> = {} as Record<Caracteristica, number>;
     dotes: FilaDote[] = [];
+    huecosEpicos: HuecoEpicoLibre[] = [];
     rotas: DoteRota[] = [];
     /**
      * Las dotes que conservaba sin sus prerrequisitos (`sinPrerrequisitos`, perdidos en juego) y lo corregido se los devuelve:
@@ -159,6 +201,11 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     reglas: ReglaSaltada[] = [];
     idiomas: FilaQuitable[] = [];
     conjuros: FilaQuitable[] = [];
+    readonly tiposCompetencia = COMPETENCIAS_DIRECTAS;
+    competencias: FilaCompetencia[] = [];
+    /** El tipo de competencia que se va a añadir y sus opciones (las del catálogo del motor que aún no tiene). */
+    tipoCompetenciaNueva: ClaveCompetenciaDirecta = 'competencia_arma';
+    opcionesCompetencia: OpcionCatalogo[] = [];
     tiradas: FilaTirada[] = [];
     pg: PgSubida | null = null;
     motivo = '';
@@ -277,6 +324,8 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             salida.push('Reparte de nuevo los rangos de todos sus niveles');
         this.idiomas.filter((i) => i.quitado).forEach((i) => salida.push(`Quita el idioma ${i.nombre}`));
         this.conjuros.filter((c) => c.quitado).forEach((c) => salida.push(`Quita el conjuro ${c.nombre}`));
+        this.competencias.filter((c) => c.quitada || c.nueva)
+            .forEach((c) => salida.push(`${c.nueva ? 'Añade' : 'Quita'} la competencia con ${c.nombre}`));
         return salida;
     }
 
@@ -358,6 +407,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
                 };
             })
             .filter((d) => d.idDote > 0);
+        this.huecosEpicos = this.svc.huecosEpicosLibres().map((h) => ({ indiceNivel: h.indiceNivel, origen: h.origen, elegida: null }));
         const s: any = this.svc;
         const nombre = (lista: ReadonlyArray<{ Id?: number; Nombre?: string; }> | undefined, id: number) =>
             (lista ?? []).find((x) => toInt(x?.Id) === toInt(id))?.Nombre ?? `#${id}`;
@@ -369,6 +419,11 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             const clase = idClase ? ` (${nombre(s.catalogoClases, idClase).toLowerCase()})` : '';
             return { id: toInt(c.idConjuro), idClase, nombre: `${nombre(this.svc.CatalogoConjuros, toInt(c.idConjuro))}${clase}`, quitado: false };
         });
+        const directas = competenciasDirectasDeLaEntrada(entrada);
+        this.competencias = COMPETENCIAS_DIRECTAS.flatMap(({ clave }) => directas[clave].map((c) => ({
+            ...c, clave, nombre: nombre((this.pj as any)?.[clave], c.id), quitada: false, nueva: false,
+        })));
+        this.elegirTipoCompetencia(this.tipoCompetenciaNueva);
         this.tiradas = (entrada.niveles ?? []).flatMap((n, indice) => {
             const clase = this.svc.claseDelCatalogo(toInt(n.idClase));
             // Las de su clase, o las de una plantilla suya que actualiza los DG (el vampiro, d12), como en la subida.
@@ -643,7 +698,28 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             this.svc.omitirDotePendiente(pendiente.id);
             return;
         }
-        fila.sustituta = doteElegidaEnElHueco(this.svc, pendiente, seleccion);
+        fila.sustituta = { ...doteElegidaEnElHueco(this.svc, pendiente, seleccion), hueco: huecoDeLaFuente(pendiente.fuente) ?? null };
+        this.recalcular();
+    }
+
+    /** Elige la dote adicional épica de un hueco libre, con su lista y los prerrequisitos de su nivel. */
+    async elegirDoteEpica(hueco: HuecoEpicoLibre): Promise<void> {
+        if (hueco.elegida)
+            return;
+        const pendiente = this.svc.registrarDoteEpicaEnHuecoLibre(hueco.indiceNivel);
+        if (!pendiente)
+            return;
+        const sinHomebrew = modoHomebrewDeCampana(this.politica) === 'forbidden';
+        const candidatos = this.svc.obtenerCandidatosDotePendiente(pendiente.id)
+            .filter((c) => c.dote?.Oficial !== false || (!sinHomebrew && !this.superaLasFuentes('dote', c.dote, 0)));
+        const seleccion = await this.selectores.abrir<DoteSeleccionConfirmada>(SelectorDotesModalComponent, {
+            titulo: `Dote adicional épica (${hueco.origen})`, pendiente, candidatos, pendientesRestantes: 1,
+        }, ['confirmar'], ['omitir']);
+        if (!seleccion || !this.svc.aplicarDotePendiente(pendiente.id, seleccion)) {
+            this.svc.omitirDotePendiente(pendiente.id);
+            return;
+        }
+        hueco.elegida = { ...doteElegidaEnElHueco(this.svc, pendiente, seleccion), hueco: 'epica', origen: `${pendiente.origenFijo ?? hueco.origen}` };
         this.recalcular();
     }
 
@@ -781,11 +857,18 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             caracteristicas,
             puntosGolpe: this.pg?.total ?? null,
             dotesQuitadas: this.dotes.filter((d) => d.quitada).map(({ idDote, idExtra, origen }) => ({ idDote, idExtra, origen })),
-            dotesNuevas: this.dotes.filter((d) => d.quitada && d.sustituta)
-                .map((d) => ({ idDote: d.sustituta!.idDote, idExtra: d.sustituta!.idExtra, origen: d.origen, indiceNivel: d.indiceNivel })),
+            dotesNuevas: [
+                ...this.dotes.filter((d) => d.quitada && d.sustituta).map((d) => ({
+                    idDote: d.sustituta!.idDote, idExtra: d.sustituta!.idExtra, origen: d.origen, indiceNivel: d.indiceNivel, hueco: d.sustituta!.hueco,
+                })),
+                ...this.huecosEpicos.filter((h) => h.elegida).map((h) => ({
+                    idDote: h.elegida!.idDote, idExtra: h.elegida!.idExtra, origen: h.elegida!.origen, indiceNivel: h.indiceNivel, hueco: h.elegida!.hueco,
+                })),
+            ],
             dotesMantenidas: this.rotas.filter((r) => r.mantenida).map((r) => r.idDote),
             idiomasQuitados: this.idiomas.filter((i) => i.quitado).map((i) => i.id),
             conjurosQuitados: this.conjuros.filter((c) => c.quitado).map((c) => ({ idConjuro: c.id, idClase: c.idClase })),
+            competenciasDirectas: this.competenciasQueCambian(),
             personaje,
             tiradasPg,
             rangos: this.rangosRepartidos && this.cuerpoAntes
@@ -795,6 +878,73 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             motor: this.cuerpoAntes ? { antes: this.cuerpoAntes, despues: this.motor.cuerpoDelMotor(this.svc, this.entrada!) } : null,
             decisionesRecalculadas: this.decisionesRecalculadas(),
         };
+    }
+
+    // --- Las competencias directas -------------------------------------------------------------------------------------
+
+    /** Las que son de ese tipo y no se quitan (las nuevas incluidas). */
+    competenciasDe(clave: ClaveCompetenciaDirecta): FilaCompetencia[] {
+        return this.competencias.filter((c) => c.clave === clave && !c.quitada);
+    }
+
+    etiquetaCompetencia(clave: ClaveCompetenciaDirecta): string {
+        return COMPETENCIAS_DIRECTAS.find((t) => t.clave === clave)?.etiqueta ?? '';
+    }
+
+    elegirTipoCompetencia(clave: ClaveCompetenciaDirecta): void {
+        this.tipoCompetenciaNueva = clave;
+        this.actualizarOpcionesCompetencia();
+    }
+
+    /** Las cambia quien corrige lo del máster (ninguna regla las da al jugador: no salen de su clase, su raza ni sus dotes). */
+    anadirCompetencia(id: number): void {
+        if (!this.puedeLoDelMaster)
+            return;
+        const clave = this.tipoCompetenciaNueva;
+        const opcion = opcionesDeCatalogo(this.svc.catalogoDeCompetencias(clave)).find((o) => o.id === id);
+        if (!opcion)
+            return;
+        const ya = this.competencias.find((c) => c.clave === clave && c.id === id);
+        if (ya)
+            ya.quitada = false;
+        else
+            this.competencias.push({ clave, id, origen: ORIGEN_COMPETENCIA_CORREGIDA, nombre: opcion.nombre, quitada: false, nueva: true });
+        this.alCambiarCompetencias();
+    }
+
+    quitarCompetencia(fila: FilaCompetencia): void {
+        if (!this.puedeLoDelMaster)
+            return;
+        if (fila.nueva)
+            this.competencias = this.competencias.filter((c) => c !== fila);
+        else
+            fila.quitada = true;
+        this.alCambiarCompetencias();
+    }
+
+    /** El motor con las que quedan (las comparan los prerrequisitos `competencia_*`) y la cascada otra vez. */
+    private alCambiarCompetencias(): void {
+        COMPETENCIAS_DIRECTAS.forEach(({ clave }) => {
+            (this.svc.PersonajeCreacion as any)[clave] = this.competenciasDe(clave).map((c) => ({ Id: c.id, Nombre: c.nombre }));
+        });
+        this.actualizarOpcionesCompetencia();
+        this.recalcular();
+    }
+
+    private actualizarOpcionesCompetencia(): void {
+        const tiene = new Set(this.competenciasDe(this.tipoCompetenciaNueva).map((c) => c.id));
+        this.opcionesCompetencia = opcionesDeCatalogo(this.svc.catalogoDeCompetencias(this.tipoCompetenciaNueva)).filter((o) => !tiene.has(o.id));
+    }
+
+    /** Las que quedan de cada tipo que cambia (para `fichaDeLaCorreccion`); las de los demás tipos, como estaban. */
+    private competenciasQueCambian(): CambiosCorreccion['competenciasDirectas'] {
+        const salida: CambiosCorreccion['competenciasDirectas'] = {};
+        COMPETENCIAS_DIRECTAS.forEach(({ clave }) => {
+            const deEste = this.competencias.filter((c) => c.clave === clave);
+            if (deEste.some((c) => c.nueva || c.quitada))
+                salida[clave] = deEste.filter((c) => !c.quitada).map(({ id, origen }) => ({ id, origen }));
+        });
+        return salida;
     }
 
     async guardar(): Promise<void> {

@@ -1,5 +1,5 @@
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
-import { CambiosCorreccion, fichaDeLaCorreccion, sacarDoteDeLaFicha } from './correccion-ficha';
+import { CambiosCorreccion, competenciasDirectasDeLaEntrada, fichaDeLaCorreccion, sacarDoteDeLaFicha } from './correccion-ficha';
 
 /*
  * La ficha que manda la corrección (fase 6 de las sesiones): la `entrada` con lo corregido. Lo que sale del motor (las
@@ -83,6 +83,28 @@ describe('fichaDeLaCorreccion (la corrección de la ficha, fase 6)', () => {
         expect(ficha.niveles![1].elecciones).toEqual([{ tipo: 'dote', idElemento: 12, idExtra: 0, origen: 'Guerrero nivel 2' }]);
     });
 
+    it('la que entra en el hueco de la quitada ocupa su mismo hueco: el de su pendiente o, sin él, el de la quitada', () => {
+        const base = entrada();
+        base.niveles![1].elecciones = [{ tipo: 'dote', idElemento: 9, idExtra: 4, hueco: 'adicional' }];
+        const cambio = (hueco?: 'epica' | 'adicional') => fichaDeLaCorreccion(base, {
+            ...sinCambios(),
+            dotesQuitadas: [{ idDote: 9, idExtra: 4, origen: 'Guerrero nivel 2' }],
+            dotesNuevas: [{ idDote: 12, idExtra: 0, origen: 'Guerrero nivel 2', indiceNivel: 1, ...(hueco ? { hueco } : {}) }],
+        }).niveles![1].elecciones;
+        expect(cambio()).toEqual([{ tipo: 'dote', idElemento: 12, idExtra: 0, origen: 'Guerrero nivel 2', hueco: 'adicional' }]);
+        expect(cambio('adicional')).toEqual([{ tipo: 'dote', idElemento: 12, idExtra: 0, origen: 'Guerrero nivel 2', hueco: 'adicional' }]);
+    });
+
+    it('una dote épica en un hueco libre: en la ficha y en su nivel, con el hueco `epica`', () => {
+        const ficha = fichaDeLaCorreccion(entrada(), {
+            ...sinCambios(),
+            dotesNuevas: [{ idDote: 40, idExtra: 0, origen: 'Guerrero nivel 2', indiceNivel: 1, hueco: 'epica' }],
+        });
+        expect((ficha.colecciones as any).dotes).toContain({ idDote: 40, idExtra: 0, origen: 'Guerrero nivel 2' });
+        expect(ficha.niveles![1].elecciones).toEqual([
+            { tipo: 'dote', idElemento: 9, idExtra: 4 }, { tipo: 'dote', idElemento: 40, idExtra: 0, origen: 'Guerrero nivel 2', hueco: 'epica' }]);
+    });
+
     it('el alineamiento, la deidad, la edad, la altura, el peso y las tiradas de PG (no la del máximo)', () => {
         const base = entrada();
         base.niveles![0].pg = { tirada: null, maximo: true };
@@ -152,5 +174,19 @@ describe('fichaDeLaCorreccion (la corrección de la ficha, fase 6)', () => {
             dotesQuitadas: [{ idDote: 2, idExtra: 0, origen: 'Otro origen' }],
         });
         expect(ficha.colecciones?.dotes?.map((d) => d.idDote)).toEqual([9]);
+    });
+
+    it('las competencias directas: las de los tipos que cambian se sustituyen con su origen; las demás, como estaban', () => {
+        const e = entrada();
+        (e.colecciones as any).competencia_arma = [{ idArma: 8, origen: 'Máster' }, { idArma: 8 }, 12];
+        (e.colecciones as any).competencia_grupo_armadura = [{ idGrupoArmadura: 2 }];
+        expect(competenciasDirectasDeLaEntrada(e).competencia_arma).toEqual([{ id: 8, origen: 'Máster' }, { id: 12, origen: '' }]);
+        expect(competenciasDirectasDeLaEntrada(e).competencia_armadura).toEqual([]);
+        const ficha = fichaDeLaCorreccion(e, {
+            ...sinCambios(),
+            competenciasDirectas: { competencia_arma: [{ id: 12, origen: '' }, { id: 30, origen: 'Corrección de la ficha' }] },
+        });
+        expect(ficha.colecciones?.competencia_arma).toEqual([{ idArma: 12 }, { idArma: 30, origen: 'Corrección de la ficha' }]);
+        expect(ficha.colecciones?.competencia_grupo_armadura).toEqual([{ idGrupoArmadura: 2 }]);
     });
 });

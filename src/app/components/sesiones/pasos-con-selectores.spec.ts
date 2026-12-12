@@ -60,10 +60,14 @@ describe('pasos-con-selectores (la subida y la adquisición de una plantilla)', 
         }
         const elegible = { evaluacion: { estado: 'eligible' }, repeticionValida: true, restringidaPorTipo: false };
 
-        it('omite sola la que no tiene candidata elegible y aplica la elegida', async () => {
-            const svc = motor([{ id: 1 }, { id: 2 }], { 1: [{ ...elegible, repeticionValida: false }], 2: [elegible] });
+        it('omite sola la que no tiene candidata elegible (y lo dice) y aplica la elegida', async () => {
+            const svc = motor([{ id: 1, fuente: 'epica', origen: 'Guerrero nivel 22' } as any, { id: 2 }], { 1: [{ ...elegible, repeticionValida: false }], 2: [elegible] });
             const hueco = { abrir: jasmine.createSpy('abrir').and.resolveTo({ idDote: 7, idExtra: 0 }) } as unknown as HuecoDeSelectores;
+            const aviso = spyOn(Swal, 'fire').and.resolveTo({} as any);
             expect(await resolverDotesPendientes(svc, hueco)).toBeTrue();
+            expect(aviso).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+                text: 'No cumple ninguna dote de la lista épica para Guerrero nivel 22: el hueco queda libre y se elige en «Corregir la ficha» cuando cumpla alguna.',
+            }));
             expect(svc.omitirDotePendiente).toHaveBeenCalledOnceWith(1);
             expect(svc.aplicarDotePendiente).toHaveBeenCalledOnceWith(2, { idDote: 7, idExtra: 0 } as any);
             expect((hueco.abrir as jasmine.Spy).calls.argsFor(0)[0]).toBe(SelectorDotesModalComponent);

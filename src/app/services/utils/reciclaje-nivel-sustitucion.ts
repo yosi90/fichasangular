@@ -10,7 +10,7 @@ import { esLaHabilidad, idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra }
 import { nivelDelOrden, origenDeNivelDeClase, ponerNivelDeSustitucion } from './niveles-creacion';
 import {
     NivelDeSustitucion, RefHabilidadDeSustitucion, conjurosConocidosDelNivel, detalleConSustituciones, habilidadesDelJuego,
-    nivelDeSustitucion, nombreDeOpcionDeSustitucion, opcionesDeSustitucion, ordinalDeNivel, puntosHabilidadDelNivel, quitasSinAplicar,
+    nivelDeSustitucion, nombreDeOpcionDeSustitucion, opcionesDeSustitucion, ordinalDeNivel, puntosHabilidadDelNivel,
     sustitucionesDeLaClase,
 } from './niveles-sustitucion';
 import { extraComparable, mismoExtra, normalizarTexto, toInt, toNumber } from './normalizacion';
@@ -30,6 +30,12 @@ import { motivoDeLosEnemigosDelNivel } from './enemigos-predilectos';
  * traspaso de hasta 4 rangos a una que añade), los conocidos y las competencias. Lo que dejaría de cumplir lo que tiene
  * bloquea; nada sale de un nombre ni de un id fijo.
  */
+
+/**
+ * Las quitas que el reciclaje de un nivel no rehace (los conjuros que ya están en el libro, la especialización y los
+ * dominios con su poder se eligieron después): al tomar el nivel sí se aplican (`nuevo-personaje.service.ts`).
+ */
+const QUITAS_QUE_NO_SE_RECICLAN = ['libro_por_nivel', 'escuela', 'dominios'];
 
 /** Los dados de golpe, en su orden (un paso es uno de ellos: MJ II, pág. 197). */
 const ESCALERA_DE_DADOS = [4, 6, 8, 10, 12];
@@ -235,9 +241,8 @@ function opcionDeJuego(motor: NuevoPersonajeService, juego: NivelDeSustitucion, 
     const entonces = faltabaAlTomarlo(motor, juego, nivelClase, original);
     if (entonces)
         return { ...base, motivo: entonces, avisos: requisitos.avisos };
-    const sinAplicar = quitasSinAplicar(juego);
-    if (sinAplicar.length > 0)
-        return { ...base, motivo: 'Quita algo que la web aún no aplica (el libro de conjuros, la escuela o los dominios): no se recicla en la web.', avisos: requisitos.avisos };
+    if (juego.nivel.Quita.some((q) => QUITAS_QUE_NO_SE_RECICLAN.includes(q.Tipo)))
+        return { ...base, motivo: 'Quita conjuros del libro, la escuela o los dominios, que el reciclaje de un nivel no rehace: cámbialo en «Corregir la ficha».', avisos: requisitos.avisos };
     return { ...base, motivo: null, avisos: requisitos.avisos };
 }
 

@@ -1,6 +1,6 @@
 import {
     Clase, ClaseConjuroRef, ClaseDoteNivel, ClaseEspecialNivel, ClaseNivelDetalle, SustitucionDetalle, SustitucionEspecialNivel,
-    SustitucionNivel, SustitucionQuita,
+    SustitucionNivel, SustitucionQuita, SustitucionRef,
 } from 'src/app/interfaces/clase';
 import { SustitucionMoldeado } from 'src/app/interfaces/incarnum';
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
@@ -36,8 +36,8 @@ export interface NivelDeSustitucion {
     nivel: SustitucionNivel;
 }
 
-/** Una opción del selector del nivel: el nivel del juego, lo que dicen sus requisitos y las quitas que la web no aplica. */
-export type OpcionDeSustitucion = NivelDeSustitucion & EvaluacionRequisitosSustitucion & { sinAplicar: string[]; };
+/** Una opción del selector del nivel: el nivel del juego y lo que dicen sus requisitos. */
+export type OpcionDeSustitucion = NivelDeSustitucion & EvaluacionRequisitosSustitucion;
 
 /** El origen de las habilidades de clase de un juego (`habilidadesDeClasePorOrigen` del motor). */
 export function origenDeSustitucion(juego: SustitucionDetalle): string {
@@ -288,8 +288,8 @@ export function detalleConSustituciones(clase: Clase, nivelClase: number, tomado
                             detalle.Conjuros_conocidos_nivel_a_nivel = restarConjuros(detalle.Conjuros_conocidos_nivel_a_nivel, quita.Nivel_conjuro, cantidad);
                     }
                     break;
-                // Las competencias, el libro, la escuela y los dominios no son de la fila: `competenciasQueQuita` y
-                // `quitasDeOtroTipo`.
+                // Las competencias, el libro, la escuela y los dominios no son de la fila: `competenciasQueQuita`,
+                // `conjurosDelLibroQueQuita`, `quitaLaEscuela` y `dominiosDeLaSustitucion`.
             }
         });
         if (tomado.Nivel === nivel) {
@@ -442,11 +442,31 @@ export function conjurosConocidosDelNivel(sustitucion: NivelDeSustitucion | null
 }
 
 /**
- * Las quitas de un nivel que el motor de la web aún no aplica (el libro de conjuros, la escuela, los dominios): para
- * avisarlo al elegirlo. Ningún juego de la primera tanda las tiene.
+ * Los conjuros gratis del libro que no gana en ese nivel (`libro_por_nivel`: el ilusionista gnomo de 5.º y 10.º, el mago
+ * planario de 10.º): la suma de sus `Cantidad`. Se restan de los que añade al libro al tomar el nivel (`Libro.Por_nivel`).
  */
-export function quitasSinAplicar(sustitucion: NivelDeSustitucion | null): SustitucionQuita[] {
-    return (sustitucion?.nivel.Quita ?? []).filter((q) => ['libro_por_nivel', 'escuela', 'dominios'].includes(q.Tipo));
+export function conjurosDelLibroQueQuita(sustitucion: NivelDeSustitucion | null): number {
+    return (sustitucion?.nivel.Quita ?? []).filter((q) => q.Tipo === 'libro_por_nivel')
+        .reduce((total, q) => total + Math.max(0, toInt(q.Cantidad ?? 0)), 0);
+}
+
+/**
+ * Si sus niveles de sustitución hasta `nivelClase` le quitan la especialización en una escuela (`escuela`: el mago elfo y
+ * el replicante de 1.er nivel). Con `desde`, para el resto de su carrera; con `nivel`, solo si es ese nivel.
+ */
+export function quitaLaEscuela(clase: Clase | null | undefined, tomados: readonly NivelSustitucionTomado[], nivelClase: number): boolean {
+    return tomadosConDatos(clase, tomados).some(({ nivel }) => nivel.Quita.some((q) => q.Tipo === 'escuela'
+        && (q.Alcance === 'desde' ? nivel.Nivel <= toInt(nivelClase) : nivel.Nivel === toInt(nivelClase))));
+}
+
+/**
+ * Si el nivel le quita los dominios de la clase (`dominios`: el clérigo planario de 7.º) y, si es así, entre cuáles elige
+ * el que los sustituye (`Dominios`; vacía, sin ninguno). `null` si no los quita.
+ */
+export function dominiosDeLaSustitucion(sustitucion: NivelDeSustitucion | null): SustitucionRef[] | null {
+    if (!(sustitucion?.nivel.Quita ?? []).some((q) => q.Tipo === 'dominios'))
+        return null;
+    return (sustitucion?.nivel.Dominios ?? []).filter((d) => toInt(d?.Id) > 0);
 }
 
 // --- Los requisitos -----------------------------------------------------------------------------------------------------
@@ -624,8 +644,8 @@ export interface OpcionDelSelectorDeNivel {
     motivo?: string;
 }
 
-/** Las quitas que la web no aplica todavía, por su tipo, para el aviso. */
-const NOMBRE_QUITA_SIN_APLICAR: Record<string, string> = {
+/** El nombre de las quitas sin elemento ni cifra de la tabla, para el resumen del nivel. */
+const NOMBRE_DE_QUITA: Record<string, string> = {
     libro_por_nivel: 'los conjuros gratis del libro',
     escuela: 'la especialización',
     dominios: 'los dominios',
@@ -640,11 +660,9 @@ export function opcionesDelSelectorDeNivel(clase: Clase, nivelClase: number, opc
     return [
         { clave: CLAVE_NIVEL_ESTANDAR, tipo: 'especial', etiqueta: 'Estándar', nombre: `${clase.Nombre} ${toInt(nivelClase)} (nivel estándar)`, extra: '' },
         ...opciones.map((opcion) => {
-            const sinAplicar = opcion.sinAplicar.map((t) => NOMBRE_QUITA_SIN_APLICAR[t] ?? t);
             const extra = [
                 resumenDelNivelDeSustitucion(opcion),
                 ...opcion.avisos,
-                sinAplicar.length > 0 ? `La web aún no quita ${unirLista(sinAplicar, 'y')}: corrígelo en la ficha si hace falta.` : '',
             ].filter((t) => t.length > 0).join(' ');
             return {
                 clave: `sustitucion:${opcion.nivel.Id}`, tipo: 'especial' as const, etiqueta: 'Sustitución',
@@ -728,7 +746,7 @@ function textoDeQuita(q: SustitucionQuita): string {
     const nombre = `${q.Elemento?.Nombre ?? ''}`.trim()
         || (q.Tipo === 'conjuros_diarios' ? `${Math.max(1, toInt(q.Cantidad ?? 1))} conjuro${Math.max(1, toInt(q.Cantidad ?? 1)) > 1 ? 's' : ''} al día de nivel ${toInt(q.Nivel_conjuro)}`
             : q.Tipo === 'conjuros_conocidos' ? `${Math.max(1, toInt(q.Cantidad ?? 1))} conjuro${Math.max(1, toInt(q.Cantidad ?? 1)) > 1 ? 's' : ''} conocido${Math.max(1, toInt(q.Cantidad ?? 1)) > 1 ? 's' : ''}${q.Nivel_conjuro !== null ? ` de nivel ${toInt(q.Nivel_conjuro)}` : ''}`
-                : NOMBRE_QUITA_SIN_APLICAR[q.Tipo] ?? q.Tipo);
+                : NOMBRE_DE_QUITA[q.Tipo] ?? q.Tipo);
     const conExtra = `${nombre}${`${q.Extra ?? ''}`.trim() ? ` (${q.Extra})` : ''}`;
     switch (q.Alcance) {
         case 'desde': return `${conExtra}, desde este nivel${`${q.Sustituto?.Nombre ?? ''}`.trim() ? ` (pasa a ${q.Sustituto!.Nombre})` : ''}`;

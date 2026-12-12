@@ -176,6 +176,43 @@ describe('intercambio-ex-clase (reglas épicas, tanda 8f)', () => {
         expect(r.ataqueBase.despues.startsWith('+20')).toBeTrue();
     });
 
+    it('la dote adicional de una aptitud que da una dote (el ronin a 5.º y 9.º): se elige y entra con su hueco', () => {
+        const DOTE_ADICIONAL = 5;
+        const ronin: any = {
+            ...guardia, Segun_ex_clase: [],
+            Desglose_niveles: tabla('Ronin', 10).map((fila: any) => fila.Nivel === 5
+                ? { ...fila, Especiales: [{ Especial: { Id: DOTE_ADICIONAL, Nombre: 'Dote adicional', Otorga_dote: true }, Id_extra: 0, Extra: '', Opcional: 0 }] }
+                : fila),
+        };
+        const datos = { entrada: paladinCaido(12), clase: ronin, claseEx: paladin, cuantos: 10, exClases: [{ id: PALADIN, nivel: 12 }] };
+        const sin = fichaConElCambio(datos);
+        expect(sin.dotesPorElegir).toEqual([{
+            clave: `6:adicional:${DOTE_ADICIONAL}:0`, indiceNivel: 6, nivel: { idClase: GUARDIA, nivelClase: 5 }, fuente: 'adicional',
+            origen: 'Guardia negro nivel 5', tipoPermitido: null,
+        }]);
+        expect(sin.avisos).toContain('Falta elegir la dote adicional de guardia negro nivel 5.');
+        expect((sin.ficha.colecciones as any).especiales.map((e: any) => e.idEspecial)).toContain(DOTE_ADICIONAL);
+
+        const con = fichaConElCambio({ ...datos, dotesElegidas: { [sin.dotesPorElegir[0].clave]: { idDote: 321, idExtra: 0, origen: 'Dote adicional: Guardia negro nivel 5' } } });
+        expect(con.avisos.some((a) => a.startsWith('Falta elegir'))).toBeFalse();
+        expect((con.ficha.colecciones as any).dotes).toContain({ idDote: 321, idExtra: 0, origen: 'Dote adicional: Guardia negro nivel 5' });
+        expect(con.ficha.niveles![6].elecciones).toContain(
+            { tipo: 'dote', idElemento: 321, idExtra: 0, origen: 'Dote adicional: Guardia negro nivel 5', hueco: 'adicional' });
+        expect(con.anadido.dotes).toContain(321);
+    });
+
+    it('la dote adicional épica de los niveles épicos que entran: se ofrece en su nivel; sin elegir, queda libre', () => {
+        const epico: any = { ...guardia, Dotes_adicionales_epicas: { Dotes: [{ Id: 90, Nombre: 'Fortaleza épica' }], Tipos: [] } };
+        // Paladín 24 con los niveles 21 a 24 épicos: cambia 14, y el guardia negro 13 (el 23.º nivel) da la dote épica.
+        const datos = { entrada: paladinCaido(24, 21), clase: epico, claseEx: paladin, cuantos: 14, exClases: [{ id: PALADIN, nivel: 24 }] };
+        const sin = fichaConElCambio(datos);
+        expect(sin.dotesPorElegir.map((p) => [p.clave, p.nivel.nivelClase, p.fuente])).toEqual([['22:epica', 13, 'epica']]);
+        expect(sin.avisos).toContain('Una dote adicional épica sin elegir queda libre: se puede elegir después en «Corregir la ficha».');
+        const con = fichaConElCambio({ ...datos, dotesElegidas: { '22:epica': { idDote: 90, idExtra: 0, origen: 'Dote adicional épica: Guardia negro nivel 13' } } });
+        expect(con.ficha.niveles![22].elecciones).toContain(jasmine.objectContaining({ tipo: 'dote', idElemento: 90, hueco: 'epica' }));
+        expect(con.avisos.some((a) => a.includes('épica'))).toBeFalse();
+    });
+
     it('sin el orden de sus niveles no se puede', () => {
         const entrada = paladinCaido(12);
         (entrada.niveles![0] as any).ordenConocido = false;

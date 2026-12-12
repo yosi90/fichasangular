@@ -188,7 +188,9 @@ export function huecosDeMascota(motor: NuevoPersonajeService, entrada: Personaje
 
 /**
  * El nivel efectivo de la mascota cuando eligió cada dote que tiene y abre una fila del catálogo (Compañero elevado,
- * Familiar mejorado): con las clases de su registro hasta el nivel en que la eligió; sin registro, `ahora`.
+ * Familiar mejorado): con las clases de su registro hasta el nivel en que la eligió y lo que le sumaban las dotes apuntadas
+ * hasta entonces (*Vínculo natural*, con el tope de su nivel de personaje de entonces: `dotesDelAmoAlNivel`); sin registro,
+ * `ahora`.
  */
 function nivelesPorDote(motor: NuevoPersonajeService, tipo: TipoDeMascota, catalogo: readonly CriaturaDeMascota[], ahora: number): Record<number, number> {
     const tiene = motor.idsDotesDelPersonaje();
@@ -207,7 +209,9 @@ function nivelesPorDote(motor: NuevoPersonajeService, tipo: TipoDeMascota, catal
         const entonces = {
             ...pj, desgloseClases: clases.map((c) => ({ Id: toInt(c.Id), Nombre: `${c.Nombre}`, Nivel: niveles.get(toInt(c.Id)) ?? 0 })),
         } as Personaje;
-        salida[idDote] = (tipo === 'companero' ? resolverEstadoCuposCompanero(entonces, clases) : resolverEstadoCuposFamiliar(entonces, clases)).nivelEfectivo;
+        const delAmo = motor.dotesDelAmoAlNivel(indice);
+        salida[idDote] = (tipo === 'companero' ? resolverEstadoCuposCompanero(entonces, clases, delAmo)
+            : resolverEstadoCuposFamiliar(entonces, clases, delAmo)).nivelEfectivo;
     });
     return salida;
 }

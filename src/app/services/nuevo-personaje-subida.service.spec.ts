@@ -3,7 +3,7 @@ import { conElPasoDeConjurosDeDotes } from '../components/sesiones/pasos-con-sel
 import { MOTIVO_DOTE_EPICA } from './utils/dote-elegibilidad';
 import { MOTIVO_SOLO_EPICA } from './utils/progresion-epica';
 import { PersonajeService } from './personaje.service';
-import { normalizeClase } from './clase.service';
+import { normalizeClase, normalizeSustitucion } from './clase.service';
 import { Clase } from '../interfaces/clase';
 import { Conjuro } from '../interfaces/conjuro';
 import { Personaje } from '../interfaces/personaje';
@@ -103,6 +103,27 @@ function clase(raw: Record<string, any>): Clase {
 
 function nivel(n: number, extra: Record<string, any> = {}): Record<string, any> {
     return { Nivel: n, Ataque_base: `+${n}`, Salvaciones: { Fortaleza: '+2', Reflejos: '+0', Voluntad: '+0' }, ...extra };
+}
+
+/** Un juego de niveles de sustitución de la clase, como lo da la API, con esos niveles (`Quita`, `Dominios`…). */
+function conSustituciones(c: Clase, niveles: Record<string, any>[]): Clase {
+    return {
+        ...c,
+        Sustituciones: [normalizeSustitucion({
+            Id: 900 + toInt(c.Id), Nombre: `Juego de ${c.Nombre}`, Nombre_original: null, Traducido: true, Familia: 'racial', Titulo: '',
+            Clase: { Id: c.Id, Nombre: c.Nombre }, Tipo_dado: null, Puntos_habilidad: null, Retroactivo: false, Descripcion: '',
+            Manual: { Id: 1, Nombre: 'Manual', Pagina: 1 }, Oficial: true, Prerrequisitos: [], Habilidades: [],
+            Niveles: niveles.map((n) => ({
+                Ajustes: { Ataque_base: 0, Fortaleza: 0, Reflejos: 0, Voluntad: 0 }, Descripcion: '', Especiales: [], Dotes: [], Quita: [],
+                Conjuros: [], Dominios: [], ...n,
+            })),
+        })],
+    };
+}
+
+/** Una quita de un nivel de sustitución sin elemento (`libro_por_nivel`, `escuela`, `dominios`). */
+function quitaDeSustitucion(tipo: string, alcance = 'nivel', cantidad: number | null = null): Record<string, any> {
+    return { Tipo: tipo, Elemento: null, Id_extra: null, Extra: null, Nivel_conjuro: null, Cantidad: cantidad, Alcance: alcance, Aplaza_a_nivel: null, Sustituto: null };
 }
 
 function conjuro(id: number, nombre: string, idClase: number, nombreClase: string, nivelConjuro: number): Conjuro {
@@ -505,6 +526,25 @@ describe('Subida de nivel con el motor de la creación (personajes de referencia
         expect(corregir.registrarDoteEnLugarDe({ idDote: 51, idExtra: 0, origen: 'API' }, null).tipoPermitido).toBeNull();
     });
 
+    it('una aptitud que el ronin recupera de su ex clase cuenta para los prerrequisitos de lo que elige al subir (H2 de la 8f)', () => {
+        // La ficha de la API ya la da sin `Perdida_por` (`Recupera_ex_clase`, El combatiente completo, págs. 86-87).
+        const CASTIGO_KIAI = 1954;
+        const pideElKiai = { ...dote(80, 'Dote del kiai'), Prerrequisitos: { clase_especial: [{ Id_especial: CASTIGO_KIAI, Opcional: 0 }] } };
+        const svc = crear(HUMANO, {});
+        aplicarNivel(svc, GUERRERO);
+        const guardado = guardar(svc);
+        const candidatoConLaAptitud = (tiene: boolean) => {
+            const personaje = JSON.parse(JSON.stringify(guardado.personaje));
+            if (tiene)
+                personaje.Claseas.push({ Id: CASTIGO_KIAI, Id_extra: 0, Nombre: 'Castigo kiai', Extra: '' });
+            const motor = subir({ ...guardado, personaje }, HUMANO, CLASES, [...DOTES, pideElKiai]);
+            const hueco = motor.registrarDoteEnLugarDe({ idDote: 50, idExtra: 0, origen: 'API' }, null);
+            return motor.obtenerCandidatosDotePendiente(hueco.id).find((c) => c.dote.Id === 80)?.evaluacion.estado;
+        };
+        expect(candidatoConLaAptitud(true)).toBe('eligible');
+        expect(candidatoConLaAptitud(false)).not.toBe('eligible');
+    });
+
     it('la corrección reparte otra vez los rangos de todos los niveles con la Inteligencia corregida (x4 en el primero)', () => {
         const svc = crear(HUMANO, { Inteligencia: 10 });
         [1, 2].forEach(() => aplicarNivel(svc, GUERRERO));
@@ -540,6 +580,28 @@ describe('Subida de nivel con el motor de la creación (personajes de referencia
         expect(corregir.PersonajeCreacion.Sabiduria).toBe(sabiduria + 1);
         corregir.corregirEdad(50);
         expect(corregir.PersonajeCreacion.Fuerza).toBe(fuerza);
+    });
+
+    it('desde que aplica el nivel nuevo, los totales de la subida son los del motor (con el nivel), con el equipo de la ficha', () => {
+        const creacion = crear(HUMANO, { Fuerza: 14 });
+        aplicarNivel(creacion, GUERRERO);
+        const guardado = guardar(creacion);
+        // Los de la API al leer la ficha: los del 1.er nivel, con una capa de resistencia +1 en la Fortaleza.
+        const deLaApi = JSON.parse(JSON.stringify(totalesPersonaje(guardado.personaje)));
+        const capa = { tipo: 'equipo', origen: 'Capa de resistencia +1', valor: 1, bonificador: 'Resistencia' };
+        deLaApi.salvaciones.fortaleza = { total: deLaApi.salvaciones.fortaleza.total + 1, desglose: [...deLaApi.salvaciones.fortaleza.desglose, capa] };
+        guardado.personaje.Totales = deLaApi;
+        const motor = subir(guardado, HUMANO);
+        // Antes del nivel nuevo, los de la API.
+        expect(motor.PersonajeCreacion.Totales).toEqual(deLaApi);
+        aplicarNivel(motor, GUERRERO);
+        const totales = motor.PersonajeCreacion.Totales!;
+        // El 2.º de guerrero sube el ataque base: la presa, uno más.
+        expect(totales.presa!.total).toBe(deLaApi.presa.total + 1);
+        expect(motor.PersonajeCreacion.Presa).toBe(totales.presa!.total);
+        expect(totales.salvaciones.fortaleza.total).toBe(deLaApi.salvaciones.fortaleza.total);
+        expect(totales.salvaciones.fortaleza.desglose).toContain(jasmine.objectContaining(capa));
+        expect(totales.iniciativa).toEqual(deLaApi.iniciativa);
     });
 });
 
@@ -1933,6 +1995,30 @@ describe('El reciclaje de un dominio y de la escuela del mago (R3, segunda tanda
             expect(motor.PersonajeCreacion.Dominios.map((d) => d.Nombre)).toEqual(['Agua', 'Guerra']);
             expect(motor.PersonajeCreacion.DotesContextuales.some((d) => toInt(d.Dote?.Id) === 60)).toBeTrue();
         });
+
+        it('el clérigo planario (un nivel de sustitución que quita los dominios): deja Agua y Guerra con su poder y gana el planario de su alineamiento', () => {
+            const CELESTIA = dominio(7, 'Celestia', { Alineamientos: [{ Id: 1, Nombre: 'Legal bueno' }] });
+            const BAATOR = dominio(8, 'Baator', { Alineamientos: [{ Id: 3, Nombre: 'Legal maligno' }] });
+            const PLANARIO = conSustituciones(CLERIGO, [{
+                Id: 902, Nivel: 2, Quita: [quitaDeSustitucion('dominios')], Dominios: [{ Id: 7, Nombre: 'Celestia' }, { Id: 8, Nombre: 'Baator' }],
+            }]);
+            const { motor } = clerigo(1, [1, 3]);
+            motor.setCatalogoClases([...CLASES, PLANARIO]);
+            motor.setCatalogoDominios([...DOMINIOS, CELESTIA, BAATOR] as any);
+            expect(motor.elegirSustitucionSiguienteNivel(PLANARIO, 902)).toBeTrue();
+            // Solo el de su alineamiento (legal bueno), sin mirar su deidad: se pone solo.
+            expect(motor.obtenerDominiosPendientesSiguienteNivelClase(PLANARIO)).toEqual({ cantidad: 1, opciones: [{ id: 7, nombre: 'Celestia', oficial: true }] });
+            aplicarNivel(motor, PLANARIO);
+            const pj = motor.PersonajeCreacion;
+            expect(pj.Dominios.map((d) => d.Nombre)).toEqual(['Celestia']);
+            expect(pj.DotesContextuales.some((d) => toInt(d.Dote?.Id) === 60)).withContext('la dote de Guerra').toBeFalse();
+            expect(!!pj.Habilidades.find((h) => toInt(h.Id) === 4)?.Clasea).withContext('Nadar, de Agua').toBeFalse();
+            // Los de 1.er nivel se quedan en su registro (los eligió entonces); el nuevo, en el 2.º.
+            const dominiosDelNivel = (i: number) => motor.getOrdenNiveles()[i].elecciones.filter((e) => e.tipo === 'dominio').map((e) => toInt(e.idElemento));
+            expect([dominiosDelNivel(0), dominiosDelNivel(1)]).toEqual([[1, 3], [7]]);
+            // El nivel ya no avisa de nada sin aplicar.
+            expect(motor.opcionesDeSustitucionSiguienteNivel(PLANARIO)).toEqual([]);
+        });
     });
 
     describe('la escuela del mago: la especialización y las prohibidas, como un solo rasgo (MJ, pág. 48)', () => {
@@ -2035,6 +2121,36 @@ describe('El reciclaje de un dominio y de la escuela del mago (R3, segunda tanda
             expect(filasDelReciclaje(encantador!)[0]).toEqual(jasmine.objectContaining({ antes: 'Generalista', ahora: 'Encantamiento (prohibidas: evocación e ilusión)' }));
             expect(aplicarReciclajeAlMotor(sinEscuela.motor, encantador!)).toBeTrue();
             expect(sinEscuela.motor.PersonajeCreacion.Escuela_especialista.Nombre).toBe('Encantamiento');
+        });
+
+        it('un nivel de sustitución de 1.º que quita la escuela (el mago elfo): no se especializa, ni al crear ni en el reciclaje', () => {
+            const ELFO = conSustituciones(MAGO, [{ Id: 991, Nivel: 1, Quita: [quitaDeSustitucion('escuela', 'desde')] }]);
+            const svc = crear(HUMANO, { Inteligencia: 15 });
+            svc.setCatalogoClases([GUERRERO, PALADIN, ELFO, HECHICERO]);
+            svc.PersonajeCreacion.Escuela_especialista = { Nombre: 'Ilusión', Calificativo: 'Ilusionista' } as any;
+            expect(svc.elegirSustitucionSiguienteNivel(ELFO, 991)).toBeTrue();
+            aplicarNivel(svc, ELFO, 'Inteligencia');
+            expect(svc.getEspecialidadMagicaPendiente(ELFO, 1)).toBeNull();
+            expect(svc.PersonajeCreacion.Escuela_especialista?.Nombre).toBe('Cualquiera');
+            expect(svc.PersonajeCreacion.Escuelas_prohibidas).toEqual([]);
+            expect(huecoDeEscuela(svc, ESCUELAS)).toBeNull();
+            // Sin el nivel de sustitución, sí.
+            expect(crear(HUMANO, { Inteligencia: 15 }).getEspecialidadMagicaPendiente(MAGO, 1)).not.toBeNull();
+        });
+
+        it('el nivel de sustitución que quita los conjuros gratis del libro (el ilusionista gnomo): ese nivel añade dos menos', () => {
+            const GNOMO = conSustituciones(MAGO, [{ Id: 992, Nivel: 2, Quita: [quitaDeSustitucion('libro_por_nivel', 'nivel', 2)] }]);
+            const cupo = (idNivelSustitucion: number | null) => {
+                const svc = crear(HUMANO, { Inteligencia: 15 });
+                svc.setCatalogoClases([GUERRERO, PALADIN, GNOMO, HECHICERO]);
+                aplicarNivel(svc, GNOMO, 'Inteligencia');
+                expect(svc.elegirSustitucionSiguienteNivel(GNOMO, idNivelSustitucion)).toBeTrue();
+                expect(svc.aplicarSiguienteNivelClase(GNOMO).aplicado).toBeTrue();
+                const sesion = svc.getConjurosSesionActual();
+                return sesion.activa ? toInt(sesion.entradas[0]?.cupoPendiente.total) : 0;
+            };
+            expect(cupo(null)).toBe(LIBRO.Por_nivel);
+            expect(cupo(992)).toBe(0);
         });
 
         it('el adivinador prohíbe una sola escuela, y la adivinación no se puede prohibir', () => {
@@ -2235,6 +2351,16 @@ describe('El reciclaje de la mascota (R3, tercera tanda; Manual del jugador II, 
             const conDosFilas = CATALOGO.map((c) => c === lobo ? { ...c, Niveles_clase: [deNivel4, ...c.Niveles_clase] } : c);
             const [hueco] = huecosDeMascota(subida, guardado.entrada, { companeros: conDosFilas, familiares: null });
             expect(hueco.nivelEleccion).toBe(1);
+        });
+
+        it('lo que miraban sus dotes al elegir la del compañero: las apuntadas hasta ese nivel y su nivel de personaje de entonces (Vínculo natural)', () => {
+            const { subida } = druidaConLobo(true);
+            const enSuTercero = subida.dotesDelAmoAlNivel(2);
+            expect((enSuTercero.dotes ?? []).map((d) => toInt((d as any).Id))).toContain(COMPANERO_ELEVADO);
+            expect(enSuTercero.nivelPersonaje).toBe(3);
+            const enSuSegundo = subida.dotesDelAmoAlNivel(1);
+            expect((enSuSegundo.dotes ?? []).map((d) => toInt((d as any).Id))).not.toContain(COMPANERO_ELEVADO);
+            expect(enSuSegundo.nivelPersonaje).toBe(2);
         });
 
         it('con Compañero elevado (tomado con nivel efectivo 3) ve también el lobo celestial, que es de nivel 2 con esa dote', () => {
@@ -2853,6 +2979,28 @@ describe('La progresión épica de las clases en el motor (reglas épicas, tanda
         expect((svc as any).crearCandidatoDote(GENERAL, pendiente).evaluacion.razones).toEqual(['No está en la lista de dotes adicionales épicas de Campeón']);
         expect((['nivel', 'adicional', 'epica', 'raza', 'raza_dg', 'companero'] as const).map(huecoDeLaFuente))
             .toEqual(['nivel', 'adicional', 'epica', 'raza', 'raza', undefined]);
+    });
+
+    it('el hueco épico que se quedó sin elegir sale libre en su nivel y se rellena después, con su lista y su hueco', () => {
+        const svc = motor(SEMIDIOS);
+        for (let n = 1; n <= 4; n++) {
+            expect(svc.aplicarSiguienteNivelClase(CAMPEON).aplicado).toBeTrue();
+            const [pendiente] = svc.registrarDoteAdicionalEpica(`Campeón nivel ${n}`);
+            if (pendiente)
+                svc.omitirDotePendiente(pendiente.id);
+        }
+        // Un nivel sin nada apuntado no se sabe: con algo en su registro, el 4.º está libre.
+        expect(svc.huecosEpicosLibres()).toEqual([]);
+        const orden = svc.PersonajeCreacion.Orden_niveles!;
+        orden[3].elecciones = [{ tipo: 'rangos', idElemento: 2, valor: 1 } as any];
+        expect(svc.huecosEpicosLibres()).toEqual([{ indiceNivel: 3, idClase: 31, nivelClase: 4, origen: 'Campeón nivel 4' }]);
+        const pendiente = svc.registrarDoteEpicaEnHuecoLibre(3)!;
+        expect([pendiente.fuente, pendiente.nivel, pendiente.alNivel]).toEqual(['epica', { idClase: 31, nivelClase: 4 }, 3]);
+        expect((svc as any).crearCandidatoDote(GENERAL, pendiente).evaluacion.razones).toEqual(['No está en la lista de dotes adicionales épicas de Campeón']);
+        expect(svc.aplicarDotePendiente(pendiente.id, { idDote: 90, idExtra: 0, extra: '' })).toBeTrue();
+        expect(orden[3].elecciones?.find((e) => e.tipo === 'dote')).toEqual(jasmine.objectContaining({ idElemento: 90, hueco: 'epica', origen: pendiente.origenFijo }));
+        expect(svc.huecosEpicosLibres()).toEqual([]);
+        expect(svc.registrarDoteEpicaEnHuecoLibre(3)).toBeNull();
     });
 });
 

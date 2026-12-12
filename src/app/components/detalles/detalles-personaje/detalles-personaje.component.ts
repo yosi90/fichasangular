@@ -1074,7 +1074,11 @@ ${envejecimiento}` : edades;
     }
 
     getSubtiposVisibles(): SubtipoRef[] {
-        return (this.pj?.Subtipos ?? []).filter((s) => this.esVisible(s?.Nombre));
+        // En el borrador de la creación, con los que da su reserva de esencia (`Subtipos_por_reserva`, el subtipo incarnum).
+        const tiene = this.pj?.Subtipos ?? [];
+        const ids = new Set(tiene.map((s) => Number(s?.Id)));
+        return [...tiene, ...(this.pj?.Subtipos_por_reserva ?? []).filter((s) => !ids.has(Number(s?.Id)))]
+            .filter((s) => this.esVisible(s?.Nombre));
     }
 
     getPlantillasVisibles() {

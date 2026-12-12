@@ -443,6 +443,7 @@ function normalizeNivelSustitucion(raw: any): SustitucionNivel {
             Quita: toBoolean(item?.Quita),
             Conocido: toBoolean(item?.Conocido),
         })),
+        Dominios: toArray(raw?.Dominios).map(refSustitucion).filter((d): d is SustitucionRef => !!d && d.Id > 0),
         Moldeado: normalizarSustitucionMoldeado(raw?.Moldeado),
     };
 }

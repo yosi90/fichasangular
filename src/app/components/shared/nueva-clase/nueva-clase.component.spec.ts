@@ -771,6 +771,18 @@ describe('NuevaClaseComponent (según sus niveles en una ex clase; tanda 8f)', (
         expect((editor as any).construirPayload().Intercambio_ex_clase.length).toBe(1);
     });
 
+    it('la aptitud que recupera solo se elige entre las que pierde su ex clase (C6 de la revisión de la 8f)', () => {
+        const editor = guardiaCargado();
+        editor.opcionesEspeciales = [{ id: 89, nombre: 'Castigo kiai' }, { id: 90, nombre: 'Mirada insostenible' }, { id: 95, nombre: 'Furia' }];
+        editor.clasesCatalogo = [{ Id: 299, Nombre: 'Samurái', Ex: { Especiales: [{ Id: 89, Nombre: 'Castigo kiai' }, { Id: 90, Nombre: 'Mirada insostenible' }] } } as any];
+        const fila = editor.filasExClase.find((f) => f.tipo === 'recupera')!;
+        expect(editor.opcionesQueRecupera(fila).map((o) => o.id)).toEqual([89, 90]);
+        // La misma lista mientras no cambie nada (el buscador no reinicia lo que se escribe).
+        expect(editor.opcionesQueRecupera(fila)).toBe(editor.opcionesQueRecupera(fila));
+        editor.anadirFilaExClase('recupera');
+        expect(editor.opcionesQueRecupera(editor.filasExClase[editor.filasExClase.length - 1])).toEqual([]);
+    });
+
     it('un intercambio de niveles con una ex clase de otro dado de golpe u otros puntos de habilidad no vale (C5)', async () => {
         const editor = guardiaCargado();
         editor.form.patchValue({ tipo_dado: 4, puntos_habilidad_id: 1 });

@@ -213,7 +213,7 @@ describe('niveles-sustitucion (R8, primera tanda)', () => {
 
     it('el selector del nivel: el estándar primero y el de sustitución, bloqueado con su motivo si no lo cumple', () => {
         const juego = guerrero.Sustituciones![0];
-        const opcion = { juego, nivel: juego.Niveles[0], sinAplicar: [] };
+        const opcion = { juego, nivel: juego.Niveles[0] };
         const humano = opcionesDelSelectorDeNivel(guerrero, 1, [{ ...opcion, ...evaluarRequisitosDeSustitucion(juego, 1, contexto(ID_RAZA_HUMANO, 'Humano')) }]);
         expect(humano.map((o) => o.clave)).toEqual([CLAVE_NIVEL_ESTANDAR, 'sustitucion:11']);
         expect(humano[0].nombre).toBe('Guerrero 1 (nivel estándar)');

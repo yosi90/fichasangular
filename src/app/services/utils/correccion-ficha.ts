@@ -2,6 +2,7 @@ import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristi
 import { PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { mismoExtra, toInt } from './normalizacion';
 import { DecisionHomebrew } from './personaje-oficialidad';
+import type { HuecoDote } from './progresion-epica';
 import { aplicarHabilidadesDelMotor, aplicarModificadoresDelMotor, diferencia } from './subida-nivel';
 
 /*
@@ -41,6 +42,42 @@ export function claveDoteDeLaFicha(d: DoteDeLaFicha): string {
     return `${d.idDote}|${d.idExtra}|${d.origen}`;
 }
 
+/**
+ * Las competencias directas de la ficha (las que no salen de su clase, su raza ni sus dotes: `colecciones.competencia_*`,
+ * contrato en `personajes.md`), con el campo de su id en el cuerpo y su nombre para la persona.
+ */
+export const COMPETENCIAS_DIRECTAS = [
+    { clave: 'competencia_arma', campo: 'idArma', etiqueta: 'Arma' },
+    { clave: 'competencia_armadura', campo: 'idArmadura', etiqueta: 'Armadura' },
+    { clave: 'competencia_grupo_arma', campo: 'idGrupoArma', etiqueta: 'Grupo de armas' },
+    { clave: 'competencia_grupo_armadura', campo: 'idGrupoArmadura', etiqueta: 'Grupo de armaduras' },
+] as const;
+
+export type ClaveCompetenciaDirecta = typeof COMPETENCIAS_DIRECTAS[number]['clave'];
+
+/** Una competencia directa: su id en su catálogo y su origen (como mucho 100 caracteres; vacío si no lo tiene). */
+export interface CompetenciaDirecta {
+    id: number;
+    origen: string;
+}
+
+/** Las competencias directas de la `entrada` de la sesión, por su clave (una repetida, una vez, como la API). */
+export function competenciasDirectasDeLaEntrada(entrada: PersonajeCreateRequestDto | null | undefined)
+    : Record<ClaveCompetenciaDirecta, CompetenciaDirecta[]> {
+    const salida = {} as Record<ClaveCompetenciaDirecta, CompetenciaDirecta[]>;
+    COMPETENCIAS_DIRECTAS.forEach(({ clave, campo }) => {
+        const vistas = new Set<number>();
+        salida[clave] = ((entrada?.colecciones as any)?.[clave] ?? []).flatMap((item: any) => {
+            const id = toInt(typeof item === 'object' && item !== null ? item[campo] ?? item.id ?? item.Id : item);
+            if (id <= 0 || vistas.has(id))
+                return [];
+            vistas.add(id);
+            return [{ id, origen: `${item?.origen ?? ''}` }];
+        });
+    });
+    return salida;
+}
+
 export interface CambiosCorreccion {
     /** Lo que cambia cada puntuación (la del motor después menos la de antes). */
     caracteristicas: Partial<Record<Caracteristica, number>>;
@@ -51,8 +88,14 @@ export interface CambiosCorreccion {
     dotesMantenidas: number[];
     idiomasQuitados: number[];
     conjurosQuitados: Array<{ idConjuro: number; idClase: number | null; }>;
-    /** Las dotes elegidas en el hueco de una quitada (`registrarDoteEnLugarDe`), con su nivel en `niveles` (o `null`). */
-    dotesNuevas?: Array<DoteDeLaFicha & { indiceNivel: number | null; }>;
+    /**
+     * Las dotes elegidas en el hueco de una quitada (`registrarDoteEnLugarDe`) o en uno libre (la dote adicional épica que
+     * no pudo elegir: `registrarDoteEpicaEnHuecoLibre`), con su nivel en `niveles` (o `null`) y su hueco (`hueco`, el de la
+     * fuente de su pendiente; sin él, el de la quitada de ese nivel).
+     */
+    dotesNuevas?: Array<DoteDeLaFicha & { indiceNivel: number | null; hueco?: HuecoDote | null; }>;
+    /** Las competencias directas que quedan, solo de las claves que cambian (las demás se quedan como estaban). */
+    competenciasDirectas?: Partial<Record<ClaveCompetenciaDirecta, CompetenciaDirecta[]>>;
     /** Los datos de la ficha que se corrigen tal cual (alineamiento, deidad, edad, altura, peso). */
     personaje?: Partial<Pick<PersonajeCreateRequestDto['personaje'], 'idAlineamiento' | 'deidad' | 'edad' | 'altura' | 'peso'>>;
     /** Las tiradas de PG corregidas: el índice del nivel en `niveles` y la nueva (solo el máster; sin campaña, el dueño). */
@@ -169,13 +212,20 @@ export function sinLosConjurosDeDotesQueSeVan(conocidos: any[] | undefined, dote
     return resto.filter((c: any) => conservaSuDote(c, dotes));
 }
 
-/** Las elecciones de los niveles guardados sin la de ese tipo y ese elemento (la primera, de abajo arriba). */
-function quitarEleccion(ficha: PersonajeCreateRequestDto, tipo: string, idElemento: number, idExtra: number | null): void {
-    for (const nivel of [...(ficha.niveles ?? [])].reverse()) {
-        if (sacarPrimero(nivel.elecciones, (e) => e.tipo === tipo && toInt(e.idElemento) === toInt(idElemento)
-            && (idExtra === null || toInt(e.idExtra) === toInt(idExtra))))
-            return;
+/**
+ * Las elecciones de los niveles guardados sin la de ese tipo y ese elemento (la primera, de abajo arriba): la quitada y
+ * su nivel en `niveles`, o `null` si no estaba.
+ */
+function quitarEleccion(ficha: PersonajeCreateRequestDto, tipo: string, idElemento: number, idExtra: number | null)
+    : { indice: number; eleccion: PersonajeCreateNivelEleccionDto; } | null {
+    const niveles = ficha.niveles ?? [];
+    for (let indice = niveles.length - 1; indice >= 0; indice--) {
+        const eleccion = sacarPrimero(niveles[indice].elecciones, (e) => e.tipo === tipo && toInt(e.idElemento) === toInt(idElemento)
+            && (idExtra === null || toInt(e.idExtra) === toInt(idExtra)));
+        if (eleccion)
+            return { indice, eleccion };
     }
+    return null;
 }
 
 /** La ficha de la corrección: la `entrada` con lo corregido. */
@@ -192,15 +242,30 @@ export function fichaDeLaCorreccion(entrada: PersonajeCreateRequestDto, cambios:
 
     const col: any = ficha.colecciones = { ...(ficha.colecciones ?? {}) };
     col.dotes = [...(col.dotes ?? [])];
+    // El hueco de cada quitada, por su nivel: la que entra en su lugar ocupa el mismo (la adicional, la épica, la de la raza).
+    const huecosQuitados: Array<{ indice: number; hueco: HuecoDote; }> = [];
     cambios.dotesQuitadas.forEach((d) => {
         sacarDoteDeLaFicha(col.dotes, d.idDote, d.idExtra, d.origen);
-        quitarEleccion(ficha, 'dote', d.idDote, d.idExtra);
+        const quitada = quitarEleccion(ficha, 'dote', d.idDote, d.idExtra);
+        if (quitada?.eleccion.hueco)
+            huecosQuitados.push({ indice: quitada.indice, hueco: quitada.eleccion.hueco });
     });
     (cambios.dotesNuevas ?? []).forEach((d) => {
         col.dotes.push({ idDote: d.idDote, idExtra: d.idExtra, origen: d.origen });
         const nivel = d.indiceNivel !== null ? ficha.niveles?.[d.indiceNivel] : undefined;
-        if (nivel)
-            nivel.elecciones = [...(nivel.elecciones ?? []), { tipo: 'dote', idElemento: d.idDote, idExtra: d.idExtra, origen: d.origen }];
+        if (!nivel)
+            return;
+        const deLaQuitada = huecosQuitados.findIndex((h) => h.indice === d.indiceNivel && (!d.hueco || h.hueco === d.hueco));
+        const hueco = d.hueco ?? (deLaQuitada >= 0 ? huecosQuitados[deLaQuitada].hueco : null);
+        if (deLaQuitada >= 0)
+            huecosQuitados.splice(deLaQuitada, 1);
+        nivel.elecciones = [...(nivel.elecciones ?? []),
+            { tipo: 'dote', idElemento: d.idDote, idExtra: d.idExtra, origen: d.origen, ...(hueco ? { hueco } : {}) }];
+    });
+    COMPETENCIAS_DIRECTAS.forEach(({ clave, campo }) => {
+        const quedan = cambios.competenciasDirectas?.[clave];
+        if (quedan)
+            col[clave] = quedan.map((c) => ({ [campo]: c.id, ...(c.origen ? { origen: c.origen } : {}) }));
     });
     Object.entries(cambios.personaje ?? {}).forEach(([clave, valor]) => {
         if (valor !== undefined && valor !== null)

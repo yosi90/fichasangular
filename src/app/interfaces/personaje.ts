@@ -338,6 +338,11 @@ export interface Personaje extends PersonajeSimple {
     }[]
     Tipo_criatura: TipoCriatura;
     Subtipos: SubtipoRef[]
+    /**
+     * Solo en el borrador de la creación: los subtipos que da su reserva de esencia (`Por_reserva_esencia`, el subtipo
+     * incarnum). No se mandan al guardar: la API los deriva al leer la ficha (y entonces ya van en `Subtipos`).
+     */
+    Subtipos_por_reserva?: SubtipoRef[];
     Fuerza: number;
     ModFuerza: number;
     Destreza: number;

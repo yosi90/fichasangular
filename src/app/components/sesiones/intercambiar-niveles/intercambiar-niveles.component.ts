@@ -1,19 +1,24 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnDestroy, OnInit } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, ViewChild, ViewContainerRef } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import Swal from 'sweetalert2';
+import { SelectorDotesModalComponent } from 'src/app/components/nuevo-personaje/selector-dotes-modal/selector-dotes-modal.component';
+import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
+import { doteElegidaEnElHueco } from 'src/app/components/sesiones/pasos-con-selectores';
 import { Clase } from 'src/app/interfaces/clase';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { ExperienciaPersonaje, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
-import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
+import { DoteSeleccionConfirmada, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
-import { fichaConElCambio, IntercambioPosible, intercambiosPosibles, ResultadoIntercambio } from 'src/app/services/utils/intercambio-ex-clase';
+import {
+    DoteDelIntercambio, DoteElegidaEnElIntercambio, fichaConElCambio, IntercambioPosible, intercambiosPosibles, ResultadoIntercambio,
+} from 'src/app/services/utils/intercambio-ex-clase';
 import { SALVACIONES_DEL_ALTA } from 'src/app/services/utils/correccion-ficha';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { FilaPerdida } from 'src/app/services/utils/perder-nivel';
@@ -60,6 +65,11 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
     impedimento = '';
     /** Lo que no se sabe comprobar (un prerrequisito sin datos): no bloquea. */
     advertencias: string[] = [];
+    /** Las dotes elegidas para lo que dan a elegir los niveles que entran, por su clave, con su nombre para la vista. */
+    dotesElegidas: Record<string, DoteElegidaEnElIntercambio & { nombre: string; }> = {};
+
+    @ViewChild('modalHost', { read: ViewContainerRef }) modalHost?: ViewContainerRef;
+    private readonly selectores = new HuecoDeSelectores(() => this.modalHost);
 
     private readonly cuenta: MismaCuenta;
 
@@ -79,6 +89,7 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.cuenta.destruir();
+        this.selectores.cerrar();
     }
 
     get posible(): IntercambioPosible | null {
@@ -123,11 +134,44 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
         // Por defecto, todos los que puede sin que la otra clase pase de su tabla fuera de un nivel épico (`maximo`: el paladín
         // 12 que pasa a guardia negro 10, como el ejemplo de la Guía del DM).
         this.cuantos = this.posible?.maximo ?? 1;
+        this.olvidarDotesElegidas();
         this.recalcular();
     }
 
     elegirCuantos(valor: string): void {
         this.cuantos = Math.max(1, Math.min(this.posible?.maximo ?? 1, toInt(valor) || 1));
+        this.olvidarDotesElegidas();
+        this.recalcular();
+    }
+
+    /** Otro cambio u otros niveles: las dotes elegidas eran de esos niveles (y salen del motor, que las evaluaba con ellas). */
+    private olvidarDotesElegidas(): void {
+        Object.values(this.dotesElegidas).forEach((d) => this.svc.quitarDoteDeLaFicha(d.idDote, d.idExtra, d.origen));
+        this.dotesElegidas = {};
+    }
+
+    /**
+     * Elige la dote que da a elegir un nivel que entra (la de una aptitud que da una dote o la adicional épica), con el
+     * selector de dotes de la creación: su tipo o la lista épica de la clase y los prerrequisitos del personaje en ese nivel.
+     */
+    async elegirDote(p: DoteDelIntercambio): Promise<void> {
+        if (this.dotesElegidas[p.clave])
+            return;
+        const origenFijo = this.svc.origenDeLaDoteDeAptitud(p.origen, p.fuente);
+        const pendiente = this.svc.registrarDotePendienteDeAptitud({
+            origen: p.origen, tipoPermitido: p.tipoPermitido, nivel: p.nivel, alNivel: p.indiceNivel, origenFijo, fuente: p.fuente,
+        });
+        const candidatos = this.svc.obtenerCandidatosDotePendiente(pendiente.id);
+        const seleccion = await this.selectores.abrir<DoteSeleccionConfirmada>(SelectorDotesModalComponent, {
+            titulo: p.fuente === 'epica' ? `Dote adicional épica (${p.origen})` : `Dote adicional (${p.origen})`, pendiente, candidatos,
+            pendientesRestantes: 1,
+        }, ['confirmar'], ['omitir']);
+        if (!seleccion || !this.svc.aplicarDotePendiente(pendiente.id, seleccion)) {
+            this.svc.omitirDotePendiente(pendiente.id);
+            return;
+        }
+        const elegida = doteElegidaEnElHueco(this.svc, pendiente, seleccion);
+        this.dotesElegidas = { ...this.dotesElegidas, [p.clave]: { idDote: elegida.idDote, idExtra: elegida.idExtra, origen: origenFijo, nombre: elegida.nombre } };
         this.recalcular();
     }
 
@@ -159,6 +203,7 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
             this.resultado = fichaConElCambio({
                 entrada, clase, claseEx, cuantos: this.cuantos,
                 exClases: (this.pj?.desgloseClases ?? []).filter((c) => !!c?.Ex && toInt(c?.Id) > 0).map((c) => ({ id: toInt(c.Id), nivel: toInt(c.Nivel) })),
+                dotesElegidas: this.dotesElegidas,
             });
         } catch (error: any) {
             this.impedimento = `${error?.message ?? ''}`.trim() || 'No se pueden intercambiar esos niveles.';
@@ -197,8 +242,13 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
         return filas;
     }
 
+    /** Las dotes adicionales (no las épicas, que pueden quedar libres) que aún faltan por elegir: no se guarda sin ellas. */
+    get faltanDotes(): boolean {
+        return (this.resultado?.dotesPorElegir ?? []).some((p) => p.fuente === 'adicional' && !this.dotesElegidas[p.clave]);
+    }
+
     get puedeGuardar(): boolean {
-        return !!this.resultado && !this.impedimento && !this.guardando;
+        return !!this.resultado && !this.impedimento && !this.guardando && !this.faltanDotes;
     }
 
     async guardar(): Promise<void> {

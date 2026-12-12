@@ -363,6 +363,12 @@ export interface SustitucionNivel {
     Dotes: ClaseDoteNivel[];
     Quita: SustitucionQuita[];
     Conjuros: SustitucionConjuro[];
+    /**
+     * Los dominios entre los que elige quien lo toma, en lugar de los que le quita su `Quita` de tipo `dominios` (el clérigo
+     * planario de 7.º: el dominio planario de su alineamiento; caché `clases` 52). Vacía (o ausente, en una caché anterior)
+     * si no da ninguno.
+     */
+    Dominios?: SustitucionRef[];
     /** El moldeado que da a una clase que no moldea (el monje skarn de 10.º); `null` si no da. */
     Moldeado: SustitucionMoldeado | null;
 }

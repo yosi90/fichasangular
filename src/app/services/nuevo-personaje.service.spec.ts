@@ -9897,6 +9897,23 @@ describe('NuevoPersonajeService (Magic of Incarnum)', () => {
         expect(service.getIncarnumBorrador()).toBeNull();
     });
 
+    it('el subtipo incarnum de la reserva de esencia: en la identidad y para verlo, sin guardarlo en sus subtipos (MoI, pág. 169)', () => {
+        const service = new NuevoPersonajeService();
+        service.setCatalogoClases([claseMoldeadora()]);
+        service.setCatalogoSubtipos([{ Id: 70, Nombre: 'Incarnum', Por_reserva_esencia: true }, { Id: 9, Nombre: 'Enano' }] as any);
+        const pj = service.PersonajeCreacion;
+        pj.Constitucion = 14;
+        expect(service.subtiposPorReserva()).toEqual([]);
+        pj.desgloseClases = [{ Nombre: 'Nacido del alma', Nivel: 4 }];
+        expect(service.getIncarnumBorrador()!.reserva.total).toBeGreaterThan(0);
+        expect(service.subtiposPorReserva()).toEqual([{ Id: 70, Nombre: 'Incarnum' }]);
+        expect(service.identidadPrerrequisitosActual().subtipos.map((s) => s.id)).toContain(70);
+        expect((pj.Subtipos ?? []).map((s) => s.Id)).not.toContain(70);
+        // Si ya lo tiene (la ficha de la API lo trae en sus subtipos), no se repite.
+        pj.Subtipos = [{ Id: 70, Nombre: 'Incarnum' }];
+        expect(service.subtiposPorReserva()).toEqual([]);
+    });
+
     it('la Mejora de las púas cuenta el nivel de su clase para su capacidad (subtanda E)', () => {
         const service = new NuevoPersonajeService();
         const mejora = { Id: 15761, Nombre: 'Mejora de las púas', Esencia: { Reserva: 0, Receptaculo: true, Capacidad_divisor_nivel_clase: 2 } };

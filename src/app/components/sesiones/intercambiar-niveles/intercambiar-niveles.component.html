@@ -41,6 +41,19 @@
             <span>{{impedimento}}</span>
         </div>
 
+        <section class="subida__tarjeta" *ngIf="!impedimento && resultado?.dotesPorElegir?.length">
+            <h2 class="subida__seccion">Dotes que elige</h2>
+            <ul class="subida__lista">
+                <li *ngFor="let p of resultado?.dotesPorElegir ?? []" class="subida__fila" [class.subida__fila--bloqueada]="!dotesElegidas[p.clave]">
+                    <div class="subida__fila-texto">
+                        <span class="subida__fila-nombre">{{dotesElegidas[p.clave]?.nombre || (p.fuente === 'epica' ? 'Dote adicional épica' : 'Dote adicional')}}</span>
+                        <span class="subida__fila-motivo">{{p.origen}}<ng-container *ngIf="p.tipoPermitido"> · {{p.tipoPermitido}}</ng-container></span>
+                    </div>
+                    <button *ngIf="!dotesElegidas[p.clave]" mat-stroked-button type="button" (click)="elegirDote(p)">Elegir</button>
+                </li>
+            </ul>
+        </section>
+
         <section class="subida__tarjeta" *ngIf="!impedimento && filas.length > 0">
             <h2 class="subida__seccion">Lo que cambia</h2>
             <table class="subida__tabla subida__tabla--resumen">
@@ -60,4 +73,5 @@
             <button mat-flat-button color="primary" type="button" [disabled]="!puedeGuardar" (click)="guardar()">Intercambiar los niveles</button>
         </footer>
     </ng-container>
+    <ng-container #modalHost></ng-container>
 </section>

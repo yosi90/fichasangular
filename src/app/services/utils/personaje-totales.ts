@@ -34,6 +34,35 @@ export function totalesPersonaje(pj: Personaje | null | undefined): PersonajeTot
     return pj?.Totales ?? totalesDelBorrador(pj);
 }
 
+/**
+ * Los totales con el borrador del motor (`totalesDelBorrador`: características, clase, épico, tamaño y varios, con su
+ * misma regla) y el equipo de los de la ficha (`previos`, las partes `equipo` de la API, que el motor no calcula): la
+ * subida, desde que aplica el nivel nuevo, cuando los de la API son los de antes. Rehacerlos otra vez da lo mismo.
+ */
+export function totalesConElBorrador(pj: Personaje, previos: PersonajeTotales): PersonajeTotales {
+    const borrador = totalesDelBorrador(pj);
+    return {
+        iniciativa: conElEquipo(borrador.iniciativa, previos.iniciativa),
+        presa: borrador.presa ? conElEquipo(borrador.presa, previos.presa) : null,
+        salvaciones: {
+            fortaleza: conElEquipo(borrador.salvaciones.fortaleza, previos.salvaciones?.fortaleza),
+            reflejos: conElEquipo(borrador.salvaciones.reflejos, previos.salvaciones?.reflejos),
+            voluntad: conElEquipo(borrador.salvaciones.voluntad, previos.salvaciones?.voluntad),
+        },
+    };
+}
+
+/** El total del borrador con las partes `equipo` del de la ficha (las que suman y las condicionales). */
+function conElEquipo(borrador: PersonajeTotalDto, previo: PersonajeTotalDto | null | undefined): PersonajeTotalDto {
+    const equipo = partesDe(previo, 'equipo');
+    const condicionales = [...toArray<PersonajeParteDto>(borrador.condicionales),
+        ...toArray<PersonajeParteDto>(previo?.condicionales).filter((parte) => parte?.tipo === 'equipo')];
+    const total: PersonajeTotalDto = sumar([...borrador.desglose, ...equipo]);
+    if (condicionales.length > 0)
+        total.condicionales = condicionales;
+    return total;
+}
+
 /** Un total de la API (`{ total, desglose }`), o `null` si no viene. Las partes del equipo traen su `bonificador`. */
 export function normalizarTotal(raw: any): PersonajeTotalDto | null {
     if (!raw || typeof raw !== 'object')

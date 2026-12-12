@@ -162,6 +162,11 @@ export async function resolverDotesPendientes(svc: NuevoPersonajeService, select
         const candidatos = svc.obtenerCandidatosDotePendiente(pendiente.id);
         if (!candidatos.some((c) => c.evaluacion?.estado === 'eligible' && c.repeticionValida && !c.restringidaPorTipo)) {
             svc.omitirDotePendiente(pendiente.id);
+            // Como en la creación, se dice: el hueco queda libre (la épica se elige después en «Corregir la ficha»).
+            const de = `${pendiente.origen || pendiente.fuente}`;
+            await avisarPaso('Sin dotes elegibles', pendiente.fuente === 'epica'
+                ? `No cumple ninguna dote de la lista épica para ${de}: el hueco queda libre y se elige en «Corregir la ficha» cuando cumpla alguna.`
+                : `No hay dotes elegibles para ${de}: se omite y el hueco queda libre.`);
             continue;
         }
         const restantes = svc.getDotesPendientes().filter((d) => d.estado === 'pendiente').length;

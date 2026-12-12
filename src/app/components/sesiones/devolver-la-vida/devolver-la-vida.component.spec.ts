@@ -550,12 +550,16 @@ describe('DevolverLaVidaComponent (devolver la vida a un muerto viviente, fase 7
             return { svc, engendro, guerrero, mago, paladin, base, entrada };
         }
 
-        /** Hasta el resumen: la clase (sin selectores que abrir), el reparto de rangos y la dote de 1.er nivel (sin candidatas, se omite). */
+        /** Hasta el resumen: la clase (sin selectores que abrir), el reparto de rangos y la dote de 1.er nivel (sin candidatas, se omite con un aviso). */
         async function tomarElNivel(componente: DevolverLaVidaComponent, clase: any): Promise<void> {
+            if (!jasmine.isSpy(Swal.fire))
+                spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
             await componente.elegirClaseNueva(clase);
             expect(componente.paso).toBe('habilidades');
             repartir(componente);
             componente.cerrarHabilidades();
+            // El aviso de la dote omitida se espera (una promesa, no una tarea de la zona).
+            await new Promise((resuelve) => setTimeout(resuelve));
             await fixture.whenStable();
             expect(componente.paso).toBe('resumen');
         }
@@ -599,8 +603,11 @@ describe('DevolverLaVidaComponent (devolver la vida a un muerto viviente, fase 7
             expect(svc.getDotesPendientes().filter((d) => d.fuente === 'raza').length).toBe(deRaza);
             expect(svc.getDotesPendientes().some((d) => d.fuente === 'nivel' && d.estado === 'pendiente')).toBeTrue();
             expect(componente.pasos).toEqual(['clase', 'habilidades', 'dotes', 'resumen']);
+            // Sin candidatas, la dote se omite con un aviso, que se espera.
+            spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
             repartir(componente);
             componente.cerrarHabilidades();
+            await new Promise((resuelve) => setTimeout(resuelve));
             await fixture.whenStable();
             expect(componente.paso).toBe('resumen');
 
@@ -626,7 +633,6 @@ describe('DevolverLaVidaComponent (devolver la vida a un muerto viviente, fase 7
             componente.elegirMedio(componente.medios[1]);
             expect(componente.pierdeNivel).toBeTrue();
 
-            spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
             const frase = 'volvió a la vida (vuelve a ser humano): −1 nivel de engendro vampírico, +1 nivel de guerrero (su 1.er nivel)';
             sesiones.devolverLaVida.and.resolveTo({
                 sesion: { eventos: [{ id: 9, tipo: 'vuelta_a_la_vida', texto: frase }] }, vuelta: { idEvento: 9, raza: { id: base.Id, nombre: 'Humano' } },

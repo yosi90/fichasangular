@@ -275,4 +275,26 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
         expect(componente.sinDeidadElegible).toBeFalse();
         expect(componente.deidadesTutelares).toEqual(['Hoja brillante de Heironeous: Deidad tutelar: Heironeous']);
     });
+
+    it('las competencias directas: se quitan y se añaden del catálogo del motor, en el motor y en «Lo que cambia»', async () => {
+        const componente = await crear({ rolActor: 'master' }, { colecciones: { competencia_arma: [{ idArma: 8, origen: 'Máster' }] } },
+            { competencia_arma: [{ Id: 8, Nombre: 'Alabarda' }] });
+        expect(componente.competencias.map((c) => [c.nombre, c.origen])).toEqual([['Alabarda', 'Máster']]);
+        componente.svc.setCatalogoArmasDotes([{ Id: 8, Nombre: 'Alabarda' }, { Id: 30, Nombre: 'Espada larga' }]);
+        componente.elegirTipoCompetencia('competencia_arma');
+        expect(componente.opcionesCompetencia.map((o) => o.nombre)).toEqual(['Espada larga']);
+        componente.quitarCompetencia(componente.competencias[0]);
+        componente.anadirCompetencia(30);
+        expect(componente.cambios).toEqual(['Quita la competencia con Alabarda', 'Añade la competencia con Espada larga']);
+        expect((componente.svc.PersonajeCreacion.competencia_arma ?? []).map((c) => c.Nombre)).toEqual(['Espada larga']);
+        expect(componente.opcionesCompetencia.map((o) => o.nombre)).toEqual(['Alabarda']);
+        componente.quitarCompetencia(componente.competencias.find((c) => c.nueva)!);
+        expect(componente.cambios).toEqual(['Quita la competencia con Alabarda']);
+    });
+
+    it('las competencias directas, en una campaña, solo las cambia su máster', async () => {
+        const componente = await crear({}, { colecciones: { competencia_arma: [{ idArma: 8 }] } }, { competencia_arma: [{ Id: 8, Nombre: 'Alabarda' }] });
+        componente.quitarCompetencia(componente.competencias[0]);
+        expect(componente.cambios).toEqual([]);
+    });
 });

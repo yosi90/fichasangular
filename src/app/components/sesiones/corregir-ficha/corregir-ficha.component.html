@@ -114,7 +114,7 @@
 
         <section class="subida__tarjeta">
             <h2 class="subida__seccion">Dotes</h2>
-            <p *ngIf="dotes.length === 0" class="subida__nota">No tiene dotes que se puedan quitar.</p>
+            <p *ngIf="dotes.length === 0 && huecosEpicos.length === 0" class="subida__nota">No tiene dotes que se puedan quitar.</p>
             <ul class="subida__lista">
                 <li *ngFor="let d of dotes" class="subida__fila" [class.subida__fila--bloqueada]="d.quitada && !d.sustituta">
                     <div class="subida__fila-texto">
@@ -125,6 +125,14 @@
                     <span *ngIf="d.quitada" class="subida__etiqueta">{{d.sustituta ? 'Cambiada' : 'Se quita'}}</span>
                     <button *ngIf="d.quitada && !d.sustituta" mat-stroked-button type="button" (click)="elegirOtraDote(d)">Elegir otra</button>
                     <button *ngIf="!d.quitada" mat-stroked-button type="button" (click)="quitarDote(d)">Quitar</button>
+                </li>
+                <li *ngFor="let h of huecosEpicos" class="subida__fila" [class.subida__fila--bloqueada]="!h.elegida">
+                    <div class="subida__fila-texto">
+                        <span class="subida__fila-nombre">{{h.elegida ? h.elegida.nombre : 'Dote adicional épica sin elegir'}}<ng-container *ngIf="h.elegida?.extra"> ({{h.elegida?.extra}})</ng-container></span>
+                        <span class="subida__fila-motivo">{{h.origen}}</span>
+                    </div>
+                    <span *ngIf="h.elegida" class="subida__etiqueta">Nueva</span>
+                    <button *ngIf="!h.elegida" mat-stroked-button type="button" (click)="elegirDoteEpica(h)">Elegir</button>
                 </li>
             </ul>
         </section>
@@ -164,6 +172,33 @@
                     <button *ngIf="!c.quitado" mat-stroked-button type="button" (click)="quitar(c)">Quitar</button>
                 </li>
             </ul>
+        </section>
+
+        <section class="subida__tarjeta">
+            <h2 class="subida__seccion">Competencias directas</h2>
+            <p class="subida__nota">Las que no salen de su clase, su raza ni sus dotes.<ng-container *ngIf="!puedeLoDelMaster"> En una campaña, las cambia su máster.</ng-container></p>
+            <p *ngIf="!competencias.length && !puedeLoDelMaster" class="subida__nota">No tiene ninguna.</p>
+            <ul class="subida__lista" *ngIf="competencias.length">
+                <li *ngFor="let c of competencias" class="subida__fila" [class.subida__fila--bloqueada]="c.quitada">
+                    <div class="subida__fila-texto">
+                        <span class="subida__fila-nombre">{{c.nombre}}</span>
+                        <span class="subida__fila-motivo">{{etiquetaCompetencia(c.clave)}}<ng-container *ngIf="c.origen"> · {{c.origen}}</ng-container></span>
+                    </div>
+                    <span *ngIf="c.quitada" class="subida__etiqueta">Se quita</span>
+                    <span *ngIf="c.nueva" class="subida__etiqueta">Nueva</span>
+                    <button *ngIf="!c.quitada && puedeLoDelMaster" mat-stroked-button type="button" (click)="quitarCompetencia(c)">Quitar</button>
+                </li>
+            </ul>
+            <div class="correccion__campos" *ngIf="puedeLoDelMaster">
+                <label class="correccion__campo">
+                    <span>Tipo</span>
+                    <select name="tipoCompetencia" [ngModel]="tipoCompetenciaNueva" (ngModelChange)="elegirTipoCompetencia($event)">
+                        <option *ngFor="let t of tiposCompetencia" [ngValue]="t.clave">{{t.etiqueta}}</option>
+                    </select>
+                </label>
+                <app-catalogo-buscador etiqueta="Añadir" [opciones]="opcionesCompetencia" [anadir]="true"
+                    (elegir)="anadirCompetencia($event)"></app-catalogo-buscador>
+            </div>
         </section>
 
         <section class="subida__tarjeta correccion__rotas" *ngIf="rotas.length || reglas.length" aria-label="Lo que deja de cumplirse">

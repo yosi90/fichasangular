@@ -925,8 +925,8 @@
                                 <input matInput type="number" min="1" max="40" [ngModel]="fila.nivel" [ngModelOptions]="{standalone: true}"
                                     (ngModelChange)="cambiarFilaExClase(fila, 'nivel', $event)">
                             </mat-form-field>
-                            <app-catalogo-buscador etiqueta="Aptitud" [opciones]="opcionesEspeciales" [valor]="fila.idEspecial || null"
-                                (elegir)="cambiarFilaExClase(fila, 'idEspecial', $event)">
+                            <app-catalogo-buscador etiqueta="Aptitud" [opciones]="fila.tipo === 'recupera' ? opcionesQueRecupera(fila) : opcionesEspeciales"
+                                [valor]="fila.idEspecial || null" (elegir)="cambiarFilaExClase(fila, 'idEspecial', $event)">
                             </app-catalogo-buscador>
                             <app-catalogo-buscador *ngIf="filaExClaseConExtra(fila)" etiqueta="Extra" placeholder="Sin extra"
                                 [opciones]="opcionesExtras" [valor]="fila.idExtra || null" (elegir)="cambiarFilaExClase(fila, 'idExtra', $event)">

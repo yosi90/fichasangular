@@ -333,6 +333,9 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     readonly camposExClase = ['Segun_ex_clase', 'Recupera_ex_clase', 'Intercambio_ex_clase'];
     /** Las aptitudes y los extras del catálogo para esas filas, en opciones del buscador (se calculan al cargarlos). */
     opcionesEspeciales: OpcionCatalogo[] = [];
+    private readonly opcionesQueRecuperaPorFila = new Map<string, {
+        clases: Clase[]; especiales: OpcionCatalogo[]; idClaseEx: number; idEspecial: number; opciones: OpcionCatalogo[];
+    }>();
     opcionesExtras: OpcionCatalogo[] = [];
     /** Las familias de lanzadores que no la cierran (`Clases_multiclase_lanzadoras`), con su condición opcional. */
     lanzadorasMulticlase: NonNullable<Clase['Clases_multiclase_lanzadoras']> = [];
@@ -882,6 +885,29 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                 return `«${ex?.Nombre ?? ''}» tiene otro dado de golpe u otros puntos de habilidad por nivel: el intercambio de niveles solo vale entre clases con los mismos, porque los niveles conservan su tirada de PG y sus rangos.`;
         }
         return null;
+    }
+
+    /**
+     * Las aptitudes que puede recuperar una fila «Recupera» (C6 de la revisión del máster de la tanda 8f): solo las que pierde
+     * su ex clase al serlo (`Ex.Especiales`), como comprueba la API (`400 recupera_especial_ajeno`). Sin ex clase elegida o
+     * sin sus datos en el catálogo cargado, ninguna (y la que ya tenía, por su nombre).
+     */
+    opcionesQueRecupera(fila: FilaExClase): OpcionCatalogo[] {
+        const guardada = this.opcionesQueRecuperaPorFila.get(fila.uid);
+        if (guardada && guardada.clases === this.clasesCatalogo && guardada.especiales === this.opcionesEspeciales
+            && guardada.idClaseEx === fila.idClaseEx && guardada.idEspecial === fila.idEspecial)
+            return guardada.opciones;
+        const ex = this.clasesCatalogo.find((item) => this.entero(item.Id) === fila.idClaseEx);
+        const pierde = new Set((ex?.Ex?.Especiales ?? []).map((e) => this.entero(e?.Id)));
+        const opciones = this.opcionesEspeciales.filter((item) => pierde.has(item.id));
+        if (fila.idEspecial > 0 && !opciones.some((item) => item.id === fila.idEspecial) && fila.nombres?.[fila.idEspecial])
+            opciones.push({ id: fila.idEspecial, nombre: fila.nombres[fila.idEspecial] });
+        // Misma lista mientras no cambien la fila ni los catálogos: el buscador reinicia su texto en cada cambio de entrada.
+        this.opcionesQueRecuperaPorFila.set(fila.uid, {
+            clases: this.clasesCatalogo, especiales: this.opcionesEspeciales,
+            idClaseEx: fila.idClaseEx, idEspecial: fila.idEspecial, opciones,
+        });
+        return opciones;
     }
 
     trackFilaExClase(_: number, fila: FilaExClase): string {
