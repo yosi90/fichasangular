@@ -54,6 +54,11 @@ export function claveDoteDeLaFicha(d: DoteDeLaFicha): string {
     return `${d.idDote}|${d.idExtra}|${d.origen}`;
 }
 
+/** La misma clave (`claveDoteDeLaFicha`) de una dote contextual del personaje (`DotesContextuales`). */
+export function claveDeLaDoteContextual(item: any): string {
+    return claveDoteDeLaFicha({ idDote: toInt(item?.Dote?.Id), idExtra: toInt(item?.Contexto?.Id_extra), origen: `${item?.Contexto?.Origen ?? ''}` });
+}
+
 /**
  * Las competencias directas de la ficha (las que no salen de su clase, su raza ni sus dotes: `colecciones.competencia_*`,
  * contrato en `personajes.md`), con el campo de su id en el cuerpo y su nombre para la persona.

@@ -1,5 +1,6 @@
 import { Dote } from 'src/app/interfaces/dote';
 import { Id_nombre } from 'src/app/interfaces/genericas';
+import { nivelesDeClaseDelConjuro, nivelesDeDominioDelConjuro } from './niveles-de-conjuro';
 import { compararTexto } from './orden-texto';
 import { puedeLanzarNivelConjuro } from './reglas-magia';
 import { extraComparable, idNombres, normalizarTexto, primerEntero, sinRepetidos, toArray, toBoolean, toInt } from './normalizacion';
@@ -318,10 +319,10 @@ export function nivelesDeLosConjuros(
         if (id <= 0)
             continue;
         const niveles: NivelDeConjuro[] = [
-            ...(conjuro.Nivel_clase ?? []).flatMap((n) => (tipoDeClase.get(toInt(n?.Id_clase)) ?? [])
-                .map((tipo) => ({ tipo, nivel: toInt(n?.Nivel) }))),
-            ...(conjuro.Nivel_dominio ?? []).filter((n) => idsDominio.has(toInt(n?.Id_dominio)))
-                .map((n) => ({ tipo: 'divino' as const, nivel: toInt(n?.Nivel) })),
+            ...nivelesDeClaseDelConjuro(conjuro).flatMap((n) => (tipoDeClase.get(toInt(n.id)) ?? [])
+                .map((tipo) => ({ tipo, nivel: toInt(n.nivel) }))),
+            ...nivelesDeDominioDelConjuro(conjuro).filter((n) => idsDominio.has(toInt(n.id)))
+                .map((n) => ({ tipo: 'divino' as const, nivel: toInt(n.nivel) })),
         ];
         resultado.set(id, [...(resultado.get(id) ?? []), ...niveles]);
     }

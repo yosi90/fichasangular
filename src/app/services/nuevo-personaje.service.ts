@@ -7,6 +7,7 @@ import { AptitudSortilega } from '../interfaces/aptitud-sortilega';
 import { CARACTERISTICAS, Caracteristica } from '../interfaces/caracteristica';
 import { Clase, ClaseAumentoLanzador, ClaseConjuroRef, ClaseDoteNivel, ClaseEscuelaEspecialista, ClaseEspecialNivel, ClaseNivelDetalle, SustitucionDetalle, SustitucionEspecialNivel } from '../interfaces/clase';
 import { Conjuro } from '../interfaces/conjuro';
+import { NivelListaConjuro, nivelesDeClaseDelConjuro, nivelesDeDominioDelConjuro } from './utils/niveles-de-conjuro';
 import { DisciplinaConjuros } from '../interfaces/disciplina-conjuros';
 import { EspecialDoteDeLista } from '../interfaces/especial';
 import { Dote } from '../interfaces/dote';
@@ -195,7 +196,7 @@ import { tocaIntercambioConjuros } from './utils/subida-nivel';
 import { conjuroSinSuDote, DotesPorDescriptor, dotesRequeridasPorDescriptor } from './utils/conjuros-dote-requerida';
 import { ConjuroCatalogItem } from '../interfaces/conjuro-catalogos';
 import { armaduraNaturalDeClase, daDgEnNivel, dgsDeClase, hitosDotesProgresion } from './utils/clase-niveles';
-import { claveDoteDeLaFicha, DoteDeLaFicha, DoteSinSusPrerrequisitos, sacarPrimero } from './utils/correccion-ficha';
+import { claveDeLaDoteContextual, claveDoteDeLaFicha, DoteDeLaFicha, DoteSinSusPrerrequisitos, sacarPrimero } from './utils/correccion-ficha';
 import { doteContextualPorId } from './utils/perder-nivel';
 import { claseDeLaRaza, claseObligada, ContextoClasesDeMonstruo, motivoClaseDeMonstruo } from './utils/clases-de-monstruo';
 import { capacidadCarga, FilaCapacidadCarga } from './utils/capacidad-carga';
@@ -1475,22 +1476,6 @@ const NUEVO_PERSONAJE_DRAFT_STORAGE_PREFIX = 'fichas35.nuevoPersonaje.draft.v1.'
 const NUEVO_PERSONAJE_DRAFT_AUTOSAVE_MS = 1200;
 const NUEVO_PERSONAJE_DRAFT_DEBOUNCE_MS = 300;
 
-/** Un nivel de un conjuro en la lista de una clase o de un dominio: su id, su nombre normalizado y el nivel. */
-export interface NivelListaConjuro {
-    id: number;
-    nombre: string;
-    nivel: number;
-}
-
-/** Los niveles del conjuro en las listas de clase (`Nivel_clase`), leídos igual de la API y de la caché. */
-function nivelesDeClaseDelConjuro(conjuro: Conjuro): NivelListaConjuro[] {
-    return toArray<Record<string, any>>(conjuro?.Nivel_clase).map((nivel) => ({
-        id: toNumber(nivel?.['Id_clase'] ?? nivel?.['id_clase']),
-        nombre: normalizarTexto(nivel?.['Clase'] ?? nivel?.['clase'] ?? ''),
-        nivel: toNumber(nivel?.['Nivel'] ?? nivel?.['nivel']),
-    }));
-}
-
 /** El nivel del conjuro en la lista de la clase (`Nivel_clase`, por su id o su nombre); −1 si no está. */
 export function nivelDelConjuroEnLaClase(conjuro: Conjuro | null | undefined, clase: { id: number; nombre: string; }): number {
     if (!conjuro)
@@ -1521,15 +1506,6 @@ export function conocidoDeLaClase(conjuro: Conjuro, clase: string): Conjuro {
  */
 export function doteDelConjuro(conjuro: Conjuro | null | undefined): number {
     return Math.max(0, toInt((conjuro as Record<string, any> | null | undefined)?.['Id_dote']));
-}
-
-/** Los niveles del conjuro en las listas de dominio (`Nivel_dominio`), leídos igual de la API y de la caché. */
-export function nivelesDeDominioDelConjuro(conjuro: Conjuro): NivelListaConjuro[] {
-    return toArray<Record<string, any>>(conjuro?.Nivel_dominio).map((nivel) => ({
-        id: toNumber(nivel?.['Id_dominio'] ?? nivel?.['id_dominio']),
-        nombre: normalizarTexto(nivel?.['Dominio'] ?? nivel?.['dominio'] ?? ''),
-        nivel: toNumber(nivel?.['Nivel'] ?? nivel?.['nivel']),
-    }));
 }
 
 /** «Crear PNJ con clases» del detalle de un monstruo (fase 5, tanda 3b): la raza enlazada con la que empieza el PNJ. */
@@ -5479,8 +5455,7 @@ export class NuevoPersonajeService {
         const dotes = (this.personajeCreacion.DotesContextuales ?? [])
             .filter((item) => !esDoteSuspendida(item))
             .filter((item) => {
-                const clave = claveDoteDeLaFicha({ idDote: toInt(item?.Dote?.Id), idExtra: toInt(item?.Contexto?.Id_extra),
-                    origen: `${(item?.Contexto as any)?.Origen ?? ''}` });
+                const clave = claveDeLaDoteContextual(item);
                 return !noCuentan?.has(clave) && !marcadas?.has(clave);
             })
             .map((item) => ({
@@ -6479,8 +6454,7 @@ export class NuevoPersonajeService {
         const sin = new Set(this.dotesSinSusPrerrequisitos().map(claveDoteDeLaFicha));
         const ids = new Set<number>();
         (this.personajeCreacion.DotesContextuales ?? []).forEach((d) => {
-            const clave = claveDoteDeLaFicha({ idDote: toInt(d?.Dote?.Id), idExtra: toInt(d?.Contexto?.Id_extra), origen: `${(d?.Contexto as any)?.Origen ?? ''}` });
-            if (doteQueSeUsa(d) && !sin.has(clave))
+            if (doteQueSeUsa(d) && !sin.has(claveDeLaDoteContextual(d)))
                 ids.add(toInt(d?.Dote?.Id));
         });
         (this.personajeCreacion.Dotes ?? []).forEach((item) => ids.add(toNumber((item as any)?.Id)));
@@ -14868,11 +14842,9 @@ export class NuevoPersonajeService {
         const memo = this.memoMarcadas;
         if (memo && memo.dotes === pj.DotesContextuales && memo.claseas === pj.Claseas)
             return memo.claves;
-        const claveDe = (item: any) => claveDoteDeLaFicha({ idDote: toInt(item?.Dote?.Id), idExtra: toInt(item?.Contexto?.Id_extra),
-            origen: `${item?.Contexto?.Origen ?? ''}` });
         const marcadas = new Set((pj.DotesContextuales ?? [])
             .filter((item) => !esDoteSuspendida(item) && (item?.Contexto as any)?.Sin_prerrequisitos === true)
-            .map(claveDe));
+            .map(claveDeLaDoteContextual));
         let claves = new Set<string>();
         if (marcadas.size > 0) {
             const fallan = this.dotesQueNoCumplen().filter((d) => marcadas.has(claveDoteDeLaFicha(d)));

@@ -44,7 +44,7 @@ import { confirmarEleccionHomebrew } from 'src/app/services/utils/confirmar-home
 import {
     esConversion, fichaDeLaConversion, MOTIVO_SIN_CONSTITUCION, nepTrasLaConversion, pgDeLaConversion, pxTrasLaConversion, tieneConstitucion,
 } from 'src/app/services/utils/conversion-muerto-viviente';
-import { claveDoteDeLaFicha } from 'src/app/services/utils/correccion-ficha';
+import { claveDeLaDoteContextual, claveDoteDeLaFicha } from 'src/app/services/utils/correccion-ficha';
 import { tirarDado } from 'src/app/services/utils/dados';
 import { nombreDeHabilidadConExtra } from 'src/app/services/utils/habilidad-extra-visible';
 import { buildIdentidadPrerrequisitos } from 'src/app/services/utils/identidad-prerrequisitos';
@@ -852,14 +852,13 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
                 const indice = rota.nivel === null ? null : rota.nivel - 1;
                 if (!this.svc.quitarDoteDeLaFicha(rota.idDote, rota.idExtra, rota.origen))
                     continue;
-                const claveDe = (d: any) => claveDoteDeLaFicha({ idDote: toInt(d?.Dote?.Id), idExtra: toInt(d?.Contexto?.Id_extra), origen: `${d?.Contexto?.Origen ?? ''}` });
-                const antes = new Set((this.svc.PersonajeCreacion.DotesContextuales ?? []).map(claveDe));
+                const antes = new Set((this.svc.PersonajeCreacion.DotesContextuales ?? []).map(claveDeLaDoteContextual));
                 this.svc.registrarDoteEnLugarDe(rota, indice);
                 if (!await resolverDotesPendientes(this.svc, this.selectores)) {
                     // Cerrado sin elegir: el hueco se queda vacío (la dote ya no vale).
                     this.svc.getDotesPendientes().filter((p) => p.estado === 'pendiente').forEach((p) => this.svc.omitirDotePendiente(p.id));
                 }
-                const entra = (this.svc.PersonajeCreacion.DotesContextuales ?? []).find((d) => !antes.has(claveDe(d)));
+                const entra = (this.svc.PersonajeCreacion.DotesContextuales ?? []).find((d) => !antes.has(claveDeLaDoteContextual(d)));
                 const extra = toInt(entra?.Contexto?.Id_extra) > 0 ? ` (${entra?.Contexto?.Extra ?? ''})` : '';
                 this.dotesCambiadas = [...this.dotesCambiadas, { antes: rota.nombre, ahora: entra ? `${entra.Dote?.Nombre ?? ''}${extra}` : null }];
             }
