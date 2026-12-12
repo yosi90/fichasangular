@@ -50,6 +50,15 @@ describe('filaDeLectura (los prerrequisitos de la API como filas del editor)', (
         expect(definicion.toPayload({ ...fila, nivel_conjuro: 0 }, contexto)).toEqual({ Id_clase: 5, Clase: 'Druida', Nivel_conjuro: 0 });
     });
 
+    it('la alternativa de clase lee la clase y su nivel y los devuelve sin grupo (Precisión asombrosa; tanda 8e)', () => {
+        const fila = filaDeLectura('alternativa_clase', { Id_clase: 6, Clase: 'Explorador', Nivel: 11 }, 'u');
+        expect([fila.id, fila.valor]).toEqual([6, 11]);
+        const definicion = getPrerequisiteDefinition('alternativa_clase');
+        expect(definicion.isComplete(fila)).toBeTrue();
+        const contexto = { getCatalogName: () => 'Explorador' } as any;
+        expect(definicion.toPayload({ ...fila, opcional: 2 }, contexto)).toEqual({ Id_clase: 6, Clase: 'Explorador', Nivel: 11 });
+    });
+
     it('la salvación mínima lee la que tiene valor', () => {
         const fila = filaDeLectura('salvacion_minimo', { Fortaleza: 0, Reflejos: 4, Voluntad: 0 }, 'u');
         expect(fila.salvacion_tipo).toBe('reflejos');

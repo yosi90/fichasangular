@@ -9,6 +9,8 @@ import {
     cumpleGradoPedido,
     gradoDeLasFilas,
     idTotalDelEspecial,
+    origenSegunExClase,
+    otorgadasSegunExClaseEnNivel,
     resistenciaConjurosConDotes,
 } from './totales-ficha';
 import { normalizeClase } from '../clase.service';
@@ -215,6 +217,48 @@ describe('totales-ficha', () => {
         const sin = bonificadoresDeDotes([{ nombre: 'Otra', modificadores: { Correr: 10 } }]);
         expect(sin.correr[0].pierdeArmadura).toBeUndefined();
         expect(correrDeDotes(sin, 3)).toBe(10);
+    });
+
+    describe('lo que da una clase según los niveles de otra clase ex (el paladín caído del guardia negro; tanda 8e)', () => {
+        const PALADIN = 11;
+        const ref = (Id: number, Nombre: string) => ({ Id, Nombre });
+        const fila = (nivelEx: number, id: number, nombre: string, extra: string, nivel = 1) => ({
+            Clase_ex: ref(PALADIN, 'Paladín'), Nivel_ex: nivelEx, Nivel: nivel, Especial: ref(id, nombre), Extra: ref(0, extra),
+        });
+        // El guardia negro: castigar al bien sin cifra a 2.º, 5.º y 10.º y ataque furtivo 1d6 a 4.º, 2d6 a 7.º.
+        const guardia = {
+            ...clase('Guardia negro', [[2, 20, 'Castigar al bien', 'Nada', SUMABLE], [4, 7, 'Ataque furtivo', '1d6', SUMABLE],
+                [5, 20, 'Castigar al bien', 'Nada', SUMABLE], [7, 7, 'Ataque furtivo', '2d6', SUMABLE]]),
+            Id: 34,
+            Segun_ex_clase: [fila(1, 20, 'Castigar al bien', '1/día'), fila(5, 7, 'Ataque furtivo', '1d6'),
+                fila(5, 20, 'Castigar al bien', '2/día'), fila(9, 20, 'Castigar al bien', '3/día'),
+                fila(9, 30, 'Compañero muerto viviente', 'Nada', 5)],
+        } as unknown as Clase;
+        const grados = (nivel: number, exClases: Array<{ id: number; nivel: number; }>) => calcularGradosSumados(
+            [{ clase: guardia, nivel }], () => true, [], [guardia], 0, exClases);
+
+        it('suma como un origen más, con sus filas a los niveles de la ex clase', () => {
+            const resultado = grados(4, [{ id: PALADIN, nivel: 5 }]);
+            const castigar = resultado.find((g) => g.idEspecial === 20);
+            expect(castigar?.total).toBe(3);
+            expect(castigar?.origenes).toEqual([{ origen: 'Guardia negro', grado: 1 }, { origen: 'Guardia negro (ex paladín)', grado: 2 }]);
+            expect(resultado.find((g) => g.idEspecial === 7)?.extra).toBe('2d6');
+        });
+
+        it('sin ser ex, nada', () => {
+            expect(grados(4, []).find((g) => g.idEspecial === 20)?.total).toBe(1);
+            expect(grados(1, []).find((g) => g.idEspecial === 20)).toBeUndefined();
+        });
+
+        it('al subir de nivel, por aptitud la fila de más niveles de la ex clase que empieza en ese nivel', () => {
+            expect(origenSegunExClase('Guardia negro', 'Paladín')).toBe('Guardia negro (ex paladín)');
+            const ex = [{ id: PALADIN, nivel: 9 }];
+            expect(otorgadasSegunExClaseEnNivel(guardia, 1, ex).map((f) => `${f.Especial.Nombre} ${f.Extra.Nombre}`))
+                .toEqual(['Castigar al bien 3/día', 'Ataque furtivo 1d6']);
+            expect(otorgadasSegunExClaseEnNivel(guardia, 5, ex).map((f) => f.Especial.Nombre)).toEqual(['Compañero muerto viviente']);
+            expect(otorgadasSegunExClaseEnNivel(guardia, 2, ex)).toEqual([]);
+            expect(otorgadasSegunExClaseEnNivel(guardia, 1, [])).toEqual([]);
+        });
     });
 
     it('suma los grados de más de una sustituta a las filas que sustituye (la Forma salvaje menguada; tanda 8d)', () => {

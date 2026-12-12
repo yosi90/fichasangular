@@ -1126,7 +1126,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             return this.conjurosCatalogo;
         if (tipo === 'limite_tipo_dote' || tipo === 'tipo_dote')
             return this.tiposDoteCatalogoPrerrequisito;
-        if (tipo === 'nivel_de_clase')
+        if (tipo === 'nivel_de_clase' || tipo === 'alternativa_clase')
             return this.clasesCatalogo;
         if (tipo === 'raza')
             return this.razasCatalogo;

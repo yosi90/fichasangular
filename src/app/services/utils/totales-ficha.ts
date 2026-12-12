@@ -1,4 +1,4 @@
-import type { Clase } from 'src/app/interfaces/clase';
+import type { Clase, ClaseSegunExClase } from 'src/app/interfaces/clase';
 import type { DoteGradoEspecial } from 'src/app/interfaces/dote';
 import type { BonificadoresDotesPersonaje, GradoSumadoPersonaje } from 'src/app/interfaces/personaje';
 import { normalizarTexto, primerEntero, toBoolean, toInt, toText } from 'src/app/services/utils/normalizacion';
@@ -16,7 +16,9 @@ import { detalleConSustituciones, type NivelSustitucionTomado } from 'src/app/se
  *   como de otra (`Cuenta_como_clase` de la fila: la furia del ojo de Gruumsh, como bárbaro) suma sus niveles a los de esa
  *   clase y da lo que sube la tabla de esa clase, aunque no tenga niveles en ella (tanda 8b). Una aptitud sustituta con
  *   grados de más (`Grado.Adicional`: la Forma salvaje menguada, 1) los suma a la cifra de cada fila de la tabla que
- *   sustituye (`Sustituida`; el druida mediano 6, 3/día sobre los 2/día del druida; tanda 8d).
+ *   sustituye (`Sustituida`; el druida mediano 6, 3/día sobre los 2/día del druida; tanda 8d). Lo que una clase da según
+ *   los niveles de otra clase que es ex (`Segun_ex_clase`: el paladín caído del guardia negro; tanda 8e) es un origen más,
+ *   «Guardia negro (ex paladín)», con sus filas a los niveles de la ex clase.
  * - **Los enemigos predilectos** (C4 de la revisión del máster de la tanda 8b): el total de un especial que se suma y da a
  *   elegir enemigos predilectos (`Grado.Sumable` y `Otorga_enemigo_predilecto`: «Enemigo predilecto») es cuántos enemigos
  *   distintos tiene elegidos (`colecciones.enemigosPredilectos`, que ya siguen la regla del *Manual del jugador*, las
@@ -88,6 +90,48 @@ function detallesHastaSuNivel({ clase, nivel, tomados }: ClaseParaGrados) {
         .filter((detalle) => !!detalle);
 }
 
+/** Una clase ex del personaje con sus niveles en ella (`Ex` de la clase del desglose). */
+export interface ExClaseParaGrados {
+    id: number;
+    nivel: number;
+}
+
+/** El origen de lo que da una clase según los niveles de otra ex: «Guardia negro (ex paladín)» (tanda 8e; como la API). */
+export function origenSegunExClase(clase: string, claseEx: string): string {
+    return `${toText(clase).trim()} (ex ${toText(claseEx).trim().toLowerCase()})`;
+}
+
+/**
+ * Las filas de `Segun_ex_clase` de la clase que cuentan con su nivel en ella y las clases ex del personaje (tanda 8e): la
+ * otra clase es ex, con `Nivel_ex` niveles en ella, y esta llega a `Nivel` (el compañero muerto viviente, desde el 5.º de
+ * guardia negro).
+ */
+export function filasSegunExClase(clase: Clase | null | undefined, nivel: number,
+    exClases: ReadonlyArray<ExClaseParaGrados>): ClaseSegunExClase[] {
+    return (clase?.Segun_ex_clase ?? []).filter((fila) => {
+        const ex = exClases.find((item) => toInt(item.id) === toInt(fila?.Clase_ex?.Id));
+        return !!ex && toInt(fila?.Nivel, 1) <= toInt(nivel) && toInt(fila?.Nivel_ex) <= toInt(ex.nivel);
+    });
+}
+
+/**
+ * Lo que gana la clase en su nivel `nivel` según los niveles de otra ex (tanda 8e): por aptitud, su fila de más niveles de
+ * la ex clase de las que cuentan y empiezan en ese nivel (al subir a guardia negro 1 con 9 de paladín, el castigar al bien
+ * 3/día, no también el 1/día y el 2/día).
+ */
+export function otorgadasSegunExClaseEnNivel(clase: Clase | null | undefined, nivel: number,
+    exClases: ReadonlyArray<ExClaseParaGrados>): ClaseSegunExClase[] {
+    const mejores = new Map<number, ClaseSegunExClase>();
+    filasSegunExClase(clase, nivel, exClases)
+        .filter((fila) => toInt(fila?.Nivel, 1) === toInt(nivel))
+        .forEach((fila) => {
+            const id = toInt(fila?.Especial?.Id);
+            if (id > 0 && toInt(fila.Nivel_ex) >= toInt(mejores.get(id)?.Nivel_ex, 0))
+                mejores.set(id, fila);
+        });
+    return [...mejores.values()];
+}
+
 /** Una dote del personaje (una entrada por cada vez que la tiene) con los grados que suma. Sin `cuenta`, cuenta. */
 export interface DoteParaGrados {
     nombre: string;
@@ -109,6 +153,7 @@ export function calcularGradosSumados(
     dotes: DoteParaGrados[],
     catalogo: Array<Clase | null | undefined> = clases.map((item) => item.clase),
     enemigosElegidos = 0,
+    exClases: ReadonlyArray<ExClaseParaGrados> = [],
 ): GradoSumadoPersonaje[] {
     // De cada clase y especial, sus filas; agrupadas por el especial al que suman.
     const filas = new Map<number, Map<string, Array<{ nivel: number; extra: unknown; }>>>();
@@ -143,6 +188,18 @@ export function calcularGradosSumados(
                 deLaClase.set(clave, [...(deLaClase.get(clave) ?? []), { nivel: toInt(fila?.Nivel) || toInt(detalle?.Nivel), extra }]);
                 filas.set(idTotal, deLaClase);
             }));
+        // Lo que da según los niveles de otra clase ex (el paladín caído del guardia negro; tanda 8e): un origen más, con
+        // sus filas a los niveles de la ex clase. El especial, con su `Grado`, de las tablas del catálogo.
+        filasSegunExClase(clase, nivel, exClases).forEach((fila) => {
+            const idEspecial = toInt(fila?.Especial?.Id);
+            const idTotal = idTotalDelEspecial(especialDelCatalogo(catalogo, idEspecial));
+            if (idTotal === null || !tieneEspecial(idEspecial))
+                return;
+            const clave = `${origenSegunExClase(nombreClase, toText(fila?.Clase_ex?.Nombre))}|${idEspecial}`;
+            const deLaClase = filas.get(idTotal) ?? new Map<string, Array<{ nivel: number; extra: unknown; }>>();
+            deLaClase.set(clave, [...(deLaClase.get(clave) ?? []), { nivel: toInt(fila?.Nivel_ex), extra: toText(fila?.Extra?.Nombre) }]);
+            filas.set(idTotal, deLaClase);
+        });
     });
     const nivelesEn = (idClase: number) => clases
         .filter((item) => toInt(item.clase?.Id) === idClase)
@@ -205,6 +262,16 @@ export function calcularGradosSumados(
             };
         })
         .filter((item) => item.total > 0);
+}
+
+/** El especial `idEspecial` (con su `Grado`) de alguna tabla de `catalogo`, o `null`. */
+function especialDelCatalogo(catalogo: Array<Clase | null | undefined>, idEspecial: number): Record<string, any> | null {
+    for (const clase of catalogo)
+        for (const detalle of clase?.Desglose_niveles ?? [])
+            for (const fila of detalle?.Especiales ?? [])
+                if (toInt((fila?.Especial as Record<string, any>)?.['Id']) === idEspecial)
+                    return fila.Especial as Record<string, any>;
+    return null;
 }
 
 /** Los especiales de las tablas de `catalogo` cuyo total es cuántos enemigos predilectos tiene: se suman y dan a elegir uno. */

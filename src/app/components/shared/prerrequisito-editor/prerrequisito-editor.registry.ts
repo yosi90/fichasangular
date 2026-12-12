@@ -123,6 +123,9 @@ function buildCatalogPayload(
         return { ...base, Id_tipo: id, Tipo_dote: context.getCatalogName(tipo, id), Cantidad: valor };
     if (tipo === 'nivel_de_clase')
         return { ...base, Id_clase: id, Clase: context.getCatalogName(tipo, id), Nivel: valor };
+    // Con esos niveles de la clase, sin los demás prerrequisitos (Precisión asombrosa, explorador 11; tanda 8e): sin grupo.
+    if (tipo === 'alternativa_clase')
+        return { Id_clase: id, Clase: context.getCatalogName(tipo, id), Nivel: valor };
     // Ser ex de esa clase y, si lo pide, que le diera conjuros de ese nivel (el asolador; tanda 8d).
     if (tipo === 'ex_clase') {
         return { ...base, Id_clase: id, Clase: context.getCatalogName(tipo, id), Nivel_conjuro: toIntOrNull(row.nivel_conjuro) };
@@ -462,6 +465,14 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         requiredCatalogs: ['clases'],
         catalogLabel: 'Clase',
         valueLabel: 'Nivel minimo clase',
+        isComplete: isCatalogValueComplete,
+        toPayload: buildCatalogPayload,
+    }),
+    // Los niveles de una clase con los que la dote se toma sin los demás prerrequisitos (Precisión asombrosa; tanda 8e).
+    definition('alternativa_clase', 'catalog-plus-value', {
+        requiredCatalogs: ['clases'],
+        catalogLabel: 'Clase',
+        valueLabel: 'Nivel de la clase',
         isComplete: isCatalogValueComplete,
         toPayload: buildCatalogPayload,
     }),

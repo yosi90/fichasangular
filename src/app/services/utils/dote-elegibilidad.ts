@@ -860,6 +860,20 @@ export function cumpleArmasNaturalesDeLaDote(dote: Dote | null | undefined, arma
     return motivos.fail.length < 1 && motivos.unknown.length < 1;
 }
 
+/** La familia de los niveles de una clase que saltan los demás prerrequisitos (tanda 8e). */
+const CLAVE_ALTERNATIVA_CLASE = 'alternativa_clase';
+
+/**
+ * Si tiene los niveles de alguna clase de `alternativa_clase` (`{ Id_clase, Clase, Nivel }`): con ellos, la dote se toma sin
+ * los demás prerrequisitos (Precisión asombrosa, explorador 11; reglas épicas, tanda 8e).
+ */
+export function cumpleAlternativaDeClase(prerrequisitos: Record<string, any> | null | undefined,
+    nivelesClase: ReadonlyArray<ClaseConNivel> | null | undefined): boolean {
+    const clave = Object.keys(prerrequisitos ?? {}).find((key) => normalizarClavePrerrequisito(key) === CLAVE_ALTERNATIVA_CLASE);
+    return !!clave && toArray<Record<string, any>>(prerrequisitos?.[clave])
+        .some((pedido) => compararNivelDeClase(pedido, nivelesClase ?? []).cumple);
+}
+
 export function evaluarElegibilidadDote(input: DoteEvaluacionInput): DoteEvaluacionResultado {
     const dote = input?.dote;
     const ctx = input?.contexto;
@@ -878,9 +892,14 @@ export function evaluarElegibilidadDote(input: DoteEvaluacionInput): DoteEvaluac
     const extraSeleccionado = `${input?.extraSeleccionado ?? ''}`.trim();
     const idAlineamiento = getAlineamientoBasicoIdPorNombre(ctx.alineamiento);
 
+    // Con los niveles de una clase que la dejan tomar sin los demás prerrequisitos (Precisión asombrosa, «o ser explorador
+    // de 11.º nivel»; tanda 8e), se puede elegir; si no, se miran los demás como siempre.
+    if (cumpleAlternativaDeClase(prerrequisitos, ctx.nivelesClase))
+        return { estado: 'eligible', razones: [], advertencias: [] };
+
     Object.keys(prerrequisitos).forEach((key) => {
         const entries = toArray<Record<string, any>>(prerrequisitos[key]);
-        if (entries.length < 1)
+        if (entries.length < 1 || normalizarClavePrerrequisito(key) === CLAVE_ALTERNATIVA_CLASE)
             return;
 
         const evaluaciones = evaluateFamily(

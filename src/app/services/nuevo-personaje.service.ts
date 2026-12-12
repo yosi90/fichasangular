@@ -32,7 +32,7 @@ import { AptitudesMascotaDelNivel, criaturaDeLaMascota, DotesDelAmo, FilaMascota
 import { razonesAlineamientoMascota } from './utils/nivel-clase-monstruo';
 import type { EstadoDeLasMascotas, LoQueDanLasMascotasAlAmo } from './utils/mascota-al-dia';
 import { BonificadoresDotesPersonaje, GradoSumadoPersonaje, Personaje, PersonajeNivelLanzadorResumen } from '../interfaces/personaje';
-import { bonificadoresDeDotes, calcularGradosSumados, combinarReduccionesDano, correrDeDotes, ReduccionDanoFuente, resistenciaConjurosConDotes } from './utils/totales-ficha';
+import { bonificadoresDeDotes, calcularGradosSumados, combinarReduccionesDano, otorgadasSegunExClaseEnNivel, correrDeDotes, ReduccionDanoFuente, resistenciaConjurosConDotes } from './utils/totales-ficha';
 import { Plantilla } from '../interfaces/plantilla';
 import { RegionDetalle } from '../interfaces/region';
 import { RacialDetalle } from '../interfaces/racial';
@@ -7276,6 +7276,8 @@ export class NuevoPersonajeService {
         const especialesAplicar = [
             ...resolucionOpcionales.obligatoriasEspecial,
             ...resolucionOpcionales.seleccionadasEspecial,
+            // Lo que gana en este nivel según los niveles de otra clase ex (el paladín caído del guardia negro; tanda 8e).
+            ...this.especialesSegunExClaseDelNivel(clase, siguienteNivel),
         ];
         this.aplicarDotesNivelClase(clase, siguienteNivel, dotesAplicar, detalleSiguiente, seleccionesExtrasEspeciales);
         this.aplicarEspecialesNivelClase(clase, especialesAplicar, detalleSiguiente, seleccionesExtrasEspeciales);
@@ -12035,7 +12037,25 @@ export class NuevoPersonajeService {
             })),
             [...(this.personajeCreacion?.desgloseClases ?? []).map((entrada) => this.obtenerClaseDeDesglose(entrada)), ...(this.catalogoClases ?? [])],
             new Set(this.getEnemigosPredilectos().filter((enemigo) => enemigo.id > 0 && enemigo.veces > 0).map((enemigo) => enemigo.id)).size,
+            this.exClasesParaPrerrequisitos(),
         );
+    }
+
+    /**
+     * Lo que gana la clase en `nivel` según los niveles de otra clase ex del personaje (`Segun_ex_clase`: el guardia negro
+     * que fue paladín; tanda 8e), como aptitudes de su tabla: por aptitud, la fila de más niveles de la ex clase.
+     */
+    private especialesSegunExClaseDelNivel(clase: Clase, nivel: number): ClaseEspecialNivel[] {
+        return otorgadasSegunExClaseEnNivel(clase, nivel, this.exClasesParaPrerrequisitos()).map((fila) => ({
+            Especial: { Id: toInt(fila.Especial?.Id), Nombre: `${fila.Especial?.Nombre ?? ''}`.trim() },
+            Nivel: nivel,
+            Id_extra: toInt(fila.Extra?.Id) > 0 ? toInt(fila.Extra.Id) : null,
+            Extra: `${fila.Extra?.Nombre ?? ''}`.trim(),
+            Opcional: 0,
+            Id_interno: 0,
+            Id_especial_requerido: -1,
+            Id_dote_requerida: -1,
+        }));
     }
 
     /**

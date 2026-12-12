@@ -73,7 +73,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 29 con las dotes de la 24 dentro (los totales épicos, tanda 8a de las reglas épicas; API 1.45.0).
     // 30 con las dotes de la 25 dentro (tanda 8b de las reglas épicas; API 1.46.0).
     // 31 con las dotes de la 26 dentro (tanda 8d de las reglas épicas; API 1.48.0).
-    { key: "monstruos", label: "Monstruos", schemaVersion: 31 },
+    // 32 con las dotes de la 27 dentro (tanda 8e de las reglas épicas; API 1.49.0).
+    { key: "monstruos", label: "Monstruos", schemaVersion: 32 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     { key: "monstruos_indice", label: "Índice de los monstruos", schemaVersion: 1 },
@@ -82,8 +83,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 23, con las de la 24 (los totales épicos, tanda 8a de las reglas épicas; API 1.45.0).
     // 24, con las de la 25 (tanda 8b de las reglas épicas; API 1.46.0).
     // 25, con las de la 26 (tanda 8d de las reglas épicas; API 1.48.0).
-    { key: "familiares", label: "Familiares", schemaVersion: 25 },
-    { key: "companeros", label: "Compañeros animales", schemaVersion: 25 },
+    // 26, con las de la 27 (tanda 8e de las reglas épicas; API 1.49.0).
+    { key: "familiares", label: "Familiares", schemaVersion: 26 },
+    { key: "companeros", label: "Compañeros animales", schemaVersion: 26 },
     { key: "familiares_progresion", label: "Progresión del familiar", schemaVersion: 3 },
     // 27 desde la `Progresion` de cada racial (lo que crece con los DG o llega por nivel, 2026-11-12) y 28 desde sus
     // `Bonificadores_condicionales` (el +1 al ataque contra orcos, la esquiva contra gigantes; 2026-11-12); 29 desde
@@ -119,7 +121,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 25 con `Modificadores.Pierde_armadura` (la armadura con la que deja de sumar: Velocidad épica, pesada) (tanda 8b de las reglas épicas; API 1.46.0).
     // 26 con `Repetible_maximo` (las veces que se puede tomar como mucho: Ocultarse, cinco) y el prerrequisito `narrativo`
     // (Liderazgo épico, la puntuación de Liderazgo) (tanda 8d de las reglas épicas; API 1.48.0).
-    { key: "dotes", label: "Dotes", schemaVersion: 26 },
+    // 27 con el prerrequisito `alternativa_clase` (`{ Id_clase, Clase, Nivel }`: con esos niveles de la clase, sin los demás;
+    // Precisión asombrosa, explorador 11) (tanda 8e de las reglas épicas; API 1.49.0).
+    { key: "dotes", label: "Dotes", schemaVersion: 27 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de
@@ -156,7 +160,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // las reglas épicas; API 1.47.0).
     // 49 con el prerrequisito `ex_clase` (`{ Id_clase, Clase, Nivel_conjuro, Nivel_minimo, Opcional, Frase }`: el asolador) y
     // `Grado.Adicional` en el `Especial` de cada nivel (tanda 8d de las reglas épicas; API 1.48.0).
-    { key: "clases", label: "Clases", schemaVersion: 49 },
+    // 50 con `Segun_ex_clase` (lo que da según los niveles de otra clase ex: el paladín caído del guardia negro) e
+    // `Intercambio_ex_clase` (tanda 8e de las reglas épicas; API 1.49.0).
+    { key: "clases", label: "Clases", schemaVersion: 50 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -213,7 +219,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 26 con las de la 24 (los totales épicos, tanda 8a de las reglas épicas; API 1.45.0).
     // 27 con las de la 25 (tanda 8b de las reglas épicas; API 1.46.0).
     // 28 con las de la 26 (tanda 8d de las reglas épicas; API 1.48.0).
-    { key: "plantillas", label: "Plantillas", schemaVersion: 28 },
+    // 29 con las de la 27 (tanda 8e de las reglas épicas; API 1.49.0).
+    { key: "plantillas", label: "Plantillas", schemaVersion: 29 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 1 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
     { key: "fusiones", label: "Crisoles de almas", schemaVersion: 1 },

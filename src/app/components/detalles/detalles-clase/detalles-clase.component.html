@@ -126,6 +126,17 @@
             </div>
         </app-ficha-lateral>
 
+        <!-- Lo que da según los niveles de otra clase ex (el paladín caído del guardia negro; tanda 8e). -->
+        <app-ficha-lateral *ngFor="let grupo of gruposSegunExClase" [titulo]="grupo.titulo">
+            <ul class="ficha-lista">
+                <li class="ficha-lista__item" *ngFor="let fila of grupo.filas">
+                    <span>{{fila.texto}}&nbsp;</span>
+                    <button type="button" class="ficha-enlace" (click)="abrirDetalleEspecialPorId(fila.idEspecial)">{{fila.nombre}}</button>
+                </li>
+                <li class="ficha-lista__item" *ngIf="grupo.intercambio">{{grupo.intercambio}}</li>
+            </ul>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Idiomas otorgados" *ngIf="idiomas.length > 0">
             <ul class="ficha-lista ficha-lista--columnas">
                 <li class="ficha-lista__item" *ngFor="let idioma of idiomas"

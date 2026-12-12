@@ -159,6 +159,11 @@ export class DetallesClaseComponent {
     /** La progresión épica: sus niveles y su dote adicional épica, con su lista (vacía, ninguna dote de su lista en Rol). */
     datosEpicos: DatoFicha[] = [];
     listaDoteEpica: { dotes: { Id: number; Nombre: string; }[]; tipos: string[]; } | null = null;
+    /**
+     * Lo que da según los niveles de otra clase ex (`Segun_ex_clase`: el paladín caído del guardia negro; tanda 8e), por clase
+     * ex: cada fila, «Con 5 niveles: Ataque furtivo 1d6», y el cambio de niveles (`Intercambio_ex_clase`).
+     */
+    gruposSegunExClase: { titulo: string; filas: { texto: string; idEspecial: number; nombre: string; }[]; intercambio: string | null; }[] = [];
     /** Dos filas de cabecera si la tabla lleva conjuros diarios o conocidos por nivel de conjuro. */
     filasCabecera = 1;
     columnasDiarios: number[] = [];
@@ -246,6 +251,7 @@ export class DetallesClaseComponent {
         this.recalcularBloquesVisuales();
         this.recalcularTablaProgresion();
         this.recalcularProgresionEpica();
+        this.recalcularSegunExClase();
         this.recalcularMoldeado();
         this.juegosSustitucion = vistaDeLosJuegos(value);
     }
@@ -591,6 +597,44 @@ export class DetallesClaseComponent {
         this.filasCabecera = this.columnasDiarios.length > 0 || this.columnasConocidos.length > 0 ? 2 : 1;
         // Una clase de prestigio épica (tanda 5b): todos sus niveles van en la tabla de los niveles épicos.
         this.filasTabla = esClaseSoloEpica(this.claseData) ? [] : this.filasNivel.map((nivel) => this.construirFilaProgresion(nivel));
+    }
+
+    /** Lo que da según los niveles de otra clase ex y su cambio de niveles (tanda 8e), por clase ex. */
+    private recalcularSegunExClase(): void {
+        const clase = this.claseData;
+        const porClase = new Map<number, { nombre: string; filas: Clase['Segun_ex_clase']; }>();
+        (clase?.Segun_ex_clase ?? []).forEach((fila) => {
+            const id = Number(fila?.Clase_ex?.Id) || 0;
+            const grupo = porClase.get(id) ?? { nombre: `${fila?.Clase_ex?.Nombre ?? ''}`.trim(), filas: [] };
+            grupo.filas = [...(grupo.filas ?? []), fila];
+            porClase.set(id, grupo);
+        });
+        (clase?.Intercambio_ex_clase ?? []).forEach((item) => {
+            const id = Number(item?.Clase_ex?.Id) || 0;
+            if (!porClase.has(id))
+                porClase.set(id, { nombre: `${item?.Clase_ex?.Nombre ?? ''}`.trim(), filas: [] });
+        });
+        this.gruposSegunExClase = [...porClase.entries()].map(([id, grupo]) => {
+            const ex = grupo.nombre.toLowerCase();
+            const intercambio = (clase?.Intercambio_ex_clase ?? []).find((item) => (Number(item?.Clase_ex?.Id) || 0) === id);
+            return {
+                titulo: `Según sus niveles de ex ${ex}`,
+                filas: [...(grupo.filas ?? [])]
+                    .sort((a, b) => a.Nivel_ex - b.Nivel_ex || a.Especial.Nombre.localeCompare(b.Especial.Nombre, 'es'))
+                    .map((fila) => {
+                        const extra = `${fila.Extra?.Nombre ?? ''}`.trim();
+                        const desde = fila.Nivel > 1 ? ` (desde su ${fila.Nivel}.º nivel)` : '';
+                        return {
+                            texto: `Con ${fila.Nivel_ex} ${fila.Nivel_ex === 1 ? 'nivel' : 'niveles'}${desde}:`,
+                            idEspecial: Number(fila.Especial?.Id) || 0,
+                            nombre: `${fila.Especial?.Nombre ?? ''}`.trim() + (extra && extra !== 'Nada' ? ` ${extra}` : ''),
+                        };
+                    }),
+                intercambio: intercambio
+                    ? `Con ${intercambio.Nivel_ex} niveles o más, cambia niveles de ${ex} por niveles de esta clase, uno por uno (lo hace el máster).`
+                    : null,
+            };
+        });
     }
 
     /** Sus niveles épicos y su dote adicional épica (`progresion-epica.ts`); nada sin progresión épica. */

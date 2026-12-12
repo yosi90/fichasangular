@@ -68,6 +68,7 @@ export type PrerequisiteType =
     | 'salvacion_minimo'
     | 'narrativo'
     | 'ex_clase'
+    | 'alternativa_clase'
     | 'sortilega'
     | 'conjuro_conocido'
     | 'conocer_poder_psionico'

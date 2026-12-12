@@ -1009,6 +1009,23 @@ describe('dote-elegibilidad: la tanda 8d de las reglas épicas', () => {
     });
 });
 
+describe('dote-elegibilidad: la tanda 8e de las reglas épicas', () => {
+    it('con los niveles de la clase alternativa se toma sin los demás prerrequisitos (Precisión asombrosa, explorador 11)', () => {
+        const dote = crearDoteBase({
+            Prerrequisitos: {
+                caracteristica: [{ Id_caracteristica: 2, Caracteristica: 'Destreza', Cantidad: 99, Opcional: 0, Frase: 'Destreza 99' }],
+                alternativa_clase: [{ Id_clase: 6, Clase: 'Explorador', Nivel: 11, Frase: 'O ser explorador de 11.º nivel, sin los demás prerrequisitos' }],
+            } as any,
+        });
+        const base = crearContextoBase();
+        const conOnce = evaluarElegibilidadDote({ dote, contexto: { ...base, nivelesClase: [{ id: 6, nombre: 'Explorador', nivel: 11 }] } });
+        expect(conOnce.estado).toBe('eligible');
+        const conDiez = evaluarElegibilidadDote({ dote, contexto: { ...base, nivelesClase: [{ id: 6, nombre: 'Explorador', nivel: 10 }] } });
+        expect(conDiez.estado).toBe('blocked_failed');
+        expect(conDiez.razones.join(' ')).not.toContain('explorador de 11');
+    });
+});
+
 describe('cumpleArmasNaturalesDeLaDote (el compañero animal y Ataque múltiple)', () => {
     it('tres armas naturales o más; sin el prerrequisito, sí', () => {
         expect(cumpleArmasNaturalesDeLaDote(DOTE_ATAQUE_MULTIPLE, 3)).toBeTrue();

@@ -532,6 +532,31 @@ export interface ClaseEx {
     Especiales_caida?: { Id: number; Nombre: string; }[];
 }
 
+/** Una referencia `{ Id, Nombre }` de lo de la tanda 8e (sin extra, `{ Id: 0, Nombre: '' }`). */
+export interface ClaseReferenciaExClase {
+    Id: number;
+    Nombre: string;
+}
+
+/**
+ * Lo que da la clase según los niveles de otra clase que es ex (`Segun_ex_clase`; caché `clases` 50, tanda 8e): el paladín
+ * caído que se hace guardia negro (*Guía del DM*, pág. 190). Cuenta si la otra es ex, con `Nivel_ex` niveles en ella y
+ * `Nivel` en esta.
+ */
+export interface ClaseSegunExClase {
+    Clase_ex: ClaseReferenciaExClase;
+    Nivel_ex: number;
+    Nivel: number;
+    Especial: ClaseReferenciaExClase;
+    Extra: ClaseReferenciaExClase;
+}
+
+/** Los niveles de una clase ex que se cambian por niveles de esta desde `Nivel_ex` (`Intercambio_ex_clase`; tanda 8e). */
+export interface ClaseIntercambioExClase {
+    Clase_ex: ClaseReferenciaExClase;
+    Nivel_ex: number;
+}
+
 export interface Clase {
     Id: number;
     Nombre: string;
@@ -617,6 +642,10 @@ export interface Clase {
      * expiación; `Especiales`, las aptitudes que pierde. Ninguna sube mientras sea ex.
      */
     Ex?: ClaseEx;
+    /** Lo que da según los niveles de otra clase ex (el paladín caído del guardia negro; caché `clases` 50, tanda 8e). */
+    Segun_ex_clase?: ClaseSegunExClase[];
+    /** Los niveles de una clase ex que se cambian por los suyos (el guardia negro, desde 11 de paladín; tanda 8e). */
+    Intercambio_ex_clase?: ClaseIntercambioExClase[];
     Oficial: boolean;
     Competencias: ClaseCompetencias;
     Habilidades: ClaseHabilidades;
