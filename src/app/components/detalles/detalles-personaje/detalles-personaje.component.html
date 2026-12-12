@@ -98,7 +98,7 @@
                 <div class="personaje-rejilla">
                     <ng-container *ngTemplateOutlet="combateTpl; context: { $implicit: false }"></ng-container>
                 </div>
-                <div class="personaje-rejilla" *ngIf="m.dotes.length > 0 || m.aptitudes.length > 0 || m.armasNaturales.length > 0">
+                <div class="personaje-rejilla" *ngIf="m.dotes.length > 0 || m.aptitudes.length > 0 || m.gradosSumados.length > 0 || m.armasNaturales.length > 0">
                     <ng-container *ngTemplateOutlet="dotesTpl"></ng-container>
                     <ng-container *ngTemplateOutlet="aptitudesTpl"></ng-container>
                     <ng-container *ngTemplateOutlet="armasNaturalesTpl"></ng-container>
@@ -234,6 +234,9 @@
     <app-ficha-lateral titulo="Defensas especiales" *ngIf="m.defensasEspeciales.length > 0">
         <ng-container *ngTemplateOutlet="paresTpl; context: { $implicit: m.defensasEspeciales }"></ng-container>
     </app-ficha-lateral>
+    <app-ficha-lateral titulo="Bonificadores de dotes" *ngIf="m.bonificadoresDotes.length > 0">
+        <ng-container *ngTemplateOutlet="paresTpl; context: { $implicit: m.bonificadoresDotes }"></ng-container>
+    </app-ficha-lateral>
     <app-ficha-lateral titulo="Enemigos predilectos" *ngIf="m.enemigos.length > 0">
         <ng-container *ngTemplateOutlet="paresTpl; context: { $implicit: m.enemigos }"></ng-container>
     </app-ficha-lateral>
@@ -275,7 +278,11 @@
 </ng-template>
 
 <ng-template #aptitudesTpl>
-    <app-ficha-lateral titulo="Aptitudes de clase" *ngIf="m.aptitudes.length > 0">
+    <app-ficha-lateral titulo="Aptitudes de clase" *ngIf="m.aptitudes.length > 0 || m.gradosSumados.length > 0">
+        <!-- Los especiales que se suman entre clases, con su total: «Ataque furtivo 5d6 (Pícaro 3, Asesino 2)» -->
+        <ng-container *ngIf="m.gradosSumados.length > 0">
+            <ng-container *ngTemplateOutlet="paresTpl; context: { $implicit: m.gradosSumados }"></ng-container>
+        </ng-container>
         <ng-container *ngTemplateOutlet="listaTpl; context: { $implicit: m.aptitudes, abrir: abrirEspecial }"></ng-container>
     </app-ficha-lateral>
 </ng-template>

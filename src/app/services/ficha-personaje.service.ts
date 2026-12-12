@@ -109,7 +109,7 @@ export class FichaPersonajeService {
                 form.getTextField('rd').setText(`${pj.Rds[0].Modificador} [${pj.Rds[0].Origen}]`);
             else
                 form.getTextField('rd').setText("Revisar en notas");
-            notas += "\r\n\r\nReducción de daño: ";
+            notas += "\r\n\r\nReducción del daño: ";
             pj.Rds.forEach(rd => {
                 notas += `\r\n${rd.Modificador} [${rd.Origen}]`;
             });

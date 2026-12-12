@@ -26,7 +26,7 @@ import { Dote } from 'src/app/interfaces/dote';
 import { DoteContextual, DoteLegacy } from 'src/app/interfaces/dote-contextual';
 import { EnemigoPredilectoSeleccion } from 'src/app/interfaces/enemigo-predilecto-seleccion';
 import { MonstruoDetalle } from 'src/app/interfaces/monstruo';
-import { CaracteristicaPerdidaKey, Personaje, PersonajeNivelLanzadorResumen } from 'src/app/interfaces/personaje';
+import { BonificadorDotePersonaje, BonificadoresDotesPersonaje, CaracteristicaPerdidaKey, Personaje, PersonajeNivelLanzadorResumen } from 'src/app/interfaces/personaje';
 import { PersonajeEquipoPiezaDto, PersonajeModificadorEquipoDto } from 'src/app/interfaces/personajes-api';
 import { RacialDetalle, RacialReferencia } from 'src/app/interfaces/racial';
 import { Rasgo } from 'src/app/interfaces/rasgo';
@@ -226,12 +226,16 @@ interface ModeloFicha {
     bonificadoresCondicionales: FilaPares[];
     presaIniciativa: FilaPares[];
     defensasEspeciales: FilaPares[];
+    /** Lo que suman sus dotes cada vez que las tiene (`bonificadoresDotes`): al ataque, al daño, a la RC y a la velocidad. */
+    bonificadoresDotes: FilaPares[];
     enemigos: FilaPares[];
     habilidades: HabilidadFila[];
     habilidadesConRangos: HabilidadFila[];
     verHabilidades: boolean;
     dotes: EntradaLista<DoteLegacy>[];
     aptitudes: EntradaLista<string>[];
+    /** Los totales de los especiales que se suman entre clases (`gradosSumados`): «Ataque furtivo 5d6 (Pícaro 3, Asesino 2)». */
+    gradosSumados: FilaPares[];
     /** Sus armas naturales, ya resueltas por la API (`armasNaturales`: raza, aptitudes y plantillas, por forma). */
     armasNaturales: ArmaNaturalPersonaje[];
     raciales: EntradaLista<RacialReferencia>[];
@@ -261,6 +265,34 @@ interface ModeloFicha {
     contexto: string;
     multimedia: boolean;
     pestanas: { id: PestanaFicha; nombre: string; }[];
+}
+
+/**
+ * Las filas de lo que suman sus dotes (`bonificadoresDotes` de la ficha): una por cosa a la que suman (con el arma elegida,
+ * una por arma), con el total y las dotes en la nota. «Ataque (Espada larga) +3 · Soltura épica con un arma».
+ */
+function filasDeBonificadoresDotes(bonificadores: BonificadoresDotesPersonaje | null | undefined): FilaPares[] {
+    if (!bonificadores)
+        return [];
+    const filas = (nombre: string, lista: BonificadorDotePersonaje[], conExtra: boolean, valor: (total: number) => string): FilaPares[] => {
+        const grupos = new Map<string, BonificadorDotePersonaje[]>();
+        lista.forEach((item) => {
+            const clave = conExtra ? `${item.extra ?? ''}` : '';
+            grupos.set(clave, [...(grupos.get(clave) ?? []), item]);
+        });
+        return [...grupos.entries()].map(([extra, items]) => ({
+            nombre: extra.length > 0 ? `${nombre} (${extra})` : nombre,
+            valor: valor(items.reduce((total, item) => total + item.valor, 0)),
+            nota: [...new Set(items.map((item) => item.origen))].join(', '),
+        }));
+    };
+    return [
+        ...filas('Ataque', bonificadores.ataque, false, textoConSigno),
+        ...filas('Ataque', bonificadores.ataqueArma, true, textoConSigno),
+        ...filas('Daño', bonificadores.danoArma, true, textoConSigno),
+        ...filas('Resistencia a conjuros', bonificadores.resistenciaConjuros, false, textoConSigno),
+        ...filas('Velocidad', bonificadores.correr, false, (total) => `${textoConSigno(total)}'`),
+    ].filter((fila) => fila.valor !== '+0');
 }
 
 /** Un desglose de varias líneas (los tooltips) en una sola, para la nota de una fila: «Destreza +2 · Varios +1». */
@@ -1430,10 +1462,11 @@ ${envejecimiento}` : edades;
             })),
             presaIniciativa: this.calcularPresaIniciativa(),
             defensasEspeciales: [
-                ...(pj.Rds ?? []).map((r) => ({ nombre: 'Reducción de daño', valor: `${r?.Modificador ?? ''}`.trim(), nota: this.texto(r?.Origen) })),
+                ...(pj.Rds ?? []).map((r) => ({ nombre: 'Reducción del daño', valor: `${r?.Modificador ?? ''}`.trim(), nota: this.texto(r?.Origen) })),
                 ...(pj.Rcs ?? []).map((r) => ({ nombre: 'Resistencia a conjuros', valor: `${r?.Modificador ?? ''}`.trim(), nota: this.texto(r?.Origen) })),
                 ...(pj.Res ?? []).map((r) => ({ nombre: 'Resistencia a la energía', valor: `${r?.Modificador ?? ''}`.trim(), nota: this.texto(r?.Origen) })),
             ].filter((fila) => fila.valor.length > 0),
+            bonificadoresDotes: filasDeBonificadoresDotes(pj.BonificadoresDotes),
             enemigos: this.getEnemigosPredilectosVisibles().map((e) => ({
                 nombre: e.nombre,
                 valor: textoConSigno(e.bono),
@@ -1451,6 +1484,11 @@ ${envejecimiento}` : edades;
                 const perdida = (c.Perdida_por ?? []).map((n) => n.toLowerCase()).join(', ');
                 return { texto: c.Nombre.trim() + (extra ? ` (${extra})` : ''), ref: c.Nombre.trim(), ...(perdida ? { nota: `perdida (${perdida})` } : {}) };
             }),
+            gradosSumados: (pj.GradosSumados ?? []).map((grado) => ({
+                nombre: grado.especial,
+                valor: grado.extra,
+                nota: grado.origenes.map((origen) => `${origen.origen} ${origen.grado}`).join(', '),
+            })),
             armasNaturales: (pj.Armas_naturales ?? []).filter((a) => this.esVisible(a?.Texto)),
             raciales: this.getRacialesVisibles().map((r) => ({ texto: r.nombre, nota: this.texto(r.origen), clave: `${r.id ?? ''}`, ref: r })),
             rasgosTipo: (pj.Tipo_criatura?.Rasgos ?? []).filter((r) => this.esVisible(r?.Nombre)).map((r) => ({
@@ -1499,8 +1537,8 @@ ${envejecimiento}` : edades;
     private modeloVacio(): ModeloFicha {
         return {
             tipoPagina: '', tipoPestanas: '', etiquetas: [], motivosHomebrew: [], creador: null, datos: [], franja: [], caracteristicas: [], casillasPagina: [],
-            salvaciones: [], defensa: [], bonificadoresCondicionales: [], presaIniciativa: [], defensasEspeciales: [], enemigos: [], habilidades: [],
-            habilidadesConRangos: [], verHabilidades: false, dotes: [], aptitudes: [], armasNaturales: [], raciales: [], rasgosTipo: [], plantillas: [],
+            salvaciones: [], defensa: [], bonificadoresCondicionales: [], presaIniciativa: [], defensasEspeciales: [], bonificadoresDotes: [], enemigos: [], habilidades: [],
+            habilidadesConRangos: [], verHabilidades: false, dotes: [], aptitudes: [], gradosSumados: [], armasNaturales: [], raciales: [], rasgosTipo: [], plantillas: [],
             clasesAsociadas: [], ventajas: [], idiomas: [], magia: [], lanzadores: [], lanzamientoRacial: null, aptitudesEdad: null, conjuros: [], sortilegas: [],
             incarnum: null, piezas: [], equipo: [], carga: [],
             modificadoresEquipo: [], sinEquipo: false, familiares: [], companeros: [], personalidad: '', contexto: '',
@@ -1859,7 +1897,7 @@ ${envejecimiento}` : edades;
         const visibles: Record<PestanaFicha, boolean> = {
             combate: true,
             habilidades: m.verHabilidades,
-            capacidades: !!m.aptitudesEdad || hay(m.dotes, m.aptitudes, m.armasNaturales, m.raciales, m.rasgosTipo, m.plantillas, m.clasesAsociadas, m.ventajas, m.idiomas, m.familiares, m.companeros),
+            capacidades: !!m.aptitudesEdad || hay(m.dotes, m.aptitudes, m.gradosSumados, m.armasNaturales, m.raciales, m.rasgosTipo, m.plantillas, m.clasesAsociadas, m.ventajas, m.idiomas, m.familiares, m.companeros),
             magia: !!m.lanzamientoRacial || this.tieneDatos(m.magia) || hay(m.lanzadores, m.conjuros, m.sortilegas),
             incarnum: !!m.incarnum,
             equipo: this.tieneDatos(m.equipo) || this.tieneDatos(m.carga) || hay(m.piezas, m.modificadoresEquipo) || m.sinEquipo,

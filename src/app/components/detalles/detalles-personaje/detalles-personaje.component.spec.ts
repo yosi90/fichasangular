@@ -1104,7 +1104,7 @@ describe('DetallesPersonajeComponent', () => {
             expect(texto()).not.toContain('Presa');
         });
 
-        it('enseña la reducción de daño, las resistencias y los enemigos predilectos con su origen', () => {
+        it('enseña la reducción del daño, las resistencias y los enemigos predilectos con su origen', () => {
             component.pj.Rds = [{ Modificador: '5/plata', Origen: 'Licántropo' }];
             component.pj.Rcs = [{ Modificador: '12', Origen: 'Drow' }];
             component.pj.Res = [{ Modificador: 'Fuego 10', Origen: 'Tiflin' }];
@@ -1112,11 +1112,34 @@ describe('DetallesPersonajeComponent', () => {
             verPagina();
 
             expect(filasPares(lateral('Defensas especiales'))).toEqual([
-                ['Reducción de daño Licántropo', '5/plata'],
+                ['Reducción del daño Licántropo', '5/plata'],
                 ['Resistencia a conjuros Drow', '12'],
                 ['Resistencia a la energía Tiflin', 'Fuego 10'],
             ]);
             expect(filasPares(lateral('Enemigos predilectos'))).toEqual([['Orcos', '+4']]);
+        });
+
+        it('enseña los grados sumados entre clases y lo que suman las dotes (tanda 8a)', () => {
+            component.pj.GradosSumados = [{
+                idEspecial: 7, especial: 'Ataque furtivo', total: 5, extra: '5d6',
+                origenes: [{ origen: 'Pícaro', grado: 3 }, { origen: 'Asesino', grado: 2 }],
+            }];
+            component.pj.BonificadoresDotes = {
+                ataque: [{ origen: 'Competencia épica', extra: null, valor: 1 }],
+                ataqueArma: [{ origen: 'Soltura con un arma', extra: 'Espada larga', valor: 1 }, { origen: 'Soltura épica con un arma', extra: 'Espada larga', valor: 2 }],
+                danoArma: [{ origen: 'Especialización en arma', extra: 'Espada larga', valor: 2 }],
+                resistenciaConjuros: [],
+                correr: [{ origen: 'Velocidad épica', extra: null, valor: 30 }],
+            };
+            verPagina();
+
+            expect(filasPares(lateral('Aptitudes de clase'))).toEqual([['Ataque furtivo Pícaro 3, Asesino 2', '5d6']]);
+            expect(filasPares(lateral('Bonificadores de dotes'))).toEqual([
+                ['Ataque Competencia épica', '+1'],
+                ['Ataque (Espada larga) Soltura con un arma, Soltura épica con un arma', '+3'],
+                ['Daño (Espada larga) Especialización en arma', '+2'],
+                ["Velocidad Velocidad épica", "+30'"],
+            ]);
         });
 
         it('una característica perdida sale con «—» y «Perdida»', () => {
