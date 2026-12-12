@@ -454,6 +454,50 @@ function tieneEspecialidad(habilidad: HabilidadParaPrerrequisitos): boolean {
     return extraHabilidadElegido(habilidad.extra);
 }
 
+/** La habilidad elegida como extra de la dote (su id o su nombre, «Saber (arcano)»); vacía si aún no se eligió. */
+export interface HabilidadElegida {
+    id?: number | null;
+    nombre?: string | null;
+}
+
+/**
+ * Si el prerrequisito pide la habilidad que se elige («20 rangos en la habilidad elegida»: la habilidad 0 «Elegir», o su
+ * comodín; tanda 8a de las reglas épicas).
+ */
+function esHabilidadPorElegir(pedido: Record<string, any>): boolean {
+    if (leerComodin(pedido?.['Habilidad_comodin']) === 'elegir' || nombreHabilidadPedida(pedido) === 'elegir')
+        return true;
+    return Object.prototype.hasOwnProperty.call(pedido ?? {}, 'Id_habilidad') && toNumber(pedido['Id_habilidad']) === 0
+        && nombreHabilidadPedida(pedido).length < 1;
+}
+
+/**
+ * Los rangos en la habilidad elegida como extra de la dote o, sin una elegida, en cualquier habilidad (se puede tomar con
+ * la que llegue a esos rangos).
+ */
+function compararRangosHabilidadElegida(
+    pedido: Record<string, any>,
+    habilidades: readonly HabilidadParaPrerrequisitos[],
+    elegida: HabilidadElegida | null,
+): ComparacionPrerrequisito {
+    const razonUnknown = 'Prerrequisito de habilidad con formato no reconocido';
+    const rangos = rangosPedidos(pedido);
+    if (!Number.isFinite(rangos))
+        return { evaluable: false, cumple: false, razonUnknown };
+    const conRangos = habilidades.filter((habilidad) => toNumber(habilidad.rangos) >= rangos);
+    const id = toInt(elegida?.id, 0);
+    const nombre = normalizarTexto(`${elegida?.nombre ?? ''}`);
+    if (id <= 0 && nombre.length < 1)
+        return { evaluable: true, cumple: conRangos.length > 0, razonUnknown };
+    return {
+        evaluable: true,
+        cumple: conRangos.some((habilidad) => (id > 0 && toNumber(habilidad.id) === id)
+            || (nombre.length > 0 && (normalizarTexto(habilidad.nombre) === nombre
+                || normalizarTexto(`${habilidad.nombre} (${habilidad.extra})`) === nombre))),
+        razonUnknown,
+    };
+}
+
 /**
  * `rangos_habilidad` de las clases y `habilidad` de las dotes: los rangos en una habilidad, contados por la habilidad y su
  * especialidad, no por el hueco. Con especialidades concretas en `Extras` (Saber (los planos) 8), las cumple la que
@@ -467,8 +511,11 @@ export function compararRangosHabilidad(
     pedido: Record<string, any>,
     habilidades: readonly HabilidadParaPrerrequisitos[],
     pedidos: readonly Record<string, any>[] = [pedido],
+    elegida: HabilidadElegida | null = null,
 ): ComparacionPrerrequisito {
     const razonUnknown = 'Prerrequisito de habilidad con formato no reconocido';
+    if (esHabilidadPorElegir(pedido))
+        return compararRangosHabilidadElegida(pedido, habilidades, elegida);
     const id = idHabilidadPedida(pedido);
     const nombre = nombreHabilidadPedida(pedido);
     const rangos = rangosPedidos(pedido);

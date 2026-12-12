@@ -1,3 +1,5 @@
+import type { GradoSumadoPersonaje } from 'src/app/interfaces/personaje';
+import { cumpleGradoPedido } from './totales-ficha';
 import { Dote } from 'src/app/interfaces/dote';
 import { Raza } from 'src/app/interfaces/raza';
 import { valorCaracteristicaPorId } from './caracteristicas';
@@ -97,6 +99,8 @@ export interface DoteEvaluacionContexto {
     armasNaturales?: number;
     /** Su deidad, para la deidad tutelar (`deidad`: Bendecido por Tem-Et-Nu); `null` o sin él, no tiene. */
     deidad?: DeidadDelPersonaje | null;
+    /** Los totales de los especiales que se suman entre clases (`totales-ficha.ts`), para `clase_especial` con un grado. */
+    gradosSumados?: GradoSumadoPersonaje[];
     /**
      * Lo de las dotes de monstruo (catalogos.md, «Los prerrequisitos de las dotes de monstruo»): su velocidad de vuelo en
      * pies (`volar`), su armadura natural (`armadura_natural`), el nivel de lanzador de su aptitud sortílega más alta
@@ -257,8 +261,14 @@ function buildEvaluacionIdioma(entry: Record<string, any>, ctx: DoteEvaluacionCo
     };
 }
 
-function buildEvaluacionHabilidad(entry: Record<string, any>, ctx: DoteEvaluacionContexto, pedidos: Record<string, any>[]): EvaluacionItem {
-    return { grupoOpcional: parseOpcional(entry), ...compararRangosHabilidad(entry, ctx.habilidades, pedidos) };
+/** `habilidad`; la habilidad «Elegir» es la elegida como extra de la dote (`idExtraSeleccionado`, `extraSeleccionado`). */
+function buildEvaluacionHabilidad(
+    entry: Record<string, any>,
+    ctx: DoteEvaluacionContexto,
+    pedidos: Record<string, any>[],
+    elegida: { id: number; nombre: string; },
+): EvaluacionItem {
+    return { grupoOpcional: parseOpcional(entry), ...compararRangosHabilidad(entry, ctx.habilidades, pedidos, elegida) };
 }
 
 function buildEvaluacionNivelClase(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
@@ -286,7 +296,8 @@ function buildEvaluacionClaseEspecial(entry: Record<string, any>, ctx: DoteEvalu
     const nombreNorm = normalizarTexto(nombreEspecial);
     const evaluable = idEspecial > 0 || nombreNorm.length > 0;
     const claseas = ctx.claseas ?? [];
-    const cumple = claseas.some((especial) => {
+    // Un grado de un especial que se suma entre clases («Ataque furtivo +3d6») se cumple con el total de todas.
+    const cumple = cumpleGradoPedido(entry, ctx.gradosSumados) ?? claseas.some((especial) => {
         const coincide = (idEspecial > 0 && toNumber(especial.id) === idEspecial)
             || (nombreNorm.length > 0 && normalizarTexto(especial.nombre) === nombreNorm);
         return coincide && cumpleExtraPedido(entry, especial);
@@ -429,22 +440,29 @@ function buildEvaluacionTipoCriatura(entry: Record<string, any>, ctx: DoteEvalua
     return { grupoOpcional: parseOpcional(entry), ...compararTipoCriatura(entry, actuales, false) };
 }
 
+/**
+ * `tipo_dote` y `limite_tipo_dote`: si tiene dotes de ese tipo. En `tipo_dote`, `Cantidad` dotes distintas de ese tipo
+ * (`conCantidad`; Metamagia mejorada pide cuatro metamágicas; 1 sin el dato); `ctx.tiposDote` lleva una entrada por dote
+ * y tipo.
+ */
 function buildEvaluacionTipoDote(
     entry: Record<string, any>,
     ctx: DoteEvaluacionContexto,
-    razonUnknown: string
+    razonUnknown: string,
+    conCantidad = false,
 ): EvaluacionItem {
     const grupoOpcional = parseOpcional(entry);
-    const idTipoReq = parseId(entry, ['Id_tipo', 'id_tipo', 'IdTipo', 'idTipo', 'Id', 'id', 'i']);
+    const idTipoReq = parseId(entry, ['Id_tipo_dote', 'Id_tipo', 'id_tipo', 'IdTipo', 'idTipo', 'Id', 'id', 'i']);
     const nombreTipoReq = parseText(entry, ['Tipo', 'tipo', 'Tipo_dote', 'tipo_dote', 'Nombre', 'nombre']);
     const nombreTipoReqNorm = normalizarTexto(nombreTipoReq);
     const evaluable = idTipoReq > 0 || nombreTipoReqNorm.length > 0;
     const tipos = ctx.tiposDote ?? [];
-    const cumple = tipos.some((tipo) => {
+    const cantidad = conCantidad ? Math.max(1, toInt(pick(entry, ['Cantidad', 'cantidad']), 1)) : 1;
+    const cumple = tipos.filter((tipo) => {
         if (idTipoReq > 0 && toNumber(tipo.id) === idTipoReq)
             return true;
         return nombreTipoReqNorm.length > 0 && normalizarTexto(tipo.nombre) === nombreTipoReqNorm;
-    });
+    }).length >= cantidad;
     return {
         grupoOpcional,
         evaluable,
@@ -684,7 +702,7 @@ function evaluateFamily(
     if (keyNorm === 'idioma')
         return entries.map((entry) => buildEvaluacionIdioma(entry, ctx));
     if (keyNorm === 'habilidad')
-        return entries.map((entry) => buildEvaluacionHabilidad(entry, ctx, entries));
+        return entries.map((entry) => buildEvaluacionHabilidad(entry, ctx, entries, { id: idExtraSeleccionado, nombre: extraSeleccionado }));
     if (keyNorm === 'nivel_de_clase')
         return entries.map((entry) => buildEvaluacionNivelClase(entry, ctx));
     if (keyNorm === 'aptitud_especial')
@@ -791,7 +809,7 @@ function evaluateFamily(
     if (keyNorm === 'tipo_criatura')
         return entries.map((entry) => buildEvaluacionTipoCriatura(entry, ctx));
     if (keyNorm === 'tipo_dote')
-        return entries.map((entry) => buildEvaluacionTipoDote(entry, ctx, 'Prerrequisito tipo_dote con formato no reconocido'));
+        return entries.map((entry) => buildEvaluacionTipoDote(entry, ctx, 'Prerrequisito tipo_dote con formato no reconocido', true));
     if (keyNorm === 'poder_seleccionar_companero') {
         return entries.map((entry) => ({
             grupoOpcional: parseOpcional(entry),

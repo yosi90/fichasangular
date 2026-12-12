@@ -1096,7 +1096,7 @@ describe('La velocidad y la CA de las aptitudes: el tipo de bonificador y los ni
             cifras.push((service as any).caDeAptitudes());
         }
         expect(cifras).toEqual([1, 1, 1, 2, 2, 2, 3, 3, 3, 4]);
-        expect((service as any).reduccionesDanoDeAptitudes()).toEqual([{ Modificador: '6/-', Origen: 'Reducción de daño (prueba)' }]);
+        expect((service as any).reduccionesDanoDeAptitudes()).toEqual([{ Modificador: '6/-', Origen: 'Reducción de daño (prueba)', seApila: false }]);
     });
 
     it('sin Aun_sin_niveles, solo con niveles de la clase de la tabla (el monje tatuado)', () => {
@@ -1392,5 +1392,110 @@ describe('Los ajustes de característica de los rasgos raciales: los aspectos in
         service.seleccionarRaza({ ...crearRaza(), Raciales: [rasgo] } as Raza);
         service.aplicarCaracteristicasGeneradas(GENERADAS);
         expect([service.PersonajeCreacion.Fuerza, service.PersonajeCreacion.Constitucion]).toEqual([12, 14]);
+    });
+});
+
+describe('Los totales de la tanda 8a de las reglas épicas en la creación', () => {
+    // Datos inventados con la forma de las cachés `especiales` 14, `clases` 46 y `dotes` 24.
+    const aptitud = (id: number, nombre: string, extras: Record<string, boolean>, resto: Record<string, any> = {}) => ({
+        Id: id, Nombre: nombre, Extra: true, Repetible: false, Modificadores: { Ca: 0, Id_caracteristica_ca: 0 },
+        Extras_soportados: { Extra_no_aplica: false, Extra_da_ca: false, Extra_da_armnat: false, Extra_da_rd: false, Extra_da_vel: false, Extra_da_pg: false, ...extras },
+        Tipo_bonificador: null, Niveles_como_clase: [], Grado: { Sumable: false, Id_especial: null }, Rd_se_apila: false, ...resto,
+    });
+    const conTabla = (id: number, nombre: string, filas: Array<[number, Record<string, any>, string]>, niveles = 4,
+        salvaciones: (n: number) => Record<string, string> = () => ({ Fortaleza: '+0', Reflejos: '+0', Voluntad: '+2' })) => clase({
+        Id: id, Nombre: nombre,
+        Desglose_niveles: Array.from({ length: niveles }, (_, i) => i + 1).map((n) => nivel(n, {
+            Salvaciones: salvaciones(n),
+            Especiales: filas.filter(([nf]) => nf === n)
+                .map(([nf, especial, extra]) => ({ Especial: especial, Nivel: nf, Id_extra: 1, Extra: extra, Id_interno: 0, Opcional: 0 })),
+        })),
+    });
+    const subir = (service: NuevoPersonajeService, claseObjetivo: Clase, veces: number) => {
+        for (let i = 0; i < veces; i++)
+            expect(service.aplicarSiguienteNivelClase(claseObjetivo).aplicado).toBeTrue();
+    };
+    const darDote = (service: NuevoPersonajeService, id: number, nombre: string, modificadores: Record<string, any>, extra = '') =>
+        service.PersonajeCreacion.DotesContextuales.push({
+            Dote: { Id: id, Nombre: nombre, Tipos: [], Modificadores: modificadores } as any,
+            Contexto: { Entidad: 'personaje', Id_personaje: 0, Id_extra: 0, Extra: extra, Origen: 'Nivel 1' } as any,
+        });
+
+    it('suma el ataque furtivo de dos clases y el de su dote, y lo deja para la vista previa', () => {
+        const furtivo = aptitud(9700, 'Ataque furtivo', {}, { Grado: { Sumable: true, Id_especial: null } });
+        const picaro = conTabla(9701, 'Pícaro de prueba', [[1, furtivo, '1d6'], [3, furtivo, '2d6']]);
+        const asesino = conTabla(9702, 'Asesino de prueba', [[1, furtivo, '1d6'], [2, furtivo, '1d6']]);
+        const service = crearServicio({});
+        service.setCatalogoClases([picaro, asesino]);
+        subir(service, picaro, 3);
+        subir(service, asesino, 2);
+        darDote(service, 9703, 'Ataque furtivo mejorado', {});
+        service.PersonajeCreacion.DotesContextuales[0].Dote.Grados_especial = [{ Id_especial: 9700, Especial: 'Ataque furtivo', Cantidad: 1 }];
+        expect(service.gradosSumadosDelPersonaje()).toEqual([{
+            idEspecial: 9700,
+            especial: 'Ataque furtivo',
+            total: 5,
+            extra: '5d6',
+            origenes: [{ origen: 'Pícaro de prueba', grado: 2 }, { origen: 'Asesino de prueba', grado: 2 }, { origen: 'Ataque furtivo mejorado', grado: 1 }],
+        }]);
+        service.recalcularEfectosVentajas();
+        expect(service.PersonajeCreacion.GradosSumados?.[0]?.total).toBe(5);
+    });
+
+    it('la RD que se apila se suma a la mejor «/-» de sus aptitudes, en una sola entrada', () => {
+        const rd = aptitud(9710, 'Reducción del daño (prueba)', { Extra_da_rd: true });
+        const barbaro = conTabla(9711, 'Bárbaro de prueba', [[1, rd, '1/-'], [2, rd, '5/-']]);
+        const service = crearServicio({});
+        service.setCatalogoClases([barbaro]);
+        subir(service, barbaro, 2);
+        darDote(service, 9712, 'Piel gruesa', { Reduccion_dano: '3/-', Rd_se_apila: true });
+        service.recalcularEfectosVentajas();
+        expect(service.PersonajeCreacion.Rds).toEqual([{ Modificador: '8/-', Origen: 'Reducción del daño (prueba), Piel gruesa' }]);
+    });
+
+    it('la RD de una dote que no se apila va aparte', () => {
+        const service = crearServicio({});
+        darDote(service, 9713, 'Dote de prueba', { Reduccion_dano: '2/-', Rd_se_apila: false });
+        service.recalcularEfectosVentajas();
+        expect(service.PersonajeCreacion.Rds).toEqual([{ Modificador: '2/-', Origen: 'Dote de prueba' }]);
+    });
+
+    it('los PG de una aptitud que los da: la cifra más alta de su extra, en el total de la vida', () => {
+        const ignorar = aptitud(9720, 'Ignorar castigo (prueba)', { Extra_da_pg: true });
+        const prueba = conTabla(9721, 'Clase de PG de prueba', [[1, ignorar, '+3 PG'], [2, ignorar, '+12 PG']]);
+        const service = crearServicio({});
+        service.setCatalogoClases([prueba]);
+        subir(service, prueba, 2);
+        expect(service.pgDeAptitudes()).toBe(12);
+        const vida = service.calcularVidaFinalAleatoria();
+        expect(vida.detalle.pgAptitudes).toBe(12);
+    });
+
+    it('la velocidad de las dotes va a la de las aptitudes, no a la de la raza (la API la suma al leer)', () => {
+        const service = crearServicio({});
+        darDote(service, 9730, 'Velocidad épica', { Correr: 30 });
+        service.recalcularEfectosVentajas();
+        expect(service.PersonajeCreacion.Correr_aptitudes).toBe(30);
+        expect(service.PersonajeCreacion.BonificadoresDotes?.correr).toEqual([{ origen: 'Velocidad épica', extra: null, valor: 30 }]);
+    });
+
+    it('la RC de las dotes se suma a la que ya tiene', () => {
+        const service = crearServicio({});
+        service.PersonajeCreacion.Raza = { ...service.PersonajeCreacion.Raza, Resistencia_magica: '18' } as any;
+        (service as any).razaSeleccionada = { ...(service as any).razaSeleccionada, Resistencia_magica: '18' };
+        darDote(service, 9740, 'Resistencia a conjuros mejorada', { Resistencia_conjuros: 2 });
+        service.recalcularEfectosVentajas();
+        expect(service.PersonajeCreacion.Rcs).toEqual([{ Modificador: '20', Origen: 'Humano, Resistencia a conjuros mejorada' }]);
+    });
+
+    it('al juzgar una dote con lo que tenía en un nivel anterior, las salvaciones base de entonces (H5)', () => {
+        const prueba = conTabla(9750, 'Clase de salvaciones de prueba', [], 3,
+            (n) => ({ Fortaleza: ['+2', '+3', '+3'][n - 1], Reflejos: '+0', Voluntad: ['+0', '+0', '+1'][n - 1] }));
+        const service = crearServicio({});
+        service.setCatalogoClases([prueba]);
+        subir(service, prueba, 3);
+        const contexto = { caracteristicas: {}, ataqueBase: 0, nivelesClase: [], dotes: [], habilidades: [], salvacionesBase: { fortaleza: 3, reflejos: 0, voluntad: 1 } };
+        expect((service as any).contextoAlNivel(contexto, 0).salvacionesBase).toEqual({ fortaleza: 2, reflejos: 0, voluntad: 0 });
+        expect((service as any).contextoAlNivel(contexto, 1).salvacionesBase).toEqual({ fortaleza: 3, reflejos: 0, voluntad: 0 });
     });
 });

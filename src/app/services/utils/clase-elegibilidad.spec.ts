@@ -729,9 +729,15 @@ describe('clase-elegibilidad', () => {
             const otraArma = evaluarElegibilidadClase(cruzado, { ...conSoltura(8), deidad: heironeous });
             expect(otraArma.estado).toBe('blocked_failed');
             expect(otraArma.razones).toEqual(['No cumple: Soltura con un arma (el arma predilecta de su deidad)']);
-            // Sin deidad o con una sin arma predilecta, no la cumple.
-            expect(evaluarElegibilidadClase(cruzado, conSoltura(30)).estado).toBe('blocked_failed');
+            // Con una deidad sin arma predilecta, no la cumple.
             expect(evaluarElegibilidadClase(cruzado, { ...conSoltura(30), deidad: { id: 5, nombre: 'Sin arma', idArma: null } }).estado).toBe('blocked_failed');
+        });
+
+        it('sin deidad no se sabe el arma: con la dote, un aviso de que no se puede comprobar; sin ella, no la cumple (H4)', () => {
+            const sinDeidad = evaluarElegibilidadClase(cruzado, conSoltura(30));
+            expect(sinDeidad.estado).toBe('eligible');
+            expect(sinDeidad.advertencias).toEqual(['La web no puede comprobar este requisito: Soltura con un arma (el arma predilecta de su deidad)']);
+            expect(evaluarElegibilidadClase(cruzado, crearContextoBase()).estado).toBe('blocked_failed');
         });
 
         it('lo que la corrección no deja romper al cambiar de deidad', () => {
@@ -740,6 +746,34 @@ describe('clase-elegibilidad', () => {
             expect(incumpleArmaDeSuDeidad(cruzado, { id: 18, nombre: 'Pelor', idArma: 8 }, dotes))
                 .toEqual(['Soltura con un arma (el arma predilecta de su deidad)']);
             expect(incumpleArmaDeSuDeidad(crearClaseBase(), null, dotes)).toEqual([]);
+        });
+    });
+
+    describe('la tanda 8a de las reglas épicas', () => {
+        it('la deidad patrona: cualquier deidad, también con la bandera y sin filas', () => {
+            const emisario = crearClaseBase({
+                Prerrequisitos_flags: { deidad_patrona: true } as any,
+                Prerrequisitos: { deidad_patrona: [{ Opcional: 0, Frase: 'Tener una deidad patrona' }] } as any,
+            });
+            expect(evaluarElegibilidadClase(emisario, { ...crearContextoBase(), deidad: { id: 18, nombre: 'Pelor' } }).estado).toBe('eligible');
+            const sinDeidad = evaluarElegibilidadClase(emisario, crearContextoBase());
+            expect(sinDeidad.estado).toBe('blocked_failed');
+            expect(sinDeidad.razones).toEqual(['No cumple: Tener una deidad patrona']);
+            const sinFilas = crearClaseBase({ Prerrequisitos_flags: { deidad_patrona: true } as any });
+            expect(evaluarElegibilidadClase(sinFilas, crearContextoBase()).estado).toBe('blocked_failed');
+        });
+
+        it('un grado de un especial que se suma entre clases se cumple con el total («Ataque furtivo +3d6»)', () => {
+            const pide = crearClaseBase({
+                Prerrequisitos_flags: { aptitud_especial: false, clase_especial: true } as any,
+                Prerrequisitos: { clase_especial: [{ Id_especial: 7, Clase_especial: 'Ataque furtivo', Id_extra: 55, Extra: '3d6', Opcional: 0, Frase: 'Ataque furtivo +3d6' }] } as any,
+            });
+            const grados = (total: number) => [{ idEspecial: 7, especial: 'Ataque furtivo', total, extra: `${total}d6`, origenes: [] }];
+            const claseas = [{ id: 7, nombre: 'Ataque furtivo', idExtra: 54, extra: '2d6' }];
+            expect(evaluarElegibilidadClase(pide, { ...crearContextoBase(), claseas, gradosSumados: grados(4) }).estado).toBe('eligible');
+            expect(evaluarElegibilidadClase(pide, { ...crearContextoBase(), claseas, gradosSumados: grados(2) }).estado).toBe('blocked_failed');
+            // Sin los totales, la comparación de siempre (el extra exacto).
+            expect(evaluarElegibilidadClase(pide, { ...crearContextoBase(), claseas }).estado).toBe('blocked_failed');
         });
     });
 

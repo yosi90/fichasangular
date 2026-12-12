@@ -955,6 +955,49 @@ describe('dote-elegibilidad', () => {
     });
 });
 
+describe('dote-elegibilidad: la tanda 8a de las reglas épicas', () => {
+    const metamagica = { id: 3, nombre: 'Metamágica' };
+
+    it('«Cuatro dotes de tipo metamágica»: cuenta una por dote (Metamagia mejorada)', () => {
+        const dote = crearDoteBase({
+            Prerrequisitos: { tipo_dote: [{ Id_tipo_dote: 3, Tipo_dote: 'Metamágica', Cantidad: 4, Opcional: 0, Frase: 'Cuatro dotes de tipo metamágica' }] } as any,
+        });
+        const con = (n: number) => crearContextoBase({ tiposDote: Array.from({ length: n }, () => metamagica) });
+        expect(evaluarElegibilidadDote({ dote, contexto: con(4) }).estado).toBe('eligible');
+        const tres = evaluarElegibilidadDote({ dote, contexto: con(3) });
+        expect(tres.estado).toBe('blocked_failed');
+        expect(tres.razones).toEqual(['No cumple: Cuatro dotes de tipo metamágica']);
+        // Sin `Cantidad`, una.
+        const una = crearDoteBase({ Prerrequisitos: { tipo_dote: [{ Id_tipo_dote: 3, Tipo_dote: 'Metamágica', Opcional: 0 }] } as any });
+        expect(evaluarElegibilidadDote({ dote: una, contexto: con(1) }).estado).toBe('eligible');
+    });
+
+    it('«20 rangos en la habilidad elegida»: la elegida como extra o, sin elegir, cualquiera que llegue', () => {
+        const dote = crearDoteBase({
+            Prerrequisitos: { habilidad: [{ Id_habilidad: 0, Habilidad: 'Elegir', Rangos: 20, Opcional: 0, Frase: '20 rangos en la habilidad elegida' }] } as any,
+        });
+        const habilidades = [
+            { id: 5, nombre: 'Avistar', rangos: 20, idExtra: null, extra: '', idsExtras: [] },
+            { id: 9, nombre: 'Escuchar', rangos: 8, idExtra: null, extra: '', idsExtras: [] },
+        ];
+        const contexto = crearContextoBase({ habilidades });
+        expect(evaluarElegibilidadDote({ dote, contexto }).estado).toBe('eligible');
+        expect(evaluarElegibilidadDote({ dote, contexto, idExtraSeleccionado: 5, extraSeleccionado: 'Avistar' }).estado).toBe('eligible');
+        expect(evaluarElegibilidadDote({ dote, contexto, idExtraSeleccionado: 9, extraSeleccionado: 'Escuchar' }).estado).toBe('blocked_failed');
+        expect(evaluarElegibilidadDote({ dote, contexto: crearContextoBase({ habilidades: [habilidades[1]] }) }).estado).toBe('blocked_failed');
+    });
+
+    it('un grado de un especial que se suma entre clases se cumple con el total', () => {
+        const dote = crearDoteBase({
+            Prerrequisitos: { clase_especial: [{ Id_especial: 7, Clase_especial: 'Ataque furtivo', Id_extra: 60, Extra: '8d6', Opcional: 0, Frase: 'Ataque furtivo +8d6' }] } as any,
+        });
+        const claseas = [{ id: 7, nombre: 'Ataque furtivo', idExtra: 55, extra: '5d6' }];
+        const grados = (total: number) => [{ idEspecial: 7, especial: 'Ataque furtivo', total, extra: `${total}d6`, origenes: [] }];
+        expect(evaluarElegibilidadDote({ dote, contexto: crearContextoBase({ claseas, gradosSumados: grados(8) }) }).estado).toBe('eligible');
+        expect(evaluarElegibilidadDote({ dote, contexto: crearContextoBase({ claseas, gradosSumados: grados(7) }) }).estado).toBe('blocked_failed');
+    });
+});
+
 describe('cumpleArmasNaturalesDeLaDote (el compañero animal y Ataque múltiple)', () => {
     it('tres armas naturales o más; sin el prerrequisito, sí', () => {
         expect(cumpleArmasNaturalesDeLaDote(DOTE_ATAQUE_MULTIPLE, 3)).toBeTrue();

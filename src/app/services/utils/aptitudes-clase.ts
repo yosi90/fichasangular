@@ -95,6 +95,14 @@ export function velocidadEspecialNivel(especialNivel: ClaseEspecialNivel | null 
     return especialDelNivel(especialNivel)?.['Extras_soportados']?.['Extra_da_vel'] === true ? primerEntero(extra) ?? 0 : 0;
 }
 
+/**
+ * Los PG de más que da el especial de un nivel con el extra `extra` (`Extra_da_pg`: Ignorar castigo, «+12 PG»; tanda 8a
+ * de las reglas épicas); 0 si no da. El extra es el total a ese nivel, no se suman.
+ */
+export function pgEspecialNivel(especialNivel: ClaseEspecialNivel | null | undefined, extra: string | null | undefined): number {
+    return especialDelNivel(especialNivel)?.['Extras_soportados']?.['Extra_da_pg'] === true ? primerEntero(extra) ?? 0 : 0;
+}
+
 /** El tipo de bonificador de lo que suma el especial de un nivel a la CA y a la velocidad (`Tipo_bonificador`, API
  * 1.32.0); `null`, sin tipo. */
 export function tipoBonificadorEspecialNivel(especialNivel: ClaseEspecialNivel | null | undefined): { Id: number; Apila: boolean; } | null {

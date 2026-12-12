@@ -1,5 +1,6 @@
 import { normalizeClase } from '../clase.service';
 import {
+    preparaDeTodaSuLista,
     conjurosAdicionales,
     conjurosDiariosPorNivel,
     escuelasProhibibles,
@@ -12,6 +13,15 @@ import {
 } from './reglas-magia';
 
 describe('reglas-magia', () => {
+    it('prepara de toda su lista la clase sin conocidos ni libro (el clérigo), no el hechicero ni el mago', () => {
+        const conjuros = (extra: Record<string, unknown>) => ({ Conjuros: { Conocidos_total: false, Conocidos_nivel_a_nivel: false, Libro: null, ...extra } } as any);
+        expect(preparaDeTodaSuLista(conjuros({}))).toBeTrue();
+        expect(preparaDeTodaSuLista(conjuros({ Conocidos_total: true }))).toBeFalse();
+        expect(preparaDeTodaSuLista(conjuros({ Conocidos_nivel_a_nivel: true }))).toBeFalse();
+        expect(preparaDeTodaSuLista(conjuros({ Libro: { Nivel_cero_completo: true, Iniciales: 3, Iniciales_suman_caracteristica: true, Por_nivel: 2 } }))).toBeFalse();
+        expect(preparaDeTodaSuLista(null)).toBeFalse();
+    });
+
     it('conjuros adicionales de la tabla 1-1 del MJ: con +3, uno de nivel 1 a 3; con +5, dos de nivel 1; ninguno de nivel 0', () => {
         expect([0, 1, 2, 3, 4].map((nivel) => conjurosAdicionales(3, nivel))).toEqual([0, 1, 1, 1, 0]);
         expect(conjurosAdicionales(5, 1)).toBe(2);

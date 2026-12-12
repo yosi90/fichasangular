@@ -1,0 +1,136 @@
+import { Clase } from 'src/app/interfaces/clase';
+import {
+    calcularGradosSumados,
+    cifraDeExtra,
+    combinarReduccionesDano,
+    conTotal,
+    cumpleGradoPedido,
+    gradoDeLasFilas,
+    idTotalDelEspecial,
+    resistenciaConjurosConDotes,
+} from './totales-ficha';
+
+/** Una clase con sus filas de especiales: `[nivel, idEspecial, nombre, extra, grado]`. */
+function clase(nombre: string, filas: Array<[number, number, string, string, { Sumable?: boolean; Id_especial?: number | null; }]>): Clase {
+    const niveles = new Map<number, any[]>();
+    filas.forEach(([nivel, id, especial, extra, grado]) => niveles.set(nivel, [...(niveles.get(nivel) ?? []), {
+        Nivel: nivel,
+        Extra: extra,
+        Especial: { Id: id, Nombre: especial, Grado: { Sumable: grado.Sumable === true, Id_especial: grado.Id_especial ?? null } },
+    }]));
+    return {
+        Nombre: nombre,
+        Desglose_niveles: [...niveles.entries()].map(([Nivel, Especiales]) => ({ Nivel, Especiales })),
+    } as unknown as Clase;
+}
+
+const SUMABLE = { Sumable: true };
+
+describe('totales-ficha', () => {
+    it('lee la cifra del extra, el grado de las filas y escribe el extra con el total', () => {
+        expect(cifraDeExtra('6d6')).toBe(6);
+        expect(cifraDeExtra('+12 PG')).toBe(12);
+        expect(cifraDeExtra('Nada')).toBeNull();
+        expect(gradoDeLasFilas([{ nivel: 1, extra: '1d6' }, { nivel: 3, extra: '2d6' }])).toBe(2);
+        // Sin cifra, cuántos niveles distintos tienen fila (el asesino 1-9).
+        expect(gradoDeLasFilas([{ nivel: 1, extra: 'Nada' }, { nivel: 3, extra: 'Nada' }, { nivel: 5, extra: '' }])).toBe(3);
+        expect(gradoDeLasFilas([])).toBe(0);
+        expect(conTotal('1d6', 5)).toBe('5d6');
+        expect(conTotal('1/día', 3)).toBe('3/día');
+        expect(conTotal(null, 4)).toBe('4');
+    });
+
+    it('sabe a qué especial suman los grados de uno', () => {
+        expect(idTotalDelEspecial({ Id: 7, Grado: { Sumable: true, Id_especial: null } })).toBe(7);
+        expect(idTotalDelEspecial({ Id: 9, Grado: { Sumable: false, Id_especial: 7 } })).toBe(7);
+        expect(idTotalDelEspecial({ Id: 9, Grado: { Sumable: false, Id_especial: null } })).toBeNull();
+        expect(idTotalDelEspecial({ Id: 9 })).toBeNull();
+    });
+
+    it('suma los grados de cada clase y de las dotes, con el extra escrito con el total', () => {
+        const picaro = clase('Pícaro', [[1, 7, 'Ataque furtivo', '1d6', SUMABLE], [3, 7, 'Ataque furtivo', '2d6', SUMABLE], [5, 7, 'Ataque furtivo', '3d6', SUMABLE]]);
+        const asesino = clase('Asesino', [[1, 7, 'Ataque furtivo', '1d6', SUMABLE], [3, 7, 'Ataque furtivo', '2d6', SUMABLE]]);
+        const grados = calcularGradosSumados(
+            [{ clase: picaro, nivel: 5 }, { clase: asesino, nivel: 3 }],
+            () => true,
+            [
+                { nombre: 'Ataque furtivo mejorado', gradosEspecial: [{ Id_especial: 7, Cantidad: 1 }] },
+                { nombre: 'Ataque furtivo mejorado', gradosEspecial: [{ Id_especial: 7, Cantidad: 1 }] },
+                // Sin sus prerrequisitos no suma.
+                { nombre: 'Otra', gradosEspecial: [{ Id_especial: 7, Cantidad: 4 }], cuenta: false },
+            ],
+        );
+        expect(grados).toEqual([{
+            idEspecial: 7,
+            especial: 'Ataque furtivo',
+            total: 7,
+            extra: '7d6',
+            origenes: [{ origen: 'Pícaro', grado: 3 }, { origen: 'Asesino', grado: 2 }, { origen: 'Ataque furtivo mejorado', grado: 2 }],
+        }]);
+    });
+
+    it('solo cuenta las filas hasta su nivel y los especiales que tiene', () => {
+        const picaro = clase('Pícaro', [[1, 7, 'Ataque furtivo', '1d6', SUMABLE], [3, 7, 'Ataque furtivo', '2d6', SUMABLE]]);
+        expect(calcularGradosSumados([{ clase: picaro, nivel: 2 }], () => true, [])[0].total).toBe(1);
+        expect(calcularGradosSumados([{ clase: picaro, nivel: 3 }], () => false, [])).toEqual([]);
+    });
+
+    it('una dote sola no da el especial', () => {
+        const guerrero = clase('Guerrero', []);
+        expect(calcularGradosSumados([{ clase: guerrero, nivel: 5 }], () => true,
+            [{ nombre: 'Ataque furtivo mejorado', gradosEspecial: [{ Id_especial: 7, Cantidad: 1 }] }])).toEqual([]);
+    });
+
+    it('cuenta los grados de un especial en el total de otro, con el nombre y la plantilla de ese otro', () => {
+        const barbaro = clase('Bárbaro', [[1, 3, 'Furia', '1/día', SUMABLE], [4, 3, 'Furia', '2/día', SUMABLE]]);
+        const totemico = clase('Furioso totémico', [[2, 11, 'Furia adicional', '+1/día', { Id_especial: 3 }]]);
+        const [furia] = calcularGradosSumados([{ clase: barbaro, nivel: 4 }, { clase: totemico, nivel: 2 }], () => true, []);
+        expect(furia.idEspecial).toBe(3);
+        expect(furia.especial).toBe('Furia');
+        expect(furia.total).toBe(3);
+        expect(furia.extra).toBe('3/día');
+    });
+
+    it('un prerrequisito de grado se cumple con el total', () => {
+        const grados = [{ idEspecial: 7, especial: 'Ataque furtivo', total: 5, extra: '5d6', origenes: [] }];
+        expect(cumpleGradoPedido({ Id_especial: 7, Extra: '5d6' }, grados)).toBeTrue();
+        expect(cumpleGradoPedido({ Id_especial: 7, Extra: '6d6' }, grados)).toBeFalse();
+        expect(cumpleGradoPedido({ Id_especial: 0, Clase_especial: 'Ataque furtivo', Extra: '3d6' }, grados)).toBeTrue();
+        // Sin número en el extra o sin ese total, la comparación de siempre.
+        expect(cumpleGradoPedido({ Id_especial: 7, Extra: 'Elegir' }, grados)).toBeNull();
+        expect(cumpleGradoPedido({ Id_especial: 8, Extra: '1d6' }, grados)).toBeNull();
+        expect(cumpleGradoPedido({ Id_especial: 7, Extra: '1d6' }, [])).toBeNull();
+    });
+
+    it('apila la RD que se apila sobre la mejor «/-» que no se apila, en una sola entrada', () => {
+        expect(combinarReduccionesDano([
+            { Modificador: '5/-', Origen: 'Reducción del daño' },
+            { Modificador: '2/-', Origen: 'Otra aptitud' },
+            { Modificador: '3/-', Origen: 'Piel gruesa', seApila: true },
+            { Modificador: '5/plata', Origen: 'Licántropo' },
+        ])).toEqual([
+            { Modificador: '5/plata', Origen: 'Licántropo' },
+            { Modificador: '8/-', Origen: 'Reducción del daño, Piel gruesa' },
+        ]);
+        // Sin ninguna que se apile, como estaban.
+        expect(combinarReduccionesDano([{ Modificador: '5/-', Origen: 'A' }, { Modificador: '2/-', Origen: 'B' }]))
+            .toEqual([{ Modificador: '5/-', Origen: 'A' }, { Modificador: '2/-', Origen: 'B' }]);
+        // Solo las que se apilan: su suma.
+        expect(combinarReduccionesDano([
+            { Modificador: '3/-', Origen: 'Piel gruesa', seApila: true },
+            { Modificador: '3/-', Origen: 'Piel gruesa', seApila: true },
+        ])).toEqual([{ Modificador: '6/-', Origen: 'Piel gruesa' }]);
+    });
+
+    it('suma la RC de las dotes sobre la más alta que ya tiene', () => {
+        const dotes = [{ origen: 'Resistencia a conjuros mejorada', valor: 2 }, { origen: 'Resistencia a conjuros mejorada', valor: 2 }];
+        expect(resistenciaConjurosConDotes([{ Modificador: '18', Origen: 'Drow' }, { Modificador: '25', Origen: 'Monje' }], dotes))
+            .toEqual([{ Modificador: '18', Origen: 'Drow' }, { Modificador: '29', Origen: 'Monje, Resistencia a conjuros mejorada' }]);
+        // Escrita como texto, la suma detrás.
+        expect(resistenciaConjurosConDotes([{ Modificador: '11 + nivel de clase', Origen: 'Drow' }], dotes))
+            .toEqual([{ Modificador: '11 + nivel de clase + 4', Origen: 'Drow, Resistencia a conjuros mejorada' }]);
+        // Sin RC, las dotes no dan ninguna.
+        expect(resistenciaConjurosConDotes([], dotes)).toEqual([]);
+        expect(resistenciaConjurosConDotes([{ Modificador: '18', Origen: 'Drow' }], [])).toEqual([{ Modificador: '18', Origen: 'Drow' }]);
+    });
+});

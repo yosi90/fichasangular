@@ -1,0 +1,259 @@
+import type { Clase } from 'src/app/interfaces/clase';
+import type { DoteGradoEspecial } from 'src/app/interfaces/dote';
+import type { BonificadoresDotesPersonaje, GradoSumadoPersonaje } from 'src/app/interfaces/personaje';
+import { normalizarTexto, toInt, toText } from 'src/app/services/utils/normalizacion';
+
+/*
+ * Lo que la ficha suma de varias fuentes (tanda 8a de las reglas épicas), la misma cuenta que la API al leer la ficha
+ * (`utils/totales_de_la_ficha.py`), siempre desde los datos:
+ * - **Los grados que se suman entre clases**: los de un especial con `Grado.Sumable` (el ataque furtivo) y los de los
+ *   especiales cuyos grados cuentan en otro (`Grado.Id_especial`). De cada clase cuenta su grado en el especial (la cifra
+ *   más alta de sus filas hasta su nivel o, si es mayor, cuántos niveles distintos tienen fila), y el total suma las clases
+ *   y lo que suman sus dotes (`Grados_especial`, cada vez que se tiene la dote). Solo cuentan los especiales que tiene el
+ *   personaje, y una dote sola no da el especial.
+ * - **La reducción del daño que se apila** (`Rd_se_apila` del especial o de la dote): la mejor «/-» de las que no se apilan
+ *   más la suma de las que se apilan, en una sola entrada.
+ */
+
+const NUMERO = /\d+/;
+
+/** El primer número de un extra («6d6» → 6, «+12 PG» → 12), o `null` si no lo trae («Nada»). */
+export function cifraDeExtra(texto: unknown): number | null {
+    const encontrado = NUMERO.exec(toText(texto));
+    return encontrado ? Number(encontrado[0]) : null;
+}
+
+/**
+ * El grado de una clase en un especial con sus filas hasta su nivel: la cifra más alta de sus extras o, si es mayor,
+ * cuántos niveles distintos tiene (las filas sin cifra de una tabla que sube de uno en uno: el asesino 1-9).
+ */
+export function gradoDeLasFilas(filas: Array<{ nivel: number; extra: unknown; }>): number {
+    if (filas.length < 1)
+        return 0;
+    const cifras = filas.map((fila) => cifraDeExtra(fila.extra)).filter((cifra): cifra is number => cifra !== null);
+    return Math.max(cifras.length > 0 ? Math.max(...cifras) : 0, new Set(filas.map((fila) => toInt(fila.nivel))).size);
+}
+
+/** El extra con el total («3d6» con 9 → «9d6»); sin plantilla con número, el número. */
+export function conTotal(plantilla: string | null | undefined, total: number): string {
+    const texto = toText(plantilla).trim();
+    return NUMERO.test(texto) ? texto.replace(NUMERO, `${total}`) : `${total}`;
+}
+
+/**
+ * El especial al que suman los grados de un especial de la tabla de una clase (`Especial.Grado`): el otro especial
+ * (`Id_especial`), el propio si se suma entre clases (`Sumable`) o `null` si no se suma.
+ */
+export function idTotalDelEspecial(especial: Record<string, any> | null | undefined): number | null {
+    const otro = toInt(especial?.['Grado']?.['Id_especial']);
+    if (otro > 0)
+        return otro;
+    const id = toInt(especial?.['Id']);
+    return especial?.['Grado']?.['Sumable'] === true && id > 0 ? id : null;
+}
+
+/** Una clase del personaje con su nivel en ella. */
+export interface ClaseParaGrados {
+    clase: Clase | null | undefined;
+    nivel: number;
+}
+
+/** Una dote del personaje (una entrada por cada vez que la tiene) con los grados que suma. Sin `cuenta`, cuenta. */
+export interface DoteParaGrados {
+    nombre: string;
+    gradosEspecial: Array<Pick<DoteGradoEspecial, 'Id_especial' | 'Cantidad'>> | null | undefined;
+    /** `false` si la conserva sin sus prerrequisitos o la tiene suspendida: entonces no suma. */
+    cuenta?: boolean;
+}
+
+/**
+ * Los totales de los especiales que se suman entre clases que tiene el personaje, como `gradosSumados` de la ficha de la
+ * API. `tieneEspecial` dice si el personaje tiene un especial (sus aptitudes de clase: uno sustituido o no elegido no
+ * suma). El nombre del especial y la plantilla de su extra (el extra con la cifra más baja: «1d6») salen de las tablas de
+ * `catalogo` (por defecto, las de sus clases).
+ */
+export function calcularGradosSumados(
+    clases: ClaseParaGrados[],
+    tieneEspecial: (idEspecial: number) => boolean,
+    dotes: DoteParaGrados[],
+    catalogo: Array<Clase | null | undefined> = clases.map((item) => item.clase),
+): GradoSumadoPersonaje[] {
+    // De cada clase y especial, sus filas; agrupadas por el especial al que suman.
+    const filas = new Map<number, Map<string, Array<{ nivel: number; extra: unknown; }>>>();
+    clases.forEach(({ clase, nivel }) => {
+        const nombreClase = toText(clase?.Nombre).trim();
+        (clase?.Desglose_niveles ?? [])
+            .filter((detalle) => toInt(detalle?.Nivel) <= toInt(nivel))
+            .forEach((detalle) => (detalle?.Especiales ?? []).forEach((fila) => {
+                const especial = (fila?.Especial ?? {}) as Record<string, any>;
+                const idEspecial = toInt(especial['Id']);
+                const idTotal = idTotalDelEspecial(especial);
+                if (idTotal === null || !tieneEspecial(idEspecial))
+                    return;
+                const deLaClase = filas.get(idTotal) ?? new Map<string, Array<{ nivel: number; extra: unknown; }>>();
+                const clave = `${nombreClase}|${idEspecial}`;
+                deLaClase.set(clave, [...(deLaClase.get(clave) ?? []), { nivel: toInt(fila?.Nivel) || toInt(detalle?.Nivel), extra: fila?.Extra }]);
+                filas.set(idTotal, deLaClase);
+            }));
+    });
+
+    const origenes = new Map<number, Map<string, number>>();
+    const sumar = (idTotal: number, origen: string, grado: number) => {
+        const deEse = origenes.get(idTotal) ?? new Map<string, number>();
+        deEse.set(origen, (deEse.get(origen) ?? 0) + grado);
+        origenes.set(idTotal, deEse);
+    };
+    filas.forEach((deLaClase, idTotal) => deLaClase.forEach((filasDeLaClase, clave) => {
+        const grado = gradoDeLasFilas(filasDeLaClase);
+        if (grado > 0)
+            sumar(idTotal, clave.slice(0, clave.lastIndexOf('|')), grado);
+    }));
+    // Una dote sola no da el especial: solo suma a uno que ya tiene de alguna clase.
+    dotes.filter((dote) => dote.cuenta !== false).forEach((dote) => (dote.gradosEspecial ?? []).forEach((grado) => {
+        const idTotal = toInt(grado?.Id_especial);
+        const cantidad = toInt(grado?.Cantidad);
+        if (cantidad > 0 && filas.has(idTotal))
+            sumar(idTotal, toText(dote.nombre).trim(), cantidad);
+    }));
+
+    const { nombres, plantillas } = nombresYPlantillas(catalogo, [...origenes.keys()]);
+    return [...origenes.entries()]
+        .filter(([idTotal]) => filas.has(idTotal))
+        .sort(([a], [b]) => a - b)
+        .map(([idTotal, deCadaUno]) => {
+            const total = [...deCadaUno.values()].reduce((suma, grado) => suma + grado, 0);
+            return {
+                idEspecial: idTotal,
+                especial: nombres.get(idTotal) ?? '',
+                total,
+                extra: conTotal(plantillas.get(idTotal), total),
+                origenes: [...deCadaUno.entries()].map(([origen, grado]) => ({ origen, grado })),
+            };
+        })
+        .filter((item) => item.total > 0);
+}
+
+/** El nombre de cada especial y la plantilla de su extra (el extra con la cifra más baja de sus filas en cualquier clase). */
+function nombresYPlantillas(catalogo: Array<Clase | null | undefined>, ids: number[]): { nombres: Map<number, string>; plantillas: Map<number, string>; } {
+    const buscados = new Set(ids);
+    const nombres = new Map<number, string>();
+    const mejores = new Map<number, { cifra: number; texto: string; }>();
+    catalogo.forEach((clase) => (clase?.Desglose_niveles ?? []).forEach((detalle) => (detalle?.Especiales ?? []).forEach((fila) => {
+        const especial = (fila?.Especial ?? {}) as Record<string, any>;
+        const id = toInt(especial['Id']);
+        if (!buscados.has(id))
+            return;
+        const nombre = toText(especial['Nombre']).trim();
+        if (nombre.length > 0 && !nombres.has(id))
+            nombres.set(id, nombre);
+        const cifra = cifraDeExtra(fila?.Extra);
+        if (cifra !== null && cifra < (mejores.get(id)?.cifra ?? Number.POSITIVE_INFINITY))
+            mejores.set(id, { cifra, texto: toText(fila?.Extra).trim() });
+    })));
+    return { nombres, plantillas: new Map([...mejores.entries()].map(([id, { texto }]) => [id, texto])) };
+}
+
+/**
+ * Un prerrequisito de aptitud de clase (`clase_especial`) que pide un grado («Ataque furtivo +3d6») de un especial que se
+ * suma entre clases: `true` o `false` si el personaje tiene ese total y el extra pedido trae número (total ≥ el número);
+ * `null` si no aplica y vale la comparación de siempre.
+ */
+export function cumpleGradoPedido(
+    pedido: Record<string, any>,
+    gradosSumados: GradoSumadoPersonaje[] | null | undefined,
+): boolean | null {
+    const cifra = cifraDeExtra(pedido?.['Extra'] ?? pedido?.['extra']);
+    if (cifra === null || !gradosSumados?.length)
+        return null;
+    const id = toInt(pedido?.['Id_especial'] ?? pedido?.['id_especial'] ?? pedido?.['Id'] ?? pedido?.['id']);
+    const nombre = normalizarTexto(toText(pedido?.['Clase_especial'] ?? pedido?.['Especial'] ?? pedido?.['Nombre']));
+    const grado = gradosSumados.find((item) => (id > 0 && item.idEspecial === id)
+        || (id <= 0 && nombre.length > 0 && normalizarTexto(item.especial) === nombre));
+    return grado ? grado.total >= cifra : null;
+}
+
+/** Una reducción del daño con su origen y si se suma a la de los rasgos de clase. */
+export interface ReduccionDanoFuente {
+    Modificador: string;
+    Origen: string;
+    seApila?: boolean;
+}
+
+/** Si una reducción del daño no la supera nada («5/-»). */
+function esSinTipo(modificador: string): boolean {
+    return /^\s*\d+\s*\/\s*[-–—]\s*$/.test(modificador);
+}
+
+/**
+ * Las reducciones del daño con las que se apilan juntas (Piel gruesa con la del bárbaro: 5/- + 3/- = 8/-): si alguna «/-»
+ * se apila, una sola entrada con la mejor «/-» de las que no se apilan más la suma de las que se apilan, con sus orígenes
+ * unidos; las demás quedan como estaban. Sin ninguna que se apile, como estaban.
+ */
+export function combinarReduccionesDano(fuentes: ReduccionDanoFuente[]): Array<{ Modificador: string; Origen: string; }> {
+    const sinMarca = ({ Modificador, Origen }: ReduccionDanoFuente) => ({ Modificador, Origen });
+    const apilables = fuentes.filter((fuente) => fuente.seApila === true && esSinTipo(fuente.Modificador));
+    if (apilables.length < 1)
+        return fuentes.map(sinMarca);
+    const noApilables = fuentes.filter((fuente) => !apilables.includes(fuente) && esSinTipo(fuente.Modificador));
+    const mejor = noApilables.reduce<ReduccionDanoFuente | null>(
+        (mayor, fuente) => (cifraDeExtra(fuente.Modificador) ?? 0) > (cifraDeExtra(mayor?.Modificador) ?? 0) ? fuente : mayor, null);
+    const partes = [...(mejor ? [mejor] : []), ...apilables];
+    const total = partes.reduce((suma, fuente) => suma + (cifraDeExtra(fuente.Modificador) ?? 0), 0);
+    const combinada = { Modificador: `${total}/-`, Origen: [...new Set(partes.map((fuente) => fuente.Origen).filter((origen) => origen.length > 0))].join(', ') };
+    return [
+        ...fuentes.filter((fuente) => !esSinTipo(fuente.Modificador)).map(sinMarca),
+        combinada,
+    ];
+}
+
+/**
+ * La resistencia a conjuros con lo que suman las dotes cada vez que se tienen (Resistencia a conjuros mejorada, +2; tanda
+ * 8a de las reglas épicas): sobre la más alta que ya tiene, con los orígenes unidos. Una RC escrita como texto («11 + su
+ * nivel de clase») lleva la suma detrás. Sin RC, las dotes no dan ninguna.
+ */
+export function resistenciaConjurosConDotes(
+    rcs: Array<{ Modificador: string; Origen: string; }> | null | undefined,
+    dotes: Array<{ origen: string; valor: number; }>,
+): Array<{ Modificador: string; Origen: string; }> {
+    const lista = [...(rcs ?? [])];
+    const suman = dotes.filter((dote) => toInt(dote.valor) !== 0);
+    const total = suman.reduce((suma, dote) => suma + toInt(dote.valor), 0);
+    if (lista.length < 1 || total === 0)
+        return lista;
+    const numerica = (rc: { Modificador: string; }) => /^\s*\d+\s*$/.test(`${rc?.Modificador ?? ''}`);
+    const numericas = lista.filter(numerica);
+    const mejor = numericas.length > 0
+        ? numericas.reduce((mayor, rc) => Number(rc.Modificador) > Number(mayor.Modificador) ? rc : mayor)
+        : lista[0];
+    const origenes = [...new Set([mejor.Origen, ...suman.map((dote) => toText(dote.origen).trim())].filter((origen) => `${origen ?? ''}`.length > 0))];
+    const modificador = numerica(mejor)
+        ? `${Number(mejor.Modificador) + total}`
+        : `${`${mejor.Modificador}`.trim()} ${total > 0 ? '+' : '-'} ${Math.abs(total)}`;
+    return lista.map((rc) => rc === mejor ? { Modificador: modificador, Origen: origenes.join(', ') } : rc);
+}
+
+/** `(clave de bonificadoresDotes, clave de Modificadores)`: lo que suma cada dote cada vez que se tiene. */
+const BONIFICADORES_DE_DOTES: ReadonlyArray<[keyof BonificadoresDotesPersonaje, string]> = [
+    ['ataque', 'Ataque'],
+    ['ataqueArma', 'Ataque_arma'],
+    ['danoArma', 'Dano_arma'],
+    ['resistenciaConjuros', 'Resistencia_conjuros'],
+    ['correr', 'Correr'],
+];
+
+/**
+ * Lo que suman sus dotes, como `bonificadoresDotes` de la ficha de la API: por cada vez que tiene la dote (las que cuentan),
+ * su nombre, su extra (el arma elegida; `null` sin extra) y lo que suma a todos los ataques, al ataque y al daño con el
+ * arma elegida, a la resistencia a conjuros y a la velocidad en tierra.
+ */
+export function bonificadoresDeDotes(
+    dotes: Array<{ nombre: string; extra?: string | null; modificadores: Record<string, unknown> | null | undefined; }>,
+): BonificadoresDotesPersonaje {
+    const salida: BonificadoresDotesPersonaje = { ataque: [], ataqueArma: [], danoArma: [], resistenciaConjuros: [], correr: [] };
+    dotes.forEach((dote) => BONIFICADORES_DE_DOTES.forEach(([clave, columna]) => {
+        const valor = toInt(dote.modificadores?.[columna]);
+        if (valor !== 0)
+            salida[clave].push({ origen: toText(dote.nombre).trim(), extra: toText(dote.extra).trim() || null, valor });
+    }));
+    return salida;
+}

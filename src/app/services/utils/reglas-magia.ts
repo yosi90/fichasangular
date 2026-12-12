@@ -148,3 +148,13 @@ function nivelesConjuroDeLaTabla(clase: Pick<Clase, 'Desglose_niveles'> | null |
     }
     return [...niveles].sort((a, b) => a - b);
 }
+
+/**
+ * Si la clase prepara sus conjuros de toda su lista (el clérigo, el druida; Manual del jugador, cap. 3): no tiene conocidos
+ * (`Conocidos_total`, `Conocidos_nivel_a_nivel`) ni libro (`Libro`). Puede lanzar cualquiera de su lista y de sus dominios
+ * hasta el nivel que ya lanza (`conjuro_conocido`, «Poder lanzar»; D2 de la tanda 8a de las reglas épicas).
+ */
+export function preparaDeTodaSuLista(clase: Pick<Clase, 'Conjuros'> | null | undefined): boolean {
+    const conjuros = clase?.Conjuros;
+    return !!conjuros && !toBoolean(conjuros.Conocidos_total) && !toBoolean(conjuros.Conocidos_nivel_a_nivel) && !conjuros.Libro;
+}

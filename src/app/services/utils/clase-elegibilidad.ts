@@ -1,9 +1,11 @@
+import type { GradoSumadoPersonaje } from 'src/app/interfaces/personaje';
+import { cumpleGradoPedido } from './totales-ficha';
 import { Clase } from "src/app/interfaces/clase";
 import { valorCaracteristicaPorId } from './caracteristicas';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, existeCoincidenciaClaveEntidad } from "./identidad-prerrequisitos";
 import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento } from "./alineamiento-contrato";
 import { normalizarTexto, textosUnicos, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
-import { frasePrerrequisito } from './prerrequisito-frase';
+import { avisoSinComprobar, frasePrerrequisito } from './prerrequisito-frase';
 import { lanzaConjurosDiarios } from './nivel-lanzador-personaje';
 import { EvaluacionPrerrequisito, DeidadDelPersonaje, compararDeidad, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
@@ -47,8 +49,10 @@ export interface ClaseEvaluacionContexto {
     tamanoId?: number | null;
     /** Magic of Incarnum: reserva, nivel de moldeador, fusiones, vínculos y chakras que puede vincular. */
     incarnum?: IncarnumPrerrequisitos;
-    /** Su deidad, para la deidad tutelar (`deidad`); `null` o sin él, no tiene. */
+    /** Su deidad, para la deidad tutelar (`deidad`) y la patrona (`deidad_patrona`); `null` o sin él, no tiene. */
     deidad?: DeidadDelPersonaje | null;
+    /** Los totales de los especiales que se suman entre clases (`totales-ficha.ts`), para `clase_especial` con un grado. */
+    gradosSumados?: GradoSumadoPersonaje[];
 }
 
 export type { DeidadDelPersonaje } from './prerrequisitos-evaluacion';
@@ -106,6 +110,7 @@ const FLAGS_SOPORTADAS: (keyof Clase["Prerrequisitos_flags"])[] = [
     "tipo_criatura",
     "tipo_criatura_prohibido",
     "subtipo_prohibido",
+    "deidad_patrona",
     ...(CLAVES_PRERREQUISITOS_INCARNUM as (keyof Clase["Prerrequisitos_flags"])[]),
 ];
 
@@ -336,16 +341,27 @@ function buildEvaluacionDote(entry: Record<string, any>, ctx: ClaseEvaluacionCon
     const repetidoReq = Math.max(0, toInt(pick(entry, ["Repetido", "repetido", "r"]), 0));
     const cantidadReq = repetidoReq > 0 ? repetidoReq : 1;
     // Con `Extra_arma_deidad`, el extra es el arma predilecta de su deidad (el cruzado divino, El divino completo, pág. 30):
-    // sin deidad o con una sin arma, no la cumple.
-    const armaDeidad = entry?.["Extra_arma_deidad"] === true ? toInt(ctx.deidad?.idArma) : null;
-    const coincidencias = ctx.dotes.filter((d) => {
-        const coincideDote = (idDote > 0 && toNumber(d.id) === idDote)
-            || (nombreNorm.length > 0 && normalizarTexto(d.nombre) === nombreNorm);
-        if (armaDeidad !== null)
-            return coincideDote && armaDeidad > 0 && toInt(d.idExtra) === armaDeidad;
-        return coincideDote && cumpleExtraPedido(entry, d);
-    });
+    // con una deidad sin arma, no la cumple; sin deidad no se sabe el arma, y si tiene la dote con algún arma se avisa
+    // de que no se puede comprobar (H4 de las revisiones del máster).
+    const conArmaDeidad = entry?.["Extra_arma_deidad"] === true;
+    const armaDeidad = conArmaDeidad ? toInt(ctx.deidad?.idArma) : null;
+    const esLaDote = (d: { id: number | null; nombre: string; }) => (idDote > 0 && toNumber(d.id) === idDote)
+        || (nombreNorm.length > 0 && normalizarTexto(d.nombre) === nombreNorm);
     const evaluable = idDote > 0 || nombreNorm.length > 0;
+    if (conArmaDeidad && !ctx.deidad && evaluable && ctx.dotes.filter(esLaDote).length >= cantidadReq) {
+        return {
+            grupoOpcional,
+            evaluable: true,
+            cumple: true,
+            razonUnknown: "",
+            aviso: avisoSinComprobar(frasePrerrequisito("dote_elegida", entry)),
+        };
+    }
+    const coincidencias = ctx.dotes.filter((d) => {
+        if (armaDeidad !== null)
+            return esLaDote(d) && armaDeidad > 0 && toInt(d.idExtra) === armaDeidad;
+        return esLaDote(d) && cumpleExtraPedido(entry, d);
+    });
     return {
         grupoOpcional,
         evaluable,
@@ -495,7 +511,8 @@ function buildEvaluacionClaseEspecial(entry: Record<string, any>, ctx: ClaseEval
     const claseasActuales = ctx.claseas ?? [];
     const evaluable = idEspecial > 0 || nombreNorm.length > 0;
 
-    const cumple = claseasActuales.some((especial) => {
+    // Un grado de un especial que se suma entre clases («Ataque furtivo +3d6») se cumple con el total de todas.
+    const cumple = cumpleGradoPedido(entry, ctx.gradosSumados) ?? claseasActuales.some((especial) => {
         const coincide = (idEspecial > 0 && toNumber(especial.id) === idEspecial)
             || (nombreNorm.length > 0 && normalizarTexto(especial.nombre) === nombreNorm);
         return coincide && cumpleExtraPedido(entry, especial);
@@ -668,6 +685,15 @@ export function evaluarElegibilidadClase(clase: Clase, ctx: ClaseEvaluacionConte
     evaluarFamilia(motivos, "tamano_maximo", flags?.tamano_maximo, toArray(prer?.tamano_maximo), (entry) => buildEvaluacionTamano(entry, ctx, true));
     evaluarFamilia(motivos, "tamano_minimo", flags?.tamano_minimo, toArray(prer?.tamano_minimo), (entry) => buildEvaluacionTamano(entry, ctx, false));
     evaluarFamilia(motivos, "deidad", flags?.deidad, toArray(prer?.deidad), (entry) => compararDeidad(entry, ctx.deidad));
+    // Tener una deidad patrona, cualquiera (el emisario divino y el sumo conversor; tanda 8a de las reglas épicas).
+    // Con la bandera y sin filas, obligatorio igual.
+    const deidadPatrona = toArray<Record<string, any>>(prer?.deidad_patrona);
+    evaluarFamilia(motivos, "deidad_patrona", flags?.deidad_patrona, deidadPatrona.length > 0 ? deidadPatrona : [{ Opcional: 0 }], (entry) => ({
+        grupoOpcional: parseOpcional(entry),
+        evaluable: true,
+        cumple: !!ctx.deidad,
+        razonUnknown: "",
+    }));
     const incarnum = ctx.incarnum ?? incarnumParaPrerrequisitos(null);
     CLAVES_PRERREQUISITOS_INCARNUM.forEach((clave) => evaluarFamilia(
         motivos,

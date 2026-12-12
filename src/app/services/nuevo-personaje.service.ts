@@ -8,7 +8,7 @@ import { Clase, ClaseAumentoLanzador, ClaseConjuroRef, ClaseDoteNivel, ClaseEscu
 import { Conjuro } from '../interfaces/conjuro';
 import { DisciplinaConjuros } from '../interfaces/disciplina-conjuros';
 import { Dote } from '../interfaces/dote';
-import { DoteContextual, DoteLegacy } from '../interfaces/dote-contextual';
+import { DoteContextoPersonaje, DoteContextual, DoteLegacy } from '../interfaces/dote-contextual';
 import { EnemigoPredilectoDetalle } from '../interfaces/enemigo-predilecto-detalle';
 import { EnemigoPredilectoSeleccion } from '../interfaces/enemigo-predilecto-seleccion';
 import {
@@ -31,7 +31,8 @@ import {
 import { AptitudesMascotaDelNivel, criaturaDeLaMascota, DotesDelAmo, FilaMascotaResuelta } from './utils/mascota-cupos';
 import { razonesAlineamientoMascota } from './utils/nivel-clase-monstruo';
 import type { EstadoDeLasMascotas, LoQueDanLasMascotasAlAmo } from './utils/mascota-al-dia';
-import { Personaje, PersonajeNivelLanzadorResumen } from '../interfaces/personaje';
+import { BonificadoresDotesPersonaje, GradoSumadoPersonaje, Personaje, PersonajeNivelLanzadorResumen } from '../interfaces/personaje';
+import { bonificadoresDeDotes, calcularGradosSumados, combinarReduccionesDano, ReduccionDanoFuente, resistenciaConjurosConDotes } from './utils/totales-ficha';
 import { Plantilla } from '../interfaces/plantilla';
 import { RegionDetalle } from '../interfaces/region';
 import { RacialDetalle } from '../interfaces/racial';
@@ -165,6 +166,7 @@ import {
     prohibidasAlEspecializarse,
     puedeLanzarNivelConjuro,
     puntosPoderAdicionales,
+    preparaDeTodaSuLista,
     puntuacionLanzamiento,
 } from './utils/reglas-magia';
 import {
@@ -174,10 +176,10 @@ import {
     getVectorDesdeNombreBasico,
     nombreBasicoDesdeVector,
 } from './utils/alineamiento-contrato';
-import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, listadoConjurosClase, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
+import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, listadoConjurosClase, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, pgEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
 import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
-import { bonificadorAtaqueEpico, epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorClase } from './utils/niveles-epicos';
+import { bonificadorAtaqueEpico, bonificadorSalvacionEpico, epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorClase } from './utils/niveles-epicos';
 import { doteEnListaEpica, HuecoDote, motivoNivelDeClase, ofreceDoteEpica } from './utils/progresion-epica';
 import {
     ClaseParaPenalizacion, ClasePredilecta, clasePredilectaDeRaza, noPenalizaMulticlase, PenalizacionExperiencia, penalizacionExperiencia,
@@ -330,6 +332,8 @@ export interface ResultadoCalculoVidaFinal {
         pgsConstitucionDgsPlantillas: number;
         /** Los PG adicionales de su tipo por su tamaño (`Raza.Pg_adicionales`: el constructo Grande, 30), ya en el total. */
         pgAdicionales?: number;
+        /** Los PG de más de sus aptitudes (`Extra_da_pg`: Ignorar castigo), ya en el total. */
+        pgAptitudes?: number;
         /** Cada DG de esta tirada, en orden: la tirada de cada nivel que se manda en `niveles` del alta. */
         dados?: DadoDeGolpe[];
         flags: {
@@ -2702,6 +2706,16 @@ export class NuevoPersonajeService {
                 });
                 return acc;
             }, []);
+        // «Poder lanzar» (`conjuro_conocido`; D2 de la tanda 8a de las reglas épicas): sus conocidos y los de su libro y,
+        // de una clase que prepara de toda su lista, su lista y sus dominios hasta el nivel que ya lanza.
+        const yaEstan = new Set(conjuros.map((conjuro) => conjuro.id !== null ? `id:${conjuro.id}` : `nombre:${normalizarTexto(conjuro.nombre)}`));
+        this.resolverConjurosAccesiblesParaPrerrequisitosDote(preparaDeTodaSuLista).forEach((conjuro) => {
+            const clave = conjuro.id !== null ? `id:${conjuro.id}` : `nombre:${normalizarTexto(conjuro.nombre)}`;
+            if (!yaEstan.has(clave)) {
+                yaEstan.add(clave);
+                conjuros.push(conjuro);
+            }
+        });
         const dominios = (this.personajeCreacion.Dominios ?? [])
             .map((item) => {
                 const nombre = `${item?.Nombre ?? ''}`.trim();
@@ -2756,6 +2770,7 @@ export class NuevoPersonajeService {
             },
             tamanoId: this.resolverTamanoActualId(),
             deidad: this.deidadParaPrerrequisitos(),
+            gradosSumados: this.gradosSumadosDelPersonaje(),
         });
     }
 
@@ -5310,27 +5325,21 @@ export class NuevoPersonajeService {
             .filter((item) => item.nombre.length > 0);
         const catalogoDotesRaw = this.catalogoDotes ?? [];
 
+        // Una entrada por dote y tipo (cada vez que tiene la dote): `tipo_dote` cuenta las dotes de ese tipo (Metamagia
+        // mejorada pide cuatro metamágicas; tanda 8a de las reglas épicas).
         const tiposDote = (() => {
             const resultado: { id: number | null; nombre: string; }[] = [];
-            const ids = new Set<number>();
-            const nombres = new Set<string>();
-            const registrar = (tipo: any) => {
-                const id = toNumber(tipo?.Id) > 0 ? toNumber(tipo?.Id) : null;
-                const nombre = `${tipo?.Nombre ?? ''}`.trim();
-                const nombreNorm = normalizarTexto(nombre);
-                if (id === null && nombreNorm.length < 1)
-                    return;
-                if (id !== null) {
-                    if (ids.has(id))
+            const tiposDeUnaDote = (tipos: any[]) => {
+                const vistos = new Set<string>();
+                tipos.forEach((tipo: any) => {
+                    const id = toNumber(tipo?.Id) > 0 ? toNumber(tipo?.Id) : null;
+                    const nombre = `${tipo?.Nombre ?? ''}`.trim();
+                    const clave = id !== null ? `id:${id}` : `nombre:${normalizarTexto(nombre)}`;
+                    if ((id === null && normalizarTexto(nombre).length < 1) || vistos.has(clave))
                         return;
-                    ids.add(id);
+                    vistos.add(clave);
                     resultado.push({ id, nombre });
-                    return;
-                }
-                if (nombres.has(nombreNorm))
-                    return;
-                nombres.add(nombreNorm);
-                resultado.push({ id: null, nombre });
+                });
             };
             const buscarCatalogo = (idDote: number, nombreDote: string) => {
                 const nombreNorm = normalizarTexto(nombreDote);
@@ -5343,12 +5352,9 @@ export class NuevoPersonajeService {
                 const idDote = toNumber(item?.Dote?.Id);
                 const nombreDote = `${item?.Dote?.Nombre ?? ''}`.trim();
                 const doteCatalogo = buscarCatalogo(idDote, nombreDote);
-                (item?.Dote?.Tipos ?? doteCatalogo?.Tipos ?? []).forEach((tipo: any) => registrar(tipo));
+                tiposDeUnaDote(item?.Dote?.Tipos ?? doteCatalogo?.Tipos ?? []);
             });
-            legacySinContexto.forEach((item) => {
-                const doteCatalogo = buscarCatalogo(toNumber(item?.id), item?.nombre ?? '');
-                (doteCatalogo?.Tipos ?? []).forEach((tipo: any) => registrar(tipo));
-            });
+            legacySinContexto.forEach((item) => tiposDeUnaDote(buscarCatalogo(toNumber(item?.id), item?.nombre ?? '')?.Tipos ?? []));
             return resultado;
         })();
 
@@ -5423,6 +5429,7 @@ export class NuevoPersonajeService {
                 : null,
             tipoCriaturaNombre: `${this.personajeCreacion?.Tipo_criatura?.Nombre ?? ''}`.trim(),
             tiposDote,
+            gradosSumados: this.gradosSumadosDelPersonaje(),
             region: {
                 id: regionIdContexto,
                 nombre: regionNombre,
@@ -5476,7 +5483,9 @@ export class NuevoPersonajeService {
         };
     }
 
-    private resolverConjurosAccesiblesParaPrerrequisitosDote(): Array<{ id: number | null; nombre: string; idEscuela: number | null; escuela: string; }> {
+    private resolverConjurosAccesiblesParaPrerrequisitosDote(
+        deLaClase: (clase: Clase) => boolean = () => true,
+    ): Array<{ id: number | null; nombre: string; idEscuela: number | null; escuela: string; }> {
         const resultado = new Map<string, { id: number | null; nombre: string; idEscuela: number | null; escuela: string; }>();
 
         (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
@@ -5485,7 +5494,7 @@ export class NuevoPersonajeService {
                 return;
 
             const clase = this.obtenerClaseDeDesglose(entrada);
-            if (!clase || !this.tieneLanzamientoPropio(clase))
+            if (!clase || !this.tieneLanzamientoPropio(clase) || !deLaClase(clase))
                 return;
 
             const nivelLanzadorActual = this.getNivelLanzadorEfectivoClase(nombreClase);
@@ -8224,7 +8233,7 @@ export class NuevoPersonajeService {
                 Origen: `${raza?.Nombre ?? 'Raza'}`.trim(),
             });
         }
-        this.personajeCreacion.Rds.push(...this.reduccionesDanoDeAptitudes());
+        this.personajeCreacion.Rds.push(...this.reduccionesDanoDeAptitudesYDotes());
         if (this.esTextoReglaValido(`${raza?.Resistencia_magica ?? ''}`)) {
             this.personajeCreacion.Rcs.push({
                 Modificador: `${raza?.Resistencia_magica ?? ''}`.trim(),
@@ -8371,6 +8380,9 @@ export class NuevoPersonajeService {
                 dadoGolpe = this.aplicarPasoDado(dadoGolpe, pasoDado);
 
         });
+
+        // La resistencia a conjuros de más de sus dotes, sobre la más alta que ya tiene (tanda 8a de las reglas épicas).
+        this.personajeCreacion.Rcs = resistenciaConjurosConDotes(this.personajeCreacion.Rcs, this.bonificadoresDeSusDotes().resistenciaConjuros);
 
         this.personajeCreacion.Ataque_base = textoAtaqueBase(ataqueBase);
         // Con un subtipo que la quita (el incorporal, MM pág. 312), la armadura natural de su raza, sus plantillas y sus
@@ -11912,21 +11924,87 @@ export class NuevoPersonajeService {
     }
 
     /**
+     * Los totales de los especiales que se suman entre clases (el ataque furtivo del pícaro y del asesino, con Ataque
+     * furtivo mejorado; `totales-ficha.ts`), como `gradosSumados` de la ficha de la API: de sus clases a su nivel, de las
+     * aptitudes que tiene y de sus dotes que cuentan (ni suspendidas ni sin sus prerrequisitos).
+     */
+    gradosSumadosDelPersonaje(): GradoSumadoPersonaje[] {
+        const aptitudes = new Set(this.aptitudesDelPersonaje().map((aptitud) => aptitud.id));
+        return calcularGradosSumados(
+            (this.personajeCreacion?.desgloseClases ?? [])
+                .map((entrada) => ({ clase: this.obtenerClaseDeDesglose(entrada), nivel: toInt(entrada?.Nivel) })),
+            (idEspecial) => aptitudes.has(idEspecial),
+            (this.personajeCreacion?.DotesContextuales ?? []).map((item) => ({
+                nombre: `${item?.Dote?.Nombre ?? ''}`.trim(),
+                gradosEspecial: item?.Dote?.Grados_especial ?? this.doteDelCatalogo(toInt(item?.Dote?.Id))?.Grados_especial,
+                cuenta: !esDoteSuspendida(item) && (item?.Contexto as DoteContextoPersonaje | undefined)?.Sin_prerrequisitos !== true,
+            })),
+            [...(this.personajeCreacion?.desgloseClases ?? []).map((entrada) => this.obtenerClaseDeDesglose(entrada)), ...(this.catalogoClases ?? [])],
+        );
+    }
+
+    /**
      * Las reducciones del daño que dan las aptitudes del personaje (la cifra del extra, con `Extra_da_rd`: «5/plateada» del
      * engendro vampírico; de «1/-» a «5/-» la momia), con el nombre de la aptitud como origen. De cada aptitud, la más alta
      * que tiene: el extra es el total a ese nivel, no se suman.
      */
-    private reduccionesDanoDeAptitudes(): Array<{ Modificador: string; Origen: string; }> {
+    private reduccionesDanoDeAptitudes(): ReduccionDanoFuente[] {
         const porId = this.especialesNivelPorId();
-        const mayores = new Map<number, { Modificador: string; Origen: string; cifra: number; }>();
+        const mayores = new Map<number, ReduccionDanoFuente & { cifra: number; }>();
         (this.personajeCreacion?.Claseas ?? []).forEach((aptitud) => {
             const id = toNumber(aptitud?.Id);
-            const rd = reduccionDanoEspecialNivel(porId.get(id), aptitud?.Extra);
+            const especialNivel = porId.get(id);
+            const rd = reduccionDanoEspecialNivel(especialNivel, aptitud?.Extra);
             const cifra = primerEntero(rd) ?? 0;
             if (cifra > (mayores.get(id)?.cifra ?? 0))
-                mayores.set(id, { Modificador: rd, Origen: `${aptitud?.Nombre ?? ''}`.trim(), cifra });
+                mayores.set(id, {
+                    Modificador: rd,
+                    Origen: `${aptitud?.Nombre ?? ''}`.trim(),
+                    seApila: (especialNivel?.Especial as Record<string, any>)?.['Rd_se_apila'] === true,
+                    cifra,
+                });
         });
-        return Array.from(mayores.values()).map(({ Modificador, Origen }) => ({ Modificador, Origen }));
+        return Array.from(mayores.values()).map(({ Modificador, Origen, seApila }) => ({ Modificador, Origen, seApila }));
+    }
+
+    /**
+     * Las reducciones del daño de sus aptitudes y de sus dotes (`Modificadores.Reduccion_dano`, cada vez que tiene la dote:
+     * Piel gruesa, «3/-»). Las que se apilan (`Rd_se_apila`) se suman a la mejor «/-» de sus aptitudes que no se apila, en
+     * una sola entrada (`combinarReduccionesDano`: bárbaro 20.º y Piel gruesa, 8/-); la de una dote que no se apila va
+     * aparte.
+     */
+    private reduccionesDanoDeAptitudesYDotes(): Array<{ Modificador: string; Origen: string; }> {
+        const deDotes: ReduccionDanoFuente[] = this.dotesQueSuman()
+            .map(({ nombre, dote }) => ({
+                Modificador: `${dote?.Modificadores?.Reduccion_dano ?? ''}`.trim(),
+                Origen: nombre,
+                seApila: dote?.Modificadores?.Rd_se_apila === true,
+            }))
+            .filter((fuente) => (primerEntero(fuente.Modificador) ?? 0) > 0);
+        return [
+            ...combinarReduccionesDano([...this.reduccionesDanoDeAptitudes(), ...deDotes.filter((fuente) => fuente.seApila)]),
+            ...deDotes.filter((fuente) => !fuente.seApila).map(({ Modificador, Origen }) => ({ Modificador, Origen })),
+        ];
+    }
+
+    /**
+     * Las dotes que suman a la ficha, una por cada vez que las tiene (ni suspendidas ni sin sus prerrequisitos, como la
+     * API), con la del catálogo si está y su nombre.
+     */
+    private dotesQueSuman(): Array<{ nombre: string; extra: string; dote: Dote; }> {
+        return (this.personajeCreacion?.DotesContextuales ?? [])
+            .filter((item) => !esDoteSuspendida(item) && (item?.Contexto as DoteContextoPersonaje | undefined)?.Sin_prerrequisitos !== true)
+            .map((item) => {
+                const dote = this.doteDelCatalogo(toInt(item?.Dote?.Id)) ?? item?.Dote;
+                return { nombre: `${dote?.Nombre ?? item?.Dote?.Nombre ?? ''}`.trim(), extra: `${item?.Contexto?.Extra ?? ''}`.trim(), dote };
+            })
+            .filter((item): item is { nombre: string; extra: string; dote: Dote; } => !!item.dote && item.nombre.length > 0);
+    }
+
+    /** Lo que suman sus dotes (`bonificadoresDeDotes`), como `bonificadoresDotes` de la ficha de la API. */
+    private bonificadoresDeSusDotes(): BonificadoresDotesPersonaje {
+        return bonificadoresDeDotes(this.dotesQueSuman()
+            .map(({ nombre, extra, dote }) => ({ nombre, extra, modificadores: dote?.Modificadores })));
     }
 
     /**
@@ -11963,7 +12041,13 @@ export class NuevoPersonajeService {
             + caDeSiempreDeRaciales(this.personajeCreacion.Raciales, camposCaDeLaRaza(this.personajeCreacion)).total
             // Y lo que suman sus aptitudes, como la API al leer la ficha (el monje 5: +1 y su Sabiduría).
             + this.caDeAptitudes();
-        this.personajeCreacion.Correr_aptitudes = this.velocidadDeAptitudes();
+        // Con lo que suman sus dotes (Velocidad épica): la API lo suma al leer la ficha, así que no va en `Correr`.
+        const bonificadoresDotes = this.bonificadoresDeSusDotes();
+        this.personajeCreacion.Correr_aptitudes = this.velocidadDeAptitudes()
+            + bonificadoresDotes.correr.reduce((total, item) => total + item.valor, 0);
+        // Para la vista previa de la ficha, como los da la API al leerla (no se guardan).
+        this.personajeCreacion.BonificadoresDotes = bonificadoresDotes;
+        this.personajeCreacion.GradosSumados = this.gradosSumadosDelPersonaje();
 
         // Ataque base + Fuerza + tamaño + varios, la misma regla que la presa de la API.
         this.personajeCreacion.Presa = totalesPersonaje(this.personajeCreacion).presa?.total ?? 0;
@@ -11991,6 +12075,14 @@ export class NuevoPersonajeService {
     /** Los pies que suman a su velocidad en tierra sus aptitudes con «Da velocidad» (`velocidadEspecialNivel`), la cifra
      * más alta de cada una, contando los niveles que suma a la tabla de otra clase; de las de un tipo que no se apila, la
      * mayor. */
+    /**
+     * Los PG de más que dan sus aptitudes (`pgEspecialNivel`: la cifra del extra con `Extra_da_pg`, Ignorar castigo «+12
+     * PG»): de cada aptitud, la más alta que tiene (el extra es el total a ese nivel), y entre aptitudes distintas se suman.
+     */
+    pgDeAptitudes(): number {
+        return this.porAptitudLaMayor(pgEspecialNivel).reduce((total, { valor }) => total + Math.max(0, valor), 0);
+    }
+
     private velocidadDeAptitudes(): number {
         return sumarPorTipoDeBonificador(this.conNivelesComoClase(velocidadEspecialNivel)
             .map(({ especialNivel, valor }) => ({ tipo: tipoBonificadorEspecialNivel(especialNivel), valor })));
@@ -13916,12 +14008,30 @@ export class NuevoPersonajeService {
             : acc + ataqueDe(toInt(n?.idClase), toInt(n?.nivelClase)) - ataqueDe(toInt(n?.idClase), toInt(n?.nivelClase) - 1), 0);
         const epicoAhora = this.epicoActual()?.bonificadorAtaque ?? 0;
         const epicoEntonces = Math.min(epicoAhora, bonificadorAtaqueEpico(marcas.slice(0, indice + 1).filter((epico) => epico).length));
+        // Lo mismo con las salvaciones base (H5 de las revisiones del máster): lo que sumaron las tablas de los niveles
+        // posteriores no épicos y el bonificador épico de salvación de entonces.
+        const salvacionDe = (idClase: number, nivel: number, clave: 'Fortaleza' | 'Reflejos' | 'Voluntad') => {
+            const clase = this.catalogoClases.find((c) => toInt(c?.Id) === idClase);
+            return clase && nivel > 0 ? (primerEntero(this.obtenerDetalleNivelClase(clase, nivel)?.Salvaciones?.[clave]) ?? 0) : 0;
+        };
+        const salvacionPosteriores = (clave: 'Fortaleza' | 'Reflejos' | 'Voluntad') => posteriores.reduce((acc, n, i) => marcas[indice + 1 + i] === true ? acc
+            : acc + salvacionDe(toInt(n?.idClase), toInt(n?.nivelClase), clave) - salvacionDe(toInt(n?.idClase), toInt(n?.nivelClase) - 1, clave), 0);
+        const salvacionEpicaAhora = this.epicoActual()?.bonificadorSalvacion ?? 0;
+        const salvacionEpicaEntonces = Math.min(salvacionEpicaAhora,
+            bonificadorSalvacionEpico(marcas.slice(0, indice + 1).filter((epico) => epico).length));
+        const salvacionAlNivel = (actual: number, clave: 'Fortaleza' | 'Reflejos' | 'Voluntad') =>
+            toNumber(actual) - salvacionPosteriores(clave) - (salvacionEpicaAhora - salvacionEpicaEntonces);
         const dotes = sinLasDotesDe(contexto.dotes ?? [], elecciones, (d) => ({ id: d.id, idExtra: d.idExtra }));
         const habilidades = sinLosRangosDe(contexto.habilidades ?? [], elecciones);
         return {
             ...contexto,
             caracteristicas: caracteristicas as DoteEvaluacionContexto['caracteristicas'],
             ataqueBase: toNumber(contexto.ataqueBase) - ataquePosteriores - (epicoAhora - epicoEntonces),
+            salvacionesBase: {
+                fortaleza: salvacionAlNivel(contexto.salvacionesBase?.fortaleza, 'Fortaleza'),
+                reflejos: salvacionAlNivel(contexto.salvacionesBase?.reflejos, 'Reflejos'),
+                voluntad: salvacionAlNivel(contexto.salvacionesBase?.voluntad, 'Voluntad'),
+            },
             nivelesClase: (contexto.nivelesClase ?? [])
                 .map((c) => ({ ...c, nivel: hasta.get(toInt(c.id)) ?? 0 }))
                 .filter((c) => c.nivel > 0),
@@ -14929,10 +15039,12 @@ export class NuevoPersonajeService {
         flags.dgsRacialesExtra = resultado.dgsRaciales > 0;
         // Los PG adicionales de su tipo por su tamaño (el constructo, MM, pág. 315): se suman una vez, sin dado.
         const pgAdicionales = Math.max(0, toInt(raza?.Pg_adicionales));
+        // Y los de sus aptitudes (Ignorar castigo, «+12 PG»; tanda 8a de las reglas épicas).
+        const pgAptitudes = this.pgDeAptitudes();
 
         return {
-            total: resultado.total + pgAdicionales,
-            maximo: resultado.maximo + pgAdicionales,
+            total: resultado.total + pgAdicionales + pgAptitudes,
+            maximo: resultado.maximo + pgAdicionales + pgAptitudes,
             detalle: {
                 constitucionAplicada: reglaConstitucion.aplica,
                 modificadorConstitucion: reglaConstitucion.modificador,
@@ -14944,6 +15056,7 @@ export class NuevoPersonajeService {
                 pgsConstitucionDgsPlantillas: dgsPlantillas
                     .reduce((suma, grupo) => suma + toInt(grupo.modConstitucion) * toInt(grupo.cantidad), 0),
                 pgAdicionales,
+                pgAptitudes,
                 dados: resultado.dados,
                 flags,
             },

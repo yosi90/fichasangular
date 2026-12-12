@@ -275,6 +275,8 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     private antes: PersonajeCreateRequestDto | null = null;
     /** El cuerpo del motor recién hidratado (antes del reciclaje y del nivel): la base de los PG que dan las dotes. */
     private cuerpoAlEmpezar: PersonajeCreateRequestDto | null = null;
+    /** Los PG que daban sus aptitudes al empezar (`pgDeAptitudes`: Ignorar castigo), para sumar los que gana. */
+    private pgAptitudesAlEmpezar = 0;
     /** La cuenta con la que se abrió: lo que llega después de cerrarla o de cambiar de cuenta se descarta. */
     private readonly cuenta: MismaCuenta;
     private readonly selectores = new HuecoDeSelectores(() => this.modalHost);
@@ -379,6 +381,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         this.svc.setPermiteNivelesSustitucion(this.permiteNivelesSustitucion);
         this.antes = this.cuerpoDelMotor();
         this.cuerpoAlEmpezar = this.antes;
+        this.pgAptitudesAlEmpezar = this.svc.pgDeAptitudes();
         this.recalcularClases();
         await this.prepararReciclaje();
     }
@@ -1273,7 +1276,9 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         const deLasDotes = this.cuerpoAlEmpezar
             ? this.svc.cambioDePgPorLasDotes(this.cuerpoAlEmpezar, dgsAntes, this.cuerpoDelMotor(), dgsAntes + (this.daDg ? 1 : 0))
             : 0;
-        this.pg = sumarAlTotalDePg(pg, delReciclaje + deLasDotes);
+        // Y lo que cambian los de sus aptitudes con las de este nivel (Ignorar castigo, «+12 PG»).
+        const deLasAptitudes = this.svc.pgDeAptitudes() - this.pgAptitudesAlEmpezar;
+        this.pg = sumarAlTotalDePg(pg, delReciclaje + deLasDotes + deLasAptitudes);
     }
 
     get puedeSeguirPg(): boolean {
