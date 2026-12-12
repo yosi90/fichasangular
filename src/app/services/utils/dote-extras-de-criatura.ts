@@ -211,11 +211,24 @@ export function extrasDeCriaturaDeLaDote(dote: Dote | null | undefined, criatura
             return extrasDeClaseLanzadora(dote, criatura.clasesLanzadoras ?? []);
         case 'conjuro':
             return extrasConNombre(criatura.conjuros ?? []).sort((a, b) => compararTexto(a.Nombre, b.Nombre));
-        case 'dominio':
-            return extrasConNombre(criatura.dominios ?? []).sort((a, b) => compararTexto(a.Nombre, b.Nombre));
+        case 'dominio': {
+            // Si la dote pide dominios, se elige uno de ellos (Lanzamiento mejorado basado en el alineamiento: Bien, Caos,
+            // Ley o Mal; C4 de la revisión de la 8g).
+            const pedidos = dominiosQuePide(dote);
+            return extrasConNombre(criatura.dominios ?? [])
+                .filter((d) => pedidos.length < 1 || pedidos.includes(toInt(d.Id)))
+                .sort((a, b) => compararTexto(a.Nombre, b.Nombre));
+        }
         default:
             return [];
     }
+}
+
+/** Los dominios de los prerrequisitos de la dote (`Prerrequisitos.dominio`, `dote_prerrequisito_dominio`). */
+function dominiosQuePide(dote: Dote | null | undefined): number[] {
+    return toArray<{ Id_dominio?: unknown; }>(dote?.Prerrequisitos?.['dominio'])
+        .map((p) => toInt(p?.Id_dominio))
+        .filter((id) => id > 0);
 }
 
 /** Por qué no se puede elegir una dote de extra de criatura sin ninguno que elegir. */
@@ -238,7 +251,9 @@ export function motivoSinExtrasDeCriatura(dote: Dote | null | undefined): string
         case 'conjuro':
             return 'No lanza ningún conjuro al que aplicarla.';
         case 'dominio':
-            return 'No tiene ningún dominio al que aplicarla.';
+            return dominiosQuePide(dote).length > 0
+                ? 'No tiene ninguno de los dominios que pide.'
+                : 'No tiene ningún dominio al que aplicarla.';
         default:
             return 'No hay extras válidos disponibles para esta dote';
     }

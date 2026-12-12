@@ -202,7 +202,7 @@ import { bonoTamano, bonosSinergia } from './utils/habilidades-bonos';
 import { textoAtaqueBase } from './utils/ataque-base';
 import { textoConSigno } from './utils/equipo-texto';
 import { Tamano } from '../interfaces/tamaño';
-import { ElementoConTipoArma, armasDeGrupos, competenciasDeDotes, conArmasEquivalentes } from './utils/competencias-armas';
+import { ElementoConTipoArma, armasDeGrupos, competenciasDeDotes, conArmasEquivalentes, idsEquivalentes } from './utils/competencias-armas';
 import { DEIDAD_SIN_SELECCION, esSinDeidad } from './utils/deidad-seleccion';
 import { vectorAlineamientoDeidad } from './utils/alineamiento-deidad';
 import { ajustesEnvejecimiento, edadPorDefecto, etapaEdad } from './utils/edad-personaje';
@@ -5316,8 +5316,11 @@ export class NuevoPersonajeService {
             })
             .forEach((item) => {
                 const idExtra = toNumber(item?.Contexto?.Id_extra);
+                const natural = item?.Contexto?.Extra_arma_natural === true;
                 if (idExtra > 0)
-                    usadosId.add(claveDeExtra(idExtra, item?.Contexto?.Extra_arma_natural === true));
+                    usadosId.add(claveDeExtra(idExtra, natural));
+                // Ni con un arma equivalente a la que ya eligió: con la espada bastarda, la katana no (C3 de la 8g).
+                this.armasEquivalentesDelExtra(dote, idExtra, natural).forEach((id) => usadosId.add(claveDeExtra(id, false)));
                 const extra = normalizarTexto(item?.Contexto?.Extra ?? '');
                 if (extra.length > 0)
                     usadosNombre.add(extra);
@@ -5332,6 +5335,17 @@ export class NuevoPersonajeService {
                 return false;
             return true;
         });
+    }
+
+    /**
+     * Las armas equivalentes al extra de una dote de arma (`Equivalentes`: la katana y la espada bastarda, el wakizashi y
+     * la espada corta; tanda 8g): cuentan como la misma al repetir la dote (C3 de la revisión de la 8g). Ni con un arma
+     * natural ni en una dote sin extra de arma.
+     */
+    private armasEquivalentesDelExtra(dote: Dote, idExtra: number, armaNatural: boolean): number[] {
+        if (armaNatural || idExtra <= 0 || !toBoolean(dote?.Extras_soportados?.Extra_arma))
+            return [];
+        return idsEquivalentes(idExtra, this.catalogoArmasConTipo);
     }
 
     private validarRepeticionDote(dote: Dote, idExtra: number, extraTexto: string,
@@ -5367,9 +5381,12 @@ export class NuevoPersonajeService {
             if (idExtraNorm <= 0 && extraNorm.length < 1)
                 return false;
 
+            const equivalentes = this.armasEquivalentesDelExtra(dote, idExtraNorm, armaNatural);
             const repetidaContextual = contextuales.some((item) => {
                 const existenteIdExtra = toNumber(item?.Contexto?.Id_extra);
                 const existenteExtraNorm = normalizarTexto(item?.Contexto?.Extra ?? '');
+                if (item?.Contexto?.Extra_arma_natural !== true && equivalentes.includes(existenteIdExtra))
+                    return true;
                 if (idExtraNorm > 0 && existenteIdExtra > 0)
                     return existenteIdExtra === idExtraNorm && (item?.Contexto?.Extra_arma_natural === true) === armaNatural;
                 if (extraNorm.length > 0 && existenteExtraNorm.length > 0)
@@ -12419,13 +12436,20 @@ export class NuevoPersonajeService {
 
     /**
      * Las resistencias a la energía de sus dotes (`Resistencia_energia` contra la energía elegida como extra: Resistencia a
-     * la energía, «Fuego 10»; tanda 8g), una por cada vez que las tiene y que suman (`dotesQueSuman`).
+     * la energía, «Fuego 10»; tanda 8g), de las que suman (`dotesQueSuman`). La misma dote con la misma energía se apila
+     * (SRD 3.5 épico, «Energy Resistance»; C1 de la revisión de la 8g): una sola entrada con la suma, «Fuego 20».
      */
     private resistenciasEnergiaDeDotes(): Array<{ Modificador: string; Origen: string; }> {
-        return this.dotesQueSuman()
+        const porOrigen = new Map<string, { extra: string; valor: number; }>();
+        this.dotesQueSuman()
             .filter(({ dote, extra }) => toInt(dote?.Resistencia_energia) > 0 && extra.length > 0)
-            // El origen lleva la energía: la API guarda una por origen (dos veces la dote, dos energías).
-            .map(({ nombre, extra, dote }) => ({ Modificador: `${extra} ${toInt(dote.Resistencia_energia)}`, Origen: `${nombre} (${extra})` }));
+            .forEach(({ nombre, extra, dote }) => {
+                // El origen lleva la energía: la API guarda una por origen (dos energías, dos entradas).
+                const origen = `${nombre} (${extra})`;
+                const previa = porOrigen.get(origen);
+                porOrigen.set(origen, { extra, valor: (previa?.valor ?? 0) + toInt(dote.Resistencia_energia) });
+            });
+        return [...porOrigen.entries()].map(([Origen, { extra, valor }]) => ({ Modificador: `${extra} ${valor}`, Origen }));
     }
 
     /**

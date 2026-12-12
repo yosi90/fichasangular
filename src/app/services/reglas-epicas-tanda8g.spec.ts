@@ -163,6 +163,23 @@ describe('Reglas épicas, tanda 8g: las armas equivalentes', () => {
         expect(dotesConArmasEquivalentes([{ id: 12, nombre: 'Otra', idExtra: KATANA, extra: 'Katana' }],
             () => dote({ Id: 12, Nombre: 'Otra' }), () => [{ id: ESPADA_BASTARDA, nombre: 'Espada bastarda' }]).length).toBe(1);
     });
+
+    it('con la espada bastarda, la misma dote no se repite con la katana (C3 de la revisión)', () => {
+        const service = new NuevoPersonajeService();
+        service.setCatalogoArmasDotes(catalogo as any);
+        const competencia = dote({ Id: 20, Nombre: 'Competencia con arma exótica', Repetible_distinto_extra: 1,
+            Extras_soportados: { Extra_arma: 1, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0 } });
+        const sujeto = {
+            contextuales: [{ Dote: { Id: 20, Nombre: 'Competencia con arma exótica' }, Contexto: { Entidad: 'personaje', Id_extra: ESPADA_BASTARDA, Extra: 'Espada bastarda', Origen: 'Samurái' } }],
+            legacy: [], companero: null,
+        };
+        const extras = [{ Id: KATANA, Nombre: 'Katana' }, { Id: 5, Nombre: 'Espada larga' }];
+        expect((service as any).filtrarExtrasPorRepeticionDote(competencia, extras, sujeto).map((e: any) => e.Nombre)).toEqual(['Espada larga']);
+        expect((service as any).validarRepeticionDote(competencia, KATANA, 'Katana', sujeto)).toBeFalse();
+        expect((service as any).validarRepeticionDote(competencia, 5, 'Espada larga', sujeto)).toBeTrue();
+        // Con un arma natural, no cuenta.
+        expect((service as any).validarRepeticionDote(competencia, KATANA, 'Katana', sujeto, true)).toBeTrue();
+    });
 });
 
 describe('Reglas épicas, tanda 8g: las elecciones de las dotes', () => {
@@ -200,5 +217,27 @@ describe('Reglas épicas, tanda 8g: las elecciones de las dotes', () => {
         service.setCatalogoDotes([conBanderas({ Extra_energia: 1 }, { Energias: [{ Id: 3, Nombre: 'Fuego' }] })]);
         service.PersonajeCreacion.DotesContextuales = [{ Dote: { Id: 40, Nombre: 'Dote con elección' }, Contexto: { Entidad: 'personaje', Id_extra: 3, Extra: 'Fuego', Origen: 'Nivel 1' } }] as any;
         expect((service as any).resistenciasEnergiaDeDotes()).toEqual([{ Modificador: 'Fuego 10', Origen: 'Dote con elección (Fuego)' }]);
+    });
+
+    it('la misma energía elegida otra vez se apila en una sola entrada (C1 de la revisión)', () => {
+        const service = new NuevoPersonajeService();
+        service.setCatalogoDotes([conBanderas({ Extra_energia: 1 }, { Energias: [{ Id: 3, Nombre: 'Fuego' }, { Id: 4, Nombre: 'Frío' }] })]);
+        const con = (idExtra: number, extra: string, origen: string) => ({ Dote: { Id: 40, Nombre: 'Dote con elección' }, Contexto: { Entidad: 'personaje', Id_extra: idExtra, Extra: extra, Origen: origen } });
+        service.PersonajeCreacion.DotesContextuales = [con(3, 'Fuego', 'Nivel 21'), con(4, 'Frío', 'Nivel 24'), con(3, 'Fuego', 'Nivel 27')] as any;
+        expect((service as any).resistenciasEnergiaDeDotes()).toEqual([
+            { Modificador: 'Fuego 20', Origen: 'Dote con elección (Fuego)' },
+            { Modificador: 'Frío 10', Origen: 'Dote con elección (Frío)' },
+        ]);
+    });
+
+    it('el dominio, de los que pide la dote (C4 de la revisión): Guerra y Bien, solo Bien', () => {
+        const alineamiento = conBanderas({ Extra_dominio: 1 });
+        alineamiento.Prerrequisitos = { dominio: [1, 2, 3, 4].map((id) => ({ Id_dominio: id, Dominio: `D${id}`, Opcional: 1 })) } as any;
+        const clerigo = { conjuros: [], dominios: [{ Id: 5, Nombre: 'Guerra' }, { Id: 1, Nombre: 'Bien' }] } as any;
+        expect(extrasDeCriaturaDeLaDote(alineamiento, clerigo).map((e) => e.Nombre)).toEqual(['Bien']);
+        expect(extrasDeCriaturaDeLaDote(alineamiento, { conjuros: [], dominios: [{ Id: 5, Nombre: 'Guerra' }] } as any)).toEqual([]);
+        expect(motivoSinExtrasDeCriatura(alineamiento)).toContain('dominios que pide');
+        // Sin dominios en sus prerrequisitos, cualquiera de los suyos.
+        expect(extrasDeCriaturaDeLaDote(conBanderas({ Extra_dominio: 1 }), clerigo).map((e) => e.Nombre)).toEqual(['Bien', 'Guerra']);
     });
 });
