@@ -627,7 +627,10 @@ export function compararRangosHabilidad(
     return { evaluable: true, cumple: candidatas.length > posicion, razonUnknown };
 }
 
-/** Una aptitud del personaje tal como la miran los prerrequisitos `clase_especial`. */
+/**
+ * Una aptitud o una dote del personaje tal como la miran los prerrequisitos (`clase_especial`, `dote`): la forma común de
+ * `claseas` y `dotes` en la elegibilidad de las clases y las dotes.
+ */
 export interface AptitudParaPrerrequisitos {
     id: number | null;
     nombre: string;

@@ -75,7 +75,7 @@ import { caDelTextoDePlantilla, desvioPorSubtipos, pierdeArmaduraNaturalPorSubti
 import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './utils/clase-elegibilidad';
 import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
 import { doteQueSeUsa, esDoteSuspendida } from './utils/dote-mapper';
-import { ClaseConNivel, ConjuroParaPrerrequisitos, ExClaseDelPersonaje, HabilidadParaPrerrequisitos, conLasQueCumplenComo, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
+import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, ExClaseDelPersonaje, HabilidadParaPrerrequisitos, conLasQueCumplenComo, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
 import { ClaveHabilidad, claveDeHabilidad, claveHabilidad, clavesDeReferenciaGuardada } from './utils/habilidad-clave';
 import { CapacidadEsencia, Chakra, FormacionIncarnumDto, Fusion, PersonajeIncarnum } from '../interfaces/incarnum';
@@ -2649,9 +2649,8 @@ export class NuevoPersonajeService {
             })
             .filter((item): item is { id: number | null; nombre: string; } => !!item);
 
-        type DoteEvaluacionClase = { id: number | null; nombre: string; idExtra: number | null; extra: string; };
         const dotesDesdeContexto = (this.personajeCreacion.DotesContextuales ?? [])
-            .reduce<DoteEvaluacionClase[]>((acc, item) => {
+            .reduce<AptitudParaPrerrequisitos[]>((acc, item) => {
                 const nombre = `${item?.Dote?.Nombre ?? ''}`.trim();
                 if (nombre.length < 1)
                     return acc;
@@ -2665,7 +2664,7 @@ export class NuevoPersonajeService {
                 return acc;
             }, []);
         const dotesLegacy = (this.personajeCreacion.Dotes ?? [])
-            .reduce<DoteEvaluacionClase[]>((acc, item) => {
+            .reduce<AptitudParaPrerrequisitos[]>((acc, item) => {
                 const nombre = `${item?.Nombre ?? ''}`.trim();
                 if (nombre.length < 1)
                     return acc;
@@ -2677,10 +2676,9 @@ export class NuevoPersonajeService {
                 });
                 return acc;
             }, []);
-        type ClaseEspecialEvaluacionClase = { id: number | null; nombre: string; idExtra: number | null; extra: string; };
         // Con las aptitudes cuyos prerrequisitos cumplen las suyas sin sumarse (`Cumple_como`; H3 de la revisión de la 8e).
         const claseas = conLasQueCumplenComo((this.personajeCreacion.Claseas ?? [])
-            .reduce<ClaseEspecialEvaluacionClase[]>((acc, item) => {
+            .reduce<AptitudParaPrerrequisitos[]>((acc, item) => {
                 const nombre = `${item?.Nombre ?? ''}`.trim();
                 if (nombre.length < 1)
                     return acc;
