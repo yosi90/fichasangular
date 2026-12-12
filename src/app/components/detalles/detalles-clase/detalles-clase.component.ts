@@ -162,7 +162,7 @@ export class DetallesClaseComponent {
     /**
      * Lo que da según los niveles de otra clase ex (`Segun_ex_clase`: el paladín caído del guardia negro; tanda 8e), por clase
      * ex: cada fila, «Con 5 niveles: Ataque furtivo 1d6», lo que recupera de lo que perdió (`Recupera_ex_clase`: «Con 1 nivel,
-     * recupera: Castigo kiai»; tanda 8f) y el cambio de niveles (`Intercambio_ex_clase`).
+     * recupera: Castigo kiai»; tanda 8f) y el intercambio de niveles (`Intercambio_ex_clase`).
      */
     gruposSegunExClase: { titulo: string; filas: { texto: string; idEspecial: number; nombre: string; }[]; intercambio: string | null; }[] = [];
     /** Dos filas de cabecera si la tabla lleva conjuros diarios o conocidos por nivel de conjuro. */
@@ -600,7 +600,7 @@ export class DetallesClaseComponent {
         this.filasTabla = esClaseSoloEpica(this.claseData) ? [] : this.filasNivel.map((nivel) => this.construirFilaProgresion(nivel));
     }
 
-    /** Lo que da según los niveles de otra clase ex, lo que recupera de ella y su cambio de niveles (tandas 8e y 8f), por clase ex. */
+    /** Lo que da según los niveles de otra clase ex, lo que recupera de ella y su intercambio de niveles (tandas 8e y 8f), por clase ex. */
     private recalcularSegunExClase(): void {
         const clase = this.claseData;
         const porClase = new Map<number, { nombre: string; filas: Clase['Segun_ex_clase']; }>();
@@ -648,7 +648,7 @@ export class DetallesClaseComponent {
                     .sort((a, b) => a.nivelEx - b.nivelEx || a.nombre.localeCompare(b.nombre, 'es'))
                     .map(({ texto, idEspecial, nombre }) => ({ texto, idEspecial, nombre })),
                 intercambio: intercambio
-                    ? `Con ${intercambio.Nivel_ex} niveles o más, cambia niveles de ${ex} por niveles de esta clase, uno por uno, en una sesión.`
+                    ? `Con ${intercambio.Nivel_ex} niveles o más, intercambia niveles de ${ex} por niveles de esta clase, uno por uno, en una sesión.`
                     : null,
             };
         });

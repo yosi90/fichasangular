@@ -906,11 +906,11 @@
                     <p class="panel-nota">
                         Para quien tiene esta clase y es ex de otra: lo que gana según sus niveles en ella (el paladín caído que se hace guardia
                         negro, <i>Guía del DM</i>, pág. 190), lo que recupera de lo que perdió (el ronin que fue samurái, <i>El combatiente
-                        completo</i>, pág. 86) y desde cuántos niveles los cambia por los de esta clase.
+                        completo</i>, pág. 86) y desde cuántos niveles los intercambia por los de esta clase.
                     </p>
                     <div class="lista-vacia" *ngIf="filasExClase.length < 1">Nada.</div>
                     <div class="ex-clase-fila" *ngFor="let fila of filasExClase; trackBy: trackFilaExClase">
-                        <span class="ex-clase-fila__tipo">{{fila.tipo === 'da' ? 'Da' : fila.tipo === 'recupera' ? 'Recupera' : 'Cambia niveles'}}</span>
+                        <span class="ex-clase-fila__tipo">{{fila.tipo === 'da' ? 'Da' : fila.tipo === 'recupera' ? 'Recupera' : 'Intercambia niveles'}}</span>
                         <app-catalogo-buscador etiqueta="Ex clase" [opciones]="opcionesCondicion" [valor]="fila.idClaseEx || null"
                             (elegir)="cambiarFilaExClase(fila, 'idClaseEx', $event)">
                         </app-catalogo-buscador>
@@ -937,13 +937,14 @@
                             <mat-icon>delete</mat-icon>
                         </button>
                     </div>
+                    <div class="error-de-lista" *ngIf="falloParejasDeIntercambio as error">{{error}}</div>
                     <ng-container *ngFor="let campo of camposExClase">
                         <div class="error-de-lista" *ngIf="errores.mensajeDe(campo) as error">{{error}}</div>
                     </ng-container>
                     <div class="ex-clase-acciones">
                         <button mat-stroked-button type="button" (click)="anadirFilaExClase('da')"><mat-icon>add</mat-icon>Aptitud que da</button>
                         <button mat-stroked-button type="button" (click)="anadirFilaExClase('recupera')"><mat-icon>undo</mat-icon>Aptitud que recupera</button>
-                        <button mat-stroked-button type="button" (click)="anadirFilaExClase('cambia')"><mat-icon>swap_horiz</mat-icon>Cambio de niveles</button>
+                        <button mat-stroked-button type="button" (click)="anadirFilaExClase('cambia')"><mat-icon>swap_horiz</mat-icon>Intercambio de niveles</button>
                     </div>
                 </section>
             </div>

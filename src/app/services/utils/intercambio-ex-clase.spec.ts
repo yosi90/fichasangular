@@ -1,9 +1,10 @@
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
-import { eleccionesDelPersonaje, fichaConElCambio, intercambiosPosibles, nivelesTrasElCambio } from './intercambio-ex-clase';
+import { eleccionesDelPersonaje, fichaConElCambio, intercambiosPosibles, maximoDelIntercambio, nivelesTrasElCambio } from './intercambio-ex-clase';
 
 /*
- * Cambiar niveles de una ex clase por niveles de otra (reglas épicas, tanda 8f): el paladín caído de 12.º nivel que pasa a
- * guardia negro 10 y paladín 2 (Guía del DM, pág. 190), con tablas de prueba.
+ * Intercambiar niveles de una ex clase por niveles de otra (reglas épicas, tanda 8f): el paladín caído de 12.º nivel que pasa a
+ * guardia negro 10 y paladín 2 (Guía del DM, pág. 190), con tablas de prueba y la progresión épica del paladín y del
+ * guardia negro de rol_dev (`Nivel_max_claseo` 20 y 10, `Nivel_max_epico` 40, `Dote_epica_cada` 3).
  */
 
 const PALADIN = 11;
@@ -23,11 +24,11 @@ function tabla(nombre: string, niveles: number, especiales: Record<number, numbe
 }
 
 const paladin: any = {
-    Id: PALADIN, Nombre: 'Paladín', Nivel_max_claseo: 20, Conjuros: {},
+    Id: PALADIN, Nombre: 'Paladín', Nivel_max_claseo: 20, Nivel_max_epico: 40, Dote_epica_cada: 3, Solo_epica: false, Conjuros: {},
     Desglose_niveles: tabla('Paladín', 20, { 2: [IMPOSICION] }),
 };
 const guardia: any = {
-    Id: GUARDIA, Nombre: 'Guardia negro', Nivel_max_claseo: 10, Conjuros: {},
+    Id: GUARDIA, Nombre: 'Guardia negro', Nivel_max_claseo: 10, Nivel_max_epico: 40, Dote_epica_cada: 3, Solo_epica: false, Conjuros: {},
     Desglose_niveles: tabla('Guardia', 10, { 2: [CASTIGAR_BIEN] }, { 3: [500] }),
     Intercambio_ex_clase: [{ Clase_ex: { Id: PALADIN, Nombre: 'Paladín' }, Nivel_ex: 11 }],
     Segun_ex_clase: [
@@ -63,7 +64,7 @@ function paladinCaido(nivelesPaladin: number, epicosDesde = 99): PersonajeCreate
 }
 
 describe('intercambio-ex-clase (reglas épicas, tanda 8f)', () => {
-    it('ofrece el cambio al ex paladín con 11 niveles o más, sin pasar del máximo del guardia negro', () => {
+    it('ofrece el intercambio al ex paladín con 11 niveles o más, sin pasar del máximo del guardia negro', () => {
         const ex = { Nombre: 'Ex paladín', Motivos: [], Pierde_magia: false, Requiere_expiacion: true };
         const desglose = (nivel: number, guardiaNivel = 0): any[] => [
             { Id: PALADIN, Nombre: 'Paladín', Nivel: nivel, Ex: ex },
@@ -76,6 +77,31 @@ describe('intercambio-ex-clase (reglas épicas, tanda 8f)', () => {
         expect(intercambiosPosibles([paladin, guardia], desglose(10))).toEqual([]);
         expect(intercambiosPosibles([paladin, guardia], [{ Id: PALADIN, Nombre: 'Paladín', Nivel: 12 } as any])).toEqual([]);
         expect(intercambiosPosibles([paladin, guardia], desglose(13, 10))).toEqual([]);
+    });
+
+    it('el máximo y el que propone, con los niveles épicos (C1 de la revisión del máster)', () => {
+        const ex = { Nombre: 'Ex paladín', Motivos: [], Pierde_magia: false, Requiere_expiacion: true };
+        const desglose = (nivel: number, guardiaNivel = 0): any[] => [
+            { Id: PALADIN, Nombre: 'Paladín', Nivel: nivel, Ex: ex },
+            ...(guardiaNivel ? [{ Id: GUARDIA, Nombre: 'Guardia negro', Nivel: guardiaNivel }] : []),
+        ];
+        // Paladín 12, sin niveles épicos: 10 (el guardia negro no pasa de su tabla).
+        expect(intercambiosPosibles([paladin, guardia], desglose(12), { niveles: paladinCaido(12).niveles })[0].maximo).toBe(10);
+        // Paladín 22 con el 21.º y el 22.º épicos: 12 (el 11.º y el 12.º de guardia negro caen en ellos).
+        expect(intercambiosPosibles([paladin, guardia], desglose(22), { niveles: paladinCaido(22, 21).niveles })[0].maximo).toBe(12);
+        // Paladín 22 sin niveles épicos marcados (una campaña antigua): 10.
+        expect(maximoDelIntercambio(guardia, PALADIN, 0, 22, { niveles: paladinCaido(22).niveles })).toBe(10);
+        // Paladín 12 y guardia negro 10, sin niveles épicos: ninguno, ni el cambio.
+        const conGuardia = [
+            ...(paladinCaido(12).niveles ?? []),
+            ...Array.from({ length: 10 }, (_, i) => ({ idClase: GUARDIA, nivelClase: i + 1, ordenConocido: true, epico: false, elecciones: [] })),
+        ] as any[];
+        expect(maximoDelIntercambio(guardia, PALADIN, 10, 12, { niveles: conGuardia })).toBe(0);
+        expect(intercambiosPosibles([paladin, guardia], desglose(12, 10), { niveles: conGuardia })).toEqual([]);
+        // Sin los niveles (el historial), la cota con cuántos niveles épicos tiene.
+        expect(intercambiosPosibles([paladin, guardia], desglose(22), { nivelesEpicos: 2 })[0].maximo).toBe(12);
+        expect(intercambiosPosibles([paladin, guardia], desglose(12, 10), { nivelesEpicos: 0 })).toEqual([]);
+        expect(intercambiosPosibles([paladin, guardia], desglose(12, 10), { nivelesEpicos: 2 })[0].maximo).toBe(2);
     });
 
     it('los niveles más altos de la ex clase pasan a la otra en su sitio y los de la otra se numeran de nuevo, como la API', () => {
@@ -132,7 +158,7 @@ describe('intercambio-ex-clase (reglas épicas, tanda 8f)', () => {
         expect(entrada.colecciones!.clases).toEqual([{ idClase: PALADIN, nivel: 12 }]);
     });
 
-    it('cambiar todos los niveles se lleva lo que daba la ex clase en ellos', () => {
+    it('intercambiar todos los niveles se lleva lo que daba la ex clase en ellos', () => {
         const r = fichaConElCambio({ entrada: paladinCaido(12), clase: guardia, claseEx: paladin, cuantos: 10, exClases: [{ id: PALADIN, nivel: 12 }] });
         expect(r.quitado.especiales).toEqual([]);
         const solo2 = fichaConElCambio({ entrada: paladinCaido(11), clase: guardia, claseEx: paladin, cuantos: 10, exClases: [{ id: PALADIN, nivel: 11 }] });

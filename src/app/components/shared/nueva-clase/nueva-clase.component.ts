@@ -206,8 +206,8 @@ interface ClaseNivelRequisitoRow {
 /**
  * Una fila de «Según sus niveles en una ex clase» (tandas 8e y 8f): lo que da (`Segun_ex_clase`: el paladín caído del
  * guardia negro), lo que recupera de lo que perdió (`Recupera_ex_clase`: el ronin que fue samurái) o desde cuántos niveles
- * cambia los de la ex clase por los suyos (`Intercambio_ex_clase`). `nivel`, el de esta clase desde el que cuenta; sin
- * aptitud ni extra en el cambio.
+ * intercambia los de la ex clase por los suyos (`Intercambio_ex_clase`). `nivel`, el de esta clase desde el que cuenta;
+ * sin aptitud ni extra en el intercambio.
  */
 export interface FilaExClase {
     uid: string;
@@ -749,6 +749,12 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             await Swal.fire({ icon: 'warning', title: 'Progresión épica', text: falloEpica, showConfirmButton: true });
             return;
         }
+        const falloIntercambio = this.falloParejasDeIntercambio;
+        if (falloIntercambio) {
+            this.pasoActual = 5;
+            await Swal.fire({ icon: 'warning', title: 'Intercambio de niveles', text: falloIntercambio, showConfirmButton: true });
+            return;
+        }
         this.falloTablaLocal = this.tablaPropia
             ? falloDeTablaDeNiveles(this.filasDeTabla(), this.entero(this.form.controls.nivel_max_claseo.value, 20))
             : null;
@@ -856,6 +862,26 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     filaExClaseConExtra(fila: FilaExClase): boolean {
         const especial = this.especiales.find((item) => item.Id === fila.idEspecial);
         return fila.tipo === 'da' && (especial ? !!especial.Extra : fila.idExtra > 0);
+    }
+
+    /**
+     * Por qué no vale un intercambio de niveles de las filas (C5 de la revisión del máster de la tanda 8f), o `null`: su ex
+     * clase tiene otro dado de golpe u otros puntos de habilidad por nivel que esta (los niveles conservan su tirada de PG
+     * y sus rangos). Como la API (`400 dato_no_valido`); una ex clase que aún no está en el catálogo cargado no se mira.
+     */
+    get falloParejasDeIntercambio(): string | null {
+        const dado = this.entero(this.form.controls.tipo_dado.value);
+        const puntos = this.entero(this.form.controls.puntos_habilidad_id.value);
+        for (const fila of this.filasExClase) {
+            if (fila.tipo !== 'cambia' || fila.idClaseEx < 1)
+                continue;
+            const ex = this.clasesCatalogo.find((item) => this.entero(item.Id) === fila.idClaseEx);
+            const dadoEx = this.entero(ex?.Tipo_dado?.Id);
+            const puntosEx = this.entero(ex?.Puntos_habilidad?.Id);
+            if ((dado > 0 && dadoEx > 0 && dado !== dadoEx) || (puntos > 0 && puntosEx > 0 && puntos !== puntosEx))
+                return `«${ex?.Nombre ?? ''}» tiene otro dado de golpe u otros puntos de habilidad por nivel: el intercambio de niveles solo vale entre clases con los mismos, porque los niveles conservan su tirada de PG y sus rangos.`;
+        }
+        return null;
     }
 
     trackFilaExClase(_: number, fila: FilaExClase): string {

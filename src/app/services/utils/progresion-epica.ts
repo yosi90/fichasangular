@@ -61,6 +61,22 @@ export function nivelMaximoDeClase(clase: ClaseConProgresionEpica | null | undef
     return tieneProgresionEpica(clase) ? toInt(clase?.Nivel_max_epico) : toInt(clase?.Nivel_max_claseo);
 }
 
+/**
+ * Si un nivel ya ganado puede ser el nivel `nivelClase` de la clase con su marca de nivel épico (`epico`), como la API con
+ * los niveles guardados (`utils/progresion_epica.py`, `fallo_nivel_maximo` y `fallo_solo_epica`): por encima de su tabla,
+ * solo con progresión épica, sin pasar de su máximo y en un nivel épico; el de una clase de prestigio épica, solo épico.
+ * Lo usa el intercambio de niveles de una ex clase (`intercambio-ex-clase.ts`), cuyos niveles conservan su marca.
+ */
+export function cabeEnNivelGuardado(clase: ClaseConProgresionEpica | null | undefined, nivelClase: number, epico: boolean): boolean {
+    const nivel = toInt(nivelClase);
+    if (esClaseSoloEpica(clase) && !epico)
+        return false;
+    const maximo = toInt(clase?.Nivel_max_claseo);
+    if (maximo <= 0 || nivel <= maximo)
+        return true;
+    return tieneProgresionEpica(clase) && nivel <= nivelMaximoDeClase(clase) && epico;
+}
+
 /** El nivel de clase de la primera dote adicional épica, o `null` si la clase no las da. */
 export function primeraDoteEpica(clase: ClaseConProgresionEpica | null | undefined): number | null {
     const cada = toInt(clase?.Dote_epica_cada);

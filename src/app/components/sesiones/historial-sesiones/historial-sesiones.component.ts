@@ -198,11 +198,12 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
     }
 
     /**
-     * «Cambiar niveles» (reglas épicas, tanda 8f): como la plantilla, si alguna clase del catálogo deja cambiar niveles de
+     * «Intercambiar niveles» (reglas épicas, tanda 8f): como la plantilla, si alguna clase del catálogo deja intercambiar niveles de
      * una ex clase suya por los de ella (`Intercambio_ex_clase`: el paladín caído de 11.º nivel o más, por guardia negro).
      */
     get puedeIntercambiarNiveles(): boolean {
-        return this.puedeAdquirirPlantilla && intercambiosPosibles(this.clases, this.pj?.desgloseClases).length > 0;
+        return this.puedeAdquirirPlantilla && intercambiosPosibles(this.clases, this.pj?.desgloseClases,
+            { nivelesEpicos: this.pj?.Epico?.nivelesEpicos ?? 0 }).length > 0;
     }
 
     intercambiarNiveles(): void {

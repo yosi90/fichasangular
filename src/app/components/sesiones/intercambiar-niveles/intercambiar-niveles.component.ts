@@ -21,8 +21,8 @@ import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 const NOMBRES_SALVACION = { fortaleza: 'Fortaleza', reflejos: 'Reflejos', voluntad: 'Voluntad' } as const;
 
 /**
- * Cambiar niveles de una ex clase por niveles de otra (reglas épicas, tanda 8f): el paladín caído de 11.º nivel o más que
- * cambia niveles de paladín por niveles de guardia negro (*Guía del DM*, pág. 190), el samurái que se hace ronin. Elige el
+ * Intercambiar niveles de una ex clase por niveles de otra (reglas épicas, tanda 8f): el paladín caído de 11.º nivel o más que
+ * intercambia niveles de paladín por niveles de guardia negro (*Guía del DM*, pág. 190), el samurái que se hace ronin. Elige el
  * cambio (de `Intercambio_ex_clase`, `intercambiosPosibles`) y cuántos niveles, ve lo que cambia (`fichaConElCambio`) y lo
  * confirma (`POST /personajes/{id}/niveles/intercambio`). Si entra en la clase con el cambio, tiene que cumplir sus
  * prerrequisitos (H2 de la revisión del máster de la tanda 8e). Se abre desde el historial
@@ -96,8 +96,8 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
         this.cuenta.fijar();
         try {
             const leida = await this.motor.cargarSesionDeJuego(this.svc, this.idPersonaje, () => this.cuenta.sigue(), {
-                sinPermiso: 'Solo su dueño o el máster de su campaña pueden cambiar sus niveles.',
-                sinSesion: 'Para cambiar niveles hace falta una sesión de juego abierta: ábrela desde el historial.',
+                sinPermiso: 'Solo su dueño o el máster de su campaña pueden intercambiar sus niveles.',
+                sinSesion: 'Para intercambiar niveles hace falta una sesión de juego abierta: ábrela desde el historial.',
             }, { alLeer: (historial) => this.experiencia = historial.experiencia });
             if (!leida)
                 return;
@@ -108,12 +108,12 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
             await this.motor.hidratar(this.svc, this.pj, this.entrada, cargada.nivelesPerdidos);
             if (!this.cuenta.sigue())
                 return;
-            this.posibles = intercambiosPosibles(this.svc.CatalogoClases, this.pj.desgloseClases);
+            this.posibles = intercambiosPosibles(this.svc.CatalogoClases, this.pj.desgloseClases, { niveles: this.entrada.niveles ?? [] });
             if (this.posibles.length < 1)
-                throw new Error('No tiene niveles de una ex clase que pueda cambiar por los de otra clase.');
+                throw new Error('No tiene niveles de una ex clase que pueda intercambiar por los de otra clase.');
             this.elegirCambio('0');
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar el cambio de niveles.';
+            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar el intercambio de niveles.';
         } finally {
             this.cargando = false;
         }
@@ -121,7 +121,8 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
 
     elegirCambio(indice: string): void {
         this.elegido = Math.max(0, Math.min(this.posibles.length - 1, toInt(indice)));
-        // Por defecto, todos los que puede (el paladín 12 que pasa a guardia negro 10, como el ejemplo de la Guía del DM).
+        // Por defecto, todos los que puede sin que la otra clase pase de su tabla fuera de un nivel épico (`maximo`: el paladín
+        // 12 que pasa a guardia negro 10, como el ejemplo de la Guía del DM).
         this.cuantos = this.posible?.maximo ?? 1;
         this.recalcular();
     }
@@ -161,7 +162,7 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
                 exClases: (this.pj?.desgloseClases ?? []).filter((c) => !!c?.Ex && toInt(c?.Id) > 0).map((c) => ({ id: toInt(c.Id), nivel: toInt(c.Nivel) })),
             });
         } catch (error: any) {
-            this.impedimento = `${error?.message ?? ''}`.trim() || 'No se pueden cambiar esos niveles.';
+            this.impedimento = `${error?.message ?? ''}`.trim() || 'No se pueden intercambiar esos niveles.';
             return;
         }
         this.filas = this.filasDelCambio(posible, clase, claseEx, this.resultado);
@@ -205,9 +206,9 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
         if (!this.puedeGuardar || !this.sesion || !this.resultado || !posible)
             return;
         const r = await Swal.fire({
-            icon: 'warning', title: 'Cambiar niveles',
-            text: `Cambia ${this.cuantos === 1 ? 'un nivel' : `${this.cuantos} niveles`} de ${posible.nombreClaseEx.toLowerCase()} por niveles de ${posible.nombreClase.toLowerCase()} con lo que se ve en la lista. Se puede deshacer mientras la sesión siga abierta.`,
-            showCancelButton: true, confirmButtonText: 'Cambiar los niveles', cancelButtonText: 'Volver', focusCancel: true,
+            icon: 'warning', title: 'Intercambiar niveles',
+            text: `Intercambia ${this.cuantos === 1 ? 'un nivel' : `${this.cuantos} niveles`} de ${posible.nombreClaseEx.toLowerCase()} por niveles de ${posible.nombreClase.toLowerCase()} con lo que se ve en la lista. Se puede deshacer mientras la sesión siga abierta.`,
+            showCancelButton: true, confirmButtonText: 'Intercambiar los niveles', cancelButtonText: 'Volver', focusCancel: true,
         });
         if (!r.isConfirmed)
             return;
@@ -230,7 +231,7 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
         } catch (error: any) {
             if (!this.cuenta.sigue())
                 return;
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido cambiar los niveles.';
+            this.error = `${error?.message ?? ''}`.trim() || 'No se han podido intercambiar los niveles.';
         } finally {
             this.guardando = false;
         }

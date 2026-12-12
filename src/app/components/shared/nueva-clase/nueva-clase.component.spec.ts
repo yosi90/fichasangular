@@ -770,6 +770,20 @@ describe('NuevaClaseComponent (según sus niveles en una ex clase; tanda 8f)', (
         expect((editor as any).construirPayload().Segun_ex_clase).toEqual([]);
         expect((editor as any).construirPayload().Intercambio_ex_clase.length).toBe(1);
     });
+
+    it('un intercambio de niveles con una ex clase de otro dado de golpe u otros puntos de habilidad no vale (C5)', async () => {
+        const editor = guardiaCargado();
+        editor.form.patchValue({ tipo_dado: 4, puntos_habilidad_id: 1 });
+        editor.clasesCatalogo = [{ Id: 11, Nombre: 'Paladín', Tipo_dado: { Id: 4 }, Puntos_habilidad: { Id: 1, Valor: 2 } } as any];
+        expect(editor.falloParejasDeIntercambio).toBeNull();
+        editor.clasesCatalogo = [{ Id: 11, Nombre: 'Paladín', Tipo_dado: { Id: 2 }, Puntos_habilidad: { Id: 1, Valor: 2 } } as any];
+        expect(editor.falloParejasDeIntercambio).toContain('«Paladín» tiene otro dado de golpe');
+        editor.clasesCatalogo = [{ Id: 11, Nombre: 'Paladín', Tipo_dado: { Id: 4 }, Puntos_habilidad: { Id: 3, Valor: 6 } } as any];
+        expect(editor.falloParejasDeIntercambio).toContain('puntos de habilidad');
+        // Las filas que no son de intercambio no se miran.
+        editor.quitarFilaExClase(editor.filasExClase[2].uid);
+        expect(editor.falloParejasDeIntercambio).toBeNull();
+    });
 });
 
 describe('NuevaClaseComponent (las clases que no cierran una restringida y el mismo alineamiento que su deidad)', () => {

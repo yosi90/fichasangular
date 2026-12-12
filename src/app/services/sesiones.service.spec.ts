@@ -364,9 +364,9 @@ describe('SesionesService', () => {
             expect([respuesta.razaMutada.nepAntes, respuesta.razaMutada.nepDespues, respuesta.razaMutada.coste]).toEqual([null, null, null]);
         });
 
-        it('cambiar niveles de una ex clase (tanda 8f): la ruta, su cuerpo, los niveles de después y el evento nuevo con su frase', async () => {
+        it('intercambiar niveles de una ex clase (tanda 8f): la ruta, su cuerpo, los niveles de después y el evento nuevo con su frase', async () => {
             const venta = respuestaSesiones<any>('venta');
-            const texto = 'cambió diez niveles de ex paladín por niveles de guardia negro: paladín queda en 2 y guardia negro en 10';
+            const texto = 'intercambió diez niveles de ex paladín por niveles de guardia negro: paladín queda en 2 y guardia negro en 10';
             const evento = { ...venta.sesion.eventos[venta.sesion.eventos.length - 1], id: 101, tipo: 'niveles_intercambiados', texto, deshacible: true };
             http.request.and.returnValue(of({
                 ...venta, sesion: { ...venta.sesion, eventos: [...venta.sesion.eventos.map((e: any) => ({ ...e, deshacible: false })), evento] },

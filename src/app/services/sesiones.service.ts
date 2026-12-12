@@ -438,12 +438,12 @@ export class SesionesService {
         };
     }
 
-    /** Cambiar niveles de una ex clase por niveles de otra (tanda 8f): queda en la sesión de juego abierta. */
+    /** Intercambiar niveles de una ex clase por niveles de otra (tanda 8f): queda en la sesión de juego abierta. */
     async intercambiarNiveles(idPersonaje: number, cuerpo: IntercambiarNivelesDto): Promise<RespuestaIntercambio> {
         const id = toInt(idPersonaje);
         if (id <= 0)
             throw new Error('Id de personaje no válido');
-        const respuesta = await this.pedir<any>('POST', `${environment.apiUrl}personajes/${id}/niveles/intercambio`, cuerpo, 'No se ha podido cambiar los niveles.');
+        const respuesta = await this.pedir<any>('POST', `${environment.apiUrl}personajes/${id}/niveles/intercambio`, cuerpo, 'No se han podido intercambiar los niveles.');
         const r = respuesta?.intercambio ?? {};
         return {
             ...this.conAviso(leerRespuestaSesion(respuesta)),

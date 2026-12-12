@@ -29,9 +29,10 @@ import { TrucoService } from 'src/app/services/truco.service';
 import { SubtipoService } from 'src/app/services/subtipo.service';
 import { UserSettingsService } from 'src/app/services/user-settings.service';
 import Swal from 'sweetalert2';
+import { intercambiosPosibles } from 'src/app/services/utils/intercambio-ex-clase';
 import { IntercambiarNivelesComponent } from './intercambiar-niveles.component';
 
-describe('IntercambiarNivelesComponent (cambiar niveles de una ex clase, tanda 8f)', () => {
+describe('IntercambiarNivelesComponent (intercambiar niveles de una ex clase, tanda 8f)', () => {
     let fixture: ComponentFixture<IntercambiarNivelesComponent>;
     let sesiones: jasmine.SpyObj<SesionesService>;
 
@@ -44,9 +45,10 @@ describe('IntercambiarNivelesComponent (cambiar niveles de una ex clase, tanda 8
         Nivel: i + 1, Ataque_base: `+${i + 1}`, Salvaciones: { Fortaleza: '+2', Reflejos: '+0', Voluntad: '+0' }, Dotes: [],
         Especiales: especiales[i + 1] ? [{ Especial: { Id: especiales[i + 1], Nombre: `Aptitud ${especiales[i + 1]}` }, Id_extra: null, Opcional: 0 }] : [],
     }));
-    const paladin: any = { Id: 11, Nombre: 'Paladín', Nivel_max_claseo: 20, Conjuros: {}, Desglose_niveles: tabla(20) };
+    // La progresión épica del paladín y del guardia negro de rol_dev.
+    const paladin: any = { Id: 11, Nombre: 'Paladín', Nivel_max_claseo: 20, Nivel_max_epico: 40, Dote_epica_cada: 3, Conjuros: {}, Desglose_niveles: tabla(20) };
     const guardia: any = {
-        Id: 34, Nombre: 'Guardia negro', Nivel_max_claseo: 10, Conjuros: {}, Desglose_niveles: tabla(10, { 2: 60 }),
+        Id: 34, Nombre: 'Guardia negro', Nivel_max_claseo: 10, Nivel_max_epico: 40, Dote_epica_cada: 3, Conjuros: {}, Desglose_niveles: tabla(10, { 2: 60 }),
         Intercambio_ex_clase: [{ Clase_ex: { Id: 11, Nombre: 'Paladín' }, Nivel_ex: 11 }],
     };
 
@@ -88,7 +90,7 @@ describe('IntercambiarNivelesComponent (cambiar niveles de una ex clase, tanda 8
             colecciones: { clases: [{ idClase: 11, nivel: 12 }], dotes: [], especiales: [], dominios: [], conjurosConocidos: [] },
             niveles: Array.from({ length: 12 }, (_, i) => ({ idClase: 11, nivelClase: i + 1, pg: { tirada: 6, maximo: i === 0 }, elecciones: [] })),
         } as any;
-        componente.posibles = [{ idClase: 34, nombreClase: 'Guardia negro', idClaseEx: 11, nombreClaseEx: 'Paladín', nivelExMinimo: 11, nivelEx: 12, nivelClase: 0, maximo: 10 }];
+        componente.posibles = intercambiosPosibles([paladin, guardia], componente.pj!.desgloseClases, { niveles: componente.entrada!.niveles });
         componente.elegirCambio('0');
     }
 
@@ -98,7 +100,7 @@ describe('IntercambiarNivelesComponent (cambiar niveles de una ex clase, tanda 8
         expect(sesiones.sesion).not.toHaveBeenCalled();
     });
 
-    it('por defecto cambia todos los que puede y enseña lo que cambia', async () => {
+    it('por defecto intercambia todos los que puede y enseña lo que cambia', async () => {
         const componente = await crear({ experiencia: experiencia({ sesionAbierta: null }) });
         conPaladinCaido(componente);
         expect(componente.cuantos).toBe(10);

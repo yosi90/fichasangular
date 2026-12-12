@@ -200,20 +200,25 @@ describe('HistorialSesionesComponent', () => {
         expect(pedidas).toEqual([129]);
     });
 
-    it('«Cambiar niveles» (tanda 8f): solo si una clase del catálogo deja cambiar los de una ex clase suya; abre su pestaña', async () => {
+    it('«Intercambiar niveles» (tanda 8f): solo si una clase del catálogo deja intercambiar los de una ex clase suya; abre su pestaña', async () => {
         await crear('historial_con_abierta');
-        expect(boton('Cambiar niveles')).withContext('sin ex clase').toBeUndefined();
+        expect(boton('Intercambiar niveles')).withContext('sin ex clase').toBeUndefined();
 
-        component.clases = [{ Id: 34, Nombre: 'Guardia negro', Nivel_max_claseo: 10, Intercambio_ex_clase: [{ Clase_ex: { Id: 11, Nombre: 'Paladín' }, Nivel_ex: 11 }] } as any];
+        component.clases = [{ Id: 34, Nombre: 'Guardia negro', Nivel_max_claseo: 10, Nivel_max_epico: 40, Dote_epica_cada: 3, Intercambio_ex_clase: [{ Clase_ex: { Id: 11, Nombre: 'Paladín' }, Nivel_ex: 11 }] } as any];
         component.pj = { ...component.pj, desgloseClases: [{ Id: 11, Nombre: 'Paladín', Nivel: 10, Ex: { Nombre: 'Ex paladín' } }] } as Personaje;
         fixture.detectChanges();
-        expect(boton('Cambiar niveles')).withContext('con 10 de paladín').toBeUndefined();
+        expect(boton('Intercambiar niveles')).withContext('con 10 de paladín').toBeUndefined();
+
+        // Paladín 12 y guardia negro 10, sin niveles épicos: el guardia negro no pasa de su tabla (C1 de la revisión).
+        component.pj = { ...component.pj, desgloseClases: [{ Id: 11, Nombre: 'Paladín', Nivel: 12, Ex: { Nombre: 'Ex paladín' } }, { Id: 34, Nombre: 'Guardia negro', Nivel: 10 }] } as Personaje;
+        fixture.detectChanges();
+        expect(boton('Intercambiar niveles')).withContext('con guardia negro 10 y sin niveles épicos').toBeUndefined();
 
         component.pj = { ...component.pj, desgloseClases: [{ Id: 11, Nombre: 'Paladín', Nivel: 12, Ex: { Nombre: 'Ex paladín' } }] } as Personaje;
         fixture.detectChanges();
         const pedidas: number[] = [];
         puerta.solicitudes$.subscribe((s) => s.modo === 'intercambio' && pedidas.push(s.idPersonaje));
-        boton('Cambiar niveles')!.click();
+        boton('Intercambiar niveles')!.click();
         expect(pedidas).toEqual([129]);
     });
 

@@ -1,8 +1,8 @@
-<!-- Cambiar niveles de una ex clase (reglas épicas, tanda 8f): las piezas de la subida (subir-nivel.component.sass) -->
+<!-- Intercambiar niveles de una ex clase (reglas épicas, tanda 8f): las piezas de la subida (subir-nivel.component.sass) -->
 <section class="subida" aria-live="polite">
     <header class="subida__cabecera">
         <div class="subida__titulos">
-            <span class="subida__antetitulo">Cambiar niveles<ng-container *ngIf="sesion"> · Sesión {{sesion.numero}}</ng-container></span>
+            <span class="subida__antetitulo">Intercambiar niveles<ng-container *ngIf="sesion"> · Sesión {{sesion.numero}}</ng-container></span>
             <h1 class="subida__titulo">{{pj?.Nombre || 'Personaje'}}</h1>
         </div>
         <span *ngIf="experiencia" class="subida__px">{{px(experiencia.px)}} PX · NEP {{experiencia.nivel}}</span>
@@ -16,16 +16,16 @@
 
     <ng-container *ngIf="!cargando && pj && entrada && posible">
         <section class="subida__tarjeta">
-            <h2 class="subida__seccion">El cambio</h2>
+            <h2 class="subida__seccion">El intercambio</h2>
             <div class="subida__botones">
                 <label class="subida__campo" *ngIf="posibles.length > 1">
-                    Cambio
+                    Intercambio
                     <select [value]="elegido" (change)="elegirCambio($any($event.target).value)">
                         <option *ngFor="let p of posibles; let i = index" [value]="i">{{p.nombreClaseEx}} por {{p.nombreClase}}</option>
                     </select>
                 </label>
                 <label class="subida__campo">
-                    Niveles de {{posible.nombreClaseEx.toLowerCase()}} que cambia
+                    Niveles de {{posible.nombreClaseEx.toLowerCase()}} que intercambia
                     <input type="number" min="1" [max]="posible.maximo" step="1" [value]="cuantos" (input)="elegirCuantos($any($event.target).value)">
                 </label>
                 <label class="subida__campo">
@@ -33,7 +33,7 @@
                     <input type="text" maxlength="150" [value]="concepto" (input)="concepto = $any($event.target).value">
                 </label>
             </div>
-            <p class="subida__nota">Siendo ex {{posible.nombreClaseEx.toLowerCase()}} con {{posible.nivelExMinimo}} niveles o más, cambia los más altos por niveles de {{posible.nombreClase.toLowerCase()}}, uno por uno. Sus niveles se quedan en su sitio, con su dado de golpe y su marca épica.</p>
+            <p class="subida__nota">Siendo ex {{posible.nombreClaseEx.toLowerCase()}} con {{posible.nivelExMinimo}} niveles o más, intercambia los más altos por niveles de {{posible.nombreClase.toLowerCase()}}, uno por uno. Sus niveles se quedan en su sitio, con su dado de golpe y su marca épica.</p>
         </section>
 
         <div *ngIf="impedimento" class="subida__aviso subida__aviso--error" role="alert">
@@ -57,7 +57,7 @@
         <footer class="subida__pie">
             <button mat-button type="button" (click)="cancelar()">Cancelar</button>
             <span class="subida__hueco"></span>
-            <button mat-flat-button color="primary" type="button" [disabled]="!puedeGuardar" (click)="guardar()">Cambiar los niveles</button>
+            <button mat-flat-button color="primary" type="button" [disabled]="!puedeGuardar" (click)="guardar()">Intercambiar los niveles</button>
         </footer>
     </ng-container>
 </section>

@@ -8,12 +8,12 @@ import { detalleConSustituciones, sustitucionesDeLaClase } from './niveles-susti
 import { extraComparable, primerEntero, toInt } from './normalizacion';
 import { ordenConocido } from './perder-nivel';
 import { ExClaseDelPersonaje } from './prerrequisitos-evaluacion';
-import { nivelMaximoDeClase } from './progresion-epica';
+import { cabeEnNivelGuardado, nivelMaximoDeClase } from './progresion-epica';
 import { otorgadasSegunExClaseEnNivel } from './totales-ficha';
 
 /*
- * Cambiar niveles de una ex clase por niveles de otra (reglas épicas, tanda 8f; guía `docs/publica/EPICOS_FRONT.md` y
- * contrato `personajes.md`, «Cambiar niveles de una ex clase»): el paladín caído de 11.º nivel o más que cambia niveles de
+ * Intercambiar niveles de una ex clase por niveles de otra (reglas épicas, tanda 8f; guía `docs/publica/EPICOS_FRONT.md` y
+ * contrato `personajes.md`, «Intercambiar niveles de una ex clase»): el paladín caído de 11.º nivel o más que intercambia niveles de
  * paladín por niveles de guardia negro (*Guía del DM*, pág. 190), el samurái que se hace ronin. La regla es de los datos
  * (`Intercambio_ex_clase` de la clase). La web parte de la `entrada` de la sesión abierta y manda a
  * `POST /personajes/{id}/niveles/intercambio` la ficha con el cambio, con `niveles` en el orden de después, como la API
@@ -37,16 +37,64 @@ export interface IntercambioPosible {
     /** Sus niveles de ahora en la ex clase y en la otra. */
     nivelEx: number;
     nivelClase: number;
-    /** Los que puede cambiar: los de la ex clase, sin pasar del nivel máximo de la otra. */
+    /**
+     * Los que puede intercambiar como mucho (y los que propone): los de la ex clase sin pasar del nivel máximo de la otra
+     * ni de su tabla fuera de un nivel épico (`maximoDelIntercambio`).
+     */
     maximo: number;
 }
 
 /**
+ * Con qué sabe el máximo: los niveles guardados en su orden con su marca de nivel épico (`niveles` de la entrada; el
+ * máximo exacto) o, sin ellos (el historial, que tiene la ficha y no la entrada), cuántos niveles épicos de clase tiene
+ * (`Personaje.Epico.nivelesEpicos`), con lo que el máximo es una cota: la pestaña lo afina con los niveles.
+ */
+export interface NivelesDelIntercambio {
+    niveles?: ReadonlyArray<PersonajeCreateNivelDto> | null;
+    nivelesEpicos?: number | null;
+}
+
+/**
+ * Cuántos niveles de la ex clase puede intercambiar como mucho por los de la clase (C1 de la revisión del máster de la
+ * tanda 8f), con la regla de la progresión épica (`cabeEnNivelGuardado`, la de `motivoNivelDeClase` con un nivel ya
+ * ganado): los niveles conservan su marca de nivel épico, así que la otra clase solo pasa de su tabla en niveles épicos
+ * (el paladín 12 que no es épico, 10 de guardia negro; el 22 con el 21.º y el 22.º épicos, 12; si ya tiene guardia negro
+ * 10 sin niveles épicos, ninguno). Con `niveles`, prueba de más a menos con los niveles de después (`nivelesTrasElCambio`);
+ * sin ellos, con cuántos niveles épicos tiene. 0 si no puede ninguno.
+ */
+export function maximoDelIntercambio(clase: Clase, idClaseEx: number, nivelClase: number, nivelEx: number,
+    datos: NivelesDelIntercambio = {}): number {
+    const idClase = toInt(clase?.Id);
+    const tope = Math.max(0, Math.min(nivelEx, nivelMaximoDeClase(clase) - nivelClase));
+    const niveles = datos.niveles;
+    if (!niveles) {
+        // Los niveles de la clase por encima de su tabla (todos, en una de prestigio épica) ya ocupan niveles épicos.
+        const soloEpica = clase?.Solo_epica === true;
+        const tabla = soloEpica ? 0 : toInt(clase?.Nivel_max_claseo);
+        const libres = Math.max(0, toInt(datos.nivelesEpicos) - Math.max(0, nivelClase - tabla));
+        return Math.min(tope, Math.max(0, tabla - nivelClase) + libres);
+    }
+    for (let cuantos = tope; cuantos > 0; cuantos--) {
+        let despues: PersonajeCreateNivelDto[];
+        try {
+            despues = nivelesTrasElCambio(niveles, idClase, idClaseEx, cuantos).niveles;
+        } catch {
+            // Un nivel de sustitución que cambiaría de número: lo dice la pestaña al ver el cambio.
+            return cuantos;
+        }
+        if (despues.every((n, i) => toInt(n.idClase) !== idClase || cabeEnNivelGuardado(clase, toInt(n.nivelClase), !!niveles[i]?.epico)))
+            return cuantos;
+    }
+    return 0;
+}
+
+/**
  * Los cambios que puede hacer el personaje con el catálogo de clases: cada regla `Intercambio_ex_clase` de una clase que no
- * es ex suya, con su ex clase (`desgloseClases[].Ex`) en `Nivel_ex` niveles o más y sitio en la otra.
+ * es ex suya, con su ex clase (`desgloseClases[].Ex`) en `Nivel_ex` niveles o más y sitio en la otra (`maximoDelIntercambio`
+ * mayor que 0; si no, no sale).
  */
 export function intercambiosPosibles(clases: ReadonlyArray<Clase> | null | undefined,
-    desglose: Personaje['desgloseClases'] | null | undefined): IntercambioPosible[] {
+    desglose: Personaje['desgloseClases'] | null | undefined, datos: NivelesDelIntercambio = {}): IntercambioPosible[] {
     const suyas = desglose ?? [];
     const nivelDe = (id: number) => toInt(suyas.find((c) => toInt(c?.Id) === id)?.Nivel);
     const esEx = (id: number) => !!suyas.find((c) => toInt(c?.Id) === id)?.Ex;
@@ -61,7 +109,7 @@ export function intercambiosPosibles(clases: ReadonlyArray<Clase> | null | undef
             if (idClaseEx < 1 || !esEx(idClaseEx) || nivelEx < Math.max(1, toInt(regla?.Nivel_ex)))
                 return;
             const nivelClase = nivelDe(idClase);
-            const maximo = Math.min(nivelEx, nivelMaximoDeClase(clase) - nivelClase);
+            const maximo = maximoDelIntercambio(clase, idClaseEx, nivelClase, nivelEx, datos);
             if (maximo < 1)
                 return;
             salida.push({
@@ -106,7 +154,7 @@ export function nivelesTrasElCambio(niveles: ReadonlyArray<PersonajeCreateNivelD
         numero += 1;
         if (!convertidos.has(i) && toInt(nivel.nivelClase) !== numero) {
             if (toInt(nivel.idNivelSustitucion) > 0)
-                throw new Error('Un nivel de esa clase con un nivel de sustitución cambiaría de número: no se puede cambiar así.');
+                throw new Error('Un nivel de esa clase con un nivel de sustitución cambiaría de número: no se pueden intercambiar así.');
             cambiados.add(i);
         }
         nivel.nivelClase = numero;
@@ -166,7 +214,7 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
     const cuantos = Math.max(0, toInt(datos.cuantos));
     const nivelesAntes = entrada.niveles ?? [];
     if (nivelesAntes.some((n) => (toInt(n.idClase) === idClase || toInt(n.idClase) === idClaseEx) && !ordenConocido(n)))
-        throw new Error('Su ficha no sabe en qué orden ganó sus niveles: hace falta saberlo para cambiarlos (corrígela antes).');
+        throw new Error('Su ficha no sabe en qué orden ganó sus niveles: corrígela antes.');
     const ficha: PersonajeCreateRequestDto = JSON.parse(JSON.stringify(entrada));
     const col: any = ficha.colecciones = { ...(ficha.colecciones ?? {}) };
     ['dotes', 'especiales', 'dominios', 'conjurosConocidos'].forEach((k) => col[k] = [...(col[k] ?? [])]);
@@ -271,7 +319,7 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
         avisos.push(`Los niveles épicos que pasan de la tabla de ${clase.Nombre} dan sus dotes épicas: elígelas con «Corregir la ficha».`);
     if (((entrada.colecciones?.conjurosConocidos ?? []).some((c) => toInt(c.idClase) === idClaseEx) && !claseEx.Conjuros?.Libro)
         || clase.Conjuros?.Conocidos_total || clase.Conjuros?.Conocidos_nivel_a_nivel)
-        avisos.push('Revisa sus conjuros conocidos con «Corregir la ficha»: la web no los elige al cambiar los niveles.');
+        avisos.push('Revisa sus conjuros conocidos con «Corregir la ficha»: la web no los elige al intercambiar los niveles.');
 
     // Los aumentos de nivel de lanzador y de clase moldeadora de los niveles que cambian (la API los rechaza si no cuadran).
     const sale = (s: { idClaseAplicada: number; nivelClaseAplicado: number; }) => [...cambiados].some((i) =>

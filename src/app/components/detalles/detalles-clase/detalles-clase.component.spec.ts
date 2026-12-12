@@ -196,7 +196,7 @@ describe('DetallesClaseComponent', () => {
                 { texto: 'Con 1 nivel, recupera:', idEspecial: 90, nombre: 'Castigo kiai' },
                 { texto: 'Con 6 niveles, recupera:', idEspecial: 91, nombre: 'Mirada insostenible' },
             ],
-            intercambio: 'Con 11 niveles o más, cambia niveles de samurái por niveles de esta clase, uno por uno, en una sesión.',
+            intercambio: 'Con 11 niveles o más, intercambia niveles de samurái por niveles de esta clase, uno por uno, en una sesión.',
         }]);
     });
 
