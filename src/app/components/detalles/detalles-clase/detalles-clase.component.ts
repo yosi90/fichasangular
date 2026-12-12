@@ -1,4 +1,4 @@
-import { VistaJuegoSustitucion, vistaDeLosJuegos } from 'src/app/services/utils/niveles-sustitucion';
+import { VistaJuegoSustitucion, ordinalDelanteDeNivel, vistaDeLosJuegos } from 'src/app/services/utils/niveles-sustitucion';
 import { Component, EventEmitter, Input, Optional, Output } from '@angular/core';
 import { UserService } from 'src/app/services/user.service';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
@@ -623,7 +623,7 @@ export class DetallesClaseComponent {
                     .sort((a, b) => a.Nivel_ex - b.Nivel_ex || a.Especial.Nombre.localeCompare(b.Especial.Nombre, 'es'))
                     .map((fila) => {
                         const extra = `${fila.Extra?.Nombre ?? ''}`.trim();
-                        const desde = fila.Nivel > 1 ? ` (desde su ${fila.Nivel}.º nivel)` : '';
+                        const desde = fila.Nivel > 1 ? ` (desde su ${ordinalDelanteDeNivel(fila.Nivel)} nivel)` : '';
                         return {
                             texto: `Con ${fila.Nivel_ex} ${fila.Nivel_ex === 1 ? 'nivel' : 'niveles'}${desde}:`,
                             idEspecial: Number(fila.Especial?.Id) || 0,

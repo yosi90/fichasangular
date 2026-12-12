@@ -1,4 +1,5 @@
 import { AptitudEspecialOtorgante } from 'src/app/interfaces/aptitud-especial';
+import type { Clase } from 'src/app/interfaces/clase';
 import { PrerrequisitoItem } from 'src/app/interfaces/prerrequisito';
 import { cumpleActitud } from 'src/app/services/utils/alineamiento-contrato';
 import { leerComodin } from 'src/app/services/utils/comodin';
@@ -624,4 +625,60 @@ export function compararRangosHabilidad(
         .sort((a, b) => rangosPedidos(b.item) - rangosPedidos(a.item) || a.orden - b.orden);
     const posicion = Math.max(0, cualquieras.findIndex(({ item }) => item === pedido));
     return { evaluable: true, cumple: candidatas.length > posicion, razonUnknown };
+}
+
+/** Una aptitud del personaje tal como la miran los prerrequisitos `clase_especial`. */
+export interface AptitudParaPrerrequisitos {
+    id: number | null;
+    nombre: string;
+    idExtra: number | null;
+    extra: string;
+}
+
+/**
+ * Las aptitudes que cumplen los prerrequisitos de otra sin sumarse con ella (`Cumple_como` del especial; H3 de la revisión
+ * del máster de la tanda 8e), por su id y por su nombre, de las tablas de las clases del catálogo y de lo que dan según
+ * los niveles de una clase ex (`Segun_ex_clase`): la *Imposición de manos (paladín caído)* cumple *Imposición de manos*.
+ */
+function aptitudesQueCumplenComo(catalogo: Array<Clase | null | undefined>): Map<string, { id: number; nombre: string; }> {
+    const salida = new Map<string, { id: number; nombre: string; }>();
+    const anotar = (especial: Record<string, any> | null | undefined) => {
+        const como = especial?.['Cumple_como'];
+        if (toInt(como?.['Id']) <= 0)
+            return;
+        const destino = { id: toInt(como['Id']), nombre: `${como['Nombre'] ?? ''}`.trim() };
+        if (toInt(especial?.['Id']) > 0)
+            salida.set(`id:${toInt(especial?.['Id'])}`, destino);
+        const nombre = normalizarTexto(`${especial?.['Nombre'] ?? ''}`);
+        if (nombre.length > 0)
+            salida.set(`nombre:${nombre}`, destino);
+    };
+    for (const clase of catalogo ?? []) {
+        for (const detalle of clase?.Desglose_niveles ?? [])
+            for (const fila of detalle?.Especiales ?? [])
+                anotar(fila?.Especial as Record<string, any>);
+        for (const fila of clase?.Segun_ex_clase ?? [])
+            anotar(fila?.Especial as Record<string, any>);
+    }
+    return salida;
+}
+
+/**
+ * `aptitudes` y, detrás, cada aptitud cuyos prerrequisitos cumple una de ellas sin sumarse (`Cumple_como`), con su extra:
+ * el guardia negro que fue paladín cumple *Toque azur* con su *Imposición de manos (paladín caído)*. No suma nada: los
+ * grados siguen saliendo de `gradosSumados`.
+ */
+export function conLasQueCumplenComo<T extends AptitudParaPrerrequisitos>(
+    aptitudes: T[],
+    catalogo: Array<Clase | null | undefined>,
+): Array<T | AptitudParaPrerrequisitos> {
+    const comoQue = aptitudesQueCumplenComo(catalogo);
+    if (comoQue.size < 1)
+        return aptitudes;
+    const extra = aptitudes.flatMap((aptitud) => {
+        const destino = (toInt(aptitud.id) > 0 ? comoQue.get(`id:${toInt(aptitud.id)}`) : undefined)
+            ?? comoQue.get(`nombre:${normalizarTexto(aptitud.nombre)}`);
+        return destino ? [{ id: destino.id, nombre: destino.nombre, idExtra: aptitud.idExtra, extra: aptitud.extra }] : [];
+    });
+    return [...aptitudes, ...extra];
 }

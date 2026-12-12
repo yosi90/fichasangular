@@ -584,6 +584,15 @@ export function ordinalDeNivel(nivel: number): string {
 }
 
 /**
+ * «1.er», «3.er», «2.º»: el ordinal de un nivel delante de «nivel», como la edición española («desde su 3.er nivel») y la
+ * frase de la API (`prerrequisitos_frases.ordinal_de_nivel`).
+ */
+export function ordinalDelanteDeNivel(nivel: number): string {
+    const n = toInt(nivel);
+    return n === 1 || n === 3 ? `${n}.er` : `${n}.º`;
+}
+
+/**
  * Lo que va tras la clase en la ficha: «sustitución: guerrero enano 1.º y 2.º» (`PersonajeClase.nivelesSustitucion`); vacío
  * si no tiene ninguno. Varios juegos, separados por «;».
  */

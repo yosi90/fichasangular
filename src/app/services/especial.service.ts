@@ -120,6 +120,7 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         Bonificadores: normalizeBonificadores(raw?.Bonificadores),
         Flags_extra: normalizeFlagsExtra(raw?.Flags_extra),
         Grado: normalizeGradoEspecial(raw?.Grado),
+        Cumple_como: idNombre(raw?.Cumple_como),
         Rd_se_apila: toBoolean(raw?.Rd_se_apila),
         Se_pierde: normalizeSePierde(raw?.Se_pierde),
         Tipo_bonificador: idNombre(raw?.Tipo_bonificador),

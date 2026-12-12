@@ -13,6 +13,7 @@ import {
 import { DOTE_ATAQUE_MULTIPLE } from 'src/testing/companero-animal-api';
 import { normalizeDoteApi } from './dote-mapper';
 import { normalizarCamposCreacionRaza } from './raza-mapper';
+import { conLasQueCumplenComo } from './prerrequisitos-evaluacion';
 
 function crearDoteBase(partial?: Partial<Dote>): Dote {
     return {
@@ -1023,6 +1024,28 @@ describe('dote-elegibilidad: la tanda 8e de las reglas épicas', () => {
         const conDiez = evaluarElegibilidadDote({ dote, contexto: { ...base, nivelesClase: [{ id: 6, nombre: 'Explorador', nivel: 10 }] } });
         expect(conDiez.estado).toBe('blocked_failed');
         expect(conDiez.razones.join(' ')).not.toContain('explorador de 11');
+    });
+
+    it('la imposición de manos del paladín caído cumple la que pide Toque azur, sin sumarse (Cumple_como, H3 de la revisión)', () => {
+        const toqueAzur = crearDoteBase({
+            Prerrequisitos: { clase_especial: [{ Id_especial: 71, Clase_especial: 'Imposición de manos', Id_extra: 0, Opcional: 0 }] } as any,
+        });
+        const guardiaNegro = {
+            Id: 34, Nombre: 'Guardia negro', Desglose_niveles: [],
+            Segun_ex_clase: [{
+                Clase_ex: { Id: 11, Nombre: 'Paladín' }, Nivel_ex: 3, Nivel: 1, Extra: { Id: 0, Nombre: '' },
+                Especial: { Id: 900, Nombre: 'Imposición de manos (paladín caído)', Cumple_como: { Id: 71, Nombre: 'Imposición de manos' } },
+            }],
+        } as any;
+        const suyas = [{ id: 900, nombre: 'Imposición de manos (paladín caído)', idExtra: null, extra: '' }];
+        const claseas = conLasQueCumplenComo(suyas, [guardiaNegro]);
+        expect(claseas.map((a) => a.id)).toEqual([900, 71]);
+        expect(evaluarElegibilidadDote({ dote: toqueAzur, contexto: crearContextoBase({ claseas }) }).estado).toBe('eligible');
+        expect(evaluarElegibilidadDote({ dote: toqueAzur, contexto: crearContextoBase({ claseas: suyas }) }).estado).toBe('blocked_failed');
+        // Por el nombre, si la ficha no guarda el id; y sin `Cumple_como` en el catálogo, nada más.
+        expect(conLasQueCumplenComo([{ ...suyas[0], id: null }], [guardiaNegro]).map((a) => a.nombre))
+            .toEqual(['Imposición de manos (paladín caído)', 'Imposición de manos']);
+        expect(conLasQueCumplenComo(suyas, [{ ...guardiaNegro, Segun_ex_clase: [] }])).toEqual(suyas);
     });
 });
 

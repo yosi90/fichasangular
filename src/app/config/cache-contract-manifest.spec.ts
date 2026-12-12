@@ -41,7 +41,7 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
 
     it('lleva las versiones de especiales (el tipo, los niveles como de otra clase y la característica) y enemigos predilectos, las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('especiales'), version('enemigos_predilectos')]).toEqual([15, 2]);
+        expect([version('especiales'), version('enemigos_predilectos')]).toEqual([16, 2]);
     });
 
     it('lleva la versión de plantillas (las de PNJ y de catálogo, y su VD), la del backend', () => {

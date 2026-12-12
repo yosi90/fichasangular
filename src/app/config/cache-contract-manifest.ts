@@ -169,7 +169,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 13 con `Tipo_bonificador`, `Niveles_como_clase` y `Bonificadores.Caracteristica` (API 1.32.0): la del backend.
     // 14 con `Flags_extra.Da_PG`, `Grado` (`{ Sumable, Id_especial }`) y `Rd_se_apila` (los totales épicos, tanda 8a de las reglas épicas; API 1.45.0).
     // 15 con `Grado.Adicional` (los grados de más sobre las filas que sustituye: la Forma salvaje menguada; tanda 8d; API 1.48.0).
-    { key: "especiales", label: "Especiales", schemaVersion: 15 },
+    { key: "especiales", label: "Especiales", schemaVersion: 16 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },

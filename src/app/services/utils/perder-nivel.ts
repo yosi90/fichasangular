@@ -288,7 +288,13 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
         if (sacarDoteDeLaFicha(col.dotes, idDote, idExtra, origen, { cualquierExtra: true }))
             quitado.dotes.push({ idDote, idExtra });
     };
+    // Una aptitud que también apunta otro nivel que se queda (el ataque furtivo 1d6 del paladín caído en guardia negro 1 y
+    // otra vez en el 4.º, con el mismo extra) sigue: la ficha guarda una sola (H5 de la revisión del máster de la tanda 8e).
+    const laDaOtroNivel = (idEspecial: number, idExtra: number) => (ficha.niveles ?? []).some((n) => (n?.elecciones ?? [])
+        .some((e: PersonajeCreateNivelEleccionDto) => e.tipo === 'especial' && toInt(e.idElemento) === idEspecial && toInt(e.idExtra) === idExtra));
     const quitarEspecial = (idEspecial: number, idExtra: number) => {
+        if (laDaOtroNivel(idEspecial, idExtra))
+            return;
         if (sacarPrimero(col.especiales, (x: any) => toInt(x?.idEspecial) === idEspecial && toInt(x?.idExtra) === idExtra)
             || sacarPrimero(col.especiales, (x: any) => toInt(x?.idEspecial) === idEspecial))
             quitado.especiales.push({ idEspecial, idExtra });

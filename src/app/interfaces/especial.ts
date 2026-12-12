@@ -241,6 +241,11 @@ export interface EspecialClaseDetalle {
     Flags_extra: EspecialFlagsExtra;
     /** Sin dato (cachés de antes), ni se suma ni cuenta en otro. */
     Grado?: EspecialGrado;
+    /**
+     * La aptitud cuyos prerrequisitos cumple, sin sumarse con ella (caché `especiales` 16, tanda 8e, H3 de la revisión del
+     * máster): la *Imposición de manos (paladín caído)* cumple los que piden *Imposición de manos*. `null` o sin dato, ninguna.
+     */
+    Cumple_como?: { Id: number; Nombre: string; } | null;
     /** Su RD «/-» se suma a la de los rasgos de clase en vez de quedarse con la mejor (tanda 8a). Sin dato, no. */
     Rd_se_apila?: boolean;
     /** Con qué pierde lo que suma a la CA y a la velocidad; sin dato (cachés de antes), nunca. */

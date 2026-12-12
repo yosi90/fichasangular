@@ -216,13 +216,13 @@ function normalizeConjuroDelListado(item: any): ClaseConjuroRef {
     };
 }
 
-/** Un `{ Id, Nombre }` que puede no estar (`null`): sin id, `null`. */
-/** La clase de la condición de una compatible con una restringida (`{ Id, Nombre }`), o `null`. */
 /** Una referencia de lo de la tanda 8e (`Segun_ex_clase`, `Intercambio_ex_clase`): sin dato, `{ Id: 0, Nombre: '' }`. */
 function referenciaExClase(raw: any): { Id: number; Nombre: string; } {
     return { Id: toNumber(raw?.Id), Nombre: toText(raw?.Nombre) };
 }
 
+/** Un `{ Id, Nombre }` que puede no estar (`null`): sin id, `null`. */
+/** La clase de la condición de una compatible con una restringida (`{ Id, Nombre }`), o `null`. */
 function condicionDeCompatible(raw: any): { Id: number; Nombre: string; } | null {
     const id = toNumber(raw?.Id);
     return id > 0 ? { Id: id, Nombre: toText(raw?.Nombre) } : null;
@@ -563,7 +563,7 @@ export function normalizeClase(raw: any): Clase {
             Clase_ex: referenciaExClase(item?.Clase_ex),
             Nivel_ex: toNumber(item?.Nivel_ex),
             Nivel: toNumber(item?.Nivel, 1),
-            Especial: referenciaExClase(item?.Especial),
+            Especial: { ...referenciaExClase(item?.Especial), Cumple_como: idNombre(item?.Especial?.Cumple_como) },
             Extra: referenciaExClase(item?.Extra),
         })),
         Intercambio_ex_clase: toArray(raw?.Intercambio_ex_clase).map((item: any) => ({

@@ -4,7 +4,7 @@ import {
     dadoDelNivel, detalleConSustituciones, evaluarRequisitosDeSustitucion, habilidadesDelJuego, listadoConSustituciones,
     nivelDeSustitucion, opcionesDeSustitucion, puntosHabilidadDelNivel, sustitucionDelNivel, sustitucionesDeLaClase,
     textoNivelesSustitucion, opcionesDelSelectorDeNivel, idDeLaClaveDelSelector, vistaDeLosJuegos, CLAVE_NIVEL_ESTANDAR,
-    conValorPorNivelesDelJuego, especialesDeSusSustituciones, multiplicarCifra,
+    conValorPorNivelesDelJuego, especialesDeSusSustituciones, multiplicarCifra, ordinalDelanteDeNivel,
 } from './niveles-sustitucion';
 import {
     ID_DOTE_ADICIONAL, ID_ENEMIGO_PREDILECTO, ID_FIRMEZA_ENANA, ID_FURIA, ID_FURIA_DE_LA_MONTANA, ID_GRUPO_HACHAS,
@@ -278,5 +278,11 @@ describe('niveles-sustitucion (R8, primera tanda)', () => {
             expect(tres.Especial['Habilidades'][0].Rangos).toBe(6);
             expect(conValorPorNivelesDelJuego(base, 1)).toBe(base);
         });
+    });
+});
+
+describe('ordinalDelanteDeNivel (C2 de la revisión de la tanda 8e)', () => {
+    it('«1.er», «3.er» y «2.º», como la edición española', () => {
+        expect([1, 2, 3, 5, 11].map(ordinalDelanteDeNivel)).toEqual(['1.er', '2.º', '3.er', '5.º', '11.º']);
     });
 });

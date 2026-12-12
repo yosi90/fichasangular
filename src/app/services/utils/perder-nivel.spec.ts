@@ -65,6 +65,21 @@ describe('perder-nivel (fase 7, segunda tanda)', () => {
         expect(pxTrasPerder(10000, 8)).toBe(10000);
     });
 
+    it('una aptitud que también apunta otro nivel que se queda no se quita (el ataque furtivo 1d6 del guardia negro que fue paladín; H5 de la revisión de la 8e)', () => {
+        // Guardia negro 1 con 5 de ex paladín gana Ataque furtivo 1d6 (paladín caído); el 4.º de guardia negro lo vuelve a dar
+        // con el mismo extra, y la ficha guarda una sola. Al perder el 4.º, sigue con 1d6.
+        const furtivo = { tipo: 'especial', idElemento: 78, idExtra: 1 };
+        const entrada = guerrero([nivel(1, 10, [furtivo]), nivel(2, 6), nivel(3, 7), nivel(4, 4, [furtivo])]);
+        (entrada.colecciones as any).especiales = [{ idEspecial: 78, idExtra: 1 }];
+        const r = fichaSinElNivel({ entrada, indice: 3, clase: claseGuerrero, caras: 10, dgsAntes: 4 });
+        expect((r.ficha.colecciones as any).especiales).toEqual([{ idEspecial: 78, idExtra: 1 }]);
+        expect(r.quitado.especiales).toEqual([]);
+        // Si solo la apuntaba ese nivel, se va.
+        const sola = guerrero([nivel(1, 10), nivel(2, 6), nivel(3, 7), nivel(4, 4, [furtivo])]);
+        (sola.colecciones as any).especiales = [{ idEspecial: 78, idExtra: 1 }];
+        expect((fichaSinElNivel({ entrada: sola, indice: 3, clase: claseGuerrero, caras: 10, dgsAntes: 4 }).ficha.colecciones as any).especiales).toEqual([]);
+    });
+
     it('el humano guerrero 5 que vuelve a la vida: guerrero 4, PG 45 → 35 y sin los rangos de su 5.º nivel', () => {
         const entrada = guerrero([nivel(1, 10), nivel(2, 6), nivel(3, 7), nivel(4, 4, [{ tipo: 'dote', idElemento: 30, idExtra: 0, origen: 'Guerrero nivel 4' }]),
             nivel(5, 8, [{ tipo: 'rangos', idElemento: 40, idExtra: 0, valor: 2 }, { tipo: 'rangos', idElemento: 41, idExtra: 0, valor: 1 }])]);
