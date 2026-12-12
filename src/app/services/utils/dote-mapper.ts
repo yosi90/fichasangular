@@ -178,9 +178,13 @@ function normalizeHabilidadesOtorgadas(items: any[]): DoteHabilidadOtorgada[] {
 export function normalizeConjuroElegido(raw: any): DoteConjuroElegido {
     const tipo = `${raw?.Tipo ?? ''}`.trim().toLowerCase();
     const nivel = raw?.Nivel_maximo;
+    const coste = raw?.Coste_material_maximo;
+    const vacio = (valor: unknown) => valor === null || valor === undefined || `${valor}`.trim() === '';
     return {
         Tipo: tipo === 'arcano' || tipo === 'divino' ? tipo : null,
-        Nivel_maximo: nivel === null || nivel === undefined || `${nivel}`.trim() === '' ? null : toNumber(nivel, 0),
+        Nivel_maximo: vacio(nivel) ? null : toNumber(nivel, 0),
+        Coste_material_maximo: vacio(coste) ? null : toNumber(coste, 0),
+        Sin_coste_px: toBoolean(raw?.Sin_coste_px),
         Conjuros: asArray(raw?.Conjuros).map((c) => ({ Id: toNumber(c?.Id, 0), Nombre: `${c?.Nombre ?? ''}` }))
             .filter((c) => c.Id > 0),
     };

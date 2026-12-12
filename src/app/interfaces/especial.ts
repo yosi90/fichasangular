@@ -108,6 +108,8 @@ export interface EspecialExtraRef {
     Orden: number;
     /** Se puede elegir otra vez aunque ya lo tenga (caché `especiales` 18; tanda 8h, E10): las categorías de Entrenamiento de especialista. */
     Repetible?: boolean;
+    /** Las veces como mucho de un extra repetible (`null` o sin el campo, sin tope): Gran arcano, Alcance arcano dos veces (Q1 del máster). */
+    Veces_maximas?: number | null;
 }
 
 export interface EspecialHabilidadRef {
@@ -177,6 +179,8 @@ export interface EspecialClaseMutationExtra {
     orden: number;
     /** Tanda 8h (E10): se puede elegir otra vez. Sin la clave, la edición conserva lo que tenía. */
     repetible?: boolean;
+    /** Las veces como mucho de un repetible (`null`, sin tope; Q1 del máster). Sin la clave, la edición conserva el que tenía. */
+    veces_maximas?: number | null;
 }
 
 export interface EspecialClaseMutationHabilidad {

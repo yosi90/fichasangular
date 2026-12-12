@@ -76,6 +76,7 @@ import { EspecialService } from 'src/app/services/especial.service';
 import { AptitudEspecialService } from 'src/app/services/aptitud-especial.service';
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { TamanoService } from 'src/app/services/tamano.service';
+import { energiasDeLosTiposDeDano } from 'src/app/services/utils/equipo-mapper';
 import { idsUnicosOrdenados, normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
 import { conOpcionSinValor } from 'src/app/services/utils/opcion-sin-valor';
 import { familiaDeExtraDeCriatura } from 'src/app/services/utils/dote-extras-de-criatura';
@@ -142,6 +143,8 @@ const CAMPOS_DOTE: CamposDeFormulario = {
     resistencia_energia: { etiqueta: 'Resistencia que da', paso: 0 },
     extra_conjuro_tipo: { etiqueta: 'Tipo de conjuro', paso: 0 },
     extra_conjuro_nivel_maximo: { etiqueta: 'Nivel máximo del conjuro', paso: 0 },
+    extra_conjuro_coste_material_maximo: { etiqueta: 'Coste material máximo del conjuro', paso: 0 },
+    extra_conjuro_sin_coste_px: { etiqueta: 'Conjuro sin coste de PX', paso: 0 },
     prerrequisitos: { etiqueta: 'Prerrequisitos', paso: 0 },
 };
 
@@ -380,6 +383,9 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         resistencia_energia: [null as number | null, [Validators.min(0), Validators.max(50)]],
         extra_conjuro_tipo: ['' as '' | 'arcano' | 'divino'],
         extra_conjuro_nivel_maximo: [null as number | null, [Validators.min(0), Validators.max(9)]],
+        // Y su coste (Conjuro de familiar: 1 po y sin PX; E3 de las correcciones del máster a la 8h).
+        extra_conjuro_coste_material_maximo: [null as number | null, [Validators.min(0)]],
+        extra_conjuro_sin_coste_px: [false],
         // La RD que da cada vez que se tiene («3/-») y si se suma a la de las clases (tanda 8a de las reglas épicas).
         reduccion_dano: ['', [Validators.maxLength(50)]],
         rd_se_apila: [false],
@@ -665,8 +671,13 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         return this.form.controls.extra_conjuro.value === true && this.form.controls.extra_sortilega.value === true;
     }
 
+    /** Con la sortílega, ni tipo ni nivel: una aptitud sortílega no es arcana ni divina (Q3; la API responde 400). */
     onConjuroAdmiteSortilega(admite: boolean): void {
         this.form.controls.extra_sortilega.setValue(admite);
+        if (admite) {
+            this.form.controls.extra_conjuro_tipo.setValue('');
+            this.form.controls.extra_conjuro_nivel_maximo.setValue(null);
+        }
     }
 
     /** Cuántos conjuros tiene la lista de la dote (vacía: cualquiera de los que lanza). */
@@ -781,6 +792,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         if (extraTipo !== 'extra_conjuro') {
             this.form.controls.extra_conjuro_tipo.setValue('');
             this.form.controls.extra_conjuro_nivel_maximo.setValue(null);
+            this.form.controls.extra_conjuro_coste_material_maximo.setValue(null);
+            this.form.controls.extra_conjuro_sin_coste_px.setValue(false);
         }
     }
 
@@ -1386,8 +1399,11 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
      */
     private eleccionesPayload(raw: ReturnType<NuevaDoteComponent['form']['getRawValue']>): Record<string, boolean | number | string | null> {
         const conjuro = raw.extra_conjuro === true;
+        const sortilega = conjuro && raw.extra_sortilega === true;
         const energia = raw.extra_energia === true;
         const nivel = raw.extra_conjuro_nivel_maximo;
+        const coste = raw.extra_conjuro_coste_material_maximo;
+        const vacio = (valor: unknown) => valor === null || valor === undefined || `${valor}`.trim() === '';
         return {
             extra_conjuro: conjuro,
             extra_dominio: raw.extra_dominio === true,
@@ -1395,8 +1411,10 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             extra_energia: energia,
             resistencia_energia: energia ? toInt(raw.resistencia_energia, 0) : 0,
             ...(conjuro ? {
-                extra_conjuro_tipo: raw.extra_conjuro_tipo || null,
-                extra_conjuro_nivel_maximo: nivel === null || `${nivel}`.trim() === '' ? null : toInt(nivel, 0),
+                extra_conjuro_tipo: sortilega ? null : raw.extra_conjuro_tipo || null,
+                extra_conjuro_nivel_maximo: sortilega || vacio(nivel) ? null : toInt(nivel, 0),
+                extra_conjuro_coste_material_maximo: vacio(coste) ? null : Number(coste),
+                extra_conjuro_sin_coste_px: raw.extra_conjuro_sin_coste_px === true,
             } : {}),
         };
     }
@@ -1463,6 +1481,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             resistencia_energia: toInt(dote?.Resistencia_energia) > 0 ? toInt(dote?.Resistencia_energia) : null,
             extra_conjuro_tipo: dote?.Conjuro_elegido?.Tipo ?? '',
             extra_conjuro_nivel_maximo: dote?.Conjuro_elegido?.Nivel_maximo ?? null,
+            extra_conjuro_coste_material_maximo: dote?.Conjuro_elegido?.Coste_material_maximo ?? null,
+            extra_conjuro_sin_coste_px: dote?.Conjuro_elegido?.Sin_coste_px === true,
             reduccion_dano: `${dote?.Modificadores?.Reduccion_dano ?? ''}`.trim(),
             rd_se_apila: dote?.Modificadores?.Rd_se_apila === true,
             pierde_armadura: toInt(dote?.Modificadores?.Pierde_armadura),
@@ -1545,6 +1565,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             resistencia_energia: null,
             extra_conjuro_tipo: '',
             extra_conjuro_nivel_maximo: null,
+            extra_conjuro_coste_material_maximo: null,
+            extra_conjuro_sin_coste_px: false,
             reduccion_dano: '',
             rd_se_apila: false,
             pierde_armadura: 0,
@@ -1735,10 +1757,13 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         return this.materialesCargados;
     }
 
-    /** Las energías: los tipos de daño de `GET /equipo/catalogos` (`tipos_daños`, la tabla de la familia), una vez. */
+    /**
+     * Las energías: los tipos de daño de `GET /equipo/catalogos` (`tipos_daños`, la tabla de la familia) que son energías
+     * (`Energia`; Q5 de las correcciones del máster a la 8h), una vez.
+     */
     private asegurarEnergias(): Promise<void> {
         this.energiasCargadas ??= firstValueFrom(this.equipoSvc.getCatalogos())
-            .then((catalogos) => { this.energiasCatalogo = this.aItemsSelector(catalogos?.Tipos_dano ?? []); })
+            .then((catalogos) => { this.energiasCatalogo = this.aItemsSelector(energiasDeLosTiposDeDano(catalogos?.Tipos_dano)); })
             .catch((error) => { this.energiasCargadas = null; throw error; });
         return this.energiasCargadas;
     }

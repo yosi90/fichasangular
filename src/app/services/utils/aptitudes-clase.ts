@@ -1,7 +1,7 @@
 import { ArmaNatural } from 'src/app/interfaces/arma-natural';
 import { Clase, ClaseConjuroRef, ClaseEspecialNivel, ClaseNivelConjuroRequisito } from 'src/app/interfaces/clase';
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
-import { EspecialClaseDetalle, EspecialDoteDeLista, EspecialNivelesComoClase, EspecialPrerrequisitos } from 'src/app/interfaces/especial';
+import { EspecialClaseDetalle, EspecialDoteDeLista, EspecialExtraRef, EspecialNivelesComoClase, EspecialPrerrequisitos } from 'src/app/interfaces/especial';
 import { leerArmasNaturales } from 'src/app/services/utils/armas-naturales';
 import { apilarPorTipo } from 'src/app/services/utils/bonificadores-apilados';
 import { caracteristicaPorId } from 'src/app/services/utils/caracteristicas';
@@ -269,19 +269,31 @@ export interface ExtraElegibleEspecial {
  * de la clase), en el orden del especial (`Orden`): los `Extras` de `GET /clases/habilidades/<id>` sin los comodines
  * («Elegir», «Cualquiera») ni los que ya tiene el personaje en esa aptitud, salvo los que se pueden elegir otra vez
  * (`Repetible` del extra: la misma categoría de *Entrenamiento de especialista*, que se apila; E10 de la revisión de la 8g,
- * antes se deducía de `Habilidades_por_extra`). Es del extra y no de la aptitud: `Repite_mismo_extra` lo tiene también
- * *Gran arcano*, cuyas arcanas no se repiten todas.
+ * antes se deducía de `Habilidades_por_extra`) hasta sus `Veces_maximas` (Q1 de las correcciones del máster a la 8h:
+ * *Alcance arcano*, dos). Es del extra y no de la aptitud: `Repite_mismo_extra` lo tiene también *Gran arcano*, cuyas
+ * arcanas no se repiten todas. `idsYaTomados`, uno por cada vez que lo tiene.
  */
 export function extrasElegiblesEspecial(
     especial: Pick<EspecialClaseDetalle, 'Extras'> | null | undefined,
     idsYaTomados: Iterable<number> = []
 ): ExtraElegibleEspecial[] {
-    const tomados = new Set(Array.from(idsYaTomados, (id) => toInt(id)));
+    const veces = new Map<number, number>();
+    for (const id of idsYaTomados)
+        veces.set(toInt(id), (veces.get(toInt(id)) ?? 0) + 1);
+    const agotado = (extra: EspecialExtraRef, id: number) => {
+        const tomadas = veces.get(id) ?? 0;
+        if (tomadas < 1)
+            return false;
+        if (extra?.Repetible !== true)
+            return true;
+        const tope = toInt(extra?.Veces_maximas);
+        return tope >= 2 && tomadas >= tope;
+    };
     const elegibles: Array<ExtraElegibleEspecial & { orden: number; }> = [];
     toArray(especial?.Extras).forEach((extra) => {
         const id = toInt(extra?.Id_extra);
         const nombre = `${extra?.Extra ?? ''}`.trim();
-        if (extra?.Extra_comodin || id <= 0 || nombre.length < 1 || (tomados.has(id) && extra?.Repetible !== true)
+        if (extra?.Extra_comodin || id <= 0 || nombre.length < 1 || agotado(extra, id)
             || elegibles.some((item) => item.id === id))
             return;
         elegibles.push({ id, nombre, orden: toInt(extra?.Orden) });

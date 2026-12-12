@@ -185,6 +185,7 @@ import { ORIGEN_IDIOMAS_INICIALES, origenDeNivelDeClase } from 'src/app/services
 import { idDeLaClaveDelSelector, opcionesDelSelectorDeNivel } from 'src/app/services/utils/niveles-sustitucion';
 import { formatoNumero, textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { EquipoService } from 'src/app/services/equipo.service';
+import { energiasDeLosTiposDeDano } from 'src/app/services/utils/equipo-mapper';
 import { PersonajeCompraRequestDto } from 'src/app/interfaces/personajes-api';
 import { EquipoCatalogos, MunicionDetalle } from 'src/app/interfaces/equipo';
 import {
@@ -899,6 +900,17 @@ export class NuevoPersonajeComponent {
         return this.progresionCache.valor;
     }
 
+    /**
+     * Las energías (los tipos de daño con `Energia`): las que se eligen en una dote de energía que no lista las suyas (Q5 de
+     * las correcciones del máster a la 8h).
+     */
+    private cargarEnergias(): void {
+        this.equipoSvc?.getCatalogos().pipe(take(1)).subscribe({
+            next: (catalogos) => this.nuevoPSvc.setCatalogoEnergias(energiasDeLosTiposDeDano(catalogos?.Tipos_dano)),
+            error: () => undefined,
+        });
+    }
+
     /** La tabla de capacidad y los chakras del incarnum (pequeños): para el bloque del borrador y los extras de las dotes. */
     private cargarCatalogosIncarnum(): void {
         if (!this.incarnumSvc)
@@ -1576,6 +1588,7 @@ export class NuevoPersonajeComponent {
         this.cargarCatalogosCifras();
         this.cargarAlineamientosBasicos();
         this.cargarCatalogosIncarnum();
+        this.cargarEnergias();
         if (uid.length > 0)
             this.nuevoPSvc.activarPersistenciaBorradorLocal(uid);
         // «Crear PNJ con clases» del detalle de un monstruo: al abrirse y, ya abierta, cada vez que se pida.

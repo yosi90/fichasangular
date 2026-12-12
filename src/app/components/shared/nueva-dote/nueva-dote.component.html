@@ -179,7 +179,7 @@
                                     También una de sus aptitudes sortílegas
                                 </mat-checkbox>
                                 <div class="extra-conjuro__campos">
-                                    <mat-form-field appearance="fill">
+                                    <mat-form-field appearance="fill" *ngIf="!conjuroAdmiteSortilega">
                                         <mat-label>Tipo de conjuro</mat-label>
                                         <mat-select formControlName="extra_conjuro_tipo">
                                             <mat-option value="">Cualquiera</mat-option>
@@ -187,11 +187,17 @@
                                             <mat-option value="divino">Divino</mat-option>
                                         </mat-select>
                                     </mat-form-field>
-                                    <mat-form-field appearance="fill">
+                                    <mat-form-field appearance="fill" *ngIf="!conjuroAdmiteSortilega">
                                         <mat-label>Nivel máximo (opcional)</mat-label>
                                         <input matInput type="number" min="0" max="9" formControlName="extra_conjuro_nivel_maximo">
                                         <mat-error *ngIf="form.controls.extra_conjuro_nivel_maximo.invalid">{{errores.textoDe('extra_conjuro_nivel_maximo', 'Entre 0 y 9.')}}</mat-error>
                                     </mat-form-field>
+                                    <mat-form-field appearance="fill">
+                                        <mat-label>Componente material máximo (po, opcional)</mat-label>
+                                        <input matInput type="number" min="0" step="0.01" formControlName="extra_conjuro_coste_material_maximo">
+                                        <mat-error *ngIf="form.controls.extra_conjuro_coste_material_maximo.invalid">{{errores.textoDe('extra_conjuro_coste_material_maximo', 'No puede ser negativo.')}}</mat-error>
+                                    </mat-form-field>
+                                    <mat-checkbox formControlName="extra_conjuro_sin_coste_px">Sin coste de PX</mat-checkbox>
                                 </div>
                                 <button type="button" mat-stroked-button (click)="abrirSelectorExtras()">
                                     {{ cantidadConjurosElegibles > 0 ? 'Solo estos conjuros (' + cantidadConjurosElegibles + ')' : 'Limitar a unos conjuros' }}

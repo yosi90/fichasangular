@@ -163,7 +163,7 @@ describe('NuevaDoteComponent', () => {
                 { provide: ConjuroService, useValue: { getConjuros: () => of([{ Id: 401, Nombre: 'Luz' }, { Id: 402, Nombre: 'Deseo' }]) } },
                 { provide: EquipoService, useValue: {
                     getMateriales: () => of([{ Id: 3, Nombre: 'Adamantina' }, { Id: 4, Nombre: 'Plata alquímica' }]),
-                    getCatalogos: () => of({ Tipos_dano: [{ Id: 6, Nombre: 'Fuego' }, { Id: 7, Nombre: 'Frío' }] }),
+                    getCatalogos: () => of({ Tipos_dano: [{ Id: 1, Nombre: 'Contundente', Energia: false }, { Id: 6, Nombre: 'Fuego', Energia: true }, { Id: 7, Nombre: 'Frío', Energia: true }] }),
                 } },
                 { provide: EspecialService, useValue: { getEspeciales: () => of([
                     { Id: 8, Nombre: 'Musica de bardo', Extra: true, Activa_extra: false, Extras: [] },
@@ -361,6 +361,14 @@ describe('NuevaDoteComponent', () => {
 
     it('lo que se elige al tomarla (tanda 8h): conjuro con sus restricciones y su pareja sortílega, dominio, material y energía', async () => {
         component.onExtraTipoSeleccionado('extra_conjuro');
+        component.form.controls.extra_conjuro_tipo.setValue('arcano');
+        component.form.controls.extra_conjuro_nivel_maximo.setValue(8);
+        component.form.controls.extra_conjuro_coste_material_maximo.setValue(1);
+        component.form.controls.extra_conjuro_sin_coste_px.setValue(true);
+        let payload = (component as any).buildPayload();
+        expect([payload.dote.extra_conjuro_tipo, payload.dote.extra_conjuro_nivel_maximo, payload.dote.extra_conjuro_coste_material_maximo,
+            payload.dote.extra_conjuro_sin_coste_px]).toEqual(['arcano', 8, 1, true]);
+        // Con la sortílega, ni tipo ni nivel (Q3 de las correcciones): una aptitud sortílega no es arcana ni divina.
         component.onConjuroAdmiteSortilega(true);
         expect(component.extraTipoSeleccionado).toBe('extra_conjuro');
         expect(component.conjuroAdmiteSortilega).toBeTrue();
@@ -368,10 +376,9 @@ describe('NuevaDoteComponent', () => {
         component.form.updateValueAndValidity();
         expect(component.form.hasError('extra_tipo_exclusivo')).toBeFalse();
         component.form.controls.extra_conjuro_tipo.setValue('arcano');
-        component.form.controls.extra_conjuro_nivel_maximo.setValue(8);
-        let payload = (component as any).buildPayload();
-        expect([payload.dote.extra_conjuro, payload.dote.extra_sortilega, payload.dote.extra_conjuro_tipo, payload.dote.extra_conjuro_nivel_maximo])
-            .toEqual([true, true, 'arcano', 8]);
+        payload = (component as any).buildPayload();
+        expect([payload.dote.extra_conjuro, payload.dote.extra_sortilega, payload.dote.extra_conjuro_tipo, payload.dote.extra_conjuro_nivel_maximo,
+            payload.dote.extra_conjuro_sin_coste_px]).toEqual([true, true, null, null, true]);
         expect([payload.dote.extra_dominio, payload.dote.extra_material, payload.dote.extra_energia, payload.dote.resistencia_energia])
             .toEqual([false, false, false, 0]);
 
@@ -386,6 +393,8 @@ describe('NuevaDoteComponent', () => {
         // Otra familia apaga la anterior y vacía sus restricciones; la energía lleva su resistencia y su lista.
         component.onExtraTipoSeleccionado('extra_energia');
         expect(component.form.controls.extra_conjuro_tipo.value).toBe('');
+        expect([component.form.controls.extra_conjuro_coste_material_maximo.value, component.form.controls.extra_conjuro_sin_coste_px.value])
+            .toEqual([null, false]);
         expect(component.requiereSelectorExtras).toBeTrue();
         component.form.controls.resistencia_energia.setValue(10);
         await component.abrirSelectorExtras();
@@ -413,11 +422,13 @@ describe('NuevaDoteComponent', () => {
             Id: 3439, Nombre: 'Conjuro de familiar', Tipos: [], Manual: { Id: 1, Pagina: 1 },
             Extras_soportados: { Extra_conjuro: 1, Extra_sortilega: 0 },
             Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [] },
-            Conjuro_elegido: { Tipo: 'arcano', Nivel_maximo: 8, Conjuros: [] },
+            Conjuro_elegido: { Tipo: 'arcano', Nivel_maximo: 8, Coste_material_maximo: 1, Sin_coste_px: true, Conjuros: [] },
             Resistencia_energia: 0, Prerrequisitos: {},
         });
         expect(component.extraTipoSeleccionado).toBe('extra_conjuro');
-        expect([component.form.controls.extra_conjuro_tipo.value, component.form.controls.extra_conjuro_nivel_maximo.value]).toEqual(['arcano', 8]);
+        expect([component.form.controls.extra_conjuro_tipo.value, component.form.controls.extra_conjuro_nivel_maximo.value,
+            component.form.controls.extra_conjuro_coste_material_maximo.value, component.form.controls.extra_conjuro_sin_coste_px.value])
+            .toEqual(['arcano', 8, 1, true]);
         (component as any).hidratarDesdeDote({
             Id: 3092, Nombre: 'Resistencia a la energía', Tipos: [], Manual: { Id: 1, Pagina: 1 },
             Extras_soportados: { Extra_energia: 1 },

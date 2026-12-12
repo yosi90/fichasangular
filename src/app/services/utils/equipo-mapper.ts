@@ -10,6 +10,7 @@ import {
     EquipoObjetivoModificador,
     EquipoRef,
     EquipoTipoBonificador,
+    EquipoTipoDano,
     EquipoTipoObjeto,
     ManualDeEquipo,
     MaterialDetalle,
@@ -31,6 +32,18 @@ import { idNombre, idNombres, toArray, toBoolean, toNullableText, toNumber, toNu
 /** Las referencias de una lista, sin las que no vienen. */
 export function normalizeEquipoRefs(raw: any): EquipoRef[] {
     return idNombres(raw, { filtro: 'conIdONombre' });
+}
+
+/** Los tipos de daño de `GET /equipo/catalogos`, con su `Energia`. */
+export function normalizeTiposDano(raw: any): EquipoTipoDano[] {
+    const energia = new Map(toArray(raw).map((item: any) => [toNumber(item?.Id), toBoolean(item?.Energia)]));
+    return normalizeEquipoRefs(raw).map((ref) => ({ ...ref, Energia: energia.get(ref.Id) === true }));
+}
+
+/** Las energías de los tipos de daño (ácido, electricidad, frío, fuego y sónico): las que se eligen en una dote o una resistencia. */
+export function energiasDeLosTiposDeDano(tipos: readonly Partial<EquipoTipoDano>[] | null | undefined): EquipoRef[] {
+    return (tipos ?? []).filter((tipo) => tipo?.Energia === true && toNumber(tipo?.Id) > 0)
+        .map((tipo) => ({ Id: toNumber(tipo.Id), Nombre: `${tipo.Nombre ?? ''}` }));
 }
 
 function normalizeOrigenDescripcion(raw: any): OrigenDescripcion {
@@ -123,7 +136,7 @@ export function normalizeEquipoCatalogos(raw: any): EquipoCatalogos {
             Nombre: toText(item?.Nombre),
             Descripcion: toText(item?.Descripcion),
         })),
-        Tipos_dano: refs('Tipos_dano'),
+        Tipos_dano: normalizeTiposDano(raw?.Tipos_dano),
         Tipos_arma: refs('Tipos_arma'),
         Pesos_armadura: refs('Pesos_armadura'),
         Tipos_escudo: refs('Tipos_escudo'),

@@ -105,8 +105,9 @@ describe('NuevaEspecialComponent', () => {
             id_subtipo: 9,
         });
         component.extraRows = [
-            { uid: 'e1', id_extra: 4, orden: 2, busqueda: 'Fuego', repetible: true },
-            { uid: 'e2', id_extra: 0, orden: 1, busqueda: '', repetible: false },
+            { uid: 'e1', id_extra: 4, orden: 2, busqueda: 'Fuego', repetible: true, veces_maximas: 2 },
+            { uid: 'e2', id_extra: 0, orden: 1, busqueda: '', repetible: false, veces_maximas: null },
+            { uid: 'e3', id_extra: 5, orden: 3, busqueda: 'Frío', repetible: false, veces_maximas: 3 },
         ];
         component.habilidadRows = [
             { uid: 'h1', id_habilidad: 8, id_extra: -1, rangos: 2, busqueda: 'Avistar', extraBusqueda: '' },
@@ -125,8 +126,9 @@ describe('NuevaEspecialComponent', () => {
         }));
         expect(payload.especial.bonificadores.carisma).toBe(2);
         expect(payload.especial.flags_extra.da_ca).toBeTrue();
-        // El extra que se repite (tanda 8h, E10) va con su marca.
-        expect(payload.extras).toEqual([{ id_extra: 4, orden: 2, repetible: true }]);
+        // El extra que se repite (tanda 8h, E10) va con su marca y sus veces como mucho (Q1); el que no se repite, sin tope.
+        expect(payload.extras).toEqual([{ id_extra: 4, orden: 2, repetible: true, veces_maximas: 2 },
+            { id_extra: 5, orden: 3, repetible: false, veces_maximas: null }]);
         expect(payload.habilidades).toEqual([{ id_habilidad: 8, id_extra: -1, rangos: 2 }]);
     });
 

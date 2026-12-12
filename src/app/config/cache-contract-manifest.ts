@@ -131,8 +131,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // Precisión asombrosa, explorador 11) (tanda 8e de las reglas épicas; API 1.49.0).
     // 28 con `Resistencia_energia`, las banderas `Extra_conjuro`, `Extra_dominio`, `Extra_material` y `Extra_energia` y sus
     // listas `Materiales` y `Energias` (Resistencia a la energía, Penetrar reducción al daño; tanda 8g; API 1.52.0).
-    // 29 con `Conjuro_elegido` (`{ Tipo, Nivel_maximo, Conjuros }`: las restricciones del conjuro que se elige; Conjuro de
-    // familiar, Emanación permanente) y la pareja de conjuro y sortílega (tanda 8h; API 1.53.0).
+    // 29 con `Conjuro_elegido` (`{ Tipo, Nivel_maximo, Coste_material_maximo, Sin_coste_px, Conjuros }`: las restricciones
+    // del conjuro que se elige; Conjuro de familiar, Emanación permanente) y la pareja de conjuro y sortílega (tanda 8h; API 1.53.0).
     { key: "dotes", label: "Dotes", schemaVersion: 29 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
@@ -185,7 +185,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 15 con `Grado.Adicional` (los grados de más sobre las filas que sustituye: la Forma salvaje menguada; tanda 8d; API 1.48.0).
     // 17 con `Dotes_lista` (la lista cerrada de la dote que da: el ronin, el mago elfo) y `Habilidades_por_extra` (lo que suma
     // según el extra: Entrenamiento de especialista) (tanda 8g; API 1.52.0).
-    // 18 con `Repetible` en cada extra (el que se puede elegir otra vez; tanda 8h, E10; API 1.53.0).
+    // 18 con `Repetible` y `Veces_maximas` en cada extra (el que se puede elegir otra vez y hasta cuántas; tanda 8h; API 1.53.0).
     { key: "especiales", label: "Especiales", schemaVersion: 18 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },
@@ -216,7 +216,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 5 desde `De_siempre_en_el_rasgo` en cada objetivo (2026-11-12).
     // 7 con `Campo_ficha` en cada tipo, los tipos «Mejora de la armadura» y «Mejora del escudo», y `Cifra_ficha` y
     // `Tipos_no_validos` en cada objetivo (2026-11-12).
-    { key: "equipo_catalogos", label: "Catálogos del equipo", schemaVersion: 7 },
+    // 8 con `Energia` en cada `Tipos_dano` (`tipos_daños.energia`; correcciones del máster a la tanda 8h; API 1.53.0).
+    { key: "equipo_catalogos", label: "Catálogos del equipo", schemaVersion: 8 },
     { key: "materiales", label: "Materiales", schemaVersion: 1 },
     { key: "municiones", label: "Munición", schemaVersion: 1 },
     // 2 con el tipo de cada modificador en la forma de todos (2026-11-12).

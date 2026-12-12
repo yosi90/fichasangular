@@ -87,6 +87,7 @@ function normalizeExtra(raw: any): EspecialExtraRef {
         Extra_comodin: leerComodin(raw?.Extra_comodin),
         Orden: toNumber(raw?.Orden),
         Repetible: toBoolean(raw?.Repetible),
+        Veces_maximas: toInt(raw?.Veces_maximas) >= 2 ? toInt(raw?.Veces_maximas) : null,
     };
 }
 

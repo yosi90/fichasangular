@@ -11,6 +11,11 @@ export interface EquipoRef {
     Nombre: string;
 }
 
+/** Un tipo de daño, con si es una energía (`tipos_daños.energia`; Q5 de las correcciones del máster a la 8h). */
+export interface EquipoTipoDano extends EquipoRef {
+    Energia: boolean;
+}
+
 /** De dónde sale la descripción: escrita por nosotros (`propia`, un resumen) o el texto del SRD traducido. */
 export type OrigenDescripcion = 'propia' | 'srd';
 
@@ -120,7 +125,7 @@ export interface EquipoObjetivoModificador extends EquipoRef {
 export interface EquipoCatalogos {
     Manejos_armas: EquipoRef[];
     Propiedades_armas: EquipoPropiedadArma[];
-    Tipos_dano: EquipoRef[];
+    Tipos_dano: EquipoTipoDano[];
     Tipos_arma: EquipoRef[];
     Pesos_armadura: EquipoRef[];
     Tipos_escudo: EquipoRef[];

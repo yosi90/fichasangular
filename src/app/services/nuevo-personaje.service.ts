@@ -60,7 +60,7 @@ import {
 import { habilidadesPorVelocidad } from './utils/habilidades-velocidad';
 import { ArmaNatural } from 'src/app/interfaces/arma-natural';
 import { contarArmasNaturales, tiposDeArmasNaturales } from './utils/armas-naturales';
-import { armasNaturalesDeLaDoteDeArma, claveDeExtra, ClaseLanzadoraParaExtras, CriaturaParaExtras, extrasDeClaseLanzadora, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura, nivelEspacioConjuroDe, nivelesDeLosConjuros } from './utils/dote-extras-de-criatura';
+import { armasNaturalesDeLaDoteDeArma, claveDeExtra, ClaseLanzadoraParaExtras, CriaturaParaExtras, datosDeLosConjuros, extrasDeClaseLanzadora, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura, nivelEspacioConjuroDe, nivelesDeLosConjuros } from './utils/dote-extras-de-criatura';
 import { esPlantillaLicantropa, PlantillaEvaluacionContexto, rasgosTipoSinQuitados, resolverAlineamientoPlantillas, simularEstadoPlantillas } from './utils/plantilla-elegibilidad';
 import { extraerEjesAlineamientoDesdeContrato } from './utils/alineamiento-contrato';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, buildIdentidadPrerrequisitos, clavesDeEntidades, coincideClaveEntidad, existeCoincidenciaClaveEntidad } from './utils/identidad-prerrequisitos';
@@ -1575,6 +1575,8 @@ export class NuevoPersonajeService {
     private capacidadEsencia: CapacidadEsencia[] = [];
     private catalogoFusiones: Fusion[] = [];
     private catalogoChakras: Chakra[] = [];
+    /** Las energías (`setCatalogoEnergias`): las de una dote de energía que no lista las suyas. */
+    private catalogoEnergias: { Id: number; Nombre: string; }[] = [];
     private catalogoDotes: Dote[] = [];
     private catalogoArmasDotes: { Id: number; Nombre: string; }[] = [];
     private catalogoArmadurasDotes: Array<{ Id: number; Nombre: string; Es_escudo?: boolean; }> = [];
@@ -2555,6 +2557,11 @@ export class NuevoPersonajeService {
         this.capacidadEsencia = [...(capacidad ?? [])];
         this.catalogoFusiones = [...(fusiones ?? [])];
         this.catalogoChakras = [...(chakras ?? [])];
+    }
+
+    /** Las energías de los tipos de daño (`energiasDeLosTiposDeDano`; Q5 de las correcciones del máster a la 8h). */
+    setCatalogoEnergias(energias: readonly { Id: number; Nombre: string; }[]): void {
+        this.catalogoEnergias = [...(energias ?? [])];
     }
 
     getCatalogoFusiones(): Fusion[] {
@@ -5233,6 +5240,8 @@ export class NuevoPersonajeService {
             dominios,
             // Tanda 8h: sus niveles en las listas de sus clases y dominios, para el `Conjuro_elegido` de la dote.
             nivelesDeConjuros: nivelesDeLosConjuros(this.personajeCreacion.Conjuros ?? [], clasesLanzadoras, dominios),
+            // Y si cada uno es un poder y lo que cuesta (correcciones del máster a la 8h: C2 y E3).
+            datosDeConjuros: datosDeLosConjuros(this.personajeCreacion.Conjuros ?? []),
         };
     }
 
@@ -5305,6 +5314,7 @@ export class NuevoPersonajeService {
                 .filter((item) => item.Id > 0 && item.Nombre.length > 0),
             chakras: this.catalogoChakras.map((c) => ({ Id: c.Id, Nombre: c.Nombre })),
             fusiones: this.catalogoFusiones.map((f) => ({ Id: f.Id, Nombre: f.Nombre })),
+            ...(this.catalogoEnergias.length > 0 ? { energias: this.catalogoEnergias } : {}),
         });
 
         // Una dote de arma que admite también un arma natural (F24): sus armas naturales, aparte (su id es de otra tabla).

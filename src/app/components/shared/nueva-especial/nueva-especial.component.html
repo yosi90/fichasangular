@@ -263,10 +263,16 @@
                             <mat-label>Orden</mat-label>
                             <input matInput type="number" min="1" [(ngModel)]="row.orden" [ngModelOptions]="{standalone: true}">
                         </mat-form-field>
-                        <mat-chip-listbox class="boolean-chips" aria-label="Si se repite el extra">
-                            <mat-chip-option [selected]="row.repetible" (click)="row.repetible = !row.repetible"
-                                matTooltip="Se puede elegir otra vez aunque ya lo tenga">Se repite</mat-chip-option>
-                        </mat-chip-listbox>
+                        <div class="extra-repite">
+                            <mat-chip-listbox class="boolean-chips" aria-label="Si se repite el extra">
+                                <mat-chip-option [selected]="row.repetible" (click)="row.repetible = !row.repetible"
+                                    matTooltip="Se puede elegir otra vez aunque ya lo tenga">Se repite</mat-chip-option>
+                            </mat-chip-listbox>
+                            <mat-form-field appearance="fill" class="extra-repite__veces" *ngIf="row.repetible">
+                                <mat-label>Máx. veces</mat-label>
+                                <input matInput type="number" min="2" placeholder="Sin tope" [(ngModel)]="row.veces_maximas" [ngModelOptions]="{standalone: true}">
+                            </mat-form-field>
+                        </div>
                         <button mat-icon-button type="button" class="row-action-btn" aria-label="Borrar extra" matTooltip="Borrar extra" (click)="quitarExtra(i)">
                             <mat-icon>delete</mat-icon>
                         </button>

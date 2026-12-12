@@ -64,8 +64,28 @@ export interface CriaturaParaExtras {
      * el `Conjuro_elegido` de la dote (tanda 8h). Sin él, un conjuro no cumple una restricción de tipo o de nivel.
      */
     nivelesDeConjuros?: ReadonlyMap<number, readonly NivelDeConjuro[]>;
+    /** Por conjuro, si es un poder psiónico y lo que cuesta (`datosDeLosConjuros`; correcciones del máster a la 8h). */
+    datosDeConjuros?: ReadonlyMap<number, DatosDelConjuro>;
     /** Sus dominios (tanda 8g). */
     dominios?: readonly Id_nombre[];
+}
+
+/** Lo que mira el `Conjuro_elegido` de un conjuro además de sus listas: si es un poder y su coste en po y en PX. */
+export interface DatosDelConjuro {
+    psionico: boolean;
+    costeMaterial: number;
+    costePx: number;
+}
+
+/** Los `DatosDelConjuro` de los conjuros que lanza, por id. */
+export function datosDeLosConjuros(
+    conjuros: readonly { Id?: number; Psionico?: boolean; Coste_material?: number | null; Coste_px?: number | null; }[],
+): Map<number, DatosDelConjuro> {
+    return new Map((conjuros ?? []).filter((c) => toInt(c?.Id) > 0).map((c) => [toInt(c.Id), {
+        psionico: c.Psionico === true,
+        costeMaterial: Number(c.Coste_material) || 0,
+        costePx: Number(c.Coste_px) || 0,
+    }]));
 }
 
 /** Un nivel de un conjuro en una lista: el de una clase (arcana o divina) o el de un dominio (divino). */
@@ -230,7 +250,8 @@ export function extrasDeCriaturaDeLaDote(dote: Dote | null | undefined, criatura
             return extrasDeClaseLanzadora(dote, criatura.clasesLanzadoras ?? []);
         case 'conjuro': {
             const conjuros = extrasConNombre(criatura.conjuros ?? [])
-                .filter((c) => cumpleElConjuroElegido(dote, toInt(c.Id), criatura.nivelesDeConjuros?.get(toInt(c.Id)) ?? null));
+                .filter((c) => cumpleElConjuroElegido(dote, toInt(c.Id), criatura.nivelesDeConjuros?.get(toInt(c.Id)) ?? null,
+                    criatura.datosDeConjuros?.get(toInt(c.Id)) ?? null));
             const sortilegas = toBoolean(dote?.Extras_soportados?.Extra_sortilega)
                 ? extrasConNombre(criatura.sortilegas.map((s) => s?.Conjuro))
                     .filter((c) => cumpleElConjuroElegido(dote, toInt(c.Id), null))
@@ -252,15 +273,25 @@ export function extrasDeCriaturaDeLaDote(dote: Dote | null | undefined, criatura
 }
 
 /**
- * Si el conjuro cumple el `Conjuro_elegido` de la dote (tanda 8h, E3; lo mismo que comprueba la API al guardar): está en su
- * lista (si la tiene) y, con tipo o nivel máximo, en la lista de una clase de ese tipo (o de un dominio, si es divino) a un
- * nivel que no lo pasa. `niveles`, los del conjuro (`null`, sin saberlos: no cumple un tipo ni un nivel).
+ * Si el conjuro cumple el `Conjuro_elegido` de la dote (tanda 8h, E3; lo mismo que comprueba la API al guardar): no es un
+ * poder psiónico (una dote de conjuro no vale para un poder), está en su lista (si la tiene), no pasa del coste que admite
+ * (en po y en PX) y, con tipo o nivel máximo, está en la lista de una clase de ese tipo (o de un dominio, si es divino) a un
+ * nivel que no lo pasa. `niveles`, los del conjuro (`null`, sin saberlos: no cumple un tipo ni un nivel); `datos`, si es un
+ * poder y su coste (`null`, sin saberlos: lo comprueba la API).
  */
-export function cumpleElConjuroElegido(dote: Dote | null | undefined, idConjuro: number, niveles: readonly NivelDeConjuro[] | null): boolean {
+export function cumpleElConjuroElegido(
+    dote: Dote | null | undefined, idConjuro: number, niveles: readonly NivelDeConjuro[] | null, datos: DatosDelConjuro | null = null,
+): boolean {
+    if (datos?.psionico)
+        return false;
     const elegido = dote?.Conjuro_elegido;
     if (!elegido)
         return true;
     if (elegido.Conjuros.length > 0 && !elegido.Conjuros.some((c) => c.Id === idConjuro))
+        return false;
+    if (datos && elegido.Coste_material_maximo !== null && datos.costeMaterial > elegido.Coste_material_maximo)
+        return false;
+    if (datos && elegido.Sin_coste_px && datos.costePx > 0)
         return false;
     if (elegido.Tipo === null && elegido.Nivel_maximo === null)
         return true;

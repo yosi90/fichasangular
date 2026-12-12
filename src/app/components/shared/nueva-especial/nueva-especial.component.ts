@@ -111,6 +111,8 @@ interface EspecialExtraRow {
     busqueda: string;
     /** Se puede elegir otra vez aunque ya lo tenga (tanda 8h, E10). */
     repetible: boolean;
+    /** Y las veces como mucho (`null`, sin tope; Q1 de las correcciones del máster a la 8h). */
+    veces_maximas: number | null;
 }
 
 /**
@@ -602,7 +604,12 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             },
             extras: this.extraRows
                 .filter((row) => this.entero(row.id_extra) > 0)
-                .map((row) => ({ id_extra: this.entero(row.id_extra), orden: Math.max(1, this.entero(row.orden, 1)), repetible: row.repetible === true })),
+                .map((row) => ({
+                    id_extra: this.entero(row.id_extra),
+                    orden: Math.max(1, this.entero(row.orden, 1)),
+                    repetible: row.repetible === true,
+                    veces_maximas: row.repetible === true && this.entero(row.veces_maximas) >= 2 ? this.entero(row.veces_maximas) : null,
+                })),
             habilidades: this.construirHabilidadesPayload(),
             armas_naturales: cuerpoDeArmasNaturales(this.armasNaturales, false),
             // Siempre (sin `otorga_dote`, vacía): sin el campo, la API conservaría la que tenía.
@@ -747,6 +754,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 orden: Math.max(1, this.entero(item.Orden, 1)),
                 busqueda: item.Extra ?? '',
                 repetible: item.Repetible === true,
+                veces_maximas: item.Repetible === true && this.entero(item.Veces_maximas) >= 2 ? this.entero(item.Veces_maximas) : null,
             }));
         return rows.length > 0 ? rows : [this.crearExtraRow()];
     }
@@ -838,7 +846,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     }
 
     private crearExtraRow(): EspecialExtraRow {
-        return { uid: this.uid(), id_extra: 0, orden: 1, busqueda: '', repetible: false };
+        return { uid: this.uid(), id_extra: 0, orden: 1, busqueda: '', repetible: false, veces_maximas: null };
     }
 
     private crearHabilidadRow(): EspecialHabilidadRow {

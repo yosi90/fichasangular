@@ -2,7 +2,9 @@ import { Dote } from 'src/app/interfaces/dote';
 import { normalizeEspecial } from './especial.service';
 import { NuevoPersonajeService } from './nuevo-personaje.service';
 import { extrasElegiblesEspecial } from './utils/aptitudes-clase';
-import { cumpleElConjuroElegido, CriaturaParaExtras, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura, nivelesDeLosConjuros } from './utils/dote-extras-de-criatura';
+import { cumpleElConjuroElegido, CriaturaParaExtras, datosDeLosConjuros, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura, nivelesDeLosConjuros } from './utils/dote-extras-de-criatura';
+import { opcionesDeExtraDeDote } from './utils/dote-extras-soportados';
+import { energiasDeLosTiposDeDano, normalizeEquipoCatalogos } from './utils/equipo-mapper';
 import { normalizeConjuroElegido, normalizeDoteApi } from './utils/dote-mapper';
 import { banderasDeExtra, etiquetaDelExtra } from './utils/familias-de-extra';
 import { esDelTipo } from './utils/reciclaje-rasgos';
@@ -37,15 +39,17 @@ const LUZ = 401;
 const DESEO = 402;
 const CURAR = 403;
 const RAYO = 404;
+const IDENTIFICAR = 405;
+const CON_PX = 406;
 
 describe('Reglas épicas, tanda 8h: el conjuro elegido (E3)', () => {
     const CONJURO_DE_FAMILIAR = dote({
         Id: 3439, Nombre: 'Conjuro de familiar', Extras_soportados: { Extra_arma: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0, Extra_conjuro: 1 },
-        Conjuro_elegido: { Tipo: 'arcano', Nivel_maximo: 8, Conjuros: [] },
+        Conjuro_elegido: { Tipo: 'arcano', Nivel_maximo: 8, Coste_material_maximo: 1, Sin_coste_px: true, Conjuros: [] },
     });
     const EMANACION = dote({
         Id: 3455, Nombre: 'Emanación permanente', Extras_soportados: { Extra_arma: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0, Extra_conjuro: 1 },
-        Conjuro_elegido: { Tipo: null, Nivel_maximo: null, Conjuros: [{ Id: LUZ, Nombre: 'Luz' }] },
+        Conjuro_elegido: { Tipo: null, Nivel_maximo: null, Coste_material_maximo: null, Sin_coste_px: false, Conjuros: [{ Id: LUZ, Nombre: 'Luz' }] },
     });
     const CLANDESTINO = dote({
         Id: 3438, Nombre: 'Conjuro clandestino',
@@ -97,15 +101,37 @@ describe('Reglas épicas, tanda 8h: el conjuro elegido (E3)', () => {
         expect(extrasDeCriaturaDeLaDote(CLANDESTINO, criatura()).map((c) => c.Nombre))
             .toEqual(['Curar heridas leves', 'Deseo', 'Luz', 'Oscuridad', 'Rayo abrasador']);
         // Una sortílega no cumple un tipo ni un nivel: con restricciones, solo los conjuros.
-        const conTipo = { ...CLANDESTINO, Conjuro_elegido: { Tipo: 'arcano' as const, Nivel_maximo: null, Conjuros: [] } };
+        const conTipo = { ...CLANDESTINO, Conjuro_elegido: { Tipo: 'arcano' as const, Nivel_maximo: null, Coste_material_maximo: null, Sin_coste_px: false, Conjuros: [] } };
         expect(extrasDeCriaturaDeLaDote(conTipo, criatura()).map((c) => c.Id)).toEqual([DESEO, LUZ]);
     });
 
     it('el mapper lee las restricciones; sin ellas, ninguna', () => {
-        expect(normalizeConjuroElegido({ Tipo: 'Arcano', Nivel_maximo: 8, Conjuros: [{ Id: LUZ, Nombre: 'Luz' }] }))
-            .toEqual({ Tipo: 'arcano', Nivel_maximo: 8, Conjuros: [{ Id: LUZ, Nombre: 'Luz' }] });
+        expect(normalizeConjuroElegido({ Tipo: 'Arcano', Nivel_maximo: 8, Coste_material_maximo: 1, Sin_coste_px: true, Conjuros: [{ Id: LUZ, Nombre: 'Luz' }] }))
+            .toEqual({ Tipo: 'arcano', Nivel_maximo: 8, Coste_material_maximo: 1, Sin_coste_px: true, Conjuros: [{ Id: LUZ, Nombre: 'Luz' }] });
         expect(normalizeDoteApi({ Id: 1, Nombre: 'Sin', Extras_soportados: {}, Extras_disponibles: {} }).Conjuro_elegido)
-            .toEqual({ Tipo: null, Nivel_maximo: null, Conjuros: [] });
+            .toEqual({ Tipo: null, Nivel_maximo: null, Coste_material_maximo: null, Sin_coste_px: false, Conjuros: [] });
+    });
+
+    it('Conjuro de familiar, sin un componente de más de 1 po ni coste de PX (E3 de las correcciones)', () => {
+        const datos = datosDeLosConjuros([
+            { Id: LUZ, Psionico: false, Coste_material: null, Coste_px: null },
+            { Id: IDENTIFICAR, Psionico: false, Coste_material: 100, Coste_px: null },
+            { Id: CON_PX, Psionico: false, Coste_material: null, Coste_px: 300 },
+        ]);
+        const arcano = [{ tipo: 'arcano' as const, nivel: 1 }];
+        expect(cumpleElConjuroElegido(CONJURO_DE_FAMILIAR, LUZ, arcano, datos.get(LUZ)!)).toBeTrue();
+        expect(cumpleElConjuroElegido(CONJURO_DE_FAMILIAR, IDENTIFICAR, arcano, datos.get(IDENTIFICAR)!)).toBeFalse();
+        expect(cumpleElConjuroElegido(CONJURO_DE_FAMILIAR, CON_PX, arcano, datos.get(CON_PX)!)).toBeFalse();
+        // Sin saber su coste, lo deja pasar: lo comprueba la API.
+        expect(cumpleElConjuroElegido(CONJURO_DE_FAMILIAR, IDENTIFICAR, arcano)).toBeTrue();
+    });
+
+    it('una dote de conjuro no vale para un poder psiónico (C2 de las correcciones)', () => {
+        const poder = datosDeLosConjuros([{ Id: 900, Psionico: true }]).get(900)!;
+        expect(cumpleElConjuroElegido(CLANDESTINO, 900, null, poder)).toBeFalse();
+        const conPoder: CriaturaParaExtras = { ...criatura(), conjuros: [...criatura().conjuros!, { Id: 900, Nombre: 'Leer pensamientos' }],
+            datosDeConjuros: datosDeLosConjuros([{ Id: 900, Psionico: true }]) };
+        expect(extrasDeCriaturaDeLaDote(CLANDESTINO, conPoder).map((c) => c.Id)).not.toContain(900);
     });
 });
 
@@ -234,5 +260,35 @@ describe('el extra repetible de una aptitud (E10, especiales 18)', () => {
         expect(especialista.Extras.map((e) => e.Repetible)).toEqual([true, true]);
         expect(extrasElegiblesEspecial(especialista, [3]).map((e) => e.id)).toEqual([3, 4]);
         expect(extrasElegiblesEspecial(granArcano, [5]).map((e) => e.id)).toEqual([6]);
+    });
+
+    it('hasta sus veces como mucho: Gran arcano, Aptitud sortílega sin límite y Alcance arcano dos veces (Q1 de las correcciones)', () => {
+        const granArcano = normalizeEspecial({ Id: 2, Nombre: 'Gran arcano', Repite_mismo_extra: true, Extras: [
+            { Id_extra: 5, Extra: 'Alcance arcano', Orden: 1, Repetible: true, Veces_maximas: 2 },
+            { Id_extra: 6, Extra: 'Aptitud sortílega', Orden: 2, Repetible: true, Veces_maximas: null },
+            { Id_extra: 7, Extra: 'Poder de conjuro', Orden: 3 }] });
+        expect(granArcano.Extras.map((e) => e.Veces_maximas)).toEqual([2, null, null]);
+        expect(extrasElegiblesEspecial(granArcano, [5, 6, 7]).map((e) => e.id)).toEqual([5, 6]);
+        expect(extrasElegiblesEspecial(granArcano, [5, 5, 6, 6, 6]).map((e) => e.id)).toEqual([6, 7]);
+    });
+});
+
+describe('las energías, desde los datos (Q5 de las correcciones)', () => {
+    const catalogos = normalizeEquipoCatalogos({ Tipos_dano: [
+        { Id: 1, Nombre: 'Contundente', Energia: false }, { Id: 8, Nombre: 'Ácido', Energia: true }, { Id: 11, Nombre: 'Fuego', Energia: true }] });
+
+    it('el catálogo del equipo dice cuáles son energías', () => {
+        expect(catalogos.Tipos_dano.map((t) => t.Energia)).toEqual([false, true, true]);
+        expect(energiasDeLosTiposDeDano(catalogos.Tipos_dano)).toEqual([{ Id: 8, Nombre: 'Ácido' }, { Id: 11, Nombre: 'Fuego' }]);
+    });
+
+    it('una dote de energía sin lista ofrece las energías', () => {
+        const resistencia = dote({
+            Id: 3092, Nombre: 'Resistencia a la energía',
+            Extras_soportados: { Extra_arma: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0, Extra_energia: 1 },
+        });
+        const vacios = { armas: [], armaduras: [], escuelas: [], habilidades: [] };
+        expect(opcionesDeExtraDeDote(resistencia, { ...vacios, energias: energiasDeLosTiposDeDano(catalogos.Tipos_dano) }).map((o) => o.Id))
+            .toEqual([8, 11]);
     });
 });

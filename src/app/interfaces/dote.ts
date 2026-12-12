@@ -141,6 +141,10 @@ export interface DotePrerrequisitos {
 export interface DoteConjuroElegido {
     Tipo: 'arcano' | 'divino' | null;
     Nivel_maximo: number | null;
+    /** El componente material más caro que admite, en po (Conjuro de familiar, 1); `null`, sin tope (E3 del máster). */
+    Coste_material_maximo: number | null;
+    /** Si no admite un conjuro que cueste PX (Conjuro de familiar). */
+    Sin_coste_px: boolean;
     Conjuros: { Id: number; Nombre: string; }[];
 }
 
