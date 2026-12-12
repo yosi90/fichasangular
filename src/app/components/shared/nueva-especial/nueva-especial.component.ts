@@ -608,7 +608,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                     id_extra: this.entero(row.id_extra),
                     orden: Math.max(1, this.entero(row.orden, 1)),
                     repetible: row.repetible === true,
-                    veces_maximas: row.repetible === true && this.entero(row.veces_maximas) >= 2 ? this.entero(row.veces_maximas) : null,
+                    veces_maximas: this.vecesMaximas(row.repetible, row.veces_maximas),
                 })),
             habilidades: this.construirHabilidadesPayload(),
             armas_naturales: cuerpoDeArmasNaturales(this.armasNaturales, false),
@@ -754,7 +754,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 orden: Math.max(1, this.entero(item.Orden, 1)),
                 busqueda: item.Extra ?? '',
                 repetible: item.Repetible === true,
-                veces_maximas: item.Repetible === true && this.entero(item.Veces_maximas) >= 2 ? this.entero(item.Veces_maximas) : null,
+                veces_maximas: this.vecesMaximas(item.Repetible, item.Veces_maximas),
             }));
         return rows.length > 0 ? rows : [this.crearExtraRow()];
     }
@@ -885,6 +885,11 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     private uid(): string {
         this.uidCounter += 1;
         return `especial_${Date.now()}_${this.uidCounter}`;
+    }
+
+    /** Las veces como mucho de un extra: solo si es repetible y desde 2; si no, `null` (sin tope). */
+    private vecesMaximas(repetible: unknown, veces: unknown): number | null {
+        return repetible === true && this.entero(veces) >= 2 ? this.entero(veces) : null;
     }
 
     private texto(value: unknown): string {

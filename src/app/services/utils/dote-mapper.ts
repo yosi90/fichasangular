@@ -1,6 +1,6 @@
 import { Dote, DoteCompetenciasOtorgadas, DoteConjuroElegido, DoteGradoEspecial, DoteModificadores, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteMascotaNivelEfectivo, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
 import { DoteContexto, DoteContextoPersonaje, DoteContextual, DoteLegacy } from "src/app/interfaces/dote-contextual";
-import { idNombre, idNombres, toBoolean, toInt, toNumber, toText } from 'src/app/services/utils/normalizacion';
+import { idNombre, idNombres, toBoolean, toInt, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { banderasDeExtra } from './familias-de-extra';
 import { porNombre } from './orden-texto';
@@ -177,13 +177,10 @@ function normalizeHabilidadesOtorgadas(items: any[]): DoteHabilidadOtorgada[] {
 /** `Conjuro_elegido` (tanda 8h, E3): sin él, sin restricciones. */
 export function normalizeConjuroElegido(raw: any): DoteConjuroElegido {
     const tipo = `${raw?.Tipo ?? ''}`.trim().toLowerCase();
-    const nivel = raw?.Nivel_maximo;
-    const coste = raw?.Coste_material_maximo;
-    const vacio = (valor: unknown) => valor === null || valor === undefined || `${valor}`.trim() === '';
     return {
         Tipo: tipo === 'arcano' || tipo === 'divino' ? tipo : null,
-        Nivel_maximo: vacio(nivel) ? null : toNumber(nivel, 0),
-        Coste_material_maximo: vacio(coste) ? null : toNumber(coste, 0),
+        Nivel_maximo: toNumberOrNull(raw?.Nivel_maximo),
+        Coste_material_maximo: toNumberOrNull(raw?.Coste_material_maximo),
         Sin_coste_px: toBoolean(raw?.Sin_coste_px),
         Conjuros: asArray(raw?.Conjuros).map((c) => ({ Id: toNumber(c?.Id, 0), Nombre: `${c?.Nombre ?? ''}` }))
             .filter((c) => c.Id > 0),
@@ -383,7 +380,7 @@ export function esDoteSuspendida(item: Pick<DoteContextual, 'Contexto'> | null |
 
 /**
  * Si la dote de la ficha se puede usar y suma: ni la conserva sin sus prerrequisitos (`Contexto.Sin_prerrequisitos`) ni
- * está suspendida (`esDoteSuspendida`). Como `_cuenta` de `utils/totales_de_la_ficha.py` en la API.
+ * está suspendida (`esDoteSuspendida`). Como `dote_cuenta` de `utils/totales_de_la_ficha.py` en la API.
  */
 export function doteQueSeUsa(item: Pick<DoteContextual, 'Contexto'> | null | undefined): boolean {
     return !esDoteSuspendida(item) && (item?.Contexto as DoteContextoPersonaje | undefined)?.Sin_prerrequisitos !== true;

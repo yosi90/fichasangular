@@ -77,7 +77,7 @@ import { AptitudEspecialService } from 'src/app/services/aptitud-especial.servic
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { TamanoService } from 'src/app/services/tamano.service';
 import { energiasDeLosTiposDeDano } from 'src/app/services/utils/equipo-mapper';
-import { idsUnicosOrdenados, normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
+import { idsUnicosOrdenados, normalizarTexto, toInt, toIntOrNull, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 import { conOpcionSinValor } from 'src/app/services/utils/opcion-sin-valor';
 import { familiaDeExtraDeCriatura } from 'src/app/services/utils/dote-extras-de-criatura';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
@@ -380,7 +380,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         extra_dominio: [false],
         extra_material: [false],
         extra_energia: [false],
-        resistencia_energia: [null as number | null, [Validators.min(0), Validators.max(50)]],
+        resistencia_energia: [null as number | null, [Validators.min(0), Validators.max(this.resistenciaEnergiaTope)]],
         extra_conjuro_tipo: ['' as '' | 'arcano' | 'divino'],
         extra_conjuro_nivel_maximo: [null as number | null, [Validators.min(0), Validators.max(9)]],
         // Y su coste (Conjuro de familiar: 1 po y sin PX; E3 de las correcciones del máster a la 8h).
@@ -1401,9 +1401,6 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         const conjuro = raw.extra_conjuro === true;
         const sortilega = conjuro && raw.extra_sortilega === true;
         const energia = raw.extra_energia === true;
-        const nivel = raw.extra_conjuro_nivel_maximo;
-        const coste = raw.extra_conjuro_coste_material_maximo;
-        const vacio = (valor: unknown) => valor === null || valor === undefined || `${valor}`.trim() === '';
         return {
             extra_conjuro: conjuro,
             extra_dominio: raw.extra_dominio === true,
@@ -1412,8 +1409,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             resistencia_energia: energia ? toInt(raw.resistencia_energia, 0) : 0,
             ...(conjuro ? {
                 extra_conjuro_tipo: sortilega ? null : raw.extra_conjuro_tipo || null,
-                extra_conjuro_nivel_maximo: sortilega || vacio(nivel) ? null : toInt(nivel, 0),
-                extra_conjuro_coste_material_maximo: vacio(coste) ? null : Number(coste),
+                extra_conjuro_nivel_maximo: sortilega ? null : toIntOrNull(raw.extra_conjuro_nivel_maximo),
+                extra_conjuro_coste_material_maximo: toNumberOrNull(raw.extra_conjuro_coste_material_maximo),
                 extra_conjuro_sin_coste_px: raw.extra_conjuro_sin_coste_px === true,
             } : {}),
         };
