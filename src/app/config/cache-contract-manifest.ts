@@ -148,7 +148,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // y `Rd_se_apila` (los totales épicos, tanda 8a de las reglas épicas; API 1.45.0).
     // 47 con el prerrequisito `salvacion_minimo`, `Tipo_lanzamiento` en `conjuro_conocido` y `Cuenta_como_clase` en las
     // aptitudes de cada nivel (la furia del ojo de Gruumsh, como bárbaro) (tanda 8b de las reglas épicas; API 1.46.0).
-    { key: "clases", label: "Clases", schemaVersion: 47 },
+    // 48 con el prerrequisito `narrativo` (`{ Texto, Opcional, Frase }`: lo confirma el jugador o el máster; tanda 8c de
+    // las reglas épicas; API 1.47.0).
+    { key: "clases", label: "Clases", schemaVersion: 48 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).

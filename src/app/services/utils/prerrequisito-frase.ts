@@ -49,6 +49,14 @@ export function avisoSinComprobar(frase: string): string {
     return `La web no puede comprobar este requisito: ${frase}`;
 }
 
+/**
+ * El aviso de un requisito que confirma el jugador o el máster (`narrativo`; tanda 8c de las reglas épicas): «Requisito que
+ * confirma el jugador o el máster: Residir en Unión». Cuenta como cumplido y no vuelve homebrew la elección.
+ */
+export function avisoQueConfirmaElMaster(frase: string): string {
+    return `Requisito que confirma el jugador o el máster: ${frase}`;
+}
+
 export interface CondicionPrerrequisito {
     clave: string;
     item: PrerrequisitoItem;

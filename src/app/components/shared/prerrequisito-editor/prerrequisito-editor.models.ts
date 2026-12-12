@@ -66,6 +66,7 @@ export type PrerequisiteType =
     | 'region'
     | 'reserva_psionica'
     | 'salvacion_minimo'
+    | 'narrativo'
     | 'sortilega'
     | 'conjuro_conocido'
     | 'conocer_poder_psionico'
@@ -99,7 +100,7 @@ export type PrerequisiteEditorKind =
     | 'catalog-plus-special'
     /** Dos elementos del mismo catálogo: el que se pide y en qué se convierte (`criaturas_compatibles` de las plantillas). */
     | 'catalog-pair'
-    /** Un texto (la condición que confirma el máster de una raza mutada). */
+    /** Un texto (la condición que confirma el máster de una raza mutada, el requisito `narrativo` de una clase). */
     | 'text-only';
 
 export interface PrerequisiteCatalogItem {

@@ -178,6 +178,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         'deidad_patrona',
         'genero',
         'lanzar_poder_psionico_nivel',
+        'narrativo',
         'no_raza',
         'reserva_psionica',
         'subtipo',

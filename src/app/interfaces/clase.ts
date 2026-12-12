@@ -426,6 +426,8 @@ export interface ClasePrerrequisitosFlags {
     deidad_patrona?: boolean;
     /** Unas salvaciones base mínimas (`Prerrequisitos.salvacion_minimo`; caché `clases` 47, tanda 8b). */
     salvacion_minimo?: boolean;
+    /** Unos requisitos que confirma el jugador o el máster (`Prerrequisitos.narrativo`; caché `clases` 48, tanda 8c). */
+    narrativo?: boolean;
     esencia_minima?: boolean;
     sin_esencia?: boolean;
     nivel_moldeador?: boolean;
@@ -491,6 +493,8 @@ export interface ClasePrerrequisitos {
      * +5»: el diabolista; caché `clases` 47, tanda 8b de las reglas épicas). Opcional en los borradores de antes.
      */
     salvacion_minimo?: PrerrequisitoItem[];
+    /** `{ Texto, Opcional, Frase }`: un requisito que Rol no comprueba y confirma el jugador o el máster (tanda 8c). */
+    narrativo?: PrerrequisitoItem[];
     /** Magic of Incarnum (el mapper de la clase siempre los pone; los borradores de la web pueden no traerlos). */
     esencia_minima?: PrerrequisitoItem[];
     sin_esencia?: PrerrequisitoItem[];

@@ -2709,7 +2709,9 @@ export class NuevoPersonajeService {
                     nombre,
                     idEscuela: idEscuela > 0 ? idEscuela : null,
                     escuela: `${conjuro?.Escuela?.Nombre ?? ''}`.trim(),
-                    tipos: tiposDeLanzamientoDeClase(claseOrigen),
+                    // Sin origen (fichas antiguas), los tipos de sus clases que lo tienen en su lista (H8 de la revisión
+                    // de la tanda 8b).
+                    tipos: origen.length > 0 ? tiposDeLanzamientoDeClase(claseOrigen) : this.tiposDeLasClasesQueLoTienen(toNumber(conjuro?.Id)),
                 });
                 return acc;
             }, []);
@@ -11181,9 +11183,12 @@ export class NuevoPersonajeService {
                 return toNumber(nivelDisciplina.Nivel);
         }
 
-        if (claseObjetivo?.Conjuros?.Dominio && dominiosSeleccionados.size > 0) {
+        // Los dominios que amplían la lista: los suyos si la clase tiene dominios (el clérigo) o, si no, los que le da una clase
+        // de prestigio que la aumenta (el emisario divino de un paladín; tanda 8c, H2 de la revisión de la 8b).
+        const dominiosDeLaLista = claseObjetivo?.Conjuros?.Dominio ? dominiosSeleccionados : this.dominiosQueAmplianLaListaDe(claseObjetivo);
+        if (dominiosDeLaLista.size > 0) {
             const compatibles = nivelesDeDominioDelConjuro(conjuro)
-                .filter((item) => item.nombre.length > 0 && dominiosSeleccionados.has(item.nombre) && item.nivel >= 0)
+                .filter((item) => item.nombre.length > 0 && dominiosDeLaLista.has(item.nombre) && item.nivel >= 0)
                 .sort((a, b) => a.nivel - b.nivel);
             if (compatibles.length > 0)
                 return compatibles[0].nivel;
@@ -11195,6 +11200,53 @@ export class NuevoPersonajeService {
             return toNumber(refListado?.Nivel);
 
         return null;
+    }
+
+    /**
+     * Los tipos de lanzamiento («arcano», «divino») de las clases del personaje con ese conjuro en su lista: los de un
+     * conocido sin `Clase_origen` (fichas antiguas) para «poder lanzar» con tipo (H8 de la revisión de la tanda 8b).
+     */
+    private tiposDeLasClasesQueLoTienen(idConjuro: number): string[] {
+        if (idConjuro <= 0)
+            return [];
+        const tipos = new Set<string>();
+        (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
+            const clase = this.obtenerClaseDeDesglose(entrada);
+            if (clase && this.listadoConjurosDe(clase).some((ref) => toNumber(ref?.Id) === idConjuro))
+                tiposDeLanzamientoDeClase(clase).forEach((tipo) => tipos.add(tipo));
+        });
+        return [...tipos];
+    }
+
+    /**
+     * Los dominios (sus nombres normalizados) que amplían la lista de una clase sin dominios propios: los que eligió en los
+     * niveles de una clase de prestigio que da dominios (`Conjuros.Dominio_cantidad`) y cuyo aumento de clase lanzadora fue a
+     * esa clase (el emisario divino de un paladín: *Dominio otorgado*, SRD 3.5 épico, «expands a paladin's selection of
+     * spells, but he or she does not gain the ability to cast higher-level spells»; MNE, pág. 29). Sin espacio de dominio:
+     * los conjuros del dominio entran en la lista con su nivel, hasta el que ya lanza (lo filtra el acceso de la clase). Es
+     * un dato de las clases, no de nombres: una de prestigio que dé dominios y aumente a otra hace lo mismo.
+     */
+    dominiosQueAmplianLaListaDe(claseObjetivo: Clase | null | undefined): Set<string> {
+        const idObjetivo = toInt(claseObjetivo?.Id);
+        const salida = new Set<string>();
+        if (idObjetivo <= 0)
+            return salida;
+        const queLaAumentan = new Set(this.progresionLanzadorSelecciones
+            .filter((seleccion) => toInt(seleccion?.idClaseObjetivo) === idObjetivo && toInt(seleccion?.idClaseAplicada) !== idObjetivo)
+            .map((seleccion) => toInt(seleccion?.idClaseAplicada)));
+        if (queLaAumentan.size < 1)
+            return salida;
+        (this.personajeCreacion?.Orden_niveles ?? [])
+            .filter((nivel) => queLaAumentan.has(toInt(nivel?.idClase))
+                && toInt(this.catalogoClases.find((clase) => toInt(clase?.Id) === toInt(nivel?.idClase))?.Conjuros?.Dominio_cantidad) > 0)
+            .forEach((nivel) => (nivel?.elecciones ?? [])
+                .filter((eleccion) => eleccion?.tipo === 'dominio')
+                .forEach((eleccion) => {
+                    const nombre = normalizarTexto(this.dominioDelCatalogo(toInt(eleccion?.idElemento))?.Nombre ?? '');
+                    if (nombre.length > 0)
+                        salida.add(nombre);
+                }));
+        return salida;
     }
 
     private esConjuroCompatibleTipoLanzamiento(claseObjetivo: Clase, conjuro: Conjuro): boolean {
@@ -11952,7 +12004,10 @@ export class NuevoPersonajeService {
         const aptitudes = new Set(this.aptitudesDelPersonaje().map((aptitud) => aptitud.id));
         return calcularGradosSumados(
             (this.personajeCreacion?.desgloseClases ?? [])
-                .map((entrada) => ({ clase: this.obtenerClaseDeDesglose(entrada), nivel: toInt(entrada?.Nivel) })),
+                .map((entrada) => {
+                    const clase = this.obtenerClaseDeDesglose(entrada);
+                    return { clase, nivel: toInt(entrada?.Nivel), tomados: this.sustitucionesTomadasDe(clase) };
+                }),
             (idEspecial) => aptitudes.has(idEspecial),
             (this.personajeCreacion?.DotesContextuales ?? []).map((item) => ({
                 nombre: `${item?.Dote?.Nombre ?? ''}`.trim(),

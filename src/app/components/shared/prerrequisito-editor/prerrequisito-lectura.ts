@@ -126,6 +126,8 @@ export function filaDeLectura(tipo: PrerequisiteType, item: PrerrequisitoItem, u
     const claveValor = claves.valor?.[tipo] ?? VALOR_DE_LECTURA[tipo];
     if (claveValor)
         fila.valor = toInt(item?.[claveValor]);
+    if (tipo === 'narrativo')
+        fila.texto = `${item?.['Texto'] ?? ''}`.trim();
     if (tipo === 'caracteristica' && toInt(item?.['Maximo']) > 0)
         fila.maximo = toInt(item['Maximo']);
     if (tipo === 'salvacion_minimo') {

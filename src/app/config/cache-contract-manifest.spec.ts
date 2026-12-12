@@ -34,9 +34,9 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
         expect([version('familiares'), version('companeros'), version('familiares_progresion')]).toEqual([24, 24, 3]);
     });
 
-    it('lleva las versiones de clases y dotes (lo que quedaba de los totales épicos, tanda 8b de las reglas épicas), las del backend', () => {
+    it('lleva las versiones de clases y dotes (los requisitos que confirma el jugador o el máster, tanda 8c de las reglas épicas), las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('clases'), version('dotes')]).toEqual([47, 25]);
+        expect([version('clases'), version('dotes')]).toEqual([48, 25]);
     });
 
     it('lleva las versiones de especiales (el tipo, los niveles como de otra clase y la característica) y enemigos predilectos, las del backend', () => {

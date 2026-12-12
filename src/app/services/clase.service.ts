@@ -80,6 +80,8 @@ export const CLAVES_PRERREQUISITOS: (keyof ClasePrerrequisitos)[] = [
     "deidad_patrona",
     // Unas salvaciones base mínimas (el diabolista; caché `clases` 47, tanda 8b de las reglas épicas).
     "salvacion_minimo",
+    // Unos requisitos que confirma el jugador o el máster (la misión del emisario divino; caché `clases` 48, tanda 8c).
+    "narrativo",
     ...(CLAVES_PRERREQUISITOS_INCARNUM as (keyof ClasePrerrequisitos)[]),
 ];
 
@@ -122,6 +124,7 @@ const ALIAS_PRERREQUISITOS: Record<keyof ClasePrerrequisitos, string[]> = {
     subtipo_prohibido: ["subtipo_prohibido"],
     deidad_patrona: ["deidad_patrona"],
     salvacion_minimo: ["salvacion_minimo"],
+    narrativo: ["narrativo"],
     esencia_minima: ["esencia_minima"],
     sin_esencia: ["sin_esencia"],
     nivel_moldeador: ["nivel_moldeador"],

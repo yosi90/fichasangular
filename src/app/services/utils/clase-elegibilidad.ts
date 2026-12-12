@@ -5,7 +5,7 @@ import { valorCaracteristicaPorId } from './caracteristicas';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, existeCoincidenciaClaveEntidad } from "./identidad-prerrequisitos";
 import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento } from "./alineamiento-contrato";
 import { normalizarTexto, textosUnicos, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
-import { avisoSinComprobar, frasePrerrequisito } from './prerrequisito-frase';
+import { avisoQueConfirmaElMaster, avisoSinComprobar, frasePrerrequisito } from './prerrequisito-frase';
 import { lanzaConjurosDiarios } from './nivel-lanzador-personaje';
 import { ConjuroParaPrerrequisitos, EvaluacionPrerrequisito, DeidadDelPersonaje, SalvacionesBase, compararDeidad, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
@@ -118,6 +118,7 @@ const FLAGS_SOPORTADAS: (keyof Clase["Prerrequisitos_flags"])[] = [
     "subtipo_prohibido",
     "deidad_patrona",
     "salvacion_minimo",
+    "narrativo",
     ...(CLAVES_PRERREQUISITOS_INCARNUM as (keyof Clase["Prerrequisitos_flags"])[]),
 ];
 
@@ -720,6 +721,15 @@ export function evaluarElegibilidadClase(clase: Clase, ctx: ClaseEvaluacionConte
     evaluarFamilia(motivos, "salvacion_minimo", flags?.salvacion_minimo, toArray(prer?.salvacion_minimo), (entry) => ({
         grupoOpcional: parseOpcional(entry),
         ...compararSalvacionMinima(entry, ctx.salvacionesBase),
+    }));
+    // Un requisito que confirma el jugador o el máster (la misión del emisario divino; tanda 8c): la web no puede
+    // comprobarlo, cuenta como cumplido y va con su aviso.
+    evaluarFamilia(motivos, "narrativo", flags?.narrativo, toArray(prer?.narrativo), (entry) => ({
+        grupoOpcional: parseOpcional(entry),
+        evaluable: true,
+        cumple: true,
+        razonUnknown: "",
+        aviso: avisoQueConfirmaElMaster(frasePrerrequisito("narrativo", entry)),
     }));
     const incarnum = ctx.incarnum ?? incarnumParaPrerrequisitos(null);
     CLAVES_PRERREQUISITOS_INCARNUM.forEach((clave) => evaluarFamilia(

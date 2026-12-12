@@ -10,6 +10,8 @@ import {
     idTotalDelEspecial,
     resistenciaConjurosConDotes,
 } from './totales-ficha';
+import { normalizeClase } from '../clase.service';
+import { ID_SENTIDO_TRAMPAS, barbaroConSustitucionApi } from 'src/testing/sustituciones-api';
 
 /** Una clase con sus filas de especiales: `[nivel, idEspecial, nombre, extra, grado]`. */
 function clase(nombre: string, filas: Array<[number, number, string, string, { Sumable?: boolean; Id_especial?: number | null; Otorga?: boolean; }]>): Clase {
@@ -104,6 +106,10 @@ describe('totales-ficha', () => {
         expect(cumpleGradoPedido({ Id_especial: 7, Extra: 'Elegir' }, grados)).toBeNull();
         expect(cumpleGradoPedido({ Id_especial: 8, Extra: '1d6' }, grados)).toBeNull();
         expect(cumpleGradoPedido({ Id_especial: 7, Extra: '1d6' }, [])).toBeNull();
+        // Sin extra, lo cumple quien tiene grados de él, también de una aptitud que cuenta en él (tanda 8c, H7).
+        expect(cumpleGradoPedido({ Id_especial: 7 }, grados)).toBeTrue();
+        expect(cumpleGradoPedido({ Id_especial: 7, Extra: 'Nada' }, grados)).toBeTrue();
+        expect(cumpleGradoPedido({ Id_especial: 8 }, grados)).toBeNull();
     });
 
     it('apila la RD que se apila sobre la mejor «/-» que no se apila, en una sola entrada', () => {
@@ -208,5 +214,22 @@ describe('totales-ficha', () => {
         const sin = bonificadoresDeDotes([{ nombre: 'Otra', modificadores: { Correr: 10 } }]);
         expect(sin.correr[0].pierdeArmadura).toBeUndefined();
         expect(correrDeDotes(sin, 3)).toBe(10);
+    });
+
+    it('lee la tabla con los niveles de sustitución: una quita «retrasa» baja el grado (tanda 8c, H1)', () => {
+        // El sentido de las trampas del bárbaro, sumable para la prueba: +1 a 3.º, +2 a 6.º y +3 a 9.º. Su nivel de
+        // sustitución de 3.º lo retrasa: pierde el de 3.º y cada uno da el extra del anterior.
+        const barbaro = normalizeClase(barbaroConSustitucionApi());
+        barbaro.Desglose_niveles.forEach((detalle) => (detalle.Especiales ?? []).forEach((fila) => {
+            const especial = fila.Especial as Record<string, any>;
+            if (especial['Id'] === ID_SENTIDO_TRAMPAS)
+                especial['Grado'] = { Sumable: true, Id_especial: null };
+        }));
+        const total = (tomados?: Array<{ nivelClase: number; idNivelSustitucion: number; }>) =>
+            calcularGradosSumados([{ clase: barbaro, nivel: 9, tomados }], () => true, [])
+                .find((grado) => grado.idEspecial === ID_SENTIDO_TRAMPAS)?.total;
+        expect(total()).toBe(3);
+        expect(total([])).toBe(3);
+        expect(total([{ nivelClase: 3, idNivelSustitucion: 23 }])).toBe(2);
     });
 });

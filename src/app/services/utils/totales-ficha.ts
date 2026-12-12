@@ -2,6 +2,7 @@ import type { Clase } from 'src/app/interfaces/clase';
 import type { DoteGradoEspecial } from 'src/app/interfaces/dote';
 import type { BonificadoresDotesPersonaje, GradoSumadoPersonaje } from 'src/app/interfaces/personaje';
 import { normalizarTexto, primerEntero, toBoolean, toInt, toText } from 'src/app/services/utils/normalizacion';
+import { detalleConSustituciones, type NivelSustitucionTomado } from 'src/app/services/utils/niveles-sustitucion';
 
 /*
  * Lo que la ficha suma de varias fuentes (tanda 8a de las reglas épicas), la misma cuenta que la API al leer la ficha
@@ -56,10 +57,24 @@ export function idTotalDelEspecial(especial: Record<string, any> | null | undefi
     return especial?.['Grado']?.['Sumable'] === true && id > 0 ? id : null;
 }
 
-/** Una clase del personaje con su nivel en ella. */
+/** Una clase del personaje con su nivel en ella y los niveles de sustitución que tiene de ella (tanda 8c, H1). */
 export interface ClaseParaGrados {
     clase: Clase | null | undefined;
     nivel: number;
+    /** Sus niveles de sustitución: su tabla se lee con lo que quitan y lo que dan (`detalleConSustituciones`). */
+    tomados?: readonly NivelSustitucionTomado[];
+}
+
+/**
+ * Las filas de la tabla de la clase hasta su nivel; con niveles de sustitución, cada nivel con lo que quitan (el druida
+ * semiorco pierde la forma salvaje del 6.º y las de después se retrasan) y lo que dan (la «Forma salvaje menguada» del
+ * druida mediano), como `_filas_de_cada_clase` de la API.
+ */
+function detallesHastaSuNivel({ clase, nivel, tomados }: ClaseParaGrados) {
+    if (!clase || !tomados?.length)
+        return (clase?.Desglose_niveles ?? []).filter((detalle) => toInt(detalle?.Nivel) <= toInt(nivel));
+    return Array.from({ length: Math.max(0, toInt(nivel)) }, (_, i) => detalleConSustituciones(clase, i + 1, tomados))
+        .filter((detalle) => !!detalle);
 }
 
 /** Una dote del personaje (una entrada por cada vez que la tiene) con los grados que suma. Sin `cuenta`, cuenta. */
@@ -89,10 +104,10 @@ export function calcularGradosSumados(
     // `${idTotal}|${clase}` → sus niveles y la clase como la que cuentan (`Cuenta_como_clase` de alguna de sus filas).
     const como = new Map<string, { nivelClase: number; idComo: number; }>();
     const fijosVistos = new Set<string>();
-    clases.forEach(({ clase, nivel }) => {
+    clases.forEach((item) => {
+        const { clase, nivel } = item;
         const nombreClase = toText(clase?.Nombre).trim();
-        (clase?.Desglose_niveles ?? [])
-            .filter((detalle) => toInt(detalle?.Nivel) <= toInt(nivel))
+        detallesHastaSuNivel(item)
             .forEach((detalle) => (detalle?.Especiales ?? []).forEach((fila) => {
                 const especial = (fila?.Especial ?? {}) as Record<string, any>;
                 const idEspecial = toInt(especial['Id']);
@@ -226,21 +241,28 @@ function nombresYPlantillas(catalogo: Array<Clase | null | undefined>, ids: numb
 }
 
 /**
- * Un prerrequisito de aptitud de clase (`clase_especial`) que pide un grado («Ataque furtivo +3d6») de un especial que se
- * suma entre clases: `true` o `false` si el personaje tiene ese total y el extra pedido trae número (total ≥ el número);
- * `null` si no aplica y vale la comparación de siempre.
+ * Un prerrequisito de aptitud de clase (`clase_especial`) de un especial que se suma entre clases: si pide un grado
+ * («Ataque furtivo +3d6»), `true` o `false` según el total (total ≥ el número); si no pide extra, `true` cuando tiene
+ * grados de él, también de una aptitud que cuenta en él (`Grado.Id_especial`: la forma salvaje muerta viviente del
+ * asolador o la menguada del druida mediano cumplen «Forma salvaje»; tanda 8c, H7). `null` si no aplica y vale la
+ * comparación de siempre.
  */
 export function cumpleGradoPedido(
     pedido: Record<string, any>,
     gradosSumados: GradoSumadoPersonaje[] | null | undefined,
 ): boolean | null {
-    const cifra = primerEntero(pedido?.['Extra'] ?? pedido?.['extra']);
-    if (cifra === null || !gradosSumados?.length)
+    if (!gradosSumados?.length)
+        return null;
+    const extra = toText(pedido?.['Extra'] ?? pedido?.['extra']).trim();
+    const cifra = primerEntero(extra);
+    if (cifra === null && extra.length > 0 && normalizarTexto(extra) !== 'nada')
         return null;
     const id = toInt(pedido?.['Id_especial'] ?? pedido?.['id_especial'] ?? pedido?.['Id'] ?? pedido?.['id']);
     const nombre = normalizarTexto(toText(pedido?.['Clase_especial'] ?? pedido?.['Especial'] ?? pedido?.['Nombre']));
     const grado = gradosSumados.find((item) => (id > 0 && item.idEspecial === id)
         || (id <= 0 && nombre.length > 0 && normalizarTexto(item.especial) === nombre));
+    if (cifra === null)
+        return grado && grado.total > 0 ? true : null;
     return grado ? grado.total >= cifra : null;
 }
 

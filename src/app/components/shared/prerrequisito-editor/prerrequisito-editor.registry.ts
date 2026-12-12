@@ -502,6 +502,12 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         isComplete: () => true,
         toPayload: (row) => buildFlagPayload(row),
     }),
+    // Un requisito que confirma el jugador o el máster (la misión del emisario divino; tanda 8c de las reglas épicas).
+    definition('narrativo', 'text-only', {
+        catalogLabel: 'Requisito',
+        isComplete: (row) => `${row.texto ?? ''}`.trim().length > 0,
+        toPayload: (row) => ({ ...buildBase(row), Texto: `${row.texto ?? ''}`.trim() }),
+    }),
     definition('region', 'catalog-only', {
         requiredCatalogs: ['regiones'],
         catalogLabel: 'Region',

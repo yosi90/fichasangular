@@ -6062,6 +6062,26 @@ describe('NuevoPersonajeService (clases)', () => {
         const despues = service.evaluarClaseParaSeleccion(claseConPrereqDominio);
         expect(despues.estado).toBe('eligible');
     });
+
+    it('los dominios de una clase de prestigio amplían la lista de la clase que aumenta (tanda 8c, H2)', () => {
+        const paladin = crearClaseBase({ Id: 95, Nombre: 'Paladín', Conjuros: { ...crearClaseBase().Conjuros, Divinos: true } });
+        const emisario = crearClaseBase({
+            Id: 96, Nombre: 'Emisario divino',
+            Conjuros: { ...crearClaseBase().Conjuros, Dominio_cantidad: 1 },
+        });
+        service.setCatalogoClases([paladin, emisario]);
+        // Sin aumentar al paladín, nada.
+        expect(service.dominiosQueAmplianLaListaDe(paladin).size).toBe(0);
+        (service as any).progresionLanzadorSelecciones = [{ idClaseAplicada: 96, nivelClaseAplicado: 1, idClaseObjetivo: 95 }];
+        service.PersonajeCreacion.Orden_niveles = [
+            { idClase: 95, nivelClase: 1, elecciones: [] },
+            { idClase: 96, nivelClase: 1, elecciones: [{ tipo: 'dominio', idElemento: 2, origen: 'Emisario divino' }] },
+        ] as any;
+        expect([...service.dominiosQueAmplianLaListaDe(paladin)]).toEqual(['guerra']);
+        // Al emisario mismo no le amplía nada (no se aumenta a sí mismo), ni a una clase que nadie aumenta.
+        expect(service.dominiosQueAmplianLaListaDe(emisario).size).toBe(0);
+        expect(service.dominiosQueAmplianLaListaDe(null).size).toBe(0);
+    });
 });
 
 describe('NuevoPersonajeService (familiar)', () => {
