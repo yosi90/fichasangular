@@ -2,7 +2,6 @@ import { Clase } from 'src/app/interfaces/clase';
 import { EspecialDoteDeLista } from 'src/app/interfaces/especial';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateNivelDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
-import { listaDeDotesDeLaAptitud } from './aptitudes-clase';
 import { textoAtaqueBase } from './ataque-base';
 import { esConjuroConocidoDeLaClase, quitarAumentosDeNiveles, SALVACIONES_DEL_ALTA, sacarDoteDeLaFicha, sacarEspecialDeLaFicha, sacarPrimero } from './correccion-ficha';
 import { origenDeNivelDeClase } from './niveles-creacion';
@@ -12,7 +11,7 @@ import { ordenConocido } from './perder-nivel';
 import { ExClaseDelPersonaje } from './prerrequisitos-evaluacion';
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { cabeEnNivelGuardado, esClaseSoloEpica, nivelMaximoDeClase, ofreceDoteEpica } from './progresion-epica';
-import { CambioDeLaFichaParaLasDotes, tipoDeDoteDeLaAptitud } from 'src/app/services/nuevo-personaje.service';
+import { CambioDeLaFichaParaLasDotes, doteQueDaLaAptitud } from 'src/app/services/nuevo-personaje.service';
 import { otorgadasSegunExClaseEnNivel } from './totales-ficha';
 
 /*
@@ -189,7 +188,7 @@ export interface DoteDelIntercambio {
     /** El origen del nivel («Ronin nivel 5»): la dote lleva el de su pendiente («Dote adicional: Ronin nivel 5»). */
     origen: string;
     tipoPermitido: string | null;
-    /** La lista cerrada de la aptitud (`listaDeDotesDeLaAptitud`; tanda 8g), en lugar del tipo; `null` sin ella. */
+    /** La lista cerrada de la aptitud (`doteQueDaLaAptitud`; tanda 8g), en lugar del tipo; `null` sin ella. */
     listaDotes?: EspecialDoteDeLista[] | null;
 }
 
@@ -326,12 +325,14 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
             const idEspecial = toInt((e?.Especial as any)?.Id);
             ponerEspecial(idEspecial, extraComparable(e?.Id_extra));
             // La aptitud que da una dote (la «Dote adicional»), como al subir: se elige la dote.
-            if (idEspecial > 0 && (e?.Especial as any)?.Otorga_dote)
+            if (idEspecial > 0 && (e?.Especial as any)?.Otorga_dote) {
+                const daDote = doteQueDaLaAptitud(e);
                 dotesPorElegir.push({
                     clave: `${i}:adicional:${idEspecial}:${dotesPorElegir.length}`, indiceNivel: i, nivel: { idClase, nivelClase: n },
-                    fuente: 'adicional', origen, tipoPermitido: listaDeDotesDeLaAptitud(e?.Especial) ? null : tipoDeDoteDeLaAptitud(e),
-                    ...(listaDeDotesDeLaAptitud(e?.Especial) ? { listaDotes: listaDeDotesDeLaAptitud(e?.Especial) } : {}),
+                    fuente: 'adicional', origen, tipoPermitido: daDote.tipo,
+                    ...(daDote.lista ? { listaDotes: daDote.lista } : {}),
                 });
+            }
         });
         (detalle?.Dotes ?? []).forEach((d) => {
             const idDote = toInt(d?.Dote?.Id);

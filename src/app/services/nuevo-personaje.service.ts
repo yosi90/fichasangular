@@ -410,6 +410,17 @@ export function tipoDeDoteDeLaAptitud(fila: { Extra?: string | null; Extra_comod
     return fila?.Extra_comodin === 'cualquiera' || extra.length < 1 ? null : extra;
 }
 
+/**
+ * La dote que deja elegir una aptitud que la da (`Otorga_dote`), desde su fila en la tabla de la clase: su lista cerrada
+ * (`listaDeDotesDeLaAptitud`, de su `Especial`; tanda 8g, dictamen B) o, sin ella, su tipo (`tipoDeDoteDeLaAptitud`). La
+ * comparten el alta y la subida, la corrección, el intercambio y el reciclaje.
+ */
+export function doteQueDaLaAptitud(fila: { Extra?: string | null; Extra_comodin?: unknown; Especial?: unknown; } | null | undefined):
+    { tipo: string | null; lista: EspecialDoteDeLista[] | null; } {
+    const lista = listaDeDotesDeLaAptitud(fila?.Especial);
+    return { tipo: lista ? null : tipoDeDoteDeLaAptitud(fila), lista };
+}
+
 /** Si la aptitud del personaje la perdió por una ex clase (`Perdida_por` de su ficha; sin recuperarla). */
 export function aptitudPerdidaPorExClase(aptitud: unknown): boolean {
     return toArray((aptitud as Record<string, any> | null | undefined)?.['Perdida_por']).length > 0;
@@ -4209,12 +4220,10 @@ export class NuevoPersonajeService {
             if (!toBoolean(especial?.['Otorga_dote']))
                 return;
 
-            const lista = listaDeDotesDeLaAptitud(especial);
-            const pendiente = this.crearDotePendiente('adicional', origenNormalizado, lista ? null : tipoDeDoteDeLaAptitud(especialNivel));
+            const { tipo, lista } = doteQueDaLaAptitud(especialNivel);
+            const pendiente = this.crearDotePendiente('adicional', origenNormalizado, tipo, null, lista);
             if (especialNivel?.Extra_arma_deidad === true)
                 pendiente.conArmaDeidad = true;
-            if (lista)
-                pendiente.listaDotes = lista;
             creadas.push(pendiente);
         });
 
@@ -4983,13 +4992,15 @@ export class NuevoPersonajeService {
         return true;
     }
 
+    /** Con `listaDotes` (la lista cerrada de una aptitud, `doteQueDaLaAptitud`; tanda 8g), esa lista en lugar del tipo. */
     private crearDotePendiente(
         fuente: DoteFuentePendiente,
         origen: string,
         tipoPermitido: string | null,
-        nivelProgresion: number | null = null
+        nivelProgresion: number | null = null,
+        listaDotes: EspecialDoteDeLista[] | null = null
     ): DotePendienteState {
-        const tipoNormalizado = `${tipoPermitido ?? ''}`.trim();
+        const tipoNormalizado = `${(listaDotes ? null : tipoPermitido) ?? ''}`.trim();
         return {
             id: this.secuenciaDotePendiente++,
             fuente,
@@ -5001,6 +5012,7 @@ export class NuevoPersonajeService {
                 : null,
             // Las de los DG raciales no son de un nivel de clase.
             nivel: fuente !== 'raza_dg' && this.nivelEnCurso ? { ...this.nivelEnCurso } : null,
+            ...(listaDotes ? { listaDotes } : {}),
         };
     }
 
@@ -5204,8 +5216,8 @@ export class NuevoPersonajeService {
             sortilegas: this.personajeCreacion.Sortilegas ?? [],
             clasesLanzadoras: this.clasesLanzadorasDelPersonaje(),
             // Tanda 8g: los conjuros que lanza y sus dominios (Conjuro espontáneo, Acceso espontáneo a un dominio).
-            conjuros: (this.personajeCreacion.Conjuros ?? []).map((conjuro) => ({ Id: toInt(conjuro?.Id), Nombre: `${conjuro?.Nombre ?? ''}`.trim() })),
-            dominios: (this.personajeCreacion.Dominios ?? []).map((dominio) => ({ Id: toInt(dominio?.Id), Nombre: `${dominio?.Nombre ?? ''}`.trim() })),
+            conjuros: idNombres(this.personajeCreacion.Conjuros),
+            dominios: idNombres(this.personajeCreacion.Dominios),
         };
     }
 
@@ -14797,11 +14809,8 @@ export class NuevoPersonajeService {
             this.filasDeEspecialesDeSusClases()
                 .filter(({ fila }) => toBoolean((fila?.Especial as Record<string, any>)?.['Otorga_dote']))
                 .forEach(({ clase, nivel, fila }) => {
-                    const lista = listaDeDotesDeLaAptitud(fila?.Especial);
-                    huecos.push({
-                        ...this.crearDotePendiente('adicional', origenDeNivelDeClase(clase.Nombre, nivel), lista ? null : tipoDeDoteDeLaAptitud(fila)),
-                        ...(lista ? { listaDotes: lista } : {}),
-                    });
+                    const { tipo, lista } = doteQueDaLaAptitud(fila);
+                    huecos.push(this.crearDotePendiente('adicional', origenDeNivelDeClase(clase.Nombre, nivel), tipo, null, lista));
                 });
             for (let n = 0; n < toNumber(this.razaSeleccionada?.Dotes_adicionales); n++)
                 huecos.push(this.crearDotePendiente('raza', raza, null));
@@ -14834,8 +14843,7 @@ export class NuevoPersonajeService {
         const hueco = this.huecoDeDote(quitada.origen) ?? { fuente: 'nivel' as const, tipoPermitido: null, nivelProgresion: null, listaDotes: null };
         const nivel = indiceNivel !== null ? this.personajeCreacion.Orden_niveles?.[indiceNivel] : undefined;
         const pendiente: DotePendienteState = {
-            ...this.crearDotePendiente(hueco.fuente, '', hueco.tipoPermitido, hueco.nivelProgresion ?? null),
-            ...(hueco.listaDotes ? { listaDotes: hueco.listaDotes } : {}),
+            ...this.crearDotePendiente(hueco.fuente, '', hueco.tipoPermitido, hueco.nivelProgresion ?? null, hueco.listaDotes),
             nivel: nivel ? { idClase: toInt(nivel.idClase), nivelClase: toInt(nivel.nivelClase) } : null,
             origenFijo: `${quitada.origen ?? ''}`.trim() || 'API',
             alNivel: nivel ? indiceNivel : null,
@@ -14897,6 +14905,7 @@ export class NuevoPersonajeService {
             const fila = opcion.doteNivel ?? opcion.especialNivel;
             const elemento = ((opcion.doteNivel?.Dote ?? opcion.especialNivel?.Especial) ?? {}) as Record<string, any>;
             const otorgaDote = opcion.tipo === 'especial' && toBoolean(elemento?.['Otorga_dote']);
+            const daDote = otorgaDote ? doteQueDaLaAptitud(fila) : null;
             const actitud = this.evaluarActitudOpcion(opcion);
             return {
                 tipo: opcion.tipo,
@@ -14907,8 +14916,8 @@ export class NuevoPersonajeService {
                 extra: opcion.extra,
                 elegir: fila?.Extra_comodin === 'elegir',
                 otorgaDote,
-                tipoDeDote: otorgaDote && !listaDeDotesDeLaAptitud(elemento) ? tipoDeDoteDeLaAptitud(fila) : null,
-                ...(otorgaDote && listaDeDotesDeLaAptitud(elemento) ? { listaDeDotes: listaDeDotesDeLaAptitud(elemento)! } : {}),
+                tipoDeDote: daDote?.tipo ?? null,
+                ...(daDote?.lista ? { listaDeDotes: daDote.lista } : {}),
                 // Las que dejan elegir (las de enemigo fijo no cuentan: no cambian con el reciclaje).
                 otorgaEnemigoPredilecto: opcion.tipo === 'especial' && this.esEspecialEnemigoPredilecto(opcion.especialNivel)
                     && idEnemigoFijo(opcion.especialNivel) < 1,
@@ -14944,8 +14953,7 @@ export class NuevoPersonajeService {
         listaDotes?: EspecialDoteDeLista[] | null;
     }): DotePendienteState {
         const pendiente: DotePendienteState = {
-            ...this.crearDotePendiente(datos.fuente ?? 'adicional', datos.origen, datos.listaDotes ? null : datos.tipoPermitido),
-            ...(datos.listaDotes ? { listaDotes: datos.listaDotes } : {}),
+            ...this.crearDotePendiente(datos.fuente ?? 'adicional', datos.origen, datos.tipoPermitido, null, datos.listaDotes),
             nivel: datos.nivel ? { idClase: toInt(datos.nivel.idClase), nivelClase: toInt(datos.nivel.nivelClase) } : null,
             origenFijo: `${datos.origenFijo ?? ''}`.trim() || null,
             alNivel: datos.alNivel,
