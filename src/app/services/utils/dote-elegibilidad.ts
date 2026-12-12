@@ -12,7 +12,7 @@ import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento }
 import { extraComparable, normalizarTexto, primerEntero, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { frasePrerrequisito } from './prerrequisito-frase';
-import { ClaseConNivel, DeidadDelPersonaje, EvaluacionPrerrequisito, compararDeidad, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
+import { ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 import { ClaseLanzadoraParaExtras, lanzaSuNivelMaximoComo } from './dote-extras-de-criatura';
 
@@ -41,8 +41,8 @@ export interface DoteEvaluacionContexto {
     idiomas: Array<{ id: number | null; nombre: string; }>;
     /** Para `habilidad`: cada hueco con su especialidad y las que admite (`compararRangosHabilidad`). */
     habilidades: HabilidadParaPrerrequisitos[];
-    conjuros: Array<{ id: number | null; nombre: string; idEscuela: number | null; escuela: string; }>;
-    conjurosAccesibles?: Array<{ id: number | null; nombre: string; idEscuela: number | null; escuela: string; }>;
+    conjuros: ConjuroParaPrerrequisitos[];
+    conjurosAccesibles?: ConjuroParaPrerrequisitos[];
     competenciasArmas: Array<{ id: number | null; nombre: string; }>;
     competenciasArmaduras?: Array<{ id: number | null; nombre: string; }>;
     competenciasGrupoArmas?: Array<{ id: number | null; nombre: string; }>;
@@ -77,11 +77,7 @@ export interface DoteEvaluacionContexto {
      * La salvación base que dan las clases, sin la característica ni otros modificadores: `salvacion_minimo` se compara
      * con ella (decisión del propietario del 2026-10-25).
      */
-    salvacionesBase: {
-        fortaleza: number;
-        reflejos: number;
-        voluntad: number;
-    };
+    salvacionesBase: SalvacionesBase;
     alineamiento: string;
     puedeSeleccionarCompanero: boolean;
     puedeSeleccionarFamiliar: boolean;
@@ -574,22 +570,7 @@ function buildEvaluacionLanzEspontaneo(entry: Record<string, any>, ctx: DoteEval
 }
 
 function buildEvaluacionSalvacion(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const fortReq = Math.max(0, toNumber(entry?.['Fortaleza']));
-    const reflReq = Math.max(0, toNumber(entry?.['Reflejos']));
-    const volReq = Math.max(0, toNumber(entry?.['Voluntad']));
-    const evaluable = fortReq > 0 || reflReq > 0 || volReq > 0;
-    const cumple = (!evaluable)
-        ? false
-        : toNumber(ctx.salvacionesBase.fortaleza) >= fortReq
-        && toNumber(ctx.salvacionesBase.reflejos) >= reflReq
-        && toNumber(ctx.salvacionesBase.voluntad) >= volReq;
-    return {
-        grupoOpcional,
-        evaluable,
-        cumple,
-        razonUnknown: 'Prerrequisito salvacion_minimo con formato no reconocido',
-    };
+    return { grupoOpcional: parseOpcional(entry), ...compararSalvacionMinima(entry, ctx.salvacionesBase) };
 }
 
 function buildEvaluacionActitud(

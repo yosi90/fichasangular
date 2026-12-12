@@ -260,6 +260,45 @@ export function compararGenero(requerido: string | null | undefined, actual: str
     return { evaluable, cumple: evaluable && suyo === pedido, razonUnknown: 'Prerrequisito de genero con formato no reconocido' };
 }
 
+/** Las salvaciones base del personaje: las de sus clases, sin la característica ni otros modificadores. */
+export interface SalvacionesBase {
+    fortaleza: number;
+    reflejos: number;
+    voluntad: number;
+}
+
+/**
+ * `salvacion_minimo` (dotes y clases): las salvaciones base del personaje contra las pedidas (`Fortaleza`, `Reflejos` y
+ * `Voluntad`; 0, no la pide). Sin ninguna pedida, o sin sus salvaciones base, no se puede comprobar.
+ */
+export function compararSalvacionMinima(pedido: Record<string, any>, base: SalvacionesBase | null | undefined): ComparacionPrerrequisito {
+    const fortaleza = Math.max(0, toNumber(pedido?.['Fortaleza']));
+    const reflejos = Math.max(0, toNumber(pedido?.['Reflejos']));
+    const voluntad = Math.max(0, toNumber(pedido?.['Voluntad']));
+    if (fortaleza <= 0 && reflejos <= 0 && voluntad <= 0)
+        return { evaluable: false, cumple: false, razonUnknown: 'Prerrequisito salvacion_minimo con formato no reconocido' };
+    if (!base)
+        return { evaluable: false, cumple: false, razonUnknown: 'No se conocen sus salvaciones base' };
+    return {
+        evaluable: true,
+        cumple: toNumber(base.fortaleza) >= fortaleza && toNumber(base.reflejos) >= reflejos && toNumber(base.voluntad) >= voluntad,
+        razonUnknown: '',
+    };
+}
+
+/**
+ * Un conjuro que puede lanzar, para los prerrequisitos de conjuros (dotes y clases). `tipos`, de qué tipo de clase lo
+ * lanza («arcano», «divino»), para `conjuro_conocido` con `Tipo_lanzamiento` (la bruja del mar; tanda 8b); sin él, no se
+ * sabe y no vale para un tipo.
+ */
+export interface ConjuroParaPrerrequisitos {
+    id: number | null;
+    nombre: string;
+    idEscuela: number | null;
+    escuela: string;
+    tipos?: string[];
+}
+
 /**
  * `tamano_minimo` y `tamano_maximo` (dotes, clases y plantillas): el tamaño del personaje contra el pedido. Los ids de
  * `GET /tamanos` van de menor a mayor (Minúsculo 1 … Colosal 9), así que se comparan los ids. Quien llama da el tamaño

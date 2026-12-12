@@ -783,7 +783,7 @@ describe('clase-elegibilidad', () => {
                 Prerrequisitos_flags: { salvacion_minimo: true } as any,
                 Prerrequisitos: { salvacion_minimo: [{ Fortaleza: 0, Reflejos: 0, Voluntad: 5, Opcional: 0, Frase: 'Salvación base de Voluntad +5' }] } as any,
             });
-            const con = (Voluntad: number) => ({ ...crearContextoBase(), salvacionesBase: { Fortaleza: 6, Reflejos: 0, Voluntad } });
+            const con = (Voluntad: number) => ({ ...crearContextoBase(), salvacionesBase: { fortaleza: 6, reflejos: 0, voluntad: Voluntad } });
             expect(evaluarElegibilidadClase(diabolista, con(5)).estado).toBe('eligible');
             const corta = evaluarElegibilidadClase(diabolista, con(4));
             expect(corta.estado).toBe('blocked_failed');

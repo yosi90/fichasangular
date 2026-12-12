@@ -75,7 +75,7 @@ import { caDelTextoDePlantilla, desvioPorSubtipos, pierdeArmaduraNaturalPorSubti
 import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './utils/clase-elegibilidad';
 import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
 import { doteQueSeUsa, esDoteSuspendida } from './utils/dote-mapper';
-import { ClaseConNivel, HabilidadParaPrerrequisitos, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
+import { ClaseConNivel, ConjuroParaPrerrequisitos, HabilidadParaPrerrequisitos, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
 import { ClaveHabilidad, claveDeHabilidad, claveHabilidad, clavesDeReferenciaGuardada } from './utils/habilidad-clave';
 import { CapacidadEsencia, Chakra, FormacionIncarnumDto, Fusion, PersonajeIncarnum } from '../interfaces/incarnum';
@@ -219,6 +219,8 @@ export type StepNuevoPersonaje = 'raza' | 'basicos' | 'plantillas' | 'ventajas' 
 /** `companero_dg`: los DG adicionales del compañero animal (sus habilidades, no las del personaje). */
 export type HabilidadesFlujoOrigen = 'raza_dg' | 'plantilla_dg' | 'clase_nivel' | 'companero_dg';
 export type TipoLanzamientoConjuros = 'arcano' | 'divino' | 'psionico' | 'mixto';
+/** Un conjuro que puede lanzar, para los prerrequisitos, siempre con de qué tipo de clase lo lanza. */
+type ConjuroConTipos = Required<ConjuroParaPrerrequisitos>;
 export type EstadoCuposFamiliar = EstadoCuposFamiliarUtil;
 export type EstadoCuposCompanero = EstadoCuposCompaneroUtil;
 export type GeneradorAutoRespuestaQ1 =
@@ -2691,9 +2693,8 @@ export class NuevoPersonajeService {
                 return acc;
             }, []);
         const habilidades = this.habilidadesParaPrerrequisitos();
-        type ConjuroEvaluacionClase = { id: number | null; nombre: string; idEscuela: number | null; escuela: string; tipos: string[]; };
         const conjuros = (this.personajeCreacion.Conjuros ?? [])
-            .reduce<ConjuroEvaluacionClase[]>((acc, conjuro) => {
+            .reduce<ConjuroConTipos[]>((acc, conjuro) => {
                 const nombre = `${conjuro?.Nombre ?? ''}`.trim();
                 if (nombre.length < 1)
                     return acc;
@@ -2782,7 +2783,7 @@ export class NuevoPersonajeService {
             tamanoId: this.resolverTamanoActualId(),
             deidad: this.deidadParaPrerrequisitos(),
             gradosSumados: this.gradosSumadosDelPersonaje(),
-            salvacionesBase: (({ fortaleza, reflejos, voluntad }) => ({ Fortaleza: fortaleza, Reflejos: reflejos, Voluntad: voluntad }))(this.salvacionesBaseConEpicas()),
+            salvacionesBase: this.salvacionesBaseConEpicas(),
         });
     }
 
@@ -5497,8 +5498,8 @@ export class NuevoPersonajeService {
 
     private resolverConjurosAccesiblesParaPrerrequisitosDote(
         deLaClase: (clase: Clase) => boolean = () => true,
-    ): Array<{ id: number | null; nombre: string; idEscuela: number | null; escuela: string; tipos: string[]; }> {
-        const resultado = new Map<string, { id: number | null; nombre: string; idEscuela: number | null; escuela: string; tipos: string[]; }>();
+    ): ConjuroConTipos[] {
+        const resultado = new Map<string, ConjuroConTipos>();
 
         (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
             const nombreClase = `${entrada?.Nombre ?? ''}`.trim();

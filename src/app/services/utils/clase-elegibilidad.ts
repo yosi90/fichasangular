@@ -7,7 +7,7 @@ import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento }
 import { normalizarTexto, textosUnicos, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { avisoSinComprobar, frasePrerrequisito } from './prerrequisito-frase';
 import { lanzaConjurosDiarios } from './nivel-lanzador-personaje';
-import { EvaluacionPrerrequisito, DeidadDelPersonaje, compararDeidad, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
+import { ConjuroParaPrerrequisitos, EvaluacionPrerrequisito, DeidadDelPersonaje, SalvacionesBase, compararDeidad, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 import { esPnj, TipoPersonaje } from './tipo-personaje';
 
@@ -34,11 +34,8 @@ export interface ClaseEvaluacionContexto {
     plantillas?: ClaveEntidadPrerrequisito[];
     /** Para `rangos_habilidad`: cada hueco con su especialidad y las que admite (`compararRangosHabilidad`). */
     habilidades?: HabilidadParaPrerrequisitos[];
-    /**
-     * Los conjuros que puede lanzar («poder lanzar»). `tipos`, de qué tipo de clase lo lanza («arcano», «divino»), para
-     * `conjuro_conocido` con `Tipo_lanzamiento` (la bruja del mar; tanda 8b); sin él, no se sabe y no vale para un tipo.
-     */
-    conjuros?: { id: number | null; nombre: string; idEscuela: number | null; escuela: string; tipos?: string[]; }[];
+    /** Los conjuros que puede lanzar («poder lanzar»), con de qué tipo de clase lo lanza (`tipos`). */
+    conjuros?: ConjuroParaPrerrequisitos[];
     idiomas: { id: number | null; nombre: string; }[];
     dominios?: { id: number | null; nombre: string; }[];
     competenciasArmas?: { id: number | null; nombre: string; }[];
@@ -61,7 +58,7 @@ export interface ClaseEvaluacionContexto {
      * Sus salvaciones base (las de sus clases, con el bonificador épico de salvación), para `salvacion_minimo` (el
      * diabolista; tanda 8b). Sin ellas, no se comprueba.
      */
-    salvacionesBase?: { Fortaleza: number; Reflejos: number; Voluntad: number; } | null;
+    salvacionesBase?: SalvacionesBase | null;
 }
 
 export type { DeidadDelPersonaje } from './prerrequisitos-evaluacion';
@@ -720,16 +717,10 @@ export function evaluarElegibilidadClase(clase: Clase, ctx: ClaseEvaluacionConte
         razonUnknown: "",
     }));
     // Unas salvaciones base mínimas (el diabolista, Voluntad +5; tanda 8b): las de sus clases con el bonificador épico.
-    evaluarFamilia(motivos, "salvacion_minimo", flags?.salvacion_minimo, toArray(prer?.salvacion_minimo), (entry) => {
-        const pedidas = (["Fortaleza", "Reflejos", "Voluntad"] as const).map((clave) => toInt(entry?.[clave]));
-        const tiene = ctx.salvacionesBase;
-        return {
-            grupoOpcional: parseOpcional(entry),
-            evaluable: !!tiene,
-            cumple: !!tiene && (["Fortaleza", "Reflejos", "Voluntad"] as const).every((clave, i) => toInt(tiene[clave]) >= pedidas[i]),
-            razonUnknown: "No se conocen sus salvaciones base",
-        };
-    });
+    evaluarFamilia(motivos, "salvacion_minimo", flags?.salvacion_minimo, toArray(prer?.salvacion_minimo), (entry) => ({
+        grupoOpcional: parseOpcional(entry),
+        ...compararSalvacionMinima(entry, ctx.salvacionesBase),
+    }));
     const incarnum = ctx.incarnum ?? incarnumParaPrerrequisitos(null);
     CLAVES_PRERREQUISITOS_INCARNUM.forEach((clave) => evaluarFamilia(
         motivos,
