@@ -9750,16 +9750,28 @@ describe('NuevoPersonajeService (reglas de la auditoría de la matriz, 2026-10-2
         const svc = new NuevoPersonajeService();
         const ocultarse = doteBase({ Id: 91, Nombre: 'Ocultarse', Repetible: 1, Repetible_maximo: 5 } as any);
         conDotePendiente(svc, [ocultarse]);
+        // Como una ficha de verdad, cada una en las dos listas (`Dotes` y `DotesContextuales`).
         const con = (veces: number) => {
             svc.PersonajeCreacion.DotesContextuales = Array.from({ length: veces }, () => ({
                 Dote: ocultarse,
                 Contexto: { Entidad: 'personaje', Id_personaje: 0, Id_extra: 0, Extra: '' } as any,
             }));
+            svc.PersonajeCreacion.Dotes = Array.from({ length: veces }, () => ({
+                Nombre: 'Ocultarse', Descripcion: '', Beneficio: '', Pagina: 65, Extra: '', Origen: '',
+            }) as any);
         };
+        con(3);
+        expect(svc.aplicarDotePendiente(1, { idDote: 91, idExtra: 0, extra: '' })).toBeTrue();
+        conDotePendiente(svc, [ocultarse]);
         con(4);
         expect(svc.aplicarDotePendiente(1, { idDote: 91, idExtra: 0, extra: '' })).toBeTrue();
         conDotePendiente(svc, [ocultarse]);
         con(5);
+        expect(svc.aplicarDotePendiente(1, { idDote: 91, idExtra: 0, extra: '' })).toBeFalse();
+        // Solo en `Dotes` (fichas de antes, sin contextuales), también cuentan.
+        conDotePendiente(svc, [ocultarse]);
+        con(5);
+        svc.PersonajeCreacion.DotesContextuales = [];
         expect(svc.aplicarDotePendiente(1, { idDote: 91, idExtra: 0, extra: '' })).toBeFalse();
     });
 

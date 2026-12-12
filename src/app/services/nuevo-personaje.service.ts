@@ -5227,9 +5227,12 @@ export class NuevoPersonajeService {
         if (!yaExiste)
             return true;
 
-        // Su tope de veces (Ocultarse, cinco; tanda 8d): con él ya alcanzado, no se ofrece más.
+        // Su tope de veces (Ocultarse, cinco; tanda 8d): con él ya alcanzado, no se ofrece más. Cada dote está en las dos
+        // listas (`agregarDoteAlPersonaje`; la ficha guardada saca `Dotes` de las contextuales), así que cuentan las
+        // contextuales y, de `Dotes`, solo las que no tienen contextual (como `legacySinContexto`).
         const maximo = toNumber(dote?.Repetible_maximo);
-        if (maximo >= 2 && contextuales.length + legacy.length >= maximo)
+        const veces = contextuales.length > 0 ? contextuales.length : legacy.length;
+        if (maximo >= 2 && veces >= maximo)
             return false;
 
         if (repetibleDistintoExtra) {
