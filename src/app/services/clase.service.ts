@@ -216,11 +216,6 @@ function normalizeConjuroDelListado(item: any): ClaseConjuroRef {
     };
 }
 
-/** Una referencia de lo de la tanda 8e (`Segun_ex_clase`, `Intercambio_ex_clase`): sin dato, `{ Id: 0, Nombre: '' }`. */
-function referenciaExClase(raw: any): { Id: number; Nombre: string; } {
-    return { Id: toNumber(raw?.Id), Nombre: toText(raw?.Nombre) };
-}
-
 /** Un `{ Id, Nombre }` que puede no estar (`null`): sin id, `null`. */
 /** La clase de la condición de una compatible con una restringida (`{ Id, Nombre }`), o `null`. */
 function condicionDeCompatible(raw: any): { Id: number; Nombre: string; } | null {
@@ -558,16 +553,17 @@ export function normalizeClase(raw: any): Clase {
             Caida_sin_vuelta: toBoolean(raw?.Ex?.Caida_sin_vuelta),
             Especiales_caida: toArray(raw?.Ex?.Especiales_caida).map((item: any) => ({ Id: toNumber(item?.Id), Nombre: toText(item?.Nombre) })),
         },
-        // Desde la caché `clases` 50 (tanda 8e): lo que da según los niveles de otra clase ex y el cambio de niveles.
+        // Desde la caché `clases` 50 (tanda 8e): lo que da según los niveles de otra clase ex y el cambio de niveles. Cada
+        // referencia, con la lectura común (`idNombre`); sin dato (la fila sin extra), `{ Id: 0, Nombre: '' }`.
         Segun_ex_clase: toArray(raw?.Segun_ex_clase).map((item: any) => ({
-            Clase_ex: referenciaExClase(item?.Clase_ex),
+            Clase_ex: idNombre(item?.Clase_ex, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
             Nivel_ex: toNumber(item?.Nivel_ex),
             Nivel: toNumber(item?.Nivel, 1),
-            Especial: { ...referenciaExClase(item?.Especial), Cumple_como: idNombre(item?.Especial?.Cumple_como) },
-            Extra: referenciaExClase(item?.Extra),
+            Especial: { ...(idNombre(item?.Especial, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' }), Cumple_como: idNombre(item?.Especial?.Cumple_como) },
+            Extra: idNombre(item?.Extra, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
         })),
         Intercambio_ex_clase: toArray(raw?.Intercambio_ex_clase).map((item: any) => ({
-            Clase_ex: referenciaExClase(item?.Clase_ex),
+            Clase_ex: idNombre(item?.Clase_ex, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
             Nivel_ex: toNumber(item?.Nivel_ex),
         })),
         Grupo_edad_inicial: toNumber(raw?.Grupo_edad_inicial),

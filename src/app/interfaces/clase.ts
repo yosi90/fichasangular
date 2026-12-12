@@ -2,6 +2,7 @@ import { PrerrequisitoAptitudEspecial, PrerrequisitoItem } from "./prerrequisito
 import { Alineamiento } from "./alineamiento";
 import { Comodin } from "./comodin";
 import { Dote } from "./dote";
+import { Id_nombre } from "./genericas";
 import { ManualReferencia } from "./manual";
 import { ClaseCapacidadExtra, ClaseHabilidadPorAlineamiento, ClaseMoldeado, ClaseMoldeadoChakra, SustitucionMoldeado } from "./incarnum";
 
@@ -532,29 +533,23 @@ export interface ClaseEx {
     Especiales_caida?: { Id: number; Nombre: string; }[];
 }
 
-/** Una referencia `{ Id, Nombre }` de lo de la tanda 8e (sin extra, `{ Id: 0, Nombre: '' }`). */
-export interface ClaseReferenciaExClase {
-    Id: number;
-    Nombre: string;
-}
-
 /**
  * Lo que da la clase según los niveles de otra clase que es ex (`Segun_ex_clase`; caché `clases` 50, tanda 8e): el paladín
  * caído que se hace guardia negro (*Guía del DM*, pág. 190). Cuenta si la otra es ex, con `Nivel_ex` niveles en ella y
- * `Nivel` en esta.
+ * `Nivel` en esta. Sin extra, `Extra` es `{ Id: 0, Nombre: '' }`.
  */
 export interface ClaseSegunExClase {
-    Clase_ex: ClaseReferenciaExClase;
+    Clase_ex: Id_nombre;
     Nivel_ex: number;
     Nivel: number;
     /** Con la aptitud cuyos prerrequisitos cumple, sin sumarse (`Cumple_como`; H3 de la revisión del máster de la 8e). */
-    Especial: ClaseReferenciaExClase & { Cumple_como?: ClaseReferenciaExClase | null; };
-    Extra: ClaseReferenciaExClase;
+    Especial: Id_nombre & { Cumple_como?: Id_nombre | null; };
+    Extra: Id_nombre;
 }
 
 /** Los niveles de una clase ex que se cambian por niveles de esta desde `Nivel_ex` (`Intercambio_ex_clase`; tanda 8e). */
 export interface ClaseIntercambioExClase {
-    Clase_ex: ClaseReferenciaExClase;
+    Clase_ex: Id_nombre;
     Nivel_ex: number;
 }
 
