@@ -889,8 +889,9 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
 
     /**
      * Las aptitudes que puede recuperar una fila «Recupera» (C6 de la revisión del máster de la tanda 8f): solo las que pierde
-     * su ex clase al serlo (`Ex.Especiales`), como comprueba la API (`400 recupera_especial_ajeno`). Sin ex clase elegida o
-     * sin sus datos en el catálogo cargado, ninguna (y la que ya tenía, por su nombre).
+     * su ex clase al serlo (`Ex.Especiales`), como comprueba la API (`400 dato_no_valido`, `field`
+     * `Recupera_ex_clase.Especial.Id`). Sin ex clase elegida o sin sus datos en el catálogo cargado, ninguna (y la que ya
+     * tenía, por su nombre).
      */
     opcionesQueRecupera(fila: FilaExClase): OpcionCatalogo[] {
         const guardada = this.opcionesQueRecuperaPorFila.get(fila.uid);
