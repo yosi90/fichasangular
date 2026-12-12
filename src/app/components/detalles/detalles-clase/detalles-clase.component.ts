@@ -161,7 +161,8 @@ export class DetallesClaseComponent {
     listaDoteEpica: { dotes: { Id: number; Nombre: string; }[]; tipos: string[]; } | null = null;
     /**
      * Lo que da según los niveles de otra clase ex (`Segun_ex_clase`: el paladín caído del guardia negro; tanda 8e), por clase
-     * ex: cada fila, «Con 5 niveles: Ataque furtivo 1d6», y el cambio de niveles (`Intercambio_ex_clase`).
+     * ex: cada fila, «Con 5 niveles: Ataque furtivo 1d6», lo que recupera de lo que perdió (`Recupera_ex_clase`: «Con 1 nivel,
+     * recupera: Castigo kiai»; tanda 8f) y el cambio de niveles (`Intercambio_ex_clase`).
      */
     gruposSegunExClase: { titulo: string; filas: { texto: string; idEspecial: number; nombre: string; }[]; intercambio: string | null; }[] = [];
     /** Dos filas de cabecera si la tabla lleva conjuros diarios o conocidos por nivel de conjuro. */
@@ -599,10 +600,17 @@ export class DetallesClaseComponent {
         this.filasTabla = esClaseSoloEpica(this.claseData) ? [] : this.filasNivel.map((nivel) => this.construirFilaProgresion(nivel));
     }
 
-    /** Lo que da según los niveles de otra clase ex y su cambio de niveles (tanda 8e), por clase ex. */
+    /** Lo que da según los niveles de otra clase ex, lo que recupera de ella y su cambio de niveles (tandas 8e y 8f), por clase ex. */
     private recalcularSegunExClase(): void {
         const clase = this.claseData;
         const porClase = new Map<number, { nombre: string; filas: Clase['Segun_ex_clase']; }>();
+        const recupera = new Map<number, NonNullable<Clase['Recupera_ex_clase']>>();
+        (clase?.Recupera_ex_clase ?? []).forEach((fila) => {
+            const id = Number(fila?.Clase_ex?.Id) || 0;
+            recupera.set(id, [...(recupera.get(id) ?? []), fila]);
+            if (!porClase.has(id))
+                porClase.set(id, { nombre: `${fila?.Clase_ex?.Nombre ?? ''}`.trim(), filas: [] });
+        });
         (clase?.Segun_ex_clase ?? []).forEach((fila) => {
             const id = Number(fila?.Clase_ex?.Id) || 0;
             const grupo = porClase.get(id) ?? { nombre: `${fila?.Clase_ex?.Nombre ?? ''}`.trim(), filas: [] };
@@ -617,21 +625,30 @@ export class DetallesClaseComponent {
         this.gruposSegunExClase = [...porClase.entries()].map(([id, grupo]) => {
             const ex = grupo.nombre.toLowerCase();
             const intercambio = (clase?.Intercambio_ex_clase ?? []).find((item) => (Number(item?.Clase_ex?.Id) || 0) === id);
+            const conNiveles = (nivelEx: number, nivel: number) =>
+                `Con ${nivelEx} ${nivelEx === 1 ? 'nivel' : 'niveles'}${nivel > 1 ? ` (desde su ${ordinalDelanteDeNivel(nivel)} nivel)` : ''}`;
+            const da = [...(grupo.filas ?? [])].map((fila) => {
+                const extra = `${fila.Extra?.Nombre ?? ''}`.trim();
+                return {
+                    nivelEx: fila.Nivel_ex,
+                    texto: `${conNiveles(fila.Nivel_ex, fila.Nivel)}:`,
+                    idEspecial: Number(fila.Especial?.Id) || 0,
+                    nombre: `${fila.Especial?.Nombre ?? ''}`.trim() + (this.tieneTextoVisible(extra) ? ` ${extra}` : ''),
+                };
+            });
+            const recuperadas = (recupera.get(id) ?? []).map((fila) => ({
+                nivelEx: fila.Nivel_ex,
+                texto: `${conNiveles(fila.Nivel_ex, fila.Nivel)}, recupera:`,
+                idEspecial: Number(fila.Especial?.Id) || 0,
+                nombre: `${fila.Especial?.Nombre ?? ''}`.trim(),
+            }));
             return {
                 titulo: `Según sus niveles de ex ${ex}`,
-                filas: [...(grupo.filas ?? [])]
-                    .sort((a, b) => a.Nivel_ex - b.Nivel_ex || a.Especial.Nombre.localeCompare(b.Especial.Nombre, 'es'))
-                    .map((fila) => {
-                        const extra = `${fila.Extra?.Nombre ?? ''}`.trim();
-                        const desde = fila.Nivel > 1 ? ` (desde su ${ordinalDelanteDeNivel(fila.Nivel)} nivel)` : '';
-                        return {
-                            texto: `Con ${fila.Nivel_ex} ${fila.Nivel_ex === 1 ? 'nivel' : 'niveles'}${desde}:`,
-                            idEspecial: Number(fila.Especial?.Id) || 0,
-                            nombre: `${fila.Especial?.Nombre ?? ''}`.trim() + (this.tieneTextoVisible(extra) ? ` ${extra}` : ''),
-                        };
-                    }),
+                filas: [...da, ...recuperadas]
+                    .sort((a, b) => a.nivelEx - b.nivelEx || a.nombre.localeCompare(b.nombre, 'es'))
+                    .map(({ texto, idEspecial, nombre }) => ({ texto, idEspecial, nombre })),
                 intercambio: intercambio
-                    ? `Con ${intercambio.Nivel_ex} niveles o más, cambia niveles de ${ex} por niveles de esta clase, uno por uno (lo hace el máster).`
+                    ? `Con ${intercambio.Nivel_ex} niveles o más, cambia niveles de ${ex} por niveles de esta clase, uno por uno, en una sesión.`
                     : null,
             };
         });

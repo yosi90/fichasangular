@@ -730,6 +730,48 @@ describe('NuevaClaseComponent (la ex clase: lo que pierde al dejar de cumplir su
     });
 });
 
+describe('NuevaClaseComponent (según sus niveles en una ex clase; tanda 8f)', () => {
+    function guardiaCargado(): NuevaClaseComponent {
+        const editor = crearEditor();
+        (editor as any).hidratarDesdeClase(normalizeClase({
+            Id: 34, Nombre: 'Guardia negro de prueba', Nivel_max_claseo: 10,
+            Manual: { Id: 1, Nombre: 'Manual', Pagina: 188 },
+            Ataque_base: { Id: 1 }, Salvaciones: { Fortaleza: { Id: 1 }, Reflejos: { Id: 2 }, Voluntad: { Id: 2 } },
+            Segun_ex_clase: [{ Clase_ex: { Id: 11, Nombre: 'Paladín' }, Nivel_ex: 1, Nivel: 5, Especial: { Id: 78, Nombre: 'Ataque furtivo' }, Extra: { Id: 1, Nombre: '1d6' } }],
+            Recupera_ex_clase: [{ Clase_ex: { Id: 299, Nombre: 'Samurái' }, Nivel_ex: 6, Nivel: 1, Especial: { Id: 90, Nombre: 'Mirada insostenible' } }],
+            Intercambio_ex_clase: [{ Clase_ex: { Id: 11, Nombre: 'Paladín' }, Nivel_ex: 11 }],
+        }));
+        return editor;
+    }
+
+    it('al editar, guardar sin tocar nada manda las tres listas como llegaron, aunque no hayan llegado los catálogos', () => {
+        const editor = guardiaCargado();
+        expect(editor.filasExClase.map((fila) => fila.tipo)).toEqual(['da', 'recupera', 'cambia']);
+        const cuerpo = (editor as any).construirPayload();
+        expect(cuerpo.Segun_ex_clase).toEqual([{ Clase_ex: { Id: 11, Nombre: 'Paladín' }, Nivel_ex: 1, Nivel: 5, Especial: { Id: 78, Nombre: 'Ataque furtivo' }, Extra: { Id: 1, Nombre: '1d6' } }]);
+        expect(cuerpo.Recupera_ex_clase).toEqual([{ Clase_ex: { Id: 299, Nombre: 'Samurái' }, Nivel_ex: 6, Nivel: 1, Especial: { Id: 90, Nombre: 'Mirada insostenible' } }]);
+        expect(cuerpo.Intercambio_ex_clase).toEqual([{ Clase_ex: { Id: 11, Nombre: 'Paladín' }, Nivel_ex: 11 }]);
+    });
+
+    it('se añaden, se cambian (los niveles de 1 a 40) y se quitan; una fila sin clase o sin aptitud no se manda', () => {
+        const editor = guardiaCargado();
+        editor.anadirFilaExClase('recupera');
+        expect((editor as any).construirPayload().Recupera_ex_clase.length).toBe(1);
+        const nueva = editor.filasExClase[editor.filasExClase.length - 1];
+        editor.cambiarFilaExClase(nueva, 'idClaseEx', 299);
+        editor.cambiarFilaExClase(editor.filasExClase[editor.filasExClase.length - 1], 'idEspecial', 91);
+        editor.cambiarFilaExClase(editor.filasExClase[editor.filasExClase.length - 1], 'nivelEx', 99);
+        const recupera = (editor as any).construirPayload().Recupera_ex_clase;
+        expect(recupera.length).toBe(2);
+        expect(recupera[1]).toEqual(jasmine.objectContaining({ Nivel_ex: 40, Especial: jasmine.objectContaining({ Id: 91 }) }));
+        editor.anadirFilaExClase('cambia');
+        expect(editor.filasExClase[editor.filasExClase.length - 1].nivelEx).toBe(11);
+        editor.quitarFilaExClase(editor.filasExClase[0].uid);
+        expect((editor as any).construirPayload().Segun_ex_clase).toEqual([]);
+        expect((editor as any).construirPayload().Intercambio_ex_clase.length).toBe(1);
+    });
+});
+
 describe('NuevaClaseComponent (las clases que no cierran una restringida y el mismo alineamiento que su deidad)', () => {
     function cargada(extra: Record<string, any>): NuevaClaseComponent {
         const editor = crearEditor();

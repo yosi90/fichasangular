@@ -14,6 +14,8 @@ import {
     RestablecerNivelDto,
     RespuestaRestablecimiento,
     PerderNivelDto,
+    IntercambiarNivelesDto,
+    RespuestaIntercambio,
     CambiarSesionDto,
     CompraSesionDto,
     CorreccionFichaDto,
@@ -67,7 +69,7 @@ export const CODIGO_SESION_DESACTUALIZADA = 'sesion_desactualizada';
 const TIPOS_EVENTO: ReadonlySet<string> = new Set<TipoEventoSesion>([
     'alta', 'experiencia', 'experiencia_gastada', 'dinero', 'objeto_obtenido', 'objeto_perdido', 'venta', 'compra',
     'conjuro_copiado', 'subida_nivel', 'modificacion', 'correccion_master', 'plantilla_adquirida', 'raza_mutada_adquirida',
-    'conversion_muerto_viviente', 'nivel_perdido', 'vuelta_a_la_vida',
+    'conversion_muerto_viviente', 'nivel_perdido', 'niveles_intercambiados', 'vuelta_a_la_vida',
     'nivel_restablecido', 'cambio_alineamiento', 'caida', 'expiacion', 'truco_ensenado', 'mascota_perdida', 'mascota_obtenida',
     'mascota_revivida', 'cumpleanos', 'nivel_dragon', 'dgs_raciales_anadidos', 'nota',
 ]);
@@ -432,6 +434,27 @@ export class SesionesService {
                 pxAntes: toInt(p.pxAntes),
                 pxDespues: toInt(p.pxDespues),
                 constitucion: p.constitucion ? { antes: toInt(p.constitucion.antes), despues: toInt(p.constitucion.despues) } : null,
+            },
+        };
+    }
+
+    /** Cambiar niveles de una ex clase por niveles de otra (tanda 8f): queda en la sesión de juego abierta. */
+    async intercambiarNiveles(idPersonaje: number, cuerpo: IntercambiarNivelesDto): Promise<RespuestaIntercambio> {
+        const id = toInt(idPersonaje);
+        if (id <= 0)
+            throw new Error('Id de personaje no válido');
+        const respuesta = await this.pedir<any>('POST', `${environment.apiUrl}personajes/${id}/niveles/intercambio`, cuerpo, 'No se ha podido cambiar los niveles.');
+        const r = respuesta?.intercambio ?? {};
+        return {
+            ...this.conAviso(leerRespuestaSesion(respuesta)),
+            intercambio: {
+                idEvento: toInt(r.idEvento),
+                numeroSesion: toInt(r.numeroSesion),
+                clase: r.clase ? idNombreFicha(r.clase) : null,
+                claseEx: r.claseEx ? idNombreFicha(r.claseEx) : null,
+                niveles: toInt(r.niveles),
+                nivelDespues: toInt(r.nivelDespues),
+                nivelExDespues: toInt(r.nivelExDespues),
             },
         };
     }

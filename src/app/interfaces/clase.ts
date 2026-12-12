@@ -553,6 +553,18 @@ export interface ClaseIntercambioExClase {
     Nivel_ex: number;
 }
 
+/**
+ * Lo que devuelve de lo que perdió otra clase ex, según sus niveles en ella (`Recupera_ex_clase`; caché `clases` 51, tanda
+ * 8f): el ronin que fue samurái (*El combatiente completo*, págs. 86-87). Cuenta con `Nivel` niveles o más de esta clase,
+ * si no es ex; la aptitud vuelve con los usos de la tabla de la ex clase (`ex.especiales` de la ficha ya no la trae).
+ */
+export interface ClaseRecuperaExClase {
+    Clase_ex: Id_nombre;
+    Nivel_ex: number;
+    Nivel: number;
+    Especial: Id_nombre;
+}
+
 export interface Clase {
     Id: number;
     Nombre: string;
@@ -642,6 +654,8 @@ export interface Clase {
     Segun_ex_clase?: ClaseSegunExClase[];
     /** Los niveles de una clase ex que se cambian por los suyos (el guardia negro, desde 11 de paladín; tanda 8e). */
     Intercambio_ex_clase?: ClaseIntercambioExClase[];
+    /** Lo que devuelve de lo que perdió otra clase ex (el ronin que fue samurái; caché `clases` 51, tanda 8f). */
+    Recupera_ex_clase?: ClaseRecuperaExClase[];
     Oficial: boolean;
     Competencias: ClaseCompetencias;
     Habilidades: ClaseHabilidades;

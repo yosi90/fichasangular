@@ -181,6 +181,25 @@ describe('DetallesClaseComponent', () => {
         expect(texto).toContain('7');
     });
 
+    it('tanda 8f: lo que recupera de una ex clase va con lo que da según ella, y el cambio de niveles se hace en una sesión', () => {
+        component.clase = crearClaseMock({
+            Recupera_ex_clase: [
+                { Clase_ex: { Id: 299, Nombre: 'Samurái' }, Nivel_ex: 6, Nivel: 1, Especial: { Id: 91, Nombre: 'Mirada insostenible' } },
+                { Clase_ex: { Id: 299, Nombre: 'Samurái' }, Nivel_ex: 1, Nivel: 1, Especial: { Id: 90, Nombre: 'Castigo kiai' } },
+            ],
+            Intercambio_ex_clase: [{ Clase_ex: { Id: 299, Nombre: 'Samurái' }, Nivel_ex: 11 }],
+        } as any);
+        fixture.detectChanges();
+        expect(component.gruposSegunExClase).toEqual([{
+            titulo: 'Según sus niveles de ex samurái',
+            filas: [
+                { texto: 'Con 1 nivel, recupera:', idEspecial: 90, nombre: 'Castigo kiai' },
+                { texto: 'Con 6 niveles, recupera:', idEspecial: 91, nombre: 'Mirada insostenible' },
+            ],
+            intercambio: 'Con 11 niveles o más, cambia niveles de samurái por niveles de esta clase, uno por uno, en una sesión.',
+        }]);
+    });
+
     it('muestra la reserva de esencia propia de cada nivel solo si la clase la da', () => {
         const nivel = (n: number, esencia: number) => ({
             Nivel: n, Ataque_base: '+0', Salvaciones: { Fortaleza: '+0', Reflejos: '+0', Voluntad: '+0' },

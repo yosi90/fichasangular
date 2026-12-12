@@ -203,6 +203,24 @@ interface ClaseNivelRequisitoRow {
     busqueda: string;
 }
 
+/**
+ * Una fila de «Según sus niveles en una ex clase» (tandas 8e y 8f): lo que da (`Segun_ex_clase`: el paladín caído del
+ * guardia negro), lo que recupera de lo que perdió (`Recupera_ex_clase`: el ronin que fue samurái) o desde cuántos niveles
+ * cambia los de la ex clase por los suyos (`Intercambio_ex_clase`). `nivel`, el de esta clase desde el que cuenta; sin
+ * aptitud ni extra en el cambio.
+ */
+export interface FilaExClase {
+    uid: string;
+    tipo: 'da' | 'recupera' | 'cambia';
+    idClaseEx: number;
+    nivelEx: number;
+    nivel: number;
+    idEspecial: number;
+    idExtra: number;
+    /** Los nombres con que llegó al editar (por id): se mandan si el catálogo aún no ha llegado. */
+    nombres?: Record<number, string>;
+}
+
 interface ClaseNivelEditor {
     nivel: number;
     reserva_psionica: number;
@@ -310,6 +328,12 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
      * formulario aún no la edita). Sin la restricción no se manda ninguna.
      */
     compatiblesMulticlase: { Id: number; Nombre: string; Condicion?: { Id: number; Nombre: string; } | null; }[] = [];
+    /** «Según sus niveles en una ex clase» (`Segun_ex_clase`, `Recupera_ex_clase` e `Intercambio_ex_clase`; tandas 8e y 8f). */
+    filasExClase: FilaExClase[] = [];
+    readonly camposExClase = ['Segun_ex_clase', 'Recupera_ex_clase', 'Intercambio_ex_clase'];
+    /** Las aptitudes y los extras del catálogo para esas filas, en opciones del buscador (se calculan al cargarlos). */
+    opcionesEspeciales: OpcionCatalogo[] = [];
+    opcionesExtras: OpcionCatalogo[] = [];
     /** Las familias de lanzadores que no la cierran (`Clases_multiclase_lanzadoras`), con su condición opcional. */
     lanzadorasMulticlase: NonNullable<Clase['Clases_multiclase_lanzadoras']> = [];
     conjurosPorEspecialRows: ClaseConjuroPorEspecialRow[] = [];
@@ -806,6 +830,36 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         const condicion = this.condicionDelCatalogo(id);
         this.compatiblesMulticlase = this.compatiblesMulticlase
             .map((item) => item.Id === compatible.Id ? { ...item, Condicion: condicion } : item);
+    }
+
+    anadirFilaExClase(tipo: FilaExClase['tipo']): void {
+        this.filasExClase = [...this.filasExClase, {
+            uid: this.uid(), tipo, idClaseEx: 0, nivelEx: tipo === 'cambia' ? 11 : 1, nivel: 1, idEspecial: 0, idExtra: 0,
+        }];
+    }
+
+    quitarFilaExClase(uid: string): void {
+        this.filasExClase = this.filasExClase.filter((fila) => fila.uid !== uid);
+    }
+
+    /** Cambia un dato de una fila de «Según sus niveles en una ex clase» (los niveles, de 1 a 40). */
+    cambiarFilaExClase(fila: FilaExClase, campo: 'idClaseEx' | 'nivelEx' | 'nivel' | 'idEspecial' | 'idExtra', valor: unknown): void {
+        const numero = this.entero(valor);
+        const limpio = campo === 'nivelEx' || campo === 'nivel' ? Math.min(40, Math.max(1, numero)) : Math.max(0, numero);
+        this.filasExClase = this.filasExClase.map((item) => item.uid === fila.uid ? { ...item, [campo]: limpio } : item);
+    }
+
+    /**
+     * Si la aptitud de una fila admite un extra (el ataque furtivo «1d6»). Si la aptitud aún no está en el catálogo cargado,
+     * el extra con que llegó se conserva.
+     */
+    filaExClaseConExtra(fila: FilaExClase): boolean {
+        const especial = this.especiales.find((item) => item.Id === fila.idEspecial);
+        return fila.tipo === 'da' && (especial ? !!especial.Extra : fila.idExtra > 0);
+    }
+
+    trackFilaExClase(_: number, fila: FilaExClase): string {
+        return fila.uid;
     }
 
     anadirFamilia(): void {
@@ -1316,6 +1370,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             Alineamiento_deidad_igual: raw.alineamiento_deidad === true && raw.alineamiento_deidad_igual === true,
             Clases_multiclase_compatibles: raw.multiclase_restringida === true ? this.compatiblesMulticlase.map((item) => ({ ...item })) : [],
             Clases_multiclase_lanzadoras: raw.multiclase_restringida === true ? this.lanzadorasMulticlase.map((item) => ({ ...item })) : [],
+            ...this.construirFilasExClase(),
             Grupo_edad_inicial: Number(raw.grupo_edad_inicial) || 0,
             Clase_pnj: raw.clase_pnj === true,
             Solo_pnj: raw.solo_pnj === true,
@@ -1398,6 +1453,47 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                 Especial: { Id: this.entero(row.id_especial), Nombre: this.texto(row.especialBusqueda) },
                 Extra: this.entero(row.id_extra) > 0 ? { Id: this.entero(row.id_extra), Nombre: this.texto(row.extraBusqueda) } : null,
             }));
+    }
+
+    /** `Segun_ex_clase`, `Recupera_ex_clase` e `Intercambio_ex_clase` de las filas completas (con clase ex y, si la lleva, aptitud). */
+    private construirFilasExClase(): Pick<ClaseMutationRequest, 'Segun_ex_clase' | 'Recupera_ex_clase' | 'Intercambio_ex_clase'> {
+        const completas = this.filasExClase.filter((fila) => fila.idClaseEx > 0 && (fila.tipo === 'cambia' || fila.idEspecial > 0));
+        const nombre = (lista: readonly OpcionCatalogo[], fila: FilaExClase, id: number) => lista.find((item) => item.id === id)?.nombre
+            ?? fila.nombres?.[id] ?? '';
+        const claseEx = (fila: FilaExClase) => ({
+            Id: fila.idClaseEx, Nombre: this.clasesCatalogo.find((item) => item.Id === fila.idClaseEx)?.Nombre ?? fila.nombres?.[fila.idClaseEx] ?? '',
+        });
+        return {
+            Segun_ex_clase: completas.filter((fila) => fila.tipo === 'da').map((fila) => {
+                const idExtra = this.filaExClaseConExtra(fila) ? fila.idExtra : 0;
+                return {
+                    Clase_ex: claseEx(fila), Nivel_ex: fila.nivelEx, Nivel: fila.nivel,
+                    Especial: { Id: fila.idEspecial, Nombre: nombre(this.opcionesEspeciales, fila, fila.idEspecial) },
+                    Extra: { Id: idExtra, Nombre: idExtra > 0 ? nombre(this.opcionesExtras, fila, idExtra) : '' },
+                };
+            }),
+            Recupera_ex_clase: completas.filter((fila) => fila.tipo === 'recupera').map((fila) => ({
+                Clase_ex: claseEx(fila), Nivel_ex: fila.nivelEx, Nivel: fila.nivel,
+                Especial: { Id: fila.idEspecial, Nombre: nombre(this.opcionesEspeciales, fila, fila.idEspecial) },
+            })),
+            Intercambio_ex_clase: completas.filter((fila) => fila.tipo === 'cambia').map((fila) => ({ Clase_ex: claseEx(fila), Nivel_ex: fila.nivelEx })),
+        };
+    }
+
+    /** Las filas de «Según sus niveles en una ex clase» de una clase guardada. */
+    private hidratarFilasExClase(clase: Clase): FilaExClase[] {
+        type Ref = { Id: number; Nombre?: string; };
+        const fila = (tipo: FilaExClase['tipo'], item: { Clase_ex?: Ref; Nivel_ex?: number; Nivel?: number; Especial?: Ref; Extra?: Ref; }): FilaExClase => ({
+            uid: this.uid(), tipo, idClaseEx: this.entero(item.Clase_ex?.Id), nivelEx: this.entero(item.Nivel_ex, 1),
+            nivel: this.entero(item.Nivel, 1), idEspecial: this.entero(item.Especial?.Id), idExtra: this.entero(item.Extra?.Id),
+            nombres: Object.fromEntries([item.Clase_ex, item.Especial, item.Extra].filter((ref): ref is Ref => this.entero(ref?.Id) > 0)
+                .map((ref) => [this.entero(ref.Id), this.texto(ref.Nombre)])),
+        });
+        return [
+            ...(clase.Segun_ex_clase ?? []).map((item) => fila('da', item)),
+            ...(clase.Recupera_ex_clase ?? []).map((item) => fila('recupera', item)),
+            ...(clase.Intercambio_ex_clase ?? []).map((item) => fila('cambia', item)),
+        ].filter((item) => item.idClaseEx > 0);
     }
 
     private construirNivelesConRequisito(): ClaseNivelConjuroRequisito[] {
@@ -1834,11 +1930,13 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         this.especialSvc.getEspeciales().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.especiales = this.ordenar(items ?? []);
             this.catalogosPrerrequisito['especiales'] = this.toCatalog(items, 'Id', 'Nombre');
+            this.opcionesEspeciales = opcionesDeCatalogo(this.especiales.filter((item) => this.entero(item.Id) > 0));
         });
         this.especialSvc.especialesMutados$.pipe(takeUntil(this.destroy$)).subscribe((especial) => this.upsertEspecial(especial));
         this.extraSvc.getExtras().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.extras = this.ordenar(items ?? []);
             this.catalogosPrerrequisito['extras'] = this.toCatalog(items, 'Id', 'Nombre');
+            this.opcionesExtras = opcionesDeCatalogo(this.extras.filter((item) => this.entero(item.Id) > 0));
         });
         this.escuelaSvc.getEscuelas().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.escuelas = (items ?? []).filter((escuela) => escuela.Id > 0).sort(porNombre);
@@ -1961,6 +2059,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             .map((item) => ({ Id: this.entero(item.Id), Nombre: this.texto(item.Nombre), Condicion: item.Condicion ?? null }))
             .filter((item) => item.Id > 0);
         this.lanzadorasMulticlase = (clase.Clases_multiclase_lanzadoras ?? []).map((item) => ({ ...item }));
+        this.filasExClase = this.hidratarFilasExClase(clase);
         this.conjurosPorEspecialRows = this.hidratarConjurosPorEspecial(clase);
         this.nivelesRequisitoRows = this.hidratarNivelesRequisito(clase);
         const prerrequisitos = prerrequisitosDeClase(clase, this.tiposPrerrequisitoClase, () => this.uid());
@@ -2093,6 +2192,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         this.exEspecialesCaida = new Set();
         this.compatiblesMulticlase = [];
         this.lanzadorasMulticlase = [];
+        this.filasExClase = [];
         this.conjurosPorEspecialRows = [];
         this.nivelesRequisitoRows = [];
         this.habilidadesAlineamientoRows = [];

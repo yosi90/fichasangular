@@ -99,6 +99,11 @@ export const CAMPOS_CLASE: Readonly<Record<string, CampoDeClase>> = {
     'Ex.Caida_sin_vuelta': { etiqueta: 'Su caída no tiene vuelta', paso: 5, control: 'ex_caida_sin_vuelta' },
     'Ex.Especiales_caida': { etiqueta: 'Aptitudes que pierde al caer por su conducta', paso: 5 },
     Ex: { etiqueta: 'Si deja de cumplir su alineamiento', paso: 5 },
+    // Según sus niveles en una ex clase (tandas 8e y 8f): `400 dato_no_valido` (ella misma, un nivel fuera de 1-40) y el
+    // `404` de una clase o una aptitud que no existe.
+    Segun_ex_clase: { etiqueta: 'Lo que da según sus niveles en una ex clase', paso: 5 },
+    Recupera_ex_clase: { etiqueta: 'Lo que recupera de una ex clase', paso: 5 },
+    Intercambio_ex_clase: { etiqueta: 'Niveles de una ex clase que cambia por los suyos', paso: 5 },
     Prerrequisitos: { etiqueta: 'Prerrequisitos', paso: 6 },
 };
 

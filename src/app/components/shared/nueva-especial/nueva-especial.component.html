@@ -158,6 +158,17 @@
                         <input matInput type="number" min="0" max="20" formControlName="grado_adicional">
                         <mat-error>Entre 0 y 20.</mat-error>
                     </mat-form-field>
+                    <div class="cumple-como">
+                        <app-catalogo-buscador etiqueta="Cumple los prerrequisitos de" placeholder="Ningún especial"
+                            [opciones]="opcionesCumpleComo" [valor]="form.controls.cumple_como.value || null"
+                            matTooltip="Cuenta como esa aptitud en los prerrequisitos, sin sumarse con ella"
+                            (elegir)="elegirCumpleComo($event)">
+                        </app-catalogo-buscador>
+                        <button mat-icon-button type="button" *ngIf="form.controls.cumple_como.value" aria-label="Ninguno"
+                            matTooltip="Ninguno" (click)="elegirCumpleComo(0)">
+                            <mat-icon>close</mat-icon>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="panel-card">

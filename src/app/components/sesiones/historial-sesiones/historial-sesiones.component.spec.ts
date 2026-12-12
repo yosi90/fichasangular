@@ -200,6 +200,23 @@ describe('HistorialSesionesComponent', () => {
         expect(pedidas).toEqual([129]);
     });
 
+    it('«Cambiar niveles» (tanda 8f): solo si una clase del catálogo deja cambiar los de una ex clase suya; abre su pestaña', async () => {
+        await crear('historial_con_abierta');
+        expect(boton('Cambiar niveles')).withContext('sin ex clase').toBeUndefined();
+
+        component.clases = [{ Id: 34, Nombre: 'Guardia negro', Nivel_max_claseo: 10, Intercambio_ex_clase: [{ Clase_ex: { Id: 11, Nombre: 'Paladín' }, Nivel_ex: 11 }] } as any];
+        component.pj = { ...component.pj, desgloseClases: [{ Id: 11, Nombre: 'Paladín', Nivel: 10, Ex: { Nombre: 'Ex paladín' } }] } as Personaje;
+        fixture.detectChanges();
+        expect(boton('Cambiar niveles')).withContext('con 10 de paladín').toBeUndefined();
+
+        component.pj = { ...component.pj, desgloseClases: [{ Id: 11, Nombre: 'Paladín', Nivel: 12, Ex: { Nombre: 'Ex paladín' } }] } as Personaje;
+        fixture.detectChanges();
+        const pedidas: number[] = [];
+        puerta.solicitudes$.subscribe((s) => s.modo === 'intercambio' && pedidas.push(s.idPersonaje));
+        boton('Cambiar niveles')!.click();
+        expect(pedidas).toEqual([129]);
+    });
+
     it('una subida hecha de este personaje vuelve a leer el historial', async () => {
         await crear('historial');
         sesiones.historial.calls.reset();

@@ -106,6 +106,10 @@ export const PESTANAS_DE_SESION: Record<ModoPestanaSesion, { titulo: string; cor
         titulo: 'Perder un nivel', corta: 'Perder', icono: 'trending_down',
         cargar: async () => (await import('src/app/components/sesiones/perder-nivel/perder-nivel.component')).PerderNivelComponent,
     },
+    intercambio: {
+        titulo: 'Cambiar niveles', corta: 'Cambiar', icono: 'swap_horiz',
+        cargar: async () => (await import('src/app/components/sesiones/intercambiar-niveles/intercambiar-niveles.component')).IntercambiarNivelesComponent,
+    },
     vuelta: {
         titulo: 'Devolver la vida', corta: 'Vuelta', icono: 'favorite',
         cargar: async () => (await import('src/app/components/sesiones/devolver-la-vida/devolver-la-vida.component')).DevolverLaVidaComponent,

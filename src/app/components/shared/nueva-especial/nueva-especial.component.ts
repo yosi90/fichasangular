@@ -19,6 +19,7 @@ import { UserService } from 'src/app/services/user.service';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { porNombre } from 'src/app/services/utils/orden-texto';
 import { RazaCatalogosService } from 'src/app/services/raza-catalogos.service';
+import { CatalogoBuscadorComponent, OpcionCatalogo, opcionesDeCatalogo } from '../catalogo-buscador/catalogo-buscador.component';
 import { PrerequisiteCatalogContext, PrerequisiteCatalogItem, PrerequisiteRowModel, PrerequisiteType } from '../prerrequisito-editor/prerrequisito-editor.models';
 import { getPrerequisiteTypeOptions } from '../prerrequisito-editor/prerrequisito-editor.registry';
 import { filaNuevaDePrerrequisito, filasDesdePrerrequisitos, prerrequisitosDesdeFilas, tiposConFilas } from 'src/app/services/utils/plantilla-formulario';
@@ -124,7 +125,7 @@ interface EspecialHabilidadRow {
     templateUrl: './nueva-especial.component.html',
     styleUrls: ['./nueva-especial.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, InsercionMarcoComponent, PrerrequisitoEditorHostComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, InsercionMarcoComponent, PrerrequisitoEditorHostComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaEspecialComponent) }],
 })
 export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {
@@ -198,6 +199,20 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     /** Los especiales que se suman entre clases (`Grado.Sumable`): en el total de cuál cuenta este («Furia +1/día» en
      * la furia; tanda 8b). */
     especialesSumables: NombreIdItem[] = [];
+    /** Todos los especiales, para «Cumple los prerrequisitos de» (`Cumple_como`; tanda 8f). */
+    private especialesCatalogo: OpcionCatalogo[] = [];
+
+    /** Los especiales cuyos prerrequisitos puede cumplir este: todos menos él mismo. */
+    get opcionesCumpleComo(): OpcionCatalogo[] {
+        const propio = this.esModoEdicion ? this.edicion.id : 0;
+        return this.especialesCatalogo.filter((item) => item.id !== propio);
+    }
+
+    /** Elige la aptitud cuyos prerrequisitos cumple (0, ninguna). */
+    elegirCumpleComo(id: number): void {
+        this.form.controls.cumple_como.setValue(this.entero(id));
+        this.form.controls.cumple_como.markAsDirty();
+    }
     /** Las categorías de armadura (`Pesos_armadura` de los catálogos del equipo), de la más ligera a la más pesada: con
      * cuál se pierde lo que suma a la CA y a la velocidad. */
     pesosArmadura: EquipoRef[] = [];
@@ -259,6 +274,9 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         grado_id_especial: [0],
         // Los grados de más sobre las filas de la tabla que sustituye (la Forma salvaje menguada, 1; tanda 8d).
         grado_adicional: [0, [Validators.min(0), Validators.max(20)]],
+        // La aptitud cuyos prerrequisitos cumple, sin sumarse (`Cumple_como`; la imposición de manos del paladín caído): 0,
+        // ninguna.
+        cumple_como: [0],
         // Con qué pierde lo que suma a la CA y a la velocidad (API 1.31.0): 0, nunca.
         pierde_armadura: [0],
         pierde_escudo: [false],
@@ -504,6 +522,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                     adicional: raw.grado_sumable === true || this.entero(raw.grado_id_especial) > 0 ? this.entero(raw.grado_adicional) : 0,
                 },
                 rd_se_apila: raw.da_rd === true && raw.rd_se_apila === true,
+                cumple_como: this.entero(raw.cumple_como) > 0 ? this.entero(raw.cumple_como) : null,
                 se_pierde: {
                     id_armadura: this.entero(raw.pierde_armadura),
                     escudo: raw.pierde_escudo === true,
@@ -566,6 +585,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 .filter((item) => item?.Grado?.Sumable === true && this.entero(item?.Id) > 0)
                 .map((item) => ({ Id: this.entero(item.Id), Nombre: this.texto(item.Nombre) }))
                 .sort(porNombre);
+            this.especialesCatalogo = opcionesDeCatalogo((items ?? []).filter((item) => this.entero(item?.Id) > 0));
         });
         this.equipoSvc.getCatalogos().pipe(takeUntil(this.destroy$)).subscribe((catalogos) => {
             this.pesosArmadura = (catalogos?.Pesos_armadura ?? [])
@@ -622,6 +642,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             grado_sumable: especial.Grado?.Sumable === true,
             grado_id_especial: this.entero(especial.Grado?.Id_especial),
             grado_adicional: this.entero(especial.Grado?.Adicional),
+            cumple_como: this.entero(especial.Cumple_como?.Id),
             pierde_armadura: this.entero(especial.Se_pierde?.Armadura?.Id),
             pierde_escudo: especial.Se_pierde?.Escudo === true,
             pierde_carga: this.entero(especial.Se_pierde?.Carga?.Id),
@@ -707,6 +728,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             grado_sumable: false,
             grado_id_especial: 0,
             grado_adicional: 0,
+            cumple_como: 0,
             pierde_armadura: 0,
             pierde_escudo: false,
             pierde_carga: 0,

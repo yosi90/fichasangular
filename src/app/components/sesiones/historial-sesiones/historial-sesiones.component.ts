@@ -14,6 +14,7 @@ import { DatosLibresComponent } from '../datos-libres/datos-libres.component';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { cambiosSesion, fechaSesion, tituloSesion } from 'src/app/services/utils/sesiones-texto';
 import { claseDeLaRaza } from 'src/app/services/utils/clases-de-monstruo';
+import { intercambiosPosibles } from 'src/app/services/utils/intercambio-ex-clase';
 import { toNumber } from 'src/app/services/utils/normalizacion';
 import { TEMAS_WEB_ACTIVOS } from 'src/app/services/tema-web/tema-web.service';
 import { iconoSegunTemas } from 'src/app/services/tema-web/temas-web';
@@ -194,6 +195,18 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
     /** «Perder un nivel» (fase 7, segunda tanda): quien apunta, con una sesión de juego abierta, como la plantilla. */
     perderNivel(): void {
         this.puertaSubida.solicitar(this.idPersonaje, 'perdida');
+    }
+
+    /**
+     * «Cambiar niveles» (reglas épicas, tanda 8f): como la plantilla, si alguna clase del catálogo deja cambiar niveles de
+     * una ex clase suya por los de ella (`Intercambio_ex_clase`: el paladín caído de 11.º nivel o más, por guardia negro).
+     */
+    get puedeIntercambiarNiveles(): boolean {
+        return this.puedeAdquirirPlantilla && intercambiosPosibles(this.clases, this.pj?.desgloseClases).length > 0;
+    }
+
+    intercambiarNiveles(): void {
+        this.puertaSubida.solicitar(this.idPersonaje, 'intercambio');
     }
 
     /** Cuántos niveles consumidos por un nivel negativo le devolvería un restablecimiento (lo dice la API). */

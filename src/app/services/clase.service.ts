@@ -566,6 +566,13 @@ export function normalizeClase(raw: any): Clase {
             Clase_ex: idNombre(item?.Clase_ex, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
             Nivel_ex: toNumber(item?.Nivel_ex),
         })),
+        // Desde la caché `clases` 51 (tanda 8f): lo que devuelve de lo que perdió otra clase ex.
+        Recupera_ex_clase: toArray(raw?.Recupera_ex_clase).map((item: any) => ({
+            Clase_ex: idNombre(item?.Clase_ex, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
+            Nivel_ex: toNumber(item?.Nivel_ex),
+            Nivel: toNumber(item?.Nivel, 1),
+            Especial: idNombre(item?.Especial, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
+        })),
         Grupo_edad_inicial: toNumber(raw?.Grupo_edad_inicial),
         Clase_pnj: toBoolean(raw?.Clase_pnj),
         Solo_pnj: toBoolean(raw?.Solo_pnj),

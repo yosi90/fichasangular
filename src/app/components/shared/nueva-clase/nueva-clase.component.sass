@@ -427,3 +427,28 @@
 
 .ex-clase__error
     @include inserciones.error-de-lista
+
+// Según sus niveles en una ex clase (tandas 8e y 8f): una fila por aptitud que da o recupera, o por cambio de niveles.
+.ex-clase-fila
+    @include inserciones.fila-de-lista
+    display: flex
+    align-items: center
+    gap: 8px
+    flex-wrap: wrap
+
+    app-catalogo-buscador
+        flex: 1 1 220px
+        min-width: 0
+
+.ex-clase-fila__tipo
+    @include inserciones.nombre-de-fila
+    min-width: 110px
+
+.ex-clase-fila__nivel
+    flex: 0 0 130px
+
+.ex-clase-acciones
+    display: flex
+    flex-wrap: wrap
+    gap: 8px
+    margin-top: 8px

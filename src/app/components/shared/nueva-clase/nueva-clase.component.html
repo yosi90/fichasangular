@@ -900,6 +900,52 @@
                     </ng-container>
                     <div class="ex-clase__error" *ngIf="errores.mensajeDe('Ex') as error">{{error}}</div>
                 </section>
+
+                <section class="panel-card ex-clase-card">
+                    <span class="panel-title"><mat-icon>swap_horiz</mat-icon>Según sus niveles en una ex clase</span>
+                    <p class="panel-nota">
+                        Para quien tiene esta clase y es ex de otra: lo que gana según sus niveles en ella (el paladín caído que se hace guardia
+                        negro, <i>Guía del DM</i>, pág. 190), lo que recupera de lo que perdió (el ronin que fue samurái, <i>El combatiente
+                        completo</i>, pág. 86) y desde cuántos niveles los cambia por los de esta clase.
+                    </p>
+                    <div class="lista-vacia" *ngIf="filasExClase.length < 1">Nada.</div>
+                    <div class="ex-clase-fila" *ngFor="let fila of filasExClase; trackBy: trackFilaExClase">
+                        <span class="ex-clase-fila__tipo">{{fila.tipo === 'da' ? 'Da' : fila.tipo === 'recupera' ? 'Recupera' : 'Cambia niveles'}}</span>
+                        <app-catalogo-buscador etiqueta="Ex clase" [opciones]="opcionesCondicion" [valor]="fila.idClaseEx || null"
+                            (elegir)="cambiarFilaExClase(fila, 'idClaseEx', $event)">
+                        </app-catalogo-buscador>
+                        <mat-form-field appearance="fill" class="ex-clase-fila__nivel">
+                            <mat-label>{{fila.tipo === 'cambia' ? 'Desde niveles de ex' : 'Niveles de ex'}}</mat-label>
+                            <input matInput type="number" min="1" max="40" [ngModel]="fila.nivelEx" [ngModelOptions]="{standalone: true}"
+                                (ngModelChange)="cambiarFilaExClase(fila, 'nivelEx', $event)">
+                        </mat-form-field>
+                        <ng-container *ngIf="fila.tipo !== 'cambia'">
+                            <mat-form-field appearance="fill" class="ex-clase-fila__nivel">
+                                <mat-label>Desde su nivel</mat-label>
+                                <input matInput type="number" min="1" max="40" [ngModel]="fila.nivel" [ngModelOptions]="{standalone: true}"
+                                    (ngModelChange)="cambiarFilaExClase(fila, 'nivel', $event)">
+                            </mat-form-field>
+                            <app-catalogo-buscador etiqueta="Aptitud" [opciones]="opcionesEspeciales" [valor]="fila.idEspecial || null"
+                                (elegir)="cambiarFilaExClase(fila, 'idEspecial', $event)">
+                            </app-catalogo-buscador>
+                            <app-catalogo-buscador *ngIf="filaExClaseConExtra(fila)" etiqueta="Extra" placeholder="Sin extra"
+                                [opciones]="opcionesExtras" [valor]="fila.idExtra || null" (elegir)="cambiarFilaExClase(fila, 'idExtra', $event)">
+                            </app-catalogo-buscador>
+                        </ng-container>
+                        <button mat-icon-button type="button" class="row-action-btn" aria-label="Quitar" matTooltip="Quitar"
+                            (click)="quitarFilaExClase(fila.uid)">
+                            <mat-icon>delete</mat-icon>
+                        </button>
+                    </div>
+                    <ng-container *ngFor="let campo of camposExClase">
+                        <div class="error-de-lista" *ngIf="errores.mensajeDe(campo) as error">{{error}}</div>
+                    </ng-container>
+                    <div class="ex-clase-acciones">
+                        <button mat-stroked-button type="button" (click)="anadirFilaExClase('da')"><mat-icon>add</mat-icon>Aptitud que da</button>
+                        <button mat-stroked-button type="button" (click)="anadirFilaExClase('recupera')"><mat-icon>undo</mat-icon>Aptitud que recupera</button>
+                        <button mat-stroked-button type="button" (click)="anadirFilaExClase('cambia')"><mat-icon>swap_horiz</mat-icon>Cambio de niveles</button>
+                    </div>
+                </section>
             </div>
 
             <div class="insercion-paso" [hidden]="pasoActual !== 6">

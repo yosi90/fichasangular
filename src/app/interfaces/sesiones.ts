@@ -44,6 +44,8 @@ export type TipoEventoSesion =
     | 'conversion_muerto_viviente'
     /** Un nivel perdido con el personaje ya creado (fase 7, segunda tanda, `POST /personajes/{id}/niveles/perdida`). */
     | 'nivel_perdido'
+    /** Niveles de una ex clase cambiados por niveles de otra (tanda 8f, `POST /personajes/{id}/niveles/intercambio`). */
+    | 'niveles_intercambiados'
     /** Devolver la vida a un muerto viviente de clase de monstruo (*Libris Mortis*, pág. 35; `POST /personajes/{id}/vuelta-a-la-vida`). */
     | 'vuelta_a_la_vida'
     /** Un nivel consumido que devuelve un restablecimiento (`POST /personajes/{id}/niveles/restablecimiento`). */
@@ -483,6 +485,34 @@ export interface RespuestaPerdida extends RespuestaSesion {
         pxAntes: number;
         pxDespues: number;
         constitucion: { antes: number; despues: number; } | null;
+    };
+}
+
+/**
+ * El cuerpo de `POST /personajes/{id}/niveles/intercambio` (reglas épicas, tanda 8f): cambiar `niveles` niveles de la ex
+ * clase `idClaseEx` por niveles de `idClase` (el paladín caído que se hace guardia negro), con la ficha completa ya con el
+ * cambio y `ficha.niveles` en el orden de después (`services/utils/intercambio-ex-clase.ts`).
+ */
+export interface IntercambiarNivelesDto {
+    idClase: number;
+    idClaseEx: number;
+    niveles: number;
+    /** Texto libre al final de la frase (como mucho 150 caracteres). */
+    concepto?: string;
+    ficha: PersonajeCreateRequestDto;
+    version: string;
+}
+
+/** Lo que responde cambiar niveles de una ex clase: la sesión y los niveles de después. */
+export interface RespuestaIntercambio extends RespuestaSesion {
+    intercambio: {
+        idEvento: number;
+        numeroSesion: number;
+        clase: { id: number; nombre: string; } | null;
+        claseEx: { id: number; nombre: string; } | null;
+        niveles: number;
+        nivelDespues: number;
+        nivelExDespues: number;
     };
 }
 

@@ -201,6 +201,26 @@ describe('NuevaEspecialComponent', () => {
         expect(component.isDirty).toBeFalse();
     });
 
+    it('tanda 8f: la aptitud cuyos prerrequisitos cumple, de todo el catálogo y sin la propia, con la ida y vuelta al editar', () => {
+        expect(component.opcionesCumpleComo.map((item) => item.id)).toContain(20);
+        expect((component as any).construirPayload().especial.cumple_como).toBeNull();
+        component.elegirCumpleComo(20);
+        expect((component as any).construirPayload().especial.cumple_como).toBe(20);
+
+        especialSvc.getEspecialFresco.and.returnValue(of(buildEspecial({ Cumple_como: { Id: 20, Nombre: 'Evasión' } })));
+        component.modo = 'editar';
+        component.idEspecial = 77;
+        component.ngOnChanges({
+            modo: { currentValue: 'editar', previousValue: 'crear', firstChange: false, isFirstChange: () => false },
+        });
+        expect(component.opcionesCumpleComo.map((item) => item.id)).not.toContain(77);
+        expect(component.form.controls.cumple_como.value).toBe(20);
+        expect(component.isDirty).toBeFalse();
+        component.elegirCumpleComo(0);
+        expect(component.isDirty).toBeTrue();
+        expect((component as any).construirPayload().especial.cumple_como).toBeNull();
+    });
+
     it('con qué se pierde: las categorías de los datos, sin la ligera en la carga, y la ida y vuelta al editar', () => {
         expect(component.pesosArmadura.map((p) => p.Id)).toEqual([1, 2, 3]);
         expect(component.pesosCarga.map((p) => p.Id)).toEqual([2, 3]);

@@ -364,6 +364,26 @@ describe('SesionesService', () => {
             expect([respuesta.razaMutada.nepAntes, respuesta.razaMutada.nepDespues, respuesta.razaMutada.coste]).toEqual([null, null, null]);
         });
 
+        it('cambiar niveles de una ex clase (tanda 8f): la ruta, su cuerpo, los niveles de después y el evento nuevo con su frase', async () => {
+            const venta = respuestaSesiones<any>('venta');
+            const texto = 'cambió diez niveles de ex paladín por niveles de guardia negro: paladín queda en 2 y guardia negro en 10';
+            const evento = { ...venta.sesion.eventos[venta.sesion.eventos.length - 1], id: 101, tipo: 'niveles_intercambiados', texto, deshacible: true };
+            http.request.and.returnValue(of({
+                ...venta, sesion: { ...venta.sesion, eventos: [...venta.sesion.eventos.map((e: any) => ({ ...e, deshacible: false })), evento] },
+                intercambio: { idEvento: 101, numeroSesion: 1, clase: { id: 34, nombre: 'Guardia negro' }, claseEx: { id: 11, nombre: 'Paladín' },
+                    niveles: 10, nivelDespues: 10, nivelExDespues: 2 },
+                reglasIgnoradas: [],
+            }));
+            const cuerpo = { idClase: 34, idClaseEx: 11, niveles: 10, ficha: {} as any, version: sesion.version };
+            const respuesta = await servicio.intercambiarNiveles(129, cuerpo);
+            expect(ultima()).toEqual(['POST', `${environment.apiUrl}personajes/129/niveles/intercambio`, jasmine.objectContaining({ body: cuerpo })]);
+            expect(respuesta.intercambio).toEqual({ idEvento: 101, numeroSesion: 1, clase: { id: 34, nombre: 'Guardia negro' }, claseEx: { id: 11, nombre: 'Paladín' },
+                niveles: 10, nivelDespues: 10, nivelExDespues: 2 });
+            const ultimo = respuesta.sesion.eventos[respuesta.sesion.eventos.length - 1];
+            expect([ultimo.tipo, ultimo.texto, ultimo.deshacible]).toEqual(['niveles_intercambiados', texto, true]);
+            await expectAsync(servicio.intercambiarNiveles(0, cuerpo)).toBeRejectedWithError(/no válido/);
+        });
+
         it('restablecer un nivel: la ruta, el conjuro y cuántos quedan; el historial dice cuántos se pueden', async () => {
             const venta = respuestaSesiones<any>('venta');
             http.request.and.returnValue(of({
