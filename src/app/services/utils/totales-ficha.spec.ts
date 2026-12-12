@@ -1,7 +1,6 @@
 import { Clase } from 'src/app/interfaces/clase';
 import {
     calcularGradosSumados,
-    cifraDeExtra,
     combinarReduccionesDano,
     conTotal,
     cumpleGradoPedido,
@@ -27,10 +26,10 @@ function clase(nombre: string, filas: Array<[number, number, string, string, { S
 const SUMABLE = { Sumable: true };
 
 describe('totales-ficha', () => {
-    it('lee la cifra del extra, el grado de las filas y escribe el extra con el total', () => {
-        expect(cifraDeExtra('6d6')).toBe(6);
-        expect(cifraDeExtra('+12 PG')).toBe(12);
-        expect(cifraDeExtra('Nada')).toBeNull();
+    it('lee el grado de las filas y escribe el extra con el total', () => {
+        // La cifra de cada extra, con `primerEntero`: «6d6» es 6 y «+12 PG», 12.
+        expect(gradoDeLasFilas([{ nivel: 11, extra: '6d6' }])).toBe(6);
+        expect(gradoDeLasFilas([{ nivel: 1, extra: '+12 PG' }])).toBe(12);
         expect(gradoDeLasFilas([{ nivel: 1, extra: '1d6' }, { nivel: 3, extra: '2d6' }])).toBe(2);
         // Sin cifra, cuántos niveles distintos tienen fila (el asesino 1-9).
         expect(gradoDeLasFilas([{ nivel: 1, extra: 'Nada' }, { nivel: 3, extra: 'Nada' }, { nivel: 5, extra: '' }])).toBe(3);

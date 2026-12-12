@@ -1,7 +1,7 @@
 import type { Clase } from 'src/app/interfaces/clase';
 import type { DoteGradoEspecial } from 'src/app/interfaces/dote';
 import type { BonificadoresDotesPersonaje, GradoSumadoPersonaje } from 'src/app/interfaces/personaje';
-import { normalizarTexto, toInt, toText } from 'src/app/services/utils/normalizacion';
+import { normalizarTexto, primerEntero, toInt, toText } from 'src/app/services/utils/normalizacion';
 
 /*
  * Lo que la ficha suma de varias fuentes (tanda 8a de las reglas épicas), la misma cuenta que la API al leer la ficha
@@ -15,13 +15,9 @@ import { normalizarTexto, toInt, toText } from 'src/app/services/utils/normaliza
  *   más la suma de las que se apilan, en una sola entrada.
  */
 
+// La cifra que `conTotal` cambia por el total (sin signo: «+1d6» queda «+9d6»). La cifra de un extra la lee `primerEntero`
+// de `normalizacion.ts` («6d6» → 6, «+12 PG» → 12; `null` en «Nada»).
 const NUMERO = /\d+/;
-
-/** El primer número de un extra («6d6» → 6, «+12 PG» → 12), o `null` si no lo trae («Nada»). */
-export function cifraDeExtra(texto: unknown): number | null {
-    const encontrado = NUMERO.exec(toText(texto));
-    return encontrado ? Number(encontrado[0]) : null;
-}
 
 /**
  * El grado de una clase en un especial con sus filas hasta su nivel: la cifra más alta de sus extras o, si es mayor,
@@ -30,7 +26,7 @@ export function cifraDeExtra(texto: unknown): number | null {
 export function gradoDeLasFilas(filas: Array<{ nivel: number; extra: unknown; }>): number {
     if (filas.length < 1)
         return 0;
-    const cifras = filas.map((fila) => cifraDeExtra(fila.extra)).filter((cifra): cifra is number => cifra !== null);
+    const cifras = filas.map((fila) => primerEntero(fila.extra)).filter((cifra): cifra is number => cifra !== null);
     return Math.max(cifras.length > 0 ? Math.max(...cifras) : 0, new Set(filas.map((fila) => toInt(fila.nivel))).size);
 }
 
@@ -146,7 +142,7 @@ function nombresYPlantillas(catalogo: Array<Clase | null | undefined>, ids: numb
         const nombre = toText(especial['Nombre']).trim();
         if (nombre.length > 0 && !nombres.has(id))
             nombres.set(id, nombre);
-        const cifra = cifraDeExtra(fila?.Extra);
+        const cifra = primerEntero(fila?.Extra);
         if (cifra !== null && cifra < (mejores.get(id)?.cifra ?? Number.POSITIVE_INFINITY))
             mejores.set(id, { cifra, texto: toText(fila?.Extra).trim() });
     })));
@@ -162,7 +158,7 @@ export function cumpleGradoPedido(
     pedido: Record<string, any>,
     gradosSumados: GradoSumadoPersonaje[] | null | undefined,
 ): boolean | null {
-    const cifra = cifraDeExtra(pedido?.['Extra'] ?? pedido?.['extra']);
+    const cifra = primerEntero(pedido?.['Extra'] ?? pedido?.['extra']);
     if (cifra === null || !gradosSumados?.length)
         return null;
     const id = toInt(pedido?.['Id_especial'] ?? pedido?.['id_especial'] ?? pedido?.['Id'] ?? pedido?.['id']);
@@ -196,9 +192,9 @@ export function combinarReduccionesDano(fuentes: ReduccionDanoFuente[]): Array<{
         return fuentes.map(sinMarca);
     const noApilables = fuentes.filter((fuente) => !apilables.includes(fuente) && esSinTipo(fuente.Modificador));
     const mejor = noApilables.reduce<ReduccionDanoFuente | null>(
-        (mayor, fuente) => (cifraDeExtra(fuente.Modificador) ?? 0) > (cifraDeExtra(mayor?.Modificador) ?? 0) ? fuente : mayor, null);
+        (mayor, fuente) => (primerEntero(fuente.Modificador) ?? 0) > (primerEntero(mayor?.Modificador) ?? 0) ? fuente : mayor, null);
     const partes = [...(mejor ? [mejor] : []), ...apilables];
-    const total = partes.reduce((suma, fuente) => suma + (cifraDeExtra(fuente.Modificador) ?? 0), 0);
+    const total = partes.reduce((suma, fuente) => suma + (primerEntero(fuente.Modificador) ?? 0), 0);
     const combinada = { Modificador: `${total}/-`, Origen: [...new Set(partes.map((fuente) => fuente.Origen).filter((origen) => origen.length > 0))].join(', ') };
     return [
         ...fuentes.filter((fuente) => !esSinTipo(fuente.Modificador)).map(sinMarca),
