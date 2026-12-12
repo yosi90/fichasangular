@@ -17,7 +17,8 @@ import { DoteSeleccionConfirmada, NuevoPersonajeService } from 'src/app/services
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import {
-    DoteDelIntercambio, DoteElegidaEnElIntercambio, fichaConElCambio, IntercambioPosible, intercambiosPosibles, ResultadoIntercambio,
+    cambioParaLasDotes, DoteDelIntercambio, DoteElegidaEnElIntercambio, fichaConElCambio, IntercambioPosible, intercambiosPosibles,
+    nombresDeLasTablas, ResultadoIntercambio,
 } from 'src/app/services/utils/intercambio-ex-clase';
 import { SALVACIONES_DEL_ALTA } from 'src/app/services/utils/correccion-ficha';
 import { toInt } from 'src/app/services/utils/normalizacion';
@@ -152,14 +153,20 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
 
     /**
      * Elige la dote que da a elegir un nivel que entra (la de una aptitud que da una dote o la adicional épica), con el
-     * selector de dotes de la creación: su tipo o la lista épica de la clase y los prerrequisitos del personaje en ese nivel.
+     * selector de dotes de la creación: su tipo o la lista épica de la clase y los prerrequisitos del personaje en ese nivel
+     * con la ficha de después del cambio (`fichaConElCambio`: sin las dotes que se van, con sus niveles de clase y su ataque
+     * base de después), no con la de antes.
      */
     async elegirDote(p: DoteDelIntercambio): Promise<void> {
-        if (this.dotesElegidas[p.clave])
+        const posible = this.posible;
+        const clase = posible ? this.svc.claseDelCatalogo(posible.idClase) : null;
+        const claseEx = posible ? this.svc.claseDelCatalogo(posible.idClaseEx) : null;
+        if (this.dotesElegidas[p.clave] || !this.resultado || !clase || !claseEx)
             return;
         const origenFijo = this.svc.origenDeLaDoteDeAptitud(p.origen, p.fuente);
+        const contexto = this.svc.contextoDeDotesConElCambio(cambioParaLasDotes(this.resultado, clase, claseEx, this.dotesElegidas), p.indiceNivel);
         const pendiente = this.svc.registrarDotePendienteDeAptitud({
-            origen: p.origen, tipoPermitido: p.tipoPermitido, nivel: p.nivel, alNivel: p.indiceNivel, origenFijo, fuente: p.fuente,
+            origen: p.origen, tipoPermitido: p.tipoPermitido, nivel: p.nivel, alNivel: p.indiceNivel, origenFijo, fuente: p.fuente, contexto,
         });
         const candidatos = this.svc.obtenerCandidatosDotePendiente(pendiente.id);
         const seleccion = await this.selectores.abrir<DoteSeleccionConfirmada>(SelectorDotesModalComponent, {
@@ -290,30 +297,4 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
     cancelar(): void {
         this.alTerminar?.();
     }
-}
-
-/** Los nombres de las aptitudes y las dotes de las tablas de las clases (y lo que dan según una ex clase), por id. */
-export function nombresDeLasTablas(clases: ReadonlyArray<Clase>): { especiales: Map<number, string>; dotes: Map<number, string>; } {
-    const especiales = new Map<number, string>();
-    const dotes = new Map<number, string>();
-    clases.forEach((clase) => {
-        (clase.Desglose_niveles ?? []).forEach((detalle) => {
-            (detalle?.Especiales ?? []).forEach((e) => {
-                const id = toInt((e?.Especial as any)?.Id);
-                if (id > 0)
-                    especiales.set(id, `${(e?.Especial as any)?.Nombre ?? ''}`.trim());
-            });
-            (detalle?.Dotes ?? []).forEach((d) => {
-                const id = toInt(d?.Dote?.Id);
-                if (id > 0)
-                    dotes.set(id, `${d?.Dote?.Nombre ?? ''}`.trim());
-            });
-        });
-        (clase.Segun_ex_clase ?? []).forEach((fila) => {
-            const id = toInt(fila?.Especial?.Id);
-            if (id > 0)
-                especiales.set(id, `${fila.Especial?.Nombre ?? ''}`.trim());
-        });
-    });
-    return { especiales, dotes };
 }

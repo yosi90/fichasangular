@@ -1,5 +1,5 @@
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
-import { eleccionesDelPersonaje, fichaConElCambio, intercambiosPosibles, maximoDelIntercambio, nivelesTrasElCambio } from './intercambio-ex-clase';
+import { cambioParaLasDotes, eleccionesDelPersonaje, fichaConElCambio, intercambiosPosibles, maximoDelIntercambio, nivelesTrasElCambio } from './intercambio-ex-clase';
 
 /*
  * Intercambiar niveles de una ex clase por niveles de otra (reglas épicas, tanda 8f): el paladín caído de 12.º nivel que pasa a
@@ -199,6 +199,17 @@ describe('intercambio-ex-clase (reglas épicas, tanda 8f)', () => {
         expect(con.ficha.niveles![6].elecciones).toContain(
             { tipo: 'dote', idElemento: 321, idExtra: 0, origen: 'Dote adicional: Guardia negro nivel 5', hueco: 'adicional' });
         expect(con.anadido.dotes).toContain(321);
+
+        // Las dotes de después se juzgan con la ficha del cambio, sin la elegida (ya está en el motor): su tabla no da otras.
+        const elegidas = { [sin.dotesPorElegir[0].clave]: { idDote: 321, idExtra: 0, origen: 'Dote adicional: Guardia negro nivel 5' } };
+        const cambio = cambioParaLasDotes(con, ronin, paladin, elegidas);
+        expect(cambio.ataqueBase).toBe(con.ficha.personaje.ataqueBase);
+        expect(cambio.clases).toEqual([{ id: PALADIN, nombre: 'Paladín', nivel: 2 }, { id: GUARDIA, nombre: 'Guardia negro', nivel: 10 }]);
+        expect(cambio.niveles).toBe(con.ficha.niveles!);
+        expect(cambio.poneDotes).toEqual([]);
+        expect(cambioParaLasDotes(con, ronin, paladin, {}).poneDotes).toEqual([{ id: 321, nombre: '', idExtra: 0, origen: 'Dote adicional: Guardia negro nivel 5' }]);
+        expect(cambio.poneEspeciales).toContain({ id: DOTE_ADICIONAL, nombre: 'Dote adicional', idExtra: 0 });
+        expect(cambio.quitaDotes).toEqual(con.quitado.dotes);
     });
 
     it('la dote adicional épica de los niveles épicos que entran: se ofrece en su nivel; sin elegir, queda libre', () => {

@@ -2,6 +2,7 @@ import { huecoDeLaFuente, mensajeConjurosDeDote, NuevoPersonajeService } from '.
 import { conElPasoDeConjurosDeDotes } from '../components/sesiones/pasos-con-selectores';
 import { MOTIVO_DOTE_EPICA } from './utils/dote-elegibilidad';
 import { MOTIVO_SOLO_EPICA } from './utils/progresion-epica';
+import { MOTIVO_SUSTITUCION_SIN_DOMINIOS } from './utils/niveles-sustitucion';
 import { PersonajeService } from './personaje.service';
 import { normalizeClase, normalizeSustitucion } from './clase.service';
 import { Clase } from '../interfaces/clase';
@@ -1056,6 +1057,25 @@ describe('El reciclaje del Manual del jugador II con el motor de la creación (p
         return motor;
     }
 
+    it('con un cambio de la ficha fuera del motor (el intercambio de niveles), las dotes se juzgan con la de después; el motor no cambia', () => {
+        const motor = subidaDe(3, [ESQUIVA, MOVILIDAD, DE_ATAQUE_6, ...DOTES.slice(2)]);
+        const antes = JSON.stringify(motor.PersonajeCreacion);
+        const niveles = motor.getOrdenNiveles().map((n) => ({ ...n })) as any[];
+        // Sin Esquiva (se va con los niveles que cambian) y con el ataque base de después.
+        const contexto = motor.contextoDeDotesConElCambio({
+            ataqueBase: '+6', clases: [], niveles, quitaDotes: [50], poneDotes: [], quitaEspeciales: [], poneEspeciales: [],
+        }, null);
+        expect(JSON.stringify(motor.PersonajeCreacion)).toBe(antes);
+        const datos = { origen: 'Guerrero nivel 3', tipoPermitido: null, nivel: null, alNivel: null };
+        const conElCambio = motor.registrarDotePendienteDeAptitud({ ...datos, contexto });
+        const sinElCambio = motor.registrarDotePendienteDeAptitud(datos);
+        const razones = (p: any, d: any) => (motor as any).crearCandidatoDote(d, p).evaluacion.razones as string[];
+        expect(razones(sinElCambio, DE_ATAQUE_6).length).toBeGreaterThan(0);
+        expect(razones(conElCambio, DE_ATAQUE_6)).toEqual([]);
+        expect(razones(sinElCambio, MOVILIDAD)).toEqual([]);
+        expect(razones(conElCambio, MOVILIDAD).length).toBeGreaterThan(0);
+    });
+
     it('Esquiva no se recicla si tiene Movilidad (la pide), y Movilidad sí; el motor se queda como estaba', () => {
         const motor = subidaDe(3, [ESQUIVA, MOVILIDAD, ...DOTES.slice(2)]);
         const dotes = dotesParaReciclar(motor);
@@ -2018,6 +2038,41 @@ describe('El reciclaje de un dominio y de la escuela del mago (R3, segunda tanda
             expect([dominiosDelNivel(0), dominiosDelNivel(1)]).toEqual([[1, 3], [7]]);
             // El nivel ya no avisa de nada sin aplicar.
             expect(motor.opcionesDeSustitucionSiguienteNivel(PLANARIO)).toEqual([]);
+        });
+
+        it('el planario sin dominios entre los que elegir (sin ninguno, o ninguno de su alineamiento): no se puede tomar y conserva los suyos', () => {
+            const BAATOR = dominio(8, 'Baator', { Alineamientos: [{ Id: 3, Nombre: 'Legal maligno' }] });
+            const conDominios = (dominios: { Id: number; Nombre: string; }[]) => conSustituciones(CLERIGO, [{
+                Id: 902, Nivel: 2, Quita: [quitaDeSustitucion('dominios')], Dominios: dominios,
+            }]);
+            [conDominios([]), conDominios([{ Id: 8, Nombre: 'Baator' }])].forEach((planario, i) => {
+                const { motor } = clerigo(1, [1, 3]);
+                motor.setCatalogoClases([...CLASES, planario]);
+                motor.setCatalogoDominios([...DOMINIOS, BAATOR] as any);
+                const [opcion] = motor.opcionesDeSustitucionSiguienteNivel(planario);
+                expect(opcion.cumple).withContext(`caso ${i}`).toBeFalse();
+                expect(opcion.motivos).toContain(`No cumple: ${MOTIVO_SUSTITUCION_SIN_DOMINIOS}`);
+                expect(motor.elegirSustitucionSiguienteNivel(planario, 902)).toBeFalse();
+                aplicarNivel(motor, planario);
+                expect(motor.PersonajeCreacion.Dominios.map((d) => d.Nombre)).withContext(`caso ${i}`).toEqual(['Agua', 'Guerra']);
+                expect(motor.PersonajeCreacion.DotesContextuales.some((d) => toInt(d.Dote?.Id) === 60)).withContext('la dote de Guerra').toBeTrue();
+            });
+        });
+
+        it('el planario en una ficha sin registro de sus dominios: deja los dos del clérigo y conserva el de otra clase', () => {
+            const CELESTIA = dominio(7, 'Celestia', { Alineamientos: [{ Id: 1, Nombre: 'Legal bueno' }] });
+            const PLANARIO = conSustituciones(CLERIGO, [{
+                Id: 902, Nivel: 2, Quita: [quitaDeSustitucion('dominios')], Dominios: [{ Id: 7, Nombre: 'Celestia' }],
+            }]);
+            const { motor } = clerigo(1, [1, 3]);
+            motor.setCatalogoClases([...CLASES, PLANARIO]);
+            motor.setCatalogoDominios([...DOMINIOS, CELESTIA] as any);
+            // Sin las elecciones de sus dominios, y con Sol de otra clase (un dominio adicional que no es del clérigo).
+            motor.PersonajeCreacion.Orden_niveles!.forEach((n) => n.elecciones = (n.elecciones ?? []).filter((e) => e.tipo !== 'dominio'));
+            motor.PersonajeCreacion.Dominios.push({ Id: 6, Nombre: 'Sol' });
+            expect(motor.elegirSustitucionSiguienteNivel(PLANARIO, 902)).toBeTrue();
+            aplicarNivel(motor, PLANARIO);
+            expect(motor.PersonajeCreacion.Dominios.map((d) => d.Nombre)).toEqual(['Sol', 'Celestia']);
         });
     });
 
@@ -2995,12 +3050,36 @@ describe('La progresión épica de las clases en el motor (reglas épicas, tanda
         orden[3].elecciones = [{ tipo: 'rangos', idElemento: 2, valor: 1 } as any];
         expect(svc.huecosEpicosLibres()).toEqual([{ indiceNivel: 3, idClase: 31, nivelClase: 4, origen: 'Campeón nivel 4' }]);
         const pendiente = svc.registrarDoteEpicaEnHuecoLibre(3)!;
-        expect([pendiente.fuente, pendiente.nivel, pendiente.alNivel]).toEqual(['epica', { idClase: 31, nivelClase: 4 }, 3]);
+        expect([pendiente.fuente, pendiente.nivel, pendiente.alNivel]).toEqual(['epica', { idClase: 31, nivelClase: 4 }, null]);
         expect((svc as any).crearCandidatoDote(GENERAL, pendiente).evaluacion.razones).toEqual(['No está en la lista de dotes adicionales épicas de Campeón']);
         expect(svc.aplicarDotePendiente(pendiente.id, { idDote: 90, idExtra: 0, extra: '' })).toBeTrue();
         expect(orden[3].elecciones?.find((e) => e.tipo === 'dote')).toEqual(jasmine.objectContaining({ idElemento: 90, hueco: 'epica', origen: pendiente.origenFijo }));
         expect(svc.huecosEpicosLibres()).toEqual([]);
         expect(svc.registrarDoteEpicaEnHuecoLibre(3)).toBeNull();
+    });
+
+    it('el hueco épico libre se juzga con el personaje de ahora (lo que cumple después), y se apunta en su nivel', () => {
+        const HENDEDURA = { ...dote(94, 'Hendedura'), Tipos: [{ Id: 6, Nombre: 'Guerrero', Usado: 1 }],
+            Prerrequisitos: { caracteristica: [{ Id_caracteristica: 1, Caracteristica: 'Fuerza', Cantidad: 14, Opcional: 0 }] } };
+        const svc = motor(SEMIDIOS);
+        svc.setCatalogoDotes([...DOTES, EPICA, DE_GUERRERO, GENERAL, HENDEDURA]);
+        for (let n = 1; n <= 6; n++) {
+            expect(svc.aplicarSiguienteNivelClase(CAMPEON).aplicado).toBeTrue();
+            const [pendiente] = svc.registrarDoteAdicionalEpica(`Campeón nivel ${n}`);
+            if (pendiente)
+                svc.omitirDotePendiente(pendiente.id);
+        }
+        // El 4.º, libre; la Fuerza 14 llegó en el 5.º (sin ese incremento, 13).
+        const orden = svc.PersonajeCreacion.Orden_niveles!;
+        orden[3].elecciones = [{ tipo: 'rangos', idElemento: 2, valor: 1 } as any];
+        orden[4].elecciones = [{ tipo: 'incremento', idElemento: 1, valor: 1 } as any];
+        orden[5].elecciones = [];
+        const pendiente = svc.registrarDoteEpicaEnHuecoLibre(3)!;
+        const razones = (p: any) => (svc as any).crearCandidatoDote(HENDEDURA, p).evaluacion.razones as string[];
+        expect(razones({ ...pendiente, alNivel: 3 }).length).withContext('con el personaje del 4.º no cumple').toBeGreaterThan(0);
+        expect(razones(pendiente)).toEqual([]);
+        expect(svc.aplicarDotePendiente(pendiente.id, { idDote: 94, idExtra: 0, extra: '' })).toBeTrue();
+        expect(orden[3].elecciones?.find((e) => e.tipo === 'dote')).toEqual(jasmine.objectContaining({ idElemento: 94, hueco: 'epica' }));
     });
 });
 

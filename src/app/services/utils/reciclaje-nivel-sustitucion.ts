@@ -37,6 +37,12 @@ import { motivoDeLosEnemigosDelNivel } from './enemigos-predilectos';
  */
 const QUITAS_QUE_NO_SE_RECICLAN = ['libro_por_nivel', 'escuela', 'dominios'];
 
+/**
+ * Por qué no se recicla un nivel con una de esas quitas. «Corregir la ficha» no rehace los dominios ni la escuela, así
+ * que no se manda allí: el nivel no se puede reciclar y, si hace falta cambiarlo, lo corrige el máster.
+ */
+export const MOTIVO_NIVEL_QUE_NO_SE_RECICLA = 'Quita conjuros del libro, la escuela o los dominios: este nivel no se puede reciclar. Si hace falta cambiarlo, lo corrige el máster.';
+
 /** Los dados de golpe, en su orden (un paso es uno de ellos: MJ II, pág. 197). */
 const ESCALERA_DE_DADOS = [4, 6, 8, 10, 12];
 
@@ -242,7 +248,7 @@ function opcionDeJuego(motor: NuevoPersonajeService, juego: NivelDeSustitucion, 
     if (entonces)
         return { ...base, motivo: entonces, avisos: requisitos.avisos };
     if (juego.nivel.Quita.some((q) => QUITAS_QUE_NO_SE_RECICLAN.includes(q.Tipo)))
-        return { ...base, motivo: 'Quita conjuros del libro, la escuela o los dominios, que el reciclaje de un nivel no rehace: cámbialo en «Corregir la ficha».', avisos: requisitos.avisos };
+        return { ...base, motivo: MOTIVO_NIVEL_QUE_NO_SE_RECICLA, avisos: requisitos.avisos };
     return { ...base, motivo: null, avisos: requisitos.avisos };
 }
 

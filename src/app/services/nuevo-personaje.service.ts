@@ -187,7 +187,7 @@ import {
 import { calcularPuntosGolpe, carasDado, dadoTrasPasos, DadoDeGolpe, GrupoDadosGolpe, pgDeLasDotes } from './utils/puntos-golpe';
 import {
     apuntarEleccion, construirNivelesCreacion, esLaEleccion, etiquetaDelNivel, nivelDelOrden, nivelesDeClaseHasta, ORIGEN_DOTE_ADICIONAL_DE_RAZA, ORIGEN_DOTE_POR_NIVEL, ORIGEN_IDIOMAS_INICIALES,
-    origenDeNivelDeClase, origenDotePorNivelDePersonaje, ponerNivelDeSustitucion, RefNivelTomado,
+    NivelTomado, origenDeNivelDeClase, origenDotePorNivelDePersonaje, ponerNivelDeSustitucion, RefNivelTomado,
 } from './utils/niveles-creacion';
 import { tocaIntercambioConjuros } from './utils/subida-nivel';
 import { conjuroSinSuDote, DotesPorDescriptor, dotesRequeridasPorDescriptor } from './utils/conjuros-dote-requerida';
@@ -208,7 +208,7 @@ import { ajustesEnvejecimiento, edadPorDefecto, etapaEdad } from './utils/edad-p
 import { categoriaEdadDelPaso } from './utils/razas-por-edades';
 import { doteAdmiteExtra, opcionesDeExtraDeDote } from './utils/dote-extras-soportados';
 import {
-    ContextoRequisitosSustitucion, EvaluacionRequisitosSustitucion, NivelDeSustitucion, NivelSustitucionTomado, OpcionDeSustitucion, cambiosDeLaListaDeConjuros,
+    ContextoRequisitosSustitucion, EvaluacionRequisitosSustitucion, MOTIVO_SUSTITUCION_SIN_DOMINIOS, NivelDeSustitucion, NivelSustitucionTomado, OpcionDeSustitucion, cambiosDeLaListaDeConjuros,
     competenciasQueQuita, especialesDeSusSustituciones, multiplicarCifra, nivelDeSustitucion,
     conjurosConocidosDelNivel, dadoDelNivel, detalleConSustituciones, evaluarRequisitosDeSustitucion, habilidadesDelJuego,
     listadoConSustituciones, moldeadoDeSusSustituciones, opcionesDeSustitucion, origenDeSustitucion, puntosHabilidadDelNivel,
@@ -950,6 +950,33 @@ export function huecoDeLaFuente(fuente: DoteFuentePendiente): HuecoDote | undefi
         return 'raza';
     return fuente === 'companero' ? undefined : fuente;
 }
+
+/**
+ * Un cambio de la ficha que no pasa por el motor, para juzgar con él las dotes que da a elegir (`contextoDeDotesConElCambio`;
+ * el intercambio de niveles, `cambioParaLasDotes`): el ataque base, los niveles de las clases que cambian, los niveles de
+ * después y las dotes y aptitudes que se van y entran.
+ */
+export interface CambioDeLaFichaParaLasDotes {
+    ataqueBase: string;
+    clases: Array<{ id: number; nombre: string; nivel: number; }>;
+    niveles: ReadonlyArray<PersonajeCreateNivelDto>;
+    quitaDotes: number[];
+    poneDotes: Array<{ id: number; nombre: string; idExtra: number; origen: string; }>;
+    quitaEspeciales: number[];
+    poneEspeciales: Array<{ id: number; nombre: string; idExtra: number; }>;
+}
+
+/** El registro de niveles del motor (`Orden_niveles`) desde los `niveles` de una ficha, con sus elecciones y su marca épica. */
+function ordenDeNivelesDeLaEntrada(niveles: ReadonlyArray<PersonajeCreateNivelDto>): NivelTomado[] {
+    return niveles.map((n) => ({
+        idClase: toInt(n?.idClase), nivelClase: toInt(n?.nivelClase),
+        ...(toInt(n?.idNivelSustitucion) > 0 ? { idNivelSustitucion: toInt(n?.idNivelSustitucion) } : {}),
+        elecciones: (n?.elecciones ?? []).map((e) => ({ ...e })),
+        // La marca de nivel épico que tiene guardada (reglas épicas, tanda 1): la conserva.
+        ...(typeof n?.epico === 'boolean' ? { epico: n.epico } : {}),
+    }));
+}
+
 export type DoteEstadoPendiente = 'pendiente' | 'resuelta' | 'omitida';
 export type EstadoElegibilidadDote = 'eligible' | 'blocked_failed' | 'blocked_unknown';
 
@@ -990,6 +1017,11 @@ export interface DotePendienteState {
      */
     origenFijo?: string | null;
     alNivel?: number | null;
+    /**
+     * El contexto ya hecho con el que se juzgan sus candidatas (`contextoDeDotesConElCambio`: el intercambio de niveles, con
+     * la ficha de después del cambio); sin él, el del personaje (en `alNivel`, si lo tiene).
+     */
+    contexto?: DoteEvaluacionContexto | null;
     /** La del compañero animal (`fuente` «companero»): el DG total en que la gana. */
     dgCompanero?: number | null;
     /**
@@ -5005,9 +5037,9 @@ export class NuevoPersonajeService {
         const extrasBase = this.soloConElArmaDeSuDeidad(dote, pendiente, this.resolverExtrasDisponiblesDote(dote, sujeto));
         const extrasDisponibles = this.filtrarExtrasPorRepeticionDote(dote, extrasBase, sujeto);
         // Las del compañero se juzgan como criatura, con lo que tiene en el DG en que la gana.
-        const contextoFijo = sujeto.companero
+        const contextoFijo = pendiente.contexto ?? (sujeto.companero
             ? contextoDeDotesDelCompanero(sujeto.companero, toInt(pendiente.dgCompanero), (id) => this.doteDelCatalogo(id))
-            : null;
+            : null);
 
         if (requiereExtra && extrasDisponibles.length < 1) {
             return {
@@ -5343,6 +5375,13 @@ export class NuevoPersonajeService {
         // Con un contexto ya hecho (el del compañero animal, `contextoDeDotesDelCompanero`), se juzga con él.
         if (contextoFijo)
             return this.resultadoDeLaEvaluacionDote(dote, contextoFijo, idExtra, extraTexto, armaNatural);
+        const contexto = this.contextoDeDotesActual(yaLaTiene);
+        return this.resultadoDeLaEvaluacionDote(dote, alNivel === null ? contexto : this.contextoAlNivel(contexto, alNivel), idExtra, extraTexto,
+            armaNatural);
+    }
+
+    /** El contexto de los prerrequisitos de las dotes con lo que tiene ahora el personaje (`evaluarPrerrequisitosDote`). */
+    private contextoDeDotesActual(yaLaTiene = false): DoteEvaluacionContexto {
         const identidad = this.identidadPrerrequisitosActual();
 
         const nivelesClase = this.nivelesDeClaseParaPrerrequisitos();
@@ -5559,9 +5598,54 @@ export class NuevoPersonajeService {
             // Las clases con las que lanza, para `lanzar_nivel_maximo` (reglas épicas, tanda 4).
             clasesLanzadoras: this.clasesLanzadorasDelPersonaje(),
         };
+        return contexto;
+    }
 
-        return this.resultadoDeLaEvaluacionDote(dote, alNivel === null ? contexto : this.contextoAlNivel(contexto, alNivel), idExtra, extraTexto,
-            armaNatural);
+    /**
+     * El contexto de los prerrequisitos de las dotes con un cambio de la ficha que no pasa por el motor (el intercambio de
+     * niveles, `fichaConElCambio`): lo de ahora sin las dotes y aptitudes que se van y con las que entran, con los niveles
+     * de clase, el ataque base y los niveles de después; con `alNivel` (un índice de esos niveles), con lo que tenía en ese
+     * nivel (MJ pág. 87). Con él se juzga una dote pendiente (`registrarDotePendienteDeAptitud` con `contexto`); el motor
+     * se queda como estaba.
+     */
+    contextoDeDotesConElCambio(cambio: CambioDeLaFichaParaLasDotes, alNivel: number | null): DoteEvaluacionContexto {
+        const pj = this.personajeCreacion;
+        const antes = {
+            Ataque_base: pj.Ataque_base, desgloseClases: pj.desgloseClases, DotesContextuales: pj.DotesContextuales,
+            Claseas: pj.Claseas, Orden_niveles: pj.Orden_niveles,
+        };
+        try {
+            pj.Ataque_base = cambio.ataqueBase;
+            const desglose = [...(pj.desgloseClases ?? [])].map((c) => ({ ...c }));
+            cambio.clases.forEach((c) => {
+                const entrada = desglose.find((d) => toInt(d?.Id) === toInt(c.id));
+                if (entrada)
+                    entrada.Nivel = c.nivel;
+                else
+                    desglose.push({ Id: c.id, Nombre: c.nombre, Nivel: c.nivel } as any);
+            });
+            pj.desgloseClases = desglose.filter((d) => toInt(d?.Nivel) > 0);
+            const dotes = [...(pj.DotesContextuales ?? [])];
+            cambio.quitaDotes.forEach((id) => {
+                const i = dotes.findIndex((d) => toInt(d?.Dote?.Id) === toInt(id));
+                if (i >= 0)
+                    dotes.splice(i, 1);
+            });
+            cambio.poneDotes.forEach((d) => dotes.push({
+                Dote: this.doteDelCatalogo(d.id) ?? { Id: d.id, Nombre: d.nombre },
+                Contexto: { Entidad: 'personaje', Id_personaje: 0, Id_extra: d.idExtra, Extra: '', Origen: d.origen },
+            } as any));
+            pj.DotesContextuales = dotes;
+            pj.Claseas = [
+                ...(pj.Claseas ?? []).filter((e) => !cambio.quitaEspeciales.includes(toInt((e as any)?.Id))),
+                ...cambio.poneEspeciales.map((e) => ({ Id: e.id, Nombre: e.nombre, Id_extra: e.idExtra, Extra: '' } as any)),
+            ];
+            pj.Orden_niveles = ordenDeNivelesDeLaEntrada(cambio.niveles);
+            const contexto = this.contextoDeDotesActual();
+            return alNivel === null ? contexto : this.contextoAlNivel(contexto, alNivel);
+        } finally {
+            Object.assign(pj, antes);
+        }
     }
 
     private resultadoDeLaEvaluacionDote(dote: Dote, contexto: DoteEvaluacionContexto, idExtra: number, extraTexto: string,
@@ -7393,7 +7477,7 @@ export class NuevoPersonajeService {
         // movimiento rápido del monje 3.º, el del discípulo del ojo a 3.º sin aptitud nueva): antes se recalculaba al
         // empezar el nivel, sin las aptitudes que da, y no se veía hasta el siguiente.
         this.recalcularDefensasYPresa();
-        if (dominiosDeLaSustitucion(sustitucionDelNivel))
+        if (dominiosDeLaSustitucion(sustitucionDelNivel) && !this.sustitucionSinDominiosQueElegir(sustitucionDelNivel))
             this.quitarLosDominiosDeLaClase(clase);
         if (quitaLaEscuela(clase, this.sustitucionesTomadasDe(clase).filter((t) => t.nivelClase === siguienteNivel), siguienteNivel))
             this.quitarLaEspecializacionArcana();
@@ -9314,10 +9398,27 @@ export class NuevoPersonajeService {
         if (opciones.length < 1)
             return [];
         const contexto = this.contextoRequisitosSustitucion();
-        return opciones.map((opcion) => ({
-            ...opcion,
-            ...evaluarRequisitosDeSustitucion(opcion.juego, siguiente, contexto),
-        }));
+        return opciones.map((opcion) => {
+            const evaluacion = evaluarRequisitosDeSustitucion(opcion.juego, siguiente, contexto);
+            if (!this.sustitucionSinDominiosQueElegir(opcion))
+                return { ...opcion, ...evaluacion };
+            return {
+                ...opcion,
+                ...evaluacion,
+                cumple: false,
+                motivos: [...evaluacion.motivos, `No cumple: ${MOTIVO_SUSTITUCION_SIN_DOMINIOS}`],
+                faltan: [...evaluacion.faltan, MOTIVO_SUSTITUCION_SIN_DOMINIOS],
+            };
+        });
+    }
+
+    /**
+     * Un nivel de sustitución que quita los dominios de la clase y no deja ninguno entre los que elegir (sin `Dominios`,
+     * o ninguno que admita su alineamiento o la ficha oficial): no se puede tomar, y la clase conserva los suyos.
+     */
+    private sustitucionSinDominiosQueElegir(sustitucion: NivelDeSustitucion | null): boolean {
+        const refs = dominiosDeLaSustitucion(sustitucion);
+        return !!refs && this.dominiosDeUnaSustitucion(refs).length < 1;
     }
 
     /**
@@ -9818,17 +9919,30 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Quita los dominios de la clase (los apuntados en sus niveles; en una ficha sin registro, todos), con lo que da su
-     * poder, como el reciclaje de un dominio (`quitarDominioDelMotor`): el nivel de sustitución que los cambia por otro.
-     * Las elecciones de cuando los tomó se quedan en su nivel: son lo que eligió entonces.
+     * Quita los dominios de la clase, con lo que da su poder, como el reciclaje de un dominio (`quitarDominioDelMotor`): el
+     * nivel de sustitución que los cambia por otro. Son los apuntados en sus niveles; en una ficha sin registro, los que da
+     * la clase (`Dominio_cantidad`, los dos del clérigo a 1.er nivel), los primeros de la ficha sin los apuntados en los
+     * niveles de otras clases: los de otra clase se quedan. Las elecciones de cuando los tomó se quedan en su nivel: son lo
+     * que eligió entonces.
      */
     private quitarLosDominiosDeLaClase(clase: Clase): void {
         const idClase = toInt(clase?.Id);
-        const apuntados = (this.personajeCreacion.Orden_niveles ?? []).filter((n) => toInt(n?.idClase) === idClase)
+        const dominiosDeNiveles = (deLaClase: boolean) => (this.personajeCreacion.Orden_niveles ?? [])
+            .filter((n) => (toInt(n?.idClase) === idClase) === deLaClase)
             .flatMap((n) => (n.elecciones ?? []).filter((e) => e?.tipo === 'dominio').map((e) => toInt(e.idElemento)))
             .filter((id) => id > 0);
-        const ids = apuntados.length > 0 ? apuntados : (this.personajeCreacion.Dominios ?? []).map((d) => this.idDelDominio(d));
+        const apuntados = dominiosDeNiveles(true);
+        const ids = apuntados.length > 0 ? apuntados : this.dominiosDeLaClaseSinRegistro(clase, new Set(dominiosDeNiveles(false)));
         Array.from(new Set(ids)).forEach((id) => this.quitarDominioDelMotor(id, null));
+    }
+
+    /** Los dominios que dio la clase en una ficha sin registro: los primeros que da, sin los de otras clases (`deOtras`). */
+    private dominiosDeLaClaseSinRegistro(clase: Clase, deOtras: ReadonlySet<number>): number[] {
+        const cantidad = Math.max(0, toInt(clase?.Conjuros?.Dominio_cantidad));
+        return (this.personajeCreacion.Dominios ?? [])
+            .map((d) => this.idDelDominio(d))
+            .filter((id) => id > 0 && !deOtras.has(id))
+            .slice(0, cantidad);
     }
 
     private resolverSeleccionesDominiosClase(
@@ -13990,13 +14104,7 @@ export class NuevoPersonajeService {
         const pj = this.personajeCreacion;
         const niveles = datos.entrada?.niveles ?? [];
         // Con lo que se eligió en cada nivel: la corrección evalúa con ello las dotes en su nivel y reparte los rangos.
-        pj.Orden_niveles = niveles.map((n) => ({
-            idClase: toInt(n?.idClase), nivelClase: toInt(n?.nivelClase),
-            ...(toInt(n?.idNivelSustitucion) > 0 ? { idNivelSustitucion: toInt(n?.idNivelSustitucion) } : {}),
-            elecciones: (n?.elecciones ?? []).map((e) => ({ ...e })),
-            // La marca de nivel épico que tiene guardada (reglas épicas, tanda 1): la conserva.
-            ...(typeof n?.epico === 'boolean' ? { epico: n.epico } : {}),
-        }));
+        pj.Orden_niveles = ordenDeNivelesDeLaEntrada(niveles);
         this.ordenConocidoNiveles = niveles.map((n) => (n as any)?.ordenConocido !== false);
         // Los aumentos de clase moldeadora elegidos, de la entrada (como los de lanzador).
         pj.ProgresionMoldeador = normalizarProgresionMoldeador(datos.entrada?.progresionMoldeador ?? ficha.ProgresionMoldeador);
@@ -14617,8 +14725,9 @@ export class NuevoPersonajeService {
 
     /**
      * La dote adicional épica de un hueco libre (`huecosEpicosLibres`), pendiente en su nivel: con la lista épica de su
-     * clase y el personaje de ese nivel de su registro, con el origen que le habría puesto la subida. Se resuelve con
-     * `aplicarDotePendiente`, que la apunta en su nivel con su hueco. `null` si ese nivel no tiene el hueco libre.
+     * clase y el personaje de ahora (sin `alNivel`: se quedó libre porque entonces no cumplía ninguna y se elige cuando
+     * cumpla alguna), con el origen que le habría puesto la subida. Se resuelve con `aplicarDotePendiente`, que la apunta en
+     * su nivel con su hueco. `null` si ese nivel no tiene el hueco libre.
      */
     registrarDoteEpicaEnHuecoLibre(indiceNivel: number): DotePendienteState | null {
         const hueco = this.huecosEpicosLibres().find((h) => h.indiceNivel === toInt(indiceNivel));
@@ -14628,7 +14737,7 @@ export class NuevoPersonajeService {
         const pendiente: DotePendienteState = {
             ...base,
             nivel: { idClase: hueco.idClase, nivelClase: hueco.nivelClase },
-            alNivel: hueco.indiceNivel,
+            alNivel: null,
             origenFijo: this.construirOrigenDoteDesdePendiente(base),
         };
         this.dotesPendientes = [...this.dotesPendientes, pendiente];
@@ -14688,12 +14797,15 @@ export class NuevoPersonajeService {
         origen: string; tipoPermitido: string | null; nivel: RefNivelTomado | null; alNivel: number | null; origenFijo?: string | null;
         /** `epica`: la dote adicional épica de ese nivel (con la lista de su clase), en lugar de la de una aptitud. */
         fuente?: 'adicional' | 'epica';
+        /** El contexto con el que se juzgan sus candidatas (`contextoDeDotesConElCambio`), en lugar del del personaje. */
+        contexto?: DoteEvaluacionContexto | null;
     }): DotePendienteState {
         const pendiente: DotePendienteState = {
             ...this.crearDotePendiente(datos.fuente ?? 'adicional', datos.origen, datos.tipoPermitido),
             nivel: datos.nivel ? { idClase: toInt(datos.nivel.idClase), nivelClase: toInt(datos.nivel.nivelClase) } : null,
             origenFijo: `${datos.origenFijo ?? ''}`.trim() || null,
             alNivel: datos.alNivel,
+            ...(datos.contexto ? { contexto: datos.contexto } : {}),
         };
         this.dotesPendientes = [...this.dotesPendientes, pendiente];
         return { ...pendiente };

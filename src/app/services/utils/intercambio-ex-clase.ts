@@ -9,7 +9,7 @@ import { extraComparable, primerEntero, toInt } from './normalizacion';
 import { ordenConocido } from './perder-nivel';
 import { ExClaseDelPersonaje } from './prerrequisitos-evaluacion';
 import { cabeEnNivelGuardado, esClaseSoloEpica, nivelMaximoDeClase, ofreceDoteEpica } from './progresion-epica';
-import { tipoDeDoteDeLaAptitud } from 'src/app/services/nuevo-personaje.service';
+import { CambioDeLaFichaParaLasDotes, tipoDeDoteDeLaAptitud } from 'src/app/services/nuevo-personaje.service';
 import { otorgadasSegunExClaseEnNivel } from './totales-ficha';
 
 /*
@@ -414,6 +414,70 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
         ficha, nivelExDespues, nivelDespues, ataqueBase: { antes: ataqueAntes, despues: ficha.personaje.ataqueBase }, salvaciones, quitado,
         anadido, avisos, dotesPorElegir,
     };
+}
+
+/**
+ * El cambio de la ficha con el que se juzgan las dotes que da a elegir (`NuevoPersonajeService.contextoDeDotesConElCambio`):
+ * el ataque base, los niveles de las dos clases y los niveles de después, sin las dotes y aptitudes que se van y con las de
+ * las tablas que entran. Las ya elegidas (`elegidas`) las tiene el motor: no se cuentan dos veces.
+ */
+export function cambioParaLasDotes(r: ResultadoIntercambio, clase: Clase, claseEx: Clase,
+    elegidas: Readonly<Record<string, DoteElegidaEnElIntercambio | null | undefined>>): CambioDeLaFichaParaLasDotes {
+    const nombres = nombresDeLasTablas([clase, claseEx]);
+    const col = r.ficha.colecciones;
+    const yaEnElMotor = Object.values(elegidas).map((e) => toInt(e?.idDote)).filter((id) => id > 0);
+    const poneDotes = r.anadido.dotes.filter((id) => {
+        const i = yaEnElMotor.indexOf(id);
+        if (i < 0)
+            return true;
+        yaEnElMotor.splice(i, 1);
+        return false;
+    }).map((id) => {
+        const enLaFicha = [...(col?.dotes ?? [])].reverse().find((d) => toInt(d.idDote) === id);
+        return { id, nombre: nombres.dotes.get(id) ?? '', idExtra: Math.max(0, toInt(enLaFicha?.idExtra)), origen: `${enLaFicha?.origen ?? ''}` };
+    });
+    const poneEspeciales = r.anadido.especiales.map((id) => {
+        const enLaFicha = (col?.especiales ?? []).find((e) => toInt(e.idEspecial) === id);
+        return { id, nombre: nombres.especiales.get(id) ?? '', idExtra: Math.max(0, toInt(enLaFicha?.idExtra)) };
+    });
+    return {
+        ataqueBase: `${r.ficha.personaje?.ataqueBase ?? '+0'}`,
+        clases: [
+            { id: toInt(claseEx.Id), nombre: `${claseEx.Nombre ?? ''}`, nivel: r.nivelExDespues },
+            { id: toInt(clase.Id), nombre: `${clase.Nombre ?? ''}`, nivel: r.nivelDespues },
+        ],
+        niveles: r.ficha.niveles ?? [],
+        quitaDotes: [...r.quitado.dotes],
+        poneDotes,
+        quitaEspeciales: [...r.quitado.especiales],
+        poneEspeciales,
+    };
+}
+
+/** Los nombres de las aptitudes y las dotes de las tablas de las clases (y lo que dan según una ex clase), por id. */
+export function nombresDeLasTablas(clases: ReadonlyArray<Clase>): { especiales: Map<number, string>; dotes: Map<number, string>; } {
+    const especiales = new Map<number, string>();
+    const dotes = new Map<number, string>();
+    clases.forEach((clase) => {
+        (clase.Desglose_niveles ?? []).forEach((detalle) => {
+            (detalle?.Especiales ?? []).forEach((e) => {
+                const id = toInt((e?.Especial as any)?.Id);
+                if (id > 0)
+                    especiales.set(id, `${(e?.Especial as any)?.Nombre ?? ''}`.trim());
+            });
+            (detalle?.Dotes ?? []).forEach((d) => {
+                const id = toInt(d?.Dote?.Id);
+                if (id > 0)
+                    dotes.set(id, `${d?.Dote?.Nombre ?? ''}`.trim());
+            });
+        });
+        (clase.Segun_ex_clase ?? []).forEach((fila) => {
+            const id = toInt(fila?.Especial?.Id);
+            if (id > 0)
+                especiales.set(id, `${fila.Especial?.Nombre ?? ''}`.trim());
+        });
+    });
+    return { especiales, dotes };
 }
 
 /** «Ronin nivel 5 y Ronin nivel 9»: los orígenes de las dotes por elegir, para el aviso. */

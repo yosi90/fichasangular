@@ -469,6 +469,9 @@ export function dominiosDeLaSustitucion(sustitucion: NivelDeSustitucion | null):
     return (sustitucion?.nivel.Dominios ?? []).filter((d) => toInt(d?.Id) > 0);
 }
 
+/** Por qué no se puede tomar un nivel que quita los dominios de la clase y no deja ninguno entre los que elegir. */
+export const MOTIVO_SUSTITUCION_SIN_DOMINIOS = 'quita los dominios de la clase y no da ninguno que pueda elegir en su lugar';
+
 // --- Los requisitos -----------------------------------------------------------------------------------------------------
 
 /** Lo que hace falta saber del personaje para los requisitos de un juego, al tomar el nivel. */

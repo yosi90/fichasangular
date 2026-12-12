@@ -12,7 +12,7 @@ import { toInt } from './normalizacion';
 import { analizarElNivelParaReciclar, aprendiblesDelNivel, fichaConElReciclaje, reciclajeDelPlan } from './reciclaje';
 import {
     aplicarNivelSustitucionAlMotor, destinosDelTraspaso, habilidadesParaLosPuntos, HuecoDeNivelSustitucion, huecosDeNivelSustitucion, motivoDelPlan,
-    OpcionDeNivelReciclable, PlanNivelSustitucion,
+    MOTIVO_NIVEL_QUE_NO_SE_RECICLA, OpcionDeNivelReciclable, PlanNivelSustitucion,
 } from './reciclaje-nivel-sustitucion';
 import {
     barbaroConSustitucionApi, exploradorConSustitucionApi, guerreroConSustitucionApi, ID_DOTE_ADICIONAL, ID_FIRMEZA_ENANA, ID_FURIA,
@@ -204,6 +204,22 @@ const idsClaseas = (svc: NuevoPersonajeService) => (svc.PersonajeCreacion.Clasea
 const idsEspeciales = (ficha: PersonajeCreateRequestDto) => (ficha.colecciones?.especiales ?? []).map((e: any) => toInt(e?.idEspecial));
 
 describe('El reciclaje de un nivel de sustitución (R8, tanda 2)', () => {
+    it('un nivel que quita los dominios o la escuela no se recicla: lo corrige el máster, sin mandar a «Corregir la ficha»', () => {
+        ['dominios', 'escuela', 'libro_por_nivel'].forEach((tipo) => {
+            const api = guerreroConSustitucionApi();
+            api.Sustituciones[0].Niveles[0].Quita.push({
+                Tipo: tipo, Elemento: null, Id_extra: null, Extra: null, Nivel_conjuro: null, Cantidad: null, Alcance: 'nivel', Aplaza_a_nivel: null,
+            });
+            const conLaQuita = normalizeClase({ Nivel_max_claseo: 20, ...api });
+            const guardado = conRangos(crearYGuardar(ENANO, GUERRERO, null), 10, 2);
+            const svc = subir(guardado, ENANO);
+            svc.setCatalogoClases([conLaQuita, BARBARO, EXPLORADOR, HECHICERO]);
+            const [hueco] = huecosDeNivelSustitucion(svc, true);
+            expect(hueco.opciones.map((o) => o.motivo)).withContext(tipo).toEqual([MOTIVO_NIVEL_QUE_NO_SE_RECICLA]);
+        });
+        expect(MOTIVO_NIVEL_QUE_NO_SE_RECICLA).not.toContain('Corregir la ficha');
+    });
+
     it('el enano guerrero 1 estándar pasa a guerrero enano: d12 (+2 PG), Firmeza enana por la dote adicional y Saber (dungeons) en el traspaso', () => {
         // Con 2 rangos en Trepar, que el nivel nuevo no tiene de clase (con 4, se bloquea: abajo).
         const guardado = conRangos(crearYGuardar(ENANO, GUERRERO, null), 10, 2);
