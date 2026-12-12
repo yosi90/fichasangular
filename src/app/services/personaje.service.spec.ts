@@ -766,6 +766,32 @@ describe('PersonajeService', () => {
         expect(sinAvance.PgAdicionales).toBeNull();
     });
 
+    it('mapApiDetalleToPersonaje lee los grados sumados y lo que suman las dotes (tanda 8a)', () => {
+        const service = crearServicio({} as any);
+        const personaje = (service as any).mapApiDetalleToPersonaje(crearDetalleApi({
+            gradosSumados: [
+                { idEspecial: 7, especial: 'Ataque furtivo', total: 5, extra: '5d6', origenes: [{ origen: 'Pícaro', grado: 3 }, { origen: 'Asesino', grado: 2 }] },
+                { idEspecial: 0, especial: '', total: 1, extra: '1', origenes: [] },
+            ],
+            bonificadoresDotes: {
+                ataque: [{ origen: 'Competencia épica', extra: null, valor: 1 }],
+                ataqueArma: [{ origen: 'Soltura con un arma', extra: 'Espada larga', valor: 1 }],
+                danoArma: [], resistenciaConjuros: [], correr: [{ origen: 'Velocidad épica', extra: '', valor: 30 }],
+            },
+        })) as Personaje;
+        expect(personaje.GradosSumados).toEqual([
+            { idEspecial: 7, especial: 'Ataque furtivo', total: 5, extra: '5d6', origenes: [{ origen: 'Pícaro', grado: 3 }, { origen: 'Asesino', grado: 2 }] },
+        ]);
+        expect(personaje.BonificadoresDotes).toEqual({
+            ataque: [{ origen: 'Competencia épica', extra: null, valor: 1 }],
+            ataqueArma: [{ origen: 'Soltura con un arma', extra: 'Espada larga', valor: 1 }],
+            danoArma: [], resistenciaConjuros: [], correr: [{ origen: 'Velocidad épica', extra: null, valor: 30 }],
+        });
+        const sin = (service as any).mapApiDetalleToPersonaje(crearDetalleApi({})) as Personaje;
+        expect(sin.GradosSumados).toEqual([]);
+        expect(sin.BonificadoresDotes).toBeNull();
+    });
+
     it('la consulta de lo que pide la raza mutada lleva lo mismo que el alta', () => {
         const service = crearServicio({ post: jasmine.createSpy('post') } as any);
         const pj = crearPersonajeMock();

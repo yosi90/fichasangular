@@ -156,6 +156,18 @@ describe('DetallesDoteComponent', () => {
         expect(elemento().querySelector('mat-chip')).toBeNull();
     });
 
+    it('enseña la RD que da, si se suma a la de las clases, y los grados que suma a un especial (tanda 8a)', () => {
+        component.dote = ataquePoderoso({
+            Modificadores: { Reduccion_dano: '3/-', Rd_se_apila: true },
+            Grados_especial: [{ Id_especial: 7, Especial: 'Ataque furtivo', Cantidad: 1 }],
+        });
+        fixture.detectChanges();
+
+        expect(texto()).toContain('Reducción del daño 3/- (se suma a la de las clases)');
+        expect(texto()).toContain('Ataque furtivo +1');
+        expect(component.getModificadoresActivos()).toEqual([]);
+    });
+
     it('no enseña lo que la API da null ni los bloques vacíos', () => {
         component.dote = ataquePoderoso({ Especial: null, Beneficio: 'No especifica', Modificadores: null });
         fixture.detectChanges();

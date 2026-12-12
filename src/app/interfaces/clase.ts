@@ -416,6 +416,8 @@ export interface ClasePrerrequisitosFlags {
     tipo_criatura?: boolean;
     tipo_criatura_prohibido?: boolean;
     subtipo_prohibido?: boolean;
+    /** Tener una deidad patrona (`Prerrequisitos.deidad_patrona`; caché `clases` 46, tanda 8a de las reglas épicas). */
+    deidad_patrona?: boolean;
     esencia_minima?: boolean;
     sin_esencia?: boolean;
     nivel_moldeador?: boolean;
@@ -471,6 +473,11 @@ export interface ClasePrerrequisitos {
     tipo_criatura?: PrerrequisitoItem[];
     tipo_criatura_prohibido?: PrerrequisitoItem[];
     subtipo_prohibido?: PrerrequisitoItem[];
+    /**
+     * Tener una deidad patrona, cualquiera (`[{ Opcional, Frase }]`, «Tener una deidad patrona»: el emisario divino y el sumo
+     * conversor; caché `clases` 46, tanda 8a de las reglas épicas). Opcional en los borradores de antes.
+     */
+    deidad_patrona?: PrerrequisitoItem[];
     /** Magic of Incarnum (el mapper de la clase siempre los pone; los borradores de la web pueden no traerlos). */
     esencia_minima?: PrerrequisitoItem[];
     sin_esencia?: PrerrequisitoItem[];

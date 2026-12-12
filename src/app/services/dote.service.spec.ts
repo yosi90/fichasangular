@@ -150,6 +150,24 @@ describe('DoteService', () => {
         expect(normalizeDoteLegacy({ Id: 9, Nombre: 'Alerta' }).Incarnum).toBeNull();
     });
 
+    it('lee la RD como texto, si se apila y los grados que suma a un especial (tanda 8a), de la API y de la caché', () => {
+        const raw = createDoteApiRaw({
+            Modificadores: { Ataque: 1, Ataque_arma: '2', Resistencia_conjuros: 2, Reduccion_dano: '3/-', Rd_se_apila: 1 },
+            Grados_especial: [{ Id_especial: 7, Especial: 'Ataque furtivo', Cantidad: 1 }, { Id_especial: 0, Especial: '', Cantidad: 1 }],
+        });
+        [normalizeDoteApi(raw), normalizeDoteLegacy({ ...raw, Grados_especial: { 0: raw.Grados_especial[0] } })].forEach((dote) => {
+            expect(dote.Modificadores['Ataque']).toBe(1);
+            expect(dote.Modificadores['Ataque_arma']).toBe(2);
+            expect(dote.Modificadores.Reduccion_dano).toBe('3/-');
+            expect(dote.Modificadores.Rd_se_apila).toBeTrue();
+            expect(dote.Grados_especial).toEqual([{ Id_especial: 7, Especial: 'Ataque furtivo', Cantidad: 1 }]);
+        });
+        const sinRd = normalizeDoteApi(createDoteApiRaw({ Modificadores: { Reduccion_dano: null, Rd_se_apila: false } }));
+        expect(sinRd.Modificadores.Reduccion_dano).toBeNull();
+        expect(sinRd.Modificadores.Rd_se_apila).toBeFalse();
+        expect(sinRd.Grados_especial).toEqual([]);
+    });
+
     it('lee Extras_de_todo_el_catalogo de la API y de la caché (en la RTDB, lo que falta es false)', () => {
         const todo = { Armas: true, Armaduras: false, Escuelas: true, Habilidades: false, Chakras: false, Fusiones: true };
         expect(normalizeDoteApi(createDoteApiRaw({ Extras_de_todo_el_catalogo: todo })).Extras_de_todo_el_catalogo).toEqual(todo);

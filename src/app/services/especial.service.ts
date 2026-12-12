@@ -12,6 +12,7 @@ import {
     EspecialClaseMutationResponse,
     EspecialExtraRef,
     EspecialFlagsExtra,
+    EspecialGrado,
     EspecialHabilidadRef,
     EspecialRefSimple,
     EspecialSePierde
@@ -56,6 +57,16 @@ function normalizeFlagsExtra(raw: any): EspecialFlagsExtra {
         Da_armadura_natural: toBoolean(raw?.Da_armadura_natural),
         Da_RD: toBoolean(raw?.Da_RD),
         Da_velocidad: toBoolean(raw?.Da_velocidad),
+        Da_PG: toBoolean(raw?.Da_PG),
+    };
+}
+
+/** `Grado` del especial (tanda 8a de las reglas épicas); sin dato, ni se suma ni cuenta en otro. */
+export function normalizeGradoEspecial(raw: any): EspecialGrado {
+    const idEspecial = toInt(raw?.Id_especial);
+    return {
+        Sumable: toBoolean(raw?.Sumable),
+        Id_especial: idEspecial > 0 ? idEspecial : null,
     };
 }
 
@@ -107,6 +118,8 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         Caracteristica: normalizeRefSimple(raw?.Caracteristica),
         Bonificadores: normalizeBonificadores(raw?.Bonificadores),
         Flags_extra: normalizeFlagsExtra(raw?.Flags_extra),
+        Grado: normalizeGradoEspecial(raw?.Grado),
+        Rd_se_apila: toBoolean(raw?.Rd_se_apila),
         Se_pierde: normalizeSePierde(raw?.Se_pierde),
         Tipo_bonificador: idNombre(raw?.Tipo_bonificador),
         Niveles_como_clase: leerNivelesComoClase(raw?.Niveles_como_clase),
@@ -239,7 +252,13 @@ export class EspecialService {
                     Da_armadura_natural: payload.especial.flags_extra.da_armadura_natural,
                     Da_RD: payload.especial.flags_extra.da_rd,
                     Da_velocidad: payload.especial.flags_extra.da_velocidad,
+                    Da_PG: payload.especial.flags_extra.da_pg === true,
                 },
+                Grado: {
+                    Sumable: payload.especial.grado?.sumable === true,
+                    Id_especial: payload.especial.grado?.id_especial ?? null,
+                },
+                Rd_se_apila: payload.especial.rd_se_apila === true,
                 Se_pierde: {
                     Armadura: (payload.especial.se_pierde?.id_armadura ?? 0) > 0
                         ? { Id: payload.especial.se_pierde!.id_armadura, Nombre: "" } : null,

@@ -154,6 +154,34 @@ export interface PgAdicionalesPersonaje {
     tamano: { id: number; nombre: string; } | null;
 }
 
+/**
+ * El total de un especial que se suma entre clases (`gradosSumados` de la ficha; tanda 8a de las reglas épicas): de cada
+ * clase su grado y lo que suman sus dotes, con el extra escrito con el total («5d6»).
+ */
+export interface GradoSumadoPersonaje {
+    idEspecial: number;
+    especial: string;
+    total: number;
+    extra: string;
+    origenes: { origen: string; grado: number; }[];
+}
+
+/** Lo que suma una dote cada vez que se tiene (`bonificadoresDotes` de la ficha): su nombre, su extra (o `null`) y el valor. */
+export interface BonificadorDotePersonaje {
+    origen: string;
+    extra: string | null;
+    valor: number;
+}
+
+/** `bonificadoresDotes` de la ficha (tanda 8a): a todos los ataques, al ataque y al daño con el arma elegida, a la RC y a la velocidad. */
+export interface BonificadoresDotesPersonaje {
+    ataque: BonificadorDotePersonaje[];
+    ataqueArma: BonificadorDotePersonaje[];
+    danoArma: BonificadorDotePersonaje[];
+    resistenciaConjuros: BonificadorDotePersonaje[];
+    correr: BonificadorDotePersonaje[];
+}
+
 /** Su edad en una raza por edades (`categoriaEdad` de la ficha; en la creación, la del paso elegido). */
 export interface CategoriaEdadPersonaje {
     idPasoEdad: number;
@@ -238,6 +266,10 @@ export interface Personaje extends PersonajeSimple {
     AvanceDgDisponible?: AvanceDgDisponiblePersonaje | null;
     /** Solo en la ficha de la API: los PG adicionales de su tipo a su tamaño, ya en sus PG (`pgAdicionales`); `null` si no tiene. */
     PgAdicionales?: PgAdicionalesPersonaje | null;
+    /** Solo en la ficha de la API: los totales de los especiales que se suman entre clases (`gradosSumados`). */
+    GradosSumados?: GradoSumadoPersonaje[];
+    /** Solo en la ficha de la API: lo que suman sus dotes (`bonificadoresDotes`); `null` fuera de ella. */
+    BonificadoresDotes?: BonificadoresDotesPersonaje | null;
     /** Su edad en una raza por edades; `null` en las demás. */
     CategoriaEdad?: CategoriaEdadPersonaje | null;
     /** Solo en la ficha de la API: si su raza lanza conjuros como una clase; `null` si no. */

@@ -1,4 +1,4 @@
-import { Dote, DoteCompetenciasOtorgadas, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteMascotaNivelEfectivo, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
+import { Dote, DoteCompetenciasOtorgadas, DoteGradoEspecial, DoteModificadores, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteMascotaNivelEfectivo, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
 import { DoteContexto, DoteContextoPersonaje, DoteContextual, DoteLegacy } from "src/app/interfaces/dote-contextual";
 import { idNombre, idNombres, toBoolean, toInt, toNumber, toText } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
@@ -88,15 +88,37 @@ function normalizeExtrasDeTodoElCatalogo(raw: any): DoteExtrasDeTodoElCatalogo {
     };
 }
 
-function normalizeModificadores(raw: any): { [key: string]: number } {
+/**
+ * Lo que suma la dote, por clave: un número, salvo `Reduccion_dano` (texto «3/-» o `null`) y `Rd_se_apila` (booleano;
+ * tanda 8a de las reglas épicas).
+ */
+function normalizeModificadores(raw: any): DoteModificadores {
     const source = raw && typeof raw === "object" ? raw : {};
-    const output: { [key: string]: number } = {};
+    const output: DoteModificadores = {};
 
     Object.keys(source).forEach(key => {
-        output[key] = toNumber(source[key], 0);
+        if (key === 'Reduccion_dano') {
+            const texto = toText(source[key], '').trim();
+            output[key] = texto.length > 0 ? texto : null;
+        } else if (key === 'Rd_se_apila') {
+            output[key] = toBoolean(source[key]);
+        } else {
+            output[key] = toNumber(source[key], 0);
+        }
     });
 
     return output;
+}
+
+/** `Grados_especial`: solo las filas con especial y con grados (como la API). */
+function normalizeGradosEspecial(raw: any): DoteGradoEspecial[] {
+    return asArray(raw)
+        .map((item: any) => ({
+            Id_especial: toInt(item?.Id_especial),
+            Especial: toText(item?.Especial, ''),
+            Cantidad: toInt(item?.Cantidad),
+        }))
+        .filter(item => item.Id_especial > 0 && item.Cantidad > 0);
 }
 
 function normalizePrerrequisitosApi(raw: any): { [key: string]: any[] } {
@@ -191,6 +213,7 @@ export function normalizeDoteApi(raw: any): Dote {
         },
         Extras_de_todo_el_catalogo: normalizeExtrasDeTodoElCatalogo(raw?.Extras_de_todo_el_catalogo),
         Modificadores: normalizeModificadores(raw?.Modificadores),
+        Grados_especial: normalizeGradosEspecial(raw?.Grados_especial),
         Habilidades_otorgadas: normalizeHabilidadesOtorgadas(asStrictArray(raw?.Habilidades_otorgadas)),
         Competencias_otorgadas: normalizeCompetenciasOtorgadas(raw?.Competencias_otorgadas),
         Incarnum: normalizarDoteIncarnum(raw?.Incarnum),
@@ -255,6 +278,7 @@ export function normalizeDoteLegacy(raw: any): Dote {
         },
         Extras_de_todo_el_catalogo: normalizeExtrasDeTodoElCatalogo(raw?.Extras_de_todo_el_catalogo),
         Modificadores: normalizeModificadores(raw?.Modificadores),
+        Grados_especial: normalizeGradosEspecial(raw?.Grados_especial),
         Habilidades_otorgadas: normalizeHabilidadesOtorgadas(asArray(raw?.Habilidades_otorgadas)),
         Competencias_otorgadas: normalizeCompetenciasOtorgadas(raw?.Competencias_otorgadas),
         Incarnum: normalizarDoteIncarnum(raw?.Incarnum),

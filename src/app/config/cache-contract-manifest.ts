@@ -70,14 +70,16 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 26 con la esencia por DG de sus raciales (las chispas de alma; API 1.33.0).
     // 27 con las dotes de la 22 dentro (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).
     // 28 con las dotes de la 23 dentro (las dotes de una clase lanzadora, tanda 4 de las reglas épicas; API 1.41.0).
-    { key: "monstruos", label: "Monstruos", schemaVersion: 28 },
+    // 29 con las dotes de la 24 dentro (los totales épicos, tanda 8a de las reglas épicas; API 1.45.0).
+    { key: "monstruos", label: "Monstruos", schemaVersion: 29 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     { key: "monstruos_indice", label: "Índice de los monstruos", schemaVersion: 1 },
     // `familiares` y `companeros` 21 con las dotes de la 22 dentro (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).
     // 22, con las de la 23 (tanda 4 de las reglas épicas; API 1.41.0).
-    { key: "familiares", label: "Familiares", schemaVersion: 22 },
-    { key: "companeros", label: "Compañeros animales", schemaVersion: 22 },
+    // 23, con las de la 24 (los totales épicos, tanda 8a de las reglas épicas; API 1.45.0).
+    { key: "familiares", label: "Familiares", schemaVersion: 23 },
+    { key: "companeros", label: "Compañeros animales", schemaVersion: 23 },
     { key: "familiares_progresion", label: "Progresión del familiar", schemaVersion: 3 },
     // 27 desde la `Progresion` de cada racial (lo que crece con los DG o llega por nivel, 2026-11-12) y 28 desde sus
     // `Bonificadores_condicionales` (el +1 al ataque contra orcos, la esquiva contra gigantes; 2026-11-12); 29 desde
@@ -108,7 +110,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 23 con `Espacio_conjuro_adicional`, `Conjuros_conocidos_adicionales`, `Extras_soportados.Extra_clase_lanzadora`
     // (la clase se elige entre las del personaje, como las demás familias de criatura) y el prerrequisito `lanzar_nivel_maximo`
     // (tanda 4 de las reglas épicas; API 1.41.0).
-    { key: "dotes", label: "Dotes", schemaVersion: 23 },
+    // 24 con `Grados_especial`, la `Cantidad` del prerrequisito `tipo_dote` y en `Modificadores` `Ataque`, `Ataque_arma`,
+    // `Dano_arma`, `Resistencia_conjuros`, `Reduccion_dano` (texto o `null`) y `Rd_se_apila` (los totales épicos, tanda 8a de las reglas épicas; API 1.45.0).
+    { key: "dotes", label: "Dotes", schemaVersion: 24 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de
@@ -137,12 +141,15 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 44 con `Sube_tabla` en los `Aumentos_clase_lanzadora` de cada nivel y varios por nivel (tanda 5a; API 1.43.0).
     // 45 con `Solo_epica` (las clases de prestigio épicas: todas sus filas de `Desglose_niveles` sin ataque base ni
     // salvaciones; tanda 5b; API 1.44.0).
-    { key: "clases", label: "Clases", schemaVersion: 45 },
+    // 46 con el prerrequisito `deidad_patrona` y, en el `Especial` de cada nivel, `Extras_soportados.Extra_da_pg`, `Grado`
+    // y `Rd_se_apila` (los totales épicos, tanda 8a de las reglas épicas; API 1.45.0).
+    { key: "clases", label: "Clases", schemaVersion: 46 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
     // 13 con `Tipo_bonificador`, `Niveles_como_clase` y `Bonificadores.Caracteristica` (API 1.32.0): la del backend.
-    { key: "especiales", label: "Especiales", schemaVersion: 13 },
+    // 14 con `Flags_extra.Da_PG`, `Grado` (`{ Sumable, Id_especial }`) y `Rd_se_apila` (los totales épicos, tanda 8a de las reglas épicas; API 1.45.0).
+    { key: "especiales", label: "Especiales", schemaVersion: 14 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },
@@ -189,7 +196,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 23 con la esencia por DG de sus raciales (el zombi de necrocarnum; API 1.33.0).
     // 24 con las dotes de la 22 dentro (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).
     // 25 con las dotes de la 23 dentro (tanda 4 de las reglas épicas; API 1.41.0).
-    { key: "plantillas", label: "Plantillas", schemaVersion: 25 },
+    // 26 con las de la 24 (los totales épicos, tanda 8a de las reglas épicas; API 1.45.0).
+    { key: "plantillas", label: "Plantillas", schemaVersion: 26 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 1 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
     { key: "fusiones", label: "Crisoles de almas", schemaVersion: 1 },

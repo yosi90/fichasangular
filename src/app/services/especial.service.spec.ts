@@ -146,6 +146,21 @@ describe('EspecialService', () => {
         }));
     });
 
+    it('lee si da PG, cómo se suma su grado y si su RD se apila (tanda 8a); sin dato, nada', () => {
+        expect(normalizeEspecial({ Id: 5, Flags_extra: { Da_PG: true }, Grado: { Sumable: true, Id_especial: null }, Rd_se_apila: true }))
+            .toEqual(jasmine.objectContaining({
+                Flags_extra: jasmine.objectContaining({ Da_PG: true }),
+                Grado: { Sumable: true, Id_especial: null },
+                Rd_se_apila: true,
+            }));
+        expect(normalizeEspecial({ Id: 6, Grado: { Sumable: false, Id_especial: 5 } }).Grado).toEqual({ Sumable: false, Id_especial: 5 });
+        expect(normalizeEspecial({ Id: 7 })).toEqual(jasmine.objectContaining({
+            Flags_extra: jasmine.objectContaining({ Da_PG: false }),
+            Grado: { Sumable: false, Id_especial: null },
+            Rd_se_apila: false,
+        }));
+    });
+
     it('sin especial en la respuesta, lo que otorga sale del cuerpo enviado', async () => {
         const { service, http } = createService();
         http.post.and.returnValue(of({ message: 'Creado', idEspecial: 78 }));

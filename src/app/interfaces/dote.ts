@@ -94,7 +94,24 @@ export interface DoteCompetenciasOtorgadas {
  * ⌊DG ÷ esto⌋ PG (Chakra del corazón abierto, 2); 0 si no.
  */
 export interface DoteModificadores {
-    [key: string]: number;
+    [key: string]: number | string | boolean | null | undefined;
+    /**
+     * La reducción del daño que da cada vez que se tiene («3/-»; Piel gruesa) o `null` (tanda 8a de las reglas épicas).
+     * Es texto, no un número.
+     */
+    Reduccion_dano?: string | null;
+    /** Su RD se suma a la de los rasgos de clase en vez de quedarse con la mejor (Piel gruesa). */
+    Rd_se_apila?: boolean;
+}
+
+/**
+ * Los grados que suma la dote, por cada vez que se tiene, al total de un especial que se suma entre clases (Ataque furtivo
+ * mejorado: +1 al Ataque furtivo; tanda 8a de las reglas épicas). Sola no da el especial.
+ */
+export interface DoteGradoEspecial {
+    Id_especial: number;
+    Especial: string;
+    Cantidad: number;
 }
 
 export interface DotePrerrequisitos {
@@ -126,6 +143,8 @@ export interface Dote {
     Extras_disponibles: DoteExtrasDisponibles;
     Extras_de_todo_el_catalogo: DoteExtrasDeTodoElCatalogo;
     Modificadores: DoteModificadores;
+    /** La API siempre la da (tanda 8a de las reglas épicas); los borradores de la web, no. */
+    Grados_especial?: DoteGradoEspecial[];
     /** La API siempre la da; los borradores de dotes que monta la propia web (creación, ficha) no la llevan. */
     Habilidades_otorgadas?: DoteHabilidadOtorgada[];
     /** La API siempre la da (desde la auditoría de las reglas del 2026-10-26); los borradores de la web, no. */

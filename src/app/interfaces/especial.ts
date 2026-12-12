@@ -44,6 +44,17 @@ export interface EspecialFlagsExtra {
     Da_armadura_natural: boolean;
     Da_RD: boolean;
     Da_velocidad: boolean;
+    /** La cifra del extra son PG de más (Ignorar castigo, «+12 PG»; tanda 8a de las reglas épicas). Sin dato, no. */
+    Da_PG?: boolean;
+}
+
+/**
+ * Cómo se suma el número del extra entre clases (tanda 8a de las reglas épicas): `Sumable`, de cada clase su grado (Ataque
+ * furtivo del pícaro y del asesino); `Id_especial`, cuenta en el total de ese otro especial. Los dos a la vez, nunca.
+ */
+export interface EspecialGrado {
+    Sumable: boolean;
+    Id_especial: number | null;
 }
 
 /**
@@ -129,7 +140,13 @@ export interface EspecialClaseMutationCore {
         da_armadura_natural: boolean;
         da_rd: boolean;
         da_velocidad: boolean;
+        /** Opcional (tanda 8a): sin él, el alta guarda `false` y la edición conserva el que tenía. */
+        da_pg?: boolean;
     };
+    /** Opcional (tanda 8a): `sumable` e `id_especial` a la vez dan 400. */
+    grado?: { sumable: boolean; id_especial: number | null; };
+    /** Opcional (tanda 8a): su RD «/-» se suma a la de los rasgos de clase. */
+    rd_se_apila?: boolean;
     /** Con qué pierde lo que suma a la CA y a la velocidad (API 1.31.0). */
     se_pierde?: EspecialSePierdeMutation;
     /** El tipo de bonificador de lo que suma a la CA y a la velocidad (API 1.32.0); `null`, sin tipo; sin la clave, la
@@ -217,6 +234,10 @@ export interface EspecialClaseDetalle {
     Caracteristica: EspecialRefSimple;
     Bonificadores: EspecialBonificadores;
     Flags_extra: EspecialFlagsExtra;
+    /** Sin dato (cachés de antes), ni se suma ni cuenta en otro. */
+    Grado?: EspecialGrado;
+    /** Su RD «/-» se suma a la de los rasgos de clase en vez de quedarse con la mejor (tanda 8a). Sin dato, no. */
+    Rd_se_apila?: boolean;
     /** Con qué pierde lo que suma a la CA y a la velocidad; sin dato (cachés de antes), nunca. */
     Se_pierde?: EspecialSePierde;
     /**

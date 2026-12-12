@@ -11,7 +11,10 @@ import {
     PersonajeCompetenciaDirecta,
     PersonajeExClase,
     PersonajeTotales,
-    PgAdicionalesPersonaje
+    PgAdicionalesPersonaje,
+    GradoSumadoPersonaje,
+    BonificadorDotePersonaje,
+    BonificadoresDotesPersonaje
 } from '../interfaces/personaje';
 import { environment } from 'src/environments/environment';
 import { leerArmasNaturalesPersonaje } from './utils/armas-naturales';
@@ -1193,6 +1196,8 @@ export class PersonajeService {
             DgsRacialesAvance: toInt(element?.avanceDg?.dgs) > 0 ? toInt(element.avanceDg.dgs) : null,
             MetodoCaracteristicas: element?.metodoCaracteristicas ? leerMetodoCaracteristicas(element.metodoCaracteristicas) : null,
             PgAdicionales: normalizarPgAdicionalesPersonaje(element?.pgAdicionales),
+            GradosSumados: normalizarGradosSumados(element?.gradosSumados),
+            BonificadoresDotes: normalizarBonificadoresDotes(element?.bonificadoresDotes),
             LanzamientoRacial: normalizarLanzamientoRacial(element?.lanzamientoRacial),
             Id_region: idRegion,
             Region: idRegion > 0 ? { Id: idRegion, Nombre: '' } : null,
@@ -1437,6 +1442,41 @@ function normalizarPgAdicionalesPersonaje(raw: any): PgAdicionalesPersonaje | nu
     if (!raw || typeof raw !== 'object' || toInt(raw?.pg) <= 0)
         return null;
     return { pg: toInt(raw.pg), tamano: toInt(raw.tamano?.id) > 0 ? idNombreFicha(raw.tamano) : null };
+}
+
+/** `gradosSumados` de la ficha (tanda 8a de las reglas épicas): solo los que tienen especial y total. */
+function normalizarGradosSumados(raw: any): GradoSumadoPersonaje[] {
+    return (Array.isArray(raw) ? raw : [])
+        .map((item: any) => ({
+            idEspecial: toInt(item?.idEspecial),
+            especial: toText(item?.especial).trim(),
+            total: toInt(item?.total),
+            extra: toText(item?.extra).trim(),
+            origenes: (Array.isArray(item?.origenes) ? item.origenes : [])
+                .map((origen: any) => ({ origen: toText(origen?.origen).trim(), grado: toInt(origen?.grado) }))
+                .filter((origen: { origen: string; grado: number; }) => origen.origen.length > 0 && origen.grado !== 0),
+        }))
+        .filter((item) => item.idEspecial > 0 && item.total > 0);
+}
+
+/** `bonificadoresDotes` de la ficha (tanda 8a), o `null` si no lo trae. */
+function normalizarBonificadoresDotes(raw: any): BonificadoresDotesPersonaje | null {
+    if (!raw || typeof raw !== 'object')
+        return null;
+    const lista = (valor: any): BonificadorDotePersonaje[] => (Array.isArray(valor) ? valor : [])
+        .map((item: any) => ({
+            origen: toText(item?.origen).trim(),
+            extra: toText(item?.extra).trim() || null,
+            valor: toInt(item?.valor),
+        }))
+        .filter((item) => item.valor !== 0);
+    return {
+        ataque: lista(raw.ataque),
+        ataqueArma: lista(raw.ataqueArma),
+        danoArma: lista(raw.danoArma),
+        resistenciaConjuros: lista(raw.resistenciaConjuros),
+        correr: lista(raw.correr),
+    };
 }
 
 /** `categoriaEdad` de la ficha (su edad en una raza por edades), o `null`. */

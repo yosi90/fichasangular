@@ -129,8 +129,21 @@ export class DetallesDoteComponent {
         if (!this.doteData?.Modificadores)
             return [];
         return Object.entries(this.doteData.Modificadores)
-            .filter(([clave, value]) => value !== 0 && clave !== 'Pg_por_dg_divisor')
+            .filter((par): par is [string, number] => typeof par[1] === 'number' && par[1] !== 0 && par[0] !== 'Pg_por_dg_divisor')
             .map(([clave, valor]) => ({ clave, valor }));
+    }
+
+    /** `Modificadores.Reduccion_dano` («3/-») y si se suma a la de las clases (`Rd_se_apila`), o `null`. */
+    get reduccionDano(): { valor: string; seApila: boolean } | null {
+        const valor = this.doteData?.Modificadores?.Reduccion_dano;
+        return typeof valor === 'string' && valor.length > 0
+            ? { valor, seApila: this.doteData?.Modificadores?.Rd_se_apila === true }
+            : null;
+    }
+
+    /** Los grados que suma a un especial que se suma entre clases (`Grados_especial`). */
+    get gradosEspecial(): { Id_especial: number; Especial: string; Cantidad: number }[] {
+        return this.doteData?.Grados_especial ?? [];
     }
 
     /**
