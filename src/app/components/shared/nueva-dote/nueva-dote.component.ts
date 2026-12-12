@@ -33,7 +33,7 @@ import { DOTE } from 'src/app/services/utils/nombres-de-catalogo';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA, opcionesDeExtrasDeHabilidad } from 'src/app/services/utils/habilidad-extra-visible';
 import { ClaveHabilidad, claveDeHabilidad } from 'src/app/services/utils/habilidad-clave';
 import {
-    extrasDisponiblesDeDote,
+    idsDeExtrasDisponiblesPorClave,
     ExtrasDisponiblesDeDote,
     extrasDisponiblesVacios,
     GradoEspecialFila,
@@ -1494,7 +1494,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         this.habilidadesOtorgadasEditor = habilidadesOtorgadasDeDote(dote);
         if (this.habilidadesOtorgadasEditor.length < 1)
             this.agregarHabilidadOtorgada();
-        this.extrasSeleccionados = extrasDisponiblesDeDote(dote);
+        this.extrasSeleccionados = idsDeExtrasDisponiblesPorClave(dote);
         const tiposEditables = new Set(this.prerrequisitoOpciones.map((opcion) => opcion.key));
         const { filas, conservados } = prerrequisitosDeDote(dote, tiposEditables, () => `pre_dote_${++this.uidFila}`);
         this.prerrequisitosEditor = filas;

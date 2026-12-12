@@ -141,7 +141,7 @@ import {
     METODOS_CARACTERISTICAS, MetodoCaracteristicas, MetodoCaracteristicasInfo, esMetodoFijo, leerMetodoCaracteristicas,
     puntuacionesDelMetodo,
 } from './utils/metodos-caracteristicas';
-import { extraComparable, idNombres, mismoExtra, normalizarTexto, primerEntero, sinRepetidos, toArray, toBoolean, toInt, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
+import { claveDeDote, extraComparable, idNombres, mismoExtra, normalizarTexto, primerEntero, sinRepetidos, toArray, toBoolean, toInt, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
 import { esPnj, leerTipoPersonaje, TipoPersonaje } from 'src/app/services/utils/tipo-personaje';
 import { caracteristicaDeHabilidadPorTipo, normalizarHabilidadesCaracteristica } from 'src/app/services/utils/tipo-habilidad-caracteristica';
 import { esLaHabilidad, extraHabilidadElegido, idExtraHabilidadParaGuardar } from 'src/app/services/utils/habilidad-extra-visible';
@@ -14829,6 +14829,21 @@ export class NuevoPersonajeService {
         } finally {
             this.dotesQueNoCuentan = previas;
         }
+    }
+
+    /**
+     * Las dotes marcadas sin sus prerrequisitos en el cuerpo guardado (`dotesDelCuerpo`, las `colecciones.dotes` con
+     * `sinPrerrequisitos`) que siguen sin cumplirlos: las de `sinEllos` (por defecto, `dotesSinSusPrerrequisitos`) con su id
+     * y su extra. Son las raíces de la cadena (`dotesQueCaenConEllas`) en «Subir de nivel» y «Corregir la ficha» (tanda 8h,
+     * E9 y C1; revisión de duplicados de la 8h, propuesta 2). El motor de la creación tiene su propia
+     * `marcadasQueSiguenSinCumplir`: no tiene cuerpo (lee las marcas de `DotesContextuales`, sin las suspendidas) y cuenta
+     * las claves con su origen.
+     */
+    marcadasDelCuerpoQueSiguen(dotesDelCuerpo: readonly any[] | null | undefined,
+        sinEllos: readonly DoteSinSusPrerrequisitos[] = this.dotesSinSusPrerrequisitos()): DoteSinSusPrerrequisitos[] {
+        const marcadas = new Set((dotesDelCuerpo ?? []).filter((d) => d?.sinPrerrequisitos === true)
+            .map((d) => claveDeDote(d?.idDote, d?.idExtra)));
+        return sinEllos.filter((d) => marcadas.has(claveDeDote(d.idDote, d.idExtra)));
     }
 
     /**

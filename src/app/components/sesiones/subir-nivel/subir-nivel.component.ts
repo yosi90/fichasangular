@@ -1365,8 +1365,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         const sinEllos = this.svc.dotesSinSusPrerrequisitos();
         const yaCumple = dotesQueVuelvenACumplir(this.entradaDelNivel.colecciones?.dotes, sinEllos);
         // Y las que piden una de las que siguen marcadas se marcan con ellas (C1 de la revisión de la 8h; E9).
-        const marcadas: any[] = (this.entradaDelNivel.colecciones?.dotes ?? []).filter((d: any) => d?.sinPrerrequisitos === true);
-        const siguen = sinEllos.filter((d) => marcadas.some((m) => toInt(m?.idDote) === d.idDote && mismoExtra(m?.idExtra, d.idExtra)));
+        const siguen = this.svc.marcadasDelCuerpoQueSiguen(this.entradaDelNivel.colecciones?.dotes, sinEllos);
         return marcarDotesSinPrerrequisitos(this.fichaDeLaSubidaSinMarcas(elecciones), this.svc.dotesQueCaenConEllas(siguen), yaCumple);
     }
 

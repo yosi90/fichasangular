@@ -124,6 +124,8 @@ describe('ClaseService normalizeClase: el Mascota de la tabla (el compañero ani
         expect(companero.Mascota).toEqual({
             Divisor: 2, Ajuste: 0, Lista: { Id: 5, Nombre: 'Druida' }, Solo_lista_propia: false,
             Px_perdida_por_nivel: null, Cd_perdida: null, Po_obtener: 0, Horas_obtener: 24, Espera_reemplazo: null,
+            // La montura especial (tanda 8i): sin dato, sin tabla ni incrementos.
+            Id_tabla_montura: null, Solo_mejora: false, Incremento_desde: null, Incremento_cada: null, Nivel_personaje_hasta: null,
         });
         expect(rastrear.Mascota).toBeNull();
     });

@@ -207,6 +207,17 @@ export interface ClaseEspecialMascota {
     Po_obtener?: number | null;
     Horas_obtener?: number | null;
     Espera_reemplazo?: string | null;
+    /**
+     * Lo de la montura (tanda 8i, API 1.54.0; contrato: catalogos.md, «La montura especial, de los datos»): la tabla que
+     * sigue (`null`, la de por defecto), si la clase solo mejora la que da otra (el emisario divino), sus incrementos
+     * épicos (uno cada `Incremento_cada` niveles por encima de `Incremento_desde`) y si aporta su nivel de personaje
+     * hasta ese tope (el siervo infernal). `null` o `false` en las demás mascotas.
+     */
+    Id_tabla_montura?: number | null;
+    Solo_mejora?: boolean;
+    Incremento_desde?: number | null;
+    Incremento_cada?: number | null;
+    Nivel_personaje_hasta?: number | null;
 }
 
 export interface ClaseEspecialNivel {

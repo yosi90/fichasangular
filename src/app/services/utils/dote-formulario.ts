@@ -2,6 +2,7 @@ import { Dote } from 'src/app/interfaces/dote';
 import { PrerequisiteRowModel, PrerequisiteType } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-editor.models';
 import { getPrerequisiteDefinition } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-editor.registry';
 import { ID_DE_LECTURA, filaDeLectura } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-lectura';
+import { LISTAS_DE_EXTRAS_DISPONIBLES, ListaDeExtrasDisponibles } from './dote-mapper';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from './habilidad-extra-visible';
 import { toInt, toText } from './normalizacion';
 
@@ -96,18 +97,22 @@ export function extrasDisponiblesVacios(): ExtrasDisponiblesDeDote {
     return { armas: [], armaduras: [], escuelas: [], habilidades: [], materiales: [], energias: [], conjuros: [] };
 }
 
-/** Los ids de `Extras_disponibles` de la dote, por la clave del alta (el 0 «Elegir» incluido). */
-export function extrasDisponiblesDeDote(dote: Dote): ExtrasDisponiblesDeDote {
+/** La clave del alta de cada lista de `Extras_disponibles` (`LISTAS_DE_EXTRAS_DISPONIBLES`). */
+const CLAVE_DEL_ALTA: Record<ListaDeExtrasDisponibles, Exclude<keyof ExtrasDisponiblesDeDote, 'conjuros'>> = {
+    Armas: 'armas', Armaduras: 'armaduras', Escuelas: 'escuelas', Habilidades: 'habilidades', Materiales: 'materiales',
+    Energias: 'energias',
+};
+
+/**
+ * Los ids de `Extras_disponibles` de la dote, por la clave del alta (el 0 «Elegir» incluido), y los de la lista de su
+ * conjuro elegido. Los extras seguidos, para elegir uno, son `extrasDisponiblesDeDote` (`dote-mapper.ts`).
+ */
+export function idsDeExtrasDisponiblesPorClave(dote: Dote): ExtrasDisponiblesDeDote {
     const ids = (items: { Id: number; }[] | undefined) => (items ?? []).map((item) => toInt(item?.Id, -1)).filter((id) => id >= 0);
-    return {
-        armas: ids(dote?.Extras_disponibles?.Armas),
-        armaduras: ids(dote?.Extras_disponibles?.Armaduras),
-        escuelas: ids(dote?.Extras_disponibles?.Escuelas),
-        habilidades: ids(dote?.Extras_disponibles?.Habilidades),
-        materiales: ids(dote?.Extras_disponibles?.Materiales),
-        energias: ids(dote?.Extras_disponibles?.Energias),
-        conjuros: ids(dote?.Conjuro_elegido?.Conjuros),
-    };
+    const salida = extrasDisponiblesVacios();
+    LISTAS_DE_EXTRAS_DISPONIBLES.forEach((lista) => salida[CLAVE_DEL_ALTA[lista]] = ids(dote?.Extras_disponibles?.[lista]));
+    salida.conjuros = ids(dote?.Conjuro_elegido?.Conjuros);
+    return salida;
 }
 
 /**

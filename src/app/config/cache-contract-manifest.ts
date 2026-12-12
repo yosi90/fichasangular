@@ -176,7 +176,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // reglas épicas; API 1.50.0).
     // 52 con `Dominios` (`[{ Id, Nombre }]`) en cada nivel de `Sustituciones` (el clérigo planario de 7.º; API 1.51.0).
     // 53 con `Dotes_lista` y `Habilidades_por_extra` en el `Especial` de cada nivel (tanda 8g; API 1.52.0).
-    { key: "clases", label: "Clases", schemaVersion: 53 },
+    // 54 con `Otorga_montura` en el `Especial` de cada nivel y lo de la montura en su `Mascota` (`Id_tabla_montura`,
+    // `Solo_mejora`, `Incremento_desde`, `Incremento_cada` y `Nivel_personaje_hasta`; tanda 8i; API 1.54.0).
+    { key: "clases", label: "Clases", schemaVersion: 54 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -186,7 +188,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 17 con `Dotes_lista` (la lista cerrada de la dote que da: el ronin, el mago elfo) y `Habilidades_por_extra` (lo que suma
     // según el extra: Entrenamiento de especialista) (tanda 8g; API 1.52.0).
     // 18 con `Repetible` y `Veces_maximas` en cada extra (el que se puede elegir otra vez y hasta cuántas; tanda 8h; API 1.53.0).
-    { key: "especiales", label: "Especiales", schemaVersion: 18 },
+    // 19 con `Otorga_montura` (la aptitud da una montura; tanda 8i; API 1.54.0).
+    { key: "especiales", label: "Especiales", schemaVersion: 19 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },

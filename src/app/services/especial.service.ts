@@ -117,6 +117,7 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         Otorga_dote: toBoolean(raw?.Otorga_dote),
         Otorga_familiar: toBoolean(raw?.Otorga_familiar),
         Otorga_companero: toBoolean(raw?.Otorga_companero),
+        Otorga_montura: toBoolean(raw?.Otorga_montura),
         Otorga_enemigo_predilecto: toBoolean(raw?.Otorga_enemigo_predilecto),
         Caracteristica: normalizeRefSimple(raw?.Caracteristica),
         Bonificadores: normalizeBonificadores(raw?.Bonificadores),

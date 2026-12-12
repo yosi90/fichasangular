@@ -469,7 +469,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         const porPerdidas = this.svc.dotesSinPrerrequisitosPorAptitudesPerdidas();
         // Y las que piden una de esas (o una que conservaba sin ellos y aún no los cumple): caen con ellas y quedan marcadas
         // también (tanda 8h, E9; la API las marca igual al guardar).
-        const raices = [...sinEllos.filter((d) => marcadas.has(claveDeDote(d.idDote, d.idExtra))), ...porPerdidas];
+        const raices = [...this.svc.marcadasDelCuerpoQueSiguen(guardadas, sinEllos), ...porPerdidas];
         const caen = new Set(this.svc.dotesQueCaenConEllas(raices).map((d) => claveDeDote(d.idDote, d.idExtra)));
         const enCadena = sinEllos.filter((d) => d.encadenada && caen.has(claveDeDote(d.idDote, d.idExtra)));
         const quedan = [...porPerdidas, ...enCadena];

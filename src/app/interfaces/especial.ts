@@ -244,6 +244,8 @@ export interface EspecialClaseDetalle {
     Otorga_familiar: boolean;
     /** Da un compañero animal en la creación (el del druida y el del explorador). */
     Otorga_companero: boolean;
+    /** Da una montura (la montura especial del paladín, el siervo infernal del guardia negro; tanda 8i, API 1.54.0). */
+    Otorga_montura?: boolean;
     /** Deja elegir un enemigo predilecto (el del explorador y los de sus niveles de sustitución; no los de enemigo fijo).
      * API 1.26.0; antes, la web lo deducía del nombre. */
     Otorga_enemigo_predilecto: boolean;
