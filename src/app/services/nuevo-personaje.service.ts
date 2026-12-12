@@ -12353,8 +12353,7 @@ export class NuevoPersonajeService {
     private vecesElegidaEnSusNiveles(idEspecial: number, idExtra: number): number {
         const veces = (this.personajeCreacion?.Orden_niveles ?? [])
             .flatMap((nivel) => nivel?.elecciones ?? [])
-            .filter((eleccion) => eleccion?.tipo === 'especial' && toInt(eleccion?.idElemento) === idEspecial
-                && toInt(eleccion?.idExtra) === idExtra)
+            .filter((eleccion) => esLaEleccion(eleccion, 'especial', idEspecial, idExtra))
             .length;
         return Math.max(1, veces);
     }

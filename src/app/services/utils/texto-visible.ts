@@ -44,9 +44,13 @@ export function tieneNumeroVisible(valor: unknown): boolean {
 
 /** El nombre de una dote con su extra entre paréntesis, si el extra tiene algo que enseñar. */
 export function nombreDoteConExtra(doteCtx: DoteContextual): string {
-    const extra = `${doteCtx?.Contexto?.Extra ?? ''}`.trim();
-    const nombre = doteCtx?.Dote?.Nombre ?? '';
-    return tieneTextoVisible(extra) ? `${nombre} (${extra})` : nombre;
+    return nombreConSuExtra(doteCtx?.Dote?.Nombre ?? '', doteCtx?.Contexto?.Extra);
+}
+
+/** «Nombre (extra)», si el extra tiene algo que enseñar; si no, el nombre (una dote de la ficha o de una lista del catálogo). */
+export function nombreConSuExtra(nombre: string, extra: string | null | undefined): string {
+    const texto = `${extra ?? ''}`.trim();
+    return tieneTextoVisible(texto) ? `${nombre} (${texto})` : nombre;
 }
 
 /**

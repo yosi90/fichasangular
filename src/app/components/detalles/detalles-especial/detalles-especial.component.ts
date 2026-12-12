@@ -6,7 +6,7 @@ import { EspecialClaseDetalle, EspecialExtraRef, EspecialHabilidadRef } from 'sr
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { NOMBRES_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
-import { tieneTextoVisible } from 'src/app/services/utils/texto-visible';
+import { nombreConSuExtra, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { GrupoPrerrequisitos, agruparPrerrequisitos } from 'src/app/services/utils/prerrequisito-frase';
 
 /** Cómo se enseñan las claves de `Bonificadores` que no se leen bien tal cual. */
@@ -55,7 +55,7 @@ export class DetallesEspecialComponent {
             rangos: habilidad.Rangos,
         }));
         this.armasNaturales = valor?.Armas_naturales ?? [];
-        this.dotesLista = (valor?.Dotes_lista ?? []).map((item) => tieneTextoVisible(item.Extra) ? `${item.Dote} (${item.Extra})` : item.Dote);
+        this.dotesLista = (valor?.Dotes_lista ?? []).map((item) => nombreConSuExtra(item.Dote, item.Extra));
         this.habilidadesPorExtra = Array.from((valor?.Habilidades_por_extra ?? []).reduce((grupos, fila) => {
             const grupo = grupos.get(fila.Extra) ?? [];
             grupo.push(`${fila.Habilidad} +${fila.Bonificador}`);
