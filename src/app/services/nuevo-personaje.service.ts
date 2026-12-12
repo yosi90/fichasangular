@@ -7122,8 +7122,8 @@ export class NuevoPersonajeService {
      * `null` si el catálogo no la tiene.
      */
     /**
-     * Sin especialización arcana (un nivel de sustitución que la quita: `escuela`): generalista, sin escuelas prohibidas,
-     * como el mago que no se especializa.
+     * Sin especialización arcana: generalista, sin escuelas prohibidas. El mago que no se especializa y el nivel de
+     * sustitución que se la quita (`escuela`).
      */
     private quitarLaEspecializacionArcana(): void {
         this.personajeCreacion.Escuela_especialista = { Nombre: 'Cualquiera', Calificativo: 'Cualquiera' };
@@ -7150,11 +7150,7 @@ export class NuevoPersonajeService {
             const arcana = seleccion?.arcana;
             const especializar = !!pendiente.escuelaFija || toBoolean(arcana?.especializar);
             if (!especializar) {
-                this.personajeCreacion.Escuela_especialista = {
-                    Nombre: 'Cualquiera',
-                    Calificativo: 'Cualquiera',
-                };
-                this.personajeCreacion.Escuelas_prohibidas = [];
+                this.quitarLaEspecializacionArcana();
             } else {
                 const escuelasEspecializables = this.obtenerCatalogoEscuelasEspecializables(escuelasCatalogo);
                 const idEspecialista = pendiente.escuelaFija ? toInt(pendiente.escuelaFija.Id) : toInt(arcana?.escuelaEspecialistaId);
@@ -9880,19 +9876,27 @@ export class NuevoPersonajeService {
         const fuente = dominiosPropiosDeidad.length > 0
             ? dominiosPropiosDeidad
             : this.catalogoDominios;
-        const excluirHomebrew = this.personajeCreacion.Oficial !== false;
-        const idAlineamiento = getAlineamientoBasicoIdPorNombre(`${this.personajeCreacion.Alineamiento ?? ''}`);
         const dominiosActuales = new Set(
             (this.personajeCreacion.Dominios ?? [])
                 .map((dominio) => normalizarTexto(dominio?.Nombre ?? ''))
                 .filter((nombre) => nombre.length > 0)
         );
 
-        return fuente
+        return this.opcionesDeDominio(fuente
             .filter((dominio) => toNumber(dominio?.Id) > 0 && `${dominio?.Nombre ?? ''}`.trim().length > 0)
+            .filter((dominio) => !dominiosActuales.has(normalizarTexto(dominio?.Nombre ?? ''))));
+    }
+
+    /**
+     * Los `dominios` que admite su alineamiento (`dominioPermiteAlineamiento`) y, si la ficha es oficial, sin los homebrew,
+     * como opciones del selector, por nombre (`dominiosQuePuedeElegir` y `dominiosDeUnaSustitucion`).
+     */
+    private opcionesDeDominio(dominios: ReadonlyArray<DominioDetalle>): ClaseDominioPendiente[] {
+        const excluirHomebrew = this.personajeCreacion.Oficial !== false;
+        const idAlineamiento = getAlineamientoBasicoIdPorNombre(`${this.personajeCreacion.Alineamiento ?? ''}`);
+        return dominios
             .filter((dominio) => !excluirHomebrew || dominio?.Oficial !== false)
             .filter((dominio) => this.dominioPermiteAlineamiento(dominio, idAlineamiento))
-            .filter((dominio) => !dominiosActuales.has(normalizarTexto(dominio?.Nombre ?? '')))
             .map((dominio) => ({
                 id: toNumber(dominio.Id),
                 nombre: `${dominio.Nombre ?? ''}`.trim(),
@@ -9907,15 +9911,9 @@ export class NuevoPersonajeService {
      * dice cuáles (el dominio planario de su alineamiento).
      */
     private dominiosDeUnaSustitucion(refs: ReadonlyArray<{ Id: number; Nombre: string; }>): ClaseDominioPendiente[] {
-        const idAlineamiento = getAlineamientoBasicoIdPorNombre(`${this.personajeCreacion.Alineamiento ?? ''}`);
-        const excluirHomebrew = this.personajeCreacion.Oficial !== false;
-        return refs
+        return this.opcionesDeDominio(refs
             .map((ref) => this.dominioDelCatalogo(toInt(ref.Id)))
-            .filter((dominio): dominio is DominioDetalle => !!dominio)
-            .filter((dominio) => !excluirHomebrew || dominio.Oficial !== false)
-            .filter((dominio) => this.dominioPermiteAlineamiento(dominio, idAlineamiento))
-            .map((dominio) => ({ id: toInt(dominio.Id), nombre: `${dominio.Nombre ?? ''}`.trim(), oficial: dominio.Oficial !== false }))
-            .sort((a, b) => compararTexto(a.nombre, b.nombre));
+            .filter((dominio): dominio is DominioDetalle => !!dominio));
     }
 
     /**
