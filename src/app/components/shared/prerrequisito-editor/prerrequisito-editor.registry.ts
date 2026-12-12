@@ -123,6 +123,11 @@ function buildCatalogPayload(
         return { ...base, Id_tipo: id, Tipo_dote: context.getCatalogName(tipo, id), Cantidad: valor };
     if (tipo === 'nivel_de_clase')
         return { ...base, Id_clase: id, Clase: context.getCatalogName(tipo, id), Nivel: valor };
+    // Ser ex de esa clase y, si lo pide, que le diera conjuros de ese nivel (el asolador; tanda 8d).
+    if (tipo === 'ex_clase') {
+        const nivel = row.nivel_conjuro === null || row.nivel_conjuro === undefined ? null : toInt(row.nivel_conjuro, 0);
+        return { ...base, Id_clase: id, Clase: context.getCatalogName(tipo, id), Nivel_conjuro: nivel };
+    }
     if (tipo === 'raza')
         return { ...base, Id_raza: id, Raza: context.getCatalogName(tipo, id) };
     if (tipo === 'no_raza')
@@ -205,6 +210,7 @@ function definition(
         valueLabel: config.valueLabel,
         usesSaveSelector: config.usesSaveSelector,
         supportsCastingType: config.supportsCastingType,
+        supportsSpellLevel: config.supportsSpellLevel,
         supportsRepeated: config.supportsRepeated,
         supportsExtraSelector: config.supportsExtraSelector,
         supportsCatalogExtraOptions: config.supportsCatalogExtraOptions,
@@ -507,6 +513,14 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         catalogLabel: 'Requisito',
         isComplete: (row) => `${row.texto ?? ''}`.trim().length > 0,
         toPayload: (row) => ({ ...buildBase(row), Texto: `${row.texto ?? ''}`.trim() }),
+    }),
+    // Ser ex de otra clase (el asolador, «ex druida que podía lanzar conjuros de druida de 3.er nivel»; tanda 8d).
+    definition('ex_clase', 'catalog-only', {
+        requiredCatalogs: ['clases'],
+        catalogLabel: 'Clase',
+        supportsSpellLevel: true,
+        isComplete: isCatalogOnlyComplete,
+        toPayload: buildCatalogPayload,
     }),
     definition('region', 'catalog-only', {
         requiredCatalogs: ['regiones'],

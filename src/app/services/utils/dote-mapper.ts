@@ -6,6 +6,12 @@ import { porNombre } from './orden-texto';
 import { normalizeManualApi, normalizeManualLegacy } from './manual-mapper';
 import { normalizarDoteIncarnum, normalizarNombreTraducible } from './incarnum-mapper';
 
+/** `Repetible_maximo` (caché `dotes` 26, tanda 8d): 2 o más, o `null` (sin tope; en la RTDB, no está). */
+function repetibleMaximo(raw: any): number | null {
+    const valor = toNumber(raw, 0);
+    return valor >= 2 ? valor : null;
+}
+
 function asArray(raw: any): any[] {
     if (Array.isArray(raw))
         return raw;
@@ -185,6 +191,7 @@ export function normalizeDoteApi(raw: any): Dote {
         Repetible: toNumber(raw?.Repetible, 0),
         Repetible_distinto_extra: toNumber(raw?.Repetible_distinto_extra, 0),
         Repetible_comb: toNumber(raw?.Repetible_comb, 0),
+        Repetible_maximo: repetibleMaximo(raw?.Repetible_maximo),
         Comp_arma: toNumber(raw?.Comp_arma, 0),
         Oficial: toBoolean(raw?.Oficial),
         Espacio_conjuro_adicional: toBoolean(raw?.Espacio_conjuro_adicional),
@@ -250,6 +257,7 @@ export function normalizeDoteLegacy(raw: any): Dote {
         Repetible: toNumber(raw?.Repetible, 0),
         Repetible_distinto_extra: toNumber(raw?.Repetible_distinto_extra, 0),
         Repetible_comb: toNumber(raw?.Repetible_comb, 0),
+        Repetible_maximo: repetibleMaximo(raw?.Repetible_maximo),
         Comp_arma: toNumber(raw?.Comp_arma, 0),
         Oficial: toBoolean(raw?.Oficial),
         Espacio_conjuro_adicional: toBoolean(raw?.Espacio_conjuro_adicional),

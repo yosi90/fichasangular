@@ -110,6 +110,11 @@
                             <mat-radio-button value="repetible_comb">Repetible por combinación</mat-radio-button>
                         </div>
                     </mat-radio-group>
+                    <mat-form-field appearance="fill" *ngIf="repeticionSeleccionada">
+                        <mat-label>Veces como mucho (opcional)</mat-label>
+                        <input matInput type="number" min="2" max="99" formControlName="repetible_maximo">
+                        <mat-error>Entre 2 y 99, o vacío.</mat-error>
+                    </mat-form-field>
                     <div class="option-extra-actions">
                         <button type="button" mat-stroked-button (click)="limpiarRepeticion()" [disabled]="repeticionSeleccionada.length < 1">
                             Limpiar selección

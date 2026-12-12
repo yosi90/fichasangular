@@ -12,7 +12,7 @@ import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento }
 import { extraComparable, normalizarTexto, primerEntero, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { frasePrerrequisito } from './prerrequisito-frase';
-import { ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
+import { ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 import { ClaseLanzadoraParaExtras, lanzaSuNivelMaximoComo } from './dote-extras-de-criatura';
 
@@ -824,6 +824,9 @@ function evaluateFamily(
             razonUnknown: '',
         }));
     }
+    // Lo que confirma el jugador o el máster (Liderazgo épico, la puntuación de Liderazgo; tanda 8d).
+    if (keyNorm === 'narrativo')
+        return entries.map(evaluarNarrativo);
     if (keyNorm === 'poder_seleccionar_familiar') {
         return entries.map((entry) => ({
             grupoOpcional: parseOpcional(entry),

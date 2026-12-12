@@ -78,6 +78,9 @@ describe('niveles-sustitucion (R8, primera tanda)', () => {
         const n4 = detalleConSustituciones(barbaro, 4, tomados)!.Especiales;
         expect(ids(n4)).toEqual([ID_FURIA_DE_LA_MONTANA]);
         expect(n4[0].Extra).toBe('2/día');
+        // La fila del bárbaro que pasó a ser la sustituta lleva la marca (sus grados de más; tanda 8d); la del nivel, no.
+        expect(n4[0].Sustituida).toBeTrue();
+        expect(detalleConSustituciones(barbaro, 1, tomados)!.Especiales[0].Sustituida).toBeUndefined();
         // Sin sustituto, se quita sin más.
         const sinSustituto = JSON.parse(JSON.stringify(barbaro));
         sinSustituto.Sustituciones[0].Niveles[0].Quita[0].Sustituto = null;

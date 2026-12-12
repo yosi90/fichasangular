@@ -67,6 +67,7 @@ export function normalizeGradoEspecial(raw: any): EspecialGrado {
     return {
         Sumable: toBoolean(raw?.Sumable),
         Id_especial: idEspecial > 0 ? idEspecial : null,
+        Adicional: Math.max(0, toInt(raw?.Adicional)),
     };
 }
 
@@ -257,6 +258,7 @@ export class EspecialService {
                 Grado: {
                     Sumable: payload.especial.grado?.sumable === true,
                     Id_especial: payload.especial.grado?.id_especial ?? null,
+                    Adicional: payload.especial.grado?.adicional ?? 0,
                 },
                 Rd_se_apila: payload.especial.rd_se_apila === true,
                 Se_pierde: {

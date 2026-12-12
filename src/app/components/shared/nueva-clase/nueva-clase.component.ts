@@ -118,7 +118,10 @@ interface NombreIdItem {
     Nombre: string;
 }
 
-/** Los campos de una dote o una aptitud por nivel que el editor no edita y conserva (`ClaseRelacionNivelRow.conservado`). */
+/**
+ * Los campos de una dote o una aptitud por nivel que se devuelven tal cual (`ClaseRelacionNivelRow.conservado`); de ellos,
+ * el editor solo cambia `Cuenta_como_clase` (`cuentaComoDeRelacion`, tanda 8d).
+ */
 const CAMPOS_CONSERVADOS_NIVEL = ['Extra_arma_deidad', 'Id_enemigo_predilecto_fijo', 'Cuenta_como_clase'] as const;
 
 /** El extra «Elegir» de una dote de un nivel (`clases_dotes.id_extra` 0; la API lo lee con `Extra_comodin: "elegir"`). */
@@ -169,9 +172,9 @@ interface ClaseRelacionNivelRow {
     busqueda: string;
     extraBusqueda: string;
     /**
-     * Lo que el editor no enseña pero la fila guardada lleva (`Extra_arma_deidad`, `Id_enemigo_predilecto_fijo`,
-     * `Cuenta_como_clase`: la furia del ojo de Gruumsh, como bárbaro, tanda 8b): se devuelve tal cual, porque la API
-     * reescribe la fila con lo que llega y, sin esto, lo perdería al guardar.
+     * Lo que la fila guardada lleva aparte (`Extra_arma_deidad`, `Id_enemigo_predilecto_fijo` y `Cuenta_como_clase`: la
+     * furia del ojo de Gruumsh, como bárbaro, tanda 8b, que se elige bajo la fila desde la tanda 8d): se devuelve tal cual,
+     * porque la API reescribe la fila con lo que llega y, sin esto, lo perdería al guardar.
      */
     conservado: { Extra_arma_deidad?: boolean; Id_enemigo_predilecto_fijo?: number; Cuenta_como_clase?: { Id: number; Nombre: string; }; };
 }
@@ -832,6 +835,16 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     private condicionDelCatalogo(id: number): { Id: number; Nombre: string; } | null {
         const clase = this.clasesCatalogo.find((item) => item.Id === this.entero(id));
         return clase ? { Id: clase.Id, Nombre: clase.Nombre } : null;
+    }
+
+    /**
+     * La clase como la que cuentan los niveles de esta para la aptitud de la fila (`Cuenta_como_clase`: la furia del ojo de
+     * Gruumsh, como bárbaro; tanda 8d); 0, los de esta clase.
+     */
+    cuentaComoDeRelacion(row: ClaseRelacionNivelRow, id: number): void {
+        const { Cuenta_como_clase: _antes, ...resto } = row.conservado;
+        const clase = this.condicionDelCatalogo(id);
+        row.conservado = clase ? { ...resto, Cuenta_como_clase: clase } : resto;
     }
 
     toggleConjurosConocidosLimitados(): void {

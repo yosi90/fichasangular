@@ -5,9 +5,9 @@ import { valorCaracteristicaPorId } from './caracteristicas';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, existeCoincidenciaClaveEntidad } from "./identidad-prerrequisitos";
 import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento } from "./alineamiento-contrato";
 import { normalizarTexto, textosUnicos, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
-import { avisoQueConfirmaElMaster, avisoSinComprobar, frasePrerrequisito } from './prerrequisito-frase';
+import { avisoSinComprobar, frasePrerrequisito } from './prerrequisito-frase';
 import { lanzaConjurosDiarios } from './nivel-lanzador-personaje';
-import { ConjuroParaPrerrequisitos, EvaluacionPrerrequisito, DeidadDelPersonaje, SalvacionesBase, compararDeidad, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
+import { ConjuroParaPrerrequisitos, EvaluacionPrerrequisito, DeidadDelPersonaje, ExClaseDelPersonaje, SalvacionesBase, compararDeidad, compararExClase, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 import { esPnj, TipoPersonaje } from './tipo-personaje';
 
@@ -59,6 +59,11 @@ export interface ClaseEvaluacionContexto {
      * diabolista; tanda 8b). Sin ellas, no se comprueba.
      */
     salvacionesBase?: SalvacionesBase | null;
+    /**
+     * Las clases de las que es ex en la ficha guardada (`desgloseClases[].Ex`), con su nivel en ellas, para `ex_clase` (el
+     * asolador; tanda 8d). En el alta, ninguna.
+     */
+    exClases?: ExClaseDelPersonaje[];
 }
 
 export type { DeidadDelPersonaje } from './prerrequisitos-evaluacion';
@@ -119,6 +124,7 @@ const FLAGS_SOPORTADAS: (keyof Clase["Prerrequisitos_flags"])[] = [
     "deidad_patrona",
     "salvacion_minimo",
     "narrativo",
+    "ex_clase",
     ...(CLAVES_PRERREQUISITOS_INCARNUM as (keyof Clase["Prerrequisitos_flags"])[]),
 ];
 
@@ -724,12 +730,13 @@ export function evaluarElegibilidadClase(clase: Clase, ctx: ClaseEvaluacionConte
     }));
     // Un requisito que confirma el jugador o el máster (la misión del emisario divino; tanda 8c): la web no puede
     // comprobarlo, cuenta como cumplido y va con su aviso.
-    evaluarFamilia(motivos, "narrativo", flags?.narrativo, toArray(prer?.narrativo), (entry) => ({
+    evaluarFamilia(motivos, "narrativo", flags?.narrativo, toArray(prer?.narrativo), evaluarNarrativo);
+    // Ser ex de otra clase (el asolador, «ex druida que podía lanzar conjuros de druida de 3.er nivel»; tanda 8d): las
+    // clases ex de la ficha guardada, con el nivel en ellas (`Nivel_minimo`: con el que su tabla le daba esos conjuros). En
+    // el alta no hay ninguna, así que solo se llega en una sesión, después de caer.
+    evaluarFamilia(motivos, "ex_clase", flags?.ex_clase, toArray(prer?.ex_clase), (entry) => ({
         grupoOpcional: parseOpcional(entry),
-        evaluable: true,
-        cumple: true,
-        razonUnknown: "",
-        aviso: avisoQueConfirmaElMaster(frasePrerrequisito("narrativo", entry)),
+        ...compararExClase(entry, ctx.exClases ?? []),
     }));
     const incarnum = ctx.incarnum ?? incarnumParaPrerrequisitos(null);
     CLAVES_PRERREQUISITOS_INCARNUM.forEach((clave) => evaluarFamilia(

@@ -183,6 +183,11 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     };
 
     /** Los especiales sumables en cuyo total puede contar este: todos menos él mismo. */
+    /** Si admite grados de más (`grado.adicional`): solo un especial que se suma o cuenta en otro (tanda 8d). */
+    get admiteGradosDeMas(): boolean {
+        return this.form.controls.grado_sumable.value === true || this.entero(this.form.controls.grado_id_especial.value) > 0;
+    }
+
     get especialesParaGrado(): NombreIdItem[] {
         const propio = this.esModoEdicion ? this.edicion.id : 0;
         return this.especialesSumables.filter((item) => item.Id !== propio);
@@ -252,6 +257,8 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         grado_sumable: [false],
         // El especial en cuyo total cuenta (`grado.id_especial`): 0, en ninguno. Nunca a la vez que se suma.
         grado_id_especial: [0],
+        // Los grados de más sobre las filas de la tabla que sustituye (la Forma salvaje menguada, 1; tanda 8d).
+        grado_adicional: [0, [Validators.min(0), Validators.max(20)]],
         // Con qué pierde lo que suma a la CA y a la velocidad (API 1.31.0): 0, nunca.
         pierde_armadura: [0],
         pierde_escudo: [false],
@@ -493,6 +500,8 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 grado: {
                     sumable: raw.grado_sumable === true,
                     id_especial: raw.grado_sumable !== true && this.entero(raw.grado_id_especial) > 0 ? this.entero(raw.grado_id_especial) : null,
+                    // Solo si se suma o cuenta en otro (la API rechaza los demás).
+                    adicional: raw.grado_sumable === true || this.entero(raw.grado_id_especial) > 0 ? this.entero(raw.grado_adicional) : 0,
                 },
                 rd_se_apila: raw.da_rd === true && raw.rd_se_apila === true,
                 se_pierde: {
@@ -612,6 +621,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             rd_se_apila: especial.Rd_se_apila === true,
             grado_sumable: especial.Grado?.Sumable === true,
             grado_id_especial: this.entero(especial.Grado?.Id_especial),
+            grado_adicional: this.entero(especial.Grado?.Adicional),
             pierde_armadura: this.entero(especial.Se_pierde?.Armadura?.Id),
             pierde_escudo: especial.Se_pierde?.Escudo === true,
             pierde_carga: this.entero(especial.Se_pierde?.Carga?.Id),
@@ -696,6 +706,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             rd_se_apila: false,
             grado_sumable: false,
             grado_id_especial: 0,
+            grado_adicional: 0,
             pierde_armadura: 0,
             pierde_escudo: false,
             pierde_carga: 0,

@@ -38,6 +38,7 @@ export const ID_DE_LECTURA: Partial<Readonly<Record<PrerequisiteType, string>>> 
     lanz_espontaneo: 'Id_conjuro',
     limite_tipo_dote: 'Id_tipo',
     nivel_de_clase: 'Id_clase',
+    ex_clase: 'Id_clase',
     no_raza: 'Id_raza',
     raza: 'Id_raza',
     region: 'Id_region',
@@ -128,6 +129,8 @@ export function filaDeLectura(tipo: PrerequisiteType, item: PrerrequisitoItem, u
         fila.valor = toInt(item?.[claveValor]);
     if (tipo === 'narrativo')
         fila.texto = `${item?.['Texto'] ?? ''}`.trim();
+    if (tipo === 'ex_clase')
+        fila.nivel_conjuro = item?.['Nivel_conjuro'] === null || item?.['Nivel_conjuro'] === undefined ? null : toInt(item['Nivel_conjuro']);
     if (tipo === 'caracteristica' && toInt(item?.['Maximo']) > 0)
         fila.maximo = toInt(item['Maximo']);
     if (tipo === 'salvacion_minimo') {

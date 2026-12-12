@@ -216,7 +216,7 @@ function aplicarQuitaDeFilas(clase: Clase, detalle: ClaseNivelDetalle, nivelClas
             return [f];
         if (!sustituto || nivelClase === nivelTomado)
             return [];
-        return [{ ...f, Especial: especialSustituto(clase, sustituto, (f as ClaseEspecialNivel).Especial) } as ClaseEspecialNivel];
+        return [{ ...f, Especial: especialSustituto(clase, sustituto, (f as ClaseEspecialNivel).Especial), Sustituida: true } as ClaseEspecialNivel];
     }));
 }
 

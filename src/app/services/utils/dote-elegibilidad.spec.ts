@@ -998,6 +998,17 @@ describe('dote-elegibilidad: la tanda 8a de las reglas épicas', () => {
     });
 });
 
+describe('dote-elegibilidad: la tanda 8d de las reglas épicas', () => {
+    it('un requisito que confirma el jugador o el máster cuenta como cumplido, con su aviso (Liderazgo épico)', () => {
+        const dote = crearDoteBase({
+            Prerrequisitos: { narrativo: [{ Texto: 'Puntuación de Liderazgo de 25 o más', Opcional: 0, Frase: 'Puntuación de Liderazgo de 25 o más' }] } as any,
+        });
+        const resultado = evaluarElegibilidadDote({ dote, contexto: crearContextoBase() });
+        expect(resultado.estado).toBe('eligible');
+        expect(resultado.advertencias).toContain('Requisito que confirma el jugador o el máster: Puntuación de Liderazgo de 25 o más');
+    });
+});
+
 describe('cumpleArmasNaturalesDeLaDote (el compañero animal y Ataque múltiple)', () => {
     it('tres armas naturales o más; sin el prerrequisito, sí', () => {
         expect(cumpleArmasNaturalesDeLaDote(DOTE_ATAQUE_MULTIPLE, 3)).toBeTrue();

@@ -35,6 +35,21 @@ describe('filaDeLectura (los prerrequisitos de la API como filas del editor)', (
         expect(getPrerequisiteDefinition('conjuro_conocido').supportsCastingType).toBeTrue();
     });
 
+    it('ser ex de otra clase lee su nivel de conjuro (null, no lo pide) y lo devuelve al guardar (tanda 8d)', () => {
+        const fila = filaDeLectura('ex_clase', { Id_clase: 5, Clase: 'Druida', Nivel_conjuro: 3, Nivel_minimo: 5 }, 'u');
+        expect([fila.id, fila.nivel_conjuro]).toEqual([5, 3]);
+        const definicion = getPrerequisiteDefinition('ex_clase');
+        expect(definicion.supportsSpellLevel).toBeTrue();
+        expect(definicion.isComplete(fila)).toBeTrue();
+        const contexto = { getCatalogName: () => 'Druida' } as any;
+        expect(definicion.toPayload(fila, contexto)).toEqual({ Id_clase: 5, Clase: 'Druida', Nivel_conjuro: 3 });
+        const sinNivel = filaDeLectura('ex_clase', { Id_clase: 5, Nivel_conjuro: null, Opcional: 1 }, 'u');
+        expect(sinNivel.nivel_conjuro).toBeNull();
+        expect(definicion.toPayload(sinNivel, contexto)).toEqual({ Opcional: 1, Id_clase: 5, Clase: 'Druida', Nivel_conjuro: null });
+        // El nivel 0 vale.
+        expect(definicion.toPayload({ ...fila, nivel_conjuro: 0 }, contexto)).toEqual({ Id_clase: 5, Clase: 'Druida', Nivel_conjuro: 0 });
+    });
+
     it('la salvación mínima lee la que tiene valor', () => {
         const fila = filaDeLectura('salvacion_minimo', { Fortaleza: 0, Reflejos: 4, Voluntad: 0 }, 'u');
         expect(fila.salvacion_tipo).toBe('reflejos');

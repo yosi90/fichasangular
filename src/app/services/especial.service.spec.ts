@@ -150,13 +150,15 @@ describe('EspecialService', () => {
         expect(normalizeEspecial({ Id: 5, Flags_extra: { Da_PG: true }, Grado: { Sumable: true, Id_especial: null }, Rd_se_apila: true }))
             .toEqual(jasmine.objectContaining({
                 Flags_extra: jasmine.objectContaining({ Da_PG: true }),
-                Grado: { Sumable: true, Id_especial: null },
+                Grado: { Sumable: true, Id_especial: null, Adicional: 0 },
                 Rd_se_apila: true,
             }));
-        expect(normalizeEspecial({ Id: 6, Grado: { Sumable: false, Id_especial: 5 } }).Grado).toEqual({ Sumable: false, Id_especial: 5 });
+        expect(normalizeEspecial({ Id: 6, Grado: { Sumable: false, Id_especial: 5 } }).Grado).toEqual({ Sumable: false, Id_especial: 5, Adicional: 0 });
+        // Los grados de más sobre las filas que sustituye (la Forma salvaje menguada; caché `especiales` 15, tanda 8d).
+        expect(normalizeEspecial({ Id: 8, Grado: { Sumable: false, Id_especial: 5, Adicional: 1 } }).Grado).toEqual({ Sumable: false, Id_especial: 5, Adicional: 1 });
         expect(normalizeEspecial({ Id: 7 })).toEqual(jasmine.objectContaining({
             Flags_extra: jasmine.objectContaining({ Da_PG: false }),
-            Grado: { Sumable: false, Id_especial: null },
+            Grado: { Sumable: false, Id_especial: null, Adicional: 0 },
             Rd_se_apila: false,
         }));
     });

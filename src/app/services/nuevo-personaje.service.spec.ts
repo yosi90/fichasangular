@@ -9746,6 +9746,23 @@ describe('NuevoPersonajeService (reglas de la auditoría de la matriz, 2026-10-2
         expect(svc.aplicarDotePendiente(1, { idDote: 31, idExtra: 0, extra: '' })).toBeTrue();
     });
 
+    it('Ocultarse se toma como mucho cinco veces (Repetible_maximo; tanda 8d)', () => {
+        const svc = new NuevoPersonajeService();
+        const ocultarse = doteBase({ Id: 91, Nombre: 'Ocultarse', Repetible: 1, Repetible_maximo: 5 } as any);
+        conDotePendiente(svc, [ocultarse]);
+        const con = (veces: number) => {
+            svc.PersonajeCreacion.DotesContextuales = Array.from({ length: veces }, () => ({
+                Dote: ocultarse,
+                Contexto: { Entidad: 'personaje', Id_personaje: 0, Id_extra: 0, Extra: '' } as any,
+            }));
+        };
+        con(4);
+        expect(svc.aplicarDotePendiente(1, { idDote: 91, idExtra: 0, extra: '' })).toBeTrue();
+        conDotePendiente(svc, [ocultarse]);
+        con(5);
+        expect(svc.aplicarDotePendiente(1, { idDote: 91, idExtra: 0, extra: '' })).toBeFalse();
+    });
+
     it('un paladín que gana un nivel de guerrero ya no puede volver a subir de paladín (MJ cap. 3)', () => {
         const svc = new NuevoPersonajeService();
         const paladin = crearClaseBase({ Id: 11, Nombre: 'Paladín', Multiclase_restringida: true });

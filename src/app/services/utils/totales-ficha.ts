@@ -14,7 +14,9 @@ import { detalleConSustituciones, type NivelSustitucionTomado } from 'src/app/se
  *   personaje, y una dote sola no da el especial. Las filas con el mismo enemigo predilecto fijo
  *   (`Id_enemigo_predilecto_fijo`: el matagigantes gnomo) son un solo enemigo, un grado; y una clase cuyas filas cuentan
  *   como de otra (`Cuenta_como_clase` de la fila: la furia del ojo de Gruumsh, como bárbaro) suma sus niveles a los de esa
- *   clase y da lo que sube la tabla de esa clase, aunque no tenga niveles en ella (tanda 8b).
+ *   clase y da lo que sube la tabla de esa clase, aunque no tenga niveles en ella (tanda 8b). Una aptitud sustituta con
+ *   grados de más (`Grado.Adicional`: la Forma salvaje menguada, 1) los suma a la cifra de cada fila de la tabla que
+ *   sustituye (`Sustituida`; el druida mediano 6, 3/día sobre los 2/día del druida; tanda 8d).
  * - **Los enemigos predilectos** (C4 de la revisión del máster de la tanda 8b): el total de un especial que se suma y da a
  *   elegir enemigos predilectos (`Grado.Sumable` y `Otorga_enemigo_predilecto`: «Enemigo predilecto») es cuántos enemigos
  *   distintos tiene elegidos (`colecciones.enemigosPredilectos`, que ya siguen la regla del *Manual del jugador*, las
@@ -37,6 +39,15 @@ export function gradoDeLasFilas(filas: Array<{ nivel: number; extra: unknown; }>
         return 0;
     const cifras = filas.map((fila) => primerEntero(fila.extra)).filter((cifra): cifra is number => cifra !== null);
     return Math.max(cifras.length > 0 ? Math.max(...cifras) : 0, new Set(filas.map((fila) => toInt(fila.nivel))).size);
+}
+
+/**
+ * El extra de una fila con `grados` más en su cifra («2/día» con 1 → «3/día»); sin cifra («Nada»), el mismo. Como
+ * `con_grados_de_mas` de la API (tanda 8d: la fila de la forma salvaje del druida que cambia la Forma salvaje menguada).
+ */
+export function conGradosDeMas(extra: unknown, grados: number): unknown {
+    const cifra = primerEntero(extra);
+    return cifra === null || !grados ? extra : toText(extra).replace(NUMERO, `${cifra + grados}`);
 }
 
 /** El extra con el total («3d6» con 9 → «9d6»); sin plantilla con número, el número. */
@@ -127,7 +138,9 @@ export function calcularGradosSumados(
                     fijosVistos.add(visto);
                 }
                 const deLaClase = filas.get(idTotal) ?? new Map<string, Array<{ nivel: number; extra: unknown; }>>();
-                deLaClase.set(clave, [...(deLaClase.get(clave) ?? []), { nivel: toInt(fila?.Nivel) || toInt(detalle?.Nivel), extra: fila?.Extra }]);
+                const adicional = fila?.Sustituida === true ? toInt(especial['Grado']?.['Adicional']) : 0;
+                const extra = adicional > 0 ? conGradosDeMas(fila?.Extra, adicional) : fila?.Extra;
+                deLaClase.set(clave, [...(deLaClase.get(clave) ?? []), { nivel: toInt(fila?.Nivel) || toInt(detalle?.Nivel), extra }]);
                 filas.set(idTotal, deLaClase);
             }));
     });

@@ -153,6 +153,11 @@
                             <mat-option *ngFor="let especial of especialesParaGrado" [value]="especial.Id">{{especial.Nombre}}</mat-option>
                         </mat-select>
                     </mat-form-field>
+                    <mat-form-field appearance="fill" *ngIf="admiteGradosDeMas">
+                        <mat-label>Grados de más sobre la aptitud que sustituye</mat-label>
+                        <input matInput type="number" min="0" max="20" formControlName="grado_adicional">
+                        <mat-error>Entre 0 y 20.</mat-error>
+                    </mat-form-field>
                 </div>
 
                 <div class="panel-card">

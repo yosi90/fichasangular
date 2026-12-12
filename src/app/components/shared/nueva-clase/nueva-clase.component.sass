@@ -391,6 +391,12 @@
     flex: 1 1 260px
     min-width: 0
 
+// La clase como la que cuentan los niveles de una aptitud (la furia del ojo de Gruumsh, como bárbaro; tanda 8d), bajo su fila.
+.relacion-cuenta-como
+    @include inserciones.buscador-con-quitar
+    grid-column: 1 / -1
+    max-width: 560px
+
 .lista-vacia
     @include inserciones.lista-vacia
 

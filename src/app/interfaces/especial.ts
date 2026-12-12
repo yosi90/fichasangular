@@ -55,6 +55,11 @@ export interface EspecialFlagsExtra {
 export interface EspecialGrado {
     Sumable: boolean;
     Id_especial: number | null;
+    /**
+     * Los grados de más que suma a la cifra de cada fila de la tabla que sustituye su nivel de sustitución (la Forma
+     * salvaje menguada del druida mediano, 1: 3/día a 6.º sobre los 2/día del druida; caché `especiales` 15, tanda 8d).
+     */
+    Adicional: number;
 }
 
 /**
@@ -144,7 +149,7 @@ export interface EspecialClaseMutationCore {
         da_pg?: boolean;
     };
     /** Opcional (tanda 8a): `sumable` e `id_especial` a la vez dan 400. */
-    grado?: { sumable: boolean; id_especial: number | null; };
+    grado?: { sumable: boolean; id_especial: number | null; adicional?: number; };
     /** Opcional (tanda 8a): su RD «/-» se suma a la de los rasgos de clase. */
     rd_se_apila?: boolean;
     /** Con qué pierde lo que suma a la CA y a la velocidad (API 1.31.0). */

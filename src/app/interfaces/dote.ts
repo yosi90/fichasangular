@@ -135,6 +135,8 @@ export interface Dote {
     Repetible: number;
     Repetible_distinto_extra: number;
     Repetible_comb: number;
+    /** Las veces que se puede tomar como mucho (Ocultarse, cinco; caché `dotes` 26, tanda 8d); `null` o sin él, sin tope. */
+    Repetible_maximo?: number | null;
     Comp_arma: number;
     Oficial: boolean;
     /**

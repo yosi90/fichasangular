@@ -28,6 +28,8 @@ export class PrerrequisitoCatalogEditorComponent {
     @Output() patchChange = new EventEmitter<Partial<PrerequisiteRowModel>>();
 
     readonly valorComodin = VALOR_COMODIN;
+    /** Los niveles de conjuro de `ex_clase` (0-9). */
+    readonly nivelesDeConjuro = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
     get valorSeleccionado(): number | string {
         return this.row.comodin === true ? VALOR_COMODIN : this.row.id;

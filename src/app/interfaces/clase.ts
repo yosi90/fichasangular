@@ -243,6 +243,12 @@ export interface ClaseEspecialNivel {
      * las dos (`totales-ficha.ts`). Solo viene si lo tiene. No es el `Niveles_como_clase` del `Especial` (API 1.32.0).
      */
     Cuenta_como_clase?: { Id: number; Nombre: string; };
+    /**
+     * Solo en la tabla con los niveles de sustitución (`detalleConSustituciones`): la fila de la clase que pasó a ser la
+     * aptitud sustituta (los usos de la forma salvaje del druida, como Forma salvaje menguada). Con `Grado.Adicional` en su
+     * `Especial`, sus totales suman esos grados de más a su cifra (tanda 8d; `totales-ficha.ts`). No viene de la API.
+     */
+    Sustituida?: boolean;
 }
 
 export interface ClaseNivelDetalle {
@@ -428,6 +434,8 @@ export interface ClasePrerrequisitosFlags {
     salvacion_minimo?: boolean;
     /** Unos requisitos que confirma el jugador o el máster (`Prerrequisitos.narrativo`; caché `clases` 48, tanda 8c). */
     narrativo?: boolean;
+    /** Ser ex de otra clase (`Prerrequisitos.ex_clase`; caché `clases` 49, tanda 8d). */
+    ex_clase?: boolean;
     esencia_minima?: boolean;
     sin_esencia?: boolean;
     nivel_moldeador?: boolean;
@@ -495,6 +503,12 @@ export interface ClasePrerrequisitos {
     salvacion_minimo?: PrerrequisitoItem[];
     /** `{ Texto, Opcional, Frase }`: un requisito que Rol no comprueba y confirma el jugador o el máster (tanda 8c). */
     narrativo?: PrerrequisitoItem[];
+    /**
+     * Ser ex de otra clase (`{ Id_clase, Clase, Nivel_conjuro, Nivel_minimo, Opcional, Frase }`: «Ser un ex druida que podía
+     * lanzar conjuros de druida de 3.er nivel», el asolador; `Nivel_minimo`, el nivel de esa clase con el que su tabla le
+     * daba conjuros de ese nivel, `null` si nunca o sin `Nivel_conjuro`; caché `clases` 49, tanda 8d).
+     */
+    ex_clase?: PrerrequisitoItem[];
     /** Magic of Incarnum (el mapper de la clase siempre los pone; los borradores de la web pueden no traerlos). */
     esencia_minima?: PrerrequisitoItem[];
     sin_esencia?: PrerrequisitoItem[];

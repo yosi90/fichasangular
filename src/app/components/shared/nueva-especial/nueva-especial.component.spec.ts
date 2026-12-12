@@ -140,7 +140,7 @@ describe('NuevaEspecialComponent', () => {
         component.elegirLoQueDaElExtra('da_pg');
         let especial = (component as any).construirPayload().especial;
         expect(especial.flags_extra.da_pg).toBeTrue();
-        expect(especial.grado).toEqual({ sumable: false, id_especial: null });
+        expect(especial.grado).toEqual({ sumable: false, id_especial: null, adicional: 0 });
         expect(especial.rd_se_apila).toBeFalse();
 
         // Piel gruesa: su RD se apila; «Furia +1/día» cuenta en la furia (el destino se conserva).
@@ -155,21 +155,21 @@ describe('NuevaEspecialComponent', () => {
             modo: { currentValue: 'editar', previousValue: 'crear', firstChange: false, isFirstChange: () => false },
         });
         especial = (component as any).construirPayload().especial;
-        expect(especial.grado).toEqual({ sumable: false, id_especial: 12 });
+        expect(especial.grado).toEqual({ sumable: false, id_especial: 12, adicional: 0 });
         expect(especial.rd_se_apila).toBeTrue();
         expect(component.isDirty).toBeFalse();
 
         component.toggleBoolean('grado_sumable');
         component.elegirLoQueDaElExtra('da_ca');
         especial = (component as any).construirPayload().especial;
-        expect(especial.grado).toEqual({ sumable: true, id_especial: null });
+        expect(especial.grado).toEqual({ sumable: true, id_especial: null, adicional: 0 });
         expect(especial.rd_se_apila).toBeFalse();
     });
 
     it('tanda 8b: el especial en cuyo total cuenta, de los que se suman entre clases y sin el propio', () => {
         expect(component.especialesParaGrado.map((item) => item.Nombre)).toEqual(['Ataque furtivo', 'Aura', 'Furia']);
         component.form.controls.grado_id_especial.setValue(13);
-        expect((component as any).construirPayload().especial.grado).toEqual({ sumable: false, id_especial: 13 });
+        expect((component as any).construirPayload().especial.grado).toEqual({ sumable: false, id_especial: 13, adicional: 0 });
 
         especialSvc.getEspecialFresco.and.returnValue(of(buildEspecial({ Grado: { Sumable: false, Id_especial: 13 } })));
         component.modo = 'editar';
@@ -180,7 +180,25 @@ describe('NuevaEspecialComponent', () => {
         expect(component.especialesParaGrado.map((item) => item.Id)).toEqual([12, 13]);
         expect(component.form.controls.grado_id_especial.value).toBe(13);
         component.form.controls.grado_id_especial.setValue(0);
-        expect((component as any).construirPayload().especial.grado).toEqual({ sumable: false, id_especial: null });
+        expect((component as any).construirPayload().especial.grado).toEqual({ sumable: false, id_especial: null, adicional: 0 });
+    });
+
+    it('tanda 8d: los grados de más sobre la aptitud que sustituye, solo si se suma o cuenta en otro', () => {
+        expect(component.admiteGradosDeMas).toBeFalse();
+        component.form.controls.grado_adicional.setValue(1);
+        expect((component as any).construirPayload().especial.grado).toEqual({ sumable: false, id_especial: null, adicional: 0 });
+        component.form.controls.grado_id_especial.setValue(13);
+        expect(component.admiteGradosDeMas).toBeTrue();
+        expect((component as any).construirPayload().especial.grado).toEqual({ sumable: false, id_especial: 13, adicional: 1 });
+
+        especialSvc.getEspecialFresco.and.returnValue(of(buildEspecial({ Grado: { Sumable: false, Id_especial: 13, Adicional: 1 } })));
+        component.modo = 'editar';
+        component.idEspecial = 77;
+        component.ngOnChanges({
+            modo: { currentValue: 'editar', previousValue: 'crear', firstChange: false, isFirstChange: () => false },
+        });
+        expect(component.form.controls.grado_adicional.value).toBe(1);
+        expect(component.isDirty).toBeFalse();
     });
 
     it('con qué se pierde: las categorías de los datos, sin la ligera en la carga, y la ida y vuelta al editar', () => {

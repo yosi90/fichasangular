@@ -838,6 +838,16 @@
                         <button mat-icon-button type="button" class="row-action-btn" aria-label="Borrar fila" matTooltip="Borrar fila" (click)="quitarRelacion(i)">
                             <mat-icon>delete</mat-icon>
                         </button>
+                        <div class="relacion-cuenta-como" *ngIf="row.tipo === 'especial'">
+                            <app-catalogo-buscador etiqueta="Sus niveles cuentan como (opcional)" placeholder="Los de esta clase"
+                                [opciones]="opcionesCondicion" [valor]="row.conservado.Cuenta_como_clase?.Id || null"
+                                (elegir)="cuentaComoDeRelacion(row, $event)">
+                            </app-catalogo-buscador>
+                            <button mat-icon-button type="button" class="row-action-btn" *ngIf="row.conservado.Cuenta_como_clase"
+                                aria-label="Los de esta clase" matTooltip="Los de esta clase" (click)="cuentaComoDeRelacion(row, 0)">
+                                <mat-icon>close</mat-icon>
+                            </button>
+                        </div>
                     </div>
                 </div>
 

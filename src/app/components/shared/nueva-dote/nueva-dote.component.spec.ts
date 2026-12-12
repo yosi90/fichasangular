@@ -293,6 +293,9 @@ describe('NuevaDoteComponent', () => {
         expect(component.prerrequisitoOpciones.some((item) => item.key === 'aptitud_especial')).toBeTrue();
         // La deidad tutelar (Bendecido por Tem-Et-Nu, Tormenta de arena, pág. 49), como en las clases.
         expect(component.prerrequisitoOpciones.some((item) => item.key === 'deidad')).toBeTrue();
+        // Lo que confirma el jugador o el máster, también en las dotes; ser ex de otra clase, solo en las clases (tanda 8d).
+        expect(component.prerrequisitoOpciones.some((item) => item.key === 'narrativo')).toBeTrue();
+        expect(component.prerrequisitoOpciones.some((item) => item.key === 'ex_clase')).toBeFalse();
 
         await (component as any).asegurarCatalogo('aptitudes_especiales');
 
@@ -570,6 +573,25 @@ describe('NuevaDoteComponent', () => {
             payload = (component as any).buildPayload();
             expect(payload.modificadores.Pierde_armadura).toBe(0);
             expect(payload.grados_especial).toEqual([]);
+        });
+
+        it('tanda 8d: las veces que se puede tomar como mucho, solo en una repetible', async () => {
+            const get = IDA_Y_VUELTA.dotes[0].get;
+            await abrir({ ...get, Repetible: 1, Repetible_distinto_extra: 0, Repetible_comb: 0, Repetible_maximo: 5 });
+            expect(component.form.controls.repetible_maximo.value).toBe(5);
+            expect(component.edicion.hayCambios).toBeFalse();
+            expect((component as any).buildPayload().dote.repetible_maximo).toBe(5);
+            // Sin repetición, sin tope (se manda `null` para quitarlo).
+            component.limpiarRepeticion();
+            expect((component as any).buildPayload().dote.repetible_maximo).toBeNull();
+        });
+
+        it('tanda 8d: una repetible sin tope no manda la clave (la API no la toca)', async () => {
+            const get = IDA_Y_VUELTA.dotes[0].get;
+            await abrir({ ...get, Repetible: 1, Repetible_distinto_extra: 0, Repetible_comb: 0, Repetible_maximo: null });
+            expect('repetible_maximo' in (component as any).buildPayload().dote).toBeFalse();
+            component.form.controls.repetible_maximo.setValue(3);
+            expect((component as any).buildPayload().dote.repetible_maximo).toBe(3);
         });
     });
 

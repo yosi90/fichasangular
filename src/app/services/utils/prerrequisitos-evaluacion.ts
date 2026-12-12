@@ -7,7 +7,7 @@ import { sonDeLaMismaFamilia } from 'src/app/services/utils/habilidad-familia';
 import { esLaHabilidadDeLaRegla } from 'src/app/services/utils/habilidades-bonos';
 import { ClaveEntidadPrerrequisito, existeCoincidenciaClaveEntidad } from 'src/app/services/utils/identidad-prerrequisitos';
 import { mismoExtra, normalizarTexto, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
-import { frasePrerrequisito, grupoOpcionalPrerrequisito, avisoSinComprobar, razonNoCumple } from 'src/app/services/utils/prerrequisito-frase';
+import { frasePrerrequisito, grupoOpcionalPrerrequisito, avisoQueConfirmaElMaster, avisoSinComprobar, razonNoCumple } from 'src/app/services/utils/prerrequisito-frase';
 
 // Lo común de evaluar los prerrequisitos contra el personaje (`dote-elegibilidad`, `clase-elegibilidad`,
 // `plantilla-elegibilidad` y `aptitudes-clase`).
@@ -265,6 +265,42 @@ export interface SalvacionesBase {
     fortaleza: number;
     reflejos: number;
     voluntad: number;
+}
+
+/** Una clase de la que es ex en la ficha guardada (`desgloseClases[].Ex`), con su nivel en ella (`ex_clase`; tanda 8d). */
+export interface ExClaseDelPersonaje {
+    id: number;
+    nivel: number;
+}
+
+/**
+ * `ex_clase` (clases; tanda 8d): si es ex de la clase pedida (`Id_clase`) y, si pide que le diera conjuros de un nivel
+ * (`Nivel_conjuro`), si tiene en ella el nivel con el que su tabla se los daba (`Nivel_minimo`; `null`, nunca). Como la
+ * API (`clase_requisitos_criatura`).
+ */
+export function compararExClase(pedido: Record<string, any>, exClases: readonly ExClaseDelPersonaje[]): ComparacionPrerrequisito {
+    const idClase = toNumber(pedido?.['Id_clase']);
+    if (idClase <= 0)
+        return { evaluable: false, cumple: false, razonUnknown: 'Prerrequisito ex_clase con formato no reconocido' };
+    const ex = exClases.find((item) => item.id === idClase);
+    const pideConjuros = pedido?.['Nivel_conjuro'] !== null && pedido?.['Nivel_conjuro'] !== undefined;
+    const minimo = pedido?.['Nivel_minimo'] === null || pedido?.['Nivel_minimo'] === undefined ? null : toNumber(pedido['Nivel_minimo']);
+    const cumple = !!ex && (!pideConjuros || (minimo !== null && ex.nivel >= minimo));
+    return { evaluable: true, cumple, razonUnknown: '' };
+}
+
+/**
+ * `narrativo` (clases, tanda 8c, y dotes, tanda 8d): un requisito que confirma el jugador o el máster (la misión del emisario
+ * divino, la puntuación de Liderazgo de Liderazgo épico). La web no puede comprobarlo: cuenta como cumplido y va con su aviso.
+ */
+export function evaluarNarrativo(pedido: Record<string, any>): Omit<EvaluacionPrerrequisito, 'frase'> {
+    return {
+        grupoOpcional: grupoOpcionalPrerrequisito(pedido),
+        evaluable: true,
+        cumple: true,
+        razonUnknown: '',
+        aviso: avisoQueConfirmaElMaster(frasePrerrequisito('narrativo', pedido)),
+    };
 }
 
 /**

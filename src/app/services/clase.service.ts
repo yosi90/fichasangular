@@ -82,6 +82,8 @@ export const CLAVES_PRERREQUISITOS: (keyof ClasePrerrequisitos)[] = [
     "salvacion_minimo",
     // Unos requisitos que confirma el jugador o el máster (la misión del emisario divino; caché `clases` 48, tanda 8c).
     "narrativo",
+    // Ser ex de otra clase (el asolador; caché `clases` 49, tanda 8d).
+    "ex_clase",
     ...(CLAVES_PRERREQUISITOS_INCARNUM as (keyof ClasePrerrequisitos)[]),
 ];
 
@@ -125,6 +127,7 @@ const ALIAS_PRERREQUISITOS: Record<keyof ClasePrerrequisitos, string[]> = {
     deidad_patrona: ["deidad_patrona"],
     salvacion_minimo: ["salvacion_minimo"],
     narrativo: ["narrativo"],
+    ex_clase: ["ex_clase"],
     esencia_minima: ["esencia_minima"],
     sin_esencia: ["sin_esencia"],
     nivel_moldeador: ["nivel_moldeador"],

@@ -178,7 +178,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         'deidad_patrona',
         'genero',
         'lanzar_poder_psionico_nivel',
-        'narrativo',
+        'ex_clase',
         'no_raza',
         'reserva_psionica',
         'subtipo',
@@ -251,6 +251,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     private teniaReduccionDano = false;
     /** Si la dote que se edita ya dejaba de sumar con armadura: se manda aunque vuelva a 0, para quitarlo. */
     private teniaPierdeArmadura = false;
+    /** Si la dote que se edita ya tenía tope de veces (`Repetible_maximo`): se manda `null` para quitarlo. */
+    private teniaRepetibleMaximo = false;
     /** Con qué armadura deja de sumar lo que da a la velocidad (`Modificadores.Pierde_armadura`; tanda 8b): los valores
      * que admite la API, de la más ligera a la más pesada. */
     readonly pierdeArmaduraOpciones: ReadonlyArray<{ valor: number; etiqueta: string; }> = [
@@ -341,6 +343,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         repetible: [false],
         repetible_distinto_extra: [false],
         repetible_comb: [false],
+        // Las veces que se puede tomar como mucho una repetible (Ocultarse, cinco; tanda 8d): vacío, sin tope.
+        repetible_maximo: [null as number | null, [Validators.min(2), Validators.max(99)]],
         extra_arma: [false],
         extra_armadura_armaduras: [false],
         extra_armadura_escudos: [false],
@@ -1260,6 +1264,14 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         }
     }
 
+    /** El tope de veces solo vale en una dote repetible; sin tope ni uno que quitar, el cuerpo no lleva la clave. */
+    private repetibleMaximoPayload(valor: unknown): { repetible_maximo?: number | null } {
+        const tope = this.repeticionSeleccionada && toInt(valor, 0) >= 2 ? toInt(valor, 0) : null;
+        if (tope !== null)
+            return { repetible_maximo: tope };
+        return this.teniaRepetibleMaximo ? { repetible_maximo: null } : {};
+    }
+
     private buildPayload(): DoteCreateRequest {
         const raw = this.form.getRawValue();
         const extrasDisponibles = this.construirExtrasDisponiblesPayload();
@@ -1280,6 +1292,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
                 repetible: !!raw.repetible,
                 repetible_distinto_extra: !!raw.repetible_distinto_extra,
                 repetible_comb: !!raw.repetible_comb,
+                // Con tope, o `null` para quitar el que tenía la dote cargada; sin la clave, la API no lo toca.
+                ...this.repetibleMaximoPayload(raw.repetible_maximo),
                 comp_arma: !!raw.comp_arma,
                 extra_arma: !!raw.extra_arma,
                 extra_armadura_armaduras: !!raw.extra_armadura_armaduras,
@@ -1320,6 +1334,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     private hidratarDesdeDote(dote: Dote): void {
         const tipos = dote?.Tipos ?? [];
         const extras = dote?.Extras_soportados;
+        this.teniaRepetibleMaximo = toInt(dote?.Repetible_maximo) >= 2;
         this.form.reset({
             nombre: dote?.Nombre ?? '',
             beneficio: textoOSinEspecificar(dote?.Beneficio),
@@ -1335,6 +1350,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             repetible: toInt(dote?.Repetible) > 0,
             repetible_distinto_extra: toInt(dote?.Repetible_distinto_extra) > 0,
             repetible_comb: toInt(dote?.Repetible_comb) > 0,
+            repetible_maximo: toInt(dote?.Repetible_maximo) >= 2 ? toInt(dote?.Repetible_maximo) : null,
             extra_arma: toInt(extras?.Extra_arma) > 0,
             extra_armadura_armaduras: toInt(extras?.Extra_armadura_armaduras) > 0,
             extra_armadura_escudos: toInt(extras?.Extra_armadura_escudos) > 0,
@@ -1409,6 +1425,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             repetible: false,
             repetible_distinto_extra: false,
             repetible_comb: false,
+            repetible_maximo: null,
             extra_arma: false,
             extra_armadura_armaduras: false,
             extra_armadura_escudos: false,
@@ -1426,6 +1443,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         this.modificadoresEditor = [];
         this.teniaReduccionDano = false;
         this.teniaPierdeArmadura = false;
+        this.teniaRepetibleMaximo = false;
         this.gradosEspecialEditor = [];
         this.teniaGradosEspecial = false;
         this.agregarModificador();

@@ -2786,7 +2786,18 @@ export class NuevoPersonajeService {
             deidad: this.deidadParaPrerrequisitos(),
             gradosSumados: this.gradosSumadosDelPersonaje(),
             salvacionesBase: this.salvacionesBaseConEpicas(),
+            exClases: this.exClasesParaPrerrequisitos(),
         });
+    }
+
+    /**
+     * Las clases de las que es ex en la ficha guardada (`desgloseClases[].Ex`, de la API), con su nivel en ellas, para
+     * `ex_clase` (el asolador; tanda 8d). En el alta ninguna lo lleva.
+     */
+    private exClasesParaPrerrequisitos(): { id: number; nivel: number; }[] {
+        return (this.personajeCreacion?.desgloseClases ?? [])
+            .filter((clase) => !!clase?.Ex && toNumber(clase?.Id) > 0)
+            .map((clase) => ({ id: toNumber(clase.Id), nivel: toNumber(clase.Nivel) }));
     }
 
     /**
@@ -5215,6 +5226,11 @@ export class NuevoPersonajeService {
 
         if (!yaExiste)
             return true;
+
+        // Su tope de veces (Ocultarse, cinco; tanda 8d): con él ya alcanzado, no se ofrece más.
+        const maximo = toNumber(dote?.Repetible_maximo);
+        if (maximo >= 2 && contextuales.length + legacy.length >= maximo)
+            return false;
 
         if (repetibleDistintoExtra) {
             const idExtraNorm = Math.max(0, toNumber(idExtra));

@@ -67,6 +67,7 @@ export type PrerequisiteType =
     | 'reserva_psionica'
     | 'salvacion_minimo'
     | 'narrativo'
+    | 'ex_clase'
     | 'sortilega'
     | 'conjuro_conocido'
     | 'conocer_poder_psionico'
@@ -138,6 +139,11 @@ export interface PrerequisiteRowModel {
      * del mar; tanda 8b): `Tipo_lanzamiento` del cuerpo; `null` o sin él, de cualquier clase.
      */
     tipo_lanzamiento?: 'arcano' | 'divino' | null;
+    /**
+     * El nivel de conjuro que le daba la clase de la que es ex (`ex_clase`: «… que podía lanzar conjuros de druida de 3.er
+     * nivel», el asolador; tanda 8d): `Nivel_conjuro` del cuerpo, de 0 a 9; `null` o sin él, no lo pide.
+     */
+    nivel_conjuro?: number | null;
 }
 
 export interface PrerequisiteCatalogContext {
@@ -166,6 +172,8 @@ export interface PrerequisiteEditorDefinition {
     usesSaveSelector?: boolean;
     /** Admite el tipo de lanzamiento («como conjuro arcano»; `conjuro_conocido` de las clases, tanda 8b). */
     supportsCastingType?: boolean;
+    /** Admite el nivel de conjuro que le daba la clase (`ex_clase`, opcional; tanda 8d). */
+    supportsSpellLevel?: boolean;
     supportsRepeated?: boolean;
     supportsExtraSelector?: boolean;
     supportsCatalogExtraOptions?: boolean;

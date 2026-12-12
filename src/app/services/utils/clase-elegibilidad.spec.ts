@@ -749,6 +749,36 @@ describe('clase-elegibilidad', () => {
         });
     });
 
+    describe('la tanda 8d de las reglas épicas', () => {
+        const asolador = () => crearClaseBase({
+            Prerrequisitos_flags: { ex_clase: true } as any,
+            Prerrequisitos: { ex_clase: [{ Id_clase: 5, Clase: 'Druida', Nivel_conjuro: 3, Nivel_minimo: 5, Opcional: 0, Frase: 'Ser un ex druida que podía lanzar conjuros de druida de 3.er nivel' }] } as any,
+        });
+
+        it('ser ex de otra clase: en el alta no hay ninguna', () => {
+            const resultado = evaluarElegibilidadClase(asolador(), crearContextoBase());
+            expect(resultado.estado).toBe('blocked_failed');
+            expect(resultado.razones).toEqual(['No cumple: Ser un ex druida que podía lanzar conjuros de druida de 3.er nivel']);
+        });
+
+        it('ser ex de otra clase con el nivel en ella que le daba esos conjuros', () => {
+            expect(evaluarElegibilidadClase(asolador(), { ...crearContextoBase(), exClases: [{ id: 5, nivel: 5 }] }).estado).toBe('eligible');
+            expect(evaluarElegibilidadClase(asolador(), { ...crearContextoBase(), exClases: [{ id: 5, nivel: 4 }] }).estado).toBe('blocked_failed');
+            expect(evaluarElegibilidadClase(asolador(), { ...crearContextoBase(), exClases: [{ id: 7, nivel: 20 }] }).estado).toBe('blocked_failed');
+            const sinConjuros = crearClaseBase({
+                Prerrequisitos_flags: { ex_clase: true } as any,
+                Prerrequisitos: { ex_clase: [{ Id_clase: 5, Clase: 'Druida', Nivel_conjuro: null, Nivel_minimo: null, Opcional: 0, Frase: 'Ser un ex druida' }] } as any,
+            });
+            expect(evaluarElegibilidadClase(sinConjuros, { ...crearContextoBase(), exClases: [{ id: 5, nivel: 1 }] }).estado).toBe('eligible');
+            // Pide conjuros que su tabla nunca daba: no se cumple.
+            const nunca = crearClaseBase({
+                Prerrequisitos_flags: { ex_clase: true } as any,
+                Prerrequisitos: { ex_clase: [{ Id_clase: 5, Clase: 'Druida', Nivel_conjuro: 9, Nivel_minimo: null, Opcional: 0, Frase: 'x' }] } as any,
+            });
+            expect(evaluarElegibilidadClase(nunca, { ...crearContextoBase(), exClases: [{ id: 5, nivel: 20 }] }).estado).toBe('blocked_failed');
+        });
+    });
+
     describe('la tanda 8c de las reglas épicas', () => {
         it('un requisito que confirma el jugador o el máster cuenta como cumplido, con su aviso', () => {
             const centinela = crearClaseBase({

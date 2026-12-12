@@ -4,6 +4,7 @@ import {
     calcularGradosSumados,
     correrDeDotes,
     combinarReduccionesDano,
+    conGradosDeMas,
     conTotal,
     cumpleGradoPedido,
     gradoDeLasFilas,
@@ -214,6 +215,29 @@ describe('totales-ficha', () => {
         const sin = bonificadoresDeDotes([{ nombre: 'Otra', modificadores: { Correr: 10 } }]);
         expect(sin.correr[0].pierdeArmadura).toBeUndefined();
         expect(correrDeDotes(sin, 3)).toBe(10);
+    });
+
+    it('suma los grados de más de una sustituta a las filas que sustituye (la Forma salvaje menguada; tanda 8d)', () => {
+        expect(conGradosDeMas('2/día', 1)).toBe('3/día');
+        expect(conGradosDeMas('Nada', 1)).toBe('Nada');
+        expect(conGradosDeMas('2/día', 0)).toBe('2/día');
+        // El druida mediano 7: 2/día a 5.º (la fila de su nivel de sustitución), y las del druida a 6.º y 7.º (2 y 3/día),
+        // como menguada con un uso más: 4/día.
+        const menguada = { Id: 30, Nombre: 'Forma salvaje menguada', Grado: { Sumable: false, Id_especial: 10, Adicional: 1 } };
+        const druida = {
+            Nombre: 'Druida',
+            Desglose_niveles: [
+                { Nivel: 5, Especiales: [{ Nivel: 5, Extra: '2/día', Especial: menguada }] },
+                { Nivel: 6, Especiales: [{ Nivel: 6, Extra: '2/día', Especial: menguada, Sustituida: true }] },
+                { Nivel: 7, Especiales: [{ Nivel: 7, Extra: '3/día', Especial: menguada, Sustituida: true }] },
+            ],
+        } as unknown as Clase;
+        const forma = clase('Druida', [[1, 10, 'Forma salvaje', '1/día', SUMABLE]]);
+        const total = (nivel: number) => calcularGradosSumados([{ clase: druida, nivel }], () => true, [], [druida, forma])
+            .find((grado) => grado.idEspecial === 10)?.total;
+        expect(total(5)).toBe(2);
+        expect(total(6)).toBe(3);
+        expect(total(7)).toBe(4);
     });
 
     it('lee la tabla con los niveles de sustitución: una quita «retrasa» baja el grado (tanda 8c, H1)', () => {

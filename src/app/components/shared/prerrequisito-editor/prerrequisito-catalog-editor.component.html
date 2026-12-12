@@ -25,6 +25,17 @@
         </mat-select>
     </mat-form-field>
 
+    <mat-form-field appearance="fill" *ngIf="definition.supportsSpellLevel">
+        <mat-label>Lanzaba conjuros de nivel</mat-label>
+        <mat-select
+            [value]="row.nivel_conjuro ?? null"
+            [disabled]="disabled"
+            (selectionChange)="patchChange.emit({ nivel_conjuro: $event.value })">
+            <mat-option [value]="null">No lo pide</mat-option>
+            <mat-option *ngFor="let nivel of nivelesDeConjuro" [value]="nivel">{{nivel}}</mat-option>
+        </mat-select>
+    </mat-form-field>
+
     <mat-form-field appearance="fill">
         <mat-label>Combinación (opcional)</mat-label>
         <input
