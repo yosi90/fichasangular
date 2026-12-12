@@ -141,6 +141,11 @@
                         <mat-chip-option *ngFor="let opcion of loQueDaElExtraOpciones" [selected]="loQueDaElExtra === opcion.clave"
                             (click)="elegirLoQueDaElExtra(opcion.clave)">{{opcion.etiqueta}}</mat-chip-option>
                     </mat-chip-listbox>
+                    <mat-chip-listbox class="boolean-chips" aria-label="Cómo se suma">
+                        <mat-chip-option [selected]="form.controls.grado_sumable.value === true" (click)="toggleBoolean('grado_sumable')">Se suma entre clases</mat-chip-option>
+                        <mat-chip-option *ngIf="loQueDaElExtra === 'da_rd'" [selected]="form.controls.rd_se_apila.value === true"
+                            (click)="toggleBoolean('rd_se_apila')">La RD se suma a la de las clases</mat-chip-option>
+                    </mat-chip-listbox>
                 </div>
 
                 <div class="panel-card">

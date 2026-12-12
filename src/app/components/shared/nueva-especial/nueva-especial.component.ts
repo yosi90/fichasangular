@@ -85,7 +85,7 @@ interface NombreIdItem {
 }
 
 /** La marca de `flags_extra` de lo que da la cifra del extra en cada nivel; `null`, nada (`no_aplica`). */
-export type LoQueDaElExtra = 'da_ca' | 'da_armadura_natural' | 'da_rd' | 'da_velocidad' | null;
+export type LoQueDaElExtra = 'da_ca' | 'da_armadura_natural' | 'da_rd' | 'da_velocidad' | 'da_pg' | null;
 
 /** Lo que puede dar la cifra del extra: una sola cosa o nada (la API da `400 extra_da_excluyentes` con dos). La ficha suma
  * la de la CA a la CA y la de la velocidad a la velocidad en tierra (el monje: +1 a la CA en 5.º, 10' en 3.º). */
@@ -95,6 +95,8 @@ export const LO_QUE_DA_EL_EXTRA: readonly { clave: LoQueDaElExtra; etiqueta: str
     { clave: 'da_armadura_natural', etiqueta: 'Armadura natural' },
     { clave: 'da_rd', etiqueta: 'RD' },
     { clave: 'da_velocidad', etiqueta: 'Velocidad' },
+    // Tanda 8a de las reglas épicas: PG de más (Ignorar castigo, «+12 PG»).
+    { clave: 'da_pg', etiqueta: 'PG' },
 ];
 
 interface EspecialExtraRow {
@@ -182,6 +184,8 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
 
     readonly marcasOtorga = MARCAS_OTORGA_ESPECIAL;
     readonly loQueDaElExtraOpciones = LO_QUE_DA_EL_EXTRA;
+    /** El especial en cuyo total cuenta este («Furia +1/día» en la furia); se conserva al editar. */
+    private idEspecialDelGradoGuardado: number | null = null;
     /** Las categorías de armadura (`Pesos_armadura` de los catálogos del equipo), de la más ligera a la más pesada: con
      * cuál se pierde lo que suma a la CA y a la velocidad. */
     pesosArmadura: EquipoRef[] = [];
@@ -234,6 +238,11 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         da_armadura_natural: [false],
         da_rd: [false],
         da_velocidad: [false],
+        da_pg: [false],
+        // Tanda 8a de las reglas épicas: su RD «/-» se suma a la de los rasgos de clase, y el número del extra se suma
+        // entre clases (el ataque furtivo).
+        rd_se_apila: [false],
+        grado_sumable: [false],
         // Con qué pierde lo que suma a la CA y a la velocidad (API 1.31.0): 0, nunca.
         pierde_armadura: [0],
         pierde_escudo: [false],
@@ -469,7 +478,15 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                     da_armadura_natural: raw.da_armadura_natural === true,
                     da_rd: raw.da_rd === true,
                     da_velocidad: raw.da_velocidad === true,
+                    da_pg: raw.da_pg === true,
                 },
+                // El total de otro especial en el que cuenta no se edita aquí: se conserva el guardado salvo si pasa a
+                // sumarse entre clases (las dos cosas a la vez no valen).
+                grado: {
+                    sumable: raw.grado_sumable === true,
+                    id_especial: raw.grado_sumable === true ? null : this.idEspecialDelGradoGuardado,
+                },
+                rd_se_apila: raw.da_rd === true && raw.rd_se_apila === true,
                 se_pierde: {
                     id_armadura: this.entero(raw.pierde_armadura),
                     escudo: raw.pierde_escudo === true,
@@ -577,10 +594,14 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             da_armadura_natural: especial.Flags_extra?.Da_armadura_natural === true,
             da_rd: especial.Flags_extra?.Da_RD === true,
             da_velocidad: especial.Flags_extra?.Da_velocidad === true,
+            da_pg: especial.Flags_extra?.Da_PG === true,
+            rd_se_apila: especial.Rd_se_apila === true,
+            grado_sumable: especial.Grado?.Sumable === true,
             pierde_armadura: this.entero(especial.Se_pierde?.Armadura?.Id),
             pierde_escudo: especial.Se_pierde?.Escudo === true,
             pierde_carga: this.entero(especial.Se_pierde?.Carga?.Id),
         });
+        this.idEspecialDelGradoGuardado = this.entero(especial.Grado?.Id_especial) > 0 ? this.entero(especial.Grado?.Id_especial) : null;
         this.extraRows = this.hidratarExtras(especial);
         this.habilidadRows = this.hidratarHabilidades(especial);
         this.armasNaturales = filasDeArmasNaturales(especial.Armas_naturales);
@@ -657,10 +678,14 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             da_armadura_natural: false,
             da_rd: false,
             da_velocidad: false,
+            da_pg: false,
+            rd_se_apila: false,
+            grado_sumable: false,
             pierde_armadura: 0,
             pierde_escudo: false,
             pierde_carga: 0,
         });
+        this.idEspecialDelGradoGuardado = null;
         this.resetFilas();
         this.edicion.olvidar();
     }

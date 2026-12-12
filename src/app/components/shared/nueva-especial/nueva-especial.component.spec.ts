@@ -123,11 +123,41 @@ describe('NuevaEspecialComponent', () => {
         component.elegirLoQueDaElExtra('da_ca');
         component.elegirLoQueDaElExtra('da_velocidad');
         let flags = (component as any).construirPayload().especial.flags_extra;
-        expect(flags).toEqual({ no_aplica: false, da_ca: false, da_armadura_natural: false, da_rd: false, da_velocidad: true });
+        expect(flags).toEqual({ no_aplica: false, da_ca: false, da_armadura_natural: false, da_rd: false, da_velocidad: true, da_pg: false });
         expect(component.loQueDaElExtra).toBe('da_velocidad');
         component.elegirLoQueDaElExtra(null);
         flags = (component as any).construirPayload().especial.flags_extra;
-        expect(flags).toEqual({ no_aplica: true, da_ca: false, da_armadura_natural: false, da_rd: false, da_velocidad: false });
+        expect(flags).toEqual({ no_aplica: true, da_ca: false, da_armadura_natural: false, da_rd: false, da_velocidad: false, da_pg: false });
+    });
+
+    it('tanda 8a: los PG del extra, el grado que se suma y la RD que se apila, con la ida y vuelta al editar', () => {
+        component.elegirLoQueDaElExtra('da_pg');
+        let especial = (component as any).construirPayload().especial;
+        expect(especial.flags_extra.da_pg).toBeTrue();
+        expect(especial.grado).toEqual({ sumable: false, id_especial: null });
+        expect(especial.rd_se_apila).toBeFalse();
+
+        // Piel gruesa: su RD se apila; «Furia +1/día» cuenta en la furia (el destino se conserva).
+        especialSvc.getEspecialFresco.and.returnValue(of(buildEspecial({
+            Flags_extra: { No_aplica: false, Da_CA: false, Da_armadura_natural: false, Da_RD: true, Da_velocidad: false, Da_PG: false },
+            Grado: { Sumable: false, Id_especial: 12 },
+            Rd_se_apila: true,
+        })));
+        component.modo = 'editar';
+        component.idEspecial = 77;
+        component.ngOnChanges({
+            modo: { currentValue: 'editar', previousValue: 'crear', firstChange: false, isFirstChange: () => false },
+        });
+        especial = (component as any).construirPayload().especial;
+        expect(especial.grado).toEqual({ sumable: false, id_especial: 12 });
+        expect(especial.rd_se_apila).toBeTrue();
+        expect(component.isDirty).toBeFalse();
+
+        component.toggleBoolean('grado_sumable');
+        component.elegirLoQueDaElExtra('da_ca');
+        especial = (component as any).construirPayload().especial;
+        expect(especial.grado).toEqual({ sumable: true, id_especial: null });
+        expect(especial.rd_se_apila).toBeFalse();
     });
 
     it('con qué se pierde: las categorías de los datos, sin la ligera en la carga, y la ida y vuelta al editar', () => {
