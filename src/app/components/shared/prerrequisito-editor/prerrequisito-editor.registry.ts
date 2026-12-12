@@ -157,8 +157,9 @@ function buildCatalogPayload(
     }
     if (tipo === 'tipo_criatura' || tipo === 'tipo_criatura_prohibido')
         return { ...base, Id_tipo: id, Tipo: context.getCatalogName(tipo, id) };
+    // Cuántas dotes de ese tipo (Metamagia mejorada: cuatro metamágicas; tanda 8a de las reglas épicas), 1 o más.
     if (tipo === 'tipo_dote')
-        return { ...base, Id_tipo: id, Tipo_dote: context.getCatalogName(tipo, id) };
+        return { ...base, Id_tipo: id, Tipo_dote: context.getCatalogName(tipo, id), Cantidad: Math.max(1, valor) };
     return null;
 }
 
@@ -494,6 +495,11 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         isComplete: isCatalogOnlyComplete,
         toPayload: buildCatalogPayload,
     }),
+    // Tener una deidad patrona, cualquiera (el emisario divino y el sumo conversor; tanda 8a de las reglas épicas).
+    definition('deidad_patrona', 'flag-only', {
+        isComplete: () => true,
+        toPayload: (row) => buildFlagPayload(row),
+    }),
     definition('region', 'catalog-only', {
         requiredCatalogs: ['regiones'],
         catalogLabel: 'Region',
@@ -547,9 +553,11 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         isComplete: isCatalogOnlyComplete,
         toPayload: buildCatalogPayload,
     }),
-    definition('tipo_dote', 'catalog-only', {
+    definition('tipo_dote', 'catalog-plus-value', {
         requiredCatalogs: ['tipos_dote'],
         catalogLabel: 'Tipo dote',
+        valueLabel: 'Cantidad',
+        // Sin cantidad (las filas de antes), una.
         isComplete: isCatalogOnlyComplete,
         toPayload: buildCatalogPayload,
     }),

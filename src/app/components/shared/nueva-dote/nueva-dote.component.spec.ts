@@ -551,8 +551,20 @@ describe('NuevaDoteComponent', () => {
     it('los modificadores usan las claves del alta de la API (`modificadores` de POST /dotes/add)', () => {
         expect(component.modificadoresCatalogo.map((item) => item.key)).toEqual([
             'pg_a_n', 'pg_a', 'caracteristica', 'habilidad', 'fuerza', 'destreza', 'constitucion', 'inteligencia', 'sabiduria',
-            'carisma', 'ca', 'toque', 'desprevenido', 'arm_nat', 'ata_base', 'presa', 'iniciativa', 'fortaleza', 'reflejos',
+            'carisma', 'ca', 'toque', 'desprevenido', 'arm_nat', 'ata_base', 'ataque', 'ataque_arma', 'dano_arma',
+            'resistencia_conjuros', 'presa', 'iniciativa', 'fortaleza', 'reflejos',
             'voluntad', 'espacio', 'alcance', 'correr', 'nadar', 'volar', 'trepar', 'excavar',
         ]);
+    });
+
+    it('manda la RD de la dote y si se suma a la de las clases solo cuando hay RD', () => {
+        const payload = () => (component as any).buildPayload().modificadores;
+        expect(payload()).not.toEqual(jasmine.objectContaining({ reduccion_dano: jasmine.anything() }));
+
+        component.form.patchValue({ reduccion_dano: ' 3/- ', rd_se_apila: true });
+        expect(payload()).toEqual(jasmine.objectContaining({ reduccion_dano: '3/-', rd_se_apila: true }));
+
+        component.form.patchValue({ reduccion_dano: '', rd_se_apila: true });
+        expect('reduccion_dano' in payload()).toBeFalse();
     });
 });

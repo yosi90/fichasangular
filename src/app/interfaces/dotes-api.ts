@@ -52,7 +52,8 @@ export type DoteHabilidadesOtorgadasPayload = DoteHabilidadOtorgadaDto[] | DoteH
 
 export interface DoteCreateRequest {
     dote: DoteCreateDoteDto;
-    modificadores?: Record<string, number>;
+    /** Los números por clave y, desde la tanda 8a de las reglas épicas, `reduccion_dano` (texto o `null`) y `rd_se_apila`. */
+    modificadores?: Record<string, number | string | boolean | null>;
     habilidades_otorgadas?: DoteHabilidadesOtorgadasPayload;
     extras_disponibles?: DoteCreateExtrasDisponiblesDto;
     prerrequisitos?: Record<string, Array<Record<string, any>>>;

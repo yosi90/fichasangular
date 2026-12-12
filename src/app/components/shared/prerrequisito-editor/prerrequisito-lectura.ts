@@ -74,6 +74,7 @@ export const VALOR_DE_LECTURA: Partial<Readonly<Record<PrerequisiteType, string>
     reserva_psionica: 'Cantidad',
     sortilega: 'Nivel_lanzador',
     trucos: 'Cantidad',
+    tipo_dote: 'Cantidad',
     manos_minimas: 'Cantidad',
     volar: 'Cantidad',
 };

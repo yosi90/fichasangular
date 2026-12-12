@@ -63,6 +63,24 @@
                         </mat-form-field>
 
                         <mat-form-field appearance="fill">
+                            <mat-label>Nivel máximo épico</mat-label>
+                            <input matInput type="number" min="1" formControlName="nivel_max_epico">
+                            <mat-error *ngIf="form.controls.nivel_max_epico.invalid">{{errores.textoDe('Nivel_max_epico', '1 o más.')}}</mat-error>
+                        </mat-form-field>
+
+                        <mat-form-field appearance="fill">
+                            <mat-label>Dote épica cada (niveles)</mat-label>
+                            <input matInput type="number" min="0" formControlName="dote_epica_cada">
+                            <mat-error *ngIf="form.controls.dote_epica_cada.invalid">{{errores.textoDe('Dote_epica_cada', '0 o más.')}}</mat-error>
+                        </mat-form-field>
+
+                        <mat-form-field appearance="fill">
+                            <mat-label>Primera dote épica (nivel)</mat-label>
+                            <input matInput type="number" min="1" formControlName="dote_epica_primera">
+                            <mat-error *ngIf="form.controls.dote_epica_primera.invalid">{{errores.textoDe('Dote_epica_primera', '1 o más.')}}</mat-error>
+                        </mat-form-field>
+
+                        <mat-form-field appearance="fill">
                             <mat-label>Dominios obtenibles</mat-label>
                             <input matInput type="number" min="0" formControlName="dominio_cantidad">
                             <mat-error *ngIf="form.controls.dominio_cantidad.invalid">{{errores.textoDe('Conjuros.Dominio_cantidad', '')}}</mat-error>
@@ -90,6 +108,12 @@
                                 <mat-chip-listbox class="boolean-chips" aria-label="Estados de clase" [multiple]="true">
                                     <mat-chip-option [selected]="form.controls.oficial.value === true" (click)="toggleBoolean('oficial')">Oficial</mat-chip-option>
                                     <mat-chip-option [selected]="form.controls.prestigio.value === true" (click)="toggleBoolean('prestigio')">Prestigio</mat-chip-option>
+                                    <mat-chip-option
+                                        [selected]="form.controls.solo_epica.value === true"
+                                        (click)="toggleBoolean('solo_epica')"
+                                        matTooltip="Clase de prestigio épica: todos sus niveles son épicos">
+                                        Solo épica
+                                    </mat-chip-option>
                                     <mat-chip-option [selected]="form.controls.es_predilecta.value === true" (click)="toggleBoolean('es_predilecta')">Predilecta</mat-chip-option>
                                     <mat-chip-option
                                         [selected]="form.controls.multiclase_restringida.value === true"

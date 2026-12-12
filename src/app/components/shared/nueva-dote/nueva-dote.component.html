@@ -219,6 +219,13 @@
                         <div class="mod-empty" *ngIf="modificadoresEditor.length < 1">
                             Añade modificadores para registrar valores aportados por la dote.
                         </div>
+                        <div class="mod-rd">
+                            <mat-form-field appearance="fill">
+                                <mat-label>Reducción del daño</mat-label>
+                                <input matInput formControlName="reduccion_dano" maxlength="50" placeholder="3/-">
+                            </mat-form-field>
+                            <mat-checkbox formControlName="rd_se_apila" *ngIf="form.controls.reduccion_dano.value?.trim()">Se suma a la de las clases</mat-checkbox>
+                        </div>
                     </section>
 
                     <section class="subpanel">

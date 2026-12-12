@@ -39,9 +39,13 @@ const MODIFICADOR_DE_LECTURA: Readonly<Record<string, string>> = {
     Ataque_base: 'ata_base',
 };
 
-/** Los modificadores de la dote distintos de 0, como filas del formulario (con la clave del alta). */
+/**
+ * Los modificadores numéricos de la dote distintos de 0, como filas del formulario (con la clave del alta). La RD
+ * (`Reduccion_dano`, texto) y si se apila no son filas: el alta sin esas claves conserva las guardadas.
+ */
 export function modificadoresDeDote(dote: Dote): ModificadorFila[] {
     return Object.entries(dote?.Modificadores ?? {})
+        .filter((par): par is [string, number] => typeof par[1] === 'number')
         .map(([clave, valor]) => ({ key: MODIFICADOR_DE_LECTURA[clave] ?? clave.toLowerCase(), value: toInt(valor) }))
         .filter((fila) => fila.value !== 0);
 }

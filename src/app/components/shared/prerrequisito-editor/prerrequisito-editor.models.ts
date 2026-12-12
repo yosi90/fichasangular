@@ -42,6 +42,7 @@ export type PrerequisiteType =
     | 'conjuros_escuela'
     | 'criaturas_compatibles'
     | 'deidad'
+    | 'deidad_patrona'
     | 'dg'
     | 'dominio'
     | 'dote'

@@ -35,6 +35,11 @@ export const CAMPOS_CLASE: Readonly<Record<string, CampoDeClase>> = {
     'Tipo_dado.Id': { etiqueta: 'Dado de golpe', paso: 0, control: 'tipo_dado' },
     'Puntos_habilidad.Id': { etiqueta: 'Puntos de habilidad', paso: 0, control: 'puntos_habilidad_id' },
     Nivel_max_claseo: { etiqueta: 'Nivel máximo', paso: 0, control: 'nivel_max_claseo' },
+    // La progresión épica (tanda 8a de las reglas épicas; `400 dato_no_valido` con la regla de `falloDeLaProgresionEpica`).
+    Solo_epica: { etiqueta: 'Solo épica', paso: 0, control: 'solo_epica' },
+    Dote_epica_cada: { etiqueta: 'Dote épica cada', paso: 0, control: 'dote_epica_cada' },
+    Dote_epica_primera: { etiqueta: 'Primera dote épica', paso: 0, control: 'dote_epica_primera' },
+    Nivel_max_epico: { etiqueta: 'Nivel máximo épico', paso: 0, control: 'nivel_max_epico' },
     'Conjuros.Dominio_cantidad': { etiqueta: 'Dominios obtenibles', paso: 0, control: 'dominio_cantidad' },
     Descripcion: { etiqueta: 'Descripción', paso: 0, control: 'descripcion' },
     Oficial: { etiqueta: 'Oficial', paso: 0, control: 'oficial' },
@@ -210,4 +215,46 @@ export function prerrequisitosDeClase(
         });
     });
     return { filas, conservados };
+}
+
+/** La progresión épica de una clase en el formulario (`null`, vacío). */
+export interface ProgresionEpicaDeClase {
+    prestigio: boolean;
+    nivelMaxClaseo: number;
+    soloEpica: boolean;
+    cada: number | null;
+    primera: number | null;
+    maxEpico: number | null;
+}
+
+/**
+ * Por qué no vale la progresión épica de la clase, con la misma regla que la API (`progresion_epica.fallo_de_la_progresion`,
+ * tanda 8a de las reglas épicas), para decirlo antes de mandar; `null` si vale. Una clase de prestigio épica (`soloEpica`)
+ * tiene su tabla entera de niveles épicos; las demás pueden seguir por encima de su nivel máximo.
+ */
+export function falloDeLaProgresionEpica({ prestigio, nivelMaxClaseo, soloEpica, cada, primera, maxEpico }: ProgresionEpicaDeClase): string | null {
+    if (soloEpica) {
+        if (!prestigio)
+            return 'Una clase de prestigio épica tiene que ser de prestigio.';
+        if (cada === null || cada < 0)
+            return 'Una clase de prestigio épica dice cada cuántos niveles da una dote épica (0 si no da ninguna).';
+        if (maxEpico !== nivelMaxClaseo)
+            return 'En una clase de prestigio épica, el nivel máximo épico es su nivel máximo.';
+        if (cada === 0)
+            return primera === null ? null : 'Sin dote épica (cada 0), no hay primera dote épica.';
+        if (primera === null || primera < 1 || primera > maxEpico)
+            return 'En una clase de prestigio épica, la primera dote épica es un nivel de su tabla.';
+        return null;
+    }
+    if (cada === null)
+        return primera !== null || maxEpico !== null
+            ? 'Sin dote épica cada tantos niveles, la clase no tiene progresión épica: deja vacíos la primera dote y el nivel máximo épico.'
+            : null;
+    if (cada < 0)
+        return 'La dote épica cada tantos niveles no puede ser negativa.';
+    if (maxEpico === null || maxEpico <= nivelMaxClaseo)
+        return 'Con progresión épica, el nivel máximo épico pasa de su nivel máximo.';
+    if (primera !== null && (cada === 0 || primera <= nivelMaxClaseo || primera > maxEpico))
+        return 'La primera dote épica es un nivel épico de la clase (de su nivel máximo + 1 al nivel máximo épico) y pide una dote cada tantos niveles.';
+    return null;
 }

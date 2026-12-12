@@ -89,7 +89,9 @@ import {
     PrerrequisitoDeClaseConservado,
     claveDePrerrequisitoDeClase,
     clavesPrerrequisitoEditablesDeClase,
+    falloDeLaProgresionEpica,
     falloDeTablaDeNiveles,
+    ProgresionEpicaDeClase,
     prerrequisitosDeClase,
     tipoDePrerrequisitoDeClase,
 } from 'src/app/services/utils/clase-formulario';
@@ -450,6 +452,11 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         tipo_dado: [0, [Validators.required, Validators.min(1)]],
         puntos_habilidad_id: [2, [Validators.required, Validators.min(1)]],
         nivel_max_claseo: [20, [Validators.required, Validators.min(1), Validators.max(20)]],
+        // La progresión épica (tanda 8a de las reglas épicas): vacíos, sin ella (`falloDeLaProgresionEpica`).
+        solo_epica: [false],
+        dote_epica_cada: [null as number | null, [Validators.min(0)]],
+        dote_epica_primera: [null as number | null, [Validators.min(1)]],
+        nivel_max_epico: [null as number | null, [Validators.min(1)]],
         id_ataque_base: [2, [Validators.required, Validators.min(1)]],
         fortaleza_id: [2, [Validators.required, Validators.min(1)]],
         reflejos_id: [2, [Validators.required, Validators.min(1)]],
@@ -707,6 +714,12 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         }
         if (this.listadoIncompleto())
             return;
+        const falloEpica = falloDeLaProgresionEpica(this.progresionEpicaDelFormulario());
+        if (falloEpica) {
+            this.pasoActual = 0;
+            await Swal.fire({ icon: 'warning', title: 'Progresión épica', text: falloEpica, showConfirmButton: true });
+            return;
+        }
         this.falloTablaLocal = this.tablaPropia
             ? falloDeTablaDeNiveles(this.filasDeTabla(), this.entero(this.form.controls.nivel_max_claseo.value, 20))
             : null;
@@ -1219,9 +1232,24 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
      * escribe el alta (lo que no viene queda vacío). Solo depende de lo que hay en el formulario (no de los catálogos
      * cargados), para que guardar sin cambios mande lo mismo que llegó.
      */
+    /** La progresión épica del formulario (un campo vacío, `null`). */
+    private progresionEpicaDelFormulario(): ProgresionEpicaDeClase {
+        const raw = this.form.getRawValue();
+        const numero = (valor: unknown) => valor === null || valor === undefined || `${valor}`.trim() === '' ? null : this.entero(valor);
+        return {
+            prestigio: raw.prestigio === true,
+            nivelMaxClaseo: this.entero(raw.nivel_max_claseo, 20),
+            soloEpica: raw.solo_epica === true,
+            cada: numero(raw.dote_epica_cada),
+            primera: numero(raw.dote_epica_primera),
+            maxEpico: numero(raw.nivel_max_epico),
+        };
+    }
+
     private construirPayload(): ClaseMutationRequest {
         const raw = this.form.getRawValue();
         const nivelMax = this.entero(raw.nivel_max_claseo, 20);
+        const epica = this.progresionEpicaDelFormulario();
         const prerrequisitos = this.construirPrerrequisitosPayload();
         const idOrigen = this.entero(raw.clase_origen_id);
         const payload: ClaseMutationRequest = {
@@ -1264,6 +1292,10 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             Aumenta_clase_lanzadora: raw.aumenta_clase_lanzadora === true,
             Es_predilecta: raw.es_predilecta === true,
             Prestigio: raw.prestigio === true,
+            Solo_epica: epica.soloEpica,
+            Dote_epica_cada: epica.cada,
+            Dote_epica_primera: epica.primera,
+            Nivel_max_epico: epica.maxEpico,
             Multiclase_restringida: raw.multiclase_restringida === true,
             Alineamiento_deidad: raw.alineamiento_deidad === true,
             Alineamiento_deidad_igual: raw.alineamiento_deidad === true && raw.alineamiento_deidad_igual === true,
@@ -1836,6 +1868,10 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             tipo_dado: this.entero(clase.Tipo_dado?.Id),
             puntos_habilidad_id: this.entero(clase.Puntos_habilidad?.Id, this.inferirPuntosHabilidadId(clase.Puntos_habilidad?.Valor)),
             nivel_max_claseo: this.entero(clase.Nivel_max_claseo, 20),
+            solo_epica: clase.Solo_epica === true,
+            dote_epica_cada: clase.Dote_epica_cada ?? null,
+            dote_epica_primera: clase.Dote_epica_primera ?? null,
+            nivel_max_epico: clase.Nivel_max_epico ?? null,
             id_ataque_base: this.entero(clase.Ataque_base?.Id, this.inferirAtaqueBaseId(clase.Desglose_niveles)),
             fortaleza_id: this.entero(clase.Salvaciones?.Fortaleza?.Id, this.inferirSalvacionId(clase.Desglose_niveles, 'Fortaleza')),
             reflejos_id: this.entero(clase.Salvaciones?.Reflejos?.Id, this.inferirSalvacionId(clase.Desglose_niveles, 'Reflejos')),
@@ -2069,6 +2105,10 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             tipo_dado: 0,
             puntos_habilidad_id: 2,
             nivel_max_claseo: 20,
+            solo_epica: false,
+            dote_epica_cada: null,
+            dote_epica_primera: null,
+            nivel_max_epico: null,
             id_ataque_base: 2,
             fortaleza_id: 2,
             reflejos_id: 2,

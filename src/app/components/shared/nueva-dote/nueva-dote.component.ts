@@ -118,6 +118,8 @@ const CAMPOS_DOTE: CamposDeFormulario = {
     normal: { etiqueta: 'Normal', paso: 0 },
     especial: { etiqueta: 'Especial', paso: 0 },
     modificadores: { etiqueta: 'Modificadores', paso: 0 },
+    'modificadores.Reduccion_dano': { etiqueta: 'Reducción del daño', paso: 0 },
+    'modificadores.Rd_se_apila': { etiqueta: 'Se suma a la de las clases', paso: 0 },
     habilidades_otorgadas: { etiqueta: 'Habilidades otorgadas', paso: 0 },
     extras_disponibles: { etiqueta: 'Extras', paso: 0 },
     prerrequisitos: { etiqueta: 'Prerrequisitos', paso: 0 },
@@ -169,6 +171,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     private readonly prerrequisitosSoloClase = new Set<PrerequisiteType>([
         'conjuro_conocido',
         'conocer_poder_psionico',
+        'deidad_patrona',
         'genero',
         'lanzar_poder_psionico_nivel',
         'no_raza',
@@ -193,6 +196,10 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         { key: 'desprevenido', label: 'CA desprevenido' },
         { key: 'arm_nat', label: 'Armadura natural' },
         { key: 'ata_base', label: 'Ataque base' },
+        { key: 'ataque', label: 'Ataque (todos los ataques)' },
+        { key: 'ataque_arma', label: 'Ataque con el arma elegida' },
+        { key: 'dano_arma', label: 'Daño con el arma elegida' },
+        { key: 'resistencia_conjuros', label: 'Resistencia a conjuros' },
         { key: 'presa', label: 'Presa' },
         { key: 'iniciativa', label: 'Iniciativa' },
         { key: 'fortaleza', label: 'Fortaleza' },
@@ -235,6 +242,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     manualesOpciones: OpcionCatalogo[] = [];
     tiposDote: Array<{ Id: number; Nombre: string; }> = [];
     modificadoresEditor: ModificadorEditorItem[] = [];
+    /** Si la dote que se edita ya daba RD: entonces se manda aunque se vacíe, para quitarla. */
+    private teniaReduccionDano = false;
     habilidadesCatalogo: HabilidadBasicaDetalle[] = [];
     habilidadesCustomCatalogo: HabilidadBasicaDetalle[] = [];
     armasCatalogo: ExtraSelectorItem[] = [];
@@ -321,6 +330,9 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         extra_arma_natural: [false],
         extra_ataque_especial: [false],
         extra_sortilega: [false],
+        // La RD que da cada vez que se tiene («3/-») y si se suma a la de las clases (tanda 8a de las reglas épicas).
+        reduccion_dano: ['', [Validators.maxLength(50)]],
+        rd_se_apila: [false],
     }, {
         validators: [
             this.tiposDistintosValidator(),
@@ -1280,8 +1292,11 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             extra_arma_natural: toInt(extras?.Extra_arma_natural) > 0,
             extra_ataque_especial: toInt(extras?.Extra_ataque_especial) > 0,
             extra_sortilega: toInt(extras?.Extra_sortilega) > 0,
+            reduccion_dano: `${dote?.Modificadores?.Reduccion_dano ?? ''}`.trim(),
+            rd_se_apila: dote?.Modificadores?.Rd_se_apila === true,
         });
         this.modificadoresEditor = modificadoresDeDote(dote);
+        this.teniaReduccionDano = `${dote?.Modificadores?.Reduccion_dano ?? ''}`.trim().length > 0;
         if (this.modificadoresEditor.length < 1)
             this.agregarModificador();
         this.habilidadesOtorgadasEditor = habilidadesOtorgadasDeDote(dote);
@@ -1346,10 +1361,13 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             extra_arma_natural: false,
             extra_ataque_especial: false,
             extra_sortilega: false,
+            reduccion_dano: '',
+            rd_se_apila: false,
         });
         this.form.markAsPristine();
         this.form.markAsUntouched();
         this.modificadoresEditor = [];
+        this.teniaReduccionDano = false;
         this.agregarModificador();
         this.habilidadesOtorgadasEditor = [];
         this.agregarHabilidadOtorgada();
@@ -1705,7 +1723,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         });
     }
 
-    private construirModificadoresPayload(): Record<string, number> {
+    private construirModificadoresPayload(): Record<string, number | string | boolean | null> {
         const out: Record<string, number> = {};
         this.modificadoresEditor.forEach((item) => {
             if (`${item.key ?? ''}`.trim().length < 1)
@@ -1714,7 +1732,15 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             if (valor !== 0)
                 out[item.key] = (out[item.key] ?? 0) + valor;
         });
-        return out;
+        // La RD (vacía, ninguna) y si se apila, que pide una RD. Sin RD ni antes ni ahora, no se mandan.
+        const reduccionDano = `${this.form.controls.reduccion_dano.value ?? ''}`.trim();
+        if (reduccionDano.length < 1 && !this.teniaReduccionDano)
+            return out;
+        return {
+            ...out,
+            reduccion_dano: reduccionDano.length > 0 ? reduccionDano : null,
+            rd_se_apila: reduccionDano.length > 0 && this.form.controls.rd_se_apila.value === true,
+        };
     }
 
     /** Sin extra (`ID_EXTRA_HABILIDAD_SIN_EXTRA`), sin `id_extra`: la API guarda el -1 «sin extra» (el 0 es el extra «Elegir»). */
