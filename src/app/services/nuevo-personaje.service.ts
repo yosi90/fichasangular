@@ -1628,6 +1628,11 @@ export class NuevoPersonajeService {
      * caen con ellas (`dotesQueCaenConEllas`; tanda 8h, E9). `null` fuera de esa búsqueda.
      */
     private dotesQueNoCuentan: Set<string> | null = null;
+    /**
+     * `marcadasQueSiguenSinCumplir` de la última vez, con las listas de la ficha con que se calculó; se olvida al acabar
+     * la tarea en curso (el selector juzga muchas dotes seguidas con la misma ficha).
+     */
+    private memoMarcadas: { dotes: unknown; claseas: unknown; claves: Set<string>; } | null = null;
     /** Si lo que dará la mascota por elegir cuenta ya para las dotes (`contarConLasMascotasPorElegir`). */
     private contandoConLasMascotasPorElegir = false;
     private secuenciaDotePendiente = 1;
@@ -5457,12 +5462,17 @@ export class NuevoPersonajeService {
         const nivelesClase = this.nivelesDeClaseParaPrerrequisitos();
 
         // Una dote suspendida (la elevada tras una caída, `Contexto.Suspendida`) no se puede usar: no cuenta como prerrequisito.
-        // Tampoco la que no cumple los suyos mientras se busca su cadena (`dotesQueNoCuentan`; tanda 8h, E9).
+        // Tampoco la que no cumple los suyos mientras se busca su cadena (`dotesQueNoCuentan`; tanda 8h, E9) ni, para una dote
+        // nueva, la marcada sin sus prerrequisitos que sigue sin cumplirlos, con su cadena (C1 de la revisión de la 8h).
         const noCuentan = this.dotesQueNoCuentan;
+        const marcadas = yaLaTiene ? null : this.marcadasQueSiguenSinCumplir();
         const dotes = (this.personajeCreacion.DotesContextuales ?? [])
             .filter((item) => !esDoteSuspendida(item))
-            .filter((item) => !noCuentan || !noCuentan.has(claveDoteDeLaFicha({ idDote: toInt(item?.Dote?.Id),
-                idExtra: toInt(item?.Contexto?.Id_extra), origen: `${(item?.Contexto as any)?.Origen ?? ''}` })))
+            .filter((item) => {
+                const clave = claveDoteDeLaFicha({ idDote: toInt(item?.Dote?.Id), idExtra: toInt(item?.Contexto?.Id_extra),
+                    origen: `${(item?.Contexto as any)?.Origen ?? ''}` });
+                return !noCuentan?.has(clave) && !marcadas?.has(clave);
+            })
             .map((item) => ({
                 id: toNumber(item?.Dote?.Id) > 0 ? toNumber(item?.Dote?.Id) : null,
                 nombre: `${item?.Dote?.Nombre ?? ''}`.trim(),
@@ -14835,6 +14845,32 @@ export class NuevoPersonajeService {
         } finally {
             this.dotesQueNoCuentan = previas;
         }
+    }
+
+    /**
+     * Las dotes de la ficha (`claveDoteDeLaFicha`) que no cuentan como prerrequisito de una dote nueva: las marcadas sin sus
+     * prerrequisitos (`Sin_prerrequisitos`) que siguen sin cumplirlos y las que caen con ellas (*Manual del jugador*,
+     * pág. 87; C1 de la revisión de la 8h: el ex druida con *Forma salvaje Diminuta* marcada no toma *Forma salvaje
+     * Minúscula*). La marcada que vuelve a cumplirlos en este nivel sí cuenta. Vacío sin marcadas.
+     */
+    private marcadasQueSiguenSinCumplir(): Set<string> {
+        const pj = this.personajeCreacion;
+        const memo = this.memoMarcadas;
+        if (memo && memo.dotes === pj.DotesContextuales && memo.claseas === pj.Claseas)
+            return memo.claves;
+        const claveDe = (item: any) => claveDoteDeLaFicha({ idDote: toInt(item?.Dote?.Id), idExtra: toInt(item?.Contexto?.Id_extra),
+            origen: `${item?.Contexto?.Origen ?? ''}` });
+        const marcadas = new Set((pj.DotesContextuales ?? [])
+            .filter((item) => !esDoteSuspendida(item) && (item?.Contexto as any)?.Sin_prerrequisitos === true)
+            .map(claveDe));
+        let claves = new Set<string>();
+        if (marcadas.size > 0) {
+            const fallan = this.dotesQueNoCumplen().filter((d) => marcadas.has(claveDoteDeLaFicha(d)));
+            claves = new Set([...fallan, ...this.dotesQueCaenConEllas(fallan, fallan)].map(claveDoteDeLaFicha));
+        }
+        this.memoMarcadas = { dotes: pj.DotesContextuales, claseas: pj.Claseas, claves };
+        queueMicrotask(() => this.memoMarcadas = null);
+        return claves;
     }
 
     /** Las dotes que no cumplen sus prerrequisitos por sí mismas, con lo que cuenta ahora como prerrequisito. */

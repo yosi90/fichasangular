@@ -1362,8 +1362,12 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         const elecciones: PersonajeCreateNivelEleccionDto[] = this.svc.getEleccionesDelNivelEnCurso();
         // Las dotes que conservaba sin sus prerrequisitos (tras perder un nivel) y que con este nivel vuelve a cumplir
         // vuelven a valer (Manual del jugador, pág. 87).
-        const yaCumple = dotesQueVuelvenACumplir(this.entradaDelNivel.colecciones?.dotes, this.svc.dotesSinSusPrerrequisitos());
-        return marcarDotesSinPrerrequisitos(this.fichaDeLaSubidaSinMarcas(elecciones), [], yaCumple);
+        const sinEllos = this.svc.dotesSinSusPrerrequisitos();
+        const yaCumple = dotesQueVuelvenACumplir(this.entradaDelNivel.colecciones?.dotes, sinEllos);
+        // Y las que piden una de las que siguen marcadas se marcan con ellas (C1 de la revisión de la 8h; E9).
+        const marcadas: any[] = (this.entradaDelNivel.colecciones?.dotes ?? []).filter((d: any) => d?.sinPrerrequisitos === true);
+        const siguen = sinEllos.filter((d) => marcadas.some((m) => toInt(m?.idDote) === d.idDote && mismoExtra(m?.idExtra, d.idExtra)));
+        return marcarDotesSinPrerrequisitos(this.fichaDeLaSubidaSinMarcas(elecciones), this.svc.dotesQueCaenConEllas(siguen), yaCumple);
     }
 
     private fichaDeLaSubidaSinMarcas(elecciones: PersonajeCreateNivelEleccionDto[]): PersonajeCreateRequestDto {

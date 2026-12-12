@@ -187,6 +187,34 @@ describe('Reglas épicas, tanda 8h: la cadena de las dotes sin sus prerrequisito
     });
 });
 
+describe('Reglas épicas, tanda 8h: la dote marcada no cuenta para una dote nueva (C1 de la revisión)', () => {
+    const FORMA_SALVAJE = 70;
+    const DIMINUTA = dote({ Id: 40, Nombre: 'Forma salvaje Diminuta',
+        Prerrequisitos: { clase_especial: [{ Id_especial: FORMA_SALVAJE, Id_extra: 0, Opcional: 0 }] } as any });
+    const MINUSCULA = dote({ Id: 41, Nombre: 'Forma salvaje Minúscula',
+        Prerrequisitos: { dote: [{ Id_dote_prerrequisito: 40, Dote_prerrequisito: 'Forma salvaje Diminuta', Opcional: 0, Frase: 'Forma salvaje Diminuta' }] } as any });
+
+    // El ex druida con la Diminuta marcada sin sus prerrequisitos (`Sin_prerrequisitos`).
+    function exDruida(perdida: boolean): NuevoPersonajeService {
+        const service = new NuevoPersonajeService();
+        service.setCatalogoDotes([DIMINUTA, MINUSCULA]);
+        const pj = service.PersonajeCreacion;
+        pj.Claseas = [{ Id: FORMA_SALVAJE, Nombre: 'Forma salvaje', Extra: '', ...(perdida ? { Perdida_por: ['Druida'] } : {}) }] as any;
+        pj.DotesContextuales = [{ Dote: { Id: 40, Nombre: 'Forma salvaje Diminuta' },
+            Contexto: { Entidad: 'personaje', Id_extra: 0, Extra: '', Origen: 'Nivel 6', Sin_prerrequisitos: true } }] as any;
+        return service;
+    }
+    const evaluar = (service: NuevoPersonajeService) => (service as any).evaluarPrerrequisitosDote(MINUSCULA, 0, '');
+
+    it('si la marcada sigue sin cumplir, la que la pide no se puede tomar', () => {
+        expect(evaluar(exDruida(true)).estado).toBe('blocked_failed');
+    });
+
+    it('si la marcada vuelve a cumplir en este nivel, sí', () => {
+        expect(evaluar(exDruida(false)).estado).not.toBe('blocked_failed');
+    });
+});
+
 describe('Reglas épicas, tanda 8h: la tabla de las familias de extra de la web', () => {
     it('lee las banderas como números y da la etiqueta del campo del extra', () => {
         const banderas = banderasDeExtra({ Extra_conjuro: 1, Extra_sortilega: '1' });
