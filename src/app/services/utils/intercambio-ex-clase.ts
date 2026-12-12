@@ -8,6 +8,7 @@ import { detalleConSustituciones, sustitucionesDeLaClase } from './niveles-susti
 import { extraComparable, primerEntero, toInt } from './normalizacion';
 import { ordenConocido } from './perder-nivel';
 import { ExClaseDelPersonaje } from './prerrequisitos-evaluacion';
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { cabeEnNivelGuardado, esClaseSoloEpica, nivelMaximoDeClase, ofreceDoteEpica } from './progresion-epica';
 import { CambioDeLaFichaParaLasDotes, tipoDeDoteDeLaAptitud } from 'src/app/services/nuevo-personaje.service';
 import { otorgadasSegunExClaseEnNivel } from './totales-ficha';
@@ -361,7 +362,7 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
     if (sinElegir.some((p) => p.fuente === 'epica'))
         avisos.push('Una dote adicional épica sin elegir queda libre: se puede elegir después en «Corregir la ficha».');
     if (sinElegir.some((p) => p.fuente === 'adicional'))
-        avisos.push(`Falta elegir la dote adicional de ${unirOrigenes(sinElegir.filter((p) => p.fuente === 'adicional'))}.`);
+        avisos.push(`Falta elegir la dote adicional de ${unirLista(sinElegir.filter((p) => p.fuente === 'adicional').map((p) => p.origen.toLowerCase()), 'y')}.`);
     if (opcionales > 0)
         avisos.push(`La tabla de ${clase.Nombre} da a elegir en los niveles que cambian: elígelo con «Corregir la ficha».`);
     if (((entrada.colecciones?.conjurosConocidos ?? []).some((c) => toInt(c.idClase) === idClaseEx) && !claseEx.Conjuros?.Libro)
@@ -478,10 +479,4 @@ export function nombresDeLasTablas(clases: ReadonlyArray<Clase>): { especiales: 
         });
     });
     return { especiales, dotes };
-}
-
-/** «Ronin nivel 5 y Ronin nivel 9»: los orígenes de las dotes por elegir, para el aviso. */
-function unirOrigenes(pendientes: ReadonlyArray<DoteDelIntercambio>): string {
-    const origenes = pendientes.map((p) => p.origen.toLowerCase());
-    return origenes.length < 2 ? origenes.join('') : `${origenes.slice(0, -1).join(', ')} y ${origenes[origenes.length - 1]}`;
 }
