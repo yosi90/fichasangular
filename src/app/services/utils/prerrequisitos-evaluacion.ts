@@ -491,9 +491,8 @@ function compararRangosHabilidadElegida(
         return { evaluable: true, cumple: conRangos.length > 0, razonUnknown };
     return {
         evaluable: true,
-        cumple: conRangos.some((habilidad) => (id > 0 && toNumber(habilidad.id) === id)
-            || (nombre.length > 0 && (normalizarTexto(habilidad.nombre) === nombre
-                || normalizarTexto(`${habilidad.nombre} (${habilidad.extra})`) === nombre))),
+        cumple: conRangos.some((habilidad) => esElHuecoPedido(habilidad, id, nombre)
+            || (nombre.length > 0 && normalizarTexto(`${habilidad.nombre} (${habilidad.extra})`) === nombre)),
         razonUnknown,
     };
 }

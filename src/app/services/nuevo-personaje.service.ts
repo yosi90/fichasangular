@@ -8,7 +8,7 @@ import { Clase, ClaseAumentoLanzador, ClaseConjuroRef, ClaseDoteNivel, ClaseEscu
 import { Conjuro } from '../interfaces/conjuro';
 import { DisciplinaConjuros } from '../interfaces/disciplina-conjuros';
 import { Dote } from '../interfaces/dote';
-import { DoteContextoPersonaje, DoteContextual, DoteLegacy } from '../interfaces/dote-contextual';
+import { DoteContextual, DoteLegacy } from '../interfaces/dote-contextual';
 import { EnemigoPredilectoDetalle } from '../interfaces/enemigo-predilecto-detalle';
 import { EnemigoPredilectoSeleccion } from '../interfaces/enemigo-predilecto-seleccion';
 import {
@@ -74,7 +74,7 @@ import { sinLosQueIncluyeElTipo } from './utils/subtipos-del-tipo';
 import { caDelTextoDePlantilla, desvioPorSubtipos, pierdeArmaduraNaturalPorSubtipos, pierdeFuerzaPorSubtipos } from './utils/estado-incorporal';
 import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj } from './utils/clase-elegibilidad';
 import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
-import { esDoteSuspendida } from './utils/dote-mapper';
+import { doteQueSeUsa, esDoteSuspendida } from './utils/dote-mapper';
 import { ClaseConNivel, HabilidadParaPrerrequisitos, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
 import { ClaveHabilidad, claveDeHabilidad, claveHabilidad, clavesDeReferenciaGuardada } from './utils/habilidad-clave';
@@ -2708,9 +2708,10 @@ export class NuevoPersonajeService {
             }, []);
         // «Poder lanzar» (`conjuro_conocido`; D2 de la tanda 8a de las reglas épicas): sus conocidos y los de su libro y,
         // de una clase que prepara de toda su lista, su lista y sus dominios hasta el nivel que ya lanza.
-        const yaEstan = new Set(conjuros.map((conjuro) => conjuro.id !== null ? `id:${conjuro.id}` : `nombre:${normalizarTexto(conjuro.nombre)}`));
+        const claveConjuro = (conjuro: { id: number | null; nombre: string; }) => conjuro.id !== null ? `id:${conjuro.id}` : `nombre:${normalizarTexto(conjuro.nombre)}`;
+        const yaEstan = new Set(conjuros.map(claveConjuro));
         this.resolverConjurosAccesiblesParaPrerrequisitosDote(preparaDeTodaSuLista).forEach((conjuro) => {
-            const clave = conjuro.id !== null ? `id:${conjuro.id}` : `nombre:${normalizarTexto(conjuro.nombre)}`;
+            const clave = claveConjuro(conjuro);
             if (!yaEstan.has(clave)) {
                 yaEstan.add(clave);
                 conjuros.push(conjuro);
@@ -6182,7 +6183,7 @@ export class NuevoPersonajeService {
         const ids = new Set<number>();
         (this.personajeCreacion.DotesContextuales ?? []).forEach((d) => {
             const clave = claveDoteDeLaFicha({ idDote: toInt(d?.Dote?.Id), idExtra: toInt(d?.Contexto?.Id_extra), origen: `${(d?.Contexto as any)?.Origen ?? ''}` });
-            if (!(d?.Contexto as any)?.Sin_prerrequisitos && !esDoteSuspendida(d) && !sin.has(clave))
+            if (doteQueSeUsa(d) && !sin.has(clave))
                 ids.add(toInt(d?.Dote?.Id));
         });
         (this.personajeCreacion.Dotes ?? []).forEach((item) => ids.add(toNumber((item as any)?.Id)));
@@ -11937,7 +11938,7 @@ export class NuevoPersonajeService {
             (this.personajeCreacion?.DotesContextuales ?? []).map((item) => ({
                 nombre: `${item?.Dote?.Nombre ?? ''}`.trim(),
                 gradosEspecial: item?.Dote?.Grados_especial ?? this.doteDelCatalogo(toInt(item?.Dote?.Id))?.Grados_especial,
-                cuenta: !esDoteSuspendida(item) && (item?.Contexto as DoteContextoPersonaje | undefined)?.Sin_prerrequisitos !== true,
+                cuenta: doteQueSeUsa(item),
             })),
             [...(this.personajeCreacion?.desgloseClases ?? []).map((entrada) => this.obtenerClaseDeDesglose(entrada)), ...(this.catalogoClases ?? [])],
         );
@@ -11993,7 +11994,7 @@ export class NuevoPersonajeService {
      */
     private dotesQueSuman(): Array<{ nombre: string; extra: string; dote: Dote; }> {
         return (this.personajeCreacion?.DotesContextuales ?? [])
-            .filter((item) => !esDoteSuspendida(item) && (item?.Contexto as DoteContextoPersonaje | undefined)?.Sin_prerrequisitos !== true)
+            .filter(doteQueSeUsa)
             .map((item) => {
                 const dote = this.doteDelCatalogo(toInt(item?.Dote?.Id)) ?? item?.Dote;
                 return { nombre: `${dote?.Nombre ?? item?.Dote?.Nombre ?? ''}`.trim(), extra: `${item?.Contexto?.Extra ?? ''}`.trim(), dote };

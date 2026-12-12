@@ -361,6 +361,14 @@ export function esDoteSuspendida(item: Pick<DoteContextual, 'Contexto'> | null |
     return (item?.Contexto as DoteContextoPersonaje | undefined)?.Suspendida === true;
 }
 
+/**
+ * Si la dote de la ficha se puede usar y suma: ni la conserva sin sus prerrequisitos (`Contexto.Sin_prerrequisitos`) ni
+ * está suspendida (`esDoteSuspendida`). Como `_cuenta` de `utils/totales_de_la_ficha.py` en la API.
+ */
+export function doteQueSeUsa(item: Pick<DoteContextual, 'Contexto'> | null | undefined): boolean {
+    return !esDoteSuspendida(item) && (item?.Contexto as DoteContextoPersonaje | undefined)?.Sin_prerrequisitos !== true;
+}
+
 /** `Mascota_nivel_efectivo` de la dote: las filas con su mascota y una suma de 1 o más. */
 function mascotaNivelEfectivo(raw: any): DoteMascotaNivelEfectivo[] {
     return asArray(raw)
