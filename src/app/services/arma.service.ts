@@ -49,6 +49,9 @@ export function normalizeArma(raw: any): ArmaDetalle {
             Valor: toNumberOrNull(item?.Valor),
         })),
         Oficial: toBoolean(raw?.Oficial),
+        Equivalentes: toArray(raw?.Equivalentes)
+            .map((item: any) => idNombre(item, { filtro: 'conIdONombre' }))
+            .filter((item): item is { Id: number; Nombre: string; } => !!item && toNumber(item.Id) > 0),
     };
 }
 

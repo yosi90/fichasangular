@@ -16,6 +16,9 @@ import { extraComparable, idNombres, normalizarTexto, primerEntero, sinRepetidos
  * lanza conjuros del nivel más alto de su tabla (su prerrequisito `lanzar_nivel_maximo`); la que da un espacio de conjuro
  * (`Espacio_conjuro_adicional`) se elige además con su nivel: del más bajo de la clase hasta uno más que el más alto que
  * ya lanza en ella, contando sus otros espacios de esa dote (`nivelMasAltoQueLanza`).
+ *
+ * Desde la tanda 8g, las que se eligen con uno de los conjuros que lanza (`Extra_conjuro`: Conjuro espontáneo, Magia
+ * persistente…) o con uno de sus dominios (`Extra_dominio`: Acceso espontáneo a un dominio), como la clase lanzadora.
  */
 
 /** Una clase con la que lanza conjuros, por sus niveles o por el lanzamiento de su raza (reglas épicas, tanda 4). */
@@ -49,9 +52,13 @@ export interface CriaturaParaExtras {
     sortilegas: readonly { Conjuro?: { Id?: number; Nombre?: string; } | null; Nivel_lanzador?: number | string | null; }[];
     /** Las clases con las que lanza conjuros (una mascota, ninguna). */
     clasesLanzadoras?: readonly ClaseLanzadoraParaExtras[];
+    /** Los conjuros que lanza (los que conoce o tiene en su lista; una mascota, ninguno; tanda 8g). */
+    conjuros?: readonly Id_nombre[];
+    /** Sus dominios (tanda 8g). */
+    dominios?: readonly Id_nombre[];
 }
 
-type Familia = 'arma_natural' | 'ataque_especial' | 'sortilega' | 'clase_lanzadora';
+type Familia = 'arma_natural' | 'ataque_especial' | 'sortilega' | 'clase_lanzadora' | 'conjuro' | 'dominio';
 
 /**
  * La familia de extra de criatura de la dote, o `null` si no tiene ninguna (no se juntan con las demás). Una dote de arma
@@ -68,6 +75,10 @@ export function familiaDeExtraDeCriatura(dote: Dote | null | undefined): Familia
         return 'sortilega';
     if (toBoolean(soportados?.Extra_clase_lanzadora))
         return 'clase_lanzadora';
+    if (toBoolean(soportados?.Extra_conjuro))
+        return 'conjuro';
+    if (toBoolean(soportados?.Extra_dominio))
+        return 'dominio';
     return null;
 }
 
@@ -198,6 +209,10 @@ export function extrasDeCriaturaDeLaDote(dote: Dote | null | undefined, criatura
         }
         case 'clase_lanzadora':
             return extrasDeClaseLanzadora(dote, criatura.clasesLanzadoras ?? []);
+        case 'conjuro':
+            return extrasConNombre(criatura.conjuros ?? []).sort((a, b) => compararTexto(a.Nombre, b.Nombre));
+        case 'dominio':
+            return extrasConNombre(criatura.dominios ?? []).sort((a, b) => compararTexto(a.Nombre, b.Nombre));
         default:
             return [];
     }
@@ -220,6 +235,10 @@ export function motivoSinExtrasDeCriatura(dote: Dote | null | undefined): string
             const tipo = tipoDeLanzadorQuePide(dote);
             return `No lanza conjuros del nivel más alto de ninguna clase${tipo === 'arcano' ? ' de conjuros arcanos' : tipo === 'divino' ? ' de conjuros divinos' : ''}.`;
         }
+        case 'conjuro':
+            return 'No lanza ningún conjuro al que aplicarla.';
+        case 'dominio':
+            return 'No tiene ningún dominio al que aplicarla.';
         default:
             return 'No hay extras válidos disponibles para esta dote';
     }

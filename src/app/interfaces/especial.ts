@@ -271,4 +271,30 @@ export interface EspecialClaseDetalle {
     Prerrequisitos: EspecialPrerrequisitos;
     /** Magic of Incarnum: la esencia que da a la reserva y si es receptáculo (`null` si nada). */
     Esencia?: EsenciaRasgo | null;
+    /**
+     * Con `Otorga_dote`, la lista cerrada de dotes que deja elegir (caché `especiales` 17, tanda 8g, dictamen B): la dote
+     * adicional del ronin y la del mago elfo. Se elige una de ellas cuyos prerrequisitos cumpla; `Id_extra` 0, con el extra
+     * que se elija. Sin dato o vacía, la del tipo del extra del nivel (como hasta ahora).
+     */
+    Dotes_lista?: EspecialDoteDeLista[];
+    /**
+     * Lo que suma a sus habilidades según el extra elegido (caché `especiales` 17, tanda 8g): *Entrenamiento de
+     * especialista*, +3 a las de la categoría; la misma categoría elegida otra vez se apila. Sin dato, nada.
+     */
+    Habilidades_por_extra?: EspecialHabilidadPorExtra[];
+}
+
+export interface EspecialDoteDeLista {
+    Id_dote: number;
+    Dote: string;
+    Id_extra: number;
+    Extra: string | null;
+}
+
+export interface EspecialHabilidadPorExtra {
+    Id_extra: number;
+    Extra: string;
+    Id_habilidad: number;
+    Habilidad: string;
+    Bonificador: number;
 }

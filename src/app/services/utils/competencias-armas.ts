@@ -11,6 +11,42 @@ export interface ElementoConTipoArma {
     Id: number;
     Nombre: string;
     Id_tipo_arma?: number | null;
+    /** Los ids de las armas que cuentan como esta (`Equivalentes` del arma; tanda 8g). */
+    Equivalentes?: number[];
+}
+
+/**
+ * Las competencias (o las armas de las dotes) con las de sus armas equivalentes (`Equivalentes`: la katana cuenta como
+ * espada bastarda y al revés; tanda 8g): ser competente con una lo es con la otra. Sin repetir las que ya están.
+ */
+export function conArmasEquivalentes(armas: ClaveEntidadPrerrequisito[], catalogo: ElementoConTipoArma[]): ClaveEntidadPrerrequisito[] {
+    const ids = new Set(armas.map((arma) => toNumber(arma?.id)).filter((id) => id > 0));
+    const extra: ClaveEntidadPrerrequisito[] = [];
+    armas.forEach((arma) => idsEquivalentes(toNumber(arma?.id), catalogo).forEach((id) => {
+        if (ids.has(id))
+            return;
+        ids.add(id);
+        const nombre = `${(catalogo ?? []).find((item) => toNumber(item?.Id) === id)?.Nombre ?? ''}`.trim();
+        extra.push({ id, nombre });
+    }));
+    return [...armas, ...extra];
+}
+
+/** Los ids de las armas equivalentes a `idArma` en el catálogo (en los dos sentidos). */
+export function idsEquivalentes(idArma: number, catalogo: ElementoConTipoArma[]): number[] {
+    if (idArma <= 0)
+        return [];
+    const ids = new Set<number>();
+    (catalogo ?? []).forEach((item) => {
+        const id = toNumber(item?.Id);
+        if (id === idArma)
+            (item.Equivalentes ?? []).forEach((eq) => ids.add(toNumber(eq)));
+        else if ((item.Equivalentes ?? []).some((eq) => toNumber(eq) === idArma))
+            ids.add(id);
+    });
+    ids.delete(idArma);
+    ids.delete(0);
+    return [...ids];
 }
 
 /**

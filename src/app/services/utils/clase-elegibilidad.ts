@@ -7,7 +7,7 @@ import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento }
 import { normalizarTexto, textosUnicos, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { avisoSinComprobar, frasePrerrequisito } from './prerrequisito-frase';
 import { lanzaConjurosDiarios } from './nivel-lanzador-personaje';
-import { AptitudParaPrerrequisitos, ConjuroParaPrerrequisitos, EvaluacionPrerrequisito, DeidadDelPersonaje, ExClaseDelPersonaje, SalvacionesBase, compararDeidad, compararExClase, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
+import { AptitudParaPrerrequisitos, ConjuroParaPrerrequisitos, EvaluacionPrerrequisito, DeidadDelPersonaje, ExClaseDelPersonaje, SalvacionesBase, compararDeidad, compararExClase, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 import { esPnj, TipoPersonaje } from './tipo-personaje';
 
@@ -373,7 +373,7 @@ function buildEvaluacionDote(entry: Record<string, any>, ctx: ClaseEvaluacionCon
     const esLaDote = (d: { id: number | null; nombre: string; }) => (idDote > 0 && toNumber(d.id) === idDote)
         || (nombreNorm.length > 0 && normalizarTexto(d.nombre) === nombreNorm);
     const evaluable = idDote > 0 || nombreNorm.length > 0;
-    if (conArmaDeidad && !ctx.deidad && evaluable && ctx.dotes.filter(esLaDote).length >= cantidadReq) {
+    if (conArmaDeidad && !ctx.deidad && evaluable && vecesQueTieneLaDote(ctx.dotes.filter(esLaDote)) >= cantidadReq) {
         return {
             grupoOpcional,
             evaluable: true,
@@ -390,7 +390,7 @@ function buildEvaluacionDote(entry: Record<string, any>, ctx: ClaseEvaluacionCon
     return {
         grupoOpcional,
         evaluable,
-        cumple: evaluable ? coincidencias.length >= cantidadReq : false,
+        cumple: evaluable ? vecesQueTieneLaDote(coincidencias) >= cantidadReq : false,
         razonUnknown: "Prerrequisito de dote con formato no reconocido",
     };
 }

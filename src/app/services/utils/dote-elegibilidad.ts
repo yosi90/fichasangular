@@ -12,7 +12,7 @@ import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento }
 import { extraComparable, normalizarTexto, primerEntero, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { frasePrerrequisito } from './prerrequisito-frase';
-import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial } from './prerrequisitos-evaluacion';
+import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 import { ClaseLanzadoraParaExtras, lanzaSuNivelMaximoComo } from './dote-extras-de-criatura';
 
@@ -31,7 +31,7 @@ export interface DoteEvaluacionContexto {
     ataqueBase: number;
     nivelesClase: ClaseConNivel[];
     /** `armaNatural`: su extra es un arma natural (F24: Soltura con un arma con su mordisco). */
-    dotes: Array<{ id: number | null; nombre: string; idExtra: number; extra: string; armaNatural?: boolean; }>;
+    dotes: Array<{ id: number | null; nombre: string; idExtra: number; extra: string; armaNatural?: boolean; porEquivalencia?: boolean; }>;
     claseas?: AptitudParaPrerrequisitos[];
     /** Los raciales del personaje (los de su raza), para `aptitud_especial`. */
     raciales?: ClaveEntidadPrerrequisito[];
@@ -137,6 +137,27 @@ export function dotesConCuentaComo<T extends { id: number | null; nombre: string
         .filter((otra) => otra.Id > 0)
         .map((otra) => ({ ...dote, id: otra.Id, nombre: otra.Nombre })));
     return [...dotes, ...sustituidas];
+}
+
+/**
+ * Las dotes del personaje y, detrás de cada una que se elige con un arma (`Extra_arma`, no con un arma natural), una copia
+ * con cada arma equivalente a la suya (`equivalentes`: la katana cuenta como espada bastarda y al revés; tanda 8g),
+ * marcada `porEquivalencia` para no contarla como otra vez la dote (`vecesQueTieneLaDote`).
+ */
+export function dotesConArmasEquivalentes<T extends { id: number | null; nombre: string; idExtra: number | null; extra: string; armaNatural?: boolean; }>(
+    dotes: T[],
+    doteDelCatalogo: (id: number) => Dote | null | undefined,
+    equivalentes: (idArma: number) => Array<{ id: number | null; nombre: string; }>,
+): Array<T & { porEquivalencia?: boolean; }> {
+    const copias = dotes.flatMap((dote) => {
+        const idExtra = toInt(dote.idExtra);
+        if (!dote.id || idExtra <= 0 || dote.armaNatural === true || !toInt(doteDelCatalogo(dote.id)?.Extras_soportados?.Extra_arma))
+            return [];
+        return equivalentes(idExtra)
+            .filter((arma) => toInt(arma.id) > 0 && !dotes.some((otra) => otra.id === dote.id && toInt(otra.idExtra) === toInt(arma.id)))
+            .map((arma) => ({ ...dote, idExtra: toInt(arma.id), extra: arma.nombre, porEquivalencia: true }));
+    });
+    return [...dotes, ...copias];
 }
 
 export interface DoteEvaluacionInput {
@@ -653,7 +674,7 @@ function buildEvaluacionDote(
     return {
         grupoOpcional,
         evaluable,
-        cumple: evaluable ? coincidencias.length >= cantidadReq : false,
+        cumple: evaluable ? vecesQueTieneLaDote(coincidencias) >= cantidadReq : false,
         razonUnknown: 'Prerrequisito de dote con formato no reconocido',
     };
 }

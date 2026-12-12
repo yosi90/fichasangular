@@ -1,0 +1,204 @@
+import { Dote } from 'src/app/interfaces/dote';
+import { CACHE_CONTRACT_MANIFEST } from '../config/cache-contract-manifest';
+import { normalizeArma } from './arma.service';
+import { aptitudPerdidaPorExClase, NuevoPersonajeService } from './nuevo-personaje.service';
+import { extrasElegiblesEspecial, habilidadesPorExtraDeLaAptitud, listaDeDotesDeLaAptitud, motivoFueraDeLaListaDeLaAptitud } from './utils/aptitudes-clase';
+import { conArmasEquivalentes, idsEquivalentes } from './utils/competencias-armas';
+import { dotesConArmasEquivalentes } from './utils/dote-elegibilidad';
+import { extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura } from './utils/dote-extras-de-criatura';
+import { doteAdmiteExtra, opcionesDeExtraDeDote } from './utils/dote-extras-soportados';
+import { normalizeDoteApi } from './utils/dote-mapper';
+import { extraConTipoArma } from './utils/extras-dotes';
+import { vecesQueTieneLaDote } from './utils/prerrequisitos-evaluacion';
+
+// Tanda 8g de las reglas épicas: la aptitud perdida (dictamen A), la lista cerrada de dotes (dictamen B), las armas
+// equivalentes y los bonos por categoría de Entrenamiento de especialista.
+
+const KATANA = 83;
+const ESPADA_BASTARDA = 12;
+
+function dote(parcial: Partial<Dote> & { Id: number; Nombre: string; }): Dote {
+    return {
+        Descripcion: '', Beneficio: '', Normal: '', Especial: '',
+        Manual: { Id: 1, Nombre: 'Manual', Pagina: 1 },
+        Tipos: [], Repetible: 0, Repetible_distinto_extra: 0, Repetible_comb: 0, Comp_arma: 0, Oficial: true,
+        Extras_soportados: { Extra_arma: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0 },
+        Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [] },
+        Extras_de_todo_el_catalogo: { Armas: false, Armaduras: false, Escuelas: false, Habilidades: false },
+        Modificadores: {},
+        Prerrequisitos: {},
+        ...parcial,
+    } as Dote;
+}
+
+const LISTA_RONIN = [
+    { Id_dote: 10, Dote: 'Ataque poderoso', Id_extra: 0, Extra: null },
+    { Id_dote: 11, Dote: 'Soltura con un arma', Id_extra: KATANA, Extra: 'Katana' },
+];
+
+describe('Reglas épicas, tanda 8g: la lista cerrada de dotes de una aptitud (dictamen B)', () => {
+    it('lee la lista del especial; sin ella o vacía, null', () => {
+        expect(listaDeDotesDeLaAptitud({ Dotes_lista: LISTA_RONIN })?.map((d) => d.Id_dote)).toEqual([10, 11]);
+        expect(listaDeDotesDeLaAptitud({ Dotes_lista: [] })).toBeNull();
+        expect(listaDeDotesDeLaAptitud({})).toBeNull();
+        expect(listaDeDotesDeLaAptitud(null)).toBeNull();
+    });
+
+    it('fuera de la lista no va; con el extra de su fila, solo ese', () => {
+        expect(motivoFueraDeLaListaDeLaAptitud(null, 99, 'Otra')).toBeNull();
+        expect(motivoFueraDeLaListaDeLaAptitud(LISTA_RONIN, 99, 'Otra')).toContain('solo va una de su lista');
+        expect(motivoFueraDeLaListaDeLaAptitud(LISTA_RONIN, 10, 'Ataque poderoso')).toBeNull();
+        expect(motivoFueraDeLaListaDeLaAptitud(LISTA_RONIN, 11, 'Soltura con un arma', KATANA)).toBeNull();
+        expect(motivoFueraDeLaListaDeLaAptitud(LISTA_RONIN, 11, 'Soltura con un arma', 5)).toContain('solo va con Katana');
+    });
+
+    it('la dote pendiente de la aptitud lleva la lista en vez del tipo, y sus candidatas son solo las de la lista', () => {
+        const service = new NuevoPersonajeService();
+        service.setCatalogoDotes([
+            dote({ Id: 10, Nombre: 'Ataque poderoso' }),
+            dote({ Id: 20, Nombre: 'Esquiva' }),
+        ]);
+        const [pendiente] = service.registrarDotesPendientesPorEspeciales([{
+            Especial: { Id: 500, Nombre: 'Dote adicional (ronin)', Otorga_dote: true, Dotes_lista: LISTA_RONIN },
+            Extra: 'Guerrero', Nivel: 5,
+        } as any], 'Ronin nivel 5');
+        expect(pendiente.tipoPermitido).toBeNull();
+        expect(pendiente.listaDotes?.length).toBe(2);
+        const candidatos = service.obtenerCandidatosDotePendiente(pendiente.id);
+        const esquiva = candidatos.find((c) => c.dote.Id === 20)!;
+        expect(esquiva.evaluacion.estado).toBe('blocked_failed');
+        expect(esquiva.evaluacion.razones[0]).toContain('solo va una de su lista');
+        expect(candidatos.find((c) => c.dote.Id === 10)!.evaluacion.razones.join(' ')).not.toContain('su lista');
+    });
+
+    it('la que suma por extra deja elegir otra vez uno que ya tiene (Entrenamiento de especialista)', () => {
+        const extras = [{ Id_extra: 1, Extra: 'Ocultación', Orden: 1 }, { Id_extra: 2, Extra: 'Espionaje', Orden: 2 }] as any;
+        expect(extrasElegiblesEspecial({ Extras: extras }, [1]).map((e) => e.id)).toEqual([2]);
+        const habilidades = [{ Id_extra: 1, Extra: 'Ocultación', Id_habilidad: 7, Habilidad: 'Esconderse', Bonificador: 3 }];
+        expect(extrasElegiblesEspecial({ Extras: extras, Habilidades_por_extra: habilidades }, [1]).map((e) => e.id)).toEqual([1, 2]);
+    });
+
+    it('los bonos de la categoría elegida, por cada vez que la eligió', () => {
+        const especial = {
+            Habilidades_por_extra: [
+                { Id_extra: 1, Extra: 'Ocultación', Id_habilidad: 7, Habilidad: 'Esconderse', Bonificador: 3 },
+                { Id_extra: 2, Extra: 'Espionaje', Id_habilidad: 8, Habilidad: 'Escuchar', Bonificador: 3 },
+            ],
+        };
+        expect(habilidadesPorExtraDeLaAptitud(especial, 1, 1)).toEqual([{ Id_habilidad: 7, Habilidad: 'Esconderse', Id_extra: null, Extra: '', Rangos: 3 }]);
+        expect(habilidadesPorExtraDeLaAptitud(especial, 1, 2)[0].Rangos).toBe(6);
+        expect(habilidadesPorExtraDeLaAptitud(especial, 3, 1)).toEqual([]);
+        expect(habilidadesPorExtraDeLaAptitud(especial, 1, 0)).toEqual([]);
+    });
+});
+
+describe('Reglas épicas, tanda 8g: la aptitud perdida no cuenta (dictamen A)', () => {
+    const PODER_DIVINO = 60;
+    const doteQuePide = () => dote({ Id: 30, Nombre: 'Dote divina', Prerrequisitos: { clase_especial: [{ Id_especial: PODER_DIVINO, Id_extra: 0, Opcional: 0 }] } as any });
+
+    function conLaDote(perdidaPor: string[] | null): NuevoPersonajeService {
+        const service = new NuevoPersonajeService();
+        service.setCatalogoDotes([doteQuePide()]);
+        const pj = service.PersonajeCreacion;
+        pj.Claseas = [{ Id: PODER_DIVINO, Nombre: 'Poder divino', Extra: '', ...(perdidaPor ? { Perdida_por: perdidaPor } : {}) }] as any;
+        pj.DotesContextuales = [{ Dote: { Id: 30, Nombre: 'Dote divina' }, Contexto: { Entidad: 'personaje', Id_extra: 0, Extra: '', Origen: 'Nivel 3' } }] as any;
+        return service;
+    }
+
+    it('solo cuenta como perdida con `Perdida_por`', () => {
+        expect(aptitudPerdidaPorExClase({ Perdida_por: ['Paladín'] })).toBeTrue();
+        expect(aptitudPerdidaPorExClase({ Perdida_por: [] })).toBeFalse();
+        expect(aptitudPerdidaPorExClase({})).toBeFalse();
+    });
+
+    it('con la aptitud, la dote cumple; perdida, deja de cumplir y solo falla por ella', () => {
+        const conElla = conLaDote(null);
+        expect(conElla.dotesSinSusPrerrequisitos()).toEqual([]);
+        expect(conElla.dotesSinPrerrequisitosPorAptitudesPerdidas()).toEqual([]);
+        const perdida = conLaDote(['Paladín']);
+        expect(perdida.dotesSinSusPrerrequisitos().map((d) => d.idDote)).toEqual([30]);
+        expect(perdida.dotesSinPrerrequisitosPorAptitudesPerdidas()).toEqual([{ idDote: 30, idExtra: 0, origen: 'Nivel 3', nombre: 'Dote divina' }]);
+        // Y deja el motor como estaba: sigue sin contarla.
+        expect(perdida.dotesSinSusPrerrequisitos().map((d) => d.idDote)).toEqual([30]);
+    });
+});
+
+describe('Reglas épicas, tanda 8g: las armas equivalentes', () => {
+    it('la caché de armas, en la 4 (la del backend)', () => {
+        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'armas')?.schemaVersion).toBe(4);
+    });
+
+    const catalogo = [
+        { Id: ESPADA_BASTARDA, Nombre: 'Espada bastarda', Equivalentes: [KATANA] },
+        { Id: KATANA, Nombre: 'Katana', Equivalentes: [ESPADA_BASTARDA] },
+        { Id: 5, Nombre: 'Espada larga' },
+    ];
+
+    it('el mapper y el catálogo de extras traen sus equivalentes', () => {
+        const arma = normalizeArma({ Id: KATANA, Nombre: 'Katana', Equivalentes: [{ Id: ESPADA_BASTARDA, Nombre: 'Espada bastarda' }, { Id: 0, Nombre: '' }] });
+        expect(arma.Equivalentes).toEqual([{ Id: ESPADA_BASTARDA, Nombre: 'Espada bastarda' }]);
+        expect(extraConTipoArma(arma).Equivalentes).toEqual([ESPADA_BASTARDA]);
+        expect(extraConTipoArma({ Id: 5, Nombre: 'Espada larga' }).Equivalentes).toBeUndefined();
+    });
+
+    it('en los dos sentidos, y la competencia con una lo es con la otra', () => {
+        expect(idsEquivalentes(KATANA, [{ Id: ESPADA_BASTARDA, Nombre: 'Espada bastarda', Equivalentes: [KATANA] }])).toEqual([ESPADA_BASTARDA]);
+        expect(idsEquivalentes(5, catalogo)).toEqual([]);
+        expect(conArmasEquivalentes([{ id: KATANA, nombre: 'Katana' }], catalogo))
+            .toEqual([{ id: KATANA, nombre: 'Katana' }, { id: ESPADA_BASTARDA, nombre: 'Espada bastarda' }]);
+        expect(conArmasEquivalentes([{ id: KATANA, nombre: 'Katana' }, { id: ESPADA_BASTARDA, nombre: 'Espada bastarda' }], catalogo).length).toBe(2);
+    });
+
+    it('la dote con un arma cuenta también con su equivalente, sin ser otra vez la dote', () => {
+        const soltura = dote({ Id: 11, Nombre: 'Soltura con un arma', Extras_soportados: { Extra_arma: 1, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0 } });
+        const dotes = dotesConArmasEquivalentes([{ id: 11, nombre: 'Soltura con un arma', idExtra: KATANA, extra: 'Katana' }],
+            (id) => id === 11 ? soltura : null, (id) => conArmasEquivalentes([{ id, nombre: '' }], catalogo).slice(1));
+        expect(dotes.map((d) => [d.idExtra, d.porEquivalencia === true])).toEqual([[KATANA, false], [ESPADA_BASTARDA, true]]);
+        expect(vecesQueTieneLaDote(dotes)).toBe(1);
+        expect(vecesQueTieneLaDote([dotes[1]])).toBe(1);
+        expect(vecesQueTieneLaDote([])).toBe(0);
+        // Con un arma natural, o una dote que no se elige con un arma, no.
+        expect(dotesConArmasEquivalentes([{ id: 11, nombre: 'Soltura con un arma', idExtra: KATANA, extra: 'Katana', armaNatural: true }],
+            () => soltura, () => [{ id: ESPADA_BASTARDA, nombre: 'Espada bastarda' }]).length).toBe(1);
+        expect(dotesConArmasEquivalentes([{ id: 12, nombre: 'Otra', idExtra: KATANA, extra: 'Katana' }],
+            () => dote({ Id: 12, Nombre: 'Otra' }), () => [{ id: ESPADA_BASTARDA, nombre: 'Espada bastarda' }]).length).toBe(1);
+    });
+});
+
+describe('Reglas épicas, tanda 8g: las elecciones de las dotes', () => {
+    const conBanderas = (banderas: Record<string, number>, disponibles: Record<string, unknown> = {}) => normalizeDoteApi({
+        Id: 40, Nombre: 'Dote con elección',
+        Extras_soportados: { Extra_arma: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0, ...banderas },
+        Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [], ...disponibles },
+        Resistencia_energia: banderas['Extra_energia'] ? 10 : null,
+    });
+
+    it('el mapper lee las banderas, las listas y la resistencia', () => {
+        const energia = conBanderas({ Extra_energia: 1 }, { Energias: [{ Id: 3, Nombre: 'Fuego' }] });
+        expect(energia.Extras_soportados.Extra_energia).toBe(1);
+        expect((energia.Extras_disponibles.Energias ?? []).map((e) => [e.Id, e.Nombre])).toEqual([[3, 'Fuego']]);
+        expect(energia.Resistencia_energia).toBe(10);
+        expect(doteAdmiteExtra(energia)).toBeTrue();
+        expect(opcionesDeExtraDeDote(energia, {} as any).map((o) => o.Nombre)).toEqual(['Fuego']);
+        const material = conBanderas({ Extra_material: 1 }, { Materiales: [{ Id: 97, Nombre: 'Byeshk' }] });
+        expect(opcionesDeExtraDeDote(material, {} as any).map((o) => o.Nombre)).toEqual(['Byeshk']);
+    });
+
+    it('el conjuro y el dominio se eligen de lo que tiene quien la toma', () => {
+        const conjuro = conBanderas({ Extra_conjuro: 1 });
+        const dominio = conBanderas({ Extra_dominio: 1 });
+        expect(familiaDeExtraDeCriatura(conjuro)).toBe('conjuro');
+        expect(familiaDeExtraDeCriatura(dominio)).toBe('dominio');
+        const criatura = { conjuros: [{ Id: 2, Nombre: 'Proyectil mágico' }, { Id: 1, Nombre: 'Bola de fuego' }], dominios: [{ Id: 5, Nombre: 'Guerra' }] } as any;
+        expect(extrasDeCriaturaDeLaDote(conjuro, criatura).map((e) => e.Nombre)).toEqual(['Bola de fuego', 'Proyectil mágico']);
+        expect(extrasDeCriaturaDeLaDote(dominio, criatura).map((e) => e.Nombre)).toEqual(['Guerra']);
+        expect(motivoSinExtrasDeCriatura(dominio)).toContain('dominio');
+    });
+
+    it('la resistencia de la dote, con la energía elegida, en la ficha', () => {
+        const service = new NuevoPersonajeService();
+        service.setCatalogoDotes([conBanderas({ Extra_energia: 1 }, { Energias: [{ Id: 3, Nombre: 'Fuego' }] })]);
+        service.PersonajeCreacion.DotesContextuales = [{ Dote: { Id: 40, Nombre: 'Dote con elección' }, Contexto: { Entidad: 'personaje', Id_extra: 3, Extra: 'Fuego', Origen: 'Nivel 1' } }] as any;
+        expect((service as any).resistenciasEnergiaDeDotes()).toEqual([{ Modificador: 'Fuego 10', Origen: 'Dote con elección (Fuego)' }]);
+    });
+});

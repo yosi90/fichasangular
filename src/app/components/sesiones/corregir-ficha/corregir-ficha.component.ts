@@ -197,6 +197,11 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
      * se guardan sin la marca (*Manual del jugador*, pág. 87; dictamen de la fase 1, B19 (4)).
      */
     vuelvenAValer: Array<DoteDeLaFicha & { nombre: string; }> = [];
+    /**
+     * Las que solo fallan por una aptitud que perdió por una ex clase y aún no estaban marcadas (tanda 8g, dictamen A): no
+     * son dotes rotas; se guardan marcadas sin sus prerrequisitos, como las marca la API al caer.
+     */
+    quedanSinPrerrequisitos: Array<DoteDeLaFicha & { nombre: string; }> = [];
     reglas: ReglaSaltada[] = [];
     idiomas: FilaQuitable[] = [];
     conjuros: FilaQuitable[] = [];
@@ -318,6 +323,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             : `Quita la dote ${d.nombre}${d.extra ? ` (${d.extra})` : ''}`));
         this.rotas.filter((r) => r.mantenida).forEach((r) => salida.push(`Mantiene ${r.nombre} sin sus prerrequisitos (homebrew)`));
         this.vuelvenAValer.forEach((d) => salida.push(`Vuelve a poder usar ${d.nombre}: ya cumple sus prerrequisitos`));
+        this.quedanSinPrerrequisitos.forEach((d) => salida.push(`Conserva ${d.nombre} sin poder usarla: perdió la aptitud que pide`));
         this.reglas.filter((r) => r.mantenida).forEach((r) => salida.push(`Mantiene ${r.nombre} (homebrew)`));
         if (this.rangosRepartidos)
             salida.push('Reparte de nuevo los rangos de todos sus niveles');
@@ -458,7 +464,11 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         const sinEllos = this.svc.dotesSinSusPrerrequisitos();
         const guardadas: any[] = this.entrada?.colecciones?.dotes ?? [];
         const marcadas = new Set(guardadas.filter((d) => d?.sinPrerrequisitos).map((d) => claveDeDote(d.idDote, d.idExtra)));
-        this.rotas = sinEllos.filter((r) => !marcadas.has(claveDeDote(r.idDote, r.idExtra))).map((r) => {
+        // Las que solo fallan por una aptitud perdida por una ex clase, tampoco: quedan marcadas (tanda 8g, dictamen A).
+        const porPerdidas = this.svc.dotesSinPrerrequisitosPorAptitudesPerdidas();
+        const deAptitudPerdida = new Set(porPerdidas.map((d) => claveDeDote(d.idDote, d.idExtra)));
+        this.quedanSinPrerrequisitos = porPerdidas.filter((d) => !marcadas.has(claveDeDote(d.idDote, d.idExtra)));
+        this.rotas = sinEllos.filter((r) => !marcadas.has(claveDeDote(r.idDote, r.idExtra)) && !deAptitudPerdida.has(claveDeDote(r.idDote, r.idExtra))).map((r) => {
             const mantenida = this.mantenidas.has(r.idDote);
             return { ...r, mantenida, puedeMantener: mantenida || dejaMantenerDotes };
         });
@@ -950,7 +960,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         this.error = '';
         try {
             await this.sesionesSvc.corregirFicha(this.idPersonaje, {
-                ficha: marcarDotesSinPrerrequisitos(fichaDeLaCorreccion(this.entrada, this.cambiosParaGuardar()), [], this.vuelvenAValer),
+                ficha: marcarDotesSinPrerrequisitos(fichaDeLaCorreccion(this.entrada, this.cambiosParaGuardar()), this.quedanSinPrerrequisitos, this.vuelvenAValer),
                 version: this.sesion.version,
                 ...(this.motivo.trim() ? { motivo: this.motivo.trim().slice(0, this.maximoMotivo) } : {}),
             });

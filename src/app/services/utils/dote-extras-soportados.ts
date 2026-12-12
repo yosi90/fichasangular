@@ -33,6 +33,8 @@ export function doteAdmiteExtra(dote: DoteConExtras, { incarnum = true }: { inca
         || toBoolean(soportados?.Extra_escuela)
         || toBoolean(soportados?.Extra_habilidad)
         || (incarnum && (toBoolean(soportados?.Extra_chakra) || toBoolean(soportados?.Extra_fusion)))
+        || toBoolean(soportados?.Extra_material)
+        || toBoolean(soportados?.Extra_energia)
         || familiaDeExtraDeCriatura(dote as Dote) !== null;
 }
 
@@ -60,6 +62,9 @@ export interface CatalogosDeExtrasDeDote {
     /** Sin ellos (el editor de clases no los carga), solo los chakras o las fusiones que lista la dote. */
     chakras?: readonly OpcionDeExtra[];
     fusiones?: readonly OpcionDeExtra[];
+    /** Sin ellos, solo los materiales o las energías que lista la dote (tanda 8g). */
+    materiales?: readonly OpcionDeExtra[];
+    energias?: readonly OpcionDeExtra[];
 }
 
 /**
@@ -99,6 +104,11 @@ export function opcionesDeExtraDeDote(
     anadir(toBoolean(soportados?.Extra_chakra), chakras, deTodo?.Chakras, () => catalogos.chakras ?? chakras);
     const fusiones = propios(disponibles?.Fusiones);
     anadir(toBoolean(soportados?.Extra_fusion), fusiones, deTodo?.Fusiones, () => catalogos.fusiones ?? fusiones);
+    // Tanda 8g: el material (Penetrar reducción al daño) y la energía (Resistencia a la energía) de su lista.
+    const materiales = propios(disponibles?.Materiales);
+    anadir(toBoolean(soportados?.Extra_material), materiales, deTodo?.Materiales, () => catalogos.materiales ?? materiales);
+    const energias = propios(disponibles?.Energias);
+    anadir(toBoolean(soportados?.Extra_energia), energias, deTodo?.Energias, () => catalogos.energias ?? energias);
     const vistos = new Set<number>();
     return opciones
         .filter((opcion) => opcion.Id > 0 && !vistos.has(opcion.Id) && (vistos.add(opcion.Id), true))

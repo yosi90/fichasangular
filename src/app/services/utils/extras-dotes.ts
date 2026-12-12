@@ -22,9 +22,10 @@ export function extraDeDote(elemento: ElementoDeCatalogo | null | undefined): { 
  * por grupo («Todas las armas marciales») lo necesitan (`armasDeGrupos`).
  */
 export function extraConTipoArma(
-    elemento: (ElementoDeCatalogo & { Tipo_arma?: { Id?: number | null; } | null; }) | null | undefined,
+    elemento: (ElementoDeCatalogo & { Tipo_arma?: { Id?: number | null; } | null; Equivalentes?: Array<{ Id?: number | null; }> | null; }) | null | undefined,
 ): ElementoConTipoArma {
-    return { ...extraDeDote(elemento), Id_tipo_arma: elemento?.Tipo_arma?.Id ?? null };
+    const equivalentes = (elemento?.Equivalentes ?? []).map((eq) => toInt(eq?.Id)).filter((id) => id > 0);
+    return { ...extraDeDote(elemento), Id_tipo_arma: elemento?.Tipo_arma?.Id ?? null, ...(equivalentes.length > 0 ? { Equivalentes: equivalentes } : {}) };
 }
 
 /** Una armadura o un escudo: las dotes de armadura y las de escudo ofrecen cada una lo suyo (`Es_escudo`). */

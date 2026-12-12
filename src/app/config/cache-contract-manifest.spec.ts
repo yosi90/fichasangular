@@ -26,30 +26,30 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
 
     it('incluye el índice ligero de los monstruos y la versión de la caché de su detalle (la del backend)', () => {
         expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'monstruos_indice')).toEqual({ key: 'monstruos_indice', label: 'Índice de los monstruos', schemaVersion: 1 });
-        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'monstruos')?.schemaVersion).toBe(32);
+        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'monstruos')?.schemaVersion).toBe(33);
     });
 
     it('lleva las versiones de las mascotas de los niveles de sustitución (las del backend, tanda 1b)', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('familiares'), version('companeros'), version('familiares_progresion')]).toEqual([26, 26, 3]);
+        expect([version('familiares'), version('companeros'), version('familiares_progresion')]).toEqual([27, 27, 3]);
     });
 
     it('lleva las versiones de clases y dotes (lo que devuelve de lo que perdió otra clase ex, tanda 8f, y la alternativa de clase, tanda 8e de las reglas épicas), las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('clases'), version('dotes')]).toEqual([52, 27]);
+        expect([version('clases'), version('dotes')]).toEqual([53, 28]);
     });
 
     it('lleva las versiones de especiales (el tipo, los niveles como de otra clase y la característica) y enemigos predilectos, las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('especiales'), version('enemigos_predilectos')]).toEqual([16, 2]);
+        expect([version('especiales'), version('enemigos_predilectos')]).toEqual([17, 2]);
     });
 
     it('lleva la versión de plantillas (las de PNJ y de catálogo, y su VD), la del backend', () => {
-        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'plantillas')?.schemaVersion).toBe(29);
+        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'plantillas')?.schemaVersion).toBe(30);
     });
 
     it('lleva las versiones de razas (el bonificador de la CD de sus raciales) y monstruos, subtipos y chakras, las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('razas'), version('monstruos'), version('subtipos'), version('chakras')]).toEqual([44, 32, 8, 3]);
+        expect([version('razas'), version('monstruos'), version('subtipos'), version('chakras')]).toEqual([44, 33, 8, 3]);
     });
 });

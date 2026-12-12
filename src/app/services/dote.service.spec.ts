@@ -170,9 +170,12 @@ describe('DoteService', () => {
 
     it('lee Extras_de_todo_el_catalogo de la API y de la caché (en la RTDB, lo que falta es false)', () => {
         const todo = { Armas: true, Armaduras: false, Escuelas: true, Habilidades: false, Chakras: false, Fusiones: true };
-        expect(normalizeDoteApi(createDoteApiRaw({ Extras_de_todo_el_catalogo: todo })).Extras_de_todo_el_catalogo).toEqual(todo);
+        // Los materiales y las energías (tanda 8g), false si no llegan.
+        expect(normalizeDoteApi(createDoteApiRaw({ Extras_de_todo_el_catalogo: todo })).Extras_de_todo_el_catalogo)
+            .toEqual({ ...todo, Materiales: false, Energias: false });
+        expect(normalizeDoteApi(createDoteApiRaw({ Extras_de_todo_el_catalogo: { ...todo, Energias: true } })).Extras_de_todo_el_catalogo.Energias).toBeTrue();
         expect(normalizeDoteLegacy({ Id: 9, Extras_de_todo_el_catalogo: { Armas: true } }).Extras_de_todo_el_catalogo)
-            .toEqual({ Armas: true, Armaduras: false, Escuelas: false, Habilidades: false, Chakras: false, Fusiones: false });
+            .toEqual({ Armas: true, Armaduras: false, Escuelas: false, Habilidades: false, Chakras: false, Fusiones: false, Materiales: false, Energias: false });
     });
 
     it('lee las habilidades otorgadas de la API', () => {

@@ -55,6 +55,12 @@ export class DetallesEspecialComponent {
             rangos: habilidad.Rangos,
         }));
         this.armasNaturales = valor?.Armas_naturales ?? [];
+        this.dotesLista = (valor?.Dotes_lista ?? []).map((item) => tieneTextoVisible(item.Extra) ? `${item.Dote} (${item.Extra})` : item.Dote);
+        this.habilidadesPorExtra = Array.from((valor?.Habilidades_por_extra ?? []).reduce((grupos, fila) => {
+            const grupo = grupos.get(fila.Extra) ?? [];
+            grupo.push(`${fila.Habilidad} +${fila.Bonificador}`);
+            return grupos.set(fila.Extra, grupo);
+        }, new Map<string, string[]>()), ([extra, habilidades]) => ({ extra, habilidades: habilidades.join(', ') }));
         this.armasConDanoDelExtra = this.armasNaturales.some((arma) => !tieneTextoVisible(arma.Dano));
     }
     get especial(): EspecialClaseDetalle {
@@ -75,6 +81,10 @@ export class DetallesEspecialComponent {
     otorga: string[] = [];
     extras: EspecialExtraRef[] = [];
     habilidades: HabilidadVisible[] = [];
+    /** La lista cerrada de la dote que da (`Dotes_lista`: el ronin, el mago elfo; tanda 8g), «Dote (extra)». */
+    dotesLista: string[] = [];
+    /** Lo que suma según el extra elegido (`Habilidades_por_extra`: Entrenamiento de especialista; tanda 8g). */
+    habilidadesPorExtra: Array<{ extra: string; habilidades: string; }> = [];
     /** Las armas naturales que da a quien la tiene (`Armas_naturales`: el golpetazo de las clases de monstruo). */
     armasNaturales: ArmaNatural[] = [];
     /** Si alguna no trae su daño: es el del extra de cada nivel. */

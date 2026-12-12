@@ -1,7 +1,7 @@
 import { ArmaNatural } from 'src/app/interfaces/arma-natural';
 import { Clase, ClaseConjuroRef, ClaseEspecialNivel, ClaseNivelConjuroRequisito } from 'src/app/interfaces/clase';
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
-import { EspecialClaseDetalle, EspecialNivelesComoClase, EspecialPrerrequisitos } from 'src/app/interfaces/especial';
+import { EspecialClaseDetalle, EspecialDoteDeLista, EspecialNivelesComoClase, EspecialPrerrequisitos } from 'src/app/interfaces/especial';
 import { leerArmasNaturales } from 'src/app/services/utils/armas-naturales';
 import { apilarPorTipo } from 'src/app/services/utils/bonificadores-apilados';
 import { caracteristicaPorId } from 'src/app/services/utils/caracteristicas';
@@ -267,13 +267,15 @@ export interface ExtraElegibleEspecial {
 /**
  * Los extras que se pueden elegir para una aptitud cuyo extra se elige al tomarla (`Extra_comodin` «elegir» en la tabla
  * de la clase), en el orden del especial (`Orden`): los `Extras` de `GET /clases/habilidades/<id>` sin los comodines
- * («Elegir», «Cualquiera») ni los que ya tiene el personaje en esa aptitud.
+ * («Elegir», «Cualquiera») ni los que ya tiene el personaje en esa aptitud, salvo si lo que da cada extra se apila
+ * (`Habilidades_por_extra`: la misma categoría de *Entrenamiento de especialista* otra vez suma de nuevo; tanda 8g).
  */
 export function extrasElegiblesEspecial(
-    especial: Pick<EspecialClaseDetalle, 'Extras'> | null | undefined,
+    especial: (Pick<EspecialClaseDetalle, 'Extras'> & Partial<Pick<EspecialClaseDetalle, 'Habilidades_por_extra'>>) | null | undefined,
     idsYaTomados: Iterable<number> = []
 ): ExtraElegibleEspecial[] {
-    const tomados = new Set(Array.from(idsYaTomados, (id) => toInt(id)));
+    const seApila = toArray(especial?.Habilidades_por_extra).length > 0;
+    const tomados = new Set(seApila ? [] : Array.from(idsYaTomados, (id) => toInt(id)));
     const elegibles: Array<ExtraElegibleEspecial & { orden: number; }> = [];
     toArray(especial?.Extras).forEach((extra) => {
         const id = toInt(extra?.Id_extra);
@@ -353,4 +355,57 @@ export function textoRequisitoNivelConjuro(clase: Clase | null | undefined, nive
         .map((fila) => `${fila.Especial?.Nombre ?? fila.Dote?.Nombre ?? ''}`.trim())
         .filter((nombre) => nombre.length > 0)
         .join(' o ');
+}
+
+/**
+ * Lo que suma a sus habilidades la aptitud con el extra elegido (`Habilidades_por_extra`: *Entrenamiento de especialista*
+ * del infiltrado épico, +3 a las de la categoría; tanda 8g), por cada vez que la eligió con ese extra (`veces`: la misma
+ * categoría dos veces se apila). Con la forma de `habilidadesEspecialNivel` (sus `Rangos`, el bonificador por las veces).
+ */
+export function habilidadesPorExtraDeLaAptitud(especial: Record<string, any> | null | undefined, idExtra: number, veces: number): HabilidadDeAptitud[] {
+    if (veces <= 0 || idExtra <= 0)
+        return [];
+    return toArray(especial?.['Habilidades_por_extra'])
+        .filter((fila) => toInt(fila?.Id_extra) === idExtra)
+        .map((fila) => ({
+            Id_habilidad: toInt(fila?.Id_habilidad),
+            Habilidad: toText(fila?.Habilidad).trim(),
+            Id_extra: null,
+            Extra: '',
+            Rangos: toInt(fila?.Bonificador) * veces,
+        }))
+        .filter((habilidad) => habilidad.Id_habilidad > 0 && habilidad.Rangos !== 0);
+}
+
+/**
+ * La lista cerrada de dotes de una aptitud que da una dote (`Dotes_lista` del especial; tanda 8g, dictamen B: la dote
+ * adicional del ronin y la del mago elfo), o `null` si no la tiene (entonces, la del tipo de `tipoDeDoteDeLaAptitud`).
+ */
+export function listaDeDotesDeLaAptitud(especial: unknown): EspecialDoteDeLista[] | null {
+    const lista = toArray((especial as Record<string, any> | null | undefined)?.['Dotes_lista'])
+        .map((item: any) => ({
+            Id_dote: toInt(item?.Id_dote),
+            Dote: `${item?.Dote ?? ''}`.trim(),
+            Id_extra: Math.max(0, toInt(item?.Id_extra)),
+            Extra: item?.Extra === null || item?.Extra === undefined ? null : `${item.Extra}`.trim(),
+        }))
+        .filter((item) => item.Id_dote > 0);
+    return lista.length > 0 ? lista : null;
+}
+
+/**
+ * Por qué `dote` (con `idExtra`, si ya se sabe) no va en el hueco de una aptitud con la lista cerrada `lista`
+ * (`listaDeDotesDeLaAptitud`), o `null` si va (o si el hueco no tiene lista). Una fila con `Id_extra` 0 admite cualquier
+ * extra de la dote; con uno, solo ese.
+ */
+export function motivoFueraDeLaListaDeLaAptitud(lista: EspecialDoteDeLista[] | null | undefined, idDote: number, nombreDote: string,
+    idExtra: number | null = null): string | null {
+    if (!lista || lista.length < 1)
+        return null;
+    const filas = lista.filter((item) => item.Id_dote === toInt(idDote));
+    if (filas.length < 1)
+        return `En este hueco solo va una de su lista: ${Array.from(new Set(lista.map((item) => item.Dote))).join(', ')}.`;
+    if (idExtra === null || toInt(idExtra) <= 0 || filas.some((item) => item.Id_extra <= 0 || item.Id_extra === toInt(idExtra)))
+        return null;
+    return `En este hueco, ${nombreDote} solo va con ${filas.map((item) => item.Extra ?? '').filter((e) => e.length > 0).join(' o ')}.`;
 }

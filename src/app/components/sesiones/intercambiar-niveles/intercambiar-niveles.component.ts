@@ -166,6 +166,7 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
         const contexto = this.svc.contextoDeDotesConElCambio(cambioParaLasDotes(this.resultado, clase, claseEx, this.dotesElegidas), p.indiceNivel);
         const pendiente = this.svc.registrarDotePendienteDeAptitud({
             origen: p.origen, tipoPermitido: p.tipoPermitido, nivel: p.nivel, alNivel: p.indiceNivel, origenFijo, fuente: p.fuente, contexto,
+            listaDotes: p.listaDotes ?? null,
         });
         const elegida = await elegirDoteEnElHueco(this.svc, this.selectores, pendiente,
             p.fuente === 'epica' ? `Dote adicional épica (${p.origen})` : `Dote adicional (${p.origen})`);

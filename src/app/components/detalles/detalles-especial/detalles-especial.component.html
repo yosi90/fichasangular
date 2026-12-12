@@ -65,6 +65,24 @@
             </table>
         </app-ficha-lateral>
 
+        <app-ficha-lateral titulo="Dotes que deja elegir" *ngIf="dotesLista.length > 0">
+            <ul class="ficha-lista">
+                <li *ngFor="let dote of dotesLista">{{dote}}</li>
+            </ul>
+        </app-ficha-lateral>
+
+        <app-ficha-lateral titulo="Según el extra elegido" *ngIf="habilidadesPorExtra.length > 0">
+            <table class="ficha-pares">
+                <tbody>
+                    <tr *ngFor="let fila of habilidadesPorExtra">
+                        <td>{{fila.extra}}</td>
+                        <td>{{fila.habilidades}}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="ficha-nota">Elegir otra vez el mismo extra suma de nuevo.</p>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Armas naturales" *ngIf="armasNaturales.length > 0">
             <app-ficha-armas-naturales [armas]="armasNaturales"></app-ficha-armas-naturales>
             <p class="ficha-nota" *ngIf="armasConDanoDelExtra">Sin daño: el del extra de cada nivel. No se suman a las que ya tenga de ese tipo.</p>

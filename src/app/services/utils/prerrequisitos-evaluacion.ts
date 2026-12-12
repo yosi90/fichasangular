@@ -636,6 +636,18 @@ export interface AptitudParaPrerrequisitos {
     nombre: string;
     idExtra: number | null;
     extra: string;
+    /** La copia de una dote con un arma equivalente a la suya (`dotesConArmasEquivalentes`; tanda 8g). */
+    porEquivalencia?: boolean;
+}
+
+/**
+ * Cuántas veces tiene la dote pedida, de las `coincidencias`: las copias por un arma equivalente
+ * (`dotesConArmasEquivalentes`) cumplen el extra, pero no son otra vez la dote (Soltura con la espada bastarda no son dos
+ * Solturas por la katana).
+ */
+export function vecesQueTieneLaDote(coincidencias: ReadonlyArray<{ porEquivalencia?: boolean; }>): number {
+    const propias = coincidencias.filter((d) => d.porEquivalencia !== true).length;
+    return Math.max(propias, coincidencias.length > propias ? 1 : 0);
 }
 
 /**

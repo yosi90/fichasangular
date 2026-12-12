@@ -1,4 +1,5 @@
 import { Clase } from 'src/app/interfaces/clase';
+import { EspecialDoteDeLista } from 'src/app/interfaces/especial';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { SustitucionQueNoCumplia } from 'src/app/interfaces/sesiones';
 import type { CambioDeRasgoEnElMotor, FilaDeTablaDeClase, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
@@ -116,7 +117,7 @@ export interface AnalisisDelNivel {
     /** Las aptitudes y las dotes de la tabla de la clase que salen y entran, en su nivel. */
     cambios: CambioDeRasgo[];
     /** Una aptitud que entra y da a elegir una dote (`Otorga_dote`): en qué nivel, de qué tipo y su nombre. */
-    doteAElegir: { nivelClase: number; tipo: string | null; aptitud: string; } | null;
+    doteAElegir: { nivelClase: number; tipo: string | null; aptitud: string; lista?: EspecialDoteDeLista[] | null; } | null;
     /** Los PG: el dado de antes y el de después, los pasos, la tirada guardada y la nueva y lo que cambian. */
     pg: { carasAntes: number; carasDespues: number; pasos: number; tiradaAntes: number | null; tiradaDespues: number | null; delta: number; };
     /** La diferencia de puntos de habilidad (×4 en el 1.er nivel del personaje). */
@@ -515,7 +516,9 @@ function cambiosDeLaTabla(motor: NuevoPersonajeService, clase: Clase, hueco: Hue
     const otorga = conDote.length === 1 ? conDote[0] : null;
     return {
         cambios,
-        doteAElegir: otorga ? { nivelClase: otorga.nivelClase, tipo: otorga.fila.tipoDeDote, aptitud: otorga.fila.nombre } : null,
+        doteAElegir: otorga
+            ? { nivelClase: otorga.nivelClase, tipo: otorga.fila.tipoDeDote, aptitud: otorga.fila.nombre, ...(otorga.fila.listaDeDotes ? { lista: otorga.fila.listaDeDotes } : {}) }
+            : null,
     };
 }
 
@@ -744,7 +747,7 @@ export function huecoDeLaDoteDelNivel(motor: NuevoPersonajeService, plan: Pick<P
         return null;
     const origen = origenDeNivelDeClase(plan.hueco.clase, dote.nivelClase);
     const pendiente = motor.registrarDotePendienteDeAptitud({
-        origen, tipoPermitido: dote.tipo, nivel: { idClase: plan.hueco.idClase, nivelClase: dote.nivelClase },
+        origen, tipoPermitido: dote.tipo, listaDotes: dote.lista ?? null, nivel: { idClase: plan.hueco.idClase, nivelClase: dote.nivelClase },
         alNivel: plan.hueco.indiceNivel, origenFijo: motor.origenDeLaDoteDeAptitud(origen),
     });
     return { pendiente, candidatos: motor.obtenerCandidatosDotePendiente(pendiente.id) };

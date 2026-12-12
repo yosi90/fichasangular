@@ -45,6 +45,14 @@ export interface DoteExtrasSoportados {
      * reglas épicas, tanda 4): su `Id_extra` es el `Id` de la clase.
      */
     Extra_clase_lanzadora?: number;
+    /** Se elige uno de los conjuros que lanza (Conjuro espontáneo, Magia persistente…; tanda 8g): su `Id_extra` es el del conjuro. */
+    Extra_conjuro?: number;
+    /** Se elige uno de sus dominios (Acceso espontáneo a un dominio; tanda 8g): su `Id_extra` es el del dominio. */
+    Extra_dominio?: number;
+    /** Se elige un material de `Extras_disponibles.Materiales` (Penetrar reducción al daño; tanda 8g). */
+    Extra_material?: number;
+    /** Se elige una energía de `Extras_disponibles.Energias` (Resistencia a la energía; tanda 8g). */
+    Extra_energia?: number;
 }
 
 export interface DoteExtrasDisponibles {
@@ -54,6 +62,10 @@ export interface DoteExtrasDisponibles {
     Habilidades: DoteExtraItem[];
     Chakras?: DoteExtraItem[];
     Fusiones?: DoteExtraItem[];
+    /** Los materiales entre los que se elige (tanda 8g); vacía, de todo el catálogo. */
+    Materiales?: DoteExtraItem[];
+    /** Las energías entre las que se elige (el `Id` de su tipo de daño; tanda 8g). */
+    Energias?: DoteExtraItem[];
 }
 
 /**
@@ -67,6 +79,8 @@ export interface DoteExtrasDeTodoElCatalogo {
     Habilidades: boolean;
     Chakras?: boolean;
     Fusiones?: boolean;
+    Materiales?: boolean;
+    Energias?: boolean;
 }
 
 /** Una habilidad en la que da rangos la dote («Avistar +2»). `Custom`: de `habilidades_custom`. */
@@ -146,6 +160,11 @@ export interface Dote {
     Espacio_conjuro_adicional?: boolean;
     /** Los conjuros conocidos de más en la clase elegida (Conocimiento de conjuros: 2; reglas épicas, tanda 4). 0 en casi todas. */
     Conjuros_conocidos_adicionales?: number;
+    /**
+     * La resistencia contra la energía elegida como extra, cada vez que se tiene (Resistencia a la energía: 10; caché `dotes`
+     * 28, tanda 8g). 0 en casi todas.
+     */
+    Resistencia_energia?: number;
     Extras_soportados: DoteExtrasSoportados;
     Extras_disponibles: DoteExtrasDisponibles;
     Extras_de_todo_el_catalogo: DoteExtrasDeTodoElCatalogo;

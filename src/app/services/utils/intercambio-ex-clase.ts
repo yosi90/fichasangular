@@ -1,6 +1,8 @@
 import { Clase } from 'src/app/interfaces/clase';
+import { EspecialDoteDeLista } from 'src/app/interfaces/especial';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateNivelDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
+import { listaDeDotesDeLaAptitud } from './aptitudes-clase';
 import { textoAtaqueBase } from './ataque-base';
 import { esConjuroConocidoDeLaClase, quitarAumentosDeNiveles, SALVACIONES_DEL_ALTA, sacarDoteDeLaFicha, sacarEspecialDeLaFicha, sacarPrimero } from './correccion-ficha';
 import { origenDeNivelDeClase } from './niveles-creacion';
@@ -187,6 +189,8 @@ export interface DoteDelIntercambio {
     /** El origen del nivel («Ronin nivel 5»): la dote lleva el de su pendiente («Dote adicional: Ronin nivel 5»). */
     origen: string;
     tipoPermitido: string | null;
+    /** La lista cerrada de la aptitud (`listaDeDotesDeLaAptitud`; tanda 8g), en lugar del tipo; `null` sin ella. */
+    listaDotes?: EspecialDoteDeLista[] | null;
 }
 
 export interface DoteElegidaEnElIntercambio {
@@ -325,7 +329,8 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
             if (idEspecial > 0 && (e?.Especial as any)?.Otorga_dote)
                 dotesPorElegir.push({
                     clave: `${i}:adicional:${idEspecial}:${dotesPorElegir.length}`, indiceNivel: i, nivel: { idClase, nivelClase: n },
-                    fuente: 'adicional', origen, tipoPermitido: tipoDeDoteDeLaAptitud(e),
+                    fuente: 'adicional', origen, tipoPermitido: listaDeDotesDeLaAptitud(e?.Especial) ? null : tipoDeDoteDeLaAptitud(e),
+                    ...(listaDeDotesDeLaAptitud(e?.Especial) ? { listaDotes: listaDeDotesDeLaAptitud(e?.Especial) } : {}),
                 });
         });
         (detalle?.Dotes ?? []).forEach((d) => {

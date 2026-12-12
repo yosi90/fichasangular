@@ -37,6 +37,11 @@ export interface ArmaDetalle extends TextoEquipo {
     Indice_fuerza_coste: number | null;
     Propiedades: ArmaPropiedad[];
     Oficial: boolean;
+    /**
+     * Las armas que cuentan como esta para las competencias y los prerrequisitos (caché `armas` 4, tanda 8g: la katana y la
+     * espada bastarda). Sin dato, ninguna.
+     */
+    Equivalentes?: EquipoRef[];
 }
 
 /** `POST /armas/add` y `PUT /armas/<id>` (el mismo cuerpo): `docs/publica/endpoints/catalogos.md`, «Armas». */

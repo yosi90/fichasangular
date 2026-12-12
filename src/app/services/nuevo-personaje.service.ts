@@ -7,6 +7,7 @@ import { CARACTERISTICAS, Caracteristica } from '../interfaces/caracteristica';
 import { Clase, ClaseAumentoLanzador, ClaseConjuroRef, ClaseDoteNivel, ClaseEscuelaEspecialista, ClaseEspecialNivel, ClaseNivelDetalle, SustitucionDetalle, SustitucionEspecialNivel } from '../interfaces/clase';
 import { Conjuro } from '../interfaces/conjuro';
 import { DisciplinaConjuros } from '../interfaces/disciplina-conjuros';
+import { EspecialDoteDeLista } from '../interfaces/especial';
 import { Dote } from '../interfaces/dote';
 import { DoteContextual, DoteLegacy } from '../interfaces/dote-contextual';
 import { EnemigoPredilectoDetalle } from '../interfaces/enemigo-predilecto-detalle';
@@ -73,7 +74,7 @@ import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { sinLosQueIncluyeElTipo } from './utils/subtipos-del-tipo';
 import { caDelTextoDePlantilla, desvioPorSubtipos, pierdeArmaduraNaturalPorSubtipos, pierdeFuerzaPorSubtipos } from './utils/estado-incorporal';
 import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './utils/clase-elegibilidad';
-import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
+import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConArmasEquivalentes, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
 import { doteQueSeUsa, esDoteSuspendida } from './utils/dote-mapper';
 import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, ExClaseDelPersonaje, HabilidadParaPrerrequisitos, conLasQueCumplenComo, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
@@ -176,7 +177,7 @@ import {
     getVectorDesdeNombreBasico,
     nombreBasicoDesdeVector,
 } from './utils/alineamiento-contrato';
-import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, listadoConjurosClase, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, pgEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
+import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, habilidadesPorExtraDeLaAptitud, listaDeDotesDeLaAptitud, listadoConjurosClase, motivoFueraDeLaListaDeLaAptitud, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, pgEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
 import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
 import { bonificadorAtaqueEpico, bonificadorSalvacionEpico, epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorClase } from './utils/niveles-epicos';
@@ -201,7 +202,7 @@ import { bonoTamano, bonosSinergia } from './utils/habilidades-bonos';
 import { textoAtaqueBase } from './utils/ataque-base';
 import { textoConSigno } from './utils/equipo-texto';
 import { Tamano } from '../interfaces/tamaño';
-import { ElementoConTipoArma, armasDeGrupos, competenciasDeDotes } from './utils/competencias-armas';
+import { ElementoConTipoArma, armasDeGrupos, competenciasDeDotes, conArmasEquivalentes } from './utils/competencias-armas';
 import { DEIDAD_SIN_SELECCION, esSinDeidad } from './utils/deidad-seleccion';
 import { vectorAlineamientoDeidad } from './utils/alineamiento-deidad';
 import { ajustesEnvejecimiento, edadPorDefecto, etapaEdad } from './utils/edad-personaje';
@@ -407,6 +408,11 @@ function tieneIdInterno(claves: Set<string>, nombreClase: string | null | undefi
 export function tipoDeDoteDeLaAptitud(fila: { Extra?: string | null; Extra_comodin?: unknown; } | null | undefined): string | null {
     const extra = `${fila?.Extra ?? ''}`.trim();
     return fila?.Extra_comodin === 'cualquiera' || extra.length < 1 ? null : extra;
+}
+
+/** Si la aptitud del personaje la perdió por una ex clase (`Perdida_por` de su ficha; sin recuperarla). */
+export function aptitudPerdidaPorExClase(aptitud: unknown): boolean {
+    return toArray((aptitud as Record<string, any> | null | undefined)?.['Perdida_por']).length > 0;
 }
 
 /** Los `id_interno` de un borrador: las claves tal cual y los números de antes, sin clase (`*|id`). */
@@ -1039,6 +1045,11 @@ export interface DotePendienteState {
      * dragones épicos; reglas épicas, tanda 4): solo esa dote.
      */
     soloDote?: { Id: number; Nombre: string; } | null;
+    /**
+     * La de una aptitud con su lista cerrada de dotes (`listaDeDotesDeLaAptitud`; tanda 8g, dictamen B): solo una de ellas
+     * (con el extra de su fila, si lo fija), cuyos prerrequisitos cumpla. Sustituye al tipo de dote.
+     */
+    listaDotes?: EspecialDoteDeLista[] | null;
 }
 
 /** Las dotes de quien elige (el personaje o su compañero animal), para no repetirlas. */
@@ -1184,6 +1195,8 @@ export interface FilaDeTablaDeClase {
     /** Una aptitud que da a elegir una dote (`Otorga_dote`), y de qué tipo (`null`, de cualquiera). */
     otorgaDote: boolean;
     tipoDeDote: string | null;
+    /** Con `otorgaDote`, su lista cerrada de dotes (`listaDeDotesDeLaAptitud`), solo si la tiene. */
+    listaDeDotes?: EspecialDoteDeLista[];
     /** Una aptitud que deja elegir un enemigo predilecto (`Otorga_enemigo_predilecto`). */
     otorgaEnemigoPredilecto: boolean;
     idInterno: number;
@@ -1592,6 +1605,12 @@ export class NuevoPersonajeService {
     private idsEspecialesInternosActivos = new Set<string>();
     private idsDotesInternosActivos = new Set<string>();
     private dotesPendientes: DotePendienteState[] = [];
+    /**
+     * Si las aptitudes que perdió por una ex clase (`Perdida_por`) cuentan para los prerrequisitos de las dotes: no cuentan
+     * (tanda 8g, dictamen A); solo `dotesSinPrerrequisitosPorAptitudesPerdidas` las cuenta un momento, para ver cuáles
+     * fallan solo por ellas.
+     */
+    private contarLasAptitudesPerdidas = false;
     /** Si lo que dará la mascota por elegir cuenta ya para las dotes (`contarConLasMascotasPorElegir`). */
     private contandoConLasMascotasPorElegir = false;
     private secuenciaDotePendiente = 1;
@@ -2751,10 +2770,13 @@ export class NuevoPersonajeService {
                 return acc;
             }, []);
         // Con las aptitudes cuyos prerrequisitos cumplen las suyas sin sumarse (`Cumple_como`; H3 de la revisión de la 8e).
+        // Las que perdió por una ex clase (`Perdida_por`; tanda 8g, dictamen A) no le dejan entrar en una clase, pero no le
+        // impiden seguir en la que ya tiene.
+        const sinLasPerdidas = siguienteNivel <= 1;
         const claseas = conLasQueCumplenComo((this.personajeCreacion.Claseas ?? [])
             .reduce<AptitudParaPrerrequisitos[]>((acc, item) => {
                 const nombre = `${item?.Nombre ?? ''}`.trim();
-                if (nombre.length < 1)
+                if (nombre.length < 1 || (sinLasPerdidas && aptitudPerdidaPorExClase(item)))
                     return acc;
                 const idExtra = toNumber((item as any)?.Id_extra);
                 acc.push({
@@ -2825,7 +2847,7 @@ export class NuevoPersonajeService {
             ataqueBase: this.ataqueBaseParaPrerrequisitos(),
             alineamiento: `${this.personajeCreacion.Alineamiento ?? ''}`,
             genero: `${this.personajeCreacion.Genero ?? ''}`,
-            dotes: dotesConCuentaComo([...dotesDesdeContexto, ...dotesLegacy], (id) => this.doteDelCatalogo(id)),
+            dotes: this.conArmasEquivalentesEnLasDotes(dotesConCuentaComo([...dotesDesdeContexto, ...dotesLegacy], (id) => this.doteDelCatalogo(id))),
             claseas,
             raciales: clavesDeEntidades(this.personajeCreacion.Raciales),
             plantillas: clavesDeEntidades(this.personajeCreacion.Plantillas),
@@ -4187,9 +4209,12 @@ export class NuevoPersonajeService {
             if (!toBoolean(especial?.['Otorga_dote']))
                 return;
 
-            const pendiente = this.crearDotePendiente('adicional', origenNormalizado, tipoDeDoteDeLaAptitud(especialNivel));
+            const lista = listaDeDotesDeLaAptitud(especial);
+            const pendiente = this.crearDotePendiente('adicional', origenNormalizado, lista ? null : tipoDeDoteDeLaAptitud(especialNivel));
             if (especialNivel?.Extra_arma_deidad === true)
                 pendiente.conArmaDeidad = true;
+            if (lista)
+                pendiente.listaDotes = lista;
             creadas.push(pendiente);
         });
 
@@ -5023,7 +5048,9 @@ export class NuevoPersonajeService {
         const motivoEpica = this.motivoDoteEpicaEnElHueco(dote, pendiente) ?? this.motivoFueraDeLaListaEpica(dote, pendiente)
             // La de la raza por su nivel de lanzador, solo su dote (reglas épicas, tanda 4).
             ?? (pendiente.soloDote && toInt(pendiente.soloDote.Id) !== toInt(dote.Id)
-                ? `En este hueco solo va ${pendiente.soloDote.Nombre} (la que da su raza por su nivel de lanzador).` : null);
+                ? `En este hueco solo va ${pendiente.soloDote.Nombre} (la que da su raza por su nivel de lanzador).` : null)
+            // La de una aptitud con su lista cerrada, solo una de ellas (tanda 8g, dictamen B).
+            ?? motivoFueraDeLaListaDeLaAptitud(pendiente.listaDotes, toInt(dote.Id), `${dote.Nombre ?? ''}`);
         if (motivoEpica)
             return {
                 dote,
@@ -5034,7 +5061,8 @@ export class NuevoPersonajeService {
                 evaluacion: { estado: 'blocked_failed', razones: [motivoEpica], advertencias: [] },
             };
         const sujeto = this.dotesDelSujetoDeLaPendiente(pendiente);
-        const extrasBase = this.soloConElArmaDeSuDeidad(dote, pendiente, this.resolverExtrasDisponiblesDote(dote, sujeto));
+        const extrasBase = this.soloConElArmaDeSuDeidad(dote, pendiente, this.resolverExtrasDisponiblesDote(dote, sujeto))
+            .filter((extra) => motivoFueraDeLaListaDeLaAptitud(pendiente.listaDotes, toInt(dote.Id), '', toInt(extra.Id)) === null);
         const extrasDisponibles = this.filtrarExtrasPorRepeticionDote(dote, extrasBase, sujeto);
         // Las del compañero se juzgan como criatura, con lo que tiene en el DG en que la gana.
         const contextoFijo = pendiente.contexto ?? (sujeto.companero
@@ -5175,6 +5203,9 @@ export class NuevoPersonajeService {
             ataquesEspeciales: this.ataquesEspecialesDelPersonaje(),
             sortilegas: this.personajeCreacion.Sortilegas ?? [],
             clasesLanzadoras: this.clasesLanzadorasDelPersonaje(),
+            // Tanda 8g: los conjuros que lanza y sus dominios (Conjuro espontáneo, Acceso espontáneo a un dominio).
+            conjuros: (this.personajeCreacion.Conjuros ?? []).map((conjuro) => ({ Id: toInt(conjuro?.Id), Nombre: `${conjuro?.Nombre ?? ''}`.trim() })),
+            dominios: (this.personajeCreacion.Dominios ?? []).map((dominio) => ({ Id: toInt(dominio?.Id), Nombre: `${dominio?.Nombre ?? ''}`.trim() })),
         };
     }
 
@@ -5411,8 +5442,10 @@ export class NuevoPersonajeService {
             .filter((item) => item.nombre.length > 0);
 
         // Con las aptitudes cuyos prerrequisitos cumplen las suyas sin sumarse (`Cumple_como`; H3 de la revisión de la 8e).
+        // Sin las que perdió por una ex clase (`Perdida_por`; tanda 8g, dictamen A): no cuentan como prerrequisito.
         const claseas = conLasQueCumplenComo([
             ...(this.personajeCreacion.Claseas ?? [])
+                .filter((item) => this.contarLasAptitudesPerdidas || !aptitudPerdidaPorExClase(item))
                 .map((item) => ({
                     id: toNumber((item as any)?.Id) > 0 ? toNumber((item as any)?.Id) : null,
                     nombre: `${item?.Nombre ?? ''}`.trim(),
@@ -5531,7 +5564,7 @@ export class NuevoPersonajeService {
             caracteristicas: this.caracteristicasActuales(),
             ataqueBase: this.ataqueBaseParaPrerrequisitos(),
             nivelesClase,
-            dotes: dotesConCuentaComo([...dotes, ...legacySinContexto], (id) => this.doteDelCatalogo(id)),
+            dotes: this.conArmasEquivalentesEnLasDotes(dotesConCuentaComo([...dotes, ...legacySinContexto], (id) => this.doteDelCatalogo(id))),
             claseas,
             raciales: clavesDeEntidades(this.personajeCreacion.Raciales),
             plantillas: clavesDeEntidades(this.personajeCreacion.Plantillas),
@@ -6201,6 +6234,21 @@ export class NuevoPersonajeService {
      * marciales» da competencia con cada arma marcial). Lo comparan los prerrequisitos `competencia_arma`.
      */
     private resolverCompetenciasArmasActuales(): Array<{ id: number | null; nombre: string; }> {
+        // Con las armas equivalentes a las suyas (`Equivalentes`: la katana y la espada bastarda; tanda 8g).
+        return conArmasEquivalentes(this.resolverCompetenciasArmasSinEquivalentes(), this.catalogoArmasConTipo);
+    }
+
+    /**
+     * Las dotes del contexto de los prerrequisitos con las copias por arma equivalente (`dotesConArmasEquivalentes`: la
+     * Soltura con la katana cumple la que pide Soltura con la espada bastarda; tanda 8g).
+     */
+    private conArmasEquivalentesEnLasDotes<T extends { id: number | null; nombre: string; idExtra: number | null; extra: string; armaNatural?: boolean; }>(dotes: T[]) {
+        return dotesConArmasEquivalentes(dotes, (id) => this.doteDelCatalogo(id),
+            (idArma) => conArmasEquivalentes([{ id: idArma, nombre: '' }], this.catalogoArmasConTipo).slice(1));
+    }
+
+    /** `resolverCompetenciasArmasActuales` sin las armas equivalentes. */
+    private resolverCompetenciasArmasSinEquivalentes(): Array<{ id: number | null; nombre: string; }> {
         return this.fusionarCompetenciasActuales(
             this.resolverCompetenciasClaseActuales(
                 'Armas',
@@ -7455,6 +7503,7 @@ export class NuevoPersonajeService {
         // Las habilidades que mejora y la reducción del daño que da (la de su extra), también al recalcular.
         const cambiaHabilidadesORd = especialesAplicar.some((especialNivel) =>
             habilidadesEspecialNivel(especialNivel).length > 0
+            || toArray((especialNivel?.Especial as Record<string, any>)?.['Habilidades_por_extra']).length > 0
             || (especialNivel?.Especial as Record<string, any>)?.['Extras_soportados']?.['Extra_da_rd'] === true);
         // El primer nivel de clase ocupa el lugar del DG racial único: su ataque base y sus salvaciones dejan de contar.
         const sustituyeDgRacial = this.getNivelClasesActual() === 1 && this.dgRacialSustituible();
@@ -8450,6 +8499,7 @@ export class NuevoPersonajeService {
                 Origen: `${raza?.Nombre ?? 'Raza'}`.trim(),
             });
         }
+        this.personajeCreacion.Res.push(...this.resistenciasEnergiaDeDotes());
         this.aplicarHabilidadesOtorgadasPorRaza(raza, bonosHabilidades);
         this.aplicarSalvacionesRaza(raza);
 
@@ -12248,6 +12298,36 @@ export class NuevoPersonajeService {
                     this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), ref.Rangos, origen);
             });
         });
+        // Lo que suma cada extra elegido de la aptitud (`Habilidades_por_extra`: Entrenamiento de especialista, +3 a las de
+        // la categoría; tanda 8g), por las veces que la eligió con ese extra.
+        const porId = this.especialesNivelPorId();
+        const vistas = new Set<string>();
+        this.aptitudesDelPersonaje().forEach((aptitud) => {
+            const especial = (porId.get(aptitud.id)?.Especial as Record<string, any>) ?? null;
+            const clave = `${aptitud.id}:${aptitud.idExtra}`;
+            if (!especial || vistas.has(clave))
+                return;
+            vistas.add(clave);
+            const origen = `${especial?.['Nombre'] ?? ''}`.trim();
+            habilidadesPorExtraDeLaAptitud(especial, toInt(aptitud.idExtra), this.vecesElegidaEnSusNiveles(aptitud.id, toInt(aptitud.idExtra))).forEach((ref) => {
+                const habilidad = this.asegurarHabilidadDesdeReferencia(ref, { marcarClasea: false, expandirFamiliaConDuplicados: false });
+                if (habilidad && toNumber(habilidad.Id) > 0)
+                    this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), ref.Rangos, origen);
+            });
+        });
+    }
+
+    /**
+     * Cuántas veces eligió la aptitud con ese extra en sus niveles (`Orden_niveles`: la misma categoría de Entrenamiento de
+     * especialista en dos niveles; tanda 8g); 1 si sus niveles no lo apuntan (una ficha de antes), porque la tiene.
+     */
+    private vecesElegidaEnSusNiveles(idEspecial: number, idExtra: number): number {
+        const veces = (this.personajeCreacion?.Orden_niveles ?? [])
+            .flatMap((nivel) => nivel?.elecciones ?? [])
+            .filter((eleccion) => eleccion?.tipo === 'especial' && toInt(eleccion?.idElemento) === idEspecial
+                && toInt(eleccion?.idExtra) === idExtra)
+            .length;
+        return Math.max(1, veces);
     }
 
     /**
@@ -12335,6 +12415,17 @@ export class NuevoPersonajeService {
             ...combinarReduccionesDano([...this.reduccionesDanoDeAptitudes(), ...deDotes.filter((fuente) => fuente.seApila)]),
             ...deDotes.filter((fuente) => !fuente.seApila).map(({ Modificador, Origen }) => ({ Modificador, Origen })),
         ];
+    }
+
+    /**
+     * Las resistencias a la energía de sus dotes (`Resistencia_energia` contra la energía elegida como extra: Resistencia a
+     * la energía, «Fuego 10»; tanda 8g), una por cada vez que las tiene y que suman (`dotesQueSuman`).
+     */
+    private resistenciasEnergiaDeDotes(): Array<{ Modificador: string; Origen: string; }> {
+        return this.dotesQueSuman()
+            .filter(({ dote, extra }) => toInt(dote?.Resistencia_energia) > 0 && extra.length > 0)
+            // El origen lleva la energía: la API guarda una por origen (dos veces la dote, dos energías).
+            .map(({ nombre, extra, dote }) => ({ Modificador: `${extra} ${toInt(dote.Resistencia_energia)}`, Origen: `${nombre} (${extra})` }));
     }
 
     /**
@@ -14630,6 +14721,24 @@ export class NuevoPersonajeService {
             this.corregirBaseCaracteristica(caracteristica.clave, caracteristica.valor - toInt(cambios.caracteristica?.menos));
     }
 
+    /**
+     * Las de `dotesSinSusPrerrequisitos` que solo fallan por las aptitudes que perdió por una ex clase (`Perdida_por`; tanda
+     * 8g, dictamen A): con ellas los cumplirían. Se conservan marcadas sin sus prerrequisitos (como las marca la API al
+     * caer), no son dotes rotas; vuelven a valer al recuperar la aptitud.
+     */
+    dotesSinPrerrequisitosPorAptitudesPerdidas(): Array<{ idDote: number; idExtra: number; origen: string; nombre: string; }> {
+        if (!(this.personajeCreacion.Claseas ?? []).some(aptitudPerdidaPorExClase))
+            return [];
+        const sin = this.dotesSinSusPrerrequisitos();
+        this.contarLasAptitudesPerdidas = true;
+        try {
+            const conEllas = new Set(this.dotesSinSusPrerrequisitos().map(claveDoteDeLaFicha));
+            return sin.filter((d) => !conEllas.has(claveDoteDeLaFicha(d))).map(({ idDote, idExtra, origen, nombre }) => ({ idDote, idExtra, origen, nombre }));
+        } finally {
+            this.contarLasAptitudesPerdidas = false;
+        }
+    }
+
     dotesSinSusPrerrequisitos(): Array<{ idDote: number; idExtra: number; origen: string; nombre: string; razones: string[]; nivel: number | null; }> {
         return this.dotesDelPersonaje().flatMap((d) => {
             const dote = this.catalogoDotes.find((c) => toInt(c?.Id) === toInt(d?.Dote?.Id));
@@ -14650,7 +14759,7 @@ export class NuevoPersonajeService {
      * adicional y las de los DG de su raza y las de sus rasgos) y sus orígenes construidos como en la creación
      * (`construirOrigenDoteDesdePendiente`). `null` si ninguno tiene ese origen (una ficha de antes con otro texto).
      */
-    private huecoDeDote(origen: string): Pick<DotePendienteState, 'fuente' | 'tipoPermitido' | 'nivelProgresion'> | null {
+    private huecoDeDote(origen: string): Pick<DotePendienteState, 'fuente' | 'tipoPermitido' | 'nivelProgresion' | 'listaDotes'> | null {
         const buscado = `${origen ?? ''}`.trim();
         const pendientes = this.dotesPendientes;
         const secuencia = this.secuenciaDotePendiente;
@@ -14663,7 +14772,13 @@ export class NuevoPersonajeService {
             this.getHitosDotesProgresion().forEach((n) => huecos.push(this.crearDotePendiente('nivel', '', null, n)));
             this.filasDeEspecialesDeSusClases()
                 .filter(({ fila }) => toBoolean((fila?.Especial as Record<string, any>)?.['Otorga_dote']))
-                .forEach(({ clase, nivel, fila }) => huecos.push(this.crearDotePendiente('adicional', origenDeNivelDeClase(clase.Nombre, nivel), tipoDeDoteDeLaAptitud(fila))));
+                .forEach(({ clase, nivel, fila }) => {
+                    const lista = listaDeDotesDeLaAptitud(fila?.Especial);
+                    huecos.push({
+                        ...this.crearDotePendiente('adicional', origenDeNivelDeClase(clase.Nombre, nivel), lista ? null : tipoDeDoteDeLaAptitud(fila)),
+                        ...(lista ? { listaDotes: lista } : {}),
+                    });
+                });
             for (let n = 0; n < toNumber(this.razaSeleccionada?.Dotes_adicionales); n++)
                 huecos.push(this.crearDotePendiente('raza', raza, null));
             for (let n = 0; n < toNumber(this.razaSeleccionada?.Dgs_adicionales?.Dotes_extra); n++)
@@ -14676,7 +14791,9 @@ export class NuevoPersonajeService {
                         huecos.push(this.crearDotePendiente('epica', origenDeNivelDeClase(clase.Nombre, nivel), null));
             });
             const hueco = huecos.find((h) => this.construirOrigenDoteDesdePendiente(h) === buscado);
-            return hueco ? { fuente: hueco.fuente, tipoPermitido: hueco.tipoPermitido, nivelProgresion: hueco.nivelProgresion } : null;
+            return hueco
+                ? { fuente: hueco.fuente, tipoPermitido: hueco.tipoPermitido, nivelProgresion: hueco.nivelProgresion, listaDotes: hueco.listaDotes ?? null }
+                : null;
         } finally {
             this.dotesPendientes = pendientes;
             this.secuenciaDotePendiente = secuencia;
@@ -14690,10 +14807,11 @@ export class NuevoPersonajeService {
      * se evalúan las candidatas. Se resuelve con `aplicarDotePendiente`, que la apunta en su nivel.
      */
     registrarDoteEnLugarDe(quitada: { idDote: number; idExtra: number; origen: string; }, indiceNivel: number | null): DotePendienteState {
-        const hueco = this.huecoDeDote(quitada.origen) ?? { fuente: 'nivel' as const, tipoPermitido: null, nivelProgresion: null };
+        const hueco = this.huecoDeDote(quitada.origen) ?? { fuente: 'nivel' as const, tipoPermitido: null, nivelProgresion: null, listaDotes: null };
         const nivel = indiceNivel !== null ? this.personajeCreacion.Orden_niveles?.[indiceNivel] : undefined;
         const pendiente: DotePendienteState = {
             ...this.crearDotePendiente(hueco.fuente, '', hueco.tipoPermitido, hueco.nivelProgresion ?? null),
+            ...(hueco.listaDotes ? { listaDotes: hueco.listaDotes } : {}),
             nivel: nivel ? { idClase: toInt(nivel.idClase), nivelClase: toInt(nivel.nivelClase) } : null,
             origenFijo: `${quitada.origen ?? ''}`.trim() || 'API',
             alNivel: nivel ? indiceNivel : null,
@@ -14765,7 +14883,8 @@ export class NuevoPersonajeService {
                 extra: opcion.extra,
                 elegir: fila?.Extra_comodin === 'elegir',
                 otorgaDote,
-                tipoDeDote: otorgaDote ? tipoDeDoteDeLaAptitud(fila) : null,
+                tipoDeDote: otorgaDote && !listaDeDotesDeLaAptitud(elemento) ? tipoDeDoteDeLaAptitud(fila) : null,
+                ...(otorgaDote && listaDeDotesDeLaAptitud(elemento) ? { listaDeDotes: listaDeDotesDeLaAptitud(elemento)! } : {}),
                 // Las que dejan elegir (las de enemigo fijo no cuentan: no cambian con el reciclaje).
                 otorgaEnemigoPredilecto: opcion.tipo === 'especial' && this.esEspecialEnemigoPredilecto(opcion.especialNivel)
                     && idEnemigoFijo(opcion.especialNivel) < 1,
@@ -14797,9 +14916,12 @@ export class NuevoPersonajeService {
         fuente?: 'adicional' | 'epica';
         /** El contexto con el que se juzgan sus candidatas (`contextoDeDotesConElCambio`), en lugar del del personaje. */
         contexto?: DoteEvaluacionContexto | null;
+        /** La lista cerrada de la aptitud (`listaDeDotesDeLaAptitud`; tanda 8g, dictamen B), en lugar del tipo. */
+        listaDotes?: EspecialDoteDeLista[] | null;
     }): DotePendienteState {
         const pendiente: DotePendienteState = {
-            ...this.crearDotePendiente(datos.fuente ?? 'adicional', datos.origen, datos.tipoPermitido),
+            ...this.crearDotePendiente(datos.fuente ?? 'adicional', datos.origen, datos.listaDotes ? null : datos.tipoPermitido),
+            ...(datos.listaDotes ? { listaDotes: datos.listaDotes } : {}),
             nivel: datos.nivel ? { idClase: toInt(datos.nivel.idClase), nivelClase: toInt(datos.nivel.nivelClase) } : null,
             origenFijo: `${datos.origenFijo ?? ''}`.trim() || null,
             alNivel: datos.alNivel,

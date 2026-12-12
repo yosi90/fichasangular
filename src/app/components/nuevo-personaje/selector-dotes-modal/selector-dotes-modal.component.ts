@@ -237,7 +237,11 @@ export class SelectorDotesModalComponent implements OnChanges {
         const soportados = this.candidatoSeleccionado?.dote?.Extras_soportados;
         this.etiquetaExtra = soportados?.Extra_chakra ? 'Chakra'
             : soportados?.Extra_fusion ? 'Crisol de almas'
-                : soportados?.Extra_clase_lanzadora ? 'Clase' : 'Extra';
+                : soportados?.Extra_clase_lanzadora ? 'Clase'
+                    : soportados?.Extra_conjuro ? 'Conjuro'
+                        : soportados?.Extra_dominio ? 'Dominio'
+                            : soportados?.Extra_material ? 'Material'
+                                : soportados?.Extra_energia ? 'Energía' : 'Extra';
         this.extrasCandidatoSeleccionado = (this.candidatoSeleccionado?.extrasDisponibles ?? [])
             .map((extra) => {
                 const id = toNumber(extra?.Id);

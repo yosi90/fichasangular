@@ -166,6 +166,9 @@ export class DetallesDoteComponent {
             bloque('Habilidades', this.doteData.Extras_disponibles.Habilidades ?? [], 'Habilidades'),
             bloque('Chakras', this.doteData.Extras_disponibles.Chakras ?? [], 'Chakras'),
             bloque('Crisoles de almas', this.doteData.Extras_disponibles.Fusiones ?? [], 'Fusiones'),
+            // El material y la energía elegidos (tanda 8g).
+            bloque('Materiales', this.doteData.Extras_disponibles.Materiales ?? [], 'Materiales'),
+            bloque('Energías', this.doteData.Extras_disponibles.Energias ?? [], 'Energias'),
         ].filter(item => activas.has(item.nombre) && (item.items.length > 0 || item.todoElCatalogo));
     }
 
@@ -215,6 +218,11 @@ export class DetallesDoteComponent {
             { nombre: 'Sus aptitudes sortílegas', activo: !!this.doteData.Extras_soportados.Extra_sortilega },
             // Una de las clases con las que lanza conjuros (reglas épicas, tanda 4).
             { nombre: 'Sus clases lanzadoras', activo: !!this.doteData.Extras_soportados.Extra_clase_lanzadora },
+            // Uno de los conjuros que lanza, uno de sus dominios, un material o una energía (tanda 8g).
+            { nombre: 'Sus conjuros', activo: !!this.doteData.Extras_soportados.Extra_conjuro },
+            { nombre: 'Sus dominios', activo: !!this.doteData.Extras_soportados.Extra_dominio },
+            { nombre: 'Materiales', activo: !!this.doteData.Extras_soportados.Extra_material },
+            { nombre: 'Energías', activo: !!this.doteData.Extras_soportados.Extra_energia },
         ].filter(extra => extra.activo);
     }
 

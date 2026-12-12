@@ -91,6 +91,8 @@ function normalizeExtrasDeTodoElCatalogo(raw: any): DoteExtrasDeTodoElCatalogo {
         Habilidades: toBoolean(raw?.Habilidades),
         Chakras: toBoolean(raw?.Chakras),
         Fusiones: toBoolean(raw?.Fusiones),
+        Materiales: toBoolean(raw?.Materiales),
+        Energias: toBoolean(raw?.Energias),
     };
 }
 
@@ -196,6 +198,7 @@ export function normalizeDoteApi(raw: any): Dote {
         Oficial: toBoolean(raw?.Oficial),
         Espacio_conjuro_adicional: toBoolean(raw?.Espacio_conjuro_adicional),
         Conjuros_conocidos_adicionales: Math.max(0, toNumber(raw?.Conjuros_conocidos_adicionales, 0)),
+        Resistencia_energia: Math.max(0, toNumber(raw?.Resistencia_energia, 0)),
         Extras_soportados: {
             Extra_arma: toNumber(raw?.Extras_soportados?.Extra_arma, 0),
             Extra_armadura_armaduras: extraArmaduraArmaduras,
@@ -209,6 +212,10 @@ export function normalizeDoteApi(raw: any): Dote {
             Extra_ataque_especial: toNumber(raw?.Extras_soportados?.Extra_ataque_especial, 0),
             Extra_sortilega: toNumber(raw?.Extras_soportados?.Extra_sortilega, 0),
             Extra_clase_lanzadora: toNumber(raw?.Extras_soportados?.Extra_clase_lanzadora, 0),
+            Extra_conjuro: toNumber(raw?.Extras_soportados?.Extra_conjuro, 0),
+            Extra_dominio: toNumber(raw?.Extras_soportados?.Extra_dominio, 0),
+            Extra_material: toNumber(raw?.Extras_soportados?.Extra_material, 0),
+            Extra_energia: toNumber(raw?.Extras_soportados?.Extra_energia, 0),
         },
         Extras_disponibles: {
             Armas: normalizeExtraItemsApi(raw?.Extras_disponibles?.Armas),
@@ -217,6 +224,8 @@ export function normalizeDoteApi(raw: any): Dote {
             Habilidades: normalizeExtraItemsApi(raw?.Extras_disponibles?.Habilidades),
             Chakras: normalizeExtraItemsTraducibles(raw?.Extras_disponibles?.Chakras),
             Fusiones: normalizeExtraItemsTraducibles(raw?.Extras_disponibles?.Fusiones),
+            Materiales: normalizeExtraItemsApi(raw?.Extras_disponibles?.Materiales),
+            Energias: normalizeExtraItemsApi(raw?.Extras_disponibles?.Energias),
         },
         Extras_de_todo_el_catalogo: normalizeExtrasDeTodoElCatalogo(raw?.Extras_de_todo_el_catalogo),
         Modificadores: normalizeModificadores(raw?.Modificadores),
@@ -262,6 +271,7 @@ export function normalizeDoteLegacy(raw: any): Dote {
         Oficial: toBoolean(raw?.Oficial),
         Espacio_conjuro_adicional: toBoolean(raw?.Espacio_conjuro_adicional),
         Conjuros_conocidos_adicionales: Math.max(0, toNumber(raw?.Conjuros_conocidos_adicionales, 0)),
+        Resistencia_energia: Math.max(0, toNumber(raw?.Resistencia_energia, 0)),
         Extras_soportados: {
             Extra_arma: toNumber(raw?.Extras_soportados?.Extra_arma, 0),
             Extra_armadura_armaduras: extraArmaduraArmaduras,
@@ -275,6 +285,10 @@ export function normalizeDoteLegacy(raw: any): Dote {
             Extra_ataque_especial: toNumber(raw?.Extras_soportados?.Extra_ataque_especial, 0),
             Extra_sortilega: toNumber(raw?.Extras_soportados?.Extra_sortilega, 0),
             Extra_clase_lanzadora: toNumber(raw?.Extras_soportados?.Extra_clase_lanzadora, 0),
+            Extra_conjuro: toNumber(raw?.Extras_soportados?.Extra_conjuro, 0),
+            Extra_dominio: toNumber(raw?.Extras_soportados?.Extra_dominio, 0),
+            Extra_material: toNumber(raw?.Extras_soportados?.Extra_material, 0),
+            Extra_energia: toNumber(raw?.Extras_soportados?.Extra_energia, 0),
         },
         Extras_disponibles: {
             Armas: normalizeExtraItemsLegacy(raw?.Extras_disponibles?.Armas),
@@ -283,6 +297,8 @@ export function normalizeDoteLegacy(raw: any): Dote {
             Habilidades: normalizeExtraItemsLegacy(raw?.Extras_disponibles?.Habilidades),
             Chakras: normalizeExtraItemsTraducibles(raw?.Extras_disponibles?.Chakras),
             Fusiones: normalizeExtraItemsTraducibles(raw?.Extras_disponibles?.Fusiones),
+            Materiales: normalizeExtraItemsApi(raw?.Extras_disponibles?.Materiales),
+            Energias: normalizeExtraItemsApi(raw?.Extras_disponibles?.Energias),
         },
         Extras_de_todo_el_catalogo: normalizeExtrasDeTodoElCatalogo(raw?.Extras_de_todo_el_catalogo),
         Modificadores: normalizeModificadores(raw?.Modificadores),
