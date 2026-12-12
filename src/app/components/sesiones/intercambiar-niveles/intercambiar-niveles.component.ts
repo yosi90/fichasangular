@@ -4,16 +4,15 @@ import { Auth } from '@angular/fire/auth';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import Swal from 'sweetalert2';
-import { SelectorDotesModalComponent } from 'src/app/components/nuevo-personaje/selector-dotes-modal/selector-dotes-modal.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
-import { doteElegidaEnElHueco } from 'src/app/components/sesiones/pasos-con-selectores';
+import { elegirDoteEnElHueco } from 'src/app/components/sesiones/pasos-con-selectores';
 import { Clase } from 'src/app/interfaces/clase';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { ExperienciaPersonaje, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
-import { DoteSeleccionConfirmada, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
+import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import {
@@ -168,16 +167,10 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
         const pendiente = this.svc.registrarDotePendienteDeAptitud({
             origen: p.origen, tipoPermitido: p.tipoPermitido, nivel: p.nivel, alNivel: p.indiceNivel, origenFijo, fuente: p.fuente, contexto,
         });
-        const candidatos = this.svc.obtenerCandidatosDotePendiente(pendiente.id);
-        const seleccion = await this.selectores.abrir<DoteSeleccionConfirmada>(SelectorDotesModalComponent, {
-            titulo: p.fuente === 'epica' ? `Dote adicional épica (${p.origen})` : `Dote adicional (${p.origen})`, pendiente, candidatos,
-            pendientesRestantes: 1,
-        }, ['confirmar'], ['omitir']);
-        if (!seleccion || !this.svc.aplicarDotePendiente(pendiente.id, seleccion)) {
-            this.svc.omitirDotePendiente(pendiente.id);
+        const elegida = await elegirDoteEnElHueco(this.svc, this.selectores, pendiente,
+            p.fuente === 'epica' ? `Dote adicional épica (${p.origen})` : `Dote adicional (${p.origen})`);
+        if (!elegida)
             return;
-        }
-        const elegida = doteElegidaEnElHueco(this.svc, pendiente, seleccion);
         this.dotesElegidas = { ...this.dotesElegidas, [p.clave]: { idDote: elegida.idDote, idExtra: elegida.idExtra, origen: origenFijo, nombre: elegida.nombre } };
         this.recalcular();
     }

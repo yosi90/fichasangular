@@ -4,11 +4,10 @@ import { Auth } from '@angular/fire/auth';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { SelectorDotesModalComponent } from 'src/app/components/nuevo-personaje/selector-dotes-modal/selector-dotes-modal.component';
 import { CatalogoBuscadorComponent, OpcionCatalogo, opcionesDeCatalogo } from 'src/app/components/shared/catalogo-buscador/catalogo-buscador.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
-import { doteElegidaEnElHueco } from 'src/app/components/sesiones/pasos-con-selectores';
+import { elegirDoteEnElHueco } from 'src/app/components/sesiones/pasos-con-selectores';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { AlineamientoBasicoCatalogItem } from 'src/app/interfaces/alineamiento';
 import { Caracteristica } from 'src/app/interfaces/caracteristica';
@@ -19,7 +18,7 @@ import { MAXIMO_MOTIVO_CORRECCION, SesionPersonaje } from 'src/app/interfaces/se
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { DeidadService } from 'src/app/services/deidad.service';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
-import { DoteSeleccionConfirmada, huecoDeLaFuente, NuevoPersonajeService, PasoRepartoRangos } from 'src/app/services/nuevo-personaje.service';
+import { DotePendienteState, DoteSelectorCandidato, huecoDeLaFuente, NuevoPersonajeService, PasoRepartoRangos } from 'src/app/services/nuevo-personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { evaluarAlineamientoClase, nombreExClase } from 'src/app/services/utils/alineamiento-clase';
@@ -685,20 +684,12 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         if (!fila.quitada || fila.sustituta)
             return;
         const pendiente = this.svc.registrarDoteEnLugarDe(fila, fila.indiceNivel);
-        // Sin homebrew en la campaña (salvo el máster o un PNJ), solo las oficiales: una homebrew la rechazaría la API.
-        // Con «hasta N fuentes», tampoco las de una fuente de más (la API: `limite_fuentes_homebrew`).
-        const sinHomebrew = modoHomebrewDeCampana(this.politica) === 'forbidden';
-        const candidatos = this.svc.obtenerCandidatosDotePendiente(pendiente.id)
-            .filter((c) => c.dote?.Oficial !== false || (!sinHomebrew && !this.superaLasFuentes('dote', c.dote, fila.idDote)));
         // «Omitir» deja el hueco vacío: la dote se quita sin otra en su lugar.
-        const seleccion = await this.selectores.abrir<DoteSeleccionConfirmada>(SelectorDotesModalComponent, {
-            titulo: `Otra dote en lugar de ${fila.nombre}`, pendiente, candidatos, pendientesRestantes: 1,
-        }, ['confirmar'], ['omitir']);
-        if (!seleccion || !this.svc.aplicarDotePendiente(pendiente.id, seleccion)) {
-            this.svc.omitirDotePendiente(pendiente.id);
+        const elegida = await elegirDoteEnElHueco(this.svc, this.selectores, pendiente, `Otra dote en lugar de ${fila.nombre}`,
+            this.candidatosDeLaCampana(pendiente, fila.idDote));
+        if (!elegida)
             return;
-        }
-        fila.sustituta = { ...doteElegidaEnElHueco(this.svc, pendiente, seleccion), hueco: huecoDeLaFuente(pendiente.fuente) ?? null };
+        fila.sustituta = { ...elegida, hueco: huecoDeLaFuente(pendiente.fuente) ?? null };
         this.recalcular();
     }
 
@@ -709,18 +700,23 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         const pendiente = this.svc.registrarDoteEpicaEnHuecoLibre(hueco.indiceNivel);
         if (!pendiente)
             return;
-        const sinHomebrew = modoHomebrewDeCampana(this.politica) === 'forbidden';
-        const candidatos = this.svc.obtenerCandidatosDotePendiente(pendiente.id)
-            .filter((c) => c.dote?.Oficial !== false || (!sinHomebrew && !this.superaLasFuentes('dote', c.dote, 0)));
-        const seleccion = await this.selectores.abrir<DoteSeleccionConfirmada>(SelectorDotesModalComponent, {
-            titulo: `Dote adicional épica (${hueco.origen})`, pendiente, candidatos, pendientesRestantes: 1,
-        }, ['confirmar'], ['omitir']);
-        if (!seleccion || !this.svc.aplicarDotePendiente(pendiente.id, seleccion)) {
-            this.svc.omitirDotePendiente(pendiente.id);
+        const elegida = await elegirDoteEnElHueco(this.svc, this.selectores, pendiente, `Dote adicional épica (${hueco.origen})`,
+            this.candidatosDeLaCampana(pendiente, 0));
+        if (!elegida)
             return;
-        }
-        hueco.elegida = { ...doteElegidaEnElHueco(this.svc, pendiente, seleccion), hueco: 'epica', origen: `${pendiente.origenFijo ?? hueco.origen}` };
+        hueco.elegida = { ...elegida, hueco: 'epica', origen: `${pendiente.origenFijo ?? hueco.origen}` };
         this.recalcular();
+    }
+
+    /**
+     * Las candidatas del pendiente que admite la campaña: sin homebrew (salvo el máster o un PNJ), solo las oficiales, que
+     * una homebrew la rechazaría la API; con «hasta N fuentes», tampoco las de una fuente de más (la API:
+     * `limite_fuentes_homebrew`). `idQuitada`, la dote que deja el hueco (0 si es libre).
+     */
+    private candidatosDeLaCampana(pendiente: DotePendienteState, idQuitada: number): DoteSelectorCandidato[] {
+        const sinHomebrew = modoHomebrewDeCampana(this.politica) === 'forbidden';
+        return this.svc.obtenerCandidatosDotePendiente(pendiente.id)
+            .filter((c) => c.dote?.Oficial !== false || (!sinHomebrew && !this.superaLasFuentes('dote', c.dote, idQuitada)));
     }
 
     mantener(rota: DoteRota | ReglaSaltada): void {

@@ -17,7 +17,7 @@ import { EnemigoPredilectoService } from 'src/app/services/enemigo-predilecto.se
 import { EscuelaConjurosService } from 'src/app/services/escuela-conjuros.service';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
 import {
-    DotePendienteState, DoteSeleccionConfirmada, NuevoPersonajeService, SeleccionAumentosClaseLanzadora, SeleccionDominiosClase,
+    DotePendienteState, DoteSeleccionConfirmada, DoteSelectorCandidato, NuevoPersonajeService, SeleccionAumentosClaseLanzadora, SeleccionDominiosClase,
     SeleccionExtrasEspecialesClase, SeleccionOpcionalesClase,
 } from 'src/app/services/nuevo-personaje.service';
 import { EspecialClaseDetalle } from 'src/app/interfaces/especial';
@@ -260,6 +260,25 @@ export function doteElegidaEnElHueco(svc: NuevoPersonajeService, pendiente: Dote
         .find((d) => toInt(d?.Dote?.Id) === toInt(seleccion.idDote) && `${(d?.Contexto as any)?.Origen ?? ''}` === `${pendiente.origenFijo}`);
     const idExtra = toInt(elegida?.Contexto?.Id_extra ?? seleccion.idExtra);
     return { idDote: toInt(seleccion.idDote), idExtra, nombre: `${elegida?.Dote?.Nombre ?? ''}`, extra: idExtra > 0 ? `${elegida?.Contexto?.Extra ?? ''}` : '' };
+}
+
+/**
+ * La dote de un hueco suelto (`pendiente`, ya registrado en el motor), con el selector de dotes de la creación y sus
+ * `candidatos` (sin ellos, los del motor): la aplica y devuelve la que queda (`doteElegidaEnElHueco`). Si se cierra, se
+ * omite o ya no vale, omite el pendiente y `null`. La usan la corrección (otra dote en lugar de la quitada y la épica de un
+ * hueco libre) y el intercambio de niveles (las dotes que dan los niveles que entran).
+ */
+export async function elegirDoteEnElHueco(svc: NuevoPersonajeService, selectores: HuecoDeSelectores, pendiente: DotePendienteState,
+    titulo: string, candidatos: DoteSelectorCandidato[] = svc.obtenerCandidatosDotePendiente(pendiente.id))
+    : Promise<ReturnType<typeof doteElegidaEnElHueco> | null> {
+    const seleccion = await selectores.abrir<DoteSeleccionConfirmada>(SelectorDotesModalComponent, {
+        titulo, pendiente, candidatos, pendientesRestantes: 1,
+    }, ['confirmar'], ['omitir']);
+    if (!seleccion || !svc.aplicarDotePendiente(pendiente.id, seleccion)) {
+        svc.omitirDotePendiente(pendiente.id);
+        return null;
+    }
+    return doteElegidaEnElHueco(svc, pendiente, seleccion);
 }
 
 /** Una clase de la lista «Elige la clase de este nivel»: su siguiente nivel y, si no la puede tomar, por qué. */
