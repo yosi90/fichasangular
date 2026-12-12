@@ -51,7 +51,7 @@ export function avisoSinComprobar(frase: string): string {
 
 /**
  * El aviso de un requisito que confirma el jugador o el máster (`narrativo`; tanda 8c de las reglas épicas): «Requisito que
- * confirma el jugador o el máster: Residir en Unión». Cuenta como cumplido y no vuelve homebrew la elección.
+ * confirma el jugador o el máster: Residir en una ciudad semiplano, como Unión». Cuenta como cumplido y no vuelve homebrew la elección.
  */
 export function avisoQueConfirmaElMaster(frase: string): string {
     return `Requisito que confirma el jugador o el máster: ${frase}`;

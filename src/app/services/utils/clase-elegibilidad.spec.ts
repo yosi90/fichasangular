@@ -753,11 +753,11 @@ describe('clase-elegibilidad', () => {
         it('un requisito que confirma el jugador o el máster cuenta como cumplido, con su aviso', () => {
             const centinela = crearClaseBase({
                 Prerrequisitos_flags: { narrativo: true } as any,
-                Prerrequisitos: { narrativo: [{ Texto: 'Residir en Unión', Opcional: 0, Frase: 'Residir en Unión' }] } as any,
+                Prerrequisitos: { narrativo: [{ Texto: 'Residir en una ciudad semiplano, como Unión', Opcional: 0, Frase: 'Residir en una ciudad semiplano, como Unión' }] } as any,
             });
             const resultado = evaluarElegibilidadClase(centinela, crearContextoBase());
             expect(resultado.estado).toBe('eligible');
-            expect(resultado.advertencias).toContain('Requisito que confirma el jugador o el máster: Residir en Unión');
+            expect(resultado.advertencias).toContain('Requisito que confirma el jugador o el máster: Residir en una ciudad semiplano, como Unión');
         });
     });
 
