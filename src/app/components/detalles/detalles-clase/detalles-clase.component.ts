@@ -627,7 +627,7 @@ export class DetallesClaseComponent {
                         return {
                             texto: `Con ${fila.Nivel_ex} ${fila.Nivel_ex === 1 ? 'nivel' : 'niveles'}${desde}:`,
                             idEspecial: Number(fila.Especial?.Id) || 0,
-                            nombre: `${fila.Especial?.Nombre ?? ''}`.trim() + (extra && extra !== 'Nada' ? ` ${extra}` : ''),
+                            nombre: `${fila.Especial?.Nombre ?? ''}`.trim() + (this.tieneTextoVisible(extra) ? ` ${extra}` : ''),
                         };
                     }),
                 intercambio: intercambio
