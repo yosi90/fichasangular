@@ -330,7 +330,7 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
                 dotesPorElegir.push({
                     clave: `${i}:adicional:${idEspecial}:${dotesPorElegir.length}`, indiceNivel: i, nivel: { idClase, nivelClase: n },
                     fuente: 'adicional', origen, tipoPermitido: daDote.tipo,
-                    ...(daDote.lista ? { listaDotes: daDote.lista } : {}),
+                    ...(daDote.listaDotes ? { listaDotes: daDote.listaDotes } : {}),
                 });
             }
         });

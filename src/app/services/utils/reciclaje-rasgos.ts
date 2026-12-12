@@ -41,7 +41,7 @@ export interface OpcionDeRasgo {
     especial: ElementoDeRasgo | null;
     dote: ElementoDeRasgo | null;
     /** La aptitud da a elegir una dote (`Otorga_dote`: la «Dote adicional» del mago), de su tipo (`null`, de cualquiera). */
-    daDote: { tipo: string | null; lista?: EspecialDoteDeLista[] | null; } | null;
+    daDote: { tipo: string | null; listaDotes?: EspecialDoteDeLista[] | null; } | null;
     /** Su `id_interno` en la tabla de la clase (0 sin él). */
     idInterno: number;
     /** Por qué no se puede poner; `null` si se puede. */
@@ -121,10 +121,14 @@ export function nombreDeLoQueTiene(hueco: HuecoDeRasgo): string {
 interface EspecialQueTiene extends ElementoDeRasgo { usada: boolean; }
 interface DoteQueTiene extends DoteDelRasgo { usada: boolean; }
 
-/** Si una dote del catálogo es del tipo (`null`, cualquiera), como en el selector de dotes (`cumpleRestriccionTipoDote`). */
-function esDelTipo(motor: NuevoPersonajeService, idDote: number, tipo: string | null, lista: EspecialDoteDeLista[] | null = null): boolean {
-    // Con la lista cerrada de la aptitud (tanda 8g, dictamen B), una de ellas.
-    if (lista && motivoFueraDeLaListaDeLaAptitud(lista, idDote, '') !== null)
+/**
+ * Si una dote del catálogo es del tipo (`null`, cualquiera), como en el selector de dotes (`cumpleRestriccionTipoDote`).
+ * Con la lista cerrada de la aptitud (tanda 8g, dictamen B), una de ellas, también por su extra (E5 de la revisión de la
+ * 8g: la *Soltura con un arma (arco largo)* del mago elfo, no la de otra arma).
+ */
+export function esDelTipo(motor: NuevoPersonajeService, idDote: number, tipo: string | null, lista: EspecialDoteDeLista[] | null = null,
+    idExtra: number | null = null): boolean {
+    if (lista && motivoFueraDeLaListaDeLaAptitud(lista, idDote, '', idExtra) !== null)
         return false;
     if (tipo === null)
         return true;
@@ -140,7 +144,7 @@ function opcionDeFila(fila: FilaDeTablaDeClase, extra?: { id: number; nombre: st
         tipoFila: fila.tipo,
         especial: fila.tipo === 'especial' ? elemento : null,
         dote: fila.tipo === 'dote' ? elemento : null,
-        daDote: fila.otorgaDote ? { tipo: fila.tipoDeDote, ...(fila.listaDeDotes ? { lista: fila.listaDeDotes } : {}) } : null,
+        daDote: fila.otorgaDote ? { tipo: fila.tipoDeDote, ...(fila.listaDotes ? { listaDotes: fila.listaDotes } : {}) } : null,
         idInterno: fila.idInterno,
         motivo: fila.motivoActitud,
     };
@@ -205,7 +209,7 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
                     && (f.idExtra <= 0 || mismoExtra(d.idExtra, f.idExtra)) && (!origen || conOrigen(d, origenDeNivel)));
                 const especialDeFila = (f: FilaDeTablaDeClase) => especiales.find((e) => e.id === f.id
                     && (f.elegir ? e.idExtra > 0 && !e.usada : mismoExtra(e.idExtra, f.idExtra) && (f.otorgaDote || !e.usada)));
-                const doteDeAptitud = (f: FilaDeTablaDeClase, origen: boolean) => dotes.find((d) => !d.usada && esDelTipo(motor, d.id, f.tipoDeDote, f.listaDeDotes ?? null)
+                const doteDeAptitud = (f: FilaDeTablaDeClase, origen: boolean) => dotes.find((d) => !d.usada && esDelTipo(motor, d.id, f.tipoDeDote, f.listaDotes ?? null, d.idExtra)
                     && (origen ? conOrigenDeAptitud(d) : normalizarTexto(d.origen).includes(normalizarTexto(`${clase.Nombre}`))));
                 const usar = (fila: FilaDeTablaDeClase, especial: EspecialQueTiene | null, dote: DoteQueTiene | null) => {
                     if (especial && !fila.otorgaDote)
@@ -480,7 +484,7 @@ export function huecoDeLaDoteDelRasgo(motor: NuevoPersonajeService, hueco: Hueco
     if (!pone.daDote || !motor.aplicarCambiosDeRasgo(hueco.idClase, cambios))
         return null;
     const pendiente = motor.registrarDotePendienteDeAptitud({
-        origen: origenDeNivelDeClase(hueco.clase, hueco.nivelClase), tipoPermitido: pone.daDote.tipo, listaDotes: pone.daDote.lista ?? null,
+        origen: origenDeNivelDeClase(hueco.clase, hueco.nivelClase), tipoPermitido: pone.daDote.tipo, listaDotes: pone.daDote.listaDotes ?? null,
         nivel: { idClase: hueco.idClase, nivelClase: hueco.nivelClase }, alNivel: hueco.indiceNivel, origenFijo: origenDeLaDoteNueva(motor, hueco),
     });
     const candidatos = candidatasEnLugarDe(motor.obtenerCandidatosDotePendiente(pendiente.id), hueco.tiene.daDote ? hueco.doteQueTiene : null);

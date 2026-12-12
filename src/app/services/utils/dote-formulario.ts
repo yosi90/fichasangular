@@ -77,14 +77,36 @@ export function gradosEspecialDeDote(dote: Dote): GradoEspecialFila[] {
         .filter((fila) => fila.id_especial > 0 && fila.cantidad > 0);
 }
 
+/**
+ * Las listas de extras del formulario de dotes, por la clave de `extras_disponibles` del alta: las de siempre, los
+ * materiales y las energías (tanda 8g) y los conjuros entre los que se elige (`Conjuro_elegido.Conjuros`; tanda 8h).
+ */
+export interface ExtrasDisponiblesDeDote {
+    armas: number[];
+    armaduras: number[];
+    escuelas: number[];
+    habilidades: number[];
+    materiales: number[];
+    energias: number[];
+    conjuros: number[];
+}
+
+/** Las listas vacías (una dote nueva). */
+export function extrasDisponiblesVacios(): ExtrasDisponiblesDeDote {
+    return { armas: [], armaduras: [], escuelas: [], habilidades: [], materiales: [], energias: [], conjuros: [] };
+}
+
 /** Los ids de `Extras_disponibles` de la dote, por la clave del alta (el 0 «Elegir» incluido). */
-export function extrasDisponiblesDeDote(dote: Dote): { armas: number[]; armaduras: number[]; escuelas: number[]; habilidades: number[]; } {
+export function extrasDisponiblesDeDote(dote: Dote): ExtrasDisponiblesDeDote {
     const ids = (items: { Id: number; }[] | undefined) => (items ?? []).map((item) => toInt(item?.Id, -1)).filter((id) => id >= 0);
     return {
         armas: ids(dote?.Extras_disponibles?.Armas),
         armaduras: ids(dote?.Extras_disponibles?.Armaduras),
         escuelas: ids(dote?.Extras_disponibles?.Escuelas),
         habilidades: ids(dote?.Extras_disponibles?.Habilidades),
+        materiales: ids(dote?.Extras_disponibles?.Materiales),
+        energias: ids(dote?.Extras_disponibles?.Energias),
+        conjuros: ids(dote?.Conjuro_elegido?.Conjuros),
     };
 }
 

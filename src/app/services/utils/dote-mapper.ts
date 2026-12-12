@@ -1,7 +1,8 @@
-import { Dote, DoteCompetenciasOtorgadas, DoteGradoEspecial, DoteModificadores, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteMascotaNivelEfectivo, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
+import { Dote, DoteCompetenciasOtorgadas, DoteConjuroElegido, DoteGradoEspecial, DoteModificadores, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteMascotaNivelEfectivo, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
 import { DoteContexto, DoteContextoPersonaje, DoteContextual, DoteLegacy } from "src/app/interfaces/dote-contextual";
 import { idNombre, idNombres, toBoolean, toInt, toNumber, toText } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
+import { banderasDeExtra } from './familias-de-extra';
 import { porNombre } from './orden-texto';
 import { normalizeManualApi, normalizeManualLegacy } from './manual-mapper';
 import { normalizarDoteIncarnum, normalizarNombreTraducible } from './incarnum-mapper';
@@ -173,6 +174,18 @@ function normalizeHabilidadesOtorgadas(items: any[]): DoteHabilidadOtorgada[] {
     }));
 }
 
+/** `Conjuro_elegido` (tanda 8h, E3): sin él, sin restricciones. */
+export function normalizeConjuroElegido(raw: any): DoteConjuroElegido {
+    const tipo = `${raw?.Tipo ?? ''}`.trim().toLowerCase();
+    const nivel = raw?.Nivel_maximo;
+    return {
+        Tipo: tipo === 'arcano' || tipo === 'divino' ? tipo : null,
+        Nivel_maximo: nivel === null || nivel === undefined || `${nivel}`.trim() === '' ? null : toNumber(nivel, 0),
+        Conjuros: asArray(raw?.Conjuros).map((c) => ({ Id: toNumber(c?.Id, 0), Nombre: `${c?.Nombre ?? ''}` }))
+            .filter((c) => c.Id > 0),
+    };
+}
+
 export function normalizeDoteApi(raw: any): Dote {
     const extraArmaduraArmaduras = toNumber(raw?.Extras_soportados?.Extra_armadura_armaduras, 0);
     const extraArmaduraEscudos = toNumber(raw?.Extras_soportados?.Extra_armadura_escudos, 0);
@@ -199,23 +212,13 @@ export function normalizeDoteApi(raw: any): Dote {
         Espacio_conjuro_adicional: toBoolean(raw?.Espacio_conjuro_adicional),
         Conjuros_conocidos_adicionales: Math.max(0, toNumber(raw?.Conjuros_conocidos_adicionales, 0)),
         Resistencia_energia: Math.max(0, toNumber(raw?.Resistencia_energia, 0)),
+        Conjuro_elegido: normalizeConjuroElegido(raw?.Conjuro_elegido),
         Extras_soportados: {
-            Extra_arma: toNumber(raw?.Extras_soportados?.Extra_arma, 0),
+            // Las banderas de una columna, de la tabla de las familias (`familias-de-extra.ts`); armaduras y escudos, aparte.
+            ...banderasDeExtra(raw?.Extras_soportados),
             Extra_armadura_armaduras: extraArmaduraArmaduras,
             Extra_armadura_escudos: extraArmaduraEscudos,
             Extra_armadura: extraArmadura,
-            Extra_escuela: toNumber(raw?.Extras_soportados?.Extra_escuela, 0),
-            Extra_habilidad: toNumber(raw?.Extras_soportados?.Extra_habilidad, 0),
-            Extra_chakra: toNumber(raw?.Extras_soportados?.Extra_chakra, 0),
-            Extra_fusion: toNumber(raw?.Extras_soportados?.Extra_fusion, 0),
-            Extra_arma_natural: toNumber(raw?.Extras_soportados?.Extra_arma_natural, 0),
-            Extra_ataque_especial: toNumber(raw?.Extras_soportados?.Extra_ataque_especial, 0),
-            Extra_sortilega: toNumber(raw?.Extras_soportados?.Extra_sortilega, 0),
-            Extra_clase_lanzadora: toNumber(raw?.Extras_soportados?.Extra_clase_lanzadora, 0),
-            Extra_conjuro: toNumber(raw?.Extras_soportados?.Extra_conjuro, 0),
-            Extra_dominio: toNumber(raw?.Extras_soportados?.Extra_dominio, 0),
-            Extra_material: toNumber(raw?.Extras_soportados?.Extra_material, 0),
-            Extra_energia: toNumber(raw?.Extras_soportados?.Extra_energia, 0),
         },
         Extras_disponibles: {
             Armas: normalizeExtraItemsApi(raw?.Extras_disponibles?.Armas),
@@ -272,23 +275,12 @@ export function normalizeDoteLegacy(raw: any): Dote {
         Espacio_conjuro_adicional: toBoolean(raw?.Espacio_conjuro_adicional),
         Conjuros_conocidos_adicionales: Math.max(0, toNumber(raw?.Conjuros_conocidos_adicionales, 0)),
         Resistencia_energia: Math.max(0, toNumber(raw?.Resistencia_energia, 0)),
+        Conjuro_elegido: normalizeConjuroElegido(raw?.Conjuro_elegido),
         Extras_soportados: {
-            Extra_arma: toNumber(raw?.Extras_soportados?.Extra_arma, 0),
+            ...banderasDeExtra(raw?.Extras_soportados),
             Extra_armadura_armaduras: extraArmaduraArmaduras,
             Extra_armadura_escudos: extraArmaduraEscudos,
             Extra_armadura: Math.max(extraArmaduraArmaduras, extraArmaduraEscudos),
-            Extra_escuela: toNumber(raw?.Extras_soportados?.Extra_escuela, 0),
-            Extra_habilidad: toNumber(raw?.Extras_soportados?.Extra_habilidad, 0),
-            Extra_chakra: toNumber(raw?.Extras_soportados?.Extra_chakra, 0),
-            Extra_fusion: toNumber(raw?.Extras_soportados?.Extra_fusion, 0),
-            Extra_arma_natural: toNumber(raw?.Extras_soportados?.Extra_arma_natural, 0),
-            Extra_ataque_especial: toNumber(raw?.Extras_soportados?.Extra_ataque_especial, 0),
-            Extra_sortilega: toNumber(raw?.Extras_soportados?.Extra_sortilega, 0),
-            Extra_clase_lanzadora: toNumber(raw?.Extras_soportados?.Extra_clase_lanzadora, 0),
-            Extra_conjuro: toNumber(raw?.Extras_soportados?.Extra_conjuro, 0),
-            Extra_dominio: toNumber(raw?.Extras_soportados?.Extra_dominio, 0),
-            Extra_material: toNumber(raw?.Extras_soportados?.Extra_material, 0),
-            Extra_energia: toNumber(raw?.Extras_soportados?.Extra_energia, 0),
         },
         Extras_disponibles: {
             Armas: normalizeExtraItemsLegacy(raw?.Extras_disponibles?.Armas),

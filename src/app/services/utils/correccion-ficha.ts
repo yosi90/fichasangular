@@ -35,6 +35,18 @@ export interface DoteDeLaFicha {
 }
 
 /**
+ * Una dote de la ficha que no cumple sus prerrequisitos (`dotesSinSusPrerrequisitos` del motor): su nombre, las razones y
+ * el nivel en que la eligió (o `null`). `encadenada`, si no los cumple solo porque pide otra que no los cumple (tanda 8h,
+ * E9).
+ */
+export interface DoteSinSusPrerrequisitos extends DoteDeLaFicha {
+    nombre: string;
+    razones: string[];
+    nivel: number | null;
+    encadenada?: boolean;
+}
+
+/**
  * La clave de una dote de la ficha (su id, su extra y su origen), para ver cuáles de `dotesSinSusPrerrequisitos` son
  * nuevas. La usan el motor (`dotesSinPrerrequisitosTrasPerder`), el reciclaje y la raza mutada adquirida.
  */

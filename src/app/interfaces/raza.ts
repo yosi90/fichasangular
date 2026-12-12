@@ -1,3 +1,4 @@
+import { ResistenciaEnergiaDato } from './resistencia-energia';
 import { PrerrequisitoItem } from "./prerrequisito";
 import { Alineamiento } from "./alineamiento";
 import { Comodin } from "./comodin";
@@ -375,6 +376,8 @@ export interface Raza {
     Reduccion_dano: string;
     Resistencia_magica: string;
     Resistencia_energia: string;
+    /** Sus resistencias a la energía como dato (caché `razas` 45, tanda 8h); `Resistencia_energia` es su descripción. */
+    Resistencias_energia?: ResistenciaEnergiaDato[];
     Heredada: boolean;
     Mutada: boolean;
     /** Lo que pide una raza mutada (de la raza base, del personaje o el momento), por la clave de su tipo. */

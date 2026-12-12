@@ -114,6 +114,26 @@
         font-size: 0.85rem
         opacity: 0.75
 
+    // El conjuro elegido: la pareja con la sortílega, su tipo, su nivel y su lista (tanda 8h); la tarjeta va a lo ancho.
+    .extra-radio-card:has(.extra-conjuro)
+        grid-column: 1 / -1
+
+    .extra-conjuro
+        display: flex
+        flex-direction: column
+        align-items: flex-start
+        gap: 0.35rem
+        margin-left: 28px
+
+    .extra-conjuro__campos
+        display: grid
+        grid-template-columns: repeat(2, minmax(0, 12rem))
+        gap: 0.5rem
+
+    .extra-resistencia
+        margin-left: 28px
+        max-width: 14rem
+
     .extra-competencia
         border: 1px solid con-alfa(var(--rol-tinta), .12)
         border-radius: 6px

@@ -46,7 +46,8 @@ describe('NuevoEquipoComponent', () => {
     };
 
     async function montar(tipo: TipoEquipoEditable, modo: 'crear' | 'editar' = 'crear', get: any = null): Promise<void> {
-        armaSvc = jasmine.createSpyObj<ArmaService>('ArmaService', ['getArmaFresca', 'crearArma', 'actualizarArma']);
+        armaSvc = jasmine.createSpyObj<ArmaService>('ArmaService', ['getArmaFresca', 'crearArma', 'actualizarArma', 'getArmas']);
+        armaSvc.getArmas.and.returnValue(of([{ Id: 20, Nombre: 'Espada bastarda' }, { Id: 31, Nombre: 'Katana' }] as any));
         armaduraSvc = jasmine.createSpyObj<ArmaduraService>('ArmaduraService', ['getArmaduraFresca', 'crearArmadura', 'actualizarArmadura']);
         equipoSvc = jasmine.createSpyObj<EquipoService>('EquipoService', [
             'getCatalogos', 'getMateriales', 'getMuniciones', 'getEncantamientos', 'getMunicionFresca', 'getMaterialFresco',
@@ -106,8 +107,22 @@ describe('NuevoEquipoComponent', () => {
 
                 expect(component.edicion.cargando).toBeFalse();
                 expect(component.edicion.hayCambios).toBeFalse();
-                expect(component.cuerpo()).toEqual(cuerpo);
+                // Desde la tanda 8h, el arma manda siempre sus equivalentes (las del mismo GET).
+                expect(component.cuerpo()).toEqual({ ...cuerpo, equivalentes: ((get as any).Equivalentes ?? []).map((arma: any) => arma.Id) } as any);
             });
+        });
+
+        it('«Cuenta como» (tanda 8h): carga las equivalentes del arma, no se ofrece a sí misma y van en el cuerpo', async () => {
+            const [{ get }] = IDA_Y_VUELTA_EQUIPO.armas;
+            await montar('arma', 'editar', { ...get, Id: 31, Equivalentes: [{ Id: 20, Nombre: 'Espada bastarda' }] });
+            expect(component.filasEquivalentes).toEqual([{ id: 20, nombre: 'Espada bastarda' }]);
+            expect(component.armasEquivalentesOpciones.map((opcion) => opcion.id)).toEqual([20]);
+            expect((component.cuerpo() as any).equivalentes).toEqual([20]);
+            component.quitarEquivalente({ id: 20 });
+            expect(component.edicion.hayCambios).toBeTrue();
+            expect((component.cuerpo() as any).equivalentes).toEqual([]);
+            component.anadirEquivalente(20);
+            expect((component.cuerpo() as any).equivalentes).toEqual([20]);
         });
 
         IDA_Y_VUELTA_EQUIPO.armaduras.forEach(({ id, nombre, get, cuerpo }) => {

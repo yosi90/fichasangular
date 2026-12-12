@@ -1,3 +1,4 @@
+import { ResistenciaEnergiaTotal } from './resistencia-energia';
 import type { MetodoCaracteristicas } from 'src/app/services/utils/metodos-caracteristicas';
 import { ExperienciaPersonaje } from './sesiones';
 import type { CampaignPurchasePolicy } from './campaign-management';
@@ -272,6 +273,11 @@ export interface Personaje extends PersonajeSimple {
     GradosSumados?: GradoSumadoPersonaje[];
     /** Solo en la ficha de la API: lo que suman sus dotes (`bonificadoresDotes`); `null` fuera de ella. */
     BonificadoresDotes?: BonificadoresDotesPersonaje | null;
+    /**
+     * Solo en la ficha de la API: el total de cada resistencia a la energía (`resistenciasEnergia`, tanda 8h): la más alta de
+     * su raza y sus plantillas más lo que suman sus dotes. Lo que no es una cifra sigue en `Res`.
+     */
+    ResistenciasEnergia?: ResistenciaEnergiaTotal[];
     /** Su edad en una raza por edades; `null` en las demás. */
     CategoriaEdad?: CategoriaEdadPersonaje | null;
     /** Solo en la ficha de la API: si su raza lanza conjuros como una clase; `null` si no. */

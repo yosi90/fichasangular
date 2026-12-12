@@ -25,6 +25,7 @@ import {
     filasVacias,
     problemaDeEquipo,
     propiedadesDeArma,
+    equivalentesDeArma,
     valoresDeArma,
     valoresDeArmadura,
     valoresDeEncantamiento,
@@ -52,6 +53,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
+import { FilaDeLista, ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
 import { EquipoMagiaComponent } from '../equipo-magia/equipo-magia.component';
 import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 
@@ -90,7 +92,7 @@ const CAMPOS: CamposDeFormulario = camposSinPasos([
     ['dano_pequeno', 'Daño (Pequeño)'], ['dano_mediano', 'Daño (Mediano)'], ['critico_rango', 'Rango de amenaza'],
     ['critico_multiplicador', 'Multiplicador'], ['critico_multiplicador_2', 'Multiplicador de la segunda cabeza'],
     ['incremento_distancia', 'Incremento de distancia'], ['indice_fuerza_coste', 'Índice de Fuerza'],
-    ['propiedades', 'Propiedades'], ['ca', 'CA'], ['bon_des', 'Destreza máxima'], ['penalizador', 'Penalizador'],
+    ['propiedades', 'Propiedades'], ['equivalentes', 'Cuenta como'], ['ca', 'CA'], ['bon_des', 'Destreza máxima'], ['penalizador', 'Penalizador'],
     ['id_peso_armadura', 'Peso de armadura'], ['id_tipo_escudo', 'Tipo de escudo'], ['fallo_arcano', 'Fallo de conjuro arcano'],
     ['velocidad_30', 'Velocidad (30 pies)'], ['velocidad_20', 'Velocidad (20 pies)'], ['correr_multiplicador', 'Correr'],
     ['tiempo_poner', 'Ponérsela'], ['tiempo_poner_rapido', 'Ponérsela deprisa'], ['tiempo_quitar', 'Quitársela'],
@@ -119,7 +121,7 @@ const MULTIPLICADORES = [2, 3, 4, 5, 6, 7, 8];
     templateUrl: './nuevo-equipo.component.html',
     styleUrls: ['./nuevo-equipo.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, CatalogoBuscadorComponent, EquipoMagiaComponent, InsercionMarcoComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, CatalogoBuscadorComponent, EquipoMagiaComponent, InsercionMarcoComponent, ListaDeCatalogoComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevoEquipoComponent) }],
 })
 export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {
@@ -147,6 +149,8 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
     private idMediano: number | null = null;
     catalogos: EquipoCatalogos | null = null;
     propiedadesOpciones: OpcionCatalogo[] = [];
+    /** Las demás armas, para «Cuenta como» (`equivalentes`; tanda 8h). */
+    armasOpciones: OpcionCatalogo[] = [];
     /** Las filas repetibles de cada tipo (propiedades, costes, daños, tipos de daño, aura, requisitos y modificadores). */
     filas: FilasDeEquipo = filasVacias();
     problema: ProblemaDeEquipo | null = null;
@@ -364,6 +368,29 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
         return actual ? conOpcionSinValor(this.tamanos, actual) : this.tamanos;
     }
 
+    /** Las armas que cuentan como esta, como filas de `<app-lista-de-catalogo>` (con su nombre de la entrada cargada). */
+    get filasEquivalentes(): FilaDeLista[] {
+        const cargadas = (this.cargada as ArmaDetalle | null)?.Equivalentes ?? [];
+        return this.filas.equivalentes.map((id) => ({ id, nombre: cargadas.find((arma) => arma.Id === id)?.Nombre ?? nombreDeOpcion(this.armasOpciones, id) }));
+    }
+
+    /** Las armas que pueden contar como esta: todas menos ella misma. */
+    get armasEquivalentesOpciones(): OpcionCatalogo[] {
+        return this.armasOpciones.filter((opcion) => opcion.id !== this.edicion.id);
+    }
+
+    anadirEquivalente(id: number): void {
+        if (id > 0 && !this.filas.equivalentes.includes(id)) {
+            this.filas.equivalentes = [...this.filas.equivalentes, id];
+            this.alCambiar();
+        }
+    }
+
+    quitarEquivalente(fila: FilaDeLista): void {
+        this.filas.equivalentes = this.filas.equivalentes.filter((id) => id !== fila.id);
+        this.alCambiar();
+    }
+
     get idsPropiedades(): number[] {
         return this.filas.propiedades.map((fila) => Number(fila.id_propiedad ?? 0));
     }
@@ -518,6 +545,7 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
         const componente = this;
         const listas: Readonly<Record<string, () => unknown>> = {
             propiedades: () => componente.filas.propiedades.map((fila) => [fila.id_propiedad, fila.valor]),
+            equivalentes: () => componente.filas.equivalentes,
             costes: () => componente.filas.costes,
             danos: () => componente.filas.danos,
             tipos_dano: () => componente.filas.tiposDano,
@@ -597,6 +625,7 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
             case 'arma':
                 valores = valoresDeArma(entrada as ArmaDetalle);
                 filas.propiedades = propiedadesDeArma(entrada as ArmaDetalle, uid);
+                filas.equivalentes = equivalentesDeArma(entrada as ArmaDetalle);
                 break;
             case 'armadura':
                 valores = valoresDeArmadura(entrada as ArmaduraDetalle);
@@ -643,8 +672,10 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
                     this.form.controls.id_tamano.setValue(this.idMediano, { emitEvent: false });
             });
         }
-        if (this.esArma)
+        if (this.esArma) {
             cargar(this.equipoSvc.getMuniciones(), (municiones) => this.municiones = opcionesDeCatalogo(municiones));
+            cargar(this.armaSvc.getArmas(), (armas) => this.armasOpciones = opcionesDeCatalogo(armas));
+        }
         if (this.tipo === 'encantamiento')
             cargar(this.equipoSvc.getEncantamientos(), (encantamientos) => this.encantamientos = opcionesDeCatalogo(encantamientos));
     }

@@ -37,6 +37,7 @@ import { ConjuroService } from 'src/app/services/conjuro.service';
 import { EspecialService } from 'src/app/services/especial.service';
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { TamanoService } from 'src/app/services/tamano.service';
+import { EquipoService } from 'src/app/services/equipo.service';
 import { PrerrequisitosTiposService } from 'src/app/services/prerrequisitos-tipos.service';
 import { AptitudEspecialService } from 'src/app/services/aptitud-especial.service';
 import { RazaCatalogosService } from 'src/app/services/raza-catalogos.service';
@@ -159,7 +160,11 @@ describe('NuevaDoteComponent', () => {
                 { provide: TipoCriaturaService, useValue: { getTiposCriatura: () => of([]) } },
                 { provide: GrupoArmaService, useValue: { getGruposArmas: () => of([]) } },
                 { provide: GrupoArmaduraService, useValue: { getGruposArmaduras: () => of([]) } },
-                { provide: ConjuroService, useValue: { getConjuros: () => of([]) } },
+                { provide: ConjuroService, useValue: { getConjuros: () => of([{ Id: 401, Nombre: 'Luz' }, { Id: 402, Nombre: 'Deseo' }]) } },
+                { provide: EquipoService, useValue: {
+                    getMateriales: () => of([{ Id: 3, Nombre: 'Adamantina' }, { Id: 4, Nombre: 'Plata alquímica' }]),
+                    getCatalogos: () => of({ Tipos_dano: [{ Id: 6, Nombre: 'Fuego' }, { Id: 7, Nombre: 'Frío' }] }),
+                } },
                 { provide: EspecialService, useValue: { getEspeciales: () => of([
                     { Id: 8, Nombre: 'Musica de bardo', Extra: true, Activa_extra: false, Extras: [] },
                     { Id: 9, Nombre: 'Esquiva asombrosa', Extra: false, Activa_extra: false, Extras: [] },
@@ -352,6 +357,76 @@ describe('NuevaDoteComponent', () => {
         expect([dote.extra_arma_natural, dote.extra_ataque_especial, dote.extra_sortilega]).toEqual([undefined, undefined, true]);
         component.limpiarTipoExtra();
         expect(component.extraTipoSeleccionado).toBe('');
+    });
+
+    it('lo que se elige al tomarla (tanda 8h): conjuro con sus restricciones y su pareja sortílega, dominio, material y energía', async () => {
+        component.onExtraTipoSeleccionado('extra_conjuro');
+        component.onConjuroAdmiteSortilega(true);
+        expect(component.extraTipoSeleccionado).toBe('extra_conjuro');
+        expect(component.conjuroAdmiteSortilega).toBeTrue();
+        expect(component.requiereSelectorExtras).toBeFalse();
+        component.form.updateValueAndValidity();
+        expect(component.form.hasError('extra_tipo_exclusivo')).toBeFalse();
+        component.form.controls.extra_conjuro_tipo.setValue('arcano');
+        component.form.controls.extra_conjuro_nivel_maximo.setValue(8);
+        let payload = (component as any).buildPayload();
+        expect([payload.dote.extra_conjuro, payload.dote.extra_sortilega, payload.dote.extra_conjuro_tipo, payload.dote.extra_conjuro_nivel_maximo])
+            .toEqual([true, true, 'arcano', 8]);
+        expect([payload.dote.extra_dominio, payload.dote.extra_material, payload.dote.extra_energia, payload.dote.resistencia_energia])
+            .toEqual([false, false, false, 0]);
+
+        // Su lista es opcional: se puede confirmar vacía.
+        await component.abrirSelectorExtras();
+        expect(component.itemsSelectorExtrasActual.map((item) => item.id)).toEqual([402, 401]);
+        expect(component.puedeConfirmarSelectorExtras).toBeTrue();
+        component.toggleExtraTemporal(401, true);
+        component.confirmarSelectorExtras();
+        expect((component as any).buildPayload().extras_disponibles.conjuros).toEqual([401]);
+
+        // Otra familia apaga la anterior y vacía sus restricciones; la energía lleva su resistencia y su lista.
+        component.onExtraTipoSeleccionado('extra_energia');
+        expect(component.form.controls.extra_conjuro_tipo.value).toBe('');
+        expect(component.requiereSelectorExtras).toBeTrue();
+        component.form.controls.resistencia_energia.setValue(10);
+        await component.abrirSelectorExtras();
+        expect(component.itemsSelectorExtrasActual.map((item) => item.nombre)).toEqual(['Frío', 'Fuego']);
+        component.toggleExtraTemporal(6, true);
+        component.confirmarSelectorExtras();
+        payload = (component as any).buildPayload();
+        expect([payload.dote.extra_conjuro, payload.dote.extra_energia, payload.dote.resistencia_energia, 'extra_conjuro_tipo' in payload.dote])
+            .toEqual([false, true, 10, false]);
+        expect(payload.extras_disponibles.energias).toEqual([6]);
+        expect(payload.extras_disponibles.conjuros).toEqual([]);
+
+        component.onExtraTipoSeleccionado('extra_material');
+        expect(component.form.controls.resistencia_energia.value).toBeNull();
+        await component.abrirSelectorExtras();
+        expect(component.itemsSelectorExtrasActual.map((item) => item.id)).toEqual([3, 4]);
+        component.cerrarSelectorExtras();
+        component.onExtraTipoSeleccionado('extra_dominio');
+        expect(component.extraSinLista).toBeTrue();
+        expect((component as any).buildPayload().dote.extra_dominio).toBeTrue();
+    });
+
+    it('al modificar, rellena lo que se elige al tomarla con la dote de la API (tanda 8h)', () => {
+        (component as any).hidratarDesdeDote({
+            Id: 3439, Nombre: 'Conjuro de familiar', Tipos: [], Manual: { Id: 1, Pagina: 1 },
+            Extras_soportados: { Extra_conjuro: 1, Extra_sortilega: 0 },
+            Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [] },
+            Conjuro_elegido: { Tipo: 'arcano', Nivel_maximo: 8, Conjuros: [] },
+            Resistencia_energia: 0, Prerrequisitos: {},
+        });
+        expect(component.extraTipoSeleccionado).toBe('extra_conjuro');
+        expect([component.form.controls.extra_conjuro_tipo.value, component.form.controls.extra_conjuro_nivel_maximo.value]).toEqual(['arcano', 8]);
+        (component as any).hidratarDesdeDote({
+            Id: 3092, Nombre: 'Resistencia a la energía', Tipos: [], Manual: { Id: 1, Pagina: 1 },
+            Extras_soportados: { Extra_energia: 1 },
+            Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [], Energias: [{ Id: 6, Nombre: 'Fuego' }] },
+            Resistencia_energia: 10, Prerrequisitos: {},
+        });
+        expect(component.extraTipoSeleccionado).toBe('extra_energia');
+        expect(component.form.controls.resistencia_energia.value).toBe(10);
+        expect(component.extrasSeleccionados.energias).toEqual([6]);
     });
 
     it('filtra escudos y armaduras segun los subtipos activos', async () => {

@@ -10,6 +10,7 @@ import { doteAdmiteExtra, opcionesDeExtraDeDote } from './utils/dote-extras-sopo
 import { normalizeDoteApi } from './utils/dote-mapper';
 import { extraConTipoArma } from './utils/extras-dotes';
 import { vecesQueTieneLaDote } from './utils/prerrequisitos-evaluacion';
+import { totalesDeResistencias } from './utils/resistencias-energia';
 
 // Tanda 8g de las reglas épicas: la aptitud perdida (dictamen A), la lista cerrada de dotes (dictamen B), las armas
 // equivalentes y los bonos por categoría de Entrenamiento de especialista.
@@ -71,11 +72,13 @@ describe('Reglas épicas, tanda 8g: la lista cerrada de dotes de una aptitud (di
         expect(candidatos.find((c) => c.dote.Id === 10)!.evaluacion.razones.join(' ')).not.toContain('su lista');
     });
 
-    it('la que suma por extra deja elegir otra vez uno que ya tiene (Entrenamiento de especialista)', () => {
+    it('el extra repetible se puede elegir otra vez aunque ya lo tenga (Entrenamiento de especialista; E10 de la 8h)', () => {
         const extras = [{ Id_extra: 1, Extra: 'Ocultación', Orden: 1 }, { Id_extra: 2, Extra: 'Espionaje', Orden: 2 }] as any;
         expect(extrasElegiblesEspecial({ Extras: extras }, [1]).map((e) => e.id)).toEqual([2]);
-        const habilidades = [{ Id_extra: 1, Extra: 'Ocultación', Id_habilidad: 7, Habilidad: 'Esconderse', Bonificador: 3 }];
-        expect(extrasElegiblesEspecial({ Extras: extras, Habilidades_por_extra: habilidades }, [1]).map((e) => e.id)).toEqual([1, 2]);
+        const repetibles = extras.map((e: any) => ({ ...e, Repetible: true }));
+        expect(extrasElegiblesEspecial({ Extras: repetibles }, [1]).map((e) => e.id)).toEqual([1, 2]);
+        // La aptitud que repite el mismo extra no basta (Gran arcano): lo dice cada extra.
+        expect(extrasElegiblesEspecial({ Extras: extras, Repite_mismo_extra: true } as any, [1]).map((e) => e.id)).toEqual([2]);
     });
 
     it('los bonos de la categoría elegida, por cada vez que la eligió', () => {
@@ -216,7 +219,8 @@ describe('Reglas épicas, tanda 8g: las elecciones de las dotes', () => {
         const service = new NuevoPersonajeService();
         service.setCatalogoDotes([conBanderas({ Extra_energia: 1 }, { Energias: [{ Id: 3, Nombre: 'Fuego' }] })]);
         service.PersonajeCreacion.DotesContextuales = [{ Dote: { Id: 40, Nombre: 'Dote con elección' }, Contexto: { Entidad: 'personaje', Id_extra: 3, Extra: 'Fuego', Origen: 'Nivel 1' } }] as any;
-        expect((service as any).resistenciasEnergiaDeDotes()).toEqual([{ Modificador: 'Fuego 10', Origen: 'Dote con elección (Fuego)' }]);
+        // Desde la tanda 8h, lo que suma cada vez (la ficha da el total en `ResistenciasEnergia`).
+        expect((service as any).resistenciasEnergiaDeDotes()).toEqual([{ nombre: 'Dote con elección', idExtra: 3, extra: 'Fuego', valor: 10 }]);
     });
 
     it('la misma energía elegida otra vez se apila en una sola entrada (C1 de la revisión)', () => {
@@ -224,10 +228,8 @@ describe('Reglas épicas, tanda 8g: las elecciones de las dotes', () => {
         service.setCatalogoDotes([conBanderas({ Extra_energia: 1 }, { Energias: [{ Id: 3, Nombre: 'Fuego' }, { Id: 4, Nombre: 'Frío' }] })]);
         const con = (idExtra: number, extra: string, origen: string) => ({ Dote: { Id: 40, Nombre: 'Dote con elección' }, Contexto: { Entidad: 'personaje', Id_extra: idExtra, Extra: extra, Origen: origen } });
         service.PersonajeCreacion.DotesContextuales = [con(3, 'Fuego', 'Nivel 21'), con(4, 'Frío', 'Nivel 24'), con(3, 'Fuego', 'Nivel 27')] as any;
-        expect((service as any).resistenciasEnergiaDeDotes()).toEqual([
-            { Modificador: 'Fuego 20', Origen: 'Dote con elección (Fuego)' },
-            { Modificador: 'Frío 10', Origen: 'Dote con elección (Frío)' },
-        ]);
+        expect(totalesDeResistencias(null, [], 1, (service as any).resistenciasEnergiaDeDotes()).map((r) => [r.energia, r.total]))
+            .toEqual([['Fuego', 20], ['Frío', 10]]);
     });
 
     it('el dominio, de los que pide la dote (C4 de la revisión): Guerra y Bien, solo Bien', () => {

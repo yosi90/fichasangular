@@ -225,6 +225,11 @@
                         [excluir]="idsPropiedades" (elegir)="anadirPropiedad($event)">
                     </app-catalogo-buscador>
                 </section>
+
+                <app-lista-de-catalogo titulo="Cuenta como" vacio="Ninguna arma." textoAnadir="Añadir arma"
+                    [filas]="filasEquivalentes" [opciones]="armasEquivalentesOpciones" [deshabilitado]="edicion.cargando"
+                    [error]="errores.mensajeDe('equivalentes')" (anadir)="anadirEquivalente($event)" (quitar)="quitarEquivalente($event)">
+                </app-lista-de-catalogo>
             </ng-container>
 
             <!-- Armadura o escudo: la defensa -->

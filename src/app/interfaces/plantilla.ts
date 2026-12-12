@@ -1,3 +1,4 @@
+import { ResistenciaEnergiaDato } from './resistencia-energia';
 import { PrerrequisitoItem } from "./prerrequisito";
 import { ArmaNaturalCreate, ArmaNaturalPlantilla } from "./arma-natural";
 import { Alineamiento } from "./alineamiento";
@@ -173,6 +174,8 @@ export interface Plantilla {
     Reduccion_dano: string;
     Resistencia_conjuros: string;
     Resistencia_elemental: string;
+    /** Sus resistencias a la energía como dato, con los DG desde los que vale cada cifra (caché `plantillas` 31, tanda 8h). */
+    Resistencias_energia?: ResistenciaEnergiaDato[];
     Fortaleza: number;
     Reflejos: number;
     Voluntad: number;

@@ -106,6 +106,8 @@ export interface EspecialExtraRef {
     /** «cualquiera» (el extra 13) o «elegir» (el 110). */
     Extra_comodin?: Comodin | null;
     Orden: number;
+    /** Se puede elegir otra vez aunque ya lo tenga (caché `especiales` 18; tanda 8h, E10): las categorías de Entrenamiento de especialista. */
+    Repetible?: boolean;
 }
 
 export interface EspecialHabilidadRef {
@@ -173,6 +175,8 @@ export interface EspecialClaseMutationCore {
 export interface EspecialClaseMutationExtra {
     id_extra: number;
     orden: number;
+    /** Tanda 8h (E10): se puede elegir otra vez. Sin la clave, la edición conserva lo que tenía. */
+    repetible?: boolean;
 }
 
 export interface EspecialClaseMutationHabilidad {
@@ -193,6 +197,13 @@ export interface EspecialClaseMutationRequest {
     /** Las aptitudes de otra clase a las que suma sus niveles (API 1.32.0); sin el campo, la edición conserva las que
      * tenía. */
     niveles_como_clase?: EspecialNivelesComoClaseMutation[];
+    /**
+     * La lista cerrada de la dote que da (`otorga_dote`; tanda 8g, en el formulario desde la 8h): `id_extra` 0, cualquiera de
+     * sus extras. Sin el campo, la edición conserva la que tenía.
+     */
+    dotes_lista?: { id_dote: number; id_extra: number; }[];
+    /** Lo que suma a sus habilidades cada extra elegido (tanda 8g; bonificador de 1 a 20). Sin el campo, se conserva. */
+    habilidades_por_extra?: { id_extra: number; id_habilidad: number; bonificador: number; }[];
     /** Opcional: si viene, reemplaza los dos tipos (el que no viene, vacío); sin él, la edición conserva los que tenía. */
     prerrequisitos?: {
         actitud_requerido: EspecialPrerrequisitoActitudMutation[];

@@ -80,6 +80,21 @@
                         <span class="otorga-ayuda">{{marca.ayuda}}</span>
                     </div>
                 </div>
+
+                <app-lista-de-catalogo *ngIf="form.controls.otorga_dote.value === true" titulo="Dotes de su lista"
+                    vacio="Sin lista: una del tipo del extra del nivel." textoAnadir="Añadir dote" [repetibles]="true"
+                    [filas]="dotesLista" [opciones]="dotesOpciones" [deshabilitado]="cargandoEdicion"
+                    (anadir)="anadirDoteALista($event)" (quitar)="quitarDoteDeLista($event)">
+                    <ng-template let-fila>
+                        <mat-form-field appearance="fill" class="campo-extra-dote">
+                            <mat-label>Extra</mat-label>
+                            <mat-select [(ngModel)]="filaDoteDeLista(fila).id_extra" [ngModelOptions]="{standalone: true}">
+                                <mat-option [value]="0">Cualquiera</mat-option>
+                                <mat-option *ngFor="let extra of extrasDeLaDoteDeLista(fila)" [value]="extra.Id">{{extra.Nombre}}</mat-option>
+                            </mat-select>
+                        </mat-form-field>
+                    </ng-template>
+                </app-lista-de-catalogo>
             </div>
 
             <div class="insercion-paso" [hidden]="pasoActual !== 1">
@@ -248,7 +263,43 @@
                             <mat-label>Orden</mat-label>
                             <input matInput type="number" min="1" [(ngModel)]="row.orden" [ngModelOptions]="{standalone: true}">
                         </mat-form-field>
+                        <mat-chip-listbox class="boolean-chips" aria-label="Si se repite el extra">
+                            <mat-chip-option [selected]="row.repetible" (click)="row.repetible = !row.repetible"
+                                matTooltip="Se puede elegir otra vez aunque ya lo tenga">Se repite</mat-chip-option>
+                        </mat-chip-listbox>
                         <button mat-icon-button type="button" class="row-action-btn" aria-label="Borrar extra" matTooltip="Borrar extra" (click)="quitarExtra(i)">
+                            <mat-icon>delete</mat-icon>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <div class="subpanel-head">
+                        <span class="panel-title">
+                            <mat-icon>trending_up</mat-icon>
+                            Habilidades según el extra
+                        </span>
+                        <button mat-stroked-button type="button" (click)="agregarHabilidadPorExtra()" [disabled]="extrasDeLaAptitud.length < 1">
+                            <mat-icon>add</mat-icon>
+                            Añadir fila
+                        </button>
+                    </div>
+                    <p class="otorga-ayuda" *ngIf="habilidadesPorExtra.length < 1">Ninguna.</p>
+                    <div class="repeat-row habilidad-extra-row" *ngFor="let fila of habilidadesPorExtra; let i = index">
+                        <mat-form-field appearance="fill">
+                            <mat-label>Con el extra</mat-label>
+                            <mat-select [(ngModel)]="fila.id_extra" [ngModelOptions]="{standalone: true}">
+                                <mat-option *ngFor="let extra of extrasDeLaAptitud" [value]="extra.Id">{{extra.Nombre}}</mat-option>
+                            </mat-select>
+                        </mat-form-field>
+                        <app-catalogo-buscador etiqueta="Habilidad" [opciones]="habilidadesOpciones" [valor]="fila.id_habilidad || null"
+                            (elegir)="fila.id_habilidad = $event">
+                        </app-catalogo-buscador>
+                        <mat-form-field appearance="fill">
+                            <mat-label>Suma</mat-label>
+                            <input matInput type="number" min="1" max="20" [(ngModel)]="fila.bonificador" [ngModelOptions]="{standalone: true}">
+                        </mat-form-field>
+                        <button mat-icon-button type="button" class="row-action-btn" aria-label="Borrar fila" matTooltip="Borrar fila" (click)="quitarHabilidadPorExtra(i)">
                             <mat-icon>delete</mat-icon>
                         </button>
                     </div>

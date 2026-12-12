@@ -29,6 +29,11 @@ describe('equipo-formulario', () => {
         expect(cuerpoDeArma({ ...doble, doble: false }, []).arma.critico_multiplicador_2).toBeNull();
     });
 
+    it('las equivalentes del arma (tanda 8h): sin repetir ni ids vacíos, y vacías si no tiene', () => {
+        expect(cuerpoDeArma(valoresVacios(), []).equivalentes).toEqual([]);
+        expect(cuerpoDeArma(valoresVacios(), [], [20, 20, 0, 31]).equivalentes).toEqual([20, 31]);
+    });
+
     it('las propiedades: sin las filas vacías y avisa de una repetida', () => {
         const filas = [{ uid: 'a', id_propiedad: 2, valor: 2 }, { uid: 'b', id_propiedad: null, valor: null }];
         expect(cuerpoDeArma(valoresVacios(), filas).propiedades).toEqual([{ id_propiedad: 2, valor: 2 }]);

@@ -1,5 +1,6 @@
 import { Dote, DoteExtraItem } from 'src/app/interfaces/dote';
 import { familiaDeExtraDeCriatura } from './dote-extras-de-criatura';
+import { FAMILIAS_DE_EXTRA, tieneLaFamilia } from './familias-de-extra';
 import { toBoolean, toInt } from './normalizacion';
 
 /*
@@ -27,14 +28,9 @@ export function doteSoportaEscudos(dote: DoteConExtras): boolean {
  */
 export function doteAdmiteExtra(dote: DoteConExtras, { incarnum = true }: { incarnum?: boolean; } = {}): boolean {
     const soportados = dote?.Extras_soportados;
-    return toBoolean(soportados?.Extra_arma)
-        || doteSoportaArmaduras(dote)
+    return doteSoportaArmaduras(dote)
         || doteSoportaEscudos(dote)
-        || toBoolean(soportados?.Extra_escuela)
-        || toBoolean(soportados?.Extra_habilidad)
-        || (incarnum && (toBoolean(soportados?.Extra_chakra) || toBoolean(soportados?.Extra_fusion)))
-        || toBoolean(soportados?.Extra_material)
-        || toBoolean(soportados?.Extra_energia)
+        || FAMILIAS_DE_EXTRA.some((familia) => !familia.deCriatura && (incarnum || !familia.incarnum) && tieneLaFamilia(soportados, familia))
         || familiaDeExtraDeCriatura(dote as Dote) !== null;
 }
 

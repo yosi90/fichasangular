@@ -1,3 +1,4 @@
+import { normalizarResistenciasEnergia } from './resistencias-energia';
 import { datoDePreferencia } from 'src/app/services/utils/alineamiento-contrato';
 import {
     Plantilla,
@@ -157,6 +158,7 @@ function construirPlantilla(raw: any, partes: Pick<Plantilla, 'Dotes' | 'Subtipo
         Reduccion_dano: toText(raw?.Reduccion_dano),
         Resistencia_conjuros: toText(raw?.Resistencia_conjuros),
         Resistencia_elemental: toText(raw?.Resistencia_elemental),
+        Resistencias_energia: normalizarResistenciasEnergia(raw?.Resistencias_energia),
         Fortaleza: toNumber(raw?.Fortaleza),
         Reflejos: toNumber(raw?.Reflejos),
         Voluntad: toNumber(raw?.Voluntad),

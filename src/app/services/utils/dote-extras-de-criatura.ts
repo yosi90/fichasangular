@@ -19,6 +19,11 @@ import { extraComparable, idNombres, normalizarTexto, primerEntero, sinRepetidos
  *
  * Desde la tanda 8g, las que se eligen con uno de los conjuros que lanza (`Extra_conjuro`: Conjuro espontáneo, Magia
  * persistente…) o con uno de sus dominios (`Extra_dominio`: Acceso espontáneo a un dominio), como la clase lanzadora.
+ *
+ * Desde la tanda 8h (E3 de la revisión de la 8g), el conjuro elegido cumple las restricciones de la dote
+ * (`Conjuro_elegido`: su lista, su tipo y su nivel más alto en la lista de una clase de ese tipo; *Conjuro de familiar*,
+ * arcano de nivel 8 o menos; *Emanación permanente*, su lista), y la que admite también una aptitud sortílega
+ * (`Extra_conjuro` con `Extra_sortilega`: *Conjuro clandestino* y *Magia persistente*) ofrece las dos.
  */
 
 /** Una clase con la que lanza conjuros, por sus niveles o por el lanzamiento de su raza (reglas épicas, tanda 4). */
@@ -54,8 +59,19 @@ export interface CriaturaParaExtras {
     clasesLanzadoras?: readonly ClaseLanzadoraParaExtras[];
     /** Los conjuros que lanza (los que conoce o tiene en su lista; una mascota, ninguno; tanda 8g). */
     conjuros?: readonly Id_nombre[];
+    /**
+     * Por conjuro, sus niveles en las listas de clase y de dominio, con el tipo de cada una (`arcano`/`divino`): lo que mira
+     * el `Conjuro_elegido` de la dote (tanda 8h). Sin él, un conjuro no cumple una restricción de tipo o de nivel.
+     */
+    nivelesDeConjuros?: ReadonlyMap<number, readonly NivelDeConjuro[]>;
     /** Sus dominios (tanda 8g). */
     dominios?: readonly Id_nombre[];
+}
+
+/** Un nivel de un conjuro en una lista: el de una clase (arcana o divina) o el de un dominio (divino). */
+export interface NivelDeConjuro {
+    tipo: 'arcano' | 'divino';
+    nivel: number;
 }
 
 type Familia = 'arma_natural' | 'ataque_especial' | 'sortilega' | 'clase_lanzadora' | 'conjuro' | 'dominio';
@@ -71,6 +87,9 @@ export function familiaDeExtraDeCriatura(dote: Dote | null | undefined): Familia
         return toBoolean(soportados?.Extra_arma) ? null : 'arma_natural';
     if (toBoolean(soportados?.Extra_ataque_especial))
         return 'ataque_especial';
+    // Un conjuro o una aptitud sortílega (la pareja de la tanda 8h): se ofrecen las dos en la familia del conjuro.
+    if (toBoolean(soportados?.Extra_conjuro) && toBoolean(soportados?.Extra_sortilega))
+        return 'conjuro';
     if (toBoolean(soportados?.Extra_sortilega))
         return 'sortilega';
     if (toBoolean(soportados?.Extra_clase_lanzadora))
@@ -209,8 +228,16 @@ export function extrasDeCriaturaDeLaDote(dote: Dote | null | undefined, criatura
         }
         case 'clase_lanzadora':
             return extrasDeClaseLanzadora(dote, criatura.clasesLanzadoras ?? []);
-        case 'conjuro':
-            return extrasConNombre(criatura.conjuros ?? []).sort((a, b) => compararTexto(a.Nombre, b.Nombre));
+        case 'conjuro': {
+            const conjuros = extrasConNombre(criatura.conjuros ?? [])
+                .filter((c) => cumpleElConjuroElegido(dote, toInt(c.Id), criatura.nivelesDeConjuros?.get(toInt(c.Id)) ?? null));
+            const sortilegas = toBoolean(dote?.Extras_soportados?.Extra_sortilega)
+                ? extrasConNombre(criatura.sortilegas.map((s) => s?.Conjuro))
+                    .filter((c) => cumpleElConjuroElegido(dote, toInt(c.Id), null))
+                : [];
+            return sinRepetidos([...conjuros, ...sortilegas], (extra) => `${extra.Id}`)
+                .sort((a, b) => compararTexto(a.Nombre, b.Nombre));
+        }
         case 'dominio': {
             // Si la dote pide dominios, se elige uno de ellos (Lanzamiento mejorado basado en el alineamiento: Bien, Caos,
             // Ley o Mal; C4 de la revisión de la 8g).
@@ -222,6 +249,52 @@ export function extrasDeCriaturaDeLaDote(dote: Dote | null | undefined, criatura
         default:
             return [];
     }
+}
+
+/**
+ * Si el conjuro cumple el `Conjuro_elegido` de la dote (tanda 8h, E3; lo mismo que comprueba la API al guardar): está en su
+ * lista (si la tiene) y, con tipo o nivel máximo, en la lista de una clase de ese tipo (o de un dominio, si es divino) a un
+ * nivel que no lo pasa. `niveles`, los del conjuro (`null`, sin saberlos: no cumple un tipo ni un nivel).
+ */
+export function cumpleElConjuroElegido(dote: Dote | null | undefined, idConjuro: number, niveles: readonly NivelDeConjuro[] | null): boolean {
+    const elegido = dote?.Conjuro_elegido;
+    if (!elegido)
+        return true;
+    if (elegido.Conjuros.length > 0 && !elegido.Conjuros.some((c) => c.Id === idConjuro))
+        return false;
+    if (elegido.Tipo === null && elegido.Nivel_maximo === null)
+        return true;
+    return (niveles ?? []).some((n) => (elegido.Tipo === null || n.tipo === elegido.Tipo)
+        && (elegido.Nivel_maximo === null || n.nivel <= elegido.Nivel_maximo));
+}
+
+/**
+ * Por conjuro que lanza, sus niveles en las listas de sus clases lanzadoras (arcanas o divinas, `ClaseLanzadoraParaExtras`)
+ * y de sus dominios (divinos): el `nivelesDeConjuros` de la criatura (tanda 8h). Una lista de otra clase no cuenta.
+ */
+export function nivelesDeLosConjuros(
+    conjuros: readonly { Id?: number; Nivel_clase?: readonly { Id_clase?: number; Nivel?: number; }[] | null;
+        Nivel_dominio?: readonly { Id_dominio?: number; Nivel?: number; }[] | null; }[],
+    clases: readonly Pick<ClaseLanzadoraParaExtras, 'Id' | 'arcana' | 'divina'>[],
+    dominios: readonly Id_nombre[],
+): Map<number, NivelDeConjuro[]> {
+    const tipoDeClase = new Map<number, NivelDeConjuro['tipo'][]>(clases.map((clase) => [toInt(clase.Id),
+        [...(clase.arcana ? ['arcano' as const] : []), ...(clase.divina ? ['divino' as const] : [])]]));
+    const idsDominio = new Set(dominios.map((dominio) => toInt(dominio.Id)));
+    const resultado = new Map<number, NivelDeConjuro[]>();
+    for (const conjuro of conjuros ?? []) {
+        const id = toInt(conjuro?.Id);
+        if (id <= 0)
+            continue;
+        const niveles: NivelDeConjuro[] = [
+            ...(conjuro.Nivel_clase ?? []).flatMap((n) => (tipoDeClase.get(toInt(n?.Id_clase)) ?? [])
+                .map((tipo) => ({ tipo, nivel: toInt(n?.Nivel) }))),
+            ...(conjuro.Nivel_dominio ?? []).filter((n) => idsDominio.has(toInt(n?.Id_dominio)))
+                .map((n) => ({ tipo: 'divino' as const, nivel: toInt(n?.Nivel) })),
+        ];
+        resultado.set(id, [...(resultado.get(id) ?? []), ...niveles]);
+    }
+    return resultado;
 }
 
 /** Los dominios de los prerrequisitos de la dote (`Prerrequisitos.dominio`, `dote_prerrequisito_dominio`). */
@@ -248,8 +321,14 @@ export function motivoSinExtrasDeCriatura(dote: Dote | null | undefined): string
             const tipo = tipoDeLanzadorQuePide(dote);
             return `No lanza conjuros del nivel más alto de ninguna clase${tipo === 'arcano' ? ' de conjuros arcanos' : tipo === 'divino' ? ' de conjuros divinos' : ''}.`;
         }
-        case 'conjuro':
+        case 'conjuro': {
+            const elegido = dote?.Conjuro_elegido;
+            if (elegido && elegido.Conjuros.length > 0)
+                return 'No conoce ninguno de los conjuros de su lista.';
+            if (elegido && (elegido.Tipo !== null || elegido.Nivel_maximo !== null))
+                return `No conoce ningún conjuro${elegido.Tipo ? ` ${elegido.Tipo}` : ''}${elegido.Nivel_maximo !== null ? ` de nivel ${elegido.Nivel_maximo} o menos` : ''}.`;
             return 'No lanza ningún conjuro al que aplicarla.';
+        }
         case 'dominio':
             return dominiosQuePide(dote).length > 0
                 ? 'No tiene ninguno de los dominios que pide.'

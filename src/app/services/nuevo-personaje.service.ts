@@ -1,3 +1,4 @@
+import { ResistenciaDeDote, tieneResistenciasComoDato, totalesDeResistencias } from './utils/resistencias-energia';
 import type { NombresDeLaMascota } from './utils/mascota-al-dia';
 import type { LoQueLeFaltaAlCompanero } from './utils/completar-companero';
 import { Injectable } from '@angular/core';
@@ -59,7 +60,7 @@ import {
 import { habilidadesPorVelocidad } from './utils/habilidades-velocidad';
 import { ArmaNatural } from 'src/app/interfaces/arma-natural';
 import { contarArmasNaturales, tiposDeArmasNaturales } from './utils/armas-naturales';
-import { armasNaturalesDeLaDoteDeArma, claveDeExtra, ClaseLanzadoraParaExtras, CriaturaParaExtras, extrasDeClaseLanzadora, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura, nivelEspacioConjuroDe } from './utils/dote-extras-de-criatura';
+import { armasNaturalesDeLaDoteDeArma, claveDeExtra, ClaseLanzadoraParaExtras, CriaturaParaExtras, extrasDeClaseLanzadora, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura, nivelEspacioConjuroDe, nivelesDeLosConjuros } from './utils/dote-extras-de-criatura';
 import { esPlantillaLicantropa, PlantillaEvaluacionContexto, rasgosTipoSinQuitados, resolverAlineamientoPlantillas, simularEstadoPlantillas } from './utils/plantilla-elegibilidad';
 import { extraerEjesAlineamientoDesdeContrato } from './utils/alineamiento-contrato';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, buildIdentidadPrerrequisitos, clavesDeEntidades, coincideClaveEntidad, existeCoincidenciaClaveEntidad } from './utils/identidad-prerrequisitos';
@@ -194,7 +195,7 @@ import { tocaIntercambioConjuros } from './utils/subida-nivel';
 import { conjuroSinSuDote, DotesPorDescriptor, dotesRequeridasPorDescriptor } from './utils/conjuros-dote-requerida';
 import { ConjuroCatalogItem } from '../interfaces/conjuro-catalogos';
 import { armaduraNaturalDeClase, daDgEnNivel, dgsDeClase, hitosDotesProgresion } from './utils/clase-niveles';
-import { claveDoteDeLaFicha, sacarPrimero } from './utils/correccion-ficha';
+import { claveDoteDeLaFicha, DoteDeLaFicha, DoteSinSusPrerrequisitos, sacarPrimero } from './utils/correccion-ficha';
 import { doteContextualPorId } from './utils/perder-nivel';
 import { claseDeLaRaza, claseObligada, ContextoClasesDeMonstruo, motivoClaseDeMonstruo } from './utils/clases-de-monstruo';
 import { capacidadCarga, FilaCapacidadCarga } from './utils/capacidad-carga';
@@ -416,9 +417,9 @@ export function tipoDeDoteDeLaAptitud(fila: { Extra?: string | null; Extra_comod
  * comparten el alta y la subida, la corrección, el intercambio y el reciclaje.
  */
 export function doteQueDaLaAptitud(fila: { Extra?: string | null; Extra_comodin?: unknown; Especial?: unknown; } | null | undefined):
-    { tipo: string | null; lista: EspecialDoteDeLista[] | null; } {
-    const lista = listaDeDotesDeLaAptitud(fila?.Especial);
-    return { tipo: lista ? null : tipoDeDoteDeLaAptitud(fila), lista };
+    { tipo: string | null; listaDotes: EspecialDoteDeLista[] | null; } {
+    const listaDotes = listaDeDotesDeLaAptitud(fila?.Especial);
+    return { tipo: listaDotes ? null : tipoDeDoteDeLaAptitud(fila), listaDotes };
 }
 
 /** Si la aptitud del personaje la perdió por una ex clase (`Perdida_por` de su ficha; sin recuperarla). */
@@ -1207,7 +1208,7 @@ export interface FilaDeTablaDeClase {
     otorgaDote: boolean;
     tipoDeDote: string | null;
     /** Con `otorgaDote`, su lista cerrada de dotes (`listaDeDotesDeLaAptitud`), solo si la tiene. */
-    listaDeDotes?: EspecialDoteDeLista[];
+    listaDotes?: EspecialDoteDeLista[];
     /** Una aptitud que deja elegir un enemigo predilecto (`Otorga_enemigo_predilecto`). */
     otorgaEnemigoPredilecto: boolean;
     idInterno: number;
@@ -1622,6 +1623,11 @@ export class NuevoPersonajeService {
      * fallan solo por ellas.
      */
     private contarLasAptitudesPerdidas = false;
+    /**
+     * Las dotes de la ficha (`claveDoteDeLaFicha`) que no cuentan como prerrequisito mientras se busca la cadena de las que
+     * caen con ellas (`dotesQueCaenConEllas`; tanda 8h, E9). `null` fuera de esa búsqueda.
+     */
+    private dotesQueNoCuentan: Set<string> | null = null;
     /** Si lo que dará la mascota por elegir cuenta ya para las dotes (`contarConLasMascotasPorElegir`). */
     private contandoConLasMascotasPorElegir = false;
     private secuenciaDotePendiente = 1;
@@ -4220,8 +4226,8 @@ export class NuevoPersonajeService {
             if (!toBoolean(especial?.['Otorga_dote']))
                 return;
 
-            const { tipo, lista } = doteQueDaLaAptitud(especialNivel);
-            const pendiente = this.crearDotePendiente('adicional', origenNormalizado, tipo, null, lista);
+            const { tipo, listaDotes } = doteQueDaLaAptitud(especialNivel);
+            const pendiente = this.crearDotePendiente('adicional', origenNormalizado, tipo, null, listaDotes);
             if (especialNivel?.Extra_arma_deidad === true)
                 pendiente.conArmaDeidad = true;
             creadas.push(pendiente);
@@ -5210,14 +5216,18 @@ export class NuevoPersonajeService {
                 sortilegas: companero.Sortilegas ?? [],
             };
         const plantillas = this.estadoFlujo.plantillas.seleccionadas ?? [];
+        const clasesLanzadoras = this.clasesLanzadorasDelPersonaje();
+        const dominios = idNombres(this.personajeCreacion.Dominios);
         return {
             armasNaturales: tiposDeArmasNaturales(this.razaSeleccionada, plantillas, this.armasNaturalesDeAptitudes()),
             ataquesEspeciales: this.ataquesEspecialesDelPersonaje(),
             sortilegas: this.personajeCreacion.Sortilegas ?? [],
-            clasesLanzadoras: this.clasesLanzadorasDelPersonaje(),
+            clasesLanzadoras,
             // Tanda 8g: los conjuros que lanza y sus dominios (Conjuro espontáneo, Acceso espontáneo a un dominio).
             conjuros: idNombres(this.personajeCreacion.Conjuros),
-            dominios: idNombres(this.personajeCreacion.Dominios),
+            dominios,
+            // Tanda 8h: sus niveles en las listas de sus clases y dominios, para el `Conjuro_elegido` de la dote.
+            nivelesDeConjuros: nivelesDeLosConjuros(this.personajeCreacion.Conjuros ?? [], clasesLanzadoras, dominios),
         };
     }
 
@@ -5447,8 +5457,12 @@ export class NuevoPersonajeService {
         const nivelesClase = this.nivelesDeClaseParaPrerrequisitos();
 
         // Una dote suspendida (la elevada tras una caída, `Contexto.Suspendida`) no se puede usar: no cuenta como prerrequisito.
+        // Tampoco la que no cumple los suyos mientras se busca su cadena (`dotesQueNoCuentan`; tanda 8h, E9).
+        const noCuentan = this.dotesQueNoCuentan;
         const dotes = (this.personajeCreacion.DotesContextuales ?? [])
             .filter((item) => !esDoteSuspendida(item))
+            .filter((item) => !noCuentan || !noCuentan.has(claveDoteDeLaFicha({ idDote: toInt(item?.Dote?.Id),
+                idExtra: toInt(item?.Contexto?.Id_extra), origen: `${(item?.Contexto as any)?.Origen ?? ''}` })))
             .map((item) => ({
                 id: toNumber(item?.Dote?.Id) > 0 ? toNumber(item?.Dote?.Id) : null,
                 nombre: `${item?.Dote?.Nombre ?? ''}`.trim(),
@@ -8522,13 +8536,13 @@ export class NuevoPersonajeService {
                 Origen: `${raza?.Nombre ?? 'Raza'}`.trim(),
             });
         }
-        if (this.esTextoReglaValido(`${raza?.Resistencia_energia ?? ''}`)) {
+        // Con sus resistencias como dato (tanda 8h), las cuenta `ResistenciasEnergia`; el texto solo si no las tiene.
+        if (!tieneResistenciasComoDato(raza) && this.esTextoReglaValido(`${raza?.Resistencia_energia ?? ''}`)) {
             this.personajeCreacion.Res.push({
                 Modificador: `${raza?.Resistencia_energia ?? ''}`.trim(),
                 Origen: `${raza?.Nombre ?? 'Raza'}`.trim(),
             });
         }
-        this.personajeCreacion.Res.push(...this.resistenciasEnergiaDeDotes());
         this.aplicarHabilidadesOtorgadasPorRaza(raza, bonosHabilidades);
         this.aplicarSalvacionesRaza(raza);
 
@@ -8628,7 +8642,7 @@ export class NuevoPersonajeService {
                     Origen: origen,
                 });
             }
-            if (this.esTextoReglaValido(`${plantilla?.Resistencia_elemental ?? ''}`)) {
+            if (!tieneResistenciasComoDato(plantilla) && this.esTextoReglaValido(`${plantilla?.Resistencia_elemental ?? ''}`)) {
                 this.personajeCreacion.Res.push({
                     Modificador: `${plantilla?.Resistencia_elemental ?? ''}`.trim(),
                     Origen: origen,
@@ -8666,6 +8680,15 @@ export class NuevoPersonajeService {
 
         // La resistencia a conjuros de más de sus dotes, sobre la más alta que ya tiene (tanda 8a de las reglas épicas).
         this.personajeCreacion.Rcs = resistenciaConjurosConDotes(this.personajeCreacion.Rcs, this.bonificadoresDeSusDotes().resistenciaConjuros);
+        // El total de cada resistencia a la energía, como la ficha de la API (tanda 8h, E2): la más alta de la raza y las
+        // plantillas, a sus DG, más lo que suman sus dotes.
+        this.personajeCreacion.ResistenciasEnergia = totalesDeResistencias(
+            tieneResistenciasComoDato(raza) ? { nombre: `${raza?.Nombre ?? 'Raza'}`.trim(), filas: raza!.Resistencias_energia! } : null,
+            seleccionadas.filter((plantilla) => tieneResistenciasComoDato(plantilla))
+                .map((plantilla) => ({ nombre: `${plantilla?.Nombre ?? ''}`.trim(), filas: plantilla.Resistencias_energia! })),
+            dgsTotales(this.getPartesNivelPersonaje()),
+            this.resistenciasEnergiaDeDotes(),
+        );
 
         this.personajeCreacion.Ataque_base = textoAtaqueBase(ataqueBase);
         // Con un subtipo que la quita (el incorporal, MM pág. 312), la armadura natural de su raza, sus plantillas y sus
@@ -12446,21 +12469,24 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Las resistencias a la energía de sus dotes (`Resistencia_energia` contra la energía elegida como extra: Resistencia a
-     * la energía, «Fuego 10»; tanda 8g), de las que suman (`dotesQueSuman`). La misma dote con la misma energía se apila
-     * (SRD 3.5 épico, «Energy Resistance»; C1 de la revisión de la 8g): una sola entrada con la suma, «Fuego 20».
+     * Lo que suman a las resistencias a la energía sus dotes (`Resistencia_energia` contra la energía elegida como extra:
+     * Resistencia a la energía, 10; tanda 8g), de las que suman (ni suspendidas ni sin sus prerrequisitos), una por cada vez
+     * que las tiene: la misma energía se apila (SRD 3.5 épico, «Energy Resistance»). Ya no se guardan en `Res`: la ficha
+     * de la API da el total (`resistenciasEnergia`, tanda 8h).
      */
-    private resistenciasEnergiaDeDotes(): Array<{ Modificador: string; Origen: string; }> {
-        const porOrigen = new Map<string, { extra: string; valor: number; }>();
-        this.dotesQueSuman()
-            .filter(({ dote, extra }) => toInt(dote?.Resistencia_energia) > 0 && extra.length > 0)
-            .forEach(({ nombre, extra, dote }) => {
-                // El origen lleva la energía: la API guarda una por origen (dos energías, dos entradas).
-                const origen = `${nombre} (${extra})`;
-                const previa = porOrigen.get(origen);
-                porOrigen.set(origen, { extra, valor: (previa?.valor ?? 0) + toInt(dote.Resistencia_energia) });
-            });
-        return [...porOrigen.entries()].map(([Origen, { extra, valor }]) => ({ Modificador: `${extra} ${valor}`, Origen }));
+    private resistenciasEnergiaDeDotes(): ResistenciaDeDote[] {
+        return (this.personajeCreacion?.DotesContextuales ?? [])
+            .filter(doteQueSeUsa)
+            .map((item) => {
+                const dote = this.doteDelCatalogo(toInt(item?.Dote?.Id)) ?? item?.Dote;
+                return {
+                    nombre: `${dote?.Nombre ?? item?.Dote?.Nombre ?? ''}`.trim(),
+                    idExtra: toInt(item?.Contexto?.Id_extra),
+                    extra: `${item?.Contexto?.Extra ?? ''}`.trim(),
+                    valor: toInt(dote?.Resistencia_energia),
+                };
+            })
+            .filter((dote) => dote.valor > 0 && dote.idExtra > 0);
     }
 
     /**
@@ -14629,11 +14655,6 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Las dotes del personaje que no cumplen sus prerrequisitos (las del catálogo; una que no se puede comprobar no
-     * cuenta), cada una con lo que tenía en el nivel en que la eligió (`indiceNivelDeLaDote`, `contextoAlNivel`) o, sin
-     * ese dato, con lo de ahora. `nivel` es su nivel en ese orden (1, 2…), o `null`.
-     */
-    /**
      * Las dotes que dejan de cumplir sus prerrequisitos con lo que quita una pérdida de nivel (o la Constitución perdida a
      * 1.er nivel): se conservan sin poder usarse hasta que vuelva a cumplirlos (*Manual del jugador*, pág. 87; no es
      * homebrew). Se evalúa con el motor cambiado por lo que quita (un nivel menos de su clase, el ataque base, la
@@ -14774,7 +14795,50 @@ export class NuevoPersonajeService {
         }
     }
 
-    dotesSinSusPrerrequisitos(): Array<{ idDote: number; idExtra: number; origen: string; nombre: string; razones: string[]; nivel: number | null; }> {
+    /**
+     * Las dotes del personaje que no cumplen sus prerrequisitos (las del catálogo; una que no se puede comprobar no
+     * cuenta), cada una con lo que tenía en el nivel en que la eligió (`indiceNivelDeLaDote`, `contextoAlNivel`) o, sin
+     * ese dato, con lo de ahora. `nivel` es su nivel en ese orden (1, 2…), o `null`. Con las que caen con ellas
+     * (`dotesQueCaenConEllas`, `encadenada`): la que pide una dote que no cumple tampoco los cumple (*Manual del
+     * jugador*, pág. 87; E9 de la revisión de la 8g, tanda 8h). Una marcada que vuelve a cumplir no cuenta como sin ellos.
+     */
+    dotesSinSusPrerrequisitos(): DoteSinSusPrerrequisitos[] {
+        const directas = this.dotesQueNoCumplen();
+        return [...directas, ...this.dotesQueCaenConEllas(directas, directas)];
+    }
+
+    /**
+     * Las dotes del personaje que dejan de cumplir sus prerrequisitos porque piden una de `raices` (o de las que caen con
+     * ellas, hasta el final de la cadena): se juzgan sin que esas cuenten como prerrequisito. Sin las de `yaFallan` (por
+     * defecto, las que ya no cumplen por sí mismas) ni las propias raíces. La usa también «Corregir la ficha», con las que
+     * conservaba sin sus prerrequisitos (tanda 8h, E9).
+     */
+    dotesQueCaenConEllas(raices: readonly DoteDeLaFicha[], yaFallan: readonly DoteDeLaFicha[] = this.dotesQueNoCumplen()): DoteSinSusPrerrequisitos[] {
+        if (raices.length === 0)
+            return [];
+        const vistas = new Set([...yaFallan, ...raices].map(claveDoteDeLaFicha));
+        const previas = this.dotesQueNoCuentan;
+        const noCuentan = new Set([...(previas ?? []), ...raices.map(claveDoteDeLaFicha)]);
+        const caen: DoteSinSusPrerrequisitos[] = [];
+        this.dotesQueNoCuentan = noCuentan;
+        try {
+            for (;;) {
+                const nuevas = this.dotesQueNoCumplen().filter((d) => !vistas.has(claveDoteDeLaFicha(d)));
+                if (nuevas.length === 0)
+                    return caen;
+                nuevas.forEach((d) => {
+                    vistas.add(claveDoteDeLaFicha(d));
+                    noCuentan.add(claveDoteDeLaFicha(d));
+                    caen.push({ ...d, encadenada: true });
+                });
+            }
+        } finally {
+            this.dotesQueNoCuentan = previas;
+        }
+    }
+
+    /** Las dotes que no cumplen sus prerrequisitos por sí mismas, con lo que cuenta ahora como prerrequisito. */
+    private dotesQueNoCumplen(): DoteSinSusPrerrequisitos[] {
         return this.dotesDelPersonaje().flatMap((d) => {
             const dote = this.catalogoDotes.find((c) => toInt(c?.Id) === toInt(d?.Dote?.Id));
             if (!dote)
@@ -14808,8 +14872,8 @@ export class NuevoPersonajeService {
             this.filasDeEspecialesDeSusClases()
                 .filter(({ fila }) => toBoolean((fila?.Especial as Record<string, any>)?.['Otorga_dote']))
                 .forEach(({ clase, nivel, fila }) => {
-                    const { tipo, lista } = doteQueDaLaAptitud(fila);
-                    huecos.push(this.crearDotePendiente('adicional', origenDeNivelDeClase(clase.Nombre, nivel), tipo, null, lista));
+                    const { tipo, listaDotes } = doteQueDaLaAptitud(fila);
+                    huecos.push(this.crearDotePendiente('adicional', origenDeNivelDeClase(clase.Nombre, nivel), tipo, null, listaDotes));
                 });
             for (let n = 0; n < toNumber(this.razaSeleccionada?.Dotes_adicionales); n++)
                 huecos.push(this.crearDotePendiente('raza', raza, null));
@@ -14916,7 +14980,7 @@ export class NuevoPersonajeService {
                 elegir: fila?.Extra_comodin === 'elegir',
                 otorgaDote,
                 tipoDeDote: daDote?.tipo ?? null,
-                ...(daDote?.lista ? { listaDeDotes: daDote.lista } : {}),
+                ...(daDote?.listaDotes ? { listaDotes: daDote.listaDotes } : {}),
                 // Las que dejan elegir (las de enemigo fijo no cuentan: no cambian con el reciclaje).
                 otorgaEnemigoPredilecto: opcion.tipo === 'especial' && this.esEspecialEnemigoPredilecto(opcion.especialNivel)
                     && idEnemigoFijo(opcion.especialNivel) < 1,

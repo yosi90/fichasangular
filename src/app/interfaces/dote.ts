@@ -137,6 +137,13 @@ export interface DotePrerrequisitos {
     [key: string]: PrerrequisitoItem[];
 }
 
+/** `Conjuro_elegido` de la dote (tanda 8h, E3). */
+export interface DoteConjuroElegido {
+    Tipo: 'arcano' | 'divino' | null;
+    Nivel_maximo: number | null;
+    Conjuros: { Id: number; Nombre: string; }[];
+}
+
 export interface Dote {
     Id: number;
     Nombre: string;
@@ -165,6 +172,12 @@ export interface Dote {
      * 28, tanda 8g). 0 en casi todas.
      */
     Resistencia_energia?: number;
+    /**
+     * Lo que restringe el conjuro que se elige como extra (`Extra_conjuro`; caché `dotes` 29, tanda 8h, E3): su tipo
+     * (`arcano`/`divino`), su nivel más alto en la lista de una clase de ese tipo y la lista cerrada (vacía, cualquiera).
+     * *Conjuro de familiar*, arcano de nivel 8 o menos; *Emanación permanente*, su lista.
+     */
+    Conjuro_elegido?: DoteConjuroElegido;
     Extras_soportados: DoteExtrasSoportados;
     Extras_disponibles: DoteExtrasDisponibles;
     Extras_de_todo_el_catalogo: DoteExtrasDeTodoElCatalogo;

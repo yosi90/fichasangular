@@ -1,3 +1,4 @@
+import { normalizarResistenciasEnergiaTotales } from './utils/resistencias-energia';
 import { Injectable } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
 import { Observable, firstValueFrom, of } from 'rxjs';
@@ -1198,6 +1199,7 @@ export class PersonajeService {
             PgAdicionales: normalizarPgAdicionalesPersonaje(element?.pgAdicionales),
             GradosSumados: normalizarGradosSumados(element?.gradosSumados),
             BonificadoresDotes: normalizarBonificadoresDotes(element?.bonificadoresDotes),
+            ResistenciasEnergia: normalizarResistenciasEnergiaTotales(element?.resistenciasEnergia),
             LanzamientoRacial: normalizarLanzamientoRacial(element?.lanzamientoRacial),
             Id_region: idRegion,
             Region: idRegion > 0 ? { Id: idRegion, Nombre: '' } : null,

@@ -126,6 +126,8 @@ export interface FilaDanoAptitud {
 /** Lo que no son controles del formulario: las filas repetibles de cada tipo. */
 export interface FilasDeEquipo {
     propiedades: FilaPropiedadArma[];
+    /** Las armas que cuentan como esta y esta como ellas (`Equivalentes`; tanda 8h), por su id. */
+    equivalentes: number[];
     costes: FilaCosteMaterial[];
     danos: FilaDanoAptitud[];
     /** Los tipos de daño que la aptitud pide al arma (afilada: cortante o perforante). */
@@ -134,7 +136,7 @@ export interface FilasDeEquipo {
 }
 
 export function filasVacias(): FilasDeEquipo {
-    return { propiedades: [], costes: [], danos: [], tiposDano: [], relaciones: relacionesVacias() };
+    return { propiedades: [], equivalentes: [], costes: [], danos: [], tiposDano: [], relaciones: relacionesVacias() };
 }
 
 /** Una propiedad del arma en su fila: «Desarmar» con su bonificador (`valor`), o sin cifra. */
@@ -215,6 +217,11 @@ export function valoresDeArma(arma: ArmaDetalle): ValoresEquipo {
         incremento_distancia: toNumberOrNull(arma.Incremento_distancia),
         indice_fuerza_coste: toNumberOrNull(arma.Indice_fuerza_coste),
     };
+}
+
+/** Los ids de las armas equivalentes del arma (`Equivalentes`), sin repetir. */
+export function equivalentesDeArma(arma: ArmaDetalle): number[] {
+    return [...new Set((arma.Equivalentes ?? []).map((equivalente) => toNumber(equivalente?.Id)).filter((id) => id > 0))];
 }
 
 export function propiedadesDeArma(arma: ArmaDetalle, uid: () => string): FilaPropiedadArma[] {
@@ -400,7 +407,7 @@ export function danoNormalizado(valor: unknown): string | null {
     return toText(valor).replace(/\s+/g, '').toLowerCase() || null;
 }
 
-export function cuerpoDeArma(v: ValoresEquipo, propiedades: readonly FilaPropiedadArma[]): ArmaCuerpo {
+export function cuerpoDeArma(v: ValoresEquipo, propiedades: readonly FilaPropiedadArma[], equivalentes: readonly number[] = []): ArmaCuerpo {
     const multiplicador = toNumberOrNull(v.critico_multiplicador);
     return {
         arma: {
@@ -429,6 +436,8 @@ export function cuerpoDeArma(v: ValoresEquipo, propiedades: readonly FilaPropied
         propiedades: propiedades
             .filter((fila) => toNumber(fila.id_propiedad) > 0)
             .map((fila) => ({ id_propiedad: toNumber(fila.id_propiedad), valor: toNumberOrNull(fila.valor) })),
+        // Siempre (vacía, ninguna): sin el campo, la edición conservaría las que tenía.
+        equivalentes: [...new Set(equivalentes.map((id) => toNumber(id)).filter((id) => id > 0))],
     };
 }
 
@@ -537,7 +546,7 @@ export function problemaDeEquipo(tipo: TipoEquipoEditable, v: ValoresEquipo, fil
 /** El cuerpo de un tipo. */
 export function cuerpoDeEquipo(tipo: TipoEquipoEditable, v: ValoresEquipo, filas: FilasDeEquipo): CuerpoDeEquipo {
     switch (tipo) {
-        case 'arma': return cuerpoDeArma(v, filas.propiedades);
+        case 'arma': return cuerpoDeArma(v, filas.propiedades, filas.equivalentes);
         case 'armadura': return cuerpoDeArmadura(v);
         case 'municion': return cuerpoDeMunicion(v);
         case 'material': return cuerpoDeMaterial(v, filas.costes);

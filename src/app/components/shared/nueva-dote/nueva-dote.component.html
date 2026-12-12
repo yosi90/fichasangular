@@ -172,8 +172,51 @@
                         <div class="extra-radio-card" [class.selected]="extraTipoSeleccionado === 'extra_sortilega'">
                             <mat-radio-button value="extra_sortilega">Una de sus aptitudes sortílegas</mat-radio-button>
                         </div>
-                        <p class="extra-nota" *ngIf="extraTipoSeleccionado === 'extra_arma_natural' || extraTipoSeleccionado === 'extra_ataque_especial' || extraTipoSeleccionado === 'extra_sortilega'">
+                        <div class="extra-radio-card" [class.selected]="extraTipoSeleccionado === 'extra_conjuro'">
+                            <mat-radio-button value="extra_conjuro">Uno de sus conjuros</mat-radio-button>
+                            <div class="extra-conjuro" *ngIf="extraTipoSeleccionado === 'extra_conjuro'" (click)="$event.stopPropagation()">
+                                <mat-checkbox [checked]="conjuroAdmiteSortilega" (change)="onConjuroAdmiteSortilega($event.checked)">
+                                    También una de sus aptitudes sortílegas
+                                </mat-checkbox>
+                                <div class="extra-conjuro__campos">
+                                    <mat-form-field appearance="fill">
+                                        <mat-label>Tipo de conjuro</mat-label>
+                                        <mat-select formControlName="extra_conjuro_tipo">
+                                            <mat-option value="">Cualquiera</mat-option>
+                                            <mat-option value="arcano">Arcano</mat-option>
+                                            <mat-option value="divino">Divino</mat-option>
+                                        </mat-select>
+                                    </mat-form-field>
+                                    <mat-form-field appearance="fill">
+                                        <mat-label>Nivel máximo (opcional)</mat-label>
+                                        <input matInput type="number" min="0" max="9" formControlName="extra_conjuro_nivel_maximo">
+                                        <mat-error *ngIf="form.controls.extra_conjuro_nivel_maximo.invalid">{{errores.textoDe('extra_conjuro_nivel_maximo', 'Entre 0 y 9.')}}</mat-error>
+                                    </mat-form-field>
+                                </div>
+                                <button type="button" mat-stroked-button (click)="abrirSelectorExtras()">
+                                    {{ cantidadConjurosElegibles > 0 ? 'Solo estos conjuros (' + cantidadConjurosElegibles + ')' : 'Limitar a unos conjuros' }}
+                                </button>
+                            </div>
+                        </div>
+                        <div class="extra-radio-card" [class.selected]="extraTipoSeleccionado === 'extra_dominio'">
+                            <mat-radio-button value="extra_dominio">Uno de sus dominios</mat-radio-button>
+                        </div>
+                        <div class="extra-radio-card" [class.selected]="extraTipoSeleccionado === 'extra_material'">
+                            <mat-radio-button value="extra_material">Un material</mat-radio-button>
+                        </div>
+                        <div class="extra-radio-card" [class.selected]="extraTipoSeleccionado === 'extra_energia'">
+                            <mat-radio-button value="extra_energia">Una energía</mat-radio-button>
+                            <mat-form-field appearance="fill" class="extra-resistencia" *ngIf="extraTipoSeleccionado === 'extra_energia'" (click)="$event.stopPropagation()">
+                                <mat-label>Resistencia que da (opcional)</mat-label>
+                                <input matInput type="number" min="0" [max]="resistenciaEnergiaTope" formControlName="resistencia_energia">
+                                <mat-error *ngIf="form.controls.resistencia_energia.invalid">{{errores.textoDe('resistencia_energia', 'Entre 0 y ' + resistenciaEnergiaTope + '.')}}</mat-error>
+                            </mat-form-field>
+                        </div>
+                        <p class="extra-nota" *ngIf="extraSinLista">
                             Se elige al adquirirla, entre lo que tiene la criatura: no lleva lista.
+                        </p>
+                        <p class="extra-nota" *ngIf="extraTipoSeleccionado === 'extra_conjuro'">
+                            Se elige al adquirirla, entre los que lanza; sin lista, cualquiera que cumpla el tipo y el nivel.
                         </p>
                     </mat-radio-group>
                     <div class="option-extra-actions">

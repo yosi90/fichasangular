@@ -11,6 +11,9 @@ import { ExtraDetalle } from 'src/app/interfaces/extra';
 import { HabilidadBasicaDetalle } from 'src/app/interfaces/habilidad';
 import { SubtipoResumen } from 'src/app/interfaces/subtipo';
 import { EspecialService } from 'src/app/services/especial.service';
+import { DoteService } from 'src/app/services/dote.service';
+import { Dote } from 'src/app/interfaces/dote';
+import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { ExtraService } from 'src/app/services/extra.service';
 import { HabilidadService } from 'src/app/services/habilidad.service';
@@ -44,6 +47,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ArmasNaturalesEditorComponent } from '../armas-naturales-editor/armas-naturales-editor.component';
 import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 import { PrerrequisitoEditorHostComponent } from '../prerrequisito-editor/prerrequisito-editor-host.component';
+import { FilaDeLista, ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
 
 /** Los prerrequisitos que admite un especial: con qué actitud se puede elegir (la senda de una clase, por su alineamiento). */
 const TIPOS_PRERREQUISITO_ESPECIAL: readonly PrerequisiteType[] = ['actitud_requerido', 'actitud_prohibido'];
@@ -105,6 +109,8 @@ interface EspecialExtraRow {
     id_extra: number;
     orden: number;
     busqueda: string;
+    /** Se puede elegir otra vez aunque ya lo tenga (tanda 8h, E10). */
+    repetible: boolean;
 }
 
 /**
@@ -120,12 +126,26 @@ interface EspecialHabilidadRow {
     extraBusqueda: string;
 }
 
+/** Una dote de la lista cerrada de la aptitud (`dotes_lista`; tanda 8g): su extra, 0 «Cualquiera». */
+interface FilaDoteDeLista extends FilaDeLista {
+    uid: string;
+    id_extra: number;
+}
+
+/** Lo que suma a una habilidad un extra elegido de la aptitud (`habilidades_por_extra`; tanda 8g). */
+interface FilaHabilidadPorExtra {
+    uid: string;
+    id_extra: number;
+    id_habilidad: number;
+    bonificador: number;
+}
+
 @Component({
     selector: 'app-nueva-especial',
     templateUrl: './nueva-especial.component.html',
     styleUrls: ['./nueva-especial.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, InsercionMarcoComponent, PrerrequisitoEditorHostComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, PrerrequisitoEditorHostComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaEspecialComponent) }],
 })
 export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {
@@ -168,6 +188,14 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     armasNaturales: FilaArmaNatural[] = [];
     /** Lo que falla de esas filas antes de mandarlas (la API lo comprueba igual); `null` si valen. */
     problemaArmasNaturales: string | null = null;
+    /** La lista cerrada de la dote que da (`dotes_lista`; formulario desde la tanda 8h): vacía, una de su tipo. */
+    dotesLista: FilaDoteDeLista[] = [];
+    /** Lo que suma cada extra elegido a sus habilidades (`habilidades_por_extra`; formulario desde la tanda 8h). */
+    habilidadesPorExtra: FilaHabilidadPorExtra[] = [];
+    /** Las dotes del catálogo, para la lista (con sus extras). */
+    private dotesCatalogo: Dote[] = [];
+    dotesOpciones: OpcionCatalogo[] = [];
+    habilidadesOpciones: OpcionCatalogo[] = [];
     /** Los prerrequisitos de actitud, con el editor compartido. */
     readonly tiposPrerrequisito = getPrerequisiteTypeOptions((tipo) => TIPOS_PRERREQUISITO_ESPECIAL.includes(tipo));
     prerrequisitosTipos: PrerequisiteType[] = [];
@@ -292,6 +320,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         private subtipoSvc: SubtipoService,
         private razaCatalogosSvc: RazaCatalogosService,
         private equipoSvc: EquipoService,
+        private doteSvc: DoteService,
     ) { }
 
     ngOnInit(): void {
@@ -482,6 +511,41 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         return this.edicion.confirmarSalida();
     }
 
+    anadirDoteALista(id: number): void {
+        const opcion = this.dotesOpciones.find((item) => item.id === id);
+        if (opcion)
+            this.dotesLista = [...this.dotesLista, { id, nombre: opcion.nombre, uid: this.uid(), id_extra: 0 }];
+    }
+
+    quitarDoteDeLista(fila: FilaDeLista): void {
+        this.dotesLista = this.dotesLista.filter((item) => item.uid !== fila.uid);
+    }
+
+    /** Los extras que se pueden fijar a una dote de la lista: los que lista la dote (sin lista, «Cualquiera»). */
+    extrasDeLaDoteDeLista(fila: FilaDeLista): { Id: number; Nombre: string; }[] {
+        const dote = this.dotesCatalogo.find((item) => this.entero(item?.Id) === fila.id);
+        return extrasDisponiblesDeDote(dote).filter((extra) => this.entero(extra?.Id) > 0)
+            .map((extra) => ({ Id: this.entero(extra.Id), Nombre: this.texto(extra.Nombre) }));
+    }
+
+    filaDoteDeLista(fila: FilaDeLista): FilaDoteDeLista {
+        return fila as FilaDoteDeLista;
+    }
+
+    /** Los extras de la propia aptitud (sus filas con extra): con cuál suma a una habilidad. */
+    get extrasDeLaAptitud(): { Id: number; Nombre: string; }[] {
+        return this.extraRows.filter((row) => this.entero(row.id_extra) > 0)
+            .map((row) => ({ Id: this.entero(row.id_extra), Nombre: this.extras.find((extra) => extra.Id === this.entero(row.id_extra))?.Nombre ?? row.busqueda }));
+    }
+
+    agregarHabilidadPorExtra(): void {
+        this.habilidadesPorExtra = [...this.habilidadesPorExtra, { uid: this.uid(), id_extra: 0, id_habilidad: 0, bonificador: 1 }];
+    }
+
+    quitarHabilidadPorExtra(index: number): void {
+        this.habilidadesPorExtra = this.habilidadesPorExtra.filter((_, i) => i !== index);
+    }
+
     private construirPayload(): EspecialClaseMutationRequest {
         const raw = this.form.getRawValue();
         const payload: EspecialClaseMutationRequest = {
@@ -538,9 +602,16 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             },
             extras: this.extraRows
                 .filter((row) => this.entero(row.id_extra) > 0)
-                .map((row) => ({ id_extra: this.entero(row.id_extra), orden: Math.max(1, this.entero(row.orden, 1)) })),
+                .map((row) => ({ id_extra: this.entero(row.id_extra), orden: Math.max(1, this.entero(row.orden, 1)), repetible: row.repetible === true })),
             habilidades: this.construirHabilidadesPayload(),
             armas_naturales: cuerpoDeArmasNaturales(this.armasNaturales, false),
+            // Siempre (sin `otorga_dote`, vacía): sin el campo, la API conservaría la que tenía.
+            dotes_lista: raw.otorga_dote === true
+                ? this.dotesLista.map((fila) => ({ id_dote: fila.id, id_extra: Math.max(0, this.entero(fila.id_extra)) }))
+                : [],
+            habilidades_por_extra: this.habilidadesPorExtra
+                .filter((fila) => this.entero(fila.id_extra) > 0 && this.entero(fila.id_habilidad) > 0)
+                .map((fila) => ({ id_extra: this.entero(fila.id_extra), id_habilidad: this.entero(fila.id_habilidad), bonificador: this.entero(fila.bonificador) })),
             prerrequisitos: prerrequisitosDesdeFilas(this.prerrequisitosFilas, TIPOS_PRERREQUISITO_ESPECIAL) as unknown as EspecialClaseMutationRequest['prerrequisitos'],
         };
         return payload;
@@ -578,7 +649,15 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
 
     private cargarCatalogos(): void {
         this.extraSvc.getExtras().pipe(takeUntil(this.destroy$)).subscribe((extras) => this.extras = this.ordenar(extras));
-        this.habilidadSvc.getHabilidades().pipe(takeUntil(this.destroy$)).subscribe((items) => this.habilidades = this.ordenarHabilidades(items));
+        this.habilidadSvc.getHabilidades().pipe(takeUntil(this.destroy$)).subscribe((items) => {
+            this.habilidades = this.ordenarHabilidades(items);
+            this.habilidadesOpciones = (this.habilidades ?? []).map((item) => ({ id: this.entero(item.Id_habilidad), nombre: this.texto(item.Nombre) }))
+                .filter((item) => item.id > 0 && item.nombre.length > 0);
+        });
+        this.doteSvc.getDotes().pipe(takeUntil(this.destroy$)).subscribe((dotes) => {
+            this.dotesCatalogo = dotes ?? [];
+            this.dotesOpciones = opcionesDeCatalogo(this.dotesCatalogo.filter((dote) => this.entero(dote?.Id) > 0));
+        });
         this.subtipoSvc.getSubtipos().pipe(takeUntil(this.destroy$)).subscribe((items) => this.subtipos = this.ordenar(items));
         this.especialSvc.getEspeciales().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.especialesSumables = (items ?? [])
@@ -651,6 +730,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.habilidadRows = this.hidratarHabilidades(especial);
         this.armasNaturales = filasDeArmasNaturales(especial.Armas_naturales);
         this.problemaArmasNaturales = null;
+        this.dotesLista = (especial.Dotes_lista ?? []).filter((fila) => this.entero(fila?.Id_dote) > 0)
+            .map((fila) => ({ id: this.entero(fila.Id_dote), nombre: this.texto(fila.Dote), uid: this.uid(), id_extra: Math.max(0, this.entero(fila.Id_extra)) }));
+        this.habilidadesPorExtra = (especial.Habilidades_por_extra ?? [])
+            .map((fila) => ({ uid: this.uid(), id_extra: this.entero(fila?.Id_extra), id_habilidad: this.entero(fila?.Id_habilidad), bonificador: this.entero(fila?.Bonificador) }));
         this.hidratarPrerrequisitos(especial);
         this.edicion.tomarPuntoDePartida();
     }
@@ -663,6 +746,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 id_extra: this.entero(item.Id_extra),
                 orden: Math.max(1, this.entero(item.Orden, 1)),
                 busqueda: item.Extra ?? '',
+                repetible: item.Repetible === true,
             }));
         return rows.length > 0 ? rows : [this.crearExtraRow()];
     }
@@ -742,6 +826,8 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.habilidadRows = [this.crearHabilidadRow()];
         this.armasNaturales = [];
         this.problemaArmasNaturales = null;
+        this.dotesLista = [];
+        this.habilidadesPorExtra = [];
         this.hidratarPrerrequisitos(null);
     }
 
@@ -752,7 +838,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     }
 
     private crearExtraRow(): EspecialExtraRow {
-        return { uid: this.uid(), id_extra: 0, orden: 1, busqueda: '' };
+        return { uid: this.uid(), id_extra: 0, orden: 1, busqueda: '', repetible: false };
     }
 
     private crearHabilidadRow(): EspecialHabilidadRow {

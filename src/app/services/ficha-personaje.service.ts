@@ -1,3 +1,4 @@
+import { origenesDeResistenciaTotal, valorDeResistenciaTotal } from './utils/resistencias-energia';
 import { Injectable, inject } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
 import { AnnotationFlags, PDFDocument, PDFForm } from 'pdf-lib';
@@ -124,9 +125,12 @@ export class FichaPersonajeService {
                 notas += `\r\n${rc.Modificador} [${rc.Origen}]`;
             });
         }
-        if (pj.Res && pj.Res.length > 0) {
+        if ((pj.Res && pj.Res.length > 0) || (pj.ResistenciasEnergia ?? []).length > 0) {
             notas += "\r\n\r\nResistencia a la energía:";
-            pj.Res.forEach(re => {
+            (pj.ResistenciasEnergia ?? []).forEach(re => {
+                notas += `\r\n${valorDeResistenciaTotal(re)} [${origenesDeResistenciaTotal(re)}]`;
+            });
+            (pj.Res ?? []).forEach(re => {
                 notas += `\r\n${re.Modificador} [${re.Origen}]`;
             });
         }

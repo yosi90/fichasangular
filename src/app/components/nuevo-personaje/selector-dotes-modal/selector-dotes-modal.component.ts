@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, HostListener, Input, 
 import { Dote } from 'src/app/interfaces/dote';
 import { DoteSeleccionConfirmada, DoteSelectorCandidato, DotePendienteState } from 'src/app/services/nuevo-personaje.service';
 import { claveDeExtra } from 'src/app/services/utils/dote-extras-de-criatura';
+import { etiquetaDelExtra } from 'src/app/services/utils/familias-de-extra';
 import { normalizarTexto, toNumber } from 'src/app/services/utils/normalizacion';
 import { compararTexto, textosDistintos } from 'src/app/services/utils/orden-texto';
 
@@ -235,13 +236,7 @@ export class SelectorDotesModalComponent implements OnChanges {
             : null;
         this.requiereExtraSeleccionado = !!this.candidatoSeleccionado?.requiereExtra;
         const soportados = this.candidatoSeleccionado?.dote?.Extras_soportados;
-        this.etiquetaExtra = soportados?.Extra_chakra ? 'Chakra'
-            : soportados?.Extra_fusion ? 'Crisol de almas'
-                : soportados?.Extra_clase_lanzadora ? 'Clase'
-                    : soportados?.Extra_conjuro ? 'Conjuro'
-                        : soportados?.Extra_dominio ? 'Dominio'
-                            : soportados?.Extra_material ? 'Material'
-                                : soportados?.Extra_energia ? 'Energía' : 'Extra';
+        this.etiquetaExtra = etiquetaDelExtra(soportados);
         this.extrasCandidatoSeleccionado = (this.candidatoSeleccionado?.extrasDisponibles ?? [])
             .map((extra) => {
                 const id = toNumber(extra?.Id);

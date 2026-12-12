@@ -1,3 +1,4 @@
+import { normalizarResistenciasEnergia } from './resistencias-energia';
 import { datoDePreferencia } from 'src/app/services/utils/alineamiento-contrato';
 import { Alineamiento } from "src/app/interfaces/alineamiento";
 import { AptitudSortilega } from "src/app/interfaces/aptitud-sortilega";
@@ -616,6 +617,7 @@ export function normalizeRazaApi(raw: any): Raza {
         Reduccion_dano: toText(raw?.rd),
         Resistencia_magica: toText(raw?.rc),
         Resistencia_energia: toText(raw?.re),
+        Resistencias_energia: normalizarResistenciasEnergia(raw?.Resistencias_energia),
         Heredada: toBoolean(raw?.he),
         Mutada: raw?.Mutada === true,
         Prerrequisitos: normalizarPrerrequisitosMutacion(raw?.pr),

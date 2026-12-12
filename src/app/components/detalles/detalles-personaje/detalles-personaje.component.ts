@@ -1,3 +1,4 @@
+import { origenesDeResistenciaTotal, valorDeResistenciaTotal } from 'src/app/services/utils/resistencias-energia';
 import { Component, DoCheck, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, Type } from '@angular/core';
 import { Subscription, firstValueFrom, take } from 'rxjs';
 import {
@@ -1468,6 +1469,8 @@ ${envejecimiento}` : edades;
             defensasEspeciales: [
                 ...(pj.Rds ?? []).map((r) => ({ nombre: 'Reducción del daño', valor: `${r?.Modificador ?? ''}`.trim(), nota: this.texto(r?.Origen) })),
                 ...(pj.Rcs ?? []).map((r) => ({ nombre: 'Resistencia a conjuros', valor: `${r?.Modificador ?? ''}`.trim(), nota: this.texto(r?.Origen) })),
+                // El total de cada energía, de los datos (tanda 8h), y lo que no es una cifra, del texto guardado.
+                ...(pj.ResistenciasEnergia ?? []).map((r) => ({ nombre: 'Resistencia a la energía', valor: valorDeResistenciaTotal(r), nota: origenesDeResistenciaTotal(r) })),
                 ...(pj.Res ?? []).map((r) => ({ nombre: 'Resistencia a la energía', valor: `${r?.Modificador ?? ''}`.trim(), nota: this.texto(r?.Origen) })),
             ].filter((fila) => fila.valor.length > 0),
             bonificadoresDotes: filasDeBonificadoresDotes(pj.BonificadoresDotes),

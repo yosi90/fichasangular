@@ -1,3 +1,4 @@
+import { normalizarResistenciasEnergia } from './utils/resistencias-energia';
 import { datoDePreferencia } from 'src/app/services/utils/alineamiento-contrato';
 import { Injectable } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
@@ -242,6 +243,7 @@ function mapRazaDesdeRaw(raw: any, id: any, dotesContextuales: DoteContextual[],
         Reduccion_dano: `${raw?.Reduccion_dano ?? raw?.rd ?? ''}`,
         Resistencia_magica: `${raw?.Resistencia_magica ?? raw?.Resistencia_magia ?? raw?.rc ?? ''}`,
         Resistencia_energia: `${raw?.Resistencia_energia ?? raw?.re ?? ''}`,
+        Resistencias_energia: normalizarResistenciasEnergia(raw?.Resistencias_energia),
         Heredada: toBoolean(heredadaRaw),
         // La caché `Razas` 24 (fase 3 de las razas mutadas): lo que pide y lo que cambia una mutada, como la API.
         Mutada: toBoolean(raw?.Mutada),

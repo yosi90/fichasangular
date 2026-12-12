@@ -77,6 +77,12 @@ describe('NuevaEspecialComponent', () => {
                     Tipos_bonificador: [{ Id: 10, Nombre: 'Mejora', Apila: false }, { Id: 8, Nombre: 'Esquiva', Apila: true }],
                 }),
             } as any,
+            {
+                getDotes: () => of([
+                    { Id: 10, Nombre: 'Disparo preciso', Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [] } },
+                    { Id: 11, Nombre: 'Soltura con un arma', Extras_disponibles: { Armas: [{ Id: 5, Nombre: 'Arco largo' }], Armaduras: [], Escuelas: [], Habilidades: [] } },
+                ]),
+            } as any,
         );
         component = crearComponente();
         spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: true } as any));
@@ -99,8 +105,8 @@ describe('NuevaEspecialComponent', () => {
             id_subtipo: 9,
         });
         component.extraRows = [
-            { uid: 'e1', id_extra: 4, orden: 2, busqueda: 'Fuego' },
-            { uid: 'e2', id_extra: 0, orden: 1, busqueda: '' },
+            { uid: 'e1', id_extra: 4, orden: 2, busqueda: 'Fuego', repetible: true },
+            { uid: 'e2', id_extra: 0, orden: 1, busqueda: '', repetible: false },
         ];
         component.habilidadRows = [
             { uid: 'h1', id_habilidad: 8, id_extra: -1, rangos: 2, busqueda: 'Avistar', extraBusqueda: '' },
@@ -119,7 +125,8 @@ describe('NuevaEspecialComponent', () => {
         }));
         expect(payload.especial.bonificadores.carisma).toBe(2);
         expect(payload.especial.flags_extra.da_ca).toBeTrue();
-        expect(payload.extras).toEqual([{ id_extra: 4, orden: 2 }]);
+        // El extra que se repite (tanda 8h, E10) va con su marca.
+        expect(payload.extras).toEqual([{ id_extra: 4, orden: 2, repetible: true }]);
         expect(payload.habilidades).toEqual([{ id_habilidad: 8, id_extra: -1, rangos: 2 }]);
     });
 
@@ -371,6 +378,40 @@ describe('NuevaEspecialComponent', () => {
 
         expect(especialSvc.crearEspecial.calls.mostRecent().args[0].especial.otorga_familiar).toBeTrue();
         expect(component.form.value).toEqual(jasmine.objectContaining({ otorga_dote: false, otorga_familiar: false, otorga_companero: false }));
+    });
+
+    it('la lista cerrada de la dote y las habilidades según el extra (tanda 8h): se cargan, se editan y van en el cuerpo', () => {
+        component.ngOnDestroy();
+        especialSvc.getEspecialFresco.and.returnValue(of(buildEspecial({
+            Otorga_dote: true,
+            Extras: [{ Id_extra: 4, Extra: 'Fuego', Orden: 1 }],
+            Dotes_lista: [{ Id_dote: 11, Dote: 'Soltura con un arma', Id_extra: 5, Extra: 'Arco largo' }],
+            Habilidades_por_extra: [{ Id_extra: 4, Extra: 'Fuego', Id_habilidad: 8, Habilidad: 'Avistar', Bonificador: 3 }],
+        })));
+        component = crearComponente();
+        component.modo = 'editar';
+        component.idEspecial = 77;
+        component.ngOnInit();
+
+        expect(component.dotesLista.map((fila) => [fila.id, fila.id_extra])).toEqual([[11, 5]]);
+        expect(component.extrasDeLaDoteDeLista(component.dotesLista[0])).toEqual([{ Id: 5, Nombre: 'Arco largo' }]);
+        let payload = (component as any).construirPayload();
+        expect(payload.dotes_lista).toEqual([{ id_dote: 11, id_extra: 5 }]);
+        expect(payload.habilidades_por_extra).toEqual([{ id_extra: 4, id_habilidad: 8, bonificador: 3 }]);
+        expect(component.isDirty).toBeFalse();
+
+        component.anadirDoteALista(10);
+        expect(component.isDirty).toBeTrue();
+        component.agregarHabilidadPorExtra();
+        expect(component.extrasDeLaAptitud).toEqual([{ Id: 4, Nombre: 'Fuego' }]);
+        payload = (component as any).construirPayload();
+        expect(payload.dotes_lista).toEqual([{ id_dote: 11, id_extra: 5 }, { id_dote: 10, id_extra: 0 }]);
+        // La fila nueva sin habilidad no va.
+        expect(payload.habilidades_por_extra.length).toBe(1);
+
+        // Sin «Da una dote adicional», la lista va vacía.
+        component.form.controls.otorga_dote.setValue(false);
+        expect((component as any).construirPayload().dotes_lista).toEqual([]);
     });
 
     it('solo da habilidades del catálogo: Artesanía 1 no pasa a la personalizada de su mismo id', () => {

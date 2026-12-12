@@ -48,10 +48,18 @@
         margin-bottom: 0.5rem
 
     .extra-row
-        grid-template-columns: minmax(220px, 1fr) minmax(100px, 140px) 42px
+        grid-template-columns: minmax(220px, 1fr) minmax(100px, 140px) auto 42px
+        align-items: center
 
-    .habilidad-row
+    .habilidad-row,
+    .habilidad-extra-row
         grid-template-columns: minmax(220px, 1fr) minmax(180px, 0.8fr) minmax(90px, 120px) 42px
+
+    .habilidad-extra-row
+        grid-template-columns: minmax(180px, 0.8fr) minmax(220px, 1fr) minmax(80px, 100px) 42px
+
+    .campo-extra-dote
+        min-width: 12rem
 
     // Lo que da en la creación: cada chip con lo que hace al lado.
     .otorga-fila
@@ -70,6 +78,7 @@
         .base-grid,
         .extra-row,
         .habilidad-row,
+        .habilidad-extra-row,
         .otorga-fila
             grid-template-columns: 1fr
 

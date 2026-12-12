@@ -6,6 +6,7 @@ import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-
 import { UserService } from 'src/app/services/user.service';
 import { esDoteSoloEpica } from 'src/app/services/utils/dote-elegibilidad';
 import { doteSoportaArmaduras, doteSoportaEscudos } from 'src/app/services/utils/dote-extras-soportados';
+import { FAMILIAS_DE_EXTRA, tieneLaFamilia } from 'src/app/services/utils/familias-de-extra';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 import {
@@ -204,25 +205,14 @@ export class DetallesDoteComponent {
     getExtrasSoportadosActivos(): { nombre: string, activo: boolean }[] {
         if (!this.doteData?.Extras_soportados)
             return [];
+        // La tabla de las familias (`familias-de-extra.ts`), con las armaduras y los escudos detrás de las armas.
+        const soportados = this.doteData.Extras_soportados;
+        const [armas, ...resto] = FAMILIAS_DE_EXTRA.map((familia) => ({ nombre: familia.enElDetalle, activo: tieneLaFamilia(soportados, familia) }));
         return [
-            { nombre: 'Armas', activo: !!this.doteData.Extras_soportados.Extra_arma },
+            armas,
             { nombre: 'Armaduras', activo: doteSoportaArmaduras(this.doteData) },
             { nombre: 'Escudos', activo: doteSoportaEscudos(this.doteData) },
-            { nombre: 'Escuelas', activo: !!this.doteData.Extras_soportados.Extra_escuela },
-            { nombre: 'Habilidades', activo: !!this.doteData.Extras_soportados.Extra_habilidad },
-            { nombre: 'Chakras', activo: !!this.doteData.Extras_soportados.Extra_chakra },
-            { nombre: 'Crisoles de almas', activo: !!this.doteData.Extras_soportados.Extra_fusion },
-            // Los de las dotes de monstruo: algo que ya tiene la criatura (catalogos.md).
-            { nombre: 'Sus armas naturales', activo: !!this.doteData.Extras_soportados.Extra_arma_natural },
-            { nombre: 'Sus ataques especiales', activo: !!this.doteData.Extras_soportados.Extra_ataque_especial },
-            { nombre: 'Sus aptitudes sortílegas', activo: !!this.doteData.Extras_soportados.Extra_sortilega },
-            // Una de las clases con las que lanza conjuros (reglas épicas, tanda 4).
-            { nombre: 'Sus clases lanzadoras', activo: !!this.doteData.Extras_soportados.Extra_clase_lanzadora },
-            // Uno de los conjuros que lanza, uno de sus dominios, un material o una energía (tanda 8g).
-            { nombre: 'Sus conjuros', activo: !!this.doteData.Extras_soportados.Extra_conjuro },
-            { nombre: 'Sus dominios', activo: !!this.doteData.Extras_soportados.Extra_dominio },
-            { nombre: 'Materiales', activo: !!this.doteData.Extras_soportados.Extra_material },
-            { nombre: 'Energías', activo: !!this.doteData.Extras_soportados.Extra_energia },
+            ...resto,
         ].filter(extra => extra.activo);
     }
 

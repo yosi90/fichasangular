@@ -69,4 +69,9 @@ export interface ArmaCuerpo {
         indice_fuerza_coste: number | null;
     };
     propiedades: { id_propiedad: number; valor: number | null; }[];
+    /**
+     * Las armas que cuentan como esta y esta como ellas (`armas_equivalentes`; tanda 8g, en el formulario desde la 8h: la
+     * katana y la espada bastarda). Sin el campo, la edición conserva las que tenía.
+     */
+    equivalentes?: number[];
 }

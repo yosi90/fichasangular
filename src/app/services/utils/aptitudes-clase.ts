@@ -267,20 +267,22 @@ export interface ExtraElegibleEspecial {
 /**
  * Los extras que se pueden elegir para una aptitud cuyo extra se elige al tomarla (`Extra_comodin` «elegir» en la tabla
  * de la clase), en el orden del especial (`Orden`): los `Extras` de `GET /clases/habilidades/<id>` sin los comodines
- * («Elegir», «Cualquiera») ni los que ya tiene el personaje en esa aptitud, salvo si lo que da cada extra se apila
- * (`Habilidades_por_extra`: la misma categoría de *Entrenamiento de especialista* otra vez suma de nuevo; tanda 8g).
+ * («Elegir», «Cualquiera») ni los que ya tiene el personaje en esa aptitud, salvo los que se pueden elegir otra vez
+ * (`Repetible` del extra: la misma categoría de *Entrenamiento de especialista*, que se apila; E10 de la revisión de la 8g,
+ * antes se deducía de `Habilidades_por_extra`). Es del extra y no de la aptitud: `Repite_mismo_extra` lo tiene también
+ * *Gran arcano*, cuyas arcanas no se repiten todas.
  */
 export function extrasElegiblesEspecial(
-    especial: (Pick<EspecialClaseDetalle, 'Extras'> & Partial<Pick<EspecialClaseDetalle, 'Habilidades_por_extra'>>) | null | undefined,
+    especial: Pick<EspecialClaseDetalle, 'Extras'> | null | undefined,
     idsYaTomados: Iterable<number> = []
 ): ExtraElegibleEspecial[] {
-    const seApila = toArray(especial?.Habilidades_por_extra).length > 0;
-    const tomados = new Set(seApila ? [] : Array.from(idsYaTomados, (id) => toInt(id)));
+    const tomados = new Set(Array.from(idsYaTomados, (id) => toInt(id)));
     const elegibles: Array<ExtraElegibleEspecial & { orden: number; }> = [];
     toArray(especial?.Extras).forEach((extra) => {
         const id = toInt(extra?.Id_extra);
         const nombre = `${extra?.Extra ?? ''}`.trim();
-        if (extra?.Extra_comodin || id <= 0 || nombre.length < 1 || tomados.has(id) || elegibles.some((item) => item.id === id))
+        if (extra?.Extra_comodin || id <= 0 || nombre.length < 1 || (tomados.has(id) && extra?.Repetible !== true)
+            || elegibles.some((item) => item.id === id))
             return;
         elegibles.push({ id, nombre, orden: toInt(extra?.Orden) });
     });
