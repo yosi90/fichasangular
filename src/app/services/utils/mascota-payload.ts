@@ -7,9 +7,9 @@ import {
 import { marcaDeArmaNatural } from './dote-extras-de-criatura';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from './habilidad-extra-visible';
 import { claveDeDote, extraComparable, normalizarTexto, sinRepetidos, toInt, toNumber } from './normalizacion';
-import { carasDado } from './puntos-golpe';
+import { carasDado, dgEnterosDeLaMascota } from './puntos-golpe';
 import { inteligenciasDeLaMascota, rangosDelCompaneroQueCaben } from './companero-reglas';
-import { carasDeLosDgAdicionales, dgEnterosDeLaMascota, pgDeLasDotesDeLaMascota, pgMediosDeLaMascota } from './mascota-pg';
+import { carasDeLosDgAdicionales, pgDeLasDotesDeLaMascota, pgMediosDeLaMascota } from './mascota-pg';
 import { Dote } from 'src/app/interfaces/dote';
 import { dgDeLaDoteDelCompanero, dotesElegidasDelCompanero, esDoteDelMonstruoDelCompanero, quitarLoDeLosDgQueNoTieneElCompanero } from './companero-dotes';
 import { quitarLosTrucosQueNoCaben, trucosParaGuardar } from './companero-trucos';

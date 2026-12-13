@@ -4,10 +4,7 @@ import { dgDeLaDoteDelCompanero } from './companero-dotes';
 import { vecesDeLaDote } from './dote-mapper';
 import { marcaDeArmaNatural } from './dote-extras-de-criatura';
 import { claveDeDote, toInt } from './normalizacion';
-import { carasDado, dadosComoFraccion, dgEnterosDeLaMascota, pgDeLasDotes } from './puntos-golpe';
-
-// Los DG de la mascota, de `puntos-golpe.ts` (propuesta 1 de la revisión de duplicados de la 8n); se siguen leyendo de aquí.
-export { dadosComoFraccion, dgEnterosDeLaMascota };
+import { carasDado, dadosComoFraccion, pgDeLasDotes } from './puntos-golpe';
 
 /*
  * Los PG de una mascota: una sola regla para el compañero animal, la montura (también el siervo infernal) y la criatura

@@ -10,7 +10,7 @@ import { HabilidadParaPrerrequisitos } from 'src/app/services/utils/prerrequisit
 import { claveDeDote, extraComparable, normalizarTexto, sinRepetidos, toInt } from 'src/app/services/utils/normalizacion';
 import { costeDelTruco } from 'src/app/services/utils/truco-coste';
 import { vecesDeLaDote } from 'src/app/services/utils/dote-mapper';
-import { dgEnterosDeLaMascota } from 'src/app/services/utils/puntos-golpe';
+import { dgDelMonstruoDeLaMascota } from 'src/app/services/utils/puntos-golpe';
 
 /*
  * Las dotes y las mejoras de característica que elige el compañero animal con sus DG adicionales (contrato:
@@ -27,11 +27,6 @@ export function dotesDeDgs(dg: number): number {
 /** El DG en que se gana la dote número `numero`: la 1.ª en el 1.º; las demás, cada 3 (la 3.ª, en el 6.º). */
 export function dgDeLaDote(numero: number): number {
     return numero <= 1 ? 1 : 3 * (numero - 1);
-}
-
-/** Los DG de su monstruo (sin los adicionales). */
-export function dgDelMonstruoDelCompanero(companero: CompaneroMonstruoDetalle | null | undefined): number {
-    return dgEnterosDeLaMascota(companero?.Dados_golpe?.Cantidad);
 }
 
 /** Su Inteligencia tal cual (`null` o `undefined`, el «—»). La usan sus dotes y sus trucos (`companero-trucos.ts`). */
@@ -132,7 +127,7 @@ export function esDoteDelMonstruoDelCompanero(companero: CompaneroMonstruoDetall
 
 /** Cuántas le tocan: 1 + ⌊DG totales / 3⌋; sin Inteligencia, solo las de los DG de su monstruo (MM, pág. 290). */
 export function dotesQueLeTocanAlCompanero(companero: CompaneroMonstruoDetalle | null | undefined): number {
-    const dg = companeroSinLoDeSusDg(companero) ? dgDelMonstruoDelCompanero(companero) : dadosGolpeCompanero(companero);
+    const dg = companeroSinLoDeSusDg(companero) ? dgDelMonstruoDeLaMascota(companero) : dadosGolpeCompanero(companero);
     return dotesDeDgs(dg);
 }
 
@@ -165,7 +160,7 @@ export function huecosDeDotesDelCompanero(companero: CompaneroMonstruoDetalle | 
  * nivel de personaje, `daIncrementoPorNivelDePersonaje`).
  */
 export function dgsDeLasMejorasDelCompanero(companero: CompaneroMonstruoDetalle | null | undefined): number[] {
-    const desde = dgDelMonstruoDelCompanero(companero);
+    const desde = dgDelMonstruoDeLaMascota(companero);
     const hasta = dadosGolpeCompanero(companero);
     const dgs: number[] = [];
     for (let dg = desde + 1; dg <= hasta; dg++)
@@ -233,7 +228,7 @@ export function quitarLoDeLosDgQueNoTieneElCompanero(companero: CompaneroMonstru
  * da su ataque base con sus DG (MM, pág. 290).
  */
 export function ataqueBaseDelCompaneroConDg(companero: CompaneroMonstruoDetalle | null | undefined, dg: number): number {
-    const dgMonstruo = dgDelMonstruoDelCompanero(companero);
+    const dgMonstruo = dgDelMonstruoDeLaMascota(companero);
     const base = toInt(companero?.Ataque?.Ataque_base);
     const dgs = Math.max(0, toInt(dg));
     if (dgMonstruo > 0 && base >= dgMonstruo)
@@ -316,7 +311,7 @@ function dotesDelCompaneroHasta(companero: CompaneroMonstruoDetalle, dg: number)
 export function contextoDeDotesDelCompanero(companero: CompaneroMonstruoDetalle, dg: number,
     doteDelCatalogo: (id: number) => Dote | null | undefined): DoteEvaluacionContexto {
     const dgs = Math.max(1, toInt(dg));
-    const dgMonstruo = dgDelMonstruoDelCompanero(companero);
+    const dgMonstruo = dgDelMonstruoDeLaMascota(companero);
     const c = (companero?.Caracteristicas ?? {}) as Record<string, number | null>;
     const tipos = tiposQueCuentaElCompanero(companero).map((t) => ({ id: toInt(t.Id) > 0 ? toInt(t.Id) : null, nombre: `${t.Nombre ?? ''}`.trim() }));
     const [suTipo, ...otrosTipos] = tipos;

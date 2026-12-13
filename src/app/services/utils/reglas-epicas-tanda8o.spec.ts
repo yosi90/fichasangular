@@ -7,17 +7,14 @@ import { normalizeRazaApi } from './raza-mapper';
 import { dotesVisibles } from 'src/app/components/detalles/ficha/criatura';
 import { Dote } from 'src/app/interfaces/dote';
 import { CompaneroMonstruoDetalle, MonstruoDetalle } from 'src/app/interfaces/monstruo';
-import { dgDelMonstruoDelCompanero, huecosDeDotesDelCompanero, huecosQueLlenanLasDelMonstruo } from './companero-dotes';
+import { huecosDeDotesDelCompanero, huecosQueLlenanLasDelMonstruo } from './companero-dotes';
 import { dadosGolpeCompanero } from './companero-reglas';
 import { extrasDeCriaturaDeLaDote } from './dote-extras-de-criatura';
 import { normalizeConjuroElegido, normalizeContexto, vecesDeLaDote } from './dote-mapper';
 import { vidaMediaDelMonstruo } from './mascota-payload';
-import * as mascotaPg from './mascota-pg';
 import { dotesParaLosPg, pgDeLasDotesDeLaMascota, pgMediosDeLaMascota } from './mascota-pg';
 import { construirMonstruoRequest, listasDesdeMonstruo, valorDesdeMonstruo } from './monstruo-formulario';
-import { dadosDelMonstruo } from './montura-reglas';
-import * as puntosGolpe from './puntos-golpe';
-import { dgEnterosDeLaMascota } from './puntos-golpe';
+import { dadosComoFraccion, dgDelMonstruoDeLaMascota, dgEnterosDeLaMascota } from './puntos-golpe';
 
 // Tanda 8o de las reglas épicas (contrato: `docs/publica/EPICOS_FRONT.md`, «Tanda 8o»): la dote que su monstruo tiene más
 // de una vez («Dureza (2)» del elasmosaurio, `Contexto.Veces`; E1 de la revisión del máster de la 8n), los DG de la
@@ -117,15 +114,13 @@ describe('Reglas épicas, tanda 8o', () => {
             expect([dgEnterosDeLaMascota('1/4'), dgEnterosDeLaMascota('3/4', 2), dgEnterosDeLaMascota('5', 2), dgEnterosDeLaMascota('')])
                 .toEqual([1, 3, 7, 0]);
             const tresCuartos = companero('3/4', 0, 2, []);
-            expect([dgDelMonstruoDelCompanero(tresCuartos), dadosGolpeCompanero(tresCuartos)]).toEqual([1, 3]);
-            expect(dadosDelMonstruo({ Dados_golpe: { Cantidad: '1/2' } } as any)).toBe(1);
-            expect(dadosDelMonstruo({ Dados_golpe: { Cantidad: '7' } } as any)).toBe(7);
+            expect([dgDelMonstruoDeLaMascota(tresCuartos), dadosGolpeCompanero(tresCuartos)]).toEqual([1, 3]);
+            expect(dgDelMonstruoDeLaMascota({ Dados_golpe: { Cantidad: '1/2' } } as any)).toBe(1);
+            expect(dgDelMonstruoDeLaMascota({ Dados_golpe: { Cantidad: '7' } } as any)).toBe(7);
         });
 
-        it('`mascota-pg` sigue dando las mismas funciones, las de `puntos-golpe`', () => {
-            expect(mascotaPg.dgEnterosDeLaMascota).toBe(puntosGolpe.dgEnterosDeLaMascota);
-            expect(mascotaPg.dadosComoFraccion).toBe(puntosGolpe.dadosComoFraccion);
-            expect(puntosGolpe.dadosComoFraccion('1/4')).toEqual([1, 4]);
+        it('la fracción de los DG, de `puntos-golpe`', () => {
+            expect(dadosComoFraccion('1/4')).toEqual([1, 4]);
         });
     });
 
@@ -212,7 +207,7 @@ describe('Tanda 8o: los puntos de cada DG adicional con su Inteligencia (E3)', (
 
     it('las de la mascota, con sus mejoras y lo que le sube su tabla', () => {
         const mascota = {
-            Dados_golpe: '2', Dg_adi: 4, Caracteristicas: { Inteligencia: 8 },
+            Dados_golpe: { Cantidad: '2' }, Dg_adi: 4, Caracteristicas: { Inteligencia: 8 },
             Mejoras: [{ Dg: 4, Id_caracteristica: 4, Caracteristica: 'Inteligencia' }, { Dg: 4, Id_caracteristica: 1, Caracteristica: 'Fuerza' }],
             Aumentos_inteligencia: [{ Dg: 5, Cantidad: 1 }],
         } as unknown as CompaneroMonstruoDetalle;

@@ -28,7 +28,7 @@ import {
     TextosMascota,
 } from 'src/app/services/utils/mascota-cupos';
 import { contarArmasNaturales } from 'src/app/services/utils/armas-naturales';
-import { dgEnterosDeLaMascota } from 'src/app/services/utils/puntos-golpe';
+import { dgDelMonstruoDeLaMascota, dgEnterosDeLaMascota } from 'src/app/services/utils/puntos-golpe';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { caracteristicaPorId, modificadorCaracteristica, sinPuntuacion } from 'src/app/services/utils/caracteristicas';
 
@@ -138,7 +138,7 @@ export function inteligenciasDeLaMascota(mascota: CompaneroMonstruoDetalle | nul
             .map((m) => ({ Dg: toInt(m.Dg), Cantidad: 1 })),
         ...(mascota?.Aumentos_inteligencia ?? []),
     ];
-    return inteligenciasDeSusDg(inteligencia, dgEnterosDeLaMascota(mascota?.Dados_golpe), toInt(mascota?.Dg_adi), aumentos);
+    return inteligenciasDeSusDg(inteligencia, dgDelMonstruoDeLaMascota(mascota), toInt(mascota?.Dg_adi), aumentos);
 }
 
 /** Los puntos de sus DG adicionales, cada uno con su Inteligencia (`inteligencias`, una por DG) o, con una sola, con esa. */

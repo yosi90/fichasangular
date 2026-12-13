@@ -42,7 +42,7 @@ import { dotesQueEligioConSusDg, habilidadesDelMonstruo, pgMediosDelCompanero } 
 import { quitarLoDeLosDgQueNoTieneElCompanero } from './companero-dotes';
 import { caracteristicaPorId, modificadorCaracteristica } from './caracteristicas';
 import { primerEntero, toInt } from './normalizacion';
-import { dgEnterosDeLaMascota } from './puntos-golpe';
+import { dgDelMonstruoDeLaMascota } from './puntos-golpe';
 
 /*
  * La montura especial, de los datos (tanda 8i de la API, en la web desde la 8k; contrato: catalogos.md, «La montura
@@ -271,6 +271,11 @@ export interface ValoresMontura {
     rc: number | null;
 }
 
+/** La Inteligencia que tiene con una fila de su tabla: la de la fila o la de su monstruo, la mayor (sin la de su monstruo, la de la fila). */
+function inteligenciaConLaFila(fila: MonturaBonosNivel, delMonstruo: number | null): number {
+    return delMonstruo === null ? fila.Inteligencia : Math.max(fila.Inteligencia, delMonstruo);
+}
+
 /**
  * Lo que le sube la Inteligencia su tabla hasta `nivelTabla` (tanda 8o, E3 de la revisión del máster de la 8n): en cada fila
  * en que sube la que tiene (la de la tabla o la de su monstruo, la mayor) y con cada incremento épico, `{ Dg, Cantidad }`,
@@ -281,13 +286,12 @@ export function aumentosDeInteligenciaDeLaTabla(tabla: MonturaTabla | null, nive
     monstruo: { inteligencia: number | null; dados: number; }): AumentoDeInteligencia[] {
     if (!tabla)
         return [];
-    const laQueTiene = (fila: MonturaBonosNivel) => monstruo.inteligencia === null ? fila.Inteligencia : Math.max(fila.Inteligencia, monstruo.inteligencia);
     const dgA = (nivel: number) => toInt(filaDelNivel(tabla.Bonos, nivel + niveles.ajusteBonos)?.Dg_adicionales);
     const salida: AumentoDeInteligencia[] = [];
     let anterior: number | null = null;
     [...tabla.Bonos].filter((fila) => toInt(fila.Nivel) <= toInt(nivelTabla)).sort((a, b) => toInt(a.Nivel) - toInt(b.Nivel))
         .forEach((fila) => {
-            const suya = laQueTiene(fila);
+            const suya = inteligenciaConLaFila(fila, monstruo.inteligencia);
             if (anterior !== null && suya > anterior)
                 salida.push({ Dg: toInt(monstruo.dados) + dgA(toInt(fila.Nivel) - 1) + 1, Cantidad: suya - anterior });
             anterior = suya;
@@ -314,8 +318,7 @@ export function valoresDeLaMontura(progresion: MonturaProgresion | null | undefi
     const fuerza = (deLosBonos?.Fuerza ?? 0) + incrementosBonos * (tabla?.Incremento.Fuerza ?? 0);
     let inteligencia = monstruo.inteligencia;
     if (bonos && tabla) {
-        const base = inteligencia === null ? bonos.Inteligencia : Math.max(bonos.Inteligencia, inteligencia);
-        inteligencia = base + incrementos * tabla.Incremento.Inteligencia;
+        inteligencia = inteligenciaConLaFila(bonos, inteligencia) + incrementos * tabla.Incremento.Inteligencia;
     }
     let rc = bonos && bonos.Rc_sobre_nivel !== null ? niveles.nivelRc + bonos.Rc_sobre_nivel : null;
     const plantilla = (progresion?.Plantillas ?? []).find((p) => p.Id === toInt(idPlantilla) && toInt(idPlantilla) > 0);
@@ -350,11 +353,6 @@ export function aptitudesMonturaDelNivel(progresion: MonturaProgresion | null | 
         }
     });
     return resultado;
-}
-
-/** Los DG de su monstruo (sin los adicionales; uno como poco). */
-export function dadosDelMonstruo(monstruo: Pick<MonstruoDetalle, 'Dados_golpe'> | null | undefined): number {
-    return dgEnterosDeLaMascota(monstruo?.Dados_golpe?.Cantidad);
 }
 
 function caracteristica(monstruo: Pick<MonstruoDetalle, 'Caracteristicas'> | null | undefined, clave: string): number | null {
@@ -474,7 +472,7 @@ export function monturaParaGuardar(montura: MonturaDelPersonaje,
     // En la forma del motor (tanda 8l), lo que eligió con sus DG sale de la montura del motor; si no, de la ficha.
     const delMotor = montura.Caracteristicas_del_monstruo ? montura : null;
     const deSuMonstruo: Pick<MonstruoDetalle, 'Caracteristicas'> = delMotor ? { Caracteristicas: delMotor.Caracteristicas_del_monstruo as any } : montura;
-    const dados = dadosDelMonstruo(montura);
+    const dados = dgDelMonstruoDeLaMascota(montura);
     const dgAdi = calculo ? calculo.valores.dgAdi : 0;
     const totales = dados + dgAdi;
     const mejoras = (delMotor ? (delMotor.Mejoras ?? []).map((m) => ({ dg: toInt(m.Dg), idCaracteristica: toInt(m.Id_caracteristica) })) : (guardada?.mejoras ?? []))

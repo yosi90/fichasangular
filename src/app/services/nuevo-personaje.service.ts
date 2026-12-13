@@ -32,7 +32,7 @@ import {
     MonturaProgresion,
     MascotaAptitudNivel,
 } from '../interfaces/monstruo';
-import { aptitudesMonturaDelNivel, conLoQueEligeConSusDg, conLosValoresDeSuTabla, dadosDelMonstruo, EntradasSelectorMontura, entradasDelSelectorMontura, EstadoCuposMontura, EXTRA_ESPECIAL_MONTURA, listasQueCierran, MonturaDelPersonaje, monturaParaGuardar, resolverEstadoCuposMontura, resolverFilaMontura, valoresDeLaMontura, ValoresMontura } from './utils/montura-reglas';
+import { aptitudesMonturaDelNivel, conLoQueEligeConSusDg, conLosValoresDeSuTabla, EntradasSelectorMontura, entradasDelSelectorMontura, EstadoCuposMontura, EXTRA_ESPECIAL_MONTURA, listasQueCierran, MonturaDelPersonaje, monturaParaGuardar, resolverEstadoCuposMontura, resolverFilaMontura, valoresDeLaMontura, ValoresMontura } from './utils/montura-reglas';
 import { AptitudesMascotaDelNivel, criaturaDeLaMascota, DotesDelAmo, FilaMascotaResuelta, vecesDeLaAptitud } from './utils/mascota-cupos';
 import { razonesAlineamientoMascota } from './utils/nivel-clase-monstruo';
 import type { EstadoDeLasMascotas, LoQueDanLasMascotasAlAmo } from './utils/mascota-al-dia';
@@ -195,7 +195,7 @@ import { doteEnListaEpica, HuecoDote, motivoNivelDeClase, ofreceDoteEpica } from
 import {
     ClaseParaPenalizacion, ClasePredilecta, clasePredilectaDeRaza, noPenalizaMulticlase, PenalizacionExperiencia, penalizacionExperiencia,
 } from './utils/penalizacion-experiencia';
-import { calcularPuntosGolpe, carasDado, dadoTrasPasos, DadoDeGolpe, GrupoDadosGolpe, pgDeLasDotes } from './utils/puntos-golpe';
+import { calcularPuntosGolpe, carasDado, dadoTrasPasos, DadoDeGolpe, dgDelMonstruoDeLaMascota, GrupoDadosGolpe, pgDeLasDotes } from './utils/puntos-golpe';
 import {
     apuntarEleccion, construirNivelesCreacion, esLaEleccion, etiquetaDelNivel, nivelDelOrden, nivelesDeClaseHasta, ORIGEN_DOTE_ADICIONAL_DE_RAZA, ORIGEN_DOTE_POR_NIVEL, ORIGEN_IDIOMAS_INICIALES,
     NivelTomado, origenDeNivelDeClase, origenDotePorNivelDePersonaje, ponerNivelDeSustitucion, RefNivelTomado,
@@ -4766,7 +4766,7 @@ export class NuevoPersonajeService {
     private calculoDeLaMontura(montura: MonturaDelPersonaje, estado: EstadoCuposMontura, nivelTabla: number)
         : { valores: ValoresMontura; aptitudes: ReturnType<typeof aptitudesMonturaDelNivel>; } {
         const valores = valoresDeLaMontura(this.progresionMontura, estado.niveles, nivelTabla, {
-            inteligencia: (montura.Caracteristicas as any)?.Inteligencia ?? null, dados: dadosDelMonstruo(montura),
+            inteligencia: (montura.Caracteristicas as any)?.Inteligencia ?? null, dados: dgDelMonstruoDeLaMascota(montura),
         }, toInt(montura.Plantilla?.Id));
         return { valores, aptitudes: aptitudesMonturaDelNivel(this.progresionMontura, valores.tabla, nivelTabla, estado.sinAptitudes) };
     }

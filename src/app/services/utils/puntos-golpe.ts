@@ -107,6 +107,11 @@ export function dgEnterosDeLaMascota(dados: unknown, adicionales: unknown = 0): 
     return Math.ceil(n / d) + Math.max(0, toInt(adicionales));
 }
 
+/** Los DG del monstruo de una mascota (su `Dados_golpe.Cantidad`), sin los adicionales: el compañero, la montura y la criatura del familiar. */
+export function dgDelMonstruoDeLaMascota(monstruo: { Dados_golpe?: { Cantidad?: unknown; } | null; } | null | undefined): number {
+    return dgEnterosDeLaMascota(monstruo?.Dados_golpe?.Cantidad);
+}
+
 /** Sube o baja `pasos` por la escalera de dados (las caras de los tipos de dado del catálogo, de menos a más). */
 export function dadoTrasPasos(caras: number, pasos: number, escalera: readonly number[]): number {
     const ordenada = [...new Set(escalera.filter((c) => c > 0))].sort((a, b) => a - b);
