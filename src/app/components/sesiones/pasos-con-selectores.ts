@@ -17,9 +17,10 @@ import { EnemigoPredilectoService } from 'src/app/services/enemigo-predilecto.se
 import { EscuelaConjurosService } from 'src/app/services/escuela-conjuros.service';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
 import {
-    DotePendienteState, DoteSeleccionConfirmada, DoteSelectorCandidato, MascotaConDg, NuevoPersonajeService, SeleccionAumentosClaseLanzadora, SeleccionDominiosClase,
-    SeleccionExtrasEspecialesClase, SeleccionOpcionalesClase,
+    DotePendienteState, DoteSeleccionConfirmada, DoteSelectorCandidato, esFuenteDeMascotaConDg, MascotaConDg, NuevoPersonajeService, SeleccionAumentosClaseLanzadora,
+    SeleccionDominiosClase, SeleccionExtrasEspecialesClase, SeleccionOpcionalesClase,
 } from 'src/app/services/nuevo-personaje.service';
+import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { EspecialClaseDetalle } from 'src/app/interfaces/especial';
 import { EspecialService } from 'src/app/services/especial.service';
 import { extrasElegiblesEspecial } from 'src/app/services/utils/aptitudes-clase';
@@ -235,6 +236,22 @@ export async function resolverLoQueEligeElCompanero(svc: NuevoPersonajeService, 
         svc.omitirDotesPendientesDelCompanero(mascota);
     if (mascota === 'companero' && svc.getTrucosPendientesDelCompanero() > 0)
         await resolverTrucosDelCompanero(svc, selectores);
+}
+
+/**
+ * Lo que elige con sus DG adicionales la mascota que se acaba de obtener (`tipo`) fuera de la creación, en la sesión
+ * (`mascota-sesion`) y al corregir la ficha: el compañero y la montura empiezan el reparto de los rangos de sus DG (devuelve
+ * esa mascota: la pantalla enseña el reparto y, al cerrarlo, sigue con `resolverLoQueEligeElCompanero`) o, si no hay rangos
+ * que repartir, eligen ya sus mejoras y sus dotes (`null`). El familiar no elige nada (`null`).
+ */
+export async function empezarLoQueEligeConSusDg(svc: NuevoPersonajeService, selectores: HuecoDeSelectores,
+    tipo: TipoDeMascota): Promise<MascotaConDg | null> {
+    if (!esFuenteDeMascotaConDg(tipo))
+        return null;
+    if (svc.iniciarDistribucionHabilidadesCompanero('clases', tipo))
+        return tipo;
+    await resolverLoQueEligeElCompanero(svc, selectores, tipo);
+    return null;
 }
 
 /** Sus trucos adicionales, en el selector de trucos: «Omitir» los deja pendientes. */

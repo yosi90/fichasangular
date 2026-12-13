@@ -6,9 +6,10 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { CatalogoBuscadorComponent, OpcionCatalogo, opcionesDeCatalogo } from 'src/app/components/shared/catalogo-buscador/catalogo-buscador.component';
+import { faltanPo } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
-import { elegirDoteEnElHueco, resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
+import { elegirDoteEnElHueco, empezarLoQueEligeConSusDg, resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
 import { obtenerLaMascotaEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { AlineamientoBasicoCatalogItem } from 'src/app/interfaces/alineamiento';
@@ -22,7 +23,7 @@ import { DeidadService } from 'src/app/services/deidad.service';
 import { MonstruoService } from 'src/app/services/monstruo.service';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
 import {
-    DotePendienteState, DoteSelectorCandidato, esFuenteDeMascotaConDg, huecoDeLaFuente, MascotaConDg, NuevoPersonajeService, PasoRepartoRangos,
+    DotePendienteState, DoteSelectorCandidato, huecoDeLaFuente, MascotaConDg, NuevoPersonajeService, PasoRepartoRangos,
 } from 'src/app/services/nuevo-personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
@@ -368,7 +369,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     get puedeGuardar(): boolean {
         return !this.guardando && !this.repartiendo && !this.repartiendoMascota && !this.eligiendoMascota && !this.faltaRepartirRangos
             && this.cambios.length > 0 && this.pendientes.length === 0
-            && (this.poPagadasPorOtro || this.poDeLaMascotaNueva('familiar') <= this.saldo);
+            && !faltanPo({ po: this.poDeLaMascotaNueva('familiar') }, this.saldo, this.poPagadasPorOtro);
     }
 
     /**
@@ -908,13 +909,9 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             if (nombre === null)
                 return;
             this.mascotasNuevas = { ...this.mascotasNuevas, [tipo]: nombre };
-            if (esFuenteDeMascotaConDg(tipo)) {
-                if (this.svc.iniciarDistribucionHabilidadesCompanero('clases', tipo)) {
-                    this.repartiendoMascota = tipo;
-                    return;
-                }
-                await resolverLoQueEligeElCompanero(this.svc, this.selectores, tipo);
-            }
+            this.repartiendoMascota = await empezarLoQueEligeConSusDg(this.svc, this.selectores, tipo);
+            if (this.repartiendoMascota)
+                return;
             this.recalcular();
         } catch (error: any) {
             this.error = `${error?.message ?? ''}`.trim() || `No se ha podido añadir ${TEXTOS_MASCOTA[tipo].queConArticulo}.`;

@@ -5,10 +5,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
 import Swal from 'sweetalert2';
+import { faltanPo } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { NivelQuePierdeComponent } from 'src/app/components/sesiones/nivel-que-pierde/nivel-que-pierde.component';
-import { resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
+import { empezarLoQueEligeConSusDg, resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { obtenerLaMascotaEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
 import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle, MonstruoDetalle } from 'src/app/interfaces/monstruo';
@@ -384,13 +385,10 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
             if (!(await this.elegirEnElSelector(monstruos ?? [])))
                 return;
             // El compañero y la montura (tanda 8l) eligen con sus DG adicionales: sus rangos, sus mejoras y sus dotes.
-            const conDg = this.mascotaConDg;
-            if (conDg && this.svc.iniciarDistribucionHabilidadesCompanero('clases', conDg)) {
+            if (await empezarLoQueEligeConSusDg(this.svc, this.selectores, this.mascota)) {
                 this.paso = 'rangos';
                 return;
             }
-            if (conDg)
-                await resolverLoQueEligeElCompanero(this.svc, this.selectores, conDg);
             this.prepararResumen();
         } catch (error: any) {
             this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido cargar la lista de criaturas.';
@@ -443,7 +441,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
     get puedeObtener(): boolean {
         // El bloque de la ficha se llama como la mascota (`companero`, `familiar`, `montura`).
         return this.paso === 'resumen' && !this.guardando && !!this.cuerpo?.[this.mascota] && (!this.plazo || this.plazoCumplido)
-            && (this.mascota !== 'familiar' || this.poPagadasPorOtro || (this.coste?.poObtener ?? 0) <= this.saldo);
+            && (this.mascota !== 'familiar' || !faltanPo({ po: this.coste?.poObtener ?? 0 }, this.saldo, this.poPagadasPorOtro));
     }
 
     get saldo(): number {
