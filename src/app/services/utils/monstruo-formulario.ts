@@ -2,6 +2,7 @@ import { cambiosEntreCuerpos, enOrdenDeCampos } from 'src/app/components/shared/
 import { FilaNombrada } from 'src/app/components/shared/insercion-marco/filas-repetibles';
 import { CamposDeFormulario } from 'src/app/components/shared/insercion-marco/errores-de-formulario';
 import { CARACTERISTICAS } from 'src/app/interfaces/caracteristica';
+import { Dote } from 'src/app/interfaces/dote';
 import {
     DIETAS_MONSTRUO,
     LicantroposDelMonstruo,
@@ -368,6 +369,22 @@ export function filaNivelClaseNueva(uid: string, idClase: number): FilaNivelClas
 /** Las veces de una fila de dote (vacía, 1). */
 function vecesDeLaFila(fila: FilaDoteMonstruo): number {
     return fila.veces === null || fila.veces === undefined || `${fila.veces}`.trim() === '' ? 1 : toInt(fila.veces);
+}
+
+/** El tope de las veces de una dote en el formulario (el de la API, de 1 a 20). */
+const VECES_MAXIMAS_DE_UNA_DOTE = 20;
+
+/**
+ * Las veces que un monstruo puede tener una dote, contando la normal y la adicional (E7, tanda 8p; MJ, cap. 5: «solo
+ * puedes escoger una dote una vez» salvo que se diga lo contrario): 1 si no se repite (`Repetible`; la que solo se repite
+ * con otra elección, `Repetible_distinto_extra`, tampoco), su tope (`Repetible_maximo`) o, sin tope, 20. Como la API
+ * (`monstruo_escritura._comprobar_veces`).
+ */
+export function vecesMaximasDeLaDote(dote: Pick<Dote, 'Repetible' | 'Repetible_maximo'> | null | undefined): number {
+    if (toInt(dote?.Repetible) <= 0)
+        return 1;
+    const maximo = toInt(dote?.Repetible_maximo);
+    return maximo > 0 ? Math.min(maximo, VECES_MAXIMAS_DE_UNA_DOTE) : VECES_MAXIMAS_DE_UNA_DOTE;
 }
 
 /** El cuerpo de `POST /monstruos/add` (y del `PUT` de la modificación, que lleva el mismo). */

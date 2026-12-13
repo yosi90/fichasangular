@@ -1,3 +1,5 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { SelectorDominiosModalComponent } from './selector-dominios-modal.component';
 
 describe('SelectorDominiosModalComponent', () => {
@@ -65,5 +67,21 @@ describe('SelectorDominiosModalComponent', () => {
         component.onToggleDominio(2, true);
         component.onEnterPresionado(new KeyboardEvent('keydown', { key: 'Enter' }));
         expect(spy).toHaveBeenCalledWith([1, 2]);
+    });
+
+    it('la etiqueta de lo que falta: «Faltan 2», «Falta 1» y «Completo» (tanda 8p, B1)', () => {
+        // La ventana y los controles no hacen falta: la etiqueta se queda en el DOM igual.
+        TestBed.configureTestingModule({ declarations: [SelectorDominiosModalComponent], schemas: [NO_ERRORS_SCHEMA] });
+        const fixture = TestBed.createComponent(SelectorDominiosModalComponent);
+        Object.assign(fixture.componentInstance, { opciones: component.opciones, cantidadObjetivo: 2, cantidadSeleccionada: 0 });
+        const etiqueta = () => (fixture.nativeElement as HTMLElement).querySelector('.creacion-etiqueta')?.textContent?.trim();
+        fixture.detectChanges();
+        expect(etiqueta()).toBe('Faltan 2');
+        fixture.componentInstance.onToggleDominio(1, true);
+        fixture.detectChanges();
+        expect(etiqueta()).toBe('Falta 1');
+        fixture.componentInstance.onToggleDominio(2, true);
+        fixture.detectChanges();
+        expect(etiqueta()).toBe('Completo');
     });
 });

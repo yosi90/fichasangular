@@ -194,6 +194,8 @@ export class TabControlComponent implements OnInit, OnDestroy {
     private readonly temasActivos = temasWebDelEntorno();
     /** El componente de cada modo, con carga diferida la primera vez que se abre (`SubirNivelComponent`…). */
     public componentesDeSesion: Partial<Record<ModoPestanaSesion, Type<unknown>>> = {};
+    /** Cuántas veces se ha pedido abrir una vía en un destino (`DestinoEnSesion.vez`). */
+    private vecesDestinoDeSesion = 0;
     public detallesRazaAbiertos: Raza[] = [];
     public detallesConjuroAbiertos: Conjuro[] = [];
     public detallesSortilegaAbiertos: { ap: AptitudSortilega, fuente: string }[] = [];
@@ -299,7 +301,9 @@ export class TabControlComponent implements OnInit, OnDestroy {
             .subscribe((apertura) => this.abrirDesdeNavegacion(apertura));
         this.puertaSubida?.solicitudes$
             .pipe(takeUntil(this.destroy$))
-            .subscribe((s) => void this.abrirSubidaNivel(s.idPersonaje, s.modo));
+            .subscribe((s) => void (s.destino
+                ? this.abrirSubidaNivel(s.idPersonaje, s.modo, { destino: { donde: s.destino, vez: ++this.vecesDestinoDeSesion } })
+                : this.abrirSubidaNivel(s.idPersonaje, s.modo)));
         // La mascota fuera del reciclaje: una pestaña por personaje; otra acción la vuelve a abrir con la suya.
         this.puertaSubida?.mascotas$
             .pipe(takeUntil(this.destroy$))
@@ -1200,7 +1204,11 @@ export class TabControlComponent implements OnInit, OnDestroy {
         if (!(id > 0))
             return;
         const clave = this.getSubidaTabKey(id, modo);
-        if (this.subidasNivelAbiertas.some((subida) => subida.idPersonaje === id && subida.modo === modo)) {
+        const yaAbierta = this.subidasNivelAbiertas.find((subida) => subida.idPersonaje === id && subida.modo === modo);
+        if (yaAbierta) {
+            // Con un destino (tanda 8p: «Dominios de su raza» de la corrección), la que ya estaba abierta vuelve a él.
+            if (entradasExtra['destino'])
+                yaAbierta.entradas = { ...yaAbierta.entradas, destino: entradasExtra['destino'] };
             this.selectTabByKey(clave);
             return;
         }

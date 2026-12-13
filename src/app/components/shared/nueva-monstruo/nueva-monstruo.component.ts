@@ -40,6 +40,7 @@ import {
     textoLicantropos,
     valorDesdeMonstruo,
     valorMonstruoNuevo,
+    vecesMaximasDeLaDote,
 } from 'src/app/services/utils/monstruo-formulario';
 import { CAMPOS_VELOCIDAD } from 'src/app/services/utils/movimientos-mapper';
 import { MONSTRUO } from 'src/app/services/utils/nombres-de-catalogo';
@@ -365,11 +366,21 @@ export class NuevaMonstruoComponent implements OnInit, OnChanges, OnDestroy, Edi
 
     /**
      * Los que ya no se pueden añadir a la lista: los que ya tiene, salvo una dote con extras, que cabe otra vez con otra
-     * elección («Ataque natural mejorado (garra)» y «(mordisco)» del tigre; la API rechaza la misma dos veces).
+     * elección («Ataque natural mejorado (garra)» y «(mordisco)» del tigre; la API rechaza la misma dos veces), y una que se
+     * repite que solo tiene normal o adicional, que cabe otra vez con la otra (E8, tanda 8p: «Dureza (2), Dureza^B» del
+     * zombi necrocarnum guiralón).
      */
     excluidosDe(lista: ListaMonstruo): number[] {
         const ids = this.idsDe(lista);
-        return lista === 'dotes' ? ids.filter((id) => this.extrasDote(id).length < 1) : ids;
+        if (lista !== 'dotes')
+            return ids;
+        return ids.filter((id) => this.extrasDote(id).length < 1 && (this.vecesMaximas(id) < 2 || this.listas.dotes
+            .filter((fila) => fila.id === id).length > 1));
+    }
+
+    /** Las veces que el monstruo puede tener la dote, normal y adicional juntas (E7, tanda 8p; `vecesMaximasDeLaDote`). */
+    vecesMaximas(idDote: number): number {
+        return vecesMaximasDeLaDote(this.dotes.find((dote) => toInt(dote?.Id) === toInt(idDote)));
     }
 
     anadirALista(lista: ListaMonstruo, id: number): void {
@@ -381,8 +392,12 @@ export class NuevaMonstruoComponent implements OnInit, OnChanges, OnDestroy, Edi
             this.listas.habilidades = [...this.listas.habilidades, { ...base, rangos: 0, id_extra: ID_EXTRA_HABILIDAD_SIN_EXTRA }];
         else if (lista === 'sortilegas')
             this.listas.sortilegas = [...this.listas.sortilegas, { ...base, nivel_lanzador: 1, usos_diarios: '' }];
-        else if (lista === 'dotes')
-            this.listas.dotes = [...this.listas.dotes, { ...base, id_extra: -1, adicional: false, veces: 1 }];
+        else if (lista === 'dotes') {
+            // La segunda fila de una dote sin extras es la otra: la adicional de la normal o al revés (E8).
+            const adicional = this.extrasDote(opcion.id).length < 1
+                && this.listas.dotes.some((fila) => fila.id === opcion.id && fila.adicional !== true);
+            this.listas.dotes = [...this.listas.dotes, { ...base, id_extra: -1, adicional, veces: 1 }];
+        }
         else
             this.listas[lista] = [...this.listas[lista], base];
         this.alCambiar();

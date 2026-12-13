@@ -2918,6 +2918,9 @@ export class NuevoPersonajeComponent {
             }
         }
 
+        if (!await this.revisarDominiosRaciales())
+            return;
+
         this.recalcularOficialidad();
 
         if (this.isVentanaDetalleHabilitada()) {
@@ -6732,17 +6735,35 @@ export class NuevoPersonajeComponent {
 
     /**
      * Los dominios que elige la raza para su lanzamiento racial (`Lanzamiento.Listas_a_elegir`, tanda 8o: el lamasu, dos
-     * de cuatro), con el mismo selector que los del clérigo. Sin candidatas, ninguno; `null` si cierra sin elegir.
+     * de cuatro), con el mismo selector que los del clérigo. Al elegir la raza, sin mirar su alineamiento (aún no está en
+     * los básicos); tras los básicos, con él y con su deidad (`conSuAlineamiento`; E1 y E3, tanda 8p). Sin candidatas,
+     * ninguno; `null` si cierra sin elegir.
      */
-    private async elegirDominiosRaciales(raza: Raza): Promise<number[] | null> {
-        const elegir = raza?.Lanzamiento?.Listas_a_elegir ?? null;
+    private async elegirDominiosRaciales(raza: Raza, conSuAlineamiento = false): Promise<number[] | null> {
+        const elegir = this.nuevoPSvc.dominiosRacialesAElegir(raza, { conSuAlineamiento });
         if (!elegir)
             return [];
         const seleccion = await this.solicitarSeleccionesDominiosClase({
-            cantidad: elegir.Cantidad,
-            opciones: elegir.Listas.map((lista) => ({ id: lista.Id, nombre: lista.Nombre, oficial: true })),
+            cantidad: elegir.cantidad,
+            opciones: elegir.candidatas.map((c) => ({ id: c.id, nombre: c.nombre, oficial: true })),
         }, raza.Nombre);
         return seleccion ? seleccion.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0) : null;
+    }
+
+    /**
+     * Tras los básicos, si su alineamiento deja fuera alguno de los dominios que eligió su raza o su deidad le da
+     * candidatas nuevas (`dominiosRacialesPorRevisar`), los vuelve a pedir. `false` si cierra sin elegir.
+     */
+    private async revisarDominiosRaciales(): Promise<boolean> {
+        const raza = this.nuevoPSvc.RazaSeleccionada;
+        if (!raza || !this.nuevoPSvc.dominiosRacialesPorRevisar())
+            return true;
+        const ids = await this.elegirDominiosRaciales(raza, true);
+        if (ids === null)
+            return false;
+        this.nuevoPSvc.elegirDominiosRaciales(ids, { conSuAlineamiento: true });
+        this.Personaje = this.nuevoPSvc.PersonajeCreacion;
+        return true;
     }
 
     onConfirmarDominiosClase(seleccion: SeleccionDominiosClase): void {

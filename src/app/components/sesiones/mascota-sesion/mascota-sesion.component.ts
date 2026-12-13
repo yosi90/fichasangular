@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
 import Swal from 'sweetalert2';
-import { faltanPo } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
+import { CosteAlAdquirirComponent, faltanPo, saldoEnPo, textoLeFaltanPo } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { NivelQuePierdeComponent } from 'src/app/components/sesiones/nivel-que-pierde/nivel-que-pierde.component';
@@ -56,7 +56,7 @@ type PasoObtener = 'inicio' | 'rangos' | 'resumen';
 @Component({
     selector: 'app-mascota-sesion',
     standalone: true,
-    imports: [CommonModule, MatButtonModule, MatIconModule, NivelQuePierdeComponent, RepartoRangosComponent],
+    imports: [CommonModule, MatButtonModule, MatIconModule, NivelQuePierdeComponent, RepartoRangosComponent, CosteAlAdquirirComponent],
     templateUrl: './mascota-sesion.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass'],
     providers: [NuevoPersonajeService],
@@ -441,11 +441,18 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
     get puedeObtener(): boolean {
         // El bloque de la ficha se llama como la mascota (`companero`, `familiar`, `montura`).
         return this.paso === 'resumen' && !this.guardando && !!this.cuerpo?.[this.mascota] && (!this.plazo || this.plazoCumplido)
-            && (this.mascota !== 'familiar' || !faltanPo({ po: this.coste?.poObtener ?? 0 }, this.saldo, this.poPagadasPorOtro));
+            && !faltanPo(this.costeDelFamiliar, saldoEnPo(this.pj), this.poPagadasPorOtro);
     }
 
-    get saldo(): number {
-        return Number(this.pj?.Dinero?.po ?? 0);
+    /** Lo que cuesta obtenerlo en po (`app-coste-al-adquirir`): solo el familiar; `null` sin coste. */
+    get costeDelFamiliar(): { px: number; po: number; } | null {
+        const po = this.mascota === 'familiar' ? this.coste?.poObtener ?? 0 : 0;
+        return po > 0 ? { px: 0, po } : null;
+    }
+
+    /** «Le faltan 60 po.», junto al botón del pie. */
+    get leFaltanPo(): string {
+        return textoLeFaltanPo(this.costeDelFamiliar, this.pj, this.poPagadasPorOtro);
     }
 
     async obtener(): Promise<void> {

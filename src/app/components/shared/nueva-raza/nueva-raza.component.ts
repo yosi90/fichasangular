@@ -381,6 +381,7 @@ const CAMPOS_RAZA: CamposDeFormulario = {
     nivel_lanzamiento: { etiqueta: 'Nivel de lanzamiento', paso: 4 },
     lanzamiento_listas: { etiqueta: 'Listas del lanzamiento', paso: 4 },
     lanzamiento_listas_a_elegir: { etiqueta: 'Dominios que elige', paso: 4 },
+    lanzamiento_a_elegir_de_la_deidad: { etiqueta: 'También de los de su deidad', paso: 4 },
     mutada: { etiqueta: 'Raza mutada', paso: 5 },
     prerrequisitos_mutacion: { etiqueta: 'Prerrequisitos de mutación', paso: 5 },
     cambios_mutacion: { etiqueta: 'Cambios sobre la raza base', paso: 5 },
@@ -661,6 +662,8 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
         nivel_lanzamiento: [0, [Validators.min(0)]],
         lanzamiento_listas: [[] as ListaLanzamientoFila[]],
         lanzamiento_listas_a_elegir: [0, [Validators.min(0)]],
+        // Si los elige también de los dominios de su deidad (tanda 8p; los ángeles, el clangarconte y el ghaele).
+        lanzamiento_a_elegir_de_la_deidad: [false],
     }, { validators: [this.rangosValidator()] });
 
     constructor(
@@ -918,7 +921,10 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
                 nivel_lanzamiento: lanza && !this.porEdades ? this.numero(raw.nivel_lanzamiento) : 0,
                 // Cuántos dominios elige el personaje entre las candidatas (tanda 8o); sin candidatas no va (la API toma 0).
                 ...(lanza && this.dominiosAElegir.length > 0
-                    ? { lanzamiento_listas_a_elegir: this.numero(raw.lanzamiento_listas_a_elegir) } : {}),
+                    ? {
+                        lanzamiento_listas_a_elegir: this.numero(raw.lanzamiento_listas_a_elegir),
+                        lanzamiento_a_elegir_de_la_deidad: raw.lanzamiento_a_elegir_de_la_deidad === true,
+                    } : {}),
             },
             subtipos: idsUnicosOrdenados(this.subtiposSeleccionados),
             ...(conDgs ? { clases_asociadas: idsUnicosOrdenados(this.clasesAsociadas.map((fila) => fila.id)) } : {}),
@@ -1379,12 +1385,22 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
         return this.listasLanzamientoElegidas.filter((lista) => lista.tipo === 'dominio' && lista.aElegir === true);
     }
 
+    /** Si los elige también de los dominios de su deidad (tanda 8p). */
+    alternarDominiosDeLaDeidad(): void {
+        const control = this.form.controls.lanzamiento_a_elegir_de_la_deidad;
+        control.setValue(control.value !== true);
+        control.markAsDirty();
+    }
+
     seleccionarClaseLanzamiento(id: number): void {
         elegirEnControl(this.form.controls.id_clase_lanzamiento, this.numero(id));
     }
 
     quitarLanzamiento(): void {
-        this.form.patchValue({ id_clase_lanzamiento: 0, nivel_lanzamiento: 0, lanzamiento_listas: [], lanzamiento_listas_a_elegir: 0 });
+        this.form.patchValue({
+            id_clase_lanzamiento: 0, nivel_lanzamiento: 0, lanzamiento_listas: [], lanzamiento_listas_a_elegir: 0,
+            lanzamiento_a_elegir_de_la_deidad: false,
+        });
         this.form.controls.id_clase_lanzamiento.markAsDirty();
     }
 
@@ -3012,6 +3028,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             nivel_lanzamiento: 0,
             lanzamiento_listas: [],
             lanzamiento_listas_a_elegir: 0,
+            lanzamiento_a_elegir_de_la_deidad: false,
         };
     }
 
@@ -3148,6 +3165,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
                 ...(raza.Lanzamiento?.Listas_a_elegir?.Listas ?? []).map((lista) => ({ tipo: lista.Tipo, id: this.numero(lista.Id), aElegir: true })),
             ],
             lanzamiento_listas_a_elegir: this.numero(raza.Lanzamiento?.Listas_a_elegir?.Cantidad),
+            lanzamiento_a_elegir_de_la_deidad: raza.Lanzamiento?.Listas_a_elegir?.De_la_deidad === true,
         }, { emitEvent: false });
         // Las velocidades se validan con `mutada`, que se rellena después de ellas.
         this.revalidarVelocidades();

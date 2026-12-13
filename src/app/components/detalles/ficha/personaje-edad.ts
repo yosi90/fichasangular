@@ -62,6 +62,11 @@ export interface LanzamientoRacialFicha {
     caracteristica: string | null;
     conjuros: { nivel: string; total: number; }[];
     listas: string | null;
+    /**
+     * Los dominios que elige su raza y aún no ha elegido (tanda 8p): «Dominios: 0 de 2 elegidos. La tabla no cuenta aún el
+     * espacio de dominio.»; `null` si no le falta ninguno.
+     */
+    dominiosQueFaltan: string | null;
 }
 
 /**
@@ -86,7 +91,19 @@ export function lanzamientoRacialPersonaje(pj: Personaje | null | undefined): La
             .filter((fila) => fila?.puedeLanzar !== false)
             .map((fila) => ({ nivel: Number(fila.nivel) === 0 ? '0' : `${fila.nivel}.º`, total: Number(fila.total) || 0 })),
         listas: textoListasRaciales(lanzamiento.listas ?? [], clase, lanzamiento.clase.conDominios),
+        dominiosQueFaltan: textoDominiosRacialesQueFaltan(lanzamiento.listasAElegir),
     };
+}
+
+/** Cuántos dominios de su raza le faltan por elegir (`listasAElegir.faltan`; 0 si ninguno). */
+export function dominiosRacialesPendientes(pj: Personaje | null | undefined): number {
+    return Math.max(0, Number(pj?.LanzamientoRacial?.listasAElegir?.faltan) || 0);
+}
+
+function textoDominiosRacialesQueFaltan(elegir: { cantidad: number; elegidas: number[]; faltan: number; } | null | undefined): string | null {
+    if (!elegir || !(elegir.faltan > 0))
+        return null;
+    return `Dominios: ${elegir.elegidas.length} de ${elegir.cantidad} elegidos. La tabla no cuenta aún el espacio de dominio.`;
 }
 
 /**

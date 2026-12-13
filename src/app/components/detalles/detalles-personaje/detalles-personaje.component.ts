@@ -92,8 +92,8 @@ import { asociadasTrasCambiar, difiereDeLosDatos } from 'src/app/services/utils/
 import { etiquetaPenalizacionExperiencia, textoPenalizacionExperiencia } from 'src/app/services/utils/penalizacion-experiencia';
 import { motivosHomebrewGuardado } from 'src/app/services/utils/personaje-oficialidad';
 import {
-    aptitudesDeEdadPersonaje, AptitudesDeEdadFicha, etiquetasTipoPersonaje, lanzamientoRacialPersonaje, LanzamientoRacialFicha,
-    razaConEdadPersonaje
+    aptitudesDeEdadPersonaje, AptitudesDeEdadFicha, dominiosRacialesPendientes, etiquetasTipoPersonaje, lanzamientoRacialPersonaje,
+    LanzamientoRacialFicha, razaConEdadPersonaje
 } from '../ficha/personaje-edad';
 
 /** Cómo se enseña la ficha: toda en una página o con pestañas internas (las dos propuestas aprobadas del lienzo). */
@@ -316,6 +316,15 @@ function sinReferencias(clave: string, valor: unknown): unknown {
 
 let siguienteId = 0;
 
+/** La franja de los dominios de su raza que faltan (`avisoDominiosRaciales`). */
+export interface AvisoDominiosRaciales {
+    titulo: string;
+    detalle: string;
+    boton: string;
+    /** Con una sesión abierta, el botón abre «Corregir la ficha»; sin ella, lleva al historial. */
+    conSesion: boolean;
+}
+
 @Component({
     selector: 'app-detalles-personaje',
     templateUrl: './detalles-personaje.component.html',
@@ -476,6 +485,49 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
             this.puertaSubida.solicitar(id, this.conNivelDeDragon ? 'dragon' : 'subida');
     }
 
+    /**
+     * La franja de los dominios de su raza que faltan por elegir (tanda 8p, A1 del lienzo «dominios raciales y coste en
+     * po»), bajo la experiencia y en las dos vistas: qué falta, qué dan y el botón. Solo para quien corrige la ficha
+     * (`experiencia.puedeApuntar`), en la ficha de ahora y si le falta alguno; sin sesión abierta, lleva al historial.
+     */
+    get avisoDominiosRaciales(): AvisoDominiosRaciales | null {
+        if (!this.muestraSesiones || this.experiencia?.puedeApuntar !== true)
+            return null;
+        const faltan = dominiosRacialesPendientes(this.fichaActual);
+        if (faltan < 1)
+            return null;
+        const uno = faltan === 1;
+        const conSesion = !!this.experiencia.sesionAbierta;
+        return {
+            titulo: uno ? 'Falta 1 dominio de su raza' : `Faltan ${faltan} dominios de su raza`,
+            detalle: !conSesion ? 'Se eligen en «Corregir la ficha», con una sesión abierta.'
+                : uno ? 'Da sus conjuros de dominio y su espacio de dominio.' : 'Dan sus conjuros de dominio y su espacio de dominio.',
+            boton: !conSesion ? 'Ir al historial' : uno ? 'Elegir dominio' : 'Elegir dominios',
+            conSesion,
+        };
+    }
+
+    /**
+     * «Elegir dominios»: abre «Corregir la ficha» en «Dominios de su raza», con el selector abierto (B1); sin sesión
+     * abierta, «Ir al historial», donde se abre una.
+     */
+    elegirDominiosRaciales(): void {
+        const aviso = this.avisoDominiosRaciales;
+        const id = toNumber(this.fichaActual?.Id);
+        if (!aviso || id <= 0)
+            return;
+        if (aviso.conSesion) {
+            this.puertaSubida.solicitar(id, 'correccion', 'dominiosRaciales');
+            return;
+        }
+        if (this.vista === 'pestanas') {
+            this.elegirPestana('historial');
+            return;
+        }
+        void this.cargarHistorial().then(() => setTimeout(() =>
+            document.getElementById(`${this.idFicha}-historial`)?.scrollIntoView({ block: 'start' })));
+    }
+
     /** Si ya le toca un nivel de dragón (`categoriaEdad.nivelDeDragon.pendiente`). */
     private get conNivelDeDragon(): boolean {
         return nivelDeDragonPendiente(this.fichaActual as Personaje | null) !== null;
@@ -556,7 +608,8 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
     /** Lo que se apunta en una sesión cambia los PX (al momento) y la ficha (se vuelve a leer). */
     private readonly alCambiarSesion = (experiencia: ExperienciaPersonaje | null): void => {
         if (experiencia) {
-            this.experiencia = experiencia;
+            // Las respuestas de las sesiones no dicen si apunta (`puedeApuntar`): se queda el de la ficha.
+            this.experiencia = { ...experiencia, puedeApuntar: experiencia.puedeApuntar ?? this.experiencia?.puedeApuntar };
             this.barra = barraExperiencia(experiencia, this.conNivelDeDragon);
         }
         void this.recargarFicha();

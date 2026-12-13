@@ -119,7 +119,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // tanda 8m de las reglas épicas, E4 de la revisión del máster de la 8l; API 1.58.0).
     // 48 con `Listas_a_elegir` en su `Lanzamiento` (`{ Cantidad, Listas }` o `null`: los dominios que elige el personaje; el
     // lamasu, dos de cuatro; tanda 8o de las reglas épicas, E2 de la revisión del máster de la 8n; API 1.60.0).
-    { key: "razas", label: "Razas", schemaVersion: 48 },
+    // 49 con `De_la_deidad` en `Listas_a_elegir` (los elige también de los dominios de su deidad: los ángeles, el
+    // clangarconte y el ghaele; tanda 8p de las reglas épicas, E3 de la revisión del máster de la 8o; API 1.61.0).
+    { key: "razas", label: "Razas", schemaVersion: 49 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 2 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).

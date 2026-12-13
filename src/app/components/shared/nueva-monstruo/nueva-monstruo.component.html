@@ -349,9 +349,9 @@
                                 <mat-option *ngFor="let extra of extrasDote(fila.id)" [value]="extra.id">{{extra.nombre}}</mat-option>
                             </mat-select>
                         </mat-form-field>
-                        <mat-form-field appearance="fill" class="monstruo-fila__corto" subscriptSizing="dynamic" *ngIf="clave === 'dotes'">
+                        <mat-form-field appearance="fill" class="monstruo-fila__corto" subscriptSizing="dynamic" *ngIf="clave === 'dotes' && (vecesMaximas(fila.id) > 1 || $any(fila).veces > 1)">
                             <mat-label>Veces</mat-label>
-                            <input matInput type="number" min="1" max="20" step="1" [(ngModel)]="fila.veces" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alCambiar()">
+                            <input matInput type="number" min="1" [max]="vecesMaximas(fila.id)" step="1" [(ngModel)]="fila.veces" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alCambiar()">
                         </mat-form-field>
                         <mat-chip-listbox class="boolean-chips" aria-label="Cómo tiene la dote" *ngIf="clave === 'dotes'">
                             <mat-chip-option [selected]="fila.adicional" (click)="fila.adicional = !fila.adicional; alCambiar()"

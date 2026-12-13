@@ -257,6 +257,47 @@
 .personaje-experiencia__boton
     min-height: 44px
 
+// Los dominios de su raza que faltan (tanda 8p, A1 del lienzo «dominios raciales y coste en po»): una franja bajo la
+// experiencia, con su forma, el icono en ámbar, qué falta y qué dan, y el botón perfilado y neutro.
+.personaje-pendiente
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 10px 16px
+    padding: 12px 24px
+    background: $ficha-tarjeta
+    border-radius: $ficha-radio
+    box-shadow: $ficha-sombra
+
+.personaje-pendiente__icono
+    flex: 0 0 22px
+    width: 22px
+    height: 22px
+    font-size: 22px
+    color: $ficha-aviso
+
+.personaje-pendiente__texto
+    flex: 1 1 240px
+    min-width: 0
+    display: flex
+    flex-direction: column
+    gap: 2px
+
+.personaje-pendiente__titulo
+    font-weight: 500
+    color: $ficha-blanco
+
+.personaje-pendiente__detalle
+    font-size: 13px
+    color: $ficha-texto-suave
+
+.personaje-pendiente__boton
+    min-height: 44px
+
+// La línea en ámbar de lo que falta en «Lanzamiento racial».
+.personaje-aviso
+    color: $ficha-aviso
+
 // La franja de una versión pasada: azul de información, con las flechas y la vuelta a la ficha de ahora.
 .personaje-version
     display: flex
@@ -317,6 +358,12 @@
 
     .personaje-experiencia__subida
         align-items: stretch
+
+    .personaje-pendiente
+        padding: 12px 16px
+
+    .personaje-pendiente__boton
+        flex: 1 1 100%
 
     .personaje-version__volver
         width: 100%

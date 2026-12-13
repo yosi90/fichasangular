@@ -42,7 +42,9 @@ import { Plantilla } from '../interfaces/plantilla';
 import { RegionDetalle } from '../interfaces/region';
 import { RacialDetalle } from '../interfaces/racial';
 import { EspecialSustituido, ListaLanzamientoRaza, Raza, RazaPlantillaReferencia } from '../interfaces/raza';
-import { dominiosRacialesElegidos, listasDelLanzamientoRacial } from './utils/dominios-raciales';
+import {
+    DominiosAElegir, dominiosAElegirDeLaRaza, dominiosDeLaRazaParaSuClase, dominiosRacialesElegidos, listasDelLanzamientoRacial,
+} from './utils/dominios-raciales';
 import { RazaSimple } from '../interfaces/simplificaciones/raza-simple';
 import { NivelPerdido, TipoDeMascota } from '../interfaces/sesiones';
 import { SubtipoRef, SubtipoResumen } from '../interfaces/subtipo';
@@ -1595,6 +1597,8 @@ export class NuevoPersonajeService {
     private actitudPorDescriptor = new Map<number, number>();
     private conjurosSesionPlaceholderPorId: Record<number, Conjuro> = {};
     private catalogoDominios: DominioDetalle[] = [];
+    /** Las candidatas de los dominios de su lanzamiento racial que se le ofrecieron al elegirlos (`dominiosRacialesPorRevisar`). */
+    private dominiosRacialesOfrecidos: number[] | null = null;
     private catalogoRegiones: RegionDetalle[] = [];
     private catalogoDeidades: DeidadDetalle[] = [];
     private bonusNivelLanzadorPorClase: Record<string, number> = {};
@@ -2232,7 +2236,7 @@ export class NuevoPersonajeService {
      * Aplica la raza elegida. Con una raza mutada, `raza` es la que ya combinó la API con su base
      * (`GET /razas/{id}/sobre/{idBase}`; la web no combina) y `razaBase`, la base del catálogo, que se guarda aparte; sin
      * base, una mutada no se aplica (`false`). `dominiosRaciales`: los que eligió entre las candidatas de su raza
-     * (`Lanzamiento.Listas_a_elegir`, tanda 8o); solo los que son candidatas y hasta su cantidad.
+     * (`dominiosRacialesAElegir`, tandas 8o y 8p); solo los que son candidatas y hasta su cantidad.
      */
     seleccionarRaza(
         raza: Raza,
@@ -2261,7 +2265,7 @@ export class NuevoPersonajeService {
             ? this.copiarRaza(razaBase)
             : null;
         this.personajeCreacion.Raza = razaEfectiva;
-        this.personajeCreacion.Dominios_raciales = dominiosRacialesElegidos(razaEfectiva.Lanzamiento, dominiosRaciales);
+        this.elegirDominiosRaciales(dominiosRaciales);
         this.personajeCreacion.RazaBase = usaMutacion && razaBase
             ? this.construirRazaSimpleDesdeRaza(razaBase)
             : null;
@@ -3079,6 +3083,10 @@ export class NuevoPersonajeService {
         if (!detalleSiguiente)
             return null;
 
+        // Con dominios de su raza para esta clase (E2, tanda 8p), no elige ni los cambia un nivel de sustitución: son los de
+        // su raza (`aplicarDominiosDeSuRaza`).
+        if (this.dominiosDeLaRazaParaLaClase(clase))
+            return null;
         // Un nivel de sustitución que cambia sus dominios (el clérigo planario de 7.º): uno de los suyos, con su alineamiento.
         const deLaSustitucion = dominiosDeLaSustitucion(this.sustitucionDelNivelDeClase(clase, siguienteNivel));
         if (deLaSustitucion) {
@@ -7913,6 +7921,8 @@ export class NuevoPersonajeService {
             this.quitarLosDominiosDeLaClase(clase);
         if (quitaLaEscuela(clase, this.sustitucionesTomadasDe(clase).filter((t) => t.nivelClase === siguienteNivel), siguienteNivel))
             this.quitarLaEspecializacionArcana();
+        if (this.resolverCantidadDominiosNivelClase(clase, detalleSiguiente, siguienteNivel) > 0)
+            this.aplicarDominiosDeSuRaza(clase);
         this.aplicarDominiosNivelClase(clase, siguienteNivel, seleccionDominios);
         const advertenciasConjuros = this.prepararSesionConjurosTrasNivelClase(
             clase,
@@ -10457,6 +10467,16 @@ export class NuevoPersonajeService {
     }
 
     /**
+     * El nivel de la clase que elegiría sus dominios con los de su raza (E2, tanda 8p; MM, pág. 307): los poderes
+     * concedidos de los dominios de su raza (`dominiosDeLaRazaParaLaClase`), sin apuntarlos en sus dominios ni en el nivel:
+     * la API los da en la ficha (`dominios`) desde los de su raza.
+     */
+    private aplicarDominiosDeSuRaza(clase: Clase): void {
+        (this.dominiosDeLaRazaParaLaClase(clase) ?? []).forEach((dominio) =>
+            this.aplicarPoderConcedidoDominio(this.dominioDelCatalogo(dominio.Id), dominio.Nombre, clase));
+    }
+
+    /**
      * El poder concedido del dominio, desde sus datos (MJ cap. 3): sus dotes (la de Guerra, con el arma predilecta de la
      * deidad; la competencia, solo si no la tiene ya), sus habilidades de clase y sus aptitudes. Lo que no es dote,
      * habilidad ni aptitud queda en su texto (`Poder`), que la ficha enseña con el dominio.
@@ -11400,13 +11420,71 @@ export class NuevoPersonajeService {
      * dominios de Aire, Ley y Mal); vacía para otra clase o sin lanzamiento.
      */
     private listasLanzamientoRacial(claseObjetivo: Clase | null | undefined): ListaLanzamientoRaza[] {
+        return this.esLaClaseDeSuLanzamientoRacial(claseObjetivo)
+            ? listasDelLanzamientoRacial(this.razaSeleccionada?.Lanzamiento, this.personajeCreacion.Dominios_raciales)
+            : [];
+    }
+
+    /** Si `clase` es la de su lanzamiento racial (la del clérigo de la androesfinge). */
+    private esLaClaseDeSuLanzamientoRacial(clase: Clase | null | undefined): boolean {
         const lanzamiento = this.razaSeleccionada?.Lanzamiento ?? null;
-        if (!lanzamiento || !claseObjetivo)
-            return [];
+        if (!lanzamiento || !clase)
+            return false;
         const suClase = this.obtenerClaseDeDesglose(lanzamiento.Clase);
-        const esSuClase = !!suClase && ((toInt(suClase.Id) > 0 && toInt(suClase.Id) === toInt(claseObjetivo.Id))
-            || normalizarTexto(suClase.Nombre) === normalizarTexto(claseObjetivo.Nombre ?? ''));
-        return esSuClase ? listasDelLanzamientoRacial(lanzamiento, this.personajeCreacion.Dominios_raciales) : [];
+        return !!suClase && ((toInt(suClase.Id) > 0 && toInt(suClase.Id) === toInt(clase.Id))
+            || normalizarTexto(suClase.Nombre) === normalizarTexto(clase.Nombre ?? ''));
+    }
+
+    /**
+     * Los dominios de su raza que son los de `clase` (E2, tanda 8p; MM, pág. 307): con niveles de la clase de su lanzamiento
+     * racial, si su raza le da dominios (`dominiosDeLaRazaParaSuClase`), esa clase no elige los suyos y los de su raza dan
+     * sus poderes concedidos. `null` si `clase` elige los suyos.
+     */
+    dominiosDeLaRazaParaLaClase(clase: Clase | null | undefined): { Id: number; Nombre: string; }[] | null {
+        return this.esLaClaseDeSuLanzamientoRacial(clase)
+            ? dominiosDeLaRazaParaSuClase(this.razaSeleccionada?.Lanzamiento, this.personajeCreacion.Dominios_raciales)
+            : null;
+    }
+
+    /**
+     * Los dominios que elige su raza para su lanzamiento racial (tandas 8o y 8p): cuántos y entre cuáles, los de su raza y,
+     * si los toma también de su deidad (`De_la_deidad`), los de su deidad; de ellos, los que admite su alineamiento (MJ,
+     * pág. 32), como la API (`utils/dominios_raciales.candidatas_de`). `conSuAlineamiento: false`, sin mirarlo (al elegir
+     * la raza, antes de los básicos). Sin elección, `null`.
+     */
+    dominiosRacialesAElegir(raza: Raza | null = this.razaSeleccionada, opciones: { conSuAlineamiento?: boolean; } = {}): DominiosAElegir | null {
+        const idAlineamiento = opciones.conSuAlineamiento === false
+            ? 0
+            : getAlineamientoBasicoIdPorNombre(`${this.personajeCreacion?.Alineamiento ?? ''}`);
+        return dominiosAElegirDeLaRaza(raza?.Lanzamiento, this.obtenerDominiosDeidadSeleccionada(),
+            (id) => idAlineamiento < 1 || this.dominioPermiteAlineamiento({ Id: id } as DominioDetalle, idAlineamiento));
+    }
+
+    /**
+     * Elige los dominios de su lanzamiento racial (los que valen de `ids`, con `dominiosRacialesAElegir`) y apunta las
+     * candidatas que se le ofrecieron, para `dominiosRacialesPorRevisar`.
+     */
+    elegirDominiosRaciales(ids: readonly number[], opciones: { conSuAlineamiento?: boolean; } = { conSuAlineamiento: false }): void {
+        const elegir = this.dominiosRacialesAElegir(this.razaSeleccionada, opciones);
+        this.personajeCreacion.Dominios_raciales = dominiosRacialesElegidos(elegir, ids).map((d) => ({ Id: d.id, Nombre: d.nombre }));
+        this.dominiosRacialesOfrecidos = elegir ? elegir.candidatas.map((c) => toInt(c.id)) : null;
+    }
+
+    /**
+     * Si hay que volver a elegir los dominios de su lanzamiento racial tras los básicos (E1 y E3, tanda 8p): su alineamiento
+     * deja fuera alguno de los elegidos, o su deidad le da candidatas que no se le ofrecieron. Las candidatas que ya no
+     * están y no eligió no cuentan.
+     */
+    dominiosRacialesPorRevisar(): boolean {
+        const elegir = this.dominiosRacialesAElegir();
+        if (!elegir)
+            return false;
+        const candidatas = new Set(elegir.candidatas.map((c) => toInt(c.id)));
+        const elegidos = (this.personajeCreacion.Dominios_raciales ?? []).map((d) => toInt(d?.Id));
+        if (elegidos.some((id) => !candidatas.has(id)))
+            return true;
+        const ofrecidos = this.dominiosRacialesOfrecidos;
+        return !!ofrecidos && [...candidatas].some((id) => !ofrecidos.includes(id));
     }
 
     /** El nivel del conjuro en las listas extra del lanzamiento racial (el más bajo), o `null` si no está en ninguna. */

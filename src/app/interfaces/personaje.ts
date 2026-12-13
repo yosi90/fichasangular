@@ -242,10 +242,15 @@ export interface LanzamientoRacialPersonaje {
     listasAElegir: ListasAElegirPersonaje | null;
 }
 
-/** `lanzamientoRacial.listasAElegir` de la ficha: cuántos elige, sus candidatas, los que eligió y los que le faltan. */
+/**
+ * `lanzamientoRacial.listasAElegir` de la ficha: cuántos elige, sus candidatas, los que eligió y los que le faltan. Desde la
+ * tanda 8p, las candidatas son las de su raza y, si `deLaDeidad`, los dominios de su deidad (`deLaDeidad` en cada una), solo
+ * las que admite su alineamiento.
+ */
 export interface ListasAElegirPersonaje {
     cantidad: number;
-    candidatas: { id: number; nombre: string; }[];
+    candidatas: { id: number; nombre: string; deLaDeidad: boolean; }[];
+    deLaDeidad: boolean;
     elegidas: number[];
     faltan: number;
 }

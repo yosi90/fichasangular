@@ -637,6 +637,25 @@ describe('TabControlComponent navegación por origen', () => {
         component.ngOnDestroy();
     }));
 
+    it('«Elegir dominios» de la ficha abre «Corregir la ficha» con su destino y, ya abierta, se lo vuelve a dar (tanda 8p, B1)', fakeAsync(() => {
+        const component = crearComponente();
+        component.componentesDeSesion.correccion = class { } as any;
+        component.ngOnInit();
+        component.detallesPersonajeAbiertos = [{ Id: 42, Nombre: 'Tordek' } as any];
+
+        (component as any).__puertaSubida.solicitar(42, 'correccion', 'dominiosRaciales');
+        tick(120);
+        expect(component.subidasNivelAbiertas.map((s) => [s.idPersonaje, s.modo])).toEqual([[42, 'correccion']]);
+        expect(component.subidasNivelAbiertas[0].entradas['destino']).toEqual({ donde: 'dominiosRaciales', vez: 1 });
+        expect((component as any).activeTabKey).toBe('correccion:42');
+
+        (component as any).__puertaSubida.solicitar(42, 'correccion', 'dominiosRaciales');
+        tick(120);
+        expect(component.subidasNivelAbiertas.length).toBe(1);
+        expect(component.subidasNivelAbiertas[0].entradas['destino']).toEqual({ donde: 'dominiosRaciales', vez: 2 });
+        component.ngOnDestroy();
+    }));
+
     it('mantiene pestañas separadas para listado e insercion', fakeAsync(() => {
         const component = crearComponente();
 

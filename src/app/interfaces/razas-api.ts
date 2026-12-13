@@ -99,6 +99,8 @@ export interface RazaCreateCore {
     nivel_lanzamiento?: number;
     /** Cuántos dominios elige el personaje entre los de `lanzamiento_listas` con `a_elegir` (tanda 8o); sin candidatas, 0. */
     lanzamiento_listas_a_elegir?: number;
+    /** Si los elige también de los dominios de su deidad (tanda 8p); sin candidatas, `400 listas_a_elegir_sin_candidatas`. */
+    lanzamiento_a_elegir_de_la_deidad?: boolean;
 }
 
 /**

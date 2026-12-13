@@ -1,7 +1,7 @@
 import { LanzamientoRaza } from 'src/app/interfaces/raza';
 import { inteligenciasDeLaMascota, inteligenciasDeSusDg, puntosDeSusDgAdicionales, puntosPendientesDelCompanero } from './companero-reglas';
 import { fichaDeLaCorreccion } from './correccion-ficha';
-import { dominiosRacialesElegidos, dominiosRacialesQueFaltan, listasDelLanzamientoRacial, textoDominiosAElegir } from './dominios-raciales';
+import { dominiosAElegirDeLaRaza, dominiosRacialesElegidos, dominiosRacialesQueFaltan, listasDelLanzamientoRacial, textoDominiosAElegir } from './dominios-raciales';
 import { aumentosDeInteligenciaDeLaTabla } from './montura-reglas';
 import { normalizeRazaApi } from './raza-mapper';
 import { dotesVisibles } from 'src/app/components/detalles/ficha/criatura';
@@ -179,9 +179,10 @@ describe('Tanda 8o: los dominios que elige la raza (E2)', () => {
     });
 
     it('solo las candidatas, sin repetir y hasta su cantidad; son listas de su lanzamiento racial', () => {
-        expect(dominiosRacialesElegidos(lanzamiento(), [3, 9, 3, 1, 2])).toEqual([{ Id: 3, Nombre: 'Ley' }, { Id: 1, Nombre: 'Bien' }]);
-        expect(listasDelLanzamientoRacial(lanzamiento(), [{ Id: 2 }]).map((l) => `${l.Tipo} ${l.Nombre}`)).toEqual(['dominio Curación']);
-        expect(dominiosRacialesQueFaltan(lanzamiento(), [{ Id: 2 }])).toBe(1);
+        const elegir = dominiosAElegirDeLaRaza(lanzamiento());
+        expect(dominiosRacialesElegidos(elegir, [3, 9, 3, 1, 2])).toEqual([{ id: 3, nombre: 'Ley' }, { id: 1, nombre: 'Bien' }]);
+        expect(listasDelLanzamientoRacial(lanzamiento(), [{ Id: 2, Nombre: 'Curación' }]).map((l) => `${l.Tipo} ${l.Nombre}`)).toEqual(['dominio Curación']);
+        expect(dominiosRacialesQueFaltan(elegir, [2])).toBe(1);
         expect(dominiosRacialesElegidos(null, [1])).toEqual([]);
         expect(textoDominiosAElegir(lanzamiento())).toBe('Elige 2 dominios entre Bien, Curación, Ley y Saber.');
     });

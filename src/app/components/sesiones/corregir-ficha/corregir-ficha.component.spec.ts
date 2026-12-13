@@ -10,6 +10,7 @@ import { PersonajeService } from 'src/app/services/personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { UserSettingsService } from 'src/app/services/user-settings.service';
+import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { CorregirFichaComponent } from './corregir-ficha.component';
 
 describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
@@ -21,7 +22,8 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
     const MONSTRUOS_MONTURA = [{ Id: 40, Nombre: 'Caballo', Niveles_clase: [{ Mascota: 'montura', Nivel: 5, Plantilla: { Id: 0, Nombre: '' } }] }];
     const sesion = (numero: number, estado = 'abierta') => ({ numero, estado, version: `v${numero}`, eventos: [] });
 
-    async function crear(historial: Record<string, unknown>, entrada: Record<string, unknown> = {}, pj: Record<string, unknown> = {}): Promise<CorregirFichaComponent> {
+    async function crear(historial: Record<string, unknown>, entrada: Record<string, unknown> = {}, pj: Record<string, unknown> = {},
+        entradas: Record<string, unknown> = {}): Promise<CorregirFichaComponent> {
         sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['historial', 'sesion', 'corregirFicha']);
         sesiones.historial.and.resolveTo({ idPersonaje: 5, puedeApuntar: true, veNotas: true, rolActor: 'jugador', sesiones: [sesion(0)], experiencia: null, ...historial } as any);
         sesiones.sesion.and.resolveTo({
@@ -61,6 +63,7 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
         }).compileComponents();
         fixture = TestBed.createComponent(CorregirFichaComponent);
         fixture.componentRef.setInput('idPersonaje', 5);
+        Object.entries(entradas).forEach(([nombre, valor]) => fixture.componentRef.setInput(nombre, valor));
         fixture.detectChanges();
         await fixture.whenStable();
         fixture.detectChanges();
@@ -102,6 +105,62 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
         componente.cambiarAlineamiento();
         expect(componente.cambios).toContain('Alineamiento Legal bueno → Neutral bueno');
         expect(componente.puedeGuardar).toBeTrue();
+    });
+
+    it('los dominios de su raza: con otro alineamiento que deja fuera uno, se queda con los que valen y los vuelve a pedir (tanda 8p, E1)', async () => {
+        const lanzamiento = { listasAElegir: {
+            cantidad: 2, deLaDeidad: false, elegidas: [1, 3], faltan: 0,
+            candidatas: [{ id: 1, nombre: 'Bien', deLaDeidad: false }, { id: 3, nombre: 'Ley', deLaDeidad: false }, { id: 4, nombre: 'Saber', deLaDeidad: false }],
+        } };
+        const componente = await crear({}, { personaje: { nombre: 'Brunilda', puntosGolpe: 12, idAlineamiento: 1 } }, { LanzamientoRacial: lanzamiento });
+        expect(componente.dominiosRaciales.map((d) => d.nombre)).toEqual(['Bien', 'Ley']);
+        // Neutral bueno: su raza, con su nuevo alineamiento, ya no ofrece Ley (MJ, pág. 32).
+        spyOn(componente.svc, 'dominiosRacialesAElegir').and.returnValue({ cantidad: 2, candidatas: [{ id: 1, nombre: 'Bien' }, { id: 4, nombre: 'Saber' }] });
+        const abrir = spyOn((componente as any).selectores, 'abrir').and.resolveTo([4, 1]);
+        componente.idAlineamiento = 4;
+        componente.cambiarAlineamiento();
+        expect(abrir).toHaveBeenCalled();
+        await fixture.whenStable();
+        expect(componente.dominiosRacialesNuevos).toEqual([1, 4]);
+        expect(componente.dominiosRaciales.map((d) => d.nombre)).toEqual(['Bien', 'Saber']);
+        expect(componente.dominiosRacialesQueFaltan).toBe(0);
+    });
+
+    describe('«Elegir dominios» desde la ficha (tanda 8p, B1): abre en «Dominios de su raza», con el foco y el selector abierto', () => {
+        const sinElegir = { listasAElegir: {
+            cantidad: 2, deLaDeidad: false, elegidas: [], faltan: 2,
+            candidatas: [{ id: 1, nombre: 'Bien', deLaDeidad: false }, { id: 4, nombre: 'Saber', deLaDeidad: false }],
+        } };
+        const pausa = () => new Promise((resolver) => setTimeout(resolver, 5));
+
+        it('con el destino pedido antes de cargar, al terminar la carga', async () => {
+            const abrir = spyOn(HuecoDeSelectores.prototype, 'abrir').and.resolveTo([1, 4] as any);
+            const componente = await crear({}, {}, { LanzamientoRacial: sinElegir }, { destino: { donde: 'dominiosRaciales', vez: 1 } });
+            await pausa();
+            fixture.detectChanges();
+
+            expect(abrir).toHaveBeenCalledTimes(1);
+            expect((abrir.calls.mostRecent().args[1] as any).cantidadObjetivo).toBe(2);
+            const tarjeta = fixture.nativeElement.querySelector('#corregir-dominios-raciales')!.closest('section') as HTMLElement;
+            expect(document.activeElement).toBe(tarjeta);
+            expect(componente.dominiosRacialesNuevos).toEqual([1, 4]);
+            expect(componente.cambios.length).toBeGreaterThan(0);
+        });
+
+        it('con la pestaña ya abierta, cada vez que se pide; sin dominios por elegir, no abre nada', async () => {
+            const abrir = spyOn(HuecoDeSelectores.prototype, 'abrir').and.resolveTo(null as any);
+            await crear({}, {}, { LanzamientoRacial: sinElegir });
+            expect(abrir).not.toHaveBeenCalled();
+            fixture.componentRef.setInput('destino', { donde: 'dominiosRaciales', vez: 2 });
+            await pausa();
+            expect(abrir).toHaveBeenCalledTimes(1);
+
+            TestBed.resetTestingModule();
+            abrir.calls.reset();
+            await crear({}, {}, {}, { destino: { donde: 'dominiosRaciales', vez: 1 } });
+            await pausa();
+            expect(abrir).not.toHaveBeenCalled();
+        });
     });
 
     it('la altura fuera del rango de su raza: hay que mantenerla (homebrew) o volver a la de antes para guardar', async () => {
@@ -472,8 +531,9 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
             componente.mascotasNuevas = { familiar: 'Bigotes' };
             expect(componente.poDeLaMascotaNueva('familiar')).toBe(100);
             expect(componente.cambios).toEqual([`Añade ${componente.textosDeMascota('familiar')!.queConArticulo} Bigotes: paga ${componente.precio(100)}`]);
-            // 50 po no llegan; si las paga otro, sí, y va en el cuerpo.
+            // 50 po no llegan («Le faltan 50 po.» junto al botón); si las paga otro, sí, y va en el cuerpo.
             expect(componente.puedeGuardar).toBeFalse();
+            expect(componente.leFaltanPo).toBe('Le faltan 50 po.');
             componente.poPagadasPorOtro = true;
             expect(componente.puedeGuardar).toBeTrue();
             await componente.guardar();

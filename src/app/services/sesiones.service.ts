@@ -151,6 +151,7 @@ export function leerExperiencia(valor: any): ExperienciaPersonaje | null {
         sesionAbierta: abierta && typeof abierta === 'object'
             ? { numero: Math.max(0, toInt(abierta.numero)), titulo: toText(abierta.titulo).trim() }
             : null,
+        ...(typeof valor.puedeApuntar === 'boolean' ? { puedeApuntar: valor.puedeApuntar } : {}),
     };
 }
 

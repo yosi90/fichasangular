@@ -1,7 +1,7 @@
 <app-creacion-ventana [titulo]="titulo" [subtitulo]="textoPendiente" [cierreBloqueado]="!puedeCerrar"
     (cerrar)="onCerrar()" (pulsarFondo)="onCerrar()">
     <span ventanaCabecera class="creacion-etiqueta" [class.creacion-etiqueta--aviso]="cantidadPendiente > 0">
-        {{cantidadPendiente > 0 ? 'Faltan ' + cantidadPendiente : 'Completo'}}
+        {{cantidadPendiente > 1 ? 'Faltan ' + cantidadPendiente : cantidadPendiente === 1 ? 'Falta 1' : 'Completo'}}
     </span>
 
     <div class="creacion-opciones creacion-opciones--rejilla" role="group" [attr.aria-label]="titulo"

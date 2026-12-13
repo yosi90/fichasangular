@@ -171,14 +171,8 @@
                         <button mat-stroked-button type="button" [disabled]="eligiendoMascota || !!repartiendoMascota" (click)="quitarMascotaNueva(m.tipo)">Quitar</button>
                     </li>
                 </ul>
-                <ng-container *ngIf="poDeLaMascotaNueva(m.tipo) > 0">
-                    <p class="subida__nota">Lo ganó en una subida: cuesta {{precio(poDeLaMascotaNueva(m.tipo))}}, como al obtenerlo en la sesión.</p>
-                    <label class="subida__campo subida__campo--casilla">
-                        <input type="checkbox" [checked]="poPagadasPorOtro" (change)="poPagadasPorOtro = $any($event.target).checked">
-                        Las {{precio(poDeLaMascotaNueva(m.tipo))}} las paga otro
-                    </label>
-                    <p *ngIf="!poPagadasPorOtro" class="subida__nota">Se pagan de su saldo ({{precio(saldo)}}).</p>
-                </ng-container>
+                <app-coste-al-adquirir [coste]="costeDeLaMascotaNueva(m.tipo)" [personaje]="pj" detalleOro="lo ganó en una subida"
+                    [(poPagadasPorOtro)]="poPagadasPorOtro"></app-coste-al-adquirir>
                 <ng-template #sinMascota>
                     <p class="subida__nota">No tiene {{m.textos.queConArticulo}} que le da su clase<ng-container *ngIf="m.textos.cita"> {{m.textos.cita}}</ng-container>.</p>
                     <button mat-stroked-button type="button" [disabled]="eligiendoMascota || !!repartiendoMascota || repartiendo" (click)="anadirMascota(m.tipo)">{{m.textos.obtener}}</button>
@@ -193,8 +187,9 @@
             </ng-container>
         </section>
 
-        <section class="subida__tarjeta" *ngIf="dominiosRacialesAElegir as elegir">
-            <h2 class="subida__seccion">Dominios de su raza</h2>
+        <section class="subida__tarjeta" *ngIf="dominiosRacialesAElegir as elegir" #tarjetaDominiosRaciales tabindex="-1"
+            aria-labelledby="corregir-dominios-raciales">
+            <h2 class="subida__seccion" id="corregir-dominios-raciales">Dominios de su raza</h2>
             <ul class="subida__lista" *ngIf="dominiosRaciales.length">
                 <li *ngFor="let d of dominiosRaciales" class="subida__fila">
                     <div class="subida__fila-texto"><span class="subida__fila-nombre">{{d.nombre}}</span></div>
@@ -295,6 +290,7 @@
             <span class="subida__hueco"></span>
             <span *ngIf="pendientes.length" class="subida__nota">Decide qué hacer con lo que deja de cumplirse.</span>
             <span *ngIf="!pendientes.length && (faltaRepartirRangos || repartiendo || !!repartiendoMascota)" class="subida__nota">Termina de repartir los rangos.</span>
+            <span *ngIf="leFaltanPo" class="subida__nota">{{leFaltanPo}}</span>
             <button mat-flat-button color="primary" type="button" [disabled]="!puedeGuardar" (click)="guardar()">
                 {{guardando ? 'Guardando…' : 'Guardar la corrección'}}
             </button>

@@ -37,7 +37,7 @@ describe('NuevaMonstruoComponent', () => {
             { getClases: () => of([{ Id: 5, Nombre: 'Druida' }, { Id: 9, Nombre: 'Mago' }]) } as any,
             { getRaciales: () => of([{ Id: 18, Nombre: 'Visión en la penumbra' }, { Id: 171, Nombre: 'Rayo relampagueante' }]) } as any,
             { getConjuros: () => of([{ Id: 40, Nombre: 'Luz' }]) } as any,
-            { getDotes: () => of([{ Id: 4, Nombre: 'Soltura con un arma', Extras_disponibles: { Armas: [{ Id: 72, Nombre: 'Mordisco' }], Armaduras: [], Escuelas: [], Habilidades: [] } }, { Id: 45, Nombre: 'Familiar celestial' }]) } as any,
+            { getDotes: () => of([{ Id: 4, Nombre: 'Soltura con un arma', Extras_disponibles: { Armas: [{ Id: 72, Nombre: 'Mordisco' }], Armaduras: [], Escuelas: [], Habilidades: [] } }, { Id: 45, Nombre: 'Familiar celestial' }, { Id: 46, Nombre: 'Dureza', Repetible: 1 }]) } as any,
             { getHabilidades: () => of([{ Id_habilidad: 6, Nombre: 'Avistar', Extras: [] }, { Id_habilidad: 32, Nombre: 'Saber', Extras: [{ Id_extra: 57, Extra: 'Naturaleza' }] }]) } as any,
             { getSubtipos: () => of([{ Id: 4, Nombre: 'Bueno' }]) } as any,
             { getIdiomas: () => of([{ Id: 22, Nombre: 'Común' }]) } as any,
@@ -104,6 +104,16 @@ describe('NuevaMonstruoComponent', () => {
 
             expect(component.listas.dotes.map((fila) => fila.id)).toEqual([4, 4, 45]);
             expect(component.excluidosDe('dotes')).toEqual([45]);
+        });
+
+        it('una dote que se repite cabe normal y adicional, con sus veces; una que no, una vez (tanda 8p, E7 y E8)', () => {
+            component.anadirALista('dotes', 46);
+            component.anadirALista('dotes', 46);
+            component.anadirALista('dotes', 46);
+            // «Dureza (2), Dureza^B» del zombi necrocarnum guiralón (*Magic of Incarnum*, pág. 187).
+            expect(component.listas.dotes.map((fila) => [fila.id, fila.adicional])).toEqual([[46, false], [46, true]]);
+            expect(component.excluidosDe('dotes')).toEqual([46, 46]);
+            expect([component.vecesMaximas(46), component.vecesMaximas(45)]).toEqual([20, 1]);
         });
 
         it('al elegir el tamaño, el espacio y el alcance son los suyos', () => {

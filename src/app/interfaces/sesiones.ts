@@ -20,6 +20,11 @@ export interface ExperienciaPersonaje {
     /** Cuántos niveles le dan sus PX (con PX para varios se proponen todos, uno detrás de otro). */
     nivelesPorSubir: number;
     sesionAbierta: { numero: number; titulo: string; } | null;
+    /**
+     * Si quien mira apunta en sus sesiones (y corrige la ficha): solo en `GET /personajes/{id}` (tanda 8p); las respuestas
+     * de las sesiones no lo traen (`undefined`) y lo dicen en su `puedeApuntar`.
+     */
+    puedeApuntar?: boolean;
 }
 
 export type TipoEventoSesion =

@@ -87,6 +87,16 @@
         </div>
     </section>
 
+    <!-- Los dominios de su raza que faltan (tanda 8p, A1): bajo la experiencia, solo para quien corrige la ficha -->
+    <section class="personaje-pendiente" *ngIf="avisoDominiosRaciales as a" [attr.aria-labelledby]="idFicha + '-dominios-raciales'">
+        <mat-icon class="personaje-pendiente__icono" aria-hidden="true" data-icono="adorno">error_outline</mat-icon>
+        <div class="personaje-pendiente__texto">
+            <span class="personaje-pendiente__titulo" [id]="idFicha + '-dominios-raciales'">{{a.titulo}}</span>
+            <span class="personaje-pendiente__detalle">{{a.detalle}}</span>
+        </div>
+        <button type="button" mat-stroked-button class="personaje-pendiente__boton" (click)="elegirDominiosRaciales()">{{a.boton}}</button>
+    </section>
+
     <!-- Vista A: página continua -->
     <ng-container *ngIf="vista === 'pagina'; else vistaPestanas">
         <app-ficha-datos [datos]="m.datos" [columnas]="5" titulo="Datos del personaje"></app-ficha-datos>
@@ -120,7 +130,7 @@
         <div class="personaje-rejilla" *ngIf="m.multimedia">
             <ng-container *ngTemplateOutlet="multimediaTpl"></ng-container>
         </div>
-        <app-ficha-lateral titulo="Historial" *ngIf="muestraSesiones">
+        <app-ficha-lateral titulo="Historial" *ngIf="muestraSesiones" [attr.id]="idFicha + '-historial'">
             <button type="button" class="ficha-enlace" *ngIf="!historialComponente; else historialTpl" (click)="cargarHistorial()">
                 Ver el historial de sesiones
             </button>
@@ -325,6 +335,7 @@
         </table>
         <p class="ficha-nota" *ngIf="lanzamiento.caracteristica">Característica: {{lanzamiento.caracteristica}}</p>
         <p class="ficha-nota" *ngIf="lanzamiento.listas">{{lanzamiento.listas}}</p>
+        <p class="ficha-nota personaje-aviso" *ngIf="lanzamiento.dominiosQueFaltan">{{lanzamiento.dominiosQueFaltan}}</p>
     </app-ficha-lateral>
     <app-ficha-lateral titulo="Magia" *ngIf="m.lanzadores.length > 0 || tieneDatos(m.magia)">
         <app-ficha-datos [datos]="m.magia" [columnas]="2" [tarjeta]="false" titulo="Datos de la magia"></app-ficha-datos>

@@ -133,13 +133,7 @@
                     <input type="checkbox" [checked]="plazoCumplido" (change)="plazoCumplido = $any($event.target).checked">
                     Ha pasado {{plazo}} desde que perdió a {{perdida?.nombre || 'su familiar'}} (Manual del jugador, pág. 45).
                 </label>
-                <ng-container *ngIf="mascota === 'familiar' && (coste?.poObtener ?? 0) > 0">
-                    <label class="subida__campo subida__campo--casilla">
-                        <input type="checkbox" [checked]="poPagadasPorOtro" (change)="poPagadasPorOtro = $any($event.target).checked">
-                        Las {{precio(coste?.poObtener ?? 0)}} las paga otro
-                    </label>
-                    <p *ngIf="!poPagadasPorOtro" class="subida__nota">Se pagan de su saldo ({{precio(saldo)}}).</p>
-                </ng-container>
+                <app-coste-al-adquirir [coste]="costeDelFamiliar" [personaje]="pj" [(poPagadasPorOtro)]="poPagadasPorOtro"></app-coste-al-adquirir>
             </section>
         </ng-container>
 
@@ -149,6 +143,7 @@
             <span class="subida__hueco"></span>
             <button *ngIf="paso === 'inicio'" mat-flat-button color="primary" type="button" [disabled]="eligiendo" (click)="elegirMascota()">Elegir</button>
             <button *ngIf="paso === 'rangos'" mat-flat-button color="primary" type="button" [disabled]="!svc.puedeCerrarDistribucionHabilidades() || eligiendo" (click)="cerrarRangos()">Continuar</button>
+            <span *ngIf="paso === 'resumen' && leFaltanPo" class="subida__nota">{{leFaltanPo}}</span>
             <button *ngIf="paso === 'resumen'" mat-flat-button color="primary" type="button" [disabled]="!puedeObtener" (click)="obtener()">
                 {{guardando ? 'Guardando…' : 'Apuntarlo'}}
             </button>

@@ -1342,4 +1342,103 @@ describe('DetallesPersonajeComponent', () => {
             expect(personajeSvcMock.getDetallesPersonaje).toHaveBeenCalledWith(10);
         });
     });
+
+    describe('los dominios de su raza que faltan (tanda 8p, A1 del lienzo «dominios raciales y coste en po»)', () => {
+        const lanzamientoRacial = (elegidas: number[]) => ({
+            clase: { id: 3, nombre: 'Clérigo', conDominios: true },
+            nivelRacial: 7, nivelesClase: 0, nivel: 7, nivelLanzador: 7,
+            caracteristicaLanzamiento: 'Sabiduría', modificadorLanzamiento: 3,
+            conjurosDiarios: [{ nivel: 1, total: 3, puedeLanzar: true }],
+            listas: [],
+            listasAElegir: {
+                cantidad: 2, deLaDeidad: false, elegidas, faltan: 2 - elegidas.length,
+                candidatas: [{ id: 1, nombre: 'Bien' }, { id: 2, nombre: 'Ley' }, { id: 3, nombre: 'Saber' }],
+            },
+        });
+        const experiencia = (cambios: Record<string, any> = {}) => ({ ...respuestaSesiones<any>('venta').experiencia, puedeApuntar: true, ...cambios });
+        const franja = () => elemento().querySelector('.personaje-pendiente');
+        const ficha = (elegidas: number[], cambios: Record<string, any> = {}) =>
+            fichaDeLaApi({ experiencia: experiencia(cambios), lanzamientoRacial: lanzamientoRacial(elegidas) });
+
+        it('con una sesión abierta: «Faltan 2 dominios de su raza», qué dan y «Elegir dominios» abre «Corregir la ficha» en ellos', () => {
+            const puerta = TestBed.inject(SubidaNivelPuertaService);
+            spyOn(puerta, 'solicitar');
+            component.pj = ficha([]);
+            fixture.detectChanges();
+
+            expect(limpio(franja()!.querySelector('.personaje-pendiente__titulo'))).toBe('Faltan 2 dominios de su raza');
+            expect(limpio(franja()!.querySelector('.personaje-pendiente__detalle'))).toBe('Dan sus conjuros de dominio y su espacio de dominio.');
+            const boton = franja()!.querySelector('button') as HTMLButtonElement;
+            expect(limpio(boton)).toBe('Elegir dominios');
+            boton.click();
+            expect(puerta.solicitar).toHaveBeenCalledWith(10, 'correccion', 'dominiosRaciales');
+        });
+
+        it('sale desde cualquier pestaña y en la página continua; «Lanzamiento racial» dice en ámbar cuántos lleva', () => {
+            component.pj = ficha([]);
+            fixture.detectChanges();
+            abrirPestana('Habilidades');
+            expect(franja()).not.toBeNull();
+
+            verPagina();
+            expect(franja()).not.toBeNull();
+            expect(limpio(elemento().querySelector('.personaje-aviso'))).toBe('Dominios: 0 de 2 elegidos. La tabla no cuenta aún el espacio de dominio.');
+        });
+
+        it('con uno solo, en singular: «Falta 1 dominio de su raza» y «Elegir dominio»', () => {
+            component.pj = ficha([3]);
+            fixture.detectChanges();
+
+            expect(limpio(franja()!.querySelector('.personaje-pendiente__titulo'))).toBe('Falta 1 dominio de su raza');
+            expect(limpio(franja()!.querySelector('.personaje-pendiente__detalle'))).toBe('Da sus conjuros de dominio y su espacio de dominio.');
+            expect(limpio(franja()!.querySelector('button'))).toBe('Elegir dominio');
+        });
+
+        it('sin una sesión abierta, dónde se eligen y «Ir al historial»', () => {
+            const puerta = TestBed.inject(SubidaNivelPuertaService);
+            spyOn(puerta, 'solicitar');
+            component.pj = ficha([], { sesionAbierta: null });
+            fixture.detectChanges();
+
+            expect(limpio(franja()!.querySelector('.personaje-pendiente__detalle'))).toBe('Se eligen en «Corregir la ficha», con una sesión abierta.');
+            const boton = franja()!.querySelector('button') as HTMLButtonElement;
+            expect(limpio(boton)).toBe('Ir al historial');
+            boton.click();
+            expect(puerta.solicitar).not.toHaveBeenCalled();
+            expect(component.pestanaActiva).toBe('historial');
+        });
+
+        it('no sale si ya los eligió, si quien la ve no corrige la ficha o en la ficha de una versión pasada', async () => {
+            component.pj = ficha([1, 3]);
+            fixture.detectChanges();
+            expect(franja()).toBeNull();
+            expect(elemento().querySelector('.personaje-aviso')).toBeNull();
+
+            component.pj = ficha([], { puedeApuntar: false });
+            fixture.detectChanges();
+            expect(franja()).toBeNull();
+
+            const cerrada = { ...respuestaSesiones<any>('detalle_abierta'), estado: 'cerrada' };
+            sesionesSvcMock.sesion.and.resolveTo({
+                sesion: leerSesion(cerrada),
+                ficha: crearDetalleApi({ experiencia: experiencia(), lanzamientoRacial: lanzamientoRacial([]) }),
+            });
+            component.pj = ficha([]);
+            fixture.detectChanges();
+            expect(franja()).not.toBeNull();
+            await component.verVersion(1, 2);
+            fixture.detectChanges();
+            expect(franja()).toBeNull();
+        });
+
+        it('lo que se apunta en una sesión no le quita saber si corrige la ficha', async () => {
+            component.pj = ficha([]);
+            fixture.detectChanges();
+            await component.cargarHistorial();
+
+            component.historialEntradas!.alCambiar(respuestaSesiones<any>('venta').experiencia);
+            fixture.detectChanges();
+            expect(franja()).not.toBeNull();
+        });
+    });
 });

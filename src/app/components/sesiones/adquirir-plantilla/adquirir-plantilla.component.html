@@ -111,7 +111,7 @@
                     </ul>
                 </ng-container>
                 <p *ngIf="sinRequisitos" class="subida__nota">La adquiere sin cumplir sus prerrequisitos: el personaje queda homebrew.</p>
-                <app-coste-al-adquirir [coste]="coste" [saldo]="saldo" [(poPagadasPorOtro)]="poPagadasPorOtro"></app-coste-al-adquirir>
+                <app-coste-al-adquirir [coste]="coste" [personaje]="pj" [(poPagadasPorOtro)]="poPagadasPorOtro"></app-coste-al-adquirir>
                 <p class="subida__nota">La plantilla queda en la sesión {{sesion?.numero}} y se puede deshacer mientras la sesión siga abierta (también lo que costó).</p>
             </ng-container>
         </section>
@@ -122,7 +122,10 @@
             <ng-container [ngSwitch]="paso">
                 <button *ngSwitchCase="'pg'" mat-flat-button color="primary" type="button" [disabled]="!puedeSeguirPg" (click)="siguiente()">Continuar</button>
                 <button *ngSwitchCase="'habilidades'" mat-flat-button color="primary" type="button" [disabled]="!svc.puedeCerrarDistribucionHabilidades()" (click)="cerrarHabilidades()">Continuar</button>
-                <button *ngSwitchCase="'resumen'" mat-flat-button color="primary" type="button" [disabled]="guardando || faltanPo" (click)="guardar()">Adquirir la plantilla</button>
+                <ng-container *ngSwitchCase="'resumen'">
+                    <span *ngIf="leFaltanPo" class="subida__nota">{{leFaltanPo}}</span>
+                    <button mat-flat-button color="primary" type="button" [disabled]="guardando || faltanPo" (click)="guardar()">Adquirir la plantilla</button>
+                </ng-container>
             </ng-container>
         </footer>
     </ng-container>

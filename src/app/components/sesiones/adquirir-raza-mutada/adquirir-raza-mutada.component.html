@@ -163,7 +163,7 @@
                         <tr *ngFor="let c of cambios" [class.subida__fila--bloqueada]="c.aviso"><th scope="row">{{c.que}}</th><td>{{c.antes}}</td><td class="subida__ahora">{{c.ahora}}</td><td>{{c.porque}}</td></tr>
                     </tbody>
                 </table>
-                <app-coste-al-adquirir [coste]="coste" [saldo]="saldo" [(poPagadasPorOtro)]="poPagadasPorOtro"></app-coste-al-adquirir>
+                <app-coste-al-adquirir [coste]="coste" [personaje]="pj" [(poPagadasPorOtro)]="poPagadasPorOtro"></app-coste-al-adquirir>
                 <label class="subida__campo">
                     Concepto (opcional)
                     <input type="text" [attr.maxlength]="maximoConcepto" [value]="concepto" (input)="concepto = $any($event.target).value"
@@ -184,7 +184,10 @@
                 <button *ngSwitchCase="'rangos'" mat-flat-button color="primary" type="button" [disabled]="!svc.puedeCerrarDistribucionHabilidades()" (click)="cerrarRangos()">Continuar</button>
                 <button *ngSwitchCase="'habilidades'" mat-flat-button color="primary" type="button" [disabled]="!puedeCerrarHabilidades || rangosAplicados" (click)="cerrarHabilidades()">Continuar</button>
                 <button *ngSwitchCase="'dotes'" mat-flat-button color="primary" type="button" [disabled]="!dotesResueltas" (click)="siguiente()">Continuar</button>
-                <button *ngSwitchCase="'resumen'" mat-flat-button color="primary" type="button" [disabled]="guardando || faltanPo" (click)="guardar()">{{conversion ? 'Convertirse en muerto viviente' : 'Adquirir la raza mutada'}}</button>
+                <ng-container *ngSwitchCase="'resumen'">
+                    <span *ngIf="leFaltanPo" class="subida__nota">{{leFaltanPo}}</span>
+                    <button mat-flat-button color="primary" type="button" [disabled]="guardando || faltanPo" (click)="guardar()">{{conversion ? 'Convertirse en muerto viviente' : 'Adquirir la raza mutada'}}</button>
+                </ng-container>
             </ng-container>
         </footer>
     </ng-container>

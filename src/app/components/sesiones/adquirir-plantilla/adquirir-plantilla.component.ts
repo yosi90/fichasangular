@@ -3,7 +3,7 @@ import { Component, Input, OnDestroy, OnInit, ViewChild, ViewContainerRef } from
 import { Auth } from '@angular/fire/auth';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { CosteAlAdquirirComponent, faltanPo } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
+import { CosteAlAdquirirComponent, faltanPo, saldoEnPo, textoLeFaltanPo } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import {
@@ -116,14 +116,14 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
         return c && (c.Px > 0 || c.Po > 0 || c.Niveles_perdidos > 0) ? { px: c.Px, po: c.Po, niveles: c.Niveles_perdidos } : null;
     }
 
-    /** Las po que tiene, para «Lo que cuesta». */
-    get saldo(): number {
-        return toNumber(this.pj?.Dinero?.po);
-    }
-
     /** No le llegan las po y no las paga otro: no se guarda (`faltanPo`). */
     get faltanPo(): boolean {
-        return faltanPo(this.coste, this.saldo, this.poPagadasPorOtro);
+        return faltanPo(this.coste, saldoEnPo(this.pj), this.poPagadasPorOtro);
+    }
+
+    /** «Le faltan 60 po.», junto al botón del pie. */
+    get leFaltanPo(): string {
+        return textoLeFaltanPo(this.coste, this.pj, this.poPagadasPorOtro);
     }
 
     tiradasPermitidas = 1;

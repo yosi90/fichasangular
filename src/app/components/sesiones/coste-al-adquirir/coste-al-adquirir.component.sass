@@ -1,0 +1,59 @@
+@use '../../detalles/ficha/ficha-tonos' as *
+
+// «Lo que cuesta» (tanda 8p, C1 del lienzo «dominios raciales y coste en po»): una cuenta en pares, la etiqueta a la izquierda
+// y la cifra a la derecha, con su porqué debajo; lo que falta, en el rojo de los errores y con su icono.
+.coste
+    width: 100%
+    border-collapse: collapse
+    font-size: 15px
+
+    th, td
+        padding: 8px 0
+        text-align: left
+        font-weight: 400
+        border-top: 1px solid $ficha-separador
+        vertical-align: top
+
+    th
+        width: 40%
+        font-size: 13px
+        color: $ficha-texto-suave
+
+    td
+        text-align: right
+
+    b
+        font-weight: 500
+        color: $ficha-blanco
+
+.coste__detalle
+    display: block
+    font-size: 13px
+    color: $ficha-texto-suave
+
+.coste__falta
+    display: inline-flex
+    align-items: center
+    gap: 6px
+    font-weight: 500
+    color: var(--rol-error-texto)
+
+    mat-icon
+        width: 18px
+        height: 18px
+        font-size: 18px
+
+.coste__casilla
+    display: flex
+    align-items: center
+    gap: 10px
+    min-height: 44px
+    font-size: 15px
+    color: $ficha-texto
+    cursor: pointer
+
+    input
+        width: 18px
+        height: 18px
+        margin: 0
+        accent-color: $ficha-texto-suave

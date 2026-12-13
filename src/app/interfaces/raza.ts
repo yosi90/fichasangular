@@ -271,6 +271,11 @@ export interface LanzamientoRaza {
 export interface ListasAElegirRaza {
     Cantidad: number;
     Listas: ListaLanzamientoRaza[];
+    /**
+     * Si los elige también de los dominios de su deidad (tanda 8p: «dos en total, de la lista o de los dominios de su
+     * deidad»; los ángeles, el clangarconte y el ghaele). Sin deidad, solo de `Listas`.
+     */
+    De_la_deidad?: boolean;
 }
 
 /**

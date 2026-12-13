@@ -12,10 +12,23 @@ export type ModoPestanaSesion = 'subida' | 'dragon' | 'dgRacial' | 'correccion' 
 /** Las vías que se piden solo con el id del personaje: todas menos la mascota, que lleva su acción (`solicitarMascota`). */
 export type VistaDeSesion = Exclude<ModoPestanaSesion, 'mascota'>;
 
-/** Lo que pide abrir una vía: el personaje y la vía. */
+/** Dónde abre una vía (tanda 8p): «Corregir la ficha» en «Dominios de su raza», con su selector abierto. */
+export type DestinoDeSesion = 'dominiosRaciales';
+
+/**
+ * El destino que recibe el componente de la vía (`destino`): dónde y una cuenta que cambia cada vez que se pide, para que
+ * una vía ya abierta vuelva a él.
+ */
+export interface DestinoEnSesion {
+    donde: DestinoDeSesion;
+    vez: number;
+}
+
+/** Lo que pide abrir una vía: el personaje, la vía y, si lo hay, dónde abre. */
 export interface SolicitudDeSesion {
     idPersonaje: number;
     modo: VistaDeSesion;
+    destino?: DestinoDeSesion;
 }
 
 /** «Perder» u «obtener» una mascota fuera del reciclaje, para su pestaña. */
@@ -57,10 +70,10 @@ export class SubidaNivelPuertaService {
      */
     readonly subidasHechas$: Observable<number> = this.subidasHechasSubject.asObservable();
 
-    solicitar(idPersonaje: number, modo: VistaDeSesion = 'subida'): void {
+    solicitar(idPersonaje: number, modo: VistaDeSesion = 'subida', destino?: DestinoDeSesion): void {
         const id = toInt(idPersonaje);
         if (id > 0)
-            this.solicitudesSubject.next({ idPersonaje: id, modo });
+            this.solicitudesSubject.next({ idPersonaje: id, modo, ...(destino ? { destino } : {}) });
     }
 
     solicitarMascota(idPersonaje: number, accion: AccionMascota, mascota: TipoDeMascota): void {

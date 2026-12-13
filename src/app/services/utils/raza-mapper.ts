@@ -429,11 +429,11 @@ function lanzamientoRaza(raw: any): LanzamientoRaza | null {
     };
 }
 
-/** `Lanzamiento.Listas_a_elegir` de la raza (tanda 8o), o `null` sin cantidad o sin candidatas. */
+/** `Lanzamiento.Listas_a_elegir` de la raza (tandas 8o y 8p), o `null` sin cantidad o sin candidatas. */
 function listasAElegir(raw: any): ListasAElegirRaza | null {
     const cantidad = toNumber(raw?.Cantidad);
     const listas = normalizarListasLanzamiento(raw?.Listas);
-    return cantidad >= 1 && listas.length > 0 ? { Cantidad: cantidad, Listas: listas } : null;
+    return cantidad >= 1 && listas.length > 0 ? { Cantidad: cantidad, Listas: listas, De_la_deidad: raw?.De_la_deidad === true } : null;
 }
 
 /** Lo que una raza tiene por edades (dragones jugables). */

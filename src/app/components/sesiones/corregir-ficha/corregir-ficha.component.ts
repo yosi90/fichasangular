@@ -1,12 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnDestroy, OnInit, ViewChild, ViewContainerRef } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, inject, Input, OnDestroy, OnInit, ViewChild, ViewContainerRef } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Auth } from '@angular/fire/auth';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { CatalogoBuscadorComponent, OpcionCatalogo, opcionesDeCatalogo } from 'src/app/components/shared/catalogo-buscador/catalogo-buscador.component';
-import { faltanPo } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
+import { CosteAlAdquirirComponent, faltanPo, saldoEnPo, textoLeFaltanPo } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { elegirDoteEnElHueco, empezarLoQueEligeConSusDg, resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
@@ -16,7 +16,7 @@ import { SelectorDominiosModalComponent } from 'src/app/components/nuevo-persona
 import { AlineamientoBasicoCatalogItem } from 'src/app/interfaces/alineamiento';
 import { Caracteristica } from 'src/app/interfaces/caracteristica';
 import { DeidadDetalle } from 'src/app/interfaces/deidad';
-import { ListasAElegirPersonaje, Personaje } from 'src/app/interfaces/personaje';
+import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { CosteDeLaMascota, MAXIMO_MOTIVO_CORRECCION, SesionPersonaje, TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
@@ -27,9 +27,10 @@ import {
     DotePendienteState, DoteSelectorCandidato, huecoDeLaFuente, MascotaConDg, NuevoPersonajeService, PasoRepartoRangos,
 } from 'src/app/services/nuevo-personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
-import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
+import { DestinoDeSesion, DestinoEnSesion, SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { evaluarAlineamientoClase, nombreExClase } from 'src/app/services/utils/alineamiento-clase';
 import { incumpleArmaDeSuDeidad, incumpleDeidadTutelar } from 'src/app/services/utils/clase-elegibilidad';
+import { DominiosAElegir, dominiosRacialesElegidos, dominiosRacialesQueFaltan } from 'src/app/services/utils/dominios-raciales';
 import { frasePrerrequisito } from 'src/app/services/utils/prerrequisito-frase';
 import { evaluarAlineamientoRaza } from 'src/app/services/utils/alineamiento-raza';
 import { CampaignPurchasePolicy } from 'src/app/interfaces/campaign-management';
@@ -169,7 +170,7 @@ interface FilaTirada {
 @Component({
     selector: 'app-corregir-ficha',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, RepartoRangosComponent, CatalogoBuscadorComponent],
+    imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, RepartoRangosComponent, CatalogoBuscadorComponent, CosteAlAdquirirComponent],
     templateUrl: './corregir-ficha.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass', './corregir-ficha.component.sass'],
     providers: [NuevoPersonajeService],
@@ -178,8 +179,19 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     @Input() idPersonaje = 0;
     /** Lo que hace la pestaña al terminar o cancelar (la cierra). */
     @Input() alTerminar: (() => void) | null = null;
+    /**
+     * Dónde abre (tanda 8p, B1 del lienzo «dominios raciales y coste en po»): con `dominiosRaciales`, en «Dominios de su
+     * raza», con el foco allí y el selector abierto cuando termina la carga (el botón de la ficha «Elegir dominios»).
+     */
+    @Input() set destino(valor: DestinoEnSesion | null) {
+        this.destinoPendiente = valor?.donde ?? null;
+        if (!this.cargando)
+            void this.irAlDestino();
+    }
 
     @ViewChild('modalHost', { read: ViewContainerRef }) modalHost?: ViewContainerRef;
+    @ViewChild('tarjetaDominiosRaciales') tarjetaDominiosRaciales?: ElementRef<HTMLElement>;
+    private destinoPendiente: DestinoDeSesion | null = null;
 
     readonly maximoMotivo = MAXIMO_MOTIVO_CORRECCION;
     readonly caracteristicas = CARACTERISTICAS_DEL_ALTA;
@@ -274,6 +286,8 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     /** La cuenta con la que se abrió: lo que llega después de cerrarla o de cambiar de cuenta se descarta. */
     private readonly cuenta: MismaCuenta;
     private readonly selectores = new HuecoDeSelectores(() => this.modalHost);
+    private readonly cdr = inject(ChangeDetectorRef);
+    private destruido = false;
 
     constructor(
         public svc: NuevoPersonajeService,
@@ -293,6 +307,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy(): void {
+        this.destruido = true;
         this.cuenta.destruir();
         this.cerrarModal();
     }
@@ -374,24 +389,37 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         return salida;
     }
 
-    /** Los dominios que elige su raza para su lanzamiento racial (`lanzamientoRacial.listasAElegir`), o `null`. */
-    get dominiosRacialesAElegir(): ListasAElegirPersonaje | null {
-        return this.pj?.LanzamientoRacial?.listasAElegir ?? null;
+    /**
+     * Los dominios que elige su raza para su lanzamiento racial, o `null`: los de la ficha (`lanzamientoRacial.listasAElegir`,
+     * que la API da con su deidad y su alineamiento) o, si la corrección cambia su alineamiento o su deidad, los de su raza
+     * con los nuevos (E1 y E3, tanda 8p; `NuevoPersonajeService.dominiosRacialesAElegir`).
+     */
+    get dominiosRacialesAElegir(): DominiosAElegir | null {
+        const deLaFicha = this.pj?.LanzamientoRacial?.listasAElegir ?? null;
+        if (!deLaFicha)
+            return null;
+        return (this.cambiaAlineamientoODeidad ? this.svc.dominiosRacialesAElegir() : null) ?? deLaFicha;
     }
 
-    /** Los que tiene (o los que elige en la corrección), con su nombre. */
+    /** Si la corrección cambia su alineamiento o su deidad. */
+    private get cambiaAlineamientoODeidad(): boolean {
+        const p = this.entrada?.personaje;
+        return !!p && (this.idAlineamiento !== toInt(p.idAlineamiento) || this.idDeidad !== toInt(p.deidad));
+    }
+
+    /** Los que eligió (los de la ficha). */
+    private get dominiosRacialesGuardados(): number[] {
+        return this.pj?.LanzamientoRacial?.listasAElegir?.elegidas ?? [];
+    }
+
+    /** Los que tiene (o los que elige en la corrección) que siguen siendo candidatas, con su nombre. */
     get dominiosRaciales(): { id: number; nombre: string; }[] {
-        const elegir = this.dominiosRacialesAElegir;
-        if (!elegir)
-            return [];
-        const ids = this.dominiosRacialesNuevos ?? elegir.elegidas;
-        return elegir.candidatas.filter((c) => ids.includes(c.id));
+        return dominiosRacialesElegidos(this.dominiosRacialesAElegir, this.dominiosRacialesNuevos ?? this.dominiosRacialesGuardados);
     }
 
     /** Cuántos le faltan por elegir. */
     get dominiosRacialesQueFaltan(): number {
-        const elegir = this.dominiosRacialesAElegir;
-        return elegir ? Math.max(0, elegir.cantidad - this.dominiosRaciales.length) : 0;
+        return dominiosRacialesQueFaltan(this.dominiosRacialesAElegir, this.dominiosRacialesNuevos ?? this.dominiosRacialesGuardados);
     }
 
     /** Los elige otra vez con el selector de los dominios del clérigo, en el hueco de los selectores de la corrección. */
@@ -406,14 +434,44 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         }, ['confirmar'], ['cerrar']);
         if (!ids || !this.cuenta.sigue())
             return;
+        this.ponerDominiosRaciales(ids);
+    }
+
+    /** Los que elige en la corrección (`null` si son los que ya tenía). */
+    private ponerDominiosRaciales(ids: readonly number[]): void {
         const nuevos = [...new Set(ids.map((id) => toInt(id)))].sort((a, b) => a - b);
-        this.dominiosRacialesNuevos = nuevos.join(',') === [...elegir.elegidas].sort((a, b) => a - b).join(',') ? null : nuevos;
+        this.dominiosRacialesNuevos = nuevos.join(',') === [...this.dominiosRacialesGuardados].sort((a, b) => a - b).join(',')
+            ? null : nuevos;
+    }
+
+    /**
+     * Si su alineamiento o su deidad corregidos dejan fuera alguno de los dominios de su raza que tenía (E1, tanda 8p; MJ,
+     * pág. 32), se queda con los que valen y los vuelve a pedir.
+     */
+    private revisarDominiosRaciales(): void {
+        const elegir = this.dominiosRacialesAElegir;
+        const ids = this.dominiosRacialesNuevos ?? this.dominiosRacialesGuardados;
+        if (!elegir || this.dominiosRaciales.length === ids.length)
+            return;
+        this.ponerDominiosRaciales(this.dominiosRaciales.map((d) => d.id));
+        void this.elegirDominiosRaciales();
     }
 
     get puedeGuardar(): boolean {
         return !this.guardando && !this.repartiendo && !this.repartiendoMascota && !this.eligiendoMascota && !this.faltaRepartirRangos
             && this.cambios.length > 0 && this.pendientes.length === 0
-            && !faltanPo({ po: this.poDeLaMascotaNueva('familiar') }, this.saldo, this.poPagadasPorOtro);
+            && !faltanPo(this.costeDeLaMascotaNueva('familiar'), saldoEnPo(this.pj), this.poPagadasPorOtro);
+    }
+
+    /** «Le faltan 60 po.» (el familiar que añade), junto al botón del pie. */
+    get leFaltanPo(): string {
+        return textoLeFaltanPo(this.costeDeLaMascotaNueva('familiar'), this.pj, this.poPagadasPorOtro);
+    }
+
+    /** Lo que cuesta la mascota que añade (`app-coste-al-adquirir`), o `null` si no cuesta po. */
+    costeDeLaMascotaNueva(tipo: TipoDeMascota): { px: number; po: number; } | null {
+        const po = this.poDeLaMascotaNueva(tipo);
+        return po > 0 ? { px: 0, po } : null;
     }
 
     /**
@@ -422,10 +480,6 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
      */
     poDeLaMascotaNueva(tipo: TipoDeMascota): number {
         return this.mascotasNuevas[tipo] ? costeDeLaMascota(this.costesDeLasMascotas, tipo)?.poAlCorregir ?? 0 : 0;
-    }
-
-    get saldo(): number {
-        return Number(this.pj?.Dinero?.po ?? 0);
     }
 
     precio(valor: number): string {
@@ -473,6 +527,21 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         } finally {
             this.cargando = false;
         }
+        void this.irAlDestino();
+    }
+
+    /** Lleva a su destino (`destino`), una vez cargada: la tarjeta, con el foco, y su selector abierto. */
+    private async irAlDestino(): Promise<void> {
+        const destino = this.destinoPendiente;
+        this.destinoPendiente = null;
+        if (destino !== 'dominiosRaciales' || this.error || !this.dominiosRacialesAElegir || this.destruido)
+            return;
+        // La tarjeta se pinta ya, al acabar la carga, para llevarle el foco.
+        this.cdr.detectChanges();
+        const tarjeta = this.tarjetaDominiosRaciales?.nativeElement;
+        tarjeta?.scrollIntoView({ block: 'start' });
+        tarjeta?.focus({ preventScroll: true });
+        await this.elegirDominiosRaciales();
     }
 
     private async hidratar(): Promise<void> {
@@ -696,6 +765,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         this.svc.PersonajeCreacion.Alineamiento = this.nombreAlineamiento(this.idAlineamiento);
         this.svc.PersonajeCreacion.Deidad = this.idDeidad > 0 ? this.nombreDeidad(this.idDeidad) : this.svc.PersonajeCreacion.Deidad;
         this.recalcular();
+        this.revisarDominiosRaciales();
     }
 
     /**

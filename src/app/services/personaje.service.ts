@@ -1540,13 +1540,16 @@ function normalizarLanzamientoRacial(raw: any): LanzamientoRacialPersonaje | nul
     };
 }
 
-/** `lanzamientoRacial.listasAElegir` de la ficha (tanda 8o), o `null`. */
+/** `lanzamientoRacial.listasAElegir` de la ficha (tandas 8o y 8p), o `null`. */
 function listasAElegirDeLaFicha(raw: any): ListasAElegirPersonaje | null {
     if (!raw || typeof raw !== 'object' || toInt(raw?.cantidad) < 1)
         return null;
     return {
         cantidad: toInt(raw.cantidad),
-        candidatas: toArray<any>(raw?.candidatas).map((c) => ({ id: toInt(c?.id), nombre: toText(c?.nombre).trim() })).filter((c) => c.id > 0),
+        candidatas: toArray<any>(raw?.candidatas)
+            .map((c) => ({ id: toInt(c?.id), nombre: toText(c?.nombre).trim(), deLaDeidad: c?.deLaDeidad === true }))
+            .filter((c) => c.id > 0),
+        deLaDeidad: raw?.deLaDeidad === true,
         elegidas: toArray<any>(raw?.elegidas).map((id) => toInt(id)).filter((id) => id > 0),
         faltan: Math.max(0, toInt(raw?.faltan)),
     };

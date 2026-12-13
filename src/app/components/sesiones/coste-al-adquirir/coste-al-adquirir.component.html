@@ -1,12 +1,38 @@
-<ng-container *ngIf="coste as c">
-    <h2 class="subida__seccion">Lo que cuesta</h2>
-    <p class="subida__nota">
-        <ng-container *ngIf="(c.niveles ?? 0) > 0">Antes, pierde {{c.niveles}} nivel{{(c.niveles ?? 0) > 1 ? 'es' : ''}} en esta sesión («Perder un nivel», por el coste de una plantilla). </ng-container>
-        <ng-container *ngIf="c.px > 0">Paga {{px(c.px)}} PX, que no le pueden bajar de nivel. </ng-container>
-        <ng-container *ngIf="c.po > 0">Paga {{px(c.po)}} po de su saldo (tiene {{px(saldo)}} po).<ng-container *ngIf="faltan"> No le llega: márcalo si las paga otro.</ng-container></ng-container>
-    </p>
-    <label *ngIf="c.po > 0" class="subida__campo">
-        <span><input type="checkbox" [checked]="poPagadasPorOtro" (change)="cambiarPagadasPorOtro($any($event.target).checked)">
-        Las po las paga otro (un mecenas) o ya están apuntadas</span>
+<ng-container *ngIf="cuesta && coste as c">
+    <h2 class="subida__seccion" [id]="idTitulo">Lo que cuesta</h2>
+    <table class="coste" [attr.aria-labelledby]="idTitulo">
+        <tbody>
+            <tr *ngIf="(c.niveles ?? 0) > 0">
+                <th scope="row">Niveles</th>
+                <td><b>Pierde {{c.niveles}} antes</b><span class="coste__detalle">con «Perder un nivel», en esta sesión</span></td>
+            </tr>
+            <tr *ngIf="c.px > 0">
+                <th scope="row">PX</th>
+                <td><b>{{px(c.px)}} PX</b><span class="coste__detalle">no le pueden bajar de nivel</span></td>
+            </tr>
+            <ng-container *ngIf="c.po > 0">
+                <tr>
+                    <th scope="row">Oro</th>
+                    <td><b>{{px(c.po)}} po</b><span *ngIf="detalleOro" class="coste__detalle">{{detalleOro}}</span></td>
+                </tr>
+                <tr>
+                    <th scope="row">Saldo</th>
+                    <td>{{px(saldo)}} po<ng-container *ngIf="poPagadasPorOtro"> · no cambia</ng-container></td>
+                </tr>
+                <tr *ngIf="!poPagadasPorOtro && faltan === 0">
+                    <th scope="row">Le quedan</th>
+                    <td>{{px(leQuedan)}} po</td>
+                </tr>
+                <tr *ngIf="faltan > 0">
+                    <th scope="row">Le faltan</th>
+                    <td><span class="coste__falta" role="alert" [id]="idFalta"><mat-icon aria-hidden="true" data-icono="adorno">error_outline</mat-icon>{{px(faltan)}} po</span></td>
+                </tr>
+            </ng-container>
+        </tbody>
+    </table>
+    <label *ngIf="c.po > 0" class="coste__casilla">
+        <input type="checkbox" [checked]="poPagadasPorOtro" [attr.aria-describedby]="faltan > 0 ? idFalta : null"
+            (change)="cambiarPagadasPorOtro($any($event.target).checked)">
+        Las paga otro
     </label>
 </ng-container>
