@@ -749,7 +749,7 @@
                                         </mat-form-field>
                                         <mat-chip-listbox class="boolean-chips" aria-label="Dominios de su deidad" *ngIf="dominiosAElegir.length">
                                             <mat-chip-option [selected]="form.controls.lanzamiento_a_elegir_de_la_deidad.value === true"
-                                                (click)="alternarDominiosDeLaDeidad()">
+                                                (click)="toggleBooleanControl('lanzamiento_a_elegir_de_la_deidad')">
                                                 También de los de su deidad
                                             </mat-chip-option>
                                         </mat-chip-listbox>

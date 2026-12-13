@@ -1798,7 +1798,7 @@ describe('NuevaRazaComponent', () => {
         expect(component.buildPayload().raza.lanzamiento_listas_a_elegir).toBe(2);
         // También de los de su deidad (tanda 8p: los ángeles, el clangarconte y el ghaele).
         expect(component.buildPayload().raza.lanzamiento_a_elegir_de_la_deidad).toBeFalse();
-        component.alternarDominiosDeLaDeidad();
+        component.toggleBooleanControl('lanzamiento_a_elegir_de_la_deidad');
         expect(component.buildPayload().raza.lanzamiento_a_elegir_de_la_deidad).toBeTrue();
         component.quitarLanzamiento();
         expect(component.buildPayload().raza.lanzamiento_a_elegir_de_la_deidad).toBeUndefined();

@@ -1138,7 +1138,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     }
 
     toggleBooleanControl(controlName: 'oficial' | 'mutada' | 'cuadrupedo'
-        | 'idiomas_adicionales_cualquiera'): void {
+        | 'idiomas_adicionales_cualquiera' | 'lanzamiento_a_elegir_de_la_deidad'): void {
         alternarControl(this.form.controls[controlName]);
     }
 
@@ -1383,13 +1383,6 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     /** Los dominios candidatos (tanda 8o). */
     get dominiosAElegir(): ListaLanzamientoFila[] {
         return this.listasLanzamientoElegidas.filter((lista) => lista.tipo === 'dominio' && lista.aElegir === true);
-    }
-
-    /** Si los elige también de los dominios de su deidad (tanda 8p). */
-    alternarDominiosDeLaDeidad(): void {
-        const control = this.form.controls.lanzamiento_a_elegir_de_la_deidad;
-        control.setValue(control.value !== true);
-        control.markAsDirty();
     }
 
     seleccionarClaseLanzamiento(id: number): void {

@@ -19,6 +19,7 @@ import {
     ModeloIncarnumFicha,
     sortilegasVisibles,
     textoClasePersonaje, textoExClasePersonaje,
+    unirLista,
     unirTipo,
 } from 'src/app/components/detalles/ficha';
 import { AptitudSortilega } from 'src/app/interfaces/aptitud-sortilega';
@@ -505,10 +506,9 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
             ...(tieneDominiosRaciales(this.fichaActual) ? [] : ['su espacio de dominio']),
             ...(dominiosRacialesConPoderes(this.fichaActual) ? [uno ? 'su poder concedido' : 'sus poderes concedidos'] : []),
         ];
-        const enFrase = dan.length > 1 ? `${dan.slice(0, -1).join(', ')} y ${dan[dan.length - 1]}` : dan[0];
         return {
             titulo: uno ? 'Falta 1 dominio de su raza' : `Faltan ${faltan} dominios de su raza`,
-            detalle: !conSesion ? 'Se eligen en «Corregir la ficha», con una sesión abierta.' : `${uno ? 'Da' : 'Dan'} ${enFrase}.`,
+            detalle: !conSesion ? 'Se eligen en «Corregir la ficha», con una sesión abierta.' : `${uno ? 'Da' : 'Dan'} ${unirLista(dan, 'y')}.`,
             boton: !conSesion ? 'Ir al historial' : uno ? 'Elegir dominio' : 'Elegir dominios',
             conSesion,
         };
