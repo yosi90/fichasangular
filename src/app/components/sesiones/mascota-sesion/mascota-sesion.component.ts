@@ -494,9 +494,8 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
     }
 
     get puedeObtener(): boolean {
-        const bloque = this.mascota === 'companero' ? this.cuerpo?.companero
-            : this.mascota === 'montura' ? this.cuerpo?.montura : this.cuerpo?.familiar;
-        return this.paso === 'resumen' && !this.guardando && !!bloque && (!this.plazo || this.plazoCumplido)
+        // El bloque de la ficha se llama como la mascota (`companero`, `familiar`, `montura`).
+        return this.paso === 'resumen' && !this.guardando && !!this.cuerpo?.[this.mascota] && (!this.plazo || this.plazoCumplido)
             && (this.mascota !== 'familiar' || this.poPagadasPorOtro || (this.coste?.poObtener ?? 0) <= this.saldo);
     }
 
@@ -508,10 +507,8 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
         if (!this.puedeObtener || !this.cuerpo)
             return;
         const concepto = this.concepto.trim();
-        const bloque = this.mascota === 'companero' ? { companero: this.cuerpo.companero }
-            : this.mascota === 'montura' ? { montura: this.cuerpo.montura } : { familiar: this.cuerpo.familiar };
         await this.apuntar({
-            tipo: 'mascota_obtenida', mascota: this.mascota, ...bloque,
+            tipo: 'mascota_obtenida', mascota: this.mascota, [this.mascota]: this.cuerpo[this.mascota],
             ...(this.plazo ? { plazoCumplido: this.plazoCumplido } : {}),
             ...(this.mascota === 'familiar' && this.poPagadasPorOtro ? { poPagadasPorOtro: true } : {}),
             ...(concepto ? { concepto } : {}),
