@@ -402,7 +402,7 @@
             <ng-container *ngTemplateOutlet="listaTpl; context: { $implicit: m.companeros, abrir: abrirMonstruo }"></ng-container>
         </div>
         <div class="ficha-grupo" *ngIf="m.monturas.length > 0">
-            <h3 class="ficha-subtitulo">Montura</h3>
+            <h3 class="ficha-subtitulo">{{m.tituloMontura}}</h3>
             <ng-container *ngTemplateOutlet="listaTpl; context: { $implicit: m.monturas }"></ng-container>
         </div>
     </app-ficha-lateral>

@@ -313,7 +313,7 @@
                                         @for (m of mascotasConEspera; track m.idEvento) {
                                             <li>
                                                 <button type="button" class="sesion__conjuro" [attr.aria-pressed]="mascotaPlazo === m.mascota" (click)="elegirPlazo(m.mascota)">
-                                                    <span>Ya pasó el plazo ({{m.esperaReemplazo}}) desde que perdió a {{m.nombre || textosMascota[m.mascota].queConArticulo}}</span>
+                                                    <span>Ya pasó el plazo{{plazoDe(m) ? ' (' + plazoDe(m) + ')' : ''}} desde que perdió a {{m.nombre || textosMascota[m.mascota].queConArticulo}}</span>
                                                     <span class="sesion__conjuro-dato">{{textoDelPlazo(m)}}</span>
                                                 </button>
                                             </li>

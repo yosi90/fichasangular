@@ -44,13 +44,48 @@ export const TEXTOS_MASCOTA: Record<TipoDeMascota, TextosMascotaEnLaSesion> = {
 };
 
 /**
- * Las causas de perder cada mascota, con su texto (MJ pág. 35: se libera al compañero; pág. 45: se abandona al familiar;
- * pág. 55: la montura se libera o muere).
+ * Los textos de la mascota con el nombre de la aptitud que se la da (E3 de la revisión del máster de la 8k): la montura
+ * del guardia negro es su «siervo infernal» (GDM, pág. 190), no una montura; la del paladín, su «montura especial». Del
+ * dato (`FuenteMascota.nombreEspecial`, el de la primera clase que la da, sin la aclaración entre paréntesis: «Montura
+ * especial (jinete escolta)», «montura especial»); sin él, los de siempre (`TEXTOS_MASCOTA`). El compañero y el familiar
+ * se llaman siempre así. El género, el de la primera palabra del nombre (en «-a», femenino).
  */
+export function textosDeLaMascota(mascota: TipoDeMascota, fuentes: readonly FuenteMascota[] | null | undefined): TextosMascotaEnLaSesion {
+    if (mascota !== 'montura')
+        return TEXTOS_MASCOTA[mascota];
+    const conNombre = (fuentes ?? []).filter((f) => `${f?.nombreEspecial ?? ''}`.trim().length > 0);
+    const fuente = conNombre.find((f) => !f.datos?.Solo_mejora && !f.datos?.Solo_suma) ?? conNombre[0];
+    const nombre = `${fuente?.nombreEspecial ?? ''}`.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    if (nombre.length < 1)
+        return TEXTOS_MASCOTA.montura;
+    const que = `${nombre.charAt(0).toLocaleLowerCase('es')}${nombre.slice(1)}`;
+    const femenino = /a$/i.test(que.split(/\s+/)[0]);
+    return textosDe(que, `Llamar a ${femenino ? 'una' : 'un'} ${que}`, 'Liberar o perder a', femenino);
+}
+
+/** La clase de la que cuenta el nivel efectivo de la montura (la primera que la da, en minúscula: «guardia negro»), o ''. */
+export function claseDeLaMontura(fuentes: readonly FuenteMascota[] | null | undefined): string {
+    const fuente = (fuentes ?? []).find((f) => !f.datos?.Solo_mejora && !f.datos?.Solo_suma) ?? (fuentes ?? [])[0];
+    const nombre = `${fuente?.nombreClase ?? ''}`.trim();
+    return nombre ? `${nombre.charAt(0).toLocaleLowerCase('es')}${nombre.slice(1)}` : '';
+}
+
+/**
+ * Las causas de perder cada mascota, con su texto (MJ pág. 35: se libera al compañero; pág. 45: se abandona al familiar;
+ * pág. 55: la montura se libera o muere), con el género de sus textos (`textosDeLaMascota`: «Liberarlo», el siervo).
+ */
+export function causasDePerder(mascota: TipoDeMascota, textos: TextosMascotaEnLaSesion = TEXTOS_MASCOTA[mascota])
+    : ReadonlyArray<{ valor: CausaMascotaPerdida; nombre: string; }> {
+    const lo = textos.femenino ? 'la' : 'lo';
+    return mascota === 'familiar'
+        ? [{ valor: 'abandono', nombre: `Abandonar${lo}` }, { valor: 'muerte', nombre: 'Murió' }]
+        : [{ valor: 'liberacion', nombre: `Liberar${lo}` }, { valor: 'muerte', nombre: 'Murió' }];
+}
+
 export const CAUSAS_DE_PERDER: Record<TipoDeMascota, ReadonlyArray<{ valor: CausaMascotaPerdida; nombre: string; }>> = {
-    companero: [{ valor: 'liberacion', nombre: 'Liberarlo' }, { valor: 'muerte', nombre: 'Murió' }],
-    familiar: [{ valor: 'abandono', nombre: 'Abandonarlo' }, { valor: 'muerte', nombre: 'Murió' }],
-    montura: [{ valor: 'liberacion', nombre: 'Liberarla' }, { valor: 'muerte', nombre: 'Murió' }],
+    companero: causasDePerder('companero'),
+    familiar: causasDePerder('familiar'),
+    montura: causasDePerder('montura'),
 };
 
 /**

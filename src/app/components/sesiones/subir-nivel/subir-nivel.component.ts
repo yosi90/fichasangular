@@ -99,7 +99,7 @@ import { cambioDeIncrementos, enemigosQuePuedeElegir } from 'src/app/services/ut
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import { sumarAlTotalDePg } from 'src/app/services/utils/puntos-golpe';
 import { cambiosDeLasMascotas, sinLoQueYaNoDaLaMascota } from 'src/app/services/utils/mascota-al-dia';
-import { sinMascotaNueva, TEXTOS_MASCOTA } from 'src/app/services/utils/mascota-sesion';
+import { sinMascotaNueva, TextosMascotaEnLaSesion, textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
 import { claveBorradorSubida, fichaDeLaSubida, PgSubida, pgTrasCambioDeCon } from 'src/app/services/utils/subida-nivel';
 import { cambiosDeLaSubida, CambioSubida, campoDelErrorASubida, PasoSubida } from 'src/app/services/utils/subida-nivel-vista';
 import { tirarDado } from 'src/app/services/utils/dados';
@@ -144,12 +144,20 @@ const CADUCIDAD_BORRADOR_MS = 7 * 24 * 60 * 60 * 1000;
  * Se abre desde la ficha (`SubidaNivelPuertaService.solicitar`) en su pestaña, con carga diferida.
  */
 /** El aviso al acabar la subida de nivel cuando le toca una mascota con el hueco vacío (MJ págs. 35, 45 y 55). */
-const OFRECER_LA_MASCOTA: Record<TipoDeMascota, { titulo: string; texto: string; }> = {
+const OFRECER_LA_MASCOTA: Record<Exclude<TipoDeMascota, 'montura'>, { titulo: string; texto: string; }> = {
     companero: { titulo: 'Puede tener un compañero animal',
         texto: 'Con este nivel le toca un compañero animal: se llama con una ceremonia de 24 horas de oración (Manual del jugador, pág. 35).' },
     familiar: { titulo: 'Puede tener un familiar', texto: 'Con este nivel puede tener un familiar: cuesta 24 horas y sus po (Manual del jugador, pág. 45).' },
-    montura: { titulo: 'Puede tener una montura', texto: 'Con este nivel le toca una montura: puede llamarla (Manual del jugador, pág. 55).' },
 };
+
+/**
+ * La de la montura, con el nombre de la aptitud que la da (`textosDeLaMascota`; E3 de la revisión de la 8k: el siervo
+ * infernal del guardia negro no es una montura, y la cita del MJ era la del paladín).
+ */
+function ofrecerLaMontura(textos: TextosMascotaEnLaSesion): { titulo: string; texto: string; } {
+    const un = textos.femenino ? 'una' : 'un';
+    return { titulo: `Puede tener ${un} ${textos.que}`, texto: `Con este nivel le toca ${un} ${textos.que}: puede llamar${textos.femenino ? 'la' : 'lo'}.` };
+}
 
 @Component({
     selector: 'app-subir-nivel',
@@ -1459,9 +1467,11 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     }
 
     private async ofrecerObtenerLaMascota(mascota: TipoDeMascota): Promise<void> {
+        const textos = textosDeLaMascota(mascota, mascota === 'montura' ? this.svc.getEstadoCuposMontura().fuentesMascota : []);
+        const oferta = mascota === 'montura' ? ofrecerLaMontura(textos) : OFRECER_LA_MASCOTA[mascota];
         const r = await Swal.fire({
-            icon: 'info', title: OFRECER_LA_MASCOTA[mascota].titulo, text: OFRECER_LA_MASCOTA[mascota].texto,
-            showCancelButton: true, confirmButtonText: TEXTOS_MASCOTA[mascota].obtener,
+            icon: 'info', title: oferta.titulo, text: oferta.texto,
+            showCancelButton: true, confirmButtonText: textos.obtener,
             cancelButtonText: 'Ahora no',
         });
         if (r.isConfirmed)

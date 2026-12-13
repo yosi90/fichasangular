@@ -210,8 +210,8 @@ export type SalvacionMascota = 'superada' | 'fallada';
 
 /**
  * Una mascota que sigue perdida (`mascotasPerdidas` de `GET …/sesiones/{numero}`): sin las deshechas, las revividas ni las
- * que ya tienen otra. `revivible`, la que murió con el hueco libre; `esperaReemplazo`, el plazo del familiar muerto o
- * abandonado («un año y un día»), o `null`.
+ * que ya tienen otra, salvo si aún deja su penalización (desde la API 1.56.0: el −1 de la montura dura el plazo). `revivible`,
+ * la que murió con el hueco libre; `esperaReemplazo`, el plazo mientras siga la espera («un año y un día»), o `null`.
  */
 export interface MascotaPerdida {
     idEvento: number;
@@ -224,7 +224,7 @@ export interface MascotaPerdida {
     esperaReemplazo: string | null;
     /** Desde la API 1.55.0: las clases cuyo siguiente nivel también acaba la espera (`["paladín"]`); `[]` sin ninguna. */
     esperaHastaNivel?: string[];
-    /** Desde la API 1.55.0: la penalización del amo mientras tanto (−1 a las tiradas de ataque y de daño), o `null`. */
+    /** Desde la API 1.55.0: la penalización del amo durante el plazo (−1 a las tiradas de ataque y de daño con armas), o `null`. */
     penalizacion?: number | null;
 }
 

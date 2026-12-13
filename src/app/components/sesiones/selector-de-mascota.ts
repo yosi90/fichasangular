@@ -1,5 +1,5 @@
 import {
-    SelectorCompaneroConfirmacion, SelectorCompaneroModalComponent, TEXTOS_SELECTOR_MONTURA,
+    SelectorCompaneroConfirmacion, SelectorCompaneroModalComponent, TEXTOS_SELECTOR_MONTURA, TextosSelectorCompanero,
 } from 'src/app/components/nuevo-personaje/selector-companero-modal/selector-companero-modal.component';
 import {
     SelectorFamiliarConfirmacion, SelectorFamiliarModalComponent,
@@ -94,7 +94,7 @@ export async function elegirFamiliarEnElSelector(
  */
 export async function elegirMonturaEnElSelector(
     selectores: HuecoDeSelectores,
-    opciones: SelectorDeMascota<MonturaDelPersonaje, { incluirHomebrew: boolean; }, EntradasSelectorMontura>,
+    opciones: SelectorDeMascota<MonturaDelPersonaje, { incluirHomebrew: boolean; }, EntradasSelectorMontura> & { textos?: TextosSelectorCompanero; },
 ): Promise<MascotaElegida<MonturaDelPersonaje> | null> {
     let homebrew = opciones.homebrew;
     const entradas = () => {
@@ -105,7 +105,7 @@ export async function elegirMonturaEnElSelector(
         };
     };
     const seleccion = await selectores.abrir<SelectorCompaneroConfirmacion>(SelectorCompaneroModalComponent, {
-        titulo: opciones.titulo, textos: TEXTOS_SELECTOR_MONTURA, cuposDisponibles: opciones.cuposDisponibles, nombreCompanero: '', ...entradas(),
+        titulo: opciones.titulo, textos: opciones.textos ?? TEXTOS_SELECTOR_MONTURA, cuposDisponibles: opciones.cuposDisponibles, nombreCompanero: '', ...entradas(),
     }, ['confirmar'], ['omitir'], {}, {
         incluirHomebrewChange: (valor: boolean) => { homebrew = !!valor; return entradas(); },
         nombreCompaneroChange: (valor: string) => ({ nombreCompanero: `${valor ?? ''}` }),

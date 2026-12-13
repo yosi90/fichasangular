@@ -11,6 +11,7 @@ import { NivelQuePierdeComponent } from 'src/app/components/sesiones/nivel-que-p
 import { resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { elegirCompaneroEnElSelector, elegirFamiliarEnElSelector, elegirMonturaEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
+import { textosDelSelectorDeMontura } from 'src/app/components/nuevo-personaje/selector-companero-modal/selector-companero-modal.component';
 import { construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
 import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -29,7 +30,7 @@ import { construirCatalogoCompanerosDesdeMonstruos, entradasDelSelectorCompanero
 import { construirCatalogoFamiliaresDesdeMonstruos, entradasDelSelectorFamiliar } from 'src/app/services/utils/familiar-reglas';
 import { fichaSinLaMascota, FilaDeLaMascota, filasDeLasMascotas } from 'src/app/services/utils/mascota-al-dia';
 import {
-    CAUSAS_DE_PERDER, costeDeLaMascota, fortalezaDelPersonaje, mascotaDeLaFicha, nombrePropioDeLaMascota, perdidaDeLaMascota, pxTrasLaSalvacion, TEXTOS_MASCOTA,
+    causasDePerder, claseDeLaMontura, costeDeLaMascota, fortalezaDelPersonaje, mascotaDeLaFicha, nombrePropioDeLaMascota, perdidaDeLaMascota, pxTrasLaSalvacion, TEXTOS_MASCOTA, textosDeLaMascota,
     TextosMascotaEnLaSesion, tirarFortaleza,
 } from 'src/app/services/utils/mascota-sesion';
 import { toInt } from 'src/app/services/utils/normalizacion';
@@ -120,7 +121,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
     }
 
     ngOnInit(): void {
-        this.causa = CAUSAS_DE_PERDER[this.mascota][0].valor;
+        this.causa = causasDePerder(this.mascota)[0].valor;
         void this.cargar();
     }
 
@@ -129,12 +130,15 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
         this.selectores.cerrar();
     }
 
+    /** Los de la mascota con el nombre de la aptitud que la da (`textosDeLaMascota`), en cuanto se lee la ficha. */
+    private textosConSuAptitud: TextosMascotaEnLaSesion | null = null;
+
     get textos(): TextosMascotaEnLaSesion {
-        return TEXTOS_MASCOTA[this.mascota];
+        return this.textosConSuAptitud ?? TEXTOS_MASCOTA[this.mascota];
     }
 
     get causas(): ReadonlyArray<{ valor: CausaMascotaPerdida; nombre: string; }> {
-        return CAUSAS_DE_PERDER[this.mascota];
+        return causasDePerder(this.mascota, this.textos);
     }
 
     get laMascota(): CompaneroMonstruoDetalle | FamiliarMonstruoDetalle | { Nombre: string; Inactiva?: boolean; } | null {
@@ -228,6 +232,8 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
             await this.motor.hidratar(this.svc, this.pj, this.entrada, cargada.nivelesPerdidos);
             if (!this.cuenta.sigue())
                 return;
+            if (this.mascota === 'montura')
+                this.textosConSuAptitud = textosDeLaMascota(this.mascota, this.svc.getEstadoCuposMontura().fuentesMascota);
             this.coste = costeDeLaMascota(cargada.mascotas, this.mascota);
             if (this.accion === 'perder') {
                 if (!this.laMascota)
@@ -238,8 +244,10 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
             } else if (this.laMascota) {
                 throw new Error(this.mascota === 'companero'
                     ? `Ya tiene un compañero animal, «${this.nombreDeLaMascota}»: para llamar a otro, libéralo antes (Manual del jugador, pág. 35).`
+                    // La de la montura, con el nombre de su aptitud (E3 de la revisión de la 8k): el siervo infernal no es una
+                    // montura, y la cita del MJ es la del paladín; la página de cada aptitud no está en los datos.
                     : this.mascota === 'montura'
-                        ? `Ya tiene una montura, «${this.nombreDeLaMascota}»: para llamar a otra, libérala antes (Manual del jugador, pág. 55).`
+                        ? `Ya tiene ${this.textos.femenino ? 'una' : 'un'} ${this.textos.que}, «${this.nombreDeLaMascota}»: para llamar a ${this.textos.femenino ? 'otra, libérala' : 'otro, libéralo'} antes.`
                         : `Ya tiene un familiar, «${this.nombreDeLaMascota}»: para tener otro, abandónalo antes (Manual del jugador, pág. 45).`);
             } else if (this.cupos() < 1) {
                 throw new Error(`Ninguna de sus clases le da ahora ${this.textos.femenino ? 'una' : 'un'} ${this.textos.que}.`);
@@ -443,7 +451,8 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
         const estado = this.svc.getEstadoCuposMontura();
         this.svc.setCatalogoMonturas(catalogo);
         const elegido = await elegirMonturaEnElSelector(this.selectores, {
-            titulo: TEXTOS_MASCOTA.montura.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), homebrew: this.conHomebrew,
+            titulo: this.textos.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), homebrew: this.conHomebrew,
+            textos: textosDelSelectorDeMontura(this.textos.que, !!this.textos.femenino, claseDeLaMontura(estado.fuentesMascota)),
             catalogo,
             entradas: (filtros) => this.svc.entradasDelSelectorDeMontura(catalogo, filtros.incluirHomebrew),
         });

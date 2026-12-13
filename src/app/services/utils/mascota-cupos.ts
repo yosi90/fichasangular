@@ -81,6 +81,8 @@ export interface FuenteMascota {
     nivelActual: number;
     /** La aptitud de su tabla (o de un nivel de sustitución suyo) que da la mascota. */
     idEspecial: number;
+    /** Su nombre («Montura especial», «Siervo infernal»), para llamar a la mascota como su aptitud (`textosDeLaMascota`). */
+    nombreEspecial?: string;
     /** El nivel de la clase en que la da (el explorador, 4): de él sale lo menos que aporta al darla (`aportaAlDarla`). */
     nivelInicio: number;
     divisor: number;
@@ -219,6 +221,8 @@ export interface AptitudesMascotaDelNivel<A extends MascotaAptitudNivel = Mascot
 
 interface AptitudMascotaDeClase {
     idEspecial: number;
+    /** Su nombre («Siervo infernal»): el de la mascota en los textos de la web (E3 de la revisión de la 8k). */
+    nombre: string;
     nivel: number;
     opcional: boolean;
     mascota: ClaseEspecialMascota;
@@ -333,7 +337,7 @@ export function aptitudesMascotaDeLaClase(clase: Clase | null | undefined, otorg
         };
         const previa = porEspecial.get(idEspecial);
         if (!previa) {
-            porEspecial.set(idEspecial, { idEspecial, nivel, opcional, mascota });
+            porEspecial.set(idEspecial, { idEspecial, nombre: `${especialNivel?.Especial?.['Nombre'] ?? ''}`.trim(), nivel, opcional, mascota });
             return;
         }
         previa.nivel = Math.min(previa.nivel, nivel);
@@ -463,6 +467,7 @@ export function fuentesMascota(personaje: Personaje, catalogoClases: Clase[], ot
                 nombreClase: `${clase.Nombre ?? nombreClase}`.trim(),
                 nivelActual,
                 idEspecial: aptitud.idEspecial,
+                nombreEspecial: aptitud.nombre,
                 nivelInicio: aptitud.nivel,
                 divisor: Math.max(1, toInt(aptitud.mascota.Divisor, 1)),
                 ajuste: toInt(aptitud.mascota.Ajuste),

@@ -1,5 +1,5 @@
 import {
-    leerMonturaDeLaFicha, leerPenalizacionesPorMascota, textoDeLosValoresDeLaMontura, textoDePenalizacion,
+    leerMonturaDeLaFicha, leerPenalizacionesPorMascota, mientrasDureLaEspera, textoDeLosValoresDeLaMontura, textoDePenalizacion,
 } from './montura-ficha';
 
 describe('montura-ficha', () => {
@@ -19,10 +19,15 @@ describe('montura-ficha', () => {
 
     it('lee las penalizaciones por mascota y las dice con su mascota', () => {
         const ps = leerPenalizacionesPorMascota([
-            { mascota: 'montura', nombre: 'Trueno', valor: -1 }, { mascota: 'otra', nombre: 'X', valor: -1 }, { mascota: 'familiar', valor: 0 },
+            { mascota: 'montura', nombre: 'Trueno', valor: -1, espera: '30 días' }, { mascota: 'otra', nombre: 'X', valor: -1 },
+            { mascota: 'familiar', valor: 0 }, { mascota: 'montura', valor: -1 },
         ]);
-        expect(ps.length).toBe(1);
-        expect(textoDePenalizacion(ps[0])).toBe('−1 a las tiradas de ataque y de daño con armas, hasta que reemplace a su montura Trueno');
+        expect(ps.length).toBe(2);
+        // MJ, pág. 55: el −1 dura el plazo; la frase del plazo sale de `espera`, no fija.
+        expect(textoDePenalizacion(ps[0])).toBe('−1 a las tiradas de ataque y de daño con armas mientras dure la espera por la muerte de su montura Trueno (30 días)');
+        expect(mientrasDureLaEspera(ps[0])).toBe('mientras dure la espera por la muerte de Trueno (30 días)');
+        expect(ps[1].espera).toBeNull();
+        expect(textoDePenalizacion(ps[1])).toBe('−1 a las tiradas de ataque y de daño con armas mientras dure la espera por la muerte de su montura');
     });
 
     it('resume sus valores, con la RC solo si la tiene', () => {

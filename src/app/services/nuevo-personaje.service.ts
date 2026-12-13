@@ -5244,9 +5244,15 @@ export class NuevoPersonajeService {
         }
 
         const alNivel = pendiente.alNivel ?? null;
+        // La copia del *Conjuro de familiar* (`fuente` «familiar»): el familiar gana el beneficio de la dote para el conjuro
+        // que elige el amo (MNE, pág. 17); no la toma el amo, así que no pide los prerrequisitos de la dote (Int o Car 25,
+        // MNE, pág. 54). Solo se juzga el conjuro (`Conjuro_elegido`, en sus extras). C1 de la revisión del máster de la 8k.
+        const evaluar = (id: number, nombre: string, natural = false): DoteEvaluacionResultado => pendiente.fuente === 'familiar'
+            ? { estado: 'eligible', razones: [], advertencias: [] }
+            : this.evaluarPrerrequisitosDote(dote, id, nombre, alNivel, false, contextoFijo, natural);
         if (!requiereExtra) {
             const repeticionValida = this.validarRepeticionDote(dote, 0, '', sujeto);
-            const evaluacion = this.evaluarPrerrequisitosDote(dote, 0, '', alNivel, false, contextoFijo);
+            const evaluacion = evaluar(0, '');
             return {
                 dote,
                 restringidaPorTipo,
@@ -5263,7 +5269,7 @@ export class NuevoPersonajeService {
             const extra = extrasDisponibles.find((item) => esLaOpcionDeExtra(item, idExtra, armaNatural));
             const extraNombre = `${extra?.Nombre ?? extraTexto}`.trim();
             const repeticionValida = this.validarRepeticionDote(dote, idExtra, extraNombre, sujeto, armaNatural);
-            const evaluacion = this.evaluarPrerrequisitosDote(dote, idExtra, extraNombre, alNivel, false, contextoFijo, armaNatural);
+            const evaluacion = evaluar(idExtra, extraNombre, armaNatural);
             return {
                 dote,
                 restringidaPorTipo,
@@ -5283,7 +5289,7 @@ export class NuevoPersonajeService {
             const nombre = `${extra?.Nombre ?? ''}`.trim();
             const natural = extra?.Arma_natural === true;
             const repeticionValida = this.validarRepeticionDote(dote, id, nombre, sujeto, natural);
-            const evaluacion = this.evaluarPrerrequisitosDote(dote, id, nombre, alNivel, false, contextoFijo, natural);
+            const evaluacion = evaluar(id, nombre, natural);
             if (repeticionValida && evaluacion.estado === 'eligible')
                 hayElegible = true;
             if (evaluacion.estado === 'blocked_unknown')
@@ -6698,6 +6704,7 @@ export class NuevoPersonajeService {
         if (resuelta.fila) {
             delete familiar.Inactiva;
             this.ponerAptitudesFamiliar(familiar, resuelta.nivelTabla, estado.sinAptitudes);
+            this.quitarLasCopiasDeMasDelFamiliar(familiar, resuelta.nivelTabla);
             return;
         }
         if (!desactivar || !this.seJuzgaLaMascota(familiar))
@@ -6705,6 +6712,41 @@ export class NuevoPersonajeService {
         this.ponerAptitudesFamiliar(familiar, 0, estado.sinAptitudes);
         familiar.Inactiva = true;
         this.quitarLoQueLeDaSuMascota('familiar');
+    }
+
+    /**
+     * Las copias de una fila del familiar que se repite (`Repite_cada`: el *Conjuro de familiar* del familiar épico, MNE,
+     * pág. 17, tabla 1-15) que pasan de las que le tocan a su `nivel` (al perder un nivel): se quitan, con su conjuro,
+     * empezando por la de nivel más alto («Familiar (nivel 31)»), sean dotes ya elegidas o pendientes. Como la API
+     * (`mascota_inactiva.quitar_las_copias_de_mas`). C3 de la revisión del máster de la 8k.
+     */
+    private quitarLasCopiasDeMasDelFamiliar(familiar: FamiliarMonstruoDetalle, nivel: number): void {
+        const nivelDe = (origen: string | null | undefined): number => toInt(/\(nivel (\d+)/.exec(`${origen ?? ''}`)?.[1]);
+        const veces = new Map<number, number>();
+        (this.tablaDelFamiliar(familiar, nivel).tabla?.Aptitudes ?? [])
+            .filter((a) => toInt(a?.Repite_cada) > 0 && toInt(a?.Dote?.Id) > 0 && (a?.Destinatario === 'amo' || a?.Destinatario === 'ambos'))
+            .forEach((a) => veces.set(toInt(a.Dote!.Id), (veces.get(toInt(a.Dote!.Id)) ?? 0) + vecesDeLaAptitud(a, nivel)));
+        veces.forEach((toca, idDote) => {
+            const elegidas = (this.personajeCreacion.DotesContextuales ?? [])
+                .filter((item) => toInt(item?.Dote?.Id) === idDote && esOrigenDelFamiliar((item?.Contexto as any)?.Origen))
+                .map((item) => ({ origen: `${(item?.Contexto as any)?.Origen ?? ''}`, idExtra: toInt(item?.Contexto?.Id_extra), pendiente: null as DotePendienteState | null }));
+            const porElegir = this.dotesPendientes
+                .filter((p) => p.fuente === 'familiar' && p.estado !== 'resuelta' && toInt(p.soloDote?.Id) === idDote)
+                .map((p) => ({ origen: `${p.origenFijo ?? ''}`, idExtra: 0, pendiente: p as DotePendienteState | null }));
+            [...elegidas, ...porElegir]
+                .sort((a, b) => nivelDe(b.origen) - nivelDe(a.origen))
+                .slice(0, Math.max(0, elegidas.length + porElegir.length - toca))
+                .forEach((copia) => {
+                    if (copia.pendiente) {
+                        this.dotesPendientes = this.dotesPendientes.filter((p) => p !== copia.pendiente);
+                        return;
+                    }
+                    this.quitarDoteDeLaFicha(idDote, copia.idExtra, copia.origen);
+                    // Y la pendiente ya resuelta de esa copia, para que no vuelva a contar como elegida.
+                    this.dotesPendientes = this.dotesPendientes.filter((p) => !(p.fuente === 'familiar' && p.estado === 'resuelta'
+                        && toInt(p.soloDote?.Id) === idDote && `${p.origenFijo ?? ''}` === copia.origen));
+                });
+        });
     }
 
     /** La tabla que sigue el familiar con su pseudoplantilla y su fila al nivel de su amo. */

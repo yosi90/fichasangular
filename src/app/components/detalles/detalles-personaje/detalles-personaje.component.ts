@@ -1,5 +1,6 @@
 import { origenesDeResistenciaTotal, valorDeResistenciaTotal } from 'src/app/services/utils/resistencias-energia';
-import { hastaQueReemplace, textoDeLosValoresDeLaMontura } from 'src/app/services/utils/montura-ficha';
+import { mientrasDureLaEspera, textoDeLosValoresDeLaMontura } from 'src/app/services/utils/montura-ficha';
+import { fuentesDeLaMascota, textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
 import { Component, DoCheck, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, Type } from '@angular/core';
 import { Subscription, firstValueFrom, take } from 'rxjs';
 import {
@@ -265,6 +266,8 @@ interface ModeloFicha {
     companeros: EntradaLista<MonstruoDetalle>[];
     /** La montura especial (`montura` de la ficha, desde la API 1.55.0), con sus valores. */
     monturas: EntradaLista[];
+    /** «Montura», «Siervo infernal»: el nombre de la aptitud que la da (E3 de la revisión de la 8k). */
+    tituloMontura: string;
     /** Lo que pierde por una mascota perdida que aún no ha reemplazado (`penalizacionesPorMascota`): aparte, no se suma. */
     penalizacionesMascota: FilaPares[];
     personalidad: string;
@@ -1535,13 +1538,14 @@ ${envejecimiento}` : edades;
             ...this.calcularEquipo(),
             familiares: this.monstruosVisibles((pj as any).Familiares),
             companeros: this.monstruosVisibles((pj as any).Companeros),
+            tituloMontura: pj.Montura ? textosDeLaMascota('montura', fuentesDeLaMascota(pj, this.getCatalogoClasesEfectivo(), 'montura')).etiqueta : '',
             monturas: pj.Montura ? [{
                 texto: pj.Montura.nombre,
                 nota: `(${textoDeLosValoresDeLaMontura(pj.Montura)}${pj.Montura.inactiva ? `; ${NOTA_MASCOTA_INACTIVA}` : ''})`,
                 ...(pj.Montura.inactiva ? { ayuda: AYUDA_MASCOTA_INACTIVA } : {}),
             }] : [],
             penalizacionesMascota: (pj.Penalizaciones_mascota ?? []).map((p) => ({
-                nombre: 'Ataque y daño con armas', valor: textoConSigno(p.valor, '−'), nota: hastaQueReemplace(p),
+                nombre: 'Ataque y daño con armas', valor: textoConSigno(p.valor, '−'), nota: mientrasDureLaEspera(p),
             })),
             personalidad: this.tienePersonalidadVisible() ? `${pj.Personalidad}`.trim() : '',
             contexto: this.tieneContextoVisible() ? `${pj.Contexto}`.trim() : '',
@@ -1561,7 +1565,7 @@ ${envejecimiento}` : edades;
             habilidadesConRangos: [], verHabilidades: false, dotes: [], aptitudes: [], gradosSumados: [], armasNaturales: [], raciales: [], rasgosTipo: [], plantillas: [],
             clasesAsociadas: [], ventajas: [], idiomas: [], magia: [], lanzadores: [], lanzamientoRacial: null, aptitudesEdad: null, conjuros: [], sortilegas: [],
             incarnum: null, piezas: [], equipo: [], carga: [],
-            modificadoresEquipo: [], sinEquipo: false, familiares: [], companeros: [], monturas: [], penalizacionesMascota: [], personalidad: '', contexto: '',
+            modificadoresEquipo: [], sinEquipo: false, familiares: [], companeros: [], monturas: [], tituloMontura: '', penalizacionesMascota: [], personalidad: '', contexto: '',
             multimedia: false, pestanas: [],
         };
     }

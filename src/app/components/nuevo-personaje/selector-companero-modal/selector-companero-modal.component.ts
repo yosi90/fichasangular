@@ -38,6 +38,24 @@ export const TEXTOS_SELECTOR_MONTURA: TextosSelectorCompanero = {
     nivelDe: 'paladín', nombrePorDefecto: 'Montura de ...', otro: 'otra', seleccionados: 'seleccionadas',
 };
 
+/**
+ * Los del selector de la montura con el nombre de la aptitud que la da y la clase de su nivel efectivo (E3 de la revisión
+ * del máster de la 8k: el siervo infernal del guardia negro, no «montura» de «paladín»): `que`, «siervo infernal», en su
+ * género; `nivelDe`, «guardia negro». El plural sigue siendo el de las monturas (la lista es la de `GET /monturas/progresion`).
+ */
+export function textosDelSelectorDeMontura(que: string, femenino: boolean, nivelDe: string): TextosSelectorCompanero {
+    const nombre = `${que ?? ''}`.trim();
+    if (nombre.length < 1)
+        return TEXTOS_SELECTOR_MONTURA;
+    const etiqueta = `${nombre.charAt(0).toLocaleUpperCase('es')}${nombre.slice(1)}`;
+    return {
+        ...TEXTOS_SELECTOR_MONTURA,
+        nombre, el: `${femenino ? 'la' : 'el'} ${nombre}`, del: `${femenino ? 'de la' : 'del'} ${nombre}`, tipo: etiqueta,
+        nivelDe: `${nivelDe ?? ''}`.trim() || TEXTOS_SELECTOR_MONTURA.nivelDe, nombrePorDefecto: `${etiqueta} de ...`,
+        otro: femenino ? 'otra' : 'otro',
+    };
+}
+
 export interface SelectorCompaneroBloqueadoItem {
     companero: CompaneroMonstruoDetalle;
     razones: string[];

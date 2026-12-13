@@ -3,6 +3,8 @@ import { NuevoPersonajeService, origenDeDoteDelFamiliar } from './nuevo-personaj
 import { normalizeConjuroElegido } from './utils/dote-mapper';
 import { vecesDeLaAptitud } from './utils/mascota-cupos';
 import { leerCostesDeLasMascotas, leerMascotasPerdidas } from './sesiones.service';
+import { causasDePerder, claseDeLaMontura, TEXTOS_MASCOTA, textosDeLaMascota } from './utils/mascota-sesion';
+import { textosDelSelectorDeMontura } from 'src/app/components/nuevo-personaje/selector-companero-modal/selector-companero-modal.component';
 
 // Tanda 8k de las reglas épicas: el conjuro de cada copia del *Conjuro de familiar* (al 21 y cada 10 niveles), con su
 // origen como el de la API, y las esperas de la mascota perdida en la sesión.
@@ -69,6 +71,92 @@ describe('Reglas épicas, tanda 8k', () => {
             expect(asegurar.call(m, FILA, sinExtra, 21)).toBeTrue();
             expect(m.agregarDoteAlPersonaje).toHaveBeenCalledWith(sinExtra, 'Familiar (nivel 21)', 0, 'No aplica');
             expect(m.dotesPendientes).toEqual([]);
+        });
+    });
+
+    describe('las copias, tras la revisión del máster (C1 y C3)', () => {
+        it('la copia no pide los prerrequisitos de la dote al amo: solo se juzga su conjuro (C1; MNE, pág. 17)', () => {
+            const evaluar = jasmine.createSpy('evaluarPrerrequisitosDote')
+                .and.returnValue({ estado: 'blocked_failed', razones: ['Inteligencia 25'], advertencias: [] });
+            const m: any = {
+                cumpleRestriccionTipoDote: () => true,
+                motivoDoteEpicaEnElHueco: () => null,
+                motivoFueraDeLaListaEpica: () => null,
+                dotesDelSujetoDeLaPendiente: () => ({}),
+                soloConElArmaDeSuDeidad: (_d: unknown, _p: unknown, extras: unknown) => extras,
+                resolverExtrasDisponiblesDote: () => [{ Id: 50, Nombre: 'Bola de fuego' }],
+                filtrarExtrasPorRepeticionDote: (_d: unknown, extras: unknown) => extras,
+                validarRepeticionDote: () => true,
+                evaluarPrerrequisitosDote: evaluar,
+            };
+            const crear = (NuevoPersonajeService.prototype as any).crearCandidatoDote;
+            const delFamiliar = { fuente: 'familiar', soloDote: { Id: 3439, Nombre: 'Conjuro de familiar' }, tipoPermitido: null };
+            expect(crear.call(m, CONJURO_DE_FAMILIAR, delFamiliar, 50, 'Bola de fuego').evaluacion.estado).toBe('eligible');
+            expect(crear.call(m, CONJURO_DE_FAMILIAR, delFamiliar).evaluacion.estado).toBe('eligible');
+            expect(evaluar).not.toHaveBeenCalled();
+            // En un hueco normal (quien toma la dote), sí los pide.
+            expect(crear.call(m, CONJURO_DE_FAMILIAR, { fuente: 'nivel', tipoPermitido: null }, 50, 'Bola de fuego').evaluacion.estado)
+                .toBe('blocked_failed');
+        });
+
+        function conCopias(elegidas: string[], pendientes: string[] = []): any {
+            const m: any = {
+                personajeCreacion: {
+                    DotesContextuales: elegidas.map((origen, i) => ({ Dote: { Id: 3439 }, Contexto: { Origen: origen, Id_extra: 50 + i } })),
+                },
+                dotesPendientes: pendientes.map((origen) => ({ fuente: 'familiar', estado: 'pendiente', origenFijo: origen, soloDote: { Id: 3439 } })),
+                tablaDelFamiliar: () => ({ tabla: { Aptitudes: [FILA] } }),
+            };
+            m.quitarDoteDeLaFicha = jasmine.createSpy('quitar').and.callFake((id: number, idExtra: number, origen: string) => {
+                m.personajeCreacion.DotesContextuales = m.personajeCreacion.DotesContextuales
+                    .filter((d: any) => !(d.Contexto.Origen === origen && d.Contexto.Id_extra === idExtra));
+                return true;
+            });
+            return m;
+        }
+        const quitarDeMas = (NuevoPersonajeService.prototype as any).quitarLasCopiasDeMasDelFamiliar;
+        const origenes = (m: any) => m.personajeCreacion.DotesContextuales.map((d: any) => d.Contexto.Origen);
+
+        it('perder un nivel del 31 al 30 quita la copia del 31, con su conjuro (C3; MNE, pág. 17, tabla 1-15)', () => {
+            const m = conCopias(['Familiar (nivel 31)', 'Familiar (nivel 21: por el familiar épico)']);
+            quitarDeMas.call(m, {}, 30);
+            expect(origenes(m)).toEqual(['Familiar (nivel 21: por el familiar épico)']);
+            expect(m.quitarDoteDeLaFicha).toHaveBeenCalledOnceWith(3439, 50, 'Familiar (nivel 31)');
+        });
+
+        it('del 21 al 20 quita la única; la pendiente de más también se va; si caben, nada', () => {
+            const m = conCopias(['Familiar (nivel 21)']);
+            quitarDeMas.call(m, {}, 20);
+            expect(origenes(m)).toEqual([]);
+            const conPendiente = conCopias(['Familiar (nivel 21)'], ['Familiar (nivel 31)']);
+            quitarDeMas.call(conPendiente, {}, 30);
+            expect(conPendiente.dotesPendientes).toEqual([]);
+            expect(origenes(conPendiente)).toEqual(['Familiar (nivel 21)']);
+            const caben = conCopias(['Familiar (nivel 21)', 'Familiar (nivel 31)']);
+            quitarDeMas.call(caben, {}, 31);
+            expect(caben.quitarDoteDeLaFicha).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('el nombre de la montura, el de su aptitud (E3 de la revisión del máster)', () => {
+        const fuente = (nombreClase: string, nombreEspecial: string, datos: any = {}) => ({ nombreClase, nombreEspecial, datos }) as any;
+
+        it('el siervo infernal del guardia negro no es una montura; la del paladín, su montura especial', () => {
+            const siervo = textosDeLaMascota('montura', [fuente('Guardia negro', 'Siervo infernal')]);
+            expect([siervo.que, siervo.obtener, siervo.etiqueta, !!siervo.femenino]).toEqual(['siervo infernal', 'Llamar a un siervo infernal', 'Siervo infernal', false]);
+            expect(causasDePerder('montura', siervo)[0].nombre).toBe('Liberarlo');
+            const especial = textosDeLaMascota('montura', [fuente('Emisario divino', 'Montura especial (emisario divino)', { Solo_mejora: true }),
+                fuente('Paladín', 'Montura especial')]);
+            expect([especial.que, especial.obtener, !!especial.femenino]).toEqual(['montura especial', 'Llamar a una montura especial', true]);
+            expect(claseDeLaMontura([fuente('Guardia negro', 'Siervo infernal')])).toBe('guardia negro');
+            // Sin fuente, los de siempre; el compañero y el familiar no cambian.
+            expect(textosDeLaMascota('montura', [])).toBe(TEXTOS_MASCOTA.montura);
+            expect(textosDeLaMascota('familiar', [fuente('Mago', 'Familiar')])).toBe(TEXTOS_MASCOTA.familiar);
+        });
+
+        it('el selector, con su nombre y la clase de su nivel', () => {
+            const t = textosDelSelectorDeMontura('siervo infernal', false, 'guardia negro');
+            expect([t.el, t.tipo, t.nivelDe, t.otro, t.nombrePorDefecto]).toEqual(['el siervo infernal', 'Siervo infernal', 'guardia negro', 'otro', 'Siervo infernal de ...']);
         });
     });
 

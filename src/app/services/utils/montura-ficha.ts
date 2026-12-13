@@ -47,18 +47,24 @@ export function leerMonturaDeLaFicha(raw: any): PersonajeCreateMonturaDto | null
 /** Las penalizaciones por mascota de la ficha (`penalizacionesPorMascota`), sin las que no son de una mascota del contrato. */
 export function leerPenalizacionesPorMascota(raw: any): PenalizacionPorMascota[] {
     return toArray<any>(raw)
-        .map((p) => ({ mascota: p?.mascota, nombre: toText(p?.nombre).trim(), valor: toInt(p?.valor) }))
-        .filter((p): p is PenalizacionPorMascota => p.mascota in DE_LA_MASCOTA && p.valor !== 0);
+        .map((p): PenalizacionPorMascota => ({ mascota: p?.mascota, nombre: toText(p?.nombre).trim(), valor: toInt(p?.valor), espera: toText(p?.espera).trim() || null }))
+        .filter((p) => p.mascota in DE_LA_MASCOTA && p.valor !== 0);
 }
 
-/** «hasta que reemplace a su montura Trueno». */
-export function hastaQueReemplace(p: PenalizacionPorMascota): string {
-    return `hasta que reemplace a ${p.nombre ? `${DE_LA_MASCOTA[p.mascota]} ${p.nombre}` : DE_LA_MASCOTA[p.mascota]}`;
+/** « (30 días)», el plazo que da la API (`espera`, desde la API 1.56.0), o nada sin él. */
+function plazoDe(p: PenalizacionPorMascota): string {
+    return p.espera ? ` (${p.espera})` : '';
 }
 
-/** «−1 a las tiradas de ataque y de daño con armas, hasta que reemplace a su montura Trueno». */
+/** La nota de la ficha: «mientras dure la espera por la muerte de Trueno (30 días)» (MJ, pág. 55: el −1 dura el plazo). */
+export function mientrasDureLaEspera(p: PenalizacionPorMascota): string {
+    return `mientras dure la espera por la muerte de ${p.nombre || DE_LA_MASCOTA[p.mascota]}${plazoDe(p)}`;
+}
+
+/** «−1 a las tiradas de ataque y de daño con armas mientras dure la espera por la muerte de su montura Trueno (30 días)». */
 export function textoDePenalizacion(p: PenalizacionPorMascota): string {
-    return `${textoConSigno(p.valor, '−')} a las tiradas de ataque y de daño con armas, ${hastaQueReemplace(p)}`;
+    const de = p.nombre ? `${DE_LA_MASCOTA[p.mascota]} ${p.nombre}` : DE_LA_MASCOTA[p.mascota];
+    return `${textoConSigno(p.valor, '−')} a las tiradas de ataque y de daño con armas mientras dure la espera por la muerte de ${de}${plazoDe(p)}`;
 }
 
 /** Sus valores, para la ficha y el PDF: «PG 30 · DG adicionales +4 · Armadura natural 9 · Fue 22 · Des 13 · Int 7 · RC 15». */

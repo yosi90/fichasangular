@@ -100,8 +100,9 @@ import { AVISO_TRUCOS_QUE_YA_NO_VALEN, tituloDeLosTrucosDelCompanero } from 'src
 import { TrucoService } from 'src/app/services/truco.service';
 import { Truco } from 'src/app/interfaces/truco';
 import { SelectorFamiliarConfirmacion } from './selector-familiar-modal/selector-familiar-modal.component';
-import { SelectorCompaneroConfirmacion, TEXTOS_SELECTOR_MONTURA } from './selector-companero-modal/selector-companero-modal.component';
+import { SelectorCompaneroConfirmacion, TEXTOS_SELECTOR_MONTURA, TextosSelectorCompanero, textosDelSelectorDeMontura } from './selector-companero-modal/selector-companero-modal.component';
 import { claveMontura, construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
+import { claseDeLaMontura, textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
 import { SelectorEspecialidadMagicaConfirmacion } from './selector-especialidad-magica-modal/selector-especialidad-magica-modal.component';
 import { SelectorClaseOpcionalModalOpcion } from './selector-clase-opcional-modal/selector-clase-opcional-modal.component';
 import { InformacionBasicosModalSection } from './informacion-basicos-modal/informacion-basicos-modal.component';
@@ -669,7 +670,12 @@ export class NuevoPersonajeComponent {
     private resolverSelectorFamiliar: ((seleccion: SelectorFamiliarConfirmacion | 'omitir' | null) => void) | null = null;
     /** El selector de la montura (tanda 8k): el del compañero, con sus textos y sin el filtro de nivel. */
     modalSelectorMonturaAbierto = false;
-    readonly textosSelectorMontura = TEXTOS_SELECTOR_MONTURA;
+    /** Los del selector de la montura, con el nombre de la aptitud que la da (`abrirSelectorMontura`; E3 de la revisión de la 8k). */
+    textosSelectorMontura: TextosSelectorCompanero = TEXTOS_SELECTOR_MONTURA;
+    /** «Seleccionar montura», «Seleccionar siervo infernal». */
+    get tituloSelectorMontura(): string {
+        return `Seleccionar ${this.textosSelectorMontura.nombre}`;
+    }
     selectorMonturaIncluirHomebrew = false;
     selectorMonturaCuposDisponibles = 0;
     selectorMonturaNombre = '';
@@ -5391,6 +5397,9 @@ export class NuevoPersonajeComponent {
         this.selectorMonturaNombre = '';
         this.selectorMonturaCuposDisponibles = Math.max(0, Number(cupos ?? 0));
         this.selectorMonturaErrorApi = errorApi;
+        const fuentes = this.nuevoPSvc.getEstadoCuposMontura().fuentesMascota;
+        const textos = textosDeLaMascota('montura', fuentes);
+        this.textosSelectorMontura = textosDelSelectorDeMontura(textos.que, !!textos.femenino, claseDeLaMontura(fuentes));
         this.recalcularMonturasSelector();
         this.modalSelectorMonturaAbierto = true;
         return new Promise((resolve) => {

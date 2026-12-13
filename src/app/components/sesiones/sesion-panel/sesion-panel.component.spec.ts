@@ -543,6 +543,34 @@ describe('SesionPanelComponent', () => {
         expect(sesiones.apuntar).toHaveBeenCalledWith(129, jasmine.anything(), { tipo: 'mascota_revivida', mascota: 'companero', plazoCumplido: true });
     });
 
+    it('el −1 de la montura sigue los 30 días aunque ya tenga otra: se apunta el plazo, que solo acaba el −1 (E2 de la 8k)', async () => {
+        const pj = ficha();
+        pj.Familiares = [];
+        pj.Companeros = [];
+        pj.Montura = { nombre: 'Brisa', idMonstruo: 5, idPlantilla: 0 } as any;
+        pj.Penalizaciones_mascota = [{ mascota: 'montura', nombre: 'Trueno', valor: -1, espera: '30 días' }];
+        crear({ pj } as any);
+        sesiones.sesion.and.resolveTo({
+            sesion: component.actual, ficha: null, entrada: null, nivelesPerdidos: [],
+            mascotasPerdidas: [
+                { idEvento: 11, mascota: 'montura', nombre: 'Trueno', idMonstruo: 4, idPlantilla: 0, causa: 'muerte', revivible: false,
+                    esperaReemplazo: null, esperaHastaNivel: ['paladín'], penalizacion: -1 },
+            ],
+        });
+        sesiones.apuntar.and.resolveTo(leerRespuestaSesion(respuestaSesiones('dinero')));
+        boton('Su mascota')!.click();
+        await estable();
+
+        const [trueno] = component.mascotasConEspera;
+        expect(trueno.nombre).toBe('Trueno');
+        expect(component.plazoDe(trueno)).toBe('30 días');
+        expect(component.textoDelPlazo(trueno)).toBe('Deja el −1 a sus tiradas de ataque y de daño con armas');
+        expect(limpio(elemento().querySelector('.sesion__conjuros .sesion__conjuro span'))).toBe('Ya pasó el plazo (30 días) desde que perdió a Trueno');
+        component.elegirPlazo('montura');
+        await component.apuntar();
+        expect(sesiones.apuntar).toHaveBeenCalledWith(129, jasmine.anything(), { tipo: 'mascota_plazo_cumplido', mascota: 'montura' });
+    });
+
     it('con PX para subir, el aviso y su botón piden la subida por la puerta', () => {
         crear();
         const puerta = TestBed.inject(SubidaNivelPuertaService);

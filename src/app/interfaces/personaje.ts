@@ -717,4 +717,6 @@ export interface PenalizacionPorMascota {
     mascota: 'companero' | 'familiar' | 'montura';
     nombre: string;
     valor: number;
+    /** El plazo que dura (`espera`, «30 días»; desde la API 1.56.0), o `null`. */
+    espera?: string | null;
 }

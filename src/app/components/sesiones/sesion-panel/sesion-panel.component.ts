@@ -27,7 +27,7 @@ import {
     TipoDeMascota,
 } from 'src/app/interfaces/sesiones';
 import {
-    fuentesDeLaMascota, mascotaDeLaFicha, nombrePropioDeLaMascota, puedeObtenerLaMascota, TEXTOS_MASCOTA,
+    fuentesDeLaMascota, mascotaDeLaFicha, nombrePropioDeLaMascota, puedeObtenerLaMascota, TEXTOS_MASCOTA, TextosMascotaEnLaSesion, textosDeLaMascota,
 } from 'src/app/services/utils/mascota-sesion';
 import { Truco } from 'src/app/interfaces/truco';
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
@@ -220,7 +220,16 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     mascotaPlazo: TipoDeMascota | null = null;
     mascotaPlazoCumplido = false;
     mascotaConcepto = '';
-    readonly textosMascota = TEXTOS_MASCOTA;
+    private textosMemo: { pj: Personaje; clases: Clase[]; textos: Record<TipoDeMascota, TextosMascotaEnLaSesion>; } | null = null;
+
+    /** Los textos de cada mascota; la montura, con el nombre de la aptitud que la da (E3 de la revisión de la 8k: el siervo infernal). */
+    get textosMascota(): Record<TipoDeMascota, TextosMascotaEnLaSesion> {
+        if (this.textosMemo?.pj !== this.pj || this.textosMemo?.clases !== this.clases)
+            this.textosMemo = { pj: this.pj, clases: this.clases, textos: {
+                ...TEXTOS_MASCOTA, montura: textosDeLaMascota('montura', fuentesDeLaMascota(this.pj, this.clases, 'montura')),
+            } };
+        return this.textosMemo.textos;
+    }
     private trucosCatalogo: Truco[] | null = null;
     private dotesCatalogo: Dote[] | null = null;
 
@@ -450,19 +459,26 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     }
 
     /**
-     * Las perdidas con una espera pendiente (la muerta o abandonada, sin otra ni el nivel que la acaba): se puede apuntar
-     * que ya pasó el plazo (`mascota_plazo_cumplido`), que acaba la penalización como obtener otra.
+     * Las perdidas con una espera pendiente (la muerta o abandonada, sin otra ni el nivel que la acaba) o con su
+     * penalización aún en marcha (MJ, pág. 55: el −1 dura el plazo aunque el nivel acabe la espera o ya tenga otra; desde la
+     * API 1.56.0): se puede apuntar que ya pasó el plazo (`mascota_plazo_cumplido`).
      */
     get mascotasConEspera(): MascotaPerdida[] {
-        return (this.mascotasPerdidas ?? []).filter((m) => !!m.esperaReemplazo && m.causa !== 'liberacion');
+        return (this.mascotasPerdidas ?? []).filter((m) => (!!m.esperaReemplazo && m.causa !== 'liberacion') || !!m.penalizacion);
     }
 
-    /** Lo que deja de tener al apuntar el plazo: el hueco para otra y, si la tiene, la penalización. */
+    /** El plazo de la pérdida: el de su espera o, si ya acabó, el de su penalización en la ficha (`espera`). */
+    plazoDe(m: MascotaPerdida): string | null {
+        return m.esperaReemplazo || (this.pj?.Penalizaciones_mascota ?? []).find((p) => p.mascota === m.mascota)?.espera || null;
+    }
+
+    /** Lo que deja de tener al apuntar el plazo: el hueco para otra (si sigue la espera) y, si la tiene, la penalización. */
     textoDelPlazo(m: MascotaPerdida): string {
-        const otra = TEXTOS_MASCOTA[m.mascota].femenino ? 'otra' : 'otro';
-        return m.penalizacion
-            ? `Ya puede tener ${otra} y deja el ${textoConSigno(m.penalizacion, '−')} a sus tiradas de ataque y de daño con armas`
-            : `Ya puede tener ${otra}`;
+        const otra = this.textosMascota[m.mascota].femenino ? 'otra' : 'otro';
+        const menosUno = m.penalizacion ? `el ${textoConSigno(m.penalizacion, '−')} a sus tiradas de ataque y de daño con armas` : '';
+        if (!m.esperaReemplazo)
+            return `Deja ${menosUno}`;
+        return menosUno ? `Ya puede tener ${otra} y deja ${menosUno}` : `Ya puede tener ${otra}`;
     }
 
     /** La que se revive, si su espera la acaba también un nivel (la montura del paladín) y aún no lo ha ganado. */

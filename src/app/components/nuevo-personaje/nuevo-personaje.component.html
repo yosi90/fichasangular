@@ -1072,7 +1072,7 @@
     </ng-container>
 
     <ng-container *ngIf="modalSelectorMonturaAbierto">
-        <app-selector-companero-modal titulo="Seleccionar montura" [textos]="textosSelectorMontura"
+        <app-selector-companero-modal [titulo]="tituloSelectorMontura" [textos]="textosSelectorMontura"
             [companerosElegibles]="selectorMonturaElegibles" [companerosBloqueados]="selectorMonturaBloqueados"
             [nivelesRequeridos]="selectorMonturaNivelesRequeridos" [ajustes]="selectorMonturaAjustes"
             [companerosSeleccionados]="Personaje.Monturas ?? []" [errorApi]="selectorMonturaErrorApi"
