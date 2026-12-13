@@ -437,7 +437,12 @@ export function monturaParaGuardar(montura: MonturaDelPersonaje,
         .filter((m) => toInt(m.dg) > 0 && toInt(m.dg) <= totales);
     const conMejoras = (clave: string, base: number) => base + mejorasA(mejoras, clave);
     const caras = carasDado(montura?.Dados_golpe?.Tipo_dado?.Nombre);
-    const modCon = toInt(caracteristica(deSuMonstruo, 'Constitucion_modificador'));
+    // Los PG de cada DG llevan el modificador de Constitución de ahora, con sus mejoras (MJ, pág. 54; C2 de la revisión
+    // del máster de la 8l), como el compañero. Sin Constitución (un muerto viviente), el modificador de su monstruo.
+    const conBase = caracteristica(deSuMonstruo, 'Constitucion');
+    const modCon = conBase === null || conBase === undefined
+        ? toInt(caracteristica(deSuMonstruo, 'Constitucion_modificador'))
+        : modificadorCaracteristica(conMejoras('Constitucion', toInt(conBase)));
     const vida = guardada && toInt(guardada.dgAdi) === dgAdi && toInt(guardada.vida) >= Math.max(1, totales)
         ? toInt(guardada.vida) : vidaMediaPorDados(totales, caras, modCon);
     const inteligencia = calculo ? calculo.valores.inteligencia : caracteristica(deSuMonstruo, 'Inteligencia');

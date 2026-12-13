@@ -169,6 +169,21 @@ describe('Reglas épicas, tanda 8l', () => {
             expect([guardada.fuerza, guardada.inteligencia, guardada.dgAdi]).toEqual([18 + 1 + 1, 6, 2]);
         });
 
+        it('sus PG cuentan el modificador de Constitución con su mejora (C2 de la revisión del máster): paladín 8, caballo de 8 DG', () => {
+            // El caballo de guerra pesado (4 DG, Con 17) de un paladín 8 (+4 DG) pone en Constitución la mejora de su 8.º DG:
+            // Con 18, +4, y sus PG medios suben 8 (de 8 × 4,5 + 8 × 3 = 60 a 68).
+            const caballo = { ...montura(), Dados_golpe: { Cantidad: '4', Tipo_dado: { Id: 3, Nombre: 'd8' }, Suma: 0 } } as MonturaDelPersonaje;
+            const valores: ValoresMontura = { ...VALORES, dgAdi: 4 };
+            const sinMejora = conLoQueEligeConSusDg(caballo, 4, { ...GUARDADA, vida: 0, dgAdi: 4, dotes: [], mejoras: [] });
+            conLosValoresDeSuTabla(sinMejora, valores, null);
+            expect(monturaParaGuardar(sinMejora, { valores, especiales: [], dotes: [] }).vida).toBe(60);
+            const conMejora = conLoQueEligeConSusDg(caballo, 4, { ...GUARDADA, vida: 0, dgAdi: 4, dotes: [], mejoras: [{ dg: 8, idCaracteristica: 3 }] });
+            conLosValoresDeSuTabla(conMejora, valores, null);
+            const guardada = monturaParaGuardar(conMejora, { valores, especiales: [], dotes: [] });
+            expect(guardada.mejoras).toEqual([{ dg: 8, idCaracteristica: 3 }]);
+            expect(guardada.vida).toBe(68);
+        });
+
         it('el motor no le da rangos que repartir a la montura si ya los repartió o si no tiene las habilidades de su monstruo', () => {
             const puntos = (NuevoPersonajeService.prototype as any).puntosDelCompaneroPorRepartir;
             const conHabilidades = { ...conLoQueEligeConSusDg(montura(), 2), Dg_adi: 2 };
@@ -289,7 +304,7 @@ describe('Tanda 8l: las listas raciales en el conjuro elegido de las dotes (E6)'
         expect(cumpleElConjuroElegido(divino, BENDECIR, niveles.get(BENDECIR)!)).toBeFalse();
     });
 
-    it('la androesfinge, clériga por su raza, lanza sus dominios como clériga (divinos), no como arcanos', () => {
+    it('la androesfinge, que lanza como clérigo por su raza, lanza sus dominios como clérigo (divinos), no como arcanos', () => {
         const dominios = ['Bien', 'Curación', 'Protección'].map((Nombre, i) => ({ Tipo: 'dominio' as const, Nombre, Id: i + 1 }));
         expect(textoListasRaciales(dominios, 'clérigo')).toBe('También lanza como clérigo los conjuros de los dominios de Bien, Curación y Protección.');
         const niveles = nivelesDeLosConjuros(

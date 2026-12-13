@@ -90,9 +90,9 @@ export function lanzamientoRacialPersonaje(pj: Personaje | null | undefined): La
 }
 
 /**
- * «También lanza como hechicero los conjuros de clérigo y de los dominios de Aire, Ley y Mal.»: las listas que la raza lanza
+ * «También lanza como hechicero los conjuros de clérigo y de los dominios de Aire, Bien y Ley.»: las listas que la raza lanza
  * además con la clase de su lanzamiento racial (`clase`, en minúscula), con el tipo de esa clase (arcanos en el dragón y el
- * couatl, hechiceros; divinos en la androesfinge, clériga; tanda 8l); sin listas, `null`. Lo usan la ficha y el detalle
+ * couatl, hechiceros; divinos en la androesfinge, que lanza como clérigo; tanda 8l); sin listas, `null`. Lo usan la ficha y el detalle
  * de la raza.
  */
 export function textoListasRaciales(listas: Pick<ListaLanzamientoRaza, 'Tipo' | 'Nombre'>[], clase: string): string | null {
