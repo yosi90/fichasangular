@@ -14,6 +14,7 @@ import { NOMBRES_CARACTERISTICAS } from './caracteristicas';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from './habilidad-extra-visible';
 import { textoDelAjuste } from './nivel-clase-monstruo';
 import { textoVisible } from './texto-visible';
+import { vecesDeLaDote } from './dote-mapper';
 import { idsUnicosOrdenados, toInt, toIntOrNull, toNumber, toNumberOrNull, toPositiveInt, toText } from './normalizacion';
 
 // El formulario de los monstruos (hito 6 del roadmap de inserciones, 2026-10-31): los pasos, los campos con su etiqueta
@@ -314,7 +315,7 @@ export function listasDesdeMonstruo(monstruo: MonstruoDetalle, uid: () => string
             ...nombrada(item?.Dote),
             id_extra: toPositiveInt(item?.Contexto?.Id_extra) ?? -1,
             adicional: item?.Contexto?.Adicional === true,
-            veces: Math.max(1, toInt(item?.Contexto?.Veces)),
+            veces: vecesDeLaDote(item),
         })).filter(conId),
         habilidades: (monstruo.Habilidades ?? []).map((item) => ({
             uid: uid(),
@@ -364,12 +365,12 @@ export function filaNivelClaseNueva(uid: string, idClase: number): FilaNivelClas
     };
 }
 
-/** El cuerpo de `POST /monstruos/add` (y del `PUT` de la modificación, que lleva el mismo). */
 /** Las veces de una fila de dote (vacía, 1). */
 function vecesDeLaFila(fila: FilaDoteMonstruo): number {
     return fila.veces === null || fila.veces === undefined || `${fila.veces}`.trim() === '' ? 1 : toInt(fila.veces);
 }
 
+/** El cuerpo de `POST /monstruos/add` (y del `PUT` de la modificación, que lleva el mismo). */
 export function construirMonstruoRequest(valor: MonstruoFormularioValor, listas: ListasMonstruo): MonstruoCreateRequest {
     const monstruo = {} as Record<keyof MonstruoEscalaresRequest, unknown>;
     (Object.keys(valor) as (keyof MonstruoEscalaresRequest)[]).forEach((campo) => {
