@@ -185,6 +185,7 @@ import {
 import {
     actitudesDeDescriptores,
     actitudesOpuestas,
+    alineamientosBasicosRegistrados,
     getAlineamientoBasicoIdPorNombre,
     getVectorDesdeNombreBasico,
     nombreBasicoDesdeVector,
@@ -11453,11 +11454,22 @@ export class NuevoPersonajeService {
      * la raza, antes de los básicos). Sin elección, `null`.
      */
     dominiosRacialesAElegir(raza: Raza | null = this.razaSeleccionada, opciones: { conSuAlineamiento?: boolean; } = {}): DominiosAElegir | null {
-        const idAlineamiento = opciones.conSuAlineamiento === false
-            ? 0
-            : getAlineamientoBasicoIdPorNombre(`${this.personajeCreacion?.Alineamiento ?? ''}`);
+        const idAlineamiento = opciones.conSuAlineamiento === false ? null : this.alineamientoBasicoDeLosDominios();
         return dominiosAElegirDeLaRaza(raza?.Lanzamiento, this.obtenerDominiosDeidadSeleccionada(),
-            (id) => idAlineamiento < 1 || this.dominioPermiteAlineamiento({ Id: id } as DominioDetalle, idAlineamiento));
+            (id) => idAlineamiento === null || this.dominioPermiteAlineamiento({ Id: id } as DominioDetalle, idAlineamiento));
+    }
+
+    /**
+     * El alineamiento básico con que se filtran los dominios de su raza: su id; 0 si es uno que no se corresponde con
+     * ninguno («No aplica», que no está entre los básicos interpretables: no admite ningún dominio de alineamiento, MJ,
+     * pág. 32; E3 de la revisión del máster de la 8p); `null` si aún no tiene o no hay básicos cargados (no se mira).
+     */
+    private alineamientoBasicoDeLosDominios(): number | null {
+        const nombre = `${this.personajeCreacion?.Alineamiento ?? ''}`.trim();
+        const id = getAlineamientoBasicoIdPorNombre(nombre);
+        if (id > 0)
+            return id;
+        return nombre.length > 0 && alineamientosBasicosRegistrados().length > 0 ? 0 : null;
     }
 
     /**

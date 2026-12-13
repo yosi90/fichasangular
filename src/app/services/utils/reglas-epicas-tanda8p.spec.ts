@@ -3,7 +3,9 @@ import { DeidadDetalle } from 'src/app/interfaces/deidad';
 import { DominioDetalle } from 'src/app/interfaces/dominio';
 import { LanzamientoRaza, Raza } from 'src/app/interfaces/raza';
 import { TipoCriatura } from 'src/app/interfaces/tipo_criatura';
-import { dominiosRacialesPendientes, lanzamientoRacialPersonaje } from 'src/app/components/detalles/ficha/personaje-edad';
+import {
+    dominiosRacialesConPoderes, dominiosRacialesPendientes, lanzamientoRacialPersonaje, tieneDominiosRaciales,
+} from 'src/app/components/detalles/ficha/personaje-edad';
 import { normalizeClase } from '../clase.service';
 import { NuevoPersonajeService } from '../nuevo-personaje.service';
 import { leerExperiencia } from '../sesiones.service';
@@ -167,6 +169,18 @@ describe('Tanda 8p: el motor de la creación con un lamasu y un ángel', () => {
         expect(svc.dominiosRacialesPorRevisar()).toBeFalse();
     });
 
+    it('«No aplica» no elige dominios de alineamiento; sin alineamiento aún, no se mira (E3 de la revisión de la 8p)', () => {
+        const svc = crear(LAMASU, [DOMINIOS.Curacion, DOMINIOS.Saber]);
+        svc.PersonajeCreacion.Alineamiento = 'No aplica';
+        expect(svc.dominiosRacialesAElegir()?.candidatas.map((c) => c.id)).toEqual([2, 4]);
+        expect(svc.dominiosRacialesPorRevisar()).toBeFalse();
+        svc.PersonajeCreacion.Alineamiento = '';
+        expect(svc.dominiosRacialesAElegir()?.candidatas.map((c) => c.id)).toEqual([1, 2, 3, 4]);
+        // Al elegir la raza, antes de los básicos, se ofrecen todas (se vuelven a pedir después).
+        svc.PersonajeCreacion.Alineamiento = 'No aplica';
+        expect(svc.dominiosRacialesAElegir(LAMASU, { conSuAlineamiento: false })?.candidatas.map((c) => c.id)).toEqual([1, 2, 3, 4]);
+    });
+
     it('E3: con su deidad, el ángel tiene candidatas nuevas y se le vuelven a ofrecer', () => {
         const svc = crear(PLANOTAREO, [DOMINIOS.Bien, DOMINIOS.Guerra]);
         expect(svc.dominiosRacialesPorRevisar()).toBeFalse();
@@ -202,6 +216,16 @@ describe('Tanda 8p: lo que lleva la ficha para el aviso de los dominios de su ra
         expect(lanzamientoRacialPersonaje(conElegir([]))!.dominiosQueFaltan)
             .toBe('Dominios: 0 de 2 elegidos. La tabla no cuenta aún el espacio de dominio.');
         expect(dominiosRacialesPendientes(conElegir([1]))).toBe(1);
+        // C1 de la revisión de la 8p: con uno elegido ya tiene su espacio de dominio y la tabla lo cuenta (MJ, pág. 32).
+        expect(lanzamientoRacialPersonaje(conElegir([1]))!.dominiosQueFaltan).toBe('Dominios: 1 de 2 elegidos.');
+        expect(tieneDominiosRaciales(conElegir([1]))).toBeTrue();
+        expect(tieneDominiosRaciales(conElegir([]))).toBeFalse();
+        const conFijo = conElegir([]);
+        conFijo.LanzamientoRacial.listas = [{ Tipo: 'dominio', Id: 9, Nombre: 'Sol' }];
+        expect(tieneDominiosRaciales(conFijo)).toBeTrue();
+        expect(dominiosRacialesConPoderes(conFijo)).toBeFalse();
+        conFijo.LanzamientoRacial.nivelesClase = 1;
+        expect(dominiosRacialesConPoderes(conFijo)).toBeTrue();
         expect(dominiosRacialesPendientes(conElegir([1, 4]))).toBe(0);
         expect(lanzamientoRacialPersonaje(conElegir([1, 4]))!.dominiosQueFaltan).toBeNull();
         expect(dominiosRacialesPendientes(null)).toBe(0);

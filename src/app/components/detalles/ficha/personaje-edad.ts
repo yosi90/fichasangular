@@ -63,8 +63,9 @@ export interface LanzamientoRacialFicha {
     conjuros: { nivel: string; total: number; }[];
     listas: string | null;
     /**
-     * Los dominios que elige su raza y aún no ha elegido (tanda 8p): «Dominios: 0 de 2 elegidos. La tabla no cuenta aún el
-     * espacio de dominio.»; `null` si no le falta ninguno.
+     * Los dominios que elige su raza y aún no ha elegido (tanda 8p): «Dominios: 0 de 2 elegidos.» y, si aún no tiene
+     * ninguno (C1 de la revisión del máster de la 8p: basta uno para el espacio de dominio, MJ, pág. 32), «La tabla no
+     * cuenta aún el espacio de dominio.»; `null` si no le falta ninguno.
      */
     dominiosQueFaltan: string | null;
 }
@@ -91,7 +92,7 @@ export function lanzamientoRacialPersonaje(pj: Personaje | null | undefined): La
             .filter((fila) => fila?.puedeLanzar !== false)
             .map((fila) => ({ nivel: Number(fila.nivel) === 0 ? '0' : `${fila.nivel}.º`, total: Number(fila.total) || 0 })),
         listas: textoListasRaciales(lanzamiento.listas ?? [], clase, lanzamiento.clase.conDominios),
-        dominiosQueFaltan: textoDominiosRacialesQueFaltan(lanzamiento.listasAElegir),
+        dominiosQueFaltan: textoDominiosRacialesQueFaltan(lanzamiento.listasAElegir, tieneDominiosRaciales(pj)),
     };
 }
 
@@ -100,10 +101,31 @@ export function dominiosRacialesPendientes(pj: Personaje | null | undefined): nu
     return Math.max(0, Number(pj?.LanzamientoRacial?.listasAElegir?.faltan) || 0);
 }
 
-function textoDominiosRacialesQueFaltan(elegir: { cantidad: number; elegidas: number[]; faltan: number; } | null | undefined): string | null {
+/**
+ * Si ya tiene algún dominio de su lanzamiento racial, fijo o elegido (C1 de la revisión del máster de la 8p): con uno ya
+ * tiene su espacio de dominio (MJ, pág. 32: «debe pertenecer a uno de sus dominios»), y la tabla lo cuenta.
+ */
+export function tieneDominiosRaciales(pj: Personaje | null | undefined): boolean {
+    const lanzamiento = pj?.LanzamientoRacial;
+    return (lanzamiento?.listasAElegir?.elegidas?.length ?? 0) > 0
+        || (lanzamiento?.listas ?? []).some((lista) => lista?.Tipo === 'dominio');
+}
+
+/**
+ * Si los dominios de su raza le dan sus poderes concedidos: tiene niveles de la clase de su lanzamiento racial y es una
+ * clase con dominios (tanda 8p, E2; *Manual de monstruos*, pág. 307).
+ */
+export function dominiosRacialesConPoderes(pj: Personaje | null | undefined): boolean {
+    const lanzamiento = pj?.LanzamientoRacial;
+    return !!lanzamiento?.clase?.conDominios && Number(lanzamiento.nivelesClase) > 0;
+}
+
+function textoDominiosRacialesQueFaltan(elegir: { cantidad: number; elegidas: number[]; faltan: number; } | null | undefined,
+    conAlguno: boolean): string | null {
     if (!elegir || !(elegir.faltan > 0))
         return null;
-    return `Dominios: ${elegir.elegidas.length} de ${elegir.cantidad} elegidos. La tabla no cuenta aún el espacio de dominio.`;
+    const recuento = `Dominios: ${elegir.elegidas.length} de ${elegir.cantidad} elegidos.`;
+    return conAlguno ? recuento : `${recuento} La tabla no cuenta aún el espacio de dominio.`;
 }
 
 /**

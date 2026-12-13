@@ -1385,13 +1385,41 @@ describe('DetallesPersonajeComponent', () => {
             expect(limpio(elemento().querySelector('.personaje-aviso'))).toBe('Dominios: 0 de 2 elegidos. La tabla no cuenta aún el espacio de dominio.');
         });
 
-        it('con uno solo, en singular: «Falta 1 dominio de su raza» y «Elegir dominio»', () => {
+        it('con uno solo, en singular: «Falta 1 dominio de su raza» y «Elegir dominio»; con uno ya elegido, sin el espacio de dominio (C1 de la revisión de la 8p)', () => {
             component.pj = ficha([3]);
             fixture.detectChanges();
 
             expect(limpio(franja()!.querySelector('.personaje-pendiente__titulo'))).toBe('Falta 1 dominio de su raza');
-            expect(limpio(franja()!.querySelector('.personaje-pendiente__detalle'))).toBe('Da sus conjuros de dominio y su espacio de dominio.');
+            // Basta uno para tener el espacio de dominio (MJ, pág. 32): la tabla ya lo cuenta.
+            expect(limpio(franja()!.querySelector('.personaje-pendiente__detalle'))).toBe('Da sus conjuros de dominio.');
             expect(limpio(franja()!.querySelector('button'))).toBe('Elegir dominio');
+            verPagina();
+            expect(limpio(elemento().querySelector('.personaje-aviso'))).toBe('Dominios: 1 de 2 elegidos.');
+        });
+
+        it('una raza que elige uno sin ninguno aún, en singular y con el espacio de dominio; un dominio fijo ya lo da', () => {
+            const unoAElegir = { ...lanzamientoRacial([]), listasAElegir: { ...lanzamientoRacial([]).listasAElegir, cantidad: 1, faltan: 1 } };
+            component.pj = fichaDeLaApi({ experiencia: experiencia(), lanzamientoRacial: unoAElegir });
+            fixture.detectChanges();
+            expect(limpio(franja()!.querySelector('.personaje-pendiente__detalle'))).toBe('Da sus conjuros de dominio y su espacio de dominio.');
+
+            component.pj = fichaDeLaApi({ experiencia: experiencia(), lanzamientoRacial: {
+                ...lanzamientoRacial([]), listas: [{ Tipo: 'dominio', Id: 9, Nombre: 'Sol' }] } });
+            fixture.detectChanges();
+            expect(limpio(franja()!.querySelector('.personaje-pendiente__detalle'))).toBe('Dan sus conjuros de dominio.');
+            verPagina();
+            expect(limpio(elemento().querySelector('.personaje-aviso'))).toBe('Dominios: 0 de 2 elegidos.');
+        });
+
+        it('con niveles de la clase de su lanzamiento, también sus poderes concedidos (E2)', () => {
+            component.pj = fichaDeLaApi({ experiencia: experiencia(), lanzamientoRacial: { ...lanzamientoRacial([]), nivelesClase: 1, nivel: 8 } });
+            fixture.detectChanges();
+            expect(limpio(franja()!.querySelector('.personaje-pendiente__detalle')))
+                .toBe('Dan sus conjuros de dominio, su espacio de dominio y sus poderes concedidos.');
+
+            component.pj = fichaDeLaApi({ experiencia: experiencia(), lanzamientoRacial: { ...lanzamientoRacial([3]), nivelesClase: 1, nivel: 8 } });
+            fixture.detectChanges();
+            expect(limpio(franja()!.querySelector('.personaje-pendiente__detalle'))).toBe('Da sus conjuros de dominio y su poder concedido.');
         });
 
         it('sin una sesión abierta, dónde se eligen y «Ir al historial»', () => {

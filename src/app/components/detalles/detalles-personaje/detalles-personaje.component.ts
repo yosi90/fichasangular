@@ -92,8 +92,8 @@ import { asociadasTrasCambiar, difiereDeLosDatos } from 'src/app/services/utils/
 import { etiquetaPenalizacionExperiencia, textoPenalizacionExperiencia } from 'src/app/services/utils/penalizacion-experiencia';
 import { motivosHomebrewGuardado } from 'src/app/services/utils/personaje-oficialidad';
 import {
-    aptitudesDeEdadPersonaje, AptitudesDeEdadFicha, dominiosRacialesPendientes, etiquetasTipoPersonaje, lanzamientoRacialPersonaje,
-    LanzamientoRacialFicha, razaConEdadPersonaje
+    aptitudesDeEdadPersonaje, AptitudesDeEdadFicha, dominiosRacialesConPoderes, dominiosRacialesPendientes, etiquetasTipoPersonaje,
+    lanzamientoRacialPersonaje, LanzamientoRacialFicha, razaConEdadPersonaje, tieneDominiosRaciales
 } from '../ficha/personaje-edad';
 
 /** Cómo se enseña la ficha: toda en una página o con pestañas internas (las dos propuestas aprobadas del lienzo). */
@@ -498,10 +498,17 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
             return null;
         const uno = faltan === 1;
         const conSesion = !!this.experiencia.sesionAbierta;
+        // Lo que dan los que faltan (C1 de la revisión del máster de la 8p): el espacio de dominio, solo si aún no tiene
+        // ninguno (basta uno, MJ, pág. 32); sus poderes concedidos, con niveles de la clase de su lanzamiento (E2).
+        const dan = [
+            'sus conjuros de dominio',
+            ...(tieneDominiosRaciales(this.fichaActual) ? [] : ['su espacio de dominio']),
+            ...(dominiosRacialesConPoderes(this.fichaActual) ? [uno ? 'su poder concedido' : 'sus poderes concedidos'] : []),
+        ];
+        const enFrase = dan.length > 1 ? `${dan.slice(0, -1).join(', ')} y ${dan[dan.length - 1]}` : dan[0];
         return {
             titulo: uno ? 'Falta 1 dominio de su raza' : `Faltan ${faltan} dominios de su raza`,
-            detalle: !conSesion ? 'Se eligen en «Corregir la ficha», con una sesión abierta.'
-                : uno ? 'Da sus conjuros de dominio y su espacio de dominio.' : 'Dan sus conjuros de dominio y su espacio de dominio.',
+            detalle: !conSesion ? 'Se eligen en «Corregir la ficha», con una sesión abierta.' : `${uno ? 'Da' : 'Dan'} ${enFrase}.`,
             boton: !conSesion ? 'Ir al historial' : uno ? 'Elegir dominio' : 'Elegir dominios',
             conSesion,
         };
