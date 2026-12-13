@@ -127,8 +127,8 @@ describe('Reglas épicas, tanda 8g: la aptitud perdida no cuenta (dictamen A)', 
 });
 
 describe('Reglas épicas, tanda 8g: las armas equivalentes', () => {
-    it('la caché de armas, en la 4 (la del backend)', () => {
-        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'armas')?.schemaVersion).toBe(4);
+    it('la caché de armas, en la 4 o después (la 5 de la tanda 8s)', () => {
+        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'armas')?.schemaVersion).toBeGreaterThanOrEqual(4);
     });
 
     const catalogo = [
