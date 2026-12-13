@@ -5234,15 +5234,14 @@ export class NuevoPersonajeService {
         const ids = new Set<number>();
         let maximoDominio = -1;
         for (const lanzadora of clasesLanzadoras) {
-            const clase = this.catalogoClases.find((c) => toInt(c?.Id) === toInt(lanzadora.Id));
-            const config = clase?.Conjuros;
-            if (!clase || !config || config.Conocidos_total || config.Conocidos_nivel_a_nivel || config.Libro)
+            const clase = this.obtenerClaseDeDesglose(lanzadora);
+            if (!clase || !preparaDeTodaSuLista(clase))
                 continue;
             const niveles = this.nivelesConjuroLanzablesClase(clase, `${clase.Nombre ?? ''}`.trim(), this.progresionLanzadoraDe(clase, racial));
             if (niveles.length < 1)
                 continue;
             this.listadoConjurosDe(clase).filter((ref) => niveles.includes(toInt(ref?.Nivel))).forEach((ref) => ids.add(toInt(ref?.Id)));
-            if (config.Dominio)
+            if (clase.Conjuros?.Dominio)
                 maximoDominio = Math.max(maximoDominio, ...niveles);
         }
         const dominios = new Set(idNombres(this.personajeCreacion.Dominios).map((dominio) => toInt(dominio.Id)));
