@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angu
 import { Subscription } from 'rxjs';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { energiasDeLosTiposDeDano } from 'src/app/services/utils/equipo-mapper';
+import { toIntOrNull } from 'src/app/services/utils/normalizacion';
 import {
     FilaResistenciaEnergia,
     VALOR_MAXIMO_RESISTENCIA_ENERGIA,
@@ -77,8 +78,7 @@ export class ResistenciasEnergiaEditorComponent implements OnInit, OnDestroy {
     }
 
     cambiarNumero(fila: FilaDeLista, campo: 'valor' | 'dgsMinimos', texto: string): void {
-        const numero = Number(texto);
-        const valor = `${texto ?? ''}`.trim().length > 0 && Number.isFinite(numero) ? Math.trunc(numero) : null;
+        const valor = toIntOrNull(texto);
         this.filasChange.emit(this.filas.map((otra) => otra.uid === fila.uid ? { ...otra, [campo]: valor } : otra));
     }
 }

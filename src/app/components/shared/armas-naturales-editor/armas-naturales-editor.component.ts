@@ -9,6 +9,7 @@ import {
     filaArmaNatural,
     problemaDeArmaNatural,
 } from 'src/app/services/utils/armas-naturales';
+import { toIntOrNull } from 'src/app/services/utils/normalizacion';
 import { OpcionCatalogo, opcionesDeCatalogo } from '../catalogo-buscador/catalogo-buscador.component';
 import { FilaDeLista } from '../lista-de-catalogo/lista-de-catalogo.component';
 import { CommonModule } from '@angular/common';
@@ -95,8 +96,7 @@ export class ArmasNaturalesEditorComponent implements OnInit, OnDestroy {
     }
 
     cambiarCantidad(fila: FilaDeLista, valor: string): void {
-        const numero = Number(valor);
-        this.cambiar(fila, { cantidad: `${valor}`.trim().length > 0 && Number.isFinite(numero) ? Math.trunc(numero) : null });
+        this.cambiar(fila, { cantidad: toIntOrNull(valor) });
     }
 
     cambiarModo(fila: FilaDeLista, modo: ModoArmaNatural): void {
