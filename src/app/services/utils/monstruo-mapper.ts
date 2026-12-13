@@ -248,10 +248,10 @@ function normalizeNivelClase(raw: any): MonstruoNivelClase {
         Sin_habilidades_dotes: raw?.Sin_habilidades_dotes === true,
         Solo_entorno_acuatico: raw?.Solo_entorno_acuatico === true,
         // El tamaño del amo y si su aptitud cierra la lista de su clase (tanda 8j).
-        Tamano_amo: toInt(raw?.Tamano_amo?.Id) > 0 ? { Id: toInt(raw.Tamano_amo.Id), Nombre: toText(raw?.Tamano_amo?.Nombre) } : null,
+        Tamano_amo: idNombre(raw?.Tamano_amo),
         Cierra_la_lista: raw?.Cierra_la_lista === true,
         // La aptitud que abre la fila (R8, tanda 1b); `null`, ninguna.
-        Especial: toInt(raw?.Especial?.Id) > 0 ? { Id: toInt(raw.Especial.Id), Nombre: toText(raw?.Especial?.Nombre) } : null,
+        Especial: idNombre(raw?.Especial),
     };
 }
 

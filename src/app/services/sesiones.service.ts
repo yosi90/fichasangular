@@ -55,6 +55,7 @@ import { avisarReglasIgnoradas, leerReglasIgnoradas } from './utils/reglas-ignor
 import { idNombreFicha, toArray, toBoolean, toInt, toIntOrNull, toNumberOrNull, toText } from './utils/normalizacion';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
 import { leerAvanceDgDisponible } from './utils/avance-dg';
+import { ETIQUETA_EVENTO } from './utils/sesiones-texto';
 
 /*
  * El cliente de las rutas de sesiones (`docs/publica/endpoints/personajes.md`, «Sesiones e historial»; guía
@@ -66,13 +67,8 @@ import { leerAvanceDgDisponible } from './utils/avance-dg';
 
 export const CODIGO_SESION_DESACTUALIZADA = 'sesion_desactualizada';
 
-const TIPOS_EVENTO: ReadonlySet<string> = new Set<TipoEventoSesion>([
-    'alta', 'experiencia', 'experiencia_gastada', 'dinero', 'objeto_obtenido', 'objeto_perdido', 'venta', 'compra',
-    'conjuro_copiado', 'subida_nivel', 'modificacion', 'correccion_master', 'plantilla_adquirida', 'raza_mutada_adquirida',
-    'conversion_muerto_viviente', 'nivel_perdido', 'niveles_intercambiados', 'vuelta_a_la_vida',
-    'nivel_restablecido', 'cambio_alineamiento', 'caida', 'expiacion', 'truco_ensenado', 'mascota_perdida', 'mascota_obtenida',
-    'mascota_revivida', 'mascota_plazo_cumplido', 'cumpleanos', 'nivel_dragon', 'dgs_raciales_anadidos', 'nota',
-]);
+/** Los tipos de evento que conoce la web: las claves de `ETIQUETA_EVENTO`, que tiene uno por cada `TipoEventoSesion`. */
+const TIPOS_EVENTO: ReadonlySet<string> = new Set<string>(Object.keys(ETIQUETA_EVENTO));
 
 const MASCOTAS: ReadonlySet<string> = new Set<string>(TIPOS_DE_MASCOTA);
 const CAUSAS_MASCOTA: ReadonlySet<string> = new Set<CausaMascotaPerdida>(['muerte', 'liberacion', 'abandono']);
