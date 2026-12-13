@@ -5495,6 +5495,8 @@ export class NuevoPersonajeService {
                     espaciosElegidos: this.espaciosDeConjuroElegidos(toInt(clase.Id)),
                     // Las listas que su raza lanza además con ella (tanda 8l); vacía en las demás clases.
                     listas: this.listasLanzamientoRacial(clase),
+                    // Con ella lanza lo que puede lanzar sin elegirlo, con su tipo (C1 de la revisión de la 8o).
+                    preparaDeTodaSuLista: preparaDeTodaSuLista(clase),
                 };
             })
             .filter((clase) => clase.nivelMaximo >= 0);

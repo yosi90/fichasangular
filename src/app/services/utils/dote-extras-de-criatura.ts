@@ -49,6 +49,11 @@ export interface ClaseLanzadoraParaExtras {
      * de clérigo y sus dominios), que cuentan con el tipo de la clase (API 1.57.0, tanda 8l).
      */
     listas?: readonly ListaLanzamientoRaza[];
+    /**
+     * Si prepara de toda su lista (`preparaDeTodaSuLista`: el clérigo, el druida, el paladín, el explorador): con ella lanza
+     * los `conjurosLanzables`, y su tipo es el de esos conjuros (C1 de la revisión del máster de la 8o).
+     */
+    preparaDeTodaSuLista?: boolean;
 }
 
 /** Un extra de una clase lanzadora: la clase y, en la dote que da un espacio de conjuro, su nivel. */
@@ -325,8 +330,10 @@ export function cumpleElConjuroElegido(
  * Los conjuros que puede lanzar sin haberlos elegido y que cumplen el `Conjuro_elegido` de la dote. *Conjuro espontáneo*,
  * *Emanación permanente*, *Conjuro clandestino* y *Magia persistente* piden uno «que puedas lanzar»; desde la tanda 8o,
  * también la que pide uno que conoce (`Conocido`: *Conjuro de familiar*), porque un lanzador que prepara de toda su lista
- * «conoce» los conjuros de su lista que puede lanzar (decisión del propietario; el clérigo-hechicero que conoce como
- * clérigo un conjuro que está en la lista del hechicero lo tiene como arcano), como la API (`extras_de_monstruo`).
+ * «conoce» los conjuros de su lista que puede lanzar (decisión del propietario). Su tipo es el de las clases con las que
+ * los lanza, las que preparan de toda su lista (C1 de la revisión del máster de la 8o): lo que el clérigo/hechicero lanza
+ * como clérigo es divino aunque esté en la lista del hechicero (MJ, pág. 308), así que no vale para *Conjuro de familiar*,
+ * que pide uno arcano. Como la API (`extras_de_monstruo._lo_puede_lanzar`).
  */
 function lanzablesQueCumplen(dote: Dote | null | undefined, criatura: CriaturaParaExtras): Id_nombre[] {
     if (!criatura.conjurosLanzables)
@@ -334,7 +341,8 @@ function lanzablesQueCumplen(dote: Dote | null | undefined, criatura: CriaturaPa
     const lanzables = criatura.conjurosLanzables();
     if (lanzables.length < 1)
         return [];
-    const niveles = nivelesDeLosConjuros(lanzables, criatura.clasesLanzadoras ?? [], criatura.dominios ?? []);
+    const conLasQueLosLanza = (criatura.clasesLanzadoras ?? []).filter((clase) => clase.preparaDeTodaSuLista === true);
+    const niveles = nivelesDeLosConjuros(lanzables, conLasQueLosLanza, criatura.dominios ?? []);
     const datos = datosDeLosConjuros(lanzables);
     return extrasConNombre(lanzables)
         .filter((c) => cumpleElConjuroElegido(dote, toInt(c.Id), niveles.get(toInt(c.Id)) ?? null, datos.get(toInt(c.Id)) ?? null));

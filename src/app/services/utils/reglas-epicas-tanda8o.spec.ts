@@ -139,18 +139,29 @@ describe('Reglas épicas, tanda 8o', () => {
             Conjuro_elegido: normalizeConjuroElegido({ Tipo: 'arcano', Conocido: true }),
         } as unknown as Dote;
         const clase = (Id: number, Nombre: string, arcana: boolean) =>
-            ({ Id, Nombre, arcana, divina: !arcana, nivelMaximo: 9, nivelMinimo: 0, lanzaSuNivelMaximo: true }) as any;
+            ({ Id, Nombre, arcana, divina: !arcana, nivelMaximo: 9, nivelMinimo: 0, lanzaSuNivelMaximo: true,
+                preparaDeTodaSuLista: !arcana }) as any;
+        // Un clérigo 15 / hechicero 1: lanza *Disipar magia* (Clr 3, Hec/Mag 3) como clérigo, no como hechicero.
+        const criatura = (conocidos: { Id: number; Nombre: string; }[] = []) => ({
+            armasNaturales: [], ataquesEspeciales: [], sortilegas: [], conjuros: conocidos,
+            clasesLanzadoras: [clase(4, 'Clérigo', false), clase(7, 'Hechicero', true)],
+            nivelesDeConjuros: new Map(conocidos.map((c) => [c.Id, [{ tipo: 'arcano' as const, nivel: 3 }]])),
+            conjurosLanzables: () => [
+                { Id: 30, Nombre: 'Disipar magia', Nivel_clase: [{ Id_clase: 4, Nivel: 3 }, { Id_clase: 7, Nivel: 3 }] },
+                { Id: 31, Nombre: 'Curar heridas leves', Nivel_clase: [{ Id_clase: 4, Nivel: 1 }] },
+            ],
+        });
 
-        it('el clérigo-hechicero tiene como arcano el conjuro de clérigo que está en la lista del hechicero', () => {
-            const criatura = {
-                armasNaturales: [], ataquesEspeciales: [], sortilegas: [], conjuros: [],
-                clasesLanzadoras: [clase(4, 'Clérigo', false), clase(7, 'Hechicero', true)],
-                conjurosLanzables: () => [
-                    { Id: 30, Nombre: 'Disipar magia', Nivel_clase: [{ Id_clase: 4, Nivel: 3 }, { Id_clase: 7, Nivel: 3 }] },
-                    { Id: 31, Nombre: 'Curar heridas leves', Nivel_clase: [{ Id_clase: 4, Nivel: 1 }] },
-                ],
-            };
-            expect(extrasDeCriaturaDeLaDote(conjuroDeFamiliar, criatura).map((c) => c.Nombre)).toEqual(['Disipar magia']);
+        it('C1 de la revisión del máster: lo que lanza como clérigo es divino, aunque esté en la lista del hechicero', () => {
+            expect(extrasDeCriaturaDeLaDote(conjuroDeFamiliar, criatura())).toEqual([]);
+            // Si es uno de los conocidos de su hechicero, sí.
+            expect(extrasDeCriaturaDeLaDote(conjuroDeFamiliar, criatura([{ Id: 30, Nombre: 'Disipar magia' }])).map((c) => c.Nombre))
+                .toEqual(['Disipar magia']);
+        });
+
+        it('una dote que pide un conjuro divino que conoce los ofrece todos (el principio del propietario)', () => {
+            const divino = { ...conjuroDeFamiliar, Conjuro_elegido: normalizeConjuroElegido({ Tipo: 'divino', Conocido: true }) } as Dote;
+            expect(extrasDeCriaturaDeLaDote(divino, criatura()).map((c) => c.Nombre)).toEqual(['Curar heridas leves', 'Disipar magia']);
         });
     });
 });
