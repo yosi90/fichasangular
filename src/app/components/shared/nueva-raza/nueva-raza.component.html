@@ -368,6 +368,12 @@
                                     </div>
                                 </section>
 
+                                <!-- Las resistencias a la energía como dato (la ficha las calcula); el texto de arriba se queda como su
+                                     descripción y para lo que no es una cifra. -->
+                                <app-resistencias-energia-editor class="values-resistencias" [filas]="resistenciasEnergia" [deshabilitado]="guardando"
+                                    [error]="errores.mensajeDe('resistencias_energia')" (filasChange)="cambiarResistenciasEnergia($event)">
+                                </app-resistencias-energia-editor>
+
                                 <!-- El VD de sus PNJ (Guía del DM, págs. 37-38; Manual de monstruos, págs. 293-294). Sin DG raciales solo
                                      cuentan los ajustes por clases; el VD de la raza y las clases asociadas, con ellos. -->
                                 <section class="form-panel values-panel values-vd">

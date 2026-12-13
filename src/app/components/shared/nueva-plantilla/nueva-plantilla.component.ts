@@ -72,6 +72,7 @@ import {
 } from '../prerrequisito-editor/prerrequisito-editor.registry';
 import { OpcionCatalogo, opcionesDeCatalogo, opcionesPorId } from '../catalogo-buscador/catalogo-buscador.component';
 import { FilaArmaNatural, problemaDeArmasNaturales } from 'src/app/services/utils/armas-naturales';
+import { FilaResistenciaEnergia, problemaDeResistenciasEnergia } from 'src/app/services/utils/resistencias-energia-formulario';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -87,6 +88,7 @@ import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscado
 import { PiezasComunesModule } from '../../piezas-comunes.module';
 import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 import { PrerrequisitoEditorHostComponent } from '../prerrequisito-editor/prerrequisito-editor-host.component';
+import { ResistenciasEnergiaEditorComponent } from '../resistencias-energia-editor/resistencias-energia-editor.component';
 
 /** Las listas de rasgos del paso 3 (las tarjetas). */
 export type ListaRasgos = 'raciales' | 'ataquesEspeciales' | 'sortilegas' | 'dotes' | 'habilidades' | 'subtipos' | 'rasgos_tipo_quitados';
@@ -110,7 +112,7 @@ function elegido(control: AbstractControl): ValidationErrors | null {
     templateUrl: './nueva-plantilla.component.html',
     styleUrls: ['./nueva-plantilla.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, InsercionMarcoComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, InsercionMarcoComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent, ResistenciasEnergiaEditorComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaPlantillaComponent) }],
 })
 export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, EditorDeCatalogo {
@@ -398,6 +400,12 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
         this.alCambiar();
     }
 
+    /** Las resistencias a la energía como dato (`<app-resistencias-energia-editor>`), con sus DG mínimos. */
+    cambiarResistenciasEnergia(filas: FilaResistenciaEnergia[]): void {
+        this.listas.resistenciasEnergia = filas;
+        this.alCambiar();
+    }
+
     quitarRasgo(lista: ListaRasgos, uid: string): void {
         (this.listas as unknown as Record<ListaRasgos, { uid: string; }[]>)[lista] = this.listas[lista].filter((fila) => fila.uid !== uid);
         this.alCambiar();
@@ -466,6 +474,12 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
         if (problemaArmas) {
             this.errores.global = problemaArmas;
             this.pasoActual = CAMPOS_PLANTILLA['armas_naturales'].paso;
+            return;
+        }
+        const problemaResistencias = problemaDeResistenciasEnergia(this.listas.resistenciasEnergia, true);
+        if (problemaResistencias) {
+            this.errores.global = problemaResistencias;
+            this.pasoActual = CAMPOS_PLANTILLA['resistencias_energia'].paso;
             return;
         }
         if (arePrerequisitesIncomplete(this.listas.prerrequisitos, this.prerrequisitosTipos)) {

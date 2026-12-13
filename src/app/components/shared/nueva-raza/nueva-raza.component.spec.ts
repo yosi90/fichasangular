@@ -562,6 +562,27 @@ describe('NuevaRazaComponent', () => {
         expect(campos['especiales_sustituidos'].paso).toBe(5);
     });
 
+    it('las resistencias a la energía como dato van en la raíz del cuerpo, una por energía, y su error a su paso (tanda 8m)', () => {
+        expect((component as any).buildPayload().resistencias_energia).toEqual([]);
+        component.cambiarResistenciasEnergia([
+            { uid: 'r1', id: 5, nombre: 'Frío', valor: 5, dgsMinimos: 1 },
+            { uid: 'r2', id: 6, nombre: 'Fuego', valor: 10, dgsMinimos: 1 },
+        ]);
+        expect((component as any).buildPayload().resistencias_energia).toEqual([{ id_tipo: 5, valor: 5 }, { id_tipo: 6, valor: 10 }]);
+
+        component.cambiarResistenciasEnergia([
+            { uid: 'r1', id: 5, nombre: 'Frío', valor: 5, dgsMinimos: 1 },
+            { uid: 'r3', id: 5, nombre: 'Frío', valor: 10, dgsMinimos: 1 },
+        ]);
+        expect((component as any).validarReglasDominio()).toBe('Frío: esa energía ya está.');
+        expect(component.pasoActivoIndex).toBe(1);
+        component.cambiarResistenciasEnergia([{ uid: 'r1', id: 5, nombre: 'Frío', valor: 101, dgsMinimos: 1 }]);
+        expect((component as any).validarReglasDominio()).toBe('Frío: la cifra va de 1 a 100.');
+
+        const campos = (component as any).errores.opciones.campos;
+        expect(campoDeErrorApi('resistencias_energia[0].valor', campos, 'raza')).toBe('resistencias_energia');
+    });
+
     it('no envia prerrequisitos ni cambios de mutación cuando no es mutada', () => {
         component.form.patchValue({ mutada: false });
         component.prerrequisitosMutacionSeleccionados = ['mutacion.actitud_requerido'];

@@ -1,5 +1,6 @@
 import { Raza, SujetoPrerrequisitoMutacion } from "./raza";
 import { ArmaNaturalCreate } from "./arma-natural";
+import { ResistenciaEnergiaCreate } from "./resistencia-energia";
 
 export interface RazaCreateCore {
     nombre: string;
@@ -189,6 +190,8 @@ export interface RazaCreateRequest {
     competencias?: RazaCreateCompetencias;
     /** Las armas naturales como dato; si no viene, el alta no deja ninguna y la edición conserva las que hay. */
     armas_naturales?: ArmaNaturalCreate[];
+    /** Las resistencias a la energía como dato; si no viene, el alta no deja ninguna y la edición conserva las que hay. */
+    resistencias_energia?: ResistenciaEnergiaCreate[];
     /** Las listas que lanza además con la clase del lanzamiento racial: `{ id_clase }` o `{ id_dominio }`. */
     lanzamiento_listas?: RazaCreateListaLanzamiento[];
     /** Las categorías de edad de una raza por edades, en su orden (vacía en las demás). Desde el hito 3 (2026-10-31). */

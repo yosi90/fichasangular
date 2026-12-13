@@ -228,6 +228,29 @@ describe('plantilla-formulario', () => {
         expect(CAMPOS_PLANTILLA['armas_naturales'].paso).toBe(CAMPOS_PLANTILLA['ataques'].paso);
     });
 
+    it('las resistencias a la energía van y vuelven con sus DG, y cambiarlas marca su campo (tanda 8m)', () => {
+        const plantilla = normalizePlantillaApi({
+            ...plantillaApiDeEjemplo(),
+            Resistencias_energia: [
+                { Id_tipo: 6, Tipo: 'Fuego', Valor: 5, Dgs_minimos: 1 },
+                { Id_tipo: 6, Tipo: 'Fuego', Valor: 10, Dgs_minimos: 8 },
+            ],
+        });
+        const listas = listasDesdePlantilla(plantilla, uid);
+        const cuerpo = construirPlantillaRequest(valorDesdePlantilla(plantilla), listas);
+        expect(cuerpo.resistencias_energia).toEqual([
+            { id_tipo: 6, valor: 5, dgs_minimos: 1 },
+            { id_tipo: 6, valor: 10, dgs_minimos: 8 },
+        ]);
+        const otra = construirPlantillaRequest(valorDesdePlantilla(plantilla), listasDesdePlantilla(plantilla, uid));
+        expect(camposCambiados(cuerpo, otra, false, false)).toEqual([]);
+        const sinLaSegunda = construirPlantillaRequest(valorDesdePlantilla(plantilla), { ...listas, resistenciasEnergia: listas.resistenciasEnergia.slice(0, 1) });
+        expect(camposCambiados(cuerpo, sinLaSegunda, false, false)).toEqual(['resistencias_energia']);
+        // Sin ninguna, la lista vacía (la edición las borra).
+        const vacia = construirPlantillaRequest(valorDesdePlantilla(plantilla), { ...listas, resistenciasEnergia: [] });
+        expect(vacia.resistencias_energia).toEqual([]);
+    });
+
     it('dice qué campos cambian, en el orden de los campos, sin depender del orden de las filas', () => {
         const plantilla = normalizePlantillaApi(plantillaApiDeEjemplo());
         const antes = construirPlantillaRequest(valorDesdePlantilla(plantilla), listasDesdePlantilla(plantilla, uid));

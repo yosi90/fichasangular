@@ -181,6 +181,13 @@
                         </div>
                     </section>
 
+                    <!-- Las resistencias a la energía como dato (la ficha las calcula); el texto de arriba se queda como su
+                         descripción y para lo que no es una cifra. -->
+                    <app-resistencias-energia-editor [plantilla]="true" [filas]="listas.resistenciasEnergia" [deshabilitado]="guardando"
+                        [error]="errorDe('resistencias_energia')" [class.insercion-tarjeta--cambiada]="cambiado('resistencias_energia')"
+                        (filasChange)="cambiarResistenciasEnergia($event)">
+                    </app-resistencias-energia-editor>
+
                     <section class="insercion-tarjeta">
                         <h3 class="insercion-tarjeta__titulo">Movimiento</h3>
                         <div class="insercion-campos plantilla-campos-3">

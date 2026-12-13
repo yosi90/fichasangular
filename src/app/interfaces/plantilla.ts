@@ -1,4 +1,4 @@
-import { ResistenciaEnergiaDato } from './resistencia-energia';
+import { ResistenciaEnergiaCreate, ResistenciaEnergiaDato } from './resistencia-energia';
 import { PrerrequisitoItem } from "./prerrequisito";
 import { ArmaNaturalCreate, ArmaNaturalPlantilla } from "./arma-natural";
 import { Alineamiento } from "./alineamiento";
@@ -346,6 +346,8 @@ export interface PlantillaCreateRequest {
     ataquesEspeciales: { id_racial: number; dg: number; }[];
     /** Las armas naturales con su modo y su forma; si no viene, la edición conserva las que hay. */
     armas_naturales?: ArmaNaturalCreate[];
+    /** Las resistencias a la energía como dato, con sus DG mínimos; si no viene, la edición conserva las que hay. */
+    resistencias_energia?: ResistenciaEnergiaCreate[];
 }
 
 /** Lo que devuelve el alta (`PlantillaCreateResponse`), con la plantilla ya normalizada. */

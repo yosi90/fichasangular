@@ -92,6 +92,7 @@ import { TEXTO_SIN_ESPECIFICAR, USOS_SORTILEGA_INICIALES, textoOSinEspecificar }
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from 'src/app/services/utils/habilidad-extra-visible';
 import { porNombre } from 'src/app/services/utils/orden-texto';
 import { FilaArmaNatural, cuerpoDeArmasNaturales, filasDeArmasNaturales, problemaDeArmasNaturales } from 'src/app/services/utils/armas-naturales';
+import { FilaResistenciaEnergia, cuerpoDeResistenciasEnergia, filasDeResistenciasEnergia, problemaDeResistenciasEnergia } from 'src/app/services/utils/resistencias-energia-formulario';
 import {
     EdadesDeRaza,
     categoriaVacia,
@@ -112,6 +113,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ArmasNaturalesEditorComponent } from '../armas-naturales-editor/armas-naturales-editor.component';
+import { ResistenciasEnergiaEditorComponent } from '../resistencias-energia-editor/resistencias-energia-editor.component';
 import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
 import { HabilidadCustomModalComponent } from '../habilidad-custom-modal/habilidad-custom-modal.component';
 import { PiezasComunesModule } from '../../piezas-comunes.module';
@@ -362,6 +364,7 @@ const CAMPOS_RAZA: CamposDeFormulario = {
     reduccion_dano: { etiqueta: 'Reducción del daño', paso: 1 },
     resistencia_conjuros: { etiqueta: 'Resistencia a conjuros', paso: 1 },
     resistencia_energia: { etiqueta: 'Resistencia a energía', paso: 1 },
+    resistencias_energia: { etiqueta: 'Resistencias a la energía', paso: 1 },
     idiomas: { etiqueta: 'Idiomas', paso: 2 },
     idiomas_adicionales_cualquiera: { etiqueta: 'Cualquier idioma adicional', paso: 2 },
     idiomas_adicionales: { etiqueta: 'Idiomas adicionales', paso: 2 },
@@ -396,7 +399,7 @@ export interface FilaSustitucion extends FilaDeLista {
     templateUrl: './nueva-raza.component.html',
     styleUrls: ['./nueva-raza.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, NuevaIdiomaComponent, NuevaRacialComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent, RazaEdadesComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, NuevaIdiomaComponent, NuevaRacialComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent, RazaEdadesComponent, ResistenciasEnergiaEditorComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaRazaComponent) }],
 })
 export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {
@@ -620,6 +623,8 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
         clases_multiclase_libre: [[] as FilaDeLista[]],
         // Las armas naturales como dato (`armas_naturales`; el texto de `ataques_naturales` es su descripción).
         armas_naturales: [[] as FilaArmaNatural[]],
+        // Las resistencias a la energía como dato (`resistencias_energia`; el texto de `resistencia_energia` es su descripción).
+        resistencias_energia: [[] as FilaResistenciaEnergia[]],
         id_tipo_criatura: [0, [Validators.min(1)]],
         ataque_base: [0],
         fortaleza: [0],
@@ -914,6 +919,8 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             clases_predilectas_extra: this.idsClasesPredilectasExtra(),
             clases_multiclase_libre: idsUnicosOrdenados(this.clasesMulticlaseLibre.map((fila) => fila.id)),
             armas_naturales: cuerpoDeArmasNaturales(this.armasNaturales, false),
+            // Siempre: modificar sin tocarlas manda las que llegaron, y quitarlas todas las borra.
+            resistencias_energia: cuerpoDeResistenciasEnergia(this.resistenciasEnergia, false),
             idiomas: idsUnicosOrdenados(this.idiomasSeleccionados),
             idiomas_adicionales: this.idiomasAdicionalesCualquiera ? [] : idsUnicosOrdenados(this.idiomasAdicionales.map((fila) => fila.id)),
             habilidades: {
@@ -1389,6 +1396,16 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     cambiarArmasNaturales(filas: FilaArmaNatural[]): void {
         this.form.controls.armas_naturales.setValue(filas);
         this.form.controls.armas_naturales.markAsDirty();
+    }
+
+    /** Las resistencias a la energía como dato (`<app-resistencias-energia-editor>`). */
+    get resistenciasEnergia(): FilaResistenciaEnergia[] {
+        return this.form.controls.resistencias_energia.value ?? [];
+    }
+
+    cambiarResistenciasEnergia(filas: FilaResistenciaEnergia[]): void {
+        this.form.controls.resistencias_energia.setValue(filas);
+        this.form.controls.resistencias_energia.markAsDirty();
     }
 
     get clasesAsociadas(): FilaDeLista[] {
@@ -2473,6 +2490,11 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             this.pasoActivoIndex = CAMPOS_RAZA['armas_naturales'].paso;
             return problemaArmas;
         }
+        const problemaResistencias = problemaDeResistenciasEnergia(this.resistenciasEnergia, false);
+        if (problemaResistencias) {
+            this.pasoActivoIndex = CAMPOS_RAZA['resistencias_energia'].paso;
+            return problemaResistencias;
+        }
         if (this.edicion.nombreOcupado(this.razasExistentes, this.form.controls.nombre.value ?? ''))
             return 'Ya existe una raza con ese nombre.';
         if (this.form.controls.mutada.value === true) {
@@ -2941,6 +2963,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             clases_predilectas_extra: [],
             clases_multiclase_libre: [],
             armas_naturales: [],
+            resistencias_energia: [],
             id_tipo_criatura: 0,
             ataque_base: 0,
             fortaleza: 0,
@@ -3078,6 +3101,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             clases_predilectas_extra: filasDeIds(raza.Clases_predilectas_extra),
             clases_multiclase_libre: filasDeIds(raza.Clases_multiclase_libre),
             armas_naturales: filasDeArmasNaturales(raza.Armas_naturales),
+            resistencias_energia: filasDeResistenciasEnergia(raza.Resistencias_energia),
             id_tipo_criatura: this.numero(raza.Tipo_criatura?.Id),
             ataque_base: this.numero(dgs?.Ataque_base),
             fortaleza: this.numero(dgs?.Fortaleza),

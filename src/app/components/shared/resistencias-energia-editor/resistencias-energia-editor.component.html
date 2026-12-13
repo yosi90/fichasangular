@@ -1,0 +1,20 @@
+<app-lista-de-catalogo titulo="Resistencias a la energía" [filas]="filasDeLista" [opciones]="opciones" [repetibles]="plantilla"
+    [deshabilitado]="deshabilitado" [error]="error" textoAnadir="Añadir energía"
+    vacio="Ninguna como dato: el texto de la resistencia sigue siendo su descripción."
+    (anadir)="anadir($event)" (quitar)="quitar($event)">
+    <ng-template let-fila>
+        <ng-container *ngIf="comoFila(fila) as resistencia">
+            <mat-form-field appearance="fill" class="resistencia__corto">
+                <mat-label>Cifra</mat-label>
+                <input matInput type="number" min="1" [max]="maximo" [value]="resistencia.valor ?? ''" [disabled]="deshabilitado"
+                    (input)="cambiarNumero(fila, 'valor', $any($event.target).value)">
+            </mat-form-field>
+            <mat-form-field appearance="fill" class="resistencia__corto" *ngIf="plantilla">
+                <mat-label>Desde DG</mat-label>
+                <input matInput type="number" min="1" [value]="resistencia.dgsMinimos ?? ''" [disabled]="deshabilitado"
+                    (input)="cambiarNumero(fila, 'dgsMinimos', $any($event.target).value)">
+            </mat-form-field>
+            <p class="resistencia__problema" role="alert" *ngIf="problemaDe(fila) as problema">{{problema}}</p>
+        </ng-container>
+    </ng-template>
+</app-lista-de-catalogo>
