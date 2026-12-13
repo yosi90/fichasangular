@@ -1,5 +1,6 @@
 import { Dote } from 'src/app/interfaces/dote';
 import { Id_nombre } from 'src/app/interfaces/genericas';
+import { ListaLanzamientoRaza } from 'src/app/interfaces/raza';
 import { nivelesDeClaseDelConjuro, nivelesDeDominioDelConjuro } from './niveles-de-conjuro';
 import { compararTexto } from './orden-texto';
 import { puedeLanzarNivelConjuro } from './reglas-magia';
@@ -43,6 +44,11 @@ export interface ClaseLanzadoraParaExtras {
     puntuacion?: number | null;
     /** Los niveles de los espacios que ya le dan sus Capacidad de conjuros mejorada en esta clase. */
     espaciosElegidos?: readonly number[];
+    /**
+     * La clase de su lanzamiento racial: las listas que su raza lanza además con ella (`Lanzamiento.Listas`; el couatl, la
+     * de clérigo y sus dominios), que cuentan con el tipo de la clase (API 1.57.0, tanda 8l).
+     */
+    listas?: readonly ListaLanzamientoRaza[];
 }
 
 /** Un extra de una clase lanzadora: la clase y, en la dote que da un espacio de conjuro, su nivel. */
@@ -334,17 +340,24 @@ function lanzablesQueCumplen(dote: Dote | null | undefined, criatura: CriaturaPa
 
 /**
  * Por conjuro que lanza, sus niveles en las listas de sus clases lanzadoras (arcanas o divinas, `ClaseLanzadoraParaExtras`)
- * y de sus dominios (divinos): el `nivelesDeConjuros` de la criatura (tanda 8h). Una lista de otra clase no cuenta.
+ * y de sus dominios (divinos): el `nivelesDeConjuros` de la criatura (tanda 8h). Una lista de otra clase no cuenta, salvo
+ * las que su raza lanza además con la clase de su lanzamiento racial (`listas`), con el tipo de esa clase: el conjuro de
+ * clérigo del couatl, que lanza como hechicero, es arcano (tanda 8l, como la API).
  */
 export function nivelesDeLosConjuros(
     conjuros: readonly { Id?: number; Nivel_clase?: readonly { Id_clase?: number; Nivel?: number; }[] | null;
         Nivel_dominio?: readonly { Id_dominio?: number; Nivel?: number; }[] | null; }[],
-    clases: readonly Pick<ClaseLanzadoraParaExtras, 'Id' | 'arcana' | 'divina'>[],
+    clases: readonly Pick<ClaseLanzadoraParaExtras, 'Id' | 'arcana' | 'divina' | 'listas'>[],
     dominios: readonly Id_nombre[],
 ): Map<number, NivelDeConjuro[]> {
     const tipoDeClase = new Map<number, NivelDeConjuro['tipo'][]>(clases.map((clase) => [toInt(clase.Id),
         [...(clase.arcana ? ['arcano' as const] : []), ...(clase.divina ? ['divino' as const] : [])]]));
     const idsDominio = new Set(dominios.map((dominio) => toInt(dominio.Id)));
+    const raciales = clases.flatMap((clase) => (clase.listas ?? []).map((lista) => ({ lista, tipos: tipoDeClase.get(toInt(clase.Id)) ?? [] })));
+    const deLasListasRaciales = (tipo: ListaLanzamientoRaza['Tipo'], niveles: { id: number; nivel: number; }[]): NivelDeConjuro[] =>
+        raciales.filter(({ lista }) => lista.Tipo === tipo).flatMap(({ lista, tipos }) => niveles
+            .filter((n) => toInt(n.id) > 0 && toInt(n.id) === toInt(lista.Id))
+            .flatMap((n) => tipos.map((t) => ({ tipo: t, nivel: toInt(n.nivel) }))));
     const resultado = new Map<number, NivelDeConjuro[]>();
     for (const conjuro of conjuros ?? []) {
         const id = toInt(conjuro?.Id);
@@ -355,6 +368,8 @@ export function nivelesDeLosConjuros(
                 .map((tipo) => ({ tipo, nivel: toInt(n.nivel) }))),
             ...nivelesDeDominioDelConjuro(conjuro).filter((n) => idsDominio.has(toInt(n.id)))
                 .map((n) => ({ tipo: 'divino' as const, nivel: toInt(n.nivel) })),
+            ...deLasListasRaciales('clase', nivelesDeClaseDelConjuro(conjuro)),
+            ...deLasListasRaciales('dominio', nivelesDeDominioDelConjuro(conjuro)),
         ];
         resultado.set(id, [...(resultado.get(id) ?? []), ...niveles]);
     }

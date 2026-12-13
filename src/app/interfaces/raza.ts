@@ -235,7 +235,7 @@ export interface PasoEdadRaza {
     Vd: number | null;
 }
 
-/** Una lista que la raza lanza además como arcana (el dragón azul: clérigo y los dominios de Aire, Ley y Mal). */
+/** Una lista que la raza lanza además con la clase de su lanzamiento racial, con su tipo (el dragón azul, como hechicero: clérigo y los dominios de Aire, Ley y Mal). */
 export interface ListaLanzamientoRaza {
     Tipo: 'clase' | 'dominio';
     Id: number;

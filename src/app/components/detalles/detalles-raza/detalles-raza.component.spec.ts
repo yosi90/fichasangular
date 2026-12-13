@@ -576,7 +576,7 @@ describe('DetallesRazaComponent', () => {
 
         it('el lanzamiento racial: la clase (enlazada), «el de su edad» y las listas de más', () => {
             expect(filasPares(lateral('Lanzamiento racial'))).toEqual([['Lanza como', 'Hechicero'], ['Nivel', 'El de su edad (en «Por edad»)']]);
-            expect(limpio(lateral('Lanzamiento racial'))).toContain('También lanza como arcanos los conjuros de clérigo y del dominio de Aire.');
+            expect(limpio(lateral('Lanzamiento racial'))).toContain('También lanza como hechicero los conjuros de clérigo y del dominio de Aire.');
 
             enlace('Hechicero').click();
             expect(navegacion.abrir).toHaveBeenCalledWith({

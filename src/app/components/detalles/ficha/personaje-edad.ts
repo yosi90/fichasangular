@@ -85,12 +85,17 @@ export function lanzamientoRacialPersonaje(pj: Personaje | null | undefined): La
         conjuros: (lanzamiento.conjurosDiarios ?? [])
             .filter((fila) => fila?.puedeLanzar !== false)
             .map((fila) => ({ nivel: Number(fila.nivel) === 0 ? '0' : `${fila.nivel}.º`, total: Number(fila.total) || 0 })),
-        listas: textoListasRaciales(lanzamiento.listas ?? []),
+        listas: textoListasRaciales(lanzamiento.listas ?? [], clase),
     };
 }
 
-/** «También lanza como arcanos los conjuros de clérigo y de los dominios de Aire, Ley y Mal.»; sin listas, `null`. Lo usan la ficha y el detalle de la raza. */
-export function textoListasRaciales(listas: Pick<ListaLanzamientoRaza, 'Tipo' | 'Nombre'>[]): string | null {
+/**
+ * «También lanza como hechicero los conjuros de clérigo y de los dominios de Aire, Ley y Mal.»: las listas que la raza lanza
+ * además con la clase de su lanzamiento racial (`clase`, en minúscula), con el tipo de esa clase (arcanos en el dragón y el
+ * couatl, hechiceros; divinos en la androesfinge, clériga; tanda 8l); sin listas, `null`. Lo usan la ficha y el detalle
+ * de la raza.
+ */
+export function textoListasRaciales(listas: Pick<ListaLanzamientoRaza, 'Tipo' | 'Nombre'>[], clase: string): string | null {
     const conNombre = listas.filter((lista) => lista.Nombre.length > 0);
     const clases = conNombre.filter((lista) => lista.Tipo === 'clase').map((lista) => lista.Nombre.toLocaleLowerCase('es'));
     const dominios = conNombre.filter((lista) => lista.Tipo === 'dominio').map((lista) => lista.Nombre);
@@ -98,5 +103,5 @@ export function textoListasRaciales(listas: Pick<ListaLanzamientoRaza, 'Tipo' | 
         clases.length > 0 ? `de ${unirLista(clases, 'y')}` : '',
         dominios.length === 1 ? `del dominio de ${dominios[0]}` : dominios.length > 1 ? `de los dominios de ${unirLista(dominios, 'y')}` : '',
     ].filter((parte) => parte.length > 0);
-    return partes.length > 0 ? `También lanza como arcanos los conjuros ${partes.join(' y ')}.` : null;
+    return partes.length > 0 ? `También lanza como ${clase} los conjuros ${partes.join(' y ')}.` : null;
 }

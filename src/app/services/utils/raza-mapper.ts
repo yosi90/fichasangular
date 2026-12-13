@@ -404,7 +404,7 @@ function pasoEdad(raw: any): PasoEdadRaza {
 }
 
 /**
- * Las listas que se lanzan además como arcanas con el lanzamiento racial (`Lanzamiento.Listas` de la raza y `listas` del
+ * Las listas que se lanzan además con la clase del lanzamiento racial (`Lanzamiento.Listas` de la raza y `listas` del
  * `lanzamientoRacial` de la ficha, con la misma forma): `clase` o `dominio`, su id y su nombre.
  */
 export function normalizarListasLanzamiento(raw: any): ListaLanzamientoRaza[] {

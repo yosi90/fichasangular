@@ -65,13 +65,13 @@ describe('ficha: raza por edades y lanzamiento racial', () => {
         expect(lanzamientoRacialPersonaje(pnjDragon({ LanzamientoRacial: null }))).toBeNull();
     });
 
-    it('las listas extra se lanzan como arcanas', () => {
+    it('las listas extra se lanzan con la clase del lanzamiento racial', () => {
         const pj = pnjDragon();
         pj.LanzamientoRacial!.listas = [
             { Tipo: 'clase', Id: 2, Nombre: 'Clérigo' },
             { Tipo: 'dominio', Id: 1, Nombre: 'Aire' },
             { Tipo: 'dominio', Id: 2, Nombre: 'Ley' },
         ];
-        expect(lanzamientoRacialPersonaje(pj)?.listas).toBe('También lanza como arcanos los conjuros de clérigo y de los dominios de Aire y Ley.');
+        expect(lanzamientoRacialPersonaje(pj)?.listas).toBe('También lanza como hechicero los conjuros de clérigo y de los dominios de Aire y Ley.');
     });
 });

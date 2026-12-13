@@ -2,7 +2,9 @@ import { Clase } from 'src/app/interfaces/clase';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { esFuenteDeMascotaConDg, NuevoPersonajeService } from './nuevo-personaje.service';
+import { textoListasRaciales } from '../components/detalles/ficha/personaje-edad';
 import { origenDeLaDoteDelCompanero, origenDeLaMejoraDelCompanero } from './utils/companero-dotes';
+import { cumpleElConjuroElegido, nivelesDeLosConjuros } from './utils/dote-extras-de-criatura';
 import { fichaDeLaCorreccion } from './utils/correccion-ficha';
 import { aptitudesMascotaDeLaClase, FuenteMascota, fuentesMascota, subtituloDelSelectorDeMascota } from './utils/mascota-cupos';
 import { TEXTOS_MASCOTA, textosDeLaMascota } from './utils/mascota-sesion';
@@ -15,7 +17,8 @@ import {
 } from './utils/reciclaje-mascota';
 
 // Tanda 8l de las reglas épicas: la montura en el reciclaje, lo que elige con sus DG adicionales (como el compañero), la
-// montura que se añade al corregir la ficha y la cita de la aptitud que da cada mascota (el manual de su especial).
+// montura que se añade al corregir la ficha y la cita de la aptitud que da cada mascota (el manual de su especial), y las
+// listas que la raza lanza además con su lanzamiento racial en el conjuro elegido de las dotes (E6, como la API).
 
 const MANUAL = { Id: 1, Nombre: 'Manual de prueba', Pagina: 55 };
 
@@ -260,5 +263,44 @@ describe('Reglas épicas, tanda 8l', () => {
             const conMontura = { ...entrada(), montura: { ...GUARDADA, nombre: 'Vieja' } } as PersonajeCreateRequestDto;
             expect(fichaDeLaCorreccion(conMontura, { ...cambiosBase, motor, montura: GUARDADA }).montura?.nombre).toBe('Vieja');
         });
+    });
+});
+
+describe('Tanda 8l: las listas raciales en el conjuro elegido de las dotes (E6)', () => {
+    const HECHICERO = 8, CLERIGO = 3, AIRE = 1, BENDECIR = 74, NIEBLA = 75, CASTIGO = 77;
+    const conjuros = [
+        { Id: BENDECIR, Nivel_clase: [{ Id_clase: CLERIGO, Nivel: 1 }], Nivel_dominio: [] },
+        { Id: NIEBLA, Nivel_clase: [], Nivel_dominio: [{ Id_dominio: AIRE, Nivel: 1 }] },
+        { Id: CASTIGO, Nivel_clase: [], Nivel_dominio: [{ Id_dominio: 9, Nivel: 4 }] },
+    ];
+    const couatl = [{
+        Id: HECHICERO, arcana: true, divina: false,
+        listas: [{ Tipo: 'clase' as const, Id: CLERIGO, Nombre: 'Clérigo' }, { Tipo: 'dominio' as const, Id: AIRE, Nombre: 'Aire' }],
+    }];
+
+    it('el couatl, hechicero por su raza, lanza como arcanos los de clérigo y los de sus dominios', () => {
+        const niveles = nivelesDeLosConjuros(conjuros, couatl, []);
+        expect(niveles.get(BENDECIR)).toEqual([{ tipo: 'arcano', nivel: 1 }]);
+        expect(niveles.get(NIEBLA)).toEqual([{ tipo: 'arcano', nivel: 1 }]);
+        expect(niveles.get(CASTIGO)).toEqual([]);
+        const arcano = { Conjuro_elegido: { Tipo: 'arcano', Nivel_maximo: 1, Conjuros: [], Coste_material_maximo: null, Sin_coste_px: false, Conocido: false } } as any;
+        const divino = { Conjuro_elegido: { Tipo: 'divino', Nivel_maximo: 1, Conjuros: [], Coste_material_maximo: null, Sin_coste_px: false, Conocido: false } } as any;
+        expect(cumpleElConjuroElegido(arcano, BENDECIR, niveles.get(BENDECIR)!)).toBeTrue();
+        expect(cumpleElConjuroElegido(divino, BENDECIR, niveles.get(BENDECIR)!)).toBeFalse();
+    });
+
+    it('la androesfinge, clériga por su raza, lanza sus dominios como clériga (divinos), no como arcanos', () => {
+        const dominios = ['Bien', 'Curación', 'Protección'].map((Nombre, i) => ({ Tipo: 'dominio' as const, Nombre, Id: i + 1 }));
+        expect(textoListasRaciales(dominios, 'clérigo')).toBe('También lanza como clérigo los conjuros de los dominios de Bien, Curación y Protección.');
+        const niveles = nivelesDeLosConjuros(
+            [{ Id: CASTIGO, Nivel_clase: [], Nivel_dominio: [{ Id_dominio: 1, Nivel: 4 }] }],
+            [{ Id: CLERIGO, arcana: false, divina: true, listas: dominios }], []);
+        expect(niveles.get(CASTIGO)).toEqual([{ tipo: 'divino', nivel: 4 }]);
+    });
+
+    it('sin listas raciales, una lista ajena no cuenta', () => {
+        const niveles = nivelesDeLosConjuros(conjuros, [{ Id: HECHICERO, arcana: true, divina: false }], []);
+        expect(niveles.get(BENDECIR)).toEqual([]);
+        expect(niveles.get(NIEBLA)).toEqual([]);
     });
 });

@@ -5490,6 +5490,8 @@ export class NuevoPersonajeService {
                     lanzaSuNivelMaximo: nivelMaximo >= 0 && this.nivelesConjuroLanzablesClase(clase, nombre, progresion).includes(nivelMaximo),
                     puntuacion: puntuacionLanzamiento(this.personajeCreacion, clase),
                     espaciosElegidos: this.espaciosDeConjuroElegidos(toInt(clase.Id)),
+                    // Las listas que su raza lanza además con ella (tanda 8l); vacía en las demás clases.
+                    listas: this.listasLanzamientoRacial(clase),
                 };
             })
             .filter((clase) => clase.nivelMaximo >= 0);
@@ -11386,7 +11388,7 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Las listas que la raza lanza además como arcanas con la clase de su lanzamiento racial (el dragón azul: clérigo y los
+     * Las listas que la raza lanza además con la clase de su lanzamiento racial, con su tipo (el dragón azul: clérigo y los
      * dominios de Aire, Ley y Mal); vacía para otra clase o sin lanzamiento.
      */
     private listasLanzamientoRacial(claseObjetivo: Clase | null | undefined): ListaLanzamientoRaza[] {
@@ -11785,7 +11787,7 @@ export class NuevoPersonajeService {
 
         const listasRaciales = this.listasLanzamientoRacial(claseObjetivo);
         const dotesDelPersonaje = this.idsDotesDelPersonaje();
-        // Los de las listas extra del lanzamiento racial se lanzan como arcanos, aunque en su lista sean divinos.
+        // Los de las listas extra del lanzamiento racial se lanzan con el tipo de su clase (arcanos en el dragón, aunque en su lista sean divinos).
         const puedeAgregar = (conjuro: Conjuro, nivelConjuro: number, deListaRacial = false): boolean => {
             const id = toNumber(conjuro?.Id);
             if (id <= 0 || usados.has(id))

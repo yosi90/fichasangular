@@ -654,7 +654,7 @@ export class DetallesRazaComponent {
         return this.sinColumnasVacias(columnas, filas);
     }
 
-    /** Como qué clase lanza la raza, con qué nivel, y las listas que lanza además como arcanas. */
+    /** Como qué clase lanza la raza, con qué nivel, y las listas que lanza además con esa clase. */
     private construirLanzamiento(): void {
         const lanzamiento = this.raza?.Lanzamiento;
         this.lanzamientoClase = lanzamiento?.Clase && tieneTextoVisible(lanzamiento.Clase.Nombre) ? lanzamiento.Clase : null;
@@ -665,7 +665,7 @@ export class DetallesRazaComponent {
         }
         const nivel = textoNivelLanzamientoRaza(this.raza);
         this.lanzamiento = nivel ? [{ nombre: 'Nivel', valor: nivel }] : [];
-        this.lanzamientoListas = textoListasRaciales(lanzamiento.Listas ?? []);
+        this.lanzamientoListas = textoListasRaciales(lanzamiento.Listas ?? [], `${this.lanzamientoClase.Nombre}`.trim().toLocaleLowerCase('es'));
     }
 
     /** Quita las columnas en las que no hay nada (la primera, la edad, se queda siempre); sin filas, nada. */

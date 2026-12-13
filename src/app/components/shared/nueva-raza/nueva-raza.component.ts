@@ -183,7 +183,7 @@ interface SortilegioRow {
     busqueda?: string;
 }
 
-/** Una lista que la raza lanza además como arcana con su lanzamiento racial: de una clase o de un dominio. */
+/** Una lista que la raza lanza además con la clase de su lanzamiento racial (con su tipo): de una clase o de un dominio. */
 interface ListaLanzamientoFila {
     tipo: 'clase' | 'dominio';
     id: number;
