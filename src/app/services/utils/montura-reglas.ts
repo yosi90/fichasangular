@@ -341,6 +341,21 @@ export type MonturaDelPersonaje = CompaneroMonstruoDetalle & {
     Caracteristicas_del_monstruo?: Record<string, number | null>;
 };
 
+/**
+ * Una dote de la montura de la forma del alta (`{ idDote, idExtra, dg, extraArmaNatural }`: las que eligió con sus DG, con
+ * `dg`; las de su tabla, sin él) a la del motor, con su `Dg` (la dote, la del catálogo, `doteDelCatalogo`; sin ella, su id).
+ */
+function doteDelAltaAlMotor(d: { idDote: number; idExtra?: number; dg?: number; extraArmaNatural?: boolean | number; },
+    doteDelCatalogo: (id: number) => Dote | null | undefined = () => null): DoteContextual {
+    return {
+        Dote: doteDelCatalogo(toInt(d.idDote)) ?? ({ Id: toInt(d.idDote), Nombre: '' } as Dote),
+        Contexto: {
+            Entidad: 'personaje', Id_personaje: 0, Extra: '', Id_extra: toInt(d.idExtra), Origen: '', Dg: toInt(d.dg),
+            ...(d.extraArmaNatural ? { Extra_arma_natural: true } : {}),
+        },
+    } as DoteContextual;
+}
+
 /** Las mejoras (del motor o de la ficha) a esa característica. */
 function mejorasA(mejoras: ReadonlyArray<{ idCaracteristica: number; }>, clave: string): number {
     return mejoras.filter((m) => caracteristicaPorId(toInt(m.idCaracteristica)) === clave).length;
@@ -365,13 +380,8 @@ export function conLoQueEligeConSusDg(montura: MonturaDelPersonaje, puntosDelTip
             };
         })
         : delMonstruo;
-    const elegidas: DoteContextual[] = (guardada?.dotes ?? []).filter((d) => toInt(d.dg) > 0 && toInt(d.idDote) > 0).map((d) => ({
-        Dote: doteDelCatalogo(toInt(d.idDote)) ?? ({ Id: toInt(d.idDote), Nombre: '' } as Dote),
-        Contexto: {
-            Entidad: 'personaje', Id_personaje: 0, Extra: '', Id_extra: toInt(d.idExtra), Origen: '', Dg: toInt(d.dg),
-            ...(d.extraArmaNatural ? { Extra_arma_natural: true } : {}),
-        },
-    }) as DoteContextual);
+    const elegidas: DoteContextual[] = (guardada?.dotes ?? []).filter((d) => toInt(d.dg) > 0 && toInt(d.idDote) > 0)
+        .map((d) => doteDelAltaAlMotor(d, doteDelCatalogo));
     const mejoras: CompaneroMejora[] = (guardada?.mejoras ?? []).filter((m) => toInt(m.dg) > 0 && caracteristicaPorId(toInt(m.idCaracteristica)))
         .map((m) => ({ Dg: toInt(m.dg), Id_caracteristica: toInt(m.idCaracteristica), Caracteristica: `${caracteristicaPorId(toInt(m.idCaracteristica))}` }));
     return {
@@ -448,14 +458,11 @@ export function monturaParaGuardar(montura: MonturaDelPersonaje,
         : guardada?.habilidades ? guardada.habilidades.map((h) => ({ ...h })) : habilidadesDelMonstruo(montura?.Habilidades);
     const elegidas = (delMotor ? dotesQueEligioConSusDg(delMotor) : (guardada?.dotes ?? [])).filter((d) => toInt(d.dg) > 0 && toInt(d.dg) <= totales);
     // Sus dotes para los PG: las de su monstruo, las de su tabla y las que eligió con sus DG.
-    const comoContextual = (idDote: number, idExtra: number, dg = 0, extraArmaNatural = false) => ({
-        Dote: { Id: idDote, Nombre: '' }, Contexto: { Id_extra: idExtra, ...(dg > 0 ? { Dg: dg } : {}), ...(extraArmaNatural ? { Extra_arma_natural: true } : {}) },
-    }) as unknown as DoteContextual;
     const vida = pgMediosDelCompanero({
         ...montura,
         Dotes_monstruo: delMotor ? [...(delMotor.Dotes_monstruo ?? [])] : [...(montura.Dotes ?? [])],
-        Dotes: [...(calculo?.dotes ?? []).map((idDote) => comoContextual(idDote, 0)),
-            ...elegidas.map((d) => comoContextual(toInt(d.idDote), toInt(d.idExtra), toInt(d.dg), d.extraArmaNatural === true))],
+        Dotes: [...(calculo?.dotes ?? []).map((idDote) => doteDelAltaAlMotor({ idDote }, doteDelCatalogo)),
+            ...elegidas.map((d) => doteDelAltaAlMotor(d, doteDelCatalogo))],
     }, dgAdi, modCon, doteDelCatalogo);
     return {
         nombre: `${montura?.Nombre ?? ''}`.trim().slice(0, 50) || 'Montura',
