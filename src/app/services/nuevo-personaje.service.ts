@@ -5218,7 +5218,37 @@ export class NuevoPersonajeService {
             nivelesDeConjuros: nivelesDeLosConjuros(this.personajeCreacion.Conjuros ?? [], clasesLanzadoras, dominios),
             // Y si cada uno es un poder y lo que cuesta (correcciones del máster a la 8h: C2 y E3).
             datosDeConjuros: datosDeLosConjuros(this.personajeCreacion.Conjuros ?? []),
+            // Los que puede lanzar sin haberlos elegido (correcciones del máster a la 8i: E6).
+            conjurosLanzables: () => this.conjurosQuePuedeLanzar(clasesLanzadoras),
         };
+    }
+
+    /**
+     * Los conjuros que puede lanzar sin haberlos elegido (E6 de las correcciones del máster a la 8i): los de la lista de una
+     * clase suya que prepara de toda su lista (lanza conjuros arcanos o divinos sin conocidos ni libro: el clérigo, el
+     * druida, el paladín, el explorador) a un nivel que ya lanza en ella, y los de sus dominios hasta el más alto que lanza
+     * una clase suya con dominios. Del catálogo de conjuros.
+     */
+    private conjurosQuePuedeLanzar(clasesLanzadoras: readonly ClaseLanzadoraParaExtras[]): Conjuro[] {
+        const racial = this.lanzamientoRacialActual();
+        const ids = new Set<number>();
+        let maximoDominio = -1;
+        for (const lanzadora of clasesLanzadoras) {
+            const clase = this.catalogoClases.find((c) => toInt(c?.Id) === toInt(lanzadora.Id));
+            const config = clase?.Conjuros;
+            if (!clase || !config || config.Conocidos_total || config.Conocidos_nivel_a_nivel || config.Libro)
+                continue;
+            const niveles = this.nivelesConjuroLanzablesClase(clase, `${clase.Nombre ?? ''}`.trim(), this.progresionLanzadoraDe(clase, racial));
+            if (niveles.length < 1)
+                continue;
+            this.listadoConjurosDe(clase).filter((ref) => niveles.includes(toInt(ref?.Nivel))).forEach((ref) => ids.add(toInt(ref?.Id)));
+            if (config.Dominio)
+                maximoDominio = Math.max(maximoDominio, ...niveles);
+        }
+        const dominios = new Set(idNombres(this.personajeCreacion.Dominios).map((dominio) => toInt(dominio.Id)));
+        return (this.catalogoConjuros ?? []).filter((conjuro) => ids.has(toInt(conjuro?.Id))
+            || (maximoDominio >= 1 && nivelesDeDominioDelConjuro(conjuro)
+                .some((n) => dominios.has(toInt(n.id)) && n.nivel >= 1 && n.nivel <= maximoDominio)));
     }
 
     /**

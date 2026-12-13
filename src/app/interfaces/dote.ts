@@ -145,6 +145,12 @@ export interface DoteConjuroElegido {
     Coste_material_maximo: number | null;
     /** Si no admite un conjuro que cueste PX (Conjuro de familiar). */
     Sin_coste_px: boolean;
+    /**
+     * Si es uno que conoce el personaje (*Conjuro de familiar*) o, sin ella, uno que puede lanzar: también los de la lista de
+     * una clase suya que prepara de toda su lista y de sus dominios, al nivel que lanza (E6 de las correcciones del máster
+     * a la 8i; caché `dotes` 30).
+     */
+    Conocido: boolean;
     Conjuros: { Id: number; Nombre: string; }[];
 }
 

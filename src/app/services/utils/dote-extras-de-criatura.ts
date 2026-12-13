@@ -69,7 +69,22 @@ export interface CriaturaParaExtras {
     datosDeConjuros?: ReadonlyMap<number, DatosDelConjuro>;
     /** Sus dominios (tanda 8g). */
     dominios?: readonly Id_nombre[];
+    /**
+     * Los conjuros que puede lanzar sin haberlos elegido (los de la lista de una clase suya que prepara de toda su lista y de
+     * sus dominios, al nivel que lanza), con sus listas y su coste: los ofrece una dote con `Conjuro_elegido` que no pide uno
+     * que conoce (E6 de las correcciones del máster a la 8i). Se calculan solo si hacen falta.
+     */
+    conjurosLanzables?: () => readonly ConjuroLanzable[];
 }
+
+/** Un conjuro del catálogo que puede lanzar (`CriaturaParaExtras.conjurosLanzables`). */
+export type ConjuroLanzable = Id_nombre & {
+    Nivel_clase?: readonly { Id_clase?: number; Nivel?: number; }[] | null;
+    Nivel_dominio?: readonly { Id_dominio?: number; Nivel?: number; }[] | null;
+    Psionico?: boolean;
+    Coste_material?: number | null;
+    Coste_px?: number | null;
+};
 
 /** Lo que mira el `Conjuro_elegido` de un conjuro además de sus listas: si es un poder y su coste en po y en PX. */
 export interface DatosDelConjuro {
@@ -257,7 +272,7 @@ export function extrasDeCriaturaDeLaDote(dote: Dote | null | undefined, criatura
                 ? extrasConNombre(criatura.sortilegas.map((s) => s?.Conjuro))
                     .filter((c) => cumpleElConjuroElegido(dote, toInt(c.Id), null))
                 : [];
-            return sinRepetidos([...conjuros, ...sortilegas], (extra) => `${extra.Id}`)
+            return sinRepetidos([...conjuros, ...sortilegas, ...lanzablesQueCumplen(dote, criatura)], (extra) => `${extra.Id}`)
                 .sort((a, b) => compararTexto(a.Nombre, b.Nombre));
         }
         case 'dominio': {
@@ -298,6 +313,23 @@ export function cumpleElConjuroElegido(
         return true;
     return (niveles ?? []).some((n) => (elegido.Tipo === null || n.tipo === elegido.Tipo)
         && (elegido.Nivel_maximo === null || n.nivel <= elegido.Nivel_maximo));
+}
+
+/**
+ * Los conjuros que puede lanzar sin haberlos elegido y que cumplen el `Conjuro_elegido` de la dote, si la dote no pide uno que
+ * conoce (`Conocido`: *Conjuro de familiar*; E6 de las correcciones del máster a la 8i). *Conjuro espontáneo*, *Emanación
+ * permanente*, *Conjuro clandestino* y *Magia persistente* piden uno «que puedas lanzar».
+ */
+function lanzablesQueCumplen(dote: Dote | null | undefined, criatura: CriaturaParaExtras): Id_nombre[] {
+    if (dote?.Conjuro_elegido?.Conocido === true || !criatura.conjurosLanzables)
+        return [];
+    const lanzables = criatura.conjurosLanzables();
+    if (lanzables.length < 1)
+        return [];
+    const niveles = nivelesDeLosConjuros(lanzables, criatura.clasesLanzadoras ?? [], criatura.dominios ?? []);
+    const datos = datosDeLosConjuros(lanzables);
+    return extrasConNombre(lanzables)
+        .filter((c) => cumpleElConjuroElegido(dote, toInt(c.Id), niveles.get(toInt(c.Id)) ?? null, datos.get(toInt(c.Id)) ?? null));
 }
 
 /**
@@ -357,8 +389,9 @@ export function motivoSinExtrasDeCriatura(dote: Dote | null | undefined): string
             const elegido = dote?.Conjuro_elegido;
             if (elegido && elegido.Conjuros.length > 0)
                 return 'No conoce ninguno de los conjuros de su lista.';
+            const verbo = elegido?.Conocido === true ? 'No conoce' : 'No puede lanzar';
             if (elegido && (elegido.Tipo !== null || elegido.Nivel_maximo !== null))
-                return `No conoce ningún conjuro${elegido.Tipo ? ` ${elegido.Tipo}` : ''}${elegido.Nivel_maximo !== null ? ` de nivel ${elegido.Nivel_maximo} o menos` : ''}.`;
+                return `${verbo} ningún conjuro${elegido.Tipo ? ` ${elegido.Tipo}` : ''}${elegido.Nivel_maximo !== null ? ` de nivel ${elegido.Nivel_maximo} o menos` : ''}.`;
             return 'No lanza ningún conjuro al que aplicarla.';
         }
         case 'dominio':

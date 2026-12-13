@@ -501,6 +501,7 @@ function leerAptitudesMascota<T extends MascotaAptitudNivel>(raw: any, extra: (f
             Especial: idNombre(fila?.Especial),
             Dote: idNombre(fila?.Dote),
             Destinatario: fila?.Destinatario,
+            Repite_cada: toIntOrNull(fila?.Repite_cada),
             ...extra(fila),
         }) as T)
         .filter((fila) => (fila.Especial || fila.Dote) && DESTINATARIOS_APTITUD_MASCOTA.includes(fila.Destinatario))

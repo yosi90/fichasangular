@@ -76,7 +76,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 32 con las dotes de la 27 dentro (tanda 8e de las reglas épicas; API 1.49.0).
     // 33 con las dotes de la 28 dentro (tanda 8g de las reglas épicas; API 1.52.0).
     // 34 con las dotes de la 29 dentro (tanda 8h de las reglas épicas; API 1.53.0).
-    { key: "monstruos", label: "Monstruos", schemaVersion: 34 },
+    // 35 con las dotes de la 30 dentro (correcciones del máster a la tanda 8i; API 1.54.0).
+    { key: "monstruos", label: "Monstruos", schemaVersion: 35 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     { key: "monstruos_indice", label: "Índice de los monstruos", schemaVersion: 1 },
@@ -88,9 +89,11 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 26, con las de la 27 (tanda 8e de las reglas épicas; API 1.49.0).
     // 27, con las de la 28 (tanda 8g de las reglas épicas; API 1.52.0).
     // 28, con las de la 29 (tanda 8h de las reglas épicas; API 1.53.0).
-    { key: "familiares", label: "Familiares", schemaVersion: 28 },
-    { key: "companeros", label: "Compañeros animales", schemaVersion: 28 },
-    { key: "familiares_progresion", label: "Progresión del familiar", schemaVersion: 3 },
+    // 29, con las de la 30 (correcciones del máster a la tanda 8i; API 1.54.0).
+    { key: "familiares", label: "Familiares", schemaVersion: 29 },
+    { key: "companeros", label: "Compañeros animales", schemaVersion: 29 },
+    // 4 con `Repite_cada` en cada aptitud (el Conjuro de familiar del familiar épico, al 21 y cada 10; tanda 8i; API 1.54.0).
+    { key: "familiares_progresion", label: "Progresión del familiar", schemaVersion: 4 },
     // 27 desde la `Progresion` de cada racial (lo que crece con los DG o llega por nivel, 2026-11-12) y 28 desde sus
     // `Bonificadores_condicionales` (el +1 al ataque contra orcos, la esquiva contra gigantes; 2026-11-12); 29 desde
     // `Cd_dg_totales` de cada racial y `Elige_opcional` en su `Progresion` (rama `mutadas/creacion-resto`, 2026-11-12).
@@ -106,7 +109,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 44 con `Dotes_por_nivel_lanzador` (`[{ Dote, Desde, Cada }]`: la Capacidad de conjuros mejorada de los dragones épicos) y las dotes de la 23 dentro (tanda 4 de las reglas épicas; API 1.41.0).
     // 45 con `Resistencias_energia` (`[{ Tipo: { Id, Nombre }, Valor }]`: las que da la raza como dato) y las dotes de la 29
     // dentro (tanda 8h de las reglas épicas; API 1.53.0).
-    { key: "razas", label: "Razas", schemaVersion: 45 },
+    // 46 con las dotes de la 30 dentro (correcciones del máster a la tanda 8i; API 1.54.0).
+    { key: "razas", label: "Razas", schemaVersion: 46 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 2 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
@@ -133,7 +137,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // listas `Materiales` y `Energias` (Resistencia a la energía, Penetrar reducción al daño; tanda 8g; API 1.52.0).
     // 29 con `Conjuro_elegido` (`{ Tipo, Nivel_maximo, Coste_material_maximo, Sin_coste_px, Conjuros }`: las restricciones
     // del conjuro que se elige; Conjuro de familiar, Emanación permanente) y la pareja de conjuro y sortílega (tanda 8h; API 1.53.0).
-    { key: "dotes", label: "Dotes", schemaVersion: 29 },
+    // 30 con `Conocido` en su `Conjuro_elegido` (uno que conoce o, sin ella, uno que puede lanzar; correcciones del máster
+    // a la tanda 8i, E6; API 1.54.0).
+    { key: "dotes", label: "Dotes", schemaVersion: 30 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de
@@ -244,7 +250,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 29 con las de la 27 (tanda 8e de las reglas épicas; API 1.49.0).
     // 30 con las de la 28 (tanda 8g de las reglas épicas; API 1.52.0).
     // 31 con `Resistencias_energia` (`[{ Tipo, Valor, Dgs_minimos }]`) y las dotes de la 29 (tanda 8h; API 1.53.0).
-    { key: "plantillas", label: "Plantillas", schemaVersion: 31 },
+    // 32 con las dotes de la 30 dentro (correcciones del máster a la tanda 8i; API 1.54.0).
+    { key: "plantillas", label: "Plantillas", schemaVersion: 32 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 1 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
     { key: "fusiones", label: "Crisoles de almas", schemaVersion: 1 },

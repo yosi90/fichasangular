@@ -45,11 +45,11 @@ const CON_PX = 406;
 describe('Reglas épicas, tanda 8h: el conjuro elegido (E3)', () => {
     const CONJURO_DE_FAMILIAR = dote({
         Id: 3439, Nombre: 'Conjuro de familiar', Extras_soportados: { Extra_arma: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0, Extra_conjuro: 1 },
-        Conjuro_elegido: { Tipo: 'arcano', Nivel_maximo: 8, Coste_material_maximo: 1, Sin_coste_px: true, Conjuros: [] },
+        Conjuro_elegido: { Tipo: 'arcano', Nivel_maximo: 8, Coste_material_maximo: 1, Sin_coste_px: true, Conocido: true, Conjuros: [] },
     });
     const EMANACION = dote({
         Id: 3455, Nombre: 'Emanación permanente', Extras_soportados: { Extra_arma: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0, Extra_conjuro: 1 },
-        Conjuro_elegido: { Tipo: null, Nivel_maximo: null, Coste_material_maximo: null, Sin_coste_px: false, Conjuros: [{ Id: LUZ, Nombre: 'Luz' }] },
+        Conjuro_elegido: { Tipo: null, Nivel_maximo: null, Coste_material_maximo: null, Sin_coste_px: false, Conocido: false, Conjuros: [{ Id: LUZ, Nombre: 'Luz' }] },
     });
     const CLANDESTINO = dote({
         Id: 3438, Nombre: 'Conjuro clandestino',
@@ -101,15 +101,15 @@ describe('Reglas épicas, tanda 8h: el conjuro elegido (E3)', () => {
         expect(extrasDeCriaturaDeLaDote(CLANDESTINO, criatura()).map((c) => c.Nombre))
             .toEqual(['Curar heridas leves', 'Deseo', 'Luz', 'Oscuridad', 'Rayo abrasador']);
         // Una sortílega no cumple un tipo ni un nivel: con restricciones, solo los conjuros.
-        const conTipo = { ...CLANDESTINO, Conjuro_elegido: { Tipo: 'arcano' as const, Nivel_maximo: null, Coste_material_maximo: null, Sin_coste_px: false, Conjuros: [] } };
+        const conTipo = { ...CLANDESTINO, Conjuro_elegido: { Tipo: 'arcano' as const, Nivel_maximo: null, Coste_material_maximo: null, Sin_coste_px: false, Conocido: false, Conjuros: [] } };
         expect(extrasDeCriaturaDeLaDote(conTipo, criatura()).map((c) => c.Id)).toEqual([DESEO, LUZ]);
     });
 
     it('el mapper lee las restricciones; sin ellas, ninguna', () => {
-        expect(normalizeConjuroElegido({ Tipo: 'Arcano', Nivel_maximo: 8, Coste_material_maximo: 1, Sin_coste_px: true, Conjuros: [{ Id: LUZ, Nombre: 'Luz' }] }))
-            .toEqual({ Tipo: 'arcano', Nivel_maximo: 8, Coste_material_maximo: 1, Sin_coste_px: true, Conjuros: [{ Id: LUZ, Nombre: 'Luz' }] });
+        expect(normalizeConjuroElegido({ Tipo: 'Arcano', Nivel_maximo: 8, Coste_material_maximo: 1, Sin_coste_px: true, Conocido: true, Conjuros: [{ Id: LUZ, Nombre: 'Luz' }] }))
+            .toEqual({ Tipo: 'arcano', Nivel_maximo: 8, Coste_material_maximo: 1, Sin_coste_px: true, Conocido: true, Conjuros: [{ Id: LUZ, Nombre: 'Luz' }] });
         expect(normalizeDoteApi({ Id: 1, Nombre: 'Sin', Extras_soportados: {}, Extras_disponibles: {} }).Conjuro_elegido)
-            .toEqual({ Tipo: null, Nivel_maximo: null, Coste_material_maximo: null, Sin_coste_px: false, Conjuros: [] });
+            .toEqual({ Tipo: null, Nivel_maximo: null, Coste_material_maximo: null, Sin_coste_px: false, Conocido: false, Conjuros: [] });
     });
 
     it('Conjuro de familiar, sin un componente de más de 1 po ni coste de PX (E3 de las correcciones)', () => {

@@ -330,6 +330,12 @@ export interface MascotaAptitudNivel {
     Especial: { Id: number; Nombre: string; } | null;
     Dote: { Id: number; Nombre: string; } | null;
     Destinatario: DestinatarioAptitudMascota;
+    /**
+     * Cada cuántos niveles por encima de `Nivel` se gana otra vez (`null`, una sola vez): el *Conjuro de familiar* del familiar
+     * épico, al 21 y cada 10 (correcciones del máster a la 8i, E5; cachés `familiares_progresion` 4 y
+     * `companeros_progresion` 3).
+     */
+    Repite_cada?: number | null;
 }
 
 /** Lo que da un nivel del compañero: si es una dote, la aptitud que gana el compañero que no cumple sus prerrequisitos. */

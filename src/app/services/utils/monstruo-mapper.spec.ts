@@ -136,7 +136,7 @@ describe("monstruo-mapper: el compañero animal, de los datos", () => {
         expect(api.Bonos.map((b) => b.Nivel)).toEqual([1, 3, 6, 9, 12, 15, 18]);
         expect(api.Aptitudes.map((a) => a.Nivel)).toEqual([1, 1, 3, 6, 9, 15]);
         expect(api.Aptitudes[4]).toEqual({
-            Id: 6, Nivel: 9, Especial: null, Dote: { Id: 49, Nombre: "Ataque múltiple" }, Destinatario: "mascota",
+            Id: 6, Nivel: 9, Especial: null, Dote: { Id: 49, Nombre: "Ataque múltiple" }, Destinatario: "mascota", Repite_cada: null,
             Alternativa: { Id: 900, Nombre: "Segundo ataque natural" },
         });
         const cache = leerCompaneroProgresion({
@@ -318,7 +318,7 @@ describe("monstruo-mapper: el familiar, de los datos", () => {
         expect(api.Tablas[0].Bonos[5]).toEqual({ Nivel: 11, Armadura_natural: 6, Inteligencia: 11, Rc_sobre_nivel: 5 });
         expect(api.Tablas[1].Bonos[0]).toEqual({ Nivel: 1, Armadura_natural: 1, Inteligencia: null, Rc_sobre_nivel: null });
         expect(api.Tablas[0].Aptitudes[0]).toEqual({
-            Id: 1, Nivel: 1, Especial: null, Dote: { Id: 17, Nombre: "Alerta" }, Destinatario: "amo", Nota: NOTA_ALERTA,
+            Id: 1, Nivel: 1, Especial: null, Dote: { Id: 17, Nombre: "Alerta" }, Destinatario: "amo", Repite_cada: null, Nota: NOTA_ALERTA,
         });
         expect(api.Plantillas.find((p) => p.Id === 5)).toEqual({
             Id: 5, Nombre: "Mejorado", Tabla: { Id: 1, Nombre: "Manual del jugador" }, Pg_ataque_mayores: false, Pg_mayores: false, Sin_aptitudes: [7],

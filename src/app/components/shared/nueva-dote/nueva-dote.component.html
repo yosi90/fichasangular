@@ -198,6 +198,7 @@
                                         <mat-error *ngIf="form.controls.extra_conjuro_coste_material_maximo.invalid">{{errores.textoDe('extra_conjuro_coste_material_maximo', 'No puede ser negativo.')}}</mat-error>
                                     </mat-form-field>
                                     <mat-checkbox formControlName="extra_conjuro_sin_coste_px">Sin coste de PX</mat-checkbox>
+                                    <mat-checkbox formControlName="extra_conjuro_conocido">Solo uno que conozca</mat-checkbox>
                                 </div>
                                 <button type="button" mat-stroked-button (click)="abrirSelectorExtras()">
                                     {{ cantidadConjurosElegibles > 0 ? 'Solo estos conjuros (' + cantidadConjurosElegibles + ')' : 'Limitar a unos conjuros' }}
