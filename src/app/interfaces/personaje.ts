@@ -577,9 +577,9 @@ export interface Personaje extends PersonajeSimple {
     Monturas?: MonturaDelPersonaje[];
     /**
      * Solo en la ficha de la API (`montura`, desde la API 1.55.0): la montura especial, con la forma del alta (ids y
-     * valores), o `null`.
+     * valores) y, desde la API 1.57.0, lo que solo se lee (su criatura, su plantilla y sus aptitudes), o `null`.
      */
-    Montura?: PersonajeCreateMonturaDto | null;
+    Montura?: MonturaDeLaFicha | null;
     /**
      * Solo en la ficha de la API (`penalizacionesPorMascota`, desde la API 1.55.0): lo que pierde a las tiradas de ataque y
      * de daño con armas por una mascota perdida que aún no ha reemplazado (el paladín cuya montura murió). Se enseña aparte:
@@ -710,6 +710,24 @@ export interface PersonajeExClase {
      * antes), no se sabe.
      */
     Especiales?: number[];
+}
+
+/** Una aptitud de la tabla de la montura a su nivel, de la ficha (`montura.aptitudes`, desde la API 1.57.0). */
+export interface AptitudDeLaMontura {
+    tipo: 'especial' | 'dote';
+    id: number;
+    nombre: string;
+}
+
+/**
+ * La montura de la ficha (`montura` de `GET /personajes/{id}`): la forma del alta y, solo de lectura (desde la API 1.57.0),
+ * `criatura` (el nombre de su monstruo), `plantilla` (o `null`) y `aptitudes` (las de su tabla a su nivel que tiene
+ * guardadas; vacía si está inactiva). Las fichas de antes no los traen: `criatura` `null` y sin aptitudes. No va al alta.
+ */
+export interface MonturaDeLaFicha extends PersonajeCreateMonturaDto {
+    criatura: string | null;
+    plantilla: string | null;
+    aptitudes: AptitudDeLaMontura[];
 }
 
 /** Una penalización del amo por una mascota perdida (`penalizacionesPorMascota` de la ficha): `valor`, −1. */

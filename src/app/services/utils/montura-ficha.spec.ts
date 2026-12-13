@@ -1,5 +1,6 @@
 import {
-    leerMonturaDeLaFicha, leerPenalizacionesPorMascota, mientrasDureLaEspera, textoDeLosValoresDeLaMontura, textoDePenalizacion,
+    criaturaDeLaMontura, leerMonturaDeLaFicha, leerPenalizacionesPorMascota, mientrasDureLaEspera, nombreConLaCriaturaDeLaMontura,
+    notaDeLaMonturaDeLaFicha, textoDeLasAptitudesDeLaMontura, textoDeLosValoresDeLaMontura, textoDePenalizacion,
 } from './montura-ficha';
 
 describe('montura-ficha', () => {
@@ -40,5 +41,44 @@ describe('montura-ficha', () => {
         // Inactiva, con su nota (la ficha y el PDF la dicen igual).
         expect(textoDeLosValoresDeLaMontura({ ...base, rc: 15, inactiva: true }))
             .toBe('PG 30 · DG adicionales +4 · Armadura natural 9 · Fue 22 · Des 13 · Int 7 · RC 15; inactivo hasta que vuelva a cumplir lo que pide su fila');
+    });
+
+    it('lee su criatura, su plantilla y sus aptitudes (API 1.57.0), y sin ellas como antes', () => {
+        const m = leerMonturaDeLaFicha({
+            nombre: 'Trueno', idMonstruo: 40, criatura: 'Caballo de guerra pesado', plantilla: 'Celestial',
+            aptitudes: [{ tipo: 'especial', id: 7, nombre: 'Evasión mejorada' }, { tipo: 'dote', id: 9, nombre: 'Esquiva' }, { tipo: 'especial', id: 3, nombre: '' }],
+        })!;
+        expect(m.criatura).toBe('Caballo de guerra pesado');
+        expect(m.plantilla).toBe('Celestial');
+        expect(m.aptitudes).toEqual([{ tipo: 'especial', id: 7, nombre: 'Evasión mejorada' }, { tipo: 'dote', id: 9, nombre: 'Esquiva' }]);
+        const antes = leerMonturaDeLaFicha({ nombre: 'Trueno', idMonstruo: 40 })!;
+        expect(antes.criatura).toBeNull();
+        expect(antes.plantilla).toBeNull();
+        expect(antes.aptitudes).toEqual([]);
+    });
+
+    it('dice la criatura con su plantilla en minúscula detrás, y el nombre delante', () => {
+        expect(criaturaDeLaMontura({ criatura: 'Caballo de guerra pesado', plantilla: 'Celestial' })).toBe('Caballo de guerra pesado celestial');
+        expect(criaturaDeLaMontura({ criatura: 'Poni de guerra', plantilla: null })).toBe('Poni de guerra');
+        expect(criaturaDeLaMontura({ criatura: null, plantilla: null })).toBe('');
+        expect(nombreConLaCriaturaDeLaMontura({ nombre: 'Trueno', criatura: 'Caballo de guerra pesado', plantilla: 'Celestial' }))
+            .toBe('Trueno, caballo de guerra pesado celestial');
+        // Con el nombre de su criatura, no se repite; sin criatura (fichas de antes), su nombre.
+        expect(nombreConLaCriaturaDeLaMontura({ nombre: 'Caballo de guerra pesado', criatura: 'Caballo de guerra pesado', plantilla: null }))
+            .toBe('Caballo de guerra pesado');
+        expect(nombreConLaCriaturaDeLaMontura({ nombre: 'Trueno', criatura: null, plantilla: null })).toBe('Trueno');
+    });
+
+    it('enseña las aptitudes de su tabla detrás de sus valores, y nada sin ellas', () => {
+        const base = {
+            nombre: 'Trueno', idMonstruo: 40, idPlantilla: 0, vida: 30, dgAdi: 2, armaduraNatural: 8, fuerza: 19, destreza: 13, inteligencia: 6,
+            rc: 'No', habilidades: [], especiales: [], dotes: [], mejoras: [], criatura: 'Caballo de guerra pesado', plantilla: null,
+        };
+        const aptitudes = [{ tipo: 'especial' as const, id: 1, nombre: 'Evasión mejorada' }, { tipo: 'especial' as const, id: 2, nombre: 'Vínculo de empatía' }];
+        expect(textoDeLasAptitudesDeLaMontura({ aptitudes })).toBe('Aptitudes: Evasión mejorada, Vínculo de empatía');
+        expect(textoDeLasAptitudesDeLaMontura({ aptitudes: [] })).toBe('');
+        expect(notaDeLaMonturaDeLaFicha({ ...base, aptitudes }))
+            .toBe('(PG 30 · DG adicionales +2 · Armadura natural 8 · Fue 19 · Des 13 · Int 6) · Aptitudes: Evasión mejorada, Vínculo de empatía');
+        expect(notaDeLaMonturaDeLaFicha({ ...base, aptitudes: [] })).toBe('(PG 30 · DG adicionales +2 · Armadura natural 8 · Fue 19 · Des 13 · Int 6)');
     });
 });

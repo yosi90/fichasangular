@@ -1,5 +1,5 @@
 import { origenesDeResistenciaTotal, valorDeResistenciaTotal } from 'src/app/services/utils/resistencias-energia';
-import { mientrasDureLaEspera, textoDeLosValoresDeLaMontura } from 'src/app/services/utils/montura-ficha';
+import { mientrasDureLaEspera, nombreConLaCriaturaDeLaMontura, notaDeLaMonturaDeLaFicha } from 'src/app/services/utils/montura-ficha';
 import { fuentesDeLaMascota, textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
 import { Component, DoCheck, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, Type } from '@angular/core';
 import { Subscription, firstValueFrom, take } from 'rxjs';
@@ -1540,8 +1540,9 @@ ${envejecimiento}` : edades;
             companeros: this.monstruosVisibles((pj as any).Companeros),
             tituloMontura: pj.Montura ? textosDeLaMascota('montura', fuentesDeLaMascota(pj, this.getCatalogoClasesEfectivo(), 'montura')).etiqueta : '',
             monturas: pj.Montura ? [{
-                texto: pj.Montura.nombre,
-                nota: `(${textoDeLosValoresDeLaMontura(pj.Montura)})`,
+                // «Trueno, caballo de guerra pesado celestial», con sus valores y las aptitudes de su tabla (API 1.57.0; E4).
+                texto: nombreConLaCriaturaDeLaMontura(pj.Montura),
+                nota: notaDeLaMonturaDeLaFicha(pj.Montura),
                 ...(pj.Montura.inactiva ? { ayuda: AYUDA_MASCOTA_INACTIVA } : {}),
             }] : [],
             penalizacionesMascota: (pj.Penalizaciones_mascota ?? []).map((p) => ({

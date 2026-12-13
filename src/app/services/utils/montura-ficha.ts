@@ -1,8 +1,9 @@
-import { PenalizacionPorMascota } from 'src/app/interfaces/personaje';
+import { AptitudDeLaMontura, MonturaDeLaFicha, PenalizacionPorMascota } from 'src/app/interfaces/personaje';
 import { PersonajeCreateMonturaDto } from 'src/app/interfaces/personajes-api';
 import { textoConSigno } from './equipo-texto';
 import { NOTA_MASCOTA_INACTIVA } from './mascota-cupos';
-import { toArray, toInt, toText } from './normalizacion';
+import { normalizarTexto, toArray, toInt, toText } from './normalizacion';
+import { textoVisible } from './texto-visible';
 
 /*
  * La montura y las penalizaciones por mascota en la ficha (`GET /personajes/{id}`, desde la API 1.55.0; contrato:
@@ -17,8 +18,18 @@ const DE_LA_MASCOTA: Record<PenalizacionPorMascota['mascota'], string> = {
     montura: 'su montura',
 };
 
-/** La montura de la ficha (`montura`), o `null` sin ella. */
-export function leerMonturaDeLaFicha(raw: any): PersonajeCreateMonturaDto | null {
+/** Las aptitudes de su tabla a su nivel (`montura.aptitudes`, desde la API 1.57.0), sin las que no traen nombre. */
+function leerAptitudesDeLaMontura(raw: any): AptitudDeLaMontura[] {
+    return toArray<any>(raw)
+        .map((a): AptitudDeLaMontura => ({ tipo: a?.tipo === 'dote' ? 'dote' : 'especial', id: toInt(a?.id), nombre: toText(a?.nombre).trim() }))
+        .filter((a) => a.nombre.length > 0);
+}
+
+/**
+ * La montura de la ficha (`montura`), o `null` sin ella: la forma del alta y lo que solo se lee (desde la API 1.57.0): su
+ * criatura, su plantilla y sus aptitudes. Sin esos campos (las fichas de antes), `criatura` y `plantilla` `null` y sin aptitudes.
+ */
+export function leerMonturaDeLaFicha(raw: any): MonturaDeLaFicha | null {
     if (!raw || typeof raw !== 'object' || toInt(raw?.idMonstruo) < 1)
         return null;
     const rc = raw?.rc === null || raw?.rc === undefined ? null : (/^\s*-?\d+\s*$/.test(`${raw.rc}`) ? toInt(raw.rc) : toText(raw.rc));
@@ -42,7 +53,51 @@ export function leerMonturaDeLaFicha(raw: any): PersonajeCreateMonturaDto | null
         })),
         mejoras: toArray<any>(raw?.mejoras).map((m) => ({ dg: toInt(m?.dg), idCaracteristica: toInt(m?.idCaracteristica) })),
         ...(raw?.inactiva === true ? { inactiva: true } : {}),
+        criatura: textoVisible(toText(raw?.criatura)) || null,
+        plantilla: textoVisible(toText(raw?.plantilla)) || null,
+        aptitudes: leerAptitudesDeLaMontura(raw?.aptitudes),
     };
+}
+
+/**
+ * Su criatura con su plantilla en minúscula detrás («Caballo de guerra pesado celestial»); sin plantilla, solo el monstruo;
+ * sin criatura (las fichas de antes), vacío.
+ */
+export function criaturaDeLaMontura(m: Pick<MonturaDeLaFicha, 'criatura' | 'plantilla'> | null | undefined): string {
+    const criatura = `${m?.criatura ?? ''}`.trim();
+    if (!criatura)
+        return '';
+    const plantilla = `${m?.plantilla ?? ''}`.trim().toLocaleLowerCase('es');
+    return plantilla ? `${criatura} ${plantilla}` : criatura;
+}
+
+/**
+ * Su nombre con su criatura detrás: «Trueno, caballo de guerra pesado celestial»; si se llama como su criatura, solo la
+ * criatura; sin criatura (las fichas de antes), su nombre.
+ */
+export function nombreConLaCriaturaDeLaMontura(m: Pick<MonturaDeLaFicha, 'nombre' | 'criatura' | 'plantilla'>): string {
+    const nombre = `${m?.nombre ?? ''}`.trim();
+    const criatura = criaturaDeLaMontura(m);
+    if (!criatura)
+        return nombre;
+    if (!nombre || normalizarTexto(nombre) === normalizarTexto(`${m.criatura ?? ''}`) || normalizarTexto(nombre) === normalizarTexto(criatura))
+        return criatura;
+    return `${nombre}, ${criatura.toLocaleLowerCase('es')}`;
+}
+
+/** «Aptitudes: Evasión mejorada, Compartir tiros de salvación», las de su tabla a su nivel; sin ninguna, vacío. */
+export function textoDeLasAptitudesDeLaMontura(m: Pick<MonturaDeLaFicha, 'aptitudes'> | null | undefined): string {
+    const nombres = (m?.aptitudes ?? []).map((a) => a.nombre);
+    return nombres.length > 0 ? `Aptitudes: ${nombres.join(', ')}` : '';
+}
+
+/**
+ * La montura para la ficha y el PDF, detrás de su nombre: «(PG 30 · … · RC 15) · Aptitudes: …», sin las aptitudes si no
+ * las trae.
+ */
+export function notaDeLaMonturaDeLaFicha(m: MonturaDeLaFicha): string {
+    const aptitudes = textoDeLasAptitudesDeLaMontura(m);
+    return `(${textoDeLosValoresDeLaMontura(m)})${aptitudes ? ` · ${aptitudes}` : ''}`;
 }
 
 /** Las penalizaciones por mascota de la ficha (`penalizacionesPorMascota`), sin las que no son de una mascota del contrato. */
