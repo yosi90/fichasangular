@@ -1,3 +1,4 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { LanzamientoRaza, ListaLanzamientoRaza } from 'src/app/interfaces/raza';
 import { toInt } from 'src/app/services/utils/normalizacion';
 
@@ -99,7 +100,7 @@ export function textoDominiosAElegir(lanzamiento: LanzamientoRaza | null | undef
     if (!elegir)
         return null;
     const nombres = elegir.Listas.map((l) => `${l.Nombre ?? ''}`.trim()).filter((n) => n.length > 0);
-    const lista = nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}` : nombres.join('');
+    const lista = unirLista(nombres, 'y');
     const cuantos = toInt(elegir.Cantidad) === 1 ? 'un dominio' : `${toInt(elegir.Cantidad)} dominios`;
     return elegir.De_la_deidad
         ? `Elige ${cuantos} entre ${lista} o los de su deidad.`
