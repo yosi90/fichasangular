@@ -83,6 +83,7 @@ describe('NuevaEspecialComponent', () => {
                     { Id: 11, Nombre: 'Soltura con un arma', Extras_disponibles: { Armas: [{ Id: 5, Nombre: 'Arco largo' }], Armaduras: [], Escuelas: [], Habilidades: [] } },
                 ]),
             } as any,
+            { getManuales: () => of([{ Id: 2, Nombre: 'Manual del jugador 1' }, { Id: 1, Nombre: 'Guía del dungeon master 1' }]) } as any,
         );
         component = crearComponente();
         spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: true } as any));
@@ -130,6 +131,37 @@ describe('NuevaEspecialComponent', () => {
         expect(payload.extras).toEqual([{ id_extra: 4, orden: 2, repetible: true, veces_maximas: 2 },
             { id_extra: 5, orden: 3, repetible: false, veces_maximas: null }]);
         expect(payload.habilidades).toEqual([{ id_habilidad: 8, id_extra: -1, rangos: 2 }]);
+    });
+
+    it('el manual que la describe (tanda 8m): con su página o sin ella, se quita con ✕ y la página sola no vale', async () => {
+        expect(component.manuales.map((item) => item.nombre)).toEqual(['Guía del dungeon master 1', 'Manual del jugador 1']);
+        expect((component as any).construirPayload().especial.manual).toBeNull();
+
+        component.elegirManual(2);
+        expect((component as any).construirPayload().especial.manual).toEqual({ id_manual: 2 });
+        component.form.controls.pagina_manual.setValue(55);
+        expect((component as any).construirPayload().especial.manual).toEqual({ id_manual: 2, pagina: 55 });
+        component.form.controls.pagina_manual.setValue(0);
+        expect(component.form.controls.pagina_manual.invalid).toBeTrue();
+
+        component.quitarManual();
+        expect([component.form.controls.id_manual.value, component.form.controls.pagina_manual.value]).toEqual([null, null]);
+        component.form.patchValue({ nombre: 'Montura especial', descripcion: 'Una montura.', pagina_manual: 55 });
+        component.pasoActual = 2;
+        await component.guardarEspecial();
+        expect(component.problemaManual).toBe('La página va con su manual.');
+        expect(component.pasoActual).toBe(0);
+        expect(especialSvc.crearEspecial).not.toHaveBeenCalled();
+    });
+
+    it('al modificar, rellena el manual y lo manda igual que llegó (tanda 8m)', () => {
+        (component as any).hidratarDesdeEspecial(normalizeEspecial(buildEspecial({ Manual: { Id: 2, Nombre: 'Manual del jugador 1', Pagina: 55 } })));
+        expect([component.form.controls.id_manual.value, component.form.controls.pagina_manual.value]).toEqual([2, 55]);
+        expect((component as any).construirPayload().especial.manual).toEqual({ id_manual: 2, pagina: 55 });
+        (component as any).hidratarDesdeEspecial(normalizeEspecial(buildEspecial({ Manual: { Id: 1, Nombre: 'Guía del dungeon master 1', Pagina: null } })));
+        expect((component as any).construirPayload().especial.manual).toEqual({ id_manual: 1 });
+        (component as any).hidratarDesdeEspecial(normalizeEspecial(buildEspecial({ Manual: null })));
+        expect((component as any).construirPayload().especial.manual).toBeNull();
     });
 
     it('el extra da una sola cosa o nada: elegir una apaga las demás', () => {

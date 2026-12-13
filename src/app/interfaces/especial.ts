@@ -158,6 +158,9 @@ export interface EspecialClaseMutationCore {
     /** Opcional (tanda 8e, desde el formulario en la 8f): la aptitud cuyos prerrequisitos cumple, sin sumarse; `null`,
      * ninguna; sin la clave, la edición conserva la que hay. */
     cumple_como?: number | null;
+    /** Opcional (tanda 8l; formulario desde la 8m): el manual y la página que la describen (la página, desde 1 y solo con
+     * manual); `null`, sin el dato; sin la clave, la edición conserva el que hay. */
+    manual?: { id_manual: number; pagina?: number; } | null;
     /** Opcional (tanda 8a): su RD «/-» se suma a la de los rasgos de clase. */
     rd_se_apila?: boolean;
     /** Con qué pierde lo que suma a la CA y a la velocidad (API 1.31.0). */

@@ -48,6 +48,22 @@
                             </mat-autocomplete>
                         </mat-form-field>
 
+                        <div class="manual-con-quitar">
+                            <app-catalogo-buscador etiqueta="Manual" placeholder="Sin manual" [opciones]="manuales" [valor]="form.controls.id_manual.value"
+                                [error]="problemaManual" (elegir)="elegirManual($event)">
+                            </app-catalogo-buscador>
+                            <button mat-icon-button type="button" class="row-action-btn" *ngIf="form.controls.id_manual.value !== null"
+                                aria-label="Sin manual" (click)="quitarManual()">
+                                <mat-icon>close</mat-icon>
+                            </button>
+                        </div>
+
+                        <mat-form-field appearance="fill">
+                            <mat-label>Página</mat-label>
+                            <input matInput type="number" min="1" step="1" formControlName="pagina_manual">
+                            <mat-error *ngIf="form.controls.pagina_manual.invalid">Desde la 1.</mat-error>
+                        </mat-form-field>
+
                         <div class="estado-row">
                             <mat-chip-listbox class="boolean-chips" aria-label="Estados de especial">
                                 <mat-chip-option [selected]="form.controls.oficial.value === true" (click)="toggleBoolean('oficial')">Oficial</mat-chip-option>

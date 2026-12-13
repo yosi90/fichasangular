@@ -172,6 +172,19 @@
                         <div class="extra-radio-card" [class.selected]="extraTipoSeleccionado === 'extra_sortilega'">
                             <mat-radio-button value="extra_sortilega">Una de sus aptitudes sortílegas</mat-radio-button>
                         </div>
+                        <div class="extra-radio-card" [class.selected]="extraTipoSeleccionado === 'extra_clase_lanzadora'">
+                            <mat-radio-button value="extra_clase_lanzadora">Una de sus clases lanzadoras</mat-radio-button>
+                            <div class="extra-conjuro" *ngIf="extraTipoSeleccionado === 'extra_clase_lanzadora'" (click)="$event.stopPropagation()">
+                                <mat-checkbox formControlName="espacio_conjuro_adicional">Un espacio de conjuro más en esa clase</mat-checkbox>
+                                <div class="extra-conjuro__campos">
+                                    <mat-form-field appearance="fill">
+                                        <mat-label>Conjuros conocidos de más</mat-label>
+                                        <input matInput type="number" min="0" [max]="conjurosConocidosAdicionalesTope" formControlName="conjuros_conocidos_adicionales">
+                                        <mat-error *ngIf="form.controls.conjuros_conocidos_adicionales.invalid">{{errores.textoDe('conjuros_conocidos_adicionales', 'Entre 0 y ' + conjurosConocidosAdicionalesTope + '.')}}</mat-error>
+                                    </mat-form-field>
+                                </div>
+                            </div>
+                        </div>
                         <div class="extra-radio-card" [class.selected]="extraTipoSeleccionado === 'extra_conjuro'">
                             <mat-radio-button value="extra_conjuro">Uno de sus conjuros</mat-radio-button>
                             <div class="extra-conjuro" *ngIf="extraTipoSeleccionado === 'extra_conjuro'" (click)="$event.stopPropagation()">

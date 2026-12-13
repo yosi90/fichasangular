@@ -17,6 +17,7 @@ import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { ExtraService } from 'src/app/services/extra.service';
 import { HabilidadService } from 'src/app/services/habilidad.service';
+import { ManualService } from 'src/app/services/manual.service';
 import { SubtipoService } from 'src/app/services/subtipo.service';
 import { UserService } from 'src/app/services/user.service';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
@@ -31,7 +32,7 @@ import { avisarErrorAlGuardar, avisarGuardado, avisarSinPermisos } from '../inse
 import { ESPECIAL } from 'src/app/services/utils/nombres-de-catalogo';
 import { EdicionDeCatalogo } from '../insercion-marco/edicion-de-catalogo';
 import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-de-catalogo';
-import { alternarControl, quitarFila } from '../insercion-marco/filas-repetibles';
+import { alternarControl, elegirEnControl, quitarFila, vaciarControl } from '../insercion-marco/filas-repetibles';
 import { FilaArmaNatural, cuerpoDeArmasNaturales, filasDeArmasNaturales, problemaDeArmasNaturales } from 'src/app/services/utils/armas-naturales';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -237,6 +238,11 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     /** Todos los especiales, para «Cumple los prerrequisitos de» (`Cumple_como`; tanda 8f). */
     private especialesCatalogo: OpcionCatalogo[] = [];
 
+    /** Los manuales, para el que describe la aptitud (`especial.manual`; tanda 8m). */
+    manuales: OpcionCatalogo[] = [];
+    /** Lo que falla del manual antes de mandarlo (la API lo comprueba igual); `null` si vale. */
+    problemaManual: string | null = null;
+
     /** Los especiales cuyos prerrequisitos puede cumplir este: todos menos él mismo. */
     get opcionesCumpleComo(): OpcionCatalogo[] {
         const propio = this.esModoEdicion ? this.edicion.id : 0;
@@ -317,6 +323,9 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         pierde_armadura: [0],
         pierde_escudo: [false],
         pierde_carga: [0],
+        // El manual y la página que la describen (tanda 8l; formulario desde la 8m): sin manual, sin página.
+        id_manual: [null as number | null],
+        pagina_manual: [null as number | null, [Validators.min(1)]],
     });
 
     constructor(
@@ -329,6 +338,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         private razaCatalogosSvc: RazaCatalogosService,
         private equipoSvc: EquipoService,
         private doteSvc: DoteService,
+        private manualSvc: ManualService,
     ) { }
 
     ngOnInit(): void {
@@ -383,6 +393,11 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.form.markAllAsTouched();
         if (this.form.invalid)
             return;
+        this.problemaManual = this.problemaDelManual();
+        if (this.problemaManual) {
+            this.pasoActual = 0;
+            return;
+        }
         this.problemaArmasNaturales = problemaDeArmasNaturales(this.armasNaturales, false);
         if (this.problemaArmasNaturales) {
             this.pasoActual = this.pasos.indexOf('Bonos');
@@ -416,6 +431,33 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
 
     cancelar(): void {
         this.cerrar.emit();
+    }
+
+    /** Elige el manual que la describe; con ✕, ninguno (y sin página). */
+    elegirManual(id: number): void {
+        elegirEnControl(this.form.controls.id_manual, id);
+        this.problemaManual = null;
+    }
+
+    quitarManual(): void {
+        vaciarControl(this.form.controls.id_manual);
+        vaciarControl(this.form.controls.pagina_manual);
+        this.problemaManual = null;
+    }
+
+    /** Una página sin manual no vale (la API responde 400, `CK_especiales_pagina`). */
+    private problemaDelManual(): string | null {
+        const raw = this.form.getRawValue();
+        return this.entero(raw.id_manual) < 1 && this.texto(raw.pagina_manual).length > 0 ? 'La página va con su manual.' : null;
+    }
+
+    /** `especial.manual`: el manual con su página (si la tiene) o `null`, sin el dato. Siempre, para poder quitarlo. */
+    private manualPayload(raw: ReturnType<NuevaEspecialComponent['form']['getRawValue']>): EspecialClaseMutationRequest['especial']['manual'] {
+        const idManual = this.entero(raw.id_manual);
+        if (idManual < 1)
+            return null;
+        const pagina = this.entero(raw.pagina_manual);
+        return pagina > 0 ? { id_manual: idManual, pagina } : { id_manual: idManual };
     }
 
     toggleBoolean(controlName: keyof typeof this.form.controls): void {
@@ -595,6 +637,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 },
                 rd_se_apila: raw.da_rd === true && raw.rd_se_apila === true,
                 cumple_como: this.entero(raw.cumple_como) > 0 ? this.entero(raw.cumple_como) : null,
+                manual: this.manualPayload(raw),
                 se_pierde: {
                     id_armadura: this.entero(raw.pierde_armadura),
                     escudo: raw.pierde_escudo === true,
@@ -688,6 +731,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 .filter((item) => this.entero(item?.Id) > 0 && this.texto(item?.Nombre).length > 0)
                 .sort(porNombre);
         });
+        this.manualSvc.getManuales().pipe(takeUntil(this.destroy$)).subscribe((items) => this.manuales = opcionesDeCatalogo(items ?? []));
         this.razaCatalogosSvc.getActitudes().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.actitudes = (items ?? [])
                 .map((item) => ({ id: this.entero(item?.Id), nombre: this.texto(item?.Nombre) }))
@@ -740,7 +784,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             pierde_armadura: this.entero(especial.Se_pierde?.Armadura?.Id),
             pierde_escudo: especial.Se_pierde?.Escudo === true,
             pierde_carga: this.entero(especial.Se_pierde?.Carga?.Id),
+            id_manual: this.entero(especial.Manual?.Id) > 0 ? this.entero(especial.Manual?.Id) : null,
+            pagina_manual: this.entero(especial.Manual?.Id) > 0 && this.entero(especial.Manual?.Pagina) > 0 ? this.entero(especial.Manual?.Pagina) : null,
         });
+        this.problemaManual = null;
         this.extraRows = this.hidratarExtras(especial);
         this.habilidadRows = this.hidratarHabilidades(especial);
         this.armasNaturales = filasDeArmasNaturales(especial.Armas_naturales);
@@ -833,7 +880,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             pierde_armadura: 0,
             pierde_escudo: false,
             pierde_carga: 0,
+            id_manual: null,
+            pagina_manual: null,
         });
+        this.problemaManual = null;
         this.resetFilas();
         this.edicion.olvidar();
     }

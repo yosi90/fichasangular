@@ -359,6 +359,65 @@ describe('NuevaDoteComponent', () => {
         expect(component.extraTipoSeleccionado).toBe('');
     });
 
+    it('una de sus clases lanzadoras (tanda 8m): sin lista, con el espacio y los conocidos de más, y siempre en el cuerpo', () => {
+        let dote = (component as any).buildPayload().dote;
+        expect([dote.extra_clase_lanzadora, dote.espacio_conjuro_adicional, dote.conjuros_conocidos_adicionales]).toEqual([false, false, 0]);
+
+        component.onExtraTipoSeleccionado('extra_clase_lanzadora');
+        expect(component.extraTipoSeleccionado).toBe('extra_clase_lanzadora');
+        expect(component.requiereSelectorExtras).toBeFalse();
+        expect(component.extraSinLista).toBeTrue();
+        component.form.controls.espacio_conjuro_adicional.setValue(true);
+        component.form.controls.conjuros_conocidos_adicionales.setValue(2);
+        dote = (component as any).buildPayload().dote;
+        expect([dote.extra_clase_lanzadora, dote.espacio_conjuro_adicional, dote.conjuros_conocidos_adicionales]).toEqual([true, true, 2]);
+        expect((component as any).buildPayload().extras_disponibles).toEqual(jasmine.objectContaining({ armas: [], conjuros: [] }));
+
+        component.form.controls.extra_arma.setValue(true);
+        component.form.updateValueAndValidity();
+        expect(component.form.hasError('extra_tipo_exclusivo')).toBeTrue();
+        component.form.controls.extra_arma.setValue(false);
+        component.form.controls.conjuros_conocidos_adicionales.setValue(-1);
+        expect(component.form.controls.conjuros_conocidos_adicionales.invalid).toBeTrue();
+
+        // Otra familia la apaga y vacía lo que da en la clase (la API rechaza el espacio y los conocidos sin ella).
+        component.onExtraTipoSeleccionado('extra_dominio');
+        dote = (component as any).buildPayload().dote;
+        expect([dote.extra_clase_lanzadora, dote.espacio_conjuro_adicional, dote.conjuros_conocidos_adicionales]).toEqual([false, false, 0]);
+        expect(component.form.controls.espacio_conjuro_adicional.value).toBeFalse();
+    });
+
+    it('al modificar, rellena la clase lanzadora con la dote de la API (tanda 8m)', () => {
+        (component as any).hidratarDesdeDote({
+            Id: 3500, Nombre: 'Conocimiento de conjuros', Tipos: [], Manual: { Id: 1, Pagina: 1 },
+            Extras_soportados: { Extra_clase_lanzadora: 1 },
+            Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [] },
+            Espacio_conjuro_adicional: false, Conjuros_conocidos_adicionales: 2, Prerrequisitos: {},
+        });
+        expect(component.extraTipoSeleccionado).toBe('extra_clase_lanzadora');
+        expect([component.form.controls.espacio_conjuro_adicional.value, component.form.controls.conjuros_conocidos_adicionales.value])
+            .toEqual([false, 2]);
+        const dote = (component as any).buildPayload().dote;
+        expect([dote.extra_clase_lanzadora, dote.espacio_conjuro_adicional, dote.conjuros_conocidos_adicionales]).toEqual([true, false, 2]);
+    });
+
+    it('cada familia de extra, de su fila de la tabla: lista, nombre y elementos (revisión de duplicados de la 8h)', async () => {
+        const familias = (component as any).familiasDelFormulario;
+        expect((component as any).getExtrasPayloadKeyFromExtraTipo('extra_energia')).toBe('energias');
+        expect((component as any).getExtrasPayloadKeyFromExtraTipo('extra_clase_lanzadora')).toBe('');
+        expect((component as any).getExtrasPayloadKeyFromExtraTipo('')).toBe('');
+        expect((component as any).getEtiquetaTipoExtra('extra_energia')).toBe('energías');
+        expect((component as any).getItemsSelectorExtrasPorTipo('')).toEqual([]);
+        expect((component as any).getItemsSelectorExtrasPorTipo('extra_sortilega')).toEqual([]);
+        await (component as any).asegurarCatalogoExtraTipo('extra_arma');
+        expect((component as any).getItemsSelectorExtrasPorTipo('extra_arma').map((item: any) => item.id)).toEqual([201]);
+        // Las de la criatura (sin lista) y las elecciones sin lista obligada no llevan lista.
+        expect(Object.keys(familias).filter((clave) => familias[clave].lista === null))
+            .toEqual(['extra_arma_natural', 'extra_ataque_especial', 'extra_sortilega', 'extra_clase_lanzadora', 'extra_dominio']);
+        expect((component as any).esExtraFamilyKey('toString')).toBeFalse();
+        expect((component as any).esExtraFamilyKey('extra_clase_lanzadora')).toBeTrue();
+    });
+
     it('lo que se elige al tomarla (tanda 8h): conjuro con sus restricciones y su pareja sortílega, dominio, material y energía', async () => {
         component.onExtraTipoSeleccionado('extra_conjuro');
         component.form.controls.extra_conjuro_tipo.setValue('arcano');

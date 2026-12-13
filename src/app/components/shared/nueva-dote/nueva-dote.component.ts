@@ -101,8 +101,9 @@ import { PrerrequisitosConservadosComponent } from '../prerrequisito-editor/prer
 type RepeticionKey = 'repetible' | 'repetible_distinto_extra' | 'repetible_comb';
 type ExtraFamilyKey = 'extra_arma' | 'extra_armadura' | 'extra_escuela' | 'extra_habilidad' | ExtraDeCriaturaKey | EleccionKey;
 /** Los extras de las dotes de monstruo: se eligen al adquirirla entre lo que tiene la criatura, sin lista (catalogos.md). */
-type ExtraDeCriaturaKey = 'extra_arma_natural' | 'extra_ataque_especial' | 'extra_sortilega';
-const EXTRAS_DE_CRIATURA: readonly ExtraDeCriaturaKey[] = ['extra_arma_natural', 'extra_ataque_especial', 'extra_sortilega'];
+type ExtraDeCriaturaKey = 'extra_arma_natural' | 'extra_ataque_especial' | 'extra_sortilega' | 'extra_clase_lanzadora';
+/** Y, desde la tanda 8m, una de sus clases lanzadoras (`extra_clase_lanzadora`: Capacidad de conjuros mejorada). */
+const EXTRAS_DE_CRIATURA: readonly ExtraDeCriaturaKey[] = ['extra_arma_natural', 'extra_ataque_especial', 'extra_sortilega', 'extra_clase_lanzadora'];
 /**
  * Lo que se elige al tomar la dote (tanda 8g; en el formulario desde la 8h): uno de sus conjuros (con sus restricciones y,
  * si se marca, también una de sus aptitudes sortílegas) o de sus dominios, sin lista obligada; un material o una energía
@@ -113,6 +114,20 @@ const ELECCIONES: readonly EleccionKey[] = ['extra_conjuro', 'extra_dominio', 'e
 /** Las familias sin lista que elegir antes de guardar (la del conjuro admite una, opcional). */
 const SIN_LISTA_OBLIGADA: readonly ExtraFamilyKey[] = [...EXTRAS_DE_CRIATURA, 'extra_conjuro', 'extra_dominio'];
 type ListaDeExtras = keyof ExtrasDisponiblesDeDote;
+/** Los conjuros conocidos de más que da una dote de clase lanzadora: el tope de su columna (`tinyint`) en la API. */
+const CONJUROS_CONOCIDOS_ADICIONALES_TOPE = 255;
+
+/**
+ * Una familia de extra en este formulario: su lista de `extras_disponibles` (`null`: sin lista), cómo se nombra en el
+ * selector, sus elementos y el catálogo que carga antes de abrirlo (revisión de duplicados de la 8h, propuesta 3; la tabla
+ * común de las familias es `FAMILIAS_DE_EXTRA`).
+ */
+interface FamiliaDelFormulario {
+    lista: ListaDeExtras | null;
+    etiqueta: string;
+    items: () => ExtraSelectorItem[];
+    asegurar?: () => Promise<void>;
+}
 
 interface CrearDoteEmitPayload {
     idDote: number;
@@ -146,6 +161,8 @@ const CAMPOS_DOTE: CamposDeFormulario = {
     extra_conjuro_coste_material_maximo: { etiqueta: 'Coste material máximo del conjuro', paso: 0 },
     extra_conjuro_sin_coste_px: { etiqueta: 'Conjuro sin coste de PX', paso: 0 },
     extra_conjuro_conocido: { etiqueta: 'Conjuro que conoce', paso: 0 },
+    espacio_conjuro_adicional: { etiqueta: 'Un espacio de conjuro más', paso: 0 },
+    conjuros_conocidos_adicionales: { etiqueta: 'Conjuros conocidos de más', paso: 0 },
     prerrequisitos: { etiqueta: 'Prerrequisitos', paso: 0 },
 };
 
@@ -191,7 +208,25 @@ type ArmaduraSelectorItem = ExtraSelectorItem & { esEscudo: boolean; };
 export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {
     private static readonly bodyModalClass = 'nueva-dote-modal-open';
     private static readonly preferredManualName = 'Compendio de dotes';
-    private readonly extraFamilyKeys: ExtraFamilyKey[] = ['extra_arma', 'extra_armadura', 'extra_escuela', 'extra_habilidad', ...EXTRAS_DE_CRIATURA, ...ELECCIONES];
+    /** Las familias de extra del formulario, una fila por familia (las de la criatura, sin lista ni selector). */
+    private readonly familiasDelFormulario: Record<ExtraFamilyKey, FamiliaDelFormulario> = {
+        extra_arma: { lista: 'armas', etiqueta: 'armas', items: () => this.armasCatalogo, asegurar: () => this.asegurarCatalogo('armas') },
+        extra_armadura: {
+            lista: 'armaduras', etiqueta: 'armaduras', asegurar: () => this.asegurarCatalogo('armaduras'),
+            items: () => this.armadurasCatalogo.filter((item) => this.armaduraCoincideConSubtiposActivos(item)),
+        },
+        extra_escuela: { lista: 'escuelas', etiqueta: 'escuelas', items: () => this.escuelasCatalogo, asegurar: () => this.asegurarCatalogo('escuelas') },
+        extra_habilidad: { lista: 'habilidades', etiqueta: 'habilidades', items: () => this.habilidadesCatalogoPrerrequisito },
+        extra_arma_natural: { lista: null, etiqueta: 'armas naturales', items: () => [] },
+        extra_ataque_especial: { lista: null, etiqueta: 'ataques especiales', items: () => [] },
+        extra_sortilega: { lista: null, etiqueta: 'aptitudes sortílegas', items: () => [] },
+        extra_clase_lanzadora: { lista: null, etiqueta: 'clases lanzadoras', items: () => [] },
+        extra_conjuro: { lista: 'conjuros', etiqueta: 'conjuros', items: () => this.conjurosCatalogo, asegurar: () => this.asegurarCatalogo('conjuros') },
+        extra_dominio: { lista: null, etiqueta: 'dominios', items: () => [] },
+        extra_material: { lista: 'materiales', etiqueta: 'materiales', items: () => this.materialesCatalogo, asegurar: () => this.asegurarMateriales() },
+        extra_energia: { lista: 'energias', etiqueta: 'energías', items: () => this.energiasCatalogo, asegurar: () => this.asegurarEnergias() },
+    };
+    readonly conjurosConocidosAdicionalesTope = CONJUROS_CONOCIDOS_ADICIONALES_TOPE;
     private readonly equipoSvc = inject(EquipoService);
     /** Los materiales y las energías (los tipos de daño de `GET /equipo/catalogos`), para sus listas (tanda 8h). */
     materialesCatalogo: ExtraSelectorItem[] = [];
@@ -376,6 +411,10 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         extra_arma_natural: [false],
         extra_ataque_especial: [false],
         extra_sortilega: [false],
+        // Tanda 8m: una de sus clases lanzadoras y lo que da en ella (reglas épicas, tanda 4).
+        extra_clase_lanzadora: [false],
+        espacio_conjuro_adicional: [false],
+        conjuros_conocidos_adicionales: [0 as number | null, [Validators.min(0), Validators.max(CONJUROS_CONOCIDOS_ADICIONALES_TOPE)]],
         // Tanda 8h: lo que se elige al tomarla (tanda 8g), la resistencia de la energía y las restricciones del conjuro.
         extra_conjuro: [false],
         extra_dominio: [false],
@@ -790,6 +829,10 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
 
     /** Lo que solo vale con una familia (la resistencia de la energía, las restricciones del conjuro) se vacía sin ella. */
     private limpiarLoDeLasElecciones(extraTipo: ExtraFamilyKey | ''): void {
+        if (extraTipo !== 'extra_clase_lanzadora') {
+            this.form.controls.espacio_conjuro_adicional.setValue(false);
+            this.form.controls.conjuros_conocidos_adicionales.setValue(0);
+        }
         if (extraTipo !== 'extra_energia')
             this.form.controls.resistencia_energia.setValue(null);
         if (extraTipo !== 'extra_conjuro') {
@@ -1385,6 +1428,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
                 ...(raw.extra_arma_natural ? { extra_arma_natural: true } : {}),
                 ...(raw.extra_ataque_especial ? { extra_ataque_especial: true } : {}),
                 ...(raw.extra_sortilega ? { extra_sortilega: true } : {}),
+                // Tanda 8m: siempre, como las elecciones (sin la clave, la edición conserva lo que había).
+                ...this.claseLanzadoraPayload(raw),
                 // Tanda 8h: siempre, para que cambiar de familia apague la anterior (sin la clave, la API la conserva).
                 ...this.eleccionesPayload(raw),
             },
@@ -1393,6 +1438,19 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             extras_disponibles: extrasDisponibles,
             prerrequisitos: this.construirPrerrequisitosPayload(),
             ...(gradosEspecial ? { grados_especial: gradosEspecial } : {}),
+        };
+    }
+
+    /**
+     * Una de sus clases lanzadoras (`extra_clase_lanzadora`) y lo que da en ella: un espacio de conjuro más y los conjuros
+     * conocidos de más. Sin la familia, los dos a cero: la API los rechaza sin ella.
+     */
+    private claseLanzadoraPayload(raw: ReturnType<NuevaDoteComponent['form']['getRawValue']>): Record<string, boolean | number> {
+        const clase = raw.extra_clase_lanzadora === true;
+        return {
+            extra_clase_lanzadora: clase,
+            espacio_conjuro_adicional: clase && raw.espacio_conjuro_adicional === true,
+            conjuros_conocidos_adicionales: clase ? toInt(raw.conjuros_conocidos_adicionales, 0) : 0,
         };
     }
 
@@ -1476,6 +1534,9 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             extra_arma_natural: toInt(extras?.Extra_arma_natural) > 0,
             extra_ataque_especial: toInt(extras?.Extra_ataque_especial) > 0,
             extra_sortilega: toInt(extras?.Extra_sortilega) > 0,
+            extra_clase_lanzadora: toInt(extras?.Extra_clase_lanzadora) > 0,
+            espacio_conjuro_adicional: dote?.Espacio_conjuro_adicional === true,
+            conjuros_conocidos_adicionales: toInt(dote?.Conjuros_conocidos_adicionales, 0),
             extra_conjuro: toInt(extras?.Extra_conjuro) > 0,
             extra_dominio: toInt(extras?.Extra_dominio) > 0,
             extra_material: toInt(extras?.Extra_material) > 0,
@@ -1561,6 +1622,9 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             extra_arma_natural: false,
             extra_ataque_especial: false,
             extra_sortilega: false,
+            extra_clase_lanzadora: false,
+            espacio_conjuro_adicional: false,
+            conjuros_conocidos_adicionales: 0,
             extra_conjuro: false,
             extra_dominio: false,
             extra_material: false,
@@ -1739,18 +1803,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     }
 
     private async asegurarCatalogoExtraTipo(tipo: ExtraFamilyKey): Promise<void> {
-        if (tipo === 'extra_arma')
-            return this.asegurarCatalogo('armas');
-        if (tipo === 'extra_armadura')
-            return this.asegurarCatalogo('armaduras');
-        if (tipo === 'extra_escuela')
-            return this.asegurarCatalogo('escuelas');
-        if (tipo === 'extra_conjuro')
-            return this.asegurarCatalogo('conjuros');
-        if (tipo === 'extra_material')
-            return this.asegurarMateriales();
-        if (tipo === 'extra_energia')
-            return this.asegurarEnergias();
+        return this.familiasDelFormulario[tipo].asegurar?.();
     }
 
     /** Los materiales especiales (`GET /materiales`), una vez. */
@@ -2054,55 +2107,15 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     }
 
     private getEtiquetaTipoExtra(tipo: ExtraFamilyKey): string {
-        if (tipo === 'extra_arma')
-            return 'armas';
-        if (tipo === 'extra_armadura')
-            return 'armaduras';
-        if (tipo === 'extra_escuela')
-            return 'escuelas';
-        if (tipo === 'extra_conjuro')
-            return 'conjuros';
-        if (tipo === 'extra_material')
-            return 'materiales';
-        if (tipo === 'extra_energia')
-            return 'energías';
-        return 'habilidades';
+        return this.familiasDelFormulario[tipo].etiqueta;
     }
 
     private getItemsSelectorExtrasPorTipo(tipo: ExtraFamilyKey | ''): ExtraSelectorItem[] {
-        if (tipo === 'extra_arma')
-            return this.armasCatalogo;
-        if (tipo === 'extra_armadura')
-            return this.armadurasCatalogo.filter((item) => this.armaduraCoincideConSubtiposActivos(item));
-        if (tipo === 'extra_escuela')
-            return this.escuelasCatalogo;
-        if (tipo === 'extra_habilidad')
-            return this.habilidadesCatalogoPrerrequisito;
-        if (tipo === 'extra_conjuro')
-            return this.conjurosCatalogo;
-        if (tipo === 'extra_material')
-            return this.materialesCatalogo;
-        if (tipo === 'extra_energia')
-            return this.energiasCatalogo;
-        return [];
+        return tipo ? this.familiasDelFormulario[tipo].items() : [];
     }
 
     private getExtrasPayloadKeyFromExtraTipo(tipo: ExtraFamilyKey | ''): ListaDeExtras | '' {
-        if (tipo === 'extra_arma')
-            return 'armas';
-        if (tipo === 'extra_armadura')
-            return 'armaduras';
-        if (tipo === 'extra_escuela')
-            return 'escuelas';
-        if (tipo === 'extra_habilidad')
-            return 'habilidades';
-        if (tipo === 'extra_conjuro')
-            return 'conjuros';
-        if (tipo === 'extra_material')
-            return 'materiales';
-        if (tipo === 'extra_energia')
-            return 'energias';
-        return '';
+        return (tipo && this.familiasDelFormulario[tipo].lista) || '';
     }
 
     private getIdsSeleccionadosPorTipo(tipo: ExtraFamilyKey | ''): number[] {
@@ -2168,7 +2181,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     }
 
     private esExtraFamilyKey(value: any): value is ExtraFamilyKey {
-        return this.extraFamilyKeys.includes(value as ExtraFamilyKey);
+        return typeof value === 'string' && Object.prototype.hasOwnProperty.call(this.familiasDelFormulario, value);
     }
 
     private esRepeticionKey(value: any): value is RepeticionKey {
