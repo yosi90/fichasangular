@@ -422,7 +422,7 @@ function lanzamientoRaza(raw: any): LanzamientoRaza | null {
     if (!clase)
         return null;
     return {
-        Clase: clase,
+        Clase: { ...clase, Con_dominios: raw?.Clase?.Con_dominios === true },
         Nivel: toNumber(raw?.Nivel),
         Listas: normalizarListasLanzamiento(raw?.Listas),
     };

@@ -85,23 +85,31 @@ export function lanzamientoRacialPersonaje(pj: Personaje | null | undefined): La
         conjuros: (lanzamiento.conjurosDiarios ?? [])
             .filter((fila) => fila?.puedeLanzar !== false)
             .map((fila) => ({ nivel: Number(fila.nivel) === 0 ? '0' : `${fila.nivel}.º`, total: Number(fila.total) || 0 })),
-        listas: textoListasRaciales(lanzamiento.listas ?? [], clase),
+        listas: textoListasRaciales(lanzamiento.listas ?? [], clase, lanzamiento.clase.conDominios),
     };
 }
 
 /**
  * «También lanza como hechicero los conjuros de clérigo y de los dominios de Aire, Bien y Ley.»: las listas que la raza lanza
  * además con la clase de su lanzamiento racial (`clase`, en minúscula), con el tipo de esa clase (arcanos en el dragón y el
- * couatl, hechiceros; divinos en la androesfinge, que lanza como clérigo; tanda 8l); sin listas, `null`. Lo usan la ficha y el detalle
- * de la raza.
+ * couatl, hechiceros; divinos en la androesfinge, que lanza como clérigo; tanda 8l); sin listas, `null`. Si la clase tiene
+ * dominios (`conDominios`: la androesfinge), sus listas de dominio son las de sus conjuros de dominio: «Sus conjuros de
+ * dominio salen de los dominios de Bien, Curación y Protección.» (MM, pág. 113; tanda 8m). Lo usan la ficha y el detalle de
+ * la raza.
  */
-export function textoListasRaciales(listas: Pick<ListaLanzamientoRaza, 'Tipo' | 'Nombre'>[], clase: string): string | null {
+export function textoListasRaciales(listas: Pick<ListaLanzamientoRaza, 'Tipo' | 'Nombre'>[], clase: string, conDominios = false): string | null {
     const conNombre = listas.filter((lista) => lista.Nombre.length > 0);
     const clases = conNombre.filter((lista) => lista.Tipo === 'clase').map((lista) => lista.Nombre.toLocaleLowerCase('es'));
     const dominios = conNombre.filter((lista) => lista.Tipo === 'dominio').map((lista) => lista.Nombre);
+    const deLosDominios = dominios.length === 1 ? `del dominio de ${dominios[0]}`
+        : dominios.length > 1 ? `de los dominios de ${unirLista(dominios, 'y')}` : '';
     const partes = [
         clases.length > 0 ? `de ${unirLista(clases, 'y')}` : '',
-        dominios.length === 1 ? `del dominio de ${dominios[0]}` : dominios.length > 1 ? `de los dominios de ${unirLista(dominios, 'y')}` : '',
+        conDominios ? '' : deLosDominios,
     ].filter((parte) => parte.length > 0);
-    return partes.length > 0 ? `También lanza como ${clase} los conjuros ${partes.join(' y ')}.` : null;
+    const frases = [
+        partes.length > 0 ? `También lanza como ${clase} los conjuros ${partes.join(' y ')}.` : '',
+        conDominios && deLosDominios.length > 0 ? `Sus conjuros de dominio salen ${deLosDominios}.` : '',
+    ].filter((frase) => frase.length > 0);
+    return frases.length > 0 ? frases.join(' ') : null;
 }

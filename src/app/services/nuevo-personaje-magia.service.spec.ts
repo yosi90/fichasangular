@@ -1187,7 +1187,7 @@ describe('Lanzamiento racial (Draconomicón, pág. 24): la raza lanza como una c
     }
 
     it('en la primera sesión elige los conjuros del nivel de su raza, aunque su primer nivel sea de otra clase', () => {
-        const service = preparar({ Clase: { Id: 7, Nombre: 'Hechicero' }, Nivel: 2, Listas: [] });
+        const service = preparar({ Clase: { Id: 7, Nombre: 'Hechicero', Con_dominios: false }, Nivel: 2, Listas: [] });
         expect(service.aplicarSiguienteNivelClase(guerrero).aplicado).toBeTrue();
 
         const entradas = service.getConjurosSesionActual().entradas;
@@ -1199,7 +1199,7 @@ describe('Lanzamiento racial (Draconomicón, pág. 24): la raza lanza como una c
     });
 
     it('sus niveles reales de la clase se suman encima del nivel racial, y el racial no se repite', () => {
-        const service = preparar({ Clase: { Id: 7, Nombre: 'Hechicero' }, Nivel: 2, Listas: [] });
+        const service = preparar({ Clase: { Id: 7, Nombre: 'Hechicero', Con_dominios: false }, Nivel: 2, Listas: [] });
         service.aplicarSiguienteNivelClase(hechicero);
 
         const entradas = service.getConjurosSesionActual().entradas;
@@ -1213,7 +1213,7 @@ describe('Lanzamiento racial (Draconomicón, pág. 24): la raza lanza como una c
 
     it('las listas extra de su raza (una clase y un dominio) entran como arcanas', () => {
         const service = preparar({
-            Clase: { Id: 7, Nombre: 'Hechicero' }, Nivel: 2,
+            Clase: { Id: 7, Nombre: 'Hechicero', Con_dominios: false }, Nivel: 2,
             Listas: [{ Tipo: 'clase', Id: 2, Nombre: 'Clérigo' }, { Tipo: 'dominio', Id: 5, Nombre: 'Aire' }],
         });
         service.aplicarSiguienteNivelClase(guerrero);
@@ -1222,7 +1222,7 @@ describe('Lanzamiento racial (Draconomicón, pág. 24): la raza lanza como una c
     });
 
     it('sin clases, el lanzamiento racial abre su propia sesión, que vuelve al paso en el que estaba', () => {
-        const service = preparar({ Clase: { Id: 7, Nombre: 'Hechicero' }, Nivel: 2, Listas: [] });
+        const service = preparar({ Clase: { Id: 7, Nombre: 'Hechicero', Con_dominios: false }, Nivel: 2, Listas: [] });
         expect(service.hayLanzamientoRacialPendiente()).toBeTrue();
 
         expect(service.iniciarSesionLanzamientoRacial('clases')).toEqual([]);
@@ -1251,7 +1251,7 @@ describe('Lanzamiento racial (Draconomicón, pág. 24): la raza lanza como una c
     });
 
     it('sin lanzamiento racial (o con nivel 0 a su edad) no hay sesión de conjuros para un guerrero', () => {
-        [null, { Clase: { Id: 7, Nombre: 'Hechicero' }, Nivel: 0, Listas: [] }].forEach((lanzamiento) => {
+        [null, { Clase: { Id: 7, Nombre: 'Hechicero', Con_dominios: false }, Nivel: 0, Listas: [] }].forEach((lanzamiento) => {
             const service = preparar(lanzamiento);
             service.aplicarSiguienteNivelClase(guerrero);
             expect(service.getConjurosSesionActual().activa).toBeFalse();

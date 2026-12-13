@@ -113,7 +113,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 45 con `Resistencias_energia` (`[{ Tipo: { Id, Nombre }, Valor }]`: las que da la raza como dato) y las dotes de la 29
     // dentro (tanda 8h de las reglas épicas; API 1.53.0).
     // 46 con las dotes de la 30 dentro (correcciones del máster a la tanda 8i; API 1.54.0).
-    { key: "razas", label: "Razas", schemaVersion: 46 },
+    // 47 con `Con_dominios` en la `Clase` de su `Lanzamiento` (la clase del lanzamiento racial tiene dominios: la androesfinge;
+    // tanda 8m de las reglas épicas, E4 de la revisión del máster de la 8l; API 1.58.0).
+    { key: "razas", label: "Razas", schemaVersion: 47 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 2 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
@@ -142,7 +144,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // del conjuro que se elige; Conjuro de familiar, Emanación permanente) y la pareja de conjuro y sortílega (tanda 8h; API 1.53.0).
     // 30 con `Conocido` en su `Conjuro_elegido` (uno que conoce o, sin ella, uno que puede lanzar; correcciones del máster
     // a la tanda 8i, E6; API 1.54.0).
-    { key: "dotes", label: "Dotes", schemaVersion: 30 },
+    // 31 con los extras de las familias de una tabla (armas, armaduras, escuelas y habilidades) en `Extras_disponibles` por
+    // nombre, como los materiales y las energías (tanda 8m de las reglas épicas; API 1.58.0).
+    { key: "dotes", label: "Dotes", schemaVersion: 31 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de

@@ -10,9 +10,8 @@ import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { NivelQuePierdeComponent } from 'src/app/components/sesiones/nivel-que-pierde/nivel-que-pierde.component';
 import { resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
-import { elegirCompaneroEnElSelector, elegirFamiliarEnElSelector, obtenerLaMonturaEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
-import { construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
-import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle } from 'src/app/interfaces/monstruo';
+import { obtenerLaMascotaEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
+import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle, MonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import {
@@ -25,8 +24,6 @@ import { MascotaConDg, NuevoPersonajeService } from 'src/app/services/nuevo-pers
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { AccionMascota, SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { daDotePorNivelDePersonaje, daIncrementoPorNivelDePersonaje } from 'src/app/services/utils/clase-niveles';
-import { construirCatalogoCompanerosDesdeMonstruos, entradasDelSelectorCompanero } from 'src/app/services/utils/companero-reglas';
-import { construirCatalogoFamiliaresDesdeMonstruos, entradasDelSelectorFamiliar } from 'src/app/services/utils/familiar-reglas';
 import { fichaSinLaMascota, FilaDeLaMascota, filasDeLasMascotas } from 'src/app/services/utils/mascota-al-dia';
 import {
     causasDePerder, costeDeLaMascota, fortalezaDelPersonaje, mascotaDeLaFicha, nombrePropioDeLaMascota, perdidaDeLaMascota, pxTrasLaSalvacion, TEXTOS_MASCOTA,
@@ -384,12 +381,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
         this.error = '';
         try {
             const monstruos = await firstValueFrom(this.monstruoSvc.getMonstruosMascota(this.mascota));
-            const registrada = this.mascota === 'companero'
-                ? await this.elegirCompanero(construirCatalogoCompanerosDesdeMonstruos(monstruos ?? []))
-                : this.mascota === 'montura'
-                    ? await this.elegirMontura(construirCatalogoMonturasDesdeMonstruos(monstruos ?? []))
-                    : await this.elegirFamiliar(construirCatalogoFamiliaresDesdeMonstruos(monstruos ?? []));
-            if (!registrada)
+            if (!(await this.elegirEnElSelector(monstruos ?? [])))
                 return;
             // El compañero y la montura (tanda 8l) eligen con sus DG adicionales: sus rangos, sus mejoras y sus dotes.
             const conDg = this.mascotaConDg;
@@ -429,51 +421,14 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
         return this.pj?.Oficial === false;
     }
 
-    private async elegirCompanero(catalogo: CompaneroMonstruoDetalle[]): Promise<boolean> {
-        const estado = this.svc.getEstadoCuposCompanero();
-        const elegido = await elegirCompaneroEnElSelector(this.selectores, {
-            titulo: this.textos.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), cita: this.textos.cita, homebrew: this.conHomebrew,
-            catalogo,
-            entradas: (filtros) => entradasDelSelectorCompanero({
-                companeros: catalogo, estado, alineamientoPersonaje: `${this.pj?.Alineamiento ?? ''}`.trim(), incluirHomebrew: filtros.incluirHomebrew,
-                dotesPersonaje: this.svc.idsDotesDelPersonaje(), nivelSeleccionado: filtros.nivelSeleccionado,
-            }),
+    /** La mascota, con el selector de la creación (`obtenerLaMascotaEnElSelector`); `false` si se cancela. */
+    private async elegirEnElSelector(monstruos: MonstruoDetalle[]): Promise<boolean> {
+        const nombre = await obtenerLaMascotaEnElSelector(this.svc, this.selectores, this.mascota, {
+            monstruos, homebrew: this.conHomebrew, alineamiento: `${this.pj?.Alineamiento ?? ''}`.trim(),
         });
-        if (!elegido)
-            return false;
-        const r = this.svc.registrarCompaneroSeleccionado(elegido.criatura, elegido.nombre);
-        if (!r.registrado)
-            throw new Error(r.razon || 'No se ha podido poner el compañero animal.');
-        this.nombreElegido = `${elegido.nombre || elegido.criatura.Nombre || ''}`.trim();
-        return true;
-    }
-
-    /** La montura, con el selector del compañero y sus textos (tanda 8k); lo que elige con sus DG, después. */
-    private async elegirMontura(catalogo: MonturaDelPersonaje[]): Promise<boolean> {
-        const nombre = await obtenerLaMonturaEnElSelector(this.svc, this.selectores, { catalogo, homebrew: this.conHomebrew });
         if (nombre === null)
             return false;
         this.nombreElegido = nombre;
-        return true;
-    }
-
-    private async elegirFamiliar(catalogo: FamiliarMonstruoDetalle[]): Promise<boolean> {
-        const estado = this.svc.getEstadoCuposFamiliar();
-        const elegido = await elegirFamiliarEnElSelector(this.selectores, {
-            titulo: this.textos.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), cita: this.textos.cita, homebrew: this.conHomebrew,
-            catalogo,
-            entradas: (filtros) => entradasDelSelectorFamiliar({
-                familiares: catalogo, estado, alineamientoPersonaje: `${this.pj?.Alineamiento ?? ''}`.trim(),
-                plantillaSeleccionada: filtros.plantillaSeleccionada, incluirHomebrew: filtros.incluirHomebrew,
-                dotesPersonaje: this.svc.idsDotesDelPersonaje(),
-            }),
-        });
-        if (!elegido)
-            return false;
-        const r = this.svc.registrarFamiliarSeleccionado(elegido.criatura, elegido.nombre);
-        if (!r.registrado)
-            throw new Error(r.razon || 'No se ha podido poner el familiar.');
-        this.nombreElegido = `${elegido.nombre || elegido.criatura.Nombre || ''}`.trim();
         return true;
     }
 

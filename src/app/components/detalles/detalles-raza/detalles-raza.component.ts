@@ -665,7 +665,8 @@ export class DetallesRazaComponent {
         }
         const nivel = textoNivelLanzamientoRaza(this.raza);
         this.lanzamiento = nivel ? [{ nombre: 'Nivel', valor: nivel }] : [];
-        this.lanzamientoListas = textoListasRaciales(lanzamiento.Listas ?? [], `${this.lanzamientoClase.Nombre}`.trim().toLocaleLowerCase('es'));
+        this.lanzamientoListas = textoListasRaciales(lanzamiento.Listas ?? [], `${this.lanzamientoClase.Nombre}`.trim().toLocaleLowerCase('es'),
+            lanzamiento.Clase.Con_dominios === true);
     }
 
     /** Quita las columnas en las que no hay nada (la primera, la edad, se queda siempre); sin filas, nada. */

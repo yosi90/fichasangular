@@ -255,7 +255,8 @@ export interface DotePorNivelLanzadorRaza {
  * un paso, el de esa edad).
  */
 export interface LanzamientoRaza {
-    Clase: Id_nombre;
+    /** `Con_dominios`: si la clase tiene dominios (la androesfinge, clérigo): sus listas de dominio son de sus conjuros de dominio (tanda 8m). */
+    Clase: Id_nombre & { Con_dominios: boolean; };
     Nivel: number;
     Listas: ListaLanzamientoRaza[];
 }

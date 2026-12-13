@@ -2184,6 +2184,41 @@ describe('NuevoPersonajeService (clases)', () => {
         expect([sinEllas.dgAdi, sinEllas.dotes, sinEllas.mejoras, sinEllas.fuerza]).toEqual([0, [], [], 13]);
     });
 
+    it('quitar el compañero quita también sus dotes pendientes, las elegidas y las por elegir (tanda 8m)', () => {
+        const druida = crearClaseBase({ Id: 5, Nombre: 'Druida', Desglose_niveles: [nivelConEspecial(29, 'Compañero animal')] });
+        service.setCatalogoClases([druida]);
+        service.setProgresionCompanero(leerCompaneroProgresion(PROGRESION_API));
+        service.setCatalogoTiposCriatura([{ ...crearTipoBase(), Id: 3, Nombre: 'Animal', Puntos_habilidad: 2, Limite_inteligencia: 2 }]);
+        service.setCatalogoDotes([{ Id: 70, Nombre: 'Ataque poderoso', Descripcion: '', Beneficio: '', Manual: { Id: 1, Nombre: 'Manual', Pagina: 1 },
+            Prerrequisitos: {} } as any]);
+        service.PersonajeCreacion.desgloseClases = [{ Nombre: 'Druida', Nivel: 6 }] as any;
+        const lobo = {
+            Id: 55, Id_companero: 55, Nombre: 'Lobo', Monstruo_origen: { Id: 55, Nombre: 'Lobo' }, Tipo: { Id: 3, Nombre: 'Animal' },
+            Plantilla: { Id: 0, Nombre: '' }, Manual: { Id: 1, Nombre: 'Manual', Pagina: 1 }, Niveles_clase: [FILA_LOBO_DRUIDA],
+            Alineamientos_requeridos: { Familiar: [], Companero: [] }, Oficial: true,
+            Dados_golpe: { Cantidad: '2', Tipo_dado: { Id: 3, Nombre: 'd8' }, Suma: 4 },
+            Ataque: { Ataque_base: 1, Presa: 2, Ataques: '', Ataque_completo: '' },
+            Caracteristicas: { Fuerza: 13, Destreza: 15, Constitucion: 15, Constitucion_modificador: 2, Inteligencia: 2, Inteligencia_modificador: -4, Sabiduria: 12, Sabiduria_modificador: 1, Carisma: 6 },
+            Defensa: { Ca: 14, Toque: 12, Desprevenido: 12, Armadura_natural: 2, Reduccion_dano: '', Resistencia_conjuros: '', Resistencia_elemental: '' },
+            Habilidades: [], Dotes: [], Especiales: [],
+        } as any;
+        expect(service.registrarCompaneroSeleccionado(lobo, 'Colmillo').registrado).toBeTrue();
+        expect(service.registrarDotesPendientesDelCompanero()).toBeGreaterThan(1);
+        const primera = service.getSiguienteDotePendiente()!;
+        expect(service.aplicarDotePendiente(primera.id, { idDote: 70, idExtra: 0, extra: '' })).toBeTrue();
+        expect(service.getDotesPendientes().some((p) => p.fuente === 'companero' && p.estado !== 'resuelta')).toBeTrue();
+
+        service.quitarCompanero();
+        expect(service.getDotesPendientes().filter((p) => p.fuente === 'companero')).toEqual([]);
+        expect(service.getSiguienteDotePendiente()).toBeNull();
+
+        // Otro compañero empieza de cero: le tocan todas sus dotes otra vez.
+        expect(service.registrarCompaneroSeleccionado({ ...lobo, Nombre: 'Lobo' }, 'Garra').registrado).toBeTrue();
+        const delNuevo = service.registrarDotesPendientesDelCompanero();
+        expect(delNuevo).toBeGreaterThan(1);
+        expect(service.getDotesPendientes().filter((p) => p.fuente === 'companero').every((p) => p.origen.includes('Garra'))).toBeTrue();
+    });
+
     it('el extra de una dote de monstruo es algo de la criatura: el compañero elige una de sus armas naturales (catalogos.md)', () => {
         const druida = crearClaseBase({ Id: 5, Nombre: 'Druida', Desglose_niveles: [nivelConEspecial(29, 'Compañero animal')] });
         service.setCatalogoClases([druida]);

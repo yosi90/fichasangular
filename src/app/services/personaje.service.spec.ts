@@ -885,6 +885,7 @@ describe('PersonajeService', () => {
         expect(personaje.Raciales[0].Valor).toBe('14d10');
         expect(personaje.LanzamientoRacial?.nivel).toBe(11);
         expect(personaje.LanzamientoRacial?.listas).toEqual([{ Tipo: 'dominio', Id: 1, Nombre: 'Aire' }]);
+        expect(personaje.LanzamientoRacial?.clase).toEqual({ id: 9, nombre: 'Hechicero', conDominios: false });
         expect(personaje.desgloseClases[0].Nivel_lanzamiento_racial).toBe(9);
 
         const pj = (service as any).mapApiDetalleToPersonaje(crearDetalleApi({})) as Personaje;

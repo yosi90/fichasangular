@@ -9,19 +9,21 @@ import { CatalogoBuscadorComponent, OpcionCatalogo, opcionesDeCatalogo } from 's
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { elegirDoteEnElHueco, resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
-import { obtenerLaMonturaEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
+import { obtenerLaMascotaEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { AlineamientoBasicoCatalogItem } from 'src/app/interfaces/alineamiento';
 import { Caracteristica } from 'src/app/interfaces/caracteristica';
 import { DeidadDetalle } from 'src/app/interfaces/deidad';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
-import { MAXIMO_MOTIVO_CORRECCION, SesionPersonaje } from 'src/app/interfaces/sesiones';
+import { MAXIMO_MOTIVO_CORRECCION, SesionPersonaje, TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { DeidadService } from 'src/app/services/deidad.service';
 import { MonstruoService } from 'src/app/services/monstruo.service';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
-import { DotePendienteState, DoteSelectorCandidato, huecoDeLaFuente, NuevoPersonajeService, PasoRepartoRangos } from 'src/app/services/nuevo-personaje.service';
+import {
+    DotePendienteState, DoteSelectorCandidato, esFuenteDeMascotaConDg, huecoDeLaFuente, MascotaConDg, NuevoPersonajeService, PasoRepartoRangos,
+} from 'src/app/services/nuevo-personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { evaluarAlineamientoClase, nombreExClase } from 'src/app/services/utils/alineamiento-clase';
@@ -51,8 +53,7 @@ import {
 import { comoSaleLaEdadDelManual, motivoEdadFueraDelManual } from 'src/app/services/utils/edad-personaje';
 import { alturaFueraDeRango, pesoFueraDeRango, textoRangoAltura, textoRangoPeso } from 'src/app/services/utils/medidas-raza';
 import { etiquetaDelNivel } from 'src/app/services/utils/niveles-creacion';
-import { textosDeLaMascota, TextosMascotaEnLaSesion } from 'src/app/services/utils/mascota-sesion';
-import { construirCatalogoMonturasDesdeMonstruos } from 'src/app/services/utils/montura-reglas';
+import { TEXTOS_MASCOTA, textosDeLaMascota, TextosMascotaEnLaSesion } from 'src/app/services/utils/mascota-sesion';
 import { claveDeDote, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { dotesQueVuelvenACumplir, marcarDotesSinPrerrequisitos } from 'src/app/services/utils/perder-nivel';
 import {
@@ -238,15 +239,16 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     pasoRangos: number | null = null;
     rangosRepartidos = false;
 
-    /**
-     * La montura que se añade (tanda 8l): el nombre que se le puso (vacío si no se añade), si se están repartiendo los rangos
-     * de sus DG adicionales y si se está eligiendo.
-     */
-    monturaNueva = '';
-    repartiendoMontura = false;
-    eligiendoMontura = false;
-    /** Si tiene una montura perdida que sigue perdida: se reemplaza desde la sesión, con su plazo. */
-    private monturaPerdida = false;
+    /** Las mascotas que se pueden añadir, en su orden: la montura desde la tanda 8l; el compañero y el familiar, desde la 8m. */
+    readonly tiposDeMascota: readonly TipoDeMascota[] = ['companero', 'familiar', 'montura'];
+    /** El nombre que se le puso a cada mascota que se añade (sin ella, no se añade). */
+    mascotasNuevas: Partial<Record<TipoDeMascota, string>> = {};
+    /** La mascota cuyos rangos de sus DG adicionales se están repartiendo (el compañero o la montura), o `null`. */
+    repartiendoMascota: MascotaConDg | null = null;
+    /** Si se está eligiendo una mascota o lo que elige con sus DG. */
+    eligiendoMascota = false;
+    /** Las mascotas perdidas que siguen perdidas: se reemplazan desde la sesión, con su plazo. */
+    private mascotasPerdidas = new Set<TipoDeMascota>();
 
     private entrada: PersonajeCreateRequestDto | null = null;
     private finalesAntes: Record<Caracteristica, number> = {} as Record<Caracteristica, number>;
@@ -348,13 +350,16 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         this.conjuros.filter((c) => c.quitado).forEach((c) => salida.push(`Quita el conjuro ${c.nombre}`));
         this.competencias.filter((c) => c.quitada || c.nueva)
             .forEach((c) => salida.push(`${c.nueva ? 'Añade' : 'Quita'} la competencia con ${c.nombre}`));
-        if (this.monturaNueva && this.textosMontura)
-            salida.push(`Añade ${this.textosMontura.queConArticulo} ${this.monturaNueva}`);
+        this.tiposDeMascota.forEach((tipo) => {
+            const textos = this.mascotasNuevas[tipo] ? this.textosDeMascota(tipo) : null;
+            if (textos)
+                salida.push(`Añade ${textos.queConArticulo} ${this.mascotasNuevas[tipo]}`);
+        });
         return salida;
     }
 
     get puedeGuardar(): boolean {
-        return !this.guardando && !this.repartiendo && !this.repartiendoMontura && !this.eligiendoMontura && !this.faltaRepartirRangos
+        return !this.guardando && !this.repartiendo && !this.repartiendoMascota && !this.eligiendoMascota && !this.faltaRepartirRangos
             && this.cambios.length > 0 && this.pendientes.length === 0;
     }
 
@@ -383,7 +388,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             this.sesion = sesion;
             this.entrada = entrada;
             this.pj = pj;
-            this.monturaPerdida = (leida.cargada.mascotasPerdidas ?? []).some((m) => m.mascota === 'montura');
+            this.mascotasPerdidas = new Set((leida.cargada.mascotasPerdidas ?? []).map((m) => m.mascota));
             this.rolActor = historial.rolActor ?? null;
             this.puedeLoDelMaster = historial.rolActor === 'master' || toInt(entrada.personaje?.campana?.id) <= 0;
             const [alineamientos, deidades] = await Promise.all([
@@ -411,8 +416,8 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         this.pasosRangos = [];
         this.pasoRangos = null;
         this.rangosRepartidos = false;
-        this.monturaNueva = '';
-        this.repartiendoMontura = false;
+        this.mascotasNuevas = {};
+        this.repartiendoMascota = null;
         const decisiones = entrada.decisionesHomebrew ?? [];
         this.mantenidas = new Set(decisiones.filter((d) => d.tipo === 'requisitos_dote').map((d) => toInt(d.idElemento)));
         this.reglasDeAntes = new Set(decisiones.map((d) => d.tipo === 'alineamiento_clase' ? `clase:${toInt(d.idElemento)}`
@@ -798,7 +803,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
 
     /** Empieza el reparto de los rangos de todos sus niveles, con la Inteligencia corregida (la corrección es retroactiva). */
     repartirRangos(): void {
-        if (this.repartiendoMontura)
+        if (this.repartiendoMascota)
             return;
         this.pasosRangos = this.svc.pasosDelRepartoDeRangos();
         this.svc.empezarRepartoDeRangos();
@@ -834,72 +839,93 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         return this.svc.puedeCerrarDistribucionHabilidades();
     }
 
-    // --- La montura ----------------------------------------------------------------------------------------------------
+    // --- Las mascotas que no tiene --------------------------------------------------------------------------------------
 
     /**
-     * Los textos de la montura si alguna clase le da una y la ficha no la tiene (ni una perdida que siga perdida, que se
-     * reemplaza desde la sesión con su plazo), o si se está añadiendo: su nombre, el verbo de llamarla y la cita de la
-     * aptitud. `null` si no hay montura que añadir.
+     * Los textos de la mascota de ese tipo si alguna clase le da una y la ficha no la tiene (ni una perdida que siga
+     * perdida, que se reemplaza desde la sesión con su plazo), o si se está añadiendo: su nombre, el verbo de obtenerla y la
+     * cita de la aptitud. `null` si no hay ninguna que añadir.
      */
-    get textosMontura(): TextosMascotaEnLaSesion | null {
-        const estado = this.svc.getEstadoCuposMontura();
-        const libre = !this.entrada?.montura && !this.monturaPerdida && toInt(estado.cuposDisponibles) > 0;
-        return libre || this.monturaNueva ? textosDeLaMascota('montura', estado.fuentesMascota) : null;
+    textosDeMascota(tipo: TipoDeMascota): TextosMascotaEnLaSesion | null {
+        const estado = this.svc.getEstadoCuposDeLaMascota(tipo);
+        const libre = !this.entrada?.[tipo] && !this.mascotasPerdidas.has(tipo) && toInt(estado.cuposDisponibles) > 0;
+        return libre || this.mascotasNuevas[tipo] ? textosDeLaMascota(tipo, estado.fuentesMascota) : null;
+    }
+
+    /** Las mascotas que se pueden añadir (o que se están añadiendo), con sus textos: una tarjeta cada una. */
+    get mascotasQueAnadir(): Array<{ tipo: TipoDeMascota; textos: TextosMascotaEnLaSesion; }> {
+        return this.tiposDeMascota
+            .map((tipo) => ({ tipo, textos: this.textosDeMascota(tipo) }))
+            .filter((m): m is { tipo: TipoDeMascota; textos: TextosMascotaEnLaSesion; } => m.textos !== null);
+    }
+
+    porTipo(_: number, mascota: { tipo: TipoDeMascota; }): TipoDeMascota {
+        return mascota.tipo;
     }
 
     /**
-     * Añade la montura que no llamó (la ficha se quedó sin ella): el selector de la sesión, a su nivel efectivo de ahora, y
-     * lo que elige con sus DG adicionales (sus rangos, sus mejoras y sus dotes), como al llamarla desde la sesión.
+     * Añade la mascota que no tiene (la ficha se quedó sin ella): el selector de la sesión (el del compañero, a su nivel; el
+     * de la montura, a su nivel efectivo de ahora) y lo que elige con sus DG adicionales (sus rangos, sus mejoras y sus
+     * dotes), como al obtenerla desde la sesión.
      */
-    async anadirMontura(): Promise<void> {
-        if (this.eligiendoMontura || this.monturaNueva || this.repartiendo || !this.textosMontura)
+    async anadirMascota(tipo: TipoDeMascota): Promise<void> {
+        if (this.eligiendoMascota || this.repartiendoMascota || this.mascotasNuevas[tipo] || this.repartiendo || !this.textosDeMascota(tipo))
             return;
-        this.eligiendoMontura = true;
+        this.eligiendoMascota = true;
         this.error = '';
         try {
-            const monstruos = await firstValueFrom(this.monstruoSvc.getMonstruosMascota('montura'));
+            const monstruos = await firstValueFrom(this.monstruoSvc.getMonstruosMascota(tipo));
             if (!this.cuenta.sigue())
                 return;
-            const nombre = await obtenerLaMonturaEnElSelector(this.svc, this.selectores, {
-                catalogo: construirCatalogoMonturasDesdeMonstruos(monstruos ?? []), homebrew: this.pj?.Oficial === false,
+            const nombre = await obtenerLaMascotaEnElSelector(this.svc, this.selectores, tipo, {
+                monstruos: monstruos ?? [], homebrew: this.pj?.Oficial === false, alineamiento: `${this.pj?.Alineamiento ?? ''}`.trim(),
             });
             if (nombre === null)
                 return;
-            this.monturaNueva = nombre;
-            if (this.svc.iniciarDistribucionHabilidadesCompanero('clases', 'montura')) {
-                this.repartiendoMontura = true;
-                return;
+            this.mascotasNuevas = { ...this.mascotasNuevas, [tipo]: nombre };
+            if (esFuenteDeMascotaConDg(tipo)) {
+                if (this.svc.iniciarDistribucionHabilidadesCompanero('clases', tipo)) {
+                    this.repartiendoMascota = tipo;
+                    return;
+                }
+                await resolverLoQueEligeElCompanero(this.svc, this.selectores, tipo);
             }
-            await resolverLoQueEligeElCompanero(this.svc, this.selectores, 'montura');
             this.recalcular();
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido añadir la montura.';
+            this.error = `${error?.message ?? ''}`.trim() || `No se ha podido añadir ${TEXTOS_MASCOTA[tipo].queConArticulo}.`;
         } finally {
-            this.eligiendoMontura = false;
+            this.eligiendoMascota = false;
         }
     }
 
-    /** Cierra el reparto de los rangos de la montura y elige sus mejoras y sus dotes. */
-    async cerrarRangosDeLaMontura(): Promise<void> {
-        if (!this.repartiendoMontura || !this.svc.puedeCerrarDistribucionHabilidades())
+    /** Cierra el reparto de los rangos de la mascota (el compañero o la montura) y elige sus mejoras y sus dotes. */
+    async cerrarRangosDeLaMascota(): Promise<void> {
+        const tipo = this.repartiendoMascota;
+        if (!tipo || !this.svc.puedeCerrarDistribucionHabilidades())
             return;
         this.svc.cerrarDistribucionHabilidades();
-        this.repartiendoMontura = false;
-        this.eligiendoMontura = true;
+        this.repartiendoMascota = null;
+        this.eligiendoMascota = true;
         try {
-            await resolverLoQueEligeElCompanero(this.svc, this.selectores, 'montura');
+            await resolverLoQueEligeElCompanero(this.svc, this.selectores, tipo);
         } finally {
-            this.eligiendoMontura = false;
+            this.eligiendoMascota = false;
         }
         this.recalcular();
     }
 
-    /** Quita la montura que se ha añadido (y lo que daba al amo). */
-    quitarMonturaNueva(): void {
-        if (!this.monturaNueva || this.repartiendoMontura || this.eligiendoMontura)
+    /** Quita la mascota que se ha añadido (y lo que daba al amo, con lo que eligió con sus DG). */
+    quitarMascotaNueva(tipo: TipoDeMascota): void {
+        if (!this.mascotasNuevas[tipo] || this.repartiendoMascota || this.eligiendoMascota)
             return;
-        this.svc.quitarMontura();
-        this.monturaNueva = '';
+        if (tipo === 'companero')
+            this.svc.quitarCompanero();
+        else if (tipo === 'montura')
+            this.svc.quitarMontura();
+        else
+            this.svc.quitarFamiliar();
+        const { [tipo]: _, ...quedan } = this.mascotasNuevas;
+        this.mascotasNuevas = quedan;
         this.recalcular();
     }
 
@@ -985,7 +1011,19 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             // Lo que daban las dotes quitadas y lo que dan las que entran en su hueco (la API no lo recalcula).
             motor: this.cuerpoAntes ? { antes: this.cuerpoAntes, despues: this.motor.cuerpoDelMotor(this.svc, this.entrada!) } : null,
             decisionesRecalculadas: this.decisionesRecalculadas(),
-            montura: this.monturaNueva ? this.motor.cuerpoDelMotor(this.svc, this.entrada!).montura ?? null : null,
+            ...this.mascotasParaGuardar(),
+        };
+    }
+
+    /** Las mascotas que se añaden, como las deja el cuerpo del motor (`fichaDeLaCorreccion` las pone en la ficha). */
+    private mascotasParaGuardar(): Pick<CambiosCorreccion, 'companero' | 'familiar' | 'montura'> {
+        if (!this.tiposDeMascota.some((tipo) => this.mascotasNuevas[tipo]))
+            return { companero: null, familiar: null, montura: null };
+        const cuerpo = this.motor.cuerpoDelMotor(this.svc, this.entrada!);
+        return {
+            companero: this.mascotasNuevas.companero ? cuerpo.companero ?? null : null,
+            familiar: this.mascotasNuevas.familiar ? cuerpo.familiar ?? null : null,
+            montura: this.mascotasNuevas.montura ? cuerpo.montura ?? null : null,
         };
     }
 

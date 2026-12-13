@@ -10,7 +10,7 @@ import {
     MonstruoNivelClase,
 } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
-import { toInt, toPositiveInt } from 'src/app/services/utils/normalizacion';
+import { normalizarTexto, toInt, toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { idPlantillaDeNivel, razonesAlineamientoMascota } from 'src/app/services/utils/nivel-clase-monstruo';
 import { porNombre } from 'src/app/services/utils/orden-texto';
 import {
@@ -31,6 +31,16 @@ import {
     resolverFilaMascota,
     TextosMascota,
 } from 'src/app/services/utils/mascota-cupos';
+
+/** El origen de las dotes que el amo gana con su familiar (Alerta), al que se suma la nota de su tabla. */
+export const ORIGEN_DOTE_FAMILIAR = 'Familiar';
+
+/** Si el origen de una dote es el de las que da el familiar (con su nota o sin ella): la creación y la corrección. */
+export function esOrigenDelFamiliar(origen: string | null | undefined): boolean {
+    const texto = normalizarTexto(`${origen ?? ''}`);
+    const base = normalizarTexto(ORIGEN_DOTE_FAMILIAR);
+    return texto === base || texto.startsWith(`${base} (`);
+}
 
 /*
  * El familiar, de los datos (contrato: `docs/publica/endpoints/catalogos.md`, «El familiar, de los datos»; la API lo

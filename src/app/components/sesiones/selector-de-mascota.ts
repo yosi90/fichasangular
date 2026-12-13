@@ -4,12 +4,17 @@ import {
 import {
     SelectorFamiliarConfirmacion, SelectorFamiliarModalComponent,
 } from 'src/app/components/nuevo-personaje/selector-familiar-modal/selector-familiar-modal.component';
-import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle } from 'src/app/interfaces/monstruo';
+import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle, MonstruoDetalle } from 'src/app/interfaces/monstruo';
+import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import type { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
-import { claveCompanero, EntradasSelectorCompanero } from 'src/app/services/utils/companero-reglas';
-import { claveFamiliar, EntradasSelectorFamiliar } from 'src/app/services/utils/familiar-reglas';
+import {
+    claveCompanero, construirCatalogoCompanerosDesdeMonstruos, EntradasSelectorCompanero, entradasDelSelectorCompanero,
+} from 'src/app/services/utils/companero-reglas';
+import {
+    claveFamiliar, construirCatalogoFamiliaresDesdeMonstruos, EntradasSelectorFamiliar, entradasDelSelectorFamiliar,
+} from 'src/app/services/utils/familiar-reglas';
 import { textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
-import { MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
+import { construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { HuecoDeSelectores } from './hueco-selectores';
 
@@ -119,5 +124,60 @@ export async function obtenerLaMonturaEnElSelector(svc: NuevoPersonajeService, s
     const r = svc.registrarMonturaSeleccionada(elegido.criatura, elegido.nombre);
     if (!r.registrado)
         throw new Error(r.razon || 'No se ha podido poner la montura.');
+    return `${elegido.nombre || elegido.criatura.Nombre || ''}`.trim();
+}
+
+/** Lo que pide obtener una mascota fuera del reciclaje: los monstruos de su lista, el homebrew al abrir y el alineamiento del amo. */
+export interface OpcionesObtenerMascota {
+    monstruos: MonstruoDetalle[];
+    homebrew: boolean;
+    alineamiento: string;
+}
+
+/**
+ * Obtener una mascota fuera del reciclaje, con el selector de la creación: en la sesión (`mascota-sesion`) y al corregir la
+ * ficha (la montura desde la tanda 8l; el compañero y el familiar, desde la 8m). Construye su catálogo con los monstruos de
+ * su lista y la pone en el motor; lo que elige con sus DG adicionales se elige después. Devuelve el nombre que se le puso,
+ * o `null` si se cancela.
+ */
+export async function obtenerLaMascotaEnElSelector(svc: NuevoPersonajeService, selectores: HuecoDeSelectores, tipo: TipoDeMascota,
+    opciones: OpcionesObtenerMascota): Promise<string | null> {
+    if (tipo === 'montura')
+        return obtenerLaMonturaEnElSelector(svc, selectores, { catalogo: construirCatalogoMonturasDesdeMonstruos(opciones.monstruos), homebrew: opciones.homebrew });
+    const textos = svc.getTextosDeLaMascota(tipo);
+    const dotesPersonaje = svc.idsDotesDelPersonaje();
+    if (tipo === 'companero') {
+        const estado = svc.getEstadoCuposCompanero();
+        const catalogo = construirCatalogoCompanerosDesdeMonstruos(opciones.monstruos);
+        const elegido = await elegirCompaneroEnElSelector(selectores, {
+            titulo: textos.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), cita: textos.cita, homebrew: opciones.homebrew,
+            catalogo,
+            entradas: (filtros) => entradasDelSelectorCompanero({
+                companeros: catalogo, estado, alineamientoPersonaje: opciones.alineamiento, incluirHomebrew: filtros.incluirHomebrew,
+                dotesPersonaje, nivelSeleccionado: filtros.nivelSeleccionado,
+            }),
+        });
+        if (!elegido)
+            return null;
+        const r = svc.registrarCompaneroSeleccionado(elegido.criatura, elegido.nombre);
+        if (!r.registrado)
+            throw new Error(r.razon || 'No se ha podido poner el compañero animal.');
+        return `${elegido.nombre || elegido.criatura.Nombre || ''}`.trim();
+    }
+    const estado = svc.getEstadoCuposFamiliar();
+    const catalogo = construirCatalogoFamiliaresDesdeMonstruos(opciones.monstruos);
+    const elegido = await elegirFamiliarEnElSelector(selectores, {
+        titulo: textos.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), cita: textos.cita, homebrew: opciones.homebrew,
+        catalogo,
+        entradas: (filtros) => entradasDelSelectorFamiliar({
+            familiares: catalogo, estado, alineamientoPersonaje: opciones.alineamiento,
+            plantillaSeleccionada: filtros.plantillaSeleccionada, incluirHomebrew: filtros.incluirHomebrew, dotesPersonaje,
+        }),
+    });
+    if (!elegido)
+        return null;
+    const r = svc.registrarFamiliarSeleccionado(elegido.criatura, elegido.nombre);
+    if (!r.registrado)
+        throw new Error(r.razon || 'No se ha podido poner el familiar.');
     return `${elegido.nombre || elegido.criatura.Nombre || ''}`.trim();
 }

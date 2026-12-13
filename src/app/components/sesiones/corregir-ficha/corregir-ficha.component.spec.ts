@@ -336,13 +336,13 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
 
         it('se añade con el selector de la sesión, sale en «Lo que cambia» con el nombre de su aptitud y va en la ficha', async () => {
             const componente = await conElHuecoLibre();
-            expect(componente.textosMontura?.etiqueta).toBe('Montura especial');
-            expect(componente.textosMontura?.cita).toBe('(Manual de prueba, pág. 55)');
+            expect(componente.textosDeMascota('montura')?.etiqueta).toBe('Montura especial');
+            expect(componente.textosDeMascota('montura')?.cita).toBe('(Manual de prueba, pág. 55)');
             fixture.detectChanges();
             expect(fixture.nativeElement.textContent).toContain('Llamar a una montura especial');
-            await componente.anadirMontura();
+            await componente.anadirMascota('montura');
             expect(componente.error).toBe('');
-            expect(componente.monturaNueva).toBe('Trueno');
+            expect(componente.mascotasNuevas.montura).toBe('Trueno');
             expect(componente.cambios).toEqual(['Añade la montura especial Trueno']);
             expect(componente.puedeGuardar).toBeTrue();
             await componente.guardar();
@@ -353,33 +353,127 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
             const componente = await conElHuecoLibre(true);
             spyOn(componente.svc, 'puedeCerrarDistribucionHabilidades').and.returnValue(true);
             const cerrar = spyOn(componente.svc, 'cerrarDistribucionHabilidades').and.returnValue(null);
-            await componente.anadirMontura();
-            expect(componente.repartiendoMontura).toBeTrue();
+            await componente.anadirMascota('montura');
+            expect(componente.repartiendoMascota).toBe('montura');
             expect(componente.puedeGuardar).toBeFalse();
-            await componente.cerrarRangosDeLaMontura();
+            await componente.cerrarRangosDeLaMascota();
             expect(cerrar).toHaveBeenCalled();
-            expect(componente.repartiendoMontura).toBeFalse();
+            expect(componente.repartiendoMascota).toBeNull();
             expect(componente.puedeGuardar).toBeTrue();
             const quitar = spyOn(componente.svc, 'quitarMontura').and.callFake(() => { componente.svc.PersonajeCreacion.Monturas = []; });
-            componente.quitarMonturaNueva();
+            componente.quitarMascotaNueva('montura');
             expect(quitar).toHaveBeenCalled();
-            expect(componente.monturaNueva).toBe('');
+            expect(componente.mascotasNuevas.montura).toBeUndefined();
             expect(componente.cambios).toEqual([]);
         });
 
         it('no se ofrece si ya la tiene, si la que perdió sigue perdida (se reemplaza desde la sesión, con su plazo) o si ninguna clase se la da', async () => {
             const sinCupos = await crear({});
-            expect(sinCupos.textosMontura).toBeNull();
+            expect(sinCupos.textosDeMascota('montura')).toBeNull();
             TestBed.resetTestingModule();
             const conMontura = await crear({}, { montura: { nombre: 'Trueno', idMonstruo: 40 } });
             spyOn(conMontura.svc, 'getEstadoCuposMontura').and.returnValue({ cuposDisponibles: 1, fuentesMascota: [FUENTE] } as any);
-            expect(conMontura.textosMontura).toBeNull();
+            expect(conMontura.textosDeMascota('montura')).toBeNull();
             TestBed.resetTestingModule();
             const perdida = await crear({});
             spyOn(perdida.svc, 'getEstadoCuposMontura').and.returnValue({ cuposDisponibles: 1, fuentesMascota: [FUENTE] } as any);
-            expect(perdida.textosMontura).not.toBeNull();
-            (perdida as any).monturaPerdida = true;
-            expect(perdida.textosMontura).toBeNull();
+            expect(perdida.textosDeMascota('montura')).not.toBeNull();
+            (perdida as any).mascotasPerdidas.add('montura');
+            expect(perdida.textosDeMascota('montura')).toBeNull();
+        });
+    });
+    describe('el compañero y el familiar que no tiene (tanda 8m)', () => {
+        const fuente = (idClase: number, nombreClase: string, idEspecial: number, nombreEspecial: string, pagina: number) => ({
+            idClase, nombreClase, nivelActual: 3, idEspecial, nombreEspecial, manualEspecial: { Id: 1, Nombre: 'Manual de prueba', Pagina: pagina },
+            nivelInicio: 1, divisor: 1, ajuste: 0, aporta: 3, lista: { id: idClase, nombre: nombreClase }, soloListaPropia: false,
+        });
+        const fila = (mascota: string) => ({ Mascota: mascota, Nivel: 1, Ajuste: 0, Plantilla: { Id: 0, Nombre: '' }, Clase: { Id: 5, Nombre: 'Druida' } });
+        const LOBO = [{ Id: 48, Nombre: 'Lobo', Companero: true, Familiar: false, Oficial: true, Niveles_clase: [fila('companero')] }];
+        const GATO = [{ Id: 11, Nombre: 'Gato', Companero: false, Familiar: true, Oficial: true, Niveles_clase: [fila('familiar')] }];
+
+        it('el compañero se añade con el selector de la sesión, sale en «Lo que cambia» y va en la ficha; quitarlo lo saca del motor', async () => {
+            const componente = await crear({});
+            const svc = componente.svc;
+            spyOn((componente as any).monstruoSvc, 'getMonstruosMascota').and.returnValue(of(LOBO));
+            spyOn(svc, 'getEstadoCuposCompanero').and.callFake(() => ({
+                cuposDisponibles: (svc.PersonajeCreacion.Companeros ?? []).length > 0 ? 0 : 1, fuentesMascota: [fuente(5, 'Druida', 29, 'Compañero animal', 35)],
+            }) as any);
+            const registrar = spyOn(svc, 'registrarCompaneroSeleccionado').and.callFake((criatura: any, nombre: string) => {
+                svc.PersonajeCreacion.Companeros = [{ ...criatura, Nombre: nombre }];
+                return { registrado: true, razon: '' } as any;
+            });
+            spyOn(svc, 'iniciarDistribucionHabilidadesCompanero').and.returnValue(false);
+            spyOn(svc, 'getMejorasPendientesDelCompanero').and.returnValue([]);
+            spyOn(svc, 'registrarDotesPendientesDelCompanero').and.returnValue(0);
+            spyOn((componente as any).selectores, 'abrir').and.resolveTo({ companero: { Id_companero: 48, Plantilla: { Id: 0 } }, nombre: 'Colmillo' });
+            motor.cuerpoDelMotor.and.callFake(() => ({
+                personaje: {}, colecciones: {},
+                ...((svc.PersonajeCreacion.Companeros ?? []).length > 0 ? { companero: { nombre: 'Colmillo', idMonstruo: 48 } } : {}),
+            }) as any);
+
+            expect(componente.textosDeMascota('companero')?.cita).toBe('(Manual de prueba, pág. 35)');
+            expect(componente.textosDeMascota('familiar')).toBeNull();
+            fixture.detectChanges();
+            expect(fixture.nativeElement.textContent).toContain(componente.textosDeMascota('companero')!.obtener);
+            await componente.anadirMascota('companero');
+            expect(componente.error).toBe('');
+            expect(registrar).toHaveBeenCalled();
+            expect(componente.mascotasNuevas.companero).toBe('Colmillo');
+            expect(componente.cambios).toEqual([`Añade ${componente.textosDeMascota('companero')!.queConArticulo} Colmillo`]);
+            expect(componente.puedeGuardar).toBeTrue();
+            await componente.guardar();
+            const ficha = sesiones.corregirFicha.calls.mostRecent().args[1].ficha as any;
+            expect([ficha.companero, ficha.familiar, ficha.montura]).toEqual([{ nombre: 'Colmillo', idMonstruo: 48 }, undefined, undefined]);
+        });
+
+        it('quitar el compañero añadido lo saca del motor y de «Lo que cambia»', async () => {
+            const componente = await crear({});
+            spyOn(componente.svc, 'getEstadoCuposCompanero').and.returnValue({ cuposDisponibles: 1, fuentesMascota: [fuente(5, 'Druida', 29, 'Compañero animal', 35)] } as any);
+            componente.mascotasNuevas = { companero: 'Colmillo' };
+            const quitar = spyOn(componente.svc, 'quitarCompanero');
+            componente.quitarMascotaNueva('companero');
+            expect(quitar).toHaveBeenCalled();
+            expect(componente.mascotasNuevas).toEqual({});
+            expect(componente.cambios).toEqual([]);
+        });
+
+        it('el familiar va en la ficha con la mitad de los PG de su amo y su amo gana las dotes con su origen (Alerta)', async () => {
+            const componente = await crear({});
+            const svc = componente.svc;
+            spyOn((componente as any).monstruoSvc, 'getMonstruosMascota').and.returnValue(of(GATO));
+            spyOn(svc, 'getEstadoCuposFamiliar').and.callFake(() => ({
+                cuposDisponibles: (svc.PersonajeCreacion.Familiares ?? []).length > 0 ? 0 : 1, fuentesMascota: [fuente(9, 'Mago', 47, 'Convocar a un familiar', 44)],
+            }) as any);
+            spyOn(svc, 'registrarFamiliarSeleccionado').and.callFake((criatura: any, nombre: string) => {
+                svc.PersonajeCreacion.Familiares = [{ ...criatura, Nombre: nombre }];
+                return { registrado: true, razon: '' } as any;
+            });
+            const iniciar = spyOn(svc, 'iniciarDistribucionHabilidadesCompanero');
+            spyOn((componente as any).selectores, 'abrir').and.resolveTo({ familiar: { Id_familiar: 11, Plantilla: { Id: 0 } }, nombre: 'Bigotes' });
+            motor.cuerpoDelMotor.and.callFake(() => ((svc.PersonajeCreacion.Familiares ?? []).length > 0
+                ? { personaje: {}, colecciones: { dotes: [{ idDote: 30, idExtra: 0, origen: 'Familiar' }] }, familiar: { nombre: 'Bigotes', idMonstruo: 11, vida: 1 } }
+                : { personaje: {}, colecciones: {} }) as any);
+
+            await componente.anadirMascota('familiar');
+            expect(componente.error).toBe('');
+            expect(iniciar).not.toHaveBeenCalled();
+            expect(componente.mascotasNuevas.familiar).toBe('Bigotes');
+            await componente.guardar();
+            const ficha = sesiones.corregirFicha.calls.mostRecent().args[1].ficha as any;
+            expect(ficha.familiar).toEqual(jasmine.objectContaining({ nombre: 'Bigotes', idMonstruo: 11, vida: 6 }));
+            expect(ficha.colecciones.dotes).toEqual([{ idDote: 30, idExtra: 0, origen: 'Familiar' }]);
+        });
+
+        it('no se ofrece si ya lo tiene o si el que perdió sigue perdido', async () => {
+            const conFamiliar = await crear({}, { familiar: { nombre: 'Bigotes', idMonstruo: 11 } });
+            spyOn(conFamiliar.svc, 'getEstadoCuposFamiliar').and.returnValue({ cuposDisponibles: 1, fuentesMascota: [] } as any);
+            expect(conFamiliar.textosDeMascota('familiar')).toBeNull();
+            TestBed.resetTestingModule();
+            const perdido = await crear({});
+            spyOn(perdido.svc, 'getEstadoCuposCompanero').and.returnValue({ cuposDisponibles: 1, fuentesMascota: [] } as any);
+            expect(perdido.textosDeMascota('companero')).not.toBeNull();
+            (perdido as any).mascotasPerdidas.add('companero');
+            expect(perdido.textosDeMascota('companero')).toBeNull();
         });
     });
 });

@@ -145,7 +145,7 @@
                     <span>Con la Inteligencia corregida cambian los puntos de habilidad de cada nivel: reparte otra vez sus rangos.</span>
                 </div>
                 <p class="subida__nota">{{rangosRepartidos ? 'Rangos repartidos de nuevo, nivel a nivel.' : 'Se reparten otra vez los de todos sus niveles, uno a uno, como al crearlo.'}}</p>
-                <button mat-stroked-button type="button" [disabled]="repartiendoMontura" (click)="repartirRangos()">{{rangosRepartidos ? 'Repartirlos otra vez' : 'Repartir los rangos de nuevo'}}</button>
+                <button mat-stroked-button type="button" [disabled]="!!repartiendoMascota" (click)="repartirRangos()">{{rangosRepartidos ? 'Repartirlos otra vez' : 'Repartir los rangos de nuevo'}}</button>
             </ng-container>
             <ng-container *ngIf="repartiendo && pasoRangosActual">
                 <app-reparto-rangos [motor]="svc" [titulo]="pasoRangosActual.etiqueta"></app-reparto-rangos>
@@ -158,29 +158,29 @@
             </ng-container>
         </section>
 
-        <section class="subida__tarjeta" *ngIf="textosMontura as tm">
-            <ng-container *ngIf="!repartiendoMontura">
-                <h2 class="subida__seccion">{{tm.etiqueta}}</h2>
-                <ul class="subida__lista" *ngIf="monturaNueva; else sinMontura">
+        <section class="subida__tarjeta" *ngFor="let m of mascotasQueAnadir; trackBy: porTipo">
+            <ng-container *ngIf="repartiendoMascota !== m.tipo">
+                <h2 class="subida__seccion">{{m.textos.etiqueta}}</h2>
+                <ul class="subida__lista" *ngIf="mascotasNuevas[m.tipo] as nombre; else sinMascota">
                     <li class="subida__fila">
                         <div class="subida__fila-texto">
-                            <span class="subida__fila-nombre">{{monturaNueva}}</span>
-                            <span *ngIf="tm.cita" class="subida__fila-motivo">{{tm.cita}}</span>
+                            <span class="subida__fila-nombre">{{nombre}}</span>
+                            <span *ngIf="m.textos.cita" class="subida__fila-motivo">{{m.textos.cita}}</span>
                         </div>
                         <span class="subida__etiqueta">Nueva</span>
-                        <button mat-stroked-button type="button" [disabled]="eligiendoMontura" (click)="quitarMonturaNueva()">Quitar</button>
+                        <button mat-stroked-button type="button" [disabled]="eligiendoMascota || !!repartiendoMascota" (click)="quitarMascotaNueva(m.tipo)">Quitar</button>
                     </li>
                 </ul>
-                <ng-template #sinMontura>
-                    <p class="subida__nota">No tiene {{tm.queConArticulo}} que le da su clase<ng-container *ngIf="tm.cita"> {{tm.cita}}</ng-container>.</p>
-                    <button mat-stroked-button type="button" [disabled]="eligiendoMontura || repartiendo" (click)="anadirMontura()">{{tm.obtener}}</button>
+                <ng-template #sinMascota>
+                    <p class="subida__nota">No tiene {{m.textos.queConArticulo}} que le da su clase<ng-container *ngIf="m.textos.cita"> {{m.textos.cita}}</ng-container>.</p>
+                    <button mat-stroked-button type="button" [disabled]="eligiendoMascota || !!repartiendoMascota || repartiendo" (click)="anadirMascota(m.tipo)">{{m.textos.obtener}}</button>
                 </ng-template>
             </ng-container>
-            <ng-container *ngIf="repartiendoMontura">
-                <app-reparto-rangos [motor]="svc" [titulo]="'Habilidades de ' + monturaNueva"></app-reparto-rangos>
+            <ng-container *ngIf="repartiendoMascota === m.tipo">
+                <app-reparto-rangos [motor]="svc" [titulo]="'Habilidades de ' + mascotasNuevas[m.tipo]"></app-reparto-rangos>
                 <div class="subida__pie">
                     <span class="subida__hueco"></span>
-                    <button mat-flat-button color="primary" type="button" [disabled]="!puedeSeguirRangos || eligiendoMontura" (click)="cerrarRangosDeLaMontura()">Continuar</button>
+                    <button mat-flat-button color="primary" type="button" [disabled]="!puedeSeguirRangos || eligiendoMascota" (click)="cerrarRangosDeLaMascota()">Continuar</button>
                 </div>
             </ng-container>
         </section>
@@ -274,7 +274,7 @@
             <button mat-button type="button" (click)="empezarDeNuevo()" [disabled]="guardando">Empezar de nuevo</button>
             <span class="subida__hueco"></span>
             <span *ngIf="pendientes.length" class="subida__nota">Decide qué hacer con lo que deja de cumplirse.</span>
-            <span *ngIf="!pendientes.length && (faltaRepartirRangos || repartiendo || repartiendoMontura)" class="subida__nota">Termina de repartir los rangos.</span>
+            <span *ngIf="!pendientes.length && (faltaRepartirRangos || repartiendo || !!repartiendoMascota)" class="subida__nota">Termina de repartir los rangos.</span>
             <button mat-flat-button color="primary" type="button" [disabled]="!puedeGuardar" (click)="guardar()">
                 {{guardando ? 'Guardando…' : 'Guardar la corrección'}}
             </button>

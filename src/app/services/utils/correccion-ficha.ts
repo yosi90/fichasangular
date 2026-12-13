@@ -1,9 +1,13 @@
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
-import { PersonajeCreateMonturaDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
+import {
+    PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateMonturaDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto,
+} from 'src/app/interfaces/personajes-api';
+import { TipoDeMascota } from 'src/app/interfaces/sesiones';
+import { esOrigenDelFamiliar } from './familiar-reglas';
 import { mismoExtra, toInt } from './normalizacion';
 import { DecisionHomebrew } from './personaje-oficialidad';
 import type { HuecoDote } from './progresion-epica';
-import { aplicarHabilidadesDelMotor, aplicarModificadoresDelMotor, diferencia } from './subida-nivel';
+import { aplicarHabilidadesDelMotor, aplicarModificadoresDelMotor, diferencia, familiarConLoDelMotor } from './subida-nivel';
 
 /*
  * La corrección de la ficha (roadmap de sesiones, fase 6; guía `docs/publica/SESIONES_FRONT.md`, «Modificar y corregir»):
@@ -141,7 +145,17 @@ export interface CambiosCorreccion {
      * (`monturaParaGuardar`). Con ella, el amo gana lo que da su tabla (las aptitudes del vínculo, del cuerpo del motor).
      */
     montura?: PersonajeCreateMonturaDto | null;
+    /** El compañero animal que se añade (tanda 8m), como la montura: el del cuerpo del motor, con lo que eligió con sus DG. */
+    companero?: PersonajeCreateCompaneroDto | null;
+    /**
+     * El familiar que se añade (tanda 8m): el del cuerpo del motor, con la mitad de los PG de su amo corregidos. Con él, el
+     * amo gana también las dotes con su origen (Alerta).
+     */
+    familiar?: PersonajeCreateFamiliarDto | null;
 }
+
+/** Las mascotas que se pueden añadir al corregir la ficha, en el orden en que se aplican. */
+const MASCOTAS_DE_LA_CORRECCION: readonly TipoDeMascota[] = ['companero', 'familiar', 'montura'];
 
 /**
  * Quita de `lista` el primer elemento que cumple `es` y lo devuelve (o `undefined` si no hay ninguno). Lo usan la
@@ -322,10 +336,18 @@ export function fichaDeLaCorreccion(entrada: PersonajeCreateRequestDto, cambios:
             nivel.elecciones = [...(nivel.elecciones ?? []).filter((e) => e.tipo !== 'rangos'), ...(cambios.rangos!.porNivel[i] ?? [])];
         });
     }
-    if (cambios.montura && !ficha.montura) {
-        ficha.montura = JSON.parse(JSON.stringify(cambios.montura));
-        if (cambios.motor)
-            conLasAptitudesDelMotor(col, cambios.motor.antes.colecciones, cambios.motor.despues.colecciones);
+    // Las mascotas que se añaden (la montura desde la tanda 8l; el compañero y el familiar desde la 8m), con lo que gana el
+    // amo con ellas: las aptitudes de su vínculo y, del familiar, las dotes con su origen.
+    const nuevas = MASCOTAS_DE_LA_CORRECCION.filter((tipo) => !!cambios[tipo] && !ficha[tipo]);
+    nuevas.forEach((tipo) => (ficha as any)[tipo] = JSON.parse(JSON.stringify(cambios[tipo])));
+    if (ficha.familiar && nuevas.includes('familiar'))
+        ficha.familiar = familiarConLoDelMotor(ficha.familiar, undefined, ficha.familiar, toInt(ficha.personaje?.puntosGolpe));
+    if (nuevas.length > 0 && cambios.motor) {
+        conLasAptitudesDelMotor(col, cambios.motor.antes.colecciones, cambios.motor.despues.colecciones);
+        if (nuevas.includes('familiar'))
+            diferencia((cambios.motor.antes.colecciones?.dotes ?? []).filter((d: any) => esOrigenDelFamiliar(d?.origen)),
+                (cambios.motor.despues.colecciones?.dotes ?? []).filter((d: any) => esOrigenDelFamiliar(d?.origen)))
+                .nuevos.forEach((d) => col.dotes.push({ ...d }));
     }
     col.idiomas = [...(col.idiomas ?? [])];
     cambios.idiomasQuitados.forEach((id) => {

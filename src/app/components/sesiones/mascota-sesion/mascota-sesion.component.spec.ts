@@ -1,6 +1,4 @@
 import { of, throwError } from 'rxjs';
-import { construirCatalogoCompanerosDesdeMonstruos } from 'src/app/services/utils/companero-reglas';
-import { construirCatalogoFamiliaresDesdeMonstruos } from 'src/app/services/utils/familiar-reglas';
 import { MascotaSesionComponent } from './mascota-sesion.component';
 
 describe('MascotaSesionComponent («Obtener» una mascota en la sesión)', () => {
@@ -18,8 +16,7 @@ describe('MascotaSesionComponent («Obtener» una mascota en la sesión)', () =>
         componente.mascota = mascota;
         componente.eligiendo = false;
         componente.error = '';
-        componente.elegirFamiliar = jasmine.createSpy('elegirFamiliar').and.resolveTo(false);
-        componente.elegirCompanero = jasmine.createSpy('elegirCompanero').and.resolveTo(false);
+        componente.elegirEnElSelector = jasmine.createSpy('elegirEnElSelector').and.resolveTo(false);
         return { componente, getMonstruosMascota };
     }
 
@@ -29,9 +26,7 @@ describe('MascotaSesionComponent («Obtener» una mascota en la sesión)', () =>
         await componente.elegirMascota();
 
         expect(getMonstruosMascota).toHaveBeenCalledOnceWith('familiar');
-        expect(componente.elegirFamiliar).toHaveBeenCalledOnceWith(construirCatalogoFamiliaresDesdeMonstruos([gato]));
-        expect(componente.elegirFamiliar.calls.mostRecent().args[0].map((familiar: any) => familiar.Id)).toEqual([11]);
-        expect(componente.elegirCompanero).not.toHaveBeenCalled();
+        expect(componente.elegirEnElSelector).toHaveBeenCalledOnceWith([gato]);
         expect(componente.error).toBe('');
     });
 
@@ -41,8 +36,7 @@ describe('MascotaSesionComponent («Obtener» una mascota en la sesión)', () =>
         await componente.elegirMascota();
 
         expect(getMonstruosMascota).toHaveBeenCalledOnceWith('companero');
-        expect(componente.elegirCompanero).toHaveBeenCalledOnceWith(construirCatalogoCompanerosDesdeMonstruos([lobo]));
-        expect(componente.elegirFamiliar).not.toHaveBeenCalled();
+        expect(componente.elegirEnElSelector).toHaveBeenCalledOnceWith([lobo]);
     });
 
     it('si no se puede leer ninguno, lo dice', async () => {

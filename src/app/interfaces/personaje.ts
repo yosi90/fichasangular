@@ -228,7 +228,8 @@ export interface NivelDeDragonPersonaje {
  * (`lanzamientoRacial` de la ficha, *Draconomicón*, pág. 24).
  */
 export interface LanzamientoRacialPersonaje {
-    clase: { id: number; nombre: string; };
+    /** `conDominios`: si la clase tiene dominios (la androesfinge, clérigo; tanda 8m). */
+    clase: { id: number; nombre: string; conDominios: boolean; };
     nivelRacial: number;
     nivelesClase: number;
     nivel: number;

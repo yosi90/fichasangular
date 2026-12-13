@@ -1518,7 +1518,7 @@ function normalizarLanzamientoRacial(raw: any): LanzamientoRacialPersonaje | nul
     if (!raw || typeof raw !== 'object' || (toInt(raw?.clase?.id) <= 0 && toText(raw?.clase?.nombre).trim().length < 1))
         return null;
     return {
-        clase: { id: toInt(raw?.clase?.id), nombre: toText(raw?.clase?.nombre).trim() },
+        clase: { id: toInt(raw?.clase?.id), nombre: toText(raw?.clase?.nombre).trim(), conDominios: raw?.clase?.conDominios === true },
         nivelRacial: toNumber(raw?.nivelRacial),
         nivelesClase: toNumber(raw?.nivelesClase),
         nivel: toNumber(raw?.nivel),

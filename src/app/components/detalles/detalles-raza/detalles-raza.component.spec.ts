@@ -595,7 +595,7 @@ describe('DetallesRazaComponent', () => {
     });
 
     it('una raza sin edades que lanza como una clase (el rakshasa): su nivel, sin tablas por edad', () => {
-        pintar({ Lanzamiento: { Clase: { Id: 8, Nombre: 'Hechicero' }, Nivel: 7, Listas: [] } } as Partial<Raza>);
+        pintar({ Lanzamiento: { Clase: { Id: 8, Nombre: 'Hechicero', Con_dominios: false }, Nivel: 7, Listas: [] } } as Partial<Raza>);
 
         expect(filasPares(lateral('Lanzamiento racial'))).toEqual([['Lanza como', 'Hechicero'], ['Nivel', '7']]);
         expect(bloque('Por edad')).toBeNull();

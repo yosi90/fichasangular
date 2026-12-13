@@ -96,6 +96,8 @@ import {
     resolverEstadoCuposFamiliar,
     resolverFilaFamiliar,
     TablaDelFamiliar,
+    esOrigenDelFamiliar,
+    ORIGEN_DOTE_FAMILIAR,
     tablaDelFamiliar,
     TEXTOS_FAMILIAR,
 } from './utils/familiar-reglas';
@@ -458,8 +460,6 @@ interface AptitudesMascotaAgregadas {
 /** El extra con el que el personaje lleva las aptitudes de su vínculo con el familiar o el compañero. */
 const EXTRA_ESPECIAL_FAMILIAR = 'Familiar';
 const EXTRA_ESPECIAL_COMPANERO = 'Compañero animal';
-/** El origen de las dotes que el amo gana con su familiar (Alerta), al que se suma la nota de su tabla. */
-const ORIGEN_DOTE_FAMILIAR = 'Familiar';
 /** Lo que cabe en el `origen` de una dote del alta (`colecciones.dotes[].origen`). */
 const LONGITUD_ORIGEN_DOTE = 100;
 
@@ -480,12 +480,6 @@ export function origenDeDoteDelFamiliar(nota: string | null | undefined, nivelDe
     return origen.length <= LONGITUD_ORIGEN_DOTE ? origen : corto;
 }
 
-/** Si el origen de una dote es el de las que da el familiar (con su nota o sin ella). */
-function esOrigenDelFamiliar(origen: string | null | undefined): boolean {
-    const texto = normalizarTexto(`${origen ?? ''}`);
-    const base = normalizarTexto(ORIGEN_DOTE_FAMILIAR);
-    return texto === base || texto.startsWith(`${base} (`);
-}
 const GENERADOR_AUTO_CON_FLOOR = 1;
 const GENERADOR_AUTO_RECOMENDACION_UMBRAL_TOP3 = 1;
 const GENERADOR_AUTO_PESOS_POR_POSICION: number[] = [60, 50, 40, 30, 20, 10];
@@ -4929,10 +4923,13 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Quita la mascota (`tipo`) y lo que el personaje lleva por ella (`quitarLoQueLeDaSuMascota`); del compañero, además,
-     * lo que se le había repartido por sus DG. Lo común de `quitarFamiliar` y `quitarCompanero`.
+     * Quita la mascota (`tipo`) y lo que el personaje lleva por ella (`quitarLoQueLeDaSuMascota`); del compañero y de la
+     * montura, además, lo que se les había repartido por sus DG y sus dotes pendientes (`fuente` del mismo tipo, también
+     * las ya elegidas: iban en la mascota quitada). Lo común de `quitarFamiliar`, `quitarCompanero` y `quitarMontura`.
      */
     private quitarMascota(tipo: TipoDeMascota): void {
+        if (esFuenteDeMascotaConDg(tipo))
+            this.dotesPendientes = this.dotesPendientes.filter((p) => p.fuente !== tipo);
         if (tipo === 'companero') {
             this.personajeCreacion.Companeros = [];
             this.dgsCompaneroRepartidos = 0;
