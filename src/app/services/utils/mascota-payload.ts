@@ -9,7 +9,7 @@ import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from './habilidad-extra-visible';
 import { claveDeDote, extraComparable, primerEntero, sinRepetidos, toInt, toNumber } from './normalizacion';
 import { carasDado } from './puntos-golpe';
 import { dadosGolpeCompanero, rangosDelCompaneroQueCaben } from './companero-reglas';
-import { dgDeLaDoteDelCompanero, esDoteDelMonstruoDelCompanero, quitarLoDeLosDgQueNoTieneElCompanero } from './companero-dotes';
+import { dgDeLaDoteDelCompanero, dotesElegidasDelCompanero, esDoteDelMonstruoDelCompanero, quitarLoDeLosDgQueNoTieneElCompanero } from './companero-dotes';
 import { quitarLosTrucosQueNoCaben, trucosParaGuardar } from './companero-trucos';
 import { TablaDelFamiliar } from './familiar-reglas';
 import { idDelMonstruo } from './mascota-cupos';
@@ -132,6 +132,17 @@ function dotesDelCompanero(companero: CompaneroMonstruoDetalle): Array<{ idDote:
         return { idDote: toInt(item.Dote.Id), idExtra: extraComparable(item?.Contexto?.Id_extra), ...(dg > 0 ? { dg } : {}),
             ...marcaDeArmaNatural(item) };
     }), claveDeDoteDelCompaneroGuardada);
+}
+
+/**
+ * Las dotes que eligió una mascota con sus DG (las que llevan `Dg`: el compañero y la montura), en la forma del alta, con
+ * su `dg`.
+ */
+export function dotesQueEligioConSusDg(mascota: CompaneroMonstruoDetalle | null | undefined)
+    : Array<{ idDote: number; idExtra: number; dg: number; extraArmaNatural?: boolean; }> {
+    return dotesElegidasDelCompanero(mascota).filter((item) => toInt(item?.Dote?.Id) > 0)
+        .map((item) => ({ idDote: toInt(item.Dote.Id), idExtra: extraComparable(item?.Contexto?.Id_extra), dg: dgDeLaDoteDelCompanero(item),
+            ...marcaDeArmaNatural(item) }));
 }
 
 /**

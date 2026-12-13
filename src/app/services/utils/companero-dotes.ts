@@ -374,17 +374,20 @@ export function trucosQueSabeElCompanero(companero: CompaneroMonstruoDetalle | n
     return (companero?.Trucos ?? []).reduce((total, t) => total + (t?.Es_fin ? costeDelTruco(t) : 1), 0);
 }
 
-/** El texto del hueco de una dote del compañero («Compañero animal (Gruk): la de su 6.º DG»). */
-export function origenDeLaDoteDelCompanero(companero: CompaneroMonstruoDetalle | null | undefined, dg: number): string {
-    return `Compañero animal (${nombreDelCompanero(companero)}): la de su ${toInt(dg)}.º DG`;
+/**
+ * El texto del hueco de una dote del compañero («Compañero animal (Gruk): la de su 6.º DG»); con `etiqueta`, el de otra
+ * mascota que elige con sus DG (la montura: «Montura especial (Trueno): …»; tanda 8l).
+ */
+export function origenDeLaDoteDelCompanero(companero: CompaneroMonstruoDetalle | null | undefined, dg: number, etiqueta = 'Compañero animal'): string {
+    return `${etiqueta} (${nombreDelCompanero(companero)}): la de su ${toInt(dg)}.º DG`;
 }
 
-/** El texto del hueco de una mejora del compañero («Compañero animal (Gruk): su 4.º DG»). */
-export function origenDeLaMejoraDelCompanero(companero: CompaneroMonstruoDetalle | null | undefined, dg: number): string {
-    return `Compañero animal (${nombreDelCompanero(companero)}): su ${toInt(dg)}.º DG`;
+/** El texto del hueco de una mejora del compañero («Compañero animal (Gruk): su 4.º DG»), o de otra mascota con su `etiqueta`. */
+export function origenDeLaMejoraDelCompanero(companero: CompaneroMonstruoDetalle | null | undefined, dg: number, etiqueta = 'Compañero animal'): string {
+    return `${etiqueta} (${nombreDelCompanero(companero)}): su ${toInt(dg)}.º DG`;
 }
 
 /** El título del selector de sus mejoras («Mejoras de característica de Gruk»), en la creación y en las sesiones. */
-export function tituloDeLasMejorasDelCompanero(companero: CompaneroMonstruoDetalle | null | undefined): string {
-    return `Mejoras de característica de ${nombreDelCompanero(companero, 'el compañero animal')}`;
+export function tituloDeLasMejorasDelCompanero(companero: CompaneroMonstruoDetalle | null | undefined, porDefecto = 'el compañero animal'): string {
+    return `Mejoras de característica de ${nombreDelCompanero(companero, porDefecto)}`;
 }

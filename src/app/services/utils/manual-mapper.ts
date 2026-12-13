@@ -1,5 +1,5 @@
-import { ManualReferencia } from 'src/app/interfaces/manual';
-import { toNumber, toText } from 'src/app/services/utils/normalizacion';
+import { ManualCitado, ManualReferencia } from 'src/app/interfaces/manual';
+import { toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 
 // El manual de referencia de un elemento de catálogo ({ Id, Nombre, Pagina }), para los mappers de dotes, plantillas,
 // monstruos y subtipos, y cómo se enseña en los listados y detalles.
@@ -11,6 +11,20 @@ export function normalizeManualApi(raw: any): ManualReferencia {
         Nombre: toText(raw?.Nombre, ''),
         Pagina: toNumber(raw?.Pagina, 0),
     };
+}
+
+/** El que puede no venir (`null`) y con la página que puede faltar: el de las entradas del equipo y el de los especiales. */
+export function normalizeManualOpcional(raw: any): ManualCitado | null {
+    return raw && typeof raw === 'object' ? { ...normalizeManualApi(raw), Pagina: toNumberOrNull(raw.Pagina) } : null;
+}
+
+/** La cita entre paréntesis («(Manual del jugador 1, pág. 55)»; sin página, solo el manual); sin manual, nada. */
+export function citaDelManual(manual: Pick<ManualCitado, 'Nombre' | 'Pagina'> | null | undefined): string {
+    const nombre = `${manual?.Nombre ?? ''}`.trim();
+    if (nombre.length < 1)
+        return '';
+    const pagina = Number(manual?.Pagina ?? 0);
+    return pagina > 0 ? `(${nombre}, pág. ${pagina})` : `(${nombre})`;
 }
 
 /** El manual y la página («Manual del jugador 1 (p. 118)»), o `sinManual` si no lo dice. */

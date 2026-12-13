@@ -74,6 +74,7 @@ import {
     EspecialidadMagicaSeleccion,
     idsElegiblesDeEntrada,
     NuevoPersonajeDraftResumen,
+    MascotaConDg,
     NuevoPersonajeService,
     ResultadoCalculoVidaFinal,
     SeleccionAumentosClaseLanzadora,
@@ -102,6 +103,7 @@ import { Truco } from 'src/app/interfaces/truco';
 import { SelectorFamiliarConfirmacion } from './selector-familiar-modal/selector-familiar-modal.component';
 import { SelectorCompaneroConfirmacion, TEXTOS_SELECTOR_MONTURA, TextosSelectorCompanero, textosDelSelectorDeMontura } from './selector-companero-modal/selector-companero-modal.component';
 import { construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
+import { textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
 import { SelectorEspecialidadMagicaConfirmacion } from './selector-especialidad-magica-modal/selector-especialidad-magica-modal.component';
 import { SelectorClaseOpcionalModalOpcion } from './selector-clase-opcional-modal/selector-clase-opcional-modal.component';
 import { InformacionBasicosModalSection } from './informacion-basicos-modal/informacion-basicos-modal.component';
@@ -634,7 +636,10 @@ export class NuevoPersonajeComponent {
     selectorAumentosTopes: Partial<Record<CaracteristicaAumentoKey, number>> = {};
     private resolverSelectorAumentos: ((completado: boolean) => void) | null = null;
     /** El selector de los incrementos está abierto para las mejoras del compañero animal (no las del personaje). */
-    private selectorAumentosDelCompanero = false;
+    /** La mascota cuyas mejoras se eligen en el selector de los aumentos (el compañero o la montura); `null`, las del personaje. */
+    private selectorAumentosDelCompanero: MascotaConDg | null = null;
+    /** Las mascotas que eligen con sus DG que quedan tras el reparto abierto (`siguienteTrasElCompanero`). */
+    private mascotasConDgTrasElReparto: MascotaConDg[] = [];
     private resolverSelectorEspecialidadMagica: ((seleccion: SelectorEspecialidadMagicaConfirmacion | null) => void) | null = null;
     /** La clase cuya especialización mágica se elige (para no volver a confirmar el homebrew de su escuela fija). */
     private claseEspecialidadEnCurso: Clase | null = null;
@@ -658,6 +663,8 @@ export class NuevoPersonajeComponent {
     selectorFamiliarPlantillas: FamiliarPlantillaOpcion[] = [];
     selectorFamiliarIncluirHomebrew = false;
     selectorFamiliarCuposDisponibles = 0;
+    /** La cita de la aptitud que da el familiar, la del compañero y la de la montura (`textosDeLaMascota`, tanda 8l). */
+    selectorFamiliarCita = '';
     selectorFamiliarNombre = '';
     selectorFamiliarEstadoCupos: EstadoCuposFamiliar | null = null;
     selectorFamiliarCatalogoCompleto: FamiliarMonstruoDetalle[] = [];
@@ -677,6 +684,7 @@ export class NuevoPersonajeComponent {
     }
     selectorMonturaIncluirHomebrew = false;
     selectorMonturaCuposDisponibles = 0;
+    selectorMonturaCita = '';
     selectorMonturaNombre = '';
     selectorMonturaElegibles: MonturaDelPersonaje[] = [];
     selectorMonturaBloqueados: SelectorCompaneroBloqueadoItem[] = [];
@@ -688,6 +696,7 @@ export class NuevoPersonajeComponent {
     selectorCompaneroTitulo = 'Seleccionar compañero animal';
     selectorCompaneroIncluirHomebrew = false;
     selectorCompaneroCuposDisponibles = 0;
+    selectorCompaneroCita = '';
     selectorCompaneroNombre = '';
     selectorCompaneroEstadoCupos: EstadoCuposCompanero | null = null;
     selectorCompaneroCatalogoCompleto: CompaneroMonstruoDetalle[] = [];
@@ -1768,6 +1777,8 @@ export class NuevoPersonajeComponent {
         if (origen === 'clase_nivel')
             return 'Nivel';
 
+        if (origen === 'companero_dg' && this.flujoHabilidades?.mascotaDg === 'montura')
+            return `${this.textosSelectorMontura.tipo}: ${`${this.nuevoPSvc.PersonajeCreacion.Monturas?.[0]?.Nombre ?? ''}`.trim() || this.textosSelectorMontura.nombre}`;
         if (origen === 'companero_dg')
             return `Compañero: ${`${this.nuevoPSvc.PersonajeCreacion.Companeros?.[0]?.Nombre ?? ''}`.trim() || 'compañero animal'}`;
 
@@ -5016,6 +5027,7 @@ export class NuevoPersonajeComponent {
             return;
         const origenHabilidades = this.flujoHabilidades?.origen;
         const returnStepHabilidades = this.flujoHabilidades?.returnStep;
+        const mascotaDelReparto: MascotaConDg = this.flujoHabilidades?.mascotaDg ?? 'companero';
 
         if (this.flujoHabilidades?.returnStep === 'dotes') {
             const completado = await this.resolverFlujoPostDotesFinNivel();
@@ -5049,10 +5061,16 @@ export class NuevoPersonajeComponent {
         if (!returnStep)
             return;
 
-        // Con sus rangos ya puestos, las mejoras y las dotes que elige el compañero con sus DG.
+        // Con sus rangos ya puestos, las mejoras y las dotes que elige el compañero (o la montura) con sus DG; y la siguiente.
         if (origenHabilidades === 'companero_dg') {
             this.Personaje = this.nuevoPSvc.PersonajeCreacion;
-            await this.resolverLoQueEligeElCompanero();
+            await this.resolverLoQueEligeElCompanero(mascotaDelReparto);
+            const quedan = this.mascotasConDgTrasElReparto;
+            this.mascotasConDgTrasElReparto = [];
+            if (quedan.length > 0) {
+                await this.siguienteTrasElCompanero(returnStep, quedan);
+                return;
+            }
         }
         this.nuevoPSvc.actualizarPasoActual(returnStep);
         this.sincronizarTabConPaso();
@@ -5162,13 +5180,22 @@ export class NuevoPersonajeComponent {
 
     /**
      * Los rangos de los DG adicionales del compañero (su reparto, que al cerrarse pide sus mejoras y sus dotes) o, sin
-     * puntos que repartir, sus mejoras y sus dotes directamente; después, `siguientePaso`.
+     * puntos que repartir, sus mejoras y sus dotes directamente; después, lo mismo de la montura (tanda 8l) y `siguientePaso`.
+     * Con un reparto abierto, las que quedan siguen al cerrarlo (`mascotasConDgTrasElReparto`).
      */
-    private async siguienteTrasElCompanero(siguientePaso: StepNuevoPersonaje): Promise<void> {
-        if (!this.nuevoPSvc.iniciarDistribucionHabilidadesCompanero(siguientePaso)) {
-            await this.resolverLoQueEligeElCompanero();
-            this.nuevoPSvc.actualizarPasoActual(siguientePaso);
+    private async siguienteTrasElCompanero(siguientePaso: StepNuevoPersonaje, mascotas: readonly MascotaConDg[] = ['companero', 'montura']): Promise<void> {
+        for (let i = 0; i < mascotas.length; i++) {
+            const tiene = mascotas[i] === 'montura' ? this.nuevoPSvc.PersonajeCreacion.Monturas : this.nuevoPSvc.PersonajeCreacion.Companeros;
+            if ((tiene ?? []).length < 1)
+                continue;
+            if (this.nuevoPSvc.iniciarDistribucionHabilidadesCompanero(siguientePaso, mascotas[i])) {
+                this.mascotasConDgTrasElReparto = mascotas.slice(i + 1);
+                this.sincronizarTabConPaso();
+                return;
+            }
+            await this.resolverLoQueEligeElCompanero(mascotas[i]);
         }
+        this.nuevoPSvc.actualizarPasoActual(siguientePaso);
         this.sincronizarTabConPaso();
     }
 
@@ -5177,13 +5204,13 @@ export class NuevoPersonajeComponent {
      * trucos del compañero»): las mejoras en el selector de los incrementos, con sus características; las dotes en el de
      * dotes, juzgadas como criatura; y sus trucos adicionales en el de trucos. Lo que se cierra sin elegir queda pendiente.
      */
-    private async resolverLoQueEligeElCompanero(): Promise<void> {
-        const mejoras = this.nuevoPSvc.getMejorasPendientesDelCompanero();
+    private async resolverLoQueEligeElCompanero(mascota: MascotaConDg = 'companero'): Promise<void> {
+        const mejoras = this.nuevoPSvc.getMejorasPendientesDelCompanero(mascota);
         if (mejoras.length > 0)
-            await this.abrirSelectorMejorasDelCompanero(mejoras);
-        if (this.nuevoPSvc.registrarDotesPendientesDelCompanero() > 0 && !await this.resolverDotesPendientes())
-            this.nuevoPSvc.omitirDotesPendientesDelCompanero();
-        if (this.nuevoPSvc.getTrucosPendientesDelCompanero() > 0)
+            await this.abrirSelectorMejorasDelCompanero(mejoras, mascota);
+        if (this.nuevoPSvc.registrarDotesPendientesDelCompanero(mascota) > 0 && !await this.resolverDotesPendientes())
+            this.nuevoPSvc.omitirDotesPendientesDelCompanero(mascota);
+        if (mascota === 'companero' && this.nuevoPSvc.getTrucosPendientesDelCompanero() > 0)
             await this.resolverTrucosDelCompanero();
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
     }
@@ -5235,13 +5262,15 @@ export class NuevoPersonajeComponent {
         resolver?.(elegidos);
     }
 
-    private abrirSelectorMejorasDelCompanero(pendientes: AumentoCaracteristicaPendiente[]): Promise<boolean> {
-        this.selectorAumentosDelCompanero = true;
-        this.selectorAumentosTitulo = tituloDeLasMejorasDelCompanero(this.nuevoPSvc.PersonajeCreacion.Companeros?.[0]);
+    private abrirSelectorMejorasDelCompanero(pendientes: AumentoCaracteristicaPendiente[], mascota: MascotaConDg = 'companero'): Promise<boolean> {
+        this.selectorAumentosDelCompanero = mascota;
+        this.selectorAumentosTitulo = mascota === 'montura'
+            ? tituloDeLasMejorasDelCompanero(this.nuevoPSvc.PersonajeCreacion.Monturas?.[0], this.textosSelectorMontura.el)
+            : tituloDeLasMejorasDelCompanero(this.nuevoPSvc.PersonajeCreacion.Companeros?.[0]);
         this.selectorAumentosPendientes = pendientes;
-        this.selectorAumentosCaracteristicasActuales = this.nuevoPSvc.caracteristicasDelCompanero();
-        this.selectorAumentosCaracteristicasPerdidas = this.nuevoPSvc.caracteristicasPerdidasDelCompanero();
-        this.selectorAumentosTopes = this.nuevoPSvc.topesCaracteristicasDelCompanero();
+        this.selectorAumentosCaracteristicasActuales = this.nuevoPSvc.caracteristicasDelCompanero(mascota);
+        this.selectorAumentosCaracteristicasPerdidas = this.nuevoPSvc.caracteristicasPerdidasDelCompanero(mascota);
+        this.selectorAumentosTopes = this.nuevoPSvc.topesCaracteristicasDelCompanero(mascota);
         this.modalSelectorAumentosAbierto = true;
         return new Promise<boolean>((resolve) => {
             this.resolverSelectorAumentos = resolve;
@@ -5396,7 +5425,9 @@ export class NuevoPersonajeComponent {
         this.selectorMonturaNombre = '';
         this.selectorMonturaCuposDisponibles = Math.max(0, Number(cupos ?? 0));
         this.selectorMonturaErrorApi = errorApi;
-        this.textosSelectorMontura = textosDelSelectorDeMontura(this.nuevoPSvc.getEstadoCuposMontura().fuentesMascota);
+        const fuentesMontura = this.nuevoPSvc.getEstadoCuposMontura().fuentesMascota;
+        this.textosSelectorMontura = textosDelSelectorDeMontura(fuentesMontura);
+        this.selectorMonturaCita = textosDeLaMascota('montura', fuentesMontura).cita ?? '';
         this.recalcularMonturasSelector();
         this.modalSelectorMonturaAbierto = true;
         return new Promise((resolve) => {
@@ -5543,6 +5574,7 @@ export class NuevoPersonajeComponent {
         this.selectorCompaneroIncluirHomebrew = !this.Personaje.Oficial;
         this.selectorCompaneroNombre = this.getNombreDefectoCompanero();
         this.selectorCompaneroCuposDisponibles = Math.max(0, Number(estado?.cuposDisponibles ?? 0));
+        this.selectorCompaneroCita = textosDeLaMascota('companero', estado?.fuentesMascota).cita ?? '';
         this.selectorCompaneroNivelSeleccionado = null;
         this.selectorCompaneroErrorApi = errorApi;
         this.recalcularCompanerosElegiblesSelector();
@@ -5710,6 +5742,7 @@ export class NuevoPersonajeComponent {
         this.selectorFamiliarIncluirHomebrew = !this.Personaje.Oficial;
         this.selectorFamiliarNombre = this.getNombreDefectoFamiliar();
         this.selectorFamiliarCuposDisponibles = Math.max(0, Number(estado?.cuposDisponibles ?? 0));
+        this.selectorFamiliarCita = textosDeLaMascota('familiar', estado?.fuentesMascota).cita ?? '';
         this.selectorFamiliarErrorApi = errorApi;
         this.recalcularFamiliaresElegiblesSelector();
         this.modalSelectorFamiliarAbierto = true;
@@ -6697,7 +6730,7 @@ export class NuevoPersonajeComponent {
 
     onConfirmarAumentosCaracteristica(asignaciones: AsignacionAumentoCaracteristica[]): void {
         const aplicado = this.selectorAumentosDelCompanero
-            ? this.nuevoPSvc.aplicarMejorasDelCompanero(asignaciones)
+            ? this.nuevoPSvc.aplicarMejorasDelCompanero(asignaciones, this.selectorAumentosDelCompanero)
             : this.nuevoPSvc.aplicarAumentosCaracteristica(asignaciones);
         if (!aplicado) {
             Swal.fire({
@@ -7294,7 +7327,7 @@ export class NuevoPersonajeComponent {
 
     private cerrarSelectorAumentosContexto(resultado: 'completado' | 'cancelado' = 'cancelado'): void {
         this.modalSelectorAumentosAbierto = false;
-        this.selectorAumentosDelCompanero = false;
+        this.selectorAumentosDelCompanero = null;
         this.selectorAumentosPendientes = [];
         this.selectorAumentosTitulo = 'Seleccionar aumentos de caracteristica';
         this.selectorAumentosCaracteristicasActuales = {

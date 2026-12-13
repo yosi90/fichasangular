@@ -10,8 +10,7 @@ import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { NivelQuePierdeComponent } from 'src/app/components/sesiones/nivel-que-pierde/nivel-que-pierde.component';
 import { resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
-import { elegirCompaneroEnElSelector, elegirFamiliarEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
-import { textosDelSelectorDeMontura } from 'src/app/components/nuevo-personaje/selector-companero-modal/selector-companero-modal.component';
+import { elegirCompaneroEnElSelector, elegirFamiliarEnElSelector, obtenerLaMonturaEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
 import { construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
 import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -22,7 +21,7 @@ import {
 } from 'src/app/interfaces/sesiones';
 import { MonstruoService } from 'src/app/services/monstruo.service';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
-import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
+import { MascotaConDg, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { AccionMascota, SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { daDotePorNivelDePersonaje, daIncrementoPorNivelDePersonaje } from 'src/app/services/utils/clase-niveles';
@@ -232,8 +231,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
             await this.motor.hidratar(this.svc, this.pj, this.entrada, cargada.nivelesPerdidos);
             if (!this.cuenta.sigue())
                 return;
-            if (this.mascota === 'montura')
-                this.textosConSuAptitud = textosDeLaMascota(this.mascota, this.svc.getEstadoCuposMontura().fuentesMascota);
+            this.textosConSuAptitud = textosDeLaMascota(this.mascota, this.svc.getEstadoCuposDeLaMascota(this.mascota).fuentesMascota);
             this.coste = costeDeLaMascota(cargada.mascotas, this.mascota);
             if (this.accion === 'perder') {
                 if (!this.laMascota)
@@ -242,13 +240,12 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
                 this.incrementoElegido = this.entrada ? caracteristicaMasAlta(this.entrada) : null;
                 this.recalcularPerdida();
             } else if (this.laMascota) {
-                throw new Error(this.mascota === 'companero'
-                    ? `Ya tiene un compañero animal, «${this.nombreDeLaMascota}»: para llamar a otro, libéralo antes (Manual del jugador, pág. 35).`
-                    // La de la montura, con el nombre de su aptitud (E3 de la revisión de la 8k): el siervo infernal no es una
-                    // montura, y la cita del MJ es la del paladín; la página de cada aptitud no está en los datos.
-                    : this.mascota === 'montura'
-                        ? `Ya tiene ${this.textos.unQue}, «${this.nombreDeLaMascota}»: para llamar a ${this.textos.femenino ? 'otra, libérala' : 'otro, libéralo'} antes.`
-                        : `Ya tiene un familiar, «${this.nombreDeLaMascota}»: para tener otro, abandónalo antes (Manual del jugador, pág. 45).`);
+                // Con el nombre de su aptitud (E3 de la revisión de la 8k: el siervo infernal no es una montura) y su cita,
+                // la del manual de la aptitud que se la da (tanda 8l; sin dato, sin cita).
+                const cita = this.textos.cita ? ` ${this.textos.cita}` : '';
+                throw new Error(this.mascota === 'familiar'
+                    ? `Ya tiene ${this.textos.unQue}, «${this.nombreDeLaMascota}»: para tener otro, abandónalo antes${cita}.`
+                    : `Ya tiene ${this.textos.unQue}, «${this.nombreDeLaMascota}»: para llamar a ${this.textos.femenino ? 'otra, libérala' : 'otro, libéralo'} antes${cita}.`);
             } else if (this.cupos() < 1) {
                 throw new Error(`Ninguna de sus clases le da ahora ${this.textos.unQue}.`);
             }
@@ -260,9 +257,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
     }
 
     private cupos(): number {
-        const estado = this.mascota === 'companero' ? this.svc.getEstadoCuposCompanero()
-            : this.mascota === 'montura' ? this.svc.getEstadoCuposMontura() : this.svc.getEstadoCuposFamiliar();
-        return toInt(estado.cuposDisponibles);
+        return toInt(this.svc.getEstadoCuposDeLaMascota(this.mascota).cuposDisponibles);
     }
 
     // --- Perder --------------------------------------------------------------------------------------------------------
@@ -396,12 +391,14 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
                     : await this.elegirFamiliar(construirCatalogoFamiliaresDesdeMonstruos(monstruos ?? []));
             if (!registrada)
                 return;
-            if (this.mascota === 'companero' && this.svc.iniciarDistribucionHabilidadesCompanero('clases')) {
+            // El compañero y la montura (tanda 8l) eligen con sus DG adicionales: sus rangos, sus mejoras y sus dotes.
+            const conDg = this.mascotaConDg;
+            if (conDg && this.svc.iniciarDistribucionHabilidadesCompanero('clases', conDg)) {
                 this.paso = 'rangos';
                 return;
             }
-            if (this.mascota === 'companero')
-                await resolverLoQueEligeElCompanero(this.svc, this.selectores);
+            if (conDg)
+                await resolverLoQueEligeElCompanero(this.svc, this.selectores, conDg);
             this.prepararResumen();
         } catch (error: any) {
             this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido cargar la lista de criaturas.';
@@ -416,11 +413,16 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
         this.svc.cerrarDistribucionHabilidades();
         this.eligiendo = true;
         try {
-            await resolverLoQueEligeElCompanero(this.svc, this.selectores);
+            await resolverLoQueEligeElCompanero(this.svc, this.selectores, this.mascotaConDg ?? 'companero');
         } finally {
             this.eligiendo = false;
         }
         this.prepararResumen();
+    }
+
+    /** La mascota, si elige con sus DG adicionales (el compañero o la montura); el familiar, no. */
+    get mascotaConDg(): MascotaConDg | null {
+        return this.mascota === 'familiar' ? null : this.mascota;
     }
 
     private get conHomebrew(): boolean {
@@ -430,7 +432,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
     private async elegirCompanero(catalogo: CompaneroMonstruoDetalle[]): Promise<boolean> {
         const estado = this.svc.getEstadoCuposCompanero();
         const elegido = await elegirCompaneroEnElSelector(this.selectores, {
-            titulo: TEXTOS_MASCOTA.companero.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), homebrew: this.conHomebrew,
+            titulo: this.textos.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), cita: this.textos.cita, homebrew: this.conHomebrew,
             catalogo,
             entradas: (filtros) => entradasDelSelectorCompanero({
                 companeros: catalogo, estado, alineamientoPersonaje: `${this.pj?.Alineamiento ?? ''}`.trim(), incluirHomebrew: filtros.incluirHomebrew,
@@ -446,29 +448,19 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
         return true;
     }
 
-    /** La montura, con el selector del compañero y sus textos (tanda 8k); lo que elige con sus DG queda pendiente. */
+    /** La montura, con el selector del compañero y sus textos (tanda 8k); lo que elige con sus DG, después. */
     private async elegirMontura(catalogo: MonturaDelPersonaje[]): Promise<boolean> {
-        const estado = this.svc.getEstadoCuposMontura();
-        this.svc.setCatalogoMonturas(catalogo);
-        const elegido = await elegirCompaneroEnElSelector(this.selectores, {
-            titulo: this.textos.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), homebrew: this.conHomebrew,
-            textos: textosDelSelectorDeMontura(estado.fuentesMascota),
-            catalogo,
-            entradas: (filtros) => this.svc.entradasDelSelectorDeMontura(catalogo, filtros.incluirHomebrew),
-        });
-        if (!elegido)
+        const nombre = await obtenerLaMonturaEnElSelector(this.svc, this.selectores, { catalogo, homebrew: this.conHomebrew });
+        if (nombre === null)
             return false;
-        const r = this.svc.registrarMonturaSeleccionada(elegido.criatura, elegido.nombre);
-        if (!r.registrado)
-            throw new Error(r.razon || 'No se ha podido poner la montura.');
-        this.nombreElegido = `${elegido.nombre || elegido.criatura.Nombre || ''}`.trim();
+        this.nombreElegido = nombre;
         return true;
     }
 
     private async elegirFamiliar(catalogo: FamiliarMonstruoDetalle[]): Promise<boolean> {
         const estado = this.svc.getEstadoCuposFamiliar();
         const elegido = await elegirFamiliarEnElSelector(this.selectores, {
-            titulo: TEXTOS_MASCOTA.familiar.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), homebrew: this.conHomebrew,
+            titulo: this.textos.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), cita: this.textos.cita, homebrew: this.conHomebrew,
             catalogo,
             entradas: (filtros) => entradasDelSelectorFamiliar({
                 familiares: catalogo, estado, alineamientoPersonaje: `${this.pj?.Alineamiento ?? ''}`.trim(),

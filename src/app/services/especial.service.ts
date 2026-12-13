@@ -27,6 +27,7 @@ import { leerComodin } from "src/app/services/utils/comodin";
 import { normalizarEsenciaRasgo } from './utils/incarnum-mapper';
 import { leerNivelesComoClase, normalizarPrerrequisitosEspecial } from './utils/aptitudes-clase';
 import { leerArmasNaturales } from './utils/armas-naturales';
+import { normalizeManualOpcional } from './utils/manual-mapper';
 
 function normalizeRefSimple(raw: any): EspecialRefSimple {
     return {
@@ -108,6 +109,7 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         Id: toNumber(raw?.Id),
         Nombre: toText(raw?.Nombre),
         Descripcion: toText(raw?.Descripcion),
+        Manual: normalizeManualOpcional(raw?.Manual),
         Oficial: raw?.Oficial === undefined ? undefined : toBoolean(raw?.Oficial),
         Extra: toBoolean(raw?.Extra),
         Repetible: toBoolean(raw?.Repetible),

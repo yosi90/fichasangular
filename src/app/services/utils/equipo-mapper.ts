@@ -12,7 +12,6 @@ import {
     EquipoTipoBonificador,
     EquipoTipoDano,
     EquipoTipoObjeto,
-    ManualDeEquipo,
     MaterialDetalle,
     ModificadorEstructurado,
     MunicionDetalle,
@@ -21,7 +20,7 @@ import {
     PiezaMaterial,
     TextoEquipo,
 } from 'src/app/interfaces/equipo';
-import { normalizeManualApi } from 'src/app/services/utils/manual-mapper';
+import { normalizeManualOpcional } from 'src/app/services/utils/manual-mapper';
 import { idNombre, idNombres, toArray, toBoolean, toNullableText, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 
 /*
@@ -48,10 +47,6 @@ export function energiasDeLosTiposDeDano(tipos: readonly Partial<EquipoTipoDano>
 
 function normalizeOrigenDescripcion(raw: any): OrigenDescripcion {
     return `${raw ?? ''}`.trim().toLowerCase() === 'srd' ? 'srd' : 'propia';
-}
-
-function normalizeManualOpcional(raw: any): ManualDeEquipo | null {
-    return raw && typeof raw === 'object' ? { ...normalizeManualApi(raw), Pagina: toNumberOrNull(raw.Pagina) } : null;
 }
 
 /** La descripción con su origen, el nombre original de los libros traducidos y el manual. */

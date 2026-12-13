@@ -9,6 +9,7 @@ import { TEXTOS_FAMILIAR } from './familiar-reglas';
 import { minusculaInicial } from './formato-registros';
 import { columnaDeLaMascota, FuenteMascota, fuentesMascota } from './mascota-cupos';
 import { fuentePrincipalDeLaMontura, fuentesQueDanLaMontura, TEXTOS_MONTURA } from './montura-reglas';
+import { citaDelManual } from './manual-mapper';
 import { toInt } from './normalizacion';
 import { totalesPersonaje } from './personaje-totales';
 
@@ -32,6 +33,11 @@ export interface TextosMascotaEnLaSesion {
     perder: string;
     /** Si se dice en femenino (la montura): «la montura», «a otra», «Liberarla». */
     femenino?: boolean;
+    /**
+     * La cita de la aptitud que se la da («(Manual del jugador 1, pág. 55)», `citaDelManual`; tanda 8l): la del manual de su
+     * especial en la clase principal. Sin dato, no está.
+     */
+    cita?: string;
 }
 
 /** Los textos de la mascota `que`; `obtener`, el verbo de obtener otra delante de `unQue` («Llamar a», «Obtener»). */
@@ -49,17 +55,32 @@ export const TEXTOS_MASCOTA: Record<TipoDeMascota, TextosMascotaEnLaSesion> = {
 };
 
 /**
- * Los textos de la mascota con el nombre de la aptitud que se la da (E3 de la revisión del máster de la 8k): la montura
+ * Los textos de la mascota con la cita de la aptitud que se la da (tanda 8l: la del manual de su especial; sin él, sin
+ * cita), de la fuente principal: la de la montura (`fuentePrincipalDeLaMontura`) o la primera clase que da el compañero o el
+ * familiar. La montura, además, con el nombre de su aptitud (`textosConElNombreDeLaMontura`).
+ */
+export function textosDeLaMascota(mascota: TipoDeMascota, fuentes: readonly FuenteMascota[] | null | undefined): TextosMascotaEnLaSesion {
+    const textos = mascota === 'montura' ? textosConElNombreDeLaMontura(fuentes) : TEXTOS_MASCOTA[mascota];
+    const conNombre = conNombreDeAptitud(fuentes);
+    const principal = mascota === 'montura' ? fuentePrincipalDeLaMontura(conNombre.length > 0 ? conNombre : fuentes) : (fuentes ?? [])[0];
+    const cita = citaDelManual(principal?.manualEspecial);
+    return cita ? { ...textos, cita } : textos;
+}
+
+/** Las fuentes con el nombre de su aptitud. */
+function conNombreDeAptitud(fuentes: readonly FuenteMascota[] | null | undefined): FuenteMascota[] {
+    return (fuentes ?? []).filter((f) => `${f?.nombreEspecial ?? ''}`.trim().length > 0);
+}
+
+/**
+ * Los textos de la montura con el nombre de la aptitud que se la da (E3 de la revisión del máster de la 8k): la montura
  * del guardia negro es su «siervo infernal» (GDM, pág. 190), no una montura; la del paladín, su «montura especial». Del
  * dato (`FuenteMascota.nombreEspecial`, el de la primera clase que la da, sin la aclaración entre paréntesis: «Montura
  * especial (jinete escolta)», «montura especial»); sin él, los de siempre (`TEXTOS_MASCOTA`). El compañero y el familiar
  * se llaman siempre así. El género, el de la primera palabra del nombre (en «-a», femenino).
  */
-export function textosDeLaMascota(mascota: TipoDeMascota, fuentes: readonly FuenteMascota[] | null | undefined): TextosMascotaEnLaSesion {
-    if (mascota !== 'montura')
-        return TEXTOS_MASCOTA[mascota];
-    const conNombre = (fuentes ?? []).filter((f) => `${f?.nombreEspecial ?? ''}`.trim().length > 0);
-    const nombre = `${fuentePrincipalDeLaMontura(conNombre)?.nombreEspecial ?? ''}`.replace(/\s*\([^)]*\)\s*$/, '').trim();
+function textosConElNombreDeLaMontura(fuentes: readonly FuenteMascota[] | null | undefined): TextosMascotaEnLaSesion {
+    const nombre = `${fuentePrincipalDeLaMontura(conNombreDeAptitud(fuentes))?.nombreEspecial ?? ''}`.replace(/\s*\([^)]*\)\s*$/, '').trim();
     if (nombre.length < 1)
         return TEXTOS_MASCOTA.montura;
     const que = minusculaInicial(nombre);

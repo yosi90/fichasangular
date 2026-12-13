@@ -1,5 +1,5 @@
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
-import { PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
+import { PersonajeCreateMonturaDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { mismoExtra, toInt } from './normalizacion';
 import { DecisionHomebrew } from './personaje-oficialidad';
 import type { HuecoDote } from './progresion-epica';
@@ -136,6 +136,11 @@ export interface CambiosCorreccion {
      * que daba la dote quitada y lo que da la que entra en su hueco), que la API guarda tal cual.
      */
     motor?: { antes: PersonajeCreateRequestDto; despues: PersonajeCreateRequestDto; } | null;
+    /**
+     * La montura que se añade (tanda 8l): la del cuerpo del motor, con su tabla a su nivel y lo que eligió con sus DG
+     * (`monturaParaGuardar`). Con ella, el amo gana lo que da su tabla (las aptitudes del vínculo, del cuerpo del motor).
+     */
+    montura?: PersonajeCreateMonturaDto | null;
 }
 
 /**
@@ -145,6 +150,18 @@ export interface CambiosCorreccion {
 export function sacarPrimero<T>(lista: T[] | undefined, es: (x: T) => boolean): T | undefined {
     const i = (lista ?? []).findIndex(es);
     return i < 0 ? undefined : lista!.splice(i, 1)[0];
+}
+
+/**
+ * En las colecciones de la ficha (`col`), las aptitudes que quita y pone el motor entre las de su cuerpo antes (`colA`) y
+ * después (`colD`) de un cambio. Lo usan el reciclaje (`conLasAptitudesYDotesDelMotor`) y la montura que se añade al
+ * corregir la ficha (las aptitudes de su vínculo que gana el amo; tanda 8l).
+ */
+export function conLasAptitudesDelMotor(col: any, colA: any, colD: any): void {
+    const especiales: any[] = col.especiales = [...(col.especiales ?? [])];
+    const deEspeciales = diferencia(colA?.especiales ?? [], colD?.especiales ?? []);
+    deEspeciales.quitados.forEach((e) => sacarPrimero(especiales, (x) => toInt(x?.idEspecial) === toInt(e['idEspecial']) && mismoExtra(x?.idExtra, e['idExtra'])));
+    deEspeciales.nuevos.forEach((e) => especiales.push({ ...e }));
 }
 
 /**
@@ -304,6 +321,11 @@ export function fichaDeLaCorreccion(entrada: PersonajeCreateRequestDto, cambios:
         (ficha.niveles ?? []).forEach((nivel, i) => {
             nivel.elecciones = [...(nivel.elecciones ?? []).filter((e) => e.tipo !== 'rangos'), ...(cambios.rangos!.porNivel[i] ?? [])];
         });
+    }
+    if (cambios.montura && !ficha.montura) {
+        ficha.montura = JSON.parse(JSON.stringify(cambios.montura));
+        if (cambios.motor)
+            conLasAptitudesDelMotor(col, cambios.motor.antes.colecciones, cambios.motor.despues.colecciones);
     }
     col.idiomas = [...(col.idiomas ?? [])];
     cambios.idiomasQuitados.forEach((id) => {

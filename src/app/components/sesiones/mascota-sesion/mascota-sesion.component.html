@@ -32,8 +32,8 @@
                 </label>
             </div>
             <p *ngIf="mascota === 'companero'" class="subida__nota">
-                Liberarlo es inmediato y no cuesta nada; para llamar a otro hace falta una ceremonia de 24 horas de oración
-                (Manual del jugador, pág. 35). Perder el compañero tampoco cuesta PX.
+                Liberarlo es inmediato y no cuesta nada; para llamar a otro hace falta una ceremonia de 24 horas de
+                oración<ng-container *ngIf="textos.cita"> {{textos.cita}}</ng-container>. Perder el compañero tampoco cuesta PX.
             </p>
             <ng-container *ngIf="mascota === 'familiar'">
                 <p class="subida__nota">
@@ -96,18 +96,19 @@
         <ng-container [ngSwitch]="paso">
             <section *ngSwitchCase="'inicio'" class="subida__tarjeta">
                 <h2 class="subida__seccion">{{titulo}}</h2>
-                <p *ngIf="mascota === 'companero'" class="subida__nota">Con una ceremonia de 24 horas de oración, sin coste (Manual del
-                    jugador, pág. 35): el selector de la creación, con las listas a su nivel efectivo de ahora, y después lo que elige
+                <p *ngIf="mascota === 'companero'" class="subida__nota">Con una ceremonia de 24 horas de oración, sin
+                    coste<ng-container *ngIf="textos.cita"> {{textos.cita}}</ng-container>: el selector de la creación, con las listas a su nivel efectivo de ahora, y después lo que elige
                     con sus DG adicionales (sus rangos, sus dotes, sus mejoras y sus trucos adicionales).</p>
-                <p *ngIf="mascota === 'familiar'" class="subida__nota">Lleva 24 horas y cuesta {{precio(coste?.poObtener ?? 0)}} (Manual del
-                    jugador, pág. 45): el selector de la creación, con las listas al nivel de su amo de ahora.</p>
+                <p *ngIf="mascota === 'familiar'" class="subida__nota">Lleva 24 horas y cuesta
+                    {{precio(coste?.poObtener ?? 0)}}<ng-container *ngIf="textos.cita"> {{textos.cita}}</ng-container>: el selector de la creación, con las listas al nivel de su amo de ahora.</p>
+                <p *ngIf="mascota === 'montura' && textos.cita" class="subida__nota">{{textos.etiqueta}} {{textos.cita}}.</p>
                 <p *ngIf="perdida && perdida.causa" class="subida__nota">Perdió a {{perdida.nombre || 'su mascota'}}.</p>
             </section>
 
             <ng-container *ngSwitchCase="'rangos'">
-                <app-reparto-rangos [motor]="svc" [titulo]="'Habilidades de ' + (nombreElegido || 'su compañero')"></app-reparto-rangos>
+                <app-reparto-rangos [motor]="svc" [titulo]="'Habilidades de ' + (nombreElegido || textos.queConArticulo)"></app-reparto-rangos>
                 <p class="subida__nota">Los puntos de todos sus DG adicionales: las habilidades de su criatura son de clase. Al continuar,
-                    sus mejoras de característica, sus dotes y sus trucos, si le tocan, en sus selectores.</p>
+                    sus mejoras de característica, sus dotes{{mascota === 'companero' ? ' y sus trucos' : ''}}, si le tocan, en sus selectores.</p>
             </ng-container>
 
             <section *ngSwitchCase="'resumen'" class="subida__tarjeta">

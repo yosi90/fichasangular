@@ -1,4 +1,4 @@
-import { TEXTOS_MONTURA } from './montura-reglas';
+import { EntradasSelectorMontura, EstadoCuposMontura, MonturaDelPersonaje, resolverEstadoCuposMontura, TEXTOS_MONTURA } from './montura-reglas';
 import { Clase } from 'src/app/interfaces/clase';
 import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle, MonstruoNivelClase } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -17,6 +17,7 @@ import { aportaAlDarla, EstadoMascota, filasDeSusListas, idDelMonstruo, ListasDe
 import { normalizarTexto, toInt } from './normalizacion';
 import { conLasAptitudesYDotesDelMotor, DerivadoDelRasgo } from './reciclaje-dominio-escuela';
 import { textoVisible } from './texto-visible';
+import { textosDeLaMascota } from './mascota-sesion';
 import { familiarConLoDelMotor } from './subida-nivel';
 
 /*
@@ -27,13 +28,15 @@ import { familiarConLoDelMotor } from './subida-nivel';
  * con la que tiene la que se va, nunca por debajo de lo que la clase aporta al darla; una fila que abre una dote que tiene,
  * hasta el nivel efectivo que tenía al elegirla), juzgada con el personaje de antes de subir (su dote, el ajuste de su
  * lista y su ataque base). Sin coste. Lo derivado (los valores de su nivel, lo que gana el
- * amo) lo pone el motor como al elegirla en la creación (`registrarCompaneroSeleccionado`, `registrarFamiliarSeleccionado`);
- * los rangos del compañero se reparten otra vez en la subida. Lo que dependa de la que se va bloquea
+ * amo) lo pone el motor como al elegirla en la creación (`registrarCompaneroSeleccionado`, `registrarFamiliarSeleccionado`,
+ * `registrarMonturaSeleccionada`); lo que eligen el compañero y la montura con sus DG se elige otra vez en la subida. La
+ * montura (tanda 8l; `hueco.mascota: "montura"`, API 1.54.0), con su selector y su fila (`resolverFilaDeLaMontura`: el
+ * tamaño del amo y las listas que cierran). Lo que dependa de la que se va bloquea
  * (`motivoDeLaMascota`, en `reciclaje.ts`). Todo sale de los datos (`Mascota` de las tablas de clase y `Niveles_clase`).
  */
 
-/** Una criatura del catálogo de la creación de una mascota (una entrada por monstruo y plantilla). */
-export type CriaturaDeMascota = CompaneroMonstruoDetalle | FamiliarMonstruoDetalle;
+/** Una criatura del catálogo de la creación de una mascota (una entrada por monstruo y plantilla; la montura, con la forma del compañero). */
+export type CriaturaDeMascota = CompaneroMonstruoDetalle | FamiliarMonstruoDetalle | MonturaDelPersonaje;
 
 /** Una criatura de la mascota, con su nombre y el de su plantilla (vacío sin plantilla). */
 export interface CriaturaDelRasgo {
@@ -47,6 +50,18 @@ export interface CriaturaDelRasgo {
 export interface CatalogosDeMascotas {
     companeros: CompaneroMonstruoDetalle[] | null;
     familiares: FamiliarMonstruoDetalle[] | null;
+    monturas: MonturaDelPersonaje[] | null;
+}
+
+/** El catálogo de esa mascota. */
+function catalogoDe(catalogos: CatalogosDeMascotas, tipo: TipoDeMascota): CriaturaDeMascota[] | null {
+    return tipo === 'companero' ? catalogos.companeros : tipo === 'montura' ? catalogos.monturas : catalogos.familiares;
+}
+
+/** La mascota de ese tipo del motor (la del personaje de antes de subir). */
+function mascotaDelMotor(motor: NuevoPersonajeService, tipo: TipoDeMascota): CriaturaDeMascota | undefined {
+    const pj = motor.PersonajeCreacion;
+    return (tipo === 'companero' ? pj.Companeros : tipo === 'montura' ? pj.Monturas : pj.Familiares)?.[0];
 }
 
 /** La mascota del personaje en la clase que se la da: la criatura que tiene y hasta qué nivel de su lista puede cambiarla. */
@@ -54,6 +69,8 @@ export interface HuecoDeMascota {
     tipo: 'mascota';
     clave: string;
     mascota: TipoDeMascota;
+    /** Cómo se llama en la web («Compañero animal», «Familiar», «Siervo infernal»: `textosDeLaMascota`); sin ella, la de la mascota. */
+    etiqueta?: string;
     idClase: number;
     clase: string;
     tiene: CriaturaDelRasgo;
@@ -80,13 +97,17 @@ export interface PlanMascota {
     aptitudesNuevas: Array<{ nombre: string; extra: string; }>;
 }
 
-/** Las frases de cada mascota (las de la creación, `TEXTOS_COMPANERO` y `TEXTOS_FAMILIAR`). */
+/** Las frases de cada mascota (las de la creación, `TEXTOS_COMPANERO`, `TEXTOS_FAMILIAR` y `TEXTOS_MONTURA`). */
 const DE_LA_MASCOTA: Record<TipoDeMascota, { textos: TextosMascota; }> = {
     companero: { textos: TEXTOS_COMPANERO },
     familiar: { textos: TEXTOS_FAMILIAR },
-    // La montura aún no se recicla desde la web (tanda 8l): solo sus frases.
     montura: { textos: TEXTOS_MONTURA },
 };
+
+/** «un compañero animal», «una montura». */
+function unaMascota(textos: TextosMascota): string {
+    return `${textos.femenino ? 'una' : 'un'} ${textos.mascota}`;
+}
 
 /** El nombre de la mascota para las frases («compañero animal», «familiar»). */
 export function nombreDeLaMascota(tipo: TipoDeMascota): string {
@@ -119,14 +140,23 @@ function claveDeLaCriatura(criatura: Pick<CriaturaDelRasgo, 'idMonstruo' | 'idPl
     return `${toInt(criatura.idMonstruo)}:${Math.max(0, toInt(criatura.idPlantilla))}`;
 }
 
-/** La clave de una criatura del catálogo (`claveCompanero` o `claveFamiliar`): su monstruo y su plantilla. */
+/** La clave de una criatura del catálogo (`claveCompanero`, también la de la montura, o `claveFamiliar`): su monstruo y su plantilla. */
 function claveDe(tipo: TipoDeMascota, criatura: CriaturaDeMascota | null | undefined): string {
-    return tipo === 'companero' ? claveCompanero(criatura as CompaneroMonstruoDetalle) : claveFamiliar(criatura as FamiliarMonstruoDetalle);
+    return tipo === 'familiar' ? claveFamiliar(criatura as FamiliarMonstruoDetalle) : claveCompanero(criatura as CompaneroMonstruoDetalle);
 }
 
 /** Las fuentes, el nivel efectivo y las listas de esa mascota en el motor (el personaje de antes de subir). */
 function estadoDe(motor: NuevoPersonajeService, tipo: TipoDeMascota): EstadoMascota {
-    return tipo === 'companero' ? motor.getEstadoCuposCompanero() : motor.getEstadoCuposFamiliar();
+    return motor.getEstadoCuposDeLaMascota(tipo);
+}
+
+/** La fila de la lista con la que tiene esa criatura (la del compañero, la del familiar o la de la montura). */
+function filaDe(motor: NuevoPersonajeService, tipo: TipoDeMascota, criatura: CriaturaDeMascota, estado: EstadoMascota) {
+    if (tipo === 'companero')
+        return resolverFilaCompanero(criatura as CompaneroMonstruoDetalle, estado, motor.idsDotesDelPersonaje());
+    if (tipo === 'montura')
+        return motor.resolverFilaDeLaMontura(criatura as MonturaDelPersonaje, estado as EstadoCuposMontura);
+    return resolverFilaFamiliar(criatura as FamiliarMonstruoDetalle, estado, motor.idsDotesDelPersonaje());
 }
 
 /** La criatura del catálogo, con su nombre y el de su plantilla. */
@@ -148,15 +178,15 @@ export function criaturaDelRasgo(criatura: CriaturaDeMascota): CriaturaDelRasgo 
  * ese nivel, con su motivo. Lo que depende de la que se va lo mira `motivoDeLaMascota` al elegir la nueva.
  */
 export function huecosDeMascota(motor: NuevoPersonajeService, entrada: PersonajeCreateRequestDto, catalogos: CatalogosDeMascotas): HuecoDeMascota[] {
-    return (['companero', 'familiar'] as const).flatMap((tipo): HuecoDeMascota[] => {
-        const guardada = tipo === 'companero' ? entrada.companero : entrada.familiar;
+    return (['companero', 'familiar', 'montura'] as const).flatMap((tipo): HuecoDeMascota[] => {
+        const guardada = entrada[tipo];
         if (!guardada || toInt(guardada.idMonstruo) <= 0)
             return [];
         const { textos } = DE_LA_MASCOTA[tipo];
         const estado = estadoDe(motor, tipo);
         const fuente = estado.fuentesMascota[0] ?? null;
-        const catalogo: CriaturaDeMascota[] | null = tipo === 'companero' ? catalogos.companeros : catalogos.familiares;
-        const enElMotor: CriaturaDeMascota | undefined = (tipo === 'companero' ? motor.PersonajeCreacion.Companeros : motor.PersonajeCreacion.Familiares)?.[0];
+        const catalogo = catalogoDe(catalogos, tipo);
+        const enElMotor = mascotaDelMotor(motor, tipo);
         const idPlantilla = Math.max(0, toInt(guardada.idPlantilla));
         const clave = claveDeLaCriatura({ idMonstruo: toInt(guardada.idMonstruo), idPlantilla });
         const delCatalogo = (catalogo ?? []).find((c) => claveDe(tipo, c) === clave) ?? null;
@@ -166,26 +196,23 @@ export function huecosDeMascota(motor: NuevoPersonajeService, entrada: Personaje
             plantilla: idPlantilla > 0 ? `${delCatalogo?.Plantilla?.Nombre ?? enElMotor?.Plantilla?.Nombre ?? ''}`.trim() : '',
         };
         const base = {
-            tipo: 'mascota' as const, clave: `mascota:${tipo}`, mascota: tipo, idClase: toInt(fuente?.idClase), clase: `${fuente?.nombreClase ?? ''}`,
+            tipo: 'mascota' as const, clave: `mascota:${tipo}`, mascota: tipo, etiqueta: textosDeLaMascota(tipo, estado.fuentesMascota).etiqueta,
+            idClase: toInt(fuente?.idClase), clase: `${fuente?.nombreClase ?? ''}`,
             tiene, nombrePropio: `${guardada.nombre ?? ''}`.trim(), nivelEleccion: 0, nivelPorDote: {},
         };
         if (!fuente)
-            return [{ ...base, motivo: `Ninguna de sus clases le da un ${textos.mascota}.` }];
+            return [{ ...base, motivo: `Ninguna de sus clases le da ${unaMascota(textos)}.` }];
         if (!catalogo)
             return [{ ...base, motivo: `No se ha podido leer el catálogo de ${textos.listaDe}. Vuelve a intentarlo en unos segundos.` }];
         const conSusFilas = delCatalogo ?? enElMotor;
-        const resuelta = conSusFilas
-            ? (tipo === 'companero'
-                ? resolverFilaCompanero(conSusFilas as CompaneroMonstruoDetalle, estado, motor.idsDotesDelPersonaje())
-                : resolverFilaFamiliar(conSusFilas as FamiliarMonstruoDetalle, estado, motor.idsDotesDelPersonaje()))
-            : null;
+        const resuelta = conSusFilas ? filaDe(motor, tipo, conSusFilas, estado) : null;
         // El mínimo de las filas con las que la tiene (su plantilla y, si las hay, las de una dote suya), como la API.
         const deSuFila = Math.max(0, toInt(resuelta?.nivelMinimo));
         // Con el nivel en que su clase se la da, con sus niveles de sustitución (la comadreja del explorador kóbold, a 4.º).
         const nivelEleccion = Math.max(deSuFila, aportaAlDarla(fuente));
         const hueco: HuecoDeMascota = { ...base, nivelEleccion, nivelPorDote: nivelesPorDote(motor, tipo, catalogo, estado.nivelEfectivo), motivo: null };
         return [catalogoDelReciclaje(catalogo, hueco, estado).length > 0 ? hueco
-            : { ...hueco, motivo: `No hay otro ${textos.mascota} en la lista de sus clases de nivel ${nivelEleccion} o menos.` }];
+            : { ...hueco, motivo: `No hay ${textos.femenino ? 'otra' : 'otro'} ${textos.mascota} en la lista de sus clases de nivel ${nivelEleccion} o menos.` }];
     });
 }
 
@@ -214,7 +241,8 @@ function nivelesPorDote(motor: NuevoPersonajeService, tipo: TipoDeMascota, catal
         } as Personaje;
         const delAmo = motor.dotesDelAmoAlNivel(indice);
         salida[idDote] = (tipo === 'companero' ? resolverEstadoCuposCompanero(entonces, clases, delAmo)
-            : resolverEstadoCuposFamiliar(entonces, clases, delAmo)).nivelEfectivo;
+            : tipo === 'montura' ? resolverEstadoCuposMontura(entonces, clases, pj.Monturas, delAmo, toInt(delAmo.nivelPersonaje))
+                : resolverEstadoCuposFamiliar(entonces, clases, delAmo)).nivelEfectivo;
     });
     return salida;
 }
@@ -245,7 +273,7 @@ export function catalogoDelReciclaje<T extends CriaturaDeMascota>(catalogo: read
         .filter((c) => c.Niveles_clase.length > 0);
 }
 
-/** Los filtros del selector en el reciclaje: el homebrew, el nivel (el compañero) y la plantilla (el familiar). */
+/** Los filtros del selector en el reciclaje: el homebrew, el nivel (el compañero) y la plantilla (el familiar); la montura, el homebrew. */
 export interface FiltrosDelSelectorDeMascota {
     incluirHomebrew: boolean;
     nivelSeleccionado?: number | null;
@@ -275,6 +303,15 @@ export function entradasDelFamiliarReciclado(motor: NuevoPersonajeService, hueco
 }
 
 /**
+ * Las entradas del selector de la montura en el reciclaje (`entradasDelSelectorDeMontura` del motor: su fila con el tamaño
+ * del amo y las listas que cierran), con el personaje de antes de subir.
+ */
+export function entradasDeLaMonturaReciclada(motor: NuevoPersonajeService, hueco: HuecoDeMascota, catalogo: readonly MonturaDelPersonaje[],
+    filtros: FiltrosDelSelectorDeMascota): EntradasSelectorMontura {
+    return motor.entradasDelSelectorDeMontura(catalogoDelReciclaje(catalogo, hueco, motor.getEstadoCuposMontura()), filtros.incluirHomebrew);
+}
+
+/**
  * En el motor: la mascota que tiene se va (con lo que su amo lleva por ella) y entra `criatura` con su nombre, como al
  * elegirla en la creación (con los valores y las aptitudes de su nivel de ahora). `razon`, si no se puede.
  */
@@ -284,6 +321,11 @@ export function cambiarMascotaEnElMotor(motor: NuevoPersonajeService, tipo: Tipo
     if (tipo === 'companero') {
         motor.quitarCompanero();
         const r = motor.registrarCompaneroSeleccionado(copia, nombre);
+        return { registrado: r.registrado, razon: `${r.razon ?? ''}` };
+    }
+    if (tipo === 'montura') {
+        motor.quitarMontura();
+        const r = motor.registrarMonturaSeleccionada(copia, nombre);
         return { registrado: r.registrado, razon: `${r.razon ?? ''}` };
     }
     motor.quitarFamiliar();
@@ -322,11 +364,16 @@ export function planDeLaMascota(motor: NuevoPersonajeService, hueco: HuecoDeMasc
     }
 }
 
-/** Lo que cambia solo con la mascota, para «Lo que cambia» (los valores de su nivel; del compañero, los rangos otra vez). */
+/**
+ * Lo que cambia solo con la mascota, para «Lo que cambia» (los valores de su nivel; del compañero y de la montura, lo que
+ * eligen con sus DG otra vez).
+ */
 export function derivadosDeLaMascota(plan: PlanMascota): DerivadoDelRasgo[] {
     const ahora = plan.hueco.mascota === 'companero'
         ? `Los de ${plan.pone.nombre} a su nivel: DG adicionales, trucos, Fuerza, Destreza, armadura natural y aptitudes; sus rangos, de nuevo`
-        : `Los de ${plan.pone.nombre} al nivel de su amo: armadura natural, Inteligencia, resistencia a conjuros, PG, ataque y aptitudes`;
+        : plan.hueco.mascota === 'montura'
+            ? `Los de ${plan.pone.nombre} a su nivel: DG adicionales, armadura natural, Fuerza, Inteligencia, resistencia a conjuros y aptitudes; sus rangos, de nuevo`
+            : `Los de ${plan.pone.nombre} al nivel de su amo: armadura natural, Inteligencia, resistencia a conjuros, PG, ataque y aptitudes`;
     return [{ que: 'Lo que cambia solo', antes: `Los de ${plan.hueco.tiene.nombre}`, ahora }];
 }
 
@@ -343,6 +390,8 @@ export function fichaConLaMascota(entrada: PersonajeCreateRequestDto, plan: Plan
     const despues: PersonajeCreateRequestDto = JSON.parse(JSON.stringify(motor.despues));
     if (plan.hueco.mascota === 'companero' && despues.companero)
         ficha.companero = despues.companero;
+    if (plan.hueco.mascota === 'montura' && despues.montura)
+        ficha.montura = despues.montura;
     // Sus PG, la mitad de los del amo (los suyos si toma los mayores), como en la subida (`familiarConLoDelMotor`).
     if (plan.hueco.mascota === 'familiar' && despues.familiar)
         ficha.familiar = familiarConLoDelMotor(despues.familiar, undefined, despues.familiar, toInt(entrada.personaje?.puntosGolpe));
@@ -353,10 +402,13 @@ export function fichaConLaMascota(entrada: PersonajeCreateRequestDto, plan: Plan
 
 /**
  * La ficha de la subida con los rangos del compañero nuevo (los que se repartieron otra vez en la subida, del cuerpo del
- * motor `despues`), sus dotes, sus mejoras y las características que cambian con ellas: el reciclaje las elige de nuevo.
+ * motor `despues`), sus dotes, sus mejoras y las características que cambian con ellas: el reciclaje las elige de nuevo. La
+ * montura nueva, entera como la deja el motor (`monturaParaGuardar`: su tabla a su nivel y lo que eligió con sus DG).
  */
 export function conLosRangosDelCompaneroNuevo(ficha: PersonajeCreateRequestDto, plan: PlanMascota | null | undefined,
     despues: PersonajeCreateRequestDto): PersonajeCreateRequestDto {
+    if (plan?.hueco.mascota === 'montura' && ficha.montura && despues.montura)
+        return { ...ficha, montura: JSON.parse(JSON.stringify(despues.montura)) };
     if (plan?.hueco.mascota !== 'companero' || !ficha.companero || !despues.companero)
         return ficha;
     // Con lo que elige con sus DG (contrato: «Las dotes y las mejoras que elige el compañero»): sus dotes y sus mejoras.

@@ -1,7 +1,11 @@
 import { Clase } from 'src/app/interfaces/clase';
+import { Dote } from 'src/app/interfaces/dote';
+import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import {
+    CompaneroMejora,
     CompaneroMonstruoDetalle,
     MonstruoDetalle,
+    MonstruoHabilidad,
     MonstruoNivelClase,
     MonturaAptitudNivel,
     MonturaProgresion,
@@ -31,7 +35,9 @@ import {
     resolverFilaMascota,
     TextosMascota,
 } from './mascota-cupos';
-import { habilidadesDelMonstruo, vidaMediaPorDados } from './mascota-payload';
+import { dotesQueEligioConSusDg, habilidadesDelMonstruo, vidaMediaPorDados } from './mascota-payload';
+import { quitarLoDeLosDgQueNoTieneElCompanero } from './companero-dotes';
+import { caracteristicaPorId, modificadorCaracteristica } from './caracteristicas';
 import { primerEntero, toInt } from './normalizacion';
 import { carasDado } from './puntos-golpe';
 
@@ -327,10 +333,91 @@ function caracteristica(monstruo: Pick<MonstruoDetalle, 'Caracteristicas'> | nul
 export type MonturaDelPersonaje = CompaneroMonstruoDetalle & {
     /** La montura tal como la guarda la ficha (lo que eligió con sus DG se conserva), o `undefined` si es nueva. */
     Guardada?: PersonajeCreateMonturaDto;
+    /**
+     * Las puntuaciones de su monstruo (tanda 8l): con ellas el motor rehace las suyas (las de su tabla y sus mejoras) al
+     * ponerla al día (`conLosValoresDeSuTabla`). Con ellas, lo que eligió con sus DG va en su forma del motor (`Mejoras`,
+     * `Dotes` con su `Dg` y `Habilidades`), no en `Guardada`.
+     */
+    Caracteristicas_del_monstruo?: Record<string, number | null>;
 };
 
-/** Los ids de las características de las mejoras de la montura: los de la API (`utils/companero_animal`), por su nombre. */
-const CARACTERISTICA_DE_MEJORA: Record<number, string> = { 1: 'Fuerza', 2: 'Destreza', 3: 'Constitucion', 4: 'Inteligencia', 5: 'Sabiduria', 6: 'Carisma' };
+/** Las seis características que se rehacen con su tabla y sus mejoras. */
+const CARACTERISTICAS_DE_LA_MONTURA = ['Fuerza', 'Destreza', 'Constitucion', 'Inteligencia', 'Sabiduria', 'Carisma'] as const;
+
+/** Las mejoras (del motor o de la ficha) a esa característica. */
+function mejorasA(mejoras: ReadonlyArray<{ idCaracteristica: number; }>, clave: string): number {
+    return mejoras.filter((m) => caracteristicaPorId(toInt(m.idCaracteristica)) === clave).length;
+}
+
+/**
+ * La montura en la forma con la que elige con sus DG adicionales, como el compañero (tanda 8l; contrato: el bloque
+ * `montura`, «lo que elige con sus DG»): las dotes y las habilidades de su monstruo (`Dotes_monstruo`,
+ * `Habilidades_monstruo`), los puntos por DG de su tipo y las puntuaciones de su monstruo. Con `guardada` (la de la
+ * ficha), con lo que ya eligió: sus rangos, sus dotes con su `dg` (`doteDelCatalogo`; sin ella, con su id) y sus mejoras.
+ */
+export function conLoQueEligeConSusDg(montura: MonturaDelPersonaje, puntosDelTipo: number | null | undefined,
+    guardada: PersonajeCreateMonturaDto | null = null, doteDelCatalogo: (id: number) => Dote | null | undefined = () => null): MonturaDelPersonaje {
+    const delMonstruo = [...(montura.Habilidades ?? [])];
+    const habilidades: MonstruoHabilidad[] = guardada
+        ? (guardada.habilidades ?? []).filter((h) => toInt(h.idHabilidad) > 0).map((h) => {
+            const suya = delMonstruo.find((m) => toInt(m.Id_habilidad) === toInt(h.idHabilidad));
+            return {
+                Id_habilidad: toInt(h.idHabilidad), Habilidad: `${suya?.Habilidad ?? ''}`, Id_caracteristica: toInt(suya?.Id_caracteristica),
+                Caracteristica: `${suya?.Caracteristica ?? ''}`, Descripcion: `${suya?.Descripcion ?? ''}`, Soporta_extra: !!suya?.Soporta_extra,
+                Entrenada: !!suya?.Entrenada, Id_extra: toInt(h.idExtra), Extra: '', Rangos: Math.max(0, toInt(h.rangos)),
+            };
+        })
+        : delMonstruo;
+    const elegidas: DoteContextual[] = (guardada?.dotes ?? []).filter((d) => toInt(d.dg) > 0 && toInt(d.idDote) > 0).map((d) => ({
+        Dote: doteDelCatalogo(toInt(d.idDote)) ?? ({ Id: toInt(d.idDote), Nombre: '' } as Dote),
+        Contexto: {
+            Entidad: 'personaje', Id_personaje: 0, Extra: '', Id_extra: toInt(d.idExtra), Origen: '', Dg: toInt(d.dg),
+            ...(d.extraArmaNatural ? { Extra_arma_natural: true } : {}),
+        },
+    }) as DoteContextual);
+    const mejoras: CompaneroMejora[] = (guardada?.mejoras ?? []).filter((m) => toInt(m.dg) > 0 && caracteristicaPorId(toInt(m.idCaracteristica)))
+        .map((m) => ({ Dg: toInt(m.dg), Id_caracteristica: toInt(m.idCaracteristica), Caracteristica: `${caracteristicaPorId(toInt(m.idCaracteristica))}` }));
+    return {
+        ...montura,
+        Caracteristicas_del_monstruo: { ...((montura.Caracteristicas ?? {}) as Record<string, number | null>) },
+        Dotes_monstruo: [...(montura.Dotes ?? [])],
+        Dotes: [...(montura.Dotes ?? []), ...elegidas],
+        Habilidades_monstruo: delMonstruo,
+        Habilidades: habilidades,
+        Mejoras: mejoras,
+        ...(puntosDelTipo !== null && puntosDelTipo !== undefined ? { Puntos_habilidad_tipo: toInt(puntosDelTipo) } : {}),
+    };
+}
+
+/**
+ * La montura con lo que le da su tabla a su nivel (`valores`; `null`, inactiva: sin DG adicionales): sus DG adicionales,
+ * el tipo con el que cuenta para los prerrequisitos (bestia mágica, `Tipo_prerrequisitos` de su progresión) y, en la forma
+ * del motor (`Caracteristicas_del_monstruo`), sin lo que eligió con los DG que ya no tiene y con sus puntuaciones: las de
+ * su monstruo con la Fuerza y la Inteligencia de su tabla y sus mejoras, como al guardarla (`monturaParaGuardar`).
+ */
+export function conLosValoresDeSuTabla(montura: MonturaDelPersonaje, valores: ValoresMontura | null,
+    tipoPrerrequisitos: { Id: number; Nombre: string; } | null): void {
+    montura.Dg_adi = valores ? toInt(valores.dgAdi) : 0;
+    if (tipoPrerrequisitos && toInt(tipoPrerrequisitos.Id) > 0)
+        montura.Tipo_prerrequisitos = { ...tipoPrerrequisitos };
+    const base = montura.Caracteristicas_del_monstruo;
+    if (!base)
+        return;
+    quitarLoDeLosDgQueNoTieneElCompanero(montura);
+    const mejoras = (montura.Mejoras ?? []).map((m) => ({ idCaracteristica: toInt(m.Id_caracteristica) }));
+    const c = { ...((montura.Caracteristicas ?? {}) as Record<string, number | null>) };
+    CARACTERISTICAS_DE_LA_MONTURA.forEach((clave) => {
+        const suya = clave === 'Inteligencia' && valores ? valores.inteligencia : base[clave];
+        if (suya === null || suya === undefined) {
+            c[clave] = suya ?? null;
+            return;
+        }
+        const valor = toInt(suya) + (clave === 'Fuerza' && valores ? toInt(valores.fuerza) : 0) + mejorasA(mejoras, clave);
+        c[clave] = valor;
+        c[`${clave}_modificador`] = modificadorCaracteristica(valor);
+    });
+    montura.Caracteristicas = c as any;
+}
 
 /**
  * La montura para el alta (`montura`): con su tabla a su nivel o, inactiva (`calculo` `null`), los valores de su monstruo;
@@ -340,20 +427,24 @@ const CARACTERISTICA_DE_MEJORA: Record<number, string> = { 1: 'Fuerza', 2: 'Dest
 export function monturaParaGuardar(montura: MonturaDelPersonaje,
     calculo: { valores: ValoresMontura; especiales: number[]; dotes: number[]; } | null): PersonajeCreateMonturaDto {
     const guardada = montura.Guardada;
+    // En la forma del motor (tanda 8l), lo que eligió con sus DG sale de la montura del motor; si no, de la ficha.
+    const delMotor = montura.Caracteristicas_del_monstruo ? montura : null;
+    const deSuMonstruo: Pick<MonstruoDetalle, 'Caracteristicas'> = delMotor ? { Caracteristicas: delMotor.Caracteristicas_del_monstruo as any } : montura;
     const dados = dadosDelMonstruo(montura);
     const dgAdi = calculo ? calculo.valores.dgAdi : 0;
     const totales = dados + dgAdi;
-    const mejoras = (guardada?.mejoras ?? []).filter((m) => toInt(m.dg) > 0 && toInt(m.dg) <= totales);
-    const conMejoras = (clave: string, base: number) => base + mejoras.filter((m) => CARACTERISTICA_DE_MEJORA[toInt(m.idCaracteristica)] === clave).length;
+    const mejoras = (delMotor ? (delMotor.Mejoras ?? []).map((m) => ({ dg: toInt(m.Dg), idCaracteristica: toInt(m.Id_caracteristica) })) : (guardada?.mejoras ?? []))
+        .filter((m) => toInt(m.dg) > 0 && toInt(m.dg) <= totales);
+    const conMejoras = (clave: string, base: number) => base + mejorasA(mejoras, clave);
     const caras = carasDado(montura?.Dados_golpe?.Tipo_dado?.Nombre);
-    const modCon = toInt(caracteristica(montura, 'Constitucion_modificador'));
+    const modCon = toInt(caracteristica(deSuMonstruo, 'Constitucion_modificador'));
     const vida = guardada && toInt(guardada.dgAdi) === dgAdi && toInt(guardada.vida) >= Math.max(1, totales)
         ? toInt(guardada.vida) : vidaMediaPorDados(totales, caras, modCon);
-    const inteligencia = calculo ? calculo.valores.inteligencia : caracteristica(montura, 'Inteligencia');
-    const habilidades: PersonajeCreateHabilidadMascotaDto[] = guardada?.habilidades
-        ? guardada.habilidades.map((h) => ({ ...h }))
-        : habilidadesDelMonstruo(montura?.Habilidades);
-    const elegidas = (guardada?.dotes ?? []).filter((d) => toInt(d.dg) > 0 && toInt(d.dg) <= totales);
+    const inteligencia = calculo ? calculo.valores.inteligencia : caracteristica(deSuMonstruo, 'Inteligencia');
+    const habilidades: PersonajeCreateHabilidadMascotaDto[] = delMotor
+        ? habilidadesDelMonstruo(delMotor.Habilidades)
+        : guardada?.habilidades ? guardada.habilidades.map((h) => ({ ...h })) : habilidadesDelMonstruo(montura?.Habilidades);
+    const elegidas = (delMotor ? dotesQueEligioConSusDg(delMotor) : (guardada?.dotes ?? [])).filter((d) => toInt(d.dg) > 0 && toInt(d.dg) <= totales);
     return {
         nombre: `${montura?.Nombre ?? ''}`.trim().slice(0, 50) || 'Montura',
         idMonstruo: idDelMonstruo(montura),
@@ -361,8 +452,8 @@ export function monturaParaGuardar(montura: MonturaDelPersonaje,
         vida,
         dgAdi,
         armaduraNatural: toInt(montura?.Defensa?.Armadura_natural) + (calculo ? calculo.valores.armaduraNatural : 0),
-        fuerza: conMejoras('Fuerza', toInt(caracteristica(montura, 'Fuerza')) + (calculo ? calculo.valores.fuerza : 0)),
-        destreza: conMejoras('Destreza', toInt(caracteristica(montura, 'Destreza'))),
+        fuerza: conMejoras('Fuerza', toInt(caracteristica(deSuMonstruo, 'Fuerza')) + (calculo ? calculo.valores.fuerza : 0)),
+        destreza: conMejoras('Destreza', toInt(caracteristica(deSuMonstruo, 'Destreza'))),
         inteligencia: conMejoras('Inteligencia', toInt(inteligencia)),
         rc: calculo && calculo.valores.rc !== null ? calculo.valores.rc : 'No',
         habilidades,

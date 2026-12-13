@@ -1,6 +1,7 @@
 import { ArmaNatural, ArmaNaturalCreate } from "./arma-natural";
 import { Comodin } from "./comodin";
 import { EsenciaRasgo } from "./incarnum";
+import { ManualCitado } from "./manual";
 import { PrerrequisitoItem } from "./prerrequisito";
 
 export interface EspecialRefSimple {
@@ -234,6 +235,11 @@ export interface EspecialClaseDetalle {
     Id: number;
     Nombre: string;
     Descripcion: string;
+    /**
+     * El manual en el que viene y su página (cachés `especiales` 20 y `clases` 56, tanda 8l, API 1.57.0): con él se cita la
+     * aptitud que da la mascota. `null`, sin manual; sin dato (cachés de antes), tampoco.
+     */
+    Manual?: ManualCitado | null;
     Oficial?: boolean;
     Extra: boolean;
     Repetible: boolean;

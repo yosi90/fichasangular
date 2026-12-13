@@ -188,7 +188,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 54 con `Otorga_montura` en el `Especial` de cada nivel y lo de la montura en su `Mascota` (`Id_tabla_montura`,
     // `Solo_mejora`, `Incremento_desde`, `Incremento_cada` y `Nivel_personaje_hasta`; tanda 8i; API 1.54.0).
     // 55 con `Ajuste_bonos`, `Solo_suma`, `Espera_hasta_nivel` y `Penalizacion_perdida` en su `Mascota` (tanda 8j; API 1.55.0).
-    { key: "clases", label: "Clases", schemaVersion: 55 },
+    // 56 con `Manual` (`{ Id, Nombre, Pagina }` o `null`) en el `Especial` de cada nivel y de las sustituciones (la cita de la
+    // aptitud que da la mascota; tanda 8l; API 1.57.0).
+    { key: "clases", label: "Clases", schemaVersion: 56 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -199,7 +201,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // según el extra: Entrenamiento de especialista) (tanda 8g; API 1.52.0).
     // 18 con `Repetible` y `Veces_maximas` en cada extra (el que se puede elegir otra vez y hasta cuántas; tanda 8h; API 1.53.0).
     // 19 con `Otorga_montura` (la aptitud da una montura; tanda 8i; API 1.54.0).
-    { key: "especiales", label: "Especiales", schemaVersion: 19 },
+    // 20 con `Manual` (`{ Id, Nombre, Pagina }` o `null`; la cita de la aptitud que da la mascota; tanda 8l; API 1.57.0).
+    { key: "especiales", label: "Especiales", schemaVersion: 20 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },

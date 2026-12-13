@@ -32,7 +32,7 @@ import { conLosTrucosDeSuMonstruo } from './utils/companero-trucos';
 import { extraConTipoArma, extraDeArmadura, extraDeDote } from './utils/extras-dotes';
 import { familiarConSuCriatura } from './utils/familiar-reglas';
 import { fuentesMascota, idDelMonstruo } from './utils/mascota-cupos';
-import { construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from './utils/montura-reglas';
+import { conLoQueEligeConSusDg, construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from './utils/montura-reglas';
 import { toInt } from './utils/normalizacion';
 
 /** Lo que da `cargarSesion`: la sesión abierta, su `entrada`, su ficha normalizada y los niveles que ha perdido. */
@@ -347,13 +347,17 @@ export class MotorDesdeFichaService {
         const entradas = construirCatalogoMonturasDesdeMonstruos([monstruo]);
         const criatura = entradas.find((e) => toInt(e.Plantilla?.Id) === toInt(guardada.idPlantilla)) ?? entradas[0]
             ?? { ...monstruo, Id_companero: toInt(monstruo.Id), Plantilla: { Id: toInt(guardada.idPlantilla), Nombre: '' } } as MonturaDelPersonaje;
-        const montura: MonturaDelPersonaje = {
+        // Lo que eligió con sus DG, en la forma del compañero (tanda 8l): sus rangos (con los puntos por DG de su tipo), sus
+        // dotes con su `dg` y sus mejoras; el motor la pone al día con su tabla.
+        const idTipo = toInt(monstruo?.Tipo?.Id);
+        const tipo = idTipo > 0 ? await this.primero(Promise.resolve().then(() => this.tipoCriaturaSvc.getTipoCriatura(idTipo))) : null;
+        const montura: MonturaDelPersonaje = conLoQueEligeConSusDg({
             ...criatura,
             Monstruo_origen: { Id: toInt(monstruo.Id), Nombre: `${monstruo.Nombre ?? ''}`.trim() },
             Nombre: `${guardada.nombre ?? ''}`.trim() || `${monstruo.Nombre ?? ''}`.trim(),
             Guardada: JSON.parse(JSON.stringify(guardada)),
             ...(guardada.inactiva ? { Inactiva: true } : {}),
-        };
+        }, tipo?.Puntos_habilidad, guardada, (id) => motor.doteDelCatalogo(id));
         return { ...pj, Monturas: [montura] };
     }
 

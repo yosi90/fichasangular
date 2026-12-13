@@ -1,6 +1,7 @@
 import { Clase, ClaseEspecialMascota, ClaseEspecialNivel } from 'src/app/interfaces/clase';
 import { Dote } from 'src/app/interfaces/dote';
 import { Id_nombre } from 'src/app/interfaces/genericas';
+import { ManualCitado } from 'src/app/interfaces/manual';
 import {
     EspecialContextualMonstruo,
     MascotaAptitudNivel,
@@ -12,6 +13,7 @@ import {
 import { Personaje } from 'src/app/interfaces/personaje';
 import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
+import { normalizeManualOpcional } from 'src/app/services/utils/manual-mapper';
 import { idsUnicosOrdenados, normalizarTexto, primerEntero, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { doteDeNivelClase, idPlantillaDeNivel } from 'src/app/services/utils/nivel-clase-monstruo';
 import { detalleConSustituciones, NivelSustitucionTomado, sustitucionesDeLaClase } from 'src/app/services/utils/niveles-sustitucion';
@@ -47,6 +49,15 @@ export const AYUDA_MASCOTA_INACTIVA = 'No cumple lo que pide su fila de la lista
 export type OtorgaMascota = 'Otorga_companero' | 'Otorga_familiar' | 'Otorga_montura';
 
 /** La mascota que da cada columna de `Especial`. */
+/**
+ * El subtítulo del selector de una mascota: sus cupos, si le quedan, y la cita de la aptitud que se la da (tanda 8l,
+ * `TextosMascotaEnLaSesion.cita`): «Cupos disponibles: 1 · (Manual del jugador 1, pág. 35)».
+ */
+export function subtituloDelSelectorDeMascota(cuposDisponibles: number, cita: string | null | undefined): string {
+    return [toInt(cuposDisponibles) > 0 ? `Cupos disponibles: ${toInt(cuposDisponibles)}` : '', `${cita ?? ''}`.trim()]
+        .filter((parte) => parte.length > 0).join(' · ');
+}
+
 export const MASCOTA_DE_LA_COLUMNA: Record<OtorgaMascota, TipoDeMascota> = {
     Otorga_companero: 'companero',
     Otorga_familiar: 'familiar',
@@ -83,6 +94,8 @@ export interface FuenteMascota {
     idEspecial: number;
     /** Su nombre («Montura especial», «Siervo infernal»), para llamar a la mascota como su aptitud (`textosDeLaMascota`). */
     nombreEspecial?: string;
+    /** El manual en el que viene esa aptitud y su página, para citarla (`citaDelManual`; tanda 8l). `null` o sin dato, sin cita. */
+    manualEspecial?: ManualCitado | null;
     /** El nivel de la clase en que la da (el explorador, 4): de él sale lo menos que aporta al darla (`aportaAlDarla`). */
     nivelInicio: number;
     divisor: number;
@@ -223,6 +236,8 @@ interface AptitudMascotaDeClase {
     idEspecial: number;
     /** Su nombre («Siervo infernal»): el de la mascota en los textos de la web (E3 de la revisión de la 8k). */
     nombre: string;
+    /** El manual en el que viene (el `Manual` del especial del nivel; tanda 8l). */
+    manual: ManualCitado | null;
     nivel: number;
     opcional: boolean;
     mascota: ClaseEspecialMascota;
@@ -337,7 +352,10 @@ export function aptitudesMascotaDeLaClase(clase: Clase | null | undefined, otorg
         };
         const previa = porEspecial.get(idEspecial);
         if (!previa) {
-            porEspecial.set(idEspecial, { idEspecial, nombre: `${especialNivel?.Especial?.['Nombre'] ?? ''}`.trim(), nivel, opcional, mascota });
+            porEspecial.set(idEspecial, {
+                idEspecial, nombre: `${especialNivel?.Especial?.['Nombre'] ?? ''}`.trim(), manual: normalizeManualOpcional(especialNivel?.Especial?.['Manual']),
+                nivel, opcional, mascota,
+            });
             return;
         }
         previa.nivel = Math.min(previa.nivel, nivel);
@@ -468,6 +486,7 @@ export function fuentesMascota(personaje: Personaje, catalogoClases: Clase[], ot
                 nivelActual,
                 idEspecial: aptitud.idEspecial,
                 nombreEspecial: aptitud.nombre,
+                manualEspecial: aptitud.manual,
                 nivelInicio: aptitud.nivel,
                 divisor: Math.max(1, toInt(aptitud.mascota.Divisor, 1)),
                 ajuste: toInt(aptitud.mascota.Ajuste),

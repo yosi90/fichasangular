@@ -1,4 +1,4 @@
-import { ManualReferencia } from './manual';
+import { ManualCitado } from './manual';
 
 /*
  * El modelo de objetos, equipo y armas (familia 1 de la importación de manuales). Contrato:
@@ -20,7 +20,7 @@ export interface EquipoTipoDano extends EquipoRef {
 export type OrigenDescripcion = 'propia' | 'srd';
 
 /** El manual de una entrada del equipo: como `ManualReferencia`, con la página que puede faltar. */
-export type ManualDeEquipo = Omit<ManualReferencia, 'Pagina'> & { Pagina: number | null; };
+export type ManualDeEquipo = ManualCitado;
 
 /** Los campos de texto que comparten armas, armaduras, munición, materiales, aptitudes, objetos y conjuntos. */
 export interface TextoEquipo {

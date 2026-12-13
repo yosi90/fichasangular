@@ -17,7 +17,7 @@ import { EnemigoPredilectoService } from 'src/app/services/enemigo-predilecto.se
 import { EscuelaConjurosService } from 'src/app/services/escuela-conjuros.service';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
 import {
-    DotePendienteState, DoteSeleccionConfirmada, DoteSelectorCandidato, NuevoPersonajeService, SeleccionAumentosClaseLanzadora, SeleccionDominiosClase,
+    DotePendienteState, DoteSeleccionConfirmada, DoteSelectorCandidato, MascotaConDg, NuevoPersonajeService, SeleccionAumentosClaseLanzadora, SeleccionDominiosClase,
     SeleccionExtrasEspecialesClase, SeleccionOpcionalesClase,
 } from 'src/app/services/nuevo-personaje.service';
 import { EspecialClaseDetalle } from 'src/app/interfaces/especial';
@@ -26,6 +26,7 @@ import { extrasElegiblesEspecial } from 'src/app/services/utils/aptitudes-clase'
 import { PgPlantilla, puntosGolpeTrasPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import { caracteristicasPerdidasDe, modConstitucionQueCuenta } from 'src/app/services/utils/caracteristicas';
 import { nombreDelCompanero, tituloDeLasMejorasDelCompanero } from 'src/app/services/utils/companero-dotes';
+import { textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
 import { AVISO_TRUCOS_QUE_YA_NO_VALEN, tituloDeLosTrucosDelCompanero } from 'src/app/services/utils/companero-trucos';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
 import { MAX_TIRADAS_PUNTOS_GOLPE, tiradasPuntosGolpe } from 'src/app/services/utils/puntos-golpe';
@@ -212,25 +213,28 @@ export function pgDeLosDgsNuevos(svc: NuevoPersonajeService, datos: {
  * Lo que elige el compañero animal con sus DG y su tabla (contrato: «Las dotes y las mejoras que elige el compañero» y «Los
  * trucos del compañero»): las mejoras en el selector de los incrementos, con sus características (no se cierra hasta
  * ponerlas); las dotes en el de dotes, juzgadas como criatura; y sus trucos adicionales en el de trucos. Lo que se cierra
- * sin elegir queda pendiente.
+ * sin elegir queda pendiente. Con `mascota` «montura» (tanda 8l), lo de la montura: sus mejoras y sus dotes, sin trucos.
  */
-export async function resolverLoQueEligeElCompanero(svc: NuevoPersonajeService, selectores: HuecoDeSelectores): Promise<void> {
-    const nombre = nombreDelCompanero(svc.PersonajeCreacion.Companeros?.[0], 'el compañero animal');
-    while (svc.getMejorasPendientesDelCompanero().length > 0) {
+export async function resolverLoQueEligeElCompanero(svc: NuevoPersonajeService, selectores: HuecoDeSelectores,
+    mascota: MascotaConDg = 'companero'): Promise<void> {
+    const deLaMascota = mascota === 'montura' ? svc.PersonajeCreacion.Monturas?.[0] : svc.PersonajeCreacion.Companeros?.[0];
+    const porDefecto = mascota === 'montura' ? textosDeLaMascota('montura', svc.getEstadoCuposMontura().fuentesMascota).queConArticulo : 'el compañero animal';
+    const nombre = nombreDelCompanero(deLaMascota, porDefecto);
+    while (svc.getMejorasPendientesDelCompanero(mascota).length > 0) {
         const asignaciones = await selectores.abrir<any[]>(SelectorAumentosCaracteristicaModalComponent, {
-            titulo: tituloDeLasMejorasDelCompanero(svc.PersonajeCreacion.Companeros?.[0]),
-            pendientes: svc.getMejorasPendientesDelCompanero(),
-            caracteristicasActuales: svc.caracteristicasDelCompanero(),
-            caracteristicasPerdidas: svc.caracteristicasPerdidasDelCompanero(),
-            topesCaracteristicas: svc.topesCaracteristicasDelCompanero(),
+            titulo: tituloDeLasMejorasDelCompanero(deLaMascota, porDefecto),
+            pendientes: svc.getMejorasPendientesDelCompanero(mascota),
+            caracteristicasActuales: svc.caracteristicasDelCompanero(mascota),
+            caracteristicasPerdidas: svc.caracteristicasPerdidasDelCompanero(mascota),
+            topesCaracteristicas: svc.topesCaracteristicasDelCompanero(mascota),
         }, ['confirmar'], []);
-        if (asignaciones && svc.aplicarMejorasDelCompanero(asignaciones))
+        if (asignaciones && svc.aplicarMejorasDelCompanero(asignaciones, mascota))
             break;
         await avisarPaso('Falta la mejora', `Elige a qué característica de ${nombre} va el +1 para seguir.`);
     }
-    if (svc.registrarDotesPendientesDelCompanero() > 0 && !await resolverDotesPendientes(svc, selectores))
-        svc.omitirDotesPendientesDelCompanero();
-    if (svc.getTrucosPendientesDelCompanero() > 0)
+    if (svc.registrarDotesPendientesDelCompanero(mascota) > 0 && !await resolverDotesPendientes(svc, selectores))
+        svc.omitirDotesPendientesDelCompanero(mascota);
+    if (mascota === 'companero' && svc.getTrucosPendientesDelCompanero() > 0)
         await resolverTrucosDelCompanero(svc, selectores);
 }
 

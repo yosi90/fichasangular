@@ -37,6 +37,7 @@ import { CLASE } from "src/app/services/utils/nombres-de-catalogo";
 import { leerComodin } from "src/app/services/utils/comodin";
 import { normalizarCapacidadExtra, normalizarChakrasConNivel, normalizarClaseMoldeado, normalizarHabilidadesPorAlineamiento, normalizarSustitucionMoldeado } from "src/app/services/utils/incarnum-mapper";
 import { CLAVES_PRERREQUISITOS_INCARNUM } from "src/app/services/utils/incarnum";
+import { normalizeManualOpcional } from "src/app/services/utils/manual-mapper";
 
 /** Los tipos de prerrequisito de las clases (`Prerrequisitos` de la API y de sus escrituras). */
 export const CLAVES_PRERREQUISITOS: (keyof ClasePrerrequisitos)[] = [
@@ -373,7 +374,7 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
             ...normalizeOtorgadoNivel(item),
         })),
         Especiales: toArray(raw?.Especiales).map((item: any) => ({
-            Especial: item?.Especial ?? {},
+            Especial: especialConSuManual(item?.Especial),
             ...normalizeOtorgadoNivel(item),
             Mascota: normalizeMascotaEspecial(item?.Mascota),
             Sin_aptitudes_de_mascota: normalizeSinAptitudesDeMascota(item?.Sin_aptitudes_de_mascota),
@@ -384,6 +385,15 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
         Dote: raw?.Dote === undefined || raw?.Dote === null ? null : toBoolean(raw.Dote),
         Armadura_natural: Math.max(0, toNumber(raw?.Armadura_natural, 0)),
     };
+}
+
+/**
+ * El especial de un nivel tal cual, con su `Manual` leído (cachés `clases` 56, tanda 8l, API 1.57.0): con él se cita la
+ * aptitud que da la mascota. `null` sin manual o sin dato.
+ */
+function especialConSuManual(raw: any): Record<string, any> {
+    const especial = raw && typeof raw === 'object' ? raw : {};
+    return { ...especial, Manual: normalizeManualOpcional(especial.Manual) };
 }
 
 function normalizePrerrequisitos(raw: any): ClasePrerrequisitos {
@@ -424,7 +434,7 @@ function normalizeNivelSustitucion(raw: any): SustitucionNivel {
         },
         Descripcion: toText(raw?.Descripcion),
         Especiales: toArray(raw?.Especiales).map((item: any) => ({
-            Especial: item?.Especial ?? {},
+            Especial: especialConSuManual(item?.Especial),
             ...normalizeOtorgadoNivel(item),
             Mascota: normalizeMascotaEspecial(item?.Mascota),
             Sin_aptitudes_de_mascota: normalizeSinAptitudesDeMascota(item?.Sin_aptitudes_de_mascota),

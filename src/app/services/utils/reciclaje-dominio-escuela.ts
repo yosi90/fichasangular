@@ -5,11 +5,11 @@ import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import type { EspecialidadArcanaSeleccion, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { esConjuroDeLaClase, origenDeDominio } from 'src/app/services/nuevo-personaje.service';
 import { nivelesDeDominioDelConjuro } from './niveles-de-conjuro';
-import { sacarDoteDeLaFicha, sacarPrimero, sinDecisionesDeDotesQueNoTiene } from './correccion-ficha';
+import { conLasAptitudesDelMotor, sacarDoteDeLaFicha, sinDecisionesDeDotesQueNoTiene } from './correccion-ficha';
 import { nombreDeHabilidadConExtra } from './habilidad-extra-visible';
 import { coincideClaveEntidad } from './identidad-prerrequisitos';
 import { esLaEleccion, nivelDelOrden } from './niveles-creacion';
-import { claveDeHabilidadConExtra, extraComparable, mismoExtra, normalizarTexto, toInt, toNumber } from './normalizacion';
+import { claveDeHabilidadConExtra, extraComparable, normalizarTexto, toInt, toNumber } from './normalizacion';
 import { limiteRangosHabilidad } from './puntos-habilidad';
 import { nombreConExtra } from './reciclaje-rasgos';
 import { escuelasProhibibles, esEspecializable, prohibidasAlEspecializarse } from './reglas-magia';
@@ -290,10 +290,7 @@ export function conLasAptitudesYDotesDelMotor(col: any, colA: any, colD: any, de
     const deDotes = diferencia((colA?.dotes ?? []).filter(deLasDotes), (colD?.dotes ?? []).filter(deLasDotes));
     deDotes.quitados.forEach((d) => sacarDoteDeLaFicha(dotes, toInt(d['idDote']), toInt(d['idExtra']), `${d['origen'] ?? ''}`));
     deDotes.nuevos.forEach((d) => dotes.push({ ...d }));
-    const especiales: any[] = col.especiales = [...(col.especiales ?? [])];
-    const deEspeciales = diferencia(colA?.especiales ?? [], colD?.especiales ?? []);
-    deEspeciales.quitados.forEach((e) => sacarPrimero(especiales, (x) => toInt(x?.idEspecial) === toInt(e['idEspecial']) && mismoExtra(x?.idExtra, e['idExtra'])));
-    deEspeciales.nuevos.forEach((e) => especiales.push({ ...e }));
+    conLasAptitudesDelMotor(col, colA, colD);
 }
 
 // --- La escuela del mago ---------------------------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 import { Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
 import { FamiliarMonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { claveFamiliar, FamiliarPlantillaId, FamiliarPlantillaOpcion } from 'src/app/services/utils/familiar-reglas';
+import { subtituloDelSelectorDeMascota } from 'src/app/services/utils/mascota-cupos';
 import { normalizarTexto, toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { porNombre } from 'src/app/services/utils/orden-texto';
 
@@ -33,6 +34,13 @@ export class SelectorFamiliarModalComponent {
     @Input() plantillasDisponibles: FamiliarPlantillaOpcion[] = [];
     @Input() incluirHomebrew = false;
     @Input() cuposDisponibles = 0;
+    /** La cita de la aptitud que da la mascota («(Manual del jugador 1, pág. 35)»; tanda 8l); vacía sin dato. */
+    @Input() cita = '';
+
+    /** Sus cupos y la cita de su aptitud (`subtituloDelSelectorDeMascota`). */
+    get subtitulo(): string {
+        return subtituloDelSelectorDeMascota(this.cuposDisponibles, this.cita);
+    }
     @Input() nombreFamiliar = '';
     /** Por qué la API no ha aceptado el familiar que se mandó (`familiar_no_disponible`, `familiar_no_cuadra`). */
     @Input() errorApi = '';

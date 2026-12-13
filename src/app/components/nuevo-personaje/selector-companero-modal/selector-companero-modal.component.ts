@@ -1,7 +1,7 @@
 import { Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
 import { CompaneroMonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { AVISO_SOLO_ACUATICO, claveCompanero } from 'src/app/services/utils/companero-reglas';
-import { FuenteMascota } from 'src/app/services/utils/mascota-cupos';
+import { FuenteMascota, subtituloDelSelectorDeMascota } from 'src/app/services/utils/mascota-cupos';
 import { claseDeLaMontura, textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
 import { textoDelAjuste } from 'src/app/services/utils/nivel-clase-monstruo';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
@@ -88,6 +88,13 @@ export class SelectorCompaneroModalComponent {
     @Input() companerosSeleccionados: CompaneroMonstruoDetalle[] = [];
     @Input() incluirHomebrew = false;
     @Input() cuposDisponibles = 0;
+    /** La cita de la aptitud que da la mascota («(Manual del jugador 1, pág. 35)»; tanda 8l); vacía sin dato. */
+    @Input() cita = '';
+
+    /** Sus cupos y la cita de su aptitud (`subtituloDelSelectorDeMascota`). */
+    get subtitulo(): string {
+        return subtituloDelSelectorDeMascota(this.cuposDisponibles, this.cita);
+    }
     @Input() nombreCompanero = '';
     @Input() nivelesDisponibles: number[] = [];
     @Input() nivelSeleccionado: number | null = null;

@@ -2386,7 +2386,7 @@ describe('El reciclaje de la mascota (R3, tercera tanda; Manual del jugador II, 
 
         it('el druida 6 con un lobo de nivel 1 ve los de la lista básica, no el bisonte ni el lobo celestial', () => {
             const { guardado, subida } = druidaConLobo();
-            const [hueco] = huecosDeMascota(subida, guardado.entrada, { companeros: CATALOGO, familiares: null });
+            const [hueco] = huecosDeMascota(subida, guardado.entrada, { companeros: CATALOGO, familiares: null, monturas: null });
             expect(hueco).withContext('el hueco del compañero').toBeDefined();
             expect([hueco.mascota, hueco.idClase, hueco.clase, hueco.nombrePropio, hueco.nivelEleccion, hueco.motivo])
                 .toEqual(['companero', 5, 'Druida', 'Colmillo', 1, null]);
@@ -2404,7 +2404,7 @@ describe('El reciclaje de la mascota (R3, tercera tanda; Manual del jugador II, 
             const lobo = delCatalogo(LOBO);
             const deNivel4 = { ...lobo.Niveles_clase[0], Nivel: 4 };
             const conDosFilas = CATALOGO.map((c) => c === lobo ? { ...c, Niveles_clase: [deNivel4, ...c.Niveles_clase] } : c);
-            const [hueco] = huecosDeMascota(subida, guardado.entrada, { companeros: conDosFilas, familiares: null });
+            const [hueco] = huecosDeMascota(subida, guardado.entrada, { companeros: conDosFilas, familiares: null, monturas: null });
             expect(hueco.nivelEleccion).toBe(1);
         });
 
@@ -2420,7 +2420,7 @@ describe('El reciclaje de la mascota (R3, tercera tanda; Manual del jugador II, 
 
         it('con Compañero elevado (tomado con nivel efectivo 3) ve también el lobo celestial, que es de nivel 2 con esa dote', () => {
             const { guardado, subida } = druidaConLobo(true);
-            const [hueco] = huecosDeMascota(subida, guardado.entrada, { companeros: CATALOGO, familiares: null });
+            const [hueco] = huecosDeMascota(subida, guardado.entrada, { companeros: CATALOGO, familiares: null, monturas: null });
             expect([hueco.nivelEleccion, hueco.nivelPorDote[COMPANERO_ELEVADO]]).toEqual([1, 3]);
             const entradas = entradasDelCompaneroReciclado(subida, hueco, CATALOGO, { incluirHomebrew: false });
             expect(entradas.elegibles.map((c) => claveCompanero(c))).toEqual(jasmine.arrayWithExactContents([`${LOBO}:${CELESTIAL_COMPANERO}`, `${TEJON}:0`]));
@@ -2435,7 +2435,7 @@ describe('El reciclaje de la mascota (R3, tercera tanda; Manual del jugador II, 
 
         it('cambia el lobo por el tejón: el motor lo da con los valores de su nivel de ahora y sus rangos se reparten de nuevo', () => {
             const { guardado, subida } = druidaConLobo();
-            const [hueco] = huecosDeMascota(subida, guardado.entrada, { companeros: CATALOGO, familiares: null });
+            const [hueco] = huecosDeMascota(subida, guardado.entrada, { companeros: CATALOGO, familiares: null, monturas: null });
             const { plan, motivo } = planDeLaMascota(subida, hueco, delCatalogo(TEJON), 'Garra');
             expect(motivo).toBeNull();
             expect(motivoDeLaMascota(subida, plan!)).toBeNull();
@@ -2525,7 +2525,7 @@ describe('El reciclaje de la mascota (R3, tercera tanda; Manual del jugador II, 
 
         it('el mago cambia su gato por una lechuza: de su lista de nivel 1 o menos, con los valores del nivel de su amo', () => {
             const { guardado, subida } = magoConGato();
-            const [hueco] = huecosDeMascota(subida, guardado.entrada, { companeros: null, familiares: CATALOGO });
+            const [hueco] = huecosDeMascota(subida, guardado.entrada, { companeros: null, familiares: CATALOGO, monturas: null });
             // El gato es de la fila 0; el mago da el familiar a nivel 1.
             expect([hueco.mascota, hueco.idClase, hueco.nivelEleccion, hueco.motivo]).toEqual(['familiar', 9, 1, null]);
             expect(nombreDeLaCriatura(hueco.tiene)).toBe('Gato (Básica)');
@@ -2561,7 +2561,7 @@ describe('El reciclaje de la mascota (R3, tercera tanda; Manual del jugador II, 
 
         it('no cambia de familiar si una dote que eligió después pide lo que le da el que se va; el motor se queda como estaba', () => {
             const { guardado, subida } = magoConGato(true);
-            const [hueco] = huecosDeMascota(subida, guardado.entrada, { companeros: null, familiares: CATALOGO });
+            const [hueco] = huecosDeMascota(subida, guardado.entrada, { companeros: null, familiares: CATALOGO, monturas: null });
             const sinVinculo = planDeLaMascota(subida, hueco, delCatalogo(RATA, SIN_VINCULO), 'Roedor').plan!;
             expect(motivoDeLaMascota(subida, sinVinculo)).toContain('Dote del vínculo');
             expect(subida.familiarParaGuardar()!.idMonstruo).toBe(GATO);

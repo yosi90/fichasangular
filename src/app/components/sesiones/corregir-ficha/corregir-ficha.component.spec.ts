@@ -4,6 +4,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { of } from 'rxjs';
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { DeidadService } from 'src/app/services/deidad.service';
+import { MonstruoService } from 'src/app/services/monstruo.service';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
 import { PersonajeService } from 'src/app/services/personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
@@ -16,6 +17,8 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
     let sesiones: jasmine.SpyObj<SesionesService>;
     let motor: jasmine.SpyObj<MotorDesdeFichaService>;
 
+    /** Un monstruo con una fila de montura de prueba (la lista de la que se elige al añadirla). */
+    const MONSTRUOS_MONTURA = [{ Id: 40, Nombre: 'Caballo', Niveles_clase: [{ Mascota: 'montura', Nivel: 5, Plantilla: { Id: 0, Nombre: '' } }] }];
     const sesion = (numero: number, estado = 'abierta') => ({ numero, estado, version: `v${numero}`, eventos: [] });
 
     async function crear(historial: Record<string, unknown>, entrada: Record<string, unknown> = {}, pj: Record<string, unknown> = {}): Promise<CorregirFichaComponent> {
@@ -53,6 +56,7 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
                 { provide: AlineamientoService, useValue: { getAlineamientosBasicosCatalogo: () => of([
                     { Id: 0, Nombre: 'No aplica' }, { Id: 1, Nombre: 'Legal bueno' }, { Id: 4, Nombre: 'Neutral bueno' }, { Id: 8, Nombre: 'Caótico neutral' }]) } },
                 { provide: DeidadService, useValue: { getDeidades: () => of([]) } },
+                { provide: MonstruoService, useValue: { getMonstruosMascota: () => of(MONSTRUOS_MONTURA) } },
             ],
         }).compileComponents();
         fixture = TestBed.createComponent(CorregirFichaComponent);
@@ -296,5 +300,86 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
         const componente = await crear({}, { colecciones: { competencia_arma: [{ idArma: 8 }] } }, { competencia_arma: [{ Id: 8, Nombre: 'Alabarda' }] });
         componente.quitarCompetencia(componente.competencias[0]);
         expect(componente.cambios).toEqual([]);
+    });
+
+    describe('la montura que no llamó (tanda 8l)', () => {
+        const FUENTE = {
+            idClase: 10, nombreClase: 'Paladín', nivelActual: 5, idEspecial: 99, nombreEspecial: 'Montura especial',
+            manualEspecial: { Id: 1, Nombre: 'Manual de prueba', Pagina: 55 }, nivelInicio: 5, divisor: 1, ajuste: 0, aporta: 5,
+            lista: { id: 10, nombre: 'Paladín' }, soloListaPropia: false,
+        };
+
+        /** La corrección de un paladín con el hueco de la montura libre, con el selector que elige el caballo «Trueno». */
+        async function conElHuecoLibre(reparto = false): Promise<CorregirFichaComponent> {
+            const componente = await crear({});
+            const svc = componente.svc;
+            spyOn(svc, 'getEstadoCuposMontura').and.callFake(() => ({
+                cuposDisponibles: (svc.PersonajeCreacion.Monturas ?? []).length > 0 ? 0 : 1, fuentesMascota: [FUENTE],
+            }) as any);
+            spyOn(svc, 'registrarMonturaSeleccionada').and.callFake((criatura: any, nombre: string) => {
+                svc.PersonajeCreacion.Monturas = [{ ...criatura, Nombre: nombre }];
+                return { registrado: true, razon: '' };
+            });
+            spyOn(svc, 'entradasDelSelectorDeMontura').and.returnValue({
+                elegibles: [], bloqueados: [], nivelesRequeridos: {}, ajustes: {}, soloAcuaticos: false, nivelesDisponibles: [], nivelSeleccionado: null,
+            } as any);
+            spyOn(svc, 'iniciarDistribucionHabilidadesCompanero').and.returnValue(reparto);
+            spyOn(svc, 'getMejorasPendientesDelCompanero').and.returnValue([]);
+            spyOn(svc, 'registrarDotesPendientesDelCompanero').and.returnValue(0);
+            spyOn((componente as any).selectores, 'abrir').and.resolveTo({ companero: { Id_companero: 40, Plantilla: { Id: 0 } }, nombre: 'Trueno' });
+            motor.cuerpoDelMotor.and.callFake(() => ({
+                personaje: {}, colecciones: {},
+                ...((svc.PersonajeCreacion.Monturas ?? []).length > 0 ? { montura: { nombre: 'Trueno', idMonstruo: 40 } } : {}),
+            }) as any);
+            return componente;
+        }
+
+        it('se añade con el selector de la sesión, sale en «Lo que cambia» con el nombre de su aptitud y va en la ficha', async () => {
+            const componente = await conElHuecoLibre();
+            expect(componente.textosMontura?.etiqueta).toBe('Montura especial');
+            expect(componente.textosMontura?.cita).toBe('(Manual de prueba, pág. 55)');
+            fixture.detectChanges();
+            expect(fixture.nativeElement.textContent).toContain('Llamar a una montura especial');
+            await componente.anadirMontura();
+            expect(componente.error).toBe('');
+            expect(componente.monturaNueva).toBe('Trueno');
+            expect(componente.cambios).toEqual(['Añade la montura especial Trueno']);
+            expect(componente.puedeGuardar).toBeTrue();
+            await componente.guardar();
+            expect(sesiones.corregirFicha.calls.mostRecent().args[1].ficha.montura as any).toEqual({ nombre: 'Trueno', idMonstruo: 40 });
+        });
+
+        it('con rangos que repartir, no deja guardar hasta repartirlos; quitarla la saca del motor', async () => {
+            const componente = await conElHuecoLibre(true);
+            spyOn(componente.svc, 'puedeCerrarDistribucionHabilidades').and.returnValue(true);
+            const cerrar = spyOn(componente.svc, 'cerrarDistribucionHabilidades').and.returnValue(null);
+            await componente.anadirMontura();
+            expect(componente.repartiendoMontura).toBeTrue();
+            expect(componente.puedeGuardar).toBeFalse();
+            await componente.cerrarRangosDeLaMontura();
+            expect(cerrar).toHaveBeenCalled();
+            expect(componente.repartiendoMontura).toBeFalse();
+            expect(componente.puedeGuardar).toBeTrue();
+            const quitar = spyOn(componente.svc, 'quitarMontura').and.callFake(() => { componente.svc.PersonajeCreacion.Monturas = []; });
+            componente.quitarMonturaNueva();
+            expect(quitar).toHaveBeenCalled();
+            expect(componente.monturaNueva).toBe('');
+            expect(componente.cambios).toEqual([]);
+        });
+
+        it('no se ofrece si ya la tiene, si la que perdió sigue perdida (se reemplaza desde la sesión, con su plazo) o si ninguna clase se la da', async () => {
+            const sinCupos = await crear({});
+            expect(sinCupos.textosMontura).toBeNull();
+            TestBed.resetTestingModule();
+            const conMontura = await crear({}, { montura: { nombre: 'Trueno', idMonstruo: 40 } });
+            spyOn(conMontura.svc, 'getEstadoCuposMontura').and.returnValue({ cuposDisponibles: 1, fuentesMascota: [FUENTE] } as any);
+            expect(conMontura.textosMontura).toBeNull();
+            TestBed.resetTestingModule();
+            const perdida = await crear({});
+            spyOn(perdida.svc, 'getEstadoCuposMontura').and.returnValue({ cuposDisponibles: 1, fuentesMascota: [FUENTE] } as any);
+            expect(perdida.textosMontura).not.toBeNull();
+            (perdida as any).monturaPerdida = true;
+            expect(perdida.textosMontura).toBeNull();
+        });
     });
 });

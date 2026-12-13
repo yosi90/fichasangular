@@ -19,6 +19,9 @@ export interface ManualReferencia {
     Pagina: number;
 }
 
+/** Como `ManualReferencia`, con la página que puede faltar: el de las entradas del equipo y el de los especiales. */
+export type ManualCitado = Omit<ManualReferencia, 'Pagina'> & { Pagina: number | null; };
+
 /** Las banderas de contenido de un manual (`Incluye_*`), las que cambia `PATCH /manuales/<id>`. */
 export type BanderasManual = Pick<Manual, 'Incluye_dotes' | 'Incluye_conjuros' | 'Incluye_plantillas' | 'Incluye_monstruos'
     | 'Incluye_razas' | 'Incluye_clases' | 'Incluye_tipos' | 'Incluye_subtipos'>;

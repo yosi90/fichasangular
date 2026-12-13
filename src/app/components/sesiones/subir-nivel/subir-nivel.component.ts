@@ -40,6 +40,8 @@ import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { daDgEnNivel } from 'src/app/services/utils/clase-niveles';
 import { construirCatalogoCompanerosDesdeMonstruos } from 'src/app/services/utils/companero-reglas';
+import { construirCatalogoMonturasDesdeMonstruos } from 'src/app/services/utils/montura-reglas';
+import { textosDelSelectorDeMontura } from 'src/app/components/nuevo-personaje/selector-companero-modal/selector-companero-modal.component';
 import { construirCatalogoFamiliaresDesdeMonstruos } from 'src/app/services/utils/familiar-reglas';
 import { claveDeHabilidadConExtra, mismoExtra, toInt } from 'src/app/services/utils/normalizacion';
 import { esPnj } from 'src/app/services/utils/tipo-personaje';
@@ -87,7 +89,7 @@ import {
     planDelDominio, planDeLaEscuela, PlanEscuela,
 } from 'src/app/services/utils/reciclaje-dominio-escuela';
 import {
-    CatalogosDeMascotas, conLosRangosDelCompaneroNuevo, CriaturaDeMascota, entradasDelCompaneroReciclado, entradasDelFamiliarReciclado, HuecoDeMascota,
+    CatalogosDeMascotas, conLosRangosDelCompaneroNuevo, CriaturaDeMascota, entradasDeLaMonturaReciclada, entradasDelCompaneroReciclado, entradasDelFamiliarReciclado, HuecoDeMascota,
     huecosDeMascota, nombreDeLaCriatura, nombreDeLaMascota, PlanMascota, planDeLaMascota,
 } from 'src/app/services/utils/reciclaje-mascota';
 import {
@@ -99,7 +101,7 @@ import { cambioDeIncrementos, enemigosQuePuedeElegir } from 'src/app/services/ut
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import { sumarAlTotalDePg } from 'src/app/services/utils/puntos-golpe';
 import { cambiosDeLasMascotas, sinLoQueYaNoDaLaMascota } from 'src/app/services/utils/mascota-al-dia';
-import { sinMascotaNueva, TextosMascotaEnLaSesion, textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
+import { sinMascotaNueva, TEXTOS_MASCOTA, TextosMascotaEnLaSesion, textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
 import { claveBorradorSubida, fichaDeLaSubida, PgSubida, pgTrasCambioDeCon } from 'src/app/services/utils/subida-nivel';
 import { cambiosDeLaSubida, CambioSubida, campoDelErrorASubida, PasoSubida } from 'src/app/services/utils/subida-nivel-vista';
 import { tirarDado } from 'src/app/services/utils/dados';
@@ -252,10 +254,15 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     mascotasReciclables: HuecoDeMascota[] = [];
     planMascota: PlanMascota | null = null;
     /** Los catálogos de la creación de las mascotas (solo si tiene alguna). */
-    private catalogosMascotas: CatalogosDeMascotas = { companeros: null, familiares: null };
+    private catalogosMascotas: CatalogosDeMascotas = { companeros: null, familiares: null, monturas: null };
     readonly claveDeHabilidadConExtra = claveDeHabilidadConExtra;
     readonly nombreDeLaCriatura = nombreDeLaCriatura;
     readonly nombreDeLaMascota = nombreDeLaMascota;
+
+    /** Cómo se llama la mascota del hueco en su fila: la de su aptitud («Siervo infernal») o, sin ella, la de siempre. */
+    etiquetaDeLaMascota(hueco: HuecoDeMascota): string {
+        return hueco.etiqueta || TEXTOS_MASCOTA[hueco.mascota].etiqueta;
+    }
     readonly nombreDeLoQueTiene = nombreDeLoQueTiene;
     readonly nombreDeOpcion = nombreDeOpcion;
     readonly nombreDeLaEspecializacion = nombreDeLaEspecializacion;
@@ -345,6 +352,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
             clase: this.claseElegida ? `Clase: ${this.claseElegida.Nombre.toLowerCase()}` : 'Clase',
             intercambio: 'Cambiar un conjuro',
             companero: 'Habilidades del compañero',
+            montura: `Habilidades ${this.textosDeLaMontura.femenino ? 'de la' : 'del'} ${this.textosDeLaMontura.que}`,
         };
         return `${this.pasos.indexOf(paso) + 1} · ${nombres[paso]}`;
     };
@@ -471,6 +479,8 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
             }),
             ...(this.intercambio ? ['intercambio' as const] : []),
             ...(this.repartirRangosDelCompanero || this.svc.companeroTieneAlgoQueElegir() ? ['companero' as const] : []),
+            // La montura, lo que elige con sus DG adicionales nuevos (tanda 8l), como el compañero.
+            ...(this.repartirRangosDeLaMontura || this.svc.companeroTieneAlgoQueElegir('montura') ? ['montura' as const] : []),
             'resumen',
         ];
         await this.siguiente();
@@ -482,6 +492,16 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
      */
     private get repartirRangosDelCompanero(): boolean {
         return this.plan?.tipo === 'mascota' && this.plan.hueco.mascota === 'companero';
+    }
+
+    /** Lo mismo con la montura que se recicla (tanda 8l): lo que elige con sus DG, otra vez. */
+    private get repartirRangosDeLaMontura(): boolean {
+        return this.plan?.tipo === 'mascota' && this.plan.hueco.mascota === 'montura';
+    }
+
+    /** Los textos de la montura con el nombre de su aptitud («Habilidades del siervo infernal»). */
+    get textosDeLaMontura(): TextosMascotaEnLaSesion {
+        return textosDeLaMascota('montura', this.svc.getEstadoCuposMontura().fuentesMascota);
     }
 
     // --- El reciclaje (Manual del jugador II, págs. 194-196) ------------------------------------------------------------
@@ -554,18 +574,22 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
      * que no se puede leer (el hueco lo dice).
      */
     private async catalogosDeMascotas(): Promise<CatalogosDeMascotas> {
-        const conCompanero = !!this.entrada?.companero;
-        const conFamiliar = !!this.entrada?.familiar;
-        if (!conCompanero && !conFamiliar)
-            return { companeros: null, familiares: null };
+        const tiene = (['companero', 'familiar', 'montura'] as const).filter((tipo) => !!this.entrada?.[tipo]);
+        if (tiene.length < 1)
+            return { companeros: null, familiares: null, monturas: null };
         try {
-            const monstruos = (await this.motor.primero(this.monstruoSvc.getMonstruosMascota(conCompanero && conFamiliar ? undefined : conCompanero ? 'companero' : 'familiar'))) ?? [];
+            const monstruos = (await this.motor.primero(this.monstruoSvc.getMonstruosMascota(tiene.length === 1 ? tiene[0] : undefined))) ?? [];
+            const monturas = tiene.includes('montura') ? construirCatalogoMonturasDesdeMonstruos(monstruos) : null;
+            // Las listas que cierra una aptitud del amo miran todas las monturas (`resolverFilaDeLaMontura`).
+            if (monturas)
+                this.svc.setCatalogoMonturas(monturas);
             return {
-                companeros: conCompanero ? construirCatalogoCompanerosDesdeMonstruos(monstruos) : null,
-                familiares: conFamiliar ? construirCatalogoFamiliaresDesdeMonstruos(monstruos) : null,
+                companeros: tiene.includes('companero') ? construirCatalogoCompanerosDesdeMonstruos(monstruos) : null,
+                familiares: tiene.includes('familiar') ? construirCatalogoFamiliaresDesdeMonstruos(monstruos) : null,
+                monturas,
             };
         } catch {
-            return { companeros: null, familiares: null };
+            return { companeros: null, familiares: null, monturas: null };
         }
     }
 
@@ -718,7 +742,8 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     async cambiarMascota(hueco: HuecoDeMascota): Promise<void> {
         if (hueco.motivo || this.empezada)
             return;
-        const elegida = hueco.mascota === 'companero' ? await this.otroCompanero(hueco) : await this.otroFamiliar(hueco);
+        const elegida = hueco.mascota === 'companero' ? await this.otroCompanero(hueco)
+            : hueco.mascota === 'montura' ? await this.otraMontura(hueco) : await this.otroFamiliar(hueco);
         if (!elegida)
             return;
         const { plan, motivo } = planDeLaMascota(this.svc, hueco, elegida.criatura, elegida.nombre);
@@ -746,9 +771,24 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         const catalogo = this.catalogosMascotas.companeros ?? [];
         return elegirCompaneroEnElSelector(this.selectores, {
             titulo: `Reciclar el compañero animal ${hueco.nombrePropio || nombreDeLaCriatura(hueco.tiene)}`, cuposDisponibles: 0,
-            homebrew: this.homebrewDelSelector, catalogo,
+            cita: textosDeLaMascota('companero', this.svc.getEstadoCuposCompanero().fuentesMascota).cita, homebrew: this.homebrewDelSelector, catalogo,
             entradas: (filtros) => entradasDelCompaneroReciclado(this.svc, hueco, catalogo,
                 { incluirHomebrew: this.conHomebrew && filtros.incluirHomebrew, nivelSeleccionado: filtros.nivelSeleccionado }),
+        });
+    }
+
+    /**
+     * La montura que entra, del selector de la montura de la creación (el del compañero, con sus textos y la cita de su
+     * aptitud); `null` si se cancela.
+     */
+    private async otraMontura(hueco: HuecoDeMascota): Promise<MascotaElegida<CriaturaDeMascota> | null> {
+        const catalogo = this.catalogosMascotas.monturas ?? [];
+        const fuentes = this.svc.getEstadoCuposMontura().fuentesMascota;
+        const textos = textosDeLaMascota('montura', fuentes);
+        return elegirCompaneroEnElSelector(this.selectores, {
+            titulo: `Reciclar ${textos.queConArticulo} ${hueco.nombrePropio || nombreDeLaCriatura(hueco.tiene)}`, cuposDisponibles: 0,
+            cita: textos.cita, textos: textosDelSelectorDeMontura(fuentes), homebrew: this.homebrewDelSelector, catalogo,
+            entradas: (filtros) => entradasDeLaMonturaReciclada(this.svc, hueco, catalogo, { incluirHomebrew: this.conHomebrew && filtros.incluirHomebrew }),
         });
     }
 
@@ -757,7 +797,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         const catalogo = this.catalogosMascotas.familiares ?? [];
         return elegirFamiliarEnElSelector(this.selectores, {
             titulo: `Reciclar el familiar ${hueco.nombrePropio || nombreDeLaCriatura(hueco.tiene)}`, cuposDisponibles: 0,
-            homebrew: this.homebrewDelSelector, catalogo,
+            cita: textosDeLaMascota('familiar', this.svc.getEstadoCuposFamiliar().fuentesMascota).cita, homebrew: this.homebrewDelSelector, catalogo,
             entradas: (filtros) => entradasDelFamiliarReciclado(this.svc, hueco, catalogo,
                 { incluirHomebrew: this.conHomebrew && filtros.incluirHomebrew, plantillaSeleccionada: filtros.plantillaSeleccionada }),
         });
@@ -1220,9 +1260,9 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         const siguiente = this.pasos[i + 1] ?? 'resumen';
         // Los rangos del compañero (el nuevo, o los de sus DG adicionales nuevos), con sus puntos; sin ellos, sus mejoras y
         // sus dotes, si las tiene (en sus selectores), y el paso sobra.
-        if (siguiente === 'companero' && !this.svc.iniciarDistribucionHabilidadesCompanero('clases')) {
-            await resolverLoQueEligeElCompanero(this.svc, this.selectores);
-            this.pasos = this.pasos.filter((p) => p !== 'companero');
+        if ((siguiente === 'companero' || siguiente === 'montura') && !this.svc.iniciarDistribucionHabilidadesCompanero('clases', siguiente)) {
+            await resolverLoQueEligeElCompanero(this.svc, this.selectores, siguiente);
+            this.pasos = this.pasos.filter((p) => p !== siguiente);
             await this.siguiente();
             return;
         }
@@ -1305,9 +1345,9 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         if (!this.svc.puedeCerrarDistribucionHabilidades())
             return;
         this.svc.cerrarDistribucionHabilidades();
-        // Con los rangos del compañero ya puestos, sus mejoras y sus dotes.
-        if (this.paso === 'companero')
-            await resolverLoQueEligeElCompanero(this.svc, this.selectores);
+        // Con los rangos del compañero (o de la montura) ya puestos, sus mejoras y sus dotes.
+        if (this.paso === 'companero' || this.paso === 'montura')
+            await resolverLoQueEligeElCompanero(this.svc, this.selectores, this.paso);
         await this.siguiente();
     }
 
