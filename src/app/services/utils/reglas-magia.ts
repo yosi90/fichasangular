@@ -49,6 +49,16 @@ export function escuelasProhibibles<T extends { Id?: number; Especializable?: bo
 }
 
 /**
+ * Si la clase tiene escuelas prohibidas: la que lanza conjuros arcanos y se especializa (la elige,
+ * `puede_elegir_especialidad`, o la tiene fija, `Escuela_especialista`): el mago (MJ pág. 48). Las prohibidas no quitan
+ * nada a las listas de sus otras clases (E3 de la revisión del máster de la 8j; la API hace lo mismo).
+ */
+export function claseConEscuelasProhibidas(clase: Clase | null | undefined): boolean {
+    return !!clase?.Conjuros?.Arcanos
+        && (toBoolean(clase?.Conjuros?.puede_elegir_especialidad) || !!clase?.Conjuros?.Escuela_especialista);
+}
+
+/**
  * Cuántas escuelas prohíbe el mago que se especializa en esa escuela, o cuántas disciplinas el psiónico de esa disciplina:
  * lo dicen sus datos, no su nombre (2; la adivinación, 1, MJ cap. 3; ninguna en el Manual de psiónica expandido).
  */

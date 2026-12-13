@@ -58,11 +58,13 @@ export type TipoEventoSesion =
     | 'truco_ensenado'
     /**
      * La mascota fuera del reciclaje (contrato: `personajes.md`, «La mascota fuera del reciclaje»): se pierde (el compañero se
-     * libera o muere; el familiar muere o se abandona), se obtiene otra o se le devuelve la vida.
+     * libera o muere; el familiar muere o se abandona), se obtiene otra o se le devuelve la vida. `mascota_plazo_cumplido`
+     * apunta que ya pasó la espera para tener otra (el paladín, 30 días) sin llamar todavía a otra.
      */
     | 'mascota_perdida'
     | 'mascota_obtenida'
     | 'mascota_revivida'
+    | 'mascota_plazo_cumplido'
     /**
      * El avance de edad de una raza por edades (desde el 2026-12-04; contrato: `personajes.md`, «El avance de edad»): el
      * cumpleaños que apunta el máster y el nivel de dragón (`POST /personajes/{id}/niveles/dragon`).
@@ -616,7 +618,9 @@ export type EventoSesionDto =
     | { tipo: 'mascota_perdida'; mascota: TipoDeMascota; causa: CausaMascotaPerdida; salvacion?: SalvacionMascota; concepto?: string; ficha?: PersonajeCreateRequestDto; idClase?: number; }
     /** El bloque de la mascota con la forma del alta (`companero` o `familiar` de `POST /personajes/add`). */
     | { tipo: 'mascota_obtenida'; mascota: TipoDeMascota; companero?: PersonajeCreateCompaneroDto; familiar?: PersonajeCreateFamiliarDto; plazoCumplido?: boolean; poPagadasPorOtro?: boolean; concepto?: string; }
-    | { tipo: 'mascota_revivida'; mascota: TipoDeMascota; concepto?: string; }
+    /** `plazoCumplido`, la espera ya pasada, solo si la pérdida la acaba también un nivel (la montura del paladín). */
+    | { tipo: 'mascota_revivida'; mascota: TipoDeMascota; plazoCumplido?: boolean; concepto?: string; }
+    | { tipo: 'mascota_plazo_cumplido'; mascota: TipoDeMascota; concepto?: string; }
     /** Su edad nueva en años, mayor que la de ahora; solo el máster (sin campaña, el dueño) y en una raza por edades. */
     | { tipo: 'cumpleanos'; edad: number; concepto?: string; }
     | { tipo: 'nota'; texto: string; };

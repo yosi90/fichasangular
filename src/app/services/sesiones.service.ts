@@ -71,7 +71,7 @@ const TIPOS_EVENTO: ReadonlySet<string> = new Set<TipoEventoSesion>([
     'conjuro_copiado', 'subida_nivel', 'modificacion', 'correccion_master', 'plantilla_adquirida', 'raza_mutada_adquirida',
     'conversion_muerto_viviente', 'nivel_perdido', 'niveles_intercambiados', 'vuelta_a_la_vida',
     'nivel_restablecido', 'cambio_alineamiento', 'caida', 'expiacion', 'truco_ensenado', 'mascota_perdida', 'mascota_obtenida',
-    'mascota_revivida', 'cumpleanos', 'nivel_dragon', 'dgs_raciales_anadidos', 'nota',
+    'mascota_revivida', 'mascota_plazo_cumplido', 'cumpleanos', 'nivel_dragon', 'dgs_raciales_anadidos', 'nota',
 ]);
 
 const MASCOTAS: ReadonlySet<string> = new Set<string>(TIPOS_DE_MASCOTA);

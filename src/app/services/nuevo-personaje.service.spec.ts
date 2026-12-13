@@ -5519,6 +5519,7 @@ describe('NuevoPersonajeService (clases)', () => {
             Conjuros: {
                 ...crearClaseBase().Conjuros,
                 Arcanos: true,
+                puede_elegir_especialidad: true, // las escuelas prohibidas solo filtran la clase que se especializa (E3, 8j)
                 Dependientes_alineamiento: true,
                 Conocidos_total: true,
                 Listado: [
@@ -5965,6 +5966,7 @@ describe('NuevoPersonajeService (clases)', () => {
             Conjuros: {
                 ...crearClaseBase().Conjuros,
                 Arcanos: true,
+                puede_elegir_especialidad: true,
                 Conocidos_total: true,
                 Listado: [
                     { Id: 5011, Nombre: 'Armadura de mago', Nivel: 0, Espontaneo: false },

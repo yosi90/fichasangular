@@ -1,5 +1,6 @@
 import { normalizeClase } from '../clase.service';
 import {
+    claseConEscuelasProhibidas,
     preparaDeTodaSuLista,
     conjurosAdicionales,
     conjurosDiariosPorNivel,
@@ -78,5 +79,14 @@ describe('reglas-magia', () => {
         expect(conjurosDiariosPorNivel({ Nivel_0: 3, Nivel_1: '1', Nivel_2: -1, Nivel_3: 'x', Total: 4 }))
             .toEqual({ 0: 3, 1: 1, 2: -1, 3: -1 });
         expect(conjurosDiariosPorNivel(null)).toEqual({});
+    });
+
+    it('solo tiene escuelas prohibidas la clase arcana que se especializa (el mago), no el clérigo ni el hechicero', () => {
+        const clase = (conjuros: Record<string, unknown>) => ({ Conjuros: conjuros } as any);
+        expect(claseConEscuelasProhibidas(clase({ Arcanos: true, puede_elegir_especialidad: true }))).toBeTrue();
+        expect(claseConEscuelasProhibidas(clase({ Arcanos: true, Escuela_especialista: { Id: 3, Nombre: 'Evocación' } }))).toBeTrue();
+        expect(claseConEscuelasProhibidas(clase({ Arcanos: true, puede_elegir_especialidad: false }))).toBeFalse();
+        expect(claseConEscuelasProhibidas(clase({ Divinos: true, puede_elegir_especialidad: false }))).toBeFalse();
+        expect(claseConEscuelasProhibidas(null)).toBeFalse();
     });
 });

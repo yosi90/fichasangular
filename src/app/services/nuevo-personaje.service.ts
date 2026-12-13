@@ -162,6 +162,7 @@ import {
     escuelasProhibibles,
     esEspecializable,
     modificadorDePuntuacion,
+    claseConEscuelasProhibidas,
     nivelDeClaveConjuro,
     nivelConjuroMaximoDeLaTabla,
     nivelConjuroMinimoDeLaTabla,
@@ -11462,8 +11463,10 @@ export class NuevoPersonajeService {
                 .map((dominio) => normalizarTexto(dominio?.Nombre ?? ''))
                 .filter((nombre) => nombre.length > 0)
         );
+        // Las escuelas prohibidas solo son de la clase que se especializa: el mago (MJ pág. 48; E3 de la revisión del
+        // máster de la 8j). Un mago/clérigo sí lanza como clérigo los conjuros de sus escuelas prohibidas.
         const escuelasProhibidas = new Set(
-            (this.personajeCreacion?.Escuelas_prohibidas ?? [])
+            (claseConEscuelasProhibidas(claseObjetivo) ? (this.personajeCreacion?.Escuelas_prohibidas ?? []) : [])
                 .map((escuela) => normalizarTexto(this.extraerNombreEscuelaProhibida(escuela)))
                 .filter((nombre) => nombre.length > 0)
         );
