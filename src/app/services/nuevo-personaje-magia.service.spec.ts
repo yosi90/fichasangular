@@ -329,6 +329,24 @@ describe('Reglas de la magia: el clérigo y sus dominios (MJ cap. 3)', () => {
         expect(service.PersonajeCreacion.Habilidades.find((h) => h.Nombre === 'Engañar')?.Clasea).toBeTrue();
     });
 
+    it('la competencia de Guerra, solo si hace falta: con la espada bastarda ya es competente con la katana (tanda 8r)', () => {
+        // La misma lectura que la API (`utils/competencias_con_armas.py`): las armas equivalentes cuentan (ECC, pág. 9).
+        const deLaKatana = { ...heironeous, Id: 2, Nombre: 'Deidad de la katana', Arma: { Id: 126, Nombre: 'Katana' } } as DeidadDetalle;
+        const service = preparar('Legal bueno', 'Deidad de la katana');
+        service.setCatalogoDeidades([heironeous, deLaKatana]);
+        service.setCatalogoArmasDotes([
+            { Id: 56, Nombre: 'Espada bastarda', Id_tipo_arma: 3, Equivalentes: [126] },
+            { Id: 126, Nombre: 'Katana', Id_tipo_arma: 3, Equivalentes: [56] },
+        ] as any);
+        (service.PersonajeCreacion as any).competencia_arma = [{ Id: 56, Nombre: 'Espada bastarda' }];
+        expect(service.aplicarSiguienteNivelClase(clerigo, null, [18, 33]).aplicado).toBeTrue();
+
+        const deGuerra = service.PersonajeCreacion.DotesContextuales
+            .filter((dote) => (dote.Contexto as any)?.Origen === 'Dominio: Guerra')
+            .map((dote) => [dote.Dote.Id, dote.Contexto.Id_extra]);
+        expect(deGuerra).toEqual([[4, 126]]);
+    });
+
     it('las aptitudes del dominio pasan al personaje (Destrucción: Castigar)', () => {
         const service = preparar('Neutral autentico');
         service.aplicarSiguienteNivelClase(clerigo, null, [12, 33]);
