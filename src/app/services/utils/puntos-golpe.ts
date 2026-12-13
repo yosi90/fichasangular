@@ -11,7 +11,7 @@ import { dgsRacialesQueCuentan } from 'src/app/services/utils/nivel-personaje';
  * - Una raza con 1 DG racial o menos cambia ese DG por el primer nivel de clase (Guía del DM, pág. 172: «las criaturas
  *   con 1 DG o menos tienen DG y rasgos de clase normales según su clase»): con algún nivel de clase, el DG racial no
  *   suma y el primer nivel de clase va al máximo.
- * - Los DG de plantilla suman a los PG como los demás, con la Constitución de su forma si es otra (Manual de monstruos 1,
+ * - Los DG de plantilla suman a los PG como los demás, con la Constitución de su forma si es otra (Manual de monstruos,
  *   «Licántropo»: los DG del animal usan la Con de la forma animal; un humano de Con 11 hombre-lobo, «1d4 más 2d8+4»).
  * - Las dotes: `bonoPorDg` (+N por DG: todos los DG, también los raciales y los de plantilla), `bonoPlano` (Dureza) y
  *   `divisoresPorDg` (⌊DG ÷ divisor⌋ PG, una vez por dote: Chakra del corazón abierto, 2; reglas épicas, tanda 2).

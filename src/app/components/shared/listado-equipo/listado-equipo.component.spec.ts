@@ -74,7 +74,7 @@ describe('ListadoEquipoComponent', () => {
         expect(component.hayFiltros).toBeFalse();
         component.alternarHomebrew();
         component.buscar('ballestas');
-        component.defaultManual = 'Manual del jugador 1';
+        component.defaultManual = 'Manual del jugador';
         expect(component.hayFiltros).toBeTrue();
 
         component.limpiarFiltros();
@@ -130,9 +130,9 @@ describe('ListadoEquipoComponent', () => {
         fixture.detectChanges();
         const seleccion = spyOn(component.entradaSeleccionada, 'emit');
         const enlace = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('app-listado-manual .listado-manual');
-        expect(enlace?.textContent?.trim()).toBe('Manual del jugador 1');
+        expect(enlace?.textContent?.trim()).toBe('Manual del jugador');
         enlace!.click();
-        expect(manualNav.abrirDetalleManual).toHaveBeenCalledWith({ id: 54, nombre: 'Manual del jugador 1' });
+        expect(manualNav.abrirDetalleManual).toHaveBeenCalledWith({ id: 54, nombre: 'Manual del jugador' });
         expect(seleccion).not.toHaveBeenCalled();
     });
 });

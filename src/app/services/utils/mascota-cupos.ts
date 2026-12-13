@@ -51,7 +51,7 @@ export type OtorgaMascota = 'Otorga_companero' | 'Otorga_familiar' | 'Otorga_mon
 /** La mascota que da cada columna de `Especial`. */
 /**
  * El subtítulo del selector de una mascota: sus cupos, si le quedan, y la cita de la aptitud que se la da (tanda 8l,
- * `TextosMascotaEnLaSesion.cita`): «Cupos disponibles: 1 · (Manual del jugador 1, pág. 35)».
+ * `TextosMascotaEnLaSesion.cita`): «Cupos disponibles: 1 · (Manual del jugador, pág. 35)».
  */
 export function subtituloDelSelectorDeMascota(cuposDisponibles: number, cita: string | null | undefined): string {
     return [toInt(cuposDisponibles) > 0 ? `Cupos disponibles: ${toInt(cuposDisponibles)}` : '', `${cita ?? ''}`.trim()]

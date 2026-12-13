@@ -124,7 +124,7 @@ export const IDA_Y_VUELTA: { dotes: IdaYVuelta[]; conjuros: IdaYVuelta[]; } = {
     "Id_manual": 54,
     "Id_subdisciplina": 0,
     "Id_tiempo_lanzamiento": 1,
-    "Manual": "Manual del jugador 1, Página: 204",
+    "Manual": "Manual del jugador, Página: 204",
     "Niveles_clase": [
      {
       "Clase": "clérigo",
@@ -488,7 +488,7 @@ export const IDA_Y_VUELTA: { dotes: IdaYVuelta[]; conjuros: IdaYVuelta[]; } = {
     "Id_manual": 54,
     "Id_subdisciplina": 0,
     "Id_tiempo_lanzamiento": 1,
-    "Manual": "Manual del jugador 1, Página: 206",
+    "Manual": "Manual del jugador, Página: 206",
     "Niveles_clase": [
      {
       "Clase": "hechicero",
@@ -719,7 +719,7 @@ export const IDA_Y_VUELTA: { dotes: IdaYVuelta[]; conjuros: IdaYVuelta[]; } = {
     "Id_manual": 54,
     "Id_subdisciplina": 0,
     "Id_tiempo_lanzamiento": 1,
-    "Manual": "Manual del jugador 1, Página: 284",
+    "Manual": "Manual del jugador, Página: 284",
     "Niveles_clase": [
      {
       "Clase": "clérigo",
@@ -988,7 +988,7 @@ export const IDA_Y_VUELTA: { dotes: IdaYVuelta[]; conjuros: IdaYVuelta[]; } = {
     "Id_manual": 54,
     "Id_subdisciplina": 0,
     "Id_tiempo_lanzamiento": 20,
-    "Manual": "Manual del jugador 1, Página: 291",
+    "Manual": "Manual del jugador, Página: 291",
     "Niveles_clase": [
      {
       "Clase": "hechicero",
@@ -1287,7 +1287,7 @@ export const IDA_Y_VUELTA: { dotes: IdaYVuelta[]; conjuros: IdaYVuelta[]; } = {
     },
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 102
     },
     "Modificadores": {
@@ -1806,7 +1806,7 @@ export const IDA_Y_VUELTA: { dotes: IdaYVuelta[]; conjuros: IdaYVuelta[]; } = {
     },
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 89
     },
     "Modificadores": {
@@ -2029,7 +2029,7 @@ export const IDA_Y_VUELTA: { dotes: IdaYVuelta[]; conjuros: IdaYVuelta[]; } = {
     },
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 89
     },
     "Modificadores": {
@@ -2294,7 +2294,7 @@ export const IDA_Y_VUELTA: { dotes: IdaYVuelta[]; conjuros: IdaYVuelta[]; } = {
     },
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 94
     },
     "Modificadores": {

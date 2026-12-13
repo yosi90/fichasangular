@@ -247,7 +247,7 @@ describe('TabControlComponent navegación por origen', () => {
         const component = crearComponente();
         const monstruoSvc = (component as any).__monstruoSvc;
         monstruoSvc.getMonstruo.calls.reset();
-        const entradaDelIndice = { Id: 21, Nombre: 'Hidra', Manual: { Id: 1, Nombre: 'Manual de monstruos 1', Pagina: 155 } } as any;
+        const entradaDelIndice = { Id: 21, Nombre: 'Hidra', Manual: { Id: 1, Nombre: 'Manual de monstruos', Pagina: 155 } } as any;
 
         component.abrirListadoTab('monstruos', 'detalles');
         tick(120);
@@ -419,7 +419,7 @@ describe('TabControlComponent navegación por origen', () => {
 
     it('un manual: el listado abre su detalle o su «Modificar», y guardar cambia sus datos sin perder lo que lo cita (hito 9)', fakeAsync(() => {
         const component = crearComponente();
-        const manual = { Id: 47, Nombre: 'Manual de monstruos 1', Incluye_tipos: false, Asociados: { Tipos: [{ Id: 1, Nombre: 'Aberración' }] } } as any;
+        const manual = { Id: 47, Nombre: 'Manual de monstruos', Incluye_tipos: false, Asociados: { Tipos: [{ Id: 1, Nombre: 'Aberración' }] } } as any;
 
         component.recibirObjetoListado({ item: manual, tipo: 'manuales' }, 'detalles');
         component.recibirObjetoListado({ item: manual, tipo: 'manuales' }, 'modificar');
@@ -427,7 +427,7 @@ describe('TabControlComponent navegación por origen', () => {
 
         expect(component.detallesManualAbiertos.length).toBe(1);
         expect(component.ediciones.manual.map((tab) => tab.key)).toEqual(['edicion:manual:47']);
-        component.onEdicionGuardada('manual', { Id: 47, Nombre: 'Manual de monstruos 1', Incluye_tipos: true } as any);
+        component.onEdicionGuardada('manual', { Id: 47, Nombre: 'Manual de monstruos', Incluye_tipos: true } as any);
         expect(component.detallesManualAbiertos[0].Incluye_tipos).toBeTrue();
         expect(component.detallesManualAbiertos[0].Asociados.Tipos.length).toBe(1);
     }));

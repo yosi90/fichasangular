@@ -34,7 +34,7 @@ export class SelectorFamiliarModalComponent {
     @Input() plantillasDisponibles: FamiliarPlantillaOpcion[] = [];
     @Input() incluirHomebrew = false;
     @Input() cuposDisponibles = 0;
-    /** La cita de la aptitud que da la mascota («(Manual del jugador 1, pág. 35)»; tanda 8l); vacía sin dato. */
+    /** La cita de la aptitud que da la mascota («(Manual del jugador, pág. 35)»; tanda 8l); vacía sin dato. */
     @Input() cita = '';
 
     /** Sus cupos y la cita de su aptitud (`subtituloDelSelectorDeMascota`). */

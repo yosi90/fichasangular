@@ -16,7 +16,7 @@ import { Caracteristica } from 'src/app/interfaces/caracteristica';
 import { DeidadDetalle } from 'src/app/interfaces/deidad';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
-import { MAXIMO_MOTIVO_CORRECCION, SesionPersonaje, TipoDeMascota } from 'src/app/interfaces/sesiones';
+import { CosteDeLaMascota, MAXIMO_MOTIVO_CORRECCION, SesionPersonaje, TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { DeidadService } from 'src/app/services/deidad.service';
 import { MonstruoService } from 'src/app/services/monstruo.service';
@@ -53,7 +53,8 @@ import {
 import { comoSaleLaEdadDelManual, motivoEdadFueraDelManual } from 'src/app/services/utils/edad-personaje';
 import { alturaFueraDeRango, pesoFueraDeRango, textoRangoAltura, textoRangoPeso } from 'src/app/services/utils/medidas-raza';
 import { etiquetaDelNivel } from 'src/app/services/utils/niveles-creacion';
-import { TEXTOS_MASCOTA, textosDeLaMascota, TextosMascotaEnLaSesion } from 'src/app/services/utils/mascota-sesion';
+import { costeDeLaMascota, TEXTOS_MASCOTA, textosDeLaMascota, TextosMascotaEnLaSesion } from 'src/app/services/utils/mascota-sesion';
+import { textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { claveDeDote, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { dotesQueVuelvenACumplir, marcarDotesSinPrerrequisitos } from 'src/app/services/utils/perder-nivel';
 import {
@@ -249,6 +250,10 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     eligiendoMascota = false;
     /** Las mascotas perdidas que siguen perdidas: se reemplazan desde la sesión, con su plazo. */
     private mascotasPerdidas = new Set<TipoDeMascota>();
+    /** Lo que cuesta cada mascota, de la API (`mascotas` de la sesión: `poAlCorregir`, tanda 8m). */
+    private costesDeLasMascotas: CosteDeLaMascota[] = [];
+    /** Las po del familiar que se añade las paga otro (`poPagadasPorOtro`, como «Obtener un familiar»). */
+    poPagadasPorOtro = false;
 
     private entrada: PersonajeCreateRequestDto | null = null;
     private finalesAntes: Record<Caracteristica, number> = {} as Record<Caracteristica, number>;
@@ -352,15 +357,34 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             .forEach((c) => salida.push(`${c.nueva ? 'Añade' : 'Quita'} la competencia con ${c.nombre}`));
         this.tiposDeMascota.forEach((tipo) => {
             const textos = this.mascotasNuevas[tipo] ? this.textosDeMascota(tipo) : null;
+            const po = this.poDeLaMascotaNueva(tipo);
+            const pago = po > 0 ? `: ${this.poPagadasPorOtro ? `${this.precio(po)} que paga otro` : `paga ${this.precio(po)}`}` : '';
             if (textos)
-                salida.push(`Añade ${textos.queConArticulo} ${this.mascotasNuevas[tipo]}`);
+                salida.push(`Añade ${textos.queConArticulo} ${this.mascotasNuevas[tipo]}${pago}`);
         });
         return salida;
     }
 
     get puedeGuardar(): boolean {
         return !this.guardando && !this.repartiendo && !this.repartiendoMascota && !this.eligiendoMascota && !this.faltaRepartirRangos
-            && this.cambios.length > 0 && this.pendientes.length === 0;
+            && this.cambios.length > 0 && this.pendientes.length === 0
+            && (this.poPagadasPorOtro || this.poDeLaMascotaNueva('familiar') <= this.saldo);
+    }
+
+    /**
+     * Lo que cuesta la mascota que se añade (`poAlCorregir` de la API; E4 de la revisión del máster de la 8m): el familiar,
+     * las po de su aptitud si la clase que lo da lo ganó en una subida; si venía del alta, nada. Sin añadirla, 0.
+     */
+    poDeLaMascotaNueva(tipo: TipoDeMascota): number {
+        return this.mascotasNuevas[tipo] ? costeDeLaMascota(this.costesDeLasMascotas, tipo)?.poAlCorregir ?? 0 : 0;
+    }
+
+    get saldo(): number {
+        return Number(this.pj?.Dinero?.po ?? 0);
+    }
+
+    precio(valor: number): string {
+        return textoPrecio(valor);
     }
 
     nombreAlineamiento(id: number): string {
@@ -389,6 +413,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             this.entrada = entrada;
             this.pj = pj;
             this.mascotasPerdidas = new Set((leida.cargada.mascotasPerdidas ?? []).map((m) => m.mascota));
+            this.costesDeLasMascotas = leida.cargada.mascotas ?? [];
             this.rolActor = historial.rolActor ?? null;
             this.puedeLoDelMaster = historial.rolActor === 'master' || toInt(entrada.personaje?.campana?.id) <= 0;
             const [alineamientos, deidades] = await Promise.all([
@@ -922,8 +947,10 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             this.svc.quitarCompanero();
         else if (tipo === 'montura')
             this.svc.quitarMontura();
-        else
+        else {
             this.svc.quitarFamiliar();
+            this.poPagadasPorOtro = false;
+        }
         const { [tipo]: _, ...quedan } = this.mascotasNuevas;
         this.mascotasNuevas = quedan;
         this.recalcular();
@@ -1104,6 +1131,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
                 ficha: marcarDotesSinPrerrequisitos(fichaDeLaCorreccion(this.entrada, this.cambiosParaGuardar()), this.quedanSinPrerrequisitos, this.vuelvenAValer),
                 version: this.sesion.version,
                 ...(this.motivo.trim() ? { motivo: this.motivo.trim().slice(0, this.maximoMotivo) } : {}),
+                ...(this.poDeLaMascotaNueva('familiar') > 0 && this.poPagadasPorOtro ? { poPagadasPorOtro: true } : {}),
             });
             if (!this.cuenta.sigue())
                 return;

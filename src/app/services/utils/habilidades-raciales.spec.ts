@@ -88,7 +88,7 @@ describe('habilidades-raciales', () => {
         expect(leerBonificadoresCondicionales([{ objetivo: { Id: 1, Nombre: 'CA' }, valor: 0 }, null])).toEqual([]);
     });
 
-    // La esquiva del svirfneblin contra todas las criaturas (Manual de monstruos 1, pág. 139): cuenta siempre.
+    // La esquiva del svirfneblin contra todas las criaturas (Manual de monstruos, pág. 139): cuenta siempre.
     // Si cuenta de toque y desprevenido lo dice el tipo (tipos_bonificador), no su nombre.
     const ESQUIVA = { Id: 8, Nombre: 'Esquiva', Apila: true, Cuenta_toque: true, Cuenta_desprevenido: false, Campo_ficha: null };
     const deSiempre = (Id: number, Nombre: string, Cantidad: number, Tipo_bonificador: object = ESQUIVA) => racial(Id, Nombre, {

@@ -583,7 +583,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
         puntos_extra_1: [0, [Validators.min(0), Validators.max(20)]],
         puntos_extra: [0, [Validators.min(0), Validators.max(20)]],
         id_tamano: [0, [Validators.min(1)]],
-        // Sin máximo, como la API: el gigante de la montaña (Manual de monstruos 2) tiene +25.
+        // Sin máximo, como la API: el gigante de la montaña (Manual de monstruos II) tiene +25.
         ajuste_nivel: [0, [Validators.min(0)]],
         reduccion_dano: [TEXTO_SIN_ESPECIFICAR, [this.textoOpcionalValidator(1000)]],
         resistencia_conjuros: [TEXTO_SIN_ESPECIFICAR, [this.textoOpcionalValidator(1000)]],

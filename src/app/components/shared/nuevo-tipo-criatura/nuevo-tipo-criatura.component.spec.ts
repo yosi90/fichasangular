@@ -34,7 +34,7 @@ describe('NuevoTipoCriaturaComponent', () => {
             imports: [NuevoTipoCriaturaComponent, ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
             providers: [
                 { provide: TipoCriaturaService, useValue: tipoSvc },
-                { provide: ManualService, useValue: { getManuales: () => of([{ Id: 47, Nombre: 'Manual de monstruos 1' }]) } },
+                { provide: ManualService, useValue: { getManuales: () => of([{ Id: 47, Nombre: 'Manual de monstruos' }]) } },
                 { provide: AlineamientoService, useValue: { getAlineamientosCombinacionesCatalogo: () => of([]) } },
                 { provide: RazaCatalogosService, useValue: { getTiposDado: () => of([{ Id: 0, Nombre: 'Elegir' }, { Id: 3, Nombre: 'd8' }]) } },
                 {

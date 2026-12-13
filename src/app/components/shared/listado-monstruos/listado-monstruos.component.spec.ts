@@ -10,8 +10,8 @@ describe('ListadoMonstruosComponent (con el índice ligero)', () => {
         Valor_desafio: '1', Familiar: false, Companero: true, Oficial,
     });
     const indice = [
-        entrada(48, 'Lobo', 'Manual de monstruos 1'),
-        entrada(3, 'Águila', 'Manual de monstruos 1'),
+        entrada(48, 'Lobo', 'Manual de monstruos'),
+        entrada(3, 'Águila', 'Manual de monstruos'),
         entrada(90, 'Grifo de Rol', 'Rol mapa mundi', false),
         entrada(0, 'Comodín', ''),
     ];
@@ -33,7 +33,7 @@ describe('ListadoMonstruosComponent (con el índice ligero)', () => {
         expect(monstruoSvc.getMonstruosIndice).toHaveBeenCalledTimes(1);
         expect(componente.cargado).toBeTrue();
         expect(componente.monstruos.map((m) => m.Id)).toEqual([3, 90, 48]);
-        expect(componente.Manuales).toEqual(['Manual de monstruos 1', 'Rol mapa mundi']);
+        expect(componente.Manuales).toEqual(['Manual de monstruos', 'Rol mapa mundi']);
         expect(nombres(componente)).toEqual(['Águila', 'Lobo']);
         componente.ngOnDestroy();
     }));

@@ -464,6 +464,33 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
             expect(ficha.colecciones.dotes).toEqual([{ idDote: 30, idExtra: 0, origen: 'Familiar' }]);
         });
 
+        it('el familiar que ganó en una subida cuesta las po que da la API, de su saldo o pagadas por otro (E4 de la revisión de la 8m)', async () => {
+            const componente = await crear({}, {}, { Dinero: { po: 50 } });
+            spyOn(componente.svc, 'getEstadoCuposFamiliar').and.returnValue({ cuposDisponibles: 1, fuentesMascota: [fuente(9, 'Mago', 47, 'Convocar a un familiar', 44)] } as any);
+            (componente as any).costesDeLasMascotas = [{ mascota: 'familiar', poObtener: 100, poAlCorregir: 100 }];
+            expect(componente.poDeLaMascotaNueva('familiar')).toBe(0);
+            componente.mascotasNuevas = { familiar: 'Bigotes' };
+            expect(componente.poDeLaMascotaNueva('familiar')).toBe(100);
+            expect(componente.cambios).toEqual([`Añade ${componente.textosDeMascota('familiar')!.queConArticulo} Bigotes: paga ${componente.precio(100)}`]);
+            // 50 po no llegan; si las paga otro, sí, y va en el cuerpo.
+            expect(componente.puedeGuardar).toBeFalse();
+            componente.poPagadasPorOtro = true;
+            expect(componente.puedeGuardar).toBeTrue();
+            await componente.guardar();
+            expect(sesiones.corregirFicha.calls.mostRecent().args[1].poPagadasPorOtro).toBeTrue();
+        });
+
+        it('el familiar de la clase del alta no cuesta nada ni manda «poPagadasPorOtro»', async () => {
+            const componente = await crear({}, {}, { Dinero: { po: 0 } });
+            spyOn(componente.svc, 'getEstadoCuposFamiliar').and.returnValue({ cuposDisponibles: 1, fuentesMascota: [fuente(9, 'Mago', 47, 'Convocar a un familiar', 44)] } as any);
+            (componente as any).costesDeLasMascotas = [{ mascota: 'familiar', poObtener: 100, poAlCorregir: 0 }];
+            componente.mascotasNuevas = { familiar: 'Bigotes' };
+            componente.poPagadasPorOtro = true;
+            expect(componente.puedeGuardar).toBeTrue();
+            await componente.guardar();
+            expect(sesiones.corregirFicha.calls.mostRecent().args[1].poPagadasPorOtro).toBeUndefined();
+        });
+
         it('no se ofrece si ya lo tiene o si el que perdió sigue perdido', async () => {
             const conFamiliar = await crear({}, { familiar: { nombre: 'Bigotes', idMonstruo: 11 } });
             spyOn(conFamiliar.svc, 'getEstadoCuposFamiliar').and.returnValue({ cuposDisponibles: 1, fuentesMascota: [] } as any);

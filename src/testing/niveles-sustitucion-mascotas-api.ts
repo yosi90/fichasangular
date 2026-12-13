@@ -122,7 +122,7 @@ function fila(lista: { Id: number; Nombre: string; }, nivel: number, ajuste: num
 function monstruo(id: number, nombre: string, filas: MonstruoNivelClase[], datos: { familiar?: boolean; dg?: string; con?: number; ataque?: number; } = {}): MonstruoDetalle {
     return {
         Id: id, Nombre: nombre, Companero: !datos.familiar, Familiar: !!datos.familiar, Oficial: true,
-        Manual: { Id: 1, Nombre: 'Manual de monstruos 1', Pagina: 1 },
+        Manual: { Id: 1, Nombre: 'Manual de monstruos', Pagina: 1 },
         Tipo: { Id: 3, Nombre: 'Animal' },
         Dados_golpe: { Cantidad: datos.dg ?? '2', Tipo_dado: { Id: 3, Nombre: 'd8' }, Suma: 0 },
         Caracteristicas: { Fuerza: 10, Destreza: 15, Constitucion: datos.con ?? 12, Constitucion_modificador: Math.floor(((datos.con ?? 12) - 10) / 2), Inteligencia: 4, Sabiduria: 12, Carisma: 6 },

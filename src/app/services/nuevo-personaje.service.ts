@@ -8950,7 +8950,7 @@ export class NuevoPersonajeService {
             }
 
             // Lo que vale en todas las formas (en un licántropo, el +2 a Sab). Los cambios de la forma animal
-            // (`Modificadores_forma_animal`) no: el personaje se crea en su forma humanoide (Manual de monstruos 1,
+            // (`Modificadores_forma_animal`) no: el personaje se crea en su forma humanoide (Manual de monstruos,
             // «Licántropo», «Características»); solo cuentan para la Con de los PG de los DG del animal.
             CARACTERISTICAS.forEach((key) => {
                 const valor = toNumber((plantilla?.Modificadores_caracteristicas as Record<string, any>)?.[key]);
@@ -16060,7 +16060,7 @@ export class NuevoPersonajeService {
         flags.dadosGolpe = nivelesClase.length > 0;
 
         // Los DG de una plantilla (los del animal de un licántropo) con la Con de su forma animal: la del personaje + lo
-        // que sube en esa forma (Manual de monstruos 1, «Licántropo», «DG y puntos de golpe»).
+        // que sube en esa forma (Manual de monstruos, «Licántropo», «DG y puntos de golpe»).
         const dgsPlantillas: GrupoDadosGolpe[] = plantillas
             .filter((plantilla) => dgsDePlantilla(plantilla) > 0)
             .map((plantilla) => ({

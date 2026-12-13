@@ -785,7 +785,7 @@ describe('RazaService helpers', () => {
     it('getRazaFresca pide GET /razas/{id} sin caché y trae las referencias de «Modificar»', async () => {
         const raw = createRazaApiRaw({
             i: 24, n: 'Elfo',
-            Manual: { Id: 54, Nombre: 'Manual del jugador 1', Pagina: 14 },
+            Manual: { Id: 54, Nombre: 'Manual del jugador', Pagina: 14 },
             Clase_predilecta: { Id: 9, Nombre: 'Mago' },
             Dgs_raciales: { Cantidad: 0, Id_dado: 0, Id_tipo_criatura: 0, Fortaleza: 1, Reflejos: 1, Voluntad: 1 },
         });
@@ -795,7 +795,7 @@ describe('RazaService helpers', () => {
         const raza = await firstValueFrom(service.getRazaFresca(24));
 
         expect(http.get).toHaveBeenCalledWith(jasmine.stringMatching(/razas\/24$/));
-        expect(raza.Edicion?.Manual).toEqual({ Id: 54, Nombre: 'Manual del jugador 1', Pagina: 14 });
+        expect(raza.Edicion?.Manual).toEqual({ Id: 54, Nombre: 'Manual del jugador', Pagina: 14 });
         expect(raza.Edicion?.Clase_predilecta).toEqual({ Id: 9, Nombre: 'Mago' });
         expect(raza.Edicion?.Dgs_raciales.Fortaleza).toBe(1);
         // La caché no las trae: sin ellas, `null`.

@@ -171,6 +171,14 @@
                         <button mat-stroked-button type="button" [disabled]="eligiendoMascota || !!repartiendoMascota" (click)="quitarMascotaNueva(m.tipo)">Quitar</button>
                     </li>
                 </ul>
+                <ng-container *ngIf="poDeLaMascotaNueva(m.tipo) > 0">
+                    <p class="subida__nota">Lo ganó en una subida: cuesta {{precio(poDeLaMascotaNueva(m.tipo))}}, como al obtenerlo en la sesión.</p>
+                    <label class="subida__campo subida__campo--casilla">
+                        <input type="checkbox" [checked]="poPagadasPorOtro" (change)="poPagadasPorOtro = $any($event.target).checked">
+                        Las {{precio(poDeLaMascotaNueva(m.tipo))}} las paga otro
+                    </label>
+                    <p *ngIf="!poPagadasPorOtro" class="subida__nota">Se pagan de su saldo ({{precio(saldo)}}).</p>
+                </ng-container>
                 <ng-template #sinMascota>
                     <p class="subida__nota">No tiene {{m.textos.queConArticulo}} que le da su clase<ng-container *ngIf="m.textos.cita"> {{m.textos.cita}}</ng-container>.</p>
                     <button mat-stroked-button type="button" [disabled]="eligiendoMascota || !!repartiendoMascota || repartiendo" (click)="anadirMascota(m.tipo)">{{m.textos.obtener}}</button>

@@ -5,7 +5,7 @@ import { MonstruoService } from './monstruo.service';
 
 describe('MonstruoService: el índice ligero de los monstruos', () => {
     const entrada = (Id: number, Nombre: string, Familiar: boolean, Companero: boolean): MonstruoIndice => ({
-        Id, Nombre, Manual: { Id: 1, Nombre: 'Manual de monstruos 1', Pagina: 1 }, Tipo: { Id: 2, Nombre: 'Animal' },
+        Id, Nombre, Manual: { Id: 1, Nombre: 'Manual de monstruos', Pagina: 1 }, Tipo: { Id: 2, Nombre: 'Animal' },
         Tamano: { Id: 4, Nombre: 'Mediano' }, Valor_desafio: '1', Familiar, Companero, Oficial: true,
     });
     // Por nombre, como lo da `getMonstruosIndice`.

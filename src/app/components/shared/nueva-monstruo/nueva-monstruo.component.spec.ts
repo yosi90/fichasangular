@@ -24,7 +24,7 @@ describe('NuevaMonstruoComponent', () => {
                 getPermissionDeniedMessage: () => 'Sin permisos suficientes.',
             } as any,
             monstruoSvc as any,
-            { getManuales: () => of([{ Id: 47, Nombre: 'Manual de monstruos 1' }]) } as any,
+            { getManuales: () => of([{ Id: 47, Nombre: 'Manual de monstruos' }]) } as any,
             { getTamanos: () => of([{ Id: 3, Nombre: 'Menudo', Espacio: 2.5, Alcance: 0 }, { Id: 6, Nombre: 'Grande', Espacio: 10, Alcance: 10 }]) } as any,
             { getTiposDado: () => of([{ Id: 0, Nombre: 'Elegir' }, { Id: 3, Nombre: 'd8' }]), getManiobrabilidades: () => of([{ Id: 0, Nombre: 'no vuela' }, { Id: 4, Nombre: 'buena' }]) } as any,
             { getTiposCriatura: () => of([{ Id: 3, Nombre: 'Animal' }, { Id: 2, Nombre: 'Ajeno' }]) } as any,
@@ -224,7 +224,7 @@ describe('NuevaMonstruoComponent', () => {
         it('dice el manual en la cabecera, los familiares y compañeros que se conservan y «Guardar cambios»', () => {
             component = crear('editar', 13);
             expect(component.textoAccion).toBe('Guardar cambios');
-            expect(component.lineaManual).toBe('Manual de monstruos 1, p. 277');
+            expect(component.lineaManual).toBe('Manual de monstruos, p. 277');
             expect(component.derivados.length).toBe(1);
             expect(component.derivados[0]).toMatch(/^Familiar: /);
         });

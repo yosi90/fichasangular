@@ -235,7 +235,7 @@ export interface MonstruoDetalle {
     Companero: boolean;
     Oficial: boolean;
     /**
-     * Si un animal puede ser la base de un licántropo (Manual de monstruos 1, pág. 177: «cualquier depredador, carroñero
+     * Si un animal puede ser la base de un licántropo (Manual de monstruos, pág. 177: «cualquier depredador, carroñero
      * u omnívoro»; 2026-11-06). `null` sin decir; los familiares y compañeros no la traen.
      */
     Dieta?: MonstruoDieta | null;

@@ -888,7 +888,7 @@ describe('dote-elegibilidad', () => {
             expect(evaluarElegibilidadDote({ dote, contexto: crearContextoBase({ reservaPsionica: 2, nivelPoderPsionicoMaximo: 1 }) }).estado).toBe('blocked_failed');
         });
 
-        it('Ataque múltiple pide tres armas naturales o más (Manual de monstruos 1, pág. 303)', () => {
+        it('Ataque múltiple pide tres armas naturales o más (Manual de monstruos, pág. 303)', () => {
             const ataqueMultiple = crearDoteBase({ Nombre: 'Ataque múltiple', Prerrequisitos: {
                 armas_naturales: [{ Cantidad: 3, Opcional: 0, Frase: 'Tres armas naturales o más' }],
             } });

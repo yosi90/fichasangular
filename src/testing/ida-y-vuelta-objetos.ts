@@ -54,7 +54,7 @@ export const IDA_Y_VUELTA_OBJETOS: {
     "Id": 40,
     "Manual": {
      "Id": 22,
-     "Nombre": "Guia de armas y equipos",
+     "Nombre": "Guía de armas y equipo",
      "Pagina": 154
     },
     "Nombre": "La Regalía del mal",
@@ -236,7 +236,7 @@ export const IDA_Y_VUELTA_OBJETOS: {
     "Id": 1,
     "Manual": {
      "Id": 24,
-     "Nombre": "Guia del dungeon master 1",
+     "Nombre": "Guía del Dungeon Master",
      "Pagina": 223
     },
     "Modificador": 1,
@@ -797,7 +797,7 @@ export const IDA_Y_VUELTA_OBJETOS: {
     "Id": 7,
     "Manual": {
      "Id": 24,
-     "Nombre": "Guia del dungeon master 1",
+     "Nombre": "Guía del Dungeon Master",
      "Pagina": null
     },
     "Nombre": "Adamantita",
@@ -921,7 +921,7 @@ export const IDA_Y_VUELTA_OBJETOS: {
     "Id": 3,
     "Manual": {
      "Id": 24,
-     "Nombre": "Guia del dungeon master 1",
+     "Nombre": "Guía del Dungeon Master",
      "Pagina": null
     },
     "Nombre": "Plata alquímica",
@@ -960,7 +960,7 @@ export const IDA_Y_VUELTA_OBJETOS: {
     "Id": 28,
     "Manual": {
      "Id": 59,
-     "Nombre": "Razas de faerun",
+     "Nombre": "Razas de Faerûn",
      "Pagina": 155
     },
     "Nombre": "Flecha marina",
@@ -997,7 +997,7 @@ export const IDA_Y_VUELTA_OBJETOS: {
     "Id": 2,
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 116
     },
     "Nombre": "Virote",
@@ -1039,7 +1039,7 @@ export const IDA_Y_VUELTA_OBJETOS: {
     "Id": 3,
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 116
     },
     "Nombre": "Balas de honda",
@@ -1156,7 +1156,7 @@ export const IDA_Y_VUELTA_OBJETOS: {
     "Maldito": false,
     "Manual": {
      "Id": 59,
-     "Nombre": "Razas de faerun",
+     "Nombre": "Razas de Faerûn",
      "Pagina": 171
     },
     "Material": {
@@ -1424,7 +1424,7 @@ export const IDA_Y_VUELTA_OBJETOS: {
     "Maldito": false,
     "Manual": {
      "Id": 24,
-     "Nombre": "Guia del dungeon master 1",
+     "Nombre": "Guía del Dungeon Master",
      "Pagina": 0
     },
     "Material": null,

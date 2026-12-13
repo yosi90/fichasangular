@@ -177,7 +177,7 @@ class FichaPruebaComponent {
     tipo = 'Dote · General';
     nombre = 'Ataque poderoso';
     subtitulo: string | null = 'Puedes atacar con más fuerza.';
-    manual: ManualReferencia | string | null = { Id: 1, Nombre: 'Manual del jugador 1', Pagina: 92 };
+    manual: ManualReferencia | string | null = { Id: 1, Nombre: 'Manual del jugador', Pagina: 92 };
     oficial: boolean | null = true;
     etiquetas: string[] = [];
     manualesAbiertos = 0;
@@ -228,7 +228,7 @@ describe('Ficha de detalle: componentes', () => {
         expect(cabecera.querySelector('.ficha-cabecera__tipo')?.textContent?.trim()).toBe('Dote · General');
         expect(cabecera.querySelector('h1')?.textContent?.trim()).toBe('Ataque poderoso');
         expect(cabecera.querySelector('.ficha-cabecera__subtitulo')?.textContent).toContain('Puedes atacar con más fuerza.');
-        expect(cabecera.querySelector('.ficha-cabecera__manual')?.textContent).toContain('Manual del jugador 1 · pág. 92');
+        expect(cabecera.querySelector('.ficha-cabecera__manual')?.textContent).toContain('Manual del jugador · pág. 92');
         expect(Array.from(cabecera.querySelectorAll('.ficha-etiqueta')).map(e => e.textContent?.trim())).toEqual(['Oficial']);
     });
 
@@ -276,7 +276,7 @@ describe('Ficha de detalle: componentes', () => {
 
     it('un dato con alPulsar es un enlace', () => {
         let pulsado = false;
-        host.datos = [{ etiqueta: 'Manual', valor: 'Manual del jugador 1', alPulsar: () => pulsado = true }];
+        host.datos = [{ etiqueta: 'Manual', valor: 'Manual del jugador', alPulsar: () => pulsado = true }];
         fixture.detectChanges();
         (elemento().querySelector('.ficha-dato button.ficha-enlace') as HTMLButtonElement).click();
         expect(pulsado).toBeTrue();
@@ -478,7 +478,7 @@ describe('Ficha de detalle: componentes', () => {
 
 describe('separarManualTexto', () => {
     it('separa el nombre y la página de los formatos de texto de la API', () => {
-        expect(separarManualTexto('Manual del jugador 1, Página: 15')).toEqual({ nombre: 'Manual del jugador 1', pagina: 15 });
+        expect(separarManualTexto('Manual del jugador, Página: 15')).toEqual({ nombre: 'Manual del jugador', pagina: 15 });
         expect(separarManualTexto('El combatiente completo (p. 96)')).toEqual({ nombre: 'El combatiente completo', pagina: 96 });
         expect(separarManualTexto('Compendio de conjuros, Página: 6')).toEqual({ nombre: 'Compendio de conjuros', pagina: 6 });
         expect(separarManualTexto('Rol mapa mundi')).toEqual({ nombre: 'Rol mapa mundi', pagina: null });
@@ -498,7 +498,7 @@ describe('nombreDeManual', () => {
 describe('textoManualListado', () => {
     it('escribe el manual de una fila como «Libro · p. N», venga como texto, como referencia o con la página aparte', () => {
         expect(textoManualListado('Razas de Faerûn, Página: 131')).toBe('Razas de Faerûn · p. 131');
-        expect(textoManualListado({ Nombre: 'Manual del jugador 1', Pagina: 89 })).toBe('Manual del jugador 1 · p. 89');
+        expect(textoManualListado({ Nombre: 'Manual del jugador', Pagina: 89 })).toBe('Manual del jugador · p. 89');
         expect(textoManualListado('Arsenal', 12)).toBe('Arsenal · p. 12');
         expect(textoManualListado({ Nombre: 'Rol mapa mundi', Pagina: 0 })).toBe('Rol mapa mundi');
         expect(textoManualListado(null)).toBe('');

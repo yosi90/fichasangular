@@ -172,7 +172,7 @@ describe('ClaseService normalizeClase: el Mascota de la tabla (el compañero ani
         const clase = normalizeClase({
             Id: 6, Nombre: 'Explorador', Desglose_niveles: [{
                 Nivel: 4, Especiales: [
-                    { Especial: { Id: 29, Nombre: 'Compañero animal', Manual: { Id: 1, Nombre: 'Manual del jugador 1', Pagina: 47 } } },
+                    { Especial: { Id: 29, Nombre: 'Compañero animal', Manual: { Id: 1, Nombre: 'Manual del jugador', Pagina: 47 } } },
                     { Especial: { Id: 30, Nombre: 'Rastrear' } },
                 ],
             }],
@@ -183,7 +183,7 @@ describe('ClaseService normalizeClase: el Mascota de la tabla (el compañero ani
             }],
         });
         const [companero, rastrear] = clase.Desglose_niveles[0].Especiales;
-        expect(companero.Especial['Manual']).toEqual({ Id: 1, Nombre: 'Manual del jugador 1', Pagina: 47 });
+        expect(companero.Especial['Manual']).toEqual({ Id: 1, Nombre: 'Manual del jugador', Pagina: 47 });
         expect(companero.Especial['Nombre']).toBe('Compañero animal');
         expect(rastrear.Especial['Manual']).toBeNull();
         expect(clase.Sustituciones?.[0].Niveles[0].Especiales[0].Especial['Manual']).toEqual({ Id: 9, Nombre: 'Razas de piedra', Pagina: null });

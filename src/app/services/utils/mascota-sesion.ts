@@ -34,7 +34,7 @@ export interface TextosMascotaEnLaSesion {
     /** Si se dice en femenino (la montura): «la montura», «a otra», «Liberarla». */
     femenino?: boolean;
     /**
-     * La cita de la aptitud que se la da («(Manual del jugador 1, pág. 55)», `citaDelManual`; tanda 8l): la del manual de su
+     * La cita de la aptitud que se la da («(Manual del jugador, pág. 55)», `citaDelManual`; tanda 8l): la del manual de su
      * especial en la clase principal. Sin dato, no está.
      */
     cita?: string;

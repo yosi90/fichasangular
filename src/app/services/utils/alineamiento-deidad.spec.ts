@@ -6,7 +6,7 @@ function deidad(nombre: string, idBasico: number, alineamiento: string, devotos:
         Id: idBasico,
         Nombre: nombre,
         Descripcion: '',
-        Manual: { Id: 54, Nombre: 'Manual del jugador 1', Pagina: 106 },
+        Manual: { Id: 54, Nombre: 'Manual del jugador', Pagina: 106 },
         Alineamiento: { Id: idBasico, Id_basico: idBasico, Nombre: alineamiento },
         Arma: { Id: 0, Nombre: '' },
         Pabellon: { Id: 0, Nombre: '' } as any,

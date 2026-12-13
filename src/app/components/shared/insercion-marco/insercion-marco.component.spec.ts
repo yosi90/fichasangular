@@ -183,10 +183,10 @@ describe('InsercionMarcoComponent', () => {
 
     it('al modificar, la línea del tipo puede llevar el manual en vez del paso', () => {
         anfitrion.modo = 'editar';
-        anfitrion.detalleTipo = 'Manual de monstruos 1, p. 175';
+        anfitrion.detalleTipo = 'Manual de monstruos, p. 175';
         fixture.detectChanges();
 
-        expect(texto('.insercion-cabecera__tipo')).toBe('Modificar · Raza · Manual de monstruos 1, p. 175');
+        expect(texto('.insercion-cabecera__tipo')).toBe('Modificar · Raza · Manual de monstruos, p. 175');
     });
 
     it('los pasos con cambios llevan un punto ámbar (y lo dicen al lector de pantalla)', () => {

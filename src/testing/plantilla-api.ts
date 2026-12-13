@@ -8,7 +8,7 @@ export function plantillaApiDeEjemplo(cambios: Record<string, unknown> = {}): an
         Id: 21,
         Nombre: 'Licántropo de prueba',
         Descripcion: 'Una criatura que cambia de forma.',
-        Manual: { Id: 4, Nombre: 'Manual de monstruos 1', Pagina: 175 },
+        Manual: { Id: 4, Nombre: 'Manual de monstruos', Pagina: 175 },
         Tamano: { Id: 0, Nombre: 'Depende', Modificador: 0, Modificador_presa: 0 },
         Tipo_dado: { Id_tipo_dado: 3, Nombre: 'd8' },
         Tipo_dado_comodin: null,

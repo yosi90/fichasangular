@@ -51,7 +51,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     "Id": 1,
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 123
     },
     "Material": {
@@ -127,7 +127,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     "Id": 9,
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 123
     },
     "Material": {
@@ -203,7 +203,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     "Id": 12,
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 123
     },
     "Material": {
@@ -279,7 +279,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     "Id": 14,
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 123
     },
     "Material": {
@@ -355,7 +355,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     "Id": 19,
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 123
     },
     "Material": {
@@ -431,7 +431,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     "Id": 41,
     "Manual": {
      "Id": 19,
-     "Nombre": "Escenario de campaña (Eberron)",
+     "Nombre": "Escenario de campaña de Eberron",
      "Pagina": 120
     },
     "Material": null,
@@ -504,7 +504,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     "Id": 47,
     "Manual": {
      "Id": 22,
-     "Nombre": "Guia de armas y equipos",
+     "Nombre": "Guía de armas y equipo",
      "Pagina": 14
     },
     "Material": null,
@@ -594,7 +594,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     },
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 0
     },
     "Material": {
@@ -685,7 +685,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     },
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 116
     },
     "Material": {
@@ -776,7 +776,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     },
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 117
     },
     "Material": {
@@ -887,7 +887,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     },
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 117
     },
     "Material": {
@@ -1012,7 +1012,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     },
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 117
     },
     "Material": {
@@ -1116,7 +1116,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     },
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 117
     },
     "Material": {
@@ -1212,7 +1212,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     },
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 117
     },
     "Material": {
@@ -1315,7 +1315,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     },
     "Manual": {
      "Id": 54,
-     "Nombre": "Manual del jugador 1",
+     "Nombre": "Manual del jugador",
      "Pagina": 117
     },
     "Material": {
@@ -1413,7 +1413,7 @@ export const IDA_Y_VUELTA_EQUIPO: { armas: IdaYVuelta[]; armaduras: IdaYVuelta[]
     },
     "Manual": {
      "Id": 24,
-     "Nombre": "Guia del dungeon master 1",
+     "Nombre": "Guía del Dungeon Master",
      "Pagina": 144
     },
     "Material": null,

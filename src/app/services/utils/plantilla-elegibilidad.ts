@@ -320,7 +320,7 @@ export function plantillaSeOfrece(plantilla: Pick<Plantilla, 'Solo_catalogo' | '
 
 /**
  * Si la plantilla es de licántropo: la que añade los DG del animal (`Licantronia_dg`, que solo tienen los licántropos;
- * decisión del 2026-10-24 sobre el Manual de monstruos 1). Sale de los datos, no del nombre.
+ * decisión del 2026-10-24 sobre el Manual de monstruos). Sale de los datos, no del nombre.
  */
 export function esPlantillaLicantropa(plantilla: Pick<Plantilla, 'Licantronia_dg'> | null | undefined): boolean {
     const dg = plantilla?.Licantronia_dg;

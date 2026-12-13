@@ -77,7 +77,7 @@ describe('DetallesEquipoComponent', () => {
         mostrar({ tipo: 'objeto', item: normalizeObjeto(crearObjetoApi()) });
         expect(elemento().querySelector('.ficha-cabecera__nombre')?.textContent?.trim()).toBe('Capa de resistencia +1');
         expect(tipoCabecera()).toBe('Objeto maravilloso · Mágico');
-        expect(elemento().querySelector('.ficha-cabecera__manual')?.textContent).toContain('Guia del dungeon master 1 · pág. 253');
+        expect(elemento().querySelector('.ficha-cabecera__manual')?.textContent).toContain('Guía del Dungeon Master · pág. 253');
         expect(valor('Precio')).toBe(textoPrecio(1000));
         expect(valor('Ranura')).toBe('Hombros');
         expect(valor('Aura')).toBe('Débil, abjuración');
@@ -207,7 +207,7 @@ describe('DetallesEquipoComponent', () => {
     it('abre el manual desde la cabecera', () => {
         mostrar({ tipo: 'municion', item: normalizeMunicion(crearMunicionApi()) });
         (elemento().querySelector('button.ficha-cabecera__manual') as HTMLButtonElement).click();
-        expect(manualNav.abrirDetalleManual).toHaveBeenCalledWith({ id: 54, nombre: 'Manual del jugador 1' });
+        expect(manualNav.abrirDetalleManual).toHaveBeenCalledWith({ id: 54, nombre: 'Manual del jugador' });
     });
 
     it('un arma mágica específica enseña su arma base (que se abre), su mejora y sus aptitudes', () => {

@@ -9608,7 +9608,7 @@ describe('NuevoPersonajeService (dotes repetibles con extra)', () => {
 describe('NuevoPersonajeService (armas naturales y Ataque múltiple, R3 de la revisión de las fichas guardadas)', () => {
     const ataqueMultiple: any = {
         Id: 49, Nombre: 'Ataque múltiple', Descripcion: '', Beneficio: '', Normal: '', Especial: '',
-        Manual: { Id: 47, Nombre: 'Manual de monstruos 1', Pagina: 303 }, Tipos: [{ Id: 1, Nombre: 'General', Usado: 1 }],
+        Manual: { Id: 47, Nombre: 'Manual de monstruos', Pagina: 303 }, Tipos: [{ Id: 1, Nombre: 'General', Usado: 1 }],
         Repetible: 0, Repetible_distinto_extra: 0, Repetible_comb: 0, Comp_arma: 0, Oficial: true,
         Extras_soportados: { Extra_arma: 0, Extra_armadura_armaduras: 0, Extra_armadura_escudos: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0 },
         Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [] },
@@ -9693,7 +9693,7 @@ describe('NuevoPersonajeService (reglas de la auditoría de la matriz, 2026-10-2
     function doteBase(partial: Record<string, any>): any {
         return {
             Id: 0, Nombre: '', Descripcion: '', Beneficio: '', Normal: '', Especial: '',
-            Manual: { Id: 54, Nombre: 'Manual del jugador 1', Pagina: 90 },
+            Manual: { Id: 54, Nombre: 'Manual del jugador', Pagina: 90 },
             Tipos: [{ Id: 1, Nombre: 'General', Usado: 1 }],
             Repetible: 0, Repetible_distinto_extra: 0, Repetible_comb: 0, Comp_arma: 0, Oficial: true,
             Extras_soportados: { Extra_arma: 0, Extra_armadura_armaduras: 0, Extra_armadura_escudos: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0 },

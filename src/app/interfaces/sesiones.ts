@@ -190,6 +190,11 @@ export interface CosteDeLaMascota {
     bajaSiSupera: boolean;
     poObtener: number;
     horasObtener: number | null;
+    /**
+     * Desde la API 1.58.0 (tanda 8m, E4 de la revisión del máster): lo que cobraría «Corregir la ficha» al añadirla. El
+     * familiar, las po de su aptitud si la clase que lo da lo ganó en una subida; si venía del alta, 0. Sin el campo, 0.
+     */
+    poAlCorregir?: number;
     esperaReemplazo: string | null;
     tarifaPorClase: Array<{ idClase: number; clase: string; nivel: number; px: number; }>;
     /** Desde la API 1.55.0: las clases cuyo siguiente nivel también acaba la espera (`["paladín"]`). */
@@ -331,6 +336,8 @@ export interface CorreccionFichaDto {
     version: string;
     /** Por qué se corrige (como mucho `MAXIMO_MOTIVO_CORRECCION`). */
     motivo?: string;
+    /** Desde la API 1.58.0: las po del familiar que se añade (`poAlCorregir`) las paga otro. */
+    poPagadasPorOtro?: boolean;
 }
 
 /** Lo que responde la corrección: la sesión donde queda, los PX y su evento. */

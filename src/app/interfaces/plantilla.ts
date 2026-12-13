@@ -34,7 +34,7 @@ export interface PlantillaCaracteristicas {
 
 /**
  * Lo que cambian Fue, Des y Con en la forma animal (y la híbrida) de un licántropo: la puntuación del animal −10 si es
- * par o −11 si es impar (Manual de monstruos 1, «Licántropo»; un lobo, +2, +4, +4). No vale en su forma humanoide; los PG
+ * par o −11 si es impar (Manual de monstruos, «Licántropo»; un lobo, +2, +4, +4). No vale en su forma humanoide; los PG
  * de los DG del animal usan la Con de esta forma. 0 en las plantillas sin forma animal.
  */
 export interface PlantillaFormaAnimal {

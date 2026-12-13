@@ -195,7 +195,7 @@ describe('Lo que crece con los DG: la creación y la subida de nivel', () => {
         expect(nombres(a9)).toEqual(['Aspecto infernal (espíritu)', "Visión en la oscuridad 120'"]);
     });
 
-    // Los poderes del githyanki (Manual de monstruos 1, págs. 135-136) y las salvaciones del genasí de agua (Escenario de
+    // Los poderes del githyanki (Manual de monstruos, págs. 135-136) y las salvaciones del genasí de agua (Escenario de
     // campaña de Reinos Olvidados, págs. 18-19), con la forma de `rol_dev` (`scripts/sql/raciales_gith_y_genasies.sql`).
     const CONTORNO = racial(4973, 'Poderes psiónicos de githyanki: contorno borroso');
     (CONTORNO as any).Sortilegas = [{ Conjuro: { Id: 503, Nombre: 'Contorno borroso' }, Nivel_lanzador: 'Igual a sus niveles de clase', Usos_diarios: '3/día' }];

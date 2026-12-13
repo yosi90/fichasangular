@@ -443,7 +443,7 @@ describe('DetallesClaseComponent', () => {
     it('enseña la cabecera, los datos clave y la descripción, sin pastillas ni acordeones', () => {
         component.clase = crearClaseMock({
             Nombre: 'explorador',
-            Manual: { Id: 1, Nombre: 'Manual del jugador 1', Pagina: 47 },
+            Manual: { Id: 1, Nombre: 'Manual del jugador', Pagina: 47 },
             Tipo_dado: { Id: 3, Nombre: 'd8' },
             Puntos_habilidad: { Id: 6, Valor: 6 },
             Roles: { Dps: true, Tanque: false, Support: false, Utilidad: true },
@@ -466,7 +466,7 @@ describe('DetallesClaseComponent', () => {
         expect(elemento().querySelector('mat-expansion-panel')).toBeNull();
 
         (elemento().querySelector('.ficha-cabecera__manual') as HTMLButtonElement).click();
-        expect(manualNav.abrirDetalleManual).toHaveBeenCalledWith({ id: 1, nombre: 'Manual del jugador 1' });
+        expect(manualNav.abrirDetalleManual).toHaveBeenCalledWith({ id: 1, nombre: 'Manual del jugador' });
     });
 
     it('enseña el alineamiento, las progresiones de ataque base y salvaciones y si puede ser predilecta', () => {

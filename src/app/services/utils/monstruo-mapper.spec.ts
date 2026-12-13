@@ -338,7 +338,7 @@ describe("monstruo-mapper: el familiar, de los datos", () => {
 describe("monstruo-mapper: el índice ligero (`MonstruosIndice/<id>`)", () => {
     // Un nodo del índice de rol_dev, con la forma del contrato (catalogos.md, «MonstruoIndice»).
     const nodo = {
-        Id: 48, Nombre: "Lobo", Manual: { Id: 1, Nombre: "Manual de monstruos 1", Pagina: 271 },
+        Id: 48, Nombre: "Lobo", Manual: { Id: 1, Nombre: "Manual de monstruos", Pagina: 271 },
         Tipo: { Id: 2, Nombre: "Animal" }, Tamano: { Id: 4, Nombre: "Mediano" }, Valor_desafio: "1",
         Familiar: false, Companero: true, Montura: false, Oficial: true,
     };

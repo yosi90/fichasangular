@@ -163,7 +163,7 @@ export function datoAlineamiento(alineamiento: Alineamiento | null | undefined):
 }
 
 /**
- * El manual que llega como texto con la página dentro («Manual del jugador 1, Página: 15», «El combatiente completo (p. 96)»),
+ * El manual que llega como texto con la página dentro («Manual del jugador, Página: 15», «El combatiente completo (p. 96)»),
  * separado en nombre y página para que la cabecera lo escriba igual que la referencia de la API («… · pág. 15»).
  */
 export function separarManualTexto(texto: string | null | undefined): { nombre: string; pagina: number | null } {

@@ -9,7 +9,7 @@ function catalogoVacio(): any {
 
 describe('BuscadorGlobalService', () => {
     const lobo: MonstruoIndice = {
-        Id: 3, Nombre: 'Lobo', Manual: { Id: 1, Nombre: 'Manual de monstruos 1', Pagina: 271 },
+        Id: 3, Nombre: 'Lobo', Manual: { Id: 1, Nombre: 'Manual de monstruos', Pagina: 271 },
         Tipo: { Id: 2, Nombre: 'Animal' }, Tamano: { Id: 4, Nombre: 'Mediano' }, Valor_desafio: '1',
         Familiar: false, Companero: true, Oficial: true,
     };
@@ -34,7 +34,7 @@ describe('BuscadorGlobalService', () => {
 
         expect(monstruos.getMonstruosIndice).toHaveBeenCalledTimes(1);
         expect(fuente?.estado).toBe('lista');
-        expect(fuente?.elementos.map((e: any) => [e.clave, e.nombre, e.subtitulo])).toEqual([['monstruos:3', 'Lobo', 'Manual de monstruos 1']]);
+        expect(fuente?.elementos.map((e: any) => [e.clave, e.nombre, e.subtitulo])).toEqual([['monstruos:3', 'Lobo', 'Manual de monstruos']]);
 
         fuente.elementos[0].abrir();
         expect(navegacion.abrir).toHaveBeenCalledOnceWith({ clase: 'detalle', lista: 'monstruos', item: lobo });

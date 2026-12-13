@@ -99,7 +99,7 @@ export const CAMPOS_PLANTILLA: CamposDeFormulario = {
     mult_dg_lic: { etiqueta: 'Multiplicador de los DG añadidos', paso: 0 },
     suma_dg_lic: { etiqueta: 'Suma de los DG añadidos', paso: 0 },
     id_tipo_criatura_dg_lic: { etiqueta: 'Tipo de criatura de los DG añadidos', paso: 0 },
-    // La forma animal de un licántropo (Manual de monstruos 1): la puntuación del animal −10 o −11.
+    // La forma animal de un licántropo (Manual de monstruos): la puntuación del animal −10 o −11.
     fue_forma_animal: { etiqueta: 'Fuerza en forma animal', paso: 0 },
     des_forma_animal: { etiqueta: 'Destreza en forma animal', paso: 0 },
     con_forma_animal: { etiqueta: 'Constitución en forma animal', paso: 0 },

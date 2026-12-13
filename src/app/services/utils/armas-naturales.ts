@@ -17,7 +17,7 @@ import { toArray, toBoolean, toInt, toNullableText, toText } from './normalizaci
 /*
  * Las armas naturales como dato (`docs/publica/endpoints/catalogos.md`, «Armas naturales como dato»): su lectura (la
  * misma en la API y en la caché, que las guarda tal cual), cuántas tiene un personaje para el prerrequisito
- * `armas_naturales` de las dotes (Ataque múltiple, *Manual de monstruos 1*, pág. 303) y las filas de los formularios.
+ * `armas_naturales` de las dotes (Ataque múltiple, *Manual de monstruos*, pág. 303) y las filas de los formularios.
  */
 
 const MODOS: readonly ModoArmaNatural[] = ['suma', 'minimo', 'sustituye', 'quita'];

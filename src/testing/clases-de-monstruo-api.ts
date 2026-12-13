@@ -129,7 +129,7 @@ export const TUMULARIO: TablaClaseDeMonstruo = {
 
 /** El tipo muerto viviente de `rol_dev` (`tc` de una raza: d12, sin Constitución). */
 export const TIPO_MUERTO_VIVIENTE_API: Record<string, any> = {
-    Id: 13, Nombre: 'Muerto viviente', Descripcion: '', Manual: 'Manual de monstruos 1, Página: 317',
+    Id: 13, Nombre: 'Muerto viviente', Descripcion: '', Manual: 'Manual de monstruos, Página: 317',
     Id_tipo_dado: 6, Tipo_dado: 'd12', Id_ataque: 3, Id_fortaleza: 2, Id_reflejos: 2, Id_voluntad: 1, Id_puntos_habilidad: 2,
     Puntos_habilidad: 4, Come: false, Respira: false, Duerme: false, Recibe_críticos: false, Puede_ser_flanqueado: true,
     Pierde_constitucion: true, Limite_inteligencia: -1, Tesoro: null, Id_alineamiento: 2, Rasgos: [], Oficial: true,

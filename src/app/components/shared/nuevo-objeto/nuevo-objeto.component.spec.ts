@@ -58,7 +58,7 @@ describe('NuevoObjetoComponent', () => {
                 MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
             providers: [
                 { provide: EquipoService, useValue: equipoSvc },
-                { provide: ManualService, useValue: { getManuales: () => of([{ Id: 54, Nombre: 'Manual del jugador 1' }]) } },
+                { provide: ManualService, useValue: { getManuales: () => of([{ Id: 54, Nombre: 'Manual del jugador' }]) } },
                 { provide: ArmaService, useValue: { getArmas: () => of([{ Id: 3, Nombre: 'Hacha de batalla' }]) } },
                 { provide: ArmaduraService, useValue: { getArmaduras: () => of([{ Id: 4, Nombre: 'Coraza' }]) } },
                 { provide: MonstruoService, useValue: { getMonstruosIndice: () => of([{ Id: 9, Nombre: 'Caballo de guerra' }]) } },

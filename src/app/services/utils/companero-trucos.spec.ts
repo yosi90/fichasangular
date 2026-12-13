@@ -16,7 +16,7 @@ import { companeroConLoDelMotor } from './subida-nivel';
 // dictamen del máster de Rol del 2026-11-21, punto 2).
 describe('los trucos del compañero animal', () => {
     const truco = (id: number, nombre: string, cambios: Partial<Truco> = {}): Truco => ({
-        Id: id, Nombre: nombre, Nombre_original: '', Traducido: false, Descripcion: `${nombre}.`, Manual: { Id: 54, Nombre: 'Manual del jugador 1', Pagina: 83 },
+        Id: id, Nombre: nombre, Nombre_original: '', Traducido: false, Descripcion: `${nombre}.`, Manual: { Id: 54, Nombre: 'Manual del jugador', Pagina: 83 },
         Cd: 15, Coste: 1, Es_fin: false, Semanas: null, Int_minima: null, Sustituye: null, Semanas_mejora: null, Cd_mejora: null, Trucos: [],
         Requisitos: { Trucos: [], Raciales: [], Tipos: [] }, Oficial: true, ...cambios,
     });

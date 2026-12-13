@@ -26,7 +26,7 @@ describe('NuevaPlantillaComponent', () => {
                 getPermissionDeniedMessage: () => 'Sin permisos suficientes.',
             } as any,
             plantillaSvc as any,
-            { getManuales: () => of([{ Id: 4, Nombre: 'Manual de monstruos 1' }]) } as any,
+            { getManuales: () => of([{ Id: 4, Nombre: 'Manual de monstruos' }]) } as any,
             { getTamanos: () => of([{ Id: 5, Nombre: 'Mediano' }, { Id: 6, Nombre: 'Grande' }]), getTamano: () => of({ Id: 0, Nombre: 'Depende' }) } as any,
             {
                 getTiposDado: () => of([{ Id: 0, Nombre: 'Elegir' }, { Id: 3, Nombre: 'd8' }]),
@@ -208,7 +208,7 @@ describe('NuevaPlantillaComponent', () => {
             expect(component.cambios).toEqual([]);
             expect(component.accionDesactivada).toBeTrue();
             expect(component.textoAccion).toBe('Guardar cambios');
-            expect(component.lineaManual).toBe('Manual de monstruos 1, p. 175');
+            expect(component.lineaManual).toBe('Manual de monstruos, p. 175');
             expect(component.notaPie).toBe('Sin cambios todavía.');
             // Los requisitos sin tocar se leen con la frase de la API.
             expect(component.hayFrasesProvisionales).toBeFalse();

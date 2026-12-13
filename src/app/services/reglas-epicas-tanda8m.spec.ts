@@ -1,6 +1,7 @@
 import { Personaje } from 'src/app/interfaces/personaje';
 import { lanzamientoRacialPersonaje, textoListasRaciales } from '../components/detalles/ficha/personaje-edad';
 import { normalizarCamposEdadRaza } from './utils/raza-mapper';
+import { leerCostesDeLasMascotas } from './sesiones.service';
 
 // Tanda 8m de las reglas épicas: la frase de las listas del lanzamiento racial cuando la clase tiene dominios (E4 de la
 // revisión del máster de la 8l: los de la androesfinge son sus conjuros de dominio; MM, pág. 113).
@@ -39,5 +40,11 @@ describe('Reglas épicas, tanda 8m', () => {
             },
         } as unknown as Personaje;
         expect(lanzamientoRacialPersonaje(pj)?.listas).toBe('Sus conjuros de dominio salen de los dominios de Bien, Curación y Protección.');
+    });
+
+    it('lo que cuesta añadir la mascota al corregir la ficha (`poAlCorregir`, E4 de la revisión de la 8m); sin el campo, 0', () => {
+        const [familiar, companero] = leerCostesDeLasMascotas([{ mascota: 'familiar', poObtener: 100, poAlCorregir: 100 }, { mascota: 'companero' }]);
+        expect(familiar.poAlCorregir).toBe(100);
+        expect(companero.poAlCorregir).toBe(0);
     });
 });

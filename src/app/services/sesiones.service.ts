@@ -93,6 +93,7 @@ export function leerCostesDeLasMascotas(valor: unknown): CosteDeLaMascota[] {
             bajaSiSupera: m?.bajaSiSupera === true,
             poObtener: Number(m?.poObtener) || 0,
             horasObtener: toIntOrNull(m?.horasObtener),
+            poAlCorregir: Number(m?.poAlCorregir) || 0,
             esperaReemplazo: `${m?.esperaReemplazo ?? ''}`.trim() || null,
             esperaHastaNivel: textos(m?.esperaHastaNivel),
             penalizacionPerdida: toIntOrNull(m?.penalizacionPerdida),

@@ -57,7 +57,7 @@ export const PROGRESION_API = {
     ],
 };
 
-/** Ataque múltiple con su prerrequisito de tres armas naturales (Manual de monstruos 1, pág. 303). */
+/** Ataque múltiple con su prerrequisito de tres armas naturales (Manual de monstruos, pág. 303). */
 export const DOTE_ATAQUE_MULTIPLE = {
     Id: ATAQUE_MULTIPLE, Nombre: 'Ataque múltiple', Descripcion: '', Beneficio: '', Normal: '', Especial: '',
     Manual: { Id: 0, Nombre: '', Pagina: 0 }, Tipos: [], Repetible: 0, Repetible_distinto_extra: 0, Repetible_comb: 0,
@@ -122,7 +122,7 @@ function fila(idClase: number, nombreClase: string, nivel: number, ajuste: numbe
 function monstruo(id: number, nombre: string, fue: number, des: number, an: number, armas: Array<[string, number]>, filas: MonstruoNivelClase[], familiar = false): MonstruoDetalle {
     return {
         Id: id, Nombre: nombre, Companero: true, Familiar: familiar, Oficial: true,
-        Manual: { Id: 1, Nombre: 'Manual del jugador 1', Pagina: 1 },
+        Manual: { Id: 1, Nombre: 'Manual del jugador', Pagina: 1 },
         Tipo: { Id: 3, Nombre: 'Animal' },
         Dados_golpe: { Cantidad: '2', Tipo_dado: { Id: 3, Nombre: 'd8' }, Suma: 4 },
         Caracteristicas: { Fuerza: fue, Destreza: des, Constitucion: 15, Constitucion_modificador: 2, Inteligencia: 2, Sabiduria: 12, Carisma: 6 },

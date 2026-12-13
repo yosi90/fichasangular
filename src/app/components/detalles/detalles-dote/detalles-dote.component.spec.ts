@@ -70,7 +70,7 @@ describe('DetallesDoteComponent', () => {
         return {
             ...(component.doteData as any),
             Nombre: 'Ataque poderoso',
-            Manual: { Id: 1, Nombre: 'Manual del jugador 1', Pagina: 92 },
+            Manual: { Id: 1, Nombre: 'Manual del jugador', Pagina: 92 },
             Tipos: [{ Id: 1, Nombre: 'General', Usado: 1 }, { Id: 2, Nombre: 'Guerrero', Usado: 1 }],
             Descripcion: 'Puedes llevar a cabo ataques de cuerpo a cuerpo excepcionalmente potentes.',
             Beneficio: 'Restas a tus ataques y sumas al daño.',
@@ -144,7 +144,7 @@ describe('DetallesDoteComponent', () => {
         expect(cabecera.querySelector('.ficha-cabecera__tipo')?.textContent?.trim()).toBe('Dote · General · Guerrero');
         expect(cabecera.querySelector('h1')?.textContent?.trim()).toBe('Ataque poderoso');
         expect(cabecera.querySelector('.ficha-cabecera__subtitulo')?.textContent).toContain('excepcionalmente potentes');
-        expect(cabecera.querySelector('.ficha-cabecera__manual')?.textContent).toContain('Manual del jugador 1 · pág. 92');
+        expect(cabecera.querySelector('.ficha-cabecera__manual')?.textContent).toContain('Manual del jugador · pág. 92');
         expect(cabecera.textContent).toContain('Oficial');
 
         expect(titulos('.ficha-principal')).toEqual(['Beneficio', 'Especial']);

@@ -325,7 +325,7 @@ describe('NuevoPersonajeService (clases de monstruo: habilidades, RD y armas nat
     it('el necrófago 2.º tiene mordisco y dos garras: tres armas naturales y puede tomar Ataque múltiple', () => {
         const ataqueMultiple: any = {
             Id: 49, Nombre: 'Ataque múltiple', Descripcion: '', Beneficio: '', Normal: '', Especial: '',
-            Manual: { Id: 47, Nombre: 'Manual de monstruos 1', Pagina: 303 }, Tipos: [{ Id: 1, Nombre: 'General', Usado: 1 }],
+            Manual: { Id: 47, Nombre: 'Manual de monstruos', Pagina: 303 }, Tipos: [{ Id: 1, Nombre: 'General', Usado: 1 }],
             Repetible: 0, Repetible_distinto_extra: 0, Repetible_comb: 0, Comp_arma: 0, Oficial: true,
             Extras_soportados: { Extra_arma: 0, Extra_armadura_armaduras: 0, Extra_armadura_escudos: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0 },
             Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [] },

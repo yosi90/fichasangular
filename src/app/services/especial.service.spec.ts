@@ -165,9 +165,9 @@ describe('EspecialService', () => {
     });
 
     it('lee el manual en el que viene el especial, con la página que puede faltar (tanda 8l); sin dato, ninguno', () => {
-        expect(normalizeEspecial({ Id: 5, Manual: { Id: 1, Nombre: 'Manual del jugador 1', Pagina: 55 } }).Manual)
-            .toEqual({ Id: 1, Nombre: 'Manual del jugador 1', Pagina: 55 });
-        expect(normalizeEspecial({ Id: 5, Manual: { Id: 1, Nombre: 'Manual del jugador 1', Pagina: null } }).Manual?.Pagina).toBeNull();
+        expect(normalizeEspecial({ Id: 5, Manual: { Id: 1, Nombre: 'Manual del jugador', Pagina: 55 } }).Manual)
+            .toEqual({ Id: 1, Nombre: 'Manual del jugador', Pagina: 55 });
+        expect(normalizeEspecial({ Id: 5, Manual: { Id: 1, Nombre: 'Manual del jugador', Pagina: null } }).Manual?.Pagina).toBeNull();
         expect(normalizeEspecial({ Id: 5, Manual: null }).Manual).toBeNull();
         expect(normalizeEspecial({ Id: 5 }).Manual).toBeNull();
     });

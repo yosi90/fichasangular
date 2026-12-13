@@ -83,7 +83,7 @@ describe('NuevaEspecialComponent', () => {
                     { Id: 11, Nombre: 'Soltura con un arma', Extras_disponibles: { Armas: [{ Id: 5, Nombre: 'Arco largo' }], Armaduras: [], Escuelas: [], Habilidades: [] } },
                 ]),
             } as any,
-            { getManuales: () => of([{ Id: 2, Nombre: 'Manual del jugador 1' }, { Id: 1, Nombre: 'Guía del dungeon master 1' }]) } as any,
+            { getManuales: () => of([{ Id: 2, Nombre: 'Manual del jugador' }, { Id: 1, Nombre: 'Guía del Dungeon Master' }]) } as any,
         );
         component = crearComponente();
         spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: true } as any));
@@ -134,7 +134,7 @@ describe('NuevaEspecialComponent', () => {
     });
 
     it('el manual que la describe (tanda 8m): con su página o sin ella, se quita con ✕ y la página sola no vale', async () => {
-        expect(component.manuales.map((item) => item.nombre)).toEqual(['Guía del dungeon master 1', 'Manual del jugador 1']);
+        expect(component.manuales.map((item) => item.nombre)).toEqual(['Guía del Dungeon Master', 'Manual del jugador']);
         expect((component as any).construirPayload().especial.manual).toBeNull();
 
         component.elegirManual(2);
@@ -155,10 +155,10 @@ describe('NuevaEspecialComponent', () => {
     });
 
     it('al modificar, rellena el manual y lo manda igual que llegó (tanda 8m)', () => {
-        (component as any).hidratarDesdeEspecial(normalizeEspecial(buildEspecial({ Manual: { Id: 2, Nombre: 'Manual del jugador 1', Pagina: 55 } })));
+        (component as any).hidratarDesdeEspecial(normalizeEspecial(buildEspecial({ Manual: { Id: 2, Nombre: 'Manual del jugador', Pagina: 55 } })));
         expect([component.form.controls.id_manual.value, component.form.controls.pagina_manual.value]).toEqual([2, 55]);
         expect((component as any).construirPayload().especial.manual).toEqual({ id_manual: 2, pagina: 55 });
-        (component as any).hidratarDesdeEspecial(normalizeEspecial(buildEspecial({ Manual: { Id: 1, Nombre: 'Guía del dungeon master 1', Pagina: null } })));
+        (component as any).hidratarDesdeEspecial(normalizeEspecial(buildEspecial({ Manual: { Id: 1, Nombre: 'Guía del Dungeon Master', Pagina: null } })));
         expect((component as any).construirPayload().especial.manual).toEqual({ id_manual: 1 });
         (component as any).hidratarDesdeEspecial(normalizeEspecial(buildEspecial({ Manual: null })));
         expect((component as any).construirPayload().especial.manual).toBeNull();

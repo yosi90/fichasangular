@@ -39,7 +39,7 @@ describe('NuevoSubtipoComponent', () => {
             imports: [NuevoSubtipoComponent, ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
             providers: [
                 { provide: SubtipoService, useValue: subtipoSvc },
-                { provide: ManualService, useValue: { getManuales: () => of([{ Id: 47, Nombre: 'Manual de monstruos 1' }]) } },
+                { provide: ManualService, useValue: { getManuales: () => of([{ Id: 47, Nombre: 'Manual de monstruos' }]) } },
                 { provide: AlineamientoService, useValue: { getAlineamientosCombinacionesCatalogo: () => of([]) } },
                 { provide: RazaCatalogosService, useValue: { getManiobrabilidades: () => of([{ Id: 0, Nombre: 'No vuela' }, { Id: 4, Nombre: 'Buena' }]) } },
                 { provide: IdiomaService, useValue: { getIdiomas: () => of([{ Id: 4, Nombre: 'Celestial' }]) } },
@@ -122,7 +122,7 @@ describe('NuevoSubtipoComponent', () => {
 
     it('lo que da: sin extra (la API lo da `null`) vuelve como -1, y las habilidades personalizadas vuelven con su bono', async () => {
         await montar('editar', {
-            Id: 88, Nombre: 'Subtipo de prueba', Descripcion: '', Manual: { Id: 47, Nombre: 'Manual de monstruos 1', Pagina: 1 },
+            Id: 88, Nombre: 'Subtipo de prueba', Descripcion: '', Manual: { Id: 47, Nombre: 'Manual de monstruos', Pagina: 1 },
             Heredada: true, Oficial: false, Alineamiento: { Id: 2 }, Maniobrabilidad: null, Movimientos: { Nadar: 30 },
             Modificadores_caracteristicas: {}, Minimos_caracteristicas: {}, Voluntad: 2, Rd: '5/plata',
             Idiomas: [], Rasgos: [], Plantillas: [],

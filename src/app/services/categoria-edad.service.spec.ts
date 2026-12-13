@@ -10,15 +10,15 @@ describe('CategoriaEdadService', () => {
     it('lee el catálogo por su orden típico', async () => {
         const http = jasmine.createSpyObj('HttpClient', ['get']);
         http.get.and.returnValue(of([
-            { Id: 12, Nombre: 'Gran sierpe', Orden_tipico: 12, Oficial: true, Manual: { Id: 47, Nombre: 'Manual de monstruos 1', Pagina: 74 }, Comodin: null },
-            { Id: 1, Nombre: 'Cría', Orden_tipico: 1, Oficial: true, Manual: { Id: 47, Nombre: 'Manual de monstruos 1', Pagina: 74 }, Comodin: null },
+            { Id: 12, Nombre: 'Gran sierpe', Orden_tipico: 12, Oficial: true, Manual: { Id: 47, Nombre: 'Manual de monstruos', Pagina: 74 }, Comodin: null },
+            { Id: 1, Nombre: 'Cría', Orden_tipico: 1, Oficial: true, Manual: { Id: 47, Nombre: 'Manual de monstruos', Pagina: 74 }, Comodin: null },
         ]));
 
         const categorias = await firstValueFrom(servicio(http).getCategoriasEdad());
 
         expect(http.get.calls.argsFor(0)[0]).toMatch(/categorias-edad$/);
         expect(categorias.map((categoria) => categoria.Nombre)).toEqual(['Cría', 'Gran sierpe']);
-        expect(categorias[0]).toEqual({ Id: 1, Nombre: 'Cría', Orden_tipico: 1, Oficial: true, Manual: { Id: 47, Nombre: 'Manual de monstruos 1', Pagina: 74 } });
+        expect(categorias[0]).toEqual({ Id: 1, Nombre: 'Cría', Orden_tipico: 1, Oficial: true, Manual: { Id: 47, Nombre: 'Manual de monstruos', Pagina: 74 } });
     });
 
     it('crea una categoría con la sesión y devuelve la creada', async () => {

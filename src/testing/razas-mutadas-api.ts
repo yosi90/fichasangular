@@ -703,7 +703,7 @@ export const RAZAS_API: Record<string, any> = {
    "Id_tipo_dado": 3,
    "Id_voluntad": 1,
    "Limite_inteligencia": -1,
-   "Manual": "Manual de monstruos 1, Página: 316",
+   "Manual": "Manual de monstruos, Página: 316",
    "Nombre": "Humanoide",
    "Oficial": true,
    "Pierde_constitucion": false,
@@ -732,7 +732,7 @@ export const RAZAS_API: Record<string, any> = {
    "Carisma": 0
   },
   "aju": 0,
-  "ma": "Manual del jugador 1, Página: 18",
+  "ma": "Manual del jugador, Página: 18",
   "c": "Pícaro",
   "o": true,
   "an": null,
@@ -814,7 +814,7 @@ export const RAZAS_API: Record<string, any> = {
   "Clases_asociadas": [],
   "Manual": {
    "Id": 54,
-   "Nombre": "Manual del jugador 1",
+   "Nombre": "Manual del jugador",
    "Pagina": 18
   },
   "Clase_predilecta": {
@@ -862,7 +862,7 @@ export const RAZAS_API: Record<string, any> = {
    "Id": 11,
    "Nombre": "Humanoide",
    "Descripcion": "Un humanoide suele tener dos brazos, dos piernas y una cabez",
-   "Manual": "Manual de monstruos 1, Página: 316",
+   "Manual": "Manual de monstruos, Página: 316",
    "Id_tipo_dado": 3,
    "Tipo_dado": "d8",
    "Id_ataque": 2,
@@ -1145,7 +1145,7 @@ export const RAZAS_API: Record<string, any> = {
    "Carisma": -2
   },
   "aju": 1,
-  "ma": "Manual de monstruos 1, Página: 138",
+  "ma": "Manual de monstruos, Página: 138",
   "c": "Explorador",
   "o": true,
   "an": null,
@@ -1216,7 +1216,7 @@ export const RAZAS_API: Record<string, any> = {
   ],
   "Manual": {
    "Id": 47,
-   "Nombre": "Manual de monstruos 1",
+   "Nombre": "Manual de monstruos",
    "Pagina": 138
   },
   "Clase_predilecta": {
@@ -1264,7 +1264,7 @@ export const RAZAS_API: Record<string, any> = {
    "Id": 11,
    "Nombre": "Humanoide",
    "Descripcion": "Un humanoide suele tener dos brazos, dos piernas y una cabez",
-   "Manual": "Manual de monstruos 1, Página: 316",
+   "Manual": "Manual de monstruos, Página: 316",
    "Id_tipo_dado": 3,
    "Tipo_dado": "d8",
    "Id_ataque": 2,
@@ -1550,7 +1550,7 @@ export const RAZAS_API: Record<string, any> = {
    "Id": 11,
    "Nombre": "Humanoide",
    "Descripcion": "Un humanoide suele tener dos brazos, dos piernas y una cabez",
-   "Manual": "Manual de monstruos 1, Página: 316",
+   "Manual": "Manual de monstruos, Página: 316",
    "Id_tipo_dado": 3,
    "Tipo_dado": "d8",
    "Id_ataque": 2,
@@ -1590,7 +1590,7 @@ export const RAZAS_API: Record<string, any> = {
       "Oficial": true
      },
      "Disciplina": null,
-     "Manual": "Manual del jugador 1, Página: 258",
+     "Manual": "Manual del jugador, Página: 258",
      "Objetivo": "",
      "Efecto": "Hasta cuatro luces ilusorias, todas ellas en un área de 10' ",
      "Area": "",
@@ -1680,7 +1680,7 @@ export const RAZAS_API: Record<string, any> = {
       "Oficial": true
      },
      "Disciplina": null,
-     "Manual": "Manual del jugador 1, Página: 244",
+     "Manual": "Manual del jugador, Página: 244",
      "Objetivo": "",
      "Efecto": "",
      "Area": "Criaturas y objetos en una explosión de 5' de radio",
@@ -1769,7 +1769,7 @@ export const RAZAS_API: Record<string, any> = {
       "Oficial": true
      },
      "Disciplina": null,
-     "Manual": "Manual del jugador 1, Página: 269",
+     "Manual": "Manual del jugador, Página: 269",
      "Objetivo": "Objeto tocado",
      "Efecto": "",
      "Area": "",
@@ -2222,7 +2222,7 @@ export const RAZAS_API: Record<string, any> = {
    "Id": 11,
    "Nombre": "Humanoide",
    "Descripcion": "Un humanoide suele tener dos brazos, dos piernas y una cabez",
-   "Manual": "Manual de monstruos 1, Página: 316",
+   "Manual": "Manual de monstruos, Página: 316",
    "Id_tipo_dado": 3,
    "Tipo_dado": "d8",
    "Id_ataque": 2,
@@ -3267,7 +3267,7 @@ export const PROLE_SOBRE_API: Record<string, any> = {
    "Id_tipo_dado": 3,
    "Id_voluntad": 1,
    "Limite_inteligencia": -1,
-   "Manual": "Manual de monstruos 1, Página: 316",
+   "Manual": "Manual de monstruos, Página: 316",
    "Nombre": "Humanoide",
    "Oficial": true,
    "Pierde_constitucion": false,
@@ -4010,7 +4010,7 @@ export const PROLE_SOBRE_API: Record<string, any> = {
    "Id_tipo_dado": 3,
    "Id_voluntad": 1,
    "Limite_inteligencia": -1,
-   "Manual": "Manual de monstruos 1, Página: 316",
+   "Manual": "Manual de monstruos, Página: 316",
    "Nombre": "Humanoide",
    "Oficial": true,
    "Pierde_constitucion": false,
@@ -4781,7 +4781,7 @@ export const PROLE_SOBRE_API: Record<string, any> = {
    "Id_tipo_dado": 3,
    "Id_voluntad": 1,
    "Limite_inteligencia": -1,
-   "Manual": "Manual de monstruos 1, Página: 316",
+   "Manual": "Manual de monstruos, Página: 316",
    "Nombre": "Humanoide",
    "Oficial": true,
    "Pierde_constitucion": false,
@@ -5504,7 +5504,7 @@ export const PROLE_SOBRE_API: Record<string, any> = {
    "Id_tipo_dado": 3,
    "Id_voluntad": 1,
    "Limite_inteligencia": -1,
-   "Manual": "Manual de monstruos 1, Página: 316",
+   "Manual": "Manual de monstruos, Página: 316",
    "Nombre": "Humanoide",
    "Oficial": true,
    "Pierde_constitucion": false,
@@ -5919,7 +5919,7 @@ export const NACIDO_DEL_INFIERNO_SOBRE_HUMANO_API: Record<string, any> = {
  "Lanzamiento": null,
  "Manual": {
   "Id": 104,
-  "Nombre": "Fiendish Codex II: Tyrants of the Nine Hells",
+  "Nombre": "Códice infernal II: Tiranos de los Nueve Infiernos",
   "Pagina": 77
  },
  "Mutada": true,
@@ -6028,7 +6028,7 @@ export const NACIDO_DEL_INFIERNO_SOBRE_HUMANO_API: Record<string, any> = {
     },
     "Manual": {
      "Id": 104,
-     "Nombre": "Fiendish Codex II: Tyrants of the Nine Hells",
+     "Nombre": "Códice infernal II: Tiranos de los Nueve Infiernos",
      "Pagina": 81
     },
     "Modificadores": {
@@ -6141,7 +6141,7 @@ export const NACIDO_DEL_INFIERNO_SOBRE_HUMANO_API: Record<string, any> = {
   "Inteligencia": 0,
   "Sabiduria": 0
  },
- "ma": "Fiendish Codex II: Tyrants of the Nine Hells, Página: 77",
+ "ma": "Códice infernal II: Tiranos de los Nueve Infiernos, Página: 77",
  "man": null,
  "n": "Nacido del Infierno",
  "na": 0,
@@ -6402,7 +6402,7 @@ export const NACIDO_DEL_INFIERNO_SOBRE_HUMANO_API: Record<string, any> = {
   "Id_tipo_dado": 3,
   "Id_voluntad": 1,
   "Limite_inteligencia": -1,
-  "Manual": "Manual de monstruos 1, Página: 316",
+  "Manual": "Manual de monstruos, Página: 316",
   "Nombre": "Humanoide",
   "Oficial": true,
   "Pierde_constitucion": false,

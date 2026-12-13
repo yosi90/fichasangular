@@ -1648,7 +1648,7 @@ describe('NuevaRazaComponent', () => {
             expect(component.errores.mensajeDe('clases_asociadas')).toBe('La clase asociada no existe.');
         });
 
-        /** Una categoría de edad como la da la API (cría del dragón azul, *Manual de monstruos 1*). */
+        /** Una categoría de edad como la da la API (cría del dragón azul, *Manual de monstruos*). */
         function categoriaApi(extra: Record<string, unknown> = {}): any {
             return {
                 Orden: 1, Categoria: { Id: 1, Nombre: 'Cría' }, Edad_desde: 0, Edad_hasta: 5, Tamano: { Id: 3, Nombre: 'Grande' },

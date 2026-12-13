@@ -148,7 +148,7 @@ export const GNOMO_API: any = {
  "Lanzamiento": null,
  "Manual": {
   "Id": 54,
-  "Nombre": "Manual del jugador 1",
+  "Nombre": "Manual del jugador",
   "Pagina": 17
  },
  "Mutada": false,
@@ -211,7 +211,7 @@ export const GNOMO_API: any = {
   "Inteligencia": "0",
   "Sabiduria": "0"
  },
- "ma": "Manual del jugador 1, Página: 17",
+ "ma": "Manual del jugador, Página: 17",
  "man": null,
  "n": "Gnomo",
  "na": "0",
@@ -619,7 +619,7 @@ export const GNOMO_API: any = {
        "Prohibidas_al_especializarse": 1
       },
       "Id": "64",
-      "Manual": "Manual del jugador 1, Página: 248",
+      "Manual": "Manual del jugador, Página: 248",
       "Niveles_clase": [
        {
         "Clase": "bardo",
@@ -727,7 +727,7 @@ export const GNOMO_API: any = {
      "Prohibidas_al_especializarse": 2
     },
     "Id": "24",
-    "Manual": "Manual del jugador 1, Página: 258",
+    "Manual": "Manual del jugador, Página: 258",
     "Niveles_clase": [
      {
       "Clase": "bardo",
@@ -812,7 +812,7 @@ export const GNOMO_API: any = {
      "Prohibidas_al_especializarse": 0
     },
     "Id": "28",
-    "Manual": "Manual del jugador 1, Página: 275",
+    "Manual": "Manual del jugador, Página: 275",
     "Niveles_clase": [
      {
       "Clase": "bardo",
@@ -912,7 +912,7 @@ export const GNOMO_API: any = {
      "Prohibidas_al_especializarse": 2
     },
     "Id": "31",
-    "Manual": "Manual del jugador 1, Página: 292",
+    "Manual": "Manual del jugador, Página: 292",
     "Niveles_clase": [
      {
       "Clase": "bardo",
@@ -1027,7 +1027,7 @@ export const GNOMO_API: any = {
      "Prohibidas_al_especializarse": 1
     },
     "Id": "64",
-    "Manual": "Manual del jugador 1, Página: 248",
+    "Manual": "Manual del jugador, Página: 248",
     "Niveles_clase": [
      {
       "Clase": "bardo",
@@ -1116,7 +1116,7 @@ export const GNOMO_API: any = {
   "Id_tipo_dado": "3",
   "Id_voluntad": "1",
   "Limite_inteligencia": "-1",
-  "Manual": "Manual de monstruos 1, Página: 316",
+  "Manual": "Manual de monstruos, Página: 316",
   "Nombre": "Humanoide",
   "Oficial": true,
   "Pierde_constitucion": false,
@@ -1243,7 +1243,7 @@ export const ENANO_API: any = {
  "Lanzamiento": null,
  "Manual": {
   "Id": 54,
-  "Nombre": "Manual del jugador 1",
+  "Nombre": "Manual del jugador",
   "Pagina": 15
  },
  "Mutada": false,
@@ -1306,7 +1306,7 @@ export const ENANO_API: any = {
   "Inteligencia": "0",
   "Sabiduria": "0"
  },
- "ma": "Manual del jugador 1, Página: 15",
+ "ma": "Manual del jugador, Página: 15",
  "man": null,
  "n": "Enano",
  "na": "0",
@@ -1785,7 +1785,7 @@ export const ENANO_API: any = {
   "Id_tipo_dado": "3",
   "Id_voluntad": "1",
   "Limite_inteligencia": "-1",
-  "Manual": "Manual de monstruos 1, Página: 316",
+  "Manual": "Manual de monstruos, Página: 316",
   "Nombre": "Humanoide",
   "Oficial": true,
   "Pierde_constitucion": false,
@@ -1868,7 +1868,7 @@ export const HUMANO_API: any = {
  "Lanzamiento": null,
  "Manual": {
   "Id": 54,
-  "Nombre": "Manual del jugador 1",
+  "Nombre": "Manual del jugador",
   "Pagina": 12
  },
  "Mutada": false,
@@ -1915,7 +1915,7 @@ export const HUMANO_API: any = {
   "Inteligencia": "0",
   "Sabiduria": "0"
  },
- "ma": "Manual del jugador 1, Página: 12",
+ "ma": "Manual del jugador, Página: 12",
  "man": null,
  "n": "Humano",
  "na": "0",
@@ -1954,7 +1954,7 @@ export const HUMANO_API: any = {
   "Id_tipo_dado": "3",
   "Id_voluntad": "1",
   "Limite_inteligencia": "-1",
-  "Manual": "Manual de monstruos 1, Página: 316",
+  "Manual": "Manual de monstruos, Página: 316",
   "Nombre": "Humanoide",
   "Oficial": true,
   "Pierde_constitucion": false,
@@ -3205,7 +3205,7 @@ export const PROLE_SOBRE_HUMANO_API: any = {
   "Id_tipo_dado": 3,
   "Id_voluntad": 1,
   "Limite_inteligencia": -1,
-  "Manual": "Manual de monstruos 1, Página: 316",
+  "Manual": "Manual de monstruos, Página: 316",
   "Nombre": "Humanoide",
   "Oficial": true,
   "Pierde_constitucion": false,

@@ -8736,11 +8736,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Aguas profundas",
+    "Nombre": "Aguas Profundas",
     "Oficial": true
    },
    "id": 1,
-   "nombre": "Aguas profundas"
+   "nombre": "Aguas Profundas"
   },
   {
    "cuerpo": {
@@ -9072,11 +9072,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "El este inaccesible",
+    "Nombre": "El Este inaccesible",
     "Oficial": true
    },
    "id": 13,
-   "nombre": "El este inaccesible"
+   "nombre": "El Este inaccesible"
   },
   {
    "cuerpo": {
@@ -9184,11 +9184,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "El sur radiante",
+    "Nombre": "El Sur radiante",
     "Oficial": true
    },
    "id": 17,
-   "nombre": "El sur radiante"
+   "nombre": "El Sur radiante"
   },
   {
    "cuerpo": {
@@ -9240,11 +9240,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 1,
     "Incluye_tipos": 0,
-    "Nombre": "Escenario de campaña (Eberron)",
+    "Nombre": "Escenario de campaña de Eberron",
     "Oficial": true
    },
    "id": 19,
-   "nombre": "Escenario de campaña (Eberron)"
+   "nombre": "Escenario de campaña de Eberron"
   },
   {
    "cuerpo": {
@@ -9268,11 +9268,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Escenario de campaña (faerun)",
+    "Nombre": "Escenario de campaña de los Reinos Olvidados",
     "Oficial": true
    },
    "id": 20,
-   "nombre": "Escenario de campaña (faerun)"
+   "nombre": "Escenario de campaña de los Reinos Olvidados"
   },
   {
    "cuerpo": {
@@ -9324,11 +9324,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Guia de armas y equipos",
+    "Nombre": "Guía de armas y equipo",
     "Oficial": true
    },
    "id": 22,
-   "nombre": "Guia de armas y equipos"
+   "nombre": "Guía de armas y equipo"
   },
   {
    "cuerpo": {
@@ -9352,11 +9352,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Guia del constructor de fortalezas",
+    "Nombre": "Guía del constructor de fortalezas",
     "Oficial": true
    },
    "id": 23,
-   "nombre": "Guia del constructor de fortalezas"
+   "nombre": "Guía del constructor de fortalezas"
   },
   {
    "cuerpo": {
@@ -9380,11 +9380,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Guia del dungeon master 1",
+    "Nombre": "Guía del Dungeon Master",
     "Oficial": true
    },
    "id": 24,
-   "nombre": "Guia del dungeon master 1"
+   "nombre": "Guía del Dungeon Master"
   },
   {
    "cuerpo": {
@@ -9408,11 +9408,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Guia del dungeon master 2",
+    "Nombre": "Guía del Dungeon Master II",
     "Oficial": true
    },
    "id": 25,
-   "nombre": "Guia del dungeon master 2"
+   "nombre": "Guía del Dungeon Master II"
   },
   {
    "cuerpo": {
@@ -9436,11 +9436,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Guia del jugador (faerun)",
+    "Nombre": "Faerûn: Guía del jugador",
     "Oficial": true
    },
    "id": 26,
-   "nombre": "Guia del jugador (faerun)"
+   "nombre": "Faerûn: Guía del jugador"
   },
   {
    "cuerpo": {
@@ -9464,11 +9464,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Heroes de guerra",
+    "Nombre": "Héroes de guerra",
     "Oficial": true
    },
    "id": 27,
-   "nombre": "Heroes de guerra"
+   "nombre": "Héroes de guerra"
   },
   {
    "cuerpo": {
@@ -9520,11 +9520,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "El sin verguenza completo",
+    "Nombre": "El sinvergüenza completo",
     "Oficial": true
    },
    "id": 29,
-   "nombre": "El sin verguenza completo"
+   "nombre": "El sinvergüenza completo"
   },
   {
    "cuerpo": {
@@ -9716,11 +9716,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "La historia de los reinos",
+    "Nombre": "La historia de los Reinos",
     "Oficial": true
    },
    "id": 36,
-   "nombre": "La historia de los reinos"
+   "nombre": "La historia de los Reinos"
   },
   {
    "cuerpo": {
@@ -9744,11 +9744,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "La infraoscuridad",
+    "Nombre": "La Infraoscuridad",
     "Oficial": true
    },
    "id": 37,
-   "nombre": "La infraoscuridad"
+   "nombre": "La Infraoscuridad"
   },
   {
    "cuerpo": {
@@ -9800,11 +9800,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Libris mortis",
+    "Nombre": "Libris Mortis",
     "Oficial": true
    },
    "id": 39,
-   "nombre": "Libris mortis"
+   "nombre": "Libris Mortis"
   },
   {
    "cuerpo": {
@@ -9884,11 +9884,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Los imperios perdidos de faerun",
+    "Nombre": "Los imperios perdidos de Faerûn",
     "Oficial": true
    },
    "id": 42,
-   "nombre": "Los imperios perdidos de faerun"
+   "nombre": "Los imperios perdidos de Faerûn"
   },
   {
    "cuerpo": {
@@ -9912,11 +9912,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Los poderes de faerun",
+    "Nombre": "Los poderes de Faerûn",
     "Oficial": true
    },
    "id": 43,
-   "nombre": "Los poderes de faerun"
+   "nombre": "Los poderes de Faerûn"
   },
   {
    "cuerpo": {
@@ -9940,11 +9940,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Magia de faerun",
+    "Nombre": "Magia de Faerûn",
     "Oficial": true
    },
    "id": 44,
-   "nombre": "Magia de faerun"
+   "nombre": "Magia de Faerûn"
   },
   {
    "cuerpo": {
@@ -10024,11 +10024,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 1,
     "Incluye_tipos": 1,
-    "Nombre": "Manual de monstruos 1",
+    "Nombre": "Manual de monstruos",
     "Oficial": true
    },
    "id": 47,
-   "nombre": "Manual de monstruos 1"
+   "nombre": "Manual de monstruos"
   },
   {
    "cuerpo": {
@@ -10052,11 +10052,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Manual de monstruos 2",
+    "Nombre": "Manual de monstruos II",
     "Oficial": true
    },
    "id": 48,
-   "nombre": "Manual de monstruos 2"
+   "nombre": "Manual de monstruos II"
   },
   {
    "cuerpo": {
@@ -10080,11 +10080,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Manual de monstruos 3",
+    "Nombre": "Manual de monstruos III",
     "Oficial": true
    },
    "id": 49,
-   "nombre": "Manual de monstruos 3"
+   "nombre": "Manual de monstruos III"
   },
   {
    "cuerpo": {
@@ -10108,11 +10108,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Manual de monstruos 4",
+    "Nombre": "Manual de monstruos IV",
     "Oficial": true
    },
    "id": 50,
-   "nombre": "Manual de monstruos 4"
+   "nombre": "Manual de monstruos IV"
   },
   {
    "cuerpo": {
@@ -10136,11 +10136,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Razas de eberrón",
+    "Nombre": "Razas de Eberron",
     "Oficial": true
    },
    "id": 51,
-   "nombre": "Razas de eberrón"
+   "nombre": "Razas de Eberron"
   },
   {
    "cuerpo": {
@@ -10164,11 +10164,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Manual de monstruos 5",
+    "Nombre": "Manual de monstruos V",
     "Oficial": true
    },
    "id": 52,
-   "nombre": "Manual de monstruos 5"
+   "nombre": "Manual de monstruos V"
   },
   {
    "cuerpo": {
@@ -10220,11 +10220,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Manual del jugador 1",
+    "Nombre": "Manual del jugador",
     "Oficial": true
    },
    "id": 54,
-   "nombre": "Manual del jugador 1"
+   "nombre": "Manual del jugador"
   },
   {
    "cuerpo": {
@@ -10248,11 +10248,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Manual del jugador 2",
+    "Nombre": "Manual del jugador II",
     "Oficial": true
    },
    "id": 55,
-   "nombre": "Manual del jugador 2"
+   "nombre": "Manual del jugador II"
   },
   {
    "cuerpo": {
@@ -10332,11 +10332,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Monstruos de faerun",
+    "Nombre": "Monstruos de Faerûn",
     "Oficial": true
    },
    "id": 58,
-   "nombre": "Monstruos de faerun"
+   "nombre": "Monstruos de Faerûn"
   },
   {
    "cuerpo": {
@@ -10360,11 +10360,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Razas de faerun",
+    "Nombre": "Razas de Faerûn",
     "Oficial": true
    },
    "id": 59,
-   "nombre": "Razas de faerun"
+   "nombre": "Razas de Faerûn"
   },
   {
    "cuerpo": {
@@ -10500,11 +10500,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Reinos serpentinos",
+    "Nombre": "Los reinos serpentinos",
     "Oficial": true
    },
    "id": 64,
-   "nombre": "Reinos serpentinos"
+   "nombre": "Los reinos serpentinos"
   },
   {
    "cuerpo": {
@@ -10584,11 +10584,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Guia del jugador en eberron",
+    "Nombre": "Eberron: Guía del jugador",
     "Oficial": true
    },
    "id": 67,
-   "nombre": "Guia del jugador en eberron"
+   "nombre": "Eberron: Guía del jugador"
   },
   {
    "cuerpo": {
@@ -11032,11 +11032,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Cormyr: el desgarro del Tejido",
+    "Nombre": "Cormyr: El desgarro del Tejido",
     "Oficial": true
    },
    "id": 98,
-   "nombre": "Cormyr: el desgarro del Tejido"
+   "nombre": "Cormyr: El desgarro del Tejido"
   },
   {
    "cuerpo": {
@@ -11060,11 +11060,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 0,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Valle Sombrío: la devastación de la tierra",
+    "Nombre": "Valle Sombrío: La devastación de la tierra",
     "Oficial": true
    },
    "id": 99,
-   "nombre": "Valle Sombrío: la devastación de la tierra"
+   "nombre": "Valle Sombrío: La devastación de la tierra"
   },
   {
    "cuerpo": {
@@ -11116,11 +11116,11 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Incluye_razas": 1,
     "Incluye_subtipos": 0,
     "Incluye_tipos": 0,
-    "Nombre": "Fiendish Codex II: Tyrants of the Nine Hells",
+    "Nombre": "Códice infernal II: Tiranos de los Nueve Infiernos",
     "Oficial": true
    },
    "id": 104,
-   "nombre": "Fiendish Codex II: Tyrants of the Nine Hells"
+   "nombre": "Códice infernal II: Tiranos de los Nueve Infiernos"
   },
   {
    "cuerpo": {
@@ -11243,7 +11243,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 312
     },
     "Minimos_caracteristicas": {
@@ -11419,7 +11419,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 311
     },
     "Minimos_caracteristicas": {
@@ -11903,7 +11903,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 311
     },
     "Minimos_caracteristicas": {
@@ -12050,7 +12050,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 311
     },
     "Minimos_caracteristicas": {
@@ -12192,7 +12192,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 311
     },
     "Minimos_caracteristicas": {
@@ -12339,7 +12339,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 311
     },
     "Minimos_caracteristicas": {
@@ -12486,7 +12486,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 311
     },
     "Minimos_caracteristicas": {
@@ -12669,7 +12669,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 311
     },
     "Minimos_caracteristicas": {
@@ -12842,7 +12842,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 311
     },
     "Minimos_caracteristicas": {
@@ -12991,7 +12991,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 311
     },
     "Minimos_caracteristicas": {
@@ -13140,7 +13140,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 311
     },
     "Minimos_caracteristicas": {
@@ -13292,7 +13292,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 312
     },
     "Minimos_caracteristicas": {
@@ -13457,7 +13457,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 312
     },
     "Minimos_caracteristicas": {
@@ -13600,7 +13600,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 312
     },
     "Minimos_caracteristicas": {
@@ -13756,7 +13756,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 312
     },
     "Minimos_caracteristicas": {
@@ -13916,7 +13916,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 312
     },
     "Minimos_caracteristicas": {
@@ -14095,7 +14095,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 312
     },
     "Minimos_caracteristicas": {
@@ -14244,7 +14244,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 312
     },
     "Minimos_caracteristicas": {
@@ -14391,7 +14391,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 312
     },
     "Minimos_caracteristicas": {
@@ -14533,7 +14533,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 312
     },
     "Minimos_caracteristicas": {
@@ -14680,7 +14680,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 313
     },
     "Minimos_caracteristicas": {
@@ -14825,7 +14825,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 313
     },
     "Minimos_caracteristicas": {
@@ -14990,7 +14990,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 313
     },
     "Minimos_caracteristicas": {
@@ -15140,7 +15140,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 313
     },
     "Minimos_caracteristicas": {
@@ -15280,7 +15280,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 316
     },
     "Minimos_caracteristicas": {
@@ -15420,7 +15420,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 316
     },
     "Minimos_caracteristicas": {
@@ -15560,7 +15560,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 316
     },
     "Minimos_caracteristicas": {
@@ -15700,7 +15700,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 316
     },
     "Minimos_caracteristicas": {
@@ -15840,7 +15840,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 316
     },
     "Minimos_caracteristicas": {
@@ -15980,7 +15980,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 316
     },
     "Minimos_caracteristicas": {
@@ -16120,7 +16120,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 47,
-     "Nombre": "Manual de monstruos 1",
+     "Nombre": "Manual de monstruos",
      "Pagina": 316
     },
     "Minimos_caracteristicas": {
@@ -16413,7 +16413,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "Maniobrabilidad": null,
     "Manual": {
      "Id": 19,
-     "Nombre": "Escenario de campaña (Eberron)",
+     "Nombre": "Escenario de campaña de Eberron",
      "Pagina": 17
     },
     "Minimos_caracteristicas": {
@@ -17117,7 +17117,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "3",
     "iv": "1",
     "li": "-1",
-    "ma": "Manual de monstruos 1, Página: 314",
+    "ma": "Manual de monstruos, Página: 314",
     "n": "Aberración",
     "ntd": "D8",
     "o": true,
@@ -17184,7 +17184,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "3",
     "iv": "1",
     "li": "-1",
-    "ma": "Manual de monstruos 1, Página: 314",
+    "ma": "Manual de monstruos, Página: 314",
     "n": "Ajeno",
     "ntd": "D8",
     "o": true,
@@ -17254,7 +17254,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "3",
     "iv": "2",
     "li": "2",
-    "ma": "Manual de monstruos 1, Página: 314",
+    "ma": "Manual de monstruos, Página: 314",
     "n": "Animal",
     "ntd": "D8",
     "o": true,
@@ -17313,7 +17313,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "4",
     "iv": "2",
     "li": "-1",
-    "ma": "Manual de monstruos 1, Página: 315",
+    "ma": "Manual de monstruos, Página: 315",
     "n": "Bestia mágica",
     "ntd": "D10",
     "o": true,
@@ -17387,7 +17387,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "4",
     "iv": "2",
     "li": "0",
-    "ma": "Manual de monstruos 1, Página: 315",
+    "ma": "Manual de monstruos, Página: 315",
     "n": "Cieno",
     "ntd": "D10",
     "o": true,
@@ -17515,7 +17515,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "4",
     "iv": "2",
     "li": "-1",
-    "ma": "Manual de monstruos 1, Página: 315",
+    "ma": "Manual de monstruos, Página: 315",
     "n": "Constructo",
     "ntd": "D10",
     "o": true,
@@ -17667,7 +17667,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "5",
     "iv": "1",
     "li": "-1",
-    "ma": "Manual de monstruos 1, Página: 315",
+    "ma": "Manual de monstruos, Página: 315",
     "n": "Dragón",
     "ntd": "D12",
     "o": true,
@@ -17750,7 +17750,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "3",
     "iv": "1",
     "li": "-1",
-    "ma": "Manual de monstruos 1, Página: 316",
+    "ma": "Manual de monstruos, Página: 316",
     "n": "Elemental",
     "ntd": "D8",
     "o": true,
@@ -17846,7 +17846,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "2",
     "iv": "1",
     "li": "-1",
-    "ma": "Manual de monstruos 1, Página: 316",
+    "ma": "Manual de monstruos, Página: 316",
     "n": "Fata",
     "ntd": "D6",
     "o": true,
@@ -17912,7 +17912,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "3",
     "iv": "2",
     "li": "-1",
-    "ma": "Manual de monstruos 1, Página: 316",
+    "ma": "Manual de monstruos, Página: 316",
     "n": "Gigante",
     "ntd": "D8",
     "o": true,
@@ -17976,7 +17976,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "3",
     "iv": "1",
     "li": "-1",
-    "ma": "Manual de monstruos 1, Página: 316",
+    "ma": "Manual de monstruos, Página: 316",
     "n": "Humanoide",
     "ntd": "D8",
     "o": true,
@@ -18035,7 +18035,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "3",
     "iv": "1",
     "li": "-1",
-    "ma": "Manual de monstruos 1, Página: 316",
+    "ma": "Manual de monstruos, Página: 316",
     "n": "Humanoide monstruoso",
     "ntd": "D8",
     "o": true,
@@ -18112,7 +18112,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "5",
     "iv": "1",
     "li": "-1",
-    "ma": "Manual de monstruos 1, Página: 316",
+    "ma": "Manual de monstruos, Página: 316",
     "n": "Muerto viviente",
     "ntd": "D12",
     "o": true,
@@ -18250,7 +18250,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "3",
     "iv": "2",
     "li": "-1",
-    "ma": "Manual de monstruos 1, Página: 317",
+    "ma": "Manual de monstruos, Página: 317",
     "n": "Planta",
     "ntd": "D8",
     "o": true,
@@ -18353,7 +18353,7 @@ export const IDA_Y_VUELTA_CRIATURAS_MUNDO: {
     "itd": "3",
     "iv": "2",
     "li": "0",
-    "ma": "Manual de monstruos 1, Página: 317",
+    "ma": "Manual de monstruos, Página: 317",
     "n": "Sabandija",
     "ntd": "D8",
     "o": true,

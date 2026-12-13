@@ -23,7 +23,7 @@ import { idsUnicosOrdenados, toInt, toIntOrNull, toNumber, toNumberOrNull, toPos
 
 /**
  * Las dietas que se pueden elegir, con su nombre: un animal carnívoro u omnívoro puede ser la base de un licántropo, y
- * la API genera sus plantillas al guardarlo (Manual de monstruos 1, pág. 177; 2026-11-06). Sin elegir, «sin decir».
+ * la API genera sus plantillas al guardarlo (Manual de monstruos, pág. 177; 2026-11-06). Sin elegir, «sin decir».
  */
 export const DIETAS_MONSTRUO_OPCIONES: readonly { valor: MonstruoDieta; nombre: string; }[] = DIETAS_MONSTRUO.map((valor) => ({
     valor,
