@@ -21,6 +21,13 @@ interface DoteContextoBase {
      */
     Adicional?: boolean;
     /**
+     * Las veces que la tiene un monstruo («Dureza (2)» del elasmosaurio; solo si son más de una): suma a sus PG y llena
+     * sus huecos de dote una vez por cada una (contrato: `docs/publica/EPICOS_FRONT.md`, «Tanda 8o»).
+     */
+    Veces?: number;
+    /** El monstruo del que es (la de un monstruo, `Entidad` «Monstruo»; solo con él). */
+    Id_monstruo?: number;
+    /**
      * Su `Id_extra` es un arma natural (`armas_naturales`), no un arma del catálogo: Soltura con un arma con su mordisco
      * (contrato: catalogos.md, «Los extras de las dotes de monstruo»). Solo viene si es verdad.
      */

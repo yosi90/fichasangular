@@ -1,9 +1,13 @@
 import { Dote } from 'src/app/interfaces/dote';
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { dgDeLaDoteDelCompanero } from './companero-dotes';
+import { vecesDeLaDote } from './dote-mapper';
 import { marcaDeArmaNatural } from './dote-extras-de-criatura';
-import { claveDeDote, primerEntero, toInt } from './normalizacion';
-import { carasDado, pgDeLasDotes } from './puntos-golpe';
+import { claveDeDote, toInt } from './normalizacion';
+import { carasDado, dadosComoFraccion, dgEnterosDeLaMascota, pgDeLasDotes } from './puntos-golpe';
+
+// Los DG de la mascota, de `puntos-golpe.ts` (propuesta 1 de la revisión de duplicados de la 8n); se siguen leyendo de aquí.
+export { dadosComoFraccion, dgEnterosDeLaMascota };
 
 /*
  * Los PG de una mascota: una sola regla para el compañero animal, la montura (también el siervo infernal) y la criatura
@@ -16,18 +20,6 @@ import { carasDado, pgDeLasDotes } from './puntos-golpe';
  * - Más lo que dan sus dotes (*Dureza*, *Dureza mejorada*, *Dureza épica*: sus `Modificadores`, como las del personaje,
  *   `pgDeLasDotes`): las de su monstruo, las de su tabla y cada una de las que eligió con sus DG. El glotón del MM: 28.
  */
-
-/**
- * Los DG de un monstruo (`Dados_golpe.Cantidad`: «4», «1/2», «1/4») como fracción `[numerador, denominador]`; sin
- * número, 0.
- */
-export function dadosComoFraccion(cantidad: unknown): [number, number] {
-    const texto = `${cantidad ?? ''}`;
-    const fraccion = /(\d+)\s*\/\s*(\d+)/.exec(texto);
-    if (fraccion)
-        return [toInt(fraccion[1]), Math.max(1, toInt(fraccion[2]))];
-    return [Math.max(0, primerEntero(texto) ?? 0), 1];
-}
 
 export interface EntradaPgDeLaMascota {
     /** Los DG de su monstruo: un número o su `Dados_golpe.Cantidad` («1/4»). */
@@ -61,29 +53,24 @@ export function pgMediosDeLaMascota(entrada: EntradaPgDeLaMascota): number {
     return Math.max(minimo, Math.floor(doble / (2 * d))) + pgDotes;
 }
 
-/** Los DG de una mascota contados enteros (una fracción, como uno): los de su monstruo y los adicionales. */
-export function dgEnterosDeLaMascota(dados: unknown, adicionales = 0): number {
-    const [n, d] = dadosComoFraccion(dados);
-    return Math.ceil(n / d) + Math.max(0, toInt(adicionales));
-}
-
 /**
  * Las dotes de una mascota que suman a sus PG, una vez por cada vez que la tiene (como `mascotas.dotes_para_los_pg`): las
- * de su monstruo (`Dotes_monstruo`) y las de su tabla (`Dotes`), sin repetir la misma con el mismo extra, y cada una de las
- * que eligió con sus DG (las que llevan `Dg`: *Dureza* elegida en dos DG, dos veces).
+ * de su monstruo (`Dotes_monstruo`) y las de su tabla (`Dotes`), sin repetir la misma con el mismo extra pero con las
+ * veces que su monstruo la tiene (`Contexto.Veces`: «Dureza (2)», dos; tanda 8o), y cada una de las que eligió con sus DG
+ * (las que llevan `Dg`: *Dureza* elegida en dos DG, dos veces).
  */
 export function dotesParaLosPg(mascota: { Dotes?: DoteContextual[] | null; Dotes_monstruo?: DoteContextual[] | null; } | null | undefined): DoteContextual[] {
     const vistas = new Set<string>();
-    return [...(mascota?.Dotes_monstruo ?? []), ...(mascota?.Dotes ?? [])].filter((item) => {
+    return [...(mascota?.Dotes_monstruo ?? []), ...(mascota?.Dotes ?? [])].flatMap((item) => {
         if (toInt(item?.Dote?.Id) <= 0)
-            return false;
+            return [];
         if (dgDeLaDoteDelCompanero(item) > 0)
-            return true;
+            return [item];
         const clave = `${claveDeDote(item.Dote.Id, item?.Contexto?.Id_extra)}${marcaDeArmaNatural(item).extraArmaNatural ? '|n' : ''}`;
         if (vistas.has(clave))
-            return false;
+            return [];
         vistas.add(clave);
-        return true;
+        return Array.from({ length: vecesDeLaDote(item) }, () => item);
     });
 }
 

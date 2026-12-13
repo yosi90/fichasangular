@@ -2,6 +2,7 @@ import { FormBuilder } from '@angular/forms';
 import { Subject, of } from 'rxjs';
 import Swal from 'sweetalert2';
 import { normalizeEspecial } from 'src/app/services/especial.service';
+import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { NuevaEspecialComponent } from './nueva-especial.component';
 
 describe('NuevaEspecialComponent', () => {
@@ -152,6 +153,25 @@ describe('NuevaEspecialComponent', () => {
         expect(component.problemaManual).toBe('La página va con su manual.');
         expect(component.pasoActual).toBe(0);
         expect(especialSvc.crearEspecial).not.toHaveBeenCalled();
+    });
+
+    it('el manual que la API no encuentra se señala en su campo, no en un aviso (tanda 8o)', async () => {
+        especialSvc.crearEspecial.and.rejectWith(new ProfileApiError('No se ha encontrado el manual.', '', 404, 'manual'));
+        component.form.patchValue({ nombre: 'Montura especial', descripcion: 'Una montura.' });
+        component.elegirManual(999);
+        component.pasoActual = 2;
+        (Swal.fire as jasmine.Spy).calls.reset();
+        await component.guardarEspecial();
+        expect(component.problemaManual).toBe('No se ha encontrado el manual.');
+        expect(component.pasoActual).toBe(0);
+        expect(Swal.fire).not.toHaveBeenCalled();
+
+        // Otro campo sigue con el aviso general.
+        especialSvc.crearEspecial.and.rejectWith(new ProfileApiError('Otro fallo.', '', 400, 'grado'));
+        component.problemaManual = null;
+        await component.guardarEspecial();
+        expect(component.problemaManual).toBeNull();
+        expect(Swal.fire).toHaveBeenCalled();
     });
 
     it('al modificar, rellena el manual y lo manda igual que llegó (tanda 8m)', () => {

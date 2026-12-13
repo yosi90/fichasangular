@@ -193,6 +193,18 @@
             </ng-container>
         </section>
 
+        <section class="subida__tarjeta" *ngIf="dominiosRacialesAElegir as elegir">
+            <h2 class="subida__seccion">Dominios de su raza</h2>
+            <ul class="subida__lista" *ngIf="dominiosRaciales.length">
+                <li *ngFor="let d of dominiosRaciales" class="subida__fila">
+                    <div class="subida__fila-texto"><span class="subida__fila-nombre">{{d.nombre}}</span></div>
+                    <span *ngIf="dominiosRacialesNuevos" class="subida__etiqueta">Nuevo</span>
+                </li>
+            </ul>
+            <p *ngIf="dominiosRacialesQueFaltan > 0" class="subida__nota">Le {{dominiosRacialesQueFaltan === 1 ? 'falta' : 'faltan'}} {{dominiosRacialesQueFaltan}} de {{elegir.cantidad}}.</p>
+            <button mat-stroked-button type="button" [disabled]="repartiendo || !!repartiendoMascota || eligiendoMascota" (click)="elegirDominiosRaciales()">Elegir</button>
+        </section>
+
         <section class="subida__tarjeta" *ngIf="idiomas.length || conjuros.length">
             <h2 class="subida__seccion">Idiomas y conjuros conocidos</h2>
             <ul class="subida__lista">

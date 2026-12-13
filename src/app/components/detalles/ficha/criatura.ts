@@ -1,4 +1,5 @@
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
+import { vecesDeLaDote } from 'src/app/services/utils/dote-mapper';
 import { Comodin } from 'src/app/interfaces/comodin';
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { Movimientos } from 'src/app/interfaces/movimientos';
@@ -22,11 +23,15 @@ export interface DoteFicha {
     nombre: string;
 }
 
-/** Las dotes con nombre visible, en su orden. */
+/**
+ * Las dotes con nombre visible, en su orden; la que un monstruo tiene más de una vez, con sus veces, como en su bloque
+ * («Dureza (2)»; `Contexto.Veces`, tanda 8o).
+ */
 export function dotesVisibles(dotes: DoteContextual[] | null | undefined): DoteFicha[] {
     return (dotes ?? [])
         .map((contexto) => ({ contexto, nombre: nombreDoteConExtra(contexto) }))
-        .filter((dote) => tieneTextoVisible(dote.nombre));
+        .filter((dote) => tieneTextoVisible(dote.nombre))
+        .map((dote) => vecesDeLaDote(dote.contexto) > 1 ? { ...dote, nombre: `${dote.nombre} (${vecesDeLaDote(dote.contexto)})` } : dote);
 }
 
 /** Una aptitud sortílega: el conjuro (abre su detalle) y «NL 5 · 3/día». */

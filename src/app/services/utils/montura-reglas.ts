@@ -11,6 +11,8 @@ import {
     MonturaAptitudNivel,
     MonturaProgresion,
     MonturaTabla,
+    MonturaBonosNivel,
+    AumentoDeInteligencia,
 } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateHabilidadMascotaDto, PersonajeCreateMonturaDto } from 'src/app/interfaces/personajes-api';
@@ -40,6 +42,7 @@ import { dotesQueEligioConSusDg, habilidadesDelMonstruo, pgMediosDelCompanero } 
 import { quitarLoDeLosDgQueNoTieneElCompanero } from './companero-dotes';
 import { caracteristicaPorId, modificadorCaracteristica } from './caracteristicas';
 import { primerEntero, toInt } from './normalizacion';
+import { dgEnterosDeLaMascota } from './puntos-golpe';
 
 /*
  * La montura especial, de los datos (tanda 8i de la API, en la web desde la 8k; contrato: catalogos.md, «La montura
@@ -263,7 +266,36 @@ export interface ValoresMontura {
     fuerza: number;
     /** Su Inteligencia (la de la tabla o la de su monstruo, la mayor, con sus incrementos), o la de su monstruo. */
     inteligencia: number | null;
+    /** Lo que le subió la Inteligencia su tabla, desde qué DG total (`aumentosDeInteligenciaDeLaTabla`; tanda 8o). */
+    aumentosInteligencia?: AumentoDeInteligencia[];
     rc: number | null;
+}
+
+/**
+ * Lo que le sube la Inteligencia su tabla hasta `nivelTabla` (tanda 8o, E3 de la revisión del máster de la 8n): en cada fila
+ * en que sube la que tiene (la de la tabla o la de su monstruo, la mayor) y con cada incremento épico, `{ Dg, Cantidad }`,
+ * con `Dg` el primer DG total que gana con la nueva (los que gana en ese nivel; sus DG, con el ajuste de sus bonos). Los
+ * puntos de habilidad de cada DG adicional van con la Inteligencia que tenía al ganarlo (`inteligenciasDeLaMascota`).
+ */
+export function aumentosDeInteligenciaDeLaTabla(tabla: MonturaTabla | null, niveles: NivelesMontura, nivelTabla: number,
+    monstruo: { inteligencia: number | null; dados: number; }): AumentoDeInteligencia[] {
+    if (!tabla)
+        return [];
+    const laQueTiene = (fila: MonturaBonosNivel) => monstruo.inteligencia === null ? fila.Inteligencia : Math.max(fila.Inteligencia, monstruo.inteligencia);
+    const dgA = (nivel: number) => toInt(filaDelNivel(tabla.Bonos, nivel + niveles.ajusteBonos)?.Dg_adicionales);
+    const salida: AumentoDeInteligencia[] = [];
+    let anterior: number | null = null;
+    [...tabla.Bonos].filter((fila) => toInt(fila.Nivel) <= toInt(nivelTabla)).sort((a, b) => toInt(a.Nivel) - toInt(b.Nivel))
+        .forEach((fila) => {
+            const suya = laQueTiene(fila);
+            if (anterior !== null && suya > anterior)
+                salida.push({ Dg: toInt(monstruo.dados) + dgA(toInt(fila.Nivel) - 1) + 1, Cantidad: suya - anterior });
+            anterior = suya;
+        });
+    const deLaTabla = dgA(nivelTabla);
+    for (let i = 1; i <= niveles.incrementos && toInt(tabla.Incremento.Inteligencia) > 0; i++)
+        salida.push({ Dg: toInt(monstruo.dados) + deLaTabla + (i - 1) * toInt(tabla.Incremento.Dg_adicionales) + 1, Cantidad: toInt(tabla.Incremento.Inteligencia) });
+    return salida;
 }
 
 /**
@@ -294,7 +326,8 @@ export function valoresDeLaMontura(progresion: MonturaProgresion | null | undefi
         if (rc === null || dePlantilla > rc)
             rc = dePlantilla;
     }
-    return { tabla, incrementos, dgAdi, armaduraNatural, fuerza, inteligencia, rc };
+    const aumentosInteligencia = bonos ? aumentosDeInteligenciaDeLaTabla(tabla, niveles, nivelTabla, monstruo) : [];
+    return { tabla, incrementos, dgAdi, armaduraNatural, fuerza, inteligencia, aumentosInteligencia, rc };
 }
 
 /** Lo que da la tabla de la montura a su nivel: a ella (aptitudes y dotes) y a su amo, sin las filas excluidas. */
@@ -321,7 +354,7 @@ export function aptitudesMonturaDelNivel(progresion: MonturaProgresion | null | 
 
 /** Los DG de su monstruo (sin los adicionales; uno como poco). */
 export function dadosDelMonstruo(monstruo: Pick<MonstruoDetalle, 'Dados_golpe'> | null | undefined): number {
-    return Math.max(0, primerEntero(`${monstruo?.Dados_golpe?.Cantidad ?? ''}`) ?? 0);
+    return dgEnterosDeLaMascota(monstruo?.Dados_golpe?.Cantidad);
 }
 
 function caracteristica(monstruo: Pick<MonstruoDetalle, 'Caracteristicas'> | null | undefined, clave: string): number | null {
@@ -405,6 +438,7 @@ export function conLoQueEligeConSusDg(montura: MonturaDelPersonaje, puntosDelTip
 export function conLosValoresDeSuTabla(montura: MonturaDelPersonaje, valores: ValoresMontura | null,
     tipoPrerrequisitos: { Id: number; Nombre: string; } | null): void {
     montura.Dg_adi = valores ? toInt(valores.dgAdi) : 0;
+    montura.Aumentos_inteligencia = valores ? [...(valores.aumentosInteligencia ?? [])] : [];
     if (tipoPrerrequisitos && toInt(tipoPrerrequisitos.Id) > 0)
         montura.Tipo_prerrequisitos = { ...tipoPrerrequisitos };
     const base = montura.Caracteristicas_del_monstruo;

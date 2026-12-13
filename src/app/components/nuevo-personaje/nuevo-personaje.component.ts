@@ -3848,7 +3848,7 @@ export class NuevoPersonajeComponent {
         const agrupacion = agruparRacialesPorOpcional(razaEfectiva?.Raciales ?? []);
 
         if (agrupacion.grupos.length < 1) {
-            void this.aplicarSeleccionRazaFinal(razaElegida, razaBase, null);
+            this.aplicarSeleccionRazaFinal(razaElegida, razaBase, null);
             return;
         }
 
@@ -3967,7 +3967,7 @@ export class NuevoPersonajeComponent {
         const razaYaHomebrew = contexto.raza?.Oficial === false || contexto.razaBase?.Oficial === false;
         void this.confirmarSiVuelveHomebrew('Elegir raciales homebrew', motivos, () => {
             this.seleccionRacialesOpcionalesPendiente = { ...seleccion };
-            void this.aplicarSeleccionRazaFinal(contexto.raza, contexto.razaBase, this.seleccionRacialesOpcionalesPendiente);
+            this.aplicarSeleccionRazaFinal(contexto.raza, contexto.razaBase, this.seleccionRacialesOpcionalesPendiente);
         }, razaYaHomebrew);
     }
 
@@ -4023,7 +4023,25 @@ export class NuevoPersonajeComponent {
         razaBase: Raza | null,
         seleccionOpcionales: SeleccionRacialesOpcionales | null
     ): void {
-        const aplicado = this.nuevoPSvc.seleccionarRaza(raza, razaBase, seleccionOpcionales);
+        // Los dominios que elige su raza para su lanzamiento racial (tanda 8o), con el selector de los dominios del clérigo;
+        // sin candidatas (casi todas), se aplica en el acto.
+        if (raza?.Lanzamiento?.Listas_a_elegir) {
+            void this.elegirDominiosRaciales(raza).then((dominios) => {
+                if (dominios !== null)
+                    this.aplicarRazaConSusDominios(raza, razaBase, seleccionOpcionales, dominios);
+            });
+            return;
+        }
+        this.aplicarRazaConSusDominios(raza, razaBase, seleccionOpcionales, []);
+    }
+
+    private aplicarRazaConSusDominios(
+        raza: Raza,
+        razaBase: Raza | null,
+        seleccionOpcionales: SeleccionRacialesOpcionales | null,
+        dominiosRaciales: number[]
+    ): void {
+        const aplicado = this.nuevoPSvc.seleccionarRaza(raza, razaBase, seleccionOpcionales, dominiosRaciales);
         if (!aplicado)
             return;
 
@@ -6710,6 +6728,21 @@ export class NuevoPersonajeComponent {
         return new Promise<SeleccionDominiosClase | null>((resolve) => {
             this.resolverSelectorDominios = resolve;
         });
+    }
+
+    /**
+     * Los dominios que elige la raza para su lanzamiento racial (`Lanzamiento.Listas_a_elegir`, tanda 8o: el lamasu, dos
+     * de cuatro), con el mismo selector que los del clérigo. Sin candidatas, ninguno; `null` si cierra sin elegir.
+     */
+    private async elegirDominiosRaciales(raza: Raza): Promise<number[] | null> {
+        const elegir = raza?.Lanzamiento?.Listas_a_elegir ?? null;
+        if (!elegir)
+            return [];
+        const seleccion = await this.solicitarSeleccionesDominiosClase({
+            cantidad: elegir.Cantidad,
+            opciones: elegir.Listas.map((lista) => ({ id: lista.Id, nombre: lista.Nombre, oficial: true })),
+        }, raza.Nombre);
+        return seleccion ? seleccion.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0) : null;
     }
 
     onConfirmarDominiosClase(seleccion: SeleccionDominiosClase): void {

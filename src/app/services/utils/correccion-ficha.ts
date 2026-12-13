@@ -117,6 +117,8 @@ export interface CambiosCorreccion {
     dotesNuevas?: Array<DoteDeLaFicha & { indiceNivel: number | null; hueco?: HuecoDote | null; }>;
     /** Las competencias directas que quedan, solo de las claves que cambian (las demás se quedan como estaban). */
     competenciasDirectas?: Partial<Record<ClaveCompetenciaDirecta, CompetenciaDirecta[]>>;
+    /** Los dominios de su lanzamiento racial que elige (tanda 8o); `null` o sin la clave, los que tenía. */
+    dominiosRaciales?: number[] | null;
     /** Los datos de la ficha que se corrigen tal cual (alineamiento, deidad, edad, altura, peso). */
     personaje?: Partial<Pick<PersonajeCreateRequestDto['personaje'], 'idAlineamiento' | 'deidad' | 'edad' | 'altura' | 'peso'>>;
     /** Las tiradas de PG corregidas: el índice del nivel en `niveles` y la nueva (solo el máster; sin campaña, el dueño). */
@@ -324,6 +326,8 @@ export function fichaDeLaCorreccion(entrada: PersonajeCreateRequestDto, cambios:
         nivel.elecciones = [...(nivel.elecciones ?? []),
             { tipo: 'dote', idElemento: d.idDote, idExtra: d.idExtra, origen: d.origen, ...(hueco ? { hueco } : {}) }];
     });
+    if (cambios.dominiosRaciales)
+        col.dominiosRaciales = cambios.dominiosRaciales.map((idDominio) => ({ idDominio }));
     COMPETENCIAS_DIRECTAS.forEach(({ clave, campo }) => {
         const quedan = cambios.competenciasDirectas?.[clave];
         if (quedan)

@@ -1,5 +1,6 @@
 import { Clase } from 'src/app/interfaces/clase';
 import {
+    AumentoDeInteligencia,
     CompaneroAptitudNivel,
     CompaneroBonosNivel,
     CompaneroMonstruoDetalle,
@@ -8,7 +9,7 @@ import {
     MonstruoHabilidad,
 } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
-import { normalizarTexto, primerEntero, toInt } from 'src/app/services/utils/normalizacion';
+import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
 import { razonesAlineamientoMascota } from 'src/app/services/utils/nivel-clase-monstruo';
 import {
     AptitudesMascotaDelNivel,
@@ -27,8 +28,9 @@ import {
     TextosMascota,
 } from 'src/app/services/utils/mascota-cupos';
 import { contarArmasNaturales } from 'src/app/services/utils/armas-naturales';
+import { dgEnterosDeLaMascota } from 'src/app/services/utils/puntos-golpe';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
-import { modificadorCaracteristica, sinPuntuacion } from 'src/app/services/utils/caracteristicas';
+import { caracteristicaPorId, modificadorCaracteristica, sinPuntuacion } from 'src/app/services/utils/caracteristicas';
 
 /*
  * El compañero animal, de los datos (contrato: `docs/publica/endpoints/catalogos.md`, «El compañero animal, de los
@@ -88,7 +90,7 @@ export function resolverEstadoCuposCompanero(personaje: Personaje, catalogoClase
 
 /** Los DG del compañero animal: los de su monstruo y los adicionales que le da el nivel de su amo (MJ, cap. 3). */
 export function dadosGolpeCompanero(companero: CompaneroMonstruoDetalle | null | undefined): number {
-    return (primerEntero(companero?.Dados_golpe?.Cantidad) ?? 0) + Math.max(0, toInt(companero?.Dg_adi));
+    return dgEnterosDeLaMascota(companero?.Dados_golpe?.Cantidad, companero?.Dg_adi);
 }
 
 /**
@@ -112,6 +114,42 @@ export function puntosPorDgDelCompanero(puntosDelTipo: number, inteligencia: num
 }
 
 /**
+ * La Inteligencia que tenía al ganar cada uno de sus `dgAdicionales` DG adicionales (tanda 8o, E3 de la revisión del máster
+ * de la 8n; la API, `companero_pendiente.inteligencias_de_sus_dg`): la de ahora menos lo que la subieron los `aumentos`
+ * que llegaron después (sus mejoras y, en la montura, su tabla). El aumento de un DG cuenta en ese DG, como en el personaje.
+ */
+export function inteligenciasDeSusDg(inteligencia: number | null | undefined, dadosDelMonstruo: number, dgAdicionales: number,
+    aumentos: readonly AumentoDeInteligencia[] = []): (number | null)[] {
+    const dg = Math.max(0, toInt(dgAdicionales));
+    if (sinPuntuacion(inteligencia))
+        return Array.from({ length: dg }, () => null);
+    return Array.from({ length: dg }, (_, i) => toInt(inteligencia)
+        - aumentos.filter((a) => toInt(a.Dg) > toInt(dadosDelMonstruo) + i + 1).reduce((total, a) => total + toInt(a.Cantidad), 0));
+}
+
+/**
+ * La Inteligencia de cada DG adicional de la mascota (el compañero o la montura, con la forma del compañero): la de ahora,
+ * sus mejoras de Inteligencia (`Mejoras`) y lo que le subió su tabla (`Aumentos_inteligencia`).
+ */
+export function inteligenciasDeLaMascota(mascota: CompaneroMonstruoDetalle | null | undefined): (number | null)[] {
+    const inteligencia = (mascota?.Caracteristicas as Record<string, number | null> | undefined)?.['Inteligencia'];
+    const aumentos: AumentoDeInteligencia[] = [
+        ...(mascota?.Mejoras ?? []).filter((m) => caracteristicaPorId(toInt(m.Id_caracteristica)) === 'Inteligencia')
+            .map((m) => ({ Dg: toInt(m.Dg), Cantidad: 1 })),
+        ...(mascota?.Aumentos_inteligencia ?? []),
+    ];
+    return inteligenciasDeSusDg(inteligencia, dgEnterosDeLaMascota(mascota?.Dados_golpe), toInt(mascota?.Dg_adi), aumentos);
+}
+
+/** Los puntos de sus DG adicionales, cada uno con su Inteligencia (`inteligencias`, una por DG) o, con una sola, con esa. */
+export function puntosDeSusDgAdicionales(puntosDelTipo: number, inteligencia: number | null | undefined | readonly (number | null)[],
+    dgAdicionales: number): number {
+    if (Array.isArray(inteligencia))
+        return inteligencia.reduce((total: number, i) => total + puntosPorDgDelCompanero(puntosDelTipo, i), 0);
+    return puntosPorDgDelCompanero(puntosDelTipo, inteligencia as number | null | undefined) * Math.max(0, toInt(dgAdicionales));
+}
+
+/**
  * Los rangos del compañero con los DG adicionales que tiene ahora, «todo o nada», con el criterio de la herramienta de las
  * fichas guardadas de la API (`scripts/companeros_guardados.py`; contrato: `personajes.md`, «La mascota inactiva, y la
  * mascota en los cambios de la ficha»). Sus DG adicionales dan `puntosPorDgDelCompanero` cada uno; lo que pasa de su
@@ -120,11 +158,11 @@ export function puntosPorDgDelCompanero(puntosDelTipo: number, inteligencia: num
  * a 0. Al perder un nivel (o quedar inactivo, sin DG adicionales) pierde así los rangos de sus puntos.
  */
 export function rangosDelCompaneroQueCaben(habilidades: readonly MonstruoHabilidad[], delMonstruo: readonly MonstruoHabilidad[],
-    dgAdicionales: number, puntosDelTipo: number, inteligencia: number | null | undefined): MonstruoHabilidad[] {
+    dgAdicionales: number, puntosDelTipo: number, inteligencia: number | null | undefined | readonly (number | null)[]): MonstruoHabilidad[] {
     const dg = Math.max(0, toInt(dgAdicionales));
     const base = new Map((delMonstruo ?? []).map((h) => [toInt(h?.Id_habilidad), h] as const));
     const { coste, cabe } = costeDeLosRangosDelCompanero(habilidades, delMonstruo, dg);
-    if (cabe && coste <= puntosPorDgDelCompanero(puntosDelTipo, inteligencia) * dg)
+    if (cabe && coste <= puntosDeSusDgAdicionales(puntosDelTipo, inteligencia, dg))
         return (habilidades ?? []).map((h) => ({ ...h }));
     return (habilidades ?? []).map((h) => {
         const suya = base.get(toInt(h?.Id_habilidad));
@@ -159,9 +197,9 @@ export function costeDeLosRangosDelCompanero(habilidades: readonly MonstruoHabil
  * encima de los de su monstruo (`costeDeLosRangosDelCompanero`). También los de las fichas de antes (Gruk, 1).
  */
 export function puntosPendientesDelCompanero(habilidades: readonly MonstruoHabilidad[], delMonstruo: readonly MonstruoHabilidad[],
-    dgAdicionales: number, puntosDelTipo: number, inteligencia: number | null | undefined): number {
+    dgAdicionales: number, puntosDelTipo: number, inteligencia: number | null | undefined | readonly (number | null)[]): number {
     const dg = Math.max(0, toInt(dgAdicionales));
-    return Math.max(0, puntosPorDgDelCompanero(puntosDelTipo, inteligencia) * dg - costeDeLosRangosDelCompanero(habilidades, delMonstruo, dg).coste);
+    return Math.max(0, puntosDeSusDgAdicionales(puntosDelTipo, inteligencia, dg) - costeDeLosRangosDelCompanero(habilidades, delMonstruo, dg).coste);
 }
 
 /** Las armas naturales del compañero (las de su monstruo), para los prerrequisitos de sus dotes (Ataque múltiple). */

@@ -12,10 +12,11 @@ import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { elegirDoteEnElHueco, empezarLoQueEligeConSusDg, resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
 import { obtenerLaMascotaEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
+import { SelectorDominiosModalComponent } from 'src/app/components/nuevo-personaje/selector-dominios-modal/selector-dominios-modal.component';
 import { AlineamientoBasicoCatalogItem } from 'src/app/interfaces/alineamiento';
 import { Caracteristica } from 'src/app/interfaces/caracteristica';
 import { DeidadDetalle } from 'src/app/interfaces/deidad';
-import { Personaje } from 'src/app/interfaces/personaje';
+import { ListasAElegirPersonaje, Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { CosteDeLaMascota, MAXIMO_MOTIVO_CORRECCION, SesionPersonaje, TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
@@ -189,6 +190,11 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     error = '';
 
     pj: Personaje | null = null;
+    /**
+     * Los dominios de su lanzamiento racial que elige en la corrección (tanda 8o; los de su raza, `listasAElegir` de la
+     * ficha); `null`, los que tenía.
+     */
+    dominiosRacialesNuevos: number[] | null = null;
     sesion: SesionPersonaje | null = null;
     /** Si corrige lo del máster: las puntuaciones, la edad, las tiradas de PG y mantener una clase contra su alineamiento. */
     puedeLoDelMaster = false;
@@ -352,6 +358,8 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         this.reglas.filter((r) => r.mantenida).forEach((r) => salida.push(`Mantiene ${r.nombre} (homebrew)`));
         if (this.rangosRepartidos)
             salida.push('Reparte de nuevo los rangos de todos sus niveles');
+        if (this.dominiosRacialesNuevos)
+            salida.push(`Dominios de su raza: ${this.dominiosRaciales.map((d) => d.nombre).join(', ') || 'ninguno'}`);
         this.idiomas.filter((i) => i.quitado).forEach((i) => salida.push(`Quita el idioma ${i.nombre}`));
         this.conjuros.filter((c) => c.quitado).forEach((c) => salida.push(`Quita el conjuro ${c.nombre}`));
         this.competencias.filter((c) => c.quitada || c.nueva)
@@ -364,6 +372,42 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
                 salida.push(`Añade ${textos.queConArticulo} ${this.mascotasNuevas[tipo]}${pago}`);
         });
         return salida;
+    }
+
+    /** Los dominios que elige su raza para su lanzamiento racial (`lanzamientoRacial.listasAElegir`), o `null`. */
+    get dominiosRacialesAElegir(): ListasAElegirPersonaje | null {
+        return this.pj?.LanzamientoRacial?.listasAElegir ?? null;
+    }
+
+    /** Los que tiene (o los que elige en la corrección), con su nombre. */
+    get dominiosRaciales(): { id: number; nombre: string; }[] {
+        const elegir = this.dominiosRacialesAElegir;
+        if (!elegir)
+            return [];
+        const ids = this.dominiosRacialesNuevos ?? elegir.elegidas;
+        return elegir.candidatas.filter((c) => ids.includes(c.id));
+    }
+
+    /** Cuántos le faltan por elegir. */
+    get dominiosRacialesQueFaltan(): number {
+        const elegir = this.dominiosRacialesAElegir;
+        return elegir ? Math.max(0, elegir.cantidad - this.dominiosRaciales.length) : 0;
+    }
+
+    /** Los elige otra vez con el selector de los dominios del clérigo, en el hueco de los selectores de la corrección. */
+    async elegirDominiosRaciales(): Promise<void> {
+        const elegir = this.dominiosRacialesAElegir;
+        if (!elegir)
+            return;
+        const ids = await this.selectores.abrir<number[]>(SelectorDominiosModalComponent, {
+            opciones: elegir.candidatas.map((c) => ({ id: c.id, nombre: c.nombre, oficial: true })),
+            titulo: `Dominios de su raza${this.pj?.Raza?.Nombre ? ` (${this.pj.Raza.Nombre})` : ''}`,
+            cantidadObjetivo: elegir.cantidad, cantidadSeleccionada: 0, bloquearCierreHastaCompletar: false,
+        }, ['confirmar'], ['cerrar']);
+        if (!ids || !this.cuenta.sigue())
+            return;
+        const nuevos = [...new Set(ids.map((id) => toInt(id)))].sort((a, b) => a - b);
+        this.dominiosRacialesNuevos = nuevos.join(',') === [...elegir.elegidas].sort((a, b) => a - b).join(',') ? null : nuevos;
     }
 
     get puedeGuardar(): boolean {
@@ -1022,6 +1066,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             idiomasQuitados: this.idiomas.filter((i) => i.quitado).map((i) => i.id),
             conjurosQuitados: this.conjuros.filter((c) => c.quitado).map((c) => ({ idConjuro: c.id, idClase: c.idClase })),
             competenciasDirectas: this.competenciasQueCambian(),
+            dominiosRaciales: this.dominiosRacialesNuevos,
             personaje,
             tiradasPg,
             rangos: this.rangosRepartidos && this.cuerpoAntes

@@ -7,8 +7,10 @@ import { caracteristicaPorId, modificadorCaracteristica, sinPuntuacion } from 's
 import { daIncrementoPorNivelDePersonaje } from 'src/app/services/utils/clase-niveles';
 import { DoteEvaluacionContexto, dotesConCuentaComo, nivelLanzadorMaximoDeSortilegas } from 'src/app/services/utils/dote-elegibilidad';
 import { HabilidadParaPrerrequisitos } from 'src/app/services/utils/prerrequisitos-evaluacion';
-import { claveDeDote, extraComparable, normalizarTexto, primerEntero, sinRepetidos, toInt } from 'src/app/services/utils/normalizacion';
+import { claveDeDote, extraComparable, normalizarTexto, sinRepetidos, toInt } from 'src/app/services/utils/normalizacion';
 import { costeDelTruco } from 'src/app/services/utils/truco-coste';
+import { vecesDeLaDote } from 'src/app/services/utils/dote-mapper';
+import { dgEnterosDeLaMascota } from 'src/app/services/utils/puntos-golpe';
 
 /*
  * Las dotes y las mejoras de característica que elige el compañero animal con sus DG adicionales (contrato:
@@ -29,7 +31,7 @@ export function dgDeLaDote(numero: number): number {
 
 /** Los DG de su monstruo (sin los adicionales). */
 export function dgDelMonstruoDelCompanero(companero: CompaneroMonstruoDetalle | null | undefined): number {
-    return Math.max(0, primerEntero(companero?.Dados_golpe?.Cantidad) ?? 0);
+    return dgEnterosDeLaMascota(companero?.Dados_golpe?.Cantidad);
 }
 
 /** Su Inteligencia tal cual (`null` o `undefined`, el «—»). La usan sus dotes y sus trucos (`companero-trucos.ts`). */
@@ -135,13 +137,22 @@ export function dotesQueLeTocanAlCompanero(companero: CompaneroMonstruoDetalle |
 }
 
 /**
+ * Los huecos de dote de sus DG que ya llenan las de su monstruo: las que no son adicionales, cada una con sus veces
+ * («Dureza (2)», dos; tanda 8o), como la API (`mascotas.huecos_que_llenan`).
+ */
+export function huecosQueLlenanLasDelMonstruo(companero: CompaneroMonstruoDetalle | null | undefined): number {
+    return dotesQueCuentanDelMonstruo(companero).reduce((suma, item) => suma + vecesDeLaDote(item), 0);
+}
+
+/**
  * Los DG de las dotes que le quedan por elegir (uno por dote): la número n de las que le tocan, contando primero las de su
- * monstruo, la gana en `dgDeLaDote(n)`; las que ya eligió (por su `Dg`) no se piden. Sin `Dotes_monstruo`, ninguno.
+ * monstruo (con sus veces), la gana en `dgDeLaDote(n)`; las que ya eligió (por su `Dg`) no se piden. Sin `Dotes_monstruo`,
+ * ninguno.
  */
 export function huecosDeDotesDelCompanero(companero: CompaneroMonstruoDetalle | null | undefined): number[] {
     if (!companero?.Dotes_monstruo)
         return [];
-    const cuentan = dotesQueCuentanDelMonstruo(companero).length;
+    const cuentan = huecosQueLlenanLasDelMonstruo(companero);
     const tocan = dotesQueLeTocanAlCompanero(companero);
     const pedidos: number[] = [];
     for (let numero = cuentan + 1; numero <= tocan; numero++)

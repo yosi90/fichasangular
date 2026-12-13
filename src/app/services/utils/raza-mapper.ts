@@ -6,7 +6,7 @@ import { DoteContextual } from "src/app/interfaces/dote-contextual";
 import { IdiomaDetalle } from "src/app/interfaces/idioma";
 import { RacialDetalle } from "src/app/interfaces/racial";
 import {
-    AvanceDgRaza, AvanceRaza, CambioMutacion, CategoriaEdadRaza, ClaveCaracteristicaRaza, EspecialSustituido, LanzamientoRaza, ListaLanzamientoRaza, OpcionAvanceDg, PasoEdadRaza,
+    AvanceDgRaza, AvanceRaza, CambioMutacion, CategoriaEdadRaza, ClaveCaracteristicaRaza, EspecialSustituido, LanzamientoRaza, ListaLanzamientoRaza, ListasAElegirRaza, OpcionAvanceDg, PasoEdadRaza,
     PrerrequisitoMutacion, Raza, RazaCompetencias, RazaHabilidades, RazaPrerrequisitos, ReferenciasEdicionRaza,
     SujetoPrerrequisitoMutacion
 } from "src/app/interfaces/raza";
@@ -425,7 +425,15 @@ function lanzamientoRaza(raw: any): LanzamientoRaza | null {
         Clase: { ...clase, Con_dominios: raw?.Clase?.Con_dominios === true },
         Nivel: toNumber(raw?.Nivel),
         Listas: normalizarListasLanzamiento(raw?.Listas),
+        Listas_a_elegir: listasAElegir(raw?.Listas_a_elegir),
     };
+}
+
+/** `Lanzamiento.Listas_a_elegir` de la raza (tanda 8o), o `null` sin cantidad o sin candidatas. */
+function listasAElegir(raw: any): ListasAElegirRaza | null {
+    const cantidad = toNumber(raw?.Cantidad);
+    const listas = normalizarListasLanzamiento(raw?.Listas);
+    return cantidad >= 1 && listas.length > 0 ? { Cantidad: cantidad, Listas: listas } : null;
 }
 
 /** Lo que una raza tiene por edades (dragones jugables). */

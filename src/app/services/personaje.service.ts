@@ -8,6 +8,7 @@ import {
     AvanceDgPersonaje,
     CategoriaEdadPersonaje,
     LanzamientoRacialPersonaje,
+    ListasAElegirPersonaje,
     Personaje,
     PersonajeCompetenciaArmaduraDirecta,
     PersonajeCompetenciaDirecta,
@@ -694,6 +695,12 @@ export class PersonajeService {
         if (escuelasProhibidas.length > 0)
             colecciones.escuelasProhibidas = escuelasProhibidas;
 
+        // Los dominios de su lanzamiento racial (tanda 8o), solo si los tiene elegidos o por elegir: sin la clave, la API
+        // conserva los que tenía.
+        if (Array.isArray(personaje?.Dominios_raciales))
+            colecciones.dominiosRaciales = [...new Set(personaje.Dominios_raciales.map((d) => toInt(d?.Id)).filter((id) => id > 0))]
+                .map((idDominio) => ({ idDominio }));
+
         const rd = this.mapearResistencias((personaje as any)?.Rds, 'rd');
         const rc = this.mapearResistencias((personaje as any)?.Rcs, 'rc');
         const re = this.mapearResistencias((personaje as any)?.Res, 're');
@@ -1204,6 +1211,8 @@ export class PersonajeService {
             BonificadoresDotes: normalizarBonificadoresDotes(element?.bonificadoresDotes),
             ResistenciasEnergia: normalizarResistenciasEnergiaTotales(element?.resistenciasEnergia),
             LanzamientoRacial: normalizarLanzamientoRacial(element?.lanzamientoRacial),
+            // Los dominios que eligió para su lanzamiento racial (tanda 8o): vuelven en el cuerpo de la subida y la corrección.
+            ...dominiosRacialesDeLaFicha(normalizarLanzamientoRacial(element?.lanzamientoRacial)),
             Id_region: idRegion,
             Region: idRegion > 0 ? { Id: idRegion, Nombre: '' } : null,
             Personalidad: toText(element?.dcp),
@@ -1527,7 +1536,29 @@ function normalizarLanzamientoRacial(raw: any): LanzamientoRacialPersonaje | nul
         modificadorLanzamiento: toNumberOrNull(raw?.modificadorLanzamiento),
         conjurosDiarios: toArray(raw?.conjurosDiarios),
         listas: normalizarListasLanzamiento(raw?.listas),
+        listasAElegir: listasAElegirDeLaFicha(raw?.listasAElegir),
     };
+}
+
+/** `lanzamientoRacial.listasAElegir` de la ficha (tanda 8o), o `null`. */
+function listasAElegirDeLaFicha(raw: any): ListasAElegirPersonaje | null {
+    if (!raw || typeof raw !== 'object' || toInt(raw?.cantidad) < 1)
+        return null;
+    return {
+        cantidad: toInt(raw.cantidad),
+        candidatas: toArray<any>(raw?.candidatas).map((c) => ({ id: toInt(c?.id), nombre: toText(c?.nombre).trim() })).filter((c) => c.id > 0),
+        elegidas: toArray<any>(raw?.elegidas).map((id) => toInt(id)).filter((id) => id > 0),
+        faltan: Math.max(0, toInt(raw?.faltan)),
+    };
+}
+
+/** Los dominios de su lanzamiento racial que eligió (`Personaje.Dominios_raciales`), de la ficha; sin elección, nada. */
+export function dominiosRacialesDeLaFicha(lanzamiento: LanzamientoRacialPersonaje | null | undefined): { Dominios_raciales?: { Id: number; Nombre: string; }[]; } {
+    const elegir = lanzamiento?.listasAElegir;
+    if (!elegir)
+        return {};
+    const nombres = new Map(elegir.candidatas.map((c) => [c.id, c.nombre] as const));
+    return { Dominios_raciales: elegir.elegidas.map((id) => ({ Id: id, Nombre: nombres.get(id) ?? '' })) };
 }
 
 /** `{ Perdida_por }` de una aptitud que ha perdido por una ex clase; sin nada, nada. */

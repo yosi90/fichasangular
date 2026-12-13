@@ -1781,6 +1781,27 @@ describe('NuevaRazaComponent', () => {
         expect(payload.lanzamiento_listas).toEqual([]);
     });
 
+    it('los dominios a elegir de la raza: las candidatas y cuántos elige el personaje (tanda 8o)', () => {
+        expect(component.buildPayload().raza.lanzamiento_listas_a_elegir).toBeUndefined();
+
+        component.seleccionarClaseLanzamiento(1);
+        component.agregarListaLanzamiento('dominio', 20);
+        component.dominioAElegir = true;
+        component.agregarListaLanzamiento('dominio', 21);
+        component.agregarListaLanzamiento('dominio', 22);
+        expect(component.dominiosAElegir.map((lista) => lista.id)).toEqual([21, 22]);
+        let payload = component.buildPayload();
+        expect(payload.raza.lanzamiento_listas_a_elegir).toBe(1);
+        expect(payload.lanzamiento_listas).toEqual([{ id_dominio: 20 }, { id_dominio: 21, a_elegir: true }, { id_dominio: 22, a_elegir: true }]);
+
+        component.form.patchValue({ lanzamiento_listas_a_elegir: 2 });
+        expect(component.buildPayload().raza.lanzamiento_listas_a_elegir).toBe(2);
+        component.quitarLanzamiento();
+        payload = component.buildPayload();
+        expect(payload.raza.lanzamiento_listas_a_elegir).toBeUndefined();
+        expect(payload.lanzamiento_listas).toEqual([]);
+    });
+
     it('manda si la raza carga como un cuadrúpedo', () => {
         component.toggleBooleanControl('cuadrupedo');
         expect(component.buildPayload().raza.cuadrupedo).toBeTrue();

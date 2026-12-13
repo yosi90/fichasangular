@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Optional, Output } from '@angular/core';
+import { textoDominiosAElegir } from 'src/app/services/utils/dominios-raciales';
 import {
     DatoFicha,
     DoteFicha,
@@ -665,8 +666,10 @@ export class DetallesRazaComponent {
         }
         const nivel = textoNivelLanzamientoRaza(this.raza);
         this.lanzamiento = nivel ? [{ nombre: 'Nivel', valor: nivel }] : [];
-        this.lanzamientoListas = textoListasRaciales(lanzamiento.Listas ?? [], `${this.lanzamientoClase.Nombre}`.trim().toLocaleLowerCase('es'),
+        const fijas = textoListasRaciales(lanzamiento.Listas ?? [], `${this.lanzamientoClase.Nombre}`.trim().toLocaleLowerCase('es'),
             lanzamiento.Clase.Con_dominios === true);
+        // Los dominios que elige el personaje (tanda 8o).
+        this.lanzamientoListas = [fijas, textoDominiosAElegir(lanzamiento)].filter((t): t is string => !!t).join(' ') || null;
     }
 
     /** Quita las columnas en las que no hay nada (la primera, la edad, se queda siempre); sin filas, nada. */

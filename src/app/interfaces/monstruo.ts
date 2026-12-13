@@ -515,6 +515,18 @@ export interface CompaneroMonstruoDetalle extends MonstruoDetalle {
     Dotes_monstruo?: DoteContextual[];
     /** Sus mejoras de característica (contrato: «Las dotes y las mejoras que elige el compañero»). */
     Mejoras?: CompaneroMejora[];
+    /**
+     * Lo que le subió la Inteligencia su tabla (la montura; tanda 8o): `Dg`, el DG total desde el que cuenta la nueva (el
+     * primero que ganó con ella), y `Cantidad`. Con sus mejoras, da la Inteligencia de cada DG adicional
+     * (`inteligenciasDeLaMascota`): subirla no da puntos por los DG que ya tenía.
+     */
+    Aumentos_inteligencia?: AumentoDeInteligencia[];
+}
+
+/** Una subida de la Inteligencia de una mascota desde un DG total (`CompaneroMonstruoDetalle.Aumentos_inteligencia`). */
+export interface AumentoDeInteligencia {
+    Dg: number;
+    Cantidad: number;
 }
 
 /** Una mejora de característica del compañero: +1 a `Caracteristica` al llegar a `Dg` DG totales (MM, pág. 290). */
@@ -601,7 +613,8 @@ export interface MonstruoCreateRequest {
     subtipos: number[];
     idiomas: number[];
     /** `adicional`: la «(B)» de su bloque (no llena un hueco de dote de sus DG; el animal de un licántropo, MM1, pág. 178). */
-    dotes: { id_dote: number; id_extra: number | null; adicional: boolean; }[];
+    /** `veces`: las que la tiene, de 1 a 20 (sin ella, 1; tanda 8o). */
+    dotes: { id_dote: number; id_extra: number | null; adicional: boolean; veces?: number; }[];
     habilidades: { id_habilidad: number; id_extra: number | null; rangos: number; }[];
     sortilegas: { id_conjuro: number; nivel_lanzador: number; usos_diarios: string; }[];
     raciales: number[];

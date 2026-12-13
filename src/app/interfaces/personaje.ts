@@ -238,6 +238,16 @@ export interface LanzamientoRacialPersonaje {
     modificadorLanzamiento: number | null;
     conjurosDiarios: PersonajeConjurosDiariosNivelDto[];
     listas: ListaLanzamientoRaza[];
+    /** Los dominios que elige entre las candidatas de su raza (tanda 8o), o `null` si su raza no elige ninguno. */
+    listasAElegir: ListasAElegirPersonaje | null;
+}
+
+/** `lanzamientoRacial.listasAElegir` de la ficha: cuántos elige, sus candidatas, los que eligió y los que le faltan. */
+export interface ListasAElegirPersonaje {
+    cantidad: number;
+    candidatas: { id: number; nombre: string; }[];
+    elegidas: number[];
+    faltan: number;
 }
 
 /**
@@ -531,6 +541,12 @@ export interface Personaje extends PersonajeSimple {
     }[]
     /** Solo en la ficha de la API: las ex clases por las que ha perdido sus dominios («Ex clérigo»). */
     Dominios_perdidos_por?: string[];
+    /**
+     * Los dominios que eligió para su lanzamiento racial entre las candidatas de su raza (`Lanzamiento.Listas_a_elegir`;
+     * tanda 8o): en la creación, los del selector; en la ficha, los de `lanzamientoRacial.listasAElegir`. Sin la clave, el
+     * cuerpo no manda `colecciones.dominiosRaciales` y la API conserva los que tenía.
+     */
+    Dominios_raciales?: { Id: number; Nombre: string; }[];
     competencia_arma: PersonajeCompetenciaDirecta[];
     competencia_armadura: PersonajeCompetenciaArmaduraDirecta[];
     competencia_grupo_arma: PersonajeCompetenciaDirecta[];

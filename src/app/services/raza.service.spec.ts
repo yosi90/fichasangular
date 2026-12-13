@@ -755,7 +755,7 @@ describe('RazaService helpers', () => {
         expect(http.Categorias_edad?.[0].Raciales[0]).toEqual({ Id: 900, Nombre: 'Arma de aliento', Valor: '2d10', Caracteristica_cd: { Id: 3, Nombre: 'Constitución' }, Cd_bonificador: 0 });
         expect(http.Pasos_edad?.map((p) => p.Jugable)).toEqual([true, true, true, true, false]);
         expect(http.Pasos_edad?.[4].Nep_base).toBeNull();
-        expect(http.Lanzamiento).toEqual({ Clase: { Id: 9, Nombre: 'Hechicero', Con_dominios: false }, Nivel: 0, Listas: [] });
+        expect(http.Lanzamiento).toEqual({ Clase: { Id: 9, Nombre: 'Hechicero', Con_dominios: false }, Nivel: 0, Listas: [], Listas_a_elegir: null });
         expect(cache.Categorias_edad?.length).toBe(4);
         expect(cache.Pasos_edad?.map((p) => p.Id)).toEqual([11, 15]);
         expect(cache.Lanzamiento?.Clase.Nombre).toBe('Hechicero');

@@ -78,7 +78,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 34 con las dotes de la 29 dentro (tanda 8h de las reglas épicas; API 1.53.0).
     // 35 con las dotes de la 30 dentro (correcciones del máster a la tanda 8i; API 1.54.0).
     // 36 con `Tamano_amo` y `Cierra_la_lista` en cada fila de `Niveles_clase` (tanda 8j; API 1.55.0).
-    { key: "monstruos", label: "Monstruos", schemaVersion: 36 },
+    // 37 con `Veces` en el `Contexto` de la dote que su monstruo tiene más de una vez («Dureza (2)»; tanda 8o; API 1.60.0).
+    { key: "monstruos", label: "Monstruos", schemaVersion: 37 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     // 2 con `Montura`: alguna fila de su lista es de una montura (tanda 8j; API 1.55.0).
@@ -93,8 +94,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 28, con las de la 29 (tanda 8h de las reglas épicas; API 1.53.0).
     // 29, con las de la 30 (correcciones del máster a la tanda 8i; API 1.54.0).
     // 30, con `Tamano_amo` y `Cierra_la_lista` en cada fila de `Niveles_clase` (tanda 8j; API 1.55.0).
-    { key: "familiares", label: "Familiares", schemaVersion: 30 },
-    { key: "companeros", label: "Compañeros animales", schemaVersion: 30 },
+    // 31, con `Veces` en las dotes de su monstruo (tanda 8o; API 1.60.0).
+    { key: "familiares", label: "Familiares", schemaVersion: 31 },
+    { key: "companeros", label: "Compañeros animales", schemaVersion: 31 },
     // 4 con `Repite_cada` en cada aptitud (el Conjuro de familiar del familiar épico, al 21 y cada 10; tanda 8i; API 1.54.0).
     { key: "familiares_progresion", label: "Progresión del familiar", schemaVersion: 4 },
     // 27 desde la `Progresion` de cada racial (lo que crece con los DG o llega por nivel, 2026-11-12) y 28 desde sus
@@ -115,7 +117,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 46 con las dotes de la 30 dentro (correcciones del máster a la tanda 8i; API 1.54.0).
     // 47 con `Con_dominios` en la `Clase` de su `Lanzamiento` (la clase del lanzamiento racial tiene dominios: la androesfinge;
     // tanda 8m de las reglas épicas, E4 de la revisión del máster de la 8l; API 1.58.0).
-    { key: "razas", label: "Razas", schemaVersion: 47 },
+    // 48 con `Listas_a_elegir` en su `Lanzamiento` (`{ Cantidad, Listas }` o `null`: los dominios que elige el personaje; el
+    // lamasu, dos de cuatro; tanda 8o de las reglas épicas, E2 de la revisión del máster de la 8n; API 1.60.0).
+    { key: "razas", label: "Razas", schemaVersion: 48 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 2 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).

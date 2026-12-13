@@ -367,8 +367,17 @@ export function normalizeContexto(raw: any): DoteContexto {
             ? { Nivel_espacio_conjuro: Math.max(0, Math.trunc(Number(raw.Nivel_espacio_conjuro))) } : {}),
         // La de un monstruo (`Entidad` «Monstruo»), la «(B)» de su bloque.
         ...(typeof raw?.Adicional === "boolean" ? { Adicional: raw.Adicional } : {}),
+        // Las veces que su monstruo la tiene («Dureza (2)»; solo si son más de una; reglas épicas, tanda 8o).
+        ...(toNumber(raw?.Veces, 1) > 1 ? { Veces: Math.trunc(toNumber(raw?.Veces, 1)) } : {}),
+        // De qué monstruo es (`Entidad` «Monstruo»): la criatura del familiar la distingue de las suyas (tanda 8o).
+        ...(toNumber(raw?.Id_monstruo, 0) > 0 ? { Id_monstruo: Math.trunc(toNumber(raw?.Id_monstruo, 0)) } : {}),
         ...armaNatural,
     };
+}
+
+/** Las veces que un monstruo tiene la dote (`Contexto.Veces`: «Dureza (2)», dos; sin él, una; tanda 8o). */
+export function vecesDeLaDote(item: Pick<DoteContextual, 'Contexto'> | null | undefined): number {
+    return Math.max(1, Math.trunc(toNumber(item?.Contexto?.Veces, 1)));
 }
 
 /**

@@ -112,6 +112,11 @@ export interface PersonajeCreateColeccionesDto {
     dotes?: Array<{ idDote: number; idExtra?: number; origen?: string; extraArmaNatural?: boolean; nivelEspacioConjuro?: number; }>;
     dominios?: Array<{ idDominio: number; origen?: string; }>;
     /**
+     * Los dominios de su lanzamiento racial (tanda 8o), de las candidatas de su raza: en el alta, todos los que elige; sin
+     * la clave, un cambio de la ficha conserva los que tenía.
+     */
+    dominiosRaciales?: Array<{ idDominio: number; }>;
+    /**
      * `idClase`: la clase que lo da (un mismo conjuro, una vez por clase; desde el 2026-11-07); `origen`: de dónde sale;
      * `copiado`: se copió al libro (comprado), no se eligió al subir de nivel; `idDote`: la dote que lo da (uno de los de más
      * de Conocimiento de conjuros; reglas épicas, tanda 4b), con su `idClase` y sin `copiado`.

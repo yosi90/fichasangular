@@ -1025,6 +1025,44 @@ describe('NuevoPersonajeComponent', () => {
         expect(component.selectedInternalTabIndex).toBe(1);
     });
 
+    describe('los dominios que elige la raza (tanda 8o)', () => {
+        function razaQueEligeDominios(): Raza {
+            const raza = crearRazaMock();
+            raza.Lanzamiento = {
+                Clase: { Id: 1, Nombre: 'Clérigo', Con_dominios: true }, Nivel: 7, Listas: [],
+                Listas_a_elegir: { Cantidad: 2, Listas: [
+                    { Tipo: 'dominio', Id: 20, Nombre: 'Bien' }, { Tipo: 'dominio', Id: 21, Nombre: 'Ley' },
+                    { Tipo: 'dominio', Id: 22, Nombre: 'Saber' },
+                ] },
+            } as any;
+            return raza;
+        }
+
+        it('pide los dominios con el selector del clérigo y los guarda con la raza', async () => {
+            nuevoPSvc.reiniciar();
+            component.Personaje = nuevoPSvc.PersonajeCreacion;
+            const dominiosSpy = spyOn<any>(component, 'solicitarSeleccionesDominiosClase').and.resolveTo([20, 22]);
+
+            component.seleccionarRaza(razaQueEligeDominios());
+            await new Promise((resolve) => setTimeout(resolve));
+
+            expect(dominiosSpy).toHaveBeenCalledWith(jasmine.objectContaining({ cantidad: 2 }), 'Elfo');
+            expect(nuevoPSvc.RazaSeleccionada?.Id).toBe(1);
+            expect(nuevoPSvc.PersonajeCreacion.Dominios_raciales).toEqual([{ Id: 20, Nombre: 'Bien' }, { Id: 22, Nombre: 'Saber' }]);
+        });
+
+        it('si cierra el selector sin elegir, no aplica la raza', async () => {
+            nuevoPSvc.reiniciar();
+            component.Personaje = nuevoPSvc.PersonajeCreacion;
+            spyOn<any>(component, 'solicitarSeleccionesDominiosClase').and.resolveTo(null);
+
+            component.seleccionarRaza(razaQueEligeDominios());
+            await new Promise((resolve) => setTimeout(resolve));
+
+            expect(nuevoPSvc.RazaSeleccionada).toBeNull();
+        });
+    });
+
     it('cancelar raciales opcionales no aplica selección', () => {
         nuevoPSvc.reiniciar();
         component.Personaje = nuevoPSvc.PersonajeCreacion;

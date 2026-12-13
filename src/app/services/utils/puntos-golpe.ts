@@ -1,4 +1,4 @@
-import { toInt } from 'src/app/services/utils/normalizacion';
+import { primerEntero, toInt } from 'src/app/services/utils/normalizacion';
 import { dgsRacialesQueCuentan } from 'src/app/services/utils/nivel-personaje';
 
 /**
@@ -83,6 +83,28 @@ export interface ResultadoPuntosGolpe {
 export function carasDado(nombre: unknown): number {
     const encontrado = `${nombre ?? ''}`.match(/d\s*(\d+)/i);
     return encontrado ? Math.max(0, toInt(encontrado[1])) : 0;
+}
+
+/**
+ * Los DG de un monstruo (`Dados_golpe.Cantidad`: «4», «1/2», «1/4») como fracción `[numerador, denominador]`; sin
+ * número, 0. Los PG de las mascotas (`mascota-pg.ts`).
+ */
+export function dadosComoFraccion(cantidad: unknown): [number, number] {
+    const texto = `${cantidad ?? ''}`;
+    const fraccion = /(\d+)\s*\/\s*(\d+)/.exec(texto);
+    if (fraccion)
+        return [toInt(fraccion[1]), Math.max(1, toInt(fraccion[2]))];
+    return [Math.max(0, primerEntero(texto) ?? 0), 1];
+}
+
+/**
+ * Los DG de una mascota contados enteros (una fracción, como uno): los de su monstruo (`dados`, un número o su
+ * `Dados_golpe.Cantidad`) y los `adicionales`. La única cuenta de los DG del compañero, de la montura y de la criatura
+ * del familiar (propuesta 1 de la revisión de duplicados de la 8n; aquí para no cerrar un ciclo de imports).
+ */
+export function dgEnterosDeLaMascota(dados: unknown, adicionales: unknown = 0): number {
+    const [n, d] = dadosComoFraccion(dados);
+    return Math.ceil(n / d) + Math.max(0, toInt(adicionales));
 }
 
 /** Sube o baja `pasos` por la escalera de dados (las caras de los tipos de dado del catálogo, de menos a más). */

@@ -77,8 +77,8 @@ export interface CriaturaParaExtras {
     dominios?: readonly Id_nombre[];
     /**
      * Los conjuros que puede lanzar sin haberlos elegido (los de la lista de una clase suya que prepara de toda su lista y de
-     * sus dominios, al nivel que lanza), con sus listas y su coste: los ofrece una dote con `Conjuro_elegido` que no pide uno
-     * que conoce (E6 de las correcciones del máster a la 8i). Se calculan solo si hacen falta.
+     * sus dominios, al nivel que lanza), con sus listas y su coste: los ofrece una dote con `Conjuro_elegido` (también la que
+     * pide uno que conoce, desde la tanda 8o: los «conoce»). Se calculan solo si hacen falta.
      */
     conjurosLanzables?: () => readonly ConjuroLanzable[];
 }
@@ -322,12 +322,14 @@ export function cumpleElConjuroElegido(
 }
 
 /**
- * Los conjuros que puede lanzar sin haberlos elegido y que cumplen el `Conjuro_elegido` de la dote, si la dote no pide uno que
- * conoce (`Conocido`: *Conjuro de familiar*; E6 de las correcciones del máster a la 8i). *Conjuro espontáneo*, *Emanación
- * permanente*, *Conjuro clandestino* y *Magia persistente* piden uno «que puedas lanzar».
+ * Los conjuros que puede lanzar sin haberlos elegido y que cumplen el `Conjuro_elegido` de la dote. *Conjuro espontáneo*,
+ * *Emanación permanente*, *Conjuro clandestino* y *Magia persistente* piden uno «que puedas lanzar»; desde la tanda 8o,
+ * también la que pide uno que conoce (`Conocido`: *Conjuro de familiar*), porque un lanzador que prepara de toda su lista
+ * «conoce» los conjuros de su lista que puede lanzar (decisión del propietario; el clérigo-hechicero que conoce como
+ * clérigo un conjuro que está en la lista del hechicero lo tiene como arcano), como la API (`extras_de_monstruo`).
  */
 function lanzablesQueCumplen(dote: Dote | null | undefined, criatura: CriaturaParaExtras): Id_nombre[] {
-    if (dote?.Conjuro_elegido?.Conocido === true || !criatura.conjurosLanzables)
+    if (!criatura.conjurosLanzables)
         return [];
     const lanzables = criatura.conjurosLanzables();
     if (lanzables.length < 1)

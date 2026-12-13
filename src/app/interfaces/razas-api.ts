@@ -97,6 +97,8 @@ export interface RazaCreateCore {
     /** El lanzamiento racial: lanza como esa clase de ese nivel (el rakshasa, hechicero 7); sin clase, `null` y 0. */
     id_clase_lanzamiento?: number | null;
     nivel_lanzamiento?: number;
+    /** Cuántos dominios elige el personaje entre los de `lanzamiento_listas` con `a_elegir` (tanda 8o); sin candidatas, 0. */
+    lanzamiento_listas_a_elegir?: number;
 }
 
 /**
@@ -247,7 +249,8 @@ export interface RazaCreatePasoEdad {
     armadura_natural: number;
 }
 
-export type RazaCreateListaLanzamiento = { id_clase: number; } | { id_dominio: number; };
+/** Una lista del lanzamiento racial; un dominio con `a_elegir`, una candidata (tanda 8o). */
+export type RazaCreateListaLanzamiento = { id_clase: number; } | { id_dominio: number; a_elegir?: boolean; };
 
 /** `POST /razas/add` y `PUT /razas/{id}`: `{ message, idRaza, raza }`, con la raza como la da su `GET`. */
 export interface RazaCreateApiResponse {

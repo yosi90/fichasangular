@@ -42,6 +42,7 @@ import { Plantilla } from '../interfaces/plantilla';
 import { RegionDetalle } from '../interfaces/region';
 import { RacialDetalle } from '../interfaces/racial';
 import { EspecialSustituido, ListaLanzamientoRaza, Raza, RazaPlantillaReferencia } from '../interfaces/raza';
+import { dominiosRacialesElegidos, listasDelLanzamientoRacial } from './utils/dominios-raciales';
 import { RazaSimple } from '../interfaces/simplificaciones/raza-simple';
 import { NivelPerdido, TipoDeMascota } from '../interfaces/sesiones';
 import { SubtipoRef, SubtipoResumen } from '../interfaces/subtipo';
@@ -109,8 +110,9 @@ import {
     dadosGolpeCompanero,
     esDotePropiaDelCompanero,
     EstadoCuposCompanero as EstadoCuposCompaneroUtil,
+    inteligenciasDeLaMascota,
+    puntosDeSusDgAdicionales,
     puntosPendientesDelCompanero,
-    puntosPorDgDelCompanero,
     resolverEstadoCuposCompanero,
     resolverFilaCompanero,
     TEXTOS_COMPANERO,
@@ -2229,12 +2231,14 @@ export class NuevoPersonajeService {
     /**
      * Aplica la raza elegida. Con una raza mutada, `raza` es la que ya combinó la API con su base
      * (`GET /razas/{id}/sobre/{idBase}`; la web no combina) y `razaBase`, la base del catálogo, que se guarda aparte; sin
-     * base, una mutada no se aplica (`false`).
+     * base, una mutada no se aplica (`false`). `dominiosRaciales`: los que eligió entre las candidatas de su raza
+     * (`Lanzamiento.Listas_a_elegir`, tanda 8o); solo los que son candidatas y hasta su cantidad.
      */
     seleccionarRaza(
         raza: Raza,
         razaBase: Raza | null = null,
-        seleccionOpcionales: SeleccionRacialesOpcionales | null = null
+        seleccionOpcionales: SeleccionRacialesOpcionales | null = null,
+        dominiosRaciales: readonly number[] = []
     ): boolean {
         const usaMutacion = esRazaMutada(raza);
         if (usaMutacion && !razaBase)
@@ -2257,6 +2261,7 @@ export class NuevoPersonajeService {
             ? this.copiarRaza(razaBase)
             : null;
         this.personajeCreacion.Raza = razaEfectiva;
+        this.personajeCreacion.Dominios_raciales = dominiosRacialesElegidos(razaEfectiva.Lanzamiento, dominiosRaciales);
         this.personajeCreacion.RazaBase = usaMutacion && razaBase
             ? this.construirRazaSimpleDesdeRaza(razaBase)
             : null;
@@ -3443,7 +3448,6 @@ export class NuevoPersonajeService {
      * si ya los ha repartido en esta sesión del motor; sin ellas (la creación), los de sus DG adicionales aún sin repartir.
      */
     private puntosDelCompaneroPorRepartir(companero: CompaneroMonstruoDetalle, mascota: MascotaConDg = 'companero'): number {
-        const inteligencia = (companero.Caracteristicas as Record<string, number | null> | undefined)?.['Inteligencia'];
         if (companero.Sin_habilidades_dotes === true)
             return 0;
         if (mascota === 'montura' && (this.rangosDeLaMonturaRepartidos || !companero.Habilidades_monstruo))
@@ -3451,12 +3455,13 @@ export class NuevoPersonajeService {
         if (companero.Habilidades_monstruo && companero.Puntos_habilidad_tipo !== undefined) {
             if (mascota === 'companero' && this.rangosDelCompaneroRepartidos)
                 return 0;
+            // Cada DG adicional, con la Inteligencia que tenía al ganarlo (tanda 8o, E3).
             return puntosPendientesDelCompanero(companero.Habilidades ?? [], companero.Habilidades_monstruo, toInt(companero.Dg_adi),
-                companero.Puntos_habilidad_tipo, inteligencia);
+                companero.Puntos_habilidad_tipo, inteligenciasDeLaMascota(companero));
         }
         const pendientes = Math.max(0, toInt(companero.Dg_adi) - this.dgsCompaneroRepartidos);
         const tipo = this.buscarTipoCriaturaPorId(toNumber(companero?.Tipo?.Id));
-        return pendientes * puntosPorDgDelCompanero(toNumber(tipo?.Puntos_habilidad), inteligencia);
+        return pendientes < 1 ? 0 : puntosDeSusDgAdicionales(toNumber(tipo?.Puntos_habilidad), inteligenciasDeLaMascota(companero).slice(-pendientes), pendientes);
     }
 
     /** Las habilidades del compañero con la forma de las del personaje: todas las del catálogo, con los rangos que tiene. */
@@ -11399,7 +11404,7 @@ export class NuevoPersonajeService {
         const suClase = this.obtenerClaseDeDesglose(lanzamiento.Clase);
         const esSuClase = !!suClase && ((toInt(suClase.Id) > 0 && toInt(suClase.Id) === toInt(claseObjetivo.Id))
             || normalizarTexto(suClase.Nombre) === normalizarTexto(claseObjetivo.Nombre ?? ''));
-        return esSuClase ? (lanzamiento.Listas ?? []) : [];
+        return esSuClase ? listasDelLanzamientoRacial(lanzamiento, this.personajeCreacion.Dominios_raciales) : [];
     }
 
     /** El nivel del conjuro en las listas extra del lanzamiento racial (el más bajo), o `null` si no está en ninguna. */

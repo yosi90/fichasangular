@@ -737,6 +737,16 @@
                                             [opciones]="opcionesDominios" [excluir]="idsListasLanzamiento('dominio')"
                                             (elegir)="agregarListaLanzamiento('dominio', $event)">
                                         </app-catalogo-buscador>
+                                        <mat-chip-listbox class="boolean-chips" aria-label="Dominio a elegir">
+                                            <mat-chip-option [selected]="dominioAElegir" (click)="dominioAElegir = !dominioAElegir">
+                                                El personaje elige entre los dominios
+                                            </mat-chip-option>
+                                        </mat-chip-listbox>
+                                        <mat-form-field appearance="fill" *ngIf="dominiosAElegir.length">
+                                            <mat-label>Dominios que elige</mat-label>
+                                            <input matInput type="number" min="1" [max]="dominiosAElegir.length" formControlName="lanzamiento_listas_a_elegir" />
+                                            <mat-hint>De {{dominiosAElegir.length}}.</mat-hint>
+                                        </mat-form-field>
                                     </div>
                                 </ng-container>
                             </section>

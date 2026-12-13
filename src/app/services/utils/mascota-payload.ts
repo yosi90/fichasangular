@@ -8,7 +8,7 @@ import { marcaDeArmaNatural } from './dote-extras-de-criatura';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from './habilidad-extra-visible';
 import { claveDeDote, extraComparable, normalizarTexto, sinRepetidos, toInt, toNumber } from './normalizacion';
 import { carasDado } from './puntos-golpe';
-import { rangosDelCompaneroQueCaben } from './companero-reglas';
+import { inteligenciasDeLaMascota, rangosDelCompaneroQueCaben } from './companero-reglas';
 import { carasDeLosDgAdicionales, dgEnterosDeLaMascota, pgDeLasDotesDeLaMascota, pgMediosDeLaMascota } from './mascota-pg';
 import { Dote } from 'src/app/interfaces/dote';
 import { dgDeLaDoteDelCompanero, dotesElegidasDelCompanero, esDoteDelMonstruoDelCompanero, quitarLoDeLosDgQueNoTieneElCompanero } from './companero-dotes';
@@ -54,7 +54,9 @@ export function mitadDeLosPg(vidaAmo: number): number {
  */
 export function vidaMediaDelMonstruo(monstruo: Pick<FamiliarMonstruoDetalle, 'Dados_golpe' | 'Caracteristicas' | 'Dotes'> | null | undefined): number {
     const cantidad = monstruo?.Dados_golpe?.Cantidad;
-    const deSuMonstruo = (monstruo?.Dotes ?? []).filter((item) => normalizarTexto(`${item?.Contexto?.Entidad ?? ''}`) === 'monstruo');
+    // Las de su monstruo: `Entidad` «Monstruo» tal cual llega o, ya normalizada (`normalizeContexto`), su `Id_monstruo`.
+    const deSuMonstruo = (monstruo?.Dotes ?? []).filter((item) => normalizarTexto(`${item?.Contexto?.Entidad ?? ''}`) === 'monstruo'
+        || toInt(item?.Contexto?.Id_monstruo) > 0);
     return pgMediosDeLaMascota({
         dados: `${cantidad ?? ''}`,
         caras: carasDado(monstruo?.Dados_golpe?.Tipo_dado?.Nombre),
@@ -260,7 +262,7 @@ export function construirCompaneroParaGuardar(
     const dgAdi = Math.max(0, toInt(companero?.Dg_adi));
     const habilidades = companero?.Habilidades_monstruo && companero.Puntos_habilidad_tipo !== undefined
         ? rangosDelCompaneroQueCaben(companero.Habilidades ?? [], companero.Habilidades_monstruo, dgAdi,
-            companero.Puntos_habilidad_tipo, caracteristicas['Inteligencia'])
+            companero.Puntos_habilidad_tipo, inteligenciasDeLaMascota(companero))
         : companero?.Habilidades;
     return {
         nombre: nombreMascota(companero?.Nombre, 'Compañero'),

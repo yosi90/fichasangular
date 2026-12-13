@@ -189,6 +189,8 @@ interface SortilegioRow {
 interface ListaLanzamientoFila {
     tipo: 'clase' | 'dominio';
     id: number;
+    /** Un dominio candidato: el personaje elige `lanzamiento_listas_a_elegir` de ellos (tanda 8o; el lamasu, dos de cuatro). */
+    aElegir?: boolean;
 }
 
 /** Las listas de ids del formulario que se editan con `<app-lista-de-catalogo>` (`anadirA`, `quitarDe`). */
@@ -378,6 +380,7 @@ const CAMPOS_RAZA: CamposDeFormulario = {
     id_clase_lanzamiento: { etiqueta: 'Lanza como la clase', paso: 4 },
     nivel_lanzamiento: { etiqueta: 'Nivel de lanzamiento', paso: 4 },
     lanzamiento_listas: { etiqueta: 'Listas del lanzamiento', paso: 4 },
+    lanzamiento_listas_a_elegir: { etiqueta: 'Dominios que elige', paso: 4 },
     mutada: { etiqueta: 'Raza mutada', paso: 5 },
     prerrequisitos_mutacion: { etiqueta: 'Prerrequisitos de mutación', paso: 5 },
     cambios_mutacion: { etiqueta: 'Cambios sobre la raza base', paso: 5 },
@@ -657,6 +660,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
         id_clase_lanzamiento: [0],
         nivel_lanzamiento: [0, [Validators.min(0)]],
         lanzamiento_listas: [[] as ListaLanzamientoFila[]],
+        lanzamiento_listas_a_elegir: [0, [Validators.min(0)]],
     }, { validators: [this.rangosValidator()] });
 
     constructor(
@@ -912,6 +916,9 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
                 id_clase_lanzamiento: lanza ? idClaseLanzamiento : null,
                 // En una raza por edades el nivel va en cada categoría (`lanzamiento_por_edades`).
                 nivel_lanzamiento: lanza && !this.porEdades ? this.numero(raw.nivel_lanzamiento) : 0,
+                // Cuántos dominios elige el personaje entre las candidatas (tanda 8o); sin candidatas no va (la API toma 0).
+                ...(lanza && this.dominiosAElegir.length > 0
+                    ? { lanzamiento_listas_a_elegir: this.numero(raw.lanzamiento_listas_a_elegir) } : {}),
             },
             subtipos: idsUnicosOrdenados(this.subtiposSeleccionados),
             ...(conDgs ? { clases_asociadas: idsUnicosOrdenados(this.clasesAsociadas.map((fila) => fila.id)) } : {}),
@@ -1361,7 +1368,15 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     nombreListaLanzamiento(lista: ListaLanzamientoFila): string {
         const opciones = lista.tipo === 'clase' ? this.opcionesClasesLanzamiento : this.opcionesDominios;
         const nombre = nombreDeOpcion(opciones, lista.id);
-        return lista.tipo === 'dominio' ? `Dominio de ${nombre}` : nombre;
+        return lista.tipo === 'dominio' ? `Dominio de ${nombre}${lista.aElegir ? ' (a elegir)' : ''}` : nombre;
+    }
+
+    /** Si el dominio que se añade es una candidata (el personaje elige entre ellas) o una lista fija. */
+    dominioAElegir = false;
+
+    /** Los dominios candidatos (tanda 8o). */
+    get dominiosAElegir(): ListaLanzamientoFila[] {
+        return this.listasLanzamientoElegidas.filter((lista) => lista.tipo === 'dominio' && lista.aElegir === true);
     }
 
     seleccionarClaseLanzamiento(id: number): void {
@@ -1369,7 +1384,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     }
 
     quitarLanzamiento(): void {
-        this.form.patchValue({ id_clase_lanzamiento: 0, nivel_lanzamiento: 0, lanzamiento_listas: [] });
+        this.form.patchValue({ id_clase_lanzamiento: 0, nivel_lanzamiento: 0, lanzamiento_listas: [], lanzamiento_listas_a_elegir: 0 });
         this.form.controls.id_clase_lanzamiento.markAsDirty();
     }
 
@@ -1377,8 +1392,12 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
         const idLista = this.numero(id);
         if (idLista <= 0 || this.listasLanzamientoElegidas.some((lista) => lista.tipo === tipo && lista.id === idLista))
             return;
-        this.form.controls.lanzamiento_listas.setValue([...this.listasLanzamientoElegidas, { tipo, id: idLista }]);
+        const aElegir = tipo === 'dominio' && this.dominioAElegir;
+        this.form.controls.lanzamiento_listas.setValue([...this.listasLanzamientoElegidas, { tipo, id: idLista, ...(aElegir ? { aElegir } : {}) }]);
         this.form.controls.lanzamiento_listas.markAsDirty();
+        // La primera candidata: elige una de momento.
+        if (aElegir && this.numero(this.form.controls.lanzamiento_listas_a_elegir.value) < 1)
+            this.form.controls.lanzamiento_listas_a_elegir.setValue(1);
     }
 
     quitarListaLanzamiento(lista: ListaLanzamientoFila): void {
@@ -2992,6 +3011,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             id_clase_lanzamiento: 0,
             nivel_lanzamiento: 0,
             lanzamiento_listas: [],
+            lanzamiento_listas_a_elegir: 0,
         };
     }
 
@@ -3123,7 +3143,11 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             oficial: raza.Oficial === true,
             id_clase_lanzamiento: this.numero(raza.Lanzamiento?.Clase?.Id),
             nivel_lanzamiento: this.numero(raza.Lanzamiento?.Nivel),
-            lanzamiento_listas: (raza.Lanzamiento?.Listas ?? []).map((lista) => ({ tipo: lista.Tipo, id: this.numero(lista.Id) })),
+            lanzamiento_listas: [
+                ...(raza.Lanzamiento?.Listas ?? []).map((lista) => ({ tipo: lista.Tipo, id: this.numero(lista.Id) })),
+                ...(raza.Lanzamiento?.Listas_a_elegir?.Listas ?? []).map((lista) => ({ tipo: lista.Tipo, id: this.numero(lista.Id), aElegir: true })),
+            ],
+            lanzamiento_listas_a_elegir: this.numero(raza.Lanzamiento?.Listas_a_elegir?.Cantidad),
         }, { emitEvent: false });
         // Las velocidades se validan con `mutada`, que se rellena después de ellas.
         this.revalidarVelocidades();
@@ -3256,7 +3280,9 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     private listasLanzamiento(listas: ListaLanzamientoFila[] | null | undefined): RazaCreateListaLanzamiento[] {
         return (listas ?? [])
             .filter((lista) => this.numero(lista?.id) > 0)
-            .map((lista) => lista.tipo === 'dominio' ? { id_dominio: this.numero(lista.id) } : { id_clase: this.numero(lista.id) });
+            .map((lista) => lista.tipo === 'dominio'
+                ? { id_dominio: this.numero(lista.id), ...(lista.aElegir ? { a_elegir: true } : {}) }
+                : { id_clase: this.numero(lista.id) });
     }
 
     private async completarRacialesPendientesRazaEnCreacion(idRaza: number): Promise<string[]> {

@@ -259,6 +259,18 @@ export interface LanzamientoRaza {
     Clase: Id_nombre & { Con_dominios: boolean; };
     Nivel: number;
     Listas: ListaLanzamientoRaza[];
+    /**
+     * Los dominios que elige el personaje para su lanzamiento racial (tanda 8o; el lamasu, dos de cuatro): `Cantidad` y las
+     * candidatas (`Listas`, de tipo `dominio`). `null` si su raza no elige ninguno. Los que elige son listas de su
+     * lanzamiento racial, como las de `Listas`.
+     */
+    Listas_a_elegir?: ListasAElegirRaza | null;
+}
+
+/** `LanzamientoRaza.Listas_a_elegir`. */
+export interface ListasAElegirRaza {
+    Cantidad: number;
+    Listas: ListaLanzamientoRaza[];
 }
 
 /**

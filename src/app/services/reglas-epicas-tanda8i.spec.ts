@@ -141,9 +141,9 @@ describe('Reglas épicas, tanda 8i', () => {
                 expect(normalizeConjuroElegido({}).Conocido).toBeFalse();
             });
 
-            it('uno que puede lanzar ofrece también los de su lista y sus dominios que no ha elegido; uno que conoce, no', () => {
+            it('uno que puede lanzar ofrece también los de su lista y sus dominios que no ha elegido; desde la tanda 8o, uno que conoce también (los «conoce»)', () => {
                 expect(extrasDeCriaturaDeLaDote(conConjuro(false), criatura).map((e) => e.Nombre)).toEqual(['Bendecir', 'Curar heridas graves']);
-                expect(extrasDeCriaturaDeLaDote(conConjuro(true), criatura).map((e) => e.Nombre)).toEqual(['Bendecir']);
+                expect(extrasDeCriaturaDeLaDote(conConjuro(true), criatura).map((e) => e.Nombre)).toEqual(['Bendecir', 'Curar heridas graves']);
             });
 
             it('el motivo sin ninguno dice «conoce» o «puede lanzar»', () => {

@@ -29,6 +29,7 @@ import { getPrerequisiteTypeOptions } from '../prerrequisito-editor/prerrequisit
 import { filaNuevaDePrerrequisito, filasDesdePrerrequisitos, prerrequisitosDesdeFilas, tiposConFilas } from 'src/app/services/utils/plantilla-formulario';
 import { puedeGestionarCatalogo } from 'src/app/services/utils/permisos-catalogo';
 import { avisarErrorAlGuardar, avisarGuardado, avisarSinPermisos } from '../insercion-marco/avisos-insercion';
+import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { ESPECIAL } from 'src/app/services/utils/nombres-de-catalogo';
 import { EdicionDeCatalogo } from '../insercion-marco/edicion-de-catalogo';
 import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-de-catalogo';
@@ -423,6 +424,12 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 this.resetFormulario();
             }
         } catch (error: any) {
+            // El manual que la API no encuentra se señala en su campo, en el primer paso (tanda 8o), no en un aviso.
+            if (error instanceof ProfileApiError && `${error.field ?? ''}`.startsWith('manual')) {
+                this.problemaManual = error.message;
+                this.pasoActual = 0;
+                return;
+            }
             await avisarErrorAlGuardar(ESPECIAL, this.esModoEdicion, error);
         } finally {
             this.guardando = false;

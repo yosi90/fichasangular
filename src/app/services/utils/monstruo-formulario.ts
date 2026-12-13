@@ -139,6 +139,8 @@ export interface FilaDoteMonstruo extends FilaNombrada {
     id_extra: number;
     /** La «(B)» de su bloque: no llena un hueco de dote de sus DG (MM1, pág. 178). */
     adicional: boolean;
+    /** Las veces que la tiene («Dureza (2)»; de 1 a 20; sin él, 1; tanda 8o). */
+    veces?: number;
 }
 
 export interface FilaHabilidadMonstruo extends FilaNombrada {
@@ -312,6 +314,7 @@ export function listasDesdeMonstruo(monstruo: MonstruoDetalle, uid: () => string
             ...nombrada(item?.Dote),
             id_extra: toPositiveInt(item?.Contexto?.Id_extra) ?? -1,
             adicional: item?.Contexto?.Adicional === true,
+            veces: Math.max(1, toInt(item?.Contexto?.Veces)),
         })).filter(conId),
         habilidades: (monstruo.Habilidades ?? []).map((item) => ({
             uid: uid(),
@@ -362,6 +365,11 @@ export function filaNivelClaseNueva(uid: string, idClase: number): FilaNivelClas
 }
 
 /** El cuerpo de `POST /monstruos/add` (y del `PUT` de la modificación, que lleva el mismo). */
+/** Las veces de una fila de dote (vacía, 1). */
+function vecesDeLaFila(fila: FilaDoteMonstruo): number {
+    return fila.veces === null || fila.veces === undefined || `${fila.veces}`.trim() === '' ? 1 : toInt(fila.veces);
+}
+
 export function construirMonstruoRequest(valor: MonstruoFormularioValor, listas: ListasMonstruo): MonstruoCreateRequest {
     const monstruo = {} as Record<keyof MonstruoEscalaresRequest, unknown>;
     (Object.keys(valor) as (keyof MonstruoEscalaresRequest)[]).forEach((campo) => {
@@ -387,7 +395,11 @@ export function construirMonstruoRequest(valor: MonstruoFormularioValor, listas:
         subtipos: ids(listas.subtipos),
         idiomas: ids(listas.idiomas),
         dotes: listas.dotes.filter((fila) => fila.id > 0)
-            .map((fila) => ({ id_dote: toInt(fila.id), id_extra: toPositiveInt(fila.id_extra), adicional: fila.adicional === true })),
+            .map((fila) => ({
+                id_dote: toInt(fila.id), id_extra: toPositiveInt(fila.id_extra), adicional: fila.adicional === true,
+                // Las veces que la tiene, solo si no es una (sin ellas, la API pone 1); las comprueba (de 1 a 20) y señala el campo.
+                ...(vecesDeLaFila(fila) !== 1 ? { veces: vecesDeLaFila(fila) } : {}),
+            })),
         habilidades: listas.habilidades.filter((fila) => fila.id > 0)
             .map((fila) => ({ id_habilidad: toInt(fila.id), id_extra: toPositiveInt(fila.id_extra), rangos: toInt(fila.rangos) })),
         sortilegas: listas.sortilegas.filter((fila) => fila.id > 0).map((fila) => ({
