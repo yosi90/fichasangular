@@ -13,6 +13,7 @@ import {
 import {
     claveFamiliar, construirCatalogoFamiliaresDesdeMonstruos, EntradasSelectorFamiliar, entradasDelSelectorFamiliar,
 } from 'src/app/services/utils/familiar-reglas';
+import { EstadoMascota } from 'src/app/services/utils/mascota-cupos';
 import { textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
 import { construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
 import { toInt } from 'src/app/services/utils/normalizacion';
@@ -111,19 +112,33 @@ export async function elegirFamiliarEnElSelector(
 export async function obtenerLaMonturaEnElSelector(svc: NuevoPersonajeService, selectores: HuecoDeSelectores,
     opciones: { catalogo: MonturaDelPersonaje[]; homebrew: boolean; }): Promise<string | null> {
     const estado = svc.getEstadoCuposMontura();
-    const textos = textosDeLaMascota('montura', estado.fuentesMascota);
     svc.setCatalogoMonturas(opciones.catalogo);
     const elegido = await elegirCompaneroEnElSelector(selectores, {
-        titulo: textos.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), cita: textos.cita, homebrew: opciones.homebrew,
+        ...loComunDelSelector('montura', estado, opciones.homebrew),
         textos: textosDelSelectorDeMontura(estado.fuentesMascota),
         catalogo: opciones.catalogo,
         entradas: (filtros) => svc.entradasDelSelectorDeMontura(opciones.catalogo, filtros.incluirHomebrew),
     });
+    return nombreDeLaRegistrada(elegido, (c, nombre) => svc.registrarMonturaSeleccionada(c, nombre), 'No se ha podido poner la montura.');
+}
+
+/** El título, los cupos y la cita del selector de una mascota que se obtiene (`textosDeLaMascota`), y el homebrew al abrirlo. */
+function loComunDelSelector(tipo: TipoDeMascota, estado: Pick<EstadoMascota, 'cuposDisponibles' | 'fuentesMascota'>, homebrew: boolean) {
+    const textos = textosDeLaMascota(tipo, estado.fuentesMascota);
+    return { titulo: textos.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), cita: textos.cita, homebrew };
+}
+
+/**
+ * La mascota elegida en el selector, puesta en el motor (`registrar`): el nombre que se le puso (o el de su criatura); si se
+ * cancela, `null`; si el motor no la acepta, su razón (o `error`).
+ */
+function nombreDeLaRegistrada<T extends { Nombre?: string; }>(elegido: MascotaElegida<T> | null,
+    registrar: (criatura: T, nombre: string) => { registrado: boolean; razon?: string; }, error: string): string | null {
     if (!elegido)
         return null;
-    const r = svc.registrarMonturaSeleccionada(elegido.criatura, elegido.nombre);
+    const r = registrar(elegido.criatura, elegido.nombre);
     if (!r.registrado)
-        throw new Error(r.razon || 'No se ha podido poner la montura.');
+        throw new Error(r.razon || error);
     return `${elegido.nombre || elegido.criatura.Nombre || ''}`.trim();
 }
 
@@ -144,40 +159,29 @@ export async function obtenerLaMascotaEnElSelector(svc: NuevoPersonajeService, s
     opciones: OpcionesObtenerMascota): Promise<string | null> {
     if (tipo === 'montura')
         return obtenerLaMonturaEnElSelector(svc, selectores, { catalogo: construirCatalogoMonturasDesdeMonstruos(opciones.monstruos), homebrew: opciones.homebrew });
-    const textos = svc.getTextosDeLaMascota(tipo);
     const dotesPersonaje = svc.idsDotesDelPersonaje();
     if (tipo === 'companero') {
         const estado = svc.getEstadoCuposCompanero();
         const catalogo = construirCatalogoCompanerosDesdeMonstruos(opciones.monstruos);
         const elegido = await elegirCompaneroEnElSelector(selectores, {
-            titulo: textos.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), cita: textos.cita, homebrew: opciones.homebrew,
+            ...loComunDelSelector(tipo, estado, opciones.homebrew),
             catalogo,
             entradas: (filtros) => entradasDelSelectorCompanero({
                 companeros: catalogo, estado, alineamientoPersonaje: opciones.alineamiento, incluirHomebrew: filtros.incluirHomebrew,
                 dotesPersonaje, nivelSeleccionado: filtros.nivelSeleccionado,
             }),
         });
-        if (!elegido)
-            return null;
-        const r = svc.registrarCompaneroSeleccionado(elegido.criatura, elegido.nombre);
-        if (!r.registrado)
-            throw new Error(r.razon || 'No se ha podido poner el compañero animal.');
-        return `${elegido.nombre || elegido.criatura.Nombre || ''}`.trim();
+        return nombreDeLaRegistrada(elegido, (c, nombre) => svc.registrarCompaneroSeleccionado(c, nombre), 'No se ha podido poner el compañero animal.');
     }
     const estado = svc.getEstadoCuposFamiliar();
     const catalogo = construirCatalogoFamiliaresDesdeMonstruos(opciones.monstruos);
     const elegido = await elegirFamiliarEnElSelector(selectores, {
-        titulo: textos.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), cita: textos.cita, homebrew: opciones.homebrew,
+        ...loComunDelSelector(tipo, estado, opciones.homebrew),
         catalogo,
         entradas: (filtros) => entradasDelSelectorFamiliar({
             familiares: catalogo, estado, alineamientoPersonaje: opciones.alineamiento,
             plantillaSeleccionada: filtros.plantillaSeleccionada, incluirHomebrew: filtros.incluirHomebrew, dotesPersonaje,
         }),
     });
-    if (!elegido)
-        return null;
-    const r = svc.registrarFamiliarSeleccionado(elegido.criatura, elegido.nombre);
-    if (!r.registrado)
-        throw new Error(r.razon || 'No se ha podido poner el familiar.');
-    return `${elegido.nombre || elegido.criatura.Nombre || ''}`.trim();
+    return nombreDeLaRegistrada(elegido, (c, nombre) => svc.registrarFamiliarSeleccionado(c, nombre), 'No se ha podido poner el familiar.');
 }
