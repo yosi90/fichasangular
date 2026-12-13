@@ -16,6 +16,7 @@
             [accionDesactivada]="cargandoEdicion"
             [textoAccion]="etiquetaAccionPrincipal"
             [textoGuardando]="etiquetaAccionPrincipal"
+            [error]="errores.global"
             (cerrar)="cerrar.emit()">
             <div class="insercion-paso" [hidden]="pasoActual !== 0">
                 <div class="panel-card">
@@ -29,6 +30,7 @@
                             <input matInput formControlName="nombre" maxlength="100">
                             <mat-error *ngIf="form.controls.nombre.hasError('required')">Nombre obligatorio.</mat-error>
                             <mat-error *ngIf="form.controls.nombre.hasError('minlength')">Mínimo 3 caracteres.</mat-error>
+                            <mat-error *ngIf="form.controls.nombre.hasError('api')">{{errores.textoDe('nombre', '')}}</mat-error>
                         </mat-form-field>
 
                         <mat-form-field appearance="fill">
@@ -50,7 +52,7 @@
 
                         <div class="manual-con-quitar">
                             <app-catalogo-buscador etiqueta="Manual" placeholder="Sin manual" [opciones]="manuales" [valor]="form.controls.id_manual.value"
-                                [error]="problemaManual" (elegir)="elegirManual($event)">
+                                [error]="errores.mensajeDe('manual')" (elegir)="elegirManual($event)">
                             </app-catalogo-buscador>
                             <button mat-icon-button type="button" class="row-action-btn" *ngIf="form.controls.id_manual.value !== null"
                                 aria-label="Sin manual" (click)="quitarManual()">
@@ -80,6 +82,7 @@
                             <textarea matInput formControlName="descripcion" rows="5" maxlength="5000"></textarea>
                             <mat-error *ngIf="form.controls.descripcion.hasError('required') || form.controls.descripcion.hasError('pattern')">Descripción obligatoria.</mat-error>
                             <mat-error *ngIf="form.controls.descripcion.hasError('maxlength')">Máximo 5000 caracteres.</mat-error>
+                            <mat-error *ngIf="form.controls.descripcion.hasError('api')">{{errores.textoDe('descripcion', '')}}</mat-error>
                         </mat-form-field>
                     </div>
                 </div>
@@ -159,7 +162,7 @@
                     </span>
                     <p class="otorga-ayuda">Quien tiene la aptitud tiene al menos estas armas de cada tipo (el golpetazo de la raza y el de la clase son uno). Sin daño, el del extra de cada nivel de la clase.</p>
                     <app-armas-naturales-editor [filas]="armasNaturales" [deshabilitado]="guardando || cargandoEdicion"
-                        [error]="problemaArmasNaturales" (filasChange)="cambiarArmasNaturales($event)">
+                        [error]="errores.mensajeDe('armas_naturales')" (filasChange)="cambiarArmasNaturales($event)">
                     </app-armas-naturales-editor>
                 </div>
 

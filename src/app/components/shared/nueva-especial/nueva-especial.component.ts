@@ -28,8 +28,8 @@ import { PrerequisiteCatalogContext, PrerequisiteCatalogItem, PrerequisiteRowMod
 import { getPrerequisiteTypeOptions } from '../prerrequisito-editor/prerrequisito-editor.registry';
 import { filaNuevaDePrerrequisito, filasDesdePrerrequisitos, prerrequisitosDesdeFilas, tiposConFilas } from 'src/app/services/utils/plantilla-formulario';
 import { puedeGestionarCatalogo } from 'src/app/services/utils/permisos-catalogo';
-import { avisarErrorAlGuardar, avisarGuardado, avisarSinPermisos } from '../insercion-marco/avisos-insercion';
-import { ProfileApiError } from 'src/app/interfaces/user-account';
+import { avisarGuardado, avisarSinPermisos } from '../insercion-marco/avisos-insercion';
+import { CamposDeFormulario, ErroresDeFormulario } from '../insercion-marco/errores-de-formulario';
 import { ESPECIAL } from 'src/app/services/utils/nombres-de-catalogo';
 import { EdicionDeCatalogo } from '../insercion-marco/edicion-de-catalogo';
 import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-de-catalogo';
@@ -53,6 +53,17 @@ import { FilaDeLista, ListaDeCatalogoComponent } from '../lista-de-catalogo/list
 
 /** Los prerrequisitos que admite un especial: con qué actitud se puede elegir (la senda de una clase, por su alineamiento). */
 const TIPOS_PRERREQUISITO_ESPECIAL: readonly PrerequisiteType[] = ['actitud_requerido', 'actitud_prohibido'];
+
+/**
+ * Los campos del especial a los que apunta un error (el `field` de la API, sin la raíz `especial`, o lo que la web
+ * comprueba antes de mandar), con su paso (propuesta 1 de la revisión de duplicados de la tanda 8o; tanda 8q).
+ */
+const CAMPOS_ESPECIAL: CamposDeFormulario = {
+    nombre: { etiqueta: 'Nombre', paso: 0 },
+    descripcion: { etiqueta: 'Descripción', paso: 0 },
+    manual: { etiqueta: 'Manual', paso: 0 },
+    armas_naturales: { etiqueta: 'Armas naturales', paso: 1 },
+};
 
 /** Una marca de lo que da el especial en la creación del personaje: su control, que es la clave del cuerpo. */
 interface MarcaOtorga {
@@ -195,8 +206,17 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
      * menos esas de ese tipo; sin daño, el de su extra en cada nivel (el golpetazo de las clases de monstruo).
      */
     armasNaturales: FilaArmaNatural[] = [];
-    /** Lo que falla de esas filas antes de mandarlas (la API lo comprueba igual); `null` si valen. */
-    problemaArmasNaturales: string | null = null;
+    /**
+     * El error global (en el `bloque-error` del marco) y el del campo que falla (de `CAMPOS_ESPECIAL`): el que dice la API
+     * o el que la web ve antes de mandar (la página sin su manual, una fila de las armas naturales que no vale).
+     */
+    readonly errores = new ErroresDeFormulario({
+        campos: CAMPOS_ESPECIAL,
+        raiz: 'especial',
+        control: (campo) => campo in this.form.controls ? this.form.controls[campo as keyof typeof this.form.controls] : null,
+        firma: (campo) => JSON.stringify(this.firmaCampo(campo)),
+        irAPaso: (paso) => this.pasoActual = paso,
+    });
     /** La lista cerrada de la dote que da (`dotes_lista`; formulario desde la tanda 8h): vacía, una de su tipo. */
     dotesLista: FilaDoteDeLista[] = [];
     /** Lo que suma cada extra elegido a sus habilidades (`habilidades_por_extra`; formulario desde la tanda 8h). */
@@ -241,8 +261,6 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
 
     /** Los manuales, para el que describe la aptitud (`especial.manual`; tanda 8m). */
     manuales: OpcionCatalogo[] = [];
-    /** Lo que falla del manual antes de mandarlo (la API lo comprueba igual); `null` si vale. */
-    problemaManual: string | null = null;
 
     /** Los especiales cuyos prerrequisitos puede cumplir este: todos menos él mismo. */
     get opcionesCumpleComo(): OpcionCatalogo[] {
@@ -349,6 +367,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.userSvc.isLoggedIn$.pipe(takeUntil(this.destroy$)).subscribe(() => this.actualizarPermisos());
         this.cargarCatalogos();
         this.edicion.cargarSiHaceFalta();
+        this.form.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => this.errores.seguirCambios());
     }
 
     ngOnDestroy(): void {
@@ -391,17 +410,20 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             return;
         }
 
+        this.errores.limpiar();
         this.form.markAllAsTouched();
-        if (this.form.invalid)
-            return;
-        this.problemaManual = this.problemaDelManual();
-        if (this.problemaManual) {
-            this.pasoActual = 0;
+        if (this.form.invalid) {
+            this.errores.irAlPrimerError();
             return;
         }
-        this.problemaArmasNaturales = problemaDeArmasNaturales(this.armasNaturales, false);
-        if (this.problemaArmasNaturales) {
-            this.pasoActual = this.pasos.indexOf('Bonos');
+        const problemaManual = this.problemaDelManual();
+        if (problemaManual) {
+            this.errores.marcar('manual', problemaManual);
+            return;
+        }
+        const problemaArmas = problemaDeArmasNaturales(this.armasNaturales, false);
+        if (problemaArmas) {
+            this.errores.marcar('armas_naturales', problemaArmas);
             return;
         }
 
@@ -423,14 +445,9 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 this.especialCreado.emit(response.especial);
                 this.resetFormulario();
             }
-        } catch (error: any) {
-            // El manual que la API no encuentra se señala en su campo, en el primer paso (tanda 8o), no en un aviso.
-            if (error instanceof ProfileApiError && `${error.field ?? ''}`.startsWith('manual')) {
-                this.problemaManual = error.message;
-                this.pasoActual = 0;
-                return;
-            }
-            await avisarErrorAlGuardar(ESPECIAL, this.esModoEdicion, error);
+        } catch (error: unknown) {
+            // En el marco y, si la API dice en qué campo (el manual que no encuentra), también en ese campo y su paso.
+            this.errores.mostrar(error, this.esModoEdicion ? 'No se ha podido actualizar el especial.' : 'No se ha podido crear el especial.');
         } finally {
             this.guardando = false;
         }
@@ -443,13 +460,22 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     /** Elige el manual que la describe; con ✕, ninguno (y sin página). */
     elegirManual(id: number): void {
         elegirEnControl(this.form.controls.id_manual, id);
-        this.problemaManual = null;
+        this.errores.seguirCambios();
     }
 
     quitarManual(): void {
         vaciarControl(this.form.controls.id_manual);
         vaciarControl(this.form.controls.pagina_manual);
-        this.problemaManual = null;
+        this.errores.seguirCambios();
+    }
+
+    /** Lo que vale ahora un campo de `CAMPOS_ESPECIAL`, para saber si se ha corregido su error. */
+    private firmaCampo(campo: string): unknown {
+        if (campo === 'manual')
+            return [this.form.controls.id_manual.value, this.form.controls.pagina_manual.value];
+        if (campo === 'armas_naturales')
+            return this.armasNaturales;
+        return this.form.get(campo)?.value ?? null;
     }
 
     /** Una página sin manual no vale (la API responde 400, `CK_especiales_pagina`). */
@@ -508,7 +534,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
 
     cambiarArmasNaturales(filas: FilaArmaNatural[]): void {
         this.armasNaturales = filas;
-        this.problemaArmasNaturales = null;
+        this.errores.seguirCambios();
     }
 
     agregarHabilidad(): void {
@@ -794,11 +820,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             id_manual: this.entero(especial.Manual?.Id) > 0 ? this.entero(especial.Manual?.Id) : null,
             pagina_manual: this.entero(especial.Manual?.Id) > 0 && this.entero(especial.Manual?.Pagina) > 0 ? this.entero(especial.Manual?.Pagina) : null,
         });
-        this.problemaManual = null;
+        this.errores.limpiar();
         this.extraRows = this.hidratarExtras(especial);
         this.habilidadRows = this.hidratarHabilidades(especial);
         this.armasNaturales = filasDeArmasNaturales(especial.Armas_naturales);
-        this.problemaArmasNaturales = null;
         this.dotesLista = (especial.Dotes_lista ?? []).filter((fila) => this.entero(fila?.Id_dote) > 0)
             .map((fila) => ({ id: this.entero(fila.Id_dote), nombre: this.texto(fila.Dote), uid: this.uid(), id_extra: Math.max(0, this.entero(fila.Id_extra)) }));
         this.habilidadesPorExtra = (especial.Habilidades_por_extra ?? [])
@@ -890,7 +915,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             id_manual: null,
             pagina_manual: null,
         });
-        this.problemaManual = null;
+        this.errores.limpiar();
         this.resetFilas();
         this.edicion.olvidar();
     }
@@ -899,7 +924,6 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.extraRows = [this.crearExtraRow()];
         this.habilidadRows = [this.crearHabilidadRow()];
         this.armasNaturales = [];
-        this.problemaArmasNaturales = null;
         this.dotesLista = [];
         this.habilidadesPorExtra = [];
         this.hidratarPrerrequisitos(null);

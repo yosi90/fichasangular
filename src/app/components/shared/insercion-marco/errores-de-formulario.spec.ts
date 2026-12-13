@@ -86,6 +86,14 @@ describe('ErroresDeFormulario (los errores de una inserción, en el marco y en s
         expect(errores.global).toBe('');
     });
 
+    it('lo que la web ve antes de mandar va igual que uno de la API: marco, campo y paso (tanda 8q)', () => {
+        errores.marcar('dotes', 'Completa la dote.');
+        expect([errores.global, errores.mensajeDe('dotes'), paso]).toEqual(['Completa la dote.', 'Completa la dote.', 2]);
+        dotes = '[1]';
+        errores.seguirCambios();
+        expect(errores.mensajeDe('dotes')).toBeNull();
+    });
+
     it('antes de mandar lleva al paso del primer campo que no vale', () => {
         form.get('nombre')?.setValue('');
         errores.irAlPrimerError();

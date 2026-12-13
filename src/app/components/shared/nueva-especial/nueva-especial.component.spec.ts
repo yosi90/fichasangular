@@ -150,28 +150,34 @@ describe('NuevaEspecialComponent', () => {
         component.form.patchValue({ nombre: 'Montura especial', descripcion: 'Una montura.', pagina_manual: 55 });
         component.pasoActual = 2;
         await component.guardarEspecial();
-        expect(component.problemaManual).toBe('La página va con su manual.');
+        expect(component.errores.mensajeDe('manual')).toBe('La página va con su manual.');
         expect(component.pasoActual).toBe(0);
         expect(especialSvc.crearEspecial).not.toHaveBeenCalled();
+        // Se va en cuanto se corrige: con su manual.
+        component.elegirManual(2);
+        expect(component.errores.mensajeDe('manual')).toBeNull();
     });
 
-    it('el manual que la API no encuentra se señala en su campo, no en un aviso (tanda 8o)', async () => {
+    it('el manual que la API no encuentra se señala en su campo, no en un aviso (tanda 8o; con ErroresDeFormulario desde la 8q)', async () => {
         especialSvc.crearEspecial.and.rejectWith(new ProfileApiError('No se ha encontrado el manual.', '', 404, 'manual'));
         component.form.patchValue({ nombre: 'Montura especial', descripcion: 'Una montura.' });
         component.elegirManual(999);
         component.pasoActual = 2;
         (Swal.fire as jasmine.Spy).calls.reset();
         await component.guardarEspecial();
-        expect(component.problemaManual).toBe('No se ha encontrado el manual.');
+        expect(component.errores.mensajeDe('manual')).toBe('No se ha encontrado el manual.');
+        expect(component.errores.global).toBe('No se ha encontrado el manual.');
         expect(component.pasoActual).toBe(0);
         expect(Swal.fire).not.toHaveBeenCalled();
 
-        // Otro campo sigue con el aviso general.
+        // Un error de un campo que el formulario no señala, solo en el marco, sin cambiar de paso ni abrir un aviso.
         especialSvc.crearEspecial.and.rejectWith(new ProfileApiError('Otro fallo.', '', 400, 'grado'));
-        component.problemaManual = null;
+        component.pasoActual = 2;
         await component.guardarEspecial();
-        expect(component.problemaManual).toBeNull();
-        expect(Swal.fire).toHaveBeenCalled();
+        expect(component.errores.mensajeDe('manual')).toBeNull();
+        expect(component.errores.global).toBe('Otro fallo.');
+        expect(component.pasoActual).toBe(2);
+        expect(Swal.fire).not.toHaveBeenCalled();
     });
 
     it('al modificar, rellena el manual y lo manda igual que llegó (tanda 8m)', () => {
@@ -546,7 +552,7 @@ describe('NuevaEspecialComponent', () => {
             component.cambiarArmasNaturales([{ ...component.armasNaturales[0], cantidad: 0 }]);
             await component.guardarEspecial();
             expect(especialSvc.actualizarEspecial).not.toHaveBeenCalled();
-            expect(component.problemaArmasNaturales).toBe('Garra: la cantidad va de 1 a 99.');
+            expect(component.errores.mensajeDe('armas_naturales')).toBe('Garra: la cantidad va de 1 a 99.');
             expect(component.pasoActual).toBe(1);
         });
     });

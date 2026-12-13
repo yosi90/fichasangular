@@ -92,9 +92,18 @@ export class ErroresDeFormulario {
     mostrar(error: unknown, porDefecto: string): void {
         const campo = error instanceof ProfileApiError ? campoDeErrorApi(error.field, this.opciones.campos, this.opciones.raiz) : null;
         const mensaje = mensajeDeError(error, porDefecto);
+        if (campo)
+            this.marcar(campo, mensaje);
+        else
+            this.global = mensaje;
+    }
+
+    /**
+     * Un error en un campo de `campos`, como uno de la API: global, en ese campo y en su paso. Lo usa también lo que la web
+     * comprueba antes de mandar (la API lo comprobaría igual: la página sin su manual del especial).
+     */
+    marcar(campo: string, mensaje: string): void {
         this.global = mensaje;
-        if (!campo)
-            return;
         this.campo = { campo, mensaje, firma: this.opciones.firma(campo) };
         this.opciones.irAPaso(this.opciones.campos[campo].paso);
         // En un campo del formulario, el error es suyo: se va solo al cambiar su valor (la validación vuelve a correr).

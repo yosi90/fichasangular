@@ -10327,6 +10327,9 @@ export class NuevoPersonajeService {
      * Los dominios que puede elegir: los de su deidad (sin deidad, todos) y, de los de alineamiento, solo los que
      * coinciden con el suyo (MJ cap. 3, Clérigo: un clérigo neutral maligno no puede elegir Bien), sin los que ya tiene y,
      * si la ficha es oficial, sin los homebrew. Al crear y en el reciclaje de un dominio (`reciclaje-dominio-escuela.ts`).
+     * Con niveles de la clase de su lanzamiento racial, tampoco los de su raza, que ya son sus dominios de clase (E4,
+     * tanda 8q: el espiritista de un lamasu clérigo; tenerlo dos veces no da nada más; la API lo rechaza con
+     * `400 dominio_de_su_raza`).
      */
     dominiosQuePuedeElegir(_clase: Clase): ClaseDominioPendiente[] {
         const dominiosPropiosDeidad = this.obtenerDominiosDeidadSeleccionada();
@@ -10334,7 +10337,7 @@ export class NuevoPersonajeService {
             ? dominiosPropiosDeidad
             : this.catalogoDominios;
         const dominiosActuales = new Set(
-            (this.personajeCreacion.Dominios ?? [])
+            [...(this.personajeCreacion.Dominios ?? []), ...this.dominiosDeSuRazaConPoder()]
                 .map((dominio) => normalizarTexto(dominio?.Nombre ?? ''))
                 .filter((nombre) => nombre.length > 0)
         );
@@ -11445,6 +11448,18 @@ export class NuevoPersonajeService {
         return this.esLaClaseDeSuLanzamientoRacial(clase)
             ? dominiosDeLaRazaParaSuClase(this.razaSeleccionada?.Lanzamiento, this.personajeCreacion.Dominios_raciales)
             : null;
+    }
+
+    /**
+     * Los dominios de su raza que ya son sus dominios de clase (E4, tanda 8q): los de `dominiosDeLaRazaParaLaClase` si
+     * tiene niveles de la clase de su lanzamiento racial; si no, ninguno.
+     */
+    private dominiosDeSuRazaConPoder(): { Id: number; Nombre: string; }[] {
+        const lanzamiento = this.razaSeleccionada?.Lanzamiento ?? null;
+        const suClase = lanzamiento ? this.obtenerClaseDeDesglose(lanzamiento.Clase) : null;
+        if (!suClase || this.obtenerNivelActualClase(suClase.Nombre) < 1)
+            return [];
+        return this.dominiosDeLaRazaParaLaClase(suClase) ?? [];
     }
 
     /**
