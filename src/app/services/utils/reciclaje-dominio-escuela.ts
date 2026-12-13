@@ -5,7 +5,7 @@ import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import type { EspecialidadArcanaSeleccion, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { esConjuroDeLaClase, origenDeDominio } from 'src/app/services/nuevo-personaje.service';
 import { nivelesDeDominioDelConjuro } from './niveles-de-conjuro';
-import { conLasAptitudesDelMotor, sacarDoteDeLaFicha, sinDecisionesDeDotesQueNoTiene } from './correccion-ficha';
+import { conLasAptitudesYDotesDelMotor, sinDecisionesDeDotesQueNoTiene } from './correccion-ficha';
 import { nombreDeHabilidadConExtra } from './habilidad-extra-visible';
 import { coincideClaveEntidad } from './identidad-prerrequisitos';
 import { esLaEleccion, nivelDelOrden } from './niveles-creacion';
@@ -278,19 +278,6 @@ export function fichaConElDominio(entrada: PersonajeCreateRequestDto, plan: Plan
     if (ficha.decisionesHomebrew)
         ficha.decisionesHomebrew = sinDecisionesDeDotesQueNoTiene(ficha.decisionesHomebrew, col.dotes);
     return ficha;
-}
-
-/**
- * En las colecciones de la ficha (`col`), las aptitudes y las dotes que quita y pone el motor entre las de su cuerpo antes
- * (`colA`) y después (`colD`) de un cambio; con `deLasDotes`, solo esas dotes (las del poder de un dominio). Lo usan el
- * dominio y la mascota (`reciclaje-mascota.ts`, lo que el amo gana con ella).
- */
-export function conLasAptitudesYDotesDelMotor(col: any, colA: any, colD: any, deLasDotes: (dote: any) => boolean = () => true): void {
-    const dotes: any[] = col.dotes = [...(col.dotes ?? [])];
-    const deDotes = diferencia((colA?.dotes ?? []).filter(deLasDotes), (colD?.dotes ?? []).filter(deLasDotes));
-    deDotes.quitados.forEach((d) => sacarDoteDeLaFicha(dotes, toInt(d['idDote']), toInt(d['idExtra']), `${d['origen'] ?? ''}`));
-    deDotes.nuevos.forEach((d) => dotes.push({ ...d }));
-    conLasAptitudesDelMotor(col, colA, colD);
 }
 
 // --- La escuela del mago ---------------------------------------------------------------------------------------------

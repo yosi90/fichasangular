@@ -179,6 +179,20 @@ export function conLasAptitudesDelMotor(col: any, colA: any, colD: any): void {
 }
 
 /**
+ * En las colecciones de la ficha (`col`), las aptitudes y las dotes que quita y pone el motor entre las de su cuerpo antes
+ * (`colA`) y después (`colD`) de un cambio; con `deLasDotes`, solo esas dotes (las del poder de un dominio). Lo usan el
+ * dominio (`reciclaje-dominio-escuela.ts`), la mascota (`reciclaje-mascota.ts`, lo que el amo gana con ella) y la mascota que
+ * se añade al corregir la ficha (del familiar, las dotes con su origen; tanda 8m).
+ */
+export function conLasAptitudesYDotesDelMotor(col: any, colA: any, colD: any, deLasDotes: (dote: any) => boolean = () => true): void {
+    const dotes: any[] = col.dotes = [...(col.dotes ?? [])];
+    const deDotes = diferencia((colA?.dotes ?? []).filter(deLasDotes), (colD?.dotes ?? []).filter(deLasDotes));
+    deDotes.quitados.forEach((d) => sacarDoteDeLaFicha(dotes, toInt(d['idDote']), toInt(d['idExtra']), `${d['origen'] ?? ''}`));
+    deDotes.nuevos.forEach((d) => dotes.push({ ...d }));
+    conLasAptitudesDelMotor(col, colA, colD);
+}
+
+/**
  * Quita de `dotes` (las `colecciones.dotes` de la ficha) la dote con ese id y extra, con -1 (sin extra) y 0 («Elegir»)
  * como el mismo, como la API (`extra_comparable`): primero la que tiene ese `origen`, si se da, y si no, la primera; con
  * `cualquierExtra`, en último caso, la primera con ese id. La devuelve (o `undefined`). Lo usan la corrección, la pérdida
@@ -343,11 +357,9 @@ export function fichaDeLaCorreccion(entrada: PersonajeCreateRequestDto, cambios:
     if (ficha.familiar && nuevas.includes('familiar'))
         ficha.familiar = familiarConLoDelMotor(ficha.familiar, undefined, ficha.familiar, toInt(ficha.personaje?.puntosGolpe));
     if (nuevas.length > 0 && cambios.motor) {
-        conLasAptitudesDelMotor(col, cambios.motor.antes.colecciones, cambios.motor.despues.colecciones);
-        if (nuevas.includes('familiar'))
-            diferencia((cambios.motor.antes.colecciones?.dotes ?? []).filter((d: any) => esOrigenDelFamiliar(d?.origen)),
-                (cambios.motor.despues.colecciones?.dotes ?? []).filter((d: any) => esOrigenDelFamiliar(d?.origen)))
-                .nuevos.forEach((d) => col.dotes.push({ ...d }));
+        const conFamiliar = nuevas.includes('familiar');
+        conLasAptitudesYDotesDelMotor(col, cambios.motor.antes.colecciones, cambios.motor.despues.colecciones,
+            (d) => conFamiliar && esOrigenDelFamiliar(d?.origen));
     }
     col.idiomas = [...(col.idiomas ?? [])];
     cambios.idiomasQuitados.forEach((id) => {
