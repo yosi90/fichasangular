@@ -155,8 +155,7 @@ const OFRECER_LA_MASCOTA: Record<Exclude<TipoDeMascota, 'montura'>, { titulo: st
  * infernal del guardia negro no es una montura, y la cita del MJ era la del paladín).
  */
 function ofrecerLaMontura(textos: TextosMascotaEnLaSesion): { titulo: string; texto: string; } {
-    const un = textos.femenino ? 'una' : 'un';
-    return { titulo: `Puede tener ${un} ${textos.que}`, texto: `Con este nivel le toca ${un} ${textos.que}: puede llamar${textos.femenino ? 'la' : 'lo'}.` };
+    return { titulo: `Puede tener ${textos.unQue}`, texto: `Con este nivel le toca ${textos.unQue}: puede llamar${textos.femenino ? 'la' : 'lo'}.` };
 }
 
 @Component({

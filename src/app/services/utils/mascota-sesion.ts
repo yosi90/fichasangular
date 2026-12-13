@@ -6,8 +6,9 @@ import { CausaMascotaPerdida, CosteDeLaMascota, MascotaPerdida, SalvacionMascota
 import { TEXTOS_COMPANERO } from './companero-reglas';
 import { tirarDado } from './dados';
 import { TEXTOS_FAMILIAR } from './familiar-reglas';
+import { minusculaInicial } from './formato-registros';
 import { columnaDeLaMascota, FuenteMascota, fuentesMascota } from './mascota-cupos';
-import { TEXTOS_MONTURA } from './montura-reglas';
+import { fuentePrincipalDeLaMontura, fuentesQueDanLaMontura, TEXTOS_MONTURA } from './montura-reglas';
 import { toInt } from './normalizacion';
 import { totalesPersonaje } from './personaje-totales';
 
@@ -23,6 +24,8 @@ import { totalesPersonaje } from './personaje-totales';
 export interface TextosMascotaEnLaSesion {
     que: string;
     queConArticulo: string;
+    /** Con el artículo indeterminado, en su género: «un compañero animal», «una montura». */
+    unQue: string;
     etiqueta: string;
     obtener: string;
     /** El botón de perderla, delante de su nombre: «Liberar o perder a» (el compañero y la montura), «Abandonar o perder a». */
@@ -31,16 +34,18 @@ export interface TextosMascotaEnLaSesion {
     femenino?: boolean;
 }
 
+/** Los textos de la mascota `que`; `obtener`, el verbo de obtener otra delante de `unQue` («Llamar a», «Obtener»). */
 function textosDe(que: string, obtener: string, perder: string, femenino = false): TextosMascotaEnLaSesion {
-    return { que, queConArticulo: `${femenino ? 'la' : 'el'} ${que}`, etiqueta: que.charAt(0).toUpperCase() + que.slice(1), obtener,
-        perder, ...(femenino ? { femenino } : {}) };
+    const unQue = `${femenino ? 'una' : 'un'} ${que}`;
+    return { que, queConArticulo: `${femenino ? 'la' : 'el'} ${que}`, unQue, etiqueta: que.charAt(0).toUpperCase() + que.slice(1),
+        obtener: `${obtener} ${unQue}`, perder, ...(femenino ? { femenino } : {}) };
 }
 
 export const TEXTOS_MASCOTA: Record<TipoDeMascota, TextosMascotaEnLaSesion> = {
-    companero: textosDe(TEXTOS_COMPANERO.mascota, `Llamar a un ${TEXTOS_COMPANERO.mascota}`, 'Liberar o perder a'),
-    familiar: textosDe(TEXTOS_FAMILIAR.mascota, `Obtener un ${TEXTOS_FAMILIAR.mascota}`, 'Abandonar o perder a'),
+    companero: textosDe(TEXTOS_COMPANERO.mascota, 'Llamar a', 'Liberar o perder a'),
+    familiar: textosDe(TEXTOS_FAMILIAR.mascota, 'Obtener', 'Abandonar o perder a'),
     // El paladín llama a su montura (MJ pág. 55); el siervo infernal también se llama (GDM pág. 190).
-    montura: textosDe(TEXTOS_MONTURA.mascota, `Llamar a una ${TEXTOS_MONTURA.mascota}`, 'Liberar o perder a', true),
+    montura: textosDe(TEXTOS_MONTURA.mascota, 'Llamar a', 'Liberar o perder a', true),
 };
 
 /**
@@ -54,20 +59,17 @@ export function textosDeLaMascota(mascota: TipoDeMascota, fuentes: readonly Fuen
     if (mascota !== 'montura')
         return TEXTOS_MASCOTA[mascota];
     const conNombre = (fuentes ?? []).filter((f) => `${f?.nombreEspecial ?? ''}`.trim().length > 0);
-    const fuente = conNombre.find((f) => !f.datos?.Solo_mejora && !f.datos?.Solo_suma) ?? conNombre[0];
-    const nombre = `${fuente?.nombreEspecial ?? ''}`.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    const nombre = `${fuentePrincipalDeLaMontura(conNombre)?.nombreEspecial ?? ''}`.replace(/\s*\([^)]*\)\s*$/, '').trim();
     if (nombre.length < 1)
         return TEXTOS_MASCOTA.montura;
-    const que = `${nombre.charAt(0).toLocaleLowerCase('es')}${nombre.slice(1)}`;
+    const que = minusculaInicial(nombre);
     const femenino = /a$/i.test(que.split(/\s+/)[0]);
-    return textosDe(que, `Llamar a ${femenino ? 'una' : 'un'} ${que}`, 'Liberar o perder a', femenino);
+    return textosDe(que, 'Llamar a', 'Liberar o perder a', femenino);
 }
 
 /** La clase de la que cuenta el nivel efectivo de la montura (la primera que la da, en minúscula: «guardia negro»), o ''. */
 export function claseDeLaMontura(fuentes: readonly FuenteMascota[] | null | undefined): string {
-    const fuente = (fuentes ?? []).find((f) => !f.datos?.Solo_mejora && !f.datos?.Solo_suma) ?? (fuentes ?? [])[0];
-    const nombre = `${fuente?.nombreClase ?? ''}`.trim();
-    return nombre ? `${nombre.charAt(0).toLocaleLowerCase('es')}${nombre.slice(1)}` : '';
+    return minusculaInicial(fuentePrincipalDeLaMontura(fuentes)?.nombreClase);
 }
 
 /**
@@ -138,10 +140,9 @@ export function tirarFortaleza(fortaleza: number, cd: number, d20: number = tira
 export function puedeObtenerLaMascota(pj: Personaje | null | undefined, clases: Clase[], mascota: TipoDeMascota): boolean {
     if (!pj || mascotaDeLaFicha(pj, mascota))
         return false;
-    let fuentes = fuentesDeLaMascota(pj, clases, mascota);
+    const todas = fuentesDeLaMascota(pj, clases, mascota);
     // La montura: solo la dan las que no la mejoran solo (el emisario divino), si alguna la da por sí sola (no `Solo_suma`).
-    if (mascota === 'montura')
-        fuentes = fuentes.some((f) => !f.datos?.Solo_mejora && !f.datos?.Solo_suma) ? fuentes.filter((f) => !f.datos?.Solo_mejora) : [];
+    const fuentes = mascota === 'montura' ? fuentesQueDanLaMontura(todas) : todas;
     return fuentes.reduce((total, fuente) => total + Math.max(0, toInt(fuente.aporta)), 0) > 0;
 }
 

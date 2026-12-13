@@ -10,7 +10,7 @@ import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { NivelQuePierdeComponent } from 'src/app/components/sesiones/nivel-que-pierde/nivel-que-pierde.component';
 import { resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
-import { elegirCompaneroEnElSelector, elegirFamiliarEnElSelector, elegirMonturaEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
+import { elegirCompaneroEnElSelector, elegirFamiliarEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
 import { textosDelSelectorDeMontura } from 'src/app/components/nuevo-personaje/selector-companero-modal/selector-companero-modal.component';
 import { construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
 import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle } from 'src/app/interfaces/monstruo';
@@ -30,7 +30,7 @@ import { construirCatalogoCompanerosDesdeMonstruos, entradasDelSelectorCompanero
 import { construirCatalogoFamiliaresDesdeMonstruos, entradasDelSelectorFamiliar } from 'src/app/services/utils/familiar-reglas';
 import { fichaSinLaMascota, FilaDeLaMascota, filasDeLasMascotas } from 'src/app/services/utils/mascota-al-dia';
 import {
-    causasDePerder, claseDeLaMontura, costeDeLaMascota, fortalezaDelPersonaje, mascotaDeLaFicha, nombrePropioDeLaMascota, perdidaDeLaMascota, pxTrasLaSalvacion, TEXTOS_MASCOTA, textosDeLaMascota,
+    causasDePerder, costeDeLaMascota, fortalezaDelPersonaje, mascotaDeLaFicha, nombrePropioDeLaMascota, perdidaDeLaMascota, pxTrasLaSalvacion, TEXTOS_MASCOTA, textosDeLaMascota,
     TextosMascotaEnLaSesion, tirarFortaleza,
 } from 'src/app/services/utils/mascota-sesion';
 import { toInt } from 'src/app/services/utils/normalizacion';
@@ -247,10 +247,10 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
                     // La de la montura, con el nombre de su aptitud (E3 de la revisión de la 8k): el siervo infernal no es una
                     // montura, y la cita del MJ es la del paladín; la página de cada aptitud no está en los datos.
                     : this.mascota === 'montura'
-                        ? `Ya tiene ${this.textos.femenino ? 'una' : 'un'} ${this.textos.que}, «${this.nombreDeLaMascota}»: para llamar a ${this.textos.femenino ? 'otra, libérala' : 'otro, libéralo'} antes.`
+                        ? `Ya tiene ${this.textos.unQue}, «${this.nombreDeLaMascota}»: para llamar a ${this.textos.femenino ? 'otra, libérala' : 'otro, libéralo'} antes.`
                         : `Ya tiene un familiar, «${this.nombreDeLaMascota}»: para tener otro, abandónalo antes (Manual del jugador, pág. 45).`);
             } else if (this.cupos() < 1) {
-                throw new Error(`Ninguna de sus clases le da ahora ${this.textos.femenino ? 'una' : 'un'} ${this.textos.que}.`);
+                throw new Error(`Ninguna de sus clases le da ahora ${this.textos.unQue}.`);
             }
         } catch (error: any) {
             this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar la ficha.';
@@ -450,9 +450,9 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
     private async elegirMontura(catalogo: MonturaDelPersonaje[]): Promise<boolean> {
         const estado = this.svc.getEstadoCuposMontura();
         this.svc.setCatalogoMonturas(catalogo);
-        const elegido = await elegirMonturaEnElSelector(this.selectores, {
+        const elegido = await elegirCompaneroEnElSelector(this.selectores, {
             titulo: this.textos.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), homebrew: this.conHomebrew,
-            textos: textosDelSelectorDeMontura(this.textos.que, !!this.textos.femenino, claseDeLaMontura(estado.fuentesMascota)),
+            textos: textosDelSelectorDeMontura(estado.fuentesMascota),
             catalogo,
             entradas: (filtros) => this.svc.entradasDelSelectorDeMontura(catalogo, filtros.incluirHomebrew),
         });

@@ -1,5 +1,5 @@
 import {
-    SelectorCompaneroConfirmacion, SelectorCompaneroModalComponent, TEXTOS_SELECTOR_MONTURA, TextosSelectorCompanero,
+    SelectorCompaneroConfirmacion, SelectorCompaneroModalComponent, TextosSelectorCompanero,
 } from 'src/app/components/nuevo-personaje/selector-companero-modal/selector-companero-modal.component';
 import {
     SelectorFamiliarConfirmacion, SelectorFamiliarModalComponent,
@@ -7,7 +7,6 @@ import {
 import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { claveCompanero, EntradasSelectorCompanero } from 'src/app/services/utils/companero-reglas';
 import { claveFamiliar, EntradasSelectorFamiliar } from 'src/app/services/utils/familiar-reglas';
-import { claveMontura, EntradasSelectorMontura, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { HuecoDeSelectores } from './hueco-selectores';
 
@@ -36,11 +35,15 @@ interface SelectorDeMascota<T, F, E> {
     entradas: (filtros: F) => E;
 }
 
-/** El compañero elegido en el selector de la creación (con el filtro del nivel), o `null` si se cancela. */
-export async function elegirCompaneroEnElSelector(
+/**
+ * El compañero elegido en el selector de la creación (con el filtro del nivel), o `null` si se cancela. También la montura
+ * (tanda 8k), con sus `textos` y sus entradas sin niveles (`entradasDelSelectorMontura`).
+ */
+export async function elegirCompaneroEnElSelector<T extends CompaneroMonstruoDetalle>(
     selectores: HuecoDeSelectores,
-    opciones: SelectorDeMascota<CompaneroMonstruoDetalle, { incluirHomebrew: boolean; nivelSeleccionado: number | null; }, EntradasSelectorCompanero>,
-): Promise<MascotaElegida<CompaneroMonstruoDetalle> | null> {
+    opciones: SelectorDeMascota<T, { incluirHomebrew: boolean; nivelSeleccionado: number | null; }, EntradasSelectorCompanero>
+        & { textos?: TextosSelectorCompanero; },
+): Promise<MascotaElegida<T> | null> {
     let homebrew = opciones.homebrew;
     let nivel: number | null = null;
     const entradas = () => {
@@ -53,7 +56,8 @@ export async function elegirCompaneroEnElSelector(
         };
     };
     const seleccion = await selectores.abrir<SelectorCompaneroConfirmacion>(SelectorCompaneroModalComponent, {
-        titulo: opciones.titulo, cuposDisponibles: opciones.cuposDisponibles, nombreCompanero: '', ...entradas(),
+        titulo: opciones.titulo, ...(opciones.textos ? { textos: opciones.textos } : {}), cuposDisponibles: opciones.cuposDisponibles,
+        nombreCompanero: '', ...entradas(),
     }, ['confirmar'], ['omitir'], {}, {
         incluirHomebrewChange: (valor: boolean) => { homebrew = !!valor; return entradas(); },
         nivelChange: (valor: number | null) => { nivel = valor; return entradas(); },
@@ -85,31 +89,5 @@ export async function elegirFamiliarEnElSelector(
         nombreFamiliarChange: (valor: string) => ({ nombreFamiliar: `${valor ?? ''}` }),
     });
     const criatura = seleccion ? opciones.catalogo.find((c) => claveFamiliar(c) === claveFamiliar(seleccion.familiar)) : null;
-    return criatura && seleccion ? { criatura, nombre: seleccion.nombre } : null;
-}
-
-/**
- * La montura elegida en el selector del compañero, con sus textos (tanda 8k; sin el filtro de nivel: la lista de la
- * montura es corta), o `null` si se cancela.
- */
-export async function elegirMonturaEnElSelector(
-    selectores: HuecoDeSelectores,
-    opciones: SelectorDeMascota<MonturaDelPersonaje, { incluirHomebrew: boolean; }, EntradasSelectorMontura> & { textos?: TextosSelectorCompanero; },
-): Promise<MascotaElegida<MonturaDelPersonaje> | null> {
-    let homebrew = opciones.homebrew;
-    const entradas = () => {
-        const e = opciones.entradas({ incluirHomebrew: homebrew });
-        return {
-            companerosElegibles: e.elegibles, companerosBloqueados: e.bloqueados, nivelesRequeridos: e.nivelesRequeridos, ajustes: e.ajustes,
-            soloAcuaticos: {}, nivelesDisponibles: [], nivelSeleccionado: null, incluirHomebrew: homebrew,
-        };
-    };
-    const seleccion = await selectores.abrir<SelectorCompaneroConfirmacion>(SelectorCompaneroModalComponent, {
-        titulo: opciones.titulo, textos: opciones.textos ?? TEXTOS_SELECTOR_MONTURA, cuposDisponibles: opciones.cuposDisponibles, nombreCompanero: '', ...entradas(),
-    }, ['confirmar'], ['omitir'], {}, {
-        incluirHomebrewChange: (valor: boolean) => { homebrew = !!valor; return entradas(); },
-        nombreCompaneroChange: (valor: string) => ({ nombreCompanero: `${valor ?? ''}` }),
-    });
-    const criatura = seleccion ? opciones.catalogo.find((c) => claveMontura(c) === claveMontura(seleccion.companero)) : null;
     return criatura && seleccion ? { criatura, nombre: seleccion.nombre } : null;
 }

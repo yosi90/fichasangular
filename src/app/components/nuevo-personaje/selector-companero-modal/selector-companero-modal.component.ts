@@ -1,6 +1,8 @@
 import { Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
 import { CompaneroMonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { AVISO_SOLO_ACUATICO, claveCompanero } from 'src/app/services/utils/companero-reglas';
+import { FuenteMascota } from 'src/app/services/utils/mascota-cupos';
+import { claseDeLaMontura, textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
 import { textoDelAjuste } from 'src/app/services/utils/nivel-clase-monstruo';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { porNombre } from 'src/app/services/utils/orden-texto';
@@ -39,20 +41,18 @@ export const TEXTOS_SELECTOR_MONTURA: TextosSelectorCompanero = {
 };
 
 /**
- * Los del selector de la montura con el nombre de la aptitud que la da y la clase de su nivel efectivo (E3 de la revisión
- * del máster de la 8k: el siervo infernal del guardia negro, no «montura» de «paladín»): `que`, «siervo infernal», en su
- * género; `nivelDe`, «guardia negro». El plural sigue siendo el de las monturas (la lista es la de `GET /monturas/progresion`).
+ * Los del selector de la montura con las fuentes que se la dan: el nombre de la aptitud (`textosDeLaMascota`, en su género)
+ * y la clase de su nivel efectivo (`claseDeLaMontura`). E3 de la revisión del máster de la 8k: el siervo infernal del
+ * guardia negro, no «montura» de «paladín». El plural sigue siendo el de las monturas (la lista es la de
+ * `GET /monturas/progresion`).
  */
-export function textosDelSelectorDeMontura(que: string, femenino: boolean, nivelDe: string): TextosSelectorCompanero {
-    const nombre = `${que ?? ''}`.trim();
-    if (nombre.length < 1)
-        return TEXTOS_SELECTOR_MONTURA;
-    const etiqueta = `${nombre.charAt(0).toLocaleUpperCase('es')}${nombre.slice(1)}`;
+export function textosDelSelectorDeMontura(fuentes: readonly FuenteMascota[] | null | undefined): TextosSelectorCompanero {
+    const textos = textosDeLaMascota('montura', fuentes);
     return {
         ...TEXTOS_SELECTOR_MONTURA,
-        nombre, el: `${femenino ? 'la' : 'el'} ${nombre}`, del: `${femenino ? 'de la' : 'del'} ${nombre}`, tipo: etiqueta,
-        nivelDe: `${nivelDe ?? ''}`.trim() || TEXTOS_SELECTOR_MONTURA.nivelDe, nombrePorDefecto: `${etiqueta} de ...`,
-        otro: femenino ? 'otra' : 'otro',
+        nombre: textos.que, el: textos.queConArticulo, del: `${textos.femenino ? 'de la' : 'del'} ${textos.que}`, tipo: textos.etiqueta,
+        nivelDe: claseDeLaMontura(fuentes) || TEXTOS_SELECTOR_MONTURA.nivelDe, nombrePorDefecto: `${textos.etiqueta} de ...`,
+        otro: textos.femenino ? 'otra' : 'otro',
     };
 }
 

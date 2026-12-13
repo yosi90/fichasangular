@@ -4,7 +4,7 @@ import { normalizeConjuroElegido } from './utils/dote-mapper';
 import { vecesDeLaAptitud } from './utils/mascota-cupos';
 import { leerCostesDeLasMascotas, leerMascotasPerdidas } from './sesiones.service';
 import { causasDePerder, claseDeLaMontura, TEXTOS_MASCOTA, textosDeLaMascota } from './utils/mascota-sesion';
-import { textosDelSelectorDeMontura } from 'src/app/components/nuevo-personaje/selector-companero-modal/selector-companero-modal.component';
+import { TEXTOS_SELECTOR_MONTURA, textosDelSelectorDeMontura } from 'src/app/components/nuevo-personaje/selector-companero-modal/selector-companero-modal.component';
 
 // Tanda 8k de las reglas épicas: el conjuro de cada copia del *Conjuro de familiar* (al 21 y cada 10 niveles), con su
 // origen como el de la API, y las esperas de la mascota perdida en la sesión.
@@ -155,8 +155,10 @@ describe('Reglas épicas, tanda 8k', () => {
         });
 
         it('el selector, con su nombre y la clase de su nivel', () => {
-            const t = textosDelSelectorDeMontura('siervo infernal', false, 'guardia negro');
-            expect([t.el, t.tipo, t.nivelDe, t.otro, t.nombrePorDefecto]).toEqual(['el siervo infernal', 'Siervo infernal', 'guardia negro', 'otro', 'Siervo infernal de ...']);
+            const t = textosDelSelectorDeMontura([fuente('Guardia negro', 'Siervo infernal')]);
+            expect([t.el, t.del, t.tipo, t.nivelDe, t.otro, t.nombrePorDefecto]).toEqual(['el siervo infernal', 'del siervo infernal', 'Siervo infernal', 'guardia negro', 'otro', 'Siervo infernal de ...']);
+            // Sin fuentes, los de la montura del paladín.
+            expect(textosDelSelectorDeMontura([])).toEqual(TEXTOS_SELECTOR_MONTURA);
         });
     });
 

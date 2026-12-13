@@ -101,8 +101,7 @@ import { TrucoService } from 'src/app/services/truco.service';
 import { Truco } from 'src/app/interfaces/truco';
 import { SelectorFamiliarConfirmacion } from './selector-familiar-modal/selector-familiar-modal.component';
 import { SelectorCompaneroConfirmacion, TEXTOS_SELECTOR_MONTURA, TextosSelectorCompanero, textosDelSelectorDeMontura } from './selector-companero-modal/selector-companero-modal.component';
-import { claveMontura, construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
-import { claseDeLaMontura, textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
+import { construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
 import { SelectorEspecialidadMagicaConfirmacion } from './selector-especialidad-magica-modal/selector-especialidad-magica-modal.component';
 import { SelectorClaseOpcionalModalOpcion } from './selector-clase-opcional-modal/selector-clase-opcional-modal.component';
 import { InformacionBasicosModalSection } from './informacion-basicos-modal/informacion-basicos-modal.component';
@@ -5397,9 +5396,7 @@ export class NuevoPersonajeComponent {
         this.selectorMonturaNombre = '';
         this.selectorMonturaCuposDisponibles = Math.max(0, Number(cupos ?? 0));
         this.selectorMonturaErrorApi = errorApi;
-        const fuentes = this.nuevoPSvc.getEstadoCuposMontura().fuentesMascota;
-        const textos = textosDeLaMascota('montura', fuentes);
-        this.textosSelectorMontura = textosDelSelectorDeMontura(textos.que, !!textos.femenino, claseDeLaMontura(fuentes));
+        this.textosSelectorMontura = textosDelSelectorDeMontura(this.nuevoPSvc.getEstadoCuposMontura().fuentesMascota);
         this.recalcularMonturasSelector();
         this.modalSelectorMonturaAbierto = true;
         return new Promise((resolve) => {
@@ -5437,8 +5434,8 @@ export class NuevoPersonajeComponent {
     }
 
     onConfirmarSelectorMontura(seleccion: SelectorCompaneroConfirmacion): Promise<boolean> {
-        const clave = claveMontura(seleccion?.companero);
-        const montura = this.selectorMonturaElegibles.find((item) => claveMontura(item) === clave);
+        const clave = claveCompanero(seleccion?.companero);
+        const montura = this.selectorMonturaElegibles.find((item) => claveCompanero(item) === clave);
         if (!montura)
             return Promise.resolve(false);
         return this.confirmarSiVuelveHomebrew(`Elegir ${montura.Nombre}`, [motivoHomebrew('companero', montura)],

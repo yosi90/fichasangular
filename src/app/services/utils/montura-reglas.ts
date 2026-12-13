@@ -9,6 +9,7 @@ import {
 } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateHabilidadMascotaDto, PersonajeCreateMonturaDto } from 'src/app/interfaces/personajes-api';
+import { claveCompanero, EntradasSelectorCompanero } from './companero-reglas';
 import { textoConSigno } from './equipo-texto';
 import {
     aptitudesQueAbrenFilas,
@@ -77,6 +78,25 @@ function soloSuma(fuente: FuenteMascota): boolean {
     return fuente.datos?.Solo_suma === true;
 }
 
+/** Si esa fuente da la montura por sí sola: ni solo la mejora (`Solo_mejora`) ni solo suma si otra la da (`Solo_suma`). */
+function laDaPorSiSola(fuente: FuenteMascota): boolean {
+    return !soloMejora(fuente) && !soloSuma(fuente);
+}
+
+/**
+ * Las fuentes que dan la montura (`utils/montura.calcular`): las que no son `Solo_mejora`, y solo si alguna la da por sí
+ * sola (no `Solo_suma`); si no, ninguna.
+ */
+export function fuentesQueDanLaMontura(todas: readonly FuenteMascota[] | null | undefined): FuenteMascota[] {
+    const fuentes = todas ?? [];
+    return fuentes.some(laDaPorSiSola) ? fuentes.filter((f) => !soloMejora(f)) : [];
+}
+
+/** La fuente principal de la montura: la primera que la da por sí sola o, sin ella, la primera (para su nombre y su clase). */
+export function fuentePrincipalDeLaMontura(fuentes: readonly FuenteMascota[] | null | undefined): FuenteMascota | undefined {
+    return (fuentes ?? []).find(laDaPorSiSola) ?? (fuentes ?? [])[0];
+}
+
 function incremento(fuente: FuenteMascota): { desde: number; cada: number; } | null {
     const desde = fuente.datos?.Incremento_desde;
     const cada = toInt(fuente.datos?.Incremento_cada);
@@ -142,7 +162,7 @@ export interface EstadoCuposMontura extends EstadoMascota {
 export function resolverEstadoCuposMontura(personaje: Personaje, catalogoClases: Clase[], monturas: readonly unknown[] | null | undefined,
     delAmo: DotesDelAmo | null = null, nivelPersonaje: number | null = null): EstadoCuposMontura {
     const todas = fuentesMascota(personaje, catalogoClases, 'Otorga_montura');
-    const laDan = todas.some((f) => !soloMejora(f) && !soloSuma(f)) ? todas.filter((f) => !soloMejora(f)) : [];
+    const laDan = fuentesQueDanLaMontura(todas);
     const conTope = laDan.some((f) => f.datos?.Nivel_personaje_hasta !== null && f.datos?.Nivel_personaje_hasta !== undefined);
     const niveles = nivelesDeLaMontura(todas, conTope ? nivelPersonaje : null);
     const conLasDotes = nivelConLasDotes(laDan.length > 0 ? niveles.nivel : 0, 'montura', delAmo);
@@ -360,17 +380,13 @@ export function construirCatalogoMonturasDesdeMonstruos(monstruos: MonstruoDetal
         (entrada, id) => ({ ...entrada, Id_companero: id, Dg_adi: 0, Trucos_adi: 0 }) as MonturaDelPersonaje);
 }
 
-/** Lo que enseña el selector de la montura (el del compañero, con sus textos): las que puede elegir y las que no. */
-export interface EntradasSelectorMontura {
+/**
+ * Lo que enseña el selector de la montura (el del compañero, con sus textos): las que puede elegir y las que no, por
+ * `claveCompanero`; sin el filtro de nivel (la lista de la montura es corta) ni el aviso acuático.
+ */
+export interface EntradasSelectorMontura extends EntradasSelectorCompanero {
     elegibles: MonturaDelPersonaje[];
     bloqueados: Array<{ companero: MonturaDelPersonaje; razones: string[]; nivelMinimoRequerido: number | null; }>;
-    nivelesRequeridos: Record<string, number>;
-    ajustes: Record<string, number>;
-}
-
-/** La clave de una montura del catálogo: su criatura y su plantilla. */
-export function claveMontura(montura: Pick<CompaneroMonstruoDetalle, 'Id_companero' | 'Plantilla'> | null | undefined): string {
-    return `${toInt(montura?.Id_companero)}:${Math.max(0, toInt(montura?.Plantilla?.Id))}`;
 }
 
 /** Las entradas del selector de la montura con lo que tiene el personaje (su estado, sus dotes, su tamaño y el homebrew). */
@@ -384,7 +400,7 @@ export function entradasDelSelectorMontura(input: {
     const cierran = listasQueCierran(input.monturas, input.estado.aptitudesQueAbren);
     const evaluaciones = evaluarMascotasDelCatalogo(input.monturas, {
         id: (m) => toInt(m?.Id_companero),
-        clave: claveMontura,
+        clave: claveCompanero,
         nombre: (m) => m?.Nombre,
         evaluar: (montura) => {
             const resuelta = resolverFilaMontura(montura, input.estado, input.dotesPersonaje, { idTamanoAmo: input.idTamanoAmo, cierran });
@@ -397,14 +413,17 @@ export function entradasDelSelectorMontura(input: {
     const nivelesRequeridos: Record<string, number> = {};
     const ajustes: Record<string, number> = {};
     evaluaciones.forEach((e) => {
-        ajustes[claveMontura(e.montura)] = toInt(e.ajuste);
+        ajustes[claveCompanero(e.montura)] = toInt(e.ajuste);
         if (toInt(e.nivelMinimo) > 0)
-            nivelesRequeridos[claveMontura(e.montura)] = toInt(e.nivelMinimo);
+            nivelesRequeridos[claveCompanero(e.montura)] = toInt(e.nivelMinimo);
     });
     return {
         elegibles: evaluaciones.filter((e) => e.elegible).map((e) => e.montura),
         bloqueados: evaluaciones.filter((e) => !e.elegible).map((e) => ({ companero: e.montura, razones: e.razones, nivelMinimoRequerido: e.nivelMinimo })),
         nivelesRequeridos,
         ajustes,
+        nivelesDisponibles: [],
+        nivelSeleccionado: null,
+        soloAcuaticos: {},
     };
 }

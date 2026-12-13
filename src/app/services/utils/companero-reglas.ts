@@ -299,8 +299,8 @@ export function esSoloAcuatico(filas: readonly { Solo_entorno_acuatico?: boolean
 /** El aviso de un compañero que solo vale en un entorno acuático (dictamen del máster de Rol del 2026-11-25). */
 export const AVISO_SOLO_ACUATICO = 'Solo en un entorno acuático: consúltalo con tu máster.';
 
-/** La clave de un compañero del catálogo de la creación: su monstruo y su plantilla. */
-export function claveCompanero(companero: CompaneroMonstruoDetalle | null | undefined): string {
+/** La clave de un compañero (o de una montura) del catálogo de la creación: su monstruo y su plantilla. */
+export function claveCompanero(companero: Pick<CompaneroMonstruoDetalle, 'Id_companero' | 'Plantilla'> | null | undefined): string {
     return `${toInt(companero?.Id_companero)}:${Math.max(0, toInt(companero?.Plantilla?.Id))}`;
 }
 
