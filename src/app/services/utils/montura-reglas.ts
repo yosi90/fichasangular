@@ -1,3 +1,4 @@
+import { CARACTERISTICAS } from 'src/app/interfaces/caracteristica';
 import { Clase } from 'src/app/interfaces/clase';
 import { Dote } from 'src/app/interfaces/dote';
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
@@ -341,9 +342,6 @@ export type MonturaDelPersonaje = CompaneroMonstruoDetalle & {
     Caracteristicas_del_monstruo?: Record<string, number | null>;
 };
 
-/** Las seis características que se rehacen con su tabla y sus mejoras. */
-const CARACTERISTICAS_DE_LA_MONTURA = ['Fuerza', 'Destreza', 'Constitucion', 'Inteligencia', 'Sabiduria', 'Carisma'] as const;
-
 /** Las mejoras (del motor o de la ficha) a esa característica. */
 function mejorasA(mejoras: ReadonlyArray<{ idCaracteristica: number; }>, clave: string): number {
     return mejoras.filter((m) => caracteristicaPorId(toInt(m.idCaracteristica)) === clave).length;
@@ -406,7 +404,7 @@ export function conLosValoresDeSuTabla(montura: MonturaDelPersonaje, valores: Va
     quitarLoDeLosDgQueNoTieneElCompanero(montura);
     const mejoras = (montura.Mejoras ?? []).map((m) => ({ idCaracteristica: toInt(m.Id_caracteristica) }));
     const c = { ...((montura.Caracteristicas ?? {}) as Record<string, number | null>) };
-    CARACTERISTICAS_DE_LA_MONTURA.forEach((clave) => {
+    CARACTERISTICAS.forEach((clave) => {
         const suya = clave === 'Inteligencia' && valores ? valores.inteligencia : base[clave];
         if (suya === null || suya === undefined) {
             c[clave] = suya ?? null;

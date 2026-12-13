@@ -18,13 +18,22 @@ export function normalizeManualOpcional(raw: any): ManualCitado | null {
     return raw && typeof raw === 'object' ? { ...normalizeManualApi(raw), Pagina: toNumberOrNull(raw.Pagina) } : null;
 }
 
-/** La cita entre paréntesis («(Manual del jugador 1, pág. 55)»; sin página, solo el manual); sin manual, nada. */
-export function citaDelManual(manual: Pick<ManualCitado, 'Nombre' | 'Pagina'> | null | undefined): string {
+/**
+ * El manual y su página como se citan («Manual del jugador 1, pág. 55»; sin página, solo el manual); sin manual, nada. Lo
+ * usan la cita (`citaDelManual`) y el detalle de los niveles de sustitución.
+ */
+export function textoDelManual(manual: Pick<ManualCitado, 'Nombre' | 'Pagina'> | null | undefined): string {
     const nombre = `${manual?.Nombre ?? ''}`.trim();
     if (nombre.length < 1)
         return '';
     const pagina = Number(manual?.Pagina ?? 0);
-    return pagina > 0 ? `(${nombre}, pág. ${pagina})` : `(${nombre})`;
+    return pagina > 0 ? `${nombre}, pág. ${pagina}` : nombre;
+}
+
+/** La cita entre paréntesis («(Manual del jugador 1, pág. 55)», `textoDelManual`); sin manual, nada. */
+export function citaDelManual(manual: Pick<ManualCitado, 'Nombre' | 'Pagina'> | null | undefined): string {
+    const texto = textoDelManual(manual);
+    return texto ? `(${texto})` : '';
 }
 
 /** El manual y la página («Manual del jugador 1 (p. 118)»), o `sinManual` si no lo dice. */

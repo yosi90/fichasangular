@@ -14,6 +14,7 @@ import {
     compararDeidad, compararGenero, compararRangosHabilidad, compararSubtipo,
 } from './prerrequisitos-evaluacion';
 import { minusculaInicial } from './formato-registros';
+import { textoDelManual } from './manual-mapper';
 import { mismoExtra, primerEntero, toInt } from './normalizacion';
 import { nivelDeClaveConjuro } from './reglas-magia';
 
@@ -766,7 +767,7 @@ export function vistaDeLosJuegos(clase: Clase | null | undefined): VistaJuegoSus
         titulo: juego.Titulo,
         nombreOriginal: juego.Nombre_original,
         descripcion: juego.Descripcion,
-        manual: `${juego.Manual?.Nombre ?? ''}`.trim() ? `${juego.Manual.Nombre}${toInt(juego.Manual.Pagina) > 0 ? `, pág. ${toInt(juego.Manual.Pagina)}` : ''}` : '',
+        manual: textoDelManual(juego.Manual),
         oficial: juego.Oficial,
         requisitos: juego.Prerrequisitos.map((p) => `${p.Frase}${p.Nivel !== null ? ` (solo en el ${ordinalDeNivel(p.Nivel)})` : ''}${p.Opcional > 0 ? ' (o una de las alternativas)' : ''}`),
         datos: [
