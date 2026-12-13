@@ -214,6 +214,11 @@ export interface EspecialClaseMutationRequest {
     dotes_lista?: { id_dote: number; id_extra: number; }[];
     /** Lo que suma a sus habilidades cada extra elegido (tanda 8g; bonificador de 1 a 20). Sin el campo, se conserva. */
     habilidades_por_extra?: { id_extra: number; id_habilidad: number; bonificador: number; }[];
+    /**
+     * Las competencias que da (ids; `armaduras`, también escudos; tanda 8s, E5). Si viene, reemplaza las que tenía (una
+     * lista que no viene, vacía); sin el campo, la edición las conserva.
+     */
+    competencias?: { armas: number[]; armaduras: number[]; gruposArma: number[]; gruposArmadura: number[]; };
     /** Opcional: si viene, reemplaza los dos tipos (el que no viene, vacío); sin él, la edición conserva los que tenía. */
     prerrequisitos?: {
         actitud_requerido: EspecialPrerrequisitoActitudMutation[];
@@ -310,6 +315,19 @@ export interface EspecialClaseDetalle {
      * especialista*, +3 a las de la categoría; la misma categoría elegida otra vez se apila. Sin dato, nada.
      */
     Habilidades_por_extra?: EspecialHabilidadPorExtra[];
+    /**
+     * Las competencias que da a quien la tiene, como las de una clase (cachés `especiales` 21 y `clases` 57, tanda 8s, E5
+     * de la revisión del máster de la 8r): la *Senda de la hoja* del pirata, «Todas las armas marciales». Las cuenta la
+     * creación y la ficha (`competenciasDeAptitudes`). Sin dato, ninguna.
+     */
+    Competencias?: EspecialCompetencias;
+}
+
+export interface EspecialCompetencias {
+    Armas: { Id: number; Nombre: string; }[];
+    Armaduras: { Id: number; Nombre: string; }[];
+    Grupos_arma: { Id: number; Nombre: string; }[];
+    Grupos_armadura: { Id: number; Nombre: string; }[];
 }
 
 export interface EspecialDoteDeLista {

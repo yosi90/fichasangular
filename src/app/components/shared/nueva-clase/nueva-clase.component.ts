@@ -75,6 +75,7 @@ import { UserService } from 'src/app/services/user.service';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { NIVELES_DE_CONJURO } from 'src/app/services/utils/reglas-magia';
 import { CatalogosDeExtrasDeDote, opcionesDeExtraDeDote } from 'src/app/services/utils/dote-extras-soportados';
+import { extraConTipoArma } from 'src/app/services/utils/extras-dotes';
 import { claseDeLaRaza } from 'src/app/services/utils/clases-de-monstruo';
 import { dgsDeClase, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
 import { Raza } from 'src/app/interfaces/raza';
@@ -1937,7 +1938,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         });
         this.armaSvc.getArmas().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.armas = this.toNombreId(items);
-            this.catalogosExtrasDeDote = { ...this.catalogosExtrasDeDote, armas: this.armas };
+            // Con su tipo, para las dotes que solo admiten algunos (Competencia con arma marcial; tanda 8s).
+            this.catalogosExtrasDeDote = { ...this.catalogosExtrasDeDote, armas: (items ?? []).map((arma) => extraConTipoArma(arma)) };
             this.catalogosPrerrequisito['armas'] = this.toCatalog(items, 'Id', 'Nombre');
         });
         this.armaduraSvc.getArmaduras().pipe(takeUntil(this.destroy$)).subscribe((items) => {

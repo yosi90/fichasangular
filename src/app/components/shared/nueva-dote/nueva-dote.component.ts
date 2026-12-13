@@ -82,6 +82,8 @@ import { conOpcionSinValor } from 'src/app/services/utils/opcion-sin-valor';
 import { familiaDeExtraDeCriatura } from 'src/app/services/utils/dote-extras-de-criatura';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
 import { doteAdmiteExtra, doteSoportaArmaduras, doteSoportaEscudos, opcionesDeExtraDeDote } from 'src/app/services/utils/dote-extras-soportados';
+import { ElementoConTipoArma } from 'src/app/services/utils/competencias-armas';
+import { extraConTipoArma } from 'src/app/services/utils/extras-dotes';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -331,6 +333,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     habilidadesCatalogo: HabilidadBasicaDetalle[] = [];
     habilidadesCustomCatalogo: HabilidadBasicaDetalle[] = [];
     armasCatalogo: ExtraSelectorItem[] = [];
+    /** Las armas con su tipo, para las dotes pedidas que solo admiten algunas (`opcionesDeExtraDeDote`; tanda 8s). */
+    private armasConTipo: ElementoConTipoArma[] = [];
     armadurasCatalogo: ArmaduraSelectorItem[] = [];
     escuelasCatalogo: ExtraSelectorItem[] = [];
     idiomasCatalogo: ExtraSelectorItem[] = [];
@@ -1896,6 +1900,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         if (clave === 'armas') {
             const armas = await firstValueFrom(this.armaSvc.getArmas());
             this.armasCatalogo = this.aItemsSelector(armas);
+            this.armasConTipo = (armas ?? []).map((arma) => extraConTipoArma(arma));
             this.actualizarOpcionesExtraDote(this.dotesExistentes);
             return;
         }
@@ -2173,7 +2178,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         const comoOpcion = (item: ExtraSelectorItem) => ({ Id: item.id, Nombre: item.nombre });
         const sinIncarnum = { ...dote, Extras_soportados: { ...dote?.Extras_soportados, Extra_chakra: 0, Extra_fusion: 0 } } as Dote;
         return opcionesDeExtraDeDote(sinIncarnum, {
-            armas: this.armasCatalogo.map(comoOpcion),
+            armas: this.armasCatalogo.map((item) => ({ ...this.armasConTipo.find((arma) => arma.Id === item.id), ...comoOpcion(item) })),
             armaduras: this.armadurasCatalogo.map((item) => ({ ...comoOpcion(item), Es_escudo: item.esEscudo })),
             escuelas: this.escuelasCatalogo.map(comoOpcion),
             habilidades: this.habilidadesCatalogoPrerrequisito.map(comoOpcion),

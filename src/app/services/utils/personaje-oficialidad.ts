@@ -266,12 +266,13 @@ export function motivoHomebrew(familia: FamiliaHomebrew, elemento: ConOficial | 
  * Las decisiones de la creación que contradicen las reglas y vuelven homebrew al personaje (propietario, 2026-11-06): lo
  * único de su oficialidad que no se deduce de lo que tiene, y por eso se guarda (`decisionesHomebrew` de
  * `POST /personajes/add`; `docs/publica/endpoints/personajes.md`). `edad_sin_ajuste` la pone la API (el PJ a una edad sin
- * ajuste, con el permiso del máster) y `desconocida`, la migración de las fichas de antes.
+ * ajuste, con el permiso del máster), `desconocida`, la migración de las fichas de antes, y `extra_de_dote_fuera_de_lista`,
+ * el script que marca para revisar las dotes guardadas con un extra que ya no es de su lista (tanda 8s).
  */
 export type TipoDecisionHomebrew =
     | 'alineamiento_raza' | 'alineamiento_deidad' | 'alineamiento_clase' | 'requisitos_plantilla' | 'requisitos_dote'
     | 'edad_menor_que_la_mayoria' | 'edad_menor_que_la_inicial' | 'edad_mayor_que_la_maxima'
-    | 'altura_fuera_de_rango' | 'peso_fuera_de_rango' | 'edad_sin_ajuste' | 'desconocida';
+    | 'altura_fuera_de_rango' | 'peso_fuera_de_rango' | 'edad_sin_ajuste' | 'desconocida' | 'extra_de_dote_fuera_de_lista';
 
 /** Una decisión al crear: su tipo y el elemento del personaje al que se refiere (su raza, su clase, su plantilla…). */
 export interface DecisionHomebrew {
@@ -399,6 +400,7 @@ const TEXTO_POR_DECISION: Readonly<Record<TipoDecisionHomebrew, string>> = {
     peso_fuera_de_rango: 'Peso fuera del rango de su raza',
     edad_sin_ajuste: 'PJ a una edad sin ajuste de nivel',
     desconocida: 'Una regla saltada al crearlo (de antes de guardarse el motivo)',
+    extra_de_dote_fuera_de_lista: 'Dote con un extra que no es de su lista (a revisar)',
 };
 
 /**

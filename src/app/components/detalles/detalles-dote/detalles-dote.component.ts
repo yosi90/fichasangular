@@ -173,6 +173,12 @@ export class DetallesDoteComponent {
         ].filter(item => activas.has(item.nombre) && (item.items.length > 0 || item.todoElCatalogo));
     }
 
+    /** La nota de un bloque que se elige de todo su catálogo: las armas, de sus tipos si los tiene (tanda 8s). */
+    notaDeTodoElCatalogo(nombreBloque: string): string {
+        const tipos = nombreBloque === 'Armas' ? (this.doteData?.Tipos_arma_del_extra ?? []).map((tipo) => tipo.Nombre.toLocaleLowerCase('es')) : [];
+        return tipos.length > 0 ? `Cualquiera del catálogo de tipo ${tipos.join(' o ')}.` : 'Cualquiera del catálogo.';
+    }
+
     bloqueExtraRequiereCompetencia(nombreBloque: string): boolean {
         if (!this.doteData?.Comp_arma)
             return false;

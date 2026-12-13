@@ -83,6 +83,17 @@
             <p class="ficha-nota">Elegir otra vez el mismo extra suma de nuevo.</p>
         </app-ficha-lateral>
 
+        <app-ficha-lateral titulo="Competencias" *ngIf="competencias.length > 0">
+            <table class="ficha-pares">
+                <tbody>
+                    <tr *ngFor="let fila of competencias">
+                        <td>{{fila.tipo}}</td>
+                        <td>{{fila.nombres}}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Armas naturales" *ngIf="armasNaturales.length > 0">
             <app-ficha-armas-naturales [armas]="armasNaturales"></app-ficha-armas-naturales>
             <p class="ficha-nota" *ngIf="armasConDanoDelExtra">Sin daño: el del extra de cada nivel. No se suman a las que ya tenga de ese tipo.</p>

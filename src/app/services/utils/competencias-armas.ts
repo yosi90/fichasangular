@@ -11,6 +11,8 @@ export interface ElementoConTipoArma {
     Id: number;
     Nombre: string;
     Id_tipo_arma?: number | null;
+    /** El tipo con el que cuenta también a dos manos (`Tipo_arma_a_dos_manos` del arma: la espada bastarda, marcial; tanda 8s). */
+    Id_tipo_arma_a_dos_manos?: number | null;
     /** Los ids de las armas que cuentan como esta (`Equivalentes` del arma; tanda 8g). */
     Equivalentes?: number[];
 }

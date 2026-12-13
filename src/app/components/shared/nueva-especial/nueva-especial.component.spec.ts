@@ -85,6 +85,10 @@ describe('NuevaEspecialComponent', () => {
                 ]),
             } as any,
             { getManuales: () => of([{ Id: 2, Nombre: 'Manual del jugador' }, { Id: 1, Nombre: 'Guía del Dungeon Master' }]) } as any,
+            { getArmas: () => of([{ Id: 30, Nombre: 'Espada larga' }, { Id: 0, Nombre: 'Elegir' }]) } as any,
+            { getArmaduras: () => of([{ Id: 4, Nombre: 'Cota de mallas' }]) } as any,
+            { getGruposArmas: () => of([{ Id: 2, Nombre: 'Todas las armas marciales' }]) } as any,
+            { getGruposArmaduras: () => of([{ Id: 1, Nombre: 'Armaduras ligeras' }]) } as any,
         );
         component = crearComponente();
         spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: true } as any));
@@ -439,6 +443,28 @@ describe('NuevaEspecialComponent', () => {
 
         expect(especialSvc.crearEspecial.calls.mostRecent().args[0].especial.otorga_familiar).toBeTrue();
         expect(component.form.value).toEqual(jasmine.objectContaining({ otorga_dote: false, otorga_familiar: false, otorga_companero: false }));
+    });
+
+    it('las competencias que da (tanda 8s, E5): se cargan, se editan y van siempre en el cuerpo', () => {
+        component.ngOnDestroy();
+        especialSvc.getEspecialFresco.and.returnValue(of(normalizeEspecial(buildEspecial({
+            Competencias: { Grupos_arma: [{ Id: 2, Nombre: 'Todas las armas marciales' }] },
+        }))));
+        component = crearComponente();
+        component.modo = 'editar';
+        component.idEspecial = 77;
+        component.ngOnInit();
+
+        expect(component.competencias.gruposArma.map((fila) => fila.id)).toEqual([2]);
+        expect(component.opcionesCompetencia.armas.map((opcion) => opcion.id)).toEqual([30]);
+        expect((component as any).construirPayload().competencias).toEqual({ armas: [], armaduras: [], gruposArma: [2], gruposArmadura: [] });
+        expect(component.isDirty).toBeFalse();
+
+        component.anadirCompetencia('armas', 30);
+        component.anadirCompetencia('armas', 30);
+        expect(component.isDirty).toBeTrue();
+        component.quitarCompetencia('gruposArma', component.competencias.gruposArma[0]);
+        expect((component as any).construirPayload().competencias).toEqual({ armas: [30], armaduras: [], gruposArma: [], gruposArmadura: [] });
     });
 
     it('la lista cerrada de la dote y las habilidades según el extra (tanda 8h): se cargan, se editan y van en el cuerpo', () => {

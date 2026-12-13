@@ -31,9 +31,10 @@
             </ul>
         </app-ficha-lateral>
 
-        <app-ficha-lateral titulo="Cuenta como" *ngIf="(arma.Equivalentes ?? []).length > 0">
+        <app-ficha-lateral titulo="Cuenta como" *ngIf="(arma.Equivalentes ?? []).length > 0 || arma.Tipo_arma_a_dos_manos">
             <ul class="ficha-lista">
                 <li class="ficha-lista__item" *ngFor="let equivalente of arma.Equivalentes">{{equivalente.Nombre}}</li>
+                <li class="ficha-lista__item" *ngIf="arma.Tipo_arma_a_dos_manos as tipo">Arma {{tipo.Nombre | lowercase}}, a dos manos</li>
             </ul>
             <p class="ficha-nota">Para las competencias y los prerrequisitos.</p>
         </app-ficha-lateral>

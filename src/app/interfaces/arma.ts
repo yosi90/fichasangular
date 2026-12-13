@@ -42,6 +42,11 @@ export interface ArmaDetalle extends TextoEquipo {
      * espada bastarda). Sin dato, ninguna.
      */
     Equivalentes?: EquipoRef[];
+    /**
+     * El tipo con el que cuenta también una exótica que se usa a dos manos como de ese tipo (la espada bastarda y el hacha
+     * de guerra enana, «Marcial»; MJ, págs. 118-119; caché `armas` 5, tanda 8s). Sin dato, ninguno.
+     */
+    Tipo_arma_a_dos_manos?: EquipoRef | null;
 }
 
 /** `POST /armas/add` y `PUT /armas/<id>` (el mismo cuerpo): `docs/publica/endpoints/catalogos.md`, «Armas». */

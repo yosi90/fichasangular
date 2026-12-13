@@ -152,7 +152,10 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // a la tanda 8i, E6; API 1.54.0).
     // 31 con los extras de las familias de una tabla (armas, armaduras, escuelas y habilidades) en `Extras_disponibles` por
     // nombre, como los materiales y las energías (tanda 8m de las reglas épicas; API 1.58.0).
-    { key: "dotes", label: "Dotes", schemaVersion: 31 },
+    // 32 con `Repetible` y `Repetible_maximo` al día (tanda 8q; API 1.62.0).
+    // 33 con `Tipos_arma_del_extra` (`[{ Id, Nombre }]`: los tipos de arma que admite su extra; Competencia con arma marcial,
+    // «Marcial»; tanda 8s; API 1.64.0).
+    { key: "dotes", label: "Dotes", schemaVersion: 33 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de
@@ -200,7 +203,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 55 con `Ajuste_bonos`, `Solo_suma`, `Espera_hasta_nivel` y `Penalizacion_perdida` en su `Mascota` (tanda 8j; API 1.55.0).
     // 56 con `Manual` (`{ Id, Nombre, Pagina }` o `null`) en el `Especial` de cada nivel y de las sustituciones (la cita de la
     // aptitud que da la mascota; tanda 8l; API 1.57.0).
-    { key: "clases", label: "Clases", schemaVersion: 56 },
+    // 57 con `Competencias` en el `Especial` de cada nivel y de las sustituciones (la Senda de la hoja del pirata; tanda 8s;
+    // API 1.64.0).
+    { key: "clases", label: "Clases", schemaVersion: 57 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -212,7 +217,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 18 con `Repetible` y `Veces_maximas` en cada extra (el que se puede elegir otra vez y hasta cuántas; tanda 8h; API 1.53.0).
     // 19 con `Otorga_montura` (la aptitud da una montura; tanda 8i; API 1.54.0).
     // 20 con `Manual` (`{ Id, Nombre, Pagina }` o `null`; la cita de la aptitud que da la mascota; tanda 8l; API 1.57.0).
-    { key: "especiales", label: "Especiales", schemaVersion: 20 },
+    // 21 con `Competencias` (`{ Armas, Armaduras, Grupos_arma, Grupos_armadura }`: las que da a quien la tiene; tanda 8s; API 1.64.0).
+    { key: "especiales", label: "Especiales", schemaVersion: 21 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 1 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 1 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },
@@ -237,7 +243,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 5 con `Avance` (lo que cambia una categoría más al avanzar: tabla 4-2 del MM; API 1.33.0): la del backend.
     { key: "tamanos", label: "Tamaños", schemaVersion: 5 },
     // 4 con `Equivalentes` (`[{ Id, Nombre }]`: la katana y la espada bastarda; tanda 8g; API 1.52.0).
-    { key: "armas", label: "Armas", schemaVersion: 4 },
+    // 5 con `Tipo_arma_a_dos_manos` (`{ Id, Nombre }` o `null`: la espada bastarda, marcial a dos manos; tanda 8s; API 1.64.0).
+    { key: "armas", label: "Armas", schemaVersion: 5 },
     { key: "armaduras", label: "Armaduras", schemaVersion: 5 },
     // 5 desde `De_siempre_en_el_rasgo` en cada objetivo (2026-11-12).
     // 7 con `Campo_ficha` en cada tipo, los tipos «Mejora de la armadura» y «Mejora del escudo», y `Cifra_ficha` y

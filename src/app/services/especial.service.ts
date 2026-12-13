@@ -10,6 +10,7 @@ import {
     EspecialClaseMutationApiResponse,
     EspecialClaseMutationRequest,
     EspecialClaseMutationResponse,
+    EspecialCompetencias,
     EspecialExtraRef,
     EspecialFlagsExtra,
     EspecialGrado,
@@ -19,7 +20,7 @@ import {
 } from "../interfaces/especial";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
 import { cabeceraApiConFirebase } from './platform-session.service';
-import { idNombre, toArray, toBoolean, toInt, toNumber, toText } from 'src/app/services/utils/normalizacion';
+import { idNombre, idNombres, toArray, toBoolean, toInt, toNumber, toText } from 'src/app/services/utils/normalizacion';
 import { cacheRtdbOApi, escucharRtdb } from './catalogo-api';
 import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
 import { ESPECIAL } from "src/app/services/utils/nombres-de-catalogo";
@@ -136,6 +137,25 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         Armas_naturales: leerArmasNaturales(raw?.Armas_naturales),
         Prerrequisitos: normalizarPrerrequisitosEspecial(raw?.Prerrequisitos),
         Esencia: normalizarEsenciaRasgo(raw?.Esencia),
+        // La lista cerrada de la dote y lo que suma cada extra (tanda 8g): sin leerlas, la edición las mandaba vacías y las borraba.
+        Dotes_lista: toArray(raw?.Dotes_lista).map((fila: any) => ({
+            Id_dote: toInt(fila?.Id_dote), Dote: toText(fila?.Dote), Id_extra: Math.max(0, toInt(fila?.Id_extra)), Extra: toText(fila?.Extra),
+        })).filter((fila) => fila.Id_dote > 0),
+        Habilidades_por_extra: toArray(raw?.Habilidades_por_extra).map((fila: any) => ({
+            Id_extra: toInt(fila?.Id_extra), Extra: toText(fila?.Extra), Id_habilidad: toInt(fila?.Id_habilidad),
+            Habilidad: toText(fila?.Habilidad), Bonificador: toInt(fila?.Bonificador),
+        })).filter((fila) => fila.Id_extra > 0 && fila.Id_habilidad > 0),
+        Competencias: leerCompetenciasEspecial(raw?.Competencias),
+    };
+}
+
+/** `Competencias` del especial (tanda 8s); en la RTDB, una lista vacía no está. */
+export function leerCompetenciasEspecial(raw: any): EspecialCompetencias {
+    return {
+        Armas: idNombres(raw?.Armas),
+        Armaduras: idNombres(raw?.Armaduras),
+        Grupos_arma: idNombres(raw?.Grupos_arma),
+        Grupos_armadura: idNombres(raw?.Grupos_armadura),
     };
 }
 

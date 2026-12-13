@@ -331,6 +331,18 @@
                 </div>
 
                 <div class="panel-card">
+                    <span class="panel-title">
+                        <mat-icon>shield</mat-icon>
+                        Competencias que da
+                    </span>
+                    <app-lista-de-catalogo *ngFor="let tipo of tiposCompetencia" [titulo]="tipo.titulo" vacio="Ninguna."
+                        [textoAnadir]="tipo.anadir" [filas]="competencias[tipo.clave]" [opciones]="opcionesCompetencia[tipo.clave]"
+                        [deshabilitado]="cargandoEdicion" (anadir)="anadirCompetencia(tipo.clave, $event)"
+                        (quitar)="quitarCompetencia(tipo.clave, $event)">
+                    </app-lista-de-catalogo>
+                </div>
+
+                <div class="panel-card">
                     <div class="subpanel-head">
                         <span class="panel-title">
                             <mat-icon>psychology</mat-icon>

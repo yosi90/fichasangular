@@ -18,6 +18,10 @@ import { EquipoService } from 'src/app/services/equipo.service';
 import { ExtraService } from 'src/app/services/extra.service';
 import { HabilidadService } from 'src/app/services/habilidad.service';
 import { ManualService } from 'src/app/services/manual.service';
+import { ArmaService } from 'src/app/services/arma.service';
+import { ArmaduraService } from 'src/app/services/armadura.service';
+import { GrupoArmaService } from 'src/app/services/grupo-arma.service';
+import { GrupoArmaduraService } from 'src/app/services/grupo-armadura.service';
 import { SubtipoService } from 'src/app/services/subtipo.service';
 import { UserService } from 'src/app/services/user.service';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
@@ -152,6 +156,16 @@ interface FilaDoteDeLista extends FilaDeLista {
     id_extra: number;
 }
 
+/** Las listas de las competencias que da la aptitud (`competencias`; tanda 8s, E5): su clave en el cuerpo. */
+type TipoCompetenciaEspecial = keyof NonNullable<EspecialClaseMutationRequest['competencias']>;
+/** Cada lista, con la clave de `Competencias` en la lectura y lo que dice el formulario. */
+const COMPETENCIAS_ESPECIAL: ReadonlyArray<{ clave: TipoCompetenciaEspecial; lectura: keyof NonNullable<EspecialClaseDetalle['Competencias']>; titulo: string; anadir: string; }> = [
+    { clave: 'armas', lectura: 'Armas', titulo: 'Armas', anadir: 'Añadir arma' },
+    { clave: 'gruposArma', lectura: 'Grupos_arma', titulo: 'Grupos de armas', anadir: 'Añadir grupo de armas' },
+    { clave: 'armaduras', lectura: 'Armaduras', titulo: 'Armaduras y escudos', anadir: 'Añadir armadura o escudo' },
+    { clave: 'gruposArmadura', lectura: 'Grupos_armadura', titulo: 'Grupos de armaduras', anadir: 'Añadir grupo de armaduras' },
+];
+
 /** Lo que suma a una habilidad un extra elegido de la aptitud (`habilidades_por_extra`; tanda 8g). */
 interface FilaHabilidadPorExtra {
     uid: string;
@@ -221,6 +235,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     dotesLista: FilaDoteDeLista[] = [];
     /** Lo que suma cada extra elegido a sus habilidades (`habilidades_por_extra`; formulario desde la tanda 8h). */
     habilidadesPorExtra: FilaHabilidadPorExtra[] = [];
+    /** Las competencias que da (`competencias`; tanda 8s, E5 de la revisión del máster de la 8r): la *Senda de la hoja*. */
+    readonly tiposCompetencia = COMPETENCIAS_ESPECIAL;
+    competencias: Record<TipoCompetenciaEspecial, FilaDeLista[]> = { armas: [], armaduras: [], gruposArma: [], gruposArmadura: [] };
+    opcionesCompetencia: Record<TipoCompetenciaEspecial, OpcionCatalogo[]> = { armas: [], armaduras: [], gruposArma: [], gruposArmadura: [] };
     /** Las dotes del catálogo, para la lista (con sus extras). */
     private dotesCatalogo: Dote[] = [];
     dotesOpciones: OpcionCatalogo[] = [];
@@ -358,6 +376,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         private equipoSvc: EquipoService,
         private doteSvc: DoteService,
         private manualSvc: ManualService,
+        private armaSvc: ArmaService,
+        private armaduraSvc: ArmaduraService,
+        private grupoArmaSvc: GrupoArmaService,
+        private grupoArmaduraSvc: GrupoArmaduraService,
     ) { }
 
     ngOnInit(): void {
@@ -604,6 +626,16 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.dotesLista = this.dotesLista.filter((item) => item.uid !== fila.uid);
     }
 
+    anadirCompetencia(tipo: TipoCompetenciaEspecial, id: number): void {
+        const opcion = this.opcionesCompetencia[tipo].find((item) => item.id === id);
+        if (opcion && !this.competencias[tipo].some((fila) => fila.id === id))
+            this.competencias = { ...this.competencias, [tipo]: [...this.competencias[tipo], { id, nombre: opcion.nombre }] };
+    }
+
+    quitarCompetencia(tipo: TipoCompetenciaEspecial, fila: FilaDeLista): void {
+        this.competencias = { ...this.competencias, [tipo]: this.competencias[tipo].filter((item) => item.id !== fila.id) };
+    }
+
     /** Los extras que se pueden fijar a una dote de la lista: los que lista la dote (sin lista, «Cualquiera»). */
     extrasDeLaDoteDeLista(fila: FilaDeLista): { Id: number; Nombre: string; }[] {
         const dote = this.dotesCatalogo.find((item) => this.entero(item?.Id) === fila.id);
@@ -702,6 +734,13 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             habilidades_por_extra: this.habilidadesPorExtra
                 .filter((fila) => this.entero(fila.id_extra) > 0 && this.entero(fila.id_habilidad) > 0)
                 .map((fila) => ({ id_extra: this.entero(fila.id_extra), id_habilidad: this.entero(fila.id_habilidad), bonificador: this.entero(fila.bonificador) })),
+            // Siempre, ordenadas: sin el campo, la API conservaría las que tenía.
+            competencias: {
+                armas: this.idsDeCompetencia('armas'),
+                armaduras: this.idsDeCompetencia('armaduras'),
+                gruposArma: this.idsDeCompetencia('gruposArma'),
+                gruposArmadura: this.idsDeCompetencia('gruposArmadura'),
+            },
             prerrequisitos: prerrequisitosDesdeFilas(this.prerrequisitosFilas, TIPOS_PRERREQUISITO_ESPECIAL) as unknown as EspecialClaseMutationRequest['prerrequisitos'],
         };
         return payload;
@@ -737,7 +776,17 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             }));
     }
 
+    private idsDeCompetencia(tipo: TipoCompetenciaEspecial): number[] {
+        return [...new Set(this.competencias[tipo].map((fila) => this.entero(fila.id)).filter((id) => id > 0))].sort((a, b) => a - b);
+    }
+
     private cargarCatalogos(): void {
+        const opciones = (tipo: TipoCompetenciaEspecial) => (items: readonly { Id: number; Nombre: string; }[] | null | undefined) =>
+            this.opcionesCompetencia = { ...this.opcionesCompetencia, [tipo]: opcionesDeCatalogo((items ?? []).filter((item) => this.entero(item?.Id) > 0)) };
+        this.armaSvc.getArmas().pipe(takeUntil(this.destroy$)).subscribe(opciones('armas'));
+        this.armaduraSvc.getArmaduras().pipe(takeUntil(this.destroy$)).subscribe(opciones('armaduras'));
+        this.grupoArmaSvc.getGruposArmas().pipe(takeUntil(this.destroy$)).subscribe(opciones('gruposArma'));
+        this.grupoArmaduraSvc.getGruposArmaduras().pipe(takeUntil(this.destroy$)).subscribe(opciones('gruposArmadura'));
         this.extraSvc.getExtras().pipe(takeUntil(this.destroy$)).subscribe((extras) => this.extras = this.ordenar(extras));
         this.habilidadSvc.getHabilidades().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.habilidades = this.ordenarHabilidades(items);
@@ -828,6 +877,9 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             .map((fila) => ({ id: this.entero(fila.Id_dote), nombre: this.texto(fila.Dote), uid: this.uid(), id_extra: Math.max(0, this.entero(fila.Id_extra)) }));
         this.habilidadesPorExtra = (especial.Habilidades_por_extra ?? [])
             .map((fila) => ({ uid: this.uid(), id_extra: this.entero(fila?.Id_extra), id_habilidad: this.entero(fila?.Id_habilidad), bonificador: this.entero(fila?.Bonificador) }));
+        this.competencias = Object.fromEntries(COMPETENCIAS_ESPECIAL.map(({ clave, lectura }) => [clave,
+            (especial.Competencias?.[lectura] ?? []).filter((item) => this.entero(item?.Id) > 0)
+                .map((item) => ({ id: this.entero(item.Id), nombre: this.texto(item.Nombre) }))])) as Record<TipoCompetenciaEspecial, FilaDeLista[]>;
         this.hidratarPrerrequisitos(especial);
         this.edicion.tomarPuntoDePartida();
     }
@@ -926,6 +978,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.armasNaturales = [];
         this.dotesLista = [];
         this.habilidadesPorExtra = [];
+        this.competencias = { armas: [], armaduras: [], gruposArma: [], gruposArmadura: [] };
         this.hidratarPrerrequisitos(null);
     }
 

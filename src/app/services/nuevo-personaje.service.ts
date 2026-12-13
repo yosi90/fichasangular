@@ -70,6 +70,7 @@ import { armasNaturalesDeLaDoteDeArma, claveDeExtra, ClaseLanzadoraParaExtras, C
 import { esPlantillaLicantropa, PlantillaEvaluacionContexto, rasgosTipoSinQuitados, resolverAlineamientoPlantillas, simularEstadoPlantillas } from './utils/plantilla-elegibilidad';
 import { extraerEjesAlineamientoDesdeContrato } from './utils/alineamiento-contrato';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, buildIdentidadPrerrequisitos, clavesDeEntidades, coincideClaveEntidad, existeCoincidenciaClaveEntidad } from './utils/identidad-prerrequisitos';
+import { CompetenciasDeAptitudes, competenciasDeAptitudes } from './utils/competencias-de-aptitudes';
 import { createRacialPlaceholder, normalizeRaciales } from './utils/racial-mapper';
 import { getClaveSeleccionRacial, resolverRacialesFinales, SeleccionRacialesOpcionales } from './utils/racial-opcionales';
 import { evaluarGruposParaSelectorRacial } from './utils/racial-prerrequisitos';
@@ -5540,7 +5541,7 @@ export class NuevoPersonajeService {
         // Los que lista la dote o, si no lista ninguno o es de todo el catálogo, los del catálogo (`opcionesDeExtraDeDote`,
         // la misma que el «Extra» de las dotes de una clase).
         const extras = opcionesDeExtraDeDote(dote, {
-            armas: this.catalogoArmasDotes,
+            armas: this.catalogoArmasConTipo,
             armaduras: this.catalogoArmadurasDotes,
             escuelas: this.catalogoEscuelasDotes,
             habilidades: (this.estadoFlujo.ventajas.catalogoHabilidades ?? [])
@@ -6556,6 +6557,24 @@ export class NuevoPersonajeService {
             (idArma) => conArmasEquivalentes([{ id: idArma, nombre: '' }], this.catalogoArmasConTipo).slice(1));
     }
 
+    /**
+     * Las competencias que dan las aptitudes que tiene (`Competencias` del especial: la *Senda de la hoja* del pirata;
+     * tanda 8s, E5): de las aptitudes de los niveles de sus clases y de sus sustituciones, las que tiene en `Claseas`.
+     */
+    private competenciasDeSusAptitudes(): CompetenciasDeAptitudes {
+        const ids = new Set((this.personajeCreacion?.Claseas ?? []).map((especial) => toInt((especial as any)?.Id)).filter((id) => id > 0));
+        const especiales: Array<Record<string, any> | undefined> = [];
+        if (ids.size > 0)
+            (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
+                const clase = this.obtenerClaseDeDesglose(entrada);
+                if (!clase)
+                    return;
+                (clase.Desglose_niveles ?? []).forEach((fila) => (fila?.Especiales ?? []).forEach((item) => especiales.push(item?.Especial)));
+                especialesDeSusSustituciones(clase, this.sustitucionesTomadasDe(clase)).forEach((item) => especiales.push(item?.Especial));
+            });
+        return competenciasDeAptitudes(especiales, ids);
+    }
+
     /** `resolverCompetenciasArmasActuales` sin las armas equivalentes. */
     private resolverCompetenciasArmasSinEquivalentes(): Array<{ id: number | null; nombre: string; }> {
         return this.fusionarCompetenciasActuales(
@@ -6571,6 +6590,7 @@ export class NuevoPersonajeService {
                     ['Nombre', 'nombre', 'Arma', 'arma']
                 ),
                 ...clavesDeEntidades(this.razaSeleccionada?.Competencias?.Armas),
+                ...this.competenciasDeSusAptitudes().Armas,
                 ...competenciasDeDotes(this.personajeCreacion?.DotesContextuales).armas,
                 ...armasDeGrupos(this.resolverCompetenciasGrupoArmasActuales(), this.catalogoGruposArmasConTipo, this.catalogoArmasConTipo),
             ]
@@ -6591,6 +6611,7 @@ export class NuevoPersonajeService {
                     ['Nombre', 'nombre', 'Armadura', 'armadura', 'Arma', 'arma']
                 ),
                 ...clavesDeEntidades(this.razaSeleccionada?.Competencias?.Armaduras),
+                ...this.competenciasDeSusAptitudes().Armaduras,
             ]
         );
     }
@@ -6609,6 +6630,7 @@ export class NuevoPersonajeService {
                     ['Nombre', 'nombre', 'Grupo', 'grupo']
                 ),
                 ...clavesDeEntidades(this.razaSeleccionada?.Competencias?.Grupos_arma),
+                ...this.competenciasDeSusAptitudes().Grupos_arma,
                 ...competenciasDeDotes(this.personajeCreacion?.DotesContextuales).grupos,
             ]
         );
@@ -6628,6 +6650,7 @@ export class NuevoPersonajeService {
                     ['Nombre', 'nombre', 'Grupo', 'grupo']
                 ),
                 ...clavesDeEntidades(this.razaSeleccionada?.Competencias?.Grupos_armadura),
+                ...this.competenciasDeSusAptitudes().Grupos_armadura,
             ]
         );
     }
@@ -10482,7 +10505,8 @@ export class NuevoPersonajeService {
 
     /**
      * El poder concedido del dominio, desde sus datos (MJ cap. 3): sus dotes (la de Guerra, con el arma predilecta de la
-     * deidad; la competencia, solo si no la tiene ya), sus habilidades de clase y sus aptitudes. Lo que no es dote,
+     * deidad; la competencia, solo si no la tiene ya y si el arma cabe en la lista de su dote: con un arma exótica que no
+     * cuenta como marcial, solo la soltura; MJ, pág. 93, tanda 8s, como la API), sus habilidades de clase y sus aptitudes. Lo que no es dote,
      * habilidad ni aptitud queda en su texto (`Poder`), que la ficha enseña con el dominio.
      */
     private aplicarPoderConcedidoDominio(dominio: DominioDetalle | null, nombreDominio: string, clase: Clase): void {
@@ -10498,8 +10522,10 @@ export class NuevoPersonajeService {
             const extra = conArmaDeidad ? `${armaDeidad?.Nombre ?? ''}`.trim() : `${doteDominio?.Extra ?? ''}`.trim();
             if (doteDominio?.Solo_sin_competencia && this.esCompetenteConArma(idExtra, extra))
                 return;
-            const dote = this.doteDelCatalogo(toInt(doteDominio?.Id))
-                ?? this.crearDotePlaceholder(toInt(doteDominio?.Id), `${doteDominio?.Nombre ?? ''}`.trim());
+            const delCatalogo = this.doteDelCatalogo(toInt(doteDominio?.Id));
+            if (conArmaDeidad && delCatalogo && !this.doteAdmiteElArma(delCatalogo, idExtra))
+                return;
+            const dote = delCatalogo ?? this.crearDotePlaceholder(toInt(doteDominio?.Id), `${doteDominio?.Nombre ?? ''}`.trim());
             const textoExtra = extra || 'No aplica';
             if (this.agregarDoteAlPersonaje(dote, origen, idExtra, textoExtra))
                 this.aplicarModificadoresDote(dote, origen, idExtra, textoExtra);
@@ -10519,6 +10545,17 @@ export class NuevoPersonajeService {
             if (nombre.length > 0 && !yaLaTiene)
                 this.personajeCreacion.Claseas.push({ Id: toInt(especial?.Id) || undefined, Id_extra: 0, Nombre: nombre, Extra: '' });
         });
+    }
+
+    /**
+     * Si la dote admite el arma como extra (`opcionesDeExtraDeDote`: de su lista o, si es de todo el catálogo, de sus
+     * `Tipos_arma_del_extra`). Sin el catálogo de armas cargado, sí (no hay con qué mirarlo).
+     */
+    private doteAdmiteElArma(dote: Dote, idArma: number): boolean {
+        if (this.catalogoArmasConTipo.length < 1)
+            return true;
+        return opcionesDeExtraDeDote(dote, { armas: this.catalogoArmasConTipo, armaduras: [], escuelas: [], habilidades: [] })
+            .some((opcion) => opcion.Id === idArma);
     }
 
     /** Si el personaje ya es competente con esa arma (por su id o, sin él, por su nombre). */

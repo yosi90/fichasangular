@@ -52,6 +52,7 @@ export function normalizeArma(raw: any): ArmaDetalle {
         Equivalentes: toArray(raw?.Equivalentes)
             .map((item: any) => idNombre(item, { filtro: 'conIdONombre' }))
             .filter((item): item is { Id: number; Nombre: string; } => !!item && toNumber(item.Id) > 0),
+        Tipo_arma_a_dos_manos: idNombre(raw?.Tipo_arma_a_dos_manos),
     };
 }
 

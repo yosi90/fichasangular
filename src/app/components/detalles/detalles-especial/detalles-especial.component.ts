@@ -62,6 +62,11 @@ export class DetallesEspecialComponent {
             return grupos.set(fila.Extra, grupo);
         }, new Map<string, string[]>()), ([extra, habilidades]) => ({ extra, habilidades: habilidades.join(', ') }));
         this.armasConDanoDelExtra = this.armasNaturales.some((arma) => !tieneTextoVisible(arma.Dano));
+        const competencias = valor?.Competencias;
+        this.competencias = ([['Armas', competencias?.Armas], ['Grupos de armas', competencias?.Grupos_arma],
+            ['Armaduras y escudos', competencias?.Armaduras], ['Grupos de armaduras', competencias?.Grupos_armadura]] as const)
+            .map(([tipo, lista]) => ({ tipo, nombres: (lista ?? []).map((item) => item.Nombre).filter((nombre) => tieneTextoVisible(nombre)).join(', ') }))
+            .filter((fila) => fila.nombres.length > 0);
     }
     get especial(): EspecialClaseDetalle {
         return this.especialActual;
@@ -87,6 +92,8 @@ export class DetallesEspecialComponent {
     habilidadesPorExtra: Array<{ extra: string; habilidades: string; }> = [];
     /** Las armas naturales que da a quien la tiene (`Armas_naturales`: el golpetazo de las clases de monstruo). */
     armasNaturales: ArmaNatural[] = [];
+    /** Las competencias que da (`Competencias`: la *Senda de la hoja* del pirata; tanda 8s), por tipo. */
+    competencias: Array<{ tipo: string; nombres: string; }> = [];
     /** Si alguna no trae su daño: es el del extra de cada nivel. */
     armasConDanoDelExtra = false;
     /** Con qué actitud se puede elegir (`Prerrequisitos`), con la frase de la API. */
