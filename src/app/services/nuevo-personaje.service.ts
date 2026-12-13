@@ -4688,11 +4688,6 @@ export class NuevoPersonajeService {
         return { registrado: true, razon: '' };
     }
 
-    /** Quita la montura y lo que el personaje lleva por ella (las aptitudes de su vínculo, con el extra «Montura»). */
-    quitarMontura(): void {
-        this.quitarMascota('montura');
-    }
-
     /**
      * La montura con su tabla a su nivel: activa (y lo que da al amo) si cumple su fila; si no, como está y, con
      * `desactivar`, inactiva y sin lo que daba al amo. Sin las tablas de la montura, como está.
@@ -4705,7 +4700,8 @@ export class NuevoPersonajeService {
             delete montura.Inactiva;
             const { aptitudes, valores } = this.calculoDeLaMontura(montura, estado, resuelta.nivelTabla);
             // Lo que elige con sus DG adicionales (tanda 8l), con sus DG y su tipo para los prerrequisitos (bestia mágica).
-            conLosValoresDeSuTabla(montura, valores, this.progresionMontura?.Tipo_prerrequisitos ?? null);
+            conLosValoresDeSuTabla(montura, valores, this.progresionMontura?.Tipo_prerrequisitos ?? null,
+                this.progresionMontura?.Dado_dg_adicionales ?? null);
             const suyas = new Set(aptitudes.delAmo.map((a) => toInt(a.Especial?.Id)).filter((id) => id > 0));
             // Fuera las del vínculo que ya no le tocan (al perder un nivel), y dentro las de su nivel.
             const extra = normalizarTexto(EXTRA_ESPECIAL_MONTURA);
@@ -4721,7 +4717,8 @@ export class NuevoPersonajeService {
             return;
         montura.Inactiva = true;
         // Inactiva, la criatura tal cual: sin sus DG adicionales ni lo que eligió con ellos.
-        conLosValoresDeSuTabla(montura, null, this.progresionMontura?.Tipo_prerrequisitos ?? null);
+        conLosValoresDeSuTabla(montura, null, this.progresionMontura?.Tipo_prerrequisitos ?? null,
+            this.progresionMontura?.Dado_dg_adicionales ?? null);
         this.quitarLoQueLeDaSuMascota('montura');
     }
 
@@ -4735,14 +4732,27 @@ export class NuevoPersonajeService {
             return undefined;
         if ((this.progresionMontura?.Tablas ?? []).length < 1)
             return montura.Guardada ? JSON.parse(JSON.stringify(montura.Guardada)) : undefined;
+        // Con el dado de sus DG adicionales de su progresión (d8) y las dotes del catálogo, para sus PG (tanda 8n).
+        const conSuDado = this.conElDadoDeSusDgAdicionales(montura, this.progresionMontura);
+        const doteDelCatalogo = (id: number) => this.doteDelCatalogo(id);
         if (montura.Inactiva)
-            return monturaParaGuardar(montura, null);
+            return monturaParaGuardar(conSuDado, null, doteDelCatalogo);
         const estado = this.getEstadoCuposMontura();
         const resuelta = this.resolverFilaDeLaMontura(montura, estado);
         if (!resuelta.fila)
-            return montura.Guardada ? JSON.parse(JSON.stringify(montura.Guardada)) : monturaParaGuardar(montura, null);
+            return montura.Guardada ? JSON.parse(JSON.stringify(montura.Guardada)) : monturaParaGuardar(conSuDado, null, doteDelCatalogo);
         const { valores, aptitudes } = this.calculoDeLaMontura(montura, estado, resuelta.nivelTabla);
-        return monturaParaGuardar(montura, { valores, especiales: aptitudes.especiales, dotes: aptitudes.dotes });
+        return monturaParaGuardar(conSuDado, { valores, especiales: aptitudes.especiales, dotes: aptitudes.dotes }, doteDelCatalogo);
+    }
+
+    /**
+     * La mascota (el compañero o la montura) con el dado de los DG adicionales de su progresión (`Dado_dg_adicionales`: d8,
+     * no el de su monstruo; tanda 8n), para sus PG; sin el dato, sin él (vale el de su monstruo).
+     */
+    private conElDadoDeSusDgAdicionales<T extends CompaneroMonstruoDetalle>(mascota: T,
+        progresion: { Dado_dg_adicionales?: { Id: number; Nombre: string; } | null; } | null | undefined): T {
+        const dado = progresion?.Dado_dg_adicionales ?? null;
+        return { ...mascota, Dado_dg_adicionales: dado && toInt(dado.Id) > 0 ? { ...dado } : null };
     }
 
     /**
@@ -4915,19 +4925,13 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Quita el familiar y lo que el personaje lleva por él (las aptitudes de su vínculo, con el extra «Familiar», y las
-     * dotes con su origen: Alerta): para elegir otro cuando la API no acepta el que se mandó.
+     * Quita la mascota (`tipo`) y lo que el personaje lleva por ella (`quitarLoQueLeDaSuMascota`: las aptitudes de su
+     * vínculo, con el extra «Familiar», «Compañero animal» o «Montura», y las dotes con su origen, como Alerta); del
+     * compañero y de la montura, además, lo que se les había repartido por sus DG y sus dotes pendientes (`fuente` del mismo
+     * tipo, también las ya elegidas: iban en la mascota quitada). Para elegir otra (cuando la API no acepta la que se mandó,
+     * al reciclarla o al corregir la ficha).
      */
-    quitarFamiliar(): void {
-        this.quitarMascota('familiar');
-    }
-
-    /**
-     * Quita la mascota (`tipo`) y lo que el personaje lleva por ella (`quitarLoQueLeDaSuMascota`); del compañero y de la
-     * montura, además, lo que se les había repartido por sus DG y sus dotes pendientes (`fuente` del mismo tipo, también
-     * las ya elegidas: iban en la mascota quitada). Lo común de `quitarFamiliar`, `quitarCompanero` y `quitarMontura`.
-     */
-    private quitarMascota(tipo: TipoDeMascota): void {
+    quitarMascota(tipo: TipoDeMascota): void {
         if (esFuenteDeMascotaConDg(tipo))
             this.dotesPendientes = this.dotesPendientes.filter((p) => p.fuente !== tipo);
         if (tipo === 'companero') {
@@ -5049,14 +5053,6 @@ export class NuevoPersonajeService {
             bonosAplicados: bonos,
             nivelTabla: resuelta.nivelTabla,
         };
-    }
-
-    /**
-     * Quita el compañero animal y lo que el personaje lleva por él (las aptitudes de su vínculo, con el extra «Compañero
-     * animal»): para elegir otro cuando la API no acepta el que se mandó.
-     */
-    quitarCompanero(): void {
-        this.quitarMascota('companero');
     }
 
     getEnemigosPredilectos(): EnemigoPredilectoSeleccion[] {
@@ -7018,7 +7014,10 @@ export class NuevoPersonajeService {
      */
     companeroParaGuardar(): PersonajeCreateCompaneroDto | undefined {
         const companero = (this.personajeCreacion.Companeros ?? [])[0];
-        return companero ? construirCompaneroParaGuardar(companero, this.idsDelVinculo(EXTRA_ESPECIAL_COMPANERO)) : undefined;
+        return companero
+            ? construirCompaneroParaGuardar(this.conElDadoDeSusDgAdicionales(companero, this.progresionCompanero),
+                this.idsDelVinculo(EXTRA_ESPECIAL_COMPANERO), (id) => this.doteDelCatalogo(id))
+            : undefined;
     }
 
     /** Las aptitudes que el personaje lleva por su mascota (con el extra «Familiar» o «Compañero animal»). */

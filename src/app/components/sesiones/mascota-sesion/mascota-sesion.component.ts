@@ -332,7 +332,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
             // Lo que daba el familiar al amo, del motor sin él (Alerta con su origen, sus aptitudes de amo).
             const estado = this.svc.exportarEstadoSubida();
             try {
-                this.svc.quitarFamiliar();
+                this.svc.quitarMascota('familiar');
                 const sinMascota = this.motor.cuerpoDelMotor(this.svc, entrada);
                 this.fichaSinNivel = fichaSinLaMascota(perdida.resultado.ficha, conMascota, sinMascota, 'familiar');
             } finally {

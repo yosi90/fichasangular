@@ -940,14 +940,9 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     quitarMascotaNueva(tipo: TipoDeMascota): void {
         if (!this.mascotasNuevas[tipo] || this.repartiendoMascota || this.eligiendoMascota)
             return;
-        if (tipo === 'companero')
-            this.svc.quitarCompanero();
-        else if (tipo === 'montura')
-            this.svc.quitarMontura();
-        else {
-            this.svc.quitarFamiliar();
+        this.svc.quitarMascota(tipo);
+        if (tipo === 'familiar')
             this.poPagadasPorOtro = false;
-        }
         const { [tipo]: _, ...quedan } = this.mascotasNuevas;
         this.mascotasNuevas = quedan;
         this.recalcular();

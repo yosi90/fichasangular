@@ -7,7 +7,8 @@ import {
     ELEMENTAL_AIRE_PEQUENO, FAMILIAR_ELEMENTAL, MONSTRUOS_SUSTITUCION_MASCOTAS, PLANTILLA_FAMILIAR_ELEMENTAL_API,
 } from 'src/testing/niveles-sustitucion-mascotas-api';
 import { construirCatalogoFamiliaresDesdeMonstruos, tablaDelFamiliar } from './familiar-reglas';
-import { construirFamiliarParaGuardar, mitadDeLosPg, vidaMediaDelMonstruo, vidaMediaPorDados } from './mascota-payload';
+import { construirFamiliarParaGuardar, mitadDeLosPg, vidaMediaDelMonstruo } from './mascota-payload';
+import { pgMediosDeLaMascota } from './mascota-pg';
 import { leerFamiliarProgresion } from './monstruo-mapper';
 
 describe('el familiar para guardar, con la tabla de su pseudoplantilla al nivel de su amo (MJ págs. 44-45)', () => {
@@ -72,9 +73,9 @@ describe('el familiar para guardar, con la tabla de su pseudoplantilla al nivel 
 
 describe('puntos de golpe medios de unos DG', () => {
     it('la media del dado y la Constitución por DG, con al menos 1 por DG', () => {
-        expect(vidaMediaPorDados(6, 8, 2)).toBe(39);
-        expect(vidaMediaPorDados(1, 4, -3)).toBe(1);
-        expect(vidaMediaPorDados(0, 8, 2)).toBe(1);
+        expect(pgMediosDeLaMascota({ dados: 6, caras: 8, modConstitucion: 2 })).toBe(39);
+        expect(pgMediosDeLaMascota({ dados: 1, caras: 4, modConstitucion: -3 })).toBe(1);
+        expect(pgMediosDeLaMascota({ dados: 0, caras: 8, modConstitucion: 2 })).toBe(1);
     });
 
     it('los de un monstruo, también con menos de un DG, como la API', () => {

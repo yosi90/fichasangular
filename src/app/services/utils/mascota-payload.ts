@@ -6,9 +6,11 @@ import {
 } from 'src/app/interfaces/personajes-api';
 import { marcaDeArmaNatural } from './dote-extras-de-criatura';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from './habilidad-extra-visible';
-import { claveDeDote, extraComparable, primerEntero, sinRepetidos, toInt, toNumber } from './normalizacion';
+import { claveDeDote, extraComparable, normalizarTexto, sinRepetidos, toInt, toNumber } from './normalizacion';
 import { carasDado } from './puntos-golpe';
-import { dadosGolpeCompanero, rangosDelCompaneroQueCaben } from './companero-reglas';
+import { rangosDelCompaneroQueCaben } from './companero-reglas';
+import { carasDeLosDgAdicionales, dgEnterosDeLaMascota, pgDeLasDotesDeLaMascota, pgMediosDeLaMascota } from './mascota-pg';
+import { Dote } from 'src/app/interfaces/dote';
 import { dgDeLaDoteDelCompanero, dotesElegidasDelCompanero, esDoteDelMonstruoDelCompanero, quitarLoDeLosDgQueNoTieneElCompanero } from './companero-dotes';
 import { quitarLosTrucosQueNoCaben, trucosParaGuardar } from './companero-trucos';
 import { TablaDelFamiliar } from './familiar-reglas';
@@ -46,31 +48,19 @@ export function mitadDeLosPg(vidaAmo: number): number {
 }
 
 /**
- * Los DG de un monstruo como número (`Dados_golpe.Cantidad`: «4», «1/2», «1/4»), como fracción `[numerador,
- * denominador]`; sin número, 0.
+ * Los PG medios de la criatura de un familiar (`pgMediosDeLaMascota`), también con menos de un DG (el gato, ½ DG: 2; la
+ * rata, ¼: 1), con lo que dan las dotes de su monstruo (las de `Contexto.Entidad` «Monstruo»: *Dureza*), como la API
+ * (`utils/familiar._monstruo`; tanda 8n).
  */
-function dadosComoFraccion(cantidad: unknown): [number, number] {
-    const texto = `${cantidad ?? ''}`;
-    const fraccion = /(\d+)\s*\/\s*(\d+)/.exec(texto);
-    if (fraccion)
-        return [toInt(fraccion[1]), Math.max(1, toInt(fraccion[2]))];
-    return [Math.max(0, primerEntero(texto) ?? 0), 1];
-}
-
-/**
- * Los puntos de golpe medios de los DG de un monstruo (`vidaMediaPorDados`), también con menos de un DG (el gato, ½ DG:
- * 2; la rata, ¼: 1), como la API (`utils/mascotas.pg_medios`).
- */
-export function vidaMediaDelMonstruo(monstruo: Pick<FamiliarMonstruoDetalle, 'Dados_golpe' | 'Caracteristicas'> | null | undefined): number {
-    const [numerador, denominador] = dadosComoFraccion(monstruo?.Dados_golpe?.Cantidad);
-    const caras = carasDado(monstruo?.Dados_golpe?.Tipo_dado?.Nombre);
-    const modConstitucion = toInt((monstruo?.Caracteristicas as Record<string, number | null> | undefined)?.['Constitucion_modificador']);
-    if (denominador === 1)
-        return vidaMediaPorDados(numerador, caras, modConstitucion);
-    if (numerador < 1)
-        return 1;
-    // ⌊DG × (caras + 1) / 2 + DG × mod. de Con⌋ con la fracción exacta.
-    return Math.max(1, Math.trunc((numerador * (Math.max(1, caras) + 1) + 2 * numerador * modConstitucion) / (2 * denominador)));
+export function vidaMediaDelMonstruo(monstruo: Pick<FamiliarMonstruoDetalle, 'Dados_golpe' | 'Caracteristicas' | 'Dotes'> | null | undefined): number {
+    const cantidad = monstruo?.Dados_golpe?.Cantidad;
+    const deSuMonstruo = (monstruo?.Dotes ?? []).filter((item) => normalizarTexto(`${item?.Contexto?.Entidad ?? ''}`) === 'monstruo');
+    return pgMediosDeLaMascota({
+        dados: `${cantidad ?? ''}`,
+        caras: carasDado(monstruo?.Dados_golpe?.Tipo_dado?.Nombre),
+        modConstitucion: toInt((monstruo?.Caracteristicas as Record<string, number | null> | undefined)?.['Constitucion_modificador']),
+        pgDotes: pgDeLasDotesDeLaMascota({ Dotes: deSuMonstruo }, dgEnterosDeLaMascota(cantidad)),
+    });
 }
 
 function nombreMascota(nombre: unknown, porDefecto: string): string {
@@ -226,25 +216,36 @@ function familiarInactivoParaGuardar(familiar: FamiliarMonstruoDetalle): Persona
     };
 }
 
-/** Puntos de golpe medios de unos DG (como los del Manual de monstruos): por DG, la media del dado y la Constitución. */
-export function vidaMediaPorDados(dados: number, carasDado: number, modConstitucion: number): number {
-    const cantidad = Math.max(0, toInt(dados));
-    if (cantidad < 1)
-        return 1;
-    const media = Math.floor(cantidad * (Math.max(1, toInt(carasDado)) + 1) / 2) + cantidad * toInt(modConstitucion);
-    return Math.max(cantidad, media);
+/**
+ * Los PG medios del compañero o de la montura (`pgMediosDeLaMascota`): los DG de su monstruo con su fracción y su dado, sus
+ * `adicionales` con el de su `Dado_dg_adicionales` (d8), su mod. de Con (`modConstitucion`, con sus mejoras) y lo que dan
+ * sus dotes (las de su monstruo, su tabla y las elegidas con sus DG, con sus `Modificadores` del catálogo), como la API
+ * (`companero_animal.pg_medios_de`; tanda 8n).
+ */
+export function pgMediosDelCompanero(mascota: CompaneroMonstruoDetalle, adicionales: number, modConstitucion: number,
+    doteDelCatalogo?: (id: number) => Dote | null | undefined): number {
+    const cantidad = mascota?.Dados_golpe?.Cantidad;
+    return pgMediosDeLaMascota({
+        dados: `${cantidad ?? ''}`,
+        caras: carasDado(mascota?.Dados_golpe?.Tipo_dado?.Nombre),
+        modConstitucion,
+        adicionales,
+        carasAdicionales: carasDeLosDgAdicionales(mascota),
+        pgDotes: pgDeLasDotesDeLaMascota(mascota, dgEnterosDeLaMascota(cantidad, adicionales), doteDelCatalogo),
+    });
 }
 
 /**
  * El compañero animal ya trae sus bonos por nivel del druida (DG adicionales, armadura natural, Fuerza, Destreza y
- * trucos; `clonarCompaneroParaPersonaje`); inactivo, los de su monstruo (`inactiva`). Sus puntos de golpe son los medios de
- * sus DG (los suyos y los adicionales). Con las habilidades de su monstruo y los puntos por DG de su tipo
+ * trucos; `clonarCompaneroParaPersonaje`); inactivo, los de su monstruo (`inactiva`). Sus puntos de golpe son los medios
+ * (`pgMediosDelCompanero`, con sus dotes y el dado de sus DG adicionales). Con las habilidades de su monstruo y los puntos por DG de su tipo
  * (`Habilidades_monstruo` y `Puntos_habilidad_tipo`, en las sesiones), sus rangos son los que le caben con sus DG
  * adicionales (`rangosDelCompaneroQueCaben`).
  */
 export function construirCompaneroParaGuardar(
     companeroDelMotor: CompaneroMonstruoDetalle,
-    idsEspecialesDelVinculo: number[] = []
+    idsEspecialesDelVinculo: number[] = [],
+    doteDelCatalogo?: (id: number) => Dote | null | undefined,
 ): PersonajeCreateCompaneroDto {
     // Sin las dotes elegidas ni las mejoras de los DG que no tiene (al perder un nivel o quedar inactivo).
     const companero: CompaneroMonstruoDetalle = companeroDelMotor
@@ -257,8 +258,6 @@ export function construirCompaneroParaGuardar(
     quitarLosTrucosQueNoCaben(companero);
     const caracteristicas = (companero?.Caracteristicas ?? {}) as Record<string, number | null>;
     const dgAdi = Math.max(0, toInt(companero?.Dg_adi));
-    const dados = dadosGolpeCompanero(companero);
-    const caras = carasDado(companero?.Dados_golpe?.Tipo_dado?.Nombre);
     const habilidades = companero?.Habilidades_monstruo && companero.Puntos_habilidad_tipo !== undefined
         ? rangosDelCompaneroQueCaben(companero.Habilidades ?? [], companero.Habilidades_monstruo, dgAdi,
             companero.Puntos_habilidad_tipo, caracteristicas['Inteligencia'])
@@ -267,7 +266,7 @@ export function construirCompaneroParaGuardar(
         nombre: nombreMascota(companero?.Nombre, 'Compañero'),
         idMonstruo: idDelMonstruo(companero),
         idPlantilla: Math.max(0, toInt(companero?.Plantilla?.Id)),
-        vida: vidaMediaPorDados(dados, caras, toNumber(caracteristicas['Constitucion_modificador'])),
+        vida: pgMediosDelCompanero(companero, dgAdi, toNumber(caracteristicas['Constitucion_modificador']), doteDelCatalogo),
         dgAdi,
         armaduraNatural: toInt(companero?.Defensa?.Armadura_natural),
         fuerza: toInt(caracteristicas['Fuerza']),

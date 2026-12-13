@@ -145,7 +145,7 @@ describe("monstruo-mapper: el compañero animal, de los datos", () => {
         });
         expect(cache.Bonos.map((b) => b.Nivel)).toEqual([1, 3]);
         expect(cache.Aptitudes.map((a) => a.Id)).toEqual([1]);
-        expect(leerCompaneroProgresion(null)).toEqual({ Bonos: [], Aptitudes: [], Tipo_prerrequisitos: null });
+        expect(leerCompaneroProgresion(null)).toEqual({ Bonos: [], Aptitudes: [], Tipo_prerrequisitos: null, Dado_dg_adicionales: null });
     });
 
     it("el ajuste de cada fila de la lista: 0 o menos, y 0 sin él (una caché de antes)", () => {

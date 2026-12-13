@@ -358,6 +358,11 @@ export interface CompaneroProgresion {
      * `null` sin el dato: entonces, el de su monstruo (contrato: catalogos.md, `GET /companeros/progresion`).
      */
     Tipo_prerrequisitos?: { Id: number; Nombre: string; } | null;
+    /**
+     * El dado de sus DG adicionales (MJ pág. 36: d8, sea cual sea el de su monstruo), o `null` sin el dato: entonces, el de
+     * su monstruo (tanda 8n; caché `companeros_progresion` 4).
+     */
+    Dado_dg_adicionales?: { Id: number; Nombre: string; } | null;
 }
 
 /**
@@ -442,6 +447,8 @@ export interface MonturaProgresion {
     Tablas: MonturaTabla[];
     Aptitudes: MonturaAptitudNivel[];
     Tipo_prerrequisitos: { Id: number; Nombre: string; } | null;
+    /** El dado de sus DG adicionales (MJ pág. 54; el siervo infernal, GDM pág. 190: d8), o `null`: el de su monstruo (tanda 8n). */
+    Dado_dg_adicionales: { Id: number; Nombre: string; } | null;
     Plantillas: Array<{ Id: number; Nombre: string; Rc_sobre_dg: number; Rc_maximo: number | null; }>;
 }
 
@@ -486,6 +493,11 @@ export interface CompaneroMonstruoDetalle extends MonstruoDetalle {
      * progresión: bestia mágica), que pone el motor; vale también el de su monstruo (`tiposQueCuentaElCompanero`).
      */
     Tipo_prerrequisitos?: { Id: number; Nombre: string; } | null;
+    /**
+     * El dado de sus DG adicionales (el `Dado_dg_adicionales` de su progresión: d8), que pone el motor como el tipo de arriba;
+     * sin él, el de su monstruo. Con él, sus PG (`pgMediosDeLaMascota`; tanda 8n).
+     */
+    Dado_dg_adicionales?: { Id: number; Nombre: string; } | null;
     /** El límite de Inteligencia del tipo de su monstruo (`Limite_inteligencia`: 2 en un animal; 0, sin límite). */
     Limite_inteligencia_tipo?: number;
     /**

@@ -5408,7 +5408,7 @@ export class NuevoPersonajeComponent {
     /** La API no acepta la montura que se mandó (`montura_no_disponible`, `montura_no_cuadra`): otra, como el compañero. */
     private volverAElegirMontura(motivo: string): Promise<boolean> {
         return this.volverAElegirMascota(motivo, 'La montura no cuadra con las reglas.', {
-            quitar: () => this.nuevoPSvc.quitarMontura(),
+            quitar: () => this.nuevoPSvc.quitarMascota('montura'),
             estado: () => this.nuevoPSvc.getEstadoCuposMontura(),
             elegir: (estado, errorApi) => this.abrirSelectorMontura(estado.cuposDisponibles, errorApi),
             registrar: (seleccion) => this.nuevoPSvc.registrarMonturaSeleccionada(seleccion.companero as MonturaDelPersonaje, seleccion.nombre).registrado,
@@ -5500,7 +5500,7 @@ export class NuevoPersonajeComponent {
      */
     private volverAElegirCompanero(motivo: string): Promise<boolean> {
         return this.volverAElegirMascota(motivo, 'El compañero animal no cuadra con las reglas.', {
-            quitar: () => this.nuevoPSvc.quitarCompanero(),
+            quitar: () => this.nuevoPSvc.quitarMascota('companero'),
             estado: () => this.nuevoPSvc.getEstadoCuposCompanero(),
             elegir: (estado, errorApi) => this.abrirSelectorCompanero(estado, errorApi),
             registrar: (seleccion) => this.nuevoPSvc.registrarCompaneroSeleccionado(seleccion.companero, seleccion.nombre).registrado,
@@ -5514,7 +5514,7 @@ export class NuevoPersonajeComponent {
      */
     private volverAElegirFamiliar(motivo: string): Promise<boolean> {
         return this.volverAElegirMascota(motivo, 'El familiar no cuadra con las reglas.', {
-            quitar: () => this.nuevoPSvc.quitarFamiliar(),
+            quitar: () => this.nuevoPSvc.quitarMascota('familiar'),
             estado: () => this.nuevoPSvc.getEstadoCuposFamiliar(),
             elegir: (estado, errorApi) => this.abrirSelectorFamiliar(estado, errorApi),
             registrar: (seleccion) => this.nuevoPSvc.registrarFamiliarSeleccionado(seleccion.familiar, seleccion.nombre).registrado,

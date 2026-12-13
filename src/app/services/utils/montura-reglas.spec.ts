@@ -22,6 +22,7 @@ const PROGRESION: MonturaProgresion = {
         { Id: 3, Tabla: 7, Nivel: 11, Destinatario: 'ambos', Especial: { Id: 52, Nombre: 'Compartir' }, Dote: null, Nota: null } as any,
     ],
     Tipo_prerrequisitos: null,
+    Dado_dg_adicionales: null,
     Plantillas: [{ Id: 9, Nombre: 'Infernal', Rc_sobre_dg: 5, Rc_maximo: 25 }],
 };
 
@@ -76,7 +77,7 @@ describe('montura-reglas', () => {
         expect(a11.delAmo.map((a) => a.Id)).toEqual([3]);
     });
 
-    it('para guardar conserva lo que eligió con los DG que le quedan y, inactiva, no lleva RC', () => {
+    it('para guardar conserva lo que eligió con los DG que le quedan, con sus PG medios, y, inactiva, no lleva RC', () => {
         const montura = {
             Id: 40, Id_companero: 40, Nombre: 'Trueno', Plantilla: { Id: 0, Nombre: '' },
             Dados_golpe: { Cantidad: '3', Tipo_dado: { Id: 3, Nombre: 'd8' }, Suma: 0 },
@@ -91,7 +92,8 @@ describe('montura-reglas', () => {
         const niveles = nivelesDeLaMontura([fuente(5)], 5);
         const valores = valoresDeLaMontura(PROGRESION, niveles, 5, { inteligencia: 2, dados: 3 }, 0);
         const activa = monturaParaGuardar(montura, { valores, especiales: [51], dotes: [] });
-        expect(activa.vida).toBe(40);
+        // Los medios de sus 5 DG de d8 con Con +3 (22 + 15), no los 40 de la ficha: Rol no tira los PG de una mascota (tanda 8n).
+        expect(activa.vida).toBe(37);
         expect(activa.fuerza).toBe(18 + 1 + 1);
         expect(activa.armaduraNatural).toBe(8);
         expect(activa.dotes.map((d) => d.idDote)).toEqual([5]);

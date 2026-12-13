@@ -531,8 +531,9 @@ export function leerCompaneroProgresion(raw: any): CompaneroProgresion {
         .filter((fila) => fila.Nivel > 0)
         .sort((a, b) => a.Nivel - b.Nivel);
     const aptitudes = leerAptitudesMascota<CompaneroAptitudNivel>(raw?.Aptitudes, (fila) => ({ Alternativa: idNombre(fila?.Alternativa) }));
-    // `Tipo_prerrequisitos`: `{ Id, Nombre }` con id, o `null` (`idNombre`).
-    return { Bonos: bonos, Aptitudes: aptitudes, Tipo_prerrequisitos: idNombre(raw?.Tipo_prerrequisitos) };
+    // `Tipo_prerrequisitos` y `Dado_dg_adicionales` (tanda 8n): `{ Id, Nombre }` con id, o `null` (`idNombre`).
+    return { Bonos: bonos, Aptitudes: aptitudes, Tipo_prerrequisitos: idNombre(raw?.Tipo_prerrequisitos),
+        Dado_dg_adicionales: idNombre(raw?.Dado_dg_adicionales) };
 }
 
 /**
@@ -571,6 +572,7 @@ export function leerMonturaProgresion(raw: any): MonturaProgresion {
             Tabla: toInt(fila?.Tabla), Nota: toText(fila?.Nota).trim() || null,
         })),
         Tipo_prerrequisitos: idNombre(raw?.Tipo_prerrequisitos),
+        Dado_dg_adicionales: idNombre(raw?.Dado_dg_adicionales),
         Plantillas: toArray(raw?.Plantillas)
             .map((p: any) => ({ Id: toInt(p?.Id), Nombre: toText(p?.Nombre).trim(), Rc_sobre_dg: toInt(p?.Rc_sobre_dg),
                 Rc_maximo: toIntOrNull(p?.Rc_maximo) }))

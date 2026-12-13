@@ -5857,7 +5857,7 @@ describe('NuevoPersonajeComponent', () => {
 
     it('si la API no acepta el compañero, lo quita y vuelve a abrir su selector con el motivo', async () => {
         const estadoMock = { fuentes: [], fuentesClaseIds: [5], fuentesTotales: 1, cuposConsumidos: 0, cuposDisponibles: 1, nivelEfectivo: 6, fuentesMascota: [], listasIds: [5] } as any;
-        const quitarSpy = spyOn(nuevoPSvc, 'quitarCompanero');
+        const quitarSpy = spyOn(nuevoPSvc, 'quitarMascota');
         spyOn(nuevoPSvc, 'getEstadoCuposCompanero').and.returnValue(estadoMock);
         const companero = { Id: 110, Id_companero: 10, Nombre: 'Bisonte', Plantilla: { Id: 0, Nombre: '' } } as any;
         const abrirSpy = spyOn<any>(component, 'abrirSelectorCompanero').and.resolveTo({ companero, nombre: '', nivel: null });
@@ -5865,7 +5865,7 @@ describe('NuevoPersonajeComponent', () => {
         const motivo = 'El compañero cuenta como el de un druida de nivel 3 (nivel efectivo 6, −3 de su lista): le tocan 2 DG adicionales, no 4.';
 
         expect(await (component as any).volverAElegirCompanero(motivo)).toBeTrue();
-        expect(quitarSpy).toHaveBeenCalled();
+        expect(quitarSpy).toHaveBeenCalledWith('companero');
         expect(abrirSpy).toHaveBeenCalledWith(estadoMock, motivo);
     });
 
@@ -5904,7 +5904,7 @@ describe('NuevoPersonajeComponent', () => {
 
     it('si la API no acepta el familiar, lo quita y vuelve a abrir su selector con el motivo', async () => {
         const estadoMock = { fuentes: [], fuentesClaseIds: [9], fuentesTotales: 1, cuposConsumidos: 0, cuposDisponibles: 1, nivelEfectivo: 3, fuentesMascota: [], listasIds: [9] } as any;
-        const quitarSpy = spyOn(nuevoPSvc, 'quitarFamiliar');
+        const quitarSpy = spyOn(nuevoPSvc, 'quitarMascota');
         spyOn(nuevoPSvc, 'getEstadoCuposFamiliar').and.returnValue(estadoMock);
         const familiar = { Id: 11, Id_familiar: 11, Nombre: 'Gato', Plantilla: { Id: 1, Nombre: 'Básica' } } as any;
         const abrirSpy = spyOn<any>(component, 'abrirSelectorFamiliar').and.resolveTo({ familiar, plantilla: 1, nombre: '' });
@@ -5912,7 +5912,7 @@ describe('NuevoPersonajeComponent', () => {
         const motivo = 'El familiar es el de un amo de nivel 3: le falta «Transmitir conjuros de toque».';
 
         expect(await (component as any).volverAElegirFamiliar(motivo)).toBeTrue();
-        expect(quitarSpy).toHaveBeenCalled();
+        expect(quitarSpy).toHaveBeenCalledWith('familiar');
         expect(abrirSpy).toHaveBeenCalledWith(estadoMock, motivo);
     });
 

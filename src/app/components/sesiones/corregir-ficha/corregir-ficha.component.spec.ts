@@ -360,9 +360,9 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
             expect(cerrar).toHaveBeenCalled();
             expect(componente.repartiendoMascota).toBeNull();
             expect(componente.puedeGuardar).toBeTrue();
-            const quitar = spyOn(componente.svc, 'quitarMontura').and.callFake(() => { componente.svc.PersonajeCreacion.Monturas = []; });
+            const quitar = spyOn(componente.svc, 'quitarMascota').and.callFake(() => { componente.svc.PersonajeCreacion.Monturas = []; });
             componente.quitarMascotaNueva('montura');
-            expect(quitar).toHaveBeenCalled();
+            expect(quitar).toHaveBeenCalledWith('montura');
             expect(componente.mascotasNuevas.montura).toBeUndefined();
             expect(componente.cambios).toEqual([]);
         });
@@ -430,9 +430,9 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
             const componente = await crear({});
             spyOn(componente.svc, 'getEstadoCuposCompanero').and.returnValue({ cuposDisponibles: 1, fuentesMascota: [fuente(5, 'Druida', 29, 'Compañero animal', 35)] } as any);
             componente.mascotasNuevas = { companero: 'Colmillo' };
-            const quitar = spyOn(componente.svc, 'quitarCompanero');
+            const quitar = spyOn(componente.svc, 'quitarMascota');
             componente.quitarMascotaNueva('companero');
-            expect(quitar).toHaveBeenCalled();
+            expect(quitar).toHaveBeenCalledWith('companero');
             expect(componente.mascotasNuevas).toEqual({});
             expect(componente.cambios).toEqual([]);
         });

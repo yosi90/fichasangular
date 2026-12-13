@@ -36,11 +36,10 @@ import {
     resolverFilaMascota,
     TextosMascota,
 } from './mascota-cupos';
-import { dotesQueEligioConSusDg, habilidadesDelMonstruo, vidaMediaPorDados } from './mascota-payload';
+import { dotesQueEligioConSusDg, habilidadesDelMonstruo, pgMediosDelCompanero } from './mascota-payload';
 import { quitarLoDeLosDgQueNoTieneElCompanero } from './companero-dotes';
 import { caracteristicaPorId, modificadorCaracteristica } from './caracteristicas';
 import { primerEntero, toInt } from './normalizacion';
-import { carasDado } from './puntos-golpe';
 
 /*
  * La montura especial, de los datos (tanda 8i de la API, en la web desde la 8k; contrato: catalogos.md, «La montura
@@ -394,10 +393,13 @@ export function conLoQueEligeConSusDg(montura: MonturaDelPersonaje, puntosDelTip
  * su monstruo con la Fuerza y la Inteligencia de su tabla y sus mejoras, como al guardarla (`monturaParaGuardar`).
  */
 export function conLosValoresDeSuTabla(montura: MonturaDelPersonaje, valores: ValoresMontura | null,
-    tipoPrerrequisitos: { Id: number; Nombre: string; } | null): void {
+    tipoPrerrequisitos: { Id: number; Nombre: string; } | null, dadoDgAdicionales: { Id: number; Nombre: string; } | null = null): void {
     montura.Dg_adi = valores ? toInt(valores.dgAdi) : 0;
     if (tipoPrerrequisitos && toInt(tipoPrerrequisitos.Id) > 0)
         montura.Tipo_prerrequisitos = { ...tipoPrerrequisitos };
+    // El dado de sus DG adicionales (d8; tanda 8n), para sus PG.
+    if (dadoDgAdicionales && toInt(dadoDgAdicionales.Id) > 0)
+        montura.Dado_dg_adicionales = { ...dadoDgAdicionales };
     const base = montura.Caracteristicas_del_monstruo;
     if (!base)
         return;
@@ -419,11 +421,14 @@ export function conLosValoresDeSuTabla(montura: MonturaDelPersonaje, valores: Va
 
 /**
  * La montura para el alta (`montura`): con su tabla a su nivel o, inactiva (`calculo` `null`), los valores de su monstruo;
- * lo que eligió con sus DG (rangos, dotes con `dg` y mejoras), lo de la ficha que le cabe en sus DG; y sus PG, los de la
- * ficha si sus DG no cambian, o los medios de sus DG.
+ * lo que eligió con sus DG (rangos, dotes con `dg` y mejoras), lo de la ficha que le cabe en sus DG; y sus PG, los medios
+ * (`pgMediosDelCompanero`: con el dado de sus DG adicionales, `Dado_dg_adicionales`, y lo que dan las dotes de su
+ * monstruo, de su tabla y las elegidas, con sus `Modificadores` de `doteDelCatalogo`; tanda 8n). Rol no tira los PG de
+ * una mascota: no se conservan los de la ficha (antes sí, si sus DG no cambiaban, y no subían al elegir *Dureza*).
  */
 export function monturaParaGuardar(montura: MonturaDelPersonaje,
-    calculo: { valores: ValoresMontura; especiales: number[]; dotes: number[]; } | null): PersonajeCreateMonturaDto {
+    calculo: { valores: ValoresMontura; especiales: number[]; dotes: number[]; } | null,
+    doteDelCatalogo?: (id: number) => Dote | null | undefined): PersonajeCreateMonturaDto {
     const guardada = montura.Guardada;
     // En la forma del motor (tanda 8l), lo que eligió con sus DG sale de la montura del motor; si no, de la ficha.
     const delMotor = montura.Caracteristicas_del_monstruo ? montura : null;
@@ -434,20 +439,27 @@ export function monturaParaGuardar(montura: MonturaDelPersonaje,
     const mejoras = (delMotor ? (delMotor.Mejoras ?? []).map((m) => ({ dg: toInt(m.Dg), idCaracteristica: toInt(m.Id_caracteristica) })) : (guardada?.mejoras ?? []))
         .filter((m) => toInt(m.dg) > 0 && toInt(m.dg) <= totales);
     const conMejoras = (clave: string, base: number) => base + mejorasA(mejoras, clave);
-    const caras = carasDado(montura?.Dados_golpe?.Tipo_dado?.Nombre);
     // Los PG de cada DG llevan el modificador de Constitución de ahora, con sus mejoras (MJ, pág. 54; C2 de la revisión
     // del máster de la 8l), como el compañero. Sin Constitución (un muerto viviente), el modificador de su monstruo.
     const conBase = caracteristica(deSuMonstruo, 'Constitucion');
     const modCon = conBase === null || conBase === undefined
         ? toInt(caracteristica(deSuMonstruo, 'Constitucion_modificador'))
         : modificadorCaracteristica(conMejoras('Constitucion', toInt(conBase)));
-    const vida = guardada && toInt(guardada.dgAdi) === dgAdi && toInt(guardada.vida) >= Math.max(1, totales)
-        ? toInt(guardada.vida) : vidaMediaPorDados(totales, caras, modCon);
     const inteligencia = calculo ? calculo.valores.inteligencia : caracteristica(deSuMonstruo, 'Inteligencia');
     const habilidades: PersonajeCreateHabilidadMascotaDto[] = delMotor
         ? habilidadesDelMonstruo(delMotor.Habilidades)
         : guardada?.habilidades ? guardada.habilidades.map((h) => ({ ...h })) : habilidadesDelMonstruo(montura?.Habilidades);
     const elegidas = (delMotor ? dotesQueEligioConSusDg(delMotor) : (guardada?.dotes ?? [])).filter((d) => toInt(d.dg) > 0 && toInt(d.dg) <= totales);
+    // Sus dotes para los PG: las de su monstruo, las de su tabla y las que eligió con sus DG.
+    const comoContextual = (idDote: number, idExtra: number, dg = 0, extraArmaNatural = false) => ({
+        Dote: { Id: idDote, Nombre: '' }, Contexto: { Id_extra: idExtra, ...(dg > 0 ? { Dg: dg } : {}), ...(extraArmaNatural ? { Extra_arma_natural: true } : {}) },
+    }) as unknown as DoteContextual;
+    const vida = pgMediosDelCompanero({
+        ...montura,
+        Dotes_monstruo: delMotor ? [...(delMotor.Dotes_monstruo ?? [])] : [...(montura.Dotes ?? [])],
+        Dotes: [...(calculo?.dotes ?? []).map((idDote) => comoContextual(idDote, 0)),
+            ...elegidas.map((d) => comoContextual(toInt(d.idDote), toInt(d.idExtra), toInt(d.dg), d.extraArmaNatural === true))],
+    }, dgAdi, modCon, doteDelCatalogo);
     return {
         nombre: `${montura?.Nombre ?? ''}`.trim().slice(0, 50) || 'Montura',
         idMonstruo: idDelMonstruo(montura),

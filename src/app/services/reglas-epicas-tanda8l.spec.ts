@@ -220,12 +220,11 @@ describe('Reglas épicas, tanda 8l', () => {
         });
 
         it('se cambia en el motor quitando la que tiene y llamando a la nueva', () => {
-            const motor = jasmine.createSpyObj<NuevoPersonajeService>('motor', ['quitarMontura', 'registrarMonturaSeleccionada', 'quitarCompanero']);
+            const motor = jasmine.createSpyObj<NuevoPersonajeService>('motor', ['quitarMascota', 'registrarMonturaSeleccionada']);
             motor.registrarMonturaSeleccionada.and.returnValue({ registrado: true, razon: '' });
             expect(cambiarMascotaEnElMotor(motor, 'montura', montura(), 'Brisa')).toEqual({ registrado: true, razon: '' });
-            expect(motor.quitarMontura).toHaveBeenCalled();
+            expect(motor.quitarMascota).toHaveBeenCalledOnceWith('montura');
             expect(motor.registrarMonturaSeleccionada.calls.mostRecent().args[1]).toBe('Brisa');
-            expect(motor.quitarCompanero).not.toHaveBeenCalled();
         });
 
         it('lo que cambia solo y el cuerpo del reciclaje, con su hueco de montura', () => {

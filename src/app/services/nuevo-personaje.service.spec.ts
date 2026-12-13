@@ -2208,7 +2208,7 @@ describe('NuevoPersonajeService (clases)', () => {
         expect(service.aplicarDotePendiente(primera.id, { idDote: 70, idExtra: 0, extra: '' })).toBeTrue();
         expect(service.getDotesPendientes().some((p) => p.fuente === 'companero' && p.estado !== 'resuelta')).toBeTrue();
 
-        service.quitarCompanero();
+        service.quitarMascota('companero');
         expect(service.getDotesPendientes().filter((p) => p.fuente === 'companero')).toEqual([]);
         expect(service.getSiguienteDotePendiente()).toBeNull();
 
@@ -6505,10 +6505,10 @@ describe('NuevoPersonajeService (el compañero animal, de los datos)', () => {
         expect(dto.especiales.map((e) => e.idEspecial)).toEqual(jasmine.arrayContaining([DEVOCION, SEGUNDO_ATAQUE_NATURAL]));
     });
 
-    it('quitarCompanero quita el compañero y lo que el amo llevaba por él', () => {
+    it('quitarMascota("companero") quita el compañero y lo que el amo llevaba por él', () => {
         const svc = motor([['Druida', 3]]);
         svc.registrarCompaneroSeleccionado(companero(LOBO));
-        svc.quitarCompanero();
+        svc.quitarMascota('companero');
         expect(svc.PersonajeCreacion.Companeros).toEqual([]);
         expect(svc.PersonajeCreacion.Claseas.some((e) => e.Extra === 'Compañero animal')).toBeFalse();
         expect(svc.tieneCompaneroPendienteSinSelector()).toBeTrue();
@@ -10117,10 +10117,10 @@ describe('NuevoPersonajeService (el familiar, de los datos)', () => {
         expect(svc.registrarFamiliarSeleccionado(familiar(GATO, BASICA)).razon).toContain('tabla del familiar');
     });
 
-    it('quitarFamiliar quita el familiar, lo de su vínculo y Alerta, para elegir otro', () => {
+    it('quitarMascota("familiar") quita el familiar, lo de su vínculo y Alerta, para elegir otro', () => {
         const svc = motor([['Mago', 3]]);
         svc.registrarFamiliarSeleccionado(familiar(GATO, BASICA));
-        svc.quitarFamiliar();
+        svc.quitarMascota('familiar');
         expect(svc.PersonajeCreacion.Familiares).toEqual([]);
         expect(delAmo(svc)).toEqual([]);
         expect(svc.PersonajeCreacion.DotesContextuales.some((d) => d.Dote?.Id === ALERTA)).toBeFalse();

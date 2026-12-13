@@ -308,17 +308,15 @@ export function entradasDeLaMonturaReciclada(motor: NuevoPersonajeService, hueco
 export function cambiarMascotaEnElMotor(motor: NuevoPersonajeService, tipo: TipoDeMascota, criatura: CriaturaDeMascota, nombre: string)
     : { registrado: boolean; razon: string; } {
     const copia = JSON.parse(JSON.stringify(criatura));
+    motor.quitarMascota(tipo);
     if (tipo === 'companero') {
-        motor.quitarCompanero();
         const r = motor.registrarCompaneroSeleccionado(copia, nombre);
         return { registrado: r.registrado, razon: `${r.razon ?? ''}` };
     }
     if (tipo === 'montura') {
-        motor.quitarMontura();
         const r = motor.registrarMonturaSeleccionada(copia, nombre);
         return { registrado: r.registrado, razon: `${r.razon ?? ''}` };
     }
-    motor.quitarFamiliar();
     const r = motor.registrarFamiliarSeleccionado(copia, nombre);
     return { registrado: r.registrado, razon: `${r.razon ?? ''}` };
 }
