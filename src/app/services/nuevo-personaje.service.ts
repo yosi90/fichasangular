@@ -4700,8 +4700,7 @@ export class NuevoPersonajeService {
             delete montura.Inactiva;
             const { aptitudes, valores } = this.calculoDeLaMontura(montura, estado, resuelta.nivelTabla);
             // Lo que elige con sus DG adicionales (tanda 8l), con sus DG y su tipo para los prerrequisitos (bestia mágica).
-            conLosValoresDeSuTabla(montura, valores, this.progresionMontura?.Tipo_prerrequisitos ?? null,
-                this.progresionMontura?.Dado_dg_adicionales ?? null);
+            conLosValoresDeSuTabla(montura, valores, this.progresionMontura?.Tipo_prerrequisitos ?? null);
             const suyas = new Set(aptitudes.delAmo.map((a) => toInt(a.Especial?.Id)).filter((id) => id > 0));
             // Fuera las del vínculo que ya no le tocan (al perder un nivel), y dentro las de su nivel.
             const extra = normalizarTexto(EXTRA_ESPECIAL_MONTURA);
@@ -4717,8 +4716,7 @@ export class NuevoPersonajeService {
             return;
         montura.Inactiva = true;
         // Inactiva, la criatura tal cual: sin sus DG adicionales ni lo que eligió con ellos.
-        conLosValoresDeSuTabla(montura, null, this.progresionMontura?.Tipo_prerrequisitos ?? null,
-            this.progresionMontura?.Dado_dg_adicionales ?? null);
+        conLosValoresDeSuTabla(montura, null, this.progresionMontura?.Tipo_prerrequisitos ?? null);
         this.quitarLoQueLeDaSuMascota('montura');
     }
 

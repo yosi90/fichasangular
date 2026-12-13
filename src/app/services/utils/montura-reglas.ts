@@ -393,13 +393,10 @@ export function conLoQueEligeConSusDg(montura: MonturaDelPersonaje, puntosDelTip
  * su monstruo con la Fuerza y la Inteligencia de su tabla y sus mejoras, como al guardarla (`monturaParaGuardar`).
  */
 export function conLosValoresDeSuTabla(montura: MonturaDelPersonaje, valores: ValoresMontura | null,
-    tipoPrerrequisitos: { Id: number; Nombre: string; } | null, dadoDgAdicionales: { Id: number; Nombre: string; } | null = null): void {
+    tipoPrerrequisitos: { Id: number; Nombre: string; } | null): void {
     montura.Dg_adi = valores ? toInt(valores.dgAdi) : 0;
     if (tipoPrerrequisitos && toInt(tipoPrerrequisitos.Id) > 0)
         montura.Tipo_prerrequisitos = { ...tipoPrerrequisitos };
-    // El dado de sus DG adicionales (d8; tanda 8n), para sus PG.
-    if (dadoDgAdicionales && toInt(dadoDgAdicionales.Id) > 0)
-        montura.Dado_dg_adicionales = { ...dadoDgAdicionales };
     const base = montura.Caracteristicas_del_monstruo;
     if (!base)
         return;

@@ -494,8 +494,8 @@ export interface CompaneroMonstruoDetalle extends MonstruoDetalle {
      */
     Tipo_prerrequisitos?: { Id: number; Nombre: string; } | null;
     /**
-     * El dado de sus DG adicionales (el `Dado_dg_adicionales` de su progresión: d8), que pone el motor como el tipo de arriba;
-     * sin él, el de su monstruo. Con él, sus PG (`pgMediosDeLaMascota`; tanda 8n).
+     * El dado de sus DG adicionales (el `Dado_dg_adicionales` de su progresión: d8), que pone el motor al guardar el compañero
+     * o la montura (`conElDadoDeSusDgAdicionales`); sin él, el de su monstruo. Con él, sus PG (`pgMediosDeLaMascota`; tanda 8n).
      */
     Dado_dg_adicionales?: { Id: number; Nombre: string; } | null;
     /** El límite de Inteligencia del tipo de su monstruo (`Limite_inteligencia`: 2 en un animal; 0, sin límite). */
