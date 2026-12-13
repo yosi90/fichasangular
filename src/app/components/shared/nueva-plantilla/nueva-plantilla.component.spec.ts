@@ -141,6 +141,8 @@ describe('NuevaPlantillaComponent', () => {
             expect(plantillaSvc.crearPlantilla).not.toHaveBeenCalled();
             expect(component.pasoActual).toBe(3);
             expect(component.errorGlobal).toContain('requisitos');
+            // También en su tarjeta, como un error de la API en ese campo (`ErroresDeFormulario.marcar`).
+            expect(component.errorCampo?.campo).toBe('prerrequisitos');
         });
 
         it('un 400 con field de un escalar marca ese campo y salta a su paso', async () => {

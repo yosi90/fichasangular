@@ -470,21 +470,19 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
             this.errores.irAlPrimerError();
             return;
         }
+        // Lo que la web ve antes de mandar (la API lo comprobaría igual), como un error de la API en su campo y su paso.
         const problemaArmas = problemaDeArmasNaturales(this.listas.armasNaturales, true);
         if (problemaArmas) {
-            this.errores.global = problemaArmas;
-            this.pasoActual = CAMPOS_PLANTILLA['armas_naturales'].paso;
+            this.errores.marcar('armas_naturales', problemaArmas);
             return;
         }
         const problemaResistencias = problemaDeResistenciasEnergia(this.listas.resistenciasEnergia, true);
         if (problemaResistencias) {
-            this.errores.global = problemaResistencias;
-            this.pasoActual = CAMPOS_PLANTILLA['resistencias_energia'].paso;
+            this.errores.marcar('resistencias_energia', problemaResistencias);
             return;
         }
         if (arePrerequisitesIncomplete(this.listas.prerrequisitos, this.prerrequisitosTipos)) {
-            this.errores.global = 'Completa o quita los requisitos sin terminar.';
-            this.pasoActual = CAMPOS_PLANTILLA['prerrequisitos'].paso;
+            this.errores.marcar('prerrequisitos', 'Completa o quita los requisitos sin terminar.');
             return;
         }
 
