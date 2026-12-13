@@ -501,7 +501,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
 
     /** Los textos de la montura con el nombre de su aptitud («Habilidades del siervo infernal»). */
     get textosDeLaMontura(): TextosMascotaEnLaSesion {
-        return textosDeLaMascota('montura', this.svc.getEstadoCuposMontura().fuentesMascota);
+        return this.svc.getTextosDeLaMascota('montura');
     }
 
     // --- El reciclaje (Manual del jugador II, págs. 194-196) ------------------------------------------------------------
@@ -771,7 +771,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         const catalogo = this.catalogosMascotas.companeros ?? [];
         return elegirCompaneroEnElSelector(this.selectores, {
             titulo: `Reciclar el compañero animal ${hueco.nombrePropio || nombreDeLaCriatura(hueco.tiene)}`, cuposDisponibles: 0,
-            cita: textosDeLaMascota('companero', this.svc.getEstadoCuposCompanero().fuentesMascota).cita, homebrew: this.homebrewDelSelector, catalogo,
+            cita: this.svc.getTextosDeLaMascota('companero').cita, homebrew: this.homebrewDelSelector, catalogo,
             entradas: (filtros) => entradasDelCompaneroReciclado(this.svc, hueco, catalogo,
                 { incluirHomebrew: this.conHomebrew && filtros.incluirHomebrew, nivelSeleccionado: filtros.nivelSeleccionado }),
         });
@@ -797,7 +797,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         const catalogo = this.catalogosMascotas.familiares ?? [];
         return elegirFamiliarEnElSelector(this.selectores, {
             titulo: `Reciclar el familiar ${hueco.nombrePropio || nombreDeLaCriatura(hueco.tiene)}`, cuposDisponibles: 0,
-            cita: textosDeLaMascota('familiar', this.svc.getEstadoCuposFamiliar().fuentesMascota).cita, homebrew: this.homebrewDelSelector, catalogo,
+            cita: this.svc.getTextosDeLaMascota('familiar').cita, homebrew: this.homebrewDelSelector, catalogo,
             entradas: (filtros) => entradasDelFamiliarReciclado(this.svc, hueco, catalogo,
                 { incluirHomebrew: this.conHomebrew && filtros.incluirHomebrew, plantillaSeleccionada: filtros.plantillaSeleccionada }),
         });

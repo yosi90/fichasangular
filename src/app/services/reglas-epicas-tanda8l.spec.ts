@@ -209,7 +209,7 @@ describe('Reglas épicas, tanda 8l', () => {
         it('su hueco se llama como su aptitud y, sin la clase o sin el catálogo, dice por qué no se recicla', () => {
             const entrada = { montura: { ...GUARDADA } } as unknown as PersonajeCreateRequestDto;
             const motor = (fuentes: FuenteMascota[]) => ({
-                PersonajeCreacion: { Monturas: [] },
+                PersonajeCreacion: { Monturas: [] }, getMascotaDelPersonaje: () => undefined,
                 getEstadoCuposDeLaMascota: (tipo: string) => ({ fuentesMascota: tipo === 'montura' ? fuentes : [], nivelEfectivo: 5 }),
             }) as unknown as NuevoPersonajeService;
             const [sinCatalogo] = huecosDeMascota(motor([fuente({ nombreEspecial: 'Siervo infernal' })]), entrada, { companeros: null, familiares: null, monturas: null });

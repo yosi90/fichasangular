@@ -153,7 +153,7 @@ import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
 import { rangosConGratuitos, sumarPartes, totalesConElBorrador, totalesPersonaje } from './utils/personaje-totales';
 import { resumenClases } from './utils/resumen-clases';
 import { construirCompaneroParaGuardar, construirFamiliarParaGuardar } from './utils/mascota-payload';
-import { textosDeLaMascota } from './utils/mascota-sesion';
+import { textosDeLaMascota, TextosMascotaEnLaSesion } from './utils/mascota-sesion';
 import {
     costeRangoHabilidad, limiteRangosHabilidad, puntosHabilidadDgPlantilla, puntosHabilidadDgRaciales, puntosHabilidadNivelClase,
     puntosHabilidadNivelDeDragon,
@@ -3416,7 +3416,7 @@ export class NuevoPersonajeService {
      * monstruo son cláseas (las que da su entrada) y el tope de rangos es el de sus DG totales. Devuelve si abrió la sesión.
      */
     iniciarDistribucionHabilidadesCompanero(returnStep: StepNuevoPersonaje, mascota: MascotaConDg = 'companero'): boolean {
-        const companero = this.mascotaConDg(mascota);
+        const companero = this.getMascotaDelPersonaje(mascota);
         if (!companero)
             return false;
         const total = this.puntosDelCompaneroPorRepartir(companero, mascota);
@@ -3431,16 +3431,15 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * La mascota de ese tipo que elige con sus DG (el compañero animal o la montura), o `undefined` sin ella. Las dos tienen
-     * la forma del compañero (`CompaneroMonstruoDetalle`), así que sus reglas (`companero-dotes.ts`) valen para las dos.
+     * La mascota de ese tipo del personaje (la primera de su lista), o `undefined` sin ella. Las que eligen con sus DG (el
+     * compañero animal y la montura) tienen la forma del compañero (`CompaneroMonstruoDetalle`), así que sus reglas
+     * (`companero-dotes.ts`) valen para las dos. La usan también las sesiones y el reciclaje.
      */
-    private mascotaConDg(mascota: MascotaConDg): CompaneroMonstruoDetalle | undefined {
-        return (mascota === 'montura' ? this.personajeCreacion.Monturas : this.personajeCreacion.Companeros)?.[0];
-    }
-
-    /** Cómo se llama en sus huecos («Compañero animal», «Montura especial», «Siervo infernal»: `textosDeLaMascota`). */
-    private etiquetaDeLaMascotaConDg(mascota: MascotaConDg): string {
-        return mascota === 'montura' ? textosDeLaMascota('montura', this.getEstadoCuposMontura().fuentesMascota).etiqueta : 'Compañero animal';
+    getMascotaDelPersonaje(tipo: MascotaConDg): CompaneroMonstruoDetalle | undefined;
+    getMascotaDelPersonaje(tipo: TipoDeMascota): CompaneroMonstruoDetalle | FamiliarMonstruoDetalle | undefined;
+    getMascotaDelPersonaje(tipo: TipoDeMascota): CompaneroMonstruoDetalle | FamiliarMonstruoDetalle | undefined {
+        const pj = this.personajeCreacion;
+        return (tipo === 'companero' ? pj.Companeros : tipo === 'montura' ? pj.Monturas : pj.Familiares)?.[0];
     }
 
     /**
@@ -3485,7 +3484,7 @@ export class NuevoPersonajeService {
     /** Lo repartido vuelve a las habilidades del compañero: las que tienen rangos y las que ya daba su monstruo. */
     private guardarHabilidadesCompaneroDeLaSesion(): void {
         const mascota = this.estadoFlujo.habilidades.mascotaDg ?? 'companero';
-        const companero = this.mascotaConDg(mascota);
+        const companero = this.getMascotaDelPersonaje(mascota);
         const lista = this.estadoFlujo.habilidades.habilidadesCompanero;
         if (!companero || !Array.isArray(lista))
             return;
@@ -4301,14 +4300,14 @@ export class NuevoPersonajeService {
      * juzgadas como criatura. No repite los huecos que ya están pendientes ni los omitidos. Devuelve cuántas registra.
      */
     registrarDotesPendientesDelCompanero(mascota: MascotaConDg = 'companero'): number {
-        const companero = this.mascotaConDg(mascota);
+        const companero = this.getMascotaDelPersonaje(mascota);
         if (!companero || companero.Inactiva)
             return 0;
         const yaEstan = this.dotesPendientes
             .filter((p) => p.fuente === mascota && p.estado !== 'resuelta')
             .map((p) => toInt(p.dgCompanero));
         const nuevas = dgsQueFaltan(huecosDeDotesDelCompanero(companero), yaEstan);
-        const etiqueta = this.etiquetaDeLaMascotaConDg(mascota);
+        const etiqueta = this.getTextosDeLaMascota(mascota).etiqueta;
         nuevas.forEach((dg) => {
             const pendiente = this.crearDotePendiente(mascota, origenDeLaDoteDelCompanero(companero, dg, etiqueta), null);
             pendiente.nivel = null;
@@ -4347,7 +4346,7 @@ export class NuevoPersonajeService {
      * sin compañero o inactivo.
      */
     loQueLeFaltaAlCompanero(mascota: MascotaConDg = 'companero'): LoQueLeFaltaAlCompanero | null {
-        const companero = this.mascotaConDg(mascota);
+        const companero = this.getMascotaDelPersonaje(mascota);
         if (!companero || companero.Inactiva)
             return null;
         return {
@@ -4403,7 +4402,7 @@ export class NuevoPersonajeService {
     /** La dote elegida para el compañero: con su extra y el DG en que la gana (`Contexto.Dg`), sin tocar al personaje. */
     private aplicarDoteDelCompanero(pendiente: DotePendienteState, dote: Dote, idExtra: number, extraTexto: string,
         armaNatural = false): boolean {
-        const companero = this.mascotaConDg(pendiente.fuente === 'montura' ? 'montura' : 'companero');
+        const companero = this.getMascotaDelPersonaje(pendiente.fuente === 'montura' ? 'montura' : 'companero');
         const dg = toInt(pendiente.dgCompanero);
         if (!companero || dg < 1)
             return false;
@@ -4431,10 +4430,10 @@ export class NuevoPersonajeService {
      * incrementos del personaje para su mismo selector: una por DG (su `id`).
      */
     getMejorasPendientesDelCompanero(mascota: MascotaConDg = 'companero'): AumentoCaracteristicaPendiente[] {
-        const companero = this.mascotaConDg(mascota);
+        const companero = this.getMascotaDelPersonaje(mascota);
         if (!companero || companero.Inactiva)
             return [];
-        const etiqueta = this.etiquetaDeLaMascotaConDg(mascota);
+        const etiqueta = this.getTextosDeLaMascota(mascota).etiqueta;
         return huecosDeMejorasDelCompanero(companero).map((dg) => ({
             id: dg,
             valor: 1,
@@ -4446,12 +4445,12 @@ export class NuevoPersonajeService {
 
     /** Sus características de ahora (las seis), para el selector de sus mejoras. */
     caracteristicasDelCompanero(mascota: MascotaConDg = 'companero'): Record<Caracteristica, number> {
-        return puntuacionesDelCompanero(this.mascotaConDg(mascota));
+        return puntuacionesDelCompanero(this.getMascotaDelPersonaje(mascota));
     }
 
     /** Las que no tiene (el «—»: sin puntuación), que no se pueden mejorar. */
     caracteristicasPerdidasDelCompanero(mascota: MascotaConDg = 'companero'): Partial<Record<Caracteristica, boolean>> {
-        const companero = this.mascotaConDg(mascota);
+        const companero = this.getMascotaDelPersonaje(mascota);
         const c = (companero?.Caracteristicas ?? {}) as Record<string, number | null>;
         const perdidas: Partial<Record<Caracteristica, boolean>> = {};
         CARACTERISTICAS.forEach((k) => {
@@ -4466,14 +4465,14 @@ export class NuevoPersonajeService {
      * La montura no lo tiene (cuenta como bestia mágica y su tabla le sube la Inteligencia; MJ pág. 55).
      */
     topesCaracteristicasDelCompanero(mascota: MascotaConDg = 'companero'): Partial<Record<Caracteristica, number>> {
-        const companero = this.mascotaConDg(mascota);
+        const companero = this.getMascotaDelPersonaje(mascota);
         const limite = toInt(companero?.Limite_inteligencia_tipo);
         return limite > 0 ? { Inteligencia: limite } : {};
     }
 
     /** Pone las mejoras elegidas (`idPendiente`, el DG de cada una). Devuelve si eran todas válidas. */
     aplicarMejorasDelCompanero(asignaciones: AsignacionAumentoCaracteristica[], mascota: MascotaConDg = 'companero'): boolean {
-        const companero = this.mascotaConDg(mascota);
+        const companero = this.getMascotaDelPersonaje(mascota);
         if (!companero)
             return false;
         const huecos = new Set(huecosDeMejorasDelCompanero(companero));
@@ -4634,6 +4633,14 @@ export class NuevoPersonajeService {
         if (tipo === 'companero')
             return this.getEstadoCuposCompanero();
         return tipo === 'montura' ? this.getEstadoCuposMontura() : this.getEstadoCuposFamiliar();
+    }
+
+    /**
+     * Los textos de la mascota de ese tipo con las fuentes que se la dan ahora (`textosDeLaMascota`): el nombre de la aptitud
+     * de la montura («Siervo infernal») y la cita de la aptitud de cada una.
+     */
+    getTextosDeLaMascota(tipo: TipoDeMascota): TextosMascotaEnLaSesion {
+        return textosDeLaMascota(tipo, this.getEstadoCuposDeLaMascota(tipo).fuentesMascota);
     }
 
     /** El tamaño del amo (el de su raza), el que mira una fila de la lista de la montura con `Tamano_amo`. */
@@ -5548,7 +5555,7 @@ export class NuevoPersonajeService {
      * «companero»), las suyas (las de su monstruo, su tabla y las elegidas).
      */
     private dotesDelSujetoDeLaPendiente(pendiente: DotePendienteState | null | undefined): SujetoDeDotes {
-        const companero = esFuenteDeMascotaConDg(pendiente?.fuente) ? this.mascotaConDg(pendiente!.fuente as MascotaConDg) ?? null : null;
+        const companero = esFuenteDeMascotaConDg(pendiente?.fuente) ? this.getMascotaDelPersonaje(pendiente!.fuente as MascotaConDg) ?? null : null;
         if (companero)
             return { contextuales: [...(companero.Dotes_monstruo ?? []), ...(companero.Dotes ?? [])], legacy: [], companero };
         return { contextuales: this.personajeCreacion.DotesContextuales ?? [], legacy: this.personajeCreacion.Dotes ?? [], companero: null };
@@ -7277,7 +7284,7 @@ export class NuevoPersonajeService {
             raza_dg: 'DGs de raza',
             companero: 'Compañero animal',
             familiar: ORIGEN_DOTE_FAMILIAR,
-            montura: this.etiquetaDeLaMascotaConDg('montura'),
+            montura: this.getTextosDeLaMascota('montura').etiqueta,
         };
         const prefijo = prefijos[pendiente.fuente] ?? 'Dote adicional';
         const origen = `${pendiente?.origen ?? ''}`.trim();

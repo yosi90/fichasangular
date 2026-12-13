@@ -5185,8 +5185,7 @@ export class NuevoPersonajeComponent {
      */
     private async siguienteTrasElCompanero(siguientePaso: StepNuevoPersonaje, mascotas: readonly MascotaConDg[] = ['companero', 'montura']): Promise<void> {
         for (let i = 0; i < mascotas.length; i++) {
-            const tiene = mascotas[i] === 'montura' ? this.nuevoPSvc.PersonajeCreacion.Monturas : this.nuevoPSvc.PersonajeCreacion.Companeros;
-            if ((tiene ?? []).length < 1)
+            if (!this.nuevoPSvc.getMascotaDelPersonaje(mascotas[i]))
                 continue;
             if (this.nuevoPSvc.iniciarDistribucionHabilidadesCompanero(siguientePaso, mascotas[i])) {
                 this.mascotasConDgTrasElReparto = mascotas.slice(i + 1);
@@ -5264,9 +5263,8 @@ export class NuevoPersonajeComponent {
 
     private abrirSelectorMejorasDelCompanero(pendientes: AumentoCaracteristicaPendiente[], mascota: MascotaConDg = 'companero'): Promise<boolean> {
         this.selectorAumentosDelCompanero = mascota;
-        this.selectorAumentosTitulo = mascota === 'montura'
-            ? tituloDeLasMejorasDelCompanero(this.nuevoPSvc.PersonajeCreacion.Monturas?.[0], this.textosSelectorMontura.el)
-            : tituloDeLasMejorasDelCompanero(this.nuevoPSvc.PersonajeCreacion.Companeros?.[0]);
+        this.selectorAumentosTitulo = tituloDeLasMejorasDelCompanero(this.nuevoPSvc.getMascotaDelPersonaje(mascota),
+            mascota === 'montura' ? this.textosSelectorMontura.el : undefined);
         this.selectorAumentosPendientes = pendientes;
         this.selectorAumentosCaracteristicasActuales = this.nuevoPSvc.caracteristicasDelCompanero(mascota);
         this.selectorAumentosCaracteristicasPerdidas = this.nuevoPSvc.caracteristicasPerdidasDelCompanero(mascota);

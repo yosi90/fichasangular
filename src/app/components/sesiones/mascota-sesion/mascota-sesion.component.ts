@@ -29,7 +29,7 @@ import { construirCatalogoCompanerosDesdeMonstruos, entradasDelSelectorCompanero
 import { construirCatalogoFamiliaresDesdeMonstruos, entradasDelSelectorFamiliar } from 'src/app/services/utils/familiar-reglas';
 import { fichaSinLaMascota, FilaDeLaMascota, filasDeLasMascotas } from 'src/app/services/utils/mascota-al-dia';
 import {
-    causasDePerder, costeDeLaMascota, fortalezaDelPersonaje, mascotaDeLaFicha, nombrePropioDeLaMascota, perdidaDeLaMascota, pxTrasLaSalvacion, TEXTOS_MASCOTA, textosDeLaMascota,
+    causasDePerder, costeDeLaMascota, fortalezaDelPersonaje, mascotaDeLaFicha, nombrePropioDeLaMascota, perdidaDeLaMascota, pxTrasLaSalvacion, TEXTOS_MASCOTA,
     TextosMascotaEnLaSesion, tirarFortaleza,
 } from 'src/app/services/utils/mascota-sesion';
 import { toInt } from 'src/app/services/utils/normalizacion';
@@ -231,7 +231,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
             await this.motor.hidratar(this.svc, this.pj, this.entrada, cargada.nivelesPerdidos);
             if (!this.cuenta.sigue())
                 return;
-            this.textosConSuAptitud = textosDeLaMascota(this.mascota, this.svc.getEstadoCuposDeLaMascota(this.mascota).fuentesMascota);
+            this.textosConSuAptitud = this.svc.getTextosDeLaMascota(this.mascota);
             this.coste = costeDeLaMascota(cargada.mascotas, this.mascota);
             if (this.accion === 'perder') {
                 if (!this.laMascota)

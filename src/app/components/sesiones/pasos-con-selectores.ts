@@ -26,7 +26,6 @@ import { extrasElegiblesEspecial } from 'src/app/services/utils/aptitudes-clase'
 import { PgPlantilla, puntosGolpeTrasPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import { caracteristicasPerdidasDe, modConstitucionQueCuenta } from 'src/app/services/utils/caracteristicas';
 import { nombreDelCompanero, tituloDeLasMejorasDelCompanero } from 'src/app/services/utils/companero-dotes';
-import { textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
 import { AVISO_TRUCOS_QUE_YA_NO_VALEN, tituloDeLosTrucosDelCompanero } from 'src/app/services/utils/companero-trucos';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
 import { MAX_TIRADAS_PUNTOS_GOLPE, tiradasPuntosGolpe } from 'src/app/services/utils/puntos-golpe';
@@ -217,8 +216,8 @@ export function pgDeLosDgsNuevos(svc: NuevoPersonajeService, datos: {
  */
 export async function resolverLoQueEligeElCompanero(svc: NuevoPersonajeService, selectores: HuecoDeSelectores,
     mascota: MascotaConDg = 'companero'): Promise<void> {
-    const deLaMascota = mascota === 'montura' ? svc.PersonajeCreacion.Monturas?.[0] : svc.PersonajeCreacion.Companeros?.[0];
-    const porDefecto = mascota === 'montura' ? textosDeLaMascota('montura', svc.getEstadoCuposMontura().fuentesMascota).queConArticulo : 'el compañero animal';
+    const deLaMascota = svc.getMascotaDelPersonaje(mascota);
+    const porDefecto = svc.getTextosDeLaMascota(mascota).queConArticulo;
     const nombre = nombreDelCompanero(deLaMascota, porDefecto);
     while (svc.getMejorasPendientesDelCompanero(mascota).length > 0) {
         const asignaciones = await selectores.abrir<any[]>(SelectorAumentosCaracteristicaModalComponent, {

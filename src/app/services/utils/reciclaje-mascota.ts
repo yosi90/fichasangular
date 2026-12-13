@@ -17,7 +17,7 @@ import { aportaAlDarla, EstadoMascota, filasDeSusListas, idDelMonstruo, ListasDe
 import { normalizarTexto, toInt } from './normalizacion';
 import { conLasAptitudesYDotesDelMotor, DerivadoDelRasgo } from './reciclaje-dominio-escuela';
 import { textoVisible } from './texto-visible';
-import { textosDeLaMascota } from './mascota-sesion';
+import { TEXTOS_MASCOTA, textosDeLaMascota } from './mascota-sesion';
 import { familiarConLoDelMotor } from './subida-nivel';
 
 /*
@@ -56,12 +56,6 @@ export interface CatalogosDeMascotas {
 /** El catálogo de esa mascota. */
 function catalogoDe(catalogos: CatalogosDeMascotas, tipo: TipoDeMascota): CriaturaDeMascota[] | null {
     return tipo === 'companero' ? catalogos.companeros : tipo === 'montura' ? catalogos.monturas : catalogos.familiares;
-}
-
-/** La mascota de ese tipo del motor (la del personaje de antes de subir). */
-function mascotaDelMotor(motor: NuevoPersonajeService, tipo: TipoDeMascota): CriaturaDeMascota | undefined {
-    const pj = motor.PersonajeCreacion;
-    return (tipo === 'companero' ? pj.Companeros : tipo === 'montura' ? pj.Monturas : pj.Familiares)?.[0];
 }
 
 /** La mascota del personaje en la clase que se la da: la criatura que tiene y hasta qué nivel de su lista puede cambiarla. */
@@ -103,11 +97,6 @@ const DE_LA_MASCOTA: Record<TipoDeMascota, { textos: TextosMascota; }> = {
     familiar: { textos: TEXTOS_FAMILIAR },
     montura: { textos: TEXTOS_MONTURA },
 };
-
-/** «un compañero animal», «una montura». */
-function unaMascota(textos: TextosMascota): string {
-    return `${textos.femenino ? 'una' : 'un'} ${textos.mascota}`;
-}
 
 /** El nombre de la mascota para las frases («compañero animal», «familiar»). */
 export function nombreDeLaMascota(tipo: TipoDeMascota): string {
@@ -186,7 +175,7 @@ export function huecosDeMascota(motor: NuevoPersonajeService, entrada: Personaje
         const estado = estadoDe(motor, tipo);
         const fuente = estado.fuentesMascota[0] ?? null;
         const catalogo = catalogoDe(catalogos, tipo);
-        const enElMotor = mascotaDelMotor(motor, tipo);
+        const enElMotor = motor.getMascotaDelPersonaje(tipo);
         const idPlantilla = Math.max(0, toInt(guardada.idPlantilla));
         const clave = claveDeLaCriatura({ idMonstruo: toInt(guardada.idMonstruo), idPlantilla });
         const delCatalogo = (catalogo ?? []).find((c) => claveDe(tipo, c) === clave) ?? null;
@@ -201,7 +190,7 @@ export function huecosDeMascota(motor: NuevoPersonajeService, entrada: Personaje
             tiene, nombrePropio: `${guardada.nombre ?? ''}`.trim(), nivelEleccion: 0, nivelPorDote: {},
         };
         if (!fuente)
-            return [{ ...base, motivo: `Ninguna de sus clases le da ${unaMascota(textos)}.` }];
+            return [{ ...base, motivo: `Ninguna de sus clases le da ${TEXTOS_MASCOTA[tipo].unQue}.` }];
         if (!catalogo)
             return [{ ...base, motivo: `No se ha podido leer el catálogo de ${textos.listaDe}. Vuelve a intentarlo en unos segundos.` }];
         const conSusFilas = delCatalogo ?? enElMotor;
