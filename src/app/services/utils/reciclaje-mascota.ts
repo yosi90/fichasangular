@@ -1,3 +1,4 @@
+import { TEXTOS_MONTURA } from './montura-reglas';
 import { Clase } from 'src/app/interfaces/clase';
 import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle, MonstruoNivelClase } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -83,6 +84,8 @@ export interface PlanMascota {
 const DE_LA_MASCOTA: Record<TipoDeMascota, { textos: TextosMascota; }> = {
     companero: { textos: TEXTOS_COMPANERO },
     familiar: { textos: TEXTOS_FAMILIAR },
+    // La montura aún no se recicla desde la web (tanda 8l): solo sus frases.
+    montura: { textos: TEXTOS_MONTURA },
 };
 
 /** El nombre de la mascota para las frases («compañero animal», «familiar»). */

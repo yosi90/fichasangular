@@ -406,6 +406,45 @@ export interface FamiliarPlantillaProgresion {
     Sin_aptitudes: number[];
 }
 
+/** Una fila de una tabla de la montura (`GET /monturas/progresion`, `Tablas[].Bonos`): lo que tiene desde ese nivel. */
+export interface MonturaBonosNivel {
+    Nivel: number;
+    Dg_adicionales: number;
+    Armadura_natural: number;
+    Fuerza: number;
+    /** La puntuación que tiene. */
+    Inteligencia: number;
+    /** Desde esta fila, resistencia a conjuros igual a su nivel más esto; `null`, sin ella. */
+    Rc_sobre_nivel: number | null;
+}
+
+/** Una tabla de la montura, con lo que suma cada incremento épico (+2 DG, +2 de armadura natural, +1 de Fuerza e Inteligencia). */
+export interface MonturaTabla {
+    Id: number;
+    Nombre: string;
+    Por_defecto: boolean;
+    Incremento: { Dg_adicionales: number; Armadura_natural: number; Fuerza: number; Inteligencia: number; };
+    Bonos: MonturaBonosNivel[];
+}
+
+/** Lo que da un nivel de una tabla de la montura (`Tabla`, su `Id`). */
+export interface MonturaAptitudNivel extends MascotaAptitudNivel {
+    Tabla: number;
+    Nota: string | null;
+}
+
+/**
+ * `GET /monturas/progresion` (sin caché propia; contrato: catalogos.md): las tablas de la montura especial, lo que da cada
+ * nivel, su tipo para los prerrequisitos (bestia mágica) y, desde la API 1.56.0 (tanda 8k), las plantillas que dan
+ * resistencia a conjuros (la criatura infernal del siervo: sus DG + 5, como mucho 25).
+ */
+export interface MonturaProgresion {
+    Tablas: MonturaTabla[];
+    Aptitudes: MonturaAptitudNivel[];
+    Tipo_prerrequisitos: { Id: number; Nombre: string; } | null;
+    Plantillas: Array<{ Id: number; Nombre: string; Rc_sobre_dg: number; Rc_maximo: number | null; }>;
+}
+
 /** `GET /familiares/progresion` (caché `FamiliaresProgresion`): las tablas del familiar y lo que sigue cada pseudoplantilla. */
 export interface FamiliarProgresion {
     Tablas: FamiliarTabla[];

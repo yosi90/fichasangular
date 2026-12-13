@@ -100,7 +100,8 @@ import { AVISO_TRUCOS_QUE_YA_NO_VALEN, tituloDeLosTrucosDelCompanero } from 'src
 import { TrucoService } from 'src/app/services/truco.service';
 import { Truco } from 'src/app/interfaces/truco';
 import { SelectorFamiliarConfirmacion } from './selector-familiar-modal/selector-familiar-modal.component';
-import { SelectorCompaneroConfirmacion } from './selector-companero-modal/selector-companero-modal.component';
+import { SelectorCompaneroConfirmacion, TEXTOS_SELECTOR_MONTURA } from './selector-companero-modal/selector-companero-modal.component';
+import { claveMontura, construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
 import { SelectorEspecialidadMagicaConfirmacion } from './selector-especialidad-magica-modal/selector-especialidad-magica-modal.component';
 import { SelectorClaseOpcionalModalOpcion } from './selector-clase-opcional-modal/selector-clase-opcional-modal.component';
 import { InformacionBasicosModalSection } from './informacion-basicos-modal/informacion-basicos-modal.component';
@@ -412,6 +413,9 @@ const CODIGOS_FALLO_COMPANERO: readonly string[] = ['companero_no_disponible', '
  */
 const CODIGOS_FALLO_FAMILIAR: readonly string[] = ['familiar_no_disponible', 'familiar_no_cuadra'];
 
+/** Los errores de la montura de `POST /personajes/add` («La montura, comprobada por la API»): se vuelve a elegir otra. */
+const CODIGOS_FALLO_MONTURA: readonly string[] = ['montura_no_disponible', 'montura_no_cuadra'];
+
 const DEFAULT_CAMPAIGN_CREATION_POLICY: CampaignCreationPolicy = {
     tiradaMinimaCaracteristica: null,
     nepMaximoPersonajeNuevo: null,
@@ -663,6 +667,19 @@ export class NuevoPersonajeComponent {
     /** El motivo por el que la API no aceptó el familiar que se mandó (`familiar_no_disponible`, `familiar_no_cuadra`). */
     selectorFamiliarErrorApi = '';
     private resolverSelectorFamiliar: ((seleccion: SelectorFamiliarConfirmacion | 'omitir' | null) => void) | null = null;
+    /** El selector de la montura (tanda 8k): el del compañero, con sus textos y sin el filtro de nivel. */
+    modalSelectorMonturaAbierto = false;
+    readonly textosSelectorMontura = TEXTOS_SELECTOR_MONTURA;
+    selectorMonturaIncluirHomebrew = false;
+    selectorMonturaCuposDisponibles = 0;
+    selectorMonturaNombre = '';
+    selectorMonturaElegibles: MonturaDelPersonaje[] = [];
+    selectorMonturaBloqueados: SelectorCompaneroBloqueadoItem[] = [];
+    selectorMonturaNivelesRequeridos: Record<string, number> = {};
+    selectorMonturaAjustes: Record<string, number> = {};
+    selectorMonturaErrorApi = '';
+    private selectorMonturaCatalogo: MonturaDelPersonaje[] = [];
+    private resolverSelectorMontura: ((seleccion: SelectorCompaneroConfirmacion | 'omitir' | null) => void) | null = null;
     selectorCompaneroTitulo = 'Seleccionar compañero animal';
     selectorCompaneroIncluirHomebrew = false;
     selectorCompaneroCuposDisponibles = 0;
@@ -5251,14 +5268,19 @@ export class NuevoPersonajeComponent {
         if (!familiarResuelto)
             return false;
 
+        if (!await this.resolverMonturaPendienteFinNivel())
+            return false;
+
         return this.volverAElegirLasDotesQueContabanConLaMascota();
     }
 
     /** Las dotes que solo cumplían sus prerrequisitos con la mascota que no ha elegido: se avisa y se eligen otra vez. */
     private async volverAElegirLasDotesQueContabanConLaMascota(): Promise<boolean> {
         const devueltas = this.nuevoPSvc.devolverDotesQueContabanConLaMascota();
+        // Las copias del *Conjuro de familiar* que da el familiar elegido ahora (épico: tanda 8k), si las hay.
         if (devueltas.length < 1)
-            return true;
+            return this.nuevoPSvc.getDotesPendientes().some((p) => p.fuente === 'familiar' && p.estado === 'pendiente')
+                ? this.resolverDotesPendientes() : true;
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
         await Swal.fire({
             icon: 'info',
@@ -5325,6 +5347,116 @@ export class NuevoPersonajeComponent {
 
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
         return true;
+    }
+
+    /** La montura que le da ahora una clase con el hueco vacío (el paladín de 5.º; MJ pág. 55), como el compañero. */
+    private async resolverMonturaPendienteFinNivel(): Promise<boolean> {
+        const estado = this.nuevoPSvc.getEstadoCuposMontura();
+        if (estado.cuposDisponibles < 1)
+            return true;
+        const seleccion = await this.abrirSelectorMontura(estado.cuposDisponibles);
+        if (seleccion === null)
+            return false;
+        if (seleccion === 'omitir')
+            return true;
+        const resultado = this.nuevoPSvc.registrarMonturaSeleccionada(seleccion.companero as MonturaDelPersonaje, seleccion.nombre);
+        if (!resultado.registrado) {
+            await Swal.fire({
+                icon: 'warning',
+                title: 'No se pudo registrar la montura',
+                text: resultado.razon || 'No se pudo aplicar la selección de montura con el estado actual.',
+                confirmButtonText: 'Entendido',
+            });
+            return false;
+        }
+        this.Personaje = this.nuevoPSvc.PersonajeCreacion;
+        return true;
+    }
+
+    /** La API no acepta la montura que se mandó (`montura_no_disponible`, `montura_no_cuadra`): otra, como el compañero. */
+    private volverAElegirMontura(motivo: string): Promise<boolean> {
+        return this.volverAElegirMascota(motivo, 'La montura no cuadra con las reglas.', {
+            quitar: () => this.nuevoPSvc.quitarMontura(),
+            estado: () => this.nuevoPSvc.getEstadoCuposMontura(),
+            elegir: (estado, errorApi) => this.abrirSelectorMontura(estado.cuposDisponibles, errorApi),
+            registrar: (seleccion) => this.nuevoPSvc.registrarMonturaSeleccionada(seleccion.companero as MonturaDelPersonaje, seleccion.nombre).registrado,
+        });
+    }
+
+    /** Abre el selector de la montura con la tabla y la lista de las monturas (`GET /monturas/progresion`, sus monstruos). */
+    private async abrirSelectorMontura(cupos: number, errorApi = ''): Promise<SelectorCompaneroConfirmacion | 'omitir' | null> {
+        if (!await this.cargarCatalogoMonturasSelector())
+            return null;
+        this.selectorMonturaIncluirHomebrew = !this.Personaje.Oficial;
+        this.selectorMonturaNombre = '';
+        this.selectorMonturaCuposDisponibles = Math.max(0, Number(cupos ?? 0));
+        this.selectorMonturaErrorApi = errorApi;
+        this.recalcularMonturasSelector();
+        this.modalSelectorMonturaAbierto = true;
+        return new Promise((resolve) => {
+            this.resolverSelectorMontura = resolve;
+        });
+    }
+
+    private async cargarCatalogoMonturasSelector(): Promise<boolean> {
+        try {
+            const [monstruos, progresion] = await Promise.all([
+                firstValueFrom(this.monstruoSvc.getMonstruosMascota('montura')),
+                firstValueFrom(this.monstruoSvc.getMonturasProgresion().pipe(take(1))),
+            ]);
+            this.nuevoPSvc.setProgresionMontura(progresion);
+            this.selectorMonturaCatalogo = construirCatalogoMonturasDesdeMonstruos(Array.isArray(monstruos) ? monstruos : []);
+            this.nuevoPSvc.setCatalogoMonturas(this.selectorMonturaCatalogo);
+            return true;
+        } catch {
+            await Swal.fire({
+                icon: 'warning',
+                title: 'No se pudo cargar la lista de monturas',
+                text: 'Revisa la conexión o vuelve a intentarlo en unos segundos.',
+                confirmButtonText: 'Entendido',
+            });
+            return false;
+        }
+    }
+
+    private recalcularMonturasSelector(): void {
+        const entradas = this.nuevoPSvc.entradasDelSelectorDeMontura(this.selectorMonturaCatalogo, this.selectorMonturaIncluirHomebrew);
+        this.selectorMonturaElegibles = entradas.elegibles;
+        this.selectorMonturaBloqueados = entradas.bloqueados;
+        this.selectorMonturaNivelesRequeridos = entradas.nivelesRequeridos;
+        this.selectorMonturaAjustes = entradas.ajustes;
+    }
+
+    onConfirmarSelectorMontura(seleccion: SelectorCompaneroConfirmacion): Promise<boolean> {
+        const clave = claveMontura(seleccion?.companero);
+        const montura = this.selectorMonturaElegibles.find((item) => claveMontura(item) === clave);
+        if (!montura)
+            return Promise.resolve(false);
+        return this.confirmarSiVuelveHomebrew(`Elegir ${montura.Nombre}`, [motivoHomebrew('companero', montura)],
+            () => this.cerrarSelectorMontura({ companero: montura, nombre: `${seleccion?.nombre ?? ''}`, nivel: null }));
+    }
+
+    onOmitirSelectorMontura(): void {
+        this.cerrarSelectorMontura('omitir');
+    }
+
+    onCambioHomebrewSelectorMontura(value: boolean): void {
+        this.selectorMonturaIncluirHomebrew = !!value;
+        this.recalcularMonturasSelector();
+    }
+
+    onCambioNombreSelectorMontura(value: string): void {
+        this.selectorMonturaNombre = `${value ?? ''}`;
+    }
+
+    private cerrarSelectorMontura(resultado: SelectorCompaneroConfirmacion | 'omitir' | null): void {
+        this.modalSelectorMonturaAbierto = false;
+        this.selectorMonturaElegibles = [];
+        this.selectorMonturaBloqueados = [];
+        this.selectorMonturaErrorApi = '';
+        const resolver = this.resolverSelectorMontura;
+        this.resolverSelectorMontura = null;
+        resolver?.(resultado);
     }
 
     /**
@@ -5857,6 +5989,11 @@ export class NuevoPersonajeComponent {
             // Y lo mismo con el familiar.
             if (etapa === 'sql' && CODIGOS_FALLO_FAMILIAR.includes(codigoDeError(error))) {
                 reintentarConOtraMascota = await this.volverAElegirFamiliar(mensajeDeError(error, ''));
+                return;
+            }
+            // Y con la montura.
+            if (etapa === 'sql' && CODIGOS_FALLO_MONTURA.includes(codigoDeError(error))) {
+                reintentarConOtraMascota = await this.volverAElegirMontura(mensajeDeError(error, ''));
                 return;
             }
             const complianceMessage = this.userSvc.getComplianceErrorMessage(error, 'creation');

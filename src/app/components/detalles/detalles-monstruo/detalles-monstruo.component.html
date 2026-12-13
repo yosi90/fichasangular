@@ -111,6 +111,10 @@
             <ng-container *ngTemplateOutlet="requisitos; context: { $implicit: requisitosCompanero }"></ng-container>
         </app-ficha-lateral>
 
+        <app-ficha-lateral titulo="Requisitos como montura" *ngIf="requisitosMontura">
+            <ng-container *ngTemplateOutlet="requisitos; context: { $implicit: requisitosMontura }"></ng-container>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Datos del familiar o compañero" *ngIf="esDetalleFamiliarOCompanero">
             <app-ficha-datos [datos]="relacion" [columnas]="2" [tarjeta]="false" titulo="Datos del familiar o compañero"></app-ficha-datos>
         </app-ficha-lateral>
@@ -175,6 +179,7 @@
                     <span class="ficha-nota" *ngIf="nivel.dote"> · {{nivel.dote}}</span>
                     <span class="ficha-nota" *ngIf="nivel.alineamiento"> · {{nivel.alineamiento}}</span>
                     <span class="ficha-nota" *ngIf="nivel.ajuste"> · ajuste {{nivel.ajuste}}</span>
+                    <span class="ficha-nota" *ngIf="nivel.tamanoAmo"> · amo {{nivel.tamanoAmo}}</span>
                     <span class="ficha-nota" *ngIf="nivel.especial"> · solo con «{{nivel.especial}}»</span>
                 </span>
             </li>

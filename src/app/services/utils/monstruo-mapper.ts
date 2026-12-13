@@ -17,6 +17,8 @@ import {
     FamiliarMonstruoDetalle,
     FamiliarPlantillaProgresion,
     FamiliarProgresion,
+    MonturaAptitudNivel,
+    MonturaProgresion,
     FamiliarTabla,
     MascotaAptitudNivel,
     MonstruoAlineamientoBasicoRef,
@@ -531,6 +533,49 @@ export function leerCompaneroProgresion(raw: any): CompaneroProgresion {
     const aptitudes = leerAptitudesMascota<CompaneroAptitudNivel>(raw?.Aptitudes, (fila) => ({ Alternativa: idNombre(fila?.Alternativa) }));
     // `Tipo_prerrequisitos`: `{ Id, Nombre }` con id, o `null` (`idNombre`).
     return { Bonos: bonos, Aptitudes: aptitudes, Tipo_prerrequisitos: idNombre(raw?.Tipo_prerrequisitos) };
+}
+
+/**
+ * `GET /monturas/progresion`: las tablas de la montura, la de por defecto primero, con sus filas de menor a mayor nivel, lo
+ * que da cada nivel de cada tabla y las plantillas con resistencia a conjuros (tanda 8k).
+ */
+export function leerMonturaProgresion(raw: any): MonturaProgresion {
+    return {
+        Tablas: toArray(raw?.Tablas)
+            .map((tabla: any) => ({
+                Id: toInt(tabla?.Id),
+                Nombre: toText(tabla?.Nombre).trim(),
+                Por_defecto: toBoolean(tabla?.Por_defecto),
+                Incremento: {
+                    Dg_adicionales: toInt(tabla?.Incremento?.Dg_adicionales),
+                    Armadura_natural: toInt(tabla?.Incremento?.Armadura_natural),
+                    Fuerza: toInt(tabla?.Incremento?.Fuerza),
+                    Inteligencia: toInt(tabla?.Incremento?.Inteligencia),
+                },
+                Bonos: toArray(tabla?.Bonos)
+                    .map((fila: any) => ({
+                        Nivel: toInt(fila?.Nivel),
+                        Dg_adicionales: toInt(fila?.Dg_adicionales),
+                        Armadura_natural: toInt(fila?.Armadura_natural),
+                        Fuerza: toInt(fila?.Fuerza),
+                        Inteligencia: toInt(fila?.Inteligencia),
+                        Rc_sobre_nivel: toIntOrNull(fila?.Rc_sobre_nivel),
+                    }))
+                    .filter((fila: { Nivel: number; }) => fila.Nivel > 0)
+                    .sort((a: { Nivel: number; }, b: { Nivel: number; }) => a.Nivel - b.Nivel),
+            }))
+            .filter((tabla: { Id: number; }) => tabla.Id > 0)
+            .sort((a: { Por_defecto: boolean; Id: number; }, b: { Por_defecto: boolean; Id: number; }) =>
+                Number(b.Por_defecto) - Number(a.Por_defecto) || a.Id - b.Id),
+        Aptitudes: leerAptitudesMascota<MonturaAptitudNivel>(raw?.Aptitudes, (fila) => ({
+            Tabla: toInt(fila?.Tabla), Nota: toText(fila?.Nota).trim() || null,
+        })),
+        Tipo_prerrequisitos: idNombre(raw?.Tipo_prerrequisitos),
+        Plantillas: toArray(raw?.Plantillas)
+            .map((p: any) => ({ Id: toInt(p?.Id), Nombre: toText(p?.Nombre).trim(), Rc_sobre_dg: toInt(p?.Rc_sobre_dg),
+                Rc_maximo: toIntOrNull(p?.Rc_maximo) }))
+            .filter((p: { Id: number; }) => p.Id > 0),
+    };
 }
 
 /**

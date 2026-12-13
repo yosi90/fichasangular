@@ -228,6 +228,10 @@
     <app-ficha-lateral titulo="Bonificadores condicionales" *ngIf="m.bonificadoresCondicionales.length > 0">
         <ng-container *ngTemplateOutlet="paresTpl; context: { $implicit: m.bonificadoresCondicionales }"></ng-container>
     </app-ficha-lateral>
+    <!-- Lo que pierde por una mascota perdida que aún no ha reemplazado: aparte, no entra en el ataque ni en el daño -->
+    <app-ficha-lateral titulo="Penalizaciones por mascota" *ngIf="m.penalizacionesMascota.length > 0">
+        <ng-container *ngTemplateOutlet="paresTpl; context: { $implicit: m.penalizacionesMascota }"></ng-container>
+    </app-ficha-lateral>
     <app-ficha-lateral [titulo]="presaDisponible ? 'Presa e iniciativa' : 'Iniciativa'" *ngIf="m.presaIniciativa.length > 0">
         <ng-container *ngTemplateOutlet="paresTpl; context: { $implicit: m.presaIniciativa }"></ng-container>
     </app-ficha-lateral>
@@ -388,7 +392,7 @@
 </ng-template>
 
 <ng-template #companiaTpl>
-    <app-ficha-lateral titulo="Familiares y compañeros" *ngIf="m.familiares.length > 0 || m.companeros.length > 0">
+    <app-ficha-lateral [titulo]="m.monturas.length > 0 ? 'Mascotas' : 'Familiares y compañeros'" *ngIf="m.familiares.length > 0 || m.companeros.length > 0 || m.monturas.length > 0">
         <div class="ficha-grupo" *ngIf="m.familiares.length > 0">
             <h3 class="ficha-subtitulo">Familiares</h3>
             <ng-container *ngTemplateOutlet="listaTpl; context: { $implicit: m.familiares, abrir: abrirMonstruo }"></ng-container>
@@ -396,6 +400,10 @@
         <div class="ficha-grupo" *ngIf="m.companeros.length > 0">
             <h3 class="ficha-subtitulo">Compañeros animales</h3>
             <ng-container *ngTemplateOutlet="listaTpl; context: { $implicit: m.companeros, abrir: abrirMonstruo }"></ng-container>
+        </div>
+        <div class="ficha-grupo" *ngIf="m.monturas.length > 0">
+            <h3 class="ficha-subtitulo">Montura</h3>
+            <ng-container *ngTemplateOutlet="listaTpl; context: { $implicit: m.monturas }"></ng-container>
         </div>
     </app-ficha-lateral>
 </ng-template>

@@ -10,7 +10,8 @@ import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { NivelQuePierdeComponent } from 'src/app/components/sesiones/nivel-que-pierde/nivel-que-pierde.component';
 import { resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
-import { elegirCompaneroEnElSelector, elegirFamiliarEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
+import { elegirCompaneroEnElSelector, elegirFamiliarEnElSelector, elegirMonturaEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
+import { construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
 import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
@@ -136,7 +137,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
         return CAUSAS_DE_PERDER[this.mascota];
     }
 
-    get laMascota(): CompaneroMonstruoDetalle | FamiliarMonstruoDetalle | null {
+    get laMascota(): CompaneroMonstruoDetalle | FamiliarMonstruoDetalle | { Nombre: string; Inactiva?: boolean; } | null {
         return mascotaDeLaFicha(this.pj, this.mascota);
     }
 
@@ -147,7 +148,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
     get titulo(): string {
         if (this.accion === 'obtener')
             return this.textos.obtener;
-        return this.mascota === 'companero' ? 'Perder el compañero animal' : 'Perder el familiar';
+        return `Perder ${this.textos.queConArticulo}`;
     }
 
     px(valor: number): string {
@@ -237,9 +238,11 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
             } else if (this.laMascota) {
                 throw new Error(this.mascota === 'companero'
                     ? `Ya tiene un compañero animal, «${this.nombreDeLaMascota}»: para llamar a otro, libéralo antes (Manual del jugador, pág. 35).`
-                    : `Ya tiene un familiar, «${this.nombreDeLaMascota}»: para tener otro, abandónalo antes (Manual del jugador, pág. 45).`);
+                    : this.mascota === 'montura'
+                        ? `Ya tiene una montura, «${this.nombreDeLaMascota}»: para llamar a otra, libérala antes (Manual del jugador, pág. 55).`
+                        : `Ya tiene un familiar, «${this.nombreDeLaMascota}»: para tener otro, abandónalo antes (Manual del jugador, pág. 45).`);
             } else if (this.cupos() < 1) {
-                throw new Error(`Ninguna de sus clases le da ahora un ${this.textos.que}.`);
+                throw new Error(`Ninguna de sus clases le da ahora ${this.textos.femenino ? 'una' : 'un'} ${this.textos.que}.`);
             }
         } catch (error: any) {
             this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar la ficha.';
@@ -249,7 +252,9 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
     }
 
     private cupos(): number {
-        return toInt((this.mascota === 'companero' ? this.svc.getEstadoCuposCompanero() : this.svc.getEstadoCuposFamiliar()).cuposDisponibles);
+        const estado = this.mascota === 'companero' ? this.svc.getEstadoCuposCompanero()
+            : this.mascota === 'montura' ? this.svc.getEstadoCuposMontura() : this.svc.getEstadoCuposFamiliar();
+        return toInt(estado.cuposDisponibles);
     }
 
     // --- Perder --------------------------------------------------------------------------------------------------------
@@ -299,7 +304,9 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
         const filas: FilaPerdida[] = [{
             que: this.textos.etiqueta,
             antes: this.nombreDeLaMascota,
-            ahora: this.causa === 'liberacion' ? 'Liberado' : this.causa === 'abandono' ? 'Abandonado' : 'Muerto',
+            ahora: this.textos.femenino
+                ? (this.causa === 'liberacion' ? 'Liberada' : 'Muerta')
+                : this.causa === 'liberacion' ? 'Liberado' : this.causa === 'abandono' ? 'Abandonado' : 'Muerto',
         }];
         if (this.mascota === 'familiar') {
             if (!this.salvacion) {
@@ -376,7 +383,9 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
             const monstruos = await firstValueFrom(this.monstruoSvc.getMonstruosMascota(this.mascota));
             const registrada = this.mascota === 'companero'
                 ? await this.elegirCompanero(construirCatalogoCompanerosDesdeMonstruos(monstruos ?? []))
-                : await this.elegirFamiliar(construirCatalogoFamiliaresDesdeMonstruos(monstruos ?? []));
+                : this.mascota === 'montura'
+                    ? await this.elegirMontura(construirCatalogoMonturasDesdeMonstruos(monstruos ?? []))
+                    : await this.elegirFamiliar(construirCatalogoFamiliaresDesdeMonstruos(monstruos ?? []));
             if (!registrada)
                 return;
             if (this.mascota === 'companero' && this.svc.iniciarDistribucionHabilidadesCompanero('clases')) {
@@ -429,6 +438,24 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
         return true;
     }
 
+    /** La montura, con el selector del compañero y sus textos (tanda 8k); lo que elige con sus DG queda pendiente. */
+    private async elegirMontura(catalogo: MonturaDelPersonaje[]): Promise<boolean> {
+        const estado = this.svc.getEstadoCuposMontura();
+        this.svc.setCatalogoMonturas(catalogo);
+        const elegido = await elegirMonturaEnElSelector(this.selectores, {
+            titulo: TEXTOS_MASCOTA.montura.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), homebrew: this.conHomebrew,
+            catalogo,
+            entradas: (filtros) => this.svc.entradasDelSelectorDeMontura(catalogo, filtros.incluirHomebrew),
+        });
+        if (!elegido)
+            return false;
+        const r = this.svc.registrarMonturaSeleccionada(elegido.criatura, elegido.nombre);
+        if (!r.registrado)
+            throw new Error(r.razon || 'No se ha podido poner la montura.');
+        this.nombreElegido = `${elegido.nombre || elegido.criatura.Nombre || ''}`.trim();
+        return true;
+    }
+
     private async elegirFamiliar(catalogo: FamiliarMonstruoDetalle[]): Promise<boolean> {
         const estado = this.svc.getEstadoCuposFamiliar();
         const elegido = await elegirFamiliarEnElSelector(this.selectores, {
@@ -458,7 +485,8 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
     }
 
     get puedeObtener(): boolean {
-        const bloque = this.mascota === 'companero' ? this.cuerpo?.companero : this.cuerpo?.familiar;
+        const bloque = this.mascota === 'companero' ? this.cuerpo?.companero
+            : this.mascota === 'montura' ? this.cuerpo?.montura : this.cuerpo?.familiar;
         return this.paso === 'resumen' && !this.guardando && !!bloque && (!this.plazo || this.plazoCumplido)
             && (this.mascota !== 'familiar' || this.poPagadasPorOtro || (this.coste?.poObtener ?? 0) <= this.saldo);
     }
@@ -471,13 +499,14 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
         if (!this.puedeObtener || !this.cuerpo)
             return;
         const concepto = this.concepto.trim();
-        const bloque = this.mascota === 'companero' ? { companero: this.cuerpo.companero } : { familiar: this.cuerpo.familiar };
+        const bloque = this.mascota === 'companero' ? { companero: this.cuerpo.companero }
+            : this.mascota === 'montura' ? { montura: this.cuerpo.montura } : { familiar: this.cuerpo.familiar };
         await this.apuntar({
             tipo: 'mascota_obtenida', mascota: this.mascota, ...bloque,
             ...(this.plazo ? { plazoCumplido: this.plazoCumplido } : {}),
             ...(this.mascota === 'familiar' && this.poPagadasPorOtro ? { poPagadasPorOtro: true } : {}),
             ...(concepto ? { concepto } : {}),
-        }, `No se ha podido apuntar ${this.mascota === 'companero' ? 'el compañero animal nuevo' : 'el familiar nuevo'}.`);
+        }, `No se ha podido apuntar ${this.textos.queConArticulo} ${this.textos.femenino ? 'nueva' : 'nuevo'}.`);
     }
 
     /** Vuelve a empezar con la ficha guardada. */

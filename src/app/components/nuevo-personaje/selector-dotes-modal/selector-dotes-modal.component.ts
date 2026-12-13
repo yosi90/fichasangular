@@ -68,6 +68,8 @@ export class SelectorDotesModalComponent implements OnChanges {
             return `Fuente: DGs de raza: ${pendiente.origen || 'Raza'}`;
         if (pendiente.fuente === 'raza')
             return `Fuente: dote adicional de raza: ${pendiente.origen || 'Raza'}`;
+        if (pendiente.fuente === 'familiar')
+            return `Fuente: ${pendiente.origen || 'Familiar'}`;
         return 'Fuente: dote adicional';
     }
 

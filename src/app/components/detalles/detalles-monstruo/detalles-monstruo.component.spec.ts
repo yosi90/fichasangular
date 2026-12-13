@@ -608,6 +608,16 @@ describe('DetallesMonstruoComponent', () => {
         expect(component.getNivelesClaseRequeridosCompanero().length).toBe(0);
     });
 
+    it('las filas de montura van en «Requisitos como montura», con el tamaño del amo (tanda 8k)', () => {
+        component.monstruo = crearMonstruoMock({
+            Familiar: false,
+            Companero: true,
+            Niveles_clase: [{ Clase: { Id: 7, Nombre: 'Paladín' }, Nivel: 5, Mascota: 'montura', Tamano_amo: { Id: 5, Nombre: 'Mediano' } }] as any,
+        });
+        expect(component.requisitosMontura?.niveles.map((n) => [n.nombreClase, n.nivel, n.tamanoAmo])).toEqual([['Paladín', 5, 'Mediano']]);
+        expect(component.requisitosCompanero).toBeNull();
+    });
+
     it('muestra ayuda de maniobrabilidad cuando el monstruo vuela', () => {
         component.monstruo = crearMonstruoMock({
             Movimientos: { Correr: 40, Nadar: 0, Volar: 60, Trepar: 0, Excavar: 0 },

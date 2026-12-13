@@ -395,7 +395,7 @@ function mascotaNivelEfectivo(raw: any): DoteMascotaNivelEfectivo[] {
             Suma: toNumber(item?.Suma, 0),
             Hasta_nivel_personaje: toBoolean(item?.Hasta_nivel_personaje),
         }))
-        .filter((fila) => (fila.Mascota === 'companero' || fila.Mascota === 'familiar') && fila.Suma > 0);
+        .filter((fila) => (fila.Mascota === 'companero' || fila.Mascota === 'familiar' || fila.Mascota === 'montura') && fila.Suma > 0);
 }
 
 /** `Inteligencia_para_trucos` de la dote: `{ Inteligencia, Tipo }` con su tipo y una Inteligencia de 1 o más, o `null`. */

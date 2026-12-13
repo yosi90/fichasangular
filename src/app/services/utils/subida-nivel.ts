@@ -435,6 +435,10 @@ export function conLasMascotasDelMotor(ficha: PersonajeCreateRequestDto, antes: 
         ficha.companero = companeroConLoDelMotor(ficha.companero, antes.companero, despues.companero);
     if (ficha.familiar && despues.familiar)
         ficha.familiar = familiarConLoDelMotor(ficha.familiar, antes.familiar, despues.familiar, toInt(ficha.personaje?.puntosGolpe));
+    // La montura, como la deja el motor si cambia (`monturaParaGuardar`: su tabla a su nivel, con lo que eligió con sus DG
+    // de la ficha y sus PG si sus DG no cambian; tanda 8k).
+    if (ficha.montura && despues.montura && claveElemento(antes.montura ?? null) !== claveElemento(despues.montura))
+        ficha.montura = JSON.parse(JSON.stringify(despues.montura));
 }
 
 export interface EntradaFichaDelMotor {

@@ -143,6 +143,14 @@ const CADUCIDAD_BORRADOR_MS = 7 * 24 * 60 * 60 * 1000;
  * no toca la creación en curso) y, al final, el resumen con la diferencia antes de guardar (`POST /personajes/{id}/niveles`).
  * Se abre desde la ficha (`SubidaNivelPuertaService.solicitar`) en su pestaña, con carga diferida.
  */
+/** El aviso al acabar la subida de nivel cuando le toca una mascota con el hueco vacío (MJ págs. 35, 45 y 55). */
+const OFRECER_LA_MASCOTA: Record<TipoDeMascota, { titulo: string; texto: string; }> = {
+    companero: { titulo: 'Puede tener un compañero animal',
+        texto: 'Con este nivel le toca un compañero animal: se llama con una ceremonia de 24 horas de oración (Manual del jugador, pág. 35).' },
+    familiar: { titulo: 'Puede tener un familiar', texto: 'Con este nivel puede tener un familiar: cuesta 24 horas y sus po (Manual del jugador, pág. 45).' },
+    montura: { titulo: 'Puede tener una montura', texto: 'Con este nivel le toca una montura: puede llamarla (Manual del jugador, pág. 55).' },
+};
+
 @Component({
     selector: 'app-subir-nivel',
     standalone: true,
@@ -1445,15 +1453,14 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
             return 'companero';
         if (!this.antes?.familiar && toInt(this.svc.getEstadoCuposFamiliar().cuposDisponibles) > 0)
             return 'familiar';
+        if (!this.antes?.montura && toInt(this.svc.getEstadoCuposMontura().cuposDisponibles) > 0)
+            return 'montura';
         return null;
     }
 
     private async ofrecerObtenerLaMascota(mascota: TipoDeMascota): Promise<void> {
         const r = await Swal.fire({
-            icon: 'info', title: mascota === 'companero' ? 'Puede tener un compañero animal' : 'Puede tener un familiar',
-            text: mascota === 'companero'
-                ? 'Con este nivel le toca un compañero animal: se llama con una ceremonia de 24 horas de oración (Manual del jugador, pág. 35).'
-                : 'Con este nivel puede tener un familiar: cuesta 24 horas y sus po (Manual del jugador, pág. 45).',
+            icon: 'info', title: OFRECER_LA_MASCOTA[mascota].titulo, text: OFRECER_LA_MASCOTA[mascota].texto,
             showCancelButton: true, confirmButtonText: TEXTOS_MASCOTA[mascota].obtener,
             cancelButtonText: 'Ahora no',
         });

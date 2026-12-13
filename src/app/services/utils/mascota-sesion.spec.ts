@@ -62,7 +62,8 @@ describe('mascota-sesion', () => {
             { idEvento: 6, mascota: 'otra' },
         ]);
         expect(perdidas.length).toBe(2);
-        expect(perdidas[0]).toEqual({ idEvento: 4, mascota: 'familiar', nombre: 'Ceniza', idMonstruo: 7, idPlantilla: 0, causa: 'muerte', revivible: true, esperaReemplazo: 'un año y un día' });
+        expect(perdidas[0]).toEqual({ idEvento: 4, mascota: 'familiar', nombre: 'Ceniza', idMonstruo: 7, idPlantilla: 0, causa: 'muerte', revivible: true,
+            esperaReemplazo: 'un año y un día', esperaHastaNivel: [], penalizacion: null });
         expect(perdidaDeLaMascota(perdidas, 'companero')?.revivible).toBeFalse();
         expect(leerMascotasPerdidas(undefined)).toEqual([]);
         expect(mascotaDeLaFicha({ Companeros: [], Familiares: [{ Nombre: 'Mur' }] } as any, 'familiar')?.Nombre).toBe('Mur');
@@ -73,7 +74,7 @@ describe('mascota-sesion', () => {
             { mascota: 'familiar', tiene: true, cd: 15, pxAntes: 3230, pxSiFalla: 2630, pxSiSupera: 2930, bajaSiFalla: true, bajaSiSupera: true,
                 poObtener: 100, horasObtener: 24, esperaReemplazo: 'un año y un día', tarifaPorClase: [{ idClase: 8, clase: 'Hechicero', nivel: 3, px: 600 }] },
             { mascota: 'companero', tiene: false, cd: null, pxAntes: 3230, pxSiFalla: 3230, pxSiSupera: 3230, poObtener: 0, horasObtener: 24, esperaReemplazo: '' },
-            { mascota: 'montura' },
+            { mascota: 'otra' },
         ]);
         expect(costes.map((c) => [c.mascota, c.cd, c.pxSiFalla, c.esperaReemplazo])).toEqual([['familiar', 15, 2630, 'un año y un día'], ['companero', null, 3230, null]]);
         expect(costes[0].tarifaPorClase).toEqual([{ idClase: 8, clase: 'Hechicero', nivel: 3, px: 600 }]);

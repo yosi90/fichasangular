@@ -219,6 +219,8 @@ export interface PersonajeCreateRequestDto {
     contextoCreacionCampana?: PersonajeContextoCreacionCampanaDto;
     familiar?: PersonajeCreateFamiliarDto;
     companero?: PersonajeCreateCompaneroDto;
+    /** La montura especial (desde la API 1.54.0; contrato: `personajes.md`, bloque `montura`). */
+    montura?: PersonajeCreateMonturaDto;
     /** Magic of Incarnum: la formación de partida de un moldeador (opcional; `docs/publica/INCARNUM.md`). */
     incarnum?: FormacionIncarnumDto;
     /**
@@ -334,9 +336,33 @@ export interface PersonajeCreateCompaneroDto {
     inactiva?: boolean;
 }
 
+/**
+ * La montura especial del alta (bloque `montura`, desde la API 1.54.0; contrato: `personajes.md`): como el compañero, sin
+ * trucos y con su resistencia a conjuros (`rc`: un número, o `null` o «No» sin ella). La ficha (`GET /personajes/{id}`) y la
+ * entrada de la sesión la devuelven con esta misma forma.
+ */
+export interface PersonajeCreateMonturaDto {
+    nombre: string;
+    idMonstruo: number;
+    idPlantilla: number;
+    vida: number;
+    dgAdi: number;
+    armaduraNatural: number;
+    fuerza: number;
+    destreza: number;
+    inteligencia: number;
+    rc: number | string | null;
+    habilidades: PersonajeCreateHabilidadMascotaDto[];
+    especiales: Array<{ idEspecial: number; idExtra: number; }>;
+    dotes: Array<{ idDote: number; idExtra: number; dg?: number; extraArmaNatural?: number; }>;
+    mejoras?: Array<{ dg: number; idCaracteristica: number; }>;
+    inactiva?: boolean;
+}
+
 export interface PersonajeCreateMascotasDto {
     familiar?: PersonajeCreateFamiliarDto;
     companero?: PersonajeCreateCompaneroDto;
+    montura?: PersonajeCreateMonturaDto;
 }
 
 export interface PersonajeCreateApiResponseDto {

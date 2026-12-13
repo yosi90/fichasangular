@@ -1,4 +1,4 @@
-import { PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
+import { PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateMonturaDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import type { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
 import type { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
@@ -33,6 +33,7 @@ export interface EstadoDeLaMascota {
 export interface EstadoDeLasMascotas {
     companero?: EstadoDeLaMascota;
     familiar?: EstadoDeLaMascota;
+    montura?: EstadoDeLaMascota;
 }
 
 /** Lo que dan al amo las tablas de sus mascotas, a cualquier nivel: los ids de sus aptitudes y de sus dotes (Alerta). */
@@ -78,10 +79,12 @@ export function fichaSinLaMascota(
     sinMascota: PersonajeCreateRequestDto,
     mascota: TipoDeMascota,
 ): PersonajeCreateRequestDto {
-    const { companero, familiar, ...resto } = ficha;
+    const { companero, familiar, montura, ...resto } = ficha;
     const sinElBloque = {
         ...resto,
-        ...(mascota === 'companero' ? (familiar ? { familiar } : {}) : (companero ? { companero } : {})),
+        ...(companero && mascota !== 'companero' ? { companero } : {}),
+        ...(familiar && mascota !== 'familiar' ? { familiar } : {}),
+        ...(montura && mascota !== 'montura' ? { montura } : {}),
     } as PersonajeCreateRequestDto;
     return sinLoQueYaNoDaLaMascota(sinElBloque, conMascota, sinMascota, null);
 }
@@ -95,7 +98,7 @@ export function fichaSinLaMascota(
  */
 export function perdidaConSusMascotas(svc: NuevoPersonajeService, motor: MotorDesdeFichaService, entrada: PersonajeCreateRequestDto,
     resultado: ResultadoPerdida, nivel: { idClase: number; indice: number; } | null): { resultado: ResultadoPerdida; estado: EstadoDeLasMascotas; } {
-    if (!entrada.companero && !entrada.familiar)
+    if (!entrada.companero && !entrada.familiar && !entrada.montura)
         return { resultado, estado: {} };
     const guardado = svc.exportarEstadoSubida();
     try {
@@ -135,6 +138,13 @@ function valoresDelFamiliar(f: PersonajeCreateFamiliarDto): string {
     const rc = /\d/.test(`${f.rc ?? ''}`) ? `RC ${f.rc}` : 'sin RC';
     return `${toInt(f.vida)} PG, ataque base ${textoConSigno(toInt(f.ataqueBase))}, armadura natural ${toInt(f.armaduraNatural)}, `
         + `Int ${toInt(f.inteligencia)}, ${rc}`;
+}
+
+/** Lo que lleva la montura por su nivel, para «Lo que cambia». */
+function valoresDeLaMontura(m: PersonajeCreateMonturaDto): string {
+    const rc = /\d/.test(`${m.rc ?? ''}`) ? `RC ${m.rc}` : 'sin RC';
+    return `${textoConSigno(toInt(m.dgAdi))} DG, Fue ${toInt(m.fuerza)}, armadura natural ${toInt(m.armaduraNatural)}, `
+        + `Int ${toInt(m.inteligencia)}, ${rc}, ${toInt(m.vida)} PG`;
 }
 
 /**
@@ -240,6 +250,11 @@ export function filasDeLasMascotas(entrada: PersonajeCreateRequestDto, ficha: Pe
         if (fila)
             filas.push(fila);
     }
+    if (entrada.montura && ficha.montura) {
+        const fila = filaDeLaMascota('Montura', entrada.montura, ficha.montura, valoresDeLaMontura, estado.montura);
+        if (fila)
+            filas.push(fila);
+    }
     return filas;
 }
 
@@ -250,7 +265,7 @@ export function filasDeLasMascotas(entrada: PersonajeCreateRequestDto, ficha: Pe
  */
 export function cambiosDeLasMascotas(entrada: PersonajeCreateRequestDto, ficha: () => PersonajeCreateRequestDto,
     estado: EstadoDeLasMascotas, nombres: NombresDeLaMascota = NOMBRES_POR_ID): Array<FilaDeLaMascota & { porque: string; }> {
-    if (!entrada.companero && !entrada.familiar)
+    if (!entrada.companero && !entrada.familiar && !entrada.montura)
         return [];
     return filasDeLasMascotas(entrada, ficha(), estado, nombres).map((fila) => ({ ...fila, porque: PORQUE_DE_LA_MASCOTA }));
 }

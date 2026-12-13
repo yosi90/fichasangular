@@ -1,4 +1,4 @@
-import { PersonajeCompraConjuroLibroDto, PersonajeCompraPiezaDto, PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateRequestDto } from './personajes-api';
+import { PersonajeCompraConjuroLibroDto, PersonajeCompraPiezaDto, PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateMonturaDto, PersonajeCreateRequestDto } from './personajes-api';
 import type { ReglaIgnorada } from '../services/utils/reglas-ignoradas';
 import type { AvanceDgDisponiblePersonaje, NivelDeDragonPersonaje } from './personaje';
 
@@ -192,12 +192,19 @@ export interface CosteDeLaMascota {
     horasObtener: number | null;
     esperaReemplazo: string | null;
     tarifaPorClase: Array<{ idClase: number; clase: string; nivel: number; px: number; }>;
+    /** Desde la API 1.55.0: las clases cuyo siguiente nivel también acaba la espera (`["paladín"]`). */
+    esperaHastaNivel?: string[];
+    /** Desde la API 1.55.0: la penalización a las tiradas de ataque y de daño mientras no tiene otra (−1), o `null`. */
+    penalizacionPerdida?: number | null;
 }
 
-/** Las dos mascotas, como en el contrato: la de los eventos de la mascota y la del hueco del reciclaje (`hueco.mascota`). */
-export type TipoDeMascota = 'companero' | 'familiar';
-/** Las dos, en su orden (el compañero animal y el familiar). */
-export const TIPOS_DE_MASCOTA: readonly TipoDeMascota[] = ['companero', 'familiar'];
+/**
+ * Las mascotas, como en el contrato: la de los eventos de la mascota y la del hueco del reciclaje (`hueco.mascota`); la
+ * montura, desde la API 1.54.0 (tanda 8i).
+ */
+export type TipoDeMascota = 'companero' | 'familiar' | 'montura';
+/** Todas, en su orden (el compañero animal, el familiar y la montura). */
+export const TIPOS_DE_MASCOTA: readonly TipoDeMascota[] = ['companero', 'familiar', 'montura'];
 export type CausaMascotaPerdida = 'muerte' | 'liberacion' | 'abandono';
 export type SalvacionMascota = 'superada' | 'fallada';
 
@@ -215,6 +222,10 @@ export interface MascotaPerdida {
     causa: CausaMascotaPerdida | null;
     revivible: boolean;
     esperaReemplazo: string | null;
+    /** Desde la API 1.55.0: las clases cuyo siguiente nivel también acaba la espera (`["paladín"]`); `[]` sin ninguna. */
+    esperaHastaNivel?: string[];
+    /** Desde la API 1.55.0: la penalización del amo mientras tanto (−1 a las tiradas de ataque y de daño), o `null`. */
+    penalizacion?: number | null;
 }
 
 /** Un nivel de clase perdido (`nivelesPerdidos` de `GET …/sesiones/{numero}`), con las clases que tenía al perderlo. */
@@ -617,7 +628,7 @@ export type EventoSesionDto =
     /** `ficha`, sin el último nivel que ganó y sin el familiar, si los PX que pierde le bajan del nivel que le dan. */
     | { tipo: 'mascota_perdida'; mascota: TipoDeMascota; causa: CausaMascotaPerdida; salvacion?: SalvacionMascota; concepto?: string; ficha?: PersonajeCreateRequestDto; idClase?: number; }
     /** El bloque de la mascota con la forma del alta (`companero` o `familiar` de `POST /personajes/add`). */
-    | { tipo: 'mascota_obtenida'; mascota: TipoDeMascota; companero?: PersonajeCreateCompaneroDto; familiar?: PersonajeCreateFamiliarDto; plazoCumplido?: boolean; poPagadasPorOtro?: boolean; concepto?: string; }
+    | { tipo: 'mascota_obtenida'; mascota: TipoDeMascota; companero?: PersonajeCreateCompaneroDto; familiar?: PersonajeCreateFamiliarDto; montura?: PersonajeCreateMonturaDto; plazoCumplido?: boolean; poPagadasPorOtro?: boolean; concepto?: string; }
     /** `plazoCumplido`, la espera ya pasada, solo si la pérdida la acaba también un nivel (la montura del paladín). */
     | { tipo: 'mascota_revivida'; mascota: TipoDeMascota; plazoCumplido?: boolean; concepto?: string; }
     | { tipo: 'mascota_plazo_cumplido'; mascota: TipoDeMascota; concepto?: string; }

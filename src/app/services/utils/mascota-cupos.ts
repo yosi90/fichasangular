@@ -44,7 +44,19 @@ export const NOTA_MASCOTA_INACTIVA = 'inactivo hasta que vuelva a cumplir lo que
 export const AYUDA_MASCOTA_INACTIVA = 'No cumple lo que pide su fila de la lista (el nivel efectivo, la clase que la da, la dote que la abre o el ataque base de su amo): vale la criatura tal cual, sin lo que le da el nivel de su amo, y el amo pierde lo que le daba. Vuelve a estar activo, sin ceremonia, cuando vuelva a cumplir.';
 
 /** La columna de `Especial` que dice que una aptitud da cada mascota (el nombre de la columna del contrato, no un dato). */
-export type OtorgaMascota = 'Otorga_companero' | 'Otorga_familiar';
+export type OtorgaMascota = 'Otorga_companero' | 'Otorga_familiar' | 'Otorga_montura';
+
+/** La mascota que da cada columna de `Especial`. */
+export const MASCOTA_DE_LA_COLUMNA: Record<OtorgaMascota, TipoDeMascota> = {
+    Otorga_companero: 'companero',
+    Otorga_familiar: 'familiar',
+    Otorga_montura: 'montura',
+};
+
+/** La columna de `Especial` que dice que una aptitud da esa mascota. */
+export function columnaDeLaMascota(mascota: TipoDeMascota): OtorgaMascota {
+    return mascota === 'companero' ? 'Otorga_companero' : mascota === 'montura' ? 'Otorga_montura' : 'Otorga_familiar';
+}
 
 /** Una clase del personaje que le da la mascota (el familiar o el compañero animal), con su nivel. */
 export interface MascotaFuenteClase {
@@ -78,6 +90,8 @@ export interface FuenteMascota {
     lista: { id: number; nombre: string; };
     /** Solo elige entre las filas de su lista con su aptitud (`Mascota.Solo_lista_propia`: el explorador kóbold). */
     soloListaPropia: boolean;
+    /** La `Mascota` de su aptitud tal cual (lo de la montura: su tabla, sus incrementos, `Solo_mejora`…). */
+    datos?: ClaseEspecialMascota;
 }
 
 /** Las fuentes de la mascota, su cupo, su nivel efectivo (la suma de lo que aportan) y las listas de las que elige. */
@@ -156,8 +170,10 @@ export function nivelConLasDotes(nivel: number, mascota: TipoDeMascota, delAmo: 
 
 /** Lo que dicen las frases de la lista de una mascota. */
 export interface TextosMascota {
-    /** «compañero animal», «familiar». */
+    /** «compañero animal», «familiar», «montura». */
     mascota: string;
+    /** Si se dice en femenino (la montura: «La montura», «una montura», «tenerla»). */
+    femenino?: boolean;
     /** La lista: «compañeros animales», «familiares». */
     listaDe: string;
     /** El nombre de la lista si la fila no lo trae («druida», «hechicero»). */
@@ -456,6 +472,7 @@ export function fuentesMascota(personaje: Personaje, catalogoClases: Clase[], ot
                     nombre: `${aptitud.mascota.Lista?.Nombre || clase.Nombre || ''}`.trim(),
                 },
                 soloListaPropia: !!aptitud.mascota.Solo_lista_propia,
+                datos: aptitud.mascota,
             };
             const clave = `${fuente.idClase}:${fuente.idEspecial}`;
             const previa = porClave.get(clave);
@@ -482,8 +499,7 @@ export function resolverEstadoMascota(
     const deSusClases = todas.reduce((total, fuente) => total + fuente.aporta, 0);
     const fuentes = deSusClases < nivelMinimo ? [] : todas;
     // Con lo que le suman las dotes del amo (Vínculo natural; F26), como la API.
-    const conLasDotes = nivelConLasDotes(fuentes.length > 0 ? deSusClases : 0,
-        otorga === 'Otorga_companero' ? 'companero' : 'familiar', delAmo);
+    const conLasDotes = nivelConLasDotes(fuentes.length > 0 ? deSusClases : 0, MASCOTA_DE_LA_COLUMNA[otorga], delAmo);
     const nivel = conLasDotes.nivel;
     const idsFuente = new Set(fuentes.map((fuente) => fuente.idClase));
     const cupo = resolverCupoMascota(personaje, catalogoClases, (clase) => idsFuente.has(toInt(clase?.Id)), mascotas);
@@ -601,7 +617,8 @@ export function resolverFilaMascota(
     const nivelEfectivo = Math.max(0, toInt(estado?.nivelEfectivo));
     const filas = filasDeSusListas(mascota, estado).filter((fila) => toInt(fila?.Nivel) >= 0);
     const criatura = criaturaDeLaMascota(mascota);
-    const la = `El ${textos.mascota} «${criatura}»`;
+    const la = `${textos.femenino ? 'La' : 'El'} ${textos.mascota} «${criatura}»`;
+    const un = textos.femenino ? 'una' : 'un';
     const resultado = (razones: string[], motivo: string, filasMinimo: MonstruoNivelClase[]): FilaMascotaResuelta => {
         const minima = filasMinimo.length > 0 ? filaDeMenosNivel(filasMinimo) : null;
         return {
@@ -613,7 +630,7 @@ export function resolverFilaMascota(
     if (filas.length < 1) {
         const nombres = Array.from(new Set((estado?.fuentesMascota ?? []).map((fuente) => nombreDeLista(fuente.lista.nombre, textos.listaPorDefecto))));
         if (nombres.length < 1)
-            return resultado([`Ninguna de tus clases da un ${textos.mascota}.`], `Ninguna clase del personaje le da ya un ${textos.mascota}`, []);
+            return resultado([`Ninguna de tus clases da ${un} ${textos.mascota}.`], `Ninguna clase del personaje le da ya ${un} ${textos.mascota}`, []);
         const conOtraPlantilla = (mascota?.Niveles_clase ?? []).some((fila) => esFilaDeSusListas(fila, estado) && toInt(fila?.Nivel) >= 0);
         return resultado([`No está en la lista de ${textos.listaDe} de tus clases (${nombres.join(', ')}).`],
             conOtraPlantilla
@@ -624,7 +641,7 @@ export function resolverFilaMascota(
     if (conDote.length < 1) {
         const dotes = Array.from(new Set(filas.map((fila) => `«${doteDeNivelClase(fila)?.nombre || 'la dote de su lista'}»`))).join(' o ');
         const sinLosSuyos = filas.some((fila) => sinPrerrequisitos.has(toInt(doteDeNivelClase(fila)?.id)));
-        return resultado([`Hace falta la dote ${dotes} para tenerlo como ${textos.mascota}.`],
+        return resultado([`Hace falta la dote ${dotes} para tener${textos.femenino ? 'la' : 'lo'} como ${textos.mascota}.`],
             sinLosSuyos
                 ? `${la} pide la dote ${dotes}, y el personaje la tiene sin sus prerrequisitos`
                 : `Para tener «${criatura}» como ${textos.mascota} hace falta la dote ${dotes}`, filas);
@@ -719,6 +736,19 @@ export function filaDelNivel<T extends { Nivel: number; }>(filas: readonly T[] |
             toca = fila;
     });
     return toca;
+}
+
+/**
+ * Las veces que se gana una fila de la tabla de una mascota a ese nivel: 0 antes del suyo; 1, o una más cada `Repite_cada`
+ * niveles por encima (el *Conjuro de familiar* del familiar épico: una al 21, dos al 31…). Como la API
+ * (`mascotas.Aptitud.veces_a`).
+ */
+export function vecesDeLaAptitud(aptitud: Pick<MascotaAptitudNivel, 'Nivel' | 'Repite_cada'>, nivel: number): number {
+    const desde = toInt(aptitud?.Nivel);
+    if (toInt(nivel) < desde)
+        return 0;
+    const cada = toInt(aptitud?.Repite_cada);
+    return 1 + (cada > 0 ? Math.floor((toInt(nivel) - desde) / cada) : 0);
 }
 
 /**

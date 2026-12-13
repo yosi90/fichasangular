@@ -31,7 +31,8 @@ import { TrucoService } from './truco.service';
 import { conLosTrucosDeSuMonstruo } from './utils/companero-trucos';
 import { extraConTipoArma, extraDeArmadura, extraDeDote } from './utils/extras-dotes';
 import { familiarConSuCriatura } from './utils/familiar-reglas';
-import { idDelMonstruo } from './utils/mascota-cupos';
+import { fuentesMascota, idDelMonstruo } from './utils/mascota-cupos';
+import { construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from './utils/montura-reglas';
 import { toInt } from './utils/normalizacion';
 
 /** Lo que da `cargarSesion`: la sesión abierta, su `entrada`, su ficha normalizada y los niveles que ha perdido. */
@@ -212,7 +213,9 @@ export class MotorDesdeFichaService {
         // `fichaConLoDelMotor` con los de la ficha.
         const companero = motor.companeroParaGuardar();
         const familiar = motor.familiarParaGuardar({ vidaAmo: 0 });
-        const mascotas = { ...(companero ? { companero } : {}), ...(familiar ? { familiar } : {}) };
+        // La montura, con su tabla a su nivel (tanda 8k): `conLasMascotasDelMotor` la pasa a la ficha si cambia.
+        const montura = motor.monturaParaGuardar();
+        const mascotas = { ...(companero ? { companero } : {}), ...(familiar ? { familiar } : {}), ...(montura ? { montura } : {}) };
         return this.personajeSvc.construirPayloadCreacionDesdePersonaje(personaje, contexto, null,
             motor.getProgresionLanzadorPersistible(), Object.keys(mascotas).length > 0 ? mascotas : null);
     }
@@ -256,7 +259,8 @@ export class MotorDesdeFichaService {
         const plantillas = (await Promise.all((entrada.colecciones?.plantillas ?? [])
             .map((p) => this.primero(this.plantillaSvc.getPlantilla(toInt(p.idPlantilla))))))
             .filter((p): p is NonNullable<typeof p> => !!p);
-        const personaje = await this.conLaCriaturaDelCompanero(await this.conLaCriaturaDelFamiliar(pj), motor.CatalogoTrucos);
+        const conSusMascotas = await this.conLaCriaturaDelCompanero(await this.conLaCriaturaDelFamiliar(pj), motor.CatalogoTrucos);
+        const personaje = await this.conSuMontura(motor, conSusMascotas, entrada);
         motor.iniciarSubidaDesdeFicha({ personaje, entrada, raza, razaBase, plantillas, nivelesPerdidos });
     }
 
@@ -321,6 +325,36 @@ export class MotorDesdeFichaService {
             return familiarConSuCriatura(familiar, monstruo);
         }));
         return { ...pj, Familiares: conSuCriatura };
+    }
+
+    /**
+     * El personaje con la montura de la `entrada` (tanda 8k) sobre su criatura del catálogo (sus filas de montura con su
+     * plantilla) y lo que trae guardado (`Guardada`), y el motor con las tablas de la montura (`GET /monturas/progresion`)
+     * si la tiene o alguna clase suya se la da. Sin la criatura no se sabría qué es de su nivel: un error.
+     */
+    private async conSuMontura(motor: NuevoPersonajeService, pj: Personaje, entrada: PersonajeCreateRequestDto): Promise<Personaje> {
+        const guardada = entrada.montura;
+        const s: any = motor;
+        const leDaMontura = fuentesMascota(pj, s.catalogoClases ?? [], 'Otorga_montura').length > 0;
+        if (!guardada && !leDaMontura)
+            return pj;
+        motor.setProgresionMontura(await this.primero(Promise.resolve().then(() => this.monstruoSvc.getMonturasProgresion())));
+        if (!guardada || toInt(guardada.idMonstruo) < 1)
+            return { ...pj, Monturas: [] };
+        const monstruo = await this.monstruoDeLaMascota({ Id: toInt(guardada.idMonstruo) });
+        if (!monstruo)
+            throw new Error('No se ha podido cargar la criatura de la montura. Vuelve a intentarlo en unos segundos.');
+        const entradas = construirCatalogoMonturasDesdeMonstruos([monstruo]);
+        const criatura = entradas.find((e) => toInt(e.Plantilla?.Id) === toInt(guardada.idPlantilla)) ?? entradas[0]
+            ?? { ...monstruo, Id_companero: toInt(monstruo.Id), Plantilla: { Id: toInt(guardada.idPlantilla), Nombre: '' } } as MonturaDelPersonaje;
+        const montura: MonturaDelPersonaje = {
+            ...criatura,
+            Monstruo_origen: { Id: toInt(monstruo.Id), Nombre: `${monstruo.Nombre ?? ''}`.trim() },
+            Nombre: `${guardada.nombre ?? ''}`.trim() || `${monstruo.Nombre ?? ''}`.trim(),
+            Guardada: JSON.parse(JSON.stringify(guardada)),
+            ...(guardada.inactiva ? { Inactiva: true } : {}),
+        };
+        return { ...pj, Monturas: [montura] };
     }
 
     /** El monstruo de una mascota de la ficha (`idDelMonstruo`), o `null` si no se puede cargar. */

@@ -78,7 +78,7 @@ function nombreMascota(nombre: unknown, porDefecto: string): string {
     return (texto.length > 0 ? texto : porDefecto).slice(0, LONGITUD_NOMBRE_MASCOTA);
 }
 
-function habilidadesDelMonstruo(habilidades: MonstruoHabilidad[] | null | undefined): PersonajeCreateHabilidadMascotaDto[] {
+export function habilidadesDelMonstruo(habilidades: MonstruoHabilidad[] | null | undefined): PersonajeCreateHabilidadMascotaDto[] {
     return (habilidades ?? [])
         .filter((habilidad) => toInt(habilidad?.Id_habilidad) > 0)
         .map((habilidad) => ({

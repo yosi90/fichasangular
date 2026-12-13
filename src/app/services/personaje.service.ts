@@ -1,5 +1,6 @@
 import { normalizarResistenciasEnergiaTotales } from './utils/resistencias-energia';
 import { Injectable } from '@angular/core';
+import { leerMonturaDeLaFicha, leerPenalizacionesPorMascota } from './utils/montura-ficha';
 import { Auth } from '@angular/fire/auth';
 import { Observable, firstValueFrom, of } from 'rxjs';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -425,6 +426,8 @@ export class PersonajeService {
             payload.familiar = mascotas.familiar;
         if (mascotas?.companero)
             payload.companero = mascotas.companero;
+        if (mascotas?.montura)
+            payload.montura = mascotas.montura;
         if (tieneCampana) {
             payload.contextoCreacionCampana = {
                 tiradaMinimaDeclarada: this.toNonNegativeIntOrNull(contextoCreacionCampana?.tiradaMinimaDeclarada),
@@ -1309,6 +1312,9 @@ export class PersonajeService {
             Plantillas: plantillas,
             Familiares: normalizeFamiliarMonstruoDetalleArray(element?.familiares, 1),
             Companeros: normalizeCompaneroMonstruoDetalleArray(element?.companeros, 1),
+            // La montura y las penalizaciones por mascota (desde la API 1.55.0).
+            Montura: leerMonturaDeLaFicha(element?.montura),
+            Penalizaciones_mascota: leerPenalizacionesPorMascota(element?.penalizacionesPorMascota),
             Conjuros: toArray(element?.con),
             // Sus armas naturales, ya resueltas por la API (desde el 2026-11-07).
             Armas_naturales: leerArmasNaturalesPersonaje(element?.armasNaturales),

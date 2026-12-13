@@ -283,13 +283,13 @@
                                 </label>
                             }
                             @case ('mascota') {
-                                <p class="sesion__nota">Perder su mascota (el compañero animal se libera o muere; el familiar muere o se
-                                    abandona), obtener otra con el hueco libre o devolverle la vida a la que murió (Manual del jugador,
-                                    págs. 35 y 45). Rol no cuenta el tiempo ni tira la salvación: lo confirma quien apunta.</p>
+                                <p class="sesion__nota">Perder su mascota (el compañero animal y la montura se liberan o mueren; el familiar
+                                    muere o se abandona), obtener otra con el hueco libre o devolverle la vida a la que murió (Manual del
+                                    jugador, págs. 35, 45 y 55). Rol no cuenta el tiempo ni tira la salvación: lo confirma quien apunta.</p>
                                 <div class="sesion__tipos" role="group" aria-label="Qué hacer con su mascota">
                                     @for (m of mascotasQueTiene; track m.mascota) {
                                         <button type="button" class="sesion__tipo-boton" (click)="pedirPerderMascota(m.mascota)">
-                                            {{m.mascota === 'companero' ? 'Liberar o perder a ' + m.nombre : 'Abandonar o perder a ' + m.nombre}}
+                                            {{textosMascota[m.mascota].perder}} {{m.nombre}}
                                         </button>
                                     }
                                     @for (m of mascotasQuePuedeObtener; track m) {
@@ -300,8 +300,8 @@
                                 </div>
                                 @if (cargandoMascotas) {
                                     <p class="sesion__nota" role="status">Cargando sus mascotas…</p>
-                                } @else if (mascotasRevivibles.length > 0) {
-                                    <ul class="sesion__conjuros" aria-label="Las mascotas que murieron">
+                                } @else if (mascotasRevivibles.length > 0 || mascotasConEspera.length > 0) {
+                                    <ul class="sesion__conjuros" aria-label="Las mascotas que perdió">
                                         @for (m of mascotasRevivibles; track m.idEvento) {
                                             <li>
                                                 <button type="button" class="sesion__conjuro" [attr.aria-pressed]="mascotaRevivir === m.mascota" (click)="elegirRevivir(m.mascota)">
@@ -310,7 +310,21 @@
                                                 </button>
                                             </li>
                                         }
+                                        @for (m of mascotasConEspera; track m.idEvento) {
+                                            <li>
+                                                <button type="button" class="sesion__conjuro" [attr.aria-pressed]="mascotaPlazo === m.mascota" (click)="elegirPlazo(m.mascota)">
+                                                    <span>Ya pasó el plazo ({{m.esperaReemplazo}}) desde que perdió a {{m.nombre || textosMascota[m.mascota].queConArticulo}}</span>
+                                                    <span class="sesion__conjuro-dato">{{textoDelPlazo(m)}}</span>
+                                                </button>
+                                            </li>
+                                        }
                                     </ul>
+                                    @if (revivirPidePlazo) {
+                                        <label class="sesion__campo sesion__campo--ancho">
+                                            <span>{{textoDelPlazoAlRevivir}}</span>
+                                            <input type="checkbox" name="mascotaPlazoCumplido" [(ngModel)]="mascotaPlazoCumplido">
+                                        </label>
+                                    }
                                     <label class="sesion__campo sesion__campo--ancho">
                                         <span>Concepto (opcional: el conjuro; lo que cuesta se apunta aparte como dinero)</span>
                                         <input type="text" name="mascotaConcepto" [(ngModel)]="mascotaConcepto" [maxlength]="maximoConcepto" placeholder="Revivir a los muertos">

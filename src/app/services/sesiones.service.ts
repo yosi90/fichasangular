@@ -73,6 +73,11 @@ const TIPOS_EVENTO: ReadonlySet<string> = new Set<string>(Object.keys(ETIQUETA_E
 const MASCOTAS: ReadonlySet<string> = new Set<string>(TIPOS_DE_MASCOTA);
 const CAUSAS_MASCOTA: ReadonlySet<string> = new Set<CausaMascotaPerdida>(['muerte', 'liberacion', 'abandono']);
 
+/** Una lista de textos de la API (`esperaHastaNivel`: `["paladín"]`), sin los vacíos; sin ella, vacía. */
+function textos(valor: unknown): string[] {
+    return (Array.isArray(valor) ? valor : []).map((t: unknown) => `${t ?? ''}`.trim()).filter((t) => t.length > 0);
+}
+
 /** `mascotas` de `GET …/sesiones/{numero}` (contrato, «La mascota fuera del reciclaje»): el coste de cada una; sin ella, vacía. */
 export function leerCostesDeLasMascotas(valor: unknown): CosteDeLaMascota[] {
     return (Array.isArray(valor) ? valor : [])
@@ -89,6 +94,8 @@ export function leerCostesDeLasMascotas(valor: unknown): CosteDeLaMascota[] {
             poObtener: Number(m?.poObtener) || 0,
             horasObtener: toIntOrNull(m?.horasObtener),
             esperaReemplazo: `${m?.esperaReemplazo ?? ''}`.trim() || null,
+            esperaHastaNivel: textos(m?.esperaHastaNivel),
+            penalizacionPerdida: toIntOrNull(m?.penalizacionPerdida),
             tarifaPorClase: (Array.isArray(m?.tarifaPorClase) ? m.tarifaPorClase : []).map((t: any) => ({
                 idClase: toInt(t?.idClase), clase: `${t?.clase ?? ''}`.trim(), nivel: toInt(t?.nivel), px: toInt(t?.px),
             })),
@@ -118,6 +125,8 @@ export function leerMascotasPerdidas(valor: unknown): MascotaPerdida[] {
             causa: CAUSAS_MASCOTA.has(`${m?.causa ?? ''}`) ? m.causa as CausaMascotaPerdida : null,
             revivible: m?.revivible === true,
             esperaReemplazo: `${m?.esperaReemplazo ?? ''}`.trim() || null,
+            esperaHastaNivel: textos(m?.esperaHastaNivel),
+            penalizacion: toIntOrNull(m?.penalizacion),
         }));
 }
 

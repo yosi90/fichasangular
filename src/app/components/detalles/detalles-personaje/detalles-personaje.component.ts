@@ -1,4 +1,5 @@
 import { origenesDeResistenciaTotal, valorDeResistenciaTotal } from 'src/app/services/utils/resistencias-energia';
+import { hastaQueReemplace, textoDeLosValoresDeLaMontura } from 'src/app/services/utils/montura-ficha';
 import { Component, DoCheck, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, Type } from '@angular/core';
 import { Subscription, firstValueFrom, take } from 'rxjs';
 import {
@@ -262,6 +263,10 @@ interface ModeloFicha {
     sinEquipo: boolean;
     familiares: EntradaLista<MonstruoDetalle>[];
     companeros: EntradaLista<MonstruoDetalle>[];
+    /** La montura especial (`montura` de la ficha, desde la API 1.55.0), con sus valores. */
+    monturas: EntradaLista[];
+    /** Lo que pierde por una mascota perdida que aún no ha reemplazado (`penalizacionesPorMascota`): aparte, no se suma. */
+    penalizacionesMascota: FilaPares[];
     personalidad: string;
     contexto: string;
     multimedia: boolean;
@@ -1530,6 +1535,14 @@ ${envejecimiento}` : edades;
             ...this.calcularEquipo(),
             familiares: this.monstruosVisibles((pj as any).Familiares),
             companeros: this.monstruosVisibles((pj as any).Companeros),
+            monturas: pj.Montura ? [{
+                texto: pj.Montura.nombre,
+                nota: `(${textoDeLosValoresDeLaMontura(pj.Montura)}${pj.Montura.inactiva ? `; ${NOTA_MASCOTA_INACTIVA}` : ''})`,
+                ...(pj.Montura.inactiva ? { ayuda: AYUDA_MASCOTA_INACTIVA } : {}),
+            }] : [],
+            penalizacionesMascota: (pj.Penalizaciones_mascota ?? []).map((p) => ({
+                nombre: 'Ataque y daño con armas', valor: textoConSigno(p.valor, '−'), nota: hastaQueReemplace(p),
+            })),
             personalidad: this.tienePersonalidadVisible() ? `${pj.Personalidad}`.trim() : '',
             contexto: this.tieneContextoVisible() ? `${pj.Contexto}`.trim() : '',
             // Las imágenes y las voces son las de ahora: en una versión pasada no salen.
@@ -1548,7 +1561,7 @@ ${envejecimiento}` : edades;
             habilidadesConRangos: [], verHabilidades: false, dotes: [], aptitudes: [], gradosSumados: [], armasNaturales: [], raciales: [], rasgosTipo: [], plantillas: [],
             clasesAsociadas: [], ventajas: [], idiomas: [], magia: [], lanzadores: [], lanzamientoRacial: null, aptitudesEdad: null, conjuros: [], sortilegas: [],
             incarnum: null, piezas: [], equipo: [], carga: [],
-            modificadoresEquipo: [], sinEquipo: false, familiares: [], companeros: [], personalidad: '', contexto: '',
+            modificadoresEquipo: [], sinEquipo: false, familiares: [], companeros: [], monturas: [], penalizacionesMascota: [], personalidad: '', contexto: '',
             multimedia: false, pestanas: [],
         };
     }
@@ -1904,7 +1917,7 @@ ${envejecimiento}` : edades;
         const visibles: Record<PestanaFicha, boolean> = {
             combate: true,
             habilidades: m.verHabilidades,
-            capacidades: !!m.aptitudesEdad || hay(m.dotes, m.aptitudes, m.gradosSumados, m.armasNaturales, m.raciales, m.rasgosTipo, m.plantillas, m.clasesAsociadas, m.ventajas, m.idiomas, m.familiares, m.companeros),
+            capacidades: !!m.aptitudesEdad || hay(m.dotes, m.aptitudes, m.gradosSumados, m.armasNaturales, m.raciales, m.rasgosTipo, m.plantillas, m.clasesAsociadas, m.ventajas, m.idiomas, m.familiares, m.companeros, m.monturas),
             magia: !!m.lanzamientoRacial || this.tieneDatos(m.magia) || hay(m.lanzadores, m.conjuros, m.sortilegas),
             incarnum: !!m.incarnum,
             equipo: this.tieneDatos(m.equipo) || this.tieneDatos(m.carga) || hay(m.piezas, m.modificadoresEquipo) || m.sinEquipo,

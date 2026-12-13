@@ -11,6 +11,33 @@ export interface SelectorCompaneroConfirmacion {
     nivel: number | null;
 }
 
+/**
+ * Las palabras del selector, para usarlo también con la montura (tanda 8k): la mascota (singular, plural y con mayúscula, en
+ * su género), el nivel efectivo de qué lista pide y el «Compañero de …» del nombre.
+ */
+export interface TextosSelectorCompanero {
+    nombre: string;
+    el: string;
+    del: string;
+    plural: string;
+    tipo: string;
+    tipoPlural: string;
+    nivelDe: string;
+    nombrePorDefecto: string;
+    otro: string;
+    seleccionados: string;
+}
+
+export const TEXTOS_SELECTOR_COMPANERO: TextosSelectorCompanero = {
+    nombre: 'compañero', el: 'el compañero', del: 'del compañero', plural: 'compañeros', tipo: 'Compañero animal', tipoPlural: 'Compañeros',
+    nivelDe: 'druida', nombrePorDefecto: 'Compañero de ...', otro: 'otro', seleccionados: 'seleccionados',
+};
+
+export const TEXTOS_SELECTOR_MONTURA: TextosSelectorCompanero = {
+    nombre: 'montura', el: 'la montura', del: 'de la montura', plural: 'monturas', tipo: 'Montura', tipoPlural: 'Monturas',
+    nivelDe: 'paladín', nombrePorDefecto: 'Montura de ...', otro: 'otra', seleccionados: 'seleccionadas',
+};
+
 export interface SelectorCompaneroBloqueadoItem {
     companero: CompaneroMonstruoDetalle;
     razones: string[];
@@ -30,6 +57,8 @@ export interface SelectorCompaneroBloqueadoItem {
 })
 export class SelectorCompaneroModalComponent {
     @Input() titulo = 'Seleccionar compañero animal';
+    /** Las palabras del selector (el compañero o la montura). */
+    @Input() textos: TextosSelectorCompanero = TEXTOS_SELECTOR_COMPANERO;
     @Input() companerosElegibles: CompaneroMonstruoDetalle[] = [];
     @Input() companerosBloqueados: SelectorCompaneroBloqueadoItem[] = [];
     /** El nivel efectivo de druida que pide cada compañero (por `claveCompanero`). */
@@ -192,9 +221,9 @@ export class SelectorCompaneroModalComponent {
         const ajuste = this.getEtiquetaAjuste(companero);
         const partes: string[] = [];
         if (nivel !== null)
-            partes.push(`Pide un nivel efectivo de druida ${nivel}: se suman los niveles de tus clases que dan compañero animal, cada una como dice su tabla.`);
+            partes.push(`Pide un nivel efectivo de ${this.textos.nivelDe} ${nivel}: se suman los niveles de tus clases que dan ${this.textos.tipo.toLocaleLowerCase('es')}, cada una como dice su tabla.`);
         if (ajuste.length > 0)
-            partes.push(`Su lista ${ajuste.startsWith('+') ? 'suma' : 'resta'} ${ajuste.replace(/^[+−]/, '')} a ese nivel para la tabla del compañero (sus DG, sus bonos y sus aptitudes).`);
+            partes.push(`Su lista ${ajuste.startsWith('+') ? 'suma' : 'resta'} ${ajuste.replace(/^[+−]/, '')} a ese nivel para la tabla ${this.textos.del} (sus DG, sus bonos y sus aptitudes).`);
         return partes.join(' ');
     }
 

@@ -501,6 +501,48 @@ describe('SesionPanelComponent', () => {
         expect(sesiones.apuntar).toHaveBeenCalledWith(129, jasmine.anything(), { tipo: 'mascota_revivida', mascota: 'companero', concepto: 'Revivir a los muertos' });
     });
 
+    it('«Su mascota»: la montura se libera; su espera se apunta como pasada y revivirla pide el plazo (tanda 8k)', async () => {
+        const pj = ficha();
+        pj.Familiares = [];
+        pj.Companeros = [];
+        pj.Montura = { nombre: 'Brisa', idMonstruo: 5, idPlantilla: 0 } as any;
+        crear({ pj } as any);
+        sesiones.sesion.and.resolveTo({
+            sesion: component.actual, ficha: null, entrada: null, nivelesPerdidos: [],
+            mascotasPerdidas: [
+                { idEvento: 9, mascota: 'familiar', nombre: 'Mur', idMonstruo: 3, idPlantilla: 0, causa: 'abandono', revivible: false,
+                    esperaReemplazo: 'un año y un día', esperaHastaNivel: [], penalizacion: null },
+                { idEvento: 10, mascota: 'companero', nombre: 'Trueno', idMonstruo: 4, idPlantilla: 0, causa: 'muerte', revivible: true,
+                    esperaReemplazo: '30 días', esperaHastaNivel: ['paladín'], penalizacion: -1 },
+            ],
+        });
+        sesiones.apuntar.and.resolveTo(leerRespuestaSesion(respuestaSesiones('dinero')));
+        const puerta = TestBed.inject(SubidaNivelPuertaService);
+        spyOn(puerta, 'solicitarMascota');
+        boton('Su mascota')!.click();
+        await estable();
+
+        boton('Liberar o perder a Brisa')!.click();
+        expect(puerta.solicitarMascota).toHaveBeenCalledWith(129, 'perder', 'montura');
+        expect(component.mascotasConEspera.map((m) => m.nombre)).toEqual(['Mur', 'Trueno']);
+        expect(component.textoDelPlazo(component.mascotasConEspera[1])).toBe('Ya puede tener otro y deja el −1 a sus tiradas de ataque y de daño con armas');
+
+        component.elegirPlazo('familiar');
+        await component.apuntar();
+        expect(sesiones.apuntar).toHaveBeenCalledWith(129, jasmine.anything(), { tipo: 'mascota_plazo_cumplido', mascota: 'familiar' });
+
+        // Apuntado, el formulario se cierra: se vuelve a abrir para devolverle la vida a la otra.
+        boton('Su mascota')!.click();
+        await estable();
+        component.elegirRevivir('companero');
+        expect(component.revivirPidePlazo).toBeTrue();
+        expect(component.textoDelPlazoAlRevivir).toBe('Ya pasó el plazo (30 días o su siguiente nivel de paladín)');
+        expect(component.motivoNoApuntar).toBe('Confirma que ya pasó el plazo para devolverle la vida.');
+        component.mascotaPlazoCumplido = true;
+        await component.apuntar();
+        expect(sesiones.apuntar).toHaveBeenCalledWith(129, jasmine.anything(), { tipo: 'mascota_revivida', mascota: 'companero', plazoCumplido: true });
+    });
+
     it('con PX para subir, el aviso y su botón piden la subida por la puerta', () => {
         crear();
         const puerta = TestBed.inject(SubidaNivelPuertaService);

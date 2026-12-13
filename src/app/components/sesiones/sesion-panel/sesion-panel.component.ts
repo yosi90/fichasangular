@@ -47,7 +47,7 @@ import {
 import { nombreDelCompanero } from 'src/app/services/utils/companero-dotes';
 import { leFaltaAlgoAlCompanero } from 'src/app/services/utils/completar-companero';
 import { esDoteSuspendida } from 'src/app/services/utils/dote-mapper';
-import { textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { nivelLanzadorMinimo, precioCopiaLibro } from 'src/app/services/utils/libro-conjuros';
 import { normalizarTexto, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
@@ -216,6 +216,9 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     mascotasPerdidas: MascotaPerdida[] | null = null;
     cargandoMascotas = false;
     mascotaRevivir: TipoDeMascota | null = null;
+    /** La mascota cuya espera ya pasó sin otra todavía (`mascota_plazo_cumplido`), y si al revivir ya pasó el plazo. */
+    mascotaPlazo: TipoDeMascota | null = null;
+    mascotaPlazoCumplido = false;
     mascotaConcepto = '';
     readonly textosMascota = TEXTOS_MASCOTA;
     private trucosCatalogo: Truco[] | null = null;
@@ -446,9 +449,42 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         return (this.mascotasPerdidas ?? []).filter((m) => m.revivible);
     }
 
+    /**
+     * Las perdidas con una espera pendiente (la muerta o abandonada, sin otra ni el nivel que la acaba): se puede apuntar
+     * que ya pasó el plazo (`mascota_plazo_cumplido`), que acaba la penalización como obtener otra.
+     */
+    get mascotasConEspera(): MascotaPerdida[] {
+        return (this.mascotasPerdidas ?? []).filter((m) => !!m.esperaReemplazo && m.causa !== 'liberacion');
+    }
+
+    /** Lo que deja de tener al apuntar el plazo: el hueco para otra y, si la tiene, la penalización. */
+    textoDelPlazo(m: MascotaPerdida): string {
+        const otra = TEXTOS_MASCOTA[m.mascota].femenino ? 'otra' : 'otro';
+        return m.penalizacion
+            ? `Ya puede tener ${otra} y deja el ${textoConSigno(m.penalizacion, '−')} a sus tiradas de ataque y de daño con armas`
+            : `Ya puede tener ${otra}`;
+    }
+
+    /** La que se revive, si su espera la acaba también un nivel (la montura del paladín) y aún no lo ha ganado. */
+    private get perdidaQueSeRevive(): MascotaPerdida | null {
+        return (this.mascotasPerdidas ?? []).find((m) => m.mascota === this.mascotaRevivir) ?? null;
+    }
+
+    /** Volver a la vida no acaba esa espera: la API pide `plazoCumplido` mientras no gane el nivel (contrato, `mascota_revivida`). */
+    get revivirPidePlazo(): boolean {
+        const m = this.perdidaQueSeRevive;
+        return !!m?.esperaReemplazo && (m.esperaHastaNivel?.length ?? 0) > 0;
+    }
+
+    get textoDelPlazoAlRevivir(): string {
+        const m = this.perdidaQueSeRevive;
+        const hasta = (m?.esperaHastaNivel ?? []).join(' o ');
+        return `Ya pasó el plazo (${m?.esperaReemplazo ?? ''}${hasta ? ` o su siguiente nivel de ${hasta}` : ''})`;
+    }
+
     get hayAlgoDeLaMascota(): boolean {
         return this.mascotasQueTiene.length > 0 || this.mascotasQuePuedeObtener.length > 0 || this.mascotasRevivibles.length > 0
-            || this.tieneFuenteDeMascota;
+            || this.mascotasConEspera.length > 0 || this.tieneFuenteDeMascota;
     }
 
     /** Si alguna clase le da una mascota (para ofrecer «Su mascota» aunque aún no sepa si alguna murió). */
@@ -468,6 +504,14 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
 
     elegirRevivir(mascota: TipoDeMascota): void {
         this.mascotaRevivir = this.mascotaRevivir === mascota ? null : mascota;
+        this.mascotaPlazo = null;
+        this.mascotaPlazoCumplido = false;
+    }
+
+    elegirPlazo(mascota: TipoDeMascota): void {
+        this.mascotaPlazo = this.mascotaPlazo === mascota ? null : mascota;
+        this.mascotaRevivir = null;
+        this.mascotaPlazoCumplido = false;
     }
 
     /** Las mascotas perdidas de la sesión abierta (`GET …/sesiones/{numero}`), al abrir «Su mascota». */
@@ -571,8 +615,10 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             case 'mascota': {
                 if (this.cargandoMascotas)
                     return 'Cargando sus mascotas…';
-                if (!this.mascotaRevivir)
+                if (!this.mascotaRevivir && !this.mascotaPlazo)
                     return 'Elige a quién devolverle la vida, o lo que quieres hacer con su mascota.';
+                if (this.mascotaRevivir && this.revivirPidePlazo && !this.mascotaPlazoCumplido)
+                    return 'Confirma que ya pasó el plazo para devolverle la vida.';
                 return this.mascotaConcepto.length > MAXIMO_CONCEPTO_EVENTO ? `El concepto puede tener como mucho ${MAXIMO_CONCEPTO_EVENTO} caracteres.` : null;
             }
             case 'nota': {
@@ -872,7 +918,12 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             case 'truco':
                 return this.trucoElegido ? { tipo: 'truco_ensenado', idTruco: this.trucoElegido.Id, ...concepto(this.trucoConcepto) } : null;
             case 'mascota':
-                return this.mascotaRevivir ? { tipo: 'mascota_revivida', mascota: this.mascotaRevivir, ...concepto(this.mascotaConcepto) } : null;
+                if (this.mascotaPlazo)
+                    return { tipo: 'mascota_plazo_cumplido', mascota: this.mascotaPlazo, ...concepto(this.mascotaConcepto) };
+                return this.mascotaRevivir
+                    ? { tipo: 'mascota_revivida', mascota: this.mascotaRevivir,
+                        ...(this.revivirPidePlazo ? { plazoCumplido: this.mascotaPlazoCumplido } : {}), ...concepto(this.mascotaConcepto) }
+                    : null;
             case 'nota':
                 return { tipo: 'nota', texto: this.notaTexto.trim() };
             default:
@@ -973,6 +1024,8 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         this.trucoElegido = null;
         this.trucoConcepto = '';
         this.mascotaRevivir = null;
+        this.mascotaPlazo = null;
+        this.mascotaPlazoCumplido = false;
         this.mascotaConcepto = '';
         this.mascotasPerdidas = null;
     }

@@ -14,6 +14,7 @@ import {
     MonstruoDetalle,
     MonstruoIndice,
     MonstruoMutacionResponse,
+    MonturaProgresion,
 } from "../interfaces/monstruo";
 import type { TipoDeMascota } from "../interfaces/sesiones";
 import { cabeceraApiConFirebase } from "./platform-session.service";
@@ -25,6 +26,7 @@ import { FirebaseInjectionContextService } from "./firebase-injection-context.se
 import {
     leerCompaneroProgresion,
     leerFamiliarProgresion,
+    leerMonturaProgresion,
     normalizeCompaneroMonstruoDetalle,
     normalizeFamiliarMonstruoDetalle,
     normalizeMonstruoDetalle,
@@ -71,14 +73,15 @@ export class MonstruoService {
     }
 
     /**
-     * El detalle de los monstruos que pueden ser mascota, para los selectores del familiar y del compañero: los ids del
-     * índice con `Familiar` o `Companero` (solo los de `tipo`, si se dice) y el `getMonstruo` de cada uno, por nombre. Emite
+     * El detalle de los monstruos que pueden ser mascota, para los selectores del familiar, del compañero y de la montura: los
+     * ids del índice con `Familiar`, `Companero` o `Montura` (solo los de `tipo`, si se dice) y el `getMonstruo` de cada uno, por nombre. Emite
      * una vez. Un monstruo que no se puede leer se queda fuera; si no se puede leer ninguno, termina con error.
      */
     getMonstruosMascota(tipo?: TipoDeMascota): Observable<MonstruoDetalle[]> {
         const puedeSer = (monstruo: MonstruoIndice) => tipo === 'familiar'
             ? monstruo.Familiar
-            : tipo === 'companero' ? monstruo.Companero : monstruo.Familiar || monstruo.Companero;
+            : tipo === 'companero' ? monstruo.Companero
+                : tipo === 'montura' ? !!monstruo.Montura : monstruo.Familiar || monstruo.Companero || !!monstruo.Montura;
         return this.getMonstruosIndice().pipe(
             take(1),
             switchMap((indice) => {
@@ -215,6 +218,14 @@ export class MonstruoService {
      * Draconomicon, pág. 141; Guía del DM, pág. 200): la caché `FamiliaresProgresion` o, si no está o le faltan las tablas,
      * `GET /familiares/progresion`.
      */
+    /**
+     * Las tablas de la montura especial, lo que da cada nivel y las plantillas que dan resistencia a conjuros
+     * (`GET /monturas/progresion`, sin caché propia: la web la pide al abrir el paso de la montura; tanda 8i y 8k).
+     */
+    getMonturasProgresion(): Observable<MonturaProgresion> {
+        return this.http.get(`${environment.apiUrl}monturas/progresion`).pipe(map((raw) => leerMonturaProgresion(raw)));
+    }
+
     getFamiliaresProgresion(): Observable<FamiliarProgresion> {
         return cacheRtdbOApi({
             escuchar: escucharRtdb(this.db, this.firebaseContextSvc, "FamiliaresProgresion"),

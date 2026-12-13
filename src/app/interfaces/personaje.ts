@@ -14,6 +14,8 @@ import { DoteContextual, DoteLegacy } from "./dote-contextual";
 import { EnemigoPredilectoSeleccion } from "./enemigo-predilecto-seleccion";
 import { PersonajeIncarnum } from "./incarnum";
 import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle } from "./monstruo";
+import type { PersonajeCreateMonturaDto } from "./personajes-api";
+import type { MonturaDelPersonaje } from "src/app/services/utils/montura-reglas";
 import { RacialBonificadorContra, RacialDetalle } from "./racial";
 import { ListaLanzamientoRaza } from "./raza";
 import { PersonajeSimple } from "./simplificaciones/personaje-simple";
@@ -568,6 +570,22 @@ export interface Personaje extends PersonajeSimple {
     }[]
     Familiares: FamiliarMonstruoDetalle[];
     Companeros: CompaneroMonstruoDetalle[];
+    /**
+     * La montura del motor (la creación y las sesiones; tanda 8k): la criatura del catálogo con su nombre propio y lo que
+     * trae guardado (`MonturaDelPersonaje`). Una como mucho.
+     */
+    Monturas?: MonturaDelPersonaje[];
+    /**
+     * Solo en la ficha de la API (`montura`, desde la API 1.55.0): la montura especial, con la forma del alta (ids y
+     * valores), o `null`.
+     */
+    Montura?: PersonajeCreateMonturaDto | null;
+    /**
+     * Solo en la ficha de la API (`penalizacionesPorMascota`, desde la API 1.55.0): lo que pierde a las tiradas de ataque y
+     * de daño con armas por una mascota perdida que aún no ha reemplazado (el paladín cuya montura murió). Se enseña aparte:
+     * no se suma a los totales.
+     */
+    Penalizaciones_mascota?: PenalizacionPorMascota[];
     Conjuros: Conjuro[];
     /**
      * Solo en la ficha de la API (`armasNaturales`, desde el 2026-11-07): sus armas naturales ya resueltas (raza, aptitudes
@@ -692,4 +710,11 @@ export interface PersonajeExClase {
      * antes), no se sabe.
      */
     Especiales?: number[];
+}
+
+/** Una penalización del amo por una mascota perdida (`penalizacionesPorMascota` de la ficha): `valor`, −1. */
+export interface PenalizacionPorMascota {
+    mascota: 'companero' | 'familiar' | 'montura';
+    nombre: string;
+    valor: number;
 }

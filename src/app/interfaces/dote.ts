@@ -226,7 +226,7 @@ export interface Dote {
 
 /** Una fila de `Mascota_nivel_efectivo` de una dote. */
 export interface DoteMascotaNivelEfectivo {
-    Mascota: 'companero' | 'familiar';
+    Mascota: 'companero' | 'familiar' | 'montura';
     Suma: number;
     Hasta_nivel_personaje: boolean;
 }

@@ -6,7 +6,8 @@ import { CausaMascotaPerdida, CosteDeLaMascota, MascotaPerdida, SalvacionMascota
 import { TEXTOS_COMPANERO } from './companero-reglas';
 import { tirarDado } from './dados';
 import { TEXTOS_FAMILIAR } from './familiar-reglas';
-import { FuenteMascota, fuentesMascota } from './mascota-cupos';
+import { columnaDeLaMascota, FuenteMascota, fuentesMascota } from './mascota-cupos';
+import { TEXTOS_MONTURA } from './montura-reglas';
 import { toInt } from './normalizacion';
 import { totalesPersonaje } from './personaje-totales';
 
@@ -24,25 +25,42 @@ export interface TextosMascotaEnLaSesion {
     queConArticulo: string;
     etiqueta: string;
     obtener: string;
+    /** El botón de perderla, delante de su nombre: «Liberar o perder a» (el compañero y la montura), «Abandonar o perder a». */
+    perder: string;
+    /** Si se dice en femenino (la montura): «la montura», «a otra», «Liberarla». */
+    femenino?: boolean;
 }
 
-function textosDe(que: string, obtener: string): TextosMascotaEnLaSesion {
-    return { que, queConArticulo: `el ${que}`, etiqueta: que.charAt(0).toUpperCase() + que.slice(1), obtener };
+function textosDe(que: string, obtener: string, perder: string, femenino = false): TextosMascotaEnLaSesion {
+    return { que, queConArticulo: `${femenino ? 'la' : 'el'} ${que}`, etiqueta: que.charAt(0).toUpperCase() + que.slice(1), obtener,
+        perder, ...(femenino ? { femenino } : {}) };
 }
 
 export const TEXTOS_MASCOTA: Record<TipoDeMascota, TextosMascotaEnLaSesion> = {
-    companero: textosDe(TEXTOS_COMPANERO.mascota, `Llamar a un ${TEXTOS_COMPANERO.mascota}`),
-    familiar: textosDe(TEXTOS_FAMILIAR.mascota, `Obtener un ${TEXTOS_FAMILIAR.mascota}`),
+    companero: textosDe(TEXTOS_COMPANERO.mascota, `Llamar a un ${TEXTOS_COMPANERO.mascota}`, 'Liberar o perder a'),
+    familiar: textosDe(TEXTOS_FAMILIAR.mascota, `Obtener un ${TEXTOS_FAMILIAR.mascota}`, 'Abandonar o perder a'),
+    // El paladín llama a su montura (MJ pág. 55); el siervo infernal también se llama (GDM pág. 190).
+    montura: textosDe(TEXTOS_MONTURA.mascota, `Llamar a una ${TEXTOS_MONTURA.mascota}`, 'Liberar o perder a', true),
 };
 
-/** Las causas de perder cada mascota, con su texto (MJ pág. 35: se libera al compañero; pág. 45: se abandona al familiar). */
+/**
+ * Las causas de perder cada mascota, con su texto (MJ pág. 35: se libera al compañero; pág. 45: se abandona al familiar;
+ * pág. 55: la montura se libera o muere).
+ */
 export const CAUSAS_DE_PERDER: Record<TipoDeMascota, ReadonlyArray<{ valor: CausaMascotaPerdida; nombre: string; }>> = {
     companero: [{ valor: 'liberacion', nombre: 'Liberarlo' }, { valor: 'muerte', nombre: 'Murió' }],
     familiar: [{ valor: 'abandono', nombre: 'Abandonarlo' }, { valor: 'muerte', nombre: 'Murió' }],
+    montura: [{ valor: 'liberacion', nombre: 'Liberarla' }, { valor: 'muerte', nombre: 'Murió' }],
 };
 
-/** La mascota de la ficha de ese tipo (activa o inactiva: las dos ocupan el hueco), o `null`. */
-export function mascotaDeLaFicha(pj: Personaje | null | undefined, mascota: TipoDeMascota): CompaneroMonstruoDetalle | FamiliarMonstruoDetalle | null {
+/**
+ * La mascota de la ficha de ese tipo (activa o inactiva: las dos ocupan el hueco), o `null`. La montura de la ficha llega con
+ * la forma del alta (`Montura`): su nombre y si está inactiva.
+ */
+export function mascotaDeLaFicha(pj: Personaje | null | undefined, mascota: TipoDeMascota)
+    : CompaneroMonstruoDetalle | FamiliarMonstruoDetalle | { Nombre: string; Inactiva?: boolean; } | null {
+    if (mascota === 'montura')
+        return pj?.Montura ? { Nombre: pj.Montura.nombre, ...(pj.Montura.inactiva ? { Inactiva: true } : {}) } : null;
     return (mascota === 'companero' ? pj?.Companeros?.[0] : pj?.Familiares?.[0]) ?? null;
 }
 
@@ -53,7 +71,7 @@ export function nombrePropioDeLaMascota(pj: Personaje | null | undefined, mascot
 
 /** Las clases del personaje que le dan esa mascota ahora (sin las de una ex clase que perdió la aptitud). */
 export function fuentesDeLaMascota(pj: Personaje | null | undefined, clases: Clase[], mascota: TipoDeMascota): FuenteMascota[] {
-    return pj ? fuentesMascota(pj, clases, mascota === 'companero' ? 'Otorga_companero' : 'Otorga_familiar') : [];
+    return pj ? fuentesMascota(pj, clases, columnaDeLaMascota(mascota)) : [];
 }
 
 /** Su coste de la sesión: el de la API (`mascotas` de `GET …/sesiones/{numero}`, ya calculado), o `null` si no le da ninguna. */
@@ -85,7 +103,11 @@ export function tirarFortaleza(fortaleza: number, cd: number, d20: number = tira
 export function puedeObtenerLaMascota(pj: Personaje | null | undefined, clases: Clase[], mascota: TipoDeMascota): boolean {
     if (!pj || mascotaDeLaFicha(pj, mascota))
         return false;
-    return fuentesDeLaMascota(pj, clases, mascota).reduce((total, fuente) => total + Math.max(0, toInt(fuente.aporta)), 0) > 0;
+    let fuentes = fuentesDeLaMascota(pj, clases, mascota);
+    // La montura: solo la dan las que no la mejoran solo (el emisario divino), si alguna la da por sí sola (no `Solo_suma`).
+    if (mascota === 'montura')
+        fuentes = fuentes.some((f) => !f.datos?.Solo_mejora && !f.datos?.Solo_suma) ? fuentes.filter((f) => !f.datos?.Solo_mejora) : [];
+    return fuentes.reduce((total, fuente) => total + Math.max(0, toInt(fuente.aporta)), 0) > 0;
 }
 
 /** La pérdida vigente de esa mascota (`mascotasPerdidas`), o `null`. */
@@ -98,10 +120,11 @@ export function perdidaDeLaMascota(perdidas: readonly MascotaPerdida[] | null | 
  * (la API rechaza la subida que la trae: `400 subida_cambio_no_permitido`; hallazgo 1 del máster).
  */
 export function sinMascotaNueva(ficha: PersonajeCreateRequestDto, antes: PersonajeCreateRequestDto): PersonajeCreateRequestDto {
-    const { companero, familiar, ...resto } = ficha;
+    const { companero, familiar, montura, ...resto } = ficha;
     return {
         ...resto,
         ...(companero && antes.companero ? { companero } : {}),
         ...(familiar && antes.familiar ? { familiar } : {}),
+        ...(montura && antes.montura ? { montura } : {}),
     } as PersonajeCreateRequestDto;
 }

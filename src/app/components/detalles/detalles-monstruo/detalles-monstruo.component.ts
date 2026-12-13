@@ -68,7 +68,12 @@ interface NivelClaseRequerido {
     especial: string;
     /** Lo que la fila suma al nivel efectivo del compañero, si no es 0 («−3», «+3»), o vacío. */
     ajuste: string;
+    /** El tamaño del amo que pide la fila de la montura (`Tamano_amo`: el caballo de guerra, para un amo Mediano), o vacío. */
+    tamanoAmo?: string;
 }
+
+/** Cómo puede tenerse el monstruo según una fila de `Niveles_clase`: de familiar, de compañero o de montura. */
+type ContextoNivelClase = 'Familiar' | 'Companero' | 'Montura';
 
 interface RequisitosRelacion {
     alineamientos: string[];
@@ -195,6 +200,7 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
     subtipos: { Id: number; Nombre: string; }[] = [];
     requisitosFamiliar: RequisitosRelacion | null = null;
     requisitosCompanero: RequisitosRelacion | null = null;
+    requisitosMontura: RequisitosRelacion | null = null;
     familiares: MonstruoDetalle[] = [];
     companeros: MonstruoDetalle[] = [];
     /** Los datos propios del familiar o compañero (su número, vida, DG y trucos adicionales, origen y plantilla). */
@@ -388,6 +394,7 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
             .sort(porNombre);
         this.requisitosFamiliar = relacionado ? null : this.requisitos('Familiar');
         this.requisitosCompanero = relacionado ? null : this.requisitos('Companero');
+        this.requisitosMontura = relacionado ? null : this.requisitos('Montura');
         this.familiares = this.relacionados(m?.Familiares);
         this.companeros = this.relacionados(m?.Companeros);
         this.relacion = this.calcularRelacion();
@@ -528,8 +535,8 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
         };
     }
 
-    private requisitos(tipo: 'Familiar' | 'Companero'): RequisitosRelacion | null {
-        const alineamientos = (this.monstruoData?.Alineamientos_requeridos?.[tipo] ?? [])
+    private requisitos(tipo: ContextoNivelClase): RequisitosRelacion | null {
+        const alineamientos = (tipo === 'Montura' ? [] : this.monstruoData?.Alineamientos_requeridos?.[tipo] ?? [])
             .map((item) => `${item?.Nombre ?? ''}`.trim())
             .filter((item) => tieneTextoVisible(item));
         const niveles = this.getNivelesClaseRequeridos(tipo);
@@ -567,7 +574,7 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
             .join(' | ');
     }
 
-    private getNivelesClaseRequeridos(tipo: 'Familiar' | 'Companero'): NivelClaseRequerido[] {
+    private getNivelesClaseRequeridos(tipo: ContextoNivelClase): NivelClaseRequerido[] {
         return this.getNivelesClaseNormalizados()
             .filter((item) => this.getContextosNivelClase(item).includes(tipo))
             .map((item) => ({
@@ -579,6 +586,7 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
                 alineamiento: item.alineamiento,
                 especial: item.especial,
                 ajuste: item.ajuste,
+                ...(item.tamanoAmo ? { tamanoAmo: item.tamanoAmo } : {}),
             }));
     }
 
@@ -595,6 +603,7 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
                 alineamiento: textoEjesAlineamiento(item?.Preferencia_legal?.Nombre, item?.Preferencia_moral?.Nombre),
                 especial: `${item?.Especial?.Nombre ?? ''}`.trim(),
                 ajuste: textoDelAjuste(item?.Ajuste),
+                tamanoAmo: `${item?.Tamano_amo?.Nombre ?? ''}`.trim(),
             }));
     }
 
@@ -603,7 +612,9 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
      * clase; el animal celestial de Compañero elevado, de compañero). Sin ella (su clase no da ninguna), por lo que puede
      * ser el monstruo: de compañero si puede serlo (`Companero`) y, si no, de familiar; así no se pierde la fila.
      */
-    private getContextosNivelClase(nivel: NivelClaseRequerido & { mascota: TipoDeMascota | null; }): Array<'Familiar' | 'Companero'> {
+    private getContextosNivelClase(nivel: NivelClaseRequerido & { mascota: TipoDeMascota | null; }): ContextoNivelClase[] {
+        if (nivel.mascota === 'montura')
+            return ['Montura'];
         if (nivel.mascota === 'familiar')
             return ['Familiar'];
         if (nivel.mascota === 'companero')

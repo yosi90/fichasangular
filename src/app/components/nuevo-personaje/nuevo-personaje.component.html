@@ -1071,6 +1071,19 @@
         </app-selector-companero-modal>
     </ng-container>
 
+    <ng-container *ngIf="modalSelectorMonturaAbierto">
+        <app-selector-companero-modal titulo="Seleccionar montura" [textos]="textosSelectorMontura"
+            [companerosElegibles]="selectorMonturaElegibles" [companerosBloqueados]="selectorMonturaBloqueados"
+            [nivelesRequeridos]="selectorMonturaNivelesRequeridos" [ajustes]="selectorMonturaAjustes"
+            [companerosSeleccionados]="Personaje.Monturas ?? []" [errorApi]="selectorMonturaErrorApi"
+            [incluirHomebrew]="selectorMonturaIncluirHomebrew" [cuposDisponibles]="selectorMonturaCuposDisponibles"
+            [nombreCompanero]="selectorMonturaNombre" (confirmar)="onConfirmarSelectorMontura($event)"
+            (omitir)="onOmitirSelectorMontura()" (detalle)="onDetalleSelectorCompanero($event)"
+            (incluirHomebrewChange)="onCambioHomebrewSelectorMontura($event)"
+            (nombreCompaneroChange)="onCambioNombreSelectorMontura($event)">
+        </app-selector-companero-modal>
+    </ng-container>
+
     <ng-container *ngIf="modalSelectorExtraHabilidadAbierto">
         <app-selector-extra-habilidad-modal [titulo]="selectorExtraHabilidadTitulo"
             [habilidadNombre]="selectorExtraHabilidadNombre" [opciones]="selectorExtraHabilidadOpciones"

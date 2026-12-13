@@ -29,9 +29,11 @@ import {
     FamiliarAptitudNivel,
     FamiliarMonstruoDetalle,
     FamiliarProgresion,
+    MonturaProgresion,
     MascotaAptitudNivel,
 } from '../interfaces/monstruo';
-import { AptitudesMascotaDelNivel, criaturaDeLaMascota, DotesDelAmo, FilaMascotaResuelta } from './utils/mascota-cupos';
+import { aptitudesMonturaDelNivel, dadosDelMonstruo, EntradasSelectorMontura, entradasDelSelectorMontura, EstadoCuposMontura, EXTRA_ESPECIAL_MONTURA, listasQueCierran, MonturaDelPersonaje, monturaParaGuardar, resolverEstadoCuposMontura, resolverFilaMontura, valoresDeLaMontura } from './utils/montura-reglas';
+import { AptitudesMascotaDelNivel, criaturaDeLaMascota, DotesDelAmo, FilaMascotaResuelta, vecesDeLaAptitud } from './utils/mascota-cupos';
 import { razonesAlineamientoMascota } from './utils/nivel-clase-monstruo';
 import type { EstadoDeLasMascotas, LoQueDanLasMascotasAlAmo } from './utils/mascota-al-dia';
 import { BonificadoresDotesPersonaje, GradoSumadoPersonaje, Personaje, PersonajeNivelLanzadorResumen } from '../interfaces/personaje';
@@ -45,7 +47,7 @@ import { NivelPerdido, TipoDeMascota } from '../interfaces/sesiones';
 import { SubtipoRef, SubtipoResumen } from '../interfaces/subtipo';
 import { TipoCriatura } from '../interfaces/tipo_criatura';
 import { VentajaDetalle } from '../interfaces/ventaja';
-import { PersonajeCreateColeccionesDto, PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateMascotasDto, PersonajeCreateNivelDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto, PersonajeParteDto, PersonajeProgresionLanzadorDto, PersonajeProgresionLanzadorSeleccionDto } from '../interfaces/personajes-api';
+import { PersonajeCreateColeccionesDto, PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateMascotasDto, PersonajeCreateMonturaDto, PersonajeCreateNivelDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto, PersonajeParteDto, PersonajeProgresionLanzadorDto, PersonajeProgresionLanzadorSeleccionDto } from '../interfaces/personajes-api';
 import { bonoRacialCondicional, parteCondicionalVarios } from './utils/habilidad-raza-condicional';
 import {
     bonificadoresCondicionalesDeRaciales,
@@ -464,12 +466,17 @@ const LONGITUD_ORIGEN_DOTE = 100;
  * El origen de una dote que el amo gana con su familiar, con la nota de su tabla si cabe: «Familiar (solo mientras el
  * familiar esté al alcance de la mano del amo)». Es lo que la ficha enseña junto a la dote.
  */
-function origenDeDoteDelFamiliar(nota: string | null | undefined): string {
+export function origenDeDoteDelFamiliar(nota: string | null | undefined, nivelDeLaCopia: number | null = null): string {
     const texto = `${nota ?? ''}`.trim().replace(/\.$/, '');
-    if (texto.length < 1)
-        return ORIGEN_DOTE_FAMILIAR;
-    const origen = `${ORIGEN_DOTE_FAMILIAR} (${texto.charAt(0).toLocaleLowerCase('es')}${texto.slice(1)})`;
-    return origen.length <= LONGITUD_ORIGEN_DOTE ? origen : ORIGEN_DOTE_FAMILIAR;
+    const nota_ = texto.length > 0 ? `${texto.charAt(0).toLocaleLowerCase('es')}${texto.slice(1)}` : '';
+    // La copia de una fila que se repite (`Repite_cada`: el *Conjuro de familiar* del familiar épico, tanda 8k), con el
+    // nivel en que la gana: «Familiar (nivel 31: por el familiar épico: …)» o, si no cabe, «Familiar (nivel 31)». Como la API
+    // (`mascota_inactiva.origen_del_familiar`).
+    const corto = nivelDeLaCopia !== null ? `${ORIGEN_DOTE_FAMILIAR} (nivel ${nivelDeLaCopia})` : ORIGEN_DOTE_FAMILIAR;
+    if (nota_.length < 1)
+        return corto;
+    const origen = nivelDeLaCopia !== null ? `${corto.slice(0, -1)}: ${nota_})` : `${corto} (${nota_})`;
+    return origen.length <= LONGITUD_ORIGEN_DOTE ? origen : corto;
 }
 
 /** Si el origen de una dote es el de las que da el familiar (con su nota o sin ella). */
@@ -962,13 +969,14 @@ interface DestinoModificadoresDote {
  * DG raciales (`raza_dg`) o la del compañero animal (`companero`: la elige con sus DG, `dgCompanero`, juzgada como
  * criatura).
  */
-export type DoteFuentePendiente = 'nivel' | 'adicional' | 'epica' | 'raza' | 'raza_dg' | 'companero';
+export type DoteFuentePendiente = 'nivel' | 'adicional' | 'epica' | 'raza' | 'raza_dg' | 'companero' | 'familiar';
 
 /** El hueco que se guarda de una dote elegida en una pendiente de esa fuente (`niveles[].elecciones[].hueco`). */
 export function huecoDeLaFuente(fuente: DoteFuentePendiente): HuecoDote | undefined {
     if (fuente === 'raza' || fuente === 'raza_dg')
         return 'raza';
-    return fuente === 'companero' ? undefined : fuente;
+    // Las del compañero (sus DG) y las copias que da la tabla del familiar no son de un hueco de dote del personaje.
+    return fuente === 'companero' || fuente === 'familiar' ? undefined : fuente;
 }
 
 /**
@@ -1059,6 +1067,8 @@ export interface DotePendienteState {
      * dragones épicos; reglas épicas, tanda 4): solo esa dote.
      */
     soloDote?: { Id: number; Nombre: string; } | null;
+    /** De dónde sale la dote única de `soloDote`, para el motivo del selector; sin él, la raza por su nivel de lanzador. */
+    soloDotePor?: string | null;
     /**
      * La de una aptitud con su lista cerrada de dotes (`listaDeDotesDeLaAptitud`; tanda 8g, dictamen B): solo una de ellas
      * (con el extra de su fila, si lo fija), cuyos prerrequisitos cumpla. Sustituye al tipo de dote.
@@ -1543,6 +1553,10 @@ export class NuevoPersonajeService {
     private catalogoTrucos: Truco[] = [];
     /** Las tablas del familiar y lo que sigue cada pseudoplantilla (`GET /familiares/progresion`); `null` sin cargar. */
     private progresionFamiliar: FamiliarProgresion | null = null;
+    /** Las tablas de la montura (`GET /monturas/progresion`; tanda 8k): sin ellas, la montura no se pone al día. */
+    private progresionMontura: MonturaProgresion | null = null;
+    /** Las criaturas del catálogo de la montura, para las listas que cierra una aptitud (`listasQueCierran`). */
+    private catalogoMonturas: MonturaDelPersonaje[] = [];
     /** Las caras de los tipos de dado del catálogo: la escalera de los cambios de dado de las plantillas. */
     private escaleraDados: number[] = [];
     /** La tabla 9-1 de la carga por Fuerza y los tamaños con sus multiplicadores (`GET /capacidades-carga`, `/tamanos`). */
@@ -2489,6 +2503,16 @@ export class NuevoPersonajeService {
     /** Las tablas del familiar, sus aptitudes por nivel y sus pseudoplantillas (`GET /familiares/progresion` o su caché). */
     setProgresionFamiliar(progresion: FamiliarProgresion | null): void {
         this.progresionFamiliar = progresion;
+    }
+
+    /** Las tablas de la montura, lo que da cada nivel y las plantillas con resistencia a conjuros (`GET /monturas/progresion`). */
+    setProgresionMontura(progresion: MonturaProgresion | null): void {
+        this.progresionMontura = progresion;
+    }
+
+    /** Las criaturas que pueden ser montura (`construirCatalogoMonturasDesdeMonstruos`), para las listas cerradas. */
+    setCatalogoMonturas(catalogo: MonturaDelPersonaje[]): void {
+        this.catalogoMonturas = [...(catalogo ?? [])];
     }
 
     setCatalogoSubtipos(subtipos: SubtipoResumen[]): void {
@@ -4550,6 +4574,124 @@ export class NuevoPersonajeService {
     }
 
     /**
+     * Las clases que le dan la montura, su cupo, su nivel efectivo y lo que dan a su tabla (tanda 8k): con sus dotes y su
+     * nivel de personaje (el siervo infernal sigue su nivel de personaje), como la API.
+     */
+    getEstadoCuposMontura(): EstadoCuposMontura {
+        const delAmo = this.dotesDelAmoParaSuMascota();
+        return resolverEstadoCuposMontura(this.personajeCreacion, this.catalogoClases, this.personajeCreacion.Monturas,
+            delAmo, toInt(delAmo.nivelPersonaje));
+    }
+
+    /** El tamaño del amo (el de su raza), el que mira una fila de la lista de la montura con `Tamano_amo`. */
+    private idTamanoDelAmo(): number | null {
+        const id = toInt(this.personajeCreacion?.Raza?.Tamano?.Id);
+        return id > 0 ? id : null;
+    }
+
+    /** La fila de la lista con la que tiene esa montura (`resolverFilaMontura`, con su tamaño y las listas que cierra). */
+    resolverFilaDeLaMontura(montura: MonturaDelPersonaje, estado: EstadoCuposMontura = this.getEstadoCuposMontura(),
+        dotes: ReadonlySet<number> = this.idsDotesDelPersonaje()): FilaMascotaResuelta {
+        const criaturas = this.catalogoMonturas.length > 0 ? this.catalogoMonturas : [montura];
+        return resolverFilaMontura(montura, estado, dotes, {
+            idTamanoAmo: this.idTamanoDelAmo(), cierran: listasQueCierran(criaturas, estado.aptitudesQueAbren),
+        });
+    }
+
+    /** Las entradas del selector de la montura con ese catálogo y el homebrew. */
+    entradasDelSelectorDeMontura(catalogo: MonturaDelPersonaje[], incluirHomebrew: boolean): EntradasSelectorMontura {
+        return entradasDelSelectorMontura({
+            monturas: catalogo, estado: this.getEstadoCuposMontura(), dotesPersonaje: this.idsDotesDelPersonaje(),
+            idTamanoAmo: this.idTamanoDelAmo(), incluirHomebrew,
+        });
+    }
+
+    /**
+     * Le da al personaje la montura elegida (del catálogo, con su plantilla y sus filas): su nombre propio y, al ponerla al
+     * día, lo que da su tabla al amo (el vínculo de empatía, compartir conjuros…).
+     */
+    registrarMonturaSeleccionada(criatura: MonturaDelPersonaje | null | undefined, nombre = ''): { registrado: boolean; razon: string; } {
+        if (!criatura)
+            return { registrado: false, razon: 'No se ha elegido ninguna montura.' };
+        if (this.getEstadoCuposMontura().cuposDisponibles < 1)
+            return { registrado: false, razon: 'Ninguna clase le da ahora una montura, o ya la tiene.' };
+        const resuelta = this.resolverFilaDeLaMontura(criatura);
+        if (!resuelta.fila)
+            return { registrado: false, razon: resuelta.razones.join(' ') || 'No puede tener esa montura.' };
+        const montura: MonturaDelPersonaje = {
+            ...criatura,
+            Monstruo_origen: { Id: toInt(criatura.Id), Nombre: `${criatura.Nombre ?? ''}`.trim() },
+            Nombre: `${nombre ?? ''}`.trim() || `${criatura.Nombre ?? ''}`.trim(),
+            Especiales: [],
+        };
+        delete montura.Guardada;
+        this.personajeCreacion.Monturas = [montura];
+        this.ponerMonturaAlDia(montura, this.getEstadoCuposMontura(), this.idsDotesDelPersonaje());
+        this.recalcularDerivadasPorCaracteristicas();
+        this.recalcularDerivadasPorCombate();
+        return { registrado: true, razon: '' };
+    }
+
+    /** Quita la montura y lo que el personaje lleva por ella (las aptitudes de su vínculo, con el extra «Montura»). */
+    quitarMontura(): void {
+        this.quitarMascota('montura');
+    }
+
+    /**
+     * La montura con su tabla a su nivel: activa (y lo que da al amo) si cumple su fila; si no, como está y, con
+     * `desactivar`, inactiva y sin lo que daba al amo. Sin las tablas de la montura, como está.
+     */
+    private ponerMonturaAlDia(montura: MonturaDelPersonaje, estado: EstadoCuposMontura, dotes: ReadonlySet<number>, desactivar = false): void {
+        if ((this.progresionMontura?.Tablas ?? []).length < 1)
+            return;
+        const resuelta = this.resolverFilaDeLaMontura(montura, estado, dotes);
+        if (resuelta.fila) {
+            delete montura.Inactiva;
+            const valores = valoresDeLaMontura(this.progresionMontura, estado.niveles, resuelta.nivelTabla, {
+                inteligencia: (montura.Caracteristicas as any)?.Inteligencia ?? null, dados: dadosDelMonstruo(montura),
+            }, toInt(montura.Plantilla?.Id));
+            const aptitudes = aptitudesMonturaDelNivel(this.progresionMontura, valores.tabla, resuelta.nivelTabla, estado.sinAptitudes);
+            const suyas = new Set(aptitudes.delAmo.map((a) => toInt(a.Especial?.Id)).filter((id) => id > 0));
+            // Fuera las del vínculo que ya no le tocan (al perder un nivel), y dentro las de su nivel.
+            const extra = normalizarTexto(EXTRA_ESPECIAL_MONTURA);
+            this.personajeCreacion.Claseas = (this.personajeCreacion.Claseas ?? []).filter((e) =>
+                normalizarTexto(e?.Extra ?? '') !== extra || suyas.has(toInt(e?.Id)));
+            aptitudes.delAmo.forEach((a) => {
+                if (a.Especial)
+                    this.asegurarEspecialDelVinculo(a.Especial.Id, a.Especial.Nombre, EXTRA_ESPECIAL_MONTURA);
+            });
+            return;
+        }
+        if (!desactivar || !this.seJuzgaLaMascota(montura))
+            return;
+        montura.Inactiva = true;
+        this.quitarLoQueLeDaSuMascota('montura');
+    }
+
+    /**
+     * La montura en la forma del alta (`montura`), o `undefined` sin ella: con su tabla a su nivel efectivo (sus valores y
+     * sus aptitudes) o, inactiva, los de su monstruo; lo que eligió con sus DG, el de la ficha (`monturaParaGuardar`).
+     */
+    monturaParaGuardar(): PersonajeCreateMonturaDto | undefined {
+        const montura = (this.personajeCreacion.Monturas ?? [])[0];
+        if (!montura)
+            return undefined;
+        if ((this.progresionMontura?.Tablas ?? []).length < 1)
+            return montura.Guardada ? JSON.parse(JSON.stringify(montura.Guardada)) : undefined;
+        if (montura.Inactiva)
+            return monturaParaGuardar(montura, null);
+        const estado = this.getEstadoCuposMontura();
+        const resuelta = this.resolverFilaDeLaMontura(montura, estado);
+        if (!resuelta.fila)
+            return montura.Guardada ? JSON.parse(JSON.stringify(montura.Guardada)) : monturaParaGuardar(montura, null);
+        const valores = valoresDeLaMontura(this.progresionMontura, estado.niveles, resuelta.nivelTabla, {
+            inteligencia: (montura.Caracteristicas as any)?.Inteligencia ?? null, dados: dadosDelMonstruo(montura),
+        }, toInt(montura.Plantilla?.Id));
+        const aptitudes = aptitudesMonturaDelNivel(this.progresionMontura, valores.tabla, resuelta.nivelTabla, estado.sinAptitudes);
+        return monturaParaGuardar(montura, { valores, especiales: aptitudes.especiales, dotes: aptitudes.dotes });
+    }
+
+    /**
      * Lo que mira de sus dotes el nivel efectivo de su mascota (`nivelConLasDotes`): las suyas del catálogo
      * (`Mascota_nivel_efectivo`) y su nivel de personaje (sus DG), como la API.
      */
@@ -4722,6 +4864,8 @@ export class NuevoPersonajeService {
             this.personajeCreacion.Companeros = [];
             this.dgsCompaneroRepartidos = 0;
             this.rangosDelCompaneroRepartidos = false;
+        } else if (tipo === 'montura') {
+            this.personajeCreacion.Monturas = [];
         } else {
             this.personajeCreacion.Familiares = [];
         }
@@ -4737,14 +4881,20 @@ export class NuevoPersonajeService {
      */
     private quitarLoQueLeDaSuMascota(tipo: TipoDeMascota): void {
         const pj = this.personajeCreacion;
-        const otra = tipo === 'companero' ? (pj.Familiares ?? [])[0] : (pj.Companeros ?? [])[0];
-        const deLaOtra = otra && !otra.Inactiva ? this.loQueDaLaMascotaAlAmo(tipo === 'companero' ? 'familiar' : 'companero').especiales : new Set<number>();
+        // Lo que también le dan las otras mascotas, si están activas, se queda.
+        const otras: Array<[TipoDeMascota, { Inactiva?: boolean; } | undefined]> = [
+            ['companero', (pj.Companeros ?? [])[0]], ['familiar', (pj.Familiares ?? [])[0]], ['montura', (pj.Monturas ?? [])[0]],
+        ];
+        const deLaOtra = new Set<number>(otras.filter(([t, m]) => t !== tipo && !!m && !m.Inactiva)
+            .flatMap(([t]) => [...this.loQueDaLaMascotaAlAmo(t).especiales]));
         const suyas = this.loQueDaLaMascotaAlAmo(tipo).especiales;
-        const extra = normalizarTexto(tipo === 'companero' ? EXTRA_ESPECIAL_COMPANERO : EXTRA_ESPECIAL_FAMILIAR);
+        const extra = normalizarTexto(tipo === 'companero' ? EXTRA_ESPECIAL_COMPANERO : tipo === 'montura' ? EXTRA_ESPECIAL_MONTURA : EXTRA_ESPECIAL_FAMILIAR);
         pj.Claseas = (pj.Claseas ?? []).filter((especial) => {
             const id = toInt(especial?.Id);
             return !((suyas.has(id) && !deLaOtra.has(id)) || normalizarTexto(especial?.Extra ?? '') === extra);
         });
+        if (tipo === 'familiar')
+            this.dotesPendientes = this.dotesPendientes.filter((p) => !(p.fuente === 'familiar' && p.estado !== 'resuelta'));
         if (tipo === 'familiar')
             (pj.DotesContextuales ?? [])
                 .filter((dote) => esOrigenDelFamiliar((dote?.Contexto as any)?.Origen))
@@ -4758,7 +4908,8 @@ export class NuevoPersonajeService {
     private loQueDaLaMascotaAlAmo(tipo: TipoDeMascota): LoQueDanLasMascotasAlAmo {
         const aptitudes: MascotaAptitudNivel[] = tipo === 'companero'
             ? [...(this.progresionCompanero?.Aptitudes ?? [])]
-            : (this.progresionFamiliar?.Tablas ?? []).flatMap((tabla) => tabla?.Aptitudes ?? []);
+            : tipo === 'montura' ? [...(this.progresionMontura?.Aptitudes ?? [])]
+                : (this.progresionFamiliar?.Tablas ?? []).flatMap((tabla) => tabla?.Aptitudes ?? []);
         const delAmo = aptitudes.filter((a) => a?.Destinatario === 'amo' || a?.Destinatario === 'ambos');
         return {
             especiales: new Set(delAmo.map((a) => toInt(a?.Especial?.Id)).filter((id) => id > 0)),
@@ -4773,9 +4924,10 @@ export class NuevoPersonajeService {
     loQueDanLasMascotasAlAmo(): LoQueDanLasMascotasAlAmo {
         const companero = this.loQueDaLaMascotaAlAmo('companero');
         const familiar = this.loQueDaLaMascotaAlAmo('familiar');
+        const montura = this.loQueDaLaMascotaAlAmo('montura');
         return {
-            especiales: new Set([...companero.especiales, ...familiar.especiales]),
-            dotes: new Set([...companero.dotes, ...familiar.dotes]),
+            especiales: new Set([...companero.especiales, ...familiar.especiales, ...montura.especiales]),
+            dotes: new Set([...companero.dotes, ...familiar.dotes, ...montura.dotes]),
         };
     }
 
@@ -5005,8 +5157,8 @@ export class NuevoPersonajeService {
             nivelProgresion: fuente === 'nivel'
                 ? Math.max(0, toInt(nivelProgresion)) || null
                 : null,
-            // Las de los DG raciales no son de un nivel de clase.
-            nivel: fuente !== 'raza_dg' && this.nivelEnCurso ? { ...this.nivelEnCurso } : null,
+            // Las de los DG raciales y las del familiar no son de un nivel de clase.
+            nivel: fuente !== 'raza_dg' && fuente !== 'familiar' && this.nivelEnCurso ? { ...this.nivelEnCurso } : null,
             ...(listaDotes ? { listaDotes } : {}),
         };
     }
@@ -5055,7 +5207,7 @@ export class NuevoPersonajeService {
         const motivoEpica = this.motivoDoteEpicaEnElHueco(dote, pendiente) ?? this.motivoFueraDeLaListaEpica(dote, pendiente)
             // La de la raza por su nivel de lanzador, solo su dote (reglas épicas, tanda 4).
             ?? (pendiente.soloDote && toInt(pendiente.soloDote.Id) !== toInt(dote.Id)
-                ? `En este hueco solo va ${pendiente.soloDote.Nombre} (la que da su raza por su nivel de lanzador).` : null)
+                ? `En este hueco solo va ${pendiente.soloDote.Nombre} (${pendiente.soloDotePor || 'la que da su raza por su nivel de lanzador'}).` : null)
             // La de una aptitud con su lista cerrada, solo una de ellas (tanda 8g, dictamen B).
             ?? motivoFueraDeLaListaDeLaAptitud(pendiente.listaDotes, toInt(dote.Id), `${dote.Nombre ?? ''}`);
         if (motivoEpica)
@@ -6165,7 +6317,8 @@ export class NuevoPersonajeService {
         if (!esDoteSoloEpica(dote))
             return null;
         const nivel = pendiente.nivel ?? null;
-        const huecoEpico = pendiente.fuente === 'epica'
+        // Las copias que da la tabla del familiar (el *Conjuro de familiar* del familiar épico) no van en un hueco de dote.
+        const huecoEpico = pendiente.fuente === 'epica' || pendiente.fuente === 'familiar'
             || (pendiente.fuente === 'nivel' && !!nivel && this.esNivelEpico(nivel.idClase, nivel.nivelClase));
         const razaExenta = pendiente.fuente !== 'companero'
             && razaTomaDotesEpicasSinNivelEpico(this.personajeCreacion?.IdPasoEdad, this.razaSeleccionada, this.razaBaseSeleccionadaCompleta);
@@ -6425,6 +6578,11 @@ export class NuevoPersonajeService {
 
         const estadoFamiliar = this.getEstadoCuposFamiliar();
         (this.personajeCreacion.Familiares ?? []).forEach((familiar) => this.ponerFamiliarAlDia(familiar, estadoFamiliar, dotes, desactivar));
+
+        if ((this.personajeCreacion.Monturas ?? []).length > 0) {
+            const estadoMontura = this.getEstadoCuposMontura();
+            (this.personajeCreacion.Monturas ?? []).forEach((montura) => this.ponerMonturaAlDia(montura, estadoMontura, dotes, desactivar));
+        }
     }
 
     /**
@@ -6437,10 +6595,10 @@ export class NuevoPersonajeService {
      */
     ponerMascotasAlDia(): EstadoDeLasMascotas {
         const pj = this.personajeCreacion;
-        if ((pj.Companeros ?? []).length < 1 && (pj.Familiares ?? []).length < 1)
+        if ((pj.Companeros ?? []).length < 1 && (pj.Familiares ?? []).length < 1 && (pj.Monturas ?? []).length < 1)
             return {};
         const dotes = this.idsDotesQueValen();
-        const actividad = () => [...(pj.Companeros ?? []), ...(pj.Familiares ?? [])].map((m) => !!m?.Inactiva).join();
+        const actividad = () => [...(pj.Companeros ?? []), ...(pj.Familiares ?? []), ...(pj.Monturas ?? [])].map((m) => !!m?.Inactiva).join();
         const antes = actividad();
         this.actualizarMascotasPorNivel(dotes, true);
         // Lo que gana o pierde el amo con ella (Alerta y sus rangos varios, el vínculo), como al elegirla o quitarla.
@@ -6469,6 +6627,12 @@ export class NuevoPersonajeService {
             estado.familiar = {
                 nombre: `${familiar.Nombre ?? ''}`.trim(), inactiva: !!familiar.Inactiva,
                 motivo: familiar.Inactiva ? this.conSuAlineamiento(resolverFilaFamiliar(familiar, this.getEstadoCuposFamiliar(), dotes, sinPrerrequisitos), familiar, 'familiar').motivo : '',
+            };
+        const montura = (this.personajeCreacion.Monturas ?? [])[0];
+        if (montura)
+            estado.montura = {
+                nombre: `${montura.Nombre ?? ''}`.trim(), inactiva: !!montura.Inactiva,
+                motivo: montura.Inactiva ? this.resolverFilaDeLaMontura(montura, this.getEstadoCuposMontura(), dotes).motivo : '',
             };
         return estado;
     }
@@ -6562,7 +6726,7 @@ export class NuevoPersonajeService {
             esDotePropia: (item) => item?.Contexto?.['Entidad'] === 'personaje',
             extra: EXTRA_ESPECIAL_FAMILIAR,
             entidad: 'familiar',
-            dotesDelAmo: (aptitud) => this.asegurarDoteDelAmoPorSuFamiliar(aptitud),
+            dotesDelAmo: (aptitud) => this.asegurarDoteDelAmoPorSuFamiliar(aptitud, nivel),
         });
     }
 
@@ -6701,6 +6865,10 @@ export class NuevoPersonajeService {
         const companero = this.companeroParaGuardar();
         if (companero)
             mascotas.companero = companero;
+
+        const montura = this.monturaParaGuardar();
+        if (montura)
+            mascotas.montura = montura;
         return mascotas;
     }
 
@@ -6847,27 +7015,59 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Una dote que el amo gana con su familiar (Alerta, MJ pág. 44), con origen «Familiar» y la nota de su tabla («solo
-     * mientras el familiar esté al alcance de la mano del amo»: D4 del roadmap), y sus modificadores; `false` si ya la
-     * tiene (por el familiar o por otra cosa: no se suma dos veces).
+     * Una dote que el amo gana con su familiar (Alerta), con el origen «Familiar» y la nota de su tabla; `false` si ya la
+     * tiene. La de una fila que se repite (`Repite_cada`: el *Conjuro de familiar* del familiar épico, al 21 y cada 10;
+     * tanda 8k), tantas copias como veces la gana a su `nivel` (`vecesDeLaAptitud`), cada una con el nivel en que la gana en
+     * su origen; si la dote pide un extra (el conjuro que conoce), cada copia que falta queda como dote pendiente de esa
+     * dote sola (`fuente` «familiar»), y el amo elige su extra en el selector de dotes, como las demás.
      */
-    private asegurarDoteDelAmoPorSuFamiliar(aptitud: FamiliarAptitudNivel): boolean {
+    private asegurarDoteDelAmoPorSuFamiliar(aptitud: FamiliarAptitudNivel, nivel: number): boolean {
         const idDote = toInt(aptitud?.Dote?.Id);
         const nombre = `${aptitud?.Dote?.Nombre ?? ''}`.trim();
         if (idDote <= 0)
             return false;
+        const dote = this.doteDelCatalogo(idDote) ?? this.crearDotePlaceholder(idDote, nombre);
+        if (toInt(aptitud?.Repite_cada) > 0)
+            return this.asegurarCopiasDelFamiliar(aptitud, dote, nivel);
         const yaExiste = (this.personajeCreacion.DotesContextuales ?? []).some((item) => toNumber(item?.Dote?.Id) === idDote)
             || (this.personajeCreacion.Dotes ?? []).some((item) =>
                 toNumber((item as Record<string, any>)?.['Id']) === idDote
                 || (nombre.length > 0 && normalizarTexto(item?.Nombre ?? '') === normalizarTexto(nombre)));
         if (yaExiste)
             return false;
-        const dote = this.doteDelCatalogo(idDote) ?? this.crearDotePlaceholder(idDote, nombre);
         const origen = origenDeDoteDelFamiliar(aptitud?.Nota);
         if (!this.agregarDoteAlPersonaje(dote, origen, 0, 'No aplica'))
             return false;
         this.aplicarModificadoresDote(dote, origen, 0, 'No aplica');
         return true;
+    }
+
+    /** Las copias que faltan de una dote de una fila del familiar que se repite (`asegurarDoteDelAmoPorSuFamiliar`). */
+    private asegurarCopiasDelFamiliar(aptitud: FamiliarAptitudNivel, dote: Dote, nivel: number): boolean {
+        const idDote = toInt(dote?.Id);
+        const tiene = (this.personajeCreacion.DotesContextuales ?? []).filter((item) => toNumber(item?.Dote?.Id) === idDote
+            && esOrigenDelFamiliar((item?.Contexto as any)?.Origen)).length;
+        const porElegir = this.dotesPendientes.filter((p) => p.fuente === 'familiar' && p.estado !== 'resuelta'
+            && toInt(p.soloDote?.Id) === idDote).length;
+        const veces = vecesDeLaAptitud(aptitud, nivel);
+        let agregada = false;
+        for (let vez = tiene + porElegir; vez < veces; vez++) {
+            const origen = origenDeDoteDelFamiliar(aptitud?.Nota, toInt(aptitud.Nivel) + vez * toInt(aptitud.Repite_cada));
+            if (doteAdmiteExtra(dote)) {
+                this.dotesPendientes.push({
+                    ...this.crearDotePendiente('familiar', origen, null),
+                    soloDote: { Id: idDote, Nombre: `${dote?.Nombre ?? ''}`.trim() },
+                    soloDotePor: 'la que le da su familiar',
+                    origenFijo: origen,
+                });
+                continue;
+            }
+            if (this.agregarDoteAlPersonaje(dote, origen, 0, 'No aplica')) {
+                this.aplicarModificadoresDote(dote, origen, 0, 'No aplica');
+                agregada = true;
+            }
+        }
+        return agregada;
     }
 
     /**
@@ -6965,6 +7165,7 @@ export class NuevoPersonajeService {
             raza: ORIGEN_DOTE_ADICIONAL_DE_RAZA,
             raza_dg: 'DGs de raza',
             companero: 'Compañero animal',
+            familiar: ORIGEN_DOTE_FAMILIAR,
         };
         const prefijo = prefijos[pendiente.fuente] ?? 'Dote adicional';
         const origen = `${pendiente?.origen ?? ''}`.trim();
