@@ -1541,7 +1541,7 @@ ${envejecimiento}` : edades;
             tituloMontura: pj.Montura ? textosDeLaMascota('montura', fuentesDeLaMascota(pj, this.getCatalogoClasesEfectivo(), 'montura')).etiqueta : '',
             monturas: pj.Montura ? [{
                 texto: pj.Montura.nombre,
-                nota: `(${textoDeLosValoresDeLaMontura(pj.Montura)}${pj.Montura.inactiva ? `; ${NOTA_MASCOTA_INACTIVA}` : ''})`,
+                nota: `(${textoDeLosValoresDeLaMontura(pj.Montura)})`,
                 ...(pj.Montura.inactiva ? { ayuda: AYUDA_MASCOTA_INACTIVA } : {}),
             }] : [],
             penalizacionesMascota: (pj.Penalizaciones_mascota ?? []).map((p) => ({

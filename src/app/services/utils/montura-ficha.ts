@@ -1,6 +1,7 @@
 import { PenalizacionPorMascota } from 'src/app/interfaces/personaje';
 import { PersonajeCreateMonturaDto } from 'src/app/interfaces/personajes-api';
 import { textoConSigno } from './equipo-texto';
+import { NOTA_MASCOTA_INACTIVA } from './mascota-cupos';
 import { toArray, toInt, toText } from './normalizacion';
 
 /*
@@ -67,8 +68,12 @@ export function textoDePenalizacion(p: PenalizacionPorMascota): string {
     return `${textoConSigno(p.valor, '−')} a las tiradas de ataque y de daño con armas mientras dure la espera por la muerte de ${de}${plazoDe(p)}`;
 }
 
-/** Sus valores, para la ficha y el PDF: «PG 30 · DG adicionales +4 · Armadura natural 9 · Fue 22 · Des 13 · Int 7 · RC 15». */
+/**
+ * Sus valores, para la ficha y el PDF: «PG 30 · DG adicionales +4 · Armadura natural 9 · Fue 22 · Des 13 · Int 7 · RC 15» y,
+ * inactiva, «…; inactivo hasta que vuelva a cumplir lo que pide su fila» (`NOTA_MASCOTA_INACTIVA`).
+ */
 export function textoDeLosValoresDeLaMontura(m: PersonajeCreateMonturaDto): string {
     const rc = typeof m.rc === 'number' ? ` · RC ${m.rc}` : '';
-    return `PG ${m.vida} · DG adicionales ${textoConSigno(m.dgAdi, '−')} · Armadura natural ${m.armaduraNatural} · Fue ${m.fuerza} · Des ${m.destreza} · Int ${m.inteligencia}${rc}`;
+    const inactiva = m.inactiva ? `; ${NOTA_MASCOTA_INACTIVA}` : '';
+    return `PG ${m.vida} · DG adicionales ${textoConSigno(m.dgAdi, '−')} · Armadura natural ${m.armaduraNatural} · Fue ${m.fuerza} · Des ${m.destreza} · Int ${m.inteligencia}${rc}${inactiva}`;
 }

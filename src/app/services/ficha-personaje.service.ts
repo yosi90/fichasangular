@@ -248,7 +248,7 @@ export class FichaPersonajeService {
 
         // La montura especial y lo que pierde por una mascota perdida (desde la API 1.55.0): en las notas, aparte.
         if (pj.Montura)
-            notas += `\r\n\r\nMontura: ${pj.Montura.nombre} (${textoDeLosValoresDeLaMontura(pj.Montura)}${pj.Montura.inactiva ? `; ${NOTA_MASCOTA_INACTIVA}` : ''})`;
+            notas += `\r\n\r\nMontura: ${pj.Montura.nombre} (${textoDeLosValoresDeLaMontura(pj.Montura)})`;
         (pj.Penalizaciones_mascota ?? []).forEach((p) => { notas += `\r\n\r\nPenalización: ${textoDePenalizacion(p)}`; });
         if (`${pj?.Jugador ?? ''}`.trim().length < 1 && jugadorFicha.length > 0)
             notas += `\r\n\r\nJugador: ${jugadorFicha}`;

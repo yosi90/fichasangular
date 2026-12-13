@@ -37,5 +37,8 @@ describe('montura-ficha', () => {
         };
         expect(textoDeLosValoresDeLaMontura({ ...base, rc: 15 })).toBe('PG 30 · DG adicionales +4 · Armadura natural 9 · Fue 22 · Des 13 · Int 7 · RC 15');
         expect(textoDeLosValoresDeLaMontura({ ...base, rc: 'No' })).not.toContain('RC');
+        // Inactiva, con su nota (la ficha y el PDF la dicen igual).
+        expect(textoDeLosValoresDeLaMontura({ ...base, rc: 15, inactiva: true }))
+            .toBe('PG 30 · DG adicionales +4 · Armadura natural 9 · Fue 22 · Des 13 · Int 7 · RC 15; inactivo hasta que vuelva a cumplir lo que pide su fila');
     });
 });
