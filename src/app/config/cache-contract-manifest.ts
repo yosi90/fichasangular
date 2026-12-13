@@ -77,10 +77,12 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 33 con las dotes de la 28 dentro (tanda 8g de las reglas épicas; API 1.52.0).
     // 34 con las dotes de la 29 dentro (tanda 8h de las reglas épicas; API 1.53.0).
     // 35 con las dotes de la 30 dentro (correcciones del máster a la tanda 8i; API 1.54.0).
-    { key: "monstruos", label: "Monstruos", schemaVersion: 35 },
+    // 36 con `Tamano_amo` y `Cierra_la_lista` en cada fila de `Niveles_clase` (tanda 8j; API 1.55.0).
+    { key: "monstruos", label: "Monstruos", schemaVersion: 36 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
-    { key: "monstruos_indice", label: "Índice de los monstruos", schemaVersion: 1 },
+    // 2 con `Montura`: alguna fila de su lista es de una montura (tanda 8j; API 1.55.0).
+    { key: "monstruos_indice", label: "Índice de los monstruos", schemaVersion: 2 },
     // `familiares` y `companeros` 21 con las dotes de la 22 dentro (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).
     // 22, con las de la 23 (tanda 4 de las reglas épicas; API 1.41.0).
     // 23, con las de la 24 (los totales épicos, tanda 8a de las reglas épicas; API 1.45.0).
@@ -90,8 +92,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 27, con las de la 28 (tanda 8g de las reglas épicas; API 1.52.0).
     // 28, con las de la 29 (tanda 8h de las reglas épicas; API 1.53.0).
     // 29, con las de la 30 (correcciones del máster a la tanda 8i; API 1.54.0).
-    { key: "familiares", label: "Familiares", schemaVersion: 29 },
-    { key: "companeros", label: "Compañeros animales", schemaVersion: 29 },
+    // 30, con `Tamano_amo` y `Cierra_la_lista` en cada fila de `Niveles_clase` (tanda 8j; API 1.55.0).
+    { key: "familiares", label: "Familiares", schemaVersion: 30 },
+    { key: "companeros", label: "Compañeros animales", schemaVersion: 30 },
     // 4 con `Repite_cada` en cada aptitud (el Conjuro de familiar del familiar épico, al 21 y cada 10; tanda 8i; API 1.54.0).
     { key: "familiares_progresion", label: "Progresión del familiar", schemaVersion: 4 },
     // 27 desde la `Progresion` de cada racial (lo que crece con los DG o llega por nivel, 2026-11-12) y 28 desde sus
@@ -184,7 +187,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 53 con `Dotes_lista` y `Habilidades_por_extra` en el `Especial` de cada nivel (tanda 8g; API 1.52.0).
     // 54 con `Otorga_montura` en el `Especial` de cada nivel y lo de la montura en su `Mascota` (`Id_tabla_montura`,
     // `Solo_mejora`, `Incremento_desde`, `Incremento_cada` y `Nivel_personaje_hasta`; tanda 8i; API 1.54.0).
-    { key: "clases", label: "Clases", schemaVersion: 54 },
+    // 55 con `Ajuste_bonos`, `Solo_suma`, `Espera_hasta_nivel` y `Penalizacion_perdida` en su `Mascota` (tanda 8j; API 1.55.0).
+    { key: "clases", label: "Clases", schemaVersion: 55 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).

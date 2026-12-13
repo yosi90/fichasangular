@@ -218,6 +218,15 @@ export interface ClaseEspecialMascota {
     Incremento_desde?: number | null;
     Incremento_cada?: number | null;
     Nivel_personaje_hasta?: number | null;
+    /**
+     * Tanda 8j: los niveles que cuenta de más o de menos para los DG adicionales, la armadura natural y la Fuerza de la tabla
+     * de la montura (el unicornio del paladín elfo, −6), si no la da por sí sola y solo suma (`Solo_suma`), si la espera de
+     * `Espera_reemplazo` acaba también al subir un nivel de la clase y lo que pierde el amo en el ataque y el daño mientras.
+     */
+    Ajuste_bonos?: number;
+    Solo_suma?: boolean;
+    Espera_hasta_nivel?: boolean;
+    Penalizacion_perdida?: number | null;
 }
 
 export interface ClaseEspecialNivel {

@@ -340,7 +340,7 @@ describe("monstruo-mapper: el índice ligero (`MonstruosIndice/<id>`)", () => {
     const nodo = {
         Id: 48, Nombre: "Lobo", Manual: { Id: 1, Nombre: "Manual de monstruos 1", Pagina: 271 },
         Tipo: { Id: 2, Nombre: "Animal" }, Tamano: { Id: 4, Nombre: "Mediano" }, Valor_desafio: "1",
-        Familiar: false, Companero: true, Oficial: true,
+        Familiar: false, Companero: true, Montura: false, Oficial: true,
     };
 
     it("lee los campos del contrato, con los mismos valores que el detalle del mismo monstruo", () => {
@@ -357,7 +357,7 @@ describe("monstruo-mapper: el índice ligero (`MonstruosIndice/<id>`)", () => {
         const indice = normalizeMonstruoIndice({ Id: 7, Nombre: "Sin datos", Descripcion: "No es del índice", Niveles_clase: [{}] });
         expect(indice).toEqual({
             Id: 7, Nombre: "Sin datos", Manual: { Id: 0, Nombre: "", Pagina: 0 }, Tipo: { Id: 0, Nombre: "" }, Tamano: { Id: 0, Nombre: "" },
-            Valor_desafio: "", Familiar: false, Companero: false, Oficial: false,
+            Valor_desafio: "", Familiar: false, Companero: false, Montura: false, Oficial: false,
         });
     });
 });

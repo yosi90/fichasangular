@@ -336,17 +336,18 @@ describe('NuevaEspecialComponent', () => {
         expect(component.catalogContext.getCatalog('actitud_requerido')).toEqual([{ id: 4, nombre: 'Bueno' }, { id: 5, nombre: 'Maligno' }]);
     });
 
-    it('un especial nuevo no otorga nada; los chips de la creación mandan la dote, el familiar, el compañero y el enemigo predilecto', () => {
-        expect(component.marcasOtorga.map((marca) => marca.clave)).toEqual(['otorga_dote', 'otorga_familiar', 'otorga_companero', 'otorga_enemigo_predilecto']);
+    it('un especial nuevo no otorga nada; los chips de la creación mandan la dote, el familiar, el compañero, la montura y el enemigo predilecto', () => {
+        expect(component.marcasOtorga.map((marca) => marca.clave)).toEqual(['otorga_dote', 'otorga_familiar', 'otorga_companero', 'otorga_montura', 'otorga_enemigo_predilecto']);
         component.marcasOtorga.forEach((marca) => expect(marca.ayuda.length).toBeGreaterThan(0));
         let payload = (component as any).construirPayload();
-        expect(payload.especial).toEqual(jasmine.objectContaining({ otorga_dote: false, otorga_familiar: false, otorga_companero: false, otorga_enemigo_predilecto: false }));
+        expect(payload.especial).toEqual(jasmine.objectContaining({ otorga_dote: false, otorga_familiar: false, otorga_companero: false, otorga_montura: false, otorga_enemigo_predilecto: false }));
 
         component.toggleBoolean('otorga_dote');
         component.toggleBoolean('otorga_companero');
+        component.toggleBoolean('otorga_montura');
         component.toggleBoolean('otorga_enemigo_predilecto');
         payload = (component as any).construirPayload();
-        expect(payload.especial).toEqual(jasmine.objectContaining({ otorga_dote: true, otorga_familiar: false, otorga_companero: true, otorga_enemigo_predilecto: true }));
+        expect(payload.especial).toEqual(jasmine.objectContaining({ otorga_dote: true, otorga_familiar: false, otorga_companero: true, otorga_montura: true, otorga_enemigo_predilecto: true }));
     });
 
     it('al editar, carga lo que otorga, guardar sin tocar lo manda igual y cambiarlo cuenta como cambio', async () => {

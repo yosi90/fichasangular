@@ -54,7 +54,7 @@ const TIPOS_PRERREQUISITO_ESPECIAL: readonly PrerequisiteType[] = ['actitud_requ
 
 /** Una marca de lo que da el especial en la creación del personaje: su control, que es la clave del cuerpo. */
 interface MarcaOtorga {
-    clave: 'otorga_dote' | 'otorga_familiar' | 'otorga_companero' | 'otorga_enemigo_predilecto';
+    clave: 'otorga_dote' | 'otorga_familiar' | 'otorga_companero' | 'otorga_montura' | 'otorga_enemigo_predilecto';
     etiqueta: string;
     ayuda: string;
 }
@@ -76,6 +76,11 @@ export const MARCAS_OTORGA_ESPECIAL: readonly MarcaOtorga[] = [
         clave: 'otorga_companero',
         etiqueta: 'Da un compañero animal',
         ayuda: 'Al tenerlo, la creación le deja elegir un compañero animal.',
+    },
+    {
+        clave: 'otorga_montura',
+        etiqueta: 'Da una montura',
+        ayuda: 'Al tenerlo, la creación le deja elegir una montura; la tabla de la clase dice cómo cuenta.',
     },
     {
         clave: 'otorga_enemigo_predilecto',
@@ -273,6 +278,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         otorga_dote: [false],
         otorga_familiar: [false],
         otorga_companero: [false],
+        otorga_montura: [false],
         otorga_enemigo_predilecto: [false],
         // Lo que suma a una característica que elige quien la tiene («Característica +2»: 2; API 1.32.0 la devuelve).
         caracteristica: [0],
@@ -600,6 +606,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 otorga_dote: raw.otorga_dote === true,
                 otorga_familiar: raw.otorga_familiar === true,
                 otorga_companero: raw.otorga_companero === true,
+                otorga_montura: raw.otorga_montura === true,
                 otorga_enemigo_predilecto: raw.otorga_enemigo_predilecto === true,
             },
             extras: this.extraRows
@@ -701,6 +708,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             otorga_dote: especial.Otorga_dote === true,
             otorga_familiar: especial.Otorga_familiar === true,
             otorga_companero: especial.Otorga_companero === true,
+            otorga_montura: especial.Otorga_montura === true,
             otorga_enemigo_predilecto: especial.Otorga_enemigo_predilecto === true,
             // `Caracteristica` del detalle es la que suma a la CA (`id_c_ca`); lo que suma a una característica a elegir va
             // en `Bonificadores.Caracteristica` (API 1.32.0).
@@ -795,6 +803,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             otorga_dote: false,
             otorga_familiar: false,
             otorga_companero: false,
+            otorga_montura: false,
             otorga_enemigo_predilecto: false,
             caracteristica: 0,
             id_caracteristica_ca: 0,

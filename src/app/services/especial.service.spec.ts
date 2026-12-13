@@ -39,6 +39,7 @@ describe('EspecialService', () => {
             otorga_dote: false,
             otorga_familiar: true,
             otorga_companero: false,
+            otorga_montura: false,
             otorga_enemigo_predilecto: false,
         },
         extras: [{ id_extra: 4, orden: 1 }],

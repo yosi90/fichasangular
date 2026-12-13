@@ -135,6 +135,10 @@ export interface MonstruoNivelClase {
      * `Compañeros animales` 19).
      */
     Solo_entorno_acuatico?: boolean;
+    /** El tamaño que tiene que tener el amo (`null`, cualquiera; el poni de guerra, del paladín Pequeño). Tanda 8j. */
+    Tamano_amo?: { Id: number; Nombre: string; } | null;
+    /** Con su `Especial`, la lista de su clase solo da las filas de esa aptitud (la montura celestial). Tanda 8j. */
+    Cierra_la_lista?: boolean;
     Dote: {
         Id: number;
         Nombre: string;
@@ -286,6 +290,8 @@ export interface MonstruoIndice {
     Valor_desafio: string;
     Familiar: boolean;
     Companero: boolean;
+    /** Alguna fila de su lista es de una montura (caché `monstruos_indice` 2; tanda 8j). */
+    Montura?: boolean;
     Oficial: boolean;
 }
 

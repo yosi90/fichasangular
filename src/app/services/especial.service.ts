@@ -237,6 +237,7 @@ export class EspecialService {
                 Otorga_dote: payload.especial.otorga_dote,
                 Otorga_familiar: payload.especial.otorga_familiar,
                 Otorga_companero: payload.especial.otorga_companero,
+                Otorga_montura: payload.especial.otorga_montura,
                 Otorga_enemigo_predilecto: payload.especial.otorga_enemigo_predilecto,
                 Caracteristica: { Id: payload.especial.id_caracteristica_ca, Nombre: "" },
                 Bonificadores: {

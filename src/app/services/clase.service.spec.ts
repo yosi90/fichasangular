@@ -126,6 +126,8 @@ describe('ClaseService normalizeClase: el Mascota de la tabla (el compañero ani
             Px_perdida_por_nivel: null, Cd_perdida: null, Po_obtener: 0, Horas_obtener: 24, Espera_reemplazo: null,
             // La montura especial (tanda 8i): sin dato, sin tabla ni incrementos.
             Id_tabla_montura: null, Solo_mejora: false, Incremento_desde: null, Incremento_cada: null, Nivel_personaje_hasta: null,
+            // Lo de la tanda 8j: sin dato, 0, false y null.
+            Ajuste_bonos: 0, Solo_suma: false, Espera_hasta_nivel: false, Penalizacion_perdida: null,
         });
         expect(rastrear.Mascota).toBeNull();
     });

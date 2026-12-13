@@ -313,6 +313,10 @@ function normalizeMascotaEspecial(raw: any): ClaseEspecialMascota | null {
         Incremento_desde: toIntOrNull(raw?.Incremento_desde),
         Incremento_cada: toIntOrNull(raw?.Incremento_cada),
         Nivel_personaje_hasta: toIntOrNull(raw?.Nivel_personaje_hasta),
+        Ajuste_bonos: toInt(raw?.Ajuste_bonos),
+        Solo_suma: toBoolean(raw?.Solo_suma),
+        Espera_hasta_nivel: toBoolean(raw?.Espera_hasta_nivel),
+        Penalizacion_perdida: toIntOrNull(raw?.Penalizacion_perdida),
     };
 }
 

@@ -171,6 +171,8 @@ export interface EspecialClaseMutationCore {
     otorga_dote: boolean;
     otorga_familiar: boolean;
     otorga_companero: boolean;
+    /** Da una montura (tanda 8j, API 1.55.0). */
+    otorga_montura: boolean;
     otorga_enemigo_predilecto: boolean;
 }
 

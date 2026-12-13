@@ -5219,35 +5219,22 @@ export class NuevoPersonajeService {
             // Y si cada uno es un poder y lo que cuesta (correcciones del máster a la 8h: C2 y E3).
             datosDeConjuros: datosDeLosConjuros(this.personajeCreacion.Conjuros ?? []),
             // Los que puede lanzar sin haberlos elegido (correcciones del máster a la 8i: E6).
-            conjurosLanzables: () => this.conjurosQuePuedeLanzar(clasesLanzadoras),
+            conjurosLanzables: () => this.conjurosQuePuedeLanzar(),
         };
     }
 
     /**
-     * Los conjuros que puede lanzar sin haberlos elegido (E6 de las correcciones del máster a la 8i): los de la lista de una
-     * clase suya que prepara de toda su lista (lanza conjuros arcanos o divinos sin conocidos ni libro: el clérigo, el
-     * druida, el paladín, el explorador) a un nivel que ya lanza en ella, y los de sus dominios hasta el más alto que lanza
-     * una clase suya con dominios. Del catálogo de conjuros.
+     * Los conjuros que puede lanzar sin haberlos elegido (E6 de las correcciones del máster a la 8i): los de una clase suya
+     * que prepara de toda su lista (lanza conjuros arcanos o divinos sin conocidos ni libro: el clérigo, el druida, el
+     * paladín, el explorador) que puede lanzar ya, con sus dominios. Tanda 8j: es lo mismo que «poder lanzar» de los
+     * prerrequisitos (`resolverConjurosAccesiblesParaPrerrequisitosDote`), con sus filtros (los homebrew en una ficha
+     * oficial, los de alineamiento opuesto, las escuelas prohibidas, los que piden una dote por su descriptor) y la clase
+     * del lanzamiento racial. Del catálogo de conjuros.
      */
-    private conjurosQuePuedeLanzar(clasesLanzadoras: readonly ClaseLanzadoraParaExtras[]): Conjuro[] {
-        const racial = this.lanzamientoRacialActual();
-        const ids = new Set<number>();
-        let maximoDominio = -1;
-        for (const lanzadora of clasesLanzadoras) {
-            const clase = this.obtenerClaseDeDesglose(lanzadora);
-            if (!clase || !preparaDeTodaSuLista(clase))
-                continue;
-            const niveles = this.nivelesConjuroLanzablesClase(clase, `${clase.Nombre ?? ''}`.trim(), this.progresionLanzadoraDe(clase, racial));
-            if (niveles.length < 1)
-                continue;
-            this.listadoConjurosDe(clase).filter((ref) => niveles.includes(toInt(ref?.Nivel))).forEach((ref) => ids.add(toInt(ref?.Id)));
-            if (clase.Conjuros?.Dominio)
-                maximoDominio = Math.max(maximoDominio, ...niveles);
-        }
-        const dominios = new Set(idNombres(this.personajeCreacion.Dominios).map((dominio) => toInt(dominio.Id)));
-        return (this.catalogoConjuros ?? []).filter((conjuro) => ids.has(toInt(conjuro?.Id))
-            || (maximoDominio >= 1 && nivelesDeDominioDelConjuro(conjuro)
-                .some((n) => dominios.has(toInt(n.id)) && n.nivel >= 1 && n.nivel <= maximoDominio)));
+    private conjurosQuePuedeLanzar(): Conjuro[] {
+        const ids = new Set(this.resolverConjurosAccesiblesParaPrerrequisitosDote(preparaDeTodaSuLista)
+            .map((conjuro) => toInt(conjuro.id)).filter((id) => id > 0));
+        return (this.catalogoConjuros ?? []).filter((conjuro) => ids.has(toInt(conjuro?.Id)));
     }
 
     /**
@@ -5765,21 +5752,33 @@ export class NuevoPersonajeService {
         };
     }
 
+    /**
+     * Lo que puede lanzar: de cada clase lanzadora suya (las de su desglose y, tanda 8j, la de su lanzamiento racial, a su
+     * nivel de lanzador racial) que cumpla `deLaClase`, sus conjuros elegibles al nivel que ya lanza, con los filtros de
+     * `obtenerConjurosElegiblesParaClase`.
+     */
     private resolverConjurosAccesiblesParaPrerrequisitosDote(
         deLaClase: (clase: Clase) => boolean = () => true,
     ): ConjuroConTipos[] {
         const resultado = new Map<string, ConjuroConTipos>();
+        const racial = this.lanzamientoRacialActual();
+        const delDesglose = (this.personajeCreacion?.desgloseClases ?? [])
+            .map((entrada) => ({ nombre: `${entrada?.Nombre ?? ''}`.trim(), clase: this.obtenerClaseDeDesglose(entrada), racial: false }));
+        const nombres = new Set(delDesglose.map((entrada) => normalizarTexto(entrada.nombre)));
+        const deLaRaza = racial?.clase && !nombres.has(normalizarTexto(`${racial.clase.Nombre ?? ''}`))
+            ? [{ nombre: `${racial.clase.Nombre ?? ''}`.trim(), clase: racial.clase as Clase | null, racial: true }]
+            : [];
 
-        (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
-            const nombreClase = `${entrada?.Nombre ?? ''}`.trim();
+        [...delDesglose, ...deLaRaza].forEach(({ nombre: nombreClase, clase, racial: esRacial }) => {
             if (nombreClase.length < 1)
                 return;
 
-            const clase = this.obtenerClaseDeDesglose(entrada);
-            if (!clase || !this.tieneLanzamientoPropio(clase) || !deLaClase(clase))
+            if (!clase || (!esRacial && !this.tieneLanzamientoPropio(clase)) || !deLaClase(clase))
                 return;
 
-            const nivelLanzadorActual = this.getNivelLanzadorEfectivoClase(nombreClase);
+            const nivelLanzadorActual = esRacial && racial
+                ? this.nivelLanzadorDelLanzamientoRacial(racial)
+                : this.getNivelLanzadorEfectivoClase(nombreClase);
             if (nivelLanzadorActual < 1)
                 return;
 
