@@ -194,7 +194,7 @@ export interface Dote {
     /**
      * Los tipos de arma que admite su extra de arma cuando se elige de todo el catálogo (caché `dotes` 33, tanda 8s):
      * *Competencia con arma marcial*, «Marcial»; *Competencia con arma exótica*, «Exótica». Sin ninguno, cualquier arma.
-     * Un arma cuenta como su tipo, su `Tipo_arma_a_dos_manos` y los de sus equivalentes (`armaDeLosTipos`).
+     * Un arma cuenta como su tipo, su `Tipo_arma_alternativo` y los de sus equivalentes (`armaDeLosTipos`).
      */
     Tipos_arma_del_extra?: { Id: number; Nombre: string; }[];
     Modificadores: DoteModificadores;

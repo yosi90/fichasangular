@@ -243,7 +243,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 5 con `Avance` (lo que cambia una categoría más al avanzar: tabla 4-2 del MM; API 1.33.0): la del backend.
     { key: "tamanos", label: "Tamaños", schemaVersion: 5 },
     // 4 con `Equivalentes` (`[{ Id, Nombre }]`: la katana y la espada bastarda; tanda 8g; API 1.52.0).
-    // 5 con `Tipo_arma_a_dos_manos` (`{ Id, Nombre }` o `null`: la espada bastarda, marcial a dos manos; tanda 8s; API 1.64.0).
+    // 5 con `Tipo_arma_alternativo` (`{ Id, Nombre }` o `null`: su tipo alternativo, como la espada bastarda o el arpón,
+    // marciales; tanda 8s; API 1.64.0).
     { key: "armas", label: "Armas", schemaVersion: 5 },
     { key: "armaduras", label: "Armaduras", schemaVersion: 5 },
     // 5 desde `De_siempre_en_el_rasgo` en cada objetivo (2026-11-12).

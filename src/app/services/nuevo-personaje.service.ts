@@ -10506,7 +10506,9 @@ export class NuevoPersonajeService {
     /**
      * El poder concedido del dominio, desde sus datos (MJ cap. 3): sus dotes (la de Guerra, con el arma predilecta de la
      * deidad; la competencia, solo si no la tiene ya y si el arma cabe en la lista de su dote: con un arma exótica que no
-     * cuenta como marcial, solo la soltura; MJ, pág. 93, tanda 8s, como la API), sus habilidades de clase y sus aptitudes. Lo que no es dote,
+     * cuenta como marcial, solo la soltura; MJ, pág. 93, tanda 8s, como la API; sin el catálogo de armas o sin la dote en el
+     * de dotes, tampoco la competencia: mejor que falte a que la API rechace el alta, E6 de la revisión del máster de la 8s),
+     * sus habilidades de clase y sus aptitudes. Lo que no es dote,
      * habilidad ni aptitud queda en su texto (`Poder`), que la ficha enseña con el dominio.
      */
     private aplicarPoderConcedidoDominio(dominio: DominioDetalle | null, nombreDominio: string, clase: Clase): void {
@@ -10523,7 +10525,7 @@ export class NuevoPersonajeService {
             if (doteDominio?.Solo_sin_competencia && this.esCompetenteConArma(idExtra, extra))
                 return;
             const delCatalogo = this.doteDelCatalogo(toInt(doteDominio?.Id));
-            if (conArmaDeidad && delCatalogo && !this.doteAdmiteElArma(delCatalogo, idExtra))
+            if (conArmaDeidad && !(delCatalogo && this.doteAdmiteElArma(delCatalogo, idExtra)))
                 return;
             const dote = delCatalogo ?? this.crearDotePlaceholder(toInt(doteDominio?.Id), `${doteDominio?.Nombre ?? ''}`.trim());
             const textoExtra = extra || 'No aplica';
@@ -10549,12 +10551,13 @@ export class NuevoPersonajeService {
 
     /**
      * Si la dote admite el arma como extra (`opcionesDeExtraDeDote`: de su lista o, si es de todo el catálogo, de sus
-     * `Tipos_arma_del_extra`). Sin el catálogo de armas cargado, sí (no hay con qué mirarlo).
+     * `Tipos_arma_del_extra`). Sin el catálogo de armas cargado, solo si no mira el tipo del arma (*Soltura con un arma*,
+     * o la que lo tiene en su lista): sin con qué mirar el tipo, *Competencia con arma marcial* no (E6 de la revisión del
+     * máster de la 8s).
      */
     private doteAdmiteElArma(dote: Dote, idArma: number): boolean {
-        if (this.catalogoArmasConTipo.length < 1)
-            return true;
-        return opcionesDeExtraDeDote(dote, { armas: this.catalogoArmasConTipo, armaduras: [], escuelas: [], habilidades: [] })
+        const armas = this.catalogoArmasConTipo.length > 0 ? this.catalogoArmasConTipo : [{ Id: idArma, Nombre: '' }];
+        return opcionesDeExtraDeDote(dote, { armas, armaduras: [], escuelas: [], habilidades: [] })
             .some((opcion) => opcion.Id === idArma);
     }
 

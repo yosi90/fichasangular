@@ -1,7 +1,7 @@
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { leerComodin } from './comodin';
 import { ClaveEntidadPrerrequisito, clavesDeEntidades } from './identidad-prerrequisitos';
-import { normalizarTexto, toNumber } from './normalizacion';
+import { normalizarTexto, toInt, toNumber } from './normalizacion';
 
 // Una competencia (con un arma o con un grupo de armas) se compara como cualquier entidad de los prerrequisitos: por su
 // clave `{ id, nombre }` (`ClaveEntidadPrerrequisito`).
@@ -11,8 +11,11 @@ export interface ElementoConTipoArma {
     Id: number;
     Nombre: string;
     Id_tipo_arma?: number | null;
-    /** El tipo con el que cuenta también a dos manos (`Tipo_arma_a_dos_manos` del arma: la espada bastarda, marcial; tanda 8s). */
-    Id_tipo_arma_a_dos_manos?: number | null;
+    /**
+     * Su tipo alternativo, con el que también se puede usar (`Tipo_arma_alternativo` del arma: la espada bastarda, marcial a dos
+     * manos; el arpón, marcial sin sus cualidades especiales; tanda 8s).
+     */
+    Id_tipo_arma_alternativo?: number | null;
     /** Los ids de las armas que cuentan como esta (`Equivalentes` del arma; tanda 8g). */
     Equivalentes?: number[];
 }
@@ -76,9 +79,51 @@ export function competenciasDeDotes(dotes: DoteContextual[] | null | undefined):
 }
 
 /**
+ * Si el arma `idArma` es de alguno de los tipos `tipos` (ids de `tipos_armas`; sin ninguno, sí): cuenta como su tipo,
+ * como su `Tipo_arma_alternativo` (la espada bastarda y el hacha de guerra enana, marciales a dos manos, MJ, págs.
+ * 118-119; las exóticas primitivas de *Escarcha ardiente*, pág. 76) y como los de sus armas equivalentes (la katana, como la
+ * espada bastarda). La regla del extra de las dotes con `Tipos_arma_del_extra` (*Competencia con arma marcial*,
+ * *Competencia con arma exótica*) y de los grupos de un tipo (`armasDeGrupos`; tanda 8s), la misma que la API
+ * (`utils/tipos_de_arma.py`). Un arma que no está en el catálogo, no.
+ */
+export function armaDeLosTipos(idArma: number, tipos: readonly number[], catalogo: readonly ElementoConTipoArma[]): boolean {
+    return cuentaComoLosTipos(catalogo)(idArma, tipos);
+}
+
+/** `armaDeLosTipos` con el catálogo leído una vez, para mirar muchas armas del mismo catálogo. */
+export function cuentaComoLosTipos(catalogo: readonly ElementoConTipoArma[]): (idArma: number, tipos: readonly number[]) => boolean {
+    const porId = new Map<number, ElementoConTipoArma>();
+    const equivalentes = new Map<number, Set<number>>();
+    const enlazar = (a: number, b: number) => {
+        if (a <= 0 || b <= 0 || a === b)
+            return;
+        equivalentes.set(a, (equivalentes.get(a) ?? new Set<number>()).add(b));
+        equivalentes.set(b, (equivalentes.get(b) ?? new Set<number>()).add(a));
+    };
+    (catalogo ?? []).forEach((arma) => {
+        const id = toInt(arma?.Id);
+        if (id > 0)
+            porId.set(id, arma);
+        (arma?.Equivalentes ?? []).forEach((eq) => enlazar(id, toInt(eq)));
+    });
+    return (idArma, tipos) => {
+        const buscados = new Set((tipos ?? []).map((tipo) => toInt(tipo)).filter((tipo) => tipo > 0));
+        if (buscados.size < 1)
+            return true;
+        const id = toInt(idArma);
+        return [id, ...(equivalentes.get(id) ?? [])].some((otro) => {
+            const arma = porId.get(otro);
+            return !!arma && [arma.Id_tipo_arma, arma.Id_tipo_arma_alternativo].some((tipo) => buscados.has(toInt(tipo)));
+        });
+    };
+}
+
+/**
  * Las armas con las que se es competente por los grupos («Todas las armas marciales»): cada grupo cubre un tipo de arma
- * (`Tipo_arma` del grupo, en los datos) y da competencia con todas las armas de ese tipo. Un grupo sin tipo (las armas
- * naturales propias) no da ninguna arma del catálogo.
+ * (`Tipo_arma` del grupo, en los datos) y da competencia con todas las armas que cuentan como de ese tipo
+ * (`armaDeLosTipos`: las de su tipo, las de su tipo alternativo, como la espada bastarda, y las equivalentes de esas,
+ * como la katana; E1 de la revisión del máster de la 8s, como la API). Un grupo sin tipo (las armas naturales propias) no
+ * da ninguna arma del catálogo.
  */
 export function armasDeGrupos(
     grupos: ClaveEntidadPrerrequisito[],
@@ -97,7 +142,8 @@ export function armasDeGrupos(
     });
     if (tipos.size < 1)
         return [];
+    const cuenta = cuentaComoLosTipos(catalogoArmas);
     return (catalogoArmas ?? [])
-        .filter((arma) => toNumber(arma?.Id) > 0 && tipos.has(toNumber(arma?.Id_tipo_arma)))
+        .filter((arma) => toNumber(arma?.Id) > 0 && cuenta(toNumber(arma.Id), [...tipos]))
         .map((arma) => ({ id: toNumber(arma.Id), nombre: `${arma?.Nombre ?? ''}`.trim() }));
 }

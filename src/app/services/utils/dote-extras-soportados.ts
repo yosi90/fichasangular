@@ -1,5 +1,5 @@
 import { Dote, DoteExtraItem } from 'src/app/interfaces/dote';
-import { ElementoConTipoArma, idsEquivalentes } from './competencias-armas';
+import { ElementoConTipoArma, cuentaComoLosTipos } from './competencias-armas';
 import { familiaDeExtraDeCriatura } from './dote-extras-de-criatura';
 import { FAMILIAS_DE_EXTRA, tieneLaFamilia } from './familias-de-extra';
 import { toBoolean, toInt } from './normalizacion';
@@ -50,28 +50,10 @@ export function armadurasQueAdmiteLaDote<T>(dote: DoteConExtras, extras: readonl
 
 type OpcionDeExtra = { Id: number; Nombre: string; };
 
-/**
- * Si el arma `idArma` es de alguno de los tipos `tipos` (ids de `tipos_armas`; sin ninguno, sí): cuenta como su tipo,
- * como su `Tipo_arma_a_dos_manos` (la espada bastarda y el hacha de guerra enana, marciales a dos manos; MJ, págs.
- * 118-119) y como los de sus armas equivalentes (la katana, como la espada bastarda). La regla del extra de las dotes con
- * `Tipos_arma_del_extra` (*Competencia con arma marcial*, *Competencia con arma exótica*; tanda 8s), la misma que la API
- * (`utils/tipos_de_arma.py`). Un arma que no está en el catálogo, no.
- */
-export function armaDeLosTipos(idArma: number, tipos: readonly number[], catalogo: readonly ElementoConTipoArma[]): boolean {
-    const buscados = new Set((tipos ?? []).map((tipo) => toInt(tipo)).filter((tipo) => tipo > 0));
-    if (buscados.size < 1)
-        return true;
-    const porId = new Map((catalogo ?? []).map((arma) => [toInt(arma?.Id), arma]));
-    return [idArma, ...idsEquivalentes(idArma, catalogo as ElementoConTipoArma[])].some((id) => {
-        const arma = porId.get(toInt(id));
-        return !!arma && [arma.Id_tipo_arma, arma.Id_tipo_arma_a_dos_manos].some((tipo) => buscados.has(toInt(tipo)));
-    });
-}
-
 /** Los catálogos de los que se elige el extra de una dote que se elige de todo un catálogo (`opcionesDeExtraDeDote`). */
 export interface CatalogosDeExtrasDeDote {
     /**
-     * Con su tipo, su tipo a dos manos y sus equivalentes (`extraConTipoArma`) para las dotes con `Tipos_arma_del_extra`;
+     * Con su tipo, su tipo alternativo y sus equivalentes (`extraConTipoArma`) para las dotes con `Tipos_arma_del_extra`;
      * sin ellos, esas dotes no ofrecen ninguna del catálogo.
      */
     armas: readonly (OpcionDeExtra & Partial<ElementoConTipoArma>)[];
@@ -116,8 +98,12 @@ export function opcionesDeExtraDeDote(
     const armadurasDeLaDote = <T extends { Es_escudo?: boolean; }>(items: readonly T[]) =>
         armadurasQueAdmiteLaDote(dote, items, (armadura) => armadura.Es_escudo === true);
     const tiposDeArma = (dote.Tipos_arma_del_extra ?? []).map((tipo) => toInt(tipo?.Id)).filter((id) => id > 0);
-    const armasDelCatalogo = () => tiposDeArma.length < 1 ? catalogos.armas
-        : catalogos.armas.filter((arma) => armaDeLosTipos(toInt(arma.Id), tiposDeArma, catalogos.armas as ElementoConTipoArma[]));
+    const armasDelCatalogo = () => {
+        if (tiposDeArma.length < 1)
+            return catalogos.armas;
+        const cuenta = cuentaComoLosTipos(catalogos.armas as ElementoConTipoArma[]);
+        return catalogos.armas.filter((arma) => cuenta(toInt(arma.Id), tiposDeArma));
+    };
     anadir(toBoolean(soportados?.Extra_arma), propios(disponibles?.Armas), deTodo?.Armas, armasDelCatalogo);
     anadir(doteSoportaArmaduras(dote) || doteSoportaEscudos(dote), armadurasDeLaDote(propios(disponibles?.Armaduras)),
         deTodo?.Armaduras, () => armadurasDeLaDote(catalogos.armaduras));

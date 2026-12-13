@@ -284,6 +284,24 @@ describe('Reglas de la magia: el clérigo y sus dominios (MJ cap. 3)', () => {
         }),
         normalizeDominio({ Id: 12, Nombre: 'Destrucción', Oficial: true, Especiales: [{ Id: 1762, Nombre: 'Castigar' }] }),
     ];
+    // Las dos dotes de Guerra como las da la API: las dos eligen el arma de todo el catálogo; la competencia, solo de las que
+    // cuentan como marciales (`Tipos_arma_del_extra`, tanda 8s).
+    const deTodoElCatalogo = (id: number, nombre: string, tipos: number[]) => ({
+        Id: id, Nombre: nombre,
+        Extras_soportados: { Extra_arma: 1 },
+        Extras_disponibles: { Armas: [{ Id: 0, Nombre: 'Elegir' }], Armaduras: [], Escuelas: [], Habilidades: [] },
+        Extras_de_todo_el_catalogo: { Armas: true, Armaduras: false, Escuelas: false, Habilidades: false },
+        Tipos_arma_del_extra: tipos.map((Id) => ({ Id, Nombre: '' })),
+    }) as any;
+    const SENCILLA = 1, MARCIAL = 2, EXOTICA = 3;
+    const dotesDeGuerra = [deTodoElCatalogo(302, 'Competencia con arma marcial', [MARCIAL]), deTodoElCatalogo(4, 'Soltura con un arma', [])];
+    const armasDeGuerra = [
+        { Id: 5, Nombre: 'Espada larga', Id_tipo_arma: MARCIAL },
+        { Id: 56, Nombre: 'Espada bastarda', Id_tipo_arma: EXOTICA, Id_tipo_arma_alternativo: MARCIAL, Equivalentes: [126] },
+        { Id: 126, Nombre: 'Katana', Id_tipo_arma: EXOTICA, Equivalentes: [56] },
+        { Id: 61, Nombre: 'Látigo', Id_tipo_arma: EXOTICA },
+        { Id: 12, Nombre: 'Maza pesada', Id_tipo_arma: SENCILLA },
+    ] as any;
     const heironeous = {
         Id: 1, Nombre: 'Heironeous', Alineamiento: { Id: 3, Id_basico: 1, Nombre: 'Legal bueno' },
         Arma: { Id: 5, Nombre: 'Espada larga' }, Dominios: [], Oficial: true,
@@ -298,6 +316,8 @@ describe('Reglas de la magia: el clérigo y sus dominios (MJ cap. 3)', () => {
         service.setCatalogoClases([clerigo]);
         service.setCatalogoDominios(dominios);
         service.setCatalogoDeidades([heironeous]);
+        service.setCatalogoDotes(dotesDeGuerra);
+        service.setCatalogoArmasDotes(armasDeGuerra);
         service.PersonajeCreacion.Alineamiento = alineamiento;
         service.PersonajeCreacion.Deidad = deidad;
         return service;
@@ -334,10 +354,6 @@ describe('Reglas de la magia: el clérigo y sus dominios (MJ cap. 3)', () => {
         const deLaKatana = { ...heironeous, Id: 2, Nombre: 'Deidad de la katana', Arma: { Id: 126, Nombre: 'Katana' } } as DeidadDetalle;
         const service = preparar('Legal bueno', 'Deidad de la katana');
         service.setCatalogoDeidades([heironeous, deLaKatana]);
-        service.setCatalogoArmasDotes([
-            { Id: 56, Nombre: 'Espada bastarda', Id_tipo_arma: 3, Equivalentes: [126] },
-            { Id: 126, Nombre: 'Katana', Id_tipo_arma: 3, Equivalentes: [56] },
-        ] as any);
         (service.PersonajeCreacion as any).competencia_arma = [{ Id: 56, Nombre: 'Espada bastarda' }];
         expect(service.aplicarSiguienteNivelClase(clerigo, null, [18, 33]).aplicado).toBeTrue();
 
@@ -345,6 +361,40 @@ describe('Reglas de la magia: el clérigo y sus dominios (MJ cap. 3)', () => {
             .filter((dote) => (dote.Contexto as any)?.Origen === 'Dominio: Guerra')
             .map((dote) => [dote.Dote.Id, dote.Contexto.Id_extra]);
         expect(deGuerra).toEqual([[4, 126]]);
+    });
+
+    describe('la competencia de Guerra, solo con un arma que cabe en la lista de su dote (MJ, pág. 93; tanda 8s)', () => {
+        const deGuerra = (service: NuevoPersonajeService) => service.PersonajeCreacion.DotesContextuales
+            .filter((dote) => (dote.Contexto as any)?.Origen === 'Dominio: Guerra')
+            .map((dote) => [dote.Dote.Id, dote.Contexto.Id_extra]);
+        const conDeidad = (nombre: string, arma: { Id: number; Nombre: string; }) => {
+            const deidad = { ...heironeous, Id: 3, Nombre: nombre, Arma: arma } as DeidadDetalle;
+            const service = preparar('Legal bueno', nombre);
+            service.setCatalogoDeidades([heironeous, deidad]);
+            return service;
+        };
+
+        it('Al-Ishtus, con el látigo (exótica), solo da la soltura; Aengrist, con la espada bastarda (cuenta como marcial), las dos', () => {
+            const alIshtus = conDeidad('Al-Ishtus', { Id: 61, Nombre: 'Látigo' });
+            expect(alIshtus.aplicarSiguienteNivelClase(clerigo, null, [18, 33]).aplicado).toBeTrue();
+            expect(deGuerra(alIshtus)).toEqual([[4, 61]]);
+
+            const aengrist = conDeidad('Aengrist', { Id: 56, Nombre: 'Espada bastarda' });
+            expect(aengrist.aplicarSiguienteNivelClase(clerigo, null, [18, 33]).aplicado).toBeTrue();
+            expect(deGuerra(aengrist)).toEqual([[302, 56], [4, 56]]);
+        });
+
+        it('E6 de la revisión del máster de la 8s: sin el catálogo de armas o sin la dote, no pone la competencia', () => {
+            const sinArmas = conDeidad('Aengrist', { Id: 56, Nombre: 'Espada bastarda' });
+            sinArmas.setCatalogoArmasDotes([]);
+            expect(sinArmas.aplicarSiguienteNivelClase(clerigo, null, [18, 33]).aplicado).toBeTrue();
+            expect(deGuerra(sinArmas)).toEqual([[4, 56]]);
+
+            const sinLaDote = preparar('Legal bueno', 'Heironeous');
+            sinLaDote.setCatalogoDotes([dotesDeGuerra[1]]);
+            expect(sinLaDote.aplicarSiguienteNivelClase(clerigo, null, [18, 33]).aplicado).toBeTrue();
+            expect(deGuerra(sinLaDote)).toEqual([[4, 5]]);
+        });
     });
 
     it('las aptitudes del dominio pasan al personaje (Destrucción: Castigar)', () => {

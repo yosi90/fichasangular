@@ -1,17 +1,19 @@
 import { normalizeEspecial } from 'src/app/services/especial.service';
 import { competenciasDeAptitudes } from './competencias-de-aptitudes';
-import { armaDeLosTipos, opcionesDeExtraDeDote } from './dote-extras-soportados';
+import { armaDeLosTipos, armasDeGrupos } from './competencias-armas';
+import { opcionesDeExtraDeDote } from './dote-extras-soportados';
 import { extraConTipoArma } from './extras-dotes';
 import { normalizeDoteApi } from './dote-mapper';
 
 // Reglas épicas, tanda 8s (E1 a E5 de la revisión del máster de la 8r; `docs/publica/EPICOS_FRONT.md`, «Tanda 8s»).
 describe('Reglas épicas, tanda 8s', () => {
     const SENCILLA = 1, MARCIAL = 2, EXOTICA = 3;
-    // La espada bastarda, exótica que cuenta como marcial a dos manos; la katana, equivalente de la espada bastarda.
+    // La espada bastarda, exótica que también se usa como marcial (su tipo alternativo); la katana, equivalente de la espada
+    // bastarda.
     const armas = [
         extraConTipoArma({ Id: 1, Nombre: 'Daga', Tipo_arma: { Id: SENCILLA } }),
         extraConTipoArma({ Id: 30, Nombre: 'Espada larga', Tipo_arma: { Id: MARCIAL } }),
-        extraConTipoArma({ Id: 56, Nombre: 'Espada bastarda', Tipo_arma: { Id: EXOTICA }, Tipo_arma_a_dos_manos: { Id: MARCIAL } }),
+        extraConTipoArma({ Id: 56, Nombre: 'Espada bastarda', Tipo_arma: { Id: EXOTICA }, Tipo_arma_alternativo: { Id: MARCIAL } }),
         extraConTipoArma({ Id: 70, Nombre: 'Katana', Tipo_arma: { Id: EXOTICA }, Equivalentes: [{ Id: 56 }] }),
         extraConTipoArma({ Id: 80, Nombre: 'Látigo', Tipo_arma: { Id: EXOTICA } }),
     ];
@@ -24,7 +26,7 @@ describe('Reglas épicas, tanda 8s', () => {
     }) as any;
     const nombres = (dote: any) => opcionesDeExtraDeDote(dote, catalogos).map((opcion) => opcion.Nombre);
 
-    it('E1: un arma cuenta como su tipo, su tipo a dos manos y los de sus equivalentes', () => {
+    it('E1: un arma cuenta como su tipo, su tipo alternativo y los de sus equivalentes', () => {
         expect(armaDeLosTipos(56, [MARCIAL], armas)).toBeTrue();
         expect(armaDeLosTipos(70, [MARCIAL], armas)).toBeTrue();
         expect(armaDeLosTipos(80, [MARCIAL], armas)).toBeFalse();
@@ -38,12 +40,19 @@ describe('Reglas épicas, tanda 8s', () => {
         expect(nombres(conTipos())).toEqual(['Daga', 'Espada larga', 'Espada bastarda', 'Katana', 'Látigo']);
     });
 
-    it('lee los tipos del extra de la dote y el tipo a dos manos del arma', () => {
+    it('E1 de la revisión del máster de la 8s: «Todas las armas marciales» da también las que cuentan como marciales', () => {
+        const grupos = [{ Id: 2, Nombre: 'Todas las armas marciales', Id_tipo_arma: MARCIAL }, { Id: 9, Nombre: 'Armas naturales' }];
+        const nombresDe = (id: number) => armasDeGrupos([{ id, nombre: '' }], grupos, armas).map((arma) => arma.nombre);
+        expect(nombresDe(2)).toEqual(['Espada larga', 'Espada bastarda', 'Katana']);
+        expect(nombresDe(9)).toEqual([]);
+    });
+
+    it('lee los tipos del extra de la dote y el tipo alternativo del arma', () => {
         const dote = normalizeDoteApi({ Id: 7, Nombre: 'Competencia con arma marcial', Tipos_arma_del_extra: [{ Id: MARCIAL, Nombre: 'Marcial' }] });
         expect(dote.Tipos_arma_del_extra).toEqual([{ Id: MARCIAL, Nombre: 'Marcial' }]);
         expect(normalizeDoteApi({ Id: 8, Nombre: 'Soltura con un arma' }).Tipos_arma_del_extra).toEqual([]);
-        expect(armas[2].Id_tipo_arma_a_dos_manos).toBe(MARCIAL);
-        expect(armas[1].Id_tipo_arma_a_dos_manos).toBeUndefined();
+        expect(armas[2].Id_tipo_arma_alternativo).toBe(MARCIAL);
+        expect(armas[1].Id_tipo_arma_alternativo).toBeUndefined();
     });
 
     it('E5: las competencias de las aptitudes que tiene, una vez cada una, sin las listas que la RTDB no guarda', () => {

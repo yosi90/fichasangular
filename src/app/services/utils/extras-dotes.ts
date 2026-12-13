@@ -24,15 +24,15 @@ export function extraDeDote(elemento: ElementoDeCatalogo | null | undefined): { 
 export function extraConTipoArma(
     elemento: (ElementoDeCatalogo & {
         Tipo_arma?: { Id?: number | null; } | null;
-        Tipo_arma_a_dos_manos?: { Id?: number | null; } | null;
+        Tipo_arma_alternativo?: { Id?: number | null; } | null;
         Equivalentes?: Array<{ Id?: number | null; }> | null;
     }) | null | undefined,
 ): ElementoConTipoArma {
     const equivalentes = (elemento?.Equivalentes ?? []).map((eq) => toInt(eq?.Id)).filter((id) => id > 0);
-    const aDosManos = toInt(elemento?.Tipo_arma_a_dos_manos?.Id);
+    const alternativo = toInt(elemento?.Tipo_arma_alternativo?.Id);
     return {
         ...extraDeDote(elemento), Id_tipo_arma: elemento?.Tipo_arma?.Id ?? null,
-        ...(aDosManos > 0 ? { Id_tipo_arma_a_dos_manos: aDosManos } : {}),
+        ...(alternativo > 0 ? { Id_tipo_arma_alternativo: alternativo } : {}),
         ...(equivalentes.length > 0 ? { Equivalentes: equivalentes } : {}),
     };
 }
