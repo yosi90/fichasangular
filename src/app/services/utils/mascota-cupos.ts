@@ -53,9 +53,9 @@ export const MASCOTA_DE_LA_COLUMNA: Record<OtorgaMascota, TipoDeMascota> = {
     Otorga_montura: 'montura',
 };
 
-/** La columna de `Especial` que dice que una aptitud da esa mascota. */
+/** La columna de `Especial` que dice que una aptitud da esa mascota (la de `MASCOTA_DE_LA_COLUMNA`). */
 export function columnaDeLaMascota(mascota: TipoDeMascota): OtorgaMascota {
-    return mascota === 'companero' ? 'Otorga_companero' : mascota === 'montura' ? 'Otorga_montura' : 'Otorga_familiar';
+    return (Object.keys(MASCOTA_DE_LA_COLUMNA) as OtorgaMascota[]).find((columna) => MASCOTA_DE_LA_COLUMNA[columna] === mascota) ?? 'Otorga_familiar';
 }
 
 /** Una clase del personaje que le da la mascota (el familiar o el compañero animal), con su nivel. */

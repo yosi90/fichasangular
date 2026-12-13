@@ -32,7 +32,7 @@ import {
     MonturaProgresion,
     MascotaAptitudNivel,
 } from '../interfaces/monstruo';
-import { aptitudesMonturaDelNivel, dadosDelMonstruo, EntradasSelectorMontura, entradasDelSelectorMontura, EstadoCuposMontura, EXTRA_ESPECIAL_MONTURA, listasQueCierran, MonturaDelPersonaje, monturaParaGuardar, resolverEstadoCuposMontura, resolverFilaMontura, valoresDeLaMontura } from './utils/montura-reglas';
+import { aptitudesMonturaDelNivel, dadosDelMonstruo, EntradasSelectorMontura, entradasDelSelectorMontura, EstadoCuposMontura, EXTRA_ESPECIAL_MONTURA, listasQueCierran, MonturaDelPersonaje, monturaParaGuardar, resolverEstadoCuposMontura, resolverFilaMontura, valoresDeLaMontura, ValoresMontura } from './utils/montura-reglas';
 import { AptitudesMascotaDelNivel, criaturaDeLaMascota, DotesDelAmo, FilaMascotaResuelta, vecesDeLaAptitud } from './utils/mascota-cupos';
 import { razonesAlineamientoMascota } from './utils/nivel-clase-monstruo';
 import type { EstadoDeLasMascotas, LoQueDanLasMascotasAlAmo } from './utils/mascota-al-dia';
@@ -468,7 +468,7 @@ const LONGITUD_ORIGEN_DOTE = 100;
  */
 export function origenDeDoteDelFamiliar(nota: string | null | undefined, nivelDeLaCopia: number | null = null): string {
     const texto = `${nota ?? ''}`.trim().replace(/\.$/, '');
-    const nota_ = texto.length > 0 ? `${texto.charAt(0).toLocaleLowerCase('es')}${texto.slice(1)}` : '';
+    const nota_ = minusculaInicial(texto);
     // La copia de una fila que se repite (`Repite_cada`: el *Conjuro de familiar* del familiar épico, tanda 8k), con el
     // nivel en que la gana: «Familiar (nivel 31: por el familiar épico: …)» o, si no cabe, «Familiar (nivel 31)». Como la API
     // (`mascota_inactiva.origen_del_familiar`).
@@ -4647,10 +4647,7 @@ export class NuevoPersonajeService {
         const resuelta = this.resolverFilaDeLaMontura(montura, estado, dotes);
         if (resuelta.fila) {
             delete montura.Inactiva;
-            const valores = valoresDeLaMontura(this.progresionMontura, estado.niveles, resuelta.nivelTabla, {
-                inteligencia: (montura.Caracteristicas as any)?.Inteligencia ?? null, dados: dadosDelMonstruo(montura),
-            }, toInt(montura.Plantilla?.Id));
-            const aptitudes = aptitudesMonturaDelNivel(this.progresionMontura, valores.tabla, resuelta.nivelTabla, estado.sinAptitudes);
+            const { aptitudes } = this.calculoDeLaMontura(montura, estado, resuelta.nivelTabla);
             const suyas = new Set(aptitudes.delAmo.map((a) => toInt(a.Especial?.Id)).filter((id) => id > 0));
             // Fuera las del vínculo que ya no le tocan (al perder un nivel), y dentro las de su nivel.
             const extra = normalizarTexto(EXTRA_ESPECIAL_MONTURA);
@@ -4684,11 +4681,21 @@ export class NuevoPersonajeService {
         const resuelta = this.resolverFilaDeLaMontura(montura, estado);
         if (!resuelta.fila)
             return montura.Guardada ? JSON.parse(JSON.stringify(montura.Guardada)) : monturaParaGuardar(montura, null);
-        const valores = valoresDeLaMontura(this.progresionMontura, estado.niveles, resuelta.nivelTabla, {
+        const { valores, aptitudes } = this.calculoDeLaMontura(montura, estado, resuelta.nivelTabla);
+        return monturaParaGuardar(montura, { valores, especiales: aptitudes.especiales, dotes: aptitudes.dotes });
+    }
+
+    /**
+     * Lo que le da su tabla a la montura a `nivelTabla` (el nivel efectivo con el ajuste de su fila): sus valores
+     * (`valoresDeLaMontura`, con la Inteligencia y los DG de su monstruo y su plantilla) y sus aptitudes y las del amo
+     * (`aptitudesMonturaDelNivel`, sin las filas excluidas).
+     */
+    private calculoDeLaMontura(montura: MonturaDelPersonaje, estado: EstadoCuposMontura, nivelTabla: number)
+        : { valores: ValoresMontura; aptitudes: ReturnType<typeof aptitudesMonturaDelNivel>; } {
+        const valores = valoresDeLaMontura(this.progresionMontura, estado.niveles, nivelTabla, {
             inteligencia: (montura.Caracteristicas as any)?.Inteligencia ?? null, dados: dadosDelMonstruo(montura),
         }, toInt(montura.Plantilla?.Id));
-        const aptitudes = aptitudesMonturaDelNivel(this.progresionMontura, valores.tabla, resuelta.nivelTabla, estado.sinAptitudes);
-        return monturaParaGuardar(montura, { valores, especiales: aptitudes.especiales, dotes: aptitudes.dotes });
+        return { valores, aptitudes: aptitudesMonturaDelNivel(this.progresionMontura, valores.tabla, nivelTabla, estado.sinAptitudes) };
     }
 
     /**
