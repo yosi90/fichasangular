@@ -11365,7 +11365,7 @@ export class NuevoPersonajeService {
         const nivel = Math.max(0, toInt(lanzamiento?.Nivel));
         if (!lanzamiento || nivel < 1)
             return null;
-        const clase = this.obtenerClaseDeDesglose(lanzamiento.Clase);
+        const clase = this.claseDeSuLanzamientoRacial();
         return { clase, nombre: clase?.Nombre ?? `${lanzamiento.Clase?.Nombre ?? ''}`.trim(), nivel };
     }
 
@@ -11429,12 +11429,17 @@ export class NuevoPersonajeService {
             : [];
     }
 
+    /** La clase del catálogo de su lanzamiento racial (el clérigo de la androesfinge); `null` si no lanza o no está. */
+    private claseDeSuLanzamientoRacial(): Clase | null {
+        const lanzamiento = this.razaSeleccionada?.Lanzamiento ?? null;
+        return lanzamiento ? this.obtenerClaseDeDesglose(lanzamiento.Clase) : null;
+    }
+
     /** Si `clase` es la de su lanzamiento racial (la del clérigo de la androesfinge). */
     private esLaClaseDeSuLanzamientoRacial(clase: Clase | null | undefined): boolean {
-        const lanzamiento = this.razaSeleccionada?.Lanzamiento ?? null;
-        if (!lanzamiento || !clase)
+        if (!clase)
             return false;
-        const suClase = this.obtenerClaseDeDesglose(lanzamiento.Clase);
+        const suClase = this.claseDeSuLanzamientoRacial();
         return !!suClase && ((toInt(suClase.Id) > 0 && toInt(suClase.Id) === toInt(clase.Id))
             || normalizarTexto(suClase.Nombre) === normalizarTexto(clase.Nombre ?? ''));
     }
@@ -11455,8 +11460,7 @@ export class NuevoPersonajeService {
      * tiene niveles de la clase de su lanzamiento racial; si no, ninguno.
      */
     private dominiosDeSuRazaConPoder(): { Id: number; Nombre: string; }[] {
-        const lanzamiento = this.razaSeleccionada?.Lanzamiento ?? null;
-        const suClase = lanzamiento ? this.obtenerClaseDeDesglose(lanzamiento.Clase) : null;
+        const suClase = this.claseDeSuLanzamientoRacial();
         if (!suClase || this.obtenerNivelActualClase(suClase.Nombre) < 1)
             return [];
         return this.dominiosDeLaRazaParaLaClase(suClase) ?? [];
