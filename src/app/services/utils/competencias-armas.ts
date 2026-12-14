@@ -41,17 +41,23 @@ export function conArmasEquivalentes(armas: ClaveEntidadPrerrequisito[], catalog
 export function idsEquivalentes(idArma: number, catalogo: ElementoConTipoArma[]): number[] {
     if (idArma <= 0)
         return [];
-    const ids = new Set<number>();
-    (catalogo ?? []).forEach((item) => {
-        const id = toNumber(item?.Id);
-        if (id === idArma)
-            (item.Equivalentes ?? []).forEach((eq) => ids.add(toNumber(eq)));
-        else if ((item.Equivalentes ?? []).some((eq) => toNumber(eq) === idArma))
-            ids.add(id);
-    });
-    ids.delete(idArma);
-    ids.delete(0);
-    return [...ids];
+    return [...(equivalentesDelCatalogo(catalogo).get(idArma) ?? [])];
+}
+
+/**
+ * Las armas equivalentes de cada arma del catálogo, en los dos sentidos y en el orden del catálogo (`Equivalentes`;
+ * tanda 8g): la única lectura de las equivalencias en la web (`idsEquivalentes`, `cuentaComoLosTipos`).
+ */
+function equivalentesDelCatalogo(catalogo: readonly ElementoConTipoArma[]): Map<number, Set<number>> {
+    const equivalentes = new Map<number, Set<number>>();
+    const enlazar = (a: number, b: number) => {
+        if (a <= 0 || b <= 0 || a === b)
+            return;
+        equivalentes.set(a, (equivalentes.get(a) ?? new Set<number>()).add(b));
+        equivalentes.set(b, (equivalentes.get(b) ?? new Set<number>()).add(a));
+    };
+    (catalogo ?? []).forEach((arma) => (arma?.Equivalentes ?? []).forEach((eq) => enlazar(toInt(arma?.Id), toInt(eq))));
+    return equivalentes;
 }
 
 /**
@@ -93,19 +99,12 @@ export function armaDeLosTipos(idArma: number, tipos: readonly number[], catalog
 /** `armaDeLosTipos` con el catálogo leído una vez, para mirar muchas armas del mismo catálogo. */
 export function cuentaComoLosTipos(catalogo: readonly ElementoConTipoArma[]): (idArma: number, tipos: readonly number[]) => boolean {
     const porId = new Map<number, ElementoConTipoArma>();
-    const equivalentes = new Map<number, Set<number>>();
-    const enlazar = (a: number, b: number) => {
-        if (a <= 0 || b <= 0 || a === b)
-            return;
-        equivalentes.set(a, (equivalentes.get(a) ?? new Set<number>()).add(b));
-        equivalentes.set(b, (equivalentes.get(b) ?? new Set<number>()).add(a));
-    };
     (catalogo ?? []).forEach((arma) => {
         const id = toInt(arma?.Id);
         if (id > 0)
             porId.set(id, arma);
-        (arma?.Equivalentes ?? []).forEach((eq) => enlazar(id, toInt(eq)));
     });
+    const equivalentes = equivalentesDelCatalogo(catalogo);
     return (idArma, tipos) => {
         const buscados = new Set((tipos ?? []).map((tipo) => toInt(tipo)).filter((tipo) => tipo > 0));
         if (buscados.size < 1)
