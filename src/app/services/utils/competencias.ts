@@ -1,7 +1,22 @@
+import { Competencias } from 'src/app/interfaces/genericas';
 import { ClaveEntidadPrerrequisito, clavesDeEntidades } from './identidad-prerrequisitos';
-import { toInt } from './normalizacion';
+import { FiltroIdNombres, idNombres, toInt } from './normalizacion';
 
-/** Las competencias de las aptitudes que tiene, por tipo, como las de una clase o una raza (`ClaseCompetencias`). */
+/**
+ * Las competencias de una raza o una aptitud (`Competencias`: `{ Armas, Armaduras, Grupos_arma, Grupos_armadura }`) de la
+ * API o de la caché, donde una lista vacía no está: la única lectura de ese objeto. `filtro`, el de `idNombres` (la raza,
+ * `conIdONombre`).
+ */
+export function leerCompetencias(raw: any, filtro: FiltroIdNombres = 'conId'): Competencias {
+    return {
+        Armas: idNombres(raw?.Armas, { filtro }),
+        Armaduras: idNombres(raw?.Armaduras, { filtro }),
+        Grupos_arma: idNombres(raw?.Grupos_arma, { filtro }),
+        Grupos_armadura: idNombres(raw?.Grupos_armadura, { filtro }),
+    };
+}
+
+/** Las competencias de las aptitudes que tiene, por tipo, como las de una clase o una raza (`Competencias`). */
 export interface CompetenciasDeAptitudes {
     Armas: ClaveEntidadPrerrequisito[];
     Armaduras: ClaveEntidadPrerrequisito[];

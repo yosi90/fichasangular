@@ -10,7 +10,6 @@ import {
     EspecialClaseMutationApiResponse,
     EspecialClaseMutationRequest,
     EspecialClaseMutationResponse,
-    EspecialCompetencias,
     EspecialExtraRef,
     EspecialFlagsExtra,
     EspecialGrado,
@@ -20,8 +19,9 @@ import {
 } from "../interfaces/especial";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
 import { cabeceraApiConFirebase } from './platform-session.service';
-import { idNombre, idNombres, toArray, toBoolean, toInt, toNumber, toText } from 'src/app/services/utils/normalizacion';
+import { idNombre, toArray, toBoolean, toInt, toNumber, toText } from 'src/app/services/utils/normalizacion';
 import { cacheRtdbOApi, escucharRtdb } from './catalogo-api';
+import { leerCompetencias } from 'src/app/services/utils/competencias';
 import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
 import { ESPECIAL } from "src/app/services/utils/nombres-de-catalogo";
 import { leerComodin } from "src/app/services/utils/comodin";
@@ -145,17 +145,8 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
             Id_extra: toInt(fila?.Id_extra), Extra: toText(fila?.Extra), Id_habilidad: toInt(fila?.Id_habilidad),
             Habilidad: toText(fila?.Habilidad), Bonificador: toInt(fila?.Bonificador),
         })).filter((fila) => fila.Id_extra > 0 && fila.Id_habilidad > 0),
-        Competencias: leerCompetenciasEspecial(raw?.Competencias),
-    };
-}
-
-/** `Competencias` del especial (tanda 8s); en la RTDB, una lista vacía no está. */
-export function leerCompetenciasEspecial(raw: any): EspecialCompetencias {
-    return {
-        Armas: idNombres(raw?.Armas),
-        Armaduras: idNombres(raw?.Armaduras),
-        Grupos_arma: idNombres(raw?.Grupos_arma),
-        Grupos_armadura: idNombres(raw?.Grupos_armadura),
+        // Las competencias que da (tanda 8s); en la RTDB, una lista vacía no está.
+        Competencias: leerCompetencias(raw?.Competencias),
     };
 }
 

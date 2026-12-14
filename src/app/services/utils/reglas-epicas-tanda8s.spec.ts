@@ -1,5 +1,5 @@
 import { normalizeEspecial } from 'src/app/services/especial.service';
-import { competenciasDeAptitudes } from './competencias-de-aptitudes';
+import { competenciasDeAptitudes } from './competencias';
 import { armaDeLosTipos, armasDeGrupos } from './competencias-armas';
 import { opcionesDeExtraDeDote } from './dote-extras-soportados';
 import { extraConTipoArma } from './extras-dotes';

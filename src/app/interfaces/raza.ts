@@ -4,7 +4,7 @@ import { Alineamiento } from "./alineamiento";
 import { Comodin } from "./comodin";
 import { AptitudSortilega } from "./aptitud-sortilega";
 import { DoteContextual } from "./dote-contextual";
-import { Id_nombre } from "./genericas";
+import { Competencias, Id_nombre } from "./genericas";
 import { ArmaNatural } from "./arma-natural";
 import { IdiomaDetalle } from "./idioma";
 import { ManualReferencia } from "./manual";
@@ -15,14 +15,6 @@ import { RacialDetalle } from "./racial";
 import { SubtipoRef } from "./subtipo";
 import { Tamano } from "./tamaño";
 import { TipoCriatura } from "./tipo_criatura";
-
-/** Las competencias de la raza, con la forma de las de la clase: cada elemento `{ Id, Nombre }`. */
-export interface RazaCompetencias {
-    Armas: { Id: number; Nombre: string; }[];
-    Armaduras: { Id: number; Nombre: string; }[];
-    Grupos_arma: { Id: number; Nombre: string; }[];
-    Grupos_armadura: { Id: number; Nombre: string; }[];
-}
 
 /** A quién mira un prerrequisito de una raza mutada: la raza base, el personaje o el momento de adquirirla. */
 export type SujetoPrerrequisitoMutacion = 'raza_base' | 'personaje' | 'creacion';
@@ -390,7 +382,7 @@ export interface Raza {
     /** La lista de idiomas adicionales de la raza (el enano: gigante, gnomo, infracomún, orco, térraro y trasgo). */
     Idiomas_adicionales?: IdiomaDetalle[];
     /** Las armas, armaduras y grupos con los que la raza da competencia (como `Clase.Competencias`). */
-    Competencias?: RazaCompetencias;
+    Competencias?: Competencias;
     Reduccion_dano: string;
     Resistencia_magica: string;
     Resistencia_energia: string;

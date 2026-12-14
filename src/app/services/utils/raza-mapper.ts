@@ -7,7 +7,7 @@ import { IdiomaDetalle } from "src/app/interfaces/idioma";
 import { RacialDetalle } from "src/app/interfaces/racial";
 import {
     AvanceDgRaza, AvanceRaza, CambioMutacion, CategoriaEdadRaza, ClaveCaracteristicaRaza, EspecialSustituido, LanzamientoRaza, ListaLanzamientoRaza, ListasAElegirRaza, OpcionAvanceDg, PasoEdadRaza,
-    PrerrequisitoMutacion, Raza, RazaCompetencias, RazaHabilidades, RazaPrerrequisitos, ReferenciasEdicionRaza,
+    PrerrequisitoMutacion, Raza, RazaHabilidades, RazaPrerrequisitos, ReferenciasEdicionRaza,
     SujetoPrerrequisitoMutacion
 } from "src/app/interfaces/raza";
 import { SubtipoRef } from "src/app/interfaces/subtipo";
@@ -21,6 +21,7 @@ import { parteCondicionalHabilidadRaza } from 'src/app/services/utils/habilidad-
 import { leerArmasNaturales } from './armas-naturales';
 import { leerCosteAlAdquirir } from './coste-al-adquirir';
 import { leerRangosDg } from './avance-dg';
+import { leerCompetencias } from './competencias';
 
 function toStrictArray<T = any>(value: any): T[] {
     return Array.isArray(value) ? value : [];
@@ -219,12 +220,6 @@ type CamposCreacionRaza = 'Dotes_adicionales' | 'Puntos_habilidad_extra_primer_n
  */
 export function normalizarCamposCreacionRaza(raw: any): Pick<Raza, CamposCreacionRaza> {
     const refs = (valor: any) => idNombres(valor, { filtro: 'conIdONombre' });
-    const competencias: RazaCompetencias = {
-        Armas: refs(raw?.Competencias?.Armas),
-        Armaduras: refs(raw?.Competencias?.Armaduras),
-        Grupos_arma: refs(raw?.Competencias?.Grupos_arma),
-        Grupos_armadura: refs(raw?.Competencias?.Grupos_armadura),
-    };
     return {
         Dotes_adicionales: toNumber(raw?.Dotes_adicionales),
         Puntos_habilidad_extra_primer_nivel: toNumber(raw?.Puntos_habilidad_extra_primer_nivel),
@@ -232,7 +227,7 @@ export function normalizarCamposCreacionRaza(raw: any): Pick<Raza, CamposCreacio
         Cuadrupedo: toBoolean(raw?.Cuadrupedo),
         // Sus manos (N3); sin dato (cachés de antes), 2.
         Manos: raw?.Manos === null || raw?.Manos === undefined ? 2 : Math.max(0, toNumber(raw.Manos)),
-        Competencias: competencias,
+        Competencias: leerCompetencias(raw?.Competencias, 'conIdONombre'),
         Idiomas_adicionales: normalizeIdiomasApi(Array.isArray(raw?.Idiomas_adicionales) ? raw.Idiomas_adicionales : Object.values(raw?.Idiomas_adicionales ?? {})),
         Idiomas_adicionales_cualquiera: toBoolean(raw?.Idiomas_adicionales_cualquiera ?? true),
         // La clase predilecta por su id y su marca de comodín (la API y la caché, con el mismo nombre; en la caché, sin

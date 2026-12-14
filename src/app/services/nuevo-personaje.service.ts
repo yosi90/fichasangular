@@ -70,7 +70,7 @@ import { armasNaturalesDeLaDoteDeArma, claveDeExtra, ClaseLanzadoraParaExtras, C
 import { esPlantillaLicantropa, PlantillaEvaluacionContexto, rasgosTipoSinQuitados, resolverAlineamientoPlantillas, simularEstadoPlantillas } from './utils/plantilla-elegibilidad';
 import { extraerEjesAlineamientoDesdeContrato } from './utils/alineamiento-contrato';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, buildIdentidadPrerrequisitos, clavesDeEntidades, coincideClaveEntidad, existeCoincidenciaClaveEntidad } from './utils/identidad-prerrequisitos';
-import { CompetenciasDeAptitudes, competenciasDeAptitudes } from './utils/competencias-de-aptitudes';
+import { CompetenciasDeAptitudes, competenciasDeAptitudes } from './utils/competencias';
 import { createRacialPlaceholder, normalizeRaciales } from './utils/racial-mapper';
 import { getClaveSeleccionRacial, resolverRacialesFinales, SeleccionRacialesOpcionales } from './utils/racial-opcionales';
 import { evaluarGruposParaSelectorRacial } from './utils/racial-prerrequisitos';

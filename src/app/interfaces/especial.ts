@@ -1,5 +1,6 @@
 import { ArmaNatural, ArmaNaturalCreate } from "./arma-natural";
 import { Comodin } from "./comodin";
+import { Competencias } from "./genericas";
 import { EsenciaRasgo } from "./incarnum";
 import { ManualCitado } from "./manual";
 import { PrerrequisitoItem } from "./prerrequisito";
@@ -320,14 +321,7 @@ export interface EspecialClaseDetalle {
      * de la revisión del máster de la 8r): la *Senda de la hoja* del pirata, «Todas las armas marciales». Las cuenta la
      * creación y la ficha (`competenciasDeAptitudes`). Sin dato, ninguna.
      */
-    Competencias?: EspecialCompetencias;
-}
-
-export interface EspecialCompetencias {
-    Armas: { Id: number; Nombre: string; }[];
-    Armaduras: { Id: number; Nombre: string; }[];
-    Grupos_arma: { Id: number; Nombre: string; }[];
-    Grupos_armadura: { Id: number; Nombre: string; }[];
+    Competencias?: Competencias;
 }
 
 export interface EspecialDoteDeLista {
