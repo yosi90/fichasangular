@@ -214,9 +214,11 @@ export function pgDeLosDgsNuevos(svc: NuevoPersonajeService, datos: {
  * trucos del compañero»): las mejoras en el selector de los incrementos, con sus características (no se cierra hasta
  * ponerlas); las dotes en el de dotes, juzgadas como criatura; y sus trucos adicionales en el de trucos. Lo que se cierra
  * sin elegir queda pendiente. Con `mascota` «montura» (tanda 8l), lo de la montura: sus mejoras y sus dotes, sin trucos.
+ * La creación lo usa también (tanda 8t), con sus dotes pendientes en su propio paso (`resolverDotes`: el que mira además
+ * las restricciones de su campaña); la sesión, con `resolverDotesPendientes`.
  */
 export async function resolverLoQueEligeElCompanero(svc: NuevoPersonajeService, selectores: HuecoDeSelectores,
-    mascota: MascotaConDg = 'companero'): Promise<void> {
+    mascota: MascotaConDg = 'companero', resolverDotes: () => Promise<boolean> = () => resolverDotesPendientes(svc, selectores)): Promise<void> {
     const deLaMascota = svc.getMascotaDelPersonaje(mascota);
     const porDefecto = svc.getTextosDeLaMascota(mascota).queConArticulo;
     const nombre = nombreDelCompanero(deLaMascota, porDefecto);
@@ -232,7 +234,7 @@ export async function resolverLoQueEligeElCompanero(svc: NuevoPersonajeService, 
             break;
         await avisarPaso('Falta la mejora', `Elige a qué característica de ${nombre} va el +1 para seguir.`);
     }
-    if (svc.registrarDotesPendientesDelCompanero(mascota) > 0 && !await resolverDotesPendientes(svc, selectores))
+    if (svc.registrarDotesPendientesDelCompanero(mascota) > 0 && !await resolverDotes())
         svc.omitirDotesPendientesDelCompanero(mascota);
     if (mascota === 'companero' && svc.getTrucosPendientesDelCompanero() > 0)
         await resolverTrucosDelCompanero(svc, selectores);

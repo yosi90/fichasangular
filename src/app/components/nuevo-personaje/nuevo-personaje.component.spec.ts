@@ -10,6 +10,9 @@ import { Raza } from 'src/app/interfaces/raza';
 import { VentajaDetalle } from 'src/app/interfaces/ventaja';
 import { AsignacionCaracteristicas, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { NuevoPersonajeComponent } from './nuevo-personaje.component';
+import { SelectorAumentosCaracteristicaModalComponent } from './selector-aumentos-caracteristica-modal/selector-aumentos-caracteristica-modal.component';
+import { SelectorCompaneroModalComponent } from './selector-companero-modal/selector-companero-modal.component';
+import { SelectorFamiliarModalComponent } from './selector-familiar-modal/selector-familiar-modal.component';
 import { Subject, of, throwError } from 'rxjs';
 import { normalizeArma } from 'src/app/services/arma.service';
 import { normalizeArmadura } from 'src/app/services/armadura.service';
@@ -3854,18 +3857,19 @@ describe('NuevoPersonajeComponent', () => {
         expect(seleccionar).toHaveBeenCalledWith(raza);
     });
 
-    it('un familiar homebrew se confirma antes de cerrar su selector', async () => {
+    it('una mascota homebrew se confirma antes de cerrar su selector: al cancelar, el selector sigue abierto (tanda 8t)', async () => {
         const familiar: any = { Id_familiar: 3, Nombre: 'Gato de la casa', Oficial: false, Plantilla: { Id: 0 } };
-        component.selectorFamiliarElegibles = [familiar];
-        const cerrar = spyOn<any>(component, 'cerrarSelectorFamiliarContexto');
+        spyOn<any>(component, 'cargarCatalogoDeLaMascota').and.resolveTo([familiar]);
+        const abrir = spyOn((component as any).selectores, 'abrir').and.resolveTo(null);
         const swalSpy = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
 
-        await component.onConfirmarSelectorFamiliar({ familiar, plantilla: 0, nombre: 'Bigotes' } as any);
-        expect(cerrar).not.toHaveBeenCalled();
+        await (component as any).elegirMascotaEnElSelector('familiar');
+        const antesDeAceptar = abrir.calls.mostRecent().args[6] as (valor: unknown) => Promise<boolean>;
+        expect(await antesDeAceptar({ familiar, nombre: 'Bigotes' })).toBeFalse();
+        expect(`${(swalSpy.calls.mostRecent().args[0] as any).html}`).toContain('Gato de la casa');
 
         swalSpy.and.resolveTo({ isConfirmed: true } as any);
-        await component.onConfirmarSelectorFamiliar({ familiar, plantilla: 0, nombre: 'Bigotes' } as any);
-        expect(cerrar).toHaveBeenCalled();
+        expect(await antesDeAceptar({ familiar, nombre: 'Bigotes' })).toBeTrue();
     });
 
     it('continuarDesdeClases bloquea una clase incompatible si la campaña no permite ignorar alineamiento', async () => {
@@ -5837,139 +5841,240 @@ describe('NuevoPersonajeComponent', () => {
         expect(pasoSpy).toHaveBeenCalledWith('clases');
     });
 
-    it('pipeline post-dotes resuelve en orden compañero antes de familiar', async () => {
+    it('pipeline post-dotes resuelve en orden compañero, familiar y montura', async () => {
         const orden: string[] = [];
         spyOn<any>(component, 'resolverDotesPendientes').and.callFake(async () => {
             orden.push('dotes');
             return true;
         });
-        spyOn<any>(component, 'resolverCompaneroPendienteFinNivel').and.callFake(async () => {
-            orden.push('companero');
-            return true;
-        });
-        spyOn<any>(component, 'resolverFamiliarPendienteFinNivel').and.callFake(async () => {
-            orden.push('familiar');
+        spyOn<any>(component, 'resolverMascotaPendienteFinNivel').and.callFake(async (tipo: string) => {
+            orden.push(tipo);
             return true;
         });
 
         const resultado = await (component as any).resolverFlujoPostDotesFinNivel();
         expect(resultado).toBeTrue();
-        expect(orden).toEqual(['dotes', 'companero', 'familiar']);
+        expect(orden).toEqual(['dotes', 'companero', 'familiar', 'montura']);
     });
 
-    it('resolverCompaneroPendienteFinNivel persiste selección al confirmar', async () => {
-        const estadoMock = {
-            fuentes: [{ idClase: 5, nombreClase: 'Druida', nivelActual: 6 }],
-            fuentesClaseIds: [5],
-            fuentesTotales: 1,
-            cuposConsumidos: 0,
-            cuposDisponibles: 1,
-            nivelEfectivo: 6,
-        } as any;
-        spyOn(nuevoPSvc, 'getEstadoCuposCompanero').and.returnValue(estadoMock);
-        const companero = {
-            Id: 110,
-            Id_companero: 10,
-            Nombre: 'Lobo',
-            Plantilla: { Id: 1, Nombre: 'Base' },
-        } as any;
-        spyOn<any>(component, 'abrirSelectorCompanero').and.resolveTo({
-            companero,
-            nombre: 'Compañero de prueba',
-            nivel: 1,
-        });
-        const registrarSpy = spyOn(nuevoPSvc, 'registrarCompaneroSeleccionado').and.returnValue({
-            registrado: true,
-            companeroAgregado: companero,
-            dotesAgregadasIds: [],
-            especialesAgregadosIds: [157, 158],
-            bonosAplicados: { Nivel: 6, Dg_adicionales: 4, Armadura_natural: 4, Fuerza_destreza: 2, Trucos_adicionales: 3 },
-            nivelTabla: 6,
-        } as any);
-
-        const resultado = await (component as any).resolverCompaneroPendienteFinNivel();
-        expect(resultado).toBeTrue();
-        // La plantilla va con el compañero (la de su fila): ya no hay selector base, elevado y sabandija.
-        expect(registrarSpy).toHaveBeenCalledWith(companero, 'Compañero de prueba');
-    });
-
-    it('si la API no acepta el compañero, lo quita y vuelve a abrir su selector con el motivo', async () => {
-        const estadoMock = { fuentes: [], fuentesClaseIds: [5], fuentesTotales: 1, cuposConsumidos: 0, cuposDisponibles: 1, nivelEfectivo: 6, fuentesMascota: [], listasIds: [5] } as any;
-        const quitarSpy = spyOn(nuevoPSvc, 'quitarMascota');
-        spyOn(nuevoPSvc, 'getEstadoCuposCompanero').and.returnValue(estadoMock);
-        const companero = { Id: 110, Id_companero: 10, Nombre: 'Bisonte', Plantilla: { Id: 0, Nombre: '' } } as any;
-        const abrirSpy = spyOn<any>(component, 'abrirSelectorCompanero').and.resolveTo({ companero, nombre: '', nivel: null });
-        spyOn(nuevoPSvc, 'registrarCompaneroSeleccionado').and.returnValue({ registrado: true } as any);
-        const motivo = 'El compañero cuenta como el de un druida de nivel 3 (nivel efectivo 6, −3 de su lista): le tocan 2 DG adicionales, no 4.';
-
-        expect(await (component as any).volverAElegirCompanero(motivo)).toBeTrue();
-        expect(quitarSpy).toHaveBeenCalledWith('companero');
-        expect(abrirSpy).toHaveBeenCalledWith(estadoMock, motivo);
-    });
-
-    it('los selectores del familiar y del compañero leen solo el detalle de los monstruos que pueden serlo (getMonstruosMascota)', async () => {
-        const fila = (mascota: string) => ({ Clase: { Id: 9, Nombre: 'Mago' }, Nivel: 1, Ajuste: 0, Ataque_base_minimo: null, Plantilla: { Id: 1, Nombre: 'Básica' }, Mascota: mascota });
-        const gato = { Id: 11, Nombre: 'Gato', Familiar: true, Companero: false, Niveles_clase: [fila('familiar')], Oficial: true } as any;
-        const lobo = { Id: 12, Nombre: 'Lobo', Familiar: false, Companero: true, Niveles_clase: [fila('companero')], Oficial: true } as any;
-        monstruoSvcMock.getMonstruosMascota.and.callFake((tipo: string) => of(tipo === 'familiar' ? [gato] : [lobo]));
-        monstruoSvcMock.getFamiliaresProgresion = () => of({ Tablas: [], Aptitudes: [], Plantillas: [] });
-        monstruoSvcMock.getCompanerosProgresion = () => of({ Bonos: [], Aptitudes: [] });
-        spyOn(nuevoPSvc, 'setProgresionFamiliar');
-        spyOn(nuevoPSvc, 'setProgresionCompanero');
-
-        expect(await (component as any).cargarCatalogoFamiliaresSelector()).toBeTrue();
-        expect(await (component as any).cargarCatalogoCompanerosSelector()).toBeTrue();
-
-        expect(monstruoSvcMock.getMonstruosMascota.calls.allArgs()).toEqual([['familiar'], ['companero']]);
-        expect(component.selectorFamiliarCatalogoCompleto.map((familiar) => familiar.Id)).toEqual([11]);
-        expect(component.selectorCompaneroCatalogoCompleto.map((companero) => companero.Id)).toEqual([12]);
-        expect(component.selectorFamiliarCatalogoCompleto).toEqual(construirCatalogoFamiliaresDesdeMonstruos([gato]));
-        expect(component.selectorCompaneroCatalogoCompleto).toEqual(construirCatalogoCompanerosDesdeMonstruos([lobo]));
-    });
-
-    it('resolverFamiliarPendienteFinNivel registra el familiar elegido, con su plantilla dentro (la de su fila)', async () => {
-        const estadoMock = { fuentes: [], fuentesClaseIds: [9], fuentesTotales: 1, cuposConsumidos: 0, cuposDisponibles: 1, nivelEfectivo: 3, fuentesMascota: [], listasIds: [9] } as any;
-        spyOn(nuevoPSvc, 'getEstadoCuposFamiliar').and.returnValue(estadoMock);
-        const familiar = { Id: 11, Id_familiar: 11, Nombre: 'Gato', Plantilla: { Id: 1, Nombre: 'Básica' } } as any;
-        spyOn<any>(component, 'abrirSelectorFamiliar').and.resolveTo({ familiar, plantilla: 1, nombre: 'Bigotes' });
-        const registrarSpy = spyOn(nuevoPSvc, 'registrarFamiliarSeleccionado').and.returnValue({
-            registrado: true, familiarAgregado: familiar, dotesAgregadasIds: [17], especialesAgregadosIds: [81, 82, 57, 83], nivel: 3,
+    it('si se cierra el selector de una mascota sin elegir, el fin del nivel se para ahí', async () => {
+        const orden: string[] = [];
+        spyOn<any>(component, 'resolverDotesPendientes').and.resolveTo(true);
+        spyOn<any>(component, 'resolverMascotaPendienteFinNivel').and.callFake(async (tipo: string) => {
+            orden.push(tipo);
+            return tipo !== 'familiar';
         });
 
-        expect(await (component as any).resolverFamiliarPendienteFinNivel()).toBeTrue();
-        expect(registrarSpy).toHaveBeenCalledWith(familiar, 'Bigotes');
+        expect(await (component as any).resolverFlujoPostDotesFinNivel()).toBeFalse();
+        expect(orden).toEqual(['companero', 'familiar']);
     });
 
-    it('si la API no acepta el familiar, lo quita y vuelve a abrir su selector con el motivo', async () => {
-        const estadoMock = { fuentes: [], fuentesClaseIds: [9], fuentesTotales: 1, cuposConsumidos: 0, cuposDisponibles: 1, nivelEfectivo: 3, fuentesMascota: [], listasIds: [9] } as any;
-        const quitarSpy = spyOn(nuevoPSvc, 'quitarMascota');
-        spyOn(nuevoPSvc, 'getEstadoCuposFamiliar').and.returnValue(estadoMock);
-        const familiar = { Id: 11, Id_familiar: 11, Nombre: 'Gato', Plantilla: { Id: 1, Nombre: 'Básica' } } as any;
-        const abrirSpy = spyOn<any>(component, 'abrirSelectorFamiliar').and.resolveTo({ familiar, plantilla: 1, nombre: '' });
-        spyOn(nuevoPSvc, 'registrarFamiliarSeleccionado').and.returnValue({ registrado: true } as any);
-        const motivo = 'El familiar es el de un amo de nivel 3: le falta «Transmitir conjuros de toque».';
+    describe('las mascotas, con el selector de las sesiones (tanda 8t)', () => {
+        const estadoCon = (cupos: number) => ({ fuentes: [], fuentesClaseIds: [5], fuentesTotales: 1, cuposConsumidos: 0, cuposDisponibles: cupos, nivelEfectivo: 6, fuentesMascota: [], listasIds: [5], aptitudesQueAbren: [], sinAptitudes: [] } as any);
 
-        expect(await (component as any).volverAElegirFamiliar(motivo)).toBeTrue();
-        expect(quitarSpy).toHaveBeenCalledWith('familiar');
-        expect(abrirSpy).toHaveBeenCalledWith(estadoMock, motivo);
-    });
+        it('el compañero elegido se pone en el motor con el nombre que se le puso', async () => {
+            spyOn(nuevoPSvc, 'getEstadoCuposCompanero').and.returnValue(estadoCon(1));
+            const companero = { Id: 110, Id_companero: 10, Nombre: 'Lobo', Plantilla: { Id: 1, Nombre: 'Base' } } as any;
+            const elegir = spyOn<any>(component, 'elegirMascotaEnElSelector').and.resolveTo({ criatura: companero, nombre: 'Compañero de prueba' });
+            const registrarSpy = spyOn(nuevoPSvc, 'registrarCompaneroSeleccionado').and.returnValue({ registrado: true } as any);
 
-    it('resolverCompaneroPendienteFinNivel permite omitir y continuar', async () => {
-        const estadoMock = {
-            fuentes: [{ idClase: 5, nombreClase: 'Druida', nivelActual: 6 }],
-            fuentesClaseIds: [5],
-            fuentesTotales: 1,
-            cuposConsumidos: 0,
-            cuposDisponibles: 1,
-            nivelEfectivo: 6,
-        } as any;
-        spyOn(nuevoPSvc, 'getEstadoCuposCompanero').and.returnValue(estadoMock);
-        spyOn<any>(component, 'abrirSelectorCompanero').and.resolveTo('omitir');
-        const registrarSpy = spyOn(nuevoPSvc, 'registrarCompaneroSeleccionado');
+            expect(await (component as any).resolverMascotaPendienteFinNivel('companero')).toBeTrue();
+            expect(elegir).toHaveBeenCalledWith('companero');
+            // La plantilla va con el compañero (la de su fila): ya no hay selector base, elevado y sabandija.
+            expect(registrarSpy).toHaveBeenCalledWith(companero, 'Compañero de prueba');
+        });
 
-        const resultado = await (component as any).resolverCompaneroPendienteFinNivel();
-        expect(resultado).toBeTrue();
-        expect(registrarSpy).not.toHaveBeenCalled();
+        it('el familiar elegido se pone con su plantilla dentro (la de su fila)', async () => {
+            spyOn(nuevoPSvc, 'getEstadoCuposFamiliar').and.returnValue(estadoCon(1));
+            const familiar = { Id: 11, Id_familiar: 11, Nombre: 'Gato', Plantilla: { Id: 1, Nombre: 'Básica' } } as any;
+            spyOn<any>(component, 'elegirMascotaEnElSelector').and.resolveTo({ criatura: familiar, nombre: 'Bigotes' });
+            const registrarSpy = spyOn(nuevoPSvc, 'registrarFamiliarSeleccionado').and.returnValue({ registrado: true } as any);
+
+            expect(await (component as any).resolverMascotaPendienteFinNivel('familiar')).toBeTrue();
+            expect(registrarSpy).toHaveBeenCalledWith(familiar, 'Bigotes');
+        });
+
+        it('la montura elegida se pone con registrarMonturaSeleccionada', async () => {
+            spyOn(nuevoPSvc, 'getEstadoCuposMontura').and.returnValue(estadoCon(1));
+            const montura = { Id: 31, Id_companero: 31, Nombre: 'Caballo de guerra pesado', Plantilla: { Id: 0, Nombre: '' } } as any;
+            spyOn<any>(component, 'elegirMascotaEnElSelector').and.resolveTo({ criatura: montura, nombre: 'Relámpago' });
+            const registrarSpy = spyOn(nuevoPSvc, 'registrarMonturaSeleccionada').and.returnValue({ registrado: true, razon: '' });
+
+            expect(await (component as any).resolverMascotaPendienteFinNivel('montura')).toBeTrue();
+            expect(registrarSpy).toHaveBeenCalledWith(montura, 'Relámpago');
+        });
+
+        it('sin cupo no abre nada; «Omitir» sigue sin ponerla; cerrar el selector para', async () => {
+            const cupos = spyOn(nuevoPSvc, 'getEstadoCuposCompanero').and.returnValue(estadoCon(0));
+            const elegir = spyOn<any>(component, 'elegirMascotaEnElSelector').and.resolveTo('omitir');
+            const registrarSpy = spyOn(nuevoPSvc, 'registrarCompaneroSeleccionado');
+
+            expect(await (component as any).resolverMascotaPendienteFinNivel('companero')).toBeTrue();
+            expect(elegir).not.toHaveBeenCalled();
+
+            cupos.and.returnValue(estadoCon(1));
+            expect(await (component as any).resolverMascotaPendienteFinNivel('companero')).toBeTrue();
+            expect(registrarSpy).not.toHaveBeenCalled();
+
+            elegir.and.resolveTo(null);
+            expect(await (component as any).resolverMascotaPendienteFinNivel('companero')).toBeFalse();
+            expect(registrarSpy).not.toHaveBeenCalled();
+        });
+
+        it('si el motor no acepta la elegida, lo dice con su razón y para', async () => {
+            spyOn(nuevoPSvc, 'getEstadoCuposMontura').and.returnValue(estadoCon(1));
+            spyOn<any>(component, 'elegirMascotaEnElSelector').and.resolveTo({ criatura: { Id_companero: 31, Nombre: 'Caballo' }, nombre: '' });
+            spyOn(nuevoPSvc, 'registrarMonturaSeleccionada').and.returnValue({ registrado: false, razon: 'No puede tener esa montura.' });
+            const swalSpy = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+
+            expect(await (component as any).resolverMascotaPendienteFinNivel('montura')).toBeFalse();
+            const aviso = swalSpy.calls.mostRecent().args[0] as any;
+            expect(aviso.title).toBe('No se pudo registrar la montura');
+            expect(aviso.text).toBe('No puede tener esa montura.');
+        });
+
+        for (const caso of [
+            { tipo: 'companero', codigo: 'companero_no_cuadra', motivo: 'El compañero cuenta como el de un druida de nivel 3 (nivel efectivo 6, −3 de su lista): le tocan 2 DG adicionales, no 4.', registrar: 'registrarCompaneroSeleccionado', cupos: 'getEstadoCuposCompanero' },
+            { tipo: 'familiar', codigo: 'familiar_no_cuadra', motivo: 'El familiar es el de un amo de nivel 3: le falta «Transmitir conjuros de toque».', registrar: 'registrarFamiliarSeleccionado', cupos: 'getEstadoCuposFamiliar' },
+            { tipo: 'montura', codigo: 'montura_no_disponible', motivo: 'Ninguna clase le da una montura.', registrar: 'registrarMonturaSeleccionada', cupos: 'getEstadoCuposMontura' },
+        ] as const) {
+            it(`si la API no acepta ${caso.tipo === 'montura' ? 'la montura' : `el ${caso.tipo}`}, la quita y vuelve a abrir su selector con el motivo`, async () => {
+                const quitarSpy = spyOn(nuevoPSvc, 'quitarMascota');
+                spyOn(nuevoPSvc, caso.cupos).and.returnValue(estadoCon(1));
+                const criatura = { Id: 110, Id_companero: 10, Id_familiar: 10, Nombre: 'Bisonte', Plantilla: { Id: 0, Nombre: '' } } as any;
+                const elegir = spyOn<any>(component, 'elegirMascotaEnElSelector').and.resolveTo({ criatura, nombre: '' });
+                const registrar = spyOn<any>(nuevoPSvc, caso.registrar).and.returnValue({ registrado: true });
+
+                expect(await (component as any).volverAElegirMascota(caso.tipo, caso.motivo)).toBeTrue();
+                expect(quitarSpy).toHaveBeenCalledWith(caso.tipo);
+                expect(elegir).toHaveBeenCalledWith(caso.tipo, caso.motivo);
+                expect(registrar).toHaveBeenCalledWith(criatura, '');
+            });
+        }
+
+        it('la API sin motivo: «La montura no cuadra con las reglas.»; sin cupo, lo dice y se puede volver a guardar', async () => {
+            spyOn(nuevoPSvc, 'quitarMascota');
+            const cupos = spyOn(nuevoPSvc, 'getEstadoCuposMontura').and.returnValue(estadoCon(1));
+            const elegir = spyOn<any>(component, 'elegirMascotaEnElSelector').and.resolveTo('omitir');
+
+            expect(await (component as any).volverAElegirMascota('montura', '')).toBeTrue();
+            expect(elegir).toHaveBeenCalledWith('montura', 'La montura no cuadra con las reglas.');
+
+            elegir.and.resolveTo(null);
+            expect(await (component as any).volverAElegirMascota('montura', 'x')).toBeFalse();
+
+            cupos.and.returnValue(estadoCon(0));
+            const swalSpy = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+            elegir.calls.reset();
+            expect(await (component as any).volverAElegirMascota('montura', 'Sin montura.')).toBeTrue();
+            expect(elegir).not.toHaveBeenCalled();
+            expect((swalSpy.calls.mostRecent().args[0] as any).text).toBe('Sin montura.');
+        });
+
+        it('el selector se abre en el hueco con el título de la sesión, el nombre por defecto, el error de la API y el detalle', async () => {
+            component.Personaje.Nombre = 'Aldric';
+            spyOn(nuevoPSvc, 'getEstadoCuposCompanero').and.returnValue(estadoCon(1));
+            const lobo = { Id: 12, Id_companero: 12, Nombre: 'Lobo', Plantilla: { Id: 0, Nombre: '' }, Oficial: true } as any;
+            spyOn<any>(component, 'cargarCatalogoDeLaMascota').and.resolveTo([lobo]);
+            const abrir = spyOn((component as any).selectores, 'abrir').and.resolveTo({ companero: lobo, nombre: 'Risco', nivel: null });
+            const detalle = spyOn(component, 'verDetallesMonstruoDesdeFicha');
+
+            expect(await (component as any).elegirMascotaEnElSelector('companero', 'No cuadra.')).toEqual({ criatura: lobo, nombre: 'Risco' });
+            const [tipo, entradas, aceptar, rechazar, fijos, cambios] = abrir.calls.mostRecent().args as any[];
+            expect(tipo).toBe(SelectorCompaneroModalComponent);
+            expect(entradas.titulo).toBe('Llamar a un compañero animal');
+            expect(entradas.nombreCompanero).toBe('Compañero de Aldric');
+            expect(entradas.errorApi).toBe('No cuadra.');
+            expect(aceptar).toEqual(['confirmar']);
+            expect(rechazar).toEqual([]);
+            expect(fijos).toEqual({ omitir: 'omitir' });
+            cambios.detalle(lobo);
+            expect(detalle).toHaveBeenCalledWith(lobo);
+        });
+
+        it('el familiar y la montura abren su selector: el familiar, con su nombre por defecto; la montura, con sus textos y su catálogo en el motor', async () => {
+            component.Personaje.Nombre = '';
+            spyOn(nuevoPSvc, 'getEstadoCuposFamiliar').and.returnValue(estadoCon(1));
+            spyOn(nuevoPSvc, 'getEstadoCuposMontura').and.returnValue(estadoCon(1));
+            const catalogo = spyOn<any>(component, 'cargarCatalogoDeLaMascota').and.resolveTo([]);
+            const abrir = spyOn((component as any).selectores, 'abrir').and.resolveTo('omitir');
+            const setCatalogo = spyOn(nuevoPSvc, 'setCatalogoMonturas');
+
+            expect(await (component as any).elegirMascotaEnElSelector('familiar')).toBe('omitir');
+            let [tipo, entradas] = abrir.calls.mostRecent().args as any[];
+            expect(tipo).toBe(SelectorFamiliarModalComponent);
+            expect(entradas.titulo).toBe('Obtener un familiar');
+            expect(entradas.nombreFamiliar).toBe('Familiar');
+
+            expect(await (component as any).elegirMascotaEnElSelector('montura')).toBe('omitir');
+            [tipo, entradas] = abrir.calls.mostRecent().args as any[];
+            expect(tipo).toBe(SelectorCompaneroModalComponent);
+            expect(entradas.titulo).toBe('Llamar a una montura');
+            expect(entradas.textos.nombre).toBe('montura');
+            expect(entradas.nombreCompanero).toBe('');
+            expect(setCatalogo).toHaveBeenCalledWith([]);
+
+            catalogo.and.resolveTo(null);
+            abrir.calls.reset();
+            expect(await (component as any).elegirMascotaEnElSelector('companero')).toBeNull();
+            expect(abrir).not.toHaveBeenCalled();
+        });
+
+        it('los catálogos leen solo el detalle de los monstruos que pueden serlo (getMonstruosMascota) y ponen su tabla en el motor', async () => {
+            const fila = (mascota: string) => ({ Clase: { Id: 9, Nombre: 'Mago' }, Nivel: 1, Ajuste: 0, Ataque_base_minimo: null, Plantilla: { Id: 1, Nombre: 'Básica' }, Mascota: mascota });
+            const gato = { Id: 11, Nombre: 'Gato', Familiar: true, Companero: false, Niveles_clase: [fila('familiar')], Oficial: true } as any;
+            const lobo = { Id: 12, Nombre: 'Lobo', Familiar: false, Companero: true, Niveles_clase: [fila('companero')], Oficial: true } as any;
+            monstruoSvcMock.getMonstruosMascota.and.callFake((tipo: string) => of(tipo === 'familiar' ? [gato] : tipo === 'companero' ? [lobo] : []));
+            monstruoSvcMock.getFamiliaresProgresion = () => of({ Tablas: [], Aptitudes: [], Plantillas: [] });
+            monstruoSvcMock.getCompanerosProgresion = () => of({ Bonos: [], Aptitudes: [] });
+            monstruoSvcMock.getMonturasProgresion = () => of({ Tablas: [], Bonos: [], Aptitudes: [], Plantillas: [] });
+            const tablaFamiliar = spyOn(nuevoPSvc, 'setProgresionFamiliar');
+            const tablaCompanero = spyOn(nuevoPSvc, 'setProgresionCompanero');
+            const tablaMontura = spyOn(nuevoPSvc, 'setProgresionMontura');
+
+            const familiares = await (component as any).cargarCatalogoDeLaMascota('familiar');
+            const companeros = await (component as any).cargarCatalogoDeLaMascota('companero');
+            expect(await (component as any).cargarCatalogoDeLaMascota('montura')).toEqual([]);
+
+            expect(monstruoSvcMock.getMonstruosMascota.calls.allArgs()).toEqual([['familiar'], ['companero'], ['montura']]);
+            expect(familiares).toEqual(construirCatalogoFamiliaresDesdeMonstruos([gato]));
+            expect(companeros).toEqual(construirCatalogoCompanerosDesdeMonstruos([lobo]));
+            expect(tablaFamiliar).toHaveBeenCalled();
+            expect(tablaCompanero).toHaveBeenCalled();
+            expect(tablaMontura).toHaveBeenCalled();
+        });
+
+        it('si no se puede cargar el catálogo, lo dice y no abre el selector', async () => {
+            monstruoSvcMock.getMonstruosMascota.and.returnValue(throwError(() => new Error('red')));
+            monstruoSvcMock.getMonturasProgresion = () => of({});
+            spyOn(nuevoPSvc, 'setProgresionMontura');
+            const swalSpy = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+
+            expect(await (component as any).cargarCatalogoDeLaMascota('montura')).toBeNull();
+            expect((swalSpy.calls.mostRecent().args[0] as any).title).toBe('No se pudo cargar la lista de monturas');
+        });
+
+        it('lo que elige con sus DG va por el hueco: las mejoras de la montura con su título y las dotes con el paso de dotes de la creación', async () => {
+            const montura = { Nombre: 'Relámpago' } as any;
+            spyOn(nuevoPSvc, 'getMascotaDelPersonaje').and.returnValue(montura);
+            const mejoras = spyOn(nuevoPSvc, 'getMejorasPendientesDelCompanero').and.returnValues([{ id: 3, valor: 1 }] as any, [] as any);
+            spyOn(nuevoPSvc, 'caracteristicasDelCompanero').and.returnValue({} as any);
+            spyOn(nuevoPSvc, 'caracteristicasPerdidasDelCompanero').and.returnValue({});
+            spyOn(nuevoPSvc, 'topesCaracteristicasDelCompanero').and.returnValue({});
+            const aplicar = spyOn(nuevoPSvc, 'aplicarMejorasDelCompanero').and.returnValue(true);
+            spyOn(nuevoPSvc, 'registrarDotesPendientesDelCompanero').and.returnValue(1);
+            const dotes = spyOn<any>(component, 'resolverDotesPendientes').and.resolveTo(false);
+            const omitir = spyOn(nuevoPSvc, 'omitirDotesPendientesDelCompanero');
+            const abrir = spyOn((component as any).selectores, 'abrir').and.resolveTo([{ caracteristica: 'Fuerza' }]);
+
+            await (component as any).resolverLoQueEligeElCompanero('montura');
+            expect(mejoras).toHaveBeenCalledWith('montura');
+            expect(abrir.calls.mostRecent().args[0]).toBe(SelectorAumentosCaracteristicaModalComponent);
+            expect((abrir.calls.mostRecent().args[1] as any).titulo).toContain('Relámpago');
+            expect(aplicar).toHaveBeenCalledWith([{ caracteristica: 'Fuerza' }] as any, 'montura');
+            expect(dotes).toHaveBeenCalled();
+            expect(omitir).toHaveBeenCalledWith('montura');
+        });
     });
 
     it('returnStep dotes en habilidades usa destino plantillas cuando quedan elegibles', async () => {
@@ -7701,6 +7806,21 @@ describe('NuevoPersonajeComponent', () => {
             const opciones = swal.calls.mostRecent().args[0] as any;
             expect(opciones.title).toBe('No se pudo crear el personaje');
             expect(opciones.text).toBe('El manual no da ajuste de nivel a esta edad; solo como PNJ.');
+        });
+
+        it('si la API no acepta una mascota al guardar, se vuelve a elegir con su motivo (tanda 8t)', async () => {
+            component.seleccionarRaza(crearRazaMock());
+            component.Personaje.Nombre = 'Aldric';
+            component.Personaje.desgloseClases = [{ Id: 9, Nombre: 'Druida', Nivel: 1 }];
+            const volver = spyOn<any>(component, 'volverAElegirMascota').and.resolveTo(false);
+            const swal = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+            const casos: Array<[string, string]> = [['companero_no_disponible', 'companero'], ['familiar_no_cuadra', 'familiar'], ['montura_no_cuadra', 'montura']];
+            for (const [code, tipo] of casos) {
+                personajeSvcMock.crearPersonajeApiDesdeCreacion.and.rejectWith(new ProfileApiError(`No cuadra (${tipo}).`, code, 400));
+                await component.onConfirmarSelectorVisibilidad(false);
+                expect(volver.calls.mostRecent().args).withContext(code).toEqual([tipo, `No cuadra (${tipo}).`]);
+            }
+            expect(swal).not.toHaveBeenCalled();
         });
     });
     describe('el avance por DG de un PNJ (fase 5, tanda 5b)', () => {

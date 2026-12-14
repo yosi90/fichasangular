@@ -1,4 +1,4 @@
-import { Component, EventEmitter, HostListener, Output, ViewChild } from '@angular/core';
+import { Component, EventEmitter, HostListener, Output, ViewChild, ViewContainerRef } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
 import { MatTabGroup } from '@angular/material/tabs';
 import { Observable, Subscription, combineLatest, firstValueFrom, take } from 'rxjs';
@@ -20,7 +20,7 @@ import { PeticionEnemigoPredilecto } from 'src/app/services/utils/enemigos-predi
 import { EscuelaConjuros } from 'src/app/interfaces/escuela-conjuros';
 import { HabilidadBasicaDetalle } from 'src/app/interfaces/habilidad';
 import { IdiomaDetalle } from 'src/app/interfaces/idioma';
-import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle, MonstruoDetalle } from 'src/app/interfaces/monstruo';
+import { MonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { Plantilla } from 'src/app/interfaces/plantilla';
 import { RegionDetalle } from 'src/app/interfaces/region';
@@ -60,8 +60,6 @@ import {
     AsignacionAumentoCaracteristica,
     AsignacionCaracteristicas,
     AumentoCaracteristicaPendiente,
-    EstadoCuposFamiliar,
-    EstadoCuposCompanero,
     ClaseDominiosPendientes,
     ClaseEspecialExtraPendiente,
     ClaseGrupoOpcionalPendiente,
@@ -85,25 +83,13 @@ import {
 } from 'src/app/services/nuevo-personaje.service';
 import { extrasElegiblesEspecial } from 'src/app/services/utils/aptitudes-clase';
 import { elegirAumentoClaseMoldeadora, elegirAumentosClaseLanzadora } from './aumentos-de-clase';
-import {
-    construirCatalogoFamiliaresDesdeMonstruos,
-    entradasDelSelectorFamiliar,
-    FamiliarPlantillaId,
-    FamiliarPlantillaOpcion,
-} from 'src/app/services/utils/familiar-reglas';
-import {
-    claveCompanero,
-    construirCatalogoCompanerosDesdeMonstruos,
-    entradasDelSelectorCompanero,
-} from 'src/app/services/utils/companero-reglas';
-import { tituloDeLasMejorasDelCompanero } from 'src/app/services/utils/companero-dotes';
-import { AVISO_TRUCOS_QUE_YA_NO_VALEN, tituloDeLosTrucosDelCompanero } from 'src/app/services/utils/companero-trucos';
 import { TrucoService } from 'src/app/services/truco.service';
-import { Truco } from 'src/app/interfaces/truco';
-import { SelectorFamiliarConfirmacion } from './selector-familiar-modal/selector-familiar-modal.component';
-import { SelectorCompaneroConfirmacion, TEXTOS_SELECTOR_MONTURA, TextosSelectorCompanero, textosDelSelectorDeMontura } from './selector-companero-modal/selector-companero-modal.component';
-import { construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
-import { textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
+import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
+import { resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
+import {
+    catalogoDeLaMascota, CriaturaDelSelector, elegirLaMascotaEnElSelector, registrarLaMascota, ResultadoDelSelectorDeMascota,
+} from 'src/app/components/sesiones/selector-de-mascota';
+import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { SelectorEspecialidadMagicaConfirmacion } from './selector-especialidad-magica-modal/selector-especialidad-magica-modal.component';
 import { SelectorClaseOpcionalModalOpcion } from './selector-clase-opcional-modal/selector-clase-opcional-modal.component';
 import { InformacionBasicosModalSection } from './informacion-basicos-modal/informacion-basicos-modal.component';
@@ -377,18 +363,6 @@ interface DeidadBasicosOption {
     disabled: boolean;
 }
 
-interface SelectorFamiliarBloqueadoItem {
-    familiar: FamiliarMonstruoDetalle;
-    razones: string[];
-    nivelMinimoRequerido: number | null;
-}
-
-interface SelectorCompaneroBloqueadoItem {
-    companero: CompaneroMonstruoDetalle;
-    razones: string[];
-    nivelMinimoRequerido: number | null;
-}
-
 /**
  * Los errores de `POST /personajes/add` de las reglas del personaje, que traen su frase y se enseñan tal cual: el tipo (PJ o
  * PNJ), la edad y el PJ sin clases (`docs/publica/DRAGONES_FRONT.md`); la raza mutada y su base; y las clases de monstruo
@@ -404,19 +378,29 @@ const CODIGOS_FALLO_DE_REGLAS: readonly string[] = [
 ];
 
 /**
- * Los errores del compañero animal de `POST /personajes/add` (`docs/publica/endpoints/personajes.md`, «El compañero,
- * comprobado por la API»): se enseñan en el selector del compañero, para elegir otro.
+ * Los errores de la mascota de `POST /personajes/add` (`docs/publica/endpoints/personajes.md`: «El compañero, comprobado por
+ * la API», «El familiar…» y «La montura…»): se enseñan en el selector de esa mascota, para elegir otra.
  */
-const CODIGOS_FALLO_COMPANERO: readonly string[] = ['companero_no_disponible', 'companero_no_cuadra'];
+const CODIGOS_FALLO_MASCOTA: Readonly<Record<TipoDeMascota, readonly string[]>> = {
+    companero: ['companero_no_disponible', 'companero_no_cuadra'],
+    familiar: ['familiar_no_disponible', 'familiar_no_cuadra'],
+    montura: ['montura_no_disponible', 'montura_no_cuadra'],
+};
 
-/**
- * Los errores del familiar de `POST /personajes/add` (`docs/publica/endpoints/personajes.md`, «El familiar, comprobado por
- * la API»): se enseñan en el selector del familiar, para elegir otro.
- */
-const CODIGOS_FALLO_FAMILIAR: readonly string[] = ['familiar_no_disponible', 'familiar_no_cuadra'];
+/** La mascota que la API no ha aceptado, por el código de su error (`CODIGOS_FALLO_MASCOTA`); `null` si no es de una mascota. */
+function mascotaDelCodigoDeError(codigo: string): TipoDeMascota | null {
+    return (Object.keys(CODIGOS_FALLO_MASCOTA) as TipoDeMascota[]).find((tipo) => CODIGOS_FALLO_MASCOTA[tipo].includes(codigo)) ?? null;
+}
 
-/** Los errores de la montura de `POST /personajes/add` («La montura, comprobada por la API»): se vuelve a elegir otra. */
-const CODIGOS_FALLO_MONTURA: readonly string[] = ['montura_no_disponible', 'montura_no_cuadra'];
+/** Las mascotas que se eligen al terminar un nivel, en este orden (tras las dotes, que pueden abrir filas de su lista). */
+const MASCOTAS_DEL_FIN_DE_NIVEL: readonly TipoDeMascota[] = ['companero', 'familiar', 'montura'];
+
+/** El aviso de cada mascota si no se puede cargar su catálogo. */
+const ERROR_AL_CARGAR_LAS_MASCOTAS: Readonly<Record<TipoDeMascota, string>> = {
+    companero: 'No se pudo cargar el catálogo de monstruos compañeros',
+    familiar: 'No se pudo cargar el catálogo de monstruos familiares',
+    montura: 'No se pudo cargar la lista de monturas',
+};
 
 const DEFAULT_CAMPAIGN_CREATION_POLICY: CampaignCreationPolicy = {
     tiradaMinimaCaracteristica: null,
@@ -562,11 +546,6 @@ export class NuevoPersonajeComponent {
     modalSelectorDotesAbierto = false;
     modalSelectorExtraHabilidadAbierto = false;
     modalSelectorEnemigoPredilectoAbierto = false;
-    /** Los trucos adicionales del compañero (`app-selector-trucos-modal`). */
-    modalSelectorTrucosAbierto = false;
-    private resolverSelectorTrucos: ((elegidos: number[] | null) => void) | null = null;
-    modalSelectorFamiliarAbierto = false;
-    modalSelectorCompaneroAbierto = false;
     modalSelectorRazaBaseAbierto = false;
     modalSelectorRacialesOpcionalesAbierto = false;
     modalSelectorPuntosGolpeAbierto = false;
@@ -635,9 +614,6 @@ export class NuevoPersonajeComponent {
     selectorAumentosCaracteristicasPerdidas: Partial<Record<CaracteristicaAumentoKey, boolean>> = {};
     selectorAumentosTopes: Partial<Record<CaracteristicaAumentoKey, number>> = {};
     private resolverSelectorAumentos: ((completado: boolean) => void) | null = null;
-    /** El selector de los incrementos está abierto para las mejoras del compañero animal (no las del personaje). */
-    /** La mascota cuyas mejoras se eligen en el selector de los aumentos (el compañero o la montura); `null`, las del personaje. */
-    private selectorAumentosDelCompanero: MascotaConDg | null = null;
     /** Las mascotas que eligen con sus DG que quedan tras el reparto abierto (`siguienteTrasElCompanero`). */
     private mascotasConDgTrasElReparto: MascotaConDg[] = [];
     private resolverSelectorEspecialidadMagica: ((seleccion: SelectorEspecialidadMagicaConfirmacion | null) => void) | null = null;
@@ -658,59 +634,9 @@ export class NuevoPersonajeComponent {
     selectorEnemigoPredilectoEnemigos: EnemigoPredilectoDetalle[] = [];
     /** El paso de cada enemigo con sus aptitudes (+3 los de los exploradores elfo, gnomo y kóbold; los demás, +2). */
     selectorEnemigoPredilectoPasos: Record<number, number> = {};
-    selectorFamiliarTitulo = 'Seleccionar familiar';
-    selectorFamiliarPlantillaSeleccionada: FamiliarPlantillaId | null = null;
-    selectorFamiliarPlantillas: FamiliarPlantillaOpcion[] = [];
-    selectorFamiliarIncluirHomebrew = false;
-    selectorFamiliarCuposDisponibles = 0;
-    /** La cita de la aptitud que da el familiar, la del compañero y la de la montura (`textosDeLaMascota`, tanda 8l). */
-    selectorFamiliarCita = '';
-    selectorFamiliarNombre = '';
-    selectorFamiliarEstadoCupos: EstadoCuposFamiliar | null = null;
-    selectorFamiliarCatalogoCompleto: FamiliarMonstruoDetalle[] = [];
-    selectorFamiliarElegibles: FamiliarMonstruoDetalle[] = [];
-    selectorFamiliarBloqueados: SelectorFamiliarBloqueadoItem[] = [];
-    selectorFamiliarNivelesRequeridos: Record<string, number> = {};
-    /** El motivo por el que la API no aceptó el familiar que se mandó (`familiar_no_disponible`, `familiar_no_cuadra`). */
-    selectorFamiliarErrorApi = '';
-    private resolverSelectorFamiliar: ((seleccion: SelectorFamiliarConfirmacion | 'omitir' | null) => void) | null = null;
-    /** El selector de la montura (tanda 8k): el del compañero, con sus textos y sin el filtro de nivel. */
-    modalSelectorMonturaAbierto = false;
-    /** Los del selector de la montura, con el nombre de la aptitud que la da (`abrirSelectorMontura`; E3 de la revisión de la 8k). */
-    textosSelectorMontura: TextosSelectorCompanero = TEXTOS_SELECTOR_MONTURA;
-    /** «Seleccionar montura», «Seleccionar siervo infernal». */
-    get tituloSelectorMontura(): string {
-        return `Seleccionar ${this.textosSelectorMontura.nombre}`;
-    }
-    selectorMonturaIncluirHomebrew = false;
-    selectorMonturaCuposDisponibles = 0;
-    selectorMonturaCita = '';
-    selectorMonturaNombre = '';
-    selectorMonturaElegibles: MonturaDelPersonaje[] = [];
-    selectorMonturaBloqueados: SelectorCompaneroBloqueadoItem[] = [];
-    selectorMonturaNivelesRequeridos: Record<string, number> = {};
-    selectorMonturaAjustes: Record<string, number> = {};
-    selectorMonturaErrorApi = '';
-    private selectorMonturaCatalogo: MonturaDelPersonaje[] = [];
-    private resolverSelectorMontura: ((seleccion: SelectorCompaneroConfirmacion | 'omitir' | null) => void) | null = null;
-    selectorCompaneroTitulo = 'Seleccionar compañero animal';
-    selectorCompaneroIncluirHomebrew = false;
-    selectorCompaneroCuposDisponibles = 0;
-    selectorCompaneroCita = '';
-    selectorCompaneroNombre = '';
-    selectorCompaneroEstadoCupos: EstadoCuposCompanero | null = null;
-    selectorCompaneroCatalogoCompleto: CompaneroMonstruoDetalle[] = [];
-    selectorCompaneroElegibles: CompaneroMonstruoDetalle[] = [];
-    selectorCompaneroBloqueados: SelectorCompaneroBloqueadoItem[] = [];
-    selectorCompaneroNivelesRequeridos: Record<string, number> = {};
-    selectorCompaneroAjustes: Record<string, number> = {};
-    /** Los compañeros que solo valen en un entorno acuático (MJ págs. 35-36): un aviso, no bloquea. */
-    selectorCompaneroSoloAcuaticos: Record<string, boolean> = {};
-    selectorCompaneroNivelesDisponibles: number[] = [];
-    selectorCompaneroNivelSeleccionado: number | null = null;
-    /** El motivo por el que la API no aceptó el compañero al guardar; se enseña al volver a elegirlo. */
-    selectorCompaneroErrorApi = '';
-    private resolverSelectorCompanero: ((seleccion: SelectorCompaneroConfirmacion | 'omitir' | null) => void) | null = null;
+    /** El hueco donde se abren los selectores de las mascotas, el de las sesiones (`HuecoDeSelectores`; tanda 8t). */
+    @ViewChild('modalHost', { read: ViewContainerRef }) modalHost?: ViewContainerRef;
+    private readonly selectores = new HuecoDeSelectores(() => this.modalHost);
     private idiomasTemporalesSeleccionados: IdiomaDetalle[] = [];
     private basicosDerivedState: BasicosDerivedState = {
         preferenciasRazaItems: [],
@@ -1544,6 +1470,7 @@ export class NuevoPersonajeComponent {
     }
 
     ngOnDestroy(): void {
+        this.selectores.cerrar();
         this.nuevoPSvc.persistirBorradorLocalAhora();
         this.nuevoPSvc.desactivarPersistenciaBorradorLocal();
         this.campanasSub?.unsubscribe();
@@ -1778,7 +1705,8 @@ export class NuevoPersonajeComponent {
             return 'Nivel';
 
         if (origen === 'companero_dg' && this.flujoHabilidades?.mascotaDg === 'montura')
-            return `${this.textosSelectorMontura.tipo}: ${`${this.nuevoPSvc.PersonajeCreacion.Monturas?.[0]?.Nombre ?? ''}`.trim() || this.textosSelectorMontura.nombre}`;
+            return `${this.nuevoPSvc.getTextosDeLaMascota('montura').etiqueta}: ${`${this.nuevoPSvc.PersonajeCreacion.Monturas?.[0]?.Nombre ?? ''}`.trim()
+                || this.nuevoPSvc.getTextosDeLaMascota('montura').que}`;
         if (origen === 'companero_dg')
             return `Compañero: ${`${this.nuevoPSvc.PersonajeCreacion.Companeros?.[0]?.Nombre ?? ''}`.trim() || 'compañero animal'}`;
 
@@ -3353,8 +3281,7 @@ export class NuevoPersonajeComponent {
             || this.modalSelectorEspecialidadMagicaAbierto
             || this.modalSelectorDotesAbierto
             || this.modalSelectorEnemigoPredilectoAbierto
-            || this.modalSelectorTrucosAbierto
-            || this.modalSelectorFamiliarAbierto
+            || this.selectores.hayUnoAbierto
             || this.modalSelectorExtraHabilidadAbierto
             || this.modalSelectorRazaBaseAbierto
             || this.modalSelectorRacialesOpcionalesAbierto
@@ -5220,84 +5147,17 @@ export class NuevoPersonajeComponent {
     }
 
     /**
-     * Lo que elige el compañero con sus DG y su tabla (contrato: «Las dotes y las mejoras que elige el compañero» y «Los
-     * trucos del compañero»): las mejoras en el selector de los incrementos, con sus características; las dotes en el de
-     * dotes, juzgadas como criatura; y sus trucos adicionales en el de trucos. Lo que se cierra sin elegir queda pendiente.
+     * Lo que elige la mascota con sus DG y su tabla (el compañero o la montura), con lo de las sesiones
+     * (`resolverLoQueEligeElCompanero` de `pasos-con-selectores.ts`, en el hueco de selectores; tanda 8t): sus mejoras, sus
+     * dotes (en el paso de dotes de la creación, que mira también su campaña) y los trucos del compañero.
      */
     private async resolverLoQueEligeElCompanero(mascota: MascotaConDg = 'companero'): Promise<void> {
-        const mejoras = this.nuevoPSvc.getMejorasPendientesDelCompanero(mascota);
-        if (mejoras.length > 0)
-            await this.abrirSelectorMejorasDelCompanero(mejoras, mascota);
-        if (this.nuevoPSvc.registrarDotesPendientesDelCompanero(mascota) > 0 && !await this.resolverDotesPendientes())
-            this.nuevoPSvc.omitirDotesPendientesDelCompanero(mascota);
-        if (mascota === 'companero' && this.nuevoPSvc.getTrucosPendientesDelCompanero() > 0)
-            await this.resolverTrucosDelCompanero();
+        await resolverLoQueEligeElCompanero(this.nuevoPSvc, this.selectores, mascota, () => this.resolverDotesPendientes());
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
     }
 
-    /** Sus trucos adicionales: «Omitir» los deja pendientes. */
-    private async resolverTrucosDelCompanero(): Promise<void> {
-        while (this.nuevoPSvc.hayTrucosQueElegirDelCompanero()) {
-            const elegidos = await new Promise<number[] | null>((resolve) => {
-                this.resolverSelectorTrucos = resolve;
-                this.modalSelectorTrucosAbierto = true;
-            });
-            if (!elegidos)
-                return;
-            if (!this.nuevoPSvc.aplicarTrucosDelCompanero(elegidos))
-                await Swal.fire({ icon: 'warning', title: AVISO_TRUCOS_QUE_YA_NO_VALEN.titulo, text: AVISO_TRUCOS_QUE_YA_NO_VALEN.texto, confirmButtonText: 'Entendido' });
-        }
-    }
-
-    /** El compañero de la ficha que se crea, para el selector de sus trucos. */
-    get companeroDelSelectorTrucos(): CompaneroMonstruoDetalle | null {
-        return this.nuevoPSvc.PersonajeCreacion.Companeros?.[0] ?? null;
-    }
-
-    get catalogoDelSelectorTrucos(): Truco[] {
-        return this.nuevoPSvc.CatalogoTrucos;
-    }
-
-    get tituloDelSelectorTrucos(): string {
-        return tituloDeLosTrucosDelCompanero(this.companeroDelSelectorTrucos);
-    }
-
-    /** Una ficha que ya no es oficial ve también los homebrew. */
-    get incluirHomebrewTrucos(): boolean {
-        return this.nuevoPSvc.IncluirTrucosHomebrew;
-    }
-
-    onConfirmarTrucosDelCompanero(elegidos: number[]): void {
-        this.cerrarSelectorTrucos(elegidos);
-    }
-
-    onOmitirTrucosDelCompanero(): void {
-        this.cerrarSelectorTrucos(null);
-    }
-
-    private cerrarSelectorTrucos(elegidos: number[] | null): void {
-        this.modalSelectorTrucosAbierto = false;
-        const resolver = this.resolverSelectorTrucos;
-        this.resolverSelectorTrucos = null;
-        resolver?.(elegidos);
-    }
-
-    private abrirSelectorMejorasDelCompanero(pendientes: AumentoCaracteristicaPendiente[], mascota: MascotaConDg = 'companero'): Promise<boolean> {
-        this.selectorAumentosDelCompanero = mascota;
-        this.selectorAumentosTitulo = tituloDeLasMejorasDelCompanero(this.nuevoPSvc.getMascotaDelPersonaje(mascota),
-            mascota === 'montura' ? this.textosSelectorMontura.el : undefined);
-        this.selectorAumentosPendientes = pendientes;
-        this.selectorAumentosCaracteristicasActuales = this.nuevoPSvc.caracteristicasDelCompanero(mascota);
-        this.selectorAumentosCaracteristicasPerdidas = this.nuevoPSvc.caracteristicasPerdidasDelCompanero(mascota);
-        this.selectorAumentosTopes = this.nuevoPSvc.topesCaracteristicasDelCompanero(mascota);
-        this.modalSelectorAumentosAbierto = true;
-        return new Promise<boolean>((resolve) => {
-            this.resolverSelectorAumentos = resolve;
-        });
-    }
-
     /**
-     * Lo del final de un nivel: las dotes, el compañero animal y el familiar, en ese orden (una dote puede abrir filas de la
+     * Lo del final de un nivel: las dotes y las mascotas (`MASCOTAS_DEL_FIN_DE_NIVEL`), en ese orden (una dote puede abrir filas de la
      * lista de la mascota: Compañero elevado, Familiar mejorado). Las dotes cuentan ya con lo que la tabla de la mascota por
      * elegir dará al amo («Compartir fusión» pide compartir conjuros con ella; dictamen del máster de Rol del 2026-12-02):
      * si al final no la elige, las que solo la cumplían así se quitan y se vuelven a elegir.
@@ -5313,16 +5173,10 @@ export class NuevoPersonajeComponent {
         if (!dotesCompletadas)
             return false;
 
-        const companeroResuelto = await this.resolverCompaneroPendienteFinNivel();
-        if (!companeroResuelto)
-            return false;
-
-        const familiarResuelto = await this.resolverFamiliarPendienteFinNivel();
-        if (!familiarResuelto)
-            return false;
-
-        if (!await this.resolverMonturaPendienteFinNivel())
-            return false;
+        for (const tipo of MASCOTAS_DEL_FIN_DE_NIVEL) {
+            if (!await this.resolverMascotaPendienteFinNivel(tipo))
+                return false;
+        }
 
         return this.volverAElegirLasDotesQueContabanConLaMascota();
     }
@@ -5350,74 +5204,26 @@ export class NuevoPersonajeComponent {
         return hayPlantillasElegibles ? 'plantillas' : 'clases';
     }
 
-    private async resolverFamiliarPendienteFinNivel(): Promise<boolean> {
-        const estado = this.nuevoPSvc.getEstadoCuposFamiliar();
-        if (estado.cuposDisponibles < 1)
+    /**
+     * La mascota (`tipo`) que le da ahora una clase con el hueco vacío (el compañero del druida, el familiar del mago, la
+     * montura del paladín de 5.º; MJ págs. 35, 52 y 55): su selector y, elegida, en el motor. «Omitir» la deja sin elegir y
+     * sigue; `false` si se cierra el selector sin elegir o el motor no la acepta (lo dice).
+     */
+    private async resolverMascotaPendienteFinNivel(tipo: TipoDeMascota): Promise<boolean> {
+        if (this.nuevoPSvc.getEstadoCuposDeLaMascota(tipo).cuposDisponibles < 1)
             return true;
-
-        const seleccion = await this.abrirSelectorFamiliar(estado);
+        const seleccion = await this.elegirMascotaEnElSelector(tipo);
         if (seleccion === null)
             return false;
         if (seleccion === 'omitir')
             return true;
-
-        const resultado = this.nuevoPSvc.registrarFamiliarSeleccionado(seleccion.familiar, seleccion.nombre);
+        const resultado = registrarLaMascota(this.nuevoPSvc, tipo, seleccion.criatura, seleccion.nombre);
         if (!resultado.registrado) {
+            const textos = this.nuevoPSvc.getTextosDeLaMascota(tipo);
             await Swal.fire({
                 icon: 'warning',
-                title: 'No se pudo registrar el familiar',
-                text: resultado.razon || 'No se pudo aplicar la selección de familiar con el estado actual.',
-                confirmButtonText: 'Entendido',
-            });
-            return false;
-        }
-
-        this.Personaje = this.nuevoPSvc.PersonajeCreacion;
-        return true;
-    }
-
-    private async resolverCompaneroPendienteFinNivel(): Promise<boolean> {
-        const estado = this.nuevoPSvc.getEstadoCuposCompanero();
-        if (estado.cuposDisponibles < 1)
-            return true;
-
-        const seleccion = await this.abrirSelectorCompanero(estado);
-        if (seleccion === null)
-            return false;
-        if (seleccion === 'omitir')
-            return true;
-
-        const resultado = this.nuevoPSvc.registrarCompaneroSeleccionado(seleccion.companero, seleccion.nombre);
-        if (!resultado.registrado) {
-            await Swal.fire({
-                icon: 'warning',
-                title: 'No se pudo registrar el compañero animal',
-                text: resultado.razon || 'No se pudo aplicar la selección de compañero animal con el estado actual.',
-                confirmButtonText: 'Entendido',
-            });
-            return false;
-        }
-
-        this.Personaje = this.nuevoPSvc.PersonajeCreacion;
-        return true;
-    }
-
-    /** La montura que le da ahora una clase con el hueco vacío (el paladín de 5.º; MJ pág. 55), como el compañero. */
-    private async resolverMonturaPendienteFinNivel(): Promise<boolean> {
-        const estado = this.nuevoPSvc.getEstadoCuposMontura();
-        if (estado.cuposDisponibles < 1)
-            return true;
-        const seleccion = await this.abrirSelectorMontura(estado.cuposDisponibles);
-        if (seleccion === null)
-            return false;
-        if (seleccion === 'omitir')
-            return true;
-        const resultado = this.nuevoPSvc.registrarMonturaSeleccionada(seleccion.companero as MonturaDelPersonaje, seleccion.nombre);
-        if (!resultado.registrado) {
-            await Swal.fire({
-                icon: 'warning',
-                title: 'No se pudo registrar la montura',
-                text: resultado.razon || 'No se pudo aplicar la selección de montura con el estado actual.',
+                title: `No se pudo registrar ${textos.queConArticulo}`,
+                text: resultado.razon || `No se pudo aplicar la selección de ${textos.que} con el estado actual.`,
                 confirmButtonText: 'Entendido',
             });
             return false;
@@ -5426,142 +5232,18 @@ export class NuevoPersonajeComponent {
         return true;
     }
 
-    /** La API no acepta la montura que se mandó (`montura_no_disponible`, `montura_no_cuadra`): otra, como el compañero. */
-    private volverAElegirMontura(motivo: string): Promise<boolean> {
-        return this.volverAElegirMascota(motivo, 'La montura no cuadra con las reglas.', {
-            quitar: () => this.nuevoPSvc.quitarMascota('montura'),
-            estado: () => this.nuevoPSvc.getEstadoCuposMontura(),
-            elegir: (estado, errorApi) => this.abrirSelectorMontura(estado.cuposDisponibles, errorApi),
-            registrar: (seleccion) => this.nuevoPSvc.registrarMonturaSeleccionada(seleccion.companero as MonturaDelPersonaje, seleccion.nombre).registrado,
-        });
-    }
-
-    /** Abre el selector de la montura con la tabla y la lista de las monturas (`GET /monturas/progresion`, sus monstruos). */
-    private async abrirSelectorMontura(cupos: number, errorApi = ''): Promise<SelectorCompaneroConfirmacion | 'omitir' | null> {
-        if (!await this.cargarCatalogoMonturasSelector())
-            return null;
-        this.selectorMonturaIncluirHomebrew = !this.Personaje.Oficial;
-        this.selectorMonturaNombre = '';
-        this.selectorMonturaCuposDisponibles = Math.max(0, Number(cupos ?? 0));
-        this.selectorMonturaErrorApi = errorApi;
-        const fuentesMontura = this.nuevoPSvc.getEstadoCuposMontura().fuentesMascota;
-        this.textosSelectorMontura = textosDelSelectorDeMontura(fuentesMontura);
-        this.selectorMonturaCita = textosDeLaMascota('montura', fuentesMontura).cita ?? '';
-        this.recalcularMonturasSelector();
-        this.modalSelectorMonturaAbierto = true;
-        return new Promise((resolve) => {
-            this.resolverSelectorMontura = resolve;
-        });
-    }
-
-    private async cargarCatalogoMonturasSelector(): Promise<boolean> {
-        try {
-            const [monstruos, progresion] = await Promise.all([
-                firstValueFrom(this.monstruoSvc.getMonstruosMascota('montura')),
-                firstValueFrom(this.monstruoSvc.getMonturasProgresion().pipe(take(1))),
-            ]);
-            this.nuevoPSvc.setProgresionMontura(progresion);
-            this.selectorMonturaCatalogo = construirCatalogoMonturasDesdeMonstruos(Array.isArray(monstruos) ? monstruos : []);
-            this.nuevoPSvc.setCatalogoMonturas(this.selectorMonturaCatalogo);
-            return true;
-        } catch {
-            await Swal.fire({
-                icon: 'warning',
-                title: 'No se pudo cargar la lista de monturas',
-                text: 'Revisa la conexión o vuelve a intentarlo en unos segundos.',
-                confirmButtonText: 'Entendido',
-            });
-            return false;
-        }
-    }
-
-    private recalcularMonturasSelector(): void {
-        const entradas = this.nuevoPSvc.entradasDelSelectorDeMontura(this.selectorMonturaCatalogo, this.selectorMonturaIncluirHomebrew);
-        this.selectorMonturaElegibles = entradas.elegibles;
-        this.selectorMonturaBloqueados = entradas.bloqueados;
-        this.selectorMonturaNivelesRequeridos = entradas.nivelesRequeridos;
-        this.selectorMonturaAjustes = entradas.ajustes;
-    }
-
-    onConfirmarSelectorMontura(seleccion: SelectorCompaneroConfirmacion): Promise<boolean> {
-        const clave = claveCompanero(seleccion?.companero);
-        const montura = this.selectorMonturaElegibles.find((item) => claveCompanero(item) === clave);
-        if (!montura)
-            return Promise.resolve(false);
-        return this.confirmarSiVuelveHomebrew(`Elegir ${montura.Nombre}`, [motivoHomebrew('companero', montura)],
-            () => this.cerrarSelectorMontura({ companero: montura, nombre: `${seleccion?.nombre ?? ''}`, nivel: null }));
-    }
-
-    onOmitirSelectorMontura(): void {
-        this.cerrarSelectorMontura('omitir');
-    }
-
-    onCambioHomebrewSelectorMontura(value: boolean): void {
-        this.selectorMonturaIncluirHomebrew = !!value;
-        this.recalcularMonturasSelector();
-    }
-
-    onCambioNombreSelectorMontura(value: string): void {
-        this.selectorMonturaNombre = `${value ?? ''}`;
-    }
-
-    private cerrarSelectorMontura(resultado: SelectorCompaneroConfirmacion | 'omitir' | null): void {
-        this.modalSelectorMonturaAbierto = false;
-        this.selectorMonturaElegibles = [];
-        this.selectorMonturaBloqueados = [];
-        this.selectorMonturaErrorApi = '';
-        const resolver = this.resolverSelectorMontura;
-        this.resolverSelectorMontura = null;
-        resolver?.(resultado);
-    }
-
     /**
-     * La API no acepta el compañero que se mandó (`companero_no_disponible`, `companero_no_cuadra`): se quita y se vuelve a
-     * abrir su selector con el motivo. `true` si se puede volver a guardar (otro compañero, o ninguno si lo omite).
+     * La API no acepta la mascota (`tipo`) que se mandó (`companero_no_disponible`, `familiar_no_cuadra`,
+     * `montura_no_cuadra`…): se quita y, si aún le queda cupo, se vuelve a abrir su selector con el motivo (o, si la API no lo
+     * da, «<La mascota> no cuadra con las reglas.») y se pone la elegida; sin cupo, se dice. `true` si se puede volver a
+     * guardar (otra mascota, o ninguna si la omite).
      */
-    private volverAElegirCompanero(motivo: string): Promise<boolean> {
-        return this.volverAElegirMascota(motivo, 'El compañero animal no cuadra con las reglas.', {
-            quitar: () => this.nuevoPSvc.quitarMascota('companero'),
-            estado: () => this.nuevoPSvc.getEstadoCuposCompanero(),
-            elegir: (estado, errorApi) => this.abrirSelectorCompanero(estado, errorApi),
-            registrar: (seleccion) => this.nuevoPSvc.registrarCompaneroSeleccionado(seleccion.companero, seleccion.nombre).registrado,
-        });
-    }
-
-    /**
-     * La API no acepta el familiar que se mandó (`familiar_no_disponible`, `familiar_no_cuadra`): se quita y se vuelve a
-     * abrir su selector con el motivo, como el compañero. `true` si se puede volver a guardar (otro familiar, o ninguno si
-     * lo omite).
-     */
-    private volverAElegirFamiliar(motivo: string): Promise<boolean> {
-        return this.volverAElegirMascota(motivo, 'El familiar no cuadra con las reglas.', {
-            quitar: () => this.nuevoPSvc.quitarMascota('familiar'),
-            estado: () => this.nuevoPSvc.getEstadoCuposFamiliar(),
-            elegir: (estado, errorApi) => this.abrirSelectorFamiliar(estado, errorApi),
-            registrar: (seleccion) => this.nuevoPSvc.registrarFamiliarSeleccionado(seleccion.familiar, seleccion.nombre).registrado,
-        });
-    }
-
-    /**
-     * Lo común de `volverAElegirCompanero` y `volverAElegirFamiliar`: quita la mascota que la API no aceptó y, si aún le
-     * queda cupo, abre su selector con el motivo (`porDefecto`, si la API no lo da) y registra la elegida; sin cupo, lo
-     * dice. `true` si se puede volver a guardar.
-     */
-    private async volverAElegirMascota<E extends { cuposDisponibles: number; }, S>(
-        motivo: string,
-        porDefecto: string,
-        mascota: {
-            quitar: () => void;
-            estado: () => E;
-            elegir: (estado: E, errorApi: string) => Promise<S | 'omitir' | null>;
-            registrar: (seleccion: S) => boolean;
-        },
-    ): Promise<boolean> {
-        mascota.quitar();
+    private async volverAElegirMascota(tipo: TipoDeMascota, motivo: string): Promise<boolean> {
+        this.nuevoPSvc.quitarMascota(tipo);
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
-        const errorApi = motivo.length > 0 ? motivo : porDefecto;
-        const estado = mascota.estado();
-        if (estado.cuposDisponibles < 1) {
+        const que = this.nuevoPSvc.getTextosDeLaMascota(tipo).queConArticulo;
+        const errorApi = motivo.length > 0 ? motivo : `${que.charAt(0).toUpperCase()}${que.slice(1)} no cuadra con las reglas.`;
+        if (this.nuevoPSvc.getEstadoCuposDeLaMascota(tipo).cuposDisponibles < 1) {
             await Swal.fire({
                 icon: 'warning',
                 title: 'No se pudo crear el personaje',
@@ -5570,59 +5252,37 @@ export class NuevoPersonajeComponent {
             });
             return true;
         }
-        const seleccion = await mascota.elegir(estado, errorApi);
+        const seleccion = await this.elegirMascotaEnElSelector(tipo, errorApi);
         if (seleccion === null)
             return false;
         if (seleccion === 'omitir')
             return true;
-        const registrado = mascota.registrar(seleccion);
+        const registrado = registrarLaMascota(this.nuevoPSvc, tipo, seleccion.criatura, seleccion.nombre).registrado;
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
         return registrado;
     }
 
-    private async abrirSelectorCompanero(
-        estado: EstadoCuposCompanero,
-        errorApi: string = ''
-    ): Promise<SelectorCompaneroConfirmacion | 'omitir' | null> {
-        const catalogoCargado = await this.cargarCatalogoCompanerosSelector();
-        if (!catalogoCargado)
+    /**
+     * El selector de la mascota (`tipo`) de las sesiones (`elegirLaMascotaEnElSelector`, en el hueco de selectores; tanda
+     * 8t), con su catálogo (`cargarCatalogoDeLaMascota`): el homebrew al abrirlo si la ficha ya no es oficial, el nombre por
+     * defecto, el error de la API si lo hay, «Ver su ficha completa» y, antes de cerrarlo, la confirmación si la vuelve
+     * homebrew. `null` si no se puede cargar su catálogo o se cierra sin elegir.
+     */
+    private async elegirMascotaEnElSelector(tipo: TipoDeMascota, errorApi = ''): Promise<ResultadoDelSelectorDeMascota<CriaturaDelSelector>> {
+        const catalogo = await this.cargarCatalogoDeLaMascota(tipo);
+        if (!catalogo)
             return null;
-
-        this.selectorCompaneroEstadoCupos = estado;
-        this.selectorCompaneroTitulo = 'Seleccionar compañero animal';
-        this.selectorCompaneroIncluirHomebrew = !this.Personaje.Oficial;
-        this.selectorCompaneroNombre = this.getNombreDefectoCompanero();
-        this.selectorCompaneroCuposDisponibles = Math.max(0, Number(estado?.cuposDisponibles ?? 0));
-        this.selectorCompaneroCita = textosDeLaMascota('companero', estado?.fuentesMascota).cita ?? '';
-        this.selectorCompaneroNivelSeleccionado = null;
-        this.selectorCompaneroErrorApi = errorApi;
-        this.recalcularCompanerosElegiblesSelector();
-        this.modalSelectorCompaneroAbierto = true;
-
-        return new Promise<SelectorCompaneroConfirmacion | 'omitir' | null>((resolve) => {
-            this.resolverSelectorCompanero = resolve;
+        return elegirLaMascotaEnElSelector(this.nuevoPSvc, this.selectores, tipo, {
+            catalogo,
+            homebrew: !this.Personaje.Oficial,
+            alineamiento: `${this.Personaje?.Alineamiento ?? ''}`.trim(),
+            errorApi,
+            nombre: this.nombrePorDefectoDeLaMascota(tipo),
+            detalle: (criatura) => this.verDetallesMonstruoDesdeFicha(criatura),
+            // La montura cuenta como el compañero en la lista de lo homebrew (`FAMILIAS_HOMEBREW`).
+            confirmar: (criatura) => this.confirmarSiVuelveHomebrew(`Elegir ${criatura.Nombre}`,
+                [motivoHomebrew(tipo === 'familiar' ? 'familiar' : 'companero', criatura)]),
         });
-    }
-
-    onConfirmarSelectorCompanero(seleccion: SelectorCompaneroConfirmacion): Promise<boolean> {
-        const clave = claveCompanero(seleccion?.companero);
-        const companero = this.selectorCompaneroElegibles.find((item) => claveCompanero(item) === clave);
-        if (!companero)
-            return Promise.resolve(false);
-        // Antes de cerrar el selector: un compañero homebrew en una ficha oficial se confirma.
-        return this.confirmarSiVuelveHomebrew(`Elegir ${companero.Nombre}`, [motivoHomebrew('companero', companero)], () => this.cerrarSelectorCompaneroContexto({
-            companero,
-            nombre: `${seleccion?.nombre ?? ''}`,
-            nivel: seleccion?.nivel ?? null,
-        }));
-    }
-
-    onOmitirSelectorCompanero(): void {
-        this.cerrarSelectorCompaneroContexto('omitir');
-    }
-
-    onDetalleSelectorCompanero(companero: CompaneroMonstruoDetalle): void {
-        this.verDetallesMonstruoDesdeFicha(companero);
     }
 
     private esCandidatoDoteElegible(candidato: DoteSelectorCandidato): boolean {
@@ -5745,74 +5405,6 @@ export class NuevoPersonajeComponent {
         this.selectorDoteCandidatos = [];
         this.selectorDotePendientesRestantes = 0;
         this.resolverSelectorDotes = null;
-    }
-
-    private async abrirSelectorFamiliar(
-        estado: EstadoCuposFamiliar,
-        errorApi: string = ''
-    ): Promise<SelectorFamiliarConfirmacion | 'omitir' | null> {
-        const catalogoCargado = await this.cargarCatalogoFamiliaresSelector();
-        if (!catalogoCargado)
-            return null;
-
-        this.selectorFamiliarEstadoCupos = estado;
-        this.selectorFamiliarTitulo = 'Seleccionar familiar';
-        this.selectorFamiliarPlantillaSeleccionada = null;
-        this.selectorFamiliarIncluirHomebrew = !this.Personaje.Oficial;
-        this.selectorFamiliarNombre = this.getNombreDefectoFamiliar();
-        this.selectorFamiliarCuposDisponibles = Math.max(0, Number(estado?.cuposDisponibles ?? 0));
-        this.selectorFamiliarCita = textosDeLaMascota('familiar', estado?.fuentesMascota).cita ?? '';
-        this.selectorFamiliarErrorApi = errorApi;
-        this.recalcularFamiliaresElegiblesSelector();
-        this.modalSelectorFamiliarAbierto = true;
-
-        return new Promise<SelectorFamiliarConfirmacion | 'omitir' | null>((resolve) => {
-            this.resolverSelectorFamiliar = resolve;
-        });
-    }
-
-    onConfirmarSelectorFamiliar(seleccion: SelectorFamiliarConfirmacion): Promise<boolean> {
-        const idFamiliar = Number(seleccion?.familiar?.Id_familiar ?? 0);
-        const plantilla = Number(seleccion?.plantilla ?? 0);
-        const familiar = this.selectorFamiliarElegibles.find((item) =>
-            Number(item?.Id_familiar) === idFamiliar
-            && Number(item?.Plantilla?.Id) === plantilla
-        );
-        if (!familiar)
-            return Promise.resolve(false);
-        // Antes de cerrar el selector: un familiar homebrew en una ficha oficial se confirma.
-        return this.confirmarSiVuelveHomebrew(`Elegir ${familiar.Nombre}`, [motivoHomebrew('familiar', familiar)], () => this.cerrarSelectorFamiliarContexto({
-            familiar,
-            plantilla,
-            nombre: `${seleccion?.nombre ?? ''}`,
-        }));
-    }
-
-    onOmitirSelectorFamiliar(): void {
-        this.cerrarSelectorFamiliarContexto('omitir');
-    }
-
-    onDetalleSelectorFamiliar(familiar: FamiliarMonstruoDetalle): void {
-        this.verDetallesMonstruoDesdeFicha(familiar);
-    }
-
-    onCambioHomebrewSelectorCompanero(value: boolean): void {
-        this.selectorCompaneroIncluirHomebrew = !!value;
-        this.recalcularCompanerosElegiblesSelector();
-    }
-
-    onCambioNombreSelectorCompanero(value: string): void {
-        this.selectorCompaneroNombre = `${value ?? ''}`;
-    }
-
-    onCambioNivelSelectorCompanero(value: number | null): void {
-        const parsed = Number(value);
-        if (value === null || value === undefined || !Number.isFinite(parsed) || parsed < 0) {
-            this.selectorCompaneroNivelSeleccionado = null;
-        } else {
-            this.selectorCompaneroNivelSeleccionado = Math.trunc(parsed);
-        }
-        this.recalcularCompanerosElegiblesSelector();
     }
 
     async onFinalizarCreacionTemporal(): Promise<void> {
@@ -6039,19 +5631,10 @@ export class NuevoPersonajeComponent {
                 await this.abrirFormacionIncarnum();
                 return;
             }
-            // La API no acepta el compañero: se vuelve a elegir con su motivo y, elegido (u omitido), se guarda otra vez.
-            if (etapa === 'sql' && CODIGOS_FALLO_COMPANERO.includes(codigoDeError(error))) {
-                reintentarConOtraMascota = await this.volverAElegirCompanero(mensajeDeError(error, ''));
-                return;
-            }
-            // Y lo mismo con el familiar.
-            if (etapa === 'sql' && CODIGOS_FALLO_FAMILIAR.includes(codigoDeError(error))) {
-                reintentarConOtraMascota = await this.volverAElegirFamiliar(mensajeDeError(error, ''));
-                return;
-            }
-            // Y con la montura.
-            if (etapa === 'sql' && CODIGOS_FALLO_MONTURA.includes(codigoDeError(error))) {
-                reintentarConOtraMascota = await this.volverAElegirMontura(mensajeDeError(error, ''));
+            // La API no acepta una mascota: se vuelve a elegir con su motivo y, elegida (u omitida), se guarda otra vez.
+            const mascotaRechazada = etapa === 'sql' ? mascotaDelCodigoDeError(codigoDeError(error)) : null;
+            if (mascotaRechazada) {
+                reintentarConOtraMascota = await this.volverAElegirMascota(mascotaRechazada, mensajeDeError(error, ''));
                 return;
             }
             const complianceMessage = this.userSvc.getComplianceErrorMessage(error, 'creation');
@@ -6410,28 +5993,6 @@ export class NuevoPersonajeComponent {
         };
     }
 
-    onCambioPlantillaSelectorFamiliar(plantilla: FamiliarPlantillaId | null): void {
-        if (plantilla === null || plantilla === undefined) {
-            this.selectorFamiliarPlantillaSeleccionada = null;
-            this.recalcularFamiliaresElegiblesSelector();
-            return;
-        }
-        const parsed = toPositiveInt(plantilla);
-        if (parsed === null)
-            return;
-        this.selectorFamiliarPlantillaSeleccionada = parsed;
-        this.recalcularFamiliaresElegiblesSelector();
-    }
-
-    onCambioHomebrewSelectorFamiliar(value: boolean): void {
-        this.selectorFamiliarIncluirHomebrew = !!value;
-        this.recalcularFamiliaresElegiblesSelector();
-    }
-
-    onCambioNombreSelectorFamiliar(value: string): void {
-        this.selectorFamiliarNombre = `${value ?? ''}`;
-    }
-
     private sincronizarOwnerUidEnCreacion(): void {
         const uid = this.obtenerUidSesionActiva();
         const nombreSesion = this.obtenerNombreSesionActiva();
@@ -6551,154 +6112,48 @@ export class NuevoPersonajeComponent {
         }
     }
 
-    /** Los familiares de la lista de las clases (de los monstruos marcados como familiar) y las tablas del familiar. */
-    private async cargarCatalogoFamiliaresSelector(): Promise<boolean> {
+    /**
+     * El catálogo del selector de la mascota (`tipo`): los monstruos de su lista (`getMonstruosMascota`), con su tabla en el
+     * motor (la del compañero, la del familiar o la de la montura). `null` si no se puede cargar (lo dice).
+     */
+    private async cargarCatalogoDeLaMascota(tipo: TipoDeMascota): Promise<CriaturaDelSelector[] | null> {
         try {
-            const [monstruos, progresion] = await Promise.all([
-                firstValueFrom(this.monstruoSvc.getMonstruosMascota('familiar')),
-                firstValueFrom(this.monstruoSvc.getFamiliaresProgresion().pipe(take(1))),
+            const [monstruos] = await Promise.all([
+                firstValueFrom(this.monstruoSvc.getMonstruosMascota(tipo)),
+                this.cargarTablaDeLaMascota(tipo),
             ]);
-            this.nuevoPSvc.setProgresionFamiliar(progresion);
-            this.selectorFamiliarCatalogoCompleto = construirCatalogoFamiliaresDesdeMonstruos(Array.isArray(monstruos) ? monstruos : []);
-            return true;
+            return catalogoDeLaMascota(tipo, Array.isArray(monstruos) ? monstruos : []);
         } catch {
             await Swal.fire({
                 icon: 'warning',
-                title: 'No se pudo cargar el catálogo de monstruos familiares',
+                title: ERROR_AL_CARGAR_LAS_MASCOTAS[tipo],
                 text: 'Revisa la conexión o vuelve a intentarlo en unos segundos.',
                 confirmButtonText: 'Entendido',
             });
-            return false;
+            return null;
         }
     }
 
-    private recalcularFamiliaresElegiblesSelector(): void {
-        if (!this.selectorFamiliarEstadoCupos) {
-            this.selectorFamiliarPlantillas = [];
-            this.selectorFamiliarElegibles = [];
-            this.selectorFamiliarBloqueados = [];
-            this.selectorFamiliarNivelesRequeridos = {};
-            return;
-        }
-        const entradas = entradasDelSelectorFamiliar({
-            familiares: this.selectorFamiliarCatalogoCompleto,
-            estado: this.selectorFamiliarEstadoCupos,
-            alineamientoPersonaje: `${this.Personaje?.Alineamiento ?? ''}`.trim(),
-            plantillaSeleccionada: this.selectorFamiliarPlantillaSeleccionada,
-            incluirHomebrew: this.selectorFamiliarIncluirHomebrew || !this.Personaje.Oficial,
-            dotesPersonaje: this.nuevoPSvc.idsDotesDelPersonaje(),
-        });
-        this.selectorFamiliarPlantillas = entradas.plantillas;
-        this.selectorFamiliarNivelesRequeridos = entradas.nivelesRequeridos;
-        this.selectorFamiliarElegibles = entradas.elegibles;
-        this.selectorFamiliarBloqueados = entradas.bloqueados;
+    /** La tabla de la mascota (`tipo`) en el motor: `GET /companeros/progresion`, `/familiares/progresion` o `/monturas/progresion`. */
+    private async cargarTablaDeLaMascota(tipo: TipoDeMascota): Promise<void> {
+        if (tipo === 'companero')
+            this.nuevoPSvc.setProgresionCompanero(await firstValueFrom(this.monstruoSvc.getCompanerosProgresion().pipe(take(1))));
+        else if (tipo === 'familiar')
+            this.nuevoPSvc.setProgresionFamiliar(await firstValueFrom(this.monstruoSvc.getFamiliaresProgresion().pipe(take(1))));
+        else
+            this.nuevoPSvc.setProgresionMontura(await firstValueFrom(this.monstruoSvc.getMonturasProgresion().pipe(take(1))));
     }
 
-    /** Los compañeros de la lista de las clases (de los monstruos marcados como compañero) y la tabla del compañero. */
-    private async cargarCatalogoCompanerosSelector(): Promise<boolean> {
-        try {
-            const [monstruos, progresion] = await Promise.all([
-                firstValueFrom(this.monstruoSvc.getMonstruosMascota('companero')),
-                firstValueFrom(this.monstruoSvc.getCompanerosProgresion().pipe(take(1))),
-            ]);
-            this.nuevoPSvc.setProgresionCompanero(progresion);
-            this.selectorCompaneroCatalogoCompleto = construirCatalogoCompanerosDesdeMonstruos(Array.isArray(monstruos) ? monstruos : []);
-            return true;
-        } catch {
-            await Swal.fire({
-                icon: 'warning',
-                title: 'No se pudo cargar el catálogo de monstruos compañeros',
-                text: 'Revisa la conexión o vuelve a intentarlo en unos segundos.',
-                confirmButtonText: 'Entendido',
-            });
-            return false;
-        }
-    }
-
-    private recalcularCompanerosElegiblesSelector(): void {
-        if (!this.selectorCompaneroEstadoCupos) {
-            this.selectorCompaneroElegibles = [];
-            this.selectorCompaneroBloqueados = [];
-            this.selectorCompaneroNivelesRequeridos = {};
-            this.selectorCompaneroNivelesDisponibles = [];
-            return;
-        }
-
-        const entradas = entradasDelSelectorCompanero({
-            companeros: this.selectorCompaneroCatalogoCompleto,
-            estado: this.selectorCompaneroEstadoCupos,
-            alineamientoPersonaje: `${this.Personaje?.Alineamiento ?? ''}`.trim(),
-            incluirHomebrew: this.selectorCompaneroIncluirHomebrew || !this.Personaje.Oficial,
-            dotesPersonaje: this.nuevoPSvc.idsDotesDelPersonaje(),
-            nivelSeleccionado: this.selectorCompaneroNivelSeleccionado,
-        });
-        this.selectorCompaneroNivelesDisponibles = entradas.nivelesDisponibles;
-        this.selectorCompaneroNivelSeleccionado = entradas.nivelSeleccionado;
-        this.selectorCompaneroNivelesRequeridos = entradas.nivelesRequeridos;
-        this.selectorCompaneroAjustes = entradas.ajustes;
-        this.selectorCompaneroSoloAcuaticos = entradas.soloAcuaticos;
-        this.selectorCompaneroElegibles = entradas.elegibles;
-        this.selectorCompaneroBloqueados = entradas.bloqueados;
-    }
-
-    private cerrarSelectorFamiliarContexto(
-        resultado: SelectorFamiliarConfirmacion | 'omitir' | null
-    ): void {
-        this.modalSelectorFamiliarAbierto = false;
-        this.selectorFamiliarTitulo = 'Seleccionar familiar';
-        this.selectorFamiliarPlantillaSeleccionada = null;
-        this.selectorFamiliarPlantillas = [];
-        this.selectorFamiliarIncluirHomebrew = false;
-        this.selectorFamiliarNombre = '';
-        this.selectorFamiliarCuposDisponibles = 0;
-        this.selectorFamiliarEstadoCupos = null;
-        this.selectorFamiliarCatalogoCompleto = [];
-        this.selectorFamiliarElegibles = [];
-        this.selectorFamiliarBloqueados = [];
-        this.selectorFamiliarNivelesRequeridos = {};
-        this.selectorFamiliarErrorApi = '';
-
-        const resolver = this.resolverSelectorFamiliar;
-        this.resolverSelectorFamiliar = null;
-        resolver?.(resultado);
-    }
-
-    private cerrarSelectorCompaneroContexto(
-        resultado: SelectorCompaneroConfirmacion | 'omitir' | null
-    ): void {
-        this.modalSelectorCompaneroAbierto = false;
-        this.selectorCompaneroTitulo = 'Seleccionar compañero animal';
-        this.selectorCompaneroIncluirHomebrew = false;
-        this.selectorCompaneroNombre = '';
-        this.selectorCompaneroCuposDisponibles = 0;
-        this.selectorCompaneroEstadoCupos = null;
-        this.selectorCompaneroCatalogoCompleto = [];
-        this.selectorCompaneroElegibles = [];
-        this.selectorCompaneroBloqueados = [];
-        this.selectorCompaneroNivelesRequeridos = {};
-        this.selectorCompaneroAjustes = {};
-        this.selectorCompaneroSoloAcuaticos = {};
-        this.selectorCompaneroNivelesDisponibles = [];
-        this.selectorCompaneroNivelSeleccionado = null;
-        this.selectorCompaneroErrorApi = '';
-
-        const resolver = this.resolverSelectorCompanero;
-        this.resolverSelectorCompanero = null;
-        resolver?.(resultado);
-    }
-
-    private getNombreDefectoFamiliar(): string {
+    /**
+     * El nombre con el que se abre el selector de la mascota: «Compañero de <personaje>» o «Familiar de <personaje>» (sin
+     * nombre, «Compañero» o «Familiar»); la montura, vacío (lo pone el selector: «Montura de ...»).
+     */
+    private nombrePorDefectoDeLaMascota(tipo: TipoDeMascota): string {
+        if (tipo === 'montura')
+            return '';
+        const base = tipo === 'companero' ? 'Compañero' : 'Familiar';
         const nombrePj = `${this.Personaje?.Nombre ?? ''}`.trim();
-        if (nombrePj.length < 1)
-            return 'Familiar';
-        return `Familiar de ${nombrePj}`;
-    }
-
-    private getNombreDefectoCompanero(): string {
-        const nombrePj = `${this.Personaje?.Nombre ?? ''}`.trim();
-        if (nombrePj.length < 1)
-            return 'Compañero';
-        return `Compañero de ${nombrePj}`;
+        return nombrePj.length < 1 ? base : `${base} de ${nombrePj}`;
     }
 
     private async solicitarSeleccionesDominiosClase(
@@ -6781,9 +6236,7 @@ export class NuevoPersonajeComponent {
     }
 
     onConfirmarAumentosCaracteristica(asignaciones: AsignacionAumentoCaracteristica[]): void {
-        const aplicado = this.selectorAumentosDelCompanero
-            ? this.nuevoPSvc.aplicarMejorasDelCompanero(asignaciones, this.selectorAumentosDelCompanero)
-            : this.nuevoPSvc.aplicarAumentosCaracteristica(asignaciones);
+        const aplicado = this.nuevoPSvc.aplicarAumentosCaracteristica(asignaciones);
         if (!aplicado) {
             Swal.fire({
                 icon: 'warning',
@@ -7379,7 +6832,6 @@ export class NuevoPersonajeComponent {
 
     private cerrarSelectorAumentosContexto(resultado: 'completado' | 'cancelado' = 'cancelado'): void {
         this.modalSelectorAumentosAbierto = false;
-        this.selectorAumentosDelCompanero = null;
         this.selectorAumentosPendientes = [];
         this.selectorAumentosTitulo = 'Seleccionar aumentos de caracteristica';
         this.selectorAumentosCaracteristicasActuales = {

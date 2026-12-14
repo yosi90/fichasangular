@@ -1040,49 +1040,8 @@
         </app-selector-enemigo-predilecto-modal>
     </ng-container>
 
-    <ng-container *ngIf="modalSelectorFamiliarAbierto">
-        <app-selector-familiar-modal [titulo]="selectorFamiliarTitulo" [familiaresElegibles]="selectorFamiliarElegibles"
-            [familiaresBloqueados]="selectorFamiliarBloqueados" [nivelesRequeridos]="selectorFamiliarNivelesRequeridos"
-            [familiaresSeleccionados]="Personaje.Familiares" [errorApi]="selectorFamiliarErrorApi"
-            [plantillaSeleccionada]="selectorFamiliarPlantillaSeleccionada"
-            [plantillasDisponibles]="selectorFamiliarPlantillas"
-            [incluirHomebrew]="selectorFamiliarIncluirHomebrew" [cuposDisponibles]="selectorFamiliarCuposDisponibles" [cita]="selectorFamiliarCita"
-            [nombreFamiliar]="selectorFamiliarNombre" (confirmar)="onConfirmarSelectorFamiliar($event)"
-            (omitir)="onOmitirSelectorFamiliar()" (detalle)="onDetalleSelectorFamiliar($event)"
-            (plantillaChange)="onCambioPlantillaSelectorFamiliar($event)"
-            (incluirHomebrewChange)="onCambioHomebrewSelectorFamiliar($event)"
-            (nombreFamiliarChange)="onCambioNombreSelectorFamiliar($event)">
-        </app-selector-familiar-modal>
-    </ng-container>
-
-    <ng-container *ngIf="modalSelectorCompaneroAbierto">
-        <app-selector-companero-modal [titulo]="selectorCompaneroTitulo"
-            [companerosElegibles]="selectorCompaneroElegibles" [companerosBloqueados]="selectorCompaneroBloqueados"
-            [nivelesRequeridos]="selectorCompaneroNivelesRequeridos" [ajustes]="selectorCompaneroAjustes"
-            [soloAcuaticos]="selectorCompaneroSoloAcuaticos"
-            [companerosSeleccionados]="Personaje.Companeros" [errorApi]="selectorCompaneroErrorApi"
-            [incluirHomebrew]="selectorCompaneroIncluirHomebrew" [cuposDisponibles]="selectorCompaneroCuposDisponibles" [cita]="selectorCompaneroCita"
-            [nombreCompanero]="selectorCompaneroNombre" [nivelesDisponibles]="selectorCompaneroNivelesDisponibles"
-            [nivelSeleccionado]="selectorCompaneroNivelSeleccionado" (confirmar)="onConfirmarSelectorCompanero($event)"
-            (omitir)="onOmitirSelectorCompanero()" (detalle)="onDetalleSelectorCompanero($event)"
-            (incluirHomebrewChange)="onCambioHomebrewSelectorCompanero($event)"
-            (nombreCompaneroChange)="onCambioNombreSelectorCompanero($event)"
-            (nivelChange)="onCambioNivelSelectorCompanero($event)">
-        </app-selector-companero-modal>
-    </ng-container>
-
-    <ng-container *ngIf="modalSelectorMonturaAbierto">
-        <app-selector-companero-modal [titulo]="tituloSelectorMontura" [textos]="textosSelectorMontura"
-            [companerosElegibles]="selectorMonturaElegibles" [companerosBloqueados]="selectorMonturaBloqueados"
-            [nivelesRequeridos]="selectorMonturaNivelesRequeridos" [ajustes]="selectorMonturaAjustes"
-            [companerosSeleccionados]="Personaje.Monturas ?? []" [errorApi]="selectorMonturaErrorApi"
-            [incluirHomebrew]="selectorMonturaIncluirHomebrew" [cuposDisponibles]="selectorMonturaCuposDisponibles" [cita]="selectorMonturaCita"
-            [nombreCompanero]="selectorMonturaNombre" (confirmar)="onConfirmarSelectorMontura($event)"
-            (omitir)="onOmitirSelectorMontura()" (detalle)="onDetalleSelectorCompanero($event)"
-            (incluirHomebrewChange)="onCambioHomebrewSelectorMontura($event)"
-            (nombreCompaneroChange)="onCambioNombreSelectorMontura($event)">
-        </app-selector-companero-modal>
-    </ng-container>
+    <!-- Los selectores de las mascotas (el compañero, el familiar y la montura) y lo que eligen con sus DG: el hueco de las sesiones. -->
+    <ng-container #modalHost></ng-container>
 
     <ng-container *ngIf="modalSelectorExtraHabilidadAbierto">
         <app-selector-extra-habilidad-modal [titulo]="selectorExtraHabilidadTitulo"
@@ -1102,13 +1061,6 @@
             (incluirHomebrewChange)="onCambioHomebrewModalIdiomas($event)" (cerrar)="onCerrarModalIdioma()"
             (confirmar)="onConfirmarIdiomaVentaja($event)">
         </app-selector-idioma-modal>
-    </ng-container>
-
-    <ng-container *ngIf="modalSelectorTrucosAbierto">
-        <app-selector-trucos-modal [titulo]="tituloDelSelectorTrucos" [companero]="companeroDelSelectorTrucos"
-            [catalogo]="catalogoDelSelectorTrucos" [incluirHomebrew]="incluirHomebrewTrucos"
-            (confirmar)="onConfirmarTrucosDelCompanero($event)" (omitir)="onOmitirTrucosDelCompanero()">
-        </app-selector-trucos-modal>
     </ng-container>
 
     <ng-container *ngIf="modalSelectorDominiosAbierto">

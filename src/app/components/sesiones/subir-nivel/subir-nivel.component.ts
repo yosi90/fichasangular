@@ -10,7 +10,7 @@ import {
     SelectorEspecialidadMagicaConfirmacion, SelectorEspecialidadMagicaModalComponent,
 } from 'src/app/components/nuevo-personaje/selector-especialidad-magica-modal/selector-especialidad-magica-modal.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
-import { elegirCompaneroEnElSelector, elegirFamiliarEnElSelector, MascotaElegida } from 'src/app/components/sesiones/selector-de-mascota';
+import { elegirCompaneroEnElSelector, elegirFamiliarEnElSelector, MascotaElegida, sinOmitir } from 'src/app/components/sesiones/selector-de-mascota';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { ClasesDelNivelComponent } from 'src/app/components/sesiones/clases-del-nivel/clases-del-nivel.component';
 import { ConjurosDelNivelComponent, nombreDeConjuro } from 'src/app/components/sesiones/conjuros-del-nivel/conjuros-del-nivel.component';
@@ -769,12 +769,12 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     /** El compañero que entra, del selector del compañero de la creación (con sus filtros); `null` si se cancela. */
     private async otroCompanero(hueco: HuecoDeMascota): Promise<MascotaElegida<CriaturaDeMascota> | null> {
         const catalogo = this.catalogosMascotas.companeros ?? [];
-        return elegirCompaneroEnElSelector(this.selectores, {
+        return sinOmitir(await elegirCompaneroEnElSelector(this.selectores, {
             titulo: `Reciclar el compañero animal ${hueco.nombrePropio || nombreDeLaCriatura(hueco.tiene)}`, cuposDisponibles: 0,
             cita: this.svc.getTextosDeLaMascota('companero').cita, homebrew: this.homebrewDelSelector, catalogo,
             entradas: (filtros) => entradasDelCompaneroReciclado(this.svc, hueco, catalogo,
                 { incluirHomebrew: this.conHomebrew && filtros.incluirHomebrew, nivelSeleccionado: filtros.nivelSeleccionado }),
-        });
+        }));
     }
 
     /**
@@ -785,22 +785,22 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         const catalogo = this.catalogosMascotas.monturas ?? [];
         const fuentes = this.svc.getEstadoCuposMontura().fuentesMascota;
         const textos = textosDeLaMascota('montura', fuentes);
-        return elegirCompaneroEnElSelector(this.selectores, {
+        return sinOmitir(await elegirCompaneroEnElSelector(this.selectores, {
             titulo: `Reciclar ${textos.queConArticulo} ${hueco.nombrePropio || nombreDeLaCriatura(hueco.tiene)}`, cuposDisponibles: 0,
             cita: textos.cita, textos: textosDelSelectorDeMontura(fuentes), homebrew: this.homebrewDelSelector, catalogo,
             entradas: (filtros) => entradasDeLaMonturaReciclada(this.svc, hueco, catalogo, { incluirHomebrew: this.conHomebrew && filtros.incluirHomebrew }),
-        });
+        }));
     }
 
     /** El familiar que entra, del selector del familiar de la creación (con sus filtros); `null` si se cancela. */
     private async otroFamiliar(hueco: HuecoDeMascota): Promise<MascotaElegida<CriaturaDeMascota> | null> {
         const catalogo = this.catalogosMascotas.familiares ?? [];
-        return elegirFamiliarEnElSelector(this.selectores, {
+        return sinOmitir(await elegirFamiliarEnElSelector(this.selectores, {
             titulo: `Reciclar el familiar ${hueco.nombrePropio || nombreDeLaCriatura(hueco.tiene)}`, cuposDisponibles: 0,
             cita: this.svc.getTextosDeLaMascota('familiar').cita, homebrew: this.homebrewDelSelector, catalogo,
             entradas: (filtros) => entradasDelFamiliarReciclado(this.svc, hueco, catalogo,
                 { incluirHomebrew: this.conHomebrew && filtros.incluirHomebrew, plantillaSeleccionada: filtros.plantillaSeleccionada }),
-        });
+        }));
     }
 
     /** El texto de una opción del hueco: la aptitud que da una dote, también la que se elija con ella. */

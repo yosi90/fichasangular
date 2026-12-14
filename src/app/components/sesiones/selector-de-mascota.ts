@@ -14,16 +14,16 @@ import {
     claveFamiliar, construirCatalogoFamiliaresDesdeMonstruos, EntradasSelectorFamiliar, entradasDelSelectorFamiliar,
 } from 'src/app/services/utils/familiar-reglas';
 import { EstadoMascota } from 'src/app/services/utils/mascota-cupos';
-import { textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
+import { TEXTOS_MASCOTA, textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
 import { construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from 'src/app/services/utils/montura-reglas';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { HuecoDeSelectores } from './hueco-selectores';
 
 /*
- * El selector del compañero animal y el del familiar de la creación, abiertos desde una pestaña de la sesión (en su
- * `HuecoDeSelectores`): el reciclaje de la mascota en la subida (`subir-nivel`) y obtener otra fuera del reciclaje
- * (`mascota-sesion`). Cada uno da sus entradas con los filtros del selector (el homebrew y el nivel del compañero o la
- * plantilla del familiar); el selector vuelve a juzgar al cambiarlos.
+ * El selector del compañero animal y el del familiar de la creación (el del compañero vale también para la montura), en un
+ * `HuecoDeSelectores`: en la creación (tanda 8t), en el reciclaje de la mascota en la subida (`subir-nivel`), al obtener otra
+ * fuera del reciclaje (`mascota-sesion`) y al corregir la ficha. Cada uno da sus entradas con los filtros del selector (el
+ * homebrew y el nivel del compañero o la plantilla del familiar); el selector vuelve a juzgar al cambiarlos.
  */
 
 /** La criatura elegida en el selector (la del catálogo, con todas sus filas) y el nombre que le puso. */
@@ -33,8 +33,20 @@ export interface MascotaElegida<T> {
 }
 
 /**
+ * Lo que da el selector de una mascota: la elegida; `'omitir'` con «Omitir por ahora» (la creación la deja sin elegir y
+ * sigue); `null` si se cierra sin elegir (no hay hueco, o la pantalla lo cierra).
+ */
+export type ResultadoDelSelectorDeMascota<T> = MascotaElegida<T> | 'omitir' | null;
+
+/** La elegida, o `null` si se omite o se cierra: para las pantallas en las que omitir es no elegir (la sesión). */
+export function sinOmitir<T>(resultado: ResultadoDelSelectorDeMascota<T>): MascotaElegida<T> | null {
+    return resultado === 'omitir' ? null : resultado;
+}
+
+/**
  * Lo que abre el selector de una mascota: su título, sus cupos, el homebrew al abrirlo, el catálogo del que elige y sus
- * entradas con los filtros del selector (`filtros`).
+ * entradas con los filtros del selector (`filtros`); y lo que usa la creación (tanda 8t): el error de la API, el nombre con
+ * el que se abre, «Ver su ficha completa» y la confirmación antes de cerrarlo.
  */
 interface SelectorDeMascota<T, F, E> {
     titulo: string;
@@ -44,17 +56,53 @@ interface SelectorDeMascota<T, F, E> {
     homebrew: boolean;
     catalogo: readonly T[];
     entradas: (filtros: F) => E;
+    /** Por qué la API no ha aceptado la que se mandó (al guardar la creación): encima de la lista; sin él, nada. */
+    errorApi?: string;
+    /** El nombre con el que se abre (la creación: «Compañero de <personaje>»); sin él, vacío. */
+    nombre?: string;
+    /** «Ver su ficha completa» de una criatura de la lista; sin él, no hace nada. */
+    detalle?: (criatura: T) => void;
+    /**
+     * Antes de cerrarlo con la elegida (una mascota homebrew en una ficha oficial se confirma; guía de nuevo personaje,
+     * «Homebrew»): con `false`, el selector sigue abierto con lo elegido.
+     */
+    confirmar?: (criatura: T) => boolean | Promise<boolean>;
+}
+
+/** Las entradas y las salidas comunes de los dos selectores: el error de la API, el nombre, el detalle y la confirmación. */
+function loDelSelector<T, S>(opciones: SelectorDeMascota<T, any, any>, criaturaDe: (seleccion: S) => T | null | undefined) {
+    return {
+        entradas: { titulo: opciones.titulo, cuposDisponibles: opciones.cuposDisponibles, cita: opciones.cita ?? '', errorApi: opciones.errorApi ?? '' },
+        cambios: {
+            detalle: (criatura: T) => {
+                opciones.detalle?.(criatura);
+                return {};
+            },
+        },
+        antesDeAceptar: opciones.confirmar ? async (seleccion: S) => {
+            const criatura = criaturaDe(seleccion);
+            return !!criatura && await opciones.confirmar!(criatura);
+        } : undefined,
+        resultado: (seleccion: S | 'omitir' | null): ResultadoDelSelectorDeMascota<T> => {
+            if (seleccion === 'omitir')
+                return 'omitir';
+            if (seleccion === null)
+                return null;
+            const criatura = criaturaDe(seleccion);
+            return criatura ? { criatura, nombre: (seleccion as { nombre: string; }).nombre } : null;
+        },
+    };
 }
 
 /**
- * El compañero elegido en el selector de la creación (con el filtro del nivel), o `null` si se cancela. También la montura
- * (tanda 8k), con sus `textos` y sus entradas sin niveles (`entradasDelSelectorMontura`).
+ * El compañero elegido en el selector de la creación (con el filtro del nivel). También la montura (tanda 8k), con sus
+ * `textos` y sus entradas sin niveles (`entradasDelSelectorMontura`).
  */
 export async function elegirCompaneroEnElSelector<T extends CompaneroMonstruoDetalle>(
     selectores: HuecoDeSelectores,
     opciones: SelectorDeMascota<T, { incluirHomebrew: boolean; nivelSeleccionado: number | null; }, EntradasSelectorCompanero>
         & { textos?: TextosSelectorCompanero; },
-): Promise<MascotaElegida<T> | null> {
+): Promise<ResultadoDelSelectorDeMascota<T>> {
     let homebrew = opciones.homebrew;
     let nivel: number | null = null;
     const entradas = () => {
@@ -66,24 +114,24 @@ export async function elegirCompaneroEnElSelector<T extends CompaneroMonstruoDet
             nivelesDisponibles: e.nivelesDisponibles, nivelSeleccionado: e.nivelSeleccionado, incluirHomebrew: homebrew,
         };
     };
-    const seleccion = await selectores.abrir<SelectorCompaneroConfirmacion>(SelectorCompaneroModalComponent, {
-        titulo: opciones.titulo, ...(opciones.textos ? { textos: opciones.textos } : {}), cuposDisponibles: opciones.cuposDisponibles,
-        cita: opciones.cita ?? '',
-        nombreCompanero: '', ...entradas(),
-    }, ['confirmar'], ['omitir'], {}, {
+    const comun = loDelSelector<T, SelectorCompaneroConfirmacion>(opciones,
+        (s) => opciones.catalogo.find((c) => claveCompanero(c) === claveCompanero(s.companero)));
+    const seleccion = await selectores.abrir<SelectorCompaneroConfirmacion | 'omitir'>(SelectorCompaneroModalComponent, {
+        ...comun.entradas, ...(opciones.textos ? { textos: opciones.textos } : {}), nombreCompanero: opciones.nombre ?? '', ...entradas(),
+    }, ['confirmar'], [], { omitir: 'omitir' }, {
+        ...comun.cambios,
         incluirHomebrewChange: (valor: boolean) => { homebrew = !!valor; return entradas(); },
         nivelChange: (valor: number | null) => { nivel = valor; return entradas(); },
         nombreCompaneroChange: (valor: string) => ({ nombreCompanero: `${valor ?? ''}` }),
-    });
-    const criatura = seleccion ? opciones.catalogo.find((c) => claveCompanero(c) === claveCompanero(seleccion.companero)) : null;
-    return criatura && seleccion ? { criatura, nombre: seleccion.nombre } : null;
+    }, comun.antesDeAceptar as ((valor: SelectorCompaneroConfirmacion | 'omitir') => Promise<boolean>) | undefined);
+    return comun.resultado(seleccion);
 }
 
-/** El familiar elegido en el selector de la creación (con el filtro de la plantilla), o `null` si se cancela. */
+/** El familiar elegido en el selector de la creación (con el filtro de la plantilla). */
 export async function elegirFamiliarEnElSelector(
     selectores: HuecoDeSelectores,
     opciones: SelectorDeMascota<FamiliarMonstruoDetalle, { incluirHomebrew: boolean; plantillaSeleccionada: number | null; }, EntradasSelectorFamiliar>,
-): Promise<MascotaElegida<FamiliarMonstruoDetalle> | null> {
+): Promise<ResultadoDelSelectorDeMascota<FamiliarMonstruoDetalle>> {
     let homebrew = opciones.homebrew;
     let plantilla: number | null = null;
     const entradas = () => {
@@ -93,53 +141,95 @@ export async function elegirFamiliarEnElSelector(
             plantillasDisponibles: e.plantillas, plantillaSeleccionada: plantilla, incluirHomebrew: homebrew,
         };
     };
-    const seleccion = await selectores.abrir<SelectorFamiliarConfirmacion>(SelectorFamiliarModalComponent, {
-        titulo: opciones.titulo, cuposDisponibles: opciones.cuposDisponibles, cita: opciones.cita ?? '', nombreFamiliar: '', ...entradas(),
-    }, ['confirmar'], ['omitir'], {}, {
+    const comun = loDelSelector<FamiliarMonstruoDetalle, SelectorFamiliarConfirmacion>(opciones,
+        (s) => opciones.catalogo.find((c) => claveFamiliar(c) === claveFamiliar(s.familiar)));
+    const seleccion = await selectores.abrir<SelectorFamiliarConfirmacion | 'omitir'>(SelectorFamiliarModalComponent, {
+        ...comun.entradas, nombreFamiliar: opciones.nombre ?? '', ...entradas(),
+    }, ['confirmar'], [], { omitir: 'omitir' }, {
+        ...comun.cambios,
         incluirHomebrewChange: (valor: boolean) => { homebrew = !!valor; return entradas(); },
         plantillaChange: (valor: number | null) => { plantilla = valor === null || valor === undefined ? null : toInt(valor) || null; return entradas(); },
         nombreFamiliarChange: (valor: string) => ({ nombreFamiliar: `${valor ?? ''}` }),
-    });
-    const criatura = seleccion ? opciones.catalogo.find((c) => claveFamiliar(c) === claveFamiliar(seleccion.familiar)) : null;
-    return criatura && seleccion ? { criatura, nombre: seleccion.nombre } : null;
+    }, comun.antesDeAceptar as ((valor: SelectorFamiliarConfirmacion | 'omitir') => Promise<boolean>) | undefined);
+    return comun.resultado(seleccion);
+}
+
+/** La criatura de una mascota en su catálogo: el compañero, la montura (un compañero con su tabla) o el familiar. */
+export type CriaturaDelSelector = CompaneroMonstruoDetalle | FamiliarMonstruoDetalle;
+
+/** El catálogo del selector de una mascota con los monstruos de su lista (`getMonstruosMascota`). */
+export function catalogoDeLaMascota(tipo: TipoDeMascota, monstruos: readonly MonstruoDetalle[] | null | undefined): CriaturaDelSelector[] {
+    const lista = [...(monstruos ?? [])];
+    if (tipo === 'companero')
+        return construirCatalogoCompanerosDesdeMonstruos(lista);
+    return tipo === 'montura' ? construirCatalogoMonturasDesdeMonstruos(lista) : construirCatalogoFamiliaresDesdeMonstruos(lista);
+}
+
+/** Lo que pide elegir una mascota en su selector, con su catálogo (`catalogoDeLaMascota`) y lo que usa la creación. */
+export interface OpcionesElegirMascota extends Pick<SelectorDeMascota<CriaturaDelSelector, unknown, unknown>, 'errorApi' | 'nombre' | 'detalle' | 'confirmar'> {
+    catalogo: readonly CriaturaDelSelector[];
+    homebrew: boolean;
+    alineamiento: string;
 }
 
 /**
- * Obtener la montura fuera del reciclaje, con el selector del compañero y sus textos (tanda 8k): en la sesión
- * (`mascota-sesion`) y al corregir la ficha (tanda 8l). La pone en el motor con el catálogo de monturas; lo que elige con
- * sus DG adicionales se elige después. Devuelve el nombre que se le puso, o `null` si se cancela.
+ * Una mascota (`tipo`) en su selector, con las reglas del motor: el título, los cupos y la cita de la aptitud que se la da
+ * (`textosDeLaMascota`), y sus entradas (las del compañero, las del familiar o las de la montura, con sus textos). La usan la
+ * creación (al terminar un nivel y cuando la API no acepta la que se mandó) y la sesión (`obtenerLaMascotaEnElSelector`).
  */
-export async function obtenerLaMonturaEnElSelector(svc: NuevoPersonajeService, selectores: HuecoDeSelectores,
-    opciones: { catalogo: MonturaDelPersonaje[]; homebrew: boolean; }): Promise<string | null> {
-    const estado = svc.getEstadoCuposMontura();
-    svc.setCatalogoMonturas(opciones.catalogo);
-    const elegido = await elegirCompaneroEnElSelector(selectores, {
-        ...loComunDelSelector('montura', estado, opciones.homebrew),
-        textos: textosDelSelectorDeMontura(estado.fuentesMascota),
-        catalogo: opciones.catalogo,
-        entradas: (filtros) => svc.entradasDelSelectorDeMontura(opciones.catalogo, filtros.incluirHomebrew),
+export async function elegirLaMascotaEnElSelector(svc: NuevoPersonajeService, selectores: HuecoDeSelectores, tipo: TipoDeMascota,
+    opciones: OpcionesElegirMascota): Promise<ResultadoDelSelectorDeMascota<CriaturaDelSelector>> {
+    const { errorApi, nombre, detalle, confirmar } = opciones;
+    const dotesPersonaje = svc.idsDotesDelPersonaje();
+    if (tipo === 'montura') {
+        const estado = svc.getEstadoCuposMontura();
+        const catalogo = [...opciones.catalogo] as MonturaDelPersonaje[];
+        svc.setCatalogoMonturas(catalogo);
+        return elegirCompaneroEnElSelector(selectores, {
+            ...loComunDelSelector(tipo, estado, opciones.homebrew), errorApi, nombre, detalle, confirmar,
+            textos: textosDelSelectorDeMontura(estado.fuentesMascota),
+            catalogo,
+            entradas: (filtros) => svc.entradasDelSelectorDeMontura(catalogo, filtros.incluirHomebrew),
+        });
+    }
+    if (tipo === 'companero') {
+        const estado = svc.getEstadoCuposCompanero();
+        const catalogo = [...opciones.catalogo] as CompaneroMonstruoDetalle[];
+        return elegirCompaneroEnElSelector(selectores, {
+            ...loComunDelSelector(tipo, estado, opciones.homebrew), errorApi, nombre, detalle, confirmar,
+            catalogo,
+            entradas: (filtros) => entradasDelSelectorCompanero({
+                companeros: catalogo, estado, alineamientoPersonaje: opciones.alineamiento, incluirHomebrew: filtros.incluirHomebrew,
+                dotesPersonaje, nivelSeleccionado: filtros.nivelSeleccionado,
+            }),
+        });
+    }
+    const estado = svc.getEstadoCuposFamiliar();
+    const catalogo = [...opciones.catalogo] as FamiliarMonstruoDetalle[];
+    return elegirFamiliarEnElSelector(selectores, {
+        ...loComunDelSelector(tipo, estado, opciones.homebrew), errorApi, nombre, detalle, confirmar,
+        catalogo,
+        entradas: (filtros) => entradasDelSelectorFamiliar({
+            familiares: catalogo, estado, alineamientoPersonaje: opciones.alineamiento,
+            plantillaSeleccionada: filtros.plantillaSeleccionada, incluirHomebrew: filtros.incluirHomebrew, dotesPersonaje,
+        }),
     });
-    return nombreDeLaRegistrada(elegido, (c, nombre) => svc.registrarMonturaSeleccionada(c, nombre), 'No se ha podido poner la montura.');
+}
+
+/** Pone en el motor la mascota elegida con el nombre que se le puso (`registrar…Seleccionad…` de su tipo). */
+export function registrarLaMascota(svc: NuevoPersonajeService, tipo: TipoDeMascota, criatura: CriaturaDelSelector, nombre: string)
+    : { registrado: boolean; razon?: string; } {
+    if (tipo === 'companero')
+        return svc.registrarCompaneroSeleccionado(criatura as CompaneroMonstruoDetalle, nombre);
+    if (tipo === 'montura')
+        return svc.registrarMonturaSeleccionada(criatura as MonturaDelPersonaje, nombre);
+    return svc.registrarFamiliarSeleccionado(criatura as FamiliarMonstruoDetalle, nombre);
 }
 
 /** El título, los cupos y la cita del selector de una mascota que se obtiene (`textosDeLaMascota`), y el homebrew al abrirlo. */
 function loComunDelSelector(tipo: TipoDeMascota, estado: Pick<EstadoMascota, 'cuposDisponibles' | 'fuentesMascota'>, homebrew: boolean) {
     const textos = textosDeLaMascota(tipo, estado.fuentesMascota);
     return { titulo: textos.obtener, cuposDisponibles: Math.max(0, toInt(estado.cuposDisponibles)), cita: textos.cita, homebrew };
-}
-
-/**
- * La mascota elegida en el selector, puesta en el motor (`registrar`): el nombre que se le puso (o el de su criatura); si se
- * cancela, `null`; si el motor no la acepta, su razón (o `error`).
- */
-function nombreDeLaRegistrada<T extends { Nombre?: string; }>(elegido: MascotaElegida<T> | null,
-    registrar: (criatura: T, nombre: string) => { registrado: boolean; razon?: string; }, error: string): string | null {
-    if (!elegido)
-        return null;
-    const r = registrar(elegido.criatura, elegido.nombre);
-    if (!r.registrado)
-        throw new Error(r.razon || error);
-    return `${elegido.nombre || elegido.criatura.Nombre || ''}`.trim();
 }
 
 /** Lo que pide obtener una mascota fuera del reciclaje: los monstruos de su lista, el homebrew al abrir y el alineamiento del amo. */
@@ -152,36 +242,18 @@ export interface OpcionesObtenerMascota {
 /**
  * Obtener una mascota fuera del reciclaje, con el selector de la creación: en la sesión (`mascota-sesion`) y al corregir la
  * ficha (la montura desde la tanda 8l; el compañero y el familiar, desde la 8m). Construye su catálogo con los monstruos de
- * su lista y la pone en el motor; lo que elige con sus DG adicionales se elige después. Devuelve el nombre que se le puso,
- * o `null` si se cancela.
+ * su lista y la pone en el motor; lo que elige con sus DG adicionales se elige después. Devuelve el nombre que se le puso
+ * (o el de su criatura), o `null` si se cancela; si el motor no la acepta, lanza su razón.
  */
 export async function obtenerLaMascotaEnElSelector(svc: NuevoPersonajeService, selectores: HuecoDeSelectores, tipo: TipoDeMascota,
     opciones: OpcionesObtenerMascota): Promise<string | null> {
-    if (tipo === 'montura')
-        return obtenerLaMonturaEnElSelector(svc, selectores, { catalogo: construirCatalogoMonturasDesdeMonstruos(opciones.monstruos), homebrew: opciones.homebrew });
-    const dotesPersonaje = svc.idsDotesDelPersonaje();
-    if (tipo === 'companero') {
-        const estado = svc.getEstadoCuposCompanero();
-        const catalogo = construirCatalogoCompanerosDesdeMonstruos(opciones.monstruos);
-        const elegido = await elegirCompaneroEnElSelector(selectores, {
-            ...loComunDelSelector(tipo, estado, opciones.homebrew),
-            catalogo,
-            entradas: (filtros) => entradasDelSelectorCompanero({
-                companeros: catalogo, estado, alineamientoPersonaje: opciones.alineamiento, incluirHomebrew: filtros.incluirHomebrew,
-                dotesPersonaje, nivelSeleccionado: filtros.nivelSeleccionado,
-            }),
-        });
-        return nombreDeLaRegistrada(elegido, (c, nombre) => svc.registrarCompaneroSeleccionado(c, nombre), 'No se ha podido poner el compañero animal.');
-    }
-    const estado = svc.getEstadoCuposFamiliar();
-    const catalogo = construirCatalogoFamiliaresDesdeMonstruos(opciones.monstruos);
-    const elegido = await elegirFamiliarEnElSelector(selectores, {
-        ...loComunDelSelector(tipo, estado, opciones.homebrew),
-        catalogo,
-        entradas: (filtros) => entradasDelSelectorFamiliar({
-            familiares: catalogo, estado, alineamientoPersonaje: opciones.alineamiento,
-            plantillaSeleccionada: filtros.plantillaSeleccionada, incluirHomebrew: filtros.incluirHomebrew, dotesPersonaje,
-        }),
-    });
-    return nombreDeLaRegistrada(elegido, (c, nombre) => svc.registrarFamiliarSeleccionado(c, nombre), 'No se ha podido poner el familiar.');
+    const elegido = sinOmitir(await elegirLaMascotaEnElSelector(svc, selectores, tipo, {
+        catalogo: catalogoDeLaMascota(tipo, opciones.monstruos), homebrew: opciones.homebrew, alineamiento: opciones.alineamiento,
+    }));
+    if (!elegido)
+        return null;
+    const r = registrarLaMascota(svc, tipo, elegido.criatura, elegido.nombre);
+    if (!r.registrado)
+        throw new Error(r.razon || `No se ha podido poner ${TEXTOS_MASCOTA[tipo].queConArticulo}.`);
+    return `${elegido.nombre || elegido.criatura.Nombre || ''}`.trim();
 }
