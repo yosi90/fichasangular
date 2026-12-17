@@ -2,7 +2,7 @@ import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { ArmaComoTipo } from 'src/app/interfaces/raza';
 import { leerComodin } from './comodin';
 import { ClaveEntidadPrerrequisito, clavesDeEntidades } from './identidad-prerrequisitos';
-import { normalizarTexto, toInt, toNumber } from './normalizacion';
+import { idNombre, normalizarTexto, toArray, toInt, toNumber } from './normalizacion';
 
 // Una competencia (con un arma o con un grupo de armas) se compara como cualquier entidad de los prerrequisitos: por su
 // clave `{ id, nombre }` (`ClaveEntidadPrerrequisito`).
@@ -28,14 +28,14 @@ export interface ElementoConTipoArma {
     A_distancia?: boolean;
 }
 
-/** `Armas_como_tipo` de una raza (la API y la caché, con la misma forma), sin las filas sin arma o sin tipo. */
+/**
+ * `Armas_como_tipo` de una raza (la API y la caché, con la misma forma: `toArray`), sin las filas sin arma o sin tipo (cada
+ * referencia con `idNombre`).
+ */
 export function leerArmasComoTipo(raw: unknown): ArmaComoTipo[] {
-    return (Array.isArray(raw) ? raw : Object.values((raw ?? {}) as Record<string, unknown>))
-        .map((item: any) => ({
-            Arma: { Id: toInt(item?.Arma?.Id), Nombre: `${item?.Arma?.Nombre ?? ''}`.trim() },
-            Tipo: { Id: toInt(item?.Tipo?.Id), Nombre: `${item?.Tipo?.Nombre ?? ''}`.trim() },
-        }))
-        .filter((item) => item.Arma.Id > 0 && item.Tipo.Id > 0);
+    return toArray(raw)
+        .map((item) => ({ Arma: idNombre(item?.Arma), Tipo: idNombre(item?.Tipo) }))
+        .filter((item): item is ArmaComoTipo => item.Arma !== null && item.Tipo !== null);
 }
 
 /**
