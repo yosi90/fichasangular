@@ -77,7 +77,7 @@ import { AptitudEspecialService } from 'src/app/services/aptitud-especial.servic
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { TamanoService } from 'src/app/services/tamano.service';
 import { energiasDeLosTiposDeDano } from 'src/app/services/utils/equipo-mapper';
-import { idsUnicosOrdenados, normalizarTexto, toInt, toIntOrNull, toNumberOrNull } from 'src/app/services/utils/normalizacion';
+import { idNombres, idsUnicosOrdenados, normalizarTexto, toInt, toIntOrNull, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 import { conOpcionSinValor } from 'src/app/services/utils/opcion-sin-valor';
 import { familiaDeExtraDeCriatura } from 'src/app/services/utils/dote-extras-de-criatura';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
@@ -1836,9 +1836,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     private asegurarTiposDeArma(): Promise<void> {
         this.tiposDeArmaCargados ??= firstValueFrom(this.equipoSvc.getCatalogos())
             .then((catalogos) => {
-                this.tiposDeArmaCatalogo = (catalogos?.Tipos_arma ?? [])
-                    .map((tipo) => ({ Id: toInt(tipo?.Id), Nombre: `${tipo?.Nombre ?? ''}`.trim() }))
-                    .filter((tipo) => tipo.Id > 0 && tipo.Nombre.length > 0);
+                this.tiposDeArmaCatalogo = idNombres(catalogos?.Tipos_arma).filter((tipo) => tipo.Nombre.length > 0);
             })
             .catch((error) => { this.tiposDeArmaCargados = null; throw error; });
         return this.tiposDeArmaCargados;
