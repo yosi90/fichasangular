@@ -2,6 +2,12 @@ import { Raza, SujetoPrerrequisitoMutacion } from "./raza";
 import { ArmaNaturalCreate } from "./arma-natural";
 import { ResistenciaEnergiaCreate } from "./resistencia-energia";
 
+/** Un arma que la raza trata como de otro tipo, en el alta y la edición (`armas_como_tipo[]`). */
+export interface ArmaComoTipoCreate {
+    id_arma: number;
+    id_tipo_arma: number;
+}
+
 export interface RazaCreateCore {
     nombre: string;
     descripcion: string;
@@ -196,6 +202,11 @@ export interface RazaCreateRequest {
     armas_naturales?: ArmaNaturalCreate[];
     /** Las resistencias a la energía como dato; si no viene, el alta no deja ninguna y la edición conserva las que hay. */
     resistencias_energia?: ResistenciaEnergiaCreate[];
+    /**
+     * Las armas que trata como de otro tipo, su familiaridad con armas (`Armas_como_tipo`; tanda 8u, editable desde la 8v);
+     * si no viene, el alta no deja ninguna y la edición conserva las que hay.
+     */
+    armas_como_tipo?: ArmaComoTipoCreate[];
     /** Las listas que lanza además con la clase del lanzamiento racial: `{ id_clase }` o `{ id_dominio }`. */
     lanzamiento_listas?: RazaCreateListaLanzamiento[];
     /** Las categorías de edad de una raza por edades, en su orden (vacía en las demás). Desde el hito 3 (2026-10-31). */

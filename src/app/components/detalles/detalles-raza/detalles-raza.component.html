@@ -115,6 +115,22 @@
             <app-ficha-habilidades [base]="filasHabilidadesBase" [custom]="filasHabilidadesCustom"></app-ficha-habilidades>
         </app-ficha-lateral>
 
+        <!-- La familiaridad con armas no da competencia: el arma cuenta como ese tipo en lugar del suyo (tanda 8v). -->
+        <app-ficha-lateral titulo="Competencias" *ngIf="competencias.length > 0 || familiaridadConArmas">
+            <table class="ficha-pares">
+                <tbody>
+                    <tr *ngFor="let fila of competencias">
+                        <td>{{fila.tipo}}</td>
+                        <td>{{fila.nombres}}</td>
+                    </tr>
+                    <tr *ngIf="familiaridadConArmas">
+                        <td>Familiaridad con armas</td>
+                        <td>{{familiaridadConArmas}}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Idiomas otorgados" *ngIf="idiomas.length > 0">
             <ul class="ficha-lista ficha-lista--columnas">
                 <li class="ficha-lista__item" *ngFor="let idioma of idiomas"

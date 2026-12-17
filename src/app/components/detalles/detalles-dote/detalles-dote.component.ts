@@ -173,10 +173,16 @@ export class DetallesDoteComponent {
         ].filter(item => activas.has(item.nombre) && (item.items.length > 0 || item.todoElCatalogo));
     }
 
-    /** La nota de un bloque que se elige de todo su catálogo: las armas, de sus tipos si los tiene (tanda 8s). */
+    /**
+     * La nota de un bloque que se elige de todo su catálogo: las armas, de sus tipos si los tiene (tanda 8s) y, con
+     * `Extra_arma_a_distancia`, las que atacan a distancia (Desarmar a distancia; tanda 8v).
+     */
     notaDeTodoElCatalogo(nombreBloque: string): string {
-        const tipos = nombreBloque === 'Armas' ? (this.doteData?.Tipos_arma_del_extra ?? []).map((tipo) => tipo.Nombre.toLocaleLowerCase('es')) : [];
-        return tipos.length > 0 ? `Cualquiera del catálogo de tipo ${tipos.join(' o ')}.` : 'Cualquiera del catálogo.';
+        const armas = nombreBloque === 'Armas';
+        const tipos = armas ? (this.doteData?.Tipos_arma_del_extra ?? []).map((tipo) => tipo.Nombre.toLocaleLowerCase('es')) : [];
+        const deTipo = tipos.length > 0 ? ` de tipo ${tipos.join(' o ')}` : '';
+        const aDistancia = armas && this.doteData?.Extra_arma_a_distancia === true ? ' que ataque a distancia (a distancia o arrojadiza)' : '';
+        return `Cualquiera del catálogo${deTipo}${aDistancia}.`;
     }
 
     bloqueExtraRequiereCompetencia(nombreBloque: string): boolean {

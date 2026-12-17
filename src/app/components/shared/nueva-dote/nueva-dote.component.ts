@@ -416,6 +416,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         extra_arma: [false],
         // Los tipos de arma que admite el extra de arma (`Tipos_arma_del_extra`; tanda 8u): ninguno, cualquier arma.
         tipos_arma_del_extra: [[] as number[]],
+        // Si el arma de todo el catálogo ha de ser una que ataca a distancia (Desarmar a distancia; tanda 8v).
+        extra_arma_a_distancia: [false],
         extra_armadura_armaduras: [false],
         extra_armadura_escudos: [false],
         extra_escuela: [false],
@@ -1432,6 +1434,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
                 ...this.repetibleMaximoPayload(raw.repetible_maximo),
                 comp_arma: !!raw.comp_arma,
                 extra_arma: !!raw.extra_arma,
+                // Siempre (sin la clave, la edición conservaría la que tenía); sin extra de arma, apagada.
+                extra_arma_a_distancia: raw.extra_arma === true && !!raw.extra_arma_a_distancia,
                 extra_armadura_armaduras: !!raw.extra_armadura_armaduras,
                 extra_armadura_escudos: !!raw.extra_armadura_escudos,
                 extra_escuela: !!raw.extra_escuela,
@@ -1544,6 +1548,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             repetible_maximo: dote?.Repetible_maximo ?? null,
             extra_arma: toInt(extras?.Extra_arma) > 0,
             tipos_arma_del_extra: (dote?.Tipos_arma_del_extra ?? []).map((tipo) => toInt(tipo?.Id)).filter((id) => id > 0),
+            extra_arma_a_distancia: dote?.Extra_arma_a_distancia === true,
             extra_armadura_armaduras: toInt(extras?.Extra_armadura_armaduras) > 0,
             extra_armadura_escudos: toInt(extras?.Extra_armadura_escudos) > 0,
             extra_escuela: toInt(extras?.Extra_escuela) > 0,
@@ -1633,6 +1638,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             repetible_maximo: null,
             extra_arma: false,
             tipos_arma_del_extra: [],
+            extra_arma_a_distancia: false,
             extra_armadura_armaduras: false,
             extra_armadura_escudos: false,
             extra_escuela: false,

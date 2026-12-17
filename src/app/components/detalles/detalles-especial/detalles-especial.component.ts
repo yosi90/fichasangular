@@ -6,6 +6,7 @@ import { EspecialClaseDetalle, EspecialExtraRef, EspecialHabilidadRef } from 'sr
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { NOMBRES_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
+import { filasDeCompetencias } from 'src/app/services/utils/competencias';
 import { nombreConSuExtra, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { GrupoPrerrequisitos, agruparPrerrequisitos } from 'src/app/services/utils/prerrequisito-frase';
 
@@ -62,11 +63,7 @@ export class DetallesEspecialComponent {
             return grupos.set(fila.Extra, grupo);
         }, new Map<string, string[]>()), ([extra, habilidades]) => ({ extra, habilidades: habilidades.join(', ') }));
         this.armasConDanoDelExtra = this.armasNaturales.some((arma) => !tieneTextoVisible(arma.Dano));
-        const competencias = valor?.Competencias;
-        this.competencias = ([['Armas', competencias?.Armas], ['Grupos de armas', competencias?.Grupos_arma],
-            ['Armaduras y escudos', competencias?.Armaduras], ['Grupos de armaduras', competencias?.Grupos_armadura]] as const)
-            .map(([tipo, lista]) => ({ tipo, nombres: (lista ?? []).map((item) => item.Nombre).filter((nombre) => tieneTextoVisible(nombre)).join(', ') }))
-            .filter((fila) => fila.nombres.length > 0);
+        this.competencias = filasDeCompetencias(valor?.Competencias);
     }
     get especial(): EspecialClaseDetalle {
         return this.especialActual;

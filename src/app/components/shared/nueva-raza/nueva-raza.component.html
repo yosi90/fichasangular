@@ -516,6 +516,12 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- La familiaridad con armas (Manual del jugador, pág. 15): no da competencia; el arma cuenta como el
+                                 tipo de la fila en lugar del suyo (el urgrosh enano del enano, marcial). -->
+                            <app-armas-como-tipo-editor [filas]="armasComoTipo" [armas]="armas" [deshabilitado]="guardando"
+                                [error]="errores.mensajeDe('armas_como_tipo')" (filasChange)="cambiarArmasComoTipo($event)">
+                            </app-armas-como-tipo-editor>
                         </section>
 
                         <!-- Los idiomas adicionales por Inteligencia (Manual del jugador, cap. 2): los que puede aprender con una

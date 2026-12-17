@@ -10591,9 +10591,9 @@ export class NuevoPersonajeService {
 
     /**
      * Si la dote admite el arma como extra (`opcionesDeExtraDeDote`: de su lista o, si es de todo el catálogo, de sus
-     * `Tipos_arma_del_extra`). Sin el catálogo de armas cargado, solo si no mira el tipo del arma (*Soltura con un arma*,
-     * o la que lo tiene en su lista): sin con qué mirar el tipo, *Competencia con arma marcial* no (E6 de la revisión del
-     * máster de la 8s).
+     * `Tipos_arma_del_extra` y, con `Extra_arma_a_distancia`, de las que atacan a distancia). Sin el catálogo de armas
+     * cargado, solo si no mira el tipo del arma (*Soltura con un arma*, o la que lo tiene en su lista): sin con qué mirar el
+     * tipo, *Competencia con arma marcial* no (E6 de la revisión del máster de la 8s), ni *Desarmar a distancia* (tanda 8v).
      */
     private doteAdmiteElArma(dote: Dote, idArma: number): boolean {
         const armas = this.catalogoArmasConTipo.length > 0 ? this.catalogoArmasDeSuRaza() : [{ Id: idArma, Nombre: '' }];

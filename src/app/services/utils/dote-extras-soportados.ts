@@ -1,5 +1,5 @@
 import { Dote, DoteExtraItem } from 'src/app/interfaces/dote';
-import { ElementoConTipoArma, cuentaComoLosTipos } from './competencias-armas';
+import { ElementoConTipoArma, atacaADistancia, cuentaComoLosTipos } from './competencias-armas';
 import { familiaDeExtraDeCriatura } from './dote-extras-de-criatura';
 import { FAMILIAS_DE_EXTRA, tieneLaFamilia } from './familias-de-extra';
 import { toBoolean, toInt } from './normalizacion';
@@ -54,7 +54,8 @@ type OpcionDeExtra = { Id: number; Nombre: string; };
 export interface CatalogosDeExtrasDeDote {
     /**
      * Con su tipo, su tipo alternativo y sus equivalentes (`extraConTipoArma`) para las dotes con `Tipos_arma_del_extra`;
-     * sin ellos, esas dotes no ofrecen ninguna del catálogo.
+     * sin ellos, esas dotes no ofrecen ninguna del catálogo. Con `A_distancia` y `Arrojadiza` para las de
+     * `Extra_arma_a_distancia`; sin ellos, esas no ofrecen ninguna.
      */
     armas: readonly (OpcionDeExtra & Partial<ElementoConTipoArma>)[];
     armaduras: readonly (OpcionDeExtra & { Es_escudo?: boolean; })[];
@@ -75,11 +76,12 @@ export interface CatalogosDeExtrasDeDote {
  * lista ninguno), los de ese catálogo; las armaduras o los escudos, según su bandera. El id es el que guarda la API
  * (`clases_dotes.id_extra`, `personaje_dotes.id_extra`) y comprueba al guardar una clase (`400 extra_de_dote_no_valido`).
  * Las armas del catálogo, solo las de sus `Tipos_arma_del_extra` si los tiene (`armaDeLosTipos`: Competencia con arma
- * marcial, las marciales y las que cuentan como marciales; tanda 8s), como las comprueba la API al guardar la ficha.
+ * marcial, las marciales y las que cuentan como marciales; tanda 8s) y, con `Extra_arma_a_distancia`, las que atacan a
+ * distancia (`atacaADistancia`: *Desarmar a distancia*; tanda 8v), como las comprueba la API al guardar la ficha.
  * Los de criatura, ninguno (los elige la criatura que los tiene). Sin repetir ids, en el orden de las familias.
  */
 export function opcionesDeExtraDeDote(
-    dote: Pick<Dote, 'Extras_soportados' | 'Extras_disponibles' | 'Extras_de_todo_el_catalogo' | 'Tipos_arma_del_extra'> | null | undefined,
+    dote: Pick<Dote, 'Extras_soportados' | 'Extras_disponibles' | 'Extras_de_todo_el_catalogo' | 'Tipos_arma_del_extra' | 'Extra_arma_a_distancia'> | null | undefined,
     catalogos: CatalogosDeExtrasDeDote,
 ): OpcionDeExtra[] {
     if (!dote)
@@ -99,10 +101,11 @@ export function opcionesDeExtraDeDote(
         armadurasQueAdmiteLaDote(dote, items, (armadura) => armadura.Es_escudo === true);
     const tiposDeArma = (dote.Tipos_arma_del_extra ?? []).map((tipo) => toInt(tipo?.Id)).filter((id) => id > 0);
     const armasDelCatalogo = () => {
+        const armas = dote.Extra_arma_a_distancia === true ? catalogos.armas.filter((arma) => atacaADistancia(arma)) : catalogos.armas;
         if (tiposDeArma.length < 1)
-            return catalogos.armas;
+            return armas;
         const cuenta = cuentaComoLosTipos(catalogos.armas as ElementoConTipoArma[]);
-        return catalogos.armas.filter((arma) => cuenta(toInt(arma.Id), tiposDeArma));
+        return armas.filter((arma) => cuenta(toInt(arma.Id), tiposDeArma));
     };
     anadir(toBoolean(soportados?.Extra_arma), propios(disponibles?.Armas), deTodo?.Armas, armasDelCatalogo);
     anadir(doteSoportaArmaduras(dote) || doteSoportaEscudos(dote), armadurasDeLaDote(propios(disponibles?.Armaduras)),

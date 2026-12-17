@@ -448,6 +448,23 @@ describe('DetallesRazaComponent', () => {
         expect(doteSpy).toHaveBeenCalledWith(9);
     });
 
+    it('sus competencias y su familiaridad con armas, por tipo (tanda 8v)', () => {
+        pintar({
+            Competencias: { Armas: [{ Id: 3, Nombre: 'Espada corta' }], Armaduras: [], Grupos_arma: [], Grupos_armadura: [] },
+            Armas_como_tipo: [
+                { Arma: { Id: 64, Nombre: 'Urgrosh enano' }, Tipo: { Id: 2, Nombre: 'Marcial' } },
+                { Arma: { Id: 65, Nombre: 'Hacha de guerra enana' }, Tipo: { Id: 2, Nombre: 'Marcial' } },
+                { Arma: { Id: 70, Nombre: 'Gran clava' }, Tipo: { Id: 1, Nombre: 'Sencilla' } },
+            ],
+        });
+
+        expect(limpio(lateral('Competencias'))).toContain('Espada corta');
+        expect(component.familiaridadConArmas)
+            .toBe('urgrosh enano y hacha de guerra enana, como marciales; gran clava, como sencillas');
+        pintar({ Competencias: undefined, Armas_como_tipo: [] });
+        expect(lateral('Competencias')).toBeNull();
+    });
+
     it('la maniobrabilidad abre sus reglas cuando la raza vuela', () => {
         pintar({
             Volar: 40,

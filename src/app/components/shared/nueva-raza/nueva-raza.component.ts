@@ -86,7 +86,7 @@ import {
 import { CampoMutacion, ModeloMutacion, RazaCreateCambioMutacion, RazaCreatePrerrequisitoMutacion, ValorOperacionMutacion } from 'src/app/interfaces/razas-api';
 import { ArmaNaturalService } from 'src/app/services/arma-natural.service';
 import { PrerrequisitosTiposService } from 'src/app/services/prerrequisitos-tipos.service';
-import { idsUnicosOrdenados, normalizarTexto, toIntOrNull, toNumberOrNull } from 'src/app/services/utils/normalizacion';
+import { idsUnicosOrdenados, normalizarTexto, toInt, toIntOrNull, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 import { idTamanoMediano } from 'src/app/services/utils/tamano-efectivo';
 import { TEXTO_SIN_ESPECIFICAR, USOS_SORTILEGA_INICIALES, textoOSinEspecificar } from 'src/app/services/utils/texto-sin-especificar';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from 'src/app/services/utils/habilidad-extra-visible';
@@ -114,6 +114,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ArmasNaturalesEditorComponent } from '../armas-naturales-editor/armas-naturales-editor.component';
 import { ResistenciasEnergiaEditorComponent } from '../resistencias-energia-editor/resistencias-energia-editor.component';
+import { ArmasComoTipoEditorComponent } from '../armas-como-tipo-editor/armas-como-tipo-editor.component';
+import { FilaArmaComoTipo, cuerpoDeArmasComoTipo, filasDeArmasComoTipo, problemaDeArmasComoTipo } from 'src/app/services/utils/armas-como-tipo-formulario';
 import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
 import { HabilidadCustomModalComponent } from '../habilidad-custom-modal/habilidad-custom-modal.component';
 import { PiezasComunesModule } from '../../piezas-comunes.module';
@@ -371,6 +373,7 @@ const CAMPOS_RAZA: CamposDeFormulario = {
     idiomas_adicionales_cualquiera: { etiqueta: 'Cualquier idioma adicional', paso: 2 },
     idiomas_adicionales: { etiqueta: 'Idiomas adicionales', paso: 2 },
     competencias: { etiqueta: 'Competencias', paso: 2 },
+    armas_como_tipo: { etiqueta: 'Familiaridad con armas', paso: 2 },
     habilidades: { etiqueta: 'Habilidades', paso: 3 },
     dotes: { etiqueta: 'Dotes', paso: 3 },
     raciales: { etiqueta: 'Raciales', paso: 3 },
@@ -403,7 +406,7 @@ export interface FilaSustitucion extends FilaDeLista {
     templateUrl: './nueva-raza.component.html',
     styleUrls: ['./nueva-raza.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, NuevaIdiomaComponent, NuevaRacialComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent, RazaEdadesComponent, ResistenciasEnergiaEditorComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, NuevaIdiomaComponent, NuevaRacialComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent, RazaEdadesComponent, ResistenciasEnergiaEditorComponent, ArmasComoTipoEditorComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaRazaComponent) }],
 })
 export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {
@@ -629,6 +632,8 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
         armas_naturales: [[] as FilaArmaNatural[]],
         // Las resistencias a la energía como dato (`resistencias_energia`; el texto de `resistencia_energia` es su descripción).
         resistencias_energia: [[] as FilaResistenciaEnergia[]],
+        // La familiaridad con armas (`armas_como_tipo`; tanda 8v): las armas que trata como de otro tipo.
+        armas_como_tipo: [[] as FilaArmaComoTipo[]],
         id_tipo_criatura: [0, [Validators.min(1)]],
         ataque_base: [0],
         fortaleza: [0],
@@ -934,6 +939,8 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             armas_naturales: cuerpoDeArmasNaturales(this.armasNaturales, false),
             // Siempre: modificar sin tocarlas manda las que llegaron, y quitarlas todas las borra.
             resistencias_energia: cuerpoDeResistenciasEnergia(this.resistenciasEnergia, false),
+            // Siempre, como las resistencias: modificar sin tocarlas manda las que llegaron, y quitarlas todas las borra.
+            armas_como_tipo: cuerpoDeArmasComoTipo(this.armasComoTipo),
             idiomas: idsUnicosOrdenados(this.idiomasSeleccionados),
             idiomas_adicionales: this.idiomasAdicionalesCualquiera ? [] : idsUnicosOrdenados(this.idiomasAdicionales.map((fila) => fila.id)),
             habilidades: {
@@ -1434,6 +1441,16 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     cambiarResistenciasEnergia(filas: FilaResistenciaEnergia[]): void {
         this.form.controls.resistencias_energia.setValue(filas);
         this.form.controls.resistencias_energia.markAsDirty();
+    }
+
+    /** La familiaridad con armas (`<app-armas-como-tipo-editor>`). */
+    get armasComoTipo(): FilaArmaComoTipo[] {
+        return this.form.controls.armas_como_tipo.value ?? [];
+    }
+
+    cambiarArmasComoTipo(filas: FilaArmaComoTipo[]): void {
+        this.form.controls.armas_como_tipo.setValue(filas);
+        this.form.controls.armas_como_tipo.markAsDirty();
     }
 
     get clasesAsociadas(): FilaDeLista[] {
@@ -2523,6 +2540,12 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             this.pasoActivoIndex = CAMPOS_RAZA['resistencias_energia'].paso;
             return problemaResistencias;
         }
+        const tipoDeArma = new Map(this.armas.map((arma) => [toInt(arma.Id), toInt(arma.Tipo_arma?.Id)]));
+        const problemaFamiliaridad = problemaDeArmasComoTipo(this.armasComoTipo, (id) => tipoDeArma.get(id) || null);
+        if (problemaFamiliaridad) {
+            this.pasoActivoIndex = CAMPOS_RAZA['armas_como_tipo'].paso;
+            return problemaFamiliaridad;
+        }
         if (this.edicion.nombreOcupado(this.razasExistentes, this.form.controls.nombre.value ?? ''))
             return 'Ya existe una raza con ese nombre.';
         if (this.form.controls.mutada.value === true) {
@@ -2992,6 +3015,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             clases_multiclase_libre: [],
             armas_naturales: [],
             resistencias_energia: [],
+            armas_como_tipo: [],
             id_tipo_criatura: 0,
             ataque_base: 0,
             fortaleza: 0,
@@ -3132,6 +3156,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             clases_multiclase_libre: filasDeIds(raza.Clases_multiclase_libre),
             armas_naturales: filasDeArmasNaturales(raza.Armas_naturales),
             resistencias_energia: filasDeResistenciasEnergia(raza.Resistencias_energia),
+            armas_como_tipo: filasDeArmasComoTipo(raza.Armas_como_tipo),
             id_tipo_criatura: this.numero(raza.Tipo_criatura?.Id),
             ataque_base: this.numero(dgs?.Ataque_base),
             fortaleza: this.numero(dgs?.Fortaleza),

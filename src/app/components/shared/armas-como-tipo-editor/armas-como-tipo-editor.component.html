@@ -1,0 +1,16 @@
+<app-lista-de-catalogo titulo="Familiaridad con armas" [filas]="filasDeLista" [opciones]="opciones"
+    [deshabilitado]="deshabilitado" [error]="error" textoAnadir="Añadir arma"
+    vacio="Ninguna: cada arma cuenta como su tipo."
+    (anadir)="anadir($event)" (quitar)="quitar($event)">
+    <ng-template let-fila>
+        <ng-container *ngIf="comoFila(fila) as arma">
+            <mat-form-field appearance="fill" class="arma-como-tipo__tipo">
+                <mat-label>Cuenta como</mat-label>
+                <mat-select [value]="arma.idTipo" [disabled]="deshabilitado" (selectionChange)="cambiarTipo(fila, $event.value)">
+                    <mat-option *ngFor="let tipo of tiposDe(fila)" [value]="tipo.Id">{{tipo.Nombre}}</mat-option>
+                </mat-select>
+            </mat-form-field>
+            <p class="arma-como-tipo__problema" role="alert" *ngIf="problemaDe(fila) as problema">{{problema}}</p>
+        </ng-container>
+    </ng-template>
+</app-lista-de-catalogo>

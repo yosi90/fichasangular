@@ -583,6 +583,21 @@ describe('NuevaRazaComponent', () => {
         expect(campoDeErrorApi('resistencias_energia[0].valor', campos, 'raza')).toBe('resistencias_energia');
     });
 
+    it('la familiaridad con armas va en la raíz del cuerpo, con su tipo, y su error a su paso (tanda 8v)', () => {
+        expect((component as any).buildPayload().armas_como_tipo).toEqual([]);
+        component.armas = [{ Id: 64, Nombre: 'Urgrosh enano', Tipo_arma: { Id: 3, Nombre: 'Exótica' } } as any];
+        component.cambiarArmasComoTipo([{ uid: 'a1', id: 64, nombre: 'Urgrosh enano', idTipo: null }]);
+        expect((component as any).validarReglasDominio()).toBe('Urgrosh enano: elige el tipo con el que cuenta.');
+        expect(component.pasoActivoIndex).toBe(2);
+        component.cambiarArmasComoTipo([{ uid: 'a1', id: 64, nombre: 'Urgrosh enano', idTipo: 3 }]);
+        expect((component as any).validarReglasDominio()).toBe('Urgrosh enano: el arma ya es de ese tipo.');
+        component.cambiarArmasComoTipo([{ uid: 'a1', id: 64, nombre: 'Urgrosh enano', idTipo: 2 }]);
+        expect((component as any).buildPayload().armas_como_tipo).toEqual([{ id_arma: 64, id_tipo_arma: 2 }]);
+
+        const campos = (component as any).errores.opciones.campos;
+        expect(campoDeErrorApi('armas_como_tipo[0].id_tipo_arma', campos, 'raza')).toBe('armas_como_tipo');
+    });
+
     it('no envia prerrequisitos ni cambios de mutación cuando no es mutada', () => {
         component.form.patchValue({ mutada: false });
         component.prerrequisitosMutacionSeleccionados = ['mutacion.actitud_requerido'];

@@ -143,6 +143,14 @@
                                 </mat-select>
                                 <mat-hint>Sin ninguno, cualquier arma.</mat-hint>
                             </mat-form-field>
+                            <!-- Del catálogo, solo las que atacan a distancia: a distancia o arrojadizas (Desarmar a distancia; tanda 8v). -->
+                            <mat-checkbox
+                                class="extra-competencia"
+                                *ngIf="extraTipoSeleccionado === 'extra_arma'"
+                                formControlName="extra_arma_a_distancia"
+                                (click)="$event.stopPropagation()">
+                                Solo armas que atacan a distancia
+                            </mat-checkbox>
                         </div>
                         <div class="extra-radio-card" [class.selected]="extraTipoSeleccionado === 'extra_armadura'">
                             <mat-radio-button value="extra_armadura">Extra armadura</mat-radio-button>

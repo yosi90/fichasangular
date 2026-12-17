@@ -1,0 +1,16 @@
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../../../../assets/css/preformas/inserciones' as inserciones
+
+// La familiaridad con armas de una raza dentro del marco de las inserciones: la lista de catálogo común y, en cada fila, el
+// tipo con el que cuenta, como las resistencias a la energía.
+:host
+    @include inserciones.insercion-form-base
+    display: block
+
+.arma-como-tipo__tipo
+    max-width: 200px
+
+.arma-como-tipo__problema
+    flex: 1 1 100%
+    margin: 0
+    color: $ficha-aviso

@@ -54,4 +54,18 @@ describe('opcionesDeExtraDeDote (el «Extra» de una dote que da una clase)', ()
         expect(opcionesDeExtraDeDote(dote, conChakras).map((opcion) => opcion.Nombre)).toEqual(['Corazón', 'Manos']);
         expect(nombres(dote)).toEqual([]);
     });
+
+    it('Desarmar a distancia: las armas a distancia y las arrojadizas (tanda 8v)', () => {
+        const conDistancia = {
+            ...catalogos,
+            armas: [{ Id: 22, Nombre: 'Daga', Arrojadiza: true }, { Id: 9, Nombre: 'Espada larga' },
+                { Id: 40, Nombre: 'Arco largo', A_distancia: true }],
+        };
+        const dote: any = {
+            Extras_soportados: { Extra_arma: 1 }, Extras_disponibles: { ...vacias, Armas: [{ Id: 0, Nombre: 'Elegir' }] },
+            Extras_de_todo_el_catalogo: { ...ninguna, Armas: true }, Extra_arma_a_distancia: true,
+        };
+        expect(opcionesDeExtraDeDote(dote, conDistancia).map((opcion) => opcion.Nombre)).toEqual(['Daga', 'Arco largo']);
+        expect(opcionesDeExtraDeDote({ ...dote, Extra_arma_a_distancia: false }, conDistancia).length).toBe(3);
+    });
 });

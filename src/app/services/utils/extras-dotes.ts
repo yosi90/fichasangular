@@ -27,6 +27,7 @@ export function extraConTipoArma(
         Tipo_arma_alternativo?: { Id?: number | null; } | null;
         Equivalentes?: Array<{ Id?: number | null; }> | null;
         A_distancia?: boolean | null;
+        Arrojadiza?: boolean | null;
     }) | null | undefined,
 ): ElementoConTipoArma {
     const equivalentes = (elemento?.Equivalentes ?? []).map((eq) => toInt(eq?.Id)).filter((id) => id > 0);
@@ -37,6 +38,8 @@ export function extraConTipoArma(
         ...(equivalentes.length > 0 ? { Equivalentes: equivalentes } : {}),
         // Si es a distancia (el arma cuerpo a cuerpo del aasimar encarnado; tanda 8u).
         ...(toBoolean(elemento?.A_distancia) ? { A_distancia: true } : {}),
+        // Si se puede lanzar (Desarmar a distancia; tanda 8v).
+        ...(toBoolean(elemento?.Arrojadiza) ? { Arrojadiza: true } : {}),
     };
 }
 

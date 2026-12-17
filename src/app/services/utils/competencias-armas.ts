@@ -26,6 +26,17 @@ export interface ElementoConTipoArma {
     Tipos_de_su_raza?: number[];
     /** Si es un arma a distancia (`A_distancia`; el arma cuerpo a cuerpo del aasimar encarnado, tanda 8u). */
     A_distancia?: boolean;
+    /** Si se puede lanzar (`Arrojadiza`: la daga, la jabalina; *Desarmar a distancia*, tanda 8v). */
+    Arrojadiza?: boolean;
+}
+
+/**
+ * Si con el arma se ataca a distancia: un arma a distancia o una arrojadiza (lanzarla es un ataque a distancia, MJ, pág.
+ * 158). El extra de *Desarmar a distancia* (`Extra_arma_a_distancia`; tanda 8v), la misma regla que la API
+ * (`tipos_de_arma.ataca_a_distancia`).
+ */
+export function atacaADistancia(arma: Pick<ElementoConTipoArma, 'A_distancia' | 'Arrojadiza'> | null | undefined): boolean {
+    return arma?.A_distancia === true || arma?.Arrojadiza === true;
 }
 
 /**

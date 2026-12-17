@@ -1,6 +1,9 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { Competencias } from 'src/app/interfaces/genericas';
+import { ArmaComoTipo } from 'src/app/interfaces/raza';
 import { ClaveEntidadPrerrequisito, clavesDeEntidades } from './identidad-prerrequisitos';
 import { FiltroIdNombres, idNombres, toInt } from './normalizacion';
+import { tieneTextoVisible } from './texto-visible';
 
 /**
  * Las competencias de una raza o una aptitud (`Competencias`: `{ Armas, Armaduras, Grupos_arma, Grupos_armadura }`) de la
@@ -47,4 +50,36 @@ export function competenciasDeAptitudes(
             .forEach((tipo) => salida[tipo].push(...clavesDeEntidades(competencias?.[tipo])));
     }
     return salida;
+}
+
+/**
+ * Las competencias de una raza o una aptitud (`Competencias`) por tipo, para la tabla de su detalle: «Armas», «Grupos de
+ * armas», «Armaduras y escudos» y «Grupos de armaduras», cada uno con sus nombres; los tipos sin ninguno, fuera.
+ */
+export function filasDeCompetencias(competencias: Partial<Competencias> | null | undefined): Array<{ tipo: string; nombres: string; }> {
+    return ([['Armas', competencias?.Armas], ['Grupos de armas', competencias?.Grupos_arma],
+        ['Armaduras y escudos', competencias?.Armaduras], ['Grupos de armaduras', competencias?.Grupos_armadura]] as const)
+        .map(([tipo, lista]) => ({ tipo, nombres: (lista ?? []).map((item) => item.Nombre).filter((nombre) => tieneTextoVisible(nombre)).join(', ') }))
+        .filter((fila) => fila.nombres.length > 0);
+}
+
+/** «marciales», «sencillas», «exóticas»: el tipo de arma en plural y en minúscula. */
+function tipoEnPlural(tipo: string): string {
+    const texto = tipo.trim().toLocaleLowerCase('es');
+    return /[aeiouáéó]$/.test(texto) ? `${texto}s` : `${texto}es`;
+}
+
+/**
+ * La familiaridad con armas de una raza (`Armas_como_tipo`; tanda 8v), por tipo: «urgrosh enano y hacha de guerra enana,
+ * como marciales». Con varios tipos, una parte por tipo separada con «;». Sin ninguna, vacío.
+ */
+export function textoDeArmasComoTipo(armas: readonly ArmaComoTipo[] | null | undefined): string {
+    const porTipo = new Map<string, string[]>();
+    (armas ?? []).forEach((item) => {
+        const arma = `${item?.Arma?.Nombre ?? ''}`.trim();
+        const tipo = `${item?.Tipo?.Nombre ?? ''}`.trim();
+        if (arma.length > 0 && tipo.length > 0)
+            porTipo.set(tipo, [...(porTipo.get(tipo) ?? []), arma.toLocaleLowerCase('es')]);
+    });
+    return Array.from(porTipo, ([tipo, nombres]) => `${unirLista(nombres, 'y')}, como ${tipoEnPlural(tipo)}`).join('; ');
 }

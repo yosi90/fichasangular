@@ -197,6 +197,11 @@ export interface Dote {
      * Un arma cuenta como su tipo, su `Tipo_arma_alternativo` y los de sus equivalentes (`armaDeLosTipos`).
      */
     Tipos_arma_del_extra?: { Id: number; Nombre: string; }[];
+    /**
+     * Si su arma, elegida de todo el catálogo, ha de ser una con la que se ataca a distancia (`atacaADistancia`: las armas a
+     * distancia y las arrojadizas; *Desarmar a distancia*; caché `dotes` 35, tanda 8v).
+     */
+    Extra_arma_a_distancia?: boolean;
     Modificadores: DoteModificadores;
     /** La API siempre la da (tanda 8a de las reglas épicas); los borradores de la web, no. */
     Grados_especial?: DoteGradoEspecial[];
