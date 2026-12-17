@@ -31,8 +31,8 @@ export interface ElementoConTipoArma {
 }
 
 /**
- * Si con el arma se ataca a distancia: un arma a distancia o una arrojadiza (lanzarla es un ataque a distancia, MJ, pág.
- * 158). El extra de *Desarmar a distancia* (`Extra_arma_a_distancia`; tanda 8v), la misma regla que la API
+ * Si con el arma se ataca a distancia: un arma a distancia o una arrojadiza (las armas a distancia incluyen las
+ * arrojadizas, MJ, pág. 112; su lista, en la pág. 113). El extra de *Desarmar a distancia* (`Extra_arma_a_distancia`; tanda 8v), la misma regla que la API
  * (`tipos_de_arma.ataca_a_distancia`).
  */
 export function atacaADistancia(arma: Pick<ElementoConTipoArma, 'A_distancia' | 'Arrojadiza'> | null | undefined): boolean {

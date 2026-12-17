@@ -591,6 +591,13 @@ describe('NuevaRazaComponent', () => {
         expect(component.pasoActivoIndex).toBe(2);
         component.cambiarArmasComoTipo([{ uid: 'a1', id: 64, nombre: 'Urgrosh enano', idTipo: 3 }]);
         expect((component as any).validarReglasDominio()).toBe('Urgrosh enano: el arma ya es de ese tipo.');
+        // E4 de la revisión del máster de la 8v: solo los tipos con un grupo «Todas las armas…».
+        component.gruposArmas = [
+            { Id: 2, Nombre: 'Todas las armas marciales', Tipo_arma: { Id: 2, Nombre: 'Marcial' } },
+            { Id: 3, Nombre: 'Todas las armas exóticas', Tipo_arma: { Id: 3, Nombre: 'Exótica' } },
+        ];
+        component.cambiarArmasComoTipo([{ uid: 'a1', id: 64, nombre: 'Urgrosh enano', idTipo: 4 }]);
+        expect((component as any).validarReglasDominio()).toBe('Urgrosh enano: un arma solo se trata como sencilla, marcial o exótica.');
         component.cambiarArmasComoTipo([{ uid: 'a1', id: 64, nombre: 'Urgrosh enano', idTipo: 2 }]);
         expect((component as any).buildPayload().armas_como_tipo).toEqual([{ id_arma: 64, id_tipo_arma: 2 }]);
 

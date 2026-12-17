@@ -9742,6 +9742,48 @@ describe('NuevoPersonajeService (reglas de la auditoría de la matriz, 2026-10-2
         expect(svc.aplicarDotePendiente(1, { idDote: 4, idExtra: 30, extra: 'Espada larga' })).toBeTrue();
     });
 
+    it('un guerrero no elige Desarmar a distancia con la red ni el shuriken sin Competencia con arma exótica (C1 de la 8v)', () => {
+        const guerreroConDesarmar = (): NuevoPersonajeService => {
+            const svc = servicioConArmas();
+            svc.setCatalogoArmasDotes([
+                { Id: 50, Nombre: 'Arco largo', Id_tipo_arma: 2, A_distancia: true } as any,
+                { Id: 69, Nombre: 'Red', Id_tipo_arma: 3, A_distancia: true, Arrojadiza: true } as any,
+                { Id: 71, Nombre: 'Shuriken', Id_tipo_arma: 3, A_distancia: true, Arrojadiza: true } as any,
+            ]);
+            svc.setCatalogoClases([crearClaseBase({
+                Id: 7, Nombre: 'Guerrero',
+                Competencias: {
+                    Armas: [], Armaduras: [], Grupos_armadura: [],
+                    Grupos_arma: [{ Id: 1, Nombre: 'Todas las armas sencillas' }, { Id: 2, Nombre: 'Todas las armas marciales' }],
+                },
+            })]);
+            svc.PersonajeCreacion.desgloseClases = [{ Nombre: 'Guerrero', Nivel: 1 }];
+            const desarmar = doteBase({
+                Id: 1500, Nombre: 'Desarmar a distancia',
+                Extras_soportados: { Extra_arma: 1, Extra_armadura_armaduras: 0, Extra_armadura_escudos: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0 },
+                Extras_de_todo_el_catalogo: { Armas: true, Armaduras: false, Escuelas: false, Habilidades: false },
+                Extra_arma_a_distancia: true,
+                Tipos_arma_del_extra: [{ Id: 1, Nombre: 'Sencilla' }, { Id: 2, Nombre: 'Marcial' }, { Id: 3, Nombre: 'Exótica' }],
+                Prerrequisitos: { competencia_arma: [{ Id_arma: 0, Arma: 'Elegir', Arma_comodin: 'elegir', Opcional: 0 }] },
+            });
+            conDotePendiente(svc, [desarmar]);
+            return svc;
+        };
+
+        const svc = guerreroConDesarmar();
+        expect(svc.aplicarDotePendiente(1, { idDote: 1500, idExtra: 69, extra: 'Red' })).toBeFalse();
+        expect(svc.aplicarDotePendiente(1, { idDote: 1500, idExtra: 71, extra: 'Shuriken' })).toBeFalse();
+        expect(guerreroConDesarmar().aplicarDotePendiente(1, { idDote: 1500, idExtra: 50, extra: 'Arco largo' })).toBeTrue();
+
+        // Con Competencia con arma exótica (la red), ya puede.
+        svc.PersonajeCreacion.DotesContextuales = [{
+            Dote: doteBase({ Id: 301, Nombre: 'Competencia con arma exótica', Competencias_otorgadas: { Armas: [{ Id: 0, Nombre: 'Elegir', Arma_comodin: 'elegir' }], Grupos_arma: [] } }),
+            Contexto: { Entidad: 'personaje', Id_personaje: 0, Id_extra: 69, Extra: 'Red' } as any,
+        }];
+        expect(svc.aplicarDotePendiente(1, { idDote: 1500, idExtra: 71, extra: 'Shuriken' })).toBeFalse();
+        expect(svc.aplicarDotePendiente(1, { idDote: 1500, idExtra: 69, extra: 'Red' })).toBeTrue();
+    });
+
     it('cuentan las competencias de la raza (el elfo, con la espada larga) y las de las dotes (Competencia con arma exótica)', () => {
         const svc = servicioConArmas();
         svc.setCatalogoClases([claseQuePide(30), claseQuePide(70)]);

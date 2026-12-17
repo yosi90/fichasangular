@@ -115,7 +115,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ArmasNaturalesEditorComponent } from '../armas-naturales-editor/armas-naturales-editor.component';
 import { ResistenciasEnergiaEditorComponent } from '../resistencias-energia-editor/resistencias-energia-editor.component';
 import { ArmasComoTipoEditorComponent } from '../armas-como-tipo-editor/armas-como-tipo-editor.component';
-import { FilaArmaComoTipo, cuerpoDeArmasComoTipo, filasDeArmasComoTipo, problemaDeArmasComoTipo } from 'src/app/services/utils/armas-como-tipo-formulario';
+import { FilaArmaComoTipo, cuerpoDeArmasComoTipo, filasDeArmasComoTipo, problemaDeArmasComoTipo, tiposConGrupo } from 'src/app/services/utils/armas-como-tipo-formulario';
 import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
 import { HabilidadCustomModalComponent } from '../habilidad-custom-modal/habilidad-custom-modal.component';
 import { PiezasComunesModule } from '../../piezas-comunes.module';
@@ -2541,7 +2541,8 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             return problemaResistencias;
         }
         const tipoDeArma = new Map(this.armas.map((arma) => [toInt(arma.Id), toInt(arma.Tipo_arma?.Id)]));
-        const problemaFamiliaridad = problemaDeArmasComoTipo(this.armasComoTipo, (id) => tipoDeArma.get(id) || null);
+        const problemaFamiliaridad = problemaDeArmasComoTipo(this.armasComoTipo, (id) => tipoDeArma.get(id) || null,
+            tiposConGrupo(this.gruposArmas));
         if (problemaFamiliaridad) {
             this.pasoActivoIndex = CAMPOS_RAZA['armas_como_tipo'].paso;
             return problemaFamiliaridad;

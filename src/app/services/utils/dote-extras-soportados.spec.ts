@@ -68,4 +68,18 @@ describe('opcionesDeExtraDeDote (el «Extra» de una dote que da una clase)', ()
         expect(opcionesDeExtraDeDote(dote, conDistancia).map((opcion) => opcion.Nombre)).toEqual(['Daga', 'Arco largo']);
         expect(opcionesDeExtraDeDote({ ...dote, Extra_arma_a_distancia: false }, conDistancia).length).toBe(3);
     });
+
+    it('Desarmar a distancia: sencilla, marcial o exótica, sin el rayo (E2 de la revisión del máster de la 8v)', () => {
+        const conRayo = {
+            ...catalogos,
+            armas: [{ Id: 22, Nombre: 'Daga', Arrojadiza: true, Id_tipo_arma: 1 }, { Id: 3, Nombre: 'Rayo', A_distancia: true, Id_tipo_arma: 4 },
+                { Id: 69, Nombre: 'Red', A_distancia: true, Arrojadiza: true, Id_tipo_arma: 3 }],
+        };
+        const dote: any = {
+            Extras_soportados: { Extra_arma: 1 }, Extras_disponibles: { ...vacias, Armas: [{ Id: 0, Nombre: 'Elegir' }] },
+            Extras_de_todo_el_catalogo: { ...ninguna, Armas: true }, Extra_arma_a_distancia: true,
+            Tipos_arma_del_extra: [{ Id: 1, Nombre: 'Sencilla' }, { Id: 2, Nombre: 'Marcial' }, { Id: 3, Nombre: 'Exótica' }],
+        };
+        expect(opcionesDeExtraDeDote(dote, conRayo).map((opcion) => opcion.Nombre)).toEqual(['Daga', 'Red']);
+    });
 });

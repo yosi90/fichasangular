@@ -208,17 +208,18 @@ describe('DetallesDoteComponent', () => {
         expect(limpio(lateral('Extras'))).not.toContain('Elegir');
     });
 
-    it('Desarmar a distancia: cualquiera del catálogo que ataque a distancia (tanda 8v)', () => {
+    it('Desarmar a distancia: cualquier arma a distancia o arrojadiza del catálogo (tanda 8v)', () => {
         component.dote = ataquePoderoso({
             Extras_soportados: { Extra_arma: 1, Extra_armadura: 0, Extra_armadura_armaduras: 0, Extra_armadura_escudos: 0, Extra_escuela: 0, Extra_habilidad: 0 },
             Extras_disponibles: { Armas: [{ Id: 0, Nombre: 'Elegir' }], Armaduras: [], Escuelas: [], Habilidades: [] },
             Extras_de_todo_el_catalogo: { Armas: true, Armaduras: false, Escuelas: false, Habilidades: false },
             Extra_arma_a_distancia: true,
+            Tipos_arma_del_extra: [{ Id: 1, Nombre: 'Sencilla' }, { Id: 2, Nombre: 'Marcial' }, { Id: 3, Nombre: 'Exótica' }],
         });
         fixture.detectChanges();
 
         expect(limpio(lateral('Extras')?.querySelector('.ficha-grupo .ficha-nota')))
-            .toBe('Cualquiera del catálogo que ataque a distancia (a distancia o arrojadiza).');
+            .toBe('Cualquier arma a distancia o arrojadiza del catálogo.');
     });
 
     it('«En resumen» dice cómo se elige y, en un personaje, su origen', () => {

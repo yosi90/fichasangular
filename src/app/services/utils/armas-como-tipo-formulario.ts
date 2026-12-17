@@ -34,18 +34,31 @@ export function filasDeArmasComoTipo(datos: readonly ArmaComoTipo[] | null | und
 }
 
 /**
+ * Los tipos de arma de la familiaridad: los que tienen un grupo «Todas las armas…» (`Tipo_arma` de los grupos de armas;
+ * sencilla, marcial y exótica, no la especial del rayo). Lo mismo que la API (E4 de la revisión del máster de la 8v).
+ */
+export function tiposConGrupo(grupos: readonly { Tipo_arma?: { Id?: number | null; } | null; }[] | null | undefined): ReadonlySet<number> {
+    return new Set((grupos ?? []).map((grupo) => toInt(grupo?.Tipo_arma?.Id)).filter((id) => id > 0));
+}
+
+/**
  * Lo que falla de una fila antes de mandarla (lo mismo que comprueba la API); `null` si vale. `tipoPropio`, el tipo del
- * arma en el catálogo (`Tipo_arma`), si se sabe.
+ * arma en el catálogo (`Tipo_arma`), si se sabe; `conGrupo`, los tipos de `tiposConGrupo` (vacío si no han llegado).
  */
 export function problemaDeArmaComoTipo(
     fila: FilaArmaComoTipo,
     filas: readonly FilaArmaComoTipo[],
     tipoPropio: number | null,
+    conGrupo: ReadonlySet<number> = new Set(),
 ): string | null {
+    if (conGrupo.size > 0 && tipoPropio !== null && !conGrupo.has(tipoPropio))
+        return 'Esa arma no se puede tratar como de otro tipo.';
     if (toInt(fila.idTipo) < 1)
         return 'Elige el tipo con el que cuenta.';
     if (tipoPropio !== null && toInt(fila.idTipo) === tipoPropio)
         return 'El arma ya es de ese tipo.';
+    if (conGrupo.size > 0 && !conGrupo.has(toInt(fila.idTipo)))
+        return 'Un arma solo se trata como sencilla, marcial o exótica.';
     if (filas.some((otra) => otra !== fila && otra.id === fila.id))
         return 'Esa arma ya está.';
     return null;
@@ -55,9 +68,10 @@ export function problemaDeArmaComoTipo(
 export function problemaDeArmasComoTipo(
     filas: readonly FilaArmaComoTipo[],
     tipoPropio: (idArma: number) => number | null,
+    conGrupo: ReadonlySet<number> = new Set(),
 ): string | null {
     for (const fila of filas) {
-        const problema = problemaDeArmaComoTipo(fila, filas, tipoPropio(fila.id));
+        const problema = problemaDeArmaComoTipo(fila, filas, tipoPropio(fila.id), conGrupo);
         if (problema)
             return `${fila.nombre || 'Familiaridad con armas'}: ${minusculaInicial(problema)}`;
     }

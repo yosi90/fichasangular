@@ -6,11 +6,18 @@ import { FilaArmaComoTipo, cuerpoDeArmasComoTipo, filasDeArmasComoTipo } from 's
 import { ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
 import { ArmasComoTipoEditorComponent } from './armas-como-tipo-editor.component';
 
-const TIPOS_ARMA = [{ Id: 1, Nombre: 'Sencilla' }, { Id: 2, Nombre: 'Marcial' }, { Id: 3, Nombre: 'Exótica' }];
+const TIPOS_ARMA = [{ Id: 1, Nombre: 'Sencilla' }, { Id: 2, Nombre: 'Marcial' }, { Id: 3, Nombre: 'Exótica' }, { Id: 4, Nombre: 'Especial' }];
 const ARMAS = [
     { Id: 64, Nombre: 'Urgrosh enano', Tipo_arma: { Id: 3 } },
     { Id: 65, Nombre: 'Hacha de guerra enana', Tipo_arma: { Id: 3 } },
     { Id: 9, Nombre: 'Espada larga', Tipo_arma: { Id: 2 } },
+    { Id: 3, Nombre: 'Rayo', Tipo_arma: { Id: 4 } },
+];
+const GRUPOS = [
+    { Id: 1, Nombre: 'Todas las armas sencillas', Tipo_arma: { Id: 1, Nombre: 'Sencilla' } },
+    { Id: 2, Nombre: 'Todas las armas marciales', Tipo_arma: { Id: 2, Nombre: 'Marcial' } },
+    { Id: 3, Nombre: 'Todas las armas exóticas', Tipo_arma: { Id: 3, Nombre: 'Exótica' } },
+    { Id: 4, Nombre: 'Armas naturales propias', Tipo_arma: null },
 ];
 
 describe('ArmasComoTipoEditorComponent', () => {
@@ -27,6 +34,7 @@ describe('ArmasComoTipoEditorComponent', () => {
         fixture = TestBed.createComponent(ArmasComoTipoEditorComponent);
         editor = fixture.componentInstance;
         editor.armas = ARMAS;
+        editor.grupos = GRUPOS;
         emitidas = [];
         editor.filasChange.subscribe((filas) => emitidas.push(filas));
         fixture.detectChanges();
@@ -55,6 +63,19 @@ describe('ArmasComoTipoEditorComponent', () => {
         expect(editor.problemaDe(editor.filas[0])).toBe('El arma ya es de ese tipo.');
         editor.quitar(editor.filas[0]);
         expect(emitidas[3]).toEqual([]);
+    });
+
+    it('solo los tipos con grupo y las armas de esos tipos, sin el rayo (E4 de la revisión del máster de la 8v)', () => {
+        expect(editor.tipos.map((tipo) => tipo.Nombre)).toEqual(['Sencilla', 'Marcial', 'Exótica']);
+        expect(editor.opciones.map((opcion) => opcion.nombre)).not.toContain('Rayo');
+        const rayo: FilaArmaComoTipo = { id: 3, nombre: 'Rayo', uid: 'r', idTipo: 2 };
+        const especial: FilaArmaComoTipo = { id: 9, nombre: 'Espada larga', uid: 'e', idTipo: 4 };
+        editor.filas = [rayo, especial];
+        expect(editor.problemaDe(rayo)).toBe('Esa arma no se puede tratar como de otro tipo.');
+        expect(editor.problemaDe(especial)).toBe('Un arma solo se trata como sencilla, marcial o exótica.');
+        // Sin los grupos todavía, ofrece todo y la API lo comprueba.
+        editor.grupos = [];
+        expect(editor.opciones.map((opcion) => opcion.nombre)).toContain('Rayo');
     });
 
     it('lee lo que trae la API y manda el cuerpo en su orden', () => {
