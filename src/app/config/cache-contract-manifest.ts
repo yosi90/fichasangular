@@ -101,7 +101,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 30, con `Tamano_amo` y `Cierra_la_lista` en cada fila de `Niveles_clase` (tanda 8j; API 1.55.0).
     // 31, con `Veces` en las dotes de su monstruo (tanda 8o; API 1.60.0).
     { key: "familiares", label: "Familiares", schemaVersion: 31 },
-    { key: "companeros", label: "Compañeros animales", schemaVersion: 31 },
+    // `companeros` 32, con el león marino y el aracnófago en la lista de Bestia compañera (tanda 8w; API 1.67.0).
+    { key: "companeros", label: "Compañeros animales", schemaVersion: 32 },
     // 4 con `Repite_cada` en cada aptitud (el Conjuro de familiar del familiar épico, al 21 y cada 10; tanda 8i; API 1.54.0).
     { key: "familiares_progresion", label: "Progresión del familiar", schemaVersion: 4 },
     // 27 desde la `Progresion` de cada racial (lo que crece con los DG o llega por nivel, 2026-11-12) y 28 desde sus

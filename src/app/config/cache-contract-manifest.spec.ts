@@ -31,7 +31,7 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
 
     it('lleva las versiones de las mascotas de los niveles de sustitución (las del backend, tanda 1b)', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('familiares'), version('companeros'), version('familiares_progresion')]).toEqual([31, 31, 4]);
+        expect([version('familiares'), version('companeros'), version('familiares_progresion')]).toEqual([31, 32, 4]);
     });
 
     it('lleva las versiones de clases y dotes (lo que devuelve de lo que perdió otra clase ex, tanda 8f, la alternativa de clase, tanda 8e, y el tipo de arma del extra, tanda 8s de las reglas épicas), las del backend', () => {
