@@ -29,6 +29,7 @@ export function normalizeArma(raw: any): ArmaDetalle {
         Manejo: idNombre(raw?.Manejo, { filtro: 'conIdONombre' }),
         A_distancia: toBoolean(raw?.A_distancia),
         Arrojadiza: toBoolean(raw?.Arrojadiza),
+        Sin_tirada_de_ataque: toBoolean(raw?.Sin_tirada_de_ataque),
         Doble: toBoolean(raw?.Doble),
         Alcance: toNumberOrNull(raw?.Alcance),
         Municion: idNombre(raw?.Municion, { filtro: 'conIdONombre' }),

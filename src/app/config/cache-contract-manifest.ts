@@ -213,8 +213,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // aptitud que da la mascota; tanda 8l; API 1.57.0).
     // 57 con `Competencias` en el `Especial` de cada nivel y de las sustituciones (la Senda de la hoja del pirata; tanda 8s;
     // API 1.64.0).
-    // 59 con `Resistencias_energia` (`[{ Id_tipo?, Tipo, Valor, Se_suma }]`; sin `Id_tipo`, la energía elegida como extra de
-    // la aptitud) en cada aptitud de `Desglose_niveles` (tanda 8w; API 1.67.0).
+    // 59 con `Resistencias_energia` (`[{ Id_tipo?, Tipo, Valor, Se_suma, Solo_a_la_natural }]`; sin `Id_tipo`, la energía
+    // elegida como extra de la aptitud) en cada aptitud de `Desglose_niveles` (tanda 8w; API 1.67.0).
     { key: "clases", label: "Clases", schemaVersion: 59 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
@@ -256,7 +256,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 4 con `Equivalentes` (`[{ Id, Nombre }]`: la katana y la espada bastarda; tanda 8g; API 1.52.0).
     // 5 con `Tipo_arma_alternativo` (`{ Id, Nombre }` o `null`: su tipo alternativo, como la espada bastarda o el arpón,
     // marciales; tanda 8s; API 1.64.0).
-    // 7 con datos nuevos, sin cambio de forma (las arrojadizas que faltaban y cuatro armas; tanda 8w; API 1.67.0).
+    // 7 con las arrojadizas que faltaban, cuatro armas y `Sin_tirada_de_ataque` (el explosionador de arena, fuera de
+    // *Desarmar a distancia*; tanda 8w con la revisión del máster; API 1.67.0).
     { key: "armas", label: "Armas", schemaVersion: 7 },
     { key: "armaduras", label: "Armaduras", schemaVersion: 5 },
     // 5 desde `De_siempre_en_el_rasgo` en cada objetivo (2026-11-12).

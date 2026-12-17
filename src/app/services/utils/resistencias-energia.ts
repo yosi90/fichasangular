@@ -29,14 +29,19 @@ export function normalizarResistenciasEnergiaDeAptitud(raw: any): ResistenciaEne
             Tipo: toText(item?.Tipo),
             Valor: toInt(item?.Valor),
             Se_suma: toBoolean(item?.Se_suma),
+            Solo_a_la_natural: toBoolean(item?.Se_suma) && toBoolean(item?.Solo_a_la_natural),
         }))
         .filter((dato) => dato.Valor > 0);
 }
 
-/** «Fuego 5, se suma» o «la energía elegida 10»: una resistencia como dato, para el detalle de un rasgo o una aptitud. */
-export function textoDeResistenciaDato(dato: { Id_tipo?: number | null; Tipo: string; Valor: number; Se_suma?: boolean; }): string {
+/**
+ * «Fuego 5, se suma», «Frío 5, se suma a la natural» o «la energía elegida 10»: una resistencia como dato, para el detalle
+ * de un rasgo o una aptitud.
+ */
+export function textoDeResistenciaDato(dato: { Id_tipo?: number | null; Tipo: string; Valor: number; Se_suma?: boolean; Solo_a_la_natural?: boolean; }): string {
     const energia = toInt(dato.Id_tipo) > 0 ? `${dato.Tipo ?? ''}`.trim() : 'la energía elegida';
-    return `${energia} ${dato.Valor}${dato.Se_suma ? ', se suma' : ''}`;
+    const suma = dato.Se_suma ? (dato.Solo_a_la_natural ? ', se suma a la natural' : ', se suma') : '';
+    return `${energia} ${dato.Valor}${suma}`;
 }
 
 /** `resistenciasEnergia` de la ficha (`GET /personajes/{id}`; tanda 8h). */
@@ -93,14 +98,27 @@ export function resistenciasDeLaPlantillaASusDgs(filas: ResistenciaEnergiaDato[]
 
 /**
  * Una resistencia de un rasgo racial o de una aptitud de clase (tanda 8w; `otras` de `totales` en la API): su origen (el
- * nombre del rasgo, o «<aptitud> (<clase>)»), la energía y si se suma a las demás en lugar de contar solo la más alta.
+ * nombre del rasgo, o «<aptitud> (<clase>)»), la energía y cómo cuenta (`como`):
+ * - `natural`: la de un rasgo racial que no se suma; cuenta como la de la raza y las plantillas;
+ * - `aptitud`: la de una aptitud de clase que no se suma; cuenta la más alta de todas;
+ * - `se_suma`: se suma a todas (la quitina de la dromita);
+ * - `se_suma_a_la_natural`: se suma solo a la natural (el acechador invernal de Iborighu; E2 de la revisión del máster de
+ *   la 8w).
  */
+export type ComoCuentaLaResistencia = 'natural' | 'aptitud' | 'se_suma' | 'se_suma_a_la_natural';
+
 export interface ResistenciaDeOtraFuente {
     origen: string;
     idTipo: number;
     energia: string;
     valor: number;
-    seSuma: boolean;
+    como: ComoCuentaLaResistencia;
+}
+
+function comoDeLaAptitud(fila: ResistenciaEnergiaDeAptitud): ComoCuentaLaResistencia {
+    if (fila.Se_suma !== true)
+        return 'aptitud';
+    return fila.Solo_a_la_natural === true ? 'se_suma_a_la_natural' : 'se_suma';
 }
 
 /**
@@ -119,7 +137,10 @@ export function resistenciasDeLosRaciales(
         vistos.add(clave);
         return (racial?.Resistencias_energia ?? [])
             .filter((fila) => toInt(fila?.Id_tipo) > 0 && toInt(fila?.Valor) > 0)
-            .map((fila) => ({ origen: nombre, idTipo: toInt(fila.Id_tipo), energia: `${fila.Tipo ?? ''}`, valor: toInt(fila.Valor), seSuma: fila.Se_suma === true }));
+            .map((fila) => ({
+                origen: nombre, idTipo: toInt(fila.Id_tipo), energia: `${fila.Tipo ?? ''}`, valor: toInt(fila.Valor),
+                como: (fila.Se_suma === true ? 'se_suma' : 'natural') as ComoCuentaLaResistencia,
+            }));
     });
 }
 
@@ -166,7 +187,7 @@ export function resistenciasDeLasAptitudesDeClase(
                 const origen = `${aptitud} (${nombre.trim()})`.trim();
                 const energias = idTipo !== null ? [{ idTipo, energia: `${fila.Tipo ?? ''}` }] : [...(elegidas.get(idEspecial) ?? [])];
                 energias.forEach(({ idTipo: id, energia }) =>
-                    salida.push({ origen, idTipo: toInt(id), energia, valor: toInt(fila.Valor), seSuma: fila.Se_suma === true }));
+                    salida.push({ origen, idTipo: toInt(id), energia, valor: toInt(fila.Valor), como: comoDeLaAptitud(fila) }));
             });
     });
     return salida;
@@ -198,10 +219,11 @@ export function energiasElegidasDeLasAptitudes(
 
 /**
  * El total de cada resistencia a la energía, con la misma regla que la ficha de la API (`resistenciasEnergia`,
- * `utils/resistencias_energia.py`): de la raza, las plantillas y las `otras` (sus rasgos raciales y sus aptitudes de clase,
- * tanda 8w) que no se suman cuenta la más alta (no se apilan), y cada dote suma la suya (Resistencia a la energía, SRD
- * épico: «tu resistencia actual aumenta en 10»), como las `otras` con `seSuma` (la quitina de la dromita). `dotes`, solo
- * las que suman.
+ * `utils/resistencias_energia.py`). No se apilan (*Guía del Dungeon Master*, pág. 298): la natural es la más alta de la raza,
+ * las plantillas y los rasgos raciales (`natural`), más las que se suman solo a ella (`se_suma_a_la_natural`: el acechador
+ * invernal de Iborighu, que con el mago de la escarcha da frío 10, no 20); de esa y de las de las aptitudes de clase
+ * (`aptitud`) cuenta la más alta (empate: la natural); y cada dote suma la suya (Resistencia a la energía, SRD épico: «tu
+ * resistencia actual aumenta en 10»), como las `se_suma` (la quitina de la dromita). `dotes`, solo las que suman.
  */
 export function totalesDeResistencias(
     raza: { nombre: string; filas: ResistenciaEnergiaDato[]; } | null,
@@ -210,30 +232,45 @@ export function totalesDeResistencias(
     dotes: ResistenciaDeDote[],
     otras: ReadonlyArray<ResistenciaDeOtraFuente> = [],
 ): ResistenciaEnergiaTotal[] {
-    const porTipo = new Map<number, { energia: string; base: Array<[string, number]>; sumadas: Array<[string, number]>; }>();
+    type Lista = Array<[string, number]>;
+    const porTipo = new Map<number, { energia: string; natural: Lista; aLaNatural: Lista; aptitudes: Lista; sumadas: Lista; }>();
     const entrada = (idTipo: number, energia: string) => {
         if (!porTipo.has(idTipo))
-            porTipo.set(idTipo, { energia, base: [], sumadas: [] });
+            porTipo.set(idTipo, { energia, natural: [], aLaNatural: [], aptitudes: [], sumadas: [] });
         return porTipo.get(idTipo)!;
     };
-    (raza?.filas ?? []).forEach((fila) => entrada(fila.Id_tipo, fila.Tipo).base.push([raza!.nombre, fila.Valor]));
+    const grupo = { natural: 'natural', aptitud: 'aptitudes', se_suma: 'sumadas', se_suma_a_la_natural: 'aLaNatural' } as const;
+    (raza?.filas ?? []).forEach((fila) => entrada(fila.Id_tipo, fila.Tipo).natural.push([raza!.nombre, fila.Valor]));
     plantillas.forEach((plantilla) => resistenciasDeLaPlantillaASusDgs(plantilla.filas, dgs)
-        .forEach((fila) => entrada(fila.Id_tipo, fila.Tipo).base.push([plantilla.nombre, fila.Valor])));
+        .forEach((fila) => entrada(fila.Id_tipo, fila.Tipo).natural.push([plantilla.nombre, fila.Valor])));
     dotes.filter((dote) => dote.valor > 0 && dote.idExtra > 0)
         .forEach((dote) => entrada(dote.idExtra, dote.extra).sumadas.push([dote.nombre, dote.valor]));
     otras.filter((otra) => toInt(otra.idTipo) > 0 && toInt(otra.valor) > 0)
-        .forEach((otra) => entrada(toInt(otra.idTipo), otra.energia)[otra.seSuma ? 'sumadas' : 'base'].push([otra.origen, toInt(otra.valor)]));
+        .forEach((otra) => entrada(toInt(otra.idTipo), otra.energia)[grupo[otra.como] ?? 'aptitudes'].push([otra.origen, toInt(otra.valor)]));
+    const suma = (lista: Lista) => lista.reduce((total, [, valor]) => total + valor, 0);
+    const masAlta = (lista: Lista) => Math.max(0, ...lista.map(([, valor]) => valor));
+    // La más alta de la lista cuenta (una sola) si `cuentaAlguna`; las demás, no.
+    const laMasAlta = (lista: Lista, cuentaAlguna: boolean) => {
+        const mejor = masAlta(lista);
+        let elegido = !cuentaAlguna;
+        return lista.map(([origen, valor]) => {
+            const cuenta = !elegido && valor === mejor;
+            elegido = elegido || cuenta;
+            return { origen, valor, cuenta };
+        });
+    };
     return [...porTipo.entries()]
         .sort(([a], [b]) => a - b)
         .map(([idTipo, item]) => {
-            const mejor = Math.max(0, ...item.base.map(([, valor]) => valor));
-            let elegido = false;
-            const origenes = item.base.map(([origen, valor]) => {
-                const cuenta = !elegido && valor === mejor;
-                elegido = elegido || cuenta;
-                return { origen, valor, cuenta };
-            });
-            item.sumadas.forEach(([origen, valor]) => origenes.push({ origen, valor, cuenta: true }));
-            return { idTipo, energia: item.energia, total: mejor + item.sumadas.reduce((suma, [, valor]) => suma + valor, 0), origenes };
+            const natural = masAlta(item.natural) + suma(item.aLaNatural);
+            const deAptitud = masAlta(item.aptitudes);
+            const ganaLaNatural = natural >= deAptitud;
+            const origenes = [
+                ...laMasAlta(item.natural, ganaLaNatural),
+                ...item.aLaNatural.map(([origen, valor]) => ({ origen, valor, cuenta: ganaLaNatural })),
+                ...laMasAlta(item.aptitudes, !ganaLaNatural),
+                ...item.sumadas.map(([origen, valor]) => ({ origen, valor, cuenta: true })),
+            ];
+            return { idTipo, energia: item.energia, total: Math.max(natural, deAptitud) + suma(item.sumadas), origenes };
         });
 }

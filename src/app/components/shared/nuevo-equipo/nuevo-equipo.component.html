@@ -149,6 +149,7 @@
                             <mat-chip-listbox class="boolean-chips" aria-label="Cómo se usa el arma">
                                 <mat-chip-option [selected]="form.controls.a_distancia.value === true" (click)="alternar('a_distancia')">A distancia</mat-chip-option>
                                 <mat-chip-option [selected]="form.controls.arrojadiza.value === true" (click)="alternar('arrojadiza')">Arrojadiza</mat-chip-option>
+                                <mat-chip-option [selected]="form.controls.sin_tirada_de_ataque.value === true" (click)="alternar('sin_tirada_de_ataque')">Sin tirada de ataque</mat-chip-option>
                                 <mat-chip-option [selected]="esDoble" (click)="alternar('doble')">Doble</mat-chip-option>
                             </mat-chip-listbox>
                         </div>

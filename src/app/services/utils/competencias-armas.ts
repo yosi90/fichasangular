@@ -28,15 +28,18 @@ export interface ElementoConTipoArma {
     A_distancia?: boolean;
     /** Si se puede lanzar (`Arrojadiza`: la daga, la jabalina; *Desarmar a distancia*, tanda 8v). */
     Arrojadiza?: boolean;
+    /** Si no hace tirada de ataque (`Sin_tirada_de_ataque`: el explosionador de arena; tanda 8w, E3 de la revisión del máster). */
+    Sin_tirada_de_ataque?: boolean;
 }
 
 /**
  * Si con el arma se ataca a distancia: un arma a distancia o una arrojadiza (las armas a distancia incluyen las
- * arrojadizas, MJ, pág. 112; su lista, en la pág. 113). El extra de *Desarmar a distancia* (`Extra_arma_a_distancia`; tanda 8v), la misma regla que la API
- * (`tipos_de_arma.ataca_a_distancia`).
+ * arrojadizas, MJ, pág. 112; su lista, en la pág. 113) con la que se hace una tirada de ataque (no el explosionador de
+ * arena, `Sin_tirada_de_ataque`: un cono con salvación; tanda 8w). El extra de *Desarmar a distancia*
+ * (`Extra_arma_a_distancia`; tanda 8v), la misma regla que la API (`tipos_de_arma.ataca_a_distancia`).
  */
-export function atacaADistancia(arma: Pick<ElementoConTipoArma, 'A_distancia' | 'Arrojadiza'> | null | undefined): boolean {
-    return arma?.A_distancia === true || arma?.Arrojadiza === true;
+export function atacaADistancia(arma: Pick<ElementoConTipoArma, 'A_distancia' | 'Arrojadiza' | 'Sin_tirada_de_ataque'> | null | undefined): boolean {
+    return (arma?.A_distancia === true || arma?.Arrojadiza === true) && arma?.Sin_tirada_de_ataque !== true;
 }
 
 /**

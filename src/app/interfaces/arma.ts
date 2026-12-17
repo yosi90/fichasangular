@@ -20,6 +20,9 @@ export interface ArmaDetalle extends TextoEquipo {
     Manejo: EquipoRef | null;
     A_distancia: boolean;
     Arrojadiza: boolean;
+    /** No hace tirada de ataque (el explosionador de arena, un cono con salvación; caché `armas` 7, tanda 8w): no vale para
+     * lo que pide atacar con ella (*Desarmar a distancia*). */
+    Sin_tirada_de_ataque?: boolean;
     Doble: boolean;
     /** Pies de alcance (10; el látigo, 15). */
     Alcance: number | null;
@@ -60,6 +63,7 @@ export interface ArmaCuerpo {
         id_manejo: number | null;
         a_distancia: boolean;
         arrojadiza: boolean;
+        sin_tirada_de_ataque: boolean;
         doble: boolean;
         alcance: number | null;
         id_municion: number | null;

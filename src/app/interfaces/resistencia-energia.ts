@@ -15,13 +15,16 @@ export interface ResistenciaEnergiaDato {
 /**
  * La resistencia a la energía que da una aptitud en la tabla de una clase, en ese nivel (`Resistencias_energia` de cada
  * aptitud de `Desglose_niveles`, caché `clases` 59, tanda 8w). Sin energía (`Id_tipo` `null`), vale a la que el personaje
- * eligió como extra de la aptitud (la «Resistencia a la energía» del alma predilecta).
+ * eligió como extra de la aptitud (la «Resistencia a la energía» del alma predilecta). `Se_suma`: se suma a las demás en
+ * lugar de contar solo la más alta; con `Solo_a_la_natural`, solo a la natural (la de la raza, las plantillas y los rasgos
+ * raciales: el acechador invernal de Iborighu, *Escarcha ardiente*, pág. 73; E2 de la revisión del máster de la 8w).
  */
 export interface ResistenciaEnergiaDeAptitud {
     Id_tipo: number | null;
     Tipo: string;
     Valor: number;
     Se_suma: boolean;
+    Solo_a_la_natural: boolean;
 }
 
 /**
@@ -36,8 +39,8 @@ export interface ResistenciaEnergiaCreate {
 
 /**
  * El total de una resistencia a la energía de la ficha (`resistenciasEnergia` de `GET /personajes/{id}`): la más alta de su
- * raza, sus plantillas, sus rasgos raciales y sus aptitudes de clase más lo que suman sus dotes y las que se suman (tanda
- * 8w). `cuenta: false`, la de una fuente que no es la más alta.
+ * raza, sus plantillas, sus rasgos raciales y sus aptitudes de clase (no se apilan, *Guía del Dungeon Master*, pág. 298)
+ * más lo que suman sus dotes y las que se suman (tanda 8w). `cuenta: false`, la de una fuente que no cuenta.
  */
 export interface ResistenciaEnergiaTotal {
     idTipo: number;

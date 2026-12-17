@@ -18,6 +18,9 @@ import {
     valorDeResistenciaTotal,
 } from './utils/resistencias-energia';
 import { baseApi, guerreroApi } from 'src/testing/clases-de-monstruo-api';
+import { normalizeArma } from './arma.service';
+import { atacaADistancia } from './utils/competencias-armas';
+import { extraConTipoArma } from './utils/extras-dotes';
 
 // Tanda 8w de las reglas épicas: las resistencias a la energía de las aptitudes de clase (caché `clases` 59) y de los rasgos
 // raciales (cachés `razas` 52, `monstruos` 38 y `plantillas` 33), con `Se_suma`, en el total de la creación como en la
@@ -51,9 +54,9 @@ describe('Reglas épicas, tanda 8w: los datos de las cachés', () => {
             3: [aptitud(84, 'Sin filas', [])],
         }));
         const [n1, n2, n3] = clase.Desglose_niveles;
-        expect(n1.Especiales[0].Resistencias_energia).toEqual([{ Id_tipo: null, Tipo: '', Valor: 10, Se_suma: false }]);
+        expect(n1.Especiales[0].Resistencias_energia).toEqual([{ Id_tipo: null, Tipo: '', Valor: 10, Se_suma: false, Solo_a_la_natural: false }]);
         expect('Resistencias_energia' in n1.Especiales[1]).toBeFalse();
-        expect(n2.Especiales[0].Resistencias_energia).toEqual([{ ...FUEGO, Valor: 5, Se_suma: true }]);
+        expect(n2.Especiales[0].Resistencias_energia).toEqual([{ ...FUEGO, Valor: 5, Se_suma: true, Solo_a_la_natural: false }]);
         expect('Resistencias_energia' in n3.Especiales[0]).toBeFalse();
         // Las dotes de la tabla no las llevan.
         expect(n1.Dotes.every((d) => !('Resistencias_energia' in d))).toBeTrue();
@@ -61,7 +64,9 @@ describe('Reglas épicas, tanda 8w: los datos de las cachés', () => {
 
     it('`normalizarResistenciasEnergiaDeAptitud` y `normalizarResistenciasEnergia` con `Se_suma`', () => {
         expect(normalizarResistenciasEnergiaDeAptitud([{ Id_tipo: 0, Tipo: '', Valor: 10 }, { ...FRIO, Valor: 5, Se_suma: 1 }]))
-            .toEqual([{ Id_tipo: null, Tipo: '', Valor: 10, Se_suma: false }, { ...FRIO, Valor: 5, Se_suma: true }]);
+            .toEqual([{ Id_tipo: null, Tipo: '', Valor: 10, Se_suma: false, Solo_a_la_natural: false }, { ...FRIO, Valor: 5, Se_suma: true, Solo_a_la_natural: false }]);
+        expect(normalizarResistenciasEnergiaDeAptitud([{ ...FRIO, Valor: 5, Se_suma: true, Solo_a_la_natural: true }, { ...FRIO, Valor: 5, Solo_a_la_natural: true }]))
+            .toEqual([{ ...FRIO, Valor: 5, Se_suma: true, Solo_a_la_natural: true }, { ...FRIO, Valor: 5, Se_suma: false, Solo_a_la_natural: false }]);
         expect(normalizarResistenciasEnergia([{ ...FUEGO, Valor: 5, Se_suma: true }, { ...FRIO, Valor: 10 }]))
             .toEqual([{ ...FUEGO, Valor: 5, Se_suma: true }, { ...FRIO, Valor: 10 }]);
     });
@@ -79,23 +84,42 @@ describe('Reglas épicas, tanda 8w: los datos de las cachés', () => {
     it('el texto de una resistencia para los detalles', () => {
         expect(textoDeResistenciaDato({ ...FUEGO, Valor: 5, Se_suma: true })).toBe('Fuego 5, se suma');
         expect(textoDeResistenciaDato({ ...ELECTRICIDAD, Valor: 10 })).toBe('Electricidad 10');
+        expect(textoDeResistenciaDato({ ...FRIO, Valor: 5, Se_suma: true, Solo_a_la_natural: true })).toBe('Frío 5, se suma a la natural');
         expect(textoDeResistenciaDato({ Id_tipo: null, Tipo: '', Valor: 10, Se_suma: false })).toBe('la energía elegida 10');
     });
 });
 
 describe('Reglas épicas, tanda 8w: el total con los rasgos y las aptitudes', () => {
-    it('las que no se suman cuentan con la raza (la más alta); las de `seSuma`, como las dotes', () => {
+    it('las que no se suman cuentan con la raza (la más alta); las de `se_suma`, como las dotes', () => {
         const totales = totalesDeResistencias({ nombre: 'Dromita', filas: [{ ...FUEGO, Valor: 10 }] }, [], 1,
             [{ nombre: 'Resistencia a la energía', idExtra: 6, extra: 'Fuego', valor: 10 }],
             [
-                { origen: 'Quitina: resistencia al fuego 5 (dromita)', idTipo: 6, energia: 'Fuego', valor: 5, seSuma: true },
-                { origen: 'Resistencia al fuego (Discípulo de Mefistófeles)', idTipo: 6, energia: 'Fuego', valor: 20, seSuma: false },
-                { origen: 'Resistencia al frío (Acechador)', idTipo: 7, energia: 'Frío', valor: 5, seSuma: false },
-                { origen: 'Sin energía', idTipo: 0, energia: '', valor: 5, seSuma: false },
+                { origen: 'Quitina: resistencia al fuego 5 (dromita)', idTipo: 6, energia: 'Fuego', valor: 5, como: 'se_suma' },
+                { origen: 'Resistencia al fuego (Discípulo de Mefistófeles)', idTipo: 6, energia: 'Fuego', valor: 20, como: 'aptitud' },
+                { origen: 'Resistencia al frío (Acechador)', idTipo: 7, energia: 'Frío', valor: 5, como: 'aptitud' },
+                { origen: 'Sin energía', idTipo: 0, energia: '', valor: 5, como: 'aptitud' },
             ]);
         expect(totales.map(valorDeResistenciaTotal)).toEqual(['Fuego 35', 'Frío 5']);
         expect(origenesDeResistenciaTotal(totales[0])).toBe(
             'Dromita 10 (no se suma) · Resistencia al fuego (Discípulo de Mefistófeles) 20 · Resistencia a la energía 10 · Quitina: resistencia al fuego 5 (dromita) 5');
+    });
+
+    it('el acechador invernal de Iborighu se suma solo a la natural (E2 de la revisión del máster de la 8w)', () => {
+        // Escarcha ardiente, pág. 73; las demás no se apilan (GDM, pág. 298). Mago de la escarcha 2 y acechador 5: frío 10.
+        const mago = { origen: 'Resistencia al frío (Mago de la escarcha)', idTipo: 7, energia: 'Frío', valor: 10, como: 'aptitud' as const };
+        const acechador = { origen: 'Resistencia al frío (Acechador invernal de Iborighu)', idTipo: 7, energia: 'Frío', valor: 5, como: 'se_suma_a_la_natural' as const };
+        expect(totalesDeResistencias(null, [], 7, [], [mago, acechador]).map(valorDeResistenciaTotal)).toEqual(['Frío 10']);
+        expect(origenesDeResistenciaTotal(totalesDeResistencias(null, [], 7, [], [mago, acechador])[0])).toBe(
+            'Resistencia al frío (Acechador invernal de Iborighu) 5 (no se suma) · Resistencia al frío (Mago de la escarcha) 10');
+        const raza = (valor: number) => ({ nombre: 'Gigante de escarcha', filas: [{ ...FRIO, Valor: valor }] });
+        expect(totalesDeResistencias(raza(5), [], 7, [], [acechador]).map(valorDeResistenciaTotal)).toEqual(['Frío 10']);
+        expect(totalesDeResistencias(raza(10), [], 7, [], [mago, acechador]).map(valorDeResistenciaTotal)).toEqual(['Frío 15']);
+        // La de la clase sale de la tabla, con `Solo_a_la_natural`.
+        const clase = normalizeClase(guerreroApi(72, 'Acechador invernal de Iborighu', {
+            5: [aptitud(85, 'Resistencia al frío', [{ ...FRIO, Valor: 10, Se_suma: true, Solo_a_la_natural: true }])],
+        }));
+        expect(resistenciasDeLasAptitudesDeClase([{ nombre: 'Acechador invernal de Iborighu', nivel: 5, clase }], new Map()).map((r) => r.como))
+            .toEqual(['se_suma_a_la_natural']);
     });
 
     it('sin `otras`, como antes', () => {
@@ -105,7 +129,7 @@ describe('Reglas épicas, tanda 8w: el total con los rasgos y las aptitudes', ()
     it('cada rasgo racial una vez, con su nombre', () => {
         const quitina = normalizeRacial({ Id: 900, Nombre: 'Quitina: resistencia al fuego 5 (dromita)', Resistencias_energia: [{ ...FUEGO, Valor: 5, Se_suma: true }] });
         expect(resistenciasDeLosRaciales([quitina, quitina, normalizeRacial({ Id: 1, Nombre: 'Visión en la oscuridad' })]))
-            .toEqual([{ origen: 'Quitina: resistencia al fuego 5 (dromita)', idTipo: 6, energia: 'Fuego', valor: 5, seSuma: true }]);
+            .toEqual([{ origen: 'Quitina: resistencia al fuego 5 (dromita)', idTipo: 6, energia: 'Fuego', valor: 5, como: 'se_suma' }]);
     });
 
     it('de las aptitudes, por clase, aptitud y energía, la fila del nivel más alto que tiene (el cantor de tormentas)', () => {
@@ -127,8 +151,8 @@ describe('Reglas épicas, tanda 8w: el total con los rasgos y las aptitudes', ()
         ], ENERGIAS);
         expect([...elegidas.entries()]).toEqual([[81, [{ idTipo: 6, energia: 'Fuego' }, { idTipo: 7, energia: 'Frío' }]]]);
         expect(resistenciasDeLasAptitudesDeClase([{ nombre: 'Erudito elemental', nivel: 1, clase }], elegidas)).toEqual([
-            { origen: 'Resistencia a la energía (Erudito elemental)', idTipo: 6, energia: 'Fuego', valor: 10, seSuma: false },
-            { origen: 'Resistencia a la energía (Erudito elemental)', idTipo: 7, energia: 'Frío', valor: 10, seSuma: false },
+            { origen: 'Resistencia a la energía (Erudito elemental)', idTipo: 6, energia: 'Fuego', valor: 10, como: 'aptitud' },
+            { origen: 'Resistencia a la energía (Erudito elemental)', idTipo: 7, energia: 'Frío', valor: 10, como: 'aptitud' },
         ]);
         // Sin elegir ninguna (o sin el catálogo de energías), nada.
         expect(resistenciasDeLasAptitudesDeClase([{ nombre: 'Erudito elemental', nivel: 1, clase }], new Map())).toEqual([]);
@@ -202,5 +226,19 @@ describe('Reglas épicas, tanda 8w: la creación', () => {
         expect(totales(svc)).toEqual(['Fuego 10']);
         expect(svc.PersonajeCreacion.ResistenciasEnergia![0].origenes)
             .toEqual([{ origen: 'Resistencia a la energía (Erudito elemental)', valor: 10, cuenta: true }]);
+    });
+});
+
+describe('Reglas épicas, tanda 8w: el explosionador de arena (revisión del máster, C1 y E3)', () => {
+    it('sin crítico y sin tirada de ataque: fuera de Desarmar a distancia', () => {
+        const explosionador = normalizeArma({
+            Id: 900, Nombre: 'Explosionador de arena', A_distancia: true, Arrojadiza: false, Sin_tirada_de_ataque: true,
+            Critico: null, Critico_rango: null, Critico_multiplicador: null,
+        });
+        expect(explosionador.Sin_tirada_de_ataque).toBeTrue();
+        expect(explosionador.Critico_rango ?? null).toBeNull();
+        expect(atacaADistancia(extraConTipoArma(explosionador))).toBeFalse();
+        expect(atacaADistancia(extraConTipoArma(normalizeArma({ Id: 901, Nombre: 'Annulat', A_distancia: true, Arrojadiza: true })))).toBeTrue();
+        expect(normalizeArma({ Id: 902, Nombre: 'Daga' }).Sin_tirada_de_ataque).toBeFalse();
     });
 });

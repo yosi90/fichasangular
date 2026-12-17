@@ -174,6 +174,7 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
         id_manejo: [null as number | null],
         a_distancia: [false],
         arrojadiza: [false],
+        sin_tirada_de_ataque: [false],
         doble: [false],
         alcance: [null as number | null, [Validators.min(0)]],
         id_municion: [null as number | null],
@@ -419,7 +420,7 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
         vaciarControl(this.form.controls[campo]);
     }
 
-    alternar(campo: 'oficial' | 'traducido' | 'a_distancia' | 'arrojadiza' | 'doble' | 'es_escudo' | 'cuenta_como_gran_calidad'
+    alternar(campo: 'oficial' | 'traducido' | 'a_distancia' | 'arrojadiza' | 'sin_tirada_de_ataque' | 'doble' | 'es_escudo' | 'cuenta_como_gran_calidad'
         | 'supera_rd' | 'categoria_mas_ligera' | 'aplica_arma_cc' | 'aplica_arma_distancia' | 'aplica_municion' | 'aplica_armadura'
         | 'aplica_escudo' | 'es_plantilla'): void {
         alternarControl(this.form.controls[campo]);

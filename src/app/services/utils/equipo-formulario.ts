@@ -56,6 +56,8 @@ export interface ValoresEquipo {
     id_manejo: number | null;
     a_distancia: boolean;
     arrojadiza: boolean;
+    /** No hace tirada de ataque (el explosionador de arena; tanda 8w). */
+    sin_tirada_de_ataque: boolean;
     doble: boolean;
     alcance: number | null;
     id_municion: number | null;
@@ -156,7 +158,7 @@ export function valoresVacios(idTamanoMediano: number | null = null): ValoresEqu
     return {
         nombre: '', descripcion: '', origen_descripcion: 'propia', nombre_original: '', traducido: false,
         id_manual: null, pagina: null, oficial: true, precio: null, peso: null, id_material: null, id_tamano: idTamanoMediano,
-        id_tipo_dano: null, id_tipo_arma: null, id_tipo_arma_alternativo: null, id_manejo: null, a_distancia: false, arrojadiza: false, doble: false,
+        id_tipo_dano: null, id_tipo_arma: null, id_tipo_arma_alternativo: null, id_manejo: null, a_distancia: false, arrojadiza: false, sin_tirada_de_ataque: false, doble: false,
         alcance: null, id_municion: null, dano_pequeno: '', dano_mediano: '', critico_rango: null, critico_multiplicador: null,
         critico_multiplicador_2: null, incremento_distancia: 0, indice_fuerza_coste: null,
         es_escudo: false, ca: null, bon_des: null, penalizador: 0, id_peso_armadura: null, id_tipo_escudo: null,
@@ -209,6 +211,7 @@ export function valoresDeArma(arma: ArmaDetalle): ValoresEquipo {
         id_manejo: toNumberOrNull(arma.Manejo?.Id),
         a_distancia: arma.A_distancia === true,
         arrojadiza: arma.Arrojadiza === true,
+        sin_tirada_de_ataque: arma.Sin_tirada_de_ataque === true,
         doble: arma.Doble === true,
         alcance: toNumberOrNull(arma.Alcance),
         id_municion: toNumberOrNull(arma.Municion?.Id),
@@ -422,6 +425,7 @@ export function cuerpoDeArma(v: ValoresEquipo, propiedades: readonly FilaPropied
             id_manejo: toNumberOrNull(v.id_manejo),
             a_distancia: v.a_distancia === true,
             arrojadiza: v.arrojadiza === true,
+            sin_tirada_de_ataque: v.sin_tirada_de_ataque === true,
             doble: v.doble === true,
             alcance: toNumberOrNull(v.alcance),
             id_municion: toNumberOrNull(v.id_municion),

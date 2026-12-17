@@ -45,7 +45,7 @@ export class DetallesArmaComponent {
 
     /** «Arma · Marcial · A una mano». */
     tipoCabecera = '';
-    /** Lo que es el arma además de su manejo: a distancia, arrojadiza, doble. */
+    /** Lo que es el arma además de su manejo: a distancia, arrojadiza, sin tirada de ataque, doble. */
     etiquetas: string[] = [];
     datos: DatoFicha[] = [];
     propiedades: PropiedadVisible[] = [];
@@ -87,6 +87,8 @@ export class DetallesArmaComponent {
             rasgos.push('A distancia');
         if (this.arma?.Arrojadiza)
             rasgos.push('Arrojadiza');
+        if (this.arma?.Sin_tirada_de_ataque)
+            rasgos.push('Sin tirada de ataque');
         if (this.arma?.Doble)
             rasgos.push('Doble');
         return rasgos;

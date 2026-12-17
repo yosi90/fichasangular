@@ -28,6 +28,7 @@ export function extraConTipoArma(
         Equivalentes?: Array<{ Id?: number | null; }> | null;
         A_distancia?: boolean | null;
         Arrojadiza?: boolean | null;
+        Sin_tirada_de_ataque?: boolean | null;
     }) | null | undefined,
 ): ElementoConTipoArma {
     const equivalentes = (elemento?.Equivalentes ?? []).map((eq) => toInt(eq?.Id)).filter((id) => id > 0);
@@ -40,6 +41,8 @@ export function extraConTipoArma(
         ...(toBoolean(elemento?.A_distancia) ? { A_distancia: true } : {}),
         // Si se puede lanzar (Desarmar a distancia; tanda 8v).
         ...(toBoolean(elemento?.Arrojadiza) ? { Arrojadiza: true } : {}),
+        // Si no hace tirada de ataque: no vale para Desarmar a distancia (el explosionador de arena; tanda 8w).
+        ...(toBoolean(elemento?.Sin_tirada_de_ataque) ? { Sin_tirada_de_ataque: true } : {}),
     };
 }
 
