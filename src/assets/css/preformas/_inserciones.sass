@@ -214,6 +214,13 @@
     font-size: 13px
     color: var(--mat-form-field-error-text-color, #f44336)
 
+// El aviso de una fila de `<app-lista-de-catalogo>` en los editores de listas de una raza o una plantilla (las armas
+// naturales, las resistencias a la energía, la familiaridad con armas): debajo de sus campos, a todo lo ancho.
+@mixin problema-de-fila
+    flex: 1 1 100%
+    margin: 0
+    color: $ficha-aviso
+
 // Las tarjetas de rasgos de una inserción de criatura (la plantilla y el monstruo): rejillas de campos de 2 y de 3, los
 // chips de estado, la tabla de características, las tarjetas de una lista con su cuenta, sus filas y su error. Las clases
 // llevan el prefijo del formulario (`plantilla-rasgos`, `monstruo-rasgos`…). Lo que va dentro del marco se pliega por su
