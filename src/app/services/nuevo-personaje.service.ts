@@ -1,4 +1,12 @@
-import { ResistenciaDeDote, tieneResistenciasComoDato, totalesDeResistencias } from './utils/resistencias-energia';
+import {
+    energiasElegidasDeLasAptitudes,
+    ResistenciaDeDote,
+    ResistenciaDeOtraFuente,
+    resistenciasDeLasAptitudesDeClase,
+    resistenciasDeLosRaciales,
+    tieneResistenciasComoDato,
+    totalesDeResistencias,
+} from './utils/resistencias-energia';
 import type { NombresDeLaMascota } from './utils/mascota-al-dia';
 import type { LoQueLeFaltaAlCompanero } from './utils/completar-companero';
 import { Injectable } from '@angular/core';
@@ -2593,9 +2601,13 @@ export class NuevoPersonajeService {
         this.catalogoChakras = [...(chakras ?? [])];
     }
 
-    /** Las energías de los tipos de daño (`energiasDeLosTiposDeDano`; Q5 de las correcciones del máster a la 8h). */
+    /**
+     * Las energías de los tipos de daño (`energiasDeLosTiposDeDano`; Q5 de las correcciones del máster a la 8h). Con ellas
+     * cuentan las resistencias de las aptitudes a la energía elegida (tanda 8w): llegan después de un borrador restaurado.
+     */
     setCatalogoEnergias(energias: readonly { Id: number; Nombre: string; }[]): void {
         this.catalogoEnergias = [...(energias ?? [])];
+        this.recalcularResistenciasEnergia();
     }
 
     getCatalogoFusiones(): Fusion[] {
@@ -9098,16 +9110,6 @@ export class NuevoPersonajeService {
 
         // La resistencia a conjuros de más de sus dotes, sobre la más alta que ya tiene (tanda 8a de las reglas épicas).
         this.personajeCreacion.Rcs = resistenciaConjurosConDotes(this.personajeCreacion.Rcs, this.bonificadoresDeSusDotes().resistenciaConjuros);
-        // El total de cada resistencia a la energía, como la ficha de la API (tanda 8h, E2): la más alta de la raza y las
-        // plantillas, a sus DG, más lo que suman sus dotes.
-        this.personajeCreacion.ResistenciasEnergia = totalesDeResistencias(
-            tieneResistenciasComoDato(raza) ? { nombre: `${raza?.Nombre ?? 'Raza'}`.trim(), filas: raza!.Resistencias_energia! } : null,
-            seleccionadas.filter((plantilla) => tieneResistenciasComoDato(plantilla))
-                .map((plantilla) => ({ nombre: `${plantilla?.Nombre ?? ''}`.trim(), filas: plantilla.Resistencias_energia! })),
-            dgsTotales(this.getPartesNivelPersonaje()),
-            this.resistenciasEnergiaDeDotes(),
-        );
-
         this.personajeCreacion.Ataque_base = textoAtaqueBase(ataqueBase);
         // Con un subtipo que la quita (el incorporal, MM pág. 312), la armadura natural de su raza, sus plantillas y sus
         // mutaciones es 0 (C23).
@@ -13027,6 +13029,37 @@ export class NuevoPersonajeService {
     }
 
     /**
+     * El total de cada resistencia a la energía, como la ficha de la API (tanda 8h, E2; tanda 8w): la más alta de la raza,
+     * las plantillas (a sus DG), sus rasgos raciales y sus aptitudes de clase, más lo que suman sus dotes y las que se suman
+     * (la quitina de la dromita). Va con las defensas (`recalcularDefensasYPresa`): se rehace al cambiar la raza, las
+     * plantillas o los rasgos, al tomar una dote y al subir un nivel de clase.
+     */
+    private recalcularResistenciasEnergia(): void {
+        const raza = this.razaSeleccionada;
+        this.personajeCreacion.ResistenciasEnergia = totalesDeResistencias(
+            tieneResistenciasComoDato(raza) ? { nombre: `${raza?.Nombre ?? 'Raza'}`.trim(), filas: raza!.Resistencias_energia! } : null,
+            (this.estadoFlujo?.plantillas?.seleccionadas ?? []).filter((plantilla) => tieneResistenciasComoDato(plantilla))
+                .map((plantilla) => ({ nombre: `${plantilla?.Nombre ?? ''}`.trim(), filas: plantilla.Resistencias_energia! })),
+            dgsTotales(this.getPartesNivelPersonaje()),
+            this.resistenciasEnergiaDeDotes(),
+            this.resistenciasEnergiaDeRasgosYAptitudes(),
+        );
+    }
+
+    /**
+     * Las resistencias de sus rasgos raciales (los que tiene, con los opcionales que eligió) y las de las aptitudes de sus
+     * clases, a los niveles que tiene en cada una (tanda 8w). Las de la energía elegida valen a las energías que eligió
+     * como extra de esa aptitud (`catalogoEnergias`: sin él, ninguna).
+     */
+    private resistenciasEnergiaDeRasgosYAptitudes(): ResistenciaDeOtraFuente[] {
+        return [
+            ...resistenciasDeLosRaciales(this.personajeCreacion?.Raciales),
+            ...resistenciasDeLasAptitudesDeClase(this.clasesDelDesglose(),
+                energiasElegidasDeLasAptitudes(this.personajeCreacion?.Claseas, this.catalogoEnergias)),
+        ];
+    }
+
+    /**
      * Las dotes que suman a la ficha, una por cada vez que las tiene (ni suspendidas ni sin sus prerrequisitos, como la
      * API), con la del catálogo si está y su nombre.
      */
@@ -13087,6 +13120,7 @@ export class NuevoPersonajeService {
         // Para la vista previa de la ficha, como los da la API al leerla (no se guardan).
         this.personajeCreacion.BonificadoresDotes = bonificadoresDotes;
         this.personajeCreacion.GradosSumados = this.gradosSumadosDelPersonaje();
+        this.recalcularResistenciasEnergia();
 
         if (this.totalesDelMotor && this.personajeCreacion.Totales)
             this.personajeCreacion.Totales = totalesConElBorrador(this.personajeCreacion, this.personajeCreacion.Totales);

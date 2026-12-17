@@ -600,6 +600,8 @@ function normalizeRacialApi(item: any): RacialDetalle {
         },
         Progresion: normalizarProgresionRacial(item?.Progresion, normalizeRacialApi),
         Bonificadores_condicionales: normalizarBonificadoresCondicionales(toStrictArray(item?.Bonificadores_condicionales)),
+        // Las resistencias a la energía que da el rasgo (tanda 8w).
+        Resistencias_energia: normalizarResistenciasEnergia(item?.Resistencias_energia),
     });
 }
 

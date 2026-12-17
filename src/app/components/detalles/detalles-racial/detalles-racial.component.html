@@ -99,6 +99,12 @@
             <p class="ficha-texto">Para todo lo que depende de la raza: {{cuentaComo.join(', ')}}.</p>
         </app-ficha-lateral>
 
+        <app-ficha-lateral titulo="Resistencias a la energía" *ngIf="resistencias.length > 0">
+            <ul class="ficha-lista">
+                <li class="ficha-lista__item" *ngFor="let resistencia of resistencias">{{resistencia}}</li>
+            </ul>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="CD" *ngIf="cd">
             <p class="ficha-texto">{{cd}}</p>
         </app-ficha-lateral>

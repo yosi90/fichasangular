@@ -4,6 +4,7 @@ import { Comodin } from "./comodin";
 import { Dote } from "./dote";
 import { Id_nombre } from "./genericas";
 import { ManualReferencia } from "./manual";
+import { ResistenciaEnergiaDeAptitud } from "./resistencia-energia";
 import { ClaseCapacidadExtra, ClaseHabilidadPorAlineamiento, ClaseMoldeado, ClaseMoldeadoChakra, SustitucionMoldeado } from "./incarnum";
 
 export interface ClaseTipoDado {
@@ -272,6 +273,12 @@ export interface ClaseEspecialNivel {
      * las dos (`totales-ficha.ts`). Solo viene si lo tiene. No es el `Niveles_como_clase` del `Especial` (API 1.32.0).
      */
     Cuenta_como_clase?: { Id: number; Nombre: string; };
+    /**
+     * Las resistencias a la energía que da la aptitud en esta clase y este nivel (caché `clases` 59, tanda 8w): por
+     * aptitud y energía cuenta la fila del nivel más alto que tiene en la clase (`resistenciasDeLasAptitudesDeClase`). Solo
+     * en las aptitudes de `Desglose_niveles` y solo si tiene alguna.
+     */
+    Resistencias_energia?: ResistenciaEnergiaDeAptitud[];
     /**
      * Solo en la tabla con los niveles de sustitución (`detalleConSustituciones`): la fila de la clase que pasó a ser la
      * aptitud sustituta (los usos de la forma salvaje del druida, como Forma salvaje menguada). Con `Grado.Adicional` en su

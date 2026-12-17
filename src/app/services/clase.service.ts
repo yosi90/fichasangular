@@ -10,6 +10,7 @@ import {
     Clase,
     ClaseConjuroRef,
     ClaseEspecialMascota,
+    ClaseEspecialNivel,
     ClaseConjurosConfig,
     ClaseEscuelaEspecialista,
     ClaseIntercambioConjuros,
@@ -38,6 +39,7 @@ import { leerComodin } from "src/app/services/utils/comodin";
 import { normalizarCapacidadExtra, normalizarChakrasConNivel, normalizarClaseMoldeado, normalizarHabilidadesPorAlineamiento, normalizarSustitucionMoldeado } from "src/app/services/utils/incarnum-mapper";
 import { CLAVES_PRERREQUISITOS_INCARNUM } from "src/app/services/utils/incarnum";
 import { normalizeManualOpcional } from "src/app/services/utils/manual-mapper";
+import { normalizarResistenciasEnergiaDeAptitud } from "src/app/services/utils/resistencias-energia";
 
 /** Los tipos de prerrequisito de las clases (`Prerrequisitos` de la API y de sus escrituras). */
 export const CLAVES_PRERREQUISITOS: (keyof ClasePrerrequisitos)[] = [
@@ -383,6 +385,7 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
             ...normalizeOtorgadoNivel(item),
             Mascota: normalizeMascotaEspecial(item?.Mascota),
             Sin_aptitudes_de_mascota: normalizeSinAptitudesDeMascota(item?.Sin_aptitudes_de_mascota),
+            ...resistenciasDeLaAptitud(item?.Resistencias_energia),
         })),
         // La tabla por nivel de una clase de monstruo. Sin tabla (y en la caché, que no escribe los `null`): un DG en cada
         // nivel, las dotes por nivel de personaje y ninguna armadura natural.
@@ -390,6 +393,15 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
         Dote: raw?.Dote === undefined || raw?.Dote === null ? null : toBoolean(raw.Dote),
         Armadura_natural: Math.max(0, toNumber(raw?.Armadura_natural, 0)),
     };
+}
+
+/**
+ * Las resistencias a la energía de la aptitud en ese nivel de la clase (caché `clases` 59, tanda 8w): solo si tiene alguna
+ * (la caché no escribe la clave sin ninguna; la API da `[]`).
+ */
+function resistenciasDeLaAptitud(raw: any): Pick<ClaseEspecialNivel, 'Resistencias_energia'> {
+    const resistencias = normalizarResistenciasEnergiaDeAptitud(raw);
+    return resistencias.length > 0 ? { Resistencias_energia: resistencias } : {};
 }
 
 /**

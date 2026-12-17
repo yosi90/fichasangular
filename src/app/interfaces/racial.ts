@@ -2,6 +2,7 @@ import { PrerrequisitoItem } from "./prerrequisito";
 import { Conjuro } from "./conjuro";
 import { EsenciaRasgo, RacialMoldeado } from "./incarnum";
 import { CifraFichaObjetivo, EquipoTipoBonificador } from "./equipo";
+import { ResistenciaEnergiaDato } from "./resistencia-energia";
 
 export interface RacialReferencia {
     id?: number | null;
@@ -165,6 +166,12 @@ export interface RacialDetalle {
      * aptitud y lo que cuenta `ataque_especial` (B8 (5)). Sin dato (cachés de antes), no.
      */
     Ataque_especial?: boolean;
+    /**
+     * Las resistencias a la energía que da el rasgo (cachés `razas` 52, `monstruos` 38 y `plantillas` 33, tanda 8w): las de
+     * `Se_suma` se suman a las demás (la quitina de la dromita); las otras cuentan como las de la raza, la más alta. `[]` si
+     * ninguna (o en datos de antes).
+     */
+    Resistencias_energia?: ResistenciaEnergiaDato[];
 }
 
 /** Una raza o un tipo de criatura como el que cuenta quien tiene un rasgo («cuenta como»). */

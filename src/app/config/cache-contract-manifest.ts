@@ -83,7 +83,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 35 con las dotes de la 30 dentro (correcciones del máster a la tanda 8i; API 1.54.0).
     // 36 con `Tamano_amo` y `Cierra_la_lista` en cada fila de `Niveles_clase` (tanda 8j; API 1.55.0).
     // 37 con `Veces` en el `Contexto` de la dote que su monstruo tiene más de una vez («Dureza (2)»; tanda 8o; API 1.60.0).
-    { key: "monstruos", label: "Monstruos", schemaVersion: 37 },
+    // 38 con `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor, Se_suma }]`) en sus raciales (tanda 8w; API 1.67.0).
+    { key: "monstruos", label: "Monstruos", schemaVersion: 38 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     // 2 con `Montura`: alguna fila de su lista es de una montura (tanda 8j; API 1.55.0).
@@ -125,7 +126,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // lamasu, dos de cuatro; tanda 8o de las reglas épicas, E2 de la revisión del máster de la 8n; API 1.60.0).
     // 49 con `De_la_deidad` en `Listas_a_elegir` (los elige también de los dominios de su deidad: los ángeles, el
     // clangarconte y el ghaele; tanda 8p de las reglas épicas, E3 de la revisión del máster de la 8o; API 1.61.0).
-    { key: "razas", label: "Razas", schemaVersion: 51 },
+    // 52 con `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor, Se_suma }]`) en cada uno de sus `Raciales` (la quitina de la
+    // dromita, a elegir una y que se suma; tanda 8w; API 1.67.0).
+    { key: "razas", label: "Razas", schemaVersion: 52 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 3 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
@@ -209,7 +212,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // aptitud que da la mascota; tanda 8l; API 1.57.0).
     // 57 con `Competencias` en el `Especial` de cada nivel y de las sustituciones (la Senda de la hoja del pirata; tanda 8s;
     // API 1.64.0).
-    { key: "clases", label: "Clases", schemaVersion: 58 },
+    // 59 con `Resistencias_energia` (`[{ Id_tipo?, Tipo, Valor, Se_suma }]`; sin `Id_tipo`, la energía elegida como extra de
+    // la aptitud) en cada aptitud de `Desglose_niveles` (tanda 8w; API 1.67.0).
+    { key: "clases", label: "Clases", schemaVersion: 59 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -222,7 +227,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 19 con `Otorga_montura` (la aptitud da una montura; tanda 8i; API 1.54.0).
     // 20 con `Manual` (`{ Id, Nombre, Pagina }` o `null`; la cita de la aptitud que da la mascota; tanda 8l; API 1.57.0).
     // 21 con `Competencias` (`{ Armas, Armaduras, Grupos_arma, Grupos_armadura }`: las que da a quien la tiene; tanda 8s; API 1.64.0).
-    { key: "especiales", label: "Especiales", schemaVersion: 21 },
+    // 22 con las energías como `Extras` de «Resistencia a la energía» y el `Manual` de más aptitudes (tanda 8w; API 1.67.0).
+    { key: "especiales", label: "Especiales", schemaVersion: 22 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 3 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 4 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },
@@ -249,7 +255,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 4 con `Equivalentes` (`[{ Id, Nombre }]`: la katana y la espada bastarda; tanda 8g; API 1.52.0).
     // 5 con `Tipo_arma_alternativo` (`{ Id, Nombre }` o `null`: su tipo alternativo, como la espada bastarda o el arpón,
     // marciales; tanda 8s; API 1.64.0).
-    { key: "armas", label: "Armas", schemaVersion: 6 },
+    // 7 con datos nuevos, sin cambio de forma (las arrojadizas que faltaban y cuatro armas; tanda 8w; API 1.67.0).
+    { key: "armas", label: "Armas", schemaVersion: 7 },
     { key: "armaduras", label: "Armaduras", schemaVersion: 5 },
     // 5 desde `De_siempre_en_el_rasgo` en cada objetivo (2026-11-12).
     // 7 con `Campo_ficha` en cada tipo, los tipos «Mejora de la armadura» y «Mejora del escudo», y `Cifra_ficha` y
@@ -280,14 +287,15 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 30 con las de la 28 (tanda 8g de las reglas épicas; API 1.52.0).
     // 31 con `Resistencias_energia` (`[{ Tipo, Valor, Dgs_minimos }]`) y las dotes de la 29 (tanda 8h; API 1.53.0).
     // 32 con las dotes de la 30 dentro (correcciones del máster a la tanda 8i; API 1.54.0).
-    { key: "plantillas", label: "Plantillas", schemaVersion: 32 },
+    // 33 con `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor, Se_suma }]`) en sus raciales (tanda 8w; API 1.67.0).
+    { key: "plantillas", label: "Plantillas", schemaVersion: 33 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 2 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
     { key: "fusiones", label: "Crisoles de almas", schemaVersion: 1 },
     // Versión 2 (hito 8 del roadmap de inserciones, 2026-11-05): `Oficial`.
     // Versión 3 (API 1.30.0): `Requiere_constitucion` (el chakra del alma).
     { key: "chakras", label: "Chakras del incarnum", schemaVersion: 3 },
-    // Al día con `CACHES` de la API 1.66.0 (tanda 8v, 2026-12-17): las versiones de arriba y las cachés que faltaban.
+    // Al día con `CACHES` de la API 1.67.0 (tanda 8w, 2026-12-17): las versiones de arriba y las cachés que faltaban.
     { key: "trucos", label: "Trucos", schemaVersion: 1 },
     { key: "companeros_progresion", label: "Progresión del compañero animal", schemaVersion: 4 },
     { key: "raciales", label: "Raciales", schemaVersion: 3 },

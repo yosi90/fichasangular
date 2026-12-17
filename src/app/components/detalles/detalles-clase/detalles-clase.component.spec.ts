@@ -906,6 +906,27 @@ describe('DetallesClaseComponent', () => {
         expect(abiertas.length).toBe(1);
     });
 
+    it('enseña junto a la aptitud la resistencia a la energía que da en ese nivel (tanda 8w)', () => {
+        const aptitud = (nombre: string, resistencias: object[]) => ({
+            Especial: { Id: 70, Nombre: nombre }, Nivel: 1, Id_extra: null, Extra: '', Opcional: 0, Id_interno: 0,
+            Id_especial_requerido: 0, Id_dote_requerida: 0, Resistencias_energia: resistencias,
+        });
+        component.clase = crearClaseMock({
+            Desglose_niveles: [
+                nivel(1, { Especiales: [aptitud('Resistencia a la electricidad', [{ Id_tipo: 2, Tipo: 'Electricidad', Valor: 10, Se_suma: false }])] as any }),
+                nivel(2, { Especiales: [aptitud('Resistencia a la energía', [{ Id_tipo: null, Tipo: '', Valor: 10, Se_suma: false }])] as any }),
+                nivel(3, { Especiales: [aptitud('Furia', [])] as any }),
+            ],
+        });
+        fixture.detectChanges();
+
+        expect(component.getResumenEspeciales(component.filasNivel[0])[0].resistencias).toEqual(['Electricidad 10']);
+        expect(component.getResumenEspeciales(component.filasNivel[1])[0].resistencias).toEqual(['la energía elegida 10']);
+        expect(component.getResumenEspeciales(component.filasNivel[2])[0].resistencias).toEqual([]);
+        expect(texto()).toContain('Resistencia a la electricidad · Electricidad 10');
+        expect(texto()).toContain('Resistencia a la energía · la energía elegida 10');
+    });
+
     describe('una clase de monstruo (Libris Mortis)', () => {
         /** La columna `titulo` de la tabla de progresión, nivel a nivel. */
         function columna(titulo: string): string[] {

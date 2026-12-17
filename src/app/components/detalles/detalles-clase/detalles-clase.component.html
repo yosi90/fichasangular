@@ -360,12 +360,14 @@
     </ng-container>
 </ng-template>
 
-<!-- Un especial o una dote de la progresión: enlace a su detalle, con su extra entre paréntesis. -->
+<!-- Un especial o una dote de la progresión: enlace a su detalle, con su extra entre paréntesis y la resistencia a la
+     energía que da en ese nivel («· Electricidad 10»). -->
 <ng-template #especial let-item>
     <button type="button" class="ficha-enlace" *ngIf="esChipEspecialInteractivo(item); else especialTexto"
         [matTooltip]="item.tooltip" [matTooltipDisabled]="!tieneTextoVisible(item.tooltip)" [matTooltipShowDelay]="250"
         matTooltipClass="tt-accent tt-multiline" (click)="abrirDetalleEspecialFila(item)">{{textoEspecial(item)}}</button>
     <ng-template #especialTexto>{{textoEspecial(item)}}</ng-template>
+    <span class="ficha-nota" *ngIf="item.resistencias?.length"> · {{item.resistencias.join(', ')}}</span>
 </ng-template>
 
 <!-- Los extras de una competencia o habilidad entre paréntesis y lo demás («Varios»), debajo. -->

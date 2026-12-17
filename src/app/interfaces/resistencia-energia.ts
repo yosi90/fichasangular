@@ -1,13 +1,27 @@
 /**
  * Una resistencia a la energía como dato (tanda 8h, E2): la de una raza (`Resistencias_energia` de la raza) o la de una
  * plantilla, que lleva también los DG desde los que vale (`Dgs_minimos`: la criatura celestial, frío 5 hasta 7 DG y 10
- * desde 8).
+ * desde 8). Desde la tanda 8w, también la de un rasgo racial (cachés `razas` 52, `monstruos` 38 y `plantillas` 33), que
+ * lleva si se suma a las demás (`Se_suma`: la quitina de la dromita) en lugar de contar solo la más alta.
  */
 export interface ResistenciaEnergiaDato {
     Id_tipo: number;
     Tipo: string;
     Valor: number;
     Dgs_minimos?: number;
+    Se_suma?: boolean;
+}
+
+/**
+ * La resistencia a la energía que da una aptitud en la tabla de una clase, en ese nivel (`Resistencias_energia` de cada
+ * aptitud de `Desglose_niveles`, caché `clases` 59, tanda 8w). Sin energía (`Id_tipo` `null`), vale a la que el personaje
+ * eligió como extra de la aptitud (la «Resistencia a la energía» del alma predilecta).
+ */
+export interface ResistenciaEnergiaDeAptitud {
+    Id_tipo: number | null;
+    Tipo: string;
+    Valor: number;
+    Se_suma: boolean;
 }
 
 /**
@@ -22,7 +36,8 @@ export interface ResistenciaEnergiaCreate {
 
 /**
  * El total de una resistencia a la energía de la ficha (`resistenciasEnergia` de `GET /personajes/{id}`): la más alta de su
- * raza y sus plantillas más lo que suman sus dotes. `cuenta: false`, la de una fuente que no es la más alta.
+ * raza, sus plantillas, sus rasgos raciales y sus aptitudes de clase más lo que suman sus dotes y las que se suman (tanda
+ * 8w). `cuenta: false`, la de una fuente que no es la más alta.
  */
 export interface ResistenciaEnergiaTotal {
     idTipo: number;

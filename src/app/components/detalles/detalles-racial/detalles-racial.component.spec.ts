@@ -163,6 +163,22 @@ describe('DetallesRacialComponent', () => {
         expect(titulos()).not.toContain('Cuenta como');
     });
 
+    it('las resistencias a la energía del rasgo, y si se suman (tanda 8w)', () => {
+        component.racial = sangreAntigua({ Resistencias_energia: [
+            { Id_tipo: 6, Tipo: 'Fuego', Valor: 5, Se_suma: true },
+            { Id_tipo: 7, Tipo: 'Frío', Valor: 10, Se_suma: false },
+        ] });
+        fixture.detectChanges();
+        expect(titulos()).toContain('Resistencias a la energía');
+        expect(texto()).toContain('Fuego 5, se suma');
+        expect(texto()).toContain('Frío 10');
+        expect(texto()).not.toContain('Frío 10, se suma');
+
+        component.racial = sangreAntigua();
+        fixture.detectChanges();
+        expect(titulos()).not.toContain('Resistencias a la energía');
+    });
+
     it('el moldeado de crisoles de un racial: sus datos y, con varias edades, su tabla por edad', () => {
         const fila = (edad: object | null, fusiones: number, chakras: object[]) => ({
             Categoria_edad: edad, Fusiones: fusiones, Vinculos: 1, Esencia: 2, Nivel_moldeador: edad ? 10 : null, Capacidad: edad ? 2 : null, Chakras: chakras,
