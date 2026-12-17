@@ -41,10 +41,11 @@ describe('Reglas épicas, tanda 8u', () => {
         expect(normalizeRazaApi({ Id: 1, Nombre: 'Humano' }).Armas_como_tipo).toEqual([]);
     });
 
-    it('E3: el enano cuenta el urgrosh y el hacha de guerra enanos como marciales; el humano, no', () => {
+    it('E3 y E4: el enano cuenta el urgrosh y el hacha de guerra enanos como marciales en lugar de exóticos; el humano, no', () => {
         const delEnano = conLasDeSuRaza(armas, DEL_ENANO);
         expect(armaDeLosTipos(64, [MARCIAL], delEnano)).toBeTrue();
-        expect(armaDeLosTipos(64, [EXOTICA], delEnano)).toBeTrue();
+        expect(armaDeLosTipos(64, [EXOTICA], delEnano)).toBeFalse();
+        expect(armaDeLosTipos(64, [EXOTICA], armas)).toBeTrue();
         expect(armaDeLosTipos(80, [MARCIAL], delEnano)).toBeFalse();
         expect(armaDeLosTipos(64, [MARCIAL], armas)).toBeFalse();
         expect(conLasDeSuRaza(armas, [])).toEqual(armas);

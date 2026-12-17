@@ -20,8 +20,8 @@ export interface ElementoConTipoArma {
     /** Los ids de las armas que cuentan como esta (`Equivalentes` del arma; tanda 8g). */
     Equivalentes?: number[];
     /**
-     * Los tipos con los que cuenta para quien es de una raza que la trata como de otro tipo (`Armas_como_tipo` de la raza:
-     * el urgrosh enano, marcial para el enano; tanda 8u). Los pone `conLasDeSuRaza`.
+     * Los tipos con los que cuenta para quien es de una raza que la trata como de otro tipo, en lugar del suyo
+     * (`Armas_como_tipo` de la raza: el urgrosh enano, marcial y no exótico para el enano; tanda 8u). Los pone `conLasDeSuRaza`.
      */
     Tipos_de_su_raza?: number[];
     /** Si es un arma a distancia (`A_distancia`; el arma cuerpo a cuerpo del aasimar encarnado, tanda 8u). */
@@ -41,7 +41,8 @@ export function leerArmasComoTipo(raw: unknown): ArmaComoTipo[] {
 /**
  * El catálogo de armas con los tipos que les da la raza del personaje (`Armas_como_tipo`, `Tipos_de_su_raza`; tanda 8u, E3
  * de la revisión del máster de la 8s, como la API en `utils/tipos_de_arma.py`): el enano cuenta el urgrosh enano como
- * marcial en *Competencia con arma marcial* y en «Todas las armas marciales». Sin ninguna, el mismo catálogo.
+ * marcial en *Competencia con arma marcial* y en «Todas las armas marciales», y no como exótico (en lugar de su tipo; E4 de
+ * la revisión del máster de la 8u). Sin ninguna, el mismo catálogo.
  */
 export function conLasDeSuRaza(catalogo: readonly ElementoConTipoArma[], armasComoTipo: readonly ArmaComoTipo[] | null | undefined): ElementoConTipoArma[] {
     const porArma = new Map<number, number[]>();
@@ -152,7 +153,9 @@ export function cuentaComoLosTipos(catalogo: readonly ElementoConTipoArma[]): (i
         const id = toInt(idArma);
         return [id, ...(equivalentes.get(id) ?? [])].some((otro) => {
             const arma = porId.get(otro);
-            return !!arma && [arma.Id_tipo_arma, arma.Id_tipo_arma_alternativo, ...(arma.Tipos_de_su_raza ?? [])]
+            // La raza la trata como de otro tipo en lugar del suyo (E4 de la revisión del máster de la 8u, como la API).
+            const deSuRaza = arma?.Tipos_de_su_raza ?? [];
+            return !!arma && [...(deSuRaza.length > 0 ? [] : [arma.Id_tipo_arma]), arma.Id_tipo_arma_alternativo, ...deSuRaza]
                 .some((tipo) => buscados.has(toInt(tipo)));
         });
     };
