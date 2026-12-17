@@ -22,6 +22,7 @@ import { leerArmasNaturales } from './armas-naturales';
 import { leerCosteAlAdquirir } from './coste-al-adquirir';
 import { leerRangosDg } from './avance-dg';
 import { leerCompetencias } from './competencias';
+import { leerArmasComoTipo } from './competencias-armas';
 
 function toStrictArray<T = any>(value: any): T[] {
     return Array.isArray(value) ? value : [];
@@ -204,7 +205,7 @@ export function textoClasePredilecta(valor: unknown): string {
 
 /** Los campos de la raza que usan las reglas de la creación, leídos igual en la API y en la caché. */
 type CamposCreacionRaza = 'Dotes_adicionales' | 'Puntos_habilidad_extra_primer_nivel' | 'Puntos_habilidad_extra_por_nivel'
-    | 'Cuadrupedo' | 'Manos' | 'Competencias' | 'Idiomas_adicionales' | 'Idiomas_adicionales_cualquiera'
+    | 'Cuadrupedo' | 'Manos' | 'Competencias' | 'Armas_como_tipo' | 'Idiomas_adicionales' | 'Idiomas_adicionales_cualquiera'
     | 'Id_clase_predilecta' | 'Clase_predilecta_comodin' | 'Edad_maxima_dados' | 'Edad_maxima_caras'
     | 'Edad_inicial_dados_1' | 'Edad_inicial_caras_1' | 'Edad_inicial_dados_2' | 'Edad_inicial_caras_2'
     | 'Edad_inicial_dados_3' | 'Edad_inicial_caras_3' | 'Vd' | 'Vd_mod_clases_pj' | 'Vd_mod_clases_pnj' | 'Clases_asociadas'
@@ -228,6 +229,8 @@ export function normalizarCamposCreacionRaza(raw: any): Pick<Raza, CamposCreacio
         // Sus manos (N3); sin dato (cachés de antes), 2.
         Manos: raw?.Manos === null || raw?.Manos === undefined ? 2 : Math.max(0, toNumber(raw.Manos)),
         Competencias: leerCompetencias(raw?.Competencias, 'conIdONombre'),
+        // Las armas que trata como de otro tipo (caché `razas` 50, tanda 8u); sin dato, ninguna.
+        Armas_como_tipo: leerArmasComoTipo(raw?.Armas_como_tipo),
         Idiomas_adicionales: normalizeIdiomasApi(Array.isArray(raw?.Idiomas_adicionales) ? raw.Idiomas_adicionales : Object.values(raw?.Idiomas_adicionales ?? {})),
         Idiomas_adicionales_cualquiera: toBoolean(raw?.Idiomas_adicionales_cualquiera ?? true),
         // La clase predilecta por su id y su marca de comodín (la API y la caché, con el mismo nombre; en la caché, sin

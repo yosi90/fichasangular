@@ -1591,3 +1591,50 @@ describe('Los totales de la tanda 8a de las reglas épicas en la creación', () 
         expect((service as any).contextoAlNivel(contexto, 1).salvacionesBase).toEqual({ fortaleza: 3, reflejos: 0, voluntad: 0 });
     });
 });
+
+// Reglas épicas, tanda 8u (E3 y E5 de la revisión del máster de la 8s; `docs/publica/EPICOS_FRONT.md`, «Tanda 8u»).
+describe('Tanda 8u: la familiaridad con armas de la raza y las competencias de todas las aptitudes', () => {
+    const SENCILLA = 1, MARCIAL = 2, EXOTICA = 3;
+    const armas = [
+        { Id: 5, Nombre: 'Espada larga', Id_tipo_arma: MARCIAL },
+        { Id: 12, Nombre: 'Maza pesada', Id_tipo_arma: SENCILLA },
+        { Id: 64, Nombre: 'Urgrosh enano', Id_tipo_arma: EXOTICA },
+    ] as any;
+    const competenciaMarcial = {
+        Id: 302, Nombre: 'Competencia con arma marcial',
+        Extras_soportados: { Extra_arma: 1 },
+        Extras_disponibles: { Armas: [{ Id: 0, Nombre: 'Elegir' }], Armaduras: [], Escuelas: [], Habilidades: [] },
+        Extras_de_todo_el_catalogo: { Armas: true, Armaduras: false, Escuelas: false, Habilidades: false },
+        Tipos_arma_del_extra: [{ Id: MARCIAL, Nombre: 'Marcial' }],
+    } as any;
+
+    it('E3: el enano toma Competencia con arma marcial con el urgrosh; el humano, no', () => {
+        const humano = crearServicio({});
+        humano.setCatalogoArmasDotes(armas);
+        expect((humano as any).doteAdmiteElArma(competenciaMarcial, 64)).toBeFalse();
+        expect((humano as any).doteAdmiteElArma(competenciaMarcial, 5)).toBeTrue();
+        const enano = crearServicio({});
+        enano.seleccionarRaza({
+            ...crearRaza(), Id: 3, Nombre: 'Enano',
+            Armas_como_tipo: [{ Arma: { Id: 64, Nombre: 'Urgrosh enano' }, Tipo: { Id: MARCIAL, Nombre: 'Marcial' } }],
+        } as Raza);
+        enano.setCatalogoArmasDotes(armas);
+        expect((enano as any).doteAdmiteElArma(competenciaMarcial, 64)).toBeTrue();
+        expect((enano as any).doteAdmiteElArma(competenciaMarcial, 12)).toBeFalse();
+    });
+
+    it('E5: las competencias de una aptitud que no da ninguna de sus clases salen del catálogo de aptitudes', () => {
+        const service = crearServicio({});
+        service.setCatalogoArmasDotes(armas);
+        service.PersonajeCreacion.Claseas = [{ Id: 77, Nombre: 'Senda de la hoja' }] as any;
+        const ids = () => (service as any).resolverCompetenciasArmasActuales().map((arma: any) => arma.id);
+        expect(ids()).not.toContain(5);
+        service.setCatalogoEspeciales([
+            { Id: 77, Competencias: { Armas: [{ Id: 5, Nombre: 'Espada larga' }] } as any },
+            { Id: 78, Competencias: { Armas: [{ Id: 12, Nombre: 'Maza pesada' }] } as any },
+            { Id: 79, Competencias: null },
+        ]);
+        expect(ids()).toContain(5);
+        expect(ids()).not.toContain(12);
+    });
+});

@@ -55,6 +55,8 @@ export interface ArmaCuerpo {
     arma: EquipoCuerpoComun & {
         id_tipo_dano: number;
         id_tipo_arma: number;
+        /** Su tipo alternativo (`Tipo_arma_alternativo`; tanda 8u): `null`, ninguno. */
+        id_tipo_arma_alternativo: number | null;
         id_manejo: number | null;
         a_distancia: boolean;
         arrojadiza: boolean;

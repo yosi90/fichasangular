@@ -88,7 +88,7 @@ const CAMPOS: CamposDeFormulario = camposSinPasos([
     ['nombre', 'Nombre'], ['id_manual', 'Manual'], ['pagina', 'Página'], ['descripcion', 'Descripción'],
     ['origen_descripcion', 'Origen de la descripción'], ['nombre_original', 'Nombre original'], ['precio', 'Precio'],
     ['peso', 'Peso'], ['id_material', 'Material'], ['id_tamano', 'Tamaño'], ['id_tipo_dano', 'Tipo de daño'],
-    ['id_tipo_arma', 'Tipo de arma'], ['id_manejo', 'Manejo'], ['alcance', 'Alcance'], ['id_municion', 'Munición'],
+    ['id_tipo_arma', 'Tipo de arma'], ['id_tipo_arma_alternativo', 'También se usa como'], ['id_manejo', 'Manejo'], ['alcance', 'Alcance'], ['id_municion', 'Munición'],
     ['dano_pequeno', 'Daño (Pequeño)'], ['dano_mediano', 'Daño (Mediano)'], ['critico_rango', 'Rango de amenaza'],
     ['critico_multiplicador', 'Multiplicador'], ['critico_multiplicador_2', 'Multiplicador de la segunda cabeza'],
     ['incremento_distancia', 'Incremento de distancia'], ['indice_fuerza_coste', 'Índice de Fuerza'],
@@ -170,6 +170,7 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
         id_tamano: [null as number | null, [Validators.required]],
         id_tipo_dano: [null as number | null],
         id_tipo_arma: [null as number | null],
+        id_tipo_arma_alternativo: [null as number | null],
         id_manejo: [null as number | null],
         a_distancia: [false],
         arrojadiza: [false],
@@ -331,6 +332,13 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
 
     get tiposArma(): EquipoRef[] {
         return this.opcionesDe('Tipos_arma', (this.cargada as ArmaDetalle | null)?.Tipo_arma);
+    }
+
+    /** Los tipos con los que también se puede usar (sin «Ninguno» ni el suyo; tanda 8u). */
+    get tiposArmaAlternativos(): EquipoRef[] {
+        const suyo = this.form.controls.id_tipo_arma.value;
+        return this.opcionesDe('Tipos_arma', (this.cargada as ArmaDetalle | null)?.Tipo_arma_alternativo)
+            .filter((item) => item.Id > 0 && item.Id !== suyo);
     }
 
     get manejos(): EquipoRef[] {

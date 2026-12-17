@@ -30,8 +30,8 @@ export function soloLoDeLaReferencia(valor: any, referencia: any): any {
  * en orden (la web las ordena), los textos sin espacios a los lados (la web los recorta, como la API) y, en los
  * prerrequisitos, solo las claves que trae `referencia` (la web añade el nombre de cada elemento, que la API no lee).
  * Las claves de la raíz y de `extras_disponibles` que `referencia` no trae y van vacías (`false`, 0, `null` o `[]`) no
- * cuentan: son campos más nuevos que la respuesta guardada (las elecciones de la dote, tanda 8h) que la web manda
- * apagados, como los tiene esa dote.
+ * cuentan: son campos más nuevos que la respuesta guardada (las elecciones de la dote, tanda 8h; los tipos de arma del
+ * extra, tanda 8u) que la web manda apagados, como los tiene esa dote.
  */
 export function cuerpoComparable(cuerpo: any, referencia: any): any {
     const copia = JSON.parse(JSON.stringify(cuerpo ?? {}));
@@ -41,6 +41,7 @@ export function cuerpoComparable(cuerpo: any, referencia: any): any {
             return;
         Object.keys(objeto).filter((clave) => !(clave in ref) && vacio(objeto[clave])).forEach((clave) => delete objeto[clave]);
     };
+    sinLoNuevoVacio(copia, referencia);
     sinLoNuevoVacio(copia.dote, referencia?.dote);
     sinLoNuevoVacio(copia.extras_disponibles, referencia?.extras_disponibles);
     const raiz = copia.dote ?? copia.conjuro;

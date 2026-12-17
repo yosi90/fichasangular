@@ -87,6 +87,18 @@ describe('selector-de-mascota', () => {
         expect(confirmar.calls.allArgs()).toEqual([[catalogo[1]], [catalogo[0]]]);
     });
 
+    // Tanda 8u: en las sesiones, «Ver su ficha completa» abre el monstruo en su pestaña (la creación da el suyo).
+    it('sin `detalle`, «Ver su ficha completa» abre el monstruo con el hueco', async () => {
+        const catalogo = [{ Id: 12, Id_familiar: 7, Nombre: 'Búho', Plantilla: { Id: 0 } }] as unknown as FamiliarMonstruoDetalle[];
+        const entradas = (): EntradasSelectorFamiliar => ({ plantillas: [], elegibles: catalogo, bloqueados: [], nivelesRequeridos: {} });
+        const { selectores, abierto } = hueco(null);
+        const verMonstruo = jasmine.createSpy('verMonstruo');
+        (selectores as any).verMonstruo = verMonstruo;
+        await elegirFamiliarEnElSelector(selectores, { titulo: 'Obtener', cuposDisponibles: 1, homebrew: false, catalogo, entradas });
+        expect(abierto.cambios?.['detalle'](catalogo[0])).toEqual({});
+        expect(verMonstruo).toHaveBeenCalledWith(catalogo[0]);
+    });
+
     it('sin confirmación no hay paso previo, y sin error de la API va vacío', async () => {
         const catalogo = [{ Id_familiar: 7, Nombre: 'Búho', Plantilla: { Id: 0 } }] as unknown as FamiliarMonstruoDetalle[];
         const entradas = (): EntradasSelectorFamiliar => ({ plantillas: [], elegibles: catalogo, bloqueados: [], nivelesRequeridos: {} });

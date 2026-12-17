@@ -181,6 +181,14 @@ export interface ClaseDoteNivel {
      * El divino completo; B18 (3)). Sin dato, no.
      */
     Extra_arma_deidad?: boolean;
+    /**
+     * Solo en las dotes de los niveles de sustitución (caché `clases` 58, tanda 8u): la dote «Elegir» del mismo nivel de la
+     * que toma su extra (el aasimar encarnado: *Soltura con un arma*, con el arma de su *Competencia con arma marcial*;
+     * *Magia del incarnum*, pág. 42). No se pide aparte. Sin dato, ninguna.
+     */
+    Mismo_extra_que?: { Id: number; Nombre: string; };
+    /** Solo en las dotes de los niveles de sustitución: su arma es de cuerpo a cuerpo (tanda 8u). Sin dato, cualquiera. */
+    Extra_cuerpo_a_cuerpo?: boolean;
 }
 
 /**

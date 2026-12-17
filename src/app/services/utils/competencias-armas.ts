@@ -1,4 +1,5 @@
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
+import { ArmaComoTipo } from 'src/app/interfaces/raza';
 import { leerComodin } from './comodin';
 import { ClaveEntidadPrerrequisito, clavesDeEntidades } from './identidad-prerrequisitos';
 import { normalizarTexto, toInt, toNumber } from './normalizacion';
@@ -18,6 +19,44 @@ export interface ElementoConTipoArma {
     Id_tipo_arma_alternativo?: number | null;
     /** Los ids de las armas que cuentan como esta (`Equivalentes` del arma; tanda 8g). */
     Equivalentes?: number[];
+    /**
+     * Los tipos con los que cuenta para quien es de una raza que la trata como de otro tipo (`Armas_como_tipo` de la raza:
+     * el urgrosh enano, marcial para el enano; tanda 8u). Los pone `conLasDeSuRaza`.
+     */
+    Tipos_de_su_raza?: number[];
+    /** Si es un arma a distancia (`A_distancia`; el arma cuerpo a cuerpo del aasimar encarnado, tanda 8u). */
+    A_distancia?: boolean;
+}
+
+/** `Armas_como_tipo` de una raza (la API y la caché, con la misma forma), sin las filas sin arma o sin tipo. */
+export function leerArmasComoTipo(raw: unknown): ArmaComoTipo[] {
+    return (Array.isArray(raw) ? raw : Object.values((raw ?? {}) as Record<string, unknown>))
+        .map((item: any) => ({
+            Arma: { Id: toInt(item?.Arma?.Id), Nombre: `${item?.Arma?.Nombre ?? ''}`.trim() },
+            Tipo: { Id: toInt(item?.Tipo?.Id), Nombre: `${item?.Tipo?.Nombre ?? ''}`.trim() },
+        }))
+        .filter((item) => item.Arma.Id > 0 && item.Tipo.Id > 0);
+}
+
+/**
+ * El catálogo de armas con los tipos que les da la raza del personaje (`Armas_como_tipo`, `Tipos_de_su_raza`; tanda 8u, E3
+ * de la revisión del máster de la 8s, como la API en `utils/tipos_de_arma.py`): el enano cuenta el urgrosh enano como
+ * marcial en *Competencia con arma marcial* y en «Todas las armas marciales». Sin ninguna, el mismo catálogo.
+ */
+export function conLasDeSuRaza(catalogo: readonly ElementoConTipoArma[], armasComoTipo: readonly ArmaComoTipo[] | null | undefined): ElementoConTipoArma[] {
+    const porArma = new Map<number, number[]>();
+    (armasComoTipo ?? []).forEach((item) => {
+        const arma = toInt(item?.Arma?.Id);
+        const tipo = toInt(item?.Tipo?.Id);
+        if (arma > 0 && tipo > 0)
+            porArma.set(arma, [...(porArma.get(arma) ?? []), tipo]);
+    });
+    if (porArma.size < 1)
+        return [...(catalogo ?? [])];
+    return (catalogo ?? []).map((arma) => {
+        const tipos = porArma.get(toInt(arma?.Id));
+        return tipos ? { ...arma, Tipos_de_su_raza: [...(arma.Tipos_de_su_raza ?? []), ...tipos] } : arma;
+    });
 }
 
 /**
@@ -88,7 +127,8 @@ export function competenciasDeDotes(dotes: DoteContextual[] | null | undefined):
  * Si el arma `idArma` es de alguno de los tipos `tipos` (ids de `tipos_armas`; sin ninguno, sí): cuenta como su tipo,
  * como su `Tipo_arma_alternativo` (la espada bastarda y el hacha de guerra enana, marciales a dos manos, MJ, págs.
  * 118-119; las exóticas primitivas de *Escarcha ardiente*, pág. 76) y como los de sus armas equivalentes (la katana, como la
- * espada bastarda). La regla del extra de las dotes con `Tipos_arma_del_extra` (*Competencia con arma marcial*,
+ * espada bastarda) y, con `conLasDeSuRaza`, los que le da la raza del personaje (el urgrosh enano del enano; tanda 8u). La
+ * regla del extra de las dotes con `Tipos_arma_del_extra` (*Competencia con arma marcial*,
  * *Competencia con arma exótica*) y de los grupos de un tipo (`armasDeGrupos`; tanda 8s), la misma que la API
  * (`utils/tipos_de_arma.py`). Un arma que no está en el catálogo, no.
  */
@@ -112,7 +152,8 @@ export function cuentaComoLosTipos(catalogo: readonly ElementoConTipoArma[]): (i
         const id = toInt(idArma);
         return [id, ...(equivalentes.get(id) ?? [])].some((otro) => {
             const arma = porId.get(otro);
-            return !!arma && [arma.Id_tipo_arma, arma.Id_tipo_arma_alternativo].some((tipo) => buscados.has(toInt(tipo)));
+            return !!arma && [arma.Id_tipo_arma, arma.Id_tipo_arma_alternativo, ...(arma.Tipos_de_su_raza ?? [])]
+                .some((tipo) => buscados.has(toInt(tipo)));
         });
     };
 }

@@ -60,7 +60,7 @@ interface SelectorDeMascota<T, F, E> {
     errorApi?: string;
     /** El nombre con el que se abre (la creación: «Compañero de <personaje>»); sin él, vacío. */
     nombre?: string;
-    /** «Ver su ficha completa» de una criatura de la lista; sin él, no hace nada. */
+    /** «Ver su ficha completa» de una criatura de la lista; sin él, abre su monstruo en su pestaña (`HuecoDeSelectores.verMonstruo`). */
     detalle?: (criatura: T) => void;
     /**
      * Antes de cerrarlo con la elegida (una mascota homebrew en una ficha oficial se confirma; guía de nuevo personaje,
@@ -70,12 +70,16 @@ interface SelectorDeMascota<T, F, E> {
 }
 
 /** Las entradas y las salidas comunes de los dos selectores: el error de la API, el nombre, el detalle y la confirmación. */
-function loDelSelector<T, S>(opciones: SelectorDeMascota<T, any, any>, criaturaDe: (seleccion: S) => T | null | undefined) {
+function loDelSelector<T extends { Id?: unknown; Nombre?: unknown; }, S>(selectores: HuecoDeSelectores,
+    opciones: SelectorDeMascota<T, any, any>, criaturaDe: (seleccion: S) => T | null | undefined) {
     return {
         entradas: { titulo: opciones.titulo, cuposDisponibles: opciones.cuposDisponibles, cita: opciones.cita ?? '', errorApi: opciones.errorApi ?? '' },
         cambios: {
             detalle: (criatura: T) => {
-                opciones.detalle?.(criatura);
+                if (opciones.detalle)
+                    opciones.detalle(criatura);
+                else
+                    selectores.verMonstruo(criatura);
                 return {};
             },
         },
@@ -114,7 +118,7 @@ export async function elegirCompaneroEnElSelector<T extends CompaneroMonstruoDet
             nivelesDisponibles: e.nivelesDisponibles, nivelSeleccionado: e.nivelSeleccionado, incluirHomebrew: homebrew,
         };
     };
-    const comun = loDelSelector<T, SelectorCompaneroConfirmacion>(opciones,
+    const comun = loDelSelector<T, SelectorCompaneroConfirmacion>(selectores, opciones,
         (s) => opciones.catalogo.find((c) => claveCompanero(c) === claveCompanero(s.companero)));
     const seleccion = await selectores.abrir<SelectorCompaneroConfirmacion | 'omitir'>(SelectorCompaneroModalComponent, {
         ...comun.entradas, ...(opciones.textos ? { textos: opciones.textos } : {}), nombreCompanero: opciones.nombre ?? '', ...entradas(),
@@ -141,7 +145,7 @@ export async function elegirFamiliarEnElSelector(
             plantillasDisponibles: e.plantillas, plantillaSeleccionada: plantilla, incluirHomebrew: homebrew,
         };
     };
-    const comun = loDelSelector<FamiliarMonstruoDetalle, SelectorFamiliarConfirmacion>(opciones,
+    const comun = loDelSelector<FamiliarMonstruoDetalle, SelectorFamiliarConfirmacion>(selectores, opciones,
         (s) => opciones.catalogo.find((c) => claveFamiliar(c) === claveFamiliar(s.familiar)));
     const seleccion = await selectores.abrir<SelectorFamiliarConfirmacion | 'omitir'>(SelectorFamiliarModalComponent, {
         ...comun.entradas, nombreFamiliar: opciones.nombre ?? '', ...entradas(),

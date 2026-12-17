@@ -16,6 +16,12 @@ import { SubtipoRef } from "./subtipo";
 import { Tamano } from "./tamaño";
 import { TipoCriatura } from "./tipo_criatura";
 
+/** Un arma que la raza trata como de otro tipo (`Armas_como_tipo`; tanda 8u). */
+export interface ArmaComoTipo {
+    Arma: Id_nombre;
+    Tipo: Id_nombre;
+}
+
 /** A quién mira un prerrequisito de una raza mutada: la raza base, el personaje o el momento de adquirirla. */
 export type SujetoPrerrequisitoMutacion = 'raza_base' | 'personaje' | 'creacion';
 
@@ -383,6 +389,12 @@ export interface Raza {
     Idiomas_adicionales?: IdiomaDetalle[];
     /** Las armas, armaduras y grupos con los que la raza da competencia (como `Clase.Competencias`). */
     Competencias?: Competencias;
+    /**
+     * Las armas que la raza trata como de otro tipo (caché `razas` 50, tanda 8u): la familiaridad con armas del enano, el
+     * hacha de guerra enana y el urgrosh enano como marciales (MJ, pág. 15). No da competencia: cuentan como de ese tipo
+     * para *Competencia con arma marcial* y para los grupos de un tipo (`conLasDeSuRaza`). Sin dato, ninguna.
+     */
+    Armas_como_tipo?: ArmaComoTipo[];
     Reduccion_dano: string;
     Resistencia_magica: string;
     Resistencia_energia: string;

@@ -212,7 +212,10 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     private static readonly preferredManualName = 'Compendio de dotes';
     /** Las familias de extra del formulario, una fila por familia (las de la criatura, sin lista ni selector). */
     private readonly familiasDelFormulario: Record<ExtraFamilyKey, FamiliaDelFormulario> = {
-        extra_arma: { lista: 'armas', etiqueta: 'armas', items: () => this.armasCatalogo, asegurar: () => this.asegurarCatalogo('armas') },
+        extra_arma: {
+            lista: 'armas', etiqueta: 'armas', items: () => this.armasCatalogo,
+            asegurar: () => Promise.all([this.asegurarCatalogo('armas'), this.asegurarTiposDeArma()]).then(() => undefined),
+        },
         extra_armadura: {
             lista: 'armaduras', etiqueta: 'armaduras', asegurar: () => this.asegurarCatalogo('armaduras'),
             items: () => this.armadurasCatalogo.filter((item) => this.armaduraCoincideConSubtiposActivos(item)),
@@ -235,6 +238,9 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     energiasCatalogo: ExtraSelectorItem[] = [];
     private materialesCargados: Promise<void> | null = null;
     private energiasCargadas: Promise<void> | null = null;
+    /** Los tipos de arma (`Tipos_arma` de `GET /equipo/catalogos`): los que admite el extra de arma (tanda 8u). */
+    tiposDeArmaCatalogo: Array<{ Id: number; Nombre: string; }> = [];
+    private tiposDeArmaCargados: Promise<void> | null = null;
     /** La resistencia más alta que acepta la API (`RESISTENCIA_ENERGIA_TOPE`). */
     readonly resistenciaEnergiaTope = 50;
     private readonly prerrequisitosSoloClase = new Set<PrerequisiteType>([
@@ -408,6 +414,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         // Las veces que se puede tomar como mucho una repetible (Ocultarse, cinco; tanda 8d): vacío, sin tope.
         repetible_maximo: [null as number | null, [Validators.min(2), Validators.max(99)]],
         extra_arma: [false],
+        // Los tipos de arma que admite el extra de arma (`Tipos_arma_del_extra`; tanda 8u): ninguno, cualquier arma.
+        tipos_arma_del_extra: [[] as number[]],
         extra_armadura_armaduras: [false],
         extra_armadura_escudos: [false],
         extra_escuela: [false],
@@ -1440,6 +1448,10 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             modificadores: this.construirModificadoresPayload(),
             habilidades_otorgadas: this.construirHabilidadesOtorgadasPayload(),
             extras_disponibles: extrasDisponibles,
+            // Siempre (sin la clave, la edición conservaría los que tenía); sin extra de arma, ninguno.
+            tipos_arma_del_extra: raw.extra_arma === true
+                ? [...new Set((raw.tipos_arma_del_extra ?? []).map((id: unknown) => toInt(id)).filter((id: number) => id > 0))]
+                : [],
             prerrequisitos: this.construirPrerrequisitosPayload(),
             ...(gradosEspecial ? { grados_especial: gradosEspecial } : {}),
         };
@@ -1531,6 +1543,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             repetible_comb: toInt(dote?.Repetible_comb) > 0,
             repetible_maximo: dote?.Repetible_maximo ?? null,
             extra_arma: toInt(extras?.Extra_arma) > 0,
+            tipos_arma_del_extra: (dote?.Tipos_arma_del_extra ?? []).map((tipo) => toInt(tipo?.Id)).filter((id) => id > 0),
             extra_armadura_armaduras: toInt(extras?.Extra_armadura_armaduras) > 0,
             extra_armadura_escudos: toInt(extras?.Extra_armadura_escudos) > 0,
             extra_escuela: toInt(extras?.Extra_escuela) > 0,
@@ -1619,6 +1632,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             repetible_comb: false,
             repetible_maximo: null,
             extra_arma: false,
+            tipos_arma_del_extra: [],
             extra_armadura_armaduras: false,
             extra_armadura_escudos: false,
             extra_escuela: false,
@@ -1816,6 +1830,18 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             .then((materiales) => { this.materialesCatalogo = this.aItemsSelector(materiales); })
             .catch((error) => { this.materialesCargados = null; throw error; });
         return this.materialesCargados;
+    }
+
+    /** Los tipos de arma de `GET /equipo/catalogos`, una vez (tanda 8u). */
+    private asegurarTiposDeArma(): Promise<void> {
+        this.tiposDeArmaCargados ??= firstValueFrom(this.equipoSvc.getCatalogos())
+            .then((catalogos) => {
+                this.tiposDeArmaCatalogo = (catalogos?.Tipos_arma ?? [])
+                    .map((tipo) => ({ Id: toInt(tipo?.Id), Nombre: `${tipo?.Nombre ?? ''}`.trim() }))
+                    .filter((tipo) => tipo.Id > 0 && tipo.Nombre.length > 0);
+            })
+            .catch((error) => { this.tiposDeArmaCargados = null; throw error; });
+        return this.tiposDeArmaCargados;
     }
 
     /**

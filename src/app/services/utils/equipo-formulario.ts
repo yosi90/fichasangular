@@ -51,6 +51,8 @@ export interface ValoresEquipo {
     // Arma.
     id_tipo_dano: number | null;
     id_tipo_arma: number | null;
+    /** Su tipo alternativo (la espada bastarda, marcial a dos manos; tanda 8u): `null`, ninguno. */
+    id_tipo_arma_alternativo: number | null;
     id_manejo: number | null;
     a_distancia: boolean;
     arrojadiza: boolean;
@@ -154,7 +156,7 @@ export function valoresVacios(idTamanoMediano: number | null = null): ValoresEqu
     return {
         nombre: '', descripcion: '', origen_descripcion: 'propia', nombre_original: '', traducido: false,
         id_manual: null, pagina: null, oficial: true, precio: null, peso: null, id_material: null, id_tamano: idTamanoMediano,
-        id_tipo_dano: null, id_tipo_arma: null, id_manejo: null, a_distancia: false, arrojadiza: false, doble: false,
+        id_tipo_dano: null, id_tipo_arma: null, id_tipo_arma_alternativo: null, id_manejo: null, a_distancia: false, arrojadiza: false, doble: false,
         alcance: null, id_municion: null, dano_pequeno: '', dano_mediano: '', critico_rango: null, critico_multiplicador: null,
         critico_multiplicador_2: null, incremento_distancia: 0, indice_fuerza_coste: null,
         es_escudo: false, ca: null, bon_des: null, penalizador: 0, id_peso_armadura: null, id_tipo_escudo: null,
@@ -203,6 +205,7 @@ export function valoresDeArma(arma: ArmaDetalle): ValoresEquipo {
         ...comunesDe(arma),
         id_tipo_dano: toNumberOrNull(arma.Tipo_dano?.Id),
         id_tipo_arma: toNumberOrNull(arma.Tipo_arma?.Id),
+        id_tipo_arma_alternativo: toNumberOrNull(arma.Tipo_arma_alternativo?.Id),
         id_manejo: toNumberOrNull(arma.Manejo?.Id),
         a_distancia: arma.A_distancia === true,
         arrojadiza: arma.Arrojadiza === true,
@@ -414,6 +417,8 @@ export function cuerpoDeArma(v: ValoresEquipo, propiedades: readonly FilaPropied
             ...comunesDelCuerpo(v),
             id_tipo_dano: toNumber(v.id_tipo_dano),
             id_tipo_arma: toNumber(v.id_tipo_arma),
+            // Siempre (`null`, ninguno): sin la clave, la edición conservaría el que tenía.
+            id_tipo_arma_alternativo: toNumber(v.id_tipo_arma_alternativo) > 0 ? toNumber(v.id_tipo_arma_alternativo) : null,
             id_manejo: toNumberOrNull(v.id_manejo),
             a_distancia: v.a_distancia === true,
             arrojadiza: v.arrojadiza === true,
@@ -485,6 +490,8 @@ export interface ProblemaDeEquipo {
 export function problemaDeArma(v: ValoresEquipo, propiedades: readonly FilaPropiedadArma[]): ProblemaDeEquipo | null {
     if (toNumberOrNull(v.id_tipo_arma) === null)
         return { campo: 'id_tipo_arma', mensaje: 'Tipo de arma obligatorio.' };
+    if (toNumber(v.id_tipo_arma_alternativo) > 0 && toNumber(v.id_tipo_arma_alternativo) === toNumber(v.id_tipo_arma))
+        return { campo: 'id_tipo_arma_alternativo', mensaje: 'El tipo alternativo es otro que el del arma.' };
     if (toNumberOrNull(v.id_tipo_dano) === null)
         return { campo: 'id_tipo_dano', mensaje: 'Tipo de daño obligatorio.' };
     for (const campo of ['dano_pequeno', 'dano_mediano'] as const) {

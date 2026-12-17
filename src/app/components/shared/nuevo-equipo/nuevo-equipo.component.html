@@ -122,6 +122,15 @@
                             <mat-hint class="equipo-error" *ngIf="avisoDe('id_tipo_arma') as aviso">{{aviso}}</mat-hint>
                         </mat-form-field>
                         <mat-form-field appearance="fill">
+                            <mat-label>También se usa como</mat-label>
+                            <mat-select formControlName="id_tipo_arma_alternativo">
+                                <mat-option [value]="null">Ninguno</mat-option>
+                                <mat-option *ngFor="let item of tiposArmaAlternativos" [value]="item.Id">{{item.Nombre}}</mat-option>
+                            </mat-select>
+                            <mat-hint class="equipo-error" *ngIf="avisoDe('id_tipo_arma_alternativo') as aviso">{{aviso}}</mat-hint>
+                            <mat-hint *ngIf="!avisoDe('id_tipo_arma_alternativo')">La espada bastarda, marcial a dos manos.</mat-hint>
+                        </mat-form-field>
+                        <mat-form-field appearance="fill">
                             <mat-label>Manejo</mat-label>
                             <mat-select formControlName="id_manejo">
                                 <mat-option [value]="null">No aplica</mat-option>

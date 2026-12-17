@@ -71,6 +71,7 @@ import { esPlantillaLicantropa, PlantillaEvaluacionContexto, rasgosTipoSinQuitad
 import { extraerEjesAlineamientoDesdeContrato } from './utils/alineamiento-contrato';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, buildIdentidadPrerrequisitos, clavesDeEntidades, coincideClaveEntidad, existeCoincidenciaClaveEntidad } from './utils/identidad-prerrequisitos';
 import { CompetenciasDeAptitudes, competenciasDeAptitudes } from './utils/competencias';
+import { Competencias } from '../interfaces/genericas';
 import { createRacialPlaceholder, normalizeRaciales } from './utils/racial-mapper';
 import { getClaveSeleccionRacial, resolverRacialesFinales, SeleccionRacialesOpcionales } from './utils/racial-opcionales';
 import { evaluarGruposParaSelectorRacial } from './utils/racial-prerrequisitos';
@@ -216,7 +217,7 @@ import { bonoTamano, bonosSinergia } from './utils/habilidades-bonos';
 import { textoAtaqueBase } from './utils/ataque-base';
 import { textoConSigno } from './utils/equipo-texto';
 import { Tamano } from '../interfaces/tamaño';
-import { ElementoConTipoArma, armasDeGrupos, competenciasDeDotes, conArmasEquivalentes, idsEquivalentes } from './utils/competencias-armas';
+import { ElementoConTipoArma, armasDeGrupos, competenciasDeDotes, conArmasEquivalentes, conLasDeSuRaza, idsEquivalentes } from './utils/competencias-armas';
 import { DEIDAD_SIN_SELECCION, esSinDeidad } from './utils/deidad-seleccion';
 import { vectorAlineamientoDeidad } from './utils/alineamiento-deidad';
 import { ajustesEnvejecimiento, edadPorDefecto, etapaEdad } from './utils/edad-personaje';
@@ -227,7 +228,7 @@ import {
     competenciasQueQuita, especialesDeSusSustituciones, multiplicarCifra, nivelDeSustitucion,
     conjurosConocidosDelNivel, dadoDelNivel, detalleConSustituciones, evaluarRequisitosDeSustitucion, habilidadesDelJuego,
     listadoConSustituciones, moldeadoDeSusSustituciones, opcionesDeSustitucion, origenDeSustitucion, puntosHabilidadDelNivel,
-    conjurosDelLibroQueQuita, dominiosDeLaSustitucion, quitaLaEscuela, sustitucionDelNivel, sustitucionesDeLaClase,
+    conjurosDelLibroQueQuita, dominiosDeLaSustitucion, doteDeLaQueTomaElExtra, quitaLaEscuela, sustitucionDelNivel, sustitucionesDeLaClase,
 } from './utils/niveles-sustitucion';
 
 export type StepNuevoPersonaje = 'raza' | 'basicos' | 'plantillas' | 'ventajas' | 'clases' | 'habilidades' | 'conjuros' | 'dotes';
@@ -1590,6 +1591,14 @@ export class NuevoPersonajeService {
     /** Las armas con su tipo y los grupos con el tipo que cubren: para expandir la competencia con un grupo (MJ cap. 5). */
     private catalogoArmasConTipo: ElementoConTipoArma[] = [];
     private catalogoGruposArmasConTipo: ElementoConTipoArma[] = [];
+    /**
+     * Las aptitudes del catálogo que dan competencias (`Competencias` del especial), por su id: las de las que tiene el
+     * personaje cuentan aunque no vengan de una clase (tanda 8u, E5 de la revisión del máster de la 8s). Solo las que dan
+     * alguna: se mira por id, sin recorrer el catálogo en cada cálculo.
+     */
+    private especialesConCompetencias = new Map<number, Record<string, any>>();
+    /** `catalogoArmasDeSuRaza` de la última raza y el último catálogo (se recalcula si cambia alguno). */
+    private armasDeSuRaza: { catalogo: ElementoConTipoArma[]; raza: unknown; armas: ElementoConTipoArma[]; } | null = null;
     private catalogoGruposArmadurasDotes: { Id: number; Nombre: string; }[] = [];
     private catalogoEscuelasDotes: { Id: number; Nombre: string; }[] = [];
     private catalogoConjuros: Conjuro[] = [];
@@ -2680,6 +2689,28 @@ export class NuevoPersonajeService {
         this.catalogoArmasConTipo = [...(catalogo ?? [])];
     }
 
+    /**
+     * El catálogo de armas con los tipos que les da la raza elegida (`Armas_como_tipo`: el urgrosh enano, marcial para el
+     * enano; tanda 8u, `conLasDeSuRaza`): lo leen la lista de *Competencia con arma marcial* y los grupos de un tipo.
+     */
+    private catalogoArmasDeSuRaza(): ElementoConTipoArma[] {
+        const raza = this.razaSeleccionada?.Armas_como_tipo;
+        if (this.armasDeSuRaza?.catalogo !== this.catalogoArmasConTipo || this.armasDeSuRaza.raza !== raza)
+            this.armasDeSuRaza = { catalogo: this.catalogoArmasConTipo, raza, armas: conLasDeSuRaza(this.catalogoArmasConTipo, raza) };
+        return this.armasDeSuRaza.armas;
+    }
+
+    /** Las aptitudes del catálogo (`GET /clases/habilidades`): se quedan las que dan competencias (`especialesConCompetencias`). */
+    setCatalogoEspeciales(especiales: ReadonlyArray<{ Id?: number; Competencias?: Competencias | null; }> | null | undefined): void {
+        this.especialesConCompetencias = new Map();
+        (especiales ?? []).forEach((especial) => {
+            const id = toInt(especial?.Id);
+            const competencias = especial?.Competencias;
+            if (id > 0 && competencias && Object.values(competencias).some((lista) => (lista?.length ?? 0) > 0))
+                this.especialesConCompetencias.set(id, { Id: id, Competencias: competencias });
+        });
+    }
+
     setCatalogoArmadurasDotes(catalogo: Array<{ Id: number; Nombre: string; Es_escudo?: boolean; }>): void {
         this.catalogoArmadurasDotes = this.normalizarCatalogoExtras(catalogo);
     }
@@ -3039,8 +3070,11 @@ export class NuevoPersonajeService {
             })
             // Sin el id del especial no se pueden leer sus extras: se queda con el comodín, como antes.
             .filter((pendiente) => pendiente.idEspecial > 0 && pendiente.nombre.length > 0);
-        const dotes: ClaseEspecialExtraPendiente[] = [...resolucion.obligatoriasDote, ...resolucion.seleccionadasDote]
-            .filter((doteNivel) => doteNivel?.Extra_comodin === 'elegir' && doteNivel?.Extra_arma_deidad !== true)
+        const filasDote = [...resolucion.obligatoriasDote, ...resolucion.seleccionadasDote];
+        const dotes: ClaseEspecialExtraPendiente[] = filasDote
+            .filter((doteNivel) => doteNivel?.Extra_comodin === 'elegir' && doteNivel?.Extra_arma_deidad !== true
+                // La que toma el extra de otra del nivel no se pide aparte (el aasimar encarnado; tanda 8u).
+                && !doteDeLaQueTomaElExtra(doteNivel, filasDote))
             .map((doteNivel) => ({
                 clave: this.claveDoteNivel(detalleNivel, doteNivel),
                 idEspecial: 0,
@@ -3073,8 +3107,12 @@ export class NuevoPersonajeService {
         const yaTiene = new Set((this.personajeCreacion?.DotesContextuales ?? [])
             .filter((item) => toInt(item?.Dote?.Id) === idDote)
             .map((item) => toInt(item?.Contexto?.Id_extra)));
+        // De cuerpo a cuerpo, sin las armas a distancia (el aasimar encarnado; tanda 8u).
+        const aDistancia = doteNivel?.Extra_cuerpo_a_cuerpo === true
+            ? new Set(this.catalogoArmasConTipo.filter((arma) => arma.A_distancia === true).map((arma) => toInt(arma.Id)))
+            : new Set<number>();
         return this.resolverExtrasDisponiblesDote(dote)
-            .filter((extra) => !extra.Arma_natural && toInt(extra.Id) > 0 && !yaTiene.has(toInt(extra.Id)))
+            .filter((extra) => !extra.Arma_natural && toInt(extra.Id) > 0 && !yaTiene.has(toInt(extra.Id)) && !aDistancia.has(toInt(extra.Id)))
             .map((extra) => ({ id: toInt(extra.Id), nombre: `${extra.Nombre ?? ''}`.trim() }));
     }
 
@@ -5541,7 +5579,7 @@ export class NuevoPersonajeService {
         // Los que lista la dote o, si no lista ninguno o es de todo el catálogo, los del catálogo (`opcionesDeExtraDeDote`,
         // la misma que el «Extra» de las dotes de una clase).
         const extras = opcionesDeExtraDeDote(dote, {
-            armas: this.catalogoArmasConTipo,
+            armas: this.catalogoArmasDeSuRaza(),
             armaduras: this.catalogoArmadurasDotes,
             escuelas: this.catalogoEscuelasDotes,
             habilidades: (this.estadoFlujo.ventajas.catalogoHabilidades ?? [])
@@ -6559,7 +6597,8 @@ export class NuevoPersonajeService {
 
     /**
      * Las competencias que dan las aptitudes que tiene (`Competencias` del especial: la *Senda de la hoja* del pirata;
-     * tanda 8s, E5): de las aptitudes de los niveles de sus clases y de sus sustituciones, las que tiene en `Claseas`.
+     * tanda 8s, E5): las que tiene en `Claseas`, de los niveles de sus clases y de sus sustituciones y, desde la tanda 8u
+     * (E5 de la revisión del máster de la 8s), del catálogo (`especialesConCompetencias`: las que da otra cosa, como la API).
      */
     private competenciasDeSusAptitudes(): CompetenciasDeAptitudes {
         const ids = new Set((this.personajeCreacion?.Claseas ?? []).map((especial) => toInt((especial as any)?.Id)).filter((id) => id > 0));
@@ -6572,6 +6611,7 @@ export class NuevoPersonajeService {
                 (clase.Desglose_niveles ?? []).forEach((fila) => (fila?.Especiales ?? []).forEach((item) => especiales.push(item?.Especial)));
                 especialesDeSusSustituciones(clase, this.sustitucionesTomadasDe(clase)).forEach((item) => especiales.push(item?.Especial));
             });
+        ids.forEach((id) => especiales.push(this.especialesConCompetencias.get(id)));
         return competenciasDeAptitudes(especiales, ids);
     }
 
@@ -6592,7 +6632,7 @@ export class NuevoPersonajeService {
                 ...clavesDeEntidades(this.razaSeleccionada?.Competencias?.Armas),
                 ...this.competenciasDeSusAptitudes().Armas,
                 ...competenciasDeDotes(this.personajeCreacion?.DotesContextuales).armas,
-                ...armasDeGrupos(this.resolverCompetenciasGrupoArmasActuales(), this.catalogoGruposArmasConTipo, this.catalogoArmasConTipo),
+                ...armasDeGrupos(this.resolverCompetenciasGrupoArmasActuales(), this.catalogoGruposArmasConTipo, this.catalogoArmasDeSuRaza()),
             ]
         );
     }
@@ -10556,7 +10596,7 @@ export class NuevoPersonajeService {
      * máster de la 8s).
      */
     private doteAdmiteElArma(dote: Dote, idArma: number): boolean {
-        const armas = this.catalogoArmasConTipo.length > 0 ? this.catalogoArmasConTipo : [{ Id: idArma, Nombre: '' }];
+        const armas = this.catalogoArmasConTipo.length > 0 ? this.catalogoArmasDeSuRaza() : [{ Id: idArma, Nombre: '' }];
         return opcionesDeExtraDeDote(dote, { armas, armaduras: [], escuelas: [], habilidades: [] })
             .some((opcion) => opcion.Id === idArma);
     }
@@ -10839,9 +10879,11 @@ export class NuevoPersonajeService {
             const armaDeidad = doteNivel?.Extra_arma_deidad === true ? this.obtenerDeidadSeleccionada()?.Arma ?? null : null;
             if (doteNivel?.Extra_arma_deidad === true && !(toInt(armaDeidad?.Id) > 0))
                 return;
-            // El extra «Elegir» de la tabla se cambia por el que se ha elegido (la habilidad de la Soltura del anacoreta).
+            // El extra «Elegir» de la tabla se cambia por el que se ha elegido (la habilidad de la Soltura del anacoreta); el
+            // de la que toma el extra de otra del nivel, por el de esa (el aasimar encarnado; tanda 8u).
+            const deLaFila = doteDeLaQueTomaElExtra(doteNivel, dotesNivel) ?? doteNivel;
             const elegido = !armaDeidad && detalleNivel && doteNivel?.Extra_comodin === 'elegir'
-                ? seleccionesExtras?.[this.claveDoteNivel(detalleNivel, doteNivel)] ?? null
+                ? seleccionesExtras?.[this.claveDoteNivel(detalleNivel, deLaFila)] ?? null
                 : null;
             const idExtra = armaDeidad ? toInt(armaDeidad.Id) : elegido ? toInt(elegido.idExtra) : toNumber(doteNivel?.Id_extra);
             const extra = (armaDeidad ? `${armaDeidad.Nombre ?? ''}` : elegido ? `${elegido.extra ?? ''}` : `${doteNivel?.Extra ?? ''}`).trim()

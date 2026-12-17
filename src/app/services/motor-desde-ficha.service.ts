@@ -28,6 +28,7 @@ import { SubtipoService } from './subtipo.service';
 import { TipoCriaturaService } from './tipo-criatura.service';
 import { Truco } from 'src/app/interfaces/truco';
 import { TrucoService } from './truco.service';
+import { EspecialService } from './especial.service';
 import { conLosTrucosDeSuMonstruo } from './utils/companero-trucos';
 import { extraConTipoArma, extraDeArmadura, extraDeDote } from './utils/extras-dotes';
 import { familiarConSuCriatura } from './utils/familiar-reglas';
@@ -81,6 +82,7 @@ export class MotorDesdeFichaService {
         private tipoCriaturaSvc: TipoCriaturaService,
         private trucoSvc: TrucoService,
         private conjuroCatalogosSvc?: ConjuroCatalogosService,
+        private especialSvc?: EspecialService,
     ) { }
 
     /** El primer valor de un catálogo, o `null` si falla. */
@@ -145,7 +147,7 @@ export class MotorDesdeFichaService {
 
     /** Los catálogos que usa el motor, como en la creación. */
     async cargarCatalogos(motor: NuevoPersonajeService): Promise<void> {
-        const [clases, dotes, conjuros, habilidades, custom, idiomas, dominios, escuelas, armas, armaduras, gruposArmas, gruposArmaduras, subtipos, deidades, progresionCompanero, progresionFamiliar, trucos, descriptores] = await Promise.all([
+        const [clases, dotes, conjuros, habilidades, custom, idiomas, dominios, escuelas, armas, armaduras, gruposArmas, gruposArmaduras, subtipos, deidades, progresionCompanero, progresionFamiliar, trucos, descriptores, especiales] = await Promise.all([
             this.primero(this.claseSvc.getClases()), this.primero(this.doteSvc.getDotes()), this.primero(this.conjuroSvc.getConjuros()),
             this.primero(this.habilidadSvc.getHabilidades()), this.primero(this.habilidadSvc.getHabilidadesCustom()),
             this.primero(this.idiomaSvc.getIdiomas()), this.primero(this.dominioSvc.getDominios()), this.primero(this.escuelaSvc.getEscuelas()),
@@ -163,6 +165,8 @@ export class MotorDesdeFichaService {
             this.primero(Promise.resolve().then(() => this.trucoSvc.getTrucos())),
             // Los descriptores, con las dotes que piden sus conjuros ([Incarnum]).
             this.primero(this.conjuroCatalogosSvc?.getDescriptores() ?? of([])),
+            // Las aptitudes: las competencias que dan las que tiene (tanda 8u, E5).
+            this.primero(this.especialSvc?.getEspeciales?.() ?? of([])),
         ]);
         motor.setCatalogoClases(clases ?? []);
         motor.setCatalogoDotes(dotes ?? []);
@@ -182,6 +186,7 @@ export class MotorDesdeFichaService {
         motor.setProgresionCompanero(progresionCompanero);
         motor.setProgresionFamiliar(progresionFamiliar);
         motor.setCatalogoTrucos(trucos ?? []);
+        motor.setCatalogoEspeciales(especiales ?? []);
     }
 
     /**

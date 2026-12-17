@@ -684,6 +684,7 @@ export class NuevoPersonajeComponent {
     private habilidadesCustomSub?: Subscription;
     private idiomasSub?: Subscription;
     private armasSub?: Subscription;
+    private especialesSub?: Subscription;
     private armadurasSub?: Subscription;
     private gruposArmasSub?: Subscription;
     private gruposArmadurasSub?: Subscription;
@@ -1482,6 +1483,7 @@ export class NuevoPersonajeComponent {
         this.habilidadesCustomSub?.unsubscribe();
         this.idiomasSub?.unsubscribe();
         this.armasSub?.unsubscribe();
+        this.especialesSub?.unsubscribe();
         this.armadurasSub?.unsubscribe();
         this.gruposArmasSub?.unsubscribe();
         this.gruposArmadurasSub?.unsubscribe();
@@ -1533,6 +1535,7 @@ export class NuevoPersonajeComponent {
         this.cargarHabilidadesCustom();
         this.cargarIdiomas();
         this.cargarArmas();
+        this.cargarEspeciales();
         this.cargarArmaduras();
         this.cargarGruposArmas();
         this.cargarGruposArmaduras();
@@ -7327,6 +7330,15 @@ export class NuevoPersonajeComponent {
                 this.nuevoPSvc.setCatalogoArmasDotes([]);
                 this.recalcularClasesVisibles();
             },
+        });
+    }
+
+    /** Las aptitudes del catálogo: las competencias que dan las que tiene (tanda 8u, E5; `setCatalogoEspeciales`). */
+    private cargarEspeciales(): void {
+        this.especialesSub?.unsubscribe();
+        this.especialesSub = this.especialSvc.getEspeciales().subscribe({
+            next: (especiales) => this.nuevoPSvc.setCatalogoEspeciales(especiales ?? []),
+            error: () => this.nuevoPSvc.setCatalogoEspeciales([]),
         });
     }
 

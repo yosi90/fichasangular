@@ -1,4 +1,5 @@
 import { EventEmitter, ViewContainerRef } from '@angular/core';
+import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { HuecoDeSelectores } from './hueco-selectores';
 
 // El hueco de los selectores de la creación: lo que resuelve cada salida y la confirmación antes de cerrarlo (tanda 8t).
@@ -58,6 +59,17 @@ describe('HuecoDeSelectores', () => {
         await esperar();
         expect(resuelto).toBe('Tejón homebrew');
         expect(ref.destroy).toHaveBeenCalled();
+    });
+
+    it('«Ver su ficha completa» abre el monstruo en su pestaña con las pestañas del hueco (tanda 8u)', () => {
+        const navegacion = jasmine.createSpyObj<NavegacionRolService>('NavegacionRolService', ['abrir']);
+        const host = { injector: { get: jasmine.createSpy('get').and.returnValue(navegacion) } } as unknown as ViewContainerRef;
+        new HuecoDeSelectores(() => host).verMonstruo({ Id: 12, Nombre: 'Búho' });
+        expect(navegacion.abrir).toHaveBeenCalledWith({
+            clase: 'referencia-manual', referencia: { tipo: 'monstruo', id: 12, nombre: 'Búho', manualId: 0 },
+        });
+        new HuecoDeSelectores(() => undefined).verMonstruo({ Id: 12 });
+        expect(navegacion.abrir).toHaveBeenCalledTimes(1);
     });
 
     it('sin hueco, `null`', async () => {

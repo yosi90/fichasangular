@@ -107,8 +107,13 @@ describe('NuevoEquipoComponent', () => {
 
                 expect(component.edicion.cargando).toBeFalse();
                 expect(component.edicion.hayCambios).toBeFalse();
-                // Desde la tanda 8h, el arma manda siempre sus equivalentes (las del mismo GET).
-                expect(component.cuerpo()).toEqual({ ...cuerpo, equivalentes: ((get as any).Equivalentes ?? []).map((arma: any) => arma.Id) } as any);
+                // Desde la tanda 8h, el arma manda siempre sus equivalentes (las del mismo GET), y desde la 8u, su tipo
+                // alternativo (el del mismo GET, o `null`).
+                expect(component.cuerpo()).toEqual({
+                    ...cuerpo,
+                    arma: { ...(cuerpo as any).arma, id_tipo_arma_alternativo: (get as any).Tipo_arma_alternativo?.Id ?? null },
+                    equivalentes: ((get as any).Equivalentes ?? []).map((arma: any) => arma.Id),
+                } as any);
             });
         });
 

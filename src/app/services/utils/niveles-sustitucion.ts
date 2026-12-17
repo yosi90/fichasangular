@@ -792,3 +792,15 @@ export function vistaDeLosJuegos(clase: Clase | null | undefined): VistaJuegoSus
         })),
     }));
 }
+
+/**
+ * La fila de la que una dote de un nivel de sustitución toma su extra (`Mismo_extra_que`: el aasimar encarnado, *Soltura con
+ * un arma* con el arma de su *Competencia con arma marcial*; *Magia del incarnum*, pág. 42; tanda 8u): la de esa dote con
+ * «Elegir» entre `filas` (las del mismo nivel), o `null` si no la tiene o esa no está.
+ */
+export function doteDeLaQueTomaElExtra(doteNivel: ClaseDoteNivel | null | undefined, filas: readonly ClaseDoteNivel[]): ClaseDoteNivel | null {
+    const id = toInt(doteNivel?.Mismo_extra_que?.Id);
+    if (id <= 0)
+        return null;
+    return filas.find((fila) => fila !== doteNivel && toInt(fila?.Dote?.Id) === id && fila?.Extra_comodin === 'elegir') ?? null;
+}

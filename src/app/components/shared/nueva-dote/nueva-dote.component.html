@@ -134,6 +134,15 @@
                                 (click)="$event.stopPropagation()">
                                 Requiere competencia
                             </mat-checkbox>
+                            <!-- Los tipos de arma que admite (Competencia con arma marcial, «Marcial»; tanda 8u). -->
+                            <mat-form-field appearance="fill" class="extra-tipos-arma" *ngIf="extraTipoSeleccionado === 'extra_arma'"
+                                (click)="$event.stopPropagation()">
+                                <mat-label>Tipos de arma</mat-label>
+                                <mat-select formControlName="tipos_arma_del_extra" multiple>
+                                    <mat-option *ngFor="let tipo of tiposDeArmaCatalogo" [value]="tipo.Id">{{tipo.Nombre}}</mat-option>
+                                </mat-select>
+                                <mat-hint>Sin ninguno, cualquier arma.</mat-hint>
+                            </mat-form-field>
                         </div>
                         <div class="extra-radio-card" [class.selected]="extraTipoSeleccionado === 'extra_armadura'">
                             <mat-radio-button value="extra_armadura">Extra armadura</mat-radio-button>

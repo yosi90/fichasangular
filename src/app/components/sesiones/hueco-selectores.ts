@@ -1,4 +1,5 @@
 import { ComponentRef, Type, ViewContainerRef } from '@angular/core';
+import { abrirReferencia, NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 
 /**
  * El hueco donde la subida de nivel, la corrección de la ficha, la adquisición de una plantilla y, para sus mascotas, la
@@ -54,6 +55,15 @@ export class HuecoDeSelectores {
             Object.entries(cambios).forEach(([salida, entradasNuevas]) => instancia[salida]?.subscribe((valor: unknown) =>
                 Object.entries(entradasNuevas(valor)).forEach(([k, v]) => ref.setInput(k, v))));
         });
+    }
+
+    /**
+     * Abre en su pestaña el detalle de un monstruo (`{ Id, Nombre }`): «Ver su ficha completa» de los selectores de mascota
+     * en las sesiones (tanda 8u; la creación abre el suyo). Sin hueco o sin pestañas, nada.
+     */
+    verMonstruo(monstruo: { Id?: unknown; Nombre?: unknown; } | null | undefined): void {
+        const navegacion = this.host()?.injector.get(NavegacionRolService, null);
+        abrirReferencia(navegacion, 'monstruo', monstruo);
     }
 
     cerrar(): void {

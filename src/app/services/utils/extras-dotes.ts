@@ -26,6 +26,7 @@ export function extraConTipoArma(
         Tipo_arma?: { Id?: number | null; } | null;
         Tipo_arma_alternativo?: { Id?: number | null; } | null;
         Equivalentes?: Array<{ Id?: number | null; }> | null;
+        A_distancia?: boolean | null;
     }) | null | undefined,
 ): ElementoConTipoArma {
     const equivalentes = (elemento?.Equivalentes ?? []).map((eq) => toInt(eq?.Id)).filter((id) => id > 0);
@@ -34,6 +35,8 @@ export function extraConTipoArma(
         ...extraDeDote(elemento), Id_tipo_arma: elemento?.Tipo_arma?.Id ?? null,
         ...(alternativo > 0 ? { Id_tipo_arma_alternativo: alternativo } : {}),
         ...(equivalentes.length > 0 ? { Equivalentes: equivalentes } : {}),
+        // Si es a distancia (el arma cuerpo a cuerpo del aasimar encarnado; tanda 8u).
+        ...(toBoolean(elemento?.A_distancia) ? { A_distancia: true } : {}),
     };
 }
 
