@@ -215,7 +215,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // API 1.64.0).
     // 59 con `Resistencias_energia` (`[{ Id_tipo?, Tipo, Valor, Se_suma, Solo_a_la_natural }]`; sin `Id_tipo`, la energía
     // elegida como extra de la aptitud) en cada aptitud de `Desglose_niveles` (tanda 8w; API 1.67.0).
-    { key: "clases", label: "Clases", schemaVersion: 59 },
+    { key: "clases", label: "Clases", schemaVersion: 60 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).

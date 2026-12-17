@@ -35,6 +35,19 @@ export interface ResistenciaEnergiaCreate {
     id_tipo: number;
     valor: number;
     dgs_minimos?: number;
+    /** Solo en un rasgo racial (tanda 8x): se suma a las demás (la quitina de la dromita). */
+    se_suma?: boolean;
+}
+
+/**
+ * Una resistencia de una aptitud de la tabla de una clase en el alta y la edición de la clase (`Resistencias_energia` de cada
+ * aptitud de `Desglose_niveles`, tanda 8x): `Id_tipo` `null`, la energía que se elige como extra de la aptitud.
+ */
+export interface ResistenciaEnergiaDeAptitudCreate {
+    Id_tipo: number | null;
+    Valor: number;
+    Se_suma: boolean;
+    Solo_a_la_natural: boolean;
 }
 
 /**

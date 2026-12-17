@@ -774,9 +774,11 @@ export class PersonajeService {
                 const idEspecial = toInt(entrada?.Id ?? entrada?.id ?? entrada?.idEspecial);
                 if (idEspecial <= 0)
                     return null;
-                return { idEspecial, idExtra: extraComparable(entrada?.Id_extra ?? entrada?.idExtra) };
+                // Con la clase de la elección de su extra, si la tiene (tanda 8x).
+                const idClase = toInt(entrada?.Id_clase ?? entrada?.idClase);
+                return { idEspecial, idExtra: extraComparable(entrada?.Id_extra ?? entrada?.idExtra), ...(idClase > 0 ? { idClase } : {}) };
             })
-            .filter((entrada): entrada is { idEspecial: number; idExtra: number; } => !!entrada);
+            .filter((entrada): entrada is { idEspecial: number; idExtra: number; idClase?: number; } => !!entrada);
         if (especiales.length > 0)
             colecciones.especiales = especiales;
 
@@ -1337,6 +1339,7 @@ export class PersonajeService {
                     Extra: toText(especial?.extra).trim(),
                     Extra_comodin: especial?.extraComodin ?? null,
                     ...perdidaPor(especial?.perdidaPor),
+                    ...(toInt(especial?.idClase) > 0 ? { Id_clase: toInt(especial?.idClase) } : {}),
                 }))
                 .filter((especial) => especial.Nombre.length > 0),
             Raciales: normalizeRaciales(element?.rac),

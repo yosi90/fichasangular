@@ -3072,14 +3072,15 @@ export class NuevoPersonajeService {
         const resolucion = this.resolverOpcionalesNivelClase(clase, detalleNivel, seleccionesOpcionales);
         const especiales: ClaseEspecialExtraPendiente[] = [...resolucion.obligatoriasEspecial, ...resolucion.seleccionadasEspecial]
             .filter((especialNivel) => especialNivel?.Extra_comodin === 'elegir')
-            .map((especialNivel) => {
+            // Una por cada extra que se elige en la fila (`Elecciones`, tanda 8x: las dos energías del brujo arcano).
+            .flatMap((especialNivel) => this.clavesDeLasElecciones(detalleNivel, especialNivel).map((clave) => {
                 const especial = (especialNivel?.Especial as Record<string, any>) ?? {};
                 return {
-                    clave: this.claveEspecialNivel(detalleNivel, especialNivel),
+                    clave,
                     idEspecial: toInt(especial?.['Id']),
                     nombre: `${especial?.['Nombre'] ?? ''}`.trim(),
                 };
-            })
+            }))
             // Sin el id del especial no se pueden leer sus extras: se queda con el comodín, como antes.
             .filter((pendiente) => pendiente.idEspecial > 0 && pendiente.nombre.length > 0);
         const filasDote = [...resolucion.obligatoriasDote, ...resolucion.seleccionadasDote];
@@ -3101,6 +3102,16 @@ export class NuevoPersonajeService {
     /** La fila de un especial en la tabla del nivel (su posición: `Id_interno` se repite entre filas de un mismo nivel). */
     private claveEspecialNivel(detalleNivel: ClaseNivelDetalle, especialNivel: ClaseEspecialNivel): string {
         return `especial:${(detalleNivel?.Especiales ?? []).indexOf(especialNivel)}`;
+    }
+
+    /**
+     * Las claves de cada extra que se elige en una fila «Elegir» (`Elecciones`, tanda 8x): la de la fila
+     * (`claveEspecialNivel`) y, desde la segunda, con `#2`, `#3`… Cada una se elige distinta de las anteriores.
+     */
+    private clavesDeLasElecciones(detalleNivel: ClaseNivelDetalle, especialNivel: ClaseEspecialNivel): string[] {
+        const clave = this.claveEspecialNivel(detalleNivel, especialNivel);
+        const elecciones = Math.max(1, Math.min(10, toInt(especialNivel?.Elecciones) || 1));
+        return Array.from({ length: elecciones }, (_valor, i) => i === 0 ? clave : `${clave}#${i + 1}`);
     }
 
     /** La fila de una dote en la tabla del nivel, como `claveEspecialNivel`. */
@@ -10916,26 +10927,36 @@ export class NuevoPersonajeService {
             const sustituta = this.especialSustituto(idDeLaTabla);
             const nombre = sustituta?.Nombre || nombreDeLaTabla;
             const idEspecial = sustituta?.Id ?? idDeLaTabla;
-            // El extra «Elegir» de la tabla se cambia por el que se ha elegido (el elemento del asenda).
-            const elegido = especialNivel?.Extra_comodin === 'elegir'
-                ? seleccionesExtras?.[this.claveEspecialNivel(detalleNivel, especialNivel)] ?? null
-                : null;
-            const idExtra = elegido ? toInt(elegido.idExtra) : toNumber(especialNivel?.Id_extra);
-            const extra = elegido ? `${elegido.extra ?? ''}`.trim() : `${especialNivel?.Extra ?? ''}`.trim();
-            const duplicado = (this.personajeCreacion.Claseas ?? []).some((especial) =>
-                normalizarTexto(especial?.Nombre ?? '') === normalizarTexto(nombre)
-                && normalizarTexto(especial?.Extra ?? '') === normalizarTexto(extra)
-            );
-            if (!duplicado)
-                this.personajeCreacion.Claseas.push({
-                    Id: idEspecial > 0 ? idEspecial : undefined,
-                    Id_extra: idExtra,
-                    Nombre: nombre,
-                    Extra: extra,
-                });
-            // En su nivel, aunque ya la tuviera de otro (la «Dote adicional» metamágica del mago a 5 y a 10): la da este también.
-            if (idEspecial > 0)
-                this.apuntarEnNivel(this.nivelEnCurso, { tipo: 'especial', idElemento: idEspecial, idExtra });
+            // El extra «Elegir» de la tabla se cambia por el que se ha elegido (el elemento del asenda), uno por cada elección
+            // de la fila (`Elecciones`, tanda 8x), con la clase de la elección (`Id_clase`; E1 de la revisión del máster de
+            // la 8w: la energía del alma predilecta no vale al brujo arcano).
+            const elegidos = especialNivel?.Extra_comodin === 'elegir'
+                ? this.clavesDeLasElecciones(detalleNivel, especialNivel)
+                    .map((clave) => seleccionesExtras?.[clave] ?? null)
+                    .filter((e): e is SeleccionExtraEspecial => !!e)
+                : [];
+            const idClase = toInt(clase?.Id);
+            const filas = elegidos.length > 0
+                ? elegidos.map((e) => ({ idExtra: toInt(e.idExtra), extra: `${e.extra ?? ''}`.trim(), idClase }))
+                : [{ idExtra: toNumber(especialNivel?.Id_extra), extra: `${especialNivel?.Extra ?? ''}`.trim(), idClase: 0 }];
+            filas.forEach(({ idExtra, extra, idClase: deLaClase }) => {
+                const duplicado = (this.personajeCreacion.Claseas ?? []).some((especial) =>
+                    normalizarTexto(especial?.Nombre ?? '') === normalizarTexto(nombre)
+                    && normalizarTexto(especial?.Extra ?? '') === normalizarTexto(extra)
+                    && (deLaClase <= 0 || toInt(especial?.Id_clase) === deLaClase)
+                );
+                if (!duplicado)
+                    this.personajeCreacion.Claseas.push({
+                        Id: idEspecial > 0 ? idEspecial : undefined,
+                        Id_extra: idExtra,
+                        Nombre: nombre,
+                        Extra: extra,
+                        ...(deLaClase > 0 ? { Id_clase: deLaClase } : {}),
+                    });
+                // En su nivel, aunque ya la tuviera de otro (la «Dote adicional» metamágica del mago a 5 y a 10): la da este también.
+                if (idEspecial > 0)
+                    this.apuntarEnNivel(this.nivelEnCurso, { tipo: 'especial', idElemento: idEspecial, idExtra });
+            });
             this.registrarIdInternoEspecial(clase, toNumber(especialNivel?.Id_interno));
         });
     }

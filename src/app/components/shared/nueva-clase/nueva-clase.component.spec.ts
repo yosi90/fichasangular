@@ -46,6 +46,33 @@ function claseCargada(): Clase {
 }
 
 describe('NuevaClaseComponent (lo que manda al guardar)', () => {
+    it('las resistencias a la energía de cada aptitud y cuántas elige una fila «Elegir» van y vuelven (tanda 8x)', () => {
+        const editor = crearEditor();
+        const clase = normalizeClase({
+            ...JSON.parse(JSON.stringify(claseCargada())),
+            Desglose_niveles: [{
+                Nivel: 1, Ataque_base: '+0', Salvaciones: { Fortaleza: '+0', Reflejos: '+0', Voluntad: '+2' },
+                Especiales: [
+                    { Especial: { Id: 81, Nombre: 'Resistencia a la energía' }, Id_extra: 0, Extra: 'Elegir', Extra_comodin: 'elegir', Nivel: 1,
+                        Elecciones: 2, Resistencias_energia: [{ Id_tipo: null, Tipo: '', Valor: 5, Se_suma: false }] },
+                    { Especial: { Id: 82, Nombre: 'Acechador invernal' }, Id_extra: 0, Extra: 'Nada', Nivel: 1,
+                        Resistencias_energia: [{ Id_tipo: 7, Tipo: 'Frío', Valor: 5, Se_suma: true, Solo_a_la_natural: true }] },
+                    { Especial: { Id: 83, Nombre: 'Furia' }, Id_extra: 0, Extra: 'Nada', Nivel: 1 },
+                ],
+            }],
+        });
+        (editor as any).hidratarDesdeClase(clase);
+        const filas = (editor as any).construirPayload().Desglose_niveles[0].Especiales
+            .map((e: any) => [e.Especial.Id, e.Elecciones ?? 1, e.Resistencias_energia]);
+        expect(filas).toEqual([
+            [81, 2, [{ Id_tipo: null, Valor: 5, Se_suma: false, Solo_a_la_natural: false }]],
+            [82, 1, [{ Id_tipo: 7, Valor: 5, Se_suma: true, Solo_a_la_natural: true }]],
+            // Sin ninguna, vacías: la API reescribe las de la clase con lo que llega.
+            [83, 1, []],
+        ]);
+        expect(editor.isDirty).toBeFalse();
+    });
+
     it('la reserva de esencia propia de cada nivel: se edita con su columna y, sin ella, se manda 0', () => {
         const editor = crearEditor();
         const clase = claseCargada();

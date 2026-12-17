@@ -1,6 +1,6 @@
-<app-lista-de-catalogo titulo="Resistencias a la energía" [filas]="filasDeLista" [opciones]="opciones" [repetibles]="plantilla"
+<app-lista-de-catalogo [titulo]="titulo" [filas]="filasDeLista" [opciones]="opciones" [repetibles]="plantilla"
     [deshabilitado]="deshabilitado" [error]="error" textoAnadir="Añadir energía"
-    vacio="Ninguna como dato: el texto de la resistencia sigue siendo su descripción."
+    [vacio]="deAptitud || conSeSuma ? 'Ninguna.' : 'Ninguna como dato: el texto de la resistencia sigue siendo su descripción.'"
     (anadir)="anadir($event)" (quitar)="quitar($event)">
     <ng-template let-fila>
         <ng-container *ngIf="comoFila(fila) as resistencia">
@@ -14,6 +14,11 @@
                 <input matInput type="number" min="1" [value]="resistencia.dgsMinimos ?? ''" [disabled]="deshabilitado"
                     (input)="cambiarNumero(fila, 'dgsMinimos', $any($event.target).value)">
             </mat-form-field>
+            <mat-chip-listbox class="resistencia__marcas" *ngIf="conSeSuma || deAptitud" [multiple]="true" aria-label="Cómo cuenta">
+                <mat-chip-option [selected]="resistencia.seSuma === true" [disabled]="deshabilitado" (click)="alternar(fila, 'seSuma')">Se suma</mat-chip-option>
+                <mat-chip-option *ngIf="deAptitud" [selected]="resistencia.soloALaNatural === true" [disabled]="deshabilitado"
+                    (click)="alternar(fila, 'soloALaNatural')">Solo a la natural</mat-chip-option>
+            </mat-chip-listbox>
             <p class="resistencia__problema" role="alert" *ngIf="problemaDe(fila) as problema">{{problema}}</p>
         </ng-container>
     </ng-template>

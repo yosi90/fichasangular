@@ -1,4 +1,5 @@
 import { RacialDetalle } from "./racial";
+import { ResistenciaEnergiaCreate } from "./resistencia-energia";
 
 export interface RacialCreateCore {
     nombre: string;
@@ -126,6 +127,8 @@ export interface RacialCreateRequest {
     bonificadores_condicionales?: RacialCreateBonificadorCondicional[];
     /** Al modificar, sin él se conserva; el formulario lo manda siempre (`[]`, ninguno). */
     cuenta_como?: RacialCreateCuentaComo[];
+    /** Las resistencias a la energía que da el rasgo, con `se_suma` (tanda 8x); el formulario las manda siempre. */
+    resistencias_energia?: ResistenciaEnergiaCreate[];
 }
 
 export interface RacialCreateApiResponse {

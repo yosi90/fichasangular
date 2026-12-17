@@ -629,6 +629,11 @@ export interface Personaje extends PersonajeSimple {
         Extra_comodin?: PersonajeExtraComodinDto | null;
         /** Solo en la ficha de la API: las ex clases por las que la ha perdido («Ex paladín»). */
         Perdida_por?: string[];
+        /**
+         * La clase de cuya tabla sale la elección de su extra («Elegir»; tanda 8x, E1 de la revisión del máster de la 8w):
+         * la energía que eligió el alma predilecta no vale al brujo arcano. Sin ella, la aptitud no se eligió con una clase.
+         */
+        Id_clase?: number;
     }[]
     Raciales: RacialDetalle[];
     Habilidades: {

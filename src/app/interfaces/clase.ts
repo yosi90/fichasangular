@@ -4,7 +4,7 @@ import { Comodin } from "./comodin";
 import { Dote } from "./dote";
 import { Id_nombre } from "./genericas";
 import { ManualReferencia } from "./manual";
-import { ResistenciaEnergiaDeAptitud } from "./resistencia-energia";
+import { ResistenciaEnergiaDeAptitud, ResistenciaEnergiaDeAptitudCreate } from "./resistencia-energia";
 import { ClaseCapacidadExtra, ClaseHabilidadPorAlineamiento, ClaseMoldeado, ClaseMoldeadoChakra, SustitucionMoldeado } from "./incarnum";
 
 export interface ClaseTipoDado {
@@ -279,6 +279,11 @@ export interface ClaseEspecialNivel {
      * en las aptitudes de `Desglose_niveles` y solo si tiene alguna.
      */
     Resistencias_energia?: ResistenciaEnergiaDeAptitud[];
+    /**
+     * Con «Elegir», cuántos extras distintos se eligen en la fila (caché `clases` 60, tanda 8x): el brujo arcano elige dos
+     * energías a nivel 10 (*El arcano completo*, pág. 8). Solo viene si son más de uno.
+     */
+    Elecciones?: number;
     /**
      * Solo en la tabla con los niveles de sustitución (`detalleConSustituciones`): la fila de la clase que pasó a ser la
      * aptitud sustituta (los usos de la forma salvaje del druida, como Forma salvaje menguada). Con `Grado.Adicional` en su
@@ -732,9 +737,16 @@ export interface ClaseProgresionBaseMutationRef {
     Valores?: string[];
 }
 
+/** Una aptitud de un nivel en el cuerpo de escritura: sus resistencias, con `Id_tipo` `null` para la energía elegida. */
+export interface ClaseEspecialNivelMutation extends Omit<ClaseEspecialNivel, 'Resistencias_energia'> {
+    Resistencias_energia?: ResistenciaEnergiaDeAptitudCreate[];
+}
+
 /** Un nivel en el cuerpo de escritura: el poder máximo va con la clave con la que lo lee la API (en minúscula). */
-export interface ClaseNivelMutation extends Omit<ClaseNivelDetalle, 'Nivel_max_poder_accesible_nivel_lanzadorPsionico' | 'Aumentos_clase_moldeadora'> {
+export interface ClaseNivelMutation extends Omit<ClaseNivelDetalle, 'Nivel_max_poder_accesible_nivel_lanzadorPsionico' | 'Aumentos_clase_moldeadora' | 'Especiales'> {
     nivel_max_poder_accesible_nivel_lanzadorPsionico: number;
+    /** Cada aptitud con sus resistencias a la energía como las escribe la API (tanda 8x: siempre, también vacías). */
+    Especiales: ClaseEspecialNivelMutation[];
     /** El aumento de clase moldeadora (`{ Id }`, uno como mucho). Si ningún nivel lo trae, la edición conserva los guardados. */
     Aumentos_clase_moldeadora?: Pick<ClaseAumentoClaseMoldeadora, 'Id'>[];
 }

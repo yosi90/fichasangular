@@ -114,6 +114,13 @@ import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.comp
 import { NuevaEspecialComponent } from '../nueva-especial/nueva-especial.component';
 import { PrerrequisitoEditorHostComponent } from '../prerrequisito-editor/prerrequisito-editor-host.component';
 import { PrerrequisitosConservadosComponent } from '../prerrequisito-editor/prerrequisitos-conservados.component';
+import { ResistenciasEnergiaEditorComponent } from '../resistencias-energia-editor/resistencias-energia-editor.component';
+import {
+    FilaResistenciaEnergia,
+    cuerpoDeResistenciasDeAptitud,
+    filasDeResistenciasDeAptitud,
+    problemaDeResistenciasEnergia,
+} from 'src/app/services/utils/resistencias-energia-formulario';
 
 interface NombreIdItem {
     Id: number;
@@ -179,6 +186,10 @@ interface ClaseRelacionNivelRow {
      * porque la API reescribe la fila con lo que llega y, sin esto, lo perdería al guardar.
      */
     conservado: { Extra_arma_deidad?: boolean; Id_enemigo_predilecto_fijo?: number; Cuenta_como_clase?: { Id: number; Nombre: string; }; };
+    /** Las resistencias a la energía que da la aptitud en ese nivel (`Resistencias_energia` de la fila; tanda 8x). */
+    resistencias: FilaResistenciaEnergia[];
+    /** Cuántos extras distintos elige el personaje en una fila «Elegir» (`Elecciones`, 1 a 10; tanda 8x). */
+    elecciones: number;
 }
 
 /** Un conjuro de la lista de la clase que solo da una de sus aptitudes (`Conjuros.Listado_por_especial`). */
@@ -257,7 +268,7 @@ const NOMBRES_DE_CATALOGO = new Set([
     templateUrl: './nueva-clase.component.html',
     styleUrls: ['./nueva-clase.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, NuevaEspecialComponent, PrerrequisitoEditorHostComponent, PrerrequisitosConservadosComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, NuevaEspecialComponent, PrerrequisitoEditorHostComponent, PrerrequisitosConservadosComponent, ResistenciasEnergiaEditorComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaClaseComponent) }],
 })
 export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {
@@ -759,6 +770,12 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             await Swal.fire({ icon: 'warning', title: 'Intercambio de niveles', text: falloIntercambio, showConfirmButton: true });
             return;
         }
+        const falloResistencias = this.falloResistenciasDeAptitudes();
+        if (falloResistencias) {
+            this.pasoActual = 5;
+            await Swal.fire({ icon: 'warning', title: 'Resistencias a la energía', text: falloResistencias, showConfirmButton: true });
+            return;
+        }
         this.falloTablaLocal = this.tablaPropia
             ? falloDeTablaDeNiveles(this.filasDeTabla(), this.entero(this.form.controls.nivel_max_claseo.value, 20))
             : null;
@@ -950,6 +967,29 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
      * La clase como la que cuentan los niveles de esta para la aptitud de la fila (`Cuenta_como_clase`: la furia del ojo de
      * Gruumsh, como bárbaro; tanda 8d); 0, los de esta clase.
      */
+    /** El primer problema de las resistencias o de «Cuántas elige» de las aptitudes, con su nivel; `null` si valen (tanda 8x). */
+    private falloResistenciasDeAptitudes(): string | null {
+        for (const row of this.relacionesRows.filter((fila) => fila.tipo === 'especial' && this.entero(fila.id) > 0)) {
+            const problema = problemaDeResistenciasEnergia(row.resistencias, false);
+            if (problema)
+                return `${row.busqueda} (nivel ${row.nivel}). ${problema}`;
+            const elecciones = this.entero(row.elecciones, 1);
+            if (this.esFilaDeElegir(row) && (elecciones < 1 || elecciones > 10))
+                return `${row.busqueda} (nivel ${row.nivel}): elige de 1 a 10.`;
+        }
+        return null;
+    }
+
+    /** Las resistencias a la energía de la aptitud de la fila (tanda 8x). */
+    cambiarResistenciasDeRelacion(row: ClaseRelacionNivelRow, filas: FilaResistenciaEnergia[]): void {
+        row.resistencias = filas;
+    }
+
+    /** Si la fila es «Elegir» (el extra 0 de un especial con extras «Elegir»): solo entonces pide cuántos. */
+    esFilaDeElegir(row: ClaseRelacionNivelRow): boolean {
+        return row.tipo === 'especial' && /^elegir$/i.test(`${row.extraBusqueda ?? ''}`.trim());
+    }
+
     cuentaComoDeRelacion(row: ClaseRelacionNivelRow, id: number): void {
         const { Cuenta_como_clase: _antes, ...resto } = row.conservado;
         const clase = this.condicionDelCatalogo(id);
@@ -1219,7 +1259,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     /** Cambiar entre dote y especial vacía lo elegido: el mismo id es otra cosa en el otro catálogo. */
     cambiarTipoRelacion(row: ClaseRelacionNivelRow, tipo: 'dote' | 'especial'): void {
         this.relacionesRows = this.relacionesRows.map((actual) => actual.uid === row.uid && actual.tipo !== tipo
-            ? { ...actual, tipo, id: 0, id_extra: -1, busqueda: '', extraBusqueda: '', conservado: {} }
+            ? { ...actual, tipo, id: 0, id_extra: -1, busqueda: '', extraBusqueda: '', conservado: {}, resistencias: [], elecciones: 1 }
             : actual);
     }
 
@@ -1246,7 +1286,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         this.relacionesRows = this.relacionesRows.map((actual) => actual.uid === row.uid
             ? {
                 ...actual, id: nuevo, busqueda: item?.Nombre ?? '',
-                ...(nuevo !== actual.id ? { id_extra: -1, extraBusqueda: '', conservado: {} } : {}),
+                ...(nuevo !== actual.id ? { id_extra: -1, extraBusqueda: '', conservado: {}, resistencias: [], elecciones: 1 } : {}),
             }
             : actual);
     }
@@ -1821,6 +1861,9 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                     Id_especial_requerido: this.entero(row.id_especial_requerido),
                     Id_dote_requerida: this.entero(row.id_dote_requerida),
                     ...row.conservado,
+                    // Siempre, también vacías: la API reescribe las de la clase con lo que llega (tanda 8x).
+                    Resistencias_energia: cuerpoDeResistenciasDeAptitud(row.resistencias),
+                    ...(this.esFilaDeElegir(row) && this.entero(row.elecciones, 1) > 1 ? { Elecciones: this.entero(row.elecciones, 1) } : {}),
                 };
             }),
         }));
@@ -2207,6 +2250,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             conservado: Object.fromEntries(CAMPOS_CONSERVADOS_NIVEL
                 .filter((campo) => item?.[campo] !== undefined && item?.[campo] !== null)
                 .map((campo) => [campo, item[campo]])),
+            resistencias: tipo === 'especial' ? filasDeResistenciasDeAptitud(item?.Resistencias_energia) : [],
+            elecciones: tipo === 'especial' ? Math.max(1, this.entero(item?.Elecciones, 1)) : 1,
         };
     }
 
@@ -2364,6 +2409,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             busqueda: '',
             extraBusqueda: '',
             conservado: {},
+            resistencias: [],
+            elecciones: 1,
         };
     }
 

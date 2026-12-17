@@ -848,6 +848,13 @@
                                 <mat-icon>close</mat-icon>
                             </button>
                         </div>
+                        <mat-form-field appearance="fill" class="relacion-elecciones" *ngIf="esFilaDeElegir(row)">
+                            <mat-label>Cuántas elige</mat-label>
+                            <input matInput type="number" min="1" max="10" [(ngModel)]="row.elecciones" [ngModelOptions]="{standalone: true}">
+                        </mat-form-field>
+                        <app-resistencias-energia-editor class="relacion-resistencias" *ngIf="row.tipo === 'especial' && row.id > 0" [deAptitud]="true"
+                            titulo="Resistencias a la energía en este nivel" [filas]="row.resistencias" (filasChange)="cambiarResistenciasDeRelacion(row, $event)">
+                        </app-resistencias-energia-editor>
                     </div>
                 </div>
 

@@ -99,6 +99,13 @@ import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscado
 import { HabilidadCustomModalComponent } from '../habilidad-custom-modal/habilidad-custom-modal.component';
 import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 import { ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
+import { ResistenciasEnergiaEditorComponent } from '../resistencias-energia-editor/resistencias-energia-editor.component';
+import {
+    FilaResistenciaEnergia,
+    cuerpoDeResistenciasEnergia,
+    filasDeResistenciasEnergia,
+    problemaDeResistenciasEnergia,
+} from 'src/app/services/utils/resistencias-energia-formulario';
 
 type RacialPrerequisiteType = Extract<PrerequisiteType, 'raza' | 'caracteristica'>;
 const RAZA_EN_CREACION_PREREQ_ID = 2147483647;
@@ -182,7 +189,7 @@ interface AtaqueRow {
     templateUrl: './nueva-racial.component.html',
     styleUrls: ['./nueva-racial.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, PrerrequisitoEditorHostComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, PrerrequisitoEditorHostComponent, ResistenciasEnergiaEditorComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaRacialComponent) }],
 })
 export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {
@@ -241,6 +248,9 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     errorCuentaComo: string | null = null;
     /** Las razas y los tipos como los que cuenta quien tiene el rasgo (`cuenta_como[]`), en su orden. */
     cuentaComoRows: FilaCuentaComo[] = [];
+    /** Las resistencias a la energía que da el rasgo (`resistencias_energia`, con «Se suma»; tanda 8x). */
+    resistenciasEnergia: FilaResistenciaEnergia[] = [];
+    errorResistenciasEnergia: string | null = null;
     racialesOpciones: OpcionCatalogo[] = [];
     tiposDoteOpciones: OpcionCatalogo[] = [];
     maniobrabilidades: OpcionCatalogo[] = [];
@@ -484,6 +494,11 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     quitarCuentaComo(fila: { uid?: string; }): void {
         this.cuentaComoRows = this.cuentaComoRows.filter((item) => item.uid !== fila.uid);
         this.errorCuentaComo = null;
+    }
+
+    cambiarResistenciasEnergia(filas: FilaResistenciaEnergia[]): void {
+        this.resistenciasEnergia = filas;
+        this.errorResistenciasEnergia = null;
     }
 
     confirmarSalidaSiHayCambios(): Promise<boolean> {
@@ -792,6 +807,12 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         this.errorProgresion = fallo?.lista === 'progresion' ? fallo.mensaje : null;
         this.errorBonificadores = fallo?.lista === 'bonificadores' ? fallo.mensaje : null;
         this.errorCuentaComo = fallo?.lista === 'cuentaComo' ? fallo.mensaje : null;
+        // Las resistencias a la energía, como las comprueba la API (tanda 8x).
+        this.errorResistenciasEnergia = problemaDeResistenciasEnergia(this.resistenciasEnergia, false);
+        if (this.errorResistenciasEnergia) {
+            this.pasoActual = NuevaRacialComponent.PASO_CONDICIONALES;
+            return false;
+        }
         if (fallo)
             this.pasoActual = {
                 progresion: NuevaRacialComponent.PASO_PROGRESION,
@@ -945,6 +966,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         this.progresionRows = filasDeProgresion(racial);
         this.bonificadoresRows = filasDeBonificadores(racial);
         this.cuentaComoRows = filasDeCuentaComo(racial);
+        this.resistenciasEnergia = filasDeResistenciasEnergia(racial?.Resistencias_energia);
+        this.errorResistenciasEnergia = null;
         this.errorProgresion = null;
         this.errorBonificadores = null;
         this.errorCuentaComo = null;
@@ -1005,6 +1028,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         payload.progresion = cuerpoDeProgresion(this.progresionRows);
         payload.bonificadores_condicionales = cuerpoDeBonificadores(this.bonificadoresRows);
         payload.cuenta_como = cuerpoDeCuentaComo(this.cuentaComoRows);
+        payload.resistencias_energia = cuerpoDeResistenciasEnergia(this.resistenciasEnergia, false, true);
 
         return payload;
     }
@@ -1221,6 +1245,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         this.progresionRows = [];
         this.bonificadoresRows = [];
         this.cuentaComoRows = [];
+        this.resistenciasEnergia = [];
+        this.errorResistenciasEnergia = null;
         this.errorProgresion = null;
         this.errorBonificadores = null;
         this.errorCuentaComo = null;

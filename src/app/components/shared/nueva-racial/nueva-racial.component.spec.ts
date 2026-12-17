@@ -83,7 +83,7 @@ describe('NuevaRacialComponent', () => {
 
         expect(payload).toEqual({
             racial: { nombre: 'Piel pétrea', oficial: true, cd_dg_totales: false, cd_bonificador: 0 },
-            progresion: [], bonificadores_condicionales: [], cuenta_como: [],
+            progresion: [], bonificadores_condicionales: [], cuenta_como: [], resistencias_energia: [],
         });
     });
 

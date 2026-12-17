@@ -103,7 +103,8 @@ export interface PersonajeCreateColeccionesDto {
         }>;
     };
     ventajas?: Array<{ idVentaja: number; }>;
-    especiales?: Array<{ idEspecial: number; idExtra?: number; }>;
+    /** `idClase`: la clase de cuya tabla sale la elección del extra («Elegir»; API 1.68.0, tanda 8x). */
+    especiales?: Array<{ idEspecial: number; idExtra?: number; idClase?: number; }>;
     idiomas?: Array<{ idIdioma: number; origen?: string; }>;
     /**
      * `nivelEspacioConjuro`: el nivel del espacio de conjuro de una dote con `Espacio_conjuro_adicional` (Capacidad de
@@ -512,6 +513,8 @@ export interface PersonajeEspecialDto extends PersonajeNombreIdDto {
     extraComodin: PersonajeExtraComodinDto | null;
     /** Las ex clases por las que la ha perdido («Ex paladín»); vacío si la conserva (desde el 2026-11-13). */
     perdidaPor?: string[];
+    /** La clase de la elección de su extra (API 1.68.0, tanda 8x); `null` sin ella. */
+    idClase?: number | null;
 }
 
 /**

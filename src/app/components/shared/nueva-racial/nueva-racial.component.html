@@ -431,6 +431,10 @@
             </div>
 
             <div class="insercion-paso" [hidden]="pasoActual !== 3">
+                <app-resistencias-energia-editor [conSeSuma]="true" [filas]="resistenciasEnergia" [deshabilitado]="creacionBloqueada"
+                    [error]="errorResistenciasEnergia" (filasChange)="cambiarResistenciasEnergia($event)">
+                </app-resistencias-energia-editor>
+
                 <section class="insercion-tarjeta">
                     <h3 class="insercion-tarjeta__titulo">Bonificadores condicionales · {{bonificadoresRows.length}}</h3>
                     <p class="racial-nota">Lo que el rasgo suma solo en un caso, como el +1 al ataque contra orcos y trasgoides o la esquiva +4 a la CA contra gigantes. La ficha lo enseña aparte y no lo suma. Sin condición cuenta siempre: a la CA, con su tipo; a las pruebas de una característica y a todas sus habilidades, como un sigilo de poder; o al nivel de lanzador de cada clase que lanza conjuros, como krau («Sin pasar de sus DG»: no sube el nivel de lanzador por encima de sus DG). Las salvaciones, las características y las habilidades concretas van en sus listas, con su condición.</p>

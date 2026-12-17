@@ -144,8 +144,9 @@ export function resistenciasDeLosRaciales(
     });
 }
 
-/** Lo mínimo de una clase para sus resistencias: las aptitudes de cada nivel de su tabla. */
+/** Lo mínimo de una clase para sus resistencias: su id y las aptitudes de cada nivel de su tabla. */
 export interface ClaseConResistencias {
+    Id?: number;
     Desglose_niveles?: ReadonlyArray<{
         Nivel: number;
         Especiales?: ReadonlyArray<{ Especial?: Record<string, any>; Resistencias_energia?: ResistenciaEnergiaDeAptitud[]; }>;
@@ -156,11 +157,13 @@ export interface ClaseConResistencias {
  * Las resistencias de las aptitudes de sus clases (`Resistencias_energia` de cada aptitud de `Desglose_niveles`; tanda 8w),
  * como `de_las_clases` de la API: por clase, aptitud y energía, la fila del nivel más alto que no pasa del que tiene en esa
  * clase (el cantor de tormentas: 5 a nivel 4, 10 a 6). Las de la energía elegida (`Id_tipo` `null`) valen a cada energía
- * que eligió como extra de esa aptitud (`elegidas`, por id de la aptitud). Origen: «<aptitud> (<clase>)».
+ * que eligió como extra de esa aptitud **con esa clase** (`elegidas`, `energiasElegidasDeLasAptitudes`; tanda 8x, E1 de la
+ * revisión del máster de la 8w: un alma predilecta 5 y brujo arcano 10, fuego con la primera y frío con la segunda, tiene
+ * fuego 10 y frío 5) y a las que eligió sin clase (las fichas de antes). Origen: «<aptitud> (<clase>)».
  */
 export function resistenciasDeLasAptitudesDeClase(
     clases: ReadonlyArray<{ nombre: string; nivel: number; clase: ClaseConResistencias | null; }>,
-    elegidas: ReadonlyMap<number, ReadonlyArray<{ idTipo: number; energia: string; }>>,
+    elegidas: ReadonlyMap<string, ReadonlyArray<{ idTipo: number; energia: string; }>>,
 ): ResistenciaDeOtraFuente[] {
     const salida: ResistenciaDeOtraFuente[] = [];
     clases.forEach(({ nombre, nivel, clase }) => {
@@ -185,7 +188,7 @@ export function resistenciasDeLasAptitudesDeClase(
             .sort((a, b) => a.idEspecial - b.idEspecial || (a.idTipo ?? 0) - (b.idTipo ?? 0))
             .forEach(({ idEspecial, idTipo, aptitud, fila }) => {
                 const origen = `${aptitud} (${nombre.trim()})`.trim();
-                const energias = idTipo !== null ? [{ idTipo, energia: `${fila.Tipo ?? ''}` }] : [...(elegidas.get(idEspecial) ?? [])];
+                const energias = idTipo !== null ? [{ idTipo, energia: `${fila.Tipo ?? ''}` }] : energiasDeLaClase(elegidas, idEspecial, toInt(clase?.Id));
                 energias.forEach(({ idTipo: id, energia }) =>
                     salida.push({ origen, idTipo: toInt(id), energia, valor: toInt(fila.Valor), como: comoDeLaAptitud(fila) }));
             });
@@ -193,26 +196,42 @@ export function resistenciasDeLasAptitudesDeClase(
     return salida;
 }
 
+/** La clave de `energiasElegidasDeLasAptitudes`: la aptitud y la clase de la elección (vacía, sin clase). */
+export function claveDeEnergiaElegida(idEspecial: number, idClase?: number | null): string {
+    return `${toInt(idEspecial)}|${toInt(idClase) > 0 ? toInt(idClase) : ''}`;
+}
+
+/** Las energías elegidas con la aptitud en esa clase y las elegidas sin clase, sin repetir. */
+function energiasDeLaClase(elegidas: ReadonlyMap<string, ReadonlyArray<{ idTipo: number; energia: string; }>>, idEspecial: number,
+    idClase: number): Array<{ idTipo: number; energia: string; }> {
+    const salida: Array<{ idTipo: number; energia: string; }> = [];
+    [...(idClase > 0 ? elegidas.get(claveDeEnergiaElegida(idEspecial, idClase)) ?? [] : []),
+        ...(elegidas.get(claveDeEnergiaElegida(idEspecial)) ?? [])]
+        .forEach((e) => { if (!salida.some((x) => x.idTipo === e.idTipo)) salida.push(e); });
+    return salida;
+}
+
 /**
- * Las energías que eligió como extra de cada aptitud (`{ id de la aptitud: [{ idTipo, energia }] }`): el extra con el nombre
- * de una energía de `energias` (las de los tipos de daño, `energiasDeLosTiposDeDano`), como la API (`extras.nombre =
- * tipos_daños.nombre`). Cada energía una vez por aptitud.
+ * Las energías que eligió como extra de cada aptitud, por aptitud y clase de la elección (`claveDeEnergiaElegida`; tanda
+ * 8x): el extra con el nombre de una energía de `energias` (las de los tipos de daño, `energiasDeLosTiposDeDano`), como la
+ * API (`extras.nombre = tipos_daños.nombre`). Cada energía una vez por aptitud y clase.
  */
 export function energiasElegidasDeLasAptitudes(
-    aptitudes: ReadonlyArray<{ Id?: number; Extra?: string | null; }> | null | undefined,
+    aptitudes: ReadonlyArray<{ Id?: number; Extra?: string | null; Id_clase?: number; }> | null | undefined,
     energias: ReadonlyArray<{ Id: number; Nombre: string; }>,
-): Map<number, Array<{ idTipo: number; energia: string; }>> {
+): Map<string, Array<{ idTipo: number; energia: string; }>> {
     const porNombre = new Map(energias.filter((e) => toInt(e?.Id) > 0).map((e) => [normalizarTexto(e.Nombre), e] as const));
-    const salida = new Map<number, Array<{ idTipo: number; energia: string; }>>();
+    const salida = new Map<string, Array<{ idTipo: number; energia: string; }>>();
     (aptitudes ?? []).forEach((aptitud) => {
         const id = toInt(aptitud?.Id);
         const energia = porNombre.get(normalizarTexto(aptitud?.Extra ?? ''));
         if (id <= 0 || !energia)
             return;
-        const lista = salida.get(id) ?? [];
+        const clave = claveDeEnergiaElegida(id, aptitud?.Id_clase);
+        const lista = salida.get(clave) ?? [];
         if (!lista.some((e) => e.idTipo === toInt(energia.Id)))
             lista.push({ idTipo: toInt(energia.Id), energia: `${energia.Nombre ?? ''}`.trim() });
-        salida.set(id, lista);
+        salida.set(clave, lista);
     });
     return salida;
 }

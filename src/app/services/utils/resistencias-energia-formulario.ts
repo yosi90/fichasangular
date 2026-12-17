@@ -1,6 +1,11 @@
 import { uidDeFila } from 'src/app/components/shared/insercion-marco/filas-repetibles';
 import type { FilaDeLista } from 'src/app/components/shared/lista-de-catalogo/lista-de-catalogo.component';
-import { ResistenciaEnergiaCreate, ResistenciaEnergiaDato } from 'src/app/interfaces/resistencia-energia';
+import {
+    ResistenciaEnergiaCreate,
+    ResistenciaEnergiaDato,
+    ResistenciaEnergiaDeAptitud,
+    ResistenciaEnergiaDeAptitudCreate,
+} from 'src/app/interfaces/resistencia-energia';
 import { minusculaInicial } from './formato-registros';
 import { toInt } from './normalizacion';
 
@@ -8,8 +13,12 @@ import { toInt } from './normalizacion';
  * Las resistencias a la energía como dato en los formularios de raza y de plantilla (`resistencias_energia` del alta y la
  * edición; `docs/publica/endpoints/catalogos.md` y EPICOS_FRONT, «Tanda 8h»): las filas de `<app-lista-de-catalogo>`, lo
  * que la API comprueba antes de mandarlas y su cuerpo. En la plantilla, cada fila lleva además los DG desde los que vale
- * (la criatura celestial: frío 5 desde 1 DG y 10 desde 8).
+ * (la criatura celestial: frío 5 desde 1 DG y 10 desde 8). Desde la tanda 8x, también las de un rasgo racial (con «se suma»)
+ * y las de una aptitud de la tabla de una clase (con «la energía elegida», «se suma» y «solo a la natural»).
  */
+
+/** La fila de «la energía elegida» de una aptitud de clase (`Id_tipo` `null` en la API). */
+export const ID_ENERGIA_ELEGIDA = -1;
 
 /** La cifra más alta que admite la API (`utils/resistencias_energia.VALOR_MAXIMO`). */
 export const VALOR_MAXIMO_RESISTENCIA_ENERGIA = 100;
@@ -20,6 +29,10 @@ export interface FilaResistenciaEnergia extends FilaDeLista {
     valor: number | null;
     /** Solo en la plantilla: los DG desde los que vale (1, desde el principio). */
     dgsMinimos: number | null;
+    /** En un rasgo racial y en una aptitud de clase: se suma a las demás en lugar de contar solo la más alta. */
+    seSuma?: boolean;
+    /** En una aptitud de clase, con `seSuma`: solo a la resistencia natural (el acechador invernal de Iborighu). */
+    soloALaNatural?: boolean;
 }
 
 /** Una fila nueva de una energía, sin cifra todavía (se escribe al añadirla) y desde el primer DG. */
@@ -35,6 +48,30 @@ export function filasDeResistenciasEnergia(datos: readonly ResistenciaEnergiaDat
         uid: uidDeFila('resistencia-energia'),
         valor: toInt(dato.Valor),
         dgsMinimos: Math.max(1, toInt(dato.Dgs_minimos, 1)),
+        seSuma: dato.Se_suma === true,
+    }));
+}
+
+/** Las filas de las resistencias de una aptitud de la tabla de una clase (tanda 8x): sin energía, «la energía elegida». */
+export function filasDeResistenciasDeAptitud(datos: readonly ResistenciaEnergiaDeAptitud[] | null | undefined): FilaResistenciaEnergia[] {
+    return (datos ?? []).map((dato) => ({
+        id: toInt(dato?.Id_tipo) > 0 ? toInt(dato.Id_tipo) : ID_ENERGIA_ELEGIDA,
+        nombre: toInt(dato?.Id_tipo) > 0 ? `${dato.Tipo ?? ''}` : 'La energía elegida',
+        uid: uidDeFila('resistencia-energia'),
+        valor: toInt(dato?.Valor),
+        dgsMinimos: 1,
+        seSuma: dato?.Se_suma === true,
+        soloALaNatural: dato?.Se_suma === true && dato?.Solo_a_la_natural === true,
+    }));
+}
+
+/** El cuerpo de las resistencias de una aptitud de clase (`Resistencias_energia` de la fila, tanda 8x). */
+export function cuerpoDeResistenciasDeAptitud(filas: readonly FilaResistenciaEnergia[]): ResistenciaEnergiaDeAptitudCreate[] {
+    return filas.filter((fila) => fila.id > 0 || fila.id === ID_ENERGIA_ELEGIDA).map((fila) => ({
+        Id_tipo: fila.id > 0 ? fila.id : null,
+        Valor: toInt(fila.valor),
+        Se_suma: fila.seSuma === true,
+        Solo_a_la_natural: fila.seSuma === true && fila.soloALaNatural === true,
     }));
 }
 
@@ -65,11 +102,15 @@ export function problemaDeResistenciasEnergia(filas: readonly FilaResistenciaEne
     return null;
 }
 
-/** El cuerpo (`resistencias_energia`), en el orden de las filas: modificar sin tocarlas manda lo mismo que llegó. */
-export function cuerpoDeResistenciasEnergia(filas: readonly FilaResistenciaEnergia[], conDgs: boolean): ResistenciaEnergiaCreate[] {
+/**
+ * El cuerpo (`resistencias_energia`), en el orden de las filas: modificar sin tocarlas manda lo mismo que llegó. Con
+ * `conSeSuma` (un rasgo racial, tanda 8x), cada fila con `se_suma`.
+ */
+export function cuerpoDeResistenciasEnergia(filas: readonly FilaResistenciaEnergia[], conDgs: boolean, conSeSuma = false): ResistenciaEnergiaCreate[] {
     return filas.filter((fila) => fila.id > 0).map((fila) => ({
         id_tipo: fila.id,
         valor: toInt(fila.valor),
         ...(conDgs ? { dgs_minimos: Math.max(1, toInt(fila.dgsMinimos, 1)) } : {}),
+        ...(conSeSuma ? { se_suma: fila.seSuma === true } : {}),
     }));
 }

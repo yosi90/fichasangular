@@ -149,7 +149,8 @@ describe('Reglas épicas, tanda 8w: el total con los rasgos y las aptitudes', ()
         const elegidas = energiasElegidasDeLasAptitudes([
             { Id: 81, Extra: 'fuego' }, { Id: 81, Extra: 'Fuego' }, { Id: 81, Extra: 'Frío' }, { Id: 82, Extra: 'Ácido' }, { Id: 83, Extra: 'Espada larga' },
         ], ENERGIAS);
-        expect([...elegidas.entries()]).toEqual([[81, [{ idTipo: 6, energia: 'Fuego' }, { idTipo: 7, energia: 'Frío' }]]]);
+        // Sin la clase de la elección (tanda 8x): la clave de la aptitud sin clase.
+        expect([...elegidas.entries()]).toEqual([['81|', [{ idTipo: 6, energia: 'Fuego' }, { idTipo: 7, energia: 'Frío' }]]]);
         expect(resistenciasDeLasAptitudesDeClase([{ nombre: 'Erudito elemental', nivel: 1, clase }], elegidas)).toEqual([
             { origen: 'Resistencia a la energía (Erudito elemental)', idTipo: 6, energia: 'Fuego', valor: 10, como: 'aptitud' },
             { origen: 'Resistencia a la energía (Erudito elemental)', idTipo: 7, energia: 'Frío', valor: 10, como: 'aptitud' },
