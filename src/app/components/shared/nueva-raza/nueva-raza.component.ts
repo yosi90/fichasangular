@@ -86,7 +86,7 @@ import {
 import { CampoMutacion, ModeloMutacion, RazaCreateCambioMutacion, RazaCreatePrerrequisitoMutacion, ValorOperacionMutacion } from 'src/app/interfaces/razas-api';
 import { ArmaNaturalService } from 'src/app/services/arma-natural.service';
 import { PrerrequisitosTiposService } from 'src/app/services/prerrequisitos-tipos.service';
-import { idsUnicosOrdenados, normalizarTexto, toInt, toIntOrNull, toNumberOrNull } from 'src/app/services/utils/normalizacion';
+import { idsUnicosOrdenados, normalizarTexto, toIntOrNull, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 import { idTamanoMediano } from 'src/app/services/utils/tamano-efectivo';
 import { TEXTO_SIN_ESPECIFICAR, USOS_SORTILEGA_INICIALES, textoOSinEspecificar } from 'src/app/services/utils/texto-sin-especificar';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from 'src/app/services/utils/habilidad-extra-visible';
@@ -115,7 +115,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ArmasNaturalesEditorComponent } from '../armas-naturales-editor/armas-naturales-editor.component';
 import { ResistenciasEnergiaEditorComponent } from '../resistencias-energia-editor/resistencias-energia-editor.component';
 import { ArmasComoTipoEditorComponent } from '../armas-como-tipo-editor/armas-como-tipo-editor.component';
-import { FilaArmaComoTipo, cuerpoDeArmasComoTipo, filasDeArmasComoTipo, problemaDeArmasComoTipo, tiposConGrupo } from 'src/app/services/utils/armas-como-tipo-formulario';
+import { FilaArmaComoTipo, cuerpoDeArmasComoTipo, filasDeArmasComoTipo, problemaDeArmasComoTipo, tiposConGrupo, tiposDeLasArmas } from 'src/app/services/utils/armas-como-tipo-formulario';
 import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
 import { HabilidadCustomModalComponent } from '../habilidad-custom-modal/habilidad-custom-modal.component';
 import { PiezasComunesModule } from '../../piezas-comunes.module';
@@ -2540,8 +2540,8 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             this.pasoActivoIndex = CAMPOS_RAZA['resistencias_energia'].paso;
             return problemaResistencias;
         }
-        const tipoDeArma = new Map(this.armas.map((arma) => [toInt(arma.Id), toInt(arma.Tipo_arma?.Id)]));
-        const problemaFamiliaridad = problemaDeArmasComoTipo(this.armasComoTipo, (id) => tipoDeArma.get(id) || null,
+        const tipoDeArma = tiposDeLasArmas(this.armas);
+        const problemaFamiliaridad = problemaDeArmasComoTipo(this.armasComoTipo, (id) => tipoDeArma.get(id) ?? null,
             tiposConGrupo(this.gruposArmas));
         if (problemaFamiliaridad) {
             this.pasoActivoIndex = CAMPOS_RAZA['armas_como_tipo'].paso;

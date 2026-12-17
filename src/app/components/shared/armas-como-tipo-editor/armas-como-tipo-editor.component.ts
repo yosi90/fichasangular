@@ -4,17 +4,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { Subscription } from 'rxjs';
 import { EquipoService } from 'src/app/services/equipo.service';
-import { FilaArmaComoTipo, filaArmaComoTipo, problemaDeArmaComoTipo, tiposConGrupo } from 'src/app/services/utils/armas-como-tipo-formulario';
+import { ArmaConSuTipo, FilaArmaComoTipo, filaArmaComoTipo, problemaDeArmaComoTipo, tiposConGrupo, tiposDeLasArmas } from 'src/app/services/utils/armas-como-tipo-formulario';
 import { idNombres, toInt } from 'src/app/services/utils/normalizacion';
 import { OpcionCatalogo, opcionesDeCatalogo } from '../catalogo-buscador/catalogo-buscador.component';
 import { FilaDeLista, ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
-
-/** Un arma del catálogo con su tipo (`Tipo_arma` de `ArmaDetalle`). */
-export interface ArmaConSuTipo {
-    Id: number;
-    Nombre: string;
-    Tipo_arma?: { Id?: number | null; } | null;
-}
 
 /**
  * La familiaridad con armas de una raza en su alta y su edición (`armas_como_tipo` del cuerpo; tanda 8v): la lista de
@@ -41,7 +34,7 @@ export class ArmasComoTipoEditorComponent implements OnInit, OnDestroy {
     private todosLosTipos: { Id: number; Nombre: string; }[] = [];
     private catalogo: readonly ArmaConSuTipo[] = [];
     private conGrupo: ReadonlySet<number> = new Set();
-    private tipoDeArma = new Map<number, number>();
+    private tipoDeArma: ReadonlyMap<number, number> = new Map();
     private suscripcion: Subscription | null = null;
 
     constructor(private equipoSvc: EquipoService) { }
@@ -49,9 +42,7 @@ export class ArmasComoTipoEditorComponent implements OnInit, OnDestroy {
     /** Las armas del catálogo (las que ya carga la pantalla). */
     @Input() set armas(armas: readonly ArmaConSuTipo[] | null | undefined) {
         this.catalogo = armas ?? [];
-        this.tipoDeArma = new Map(this.catalogo
-            .filter((arma) => toInt(arma?.Tipo_arma?.Id) > 0)
-            .map((arma) => [toInt(arma.Id), toInt(arma.Tipo_arma?.Id)]));
+        this.tipoDeArma = tiposDeLasArmas(this.catalogo);
         this.recalcularOpciones();
     }
 

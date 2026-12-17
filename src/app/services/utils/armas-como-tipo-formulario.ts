@@ -18,6 +18,20 @@ export interface FilaArmaComoTipo extends FilaDeLista {
     idTipo: number | null;
 }
 
+/** Un arma del catálogo con su tipo (`Tipo_arma` de `ArmaDetalle`). */
+export interface ArmaConSuTipo {
+    Id: number;
+    Nombre: string;
+    Tipo_arma?: { Id?: number | null; } | null;
+}
+
+/** El tipo de cada arma del catálogo por su id (`Tipo_arma`); las que no lo traen, fuera. */
+export function tiposDeLasArmas(armas: readonly ArmaConSuTipo[] | null | undefined): ReadonlyMap<number, number> {
+    return new Map((armas ?? [])
+        .filter((arma) => toInt(arma?.Tipo_arma?.Id) > 0)
+        .map((arma) => [toInt(arma.Id), toInt(arma.Tipo_arma?.Id)]));
+}
+
 /** Una fila nueva de un arma, sin tipo todavía (se elige al añadirla). */
 export function filaArmaComoTipo(arma: { id: number; nombre: string; }): FilaArmaComoTipo {
     return { id: arma.id, nombre: arma.nombre, uid: uidDeFila('arma-como-tipo'), idTipo: null };
