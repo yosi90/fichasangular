@@ -5,6 +5,7 @@ import { normalizeConjuroLegacy } from './conjuro-mapper';
 import { cifraFichaObjetivo, normalizeTipoBonificador } from './equipo-mapper';
 import { normalizarEsenciaRasgo, normalizarRacialMoldeado } from './incarnum-mapper';
 import { normalizarResistenciasEnergia } from './resistencias-energia';
+import { normalizarEfectosEnergia } from './vulnerabilidades-energia';
 
 function toOptionalNumber(value: any): number {
     const n = Number(value);
@@ -180,6 +181,9 @@ export function normalizeRacial(raw: any): RacialDetalle {
         Bonificadores_condicionales: normalizarBonificadoresCondicionales(pick(raw, "Bonificadores_condicionales")),
         // Las resistencias a la energía que da el rasgo (cachés `razas` 52, `monstruos` 38 y `plantillas` 33; tanda 8w).
         Resistencias_energia: normalizarResistenciasEnergia(pick(raw, "Resistencias_energia")),
+        // Las energías a las que hace vulnerable e inmune (cachés `razas` 54, `monstruos` 40 y `plantillas` 34; tanda 8z).
+        Vulnerabilidades_energia: normalizarEfectosEnergia(pick(raw, "Vulnerabilidades_energia")),
+        Inmunidades_energia: normalizarEfectosEnergia(pick(raw, "Inmunidades_energia")),
     };
 }
 

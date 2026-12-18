@@ -105,6 +105,12 @@
             </ul>
         </app-ficha-lateral>
 
+        <app-ficha-lateral titulo="Vulnerabilidades e inmunidades a la energía" *ngIf="efectosEnergia.length > 0">
+            <ul class="ficha-lista">
+                <li class="ficha-lista__item" *ngFor="let efecto of efectosEnergia">{{efecto}}</li>
+            </ul>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="CD" *ngIf="cd">
             <p class="ficha-texto">{{cd}}</p>
         </app-ficha-lateral>

@@ -12,6 +12,7 @@ import { frasesProgresionRacial, textoCdRacial } from 'src/app/services/utils/ra
 import { frasesBonificadoresDeRasgo } from 'src/app/services/utils/habilidades-raciales';
 import { RAZA, TIPO_CRIATURA } from 'src/app/services/utils/nombres-de-catalogo';
 import { textoDeResistenciaDato } from 'src/app/services/utils/resistencias-energia';
+import { textosDeEfectosEnergia } from 'src/app/services/utils/vulnerabilidades-energia';
 import {
     CondicionPrerrequisito,
     GrupoPrerrequisitos,
@@ -71,6 +72,8 @@ export class DetallesRacialComponent {
     cuentaComo: string[] = [];
     /** Las resistencias a la energía que da el rasgo («Fuego 5, se suma»; tanda 8w). */
     resistencias: string[] = [];
+    /** Las vulnerabilidades e inmunidades a la energía que da el rasgo («Vulnerable al fuego (+50 % del daño)»; tanda 8z). */
+    efectosEnergia: string[] = [];
     /** Lo que suma solo en un caso (el +1 al ataque contra orcos y trasgoides), con las frases de la API. */
     /** Lo que el rasgo suma siempre (la esquiva +4 del svirfneblin, krau al nivel de lanzador): frases de la API. */
     bonificadoresDeSiempre: string[] = [];
@@ -117,6 +120,7 @@ export class DetallesRacialComponent {
             .filter((c) => tieneTextoVisible(c?.Nombre))
             .map((c) => `${c.Nombre} (${(c.Catalogo === 'raza' ? RAZA : TIPO_CRIATURA).singular})`);
         this.resistencias = (value?.Resistencias_energia ?? []).map(textoDeResistenciaDato);
+        this.efectosEnergia = textosDeEfectosEnergia(value);
         // Aparte lo que cuenta siempre (la esquiva +4 del svirfneblin, krau) de lo que solo cuenta en un caso.
         const bonificadores = frasesBonificadoresDeRasgo(value);
         this.bonificadoresDeSiempre = bonificadores.deSiempre;

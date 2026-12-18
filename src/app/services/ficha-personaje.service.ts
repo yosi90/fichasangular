@@ -1,4 +1,5 @@
 import { origenesDeResistenciaTotal, valorDeResistenciaTotal } from './utils/resistencias-energia';
+import { origenesDeVulnerabilidad, textoDeVulnerabilidad } from './utils/vulnerabilidades-energia';
 import { nombreConLaCriaturaDeLaMontura, notaDeLaMonturaDeLaFicha, textoDePenalizacion } from './utils/montura-ficha';
 import { Injectable, inject } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
@@ -133,6 +134,13 @@ export class FichaPersonajeService {
             });
             (pj.Res ?? []).forEach(re => {
                 notas += `\r\n${re.Modificador} [${re.Origen}]`;
+            });
+        }
+        // Sus vulnerabilidades a la energía (tanda 8z): «Vulnerable al frío (+50 % del daño) [Subtipo fuego]».
+        if ((pj.VulnerabilidadesEnergia ?? []).length > 0) {
+            notas += "\r\n\r\nVulnerabilidad a la energía:";
+            (pj.VulnerabilidadesEnergia ?? []).forEach(v => {
+                notas += `\r\n${textoDeVulnerabilidad(v)} (+50 % del daño) [${origenesDeVulnerabilidad(v)}]`;
             });
         }
         form.getTextField('mod_ataque_base').setText(pj.Ataque_base);

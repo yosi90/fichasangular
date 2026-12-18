@@ -1,4 +1,4 @@
-import { ResistenciaEnergiaTotal } from './resistencia-energia';
+import { ResistenciaEnergiaTotal, VulnerabilidadEnergiaTotal } from './resistencia-energia';
 import type { MetodoCaracteristicas } from 'src/app/services/utils/metodos-caracteristicas';
 import { ExperienciaPersonaje } from './sesiones';
 import type { CampaignPurchasePolicy } from './campaign-management';
@@ -296,6 +296,12 @@ export interface Personaje extends PersonajeSimple {
      * su raza y sus plantillas más lo que suman sus dotes. Lo que no es una cifra sigue en `Res`.
      */
     ResistenciasEnergia?: ResistenciaEnergiaTotal[];
+    /**
+     * Sus vulnerabilidades a la energía (`vulnerabilidadesEnergia`, tanda 8z): +50 % del daño de esa energía, de sus
+     * subtipos, sus rasgos raciales y el subtipo de sus aptitudes, una por energía y sin las que anula una inmunidad. En la
+     * creación, las calcula el motor (`services/utils/vulnerabilidades-energia.ts`).
+     */
+    VulnerabilidadesEnergia?: VulnerabilidadEnergiaTotal[];
     /** Su edad en una raza por edades; `null` en las demás. */
     CategoriaEdad?: CategoriaEdadPersonaje | null;
     /** Solo en la ficha de la API: si su raza lanza conjuros como una clase; `null` si no. */

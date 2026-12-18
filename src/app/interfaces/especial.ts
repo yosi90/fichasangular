@@ -117,6 +117,11 @@ export interface EspecialExtraRef {
      * el terreno llameante, fuego. `null` o sin el campo, ninguna.
      */
     Energia?: { Id: number; Nombre: string; } | null;
+    /**
+     * El subtipo que da el extra a quien lo elige en la aptitud que lo nombra en `Subtipo_del_extra_de` (caché `especiales`
+     * 24, tanda 8z): el fuego de la especialidad elemental, para la perfección elemental. `null` o sin el campo, ninguno.
+     */
+    Subtipo?: { Id: number; Nombre: string; } | null;
 }
 
 export interface EspecialHabilidadRef {
@@ -310,6 +315,11 @@ export interface EspecialClaseDetalle {
      * planario no repite un terreno de la familiaridad con el terreno. `null`, ninguna.
      */
     Extras_compartidos_con?: { Id: number; Nombre: string; } | null;
+    /**
+     * La aptitud cuyo extra elegido da el subtipo (`Extras[].Subtipo`; caché `especiales` 24, tanda 8z): la perfección
+     * elemental del erudito toma el de su especialidad elemental (*El arcano completo*, pág. 40). `null`, ninguna.
+     */
+    Subtipo_del_extra_de?: { Id: number; Nombre: string; } | null;
     /** Con qué pierde lo que suma a la CA y a la velocidad; sin dato (cachés de antes), nunca. */
     Se_pierde?: EspecialSePierde;
     /**

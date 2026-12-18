@@ -1,4 +1,5 @@
 import { normalizarResistenciasEnergiaTotales } from './utils/resistencias-energia';
+import { normalizarVulnerabilidadesEnergiaTotales } from './utils/vulnerabilidades-energia';
 import { Injectable } from '@angular/core';
 import { leerMonturaDeLaFicha, leerPenalizacionesPorMascota } from './utils/montura-ficha';
 import { Auth } from '@angular/fire/auth';
@@ -1214,6 +1215,7 @@ export class PersonajeService {
             GradosSumados: normalizarGradosSumados(element?.gradosSumados),
             BonificadoresDotes: normalizarBonificadoresDotes(element?.bonificadoresDotes),
             ResistenciasEnergia: normalizarResistenciasEnergiaTotales(element?.resistenciasEnergia),
+            VulnerabilidadesEnergia: normalizarVulnerabilidadesEnergiaTotales(element?.vulnerabilidadesEnergia),
             LanzamientoRacial: normalizarLanzamientoRacial(element?.lanzamientoRacial),
             // Los dominios que eligió para su lanzamiento racial (tanda 8o): vuelven en el cuerpo de la subida y la corrección.
             ...dominiosRacialesDeLaFicha(normalizarLanzamientoRacial(element?.lanzamientoRacial)),

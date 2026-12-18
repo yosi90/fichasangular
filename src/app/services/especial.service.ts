@@ -91,6 +91,8 @@ function normalizeExtra(raw: any): EspecialExtraRef {
         Repetible: toBoolean(raw?.Repetible),
         Veces_maximas: toInt(raw?.Veces_maximas) >= 2 ? toInt(raw?.Veces_maximas) : null,
         Energia: idNombre(raw?.Energia),
+        // El subtipo que da el extra (caché `especiales` 24, tanda 8z: el elemento de la especialidad elemental).
+        Subtipo: idNombre(raw?.Subtipo),
     };
 }
 
@@ -131,6 +133,7 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         Rd_se_apila: toBoolean(raw?.Rd_se_apila),
         Energia_de_la_dote: idNombre(raw?.Energia_de_la_dote),
         Extras_compartidos_con: idNombre(raw?.Extras_compartidos_con),
+        Subtipo_del_extra_de: idNombre(raw?.Subtipo_del_extra_de),
         Se_pierde: normalizeSePierde(raw?.Se_pierde),
         Tipo_bonificador: idNombre(raw?.Tipo_bonificador),
         Niveles_como_clase: leerNivelesComoClase(raw?.Niveles_como_clase),

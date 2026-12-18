@@ -79,3 +79,33 @@ export interface ResistenciaEnergiaTotal {
     inmune?: boolean;
     origenes: { origen: string; valor: number; cuenta: boolean; inmune?: boolean; }[];
 }
+
+/**
+ * Una energía a la que algo es vulnerable o inmune como dato (tanda 8z, E10): `Id_tipo` de los tipos de daño (ácido,
+ * electricidad, frío, fuego o sónico).
+ */
+export interface EfectoEnergia {
+    Id_tipo: number;
+    Tipo: string;
+}
+
+/**
+ * Las vulnerabilidades y las inmunidades a la energía como dato de un rasgo racial (cachés `razas` 54, `monstruos` 40,
+ * `plantillas` 34), de un subtipo y de los rasgos de un subtipo (caché `subtipos` 9; tanda 8z). La vulnerable recibe la
+ * mitad más (+50 %) del daño de esa energía (*Manual de monstruos*, pág. 317); la inmunidad a esa misma energía la anula.
+ * Sin los campos (cachés de antes), ninguna.
+ */
+export interface EfectosEnergia {
+    Vulnerabilidades_energia?: EfectoEnergia[];
+    Inmunidades_energia?: EfectoEnergia[];
+}
+
+/**
+ * Una vulnerabilidad a la energía de la ficha (`vulnerabilidadesEnergia` de `GET /personajes/{id}`, tanda 8z): una por
+ * energía aunque la den varias fuentes (no se apilan), con todas en `origenes`; sin las energías a las que es inmune.
+ */
+export interface VulnerabilidadEnergiaTotal {
+    idTipo: number;
+    energia: string;
+    origenes: { origen: string; }[];
+}

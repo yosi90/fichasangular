@@ -12,6 +12,7 @@ import { toDoteContextualArray } from "./dote-mapper";
 import { normalizeMovimientos } from "./movimientos-mapper";
 import { idNombre, idNombres, normalizarTexto, toArray, toBoolean, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 import { normalizeManualApi } from './manual-mapper';
+import { camposDeEfectosEnergia } from './vulnerabilidades-energia';
 
 function normalizeSubtipoRefItem(raw: any): SubtipoRef | null {
     if (typeof raw === "string") {
@@ -102,6 +103,8 @@ export function normalizeSubtipoResumen(raw: any): SubtipoResumen {
         Rasgos_tipo_quitados: idNombres(raw?.Rasgos_tipo_quitados),
         // Sin el campo (la caché de antes de la versión 8), no.
         Por_reserva_esencia: toBoolean(raw?.Por_reserva_esencia),
+        // Las vulnerabilidades e inmunidades a la energía de sus rasgos (caché `subtipos` 9, tanda 8z).
+        ...camposDeEfectosEnergia(raw),
     };
 }
 
@@ -180,9 +183,11 @@ export function normalizeSubtipoDetalle(raw: any): SubtipoDetalle {
             Custom: toArray(raw?.Habilidades?.Custom).map((item: any) => normalizeHabilidadCustom(item)),
         },
         Sortilegas: toArray(raw?.Sortilegas).map((item: any) => normalizeSortilega(item)),
-        Rasgos: toArray(raw?.Rasgos),
+        // Cada rasgo, con sus vulnerabilidades e inmunidades a la energía (caché `subtipos` 9, tanda 8z).
+        Rasgos: toArray(raw?.Rasgos).map((rasgo: any) => ({ ...rasgo, ...camposDeEfectosEnergia(rasgo) })),
         Rasgos_tipo_quitados: idNombres(raw?.Rasgos_tipo_quitados),
         Por_reserva_esencia: toBoolean(raw?.Por_reserva_esencia),
+        ...camposDeEfectosEnergia(raw),
         Plantillas: toArray(raw?.Plantillas).map((item: any) => ({
             Id: toNumber(item?.Id),
             Nombre: toText(item?.Nombre),

@@ -9,6 +9,7 @@ import {
     tieneResistenciasComoDato,
     totalesDeResistencias,
 } from './utils/resistencias-energia';
+import { AptitudConSubtipo, fuentesDeEfectosEnergia, inmunidadesDeResistencias, totalesDeVulnerabilidades } from './utils/vulnerabilidades-energia';
 import type { NombresDeLaMascota } from './utils/mascota-al-dia';
 import type { LoQueLeFaltaAlCompanero } from './utils/completar-companero';
 import { Injectable } from '@angular/core';
@@ -1625,6 +1626,11 @@ export class NuevoPersonajeService {
      * alguna: se mira por id, sin recorrer el catálogo en cada cálculo.
      */
     private especialesConCompetencias = new Map<number, Record<string, any>>();
+    /**
+     * Las aptitudes del catálogo que dan un subtipo (el suyo, `Subtipo`, o el de un extra, `Extras[].Subtipo` con
+     * `Subtipo_del_extra_de`), por su id: sus vulnerabilidades a la energía (tanda 8z, `recalcularVulnerabilidadesEnergia`).
+     */
+    private aptitudesConSubtipo = new Map<number, AptitudConSubtipo>();
     /** `catalogoArmasDeSuRaza` de la última raza y el último catálogo (se recalcula si cambia alguno). */
     private armasDeSuRaza: { catalogo: ElementoConTipoArma[]; raza: unknown; armas: ElementoConTipoArma[]; } | null = null;
     private catalogoGruposArmadurasDotes: { Id: number; Nombre: string; }[] = [];
@@ -2589,6 +2595,8 @@ export class NuevoPersonajeService {
         else if (this.personajeCreacion?.Tipo_criatura)
             this.sincronizarCaracteristicasPerdidasConTipoActual();
         this.recalcularNepExperienciaOro();
+        // Las vulnerabilidades a la energía de sus subtipos salen de este catálogo (tanda 8z).
+        this.recalcularVulnerabilidadesEnergia();
     }
 
     setTablaCarga(filas: FilaCapacidadCarga[]): void {
@@ -2747,14 +2755,20 @@ export class NuevoPersonajeService {
     }
 
     /** Las aptitudes del catálogo (`GET /clases/habilidades`): se quedan las que dan competencias (`especialesConCompetencias`). */
-    setCatalogoEspeciales(especiales: ReadonlyArray<{ Id?: number; Competencias?: Competencias | null; }> | null | undefined): void {
+    setCatalogoEspeciales(especiales: ReadonlyArray<{ Id?: number; Competencias?: Competencias | null; } & AptitudConSubtipo> | null | undefined): void {
         this.especialesConCompetencias = new Map();
+        this.aptitudesConSubtipo = new Map();
         (especiales ?? []).forEach((especial) => {
             const id = toInt(especial?.Id);
             const competencias = especial?.Competencias;
             if (id > 0 && competencias && Object.values(competencias).some((lista) => (lista?.length ?? 0) > 0))
                 this.especialesConCompetencias.set(id, { Id: id, Competencias: competencias });
+            // Tanda 8z: las que dan un subtipo, para sus vulnerabilidades a la energía.
+            if (id > 0 && (toInt(especial?.Subtipo?.Id) > 0 || toInt(especial?.Subtipo_del_extra_de?.Id) > 0
+                || (especial?.Extras ?? []).some((extra) => toInt(extra?.Subtipo?.Id) > 0)))
+                this.aptitudesConSubtipo.set(id, especial);
         });
+        this.recalcularVulnerabilidadesEnergia();
     }
 
     setCatalogoArmadurasDotes(catalogo: Array<{ Id: number; Nombre: string; Es_escudo?: boolean; }>): void {
@@ -13149,6 +13163,22 @@ export class NuevoPersonajeService {
             dgsTotales(this.getPartesNivelPersonaje()),
             this.resistenciasEnergiaDeDotes(),
             this.resistenciasEnergiaDeRasgosYAptitudes(),
+        );
+        this.recalcularVulnerabilidadesEnergia();
+    }
+
+    /**
+     * Sus vulnerabilidades a la energía, como la ficha de la API (`vulnerabilidadesEnergia`, tanda 8z): de sus subtipos, sus
+     * rasgos raciales y el subtipo de sus aptitudes de clase (`fuentesDeEfectosEnergia`), una por energía y sin las que anula
+     * una inmunidad (la de una fuente o la de una aptitud, `inmune` de sus resistencias). Se rehace con las resistencias.
+     */
+    private recalcularVulnerabilidadesEnergia(): void {
+        if (!this.personajeCreacion)
+            return;
+        this.personajeCreacion.VulnerabilidadesEnergia = totalesDeVulnerabilidades(
+            fuentesDeEfectosEnergia(this.personajeCreacion.Subtipos, this.personajeCreacion.Raciales, this.personajeCreacion.Claseas,
+                this.catalogoSubtipos, this.aptitudesConSubtipo),
+            inmunidadesDeResistencias(this.personajeCreacion.ResistenciasEnergia),
         );
     }
 

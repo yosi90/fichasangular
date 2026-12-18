@@ -2,7 +2,7 @@ import { PrerrequisitoItem } from "./prerrequisito";
 import { Conjuro } from "./conjuro";
 import { EsenciaRasgo, RacialMoldeado } from "./incarnum";
 import { CifraFichaObjetivo, EquipoTipoBonificador } from "./equipo";
-import { ResistenciaEnergiaDato } from "./resistencia-energia";
+import { EfectoEnergia, ResistenciaEnergiaDato } from "./resistencia-energia";
 
 export interface RacialReferencia {
     id?: number | null;
@@ -186,6 +186,12 @@ export interface RacialDetalle {
      * ninguna (o en datos de antes).
      */
     Resistencias_energia?: ResistenciaEnergiaDato[];
+    /**
+     * Las energías a las que hace vulnerable (+50 % del daño) e inmune el rasgo (cachés `razas` 54, `monstruos` 40 y
+     * `plantillas` 34; tanda 8z, `EfectosEnergia`). Sin el campo, ninguna.
+     */
+    Vulnerabilidades_energia?: EfectoEnergia[];
+    Inmunidades_energia?: EfectoEnergia[];
 }
 
 /** Una raza o un tipo de criatura como el que cuenta quien tiene un rasgo («cuenta como»). */

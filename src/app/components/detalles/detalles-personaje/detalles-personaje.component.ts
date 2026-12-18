@@ -1,4 +1,5 @@
 import { origenesDeResistenciaTotal, valorDeResistenciaTotal } from 'src/app/services/utils/resistencias-energia';
+import { origenesDeVulnerabilidad, textoDeVulnerabilidad } from 'src/app/services/utils/vulnerabilidades-energia';
 import { mientrasDureLaEspera, nombreConLaCriaturaDeLaMontura, notaDeLaMonturaDeLaFicha } from 'src/app/services/utils/montura-ficha';
 import { fuentesDeLaMascota, textosDeLaMascota } from 'src/app/services/utils/mascota-sesion';
 import { Component, DoCheck, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, Type } from '@angular/core';
@@ -1544,6 +1545,8 @@ ${envejecimiento}` : edades;
                 // El total de cada energía, de los datos (tanda 8h), y lo que no es una cifra, del texto guardado.
                 ...(pj.ResistenciasEnergia ?? []).map((r) => ({ nombre: 'Resistencia a la energía', valor: valorDeResistenciaTotal(r), nota: origenesDeResistenciaTotal(r) })),
                 ...(pj.Res ?? []).map((r) => ({ nombre: 'Resistencia a la energía', valor: `${r?.Modificador ?? ''}`.trim(), nota: this.texto(r?.Origen) })),
+                // Sus vulnerabilidades (tanda 8z): +50 % del daño de esa energía, una vez aunque la den varias fuentes.
+                ...(pj.VulnerabilidadesEnergia ?? []).map((v) => ({ nombre: 'Vulnerabilidad a la energía', valor: textoDeVulnerabilidad(v), nota: origenesDeVulnerabilidad(v) })),
             ].filter((fila) => fila.valor.length > 0),
             bonificadoresDotes: filasDeBonificadoresDotes(pj.BonificadoresDotes),
             enemigos: this.getEnemigosPredilectosVisibles().map((e) => ({

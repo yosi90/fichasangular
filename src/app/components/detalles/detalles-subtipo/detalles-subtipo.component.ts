@@ -21,6 +21,7 @@ import { UserService } from 'src/app/services/user.service';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { toNumber } from 'src/app/services/utils/normalizacion';
+import { textosDeEfectosEnergia } from 'src/app/services/utils/vulnerabilidades-energia';
 import { idiomasVisibles, textoVisible, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 
 @Component({
@@ -54,6 +55,8 @@ export class DetallesSubtipoComponent {
     rasgos: Rasgo[] = [];
     /** Los rasgos de su tipo que no tiene la criatura con el subtipo (el constructo viviente). */
     rasgosTipoQuitados: string[] = [];
+    /** Sus vulnerabilidades e inmunidades a la energía como dato («Vulnerable al fuego (+50 % del daño)»; tanda 8z). */
+    efectosEnergia: string[] = [];
     idiomas: { Nombre: string; Descripcion: string; }[] = [];
     plantillas: { Id: number; Nombre: string; Descripcion: string; }[] = [];
 
@@ -108,6 +111,7 @@ export class DetallesSubtipoComponent {
         this.rasgosTipoQuitados = (value?.Rasgos_tipo_quitados ?? [])
             .map((rasgo) => `${rasgo?.Nombre ?? ''}`.trim())
             .filter((nombre) => tieneTextoVisible(nombre));
+        this.efectosEnergia = textosDeEfectosEnergia(value);
         this.idiomas = idiomasVisibles(value?.Idiomas);
         this.plantillas = (value?.Plantillas ?? []).filter((plantilla) => tieneTextoVisible(plantilla?.Nombre))
             .map((plantilla) => ({ ...plantilla, Descripcion: textoVisible(plantilla.Descripcion) }));

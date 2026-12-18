@@ -1,4 +1,5 @@
 import { normalizarResistenciasEnergia } from './resistencias-energia';
+import { camposDeEfectosEnergia } from './vulnerabilidades-energia';
 import { datoDePreferencia } from 'src/app/services/utils/alineamiento-contrato';
 import { Alineamiento } from "src/app/interfaces/alineamiento";
 import { AptitudSortilega } from "src/app/interfaces/aptitud-sortilega";
@@ -612,6 +613,8 @@ function normalizeRacialApi(item: any): RacialDetalle {
         Bonificadores_condicionales: normalizarBonificadoresCondicionales(toStrictArray(item?.Bonificadores_condicionales)),
         // Las resistencias a la energía que da el rasgo (tanda 8w).
         Resistencias_energia: normalizarResistenciasEnergia(item?.Resistencias_energia),
+        // Las energías a las que hace vulnerable e inmune (tanda 8z).
+        ...camposDeEfectosEnergia(item),
     });
 }
 

@@ -1,4 +1,5 @@
 import { Alineamiento } from "./alineamiento";
+import { EfectoEnergia } from "./resistencia-energia";
 import { Comodin } from "./comodin";
 import { Movimientos } from "./movimientos";
 import { Conjuro } from "./conjuro";
@@ -98,6 +99,12 @@ export interface SubtipoResumen {
      * reserva mayor que 0 (caché `Subtipos` 8, API 1.30.0).
      */
     Por_reserva_esencia?: boolean;
+    /**
+     * Las energías a las que hace vulnerable (+50 % del daño) e inmune, de sus rasgos (el frío: vulnerable al fuego e
+     * inmune al frío; *Manual de monstruos*, pág. 312). Caché `subtipos` 9 (tanda 8z); sin el campo, ninguna.
+     */
+    Vulnerabilidades_energia?: EfectoEnergia[];
+    Inmunidades_energia?: EfectoEnergia[];
 }
 
 export interface SubtipoReferenciaCorta {
@@ -156,6 +163,9 @@ export interface SubtipoDetalle {
     Rasgos_tipo_quitados?: SubtipoRef[];
     /** Si lo tiene toda criatura con reserva de esencia, como en `SubtipoResumen`. */
     Por_reserva_esencia?: boolean;
+    /** Las vulnerabilidades e inmunidades a la energía de sus rasgos, como en `SubtipoResumen` (tanda 8z). */
+    Vulnerabilidades_energia?: EfectoEnergia[];
+    Inmunidades_energia?: EfectoEnergia[];
     Plantillas: SubtipoReferenciaCorta[];
 }
 
