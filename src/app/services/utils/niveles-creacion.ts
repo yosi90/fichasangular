@@ -162,6 +162,19 @@ export function esLaEleccion(eleccion: PersonajeCreateNivelEleccionDto | null | 
     return eleccion?.tipo === tipo && toInt(eleccion?.idElemento) === toInt(idElemento) && mismoExtra(eleccion?.idExtra, idExtra);
 }
 
+/**
+ * Cuántas veces apuntan `niveles` la aptitud con ese extra (`esLaEleccion`). Con `soloDeLaClase` mayor que 0, solo los
+ * niveles de esa clase: la aptitud elegida con su clase (`idClase`; tanda 8x) solo la da esa clase, y la de antes, sin
+ * clase, cualquiera. Lo usan los extras ya elegidos (`idsExtraDeAptitud`), la pérdida de nivel y el intercambio de niveles.
+ */
+export function vecesQueApuntanLaAptitud(niveles: ReadonlyArray<{ idClase?: number | null; elecciones?: PersonajeCreateNivelEleccionDto[] | null; } | null | undefined> | null | undefined,
+    idEspecial: number, idExtra: number, soloDeLaClase = 0): number {
+    return (niveles ?? [])
+        .filter((nivel) => soloDeLaClase <= 0 || toInt(nivel?.idClase) === soloDeLaClase)
+        .flatMap((nivel) => nivel?.elecciones ?? [])
+        .filter((eleccion) => esLaEleccion(eleccion, 'especial', idEspecial, idExtra)).length;
+}
+
 /** Apunta una elección en su nivel del orden (si el nivel no está, no se apunta: no es de ningún nivel de clase). */
 export function apuntarEleccion(
     orden: NivelTomado[] | null | undefined,

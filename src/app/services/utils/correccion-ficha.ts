@@ -4,6 +4,7 @@ import {
 } from 'src/app/interfaces/personajes-api';
 import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { esOrigenDelFamiliar } from './familiar-reglas';
+import { vecesQueApuntanLaAptitud } from './niveles-creacion';
 import { mismoExtra, toInt } from './normalizacion';
 import { DecisionHomebrew } from './personaje-oficialidad';
 import type { HuecoDote } from './progresion-epica';
@@ -232,12 +233,26 @@ export function sacarDoteDeLaFicha(dotes: any[] | undefined, idDote: number, idE
  */
 export function sacarEspecialDeLaFicha(especiales: any[] | undefined, idEspecial: number, idExtra: number, idClase?: number): any | undefined {
     // Con la clase del nivel que se va, la elegida con ella y nunca la de otra clase (E7 de la revisión del máster de la 8x).
-    const clase = toInt(idClase);
+    const clase = toInt(idClase) > 0 ? toInt(idClase) : undefined;
     const mismo = (x: any) => toInt(x?.idEspecial) === toInt(idEspecial);
-    const deOtraClase = (x: any) => clase > 0 && toInt(x?.idClase) > 0 && toInt(x?.idClase) !== clase;
-    return (clase > 0 ? sacarPrimero(especiales, (x) => mismo(x) && mismoExtra(x?.idExtra, idExtra) && toInt(x?.idClase) === clase) : undefined)
-        ?? sacarPrimero(especiales, (x) => mismo(x) && mismoExtra(x?.idExtra, idExtra) && !deOtraClase(x))
-        ?? sacarPrimero(especiales, (x) => mismo(x) && !deOtraClase(x));
+    const sacar = (es: (x: any) => boolean) => {
+        const i = especiales ? indiceDeLaAptitud(especiales, es, (x) => toInt(x?.idClase), clase) : -1;
+        return i < 0 ? undefined : especiales!.splice(i, 1)[0];
+    };
+    return sacar((x) => mismo(x) && mismoExtra(x?.idExtra, idExtra)) ?? sacar(mismo);
+}
+
+/**
+ * Si otro de `niveles` (los que se quedan) sigue dando la aptitud con ese extra: la ficha guarda una sola (el ataque
+ * furtivo 1d6 del paladín caído en guardia negro 1 y otra vez en el 4.º; H5 de la revisión del máster de la tanda 8e). La
+ * guardada en `especiales` con la clase del nivel que se va (`idClase`; tanda 8x) solo la sigue dando otro nivel de esa
+ * clase. Lo usan la pérdida de nivel y el intercambio de niveles de una ex clase.
+ */
+export function laSigueDandoOtroNivel(especiales: any[] | undefined, niveles: Parameters<typeof vecesQueApuntanLaAptitud>[0],
+    idEspecial: number, idExtra: number, idClase: number): boolean {
+    const conSuClase = idClase > 0 && (especiales ?? []).some((x) => toInt(x?.idEspecial) === idEspecial && mismoExtra(x?.idExtra, idExtra)
+        && toInt(x?.idClase) === idClase);
+    return vecesQueApuntanLaAptitud(niveles, idEspecial, idExtra, conSuClase ? idClase : 0) > 0;
 }
 
 /**

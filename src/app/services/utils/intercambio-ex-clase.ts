@@ -4,7 +4,8 @@ import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateNivelDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { textoAtaqueBase } from './ataque-base';
 import {
-    esConjuroConocidoDeLaClase, especialesConSusClases, quitarAumentosDeNiveles, SALVACIONES_DEL_ALTA, sacarDoteDeLaFicha, sacarEspecialDeLaFicha, sacarPrimero,
+    esConjuroConocidoDeLaClase, especialesConSusClases, laSigueDandoOtroNivel, quitarAumentosDeNiveles, SALVACIONES_DEL_ALTA, sacarDoteDeLaFicha,
+    sacarEspecialDeLaFicha, sacarPrimero,
 } from './correccion-ficha';
 import { origenDeNivelDeClase } from './niveles-creacion';
 import { detalleConSustituciones, sustitucionesDeLaClase } from './niveles-sustitucion';
@@ -268,14 +269,9 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
     if (!col.clases.some((c: any) => toInt(c.idClase) === idClase))
         col.clases.push({ idClase, nivel: nivelDespues });
 
-    // Lo que se va: las elecciones de la clase de cada nivel que cambia, con la clase y el número de antes.
-    // La elegida con su clase (`idClase`; tanda 8x) solo la sigue dando otro nivel de esa clase.
-    const seQueda = (tipo: 'especial', id: number, idExtra: number, deLaClase: number) => {
-        const conSuClase = col.especiales.some((x: any) => toInt(x?.idEspecial) === id && extraComparable(x?.idExtra) === idExtra
-            && toInt(x?.idClase) === deLaClase);
-        return niveles.some((n, i) => !cambiados.has(i) && (!conSuClase || toInt(nivelesAntes[i]?.idClase) === deLaClase)
-            && (n.elecciones ?? []).some((e) => e.tipo === tipo && toInt(e.idElemento) === id && extraComparable(e.idExtra) === idExtra));
-    };
+    // Lo que se va: las elecciones de la clase de cada nivel que cambia, con la clase y el número de antes, salvo las que
+    // sigue dando un nivel que no cambia (`laSigueDandoOtroNivel`: los que no cambian conservan su clase).
+    const queSeQuedan = niveles.filter((_n, i) => !cambiados.has(i));
     let conjurosOlvidados = false;
     cambiados.forEach((i) => {
         const antes = nivelesAntes[i];
@@ -286,7 +282,8 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
             const id = toInt(e.idElemento);
             const idExtra = extraComparable(e.idExtra);
             if (e.tipo === 'especial') {
-                if (!seQueda('especial', id, idExtra, toInt(antes.idClase)) && sacarEspecialDeLaFicha(col.especiales, id, idExtra, toInt(antes.idClase)))
+                if (!laSigueDandoOtroNivel(col.especiales, queSeQuedan, id, idExtra, toInt(antes.idClase))
+                    && sacarEspecialDeLaFicha(col.especiales, id, idExtra, toInt(antes.idClase)))
                     quitado.especiales.push(id);
             } else if (e.tipo === 'dote' && (HUECOS_DE_LA_CLASE.has(`${e.hueco ?? ''}`) || e.origen === origen)) {
                 if (sacarDoteDeLaFicha(col.dotes, id, idExtra, e.origen, { cualquierExtra: true }))

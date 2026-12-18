@@ -200,7 +200,7 @@ import {
     getVectorDesdeNombreBasico,
     nombreBasicoDesdeVector,
 } from './utils/alineamiento-contrato';
-import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, habilidadesPorExtraDeLaAptitud, listaDeDotesDeLaAptitud, listadoConjurosClase, motivoFueraDeLaListaDeLaAptitud, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, pgEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
+import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, eleccionesDeLaFila, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, habilidadesPorExtraDeLaAptitud, listaDeDotesDeLaAptitud, listadoConjurosClase, motivoFueraDeLaListaDeLaAptitud, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, pgEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
 import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
 import { bonificadorAtaqueEpico, bonificadorSalvacionEpico, epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorClase } from './utils/niveles-epicos';
@@ -210,7 +210,7 @@ import {
 } from './utils/penalizacion-experiencia';
 import { calcularPuntosGolpe, carasDado, dadoTrasPasos, DadoDeGolpe, dgDelMonstruoDeLaMascota, GrupoDadosGolpe, pgDeLasDotes } from './utils/puntos-golpe';
 import {
-    apuntarEleccion, construirNivelesCreacion, esLaEleccion, etiquetaDelNivel, nivelDelOrden, nivelesDeClaseHasta, ORIGEN_DOTE_ADICIONAL_DE_RAZA, ORIGEN_DOTE_POR_NIVEL, ORIGEN_IDIOMAS_INICIALES,
+    apuntarEleccion, construirNivelesCreacion, esLaEleccion, etiquetaDelNivel, nivelDelOrden, nivelesDeClaseHasta, ORIGEN_DOTE_ADICIONAL_DE_RAZA, vecesQueApuntanLaAptitud, ORIGEN_DOTE_POR_NIVEL, ORIGEN_IDIOMAS_INICIALES,
     NivelTomado, origenDeNivelDeClase, origenDotePorNivelDePersonaje, ponerNivelDeSustitucion, RefNivelTomado,
 } from './utils/niveles-creacion';
 import { tocaIntercambioConjuros } from './utils/subida-nivel';
@@ -3085,10 +3085,7 @@ export class NuevoPersonajeService {
         veces.forEach((enSusAptitudes, idExtra) => {
             // La elegida con su clase cuenta solo en los niveles de esa clase; la de antes, sin clase, en todos.
             const conSuClase = clase > 0 && suyas.some((e) => toInt(e.Id_extra) === idExtra && toInt(e?.Id_clase) === clase);
-            const enSusNiveles = (this.personajeCreacion?.Orden_niveles ?? [])
-                .filter((nivel) => !conSuClase || toInt(nivel?.idClase) === clase)
-                .flatMap((nivel) => nivel?.elecciones ?? [])
-                .filter((eleccion) => esLaEleccion(eleccion, 'especial', id, idExtra)).length;
+            const enSusNiveles = vecesQueApuntanLaAptitud(this.personajeCreacion?.Orden_niveles, id, idExtra, conSuClase ? clase : 0);
             veces.set(idExtra, Math.max(enSusAptitudes, enSusNiveles));
         });
         return Array.from(veces.entries()).flatMap(([idExtra, n]) => Array.from({ length: n }, () => idExtra));
@@ -3143,8 +3140,7 @@ export class NuevoPersonajeService {
      */
     private clavesDeLasElecciones(detalleNivel: ClaseNivelDetalle, especialNivel: ClaseEspecialNivel): string[] {
         const clave = this.claveEspecialNivel(detalleNivel, especialNivel);
-        const elecciones = Math.max(1, Math.min(10, toInt(especialNivel?.Elecciones) || 1));
-        return Array.from({ length: elecciones }, (_valor, i) => i === 0 ? clave : `${clave}#${i + 1}`);
+        return Array.from({ length: eleccionesDeLaFila(especialNivel) }, (_valor, i) => i === 0 ? clave : `${clave}#${i + 1}`);
     }
 
     /** La fila de una dote en la tabla del nivel, como `claveEspecialNivel`. */
@@ -15643,8 +15639,7 @@ export class NuevoPersonajeService {
                 idExtra: extraComparable(fila?.Id_extra),
                 extra: opcion.extra,
                 elegir: fila?.Extra_comodin === 'elegir',
-                elecciones: opcion.tipo === 'especial' && fila?.Extra_comodin === 'elegir'
-                    ? Math.max(1, Math.min(10, toInt(opcion.especialNivel?.Elecciones) || 1)) : 1,
+                elecciones: opcion.tipo === 'especial' && fila?.Extra_comodin === 'elegir' ? eleccionesDeLaFila(opcion.especialNivel) : 1,
                 otorgaDote,
                 tipoDeDote: daDote?.tipo ?? null,
                 ...(daDote?.listaDotes ? { listaDotes: daDote.listaDotes } : {}),

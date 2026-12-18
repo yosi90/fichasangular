@@ -68,6 +68,7 @@ import { getAlineamientoBasicoIdPorNombre } from './utils/alineamiento-contrato'
 import { modificadoresDePartes, normalizarTotal, totalVacio } from './utils/personaje-totales';
 import { normalizarDefensa, normalizarDinero, normalizarModificadoresEquipo, normalizarPiezasEquipo } from './utils/personaje-equipo-mapper';
 import { resumenClases } from './utils/resumen-clases';
+import { especialesConSusClases } from './utils/correccion-ficha';
 import { leerComodin } from './utils/comodin';
 import { clasePredilectaDeRaza, noPenalizaMulticlase, penalizacionExperiencia } from './utils/penalizacion-experiencia';
 import { idExtraHabilidadParaGuardar } from './utils/habilidad-extra-visible';
@@ -768,19 +769,18 @@ export class PersonajeService {
                 colecciones.habilidades.custom = habilidadesCustom;
         }
 
-        // Las aptitudes especiales de las clases (en la creación, `Claseas`), con su extra; 0 es «Nada».
-        const especiales = toArray<any>((personaje as any)?.Claseas)
+        // Las aptitudes especiales de las clases (en la creación, `Claseas`), con su extra; 0 es «Nada». Con la clase de la
+        // elección de su extra, si la tiene y es suya (`especialesConSusClases`; tanda 8x; la API rechaza otra, E7 de la
+        // revisión del máster de la 8x).
+        const especiales: Array<{ idEspecial: number; idExtra: number; idClase?: number; }> = especialesConSusClases(toArray<any>((personaje as any)?.Claseas)
             .map((entrada) => {
                 const idEspecial = toInt(entrada?.Id ?? entrada?.id ?? entrada?.idEspecial);
                 if (idEspecial <= 0)
                     return null;
-                // Con la clase de la elección de su extra, si la tiene y es suya (tanda 8x; la API rechaza otra, E7 de la
-                // revisión del máster de la 8x).
                 const idClase = toInt(entrada?.Id_clase ?? entrada?.idClase);
-                const suya = (colecciones.clases ?? []).some((c) => toInt(c?.idClase) === idClase);
-                return { idEspecial, idExtra: extraComparable(entrada?.Id_extra ?? entrada?.idExtra), ...(idClase > 0 && suya ? { idClase } : {}) };
+                return { idEspecial, idExtra: extraComparable(entrada?.Id_extra ?? entrada?.idExtra), ...(idClase > 0 ? { idClase } : {}) };
             })
-            .filter((entrada): entrada is { idEspecial: number; idExtra: number; idClase?: number; } => !!entrada);
+            .filter((entrada) => !!entrada), colecciones.clases);
         if (especiales.length > 0)
             colecciones.especiales = especiales;
 
