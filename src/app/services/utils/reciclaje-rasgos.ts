@@ -544,7 +544,8 @@ export function fichaConLosCambiosDeClase(entrada: PersonajeCreateRequestDto, id
         if (c.pone) {
             const idExtra = extraComparable(c.pone.idExtra);
             if (c.tipo === 'especial' && !especiales.some((x) => toInt(x?.idEspecial) === c.pone!.id && mismoExtra(toInt(x?.idExtra), idExtra)))
-                especiales.push({ idEspecial: c.pone.id, idExtra });
+                // Con la clase del hueco, como en la creación: la energía que elija cuenta con su cifra (tanda 8x).
+                especiales.push({ idEspecial: c.pone.id, idExtra, idClase });
             if (c.tipo === 'dote')
                 dotes.push({ idDote: c.pone.id, idExtra, ...(c.pone.origen ? { origen: c.pone.origen } : {}) });
             elecciones?.push({ tipo: c.tipo, idElemento: c.pone.id, idExtra, ...(c.tipo === 'dote' && c.pone.origen ? { origen: c.pone.origen } : {}) });

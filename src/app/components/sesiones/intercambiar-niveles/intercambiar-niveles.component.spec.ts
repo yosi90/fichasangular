@@ -8,6 +8,7 @@ import { ClaseService } from 'src/app/services/clase.service';
 import { ConjuroService } from 'src/app/services/conjuro.service';
 import { ConjuroCatalogosService } from 'src/app/services/conjuro-catalogos.service';
 import { EspecialService } from 'src/app/services/especial.service';
+import { EquipoService } from 'src/app/services/equipo.service';
 import { DisciplinaConjurosService } from 'src/app/services/disciplina-conjuros.service';
 import { DominioService } from 'src/app/services/dominio.service';
 import { DoteService } from 'src/app/services/dote.service';
@@ -67,7 +68,7 @@ describe('IntercambiarNivelesComponent (intercambiar niveles de una ex clase, ta
                 { provide: NavegacionRolService, useValue: new NavegacionRolService() },
                 ...[CampanaService, ClaseService, DoteService, ConjuroService, ConjuroCatalogosService, HabilidadService, IdiomaService, DominioService, RazaService,
                     PlantillaService, EscuelaConjurosService, DisciplinaConjurosService, EnemigoPredilectoService, ArmaService, ArmaduraService,
-                    GrupoArmaService, GrupoArmaduraService, SubtipoService, DeidadService, MonstruoService, TipoCriaturaService, TrucoService, EspecialService].map((provide) => ({ provide, useValue: {} })),
+                    GrupoArmaService, GrupoArmaduraService, SubtipoService, DeidadService, MonstruoService, TipoCriaturaService, TrucoService, EquipoService, EspecialService].map((provide) => ({ provide, useValue: {} })),
             ],
         }).compileComponents();
         fixture = TestBed.createComponent(IntercambiarNivelesComponent);

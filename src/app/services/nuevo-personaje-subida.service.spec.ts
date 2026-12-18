@@ -1668,7 +1668,7 @@ describe('El reciclaje de un rasgo de clase (R3; Manual del jugador II, págs. 1
             expect(quinto).not.toContain(['dote', 80, 0]);
 
             const ficha = fichaConElReciclaje(guardado.entrada, reciclajeDelPlan(plan), { rasgo: plan });
-            expect(ficha.colecciones?.especiales).toContain({ idEspecial: 5, idExtra: 111 });
+            expect(ficha.colecciones?.especiales).toContain({ idEspecial: 5, idExtra: 111, idClase: 9 });
             expect(ficha.colecciones?.especiales).not.toContain({ idEspecial: 5, idExtra: 12 });
             expect((ficha.colecciones?.dotes ?? []).map((d) => [d.idDote, d.origen])).toContain([90, 'Dote adicional: Mago nivel 5']);
             expect((ficha.colecciones?.dotes ?? []).some((d) => d.idDote === 80)).toBeFalse();
@@ -1774,7 +1774,7 @@ describe('El reciclaje de un rasgo de clase (R3; Manual del jugador II, págs. 1
             expect(aptitudesDe(motor)).toContain([2247, 0]);
             expect(aptitudesDe(motor)).not.toContain([57, 0]);
             const ficha = fichaConElReciclaje(guardado.entrada, reciclajeDelPlan(plan), { rasgo: plan });
-            expect(ficha.colecciones?.especiales).toContain({ idEspecial: 2247, idExtra: 0 });
+            expect(ficha.colecciones?.especiales).toContain({ idEspecial: 2247, idExtra: 0, idClase: 12 });
             expect(ficha.niveles?.[9].elecciones?.map((e) => [e.tipo, e.idElemento])).toContain(['especial', 2247]);
             expect(ficha.niveles?.[9].elecciones?.map((e) => [e.tipo, e.idElemento])).not.toContain(['especial', 57]);
         });
@@ -1862,7 +1862,7 @@ describe('El reciclaje de un rasgo de clase (R3; Manual del jugador II, págs. 1
             expect(aplicarReciclajeAlMotor(motor, plan)).toBeTrue();
             expect(aptitudesDe(motor)).toEqual(jasmine.arrayWithExactContents([[107, 202], [107, 203]]));
             const ficha = fichaConElReciclaje(guardado.entrada, reciclajeDelPlan(plan), { rasgo: plan });
-            expect(ficha.colecciones?.especiales).toEqual(jasmine.arrayWithExactContents([{ idEspecial: 107, idExtra: 202 }, { idEspecial: 107, idExtra: 203 }]));
+            expect(ficha.colecciones?.especiales).toEqual(jasmine.arrayWithExactContents([{ idEspecial: 107, idExtra: 202, idClase: 15 }, { idEspecial: 107, idExtra: 203, idClase: 15 }]));
             expect(ficha.niveles?.[0].elecciones).toContain(jasmine.objectContaining({ tipo: 'especial', idElemento: 107, idExtra: 203 }));
             expect(ficha.niveles?.[0].elecciones).not.toContain(jasmine.objectContaining({ tipo: 'especial', idElemento: 107, idExtra: 201 }));
         });

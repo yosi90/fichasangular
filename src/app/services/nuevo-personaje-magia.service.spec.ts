@@ -952,7 +952,7 @@ describe('Clases propias con las respuestas reales de la API', () => {
                     service.PersonajeCreacion,
                     { idAlineamiento: 5, idGenero: 1, idDeidad: 1 } as any,
                 );
-                expect(payload.colecciones?.especiales).toContain({ idEspecial: 2595, idExtra: 137 });
+                expect(payload.colecciones?.especiales).toContain({ idEspecial: 2595, idExtra: 137, idClase: 419 });
             });
         });
     });
