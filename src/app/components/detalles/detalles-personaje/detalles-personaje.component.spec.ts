@@ -795,13 +795,13 @@ describe('DetallesPersonajeComponent', () => {
             expect(plantilla).toHaveBeenCalledWith({ id: 1, nombre: 'Liche' });
         });
 
-        it('enseña los familiares y compañeros y abre su detalle', () => {
+        it('enseña los familiares y compañeros en «Mascotas», como Companion, y abre su detalle', () => {
             component.pj.Familiares = [{ Id: 101, Nombre: 'Cuervo sabio' } as any];
             component.pj.Companeros = [{ Id: 202, Nombre: 'Lobo fiel' } as any];
             const monstruo = spyOn(component.monstruoDetalles, 'emit');
             verPagina();
 
-            expect(textos('.ficha-subtitulo, li', lateral('Familiares y compañeros')))
+            expect(textos('.ficha-subtitulo, li', lateral('Mascotas')))
                 .toEqual(['Familiares', 'Cuervo sabio', 'Compañeros animales', 'Lobo fiel']);
             enlace('Lobo fiel').click();
             expect(monstruo).toHaveBeenCalledWith(jasmine.objectContaining({ Id: 202 }));
@@ -811,7 +811,7 @@ describe('DetallesPersonajeComponent', () => {
             component.pj.Companeros = [{ Id: 202, Nombre: 'Lomo', Inactiva: true } as any, { Id: 203, Nombre: 'Lobo fiel' } as any];
             verPagina();
 
-            expect(textos('li', lateral('Familiares y compañeros')))
+            expect(textos('li', lateral('Mascotas')))
                 .toEqual(['Lobo fiel', 'Lomo (inactivo hasta que vuelva a cumplir lo que pide su fila)']);
         });
 

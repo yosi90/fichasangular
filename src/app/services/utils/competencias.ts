@@ -1,4 +1,4 @@
-import { unirLista } from 'src/app/components/detalles/ficha/ficha';
+import { conjuncionAnte } from 'src/app/components/detalles/ficha/ficha';
 import { Competencias } from 'src/app/interfaces/genericas';
 import { ArmaComoTipo } from 'src/app/interfaces/raza';
 import { ClaveEntidadPrerrequisito, clavesDeEntidades } from './identidad-prerrequisitos';
@@ -53,14 +53,49 @@ export function competenciasDeAptitudes(
 }
 
 /**
- * Las competencias de una raza o una aptitud (`Competencias`) por tipo, para la tabla de su detalle: «Armas», «Grupos de
- * armas», «Armaduras y escudos» y «Grupos de armaduras», cada uno con sus nombres; los tipos sin ninguno, fuera.
+ * Una competencia en el lateral «Competencias» de un detalle (lienzo «Rol: competencias comunes», D1): su nombre, su id si
+ * lleva a su detalle (un arma o una armadura; un grupo, no) y, en la clase, sus extras y su detalle.
  */
-export function filasDeCompetencias(competencias: Partial<Competencias> | null | undefined): Array<{ tipo: string; nombres: string; }> {
-    return ([['Armas', competencias?.Armas], ['Grupos de armas', competencias?.Grupos_arma],
-        ['Armaduras y escudos', competencias?.Armaduras], ['Grupos de armaduras', competencias?.Grupos_armadura]] as const)
-        .map(([tipo, lista]) => ({ tipo, nombres: (lista ?? []).map((item) => item.Nombre).filter((nombre) => tieneTextoVisible(nombre)).join(', ') }))
-        .filter((fila) => fila.nombres.length > 0);
+export interface CompetenciaDeFicha {
+    nombre: string;
+    id: number | null;
+    extras: string[];
+    detalle: string;
+}
+
+/** El lateral «Competencias» de una clase, una raza o una aptitud: los grupos primero, como texto, y luego las piezas. */
+export interface CompetenciasDeFicha {
+    armas: CompetenciaDeFicha[];
+    armaduras: CompetenciaDeFicha[];
+}
+
+/** Un trozo de una frase con enlaces: el texto y, si lleva a un arma, su id. */
+export interface FragmentoDeTexto {
+    texto: string;
+    idArma?: number;
+}
+
+function competenciaDeFicha(item: { Id?: unknown; Nombre?: unknown; } | null | undefined, conEnlace: boolean): CompetenciaDeFicha {
+    const id = toInt(item?.Id);
+    return { nombre: `${item?.Nombre ?? ''}`.trim(), id: conEnlace && id > 0 ? id : null, extras: [], detalle: '' };
+}
+
+/**
+ * Las competencias de una raza o una aptitud (`Competencias`) para el lateral de su detalle: en «Armas», los grupos de
+ * armas y después las armas, con su enlace; en «Armaduras y escudos», igual. Sin nombre, fuera.
+ */
+export function competenciasDeFicha(competencias: Partial<Competencias> | null | undefined): CompetenciasDeFicha {
+    const lista = (items: readonly any[] | null | undefined, conEnlace: boolean) => (items ?? [])
+        .map((item) => competenciaDeFicha(item, conEnlace)).filter((item) => tieneTextoVisible(item.nombre));
+    return {
+        armas: [...lista(competencias?.Grupos_arma, false), ...lista(competencias?.Armas, true)],
+        armaduras: [...lista(competencias?.Grupos_armadura, false), ...lista(competencias?.Armaduras, true)],
+    };
+}
+
+/** Si el lateral tiene algo que enseñar (también la familiaridad de la raza). */
+export function hayCompetenciasDeFicha(competencias: CompetenciasDeFicha, familiaridad: readonly FragmentoDeTexto[][] = []): boolean {
+    return competencias.armas.length > 0 || competencias.armaduras.length > 0 || familiaridad.length > 0;
 }
 
 /** «marciales», «sencillas», «exóticas»: el tipo de arma en plural y en minúscula. */
@@ -70,16 +105,27 @@ function tipoEnPlural(tipo: string): string {
 }
 
 /**
- * La familiaridad con armas de una raza (`Armas_como_tipo`; tanda 8v), por tipo: «urgrosh enano y hacha de guerra enana,
- * como marciales». Con varios tipos, una parte por tipo separada con «;». Sin ninguna, vacío.
+ * La familiaridad con armas de una raza (`Armas_como_tipo`; tanda 8v), una frase por tipo y cada arma con su enlace
+ * (lienzo de 2026-12, D1): «Urgrosh enano y hacha de guerra enana, como marciales.». Sin ninguna, ninguna frase.
  */
-export function textoDeArmasComoTipo(armas: readonly ArmaComoTipo[] | null | undefined): string {
-    const porTipo = new Map<string, string[]>();
+export function textoDeArmasComoTipo(armas: readonly ArmaComoTipo[] | null | undefined): FragmentoDeTexto[][] {
+    const porTipo = new Map<string, Array<{ nombre: string; id: number; }>>();
     (armas ?? []).forEach((item) => {
-        const arma = `${item?.Arma?.Nombre ?? ''}`.trim();
+        const nombre = `${item?.Arma?.Nombre ?? ''}`.trim();
         const tipo = `${item?.Tipo?.Nombre ?? ''}`.trim();
-        if (arma.length > 0 && tipo.length > 0)
-            porTipo.set(tipo, [...(porTipo.get(tipo) ?? []), arma.toLocaleLowerCase('es')]);
+        if (nombre.length > 0 && tipo.length > 0)
+            porTipo.set(tipo, [...(porTipo.get(tipo) ?? []), { nombre, id: toInt(item?.Arma?.Id) }]);
     });
-    return Array.from(porTipo, ([tipo, nombres]) => `${unirLista(nombres, 'y')}, como ${tipoEnPlural(tipo)}`).join('; ');
+    return Array.from(porTipo, ([tipo, armasDelTipo]) => {
+        const frase: FragmentoDeTexto[] = [];
+        armasDelTipo.forEach((arma, i) => {
+            const minuscula = arma.nombre.toLocaleLowerCase('es');
+            const texto = i === 0 ? minuscula.charAt(0).toLocaleUpperCase('es') + minuscula.slice(1) : minuscula;
+            if (i > 0)
+                frase.push({ texto: i === armasDelTipo.length - 1 ? ` ${conjuncionAnte(minuscula, 'y')} ` : ', ' });
+            frase.push(arma.id > 0 ? { texto, idArma: arma.id } : { texto });
+        });
+        frase.push({ texto: `, como ${tipoEnPlural(tipo)}.` });
+        return frase;
+    });
 }

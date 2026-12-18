@@ -26,6 +26,22 @@
 .lista-catalogo__cuenta
     color: $ficha-texto-suave
 
+// Dentro de otra tarjeta: sin la suya, y el título como los subtítulos de esa tarjeta.
+.lista-catalogo--incrustada
+    padding: 0
+    background: none
+    box-shadow: none
+
+    .insercion-tarjeta__titulo
+        font-size: 13px
+        font-weight: 500
+        letter-spacing: 0
+        text-transform: none
+        color: $ficha-texto-suave
+
+.lista-catalogo__nota
+    @include inserciones.nota-de-insercion
+
 .lista-catalogo__vacio
     @include inserciones.lista-vacia
     margin: 0

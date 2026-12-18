@@ -418,8 +418,10 @@ describe('DetallesClaseComponent', () => {
         });
 
         const spy = spyOn(component.armaDetallesId, 'emit');
-        const item = component.getCompetenciasVisibles('Armas')[0];
-        component.abrirDetalleCompetencia('Armas', item);
+        fixture.detectChanges();
+        const enlace = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('app-ficha-competencias .ficha-enlace'))
+            .find((boton) => boton.textContent?.trim() === 'Espada larga');
+        enlace?.click();
 
         expect(spy).toHaveBeenCalledWith(8);
     });

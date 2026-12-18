@@ -403,7 +403,7 @@
 </ng-template>
 
 <ng-template #companiaTpl>
-    <app-ficha-lateral [titulo]="m.monturas.length > 0 ? 'Mascotas' : 'Familiares y compañeros'" *ngIf="m.familiares.length > 0 || m.companeros.length > 0 || m.monturas.length > 0">
+    <app-ficha-lateral titulo="Mascotas" *ngIf="m.familiares.length > 0 || m.companeros.length > 0 || m.monturas.length > 0">
         <div class="ficha-grupo" *ngIf="m.familiares.length > 0">
             <h3 class="ficha-subtitulo">Familiares</h3>
             <ng-container *ngTemplateOutlet="listaTpl; context: { $implicit: m.familiares, abrir: abrirMonstruo }"></ng-container>

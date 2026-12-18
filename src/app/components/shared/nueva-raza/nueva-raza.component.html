@@ -429,7 +429,7 @@
                 <div class="step-layout">
                     <div class="step-main">
                         <section class="step-section form-panel">
-                            <h3 class="form-panel-title">Idiomas y competencias</h3>
+                            <h3 class="form-panel-title">Idiomas</h3>
                             <div class="lookup-grid">
                                 <div class="lookup-block">
                                     <div class="lookup-with-action">
@@ -451,78 +451,18 @@
                                         </span>
                                     </div>
                                 </div>
-
-                                <div class="lookup-block">
-                                    <mat-form-field appearance="fill">
-                                        <mat-label>Buscar arma con competencia</mat-label>
-                                        <input matInput [value]="relacionQueries.armasCompetenciaSeleccionadas" (input)="actualizarRelacionQuery('armasCompetenciaSeleccionadas', $any($event.target).value)" [matAutocomplete]="armasAuto" />
-                                        <mat-autocomplete #armasAuto="matAutocomplete" [displayWith]="displayAutocompleteVacio" (optionSelected)="agregarSeleccion('armasCompetenciaSeleccionadas', $event.option.value)">
-                                            <mat-option *ngFor="let arma of getOpcionesRelacion('armasCompetenciaSeleccionadas', armas); trackBy: trackById" [value]="arma.Id">{{arma.Nombre}}</mat-option>
-                                        </mat-autocomplete>
-                                    </mat-form-field>
-                                    <div class="selected-chips">
-                                        <span class="selected-chip" *ngFor="let id of armasCompetenciaSeleccionadas">
-                                            {{getEtiquetaRelacion(armas, id)}}
-                                            <button mat-icon-button type="button" matTooltip="Quitar" (click)="quitarSeleccion('armasCompetenciaSeleccionadas', id)"><mat-icon>close</mat-icon></button>
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div class="lookup-block">
-                                    <mat-form-field appearance="fill">
-                                        <mat-label>Buscar armadura con competencia</mat-label>
-                                        <input matInput [value]="relacionQueries.armadurasCompetenciaSeleccionadas" (input)="actualizarRelacionQuery('armadurasCompetenciaSeleccionadas', $any($event.target).value)" [matAutocomplete]="armadurasAuto" />
-                                        <mat-autocomplete #armadurasAuto="matAutocomplete" [displayWith]="displayAutocompleteVacio" (optionSelected)="agregarSeleccion('armadurasCompetenciaSeleccionadas', $event.option.value)">
-                                            <mat-option *ngFor="let armadura of getOpcionesRelacion('armadurasCompetenciaSeleccionadas', armaduras); trackBy: trackById" [value]="armadura.Id">{{armadura.Nombre}}</mat-option>
-                                        </mat-autocomplete>
-                                    </mat-form-field>
-                                    <div class="selected-chips">
-                                        <span class="selected-chip" *ngFor="let id of armadurasCompetenciaSeleccionadas">
-                                            {{getEtiquetaRelacion(armaduras, id)}}
-                                            <button mat-icon-button type="button" matTooltip="Quitar" (click)="quitarSeleccion('armadurasCompetenciaSeleccionadas', id)"><mat-icon>close</mat-icon></button>
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div class="lookup-block">
-                                    <mat-form-field appearance="fill">
-                                        <mat-label>Buscar grupo de arma</mat-label>
-                                        <input matInput [value]="relacionQueries.gruposArmaSeleccionados" (input)="actualizarRelacionQuery('gruposArmaSeleccionados', $any($event.target).value)" [matAutocomplete]="gruposArmaAuto" />
-                                        <mat-autocomplete #gruposArmaAuto="matAutocomplete" [displayWith]="displayAutocompleteVacio" (optionSelected)="agregarSeleccion('gruposArmaSeleccionados', $event.option.value)">
-                                            <mat-option *ngFor="let grupo of getOpcionesRelacion('gruposArmaSeleccionados', gruposArmas); trackBy: trackById" [value]="grupo.Id">{{grupo.Nombre}}</mat-option>
-                                        </mat-autocomplete>
-                                    </mat-form-field>
-                                    <div class="selected-chips">
-                                        <span class="selected-chip" *ngFor="let id of gruposArmaSeleccionados">
-                                            {{getEtiquetaRelacion(gruposArmas, id)}}
-                                            <button mat-icon-button type="button" matTooltip="Quitar" (click)="quitarSeleccion('gruposArmaSeleccionados', id)"><mat-icon>close</mat-icon></button>
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div class="lookup-block">
-                                    <mat-form-field appearance="fill">
-                                        <mat-label>Buscar grupo de armadura</mat-label>
-                                        <input matInput [value]="relacionQueries.gruposArmaduraSeleccionados" (input)="actualizarRelacionQuery('gruposArmaduraSeleccionados', $any($event.target).value)" [matAutocomplete]="gruposArmaduraAuto" />
-                                        <mat-autocomplete #gruposArmaduraAuto="matAutocomplete" [displayWith]="displayAutocompleteVacio" (optionSelected)="agregarSeleccion('gruposArmaduraSeleccionados', $event.option.value)">
-                                            <mat-option *ngFor="let grupo of getOpcionesRelacion('gruposArmaduraSeleccionados', gruposArmaduras); trackBy: trackById" [value]="grupo.Id">{{grupo.Nombre}}</mat-option>
-                                        </mat-autocomplete>
-                                    </mat-form-field>
-                                    <div class="selected-chips">
-                                        <span class="selected-chip" *ngFor="let id of gruposArmaduraSeleccionados">
-                                            {{getEtiquetaRelacion(gruposArmaduras, id)}}
-                                            <button mat-icon-button type="button" matTooltip="Quitar" (click)="quitarSeleccion('gruposArmaduraSeleccionados', id)"><mat-icon>close</mat-icon></button>
-                                        </span>
-                                    </div>
-                                </div>
                             </div>
-
-                            <!-- La familiaridad con armas (Manual del jugador, pág. 15): no da competencia; el arma cuenta como el
-                                 tipo de la fila en lugar del suyo (el urgrosh enano del enano, marcial). -->
-                            <app-armas-como-tipo-editor [filas]="armasComoTipo" [armas]="armas" [grupos]="gruposArmas" [deshabilitado]="guardando"
-                                [error]="errores.mensajeDe('armas_como_tipo')" (filasChange)="cambiarArmasComoTipo($event)">
-                            </app-armas-como-tipo-editor>
                         </section>
+
+                        <!-- Las competencias (lienzo «Rol: competencias comunes», A1): la familiaridad con armas (Manual del
+                             jugador, pág. 15) va bajo «Armas»; no da competencia: el arma cuenta como el tipo de la fila. -->
+                        <app-competencias-editor [elegidas]="competenciasElegidas" [opciones]="opcionesCompetencias" [deshabilitado]="guardando"
+                            (elegidasChange)="cambiarCompetencias($event)">
+                            <app-armas-como-tipo-editor competenciasFamiliaridad [incrustado]="true" [filas]="armasComoTipo" [armas]="armas"
+                                [grupos]="gruposArmas" [deshabilitado]="guardando" [error]="errores.mensajeDe('armas_como_tipo')"
+                                (filasChange)="cambiarArmasComoTipo($event)">
+                            </app-armas-como-tipo-editor>
+                        </app-competencias-editor>
 
                         <!-- Los idiomas adicionales por Inteligencia (Manual del jugador, cap. 2): los que puede aprender con una
                              Inteligencia alta. Cualquiera no secreto (el humano) o los de su lista (el enano), más los de su clase. -->

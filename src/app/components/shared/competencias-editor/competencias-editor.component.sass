@@ -1,0 +1,145 @@
+@use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../../../../assets/css/preformas/inserciones' as inserciones
+
+// Las competencias de una clase, una raza o una aptitud (lienzo «Rol: competencias comunes», A1): la tarjeta del marco
+// con dos mitades; los grupos, chips que se pulsan (rosa $active al estar elegidos, con su marca); las piezas, chips que
+// se quitan, y el «Añadir…» de siempre. En estrecho, las mitades se apilan y los chips miden 44 px.
+:host
+    display: block
+    container-type: inline-size
+
+.competencias__error
+    @include inserciones.error-de-lista
+    margin: 0
+
+.competencias__mitades
+    display: grid
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+    gap: 16px 24px
+    align-items: start
+
+    @container (max-width: 640px)
+        grid-template-columns: minmax(0, 1fr)
+
+.competencias__mitad, .competencias__bloque
+    display: flex
+    flex-direction: column
+    gap: 12px
+    min-width: 0
+
+.competencias__bloque
+    gap: 8px
+
+    app-catalogo-buscador
+        width: 100%
+
+.competencias__titulo
+    margin: 0
+    font-size: 16px
+    font-weight: 500
+    color: $ficha-blanco
+
+.competencias__sub
+    font-size: 13px
+    font-weight: 500
+    color: $ficha-texto-suave
+
+.competencias__chips
+    display: flex
+    flex-wrap: wrap
+    gap: 8px
+    margin: 0
+    padding: 0
+    list-style: none
+
+// Un grupo: un botón con `aria-pressed`.
+.competencias__grupo
+    display: inline-flex
+    align-items: center
+    gap: 6px
+    min-height: 36px
+    padding: 0 14px
+    border: 1px solid con-alfa(var(--rol-tinta), .3)
+    border-radius: 999px
+    background: none
+    color: $ficha-texto
+    font: inherit
+    font-size: 14px
+    text-align: left
+    cursor: pointer
+
+    .mat-icon
+        flex: 0 0 16px
+        width: 16px
+        height: 16px
+        font-size: 16px
+
+    &[aria-pressed="true"]
+        border-color: $active
+        background: $active
+        color: $ficha-sobre-activo
+
+    &:disabled
+        opacity: .5
+        cursor: default
+
+    &:focus-visible
+        outline: 2px solid $active
+        outline-offset: 2px
+
+// Una pieza suelta (o un grupo con buscador): su nombre y su ✕.
+.competencias__pieza
+    display: inline-flex
+    align-items: center
+    gap: 2px
+    min-height: 36px
+    padding: 0 4px 0 14px
+    border: 1px solid $ficha-separador
+    border-radius: 999px
+    background: con-alfa(var(--rol-tinta), .08)
+    font-size: 14px
+    color: $ficha-texto
+
+    button
+        display: inline-flex
+        align-items: center
+        justify-content: center
+        width: 30px
+        height: 30px
+        padding: 0
+        border: 0
+        border-radius: 50%
+        background: none
+        color: $ficha-texto-suave
+        cursor: pointer
+
+        .mat-icon
+            width: 18px
+            height: 18px
+            font-size: 18px
+
+        &:disabled
+            opacity: .5
+            cursor: default
+
+        &:focus-visible
+            outline: 2px solid $active
+            outline-offset: 1px
+
+// La familiaridad de la raza, bajo «Armas», separada con una raya; sin ella, nada.
+.competencias__familiaridad
+    padding-top: 14px
+    border-top: 1px solid $ficha-separador
+
+    &:empty
+        display: none
+
+// En el móvil, los chips de 44 px para el dedo.
+@media (pointer: coarse)
+    .competencias__grupo, .competencias__pieza
+        min-height: 44px
+
+    .competencias__pieza button
+        width: 40px
+        height: 40px

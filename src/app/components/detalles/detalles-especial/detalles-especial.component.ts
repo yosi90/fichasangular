@@ -6,7 +6,7 @@ import { EspecialClaseDetalle, EspecialExtraRef, EspecialHabilidadRef } from 'sr
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { NOMBRES_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
-import { filasDeCompetencias } from 'src/app/services/utils/competencias';
+import { CompetenciasDeFicha, competenciasDeFicha, hayCompetenciasDeFicha } from 'src/app/services/utils/competencias';
 import { nombreConSuExtra, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { GrupoPrerrequisitos, agruparPrerrequisitos } from 'src/app/services/utils/prerrequisito-frase';
 
@@ -63,13 +63,17 @@ export class DetallesEspecialComponent {
             return grupos.set(fila.Extra, grupo);
         }, new Map<string, string[]>()), ([extra, habilidades]) => ({ extra, habilidades: habilidades.join(', ') }));
         this.armasConDanoDelExtra = this.armasNaturales.some((arma) => !tieneTextoVisible(arma.Dano));
-        this.competencias = filasDeCompetencias(valor?.Competencias);
+        this.competencias = competenciasDeFicha(valor?.Competencias);
+        this.hayCompetencias = hayCompetenciasDeFicha(this.competencias);
     }
     get especial(): EspecialClaseDetalle {
         return this.especialActual;
     }
 
     @Output() subtipoDetalles: EventEmitter<{ Id?: number | null; Nombre: string; }> = new EventEmitter<{ Id?: number | null; Nombre: string; }>();
+    /** Un arma o una armadura de sus competencias: abre su detalle. */
+    @Output() armaDetallesId: EventEmitter<number> = new EventEmitter<number>();
+    @Output() armaduraDetallesId: EventEmitter<number> = new EventEmitter<number>();
 
     /** Cómo se elige: usa extra, repetible… */
     etiquetas: string[] = [];
@@ -89,8 +93,9 @@ export class DetallesEspecialComponent {
     habilidadesPorExtra: Array<{ extra: string; habilidades: string; }> = [];
     /** Las armas naturales que da a quien la tiene (`Armas_naturales`: el golpetazo de las clases de monstruo). */
     armasNaturales: ArmaNatural[] = [];
-    /** Las competencias que da (`Competencias`: la *Senda de la hoja* del pirata; tanda 8s), por tipo. */
-    competencias: Array<{ tipo: string; nombres: string; }> = [];
+    /** Las competencias que da (`Competencias`: la *Senda de la hoja* del pirata; tanda 8s), para el lateral (D1). */
+    competencias: CompetenciasDeFicha = { armas: [], armaduras: [] };
+    hayCompetencias = false;
     /** Si alguna no trae su daño: es el del extra de cada nivel. */
     armasConDanoDelExtra = false;
     /** Con qué actitud se puede elegir (`Prerrequisitos`), con la frase de la API. */

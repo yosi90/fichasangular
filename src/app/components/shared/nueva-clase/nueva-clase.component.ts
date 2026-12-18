@@ -115,6 +115,7 @@ import { NuevaEspecialComponent } from '../nueva-especial/nueva-especial.compone
 import { PrerrequisitoEditorHostComponent } from '../prerrequisito-editor/prerrequisito-editor-host.component';
 import { PrerrequisitosConservadosComponent } from '../prerrequisito-editor/prerrequisitos-conservados.component';
 import { ResistenciasEnergiaEditorComponent } from '../resistencias-energia-editor/resistencias-energia-editor.component';
+import { CompetenciasEditorComponent, CompetenciasElegidas, OpcionesDeCompetencias } from '../competencias-editor/competencias-editor.component';
 import {
     FilaResistenciaEnergia,
     cuerpoDeResistenciasDeAptitud,
@@ -268,7 +269,7 @@ const NOMBRES_DE_CATALOGO = new Set([
     templateUrl: './nueva-clase.component.html',
     styleUrls: ['./nueva-clase.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, NuevaEspecialComponent, PrerrequisitoEditorHostComponent, PrerrequisitosConservadosComponent, ResistenciasEnergiaEditorComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, NuevaEspecialComponent, PrerrequisitoEditorHostComponent, PrerrequisitosConservadosComponent, ResistenciasEnergiaEditorComponent, CompetenciasEditorComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaClaseComponent) }],
 })
 export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {
@@ -317,6 +318,9 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     private catalogosExtrasDeDote: CatalogosDeExtrasDeDote = { armas: [], armaduras: [], escuelas: [], habilidades: [] };
     gruposArma: NombreIdItem[] = [];
     gruposArmadura: NombreIdItem[] = [];
+    /** Las opciones de `<app-competencias-editor>`, rehechas al llegar cada catálogo. */
+    opcionesCompetencias: OpcionesDeCompetencias = { armas: [], armaduras: [], gruposArma: [], gruposArmadura: [] };
+    private competenciasEnCache: { clave: string; elegidas: CompetenciasElegidas; } | null = null;
     idiomas: NombreIdItem[] = [];
     dotes: any[] = [];
     especiales: EspecialClaseDetalle[] = [];
@@ -1072,6 +1076,33 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
 
     isSeleccionado(tipo: keyof NuevaClaseComponent['seleccionados'], id: number): boolean {
         return this.seleccionados[tipo].has(this.entero(id));
+    }
+
+    /** Lo elegido en las cuatro listas de las competencias, para `<app-competencias-editor>` (el mismo objeto mientras no cambie). */
+    get competenciasElegidas(): CompetenciasElegidas {
+        const elegidas: CompetenciasElegidas = {
+            armas: this.ordenarIds(this.seleccionados.armas), armaduras: this.ordenarIds(this.seleccionados.armaduras),
+            gruposArma: this.ordenarIds(this.seleccionados.gruposArma), gruposArmadura: this.ordenarIds(this.seleccionados.gruposArmadura),
+        };
+        const clave = JSON.stringify(elegidas);
+        if (this.competenciasEnCache?.clave !== clave)
+            this.competenciasEnCache = { clave, elegidas };
+        return this.competenciasEnCache.elegidas;
+    }
+
+    cambiarCompetencias(elegidas: CompetenciasElegidas): void {
+        const ids = (lista: readonly number[]) => new Set(lista.map((id) => this.entero(id)).filter((id) => id > 0));
+        this.seleccionados.armas = ids(elegidas.armas);
+        this.seleccionados.armaduras = ids(elegidas.armaduras);
+        this.seleccionados.gruposArma = ids(elegidas.gruposArma);
+        this.seleccionados.gruposArmadura = ids(elegidas.gruposArmadura);
+    }
+
+    private rehacerOpcionesCompetencias(): void {
+        this.opcionesCompetencias = {
+            armas: opcionesDeCatalogo(this.armas), armaduras: opcionesDeCatalogo(this.armaduras),
+            gruposArma: opcionesDeCatalogo(this.gruposArma), gruposArmadura: opcionesDeCatalogo(this.gruposArmadura),
+        };
     }
 
     toggleSeleccion(tipo: keyof NuevaClaseComponent['seleccionados'], id: number, checked: boolean): void {
@@ -1981,12 +2012,14 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         });
         this.armaSvc.getArmas().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.armas = this.toNombreId(items);
+            this.rehacerOpcionesCompetencias();
             // Con su tipo, para las dotes que solo admiten algunos (Competencia con arma marcial; tanda 8s).
             this.catalogosExtrasDeDote = { ...this.catalogosExtrasDeDote, armas: (items ?? []).map((arma) => extraConTipoArma(arma)) };
             this.catalogosPrerrequisito['armas'] = this.toCatalog(items, 'Id', 'Nombre');
         });
         this.armaduraSvc.getArmaduras().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.armaduras = this.toNombreId(items);
+            this.rehacerOpcionesCompetencias();
             const escudos = new Set((items ?? []).filter((item) => item?.Es_escudo === true).map((item) => this.getId(item)));
             this.catalogosExtrasDeDote = {
                 ...this.catalogosExtrasDeDote,
@@ -1996,10 +2029,12 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         });
         this.grupoArmaSvc.getGruposArmas().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.gruposArma = this.toNombreId(items);
+            this.rehacerOpcionesCompetencias();
             this.catalogosPrerrequisito['grupos_arma'] = this.toCatalog(items, 'Id', 'Nombre');
         });
         this.grupoArmaduraSvc.getGruposArmaduras().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.gruposArmadura = this.toNombreId(items);
+            this.rehacerOpcionesCompetencias();
             this.catalogosPrerrequisito['grupos_armadura'] = this.toCatalog(items, 'Id', 'Nombre');
         });
         this.idiomaSvc.getIdiomas().pipe(takeUntil(this.destroy$)).subscribe((items) => {

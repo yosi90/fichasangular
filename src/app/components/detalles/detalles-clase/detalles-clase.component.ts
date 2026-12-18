@@ -13,6 +13,7 @@ import { dgsDeClase, tieneTablaPorNivel } from 'src/app/services/utils/clase-niv
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
+import { CompetenciaDeFicha, CompetenciasDeFicha, hayCompetenciasDeFicha } from 'src/app/services/utils/competencias';
 import { esClaseSoloEpica, esNivelDeDoteEpica, nivelMaximoDeClase, primerNivelEpicoDeClase, textoCadenciaDoteEpica, tieneListaDeDoteEpica, tieneProgresionEpica } from 'src/app/services/utils/progresion-epica';
 import { NIVEL_EPICO, NIVEL_MAXIMO_SIN_EPICOS } from 'src/app/services/utils/niveles-epicos';
 import { textoRequisitoNivelConjuro } from 'src/app/services/utils/aptitudes-clase';
@@ -143,12 +144,8 @@ export class DetallesClaseComponent {
     flagsPrerrequisito: string[] = [];
     hayCompetencias = false;
     hayHabilidades = false;
-    readonly gruposCompetencias: { clave: keyof Clase['Competencias'], titulo: string }[] = [
-        { clave: 'Armas', titulo: 'Armas' },
-        { clave: 'Armaduras', titulo: 'Armaduras' },
-        { clave: 'Grupos_arma', titulo: 'Grupos de arma' },
-        { clave: 'Grupos_armadura', titulo: 'Grupos de armadura' },
-    ];
+    /** El lateral «Competencias» (D1 del lienzo de 2026-12): los grupos y después las piezas, con sus extras y su detalle. */
+    competenciasFicha: CompetenciasDeFicha = { armas: [], armaduras: [] };
     filasNivel: ClaseNivelDetalle[] = [];
     filasTabla: FilaProgresion[] = [];
     /**
@@ -191,12 +188,6 @@ export class DetallesClaseComponent {
      */
     mostrarTablaPropia: boolean = false;
     renderEspecialesPorNivel: Record<number, ResumenEspecialRenderItem[]> = {};
-    competenciasVisibles: Record<keyof Clase['Competencias'], ElementoVisual[]> = {
-        Armas: [],
-        Armaduras: [],
-        Grupos_arma: [],
-        Grupos_armadura: [],
-    };
     habilidadesVisibles: Record<'Base' | 'Custom', ElementoVisual[]> = {
         Base: [],
         Custom: [],
@@ -327,26 +318,6 @@ export class DetallesClaseComponent {
     }
 
     readonly tieneTextoVisible = tieneTextoVisible;
-
-    getCompetenciasVisibles(grupo: keyof Clase['Competencias']): ElementoVisual[] {
-        return this.competenciasVisibles[grupo] ?? [];
-    }
-
-    esCompetenciaNavegable(grupo: keyof Clase['Competencias'], item: ElementoVisual): boolean {
-        return (grupo === 'Armas' || grupo === 'Armaduras') && Number(item?.idEntidad ?? 0) > 0;
-    }
-
-    abrirDetalleCompetencia(grupo: keyof Clase['Competencias'], item: ElementoVisual): void {
-        const id = Number(item?.idEntidad ?? 0);
-        if (!Number.isFinite(id) || id <= 0)
-            return;
-        if (grupo === 'Armas') {
-            this.armaDetallesId.emit(id);
-            return;
-        }
-        if (grupo === 'Armaduras')
-            this.armaduraDetallesId.emit(id);
-    }
 
     getHabilidadesVisibles(grupo: 'Base' | 'Custom'): ElementoVisual[] {
         return this.habilidadesVisibles[grupo] ?? [];
@@ -924,11 +895,14 @@ export class DetallesClaseComponent {
     }
 
     private recalcularBloquesVisuales() {
-        this.competenciasVisibles = {
-            Armas: this.toVisualItems(this.claseData?.Competencias?.Armas ?? []),
-            Armaduras: this.toVisualItems(this.claseData?.Competencias?.Armaduras ?? []),
-            Grupos_arma: this.toVisualItems(this.claseData?.Competencias?.Grupos_arma ?? []),
-            Grupos_armadura: this.toVisualItems(this.claseData?.Competencias?.Grupos_armadura ?? []),
+        const competencia = (conEnlace: boolean) => (item: ElementoVisual): CompetenciaDeFicha => ({
+            nombre: item.nombre, extras: item.extras, detalle: this.tieneTextoVisible(item.detalle) ? item.detalle : '',
+            id: conEnlace && Number(item.idEntidad ?? 0) > 0 ? Number(item.idEntidad) : null,
+        });
+        const lista = (items: Record<string, any>[] | undefined, conEnlace: boolean) => this.toVisualItems(items ?? []).map(competencia(conEnlace));
+        this.competenciasFicha = {
+            armas: [...lista(this.claseData?.Competencias?.Grupos_arma, false), ...lista(this.claseData?.Competencias?.Armas, true)],
+            armaduras: [...lista(this.claseData?.Competencias?.Grupos_armadura, false), ...lista(this.claseData?.Competencias?.Armaduras, true)],
         };
         this.habilidadesVisibles = {
             Base: this.toVisualItems(this.claseData?.Habilidades?.Base ?? []),
@@ -940,7 +914,7 @@ export class DetallesClaseComponent {
                 habilidad: this.tieneTextoVisible(item.Extra) ? `${item.Habilidad} (${item.Extra})` : item.Habilidad,
                 alineamiento: item.Alineamiento.Nombre,
             }));
-        this.hayCompetencias = Object.values(this.competenciasVisibles).some(items => items.length > 0);
+        this.hayCompetencias = hayCompetenciasDeFicha(this.competenciasFicha);
         this.hayHabilidades = Object.values(this.habilidadesVisibles).some(items => items.length > 0)
             || this.habilidadesPorAlineamiento.length > 0;
     }

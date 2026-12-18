@@ -46,6 +46,30 @@ function claseCargada(): Clase {
 }
 
 describe('NuevaClaseComponent (lo que manda al guardar)', () => {
+    it('las competencias van con el editor común (A1 del lienzo de 2026-12) y se mandan con sus nombres', () => {
+        const editor = crearEditor();
+        editor.armas = [{ Id: 4, Nombre: 'Daga' }, { Id: 9, Nombre: 'Honda' }];
+        editor.gruposArmadura = [{ Id: 1, Nombre: 'Todas las armaduras ligeras' }];
+        (editor as any).rehacerOpcionesCompetencias();
+        (editor as any).hidratarDesdeClase(normalizeClase({
+            ...JSON.parse(JSON.stringify(claseCargada())),
+            Competencias: { Armas: [{ Id: 9, Nombre: 'Honda' }], Armaduras: [], Grupos_arma: [], Grupos_armadura: [] },
+        }));
+        const antes = editor.competenciasElegidas;
+        expect(antes).toEqual({ armas: [9], armaduras: [], gruposArma: [], gruposArmadura: [] });
+        expect(editor.competenciasElegidas).toBe(antes);
+        expect(editor.opcionesCompetencias.armas.map((o) => o.nombre)).toEqual(['Daga', 'Honda']);
+
+        editor.cambiarCompetencias({ armas: [9, 4], armaduras: [], gruposArma: [], gruposArmadura: [1] });
+        expect((editor as any).construirPayload().Competencias).toEqual({
+            Armas: [{ Id: 4, Nombre: 'Daga' }, { Id: 9, Nombre: 'Honda' }],
+            Armaduras: [],
+            Grupos_arma: [],
+            Grupos_armadura: [{ Id: 1, Nombre: 'Todas las armaduras ligeras' }],
+        });
+        expect(editor.isDirty).toBeTrue();
+    });
+
     it('las resistencias a la energía de cada aptitud y cuántas elige una fila «Elegir» van y vuelven (tanda 8x)', () => {
         const editor = crearEditor();
         const clase = normalizeClase({

@@ -455,15 +455,15 @@ describe('NuevaEspecialComponent', () => {
         component.idEspecial = 77;
         component.ngOnInit();
 
-        expect(component.competencias.gruposArma.map((fila) => fila.id)).toEqual([2]);
+        expect(component.competencias.gruposArma).toEqual([2]);
         expect(component.opcionesCompetencia.armas.map((opcion) => opcion.id)).toEqual([30]);
         expect((component as any).construirPayload().competencias).toEqual({ armas: [], armaduras: [], gruposArma: [2], gruposArmadura: [] });
         expect(component.isDirty).toBeFalse();
 
-        component.anadirCompetencia('armas', 30);
-        component.anadirCompetencia('armas', 30);
+        // Lo que avisa el editor común de las competencias (`<app-competencias-editor>`, A1 del lienzo de 2026-12).
+        component.cambiarCompetencias({ ...component.competencias, armas: [30] });
         expect(component.isDirty).toBeTrue();
-        component.quitarCompetencia('gruposArma', component.competencias.gruposArma[0]);
+        component.cambiarCompetencias({ ...component.competencias, gruposArma: [] });
         expect((component as any).construirPayload().competencias).toEqual({ armas: [30], armaduras: [], gruposArma: [], gruposArmadura: [] });
     });
 

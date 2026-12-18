@@ -28,6 +28,8 @@ export class ArmasComoTipoEditorComponent implements OnInit, OnDestroy {
     @Input() deshabilitado = false;
     /** El error de la API sobre la lista (`armas_como_tipo…`). */
     @Input() error: string | null = null;
+    /** Bajo «Armas» de las competencias de la raza (`<app-competencias-editor>`), sin tarjeta propia. */
+    @Input() incrustado = false;
     @Output() filasChange = new EventEmitter<FilaArmaComoTipo[]>();
 
     opciones: OpcionCatalogo[] = [];

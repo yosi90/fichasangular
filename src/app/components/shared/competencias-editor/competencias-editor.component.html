@@ -1,0 +1,58 @@
+<section class="insercion-tarjeta competencias" [attr.aria-labelledby]="idTitulo">
+    <h3 class="insercion-tarjeta__titulo" [id]="idTitulo">Competencias</h3>
+    <p class="competencias__error" role="alert" *ngIf="error">{{error}}</p>
+    <div class="competencias__mitades">
+        <div class="competencias__mitad">
+            <ng-container *ngTemplateOutlet="mitadTpl; context: { $implicit: mitades[0] }"></ng-container>
+            <div class="competencias__familiaridad"><ng-content select="[competenciasFamiliaridad]"></ng-content></div>
+        </div>
+        <div class="competencias__mitad">
+            <ng-container *ngTemplateOutlet="mitadTpl; context: { $implicit: mitades[1] }"></ng-container>
+        </div>
+    </div>
+</section>
+
+<ng-template #mitadTpl let-mitad>
+    <h4 class="competencias__titulo">{{mitad.titulo}}</h4>
+
+    <div class="competencias__bloque" role="group" [attr.aria-label]="'Grupos de ' + mitad.titulo.toLowerCase()" *ngIf="gruposALaVista(mitad); else gruposConBuscador">
+        <span class="competencias__sub" aria-hidden="true">Grupos</span>
+        <div class="competencias__chips">
+            <button type="button" class="competencias__grupo" *ngFor="let grupo of opcionesDe(mitad.grupo)"
+                [attr.aria-pressed]="elegida(mitad.grupo, grupo.id)" [disabled]="deshabilitado" (click)="alternar(mitad.grupo, grupo.id)">
+                <mat-icon *ngIf="elegida(mitad.grupo, grupo.id)" aria-hidden="true">check</mat-icon>{{grupo.nombre}}
+            </button>
+        </div>
+    </div>
+    <ng-template #gruposConBuscador>
+        <div class="competencias__bloque">
+            <span class="competencias__sub">Grupos · {{idsDe(mitad.grupo).length}}</span>
+            <ul class="competencias__chips" *ngIf="idsDe(mitad.grupo).length > 0" [attr.aria-label]="'Grupos de ' + mitad.titulo.toLowerCase()">
+                <li class="competencias__pieza" *ngFor="let id of elegidasPorNombre(mitad.grupo)">
+                    {{nombre(mitad.grupo, id)}}
+                    <button type="button" [attr.aria-label]="'Quitar ' + nombre(mitad.grupo, id)" [disabled]="deshabilitado" (click)="quitar(mitad.grupo, id)">
+                        <mat-icon aria-hidden="true">close</mat-icon>
+                    </button>
+                </li>
+            </ul>
+            <app-catalogo-buscador [etiqueta]="mitad.anadirGrupo" [anadir]="true" [opciones]="opcionesDe(mitad.grupo)"
+                [excluir]="idsDe(mitad.grupo)" [deshabilitado]="deshabilitado" (elegir)="anadir(mitad.grupo, $event)">
+            </app-catalogo-buscador>
+        </div>
+    </ng-template>
+
+    <div class="competencias__bloque">
+        <span class="competencias__sub">{{mitad.sueltas}} · {{idsDe(mitad.pieza).length}}</span>
+        <ul class="competencias__chips" *ngIf="idsDe(mitad.pieza).length > 0" [attr.aria-label]="mitad.sueltas + ': ' + mitad.titulo.toLowerCase()">
+            <li class="competencias__pieza" *ngFor="let id of elegidasPorNombre(mitad.pieza)">
+                {{nombre(mitad.pieza, id)}}
+                <button type="button" [attr.aria-label]="'Quitar ' + nombre(mitad.pieza, id)" [disabled]="deshabilitado" (click)="quitar(mitad.pieza, id)">
+                    <mat-icon aria-hidden="true">close</mat-icon>
+                </button>
+            </li>
+        </ul>
+        <app-catalogo-buscador [etiqueta]="mitad.anadirPieza" [anadir]="true" [opciones]="opcionesDe(mitad.pieza)"
+            [excluir]="idsDe(mitad.pieza)" [deshabilitado]="deshabilitado" (elegir)="anadir(mitad.pieza, $event)">
+        </app-catalogo-buscador>
+    </div>
+</ng-template>

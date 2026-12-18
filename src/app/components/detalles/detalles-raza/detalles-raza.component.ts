@@ -36,7 +36,7 @@ import { UserService } from 'src/app/services/user.service';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
-import { filasDeCompetencias, textoDeArmasComoTipo } from 'src/app/services/utils/competencias';
+import { CompetenciasDeFicha, FragmentoDeTexto, competenciasDeFicha, hayCompetenciasDeFicha, textoDeArmasComoTipo } from 'src/app/services/utils/competencias';
 import { mayusculaInicial } from 'src/app/services/utils/formato-registros';
 import { buildManiobrabilidadInfoSecciones, tieneManiobrabilidadVisible } from 'src/app/services/utils/maniobrabilidad-info';
 import { getGrupoOpcionalRacial } from 'src/app/services/utils/racial-opcionales';
@@ -164,10 +164,11 @@ export class DetallesRazaComponent {
     filasHabilidadesBase: HabilidadFicha[] = [];
     filasHabilidadesCustom: HabilidadFicha[] = [];
     idiomas: IdiomaDetalle[] = [];
-    /** Las competencias que da (`Competencias`), por tipo. */
-    competencias: Array<{ tipo: string; nombres: string; }> = [];
-    /** «urgrosh enano y hacha de guerra enana, como marciales» (`Armas_como_tipo`; tanda 8v); vacío, ninguna. */
-    familiaridadConArmas = '';
+    /** Las competencias que da (`Competencias`), para el lateral (D1 del lienzo de 2026-12). */
+    competencias: CompetenciasDeFicha = { armas: [], armaduras: [] };
+    /** «Urgrosh enano y hacha de guerra enana, como marciales.», con enlaces (`Armas_como_tipo`; tanda 8v); ninguna, vacía. */
+    familiaridadConArmas: FragmentoDeTexto[][] = [];
+    hayCompetencias = false;
     gruposRaciales: GrupoRacialesDetalle[] = [];
     /** Los prerrequisitos de una raza mutada, con la frase de la API, agrupados por `Opcional`. */
     /** Lo que pide una raza mutada de su raza base y del personaje (o del momento), con la frase de la API. */
@@ -230,8 +231,9 @@ export class DetallesRazaComponent {
         this.filasHabilidadesCustom = this.filasHabilidades(this.habilidadesCustom);
         this.idiomas = this.getIdiomasOtorgados();
         // Sus competencias y su familiaridad con armas (`Armas_como_tipo`, que no da competencia; tanda 8v).
-        this.competencias = filasDeCompetencias(value?.Competencias);
+        this.competencias = competenciasDeFicha(value?.Competencias);
         this.familiaridadConArmas = textoDeArmasComoTipo(value?.Armas_como_tipo);
+        this.hayCompetencias = hayCompetenciasDeFicha(this.competencias, this.familiaridadConArmas);
         this.gruposRaciales = this.getRacialesAgrupados();
         this.sortilegasConDgs = (value?.Sortilegas ?? []).some((s) => tieneNumeroVisible(s?.Dgs_necesarios));
         this.sortilegasConDescripcion = (value?.Sortilegas ?? []).some((s) => tieneTextoVisible(s?.Descripcion));
@@ -244,6 +246,9 @@ export class DetallesRazaComponent {
     @Output() subtipoDetalles: EventEmitter<{ Id?: number | null; Nombre: string; }> = new EventEmitter<{ Id?: number | null; Nombre: string; }>();
     @Output() doteDetalles: EventEmitter<number> = new EventEmitter<number>();
     @Output() plantillaDetalles: EventEmitter<number> = new EventEmitter<number>();
+    /** Un arma o una armadura de sus competencias o de su familiaridad con armas: abre su detalle. */
+    @Output() armaDetallesId: EventEmitter<number> = new EventEmitter<number>();
+    @Output() armaduraDetallesId: EventEmitter<number> = new EventEmitter<number>();
     /** El lápiz «Modificar»: abre la pestaña de modificar la raza. Sin quien lo escuche (la creación), no sale. */
     @Output() modificar: EventEmitter<Raza> = new EventEmitter<Raza>();
 

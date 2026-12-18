@@ -1,5 +1,6 @@
 <app-lista-de-catalogo titulo="Familiaridad con armas" [filas]="filasDeLista" [opciones]="opciones"
-    [deshabilitado]="deshabilitado" [error]="error" textoAnadir="Añadir arma"
+    [deshabilitado]="deshabilitado" [error]="error" textoAnadir="Añadir arma con familiaridad" [incrustada]="incrustado"
+    nota="No da competencia: el arma cuenta como ese tipo en lugar del suyo."
     vacio="Ninguna: cada arma cuenta como su tipo."
     (anadir)="anadir($event)" (quitar)="quitar($event)">
     <ng-template let-fila>

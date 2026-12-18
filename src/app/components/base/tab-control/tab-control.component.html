@@ -194,6 +194,8 @@
             (subtipoDetalles)="abrirDetallesSubtipoDesdeReferencia($event)"
             (doteDetalles)="abrirDetallesDotePorId($event)"
             (plantillaDetalles)="abrirDetallesPlantillaPorId($event)"
+            (armaDetallesId)="abrirDetallesArmaPorId($event)"
+            (armaduraDetallesId)="abrirDetallesArmaduraPorId($event)"
             (modificar)="abrirEdicion('raza', $event)">
         </app-detalles-raza>
     </mat-tab>
@@ -262,7 +264,9 @@
         <app-detalles-especial
             [especial]="detallesEspecialAbiertos[index]"
             [modificable]="modificableSoloEnElDetalle('especiales')" (modificar)="abrirEdicion('especial', $event)"
-            (subtipoDetalles)="abrirDetallesSubtipoDesdeReferencia($event)">
+            (subtipoDetalles)="abrirDetallesSubtipoDesdeReferencia($event)"
+            (armaDetallesId)="abrirDetallesArmaPorId($event)"
+            (armaduraDetallesId)="abrirDetallesArmaduraPorId($event)">
         </app-detalles-especial>
     </mat-tab>
     <mat-tab *ngFor="let racial of detallesRacialAbiertos; let index = index" [label]="getEtiquetaRacial(racial)">

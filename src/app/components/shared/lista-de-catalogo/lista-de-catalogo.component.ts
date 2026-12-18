@@ -41,6 +41,13 @@ export class ListaDeCatalogoComponent {
     @Input() repetibles = false;
     @Input() deshabilitado = false;
     @Input() error: string | null = null;
+    /**
+     * Dentro de otra tarjeta (la familiaridad con armas bajo «Armas» de `<app-competencias-editor>`): sin su fondo ni su
+     * sombra y con el título como subtítulo.
+     */
+    @Input() incrustada = false;
+    /** Una nota bajo el título (lo que no es evidente de la lista). */
+    @Input() nota = '';
     @Output() anadir = new EventEmitter<number>();
     @Output() quitar = new EventEmitter<FilaDeLista>();
 

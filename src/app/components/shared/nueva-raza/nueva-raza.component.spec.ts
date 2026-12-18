@@ -347,6 +347,17 @@ describe('NuevaRazaComponent', () => {
         await Promise.resolve();
     }
 
+    it('las competencias van con el editor común (A1 del lienzo de 2026-12): sus cuatro listas y el mismo cuerpo', () => {
+        component.armasCompetenciaSeleccionadas = [17];
+        const antes = component.competenciasElegidas;
+        expect(component.competenciasElegidas).toBe(antes);
+        expect(antes).toEqual({ armas: [17], armaduras: [], gruposArma: [], gruposArmadura: [] });
+
+        component.cambiarCompetencias({ armas: [17, 4, 4], armaduras: [23], gruposArma: [18], gruposArmadura: [] });
+        expect(component.competenciasElegidas).not.toBe(antes);
+        expect(component.buildPayload().competencias).toEqual({ armas: [4, 17], armaduras: [23], gruposArma: [18], gruposArmadura: [] });
+    });
+
     it('construye payload completo con nucleo y relaciones deduplicadas', () => {
         component.subtiposSeleccionados = [8, 6, 8];
         component.idiomasSeleccionados = [9, 7, 9];

@@ -3,6 +3,7 @@ import { FichaBloqueComponent } from './ficha-bloque.component';
 import { FichaCabeceraComponent } from './ficha-cabecera.component';
 import { FichaCasillasComponent } from './ficha-casillas.component';
 import { FichaCaracteristicasComponent } from './ficha-caracteristicas.component';
+import { FichaCompetenciasComponent } from './ficha-competencias.component';
 import { FichaCuerpoComponent } from './ficha-cuerpo.component';
 import { FichaDatosComponent } from './ficha-datos.component';
 import { FichaDetalleComponent } from './ficha-detalle.component';
@@ -35,4 +36,5 @@ export const FICHA_DETALLE_COMPONENTES = [
     FichaFranjaComponent,
     FichaCasillasComponent,
     FichaArmasNaturalesComponent,
+    FichaCompetenciasComponent,
 ];

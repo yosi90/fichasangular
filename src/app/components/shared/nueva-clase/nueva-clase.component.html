@@ -433,45 +433,9 @@
             </div>
 
             <div class="insercion-paso clase-competencias" [hidden]="pasoActual !== 2">
-                <div class="panel-card">
-                    <span class="panel-title"><mat-icon>sports_martial_arts</mat-icon>Armas</span>
-                    <div class="chips-checkbox-grid">
-                        <mat-checkbox
-                            *ngFor="let item of armas"
-                            [checked]="isSeleccionado('armas', item.Id)"
-                            (change)="toggleSeleccion('armas', item.Id, $event.checked)">
-                            {{item.Nombre}}
-                        </mat-checkbox>
-                    </div>
-                </div>
-                <div class="panel-card">
-                    <span class="panel-title"><mat-icon>shield</mat-icon>Armaduras</span>
-                    <div class="chips-checkbox-grid">
-                        <mat-checkbox
-                            *ngFor="let item of armaduras"
-                            [checked]="isSeleccionado('armaduras', item.Id)"
-                            (change)="toggleSeleccion('armaduras', item.Id, $event.checked)">
-                            {{item.Nombre}}
-                        </mat-checkbox>
-                    </div>
-                </div>
-                <div class="panel-card">
-                    <span class="panel-title"><mat-icon>category</mat-icon>Grupos</span>
-                    <div class="chips-checkbox-grid">
-                        <mat-checkbox
-                            *ngFor="let item of gruposArma"
-                            [checked]="isSeleccionado('gruposArma', item.Id)"
-                            (change)="toggleSeleccion('gruposArma', item.Id, $event.checked)">
-                            Arma: {{item.Nombre}}
-                        </mat-checkbox>
-                        <mat-checkbox
-                            *ngFor="let item of gruposArmadura"
-                            [checked]="isSeleccionado('gruposArmadura', item.Id)"
-                            (change)="toggleSeleccion('gruposArmadura', item.Id, $event.checked)">
-                            Armadura: {{item.Nombre}}
-                        </mat-checkbox>
-                    </div>
-                </div>
+                <app-competencias-editor [elegidas]="competenciasElegidas" [opciones]="opcionesCompetencias" [deshabilitado]="guardando"
+                    (elegidasChange)="cambiarCompetencias($event)">
+                </app-competencias-editor>
                 <div class="panel-card">
                     <span class="panel-title"><mat-icon>translate</mat-icon>Idiomas automáticos</span>
                     <div class="chips-checkbox-grid">

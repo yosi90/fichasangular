@@ -15,23 +15,10 @@
     <app-ficha-cuerpo>
         <app-ficha-seccion titulo="Descripción" [texto]="claseData.Descripcion"></app-ficha-seccion>
 
-        <app-ficha-seccion titulo="Competencias" *ngIf="hayCompetencias">
-            <ng-container *ngFor="let grupo of gruposCompetencias">
-                <div class="ficha-grupo" *ngIf="getCompetenciasVisibles(grupo.clave).length > 0">
-                    <h3 class="ficha-subtitulo">{{grupo.titulo}}</h3>
-                    <ul class="ficha-lista ficha-lista--columnas">
-                        <li class="ficha-lista__item" *ngFor="let item of getCompetenciasVisibles(grupo.clave)">
-                            <span>
-                                <button type="button" class="ficha-enlace" *ngIf="esCompetenciaNavegable(grupo.clave, item); else competenciaTexto"
-                                    (click)="abrirDetalleCompetencia(grupo.clave, item)">{{item.nombre}}</button>
-                                <ng-template #competenciaTexto>{{item.nombre}}</ng-template>
-                                <ng-container *ngTemplateOutlet="extrasYDetalle; context: { $implicit: item }"></ng-container>
-                            </span>
-                        </li>
-                    </ul>
-                </div>
-            </ng-container>
-        </app-ficha-seccion>
+        <app-ficha-lateral titulo="Competencias" *ngIf="hayCompetencias">
+            <app-ficha-competencias [competencias]="competenciasFicha" (arma)="armaDetallesId.emit($event)"
+                (armadura)="armaduraDetallesId.emit($event)"></app-ficha-competencias>
+        </app-ficha-lateral>
 
         <app-ficha-lateral titulo="Habilidades de clase" *ngIf="hayHabilidades">
             <div class="ficha-grupo" *ngIf="getHabilidadesVisibles('Base').length > 0">

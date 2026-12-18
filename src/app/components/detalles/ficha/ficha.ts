@@ -133,11 +133,15 @@ export function unirLista(nombres: readonly string[], conjuncion: 'o' | 'y'): st
     if (nombres.length < 2)
         return nombres.join('');
     const ultimo = nombres[nombres.length - 1];
+    return `${nombres.slice(0, -1).join(', ')} ${conjuncionAnte(ultimo, conjuncion)} ${ultimo}`;
+}
+
+/** La conjunción delante de la última palabra de una lista: «e» ante «i» o «hi» (no «hie»…), «u» ante «o» u «ho». */
+export function conjuncionAnte(ultimo: string, conjuncion: 'o' | 'y'): string {
     const inicio = normalizarTexto(ultimo);
-    const ante = conjuncion === 'y' && /^h?i/.test(inicio) && !/^h?i[aeou]/.test(inicio) ? 'e'
+    return conjuncion === 'y' && /^h?i/.test(inicio) && !/^h?i[aeou]/.test(inicio) ? 'e'
         : conjuncion === 'o' && /^h?o/.test(inicio) ? 'u'
             : conjuncion;
-    return `${nombres.slice(0, -1).join(', ')} ${ante} ${ultimo}`;
 }
 
 /**

@@ -459,8 +459,11 @@ describe('DetallesRazaComponent', () => {
         });
 
         expect(limpio(lateral('Competencias'))).toContain('Espada corta');
-        expect(component.familiaridadConArmas)
-            .toBe('urgrosh enano y hacha de guerra enana, como marciales; gran clava, como sencillas');
+        // Una frase por tipo, con cada arma enlazada a su detalle (D1 del lienzo de 2026-12).
+        expect(component.familiaridadConArmas.map((frase) => frase.map((trozo) => trozo.texto).join('')))
+            .toEqual(['Urgrosh enano y hacha de guerra enana, como marciales.', 'Gran clava, como sencillas.']);
+        expect(component.familiaridadConArmas[0].filter((trozo) => trozo.idArma).map((trozo) => trozo.idArma)).toEqual([64, 65]);
+        expect(limpio(lateral('Competencias'))).toContain('Urgrosh enano y hacha de guerra enana, como marciales.');
         pintar({ Competencias: undefined, Armas_como_tipo: [] });
         expect(lateral('Competencias')).toBeNull();
     });

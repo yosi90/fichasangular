@@ -117,6 +117,7 @@ import { ResistenciasEnergiaEditorComponent } from '../resistencias-energia-edit
 import { ArmasComoTipoEditorComponent } from '../armas-como-tipo-editor/armas-como-tipo-editor.component';
 import { FilaArmaComoTipo, cuerpoDeArmasComoTipo, filasDeArmasComoTipo, problemaDeArmasComoTipo, tiposConGrupo, tiposDeLasArmas } from 'src/app/services/utils/armas-como-tipo-formulario';
 import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
+import { CompetenciasEditorComponent, CompetenciasElegidas, OpcionesDeCompetencias } from '../competencias-editor/competencias-editor.component';
 import { HabilidadCustomModalComponent } from '../habilidad-custom-modal/habilidad-custom-modal.component';
 import { PiezasComunesModule } from '../../piezas-comunes.module';
 import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
@@ -406,7 +407,7 @@ export interface FilaSustitucion extends FilaDeLista {
     templateUrl: './nueva-raza.component.html',
     styleUrls: ['./nueva-raza.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, NuevaIdiomaComponent, NuevaRacialComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent, RazaEdadesComponent, ResistenciasEnergiaEditorComponent, ArmasComoTipoEditorComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, NuevaIdiomaComponent, NuevaRacialComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent, RazaEdadesComponent, ResistenciasEnergiaEditorComponent, ArmasComoTipoEditorComponent, CompetenciasEditorComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaRazaComponent) }],
 })
 export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {
@@ -493,6 +494,9 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     armaduras: ArmaduraDetalle[] = [];
     gruposArmas: GrupoCompetencia[] = [];
     gruposArmaduras: GrupoCompetencia[] = [];
+    /** Las opciones de `<app-competencias-editor>`, rehechas al llegar cada catálogo. */
+    opcionesCompetencias: OpcionesDeCompetencias = { armas: [], armaduras: [], gruposArma: [], gruposArmadura: [] };
+    private competenciasEnCache: CompetenciasElegidas | null = null;
     maniobrabilidades: RazaCatalogItem[] = [];
     tiposDado: TipoDadoCatalogItem[] = [];
     clasePredilectaBusqueda: string = '';
@@ -1023,6 +1027,34 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
         }
 
         return payload;
+    }
+
+    /** Lo elegido en las cuatro listas, para `<app-competencias-editor>` (el mismo objeto mientras no cambien). */
+    get competenciasElegidas(): CompetenciasElegidas {
+        const cache = this.competenciasEnCache;
+        if (!cache || cache.armas !== this.armasCompetenciaSeleccionadas || cache.armaduras !== this.armadurasCompetenciaSeleccionadas
+            || cache.gruposArma !== this.gruposArmaSeleccionados || cache.gruposArmadura !== this.gruposArmaduraSeleccionados)
+            this.competenciasEnCache = {
+                armas: this.armasCompetenciaSeleccionadas, armaduras: this.armadurasCompetenciaSeleccionadas,
+                gruposArma: this.gruposArmaSeleccionados, gruposArmadura: this.gruposArmaduraSeleccionados,
+            };
+        return this.competenciasEnCache!;
+    }
+
+    cambiarCompetencias(elegidas: CompetenciasElegidas): void {
+        this.armasCompetenciaSeleccionadas = idsUnicosOrdenados(elegidas.armas);
+        this.armadurasCompetenciaSeleccionadas = idsUnicosOrdenados(elegidas.armaduras);
+        this.gruposArmaSeleccionados = idsUnicosOrdenados(elegidas.gruposArma);
+        this.gruposArmaduraSeleccionados = idsUnicosOrdenados(elegidas.gruposArmadura);
+    }
+
+    /** Cambia un catálogo de las competencias y rehace sus opciones. */
+    private conCompetencias(cambiar: () => void): void {
+        cambiar();
+        this.opcionesCompetencias = {
+            armas: opcionesDeCatalogo(this.armas), armaduras: opcionesDeCatalogo(this.armaduras),
+            gruposArma: opcionesDeCatalogo(this.gruposArmas), gruposArmadura: opcionesDeCatalogo(this.gruposArmaduras),
+        };
     }
 
     actualizarSeleccion(propiedad: RelacionSeleccionKey, values: number[]): void {
@@ -2468,19 +2500,19 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
 
         this.armaSvc.getArmas()
             .pipe(takeUntil(this.destroy$))
-            .subscribe({ next: (armas) => this.armas = this.ordenar(armas), error: () => this.armas = [] });
+            .subscribe({ next: (armas) => this.conCompetencias(() => this.armas = this.ordenar(armas)), error: () => this.conCompetencias(() => this.armas = []) });
 
         this.armaduraSvc.getArmaduras()
             .pipe(takeUntil(this.destroy$))
-            .subscribe({ next: (armaduras) => this.armaduras = this.ordenar(armaduras), error: () => this.armaduras = [] });
+            .subscribe({ next: (armaduras) => this.conCompetencias(() => this.armaduras = this.ordenar(armaduras)), error: () => this.conCompetencias(() => this.armaduras = []) });
 
         this.grupoArmaSvc.getGruposArmas()
             .pipe(takeUntil(this.destroy$))
-            .subscribe({ next: (grupos) => this.gruposArmas = this.ordenar(grupos), error: () => this.gruposArmas = [] });
+            .subscribe({ next: (grupos) => this.conCompetencias(() => this.gruposArmas = this.ordenar(grupos)), error: () => this.conCompetencias(() => this.gruposArmas = []) });
 
         this.grupoArmaduraSvc.getGruposArmaduras()
             .pipe(takeUntil(this.destroy$))
-            .subscribe({ next: (grupos) => this.gruposArmaduras = this.ordenar(grupos), error: () => this.gruposArmaduras = [] });
+            .subscribe({ next: (grupos) => this.conCompetencias(() => this.gruposArmaduras = this.ordenar(grupos)), error: () => this.conCompetencias(() => this.gruposArmaduras = []) });
 
         this.razaCatalogosSvc.getManiobrabilidades()
             .pipe(takeUntil(this.destroy$))

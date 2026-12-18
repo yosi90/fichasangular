@@ -1,8 +1,9 @@
-<section class="insercion-tarjeta lista-catalogo">
+<section class="insercion-tarjeta lista-catalogo" [class.lista-catalogo--incrustada]="incrustada">
     <div class="lista-catalogo__cabeza">
         <app-icono-rol *ngIf="icono" [tipo]="icono" [tamano]="20" data-icono="adorno"></app-icono-rol>
         <h3 class="insercion-tarjeta__titulo">{{titulo}} <span class="lista-catalogo__cuenta">· {{filas.length}}</span></h3>
     </div>
+    <p class="lista-catalogo__nota" *ngIf="nota">{{nota}}</p>
     <p class="lista-catalogo__error" role="alert" *ngIf="error">{{error}}</p>
     <p class="lista-catalogo__vacio" *ngIf="filas.length < 1">{{vacio}}</p>
     <div class="lista-catalogo__fila" [class.lista-catalogo__fila--campos]="plantillaFila" *ngFor="let fila of filas; trackBy: porClave">

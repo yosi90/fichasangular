@@ -11,7 +11,7 @@
 // dentro de `.ficha` para ganarle.
 
 // Los componentes de la ficha no ocupan sitio propio: solo cuenta lo que pintan (así, uno vacío no deja hueco).
-app-ficha-cabecera, app-ficha-datos, app-ficha-cuerpo, app-ficha-seccion, app-ficha-lateral, app-ficha-bloque, app-ficha-prerrequisitos, app-ficha-franja, app-ficha-casillas
+app-ficha-cabecera, app-ficha-datos, app-ficha-cuerpo, app-ficha-seccion, app-ficha-lateral, app-ficha-bloque, app-ficha-prerrequisitos, app-ficha-franja, app-ficha-casillas, app-ficha-competencias
     display: contents
 
 app-ficha-detalle
@@ -441,6 +441,34 @@ app-ficha-detalle
         margin: 0
         font-size: 14px
         color: $font-base
+
+    // Las competencias del lateral (`<app-ficha-competencias>`, D1 del lienzo de 2026-12): en línea, separadas con «·»;
+    // el detalle de una, debajo; la familiaridad, una frase por tipo.
+    .ficha-competencias__lista
+        margin: 0
+        padding: 0
+        list-style: none
+        font-size: 14px
+        line-height: 1.9
+        color: $ficha-blanco
+
+        li
+            display: inline
+
+        li:not(:last-child)::after
+            content: "·"
+            margin: 0 8px
+            color: $ficha-texto-suave
+
+    .ficha-competencias__detalle
+        display: block
+        line-height: 1.4
+
+    .ficha-competencias__frase
+        margin: 0
+        font-size: 14px
+        line-height: 1.9
+        color: $ficha-blanco
 
     // Pares de nombre y valor a dos lados (nivel por clase, por dominio…)
     .ficha-pares

@@ -54,6 +54,7 @@ import { ArmasNaturalesEditorComponent } from '../armas-naturales-editor/armas-n
 import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 import { PrerrequisitoEditorHostComponent } from '../prerrequisito-editor/prerrequisito-editor-host.component';
 import { FilaDeLista, ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
+import { CompetenciasEditorComponent, CompetenciasElegidas, competenciasElegidasDe, competenciasVacias } from '../competencias-editor/competencias-editor.component';
 
 /** Los prerrequisitos que admite un especial: con qué actitud se puede elegir (la senda de una clase, por su alineamiento). */
 const TIPOS_PRERREQUISITO_ESPECIAL: readonly PrerequisiteType[] = ['actitud_requerido', 'actitud_prohibido'];
@@ -158,13 +159,6 @@ interface FilaDoteDeLista extends FilaDeLista {
 
 /** Las listas de las competencias que da la aptitud (`competencias`; tanda 8s, E5): su clave en el cuerpo. */
 type TipoCompetenciaEspecial = keyof NonNullable<EspecialClaseMutationRequest['competencias']>;
-/** Cada lista, con la clave de `Competencias` en la lectura y lo que dice el formulario. */
-const COMPETENCIAS_ESPECIAL: ReadonlyArray<{ clave: TipoCompetenciaEspecial; lectura: keyof NonNullable<EspecialClaseDetalle['Competencias']>; titulo: string; anadir: string; }> = [
-    { clave: 'armas', lectura: 'Armas', titulo: 'Armas', anadir: 'Añadir arma' },
-    { clave: 'gruposArma', lectura: 'Grupos_arma', titulo: 'Grupos de armas', anadir: 'Añadir grupo de armas' },
-    { clave: 'armaduras', lectura: 'Armaduras', titulo: 'Armaduras y escudos', anadir: 'Añadir armadura o escudo' },
-    { clave: 'gruposArmadura', lectura: 'Grupos_armadura', titulo: 'Grupos de armaduras', anadir: 'Añadir grupo de armaduras' },
-];
 
 /** Lo que suma a una habilidad un extra elegido de la aptitud (`habilidades_por_extra`; tanda 8g). */
 interface FilaHabilidadPorExtra {
@@ -179,7 +173,7 @@ interface FilaHabilidadPorExtra {
     templateUrl: './nueva-especial.component.html',
     styleUrls: ['./nueva-especial.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, PrerrequisitoEditorHostComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, PrerrequisitoEditorHostComponent, CompetenciasEditorComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaEspecialComponent) }],
 })
 export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {
@@ -236,8 +230,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     /** Lo que suma cada extra elegido a sus habilidades (`habilidades_por_extra`; formulario desde la tanda 8h). */
     habilidadesPorExtra: FilaHabilidadPorExtra[] = [];
     /** Las competencias que da (`competencias`; tanda 8s, E5 de la revisión del máster de la 8r): la *Senda de la hoja*. */
-    readonly tiposCompetencia = COMPETENCIAS_ESPECIAL;
-    competencias: Record<TipoCompetenciaEspecial, FilaDeLista[]> = { armas: [], armaduras: [], gruposArma: [], gruposArmadura: [] };
+    competencias: CompetenciasElegidas = competenciasVacias();
     opcionesCompetencia: Record<TipoCompetenciaEspecial, OpcionCatalogo[]> = { armas: [], armaduras: [], gruposArma: [], gruposArmadura: [] };
     /** Las dotes del catálogo, para la lista (con sus extras). */
     private dotesCatalogo: Dote[] = [];
@@ -626,14 +619,8 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.dotesLista = this.dotesLista.filter((item) => item.uid !== fila.uid);
     }
 
-    anadirCompetencia(tipo: TipoCompetenciaEspecial, id: number): void {
-        const opcion = this.opcionesCompetencia[tipo].find((item) => item.id === id);
-        if (opcion && !this.competencias[tipo].some((fila) => fila.id === id))
-            this.competencias = { ...this.competencias, [tipo]: [...this.competencias[tipo], { id, nombre: opcion.nombre }] };
-    }
-
-    quitarCompetencia(tipo: TipoCompetenciaEspecial, fila: FilaDeLista): void {
-        this.competencias = { ...this.competencias, [tipo]: this.competencias[tipo].filter((item) => item.id !== fila.id) };
+    cambiarCompetencias(elegidas: CompetenciasElegidas): void {
+        this.competencias = elegidas;
     }
 
     /** Los extras que se pueden fijar a una dote de la lista: los que lista la dote (sin lista, «Cualquiera»). */
@@ -777,7 +764,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     }
 
     private idsDeCompetencia(tipo: TipoCompetenciaEspecial): number[] {
-        return [...new Set(this.competencias[tipo].map((fila) => this.entero(fila.id)).filter((id) => id > 0))].sort((a, b) => a - b);
+        return [...new Set(this.competencias[tipo].map((id) => this.entero(id)).filter((id) => id > 0))].sort((a, b) => a - b);
     }
 
     private cargarCatalogos(): void {
@@ -877,9 +864,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             .map((fila) => ({ id: this.entero(fila.Id_dote), nombre: this.texto(fila.Dote), uid: this.uid(), id_extra: Math.max(0, this.entero(fila.Id_extra)) }));
         this.habilidadesPorExtra = (especial.Habilidades_por_extra ?? [])
             .map((fila) => ({ uid: this.uid(), id_extra: this.entero(fila?.Id_extra), id_habilidad: this.entero(fila?.Id_habilidad), bonificador: this.entero(fila?.Bonificador) }));
-        this.competencias = Object.fromEntries(COMPETENCIAS_ESPECIAL.map(({ clave, lectura }) => [clave,
-            (especial.Competencias?.[lectura] ?? []).filter((item) => this.entero(item?.Id) > 0)
-                .map((item) => ({ id: this.entero(item.Id), nombre: this.texto(item.Nombre) }))])) as Record<TipoCompetenciaEspecial, FilaDeLista[]>;
+        this.competencias = competenciasElegidasDe(especial.Competencias);
         this.hidratarPrerrequisitos(especial);
         this.edicion.tomarPuntoDePartida();
     }
@@ -978,7 +963,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.armasNaturales = [];
         this.dotesLista = [];
         this.habilidadesPorExtra = [];
-        this.competencias = { armas: [], armaduras: [], gruposArma: [], gruposArmadura: [] };
+        this.competencias = competenciasVacias();
         this.hidratarPrerrequisitos(null);
     }
 
