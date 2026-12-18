@@ -194,7 +194,7 @@ export function camposDeEleccionRacial(raw: any): Pick<RacialDetalle, 'Ajuste_ni
     if (toBoolean(raw?.Energia_elegida))
         salida.Energia_elegida = true;
     if (raw?.Energia !== undefined)
-        salida.Energia = toInt(raw?.Energia?.Id) > 0 ? { Id: toInt(raw.Energia.Id), Nombre: toText(raw.Energia.Nombre) } : null;
+        salida.Energia = idNombre(raw.Energia);
     // La reducción del daño que da (E4 de la revisión del máster de la 8y: la del fey'ri, «10/mágica»).
     if (toText(raw?.Reduccion_dano).trim().length > 0)
         salida.Reduccion_dano = toText(raw.Reduccion_dano).trim();

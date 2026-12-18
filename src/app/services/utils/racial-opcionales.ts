@@ -62,9 +62,19 @@ export function energiaDelRacial(
     return `${energiaElegidaDeLosRaciales(raciales)?.Nombre ?? ''}`.trim();
 }
 
+/** Lo que sube el ajuste de nivel un rasgo de la raza si se elige (`Ajuste_nivel`; tanda 8y); sin él, 0. */
+export function ajusteDelRacial(racial: RacialDetalle | null | undefined): number {
+    return Math.max(0, toNumber((racial as any)?.Ajuste_nivel));
+}
+
 /** El ajuste de nivel que suman los raciales elegidos (los del fey'ri con asterisco, +1; tanda 8y). */
 export function ajusteDeLosRaciales(raciales: ReadonlyArray<RacialDetalle> | null | undefined): number {
-    return (raciales ?? []).reduce((suma, racial) => suma + Math.max(0, toNumber((racial as any)?.Ajuste_nivel)), 0);
+    return (raciales ?? []).reduce((suma, racial) => suma + ajusteDelRacial(racial), 0);
+}
+
+/** Cuántos se eligen de un grupo (`elecciones`; tanda 8y): uno si no lo dice. */
+export function eleccionesDelGrupo(grupo: { elecciones?: number | null; } | null | undefined): number {
+    return Math.max(1, Math.trunc(toNumber(grupo?.elecciones) || 1));
 }
 
 /** Si lo elegido en un grupo cumple su número de elecciones y el tope de los que suben el ajuste de nivel. */
@@ -72,13 +82,29 @@ export function eleccionDelGrupoValida(
     grupo: { elecciones?: number; maximoConAjuste?: number | null; },
     elegidas: ReadonlyArray<RacialDetalle>,
 ): boolean {
-    const elecciones = Math.max(1, Math.trunc(toNumber(grupo.elecciones) || 1));
-    if (elegidas.length !== elecciones)
+    if (elegidas.length !== eleccionesDelGrupo(grupo))
         return false;
     const tope = grupo.maximoConAjuste;
     if (tope === null || tope === undefined)
         return true;
-    return elegidas.filter((racial) => toNumber((racial as any)?.Ajuste_nivel) > 0).length <= tope;
+    return elegidas.filter((racial) => ajusteDelRacial(racial) > 0).length <= tope;
+}
+
+/**
+ * Si lo elegido (`valor`) en un grupo del selector de rasgos (sus opciones con su clave y su estado, las de
+ * `evaluarGruposParaSelectorRacial`) vale: cada clave es una opción que no está bloqueada y el conjunto cumple
+ * `eleccionDelGrupoValida`. Lo comprueban el selector antes de dejar confirmar y la creación al recibirlo.
+ */
+export function seleccionDelGrupoEvaluadoValida(
+    grupo: {
+        elecciones?: number; maximoConAjuste?: number | null;
+        opciones: ReadonlyArray<{ clave: string; racial: RacialDetalle; estado?: string; }>;
+    },
+    valor: string | string[] | null | undefined,
+): boolean {
+    const claves = clavesDeLaSeleccion(valor);
+    const elegidas = grupo.opciones.filter((opcion) => claves.includes(opcion.clave) && opcion.estado !== 'blocked');
+    return elegidas.length === claves.length && eleccionDelGrupoValida(grupo, elegidas.map((opcion) => opcion.racial));
 }
 
 function opcionDeLaClave(opciones: RacialDetalle[], clave: string): RacialDetalle | null {
@@ -161,7 +187,7 @@ export function agruparRacialesPorOpcional(
             return {
                 grupo,
                 opciones: dedupeRaciales(opciones),
-                elecciones: Math.max(1, Math.trunc(toNumber(regla?.Elecciones) || 1)),
+                elecciones: eleccionesDelGrupo({ elecciones: regla?.Elecciones }),
                 maximoConAjuste: regla?.Maximo_con_ajuste ?? null,
             };
         });

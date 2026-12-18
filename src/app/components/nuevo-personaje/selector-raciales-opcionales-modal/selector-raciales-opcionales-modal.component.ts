@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { RacialDetalle, RacialReferencia } from 'src/app/interfaces/racial';
-import { clavesDeLaSeleccion, eleccionDelGrupoValida, SeleccionRacialesOpcionales } from 'src/app/services/utils/racial-opcionales';
+import {
+    ajusteDelRacial, clavesDeLaSeleccion, eleccionesDelGrupo, SeleccionRacialesOpcionales, seleccionDelGrupoEvaluadoValida,
+} from 'src/app/services/utils/racial-opcionales';
 import { RacialEvaluacionResultado } from 'src/app/services/utils/racial-prerrequisitos';
 import { esElementoInteractivoParaEnter } from 'src/app/services/utils/teclado';
 
@@ -48,14 +50,7 @@ export class SelectorRacialesOpcionalesModalComponent implements OnChanges {
     }
 
     get seleccionCompleta(): boolean {
-        return this.grupos.every((grupo) => {
-            const habilitadas = grupo.opciones.filter((opcion) => this.esOpcionHabilitada(opcion));
-            if (habilitadas.length < 1)
-                return false;
-            const claves = clavesDeLaSeleccion(this.seleccion[grupo.grupo]);
-            const elegidas = habilitadas.filter((opcion) => claves.includes(opcion.clave)).map((opcion) => opcion.racial);
-            return elegidas.length === claves.length && eleccionDelGrupoValida(grupo, elegidas);
-        });
+        return this.grupos.every((grupo) => seleccionDelGrupoEvaluadoValida(grupo, this.seleccion[grupo.grupo]));
     }
 
     get puedeConfirmar(): boolean {
@@ -84,9 +79,7 @@ export class SelectorRacialesOpcionalesModalComponent implements OnChanges {
         return clavesDeLaSeleccion(this.seleccion[grupo]).includes(`${clave ?? ''}`);
     }
 
-    eleccionesDe(grupo: GrupoRacialOpcionalModal): number {
-        return Math.max(1, Math.trunc(Number(grupo?.elecciones) || 1));
-    }
+    readonly eleccionesDe = eleccionesDelGrupo;
 
     /** Lo que se elige en el grupo: «Elige 4; como mucho 1 que sube el ajuste de nivel». Vacío si se elige uno. */
     textoDeLasElecciones(grupo: GrupoRacialOpcionalModal): string {
@@ -101,9 +94,7 @@ export class SelectorRacialesOpcionalesModalComponent implements OnChanges {
         return `Elige ${elecciones}${conAjuste} (${elegidas} de ${elecciones}).`;
     }
 
-    ajusteDeLaOpcion(racial: RacialDetalle): number {
-        return Math.max(0, Number((racial as any)?.Ajuste_nivel) || 0);
-    }
+    readonly ajusteDeLaOpcion = ajusteDelRacial;
 
     /** Si aún cabe otra opción en un grupo de varias elecciones (ni su número ni su tope de las que suben el ajuste). */
     private cabeOtra(grupo: GrupoRacialOpcionalModal, clave: string): boolean {

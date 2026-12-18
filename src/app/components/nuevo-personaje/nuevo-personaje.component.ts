@@ -122,7 +122,7 @@ import {
 } from 'src/app/services/utils/personaje-oficialidad';
 import { buildIdentidadPrerrequisitos } from 'src/app/services/utils/identidad-prerrequisitos';
 import { normasDeCreacionAceptadas } from 'src/app/services/utils/normas-creacion';
-import { GrupoRacialesOpcionales, SeleccionRacialesOpcionales, agruparRacialesPorOpcional, clavesDeLaSeleccion, eleccionDelGrupoValida } from 'src/app/services/utils/racial-opcionales';
+import { GrupoRacialesOpcionales, SeleccionRacialesOpcionales, agruparRacialesPorOpcional, clavesDeLaSeleccion, seleccionDelGrupoEvaluadoValida } from 'src/app/services/utils/racial-opcionales';
 import { evaluarGruposParaSelectorRacial } from 'src/app/services/utils/racial-prerrequisitos';
 import type { GrupoRacialOpcionalModal } from './selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
 import { ClaseEvaluacionResultado } from 'src/app/services/utils/clase-elegibilidad';
@@ -3866,11 +3866,7 @@ export class NuevoPersonajeComponent {
     onConfirmarRacialesOpcionales(seleccion: SeleccionRacialesOpcionales): void {
         if (!this.contextoRazaPendienteOpcionales && !this.resolverEleccionRacial)
             return;
-        const seleccionValida = this.gruposRacialesOpcionalesModal.every((grupo) => {
-            const claves = clavesDeLaSeleccion(seleccion?.[grupo.grupo]);
-            const elegidas = grupo.opciones.filter((opcion) => claves.includes(opcion.clave) && opcion.estado !== 'blocked');
-            return elegidas.length === claves.length && eleccionDelGrupoValida(grupo, elegidas.map((opcion) => opcion.racial));
-        });
+        const seleccionValida = this.gruposRacialesOpcionalesModal.every((grupo) => seleccionDelGrupoEvaluadoValida(grupo, seleccion?.[grupo.grupo]));
         if (!seleccionValida) {
             Swal.fire({
                 icon: 'warning',
