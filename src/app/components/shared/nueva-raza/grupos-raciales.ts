@@ -1,5 +1,6 @@
 import { GrupoRacialesRaza } from 'src/app/interfaces/raza';
 import { RazaCreateGrupoRacial } from 'src/app/interfaces/razas-api';
+import { toNumber } from 'src/app/services/utils/normalizacion';
 
 /**
  * Los grupos de rasgos opcionales de una raza (`raza_raciales.opcional`): cuántos rasgos de cada grupo se eligen y cuántos
@@ -25,11 +26,6 @@ export interface RasgoDeGrupo {
 export const ELECCIONES_MAXIMAS = 20;
 export const AJUSTE_NIVEL_MAXIMO = 10;
 
-const numero = (valor: unknown): number => {
-    const n = Number(valor);
-    return Number.isFinite(n) ? n : 0;
-};
-
 const enteroEntre = (valor: unknown, minimo: number, maximo: number): boolean =>
     Number.isInteger(Number(valor)) && Number(valor) >= minimo && Number(valor) <= maximo;
 
@@ -37,10 +33,10 @@ const enteroEntre = (valor: unknown, minimo: number, maximo: number): boolean =>
 export function rasgosPorGrupo(rasgos: RasgoDeGrupo[]): Map<number, number> {
     const porGrupo = new Map<number, Set<number>>();
     rasgos
-        .filter((rasgo) => numero(rasgo.id_racial) > 0 && numero(rasgo.opcional) > 0)
+        .filter((rasgo) => toNumber(rasgo.id_racial) > 0 && toNumber(rasgo.opcional) > 0)
         .forEach((rasgo) => {
-            const grupo = numero(rasgo.opcional);
-            porGrupo.set(grupo, (porGrupo.get(grupo) ?? new Set<number>()).add(numero(rasgo.id_racial)));
+            const grupo = toNumber(rasgo.opcional);
+            porGrupo.set(grupo, (porGrupo.get(grupo) ?? new Set<number>()).add(toNumber(rasgo.id_racial)));
         });
     return new Map([...porGrupo.entries()].sort(([a], [b]) => a - b).map(([grupo, ids]) => [grupo, ids.size]));
 }
@@ -52,28 +48,28 @@ export function crearGrupoRacialesRow(uid: string): GrupoRacialesRow {
 export function filasDeGruposRaciales(grupos: GrupoRacialesRaza[] | null | undefined, uid: () => string): GrupoRacialesRow[] {
     return (grupos ?? []).map((grupo) => ({
         uid: uid(),
-        grupo: numero(grupo.Grupo),
-        elecciones: numero(grupo.Elecciones),
-        maximo_con_ajuste: grupo.Maximo_con_ajuste === null || grupo.Maximo_con_ajuste === undefined ? null : numero(grupo.Maximo_con_ajuste),
+        grupo: toNumber(grupo.Grupo),
+        elecciones: toNumber(grupo.Elecciones),
+        maximo_con_ajuste: grupo.Maximo_con_ajuste === null || grupo.Maximo_con_ajuste === undefined ? null : toNumber(grupo.Maximo_con_ajuste),
     }));
 }
 
 /** El cuerpo `grupos_raciales` de la API: las filas con grupo elegido. */
 export function gruposRacialesDelCuerpo(filas: GrupoRacialesRow[]): RazaCreateGrupoRacial[] {
     return filas
-        .filter((fila) => numero(fila.grupo) > 0)
+        .filter((fila) => toNumber(fila.grupo) > 0)
         .map((fila) => ({
-            grupo: numero(fila.grupo),
-            elecciones: numero(fila.elecciones),
+            grupo: toNumber(fila.grupo),
+            elecciones: toNumber(fila.elecciones),
             maximo_con_ajuste: fila.maximo_con_ajuste === null || `${fila.maximo_con_ajuste}`.trim() === ''
                 ? null
-                : numero(fila.maximo_con_ajuste),
+                : toNumber(fila.maximo_con_ajuste),
         }));
 }
 
 /** El primer problema de los grupos (o del ajuste de nivel de los rasgos), o `null`. */
 export function problemaDeGruposRaciales(filas: GrupoRacialesRow[], rasgos: RasgoDeGrupo[]): string | null {
-    const ajusteFuera = rasgos.find((rasgo) => numero(rasgo.id_racial) > 0 && numero(rasgo.opcional) > 0
+    const ajusteFuera = rasgos.find((rasgo) => toNumber(rasgo.id_racial) > 0 && toNumber(rasgo.opcional) > 0
         && !enteroEntre(rasgo.ajuste_nivel ?? 0, 0, AJUSTE_NIVEL_MAXIMO));
     if (ajusteFuera)
         return `El ajuste de nivel de un rasgo va de 0 a ${AJUSTE_NIVEL_MAXIMO}.`;
