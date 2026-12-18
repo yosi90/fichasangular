@@ -80,13 +80,21 @@ function competenciaDeFicha(item: { Id?: unknown; Nombre?: unknown; } | null | u
     return { nombre: `${item?.Nombre ?? ''}`.trim(), id: conEnlace && id > 0 ? id : null, extras: [], detalle: '' };
 }
 
+/** Las de una lista de la lectura, por su nombre (sin nombre, fuera); `conEnlace`, las piezas (un grupo no lleva a nada). */
+function listaDeCompetencias(items: readonly any[], conEnlace: boolean): CompetenciaDeFicha[] {
+    return items.map((item) => competenciaDeFicha(item, conEnlace)).filter((item) => tieneTextoVisible(item.nombre));
+}
+
 /**
- * Las competencias de una raza o una aptitud (`Competencias`) para el lateral de su detalle: en «Armas», los grupos de
- * armas y después las armas, con su enlace; en «Armaduras y escudos», igual. Sin nombre, fuera.
+ * Las competencias de una clase, una raza o una aptitud (`Competencias`) para el lateral de su detalle (D1): en «Armas», los
+ * grupos de armas y después las armas, con su enlace; en «Armaduras y escudos», igual. `leer`, cómo se lee cada lista (la
+ * clase, con sus extras y su detalle); por defecto, por su nombre.
  */
-export function competenciasDeFicha(competencias: Partial<Competencias> | null | undefined): CompetenciasDeFicha {
-    const lista = (items: readonly any[] | null | undefined, conEnlace: boolean) => (items ?? [])
-        .map((item) => competenciaDeFicha(item, conEnlace)).filter((item) => tieneTextoVisible(item.nombre));
+export function competenciasDeFicha(
+    competencias: { [K in keyof Competencias]?: readonly any[] | null } | null | undefined,
+    leer: (items: readonly any[], conEnlace: boolean) => CompetenciaDeFicha[] = listaDeCompetencias,
+): CompetenciasDeFicha {
+    const lista = (items: readonly any[] | null | undefined, conEnlace: boolean) => leer(items ?? [], conEnlace);
     return {
         armas: [...lista(competencias?.Grupos_arma, false), ...lista(competencias?.Armas, true)],
         armaduras: [...lista(competencias?.Grupos_armadura, false), ...lista(competencias?.Armaduras, true)],

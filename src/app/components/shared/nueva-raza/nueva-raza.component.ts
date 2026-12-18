@@ -117,7 +117,7 @@ import { ResistenciasEnergiaEditorComponent } from '../resistencias-energia-edit
 import { ArmasComoTipoEditorComponent } from '../armas-como-tipo-editor/armas-como-tipo-editor.component';
 import { FilaArmaComoTipo, cuerpoDeArmasComoTipo, filasDeArmasComoTipo, problemaDeArmasComoTipo, tiposConGrupo, tiposDeLasArmas } from 'src/app/services/utils/armas-como-tipo-formulario';
 import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
-import { CompetenciasEditorComponent, CompetenciasElegidas, OpcionesDeCompetencias } from '../competencias-editor/competencias-editor.component';
+import { CompetenciasEditorComponent, CompetenciasElegidas, OpcionesDeCompetencias, opcionesDeCompetencias } from '../competencias-editor/competencias-editor.component';
 import { HabilidadCustomModalComponent } from '../habilidad-custom-modal/habilidad-custom-modal.component';
 import { PiezasComunesModule } from '../../piezas-comunes.module';
 import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
@@ -495,7 +495,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     gruposArmas: GrupoCompetencia[] = [];
     gruposArmaduras: GrupoCompetencia[] = [];
     /** Las opciones de `<app-competencias-editor>`, rehechas al llegar cada catálogo. */
-    opcionesCompetencias: OpcionesDeCompetencias = { armas: [], armaduras: [], gruposArma: [], gruposArmadura: [] };
+    opcionesCompetencias: OpcionesDeCompetencias = opcionesDeCompetencias();
     private competenciasEnCache: CompetenciasElegidas | null = null;
     maniobrabilidades: RazaCatalogItem[] = [];
     tiposDado: TipoDadoCatalogItem[] = [];
@@ -1051,10 +1051,9 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     /** Cambia un catálogo de las competencias y rehace sus opciones. */
     private conCompetencias(cambiar: () => void): void {
         cambiar();
-        this.opcionesCompetencias = {
-            armas: opcionesDeCatalogo(this.armas), armaduras: opcionesDeCatalogo(this.armaduras),
-            gruposArma: opcionesDeCatalogo(this.gruposArmas), gruposArmadura: opcionesDeCatalogo(this.gruposArmaduras),
-        };
+        this.opcionesCompetencias = opcionesDeCompetencias({
+            armas: this.armas, armaduras: this.armaduras, gruposArma: this.gruposArmas, gruposArmadura: this.gruposArmaduras,
+        });
     }
 
     actualizarSeleccion(propiedad: RelacionSeleccionKey, values: number[]): void {

@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { CatalogoBuscadorComponent, OpcionCatalogo, nombreDeOpcion } from '../catalogo-buscador/catalogo-buscador.component';
+import { CatalogoBuscadorComponent, OpcionCatalogo, nombreDeOpcion, opcionesDeCatalogo } from '../catalogo-buscador/catalogo-buscador.component';
 
 /** Lo elegido en cada lista de las competencias, por id (el cuerpo de la raza y de la aptitud, y la clase con sus nombres). */
 export interface CompetenciasElegidas {
@@ -15,6 +15,18 @@ export type TipoCompetencia = keyof CompetenciasElegidas;
 
 /** Las opciones de cada lista (`opcionesDeCatalogo` de cada catálogo). */
 export type OpcionesDeCompetencias = Record<TipoCompetencia, readonly OpcionCatalogo[]>;
+
+/**
+ * Las opciones de cada lista con su catálogo (`opcionesDeCatalogo`, sin las de id 0: no se pueden elegir); sin catálogo,
+ * ninguna. Las pantallas las rehacen al llegar cada uno.
+ */
+export function opcionesDeCompetencias(catalogos: Partial<Record<TipoCompetencia, readonly { Id?: unknown; Nombre?: unknown; }[] | null>> = {}): OpcionesDeCompetencias {
+    const opciones = (items: readonly { Id?: unknown; Nombre?: unknown; }[] | null | undefined) => opcionesDeCatalogo(items).filter((opcion) => opcion.id > 0);
+    return {
+        armas: opciones(catalogos.armas), armaduras: opciones(catalogos.armaduras),
+        gruposArma: opciones(catalogos.gruposArma), gruposArmadura: opciones(catalogos.gruposArmadura),
+    };
+}
 
 /** Ninguna elegida. */
 export function competenciasVacias(): CompetenciasElegidas {
@@ -67,7 +79,7 @@ const MITADES: readonly MitadDeCompetencias[] = [
 })
 export class CompetenciasEditorComponent {
     @Input() elegidas: CompetenciasElegidas = competenciasVacias();
-    @Input() opciones: OpcionesDeCompetencias = { armas: [], armaduras: [], gruposArma: [], gruposArmadura: [] };
+    @Input() opciones: OpcionesDeCompetencias = opcionesDeCompetencias();
     /** Mientras carga o guarda: todo desactivado. */
     @Input() deshabilitado = false;
     /** El error de la API sobre las competencias. */

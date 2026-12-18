@@ -54,7 +54,7 @@ import { ArmasNaturalesEditorComponent } from '../armas-naturales-editor/armas-n
 import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 import { PrerrequisitoEditorHostComponent } from '../prerrequisito-editor/prerrequisito-editor-host.component';
 import { FilaDeLista, ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
-import { CompetenciasEditorComponent, CompetenciasElegidas, competenciasElegidasDe, competenciasVacias } from '../competencias-editor/competencias-editor.component';
+import { CompetenciasEditorComponent, CompetenciasElegidas, competenciasElegidasDe, competenciasVacias, opcionesDeCompetencias } from '../competencias-editor/competencias-editor.component';
 
 /** Los prerrequisitos que admite un especial: con qué actitud se puede elegir (la senda de una clase, por su alineamiento). */
 const TIPOS_PRERREQUISITO_ESPECIAL: readonly PrerequisiteType[] = ['actitud_requerido', 'actitud_prohibido'];
@@ -231,7 +231,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     habilidadesPorExtra: FilaHabilidadPorExtra[] = [];
     /** Las competencias que da (`competencias`; tanda 8s, E5 de la revisión del máster de la 8r): la *Senda de la hoja*. */
     competencias: CompetenciasElegidas = competenciasVacias();
-    opcionesCompetencia: Record<TipoCompetenciaEspecial, OpcionCatalogo[]> = { armas: [], armaduras: [], gruposArma: [], gruposArmadura: [] };
+    opcionesCompetencia = opcionesDeCompetencias();
     /** Las dotes del catálogo, para la lista (con sus extras). */
     private dotesCatalogo: Dote[] = [];
     dotesOpciones: OpcionCatalogo[] = [];
@@ -769,7 +769,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
 
     private cargarCatalogos(): void {
         const opciones = (tipo: TipoCompetenciaEspecial) => (items: readonly { Id: number; Nombre: string; }[] | null | undefined) =>
-            this.opcionesCompetencia = { ...this.opcionesCompetencia, [tipo]: opcionesDeCatalogo((items ?? []).filter((item) => this.entero(item?.Id) > 0)) };
+            this.opcionesCompetencia = { ...this.opcionesCompetencia, [tipo]: opcionesDeCompetencias({ [tipo]: items })[tipo] };
         this.armaSvc.getArmas().pipe(takeUntil(this.destroy$)).subscribe(opciones('armas'));
         this.armaduraSvc.getArmaduras().pipe(takeUntil(this.destroy$)).subscribe(opciones('armaduras'));
         this.grupoArmaSvc.getGruposArmas().pipe(takeUntil(this.destroy$)).subscribe(opciones('gruposArma'));

@@ -13,7 +13,7 @@ import { dgsDeClase, tieneTablaPorNivel } from 'src/app/services/utils/clase-niv
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
-import { CompetenciaDeFicha, CompetenciasDeFicha, hayCompetenciasDeFicha } from 'src/app/services/utils/competencias';
+import { CompetenciaDeFicha, CompetenciasDeFicha, competenciasDeFicha, hayCompetenciasDeFicha } from 'src/app/services/utils/competencias';
 import { esClaseSoloEpica, esNivelDeDoteEpica, nivelMaximoDeClase, primerNivelEpicoDeClase, textoCadenciaDoteEpica, tieneListaDeDoteEpica, tieneProgresionEpica } from 'src/app/services/utils/progresion-epica';
 import { NIVEL_EPICO, NIVEL_MAXIMO_SIN_EPICOS } from 'src/app/services/utils/niveles-epicos';
 import { textoRequisitoNivelConjuro } from 'src/app/services/utils/aptitudes-clase';
@@ -901,11 +901,8 @@ export class DetallesClaseComponent {
             nombre: item.nombre, extras: item.extras, detalle: this.tieneTextoVisible(item.detalle) ? item.detalle : '',
             id: conEnlace && Number(item.idEntidad ?? 0) > 0 ? Number(item.idEntidad) : null,
         });
-        const lista = (items: Record<string, any>[] | undefined, conEnlace: boolean) => this.toVisualItems(items ?? []).map(competencia(conEnlace));
-        this.competenciasFicha = {
-            armas: [...lista(this.claseData?.Competencias?.Grupos_arma, false), ...lista(this.claseData?.Competencias?.Armas, true)],
-            armaduras: [...lista(this.claseData?.Competencias?.Grupos_armadura, false), ...lista(this.claseData?.Competencias?.Armaduras, true)],
-        };
+        this.competenciasFicha = competenciasDeFicha(this.claseData?.Competencias,
+            (items, conEnlace) => this.toVisualItems([...items]).map(competencia(conEnlace)));
         this.habilidadesVisibles = {
             Base: this.toVisualItems(this.claseData?.Habilidades?.Base ?? []),
             Custom: this.toVisualItems(this.claseData?.Habilidades?.Custom ?? []),

@@ -115,7 +115,8 @@ import { NuevaEspecialComponent } from '../nueva-especial/nueva-especial.compone
 import { PrerrequisitoEditorHostComponent } from '../prerrequisito-editor/prerrequisito-editor-host.component';
 import { PrerrequisitosConservadosComponent } from '../prerrequisito-editor/prerrequisitos-conservados.component';
 import { ResistenciasEnergiaEditorComponent } from '../resistencias-energia-editor/resistencias-energia-editor.component';
-import { CompetenciasEditorComponent, CompetenciasElegidas, OpcionesDeCompetencias } from '../competencias-editor/competencias-editor.component';
+import { esNombreComodin } from 'src/app/services/utils/comodin';
+import { CompetenciasEditorComponent, CompetenciasElegidas, OpcionesDeCompetencias, opcionesDeCompetencias } from '../competencias-editor/competencias-editor.component';
 import {
     FilaResistenciaEnergia,
     cuerpoDeResistenciasDeAptitud,
@@ -319,7 +320,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     gruposArma: NombreIdItem[] = [];
     gruposArmadura: NombreIdItem[] = [];
     /** Las opciones de `<app-competencias-editor>`, rehechas al llegar cada catálogo. */
-    opcionesCompetencias: OpcionesDeCompetencias = { armas: [], armaduras: [], gruposArma: [], gruposArmadura: [] };
+    opcionesCompetencias: OpcionesDeCompetencias = opcionesDeCompetencias();
     private competenciasEnCache: { clave: string; elegidas: CompetenciasElegidas; } | null = null;
     idiomas: NombreIdItem[] = [];
     dotes: any[] = [];
@@ -991,7 +992,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
 
     /** Si la fila es «Elegir» (el extra 0 de un especial con extras «Elegir»): solo entonces pide cuántos. */
     esFilaDeElegir(row: ClaseRelacionNivelRow): boolean {
-        return row.tipo === 'especial' && /^elegir$/i.test(`${row.extraBusqueda ?? ''}`.trim());
+        return row.tipo === 'especial' && esNombreComodin({ Nombre: row.extraBusqueda }, 'elegir');
     }
 
     cuentaComoDeRelacion(row: ClaseRelacionNivelRow, id: number): void {
@@ -1099,10 +1100,9 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     }
 
     private rehacerOpcionesCompetencias(): void {
-        this.opcionesCompetencias = {
-            armas: opcionesDeCatalogo(this.armas), armaduras: opcionesDeCatalogo(this.armaduras),
-            gruposArma: opcionesDeCatalogo(this.gruposArma), gruposArmadura: opcionesDeCatalogo(this.gruposArmadura),
-        };
+        this.opcionesCompetencias = opcionesDeCompetencias({
+            armas: this.armas, armaduras: this.armaduras, gruposArma: this.gruposArma, gruposArmadura: this.gruposArmadura,
+        });
     }
 
     toggleSeleccion(tipo: keyof NuevaClaseComponent['seleccionados'], id: number, checked: boolean): void {
