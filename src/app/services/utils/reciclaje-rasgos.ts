@@ -191,10 +191,7 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
     // Las reglas que atan el extra de una aptitud a otra, las mismas que al elegirlo (C2 de la revisión del máster de la
     // 8y): la especialidad elemental, solo con una energía de *Sustitución de energía*; la familiaridad con el terreno
     // planario, sin repetir un terreno de la otra. Cada opción, con la energía que da.
-    const reglas = {
-        idsYaTomados: (idEspecial: number, idClaseDeLaOtra: number) => motor.idsExtraDeAptitud(idEspecial, idClaseDeLaOtra),
-        energiasDeLaDote: (idDote: number) => motor.energiasElegidasConLaDote(idDote),
-    };
+    const reglas = motor.reglasDeLosExtrasDeAptitud();
 
     (pj.desgloseClases ?? []).filter((c) => toInt(c?.Nivel) > 0).forEach((entrada) => {
         const clase = motor.claseDelCatalogo(toInt(entrada?.Id));

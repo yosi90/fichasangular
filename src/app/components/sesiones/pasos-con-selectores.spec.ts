@@ -84,7 +84,7 @@ describe('pasos-con-selectores (la subida y la adquisición de una plantilla)', 
         const clase: any = { Id: 70, Nombre: 'Archimago' };
         function motor() {
             const svc = jasmine.createSpyObj<NuevoPersonajeService>('NuevoPersonajeService', [
-                'obtenerOpcionalesSiguienteNivelClase', 'obtenerEspecialesExtraPendientesSiguienteNivelClase', 'idsExtraDeAptitud',
+                'obtenerOpcionalesSiguienteNivelClase', 'obtenerEspecialesExtraPendientesSiguienteNivelClase', 'reglasDeLosExtrasDeAptitud',
                 'obtenerDominiosPendientesSiguienteNivelClase', 'aplicarSiguienteNivelClase', 'elegirSustitucionSiguienteNivel',
                 'opcionesDeSustitucionSiguienteNivel',
             ], { PersonajeCreacion: { desgloseClases: [{ Nombre: 'Archimago', Nivel: 1 }] } as any });
@@ -92,7 +92,7 @@ describe('pasos-con-selectores (la subida y la adquisición de una plantilla)', 
             svc.opcionesDeSustitucionSiguienteNivel.and.returnValue([]);
             svc.obtenerOpcionalesSiguienteNivelClase.and.returnValue([]);
             svc.obtenerEspecialesExtraPendientesSiguienteNivelClase.and.returnValue([{ clave: 'especial:0', idEspecial: 5, nombre: 'Gran arcano' }]);
-            svc.idsExtraDeAptitud.and.returnValue([11]);
+            svc.reglasDeLosExtrasDeAptitud.and.returnValue({ idsYaTomados: () => [11], energiasDeLaDote: () => [] });
             svc.obtenerDominiosPendientesSiguienteNivelClase.and.returnValue(null as any);
             svc.aplicarSiguienteNivelClase.and.returnValue({ aplicado: false, razon: 'parada de la prueba' } as any);
             return svc;

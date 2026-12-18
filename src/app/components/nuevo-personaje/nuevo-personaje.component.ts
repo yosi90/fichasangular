@@ -6351,8 +6351,7 @@ export class NuevoPersonajeComponent {
      */
     private solicitarExtrasEspecialesClase(pendientes: ClaseEspecialExtraPendiente[]): Promise<SeleccionExtrasEspecialesClase | null> {
         return elegirExtrasDeLosPendientes(pendientes, {
-            idsYaTomados: (idEspecial, idClase) => this.nuevoPSvc.idsExtraDeAptitud(idEspecial, idClase),
-            energiasDeLaDote: (idDote) => this.nuevoPSvc.energiasElegidasConLaDote(idDote),
+            ...this.nuevoPSvc.reglasDeLosExtrasDeAptitud(),
             cargarEspecial: (idEspecial) => this.cargarEspecialDelNivel(idEspecial),
             sinExtras: (pendiente) => Swal.fire({
                 icon: 'warning',

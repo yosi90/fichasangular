@@ -3091,14 +3091,6 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Los extras que ya tiene el personaje en una aptitud especial (para no ofrecerlos otra vez), uno por cada vez que lo
-     * eligió. Con `idClase` (E1 de la revisión del máster de la 8x), solo los elegidos con esa clase y los que no guardan
-     * clase (los de las fichas de antes): con otra clase se puede elegir la energía que ya dio una (el erudito elemental
-     * con fuego que entra en alma predilecta y vuelve a elegir fuego). Las veces salen también de sus niveles
-     * (`Orden_niveles`; E2: el *Alcance arcano* elegido dos veces está una sola vez en sus aptitudes, y no se ofrece una
-     * tercera; *Guía del DM*, pág. 177).
-     */
-    /**
      * Las energías que eligió con una dote de energía (`Contexto.Id_extra` de cada vez que la tiene; tanda 8y): con ellas, la
      * especialidad elemental del erudito solo ofrece sus elementos (*Sustitución de energía*, *El arcano completo*, pág. 40).
      */
@@ -3109,6 +3101,26 @@ export class NuevoPersonajeService {
             .map((item) => toInt(item.Contexto.Id_extra));
     }
 
+    /**
+     * Las reglas que atan el extra de una aptitud a lo que ya tiene (`extrasDeLaAptitudConSusReglas`; tanda 8y): los extras
+     * ya elegidos de cada aptitud y las energías elegidas con cada dote. Las piden igual la creación, la subida de nivel
+     * (`elegirExtrasDeLosPendientes`) y el reciclaje de rasgos (C2 de la revisión del máster de la 8y).
+     */
+    reglasDeLosExtrasDeAptitud(): { idsYaTomados: (idEspecial: number, idClase: number) => number[]; energiasDeLaDote: (idDote: number) => number[]; } {
+        return {
+            idsYaTomados: (idEspecial, idClase) => this.idsExtraDeAptitud(idEspecial, idClase),
+            energiasDeLaDote: (idDote) => this.energiasElegidasConLaDote(idDote),
+        };
+    }
+
+    /**
+     * Los extras que ya tiene el personaje en una aptitud especial (para no ofrecerlos otra vez), uno por cada vez que lo
+     * eligió. Con `idClase` (E1 de la revisión del máster de la 8x), solo los elegidos con esa clase y los que no guardan
+     * clase (los de las fichas de antes): con otra clase se puede elegir la energía que ya dio una (el erudito elemental
+     * con fuego que entra en alma predilecta y vuelve a elegir fuego). Las veces salen también de sus niveles
+     * (`Orden_niveles`; E2: el *Alcance arcano* elegido dos veces está una sola vez en sus aptitudes, y no se ofrece una
+     * tercera; *Guía del DM*, pág. 177).
+     */
     idsExtraDeAptitud(idEspecial: number, idClase: number = 0): number[] {
         const id = toInt(idEspecial);
         const clase = toInt(idClase);
