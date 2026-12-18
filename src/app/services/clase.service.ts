@@ -36,6 +36,7 @@ import { cacheRtdbOApi, escucharRtdb, listaRtdb } from './catalogo-api';
 import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
 import { CLASE } from "src/app/services/utils/nombres-de-catalogo";
 import { leerComodin } from "src/app/services/utils/comodin";
+import { eleccionesDeLaFila } from "src/app/services/utils/aptitudes-clase";
 import { normalizarCapacidadExtra, normalizarChakrasConNivel, normalizarClaseMoldeado, normalizarHabilidadesPorAlineamiento, normalizarSustitucionMoldeado } from "src/app/services/utils/incarnum-mapper";
 import { CLAVES_PRERREQUISITOS_INCARNUM } from "src/app/services/utils/incarnum";
 import { normalizeManualOpcional } from "src/app/services/utils/manual-mapper";
@@ -387,7 +388,7 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
             Sin_aptitudes_de_mascota: normalizeSinAptitudesDeMascota(item?.Sin_aptitudes_de_mascota),
             ...resistenciasDeLaAptitud(item?.Resistencias_energia),
             // Con «Elegir», cuántos extras distintos se eligen (caché `clases` 60, tanda 8x); solo si son más de uno.
-            ...(toNumber(item?.Elecciones, 1) > 1 ? { Elecciones: Math.min(10, toNumber(item.Elecciones, 1)) } : {}),
+            ...(eleccionesDeLaFila(item) > 1 ? { Elecciones: eleccionesDeLaFila(item) } : {}),
         })),
         // La tabla por nivel de una clase de monstruo. Sin tabla (y en la caché, que no escribe los `null`): un DG en cada
         // nivel, las dotes por nivel de personaje y ninguna armadura natural.

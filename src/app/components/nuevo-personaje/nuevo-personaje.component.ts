@@ -81,7 +81,7 @@ import {
     SeleccionOpcionalesClase,
     StepNuevoPersonaje,
 } from 'src/app/services/nuevo-personaje.service';
-import { extrasElegiblesEspecial, tituloDeLaEleccion } from 'src/app/services/utils/aptitudes-clase';
+import { elegirExtrasDeLosPendientes } from 'src/app/services/utils/aptitudes-clase';
 import { elegirAumentoClaseMoldeadora, elegirAumentosClaseLanzadora } from './aumentos-de-clase';
 import { TrucoService } from 'src/app/services/truco.service';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
@@ -6345,37 +6345,24 @@ export class NuevoPersonajeComponent {
     }
 
     /**
-     * El extra de cada aptitud o dote del nivel que lo pide («Elegir»: el elemento de la senda del asenda, la habilidad de
-     * la Soltura del anacoreta de las nubes), con el selector de extras. Las opciones de una aptitud son los extras del
-     * especial sin los que el personaje ya tiene en esa aptitud; las de una dote, las que trae (`opciones`). `null` si se
-     * cancela o si no hay ningún extra que elegir.
+     * El extra de cada aptitud o dote del nivel que lo pide («Elegir»), como en las sesiones (`elegirExtrasDeLosPendientes`),
+     * con el selector de extras de la creación. `null` si se cancela o si no hay ningún extra que elegir.
      */
-    private async solicitarExtrasEspecialesClase(pendientes: ClaseEspecialExtraPendiente[]): Promise<SeleccionExtrasEspecialesClase | null> {
-        const selecciones: SeleccionExtrasEspecialesClase = {};
-        for (const pendiente of pendientes) {
-            const elegidosEnEsteNivel = Object.entries(selecciones)
-                .filter(([clave]) => pendientes.find((item) => item.clave === clave)?.idEspecial === pendiente.idEspecial)
-                .map(([, elegido]) => elegido.idExtra);
-            const extras = pendiente.opciones
-                ?? extrasElegiblesEspecial(await this.cargarEspecialDelNivel(pendiente.idEspecial),
-                    [...this.nuevoPSvc.idsExtraDeAptitud(pendiente.idEspecial, pendiente.idClase ?? 0), ...elegidosEnEsteNivel]);
-            if (extras.length < 1) {
-                await Swal.fire({
-                    icon: 'warning',
-                    title: 'No se puede aplicar la clase',
-                    text: `No hay ningún extra que elegir para ${pendiente.nombre}.`,
-                    showConfirmButton: true,
-                });
-                return null;
-            }
-
-            const valor = await this.abrirSelectorModalExtra(tituloDeLaEleccion(pendiente), '', extras.map((extra) => ({ valor: extra.nombre, descripcion: '' })));
-            const elegido = extras.find((extra) => normalizarTexto(extra.nombre) === normalizarTexto(valor ?? ''));
-            if (!elegido)
-                return null;
-            selecciones[pendiente.clave] = { idExtra: elegido.id, extra: elegido.nombre };
-        }
-        return selecciones;
+    private solicitarExtrasEspecialesClase(pendientes: ClaseEspecialExtraPendiente[]): Promise<SeleccionExtrasEspecialesClase | null> {
+        return elegirExtrasDeLosPendientes(pendientes, {
+            idsYaTomados: (idEspecial, idClase) => this.nuevoPSvc.idsExtraDeAptitud(idEspecial, idClase),
+            cargarEspecial: (idEspecial) => this.cargarEspecialDelNivel(idEspecial),
+            sinExtras: (pendiente) => Swal.fire({
+                icon: 'warning',
+                title: 'No se puede aplicar la clase',
+                text: `No hay ningún extra que elegir para ${pendiente.nombre}.`,
+                showConfirmButton: true,
+            }),
+            elegir: async (_pendiente, titulo, extras) => {
+                const valor = await this.abrirSelectorModalExtra(titulo, '', extras.map((extra) => ({ valor: extra.nombre, descripcion: '' })));
+                return extras.find((extra) => normalizarTexto(extra.nombre) === normalizarTexto(valor ?? ''));
+            },
+        });
     }
 
     private async cargarEspecialDelNivel(idEspecial: number): Promise<EspecialClaseDetalle | null> {

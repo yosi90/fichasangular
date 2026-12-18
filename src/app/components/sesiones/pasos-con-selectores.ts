@@ -23,7 +23,7 @@ import {
 import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { EspecialClaseDetalle } from 'src/app/interfaces/especial';
 import { EspecialService } from 'src/app/services/especial.service';
-import { extrasElegiblesEspecial, tituloDeLaEleccion } from 'src/app/services/utils/aptitudes-clase';
+import { elegirExtrasDeLosPendientes } from 'src/app/services/utils/aptitudes-clase';
 import { PgPlantilla, puntosGolpeTrasPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import { caracteristicasPerdidasDe, modConstitucionQueCuenta } from 'src/app/services/utils/caracteristicas';
 import { nombreDelCompanero, tituloDeLasMejorasDelCompanero } from 'src/app/services/utils/companero-dotes';
@@ -369,10 +369,8 @@ export function catalogosDelNivel(motor: MotorDesdeFichaService, escuelas: Escue
 }
 
 /**
- * El extra de cada aptitud o dote del nivel con «Elegir» (el Gran arcano del archimago, la Soltura con una habilidad del
- * anacoreta de las nubes), como al crear: los de una aptitud, sus extras elegibles (`extrasElegiblesEspecial`, sin los que
- * ya tiene en esa aptitud ni los elegidos en este mismo nivel); los de una dote, los que trae (`opciones`); con el
- * selector de los grupos opcionales. `null` si se cierra, no hay nada que elegir o falta el catálogo (`catalogos.especial`).
+ * El extra de cada aptitud o dote del nivel con «Elegir», como al crear (`elegirExtrasDeLosPendientes`), con el selector
+ * de los grupos opcionales. `null` si se cierra, no hay nada que elegir o falta el catálogo (`catalogos.especial`).
  */
 async function elegirExtrasDelNivel(svc: NuevoPersonajeService, selectores: HuecoDeSelectores, clase: Clase, siguienteNivel: number,
     pendientes: ReturnType<NuevoPersonajeService['obtenerEspecialesExtraPendientesSiguienteNivelClase']>,
@@ -381,28 +379,19 @@ async function elegirExtrasDelNivel(svc: NuevoPersonajeService, selectores: Huec
         await avisarPaso('Aún no disponible', `El nivel ${siguienteNivel} de ${clase.Nombre} pide elegir el extra de una aptitud: esta pantalla todavía no lo ofrece.`);
         return null;
     }
-    const selecciones: SeleccionExtrasEspecialesClase = {};
-    for (const pendiente of pendientes) {
-        const elegidosEnEsteNivel = Object.entries(selecciones)
-            .filter(([clave]) => pendientes.find((p) => p.clave === clave)?.idEspecial === pendiente.idEspecial)
-            .map(([, elegido]) => elegido.idExtra);
-        const extras = pendiente.opciones ?? extrasElegiblesEspecial(await catalogos.especial!(pendiente.idEspecial),
-            [...svc.idsExtraDeAptitud(pendiente.idEspecial, pendiente.idClase ?? 0), ...elegidosEnEsteNivel]);
-        if (extras.length < 1) {
-            await avisarPaso('No se puede subir en esta clase', `No hay ningún extra que elegir para ${pendiente.nombre}.`);
-            return null;
-        }
-        const clave = await selectores.abrir<string>(SelectorClaseOpcionalModalComponent, {
-            titulo: tituloDeLaEleccion(pendiente),
-            descripcion: `Elige el extra de ${pendiente.nombre} para continuar con el nivel ${siguienteNivel} de ${clase.Nombre}.`,
-            opciones: extras.map((e) => ({ clave: `${e.id}`, tipo: pendiente.opciones ? 'dote' : 'especial', nombre: e.nombre, extra: '' })),
-        }, ['confirmar'], ['cerrar']);
-        const elegido = extras.find((e) => `${e.id}` === `${clave ?? ''}`);
-        if (!elegido)
-            return null;
-        selecciones[pendiente.clave] = { idExtra: elegido.id, extra: elegido.nombre };
-    }
-    return selecciones;
+    return elegirExtrasDeLosPendientes(pendientes, {
+        idsYaTomados: (idEspecial, idClase) => svc.idsExtraDeAptitud(idEspecial, idClase),
+        cargarEspecial: (idEspecial) => catalogos.especial!(idEspecial),
+        sinExtras: (pendiente) => avisarPaso('No se puede subir en esta clase', `No hay ningún extra que elegir para ${pendiente.nombre}.`),
+        elegir: async (pendiente, titulo, extras) => {
+            const clave = await selectores.abrir<string>(SelectorClaseOpcionalModalComponent, {
+                titulo,
+                descripcion: `Elige el extra de ${pendiente.nombre} para continuar con el nivel ${siguienteNivel} de ${clase.Nombre}.`,
+                opciones: extras.map((e) => ({ clave: `${e.id}`, tipo: pendiente.opciones ? 'dote' : 'especial', nombre: e.nombre, extra: '' })),
+            }, ['confirmar'], ['cerrar']);
+            return extras.find((e) => `${e.id}` === `${clave ?? ''}`);
+        },
+    });
 }
 
 /**

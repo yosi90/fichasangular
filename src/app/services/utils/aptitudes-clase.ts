@@ -8,6 +8,7 @@ import { caracteristicaPorId } from 'src/app/services/utils/caracteristicas';
 import { idNombre, primerEntero, toArray, toBoolean, toInt, toText } from 'src/app/services/utils/normalizacion';
 import { MotivosPrerrequisitos, compararActitud } from 'src/app/services/utils/prerrequisitos-evaluacion';
 import { frasePrerrequisito, grupoOpcionalPrerrequisito } from 'src/app/services/utils/prerrequisito-frase';
+import type { ClaseEspecialExtraPendiente, SeleccionExtrasEspecialesClase } from 'src/app/services/nuevo-personaje.service';
 
 /*
  * Lo que las aptitudes de una clase cambian en la creación (guía `docs/publica/CLASES_PROPIAS_FRONT.md`), siempre desde
@@ -279,6 +280,47 @@ export function textoDeElecciones(elecciones: unknown): string {
 export function tituloDeLaEleccion(pendiente: { nombre: string; eleccion?: number; elecciones?: number; }): string {
     const total = toInt(pendiente.elecciones);
     return total > 1 ? `${pendiente.nombre} (${Math.max(1, toInt(pendiente.eleccion))} de ${total})` : pendiente.nombre;
+}
+
+/** Cuántos extras distintos se eligen en una fila «Elegir» de la tabla de una clase (`Elecciones`, tanda 8x): de 1 a 10. */
+export function eleccionesDeLaFila(fila: { Elecciones?: unknown; } | null | undefined): number {
+    return Math.max(1, Math.min(10, toInt(fila?.Elecciones) || 1));
+}
+
+/**
+ * El extra de cada aptitud o dote del nivel con «Elegir» (el elemento de la senda del asenda, el Gran arcano del archimago,
+ * la Soltura del anacoreta de las nubes), el mismo en la creación y en las sesiones (E8 de la revisión del máster de la
+ * 8x): los de una aptitud, sus extras elegibles (`extrasElegiblesEspecial`, sin los que ya tiene con la clase del nivel,
+ * `idsYaTomados`, ni los elegidos en este mismo nivel); los de una dote, los que trae (`opciones`). Cada pantalla abre su
+ * selector (`elegir`, con el título de `tituloDeLaEleccion`: «(1 de 2)») y su aviso si no queda ninguno (`sinExtras`).
+ * `null` si se cierra un selector o no hay nada que elegir.
+ */
+export async function elegirExtrasDeLosPendientes(
+    pendientes: readonly ClaseEspecialExtraPendiente[],
+    pantalla: {
+        idsYaTomados: (idEspecial: number, idClase: number) => number[];
+        cargarEspecial: (idEspecial: number) => Promise<Pick<EspecialClaseDetalle, 'Extras'> | null | undefined>;
+        sinExtras: (pendiente: ClaseEspecialExtraPendiente) => Promise<unknown>;
+        elegir: (pendiente: ClaseEspecialExtraPendiente, titulo: string, extras: ExtraElegibleEspecial[]) => Promise<ExtraElegibleEspecial | null | undefined>;
+    },
+): Promise<SeleccionExtrasEspecialesClase | null> {
+    const selecciones: SeleccionExtrasEspecialesClase = {};
+    for (const pendiente of pendientes) {
+        const elegidosEnEsteNivel = Object.entries(selecciones)
+            .filter(([clave]) => pendientes.find((p) => p.clave === clave)?.idEspecial === pendiente.idEspecial)
+            .map(([, elegido]) => elegido.idExtra);
+        const extras = pendiente.opciones ?? extrasElegiblesEspecial(await pantalla.cargarEspecial(pendiente.idEspecial),
+            [...pantalla.idsYaTomados(pendiente.idEspecial, pendiente.idClase ?? 0), ...elegidosEnEsteNivel]);
+        if (extras.length < 1) {
+            await pantalla.sinExtras(pendiente);
+            return null;
+        }
+        const elegido = await pantalla.elegir(pendiente, tituloDeLaEleccion(pendiente), extras);
+        if (!elegido)
+            return null;
+        selecciones[pendiente.clave] = { idExtra: elegido.id, extra: elegido.nombre };
+    }
+    return selecciones;
 }
 
 /**
