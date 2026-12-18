@@ -364,8 +364,8 @@ export function extrasDeLaAptitudConSusReglas(
     const tomados = Array.from(idsYaTomados, (id) => toInt(id));
     const compartida = toInt(especial?.Extras_compartidos_con?.Id);
     const deLaOtra = compartida > 0 ? new Set(reglas.idsYaTomados(compartida, 0)) : new Set<number>();
-    const origenes = toArray(especial?.Extras_de).map((o) => toInt(o?.Id)).filter((id) => id > 0);
-    const deLosOrigenes = origenes.length > 0 ? new Set(origenes.flatMap((id) => reglas.idsYaTomados(id, 0).map((x) => toInt(x)))) : null;
+    const deSusOrigenes = extrasDeSusOrigenes(especial, reglas);
+    const deLosOrigenes = deSusOrigenes === null ? null : new Set(deSusOrigenes);
     const cada = toInt(especial?.Repite_mismo_extra_cada_niveles);
     const tope = cada > 0 && toInt(nivelClase) > 0 ? topeDelMismoExtraAlNivel(toInt(nivelClase), cada) : null;
     const idDote = toInt(especial?.Energia_de_la_dote?.Id);
@@ -380,6 +380,38 @@ export function extrasDeLaAptitudConSusReglas(
             const energia = energiaDe.get(extra.id);
             return energia ? { ...extra, energia } : extra;
         });
+}
+
+/**
+ * Los extras ya elegidos con las aptitudes de `Extras_de` de una aptitud (tanda 8z: los terrenos de la familiaridad y de la
+ * planaria, para la familiaridad con el terreno mejorada), uno por cada vez que se eligió; `null` si no tiene `Extras_de`.
+ */
+export function extrasDeSusOrigenes(
+    especial: Pick<ReglasDelExtraDeAptitud, 'Extras_de'> | null | undefined,
+    reglas: { idsYaTomados: (idEspecial: number, idClase: number) => number[]; },
+): number[] | null {
+    const origenes = toArray(especial?.Extras_de).map((o) => toInt(o?.Id)).filter((id) => id > 0);
+    return origenes.length > 0 ? origenes.flatMap((id) => reglas.idsYaTomados(id, 0).map((x) => toInt(x))) : null;
+}
+
+/**
+ * Si quitar una vez el extra `idExtra` de la aptitud `idOrigen` deja fuera de su regla el que eligió una aptitud con
+ * `Extras_de` (`especial`, con sus extras elegidos en `suyos`): lo eligió, `idOrigen` es uno de sus orígenes y ninguno
+ * le da otra vez ese extra. La misma regla que `extrasDeLaAptitudConSusReglas`; la usa el reciclaje de rasgos (C1 de la
+ * revisión del máster de la 8z: el terreno de la familiaridad que mejoró la familiaridad mejorada no se cambia).
+ */
+export function loNecesitaPorSusExtras(
+    especial: Pick<ReglasDelExtraDeAptitud, 'Extras_de'> | null | undefined,
+    reglas: { idsYaTomados: (idEspecial: number, idClase: number) => number[]; },
+    suyos: Iterable<number>,
+    idOrigen: number,
+    idExtra: number,
+): boolean {
+    const extra = toInt(idExtra);
+    const esOrigen = toArray(especial?.Extras_de).some((o) => toInt(o?.Id) === toInt(idOrigen));
+    if (!esOrigen || extra <= 0 || !Array.from(suyos, (id) => toInt(id)).includes(extra))
+        return false;
+    return (extrasDeSusOrigenes(especial, reglas) ?? []).filter((id) => id === extra).length < 2;
 }
 
 /**

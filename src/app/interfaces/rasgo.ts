@@ -7,8 +7,8 @@ export interface Rasgo {
     Oficial: boolean;
     Origen?: string;
     /**
-     * Solo en los rasgos de un subtipo (caché `subtipos` 9; tanda 8z): las energías a las que hace vulnerable (+50 % del
-     * daño) e inmune. Sin el campo, ninguna.
+     * En los rasgos de un subtipo (caché `subtipos` 9; tanda 8z) y de un tipo (caché `tipos_criatura` 7; E8 de la revisión
+     * del máster de la 8z): las energías a las que hace vulnerable (+50 % del daño) e inmune. Sin el campo, ninguna.
      */
     Vulnerabilidades_energia?: EfectoEnergia[];
     Inmunidades_energia?: EfectoEnergia[];

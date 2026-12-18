@@ -116,7 +116,8 @@ export interface AptitudConSubtipo {
 type SubtipoConEfectos = EfectosEnergia & { Id?: number; Nombre?: string; };
 
 /**
- * Las fuentes de un personaje que aún se está creando, como las de la API: sus subtipos («Subtipo frío»), sus rasgos
+ * Las fuentes de un personaje que aún se está creando, como las de la API: sus subtipos («Subtipo frío»), los rasgos de su
+ * tipo (`rasgosDelTipo`, los que le quedan, por su nombre; E8 de la revisión del máster de la 8z), sus rasgos
  * raciales (los de su raza, sus plantillas y los que eligió, por su nombre) y el subtipo que dan sus aptitudes de clase (con
  * el nombre de la aptitud): el suyo (`Subtipo`: el frío de *Uno con el frío*) o el del extra que eligió en otra
  * (`Subtipo_del_extra_de`: el elemento de la especialidad elemental, en la perfección elemental).
@@ -127,6 +128,7 @@ export function fuentesDeEfectosEnergia(
     aptitudes: ReadonlyArray<{ Id?: number; Id_extra?: number; }> | null | undefined,
     catalogoSubtipos: ReadonlyArray<SubtipoConEfectos>,
     aptitudesPorId: ReadonlyMap<number, AptitudConSubtipo>,
+    rasgosDelTipo: ReadonlyArray<EfectosEnergia & { Nombre?: string; }> | null | undefined = [],
 ): FuenteDeEfectosEnergia[] {
     const subtipoPorId = new Map(catalogoSubtipos.map((s) => [toInt(s?.Id), s]));
     const delSubtipo = (origen: string, idSubtipo: number): FuenteDeEfectosEnergia[] => {
@@ -139,6 +141,9 @@ export function fuentesDeEfectosEnergia(
             const idSubtipo = toInt(s?.Id);
             return delSubtipo(origenDeSubtipo(s?.Nombre ?? subtipoPorId.get(idSubtipo)?.Nombre), idSubtipo);
         }),
+        ...(rasgosDelTipo ?? []).map((r) => ({
+            origen: `${r?.Nombre ?? ''}`.trim(), Vulnerabilidades_energia: r?.Vulnerabilidades_energia, Inmunidades_energia: r?.Inmunidades_energia,
+        })),
         ...(raciales ?? []).map((r) => ({
             origen: `${r?.Nombre ?? ''}`.trim(), Vulnerabilidades_energia: r?.Vulnerabilidades_energia, Inmunidades_energia: r?.Inmunidades_energia,
         })),

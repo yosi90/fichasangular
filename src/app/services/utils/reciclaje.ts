@@ -6,6 +6,7 @@ import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { ReciclajeSubidaDto } from 'src/app/interfaces/sesiones';
 import type { DotePendienteState, DoteSelectorCandidato, DoteSeleccionConfirmada, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { conocidoDeLaClase, doteDelConjuro, esConjuroDeLaClase, nivelDelConjuroEnLaClase } from 'src/app/services/nuevo-personaje.service';
+import { loNecesitaPorSusExtras } from './aptitudes-clase';
 import { claveDoteDeLaFicha, DoteDeLaFicha, sacarDoteDeLaFicha, sacarPrimero, sinLosConjurosDeDotesQueSeVan } from './correccion-ficha';
 import { textoConSigno } from './equipo-texto';
 import { esLaHabilidad, idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from './habilidad-extra-visible';
@@ -553,14 +554,25 @@ export function huecoDeLaDoteReciclada(motor: NuevoPersonajeService, dote: DoteR
  * se eligió después lo bloquea, como en las dotes (una dote o una clase de prestigio: el explorador con Defensa con dos
  * armas no cambia de estilo, MJ II pág. 195). Se mira sin lo que tiene y sin lo que su tabla da por ello (lo derivado, sus
  * dotes y sus aptitudes, que cambian solas); el motor se queda como estaba. `aptitudes`: el detalle de las aptitudes con
- * «Elegir», para sus opciones.
+ * «Elegir», para sus opciones. Tampoco se recicla el extra que necesita otra aptitud con `Extras_de` (C1 de la revisión del
+ * máster de la 8z: el terreno de la familiaridad que mejoró la familiaridad mejorada; `loNecesitaPorSusExtras`).
  */
 export function rasgosParaReciclar(motor: NuevoPersonajeService, aptitudes: ReadonlyMap<number, EspecialClaseDetalle | null> = new Map())
     : HuecoDeRasgo[] {
-    return huecosDeRasgo(motor, aptitudes).map((hueco) => {
+    const huecos = huecosDeRasgo(motor, aptitudes);
+    const reglas = motor.reglasDeLosExtrasDeAptitud();
+    return huecos.map((hueco) => {
         if (hueco.motivo)
             return hueco;
         const { tiene, doteQueTiene } = hueco;
+        const especial = tiene.especial;
+        const laNecesita = especial ? huecos.find((otro) => otro !== hueco && !!otro.idEspecial && !!otro.tiene.especial
+            && loNecesitaPorSusExtras(aptitudes.get(otro.idEspecial), reglas, [otro.tiene.especial.idExtra], especial.id, especial.idExtra)) : undefined;
+        if (laNecesita)
+            return {
+                ...hueco, motivo: `Lo necesita ${laNecesita.tiene.especial!.nombre} (${laNecesita.tiene.especial!.extra}; `
+                    + `${laNecesita.clase.toLowerCase()}, nivel ${laNecesita.nivelClase}): su extra tiene que ser uno de los ya elegidos con ${especial!.nombre}.`,
+            };
         const derivadas = derivadasDelCambio(motor, hueco, null).filter((c) => !!c.quita);
         const rotas = loQueDejariaDeCumplir(motor, {
             dotes: [

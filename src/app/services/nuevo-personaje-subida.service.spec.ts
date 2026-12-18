@@ -1969,6 +1969,25 @@ describe('El reciclaje de un rasgo de clase (R3; Manual del jugador II, págs. 1
                 .toEqual([['Colinas', null], ['Gélido (planario)', FRIO]]);
         });
 
+        describe('el terreno que mejoró la familiaridad mejorada (C1 de la revisión del máster de la 8z)', () => {
+            const MEJORADA = { Id: 322, Nombre: 'Familiaridad con el terreno mejorada' };
+            const DETALLE_MEJORADA = { ...MEJORADA, Extras_de: [TERRENO, PLANARIO], Extras: [ELEGIR, ...TERRENOS] } as any;
+            // Con un tercer terreno, para que la familiaridad tenga a qué cambiar.
+            const CON_DESIERTO = { ...DETALLE_TERRENO, Extras: [...DETALLE_TERRENO.Extras, { Id_extra: 603, Extra: 'Desierto', Orden: 3 }] };
+            const CON_MEJORADA = new Map([...APTITUDES, [320, CON_DESIERTO], [322, DETALLE_MEJORADA]]);
+            const EPICO = conTabla({ Id: 92, Nombre: 'Caminante del horizonte épico' }, [elegir(TERRENO), elegir(TERRENO), elegir(MEJORADA)]);
+
+            it('no se recicla mientras la mejorada lo use, con su motivo; otro terreno de la familiaridad, sí', () => {
+                const motor = crearYGuardar(EPICO, [extra(601, 'Bosque'), extra(602, 'Colinas'), extra(601, 'Bosque')]);
+                const huecos = rasgosParaReciclar(motor, CON_MEJORADA);
+                expect(huecos.map((h) => nombreDeLoQueTiene(h))).toEqual([
+                    'Familiaridad con el terreno (Bosque)', 'Familiaridad con el terreno (Colinas)', 'Familiaridad con el terreno mejorada (Bosque)']);
+                expect(huecos[0].motivo).toBe('Lo necesita Familiaridad con el terreno mejorada (Bosque; caminante del horizonte épico, nivel 3): '
+                    + 'su extra tiene que ser uno de los ya elegidos con Familiaridad con el terreno.');
+                expect(huecos[1].motivo ?? '').not.toContain('Lo necesita');
+            });
+        });
+
         it('la sesión cuenta los moldeados de su formación guardada en sus resistencias, como la creación (E6)', () => {
             const svc = crear(HUMANO, { Carisma: 15 });
             svc.setCatalogoClases(CLASES);

@@ -13172,8 +13172,9 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Sus vulnerabilidades a la energía, como la ficha de la API (`vulnerabilidadesEnergia`, tanda 8z): de sus subtipos, sus
-     * rasgos raciales y el subtipo de sus aptitudes de clase (`fuentesDeEfectosEnergia`), una por energía y sin las que anula
+     * Sus vulnerabilidades a la energía, como la ficha de la API (`vulnerabilidadesEnergia`, tanda 8z): de sus subtipos, los
+     * rasgos de su tipo (E8 de la revisión del máster de la 8z), sus rasgos raciales y el subtipo de sus aptitudes de clase
+     * (`fuentesDeEfectosEnergia`), una por energía y sin las que anula
      * una inmunidad (la de una fuente o la de una aptitud, `inmune` de sus resistencias). Se rehace con las resistencias.
      */
     private recalcularVulnerabilidadesEnergia(): void {
@@ -13181,7 +13182,7 @@ export class NuevoPersonajeService {
             return;
         this.personajeCreacion.VulnerabilidadesEnergia = totalesDeVulnerabilidades(
             fuentesDeEfectosEnergia(this.personajeCreacion.Subtipos, this.personajeCreacion.Raciales, this.personajeCreacion.Claseas,
-                this.catalogoSubtipos, this.aptitudesConSubtipo),
+                this.catalogoSubtipos, this.aptitudesConSubtipo, this.personajeCreacion.Tipo_criatura?.Rasgos),
             inmunidadesDeResistencias(this.personajeCreacion.ResistenciasEnergia),
         );
     }
@@ -13637,6 +13638,8 @@ export class NuevoPersonajeService {
         }
         // El tipo nuevo puede cambiar la característica de alguna habilidad (el muerto viviente, Carisma en Concentración).
         this.actualizarModsHabilidadesPorCaracteristica();
+        // Y sus vulnerabilidades: las de los rasgos de su tipo y de sus subtipos (E8 de la revisión del máster de la 8z).
+        this.recalcularVulnerabilidadesEnergia();
     }
 
     private resolverTipoBaseRaza(): TipoCriatura {

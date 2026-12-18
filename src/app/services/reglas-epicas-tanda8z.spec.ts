@@ -43,11 +43,13 @@ function bloqueEncarnado() {
 }
 
 describe('Reglas épicas, tanda 8z: el componente del alineamiento de la casulla planar', () => {
-    it('cuenta el elegido si sigue en su alineamiento; si no, o sin elegir, los de su alineamiento', () => {
+    it('cuenta el elegido si sigue en su alineamiento; si ya no lo está, ninguno; sin elegir, los de su alineamiento', () => {
         expect(actitudesDelMoldeado([CAOTICO, BUENO], BUENO)).toEqual([BUENO]);
         expect(actitudesDelMoldeado([CAOTICO, BUENO], null)).toEqual([CAOTICO, BUENO]);
         expect(actitudesDelMoldeado([CAOTICO, BUENO])).toEqual([CAOTICO, BUENO]);
-        expect(actitudesDelMoldeado([LEGAL, NEUTRAL], BUENO)).withContext('ya no es bueno').toEqual([LEGAL, NEUTRAL]);
+        // C2 de la revisión del máster de la 8z: un componente que ya no está en su alineamiento no cuenta, ni los de ahora.
+        expect(actitudesDelMoldeado([LEGAL, NEUTRAL], BUENO)).withContext('ya no es bueno').toEqual([]);
+        expect(actitudesDelMoldeado([LEGAL, BUENO], CAOTICO)).withContext('ya no es caótico').toEqual([]);
         expect(actitudesDelMoldeado([], BUENO)).toEqual([]);
     });
 

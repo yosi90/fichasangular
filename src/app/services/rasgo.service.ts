@@ -10,6 +10,7 @@ import { FirebaseInjectionContextService } from "./firebase-injection-context.se
 import { RASGO } from 'src/app/services/utils/nombres-de-catalogo';
 import { toBoolean, toInt, toText } from 'src/app/services/utils/normalizacion';
 import { EntradaGuardada } from 'src/app/services/utils/respuesta-de-escritura';
+import { camposDeEfectosEnergia } from 'src/app/services/utils/vulnerabilidades-energia';
 
 /** `RasgoDetalle` de la API (`GET /rasgos/<id>` y la respuesta del alta y la edición): claves cortas `i`, `n`, `d`, `o`. */
 export function normalizeRasgoApi(raw: any): Rasgo {
@@ -21,13 +22,18 @@ export function normalizeRasgoApi(raw: any): Rasgo {
     };
 }
 
-/** Un rasgo de un tipo o un subtipo de criatura (`RasgoTipo`: `Id`, `Nombre`, `Descripcion`, `Oficial`). */
+/**
+ * Un rasgo de un tipo o un subtipo de criatura (`RasgoTipo`: `Id`, `Nombre`, `Descripcion`, `Oficial`), con las energías a
+ * las que hace vulnerable o inmune si las trae (E8 de la revisión del máster de la 8z; caché `tipos_criatura` 7).
+ */
 export function normalizeRasgoTipo(raw: any): Rasgo {
+    const conEfectos = raw?.Vulnerabilidades_energia !== undefined || raw?.Inmunidades_energia !== undefined;
     return {
         Id: toInt(raw?.Id),
         Nombre: toText(raw?.Nombre),
         Descripcion: toText(raw?.Descripcion),
         Oficial: toBoolean(raw?.Oficial, true),
+        ...(conEfectos ? camposDeEfectosEnergia(raw) : {}),
     };
 }
 

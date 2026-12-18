@@ -141,7 +141,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 3 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
     // 6 con `Dg_por_vd_avance` y `Pg_por_tamano` (API 1.33.0).
-    { key: "tipos_criatura", label: "Tipos de criatura", schemaVersion: 6 },
+    // 7, con `Vulnerabilidades_energia` e `Inmunidades_energia` en cada uno de sus `Rasgos` (E8 de la revisión del máster de la 8z; API 1.70.0).
+    { key: "tipos_criatura", label: "Tipos de criatura", schemaVersion: 7 },
     // 8 con `Por_reserva_esencia` (el incarnum; API 1.30.0).
     // 9, con `Vulnerabilidades_energia` e `Inmunidades_energia` del subtipo y de sus rasgos (tanda 8z; API 1.70.0).
     { key: "subtipos", label: "Subtipos", schemaVersion: 9 },

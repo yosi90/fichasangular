@@ -311,12 +311,15 @@ export function energiasElegidasDeLasAptitudes(
 /**
  * Las actitudes con las que cuentan las filas por actitud de un moldeado (tanda 8z; `actitudes_del_moldeado` de la API): la
  * elegida al moldearlo (`idActitud`: la casulla planar, *Magia del incarnum*, págs. 82-83) si sigue en su alineamiento; si
- * no, o sin elegir, las de su alineamiento (con dos, las dos: las fichas de antes de elegirla).
+ * ya no lo está, ninguna: no da energía hasta que la vuelva a moldear (C2 de la revisión del máster de la 8z). Sin elegir,
+ * las de su alineamiento (con dos, las dos: las fichas de antes de elegirla).
  */
 export function actitudesDelMoldeado(actitudesAlineamiento: ReadonlyArray<number>, elegida?: number | null): number[] {
     const suyas = actitudesAlineamiento.map((a) => toInt(a)).filter((a) => a > 0);
     const id = toInt(elegida);
-    return id > 0 && suyas.includes(id) ? [id] : suyas;
+    if (id <= 0)
+        return suyas;
+    return suyas.includes(id) ? [id] : [];
 }
 
 /**

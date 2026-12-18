@@ -1,4 +1,5 @@
 import { normalizeEspecial } from './especial.service';
+import { normalizeRasgoTipo } from './rasgo.service';
 import { NuevoPersonajeService } from './nuevo-personaje.service';
 import { normalizeRacial } from './utils/racial-mapper';
 import { normalizeRazaApi } from './utils/raza-mapper';
@@ -128,6 +129,32 @@ describe('Reglas épicas, tanda 8z (E10): las fuentes del personaje que se crea'
         expect(totalesDeVulnerabilidades(fuentes)).toEqual([
             { idTipo: 11, energia: 'Fuego', origenes: [{ origen: 'Subtipo frío' }, { origen: 'Vulnerabilidad al fuego' }, { origen: 'Uno con el frío' }] },
         ]);
+    });
+
+    it('los rasgos de su tipo, como la API (E8 de la revisión del máster de la 8z)', () => {
+        const rasgo = normalizeRasgoTipo({ Id: 70, Nombre: 'Rasgo helado', Descripcion: '', Oficial: true,
+            Vulnerabilidades_energia: [FUEGO], Inmunidades_energia: [FRIO] });
+        expect([rasgo.Vulnerabilidades_energia, rasgo.Inmunidades_energia]).toEqual([[FUEGO], [FRIO]]);
+        expect(normalizeRasgoTipo({ Id: 71, Nombre: 'Visión en la oscuridad' }).Vulnerabilidades_energia).toBeUndefined();
+        expect(totalesDeVulnerabilidades(fuentesDeEfectosEnergia([], [], [], CATALOGO_SUBTIPOS, APTITUDES, [rasgo]))).toEqual([
+            { idTipo: 11, energia: 'Fuego', origenes: [{ origen: 'Rasgo helado' }] },
+        ]);
+        // La inmunidad de un rasgo del tipo anula la vulnerabilidad de otra fuente.
+        expect(totalesDeVulnerabilidades(fuentesDeEfectosEnergia([{ Id: 52, Nombre: 'Fuego' }], [], [], CATALOGO_SUBTIPOS, APTITUDES, [rasgo])))
+            .toEqual([]);
+    });
+
+    it('el motor de la creación cuenta los rasgos de su tipo al recalcularlo', () => {
+        const motor = new NuevoPersonajeService();
+        const pj = motor.PersonajeCreacion;
+        pj.Subtipos = [] as any;
+        pj.Raciales = [] as any;
+        pj.Claseas = [] as any;
+        const tipo = { Id: 9, Nombre: 'Elemental', Rasgos: [{ Id: 70, Nombre: 'Rasgo ígneo', Descripcion: '', Oficial: true, Vulnerabilidades_energia: [FRIO] }] };
+        motor.setCatalogoSubtipos(CATALOGO_SUBTIPOS);
+        pj.Tipo_criatura = tipo as any;
+        (motor as any).recalcularTipoYSubtiposDerivados();
+        expect((pj.VulnerabilidadesEnergia ?? []).map((v) => [v.energia, v.origenes.map((o) => o.origen)])).toEqual([['Frío', ['Rasgo ígneo']]]);
     });
 
     it('la perfección elemental toma el subtipo del elemento elegido en la especialidad elemental', () => {
