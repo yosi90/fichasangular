@@ -2300,18 +2300,8 @@ export class NuevoPersonajeService {
         const razaEfectiva = this.copiarRaza(raza);
         // Todos los opcionales de cada grupo, antes de quedarse con el elegido: las elecciones de la progresión salen de ahí.
         this.racialesOpcionalesRaza = this.copiarRaciales(razaEfectiva.Raciales).filter((racial) => toInt(racial?.Opcional) > 0);
-        const racialesEfectivos = resolverRacialesFinales(
-            this.copiarRaciales(razaEfectiva.Raciales),
-            seleccionOpcionales,
-            razaEfectiva.Grupos_raciales
-        );
-        if (!racialesEfectivos)
+        if (!this.quedarseConLosRacialesElegidos(razaEfectiva, seleccionOpcionales))
             return false;
-
-        razaEfectiva.Raciales = racialesEfectivos;
-        // Su ajuste de nivel, con lo que suben los rasgos que eligió (el fey'ri con una aptitud con asterisco, +3; tanda 8y),
-        // como el de la ficha: lo cuentan el NEP de la creación y lo que se guarda.
-        razaEfectiva.Ajuste_nivel = toNumber(razaEfectiva.Ajuste_nivel) + ajusteDeLosRaciales(racialesEfectivos);
 
         this.razaSeleccionada = razaEfectiva;
         this.razaBaseSeleccionadaCompleta = usaMutacion && razaBase
@@ -13517,6 +13507,21 @@ export class NuevoPersonajeService {
         return JSON.parse(JSON.stringify(raza ?? {}));
     }
 
+    /**
+     * Deja en `raza` (una copia) los rasgos que eligió de sus grupos (`resolverRacialesFinales`, con `Grupos_raciales`) y su
+     * ajuste de nivel con lo que suben (el fey'ri con una aptitud con asterisco, +3; tanda 8y), como el de la ficha de la
+     * API: lo cuentan el NEP de la creación y lo que se guarda. `false` si faltan sus opcionales. La usan la raza elegida en
+     * la creación (`seleccionarRaza`) y la raza mutada adquirida (`adquirirRazaMutada`, tanda 8z).
+     */
+    private quedarseConLosRacialesElegidos(raza: Raza, seleccion: SeleccionRacialesOpcionales | null): boolean {
+        const raciales = resolverRacialesFinales(this.copiarRaciales(raza.Raciales), seleccion, raza.Grupos_raciales);
+        if (!raciales)
+            return false;
+        raza.Raciales = raciales;
+        raza.Ajuste_nivel = toNumber(raza.Ajuste_nivel) + ajusteDeLosRaciales(raciales);
+        return true;
+    }
+
     private construirRazaSimpleDesdeRaza(raza: Raza): RazaSimple {
         return {
             Id: toNumber(raza?.Id),
@@ -16033,13 +16038,10 @@ export class NuevoPersonajeService {
             return false;
         const nueva = this.copiarRaza(combinada);
         const opcionales = this.copiarRaciales(nueva.Raciales).filter((racial) => toInt(racial?.Opcional) > 0);
-        const raciales = resolverRacialesFinales(this.copiarRaciales(nueva.Raciales), seleccionOpcionales, nueva.Grupos_raciales);
-        if (!raciales)
+        // Con el ajuste de los rasgos que eligió de la combinada (los de su base cuentan si la mutación los conserva; tanda
+        // 8z), como al elegirla en la creación.
+        if (!this.quedarseConLosRacialesElegidos(nueva, seleccionOpcionales))
             return false;
-        nueva.Raciales = raciales;
-        // Su ajuste de nivel, con el de los rasgos que eligió de la combinada (los de su base cuentan si la mutación los
-        // conserva; tanda 8z), como al elegirla en la creación y como la ficha de la API.
-        nueva.Ajuste_nivel = toNumber(nueva.Ajuste_nivel) + ajusteDeLosRaciales(raciales);
         const pj = this.personajeCreacion;
         const deLaAnterior = (origen: unknown) => normalizarTexto(`${origen ?? ''}`) === normalizarTexto(`${anterior.Nombre ?? ''}`);
 
@@ -16057,7 +16059,7 @@ export class NuevoPersonajeService {
         // Sus rasgos y sus sortílegas: los de la raza de antes se van y entran los de la combinada (con lo que conserve de ella).
         this.estadoFlujo.ventajas.baseRaciales = [
             ...(this.estadoFlujo.ventajas.baseRaciales ?? []).filter((racial) => !deLaAnterior(racial?.Origen)),
-            ...this.asignarOrigenRaciales(this.copiarRaciales(raciales), nueva.Nombre),
+            ...this.asignarOrigenRaciales(this.copiarRaciales(nueva.Raciales), nueva.Nombre),
         ];
         pj.Sortilegas = [
             ...(pj.Sortilegas ?? []).filter((sortilega) => !deLaAnterior(sortilega?.Origen)),
