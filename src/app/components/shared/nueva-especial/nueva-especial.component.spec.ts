@@ -582,4 +582,74 @@ describe('NuevaEspecialComponent', () => {
             expect(component.pasoActual).toBe(1);
         });
     });
+
+    describe('la energía de cada extra, la dote que los ata y los extras compartidos (tanda 8z)', () => {
+        const editar = (detalle: any) => {
+            especialSvc.getEspecialFresco.and.returnValue(of(buildEspecial(detalle)));
+            component.modo = 'editar';
+            component.idEspecial = 77;
+            component.ngOnChanges({
+                modo: { currentValue: 'editar', previousValue: 'crear', firstChange: false, isFirstChange: () => false },
+            });
+        };
+        const ELEMENTAL = {
+            Nombre: 'Especialidad elemental',
+            Extra: true,
+            Extras: [
+                { Id_extra: 4, Extra: 'Aire', Orden: 1, Energia: { Id: 6, Nombre: 'Electricidad' } },
+                { Id_extra: 5, Extra: 'Tierra', Orden: 2, Energia: { Id: 7, Nombre: 'Ácido' } },
+                { Id_extra: 8, Extra: 'Agua', Orden: 3 },
+            ],
+            Energia_de_la_dote: { Id: 40, Nombre: 'Alma de energía' },
+            Extras_compartidos_con: { Id: 13, Nombre: 'Furia' },
+        };
+
+        it('en el alta, sin energías los extras no llevan la clave; con una, la llevan todos', () => {
+            component.form.patchValue({ nombre: 'Aliento', extra: true });
+            component.extraRows = [
+                { uid: 'e1', id_extra: 4, orden: 1, busqueda: 'Aire', repetible: false, veces_maximas: null, id_energia: 0 },
+                { uid: 'e2', id_extra: 5, orden: 2, busqueda: 'Tierra', repetible: false, veces_maximas: null, id_energia: 0 },
+            ];
+            let payload = (component as any).construirPayload();
+            expect(payload.extras.every((extra: any) => !('id_energia' in extra))).toBeTrue();
+            expect(payload.especial).toEqual(jasmine.objectContaining({ energia_de_la_dote: null, extras_compartidos_con: null }));
+
+            component.extraRows[0].id_energia = 6;
+            component.elegirDoteEnergia(40);
+            component.elegirExtrasCompartidos(13);
+            payload = (component as any).construirPayload();
+            expect(payload.extras.map((extra: any) => [extra.id_extra, extra.id_energia])).toEqual([[4, 6], [5, null]]);
+            expect(payload.especial).toEqual(jasmine.objectContaining({ energia_de_la_dote: 40, extras_compartidos_con: 13 }));
+        });
+
+        it('al modificar se cargan, se mandan sin tocar nada y se pueden quitar', () => {
+            editar(ELEMENTAL);
+            expect(component.extraRows.map((row) => [row.id_extra, row.id_energia])).toEqual([[4, 6], [5, 7], [8, 0]]);
+            expect(component.form.controls.id_dote_energia.value).toBe(40);
+            expect(component.form.controls.id_especial_compartidos.value).toBe(13);
+            let payload = (component as any).construirPayload();
+            expect(payload.extras.map((extra: any) => [extra.id_extra, extra.id_energia])).toEqual([[4, 6], [5, 7], [8, null]]);
+            expect(payload.especial).toEqual(jasmine.objectContaining({ energia_de_la_dote: 40, extras_compartidos_con: 13 }));
+            expect(component.isDirty).toBeFalse();
+
+            component.extraRows = component.extraRows.map((row) => ({ ...row, id_energia: 0 }));
+            component.elegirDoteEnergia(0);
+            component.elegirExtrasCompartidos(0);
+            payload = (component as any).construirPayload();
+            // Las tenía: van a `null` para quitarlas (sin la clave, la API las conservaría).
+            expect(payload.extras.map((extra: any) => extra.id_energia)).toEqual([null, null, null]);
+            expect(payload.especial).toEqual(jasmine.objectContaining({ energia_de_la_dote: null, extras_compartidos_con: null }));
+            expect(component.isDirty).toBeTrue();
+        });
+
+        it('el error de la API en la energía de un extra se señala en la lista de extras', async () => {
+            especialSvc.crearEspecial.and.rejectWith(new ProfileApiError('Electricidad no es una energía.', '', 400, 'extras[0].id_energia'));
+            component.form.patchValue({ nombre: 'Aliento', descripcion: 'Un aliento.', extra: true });
+            component.extraRows = [{ uid: 'e1', id_extra: 4, orden: 1, busqueda: 'Aire', repetible: false, veces_maximas: null, id_energia: 3 }];
+            (Swal.fire as jasmine.Spy).calls.reset();
+            await component.guardarEspecial();
+            expect(component.errores.mensajeDe('extras')).toBe('Electricidad no es una energía.');
+            expect(component.pasoActual).toBe(2);
+        });
+    });
 });

@@ -287,6 +287,10 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     };
     readonly ensurePrerequisiteCatalogs = async (_types: PrerequisiteType[]) => undefined;
 
+    /** Lo que traía el rasgo cargado: con algo, el cuerpo manda el campo siempre, para poder quitarlo. */
+    private energiaElegidaCargada = false;
+    private reduccionDanoCargada = false;
+
     readonly form = this.fb.group({
         nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(200)]],
         descripcion: ['', [Validators.maxLength(5000)]],
@@ -297,6 +301,10 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         cd_dg_totales: [false],
         /** Lo que se suma además a esa CD: el bonificador racial de su texto (el veneno del diablillo, +2); 0, ninguno. */
         cd_bonificador: [0, [Validators.min(-20), Validators.max(20), Validators.pattern(/^-?\d+$/)]],
+        /** Su energía es la de la resistencia a la energía de otro de sus rasgos (el rayo de la dromita; tanda 8z). */
+        energia_elegida: [false],
+        /** La reducción del daño que da («10/mágica», la aptitud demoníaca del fey'ri); vacía, ninguna. */
+        reduccion_dano: ['', [Validators.maxLength(100)]],
     });
 
     constructor(
@@ -442,6 +450,10 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
 
     toggleCdDgTotales(): void {
         alternarControl(this.form.controls.cd_dg_totales);
+    }
+
+    toggleEnergiaElegida(): void {
+        alternarControl(this.form.controls.energia_elegida);
     }
 
     /** Al quitar la característica de la CD (lo elige quien edita), la CD deja de contar todos los DG y de llevar bonificador. */
@@ -961,7 +973,11 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
             id_caracteristica_cd: toInt(racial?.Caracteristica_cd?.Id),
             cd_dg_totales: racial?.Cd_dg_totales === true,
             cd_bonificador: toInt(racial?.Cd_bonificador),
+            energia_elegida: racial?.Energia_elegida === true,
+            reduccion_dano: this.texto(racial?.Reduccion_dano),
         });
+        this.energiaElegidaCargada = racial?.Energia_elegida === true;
+        this.reduccionDanoCargada = this.texto(racial?.Reduccion_dano).length > 0;
 
         this.progresionRows = filasDeProgresion(racial);
         this.bonificadoresRows = filasDeBonificadores(racial);
@@ -986,6 +1002,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         const nombre = this.texto(this.form.value.nombre);
         const descripcion = this.texto(this.form.value.descripcion);
         const idCaracteristicaCd = toInt(this.form.value.id_caracteristica_cd);
+        const energiaElegida = this.form.value.energia_elegida === true;
+        const reduccionDano = this.texto(this.form.value.reduccion_dano);
         const payload: RacialCreateRequest = {
             racial: {
                 nombre,
@@ -995,6 +1013,9 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
                 // Siempre: al modificar, sin él se conservaría el que había.
                 cd_dg_totales: this.form.value.cd_dg_totales === true,
                 cd_bonificador: toInt(this.form.value.cd_bonificador),
+                // Con valor, ahora o al cargar (`false`, `null`): al modificar, sin ellos se conservarían los que había.
+                ...(energiaElegida || this.energiaElegidaCargada ? { energia_elegida: energiaElegida } : {}),
+                ...(reduccionDano.length > 0 || this.reduccionDanoCargada ? { reduccion_dano: reduccionDano || null } : {}),
             },
         };
 
@@ -1048,6 +1069,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
                 ...(payload?.racial?.id_caracteristica_cd ? { id_caracteristica_cd: payload.racial.id_caracteristica_cd } : {}),
                 cd_dg_totales: payload?.racial?.cd_dg_totales === true,
                 cd_bonificador: toInt(payload?.racial?.cd_bonificador),
+                ...(payload?.racial?.energia_elegida !== undefined ? { energia_elegida: payload.racial.energia_elegida === true } : {}),
+                ...(payload?.racial?.reduccion_dano !== undefined ? { reduccion_dano: this.texto(payload.racial.reduccion_dano) || null } : {}),
             },
             // En su orden: el de las filas es el de la progresión (y el de los bonificadores, el de la ficha; el del
             // «cuenta como», el que se guarda).
@@ -1227,7 +1250,12 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     }
 
     private resetFormulario(): void {
-        this.form.reset({ nombre: '', descripcion: '', oficial: true, id_caracteristica_cd: 0, cd_dg_totales: false, cd_bonificador: 0 });
+        this.form.reset({
+            nombre: '', descripcion: '', oficial: true, id_caracteristica_cd: 0, cd_dg_totales: false, cd_bonificador: 0,
+            energia_elegida: false, reduccion_dano: '',
+        });
+        this.energiaElegidaCargada = false;
+        this.reduccionDanoCargada = false;
         this.resetFilas();
         this.edicion.olvidar();
     }

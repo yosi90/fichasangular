@@ -19,6 +19,8 @@ export interface NuevaRazaDraftRows {
     habilidadesCustomRows: any[];
     dotesRows: any[];
     racialesRows: any[];
+    /** Los grupos de rasgos opcionales con regla (tanda 8z; los borradores de antes no los traen). */
+    gruposRacialesRows?: any[];
     racialesPendientesRazaEnCreacionIds: number[];
     sortilegiosRows: any[];
     prerrequisitosMutacionRows: any[];
@@ -157,6 +159,7 @@ export class NuevaRazaDraftService {
                 habilidadesCustomRows: this.clonarArray(contenido.rows?.habilidadesCustomRows),
                 dotesRows: this.clonarArray(contenido.rows?.dotesRows),
                 racialesRows: this.clonarArray(contenido.rows?.racialesRows),
+                gruposRacialesRows: this.clonarArray(contenido.rows?.gruposRacialesRows),
                 racialesPendientesRazaEnCreacionIds: this.normalizarIds(contenido.rows?.racialesPendientesRazaEnCreacionIds),
                 sortilegiosRows: this.clonarArray(contenido.rows?.sortilegiosRows),
                 prerrequisitosMutacionRows: this.clonarArray(contenido.rows?.prerrequisitosMutacionRows),

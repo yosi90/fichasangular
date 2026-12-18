@@ -1791,6 +1791,36 @@ describe('NuevaRazaComponent', () => {
 
             expect(component.getRacialesCompatibles().map((racial) => racial.Id)).toEqual([41]);
         });
+
+        it('los grupos de rasgos y el ajuste de cada rasgo opcional se cargan, se mandan y se pueden quitar (tanda 8z)', async () => {
+            await crearEnModificar(razaDeLaApi({
+                rac: [
+                    { Id: 15, Nombre: 'Oscuridad', Opcional: 1, Ajuste_nivel: 1 },
+                    { Id: 16, Nombre: 'Volar', Opcional: 1 },
+                    { Id: 17, Nombre: 'Detectar el bien', Opcional: 1 },
+                    { Id: 18, Nombre: 'Visión en la oscuridad', Opcional: 0 },
+                ],
+                Grupos_raciales: [{ Grupo: 1, Elecciones: 2, Maximo_con_ajuste: 1 }],
+            }));
+
+            expect(component.racialesRows.map((row) => [row.id_racial, row.ajuste_nivel])).toEqual([[15, 1], [16, 0], [17, 0], [18, 0]]);
+            expect(component.gruposRacialesRows.map((row) => [row.grupo, row.elecciones, row.maximo_con_ajuste])).toEqual([[1, 2, 1]]);
+            const payload = component.buildPayload();
+            expect(payload.raciales).toEqual([
+                { id_racial: 15, opcional: 1, ajuste_nivel: 1 },
+                { id_racial: 16, opcional: 1, ajuste_nivel: 0 },
+                { id_racial: 17, opcional: 1, ajuste_nivel: 0 },
+                { id_racial: 18, opcional: 0 },
+            ]);
+            expect(payload.grupos_raciales).toEqual([{ grupo: 1, elecciones: 2, maximo_con_ajuste: 1 }]);
+            expect(component.gruposElegibles(component.gruposRacialesRows[0])).toEqual([{ grupo: 1, rasgos: 3 }]);
+
+            component.cambiarMaximoConAjuste(0, '');
+            expect(component.buildPayload().grupos_raciales).toEqual([{ grupo: 1, elecciones: 2, maximo_con_ajuste: null }]);
+            component.quitarGrupoRaciales(0);
+            // Tenía grupos: sin filas, el cuerpo los manda vacíos para quitarlos (sin la clave, la API los conservaría).
+            expect(component.buildPayload().grupos_raciales).toEqual([]);
+        });
     });
 
     it('el lanzamiento racial de una raza nueva: la clase, su nivel y sus listas', () => {
@@ -1843,6 +1873,59 @@ describe('NuevaRazaComponent', () => {
     it('manda si la raza carga como un cuadrúpedo', () => {
         component.toggleBooleanControl('cuadrupedo');
         expect(component.buildPayload().raza.cuadrupedo).toBeTrue();
+    });
+
+    describe('los grupos de rasgos a elegir (una raza nueva, tanda 8z)', () => {
+        beforeEach(() => {
+            component.racialesRows = [
+                { uid: 'r1', id_racial: 15, opcional: 1, ajuste_nivel: 1 },
+                { uid: 'r2', id_racial: 16, opcional: 1, ajuste_nivel: '0' as any },
+                { uid: 'r3', id_racial: 18, opcional: 0, ajuste_nivel: 3 },
+            ];
+        });
+
+        it('sin rasgos opcionales no manda grupos; con ellos, sí (vacíos si no hay filas)', () => {
+            component.racialesRows = [{ uid: 'r', id_racial: 18, opcional: 0 }];
+            expect('grupos_raciales' in component.buildPayload()).toBeFalse();
+            expect(component.hayGruposOpcionales()).toBeFalse();
+
+            component.racialesRows = [{ uid: 'r', id_racial: 15, opcional: 1 }];
+            expect(component.hayGruposOpcionales()).toBeTrue();
+            expect(component.buildPayload().grupos_raciales).toEqual([]);
+        });
+
+        it('el ajuste va solo en los rasgos opcionales y las filas de grupo con su tope', () => {
+            component.agregarGrupoRaciales();
+            component.actualizarGrupoRaciales(0, { grupo: 1, elecciones: 2 });
+            component.cambiarMaximoConAjuste(0, '1');
+
+            const payload = component.buildPayload();
+            expect(payload.raciales).toEqual([
+                { id_racial: 15, opcional: 1, ajuste_nivel: 1 },
+                { id_racial: 16, opcional: 1, ajuste_nivel: 0 },
+                { id_racial: 18, opcional: 0 },
+            ]);
+            expect(payload.grupos_raciales).toEqual([{ grupo: 1, elecciones: 2, maximo_con_ajuste: 1 }]);
+        });
+
+        it('lo que la API rechazaría no se manda: avisa y lleva al paso de los rasgos', async () => {
+            component.agregarGrupoRaciales();
+            component.actualizarGrupoRaciales(0, { grupo: 1, elecciones: 3 });
+            component.pasoActivoIndex = 0;
+
+            await component.guardarRaza();
+
+            expect(razaSvc.crearRaza).not.toHaveBeenCalled();
+            expect(component.errores.global).toBe('El grupo 1 tiene 2 rasgos: no se pueden elegir 3.');
+            expect(component.pasoActivoIndex).toBe(3);
+        });
+
+        it('el borrador guarda y restaura las filas de grupo', () => {
+            component.agregarGrupoRaciales();
+            component.actualizarGrupoRaciales(0, { grupo: 1, elecciones: 2, maximo_con_ajuste: 1 });
+            const contenido = (component as any).construirBorradorLocal('uid-grupos');
+            expect(contenido.rows.gruposRacialesRows).toEqual([jasmine.objectContaining({ grupo: 1, elecciones: 2, maximo_con_ajuste: 1 })]);
+        });
     });
 
     describe('los idiomas adicionales por Inteligencia (una raza nueva)', () => {

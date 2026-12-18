@@ -14,6 +14,7 @@ import { EspecialService } from 'src/app/services/especial.service';
 import { DoteService } from 'src/app/services/dote.service';
 import { Dote } from 'src/app/interfaces/dote';
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
+import { energiasDeLosTiposDeDano } from 'src/app/services/utils/equipo-mapper';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { ExtraService } from 'src/app/services/extra.service';
 import { HabilidadService } from 'src/app/services/habilidad.service';
@@ -68,6 +69,10 @@ const CAMPOS_ESPECIAL: CamposDeFormulario = {
     descripcion: { etiqueta: 'Descripción', paso: 0 },
     manual: { etiqueta: 'Manual', paso: 0 },
     armas_naturales: { etiqueta: 'Armas naturales', paso: 1 },
+    // Tanda 8y (formulario desde la 8z): la energía de cada extra, la dote que la ata y los extras compartidos.
+    extras: { etiqueta: 'Extras disponibles', paso: 2 },
+    energia_de_la_dote: { etiqueta: 'Energías elegidas con la dote', paso: 2 },
+    extras_compartidos_con: { etiqueta: 'No repite los extras de', paso: 2 },
 };
 
 /** Una marca de lo que da el especial en la creación del personaje: su control, que es la clave del cuerpo. */
@@ -136,6 +141,8 @@ interface EspecialExtraRow {
     repetible: boolean;
     /** Y las veces como mucho (`null`, sin tope; Q1 de las correcciones del máster a la 8h). */
     veces_maximas: number | null;
+    /** La energía que da (tanda 8y: el «Aire» de la Especialidad elemental, electricidad); 0, ninguna. */
+    id_energia?: number;
 }
 
 /**
@@ -273,6 +280,28 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     /** Los manuales, para el que describe la aptitud (`especial.manual`; tanda 8m). */
     manuales: OpcionCatalogo[] = [];
 
+    /** Las energías (los tipos de daño con `Energia` de los catálogos del equipo), para la que da cada extra (tanda 8y). */
+    energias: EquipoRef[] = [];
+
+    /** Las dotes que eligen una energía (`Extra_energia`), para la que ata las energías de sus extras (tanda 8y). */
+    dotesEnergiaOpciones: OpcionCatalogo[] = [];
+    /** Si la aptitud cargada tenía algún extra con energía: entonces el cuerpo la manda siempre, para poder quitarla. */
+    private energiasCargadas = false;
+
+    /** Elige la dote que ata las energías de sus extras (0, ninguna). */
+    elegirDoteEnergia(id: number): void {
+        this.form.controls.id_dote_energia.setValue(this.entero(id));
+        this.form.controls.id_dote_energia.markAsDirty();
+        this.errores.seguirCambios();
+    }
+
+    /** Elige la aptitud cuyos extras no repite (0, ninguna). Las opciones, las de «Cumple los prerrequisitos de». */
+    elegirExtrasCompartidos(id: number): void {
+        this.form.controls.id_especial_compartidos.setValue(this.entero(id));
+        this.form.controls.id_especial_compartidos.markAsDirty();
+        this.errores.seguirCambios();
+    }
+
     /** Los especiales cuyos prerrequisitos puede cumplir este: todos menos él mismo. */
     get opcionesCumpleComo(): OpcionCatalogo[] {
         const propio = this.esModoEdicion ? this.edicion.id : 0;
@@ -356,6 +385,11 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         // El manual y la página que la describen (tanda 8l; formulario desde la 8m): sin manual, sin página.
         id_manual: [null as number | null],
         pagina_manual: [null as number | null, [Validators.min(1)]],
+        // Tanda 8y (formulario desde la 8z): la dote con la que se eligen las energías de sus extras y la aptitud cuyos extras
+        // no repite; 0, ninguna. No se llaman como su clave del cuerpo para que un error de la API no deje el control
+        // inválido (lo enseña su buscador).
+        id_dote_energia: [0],
+        id_especial_compartidos: [0],
     });
 
     constructor(
@@ -490,6 +524,12 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             return [this.form.controls.id_manual.value, this.form.controls.pagina_manual.value];
         if (campo === 'armas_naturales')
             return this.armasNaturales;
+        if (campo === 'extras')
+            return this.extraRows.map((row) => [row.id_extra, row.id_energia ?? 0]);
+        if (campo === 'energia_de_la_dote')
+            return this.form.controls.id_dote_energia.value;
+        if (campo === 'extras_compartidos_con')
+            return this.form.controls.id_especial_compartidos.value;
         return this.form.get(campo)?.value ?? null;
     }
 
@@ -650,6 +690,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
 
     private construirPayload(): EspecialClaseMutationRequest {
         const raw = this.form.getRawValue();
+        const conEnergias = this.energiasCargadas || this.extraRows.some((row) => this.entero(row.id_energia) > 0);
         const payload: EspecialClaseMutationRequest = {
             especial: {
                 nombre: this.texto(raw.nombre),
@@ -690,6 +731,9 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 rd_se_apila: raw.da_rd === true && raw.rd_se_apila === true,
                 cumple_como: this.entero(raw.cumple_como) > 0 ? this.entero(raw.cumple_como) : null,
                 manual: this.manualPayload(raw),
+                // Siempre (`null`, ninguna): sin la clave, la API conservaría la que tenía.
+                energia_de_la_dote: this.entero(raw.id_dote_energia) > 0 ? this.entero(raw.id_dote_energia) : null,
+                extras_compartidos_con: this.entero(raw.id_especial_compartidos) > 0 ? this.entero(raw.id_especial_compartidos) : null,
                 se_pierde: {
                     id_armadura: this.entero(raw.pierde_armadura),
                     escudo: raw.pierde_escudo === true,
@@ -711,6 +755,8 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                     orden: Math.max(1, this.entero(row.orden, 1)),
                     repetible: row.repetible === true,
                     veces_maximas: this.vecesMaximas(row.repetible, row.veces_maximas),
+                    // Si hay alguna, ahora o al cargar, en todos (`null`, ninguna): sin la clave, la API conservaría la que tenía.
+                    ...(conEnergias ? { id_energia: this.entero(row.id_energia) > 0 ? this.entero(row.id_energia) : null } : {}),
                 })),
             habilidades: this.construirHabilidadesPayload(),
             armas_naturales: cuerpoDeArmasNaturales(this.armasNaturales, false),
@@ -783,6 +829,8 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.doteSvc.getDotes().pipe(takeUntil(this.destroy$)).subscribe((dotes) => {
             this.dotesCatalogo = dotes ?? [];
             this.dotesOpciones = opcionesDeCatalogo(this.dotesCatalogo.filter((dote) => this.entero(dote?.Id) > 0));
+            this.dotesEnergiaOpciones = opcionesDeCatalogo(this.dotesCatalogo.filter((dote) => this.entero(dote?.Id) > 0
+                && this.entero(dote?.Extras_soportados?.Extra_energia) > 0));
         });
         this.subtipoSvc.getSubtipos().pipe(takeUntil(this.destroy$)).subscribe((items) => this.subtipos = this.ordenar(items));
         this.especialSvc.getEspeciales().pipe(takeUntil(this.destroy$)).subscribe((items) => {
@@ -799,6 +847,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             this.tiposBonificador = (catalogos?.Tipos_bonificador ?? [])
                 .filter((item) => this.entero(item?.Id) > 0 && this.texto(item?.Nombre).length > 0)
                 .sort(porNombre);
+            this.energias = energiasDeLosTiposDeDano(catalogos?.Tipos_dano).sort(porNombre);
         });
         this.manualSvc.getManuales().pipe(takeUntil(this.destroy$)).subscribe((items) => this.manuales = opcionesDeCatalogo(items ?? []));
         this.razaCatalogosSvc.getActitudes().pipe(takeUntil(this.destroy$)).subscribe((items) => {
@@ -855,6 +904,8 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             pierde_carga: this.entero(especial.Se_pierde?.Carga?.Id),
             id_manual: this.entero(especial.Manual?.Id) > 0 ? this.entero(especial.Manual?.Id) : null,
             pagina_manual: this.entero(especial.Manual?.Id) > 0 && this.entero(especial.Manual?.Pagina) > 0 ? this.entero(especial.Manual?.Pagina) : null,
+            id_dote_energia: this.entero(especial.Energia_de_la_dote?.Id),
+            id_especial_compartidos: this.entero(especial.Extras_compartidos_con?.Id),
         });
         this.errores.limpiar();
         this.extraRows = this.hidratarExtras(especial);
@@ -879,7 +930,9 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 busqueda: item.Extra ?? '',
                 repetible: item.Repetible === true,
                 veces_maximas: this.vecesMaximas(item.Repetible, item.Veces_maximas),
+                id_energia: this.entero(item.Energia?.Id),
             }));
+        this.energiasCargadas = rows.some((row) => row.id_energia > 0);
         return rows.length > 0 ? rows : [this.crearExtraRow()];
     }
 
@@ -951,6 +1004,8 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             pierde_carga: 0,
             id_manual: null,
             pagina_manual: null,
+            id_dote_energia: 0,
+            id_especial_compartidos: 0,
         });
         this.errores.limpiar();
         this.resetFilas();
@@ -959,6 +1014,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
 
     private resetFilas(): void {
         this.extraRows = [this.crearExtraRow()];
+        this.energiasCargadas = false;
         this.habilidadRows = [this.crearHabilidadRow()];
         this.armasNaturales = [];
         this.dotesLista = [];
@@ -974,7 +1030,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     }
 
     private crearExtraRow(): EspecialExtraRow {
-        return { uid: this.uid(), id_extra: 0, orden: 1, busqueda: '', repetible: false, veces_maximas: null };
+        return { uid: this.uid(), id_extra: 0, orden: 1, busqueda: '', repetible: false, veces_maximas: null, id_energia: 0 };
     }
 
     private crearHabilidadRow(): EspecialHabilidadRow {

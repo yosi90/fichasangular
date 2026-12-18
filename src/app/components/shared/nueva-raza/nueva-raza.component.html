@@ -584,7 +584,7 @@
                                 <button mat-stroked-button type="button" (click)="agregarDote()"><mat-icon>add</mat-icon> Añadir dote</button>
 
                                 <h4>Raciales</h4>
-                                <div class="row-editor row-editor--compact" *ngFor="let row of racialesRows; let i = index; trackBy: trackByUid">
+                                <div class="row-editor row-editor--racial" *ngFor="let row of racialesRows; let i = index; trackBy: trackByUid">
                                     <mat-form-field appearance="fill">
                                         <mat-label>Buscar racial</mat-label>
                                         <input matInput [value]="row.busqueda || ''" (input)="actualizarRacial(i, { busqueda: $any($event.target).value })" [matAutocomplete]="racialAuto" />
@@ -594,12 +594,46 @@
                                         </mat-autocomplete>
                                     </mat-form-field>
                                     <mat-form-field appearance="fill"><mat-label>Opcional</mat-label><input matInput type="number" [value]="row.opcional" (input)="actualizarRacial(i, { opcional: $any($event.target).value })" /></mat-form-field>
+                                    <mat-form-field appearance="fill" *ngIf="(+row.opcional) > 0; else sinAjusteDeNivel">
+                                        <mat-label>Ajuste de nivel</mat-label>
+                                        <input matInput type="number" min="0" [max]="ajusteNivelMaximo" [value]="row.ajuste_nivel ?? 0"
+                                            (input)="actualizarRacial(i, { ajuste_nivel: $any($event.target).value })" />
+                                    </mat-form-field>
+                                    <ng-template #sinAjusteDeNivel><div class="row-editor__hueco" aria-hidden="true"></div></ng-template>
                                     <button mat-icon-button type="button" matTooltip="Quitar" (click)="quitarRacial(i)"><mat-icon>delete</mat-icon></button>
                                 </div>
                                 <div class="inline-actions">
                                     <button mat-stroked-button type="button" (click)="agregarRacial()"><mat-icon>add</mat-icon> Añadir racial</button>
                                     <button mat-stroked-button type="button" (click)="abrirModalNuevoRacial()"><mat-icon>add_circle</mat-icon> Crear racial</button>
                                 </div>
+
+                                <ng-container *ngIf="hayGruposOpcionales()">
+                                    <h4>Grupos de rasgos a elegir</h4>
+                                    <p class="values-ayuda">Sin fila, el personaje elige un rasgo de cada grupo.</p>
+                                    <div class="row-editor row-editor--grupo" *ngFor="let row of gruposRacialesRows; let i = index; trackBy: trackByUid">
+                                        <mat-form-field appearance="fill">
+                                            <mat-label>Grupo</mat-label>
+                                            <mat-select [value]="row.grupo" (selectionChange)="actualizarGrupoRaciales(i, { grupo: $event.value })">
+                                                <mat-option *ngFor="let opcion of gruposElegibles(row)" [value]="opcion.grupo">
+                                                    Grupo {{opcion.grupo}} ({{opcion.rasgos}} {{opcion.rasgos === 1 ? 'rasgo' : 'rasgos'}})
+                                                </mat-option>
+                                            </mat-select>
+                                        </mat-form-field>
+                                        <mat-form-field appearance="fill">
+                                            <mat-label>Se eligen</mat-label>
+                                            <input matInput type="number" min="1" [max]="eleccionesMaximas" [value]="row.elecciones"
+                                                (input)="actualizarGrupoRaciales(i, { elecciones: +$any($event.target).value })" />
+                                        </mat-form-field>
+                                        <mat-form-field appearance="fill">
+                                            <mat-label>Como mucho con ajuste</mat-label>
+                                            <input matInput type="number" min="0" [max]="row.elecciones" placeholder="Sin tope"
+                                                [value]="row.maximo_con_ajuste ?? ''" (input)="cambiarMaximoConAjuste(i, $any($event.target).value)" />
+                                        </mat-form-field>
+                                        <button mat-icon-button type="button" matTooltip="Quitar" (click)="quitarGrupoRaciales(i)"><mat-icon>delete</mat-icon></button>
+                                    </div>
+                                    <p class="error-de-lista" role="alert" *ngIf="errores.mensajeDe('grupos_raciales') as error">{{error}}</p>
+                                    <button mat-stroked-button type="button" (click)="agregarGrupoRaciales()"><mat-icon>add</mat-icon> Añadir grupo</button>
+                                </ng-container>
 
                                 <h4>Sortilegios</h4>
                                 <div class="row-editor" *ngFor="let row of sortilegiosRows; let i = index; trackBy: trackByUid">

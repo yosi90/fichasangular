@@ -241,6 +241,14 @@
     &--skill
         grid-template-columns: minmax(220px, 2fr) minmax(120px, 1fr) minmax(170px, 1.4fr) minmax(160px, 1.2fr) 48px
 
+// La fila de un rasgo: racial, grupo opcional, su ajuste de nivel (o su hueco) y quitar.
+.row-editor.row-editor--racial
+    grid-template-columns: minmax(220px, 2fr) minmax(110px, 1fr) minmax(120px, 1fr) 48px
+
+// La fila de un grupo de rasgos a elegir: grupo, cuántos se eligen, cuántos como mucho con ajuste y quitar.
+.row-editor.row-editor--grupo
+    grid-template-columns: minmax(180px, 1.4fr) minmax(110px, 1fr) minmax(150px, 1fr) 48px
+
 .step-main
     display: flex
     flex-direction: column
@@ -533,7 +541,8 @@
     color: $ficha-texto-suave
 
 // El error de la API con «Cualquier idioma» elegido (la lista no se ve): como el de una lista.
-.idiomas-adicionales-error
+.idiomas-adicionales-error,
+.error-de-lista
     @include inserciones.error-de-lista
 
 .lanzamiento-grid
@@ -551,7 +560,9 @@
     .row-editor--compact
         grid-template-columns: 1fr
 
-    .row-editor.row-editor--skill
+    .row-editor.row-editor--skill,
+    .row-editor.row-editor--racial,
+    .row-editor.row-editor--grupo
         grid-template-columns: 1fr
 
     .row-editor__hueco

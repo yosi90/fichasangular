@@ -68,6 +68,10 @@ import { RAZA } from 'src/app/services/utils/nombres-de-catalogo';
 import { buildManiobrabilidadInfoSecciones } from 'src/app/services/utils/maniobrabilidad-info';
 import { PrerrequisitoEditorHostComponent } from '../prerrequisito-editor/prerrequisito-editor-host.component';
 import {
+    AJUSTE_NIVEL_MAXIMO, ELECCIONES_MAXIMAS, GrupoRacialesRow, crearGrupoRacialesRow, filasDeGruposRaciales, gruposRacialesDelCuerpo,
+    problemaDeGruposRaciales, rasgosPorGrupo,
+} from './grupos-raciales';
+import {
     PrerequisiteCatalogContext,
     PrerequisiteCatalogItem,
     PrerequisiteRowModel,
@@ -176,6 +180,8 @@ interface RacialRow {
     uid: string;
     id_racial: number;
     opcional: number;
+    /** El ajuste de nivel que cuesta tomarlo; solo cuenta en los opcionales (tanda 8z). */
+    ajuste_nivel?: number;
     busqueda?: string;
 }
 
@@ -378,6 +384,7 @@ const CAMPOS_RAZA: CamposDeFormulario = {
     habilidades: { etiqueta: 'Habilidades', paso: 3 },
     dotes: { etiqueta: 'Dotes', paso: 3 },
     raciales: { etiqueta: 'Raciales', paso: 3 },
+    grupos_raciales: { etiqueta: 'Grupos de rasgos a elegir', paso: 3 },
     sortilegios: { etiqueta: 'Sortilegios', paso: 3 },
     categorias_edad: { etiqueta: 'Categorías de edad', paso: 4 },
     pasos_edad: { etiqueta: 'Pasos de edad', paso: 4 },
@@ -531,6 +538,12 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     habilidadesCustomRows: HabilidadCustomRow[] = [];
     dotesRows: DoteRow[] = [];
     racialesRows: RacialRow[] = [];
+    /** Los grupos de rasgos opcionales con regla: cuántos se eligen y cuántos, como mucho, con ajuste (tanda 8z). */
+    gruposRacialesRows: GrupoRacialesRow[] = [];
+    /** Si la raza cargada tenía grupos: entonces el cuerpo los manda siempre, para poder quitarlos. */
+    private gruposRacialesCargados = false;
+    readonly eleccionesMaximas = ELECCIONES_MAXIMAS;
+    readonly ajusteNivelMaximo = AJUSTE_NIVEL_MAXIMO;
     sortilegiosRows: SortilegioRow[] = [];
     /** Las edades de la raza (paso «Edades»): sus categorías, lo que gana en cada una y sus pasos. */
     edades: EdadesDeRaza = { categorias: [], pasos: [] };
@@ -995,9 +1008,15 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
                     .map((row) => ({
                         id_racial: this.numero(row.id_racial),
                         opcional: this.numero(row.opcional),
+                        // Solo en los opcionales: en los demás la API lo deja en 0.
+                        ...(this.numero(row.opcional) > 0 ? { ajuste_nivel: this.numero(row.ajuste_nivel) } : {}),
                     })),
                 (item) => `${item.id_racial}:${item.opcional}`
             ),
+            // Con grupos opcionales, filas o grupos al cargar (`[]`, ninguno): sin la clave, la API conservaría los que tenía.
+            ...(this.gruposRacialesCargados || this.gruposRacialesRows.length > 0 || rasgosPorGrupo(this.racialesRows).size > 0
+                ? { grupos_raciales: gruposRacialesDelCuerpo(this.gruposRacialesRows) }
+                : {}),
             sortilegios: this.dedupeByKey(
                 this.sortilegiosRows
                     .filter((row) => this.numero(row.id_conjuro) > 0)
@@ -1671,6 +1690,36 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
         this.racialesRows = [...this.racialesRows, this.crearRacialRow()];
     }
 
+    /** Los grupos opcionales que tienen rasgos en la raza (y el de la fila, aunque ya no los tenga), con cuántos rasgos. */
+    gruposElegibles(fila: GrupoRacialesRow): { grupo: number; rasgos: number }[] {
+        const porGrupo = rasgosPorGrupo(this.racialesRows);
+        const grupos = [...porGrupo.entries()].map(([grupo, rasgos]) => ({ grupo, rasgos }));
+        if (this.numero(fila.grupo) > 0 && !porGrupo.has(this.numero(fila.grupo)))
+            grupos.push({ grupo: this.numero(fila.grupo), rasgos: 0 });
+        return grupos;
+    }
+
+    hayGruposOpcionales(): boolean {
+        return rasgosPorGrupo(this.racialesRows).size > 0 || this.gruposRacialesRows.length > 0;
+    }
+
+    agregarGrupoRaciales(): void {
+        this.gruposRacialesRows = [...this.gruposRacialesRows, crearGrupoRacialesRow(this.nuevoUid())];
+    }
+
+    actualizarGrupoRaciales(index: number, patch: Partial<GrupoRacialesRow>): void {
+        this.gruposRacialesRows[index] = { ...this.gruposRacialesRows[index], ...patch };
+    }
+
+    /** «Como mucho con ajuste»: vacío es sin tope. */
+    cambiarMaximoConAjuste(index: number, valor: string): void {
+        this.actualizarGrupoRaciales(index, { maximo_con_ajuste: `${valor ?? ''}`.trim() === '' ? null : this.numero(valor) });
+    }
+
+    quitarGrupoRaciales(index: number): void {
+        this.gruposRacialesRows = this.gruposRacialesRows.filter((_, i) => i !== index);
+    }
+
     abrirModalNuevoRacial(): void {
         this.modalNuevoRacialVisible = true;
     }
@@ -2118,6 +2167,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
                 habilidadesCustomRows: this.clonarProfundo(this.habilidadesCustomRows),
                 dotesRows: this.clonarProfundo(this.dotesRows),
                 racialesRows: this.clonarProfundo(this.racialesRows),
+                gruposRacialesRows: this.clonarProfundo(this.gruposRacialesRows),
                 racialesPendientesRazaEnCreacionIds: idsUnicosOrdenados(Array.from(this.racialesPendientesRazaEnCreacionIds)),
                 sortilegiosRows: this.clonarProfundo(this.sortilegiosRows),
                 prerrequisitosMutacionRows: this.clonarProfundo(this.prerrequisitosMutacionRows),
@@ -2160,6 +2210,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
         this.habilidadesCustomRows = this.restaurarRows(borrador.rows?.habilidadesCustomRows, () => this.crearHabilidadCustomRow()) as HabilidadCustomRow[];
         this.dotesRows = this.restaurarRows(borrador.rows?.dotesRows, () => this.crearDoteRow()) as DoteRow[];
         this.racialesRows = this.restaurarRows(borrador.rows?.racialesRows, () => this.crearRacialRow()) as RacialRow[];
+        this.gruposRacialesRows = this.restaurarRows(borrador.rows?.gruposRacialesRows, () => null) as GrupoRacialesRow[];
         this.racialesPendientesRazaEnCreacionIds = new Set(idsUnicosOrdenados(borrador.rows?.racialesPendientesRazaEnCreacionIds));
         this.sortilegiosRows = this.restaurarRows(borrador.rows?.sortilegiosRows, () => this.crearSortilegioRow()) as SortilegioRow[];
         this.prerrequisitosMutacionSeleccionados = (borrador.rows?.prerrequisitosMutacionSeleccionados ?? [])
@@ -2250,6 +2301,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             || this.habilidadesCustomRows.some((row) => this.numero(row.id_habilidad) > 0 || this.numero(row.cantidad) !== 0)
             || this.dotesRows.some((row) => this.numero(row.id_dote) > 0 || this.numero(row.id_extra) > 0)
             || this.racialesRows.some((row) => this.numero(row.id_racial) > 0 || this.numero(row.opcional) !== 0)
+            || this.gruposRacialesRows.some((row) => this.numero(row.grupo) > 0)
             || this.sortilegiosRows.some((row) => this.numero(row.id_conjuro) > 0 || this.numero(row.nivel_lanzador) !== 1 || this.texto(row.usos_diarios) !== USOS_SORTILEGA_INICIALES || this.esTextoTecnicoEditado(row.descripcion));
     }
 
@@ -2590,6 +2642,11 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
         if (this.habilidadesBaseRows.some((row) => this.numero(row.id_habilidad) > 0 && this.parteCondicionalIncompleta(row))) {
             this.pasoActivoIndex = CAMPOS_RAZA['habilidades'].paso;
             return 'Un bonificador que solo vale en un caso lleva lo que suma y cuándo («+2 bajo tierra»).';
+        }
+        const problemaGrupos = problemaDeGruposRaciales(this.gruposRacialesRows, this.racialesRows);
+        if (problemaGrupos) {
+            this.pasoActivoIndex = CAMPOS_RAZA['grupos_raciales'].paso;
+            return problemaGrupos;
         }
         const doteSinExtra = this.dotesRows.find((row) => this.numero(row.id_dote) > 0 && this.doteRequiereExtra(row.id_dote) && this.numero(row.id_extra) <= 0);
         if (doteSinExtra)
@@ -2987,6 +3044,8 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
         this.habilidadesCustomRows = [this.crearHabilidadCustomRow()];
         this.dotesRows = [this.crearDoteRow()];
         this.racialesRows = [this.crearRacialRow()];
+        this.gruposRacialesRows = [];
+        this.gruposRacialesCargados = false;
         this.racialesPendientesRazaEnCreacionIds.clear();
         this.sortilegiosRows = [this.crearSortilegioRow()];
     }
@@ -3263,8 +3322,11 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             ...this.crearRacialRow(),
             id_racial: this.numero(racial.Id),
             opcional: this.numero(racial.Opcional),
+            ajuste_nivel: this.numero(racial.Ajuste_nivel),
             busqueda: this.texto(racial.Nombre),
         })), () => this.crearRacialRow());
+        this.gruposRacialesRows = filasDeGruposRaciales(raza.Grupos_raciales, () => this.nuevoUid());
+        this.gruposRacialesCargados = this.gruposRacialesRows.length > 0;
         this.racialesPendientesRazaEnCreacionIds.clear();
         this.sortilegiosRows = conFilaVacia((raza.Sortilegas ?? []).map((sortilega) => ({
             ...this.crearSortilegioRow(),
@@ -3425,7 +3487,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     }
 
     private crearRacialRow(): RacialRow {
-        return { uid: this.nuevoUid(), id_racial: 0, opcional: 0, busqueda: '' };
+        return { uid: this.nuevoUid(), id_racial: 0, opcional: 0, ajuste_nivel: 0, busqueda: '' };
     }
 
     private crearSortilegioRow(): SortilegioRow {

@@ -11,6 +11,13 @@ export interface RacialCreateCore {
     cd_dg_totales?: boolean;
     /** Lo que se suma además a esa CD (el bonificador racial de su texto); al modificar, sin él se conserva (el formulario lo manda siempre). */
     cd_bonificador?: number;
+    /**
+     * Su energía es la de la resistencia a la energía que da otro de sus rasgos (el rayo de la dromita); al modificar, sin
+     * él se conserva (el formulario lo manda siempre). Tanda 8z.
+     */
+    energia_elegida?: boolean;
+    /** La reducción del daño que da («10/mágica»; hasta 100 caracteres; vacía o `null`, ninguna); al modificar, sin ella se conserva. Tanda 8z. */
+    reduccion_dano?: string | null;
 }
 
 export interface RacialCreateDote {

@@ -52,8 +52,22 @@
         margin-bottom: 0.5rem
 
     .extra-row
-        grid-template-columns: minmax(220px, 1fr) minmax(100px, 140px) auto 42px
+        grid-template-columns: minmax(220px, 1fr) minmax(100px, 140px) minmax(150px, 190px) auto 42px
         align-items: center
+
+    // Las reglas de los extras (tanda 8y; formulario desde la 8z): la dote de sus energías y la aptitud cuyos extras no
+    // repite, cada una con su buscador y su ✕, de dos en dos.
+    .reglas-extras
+        display: grid
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+        gap: 0.75rem
+        margin-top: 0.75rem
+
+    .buscador-quitable
+        @include inserciones.buscador-con-quitar
+
+    .error-de-lista
+        @include inserciones.error-de-lista
 
     // «Se repite» y, si se repite, cuántas veces como mucho (vacío, sin tope).
     .extra-repite
@@ -92,7 +106,8 @@
         .extra-row,
         .habilidad-row,
         .habilidad-extra-row,
-        .otorga-fila
+        .otorga-fila,
+        .reglas-extras
             grid-template-columns: 1fr
 
         .full-span

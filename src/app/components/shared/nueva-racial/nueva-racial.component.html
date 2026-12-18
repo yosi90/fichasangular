@@ -436,6 +436,25 @@
                 </app-resistencias-energia-editor>
 
                 <section class="insercion-tarjeta">
+                    <h3 class="insercion-tarjeta__titulo">Energía y reducción del daño</h3>
+                    <div class="insercion-campos">
+                        <mat-form-field appearance="fill">
+                            <mat-label>Reducción del daño</mat-label>
+                            <input matInput formControlName="reduccion_dano" maxlength="100" placeholder="10/mágica">
+                            <mat-error *ngIf="form.controls.reduccion_dano.hasError('maxlength')">Máximo 100 caracteres.</mat-error>
+                        </mat-form-field>
+                        <div class="estado-row racial-status-row">
+                            <mat-chip-listbox class="boolean-chips" aria-label="De qué energía es">
+                                <mat-chip-option [selected]="form.controls.energia_elegida.value === true" [disabled]="creacionBloqueada"
+                                    (click)="toggleEnergiaElegida()">
+                                    Su energía, la de la resistencia de otro rasgo
+                                </mat-chip-option>
+                            </mat-chip-listbox>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="insercion-tarjeta">
                     <h3 class="insercion-tarjeta__titulo">Bonificadores condicionales · {{bonificadoresRows.length}}</h3>
                     <p class="racial-nota">Lo que el rasgo suma solo en un caso, como el +1 al ataque contra orcos y trasgoides o la esquiva +4 a la CA contra gigantes. La ficha lo enseña aparte y no lo suma. Sin condición cuenta siempre: a la CA, con su tipo; a las pruebas de una característica y a todas sus habilidades, como un sigilo de poder; o al nivel de lanzador de cada clase que lanza conjuros, como krau («Sin pasar de sus DG»: no sube el nivel de lanzador por encima de sus DG). Las salvaciones, las características y las habilidades concretas van en sus listas, con su condición.</p>
                     <p class="error-de-lista" role="alert" *ngIf="errorBonificadores">{{errorBonificadores}}</p>

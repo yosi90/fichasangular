@@ -412,4 +412,47 @@ describe('NuevaRacialComponent', () => {
         }));
         expect(permitido).toBeTrue();
     });
+
+    describe('la energía elegida y la reducción del daño (tanda 8z)', () => {
+        const editar = (detalle: any) => {
+            racialSvc.getRacial.and.returnValue(of(detalle));
+            component.modo = 'editar';
+            component.idRacial = 41;
+            component.ngOnChanges({
+                modo: { currentValue: 'editar', previousValue: 'crear', firstChange: false, isFirstChange: () => false },
+                idRacial: { currentValue: 41, previousValue: null, firstChange: false, isFirstChange: () => false },
+            });
+        };
+
+        it('en el alta, sin ellos no se mandan; con ellos, sí', () => {
+            component.form.patchValue({ nombre: 'Rayo psíquico' });
+            expect((component as any).construirPayload().racial).not.toEqual(jasmine.objectContaining({ energia_elegida: jasmine.anything() }));
+            expect('reduccion_dano' in (component as any).construirPayload().racial).toBeFalse();
+
+            component.toggleEnergiaElegida();
+            component.form.patchValue({ reduccion_dano: '  10/mágica ' });
+            expect((component as any).construirPayload().racial).toEqual(jasmine.objectContaining({ energia_elegida: true, reduccion_dano: '10/mágica' }));
+        });
+
+        it('la reducción del daño, como mucho 100 caracteres', () => {
+            component.form.controls.reduccion_dano.setValue('x'.repeat(101));
+            expect(component.form.controls.reduccion_dano.invalid).toBeTrue();
+            component.form.controls.reduccion_dano.setValue('x'.repeat(100));
+            expect(component.form.controls.reduccion_dano.valid).toBeTrue();
+        });
+
+        it('al modificar se cargan, se mandan sin tocar nada y se pueden quitar', () => {
+            editar(buildRacial({ Nombre: 'Aptitud demoníaca', Energia_elegida: true, Reduccion_dano: '10/mágica' }));
+            expect(component.form.value.energia_elegida).toBeTrue();
+            expect(component.form.value.reduccion_dano).toBe('10/mágica');
+            expect((component as any).construirPayload().racial).toEqual(jasmine.objectContaining({ energia_elegida: true, reduccion_dano: '10/mágica' }));
+            expect(component.isDirty).toBeFalse();
+
+            component.toggleEnergiaElegida();
+            component.form.patchValue({ reduccion_dano: '' });
+            // Los tenía: van a `false` y `null` para quitarlos (sin la clave, la API los conservaría).
+            expect((component as any).construirPayload().racial).toEqual(jasmine.objectContaining({ energia_elegida: false, reduccion_dano: null }));
+            expect(component.isDirty).toBeTrue();
+        });
+    });
 });

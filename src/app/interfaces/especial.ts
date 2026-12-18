@@ -169,6 +169,13 @@ export interface EspecialClaseMutationCore {
     manual?: { id_manual: number; pagina?: number; } | null;
     /** Opcional (tanda 8a): su RD «/-» se suma a la de los rasgos de clase. */
     rd_se_apila?: boolean;
+    /** Opcional (tanda 8y; formulario desde la 8z): la dote (de `Extra_energia`) con la que se eligen las energías que admiten
+     * sus extras (la Especialidad elemental, con *Sustitución de energía*); `null`, ninguna; sin la clave, la edición
+     * conserva la que hay. */
+    energia_de_la_dote?: number | null;
+    /** Opcional (tanda 8y; formulario desde la 8z): la aptitud cuyos extras ya elegidos no repite (la familiaridad con el
+     * terreno planaria); `null`, ninguna; sin la clave, la edición conserva la que hay. */
+    extras_compartidos_con?: number | null;
     /** Con qué pierde lo que suma a la CA y a la velocidad (API 1.31.0). */
     se_pierde?: EspecialSePierdeMutation;
     /** El tipo de bonificador de lo que suma a la CA y a la velocidad (API 1.32.0); `null`, sin tipo; sin la clave, la
@@ -193,6 +200,9 @@ export interface EspecialClaseMutationExtra {
     repetible?: boolean;
     /** Las veces como mucho de un repetible (`null`, sin tope; Q1 del máster). Sin la clave, la edición conserva el que tenía. */
     veces_maximas?: number | null;
+    /** La energía que da el extra (tanda 8y; formulario desde la 8z): el id de su tipo de daño; `null`, ninguna. Sin la clave,
+     * la edición conserva la que tenía. */
+    id_energia?: number | null;
 }
 
 export interface EspecialClaseMutationHabilidad {

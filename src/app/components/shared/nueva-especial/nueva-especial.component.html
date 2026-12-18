@@ -282,6 +282,13 @@
                             <mat-label>Orden</mat-label>
                             <input matInput type="number" min="1" [(ngModel)]="row.orden" [ngModelOptions]="{standalone: true}">
                         </mat-form-field>
+                        <mat-form-field appearance="fill">
+                            <mat-label>Energía que da</mat-label>
+                            <mat-select [(ngModel)]="row.id_energia" [ngModelOptions]="{standalone: true}" (selectionChange)="errores.seguirCambios()">
+                                <mat-option [value]="0">Ninguna</mat-option>
+                                <mat-option *ngFor="let energia of energias" [value]="energia.Id">{{energia.Nombre}}</mat-option>
+                            </mat-select>
+                        </mat-form-field>
                         <div class="extra-repite">
                             <mat-chip-listbox class="boolean-chips" aria-label="Si se repite el extra">
                                 <mat-chip-option [selected]="row.repetible" (click)="row.repetible = !row.repetible"
@@ -295,6 +302,35 @@
                         <button mat-icon-button type="button" class="row-action-btn" aria-label="Borrar extra" matTooltip="Borrar extra" (click)="quitarExtra(i)">
                             <mat-icon>delete</mat-icon>
                         </button>
+                    </div>
+                    <p class="error-de-lista" role="alert" *ngIf="errores.mensajeDe('extras') as error">{{error}}</p>
+
+                    <!-- Tanda 8y (formulario desde la 8z): las reglas que atan los extras a una dote o a otra aptitud. -->
+                    <div class="reglas-extras">
+                        <div class="buscador-quitable">
+                            <app-catalogo-buscador etiqueta="Energías elegidas con la dote" placeholder="Ninguna dote"
+                                [opciones]="dotesEnergiaOpciones" [valor]="form.controls.id_dote_energia.value || null"
+                                [error]="errores.mensajeDe('energia_de_la_dote')"
+                                matTooltip="El extra solo puede dar una energía elegida con esa dote"
+                                (elegir)="elegirDoteEnergia($event)">
+                            </app-catalogo-buscador>
+                            <button mat-icon-button type="button" class="row-action-btn" *ngIf="form.controls.id_dote_energia.value"
+                                aria-label="Ninguna dote" matTooltip="Ninguna dote" (click)="elegirDoteEnergia(0)">
+                                <mat-icon>close</mat-icon>
+                            </button>
+                        </div>
+                        <div class="buscador-quitable">
+                            <app-catalogo-buscador etiqueta="No repite los extras de" placeholder="Ningún especial"
+                                [opciones]="opcionesCumpleComo" [valor]="form.controls.id_especial_compartidos.value || null"
+                                [error]="errores.mensajeDe('extras_compartidos_con')"
+                                matTooltip="No se elige un extra ya elegido con esa aptitud"
+                                (elegir)="elegirExtrasCompartidos($event)">
+                            </app-catalogo-buscador>
+                            <button mat-icon-button type="button" class="row-action-btn" *ngIf="form.controls.id_especial_compartidos.value"
+                                aria-label="Ningún especial" matTooltip="Ningún especial" (click)="elegirExtrasCompartidos(0)">
+                                <mat-icon>close</mat-icon>
+                            </button>
+                        </div>
                     </div>
                 </div>
 

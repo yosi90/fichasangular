@@ -160,6 +160,18 @@ export interface RazaCreateDote {
 export interface RazaCreateRacial {
     id_racial: number;
     opcional?: number;
+    /**
+     * El ajuste de nivel que cuesta tomar el rasgo (0-10), solo en los rasgos opcionales (`opcional > 0`); sin la clave, el
+     * alta pone 0 y la edición conserva el que tenía. Tanda 8y; editable desde la 8z.
+     */
+    ajuste_nivel?: number;
+}
+
+/** Un grupo de rasgos opcionales: cuántos se eligen y cuántos, como mucho, con ajuste de nivel (`null`: sin tope). Tanda 8z. */
+export interface RazaCreateGrupoRacial {
+    grupo: number;
+    elecciones: number;
+    maximo_con_ajuste?: number | null;
 }
 
 export interface RazaCreateSortilegio {
@@ -196,6 +208,11 @@ export interface RazaCreateRequest {
     habilidades?: RazaCreateHabilidades;
     dotes?: RazaCreateDote[];
     raciales?: RazaCreateRacial[];
+    /**
+     * Los grupos de rasgos opcionales con regla (`Grupos_raciales`); sin fila, se elige uno de cada grupo. Si no viene, el
+     * alta no deja ninguno y la edición conserva los que hay. Tanda 8z.
+     */
+    grupos_raciales?: RazaCreateGrupoRacial[];
     sortilegios?: RazaCreateSortilegio[];
     competencias?: RazaCreateCompetencias;
     /** Las armas naturales como dato; si no viene, el alta no deja ninguna y la edición conserva las que hay. */
