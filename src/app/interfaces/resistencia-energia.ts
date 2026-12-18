@@ -22,9 +22,20 @@ export interface ResistenciaEnergiaDato {
 export interface ResistenciaEnergiaDeAptitud {
     Id_tipo: number | null;
     Tipo: string;
+    /** 0 con `Inmune`. */
     Valor: number;
     Se_suma: boolean;
     Solo_a_la_natural: boolean;
+    /**
+     * Inmunidad a esa energía en vez de una cifra (caché `clases` 61, tanda 8y): la «Inmunidad a la energía» del erudito
+     * elemental a 10.º (*El arcano completo*, pág. 41). Sin el campo, no.
+     */
+    Inmune?: boolean;
+    /**
+     * Sin `Id_tipo`: la aptitud de la clase cuyo extra elegido da la energía (la «Especialidad elemental» del erudito; caché
+     * `clases` 61, tanda 8y). Sin el campo, la propia aptitud.
+     */
+    Id_especial_energia?: number | null;
 }
 
 /**
@@ -45,9 +56,14 @@ export interface ResistenciaEnergiaCreate {
  */
 export interface ResistenciaEnergiaDeAptitudCreate {
     Id_tipo: number | null;
-    Valor: number;
+    /** `null` con `Inmune`. */
+    Valor: number | null;
     Se_suma: boolean;
     Solo_a_la_natural: boolean;
+    /** Tanda 8y: inmunidad, sin cifra ni `Se_suma`. Se conserva al editar la clase. */
+    Inmune?: boolean;
+    /** Tanda 8y: solo sin `Id_tipo`; la aptitud de la tabla de la clase cuyo extra da la energía. Se conserva al editar. */
+    Id_especial_energia?: number | null;
 }
 
 /**
@@ -59,5 +75,7 @@ export interface ResistenciaEnergiaTotal {
     idTipo: number;
     energia: string;
     total: number;
-    origenes: { origen: string; valor: number; cuenta: boolean; }[];
+    /** Inmune a esa energía (la de una aptitud de clase, el erudito elemental a 10.º; tanda 8y): la ficha dice «inmune». */
+    inmune?: boolean;
+    origenes: { origen: string; valor: number; cuenta: boolean; inmune?: boolean; }[];
 }

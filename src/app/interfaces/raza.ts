@@ -240,6 +240,13 @@ export interface ListaLanzamientoRaza {
     Nombre: string;
 }
 
+/** Un grupo de rasgos a elegir de `Raza.Grupos_raciales` (tanda 8y): `Maximo_con_ajuste` `null`, sin tope. */
+export interface GrupoRacialesRaza {
+    Grupo: number;
+    Elecciones: number;
+    Maximo_con_ajuste: number | null;
+}
+
 /** Una fila de `Raza.Dotes_por_nivel_lanzador`. */
 export interface DotePorNivelLanzadorRaza {
     Dote: Id_nombre;
@@ -478,6 +485,12 @@ export interface Raza {
      * pág. 184; reglas épicas, tanda 4). `[]` en casi todas.
      */
     Dotes_por_nivel_lanzador?: DotePorNivelLanzadorRaza[];
+    /**
+     * Los grupos de rasgos a elegir (`Opcional` de sus `Raciales`) de los que se elige más de uno o con tope de los que suben
+     * el ajuste de nivel (tanda 8y, caché `razas` 53): el fey'ri elige cuatro de sus diez aptitudes demoníacas, como mucho
+     * una con asterisco (*Razas de Faerûn*, pág. 116). Los grupos que no salen, uno.
+     */
+    Grupos_raciales?: GrupoRacialesRaza[];
     /**
      * Los DG raciales a los que puede avanzar un PNJ de esta raza (MM, págs. 290-294; fase 5, tanda 5b, API 1.33.0);
      * `null` si no avanza.

@@ -460,6 +460,8 @@ function normalizeNivelSustitucion(raw: any): SustitucionNivel {
             Sin_aptitudes_de_mascota: normalizeSinAptitudesDeMascota(item?.Sin_aptitudes_de_mascota),
             Por_nivel_del_juego: toBoolean(item?.Por_nivel_del_juego),
             Extra_del_juego: toBoolean(item?.Extra_del_juego),
+            // Las resistencias de la aptitud en ese nivel de sustitución (tanda 8y: el discípulo del Fénix, fuego 5).
+            ...resistenciasDeLaAptitud(item?.Resistencias_energia),
         })),
         Dotes: toArray(raw?.Dotes).map((item: any) => ({
             Dote: item?.Dote ?? {},

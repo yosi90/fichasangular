@@ -122,7 +122,7 @@ import {
 } from 'src/app/services/utils/personaje-oficialidad';
 import { buildIdentidadPrerrequisitos } from 'src/app/services/utils/identidad-prerrequisitos';
 import { normasDeCreacionAceptadas } from 'src/app/services/utils/normas-creacion';
-import { GrupoRacialesOpcionales, SeleccionRacialesOpcionales, agruparRacialesPorOpcional } from 'src/app/services/utils/racial-opcionales';
+import { GrupoRacialesOpcionales, SeleccionRacialesOpcionales, agruparRacialesPorOpcional, clavesDeLaSeleccion, eleccionDelGrupoValida } from 'src/app/services/utils/racial-opcionales';
 import { evaluarGruposParaSelectorRacial } from 'src/app/services/utils/racial-prerrequisitos';
 import type { GrupoRacialOpcionalModal } from './selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
 import { ClaseEvaluacionResultado } from 'src/app/services/utils/clase-elegibilidad';
@@ -923,6 +923,7 @@ export class NuevoPersonajeComponent {
         const motivos = motivosHomebrewPersonaje(null, this.contextoDeFormacion(vacia ? null : formacion));
         return this.confirmarSiVuelveHomebrew('Elegir la formación', motivos, () => {
             this.formacionIncarnum = vacia ? null : formacion;
+            this.nuevoPSvc.setFormacionIncarnum(this.formacionIncarnum);
             this.recalcularOficialidad();
             this.continuarTrasFormacion();
         });
@@ -930,6 +931,7 @@ export class NuevoPersonajeComponent {
 
     onSaltarFormacion(): void {
         this.formacionIncarnum = null;
+        this.nuevoPSvc.setFormacionIncarnum(null);
         this.recalcularOficialidad();
         this.continuarTrasFormacion();
     }
@@ -3778,7 +3780,7 @@ export class NuevoPersonajeComponent {
             }
         }
         const razaEfectiva: Raza = JSON.parse(JSON.stringify(razaElegida ?? {}));
-        const agrupacion = agruparRacialesPorOpcional(razaEfectiva?.Raciales ?? []);
+        const agrupacion = agruparRacialesPorOpcional(razaEfectiva?.Raciales ?? [], razaEfectiva?.Grupos_raciales);
 
         if (agrupacion.grupos.length < 1) {
             this.aplicarSeleccionRazaFinal(razaElegida, razaBase, null);
@@ -3850,7 +3852,7 @@ export class NuevoPersonajeComponent {
                     Estas opciones aparecen porque tu personaje cuenta como <strong>${nombreRaza}</strong>.
                 </p>
                 <p style="text-align:left; margin:0;">
-                    Debes elegir una opción válida por cada grupo para completar la raza.
+                    Debes elegir las opciones válidas de cada grupo (una, salvo que el grupo diga cuántas) para completar la raza.
                 </p>
             `,
             confirmButtonText: 'Entendido',
@@ -3865,10 +3867,9 @@ export class NuevoPersonajeComponent {
         if (!this.contextoRazaPendienteOpcionales && !this.resolverEleccionRacial)
             return;
         const seleccionValida = this.gruposRacialesOpcionalesModal.every((grupo) => {
-            const clave = `${seleccion?.[grupo.grupo] ?? ''}`.trim();
-            if (clave.length < 1)
-                return false;
-            return grupo.opciones.some((opcion) => opcion.clave === clave && opcion.estado !== 'blocked');
+            const claves = clavesDeLaSeleccion(seleccion?.[grupo.grupo]);
+            const elegidas = grupo.opciones.filter((opcion) => claves.includes(opcion.clave) && opcion.estado !== 'blocked');
+            return elegidas.length === claves.length && eleccionDelGrupoValida(grupo, elegidas.map((opcion) => opcion.racial));
         });
         if (!seleccionValida) {
             Swal.fire({
@@ -3886,16 +3887,18 @@ export class NuevoPersonajeComponent {
             this.resolverEleccionRacial = null;
             const grupo = this.gruposRacialesOpcionalesModal[0];
             this.cerrarSelectorRacialesOpcionalesContexto();
-            resolver(`${seleccion?.[grupo?.grupo ?? 0] ?? ''}`.trim());
+            resolver(clavesDeLaSeleccion(seleccion?.[grupo?.grupo ?? 0])[0] ?? '');
             return;
         }
         // Antes de cerrar el selector: los raciales homebrew elegidos (si la raza o su base ya lo eran, ya se confirmó).
         const contexto = this.contextoRazaPendienteOpcionales;
         if (!contexto)
             return;
-        const motivos = this.gruposRacialesOpcionalesModal.map((grupo) => {
-            const clave = `${seleccion?.[grupo.grupo] ?? ''}`.trim();
-            return motivoHomebrew('racial', grupo.opciones.find((opcion) => opcion.clave === clave)?.racial);
+        const motivos = this.gruposRacialesOpcionalesModal.flatMap((grupo) => {
+            const claves = clavesDeLaSeleccion(seleccion?.[grupo.grupo]);
+            return grupo.opciones
+                .filter((opcion) => claves.includes(opcion.clave))
+                .map((opcion) => motivoHomebrew('racial', opcion.racial));
         });
         const razaYaHomebrew = contexto.raza?.Oficial === false || contexto.razaBase?.Oficial === false;
         void this.confirmarSiVuelveHomebrew('Elegir raciales homebrew', motivos, () => {
@@ -3914,6 +3917,8 @@ export class NuevoPersonajeComponent {
         this.seleccionRacialesOpcionalesPendiente = {};
         this.gruposRacialesOpcionalesModal = grupos.map((grupo) => ({
             grupo: grupo.grupo,
+            elecciones: grupo.elecciones ?? 1,
+            maximoConAjuste: grupo.maximoConAjuste ?? null,
             opciones: grupo.opciones.map((opcion) => ({
                 clave: opcion.clave,
                 racial: opcion.racial,
@@ -6351,6 +6356,7 @@ export class NuevoPersonajeComponent {
     private solicitarExtrasEspecialesClase(pendientes: ClaseEspecialExtraPendiente[]): Promise<SeleccionExtrasEspecialesClase | null> {
         return elegirExtrasDeLosPendientes(pendientes, {
             idsYaTomados: (idEspecial, idClase) => this.nuevoPSvc.idsExtraDeAptitud(idEspecial, idClase),
+            energiasDeLaDote: (idDote) => this.nuevoPSvc.energiasElegidasConLaDote(idDote),
             cargarEspecial: (idEspecial) => this.cargarEspecialDelNivel(idEspecial),
             sinExtras: (pendiente) => Swal.fire({
                 icon: 'warning',

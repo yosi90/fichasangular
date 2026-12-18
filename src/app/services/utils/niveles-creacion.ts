@@ -175,6 +175,21 @@ export function vecesQueApuntanLaAptitud(niveles: ReadonlyArray<{ idClase?: numb
         .filter((eleccion) => esLaEleccion(eleccion, 'especial', idEspecial, idExtra)).length;
 }
 
+/**
+ * El nivel de la clase en que se eligió por primera vez la aptitud con ese extra (`esLaEleccion`), en los niveles de esa
+ * clase (con `idClase` 0, en cualquiera), o `null` si no lo apunta ninguno (E6 de la revisión del máster de la 8w, tanda
+ * 8y: la cifra de la energía elegida depende del nivel en que se eligió). La misma regla que la ficha de la API.
+ */
+export function nivelDeLaEleccionDeLaAptitud(niveles: ReadonlyArray<{ idClase?: number | null; nivelClase?: number | null; elecciones?: PersonajeCreateNivelEleccionDto[] | null; } | null | undefined> | null | undefined,
+    idEspecial: number, idExtra: number, idClase = 0): number | null {
+    const niveles_ = (niveles ?? [])
+        .filter((nivel) => idClase <= 0 || toInt(nivel?.idClase) === idClase)
+        .filter((nivel) => (nivel?.elecciones ?? []).some((eleccion) => esLaEleccion(eleccion, 'especial', idEspecial, idExtra)))
+        .map((nivel) => toInt(nivel?.nivelClase))
+        .filter((n) => n > 0);
+    return niveles_.length > 0 ? Math.min(...niveles_) : null;
+}
+
 /** Apunta una elección en su nivel del orden (si el nivel no está, no se apunta: no es de ningún nivel de clase). */
 export function apuntarEleccion(
     orden: NivelTomado[] | null | undefined,

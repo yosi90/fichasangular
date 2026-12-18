@@ -1342,6 +1342,10 @@ export class PersonajeService {
                     Extra_comodin: especial?.extraComodin ?? null,
                     ...perdidaPor(especial?.perdidaPor),
                     ...(toInt(especial?.idClase) > 0 ? { Id_clase: toInt(especial?.idClase) } : {}),
+                    // La energía de su extra (API 1.69.0, tanda 8y).
+                    ...(especial?.energia !== undefined
+                        ? { Energia: toInt(especial?.energia?.id) > 0 ? { Id: toInt(especial!.energia!.id), Nombre: toText(especial!.energia!.nombre) } : null }
+                        : {}),
                 }))
                 .filter((especial) => especial.Nombre.length > 0),
             Raciales: normalizeRaciales(element?.rac),

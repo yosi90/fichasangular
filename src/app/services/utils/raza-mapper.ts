@@ -16,7 +16,7 @@ import { idNombres, normalizarTexto, toArray, toBoolean, toInt, toNullableText, 
 import { normalizeConjuroApi } from './conjuro-mapper';
 import { leerComodin } from './comodin';
 import { normalizeManualApi } from './manual-mapper';
-import { camposEdadRacial, normalizarBonificadoresCondicionales, normalizarCuentaComo, normalizarProgresionRacial } from './racial-mapper';
+import { camposDeEleccionRacial, camposEdadRacial, normalizarBonificadoresCondicionales, normalizarCuentaComo, normalizarProgresionRacial } from './racial-mapper';
 import { parteCondicionalHabilidadRaza } from 'src/app/services/utils/habilidad-raza-condicional';
 import { leerArmasNaturales } from './armas-naturales';
 import { leerCosteAlAdquirir } from './coste-al-adquirir';
@@ -211,7 +211,7 @@ type CamposCreacionRaza = 'Dotes_adicionales' | 'Puntos_habilidad_extra_primer_n
     | 'Edad_inicial_dados_3' | 'Edad_inicial_caras_3' | 'Vd' | 'Vd_mod_clases_pj' | 'Vd_mod_clases_pnj' | 'Clases_asociadas'
     | 'Clases_predilectas_extra' | 'Clases_multiclase_libre' | 'Armas_naturales' | 'Coste_al_adquirir' | 'Solo_pnj'
     | 'Monstruo' | 'Avance_dg' | 'Pg_adicionales' | 'Avance' | 'Dotes_epicas_desde_categoria' | 'Dotes_epicas_sin_nivel_epico'
-    | 'Dotes_por_nivel_lanzador';
+    | 'Dotes_por_nivel_lanzador' | 'Grupos_raciales';
 
 /**
  * Lo que la raza aporta a las reglas de la creación: su dote adicional y sus puntos de habilidad extra, si carga como un
@@ -278,6 +278,15 @@ export function normalizarCamposCreacionRaza(raw: any): Pick<Raza, CamposCreacio
                 Cada: Math.max(1, toInt(fila?.Cada)),
             }))
             .filter((fila) => fila.Dote.Id > 0),
+        // Los grupos de rasgos a elegir con más de una elección (el fey'ri, cuatro y como mucho una con asterisco; tanda 8y,
+        // caché `razas` 53); sin dato, ninguno.
+        Grupos_raciales: toArray<any>(raw?.Grupos_raciales)
+            .map((g) => ({
+                Grupo: toInt(g?.Grupo),
+                Elecciones: Math.max(1, toInt(g?.Elecciones, 1)),
+                Maximo_con_ajuste: g?.Maximo_con_ajuste === null || g?.Maximo_con_ajuste === undefined ? null : Math.max(0, toInt(g.Maximo_con_ajuste)),
+            }))
+            .filter((g) => g.Grupo > 0),
     };
 }
 
@@ -568,6 +577,7 @@ function normalizeRacialApi(item: any): RacialDetalle {
         Oficial: item?.Oficial === undefined ? true : toBoolean(item?.Oficial),
         Origen: toText(item?.Origen).trim(),
         Opcional: toNumber(item?.Opcional),
+        ...camposDeEleccionRacial(item),
         Dotes: toStrictArray(item?.Dotes).map((dote: any) => ({
             Id_dote: toNumber(dote?.Id_dote),
             Dote: toText(dote?.Dote),

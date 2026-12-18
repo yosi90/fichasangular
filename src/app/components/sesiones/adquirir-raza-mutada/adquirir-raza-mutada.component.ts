@@ -560,7 +560,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
      * cierra sin elegir.
      */
     private async eleccionesDeLaMutacion(combinada: Raza): Promise<SeleccionRacialesOpcionales | null> {
-        const { grupos } = agruparRacialesPorOpcional(combinada.Raciales ?? []);
+        const { grupos } = agruparRacialesPorOpcional(combinada.Raciales ?? [], combinada.Grupos_raciales);
         if (grupos.length < 1)
             return {};
         const identidad = buildIdentidadPrerrequisitos(combinada, this.anterior, combinada.Subtipos ?? [], null,

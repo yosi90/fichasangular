@@ -1,11 +1,96 @@
 import { RacialDetalle } from 'src/app/interfaces/racial';
+import { GrupoRacialesRaza } from 'src/app/interfaces/raza';
 import { normalizarTexto, toNumber } from 'src/app/services/utils/normalizacion';
 
-export type SeleccionRacialesOpcionales = Record<number, string>;
+/**
+ * Lo elegido en cada grupo opcional: la clave de su racial o, en un grupo de varias elecciones (las cuatro aptitudes
+ * demoníacas del fey'ri, tanda 8y), la lista de sus claves.
+ */
+export type SeleccionRacialesOpcionales = Record<number, string | string[]>;
 
 export interface GrupoRacialesOpcionales {
     grupo: number;
     opciones: RacialDetalle[];
+    /** Cuántos se eligen del grupo (`Raza.Grupos_raciales`, tanda 8y); uno si la raza no lo dice. */
+    elecciones?: number;
+    /** Cuántos de los que suben el ajuste de nivel (`Ajuste_nivel`) se pueden elegir como mucho; `null`, sin tope. */
+    maximoConAjuste?: number | null;
+}
+
+/** Las claves elegidas en un grupo, sea una o una lista; sin repetidas ni vacías. */
+export function clavesDeLaSeleccion(valor: string | string[] | null | undefined): string[] {
+    const lista = Array.isArray(valor) ? valor : [valor];
+    return lista
+        .map((clave) => `${clave ?? ''}`.trim())
+        .filter((clave, i, todas) => clave.length > 0 && todas.indexOf(clave) === i);
+}
+
+/**
+ * La energía de un rasgo de `Energia_elegida` (el rayo psiónico de la dromita, tanda 8y): la única de las resistencias a
+ * la energía de los demás rasgos (su quitina); con ninguna o con varias, `null`. La misma regla que la API
+ * (`api/controllers/racial_controller.energia_elegida`), que la trae resuelta en la ficha (`Energia`).
+ */
+export function energiaElegidaDeLosRaciales(
+    raciales: ReadonlyArray<RacialDetalle> | null | undefined,
+): { Id: number; Nombre: string; } | null {
+    const energias = new Map<number, string>();
+    (raciales ?? []).forEach((racial) => {
+        if ((racial as any)?.Energia_elegida)
+            return;
+        ((racial as any)?.Resistencias_energia ?? []).forEach((resistencia: any) => {
+            const id = toNumber(resistencia?.Id_tipo);
+            if (id > 0)
+                energias.set(id, `${resistencia?.Tipo ?? ''}`.trim());
+        });
+    });
+    if (energias.size !== 1)
+        return null;
+    const [[Id, Nombre]] = Array.from(energias.entries());
+    return { Id, Nombre };
+}
+
+/** La energía de un rasgo: la que trae la ficha (`Energia`) o, con `Energia_elegida`, la de los demás rasgos. */
+export function energiaDelRacial(
+    racial: RacialDetalle | Record<string, any> | null | undefined,
+    raciales: ReadonlyArray<RacialDetalle> | null | undefined,
+): string {
+    const traida = `${(racial as any)?.Energia?.Nombre ?? ''}`.trim();
+    if (traida.length > 0 || !(racial as any)?.Energia_elegida)
+        return traida;
+    return `${energiaElegidaDeLosRaciales(raciales)?.Nombre ?? ''}`.trim();
+}
+
+/** El ajuste de nivel que suman los raciales elegidos (los del fey'ri con asterisco, +1; tanda 8y). */
+export function ajusteDeLosRaciales(raciales: ReadonlyArray<RacialDetalle> | null | undefined): number {
+    return (raciales ?? []).reduce((suma, racial) => suma + Math.max(0, toNumber((racial as any)?.Ajuste_nivel)), 0);
+}
+
+/** Si lo elegido en un grupo cumple su número de elecciones y el tope de los que suben el ajuste de nivel. */
+export function eleccionDelGrupoValida(
+    grupo: { elecciones?: number; maximoConAjuste?: number | null; },
+    elegidas: ReadonlyArray<RacialDetalle>,
+): boolean {
+    const elecciones = Math.max(1, Math.trunc(toNumber(grupo.elecciones) || 1));
+    if (elegidas.length !== elecciones)
+        return false;
+    const tope = grupo.maximoConAjuste;
+    if (tope === null || tope === undefined)
+        return true;
+    return elegidas.filter((racial) => toNumber((racial as any)?.Ajuste_nivel) > 0).length <= tope;
+}
+
+function opcionDeLaClave(opciones: RacialDetalle[], clave: string): RacialDetalle | null {
+    const claveNorm = normalizarTexto(clave);
+    return opciones.find((opcion) => getClaveSeleccionRacial(opcion) === clave
+        || normalizarTexto(opcion.Nombre) === claveNorm) ?? null;
+}
+
+function elegidasDelGrupo(grupo: GrupoRacialesOpcionales, valor: string | string[] | null | undefined): RacialDetalle[] | null {
+    const elegidas = clavesDeLaSeleccion(valor).map((clave) => opcionDeLaClave(grupo.opciones, clave));
+    if (elegidas.some((racial) => !racial))
+        return null;
+    const unicas = dedupeRaciales(elegidas as RacialDetalle[]);
+    return eleccionDelGrupoValida(grupo, unicas) ? unicas : null;
 }
 
 export interface AgrupacionRacialesOpcionales {
@@ -48,7 +133,10 @@ export function getGrupoOpcionalRacial(racial: RacialDetalle): number {
     return 0;
 }
 
-export function agruparRacialesPorOpcional(raciales: RacialDetalle[]): AgrupacionRacialesOpcionales {
+export function agruparRacialesPorOpcional(
+    raciales: RacialDetalle[],
+    gruposDeLaRaza: ReadonlyArray<GrupoRacialesRaza> | null | undefined = null,
+): AgrupacionRacialesOpcionales {
     const obligatorias: RacialDetalle[] = [];
     const gruposMap = new Map<number, RacialDetalle[]>();
 
@@ -66,10 +154,15 @@ export function agruparRacialesPorOpcional(raciales: RacialDetalle[]): Agrupacio
 
     const grupos = Array.from(gruposMap.entries())
         .sort(([a], [b]) => a - b)
-        .map(([grupo, opciones]) => ({
-            grupo,
-            opciones: dedupeRaciales(opciones),
-        }));
+        .map(([grupo, opciones]) => {
+            const regla = (gruposDeLaRaza ?? []).find((g) => toNumber(g?.Grupo) === grupo);
+            return {
+                grupo,
+                opciones: dedupeRaciales(opciones),
+                elecciones: Math.max(1, Math.trunc(toNumber(regla?.Elecciones) || 1)),
+                maximoConAjuste: regla?.Maximo_con_ajuste ?? null,
+            };
+        });
 
     return {
         obligatorias: dedupeRaciales(obligatorias),
@@ -84,56 +177,33 @@ export function tieneRacialesOpcionales(raciales: RacialDetalle[]): boolean {
 export function seleccionOpcionalesCompleta(
     raciales: RacialDetalle[],
     seleccion: SeleccionRacialesOpcionales | null | undefined,
+    gruposDeLaRaza: ReadonlyArray<GrupoRacialesRaza> | null | undefined = null,
 ): boolean {
-    const agrupacion = agruparRacialesPorOpcional(raciales);
+    const agrupacion = agruparRacialesPorOpcional(raciales, gruposDeLaRaza);
     if (agrupacion.grupos.length < 1)
         return true;
     if (!seleccion)
         return false;
 
-    return agrupacion.grupos.every((grupo) => {
-        const valor = `${seleccion[grupo.grupo] ?? ''}`.trim();
-        if (valor.length < 1)
-            return false;
-
-        const valorNorm = normalizarTexto(valor);
-        return grupo.opciones.some((opcion) => {
-            const key = getClaveSeleccionRacial(opcion);
-            if (key === valor)
-                return true;
-            return normalizarTexto(opcion.Nombre) === valorNorm;
-        });
-    });
+    return agrupacion.grupos.every((grupo) => elegidasDelGrupo(grupo, seleccion[grupo.grupo]) !== null);
 }
 
 export function resolverRacialesFinales(
     raciales: RacialDetalle[],
     seleccion: SeleccionRacialesOpcionales | null | undefined,
+    gruposDeLaRaza: ReadonlyArray<GrupoRacialesRaza> | null | undefined = null,
 ): RacialDetalle[] | null {
-    const agrupacion = agruparRacialesPorOpcional(raciales);
+    const agrupacion = agruparRacialesPorOpcional(raciales, gruposDeLaRaza);
     if (agrupacion.grupos.length < 1)
         return dedupeRaciales(raciales ?? []);
 
-    if (!seleccionOpcionalesCompleta(raciales, seleccion))
-        return null;
-
     const seleccionSegura = seleccion ?? {};
-    const elegidas = agrupacion.grupos.map((grupo) => {
-        const elegido = `${seleccionSegura[grupo.grupo] ?? ''}`.trim();
-        const elegidoNorm = normalizarTexto(elegido);
-        return grupo.opciones.find((opcion) => {
-            const key = getClaveSeleccionRacial(opcion);
-            if (key === elegido)
-                return true;
-            return normalizarTexto(opcion.Nombre) === elegidoNorm;
-        }) ?? null;
-    });
-
-    if (elegidas.some((racial) => !racial))
+    const elegidas = agrupacion.grupos.map((grupo) => elegidasDelGrupo(grupo, seleccionSegura[grupo.grupo]));
+    if (elegidas.some((grupo) => !grupo))
         return null;
 
     return dedupeRaciales([
         ...agrupacion.obligatorias,
-        ...(elegidas.filter((racial): racial is RacialDetalle => !!racial)),
+        ...elegidas.flatMap((grupo) => grupo ?? []),
     ]);
 }

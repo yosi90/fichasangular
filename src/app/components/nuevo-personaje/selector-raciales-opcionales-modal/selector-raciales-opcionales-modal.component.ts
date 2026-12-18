@@ -1,11 +1,15 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { RacialDetalle, RacialReferencia } from 'src/app/interfaces/racial';
-import { SeleccionRacialesOpcionales } from 'src/app/services/utils/racial-opcionales';
+import { clavesDeLaSeleccion, eleccionDelGrupoValida, SeleccionRacialesOpcionales } from 'src/app/services/utils/racial-opcionales';
 import { RacialEvaluacionResultado } from 'src/app/services/utils/racial-prerrequisitos';
 import { esElementoInteractivoParaEnter } from 'src/app/services/utils/teclado';
 
 export interface GrupoRacialOpcionalModal {
     grupo: number;
+    /** Cuántos se eligen (las cuatro aptitudes del fey'ri, tanda 8y); uno si no lo dice. */
+    elecciones?: number;
+    /** Cuántos de los que suben el ajuste de nivel se pueden elegir como mucho; `null`, sin tope. */
+    maximoConAjuste?: number | null;
     opciones: {
         clave: string;
         racial: RacialDetalle;
@@ -48,8 +52,9 @@ export class SelectorRacialesOpcionalesModalComponent implements OnChanges {
             const habilitadas = grupo.opciones.filter((opcion) => this.esOpcionHabilitada(opcion));
             if (habilitadas.length < 1)
                 return false;
-            const valor = `${this.seleccion[grupo.grupo] ?? ''}`.trim();
-            return valor.length > 0 && habilitadas.some((opcion) => opcion.clave === valor);
+            const claves = clavesDeLaSeleccion(this.seleccion[grupo.grupo]);
+            const elegidas = habilitadas.filter((opcion) => claves.includes(opcion.clave)).map((opcion) => opcion.racial);
+            return elegidas.length === claves.length && eleccionDelGrupoValida(grupo, elegidas);
         });
     }
 
@@ -60,14 +65,58 @@ export class SelectorRacialesOpcionalesModalComponent implements OnChanges {
     onSeleccionar(grupo: number, clave: string, habilitada: boolean): void {
         if (!habilitada)
             return;
-        this.seleccion = {
-            ...this.seleccion,
-            [grupo]: clave,
-        };
+        const datos = this.grupos.find((g) => g.grupo === grupo);
+        if (!datos || this.eleccionesDe(datos) <= 1) {
+            this.seleccion = { ...this.seleccion, [grupo]: clave };
+            return;
+        }
+        // Un grupo de varias elecciones: marca o desmarca, sin pasar de su número ni de su tope con ajuste.
+        const claves = clavesDeLaSeleccion(this.seleccion[grupo]);
+        const siguiente = claves.includes(clave)
+            ? claves.filter((c) => c !== clave)
+            : [...claves, clave];
+        if (siguiente.length > claves.length && !this.cabeOtra(datos, clave))
+            return;
+        this.seleccion = { ...this.seleccion, [grupo]: siguiente };
     }
 
     esSeleccionada(grupo: number, clave: string): boolean {
-        return `${this.seleccion[grupo] ?? ''}` === `${clave ?? ''}`;
+        return clavesDeLaSeleccion(this.seleccion[grupo]).includes(`${clave ?? ''}`);
+    }
+
+    eleccionesDe(grupo: GrupoRacialOpcionalModal): number {
+        return Math.max(1, Math.trunc(Number(grupo?.elecciones) || 1));
+    }
+
+    /** Lo que se elige en el grupo: «Elige 4; como mucho 1 que sube el ajuste de nivel». Vacío si se elige uno. */
+    textoDeLasElecciones(grupo: GrupoRacialOpcionalModal): string {
+        const elecciones = this.eleccionesDe(grupo);
+        if (elecciones <= 1)
+            return '';
+        const tope = grupo.maximoConAjuste;
+        const conAjuste = tope === null || tope === undefined
+            ? ''
+            : `; como mucho ${tope} que ${tope === 1 ? 'sube' : 'suben'} el ajuste de nivel`;
+        const elegidas = clavesDeLaSeleccion(this.seleccion[grupo.grupo]).length;
+        return `Elige ${elecciones}${conAjuste} (${elegidas} de ${elecciones}).`;
+    }
+
+    ajusteDeLaOpcion(racial: RacialDetalle): number {
+        return Math.max(0, Number((racial as any)?.Ajuste_nivel) || 0);
+    }
+
+    /** Si aún cabe otra opción en un grupo de varias elecciones (ni su número ni su tope de las que suben el ajuste). */
+    private cabeOtra(grupo: GrupoRacialOpcionalModal, clave: string): boolean {
+        const claves = clavesDeLaSeleccion(this.seleccion[grupo.grupo]);
+        if (claves.length >= this.eleccionesDe(grupo))
+            return false;
+        const tope = grupo.maximoConAjuste;
+        const opcion = grupo.opciones.find((o) => o.clave === clave);
+        if (tope === null || tope === undefined || !opcion || this.ajusteDeLaOpcion(opcion.racial) <= 0)
+            return true;
+        const conAjuste = grupo.opciones
+            .filter((o) => claves.includes(o.clave) && this.ajusteDeLaOpcion(o.racial) > 0).length;
+        return conAjuste < tope;
     }
 
     onCerrar(): void {
@@ -82,7 +131,11 @@ export class SelectorRacialesOpcionalesModalComponent implements OnChanges {
         if (!this.puedeConfirmar)
             return;
 
-        this.confirmar.emit({ ...this.seleccion });
+        const seleccion: SeleccionRacialesOpcionales = {};
+        Object.entries(this.seleccion).forEach(([grupo, valor]) => {
+            seleccion[Number(grupo)] = Array.isArray(valor) ? [...valor] : valor;
+        });
+        this.confirmar.emit(seleccion);
     }
 
     @HostListener('document:keydown.enter', ['$event'])
@@ -157,12 +210,11 @@ export class SelectorRacialesOpcionalesModalComponent implements OnChanges {
         const siguiente: SeleccionRacialesOpcionales = {};
 
         this.grupos.forEach((grupo) => {
-            const seleccionado = `${this.seleccion[grupo.grupo] ?? ''}`.trim();
-            if (seleccionado.length < 1)
+            const validas = clavesDeLaSeleccion(this.seleccion[grupo.grupo])
+                .filter((clave) => grupo.opciones.some((opcion) => `${opcion.clave}` === clave && this.esOpcionHabilitada(opcion)));
+            if (validas.length < 1)
                 return;
-            const existe = grupo.opciones.some((opcion) => `${opcion.clave}` === seleccionado && this.esOpcionHabilitada(opcion));
-            if (existe)
-                siguiente[grupo.grupo] = seleccionado;
+            siguiente[grupo.grupo] = this.eleccionesDe(grupo) > 1 ? validas : validas[0];
         });
 
         this.seleccion = siguiente;

@@ -33,6 +33,10 @@ export interface FilaResistenciaEnergia extends FilaDeLista {
     seSuma?: boolean;
     /** En una aptitud de clase, con `seSuma`: solo a la resistencia natural (el acechador invernal de Iborighu). */
     soloALaNatural?: boolean;
+    /** En una aptitud de clase (tanda 8y): inmunidad, sin cifra (el erudito elemental a 10.º). Se conserva al editar. */
+    inmune?: boolean;
+    /** En una aptitud de clase (tanda 8y): la aptitud cuyo extra da la energía elegida. Se conserva al editar. */
+    idEspecialEnergia?: number | null;
 }
 
 /** Una fila nueva de una energía, sin cifra todavía (se escribe al añadirla) y desde el primer DG. */
@@ -54,24 +58,32 @@ export function filasDeResistenciasEnergia(datos: readonly ResistenciaEnergiaDat
 
 /** Las filas de las resistencias de una aptitud de la tabla de una clase (tanda 8x): sin energía, «la energía elegida». */
 export function filasDeResistenciasDeAptitud(datos: readonly ResistenciaEnergiaDeAptitud[] | null | undefined): FilaResistenciaEnergia[] {
-    return (datos ?? []).map((dato) => ({
-        id: toInt(dato?.Id_tipo) > 0 ? toInt(dato.Id_tipo) : ID_ENERGIA_ELEGIDA,
-        nombre: toInt(dato?.Id_tipo) > 0 ? `${dato.Tipo ?? ''}` : 'La energía elegida',
-        uid: uidDeFila('resistencia-energia'),
-        valor: toInt(dato?.Valor),
-        dgsMinimos: 1,
-        seSuma: dato?.Se_suma === true,
-        soloALaNatural: dato?.Se_suma === true && dato?.Solo_a_la_natural === true,
-    }));
+    return (datos ?? []).map((dato) => {
+        const inmune = dato?.Inmune === true;
+        const energia = toInt(dato?.Id_tipo) > 0 ? `${dato.Tipo ?? ''}` : 'La energía elegida';
+        return {
+            id: toInt(dato?.Id_tipo) > 0 ? toInt(dato.Id_tipo) : ID_ENERGIA_ELEGIDA,
+            nombre: inmune ? `${energia} (inmunidad)` : energia,
+            uid: uidDeFila('resistencia-energia'),
+            valor: inmune ? null : toInt(dato?.Valor),
+            dgsMinimos: 1,
+            seSuma: dato?.Se_suma === true,
+            soloALaNatural: dato?.Se_suma === true && dato?.Solo_a_la_natural === true,
+            ...(inmune ? { inmune } : {}),
+            ...(toInt(dato?.Id_especial_energia) > 0 ? { idEspecialEnergia: toInt(dato?.Id_especial_energia) } : {}),
+        };
+    });
 }
 
 /** El cuerpo de las resistencias de una aptitud de clase (`Resistencias_energia` de la fila, tanda 8x). */
 export function cuerpoDeResistenciasDeAptitud(filas: readonly FilaResistenciaEnergia[]): ResistenciaEnergiaDeAptitudCreate[] {
     return filas.filter((fila) => fila.id > 0 || fila.id === ID_ENERGIA_ELEGIDA).map((fila) => ({
         Id_tipo: fila.id > 0 ? fila.id : null,
-        Valor: toInt(fila.valor),
-        Se_suma: fila.seSuma === true,
-        Solo_a_la_natural: fila.seSuma === true && fila.soloALaNatural === true,
+        Valor: fila.inmune === true ? null : toInt(fila.valor),
+        Se_suma: fila.inmune !== true && fila.seSuma === true,
+        Solo_a_la_natural: fila.inmune !== true && fila.seSuma === true && fila.soloALaNatural === true,
+        ...(fila.inmune === true ? { Inmune: true } : {}),
+        ...(fila.id === ID_ENERGIA_ELEGIDA && toInt(fila.idEspecialEnergia) > 0 ? { Id_especial_energia: toInt(fila.idEspecialEnergia) } : {}),
     }));
 }
 
@@ -82,7 +94,8 @@ export function problemaDeResistenciaEnergia(
     conDgs: boolean,
 ): string | null {
     const valor = toInt(fila.valor, 0);
-    if (fila.valor === null || valor < 1 || valor > VALOR_MAXIMO_RESISTENCIA_ENERGIA)
+    // Una inmunidad (tanda 8y) no lleva cifra.
+    if (fila.inmune !== true && (fila.valor === null || valor < 1 || valor > VALOR_MAXIMO_RESISTENCIA_ENERGIA))
         return `La cifra va de 1 a ${VALOR_MAXIMO_RESISTENCIA_ENERGIA}.`;
     if (conDgs && (fila.dgsMinimos === null || toInt(fila.dgsMinimos, 0) < 1))
         return 'Los DG empiezan en 1.';

@@ -123,6 +123,18 @@ export interface RacialDetalle {
     Oficial: boolean;
     Origen?: string;
     Opcional?: number;
+    /**
+     * En los rasgos de una raza: lo que sube su ajuste de nivel si se elige (caché `razas` 53, tanda 8y: las aptitudes con
+     * asterisco del fey'ri, +1). Sin el campo, 0.
+     */
+    Ajuste_nivel?: number;
+    /**
+     * Su energía es la de la resistencia a la energía de otro de sus rasgos (caché `razas` 53, tanda 8y: el rayo de la
+     * aptitud psíquica de la dromita, la de su quitina; `energiaElegidaDeLosRaciales`).
+     */
+    Energia_elegida?: boolean;
+    /** En la ficha de la API, con `Energia_elegida`: la energía ya resuelta (`null`, ninguna o varias). */
+    Energia?: { Id: number; Nombre: string; } | null;
     Dotes: RacialDoteRef[];
     Habilidades: RacialHabilidades;
     /**

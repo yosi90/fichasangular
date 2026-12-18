@@ -381,6 +381,7 @@ async function elegirExtrasDelNivel(svc: NuevoPersonajeService, selectores: Huec
     }
     return elegirExtrasDeLosPendientes(pendientes, {
         idsYaTomados: (idEspecial, idClase) => svc.idsExtraDeAptitud(idEspecial, idClase),
+        energiasDeLaDote: (idDote) => svc.energiasElegidasConLaDote(idDote),
         cargarEspecial: (idEspecial) => catalogos.especial!(idEspecial),
         sinExtras: (pendiente) => avisarPaso('No se puede subir en esta clase', `No hay ningún extra que elegir para ${pendiente.nombre}.`),
         elegir: async (pendiente, titulo, extras) => {

@@ -515,6 +515,8 @@ export interface PersonajeEspecialDto extends PersonajeNombreIdDto {
     perdidaPor?: string[];
     /** La clase de la elección de su extra (API 1.68.0, tanda 8x); `null` sin ella. */
     idClase?: number | null;
+    /** La energía que da su extra (API 1.69.0, tanda 8y: el aire de la especialidad elemental, electricidad); `null` sin ella. */
+    energia?: { id: number; nombre: string; } | null;
 }
 
 /**

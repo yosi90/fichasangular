@@ -101,6 +101,15 @@ export function normalizarFusion(raw: any): Fusion {
             Vinculo: toBoolean(chakra?.Vinculo),
             Efecto_vinculo: toNullableText(chakra?.Efecto_vinculo),
         })).filter((chakra) => chakra.Id > 0),
+        // La resistencia a la energía que da (tanda 8y, caché `fusiones` 2).
+        Resistencias_energia: toArray(raw?.Resistencias_energia).map((fila: any) => ({
+            Id_tipo: toInt(fila?.Id_tipo),
+            Tipo: toText(fila?.Tipo),
+            Valor_base: Math.max(0, toInt(fila?.Valor_base)),
+            Por_esencia: Math.max(0, toInt(fila?.Por_esencia)),
+            Id_actitud: toInt(fila?.Id_actitud) > 0 ? toInt(fila.Id_actitud) : null,
+            Actitud: toNullableText(fila?.Actitud),
+        })).filter((fila) => fila.Id_tipo > 0),
     };
 }
 

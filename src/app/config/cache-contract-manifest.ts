@@ -84,7 +84,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 36 con `Tamano_amo` y `Cierra_la_lista` en cada fila de `Niveles_clase` (tanda 8j; API 1.55.0).
     // 37 con `Veces` en el `Contexto` de la dote que su monstruo tiene más de una vez («Dureza (2)»; tanda 8o; API 1.60.0).
     // 38 con `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor, Se_suma }]`) en sus raciales (tanda 8w; API 1.67.0).
-    { key: "monstruos", label: "Monstruos", schemaVersion: 38 },
+    // 39 con `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor }]`) en cada uno de sus `Crisoles` (tanda 8y; API 1.69.0).
+    { key: "monstruos", label: "Monstruos", schemaVersion: 39 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     // 2 con `Montura`: alguna fila de su lista es de una montura (tanda 8j; API 1.55.0).
@@ -129,7 +130,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // clangarconte y el ghaele; tanda 8p de las reglas épicas, E3 de la revisión del máster de la 8o; API 1.61.0).
     // 52 con `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor, Se_suma }]`) en cada uno de sus `Raciales` (la quitina de la
     // dromita, a elegir una y que se suma; tanda 8w; API 1.67.0).
-    { key: "razas", label: "Razas", schemaVersion: 52 },
+    // 53 con `Energia_elegida` y `Ajuste_nivel` en cada uno de sus `Raciales` y `Grupos_raciales` (`[{ Grupo, Elecciones,
+    // Maximo_con_ajuste? }]`: el fey'ri elige cuatro, como mucho una con asterisco; tanda 8y; API 1.69.0).
+    { key: "razas", label: "Razas", schemaVersion: 53 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 3 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
@@ -215,7 +218,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // API 1.64.0).
     // 59 con `Resistencias_energia` (`[{ Id_tipo?, Tipo, Valor, Se_suma, Solo_a_la_natural }]`; sin `Id_tipo`, la energía
     // elegida como extra de la aptitud) en cada aptitud de `Desglose_niveles` (tanda 8w; API 1.67.0).
-    { key: "clases", label: "Clases", schemaVersion: 60 },
+    // 61 con `Inmune` e `Id_especial_energia` en sus `Resistencias_energia` (el erudito elemental) y las de las aptitudes de
+    // sus `Sustituciones` (el discípulo del Fénix; tanda 8y; API 1.69.0).
+    { key: "clases", label: "Clases", schemaVersion: 61 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -229,7 +234,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 20 con `Manual` (`{ Id, Nombre, Pagina }` o `null`; la cita de la aptitud que da la mascota; tanda 8l; API 1.57.0).
     // 21 con `Competencias` (`{ Armas, Armaduras, Grupos_arma, Grupos_armadura }`: las que da a quien la tiene; tanda 8s; API 1.64.0).
     // 22 con las energías como `Extras` de «Resistencia a la energía» y el `Manual` de más aptitudes (tanda 8w; API 1.67.0).
-    { key: "especiales", label: "Especiales", schemaVersion: 22 },
+    // 23 con `Energia` en cada extra, `Energia_de_la_dote` y `Extras_compartidos_con` (tanda 8y; API 1.69.0).
+    { key: "especiales", label: "Especiales", schemaVersion: 23 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 3 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 4 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },
@@ -293,11 +299,13 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "plantillas", label: "Plantillas", schemaVersion: 33 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 2 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
-    { key: "fusiones", label: "Crisoles de almas", schemaVersion: 1 },
+    // Versión 2 (tanda 8y; API 1.69.0): `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor_base, Por_esencia, Id_actitud,
+    // Actitud }]`).
+    { key: "fusiones", label: "Crisoles de almas", schemaVersion: 2 },
     // Versión 2 (hito 8 del roadmap de inserciones, 2026-11-05): `Oficial`.
     // Versión 3 (API 1.30.0): `Requiere_constitucion` (el chakra del alma).
     { key: "chakras", label: "Chakras del incarnum", schemaVersion: 3 },
-    // Al día con `CACHES` de la API 1.67.0 (tanda 8w, 2026-12-17): las versiones de arriba y las cachés que faltaban.
+    // Al día con `CACHES` de la API 1.69.0 (tanda 8y, 2026-12-18): las versiones de arriba y las cachés que faltaban.
     { key: "trucos", label: "Trucos", schemaVersion: 1 },
     { key: "companeros_progresion", label: "Progresión del compañero animal", schemaVersion: 4 },
     { key: "raciales", label: "Raciales", schemaVersion: 3 },

@@ -138,6 +138,8 @@ export function normalizeRacial(raw: any): RacialDetalle {
         Oficial: toBoolean(pick(raw, "Oficial", "oficial", "o"), true),
         Origen: toText(raw?.Origen ?? raw?.origen).trim(),
         Opcional: toOptionalNumber(pick(raw, "Opcional", "opcional", "o")),
+        // Tanda 8y (caché `razas` 53): lo que sube el ajuste si se elige y si su energía es la de otro rasgo.
+        ...camposDeEleccionRacial(raw),
         Dotes: toArray(dotesRaw).map((item: any) => ({
             Id_dote: toNumber(pick(item, "Id_dote", "id_dote", "id_d", "id")),
             Dote: toText(pick(item, "Dote", "dote", "Nombre", "nombre", "n")),
@@ -179,6 +181,21 @@ export function normalizeRacial(raw: any): RacialDetalle {
         // Las resistencias a la energía que da el rasgo (cachés `razas` 52, `monstruos` 38 y `plantillas` 33; tanda 8w).
         Resistencias_energia: normalizarResistenciasEnergia(pick(raw, "Resistencias_energia")),
     };
+}
+
+/**
+ * `Ajuste_nivel`, `Energia_elegida` y `Energia` de un rasgo (tanda 8y), solo si los lleva: los leen la caché de razas y la
+ * ficha de la API (`normalizeRacialApi` de `raza-mapper.ts`).
+ */
+export function camposDeEleccionRacial(raw: any): Pick<RacialDetalle, 'Ajuste_nivel' | 'Energia_elegida' | 'Energia'> {
+    const salida: Pick<RacialDetalle, 'Ajuste_nivel' | 'Energia_elegida' | 'Energia'> = {};
+    if (toInt(raw?.Ajuste_nivel) > 0)
+        salida.Ajuste_nivel = toInt(raw.Ajuste_nivel);
+    if (toBoolean(raw?.Energia_elegida))
+        salida.Energia_elegida = true;
+    if (raw?.Energia !== undefined)
+        salida.Energia = toInt(raw?.Energia?.Id) > 0 ? { Id: toInt(raw.Energia.Id), Nombre: toText(raw.Energia.Nombre) } : null;
+    return salida;
 }
 
 export function normalizeRaciales(raw: any): RacialDetalle[] {

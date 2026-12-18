@@ -327,12 +327,14 @@ export function evaluarRacialParaSeleccion(
  * y características) con esa identidad y esas características.
  */
 export function evaluarGruposParaSelectorRacial(
-    grupos: ReadonlyArray<{ grupo: number; opciones: RacialDetalle[]; }>,
+    grupos: ReadonlyArray<{ grupo: number; opciones: RacialDetalle[]; elecciones?: number; maximoConAjuste?: number | null; }>,
     identidad: IdentidadPrerrequisitos,
     caracteristicas?: Partial<RacialEvaluacionCaracteristicas> | null,
 ): GrupoRacialOpcionalModal[] {
     return grupos.map((grupo) => ({
         grupo: grupo.grupo,
+        elecciones: grupo.elecciones ?? 1,
+        maximoConAjuste: grupo.maximoConAjuste ?? null,
         opciones: grupo.opciones.map((racial) => {
             const evaluacion = evaluarRacialParaSeleccion(racial, identidad, caracteristicas);
             return {

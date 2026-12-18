@@ -634,6 +634,11 @@ export interface Personaje extends PersonajeSimple {
          * la energía que eligió el alma predilecta no vale al brujo arcano. Sin ella, la aptitud no se eligió con una clase.
          */
         Id_clase?: number;
+        /**
+         * La energía que da su extra (tanda 8y: el aire de la especialidad elemental, electricidad; `null`, ninguna). Sin el
+         * campo (fichas de antes), la del extra con el nombre de una energía.
+         */
+        Energia?: { Id: number; Nombre: string; } | null;
     }[]
     Raciales: RacialDetalle[];
     Habilidades: {

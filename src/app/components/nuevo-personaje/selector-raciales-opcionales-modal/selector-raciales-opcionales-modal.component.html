@@ -8,12 +8,13 @@
     <ng-container *ngIf="requiereSeleccion; else sinOpcionalesTpl">
         <section class="creacion-ventana__seccion" *ngFor="let grupo of grupos; trackBy: trackByGrupo">
             <h3 class="creacion-titulo">Grupo de opciones {{grupo.grupo}}</h3>
+            <p class="creacion-texto-suave" *ngIf="textoDeLasElecciones(grupo).length > 0">{{textoDeLasElecciones(grupo)}}</p>
             <p class="creacion-texto-suave" *ngIf="grupoSinOpcionesHabilitadas(grupo)">
                 Este grupo no tiene opciones habilitadas con la identidad actual.
             </p>
-            <div class="creacion-opciones creacion-opciones--rejilla" role="radiogroup" [attr.aria-label]="'Grupo de opciones ' + grupo.grupo">
+            <div class="creacion-opciones creacion-opciones--rejilla" [attr.role]="eleccionesDe(grupo) > 1 ? 'group' : 'radiogroup'" [attr.aria-label]="'Grupo de opciones ' + grupo.grupo">
                 <div class="racial-opcion" *ngFor="let opcion of grupo.opciones; trackBy: trackByOpcion">
-                    <button type="button" role="radio" class="creacion-opcion creacion-opcion--caja"
+                    <button type="button" [attr.role]="eleccionesDe(grupo) > 1 ? 'checkbox' : 'radio'" class="creacion-opcion creacion-opcion--caja"
                         [class.creacion-opcion--activa]="esSeleccionada(grupo.grupo, opcion.clave)"
                         [class.creacion-opcion--bloqueada]="!esOpcionHabilitada(opcion)"
                         [attr.aria-checked]="esSeleccionada(grupo.grupo, opcion.clave)"
@@ -21,6 +22,7 @@
                         (click)="onSeleccionar(grupo.grupo, opcion.clave, esOpcionHabilitada(opcion))">
                         <span class="creacion-opcion__texto">
                             {{opcion.racial.Nombre}}
+                            <span class="creacion-opcion__nota" *ngIf="ajusteDeLaOpcion(opcion.racial) > 0">Ajuste de nivel +{{ajusteDeLaOpcion(opcion.racial)}}</span>
                             <span class="creacion-opcion__nota racial-bloqueo" *ngIf="!esOpcionHabilitada(opcion)">{{getTextoBloqueo(opcion)}}</span>
                             <span class="creacion-opcion__nota racial-aviso"
                                 *ngIf="opcion.estado === 'eligible_with_warning' && getTextoAdvertencia(opcion).length > 0">{{getTextoAdvertencia(opcion)}}</span>

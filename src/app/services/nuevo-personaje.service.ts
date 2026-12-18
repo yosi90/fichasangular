@@ -1,9 +1,11 @@
 import {
     energiasElegidasDeLasAptitudes,
+    NivelConResistencias,
     ResistenciaDeDote,
     ResistenciaDeOtraFuente,
     resistenciasDeLasAptitudesDeClase,
     resistenciasDeLosRaciales,
+    resistenciasDelMoldeado,
     tieneResistenciasComoDato,
     totalesDeResistencias,
 } from './utils/resistencias-energia';
@@ -81,7 +83,7 @@ import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, buildIdentidadPrerr
 import { CompetenciasDeAptitudes, competenciasDeAptitudes } from './utils/competencias';
 import { Competencias } from '../interfaces/genericas';
 import { createRacialPlaceholder, normalizeRaciales } from './utils/racial-mapper';
-import { getClaveSeleccionRacial, resolverRacialesFinales, SeleccionRacialesOpcionales } from './utils/racial-opcionales';
+import { ajusteDeLosRaciales, getClaveSeleccionRacial, resolverRacialesFinales, SeleccionRacialesOpcionales } from './utils/racial-opcionales';
 import { evaluarGruposParaSelectorRacial } from './utils/racial-prerrequisitos';
 import type { GrupoRacialOpcionalModal } from 'src/app/components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
 import { aplicarProgresionRacial, momentoDeProgresion, ResultadoProgresionRacial, tieneProgresionRacial, velocidadConProgresion } from './utils/racial-progresion';
@@ -193,6 +195,7 @@ import {
     puntuacionLanzamiento,
 } from './utils/reglas-magia';
 import {
+    actitudesDeAlineamientoBasico,
     actitudesDeDescriptores,
     actitudesOpuestas,
     alineamientosBasicosRegistrados,
@@ -210,7 +213,7 @@ import {
 } from './utils/penalizacion-experiencia';
 import { calcularPuntosGolpe, carasDado, dadoTrasPasos, DadoDeGolpe, dgDelMonstruoDeLaMascota, GrupoDadosGolpe, pgDeLasDotes } from './utils/puntos-golpe';
 import {
-    apuntarEleccion, construirNivelesCreacion, esLaEleccion, etiquetaDelNivel, nivelDelOrden, nivelesDeClaseHasta, ORIGEN_DOTE_ADICIONAL_DE_RAZA, vecesQueApuntanLaAptitud, ORIGEN_DOTE_POR_NIVEL, ORIGEN_IDIOMAS_INICIALES,
+    apuntarEleccion, construirNivelesCreacion, esLaEleccion, etiquetaDelNivel, nivelDeLaEleccionDeLaAptitud, nivelDelOrden, nivelesDeClaseHasta, ORIGEN_DOTE_ADICIONAL_DE_RAZA, vecesQueApuntanLaAptitud, ORIGEN_DOTE_POR_NIVEL, ORIGEN_IDIOMAS_INICIALES,
     NivelTomado, origenDeNivelDeClase, origenDotePorNivelDePersonaje, ponerNivelDeSustitucion, RefNivelTomado,
 } from './utils/niveles-creacion';
 import { tocaIntercambioConjuros } from './utils/subida-nivel';
@@ -1228,6 +1231,8 @@ export interface ClaseEspecialExtraPendiente {
 export interface SeleccionExtraEspecial {
     idExtra: number;
     extra: string;
+    /** La energía que da el extra (tanda 8y: el aire de la especialidad elemental, electricidad); sin el campo, no se sabe. */
+    energia?: { Id: number; Nombre: string; } | null;
 }
 
 /**
@@ -2171,6 +2176,7 @@ export class NuevoPersonajeService {
         const catalogoDeidades = this.catalogoDeidades.slice();
 
         this.personajeCreacion = this.crearPersonajeBase();
+        this.formacionParaResistencias = null;
         this.razaSeleccionada = null;
         this.razaBaseSeleccionadaCompleta = null;
         this.idsEspecialesInternosActivos.clear();
@@ -2283,12 +2289,16 @@ export class NuevoPersonajeService {
         this.racialesOpcionalesRaza = this.copiarRaciales(razaEfectiva.Raciales).filter((racial) => toInt(racial?.Opcional) > 0);
         const racialesEfectivos = resolverRacialesFinales(
             this.copiarRaciales(razaEfectiva.Raciales),
-            seleccionOpcionales
+            seleccionOpcionales,
+            razaEfectiva.Grupos_raciales
         );
         if (!racialesEfectivos)
             return false;
 
         razaEfectiva.Raciales = racialesEfectivos;
+        // Su ajuste de nivel, con lo que suben los rasgos que eligió (el fey'ri con una aptitud con asterisco, +3; tanda 8y),
+        // como el de la ficha: lo cuentan el NEP de la creación y lo que se guarda.
+        razaEfectiva.Ajuste_nivel = toNumber(razaEfectiva.Ajuste_nivel) + ajusteDeLosRaciales(racialesEfectivos);
 
         this.razaSeleccionada = razaEfectiva;
         this.razaBaseSeleccionadaCompleta = usaMutacion && razaBase
@@ -3075,6 +3085,17 @@ export class NuevoPersonajeService {
      * (`Orden_niveles`; E2: el *Alcance arcano* elegido dos veces está una sola vez en sus aptitudes, y no se ofrece una
      * tercera; *Guía del DM*, pág. 177).
      */
+    /**
+     * Las energías que eligió con una dote de energía (`Contexto.Id_extra` de cada vez que la tiene; tanda 8y): con ellas, la
+     * especialidad elemental del erudito solo ofrece sus elementos (*Sustitución de energía*, *El arcano completo*, pág. 40).
+     */
+    energiasElegidasConLaDote(idDote: number): number[] {
+        const id = toInt(idDote);
+        return (this.personajeCreacion?.DotesContextuales ?? [])
+            .filter((item) => toInt(item?.Dote?.Id) === id && toInt(item?.Contexto?.Id_extra) > 0)
+            .map((item) => toInt(item.Contexto.Id_extra));
+    }
+
     idsExtraDeAptitud(idEspecial: number, idClase: number = 0): number[] {
         const id = toInt(idEspecial);
         const clase = toInt(idClase);
@@ -10965,10 +10986,10 @@ export class NuevoPersonajeService {
                     .filter((e): e is SeleccionExtraEspecial => !!e)
                 : [];
             const idClase = toInt(clase?.Id);
-            const filas = elegidos.length > 0
-                ? elegidos.map((e) => ({ idExtra: toInt(e.idExtra), extra: `${e.extra ?? ''}`.trim(), idClase }))
+            const filas: Array<{ idExtra: number; extra: string; idClase: number; energia?: { Id: number; Nombre: string; } | null; }> = elegidos.length > 0
+                ? elegidos.map((e) => ({ idExtra: toInt(e.idExtra), extra: `${e.extra ?? ''}`.trim(), idClase, ...(e.energia !== undefined ? { energia: e.energia } : {}) }))
                 : [{ idExtra: toNumber(especialNivel?.Id_extra), extra: `${especialNivel?.Extra ?? ''}`.trim(), idClase: 0 }];
-            filas.forEach(({ idExtra, extra, idClase: deLaClase }) => {
+            filas.forEach(({ idExtra, extra, idClase: deLaClase, energia }) => {
                 const duplicado = (this.personajeCreacion.Claseas ?? []).some((especial) =>
                     normalizarTexto(especial?.Nombre ?? '') === normalizarTexto(nombre)
                     && normalizarTexto(especial?.Extra ?? '') === normalizarTexto(extra)
@@ -10981,6 +11002,8 @@ export class NuevoPersonajeService {
                         Nombre: nombre,
                         Extra: extra,
                         ...(deLaClase > 0 ? { Id_clase: deLaClase } : {}),
+                        // La energía que da el extra (tanda 8y: la especialidad elemental del erudito).
+                        ...(energia !== undefined ? { Energia: energia } : {}),
                     });
                 // En su nivel, aunque ya la tuviera de otro (la «Dote adicional» metamágica del mago a 5 y a 10): la da este también.
                 if (idEspecial > 0)
@@ -13102,11 +13125,46 @@ export class NuevoPersonajeService {
      * como extra de esa aptitud (`catalogoEnergias`: sin él, ninguna).
      */
     private resistenciasEnergiaDeRasgosYAptitudes(): ResistenciaDeOtraFuente[] {
+        const orden = this.personajeCreacion?.Orden_niveles;
+        const clases = this.clasesDelDesglose().map((c) => ({
+            ...c,
+            // Los niveles de sustitución que tomó cuentan como filas de su tabla (el discípulo del Fénix; tanda 8y).
+            sustituciones: this.sustitucionesTomadasDe(c.clase)
+                .map((t) => nivelDeSustitucion(c.clase, t.idNivelSustitucion)?.nivel)
+                .filter((nivel): nivel is NonNullable<typeof nivel> => !!nivel) as unknown as NivelConResistencias[],
+        }));
         return [
             ...resistenciasDeLosRaciales(this.personajeCreacion?.Raciales),
-            ...resistenciasDeLasAptitudesDeClase(this.clasesDelDesglose(),
-                energiasElegidasDeLasAptitudes(this.personajeCreacion?.Claseas, this.catalogoEnergias)),
+            ...resistenciasDeLasAptitudesDeClase(clases,
+                energiasElegidasDeLasAptitudes(this.personajeCreacion?.Claseas, this.catalogoEnergias,
+                    // E6 (tanda 8y): el nivel de la clase en que se eligió, de sus niveles.
+                    (idEspecial, idExtra, idClase) => nivelDeLaEleccionDeLaAptitud(orden, idEspecial, idExtra, idClase))),
+            ...this.resistenciasDeSuFormacion(),
         ];
+    }
+
+    /** La formación de partida elegida, para las resistencias de sus fusiones (tanda 8y). */
+    private formacionParaResistencias: FormacionIncarnumDto | null = null;
+
+    /**
+     * Las resistencias de las fusiones de su formación de partida con la esencia invertida en cada una (tanda 8y;
+     * `resistenciasDelMoldeado`), con las actitudes de su alineamiento (la casulla planar).
+     */
+    private resistenciasDeSuFormacion(): ResistenciaDeOtraFuente[] {
+        const fusiones = this.formacionParaResistencias?.fusiones ?? [];
+        if (fusiones.length < 1)
+            return [];
+        const actitudes = actitudesDeAlineamientoBasico(`${this.personajeCreacion?.Alineamiento ?? ''}`);
+        return fusiones.flatMap((f) => {
+            const fusion = this.catalogoFusiones.find((c) => toInt(c?.Id) === toInt(f.idFusion));
+            return fusion ? resistenciasDelMoldeado(`${fusion.Nombre ?? ''}`, fusion.Resistencias_energia, toInt(f.esencia), actitudes) : [];
+        });
+    }
+
+    /** La formación de partida que se confirma (o `null` al saltarla): cuenta para las resistencias de la ficha. */
+    setFormacionIncarnum(formacion: FormacionIncarnumDto | null): void {
+        this.formacionParaResistencias = formacion;
+        this.recalcularResistenciasEnergia();
     }
 
     /**
@@ -15887,7 +15945,7 @@ export class NuevoPersonajeService {
             return false;
         const nueva = this.copiarRaza(combinada);
         const opcionales = this.copiarRaciales(nueva.Raciales).filter((racial) => toInt(racial?.Opcional) > 0);
-        const raciales = resolverRacialesFinales(this.copiarRaciales(nueva.Raciales), seleccionOpcionales);
+        const raciales = resolverRacialesFinales(this.copiarRaciales(nueva.Raciales), seleccionOpcionales, nueva.Grupos_raciales);
         if (!raciales)
             return false;
         nueva.Raciales = raciales;

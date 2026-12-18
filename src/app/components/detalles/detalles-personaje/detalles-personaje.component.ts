@@ -33,6 +33,7 @@ import { MonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { BonificadorDotePersonaje, BonificadoresDotesPersonaje, CaracteristicaPerdidaKey, Personaje, PersonajeNivelLanzadorResumen } from 'src/app/interfaces/personaje';
 import { PersonajeEquipoPiezaDto, PersonajeModificadorEquipoDto } from 'src/app/interfaces/personajes-api';
 import { RacialDetalle, RacialReferencia } from 'src/app/interfaces/racial';
+import { energiaDelRacial } from 'src/app/services/utils/racial-opcionales';
 import { Rasgo } from 'src/app/interfaces/rasgo';
 import { RegionDetalle } from 'src/app/interfaces/region';
 import { SubtipoRef } from 'src/app/interfaces/subtipo';
@@ -1360,7 +1361,7 @@ ${envejecimiento}` : edades;
         return null;
     }
 
-    getRacialesVisibles(): RacialReferencia[] {
+    getRacialesVisibles(): (RacialReferencia & { energia?: string; })[] {
         const racialesDesdePersonaje = toArray((this.pj as any)?.Raciales);
         const racialesFuente = racialesDesdePersonaje.length > 0
             ? racialesDesdePersonaje
@@ -1373,10 +1374,13 @@ ${envejecimiento}` : edades;
 
                 const raw = racial as Record<string, any>;
                 const origen = `${raw?.['Origen'] ?? raw?.['origen'] ?? raw?.['o'] ?? ''}`.trim();
+                // La energía que eligió con su rasgo (el rayo de la dromita, la de su quitina; tanda 8y).
+                const energia = energiaDelRacial(raw, racialesFuente as RacialDetalle[]);
                 return {
                     id: this.toPositiveNumberOrNull(raw?.['Id'], raw?.['id'], raw?.['i']),
                     nombre: `${raw?.['Nombre'] ?? raw?.['nombre'] ?? raw?.['n'] ?? ''}`.trim(),
                     origen: origen.length > 0 ? origen : undefined,
+                    ...(energia.length > 0 ? { energia } : {}),
                 };
             })
             .filter((racial) => this.esVisible(racial.nombre));
@@ -1565,7 +1569,12 @@ ${envejecimiento}` : edades;
                 nota: grado.origenes.map((origen) => `${origen.origen} ${origen.grado}`).join(', '),
             })),
             armasNaturales: (pj.Armas_naturales ?? []).filter((a) => this.esVisible(a?.Texto)),
-            raciales: this.getRacialesVisibles().map((r) => ({ texto: r.nombre, nota: this.texto(r.origen), clave: `${r.id ?? ''}`, ref: r })),
+            raciales: this.getRacialesVisibles().map((r) => ({
+                texto: r.nombre,
+                nota: [this.texto(r.origen), r.energia ? `energía: ${r.energia.toLowerCase()}` : ''].filter((t) => t).join(' · '),
+                clave: `${r.id ?? ''}`,
+                ref: r,
+            })),
             rasgosTipo: (pj.Tipo_criatura?.Rasgos ?? []).filter((r) => this.esVisible(r?.Nombre)).map((r) => ({
                 texto: r.Nombre.trim(),
                 nota: this.getOrigenRasgoTipo(r),

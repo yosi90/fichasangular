@@ -112,6 +112,11 @@ export interface EspecialExtraRef {
     Repetible?: boolean;
     /** Las veces como mucho de un extra repetible (`null` o sin el campo, sin tope): Gran arcano, Alcance arcano dos veces (Q1 del máster). */
     Veces_maximas?: number | null;
+    /**
+     * La energía que es o da el extra (caché `especiales` 23, tanda 8y): el aire de la especialidad elemental, electricidad;
+     * el terreno llameante, fuego. `null` o sin el campo, ninguna.
+     */
+    Energia?: { Id: number; Nombre: string; } | null;
 }
 
 export interface EspecialHabilidadRef {
@@ -285,6 +290,16 @@ export interface EspecialClaseDetalle {
     Cumple_como?: { Id: number; Nombre: string; } | null;
     /** Su RD «/-» se suma a la de los rasgos de clase en vez de quedarse con la mejor (tanda 8a). Sin dato, no. */
     Rd_se_apila?: boolean;
+    /**
+     * La dote con la que se elige la energía de su extra (caché `especiales` 23, tanda 8y): la especialidad elemental del
+     * erudito solo ofrece los elementos de las energías que eligió con *Sustitución de energía*. `null`, ninguna.
+     */
+    Energia_de_la_dote?: { Id: number; Nombre: string; } | null;
+    /**
+     * La aptitud cuyos extras ya elegidos no se ofrecen (caché `especiales` 23, tanda 8y): la familiaridad con el terreno
+     * planario no repite un terreno de la familiaridad con el terreno. `null`, ninguna.
+     */
+    Extras_compartidos_con?: { Id: number; Nombre: string; } | null;
     /** Con qué pierde lo que suma a la CA y a la velocidad; sin dato (cachés de antes), nunca. */
     Se_pierde?: EspecialSePierde;
     /**

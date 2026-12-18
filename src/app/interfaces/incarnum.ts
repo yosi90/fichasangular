@@ -84,6 +84,21 @@ export interface Fusion extends NombreTraducible {
     Clases: { Id: number; Nombre: string; }[];
     Descriptores: FusionDescriptor[];
     Chakras: FusionChakra[];
+    /**
+     * La resistencia a la energía que da (caché `fusiones` 2, tanda 8y): `Valor_base + Por_esencia × esencia invertida`;
+     * con `Id_actitud`, solo para quien la tiene en su alineamiento (la casulla planar). `[]` si ninguna.
+     */
+    Resistencias_energia?: FusionResistenciaEnergia[];
+}
+
+/** Una fila de `Fusion.Resistencias_energia` (tanda 8y). */
+export interface FusionResistenciaEnergia {
+    Id_tipo: number;
+    Tipo: string;
+    Valor_base: number;
+    Por_esencia: number;
+    Id_actitud: number | null;
+    Actitud: string | null;
 }
 
 /** Un chakra de la fusión en su alta y su edición: dónde se moldea, dónde se vincula y qué hace vinculada ahí. */

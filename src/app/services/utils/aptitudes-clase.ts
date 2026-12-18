@@ -263,6 +263,8 @@ export function evaluarActitudEspecial(
 export interface ExtraElegibleEspecial {
     id: number;
     nombre: string;
+    /** La energía que da (tanda 8y: el aire de la especialidad elemental, electricidad); sin el campo, ninguna. */
+    energia?: { Id: number; Nombre: string; } | null;
 }
 
 const ELECCIONES_EN_LETRA = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
@@ -299,7 +301,9 @@ export async function elegirExtrasDeLosPendientes(
     pendientes: readonly ClaseEspecialExtraPendiente[],
     pantalla: {
         idsYaTomados: (idEspecial: number, idClase: number) => number[];
-        cargarEspecial: (idEspecial: number) => Promise<Pick<EspecialClaseDetalle, 'Extras'> | null | undefined>;
+        cargarEspecial: (idEspecial: number) => Promise<Pick<EspecialClaseDetalle, 'Extras' | 'Energia_de_la_dote' | 'Extras_compartidos_con'> | null | undefined>;
+        /** Las energías que eligió con esa dote (tanda 8y: *Sustitución de energía*, para la especialidad elemental). */
+        energiasDeLaDote?: (idDote: number) => number[];
         sinExtras: (pendiente: ClaseEspecialExtraPendiente) => Promise<unknown>;
         elegir: (pendiente: ClaseEspecialExtraPendiente, titulo: string, extras: ExtraElegibleEspecial[]) => Promise<ExtraElegibleEspecial | null | undefined>;
     },
@@ -309,7 +313,7 @@ export async function elegirExtrasDeLosPendientes(
         const elegidosEnEsteNivel = Object.entries(selecciones)
             .filter(([clave]) => pendientes.find((p) => p.clave === clave)?.idEspecial === pendiente.idEspecial)
             .map(([, elegido]) => elegido.idExtra);
-        const extras = pendiente.opciones ?? extrasElegiblesEspecial(await pantalla.cargarEspecial(pendiente.idEspecial),
+        const extras = pendiente.opciones ?? extrasDeLaAptitudConSusReglas(await pantalla.cargarEspecial(pendiente.idEspecial), pantalla,
             [...pantalla.idsYaTomados(pendiente.idEspecial, pendiente.idClase ?? 0), ...elegidosEnEsteNivel]);
         if (extras.length < 1) {
             await pantalla.sinExtras(pendiente);
@@ -318,9 +322,34 @@ export async function elegirExtrasDeLosPendientes(
         const elegido = await pantalla.elegir(pendiente, tituloDeLaEleccion(pendiente), extras);
         if (!elegido)
             return null;
-        selecciones[pendiente.clave] = { idExtra: elegido.id, extra: elegido.nombre };
+        selecciones[pendiente.clave] = { idExtra: elegido.id, extra: elegido.nombre, ...(elegido.energia !== undefined ? { energia: elegido.energia } : {}) };
     }
     return selecciones;
+}
+
+/**
+ * Los extras elegibles de una aptitud (`extrasElegiblesEspecial`) con lo que la ata a otra (tanda 8y; la misma regla que
+ * `utils/extras_de_especial.py` de la API): sin los extras ya elegidos con `Extras_compartidos_con` (la familiaridad con el
+ * terreno planario no repite un terreno de la otra) y, con `Energia_de_la_dote`, solo los que dan una energía elegida con
+ * esa dote (la especialidad elemental, con *Sustitución de energía*). Cada extra que da una energía, con su `energia`.
+ */
+export function extrasDeLaAptitudConSusReglas(
+    especial: Pick<EspecialClaseDetalle, 'Extras' | 'Energia_de_la_dote' | 'Extras_compartidos_con'> | null | undefined,
+    reglas: { idsYaTomados: (idEspecial: number, idClase: number) => number[]; energiasDeLaDote?: (idDote: number) => number[]; },
+    idsYaTomados: Iterable<number>,
+): ExtraElegibleEspecial[] {
+    const compartida = toInt(especial?.Extras_compartidos_con?.Id);
+    const deLaOtra = compartida > 0 ? new Set(reglas.idsYaTomados(compartida, 0)) : new Set<number>();
+    const idDote = toInt(especial?.Energia_de_la_dote?.Id);
+    const energias = idDote > 0 && reglas.energiasDeLaDote ? new Set(reglas.energiasDeLaDote(idDote)) : null;
+    const energiaDe = new Map(toArray(especial?.Extras).map((e) => [toInt(e?.Id_extra), e?.Energia ?? null] as const));
+    return extrasElegiblesEspecial(especial, idsYaTomados)
+        .filter((extra) => !deLaOtra.has(extra.id))
+        .filter((extra) => energias === null || !energiaDe.get(extra.id) || energias.has(toInt(energiaDe.get(extra.id)!.Id)))
+        .map((extra) => {
+            const energia = energiaDe.get(extra.id);
+            return energia ? { ...extra, energia } : extra;
+        });
 }
 
 /**
