@@ -3,7 +3,9 @@ import { EspecialDoteDeLista } from 'src/app/interfaces/especial';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateNivelDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { textoAtaqueBase } from './ataque-base';
-import { esConjuroConocidoDeLaClase, quitarAumentosDeNiveles, SALVACIONES_DEL_ALTA, sacarDoteDeLaFicha, sacarEspecialDeLaFicha, sacarPrimero } from './correccion-ficha';
+import {
+    esConjuroConocidoDeLaClase, especialesConSusClases, quitarAumentosDeNiveles, SALVACIONES_DEL_ALTA, sacarDoteDeLaFicha, sacarEspecialDeLaFicha, sacarPrimero,
+} from './correccion-ficha';
 import { origenDeNivelDeClase } from './niveles-creacion';
 import { detalleConSustituciones, sustitucionesDeLaClase } from './niveles-sustitucion';
 import { extraComparable, primerEntero, toInt } from './normalizacion';
@@ -267,8 +269,13 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
         col.clases.push({ idClase, nivel: nivelDespues });
 
     // Lo que se va: las elecciones de la clase de cada nivel que cambia, con la clase y el número de antes.
-    const seQueda = (tipo: 'especial', id: number, idExtra: number) => niveles.some((n, i) => !cambiados.has(i)
-        && (n.elecciones ?? []).some((e) => e.tipo === tipo && toInt(e.idElemento) === id && extraComparable(e.idExtra) === idExtra));
+    // La elegida con su clase (`idClase`; tanda 8x) solo la sigue dando otro nivel de esa clase.
+    const seQueda = (tipo: 'especial', id: number, idExtra: number, deLaClase: number) => {
+        const conSuClase = col.especiales.some((x: any) => toInt(x?.idEspecial) === id && extraComparable(x?.idExtra) === idExtra
+            && toInt(x?.idClase) === deLaClase);
+        return niveles.some((n, i) => !cambiados.has(i) && (!conSuClase || toInt(nivelesAntes[i]?.idClase) === deLaClase)
+            && (n.elecciones ?? []).some((e) => e.tipo === tipo && toInt(e.idElemento) === id && extraComparable(e.idExtra) === idExtra));
+    };
     let conjurosOlvidados = false;
     cambiados.forEach((i) => {
         const antes = nivelesAntes[i];
@@ -279,7 +286,7 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
             const id = toInt(e.idElemento);
             const idExtra = extraComparable(e.idExtra);
             if (e.tipo === 'especial') {
-                if (!seQueda('especial', id, idExtra) && sacarEspecialDeLaFicha(col.especiales, id, idExtra))
+                if (!seQueda('especial', id, idExtra, toInt(antes.idClase)) && sacarEspecialDeLaFicha(col.especiales, id, idExtra, toInt(antes.idClase)))
                     quitado.especiales.push(id);
             } else if (e.tipo === 'dote' && (HUECOS_DE_LA_CLASE.has(`${e.hueco ?? ''}`) || e.origen === origen)) {
                 if (sacarDoteDeLaFicha(col.dotes, id, idExtra, e.origen, { cualquierExtra: true }))
@@ -417,6 +424,8 @@ export function fichaConElCambio(datos: DatosIntercambio): ResultadoIntercambio 
     });
 
     ficha.niveles = niveles;
+    // Sin la ex clase entera, sus aptitudes que se quedan ya no llevan esa clase (E7 de la revisión del máster de la 8x).
+    col.especiales = especialesConSusClases(col.especiales, col.clases);
     return {
         ficha, nivelExDespues, nivelDespues, ataqueBase: { antes: ataqueAntes, despues: ficha.personaje.ataqueBase }, salvaciones, quitado,
         anadido, avisos, dotesPorElegir,

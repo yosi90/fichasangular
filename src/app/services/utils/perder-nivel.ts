@@ -10,7 +10,7 @@ import { modificadorCaracteristica, NOMBRES_CARACTERISTICAS } from './caracteris
 import { daDgEnNivel, daIncrementoPorNivelDePersonaje } from './clase-niveles';
 import {
     CARACTERISTICAS_DEL_ALTA, caracteristicaDelAlta, conservaSuDote, esConjuroConocidoDeLaClase, quitarAumentosDeNiveles, SALVACIONES_DEL_ALTA,
-    sacarDoteDeLaFicha, sacarEspecialDeLaFicha, sacarPrimero,
+    especialesConSusClases, sacarDoteDeLaFicha, sacarEspecialDeLaFicha, sacarPrimero,
 } from './correccion-ficha';
 import { bajaDeNivel, experienciaParaNivel } from './experiencia-nivel';
 import { claveDeDote, extraComparable, mismoExtra, primerEntero, toInt } from './normalizacion';
@@ -291,12 +291,17 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
     };
     // Una aptitud que también apunta otro nivel que se queda (el ataque furtivo 1d6 del paladín caído en guardia negro 1 y
     // otra vez en el 4.º, con el mismo extra) sigue: la ficha guarda una sola (H5 de la revisión del máster de la tanda 8e).
-    const laDaOtroNivel = (idEspecial: number, idExtra: number) => (ficha.niveles ?? []).some((n) => (n?.elecciones ?? [])
-        .some((e: PersonajeCreateNivelEleccionDto) => e.tipo === 'especial' && toInt(e.idElemento) === idEspecial && toInt(e.idExtra) === idExtra));
+    // La elegida con la clase del nivel que se va (`idClase`; tanda 8x) solo la sigue dando otro nivel de esa clase.
+    const conSuClase = (idEspecial: number, idExtra: number) => col.especiales.some((x: any) => toInt(x?.idEspecial) === idEspecial
+        && toInt(x?.idExtra) === idExtra && toInt(x?.idClase) === idClase);
+    const laDaOtroNivel = (idEspecial: number, idExtra: number) => (ficha.niveles ?? [])
+        .filter((n) => !conSuClase(idEspecial, idExtra) || toInt(n?.idClase) === idClase)
+        .some((n) => (n?.elecciones ?? [])
+            .some((e: PersonajeCreateNivelEleccionDto) => e.tipo === 'especial' && toInt(e.idElemento) === idEspecial && toInt(e.idExtra) === idExtra));
     const quitarEspecial = (idEspecial: number, idExtra: number) => {
         if (laDaOtroNivel(idEspecial, idExtra))
             return;
-        if (sacarEspecialDeLaFicha(col.especiales, idEspecial, idExtra))
+        if (sacarEspecialDeLaFicha(col.especiales, idEspecial, idExtra, idClase))
             quitado.especiales.push({ idEspecial, idExtra });
     };
     const bajarCaracteristica = (id: number, cuanto: number) => {
@@ -436,6 +441,8 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
     ficha.personaje.puntosGolpe = pg.total;
     if (!exacto)
         avisos.push('No se sabe lo que salió en el dado de ese nivel: se quita la media del dado.');
+    // Sin el último nivel de una clase, sus aptitudes que se quedan (las de una ficha sin registro) ya no llevan esa clase.
+    col.especiales = especialesConSusClases(col.especiales, col.clases);
 
     return { ficha, quitado, pg: { antes: pgAntes, despues: pg.total, exacto: exacto && pg.exacto }, ataqueBase: { antes: ataqueAntes, despues: ficha.personaje.ataqueBase }, salvaciones, avisos };
 }

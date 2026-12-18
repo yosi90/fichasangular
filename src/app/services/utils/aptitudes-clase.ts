@@ -264,6 +264,23 @@ export interface ExtraElegibleEspecial {
     nombre: string;
 }
 
+const ELECCIONES_EN_LETRA = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
+
+/**
+ * Lo que dice una fila «Elegir» de varias elecciones (`Elecciones`, tanda 8x; E3 de la revisión del máster de la 8x):
+ * «elige dos» (el brujo arcano, *El arcano completo*, pág. 8); `''` con una.
+ */
+export function textoDeElecciones(elecciones: unknown): string {
+    const n = toInt(elecciones);
+    return n > 1 ? `elige ${ELECCIONES_EN_LETRA[n] ?? n}` : '';
+}
+
+/** El título del selector de una de esas elecciones: «Resistencia a la energía (1 de 2)»; con una, solo el nombre. */
+export function tituloDeLaEleccion(pendiente: { nombre: string; eleccion?: number; elecciones?: number; }): string {
+    const total = toInt(pendiente.elecciones);
+    return total > 1 ? `${pendiente.nombre} (${Math.max(1, toInt(pendiente.eleccion))} de ${total})` : pendiente.nombre;
+}
+
 /**
  * Los extras que se pueden elegir para una aptitud cuyo extra se elige al tomarla (`Extra_comodin` «elegir» en la tabla
  * de la clase), en el orden del especial (`Orden`): los `Extras` de `GET /clases/habilidades/<id>` sin los comodines

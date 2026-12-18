@@ -217,7 +217,7 @@ import { tocaIntercambioConjuros } from './utils/subida-nivel';
 import { conjuroSinSuDote, DotesPorDescriptor, dotesRequeridasPorDescriptor } from './utils/conjuros-dote-requerida';
 import { ConjuroCatalogItem } from '../interfaces/conjuro-catalogos';
 import { armaduraNaturalDeClase, daDgEnNivel, dgsDeClase, hitosDotesProgresion } from './utils/clase-niveles';
-import { claveDeLaDoteContextual, claveDoteDeLaFicha, DoteDeLaFicha, DoteSinSusPrerrequisitos, sacarPrimero } from './utils/correccion-ficha';
+import { claveDeLaDoteContextual, claveDoteDeLaFicha, DoteDeLaFicha, DoteSinSusPrerrequisitos, indiceDeLaAptitud, sacarPrimero } from './utils/correccion-ficha';
 import { doteContextualPorId } from './utils/perder-nivel';
 import { claseDeLaRaza, claseObligada, ContextoClasesDeMonstruo, motivoClaseDeMonstruo } from './utils/clases-de-monstruo';
 import { capacidadCarga, FilaCapacidadCarga } from './utils/capacidad-carga';
@@ -1218,6 +1218,11 @@ export interface ClaseEspecialExtraPendiente {
     nombre: string;
     /** Solo en una dote: los extras que se pueden elegir. */
     opciones?: Array<{ id: number; nombre: string; }>;
+    /** La clase del nivel: los extras ya elegidos que cuentan son los de esa clase (E1 de la revisión del máster de la 8x). */
+    idClase?: number;
+    /** Con «Elegir» de varias elecciones (`Elecciones`, tanda 8x), cuál es (desde 1) y cuántas pide la fila. */
+    eleccion?: number;
+    elecciones?: number;
 }
 
 export interface SeleccionExtraEspecial {
@@ -1240,6 +1245,8 @@ export interface FilaDeTablaDeClase {
     extra: string;
     /** Si su extra se elige al tomarla («Elegir»). */
     elegir: boolean;
+    /** Con «Elegir», cuántos extras distintos elige (`Elecciones`, tanda 8x: las dos energías del brujo arcano); 1 si no. */
+    elecciones: number;
     /** Una aptitud que da a elegir una dote (`Otorga_dote`), y de qué tipo (`null`, de cualquiera). */
     otorgaDote: boolean;
     tipoDeDote: string | null;
@@ -1261,8 +1268,12 @@ export interface FilaDeTablaDeClase {
 export interface CambioDeRasgoEnElMotor {
     nivelClase: number;
     tipo: 'especial' | 'dote';
-    quita: { id: number; idExtra: number; origen?: string; idInterno: number; } | null;
-    pone: { id: number; idExtra: number; nombre: string; extra: string; origen?: string; idInterno: number; } | null;
+    /**
+     * `idClase`, en una aptitud: la clase con la que se eligió su extra (C1 de la revisión del máster de la 8x). En `quita`,
+     * sale la de esa clase (0: la que no guarda clase; sin él, cualquiera); en `pone`, entra con ella (sin él o 0, sin clase).
+     */
+    quita: { id: number; idExtra: number; origen?: string; idInterno: number; idClase?: number; } | null;
+    pone: { id: number; idExtra: number; nombre: string; extra: string; origen?: string; idInterno: number; idClase?: number; } | null;
     /** La aptitud que sale la sigue dando otro nivel (la dote adicional del mago a 5 y a 10): se queda en su lista. */
     conservar?: boolean;
 }
@@ -3056,12 +3067,31 @@ export class NuevoPersonajeService {
         return detalleSiguiente ? this.especialesExtraPendientesNivel(clase, detalleSiguiente, seleccionesOpcionales) : [];
     }
 
-    /** Los extras que ya tiene el personaje en una aptitud especial (para no ofrecerlos otra vez). */
-    idsExtraDeAptitud(idEspecial: number): number[] {
+    /**
+     * Los extras que ya tiene el personaje en una aptitud especial (para no ofrecerlos otra vez), uno por cada vez que lo
+     * eligió. Con `idClase` (E1 de la revisión del máster de la 8x), solo los elegidos con esa clase y los que no guardan
+     * clase (los de las fichas de antes): con otra clase se puede elegir la energía que ya dio una (el erudito elemental
+     * con fuego que entra en alma predilecta y vuelve a elegir fuego). Las veces salen también de sus niveles
+     * (`Orden_niveles`; E2: el *Alcance arcano* elegido dos veces está una sola vez en sus aptitudes, y no se ofrece una
+     * tercera; *Guía del DM*, pág. 177).
+     */
+    idsExtraDeAptitud(idEspecial: number, idClase: number = 0): number[] {
         const id = toInt(idEspecial);
-        return this.aptitudesDelPersonaje()
-            .filter((aptitud) => aptitud.id === id && toInt(aptitud.idExtra) > 0)
-            .map((aptitud) => toInt(aptitud.idExtra));
+        const clase = toInt(idClase);
+        const suyas = (this.personajeCreacion?.Claseas ?? []).filter((e) => toInt(e?.Id) === id && toInt(e?.Id_extra) > 0
+            && (clase <= 0 || toInt(e?.Id_clase) <= 0 || toInt(e?.Id_clase) === clase));
+        const veces = new Map<number, number>();
+        suyas.forEach((e) => veces.set(toInt(e.Id_extra), (veces.get(toInt(e.Id_extra)) ?? 0) + 1));
+        veces.forEach((enSusAptitudes, idExtra) => {
+            // La elegida con su clase cuenta solo en los niveles de esa clase; la de antes, sin clase, en todos.
+            const conSuClase = clase > 0 && suyas.some((e) => toInt(e.Id_extra) === idExtra && toInt(e?.Id_clase) === clase);
+            const enSusNiveles = (this.personajeCreacion?.Orden_niveles ?? [])
+                .filter((nivel) => !conSuClase || toInt(nivel?.idClase) === clase)
+                .flatMap((nivel) => nivel?.elecciones ?? [])
+                .filter((eleccion) => esLaEleccion(eleccion, 'especial', id, idExtra)).length;
+            veces.set(idExtra, Math.max(enSusAptitudes, enSusNiveles));
+        });
+        return Array.from(veces.entries()).flatMap(([idExtra, n]) => Array.from({ length: n }, () => idExtra));
     }
 
     private especialesExtraPendientesNivel(
@@ -3073,12 +3103,15 @@ export class NuevoPersonajeService {
         const especiales: ClaseEspecialExtraPendiente[] = [...resolucion.obligatoriasEspecial, ...resolucion.seleccionadasEspecial]
             .filter((especialNivel) => especialNivel?.Extra_comodin === 'elegir')
             // Una por cada extra que se elige en la fila (`Elecciones`, tanda 8x: las dos energías del brujo arcano).
-            .flatMap((especialNivel) => this.clavesDeLasElecciones(detalleNivel, especialNivel).map((clave) => {
+            .flatMap((especialNivel) => this.clavesDeLasElecciones(detalleNivel, especialNivel).map((clave, i, { length: total }) => {
                 const especial = (especialNivel?.Especial as Record<string, any>) ?? {};
                 return {
                     clave,
                     idEspecial: toInt(especial?.['Id']),
                     nombre: `${especial?.['Nombre'] ?? ''}`.trim(),
+                    idClase: toInt(clase?.Id),
+                    eleccion: i + 1,
+                    elecciones: total,
                 };
             }))
             // Sin el id del especial no se pueden leer sus extras: se queda con el comodín, como antes.
@@ -15610,6 +15643,8 @@ export class NuevoPersonajeService {
                 idExtra: extraComparable(fila?.Id_extra),
                 extra: opcion.extra,
                 elegir: fila?.Extra_comodin === 'elegir',
+                elecciones: opcion.tipo === 'especial' && fila?.Extra_comodin === 'elegir'
+                    ? Math.max(1, Math.min(10, toInt(opcion.especialNivel?.Elecciones) || 1)) : 1,
                 otorgaDote,
                 tipoDeDote: daDote?.tipo ?? null,
                 ...(daDote?.listaDotes ? { listaDotes: daDote.listaDotes } : {}),
@@ -15687,7 +15722,8 @@ export class NuevoPersonajeService {
                 if (!dote || !this.quitarDoteDeLaFicha(toInt(dote.Dote?.Id), toInt(dote.Contexto?.Id_extra), `${(dote.Contexto as any)?.Origen ?? ''}`))
                     return false;
             } else if (!cambio.conservar) {
-                const i = (pj.Claseas ?? []).findIndex((e) => toInt(e?.Id) === toInt(quita.id) && mismoExtra(e?.Id_extra, quita.idExtra));
+                const i = indiceDeLaAptitud(pj.Claseas ?? [], (e) => toInt(e?.Id) === toInt(quita.id) && mismoExtra(e?.Id_extra, quita.idExtra),
+                    (e) => toInt(e?.Id_clase), quita.idClase);
                 if (i < 0)
                     return false;
                 pj.Claseas.splice(i, 1);
@@ -15702,8 +15738,10 @@ export class NuevoPersonajeService {
             const pone = cambio.pone!;
             const idExtra = extraComparable(pone.idExtra);
             if (cambio.tipo === 'especial') {
-                if (!(pj.Claseas ?? []).some((e) => toInt(e?.Id) === toInt(pone.id) && mismoExtra(e?.Id_extra, idExtra)))
-                    pj.Claseas.push({ Id: toInt(pone.id), Id_extra: idExtra, Nombre: pone.nombre, Extra: pone.extra });
+                const conClase = toInt(pone.idClase);
+                if (!(pj.Claseas ?? []).some((e) => toInt(e?.Id) === toInt(pone.id) && mismoExtra(e?.Id_extra, idExtra)
+                    && (conClase <= 0 || toInt(e?.Id_clase) === conClase)))
+                    pj.Claseas.push({ Id: toInt(pone.id), Id_extra: idExtra, Nombre: pone.nombre, Extra: pone.extra, ...(conClase > 0 ? { Id_clase: conClase } : {}) });
                 this.apuntarEnNivel(ref(cambio.nivelClase), { tipo: 'especial', idElemento: toInt(pone.id), idExtra });
             } else {
                 const dote = this.doteDelCatalogo(toInt(pone.id));

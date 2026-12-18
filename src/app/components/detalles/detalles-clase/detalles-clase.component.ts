@@ -18,6 +18,7 @@ import { esClaseSoloEpica, esNivelDeDoteEpica, nivelMaximoDeClase, primerNivelEp
 import { NIVEL_EPICO, NIVEL_MAXIMO_SIN_EPICOS } from 'src/app/services/utils/niveles-epicos';
 import { textoRequisitoNivelConjuro } from 'src/app/services/utils/aptitudes-clase';
 import { idiomasVisibles, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
+import { textoDeElecciones } from 'src/app/services/utils/aptitudes-clase';
 import { textoDeResistenciaDato } from 'src/app/services/utils/resistencias-energia';
 import { esCampoId, extraerValorSimple, formatearClave, formatearValor, mayusculaInicial } from 'src/app/services/utils/formato-registros';
 import {
@@ -387,7 +388,8 @@ export class DetallesClaseComponent {
     getResumenEspeciales(nivel: ClaseNivelDetalle): ResumenEspecial[] {
         const especiales = (nivel?.Especiales ?? []).map(especialNivel => {
             const nombre = this.getNombreEspecialNivel(especialNivel);
-            const extra = this.getExtraVisibleEspecialNivel(especialNivel);
+            // Con varias elecciones, cuántas («elige dos»: el brujo arcano; E3 de la revisión del máster de la 8x).
+            const extra = textoDeElecciones(especialNivel?.Elecciones) || this.getExtraVisibleEspecialNivel(especialNivel);
             const idEntidad = this.getIdEspecialNivel(especialNivel);
             return {
                 texto: nombre,

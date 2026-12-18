@@ -929,6 +929,20 @@ describe('DetallesClaseComponent', () => {
         expect(texto()).toContain('Resistencia a la energía · la energía elegida 10');
     });
 
+    it('la fila «Elegir» de varias elecciones dice cuántas: el brujo arcano «elige dos» (E3 de la revisión del máster de la 8x)', () => {
+        component.clase = crearClaseMock({
+            Desglose_niveles: [nivel(1, { Especiales: [{
+                Especial: { Id: 70, Nombre: 'Resistencia a la energía' }, Nivel: 1, Id_extra: 110, Extra: 'Elegir', Extra_comodin: 'elegir', Elecciones: 2,
+                Opcional: 0, Id_interno: 0, Id_especial_requerido: 0, Id_dote_requerida: 0,
+                Resistencias_energia: [{ Id_tipo: null, Tipo: '', Valor: 5, Se_suma: false }],
+            }] as any })],
+        });
+        fixture.detectChanges();
+
+        expect(component.getResumenEspeciales(component.filasNivel[0])[0].extras).toEqual(['elige dos']);
+        expect(texto()).toContain('Resistencia a la energía (elige dos) · la energía elegida 5');
+    });
+
     describe('una clase de monstruo (Libris Mortis)', () => {
         /** La columna `titulo` de la tabla de progresión, nivel a nivel. */
         function columna(titulo: string): string[] {

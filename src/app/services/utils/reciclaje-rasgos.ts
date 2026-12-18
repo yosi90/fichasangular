@@ -4,7 +4,7 @@ import type {
     CambioDeRasgoEnElMotor, DoteSeleccionConfirmada, DoteSelectorCandidato, FilaDeTablaDeClase, NuevoPersonajeService,
 } from 'src/app/services/nuevo-personaje.service';
 import { extrasElegiblesEspecial, motivoFueraDeLaListaDeLaAptitud } from './aptitudes-clase';
-import { sacarDoteDeLaFicha, sacarPrimero, sinDecisionesDeDotesQueNoTiene } from './correccion-ficha';
+import { indiceDeLaAptitud, sacarDoteDeLaFicha, sacarPrimero, sinDecisionesDeDotesQueNoTiene } from './correccion-ficha';
 import { esLaEleccion, nivelDelOrden, origenDeNivelDeClase } from './niveles-creacion';
 import { extraComparable, mismoExtra, normalizarTexto, toInt } from './normalizacion';
 import { tieneTextoVisible } from './texto-visible';
@@ -44,6 +44,8 @@ export interface OpcionDeRasgo {
     daDote: { tipo: string | null; listaDotes?: EspecialDoteDeLista[] | null; } | null;
     /** Su `id_interno` en la tabla de la clase (0 sin él). */
     idInterno: number;
+    /** Si es una fila «Elegir»: su aptitud se guarda con la clase de la elección (tanda 8x). */
+    elegir: boolean;
     /** Por qué no se puede poner; `null` si se puede. */
     motivo: string | null;
 }
@@ -60,6 +62,11 @@ export interface HuecoDeRasgo {
     idEspecial: number | null;
     /** Lo que tiene en el hueco. */
     tiene: OpcionDeRasgo;
+    /**
+     * Con «Elegir», la clase con la que se guardó el extra que tiene (C1 de la revisión del máster de la 8x); 0 sin ella (las
+     * fichas de antes) y en un grupo.
+     */
+    claseDeLaEleccion: number;
     /** La dote que tiene en el hueco: la de la tabla o la que eligió con la aptitud, con su origen; `null` sin dote. */
     doteQueTiene: DoteDelRasgo | null;
     /** Si la aptitud que tiene la da también otro hueco (la dote adicional del mago a 5 y a 10): no se quita. */
@@ -118,7 +125,8 @@ export function nombreDeLoQueTiene(hueco: HuecoDeRasgo): string {
     return nombreDeOpcion(hueco.tiene, hueco.tiene.daDote ? hueco.doteQueTiene : null);
 }
 
-interface EspecialQueTiene extends ElementoDeRasgo { usada: boolean; }
+/** Una aptitud que tiene, con la clase con la que eligió su extra (`Id_clase`; 0 sin ella). */
+interface EspecialQueTiene extends ElementoDeRasgo { usada: boolean; idClase: number; }
 interface DoteQueTiene extends DoteDelRasgo { usada: boolean; }
 
 /**
@@ -146,6 +154,7 @@ function opcionDeFila(fila: FilaDeTablaDeClase, extra?: { id: number; nombre: st
         dote: fila.tipo === 'dote' ? elemento : null,
         daDote: fila.otorgaDote ? { tipo: fila.tipoDeDote, ...(fila.listaDotes ? { listaDotes: fila.listaDotes } : {}) } : null,
         idInterno: fila.idInterno,
+        elegir: fila.elegir,
         motivo: fila.motivoActitud,
     };
 }
@@ -160,6 +169,7 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
     const pj = motor.PersonajeCreacion;
     const especiales: EspecialQueTiene[] = (pj.Claseas ?? []).map((e) => ({
         id: toInt(e?.Id), idExtra: extraComparable(e?.Id_extra), nombre: `${e?.Nombre ?? ''}`, extra: `${e?.Extra ?? ''}`, usada: false,
+        idClase: toInt(e?.Id_clase),
     })).filter((e) => e.id > 0);
     const dotes: DoteQueTiene[] = motor.dotesDelPersonaje().map((d) => ({
         id: toInt(d?.Dote?.Id), idExtra: extraComparable(d?.Contexto?.Id_extra), nombre: `${d?.Dote?.Nombre ?? ''}`,
@@ -180,27 +190,34 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
             const origenDeNivel = origenDeNivelDeClase(clase.Nombre, n);
             const origenDeAptitud = normalizarTexto(motor.origenDeLaDoteDeAptitud(origenDeNivel));
             const conOrigen = (d: DoteQueTiene, origen: string) => normalizarTexto(d.origen) === normalizarTexto(origen);
+            // La aptitud elegida con esta clase o sin clase (las fichas de antes): la de otra clase no es de su tabla (C1 y E1 de
+            // la revisión del máster de la 8x).
+            const deEstaClase = (e: EspecialQueTiene) => e.idClase <= 0 || e.idClase === idClase;
             const conOrigenDeAptitud = (d: DoteQueTiene) => normalizarTexto(d.origen) === origenDeAptitud
                 || normalizarTexto(d.origen).startsWith(`${origenDeAptitud} (`);
 
             /** El hueco de una aptitud con «Elegir» que tiene (`especial`, la suya), con los extras que puede poner. */
-            const huecoElegir = (fila: FilaDeTablaDeClase, especial: EspecialQueTiene, k: number): HuecoDeRasgo => {
+            const huecoElegir = (fila: FilaDeTablaDeClase, especial: EspecialQueTiene, k: number | string): HuecoDeRasgo => {
                 const tiene = opcionDeFila(fila, { id: especial.idExtra, nombre: especial.extra });
                 const detalle = aptitudes.get(fila.id) ?? null;
-                const tomados = especiales.filter((e) => e.id === fila.id).map((e) => e.idExtra);
+                const tomados = especiales.filter((e) => e.id === fila.id && deEstaClase(e)).map((e) => e.idExtra);
                 const opciones = detalle ? extrasElegiblesEspecial(detalle, tomados).map((x) => ({ ...opcionDeFila(fila, x), motivo: null })) : [];
                 return {
-                    ...base, clave: `${idClase}:${n}:e${fila.id}:${k}`, grupo: null, idEspecial: fila.id, tiene, doteQueTiene: null,
+                    ...base, clave: `${idClase}:${n}:e${fila.id}:${k}`, grupo: null, idEspecial: fila.id, tiene, claseDeLaEleccion: especial.idClase, doteQueTiene: null,
                     aptitudCompartida: false, opciones,
                     motivo: detalle ? (opciones.length ? null : `No hay otro extra que elegir en ${fila.nombre}.`) : `No se han podido leer las opciones de ${fila.nombre}.`,
                 };
             };
+            /** Un hueco por cada elección de la fila (`Elecciones`: las dos energías del brujo arcano), con las de esta clase. */
             const elegirDeEstaFila = (fila: FilaDeTablaDeClase, k: number) => {
-                const especial = especiales.find((e) => !e.usada && e.id === fila.id && e.idExtra > 0);
-                if (!especial)
-                    return;
-                especial.usada = true;
-                huecos.push(huecoElegir(fila, especial, k));
+                for (let i = 0; i < Math.max(1, fila.elecciones); i++) {
+                    const sinUsar = (e: EspecialQueTiene) => !e.usada && e.id === fila.id && e.idExtra > 0;
+                    const especial = especiales.find((e) => sinUsar(e) && e.idClase === idClase) ?? especiales.find((e) => sinUsar(e) && e.idClase <= 0);
+                    if (!especial)
+                        return;
+                    especial.usada = true;
+                    huecos.push(huecoElegir(fila, especial, i === 0 ? k : `${k}#${i + 1}`));
+                }
             };
 
             /** Lo que eligió en el grupo, por lo que tiene: primero lo que lleva el origen de este nivel. */
@@ -208,7 +225,7 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
                 const doteDeFila = (f: FilaDeTablaDeClase, origen: boolean) => dotes.find((d) => !d.usada && d.id === f.id
                     && (f.idExtra <= 0 || mismoExtra(d.idExtra, f.idExtra)) && (!origen || conOrigen(d, origenDeNivel)));
                 const especialDeFila = (f: FilaDeTablaDeClase) => especiales.find((e) => e.id === f.id
-                    && (f.elegir ? e.idExtra > 0 && !e.usada : mismoExtra(e.idExtra, f.idExtra) && (f.otorgaDote || !e.usada)));
+                    && (f.elegir ? e.idExtra > 0 && !e.usada && deEstaClase(e) : mismoExtra(e.idExtra, f.idExtra) && (f.otorgaDote || !e.usada)));
                 const doteDeAptitud = (f: FilaDeTablaDeClase, origen: boolean) => dotes.find((d) => !d.usada && esDelTipo(motor, d.id, f.tipoDeDote, f.listaDotes ?? null, d.idExtra)
                     && (origen ? conOrigenDeAptitud(d) : normalizarTexto(d.origen).includes(normalizarTexto(`${clase.Nombre}`))));
                 const usar = (fila: FilaDeTablaDeClase, especial: EspecialQueTiene | null, dote: DoteQueTiene | null) => {
@@ -248,7 +265,7 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
                     const detalle = aptitudes.get(f.id) ?? null;
                     if (!detalle)
                         return [{ ...opcionDeFila(f), motivo: f.motivoActitud ?? `No se han podido leer las opciones de ${f.nombre}.` }];
-                    return extrasElegiblesEspecial(detalle, especiales.filter((e) => e.id === f.id).map((e) => e.idExtra)).map((x) => opcionDeFila(f, x));
+                    return extrasElegiblesEspecial(detalle, especiales.filter((e) => e.id === f.id && deEstaClase(e)).map((e) => e.idExtra)).map((x) => opcionDeFila(f, x));
                 }
                 const opcion = opcionDeFila(f);
                 if (opcion.motivo || f.otorgaDote)
@@ -276,7 +293,7 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
                     : opcionDeFila(elegida.fila);
                 const opciones = posibles.flatMap((f) => opcionesDeFila(f, tiene));
                 huecos.push({
-                    ...base, clave: `${idClase}:${n}:g${grupo}`, grupo, idEspecial: null, tiene,
+                    ...base, clave: `${idClase}:${n}:g${grupo}`, grupo, idEspecial: null, tiene, claseDeLaEleccion: 0,
                     doteQueTiene: elegida.dote ? { id: elegida.dote.id, idExtra: elegida.dote.idExtra, nombre: elegida.dote.nombre, extra: elegida.dote.extra, origen: elegida.dote.origen } : null,
                     aptitudCompartida: false, opciones, motivo: opciones.some((o) => !o.motivo) ? null : 'No hay otra opción que pueda poner en ese hueco.',
                 });
@@ -385,8 +402,9 @@ export function derivadasDelCambio(motor: NuevoPersonajeService, hueco: HuecoDeR
     /** Lo que tiene de esa fila: la dote (la del origen de su nivel, si la hay) o la aptitud; `null` si no la tiene. */
     const loQueTiene = ({ nivelClase, fila }: FilaConNivel): { id: number; idExtra: number; origen?: string; } | null => {
         if (fila.tipo === 'especial') {
-            const aptitud = claseas.find((e) => toInt(e?.Id) === fila.id && (fila.elegir ? toInt(e?.Id_extra) > 0 : mismoExtra(toInt(e?.Id_extra), fila.idExtra)));
-            return aptitud ? { id: fila.id, idExtra: extraComparable(aptitud.Id_extra) } : null;
+            const aptitud = claseas[indiceDeLaAptitud(claseas, (e) => toInt(e?.Id) === fila.id
+                && (fila.elegir ? toInt(e?.Id_extra) > 0 : mismoExtra(toInt(e?.Id_extra), fila.idExtra)), (e) => toInt(e?.Id_clase), fila.elegir ? hueco.idClase : undefined)];
+            return aptitud ? { id: fila.id, idExtra: extraComparable(aptitud.Id_extra), ...(fila.elegir ? { idClase: toInt(aptitud.Id_clase) } : {}) } : null;
         }
         const candidatas = dotes.map((d, i) => ({ d, i })).filter(({ d, i }) => !usadas.has(i) && toInt(d?.Dote?.Id) === fila.id
             && (fila.idExtra <= 0 || mismoExtra(toInt(d?.Contexto?.Id_extra), fila.idExtra)));
@@ -438,8 +456,10 @@ export function cambiosDelRasgo(motor: NuevoPersonajeService, hueco: HuecoDeRasg
     if ((tiene.especial || pone.especial) && !mismaAptitud)
         cambios.push({
             nivelClase: n, tipo: 'especial', derivado: false, conservar: hueco.aptitudCompartida,
-            quita: tiene.especial ? { id: tiene.especial.id, idExtra: tiene.especial.idExtra, idInterno: tiene.idInterno } : null,
-            pone: pone.especial ? { ...pone.especial, idInterno: pone.idInterno } : null,
+            // Con «Elegir», sale la de la clase con la que se eligió y entra con la del hueco (C1 de la revisión del máster de la 8x).
+            quita: tiene.especial ? { id: tiene.especial.id, idExtra: tiene.especial.idExtra, idInterno: tiene.idInterno,
+                ...(tiene.elegir ? { idClase: hueco.claseDeLaEleccion } : {}) } : null,
+            pone: pone.especial ? { ...pone.especial, idInterno: pone.idInterno, ...(pone.elegir ? { idClase: hueco.idClase } : {}) } : null,
             nombreQuita: nombreConExtra(tiene.especial), nombrePone: nombreConExtra(pone.especial),
         });
     // La dote que tenía en el hueco (la de la tabla o la que eligió con la aptitud) sale; la de la tabla nueva, entra.
@@ -535,17 +555,23 @@ export function fichaConLosCambiosDeClase(entrada: PersonajeCreateRequestDto, id
     cambios.forEach((c) => {
         const elecciones = nivel(c.nivelClase)?.elecciones;
         if (c.quita) {
-            if (c.tipo === 'especial' && !c.conservar)
-                sacarPrimero(especiales, (x) => toInt(x?.idEspecial) === c.quita!.id && mismoExtra(toInt(x?.idExtra), c.quita!.idExtra));
+            if (c.tipo === 'especial' && !c.conservar) {
+                const i = indiceDeLaAptitud(especiales, (x) => toInt(x?.idEspecial) === c.quita!.id && mismoExtra(toInt(x?.idExtra), c.quita!.idExtra),
+                    (x) => toInt(x?.idClase), c.quita.idClase);
+                if (i >= 0)
+                    especiales.splice(i, 1);
+            }
             if (c.tipo === 'dote')
                 sacarDoteDeLaFicha(dotes, c.quita.id, c.quita.idExtra, c.quita.origen);
             sacarPrimero(elecciones, (e) => esLaEleccion(e, c.tipo, c.quita!.id, c.quita!.idExtra));
         }
         if (c.pone) {
             const idExtra = extraComparable(c.pone.idExtra);
-            if (c.tipo === 'especial' && !especiales.some((x) => toInt(x?.idEspecial) === c.pone!.id && mismoExtra(toInt(x?.idExtra), idExtra)))
-                // Con la clase del hueco, como en la creación: la energía que elija cuenta con su cifra (tanda 8x).
-                especiales.push({ idEspecial: c.pone.id, idExtra, idClase });
+            // Con «Elegir», con la clase del hueco, como en la creación: la energía que elija cuenta con su cifra (tanda 8x).
+            const conClase = toInt(c.pone.idClase);
+            if (c.tipo === 'especial' && !especiales.some((x) => toInt(x?.idEspecial) === c.pone!.id && mismoExtra(toInt(x?.idExtra), idExtra)
+                && (conClase <= 0 || toInt(x?.idClase) === conClase)))
+                especiales.push({ idEspecial: c.pone.id, idExtra, ...(conClase > 0 ? { idClase: conClase } : {}) });
             if (c.tipo === 'dote')
                 dotes.push({ idDote: c.pone.id, idExtra, ...(c.pone.origen ? { origen: c.pone.origen } : {}) });
             elecciones?.push({ tipo: c.tipo, idElemento: c.pone.id, idExtra, ...(c.tipo === 'dote' && c.pone.origen ? { origen: c.pone.origen } : {}) });

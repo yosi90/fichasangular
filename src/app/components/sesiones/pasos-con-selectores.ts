@@ -23,7 +23,7 @@ import {
 import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { EspecialClaseDetalle } from 'src/app/interfaces/especial';
 import { EspecialService } from 'src/app/services/especial.service';
-import { extrasElegiblesEspecial } from 'src/app/services/utils/aptitudes-clase';
+import { extrasElegiblesEspecial, tituloDeLaEleccion } from 'src/app/services/utils/aptitudes-clase';
 import { PgPlantilla, puntosGolpeTrasPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import { caracteristicasPerdidasDe, modConstitucionQueCuenta } from 'src/app/services/utils/caracteristicas';
 import { nombreDelCompanero, tituloDeLasMejorasDelCompanero } from 'src/app/services/utils/companero-dotes';
@@ -387,13 +387,13 @@ async function elegirExtrasDelNivel(svc: NuevoPersonajeService, selectores: Huec
             .filter(([clave]) => pendientes.find((p) => p.clave === clave)?.idEspecial === pendiente.idEspecial)
             .map(([, elegido]) => elegido.idExtra);
         const extras = pendiente.opciones ?? extrasElegiblesEspecial(await catalogos.especial!(pendiente.idEspecial),
-            [...svc.idsExtraDeAptitud(pendiente.idEspecial), ...elegidosEnEsteNivel]);
+            [...svc.idsExtraDeAptitud(pendiente.idEspecial, pendiente.idClase ?? 0), ...elegidosEnEsteNivel]);
         if (extras.length < 1) {
             await avisarPaso('No se puede subir en esta clase', `No hay ningún extra que elegir para ${pendiente.nombre}.`);
             return null;
         }
         const clave = await selectores.abrir<string>(SelectorClaseOpcionalModalComponent, {
-            titulo: pendiente.nombre,
+            titulo: tituloDeLaEleccion(pendiente),
             descripcion: `Elige el extra de ${pendiente.nombre} para continuar con el nivel ${siguienteNivel} de ${clase.Nombre}.`,
             opciones: extras.map((e) => ({ clave: `${e.id}`, tipo: pendiente.opciones ? 'dote' : 'especial', nombre: e.nombre, extra: '' })),
         }, ['confirmar'], ['cerrar']);

@@ -169,6 +169,22 @@ export function sacarPrimero<T>(lista: T[] | undefined, es: (x: T) => boolean): 
 }
 
 /**
+ * El índice en `lista` de la aptitud que `es`, de la clase con la que se eligió su extra (C1 de la revisión del máster de
+ * la 8x: la energía del brujo arcano no es la del alma predilecta). `idClase` mayor que 0: la de esa clase o, si no, una
+ * sin clase (las fichas de antes); 0: una sin clase o, si no, cualquiera; sin él, la primera. -1 si no está.
+ */
+export function indiceDeLaAptitud<T>(lista: T[], es: (x: T) => boolean, claseDe: (x: T) => number, idClase?: number | null): number {
+    if (idClase === undefined || idClase === null)
+        return lista.findIndex(es);
+    const sinClase = lista.findIndex((x) => es(x) && claseDe(x) <= 0);
+    if (idClase > 0) {
+        const deLaClase = lista.findIndex((x) => es(x) && claseDe(x) === idClase);
+        return deLaClase >= 0 ? deLaClase : sinClase;
+    }
+    return sinClase >= 0 ? sinClase : lista.findIndex(es);
+}
+
+/**
  * En las colecciones de la ficha (`col`), las aptitudes que quita y pone el motor entre las de su cuerpo antes (`colA`) y
  * después (`colD`) de un cambio. Lo usan el reciclaje (`conLasAptitudesYDotesDelMotor`) y la montura que se añade al
  * corregir la ficha (las aptitudes de su vínculo que gana el amo; tanda 8l).
@@ -210,12 +226,37 @@ export function sacarDoteDeLaFicha(dotes: any[] | undefined, idDote: number, idE
 
 /**
  * Quita de `especiales` (las `colecciones.especiales` de la ficha) la aptitud con ese id y extra (-1 y 0 como el mismo,
- * `mismoExtra`) o, si no está con él, la primera con ese id. La devuelve (o `undefined`). Lo usan la pérdida de nivel y
- * el intercambio de niveles de una ex clase.
+ * `mismoExtra`) o, si no está con él, la primera con ese id. Con `idClase` (la clase del nivel), primero la elegida con
+ * ella y nunca una elegida con otra. La devuelve (o `undefined`). Lo usan la pérdida de nivel y el intercambio de niveles
+ * de una ex clase.
  */
-export function sacarEspecialDeLaFicha(especiales: any[] | undefined, idEspecial: number, idExtra: number): any | undefined {
-    return sacarPrimero(especiales, (x) => toInt(x?.idEspecial) === toInt(idEspecial) && mismoExtra(x?.idExtra, idExtra))
-        ?? sacarPrimero(especiales, (x) => toInt(x?.idEspecial) === toInt(idEspecial));
+export function sacarEspecialDeLaFicha(especiales: any[] | undefined, idEspecial: number, idExtra: number, idClase?: number): any | undefined {
+    // Con la clase del nivel que se va, la elegida con ella y nunca la de otra clase (E7 de la revisión del máster de la 8x).
+    const clase = toInt(idClase);
+    const mismo = (x: any) => toInt(x?.idEspecial) === toInt(idEspecial);
+    const deOtraClase = (x: any) => clase > 0 && toInt(x?.idClase) > 0 && toInt(x?.idClase) !== clase;
+    return (clase > 0 ? sacarPrimero(especiales, (x) => mismo(x) && mismoExtra(x?.idExtra, idExtra) && toInt(x?.idClase) === clase) : undefined)
+        ?? sacarPrimero(especiales, (x) => mismo(x) && mismoExtra(x?.idExtra, idExtra) && !deOtraClase(x))
+        ?? sacarPrimero(especiales, (x) => mismo(x) && !deOtraClase(x));
+}
+
+/**
+ * Las aptitudes de `especiales` sin la clase de su elección si el personaje ya no la tiene (`clases`): la API rechaza una
+ * clase que no es suya (`400 dato_no_valido`; E7 de la revisión del máster de la 8x). Si ya tiene la misma sin clase, sobra.
+ */
+export function especialesConSusClases(especiales: any[] | undefined, clases: Array<{ idClase: number; }> | undefined): any[] {
+    const suyas = new Set((clases ?? []).map((c) => toInt(c?.idClase)));
+    const salida: any[] = [];
+    (especiales ?? []).forEach((x) => {
+        if (toInt(x?.idClase) <= 0 || suyas.has(toInt(x?.idClase))) {
+            salida.push(x);
+            return;
+        }
+        const { idClase: _sinClase, ...sinClase } = x;
+        if (!salida.some((y) => toInt(y?.idEspecial) === toInt(x?.idEspecial) && mismoExtra(y?.idExtra, x?.idExtra) && toInt(y?.idClase) <= 0))
+            salida.push(sinClase);
+    });
+    return salida;
 }
 
 /**

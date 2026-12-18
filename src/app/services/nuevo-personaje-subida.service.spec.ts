@@ -52,8 +52,9 @@ import {
 } from './utils/reciclaje-mascota';
 import { huecoDeEscuela, nombreDeLaEspecializacion, planDelDominio, planDeLaEscuela } from './utils/reciclaje-dominio-escuela';
 import {
-    aptitudesConElegir, cambiosDelRasgo, huecoDeLaDoteDelRasgo, nombreDeLoQueTiene, nombreDeOpcion, PlanRasgo,
+    aptitudesConElegir, cambiosDelRasgo, HuecoDeRasgo, huecoDeLaDoteDelRasgo, nombreDeLoQueTiene, nombreDeOpcion, PlanRasgo,
 } from './utils/reciclaje-rasgos';
+import { extrasElegiblesEspecial, tituloDeLaEleccion } from './utils/aptitudes-clase';
 
 // La subida de nivel con el motor de la creación (roadmap de sesiones, fase 4; estudio de reglas, apartado 1): personajes
 // de referencia de los manuales creados nivel a nivel, guardados como el cuerpo del alta (con sus `niveles` y las
@@ -1668,7 +1669,7 @@ describe('El reciclaje de un rasgo de clase (R3; Manual del jugador II, págs. 1
             expect(quinto).not.toContain(['dote', 80, 0]);
 
             const ficha = fichaConElReciclaje(guardado.entrada, reciclajeDelPlan(plan), { rasgo: plan });
-            expect(ficha.colecciones?.especiales).toContain({ idEspecial: 5, idExtra: 111, idClase: 9 });
+            expect(ficha.colecciones?.especiales).toContain({ idEspecial: 5, idExtra: 111 });
             expect(ficha.colecciones?.especiales).not.toContain({ idEspecial: 5, idExtra: 12 });
             expect((ficha.colecciones?.dotes ?? []).map((d) => [d.idDote, d.origen])).toContain([90, 'Dote adicional: Mago nivel 5']);
             expect((ficha.colecciones?.dotes ?? []).some((d) => d.idDote === 80)).toBeFalse();
@@ -1774,7 +1775,7 @@ describe('El reciclaje de un rasgo de clase (R3; Manual del jugador II, págs. 1
             expect(aptitudesDe(motor)).toContain([2247, 0]);
             expect(aptitudesDe(motor)).not.toContain([57, 0]);
             const ficha = fichaConElReciclaje(guardado.entrada, reciclajeDelPlan(plan), { rasgo: plan });
-            expect(ficha.colecciones?.especiales).toContain({ idEspecial: 2247, idExtra: 0, idClase: 12 });
+            expect(ficha.colecciones?.especiales).toContain({ idEspecial: 2247, idExtra: 0 });
             expect(ficha.niveles?.[9].elecciones?.map((e) => [e.tipo, e.idElemento])).toContain(['especial', 2247]);
             expect(ficha.niveles?.[9].elecciones?.map((e) => [e.tipo, e.idElemento])).not.toContain(['especial', 57]);
         });
@@ -1865,6 +1866,152 @@ describe('El reciclaje de un rasgo de clase (R3; Manual del jugador II, págs. 1
             expect(ficha.colecciones?.especiales).toEqual(jasmine.arrayWithExactContents([{ idEspecial: 107, idExtra: 202, idClase: 15 }, { idEspecial: 107, idExtra: 203, idClase: 15 }]));
             expect(ficha.niveles?.[0].elecciones).toContain(jasmine.objectContaining({ tipo: 'especial', idElemento: 107, idExtra: 203 }));
             expect(ficha.niveles?.[0].elecciones).not.toContain(jasmine.objectContaining({ tipo: 'especial', idElemento: 107, idExtra: 201 }));
+        });
+
+        it('el Alcance arcano elegido dos veces no se ofrece una tercera (E2 de la revisión del máster de la 8x; Guía del DM, pág. 177)', () => {
+            const ALCANCE = { Id_extra: 204, Extra: 'Alcance arcano', Orden: 4, Repetible: true, Veces_maximas: 2 };
+            const conAlcance = { ...DETALLE, Extras: [...DETALLE.Extras, ALCANCE] };
+            const alcance = (): OpcionesDeNivel => ({ extras: { 'especial:0': { idExtra: 204, extra: 'Alcance arcano' } } });
+            const { motor } = crearYSubir(ARCHIMAGO, 2, DOTES, { 1: alcance(), 2: alcance() });
+            // Está una vez en sus aptitudes, pero lo eligió en sus dos niveles.
+            expect(aptitudesDe(motor).filter(([, x]) => x === 204).length).toBe(1);
+            expect(motor.idsExtraDeAptitud(107, 15)).toEqual([204, 204]);
+            expect(extrasElegiblesEspecial(conAlcance, motor.idsExtraDeAptitud(107, 15)).map((e) => e.nombre))
+                .toEqual(['Dominio de los elementos', 'Conjuro poderoso', 'Maestría arcana']);
+        });
+    });
+
+    describe('las energías elegidas con su clase (C1, E1 y E7 de la revisión del máster de la 8x; El arcano completo, pág. 8; El divino completo, pág. 8)', () => {
+        const RESISTENCIA = { Id: 300, Nombre: 'Resistencia a la energía' };
+        const ENERGIAS = [[401, 'Ácido'], [402, 'Frío'], [403, 'Electricidad'], [404, 'Fuego'], [405, 'Sónico']] as const;
+        const DETALLE = {
+            Id: 300, Nombre: 'Resistencia a la energía', Extras: [
+                { Id_extra: 110, Extra: 'Elegir', Extra_comodin: 'elegir', Orden: 0 },
+                ...ENERGIAS.map(([id, nombre], i) => ({ Id_extra: id, Extra: nombre, Orden: i + 1 })),
+            ],
+        } as any;
+        const APTITUDES = new Map([[300, DETALLE]]);
+        const elegirEn = (n: number, elecciones = 1) => (m: number) => m === n
+            ? { Especiales: [filaEspecial(RESISTENCIA, 0, 1, { Id_extra: 110, Extra: 'Elegir', Extra_comodin: 'elegir', Elecciones: elecciones })] } : {};
+        const conTabla = (raw: Record<string, any>, niveles: number, tabla: (n: number) => Record<string, any>) => clase({
+            ...raw, Tipo_dado: { Id: 3, Nombre: 'd8' }, Puntos_habilidad: { Id: 1, Valor: 2 },
+            Habilidades: { Base: [ref(3, 'Concentración')], Custom: [] },
+            Desglose_niveles: Array.from({ length: niveles }, (_, i) => nivel(i + 1, tabla(i + 1))),
+        });
+        // Datos simulados con sus niveles: la energía del brujo arcano, dos a 10; la del alma predilecta, una a 5.
+        const BRUJO = conTabla({ Id: 81, Nombre: 'Brujo arcano' }, 10, elegirEn(10, 2));
+        const ALMA = conTabla({ Id: 82, Nombre: 'Alma predilecta' }, 5, elegirEn(5));
+        const energia = (id: number) => ({ idExtra: id, extra: ENERGIAS.find(([x]) => x === id)![1] });
+        const conLasDos = (a: number, b: number): OpcionesDeNivel => ({ extras: { 'especial:0': energia(a), 'especial:0#2': energia(b) } });
+        const conUna = (a: number): OpcionesDeNivel => ({ extras: { 'especial:0': energia(a) } });
+        const energiasDe = (motor: NuevoPersonajeService) => motor.PersonajeCreacion.Claseas
+            .filter((e) => toInt(e.Id) === 300).map((e) => [toInt(e.Id_extra), toInt(e.Id_clase)]);
+
+        /** Las clases en orden (`[clase, niveles, lo que elige en cada nivel]`), guardado y listo para subir. */
+        function crearConClases(...tramos: Array<[Clase, number, Record<number, OpcionesDeNivel>]>) {
+            const clases = [...CLASES, BRUJO, ALMA];
+            const svc = crear(HUMANO, { Carisma: 15 });
+            svc.setCatalogoClases(clases);
+            svc.setCatalogoDotes(DOTES);
+            tramos.forEach(([c, niveles, porNivel]) => {
+                for (let n = 1; n <= niveles; n++)
+                    aplicarNivel(svc, c, 'Carisma', undefined, porNivel[n] ?? {});
+            });
+            const guardado = guardar(svc);
+            return { guardado, motor: subir(guardado, HUMANO, clases, DOTES) };
+        }
+        const planDe = (motor: NuevoPersonajeService, hueco: HuecoDeRasgo, extra: string): PlanRasgo => {
+            const pone = hueco.opciones.find((o) => o.especial?.extra === extra)!;
+            return { tipo: 'rasgo', hueco, pone, doteElegida: null, cambios: cambiosDelRasgo(motor, hueco, pone) };
+        };
+
+        it('el brujo arcano 10 y alma predilecta 5 recicla la energía del alma y conserva las dos del brujo (C1)', () => {
+            const { guardado, motor } = crearConClases([BRUJO, 10, { 10: conLasDos(402, 401) }], [ALMA, 5, { 5: conUna(404) }]);
+            expect(energiasDe(motor)).toEqual([[402, 81], [401, 81], [404, 82]]);
+            const huecos = rasgosParaReciclar(motor, APTITUDES);
+            expect(huecos.map((h) => [h.clase, h.nivelClase, nombreDeLoQueTiene(h), h.claseDeLaEleccion])).toEqual([
+                ['Brujo arcano', 10, 'Resistencia a la energía (Frío)', 81],
+                ['Brujo arcano', 10, 'Resistencia a la energía (Ácido)', 81],
+                ['Alma predilecta', 5, 'Resistencia a la energía (Fuego)', 82],
+            ]);
+            // El alma no ofrece su fuego, pero sí el frío y el ácido, que son del brujo (E1).
+            const hueco = huecos[2];
+            expect(hueco.opciones.map((o) => o.especial?.extra)).toEqual(['Ácido', 'Frío', 'Electricidad', 'Sónico']);
+
+            const plan = planDe(motor, hueco, 'Sónico');
+            expect(aplicarReciclajeAlMotor(motor, plan)).toBeTrue();
+            expect(energiasDe(motor)).toEqual(jasmine.arrayWithExactContents([[402, 81], [401, 81], [405, 82]]));
+            const ficha = fichaConElReciclaje(guardado.entrada, reciclajeDelPlan(plan), { rasgo: plan });
+            expect((ficha.colecciones?.especiales ?? []).filter((e) => e.idEspecial === 300)).toEqual(jasmine.arrayWithExactContents([
+                { idEspecial: 300, idExtra: 402, idClase: 81 }, { idEspecial: 300, idExtra: 401, idClase: 81 }, { idEspecial: 300, idExtra: 405, idClase: 82 },
+            ]));
+        });
+
+        it('un brujo arcano solo recicla su segunda energía, sin la primera entre las opciones (C1)', () => {
+            const { guardado, motor } = crearConClases([BRUJO, 10, { 10: conLasDos(402, 401) }]);
+            const huecos = rasgosParaReciclar(motor, APTITUDES);
+            expect(huecos.map((h) => nombreDeLoQueTiene(h))).toEqual(['Resistencia a la energía (Frío)', 'Resistencia a la energía (Ácido)']);
+            const segunda = huecos[1];
+            expect(segunda.opciones.map((o) => o.especial?.extra)).toEqual(['Electricidad', 'Fuego', 'Sónico']);
+
+            const plan = planDe(motor, segunda, 'Fuego');
+            expect(aplicarReciclajeAlMotor(motor, plan)).toBeTrue();
+            expect(energiasDe(motor)).toEqual(jasmine.arrayWithExactContents([[402, 81], [404, 81]]));
+            const ficha = fichaConElReciclaje(guardado.entrada, reciclajeDelPlan(plan), { rasgo: plan });
+            expect((ficha.colecciones?.especiales ?? []).filter((e) => e.idEspecial === 300)).toEqual(jasmine.arrayWithExactContents([
+                { idEspecial: 300, idExtra: 402, idClase: 81 }, { idEspecial: 300, idExtra: 404, idClase: 81 },
+            ]));
+        });
+
+        it('el alma predilecta 5 puede elegir la energía que ya eligió el brujo arcano, y el brujo la que ya tiene el alma (E1)', () => {
+            const { motor } = crearConClases([ALMA, 5, { 5: conUna(404) }]);
+            // El brujo no cuenta la del alma: elige dos de las cinco, fuego también.
+            expect(motor.idsExtraDeAptitud(300, 81)).toEqual([]);
+            expect(motor.idsExtraDeAptitud(300, 82)).toEqual([404]);
+            expect(extrasElegiblesEspecial(DETALLE, motor.idsExtraDeAptitud(300, 81)).length).toBe(5);
+            const { motor: conLasDosClases } = crearConClases([ALMA, 5, { 5: conUna(404) }], [BRUJO, 10, { 10: conLasDos(404, 402) }]);
+            expect(energiasDe(conLasDosClases)).toEqual([[404, 82], [404, 81], [402, 81]]);
+        });
+
+        it('el personaje épico de la revisión (alma predilecta 15 y erudito elemental 1) puede tomar el nivel 10 del brujo arcano (E1)', () => {
+            const svc = crear(HUMANO, { Carisma: 15 });
+            // Sus aptitudes, como las guarda: las tres del alma (5, 10 y 15) y la del erudito, cada una con su clase.
+            svc.PersonajeCreacion.Claseas = [[401, 82], [402, 82], [403, 82], [404, 83]].map(([idExtra, idClase]) => ({
+                Id: 300, Id_extra: idExtra, Nombre: 'Resistencia a la energía', Extra: energia(idExtra).extra, Id_clase: idClase,
+            })) as any;
+            expect(extrasElegiblesEspecial(DETALLE, svc.idsExtraDeAptitud(300, 81)).map((e) => e.nombre))
+                .toEqual(['Ácido', 'Frío', 'Electricidad', 'Fuego', 'Sónico']);
+            expect(extrasElegiblesEspecial(DETALLE, svc.idsExtraDeAptitud(300, 82)).map((e) => e.nombre)).toEqual(['Fuego', 'Sónico']);
+            // Sin clase (la llamada de antes), las cuatro cuentan y solo quedaba una: «No se puede aplicar la clase».
+            expect(extrasElegiblesEspecial(DETALLE, svc.idsExtraDeAptitud(300)).map((e) => e.nombre)).toEqual(['Sónico']);
+        });
+
+        it('el selector dice cuál de las dos elige el brujo arcano (E3)', () => {
+            const { motor } = crearConClases([BRUJO, 9, {}]);
+            const pendientes = motor.obtenerEspecialesExtraPendientesSiguienteNivelClase(BRUJO);
+            expect(pendientes.map((p) => [p.clave, p.idClase, tituloDeLaEleccion(p)])).toEqual([
+                ['especial:0', 81, 'Resistencia a la energía (1 de 2)'], ['especial:0#2', 81, 'Resistencia a la energía (2 de 2)'],
+            ]);
+        });
+
+        it('al perder el único nivel del erudito elemental se va su energía, aunque el alma predilecta eligiera la misma (E7)', () => {
+            const ERUDITO = conTabla({ Id: 83, Nombre: 'Erudito elemental' }, 1, elegirEn(1));
+            const clases = [...CLASES, ALMA, ERUDITO];
+            const svc = crear(HUMANO, { Carisma: 15 });
+            svc.setCatalogoClases(clases);
+            svc.setCatalogoDotes(DOTES);
+            for (let n = 1; n <= 5; n++)
+                aplicarNivel(svc, ALMA, 'Carisma', undefined, n === 5 ? conUna(404) : {});
+            aplicarNivel(svc, ERUDITO, 'Carisma', undefined, conUna(404));
+            const guardado = guardar(svc);
+            expect((guardado.entrada.colecciones?.especiales ?? []).filter((e) => e.idEspecial === 300))
+                .toEqual([{ idEspecial: 300, idExtra: 404, idClase: 82 }, { idEspecial: 300, idExtra: 404, idClase: 83 }]);
+
+            const sinElNivel = fichaSinElNivel({ entrada: guardado.entrada, indice: 5, clase: ERUDITO, caras: 8, dgsAntes: 6 });
+            expect(sinElNivel.ficha.colecciones?.clases?.map((c) => c.idClase)).not.toContain(83);
+            // Ninguna aptitud se queda con la clase que ya no tiene (la API la rechazaría con `400 dato_no_valido`).
+            expect((sinElNivel.ficha.colecciones?.especiales ?? []).filter((e) => e.idEspecial === 300))
+                .toEqual([{ idEspecial: 300, idExtra: 404, idClase: 82 }]);
         });
     });
 });

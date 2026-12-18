@@ -81,7 +81,7 @@ import {
     SeleccionOpcionalesClase,
     StepNuevoPersonaje,
 } from 'src/app/services/nuevo-personaje.service';
-import { extrasElegiblesEspecial } from 'src/app/services/utils/aptitudes-clase';
+import { extrasElegiblesEspecial, tituloDeLaEleccion } from 'src/app/services/utils/aptitudes-clase';
 import { elegirAumentoClaseMoldeadora, elegirAumentosClaseLanzadora } from './aumentos-de-clase';
 import { TrucoService } from 'src/app/services/truco.service';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
@@ -6358,7 +6358,7 @@ export class NuevoPersonajeComponent {
                 .map(([, elegido]) => elegido.idExtra);
             const extras = pendiente.opciones
                 ?? extrasElegiblesEspecial(await this.cargarEspecialDelNivel(pendiente.idEspecial),
-                    [...this.nuevoPSvc.idsExtraDeAptitud(pendiente.idEspecial), ...elegidosEnEsteNivel]);
+                    [...this.nuevoPSvc.idsExtraDeAptitud(pendiente.idEspecial, pendiente.idClase ?? 0), ...elegidosEnEsteNivel]);
             if (extras.length < 1) {
                 await Swal.fire({
                     icon: 'warning',
@@ -6369,7 +6369,7 @@ export class NuevoPersonajeComponent {
                 return null;
             }
 
-            const valor = await this.abrirSelectorModalExtra(pendiente.nombre, '', extras.map((extra) => ({ valor: extra.nombre, descripcion: '' })));
+            const valor = await this.abrirSelectorModalExtra(tituloDeLaEleccion(pendiente), '', extras.map((extra) => ({ valor: extra.nombre, descripcion: '' })));
             const elegido = extras.find((extra) => normalizarTexto(extra.nombre) === normalizarTexto(valor ?? ''));
             if (!elegido)
                 return null;

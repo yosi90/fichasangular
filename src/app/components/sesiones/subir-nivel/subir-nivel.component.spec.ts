@@ -228,14 +228,14 @@ describe('SubirNivelComponent (la subida de nivel, fase 4)', () => {
         it('un rasgo de clase va en el cuerpo con su hueco, lo que quita y lo que pone; el resumen dice lo que cambia solo', async () => {
             const componente = await crear({}, { pj: { PoliticaCompra: null } });
             const opcion = (id: number, nombre: string, idInterno: number) => ({
-                clave: `especial:${id}`, tipoFila: 'especial' as const, especial: { id, idExtra: 0, nombre, extra: '' }, dote: null, daDote: null, idInterno, motivo: null,
+                clave: `especial:${id}`, tipoFila: 'especial' as const, especial: { id, idExtra: 0, nombre, extra: '' }, dote: null, daDote: null, idInterno, elegir: false, motivo: null,
             });
             const tiene = opcion(39, 'Estilo de combate (Combate con dos armas)', 2);
             const pone = opcion(156, 'Estilo de combate (Tiro con arco)', 3);
             const plan: PlanReciclaje = {
                 tipo: 'rasgo', pone, doteElegida: null,
                 hueco: {
-                    clave: '6:2:g1', idClase: 6, clase: 'Explorador', nivelClase: 2, grupo: 1, idEspecial: null, tiene, doteQueTiene: null,
+                    clave: '6:2:g1', idClase: 6, clase: 'Explorador', nivelClase: 2, grupo: 1, idEspecial: null, tiene, claseDeLaEleccion: 0, doteQueTiene: null,
                     aptitudCompartida: false, opciones: [pone], indiceNivel: 1, motivo: null,
                 },
                 cambios: [

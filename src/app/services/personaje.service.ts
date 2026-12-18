@@ -774,9 +774,11 @@ export class PersonajeService {
                 const idEspecial = toInt(entrada?.Id ?? entrada?.id ?? entrada?.idEspecial);
                 if (idEspecial <= 0)
                     return null;
-                // Con la clase de la elección de su extra, si la tiene (tanda 8x).
+                // Con la clase de la elección de su extra, si la tiene y es suya (tanda 8x; la API rechaza otra, E7 de la
+                // revisión del máster de la 8x).
                 const idClase = toInt(entrada?.Id_clase ?? entrada?.idClase);
-                return { idEspecial, idExtra: extraComparable(entrada?.Id_extra ?? entrada?.idExtra), ...(idClase > 0 ? { idClase } : {}) };
+                const suya = (colecciones.clases ?? []).some((c) => toInt(c?.idClase) === idClase);
+                return { idEspecial, idExtra: extraComparable(entrada?.Id_extra ?? entrada?.idExtra), ...(idClase > 0 && suya ? { idClase } : {}) };
             })
             .filter((entrada): entrada is { idEspecial: number; idExtra: number; idClase?: number; } => !!entrada);
         if (especiales.length > 0)
