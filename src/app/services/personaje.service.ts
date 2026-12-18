@@ -1350,6 +1350,8 @@ export class PersonajeService {
                         : {}),
                     // Las veces que la mejora otra aptitud con su mismo extra (la familiaridad con el terreno mejorada; tanda 8z).
                     ...(toInt(especial?.mejoras) > 0 ? { Mejoras: toInt(especial?.mejoras) } : {}),
+                    // Lo que da con su extra (API 1.71.0, tanda 9: la familiaridad con el terreno, +1 más cada mejora).
+                    ...(especial?.bonificador !== undefined && especial?.bonificador !== null ? { Bonificador: toInt(especial.bonificador) } : {}),
                 }))
                 .filter((especial) => especial.Nombre.length > 0),
             Raciales: normalizeRaciales(element?.rac),

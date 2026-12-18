@@ -35,6 +35,12 @@
                     <mat-error *ngIf="form.controls.descripcion.invalid">{{errores.textoDe('descripcion', 'Hasta 8000 caracteres.')}}</mat-error>
                 </mat-form-field>
             </div>
+
+            <app-efectos-energia-editor [efectos]="efectos" [deshabilitado]="!puedeCrear"
+                [errorVulnerabilidades]="errores.mensajeDe('vulnerabilidades_energia')"
+                [errorInmunidades]="errores.mensajeDe('inmunidades_energia')"
+                (efectosChange)="cambiarEfectos($event)">
+            </app-efectos-energia-editor>
         </app-insercion-marco>
     </form>
 </div>

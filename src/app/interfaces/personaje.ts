@@ -650,6 +650,11 @@ export interface Personaje extends PersonajeSimple {
          * familiaridad con el terreno mejorada con ese mismo terreno); cada una, +1. Sin el campo o 0, ninguna.
          */
         Mejoras?: number;
+        /**
+         * Solo en la ficha de la API (tanda 9): lo que da con su extra (`Bonificador_por_extra` de la aptitud, +1 más por
+         * cada mejora: la familiaridad con el terreno, +2 con el terreno mejorado una vez). Sin el campo, sin cifra.
+         */
+        Bonificador?: number;
     }[]
     Raciales: RacialDetalle[];
     Habilidades: {

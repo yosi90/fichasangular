@@ -41,6 +41,14 @@ export function origenDeNivelDeClase(nombreClase: string, nivelClase: number | s
 }
 
 /**
+ * La clave de una dote de la tabla de una clase (C3 del dictamen de las aptitudes que dan una dote; tanda 9): su id y su
+ * origen («Guerrero nivel 2»), sin mayúsculas ni el número de repetición («(2)»), como `origen_comparable` de la API.
+ */
+export function claveDeDoteDeLaTabla(idDote: unknown, origen: unknown): string {
+    return `${toInt(idDote)}|${`${origen ?? ''}`.trim().replace(/\s*\(\d+\)$/, '').toLocaleLowerCase()}`;
+}
+
+/**
  * Un nivel de clase del orden para enseñarlo, con la misma forma en toda la web: «nivel 3 (guerrero 2)», el número del
  * nivel en el orden (`indice` desde 0) y la clase en minúscula con su nivel. Sin nombre, «clase».
  */

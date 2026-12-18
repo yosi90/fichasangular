@@ -52,7 +52,7 @@
         margin-bottom: 0.5rem
 
     .extra-row
-        grid-template-columns: minmax(220px, 1fr) minmax(100px, 140px) minmax(150px, 190px) auto 42px
+        grid-template-columns: minmax(200px, 1fr) minmax(90px, 120px) minmax(140px, 180px) minmax(140px, 180px) auto 42px
         align-items: center
 
     // Las reglas de los extras (tanda 8y; formulario desde la 8z): la dote de sus energías y la aptitud cuyos extras no
@@ -62,6 +62,15 @@
         grid-template-columns: repeat(2, minmax(0, 1fr))
         gap: 0.75rem
         margin-top: 0.75rem
+
+    // El bonificador por extra y el tope del mismo extra (tanda 9), uno al lado del otro.
+    .reglas-extras__cifras
+        display: flex
+        flex-wrap: wrap
+        gap: 0.75rem
+
+        mat-form-field
+            flex: 1 1 10rem
 
     .buscador-quitable
         @include inserciones.buscador-con-quitar

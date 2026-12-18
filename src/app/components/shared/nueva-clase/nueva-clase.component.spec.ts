@@ -97,6 +97,49 @@ describe('NuevaClaseComponent (lo que manda al guardar)', () => {
         expect(editor.isDirty).toBeFalse();
     });
 
+    it('tanda 9: las dotes de la tabla con otra si ya la tiene, su extra de los de otra dote y solo a distancia van y vuelven', () => {
+        const editor = crearEditor();
+        const soltura = { Id: 11, Nombre: 'Soltura con un arma', Extras_soportados: { Extra_arma: 1 },
+            Extras_disponibles: { Armas: [{ Id: 5, Nombre: 'Arco largo' }], Armaduras: [], Escuelas: [], Habilidades: [] } };
+        const especializacion = { Id: 12, Nombre: 'Especialización con un arma', Extras_soportados: { Extra_arma: 1 },
+            Extras_disponibles: { Armas: [{ Id: 5, Nombre: 'Arco largo' }], Armaduras: [], Escuelas: [], Habilidades: [] } };
+        editor.dotes = [soltura, especializacion];
+        const clase = normalizeClase({
+            ...JSON.parse(JSON.stringify(claseCargada())),
+            Desglose_niveles: [{
+                Nivel: 1, Ataque_base: '+0', Salvaciones: { Fortaleza: '+0', Reflejos: '+0', Voluntad: '+2' },
+                Dotes: [
+                    { Dote: { Id: 30, Nombre: 'Lanzar conjuros en combate' }, Nivel: 1, Id_extra: null, Extra: 'No aplica', Otra_si_la_tiene: true },
+                    { Dote: { Id: 12, Nombre: 'Especialización con un arma' }, Nivel: 1, Id_extra: 0, Extra: 'Elegir', Extra_comodin: 'elegir',
+                        Dote_extra_de: { Id: 11, Nombre: 'Soltura con un arma' }, Extra_a_distancia: true },
+                ],
+            }],
+        });
+        expect(clase.Desglose_niveles[0].Dotes[0].Otra_si_la_tiene).toBeTrue();
+        expect(clase.Desglose_niveles[0].Dotes[1].Dote_extra_de).toEqual({ Id: 11, Nombre: 'Soltura con un arma' });
+        (editor as any).hidratarDesdeClase(clase);
+        const dotes = () => (editor as any).construirPayload().Desglose_niveles[0].Dotes;
+        expect(dotes().map((d: any) => [d.Dote.Id, d.Otra_si_la_tiene ?? false, d.Dote_extra_de?.Id ?? 0, d.Extra_a_distancia ?? false]))
+            .toEqual([[30, true, 0, false], [12, false, 11, true]]);
+        expect(editor.isDirty).toBeFalse();
+
+        const [lanzar, espe] = editor.getRelacionesNivel(1, 'dote');
+        editor.alternarOtraSiLaTiene(lanzar);
+        // Sin la dote de la que sale su extra, deja de ser solo a distancia.
+        editor.doteExtraDeDeRelacion(espe, 0);
+        editor.alternarExtraADistancia(espe);
+        expect(dotes().map((d: any) => [d.Otra_si_la_tiene ?? false, d.Dote_extra_de ?? null, d.Extra_a_distancia ?? false]))
+            .toEqual([[false, null, false], [false, null, false]]);
+        expect(editor.isDirty).toBeTrue();
+
+        // Con ella, su extra pasa a «Elegir» (el 0): lo elige el personaje entre los suyos.
+        espe.id_extra = 5;
+        espe.extraBusqueda = 'Arco largo';
+        editor.doteExtraDeDeRelacion(espe, 11);
+        editor.alternarExtraADistancia(espe);
+        expect(dotes()[1]).toEqual(jasmine.objectContaining({ Id_extra: 0, Dote_extra_de: { Id: 11, Nombre: 'Soltura con un arma' }, Extra_a_distancia: true }));
+    });
+
     it('la reserva de esencia propia de cada nivel: se edita con su columna y, sin ella, se manda 0', () => {
         const editor = crearEditor();
         const clase = claseCargada();

@@ -181,6 +181,18 @@ export interface EspecialClaseMutationCore {
     /** Opcional (tanda 8y; formulario desde la 8z): la aptitud cuyos extras ya elegidos no repite (la familiaridad con el
      * terreno planaria); `null`, ninguna; sin la clave, la edición conserva la que hay. */
     extras_compartidos_con?: number | null;
+    /** Opcional (tanda 8z; formulario desde la 9): la aptitud cuyo extra elegido da el subtipo (la perfección elemental, el
+     * de su especialidad elemental); `null`, ninguna; sin la clave, la edición conserva la que hay. */
+    subtipo_del_extra_de?: number | null;
+    /** Opcional (tanda 8z; formulario desde la 9): las aptitudes entre cuyos extras ya elegidos elige (la familiaridad con
+     * el terreno mejorada); `[]`, ninguna; sin la clave, la edición conserva las que hay. */
+    extras_de?: number[];
+    /** Opcional (tanda 8z; formulario desde la 9): cada cuántos niveles de su clase puede elegir el mismo extra una vez más
+     * (1-40; pide `rep_mismo_extra`); `null`, sin tope; sin la clave, la edición conserva el que hay. */
+    repite_mismo_extra_cada_niveles?: number | null;
+    /** Opcional (tanda 9): el bonificador que da con cada extra elegido (1-20; la familiaridad con el terreno, +1); con
+     * `extras_de`, lo que suma cada vez al de ese extra. `null`, ninguno; sin la clave, la edición conserva el que hay. */
+    bonificador_por_extra?: number | null;
     /** Con qué pierde lo que suma a la CA y a la velocidad (API 1.31.0). */
     se_pierde?: EspecialSePierdeMutation;
     /** El tipo de bonificador de lo que suma a la CA y a la velocidad (API 1.32.0); `null`, sin tipo; sin la clave, la
@@ -208,6 +220,9 @@ export interface EspecialClaseMutationExtra {
     /** La energía que da el extra (tanda 8y; formulario desde la 8z): el id de su tipo de daño; `null`, ninguna. Sin la clave,
      * la edición conserva la que tenía. */
     id_energia?: number | null;
+    /** El subtipo que da el extra (tanda 8z; formulario desde la 9): su id; `null`, ninguno. Sin la clave, la edición
+     * conserva el que tenía. */
+    id_subtipo?: number | null;
 }
 
 export interface EspecialClaseMutationHabilidad {
@@ -232,7 +247,7 @@ export interface EspecialClaseMutationRequest {
      * La lista cerrada de la dote que da (`otorga_dote`; tanda 8g, en el formulario desde la 8h): `id_extra` 0, cualquiera de
      * sus extras. Sin el campo, la edición conserva la que tenía.
      */
-    dotes_lista?: { id_dote: number; id_extra: number; }[];
+    dotes_lista?: { id_dote: number; id_extra: number; excluida?: boolean; }[];
     /** Lo que suma a sus habilidades cada extra elegido (tanda 8g; bonificador de 1 a 20). Sin el campo, se conserva. */
     habilidades_por_extra?: { id_extra: number; id_habilidad: number; bonificador: number; }[];
     /**
@@ -330,6 +345,11 @@ export interface EspecialClaseDetalle {
      * elemental del erudito toma el de su especialidad elemental (*El arcano completo*, pág. 40). `null`, ninguna.
      */
     Subtipo_del_extra_de?: { Id: number; Nombre: string; } | null;
+    /**
+     * El bonificador que da con cada extra elegido (caché `especiales` 25, tanda 9): la familiaridad con el terreno, +1 con
+     * cada terreno; con `Extras_de`, lo que suma cada vez al de ese extra (la mejorada, +1). `null`, ninguno.
+     */
+    Bonificador_por_extra?: number | null;
     /** Con qué pierde lo que suma a la CA y a la velocidad; sin dato (cachés de antes), nunca. */
     Se_pierde?: EspecialSePierde;
     /**
@@ -374,6 +394,11 @@ export interface EspecialDoteDeLista {
     Dote: string;
     Id_extra: number;
     Extra: string | null;
+    /**
+     * Con todas las filas así, la lista es la de las dotes de su tipo que no se pueden elegir (cachés `especiales` 25 y
+     * `clases` 63, tanda 9): el caballero zhayino, una de guerrero salvo *Especialización con un arma*. Sin dato, no.
+     */
+    Excluida?: boolean;
 }
 
 export interface EspecialHabilidadPorExtra {

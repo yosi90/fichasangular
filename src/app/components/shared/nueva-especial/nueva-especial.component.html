@@ -100,9 +100,12 @@
                     </div>
                 </div>
 
-                <app-lista-de-catalogo *ngIf="form.controls.otorga_dote.value === true" titulo="Dotes de su lista"
+                <app-lista-de-catalogo *ngIf="form.controls.otorga_dote.value === true"
+                    [titulo]="dotesListaExcluidas ? 'Dotes que no puede elegir' : 'Dotes de su lista'"
                     vacio="Sin lista: una del tipo del extra del nivel." textoAnadir="Añadir dote" [repetibles]="true"
                     [filas]="dotesLista" [opciones]="dotesOpciones" [deshabilitado]="cargandoEdicion"
+                    [error]="errores.mensajeDe('dotes_lista')"
+                    [nota]="dotesListaExcluidas ? 'Una de su tipo, menos estas.' : ''"
                     (anadir)="anadirDoteALista($event)" (quitar)="quitarDoteDeLista($event)">
                     <ng-template let-fila>
                         <mat-form-field appearance="fill" class="campo-extra-dote">
@@ -114,6 +117,11 @@
                         </mat-form-field>
                     </ng-template>
                 </app-lista-de-catalogo>
+                <mat-chip-listbox class="boolean-chips" aria-label="Qué es la lista"
+                    *ngIf="form.controls.otorga_dote.value === true && dotesLista.length > 0">
+                    <mat-chip-option [selected]="dotesListaExcluidas" (click)="alternarDotesListaExcluidas()"
+                        matTooltip="La lista dice las dotes de su tipo que no puede elegir">Son las que no puede elegir</mat-chip-option>
+                </mat-chip-listbox>
             </div>
 
             <div class="insercion-paso" [hidden]="pasoActual !== 1">
@@ -289,6 +297,13 @@
                                 <mat-option *ngFor="let energia of energias" [value]="energia.Id">{{energia.Nombre}}</mat-option>
                             </mat-select>
                         </mat-form-field>
+                        <mat-form-field appearance="fill">
+                            <mat-label>Subtipo que da</mat-label>
+                            <mat-select [(ngModel)]="row.id_subtipo" [ngModelOptions]="{standalone: true}" (selectionChange)="errores.seguirCambios()">
+                                <mat-option [value]="0">Ninguno</mat-option>
+                                <mat-option *ngFor="let subtipo of subtipos" [value]="subtipo.Id">{{subtipo.Nombre}}</mat-option>
+                            </mat-select>
+                        </mat-form-field>
                         <div class="extra-repite">
                             <mat-chip-listbox class="boolean-chips" aria-label="Si se repite el extra">
                                 <mat-chip-option [selected]="row.repetible" (click)="row.repetible = !row.repetible"
@@ -331,7 +346,39 @@
                                 <mat-icon>close</mat-icon>
                             </button>
                         </div>
+                        <!-- Tanda 9 (lo nuevo de la 8z): el subtipo del extra de otra aptitud, el tope del mismo extra y el bonificador. -->
+                        <div class="buscador-quitable">
+                            <app-catalogo-buscador etiqueta="Da el subtipo del extra de" placeholder="Ningún especial"
+                                [opciones]="opcionesCumpleComo" [valor]="form.controls.id_especial_subtipo.value || null"
+                                [error]="errores.mensajeDe('subtipo_del_extra_de')"
+                                matTooltip="Da el subtipo del extra elegido con esa aptitud"
+                                (elegir)="elegirSubtipoDelExtraDe($event)">
+                            </app-catalogo-buscador>
+                            <button mat-icon-button type="button" class="row-action-btn" *ngIf="form.controls.id_especial_subtipo.value"
+                                aria-label="Ningún especial" matTooltip="Ningún especial" (click)="elegirSubtipoDelExtraDe(0)">
+                                <mat-icon>close</mat-icon>
+                            </button>
+                        </div>
+                        <div class="reglas-extras__cifras">
+                            <mat-form-field appearance="fill">
+                                <mat-label>Bonificador por extra</mat-label>
+                                <input matInput type="number" min="1" max="20" placeholder="Ninguno" formControlName="bonificador_extra">
+                                <mat-hint>+N con cada extra elegido.</mat-hint>
+                                <mat-error>{{errores.mensajeDe('bonificador_por_extra') ?? 'De 1 a 20.'}}</mat-error>
+                            </mat-form-field>
+                            <mat-form-field appearance="fill" *ngIf="form.controls.rep_mismo_extra.value === true">
+                                <mat-label>Mismo extra: una vez más cada</mat-label>
+                                <input matInput type="number" min="1" max="40" placeholder="Sin tope" formControlName="cada_niveles">
+                                <span matTextSuffix>niveles</span>
+                                <mat-error>{{errores.mensajeDe('repite_mismo_extra_cada_niveles') ?? 'De 1 a 40.'}}</mat-error>
+                            </mat-form-field>
+                        </div>
                     </div>
+                    <app-lista-de-catalogo titulo="Elige entre los extras de" [incrustada]="true" [filas]="extrasDe"
+                        [opciones]="opcionesCumpleComo" textoAnadir="Añadir especial"
+                        vacio="Ninguno: elige entre los suyos." [error]="errores.mensajeDe('extras_de')"
+                        (anadir)="anadirExtrasDe($event)" (quitar)="quitarExtrasDe($event)">
+                    </app-lista-de-catalogo>
                 </div>
 
                 <div class="panel-card">

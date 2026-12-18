@@ -778,7 +778,7 @@
                         </mat-form-field>
                         <mat-form-field appearance="fill">
                             <mat-label>Extra</mat-label>
-                            <input matInput [(ngModel)]="row.extraBusqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="relExtraAuto" [disabled]="getExtrasRelacion(row).length < 1">
+                            <input matInput [(ngModel)]="row.extraBusqueda" [ngModelOptions]="{standalone: true}" [matAutocomplete]="relExtraAuto" [disabled]="getExtrasRelacion(row).length < 1 || !!row.conservado.Dote_extra_de">
                             <mat-autocomplete #relExtraAuto="matAutocomplete" (optionSelected)="seleccionarExtraRelacion(row, $event.option.value)">
                                 <mat-option *ngFor="let extra of getExtrasRelacionFiltrados(row); trackBy: trackByIdExtra" [value]="extra.Id_extra">{{extra.Extra}}</mat-option>
                             </mat-autocomplete>
@@ -802,6 +802,24 @@
                         <button mat-icon-button type="button" class="row-action-btn" aria-label="Borrar fila" matTooltip="Borrar fila" (click)="quitarRelacion(i)">
                             <mat-icon>delete</mat-icon>
                         </button>
+                        <div class="relacion-dote-tabla" *ngIf="row.tipo === 'dote' && row.id > 0">
+                            <mat-chip-listbox class="boolean-chips" aria-label="Reglas de la dote de la tabla" [multiple]="true">
+                                <mat-chip-option [selected]="row.conservado.Otra_si_la_tiene === true" (click)="alternarOtraSiLaTiene(row)"
+                                    matTooltip="Si el personaje ya la tiene, elige otra dote en su lugar, con sus prerrequisitos">Si ya la tiene, otra</mat-chip-option>
+                                <mat-chip-option *ngIf="row.conservado.Dote_extra_de" [selected]="row.conservado.Extra_a_distancia === true"
+                                    (click)="alternarExtraADistancia(row)">Solo a distancia</mat-chip-option>
+                            </mat-chip-listbox>
+                            <div class="relacion-cuenta-como">
+                                <app-catalogo-buscador etiqueta="Su extra, de los de (opcional)" placeholder="Cualquiera"
+                                    [opciones]="opcionesDotes" [valor]="row.conservado.Dote_extra_de?.Id || null"
+                                    (elegir)="doteExtraDeDeRelacion(row, $event)">
+                                </app-catalogo-buscador>
+                                <button mat-icon-button type="button" class="row-action-btn" *ngIf="row.conservado.Dote_extra_de"
+                                    aria-label="Cualquiera" matTooltip="Cualquiera" (click)="doteExtraDeDeRelacion(row, 0)">
+                                    <mat-icon>close</mat-icon>
+                                </button>
+                            </div>
+                        </div>
                         <div class="relacion-cuenta-como" *ngIf="row.tipo === 'especial'">
                             <app-catalogo-buscador etiqueta="Sus niveles cuentan como (opcional)" placeholder="Los de esta clase"
                                 [opciones]="opcionesCondicion" [valor]="row.conservado.Cuenta_como_clase?.Id || null"

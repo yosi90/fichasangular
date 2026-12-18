@@ -544,6 +544,7 @@ export function habilidadesPorExtraDeLaAptitud(especial: Record<string, any> | n
 /**
  * La lista cerrada de dotes de una aptitud que da una dote (`Dotes_lista` del especial; tanda 8g, dictamen B: la dote
  * adicional del ronin y la del mago elfo), o `null` si no la tiene (entonces, la del tipo de `tipoDeDoteDeLaAptitud`).
+ * Con todas sus filas `Excluida` (tanda 9), es la de las que no puede elegir de su tipo (`esListaDeExcluidas`).
  */
 export function listaDeDotesDeLaAptitud(especial: unknown): EspecialDoteDeLista[] | null {
     const lista = toArray((especial as Record<string, any> | null | undefined)?.['Dotes_lista'])
@@ -552,21 +553,38 @@ export function listaDeDotesDeLaAptitud(especial: unknown): EspecialDoteDeLista[
             Dote: `${item?.Dote ?? ''}`.trim(),
             Id_extra: Math.max(0, toInt(item?.Id_extra)),
             Extra: item?.Extra === null || item?.Extra === undefined ? null : `${item.Extra}`.trim(),
+            ...(item?.Excluida === true ? { Excluida: true } : {}),
         }))
         .filter((item) => item.Id_dote > 0);
     return lista.length > 0 ? lista : null;
 }
 
 /**
+ * Si la lista de la aptitud es la de las dotes que no puede elegir (todas sus filas `Excluida`; tanda 9: el caballero
+ * zhayino, una de guerrero salvo *Especialización con un arma*): entonces el hueco conserva su tipo.
+ */
+export function esListaDeExcluidas(lista: readonly EspecialDoteDeLista[] | null | undefined): boolean {
+    return !!lista && lista.length > 0 && lista.every((item) => item.Excluida === true);
+}
+
+/**
  * Por qué `dote` (con `idExtra`, si ya se sabe) no va en el hueco de una aptitud con la lista cerrada `lista`
  * (`listaDeDotesDeLaAptitud`), o `null` si va (o si el hueco no tiene lista). Una fila con `Id_extra` 0 admite cualquier
- * extra de la dote; con uno, solo ese.
+ * extra de la dote; con uno, solo ese. Con la lista de las excluidas (`esListaDeExcluidas`; tanda 9), al revés: no va la
+ * que está en ella (con cualquier extra, o con el suyo).
  */
 export function motivoFueraDeLaListaDeLaAptitud(lista: EspecialDoteDeLista[] | null | undefined, idDote: number, nombreDote: string,
     idExtra: number | null = null): string | null {
     if (!lista || lista.length < 1)
         return null;
     const filas = lista.filter((item) => item.Id_dote === toInt(idDote));
+    if (esListaDeExcluidas(lista)) {
+        const excluida = filas.find((item) => item.Id_extra <= 0 || (idExtra !== null && item.Id_extra === toInt(idExtra)));
+        if (!excluida)
+            return null;
+        const nombre = nombreDote || excluida.Dote;
+        return excluida.Id_extra > 0 && excluida.Extra ? `En este hueco no va ${nombre} con ${excluida.Extra}.` : `En este hueco no va ${nombre}.`;
+    }
     if (filas.length < 1)
         return `En este hueco solo va una de su lista: ${Array.from(new Set(lista.map((item) => item.Dote))).join(', ')}.`;
     if (idExtra === null || toInt(idExtra) <= 0 || filas.some((item) => item.Id_extra <= 0 || item.Id_extra === toInt(idExtra)))

@@ -131,9 +131,12 @@ interface NombreIdItem {
 
 /**
  * Los campos de una dote o una aptitud por nivel que se devuelven tal cual (`ClaseRelacionNivelRow.conservado`); de ellos,
- * el editor solo cambia `Cuenta_como_clase` (`cuentaComoDeRelacion`, tanda 8d).
+ * el editor cambia `Cuenta_como_clase` (`cuentaComoDeRelacion`, tanda 8d) y los de las dotes de la tabla de la tanda 9
+ * (`Otra_si_la_tiene`, `Dote_extra_de` y `Extra_a_distancia`; regla 6.1 del dictamen).
  */
-const CAMPOS_CONSERVADOS_NIVEL = ['Extra_arma_deidad', 'Id_enemigo_predilecto_fijo', 'Cuenta_como_clase'] as const;
+const CAMPOS_CONSERVADOS_NIVEL = [
+    'Extra_arma_deidad', 'Id_enemigo_predilecto_fijo', 'Cuenta_como_clase', 'Otra_si_la_tiene', 'Dote_extra_de', 'Extra_a_distancia',
+] as const;
 
 /** El extra «Elegir» de una dote de un nivel (`clases_dotes.id_extra` 0; la API lo lee con `Extra_comodin: "elegir"`). */
 const ID_EXTRA_DOTE_ELEGIR = 0;
@@ -187,7 +190,14 @@ interface ClaseRelacionNivelRow {
      * furia del ojo de Gruumsh, como bárbaro, tanda 8b, que se elige bajo la fila desde la tanda 8d): se devuelve tal cual,
      * porque la API reescribe la fila con lo que llega y, sin esto, lo perdería al guardar.
      */
-    conservado: { Extra_arma_deidad?: boolean; Id_enemigo_predilecto_fijo?: number; Cuenta_como_clase?: { Id: number; Nombre: string; }; };
+    conservado: {
+        Extra_arma_deidad?: boolean;
+        Id_enemigo_predilecto_fijo?: number;
+        Cuenta_como_clase?: { Id: number; Nombre: string; };
+        Otra_si_la_tiene?: boolean;
+        Dote_extra_de?: { Id: number; Nombre: string; };
+        Extra_a_distancia?: boolean;
+    };
     /** Las resistencias a la energía que da la aptitud en ese nivel (`Resistencias_energia` de la fila; tanda 8x). */
     resistencias: FilaResistenciaEnergia[];
     /** Cuántos extras distintos elige el personaje en una fila «Elegir» (`Elecciones`, 1 a 10; tanda 8x). */
@@ -324,6 +334,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     private competenciasEnCache: { clave: string; elegidas: CompetenciasElegidas; } | null = null;
     idiomas: NombreIdItem[] = [];
     dotes: any[] = [];
+    /** Las dotes para «Su extra, de los de» (`Dote_extra_de`; tanda 9). */
+    opcionesDotes: OpcionCatalogo[] = [];
     especiales: EspecialClaseDetalle[] = [];
     extras: ExtraDetalle[] = [];
     habilidadesBase: HabilidadBasicaDetalle[] = [];
@@ -993,6 +1005,35 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     /** Si la fila es «Elegir» (el extra 0 de un especial con extras «Elegir»): solo entonces pide cuántos. */
     esFilaDeElegir(row: ClaseRelacionNivelRow): boolean {
         return row.tipo === 'especial' && esNombreComodin({ Nombre: row.extraBusqueda }, 'elegir');
+    }
+
+    /** Si el personaje ya tiene la dote de la fila, elige otra en su lugar (`Otra_si_la_tiene`; tanda 9). */
+    alternarOtraSiLaTiene(row: ClaseRelacionNivelRow): void {
+        const { Otra_si_la_tiene: antes, ...resto } = row.conservado;
+        row.conservado = antes ? resto : { ...resto, Otra_si_la_tiene: true };
+    }
+
+    /**
+     * La dote de cuyos extras sale el de la fila (`Dote_extra_de`; tanda 9): con ella, el extra es «Elegir» (el 0), porque
+     * lo elige el personaje entre los suyos. 0, ninguna (y deja de ser solo a distancia).
+     */
+    doteExtraDeDeRelacion(row: ClaseRelacionNivelRow, id: number): void {
+        const { Dote_extra_de: _antes, Extra_a_distancia: distancia, ...resto } = row.conservado;
+        const dote = this.dotes.find((item) => this.entero(item?.Id) === this.entero(id));
+        if (!dote) {
+            row.conservado = resto;
+            return;
+        }
+        const elegir = this.getExtrasRelacion(row).find((extra) => extra.Id_extra === ID_EXTRA_DOTE_ELEGIR);
+        row.conservado = { ...resto, Dote_extra_de: { Id: this.entero(dote.Id), Nombre: this.texto(dote.Nombre) }, ...(distancia ? { Extra_a_distancia: true } : {}) };
+        row.id_extra = ID_EXTRA_DOTE_ELEGIR;
+        row.extraBusqueda = elegir?.Extra ?? 'Elegir';
+    }
+
+    /** El extra de la fila, solo de un arma a distancia (`Extra_a_distancia`; pide `Dote_extra_de`; tanda 9). */
+    alternarExtraADistancia(row: ClaseRelacionNivelRow): void {
+        const { Extra_a_distancia: antes, ...resto } = row.conservado;
+        row.conservado = antes || !resto.Dote_extra_de ? resto : { ...resto, Extra_a_distancia: true };
     }
 
     cuentaComoDeRelacion(row: ClaseRelacionNivelRow, id: number): void {
@@ -2057,6 +2098,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         this.habilidadSvc.habilidadesCustomMutadas$.pipe(takeUntil(this.destroy$)).subscribe((habilidad) => this.upsertHabilidadCustom(habilidad));
         this.doteSvc.getDotes().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.dotes = this.ordenar(items ?? []);
+            this.opcionesDotes = opcionesDeCatalogo(this.dotes.filter((item) => this.entero(item.Id) > 0));
             this.catalogosPrerrequisito['dotes'] = this.toCatalog(items, 'Id', 'Nombre');
             this.actualizarOpcionesExtraDote(items ?? []);
         });

@@ -10,6 +10,7 @@ import {
     Clase,
     ClaseConjuroRef,
     ClaseEspecialMascota,
+    ClaseDoteNivel,
     ClaseEspecialNivel,
     ClaseConjurosConfig,
     ClaseEscuelaEspecialista,
@@ -301,6 +302,19 @@ function normalizeOtorgadoNivel(item: any) {
 }
 
 /**
+ * Lo propio de las dotes de la tabla (caché `clases` 63, tanda 9; regla 6.1 del dictamen): otra a elegir si ya la tiene,
+ * su extra de entre los que tiene con otra dote y el extra solo de un arma a distancia. Solo si los tiene.
+ */
+function normalizeDoteDeLaTabla(item: any): Pick<ClaseDoteNivel, 'Otra_si_la_tiene' | 'Dote_extra_de' | 'Extra_a_distancia'> {
+    return {
+        ...(item?.Otra_si_la_tiene === true ? { Otra_si_la_tiene: true } : {}),
+        ...(toInt(item?.Dote_extra_de?.Id) > 0
+            ? { Dote_extra_de: { Id: toInt(item.Dote_extra_de.Id), Nombre: toText(item.Dote_extra_de.Nombre) } } : {}),
+        ...(item?.Extra_a_distancia === true ? { Extra_a_distancia: true } : {}),
+    };
+}
+
+/**
  * Cómo cuenta la clase para la mascota que da la aptitud (`Mascota`, desde el 2026-11-21); `null` si no da mascota o si
  * no lo trae (la caché no escribe los `null`).
  */
@@ -380,6 +394,7 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
         Dotes: toArray(raw?.Dotes).map((item: any) => ({
             Dote: item?.Dote ?? {},
             ...normalizeOtorgadoNivel(item),
+            ...normalizeDoteDeLaTabla(item),
         })),
         Especiales: toArray(raw?.Especiales).map((item: any) => ({
             Especial: especialConSuManual(item?.Especial),

@@ -136,6 +136,7 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         Extras_de: idNombres(raw?.Extras_de),
         Repite_mismo_extra_cada_niveles: toInt(raw?.Repite_mismo_extra_cada_niveles) > 0 ? toInt(raw?.Repite_mismo_extra_cada_niveles) : null,
         Subtipo_del_extra_de: idNombre(raw?.Subtipo_del_extra_de),
+        Bonificador_por_extra: toInt(raw?.Bonificador_por_extra) > 0 ? toInt(raw?.Bonificador_por_extra) : null,
         Se_pierde: normalizeSePierde(raw?.Se_pierde),
         Tipo_bonificador: idNombre(raw?.Tipo_bonificador),
         Niveles_como_clase: leerNivelesComoClase(raw?.Niveles_como_clase),
@@ -148,6 +149,7 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         // La lista cerrada de la dote y lo que suma cada extra (tanda 8g): sin leerlas, la edición las mandaba vacías y las borraba.
         Dotes_lista: toArray(raw?.Dotes_lista).map((fila: any) => ({
             Id_dote: toInt(fila?.Id_dote), Dote: toText(fila?.Dote), Id_extra: Math.max(0, toInt(fila?.Id_extra)), Extra: toText(fila?.Extra),
+            ...(toBoolean(fila?.Excluida) ? { Excluida: true } : {}),
         })).filter((fila) => fila.Id_dote > 0),
         Habilidades_por_extra: toArray(raw?.Habilidades_por_extra).map((fila: any) => ({
             Id_extra: toInt(fila?.Id_extra), Extra: toText(fila?.Extra), Id_habilidad: toInt(fila?.Id_habilidad),

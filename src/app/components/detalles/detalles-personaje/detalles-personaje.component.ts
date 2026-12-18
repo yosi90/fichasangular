@@ -1569,13 +1569,14 @@ ${envejecimiento}` : edades;
                 const extra = this.getExtraVisibleEspecial(c);
                 // La que ha perdido por una ex clase: «Castigar al mal · perdida (ex paladín)».
                 const perdida = (c.Perdida_por ?? []).map((n) => n.toLowerCase()).join(', ');
-                // Las veces que otra aptitud la mejora con su mismo extra: «Familiaridad con el terreno (Desierto) · mejorada
-                // 2 veces» (la familiaridad con el terreno mejorada; tanda 8z).
-                const mejoras = toInt(c.Mejoras);
+                // Lo que da con su extra, con sus mejoras ya sumadas: «Familiaridad con el terreno (Desierto) +2» (tanda 9). Sin
+                // cifra, las veces que otra aptitud la mejora con su mismo extra: «… · mejorada 2 veces» (tanda 8z).
+                const bonificador = c.Bonificador ?? null;
+                const mejoras = bonificador === null ? toInt(c.Mejoras) : 0;
                 const nota = [perdida ? `perdida (${perdida})` : '', mejoras > 0 ? `mejorada ${mejoras} ${mejoras === 1 ? 'vez' : 'veces'}` : '']
                     .filter(Boolean).join(' · ');
                 return {
-                    texto: c.Nombre.trim() + (extra ? ` (${extra})` : ''), ref: c.Nombre.trim(),
+                    texto: c.Nombre.trim() + (extra ? ` (${extra})` : '') + (bonificador !== null ? ` ${textoConSigno(bonificador)}` : ''), ref: c.Nombre.trim(),
                     ...(nota ? { nota } : {}),
                     ...(aptitudesSinTexto.has(toInt(c.Id)) ? { sinDetalle: true } : {}),
                 };

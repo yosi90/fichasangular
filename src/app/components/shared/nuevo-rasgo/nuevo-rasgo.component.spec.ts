@@ -10,6 +10,7 @@ import Swal from 'sweetalert2';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { RasgoService, normalizeRasgoApi } from 'src/app/services/rasgo.service';
 import { UserService } from 'src/app/services/user.service';
+import { EquipoService } from 'src/app/services/equipo.service';
 import { IDA_Y_VUELTA_RASGOS_VENTAJAS_INCARNUM } from 'src/testing/ida-y-vuelta-rasgos-ventajas-incarnum';
 import { NuevoRasgoComponent } from './nuevo-rasgo.component';
 
@@ -27,6 +28,12 @@ describe('NuevoRasgoComponent', () => {
             imports: [NuevoRasgoComponent, ReactiveFormsModule, FormsModule, NoopAnimationsModule, MatChipsModule, MatFormFieldModule, MatInputModule],
             providers: [
                 { provide: RasgoService, useValue: rasgoSvc },
+                // Las energías del editor de vulnerabilidades e inmunidades (tanda 9).
+                {
+                    provide: EquipoService, useValue: {
+                        getCatalogos: () => of({ Tipos_dano: [{ Id: 7, Nombre: 'Frío', Energia: true }, { Id: 8, Nombre: 'Fuego', Energia: true }, { Id: 1, Nombre: 'Cortante' }] }),
+                    },
+                },
                 {
                     provide: UserService, useValue: {
                         acl$: of({}), isLoggedIn$: of(true), can: (recurso: string) => puede && recurso === 'rasgos',
@@ -111,5 +118,22 @@ describe('NuevoRasgoComponent', () => {
 
         expect(rasgoSvc.actualizarRasgo).toHaveBeenCalledWith(get.i, jasmine.objectContaining({ rasgo: jasmine.objectContaining({ descripcion: 'Otra.' }) }));
         expect(actualizado).toHaveBeenCalled();
+    });
+
+    it('tanda 9: las vulnerabilidades y las inmunidades a la energía se cargan, se editan, no van a la vez y se quitan', async () => {
+        await montar('editar', { i: 61, n: 'Subtipo de fuego', d: '', o: true,
+            Vulnerabilidades_energia: [{ Id_tipo: 7, Tipo: 'Frío' }], Inmunidades_energia: [{ Id_tipo: 8, Tipo: 'Fuego' }] });
+        expect(component.efectos.vulnerabilidades.map((f) => f.id)).toEqual([7]);
+        expect(component.cuerpo()).toEqual(jasmine.objectContaining({ vulnerabilidades_energia: [7], inmunidades_energia: [8] }));
+        expect(component.edicion.hayCambios).toBeFalse();
+
+        component.cambiarEfectos({ ...component.efectos, inmunidades: [...component.efectos.inmunidades, { id: 7, nombre: 'Frío' }] });
+        expect(component.edicion.hayCambios).toBeTrue();
+        await component.guardar();
+        expect(rasgoSvc.actualizarRasgo).not.toHaveBeenCalled();
+
+        // Quitarlas todas manda las dos listas vacías (sin ellas, la API conservaría las que tenía).
+        component.cambiarEfectos({ ...component.efectos, vulnerabilidades: [], inmunidades: [] });
+        expect(component.cuerpo()).toEqual(jasmine.objectContaining({ vulnerabilidades_energia: [], inmunidades_energia: [] }));
     });
 });

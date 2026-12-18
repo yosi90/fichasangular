@@ -501,6 +501,46 @@ describe('NuevaEspecialComponent', () => {
         expect((component as any).construirPayload().dotes_lista).toEqual([]);
     });
 
+    it('tanda 9: el subtipo de cada extra, de qué aptitud lo da, entre qué extras elige, cada cuántos niveles, el bonificador y la lista de las excluidas', () => {
+        component.ngOnDestroy();
+        especialSvc.getEspecialFresco.and.returnValue(of(buildEspecial({
+            Extra: true, Repite_mismo_extra: true, Repite_mismo_extra_cada_niveles: 4, Bonificador_por_extra: 2,
+            Otorga_dote: true,
+            Extras: [{ Id_extra: 4, Extra: 'Fuego', Orden: 1, Subtipo: { Id: 9, Nombre: 'Fuego' } }],
+            Subtipo_del_extra_de: { Id: 13, Nombre: 'Furia' },
+            Extras_de: [{ Id: 12, Nombre: 'Ataque furtivo' }],
+            Dotes_lista: [{ Id_dote: 11, Dote: 'Soltura con un arma', Id_extra: 0, Extra: null, Excluida: true }],
+        })));
+        component = crearComponente();
+        component.modo = 'editar';
+        component.idEspecial = 77;
+        component.ngOnInit();
+
+        let payload = (component as any).construirPayload();
+        expect(payload.especial).toEqual(jasmine.objectContaining({
+            subtipo_del_extra_de: 13, extras_de: [12], repite_mismo_extra_cada_niveles: 4, bonificador_por_extra: 2,
+        }));
+        expect(payload.extras).toEqual([jasmine.objectContaining({ id_extra: 4, id_subtipo: 9 })]);
+        expect(payload.dotes_lista).toEqual([{ id_dote: 11, id_extra: 0, excluida: true }]);
+        expect(component.dotesListaExcluidas).toBeTrue();
+        expect(component.isDirty).toBeFalse();
+
+        // Quitarlo todo manda los vacíos (sin las claves, la API conservaría lo que había).
+        component.elegirSubtipoDelExtraDe(0);
+        component.quitarExtrasDe(component.extrasDe[0]);
+        component.alternarDotesListaExcluidas();
+        component.form.patchValue({ rep_mismo_extra: false, bonificador_extra: null });
+        payload = (component as any).construirPayload();
+        expect(payload.especial).toEqual(jasmine.objectContaining({
+            subtipo_del_extra_de: null, extras_de: [], repite_mismo_extra_cada_niveles: null, bonificador_por_extra: null,
+        }));
+        expect(payload.dotes_lista).toEqual([{ id_dote: 11, id_extra: 0 }]);
+        expect(component.isDirty).toBeTrue();
+
+        component.anadirExtrasDe(13);
+        expect((component as any).construirPayload().especial.extras_de).toEqual([13]);
+    });
+
     it('solo da habilidades del catálogo: Artesanía 1 no pasa a la personalizada de su mismo id', () => {
         // En `rol_dev`, la habilidad 2 es Artesanía 1 y la personalizada 2, Autohipnosis; `especiales_habilidades` solo
         // apunta a `habilidades` (el contrato no tiene habilidades personalizadas en los especiales).

@@ -190,6 +190,18 @@ export interface ClaseDoteNivel {
     Mismo_extra_que?: { Id: number; Nombre: string; };
     /** Solo en las dotes de los niveles de sustitución: su arma es de cuerpo a cuerpo (tanda 8u). Sin dato, cualquiera. */
     Extra_cuerpo_a_cuerpo?: boolean;
+    /**
+     * Si el personaje ya la tiene (con ese extra), elige otra dote en su lugar, con sus prerrequisitos (el mágico de guerra,
+     * *Lanzar conjuros en combate*; caché `clases` 63, tanda 9). Sin dato, no.
+     */
+    Otra_si_la_tiene?: boolean;
+    /**
+     * Su extra se elige entre los que el personaje tiene con esta otra dote (el iniciado de Kord… con *Soltura con un arma*;
+     * tanda 9). Sin dato, cualquiera.
+     */
+    Dote_extra_de?: { Id: number; Nombre: string; };
+    /** Su extra es un arma a distancia (tanda 9). Sin dato, cualquiera. */
+    Extra_a_distancia?: boolean;
 }
 
 /**

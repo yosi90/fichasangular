@@ -522,6 +522,11 @@ export interface PersonajeEspecialDto extends PersonajeNombreIdDto {
      * familiaridad con el terreno mejorada con este mismo terreno; +1 cada una). 0 sin ninguna.
      */
     mejoras?: number;
+    /**
+     * API 1.71.0 (tanda 9): lo que da con su extra (`Bonificador_por_extra` de la aptitud, +1 más por cada mejora); `null`
+     * sin cifra o en la aptitud que mejora el extra de otra.
+     */
+    bonificador?: number | null;
 }
 
 /**

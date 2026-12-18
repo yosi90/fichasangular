@@ -136,6 +136,12 @@ export interface RacialCreateRequest {
     cuenta_como?: RacialCreateCuentaComo[];
     /** Las resistencias a la energía que da el rasgo, con `se_suma` (tanda 8x); el formulario las manda siempre. */
     resistencias_energia?: ResistenciaEnergiaCreate[];
+    /**
+     * Las energías a las que hace vulnerable e inmune (los ids de los tipos de daño; tanda 9 de las reglas épicas, API
+     * 1.71.0). Al modificar, sin ellas se conservan; el formulario las manda siempre (`[]`, ninguna).
+     */
+    vulnerabilidades_energia?: number[];
+    inmunidades_energia?: number[];
 }
 
 export interface RacialCreateApiResponse {

@@ -54,7 +54,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ArmasNaturalesEditorComponent } from '../armas-naturales-editor/armas-naturales-editor.component';
 import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 import { PrerrequisitoEditorHostComponent } from '../prerrequisito-editor/prerrequisito-editor-host.component';
-import { FilaDeLista, ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
+import { FilaDeLista, ListaDeCatalogoComponent, anadirALista } from '../lista-de-catalogo/lista-de-catalogo.component';
 import { CompetenciasEditorComponent, CompetenciasElegidas, competenciasElegidasDe, competenciasVacias, opcionesDeCompetencias } from '../competencias-editor/competencias-editor.component';
 
 /** Los prerrequisitos que admite un especial: con qué actitud se puede elegir (la senda de una clase, por su alineamiento). */
@@ -73,6 +73,12 @@ const CAMPOS_ESPECIAL: CamposDeFormulario = {
     extras: { etiqueta: 'Extras disponibles', paso: 2 },
     energia_de_la_dote: { etiqueta: 'Energías elegidas con la dote', paso: 2 },
     extras_compartidos_con: { etiqueta: 'No repite los extras de', paso: 2 },
+    // Tanda 9 (lo nuevo de la 8z): el subtipo del extra de otra aptitud, los extras de otras, el tope y el bonificador.
+    subtipo_del_extra_de: { etiqueta: 'Da el subtipo del extra de', paso: 2 },
+    extras_de: { etiqueta: 'Elige entre los extras de', paso: 2 },
+    repite_mismo_extra_cada_niveles: { etiqueta: 'El mismo extra, una vez más cada', paso: 2 },
+    bonificador_por_extra: { etiqueta: 'Bonificador por extra', paso: 2 },
+    dotes_lista: { etiqueta: 'Dotes de su lista', paso: 0 },
 };
 
 /** Una marca de lo que da el especial en la creación del personaje: su control, que es la clave del cuerpo. */
@@ -143,6 +149,8 @@ interface EspecialExtraRow {
     veces_maximas: number | null;
     /** La energía que da (tanda 8y: el «Aire» de la Especialidad elemental, electricidad); 0, ninguna. */
     id_energia?: number;
+    /** El subtipo que da (tanda 8z; formulario desde la 9: el «Fuego» de la Especialidad elemental, el subtipo fuego); 0, ninguno. */
+    id_subtipo?: number;
 }
 
 /**
@@ -234,6 +242,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     });
     /** La lista cerrada de la dote que da (`dotes_lista`; formulario desde la tanda 8h): vacía, una de su tipo. */
     dotesLista: FilaDoteDeLista[] = [];
+    /** Si la lista es la de las que no puede elegir de su tipo (`excluida` en todas; tanda 9: el caballero zhayino). */
+    dotesListaExcluidas = false;
+    /** Las aptitudes entre cuyos extras ya elegidos elige la suya (`extras_de`; tanda 8z, formulario desde la 9). */
+    extrasDe: FilaDeLista[] = [];
     /** Lo que suma cada extra elegido a sus habilidades (`habilidades_por_extra`; formulario desde la tanda 8h). */
     habilidadesPorExtra: FilaHabilidadPorExtra[] = [];
     /** Las competencias que da (`competencias`; tanda 8s, E5 de la revisión del máster de la 8r): la *Senda de la hoja*. */
@@ -287,6 +299,30 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     dotesEnergiaOpciones: OpcionCatalogo[] = [];
     /** Si la aptitud cargada tenía algún extra con energía: entonces el cuerpo la manda siempre, para poder quitarla. */
     private energiasCargadas = false;
+    /** Lo mismo con el subtipo de sus extras (tanda 9). */
+    private subtiposCargados = false;
+
+    /** Elige la aptitud cuyo extra elegido da el subtipo (0, ninguna; tanda 9). */
+    elegirSubtipoDelExtraDe(id: number): void {
+        this.form.controls.id_especial_subtipo.setValue(this.entero(id));
+        this.form.controls.id_especial_subtipo.markAsDirty();
+        this.errores.seguirCambios();
+    }
+
+    anadirExtrasDe(id: number): void {
+        this.extrasDe = anadirALista(this.extrasDe, this.opcionesCumpleComo, id, (opcion) => ({ id: opcion.id, nombre: opcion.nombre }));
+        this.errores.seguirCambios();
+    }
+
+    quitarExtrasDe(fila: FilaDeLista): void {
+        this.extrasDe = this.extrasDe.filter((otra) => otra.id !== fila.id);
+        this.errores.seguirCambios();
+    }
+
+    alternarDotesListaExcluidas(): void {
+        this.dotesListaExcluidas = !this.dotesListaExcluidas;
+        this.errores.seguirCambios();
+    }
 
     /** Elige la dote que ata las energías de sus extras (0, ninguna). */
     elegirDoteEnergia(id: number): void {
@@ -390,6 +426,11 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         // inválido (lo enseña su buscador).
         id_dote_energia: [0],
         id_especial_compartidos: [0],
+        // Tanda 9 (lo nuevo de la 8z): la aptitud cuyo extra da el subtipo (0, ninguna), cada cuántos niveles se repite el
+        // mismo extra (vacío, sin tope) y el bonificador por extra (vacío, ninguno). Con otro nombre que su clave, como arriba.
+        id_especial_subtipo: [0],
+        cada_niveles: [null as number | null, [Validators.min(1), Validators.max(40)]],
+        bonificador_extra: [null as number | null, [Validators.min(1), Validators.max(20)]],
     });
 
     constructor(
@@ -525,11 +566,21 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         if (campo === 'armas_naturales')
             return this.armasNaturales;
         if (campo === 'extras')
-            return this.extraRows.map((row) => [row.id_extra, row.id_energia ?? 0]);
+            return this.extraRows.map((row) => [row.id_extra, row.id_energia ?? 0, row.id_subtipo ?? 0]);
         if (campo === 'energia_de_la_dote')
             return this.form.controls.id_dote_energia.value;
         if (campo === 'extras_compartidos_con')
             return this.form.controls.id_especial_compartidos.value;
+        if (campo === 'subtipo_del_extra_de')
+            return this.form.controls.id_especial_subtipo.value;
+        if (campo === 'extras_de')
+            return this.extrasDe.map((fila) => fila.id);
+        if (campo === 'repite_mismo_extra_cada_niveles')
+            return [this.form.controls.cada_niveles.value, this.form.controls.rep_mismo_extra.value];
+        if (campo === 'bonificador_por_extra')
+            return this.form.controls.bonificador_extra.value;
+        if (campo === 'dotes_lista')
+            return [this.dotesLista.map((fila) => [fila.id, fila.id_extra]), this.dotesListaExcluidas];
         return this.form.get(campo)?.value ?? null;
     }
 
@@ -691,6 +742,9 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     private construirPayload(): EspecialClaseMutationRequest {
         const raw = this.form.getRawValue();
         const conEnergias = this.energiasCargadas || this.extraRows.some((row) => this.entero(row.id_energia) > 0);
+        const conSubtipos = this.subtiposCargados || this.extraRows.some((row) => this.entero(row.id_subtipo) > 0);
+        const cadaNiveles = this.entero(raw.cada_niveles);
+        const bonificador = this.entero(raw.bonificador_extra);
         const payload: EspecialClaseMutationRequest = {
             especial: {
                 nombre: this.texto(raw.nombre),
@@ -734,6 +788,12 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 // Siempre (`null`, ninguna): sin la clave, la API conservaría la que tenía.
                 energia_de_la_dote: this.entero(raw.id_dote_energia) > 0 ? this.entero(raw.id_dote_energia) : null,
                 extras_compartidos_con: this.entero(raw.id_especial_compartidos) > 0 ? this.entero(raw.id_especial_compartidos) : null,
+                // Siempre, por lo mismo (tanda 9): `null` o `[]`, nada.
+                subtipo_del_extra_de: this.entero(raw.id_especial_subtipo) > 0 ? this.entero(raw.id_especial_subtipo) : null,
+                extras_de: this.extrasDe.map((fila) => fila.id),
+                // Solo con «Repite el mismo extra» (la API lo pide).
+                repite_mismo_extra_cada_niveles: raw.rep_mismo_extra === true && cadaNiveles > 0 ? cadaNiveles : null,
+                bonificador_por_extra: bonificador > 0 ? bonificador : null,
                 se_pierde: {
                     id_armadura: this.entero(raw.pierde_armadura),
                     escudo: raw.pierde_escudo === true,
@@ -757,12 +817,17 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                     veces_maximas: this.vecesMaximas(row.repetible, row.veces_maximas),
                     // Si hay alguna, ahora o al cargar, en todos (`null`, ninguna): sin la clave, la API conservaría la que tenía.
                     ...(conEnergias ? { id_energia: this.entero(row.id_energia) > 0 ? this.entero(row.id_energia) : null } : {}),
+                    ...(conSubtipos ? { id_subtipo: this.entero(row.id_subtipo) > 0 ? this.entero(row.id_subtipo) : null } : {}),
                 })),
             habilidades: this.construirHabilidadesPayload(),
             armas_naturales: cuerpoDeArmasNaturales(this.armasNaturales, false),
             // Siempre (sin `otorga_dote`, vacía): sin el campo, la API conservaría la que tenía.
             dotes_lista: raw.otorga_dote === true
-                ? this.dotesLista.map((fila) => ({ id_dote: fila.id, id_extra: Math.max(0, this.entero(fila.id_extra)) }))
+                ? this.dotesLista.map((fila) => ({
+                    id_dote: fila.id, id_extra: Math.max(0, this.entero(fila.id_extra)),
+                    // Todas o ninguna (tanda 9): la lista es de las que se eligen o de las que no.
+                    ...(this.dotesListaExcluidas ? { excluida: true } : {}),
+                }))
                 : [],
             habilidades_por_extra: this.habilidadesPorExtra
                 .filter((fila) => this.entero(fila.id_extra) > 0 && this.entero(fila.id_habilidad) > 0)
@@ -906,13 +971,19 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             pagina_manual: this.entero(especial.Manual?.Id) > 0 && this.entero(especial.Manual?.Pagina) > 0 ? this.entero(especial.Manual?.Pagina) : null,
             id_dote_energia: this.entero(especial.Energia_de_la_dote?.Id),
             id_especial_compartidos: this.entero(especial.Extras_compartidos_con?.Id),
+            id_especial_subtipo: this.entero(especial.Subtipo_del_extra_de?.Id),
+            cada_niveles: this.entero(especial.Repite_mismo_extra_cada_niveles) > 0 ? this.entero(especial.Repite_mismo_extra_cada_niveles) : null,
+            bonificador_extra: this.entero(especial.Bonificador_por_extra) > 0 ? this.entero(especial.Bonificador_por_extra) : null,
         });
         this.errores.limpiar();
+        this.extrasDe = (especial.Extras_de ?? []).filter((item) => this.entero(item?.Id) > 0)
+            .map((item) => ({ id: this.entero(item.Id), nombre: this.texto(item.Nombre) }));
         this.extraRows = this.hidratarExtras(especial);
         this.habilidadRows = this.hidratarHabilidades(especial);
         this.armasNaturales = filasDeArmasNaturales(especial.Armas_naturales);
         this.dotesLista = (especial.Dotes_lista ?? []).filter((fila) => this.entero(fila?.Id_dote) > 0)
             .map((fila) => ({ id: this.entero(fila.Id_dote), nombre: this.texto(fila.Dote), uid: this.uid(), id_extra: Math.max(0, this.entero(fila.Id_extra)) }));
+        this.dotesListaExcluidas = (especial.Dotes_lista ?? []).some((fila) => fila?.Excluida === true);
         this.habilidadesPorExtra = (especial.Habilidades_por_extra ?? [])
             .map((fila) => ({ uid: this.uid(), id_extra: this.entero(fila?.Id_extra), id_habilidad: this.entero(fila?.Id_habilidad), bonificador: this.entero(fila?.Bonificador) }));
         this.competencias = competenciasElegidasDe(especial.Competencias);
@@ -931,8 +1002,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
                 repetible: item.Repetible === true,
                 veces_maximas: this.vecesMaximas(item.Repetible, item.Veces_maximas),
                 id_energia: this.entero(item.Energia?.Id),
+                id_subtipo: this.entero(item.Subtipo?.Id),
             }));
         this.energiasCargadas = rows.some((row) => row.id_energia > 0);
+        this.subtiposCargados = rows.some((row) => row.id_subtipo > 0);
         return rows.length > 0 ? rows : [this.crearExtraRow()];
     }
 
@@ -1006,6 +1079,9 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             pagina_manual: null,
             id_dote_energia: 0,
             id_especial_compartidos: 0,
+            id_especial_subtipo: 0,
+            cada_niveles: null,
+            bonificador_extra: null,
         });
         this.errores.limpiar();
         this.resetFilas();
@@ -1015,9 +1091,12 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     private resetFilas(): void {
         this.extraRows = [this.crearExtraRow()];
         this.energiasCargadas = false;
+        this.subtiposCargados = false;
         this.habilidadRows = [this.crearHabilidadRow()];
         this.armasNaturales = [];
         this.dotesLista = [];
+        this.dotesListaExcluidas = false;
+        this.extrasDe = [];
         this.habilidadesPorExtra = [];
         this.competencias = competenciasVacias();
         this.hidratarPrerrequisitos(null);
@@ -1030,7 +1109,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     }
 
     private crearExtraRow(): EspecialExtraRow {
-        return { uid: this.uid(), id_extra: 0, orden: 1, busqueda: '', repetible: false, veces_maximas: null, id_energia: 0 };
+        return { uid: this.uid(), id_extra: 0, orden: 1, busqueda: '', repetible: false, veces_maximas: null, id_energia: 0, id_subtipo: 0 };
     }
 
     private crearHabilidadRow(): EspecialHabilidadRow {

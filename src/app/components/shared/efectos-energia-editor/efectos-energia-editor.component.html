@@ -1,0 +1,12 @@
+<div class="insercion-tarjetas">
+    <app-lista-de-catalogo titulo="Vulnerable a" [filas]="efectos.vulnerabilidades" [opciones]="opciones"
+        [deshabilitado]="deshabilitado" [error]="errorVulnerabilidades" textoAnadir="Añadir energía" vacio="Ninguna."
+        nota="Recibe la mitad más (+50 %) del daño de esa energía."
+        (anadir)="anadir('vulnerabilidades', $event)" (quitar)="quitar('vulnerabilidades', $event)">
+    </app-lista-de-catalogo>
+    <app-lista-de-catalogo titulo="Inmune a" [filas]="efectos.inmunidades" [opciones]="opciones"
+        [deshabilitado]="deshabilitado" [error]="errorInmunidades" textoAnadir="Añadir energía" vacio="Ninguna."
+        (anadir)="anadir('inmunidades', $event)" (quitar)="quitar('inmunidades', $event)">
+    </app-lista-de-catalogo>
+</div>
+<p class="efectos-energia__problema" role="alert" *ngIf="problema as texto">{{texto}}</p>

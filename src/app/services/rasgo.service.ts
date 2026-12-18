@@ -12,13 +12,17 @@ import { toBoolean, toInt, toText } from 'src/app/services/utils/normalizacion';
 import { EntradaGuardada } from 'src/app/services/utils/respuesta-de-escritura';
 import { camposDeEfectosEnergia } from 'src/app/services/utils/vulnerabilidades-energia';
 
-/** `RasgoDetalle` de la API (`GET /rasgos/<id>` y la respuesta del alta y la edición): claves cortas `i`, `n`, `d`, `o`. */
+/**
+ * `RasgoDetalle` de la API (`GET /rasgos/<id>` y la respuesta del alta y la edición): claves cortas `i`, `n`, `d`, `o`,
+ * y desde la tanda 9 (API 1.71.0) sus `Vulnerabilidades_energia` e `Inmunidades_energia` (`[]` sin ninguna).
+ */
 export function normalizeRasgoApi(raw: any): Rasgo {
     return {
         Id: toInt(raw?.i ?? raw?.Id),
         Nombre: toText(raw?.n ?? raw?.Nombre),
         Descripcion: toText(raw?.d ?? raw?.Descripcion),
         Oficial: toBoolean(raw?.o ?? raw?.Oficial, true),
+        ...camposDeEfectosEnergia(raw),
     };
 }
 

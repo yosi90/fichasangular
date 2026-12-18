@@ -435,6 +435,10 @@
                     [error]="errorResistenciasEnergia" (filasChange)="cambiarResistenciasEnergia($event)">
                 </app-resistencias-energia-editor>
 
+                <app-efectos-energia-editor [efectos]="efectosEnergia" [deshabilitado]="creacionBloqueada"
+                    (efectosChange)="cambiarEfectosEnergia($event)">
+                </app-efectos-energia-editor>
+
                 <section class="insercion-tarjeta">
                     <h3 class="insercion-tarjeta__titulo">Energía y reducción del daño</h3>
                     <div class="insercion-campos">

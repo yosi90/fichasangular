@@ -311,6 +311,29 @@ describe('NuevaRacialComponent', () => {
         expect(component.isDirty).toBeFalse();
     });
 
+    it('tanda 9: las vulnerabilidades y las inmunidades a la energía van y vuelven; las dos a la vez no se mandan', async () => {
+        racialSvc.getRacial.and.returnValue(of(buildRacial({
+            Vulnerabilidades_energia: [{ Id_tipo: 7, Tipo: 'Frío' }], Inmunidades_energia: [{ Id_tipo: 8, Tipo: 'Fuego' }],
+        })));
+        component.modo = 'editar';
+        component.idRacial = 41;
+        component.ngOnChanges({
+            modo: { currentValue: 'editar', previousValue: 'crear', firstChange: false, isFirstChange: () => false },
+            idRacial: { currentValue: 41, previousValue: null, firstChange: false, isFirstChange: () => false },
+        });
+        expect((component as any).construirPayload()).toEqual(jasmine.objectContaining({ vulnerabilidades_energia: [7], inmunidades_energia: [8] }));
+        expect(component.isDirty).toBeFalse();
+
+        // Cambiar solo las resistencias o los efectos cuenta como cambio.
+        component.cambiarEfectosEnergia({ ...component.efectosEnergia, vulnerabilidades: [] });
+        expect(component.isDirty).toBeTrue();
+        expect((component as any).construirPayload()).toEqual(jasmine.objectContaining({ vulnerabilidades_energia: [], inmunidades_energia: [8] }));
+
+        component.cambiarEfectosEnergia({ ...component.efectosEnergia, vulnerabilidades: [{ id: 8, nombre: 'Fuego' }] });
+        await component.guardarRacial();
+        expect(racialSvc.actualizarRacial).not.toHaveBeenCalled();
+    });
+
     it('usa PUT para actualizar en modo edición', async () => {
         racialSvc.getRacial.and.returnValues(
             of(buildRacial()),

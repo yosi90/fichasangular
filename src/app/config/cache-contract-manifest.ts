@@ -146,7 +146,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 8 con `Por_reserva_esencia` (el incarnum; API 1.30.0).
     // 9, con `Vulnerabilidades_energia` e `Inmunidades_energia` del subtipo y de sus rasgos (tanda 8z; API 1.70.0).
     { key: "subtipos", label: "Subtipos", schemaVersion: 9 },
-    { key: "rasgos", label: "Rasgos", schemaVersion: 2 },
+    // 3, con `Vulnerabilidades_energia` e `Inmunidades_energia` (tanda 9; API 1.71.0).
+    { key: "rasgos", label: "Rasgos", schemaVersion: 3 },
     { key: "conjuros", label: "Conjuros", schemaVersion: 6 },
     { key: "extras", label: "Extras", schemaVersion: 2 },
     // 21 con `Incarnum.Fusiones_en_chakra` (Chakra doble; tanda 3 de Magic of Incarnum, 2026-12-04): la del backend.
@@ -227,7 +228,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 61 con `Inmune` e `Id_especial_energia` en sus `Resistencias_energia` (el erudito elemental) y las de las aptitudes de
     // sus `Sustituciones` (el discípulo del Fénix; tanda 8y; API 1.69.0).
     // 62, con las aptitudes separadas por clase (E7, E8) y la «Familiaridad con el terreno mejorada» con «Elegir» (tanda 8z; API 1.70.0).
-    { key: "clases", label: "Clases", schemaVersion: 62 },
+    // 63, con `Otra_si_la_tiene`, `Dote_extra_de` y `Extra_a_distancia` en las dotes de sus niveles y `Excluida` en las
+    // `Dotes_lista` de sus aptitudes (el dictamen de las aptitudes que dan una dote; tanda 9; API 1.71.0).
+    { key: "clases", label: "Clases", schemaVersion: 63 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -243,7 +246,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 22 con las energías como `Extras` de «Resistencia a la energía» y el `Manual` de más aptitudes (tanda 8w; API 1.67.0).
     // 23 con `Energia` en cada extra, `Energia_de_la_dote` y `Extras_compartidos_con` (tanda 8y; API 1.69.0).
     // 24, con `Extras_de`, `Repite_mismo_extra_cada_niveles`, el `Subtipo` de cada extra y `Subtipo_del_extra_de` (tanda 8z; API 1.70.0).
-    { key: "especiales", label: "Especiales", schemaVersion: 24 },
+    // 25, con `Bonificador_por_extra` (la familiaridad con el terreno) y `Excluida` en sus `Dotes_lista` (tanda 9; API 1.71.0).
+    { key: "especiales", label: "Especiales", schemaVersion: 25 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 3 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 4 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },

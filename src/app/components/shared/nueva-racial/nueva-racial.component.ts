@@ -100,6 +100,14 @@ import { HabilidadCustomModalComponent } from '../habilidad-custom-modal/habilid
 import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 import { ListaDeCatalogoComponent } from '../lista-de-catalogo/lista-de-catalogo.component';
 import { ResistenciasEnergiaEditorComponent } from '../resistencias-energia-editor/resistencias-energia-editor.component';
+import { EfectosEnergiaEditorComponent } from '../efectos-energia-editor/efectos-energia-editor.component';
+import {
+    EfectosEnergiaDelFormulario,
+    cuerpoDeEfectosEnergia,
+    efectosEnergiaDe,
+    efectosEnergiaVacios,
+    problemaDeEfectosEnergia,
+} from 'src/app/services/utils/efectos-energia-formulario';
 import {
     FilaResistenciaEnergia,
     cuerpoDeResistenciasEnergia,
@@ -189,7 +197,7 @@ interface AtaqueRow {
     templateUrl: './nueva-racial.component.html',
     styleUrls: ['./nueva-racial.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, PrerrequisitoEditorHostComponent, ResistenciasEnergiaEditorComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, PrerrequisitoEditorHostComponent, ResistenciasEnergiaEditorComponent, EfectosEnergiaEditorComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaRacialComponent) }],
 })
 export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {
@@ -251,6 +259,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     /** Las resistencias a la energía que da el rasgo (`resistencias_energia`, con «Se suma»; tanda 8x). */
     resistenciasEnergia: FilaResistenciaEnergia[] = [];
     errorResistenciasEnergia: string | null = null;
+    /** Las energías a las que hace vulnerable e inmune (`vulnerabilidades_energia` e `inmunidades_energia`; tanda 9). */
+    efectosEnergia: EfectosEnergiaDelFormulario = efectosEnergiaVacios();
     racialesOpciones: OpcionCatalogo[] = [];
     tiposDoteOpciones: OpcionCatalogo[] = [];
     maniobrabilidades: OpcionCatalogo[] = [];
@@ -511,6 +521,10 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     cambiarResistenciasEnergia(filas: FilaResistenciaEnergia[]): void {
         this.resistenciasEnergia = filas;
         this.errorResistenciasEnergia = null;
+    }
+
+    cambiarEfectosEnergia(efectos: EfectosEnergiaDelFormulario): void {
+        this.efectosEnergia = efectos;
     }
 
     confirmarSalidaSiHayCambios(): Promise<boolean> {
@@ -821,9 +835,15 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         this.errorCuentaComo = fallo?.lista === 'cuentaComo' ? fallo.mensaje : null;
         // Las resistencias a la energía, como las comprueba la API (tanda 8x).
         this.errorResistenciasEnergia = problemaDeResistenciasEnergia(this.resistenciasEnergia, false);
+        // Con un problema, no se manda (antes devolvía `false` y se mandaba igual: lo rechazaba la API).
         if (this.errorResistenciasEnergia) {
             this.pasoActual = NuevaRacialComponent.PASO_CONDICIONALES;
-            return false;
+            return true;
+        }
+        // Una energía vulnerable e inmune a la vez: la API lo rechaza (tanda 9); el editor lo dice debajo.
+        if (problemaDeEfectosEnergia(this.efectosEnergia)) {
+            this.pasoActual = NuevaRacialComponent.PASO_CONDICIONALES;
+            return true;
         }
         if (fallo)
             this.pasoActual = {
@@ -984,6 +1004,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         this.cuentaComoRows = filasDeCuentaComo(racial);
         this.resistenciasEnergia = filasDeResistenciasEnergia(racial?.Resistencias_energia);
         this.errorResistenciasEnergia = null;
+        this.efectosEnergia = efectosEnergiaDe(racial);
         this.errorProgresion = null;
         this.errorBonificadores = null;
         this.errorCuentaComo = null;
@@ -1050,6 +1071,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         payload.bonificadores_condicionales = cuerpoDeBonificadores(this.bonificadoresRows);
         payload.cuenta_como = cuerpoDeCuentaComo(this.cuentaComoRows);
         payload.resistencias_energia = cuerpoDeResistenciasEnergia(this.resistenciasEnergia, false, true);
+        Object.assign(payload, cuerpoDeEfectosEnergia(this.efectosEnergia));
 
         return payload;
     }
@@ -1077,6 +1099,11 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
             progresion: payload.progresion ?? [],
             bonificadores_condicionales: payload.bonificadores_condicionales ?? [],
             cuenta_como: payload.cuenta_como ?? [],
+            // Las resistencias y las energías a las que hace vulnerable o inmune (tanda 9: sin ellas, cambiarlas no
+            // contaba como un cambio).
+            resistencias_energia: payload.resistencias_energia ?? [],
+            vulnerabilidades_energia: [...(payload.vulnerabilidades_energia ?? [])].sort((a, b) => a - b),
+            inmunidades_energia: [...(payload.inmunidades_energia ?? [])].sort((a, b) => a - b),
         };
 
         if ((payload.dotes?.length ?? 0) > 0) {
@@ -1275,6 +1302,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         this.cuentaComoRows = [];
         this.resistenciasEnergia = [];
         this.errorResistenciasEnergia = null;
+        this.efectosEnergia = efectosEnergiaVacios();
         this.errorProgresion = null;
         this.errorBonificadores = null;
         this.errorCuentaComo = null;
