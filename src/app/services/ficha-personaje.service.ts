@@ -140,7 +140,7 @@ export class FichaPersonajeService {
         if ((pj.VulnerabilidadesEnergia ?? []).length > 0) {
             notas += "\r\n\r\nVulnerabilidad a la energía:";
             (pj.VulnerabilidadesEnergia ?? []).forEach(v => {
-                notas += `\r\n${textoDeVulnerabilidad(v)} (+50 % del daño) [${origenesDeVulnerabilidad(v)}]`;
+                notas += `\r\n${textoDeVulnerabilidad(v, true)} [${origenesDeVulnerabilidad(v)}]`;
             });
         }
         form.getTextField('mod_ataque_base').setText(pj.Ataque_base);

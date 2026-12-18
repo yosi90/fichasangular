@@ -82,9 +82,12 @@ function conArticulo(energia: string): string {
     return /(a|dad)$/.test(nombre) ? `a la ${nombre}` : `al ${nombre}`;
 }
 
-/** «Vulnerable al frío»: una vulnerabilidad de la ficha. */
-export function textoDeVulnerabilidad(vulnerabilidad: { energia: string; }): string {
-    return `Vulnerable ${conArticulo(vulnerabilidad.energia)}`;
+/**
+ * «Vulnerable al frío»: una vulnerabilidad de la ficha; con `conElDano`, «Vulnerable al frío (+50 % del daño)» (el PDF y
+ * los detalles de los catálogos).
+ */
+export function textoDeVulnerabilidad(vulnerabilidad: { energia: string; }, conElDano = false): string {
+    return `Vulnerable ${conArticulo(vulnerabilidad.energia)}${conElDano ? ' (+50 % del daño)' : ''}`;
 }
 
 /** «Subtipo frío · Vulnerabilidad al fuego»: de dónde sale. */
@@ -98,7 +101,7 @@ export function origenesDeVulnerabilidad(vulnerabilidad: VulnerabilidadEnergiaTo
  */
 export function textosDeEfectosEnergia(entidad: EfectosEnergia | null | undefined): string[] {
     return [
-        ...(entidad?.Vulnerabilidades_energia ?? []).map((e) => `${textoDeVulnerabilidad({ energia: e.Tipo })} (+50 % del daño)`),
+        ...(entidad?.Vulnerabilidades_energia ?? []).map((e) => textoDeVulnerabilidad({ energia: e.Tipo }, true)),
         ...(entidad?.Inmunidades_energia ?? []).map((e) => `Inmune ${conArticulo(e.Tipo)}`),
     ];
 }
@@ -141,10 +144,8 @@ export function fuentesDeEfectosEnergia(
             const idSubtipo = toInt(s?.Id);
             return delSubtipo(origenDeSubtipo(s?.Nombre ?? subtipoPorId.get(idSubtipo)?.Nombre), idSubtipo);
         }),
-        ...(rasgosDelTipo ?? []).map((r) => ({
-            origen: `${r?.Nombre ?? ''}`.trim(), Vulnerabilidades_energia: r?.Vulnerabilidades_energia, Inmunidades_energia: r?.Inmunidades_energia,
-        })),
-        ...(raciales ?? []).map((r) => ({
+        // Los rasgos de su tipo y sus rasgos raciales, cada uno con su nombre.
+        ...[...(rasgosDelTipo ?? []), ...(raciales ?? [])].map((r) => ({
             origen: `${r?.Nombre ?? ''}`.trim(), Vulnerabilidades_energia: r?.Vulnerabilidades_energia, Inmunidades_energia: r?.Inmunidades_energia,
         })),
         ...tiene.flatMap((aptitud) => {
