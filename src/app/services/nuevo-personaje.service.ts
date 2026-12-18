@@ -5,8 +5,7 @@ import {
     ResistenciaDeOtraFuente,
     resistenciasDeLasAptitudesDeClase,
     resistenciasDeLosRaciales,
-    resistenciasDelMoldeado,
-    resistenciasDeLaEsenciaEnLaAptitud,
+    resistenciasDeLaEsenciaInvertida,
     tieneResistenciasComoDato,
     totalesDeResistencias,
 } from './utils/resistencias-energia';
@@ -13170,7 +13169,7 @@ export class NuevoPersonajeService {
 
     /**
      * Las resistencias de las fusiones de su formación de partida con la esencia invertida en cada una (tanda 8y;
-     * `resistenciasDelMoldeado`), con las actitudes de su alineamiento (la casulla planar).
+     * `resistenciasDeLaEsenciaInvertida`), con las actitudes de su alineamiento (la casulla planar).
      */
     private resistenciasDeSuFormacion(): ResistenciaDeOtraFuente[] {
         const fusiones = this.formacionParaResistencias?.fusiones ?? [];
@@ -13179,7 +13178,7 @@ export class NuevoPersonajeService {
         const actitudes = actitudesDeAlineamientoBasico(`${this.personajeCreacion?.Alineamiento ?? ''}`);
         const deLosMoldeados = fusiones.flatMap((f) => {
             const fusion = this.catalogoFusiones.find((c) => toInt(c?.Id) === toInt(f.idFusion));
-            return fusion ? resistenciasDelMoldeado(`${fusion.Nombre ?? ''}`, fusion.Resistencias_energia, toInt(f.esencia), actitudes,
+            return fusion ? resistenciasDeLaEsenciaInvertida(`${fusion.Nombre ?? ''}`, fusion.Resistencias_energia, toInt(f.esencia), actitudes,
                 [f.idChakraVinculo, f.idChakraSegundoVinculo]) : [];
         });
         // La esencia invertida en sus aptitudes (E3 de la revisión del máster de la 8y: la defensa de incarnum del duskling).
@@ -13188,7 +13187,7 @@ export class NuevoPersonajeService {
             .filter((r) => r.tipo === 'especial')
             .flatMap((r) => {
                 const especial = porId.get(toInt(r.id))?.Especial as Record<string, any> | undefined;
-                return especial ? resistenciasDeLaEsenciaEnLaAptitud(`${especial['Nombre'] ?? ''}`,
+                return especial ? resistenciasDeLaEsenciaInvertida(`${especial['Nombre'] ?? ''}`,
                     especial['Esencia']?.['Resistencias_por_esencia'], toInt(r.esencia)) : [];
             });
         return [...deLosMoldeados, ...deSusAptitudes];

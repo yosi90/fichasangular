@@ -23,8 +23,7 @@ import {
     normalizarResistenciasEnergiaDeAptitud,
     normalizarResistenciasEnergiaTotales,
     resistenciasDeLasAptitudesDeClase,
-    resistenciasDelMoldeado,
-    resistenciasDeLaEsenciaEnLaAptitud,
+    resistenciasDeLaEsenciaInvertida,
     totalesDeResistencias,
     valorDeResistenciaTotal,
 } from './utils/resistencias-energia';
@@ -265,9 +264,9 @@ describe('Reglas épicas, tanda 8y: las resistencias de los moldeados', () => {
             ],
         });
         expect(fusion.Resistencias_energia?.length).toBe(2);
-        const res = resistenciasDelMoldeado(fusion.Nombre, fusion.Resistencias_energia, 2, [1]);
+        const res = resistenciasDeLaEsenciaInvertida(fusion.Nombre, fusion.Resistencias_energia, 2, [1]);
         expect(res.map((r) => [r.origen, r.energia, r.valor, r.como])).toEqual([['Casulla planar (esencia 2)', 'Frío', 15, 'aptitud']]);
-        expect(resistenciasDelMoldeado(fusion.Nombre, fusion.Resistencias_energia, 0, [2]).map((r) => r.valor)).toEqual([5, 5]);
+        expect(resistenciasDeLaEsenciaInvertida(fusion.Nombre, fusion.Resistencias_energia, 0, [2]).map((r) => r.valor)).toEqual([5, 5]);
     });
 
     it('las garras de kruthik, solo vinculadas a los hombros (E2 de la revisión del máster de la 8y)', () => {
@@ -276,16 +275,16 @@ describe('Reglas épicas, tanda 8y: las resistencias de los moldeados', () => {
                 { Id_tipo: 8, Tipo: 'Ácido', Valor_base: 10, Por_esencia: 5, Id_chakra: 39, Chakra: 'Hombros' }],
         });
         expect(garras.Resistencias_energia?.[0].Id_chakra).toBe(39);
-        expect(resistenciasDelMoldeado(garras.Nombre, garras.Resistencias_energia, 1)).toEqual([]);
-        expect(resistenciasDelMoldeado(garras.Nombre, garras.Resistencias_energia, 1, [], [35, null])).toEqual([]);
-        expect(resistenciasDelMoldeado(garras.Nombre, garras.Resistencias_energia, 1, [], [null, 39]).map((r) => [r.origen, r.valor]))
+        expect(resistenciasDeLaEsenciaInvertida(garras.Nombre, garras.Resistencias_energia, 1)).toEqual([]);
+        expect(resistenciasDeLaEsenciaInvertida(garras.Nombre, garras.Resistencias_energia, 1, [], [35, null])).toEqual([]);
+        expect(resistenciasDeLaEsenciaInvertida(garras.Nombre, garras.Resistencias_energia, 1, [], [null, 39]).map((r) => [r.origen, r.valor]))
             .toEqual([['Garras de kruthik (esencia 1)', 15]]);
     });
 
     it('la esencia invertida en la defensa de incarnum del duskling, 1 por punto (E3 de la revisión del máster de la 8y)', () => {
         const filas = [{ Id_tipo: 8, Tipo: 'Ácido', Por_esencia: 1 }, { Id_tipo: 12, Tipo: 'Sónico', Por_esencia: 1 }];
-        expect(resistenciasDeLaEsenciaEnLaAptitud('Defensa de incarnum (duskling)', filas, 0)).toEqual([]);
-        expect(resistenciasDeLaEsenciaEnLaAptitud('Defensa de incarnum (duskling)', filas, 3).map((r) => [r.origen, r.energia, r.valor, r.como]))
+        expect(resistenciasDeLaEsenciaInvertida('Defensa de incarnum (duskling)', filas, 0)).toEqual([]);
+        expect(resistenciasDeLaEsenciaInvertida('Defensa de incarnum (duskling)', filas, 3).map((r) => [r.origen, r.energia, r.valor, r.como]))
             .toEqual([['Defensa de incarnum (duskling) (esencia 3)', 'Ácido', 3, 'aptitud'], ['Defensa de incarnum (duskling) (esencia 3)', 'Sónico', 3, 'aptitud']]);
     });
 });

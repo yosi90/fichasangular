@@ -309,44 +309,28 @@ export function energiasElegidasDeLasAptitudes(
 }
 
 /**
- * Las resistencias de los moldeados de su formación (tanda 8y; `soulmeld_resistencias_energia`): `Valor_base +
- * Por_esencia × esencia invertida`, las de una actitud solo si es de su alineamiento (la casulla planar), como una aptitud
- * (no se apilan). Origen: «<fusión> (esencia N)». La misma regla que `del_moldeado` de la API.
+ * Las resistencias de un moldeado o de una aptitud con `esencia` invertida (tanda 8y): `Valor_base` (0 sin él) más
+ * `Por_esencia` por punto, como una aptitud (no se apilan). Las filas de un moldeado (`Fusion.Resistencias_energia`,
+ * `soulmeld_resistencias_energia`) con actitud valen solo si es de su alineamiento (`actitudes`: la casulla planar) y con
+ * chakra, solo vinculadas a él (`vinculos`: las garras de kruthik, a los hombros; E2 de la revisión del máster de la 8y);
+ * las de una aptitud (`Esencia.Resistencias_por_esencia`; E3: la defensa de incarnum del bárbaro duskling, 1 contra las
+ * cinco por punto) no llevan ni base ni actitud ni chakra. Origen: «<nombre> (esencia N)». La misma regla que la API
+ * (`resistencias_energia.de_la_esencia_invertida`).
  */
-export function resistenciasDelMoldeado(
+export function resistenciasDeLaEsenciaInvertida(
     nombre: string,
-    filas: ReadonlyArray<{ Id_tipo: number; Tipo: string; Valor_base: number; Por_esencia: number; Id_actitud?: number | null; Id_chakra?: number | null; }> | null | undefined,
+    filas: ReadonlyArray<{ Id_tipo: number; Tipo: string; Valor_base?: number; Por_esencia: number; Id_actitud?: number | null; Id_chakra?: number | null; }> | null | undefined,
     esencia: number,
     actitudes: ReadonlyArray<number> = [],
     vinculos: ReadonlyArray<number | null | undefined> = [],
 ): ResistenciaDeOtraFuente[] {
     const puntos = Math.max(0, toInt(esencia));
-    const origen = puntos > 0 ? `${nombre.trim()} (esencia ${puntos})` : nombre.trim();
+    const origen = puntos > 0 ? `${`${nombre ?? ''}`.trim()} (esencia ${puntos})` : `${nombre ?? ''}`.trim();
     const vinculados = vinculos.map((c) => toInt(c)).filter((c) => c > 0);
     return (filas ?? [])
         .filter((fila) => fila?.Id_actitud === null || fila?.Id_actitud === undefined || actitudes.includes(toInt(fila.Id_actitud)))
-        // Con un chakra, solo vinculada a él (las garras de kruthik, a los hombros; E2 de la revisión del máster de la 8y).
-        .filter((fila) => toInt(fila?.Id_chakra) <= 0 || vinculados.includes(toInt(fila.Id_chakra)))
-        .map((fila) => ({ origen, idTipo: toInt(fila.Id_tipo), energia: `${fila.Tipo ?? ''}`, valor: toInt(fila.Valor_base) + toInt(fila.Por_esencia) * puntos, como: 'aptitud' as ComoCuentaLaResistencia }))
-        .filter((r) => r.idTipo > 0 && r.valor > 0);
-}
-
-/**
- * Las resistencias de la esencia invertida en una aptitud (`Esencia.Resistencias_por_esencia`; E3 de la revisión del máster
- * de la 8y: la defensa de incarnum del bárbaro duskling, 1 contra las cinco por punto), con el origen «Aptitud (esencia
- * N)». La misma regla que la API (`resistencias_energia.de_la_esencia_en_la_aptitud`).
- */
-export function resistenciasDeLaEsenciaEnLaAptitud(
-    nombre: string,
-    filas: ReadonlyArray<{ Id_tipo: number; Tipo: string; Por_esencia: number; }> | null | undefined,
-    esencia: number,
-): ResistenciaDeOtraFuente[] {
-    const puntos = Math.max(0, toInt(esencia));
-    if (puntos < 1)
-        return [];
-    const origen = `${nombre.trim()} (esencia ${puntos})`;
-    return (filas ?? [])
-        .map((fila) => ({ origen, idTipo: toInt(fila?.Id_tipo), energia: `${fila?.Tipo ?? ''}`, valor: toInt(fila?.Por_esencia) * puntos, como: 'aptitud' as ComoCuentaLaResistencia }))
+        .filter((fila) => toInt(fila?.Id_chakra) <= 0 || vinculados.includes(toInt(fila?.Id_chakra)))
+        .map((fila) => ({ origen, idTipo: toInt(fila?.Id_tipo), energia: `${fila?.Tipo ?? ''}`, valor: toInt(fila?.Valor_base) + toInt(fila?.Por_esencia) * puntos, como: 'aptitud' as ComoCuentaLaResistencia }))
         .filter((r) => r.idTipo > 0 && r.valor > 0);
 }
 
