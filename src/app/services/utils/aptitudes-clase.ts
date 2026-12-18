@@ -8,6 +8,7 @@ import { caracteristicaPorId } from 'src/app/services/utils/caracteristicas';
 import { idNombre, primerEntero, toArray, toBoolean, toInt, toText } from 'src/app/services/utils/normalizacion';
 import { MotivosPrerrequisitos, compararActitud } from 'src/app/services/utils/prerrequisitos-evaluacion';
 import { frasePrerrequisito, grupoOpcionalPrerrequisito } from 'src/app/services/utils/prerrequisito-frase';
+import { tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import type { ClaseEspecialExtraPendiente, SeleccionExtrasEspecialesClase } from 'src/app/services/nuevo-personaje.service';
 
 /*
@@ -301,7 +302,7 @@ export async function elegirExtrasDeLosPendientes(
     pendientes: readonly ClaseEspecialExtraPendiente[],
     pantalla: {
         idsYaTomados: (idEspecial: number, idClase: number) => number[];
-        cargarEspecial: (idEspecial: number) => Promise<Pick<EspecialClaseDetalle, 'Extras' | 'Energia_de_la_dote' | 'Extras_compartidos_con'> | null | undefined>;
+        cargarEspecial: (idEspecial: number) => Promise<ReglasDelExtraDeAptitud | null | undefined>;
         /** Las energías que eligió con esa dote (tanda 8y: *Sustitución de energía*, para la especialidad elemental). */
         energiasDeLaDote?: (idDote: number) => number[];
         sinExtras: (pendiente: ClaseEspecialExtraPendiente) => Promise<unknown>;
@@ -310,11 +311,15 @@ export async function elegirExtrasDeLosPendientes(
 ): Promise<SeleccionExtrasEspecialesClase | null> {
     const selecciones: SeleccionExtrasEspecialesClase = {};
     for (const pendiente of pendientes) {
-        const elegidosEnEsteNivel = Object.entries(selecciones)
-            .filter(([clave]) => pendientes.find((p) => p.clave === clave)?.idEspecial === pendiente.idEspecial)
+        const elegidosEnEsteNivelCon = (idEspecial: number) => Object.entries(selecciones)
+            .filter(([clave]) => pendientes.find((p) => p.clave === clave)?.idEspecial === idEspecial)
             .map(([, elegido]) => elegido.idExtra);
-        const extras = pendiente.opciones ?? extrasDeLaAptitudConSusReglas(await pantalla.cargarEspecial(pendiente.idEspecial), pantalla,
-            [...pantalla.idsYaTomados(pendiente.idEspecial, pendiente.idClase ?? 0), ...elegidosEnEsteNivel]);
+        const extras = pendiente.opciones ?? extrasDeLaAptitudConSusReglas(await pantalla.cargarEspecial(pendiente.idEspecial), {
+            ...pantalla,
+            // Los terrenos de la familiaridad elegidos en este mismo nivel también valen para la mejorada (tanda 8z).
+            idsYaTomados: (idEspecial, idClase) => [...pantalla.idsYaTomados(idEspecial, idClase), ...elegidosEnEsteNivelCon(idEspecial)],
+        }, [...pantalla.idsYaTomados(pendiente.idEspecial, pendiente.idClase ?? 0), ...elegidosEnEsteNivelCon(pendiente.idEspecial)],
+        pendiente.nivel);
         if (extras.length < 1) {
             await pantalla.sinExtras(pendiente);
             return null;
@@ -327,24 +332,49 @@ export async function elegirExtrasDeLosPendientes(
     return selecciones;
 }
 
+/** Lo de una aptitud que decide qué extras se le ofrecen (`extrasDeLaAptitudConSusReglas`). */
+export type ReglasDelExtraDeAptitud = Pick<EspecialClaseDetalle, 'Extras' | 'Energia_de_la_dote' | 'Extras_compartidos_con'
+    | 'Extras_de' | 'Repite_mismo_extra_cada_niveles'>;
+
+/**
+ * Cuántas veces puede tener el mismo extra una elección hecha a ese nivel de su clase, con `Repite_mismo_extra_cada_niveles`
+ * (tanda 8z; `tope_al_nivel` de `utils/extras_de_especial.py`): `ceil(nivel / cada) - 1`. Con 10, la familiaridad con el
+ * terreno mejorada lleva un terreno a +2 entre el 11.º y el 20.º (una mejora) y a +3 entre el 21.º y el 30.º (dos).
+ */
+export function topeDelMismoExtraAlNivel(nivel: number, cada: number): number {
+    return cada > 0 ? Math.max(0, Math.ceil(toInt(nivel) / cada) - 1) : 0;
+}
+
 /**
  * Los extras elegibles de una aptitud (`extrasElegiblesEspecial`) con lo que la ata a otra (tanda 8y; la misma regla que
  * `utils/extras_de_especial.py` de la API): sin los extras ya elegidos con `Extras_compartidos_con` (la familiaridad con el
  * terreno planario no repite un terreno de la otra) y, con `Energia_de_la_dote`, solo los que dan una energía elegida con
- * esa dote (la especialidad elemental, con *Sustitución de energía*). Cada extra que da una energía, con su `energia`.
+ * esa dote (la especialidad elemental, con *Sustitución de energía*). Con `Extras_de` (tanda 8z), solo los ya elegidos
+ * con alguna de esas aptitudes (la familiaridad con el terreno mejorada, los terrenos de la familiaridad y de la
+ * planaria) y, con `Repite_mismo_extra_cada_niveles` y el nivel de la clase en esta elección (`nivelClase`), solo los que
+ * aún no llegan a su tope a ese nivel (`topeDelMismoExtraAlNivel`); sin el nivel, sin tope (la API lo comprueba igual).
+ * Cada extra que da una energía, con su `energia`.
  */
 export function extrasDeLaAptitudConSusReglas(
-    especial: Pick<EspecialClaseDetalle, 'Extras' | 'Energia_de_la_dote' | 'Extras_compartidos_con'> | null | undefined,
+    especial: ReglasDelExtraDeAptitud | null | undefined,
     reglas: { idsYaTomados: (idEspecial: number, idClase: number) => number[]; energiasDeLaDote?: (idDote: number) => number[]; },
     idsYaTomados: Iterable<number>,
+    nivelClase: number | null = null,
 ): ExtraElegibleEspecial[] {
+    const tomados = Array.from(idsYaTomados, (id) => toInt(id));
     const compartida = toInt(especial?.Extras_compartidos_con?.Id);
     const deLaOtra = compartida > 0 ? new Set(reglas.idsYaTomados(compartida, 0)) : new Set<number>();
+    const origenes = toArray(especial?.Extras_de).map((o) => toInt(o?.Id)).filter((id) => id > 0);
+    const deLosOrigenes = origenes.length > 0 ? new Set(origenes.flatMap((id) => reglas.idsYaTomados(id, 0).map((x) => toInt(x)))) : null;
+    const cada = toInt(especial?.Repite_mismo_extra_cada_niveles);
+    const tope = cada > 0 && toInt(nivelClase) > 0 ? topeDelMismoExtraAlNivel(toInt(nivelClase), cada) : null;
     const idDote = toInt(especial?.Energia_de_la_dote?.Id);
     const energias = idDote > 0 && reglas.energiasDeLaDote ? new Set(reglas.energiasDeLaDote(idDote)) : null;
     const energiaDe = new Map(toArray(especial?.Extras).map((e) => [toInt(e?.Id_extra), e?.Energia ?? null] as const));
-    return extrasElegiblesEspecial(especial, idsYaTomados)
+    return extrasElegiblesEspecial(especial, tomados)
         .filter((extra) => !deLaOtra.has(extra.id))
+        .filter((extra) => deLosOrigenes === null || deLosOrigenes.has(extra.id))
+        .filter((extra) => tope === null || tomados.filter((id) => id === extra.id).length < tope)
         .filter((extra) => energias === null || !energiaDe.get(extra.id) || energias.has(toInt(energiaDe.get(extra.id)!.Id)))
         .map((extra) => {
             const energia = energiaDe.get(extra.id);
@@ -510,4 +540,31 @@ export function motivoFueraDeLaListaDeLaAptitud(lista: EspecialDoteDeLista[] | n
     if (idExtra === null || toInt(idExtra) <= 0 || filas.some((item) => item.Id_extra <= 0 || item.Id_extra === toInt(idExtra)))
         return null;
     return `En este hueco, ${nombreDote} solo va con ${filas.map((item) => item.Extra ?? '').filter((e) => e.length > 0).join(' o ')}.`;
+}
+
+/**
+ * Si la aptitud de una fila de la tabla de una clase (`Especial` de la caché `clases`) tiene un detalle que diga algo: lo
+ * que no tiene descripción no se pulsa (los catálogos, como los lee la persona; tanda 8z). Sin el dato (la fila no trae
+ * `Descripcion`), se da por sí.
+ */
+export function aptitudConDescripcion(especial: Record<string, any> | null | undefined): boolean {
+    return !especial || !('Descripcion' in especial) || tieneTextoVisible(especial['Descripcion']);
+}
+
+/**
+ * Los ids de las aptitudes de las tablas de esas clases (y de sus niveles de sustitución) que se sabe que no tienen
+ * descripción (`aptitudConDescripcion`): las listas que solo traen su id y su nombre (la ficha del personaje, lo que da
+ * según una ex clase) no las dejan pulsar.
+ */
+export function aptitudesSinDescripcion(clases: ReadonlyArray<Clase | null | undefined> | null | undefined): Set<number> {
+    const sin = new Set<number>();
+    (clases ?? []).forEach((clase) => [
+        ...(clase?.Desglose_niveles ?? []).flatMap((nivel) => nivel?.Especiales ?? []),
+        ...(clase?.Sustituciones ?? []).flatMap((juego) => juego?.Niveles ?? []).flatMap((nivel) => nivel?.Especiales ?? []),
+    ].forEach((especialNivel) => {
+        const especial = especialDelNivel(especialNivel);
+        if (toInt(especial?.['Id']) > 0 && !aptitudConDescripcion(especial))
+            sin.add(toInt(especial['Id']));
+    }));
+    return sin;
 }

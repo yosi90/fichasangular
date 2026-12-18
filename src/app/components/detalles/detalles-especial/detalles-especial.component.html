@@ -2,9 +2,12 @@
     <app-ficha-cabecera icono="especial"
         tipo="Especial de clase"
         [nombre]="especial.Nombre"
+        [manual]="especial.Manual"
         [oficial]="especial.Oficial"
         [etiquetas]="etiquetas"
-        [modificable]="modificable" (modificar)="modificar.emit(especial)">
+        [modificable]="modificable"
+        (abrirManual)="abrirDetalleManual()"
+        (modificar)="modificar.emit(especial)">
     </app-ficha-cabecera>
 
     <app-ficha-datos [datos]="datos" titulo="Datos del especial"></app-ficha-datos>

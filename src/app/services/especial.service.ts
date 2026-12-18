@@ -19,7 +19,7 @@ import {
 } from "../interfaces/especial";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
 import { cabeceraApiConFirebase } from './platform-session.service';
-import { idNombre, toArray, toBoolean, toInt, toNumber, toText } from 'src/app/services/utils/normalizacion';
+import { idNombre, idNombres, toArray, toBoolean, toInt, toNumber, toText } from 'src/app/services/utils/normalizacion';
 import { cacheRtdbOApi, escucharRtdb } from './catalogo-api';
 import { leerCompetencias } from 'src/app/services/utils/competencias';
 import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
@@ -133,6 +133,8 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         Rd_se_apila: toBoolean(raw?.Rd_se_apila),
         Energia_de_la_dote: idNombre(raw?.Energia_de_la_dote),
         Extras_compartidos_con: idNombre(raw?.Extras_compartidos_con),
+        Extras_de: idNombres(raw?.Extras_de),
+        Repite_mismo_extra_cada_niveles: toInt(raw?.Repite_mismo_extra_cada_niveles) > 0 ? toInt(raw?.Repite_mismo_extra_cada_niveles) : null,
         Subtipo_del_extra_de: idNombre(raw?.Subtipo_del_extra_de),
         Se_pierde: normalizeSePierde(raw?.Se_pierde),
         Tipo_bonificador: idNombre(raw?.Tipo_bonificador),

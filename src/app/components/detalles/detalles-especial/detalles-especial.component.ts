@@ -3,6 +3,7 @@ import { DatoFicha, datosEsenciaRasgo } from 'src/app/components/detalles/ficha'
 import { ArmaNatural } from 'src/app/interfaces/arma-natural';
 import { Comodin } from 'src/app/interfaces/comodin';
 import { EspecialClaseDetalle, EspecialExtraRef, EspecialHabilidadRef } from 'src/app/interfaces/especial';
+import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { NOMBRES_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
@@ -31,6 +32,8 @@ interface HabilidadVisible {
     standalone: false
 })
 export class DetallesEspecialComponent {
+    constructor(private manualDetalleNavSvc: ManualDetalleNavigationService) { }
+
     /**
      * «Modificar» en la cabecera (desde las pestañas, con permiso): en B, que no tiene «Modificar» en el menú, es por
      * donde se edita este catálogo.
@@ -166,6 +169,14 @@ export class DetallesEspecialComponent {
             idExtra: habilidad?.Id_extra,
             extraComodin: habilidad?.Extra_comodin,
             soportaExtra: false,
+        });
+    }
+
+    /** La cita de la cabecera (el manual y su página, de la caché `especiales`): abre el detalle del manual. */
+    abrirDetalleManual() {
+        this.manualDetalleNavSvc.abrirDetalleManual({
+            id: this.especial?.Manual?.Id,
+            nombre: this.especial?.Manual?.Nombre,
         });
     }
 

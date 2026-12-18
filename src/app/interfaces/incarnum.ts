@@ -401,6 +401,11 @@ export interface PersonajeIncarnumFusionFormada {
     vinculo: PersonajeIncarnumRef | null;
     /** El otro chakra al que se vincula a la vez (el doble vínculo del tótem), o `null`. */
     segundoVinculo: PersonajeIncarnumRef | null;
+    /**
+     * El componente del alineamiento con el que la moldea (la casulla planar; tanda 8z), o `null` sin elegir. Su resistencia
+     * cuenta solo la energía de ese componente si sigue en su alineamiento (`actitudesDelMoldeado`).
+     */
+    actitud?: { id: number; nombre: string; } | null;
     esencia: number;
     capacidad: number;
     nivelMoldeador: number | null;
@@ -480,6 +485,12 @@ export interface FormacionIncarnumFusionDto {
     idChakraVinculo?: number | null;
     /** El otro chakra al que se vincula a la vez (doble vínculo): con `idChakraVinculo`, el que ocupa y el del tótem. */
     idChakraSegundoVinculo?: number | null;
+    /**
+     * El componente de su alineamiento con el que se moldea (tanda 8z: la casulla planar, *Magia del incarnum*, págs. 82-83),
+     * en las fusiones con `Resistencias_energia` por actitud: una de esas actitudes y de su alineamiento; con dos que valgan,
+     * obligatorio (`componentesDelMoldeado`).
+     */
+    idActitud?: number | null;
     esencia: number;
 }
 

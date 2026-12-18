@@ -65,6 +65,7 @@ import {
     textoPeso,
     textoPrecio,
 } from 'src/app/services/utils/equipo-texto';
+import { aptitudesSinDescripcion } from 'src/app/services/utils/aptitudes-clase';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { caDeSiempreDeRaciales, camposCaDeLaRaza } from 'src/app/services/utils/habilidades-raciales';
 import { buildManiobrabilidadInfoSecciones, ManiobrabilidadLike, tieneManiobrabilidadVisible } from 'src/app/services/utils/maniobrabilidad-info';
@@ -184,6 +185,8 @@ interface EntradaLista<T = unknown> {
     ayuda?: string;
     clave?: string;
     ref?: T;
+    /** No se pulsa aunque la lista abra sus entradas: su detalle no diría nada (una aptitud sin descripción; tanda 8z). */
+    sinDetalle?: boolean;
 }
 
 interface HabilidadFila {
@@ -1516,6 +1519,8 @@ ${envejecimiento}` : edades;
         const clases = (pj.desgloseClases ?? []).filter((c) => this.esVisible(c?.Nombre));
         const textoClases = clases.map((c) => textoClasePersonaje(c)).join(' / ');
         const alineamiento = this.texto(pj.Alineamiento);
+        // Las aptitudes que, según las tablas de las clases, no tienen descripción: no se pulsan (tanda 8z).
+        const aptitudesSinTexto = aptitudesSinDescripcion(this.getCatalogoClasesEfectivo());
 
         const modelo: ModeloFicha = {
             ...this.modeloVacio(),
@@ -1564,7 +1569,16 @@ ${envejecimiento}` : edades;
                 const extra = this.getExtraVisibleEspecial(c);
                 // La que ha perdido por una ex clase: «Castigar al mal · perdida (ex paladín)».
                 const perdida = (c.Perdida_por ?? []).map((n) => n.toLowerCase()).join(', ');
-                return { texto: c.Nombre.trim() + (extra ? ` (${extra})` : ''), ref: c.Nombre.trim(), ...(perdida ? { nota: `perdida (${perdida})` } : {}) };
+                // Las veces que otra aptitud la mejora con su mismo extra: «Familiaridad con el terreno (Desierto) · mejorada
+                // 2 veces» (la familiaridad con el terreno mejorada; tanda 8z).
+                const mejoras = toInt(c.Mejoras);
+                const nota = [perdida ? `perdida (${perdida})` : '', mejoras > 0 ? `mejorada ${mejoras} ${mejoras === 1 ? 'vez' : 'veces'}` : '']
+                    .filter(Boolean).join(' · ');
+                return {
+                    texto: c.Nombre.trim() + (extra ? ` (${extra})` : ''), ref: c.Nombre.trim(),
+                    ...(nota ? { nota } : {}),
+                    ...(aptitudesSinTexto.has(toInt(c.Id)) ? { sinDetalle: true } : {}),
+                };
             }),
             gradosSumados: (pj.GradosSumados ?? []).map((grado) => ({
                 nombre: grado.especial,

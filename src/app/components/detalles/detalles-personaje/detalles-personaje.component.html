@@ -219,7 +219,7 @@
     <ul class="ficha-lista" [class.ficha-lista--columnas]="columnas">
         <li class="ficha-lista__item" *ngFor="let entrada of entradas">
             <span [matTooltip]="entrada.ayuda ?? ''" [matTooltipDisabled]="!entrada.ayuda" matTooltipClass="tt-accent tt-multiline">
-                <button type="button" class="ficha-enlace" *ngIf="abrir; else entradaTexto" (click)="abrir(entrada.ref)">{{entrada.texto}}</button>
+                <button type="button" class="ficha-enlace" *ngIf="abrir && !entrada.sinDetalle; else entradaTexto" (click)="abrir(entrada.ref)">{{entrada.texto}}</button>
                 <ng-template #entradaTexto>{{entrada.texto}}</ng-template>
                 <span class="personaje-nota" *ngIf="entrada.nota"> {{entrada.nota}}</span>
             </span>

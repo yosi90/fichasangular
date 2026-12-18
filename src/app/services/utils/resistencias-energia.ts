@@ -309,6 +309,17 @@ export function energiasElegidasDeLasAptitudes(
 }
 
 /**
+ * Las actitudes con las que cuentan las filas por actitud de un moldeado (tanda 8z; `actitudes_del_moldeado` de la API): la
+ * elegida al moldearlo (`idActitud`: la casulla planar, *Magia del incarnum*, págs. 82-83) si sigue en su alineamiento; si
+ * no, o sin elegir, las de su alineamiento (con dos, las dos: las fichas de antes de elegirla).
+ */
+export function actitudesDelMoldeado(actitudesAlineamiento: ReadonlyArray<number>, elegida?: number | null): number[] {
+    const suyas = actitudesAlineamiento.map((a) => toInt(a)).filter((a) => a > 0);
+    const id = toInt(elegida);
+    return id > 0 && suyas.includes(id) ? [id] : suyas;
+}
+
+/**
  * Las resistencias de un moldeado o de una aptitud con `esencia` invertida (tanda 8y): `Valor_base` (0 sin él) más
  * `Por_esencia` por punto, como una aptitud (no se apilan). Las filas de un moldeado (`Fusion.Resistencias_energia`,
  * `soulmeld_resistencias_energia`) con actitud valen solo si es de su alineamiento (`actitudes`: la casulla planar) y con

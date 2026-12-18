@@ -71,6 +71,12 @@
                                             (click)="vincular(fila.fusion.Id, vinculo.idChakra)">{{vinculo.texto}}</button>
                                     </span>
                                     <span class="ficha-nota" *ngIf="fila.nota">{{fila.nota}}</span>
+                                    <span class="formacion-vinculos" *ngIf="fila.componentes.length > 0" role="group"
+                                        [attr.aria-label]="'Componente del alineamiento de ' + fila.fusion.Nombre">
+                                        <button type="button" *ngFor="let componente of fila.componentes" class="formacion-vinculo"
+                                            [class.formacion-vinculo--activo]="componente.activo" [attr.aria-pressed]="componente.activo"
+                                            (click)="elegirComponente(fila.fusion.Id, componente.idActitud)">{{componente.texto}}</button>
+                                    </span>
                                 </ng-container>
                             </td>
                             <td class="ficha-num formacion-esencia">

@@ -517,6 +517,11 @@ export interface PersonajeEspecialDto extends PersonajeNombreIdDto {
     idClase?: number | null;
     /** La energía que da su extra (API 1.69.0, tanda 8y: el aire de la especialidad elemental, electricidad); `null` sin ella. */
     energia?: { id: number; nombre: string; } | null;
+    /**
+     * Tanda 8z: cuántas veces la mejoran las aptitudes que eligen entre sus extras ya elegidos (`Especial.Extras_de`: la
+     * familiaridad con el terreno mejorada con este mismo terreno; +1 cada una). 0 sin ninguna.
+     */
+    mejoras?: number;
 }
 
 /**

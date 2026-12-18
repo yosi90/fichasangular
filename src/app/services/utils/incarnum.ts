@@ -632,6 +632,30 @@ export function calcularIncarnumBorrador(e: EntradaIncarnumBorrador): PersonajeI
     return bloque;
 }
 
+/**
+ * Las actitudes de las filas de resistencia de una fusión que van por actitud (tanda 8z: la casulla planar da frío con el
+ * bueno, ácido con el maligno, fuego con el legal y electricidad con el caótico), una vez cada una y por su orden.
+ */
+export function actitudesDeResistenciaDeFusion(fusion: Pick<Fusion, 'Resistencias_energia'> | null | undefined): { Id: number; Nombre: string; }[] {
+    const vistas = new Map<number, string>();
+    (fusion?.Resistencias_energia ?? []).forEach((fila) => {
+        const id = toInt(fila?.Id_actitud);
+        if (id > 0 && !vistas.has(id))
+            vistas.set(id, `${fila?.Actitud ?? ''}`.trim());
+    });
+    return Array.from(vistas, ([Id, Nombre]) => ({ Id, Nombre }));
+}
+
+/**
+ * Los componentes de su alineamiento con los que puede moldear una fusión de resistencias por actitud (tanda 8z): los de
+ * `actitudesDeResistenciaDeFusion` que tiene en su alineamiento (`actitudes`). Con dos, la formación pide elegir uno
+ * (`idActitud`); con uno, es ese; vacío en las demás fusiones.
+ */
+export function componentesDelMoldeado(fusion: Pick<Fusion, 'Resistencias_energia'> | null | undefined, actitudes: ReadonlyArray<number>): { Id: number; Nombre: string; }[] {
+    const suyas = new Set(actitudes.map((a) => toInt(a)));
+    return actitudesDeResistenciaDeFusion(fusion).filter((a) => suyas.has(a.Id));
+}
+
 /** Los chakras a los que se vincula una fusión de la formación: el vínculo y el segundo (el doble vínculo), si los tiene. */
 export function vinculosDeFusion(f: { idChakraVinculo?: number | null; idChakraSegundoVinculo?: number | null; }): number[] {
     return [f.idChakraVinculo, f.idChakraSegundoVinculo].map((id) => toInt(id)).filter((id) => id > 0);
@@ -710,6 +734,14 @@ export function esenciaInvertida(formacion: FormacionIncarnumDto | null | undefi
         + (formacion?.receptaculos ?? []).reduce((s, r) => s + toInt(r.esencia), 0);
 }
 
+/** El componente elegido al moldearla (`idActitud`), con el nombre de su fila, como `actitud` de la ficha; `null` sin él. */
+function actitudDelBorrador(fusion: Fusion | undefined, idActitud: number | null | undefined): { id: number; nombre: string; } | null {
+    const id = toInt(idActitud);
+    if (id <= 0)
+        return null;
+    return { id, nombre: actitudesDeResistenciaDeFusion(fusion).find((a) => a.Id === id)?.Nombre ?? '' };
+}
+
 function formacionDelBorrador(formacion: FormacionIncarnumDto, bloque: PersonajeIncarnum, catalogo: Fusion[]): PersonajeIncarnumFormacion | null {
     if (formacion.fusiones.length < 1 && formacion.receptaculos.length < 1)
         return null;
@@ -737,6 +769,7 @@ function formacionDelBorrador(formacion: FormacionIncarnumDto, bloque: Personaje
                 chakra: chakraRef(fusion, f.idChakra)!,
                 vinculo: chakraRef(fusion, f.idChakraVinculo),
                 segundoVinculo: chakraRef(fusion, f.idChakraSegundoVinculo),
+                ...(toInt(f.idActitud) > 0 ? { actitud: actitudDelBorrador(fusion, f.idActitud) } : {}),
                 esencia: f.esencia,
                 capacidad: bases[i] + (extra?.[i] ?? 0),
                 nivelMoldeador: moldeador,
@@ -937,6 +970,17 @@ export function validarFormacionIncarnum(
         if (vistas.has(f.idFusion))
             return fallo('fusion_repetida', `${ruta}.idFusion`, `${nombre} solo se puede moldear una vez.`);
         vistas.add(f.idFusion);
+        // El componente del alineamiento con que la moldea (la casulla planar; `_comprobar_actitud` de la API, tanda 8z).
+        const propias = actitudesDeResistenciaDeFusion(fusion).map((a) => a.Id);
+        const campoActitud = `${ruta}.idActitud`;
+        if (toInt(f.idActitud) > 0) {
+            if (!propias.includes(toInt(f.idActitud)))
+                return fallo('dato_no_valido', campoActitud, `${nombre} no se moldea con ese componente del alineamiento.`);
+            if (!alineamiento.actitudes.map((a) => toInt(a)).includes(toInt(f.idActitud)))
+                return fallo('dato_no_valido', campoActitud, `${nombre}: el componente elegido no es de su alineamiento.`);
+        } else if (componentesDelMoldeado(fusion, alineamiento.actitudes).length > 1) {
+            return fallo('dato_no_valido', campoActitud, `${nombre}: elige con qué componente de su alineamiento lo moldea.`);
+        }
         const fuente = claveFuenteDeFusion(f);
         const clase = fuente ? clases.get(fuente) : undefined;
         if (fuente) {

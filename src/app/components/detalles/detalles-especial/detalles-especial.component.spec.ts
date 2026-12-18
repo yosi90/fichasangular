@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FICHA_DETALLE_COMPONENTES } from 'src/app/components/detalles/ficha';
 import { TextoManualComponent } from 'src/app/components/shared/texto-manual/texto-manual.component';
 import { EspecialClaseDetalle } from 'src/app/interfaces/especial';
+import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { DetallesEspecialComponent } from './detalles-especial.component';
 import { lectorFicha, limpio } from 'src/testing/ficha-detalle';
 
@@ -41,9 +42,13 @@ describe('DetallesEspecialComponent', () => {
         };
     }
 
+    let manualNav: { abrirDetalleManual: jasmine.Spy };
+
     beforeEach(async () => {
+        manualNav = { abrirDetalleManual: jasmine.createSpy('abrirDetalleManual') };
         await TestBed.configureTestingModule({
             declarations: [DetallesEspecialComponent, TextoManualComponent, ...FICHA_DETALLE_COMPONENTES],
+            providers: [{ provide: ManualDetalleNavigationService, useValue: manualNav }],
             schemas: [NO_ERRORS_SCHEMA],
         }).compileComponents();
         fixture = TestBed.createComponent(DetallesEspecialComponent);
@@ -56,6 +61,23 @@ describe('DetallesEspecialComponent', () => {
         expect(elemento().querySelector('.ficha-cabecera__tipo')?.textContent?.trim()).toBe('Especial de clase');
         expect(elemento().querySelector('.ficha-cabecera__nombre')?.textContent?.trim()).toBe('Furia');
         expect(etiquetasCabecera()).toEqual(['Usa extra', 'Repetible', 'Repite combinación', 'Oficial']);
+    });
+
+    it('la cita: el manual con su página, que abre su detalle (tanda 8z)', () => {
+        component.especial = furia({ Manual: { Id: 1, Nombre: 'Manual del jugador', Pagina: 25 } });
+        fixture.detectChanges();
+        const cita = elemento().querySelector('button.ficha-cabecera__manual') as HTMLButtonElement;
+        expect(limpio(cita)).toContain('Manual del jugador · pág. 25');
+        cita.click();
+        expect(manualNav.abrirDetalleManual).toHaveBeenCalledWith({ id: 1, nombre: 'Manual del jugador' });
+    });
+
+    it('una aptitud homebrew dice «Homebrew», y sin manual no hay cita', () => {
+        component.especial = furia({ Manual: null, Oficial: false });
+        fixture.detectChanges();
+        expect(elemento().querySelector('.ficha-cabecera__manual')).toBeNull();
+        expect(etiquetasCabecera()).toContain('Homebrew');
+        expect(etiquetasCabecera()).not.toContain('Oficial');
     });
 
     it('enseña la característica, el subtipo (que se abre) y la descripción', () => {

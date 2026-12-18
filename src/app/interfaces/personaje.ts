@@ -645,6 +645,11 @@ export interface Personaje extends PersonajeSimple {
          * campo (fichas de antes), la del extra con el nombre de una energía.
          */
         Energia?: { Id: number; Nombre: string; } | null;
+        /**
+         * Solo en la ficha de la API (tanda 8z): cuántas veces la mejoran las aptitudes que eligen entre sus extras (la
+         * familiaridad con el terreno mejorada con ese mismo terreno); cada una, +1. Sin el campo o 0, ninguna.
+         */
+        Mejoras?: number;
     }[]
     Raciales: RacialDetalle[];
     Habilidades: {

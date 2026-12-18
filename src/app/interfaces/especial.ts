@@ -316,6 +316,16 @@ export interface EspecialClaseDetalle {
      */
     Extras_compartidos_con?: { Id: number; Nombre: string; } | null;
     /**
+     * Las aptitudes de cuyos extras ya elegidos sale el suyo (caché `especiales` 24, tanda 8z): la familiaridad con el
+     * terreno mejorada solo elige un terreno que ya tenga con la familiaridad con el terreno o la planaria. Vacío, ninguna.
+     */
+    Extras_de?: { Id: number; Nombre: string; }[];
+    /**
+     * Cada cuántos niveles de su clase puede elegir el mismo extra una vez más (tanda 8z): con 10, una elección entre el
+     * 11.º y el 20.º lo lleva como mucho a una vez, entre el 21.º y el 30.º a dos (`topeDelMismoExtraAlNivel`). `null`, sin tope.
+     */
+    Repite_mismo_extra_cada_niveles?: number | null;
+    /**
      * La aptitud cuyo extra elegido da el subtipo (`Extras[].Subtipo`; caché `especiales` 24, tanda 8z): la perfección
      * elemental del erudito toma el de su especialidad elemental (*El arcano completo*, pág. 40). `null`, ninguna.
      */

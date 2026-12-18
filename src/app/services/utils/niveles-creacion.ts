@@ -178,7 +178,9 @@ export function vecesQueApuntanLaAptitud(niveles: ReadonlyArray<{ idClase?: numb
 /**
  * El nivel de la clase en que se eligió por primera vez la aptitud con ese extra (`esLaEleccion`), en los niveles de esa
  * clase (con `idClase` 0, en cualquiera), o `null` si no lo apunta ninguno (E6 de la revisión del máster de la 8w, tanda
- * 8y: la cifra de la energía elegida depende del nivel en que se eligió). La misma regla que la ficha de la API.
+ * 8y: la cifra de la energía elegida depende del nivel en que se eligió). La misma regla que la ficha de la API. Cuentan
+ * también los niveles de orden desconocido (`ordenConocido: false`, tanda 8z): de ellos no se sabe su sitio entre los de
+ * las otras clases, pero sí su nivel de la clase, que es el que se mira aquí.
  */
 export function nivelDeLaEleccionDeLaAptitud(niveles: ReadonlyArray<{ idClase?: number | null; nivelClase?: number | null; elecciones?: PersonajeCreateNivelEleccionDto[] | null; } | null | undefined> | null | undefined,
     idEspecial: number, idExtra: number, idClase = 0): number | null {

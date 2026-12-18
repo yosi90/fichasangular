@@ -536,6 +536,8 @@ function celdasChakras(incarnum: PersonajeIncarnum, clases: ClaseConMoldeado[], 
             celda.estado = formadas.map((f) => [
                 varias ? f.fusion.nombre : '',
                 textoVinculada(f, chakra.id),
+                // El componente del alineamiento con que la moldea (la casulla planar; tanda 8z).
+                f.actitud?.nombre ? `con su componente ${f.actitud.nombre.toLowerCase()}` : '',
                 `${f.esencia} de esencia`,
             ].filter(Boolean).join(' · ')).join(' / ');
             celda.ayuda = formadas.map((f) => [varias ? f.fusion.nombre : '', `Capacidad ${f.capacidad}`, f.cd !== null ? `CD ${f.cd}` : '',

@@ -345,6 +345,7 @@ export function normalizarPersonajeIncarnum(raw: any): PersonajeIncarnum | null 
                 chakra: refFicha(f?.chakra),
                 vinculo: refFichaONula(f?.vinculo),
                 segundoVinculo: refFichaONula(f?.segundoVinculo),
+                ...(f?.actitud && typeof f.actitud === 'object' ? { actitud: idNombreFicha(f.actitud) } : {}),
                 esencia: toInt(f?.esencia),
                 capacidad: toInt(f?.capacidad),
                 nivelMoldeador: toNumberOrNull(f?.nivelMoldeador),

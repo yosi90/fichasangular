@@ -12,13 +12,13 @@ import { abrirReferencia, NavegacionRolService } from 'src/app/services/navegaci
 import { dgsDeClase, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
-import { normalizarTexto } from 'src/app/services/utils/normalizacion';
+import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
 import { CompetenciaDeFicha, CompetenciasDeFicha, competenciasDeFicha, hayCompetenciasDeFicha } from 'src/app/services/utils/competencias';
 import { esClaseSoloEpica, esNivelDeDoteEpica, nivelMaximoDeClase, primerNivelEpicoDeClase, textoCadenciaDoteEpica, tieneListaDeDoteEpica, tieneProgresionEpica } from 'src/app/services/utils/progresion-epica';
 import { NIVEL_EPICO, NIVEL_MAXIMO_SIN_EPICOS } from 'src/app/services/utils/niveles-epicos';
 import { textoRequisitoNivelConjuro } from 'src/app/services/utils/aptitudes-clase';
 import { idiomasVisibles, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
-import { textoDeElecciones } from 'src/app/services/utils/aptitudes-clase';
+import { aptitudConDescripcion, aptitudesSinDescripcion, textoDeElecciones } from 'src/app/services/utils/aptitudes-clase';
 import { textoDeResistenciaDato } from 'src/app/services/utils/resistencias-energia';
 import { esCampoId, extraerValorSimple, formatearClave, formatearValor, mayusculaInicial } from 'src/app/services/utils/formato-registros';
 import {
@@ -54,6 +54,8 @@ type ResumenEspecial = {
     idEntidad: number | null;
     nombreEntidad: string;
     clicable: boolean;
+    /** Si su detalle dice algo: una aptitud sin descripción no se pulsa (tanda 8z; `aptitudConDescripcion`). */
+    conDescripcion: boolean;
     /** Las resistencias a la energía que da la aptitud en ese nivel («Electricidad 10»; tanda 8w); `[]` en las dotes. */
     resistencias: string[];
 };
@@ -141,6 +143,8 @@ export class DetallesClaseComponent {
     datosConjuros: DatoFicha[] = [];
     listadoConjuros: NivelListadoConjuros[] = [];
     listadoConjurosAptitud: ListadoConjurosAptitud[] = [];
+    /** Las aptitudes de su tabla que no tienen descripción (`aptitudesSinDescripcion`): no se pulsan. */
+    private aptitudesSinDescripcion = new Set<number>();
     idiomas: { Nombre: string; Descripcion: string; }[] = [];
     flagsPrerrequisito: string[] = [];
     hayCompetencias = false;
@@ -218,6 +222,7 @@ export class DetallesClaseComponent {
     @Input()
     set clase(value: Clase) {
         this.claseData = value;
+        this.aptitudesSinDescripcion = aptitudesSinDescripcion([value]);
         this.nombreClase = mayusculaInicial(value?.Nombre);
         this.iconoCabecera = tipoRolDeClase(value);
         this.tipoCabecera = unirTipo([ICONOS_ROL[this.iconoCabecera].etiqueta]);
@@ -400,6 +405,7 @@ export class DetallesClaseComponent {
                 idEntidad,
                 nombreEntidad: nombre,
                 clicable: idEntidad !== null || this.tieneTextoVisible(nombre),
+                conDescripcion: aptitudConDescripcion(especialNivel?.Especial),
                 resistencias: (especialNivel?.Resistencias_energia ?? []).map(textoDeResistenciaDato),
             };
         });
@@ -413,6 +419,7 @@ export class DetallesClaseComponent {
             idEntidad: dote.idEntidad,
             nombreEntidad: dote.texto,
             clicable: dote.idEntidad !== null || this.tieneTextoVisible(dote.texto),
+            conDescripcion: true,
             resistencias: [],
         }));
 
@@ -1242,7 +1249,15 @@ export class DetallesClaseComponent {
     }
 
     esChipEspecialInteractivo(especial: ResumenEspecial): boolean {
-        return this.tieneTextoVisible(especial?.texto ?? '');
+        return this.tieneTextoVisible(especial?.texto ?? '') && especial?.conDescripcion !== false;
+    }
+
+    /**
+     * Si una aptitud de las listas que solo traen su id (lo que da según una ex clase, los conjuros de una aptitud) se puede
+     * pulsar: no si su fila de la tabla dice que no tiene descripción (`aptitudesSinDescripcion`; tanda 8z).
+     */
+    aptitudClicable(idEspecial: number | null | undefined): boolean {
+        return toInt(idEspecial) > 0 && !this.aptitudesSinDescripcion.has(toInt(idEspecial));
     }
 
     private tieneValorMostrable(valor: unknown): boolean {

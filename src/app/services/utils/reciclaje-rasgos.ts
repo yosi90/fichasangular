@@ -216,7 +216,7 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
                 const tiene = opcionDeFila(fila, { id: especial.idExtra, nombre: especial.extra, energia: especial.energia });
                 const detalle = aptitudes.get(fila.id) ?? null;
                 const idDoteDeLaEnergia = toInt(detalle?.Energia_de_la_dote?.Id);
-                const opciones = detalle ? extrasDeLaAptitudConSusReglas(detalle, reglas, motor.idsExtraDeAptitud(fila.id, idClase)).map((x) => ({ ...opcionDeFila(fila, x), motivo: null })) : [];
+                const opciones = detalle ? extrasDeLaAptitudConSusReglas(detalle, reglas, motor.idsExtraDeAptitud(fila.id, idClase), n).map((x) => ({ ...opcionDeFila(fila, x), motivo: null })) : [];
                 return {
                     ...base, clave: `${idClase}:${n}:e${fila.id}:${k}`, grupo: null, idEspecial: fila.id, tiene, claseDeLaEleccion: especial.idClase, doteQueTiene: null,
                     aptitudCompartida: false, opciones,
@@ -281,7 +281,7 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
                     const detalle = aptitudes.get(f.id) ?? null;
                     if (!detalle)
                         return [{ ...opcionDeFila(f), motivo: f.motivoActitud ?? `No se han podido leer las opciones de ${f.nombre}.` }];
-                    return extrasDeLaAptitudConSusReglas(detalle, reglas, motor.idsExtraDeAptitud(f.id, idClase)).map((x) => opcionDeFila(f, x));
+                    return extrasDeLaAptitudConSusReglas(detalle, reglas, motor.idsExtraDeAptitud(f.id, idClase), n).map((x) => opcionDeFila(f, x));
                 }
                 const opcion = opcionDeFila(f);
                 if (opcion.motivo || f.otorgaDote)

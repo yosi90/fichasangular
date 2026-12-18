@@ -6,6 +6,7 @@ import {
     resistenciasDeLasAptitudesDeClase,
     resistenciasDeLosRaciales,
     resistenciasDeLaEsenciaInvertida,
+    actitudesDelMoldeado,
     tieneResistenciasComoDato,
     totalesDeResistencias,
 } from './utils/resistencias-energia';
@@ -1227,6 +1228,8 @@ export interface ClaseEspecialExtraPendiente {
     /** Con «Elegir» de varias elecciones (`Elecciones`, tanda 8x), cuál es (desde 1) y cuántas pide la fila. */
     eleccion?: number;
     elecciones?: number;
+    /** El nivel de la clase en que se elige: con él, el tope del mismo extra (`Repite_mismo_extra_cada_niveles`, tanda 8z). */
+    nivel?: number;
 }
 
 export interface SeleccionExtraEspecial {
@@ -3169,6 +3172,7 @@ export class NuevoPersonajeService {
                     idClase: toInt(clase?.Id),
                     eleccion: i + 1,
                     elecciones: total,
+                    nivel: toInt(detalleNivel?.Nivel),
                 };
             }))
             // Sin el id del especial no se pueden leer sus extras: se queda con el comodín, como antes.
@@ -13220,7 +13224,8 @@ export class NuevoPersonajeService {
         const actitudes = actitudesDeAlineamientoBasico(`${this.personajeCreacion?.Alineamiento ?? ''}`);
         const deLosMoldeados = fusiones.flatMap((f) => {
             const fusion = this.catalogoFusiones.find((c) => toInt(c?.Id) === toInt(f.idFusion));
-            return fusion ? resistenciasDeLaEsenciaInvertida(`${fusion.Nombre ?? ''}`, fusion.Resistencias_energia, toInt(f.esencia), actitudes,
+            // Con el componente elegido al moldearla, solo ese (la casulla planar; tanda 8z).
+            return fusion ? resistenciasDeLaEsenciaInvertida(`${fusion.Nombre ?? ''}`, fusion.Resistencias_energia, toInt(f.esencia), actitudesDelMoldeado(actitudes, f.idActitud),
                 [f.idChakraVinculo, f.idChakraSegundoVinculo]) : [];
         });
         // La esencia invertida en sus aptitudes (E3 de la revisión del máster de la 8y: la defensa de incarnum del duskling).
@@ -16029,6 +16034,9 @@ export class NuevoPersonajeService {
         if (!raciales)
             return false;
         nueva.Raciales = raciales;
+        // Su ajuste de nivel, con el de los rasgos que eligió de la combinada (los de su base cuentan si la mutación los
+        // conserva; tanda 8z), como al elegirla en la creación y como la ficha de la API.
+        nueva.Ajuste_nivel = toNumber(nueva.Ajuste_nivel) + ajusteDeLosRaciales(raciales);
         const pj = this.personajeCreacion;
         const deLaAnterior = (origen: unknown) => normalizarTexto(`${origen ?? ''}`) === normalizarTexto(`${anterior.Nombre ?? ''}`);
 
