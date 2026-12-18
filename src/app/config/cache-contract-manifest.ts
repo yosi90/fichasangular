@@ -85,7 +85,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 37 con `Veces` en el `Contexto` de la dote que su monstruo tiene más de una vez («Dureza (2)»; tanda 8o; API 1.60.0).
     // 38 con `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor, Se_suma }]`) en sus raciales (tanda 8w; API 1.67.0).
     // 39 con `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor }]`) en cada uno de sus `Crisoles` (tanda 8y; API 1.69.0).
-    { key: "monstruos", label: "Monstruos", schemaVersion: 39 },
+    // 40, con `Vulnerabilidades_energia` e `Inmunidades_energia` en sus raciales (tanda 8z; API 1.70.0).
+    { key: "monstruos", label: "Monstruos", schemaVersion: 40 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     // 2 con `Montura`: alguna fila de su lista es de una montura (tanda 8j; API 1.55.0).
@@ -101,9 +102,11 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 29, con las de la 30 (correcciones del máster a la tanda 8i; API 1.54.0).
     // 30, con `Tamano_amo` y `Cierra_la_lista` en cada fila de `Niveles_clase` (tanda 8j; API 1.55.0).
     // 31, con `Veces` en las dotes de su monstruo (tanda 8o; API 1.60.0).
-    { key: "familiares", label: "Familiares", schemaVersion: 31 },
+    // 32, con ídem en los raciales de su monstruo (tanda 8z; API 1.70.0).
+    { key: "familiares", label: "Familiares", schemaVersion: 32 },
     // `companeros` 32, con el león marino y el aracnófago en la lista de Bestia compañera (tanda 8w; API 1.67.0).
-    { key: "companeros", label: "Compañeros animales", schemaVersion: 32 },
+    // 33, con ídem en los raciales de su monstruo (tanda 8z; API 1.70.0).
+    { key: "companeros", label: "Compañeros animales", schemaVersion: 33 },
     // 4 con `Repite_cada` en cada aptitud (el Conjuro de familiar del familiar épico, al 21 y cada 10; tanda 8i; API 1.54.0).
     { key: "familiares_progresion", label: "Progresión del familiar", schemaVersion: 4 },
     // 27 desde la `Progresion` de cada racial (lo que crece con los DG o llega por nivel, 2026-11-12) y 28 desde sus
@@ -132,14 +135,16 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // dromita, a elegir una y que se suma; tanda 8w; API 1.67.0).
     // 53 con `Energia_elegida` y `Ajuste_nivel` en cada uno de sus `Raciales` y `Grupos_raciales` (`[{ Grupo, Elecciones,
     // Maximo_con_ajuste? }]`: el fey'ri elige cuatro, como mucho una con asterisco; tanda 8y; API 1.69.0).
-    { key: "razas", label: "Razas", schemaVersion: 53 },
+    // 54, con `Vulnerabilidades_energia` e `Inmunidades_energia` en sus raciales (tanda 8z; API 1.70.0).
+    { key: "razas", label: "Razas", schemaVersion: 54 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 3 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
     // 6 con `Dg_por_vd_avance` y `Pg_por_tamano` (API 1.33.0).
     { key: "tipos_criatura", label: "Tipos de criatura", schemaVersion: 6 },
     // 8 con `Por_reserva_esencia` (el incarnum; API 1.30.0).
-    { key: "subtipos", label: "Subtipos", schemaVersion: 8 },
+    // 9, con `Vulnerabilidades_energia` e `Inmunidades_energia` del subtipo y de sus rasgos (tanda 8z; API 1.70.0).
+    { key: "subtipos", label: "Subtipos", schemaVersion: 9 },
     { key: "rasgos", label: "Rasgos", schemaVersion: 2 },
     { key: "conjuros", label: "Conjuros", schemaVersion: 6 },
     { key: "extras", label: "Extras", schemaVersion: 2 },
@@ -220,7 +225,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // elegida como extra de la aptitud) en cada aptitud de `Desglose_niveles` (tanda 8w; API 1.67.0).
     // 61 con `Inmune` e `Id_especial_energia` en sus `Resistencias_energia` (el erudito elemental) y las de las aptitudes de
     // sus `Sustituciones` (el discípulo del Fénix; tanda 8y; API 1.69.0).
-    { key: "clases", label: "Clases", schemaVersion: 61 },
+    // 62, con las aptitudes separadas por clase (E7, E8) y la «Familiaridad con el terreno mejorada» con «Elegir» (tanda 8z; API 1.70.0).
+    { key: "clases", label: "Clases", schemaVersion: 62 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -235,7 +241,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 21 con `Competencias` (`{ Armas, Armaduras, Grupos_arma, Grupos_armadura }`: las que da a quien la tiene; tanda 8s; API 1.64.0).
     // 22 con las energías como `Extras` de «Resistencia a la energía» y el `Manual` de más aptitudes (tanda 8w; API 1.67.0).
     // 23 con `Energia` en cada extra, `Energia_de_la_dote` y `Extras_compartidos_con` (tanda 8y; API 1.69.0).
-    { key: "especiales", label: "Especiales", schemaVersion: 23 },
+    // 24, con `Extras_de`, `Repite_mismo_extra_cada_niveles`, el `Subtipo` de cada extra y `Subtipo_del_extra_de` (tanda 8z; API 1.70.0).
+    { key: "especiales", label: "Especiales", schemaVersion: 24 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 3 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 4 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },
@@ -296,7 +303,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 31 con `Resistencias_energia` (`[{ Tipo, Valor, Dgs_minimos }]`) y las dotes de la 29 (tanda 8h; API 1.53.0).
     // 32 con las dotes de la 30 dentro (correcciones del máster a la tanda 8i; API 1.54.0).
     // 33 con `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor, Se_suma }]`) en sus raciales (tanda 8w; API 1.67.0).
-    { key: "plantillas", label: "Plantillas", schemaVersion: 33 },
+    // 34, con `Vulnerabilidades_energia` e `Inmunidades_energia` en sus raciales (tanda 8z; API 1.70.0).
+    { key: "plantillas", label: "Plantillas", schemaVersion: 34 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 2 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
     // Versión 2 (tanda 8y; API 1.69.0): `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor_base, Por_esencia, Id_actitud,
