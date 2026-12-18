@@ -3,7 +3,7 @@ import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import type {
     CambioDeRasgoEnElMotor, DoteSeleccionConfirmada, DoteSelectorCandidato, FilaDeTablaDeClase, NuevoPersonajeService,
 } from 'src/app/services/nuevo-personaje.service';
-import { extrasElegiblesEspecial, motivoFueraDeLaListaDeLaAptitud } from './aptitudes-clase';
+import { extrasDeLaAptitudConSusReglas, motivoFueraDeLaListaDeLaAptitud } from './aptitudes-clase';
 import { indiceDeLaAptitud, sacarDoteDeLaFicha, sacarPrimero, sinDecisionesDeDotesQueNoTiene } from './correccion-ficha';
 import { esLaEleccion, nivelDelOrden, origenDeNivelDeClase } from './niveles-creacion';
 import { extraComparable, mismoExtra, normalizarTexto, toInt } from './normalizacion';
@@ -26,6 +26,8 @@ export interface ElementoDeRasgo {
     idExtra: number;
     nombre: string;
     extra: string;
+    /** La energía que da el extra elegido (tanda 8y: la especialidad elemental, los terrenos planarios), si da una. */
+    energia?: { Id: number; Nombre: string; } | null;
 }
 
 /** Una dote del personaje en un hueco, con su origen (el de la ficha). */
@@ -77,6 +79,12 @@ export interface HuecoDeRasgo {
     indiceNivel: number | null;
     /** Por qué no se puede reciclar; `null` si se puede. */
     motivo: string | null;
+    /**
+     * Con «Elegir», la dote con cuyas energías se elige su extra (`Energia_de_la_dote`, tanda 8y: la especialidad elemental,
+     * con *Sustitución de energía*); sin ella, no está. Al reciclar esa dote, la aptitud la necesita (C2 de la revisión del
+     * máster de la 8y).
+     */
+    energiaDeLaDote?: number;
 }
 
 /** Una fila de lo que cambia al reciclar el rasgo, con sus nombres para el resumen; `derivado`, lo que cambia solo. */
@@ -145,8 +153,11 @@ export function esDelTipo(motor: NuevoPersonajeService, idDote: number, tipo: st
 }
 
 /** La opción de una fila (con «Elegir», la de un extra). */
-function opcionDeFila(fila: FilaDeTablaDeClase, extra?: { id: number; nombre: string; }): OpcionDeRasgo {
-    const elemento: ElementoDeRasgo = { id: fila.id, idExtra: extra ? extra.id : fila.idExtra, nombre: fila.nombre, extra: extra ? extra.nombre : fila.extra };
+function opcionDeFila(fila: FilaDeTablaDeClase, extra?: { id: number; nombre: string; energia?: { Id: number; Nombre: string; } | null; }): OpcionDeRasgo {
+    const elemento: ElementoDeRasgo = {
+        id: fila.id, idExtra: extra ? extra.id : fila.idExtra, nombre: fila.nombre, extra: extra ? extra.nombre : fila.extra,
+        ...(extra?.energia ? { energia: extra.energia } : {}),
+    };
     return {
         clave: `${fila.tipo}:${fila.id}:${fila.idInterno}:${extra ? extra.id : fila.idExtra}`,
         tipoFila: fila.tipo,
@@ -169,7 +180,7 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
     const pj = motor.PersonajeCreacion;
     const especiales: EspecialQueTiene[] = (pj.Claseas ?? []).map((e) => ({
         id: toInt(e?.Id), idExtra: extraComparable(e?.Id_extra), nombre: `${e?.Nombre ?? ''}`, extra: `${e?.Extra ?? ''}`, usada: false,
-        idClase: toInt(e?.Id_clase),
+        idClase: toInt(e?.Id_clase), ...((e as any)?.Energia ? { energia: (e as any).Energia } : {}),
     })).filter((e) => e.id > 0);
     const dotes: DoteQueTiene[] = motor.dotesDelPersonaje().map((d) => ({
         id: toInt(d?.Dote?.Id), idExtra: extraComparable(d?.Contexto?.Id_extra), nombre: `${d?.Dote?.Nombre ?? ''}`,
@@ -177,6 +188,13 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
     })).filter((d) => d.id > 0);
     const orden = pj.Orden_niveles ?? [];
     const huecos: HuecoDeRasgo[] = [];
+    // Las reglas que atan el extra de una aptitud a otra, las mismas que al elegirlo (C2 de la revisión del máster de la
+    // 8y): la especialidad elemental, solo con una energía de *Sustitución de energía*; la familiaridad con el terreno
+    // planario, sin repetir un terreno de la otra. Cada opción, con la energía que da.
+    const reglas = {
+        idsYaTomados: (idEspecial: number, idClaseDeLaOtra: number) => motor.idsExtraDeAptitud(idEspecial, idClaseDeLaOtra),
+        energiasDeLaDote: (idDote: number) => motor.energiasElegidasConLaDote(idDote),
+    };
 
     (pj.desgloseClases ?? []).filter((c) => toInt(c?.Nivel) > 0).forEach((entrada) => {
         const clase = motor.claseDelCatalogo(toInt(entrada?.Id));
@@ -198,13 +216,15 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
 
             /** El hueco de una aptitud con «Elegir» que tiene (`especial`, la suya), con los extras que puede poner. */
             const huecoElegir = (fila: FilaDeTablaDeClase, especial: EspecialQueTiene, k: number | string): HuecoDeRasgo => {
-                const tiene = opcionDeFila(fila, { id: especial.idExtra, nombre: especial.extra });
+                const tiene = opcionDeFila(fila, { id: especial.idExtra, nombre: especial.extra, energia: especial.energia });
                 const detalle = aptitudes.get(fila.id) ?? null;
-                const opciones = detalle ? extrasElegiblesEspecial(detalle, motor.idsExtraDeAptitud(fila.id, idClase)).map((x) => ({ ...opcionDeFila(fila, x), motivo: null })) : [];
+                const idDoteDeLaEnergia = toInt(detalle?.Energia_de_la_dote?.Id);
+                const opciones = detalle ? extrasDeLaAptitudConSusReglas(detalle, reglas, motor.idsExtraDeAptitud(fila.id, idClase)).map((x) => ({ ...opcionDeFila(fila, x), motivo: null })) : [];
                 return {
                     ...base, clave: `${idClase}:${n}:e${fila.id}:${k}`, grupo: null, idEspecial: fila.id, tiene, claseDeLaEleccion: especial.idClase, doteQueTiene: null,
                     aptitudCompartida: false, opciones,
                     motivo: detalle ? (opciones.length ? null : `No hay otro extra que elegir en ${fila.nombre}.`) : `No se han podido leer las opciones de ${fila.nombre}.`,
+                    ...(idDoteDeLaEnergia > 0 ? { energiaDeLaDote: idDoteDeLaEnergia } : {}),
                 };
             };
             /** Un hueco por cada elección de la fila (`Elecciones`: las dos energías del brujo arcano), con las de esta clase. */
@@ -264,7 +284,7 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
                     const detalle = aptitudes.get(f.id) ?? null;
                     if (!detalle)
                         return [{ ...opcionDeFila(f), motivo: f.motivoActitud ?? `No se han podido leer las opciones de ${f.nombre}.` }];
-                    return extrasElegiblesEspecial(detalle, motor.idsExtraDeAptitud(f.id, idClase)).map((x) => opcionDeFila(f, x));
+                    return extrasDeLaAptitudConSusReglas(detalle, reglas, motor.idsExtraDeAptitud(f.id, idClase)).map((x) => opcionDeFila(f, x));
                 }
                 const opcion = opcionDeFila(f);
                 if (opcion.motivo || f.otorgaDote)

@@ -7,6 +7,7 @@ import { ClaseService } from 'src/app/services/clase.service';
 import { ConjuroService } from 'src/app/services/conjuro.service';
 import { ConjuroCatalogosService } from 'src/app/services/conjuro-catalogos.service';
 import { EspecialService } from 'src/app/services/especial.service';
+import { IncarnumService } from 'src/app/services/incarnum.service';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { DisciplinaConjurosService } from 'src/app/services/disciplina-conjuros.service';
 import { DominioService } from 'src/app/services/dominio.service';
@@ -69,7 +70,7 @@ describe('DevolverLaVidaComponent (devolver la vida a un muerto viviente, fase 7
                 { provide: SubidaNivelPuertaService, useValue: new SubidaNivelPuertaService() },
                 ...[ClaseService, DoteService, ConjuroService, ConjuroCatalogosService, HabilidadService, IdiomaService, DominioService, PlantillaService,
                     EscuelaConjurosService, DisciplinaConjurosService, EnemigoPredilectoService, ArmaService, ArmaduraService, GrupoArmaService,
-                    GrupoArmaduraService, SubtipoService, DeidadService, MonstruoService, TipoCriaturaService, TrucoService, EquipoService, EspecialService]
+                    GrupoArmaduraService, SubtipoService, DeidadService, MonstruoService, TipoCriaturaService, TrucoService, EquipoService, EspecialService, IncarnumService]
                     .map((provide) => ({ provide, useValue: {} })),
             ],
         }).compileComponents();

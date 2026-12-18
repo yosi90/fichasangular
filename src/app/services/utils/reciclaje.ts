@@ -516,6 +516,14 @@ export function dotesParaReciclar(motor: NuevoPersonajeService, rasgos: HuecoDeR
             indiceNivel: motor.indiceNivelDeLaDote(idDote, idExtra),
         };
         const rasgo = deUnRasgo(idDote, idExtra, origen);
+        // La aptitud cuyo extra se eligió con una energía de esta dote (la especialidad elemental, con la de *Sustitución de
+        // energía*; C2 de la revisión del máster de la 8y): sin otra igual, la dote no se recicla.
+        const atada = rasgos.find((h) => toInt(h.energiaDeLaDote) === idDote && toInt(h.tiene.especial?.energia?.Id) === idExtra);
+        if (atada && idExtra > 0 && motor.energiasElegidasConLaDote(idDote).filter((e) => e === idExtra).length < 2)
+            return {
+                ...fila, motivo: `La necesita ${atada.tiene.especial!.nombre} (${atada.tiene.especial!.extra}; ${atada.clase.toLowerCase()}, nivel `
+                    + `${atada.nivelClase}): su energía tiene que ser una de las de ${fila.nombre}.`,
+            };
         if (rasgo)
             return { ...fila, motivo: `Es de un rasgo de clase (${rasgo.clase.toLowerCase()}, nivel ${rasgo.nivelClase}): se recicla con «Reciclar un rasgo de clase».` };
         if (!motor.esDoteElegida(origen))

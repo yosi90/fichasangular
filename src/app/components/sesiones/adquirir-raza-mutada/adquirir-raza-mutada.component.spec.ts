@@ -14,6 +14,7 @@ import { ClaseService } from 'src/app/services/clase.service';
 import { ConjuroService } from 'src/app/services/conjuro.service';
 import { ConjuroCatalogosService } from 'src/app/services/conjuro-catalogos.service';
 import { EspecialService } from 'src/app/services/especial.service';
+import { IncarnumService } from 'src/app/services/incarnum.service';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { DisciplinaConjurosService } from 'src/app/services/disciplina-conjuros.service';
 import { DominioService } from 'src/app/services/dominio.service';
@@ -71,7 +72,7 @@ describe('AdquirirRazaMutadaComponent (adquirir una raza mutada, fase 7)', () =>
                 ...(motor ? [{ provide: MotorDesdeFichaService, useValue: motor }] : []),
                 ...[CampanaService, ClaseService, DoteService, ConjuroService, ConjuroCatalogosService, HabilidadService, IdiomaService, DominioService,
                     PlantillaService, EscuelaConjurosService, DisciplinaConjurosService, EnemigoPredilectoService, ArmaService, ArmaduraService,
-                    GrupoArmaService, GrupoArmaduraService, SubtipoService, DeidadService, MonstruoService, TipoCriaturaService, TrucoService, EquipoService, EspecialService].map((provide) => ({ provide, useValue: {} })),
+                    GrupoArmaService, GrupoArmaduraService, SubtipoService, DeidadService, MonstruoService, TipoCriaturaService, TrucoService, EquipoService, EspecialService, IncarnumService].map((provide) => ({ provide, useValue: {} })),
             ],
         }).compileComponents();
         fixture = TestBed.createComponent(AdquirirRazaMutadaComponent);

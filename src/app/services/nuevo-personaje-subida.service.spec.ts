@@ -1881,6 +1881,120 @@ describe('El reciclaje de un rasgo de clase (R3; Manual del jugador II, págs. 1
         });
     });
 
+    describe('las reglas que atan el extra a otra aptitud, también al reciclar (C2 de la revisión del máster de la 8y)', () => {
+        const SUSTITUCION = { Id: 500, Nombre: 'Sustitución de energía' };
+        const ESPECIALIDAD = { Id: 310, Nombre: 'Especialidad elemental' };
+        const TERRENO = { Id: 320, Nombre: 'Familiaridad con el terreno' };
+        const PLANARIO = { Id: 321, Nombre: 'Familiaridad con el terreno planario' };
+        const ACIDO = { Id: 401, Nombre: 'Ácido' };
+        const FRIO = { Id: 402, Nombre: 'Frío' };
+        const ELECTRICIDAD = { Id: 403, Nombre: 'Electricidad' };
+        const FUEGO = { Id: 404, Nombre: 'Fuego' };
+        const ELEGIR = { Id_extra: 110, Extra: 'Elegir', Extra_comodin: 'elegir', Orden: 0 };
+        const DETALLE_ESPECIALIDAD = {
+            Id: 310, Nombre: 'Especialidad elemental', Energia_de_la_dote: SUSTITUCION, Extras: [ELEGIR,
+                { Id_extra: 501, Extra: 'Aire', Orden: 1, Energia: ELECTRICIDAD }, { Id_extra: 502, Extra: 'Agua', Orden: 2, Energia: FRIO },
+                { Id_extra: 503, Extra: 'Fuego', Orden: 3, Energia: FUEGO }, { Id_extra: 504, Extra: 'Tierra', Orden: 4, Energia: ACIDO }],
+        } as any;
+        const TERRENOS = [{ Id_extra: 601, Extra: 'Bosque', Orden: 1 }, { Id_extra: 602, Extra: 'Colinas', Orden: 2 }];
+        const DETALLE_TERRENO = { Id: 320, Nombre: 'Familiaridad con el terreno', Extras: [ELEGIR, ...TERRENOS] } as any;
+        const DETALLE_PLANARIO = {
+            Id: 321, Nombre: 'Familiaridad con el terreno planario', Extras_compartidos_con: TERRENO, Extras: [ELEGIR, ...TERRENOS,
+                { Id_extra: 611, Extra: 'Llameante (planario)', Orden: 9, Energia: FUEGO },
+                { Id_extra: 612, Extra: 'Gélido (planario)', Orden: 11, Energia: FRIO }],
+        } as any;
+        const APTITUDES = new Map([[310, DETALLE_ESPECIALIDAD], [320, DETALLE_TERRENO], [321, DETALLE_PLANARIO]]);
+        const elegir = (especial: Record<string, any>) => ({ Especiales: [filaEspecial(especial, 0, 1, { Id_extra: 110, Extra: 'Elegir', Extra_comodin: 'elegir' })] });
+        const conTabla = (raw: Record<string, any>, tabla: Array<Record<string, any>>) => clase({
+            ...raw, Tipo_dado: { Id: 3, Nombre: 'd8' }, Puntos_habilidad: { Id: 1, Valor: 2 },
+            Habilidades: { Base: [ref(3, 'Concentración')], Custom: [] },
+            Desglose_niveles: tabla.map((fila, i) => nivel(i + 1, fila)),
+        });
+        const ERUDITO = conTabla({ Id: 90, Nombre: 'Erudito elemental' }, [elegir(ESPECIALIDAD)]);
+        const CAMINANTE = conTabla({ Id: 91, Nombre: 'Caminante del horizonte' }, [elegir(TERRENO), elegir(PLANARIO)]);
+        const extra = (idExtra: number, nombre: string, energia?: { Id: number; Nombre: string; }): OpcionesDeNivel =>
+            ({ extras: { 'especial:0': { idExtra, extra: nombre, ...(energia ? { energia } : {}) } } });
+
+        function crearYGuardar(c: Clase, porNivel: OpcionesDeNivel[]) {
+            const clases = [...CLASES, c];
+            const svc = crear(HUMANO, { Carisma: 15 });
+            svc.setCatalogoClases(clases);
+            svc.setCatalogoDotes(DOTES);
+            porNivel.forEach((opciones) => aplicarNivel(svc, c, 'Carisma', undefined, opciones));
+            return subir(guardar(svc), HUMANO, clases, DOTES);
+        }
+        /** Su *Sustitución de energía*, con esas energías (la dote se elige en otro hueco: aquí basta con que la tenga). */
+        function conSustitucion(motor: NuevoPersonajeService, ...energias: Array<{ Id: number; Nombre: string; }>) {
+            energias.forEach((e) => motor.PersonajeCreacion.DotesContextuales.push({
+                Dote: { Id: 500, Nombre: 'Sustitución de energía' }, Contexto: { Entidad: 'personaje', Id_extra: e.Id, Extra: e.Nombre, Origen: 'Nivel 1' },
+            } as any));
+        }
+
+        it('un erudito elemental de fuego no recicla su especialidad a «Tierra» sin Sustitución de energía (ácido)', () => {
+            const motor = crearYGuardar(ERUDITO, [extra(503, 'Fuego', FUEGO)]);
+            conSustitucion(motor, FUEGO);
+            const [hueco] = rasgosParaReciclar(motor, APTITUDES);
+            expect(nombreDeLoQueTiene(hueco)).toBe('Especialidad elemental (Fuego)');
+            expect(hueco.opciones).toEqual([]);
+            expect(hueco.motivo).toBe('No hay otro extra que elegir en Especialidad elemental.');
+        });
+
+        it('con Sustitución de energía (ácido), sí, y la especialidad nueva trae su energía', () => {
+            const motor = crearYGuardar(ERUDITO, [extra(503, 'Fuego', FUEGO)]);
+            conSustitucion(motor, FUEGO, ACIDO);
+            const [hueco] = rasgosParaReciclar(motor, APTITUDES);
+            expect(hueco.opciones.map((o) => [o.especial?.extra, o.especial?.energia])).toEqual([['Tierra', ACIDO]]);
+            const pone = hueco.opciones[0];
+            const plan: PlanRasgo = { tipo: 'rasgo', hueco, pone, doteElegida: null, cambios: cambiosDelRasgo(motor, hueco, pone) };
+            expect(aplicarReciclajeAlMotor(motor, plan)).toBeTrue();
+            const especialidad = motor.PersonajeCreacion.Claseas.find((e) => toInt(e.Id) === 310);
+            expect([toInt(especialidad?.Id_extra), especialidad?.Energia]).toEqual([504, ACIDO]);
+        });
+
+        it('la Sustitución de energía que ata su especialidad no se recicla; con otra igual, sí', () => {
+            const motor = crearYGuardar(ERUDITO, [extra(503, 'Fuego', FUEGO)]);
+            conSustitucion(motor, FUEGO, ACIDO);
+            const rasgos = rasgosParaReciclar(motor, APTITUDES);
+            expect(rasgos[0].energiaDeLaDote).toBe(500);
+            const motivos = (idExtra: number) => dotesParaReciclar(motor, rasgos).find((d) => d.idDote === 500 && d.idExtra === idExtra)?.motivo ?? null;
+            expect(motivos(404)).toBe('La necesita Especialidad elemental (Fuego; erudito elemental, nivel 1): su energía tiene que ser una de las de Sustitución de energía.');
+            expect(motivos(401)).not.toContain('La necesita Especialidad elemental');
+        });
+
+        it('un caminante del horizonte no recicla su terreno planario a uno que ya tiene («Bosque»)', () => {
+            const motor = crearYGuardar(CAMINANTE, [extra(601, 'Bosque'), extra(611, 'Llameante (planario)', FUEGO)]);
+            const huecos = rasgosParaReciclar(motor, APTITUDES);
+            expect(huecos.map((h) => nombreDeLoQueTiene(h))).toEqual(['Familiaridad con el terreno (Bosque)', 'Familiaridad con el terreno planario (Llameante (planario))']);
+            expect(huecos[1].opciones.map((o) => [o.especial?.extra, o.especial?.energia ?? null]))
+                .toEqual([['Colinas', null], ['Gélido (planario)', FRIO]]);
+        });
+
+        it('la sesión cuenta los moldeados de su formación guardada en sus resistencias, como la creación (E6)', () => {
+            const svc = crear(HUMANO, { Carisma: 15 });
+            svc.setCatalogoClases(CLASES);
+            svc.setCatalogoDotes(DOTES);
+            aplicarNivel(svc, GUERRERO, 'Carisma');
+            const guardado = guardar(svc);
+            const yelmo = { Id: 293, Nombre: 'Yelmo de escarcha', Resistencias_energia: [
+                { Id_tipo: 402, Tipo: 'Frío', Valor_base: 0, Por_esencia: 5, Id_actitud: null, Actitud: null }] } as any;
+            const motorCon = (entrada: PersonajeCreateRequestDto) => {
+                const motor = catalogos(new NuevoPersonajeService());
+                motor.setCatalogoClases(CLASES);
+                motor.setCatalogoDotes(DOTES);
+                motor.setCatalogoFusiones([yelmo]);
+                motor.iniciarSubidaDesdeFicha({ personaje: JSON.parse(JSON.stringify(guardado.personaje)), entrada, raza: HUMANO });
+                return motor;
+            };
+            const frio = (motor: NuevoPersonajeService) => (motor.PersonajeCreacion.ResistenciasEnergia ?? []).find((r) => r.idTipo === 402);
+            expect(frio(motorCon(guardado.entrada))).toBeUndefined();
+            const conFormacion: PersonajeCreateRequestDto = {
+                ...guardado.entrada, incarnum: { fusiones: [{ idFusion: 293, idClase: 7, idChakra: 35, esencia: 2 }], receptaculos: [] },
+            };
+            const motor = motorCon(conFormacion);
+            expect([frio(motor)?.total, frio(motor)?.origenes.map((o) => o.origen)]).toEqual([10, ['Yelmo de escarcha (esencia 2)']]);
+        });
+    });
+
     describe('las energías elegidas con su clase (C1, E1 y E7 de la revisión del máster de la 8x; El arcano completo, pág. 8; El divino completo, pág. 8)', () => {
         const RESISTENCIA = { Id: 300, Nombre: 'Resistencia a la energía' };
         const ENERGIAS = [[401, 'Ácido'], [402, 'Frío'], [403, 'Electricidad'], [404, 'Fuego'], [405, 'Sónico']] as const;

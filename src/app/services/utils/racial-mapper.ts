@@ -184,17 +184,20 @@ export function normalizeRacial(raw: any): RacialDetalle {
 }
 
 /**
- * `Ajuste_nivel`, `Energia_elegida` y `Energia` de un rasgo (tanda 8y), solo si los lleva: los leen la caché de razas y la
- * ficha de la API (`normalizeRacialApi` de `raza-mapper.ts`).
+ * `Ajuste_nivel`, `Energia_elegida`, `Energia` y `Reduccion_dano` de un rasgo (tanda 8y), solo si los lleva: los leen la
+ * caché de razas y la ficha de la API (`normalizeRacialApi` de `raza-mapper.ts`).
  */
-export function camposDeEleccionRacial(raw: any): Pick<RacialDetalle, 'Ajuste_nivel' | 'Energia_elegida' | 'Energia'> {
-    const salida: Pick<RacialDetalle, 'Ajuste_nivel' | 'Energia_elegida' | 'Energia'> = {};
+export function camposDeEleccionRacial(raw: any): Pick<RacialDetalle, 'Ajuste_nivel' | 'Energia_elegida' | 'Energia' | 'Reduccion_dano'> {
+    const salida: Pick<RacialDetalle, 'Ajuste_nivel' | 'Energia_elegida' | 'Energia' | 'Reduccion_dano'> = {};
     if (toInt(raw?.Ajuste_nivel) > 0)
         salida.Ajuste_nivel = toInt(raw.Ajuste_nivel);
     if (toBoolean(raw?.Energia_elegida))
         salida.Energia_elegida = true;
     if (raw?.Energia !== undefined)
         salida.Energia = toInt(raw?.Energia?.Id) > 0 ? { Id: toInt(raw.Energia.Id), Nombre: toText(raw.Energia.Nombre) } : null;
+    // La reducción del daño que da (E4 de la revisión del máster de la 8y: la del fey'ri, «10/mágica»).
+    if (toText(raw?.Reduccion_dano).trim().length > 0)
+        salida.Reduccion_dano = toText(raw.Reduccion_dano).trim();
     return salida;
 }
 

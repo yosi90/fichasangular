@@ -24,6 +24,7 @@ import {
     normalizarResistenciasEnergiaTotales,
     resistenciasDeLasAptitudesDeClase,
     resistenciasDelMoldeado,
+    resistenciasDeLaEsenciaEnLaAptitud,
     totalesDeResistencias,
     valorDeResistenciaTotal,
 } from './utils/resistencias-energia';
@@ -113,13 +114,20 @@ describe('Reglas épicas, tanda 8y: los rasgos a elegir del fey\'ri', () => {
 describe('Reglas épicas, tanda 8y: la energía del rayo de la dromita', () => {
     const rayo = racial(20, 'Rayo psiónico', { Energia_elegida: true });
 
-    it('es la única de las resistencias de sus otros rasgos (su quitina); con ninguna o varias, ninguna', () => {
-        const quitina = racial(21, 'Quitina de fuego', { Resistencias_energia: [{ Id_tipo: 11, Tipo: 'Fuego', Valor: 5, Se_suma: true }] } as any);
+    it('es la única de las resistencias de sus rasgos a elegir (su quitina); con ninguna o varias, ninguna', () => {
+        const quitina = racial(21, 'Quitina de fuego', { Opcional: 1, Resistencias_energia: [{ Id_tipo: 11, Tipo: 'Fuego', Valor: 5, Se_suma: true }] } as any);
         expect(energiaElegidaDeLosRaciales([rayo, quitina])).toEqual(FUEGO);
         expect(energiaDelRacial(rayo, [rayo, quitina])).toBe('Fuego');
-        const otra = racial(22, 'Otra', { Resistencias_energia: [{ Id_tipo: 9, Tipo: 'Electricidad', Valor: 5 }] } as any);
+        const otra = racial(22, 'Otra', { Opcional: 1, Resistencias_energia: [{ Id_tipo: 9, Tipo: 'Electricidad', Valor: 5 }] } as any);
         expect(energiaElegidaDeLosRaciales([rayo, quitina, otra])).toBeNull();
         expect(energiaElegidaDeLosRaciales([rayo])).toBeNull();
+    });
+
+    it('otro rasgo con resistencia que no es de los suyos a elegir (el de una plantilla) no le quita la energía (E5 de la revisión del máster de la 8y)', () => {
+        const quitina = racial(21, 'Quitina de fuego', { Opcional: 1, Resistencias_energia: [{ Id_tipo: 11, Tipo: 'Fuego', Valor: 5, Se_suma: true }] } as any);
+        const dePlantilla = racial(23, 'Resistencia de la plantilla', { Resistencias_energia: [{ Id_tipo: 9, Tipo: 'Electricidad', Valor: 5 }] } as any);
+        expect(energiaElegidaDeLosRaciales([rayo, quitina, dePlantilla])).toEqual(FUEGO);
+        expect(energiaElegidaDeLosRaciales([rayo, dePlantilla])).toBeNull();
     });
 
     it('la de la ficha (`Energia`) manda', () => {
@@ -260,5 +268,42 @@ describe('Reglas épicas, tanda 8y: las resistencias de los moldeados', () => {
         const res = resistenciasDelMoldeado(fusion.Nombre, fusion.Resistencias_energia, 2, [1]);
         expect(res.map((r) => [r.origen, r.energia, r.valor, r.como])).toEqual([['Casulla planar (esencia 2)', 'Frío', 15, 'aptitud']]);
         expect(resistenciasDelMoldeado(fusion.Nombre, fusion.Resistencias_energia, 0, [2]).map((r) => r.valor)).toEqual([5, 5]);
+    });
+
+    it('las garras de kruthik, solo vinculadas a los hombros (E2 de la revisión del máster de la 8y)', () => {
+        const garras = normalizarFusion({
+            Id: 308, Nombre: 'Garras de kruthik', Resistencias_energia: [
+                { Id_tipo: 8, Tipo: 'Ácido', Valor_base: 10, Por_esencia: 5, Id_chakra: 39, Chakra: 'Hombros' }],
+        });
+        expect(garras.Resistencias_energia?.[0].Id_chakra).toBe(39);
+        expect(resistenciasDelMoldeado(garras.Nombre, garras.Resistencias_energia, 1)).toEqual([]);
+        expect(resistenciasDelMoldeado(garras.Nombre, garras.Resistencias_energia, 1, [], [35, null])).toEqual([]);
+        expect(resistenciasDelMoldeado(garras.Nombre, garras.Resistencias_energia, 1, [], [null, 39]).map((r) => [r.origen, r.valor]))
+            .toEqual([['Garras de kruthik (esencia 1)', 15]]);
+    });
+
+    it('la esencia invertida en la defensa de incarnum del duskling, 1 por punto (E3 de la revisión del máster de la 8y)', () => {
+        const filas = [{ Id_tipo: 8, Tipo: 'Ácido', Por_esencia: 1 }, { Id_tipo: 12, Tipo: 'Sónico', Por_esencia: 1 }];
+        expect(resistenciasDeLaEsenciaEnLaAptitud('Defensa de incarnum (duskling)', filas, 0)).toEqual([]);
+        expect(resistenciasDeLaEsenciaEnLaAptitud('Defensa de incarnum (duskling)', filas, 3).map((r) => [r.origen, r.energia, r.valor, r.como]))
+            .toEqual([['Defensa de incarnum (duskling) (esencia 3)', 'Ácido', 3, 'aptitud'], ['Defensa de incarnum (duskling) (esencia 3)', 'Sónico', 3, 'aptitud']]);
+    });
+});
+
+describe('Reglas épicas, tanda 8y: la reducción del daño 10/mágica del fey\'ri (E4 de la revisión del máster)', () => {
+    it('la de su aptitud demoníaca va a sus reducciones del daño, con el rasgo como origen', () => {
+        const raciales = racialesFeyri().map((r) => r.Id === 100
+            ? { ...r, Nombre: 'Reducción del daño 10/mágica (fey\'ri)', Reduccion_dano: '10/mágica' } : r);
+        const feyri = normalizeRazaApi({
+            ...baseApi('humano'), i: 648, n: 'Fey\'ri', aju: 2, Grupos_raciales: GRUPOS_FEYRI,
+            rac: raciales.map((r) => ({ ...r, Descripcion: 'd' })),
+        });
+        const svc = new NuevoPersonajeService();
+        expect(svc.seleccionarRaza(feyri, null, { 1: ['id:100', 'id:105', 'id:106', 'id:107'] })).toBeTrue();
+        svc.recalcularEfectosVentajas();
+        expect(svc.PersonajeCreacion.Rds).toContain({ Modificador: '10/mágica', Origen: 'Reducción del daño 10/mágica (fey\'ri)' });
+        expect(svc.seleccionarRaza(feyri, null, { 1: ['id:103', 'id:104', 'id:105', 'id:106'] })).toBeTrue();
+        svc.recalcularEfectosVentajas();
+        expect(svc.PersonajeCreacion.Rds.some((r) => r.Modificador === '10/mágica')).toBeFalse();
     });
 });

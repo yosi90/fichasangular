@@ -135,6 +135,8 @@ export interface RacialDetalle {
     Energia_elegida?: boolean;
     /** En la ficha de la API, con `Energia_elegida`: la energía ya resuelta (`null`, ninguna o varias). */
     Energia?: { Id: number; Nombre: string; } | null;
+    /** La reducción del daño que da («10/mágica», la aptitud demoníaca del fey'ri; E4 de la revisión del máster de la 8y). */
+    Reduccion_dano?: string | null;
     Dotes: RacialDoteRef[];
     Habilidades: RacialHabilidades;
     /**

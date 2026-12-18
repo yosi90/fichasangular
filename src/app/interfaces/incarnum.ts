@@ -86,7 +86,8 @@ export interface Fusion extends NombreTraducible {
     Chakras: FusionChakra[];
     /**
      * La resistencia a la energía que da (caché `fusiones` 2, tanda 8y): `Valor_base + Por_esencia × esencia invertida`;
-     * con `Id_actitud`, solo para quien la tiene en su alineamiento (la casulla planar). `[]` si ninguna.
+     * con `Id_actitud`, solo para quien la tiene en su alineamiento (la casulla planar), y con `Id_chakra`, solo vinculada a
+     * ese chakra (las garras de kruthik, a los hombros). `[]` si ninguna.
      */
     Resistencias_energia?: FusionResistenciaEnergia[];
 }
@@ -99,6 +100,9 @@ export interface FusionResistenciaEnergia {
     Por_esencia: number;
     Id_actitud: number | null;
     Actitud: string | null;
+    /** El chakra al que tiene que estar vinculada (E2 de la revisión del máster de la 8y); `null`, cualquiera o ninguno. */
+    Id_chakra?: number | null;
+    Chakra?: string | null;
 }
 
 /** Un chakra de la fusión en su alta y su edición: dónde se moldea, dónde se vincula y qué hace vinculada ahí. */

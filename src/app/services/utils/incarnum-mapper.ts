@@ -109,6 +109,9 @@ export function normalizarFusion(raw: any): Fusion {
             Por_esencia: Math.max(0, toInt(fila?.Por_esencia)),
             Id_actitud: toInt(fila?.Id_actitud) > 0 ? toInt(fila.Id_actitud) : null,
             Actitud: toNullableText(fila?.Actitud),
+            // Con un chakra, solo vinculada a él (las garras de kruthik, a los hombros; E2 de la revisión del máster de la 8y).
+            Id_chakra: toInt(fila?.Id_chakra) > 0 ? toInt(fila.Id_chakra) : null,
+            Chakra: toNullableText(fila?.Chakra),
         })).filter((fila) => fila.Id_tipo > 0),
     };
 }

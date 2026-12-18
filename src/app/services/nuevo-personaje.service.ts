@@ -6,6 +6,7 @@ import {
     resistenciasDeLasAptitudesDeClase,
     resistenciasDeLosRaciales,
     resistenciasDelMoldeado,
+    resistenciasDeLaEsenciaEnLaAptitud,
     tieneResistenciasComoDato,
     totalesDeResistencias,
 } from './utils/resistencias-energia';
@@ -1278,7 +1279,11 @@ export interface CambioDeRasgoEnElMotor {
      * sale la de esa clase (0: la que no guarda clase; sin él, cualquiera); en `pone`, entra con ella (sin él o 0, sin clase).
      */
     quita: { id: number; idExtra: number; origen?: string; idInterno: number; idClase?: number; } | null;
-    pone: { id: number; idExtra: number; nombre: string; extra: string; origen?: string; idInterno: number; idClase?: number; } | null;
+    pone: {
+        id: number; idExtra: number; nombre: string; extra: string; origen?: string; idInterno: number; idClase?: number;
+        /** La energía que da el extra que entra (tanda 8y, C2 de la revisión del máster): cuenta en sus resistencias. */
+        energia?: { Id: number; Nombre: string; } | null;
+    } | null;
     /** La aptitud que sale la sigue dando otro nivel (la dote adicional del mago a 5 y a 10): se queda en su lista. */
     conservar?: boolean;
 }
@@ -2628,6 +2633,15 @@ export class NuevoPersonajeService {
      */
     setCatalogoEnergias(energias: readonly { Id: number; Nombre: string; }[]): void {
         this.catalogoEnergias = [...(energias ?? [])];
+        this.recalcularResistenciasEnergia();
+    }
+
+    /**
+     * Las fusiones (el motor de las sesiones, `MotorDesdeFichaService`): con ellas cuentan las resistencias de los moldeados
+     * de su formación guardada (E6 de la revisión del máster de la 8y).
+     */
+    setCatalogoFusiones(fusiones: Fusion[]): void {
+        this.catalogoFusiones = [...(fusiones ?? [])];
         this.recalcularResistenciasEnergia();
     }
 
@@ -9020,6 +9034,14 @@ export class NuevoPersonajeService {
                 Origen: `${raza?.Nombre ?? 'Raza'}`.trim(),
             });
         }
+        // La de sus rasgos raciales (`Reduccion_dano`: la aptitud demoníaca del fey'ri, 10/mágica; E4 de la revisión del
+        // máster de la 8y), con el rasgo como origen.
+        (this.personajeCreacion.Raciales ?? []).forEach((racial) => {
+            const rd = `${(racial as any)?.Reduccion_dano ?? ''}`.trim();
+            const origen = `${racial?.Nombre ?? ''}`.trim();
+            if (this.esTextoReglaValido(rd) && !this.personajeCreacion.Rds.some((r) => r.Origen === origen && r.Modificador === rd))
+                this.personajeCreacion.Rds.push({ Modificador: rd, Origen: origen });
+        });
         this.personajeCreacion.Rds.push(...this.reduccionesDanoDeAptitudesYDotes());
         if (this.esTextoReglaValido(`${raza?.Resistencia_magica ?? ''}`)) {
             this.personajeCreacion.Rcs.push({
@@ -13152,13 +13174,24 @@ export class NuevoPersonajeService {
      */
     private resistenciasDeSuFormacion(): ResistenciaDeOtraFuente[] {
         const fusiones = this.formacionParaResistencias?.fusiones ?? [];
-        if (fusiones.length < 1)
+        if (fusiones.length < 1 && (this.formacionParaResistencias?.receptaculos ?? []).length < 1)
             return [];
         const actitudes = actitudesDeAlineamientoBasico(`${this.personajeCreacion?.Alineamiento ?? ''}`);
-        return fusiones.flatMap((f) => {
+        const deLosMoldeados = fusiones.flatMap((f) => {
             const fusion = this.catalogoFusiones.find((c) => toInt(c?.Id) === toInt(f.idFusion));
-            return fusion ? resistenciasDelMoldeado(`${fusion.Nombre ?? ''}`, fusion.Resistencias_energia, toInt(f.esencia), actitudes) : [];
+            return fusion ? resistenciasDelMoldeado(`${fusion.Nombre ?? ''}`, fusion.Resistencias_energia, toInt(f.esencia), actitudes,
+                [f.idChakraVinculo, f.idChakraSegundoVinculo]) : [];
         });
+        // La esencia invertida en sus aptitudes (E3 de la revisión del máster de la 8y: la defensa de incarnum del duskling).
+        const porId = this.especialesNivelPorId();
+        const deSusAptitudes = (this.formacionParaResistencias?.receptaculos ?? [])
+            .filter((r) => r.tipo === 'especial')
+            .flatMap((r) => {
+                const especial = porId.get(toInt(r.id))?.Especial as Record<string, any> | undefined;
+                return especial ? resistenciasDeLaEsenciaEnLaAptitud(`${especial['Nombre'] ?? ''}`,
+                    especial['Esencia']?.['Resistencias_por_esencia'], toInt(r.esencia)) : [];
+            });
+        return [...deLosMoldeados, ...deSusAptitudes];
     }
 
     /** La formación de partida que se confirma (o `null` al saltarla): cuenta para las resistencias de la ficha. */
@@ -14937,6 +14970,9 @@ export class NuevoPersonajeService {
         this.ordenConocidoNiveles = niveles.map((n) => (n as any)?.ordenConocido !== false);
         // Los aumentos de clase moldeadora elegidos, de la entrada (como los de lanzador).
         pj.ProgresionMoldeador = normalizarProgresionMoldeador(datos.entrada?.progresionMoldeador ?? ficha.ProgresionMoldeador);
+        // Su formación guardada (los moldeados con su esencia y la esencia de sus receptáculos): cuenta en el total de sus
+        // resistencias como en la creación (E6 de la revisión del máster de la 8y).
+        this.formacionParaResistencias = datos.entrada?.incarnum ? this.clonarProfundo(datos.entrada.incarnum) : null;
         this.razaSeleccionada = this.clonarProfundo(datos.raza ?? (pj.Raza as Raza) ?? null);
         this.razaBaseSeleccionadaCompleta = this.clonarProfundo(datos.razaBase ?? null);
         const plantillas = this.clonarProfundo(datos.plantillas ?? []);
@@ -15794,7 +15830,10 @@ export class NuevoPersonajeService {
                 const conClase = toInt(pone.idClase);
                 if (!(pj.Claseas ?? []).some((e) => toInt(e?.Id) === toInt(pone.id) && mismoExtra(e?.Id_extra, idExtra)
                     && (conClase <= 0 || toInt(e?.Id_clase) === conClase)))
-                    pj.Claseas.push({ Id: toInt(pone.id), Id_extra: idExtra, Nombre: pone.nombre, Extra: pone.extra, ...(conClase > 0 ? { Id_clase: conClase } : {}) });
+                    pj.Claseas.push({
+                        Id: toInt(pone.id), Id_extra: idExtra, Nombre: pone.nombre, Extra: pone.extra, ...(conClase > 0 ? { Id_clase: conClase } : {}),
+                        ...(pone.energia ? { Energia: pone.energia } : {}),
+                    });
                 this.apuntarEnNivel(ref(cambio.nivelClase), { tipo: 'especial', idElemento: toInt(pone.id), idExtra });
             } else {
                 const dote = this.doteDelCatalogo(toInt(pone.id));

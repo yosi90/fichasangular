@@ -35,7 +35,9 @@ export function energiaElegidaDeLosRaciales(
 ): { Id: number; Nombre: string; } | null {
     const energias = new Map<number, string>();
     (raciales ?? []).forEach((racial) => {
-        if ((racial as any)?.Energia_elegida)
+        // Solo los rasgos a elegir de su raza (la quitina de la dromita; E5 de la revisión del máster de la 8y): no la de
+        // otro rasgo cualquiera, como el de una plantilla.
+        if ((racial as any)?.Energia_elegida || toNumber((racial as any)?.Opcional) <= 0)
             return;
         ((racial as any)?.Resistencias_energia ?? []).forEach((resistencia: any) => {
             const id = toNumber(resistencia?.Id_tipo);
