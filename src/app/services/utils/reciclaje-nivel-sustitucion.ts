@@ -95,6 +95,12 @@ export interface ConocidoAprendible {
     nivel: number;
 }
 
+/**
+ * Un grupo de conocidos que le faltan, con lo que puede aprender en él (`candidatos`): el del nivel de sustitución que da
+ * más y el del aumento de lanzador que gana un rasgo (revisor de duplicados, tanda 10b).
+ */
+export type GrupoDeAprendibles = ConocidosQueFaltan & { candidatos: ConocidoAprendible[]; };
+
 /** Un enemigo predilecto, por su id y su nombre (el del catálogo). */
 export interface EnemigoDelNivel {
     id: number;
@@ -162,7 +168,7 @@ export interface PlanNivelSustitucion {
     /** Los conocidos que olvida porque el nivel nuevo da menos. */
     olvidados: Array<{ idConjuro: number; nombre: string; }>;
     /** Lo que puede aprender en cada grupo de `conocidosQueFaltan` (de su clase, del nivel y que no conozca). */
-    aprendibles: Array<ConocidosQueFaltan & { candidatos: ConocidoAprendible[]; }>;
+    aprendibles: GrupoDeAprendibles[];
     /** Los conocidos que aprende porque el nivel nuevo da más. */
     aprendidos: ConocidoAprendible[];
     /**
@@ -683,7 +689,7 @@ export function motivoDelPlan(plan: PlanNivelSustitucion, habilidades: Habilidad
  * (o todos los que puede, si quedan menos sin conocer), de sus candidatos y sin repetir. `que`, lo que los da (el nivel
  * nuevo; con el reciclaje de un rasgo, su aumento de lanzador).
  */
-export function motivoDeLosAprendidos(plan: { aprendidos: ConocidoAprendible[]; aprendibles: Array<ConocidosQueFaltan & { candidatos: ConocidoAprendible[]; }>; },
+export function motivoDeLosAprendidos(plan: { aprendidos: ConocidoAprendible[]; aprendibles: GrupoDeAprendibles[]; },
     que: string = 'El nivel nuevo'): string | null {
     const ids = plan.aprendidos.map((a) => a.idConjuro);
     if (new Set(ids).size !== ids.length)

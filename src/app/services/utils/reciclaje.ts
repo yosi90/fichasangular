@@ -12,6 +12,7 @@ import { textoConSigno } from './equipo-texto';
 import { esLaHabilidad, idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from './habilidad-extra-visible';
 import { claveDeHabilidadConExtra, extraComparable, mismoExtra, normalizarTexto, toInt, toNumber } from './normalizacion';
 import { limiteRangosHabilidad } from './puntos-habilidad';
+import type { ConocidosQueFaltan } from './reglas-magia';
 import {
     aplicarRasgoAlMotor, candidatasEnLugarDe, derivadasDelCambio, fichaConElRasgo, HuecoDeRasgo, huecoDelCuerpo, huecosDeRasgo, nombreConExtra,
     nombreDeLoQueTiene, nombreDeOpcion, OpcionDeRasgo, opcionesDelCuerpo, PlanRasgo,
@@ -26,7 +27,7 @@ import {
     aplicarMascotaAlMotor, derivadosDeLaMascota, fichaConLaMascota, nombreDeLaMascota, nombresDelCambio, PlanMascota, reciclajeDeLaMascota,
 } from './reciclaje-mascota';
 import {
-    AnalisisDelNivel, analizarElNivel, aplicarNivelSustitucionAlMotor, fichaConElNivelDeSustitucion, HuecoDeNivelSustitucion, OpcionDeNivelReciclable,
+    AnalisisDelNivel, analizarElNivel, aplicarNivelSustitucionAlMotor, fichaConElNivelDeSustitucion, GrupoDeAprendibles, HuecoDeNivelSustitucion, OpcionDeNivelReciclable,
     PlanNivelSustitucion, reciclajeDelNivel, textoDePg, TraspasoDeRangos, traspasarRangosEnElMotor, traspasoDelCuerpo,
 } from './reciclaje-nivel-sustitucion';
 
@@ -799,12 +800,8 @@ export function aprendiblesDelAumento(motor: NuevoPersonajeService, entrada: Per
     const aumento = opcion.aumento;
     if (!aumento?.gana || aumento.idClaseObjetivo <= 0)
         return [];
-    const clase = { id: aumento.idClaseObjetivo, nombre: aumento.claseObjetivo };
-    return motor.conocidosDeUnNivelDeLanzadorMas(hueco.idClase, hueco.nivelClase, aumento.indice, aumento.idClaseObjetivo).map((g) => ({
-        ...g,
-        candidatos: g.niveles.flatMap((nivel) => conjurosParaAprender(motor, entrada, clase, nivel, conHomebrew)
-            .map((c) => ({ idConjuro: toInt(c.Id), nombre: `${c.Nombre}`, nivel }))),
-    }));
+    return conSusCandidatos(motor, entrada, { id: aumento.idClaseObjetivo, nombre: aumento.claseObjetivo },
+        motor.conocidosDeUnNivelDeLanzadorMas(hueco.idClase, hueco.nivelClase, aumento.indice, aumento.idClaseObjetivo), conHomebrew);
 }
 
 /**
@@ -813,8 +810,13 @@ export function aprendiblesDelAumento(motor: NuevoPersonajeService, entrada: Per
  */
 export function aprendiblesDelNivel(motor: NuevoPersonajeService, entrada: PersonajeCreateRequestDto, hueco: HuecoDeNivelSustitucion,
     analisis: AnalisisDelNivel, conHomebrew: boolean): PlanNivelSustitucion['aprendibles'] {
-    const clase = { id: hueco.idClase, nombre: hueco.clase };
-    return analisis.conocidosQueFaltan.map((g) => ({
+    return conSusCandidatos(motor, entrada, { id: hueco.idClase, nombre: hueco.clase }, analisis.conocidosQueFaltan, conHomebrew);
+}
+
+/** Cada grupo de conocidos que le faltan, con los conjuros de la clase de sus niveles que no conoce (`conjurosParaAprender`). */
+function conSusCandidatos(motor: NuevoPersonajeService, entrada: PersonajeCreateRequestDto, clase: { id: number; nombre: string; },
+    grupos: ConocidosQueFaltan[], conHomebrew: boolean): GrupoDeAprendibles[] {
+    return grupos.map((g) => ({
         ...g,
         candidatos: g.niveles.flatMap((nivel) => conjurosParaAprender(motor, entrada, clase, nivel, conHomebrew)
             .map((c) => ({ idConjuro: toInt(c.Id), nombre: `${c.Nombre}`, nivel }))),

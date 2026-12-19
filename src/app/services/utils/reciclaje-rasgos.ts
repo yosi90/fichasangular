@@ -8,8 +8,7 @@ import { conocidoDeLaClase } from 'src/app/services/nuevo-personaje.service';
 import { extrasDeLaAptitudConSusReglas, motivoFueraDeLaListaDeLaAptitud } from './aptitudes-clase';
 import { indiceDeLaAptitud, sacarDoteDeLaFicha, sacarPrimero, sinDecisionesDeDotesQueNoTiene } from './correccion-ficha';
 import { esLaEleccion, esLaEleccionDelAumento, esLaSeleccionDelAumento, nivelDelOrden, origenDeNivelDeClase, origenDelAumentoDeLanzador } from './niveles-creacion';
-import type { ConocidoAprendible } from './reciclaje-nivel-sustitucion';
-import type { ConocidosQueFaltan } from './reglas-magia';
+import type { ConocidoAprendible, GrupoDeAprendibles } from './reciclaje-nivel-sustitucion';
 import { extraComparable, mismoExtra, normalizarTexto, toInt } from './normalizacion';
 import { tieneTextoVisible } from './texto-visible';
 
@@ -130,7 +129,7 @@ export interface PlanRasgo {
      * Con el aumento de lanzador que gana (`pone.aumento`), los conocidos de más que le da a su clase objetivo, por grupo
      * (los elige el jugador, como en el nivel de sustitución), y los que aprende; sin ellos, ninguno.
      */
-    aprendibles?: Array<ConocidosQueFaltan & { candidatos: ConocidoAprendible[]; }>;
+    aprendibles?: GrupoDeAprendibles[];
     aprendidos?: ConocidoAprendible[];
 }
 
