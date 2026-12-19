@@ -567,22 +567,44 @@ describe('Reglas de la magia: el aumento de lanzador que pide una aptitud del ni
     it('el reciclaje de su grupo quita y vuelve a poner el aumento, con su elección en el nivel', () => {
         const service = servicio(true);
         service.aplicarSiguienteNivelClase(siervo, { 2: claveDe(service, 'Conjuros adicionales').clave });
-        expect(service.aumentoDeLanzadorQuePideUnaAptitud(470, 1)).toEqual({ indice: 1, requerido: 1, idClaseObjetivo: 9, opciones: [{ idClase: 9, nombre: 'Mago' }] });
+        expect(service.aumentoDeLanzadorQuePideUnaAptitud(470, 1, [1, 2])).toEqual({ indice: 1, requerido: 1, idClaseObjetivo: 9, opciones: [{ idClase: 9, nombre: 'Mago' }] });
         // El registro de una ficha guardada lo apunta en su nivel (en la creación, lo apunta la entrada al guardar).
         const nivelDelSiervo = (service.PersonajeCreacion.Orden_niveles ?? []).find((n) => n.idClase === 470)!;
         nivelDelSiervo.elecciones = [...(nivelDelSiervo.elecciones ?? []), { tipo: 'aumento_lanzador', idElemento: 9, valor: 1 }];
         const eleccionesDelNivel = () => nivelDelSiervo.elecciones ?? [];
 
+        const bonusDelMago = () => (service as any).obtenerBonusNivelLanzadorClase('Mago');
+        const conElAumento = bonusDelMago();
         expect(service.cambiarAumentoDeLanzador(470, 1, 1, 9, false)).toBeTrue();
         expect(service.getProgresionLanzadorPersistible()).toBeNull();
+        // Lo que sumaba al nivel de lanzador del mago se resta, sin bajar de 0.
+        expect(bonusDelMago()).toBe(Math.max(0, conElAumento - 1));
         expect(eleccionesDelNivel().filter((e) => e.tipo === 'aumento_lanzador')).toEqual([]);
-        expect(service.aumentoDeLanzadorQuePideUnaAptitud(470, 1)?.idClaseObjetivo).toBe(0);
+        expect(service.aumentoDeLanzadorQuePideUnaAptitud(470, 1, [1, 2])?.idClaseObjetivo).toBe(0);
         // Sin él, no hay nada que quitar.
         expect(service.cambiarAumentoDeLanzador(470, 1, 1, 9, false)).toBeFalse();
 
         expect(service.cambiarAumentoDeLanzador(470, 1, 1, 9, true)).toBeTrue();
         expect((service.getProgresionLanzadorPersistible()?.selecciones ?? []).map((s) => [s.idClaseObjetivo, s.indiceAumento])).toEqual([[9, 1]]);
         expect(eleccionesDelNivel().filter((e) => e.tipo === 'aumento_lanzador').map((e) => [e.idElemento, e.valor])).toEqual([[9, 1]]);
+    });
+
+    it('el aumento del grupo es el que pide una de sus aptitudes, no el primero que pide alguna (como la API)', () => {
+        const doble = clase({
+            Id: 471, Nombre: 'Siervo con dos aumentos', Prestigio: true, Aumenta_clase_lanzadora: true,
+            Desglose_niveles: [nivel(1, {
+                Aumentos_clase_lanzadora: [
+                    { Id: 1, Nombre: 'El de otra aptitud', Arcanos: true, Divinos: true, Id_especial_requerido: 7 },
+                    { Id: 2, Nombre: 'El del grupo', Arcanos: true, Divinos: true, Id_especial_requerido: 1 },
+                ],
+                Especiales: [opcion(3033, 'Conjuros adicionales', 1, { Repetible: true }), opcion(5, 'Dote adicional', 2, { Otorga_dote: true })],
+            })],
+        });
+        const service = crearServicio({ Inteligencia: 16 });
+        service.setCatalogoClases([mago, doble]);
+        const aumento = service.aumentoDeLanzadorQuePideUnaAptitud(471, 1, [1, 2]);
+        expect([aumento?.indice, aumento?.requerido]).toEqual([2, 1]);
+        expect(service.aumentoDeLanzadorQuePideUnaAptitud(471, 1, [2])).toBeNull();
     });
 
     it('el hueco del grupo ofrece la dote sin el aumento, y no si aprendió conjuros con él', () => {
@@ -619,7 +641,7 @@ describe('Reglas de la magia: el aumento de lanzador que pide una aptitud del ni
         service.aplicarSiguienteNivelClase(hechicero);
         service.cerrarSesionConjuros();
         service.aplicarSiguienteNivelClase(siervo, { 2: claveDe(service, 'Dote adicional').clave });
-        expect(service.aumentoDeLanzadorQuePideUnaAptitud(470, 1)?.opciones).toEqual([{ idClase: 12, nombre: 'Hechicero' }]);
+        expect(service.aumentoDeLanzadorQuePideUnaAptitud(470, 1, [1, 2])?.opciones).toEqual([{ idClase: 12, nombre: 'Hechicero' }]);
         expect(service.conocidosDeUnNivelDeLanzadorMas(470, 1, 1, 12)).toEqual([{ nivelConjuro: 0, cantidad: 1, niveles: [0] }]);
     });
 });

@@ -2,13 +2,14 @@ import { Conjuro } from 'src/app/interfaces/conjuro';
 import { EspecialClaseDetalle, EspecialDoteDeLista } from 'src/app/interfaces/especial';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import type {
-    CambioDeRasgoEnElMotor, ConocidosDeUnNivelMas, DoteSeleccionConfirmada, DoteSelectorCandidato, FilaDeTablaDeClase, NuevoPersonajeService,
+    CambioDeRasgoEnElMotor, DoteSeleccionConfirmada, DoteSelectorCandidato, FilaDeTablaDeClase, NuevoPersonajeService,
 } from 'src/app/services/nuevo-personaje.service';
 import { conocidoDeLaClase } from 'src/app/services/nuevo-personaje.service';
 import { extrasDeLaAptitudConSusReglas, motivoFueraDeLaListaDeLaAptitud } from './aptitudes-clase';
 import { indiceDeLaAptitud, sacarDoteDeLaFicha, sacarPrimero, sinDecisionesDeDotesQueNoTiene } from './correccion-ficha';
-import { esLaEleccion, nivelDelOrden, origenDeNivelDeClase } from './niveles-creacion';
+import { esLaEleccion, esLaEleccionDelAumento, esLaSeleccionDelAumento, nivelDelOrden, origenDeNivelDeClase, origenDelAumentoDeLanzador } from './niveles-creacion';
 import type { ConocidoAprendible } from './reciclaje-nivel-sustitucion';
+import type { ConocidosQueFaltan } from './reglas-magia';
 import { extraComparable, mismoExtra, normalizarTexto, toInt } from './normalizacion';
 import { tieneTextoVisible } from './texto-visible';
 
@@ -129,7 +130,7 @@ export interface PlanRasgo {
      * Con el aumento de lanzador que gana (`pone.aumento`), los conocidos de más que le da a su clase objetivo, por grupo
      * (los elige el jugador, como en el nivel de sustitución), y los que aprende; sin ellos, ninguno.
      */
-    aprendibles?: Array<ConocidosDeUnNivelMas & { candidatos: ConocidoAprendible[]; }>;
+    aprendibles?: Array<ConocidosQueFaltan & { candidatos: ConocidoAprendible[]; }>;
     aprendidos?: ConocidoAprendible[];
 }
 
@@ -330,8 +331,9 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
              * la que lo pone sale una vez por clase lanzadora a la que puede ir (una que tuviera antes de ese nivel: *Libro de
              * oscuridad vil*, pág. 72).
              */
-            const conElAumento = (opciones: OpcionDeRasgo[], tiene: OpcionDeRasgo): OpcionDeRasgo[] => {
-                const aumento = motor.aumentoDeLanzadorQuePideUnaAptitud(idClase, n);
+            const conElAumento = (opciones: OpcionDeRasgo[], tiene: OpcionDeRasgo, posibles: FilaDeTablaDeClase[]): OpcionDeRasgo[] => {
+                const internos = posibles.filter((f) => f.tipo === 'especial' && f.idInterno > 0).map((f) => f.idInterno);
+                const aumento = motor.aumentoDeLanzadorQuePideUnaAptitud(idClase, n, internos);
                 if (!aumento)
                     return opciones;
                 const loPide = (o: OpcionDeRasgo) => o.tipoFila === 'especial' && o.idInterno === aumento.requerido;
@@ -374,7 +376,7 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
                 const tiene = elegida.fila.elegir && elegida.especial
                     ? opcionDeFila(elegida.fila, { id: elegida.especial.idExtra, nombre: elegida.especial.extra })
                     : opcionDeFila(elegida.fila);
-                const opciones = conElAumento(posibles.flatMap((f) => opcionesDeFila(f, tiene)), tiene);
+                const opciones = conElAumento(posibles.flatMap((f) => opcionesDeFila(f, tiene)), tiene, posibles);
                 huecos.push({
                     ...base, clave: `${idClase}:${n}:g${grupo}`, grupo, idEspecial: null, tiene, claseDeLaEleccion: 0,
                     doteQueTiene: elegida.dote ? { id: elegida.dote.id, idExtra: elegida.dote.idExtra, nombre: elegida.dote.nombre, extra: elegida.dote.extra, origen: elegida.dote.origen } : null,
@@ -649,22 +651,20 @@ export function fichaConElRasgo(entrada: PersonajeCreateRequestDto, plan: PlanRa
 function fichaConElAumento(ficha: PersonajeCreateRequestDto, hueco: HuecoDeRasgo, aumento: AumentoDelRasgo,
     aprendidos: ConocidoAprendible[]): PersonajeCreateRequestDto {
     const { idClase, nivelClase } = hueco;
-    const esEste = (s: { idClaseAplicada?: number; nivelClaseAplicado?: number; indiceAumento?: number; }) => toInt(s?.idClaseAplicada) === idClase
-        && toInt(s?.nivelClaseAplicado) === nivelClase && toInt(s?.indiceAumento) === aumento.indice;
-    const selecciones = (ficha.progresionLanzador?.selecciones ?? []).filter((s) => !esEste(s));
+    const selecciones = (ficha.progresionLanzador?.selecciones ?? []).filter((s) => !esLaSeleccionDelAumento(s, idClase, nivelClase, aumento.indice));
     const elecciones = nivelDelOrden(ficha.niveles, { idClase, nivelClase })?.elecciones;
     if (aumento.gana) {
         selecciones.push({ idClaseAplicada: idClase, nivelClaseAplicado: nivelClase, indiceAumento: aumento.indice, idClaseObjetivo: aumento.idClaseObjetivo });
         elecciones?.push({ tipo: 'aumento_lanzador', idElemento: aumento.idClaseObjetivo, valor: aumento.indice });
         const col: any = ficha.colecciones = { ...(ficha.colecciones ?? {}) };
         const conocidos: any[] = col.conjurosConocidos = [...(col.conjurosConocidos ?? [])];
-        const origen = `${origenDeNivelDeClase(hueco.clase, nivelClase)} (aumento de lanzador: ${aumento.claseObjetivo})`;
+        const origen = origenDelAumentoDeLanzador(origenDeNivelDeClase(hueco.clase, nivelClase), aumento.claseObjetivo);
         aprendidos.forEach((a) => {
             conocidos.push({ idConjuro: a.idConjuro, idClase: aumento.idClaseObjetivo, origen });
             elecciones?.push({ tipo: 'conjuro', idElemento: a.idConjuro, idExtra: aumento.idClaseObjetivo });
         });
     } else
-        sacarPrimero(elecciones, (e) => e?.tipo === 'aumento_lanzador' && toInt(e?.valor ?? aumento.indice) === aumento.indice);
+        sacarPrimero(elecciones, (e) => esLaEleccionDelAumento(e, aumento.indice));
     ficha.progresionLanzador = { ...(ficha.progresionLanzador ?? {}), selecciones };
     return ficha;
 }

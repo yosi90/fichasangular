@@ -195,6 +195,8 @@ import {
     puntosPoderAdicionales,
     preparaDeTodaSuLista,
     puntuacionLanzamiento,
+    ConocidosQueFaltan,
+    conocidosQueFaltanEntre,
 } from './utils/reglas-magia';
 import {
     actitudesDeAlineamientoBasico,
@@ -215,7 +217,7 @@ import {
 } from './utils/penalizacion-experiencia';
 import { calcularPuntosGolpe, carasDado, dadoTrasPasos, DadoDeGolpe, dgDelMonstruoDeLaMascota, GrupoDadosGolpe, pgDeLasDotes } from './utils/puntos-golpe';
 import {
-    apuntarEleccion, claveDeDoteDeLaTabla, construirNivelesCreacion, esLaEleccion, etiquetaDelNivel, nivelDeLaEleccionDeLaAptitud, nivelDelOrden, nivelesDeClaseHasta, ORIGEN_DOTE_ADICIONAL_DE_RAZA, vecesQueApuntanLaAptitud, ORIGEN_DOTE_POR_NIVEL, ORIGEN_IDIOMAS_INICIALES,
+    apuntarEleccion, claveDeDoteDeLaTabla, construirNivelesCreacion, esLaEleccion, esLaEleccionDelAumento, esLaSeleccionDelAumento, etiquetaDelNivel, origenDelAumentoDeLanzador, nivelDeLaEleccionDeLaAptitud, nivelDelOrden, nivelesDeClaseHasta, ORIGEN_DOTE_ADICIONAL_DE_RAZA, vecesQueApuntanLaAptitud, ORIGEN_DOTE_POR_NIVEL, ORIGEN_IDIOMAS_INICIALES,
     NivelTomado, origenDeNivelDeClase, origenDotePorNivelDePersonaje, ponerNivelDeSustitucion, RefNivelTomado,
 } from './utils/niveles-creacion';
 import { tocaIntercambioConjuros } from './utils/subida-nivel';
@@ -1295,13 +1297,6 @@ export interface AumentoDeLanzadorDelNivel {
     requerido: number;
     idClaseObjetivo: number;
     opciones: Array<{ idClase: number; nombre: string; }>;
-}
-
-/** Los conocidos de más que da un nivel de lanzador más: por nivel de conjuro (o en total, `null`), con sus niveles. */
-export interface ConocidosDeUnNivelMas {
-    nivelConjuro: number | null;
-    cantidad: number;
-    niveles: number[];
 }
 
 export interface CambioDeRasgoEnElMotor {
@@ -11518,7 +11513,7 @@ export class NuevoPersonajeService {
             this.registrarSeleccionProgresionLanzador(claseAplicada, nivelAplicado, seleccion, objetivo);
             const { entrada, avisos: avisosEntrada } = this.crearEntradaSesionConjuros(
                 objetivo,
-                `${origenBase} (aumento de lanzador: ${objetivo.Nombre})`,
+                origenDelAumentoDeLanzador(origenBase, `${objetivo.Nombre}`),
                 nivelPrevio,
                 nivelActual
             );
@@ -12501,12 +12496,13 @@ export class NuevoPersonajeService {
         return Math.max(0, toNumber(this.bonusNivelLanzadorPorClase[key]));
     }
 
+    /** Suma `delta` al nivel de lanzador de más de la clase; con uno negativo (el aumento que se pierde), resta, sin bajar de 0. */
     private incrementarBonusNivelLanzadorClase(nombreClase: string, delta: number): void {
         const key = normalizarTexto(nombreClase);
         if (key.length < 1)
             return;
         const actual = this.obtenerBonusNivelLanzadorClase(nombreClase);
-        this.bonusNivelLanzadorPorClase[key] = Math.max(0, actual + Math.max(0, toInt(delta)));
+        this.bonusNivelLanzadorPorClase[key] = Math.max(0, actual + toInt(delta));
     }
 
     private registrarSeleccionProgresionLanzador(
@@ -12531,10 +12527,7 @@ export class NuevoPersonajeService {
         }
 
         const existente = this.progresionLanzadorSelecciones.findIndex((item) =>
-            item.idClaseAplicada === entrada.idClaseAplicada
-            && item.nivelClaseAplicado === entrada.nivelClaseAplicado
-            && item.indiceAumento === entrada.indiceAumento
-        );
+            esLaSeleccionDelAumento(item, entrada.idClaseAplicada, entrada.nivelClaseAplicado, entrada.indiceAumento));
         if (existente >= 0) {
             this.progresionLanzadorSelecciones[existente] = entrada;
             return;
@@ -16127,19 +16120,21 @@ export class NuevoPersonajeService {
         return true;
     }
 
-    /** El aumento de lanzador del nivel de `idClase` que pide una aptitud de su tabla (`AumentoDeLanzadorDelNivel`), o `null`. */
-    aumentoDeLanzadorQuePideUnaAptitud(idClase: number, nivelClase: number): AumentoDeLanzadorDelNivel | null {
+    /**
+     * El aumento de lanzador del nivel de `idClase` que pide una de las aptitudes `internos` de su tabla (las del grupo;
+     * `aumentosQuePideLaAptitud`, como la API), o `null`.
+     */
+    aumentoDeLanzadorQuePideUnaAptitud(idClase: number, nivelClase: number, internos: readonly number[]): AumentoDeLanzadorDelNivel | null {
         const clase = this.claseDelCatalogo(idClase);
-        const aumentos = clase ? this.obtenerDetalleNivelClase(clase, toInt(nivelClase))?.Aumentos_clase_lanzadora ?? [] : [];
-        const i = aumentos.findIndex((a) => toInt(a?.Id_especial_requerido) > 0);
-        if (!clase || i < 0)
+        const detalle = clase ? this.obtenerDetalleNivelClase(clase, toInt(nivelClase)) : null;
+        const aumento = internos.map((interno) => aumentosQuePideLaAptitud(detalle, interno)[0]).find((a) => !!a);
+        if (!clase || !detalle || !aumento)
             return null;
-        const indice = i + 1;
-        const seleccion = this.progresionLanzadorSelecciones.find((s) => toInt(s.idClaseAplicada) === toInt(clase.Id)
-            && toInt(s.nivelClaseAplicado) === toInt(nivelClase) && toInt(s.indiceAumento) === indice);
+        const indice = (detalle.Aumentos_clase_lanzadora ?? []).indexOf(aumento) + 1;
+        const seleccion = this.progresionLanzadorSelecciones.find((s) => esLaSeleccionDelAumento(s, clase.Id, nivelClase, indice));
         return {
-            indice, requerido: toInt(aumentos[i].Id_especial_requerido), idClaseObjetivo: toInt(seleccion?.idClaseObjetivo),
-            opciones: this.listarOpcionesAumentoClaseLanzadora(clase, aumentos[i]).map((o) => ({ idClase: toInt(o.idClase), nombre: o.nombreClase })),
+            indice, requerido: toInt(aumento.Id_especial_requerido), idClaseObjetivo: toInt(seleccion?.idClaseObjetivo),
+            opciones: this.listarOpcionesAumentoClaseLanzadora(clase, aumento).map((o) => ({ idClase: toInt(o.idClase), nombre: o.nombreClase })),
         };
     }
 
@@ -16150,7 +16145,7 @@ export class NuevoPersonajeService {
      */
     cambiarAumentoDeLanzador(idClase: number, nivelClase: number, indice: number, idClaseObjetivo: number, gana: boolean): boolean {
         const clase = this.claseDelCatalogo(idClase);
-        const objetivo = this.catalogoClases.find((c) => toInt(c?.Id) === toInt(idClaseObjetivo));
+        const objetivo = this.claseDelCatalogo(idClaseObjetivo);
         if (!clase || !objetivo || toInt(indice) < 1)
             return false;
         const seleccion: ClaseAumentoLanzadorSeleccion = { indice: toInt(indice), objetivo: { idClase: toInt(objetivo.Id), nombreClase: `${objetivo.Nombre}` } as ClaseAumentoLanzadorOpcion };
@@ -16163,15 +16158,14 @@ export class NuevoPersonajeService {
             this.apuntarEnNivel(ref, { tipo: 'aumento_lanzador', idElemento: toInt(objetivo.Id), valor: toInt(indice) });
             return true;
         }
-        const i = this.progresionLanzadorSelecciones.findIndex((s) => toInt(s.idClaseAplicada) === ref.idClase
-            && toInt(s.nivelClaseAplicado) === ref.nivelClase && toInt(s.indiceAumento) === toInt(indice));
+        const i = this.progresionLanzadorSelecciones.findIndex((s) => esLaSeleccionDelAumento(s, ref.idClase, ref.nivelClase, indice));
         if (i < 0)
             return false;
         this.progresionLanzadorSelecciones.splice(i, 1);
         if (sube)
-            this.bonusNivelLanzadorPorClase[normalizarTexto(objetivo.Nombre)] = Math.max(0, this.obtenerBonusNivelLanzadorClase(objetivo.Nombre) - 1);
+            this.incrementarBonusNivelLanzadorClase(objetivo.Nombre, -1);
         const nivel = nivelDelOrden(this.personajeCreacion.Orden_niveles, ref);
-        const k = (nivel?.elecciones ?? []).findIndex((e) => e?.tipo === 'aumento_lanzador' && toInt(e?.valor ?? indice) === toInt(indice));
+        const k = (nivel?.elecciones ?? []).findIndex((e) => esLaEleccionDelAumento(e, indice));
         if (nivel && k >= 0)
             nivel.elecciones!.splice(k, 1);
         return true;
@@ -16182,32 +16176,13 @@ export class NuevoPersonajeService {
      * de su grupo): la tabla de la clase objetivo de su nivel de lanzador de ahora al siguiente (`Conjuros_conocidos_total`
      * o `_nivel_a_nivel`); ninguno si el aumento no sube su tabla o la clase no tiene conocidos.
      */
-    conocidosDeUnNivelDeLanzadorMas(idClase: number, nivelClase: number, indice: number, idClaseObjetivo: number): ConocidosDeUnNivelMas[] {
+    conocidosDeUnNivelDeLanzadorMas(idClase: number, nivelClase: number, indice: number, idClaseObjetivo: number): ConocidosQueFaltan[] {
         const clase = this.claseDelCatalogo(idClase);
-        const objetivo = this.catalogoClases.find((c) => toInt(c?.Id) === toInt(idClaseObjetivo));
+        const objetivo = this.claseDelCatalogo(idClaseObjetivo);
         if (!clase || !objetivo || !this.aumentoLanzadorSubeTabla(clase, nivelClase, { indice: toInt(indice) } as ClaseAumentoLanzadorSeleccion))
             return [];
         const ahora = this.getNivelLanzadorEfectivoClase(objetivo.Nombre);
-        const antes = this.obtenerDetallePorNivelLanzadorClase(objetivo, ahora);
-        const despues = this.obtenerDetallePorNivelLanzadorClase(objetivo, ahora + 1);
-        if (!despues)
-            return [];
-        const faltan: ConocidosDeUnNivelMas[] = [];
-        const total = toInt(despues.Conjuros_conocidos_total) - toInt(antes?.Conjuros_conocidos_total);
-        if (total > 0) {
-            const niveles = Object.entries(despues.Conjuros_diarios ?? {}).filter(([, valor]) => toInt(valor) > 0)
-                .map(([clave]) => nivelDeClaveConjuro(clave)).filter((n) => n >= 0).sort((a, b) => a - b);
-            faltan.push({ nivelConjuro: null, cantidad: total, niveles });
-        }
-        const porNivelA: Record<string, unknown> = (antes?.Conjuros_conocidos_nivel_a_nivel ?? {}) as any;
-        const porNivelD: Record<string, unknown> = (despues.Conjuros_conocidos_nivel_a_nivel ?? {}) as any;
-        Object.keys(porNivelD).forEach((clave) => {
-            const mas = toInt(porNivelD[clave]) - toInt(porNivelA[clave]);
-            const nivel = nivelDeClaveConjuro(clave);
-            if (nivel >= 0 && mas > 0)
-                faltan.push({ nivelConjuro: nivel, cantidad: mas, niveles: [nivel] });
-        });
-        return faltan;
+        return conocidosQueFaltanEntre(this.obtenerDetallePorNivelLanzadorClase(objetivo, ahora), this.obtenerDetallePorNivelLanzadorClase(objetivo, ahora + 1));
     }
 
     /** Las dotes del personaje que da el poder concedido del dominio (las de su origen, `origenDeDominio`). */
