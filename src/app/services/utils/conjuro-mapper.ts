@@ -1,4 +1,4 @@
-import { Conjuro } from 'src/app/interfaces/conjuro';
+import { Conjuro, ListaComunConjuro, RequisitoLanzadorConjuro } from 'src/app/interfaces/conjuro';
 import { ConjuroEditable } from 'src/app/interfaces/conjuros-api';
 import { Subdisciplinas } from 'src/app/interfaces/disciplina-conjuros';
 import { idNombres, toArray, toBoolean, toInt, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
@@ -83,6 +83,46 @@ function normalizeDisciplinaLegacy(raw: any): Conjuro['Disciplina'] {
     };
 }
 
+function idONulo(valor: any): number | null {
+    const id = toInt(valor);
+    return id > 0 ? id : null;
+}
+
+function textoONulo(valor: any): string | null {
+    const texto = toText(valor).trim();
+    return texto.length > 0 ? texto : null;
+}
+
+/**
+ * `Requisitos_lanzador` de un componente (C17 del lote 1 de los manuales), de la API (`null` lo no pedido) o de la caché
+ * (sin escribir): cada fila, una alternativa; sin raza, tipo ni subtipo, no cuenta.
+ */
+export function normalizeRequisitosLanzador(raw: any): RequisitoLanzadorConjuro[] {
+    return toStrictArray(raw)
+        .map((item: any) => ({
+            Id_raza: idONulo(item?.Id_raza),
+            Raza: idONulo(item?.Id_raza) !== null ? textoONulo(item?.Raza) : null,
+            Id_tipo: idONulo(item?.Id_tipo),
+            Tipo: idONulo(item?.Id_tipo) !== null ? textoONulo(item?.Tipo) : null,
+            Id_subtipo: idONulo(item?.Id_subtipo),
+            Subtipo: idONulo(item?.Id_subtipo) !== null ? textoONulo(item?.Subtipo) : null,
+        }))
+        .filter((item) => item.Id_raza !== null || item.Id_tipo !== null || item.Id_subtipo !== null);
+}
+
+/** `Listas_comunes` del conjuro (`lc` en el listado de la API; C14 del lote 1), con las actitudes que veta cada una. */
+export function normalizeListasComunes(raw: any): ListaComunConjuro[] {
+    return toStrictArray(raw)
+        .map((item: any) => ({
+            Id: toInt(item?.Id),
+            Nombre: toText(item?.Nombre).trim(),
+            Actitudes_prohibidas: toStrictArray(item?.Actitudes_prohibidas)
+                .map((actitud: any) => ({ Id: toInt(actitud?.Id), Nombre: toText(actitud?.Nombre).trim() }))
+                .filter((actitud) => actitud.Id > 0),
+        }))
+        .filter((item) => item.Id > 0 || item.Nombre.length > 0);
+}
+
 function createBaseConjuro(): Conjuro {
     return {
         Id: 0,
@@ -112,6 +152,7 @@ function createBaseConjuro(): Conjuro {
         Nivel_dominio: [],
         Nivel_disciplinas: [],
         Componentes: [],
+        Listas_comunes: [],
         Coste_material: null,
         Coste_px: null,
         Oficial: false,
@@ -174,8 +215,10 @@ export function normalizeConjuroApi(raw: any): Conjuro {
             .map((item: any) => ({
                 Componente: toText(item?.Componente),
                 Id_componente: toInt(item?.Id_componente),
+                Requisitos_lanzador: normalizeRequisitosLanzador(item?.Requisitos_lanzador),
             }))
             .filter((item) => item.Id_componente > 0 || item.Componente.trim().length > 0),
+        Listas_comunes: normalizeListasComunes(raw?.Listas_comunes ?? raw?.lc),
         Coste_material: toNumberOrNull(raw?.Coste_material ?? raw?.cmat),
         Coste_px: toNumberOrNull(raw?.Coste_px ?? raw?.cpx),
         Oficial: toBoolean(raw?.Oficial ?? raw?.o),
@@ -255,7 +298,9 @@ export function normalizeConjuroLegacy(raw: any): Conjuro {
         Componentes: toArray(raw?.Componentes ?? raw?.coms).map((item: any) => ({
             Componente: toText(item?.Componente ?? item?.n),
             Id_componente: toInt(item?.Id_componente ?? item?.i),
+            Requisitos_lanzador: normalizeRequisitosLanzador(item?.Requisitos_lanzador),
         })),
+        Listas_comunes: normalizeListasComunes(raw?.Listas_comunes ?? raw?.lc),
         Coste_material: toNumberOrNull(raw?.Coste_material ?? raw?.cmat),
         Coste_px: toNumberOrNull(raw?.Coste_px ?? raw?.cpx),
         Oficial: toBoolean(raw?.Oficial ?? raw?.o),

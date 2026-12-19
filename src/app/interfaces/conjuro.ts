@@ -2,6 +2,23 @@ import { DisciplinaConjuros } from "./disciplina-conjuros";
 import { EscuelaConjuros } from "./escuela-conjuros";
 import { Clave_valor, Id_nombre } from "./genericas";
 
+/** Una lista común de conjuros («Corrupto», «Santificado»…) y las actitudes que veta (`Listas_comunes` del conjuro). */
+export interface ListaComunConjuro {
+    Id: number;
+    Nombre: string;
+    Actitudes_prohibidas: Id_nombre[];
+}
+
+/** Una alternativa de lo que pide un componente al lanzador: su raza, su tipo y su subtipo (`null`, no lo pide). */
+export interface RequisitoLanzadorConjuro {
+    Id_raza: number | null;
+    Raza: string | null;
+    Id_tipo: number | null;
+    Tipo: string | null;
+    Id_subtipo: number | null;
+    Subtipo: string | null;
+}
+
 export interface Conjuro {
     Id: number;
     Nombre: string;
@@ -47,7 +64,14 @@ export interface Conjuro {
     Componentes: {
         Componente: string;
         Id_componente: number;
+        /**
+         * Lo que pide el componente al lanzador (C17 del lote 1 de los manuales: el cambiante, el drow, el arconte, el
+         * celestial): cada fila es una alternativa y lo que no es `null` en ella se cumple a la vez. Vacía, nada.
+         */
+        Requisitos_lanzador?: RequisitoLanzadorConjuro[];
     }[];
+    /** Sus listas comunes con las actitudes que vetan (C14: los santificados no son para personajes malignos). */
+    Listas_comunes?: ListaComunConjuro[];
     /** Po del componente material caro (`null` si no tiene): lo suma el pergamino del que se copia al libro. */
     Coste_material?: number | null;
     /** PX que cuesta lanzarlo (`null` si no cuesta): el pergamino suma 5 po por PX. */

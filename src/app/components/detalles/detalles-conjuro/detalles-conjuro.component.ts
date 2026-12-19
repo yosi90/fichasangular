@@ -9,6 +9,7 @@ import { UserService } from 'src/app/services/user.service';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { tieneNumeroVisible, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
+import { textoRequisitosLanzador } from 'src/app/services/utils/conjuros-vetados';
 
 @Component({
     selector: 'app-detalles-conjuro',
@@ -159,7 +160,26 @@ export class DetallesConjuroComponent {
             { etiqueta: 'Resistencia a conjuros', valor: !psionico || c?.Resistencia_conjuros ? !!c?.Resistencia_conjuros : null },
             { etiqueta: 'Resistencia a poderes', valor: psionico || c?.Resistencia_poderes ? !!c?.Resistencia_poderes : null },
             { etiqueta: 'Puntos de poder', valor: psionico && tieneNumeroVisible(c?.Puntos_poder) ? Number(c.Puntos_poder) : null },
+            { etiqueta: 'Listas comunes', valor: this.textoListasComunes() },
+            { etiqueta: 'Requisito del lanzador', valor: this.textoRequisitosDelLanzador() },
         ];
+    }
+
+    /** «Santificado (no para personajes malignos)»: sus listas comunes y lo que veta cada una (C14 del lote 1). */
+    private textoListasComunes(): string | null {
+        const listas = (this.conjuro?.Listas_comunes ?? []).map((lista) => {
+            const vetadas = (lista.Actitudes_prohibidas ?? []).map((actitud) => `${actitud.Nombre ?? ''}`.toLowerCase()).filter(Boolean);
+            return vetadas.length > 0 ? `${lista.Nombre} (no para personajes ${vetadas.join(' ni ')})` : lista.Nombre;
+        }).filter((texto) => this.hasText(texto));
+        return listas.length > 0 ? listas.join(', ') : null;
+    }
+
+    /** «Drow: un lanzador de raza Drow, de raza Drow menor o de raza Drow profundo» (C17 del lote 1). */
+    private textoRequisitosDelLanzador(): string | null {
+        const textos = this.componentesVisibles
+            .filter((componente) => (componente.Requisitos_lanzador ?? []).length > 0)
+            .map((componente) => `${componente.Componente}: ${textoRequisitosLanzador(componente.Requisitos_lanzador)}`);
+        return textos.length > 0 ? textos.join('; ') : null;
     }
 
     private construirDatosSortilega(): DatoFicha[] {

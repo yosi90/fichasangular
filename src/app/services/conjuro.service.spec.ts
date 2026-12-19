@@ -121,7 +121,7 @@ describe('ConjuroService', () => {
             Nivel: 0,
             Espontaneo: false,
         }]);
-        expect(conjuro.Componentes).toEqual([{ Id_componente: 1, Componente: 'Verbal' }]);
+        expect(conjuro.Componentes).toEqual([{ Id_componente: 1, Componente: 'Verbal', Requisitos_lanzador: [] }]);
     });
 
     it('lee las subdisciplinas por su nombre, como las da la API', () => {
@@ -217,7 +217,7 @@ describe('ConjuroService', () => {
             Nivel: 0,
             Espontaneo: true,
         }]);
-        expect(conjuro.Componentes).toEqual([{ Id_componente: 1, Componente: 'Verbal' }]);
+        expect(conjuro.Componentes).toEqual([{ Id_componente: 1, Componente: 'Verbal', Requisitos_lanzador: [] }]);
     });
 
     it('devuelve respuesta normalizada cuando el POST es exitoso', async () => {

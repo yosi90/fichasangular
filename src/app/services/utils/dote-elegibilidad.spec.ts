@@ -9,6 +9,7 @@ import {
     evaluarElegibilidadDote,
     MOTIVO_DOTE_EPICA,
     motivoDoteEpicaFueraDeHueco,
+    raicesDelGrupo,
     razaTomaDotesEpicasSinNivelEpico,
 } from './dote-elegibilidad';
 import { DOTE_ATAQUE_MULTIPLE } from 'src/testing/companero-animal-api';
@@ -1051,7 +1052,7 @@ describe('dote-elegibilidad: la tanda 8e de las reglas épicas', () => {
 });
 
 describe('dote-elegibilidad: las dotes excluyentes (exclusiva; contenido de los manuales, lote 1)', () => {
-    const FRASE = 'No tener otra dote de Herencia planaria (Herencia de agua o Herencia de fuego), salvo las que pide esta';
+    const FRASE = 'Solo una dote de Herencia planaria que no pida otra del grupo (las otras: Herencia de agua y Herencia de fuego)';
     const grupo = (dotes: Array<[number, string]>) => ({
         Id_grupo: 1, Grupo: 'Herencia planaria', Dotes: dotes.map(([Id_dote, Nombre]) => ({ Id_dote, Nombre })), Frase: FRASE,
     });
@@ -1090,6 +1091,36 @@ describe('dote-elegibilidad: las dotes excluyentes (exclusiva; contenido de los 
         const fuegoQuePideAgua = crearDoteBase({ Id: 3, Nombre: 'Herencia de fuego', Prerrequisitos: { dote: [pide(2, 'Herencia de agua')] } as any });
         const contexto = { ...crearContextoBase({ dotes: tiene([3, 'Herencia de fuego']) }), doteDelCatalogo: (id: number) => (id === 3 ? fuegoQuePideAgua : null) };
         expect(evaluarElegibilidadDote({ dote: herenciaDeAgua, contexto }).estado).toBe('eligible');
+    });
+
+    it('dos que piden la misma raíz van juntas: Herencia infernal, Poder infernal y Presencia infernal (C2)', () => {
+        const grupoHerencia = (dotes: Array<[number, string]>) => ({ ...grupo(dotes), Grupo: 'Dotes de herencia' });
+        const herenciaInfernal = crearDoteBase({ Id: 20, Nombre: 'Herencia infernal', Prerrequisitos: {} as any });
+        const poder = crearDoteBase({ Id: 21, Nombre: 'Poder infernal', Prerrequisitos: { dote: [pide(20, 'Herencia infernal')] } as any });
+        const presencia = crearDoteBase({
+            Id: 22, Nombre: 'Presencia infernal',
+            Prerrequisitos: { dote: [pide(20, 'Herencia infernal')], exclusiva: [grupoHerencia([[20, 'Herencia infernal'], [21, 'Poder infernal'], [23, 'Herencia feérica']])] } as any,
+        });
+        const catalogo = new Map([[20, herenciaInfernal], [21, poder], [22, presencia]]);
+        const contexto = { ...crearContextoBase({ dotes: tiene([20, 'Herencia infernal'], [21, 'Poder infernal']) }), doteDelCatalogo: (id: number) => catalogo.get(id) };
+        expect(evaluarElegibilidadDote({ dote: presencia, contexto }).estado).toBe('eligible');
+        // Herencia feérica con Herencia de fuego: dos raíces, no.
+        const feerica = crearDoteBase({ Id: 23, Nombre: 'Herencia feérica', Prerrequisitos: { exclusiva: [grupoHerencia([[3, 'Herencia de fuego']])] } as any });
+        expect(evaluarElegibilidadDote({ dote: feerica, contexto: crearContextoBase({ dotes: tiene([3, 'Herencia de fuego']) }) }).estado).toBe('blocked_failed');
+        expect([...raicesDelGrupo(new Set([20, 21, 22]), (id) => dotesPedidasEnCadena(catalogo.get(id)))]).toEqual([20]);
+    });
+
+    it('si ya tenía dos raíces (una ficha de antes), se ofrece la que no añade otra, como la API', () => {
+        const fuego = crearDoteBase({ Id: 3, Nombre: 'Herencia de fuego', Prerrequisitos: {} as any });
+        const aire = crearDoteBase({ Id: 1, Nombre: 'Herencia de aire', Prerrequisitos: {} as any });
+        const fuegoMayor = crearDoteBase({
+            Id: 6, Nombre: 'Herencia de fuego mayor',
+            Prerrequisitos: { dote: [pide(3, 'Herencia de fuego')], exclusiva: [grupo([[1, 'Herencia de aire'], [3, 'Herencia de fuego']])] } as any,
+        });
+        const catalogo = new Map([[1, aire], [3, fuego]]);
+        const contexto = { ...crearContextoBase({ dotes: tiene([1, 'Herencia de aire'], [3, 'Herencia de fuego']) }), doteDelCatalogo: (id: number) => catalogo.get(id) };
+        expect(evaluarElegibilidadDote({ dote: fuegoMayor, contexto }).estado).toBe('eligible');
+        expect(evaluarElegibilidadDote({ dote: herenciaDeAgua, contexto }).estado).toBe('blocked_failed');
     });
 
     it('solo cuentan las de dotesParaExclusiva: vacía, no excluye (al volver a juzgar una que ya tiene)', () => {

@@ -938,28 +938,44 @@ export function dotesPedidasEnCadena(dote: Pick<Dote, 'Prerrequisitos'> | null |
 }
 
 /**
- * `exclusiva` («Exclusiva con»): cada grupo de dotes excluyentes de la dote (`{ Id_grupo, Grupo, Dotes, Frase }`, con **las
- * otras** dotes del grupo) se cumple si el personaje no tiene ninguna de esas `Dotes`, salvo la que esta pide como
- * prerrequisito o la que pide a esta (directa o encadenada; como la API, `utils/dotes_excluyentes.py`). Las que tiene, de
- * `dotesParaExclusiva` (sin el dato, las de `dotes`).
+ * Las raíces de un grupo de dotes excluyentes: de `dotes` (las del grupo que tiene el personaje), las que no piden,
+ * directa o encadenadamente (`pide`), ninguna otra de `dotes` (como `raices` de la API, `utils/dotes_excluyentes.py`).
+ */
+export function raicesDelGrupo(dotes: ReadonlySet<number>, pide: (id: number) => ReadonlySet<number>): Set<number> {
+    return new Set([...dotes].filter((id) => ![...pide(id)].some((otra) => otra !== id && dotes.has(otra))));
+}
+
+/**
+ * `exclusiva` («Exclusiva con»): de cada grupo de dotes excluyentes de la dote (`{ Id_grupo, Grupo, Dotes, Frase }`, con
+ * **las otras** dotes del grupo) el personaje tiene como mucho una raíz, una dote del grupo que no pide (directa o
+ * encadenadamente) otra del grupo que tenga (*Manual planario*, pág. 37; *El mago completo*, pág. 36: con Herencia
+ * infernal, Poder infernal y Presencia infernal hay una sola). Se cumple si con esta no hay más de una, o si esta no añade
+ * ninguna raíz a las que ya tenía (como la API, que no rechaza lo que ya tenía guardado si no empeora). Las que tiene, de
+ * `dotesParaExclusiva` (sin el dato, las de `dotes`); la cadena de las suyas, del catálogo (`doteDelCatalogo`).
  */
 function evaluarExclusiva(entries: Record<string, any>[], dote: Dote, ctx: DoteEvaluacionContexto): EvaluacionItem[] {
     const idDote = toInt(dote?.Id);
     const tiene = new Set((ctx.dotesParaExclusiva ?? (ctx.dotes ?? []).filter((d) => d.porEquivalencia !== true).map((d) => toInt(d.id)))
         .filter((id) => id > 0 && id !== idDote));
-    let pide: Set<number> | null = null;
-    const seLasPiden = (otra: number): boolean => {
-        const pedidas = (pide ??= dotesPedidasEnCadena(dote, ctx.doteDelCatalogo));
-        return pedidas.has(otra) || (idDote > 0 && dotesPedidasEnCadena(ctx.doteDelCatalogo?.(otra), ctx.doteDelCatalogo).has(idDote));
+    const cadenas = new Map<number, Set<number>>();
+    const pide = (id: number): Set<number> => {
+        if (!cadenas.has(id))
+            cadenas.set(id, dotesPedidasEnCadena(id === idDote ? dote : ctx.doteDelCatalogo?.(id), ctx.doteDelCatalogo));
+        return cadenas.get(id)!;
     };
-    return entries.map((entry) => ({
-        grupoOpcional: parseOpcional(entry),
-        evaluable: true,
-        cumple: !toArray<Record<string, any>>(entry?.['Dotes'])
+    return entries.map((entry) => {
+        const suyas = new Set(toArray<Record<string, any>>(entry?.['Dotes'])
             .map((otra) => parseId(otra, ['Id_dote', 'Id']))
-            .some((otra) => tiene.has(otra) && !seLasPiden(otra)),
-        razonUnknown: '',
-    }));
+            .filter((otra) => tiene.has(otra)));
+        const antes = raicesDelGrupo(suyas, pide);
+        const despues = raicesDelGrupo(new Set([...suyas, idDote]), pide);
+        return {
+            grupoOpcional: parseOpcional(entry),
+            evaluable: true,
+            cumple: despues.size <= 1 || [...despues].every((raiz) => antes.has(raiz)),
+            razonUnknown: '',
+        };
+    });
 }
 
 export function evaluarElegibilidadDote(input: DoteEvaluacionInput): DoteEvaluacionResultado {

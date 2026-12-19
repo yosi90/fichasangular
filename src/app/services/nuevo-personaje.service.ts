@@ -220,6 +220,7 @@ import {
 } from './utils/niveles-creacion';
 import { tocaIntercambioConjuros } from './utils/subida-nivel';
 import { conjuroSinSuDote, DotesPorDescriptor, dotesRequeridasPorDescriptor } from './utils/conjuros-dote-requerida';
+import { conjuroVetado, LanzadorDeConjuros } from './utils/conjuros-vetados';
 import { ConjuroCatalogItem } from '../interfaces/conjuro-catalogos';
 import { armaduraNaturalDeClase, daDgEnNivel, dgsDeClase, hitosDotesProgresion } from './utils/clase-niveles';
 import { claveDeLaDoteContextual, claveDoteDeLaFicha, DoteDeLaFicha, DoteSinSusPrerrequisitos, indiceDeLaAptitud, sacarPrimero } from './utils/correccion-ficha';
@@ -12156,6 +12157,7 @@ export class NuevoPersonajeService {
 
         const listasRaciales = this.listasLanzamientoRacial(claseObjetivo);
         const dotesDelPersonaje = this.idsDotesDelPersonaje();
+        const lanzador = this.lanzadorDeConjurosActual();
         // Los de las listas extra del lanzamiento racial se lanzan con el tipo de su clase (arcanos en el dragón, aunque en su lista sean divinos).
         const puedeAgregar = (conjuro: Conjuro, nivelConjuro: number, deListaRacial = false): boolean => {
             const id = toNumber(conjuro?.Id);
@@ -12177,6 +12179,10 @@ export class NuevoPersonajeService {
                 return false;
             // Un descriptor que pide una dote que no tiene ([Incarnum]: Moldear conjuros de incarnum), como la API.
             if (conjuroSinSuDote(conjuro, this.dotesPorDescriptor, dotesDelPersonaje))
+                return false;
+            // Ni el que no puede elegir por quién es: una lista común que veta una actitud de su alineamiento (los
+            // santificados, a un maligno) o un componente que pide una raza, un tipo o un subtipo (C14 y C17), como la API.
+            if (conjuroVetado(conjuro, lanzador))
                 return false;
             if (!incluirConjurosYaConocidos && this.esConjuroYaConocidoPorClase(claseObjetivo?.Nombre ?? '', id))
                 return false;
@@ -12216,6 +12222,17 @@ export class NuevoPersonajeService {
         });
 
         return { conjuros: resultado, nivelesPorConjuro, avisos, acceso };
+    }
+
+    /**
+     * Quién elige los conjuros (`utils/conjuros-vetados.ts`): las actitudes de su alineamiento, de los datos, y su
+     * identidad de los prerrequisitos (su raza, su tipo con sus plantillas y sus subtipos).
+     */
+    private lanzadorDeConjurosActual(): LanzadorDeConjuros {
+        return {
+            actitudes: new Set(actitudesDeAlineamientoBasico(`${this.personajeCreacion?.Alineamiento ?? ''}`)),
+            identidad: this.identidadPrerrequisitosActual(),
+        };
     }
 
     private resolverNivelConjuroParaClase(

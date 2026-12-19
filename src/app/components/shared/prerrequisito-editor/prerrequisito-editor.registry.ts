@@ -526,7 +526,7 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         isComplete: (row) => `${row.texto ?? ''}`.trim().length > 0,
         toPayload: (row) => ({ ...buildBase(row), Texto: `${row.texto ?? ''}`.trim() }),
     }),
-    // Un grupo de dotes excluyentes en que está la dote, por su nombre (las dotes de herencia del Manual planario, pág. 39;
+    // Un grupo de dotes excluyentes en que está la dote, por su nombre (las dotes de herencia del Manual planario, pág. 37;
     // contenido de los manuales, lote 1): `prerrequisitos.exclusiva[]: { grupo }`, sin grupo de alternativas. Un grupo
     // que no existe lo crea la API.
     definition('exclusiva', 'text-only', {
