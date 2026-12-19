@@ -117,6 +117,26 @@ export function toNullableText(value: unknown): string | null {
     return text.length > 0 ? text : null;
 }
 
+/** El primer número mayor que 0 de `claves` en `entry` (un id con varios nombres de campo: `Id_especial`, `Id`, `i`…); si no hay, 0. */
+export function primerIdPositivo(entry: Record<string, any> | null | undefined, claves: readonly string[]): number {
+    for (const clave of claves) {
+        const id = toNumber(entry?.[clave], 0);
+        if (id > 0)
+            return id;
+    }
+    return 0;
+}
+
+/** El primer texto no vacío (sin espacios a los lados) de `claves` en `entry` (un nombre con varios nombres de campo); si no hay, «». */
+export function primerTexto(entry: Record<string, any> | null | undefined, claves: readonly string[]): string {
+    for (const clave of claves) {
+        const texto = toNullableText(entry?.[clave]);
+        if (texto !== null)
+            return texto;
+    }
+    return '';
+}
+
 /**
  * Qué elementos de una lista `{ Id, Nombre }` se quedan (`idNombres`):
  * - `conId` (por defecto): los que tienen id (> 0). Las listas de referencias a otro catálogo, donde una fila sin id es

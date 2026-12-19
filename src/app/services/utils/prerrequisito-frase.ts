@@ -32,9 +32,12 @@ export function frasePrerrequisito(clave: string, item: PrerrequisitoItem | null
     return frase.length > 0 ? frase : nombreTipoPrerrequisito(clave);
 }
 
-/** El grupo de un prerrequisito: 0 es obligatorio; el mismo número mayor que 0, alternativas (basta con una). */
+/**
+ * El grupo de un prerrequisito: 0 es obligatorio; el mismo número mayor que 0, alternativas (basta con una). Lee también
+ * la clave corta (`o`) de las cachés compactas.
+ */
 export function grupoOpcionalPrerrequisito(item: PrerrequisitoItem | null | undefined): number {
-    return Math.max(0, toInt(item?.Opcional ?? item?.['opcional'], 0));
+    return Math.max(0, toInt(item?.Opcional ?? item?.['opcional'] ?? item?.['o'] ?? item?.['O'], 0));
 }
 
 /**

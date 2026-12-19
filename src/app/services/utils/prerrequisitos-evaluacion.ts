@@ -7,7 +7,7 @@ import { extraHabilidadElegido } from 'src/app/services/utils/habilidad-extra-vi
 import { sonDeLaMismaFamilia } from 'src/app/services/utils/habilidad-familia';
 import { esLaHabilidadDeLaRegla } from 'src/app/services/utils/habilidades-bonos';
 import { ClaveEntidadPrerrequisito, existeCoincidenciaClaveEntidad } from 'src/app/services/utils/identidad-prerrequisitos';
-import { mismoExtra, normalizarTexto, toArray, toInt, toNumber, toNumberOrNull } from 'src/app/services/utils/normalizacion';
+import { mismoExtra, normalizarTexto, primerIdPositivo, primerTexto, toArray, toInt, toNumber, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 import { alternativasDePrerrequisito, frasePrerrequisito, grupoOpcionalPrerrequisito, avisoQueConfirmaElMaster, avisoSinComprobar, razonNoCumple } from 'src/app/services/utils/prerrequisito-frase';
 
 // Lo común de evaluar los prerrequisitos contra el personaje (`dote-elegibilidad`, `clase-elegibilidad`,
@@ -198,13 +198,9 @@ export function evaluarClaseEspecial(
     claseas: readonly AptitudParaPrerrequisitos[],
     porGrado: boolean | null,
 ): Omit<EvaluacionPrerrequisito, 'frase'> {
-    const primera = (keys: string[]) => keys.find((key) => Object.prototype.hasOwnProperty.call(entry ?? {}, key));
-    const opcional = primera(['Opcional', 'opcional', 'o', 'O']);
-    const grupoOpcional = Math.max(0, toInt(opcional !== undefined ? entry[opcional] : 0, 0));
-    const idEspecial = ['Id_especial', 'id_especial', 'IdClaseEspecial', 'idClaseEspecial', 'Id', 'id', 'i']
-        .map((key) => toNumber(entry?.[key], 0)).find((n) => n > 0) ?? 0;
-    const nombreNorm = normalizarTexto(['Clase_especial', 'clase_especial', 'Especial', 'especial', 'Nombre', 'nombre']
-        .map((key) => `${entry?.[key] ?? ''}`.trim()).find((texto) => texto.length > 0) ?? '');
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idEspecial = primerIdPositivo(entry, ['Id_especial', 'id_especial', 'IdClaseEspecial', 'idClaseEspecial', 'Id', 'id', 'i']);
+    const nombreNorm = normalizarTexto(primerTexto(entry, ['Clase_especial', 'clase_especial', 'Especial', 'especial', 'Nombre', 'nombre']));
     const evaluable = idEspecial > 0 || nombreNorm.length > 0;
     const cumple = porGrado ?? claseas.some((especial) => {
         const coincide = (idEspecial > 0 && toNumber(especial.id) === idEspecial)

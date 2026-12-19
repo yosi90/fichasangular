@@ -9,9 +9,9 @@ import {
     existeCoincidenciaClaveEntidad,
 } from './identidad-prerrequisitos';
 import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento } from './alineamiento-contrato';
-import { extraComparable, normalizarTexto, primerEntero, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
+import { extraComparable, normalizarTexto, primerEntero, primerIdPositivo, primerTexto, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
-import { frasePrerrequisito } from './prerrequisito-frase';
+import { frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
 import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 import { ClaseLanzadoraParaExtras, lanzaSuNivelMaximoComo } from './dote-extras-de-criatura';
@@ -197,33 +197,10 @@ function pick(entry: Record<string, any>, keys: string[]): any {
     return undefined;
 }
 
-function parseOpcional(entry: Record<string, any>): number {
-    const raw = pick(entry, ['Opcional', 'opcional', 'o', 'O']);
-    return Math.max(0, toInt(raw));
-}
-
-function parseId(entry: Record<string, any>, keys: string[]): number {
-    for (const key of keys) {
-        const id = toNumber(entry?.[key]);
-        if (id > 0)
-            return id;
-    }
-    return 0;
-}
-
 function parseNumber(entry: Record<string, any>, keys: string[]): number {
     const value = pick(entry, keys);
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : Number.NaN;
-}
-
-function parseText(entry: Record<string, any>, keys: string[]): string {
-    for (const key of keys) {
-        const value = `${entry?.[key] ?? ''}`.trim();
-        if (value.length > 0)
-            return value;
-    }
-    return '';
 }
 
 function normalizarClavePrerrequisito(key: string): string {
@@ -231,7 +208,7 @@ function normalizarClavePrerrequisito(key: string): string {
 }
 
 function buildEvaluacionAtaqueBase(entry: Record<string, any>, ataqueBase: number): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
     const requerido = toNumber(pick(entry, ['Ataque_base', 'ataque_base', 'Cantidad', 'cantidad', 'Valor', 'valor']));
     const evaluable = Number.isFinite(requerido) && requerido > 0;
     return {
@@ -243,8 +220,8 @@ function buildEvaluacionAtaqueBase(entry: Record<string, any>, ataqueBase: numbe
 }
 
 function buildEvaluacionCaracteristica(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idCaracteristica = parseId(entry, ['Id_caracteristica', 'id_caracteristica', 'Id', 'id']);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idCaracteristica = primerIdPositivo(entry, ['Id_caracteristica', 'id_caracteristica', 'Id', 'id']);
     const minimo = toNumber(pick(entry, ['Cantidad', 'cantidad', 'Valor', 'valor']));
     // Con `Maximo`, la puntuación entre los dos («Int 1 a 2», Truco adicional); sin él (`null`), sin tope.
     const maximo = toNumber(pick(entry, ['Maximo', 'maximo']));
@@ -259,9 +236,9 @@ function buildEvaluacionCaracteristica(entry: Record<string, any>, ctx: DoteEval
 }
 
 function buildEvaluacionRaza(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idRaza = parseId(entry, ['Id_raza', 'id_raza', 'IdRaza', 'idRaza']);
-    const nombreRaza = parseText(entry, ['Raza', 'raza', 'Nombre', 'nombre']);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idRaza = primerIdPositivo(entry, ['Id_raza', 'id_raza', 'IdRaza', 'idRaza']);
+    const nombreRaza = primerTexto(entry, ['Raza', 'raza', 'Nombre', 'nombre']);
     const evaluable = idRaza > 0 || normalizarTexto(nombreRaza).length > 0;
     return {
         grupoOpcional,
@@ -272,9 +249,9 @@ function buildEvaluacionRaza(entry: Record<string, any>, ctx: DoteEvaluacionCont
 }
 
 function buildEvaluacionIdioma(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idIdioma = parseId(entry, ['Id_idioma', 'id_idioma', 'Id', 'id']);
-    const nombreIdioma = parseText(entry, ['Idioma', 'idioma', 'Nombre', 'nombre']);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idIdioma = primerIdPositivo(entry, ['Id_idioma', 'id_idioma', 'Id', 'id']);
+    const nombreIdioma = primerTexto(entry, ['Idioma', 'idioma', 'Nombre', 'nombre']);
     const nombreNorm = normalizarTexto(nombreIdioma);
     const evaluable = idIdioma > 0 || nombreNorm.length > 0;
     const cumple = ctx.idiomas.some((idioma) => {
@@ -297,13 +274,13 @@ function buildEvaluacionHabilidad(
     pedidos: Record<string, any>[],
     elegida: { id: number; nombre: string; },
 ): EvaluacionItem {
-    return { grupoOpcional: parseOpcional(entry), ...compararRangosHabilidad(entry, ctx.habilidades, pedidos, elegida) };
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararRangosHabilidad(entry, ctx.habilidades, pedidos, elegida) };
 }
 
 function buildEvaluacionNivelClase(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
     const { evaluable, cumple } = compararNivelDeClase(entry, ctx.nivelesClase);
     return {
-        grupoOpcional: parseOpcional(entry),
+        grupoOpcional: grupoOpcionalPrerrequisito(entry),
         evaluable,
         cumple,
         razonUnknown: 'Prerrequisito nivel_de_clase con formato no reconocido',
@@ -315,7 +292,7 @@ function buildEvaluacionAlineamiento(
     idAlineamientoActual: number,
     prohibido: boolean
 ): EvaluacionItem {
-    return { grupoOpcional: parseOpcional(entry), ...compararAlineamientoBasico(idBasicoDePrerrequisitoAlineamiento(entry), idAlineamientoActual, prohibido) };
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararAlineamientoBasico(idBasicoDePrerrequisitoAlineamiento(entry), idAlineamientoActual, prohibido) };
 }
 
 // Un grado de un especial que se suma entre clases («Ataque furtivo +3d6») se cumple con el total de todas.
@@ -330,9 +307,9 @@ function buildEvaluacionCompetencia(
     nombreKeys: string[],
     razonUnknown: string
 ): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idReq = parseId(entry, idKeys);
-    const nombreReq = parseText(entry, nombreKeys);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idReq = primerIdPositivo(entry, idKeys);
+    const nombreReq = primerTexto(entry, nombreKeys);
     const nombreReqNorm = normalizarTexto(nombreReq);
     const evaluable = idReq > 0 || nombreReqNorm.length > 0;
     const cumple = (actuales ?? []).some((actual) => {
@@ -349,9 +326,9 @@ function buildEvaluacionCompetencia(
 }
 
 function buildEvaluacionDominio(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idDominio = parseId(entry, ['Id_dominio', 'id_dominio', 'Id', 'id', 'i']);
-    const nombreDominio = parseText(entry, ['Dominio', 'dominio', 'Nombre', 'nombre']);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idDominio = primerIdPositivo(entry, ['Id_dominio', 'id_dominio', 'Id', 'id', 'i']);
+    const nombreDominio = primerTexto(entry, ['Dominio', 'dominio', 'Nombre', 'nombre']);
     const nombreNorm = normalizarTexto(nombreDominio);
     const dominios = ctx.dominios ?? [];
     const evaluable = idDominio > 0 || nombreNorm.length > 0;
@@ -369,7 +346,7 @@ function buildEvaluacionDominio(entry: Record<string, any>, ctx: DoteEvaluacionC
 }
 
 function buildEvaluacionDg(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
     const requerido = parseNumber(entry, ['Cantidad', 'cantidad', 'Valor', 'valor', 'c']);
     const actual = Math.max(0, toInt(ctx.dgTotal));
     const evaluable = Number.isFinite(requerido);
@@ -382,9 +359,9 @@ function buildEvaluacionDg(entry: Record<string, any>, ctx: DoteEvaluacionContex
 }
 
 function buildEvaluacionEscuelaNivel(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idEscuelaReq = parseId(entry, ['Id_escuela', 'id_escuela', 'IdEscuela', 'idEscuela', 'Id', 'id', 'i']);
-    const nombreEscuelaReq = parseText(entry, ['Escuela', 'escuela', 'Nombre', 'nombre']);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idEscuelaReq = primerIdPositivo(entry, ['Id_escuela', 'id_escuela', 'IdEscuela', 'idEscuela', 'Id', 'id', 'i']);
+    const nombreEscuelaReq = primerTexto(entry, ['Escuela', 'escuela', 'Nombre', 'nombre']);
     const nombreEscuelaReqNorm = normalizarTexto(nombreEscuelaReq);
     const nivelReq = parseNumber(entry, ['Nivel', 'nivel', 'Cantidad', 'cantidad', 'Valor', 'valor', 'c', 'n']);
     const escuelaEspecialista = ctx.escuelaEspecialista;
@@ -412,7 +389,7 @@ function buildEvaluacionNumeroMinimo(
     actual: number,
     razonUnknown: string
 ): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
     const requerido = parseNumber(entry, ['Nivel', 'nivel', 'Cantidad', 'cantidad', 'Valor', 'valor', 'c', 'Nivel_lanzador']);
     const evaluable = Number.isFinite(requerido);
     return {
@@ -428,7 +405,7 @@ function buildEvaluacionNumeroMaximo(
     actual: number,
     razonUnknown: string
 ): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
     const requerido = parseNumber(entry, ['Nivel', 'nivel', 'Cantidad', 'cantidad', 'Valor', 'valor', 'c']);
     const evaluable = Number.isFinite(requerido);
     return {
@@ -440,8 +417,8 @@ function buildEvaluacionNumeroMaximo(
 }
 
 function buildEvaluacionTamano(entry: Record<string, any>, ctx: DoteEvaluacionContexto, maximo: boolean): EvaluacionItem {
-    const requerido = parseId(entry, ['Id_tamano', 'id_tamano', 'IdTamano', 'idTamano', 'Cantidad', 'cantidad', 'Valor', 'valor', 'c']);
-    return { grupoOpcional: parseOpcional(entry), ...compararTamano(requerido, ctx.tamanoId, maximo) };
+    const requerido = primerIdPositivo(entry, ['Id_tamano', 'id_tamano', 'IdTamano', 'idTamano', 'Cantidad', 'cantidad', 'Valor', 'valor', 'c']);
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararTamano(requerido, ctx.tamanoId, maximo) };
 }
 
 function buildEvaluacionTipoCriatura(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
@@ -450,7 +427,7 @@ function buildEvaluacionTipoCriatura(entry: Record<string, any>, ctx: DoteEvalua
     const actuales = [{ id: ctx.tipoCriaturaId ?? null, nombre: ctx.tipoCriaturaNombre ?? '' }, ...(ctx.otrosTiposCriatura ?? [])]
         .map((t) => ({ id: toInt(t.id), nombre: t.nombre ?? '' }))
         .filter((t) => t.id > 0 || normalizarTexto(t.nombre).length > 0);
-    return { grupoOpcional: parseOpcional(entry), ...compararTipoCriatura(entry, actuales, false) };
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararTipoCriatura(entry, actuales, false) };
 }
 
 /**
@@ -464,9 +441,9 @@ function buildEvaluacionTipoDote(
     razonUnknown: string,
     conCantidad = false,
 ): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idTipoReq = parseId(entry, ['Id_tipo_dote', 'Id_tipo', 'id_tipo', 'IdTipo', 'idTipo', 'Id', 'id', 'i']);
-    const nombreTipoReq = parseText(entry, ['Tipo', 'tipo', 'Tipo_dote', 'tipo_dote', 'Nombre', 'nombre']);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idTipoReq = primerIdPositivo(entry, ['Id_tipo_dote', 'Id_tipo', 'id_tipo', 'IdTipo', 'idTipo', 'Id', 'id', 'i']);
+    const nombreTipoReq = primerTexto(entry, ['Tipo', 'tipo', 'Tipo_dote', 'tipo_dote', 'Nombre', 'nombre']);
     const nombreTipoReqNorm = normalizarTexto(nombreTipoReq);
     const evaluable = idTipoReq > 0 || nombreTipoReqNorm.length > 0;
     const tipos = ctx.tiposDote ?? [];
@@ -485,9 +462,9 @@ function buildEvaluacionTipoDote(
 }
 
 function buildEvaluacionRegion(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idRegionReq = parseId(entry, ['Id_region', 'id_region', 'IdRegion', 'idRegion', 'Id', 'id', 'i']);
-    const nombreRegionReq = parseText(entry, ['Region', 'region', 'Nombre', 'nombre']);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idRegionReq = primerIdPositivo(entry, ['Id_region', 'id_region', 'IdRegion', 'idRegion', 'Id', 'id', 'i']);
+    const nombreRegionReq = primerTexto(entry, ['Region', 'region', 'Nombre', 'nombre']);
     const nombreRegionReqNorm = normalizarTexto(nombreRegionReq);
     const regionIdRaw = ctx.region?.id as any;
     const regionIdActual = toNumber(regionIdRaw);
@@ -533,7 +510,7 @@ function buildEvaluacionLanzador(
     nivelActual: number,
     tipo: 'arcano' | 'divino' | 'psionico'
 ): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
     const nivelRequerido = toNumber(pick(entry, ['Nivel', 'nivel', 'Cantidad', 'cantidad']));
     const evaluable = nivelRequerido > 0;
     return {
@@ -545,9 +522,9 @@ function buildEvaluacionLanzador(
 }
 
 function buildEvaluacionConjuroEscuela(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idEscuela = parseId(entry, ['Id_escuela', 'id_escuela', 'IdEscuela', 'idEscuela']);
-    const escuela = parseText(entry, ['Escuela', 'escuela', 'Nombre', 'nombre']);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idEscuela = primerIdPositivo(entry, ['Id_escuela', 'id_escuela', 'IdEscuela', 'idEscuela']);
+    const escuela = primerTexto(entry, ['Escuela', 'escuela', 'Nombre', 'nombre']);
     const escuelaNorm = normalizarTexto(escuela);
     const cantidad = Math.max(1, toInt(pick(entry, ['Cantidad', 'cantidad', 'Nivel', 'nivel'])));
     const evaluable = (idEscuela > 0 || escuelaNorm.length > 0) && cantidad > 0;
@@ -568,9 +545,9 @@ function buildEvaluacionConjuroEscuela(entry: Record<string, any>, ctx: DoteEval
 }
 
 function buildEvaluacionLanzEspontaneo(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idConjuro = parseId(entry, ['Id_conjuro', 'id_conjuro', 'IdConjuro', 'idConjuro']);
-    const nombreConjuro = parseText(entry, ['Conjuro', 'conjuro', 'Nombre', 'nombre']);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idConjuro = primerIdPositivo(entry, ['Id_conjuro', 'id_conjuro', 'IdConjuro', 'idConjuro']);
+    const nombreConjuro = primerTexto(entry, ['Conjuro', 'conjuro', 'Nombre', 'nombre']);
     const nombreNorm = normalizarTexto(nombreConjuro);
     const evaluable = idConjuro > 0 || nombreNorm.length > 0;
     const cumple = ctx.conjuros.some((conjuro) => {
@@ -587,7 +564,7 @@ function buildEvaluacionLanzEspontaneo(entry: Record<string, any>, ctx: DoteEval
 }
 
 function buildEvaluacionSalvacion(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    return { grupoOpcional: parseOpcional(entry), ...compararSalvacionMinima(entry, ctx.salvacionesBase) };
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararSalvacionMinima(entry, ctx.salvacionesBase) };
 }
 
 function buildEvaluacionActitud(
@@ -595,7 +572,7 @@ function buildEvaluacionActitud(
     idAlineamiento: number,
     prohibido: boolean
 ): EvaluacionItem {
-    return { grupoOpcional: parseOpcional(entry), ...compararActitud(entry, idAlineamiento, prohibido) };
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararActitud(entry, idAlineamiento, prohibido) };
 }
 
 function buildEvaluacionCompArma(
@@ -605,9 +582,9 @@ function buildEvaluacionCompArma(
     extraSeleccionado: string,
     armaNatural = false
 ): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idArma = parseId(entry, ['Id_arma', 'id_arma', 'IdArma', 'idArma']);
-    const arma = parseText(entry, ['Arma', 'arma', 'Nombre', 'nombre']);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idArma = primerIdPositivo(entry, ['Id_arma', 'id_arma', 'IdArma', 'idArma']);
+    const arma = primerTexto(entry, ['Arma', 'arma', 'Nombre', 'nombre']);
     // «Elegir» (la competencia con el arma que se elija como extra de la dote) lo marca la API en `Arma_comodin`.
     const esElegir = leerComodin(entry?.['Arma_comodin']) === 'elegir';
     // Con un arma natural, la tiene: toda criatura es competente con las suyas (MM, pág. 312; F24).
@@ -649,9 +626,9 @@ function buildEvaluacionDote(
     extraSeleccionado: string,
     armaNatural = false
 ): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idDoteReq = parseId(entry, ['Id_dote_prerrequisito', 'id_dote_prerrequisito', 'Id_dote', 'id_dote', 'Id', 'id']);
-    const nombreDoteReq = parseText(entry, ['Dote_prerrequisito', 'dote_prerrequisito', 'Dote', 'dote', 'Nombre', 'nombre']);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idDoteReq = primerIdPositivo(entry, ['Id_dote_prerrequisito', 'id_dote_prerrequisito', 'Id_dote', 'id_dote', 'Id', 'id']);
+    const nombreDoteReq = primerTexto(entry, ['Dote_prerrequisito', 'dote_prerrequisito', 'Dote', 'dote', 'Nombre', 'nombre']);
     const nombreNorm = normalizarTexto(nombreDoteReq);
     const repetidoReq = Math.max(0, toInt(pick(entry, ['Repetido', 'repetido', 'r'])));
     const cantidadReq = repetidoReq > 0 ? repetidoReq : 1;
@@ -779,7 +756,7 @@ function evaluateFamily(
             const evaluable = ['cualquiera', 'arcano', 'divino'].includes(tipo);
             const pedido = tipo === 'arcano' || tipo === 'divino' ? tipo : null;
             return {
-                grupoOpcional: parseOpcional(entry),
+                grupoOpcional: grupoOpcionalPrerrequisito(entry),
                 evaluable,
                 cumple: evaluable && (ctx.clasesLanzadoras ?? []).some((clase) => lanzaSuNivelMaximoComo(clase, pedido)),
                 razonUnknown: 'Prerrequisito lanzar_nivel_maximo con formato no reconocido',
@@ -810,7 +787,7 @@ function evaluateFamily(
         return entries.map((entry) => buildEvaluacionTipoDote(entry, ctx, 'Prerrequisito tipo_dote con formato no reconocido', true));
     if (keyNorm === 'poder_seleccionar_companero') {
         return entries.map((entry) => ({
-            grupoOpcional: parseOpcional(entry),
+            grupoOpcional: grupoOpcionalPrerrequisito(entry),
             evaluable: true,
             cumple: !!ctx.puedeSeleccionarCompanero,
             razonUnknown: 'Prerrequisito de poder elegir compañero no interpretable',
@@ -835,7 +812,7 @@ function evaluateFamily(
     if (CLAVES_PRERREQUISITOS_INCARNUM.includes(keyNorm)) {
         const incarnum = ctx.incarnum ?? incarnumParaPrerrequisitos(null);
         return entries.map((entry) => ({
-            grupoOpcional: parseOpcional(entry),
+            grupoOpcional: grupoOpcionalPrerrequisito(entry),
             evaluable: true,
             cumple: !!cumplePrerrequisitoIncarnum(keyNorm, entry, incarnum, toNumber(ctx.lanzador?.arcano)),
             razonUnknown: '',
@@ -846,7 +823,7 @@ function evaluateFamily(
         return entries.map(evaluarNarrativo);
     if (keyNorm === 'poder_seleccionar_familiar') {
         return entries.map((entry) => ({
-            grupoOpcional: parseOpcional(entry),
+            grupoOpcional: grupoOpcionalPrerrequisito(entry),
             evaluable: true,
             cumple: !!ctx.puedeSeleccionarFamiliar,
             razonUnknown: 'Prerrequisito poder_seleccionar_familiar no interpretable',
@@ -854,7 +831,7 @@ function evaluateFamily(
     }
 
     return entries.map((entry) => ({
-        grupoOpcional: parseOpcional(entry),
+        grupoOpcional: grupoOpcionalPrerrequisito(entry),
         evaluable: false,
         cumple: false,
         razonUnknown: `Prerrequisito no soportado: ${key}`,
@@ -899,7 +876,7 @@ function idsDeDotesPedidas(prerrequisitos: Record<string, any> | null | undefine
     return Object.keys(prerrequisitos ?? {})
         .filter((key) => normalizarClavePrerrequisito(key) === 'dote')
         .flatMap((key) => toArray<Record<string, any>>(prerrequisitos?.[key]))
-        .map((pedido) => parseId(pedido, ['Id_dote_prerrequisito', 'Id_dote', 'Id']))
+        .map((pedido) => primerIdPositivo(pedido, ['Id_dote_prerrequisito', 'Id_dote', 'Id']))
         .filter((id) => id > 0);
 }
 
@@ -949,12 +926,12 @@ function evaluarExclusiva(entries: Record<string, any>[], dote: Dote, ctx: DoteE
     };
     return entries.map((entry) => {
         const suyas = new Set(toArray<Record<string, any>>(entry?.['Dotes'])
-            .map((otra) => parseId(otra, ['Id_dote', 'Id']))
+            .map((otra) => primerIdPositivo(otra, ['Id_dote', 'Id']))
             .filter((otra) => tiene.has(otra)));
         const antes = raicesDelGrupo(suyas, pide);
         const despues = raicesDelGrupo(new Set([...suyas, idDote]), pide);
         return {
-            grupoOpcional: parseOpcional(entry),
+            grupoOpcional: grupoOpcionalPrerrequisito(entry),
             evaluable: true,
             cumple: despues.size <= 1 || [...despues].every((raiz) => antes.has(raiz)),
             razonUnknown: '',
