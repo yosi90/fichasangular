@@ -202,6 +202,11 @@ export function toArray<T = any>(value: any): T[] {
     return [];
 }
 
+/** Los textos de una lista (`toArray`) sin espacios a los lados y sin los vacíos: los nombres de `Perdida_por`, unos motivos. */
+export function textosNoVacios(value: unknown): string[] {
+    return toArray(value).map((texto) => toText(texto).trim()).filter((texto) => texto.length > 0);
+}
+
 /**
  * Texto para comparar y buscar: sin tildes ni diacríticos, sin espacios a los lados y en minúsculas. Con
  * `juntarEspacios`, además, los espacios seguidos cuentan como uno (los buscadores lo usan así: propietario, 2026-10-24).

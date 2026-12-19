@@ -57,7 +57,7 @@ import { normalizarListasLanzamiento } from './utils/raza-mapper';
 import { normalizarPersonajeIncarnum, normalizarProgresionMoldeador } from './utils/incarnum-mapper';
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { cabeceraApiConFirebase } from './platform-session.service';
-import { extraComparable, idNombre, idNombreFicha, normalizarTexto, toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
+import { extraComparable, idNombre, idNombreFicha, normalizarTexto, textosNoVacios, toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
 import { leerMetodoCaracteristicas } from 'src/app/services/utils/metodos-caracteristicas';
 import { esPnj, leerTipoYNivelPersonaje } from './utils/tipo-personaje';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
@@ -1581,7 +1581,7 @@ export function dominiosRacialesDeLaFicha(lanzamiento: LanzamientoRacialPersonaj
 
 /** `{ Perdida_por }` de una aptitud que ha perdido por una ex clase; sin nada, nada. */
 function perdidaPor(raw: unknown): { Perdida_por?: string[]; } {
-    const nombres = toArray<string>(raw).map((nombre) => toText(nombre).trim()).filter((nombre) => nombre.length > 0);
+    const nombres = textosNoVacios(raw);
     return nombres.length > 0 ? { Perdida_por: nombres } : {};
 }
 
@@ -1597,7 +1597,7 @@ function leerExClase(raw: any): PersonajeExClase | null {
         return null;
     return {
         Nombre: toText(raw.nombre).trim(),
-        Motivos: toArray<string>(raw.motivos).map((m) => toText(m).trim()).filter((m) => m.length > 0),
+        Motivos: textosNoVacios(raw.motivos),
         Pierde_magia: toBoolean(raw.pierdeMagia),
         Requiere_expiacion: toBoolean(raw.requiereExpiacion),
         Necesita_expiacion: toBoolean(raw.necesitaExpiacion),

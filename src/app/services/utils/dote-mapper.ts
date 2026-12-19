@@ -1,6 +1,6 @@
 import { Dote, DoteCompetenciasOtorgadas, DoteConjuroElegido, DoteGradoEspecial, DoteModificadores, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteMascotaNivelEfectivo, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
 import { DoteContexto, DoteContextoPersonaje, DoteContextual, DoteLegacy } from "src/app/interfaces/dote-contextual";
-import { idNombre, idNombres, toBoolean, toInt, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
+import { idNombre, idNombres, textosNoVacios, toBoolean, toInt, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { banderasDeExtra } from './familias-de-extra';
 import { porNombre } from './orden-texto';
@@ -364,7 +364,7 @@ export function normalizeContexto(raw: any): DoteContexto {
         // La dote elevada suspendida por una caída (`Contexto.Suspendida` de la ficha).
         ...(raw?.Suspendida === true ? { Suspendida: true } : {}),
         // La de la tabla que pierde una ex clase (`Contexto.Perdida_por`; C1 de la revisión de la tanda 9).
-        ...(perdidaPorExClase(raw?.Perdida_por).length > 0 ? { Perdida_por: perdidaPorExClase(raw?.Perdida_por) } : {}),
+        ...(textosNoVacios(raw?.Perdida_por).length > 0 ? { Perdida_por: textosNoVacios(raw?.Perdida_por) } : {}),
         // La que eligió el compañero animal con sus DG.
         ...(toNumber(raw?.Dg, 0) > 0 ? { Dg: toNumber(raw?.Dg, 0) } : {}),
         // El nivel del espacio de conjuro de Capacidad de conjuros mejorada (reglas épicas, tanda 4).
@@ -394,17 +394,12 @@ export function esDoteSuspendida(item: Pick<DoteContextual, 'Contexto'> | null |
     return (item?.Contexto as DoteContextoPersonaje | undefined)?.Suspendida === true;
 }
 
-/** Los nombres de las ex clases por las que pierde la dote (`Contexto.Perdida_por`), sin vacíos. */
-function perdidaPorExClase(raw: unknown): string[] {
-    return (Array.isArray(raw) ? raw : []).map((nombre) => `${nombre ?? ''}`.trim()).filter((nombre) => nombre.length > 0);
-}
-
 /**
  * Si la dote de la ficha la pierde por una ex clase (`Contexto.Perdida_por`: la de la tabla de una clase ex con
  * `Se_pierde_ex`; C1 de la revisión de la tanda 9): no se puede usar ni cuenta como prerrequisito.
  */
 export function esDotePerdidaPorExClase(item: Pick<DoteContextual, 'Contexto'> | null | undefined): boolean {
-    return perdidaPorExClase((item?.Contexto as DoteContextoPersonaje | undefined)?.Perdida_por).length > 0;
+    return textosNoVacios((item?.Contexto as DoteContextoPersonaje | undefined)?.Perdida_por).length > 0;
 }
 
 /**
@@ -471,7 +466,7 @@ export function toDoteLegacyArray(ctx: DoteContextual[]): DoteLegacy[] {
         Extra: item.Contexto?.Extra ?? "",
         Origen: getOrigenFromContexto(item.Contexto),
         ...((item.Contexto as any)?.Sin_prerrequisitos === true ? { Sin_prerrequisitos: true } : {}),
-        ...(esDotePerdidaPorExClase(item) ? { Perdida_por: perdidaPorExClase((item.Contexto as any)?.Perdida_por) } : {}),
+        ...(esDotePerdidaPorExClase(item) ? { Perdida_por: textosNoVacios((item.Contexto as any)?.Perdida_por) } : {}),
     }));
 }
 
