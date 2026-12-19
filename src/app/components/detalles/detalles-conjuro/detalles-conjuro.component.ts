@@ -165,11 +165,11 @@ export class DetallesConjuroComponent {
         ];
     }
 
-    /** «Santificado (no para personajes malignos)»: sus listas comunes y lo que veta cada una (C14 del lote 1). */
+    /** «Santificado (no para un personaje maligno)»: sus listas comunes y lo que veta cada una (C14 del lote 1). */
     private textoListasComunes(): string | null {
         const listas = (this.conjuro?.Listas_comunes ?? []).map((lista) => {
             const vetadas = (lista.Actitudes_prohibidas ?? []).map((actitud) => `${actitud.Nombre ?? ''}`.toLowerCase()).filter(Boolean);
-            return vetadas.length > 0 ? `${lista.Nombre} (no para personajes ${vetadas.join(' ni ')})` : lista.Nombre;
+            return vetadas.length > 0 ? `${lista.Nombre} (no para un personaje ${vetadas.join(' ni ')})` : lista.Nombre;
         }).filter((texto) => this.hasText(texto));
         return listas.length > 0 ? listas.join(', ') : null;
     }
