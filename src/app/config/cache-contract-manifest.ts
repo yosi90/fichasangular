@@ -237,7 +237,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 62, con las aptitudes separadas por clase (E7, E8) y la «Familiaridad con el terreno mejorada» con «Elegir» (tanda 8z; API 1.70.0).
     // 63, con `Otra_si_la_tiene`, `Dote_extra_de` y `Extra_a_distancia` en las dotes de sus niveles y `Excluida` en las
     // `Dotes_lista` de sus aptitudes (el dictamen de las aptitudes que dan una dote; tanda 9; API 1.71.0).
-    { key: "clases", label: "Clases", schemaVersion: 63 },
+    // 64, con `Id_especial_requerido` en sus `Aumentos_clase_lanzadora` (la aptitud del nivel que pide el aumento: los
+    // siervos de Orcus y de Demogorgon) y `Dotes_derivadas` en sus aptitudes (tanda 10; API 1.74.0).
+    { key: "clases", label: "Clases", schemaVersion: 64 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -254,7 +256,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 23 con `Energia` en cada extra, `Energia_de_la_dote` y `Extras_compartidos_con` (tanda 8y; API 1.69.0).
     // 24, con `Extras_de`, `Repite_mismo_extra_cada_niveles`, el `Subtipo` de cada extra y `Subtipo_del_extra_de` (tanda 8z; API 1.70.0).
     // 25, con `Bonificador_por_extra` (la familiaridad con el terreno) y `Excluida` en sus `Dotes_lista` (tanda 9; API 1.71.0).
-    { key: "especiales", label: "Especiales", schemaVersion: 25 },
+    // 26, con `Dotes_derivadas` (la dote que da con cada extra de otra dote: *Lanzamiento crítico*; tanda 10; API 1.74.0).
+    { key: "especiales", label: "Especiales", schemaVersion: 26 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 3 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 4 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },
