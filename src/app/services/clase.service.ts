@@ -291,6 +291,8 @@ function normalizeOtorgadoNivel(item: any) {
         ...(toInt(item?.Mismo_extra_que?.Id) > 0
             ? { Mismo_extra_que: { Id: toInt(item.Mismo_extra_que.Id), Nombre: toText(item.Mismo_extra_que.Nombre) } } : {}),
         ...(item?.Extra_cuerpo_a_cuerpo === true ? { Extra_cuerpo_a_cuerpo: true } : {}),
+        // La que pierde la clase ex (C1 de la revisión de la tanda 9), también la de un nivel de sustitución: solo si la pierde.
+        ...(item?.Se_pierde_ex === true ? { Se_pierde_ex: true } : {}),
         // El enemigo predilecto fijo de la aptitud (el matagigantes gnomo): solo si lo tiene.
         ...(toInt(item?.Id_enemigo_predilecto_fijo) > 0 ? { Id_enemigo_predilecto_fijo: toInt(item.Id_enemigo_predilecto_fijo) } : {}),
         // La clase como la que cuentan sus niveles para el especial (la furia del ojo de Gruumsh, como bárbaro; tanda 8b):

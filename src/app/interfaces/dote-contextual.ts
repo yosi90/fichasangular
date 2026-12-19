@@ -9,6 +9,8 @@ export interface DoteLegacy {
     Origen: string;
     /** La conserva sin poder usarla hasta que vuelva a cumplir sus prerrequisitos (MJ pág. 87; desde el 2026-11-13). */
     Sin_prerrequisitos?: boolean;
+    /** La ex clase por la que la pierde («Ex bersérker frenético»; C1 de la revisión de la tanda 9). Sin dato, no la pierde. */
+    Perdida_por?: string[];
 }
 
 interface DoteContextoBase {
@@ -49,6 +51,12 @@ export interface DoteContextoPersonaje extends DoteContextoBase {
      * como prerrequisito.
      */
     Suspendida?: boolean;
+    /**
+     * La dote de la tabla de una clase ex que la pierde (`Se_pierde_ex` de su fila), con el nombre de la ex clase («Ex
+     * bersérker frenético»; contrato: personajes.md; C1 de la revisión del máster de la tanda 9). Se conserva sin poder usarla:
+     * no suma ni cuenta como prerrequisito. Solo si la pierde.
+     */
+    Perdida_por?: string[];
     /**
      * En una dote del compañero animal, el DG total en que la eligió (contrato: «Las dotes y las mejoras que elige el
      * compañero»); sin él, la de su monstruo o su tabla.

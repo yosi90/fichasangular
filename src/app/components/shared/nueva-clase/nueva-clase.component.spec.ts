@@ -140,6 +140,27 @@ describe('NuevaClaseComponent (lo que manda al guardar)', () => {
         expect(dotes()[1]).toEqual(jasmine.objectContaining({ Id_extra: 0, Dote_extra_de: { Id: 11, Nombre: 'Soltura con un arma' }, Extra_a_distancia: true }));
     });
 
+    it('C1 de la revisión de la tanda 9: «La pierde al ser ex» va y vuelve', () => {
+        const editor = crearEditor();
+        const clase = normalizeClase({
+            ...JSON.parse(JSON.stringify(claseCargada())),
+            Desglose_niveles: [{
+                Nivel: 1, Ataque_base: '+0', Salvaciones: { Fortaleza: '+0', Reflejos: '+0', Voluntad: '+2' },
+                Dotes: [{ Dote: { Id: 20, Nombre: 'Duro de pelar' }, Nivel: 1, Id_extra: null, Extra: 'No aplica', Se_pierde_ex: true }],
+            }],
+        });
+        (editor as any).hidratarDesdeClase(clase);
+        const dotes = () => (editor as any).construirPayload().Desglose_niveles[0].Dotes;
+        expect(dotes()[0].Se_pierde_ex).toBeTrue();
+        expect(editor.isDirty).toBeFalse();
+        const [duro] = editor.getRelacionesNivel(1, 'dote');
+        editor.alternarSePierdeEx(duro);
+        expect(dotes()[0].Se_pierde_ex).toBeUndefined();
+        expect(editor.isDirty).toBeTrue();
+        editor.alternarSePierdeEx(duro);
+        expect(dotes()[0].Se_pierde_ex).toBeTrue();
+    });
+
     it('la reserva de esencia propia de cada nivel: se edita con su columna y, sin ella, se manda 0', () => {
         const editor = crearEditor();
         const clase = claseCargada();

@@ -1562,7 +1562,10 @@ ${envejecimiento}` : edades;
             // La que conserva sin sus prerrequisitos (al perder un nivel, MJ pág. 87): «… · sin sus prerrequisitos (no se puede usar)».
             dotes: dotesVisiblesPersonaje(pj).map((d) => ({
                 texto: d.texto,
-                nota: [this.texto(d.ref.Origen), d.ref.Sin_prerrequisitos ? 'sin sus prerrequisitos (no se puede usar)' : ''].filter(Boolean).join(' · '),
+                nota: [this.texto(d.ref.Origen), d.ref.Sin_prerrequisitos ? 'sin sus prerrequisitos (no se puede usar)' : '',
+                    // La de la tabla que pierde una ex clase: «… · perdida (ex bersérker frenético)» (C1 de la revisión de la 9).
+                    (d.ref.Perdida_por ?? []).length > 0 ? `perdida (${(d.ref.Perdida_por ?? []).map((n) => n.toLowerCase()).join(', ')})` : '']
+                    .filter(Boolean).join(' · '),
                 ref: d.ref,
             })),
             aptitudes: (pj.Claseas ?? []).filter((c) => this.esVisible(c?.Nombre)).map((c) => {

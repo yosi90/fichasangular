@@ -96,7 +96,7 @@ import { sinLosQueIncluyeElTipo } from './utils/subtipos-del-tipo';
 import { caDelTextoDePlantilla, desvioPorSubtipos, pierdeArmaduraNaturalPorSubtipos, pierdeFuerzaPorSubtipos } from './utils/estado-incorporal';
 import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './utils/clase-elegibilidad';
 import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConArmasEquivalentes, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
-import { doteQueSeUsa, esDoteSuspendida } from './utils/dote-mapper';
+import { doteQueSeUsa, esDoteSinUso } from './utils/dote-mapper';
 import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, ExClaseDelPersonaje, HabilidadParaPrerrequisitos, conLasQueCumplenComo, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
 import { ClaveHabilidad, claveDeHabilidad, claveHabilidad, clavesDeReferenciaGuardada } from './utils/habilidad-clave';
@@ -3223,7 +3223,7 @@ export class NuevoPersonajeService {
         const idDeOtra = toInt(doteNivel?.Dote_extra_de?.Id);
         const deLaOtra = idDeOtra > 0
             ? new Set((this.personajeCreacion?.DotesContextuales ?? [])
-                .filter((item) => !esDoteSuspendida(item) && toInt(item?.Dote?.Id) === idDeOtra)
+                .filter((item) => !esDoteSinUso(item) && toInt(item?.Dote?.Id) === idDeOtra)
                 .map((item) => toInt(item?.Contexto?.Id_extra)))
             : null;
         const soloADistancia = doteNivel?.Extra_a_distancia === true
@@ -5888,13 +5888,14 @@ export class NuevoPersonajeService {
 
         const nivelesClase = this.nivelesDeClaseParaPrerrequisitos();
 
-        // Una dote suspendida (la elevada tras una caída, `Contexto.Suspendida`) no se puede usar: no cuenta como prerrequisito.
+        // Una dote suspendida (la elevada tras una caída, `Contexto.Suspendida`) o perdida por una ex clase (`Perdida_por`; C1 de
+        // la revisión de la tanda 9) no se puede usar: no cuenta como prerrequisito.
         // Tampoco la que no cumple los suyos mientras se busca su cadena (`dotesQueNoCuentan`; tanda 8h, E9) ni, para una dote
         // nueva, la marcada sin sus prerrequisitos que sigue sin cumplirlos, con su cadena (C1 de la revisión de la 8h).
         const noCuentan = this.dotesQueNoCuentan;
         const marcadas = yaLaTiene ? null : this.marcadasQueSiguenSinCumplir();
         const dotes = (this.personajeCreacion.DotesContextuales ?? [])
-            .filter((item) => !esDoteSuspendida(item))
+            .filter((item) => !esDoteSinUso(item))
             .filter((item) => {
                 const clave = claveDeLaDoteContextual(item);
                 return !noCuentan?.has(clave) && !marcadas?.has(clave);
@@ -11034,7 +11035,7 @@ export class NuevoPersonajeService {
             const extra = (armaDeidad ? `${armaDeidad.Nombre ?? ''}` : elegido ? `${elegido.extra ?? ''}` : `${doteNivel?.Extra ?? ''}`).trim()
                 || 'No aplica';
             // Si ya la tiene, elige otra en su lugar, con sus prerrequisitos (`Otra_si_la_tiene`: el mágico de guerra,
-            // *Lanzar conjuros en combate*; tanda 9, regla 6.1 del dictamen).
+            // *Potenciación espontánea*; tanda 9, regla 6.1 del dictamen).
             if (doteNivel?.Otra_si_la_tiene === true && this.yaTieneLaDote(doteNivel.Dote, idExtra)) {
                 this.dotesPendientes = [...this.dotesPendientes, this.crearDotePendiente('adicional', origen, null)];
                 this.registrarIdInternoDote(clase, toNumber(doteNivel?.Id_interno));
@@ -15682,7 +15683,7 @@ export class NuevoPersonajeService {
         if (memo && memo.dotes === pj.DotesContextuales && memo.claseas === pj.Claseas)
             return memo.claves;
         const marcadas = new Set((pj.DotesContextuales ?? [])
-            .filter((item) => !esDoteSuspendida(item) && (item?.Contexto as any)?.Sin_prerrequisitos === true)
+            .filter((item) => !esDoteSinUso(item) && (item?.Contexto as any)?.Sin_prerrequisitos === true)
             .map(claveDeLaDoteContextual));
         let claves = new Set<string>();
         if (marcadas.size > 0) {

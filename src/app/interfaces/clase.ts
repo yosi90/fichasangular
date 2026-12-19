@@ -192,7 +192,7 @@ export interface ClaseDoteNivel {
     Extra_cuerpo_a_cuerpo?: boolean;
     /**
      * Si el personaje ya la tiene (con ese extra), elige otra dote en su lugar, con sus prerrequisitos (el mágico de guerra,
-     * *Lanzar conjuros en combate*; caché `clases` 63, tanda 9). Sin dato, no.
+     * *Potenciación espontánea*; caché `clases` 63, tanda 9). Sin dato, no.
      */
     Otra_si_la_tiene?: boolean;
     /**
@@ -202,6 +202,12 @@ export interface ClaseDoteNivel {
     Dote_extra_de?: { Id: number; Nombre: string; };
     /** Su extra es un arma a distancia (tanda 9). Sin dato, cualquiera. */
     Extra_a_distancia?: boolean;
+    /**
+     * La clase ex la pierde, como las aptitudes de su `Ex` (la clase de prestigio que deja de cumplir sus prerrequisitos;
+     * *El arcano completo*, pág. 17): la ficha la da con `Contexto.Perdida_por`. También en las dotes de los niveles de
+     * sustitución. C1 de la revisión del máster de la tanda 9 (caché `clases` 63). Sin dato, no.
+     */
+    Se_pierde_ex?: boolean;
 }
 
 /**

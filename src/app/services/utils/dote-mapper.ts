@@ -363,6 +363,8 @@ export function normalizeContexto(raw: any): DoteContexto {
         ...(raw?.Sin_prerrequisitos === true ? { Sin_prerrequisitos: true } : {}),
         // La dote elevada suspendida por una caída (`Contexto.Suspendida` de la ficha).
         ...(raw?.Suspendida === true ? { Suspendida: true } : {}),
+        // La de la tabla que pierde una ex clase (`Contexto.Perdida_por`; C1 de la revisión de la tanda 9).
+        ...(perdidaPorExClase(raw?.Perdida_por).length > 0 ? { Perdida_por: perdidaPorExClase(raw?.Perdida_por) } : {}),
         // La que eligió el compañero animal con sus DG.
         ...(toNumber(raw?.Dg, 0) > 0 ? { Dg: toNumber(raw?.Dg, 0) } : {}),
         // El nivel del espacio de conjuro de Capacidad de conjuros mejorada (reglas épicas, tanda 4).
@@ -392,12 +394,34 @@ export function esDoteSuspendida(item: Pick<DoteContextual, 'Contexto'> | null |
     return (item?.Contexto as DoteContextoPersonaje | undefined)?.Suspendida === true;
 }
 
+/** Los nombres de las ex clases por las que pierde la dote (`Contexto.Perdida_por`), sin vacíos. */
+function perdidaPorExClase(raw: unknown): string[] {
+    return (Array.isArray(raw) ? raw : []).map((nombre) => `${nombre ?? ''}`.trim()).filter((nombre) => nombre.length > 0);
+}
+
 /**
- * Si la dote de la ficha se puede usar y suma: ni la conserva sin sus prerrequisitos (`Contexto.Sin_prerrequisitos`) ni
- * está suspendida (`esDoteSuspendida`). Como `dote_cuenta` de `utils/totales_de_la_ficha.py` en la API.
+ * Si la dote de la ficha la pierde por una ex clase (`Contexto.Perdida_por`: la de la tabla de una clase ex con
+ * `Se_pierde_ex`; C1 de la revisión de la tanda 9): no se puede usar ni cuenta como prerrequisito.
+ */
+export function esDotePerdidaPorExClase(item: Pick<DoteContextual, 'Contexto'> | null | undefined): boolean {
+    return perdidaPorExClase((item?.Contexto as DoteContextoPersonaje | undefined)?.Perdida_por).length > 0;
+}
+
+/**
+ * Si la dote de la ficha está fuera de uso por su estado, sin mirar sus prerrequisitos: suspendida (`esDoteSuspendida`) o
+ * perdida por una ex clase (`esDotePerdidaPorExClase`). No cuenta como prerrequisito.
+ */
+export function esDoteSinUso(item: Pick<DoteContextual, 'Contexto'> | null | undefined): boolean {
+    return esDoteSuspendida(item) || esDotePerdidaPorExClase(item);
+}
+
+/**
+ * Si la dote de la ficha se puede usar y suma: ni la conserva sin sus prerrequisitos (`Contexto.Sin_prerrequisitos`), ni
+ * está suspendida, ni la ha perdido por una ex clase (`esDoteSinUso`). Como `dote_cuenta` de
+ * `utils/totales_de_la_ficha.py` en la API.
  */
 export function doteQueSeUsa(item: Pick<DoteContextual, 'Contexto'> | null | undefined): boolean {
-    return !esDoteSuspendida(item) && (item?.Contexto as DoteContextoPersonaje | undefined)?.Sin_prerrequisitos !== true;
+    return !esDoteSinUso(item) && (item?.Contexto as DoteContextoPersonaje | undefined)?.Sin_prerrequisitos !== true;
 }
 
 /** `Mascota_nivel_efectivo` de la dote: las filas con su mascota y una suma de 1 o más. */
@@ -447,6 +471,7 @@ export function toDoteLegacyArray(ctx: DoteContextual[]): DoteLegacy[] {
         Extra: item.Contexto?.Extra ?? "",
         Origen: getOrigenFromContexto(item.Contexto),
         ...((item.Contexto as any)?.Sin_prerrequisitos === true ? { Sin_prerrequisitos: true } : {}),
+        ...(esDotePerdidaPorExClase(item) ? { Perdida_por: perdidaPorExClase((item.Contexto as any)?.Perdida_por) } : {}),
     }));
 }
 

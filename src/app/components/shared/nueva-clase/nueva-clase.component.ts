@@ -132,10 +132,11 @@ interface NombreIdItem {
 /**
  * Los campos de una dote o una aptitud por nivel que se devuelven tal cual (`ClaseRelacionNivelRow.conservado`); de ellos,
  * el editor cambia `Cuenta_como_clase` (`cuentaComoDeRelacion`, tanda 8d) y los de las dotes de la tabla de la tanda 9
- * (`Otra_si_la_tiene`, `Dote_extra_de` y `Extra_a_distancia`; regla 6.1 del dictamen).
+ * (`Otra_si_la_tiene`, `Dote_extra_de` y `Extra_a_distancia`; regla 6.1 del dictamen; y `Se_pierde_ex`, C1 de su revisión).
  */
 const CAMPOS_CONSERVADOS_NIVEL = [
     'Extra_arma_deidad', 'Id_enemigo_predilecto_fijo', 'Cuenta_como_clase', 'Otra_si_la_tiene', 'Dote_extra_de', 'Extra_a_distancia',
+    'Se_pierde_ex',
 ] as const;
 
 /** El extra «Elegir» de una dote de un nivel (`clases_dotes.id_extra` 0; la API lo lee con `Extra_comodin: "elegir"`). */
@@ -197,6 +198,7 @@ interface ClaseRelacionNivelRow {
         Otra_si_la_tiene?: boolean;
         Dote_extra_de?: { Id: number; Nombre: string; };
         Extra_a_distancia?: boolean;
+        Se_pierde_ex?: boolean;
     };
     /** Las resistencias a la energía que da la aptitud en ese nivel (`Resistencias_energia` de la fila; tanda 8x). */
     resistencias: FilaResistenciaEnergia[];
@@ -1028,6 +1030,15 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         row.conservado = { ...resto, Dote_extra_de: { Id: this.entero(dote.Id), Nombre: this.texto(dote.Nombre) }, ...(distancia ? { Extra_a_distancia: true } : {}) };
         row.id_extra = ID_EXTRA_DOTE_ELEGIR;
         row.extraBusqueda = elegir?.Extra ?? 'Elegir';
+    }
+
+    /**
+     * Si la clase ex pierde la dote de la fila (`Se_pierde_ex`; C1 de la revisión de la tanda 9): las de una clase de
+     * prestigio, siempre (*El arcano completo*, pág. 17); las de una básica, si su manual lo dice.
+     */
+    alternarSePierdeEx(row: ClaseRelacionNivelRow): void {
+        const { Se_pierde_ex: antes, ...resto } = row.conservado;
+        row.conservado = antes ? resto : { ...resto, Se_pierde_ex: true };
     }
 
     /** El extra de la fila, solo de un arma a distancia (`Extra_a_distancia`; pide `Dote_extra_de`; tanda 9). */

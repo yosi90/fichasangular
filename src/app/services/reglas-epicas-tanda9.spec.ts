@@ -6,6 +6,7 @@ import { PersonajeService } from './personaje.service';
 import { esListaDeExcluidas, listaDeDotesDeLaAptitud, motivoFueraDeLaListaDeLaAptitud } from './utils/aptitudes-clase';
 import { cuerpoDeEfectosEnergia, efectosEnergiaDe, efectosEnergiaVacios, problemaDeEfectosEnergia } from './utils/efectos-energia-formulario';
 import { claveDeDoteDeLaTabla } from './utils/niveles-creacion';
+import { doteQueSeUsa, esDoteSinUso, normalizeContexto, toDoteLegacyArray } from './utils/dote-mapper';
 import { crearDetalleApi } from 'src/testing/personaje-detalle-api';
 import { CACHE_CONTRACT_MANIFEST } from 'src/app/config/cache-contract-manifest';
 
@@ -194,6 +195,47 @@ describe('Reglas épicas, tanda 9: las dotes de la tabla de la clase (regla 6.1 
         // Sin el nivel 9 de la clase, la de la tabla también se juzga.
         pj.desgloseClases = [{ Id: 70, Nombre: 'Cuchillo del alma', Nivel: 8 }] as any;
         expect(service.dotesSinSusPrerrequisitos().map((d) => d.idExtra)).toEqual([71, 72]);
+    });
+
+    it('C1 de la revisión: lee `Se_pierde_ex` de las dotes de los niveles y de las sustituciones', () => {
+        const clase = normalizeClase({
+            Id: 80, Nombre: 'Bersérker frenético', Desglose_niveles: [{
+                Nivel: 1, Dotes: [{ Dote: { Id: 20, Nombre: 'Duro de pelar' }, Nivel: 1, Se_pierde_ex: true },
+                    { Dote: { Id: 21, Nombre: 'Aguante' }, Nivel: 1 }],
+            }],
+            Sustituciones: [{ Id: 3, Nombre: 'Druida cambiante', Niveles: [{ Nivel: 1, Dotes: [
+                { Dote: { Id: 22, Nombre: 'Alerta' }, Nivel: 1, Se_pierde_ex: true }] }] }],
+        });
+        const [duro, aguante] = clase.Desglose_niveles[0].Dotes;
+        expect(duro.Se_pierde_ex).toBeTrue();
+        expect(aguante.Se_pierde_ex).toBeUndefined();
+        expect((clase as any).Sustituciones[0].Niveles[0].Dotes[0].Se_pierde_ex).toBeTrue();
+    });
+
+    it('C1 de la revisión: la dote que pierde la ex clase no se usa, se ve en la ficha y hace caer a la que la pide', () => {
+        const perdida = { Dote: { Id: 11, Nombre: 'Soltura con un arma' },
+            Contexto: normalizeContexto({ Id_personaje: 5, Id_extra: 30, Extra: 'Espada larga', Origen: 'Cuchillo del alma nivel 1',
+                Perdida_por: ['Ex cuchillo del alma', ' '] }) } as any;
+        expect(perdida.Contexto.Perdida_por).toEqual(['Ex cuchillo del alma']);
+        expect([esDoteSinUso(perdida), doteQueSeUsa(perdida)]).toEqual([true, false]);
+        expect(toDoteLegacyArray([perdida])[0].Perdida_por).toEqual(['Ex cuchillo del alma']);
+        const sigue = { ...perdida, Contexto: normalizeContexto({ Id_personaje: 5, Id_extra: 30, Origen: 'Nivel 1' }) };
+        expect([esDoteSinUso(sigue), doteQueSeUsa(sigue), 'Perdida_por' in sigue.Contexto]).toEqual([false, true, false]);
+
+        const service = motor();
+        service.setCatalogoClases([normalizeClase({
+            Id: 70, Nombre: 'Cuchillo del alma',
+            Desglose_niveles: [{ Nivel: 1, Dotes: [{ Dote: { Id: 11, Nombre: 'Soltura con un arma' }, Nivel: 1, Id_extra: 0,
+                Extra: 'Elegir', Extra_comodin: 'elegir', Se_pierde_ex: true }] }],
+        })]);
+        const pj = service.PersonajeCreacion;
+        pj.desgloseClases = [{ Id: 70, Nombre: 'Cuchillo del alma', Nivel: 1 }] as any;
+        const mayor = contextual(40, 'Soltura mayor con un arma', 30, 'Espada larga', 'Dote adicional por nivel 3');
+        pj.DotesContextuales = [{ ...perdida }, mayor] as any;
+        // La perdida no se juzga (es de la tabla), pero no cuenta: la que la pide queda sin sus prerrequisitos.
+        expect(service.dotesSinSusPrerrequisitos().map((d) => [d.idDote, d.idExtra])).toEqual([[40, 30]]);
+        pj.DotesContextuales = [contextual(11, 'Soltura con un arma', 30, 'Espada larga', 'Cuchillo del alma nivel 1'), mayor] as any;
+        expect(service.dotesSinSusPrerrequisitos()).toEqual([]);
     });
 
     it('la clave de la dote de la tabla, sin mayúsculas ni el número de repetición', () => {
