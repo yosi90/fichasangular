@@ -434,6 +434,27 @@ describe('SesionPanelComponent', () => {
             component.busquedaConjuro = 'luz';
             expect(component.conjurosDelLibro.map((item) => item.conjuro.Nombre)).toEqual(['Luz casera', 'Luz de las hadas']);
         });
+
+        it('«Conjuro al libro» no ofrece los que no puede elegir por quién es (tanda 10): un santificado, a un maligno', () => {
+            // C14 del lote 1 de los manuales: la API los rechaza con `400 conjuro_actitud_prohibida`.
+            const maligno = 5; // la actitud Maligno de `src/testing/alineamientos-basicos.ts`
+            const catalogo = [
+                { Id: 1, Nombre: 'Luz de las hadas', Oficial: true, Nivel_clase: [{ Id_clase: 6, Nivel: 1 }] },
+                { Id: 3, Nombre: 'Luz sagrada', Oficial: true, Nivel_clase: [{ Id_clase: 6, Nivel: 1 }],
+                  Listas_comunes: [{ Id: 4, Nombre: 'Santificado', Actitudes_prohibidas: [{ Id: maligno, Nombre: 'Maligno' }] }] },
+            ];
+            crear({ clases: [mago] });
+            (component as any).conjurosCatalogo = catalogo;
+            component.elegirTipo('libro');
+            component.busquedaConjuro = 'luz';
+            expect(component.conjurosDelLibro.map((item) => item.conjuro.Nombre)).toEqual(['Luz de las hadas', 'Luz sagrada']);
+
+            crear({ pj: Object.assign(ficha(), { Alineamiento: 'Neutral maligno' }), clases: [mago] });
+            (component as any).conjurosCatalogo = catalogo;
+            component.elegirTipo('libro');
+            component.busquedaConjuro = 'luz';
+            expect(component.conjurosDelLibro.map((item) => item.conjuro.Nombre)).toEqual(['Luz de las hadas']);
+        });
     });
 
     it('el botín: un evento por pieza, cada uno con la versión de la respuesta anterior', async () => {
