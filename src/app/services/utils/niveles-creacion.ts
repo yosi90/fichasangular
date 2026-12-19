@@ -170,6 +170,23 @@ export function esLaEleccion(eleccion: PersonajeCreateNivelEleccionDto | null | 
     return eleccion?.tipo === tipo && toInt(eleccion?.idElemento) === toInt(idElemento) && mismoExtra(eleccion?.idExtra, idExtra);
 }
 
+/** Si la selección de `progresionLanzador` es la del aumento `indice` del nivel `nivelClase` de `idClase`. */
+export function esLaSeleccionDelAumento(seleccion: Partial<PersonajeProgresionLanzadorSeleccionDto> | null | undefined,
+    idClase: unknown, nivelClase: unknown, indice: unknown): boolean {
+    return toInt(seleccion?.idClaseAplicada) === toInt(idClase) && toInt(seleccion?.nivelClaseAplicado) === toInt(nivelClase)
+        && toInt(seleccion?.indiceAumento) === toInt(indice);
+}
+
+/** Si la elección de un nivel es su aumento de lanzador `indice` (`aumento_lanzador`, con el índice en `valor`; sin él, cualquiera). */
+export function esLaEleccionDelAumento(eleccion: PersonajeCreateNivelEleccionDto | null | undefined, indice: unknown): boolean {
+    return eleccion?.tipo === 'aumento_lanzador' && toInt(eleccion?.valor ?? indice) === toInt(indice);
+}
+
+/** El origen de los conjuros que aprende con un aumento de nivel de lanzador a `claseObjetivo`, tras el de su nivel. */
+export function origenDelAumentoDeLanzador(origenBase: string, claseObjetivo: string): string {
+    return `${origenBase} (aumento de lanzador: ${claseObjetivo})`;
+}
+
 /**
  * Cuántas veces apuntan `niveles` la aptitud con ese extra (`esLaEleccion`). Con `soloDeLaClase` mayor que 0, solo los
  * niveles de esa clase: la aptitud elegida con su clase (`idClase`; tanda 8x) solo la da esa clase, y la de antes, sin

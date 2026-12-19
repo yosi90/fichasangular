@@ -222,6 +222,8 @@ export class DetallesEspecialComponent {
                 valor: (especial.Subtipo?.Id ?? 0) > 0 ? especial.Subtipo.Nombre : null,
                 alPulsar: () => this.abrirDetalleSubtipo(),
             },
+            // Las dotes que da con cada extra de otra dote suya (tanda 10: *Lanzamiento crítico*).
+            { etiqueta: 'Dotes que da', valor: (especial.Dotes_derivadas ?? []).map((d) => d.Frase).filter((f) => tieneTextoVisible(f)).join('; ') || null },
             ...datosEsenciaRasgo(especial.Esencia),
         ];
     }

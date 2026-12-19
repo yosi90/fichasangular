@@ -41,6 +41,11 @@ export interface DoteContextoPersonaje extends DoteContextoBase {
     Id_personaje: number;
     Origen?: string;
     /**
+     * La da una aptitud suya con el extra de otra dote suya (tanda 10: *Lanzamiento crítico*, *Crítico mejorado* con cada
+     * arma arrojadiza de su *Soltura con un arma*); no se guarda (`services/utils/dotes-derivadas.ts`). Solo si lo es.
+     */
+    Derivada_de?: { Aptitud: { Id: number; Nombre: string; }; Dote: { Id: number; Nombre: string; }; };
+    /**
      * La conserva sin poder usarla hasta que vuelva a cumplir sus prerrequisitos (al perder un nivel: MJ pág. 87); no es
      * homebrew. Desde el 2026-11-13.
      */

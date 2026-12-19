@@ -151,6 +151,13 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
             Id_dote: toInt(fila?.Id_dote), Dote: toText(fila?.Dote), Id_extra: Math.max(0, toInt(fila?.Id_extra)), Extra: toText(fila?.Extra),
             ...(toBoolean(fila?.Excluida) ? { Excluida: true } : {}),
         })).filter((fila) => fila.Id_dote > 0),
+        // Las dotes que da con cada extra de otra dote (tanda 10: Lanzamiento crítico).
+        Dotes_derivadas: toArray(raw?.Dotes_derivadas).map((fila: any) => ({
+            Dote: { Id: toInt(fila?.Dote?.Id), Nombre: toText(fila?.Dote?.Nombre) },
+            Dote_origen: { Id: toInt(fila?.Dote_origen?.Id), Nombre: toText(fila?.Dote_origen?.Nombre) },
+            Solo_arrojadizas: toBoolean(fila?.Solo_arrojadizas),
+            Frase: toText(fila?.Frase),
+        })).filter((fila) => fila.Dote.Id > 0 && fila.Dote_origen.Id > 0),
         Habilidades_por_extra: toArray(raw?.Habilidades_por_extra).map((fila: any) => ({
             Id_extra: toInt(fila?.Id_extra), Extra: toText(fila?.Extra), Id_habilidad: toInt(fila?.Id_habilidad),
             Habilidad: toText(fila?.Habilidad), Bonificador: toInt(fila?.Bonificador),

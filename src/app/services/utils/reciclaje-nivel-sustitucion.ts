@@ -16,7 +16,7 @@ import {
 } from './niveles-sustitucion';
 import { extraComparable, mismoExtra, normalizarTexto, toInt, toNumber } from './normalizacion';
 import { COSTE_RANGO_CLASEA, COSTE_RANGO_TRANSCLASEA, limiteRangosHabilidad, MULTIPLICADOR_PRIMER_NIVEL } from './puntos-habilidad';
-import { nivelDeClaveConjuro } from './reglas-magia';
+import { ConocidosQueFaltan, conocidosQueFaltanEntre, nivelDeClaveConjuro } from './reglas-magia';
 import { CambioDeRasgo, DoteElegidaEnElRasgo, fichaConLosCambiosDeClase, nombreConExtra } from './reciclaje-rasgos';
 import { fichaConLoDelMotor } from './subida-nivel';
 import { motivoDeLosEnemigosDelNivel } from './enemigos-predilectos';
@@ -86,17 +86,6 @@ export interface ConocidosDeMas {
     nivelConjuro: number | null;
     cantidad: number;
     candidatos: Array<{ idConjuro: number; nombre: string; }>;
-}
-
-/**
- * Los conocidos que le faltan con el nivel nuevo (da más: volver al estándar desde el hechicero enano): hay que aprender
- * `cantidad`, de su clase y de un nivel de conjuro de `niveles` (el suyo; en una clase con conocidos en total, los que
- * lanza).
- */
-export interface ConocidosQueFaltan {
-    nivelConjuro: number | null;
-    cantidad: number;
-    niveles: number[];
 }
 
 /** Un conocido que se puede aprender en el nivel reciclado, con su nivel de conjuro en la clase. */
@@ -569,29 +558,19 @@ function conocidosQueCambian(motor: NuevoPersonajeService, clase: Clase, entrada
             return { idConjuro: toInt(c.idConjuro), nombre: `${conjuro?.Nombre ?? `#${toInt(c.idConjuro)}`}`, nivel: nivelDelConjuroEnLaClase(conjuro, claseRef) };
         });
     const salida: ConocidosDeMas[] = [];
-    const faltan: ConocidosQueFaltan[] = [];
     const total = toInt(dA.Conjuros_conocidos_total) - toInt(dD.Conjuros_conocidos_total);
     if (total > 0)
         salida.push({ nivelConjuro: null, cantidad: total, candidatos: conocidos.map(({ idConjuro, nombre }) => ({ idConjuro, nombre })) });
-    else if (total < 0) {
-        // En total: de cualquier nivel de conjuro que ya lanza con la tabla nueva.
-        const niveles = Object.entries(dD.Conjuros_diarios ?? {}).filter(([, valor]) => toInt(valor) > 0)
-            .map(([clave]) => nivelDeClaveConjuro(clave)).filter((n) => n >= 0).sort((a, b) => a - b);
-        faltan.push({ nivelConjuro: null, cantidad: -total, niveles });
-    }
     const porNivelA = dA.Conjuros_conocidos_nivel_a_nivel ?? {};
     const porNivelD = dD.Conjuros_conocidos_nivel_a_nivel ?? {};
-    Array.from(new Set([...Object.keys(porNivelA), ...Object.keys(porNivelD)])).forEach((clave) => {
+    Object.keys(porNivelA).forEach((clave) => {
         const menos = toInt((porNivelA as any)[clave]) - toInt((porNivelD as any)[clave]);
         const nivel = nivelDeClaveConjuro(clave);
-        if (nivel < 0)
-            return;
-        if (menos > 0)
+        if (nivel >= 0 && menos > 0)
             salida.push({ nivelConjuro: nivel, cantidad: menos, candidatos: conocidos.filter((c) => c.nivel === nivel).map(({ idConjuro, nombre }) => ({ idConjuro, nombre })) });
-        else if (menos < 0)
-            faltan.push({ nivelConjuro: nivel, cantidad: -menos, niveles: [nivel] });
     });
-    return { deMas: salida, faltan };
+    // Los que faltan, como los de un nivel de lanzador más: en total, de cualquier nivel de conjuro que ya lanza con la tabla nueva.
+    return { deMas: salida, faltan: conocidosQueFaltanEntre(dA, dD) };
 }
 
 // --- Lo que elige el jugador ---------------------------------------------------------------------------------------------
@@ -701,9 +680,11 @@ export function motivoDelPlan(plan: PlanNivelSustitucion, habilidades: Habilidad
 
 /**
  * Por qué no cuadran los conocidos que aprende (`null` si cuadran): de cada grupo, tantos como da de más el nivel nuevo
- * (o todos los que puede, si quedan menos sin conocer), de sus candidatos y sin repetir.
+ * (o todos los que puede, si quedan menos sin conocer), de sus candidatos y sin repetir. `que`, lo que los da (el nivel
+ * nuevo; con el reciclaje de un rasgo, su aumento de lanzador).
  */
-function motivoDeLosAprendidos(plan: PlanNivelSustitucion): string | null {
+export function motivoDeLosAprendidos(plan: { aprendidos: ConocidoAprendible[]; aprendibles: Array<ConocidosQueFaltan & { candidatos: ConocidoAprendible[]; }>; },
+    que: string = 'El nivel nuevo'): string | null {
     const ids = plan.aprendidos.map((a) => a.idConjuro);
     if (new Set(ids).size !== ids.length)
         return 'Ese conjuro ya lo aprende en otro hueco: elige otro.';
@@ -713,9 +694,9 @@ function motivoDeLosAprendidos(plan: PlanNivelSustitucion): string | null {
         const hacen = Math.min(g.cantidad, g.candidatos.length);
         delGrupo.slice(0, hacen).forEach((a) => usados.add(a.idConjuro));
         if (delGrupo.length < hacen)
-            return `El nivel nuevo da ${g.cantidad} ${g.cantidad === 1 ? 'conocido' : 'conocidos'} más${g.nivelConjuro === null ? '' : ` de nivel ${g.nivelConjuro}`}: elige ${hacen === 1 ? 'cuál aprende' : 'cuáles aprende'}.`;
+            return `${que} da ${g.cantidad} ${g.cantidad === 1 ? 'conocido' : 'conocidos'} más${g.nivelConjuro === null ? '' : ` de nivel ${g.nivelConjuro}`}: elige ${hacen === 1 ? 'cuál aprende' : 'cuáles aprende'}.`;
     }
-    return usados.size === ids.length ? null : 'Aprende más conjuros de los que da el nivel nuevo.';
+    return usados.size === ids.length ? null : `Aprende más conjuros de los que da ${que.charAt(0).toLowerCase()}${que.slice(1)}.`;
 }
 
 /**

@@ -375,6 +375,8 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
             Psionicos: toBoolean(item?.Psionicos),
             // Sin el campo (la caché de antes de la 44), sube la tabla.
             Sube_tabla: toBoolean(item?.Sube_tabla, true),
+            // Solo si lo pide (tanda 10): la aptitud del nivel con ese `Id_interno`.
+            ...(toNumber(item?.Id_especial_requerido, -1) > 0 ? { Id_especial_requerido: toNumber(item?.Id_especial_requerido) } : {}),
         })),
         // Sin el campo (la caché de antes de la versión 36), ninguno.
         Aumentos_clase_moldeadora: toArray(raw?.Aumentos_clase_moldeadora).map((item: any) => ({

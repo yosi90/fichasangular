@@ -258,6 +258,11 @@ interface ClaseNivelEditor {
     nivel_max_poder: number;
     /** Los aumentos de clase lanzadora de ese nivel (ids de `aumentos_clase_lanzadora`). */
     aumentos: number[];
+    /**
+     * La aptitud del nivel (su `Id_interno`) que pide cada aumento que la pide (`Id_especial_requerido`, tanda 10: los
+     * siervos de Orcus y de Demogorgon), por el id del aumento: se conserva al guardar; el formulario no lo edita.
+     */
+    requisitosAumentos?: Record<number, number>;
     conjuros_diarios: Record<string, number>;
     conjuros_conocidos_nivel: Record<string, number>;
     conjuros_conocidos_total: number;
@@ -1910,6 +1915,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             Aumentos_clase_lanzadora: [...nivel.aumentos].sort((a, b) => a - b).map((id) => ({
                 Id: id,
                 Nombre: this.aumentosClaseLanzadoraCatalogo.find((item) => item.Id === id)?.Nombre ?? '',
+                ...(this.entero(nivel.requisitosAumentos?.[id]) > 0 ? { Id_especial_requerido: this.entero(nivel.requisitosAumentos?.[id]) } : {}),
             })),
             Conjuros_diarios: this.limpiarMapaNumerico(nivel.conjuros_diarios, -1),
             Conjuros_conocidos_nivel_a_nivel: this.limpiarMapaNumerico(nivel.conjuros_conocidos_nivel, 0),
@@ -2290,6 +2296,9 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                 reserva_esencia: this.entero(source?.Reserva_esencia),
                 nivel_max_poder: this.entero(source?.Nivel_max_poder_accesible_nivel_lanzadorPsionico, -1),
                 aumentos: (source?.Aumentos_clase_lanzadora ?? []).map((item) => this.entero(item.Id)).filter((id) => id > 0),
+                requisitosAumentos: Object.fromEntries((source?.Aumentos_clase_lanzadora ?? [])
+                    .filter((item) => this.entero(item.Id_especial_requerido) > 0)
+                    .map((item) => [this.entero(item.Id), this.entero(item.Id_especial_requerido)])),
                 conjuros_diarios: { ...(source?.Conjuros_diarios ?? {}) },
                 conjuros_conocidos_nivel: { ...(source?.Conjuros_conocidos_nivel_a_nivel ?? {}) },
                 conjuros_conocidos_total: this.entero(source?.Conjuros_conocidos_total),

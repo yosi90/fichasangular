@@ -387,6 +387,11 @@ export function normalizeContexto(raw: any): DoteContexto {
         ...(textosNoVacios(raw?.Perdida_por).length > 0 ? { Perdida_por: textosNoVacios(raw?.Perdida_por) } : {}),
         // La que eligió el compañero animal con sus DG.
         ...(toNumber(raw?.Dg, 0) > 0 ? { Dg: toNumber(raw?.Dg, 0) } : {}),
+        // La que da una aptitud con el extra de otra dote (tanda 10: Lanzamiento crítico); no se guarda.
+        ...(toNumber(raw?.Derivada_de?.Aptitud?.Id, 0) > 0 ? { Derivada_de: {
+            Aptitud: { Id: toNumber(raw.Derivada_de.Aptitud.Id, 0), Nombre: `${raw.Derivada_de.Aptitud?.Nombre ?? ''}` },
+            Dote: { Id: toNumber(raw.Derivada_de?.Dote?.Id, 0), Nombre: `${raw.Derivada_de?.Dote?.Nombre ?? ''}` },
+        } } : {}),
         // El nivel del espacio de conjuro de Capacidad de conjuros mejorada (reglas épicas, tanda 4).
         ...(raw?.Nivel_espacio_conjuro !== null && raw?.Nivel_espacio_conjuro !== undefined
             && Number.isFinite(Number(raw.Nivel_espacio_conjuro))

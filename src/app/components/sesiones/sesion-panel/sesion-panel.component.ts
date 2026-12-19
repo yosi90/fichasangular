@@ -48,6 +48,8 @@ import { nombreDelCompanero } from 'src/app/services/utils/companero-dotes';
 import { leFaltaAlgoAlCompanero } from 'src/app/services/utils/completar-companero';
 import { esDoteSuspendida } from 'src/app/services/utils/dote-mapper';
 import { textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { conjuroVetado, LanzadorDeConjuros, lanzadorDeConjuros } from 'src/app/services/utils/conjuros-vetados';
+import { buildIdentidadPrerrequisitos } from 'src/app/services/utils/identidad-prerrequisitos';
 import { nivelLanzadorMinimo, precioCopiaLibro } from 'src/app/services/utils/libro-conjuros';
 import { normalizarTexto, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
@@ -384,16 +386,22 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         return this.libros.find((libro) => libro.clase.Id === toInt(this.idLibro)) ?? null;
     }
 
-    /** Los conjuros de la lista de esa clase que encajan con la búsqueda; la API comprueba si los puede copiar. */
+    /**
+     * Los conjuros de la lista de esa clase que encajan con la búsqueda; la API comprueba si los puede copiar. Sin los que
+     * no puede elegir por quién es (una lista común que veta una actitud de su alineamiento o un componente que pide una
+     * raza, un tipo o un subtipo; `utils/conjuros-vetados.ts`), como la creación y la API (tanda 10 de las reglas épicas).
+     */
     get conjurosDelLibro(): ConjuroLibroPanel[] {
         const libro = this.libroElegido;
         const busqueda = normalizarTexto(this.busquedaConjuro, true);
         if (!libro || !this.conjurosCatalogo || busqueda.length < 2)
             return [];
+        const lanzador = this.lanzadorDeLaFicha();
         return this.conjurosCatalogo
             .map((conjuro) => ({ conjuro, nivel: (conjuro.Nivel_clase ?? []).find((n) => toInt(n?.Id_clase) === libro.clase.Id)?.Nivel }))
             .filter((item): item is { conjuro: Conjuro; nivel: number; } => item.nivel !== undefined && item.nivel !== null)
             .filter((item) => !this.soloOficial || item.conjuro.Oficial)
+            .filter((item) => !conjuroVetado(item.conjuro, lanzador))
             .filter((item) => normalizarTexto(item.conjuro.Nombre ?? '', true).includes(busqueda))
             .sort((a, b) => a.nivel - b.nivel || `${a.conjuro.Nombre}`.localeCompare(`${b.conjuro.Nombre}`, 'es'))
             .slice(0, MAXIMO_CONJUROS_LISTA)
@@ -401,6 +409,17 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
                 ...item,
                 precio: precioCopiaLibro(item.nivel, nivelLanzadorMinimo(libro.clase, item.nivel) ?? 1, item.conjuro.Coste_material, item.conjuro.Coste_px).total,
             }));
+    }
+
+    /**
+     * Quién copia el conjuro, de la ficha de ahora: las actitudes de su alineamiento y su identidad (su raza y su raza base,
+     * su tipo con sus plantillas, sus subtipos y lo que cuenta como por sus rasgos), como `lanzadorDeConjurosActual` de la
+     * creación.
+     */
+    private lanzadorDeLaFicha(): LanzadorDeConjuros {
+        const pj = this.pj;
+        return lanzadorDeConjuros(pj?.Alineamiento, buildIdentidadPrerrequisitos(pj?.Raza as any, (pj?.RazaBase ?? null) as any,
+            pj?.Subtipos ?? [], pj?.Raciales?.length ? pj.Raciales : null, { tipoActual: pj?.Tipo_criatura ?? null }));
     }
 
     /**

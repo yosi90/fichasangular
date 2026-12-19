@@ -109,6 +109,8 @@ export function normalizeListasComunes(raw: any): ListaComunConjuro[] {
             Actitudes_prohibidas: toStrictArray(item?.Actitudes_prohibidas)
                 .map((actitud: any) => ({ Id: toInt(actitud?.Id), Nombre: toText(actitud?.Nombre).trim() }))
                 .filter((actitud) => actitud.Id > 0),
+            // La frase de la API (tanda 10); sin ella, su nombre.
+            Frase: toText(item?.Frase).trim() || toText(item?.Nombre).trim(),
         }))
         .filter((item) => item.Id > 0 || item.Nombre.length > 0);
 }
@@ -206,6 +208,7 @@ export function normalizeConjuroApi(raw: any): Conjuro {
                 Componente: toText(item?.Componente),
                 Id_componente: toInt(item?.Id_componente),
                 Requisitos_lanzador: normalizeRequisitosLanzador(item?.Requisitos_lanzador),
+                Frase_lanzador: toNullableText(item?.Frase_lanzador),
             }))
             .filter((item) => item.Id_componente > 0 || item.Componente.trim().length > 0),
         Listas_comunes: normalizeListasComunes(raw?.Listas_comunes ?? raw?.lc),
@@ -289,6 +292,7 @@ export function normalizeConjuroLegacy(raw: any): Conjuro {
             Componente: toText(item?.Componente ?? item?.n),
             Id_componente: toInt(item?.Id_componente ?? item?.i),
             Requisitos_lanzador: normalizeRequisitosLanzador(item?.Requisitos_lanzador),
+            Frase_lanzador: toNullableText(item?.Frase_lanzador),
         })),
         Listas_comunes: normalizeListasComunes(raw?.Listas_comunes ?? raw?.lc),
         Coste_material: toNumberOrNull(raw?.Coste_material ?? raw?.cmat),

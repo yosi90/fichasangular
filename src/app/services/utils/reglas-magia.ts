@@ -120,6 +120,49 @@ export function nivelDeClaveConjuro(clave: string): number {
 }
 
 /**
+ * Los conocidos que faltan de una fila de la tabla de la clase a otra (la de un nivel de lanzador más, o la del nivel de
+ * sustitución que da más): hay que aprender `cantidad`, de la clase y de un nivel de conjuro de `niveles` (el suyo; en una
+ * clase con conocidos en total, `nivelConjuro` es `null` y valen los que lanza con la fila nueva).
+ */
+export interface ConocidosQueFaltan {
+    nivelConjuro: number | null;
+    cantidad: number;
+    niveles: number[];
+}
+
+/** Lo que mira `conocidosQueFaltanEntre` de una fila de la tabla de la clase. */
+export interface FilaDeConocidos {
+    Conjuros_diarios?: Record<string, number> | null;
+    Conjuros_conocidos_nivel_a_nivel?: Record<string, number> | null;
+    Conjuros_conocidos_total?: number | null;
+}
+
+/**
+ * Los conocidos que da de más la fila `despues` frente a `antes` (`Conjuros_conocidos_total` y, nivel a nivel,
+ * `Conjuros_conocidos_nivel_a_nivel`); sin fila de antes, todos los de la nueva.
+ */
+export function conocidosQueFaltanEntre(antes: FilaDeConocidos | null | undefined, despues: FilaDeConocidos | null | undefined): ConocidosQueFaltan[] {
+    if (!despues)
+        return [];
+    const faltan: ConocidosQueFaltan[] = [];
+    const total = toInt(despues.Conjuros_conocidos_total) - toInt(antes?.Conjuros_conocidos_total);
+    if (total > 0) {
+        const niveles = Object.entries(despues.Conjuros_diarios ?? {}).filter(([, valor]) => toInt(valor) > 0)
+            .map(([clave]) => nivelDeClaveConjuro(clave)).filter((n) => n >= 0).sort((a, b) => a - b);
+        faltan.push({ nivelConjuro: null, cantidad: total, niveles });
+    }
+    const porNivelA: Record<string, unknown> = antes?.Conjuros_conocidos_nivel_a_nivel ?? {};
+    const porNivelD: Record<string, unknown> = despues.Conjuros_conocidos_nivel_a_nivel ?? {};
+    Object.keys(porNivelD).forEach((clave) => {
+        const mas = toInt(porNivelD[clave]) - toInt(porNivelA[clave]);
+        const nivel = nivelDeClaveConjuro(clave);
+        if (nivel >= 0 && mas > 0)
+            faltan.push({ nivelConjuro: nivel, cantidad: mas, niveles: [nivel] });
+    });
+    return faltan;
+}
+
+/**
  * Los conjuros al día de una fila de la tabla de la clase (`Conjuros_diarios`) por nivel de conjuro; -1 (o lo que no es
  * un número) es sin acceso. Las claves que no nombran un nivel se descartan.
  */

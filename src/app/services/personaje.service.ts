@@ -24,6 +24,7 @@ import { environment } from 'src/environments/environment';
 import { leerArmasNaturalesPersonaje } from './utils/armas-naturales';
 import { leerBonificadoresCondicionales } from './utils/habilidades-raciales';
 import { toDoteContextualArray, toDoteLegacyArray } from './utils/dote-mapper';
+import { esDoteDerivada } from './utils/dotes-derivadas';
 import { marcaDeArmaNatural, marcaDeEspacioDeConjuro } from './utils/dote-extras-de-criatura';
 import {
     CatalogoNombreIdDto,
@@ -818,6 +819,8 @@ export class PersonajeService {
             colecciones.idiomas = idiomas;
 
         const dotes = toDoteContextualArray((personaje as any)?.DotesContextuales ?? (personaje as any)?.Dotes ?? [])
+            // Las que da una aptitud con el extra de otra dote (tanda 10) no se guardan: la API las deriva al leer la ficha.
+            .filter((entrada) => !esDoteDerivada(entrada))
             .map((entrada) => {
                 const idDote = toInt(entrada?.Dote?.Id ?? (entrada as any)?.Dote?.id);
                 if (idDote <= 0)

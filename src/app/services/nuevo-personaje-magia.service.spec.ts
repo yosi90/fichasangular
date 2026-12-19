@@ -13,6 +13,8 @@ import { normalizeEscuela } from './escuela-conjuros.service';
 import { normalizeTamano } from './tamano.service';
 import { armaduraNaturalEspecialNivel, conjurosDeAptitudes, listadoConjurosClase, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, textoRequisitoNivelConjuro } from './utils/aptitudes-clase';
 import { ajustesCaracteristicaDeRaciales } from './utils/caracteristicas';
+import { fichaConElRasgo, huecosDeRasgo } from './utils/reciclaje-rasgos';
+import { PersonajeCreateRequestDto } from '../interfaces/personajes-api';
 import { normalizeRazaApi } from './utils/raza-mapper';
 import { CONVOCADOR_DIVINO_API, ESCUELAS_API, GUARDAESPALDAS_API, MAGIINGENIERO_API, MAGO_RECORTADO_API, TAMANOS_API } from 'src/testing/clases-propias-api';
 import { NACIDO_DEL_INFIERNO_SOBRE_HUMANO_API } from 'src/testing/razas-mutadas-api';
@@ -501,6 +503,175 @@ describe('Reglas de la magia: aumento de lanzador de las clases de prestigio (GD
 
     it('el aumento de manifestador sube el psiónico (Manual de psiónica expandido)', () => {
         expect(objetivoDelAumento([mago, psionico], { Id: 4, Nombre: 'Manifestador', Psionicos: true })).toEqual([22]);
+    });
+});
+
+// Tanda 10 de las reglas épicas: el aumento que pide una aptitud del nivel (`Id_especial_requerido`; los siervos de Orcus y
+// de Demogorgon, dote adicional o +1 nivel de lanzador, *Libro de oscuridad vil*, pág. 72). Datos inventados.
+describe('Reglas de la magia: el aumento de lanzador que pide una aptitud del nivel', () => {
+    const mago = clase({
+        Id: 9, Nombre: 'Mago', Mod_salv_conjuros: 'Inteligencia', Conjuros: { Arcanos: true },
+        Desglose_niveles: [nivel(1, { Conjuros_diarios: diarios(3, 1) }), nivel(2, { Conjuros_diarios: diarios(4, 2) })],
+    });
+    const opcion = (id: number, nombre: string, interno: number, especial: Record<string, any> = {}) => ({
+        Especial: { Id: id, Nombre: nombre, ...especial }, Opcional: 2, Id_extra: null, Extra: '', Id_interno: interno,
+    });
+    const siervo = clase({
+        Id: 470, Nombre: 'Siervo de prueba', Prestigio: true, Aumenta_clase_lanzadora: true,
+        Desglose_niveles: [nivel(1, {
+            Aumentos_clase_lanzadora: [{ Id: 1, Nombre: 'Aumenta una clase lanzadora', Arcanos: true, Divinos: true, Id_especial_requerido: 1 }],
+            Especiales: [opcion(3033, 'Conjuros adicionales', 1, { Repetible: true }), opcion(5, 'Dote adicional', 2, { Otorga_dote: true })],
+        })],
+    });
+
+    function servicio(conMago: boolean): NuevoPersonajeService {
+        const service = crearServicio({ Inteligencia: 16 });
+        service.setCatalogoClases([mago, siervo]);
+        if (conMago) {
+            service.aplicarSiguienteNivelClase(mago);
+            service.cerrarSesionConjuros();
+        }
+        return service;
+    }
+
+    const claveDe = (service: NuevoPersonajeService, nombre: string) =>
+        service.obtenerOpcionalesSiguienteNivelClase(siervo)[0].opciones.find((o) => o.nombre === nombre)!;
+
+    it('con los conjuros, sube el mago; con la dote, no hay aumento', () => {
+        const conConjuros = servicio(true);
+        expect(conConjuros.aplicarSiguienteNivelClase(siervo, { 2: claveDe(conConjuros, 'Conjuros adicionales').clave }).aplicado).toBeTrue();
+        expect((conConjuros.getProgresionLanzadorPersistible()?.selecciones ?? []).map((s) => [s.idClaseObjetivo, s.indiceAumento])).toEqual([[9, 1]]);
+
+        const conDote = servicio(true);
+        expect(conDote.aplicarSiguienteNivelClase(siervo, { 2: claveDe(conDote, 'Dote adicional').clave }).aplicado).toBeTrue();
+        expect(conDote.getProgresionLanzadorPersistible()?.selecciones ?? []).toEqual([]);
+    });
+
+    it('sin una clase lanzadora, los conjuros no se pueden elegir, con su motivo', () => {
+        const service = servicio(false);
+        const conjuros = claveDe(service, 'Conjuros adicionales');
+        expect(conjuros.bloqueada).toBeTrue();
+        expect(conjuros.motivo).toContain('clase lanzadora');
+        expect(claveDe(service, 'Dote adicional').bloqueada).toBeFalsy();
+    });
+
+    it('la tabla dice qué aptitud decide el aumento', () => {
+        const service = servicio(true);
+        const filas = service.filasDeLaTablaDeClase(siervo, 1);
+        expect(filas.filter((f) => f.decideAumentoLanzador).map((f) => f.id)).toEqual([3033]);
+        // Repetible (una por nivel): el reciclaje de otro nivel la puede poner aunque la tenga (E5).
+        expect(filas.filter((f) => f.repetible).map((f) => f.id)).toEqual([3033]);
+    });
+
+    // E5 de la revisión del máster de la tanda 10: su grupo se recicla (MJ II, págs. 194-195), con el aumento.
+    it('el reciclaje de su grupo quita y vuelve a poner el aumento, con su elección en el nivel', () => {
+        const service = servicio(true);
+        service.aplicarSiguienteNivelClase(siervo, { 2: claveDe(service, 'Conjuros adicionales').clave });
+        expect(service.aumentoDeLanzadorQuePideUnaAptitud(470, 1, [1, 2])).toEqual({ indice: 1, requerido: 1, idClaseObjetivo: 9, opciones: [{ idClase: 9, nombre: 'Mago' }] });
+        // El registro de una ficha guardada lo apunta en su nivel (en la creación, lo apunta la entrada al guardar).
+        const nivelDelSiervo = (service.PersonajeCreacion.Orden_niveles ?? []).find((n) => n.idClase === 470)!;
+        nivelDelSiervo.elecciones = [...(nivelDelSiervo.elecciones ?? []), { tipo: 'aumento_lanzador', idElemento: 9, valor: 1 }];
+        const eleccionesDelNivel = () => nivelDelSiervo.elecciones ?? [];
+
+        const bonusDelMago = () => (service as any).obtenerBonusNivelLanzadorClase('Mago');
+        const conElAumento = bonusDelMago();
+        expect(service.cambiarAumentoDeLanzador(470, 1, 1, 9, false)).toBeTrue();
+        expect(service.getProgresionLanzadorPersistible()).toBeNull();
+        // Lo que sumaba al nivel de lanzador del mago se resta, sin bajar de 0.
+        expect(bonusDelMago()).toBe(Math.max(0, conElAumento - 1));
+        expect(eleccionesDelNivel().filter((e) => e.tipo === 'aumento_lanzador')).toEqual([]);
+        expect(service.aumentoDeLanzadorQuePideUnaAptitud(470, 1, [1, 2])?.idClaseObjetivo).toBe(0);
+        // Sin él, no hay nada que quitar.
+        expect(service.cambiarAumentoDeLanzador(470, 1, 1, 9, false)).toBeFalse();
+
+        expect(service.cambiarAumentoDeLanzador(470, 1, 1, 9, true)).toBeTrue();
+        expect((service.getProgresionLanzadorPersistible()?.selecciones ?? []).map((s) => [s.idClaseObjetivo, s.indiceAumento])).toEqual([[9, 1]]);
+        expect(eleccionesDelNivel().filter((e) => e.tipo === 'aumento_lanzador').map((e) => [e.idElemento, e.valor])).toEqual([[9, 1]]);
+    });
+
+    it('el aumento del grupo es el que pide una de sus aptitudes, no el primero que pide alguna (como la API)', () => {
+        const doble = clase({
+            Id: 471, Nombre: 'Siervo con dos aumentos', Prestigio: true, Aumenta_clase_lanzadora: true,
+            Desglose_niveles: [nivel(1, {
+                Aumentos_clase_lanzadora: [
+                    { Id: 1, Nombre: 'El de otra aptitud', Arcanos: true, Divinos: true, Id_especial_requerido: 7 },
+                    { Id: 2, Nombre: 'El del grupo', Arcanos: true, Divinos: true, Id_especial_requerido: 1 },
+                ],
+                Especiales: [opcion(3033, 'Conjuros adicionales', 1, { Repetible: true }), opcion(5, 'Dote adicional', 2, { Otorga_dote: true })],
+            })],
+        });
+        const service = crearServicio({ Inteligencia: 16 });
+        service.setCatalogoClases([mago, doble]);
+        const aumento = service.aumentoDeLanzadorQuePideUnaAptitud(471, 1, [1, 2]);
+        expect([aumento?.indice, aumento?.requerido]).toEqual([2, 1]);
+        expect(service.aumentoDeLanzadorQuePideUnaAptitud(471, 1, [2])).toBeNull();
+    });
+
+    it('el hueco del grupo ofrece la dote sin el aumento, y no si aprendió conjuros con él', () => {
+        const service = servicio(true);
+        service.aplicarSiguienteNivelClase(siervo, { 2: claveDe(service, 'Conjuros adicionales').clave });
+        const hueco = () => huecosDeRasgo(service).find((h) => h.idClase === 470 && h.grupo === 2)!;
+        const dote = hueco().opciones.find((o) => o.especial?.id === 5)!;
+        expect(hueco().motivo).toBeNull();
+        expect(dote.motivo).toBeNull();
+        expect(dote.aumento).toEqual({ gana: false, indice: 1, idClaseObjetivo: 9, claseObjetivo: 'Mago' });
+        const entrada = {
+            niveles: [{ idClase: 9, nivelClase: 1, elecciones: [] }, { idClase: 470, nivelClase: 1, elecciones: [{ tipo: 'aumento_lanzador', idElemento: 9, valor: 1 }] }],
+            progresionLanzador: { selecciones: [{ idClaseAplicada: 470, nivelClaseAplicado: 1, indiceAumento: 1, idClaseObjetivo: 9 }] },
+        } as unknown as PersonajeCreateRequestDto;
+        const ficha = fichaConElRasgo(entrada, { tipo: 'rasgo', hueco: hueco(), pone: dote, doteElegida: null, cambios: [] });
+        expect(ficha.progresionLanzador?.selecciones).toEqual([]);
+        expect(ficha.niveles![1].elecciones).toEqual([]);
+
+        // Con un conjuro de mago aprendido en ese nivel (su registro), quitarlo lo rompería.
+        (service.PersonajeCreacion.Orden_niveles ?? []).find((n) => n.idClase === 470)!.elecciones!.push({ tipo: 'conjuro', idElemento: 77, idExtra: 9 });
+        expect(hueco().opciones.find((o) => o.especial?.id === 5)!.motivo).toContain('aprendió conjuros de mago');
+    });
+
+    it('los conocidos de más que da el aumento que gana salen de la tabla de su clase objetivo', () => {
+        const hechicero = clase({
+            Id: 12, Nombre: 'Hechicero', Mod_salv_conjuros: 'Carisma', Conjuros: { Arcanos: true, Conocidos_nivel_a_nivel: true },
+            Desglose_niveles: [
+                nivel(1, { Conjuros_diarios: diarios(5, 3), Conjuros_conocidos_nivel_a_nivel: diarios(4, 2) }),
+                nivel(2, { Conjuros_diarios: diarios(6, 4), Conjuros_conocidos_nivel_a_nivel: diarios(5, 2) }),
+            ],
+        });
+        const service = crearServicio({ Carisma: 16 });
+        service.setCatalogoClases([hechicero, siervo]);
+        service.aplicarSiguienteNivelClase(hechicero);
+        service.cerrarSesionConjuros();
+        service.aplicarSiguienteNivelClase(siervo, { 2: claveDe(service, 'Dote adicional').clave });
+        expect(service.aumentoDeLanzadorQuePideUnaAptitud(470, 1, [1, 2])?.opciones).toEqual([{ idClase: 12, nombre: 'Hechicero' }]);
+        expect(service.conocidosDeUnNivelDeLanzadorMas(470, 1, 1, 12)).toEqual([{ nivelConjuro: 0, cantidad: 1, niveles: [0] }]);
+    });
+});
+
+// Tanda 10: las dotes que da una aptitud con cada extra de otra dote (*Lanzamiento crítico*), y no si la perdió por una ex
+// clase (`Perdida_por`), como la API. Datos inventados.
+describe('Las dotes derivadas de una aptitud (Lanzamiento crítico)', () => {
+    function servicio(perdida: boolean): NuevoPersonajeService {
+        const service = crearServicio({ Destreza: 16 });
+        const s = service as any;
+        spyOn(s, 'especialesNivelDeLasTablasDeClases').and.returnValue([{ Especial: {
+            Id: 1900, Nombre: 'Lanzamiento crítico',
+            Dotes_derivadas: [{ Dote: { Id: 6, Nombre: 'Crítico mejorado' }, Dote_origen: { Id: 4, Nombre: 'Soltura con un arma' }, Solo_arrojadizas: true }],
+        } }]);
+        spyOn(s, 'doteDelCatalogo').and.callFake((id: number) => ({ Id: id, Nombre: id === 6 ? 'Crítico mejorado' : 'Soltura con un arma' }));
+        s.catalogoArmasConTipo = [{ Id: 5, Nombre: 'Daga', Arrojadiza: true }];
+        const pj = service.PersonajeCreacion as any;
+        pj.Claseas = [{ Id: 1900, Nombre: 'Lanzamiento crítico', ...(perdida ? { Perdida_por: ['Ex lanzador maestro'] } : {}) }];
+        pj.DotesContextuales = [{ Dote: { Id: 4, Nombre: 'Soltura con un arma' }, Contexto: { Entidad: 'personaje', Id_extra: 5, Extra: 'Daga', Origen: 'Nivel 1' } }];
+        service.sincronizarDotesDerivadas();
+        return service;
+    }
+
+    it('da Crítico mejorado con la daga de su Soltura', () => {
+        const derivadas = ((servicio(false).PersonajeCreacion as any).DotesContextuales as any[]).filter((d) => d.Contexto?.Derivada_de);
+        expect(derivadas.map((d) => [d.Dote.Id, d.Contexto.Id_extra, d.Contexto.Origen])).toEqual([[6, 5, 'Lanzamiento crítico']]);
+    });
+
+    it('con la aptitud perdida por una ex clase, no da nada', () => {
+        expect(((servicio(true).PersonajeCreacion as any).DotesContextuales as any[]).some((d) => d.Contexto?.Derivada_de)).toBeFalse();
     });
 });
 

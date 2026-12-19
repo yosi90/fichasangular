@@ -245,8 +245,10 @@ describe('Reglas épicas, tanda 9: las dotes de la tabla de la clase (regla 6.1 
 });
 
 describe('Reglas épicas, tanda 9: las versiones de las cachés', () => {
-    it('rasgos 3, especiales 25 y clases 63, las del backend', () => {
-        const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('rasgos'), version('especiales'), version('clases')]).toEqual([3, 25, 63]);
+    it('rasgos 3, especiales 25 y clases 63, las del backend (o más: especiales 26 y clases 64 con la tanda 10)', () => {
+        const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion ?? 0;
+        expect(version('rasgos')).toBe(3);
+        expect(version('especiales')).toBeGreaterThanOrEqual(25);
+        expect(version('clases')).toBeGreaterThanOrEqual(63);
     });
 });

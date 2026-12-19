@@ -1,6 +1,6 @@
 import { Conjuro } from 'src/app/interfaces/conjuro';
 import { normalizeConjuroApi, normalizeConjuroLegacy } from 'src/app/services/utils/conjuro-mapper';
-import { conjuroVetado, LanzadorDeConjuros, motivoConjuroVetado, textoRequisitosLanzador } from 'src/app/services/utils/conjuros-vetados';
+import { conjuroVetado, LanzadorDeConjuros, motivoConjuroVetado } from 'src/app/services/utils/conjuros-vetados';
 import { IdentidadPrerrequisitos } from 'src/app/services/utils/identidad-prerrequisitos';
 
 // C14 y C17 de la revisión del máster del lote 1 de los manuales: los conjuros que un personaje no puede elegir por quién
@@ -17,23 +17,25 @@ describe('conjuros-vetados', () => {
 
     const santificado = normalizeConjuroApi({
         i: 100, n: 'Aura sagrada',
-        lc: [{ Id: 1, Nombre: 'Santificado', Actitudes_prohibidas: [{ Id: MALIGNO, Nombre: 'Maligno' }] }],
+        lc: [{ Id: 1, Nombre: 'Santificado', Actitudes_prohibidas: [{ Id: MALIGNO, Nombre: 'Maligno' }], Frase: 'Santificado (no para un personaje maligno)' }],
         coms: [{ Id_componente: '1', Componente: 'Verbal', Requisitos_lanzador: [] }],
     });
     const drow = normalizeConjuroApi({
         i: 101, n: 'Cola del escorpión',
-        coms: [{ Id_componente: '40', Componente: 'Drow', Requisitos_lanzador: [11, 12, 13].map((id, i) => ({
+        coms: [{ Id_componente: '40', Componente: 'Drow', Frase_lanzador: 'un lanzador de raza Drow, de raza Drow menor o de raza Drow profundo', Requisitos_lanzador: [11, 12, 13].map((id, i) => ({
             Id_raza: id, Raza: ['Drow', 'Drow menor', 'Drow profundo'][i], Id_tipo: null, Tipo: null, Id_subtipo: null, Subtipo: null,
         })) }],
     });
     // De la caché: lo no pedido no se escribe.
     const celestial = normalizeConjuroLegacy({
         Id: 102, Nombre: 'Juicio final',
-        Componentes: [{ Id_componente: 41, Componente: 'Celestial', Requisitos_lanzador: [{ Id_tipo: 20, Tipo: 'Ajeno', Id_subtipo: 30, Subtipo: 'Bueno' }] }],
+        Componentes: [{ Id_componente: 41, Componente: 'Celestial', Frase_lanzador: 'un lanzador de tipo Ajeno y subtipo Bueno',
+            Requisitos_lanzador: [{ Id_tipo: 20, Tipo: 'Ajeno', Id_subtipo: 30, Subtipo: 'Bueno' }] }],
     });
 
     it('lee las listas comunes y los requisitos de la API y de la caché', () => {
-        expect(santificado.Listas_comunes).toEqual([{ Id: 1, Nombre: 'Santificado', Actitudes_prohibidas: [{ Id: MALIGNO, Nombre: 'Maligno' }] }]);
+        expect(santificado.Listas_comunes).toEqual([{ Id: 1, Nombre: 'Santificado', Actitudes_prohibidas: [{ Id: MALIGNO, Nombre: 'Maligno' }],
+            Frase: 'Santificado (no para un personaje maligno)' }]);
         expect(santificado.Componentes[0].Requisitos_lanzador).toEqual([]);
         expect(celestial.Componentes[0].Requisitos_lanzador).toEqual([{ Id_raza: null, Raza: null, Id_tipo: 20, Tipo: 'Ajeno', Id_subtipo: 30, Subtipo: 'Bueno' }]);
         expect(normalizeConjuroLegacy({ Id: 1, Componentes: [{ Id_componente: 1, Componente: 'Verbal' }] }).Listas_comunes).toEqual([]);
@@ -56,7 +58,8 @@ describe('conjuros-vetados', () => {
         expect(conjuroVetado(celestial, lanzador([], identidad([], [20], [30])))).toBeFalse();
         expect(conjuroVetado(celestial, lanzador([], identidad([], [20], [])))).toBeTrue();
         expect(conjuroVetado(celestial, lanzador([], identidad([], [21], [30])))).toBeTrue();
-        expect(textoRequisitosLanzador(celestial.Componentes[0].Requisitos_lanzador)).toBe('un lanzador de tipo Ajeno y subtipo Bueno');
+        // La frase, la de la API, tal cual (tanda 10).
+        expect(celestial.Componentes[0].Frase_lanzador).toBe('un lanzador de tipo Ajeno y subtipo Bueno');
     });
 
     it('sin listas ni requisitos, nada', () => {
