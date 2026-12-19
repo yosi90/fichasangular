@@ -1,7 +1,7 @@
 <h2 class="subida__seccion">{{titulo || 'Habilidades'}}: te quedan {{puntosRestantes}} puntos</h2>
 <p class="subida__nota">Las de clase de cualquiera de sus clases cuestan 1 y llegan a nivel + 3; las demás cuestan 2 y llegan a la mitad.</p>
 <table class="subida__tabla">
-    <thead><tr><th scope="col">Habilidad</th><th scope="col">Rangos</th><th scope="col">Este nivel</th><th scope="col">Tope</th><th scope="col"><span class="cdk-visually-hidden">Cambiar</span></th></tr></thead>
+    <thead><tr><th scope="col">Habilidad</th><th scope="col">Rangos</th><th scope="col">Este nivel</th><th scope="col">Tope</th><th scope="col"><span class="solo-lectores">Cambiar</span></th></tr></thead>
     <tbody>
         <tr *ngFor="let h of habilidades">
             <th scope="row">{{h.Nombre}}<ng-container *ngIf="h.Extra && h.Extra !== 'No aplica'"> ({{h.Extra}})</ng-container>

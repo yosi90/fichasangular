@@ -139,7 +139,7 @@
                 <tr *ngFor="let fila of tabla.filas">
                     <td class="ficha-num" *ngIf="tabla.esDado">{{fila.rango}}</td>
                     <th scope="row" class="tirada-nombre">
-                        {{fila.nombre}}<span class="cdk-visually-hidden" *ngIf="fila.valoracion"> ({{fila.valoracion}})</span>
+                        {{fila.nombre}}<span class="solo-lectores" *ngIf="fila.valoracion"> ({{fila.valoracion}})</span>
                     </th>
                     <td *ngFor="let equivalencia of fila.equivalencias" class="tirada-equivalencia">
                         <ng-container *ngIf="equivalencia">
