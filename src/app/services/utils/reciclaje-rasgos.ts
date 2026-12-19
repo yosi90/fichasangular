@@ -308,10 +308,15 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
                     ? opcionDeFila(elegida.fila, { id: elegida.especial.idExtra, nombre: elegida.especial.extra })
                     : opcionDeFila(elegida.fila);
                 const opciones = posibles.flatMap((f) => opcionesDeFila(f, tiene));
+                // El grupo que decide un aumento de lanzador (la dote adicional o los conjuros de un siervo; tanda 10) no se
+                // recicla: el aumento ya subió los conjuros de otra clase (la API responde `reciclaje_no_valido`).
+                const decideAumento = posibles.some((f) => f.decideAumentoLanzador === true);
                 huecos.push({
                     ...base, clave: `${idClase}:${n}:g${grupo}`, grupo, idEspecial: null, tiene, claseDeLaEleccion: 0,
                     doteQueTiene: elegida.dote ? { id: elegida.dote.id, idExtra: elegida.dote.idExtra, nombre: elegida.dote.nombre, extra: elegida.dote.extra, origen: elegida.dote.origen } : null,
-                    aptitudCompartida: false, opciones, motivo: opciones.some((o) => !o.motivo) ? null : 'No hay otra opción que pueda poner en ese hueco.',
+                    aptitudCompartida: false, opciones,
+                    motivo: decideAumento ? 'Decide un aumento de nivel de lanzador: no se recicla.'
+                        : opciones.some((o) => !o.motivo) ? null : 'No hay otra opción que pueda poner en ese hueco.',
                 });
                 if (elegida.fila.elegir && elegida.especial)
                     huecos.push(huecoElegir(elegida.fila, elegida.especial, 100 + grupo));

@@ -489,10 +489,15 @@ export class DetallesClaseComponent {
     }
 
     getAumentosLanzadora(nivel: ClaseNivelDetalle): string[] {
+        // El que pide una aptitud del nivel (tanda 10: los siervos), con ella: «Aumenta una clase lanzadora (con Conjuros…)».
+        const conLaAptitud = (a: { Nombre: string; Id_especial_requerido?: number; }) => {
+            const aptitud = (nivel?.Especiales ?? []).find((e) => Number(e?.Id_interno) > 0 && Number(e?.Id_interno) === Number(a.Id_especial_requerido));
+            const nombre = `${(aptitud?.Especial as any)?.Nombre ?? ''}`.trim();
+            return nombre ? `${a.Nombre} (si elige ${nombre})` : a.Nombre;
+        };
         return (nivel?.Aumentos_clase_lanzadora ?? [])
-            .map(a => a.Nombre)
-            .filter(nombre => this.tieneTextoVisible(nombre))
-            .map(nombre => mayusculaInicial(nombre));
+            .filter(a => this.tieneTextoVisible(a.Nombre))
+            .map(a => mayusculaInicial(conLaAptitud(a)));
     }
 
     getValorDiarios(nivel: ClaseNivelDetalle, nivelConjuro: number): string {

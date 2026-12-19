@@ -48,8 +48,7 @@ import { nombreDelCompanero } from 'src/app/services/utils/companero-dotes';
 import { leFaltaAlgoAlCompanero } from 'src/app/services/utils/completar-companero';
 import { esDoteSuspendida } from 'src/app/services/utils/dote-mapper';
 import { textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto';
-import { actitudesDeAlineamientoBasico } from 'src/app/services/utils/alineamiento-contrato';
-import { conjuroVetado, LanzadorDeConjuros } from 'src/app/services/utils/conjuros-vetados';
+import { conjuroVetado, LanzadorDeConjuros, lanzadorDeConjuros } from 'src/app/services/utils/conjuros-vetados';
 import { buildIdentidadPrerrequisitos } from 'src/app/services/utils/identidad-prerrequisitos';
 import { nivelLanzadorMinimo, precioCopiaLibro } from 'src/app/services/utils/libro-conjuros';
 import { normalizarTexto, toInt, toNumber } from 'src/app/services/utils/normalizacion';
@@ -419,11 +418,8 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
      */
     private lanzadorDeLaFicha(): LanzadorDeConjuros {
         const pj = this.pj;
-        return {
-            actitudes: new Set(actitudesDeAlineamientoBasico(`${pj?.Alineamiento ?? ''}`)),
-            identidad: buildIdentidadPrerrequisitos(pj?.Raza as any, (pj?.RazaBase ?? null) as any, pj?.Subtipos ?? [],
-                pj?.Raciales?.length ? pj.Raciales : null, { tipoActual: pj?.Tipo_criatura ?? null }),
-        };
+        return lanzadorDeConjuros(pj?.Alineamiento, buildIdentidadPrerrequisitos(pj?.Raza as any, (pj?.RazaBase ?? null) as any,
+            pj?.Subtipos ?? [], pj?.Raciales?.length ? pj.Raciales : null, { tipoActual: pj?.Tipo_criatura ?? null }));
     }
 
     /**

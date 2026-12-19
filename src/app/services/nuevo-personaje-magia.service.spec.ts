@@ -504,6 +504,62 @@ describe('Reglas de la magia: aumento de lanzador de las clases de prestigio (GD
     });
 });
 
+// Tanda 10 de las reglas épicas: el aumento que pide una aptitud del nivel (`Id_especial_requerido`; los siervos de Orcus y
+// de Demogorgon, dote adicional o +1 nivel de lanzador, *Libro de oscuridad vil*, pág. 72). Datos inventados.
+describe('Reglas de la magia: el aumento de lanzador que pide una aptitud del nivel', () => {
+    const mago = clase({
+        Id: 9, Nombre: 'Mago', Mod_salv_conjuros: 'Inteligencia', Conjuros: { Arcanos: true },
+        Desglose_niveles: [nivel(1, { Conjuros_diarios: diarios(3, 1) }), nivel(2, { Conjuros_diarios: diarios(4, 2) })],
+    });
+    const opcion = (id: number, nombre: string, interno: number, especial: Record<string, any> = {}) => ({
+        Especial: { Id: id, Nombre: nombre, ...especial }, Opcional: 2, Id_extra: null, Extra: '', Id_interno: interno,
+    });
+    const siervo = clase({
+        Id: 470, Nombre: 'Siervo de prueba', Prestigio: true, Aumenta_clase_lanzadora: true,
+        Desglose_niveles: [nivel(1, {
+            Aumentos_clase_lanzadora: [{ Id: 1, Nombre: 'Aumenta una clase lanzadora', Arcanos: true, Divinos: true, Id_especial_requerido: 1 }],
+            Especiales: [opcion(3033, 'Conjuros adicionales', 1), opcion(5, 'Dote adicional', 2, { Otorga_dote: true })],
+        })],
+    });
+
+    function servicio(conMago: boolean): NuevoPersonajeService {
+        const service = crearServicio({ Inteligencia: 16 });
+        service.setCatalogoClases([mago, siervo]);
+        if (conMago) {
+            service.aplicarSiguienteNivelClase(mago);
+            service.cerrarSesionConjuros();
+        }
+        return service;
+    }
+
+    const claveDe = (service: NuevoPersonajeService, nombre: string) =>
+        service.obtenerOpcionalesSiguienteNivelClase(siervo)[0].opciones.find((o) => o.nombre === nombre)!;
+
+    it('con los conjuros, sube el mago; con la dote, no hay aumento', () => {
+        const conConjuros = servicio(true);
+        expect(conConjuros.aplicarSiguienteNivelClase(siervo, { 2: claveDe(conConjuros, 'Conjuros adicionales').clave }).aplicado).toBeTrue();
+        expect((conConjuros.getProgresionLanzadorPersistible()?.selecciones ?? []).map((s) => [s.idClaseObjetivo, s.indiceAumento])).toEqual([[9, 1]]);
+
+        const conDote = servicio(true);
+        expect(conDote.aplicarSiguienteNivelClase(siervo, { 2: claveDe(conDote, 'Dote adicional').clave }).aplicado).toBeTrue();
+        expect(conDote.getProgresionLanzadorPersistible()?.selecciones ?? []).toEqual([]);
+    });
+
+    it('sin una clase lanzadora, los conjuros no se pueden elegir, con su motivo', () => {
+        const service = servicio(false);
+        const conjuros = claveDe(service, 'Conjuros adicionales');
+        expect(conjuros.bloqueada).toBeTrue();
+        expect(conjuros.motivo).toContain('clase lanzadora');
+        expect(claveDe(service, 'Dote adicional').bloqueada).toBeFalsy();
+    });
+
+    it('el grupo que decide el aumento no se recicla', () => {
+        const service = servicio(true);
+        const filas = service.filasDeLaTablaDeClase(siervo, 1);
+        expect(filas.filter((f) => f.decideAumentoLanzador).map((f) => f.id)).toEqual([3033]);
+    });
+});
+
 describe('Reglas de la magia: nivel de lanzador, característica mínima y puntos de poder', () => {
     const paladin = clase({
         Id: 11, Nombre: 'Paladín', Mod_salv_conjuros: 'Sabiduría', Conjuros: { Divinos: true, Nivel_lanzador_divisor: 2 },

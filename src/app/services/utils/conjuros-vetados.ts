@@ -11,11 +11,17 @@ import { Conjuro, RequisitoLanzadorConjuro } from 'src/app/interfaces/conjuro';
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { IdentidadPrerrequisitos, existeCoincidenciaClaveEntidad } from 'src/app/services/utils/identidad-prerrequisitos';
 import { toInt } from 'src/app/services/utils/normalizacion';
+import { actitudesDeAlineamientoBasico } from 'src/app/services/utils/alineamiento-contrato';
 
 /** Quién elige el conjuro: las actitudes de su alineamiento (sus ids) y su identidad (razas, tipos y subtipos). */
 export interface LanzadorDeConjuros {
     actitudes: ReadonlySet<number>;
     identidad: IdentidadPrerrequisitos;
+}
+
+/** El lanzador de un personaje: las actitudes de su alineamiento (por su nombre) y su identidad. La creación y la sesión. */
+export function lanzadorDeConjuros(alineamiento: string | null | undefined, identidad: IdentidadPrerrequisitos): LanzadorDeConjuros {
+    return { actitudes: new Set(actitudesDeAlineamientoBasico(`${alineamiento ?? ''}`)), identidad };
 }
 
 type ConjuroConVetos = Pick<Conjuro, 'Nombre' | 'Listas_comunes' | 'Componentes'> | null | undefined;

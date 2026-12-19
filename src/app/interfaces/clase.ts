@@ -75,6 +75,11 @@ export interface ClaseAumentoLanzador {
      * lanzador (`false`: el maestro del saber épico). Desde la caché `clases` 44; sin él, sube la tabla.
      */
     Sube_tabla?: boolean;
+    /**
+     * El `Id_interno` de la aptitud del nivel que hay que elegir para ganarlo (caché `clases` 64, tanda 10 de las reglas
+     * épicas: los siervos de Orcus y de Demogorgon, dote adicional o +1 nivel de lanzador); sin él, siempre.
+     */
+    Id_especial_requerido?: number;
 }
 
 /**

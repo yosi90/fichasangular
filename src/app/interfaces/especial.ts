@@ -377,6 +377,12 @@ export interface EspecialClaseDetalle {
      */
     Dotes_lista?: EspecialDoteDeLista[];
     /**
+     * Las dotes que da con cada extra de otra dote del personaje, también los que elija después (caché `especiales` 26 y
+     * `clases` 64, tanda 10): *Lanzamiento crítico*, *Crítico mejorado* con cada arma arrojadiza con la que tenga *Soltura
+     * con un arma*. No se guardan (`services/utils/dotes-derivadas.ts`). Sin dato, ninguna.
+     */
+    Dotes_derivadas?: EspecialDoteDerivada[];
+    /**
      * Lo que suma a sus habilidades según el extra elegido (caché `especiales` 17, tanda 8g): *Entrenamiento de
      * especialista*, +3 a las de la categoría; la misma categoría elegida otra vez se apila. Sin dato, nada.
      */
@@ -387,6 +393,13 @@ export interface EspecialClaseDetalle {
      * creación y la ficha (`competenciasDeAptitudes`). Sin dato, ninguna.
      */
     Competencias?: Competencias;
+}
+
+export interface EspecialDoteDerivada {
+    Dote: { Id: number; Nombre: string; };
+    Dote_origen: { Id: number; Nombre: string; };
+    /** Solo con las armas que se pueden lanzar (`Arrojadiza`). */
+    Solo_arrojadizas: boolean;
 }
 
 export interface EspecialDoteDeLista {

@@ -21,7 +21,7 @@ import { Clase, ClaseAumentoLanzador, ClaseConjuroRef, ClaseDoteNivel, ClaseEscu
 import { Conjuro } from '../interfaces/conjuro';
 import { NivelListaConjuro, nivelesDeClaseDelConjuro, nivelesDeDominioDelConjuro } from './utils/niveles-de-conjuro';
 import { DisciplinaConjuros } from '../interfaces/disciplina-conjuros';
-import { EspecialDoteDeLista } from '../interfaces/especial';
+import { EspecialDoteDeLista, EspecialDoteDerivada } from '../interfaces/especial';
 import { Dote } from '../interfaces/dote';
 import { DoteContextual, DoteLegacy } from '../interfaces/dote-contextual';
 import { EnemigoPredilectoDetalle } from '../interfaces/enemigo-predilecto-detalle';
@@ -220,7 +220,8 @@ import {
 } from './utils/niveles-creacion';
 import { tocaIntercambioConjuros } from './utils/subida-nivel';
 import { conjuroSinSuDote, DotesPorDescriptor, dotesRequeridasPorDescriptor } from './utils/conjuros-dote-requerida';
-import { conjuroVetado, LanzadorDeConjuros } from './utils/conjuros-vetados';
+import { conjuroVetado, LanzadorDeConjuros, lanzadorDeConjuros } from './utils/conjuros-vetados';
+import { AptitudConDotesDerivadas, DoteDerivada, dotesDerivadas, esDoteDerivada } from './utils/dotes-derivadas';
 import { ConjuroCatalogItem } from '../interfaces/conjuro-catalogos';
 import { armaduraNaturalDeClase, daDgEnNivel, dgsDeClase, hitosDotesProgresion } from './utils/clase-niveles';
 import { claveDeLaDoteContextual, claveDoteDeLaFicha, DoteDeLaFicha, DoteSinSusPrerrequisitos, indiceDeLaAptitud, sacarPrimero } from './utils/correccion-ficha';
@@ -1270,6 +1271,11 @@ export interface FilaDeTablaDeClase {
     idDoteRequerida: number;
     /** Por qué no la permite su alineamiento (los prerrequisitos de actitud de una aptitud); `null` si la permite. */
     motivoActitud: string | null;
+    /**
+     * Es la aptitud que pide un aumento de lanzador del nivel (`Id_especial_requerido`; tanda 10, los siervos de Orcus y de
+     * Demogorgon): su grupo no se recicla, como en la API.
+     */
+    decideAumentoLanzador?: boolean;
 }
 
 /**
@@ -7604,6 +7610,8 @@ export class NuevoPersonajeService {
                 agregadoContextual = true;
             }
         }
+        if (agregadoContextual)
+            this.sincronizarDotesDerivadas();
 
         return agregadoLegacy || agregadoContextual;
     }
@@ -7991,7 +7999,8 @@ export class NuevoPersonajeService {
         const resolucionAumentosClaseLanzadora = this.resolverAumentosClaseLanzadora(
             clase,
             detalleSiguiente,
-            seleccionesAumentosClaseLanzadora
+            seleccionesAumentosClaseLanzadora,
+            this.idsInternosDeAptitudesDelNivel(clase, detalleSiguiente, seleccionesOpcionales)
         );
         if (resolucionAumentosClaseLanzadora.pendientes.length > 0) {
             return {
@@ -10892,9 +10901,9 @@ export class NuevoPersonajeService {
         (opcion.tipo === 'dote' ? idsDotes : idsEspeciales).add(claveIdInterno(clase?.Nombre, opcion.idInterno));
     }
 
-    private mapearOpcionesPendientes(opciones: ClaseNivelOpcionInterna[]): ClaseOpcionInternaPendiente[] {
+    private mapearOpcionesPendientes(clase: Clase, detalleNivel: ClaseNivelDetalle, opciones: ClaseNivelOpcionInterna[]): ClaseOpcionInternaPendiente[] {
         return opciones.map((opcion) => {
-            const actitud = this.evaluarActitudOpcion(opcion);
+            const actitud = this.evaluarOpcionDelGrupo(clase, detalleNivel, opcion);
             return {
                 clave: opcion.clave,
                 tipo: opcion.tipo,
@@ -10913,6 +10922,22 @@ export class NuevoPersonajeService {
      * Si el alineamiento del personaje permite la opción: las aptitudes pueden pedir una actitud (`Prerrequisitos` del
      * especial del nivel: la senda esandy del convocador divino, un alineamiento bueno). Las dotes no llevan esa marca.
      */
+    /**
+     * Si se puede elegir la opción de un grupo: lo que permite su alineamiento (`evaluarActitudOpcion`) y, si es la aptitud
+     * que pide un aumento de lanzador del nivel (`Id_especial_requerido`; tanda 10, los siervos de Orcus y de Demogorgon),
+     * que tenga una clase lanzadora a la que sumarlo («los no lanzadores deben elegir la dote», *Libro de oscuridad vil*,
+     * pág. 72).
+     */
+    private evaluarOpcionDelGrupo(clase: Clase, detalleNivel: ClaseNivelDetalle, opcion: ClaseNivelOpcionInterna): { cumple: boolean; motivos: string[]; } {
+        const actitud = this.evaluarActitudOpcion(opcion);
+        if (!actitud.cumple || opcion.tipo !== 'especial' || opcion.idInterno <= 0)
+            return actitud;
+        const aumentos = (detalleNivel?.Aumentos_clase_lanzadora ?? []).filter((a) => toInt(a?.Id_especial_requerido) === opcion.idInterno);
+        if (aumentos.length > 0 && aumentos.every((a) => this.listarOpcionesAumentoClaseLanzadora(clase, a).length < 1))
+            return { cumple: false, motivos: ['No tiene una clase lanzadora a la que sumar el nivel'] };
+        return actitud;
+    }
+
     private evaluarActitudOpcion(opcion: ClaseNivelOpcionInterna): { cumple: boolean; motivos: string[]; } {
         if (opcion.tipo !== 'especial' || !opcion.especialNivel)
             return { cumple: true, motivos: [] };
@@ -10964,7 +10989,7 @@ export class NuevoPersonajeService {
                 return;
             }
             // Las que no permite su alineamiento se enseñan con su motivo, pero no se pueden elegir.
-            const permitidas = elegibles.filter((opcion) => this.evaluarActitudOpcion(opcion).cumple);
+            const permitidas = elegibles.filter((opcion) => this.evaluarOpcionDelGrupo(clase, detalleNivel, opcion).cumple);
             if (permitidas.length < 1) {
                 advertencias.push(`Tu alineamiento no permite ninguna opción del grupo opcional ${grupo}`);
                 return;
@@ -10974,7 +10999,7 @@ export class NuevoPersonajeService {
             if (claveSeleccionada.length < 1 && elegibles.length > 1) {
                 gruposPendientes.push({
                     grupo,
-                    opciones: this.mapearOpcionesPendientes(elegibles),
+                    opciones: this.mapearOpcionesPendientes(clase, detalleNivel, elegibles),
                 });
                 return;
             }
@@ -10985,7 +11010,7 @@ export class NuevoPersonajeService {
             if (!elegida) {
                 gruposPendientes.push({
                     grupo,
-                    opciones: this.mapearOpcionesPendientes(elegibles),
+                    opciones: this.mapearOpcionesPendientes(clase, detalleNivel, elegibles),
                 });
                 advertencias.push(`Selección no válida para el grupo opcional ${grupo}`);
                 return;
@@ -11117,6 +11142,7 @@ export class NuevoPersonajeService {
             });
             this.registrarIdInternoEspecial(clase, toNumber(especialNivel?.Id_interno));
         });
+        this.sincronizarDotesDerivadas();
     }
 
     /** La aptitud que su raza de ahora pone en lugar de la de `idEspecial` (`especialQueLaSustituye`), o `null`. */
@@ -11183,10 +11209,22 @@ export class NuevoPersonajeService {
         return (this.catalogoClases ?? []).flatMap((clase) => (clase?.Desglose_niveles ?? []).flatMap((nivel) => nivel?.Especiales ?? []));
     }
 
+    /**
+     * Los `Id_interno` de las aptitudes que gana en ese nivel de la clase (las fijas y las elegidas de cada grupo opcional):
+     * con ellos se ve si gana el aumento de lanzador que pide una (`Id_especial_requerido`; tanda 10).
+     */
+    private idsInternosDeAptitudesDelNivel(clase: Clase, detalleNivel: ClaseNivelDetalle, seleccionesOpcionales: SeleccionOpcionalesClase | null): Set<number> {
+        const resolucion = this.resolverOpcionalesNivelClase(clase, detalleNivel, seleccionesOpcionales);
+        return new Set([...resolucion.obligatoriasEspecial, ...resolucion.seleccionadasEspecial]
+            .map((especialNivel) => toInt(especialNivel?.Id_interno))
+            .filter((id) => id > 0));
+    }
+
     private resolverAumentosClaseLanzadora(
         claseAplicada: Clase,
         detalleNivel: ClaseNivelDetalle,
-        selecciones: SeleccionAumentosClaseLanzadora | null
+        selecciones: SeleccionAumentosClaseLanzadora | null,
+        internosDelNivel: ReadonlySet<number> = new Set()
     ): ResolucionAumentosClaseLanzadora {
         const aumentos = Array.isArray(detalleNivel?.Aumentos_clase_lanzadora)
             ? detalleNivel.Aumentos_clase_lanzadora
@@ -11201,7 +11239,12 @@ export class NuevoPersonajeService {
 
         const entradas = Array.isArray(selecciones) ? selecciones : [];
         aumentos.forEach((aumento, index) => {
+            // Su posición en el nivel (`indiceAumento`), también si no lo gana: el siguiente no cambia de número.
             const indice = index + 1;
+            // El que pide una aptitud del nivel que no eligió (la dote adicional de un siervo, en lugar de los conjuros): no.
+            const requerido = toInt(aumento?.Id_especial_requerido);
+            if (requerido > 0 && !internosDelNivel.has(requerido))
+                return;
             const descripcion = `${aumento?.Nombre ?? ''}`.trim() || `Aumento ${indice}`;
             const opciones = this.listarOpcionesAumentoClaseLanzadora(claseAplicada, aumento);
             if (opciones.length < 1) {
@@ -12239,10 +12282,7 @@ export class NuevoPersonajeService {
      * identidad de los prerrequisitos (su raza, su tipo con sus plantillas y sus subtipos).
      */
     private lanzadorDeConjurosActual(): LanzadorDeConjuros {
-        return {
-            actitudes: new Set(actitudesDeAlineamientoBasico(`${this.personajeCreacion?.Alineamiento ?? ''}`)),
-            identidad: this.identidadPrerrequisitosActual(),
-        };
+        return lanzadorDeConjuros(this.personajeCreacion?.Alineamiento, this.identidadPrerrequisitosActual());
     }
 
     private resolverNivelConjuroParaClase(
@@ -15470,6 +15510,7 @@ export class NuevoPersonajeService {
         const indiceNivel = this.indiceNivelDeLaDote(idDote, idExtra);
         const [quitada] = pj.DotesContextuales.splice(i, 1);
         this.quitarDeLaListaDeDotes(quitada);
+        this.sincronizarDotesDerivadas();
         const nivel = indiceNivel !== null ? pj.Orden_niveles?.[indiceNivel] : undefined;
         const k = (nivel?.elecciones ?? []).findIndex((e) => esLaEleccion(e, 'dote', idDote, idExtra));
         if (nivel && k >= 0)
@@ -15523,7 +15564,46 @@ export class NuevoPersonajeService {
      * ni se quitan al corregir la ficha.
      */
     dotesDelPersonaje(): DoteContextual[] {
-        return (this.personajeCreacion.DotesContextuales ?? []).filter((d) => !d?.Contexto?.Entidad || d.Contexto.Entidad === 'personaje');
+        // Las que da una aptitud con el extra de otra dote (tanda 10) no se eligen: salen solas (`sincronizarDotesDerivadas`).
+        return (this.personajeCreacion.DotesContextuales ?? [])
+            .filter((d) => (!d?.Contexto?.Entidad || d.Contexto.Entidad === 'personaje') && !esDoteDerivada(d));
+    }
+
+    /**
+     * Rehace las dotes que le dan sus aptitudes con cada extra de otra dote suya (`Dotes_derivadas` de la aptitud en la
+     * tabla de su clase; tanda 10: *Lanzamiento crítico*, *Crítico mejorado* con cada arma arrojadiza de su *Soltura con un
+     * arma*): quita las de antes y pone las de ahora, con `Contexto.Derivada_de`. Cuentan como suyas para los
+     * prerrequisitos; no se guardan (la API las deriva al leer la ficha). Al ganar una aptitud y al tomar o quitar una dote.
+     */
+    sincronizarDotesDerivadas(): void {
+        const pj = this.personajeCreacion;
+        if (!pj)
+            return;
+        const propias = (pj.DotesContextuales ?? []).filter((d) => !esDoteDerivada(d));
+        const suyas = new Set((pj.Claseas ?? []).map((e) => toInt(e?.Id)).filter((id) => id > 0));
+        const aptitudes = new Map<number, AptitudConDotesDerivadas>();
+        this.especialesNivelDeLasTablasDeClases().forEach((fila) => {
+            const especial = (fila?.Especial as Record<string, any>) ?? {};
+            const id = toInt(especial?.['Id']);
+            const derivadas = toArray<EspecialDoteDerivada>(especial?.['Dotes_derivadas']);
+            if (suyas.has(id) && derivadas.length > 0 && !aptitudes.has(id))
+                aptitudes.set(id, { id, nombre: `${especial?.['Nombre'] ?? ''}`.trim(), derivadas });
+        });
+        const esArrojadiza = (idArma: number) => this.catalogoArmasConTipo.some((a) => toInt(a?.Id) === idArma && a?.Arrojadiza === true);
+        const nuevas: DoteContextual[] = dotesDerivadas(Array.from(aptitudes.values()), propias, esArrojadiza)
+            .map((d) => ({ d, dote: this.doteDelCatalogo(d.idDote) }))
+            .filter((x): x is { d: DoteDerivada; dote: Dote; } => !!x.dote)
+            .map(({ d, dote }) => ({
+                Dote: dote,
+                Contexto: {
+                    Entidad: 'personaje', Id_personaje: toNumber(pj.Id), Extra: d.extra, Id_extra: d.idExtra, Origen: d.aptitud.Nombre,
+                    Derivada_de: { Aptitud: d.aptitud, Dote: d.origen },
+                },
+            }));
+        const antes = (pj.DotesContextuales ?? []).length - propias.length;
+        if (antes === 0 && nuevas.length === 0)
+            return;
+        pj.DotesContextuales = [...propias, ...nuevas];
     }
 
     /**
@@ -15910,6 +15990,8 @@ export class NuevoPersonajeService {
                 idEspecialRequerido: toInt(opcion.idEspecialRequerido),
                 idDoteRequerida: toInt(opcion.idDoteRequerida),
                 motivoActitud: actitud.cumple ? null : actitud.motivos.join(' · '),
+                ...(opcion.tipo === 'especial' && toInt(opcion.idInterno) > 0 && (detalle.Aumentos_clase_lanzadora ?? [])
+                    .some((a) => toInt(a?.Id_especial_requerido) === toInt(opcion.idInterno)) ? { decideAumentoLanzador: true } : {}),
             };
         });
     }
