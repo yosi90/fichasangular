@@ -17,7 +17,7 @@ import {
 import { extraComparable, mismoExtra, normalizarTexto, toInt, toNumber } from './normalizacion';
 import { COSTE_RANGO_CLASEA, COSTE_RANGO_TRANSCLASEA, limiteRangosHabilidad, MULTIPLICADOR_PRIMER_NIVEL } from './puntos-habilidad';
 import { ConocidosQueFaltan, conocidosQueFaltanEntre, nivelDeClaveConjuro } from './reglas-magia';
-import { CambioDeRasgo, DoteElegidaEnElRasgo, fichaConLosCambiosDeClase, nombreConExtra } from './reciclaje-rasgos';
+import { CambioDeRasgo, DoteElegidaEnElRasgo, FilaConNivel, fichaConLosCambiosDeClase, filasHasta, nombreConExtra } from './reciclaje-rasgos';
 import { fichaConLoDelMotor } from './subida-nivel';
 import { motivoDeLosEnemigosDelNivel } from './enemigos-predilectos';
 
@@ -95,6 +95,12 @@ export interface ConocidoAprendible {
     nivel: number;
 }
 
+/**
+ * Un grupo de conocidos que le faltan, con lo que puede aprender en él (`candidatos`): el del nivel de sustitución que da
+ * más y el del aumento de lanzador que gana un rasgo (revisor de duplicados, tanda 10b).
+ */
+export type GrupoDeAprendibles = ConocidosQueFaltan & { candidatos: ConocidoAprendible[]; };
+
 /** Un enemigo predilecto, por su id y su nombre (el del catálogo). */
 export interface EnemigoDelNivel {
     id: number;
@@ -162,7 +168,7 @@ export interface PlanNivelSustitucion {
     /** Los conocidos que olvida porque el nivel nuevo da menos. */
     olvidados: Array<{ idConjuro: number; nombre: string; }>;
     /** Lo que puede aprender en cada grupo de `conocidosQueFaltan` (de su clase, del nivel y que no conozca). */
-    aprendibles: Array<ConocidosQueFaltan & { candidatos: ConocidoAprendible[]; }>;
+    aprendibles: GrupoDeAprendibles[];
     /** Los conocidos que aprende porque el nivel nuevo da más. */
     aprendidos: ConocidoAprendible[];
     /**
@@ -257,14 +263,6 @@ function faltabaAlTomarlo(motor: NuevoPersonajeService, juego: NivelDeSustitucio
 }
 
 // --- Lo que cambia -------------------------------------------------------------------------------------------------------
-
-/** Las filas de la tabla de la clase hasta `hasta`, con su nivel. */
-function filasHasta(motor: NuevoPersonajeService, clase: Clase, hasta: number): Array<{ nivelClase: number; fila: FilaDeTablaDeClase; }> {
-    const filas: Array<{ nivelClase: number; fila: FilaDeTablaDeClase; }> = [];
-    for (let n = 1; n <= hasta; n++)
-        motor.filasDeLaTablaDeClase(clase, n).forEach((fila) => filas.push({ nivelClase: n, fila }));
-    return filas;
-}
 
 /** Hace `fn` con el hueco cambiado en el registro del motor (solo el `idNivelSustitucion`), y lo deja como estaba. */
 function conElNivelCambiado<T>(motor: NuevoPersonajeService, hueco: HuecoDeNivelSustitucion, idNivelSustitucion: number | null, fn: () => T): T {
@@ -369,8 +367,6 @@ export function analizarElNivel(motor: NuevoPersonajeService, entrada: Personaje
         motivo: motivos.length > 0 ? motivos.join(' ') : null,
     };
 }
-
-type FilaConNivel = { nivelClase: number; fila: FilaDeTablaDeClase; };
 
 /** Cuántas elecciones de enemigo predilecto dan esas filas de la tabla (como al subir: una por aptitud con
  * `Otorga_enemigo_predilecto`). */
@@ -683,7 +679,7 @@ export function motivoDelPlan(plan: PlanNivelSustitucion, habilidades: Habilidad
  * (o todos los que puede, si quedan menos sin conocer), de sus candidatos y sin repetir. `que`, lo que los da (el nivel
  * nuevo; con el reciclaje de un rasgo, su aumento de lanzador).
  */
-export function motivoDeLosAprendidos(plan: { aprendidos: ConocidoAprendible[]; aprendibles: Array<ConocidosQueFaltan & { candidatos: ConocidoAprendible[]; }>; },
+export function motivoDeLosAprendidos(plan: { aprendidos: ConocidoAprendible[]; aprendibles: GrupoDeAprendibles[]; },
     que: string = 'El nivel nuevo'): string | null {
     const ids = plan.aprendidos.map((a) => a.idConjuro);
     if (new Set(ids).size !== ids.length)

@@ -12,7 +12,7 @@ import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento }
 import { extraComparable, normalizarTexto, primerEntero, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { frasePrerrequisito } from './prerrequisito-frase';
-import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
+import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 import { ClaseLanzadoraParaExtras, lanzaSuNivelMaximoComo } from './dote-extras-de-criatura';
 
@@ -318,25 +318,9 @@ function buildEvaluacionAlineamiento(
     return { grupoOpcional: parseOpcional(entry), ...compararAlineamientoBasico(idBasicoDePrerrequisitoAlineamiento(entry), idAlineamientoActual, prohibido) };
 }
 
+// Un grado de un especial que se suma entre clases («Ataque furtivo +3d6») se cumple con el total de todas.
 function buildEvaluacionClaseEspecial(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idEspecial = parseId(entry, ['Id_especial', 'id_especial', 'IdClaseEspecial', 'idClaseEspecial', 'Id', 'id', 'i']);
-    const nombreEspecial = parseText(entry, ['Clase_especial', 'clase_especial', 'Especial', 'especial', 'Nombre', 'nombre']);
-    const nombreNorm = normalizarTexto(nombreEspecial);
-    const evaluable = idEspecial > 0 || nombreNorm.length > 0;
-    const claseas = ctx.claseas ?? [];
-    // Un grado de un especial que se suma entre clases («Ataque furtivo +3d6») se cumple con el total de todas.
-    const cumple = cumpleGradoPedido(entry, ctx.gradosSumados) ?? claseas.some((especial) => {
-        const coincide = (idEspecial > 0 && toNumber(especial.id) === idEspecial)
-            || (nombreNorm.length > 0 && normalizarTexto(especial.nombre) === nombreNorm);
-        return coincide && cumpleExtraPedido(entry, especial);
-    });
-    return {
-        grupoOpcional,
-        evaluable,
-        cumple: evaluable ? cumple : false,
-        razonUnknown: 'Prerrequisito clase_especial con formato no reconocido',
-    };
+    return evaluarClaseEspecial(entry, ctx.claseas ?? [], cumpleGradoPedido(entry, ctx.gradosSumados));
 }
 
 function buildEvaluacionCompetencia(

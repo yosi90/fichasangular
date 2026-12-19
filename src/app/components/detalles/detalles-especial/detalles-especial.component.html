@@ -61,7 +61,7 @@
             <table class="ficha-pares">
                 <tbody>
                     <tr *ngFor="let extra of extras">
-                        <td>{{extra.Extra}}</td>
+                        <td>{{extra.Extra}} <span class="ficha-nota" *ngIf="requisitosDelExtra(extra)">(pide: {{requisitosDelExtra(extra)}})</span></td>
                         <td><span class="ficha-nota">orden</span> {{extra.Orden}}</td>
                     </tr>
                 </tbody>

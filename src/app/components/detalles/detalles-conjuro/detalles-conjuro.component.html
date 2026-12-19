@@ -26,7 +26,8 @@
             <table class="ficha-pares">
                 <tbody>
                     <tr *ngFor="let c of nivelesClaseVisibles">
-                        <td>{{c.Clase}} <span class="ficha-nota" *ngIf="c.Espontaneo">(espontáneo)</span></td>
+                        <td>{{c.Clase}} <span class="ficha-nota" *ngIf="c.Espontaneo">(espontáneo)</span>
+                            <span class="ficha-nota" *ngIf="!c.Espontaneo && c.Espontaneo_con?.length">(espontáneo con {{frasesEspontaneoCon(c)}})</span></td>
                         <td>{{c.Nivel}}</td>
                     </tr>
                 </tbody>

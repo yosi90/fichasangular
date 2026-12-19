@@ -107,7 +107,8 @@ type FilaProgresion = {
 type NivelListadoConjuros = {
     nivel: number;
     etiqueta: string;
-    conjuros: ClaseConjuroRef[];
+    /** Con `espontaneoCon`, el extra (o la aptitud) con el que es espontáneo uno que no lo es en su fila (tanda 11). */
+    conjuros: Array<ClaseConjuroRef & { espontaneoCon?: string; }>;
 };
 
 /** Los conjuros de un nivel que da una aptitud de la clase (y su extra), para «Conjuros que da una aptitud». */
@@ -819,12 +820,14 @@ export class DetallesClaseComponent {
 
     /** El listado de conjuros de la clase por nivel («Truco», 1, 2…), en el orden de la API dentro de cada nivel. */
     private construirListadoConjuros(): NivelListadoConjuros[] {
-        const porNivel = new Map<number, ClaseConjuroRef[]>();
+        const porNivel = new Map<number, NivelListadoConjuros['conjuros']>();
+        const espontaneoCon = this.espontaneosConUnaAptitud();
         (this.claseData?.Conjuros?.Listado ?? [])
             .filter((conjuro) => this.tieneTextoVisible(conjuro?.Nombre))
             .forEach((conjuro) => {
                 const nivel = Number(conjuro.Nivel) || 0;
-                porNivel.set(nivel, [...(porNivel.get(nivel) ?? []), conjuro]);
+                const con = conjuro.Espontaneo ? '' : espontaneoCon.get(Number(conjuro.Id)) ?? '';
+                porNivel.set(nivel, [...(porNivel.get(nivel) ?? []), con ? { ...conjuro, espontaneoCon: con } : conjuro]);
             });
         return Array.from(porNivel.entries())
             .sort(([a], [b]) => a - b)
@@ -842,11 +845,33 @@ export class DetallesClaseComponent {
         }));
     }
 
-    /** Los conjuros que da cada aptitud de la clase (`Listado_por_especial`), por aptitud, extra y nivel. */
+    /**
+     * Los conjuros de su lista que son espontáneos con una aptitud de la clase y su extra (tanda 11: los de curar heridas,
+     * con la energía positiva del clérigo): `{ id: «Energía positiva» }` (el extra o, sin él, la aptitud; varios, con «o»).
+     */
+    private espontaneosConUnaAptitud(): Map<number, string> {
+        const salida = new Map<number, string[]>();
+        (this.claseData?.Conjuros?.Listado_por_especial ?? [])
+            .filter((conjuro) => conjuro.Espontaneo)
+            .forEach((conjuro) => {
+                const nombre = `${conjuro.Extra?.Nombre ?? conjuro.Especial?.Nombre ?? ''}`.trim();
+                const nombres = salida.get(Number(conjuro.Id)) ?? [];
+                if (nombre && !nombres.includes(nombre))
+                    salida.set(Number(conjuro.Id), [...nombres, nombre]);
+            });
+        return new Map(Array.from(salida.entries()).map(([id, nombres]) => [id, nombres.join(' o ')]));
+    }
+
+    /**
+     * Los conjuros que da cada aptitud de la clase (`Listado_por_especial`), por aptitud, extra y nivel; sin los que ya
+     * están en su lista y solo se vuelven espontáneos con ella (salen allí: «espontáneo con Energía positiva»).
+     */
     private construirListadoConjurosAptitud(): ListadoConjurosAptitud[] {
         const grupos = new Map<string, ListadoConjurosAptitud>();
+        const deSuLista = new Set((this.claseData?.Conjuros?.Listado ?? []).map((conjuro) => Number(conjuro.Id)));
         (this.claseData?.Conjuros?.Listado_por_especial ?? [])
             .filter((conjuro) => this.tieneTextoVisible(conjuro?.Nombre))
+            .filter((conjuro) => !(conjuro.Espontaneo && deSuLista.has(Number(conjuro.Id))))
             .forEach((conjuro) => {
                 const nivel = Number(conjuro.Nivel) || 0;
                 const clave = `${conjuro.Especial.Id}|${conjuro.Extra?.Id ?? 0}|${nivel}`;

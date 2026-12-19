@@ -1,3 +1,4 @@
+import { Clase } from 'src/app/interfaces/clase';
 import { Conjuro } from 'src/app/interfaces/conjuro';
 import { EspecialClaseDetalle, EspecialDoteDeLista } from 'src/app/interfaces/especial';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
@@ -5,12 +6,11 @@ import type {
     CambioDeRasgoEnElMotor, DoteSeleccionConfirmada, DoteSelectorCandidato, FilaDeTablaDeClase, NuevoPersonajeService,
 } from 'src/app/services/nuevo-personaje.service';
 import { conocidoDeLaClase } from 'src/app/services/nuevo-personaje.service';
-import { extrasDeLaAptitudConSusReglas, motivoFueraDeLaListaDeLaAptitud } from './aptitudes-clase';
+import { extrasDeLaAptitudConSusReglas, extrasElegiblesEspecial, motivoFueraDeLaListaDeLaAptitud, ReglasDeLosExtrasDeAptitud } from './aptitudes-clase';
 import { indiceDeLaAptitud, sacarDoteDeLaFicha, sacarPrimero, sinDecisionesDeDotesQueNoTiene } from './correccion-ficha';
 import { esLaEleccion, esLaEleccionDelAumento, esLaSeleccionDelAumento, nivelDelOrden, origenDeNivelDeClase, origenDelAumentoDeLanzador } from './niveles-creacion';
-import type { ConocidoAprendible } from './reciclaje-nivel-sustitucion';
-import type { ConocidosQueFaltan } from './reglas-magia';
-import { extraComparable, mismoExtra, normalizarTexto, toInt } from './normalizacion';
+import type { ConocidoAprendible, GrupoDeAprendibles } from './reciclaje-nivel-sustitucion';
+import { extraComparable, mismoExtra, normalizarTexto, toArray, toInt } from './normalizacion';
 import { tieneTextoVisible } from './texto-visible';
 
 /*
@@ -103,6 +103,14 @@ export interface HuecoDeRasgo {
      * máster de la 8y).
      */
     energiaDeLaDote?: number;
+    /**
+     * Con «Elegir» en una aptitud de una sola elección (`Una_eleccion`, tanda 11, C2 de la revisión del máster): las de una
+     * sola elección que toman su extra de ella (`Extras_de`), que cambian con ella (la expulsión del clérigo, con la energía
+     * de su conversión espontánea; `derivadasDelCambio`). Sin ellas, no está.
+     */
+    mismaEleccion?: Array<{ id: number; nombre: string; extras: ReadonlyMap<number, string>; }>;
+    /** Lo que la web no puede comprobar al reciclarlo (`Aviso_al_reciclar`, E5): se enseña y no bloquea. Sin él, no está. */
+    aviso?: string;
 }
 
 /** Una fila de lo que cambia al reciclar el rasgo, con sus nombres para el resumen; `derivado`, lo que cambia solo. */
@@ -130,7 +138,7 @@ export interface PlanRasgo {
      * Con el aumento de lanzador que gana (`pone.aumento`), los conocidos de más que le da a su clase objetivo, por grupo
      * (los elige el jugador, como en el nivel de sustitución), y los que aprende; sin ellos, ninguno.
      */
-    aprendibles?: Array<ConocidosQueFaltan & { candidatos: ConocidoAprendible[]; }>;
+    aprendibles?: GrupoDeAprendibles[];
     aprendidos?: ConocidoAprendible[];
 }
 
@@ -247,12 +255,30 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
                 const tiene = opcionDeFila(fila, { id: especial.idExtra, nombre: especial.extra, energia: especial.energia });
                 const detalle = aptitudes.get(fila.id) ?? null;
                 const idDoteDeLaEnergia = toInt(detalle?.Energia_de_la_dote?.Id);
-                const opciones = detalle ? extrasDeLaAptitudConSusReglas(detalle, reglas, motor.idsExtraDeAptitud(fila.id, idClase), n).map((x) => ({ ...opcionDeFila(fila, x), motivo: null })) : [];
+                const unaEleccion = detalle?.Una_eleccion === true;
+                // La de una sola elección que toma su extra de otra que tiene se recicla con aquella (la expulsión, con la
+                // conversión espontánea; tanda 11).
+                const origen = unaEleccion ? toArray(detalle?.Extras_de).find((o) => especiales.some((e) => e.id === toInt(o?.Id))) : undefined;
+                // Una de una sola elección se juzga sin lo que tiene con ella, que es lo que cambia.
+                const sinElla = unaEleccion ? reglasSinLaAptitud(reglas, fila.id) : reglas;
+                const opciones = detalle && !origen
+                    ? extrasDeLaAptitudConSusReglas(detalle, sinElla, unaEleccion ? [] : motor.idsExtraDeAptitud(fila.id, idClase), n)
+                        .filter((x) => !unaEleccion || x.id !== especial.idExtra)
+                        .map((x) => ({ ...opcionDeFila(fila, x), motivo: null }))
+                    : [];
+                const mismaEleccion = unaEleccion ? Array.from(aptitudes.values())
+                    .filter((a): a is EspecialClaseDetalle => !!a && a.Una_eleccion === true && toInt(a.Id) !== fila.id
+                        && toArray(a.Extras_de).some((o) => toInt(o?.Id) === fila.id))
+                    .map((a) => ({ id: toInt(a.Id), nombre: `${a.Nombre ?? ''}`, extras: new Map(extrasElegiblesEspecial(a).map((x) => [x.id, x.nombre] as const)) })) : [];
+                const aviso = `${detalle?.Aviso_al_reciclar ?? ''}`.trim();
                 return {
                     ...base, clave: `${idClase}:${n}:e${fila.id}:${k}`, grupo: null, idEspecial: fila.id, tiene, claseDeLaEleccion: especial.idClase, doteQueTiene: null,
                     aptitudCompartida: false, opciones,
-                    motivo: detalle ? (opciones.length ? null : `No hay otro extra que elegir en ${fila.nombre}.`) : `No se han podido leer las opciones de ${fila.nombre}.`,
+                    motivo: origen ? `${fila.nombre} toma su extra de ${origen.Nombre}: se recicla con ella.`
+                        : detalle ? (opciones.length ? null : `No hay otro extra que elegir en ${fila.nombre}.`) : `No se han podido leer las opciones de ${fila.nombre}.`,
                     ...(idDoteDeLaEnergia > 0 ? { energiaDeLaDote: idDoteDeLaEnergia } : {}),
+                    ...(mismaEleccion.length ? { mismaEleccion } : {}),
+                    ...(aviso ? { aviso } : {}),
                 };
             };
             /** Un hueco por cada elección de la fila (`Elecciones`: las dos energías del brujo arcano), con las de esta clase. */
@@ -411,20 +437,84 @@ export function aptitudesConElegir(motor: NuevoPersonajeService): number[] {
     return Array.from(ids);
 }
 
-/** Una fila de la tabla de la clase de un hueco, con su nivel de clase. */
-interface FilaConNivel {
+/**
+ * Las reglas de los extras sin lo que el personaje tiene con la aptitud `idEspecial` (sus extras y, en lo que piden los
+ * extras, sus filas): con ellas se juzga el extra nuevo de una aptitud de una sola elección al reciclarla.
+ */
+export function reglasSinLaAptitud(reglas: ReglasDeLosExtrasDeAptitud, idEspecial: number): ReglasDeLosExtrasDeAptitud {
+    const id = toInt(idEspecial);
+    const contexto = reglas.requisitosDeLosExtras;
+    return {
+        ...reglas,
+        idsYaTomados: (idE, idClase) => toInt(idE) === id ? [] : reglas.idsYaTomados(idE, idClase),
+        ...(contexto ? { requisitosDeLosExtras: () => {
+            const c = contexto();
+            return { ...c, aptitudes: c.aptitudes.filter((a) => toInt(a?.id) !== id) };
+        } } : {}),
+    };
+}
+
+/**
+ * Lo que cambia con el extra reciclado de una aptitud de una sola elección (`hueco.mismaEleccion`, tanda 11, C2 de la
+ * revisión del máster): cada una de las que toman su extra de ella y lo tienen (la expulsión del clérigo y la del
+ * sacerdote de guerra, con la energía de su conversión espontánea; *Manual del jugador II*, pág. 195) pasa al nuevo, en el
+ * nivel de la clase que la dio. Sin `pone`, solo lo que sale.
+ */
+function lasDeLaMismaEleccion(motor: NuevoPersonajeService, hueco: HuecoDeRasgo, pone: OpcionDeRasgo | null): CambioDeRasgo[] {
+    const viejo = hueco.tiene.especial;
+    const nuevo = pone?.especial ?? null;
+    if (!viejo || !hueco.mismaEleccion?.length || (nuevo && mismoExtra(nuevo.idExtra, viejo.idExtra)))
+        return [];
+    const clases = (motor.PersonajeCreacion.desgloseClases ?? []).filter((c) => toInt(c?.Nivel) > 0);
+    /** El nivel de la clase (la suya o, sin ella, la primera que la da) en que su tabla da la aptitud. */
+    const dondeLaDa = (id: number, idClase: number): { idClase: number; nivelClase: number; } | null => {
+        for (const entrada of clases.filter((c) => idClase <= 0 || toInt(c?.Id) === idClase)) {
+            const clase = motor.claseDelCatalogo(toInt(entrada?.Id));
+            const laDa = clase ? filasHasta(motor, clase, toInt(entrada?.Nivel)).find(({ fila }) => fila.tipo === 'especial' && fila.id === id) : undefined;
+            if (clase && laDa)
+                return { idClase: toInt(clase.Id), nivelClase: laDa.nivelClase };
+        }
+        return null;
+    };
+    return hueco.mismaEleccion.flatMap((hermana) => (motor.PersonajeCreacion.Claseas ?? [])
+        .filter((e) => toInt(e?.Id) === hermana.id && mismoExtra(e?.Id_extra, viejo.idExtra))
+        .map((e): CambioDeRasgo | null => {
+            const idClase = toInt(e?.Id_clase);
+            const donde = dondeLaDa(hermana.id, idClase);
+            if (!donde)
+                return null;
+            const extraNuevo = nuevo ? hermana.extras.get(nuevo.idExtra) ?? nuevo.extra : '';
+            return {
+                nivelClase: donde.nivelClase, idClaseDelNivel: donde.idClase, tipo: 'especial', derivado: true,
+                quita: { id: hermana.id, idExtra: viejo.idExtra, idInterno: 0, idClase },
+                pone: nuevo ? { id: hermana.id, idExtra: nuevo.idExtra, nombre: hermana.nombre, extra: extraNuevo, idInterno: 0,
+                    ...(idClase > 0 ? { idClase } : {}) } : null,
+                nombreQuita: nombreConExtra({ idExtra: viejo.idExtra, nombre: hermana.nombre, extra: hermana.extras.get(viejo.idExtra) ?? viejo.extra }),
+                nombrePone: nuevo ? nombreConExtra({ idExtra: nuevo.idExtra, nombre: hermana.nombre, extra: extraNuevo }) : '',
+            };
+        })
+        .filter((c): c is CambioDeRasgo => c !== null));
+}
+
+/** Una fila de la tabla de una clase, con su nivel de clase. */
+export interface FilaConNivel {
     nivelClase: number;
     fila: FilaDeTablaDeClase;
+}
+
+/** Las filas de la tabla de la clase hasta `hasta`, con su nivel (también las del reciclaje de un nivel de sustitución). */
+export function filasHasta(motor: NuevoPersonajeService, clase: Clase, hasta: number): FilaConNivel[] {
+    const filas: FilaConNivel[] = [];
+    for (let n = 1; n <= hasta; n++)
+        motor.filasDeLaTablaDeClase(clase, n).forEach((fila) => filas.push({ nivelClase: n, fila }));
+    return filas;
 }
 
 /** Las filas de la tabla de la clase del hueco hasta su nivel de ahora (el de antes de subir), con su nivel. */
 function filasDeLaClase(motor: NuevoPersonajeService, hueco: HuecoDeRasgo): FilaConNivel[] {
     const clase = motor.claseDelCatalogo(hueco.idClase);
     const nivel = toInt((motor.PersonajeCreacion.desgloseClases ?? []).find((c) => toInt(c?.Id) === hueco.idClase)?.Nivel);
-    const filas: FilaConNivel[] = [];
-    for (let n = 1; clase && n <= nivel; n++)
-        motor.filasDeLaTablaDeClase(clase, n).forEach((fila) => filas.push({ nivelClase: n, fila }));
-    return filas;
+    return clase ? filasHasta(motor, clase, nivel) : [];
 }
 
 /** Si una fila sale de lo que se eligió antes en su tabla (`id_especial_requerido` o `id_dote_requerida`): no se elige. */
@@ -474,7 +564,7 @@ const nombreDeFila = (f: FilaDeTablaDeClase) => nombreConExtra({ idExtra: f.idEx
  */
 export function derivadasDelCambio(motor: NuevoPersonajeService, hueco: HuecoDeRasgo, pone: OpcionDeRasgo | null): CambioDeRasgo[] {
     if (pone && mismaFila(hueco.tiene, pone))
-        return [];
+        return lasDeLaMismaEleccion(motor, hueco, pone);
     const filas = filasDeLaClase(motor, hueco);
     const deQuita = derivadasDe(filas, hueco.tiene);
     const dePone = derivadasDe(filas, pone);
@@ -527,7 +617,7 @@ export function derivadasDelCambio(motor: NuevoPersonajeService, hueco: HuecoDeR
                 ...(entra ? [{ nivelClase: entra.nivelClase, tipo: entra.fila.tipo, derivado: true, quita: null, pone: puesta, nombreQuita: '', nombrePone: nombreDeFila(entra.fila) }] : []),
             ];
         }).flat();
-    });
+    }).concat(lasDeLaMismaEleccion(motor, hueco, pone));
 }
 
 /**
@@ -682,9 +772,9 @@ export function fichaConLosCambiosDeClase(entrada: PersonajeCreateRequestDto, id
     const especiales: any[] = col.especiales = [...(col.especiales ?? [])];
     const dotes: any[] = col.dotes = [...(col.dotes ?? [])];
     ficha.niveles = (ficha.niveles ?? []).map((n) => ({ ...n, elecciones: [...(n.elecciones ?? [])] }));
-    const nivel = (nivelClase: number) => nivelDelOrden(ficha.niveles, { idClase, nivelClase });
+    const nivel = (c: CambioDeRasgoEnElMotor) => nivelDelOrden(ficha.niveles, { idClase: toInt(c.idClaseDelNivel) || idClase, nivelClase: c.nivelClase });
     cambios.forEach((c) => {
-        const elecciones = nivel(c.nivelClase)?.elecciones;
+        const elecciones = nivel(c)?.elecciones;
         if (c.quita) {
             if (c.tipo === 'especial' && !c.conservar) {
                 const i = indiceDeLaAptitud(especiales, (x) => toInt(x?.idEspecial) === c.quita!.id && mismoExtra(toInt(x?.idExtra), c.quita!.idExtra),

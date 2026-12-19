@@ -154,7 +154,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 7 con `Listas_comunes` (sus actitudes vetadas) y `Requisitos_lanzador` en cada componente (C14 y C17 de la revisión del
     // máster del lote 1; sin publicar, API 1.72.0).
     // 8, con la `Frase` de cada lista común y la `Frase_lanzador` de cada componente que pide algo (tanda 10; API 1.74.0).
-    { key: "conjuros", label: "Conjuros", schemaVersion: 8 },
+    // 9, con `Espontaneo_con` en sus `Nivel_clase` (las aptitudes con las que es espontáneo: curar e infligir heridas en el
+    // clérigo, según su energía; tanda 11; API 1.76.0).
+    { key: "conjuros", label: "Conjuros", schemaVersion: 9 },
     { key: "extras", label: "Extras", schemaVersion: 2 },
     // 21 con `Incarnum.Fusiones_en_chakra` (Chakra doble; tanda 3 de Magic of Incarnum, 2026-12-04): la del backend.
     // 22 con `Solo_epica` en cada uno de sus `Tipos` y `Modificadores.Pg_por_dg_divisor` (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).
@@ -181,7 +183,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // «Marcial»; tanda 8s; API 1.64.0).
     // 36 con el prerrequisito `exclusiva` (`{ Id_grupo, Grupo, Dotes: [{ Id_dote, Nombre }], Frase }`: las dotes excluyentes,
     // las de herencia del Manual planario) (contenido de los manuales, lote 1; API 1.72.0).
-    { key: "dotes", label: "Dotes", schemaVersion: 36 },
+    // 37, con `Prerrequisitos_por_extra` (lo que pide elegir cada extra; tanda 11; API 1.76.0).
+    { key: "dotes", label: "Dotes", schemaVersion: 37 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de
@@ -240,7 +243,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // `Dotes_lista` de sus aptitudes (el dictamen de las aptitudes que dan una dote; tanda 9; API 1.71.0).
     // 64, con `Id_especial_requerido` en sus `Aumentos_clase_lanzadora` (la aptitud del nivel que pide el aumento: los
     // siervos de Orcus y de Demogorgon) y `Dotes_derivadas` en sus aptitudes (tanda 10; API 1.74.0).
-    { key: "clases", label: "Clases", schemaVersion: 64 },
+    // 65, con `Extra` en el `Cumple_como` de las aptitudes de sus niveles y de `Segun_ex_clase` (tanda 11; API 1.76.0).
+    { key: "clases", label: "Clases", schemaVersion: 65 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -258,7 +262,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 24, con `Extras_de`, `Repite_mismo_extra_cada_niveles`, el `Subtipo` de cada extra y `Subtipo_del_extra_de` (tanda 8z; API 1.70.0).
     // 25, con `Bonificador_por_extra` (la familiaridad con el terreno) y `Excluida` en sus `Dotes_lista` (tanda 9; API 1.71.0).
     // 26, con `Dotes_derivadas` (la dote que da con cada extra de otra dote: *Lanzamiento crítico*; tanda 10; API 1.74.0).
-    { key: "especiales", label: "Especiales", schemaVersion: 26 },
+    // 27, con `Prerrequisitos` en los extras que piden algo (la energía del clérigo, las aptitudes del hierofante) y `Extra`
+    // en su `Cumple_como`, `Una_eleccion` y `Aviso_al_reciclar` (tanda 11; API 1.76.0).
+    { key: "especiales", label: "Especiales", schemaVersion: 27 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 3 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 4 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },
@@ -307,7 +313,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "regiones", label: "Regiones", schemaVersion: 1 },
     { key: "ambitos", label: "Ambitos", schemaVersion: 1 },
     { key: "pabellones", label: "Pabellones", schemaVersion: 1 },
-    { key: "deidades", label: "Deidades", schemaVersion: 3 },
+    // 4, con `Extras_devotos` (lo que fija a sus devotos: la energía de los clérigos de Wee Jas; tanda 11; API 1.76.0).
+    { key: "deidades", label: "Deidades", schemaVersion: 4 },
     // 22 con `Ajuste_nivel` que puede no estar (solo PNJ), `Solo_catalogo`, `Vd_ajuste`, `Bonificador_correr` y
     // `Danos_por_tamano` en sus armas naturales (tanda B de los monstruos de Incarnum; API 1.29.0): la del backend.
     // 23 con la esencia por DG de sus raciales (el zombi de necrocarnum; API 1.33.0).

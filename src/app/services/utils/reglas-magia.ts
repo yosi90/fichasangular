@@ -138,8 +138,39 @@ export interface FilaDeConocidos {
 }
 
 /**
+ * Los conocidos nivel a nivel de una fila de la tabla de la clase (`Conjuros_conocidos_nivel_a_nivel`) por nivel de
+ * conjuro, sin los negativos (-1 es sin acceso: cuenta como 0). Las claves que no nombran un nivel se descartan.
+ */
+export function conocidosPorNivelDeConjuro(mapa: Record<string, unknown> | null | undefined): Record<number, number> {
+    const resultado: Record<number, number> = {};
+    Object.entries(mapa ?? {}).forEach(([clave, valor]) => {
+        const nivel = nivelDeClaveConjuro(clave);
+        if (nivel >= 0)
+            resultado[nivel] = Math.max(0, toInt(valor));
+    });
+    return resultado;
+}
+
+/**
+ * Los conocidos de más de cada nivel de conjuro de la fila `despues` frente a `antes` (`Conjuros_conocidos_nivel_a_nivel`):
+ * `{ nivel: cuántos }`, solo los que dan alguno. El -1 (sin acceso) cuenta como 0 antes de restar: de -1 a 2 son 2, no 3
+ * (lo comparten el motor de las sesiones y el reciclaje; revisor de duplicados, tanda 10b).
+ */
+export function conocidosDeMasPorNivel(antes: FilaDeConocidos | null | undefined, despues: FilaDeConocidos | null | undefined): Record<number, number> {
+    const previo = conocidosPorNivelDeConjuro(antes?.Conjuros_conocidos_nivel_a_nivel);
+    const actual = conocidosPorNivelDeConjuro(despues?.Conjuros_conocidos_nivel_a_nivel);
+    const delta: Record<number, number> = {};
+    new Set([...Object.keys(actual), ...Object.keys(previo)].map((clave) => toInt(clave))).forEach((nivel) => {
+        const valor = (actual[nivel] ?? 0) - (previo[nivel] ?? 0);
+        if (valor > 0)
+            delta[nivel] = valor;
+    });
+    return delta;
+}
+
+/**
  * Los conocidos que da de más la fila `despues` frente a `antes` (`Conjuros_conocidos_total` y, nivel a nivel,
- * `Conjuros_conocidos_nivel_a_nivel`); sin fila de antes, todos los de la nueva.
+ * `conocidosDeMasPorNivel`); sin fila de antes, todos los de la nueva.
  */
 export function conocidosQueFaltanEntre(antes: FilaDeConocidos | null | undefined, despues: FilaDeConocidos | null | undefined): ConocidosQueFaltan[] {
     if (!despues)
@@ -151,14 +182,9 @@ export function conocidosQueFaltanEntre(antes: FilaDeConocidos | null | undefine
             .map(([clave]) => nivelDeClaveConjuro(clave)).filter((n) => n >= 0).sort((a, b) => a - b);
         faltan.push({ nivelConjuro: null, cantidad: total, niveles });
     }
-    const porNivelA: Record<string, unknown> = antes?.Conjuros_conocidos_nivel_a_nivel ?? {};
-    const porNivelD: Record<string, unknown> = despues.Conjuros_conocidos_nivel_a_nivel ?? {};
-    Object.keys(porNivelD).forEach((clave) => {
-        const mas = toInt(porNivelD[clave]) - toInt(porNivelA[clave]);
-        const nivel = nivelDeClaveConjuro(clave);
-        if (nivel >= 0 && mas > 0)
-            faltan.push({ nivelConjuro: nivel, cantidad: mas, niveles: [nivel] });
-    });
+    Object.entries(conocidosDeMasPorNivel(antes, despues))
+        .sort(([a], [b]) => toInt(a) - toInt(b))
+        .forEach(([nivel, mas]) => faltan.push({ nivelConjuro: toInt(nivel), cantidad: mas, niveles: [toInt(nivel)] }));
     return faltan;
 }
 

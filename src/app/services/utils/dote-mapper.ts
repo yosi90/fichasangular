@@ -7,6 +7,7 @@ import { banderasDeExtra } from './familias-de-extra';
 import { porNombre } from './orden-texto';
 import { normalizeManualApi, normalizeManualLegacy } from './manual-mapper';
 import { normalizarDoteIncarnum, normalizarNombreTraducible } from './incarnum-mapper';
+import { leerRequisitosDeExtra } from './requisitos-de-extras';
 
 /** `Repetible_maximo` (caché `dotes` 26, tanda 8d): 2 o más, o `null` (sin tope; en la RTDB, no está). */
 function repetibleMaximo(raw: any): number | null {
@@ -268,7 +269,17 @@ export function normalizeDoteApi(raw: any): Dote {
         Inteligencia_para_trucos: inteligenciaParaTrucos(raw?.Inteligencia_para_trucos),
         Mascota_nivel_efectivo: mascotaNivelEfectivo(raw?.Mascota_nivel_efectivo),
         Prerrequisitos: normalizePrerrequisitosApi(raw?.Prerrequisitos),
+        // Lo que pide elegir cada extra (caché `dotes` 37, tanda 11); solo si alguno pide algo.
+        ...prerrequisitosPorExtra(raw?.Prerrequisitos_por_extra),
     };
+}
+
+function prerrequisitosPorExtra(raw: unknown): Pick<Dote, 'Prerrequisitos_por_extra'> {
+    const filas = (Array.isArray(raw) ? raw : []).flatMap((fila: any) => {
+        const requisitos = leerRequisitosDeExtra(fila?.Prerrequisitos);
+        return requisitos && toInt(fila?.Id_extra) > 0 ? [{ Id_extra: toInt(fila.Id_extra), Prerrequisitos: requisitos }] : [];
+    });
+    return filas.length > 0 ? { Prerrequisitos_por_extra: filas } : {};
 }
 
 export function normalizeDoteLegacy(raw: any): Dote {

@@ -17,6 +17,7 @@ import { normalizePabellon } from "./pabellon.service";
 import { idNombres, toArray, toBoolean, toNumber, toText } from 'src/app/services/utils/normalizacion';
 import { normalizeManualApi } from 'src/app/services/utils/manual-mapper';
 import { cacheRtdbOApi, escucharRtdb, listaRtdb } from './catalogo-api';
+import { leerExtrasDeLosDevotos } from './utils/requisitos-de-extras';
 
 function normalizeAmbitos(raw: any): AmbitoDetalle[] {
     return toArray(raw)
@@ -53,6 +54,8 @@ export function normalizeDeidad(raw: any): DeidadDetalle {
         Ambitos: normalizeAmbitos(raw?.Ambitos),
         Dominios: normalizeDominios(raw?.Dominios),
         Alineamientos_devotos: idNombres(raw?.Alineamientos_devotos),
+        // La energía que fija a sus clérigos (caché `deidades` 4, tanda 11).
+        Extras_devotos: leerExtrasDeLosDevotos(raw?.Extras_devotos),
         Oficial: toBoolean(raw?.Oficial),
     };
 }

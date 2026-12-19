@@ -293,6 +293,7 @@
                         <ng-container *ngFor="let conjuro of nivel.conjuros; let ultimo = last">
                             <button type="button" class="ficha-enlace" (click)="abrirDetallesConjuro(conjuro.Id)">{{conjuro.Nombre}}</button>
                             <span class="ficha-nota" *ngIf="conjuro.Espontaneo"> (espontáneo)</span>
+                            <span class="ficha-nota" *ngIf="conjuro.espontaneoCon"> (espontáneo con {{conjuro.espontaneoCon}})</span>
                             <ng-container *ngIf="!ultimo">, </ng-container>
                         </ng-container>
                     </td>

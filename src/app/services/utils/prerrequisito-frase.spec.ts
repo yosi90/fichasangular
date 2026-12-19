@@ -68,6 +68,9 @@ describe('prerrequisito-frase', () => {
     it('«No cumple» con la frase o las alternativas, sin repetir', () => {
         expect(razonNoCumple(['Fuerza 13'])).toBe('No cumple: Fuerza 13');
         expect(razonNoCumple(['Elfo', 'Semielfo', 'Elfo'])).toBe('No cumple: Elfo o Semielfo');
+        // Con la regla de la «u» y las comas de `unirLista` (revisión del máster de la tanda 11).
+        expect(razonNoCumple(['Elfo', 'Orco'])).toBe('No cumple: Elfo u Orco');
+        expect(razonNoCumple(['Elfo', 'Enano', 'Gnomo'])).toBe('No cumple: Elfo, Enano o Gnomo');
     });
 
     it('lleva al detalle de la competencia o de la raza que pide', () => {

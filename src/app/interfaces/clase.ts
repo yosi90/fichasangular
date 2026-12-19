@@ -3,6 +3,7 @@ import { Alineamiento } from "./alineamiento";
 import { Comodin } from "./comodin";
 import { Dote } from "./dote";
 import { Id_nombre } from "./genericas";
+import { CumpleComo } from "./especial";
 import { ManualReferencia } from "./manual";
 import { ResistenciaEnergiaDeAptitud, ResistenciaEnergiaDeAptitudCreate } from "./resistencia-energia";
 import { ClaseCapacidadExtra, ClaseHabilidadPorAlineamiento, ClaseMoldeado, ClaseMoldeadoChakra, SustitucionMoldeado } from "./incarnum";
@@ -612,7 +613,7 @@ export interface ClaseSegunExClase {
     Nivel_ex: number;
     Nivel: number;
     /** Con la aptitud cuyos prerrequisitos cumple, sin sumarse (`Cumple_como`; H3 de la revisión del máster de la 8e). */
-    Especial: Id_nombre & { Cumple_como?: Id_nombre | null; };
+    Especial: Id_nombre & { Cumple_como?: CumpleComo | null; };
     Extra: Id_nombre;
 }
 

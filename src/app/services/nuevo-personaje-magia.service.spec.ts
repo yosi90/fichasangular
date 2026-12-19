@@ -13,7 +13,9 @@ import { normalizeEscuela } from './escuela-conjuros.service';
 import { normalizeTamano } from './tamano.service';
 import { armaduraNaturalEspecialNivel, conjurosDeAptitudes, listadoConjurosClase, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, textoRequisitoNivelConjuro } from './utils/aptitudes-clase';
 import { ajustesCaracteristicaDeRaciales } from './utils/caracteristicas';
-import { fichaConElRasgo, huecosDeRasgo } from './utils/reciclaje-rasgos';
+import { derivadasDelCambio, fichaConElRasgo, huecosDeRasgo } from './utils/reciclaje-rasgos';
+import { normalizeEspecial } from './especial.service';
+import { EspecialClaseDetalle } from '../interfaces/especial';
 import { PersonajeCreateRequestDto } from '../interfaces/personajes-api';
 import { normalizeRazaApi } from './utils/raza-mapper';
 import { CONVOCADOR_DIVINO_API, ESCUELAS_API, GUARDAESPALDAS_API, MAGIINGENIERO_API, MAGO_RECORTADO_API, TAMANOS_API } from 'src/testing/clases-propias-api';
@@ -1838,5 +1840,52 @@ describe('Tanda 8u: la familiaridad con armas de la raza y las competencias de t
         ]);
         expect(ids()).toContain(5);
         expect(ids()).not.toContain(12);
+    });
+});
+
+// C1 y C2 de la revisión del máster de la tanda 11: la energía se elige una vez, con la conversión espontánea (MJ II,
+// pág. 195), y la expulsión de cada clase la toma de ella; reciclarla cambia todas.
+describe('La conversión espontánea y la expulsión: una sola elección por personaje', () => {
+    const CONVERSION = 16281;
+    const EXPULSAR = 28;
+    const POSITIVA = 501;
+    const NEGATIVA = 502;
+    const fila = (id: number, nombre: string) => ({
+        Especial: { Id: id, Nombre: nombre }, Opcional: 0, Id_extra: 110, Extra: 'Elegir', Extra_comodin: 'elegir', Id_interno: 0,
+    });
+    const clerigo = clase({ Id: 4, Nombre: 'Clérigo', Desglose_niveles: [nivel(1, { Especiales: [fila(CONVERSION, 'Conversión espontánea'), fila(EXPULSAR, 'Expulsar')] })] });
+    const sacerdote = clase({ Id: 5, Nombre: 'Sacerdote de guerra', Desglose_niveles: [nivel(1, { Especiales: [fila(EXPULSAR, 'Expulsar')] })] });
+    const extras = [{ Id_extra: POSITIVA, Extra: 'Energía positiva', Orden: 1 }, { Id_extra: NEGATIVA, Extra: 'Energía negativa', Orden: 2 }];
+    const aptitudes = new Map<number, EspecialClaseDetalle | null>([
+        [CONVERSION, normalizeEspecial({ Id: CONVERSION, Nombre: 'Conversión espontánea', Una_eleccion: true, Aviso_al_reciclar: 'Solo si su dios lo permite.', Extras: extras })],
+        [EXPULSAR, normalizeEspecial({ Id: EXPULSAR, Nombre: 'Expulsar', Una_eleccion: true, Extras: extras, Extras_de: [{ Id: CONVERSION, Nombre: 'Conversión espontánea' }] })],
+    ]);
+
+    function servicio(): NuevoPersonajeService {
+        const service = crearServicio({ Sabiduria: 14 });
+        service.setCatalogoClases([clerigo, sacerdote]);
+        const positiva = { idExtra: POSITIVA, extra: 'Energía positiva' };
+        const elegir = (c: Clase) => Object.fromEntries(service.obtenerEspecialesExtraPendientesSiguienteNivelClase(c).map((p) => [p.clave, positiva]));
+        expect(service.aplicarSiguienteNivelClase(clerigo, null, null, false, null, elegir(clerigo)).aplicado).toBeTrue();
+        expect(service.aplicarSiguienteNivelClase(sacerdote, null, null, false, null, elegir(sacerdote)).aplicado).toBeTrue();
+        return service;
+    }
+
+    it('la expulsión se recicla con la conversión, que cambia también la de la otra clase', () => {
+        const service = servicio();
+        const huecos = huecosDeRasgo(service, aptitudes);
+        const expulsiones = huecos.filter((h) => h.idEspecial === EXPULSAR);
+        expect(expulsiones.length).toBe(2);
+        expulsiones.forEach((h) => expect(h.motivo).toBe('Expulsar toma su extra de Conversión espontánea: se recicla con ella.'));
+
+        const conversion = huecos.find((h) => h.idEspecial === CONVERSION)!;
+        expect(conversion.motivo).toBeNull();
+        expect(conversion.aviso).toBe('Solo si su dios lo permite.');
+        expect(conversion.opciones.map((o) => o.especial?.idExtra)).toEqual([NEGATIVA]);
+        const cambios = derivadasDelCambio(service, conversion, conversion.opciones[0]);
+        expect(cambios.map((c) => [c.idClaseDelNivel, c.nivelClase, c.quita?.idExtra, c.pone?.idExtra, c.nombrePone]).sort()).toEqual([
+            [4, 1, POSITIVA, NEGATIVA, 'Expulsar (Energía negativa)'],
+            [5, 1, POSITIVA, NEGATIVA, 'Expulsar (Energía negativa)'],
+        ]);
     });
 });

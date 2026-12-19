@@ -102,6 +102,28 @@ export interface EspecialSePierdeMutation {
     id_carga: number;
 }
 
+/**
+ * La aptitud cuyos prerrequisitos cumple otra sin sumarse (`Cumple_como`) y, si lo fija, el extra con el que la cumple
+ * (`Extra`, tanda 11: *Reprender muertos vivientes*, como *Expulsar o reprender muertos vivientes* con *Energía negativa*).
+ */
+export interface CumpleComo {
+    Id: number;
+    Nombre: string;
+    Extra?: { Id: number; Nombre: string; } | null;
+}
+
+/**
+ * Lo que pide elegir un extra de una aptitud o de una dote (cachés `especiales` 27 y `dotes` 37, tanda 11: la energía
+ * del clérigo, las aptitudes del hierofante), como los prerrequisitos de una dote: los del mismo `Opcional` mayor que 0
+ * son alternativas. Cada uno con su `Frase`, que se enseña tal cual.
+ */
+export interface RequisitosDeExtra {
+    nivel_de_clase: { Id_clase: number; Clase: string; Nivel: number; Opcional: number; Frase: string; }[];
+    clase_especial: { Id_especial: number; Especial: string; Id_extra: number; Extra: string | null; Opcional: number; Frase: string; }[];
+    /** Sin esa actitud y, con `Tambien_la_deidad`, que no la tenga tampoco su deidad. */
+    actitud_prohibido: { Id_actitud: number; Actitud: string; Tambien_la_deidad: boolean; Opcional: number; Frase: string; }[];
+}
+
 export interface EspecialExtraRef {
     Id_extra: number;
     Extra: string;
@@ -122,6 +144,8 @@ export interface EspecialExtraRef {
      * 24, tanda 8z): el fuego de la especialidad elemental, para la perfección elemental. `null` o sin el campo, ninguno.
      */
     Subtipo?: { Id: number; Nombre: string; } | null;
+    /** Lo que pide elegirlo (caché `especiales` 27, tanda 11); sin el campo, nada. */
+    Prerrequisitos?: RequisitosDeExtra | null;
 }
 
 export interface EspecialHabilidadRef {
@@ -317,7 +341,7 @@ export interface EspecialClaseDetalle {
      * La aptitud cuyos prerrequisitos cumple, sin sumarse con ella (caché `especiales` 16, tanda 8e, H3 de la revisión del
      * máster): la *Imposición de manos (paladín caído)* cumple los que piden *Imposición de manos*. `null` o sin dato, ninguna.
      */
-    Cumple_como?: { Id: number; Nombre: string; } | null;
+    Cumple_como?: CumpleComo | null;
     /** Su RD «/-» se suma a la de los rasgos de clase en vez de quedarse con la mejor (tanda 8a). Sin dato, no. */
     Rd_se_apila?: boolean;
     /**
@@ -340,6 +364,17 @@ export interface EspecialClaseDetalle {
      * 11.º y el 20.º lo lleva como mucho a una vez, entre el 21.º y el 30.º a dos (`topeDelMismoExtraAlNivel`). `null`, sin tope.
      */
     Repite_mismo_extra_cada_niveles?: number | null;
+    /**
+     * Su extra es una sola elección por personaje (caché `especiales` 27, tanda 11, C2 de la revisión del máster): la de
+     * otra clase, o una que cumple como ella con su extra (`Cumple_como`), lleva el mismo. La energía de la conversión
+     * espontánea y de la expulsión del clérigo. Sin dato, no.
+     */
+    Una_eleccion?: boolean;
+    /**
+     * Lo que la web no puede comprobar al reciclar su extra (caché `especiales` 27, tanda 11, E5): se enseña al
+     * reciclarlo y no bloquea («Solo si su dios lo permite…»). `null` o sin dato, nada.
+     */
+    Aviso_al_reciclar?: string | null;
     /**
      * La aptitud cuyo extra elegido da el subtipo (`Extras[].Subtipo`; caché `especiales` 24, tanda 8z): la perfección
      * elemental del erudito toma el de su especialidad elemental (*El arcano completo*, pág. 40). `null`, ninguna.
