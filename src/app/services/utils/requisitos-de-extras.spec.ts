@@ -100,12 +100,18 @@ describe('requisitos de los extras (tanda 11)', () => {
             .toEqual(['No cumple: Expulsar (energía negativa) o Otra']);
         // En una línea, como Companion: las obligatorias con «y» y las alternativas de cada grupo con «o».
         const conTodo = { ...conEnergia, nivel_de_clase: donDivino.nivel_de_clase };
-        expect(textoDeRequisitos(conTodo)).toBe('Clérigo de nivel 1 y Expulsar (energía negativa) o Otra');
+        expect(textoDeRequisitos(conTodo)).toBe('Clérigo de nivel 1 y Expulsar (energía negativa) u Otra');
+        // «u» ante el sonido o y «e» ante el sonido i (el `unirLista` común, como `enumerar` de la API y Companion).
+        const conI = { nivel_de_clase: [], actitud_prohibido: [], clase_especial: [
+            { Id_especial: 28, Especial: 'A', Id_extra: 0, Extra: null, Opcional: 0, Frase: 'Expulsar' },
+            { Id_especial: 30, Especial: 'B', Id_extra: 0, Extra: null, Opcional: 0, Frase: 'Imposición de manos' },
+        ] };
+        expect(textoDeRequisitos(conI)).toBe('Expulsar e Imposición de manos');
         expect(textoDeRequisitos(donDivino)).toBe('Clérigo de nivel 1');
         expect(textoDeRequisitos(null)).toBe('');
         // Un grupo de una sola cuenta como obligatoria, delante de las alternativas (como `Familias.prerrequisitos`).
         const sola = { ...conTodo, nivel_de_clase: [{ ...donDivino.nivel_de_clase[0], Opcional: 2 }] };
-        expect(textoDeRequisitos(sola)).toBe('Clérigo de nivel 1 y Expulsar (energía negativa) o Otra');
+        expect(textoDeRequisitos(sola)).toBe('Clérigo de nivel 1 y Expulsar (energía negativa) u Otra');
         const dote = { Prerrequisitos_por_extra: [{ Id_extra: 9, Prerrequisitos: donDivino }] };
         expect(requisitosDelExtraDeDote(dote, 9)).toBe(donDivino);
         expect(requisitosDelExtraDeDote(dote, 8)).toBeNull();

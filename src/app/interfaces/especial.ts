@@ -103,11 +103,6 @@ export interface EspecialSePierdeMutation {
 }
 
 /**
- * Lo que pide elegir un extra de una aptitud o de una dote (cachés `especiales` 27 y `dotes` 37, tanda 11: la energía
- * del clérigo, las aptitudes del hierofante), como los prerrequisitos de una dote: los del mismo `Opcional` mayor que 0
- * son alternativas. Cada uno con su `Frase`, que se enseña tal cual.
- */
-/**
  * La aptitud cuyos prerrequisitos cumple otra sin sumarse (`Cumple_como`) y, si lo fija, el extra con el que la cumple
  * (`Extra`, tanda 11: *Reprender muertos vivientes*, como *Expulsar o reprender muertos vivientes* con *Energía negativa*).
  */
@@ -117,6 +112,11 @@ export interface CumpleComo {
     Extra?: { Id: number; Nombre: string; } | null;
 }
 
+/**
+ * Lo que pide elegir un extra de una aptitud o de una dote (cachés `especiales` 27 y `dotes` 37, tanda 11: la energía
+ * del clérigo, las aptitudes del hierofante), como los prerrequisitos de una dote: los del mismo `Opcional` mayor que 0
+ * son alternativas. Cada uno con su `Frase`, que se enseña tal cual.
+ */
 export interface RequisitosDeExtra {
     nivel_de_clase: { Id_clase: number; Clase: string; Nivel: number; Opcional: number; Frase: string; }[];
     clase_especial: { Id_especial: number; Especial: string; Id_extra: number; Extra: string | null; Opcional: number; Frase: string; }[];

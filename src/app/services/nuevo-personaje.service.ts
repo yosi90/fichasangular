@@ -5897,7 +5897,6 @@ export class NuevoPersonajeService {
         return false;
     }
 
-    /** Sus clases con su nivel (`clasesDelDesglose`): para `nivel_de_clase` de las dotes y las plantillas. */
     /**
      * Sus aptitudes (y `mas`) para los prerrequisitos, `{ id, nombre, idExtra, extra }`, sin las de nombre vacío y con las
      * que cumplen como otras (`conLasQueCumplenComo`). Con `sinLasPerdidas`, sin las que perdió por una ex clase
@@ -5917,6 +5916,7 @@ export class NuevoPersonajeService {
         ].filter((item) => item.nombre.length > 0), this.catalogoClases);
     }
 
+    /** Sus clases con su nivel (`clasesDelDesglose`): para `nivel_de_clase` de las dotes y las plantillas. */
     private nivelesDeClaseParaPrerrequisitos(): ClaseConNivel[] {
         return this.clasesDelDesglose()
             .map(({ id, nombre, nivel }) => ({ id: id > 0 ? id : null, nombre, nivel }))

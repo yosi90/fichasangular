@@ -2,7 +2,9 @@ import { ExtraDeLosDevotos } from 'src/app/interfaces/deidad';
 import { CumpleComo, RequisitosDeExtra } from 'src/app/interfaces/especial';
 import { ConjuroEspontaneoCon } from 'src/app/interfaces/conjuro';
 import { idNombre, toArray, toBoolean, toInt, toText } from 'src/app/services/utils/normalizacion';
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { cumpleActitud } from 'src/app/services/utils/alineamiento-contrato';
+import { agruparPrerrequisitos } from 'src/app/services/utils/prerrequisito-frase';
 import { ClaseConNivel, compararNivelDeClase, MotivosPrerrequisitos } from 'src/app/services/utils/prerrequisitos-evaluacion';
 
 /**
@@ -32,17 +34,18 @@ export interface ContextoDeRequisitosDeExtra {
 export function leerRequisitosDeExtra(raw: unknown): RequisitosDeExtra | null {
     const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>;
     const salida: RequisitosDeExtra = {
-        nivel_de_clase: toArray(r['nivel_de_clase']).map((i: any) => ({
-            Id_clase: toInt(i?.Id_clase), Clase: toText(i?.Clase), Nivel: toInt(i?.Nivel), Opcional: toInt(i?.Opcional), Frase: toText(i?.Frase),
-        })).filter((i) => i.Id_clase > 0),
-        clase_especial: toArray(r['clase_especial']).map((i: any) => ({
-            Id_especial: toInt(i?.Id_especial), Especial: toText(i?.Especial), Id_extra: Math.max(0, toInt(i?.Id_extra)),
-            Extra: toText(i?.Extra) || null, Opcional: toInt(i?.Opcional), Frase: toText(i?.Frase),
-        })).filter((i) => i.Id_especial > 0),
+        // En orden alfabético, como llegan de la API y como los lee Companion (el orden de sus frases).
         actitud_prohibido: toArray(r['actitud_prohibido']).map((i: any) => ({
             Id_actitud: toInt(i?.Id_actitud), Actitud: toText(i?.Actitud), Tambien_la_deidad: toBoolean(i?.Tambien_la_deidad),
             Opcional: toInt(i?.Opcional), Frase: toText(i?.Frase),
         })).filter((i) => i.Id_actitud > 0),
+        clase_especial: toArray(r['clase_especial']).map((i: any) => ({
+            Id_especial: toInt(i?.Id_especial), Especial: toText(i?.Especial), Id_extra: Math.max(0, toInt(i?.Id_extra)),
+            Extra: toText(i?.Extra) || null, Opcional: toInt(i?.Opcional), Frase: toText(i?.Frase),
+        })).filter((i) => i.Id_especial > 0),
+        nivel_de_clase: toArray(r['nivel_de_clase']).map((i: any) => ({
+            Id_clase: toInt(i?.Id_clase), Clase: toText(i?.Clase), Nivel: toInt(i?.Nivel), Opcional: toInt(i?.Opcional), Frase: toText(i?.Frase),
+        })).filter((i) => i.Id_clase > 0),
     };
     return frasesDeRequisitos(salida).length > 0 ? salida : null;
 }
@@ -88,32 +91,21 @@ export function requisitosDelExtraDeDote(
 
 /** Las frases de lo que pide un extra, en el orden de la API («Clérigo de nivel 1»), cada una tal cual. */
 export function frasesDeRequisitos(requisitos: RequisitosDeExtra | null | undefined): string[] {
-    return condicionesDe(requisitos).map((i) => i.Frase);
+    return [...toArray(requisitos?.actitud_prohibido), ...toArray(requisitos?.clase_especial), ...toArray(requisitos?.nivel_de_clase)]
+        .map((i) => `${i?.Frase ?? ''}`.trim())
+        .filter((frase) => frase.length > 0);
 }
 
 /**
  * Lo que pide un extra en una línea, como Companion (`Detalles.requisitosDelExtra`, con el reparto de sus prerrequisitos):
- * las obligatorias (y los grupos de una sola) unidas con «y» y, detrás, cada grupo de alternativas (`Opcional` mayor que 0)
- * con «o» («Clérigo de nivel 1 y Expulsar (Energía negativa) o Reprender»). Vacío si no pide nada.
+ * los grupos de `agruparPrerrequisitos`, las obligatorias (y los grupos de una sola) unidas con «y» y, detrás, cada grupo
+ * de alternativas con «o» («Clérigo de nivel 1 y Expulsar (Energía negativa) o Reprender»). Vacío si no pide nada.
  */
 export function textoDeRequisitos(requisitos: RequisitosDeExtra | null | undefined): string {
-    const condiciones = condicionesDe(requisitos);
-    const grupos = new Map<number, string[]>();
-    condiciones.filter((i) => i.Opcional > 0).forEach((i) => grupos.set(i.Opcional, [...(grupos.get(i.Opcional) ?? []), i.Frase]));
-    const ordenados = [...grupos.entries()].sort(([a], [b]) => a - b).map(([, frases]) => frases);
-    const obligatorias = [...condiciones.filter((i) => i.Opcional <= 0).map((i) => i.Frase), ...ordenados.filter((g) => g.length === 1).flat()];
-    return unirLista([...obligatorias, ...ordenados.filter((g) => g.length > 1).map((frases) => unirLista(frases, 'o'))], 'y');
-}
-
-function condicionesDe(requisitos: RequisitosDeExtra | null | undefined): Array<{ Opcional: number; Frase: string; }> {
-    return [...toArray(requisitos?.nivel_de_clase), ...toArray(requisitos?.clase_especial), ...toArray(requisitos?.actitud_prohibido)]
-        .map((i) => ({ Opcional: toInt(i?.Opcional), Frase: `${i?.Frase ?? ''}`.trim() }))
-        .filter((i) => i.Frase.length > 0);
-}
-
-/** «a», «a o b», «a, b o c». */
-function unirLista(textos: string[], conjuncion: string): string {
-    return textos.length < 2 ? textos.join('') : `${textos.slice(0, -1).join(', ')} ${conjuncion} ${textos[textos.length - 1]}`;
+    return unirLista(agruparPrerrequisitos(requisitos).flatMap((grupo) => {
+        const frases = grupo.condiciones.map((c) => c.frase);
+        return grupo.opcional ? [unirLista(frases, 'o')] : frases;
+    }), 'y');
 }
 
 /**
