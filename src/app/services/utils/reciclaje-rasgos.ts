@@ -1,3 +1,4 @@
+import { Clase } from 'src/app/interfaces/clase';
 import { Conjuro } from 'src/app/interfaces/conjuro';
 import { EspecialClaseDetalle, EspecialDoteDeLista } from 'src/app/interfaces/especial';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
@@ -469,9 +470,9 @@ function lasDeLaMismaEleccion(motor: NuevoPersonajeService, hueco: HuecoDeRasgo,
     const dondeLaDa = (id: number, idClase: number): { idClase: number; nivelClase: number; } | null => {
         for (const entrada of clases.filter((c) => idClase <= 0 || toInt(c?.Id) === idClase)) {
             const clase = motor.claseDelCatalogo(toInt(entrada?.Id));
-            for (let n = 1; clase && n <= toInt(entrada?.Nivel); n++)
-                if (motor.filasDeLaTablaDeClase(clase, n).some((f) => f.tipo === 'especial' && f.id === id))
-                    return { idClase: toInt(clase.Id), nivelClase: n };
+            const laDa = clase ? filasHasta(motor, clase, toInt(entrada?.Nivel)).find(({ fila }) => fila.tipo === 'especial' && fila.id === id) : undefined;
+            if (clase && laDa)
+                return { idClase: toInt(clase.Id), nivelClase: laDa.nivelClase };
         }
         return null;
     };
@@ -495,20 +496,25 @@ function lasDeLaMismaEleccion(motor: NuevoPersonajeService, hueco: HuecoDeRasgo,
         .filter((c): c is CambioDeRasgo => c !== null));
 }
 
-/** Una fila de la tabla de la clase de un hueco, con su nivel de clase. */
-interface FilaConNivel {
+/** Una fila de la tabla de una clase, con su nivel de clase. */
+export interface FilaConNivel {
     nivelClase: number;
     fila: FilaDeTablaDeClase;
+}
+
+/** Las filas de la tabla de la clase hasta `hasta`, con su nivel (también las del reciclaje de un nivel de sustitución). */
+export function filasHasta(motor: NuevoPersonajeService, clase: Clase, hasta: number): FilaConNivel[] {
+    const filas: FilaConNivel[] = [];
+    for (let n = 1; n <= hasta; n++)
+        motor.filasDeLaTablaDeClase(clase, n).forEach((fila) => filas.push({ nivelClase: n, fila }));
+    return filas;
 }
 
 /** Las filas de la tabla de la clase del hueco hasta su nivel de ahora (el de antes de subir), con su nivel. */
 function filasDeLaClase(motor: NuevoPersonajeService, hueco: HuecoDeRasgo): FilaConNivel[] {
     const clase = motor.claseDelCatalogo(hueco.idClase);
     const nivel = toInt((motor.PersonajeCreacion.desgloseClases ?? []).find((c) => toInt(c?.Id) === hueco.idClase)?.Nivel);
-    const filas: FilaConNivel[] = [];
-    for (let n = 1; clase && n <= nivel; n++)
-        motor.filasDeLaTablaDeClase(clase, n).forEach((fila) => filas.push({ nivelClase: n, fila }));
-    return filas;
+    return clase ? filasHasta(motor, clase, nivel) : [];
 }
 
 /** Si una fila sale de lo que se eligió antes en su tabla (`id_especial_requerido` o `id_dote_requerida`): no se elige. */

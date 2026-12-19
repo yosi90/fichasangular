@@ -17,7 +17,7 @@ import {
 import { extraComparable, mismoExtra, normalizarTexto, toInt, toNumber } from './normalizacion';
 import { COSTE_RANGO_CLASEA, COSTE_RANGO_TRANSCLASEA, limiteRangosHabilidad, MULTIPLICADOR_PRIMER_NIVEL } from './puntos-habilidad';
 import { ConocidosQueFaltan, conocidosQueFaltanEntre, nivelDeClaveConjuro } from './reglas-magia';
-import { CambioDeRasgo, DoteElegidaEnElRasgo, fichaConLosCambiosDeClase, nombreConExtra } from './reciclaje-rasgos';
+import { CambioDeRasgo, DoteElegidaEnElRasgo, FilaConNivel, fichaConLosCambiosDeClase, filasHasta, nombreConExtra } from './reciclaje-rasgos';
 import { fichaConLoDelMotor } from './subida-nivel';
 import { motivoDeLosEnemigosDelNivel } from './enemigos-predilectos';
 
@@ -264,14 +264,6 @@ function faltabaAlTomarlo(motor: NuevoPersonajeService, juego: NivelDeSustitucio
 
 // --- Lo que cambia -------------------------------------------------------------------------------------------------------
 
-/** Las filas de la tabla de la clase hasta `hasta`, con su nivel. */
-function filasHasta(motor: NuevoPersonajeService, clase: Clase, hasta: number): Array<{ nivelClase: number; fila: FilaDeTablaDeClase; }> {
-    const filas: Array<{ nivelClase: number; fila: FilaDeTablaDeClase; }> = [];
-    for (let n = 1; n <= hasta; n++)
-        motor.filasDeLaTablaDeClase(clase, n).forEach((fila) => filas.push({ nivelClase: n, fila }));
-    return filas;
-}
-
 /** Hace `fn` con el hueco cambiado en el registro del motor (solo el `idNivelSustitucion`), y lo deja como estaba. */
 function conElNivelCambiado<T>(motor: NuevoPersonajeService, hueco: HuecoDeNivelSustitucion, idNivelSustitucion: number | null, fn: () => T): T {
     const nivel = nivelDelOrden(motor.PersonajeCreacion.Orden_niveles, { idClase: hueco.idClase, nivelClase: hueco.nivelClase });
@@ -375,8 +367,6 @@ export function analizarElNivel(motor: NuevoPersonajeService, entrada: Personaje
         motivo: motivos.length > 0 ? motivos.join(' ') : null,
     };
 }
-
-type FilaConNivel = { nivelClase: number; fila: FilaDeTablaDeClase; };
 
 /** Cuántas elecciones de enemigo predilecto dan esas filas de la tabla (como al subir: una por aptitud con
  * `Otorga_enemigo_predilecto`). */
