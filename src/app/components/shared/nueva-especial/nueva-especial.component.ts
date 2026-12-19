@@ -25,7 +25,7 @@ import { GrupoArmaService } from 'src/app/services/grupo-arma.service';
 import { GrupoArmaduraService } from 'src/app/services/grupo-armadura.service';
 import { SubtipoService } from 'src/app/services/subtipo.service';
 import { UserService } from 'src/app/services/user.service';
-import { normalizarTexto } from 'src/app/services/utils/normalizacion';
+import { normalizarTexto, toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { porNombre } from 'src/app/services/utils/orden-texto';
 import { RazaCatalogosService } from 'src/app/services/raza-catalogos.service';
 import { CatalogoBuscadorComponent, OpcionCatalogo, opcionesDeCatalogo } from '../catalogo-buscador/catalogo-buscador.component';
@@ -961,8 +961,8 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             id_dote_energia: this.entero(especial.Energia_de_la_dote?.Id),
             id_especial_compartidos: this.entero(especial.Extras_compartidos_con?.Id),
             id_especial_subtipo: this.entero(especial.Subtipo_del_extra_de?.Id),
-            cada_niveles: this.entero(especial.Repite_mismo_extra_cada_niveles) > 0 ? this.entero(especial.Repite_mismo_extra_cada_niveles) : null,
-            bonificador_extra: this.entero(especial.Bonificador_por_extra) > 0 ? this.entero(especial.Bonificador_por_extra) : null,
+            cada_niveles: toPositiveInt(especial.Repite_mismo_extra_cada_niveles),
+            bonificador_extra: toPositiveInt(especial.Bonificador_por_extra),
         });
         this.errores.limpiar();
         this.extrasDe = (especial.Extras_de ?? []).filter((item) => this.entero(item?.Id) > 0)
