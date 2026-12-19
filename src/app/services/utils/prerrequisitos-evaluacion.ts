@@ -188,6 +188,33 @@ export function evaluarAptitudEspecial(
 }
 
 /**
+ * El prerrequisito `clase_especial` (dotes y clases) contra sus aptitudes (`claseas`, con las que cumplen como otras): lo
+ * cumple si tiene la aptitud (por su `Id_especial` o, sin él, por su nombre) con el extra pedido (`cumpleExtraPedido`).
+ * `porGrado`, lo que dice el grado sumado entre clases («Ataque furtivo +3d6», `cumpleGradoPedido` de `totales-ficha.ts`,
+ * que lo calcula quien llama), manda si no es `null`. Una sola pieza para las dotes y las clases (revisor de duplicados).
+ */
+export function evaluarClaseEspecial(
+    entry: Record<string, any>,
+    claseas: readonly AptitudParaPrerrequisitos[],
+    porGrado: boolean | null,
+): Omit<EvaluacionPrerrequisito, 'frase'> {
+    const primera = (keys: string[]) => keys.find((key) => Object.prototype.hasOwnProperty.call(entry ?? {}, key));
+    const opcional = primera(['Opcional', 'opcional', 'o', 'O']);
+    const grupoOpcional = Math.max(0, toInt(opcional !== undefined ? entry[opcional] : 0, 0));
+    const idEspecial = ['Id_especial', 'id_especial', 'IdClaseEspecial', 'idClaseEspecial', 'Id', 'id', 'i']
+        .map((key) => toNumber(entry?.[key], 0)).find((n) => n > 0) ?? 0;
+    const nombreNorm = normalizarTexto(['Clase_especial', 'clase_especial', 'Especial', 'especial', 'Nombre', 'nombre']
+        .map((key) => `${entry?.[key] ?? ''}`.trim()).find((texto) => texto.length > 0) ?? '');
+    const evaluable = idEspecial > 0 || nombreNorm.length > 0;
+    const cumple = porGrado ?? claseas.some((especial) => {
+        const coincide = (idEspecial > 0 && toNumber(especial.id) === idEspecial)
+            || (nombreNorm.length > 0 && normalizarTexto(especial.nombre) === nombreNorm);
+        return coincide && cumpleExtraPedido(entry, especial);
+    });
+    return { grupoOpcional, evaluable, cumple: evaluable ? cumple : false, razonUnknown: 'Prerrequisito clase_especial con formato no reconocido' };
+}
+
+/**
  * Si lo que tiene el personaje (una dote, un especial) vale por su extra como el prerrequisito que lo pide (`dote` de las
  * dotes, `dote_elegida` de las clases, `clase_especial`). `Extra_comodin` manda: `'elegir'`, el mismo extra que se elige
  * para la dote que lo pide (`seleccion`); `'cualquiera'`, con cualquier extra. Sin marca, -1 es sin extra, > 0 ese

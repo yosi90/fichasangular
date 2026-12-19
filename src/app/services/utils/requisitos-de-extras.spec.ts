@@ -183,6 +183,10 @@ describe('requisitos de los extras (tanda 11)', () => {
             expect(nombres(expulsion, { 28: [501], [CONVERSION]: [502] })).toEqual(['Energía positiva']);
             // La reprensión del protosacerdote cumple como la expulsión con energía negativa.
             expect(nombres(expulsion, {}, [{ id: 28, idExtra: 502 }])).toEqual(['Energía negativa']);
+            // Expulsar energía cumple como ella con su elemento (Fuego), que no es una energía suya: no fija nada (C3 de
+            // la verificación de la 11b); con la conversión, la de esta.
+            expect(nombres(expulsion, {}, [{ id: 28, idExtra: 777 }])).toEqual(['Energía positiva', 'Energía negativa']);
+            expect(nombres(expulsion, { [CONVERSION]: [501] }, [{ id: 28, idExtra: 777 }])).toEqual(['Energía positiva']);
             expect(Array.from(extrasDeUnaEleccion(expulsion, { idsYaTomados: tomados({ 28: [110] }) }, null))).toEqual([]);
         });
 
