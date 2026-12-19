@@ -25,5 +25,11 @@
                 <li class="ficha-lista__item" *ngFor="let dominio of dominios">{{dominio}}</li>
             </ul>
         </app-ficha-lateral>
+
+        <app-ficha-lateral titulo="Lo que fija a sus devotos" *ngIf="extrasDevotos.length > 0">
+            <ul class="ficha-lista">
+                <li class="ficha-lista__item" *ngFor="let extra of extrasDevotos">{{extra}}</li>
+            </ul>
+        </app-ficha-lateral>
     </app-ficha-cuerpo>
 </app-ficha-detalle>

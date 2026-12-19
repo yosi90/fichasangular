@@ -15,7 +15,8 @@ import {
     EspecialGrado,
     EspecialHabilidadRef,
     EspecialRefSimple,
-    EspecialSePierde
+    EspecialSePierde,
+    RequisitosDeExtra
 } from "../interfaces/especial";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
 import { cabeceraApiConFirebase } from './platform-session.service';
@@ -28,6 +29,7 @@ import { leerComodin } from "src/app/services/utils/comodin";
 import { normalizarEsenciaRasgo } from './utils/incarnum-mapper';
 import { leerNivelesComoClase, normalizarPrerrequisitosEspecial } from './utils/aptitudes-clase';
 import { leerArmasNaturales } from './utils/armas-naturales';
+import { leerCumpleComo, leerRequisitosDeExtra } from './utils/requisitos-de-extras';
 import { normalizeManualOpcional } from './utils/manual-mapper';
 
 function normalizeRefSimple(raw: any): EspecialRefSimple {
@@ -93,7 +95,14 @@ function normalizeExtra(raw: any): EspecialExtraRef {
         Energia: idNombre(raw?.Energia),
         // El subtipo que da el extra (caché `especiales` 24, tanda 8z: el elemento de la especialidad elemental).
         Subtipo: idNombre(raw?.Subtipo),
+        // Lo que pide elegirlo (caché `especiales` 27, tanda 11: la energía del clérigo, el don divino del hierofante).
+        ...conRequisitos(raw?.Prerrequisitos),
     };
+}
+
+function conRequisitos(raw: unknown): { Prerrequisitos?: RequisitosDeExtra; } {
+    const requisitos = leerRequisitosDeExtra(raw);
+    return requisitos ? { Prerrequisitos: requisitos } : {};
 }
 
 function normalizeHabilidad(raw: any): EspecialHabilidadRef {
@@ -129,7 +138,7 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         Bonificadores: normalizeBonificadores(raw?.Bonificadores),
         Flags_extra: normalizeFlagsExtra(raw?.Flags_extra),
         Grado: normalizeGradoEspecial(raw?.Grado),
-        Cumple_como: idNombre(raw?.Cumple_como),
+        Cumple_como: leerCumpleComo(raw?.Cumple_como),
         Rd_se_apila: toBoolean(raw?.Rd_se_apila),
         Energia_de_la_dote: idNombre(raw?.Energia_de_la_dote),
         Extras_compartidos_con: idNombre(raw?.Extras_compartidos_con),

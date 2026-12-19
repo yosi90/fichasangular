@@ -1,5 +1,6 @@
 import { Conjuro, ListaComunConjuro, RequisitoLanzadorConjuro } from 'src/app/interfaces/conjuro';
 import { ConjuroEditable } from 'src/app/interfaces/conjuros-api';
+import { leerEspontaneoCon } from 'src/app/services/utils/requisitos-de-extras';
 import { Subdisciplinas } from 'src/app/interfaces/disciplina-conjuros';
 import { idNombres, toArray, toBoolean, toInt, toNullableText, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
 
@@ -185,6 +186,8 @@ export function normalizeConjuroApi(raw: any): Conjuro {
                 Clase: toText(item?.Clase),
                 Nivel: toInt(item?.Nivel),
                 Espontaneo: toBoolean(item?.Espontaneo),
+                // Las aptitudes con las que es espontáneo en esa clase (caché `conjuros` 9, tanda 11).
+                ...conEspontaneoCon(item?.Espontaneo_con),
             }))
             .filter((item) => item.Id_clase > 0 || item.Clase.trim().length > 0),
         Nivel_dominio: toStrictArray(raw?.Niveles_dominio ?? raw?.nd)
@@ -275,6 +278,7 @@ export function normalizeConjuroLegacy(raw: any): Conjuro {
             Clase: toText(item?.Clase),
             Nivel: toInt(item?.Nivel ?? item?.nivel),
             Espontaneo: toBoolean(item?.Espontaneo ?? item?.espontaneo),
+            ...conEspontaneoCon(item?.Espontaneo_con),
         })),
         Nivel_dominio: toArray(raw?.Nivel_dominio ?? raw?.Niveles_dominio ?? raw?.nd).map((item: any) => ({
             Id_dominio: toInt(item?.Id_dominio ?? item?.id_dominio),
@@ -299,4 +303,10 @@ export function normalizeConjuroLegacy(raw: any): Conjuro {
         Coste_px: toNumberOrNull(raw?.Coste_px ?? raw?.cpx),
         Oficial: toBoolean(raw?.Oficial ?? raw?.o),
     };
+}
+
+/** `Espontaneo_con` de un nivel de clase (tanda 11), solo si lo tiene. */
+function conEspontaneoCon(raw: unknown): { Espontaneo_con?: ReturnType<typeof leerEspontaneoCon>; } {
+    const con = leerEspontaneoCon(raw);
+    return con.length > 0 ? { Espontaneo_con: con } : {};
 }

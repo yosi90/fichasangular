@@ -10,6 +10,7 @@ import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { CompetenciasDeFicha, competenciasDeFicha, hayCompetenciasDeFicha } from 'src/app/services/utils/competencias';
 import { nombreConSuExtra, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { GrupoPrerrequisitos, agruparPrerrequisitos } from 'src/app/services/utils/prerrequisito-frase';
+import { frasesDeRequisitos } from 'src/app/services/utils/requisitos-de-extras';
 
 /** Cómo se enseñan las claves de `Bonificadores` que no se leen bien tal cual. */
 const NOMBRE_BONIFICADOR: Readonly<Record<string, string>> = {
@@ -149,6 +150,11 @@ export class DetallesEspecialComponent {
         ].filter((texto) => texto.length > 0);
     }
 
+    /** Lo que pide elegir el extra (tanda 11: «Clérigo de nivel 1»), con las frases de la API; vacío si nada. */
+    requisitosDelExtra(extra: EspecialExtraRef): string {
+        return frasesDeRequisitos(extra?.Prerrequisitos).join('; ');
+    }
+
     getExtrasOrdenados(): EspecialExtraRef[] {
         return [...(this.especial?.Extras ?? [])]
             .filter(extra => this.tieneTextoVisible(extra?.Extra))
@@ -221,6 +227,11 @@ export class DetallesEspecialComponent {
                 etiqueta: 'Subtipo',
                 valor: (especial.Subtipo?.Id ?? 0) > 0 ? especial.Subtipo.Nombre : null,
                 alPulsar: () => this.abrirDetalleSubtipo(),
+            },
+            // La aptitud cuyos prerrequisitos cumple, sin sumarse, y el extra con el que la cumple (tandas 8e y 11).
+            {
+                etiqueta: 'Cumple los prerrequisitos de',
+                valor: especial.Cumple_como ? nombreConSuExtra(especial.Cumple_como.Nombre, especial.Cumple_como.Extra?.Nombre ?? '') : null,
             },
             // Las dotes que da con cada extra de otra dote suya (tanda 10: *Lanzamiento crítico*).
             { etiqueta: 'Dotes que da', valor: (especial.Dotes_derivadas ?? []).map((d) => d.Frase).filter((f) => tieneTextoVisible(f)).join('; ') || null },

@@ -35,7 +35,21 @@ export interface DeidadDetalle {
      * los clérigos de San Cuthbert, LB o LN). Vacío: la regla general (a un paso, neutral solo si la deidad lo es).
      */
     Alineamientos_devotos?: { Id: number; Nombre: string; }[];
+    /**
+     * El extra de una aptitud que fija a sus devotos (caché `deidades` 4, tanda 11): los clérigos legales neutrales de Wee
+     * Jas canalizan energía negativa; los de San Cuthbert, positiva. `Alineamiento` `null`, a todos. Manda sobre lo que
+     * pide el extra por la actitud.
+     */
+    Extras_devotos?: ExtraDeLosDevotos[];
     Oficial: boolean;
+}
+
+/** Un extra que fija una deidad a sus devotos (`Extras_devotos`), con su `Frase` («Legal neutral: … (Energía negativa)»). */
+export interface ExtraDeLosDevotos {
+    Especial: { Id: number; Nombre: string; };
+    Extra: { Id: number; Nombre: string; };
+    Alineamiento: { Id: number; Nombre: string; } | null;
+    Frase: string;
 }
 
 

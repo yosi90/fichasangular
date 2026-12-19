@@ -97,6 +97,11 @@ export class DetallesConjuroComponent {
             .filter((item) => toInt(item?.Id_clase) > 0 && this.hasText(item?.Clase));
     }
 
+    /** Con qué aptitudes de esa clase es espontáneo (tanda 11), con las frases de la API: «… (Energía positiva)». */
+    frasesEspontaneoCon(nivel: Conjuro['Nivel_clase'][number]): string {
+        return (nivel?.Espontaneo_con ?? []).map((con) => con.Frase).filter((frase) => this.hasText(frase)).join(' o ');
+    }
+
     get nivelesDominioVisibles(): Conjuro['Nivel_dominio'] {
         if (this.conjuro?.Psionico === true)
             return [];

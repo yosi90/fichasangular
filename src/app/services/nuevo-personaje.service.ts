@@ -196,6 +196,7 @@ import {
     preparaDeTodaSuLista,
     puntuacionLanzamiento,
     ConocidosQueFaltan,
+    conocidosDeMasPorNivel,
     conocidosQueFaltanEntre,
 } from './utils/reglas-magia';
 import {
@@ -206,8 +207,10 @@ import {
     getAlineamientoBasicoIdPorNombre,
     getVectorDesdeNombreBasico,
     nombreBasicoDesdeVector,
+    nombreDeAlineamientoBasico,
 } from './utils/alineamiento-contrato';
-import { AptitudDelPersonaje, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, eleccionesDeLaFila, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, habilidadesPorExtraDeLaAptitud, esListaDeExcluidas, listaDeDotesDeLaAptitud, listadoConjurosClase, motivoFueraDeLaListaDeLaAptitud, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, pgEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
+import { ContextoDeRequisitosDeExtra, motivosDelExtra, requisitosDelExtraDeDote } from './utils/requisitos-de-extras';
+import { AptitudDelPersonaje, ReglasDeLosExtrasDeAptitud, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, eleccionesDeLaFila, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, habilidadesPorExtraDeLaAptitud, esListaDeExcluidas, listaDeDotesDeLaAptitud, listadoConjurosClase, motivoFueraDeLaListaDeLaAptitud, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, pgEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
 import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
 import { bonificadorAtaqueEpico, bonificadorSalvacionEpico, epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorClase } from './utils/niveles-epicos';
@@ -3139,10 +3142,41 @@ export class NuevoPersonajeService {
      * ya elegidos de cada aptitud y las energías elegidas con cada dote. Las piden igual la creación, la subida de nivel
      * (`elegirExtrasDeLosPendientes`) y el reciclaje de rasgos (C2 de la revisión del máster de la 8y).
      */
-    reglasDeLosExtrasDeAptitud(): { idsYaTomados: (idEspecial: number, idClase: number) => number[]; energiasDeLaDote: (idDote: number) => number[]; } {
+    reglasDeLosExtrasDeAptitud(): Required<ReglasDeLosExtrasDeAptitud> {
         return {
             idsYaTomados: (idEspecial, idClase) => this.idsExtraDeAptitud(idEspecial, idClase),
             energiasDeLaDote: (idDote) => this.energiasElegidasConLaDote(idDote),
+            requisitosDeLosExtras: () => this.contextoDeRequisitosDeExtra(),
+        };
+    }
+
+    /**
+     * Lo del personaje que miran los requisitos de un extra (tanda 11, `requisitos-de-extras.ts`): sus niveles de cada clase,
+     * sus aptitudes (con las que cumplen como otras), las actitudes de su alineamiento y de su deidad, y lo que su deidad fija
+     * a sus devotos (la energía de los clérigos de Wee Jas).
+     */
+    contextoDeRequisitosDeExtra(): ContextoDeRequisitosDeExtra {
+        const pj = this.personajeCreacion;
+        const nivelesDeClase = new Map<number, number>();
+        (pj?.desgloseClases ?? []).forEach((entrada) => {
+            const id = toInt(this.obtenerClaseDeDesglose(entrada)?.Id);
+            if (id > 0)
+                nivelesDeClase.set(id, Math.max(nivelesDeClase.get(id) ?? 0, toInt(entrada?.Nivel)));
+        });
+        const aptitudes = conLasQueCumplenComo((pj?.Claseas ?? []).map((item) => ({
+            id: toInt((item as any)?.Id) > 0 ? toInt((item as any)?.Id) : null,
+            nombre: `${item?.Nombre ?? ''}`.trim(),
+            idExtra: toInt((item as any)?.Id_extra) > 0 ? toInt((item as any)?.Id_extra) : null,
+            extra: `${item?.Extra ?? ''}`.trim(),
+        })), this.catalogoClases);
+        const deidad = this.obtenerDeidadSeleccionada();
+        return {
+            nivelesDeClase,
+            aptitudes: aptitudes.map((a) => ({ id: toInt(a.id), idExtra: a.idExtra })),
+            actitudes: actitudesDeAlineamientoBasico(`${pj?.Alineamiento ?? ''}`),
+            actitudesDeLaDeidad: deidad ? actitudesDeAlineamientoBasico(nombreDeAlineamientoBasico(toInt(deidad.Alineamiento?.Id_basico))) : [],
+            idBasico: getAlineamientoBasicoIdPorNombre(`${pj?.Alineamiento ?? ''}`),
+            deidad: deidad ? { Nombre: deidad.Nombre, Extras_devotos: deidad.Extras_devotos ?? [] } : null,
         };
     }
 
@@ -4779,7 +4813,7 @@ export class NuevoPersonajeService {
      */
     private refrescarSesionConjurosSiAbreNivel(idDote: number): void {
         const abre = (this.estadoFlujo.conjuros.entradas ?? []).some((entrada) => {
-            const clase = this.catalogoClases.find((item) => toNumber(item?.Id) === toNumber(entrada?.claseObjetivo?.id));
+            const clase = this.claseDelCatalogo(entrada?.claseObjetivo?.id);
             return (clase?.Conjuros?.Niveles_con_requisito ?? []).some((fila) => toNumber(fila?.Dote?.Id) === idDote);
         });
         if (abre)
@@ -5507,8 +5541,11 @@ export class NuevoPersonajeService {
                 evaluacion: { estado: 'blocked_failed', razones: [motivoEpica], advertencias: [] },
             };
         const sujeto = this.dotesDelSujetoDeLaPendiente(pendiente);
+        // Sin los extras que piden algo que no tiene (`Prerrequisitos_por_extra`, tanda 11); en el compañero, no se mira.
+        const requisitos = (dote.Prerrequisitos_por_extra ?? []).length > 0 && !sujeto.companero ? this.contextoDeRequisitosDeExtra() : null;
         const extrasBase = this.soloConElArmaDeSuDeidad(dote, pendiente, this.resolverExtrasDisponiblesDote(dote, sujeto))
-            .filter((extra) => motivoFueraDeLaListaDeLaAptitud(pendiente.listaDotes, toInt(dote.Id), '', toInt(extra.Id)) === null);
+            .filter((extra) => motivoFueraDeLaListaDeLaAptitud(pendiente.listaDotes, toInt(dote.Id), '', toInt(extra.Id)) === null)
+            .filter((extra) => !requisitos || motivosDelExtra(0, toInt(extra.Id), requisitosDelExtraDeDote(dote, toInt(extra.Id)), requisitos).length < 1);
         const extrasDisponibles = this.filtrarExtrasPorRepeticionDote(dote, extrasBase, sujeto);
         // Las del compañero se juzgan como criatura, con lo que tiene en el DG en que la gana.
         const contextoFijo = pendiente.contexto ?? (sujeto.companero
@@ -6357,7 +6394,7 @@ export class NuevoPersonajeService {
     private obtenerClaseDeDesglose(entrada: { Id?: number; Nombre?: string; } | null | undefined): Clase | null {
         const id = toInt(entrada?.Id);
         if (id > 0) {
-            const porId = this.catalogoClases.find((clase) => toInt(clase?.Id) === id);
+            const porId = this.claseDelCatalogo(id);
             if (porId)
                 return porId;
         }
@@ -6517,7 +6554,7 @@ export class NuevoPersonajeService {
         const obligada = claseObligada(this.contextoClasesDeMonstruo());
         if (!obligada)
             return null;
-        const clase = this.catalogoClases.find((item) => toInt(item?.Id) === toInt(obligada.clase.Id)) ?? null;
+        const clase = this.claseDelCatalogo(obligada.clase.Id);
         return clase ? { clase, motivo: obligada.motivo } : null;
     }
 
@@ -10381,7 +10418,7 @@ export class NuevoPersonajeService {
 
     /** Las clases que tiene el personaje y cómo buscar una en el catálogo, para `esClaseCompatibleConRestringida`. */
     private contextoCompatibles(tiene: number[]): ContextoCompatibles {
-        return { tiene: tiene.filter((id) => id > 0), clase: (id) => this.catalogoClases.find((c) => toInt(c?.Id) === id) };
+        return { tiene: tiene.filter((id) => id > 0), clase: (id) => this.claseDelCatalogo(id) };
     }
 
     /** Los niveles de sustitución de la clase en su entrada del desglose (`Niveles_sustitucion`), como en la ficha guardada. */
@@ -11552,7 +11589,7 @@ export class NuevoPersonajeService {
      */
     conjurosDeDotesPendientes(): ConjurosDeDotePendientes[] {
         return [...this.cuposDeConjurosDeDotes().values()].flatMap((grupo) => {
-            const clase = this.catalogoClases.find((item) => toInt(item?.Id) === grupo.idClase);
+            const clase = this.claseDelCatalogo(grupo.idClase);
             if (!clase)
                 return [];
             const claseNorm = normalizarTexto(clase.Nombre ?? '');
@@ -11895,7 +11932,7 @@ export class NuevoPersonajeService {
         const usaConocidosTotal = !!claseObjetivo?.Conjuros?.Conocidos_total || !!libro;
         const usaConocidosPorNivel = !!claseObjetivo?.Conjuros?.Conocidos_nivel_a_nivel;
         const cupoPorNivel = usaConocidosPorNivel
-            ? this.calcularDeltaConocidosPorNivel(detalleActual, detallePrevio)
+            ? conocidosDeMasPorNivel(detallePrevio, detalleActual)
             : {};
         const totalPorNivel = Object.values(cupoPorNivel).reduce((acc, value) => acc + Math.max(0, toNumber(value)), 0);
         const requiereSeleccionManual = cupoTotal > 0 || totalPorNivel > 0;
@@ -12032,27 +12069,6 @@ export class NuevoPersonajeService {
             .filter((item): item is ConjuroAniadibleLibro => item.nivel !== null);
     }
 
-    private calcularDeltaConocidosPorNivel(
-        detalleActual: ClaseNivelDetalle,
-        detallePrevio: ClaseNivelDetalle | null
-    ): Record<number, number> {
-        const actual = this.normalizarMapaConjurosPorNivel(detalleActual?.Conjuros_conocidos_nivel_a_nivel);
-        const previo = this.normalizarMapaConjurosPorNivel(detallePrevio?.Conjuros_conocidos_nivel_a_nivel);
-        const niveles = new Set<number>([
-            ...Object.keys(actual).map((key) => toNumber(key)),
-            ...Object.keys(previo).map((key) => toNumber(key)),
-        ]);
-        const delta: Record<number, number> = {};
-        niveles.forEach((nivel) => {
-            if (!Number.isFinite(nivel) || nivel < 0)
-                return;
-            const valor = Math.max(0, toNumber(actual[nivel]) - toNumber(previo[nivel]));
-            if (valor > 0)
-                delta[nivel] = valor;
-        });
-        return delta;
-    }
-
     private construirNivelesAccesiblesDesdeDiarios(mapaDiarios: Record<number, number>, sinRequisito: Set<number> = new Set()): Set<number> {
         const resultado = new Set<number>();
         Object.keys(mapaDiarios)
@@ -12077,7 +12093,7 @@ export class NuevoPersonajeService {
         const id = toNumber(clase?.Conjuros?.Clase_origen?.Id);
         if (id <= 0 || id === toNumber(clase?.Id))
             return null;
-        return this.catalogoClases.find((item) => toNumber(item?.Id) === id) ?? null;
+        return this.claseDelCatalogo(id);
     }
 
     /** Los niveles de conjuro de la clase que piden una aptitud o una dote que el personaje no tiene. */
@@ -12387,7 +12403,7 @@ export class NuevoPersonajeService {
             return salida;
         (this.personajeCreacion?.Orden_niveles ?? [])
             .filter((nivel) => queLaAumentan.has(toInt(nivel?.idClase))
-                && toInt(this.catalogoClases.find((clase) => toInt(clase?.Id) === toInt(nivel?.idClase))?.Conjuros?.Dominio_cantidad) > 0)
+                && toInt(this.claseDelCatalogo(nivel?.idClase)?.Conjuros?.Dominio_cantidad) > 0)
             .forEach((nivel) => (nivel?.elecciones ?? [])
                 .filter((eleccion) => eleccion?.tipo === 'dominio')
                 .forEach((eleccion) => {
@@ -12649,19 +12665,6 @@ export class NuevoPersonajeService {
         });
     }
 
-    private normalizarMapaConjurosPorNivel(mapa: Record<string, number> | undefined | null): Record<number, number> {
-        const resultado: Record<number, number> = {};
-        if (!mapa)
-            return resultado;
-
-        Object.keys(mapa).forEach((key) => {
-            const nivel = nivelDeClaveConjuro(key);
-            if (nivel < 0)
-                return;
-            resultado[nivel] = Math.max(0, toNumber((mapa as Record<string, any>)[key]));
-        });
-        return resultado;
-    }
 
     private esConjuroYaConocidoPorClase(nombreClase: string, idConjuro: number): boolean {
         const id = toInt(idConjuro);
@@ -13561,7 +13564,7 @@ export class NuevoPersonajeService {
         sumados.forEach(({ idClase, idEspecial, deMas }) => {
             if (deMas <= 0)
                 return;
-            const clase = this.catalogoClases.find((item) => toInt(item?.Id) === idClase) ?? null;
+            const clase = this.claseDelCatalogo(idClase);
             const fila = especialDeLaTablaAlNivel(clase, idEspecial, (niveles.get(idClase) ?? 0) + deMas);
             if (!fila)
                 return;
@@ -15199,7 +15202,7 @@ export class NuevoPersonajeService {
                 { idClase: toInt(c.idClase), idDote: Math.max(0, toInt(c.idDote)) }]));
         pj.Conjuros = (pj.Conjuros ?? []).flatMap((conjuro) => {
             const clases = (clasePorConjuro.get(toInt(conjuro?.Id)) ?? [])
-                .map(({ idClase, idDote }) => ({ nombre: this.catalogoClases.find((clase) => toInt(clase?.Id) === idClase)?.Nombre, idDote }))
+                .map(({ idClase, idDote }) => ({ nombre: this.claseDelCatalogo(idClase)?.Nombre, idDote }))
                 .filter((c): c is { nombre: string; idDote: number; } => !!c.nombre);
             return clases.length < 1 ? [conjuro] : clases.map(({ nombre, idDote }) =>
                 ({ ...conjuro, Clase_origen: nombre, Origen_clase: nombre, ...(idDote > 0 ? { Id_dote: idDote } : {}) } as Conjuro));
@@ -15230,7 +15233,7 @@ export class NuevoPersonajeService {
         // Las clases cerradas por multiclase, con el orden real (sin contar las de sus compatibles).
         const libres = new Set((this.razaSeleccionada?.Clases_multiclase_libre ?? []).map((libre) => toInt(libre?.Id)));
         niveles.forEach((nivel, i) => {
-            const clase = this.catalogoClases.find((c) => toInt(c?.Id) === toInt(nivel?.idClase));
+            const clase = this.claseDelCatalogo(nivel?.idClase);
             if (!clase?.Multiclase_restringida || libres.has(toInt(clase.Id)) || niveles.findIndex((n) => toInt(n.idClase) === toInt(clase.Id)) !== i)
                 return;
             const contexto = this.contextoCompatibles(niveles.map((n) => toInt(n.idClase)));
@@ -15248,8 +15251,8 @@ export class NuevoPersonajeService {
             .map((c) => normalizarTexto(c?.Nombre ?? '')));
         this.progresionLanzadorSelecciones = this.normalizarSeleccionesProgresionLanzadorBorrador(datos.entrada?.progresionLanzador?.selecciones);
         this.progresionLanzadorSelecciones.forEach((seleccion) => {
-            const objetivo = this.catalogoClases.find((c) => toInt(c?.Id) === toInt(seleccion.idClaseObjetivo));
-            const aplicada = this.catalogoClases.find((c) => toInt(c?.Id) === toInt(seleccion.idClaseAplicada));
+            const objetivo = this.claseDelCatalogo(seleccion.idClaseObjetivo);
+            const aplicada = this.claseDelCatalogo(seleccion.idClaseAplicada);
             if (objetivo && !(aplicada && exSinMagia.has(normalizarTexto(aplicada.Nombre)))
                 && aumentoSubeTabla(this.catalogoClases, seleccion))
                 this.incrementarBonusNivelLanzadorClase(objetivo.Nombre, 1);
@@ -15313,7 +15316,7 @@ export class NuevoPersonajeService {
      */
     getIntercambioConjurosDelNivel(): IntercambioConjurosNivel | null {
         const nivel = this.nivelEnCurso;
-        const clase = nivel ? this.catalogoClases.find((c) => toInt(c?.Id) === nivel.idClase) ?? null : null;
+        const clase = nivel ? this.claseDelCatalogo(nivel.idClase) : null;
         const intercambio = clase?.Conjuros?.Intercambio ?? null;
         if (!clase || !nivel || !intercambio || !tocaIntercambioConjuros(intercambio, nivel.nivelClase))
             return null;
@@ -15461,7 +15464,7 @@ export class NuevoPersonajeService {
         });
         const hasta = nivelesDeClaseHasta(orden, indice);
         const ataqueDe = (idClase: number, nivel: number) => {
-            const clase = this.catalogoClases.find((c) => toInt(c?.Id) === idClase);
+            const clase = this.claseDelCatalogo(idClase);
             return clase && nivel > 0 ? (primerEntero(this.obtenerDetalleNivelClase(clase, nivel)?.Ataque_base) ?? 0) : 0;
         };
         // Lo que sumaron al ataque base los niveles posteriores: la diferencia de su tabla, salvo los épicos, que no dan
@@ -15475,7 +15478,7 @@ export class NuevoPersonajeService {
         // Lo mismo con las salvaciones base (H5 de las revisiones del máster): lo que sumaron las tablas de los niveles
         // posteriores no épicos y el bonificador épico de salvación de entonces.
         const salvacionDe = (idClase: number, nivel: number, clave: 'Fortaleza' | 'Reflejos' | 'Voluntad') => {
-            const clase = this.catalogoClases.find((c) => toInt(c?.Id) === idClase);
+            const clase = this.claseDelCatalogo(idClase);
             return clase && nivel > 0 ? (primerEntero(this.obtenerDetalleNivelClase(clase, nivel)?.Salvaciones?.[clave]) ?? 0) : 0;
         };
         const salvacionPosteriores = (clave: 'Fortaleza' | 'Reflejos' | 'Voluntad') => posteriores.reduce((acc, n, i) => marcas[indice + 1 + i] === true ? acc
@@ -16580,7 +16583,7 @@ export class NuevoPersonajeService {
         if (dgPlantillas > 0)
             pasos.push({ tipo: 'plantilla_dg', indice: null, etiqueta: `DG de plantilla (${dgPlantillas})`, nivelPersonaje: dgRaza + dgPlantillas });
         (this.personajeCreacion?.Orden_niveles ?? []).forEach((n, i) => {
-            const clase = this.catalogoClases.find((c) => toInt(c?.Id) === toInt(n?.idClase));
+            const clase = this.claseDelCatalogo(n?.idClase);
             pasos.push({
                 tipo: 'clase', indice: i, nivelPersonaje: dgRaza + dgPlantillas + i + 1,
                 etiqueta: mayusculaInicial(etiquetaDelNivel(i, clase?.Nombre, n?.nivelClase)),

@@ -1,4 +1,5 @@
 import { PrerrequisitoItem } from './prerrequisito';
+import { RequisitosDeExtra } from './especial';
 import { Comodin } from './comodin';
 import { ManualReferencia } from './manual';
 import { DoteIncarnum } from './incarnum';
@@ -233,6 +234,8 @@ export interface Dote {
      */
     Mascota_nivel_efectivo?: DoteMascotaNivelEfectivo[];
     Prerrequisitos: DotePrerrequisitos;
+    /** Lo que pide elegir cada extra (caché `dotes` 37, tanda 11); sin el campo, nada. */
+    Prerrequisitos_por_extra?: { Id_extra: number; Prerrequisitos: RequisitosDeExtra; }[];
 }
 
 /** Una fila de `Mascota_nivel_efectivo` de una dote. */

@@ -655,13 +655,15 @@ export function vecesQueTieneLaDote(coincidencias: ReadonlyArray<{ porEquivalenc
  * del máster de la tanda 8e), por su id y por su nombre, de las tablas de las clases del catálogo y de lo que dan según
  * los niveles de una clase ex (`Segun_ex_clase`): la *Imposición de manos (paladín caído)* cumple *Imposición de manos*.
  */
-function aptitudesQueCumplenComo(catalogo: Array<Clase | null | undefined>): Map<string, { id: number; nombre: string; }> {
-    const salida = new Map<string, { id: number; nombre: string; }>();
+function aptitudesQueCumplenComo(catalogo: Array<Clase | null | undefined>): Map<string, DestinoDelCumpleComo> {
+    const salida = new Map<string, DestinoDelCumpleComo>();
     const anotar = (especial: Record<string, any> | null | undefined) => {
         const como = especial?.['Cumple_como'];
         if (toInt(como?.['Id']) <= 0)
             return;
-        const destino = { id: toInt(como['Id']), nombre: `${como['Nombre'] ?? ''}`.trim() };
+        const extra = toInt(como?.['Extra']?.['Id']) > 0
+            ? { id: toInt(como['Extra']['Id']), nombre: `${como['Extra']['Nombre'] ?? ''}`.trim() } : null;
+        const destino = { id: toInt(como['Id']), nombre: `${como['Nombre'] ?? ''}`.trim(), extra };
         if (toInt(especial?.['Id']) > 0)
             salida.set(`id:${toInt(especial?.['Id'])}`, destino);
         const nombre = normalizarTexto(`${especial?.['Nombre'] ?? ''}`);
@@ -678,10 +680,18 @@ function aptitudesQueCumplenComo(catalogo: Array<Clase | null | undefined>): Map
     return salida;
 }
 
+/** La aptitud como la que cumple otra (`Cumple_como`) y, si lo fija, el extra con el que la cumple (tanda 11). */
+interface DestinoDelCumpleComo {
+    id: number;
+    nombre: string;
+    extra: { id: number; nombre: string; } | null;
+}
+
 /**
- * `aptitudes` y, detrás, cada aptitud cuyos prerrequisitos cumple una de ellas sin sumarse (`Cumple_como`), con su extra:
- * el guardia negro que fue paladín cumple *Toque azur* con su *Imposición de manos (paladín caído)*. No suma nada: los
- * grados siguen saliendo de `gradosSumados`.
+ * `aptitudes` y, detrás, cada aptitud cuyos prerrequisitos cumple una de ellas sin sumarse (`Cumple_como`), con su extra
+ * (o con el que fija `Cumple_como.Extra`, tanda 11: *Reprender muertos vivientes* cumple *Expulsar o reprender muertos
+ * vivientes* con *Energía negativa*): el guardia negro que fue paladín cumple *Toque azur* con su *Imposición de manos
+ * (paladín caído)*. No suma nada: los grados siguen saliendo de `gradosSumados`.
  */
 export function conLasQueCumplenComo<T extends AptitudParaPrerrequisitos>(
     aptitudes: T[],
@@ -693,7 +703,11 @@ export function conLasQueCumplenComo<T extends AptitudParaPrerrequisitos>(
     const extra = aptitudes.flatMap((aptitud) => {
         const destino = (toInt(aptitud.id) > 0 ? comoQue.get(`id:${toInt(aptitud.id)}`) : undefined)
             ?? comoQue.get(`nombre:${normalizarTexto(aptitud.nombre)}`);
-        return destino ? [{ id: destino.id, nombre: destino.nombre, idExtra: aptitud.idExtra, extra: aptitud.extra }] : [];
+        if (!destino)
+            return [];
+        return [destino.extra
+            ? { id: destino.id, nombre: destino.nombre, idExtra: destino.extra.id, extra: destino.extra.nombre }
+            : { id: destino.id, nombre: destino.nombre, idExtra: aptitud.idExtra, extra: aptitud.extra }];
     });
     return [...aptitudes, ...extra];
 }

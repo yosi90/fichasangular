@@ -612,7 +612,7 @@ export interface ClaseSegunExClase {
     Nivel_ex: number;
     Nivel: number;
     /** Con la aptitud cuyos prerrequisitos cumple, sin sumarse (`Cumple_como`; H3 de la revisión del máster de la 8e). */
-    Especial: Id_nombre & { Cumple_como?: Id_nombre | null; };
+    Especial: Id_nombre & { Cumple_como?: (Id_nombre & { Extra?: Id_nombre | null; }) | null; };
     Extra: Id_nombre;
 }
 

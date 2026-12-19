@@ -20,6 +20,8 @@ export class DetallesDeidadComponent {
         this.datos = this.construirDatos();
         this.ambitos = nombresVisibles(valor?.Ambitos);
         this.dominios = nombresVisibles(valor?.Dominios);
+        // Lo que fija a sus devotos (tanda 11: la energía de los clérigos de Wee Jas), con las frases de la API.
+        this.extrasDevotos = (valor?.Extras_devotos ?? []).map((x) => x.Frase).filter((frase) => tieneTextoVisible(frase));
     }
     get deidad(): DeidadDetalle {
         return this.deidadActual;
@@ -30,6 +32,7 @@ export class DetallesDeidadComponent {
     datos: DatoFicha[] = [];
     ambitos: string[] = [];
     dominios: string[] = [];
+    extrasDevotos: string[] = [];
 
     constructor(private manualDetalleNavSvc: ManualDetalleNavigationService, private userSvc: UserService) { }
 
@@ -65,6 +68,8 @@ export class DetallesDeidadComponent {
             { etiqueta: 'Alineamiento', valor: deidad.Alineamiento?.Nombre },
             { etiqueta: 'Pabellón', valor: deidad.Pabellon?.Nombre },
             { etiqueta: 'Género', valor: deidad.Genero?.Nombre },
+            // Los únicos alineamientos de sus devotos de una clase que sigue el de su deidad (San Cuthbert: LB o LN).
+            { etiqueta: 'Alineamientos de sus devotos', valor: nombresVisibles(deidad.Alineamientos_devotos).join(', ') || null },
             {
                 etiqueta: 'Arma predilecta',
                 valor: this.tieneArmaVisible() ? deidad.Arma.Nombre : null,

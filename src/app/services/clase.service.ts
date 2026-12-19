@@ -32,6 +32,7 @@ import {
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
 import { cabeceraApiConFirebase } from './platform-session.service';
 import { idNombre, idNombres, idsUnicosOrdenados, normalizarTexto, toArray, toBoolean, toInt, toIntOrNull, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
+import { leerCumpleComo } from 'src/app/services/utils/requisitos-de-extras';
 import { normalizeManualApi } from 'src/app/services/utils/manual-mapper';
 import { cacheRtdbOApi, escucharRtdb, listaRtdb } from './catalogo-api';
 import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
@@ -620,7 +621,7 @@ export function normalizeClase(raw: any): Clase {
             Clase_ex: idNombre(item?.Clase_ex, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
             Nivel_ex: toNumber(item?.Nivel_ex),
             Nivel: toNumber(item?.Nivel, 1),
-            Especial: { ...(idNombre(item?.Especial, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' }), Cumple_como: idNombre(item?.Especial?.Cumple_como) },
+            Especial: { ...(idNombre(item?.Especial, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' }), Cumple_como: leerCumpleComo(item?.Especial?.Cumple_como) },
             Extra: idNombre(item?.Extra, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
         })),
         Intercambio_ex_clase: toArray(raw?.Intercambio_ex_clase).map((item: any) => ({

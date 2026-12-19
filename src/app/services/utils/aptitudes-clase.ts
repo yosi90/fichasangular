@@ -9,6 +9,7 @@ import { idNombre, primerEntero, toArray, toBoolean, toInt, toText } from 'src/a
 import { MotivosPrerrequisitos, compararActitud } from 'src/app/services/utils/prerrequisitos-evaluacion';
 import { frasePrerrequisito, grupoOpcionalPrerrequisito } from 'src/app/services/utils/prerrequisito-frase';
 import { tieneTextoVisible } from 'src/app/services/utils/texto-visible';
+import { ContextoDeRequisitosDeExtra, motivosDelExtra } from 'src/app/services/utils/requisitos-de-extras';
 import type { ClaseEspecialExtraPendiente, SeleccionExtrasEspecialesClase } from 'src/app/services/nuevo-personaje.service';
 
 /*
@@ -305,6 +306,8 @@ export async function elegirExtrasDeLosPendientes(
         cargarEspecial: (idEspecial: number) => Promise<ReglasDelExtraDeAptitud | null | undefined>;
         /** Las energías que eligió con esa dote (tanda 8y: *Sustitución de energía*, para la especialidad elemental). */
         energiasDeLaDote?: (idDote: number) => number[];
+        /** Lo del personaje para lo que pide cada extra (tanda 11). */
+        requisitosDeLosExtras?: () => ContextoDeRequisitosDeExtra;
         sinExtras: (pendiente: ClaseEspecialExtraPendiente) => Promise<unknown>;
         elegir: (pendiente: ClaseEspecialExtraPendiente, titulo: string, extras: ExtraElegibleEspecial[]) => Promise<ExtraElegibleEspecial | null | undefined>;
     },
@@ -334,7 +337,15 @@ export async function elegirExtrasDeLosPendientes(
 
 /** Lo de una aptitud que decide qué extras se le ofrecen (`extrasDeLaAptitudConSusReglas`). */
 export type ReglasDelExtraDeAptitud = Pick<EspecialClaseDetalle, 'Extras' | 'Energia_de_la_dote' | 'Extras_compartidos_con'
-    | 'Extras_de' | 'Repite_mismo_extra_cada_niveles'>;
+    | 'Extras_de' | 'Repite_mismo_extra_cada_niveles'> & { Id?: number; };
+
+/** Lo que miran las reglas de los extras de una aptitud: lo que ya tiene y, si lo da, lo que piden sus extras (tanda 11). */
+export interface ReglasDeLosExtrasDeAptitud {
+    idsYaTomados: (idEspecial: number, idClase: number) => number[];
+    energiasDeLaDote?: (idDote: number) => number[];
+    /** Lo del personaje para lo que pide cada extra (`requisitos-de-extras.ts`); sin él, no se mira. */
+    requisitosDeLosExtras?: () => ContextoDeRequisitosDeExtra;
+}
 
 /**
  * Cuántas veces puede tener el mismo extra una elección hecha a ese nivel de su clase, con `Repite_mismo_extra_cada_niveles`
@@ -353,11 +364,12 @@ export function topeDelMismoExtraAlNivel(nivel: number, cada: number): number {
  * con alguna de esas aptitudes (la familiaridad con el terreno mejorada, los terrenos de la familiaridad y de la
  * planaria) y, con `Repite_mismo_extra_cada_niveles` y el nivel de la clase en esta elección (`nivelClase`), solo los que
  * aún no llegan a su tope a ese nivel (`topeDelMismoExtraAlNivel`); sin el nivel, sin tope (la API lo comprueba igual).
- * Cada extra que da una energía, con su `energia`.
+ * Con `requisitosDeLosExtras` (tanda 11), sin los que no cumplen lo que piden (`Prerrequisitos` del extra) ni los que su
+ * deidad no deja (`Extras_devotos`: los clérigos de Wee Jas). Cada extra que da una energía, con su `energia`.
  */
 export function extrasDeLaAptitudConSusReglas(
     especial: ReglasDelExtraDeAptitud | null | undefined,
-    reglas: { idsYaTomados: (idEspecial: number, idClase: number) => number[]; energiasDeLaDote?: (idDote: number) => number[]; },
+    reglas: ReglasDeLosExtrasDeAptitud,
     idsYaTomados: Iterable<number>,
     nivelClase: number | null = null,
 ): ExtraElegibleEspecial[] {
@@ -371,7 +383,10 @@ export function extrasDeLaAptitudConSusReglas(
     const idDote = toInt(especial?.Energia_de_la_dote?.Id);
     const energias = idDote > 0 && reglas.energiasDeLaDote ? new Set(reglas.energiasDeLaDote(idDote)) : null;
     const energiaDe = new Map(toArray(especial?.Extras).map((e) => [toInt(e?.Id_extra), e?.Energia ?? null] as const));
+    const contexto = reglas.requisitosDeLosExtras?.() ?? null;
+    const requisitosDe = new Map(toArray(especial?.Extras).map((e) => [toInt(e?.Id_extra), e?.Prerrequisitos ?? null] as const));
     return extrasElegiblesEspecial(especial, tomados)
+        .filter((extra) => contexto === null || motivosDelExtra(toInt(especial?.Id), extra.id, requisitosDe.get(extra.id), contexto).length < 1)
         .filter((extra) => !deLaOtra.has(extra.id))
         .filter((extra) => deLosOrigenes === null || deLosOrigenes.has(extra.id))
         .filter((extra) => tope === null || tomados.filter((id) => id === extra.id).length < tope)
@@ -468,21 +483,27 @@ export function conjurosDeAptitudes(clase: Clase | null | undefined, aptitudes: 
 /**
  * La lista de conjuros de la clase para el personaje, sin repetir conjuros y por este orden (el de la API al comprar en
  * la tienda del libro): la suya (`Listado`), la de sus aptitudes y la de su clase de origen (`Clase_origen`), si la da.
+ * Un conjuro es espontáneo si lo es su fila o la de una aptitud que tiene, con su extra (tanda 11: *Curar heridas leves*,
+ * en el clérigo que canaliza energía positiva): de uno repetido se queda la primera fila, espontánea si lo es la de una
+ * de sus aptitudes.
  */
 export function listadoConjurosClase(
     clase: Clase | null | undefined,
     aptitudes: AptitudDelPersonaje[],
     claseOrigen: Clase | null = null
 ): ClaseConjuroRef[] {
+    const deSusAptitudes = conjurosDeAptitudes(clase, aptitudes);
+    const espontaneos = new Set(deSusAptitudes.filter((ref) => ref?.Espontaneo === true).map((ref) => toInt(ref?.Id)));
     const ids = new Set<number>();
-    return [...toArray(clase?.Conjuros?.Listado), ...conjurosDeAptitudes(clase, aptitudes), ...toArray(claseOrigen?.Conjuros?.Listado)]
+    return [...toArray(clase?.Conjuros?.Listado), ...deSusAptitudes, ...toArray(claseOrigen?.Conjuros?.Listado)]
         .filter((ref) => {
             const id = toInt(ref?.Id);
             if (ids.has(id))
                 return false;
             ids.add(id);
             return true;
-        });
+        })
+        .map((ref) => espontaneos.has(toInt(ref?.Id)) && ref.Espontaneo !== true ? { ...ref, Espontaneo: true } : ref);
 }
 
 /**

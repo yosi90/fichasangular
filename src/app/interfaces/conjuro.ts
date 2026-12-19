@@ -50,6 +50,11 @@ export interface Conjuro {
         "Clase": string;
         "Nivel": number;
         "Espontaneo": boolean;
+        /**
+         * Las aptitudes de esa clase con las que es espontáneo (caché `conjuros` 9, tanda 11: *Curar heridas leves* en el
+         * clérigo que canaliza energía positiva), con su `Frase`; sin el campo, ninguna.
+         */
+        "Espontaneo_con"?: ConjuroEspontaneoCon[];
     }[];
     Nivel_dominio: {
         "Id_dominio": number;
@@ -81,4 +86,11 @@ export interface Conjuro {
     /** PX que cuesta lanzarlo (`null` si no cuesta): el pergamino suma 5 po por PX. */
     Coste_px?: number | null;
     Oficial: boolean;
+}
+
+/** Una aptitud (con su extra) con la que un conjuro es espontáneo en una clase (`Nivel_clase[].Espontaneo_con`). */
+export interface ConjuroEspontaneoCon {
+    Especial: { Id: number; Nombre: string; };
+    Extra: { Id: number; Nombre: string; } | null;
+    Frase: string;
 }
