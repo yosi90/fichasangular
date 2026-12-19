@@ -8,6 +8,7 @@
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { EspecialDoteDerivada } from 'src/app/interfaces/especial';
 import { toInt } from 'src/app/services/utils/normalizacion';
+import { esDotePerdidaPorExClase } from './dote-mapper';
 
 /** Una aptitud que tiene, con las dotes que da (`Dotes_derivadas`). */
 export interface AptitudConDotesDerivadas {
@@ -33,7 +34,8 @@ export function esDoteDerivada(dote: DoteContextual | null | undefined): boolean
 /**
  * Las dotes derivadas de sus aptitudes con sus dotes propias (`propias`, sin las derivadas): por cada extra de la dote de
  * origen (sin las de arma natural), la dote con ese extra, si no la tiene ya con él; con `Solo_arrojadizas`, solo si el
- * arma se puede lanzar (`esArrojadiza`). Sin repetir.
+ * arma se puede lanzar (`esArrojadiza`). Sin repetir. Sin las de una dote de origen perdida por una ex clase
+ * (`Perdida_por`; E6 de la revisión del máster de la tanda 10, *Manual del jugador*, pág. 87), como marca la API.
  */
 export function dotesDerivadas(
     aptitudes: readonly AptitudConDotesDerivadas[],
@@ -49,7 +51,8 @@ export function dotesDerivadas(
         if (idDote <= 0 || idOrigen <= 0)
             return;
         propias
-            .filter((d) => toInt(d?.Dote?.Id) === idOrigen && toInt(d?.Contexto?.Id_extra) > 0 && d?.Contexto?.Extra_arma_natural !== true)
+            .filter((d) => toInt(d?.Dote?.Id) === idOrigen && toInt(d?.Contexto?.Id_extra) > 0 && d?.Contexto?.Extra_arma_natural !== true
+                && !esDotePerdidaPorExClase(d))
             .forEach((d) => {
                 const idExtra = toInt(d.Contexto.Id_extra);
                 if ((regla.Solo_arrojadizas && !esArrojadiza(idExtra)) || yaEsta(idDote, idExtra))

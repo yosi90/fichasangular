@@ -30,6 +30,13 @@ describe('dotes-derivadas', () => {
         expect(dotesDerivadas([lanzamiento], propias, esArrojadiza)).toEqual([]);
     });
 
+    it('no sale de una Soltura perdida por una ex clase, salvo que tenga otra con ese arma (E6)', () => {
+        const perdida = dote(4, 'Soltura con un arma', 5, 'Daga', { Origen: 'Caballero nivel 1', Perdida_por: ['Ex caballero'] });
+        expect(dotesDerivadas([lanzamiento], [perdida], esArrojadiza)).toEqual([]);
+        expect(dotesDerivadas([lanzamiento], [perdida, dote(4, 'Soltura con un arma', 5, 'Daga')], esArrojadiza).map((d) => d.idExtra))
+            .toEqual([5]);
+    });
+
     it('sin la aptitud, ninguna; la de la ficha se reconoce por Derivada_de', () => {
         expect(dotesDerivadas([], [dote(4, 'Soltura con un arma', 5, 'Daga')], esArrojadiza)).toEqual([]);
         expect(esDoteDerivada(dote(6, 'Crítico mejorado', 5, 'Daga', { Derivada_de: { Aptitud: { Id: 1900 }, Dote: { Id: 4 } } }))).toBeTrue();
