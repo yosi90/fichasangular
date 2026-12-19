@@ -54,7 +54,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ArmasNaturalesEditorComponent } from '../armas-naturales-editor/armas-naturales-editor.component';
 import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 import { PrerrequisitoEditorHostComponent } from '../prerrequisito-editor/prerrequisito-editor-host.component';
-import { FilaDeLista, ListaDeCatalogoComponent, anadirALista } from '../lista-de-catalogo/lista-de-catalogo.component';
+import { FilaDeLista, ListaDeCatalogoComponent, anadirALista, filaDeOpcion } from '../lista-de-catalogo/lista-de-catalogo.component';
 import { CompetenciasEditorComponent, CompetenciasElegidas, competenciasElegidasDe, competenciasVacias, opcionesDeCompetencias } from '../competencias-editor/competencias-editor.component';
 
 /** Los prerrequisitos que admite un especial: con qué actitud se puede elegir (la senda de una clase, por su alineamiento). */
@@ -310,7 +310,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     }
 
     anadirExtrasDe(id: number): void {
-        this.extrasDe = anadirALista(this.extrasDe, this.opcionesCumpleComo, id, (opcion) => ({ id: opcion.id, nombre: opcion.nombre }));
+        this.extrasDe = anadirALista(this.extrasDe, this.opcionesCumpleComo, id, filaDeOpcion);
         this.errores.seguirCambios();
     }
 

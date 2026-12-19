@@ -5,7 +5,7 @@ import { EquipoService } from 'src/app/services/equipo.service';
 import { energiasDeLosTiposDeDano } from 'src/app/services/utils/equipo-mapper';
 import { EfectosEnergiaDelFormulario, problemaDeEfectosEnergia } from 'src/app/services/utils/efectos-energia-formulario';
 import { OpcionCatalogo, opcionesDeCatalogo } from '../catalogo-buscador/catalogo-buscador.component';
-import { FilaDeLista, ListaDeCatalogoComponent, anadirALista } from '../lista-de-catalogo/lista-de-catalogo.component';
+import { FilaDeLista, ListaDeCatalogoComponent, anadirALista, filaDeOpcion } from '../lista-de-catalogo/lista-de-catalogo.component';
 
 type Clave = 'vulnerabilidades' | 'inmunidades';
 
@@ -52,8 +52,7 @@ export class EfectosEnergiaEditorComponent implements OnInit, OnDestroy {
     }
 
     anadir(clave: Clave, id: number): void {
-        this.efectosChange.emit({ ...this.efectos, [clave]: anadirALista(this.efectos[clave], this.opciones, id,
-            (opcion) => ({ id: opcion.id, nombre: opcion.nombre })) });
+        this.efectosChange.emit({ ...this.efectos, [clave]: anadirALista(this.efectos[clave], this.opciones, id, filaDeOpcion) });
     }
 
     quitar(clave: Clave, fila: FilaDeLista): void {

@@ -62,7 +62,7 @@ import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-
 import { CamposDeFormulario, ErroresDeFormulario, entero } from '../insercion-marco/errores-de-formulario';
 import { ModoInsercion } from '../insercion-marco/insercion-marco.component';
 import { OpcionCatalogo, nombreDeOpcion, opcionesDeCatalogo } from '../catalogo-buscador/catalogo-buscador.component';
-import { FilaDeLista, anadirALista, filasDeIds } from '../lista-de-catalogo/lista-de-catalogo.component';
+import { FilaDeLista, anadirALista, filaDeOpcion, filasDeIds } from '../lista-de-catalogo/lista-de-catalogo.component';
 import { EspecialService } from 'src/app/services/especial.service';
 import { RAZA } from 'src/app/services/utils/nombres-de-catalogo';
 import { buildManiobrabilidadInfoSecciones } from 'src/app/services/utils/maniobrabilidad-info';
@@ -1587,8 +1587,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
 
     anadirA(lista: ListaDeRaza, id: number): void {
         const control = this.form.controls[lista];
-        control.setValue(anadirALista(control.value ?? [], this.opcionesDe(lista), this.numero(id),
-            (opcion) => ({ id: opcion.id, nombre: opcion.nombre })));
+        control.setValue(anadirALista(control.value ?? [], this.opcionesDe(lista), this.numero(id), filaDeOpcion));
         control.markAsDirty();
     }
 

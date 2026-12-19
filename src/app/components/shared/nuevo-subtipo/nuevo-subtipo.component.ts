@@ -34,7 +34,7 @@ import { EdicionDeCatalogo, cargadorDeCatalogos } from '../insercion-marco/edici
 import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-de-catalogo';
 import { CamposDeFormulario, ErroresDeFormulario, entero } from '../insercion-marco/errores-de-formulario';
 import { alternarControl, elegirEnControl, uidDeFila, vaciarControl } from '../insercion-marco/filas-repetibles';
-import { FilaDeLista, anadirALista } from '../lista-de-catalogo/lista-de-catalogo.component';
+import { FilaDeLista, anadirALista, filaDeOpcion } from '../lista-de-catalogo/lista-de-catalogo.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -234,8 +234,7 @@ export class NuevoSubtipoComponent implements OnInit, OnDestroy, OnChanges, Edit
     // Las listas
 
     anadirId(lista: ListaDeIds, id: number): void {
-        this.listas = { ...this.listas, [lista]: anadirALista(this.listas[lista], this.opciones[lista], id,
-            (opcion) => ({ id: opcion.id, nombre: opcion.nombre })) };
+        this.listas = { ...this.listas, [lista]: anadirALista(this.listas[lista], this.opciones[lista], id, filaDeOpcion) };
         this.errores.seguirCambios();
     }
 

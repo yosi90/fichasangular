@@ -21,7 +21,7 @@ import { EdicionDeCatalogo, cargadorDeCatalogos } from '../insercion-marco/edici
 import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-de-catalogo';
 import { CamposDeFormulario, camposSinPasos, entero, ErroresDeFormulario } from '../insercion-marco/errores-de-formulario';
 import { alternarControl, elegirEnControl, vaciarControl } from '../insercion-marco/filas-repetibles';
-import { FilaDeLista, anadirALista, filasDeIds } from '../lista-de-catalogo/lista-de-catalogo.component';
+import { FilaDeLista, anadirALista, filaDeOpcion, filasDeIds } from '../lista-de-catalogo/lista-de-catalogo.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -162,8 +162,7 @@ export class NuevaDeidadComponent implements OnInit, OnDestroy, OnChanges, Edito
     }
 
     anadirA(lista: ListaDeidad, id: number): void {
-        this.listas = { ...this.listas, [lista]: anadirALista(this.listas[lista], this.opcionesDe(lista), id,
-            (opcion) => ({ id: opcion.id, nombre: opcion.nombre })) };
+        this.listas = { ...this.listas, [lista]: anadirALista(this.listas[lista], this.opcionesDe(lista), id, filaDeOpcion) };
         this.errores.seguirCambios();
     }
 

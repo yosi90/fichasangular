@@ -23,7 +23,7 @@ import { EdicionDeCatalogo, cargadorDeCatalogos } from '../insercion-marco/edici
 import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-de-catalogo';
 import { CamposDeFormulario, camposSinPasos, entero, ErroresDeFormulario } from '../insercion-marco/errores-de-formulario';
 import { alternarControl, elegirEnControl } from '../insercion-marco/filas-repetibles';
-import { FilaDeLista, anadirALista, filasDeIds } from '../lista-de-catalogo/lista-de-catalogo.component';
+import { FilaDeLista, anadirALista, filaDeOpcion, filasDeIds } from '../lista-de-catalogo/lista-de-catalogo.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatChipsModule } from '@angular/material/chips';
@@ -162,7 +162,7 @@ export class NuevoTipoCriaturaComponent implements OnInit, OnDestroy, OnChanges,
     }
 
     anadirRasgo(id: number): void {
-        this.rasgos = anadirALista(this.rasgos, this.rasgosOpciones, id, (opcion) => ({ id: opcion.id, nombre: opcion.nombre }));
+        this.rasgos = anadirALista(this.rasgos, this.rasgosOpciones, id, filaDeOpcion);
         this.errores.seguirCambios();
     }
 

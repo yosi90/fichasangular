@@ -79,6 +79,11 @@ export function anadirALista<T extends FilaDeLista>(filas: readonly T[], opcione
     return [...filas, nueva(opcion)];
 }
 
+/** La fila `{ id, nombre }` de una opción del catálogo: la de `anadirALista` en las listas de ids sin más datos. */
+export function filaDeOpcion(opcion: OpcionCatalogo): FilaDeLista {
+    return { id: opcion.id, nombre: opcion.nombre };
+}
+
 /** Las filas de una lista de ids con su nombre, para enseñarlas mientras llega el catálogo. */
 export function filasDeIds(elementos: readonly { Id?: unknown; Nombre?: unknown; }[] | null | undefined): FilaDeLista[] {
     return (elementos ?? []).map((elemento) => ({ id: Math.trunc(Number(elemento?.Id)), nombre: `${elemento?.Nombre ?? ''}` }))
