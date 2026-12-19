@@ -4,7 +4,7 @@ import {
     IdentidadPrerrequisitos,
     existeCoincidenciaClaveEntidad,
 } from './identidad-prerrequisitos';
-import { textosUnicos, toArray, toBoolean, toNumber } from 'src/app/services/utils/normalizacion';
+import { primerIdPositivo, primerTexto, textosUnicos, toArray, toBoolean } from 'src/app/services/utils/normalizacion';
 import { getClaveSeleccionRacial } from './racial-opcionales';
 import type { GrupoRacialOpcionalModal } from 'src/app/components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
 
@@ -68,30 +68,12 @@ function parseOpcional(entry: Record<string, any>): { grupo: number; unknown: bo
     };
 }
 
-function parseId(entry: Record<string, any>, keys: string[]): number {
-    for (const key of keys) {
-        const parsed = toNumber((entry as any)?.[key]);
-        if (parsed > 0)
-            return parsed;
-    }
-    return 0;
-}
-
-function parseNombre(entry: Record<string, any>, keys: string[]): string {
-    for (const key of keys) {
-        const value = `${(entry as any)?.[key] ?? ''}`.trim();
-        if (value.length > 0)
-            return value;
-    }
-    return '';
-}
-
 function parseCaracteristicaId(entry: Record<string, any>): number {
-    return parseId(entry, ['Id_caracteristica', 'id_caracteristica', 'Id', 'id', 'c']);
+    return primerIdPositivo(entry, ['Id_caracteristica', 'id_caracteristica', 'Id', 'id', 'c']);
 }
 
 function parseCaracteristicaNombre(entry: Record<string, any>): string {
-    return parseNombre(entry, ['Caracteristica', 'caracteristica', 'car', 'Nombre', 'nombre', 'n']);
+    return primerTexto(entry, ['Caracteristica', 'caracteristica', 'car', 'Nombre', 'nombre', 'n']);
 }
 
 function parseCaracteristicaMinima(entry: Record<string, any>): number {
@@ -121,12 +103,12 @@ function evaluarPrerequisitoRaza(
     identidad: IdentidadPrerrequisitos,
 ): PrerrequisitoRacialEvaluado {
     const opcional = parseOpcional(entry);
-    const razaId = parseId(entry, ['Id_raza', 'id_raza', 'IdRaza', 'idRaza']);
-    const razaNombre = parseNombre(entry, ['Raza', 'raza', 'Nombre_raza', 'nombre_raza', 'n', 'Nombre', 'nombre']);
-    const tipoId = parseId(entry, ['Id_tipo_criatura', 'id_tipo_criatura', 'Id_tipo', 'id_tipo', 'IdTipo', 'idTipo']);
-    const tipoNombre = parseNombre(entry, ['Tipo_criatura', 'tipo_criatura', 'Tipo', 'tipo', 'Tipo_comp', 'tipo_comp']);
-    const subtipoId = parseId(entry, ['Id_subtipo', 'id_subtipo', 'IdSubtipo', 'idSubtipo']);
-    const subtipoNombre = parseNombre(entry, ['Subtipo', 'subtipo', 'Nombre_subtipo', 'nombre_subtipo']);
+    const razaId = primerIdPositivo(entry, ['Id_raza', 'id_raza', 'IdRaza', 'idRaza']);
+    const razaNombre = primerTexto(entry, ['Raza', 'raza', 'Nombre_raza', 'nombre_raza', 'n', 'Nombre', 'nombre']);
+    const tipoId = primerIdPositivo(entry, ['Id_tipo_criatura', 'id_tipo_criatura', 'Id_tipo', 'id_tipo', 'IdTipo', 'idTipo']);
+    const tipoNombre = primerTexto(entry, ['Tipo_criatura', 'tipo_criatura', 'Tipo', 'tipo', 'Tipo_comp', 'tipo_comp']);
+    const subtipoId = primerIdPositivo(entry, ['Id_subtipo', 'id_subtipo', 'IdSubtipo', 'idSubtipo']);
+    const subtipoNombre = primerTexto(entry, ['Subtipo', 'subtipo', 'Nombre_subtipo', 'nombre_subtipo']);
 
     const checks: boolean[] = [];
     let tieneDatoEvaluable = false;
