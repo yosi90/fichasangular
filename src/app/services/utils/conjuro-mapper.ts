@@ -1,7 +1,7 @@
 import { Conjuro, ListaComunConjuro, RequisitoLanzadorConjuro } from 'src/app/interfaces/conjuro';
 import { ConjuroEditable } from 'src/app/interfaces/conjuros-api';
 import { Subdisciplinas } from 'src/app/interfaces/disciplina-conjuros';
-import { idNombres, toArray, toBoolean, toInt, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
+import { idNombres, toArray, toBoolean, toInt, toNullableText, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
 
 function toStrictArray<T = any>(value: any): T[] {
     return Array.isArray(value) ? value : [];
@@ -83,16 +83,6 @@ function normalizeDisciplinaLegacy(raw: any): Conjuro['Disciplina'] {
     };
 }
 
-function idONulo(valor: any): number | null {
-    const id = toInt(valor);
-    return id > 0 ? id : null;
-}
-
-function textoONulo(valor: any): string | null {
-    const texto = toText(valor).trim();
-    return texto.length > 0 ? texto : null;
-}
-
 /**
  * `Requisitos_lanzador` de un componente (C17 del lote 1 de los manuales), de la API (`null` lo no pedido) o de la caché
  * (sin escribir): cada fila, una alternativa; sin raza, tipo ni subtipo, no cuenta.
@@ -100,12 +90,12 @@ function textoONulo(valor: any): string | null {
 export function normalizeRequisitosLanzador(raw: any): RequisitoLanzadorConjuro[] {
     return toStrictArray(raw)
         .map((item: any) => ({
-            Id_raza: idONulo(item?.Id_raza),
-            Raza: idONulo(item?.Id_raza) !== null ? textoONulo(item?.Raza) : null,
-            Id_tipo: idONulo(item?.Id_tipo),
-            Tipo: idONulo(item?.Id_tipo) !== null ? textoONulo(item?.Tipo) : null,
-            Id_subtipo: idONulo(item?.Id_subtipo),
-            Subtipo: idONulo(item?.Id_subtipo) !== null ? textoONulo(item?.Subtipo) : null,
+            Id_raza: toPositiveInt(item?.Id_raza),
+            Raza: toPositiveInt(item?.Id_raza) !== null ? toNullableText(item?.Raza) : null,
+            Id_tipo: toPositiveInt(item?.Id_tipo),
+            Tipo: toPositiveInt(item?.Id_tipo) !== null ? toNullableText(item?.Tipo) : null,
+            Id_subtipo: toPositiveInt(item?.Id_subtipo),
+            Subtipo: toPositiveInt(item?.Id_subtipo) !== null ? toNullableText(item?.Subtipo) : null,
         }))
         .filter((item) => item.Id_raza !== null || item.Id_tipo !== null || item.Id_subtipo !== null);
 }

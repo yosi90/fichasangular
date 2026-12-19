@@ -8,6 +8,7 @@
 // La misma regla que la API (`utils/conjuros_vetados.py`; docs/publica/ERRORES.md).
 
 import { Conjuro, RequisitoLanzadorConjuro } from 'src/app/interfaces/conjuro';
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { IdentidadPrerrequisitos, existeCoincidenciaClaveEntidad } from 'src/app/services/utils/identidad-prerrequisitos';
 import { toInt } from 'src/app/services/utils/normalizacion';
 
@@ -37,14 +38,10 @@ export function textoRequisitoLanzador(requisito: RequisitoLanzadorConjuro): str
     return `de ${partes.join(' y ')}`;
 }
 
-function enumerar(textos: string[]): string {
-    return textos.length < 2 ? (textos[0] ?? '') : `${textos.slice(0, -1).join(', ')} o ${textos[textos.length - 1]}`;
-}
-
 /** «un lanzador de raza Drow, de raza Drow menor o de raza Drow profundo»: lo que pide un componente. */
 export function textoRequisitosLanzador(requisitos: readonly RequisitoLanzadorConjuro[] | null | undefined): string {
     const textos = (requisitos ?? []).map(textoRequisitoLanzador);
-    return textos.length > 0 ? `un lanzador ${enumerar(textos)}` : '';
+    return textos.length > 0 ? `un lanzador ${unirLista(textos, 'o')}` : '';
 }
 
 /**
