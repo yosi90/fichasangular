@@ -316,9 +316,10 @@ export function huecosDeRasgo(motor: NuevoPersonajeService, aptitudes: ReadonlyM
                 const opcion = opcionDeFila(f);
                 if (opcion.motivo || f.otorgaDote)
                     return [opcion];
+                // Una aptitud repetible (la de los conjuros del siervo, una por nivel) sí, aunque la tenga de otro nivel (E5).
                 const yaLaTiene = f.tipo === 'dote'
                     ? dotes.some((d) => d.id === f.id && (f.idExtra <= 0 || mismoExtra(d.idExtra, f.idExtra)))
-                    : especiales.some((e) => e.id === f.id && mismoExtra(e.idExtra, f.idExtra));
+                    : !f.repetible && especiales.some((e) => e.id === f.id && mismoExtra(e.idExtra, f.idExtra));
                 return [{ ...opcion, motivo: yaLaTiene ? 'Ya la tiene.' : null }];
             };
 

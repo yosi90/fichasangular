@@ -520,7 +520,7 @@ describe('Reglas de la magia: el aumento de lanzador que pide una aptitud del ni
         Id: 470, Nombre: 'Siervo de prueba', Prestigio: true, Aumenta_clase_lanzadora: true,
         Desglose_niveles: [nivel(1, {
             Aumentos_clase_lanzadora: [{ Id: 1, Nombre: 'Aumenta una clase lanzadora', Arcanos: true, Divinos: true, Id_especial_requerido: 1 }],
-            Especiales: [opcion(3033, 'Conjuros adicionales', 1), opcion(5, 'Dote adicional', 2, { Otorga_dote: true })],
+            Especiales: [opcion(3033, 'Conjuros adicionales', 1, { Repetible: true }), opcion(5, 'Dote adicional', 2, { Otorga_dote: true })],
         })],
     });
 
@@ -559,6 +559,8 @@ describe('Reglas de la magia: el aumento de lanzador que pide una aptitud del ni
         const service = servicio(true);
         const filas = service.filasDeLaTablaDeClase(siervo, 1);
         expect(filas.filter((f) => f.decideAumentoLanzador).map((f) => f.id)).toEqual([3033]);
+        // Repetible (una por nivel): el reciclaje de otro nivel la puede poner aunque la tenga (E5).
+        expect(filas.filter((f) => f.repetible).map((f) => f.id)).toEqual([3033]);
     });
 
     // E5 de la revisión del máster de la tanda 10: su grupo se recicla (MJ II, págs. 194-195), con el aumento.

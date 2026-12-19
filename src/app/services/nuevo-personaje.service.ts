@@ -1266,6 +1266,8 @@ export interface FilaDeTablaDeClase {
     listaDotes?: EspecialDoteDeLista[];
     /** Una aptitud que deja elegir un enemigo predilecto (`Otorga_enemigo_predilecto`). */
     otorgaEnemigoPredilecto: boolean;
+    /** La aptitud se puede tener otra vez (`Repetible`: la de los conjuros del siervo, una por nivel); sin él, no. */
+    repetible?: boolean;
     idInterno: number;
     idEspecialRequerido: number;
     idDoteRequerida: number;
@@ -16007,6 +16009,7 @@ export class NuevoPersonajeService {
                 // Las que dejan elegir (las de enemigo fijo no cuentan: no cambian con el reciclaje).
                 otorgaEnemigoPredilecto: opcion.tipo === 'especial' && this.esEspecialEnemigoPredilecto(opcion.especialNivel)
                     && idEnemigoFijo(opcion.especialNivel) < 1,
+                ...(opcion.tipo === 'especial' && toBoolean(elemento?.['Repetible']) ? { repetible: true } : {}),
                 idInterno: toInt(opcion.idInterno),
                 idEspecialRequerido: toInt(opcion.idEspecialRequerido),
                 idDoteRequerida: toInt(opcion.idDoteRequerida),
