@@ -218,6 +218,8 @@ function definition(
         supportsCatalogExtraOptions: config.supportsCatalogExtraOptions,
         supportsRequiresExtra: config.supportsRequiresExtra,
         supportsMaximum: config.supportsMaximum,
+        textMaxLength: config.textMaxLength,
+        withoutOptionalGroup: config.withoutOptionalGroup,
         comodinLabel: config.comodinLabel,
         isComplete: config.comodinLabel
             ? (row) => row.comodin === true || (config.isComplete ?? (() => true))(row)
@@ -523,6 +525,16 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         catalogLabel: 'Requisito',
         isComplete: (row) => `${row.texto ?? ''}`.trim().length > 0,
         toPayload: (row) => ({ ...buildBase(row), Texto: `${row.texto ?? ''}`.trim() }),
+    }),
+    // Un grupo de dotes excluyentes en que está la dote, por su nombre (las dotes de herencia del Manual planario, pág. 39;
+    // contenido de los manuales, lote 1): `prerrequisitos.exclusiva[]: { grupo }`, sin grupo de alternativas. Un grupo
+    // que no existe lo crea la API.
+    definition('exclusiva', 'text-only', {
+        catalogLabel: 'Grupo de dotes excluyentes',
+        textMaxLength: 100,
+        withoutOptionalGroup: true,
+        isComplete: (row) => `${row.texto ?? ''}`.trim().length > 0,
+        toPayload: (row) => ({ Grupo: `${row.texto ?? ''}`.trim().replace(/\s+/g, ' ') }),
     }),
     // Ser ex de otra clase (el asolador, «ex druida que podía lanzar conjuros de druida de 3.er nivel»; tanda 8d).
     definition('ex_clase', 'catalog-only', {

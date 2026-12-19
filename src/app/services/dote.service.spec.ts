@@ -168,6 +168,16 @@ describe('DoteService', () => {
         expect(sinRd.Grados_especial).toEqual([]);
     });
 
+    it('lee las dotes excluyentes (exclusiva): en HTTP, la lista de dotes solo como lista; en la caché, también como objeto', () => {
+        const grupo = { Id_grupo: '3', Grupo: ' Herencia planaria ', Frase: 'No tener otra dote de Herencia planaria (Herencia de agua), salvo las que pide esta' };
+        const api = normalizeDoteApi(createDoteApiRaw({ Prerrequisitos: { exclusiva: [{ ...grupo, Dotes: [{ Id_dote: 2, Nombre: 'Herencia de agua' }, { Id_dote: 0, Nombre: '' }] }] } }));
+        expect(api.Prerrequisitos['exclusiva']).toEqual([{ ...grupo, Id_grupo: 3, Grupo: 'Herencia planaria', Dotes: [{ Id_dote: 2, Nombre: 'Herencia de agua' }] }]);
+        const comoObjeto = { exclusiva: [{ ...grupo, Dotes: { 0: { Id_dote: 2, Nombre: 'Herencia de agua' } } }] };
+        expect(normalizeDoteApi(createDoteApiRaw({ Prerrequisitos: comoObjeto })).Prerrequisitos['exclusiva'][0]['Dotes']).toEqual([]);
+        expect(normalizeDoteLegacy({ Id: 9, Nombre: 'Alerta', Prerrequisitos: comoObjeto }).Prerrequisitos['exclusiva'][0]['Dotes'])
+            .toEqual([{ Id_dote: 2, Nombre: 'Herencia de agua' }]);
+    });
+
     it('lee Extras_de_todo_el_catalogo de la API y de la caché (en la RTDB, lo que falta es false)', () => {
         const todo = { Armas: true, Armaduras: false, Escuelas: true, Habilidades: false, Chakras: false, Fusiones: true };
         // Los materiales y las energías (tanda 8g), false si no llegan.

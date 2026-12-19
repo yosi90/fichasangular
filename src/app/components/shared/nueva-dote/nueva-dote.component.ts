@@ -38,6 +38,7 @@ import {
     extrasDisponiblesVacios,
     GradoEspecialFila,
     gradosEspecialDeDote,
+    gruposExcluyentesDelCatalogo,
     habilidadesOtorgadasDeDote,
     HabilidadOtorgadaFila,
     modificadoresDeDote,
@@ -311,6 +312,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     confirmandoSelectorPrerrequisitos: boolean = false;
     dotesExistentes: Dote[] = [];
     dotesCatalogoPrerrequisito: ExtraSelectorItem[] = [];
+    /** Los grupos de dotes excluyentes que ya existen, de las dotes del catálogo: las sugerencias de «Exclusiva con». */
+    gruposExcluyentesCatalogo: string[] = [];
     /** Las habilidades del catálogo como opciones: las de los prerrequisitos de habilidad y las de los extras de habilidad. */
     habilidadesCatalogoPrerrequisito: ExtraSelectorItem[] = [];
     tiposDoteCatalogoPrerrequisito: ExtraSelectorItem[] = [];
@@ -389,6 +392,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         especialPermiteExtra: (idEspecial) => this.especialCatalogoPermiteExtra(idEspecial),
         // El tope de una característica (Truco adicional: Int 1 a 2; catalogos.md, «Los prerrequisitos de las dotes de monstruo»).
         admiteMaximoDeCaracteristica: () => true,
+        // Los grupos de dotes excluyentes que ya existen (`exclusiva`, por su nombre; contenido de los manuales, lote 1).
+        getTextSuggestions: (type) => type === 'exclusiva' ? this.gruposExcluyentesCatalogo : [],
     };
     readonly ensurePrerequisiteCatalogs = (types: PrerequisiteType[]) => this.asegurarCatalogosPrerrequisitos(types);
 
@@ -1777,6 +1782,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
 
     private actualizarCatalogoDotesPrerrequisito(dotes: Dote[]): void {
         this.dotesCatalogoPrerrequisito = this.aItemsSelector(dotes);
+        this.gruposExcluyentesCatalogo = gruposExcluyentesDelCatalogo(dotes);
     }
 
     /**

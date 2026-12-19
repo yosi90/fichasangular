@@ -28,6 +28,17 @@ export interface PrerrequisitoDotePedida extends PrerrequisitoItem {
 }
 
 /**
+ * `exclusiva` de las dotes («Exclusiva con»; contenido de los manuales, lote 1): un grupo de dotes excluyentes en que está la
+ * dote, con **las otras** dotes del grupo. Quien tiene una de ellas no puede elegir esta, salvo que esta la pida como
+ * prerrequisito (directa o encadenada). Contrato: `DoteDetalle`, fila `Prerrequisitos`, en `catalogos.md`.
+ */
+export interface PrerrequisitoExclusiva extends PrerrequisitoItem {
+    Id_grupo: number;
+    Grupo: string;
+    Dotes: Array<{ Id_dote: number; Nombre: string; }>;
+}
+
+/**
  * `aptitud_especial` de las dotes y las clases: la aptitud pedida y lo que la otorga. El personaje la cumple si tiene
  * alguno de esos raciales, especiales de clase, plantillas o dotes; con las cuatro listas vacías no se puede comprobar.
  */

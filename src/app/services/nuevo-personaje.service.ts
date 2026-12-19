@@ -2191,6 +2191,7 @@ export class NuevoPersonajeService {
 
         this.personajeCreacion = this.crearPersonajeBase();
         this.formacionParaResistencias = null;
+        this.dotesMantenidasComoHomebrew = new Set<number>();
         this.razaSeleccionada = null;
         this.razaBaseSeleccionadaCompleta = null;
         this.idsEspecialesInternosActivos.clear();
@@ -6110,6 +6111,10 @@ export class NuevoPersonajeService {
             trucosConocidos: 0,
             // Las clases con las que lanza, para `lanzar_nivel_maximo` (reglas épicas, tanda 4).
             clasesLanzadoras: this.clasesLanzadorasDelPersonaje(),
+            // Las dotes excluyentes (`exclusiva`): las que cuentan y el catálogo para seguir la cadena de sus prerrequisitos.
+            // Al volver a juzgar una dote que ya tiene, ninguna: la API no rechaza una pareja que ya tenía guardada.
+            dotesParaExclusiva: yaLaTiene ? [] : this.dotesParaExclusiva(),
+            doteDelCatalogo: (id) => this.doteDelCatalogo(id),
         };
         return contexto;
     }
@@ -13254,6 +13259,24 @@ export class NuevoPersonajeService {
     private formacionParaResistencias: FormacionIncarnumDto | null = null;
 
     /**
+     * Las dotes que la ficha guardada mantiene sin sus prerrequisitos como homebrew (la decisión `requisitos_dote` de su
+     * `entrada`): no cuentan para las dotes excluyentes (`dotesParaExclusiva`), como en la API.
+     */
+    private dotesMantenidasComoHomebrew: ReadonlySet<number> = new Set<number>();
+
+    /**
+     * Las dotes del personaje que cuentan para las dotes excluyentes (`exclusiva`; contenido de los manuales, lote 1): las
+     * que tiene, sin las que conserva sin sus prerrequisitos (`Sin_prerrequisitos`) ni las que mantiene como homebrew
+     * (`requisitos_dote`), como `utils/dotes_excluyentes.py` de la API.
+     */
+    private dotesParaExclusiva(): number[] {
+        return (this.personajeCreacion.DotesContextuales ?? [])
+            .filter((item) => (item?.Contexto as any)?.Sin_prerrequisitos !== true)
+            .map((item) => toInt(item?.Dote?.Id))
+            .filter((id) => id > 0 && !this.dotesMantenidasComoHomebrew.has(id));
+    }
+
+    /**
      * Las resistencias de las fusiones de su formación de partida con la esencia invertida en cada una (tanda 8y;
      * `resistenciasDeLaEsenciaInvertida`), con las actitudes de su alineamiento (la casulla planar).
      */
@@ -15076,6 +15099,9 @@ export class NuevoPersonajeService {
         // Su formación guardada (los moldeados con su esencia y la esencia de sus receptáculos): cuenta en el total de sus
         // resistencias como en la creación (E6 de la revisión del máster de la 8y).
         this.formacionParaResistencias = datos.entrada?.incarnum ? this.clonarProfundo(datos.entrada.incarnum) : null;
+        // Las que mantiene sin sus prerrequisitos como homebrew: no cuentan para las dotes excluyentes.
+        this.dotesMantenidasComoHomebrew = new Set((datos.entrada?.decisionesHomebrew ?? [])
+            .filter((d) => d?.tipo === 'requisitos_dote').map((d) => toInt(d?.idElemento)).filter((id) => id > 0));
         this.razaSeleccionada = this.clonarProfundo(datos.raza ?? (pj.Raza as Raza) ?? null);
         this.razaBaseSeleccionadaCompleta = this.clonarProfundo(datos.razaBase ?? null);
         const plantillas = this.clonarProfundo(datos.plantillas ?? []);

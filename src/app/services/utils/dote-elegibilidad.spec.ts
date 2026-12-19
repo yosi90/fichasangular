@@ -4,6 +4,7 @@ import {
     cumpleArmasNaturalesDeLaDote,
     DoteEvaluacionContexto,
     dotesConCuentaComo,
+    dotesPedidasEnCadena,
     esDoteSoloEpica,
     evaluarElegibilidadDote,
     MOTIVO_DOTE_EPICA,
@@ -1046,6 +1047,74 @@ describe('dote-elegibilidad: la tanda 8e de las reglas épicas', () => {
         expect(conLasQueCumplenComo([{ ...suyas[0], id: null }], [guardiaNegro]).map((a) => a.nombre))
             .toEqual(['Imposición de manos (paladín caído)', 'Imposición de manos']);
         expect(conLasQueCumplenComo(suyas, [{ ...guardiaNegro, Segun_ex_clase: [] }])).toEqual(suyas);
+    });
+});
+
+describe('dote-elegibilidad: las dotes excluyentes (exclusiva; contenido de los manuales, lote 1)', () => {
+    const FRASE = 'No tener otra dote de Herencia planaria (Herencia de agua o Herencia de fuego), salvo las que pide esta';
+    const grupo = (dotes: Array<[number, string]>) => ({
+        Id_grupo: 1, Grupo: 'Herencia planaria', Dotes: dotes.map(([Id_dote, Nombre]) => ({ Id_dote, Nombre })), Frase: FRASE,
+    });
+    const pide = (id: number, nombre: string) => ({ Id_dote_prerrequisito: id, Dote_prerrequisito: nombre, Id_extra: -1, Opcional: 0, Repetido: 1 });
+    // Herencia de aire (1), de agua (2) y de fuego (3), en el mismo grupo; Aliento del aire (10) pide Herencia de aire.
+    const herenciaDeAgua = crearDoteBase({ Id: 2, Nombre: 'Herencia de agua', Prerrequisitos: { exclusiva: [grupo([[1, 'Herencia de aire'], [3, 'Herencia de fuego']])] } as any });
+    const tiene = (...dotes: Array<[number, string]>) => dotes.map(([id, nombre]) => ({ id, nombre, idExtra: 0, extra: '' }));
+
+    it('con otra dote del grupo no se ofrece, con la frase de la API; sin ninguna, sí', () => {
+        const conFuego = evaluarElegibilidadDote({ dote: herenciaDeAgua, contexto: crearContextoBase({ dotes: tiene([3, 'Herencia de fuego']) }) });
+        expect(conFuego.estado).toBe('blocked_failed');
+        expect(conFuego.razones.join(' ')).toContain(FRASE);
+        expect(evaluarElegibilidadDote({ dote: herenciaDeAgua, contexto: crearContextoBase({ dotes: tiene([7, 'Alerta']) }) }).estado).toBe('eligible');
+    });
+
+    it('sí, si la pide como prerrequisito: directa o encadenada (con el catálogo)', () => {
+        const herenciaDeAire = crearDoteBase({ Id: 1, Nombre: 'Herencia de aire', Prerrequisitos: {} as any });
+        const alientoDelAire = crearDoteBase({ Id: 10, Nombre: 'Aliento del aire', Prerrequisitos: { dote: [pide(1, 'Herencia de aire')] } as any });
+        // Herencia mayor de agua (4) está en el grupo y pide Aliento del aire, que pide Herencia de aire.
+        const herenciaMayor = crearDoteBase({
+            Id: 4, Nombre: 'Herencia mayor de agua',
+            Prerrequisitos: { dote: [pide(10, 'Aliento del aire')], exclusiva: [grupo([[1, 'Herencia de aire'], [3, 'Herencia de fuego']])] } as any,
+        });
+        const catalogo = new Map([[1, herenciaDeAire], [10, alientoDelAire], [4, herenciaMayor]]);
+        const contexto = crearContextoBase({ dotes: tiene([1, 'Herencia de aire'], [10, 'Aliento del aire']) });
+        expect(evaluarElegibilidadDote({ dote: herenciaMayor, contexto: { ...contexto, doteDelCatalogo: (id) => catalogo.get(id) } }).estado).toBe('eligible');
+        // Sin el catálogo, la cadena no se puede seguir: solo cuentan las que pide directamente.
+        expect(evaluarElegibilidadDote({ dote: herenciaMayor, contexto }).estado).toBe('blocked_failed');
+        expect([...dotesPedidasEnCadena(herenciaMayor, (id) => catalogo.get(id))].sort()).toEqual([1, 10]);
+        // Directa: la que pide Herencia de aire se ofrece con ella.
+        const directa = crearDoteBase({ Id: 5, Nombre: 'Herencia de aire mejorada', Prerrequisitos: { dote: [pide(1, 'Herencia de aire')], exclusiva: [grupo([[1, 'Herencia de aire']])] } as any });
+        expect(evaluarElegibilidadDote({ dote: directa, contexto: crearContextoBase({ dotes: tiene([1, 'Herencia de aire']) }) }).estado).toBe('eligible');
+    });
+
+    it('sí, si la que tiene pide esta (como la API, en los dos sentidos)', () => {
+        const fuegoQuePideAgua = crearDoteBase({ Id: 3, Nombre: 'Herencia de fuego', Prerrequisitos: { dote: [pide(2, 'Herencia de agua')] } as any });
+        const contexto = { ...crearContextoBase({ dotes: tiene([3, 'Herencia de fuego']) }), doteDelCatalogo: (id: number) => (id === 3 ? fuegoQuePideAgua : null) };
+        expect(evaluarElegibilidadDote({ dote: herenciaDeAgua, contexto }).estado).toBe('eligible');
+    });
+
+    it('solo cuentan las de dotesParaExclusiva: vacía, no excluye (al volver a juzgar una que ya tiene)', () => {
+        const contexto = crearContextoBase({ dotes: tiene([3, 'Herencia de fuego']) });
+        expect(evaluarElegibilidadDote({ dote: herenciaDeAgua, contexto: { ...contexto, dotesParaExclusiva: [] } }).estado).toBe('eligible');
+        // La que conserva sin sus prerrequisitos o mantiene como homebrew no va en la lista: no cuenta.
+        expect(evaluarElegibilidadDote({ dote: herenciaDeAgua, contexto: { ...contexto, dotesParaExclusiva: [7] } }).estado).toBe('eligible');
+        expect(evaluarElegibilidadDote({ dote: herenciaDeAgua, contexto: { ...contexto, dotes: [], dotesParaExclusiva: [3] } }).estado).toBe('blocked_failed');
+    });
+
+    it('la alternativa de clase salta los demás prerrequisitos, pero no las dotes excluyentes', () => {
+        const dote = crearDoteBase({
+            Id: 2, Nombre: 'Herencia de agua',
+            Prerrequisitos: {
+                caracteristica: [{ Id_caracteristica: 2, Caracteristica: 'Destreza', Cantidad: 99, Opcional: 0, Frase: 'Destreza 99' }],
+                alternativa_clase: [{ Id_clase: 6, Clase: 'Explorador', Nivel: 11, Frase: 'O ser explorador de 11.º nivel, sin los demás prerrequisitos' }],
+                exclusiva: [grupo([[3, 'Herencia de fuego']])],
+            } as any,
+        });
+        const nivelesClase = [{ id: 6, nombre: 'Explorador', nivel: 11 }];
+        expect(evaluarElegibilidadDote({ dote, contexto: crearContextoBase({ nivelesClase }) }).estado).toBe('eligible');
+        const conFuego = evaluarElegibilidadDote({ dote, contexto: crearContextoBase({ nivelesClase, dotes: tiene([3, 'Herencia de fuego']) }) });
+        expect(conFuego.estado).toBe('blocked_failed');
+        expect(conFuego.razones.join(' ')).toContain(FRASE);
+        expect(conFuego.razones.join(' ')).not.toContain('Destreza 99');
     });
 });
 

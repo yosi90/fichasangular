@@ -35,6 +35,7 @@
                             {{candidato.dote.Nombre}}
                             <span class="creacion-opcion__nota">{{getTiposTexto(candidato)}}</span>
                         </span>
+                        <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="candidato.dote.Oficial === false">Homebrew</span>
                         <span class="creacion-opcion__estado" *ngIf="!esCandidatoElegible(candidato) || getEtiquetaEstado(candidato) !== 'Elegible'">{{getEtiquetaEstado(candidato)}}</span>
                     </button>
                 </li>
@@ -52,6 +53,7 @@
                     <button type="button" class="creacion-enlace" (click)="onVerDetalle(candidato)">
                         {{candidato.dote.Manual.Nombre}}<ng-container *ngIf="candidato.dote.Manual.Pagina"> (p. {{candidato.dote.Manual.Pagina}})</ng-container>
                     </button>
+                    <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="candidato.dote.Oficial === false">Homebrew</span>
                 </div>
                 <section class="creacion-ventana__seccion" *ngIf="(candidato.dote.Beneficio || candidato.dote.Descripcion) as resumen">
                     <h4 class="creacion-titulo">Beneficio</h4>

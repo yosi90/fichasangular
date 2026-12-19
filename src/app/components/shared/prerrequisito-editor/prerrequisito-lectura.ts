@@ -131,6 +131,9 @@ export function filaDeLectura(tipo: PrerequisiteType, item: PrerrequisitoItem, u
         fila.valor = toInt(item?.[claveValor]);
     if (tipo === 'narrativo')
         fila.texto = `${item?.['Texto'] ?? ''}`.trim();
+    if (tipo === 'exclusiva')
+        // El grupo de dotes excluyentes, por su nombre (se escribe así: `{ grupo }`).
+        fila.texto = `${item?.['Grupo'] ?? ''}`.trim();
     if (tipo === 'ex_clase')
         fila.nivel_conjuro = toIntOrNull(item?.['Nivel_conjuro']);
     if (tipo === 'caracteristica' && toInt(item?.['Maximo']) > 0)

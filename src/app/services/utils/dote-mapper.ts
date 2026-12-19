@@ -1,5 +1,6 @@
 import { Dote, DoteCompetenciasOtorgadas, DoteConjuroElegido, DoteGradoEspecial, DoteModificadores, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteMascotaNivelEfectivo, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
 import { DoteContexto, DoteContextoPersonaje, DoteContextual, DoteLegacy } from "src/app/interfaces/dote-contextual";
+import { PrerrequisitoExclusiva } from "src/app/interfaces/prerrequisito";
 import { idNombre, idNombres, textosNoVacios, toBoolean, toInt, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { banderasDeExtra } from './familias-de-extra';
@@ -130,12 +131,29 @@ function normalizeGradosEspecial(raw: any): DoteGradoEspecial[] {
         .filter(item => item.Id_especial > 0 && item.Cantidad > 0);
 }
 
+/**
+ * Un grupo de `exclusiva` (las dotes excluyentes; contenido de los manuales, lote 1): su id, su nombre y las otras dotes del
+ * grupo con su id (las que no lo traen no cuentan), con lo demás (la `Frase`) tal cual. `lista` lee `Dotes`: estricta en
+ * HTTP, permisiva en la caché.
+ */
+function normalizeExclusiva(item: any, lista: (raw: any) => any[]): PrerrequisitoExclusiva {
+    return {
+        ...(item && typeof item === "object" ? item : {}),
+        Id_grupo: toNumber(item?.Id_grupo, 0),
+        Grupo: toText(item?.Grupo, "").trim(),
+        Dotes: lista(item?.Dotes)
+            .map((dote: any) => ({ Id_dote: toNumber(dote?.Id_dote, 0), Nombre: toText(dote?.Nombre, "") }))
+            .filter((dote) => dote.Id_dote > 0),
+    };
+}
+
 function normalizePrerrequisitosApi(raw: any): { [key: string]: any[] } {
     const source = raw && typeof raw === "object" ? raw : {};
     const output: { [key: string]: any[] } = {};
 
     Object.keys(source).forEach(key => {
-        output[key] = Array.isArray(source[key]) ? source[key] : [];
+        const items = Array.isArray(source[key]) ? source[key] : [];
+        output[key] = key === "exclusiva" ? items.map((item: any) => normalizeExclusiva(item, asStrictArray)) : items;
     });
 
     return output;
@@ -146,7 +164,9 @@ function normalizePrerrequisitosLegacy(raw: any): { [key: string]: any[] } {
     const output: { [key: string]: any[] } = {};
 
     Object.keys(source).forEach(key => {
-        output[key] = Array.isArray(source[key]) ? source[key] : [];
+        const items = Array.isArray(source[key]) ? source[key] : [];
+        // En la RTDB, la lista de las otras dotes del grupo puede llegar como objeto.
+        output[key] = key === "exclusiva" ? items.map((item: any) => normalizeExclusiva(item, asArray)) : items;
     });
 
     return output;

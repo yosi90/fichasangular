@@ -115,6 +115,18 @@ export interface DoteEvaluacionContexto {
      * conjuros; reglas épicas, tanda 4). Sin el dato, ninguna.
      */
     clasesLanzadoras?: ReadonlyArray<Pick<ClaseLanzadoraParaExtras, 'arcana' | 'divina' | 'lanzaSuNivelMaximo'>>;
+    /**
+     * Los ids de las dotes del personaje que cuentan para las dotes excluyentes (`exclusiva`): sin las que conserva sin sus
+     * prerrequisitos ni las que mantiene como homebrew (`requisitos_dote`), como la API (`utils/dotes_excluyentes.py`).
+     * Vacía, no excluye nada (al volver a juzgar una dote que ya tiene: la API no rechaza una pareja que ya tenía guardada).
+     * Sin el dato, las de `dotes`.
+     */
+    dotesParaExclusiva?: ReadonlyArray<number>;
+    /**
+     * La dote del catálogo por su id, para seguir la cadena de `Prerrequisitos.dote` de las dotes excluyentes (la que pide
+     * una dote que pide la otra). Sin el dato, solo cuentan las que pide directamente.
+     */
+    doteDelCatalogo?: (id: number) => Pick<Dote, 'Prerrequisitos'> | null | undefined;
 }
 
 /**
@@ -895,6 +907,61 @@ export function cumpleAlternativaDeClase(prerrequisitos: Record<string, any> | n
         .some((pedido) => compararNivelDeClase(pedido, nivelesClase ?? []).cumple);
 }
 
+/** La familia de las dotes excluyentes («Exclusiva con»; contenido de los manuales, lote 1). */
+const CLAVE_EXCLUSIVA = 'exclusiva';
+
+/** Los ids de las dotes que piden unos prerrequisitos (`dote`, también las alternativas). */
+function idsDeDotesPedidas(prerrequisitos: Record<string, any> | null | undefined): number[] {
+    return Object.keys(prerrequisitos ?? {})
+        .filter((key) => normalizarClavePrerrequisito(key) === 'dote')
+        .flatMap((key) => toArray<Record<string, any>>(prerrequisitos?.[key]))
+        .map((pedido) => parseId(pedido, ['Id_dote_prerrequisito', 'Id_dote', 'Id']))
+        .filter((id) => id > 0);
+}
+
+/**
+ * Las dotes que pide una dote, directa o encadenadamente: las de su `Prerrequisitos.dote` y, con `doteDelCatalogo`, las que
+ * piden esas, hasta el final de la cadena (como `cierre_de_prerrequisitos` de la API).
+ */
+export function dotesPedidasEnCadena(dote: Pick<Dote, 'Prerrequisitos'> | null | undefined,
+    doteDelCatalogo?: (id: number) => Pick<Dote, 'Prerrequisitos'> | null | undefined): Set<number> {
+    const vistas = new Set<number>();
+    const pendientes = idsDeDotesPedidas(dote?.Prerrequisitos);
+    while (pendientes.length > 0) {
+        const id = pendientes.pop()!;
+        if (vistas.has(id))
+            continue;
+        vistas.add(id);
+        pendientes.push(...idsDeDotesPedidas(doteDelCatalogo?.(id)?.Prerrequisitos));
+    }
+    return vistas;
+}
+
+/**
+ * `exclusiva` («Exclusiva con»): cada grupo de dotes excluyentes de la dote (`{ Id_grupo, Grupo, Dotes, Frase }`, con **las
+ * otras** dotes del grupo) se cumple si el personaje no tiene ninguna de esas `Dotes`, salvo la que esta pide como
+ * prerrequisito o la que pide a esta (directa o encadenada; como la API, `utils/dotes_excluyentes.py`). Las que tiene, de
+ * `dotesParaExclusiva` (sin el dato, las de `dotes`).
+ */
+function evaluarExclusiva(entries: Record<string, any>[], dote: Dote, ctx: DoteEvaluacionContexto): EvaluacionItem[] {
+    const idDote = toInt(dote?.Id);
+    const tiene = new Set((ctx.dotesParaExclusiva ?? (ctx.dotes ?? []).filter((d) => d.porEquivalencia !== true).map((d) => toInt(d.id)))
+        .filter((id) => id > 0 && id !== idDote));
+    let pide: Set<number> | null = null;
+    const seLasPiden = (otra: number): boolean => {
+        const pedidas = (pide ??= dotesPedidasEnCadena(dote, ctx.doteDelCatalogo));
+        return pedidas.has(otra) || (idDote > 0 && dotesPedidasEnCadena(ctx.doteDelCatalogo?.(otra), ctx.doteDelCatalogo).has(idDote));
+    };
+    return entries.map((entry) => ({
+        grupoOpcional: parseOpcional(entry),
+        evaluable: true,
+        cumple: !toArray<Record<string, any>>(entry?.['Dotes'])
+            .map((otra) => parseId(otra, ['Id_dote', 'Id']))
+            .some((otra) => tiene.has(otra) && !seLasPiden(otra)),
+        razonUnknown: '',
+    }));
+}
+
 export function evaluarElegibilidadDote(input: DoteEvaluacionInput): DoteEvaluacionResultado {
     const dote = input?.dote;
     const ctx = input?.contexto;
@@ -914,16 +981,17 @@ export function evaluarElegibilidadDote(input: DoteEvaluacionInput): DoteEvaluac
     const idAlineamiento = getAlineamientoBasicoIdPorNombre(ctx.alineamiento);
 
     // Con los niveles de una clase que la dejan tomar sin los demás prerrequisitos (Precisión asombrosa, «o ser explorador
-    // de 11.º nivel»; tanda 8e), se puede elegir; si no, se miran los demás como siempre.
-    if (cumpleAlternativaDeClase(prerrequisitos, ctx.nivelesClase))
-        return { estado: 'eligible', razones: [], advertencias: [] };
+    // de 11.º nivel»; tanda 8e), se puede elegir; si no, se miran los demás como siempre. Las dotes excluyentes se miran
+    // siempre: no son un prerrequisito que salte la alternativa, la API las comprueba al guardar la ficha.
+    const soloExclusiva = cumpleAlternativaDeClase(prerrequisitos, ctx.nivelesClase);
 
     Object.keys(prerrequisitos).forEach((key) => {
         const entries = toArray<Record<string, any>>(prerrequisitos[key]);
-        if (entries.length < 1 || normalizarClavePrerrequisito(key) === CLAVE_ALTERNATIVA_CLASE)
+        const clave = normalizarClavePrerrequisito(key);
+        if (entries.length < 1 || clave === CLAVE_ALTERNATIVA_CLASE || (soloExclusiva && clave !== CLAVE_EXCLUSIVA))
             return;
 
-        const evaluaciones = evaluateFamily(
+        const evaluaciones = clave === CLAVE_EXCLUSIVA ? evaluarExclusiva(entries, dote, ctx) : evaluateFamily(
             key,
             entries,
             ctx,

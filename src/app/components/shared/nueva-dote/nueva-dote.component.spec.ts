@@ -499,6 +499,27 @@ describe('NuevaDoteComponent', () => {
         expect(component.extrasSeleccionados.energias).toEqual([6]);
     });
 
+    it('edita los grupos de dotes excluyentes: los carga al modificar, los manda por su nombre y sugiere los que ya existen (exclusiva)', () => {
+        expect(component.prerrequisitoOpciones.some((item) => item.key === 'exclusiva')).toBeTrue();
+        (component as any).actualizarCatalogoDotesPrerrequisito([
+            { Id: 20, Nombre: 'Herencia de fuego', Prerrequisitos: { exclusiva: [{ Id_grupo: 1, Grupo: 'Herencia planaria', Dotes: [] }] } },
+            { Id: 21, Nombre: 'Linaje rojo', Prerrequisitos: { exclusiva: [{ Id_grupo: 2, Grupo: 'Linaje dracónico', Dotes: [] }] } },
+            { Id: 22, Nombre: 'Herencia de agua', Prerrequisitos: { exclusiva: [{ Id_grupo: 1, Grupo: 'Herencia planaria', Dotes: [] }] } },
+        ] as any);
+        expect(component.prerrequisitosCatalogContext.getTextSuggestions?.('exclusiva')).toEqual(['Herencia planaria', 'Linaje dracónico']);
+        expect(component.prerrequisitosCatalogContext.getTextSuggestions?.('narrativo')).toEqual([]);
+
+        (component as any).hidratarDesdeDote({
+            Id: 22, Nombre: 'Herencia de agua', Tipos: [], Manual: { Id: 1, Pagina: 39 },
+            Extras_soportados: {}, Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [] },
+            Prerrequisitos: { exclusiva: [{ Id_grupo: 1, Grupo: 'Herencia planaria', Dotes: [{ Id_dote: 20, Nombre: 'Herencia de fuego' }], Frase: 'No tener otra…' }] },
+        });
+        expect(component.prerrequisitosSeleccionados).toEqual(['exclusiva']);
+        expect(component.prerrequisitosEditor.map((fila) => fila.texto)).toEqual(['Herencia planaria']);
+        expect(component.prerrequisitosConservados).toEqual([]);
+        expect((component as any).construirPrerrequisitosPayload()).toEqual({ exclusiva: [{ Grupo: 'Herencia planaria' }] });
+    });
+
     it('filtra escudos y armaduras segun los subtipos activos', async () => {
         component.form.controls.extra_armadura_armaduras.setValue(true);
         component.form.controls.extra_armadura_escudos.setValue(false);

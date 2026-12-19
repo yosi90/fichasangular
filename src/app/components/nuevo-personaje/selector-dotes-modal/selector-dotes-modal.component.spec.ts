@@ -1,4 +1,4 @@
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ChangeDetectorRef, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
@@ -69,6 +69,26 @@ describe('SelectorDotesModalComponent', () => {
 
         expect(component.candidatoSeleccionado?.dote?.Id).toBe(7);
         expect(component.puedeConfirmar).toBeTrue();
+    });
+
+    it('una dote homebrew lo dice en la lista y junto a su manual; una oficial, no (lote 1 de los manuales)', () => {
+        const dote = (Id: number, Nombre: string, Oficial: boolean) => ({
+            dote: { Id, Nombre, Oficial, Manual: { Nombre: 'Compendio de dotes', Pagina: 12 }, Tipos: [{ Nombre: 'Crítico' }] } as any,
+            restringidaPorTipo: false, repeticionValida: true, requiereExtra: false, extrasDisponibles: [],
+            evaluacion: { estado: 'eligible', razones: [], advertencias: [] },
+        } as any);
+        component.candidatos = [dote(1, 'Crítico sangrante', false), dote(2, 'Alerta', true)];
+        component.ngOnChanges({ candidatos: {} as any });
+        component.seleccionarCandidato(component.candidatos[0] as any);
+        fixture.detectChanges();
+        const etiquetas = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.creacion-etiqueta--aviso'))
+            .map((e) => e.textContent?.trim());
+        expect(etiquetas()).toEqual(['Homebrew', 'Homebrew']);
+        component.seleccionarCandidato(component.candidatos[1] as any);
+        // OnPush: el clic de la persona lo marcaría; aquí, a mano.
+        fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+        fixture.detectChanges();
+        expect(etiquetas()).toEqual(['Homebrew']);
     });
 
     it('F24: un arma y un arma natural con el mismo id son dos opciones; la natural confirma con extraArmaNatural', () => {

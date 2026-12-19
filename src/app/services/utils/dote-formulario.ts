@@ -5,6 +5,7 @@ import { ID_DE_LECTURA, filaDeLectura } from 'src/app/components/shared/prerrequ
 import { LISTAS_DE_EXTRAS_DISPONIBLES, ListaDeExtrasDisponibles } from './dote-mapper';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from './habilidad-extra-visible';
 import { toInt, toText } from './normalizacion';
+import { textosDistintos } from './orden-texto';
 
 /**
  * «Modificar dote» (hito 4 del roadmap de inserciones): la dote de `GET /dotes/<id>` como el estado del formulario de
@@ -113,6 +114,14 @@ export function idsDeExtrasDisponiblesPorClave(dote: Dote): ExtrasDisponiblesDeD
     LISTAS_DE_EXTRAS_DISPONIBLES.forEach((lista) => salida[CLAVE_DEL_ALTA[lista]] = ids(dote?.Extras_disponibles?.[lista]));
     salida.conjuros = ids(dote?.Conjuro_elegido?.Conjuros);
     return salida;
+}
+
+/**
+ * Los grupos de dotes excluyentes que ya existen (`Grupo` de `Prerrequisitos.exclusiva` de las dotes del catálogo), sin
+ * repetir y en orden: las sugerencias del prerrequisito «Exclusiva con» del formulario (contenido de los manuales, lote 1).
+ */
+export function gruposExcluyentesDelCatalogo(dotes: readonly Pick<Dote, 'Prerrequisitos'>[] | null | undefined): string[] {
+    return textosDistintos((dotes ?? []).flatMap((dote) => dote?.Prerrequisitos?.['exclusiva'] ?? []), (item) => item?.['Grupo']);
 }
 
 /**

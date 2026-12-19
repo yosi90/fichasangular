@@ -36,6 +36,7 @@
                 *ngSwitchCase="'text-only'"
                 [row]="row"
                 [definition]="group.definition"
+                [suggestions]="catalogContext.getTextSuggestions?.(group.type) ?? []"
                 [disabled]="disabled || loading"
                 (patchChange)="updateRow(row.uid, $event)">
             </app-prerrequisito-text-editor>

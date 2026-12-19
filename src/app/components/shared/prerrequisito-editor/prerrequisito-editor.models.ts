@@ -69,6 +69,7 @@ export type PrerequisiteType =
     | 'narrativo'
     | 'ex_clase'
     | 'alternativa_clase'
+    | 'exclusiva'
     | 'sortilega'
     | 'conjuro_conocido'
     | 'conocer_poder_psionico'
@@ -161,6 +162,11 @@ export interface PrerequisiteCatalogContext {
     /** Los extras de esa habilidad, para elegir los que pide una fila con «requiere extra». Sin él, `getGlobalExtraOptions`. */
     getHabilidadExtraOptions?(idHabilidad: number): PrerequisiteCatalogItem[];
     especialPermiteExtra(idEspecial: number): boolean;
+    /**
+     * Lo que se sugiere al escribir el texto de un tipo `text-only` (`exclusiva`: los grupos de dotes excluyentes que ya
+     * existen, de las dotes del catálogo). Sin él, nada.
+     */
+    getTextSuggestions?(type: PrerequisiteType): string[];
 }
 
 export interface PrerequisiteEditorDefinition {
@@ -181,6 +187,10 @@ export interface PrerequisiteEditorDefinition {
     supportsRequiresExtra?: boolean;
     /** Admite un tope además del mínimo (el `Maximo` de una característica), si el catálogo lo admite. */
     supportsMaximum?: boolean;
+    /** El largo máximo del texto de un tipo `text-only` (sin él, 300: el del requisito `narrativo`). */
+    textMaxLength?: number;
+    /** Un tipo `text-only` sin grupo de alternativas (`exclusiva`: el grupo de dotes excluyentes no es una «combinación»). */
+    withoutOptionalGroup?: boolean;
     /**
      * El comodín 0 de su catálogo como opción del selector (la «Competencia con el arma elegida» de Soltura con un arma):
      * su etiqueta. Elegirlo deja la fila en el id 0 con `comodin` y la da por completa.

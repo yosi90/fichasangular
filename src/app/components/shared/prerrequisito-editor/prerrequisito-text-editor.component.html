@@ -3,13 +3,19 @@
         <mat-label>{{definition.catalogLabel || 'Texto'}}</mat-label>
         <input
             matInput
-            maxlength="300"
+            [attr.maxlength]="maxLength"
             [value]="row.texto ?? ''"
             [disabled]="disabled"
+            [matAutocomplete]="sugerencias"
+            [matAutocompleteDisabled]="suggestions.length < 1"
             (input)="patchChange.emit({ texto: $any($event.target).value })">
+        <mat-autocomplete #sugerencias="matAutocomplete" (optionSelected)="patchChange.emit({ texto: $event.option.value })">
+            <mat-option *ngFor="let sugerencia of sugerenciasFiltradas" [value]="sugerencia">{{sugerencia}}</mat-option>
+        </mat-autocomplete>
+        <mat-hint *ngIf="suggestions.length > 0 && esNuevo">Nuevo: se crea al guardar.</mat-hint>
     </mat-form-field>
 
-    <mat-form-field appearance="fill">
+    <mat-form-field appearance="fill" *ngIf="!definition.withoutOptionalGroup">
         <mat-label>Combinación (opcional)</mat-label>
         <input
             matInput

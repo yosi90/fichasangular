@@ -59,6 +59,18 @@ describe('filaDeLectura (los prerrequisitos de la API como filas del editor)', (
         expect(definicion.toPayload({ ...fila, opcional: 2 }, contexto)).toEqual({ Id_clase: 6, Clase: 'Explorador', Nivel: 11 });
     });
 
+    it('el grupo de dotes excluyentes lee su nombre y lo escribe como Grupo, sin combinación (exclusiva; lote 1 de los manuales)', () => {
+        const fila = filaDeLectura('exclusiva', { Id_grupo: 3, Grupo: 'Herencia planaria', Dotes: [{ Id_dote: 2, Nombre: 'Herencia de agua' }], Frase: 'No tener otra…' }, 'u');
+        expect(fila.texto).toBe('Herencia planaria');
+        const definicion = getPrerequisiteDefinition('exclusiva');
+        expect(definicion.editorKind).toBe('text-only');
+        expect(definicion.withoutOptionalGroup).toBeTrue();
+        expect(definicion.textMaxLength).toBe(100);
+        expect(definicion.isComplete(fila)).toBeTrue();
+        expect(definicion.isComplete({ ...fila, texto: '   ' })).toBeFalse();
+        expect(definicion.toPayload({ ...fila, texto: '  Herencia   planaria ', opcional: 2 }, {} as any)).toEqual({ Grupo: 'Herencia planaria' });
+    });
+
     it('la salvación mínima lee la que tiene valor', () => {
         const fila = filaDeLectura('salvacion_minimo', { Fortaleza: 0, Reflejos: 4, Voluntad: 0 }, 'u');
         expect(fila.salvacion_tipo).toBe('reflejos');
