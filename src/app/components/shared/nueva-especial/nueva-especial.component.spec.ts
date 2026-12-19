@@ -526,7 +526,7 @@ describe('NuevaEspecialComponent', () => {
         expect(component.isDirty).toBeFalse();
 
         // Quitarlo todo manda los vacíos (sin las claves, la API conservaría lo que había).
-        component.elegirSubtipoDelExtraDe(0);
+        component.elegirReglaDeExtras('id_especial_subtipo', 0);
         component.quitarExtrasDe(component.extrasDe[0]);
         component.alternarDotesListaExcluidas();
         component.form.patchValue({ rep_mismo_extra: false, bonificador_extra: null });
@@ -655,8 +655,8 @@ describe('NuevaEspecialComponent', () => {
             expect(payload.especial).toEqual(jasmine.objectContaining({ energia_de_la_dote: null, extras_compartidos_con: null }));
 
             component.extraRows[0].id_energia = 6;
-            component.elegirDoteEnergia(40);
-            component.elegirExtrasCompartidos(13);
+            component.elegirReglaDeExtras('id_dote_energia', 40);
+            component.elegirReglaDeExtras('id_especial_compartidos', 13);
             payload = (component as any).construirPayload();
             expect(payload.extras.map((extra: any) => [extra.id_extra, extra.id_energia])).toEqual([[4, 6], [5, null]]);
             expect(payload.especial).toEqual(jasmine.objectContaining({ energia_de_la_dote: 40, extras_compartidos_con: 13 }));
@@ -673,8 +673,8 @@ describe('NuevaEspecialComponent', () => {
             expect(component.isDirty).toBeFalse();
 
             component.extraRows = component.extraRows.map((row) => ({ ...row, id_energia: 0 }));
-            component.elegirDoteEnergia(0);
-            component.elegirExtrasCompartidos(0);
+            component.elegirReglaDeExtras('id_dote_energia', 0);
+            component.elegirReglaDeExtras('id_especial_compartidos', 0);
             payload = (component as any).construirPayload();
             // Las tenía: van a `null` para quitarlas (sin la clave, la API las conservaría).
             expect(payload.extras.map((extra: any) => extra.id_energia)).toEqual([null, null, null]);

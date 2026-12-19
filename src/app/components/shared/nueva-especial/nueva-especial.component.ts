@@ -302,13 +302,6 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     /** Lo mismo con el subtipo de sus extras (tanda 9). */
     private subtiposCargados = false;
 
-    /** Elige la aptitud cuyo extra elegido da el subtipo (0, ninguna; tanda 9). */
-    elegirSubtipoDelExtraDe(id: number): void {
-        this.form.controls.id_especial_subtipo.setValue(this.entero(id));
-        this.form.controls.id_especial_subtipo.markAsDirty();
-        this.errores.seguirCambios();
-    }
-
     anadirExtrasDe(id: number): void {
         this.extrasDe = anadirALista(this.extrasDe, this.opcionesCumpleComo, id, filaDeOpcion);
         this.errores.seguirCambios();
@@ -324,17 +317,13 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.errores.seguirCambios();
     }
 
-    /** Elige la dote que ata las energías de sus extras (0, ninguna). */
-    elegirDoteEnergia(id: number): void {
-        this.form.controls.id_dote_energia.setValue(this.entero(id));
-        this.form.controls.id_dote_energia.markAsDirty();
-        this.errores.seguirCambios();
-    }
-
-    /** Elige la aptitud cuyos extras no repite (0, ninguna). Las opciones, las de «Cumple los prerrequisitos de». */
-    elegirExtrasCompartidos(id: number): void {
-        this.form.controls.id_especial_compartidos.setValue(this.entero(id));
-        this.form.controls.id_especial_compartidos.markAsDirty();
+    /**
+     * Elige una regla de sus extras en su buscador (0, ninguna): la dote que ata sus energías (`id_dote_energia`), la aptitud
+     * cuyos extras no repite (`id_especial_compartidos`) o la aptitud cuyo extra elegido da el subtipo
+     * (`id_especial_subtipo`; tanda 9). Las opciones de las dos aptitudes, las de «Cumple los prerrequisitos de».
+     */
+    elegirReglaDeExtras(campo: 'id_dote_energia' | 'id_especial_compartidos' | 'id_especial_subtipo', id: number): void {
+        elegirEnControl(this.form.controls[campo], this.entero(id));
         this.errores.seguirCambios();
     }
 

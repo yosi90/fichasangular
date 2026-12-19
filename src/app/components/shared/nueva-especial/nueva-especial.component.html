@@ -327,10 +327,10 @@
                                 [opciones]="dotesEnergiaOpciones" [valor]="form.controls.id_dote_energia.value || null"
                                 [error]="errores.mensajeDe('energia_de_la_dote')"
                                 matTooltip="El extra solo puede dar una energía elegida con esa dote"
-                                (elegir)="elegirDoteEnergia($event)">
+                                (elegir)="elegirReglaDeExtras('id_dote_energia', $event)">
                             </app-catalogo-buscador>
                             <button mat-icon-button type="button" class="row-action-btn" *ngIf="form.controls.id_dote_energia.value"
-                                aria-label="Ninguna dote" matTooltip="Ninguna dote" (click)="elegirDoteEnergia(0)">
+                                aria-label="Ninguna dote" matTooltip="Ninguna dote" (click)="elegirReglaDeExtras('id_dote_energia', 0)">
                                 <mat-icon>close</mat-icon>
                             </button>
                         </div>
@@ -339,10 +339,10 @@
                                 [opciones]="opcionesCumpleComo" [valor]="form.controls.id_especial_compartidos.value || null"
                                 [error]="errores.mensajeDe('extras_compartidos_con')"
                                 matTooltip="No se elige un extra ya elegido con esa aptitud"
-                                (elegir)="elegirExtrasCompartidos($event)">
+                                (elegir)="elegirReglaDeExtras('id_especial_compartidos', $event)">
                             </app-catalogo-buscador>
                             <button mat-icon-button type="button" class="row-action-btn" *ngIf="form.controls.id_especial_compartidos.value"
-                                aria-label="Ningún especial" matTooltip="Ningún especial" (click)="elegirExtrasCompartidos(0)">
+                                aria-label="Ningún especial" matTooltip="Ningún especial" (click)="elegirReglaDeExtras('id_especial_compartidos', 0)">
                                 <mat-icon>close</mat-icon>
                             </button>
                         </div>
@@ -352,10 +352,10 @@
                                 [opciones]="opcionesCumpleComo" [valor]="form.controls.id_especial_subtipo.value || null"
                                 [error]="errores.mensajeDe('subtipo_del_extra_de')"
                                 matTooltip="Da el subtipo del extra elegido con esa aptitud"
-                                (elegir)="elegirSubtipoDelExtraDe($event)">
+                                (elegir)="elegirReglaDeExtras('id_especial_subtipo', $event)">
                             </app-catalogo-buscador>
                             <button mat-icon-button type="button" class="row-action-btn" *ngIf="form.controls.id_especial_subtipo.value"
-                                aria-label="Ningún especial" matTooltip="Ningún especial" (click)="elegirSubtipoDelExtraDe(0)">
+                                aria-label="Ningún especial" matTooltip="Ningún especial" (click)="elegirReglaDeExtras('id_especial_subtipo', 0)">
                                 <mat-icon>close</mat-icon>
                             </button>
                         </div>
