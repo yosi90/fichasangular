@@ -701,9 +701,11 @@ export function motivoDelPlan(plan: PlanNivelSustitucion, habilidades: Habilidad
 
 /**
  * Por qué no cuadran los conocidos que aprende (`null` si cuadran): de cada grupo, tantos como da de más el nivel nuevo
- * (o todos los que puede, si quedan menos sin conocer), de sus candidatos y sin repetir.
+ * (o todos los que puede, si quedan menos sin conocer), de sus candidatos y sin repetir. `que`, lo que los da (el nivel
+ * nuevo; con el reciclaje de un rasgo, su aumento de lanzador).
  */
-function motivoDeLosAprendidos(plan: PlanNivelSustitucion): string | null {
+export function motivoDeLosAprendidos(plan: { aprendidos: ConocidoAprendible[]; aprendibles: Array<ConocidosQueFaltan & { candidatos: ConocidoAprendible[]; }>; },
+    que: string = 'El nivel nuevo'): string | null {
     const ids = plan.aprendidos.map((a) => a.idConjuro);
     if (new Set(ids).size !== ids.length)
         return 'Ese conjuro ya lo aprende en otro hueco: elige otro.';
@@ -713,9 +715,9 @@ function motivoDeLosAprendidos(plan: PlanNivelSustitucion): string | null {
         const hacen = Math.min(g.cantidad, g.candidatos.length);
         delGrupo.slice(0, hacen).forEach((a) => usados.add(a.idConjuro));
         if (delGrupo.length < hacen)
-            return `El nivel nuevo da ${g.cantidad} ${g.cantidad === 1 ? 'conocido' : 'conocidos'} más${g.nivelConjuro === null ? '' : ` de nivel ${g.nivelConjuro}`}: elige ${hacen === 1 ? 'cuál aprende' : 'cuáles aprende'}.`;
+            return `${que} da ${g.cantidad} ${g.cantidad === 1 ? 'conocido' : 'conocidos'} más${g.nivelConjuro === null ? '' : ` de nivel ${g.nivelConjuro}`}: elige ${hacen === 1 ? 'cuál aprende' : 'cuáles aprende'}.`;
     }
-    return usados.size === ids.length ? null : 'Aprende más conjuros de los que da el nivel nuevo.';
+    return usados.size === ids.length ? null : `Aprende más conjuros de los que da ${que.charAt(0).toLowerCase()}${que.slice(1)}.`;
 }
 
 /**

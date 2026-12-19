@@ -187,6 +187,20 @@
                                 </label>
                             </div>
                             <p *ngIf="derivadosDelRasgo" class="subida__nota">Cambia solo: {{derivadosDelRasgo}}.</p>
+                            <!-- Los conocidos que da el +1 nivel de lanzador que gana (los siervos): los aprende ya -->
+                            <ng-container *ngFor="let grupo of planRasgo?.aprendibles ?? []; let gi = index">
+                                <h3 class="subida__seccion">Conocidos que aprende{{grupo.nivelConjuro === null ? '' : ' de nivel ' + grupo.nivelConjuro}} ({{grupo.cantidad}})</h3>
+                                <p *ngIf="grupo.candidatos.length < grupo.cantidad" class="subida__nota">De su lista solo le quedan {{grupo.candidatos.length}} sin conocer.</p>
+                                <div class="subida__campos">
+                                    <label *ngFor="let hueco of aprendidosDelRasgo[gi]; let si = index; trackBy: porIndice" class="subida__campo">Aprender
+                                        <select [(ngModel)]="aprendidosDelRasgo[gi][si]" [name]="'aprendeRasgo' + gi + '-' + si">
+                                            <option [ngValue]="null">—</option>
+                                            <option *ngFor="let c of grupo.candidatos" [ngValue]="c.idConjuro">{{c.nombre}}{{grupo.nivelConjuro === null ? ' (nivel ' + c.nivel + ')' : ''}}</option>
+                                        </select>
+                                    </label>
+                                </div>
+                            </ng-container>
+                            <p *ngIf="motivoDelRasgo as m" class="subida__fila-motivo" role="status">{{m}}</p>
                         </ng-container>
                         <ng-container *ngIf="dominioElegido as d">
                             <h3 class="subida__seccion">En lugar de {{d.tiene.nombre}} ({{d.clase.toLowerCase()}}, nivel 1)</h3>

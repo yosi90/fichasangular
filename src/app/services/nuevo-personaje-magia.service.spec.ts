@@ -13,6 +13,8 @@ import { normalizeEscuela } from './escuela-conjuros.service';
 import { normalizeTamano } from './tamano.service';
 import { armaduraNaturalEspecialNivel, conjurosDeAptitudes, listadoConjurosClase, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, textoRequisitoNivelConjuro } from './utils/aptitudes-clase';
 import { ajustesCaracteristicaDeRaciales } from './utils/caracteristicas';
+import { fichaConElRasgo, huecosDeRasgo } from './utils/reciclaje-rasgos';
+import { PersonajeCreateRequestDto } from '../interfaces/personajes-api';
 import { normalizeRazaApi } from './utils/raza-mapper';
 import { CONVOCADOR_DIVINO_API, ESCUELAS_API, GUARDAESPALDAS_API, MAGIINGENIERO_API, MAGO_RECORTADO_API, TAMANOS_API } from 'src/testing/clases-propias-api';
 import { NACIDO_DEL_INFIERNO_SOBRE_HUMANO_API } from 'src/testing/razas-mutadas-api';
@@ -553,10 +555,70 @@ describe('Reglas de la magia: el aumento de lanzador que pide una aptitud del ni
         expect(claveDe(service, 'Dote adicional').bloqueada).toBeFalsy();
     });
 
-    it('el grupo que decide el aumento no se recicla', () => {
+    it('la tabla dice qué aptitud decide el aumento', () => {
         const service = servicio(true);
         const filas = service.filasDeLaTablaDeClase(siervo, 1);
         expect(filas.filter((f) => f.decideAumentoLanzador).map((f) => f.id)).toEqual([3033]);
+    });
+
+    // E5 de la revisión del máster de la tanda 10: su grupo se recicla (MJ II, págs. 194-195), con el aumento.
+    it('el reciclaje de su grupo quita y vuelve a poner el aumento, con su elección en el nivel', () => {
+        const service = servicio(true);
+        service.aplicarSiguienteNivelClase(siervo, { 2: claveDe(service, 'Conjuros adicionales').clave });
+        expect(service.aumentoDeLanzadorQuePideUnaAptitud(470, 1)).toEqual({ indice: 1, requerido: 1, idClaseObjetivo: 9, opciones: [{ idClase: 9, nombre: 'Mago' }] });
+        // El registro de una ficha guardada lo apunta en su nivel (en la creación, lo apunta la entrada al guardar).
+        const nivelDelSiervo = (service.PersonajeCreacion.Orden_niveles ?? []).find((n) => n.idClase === 470)!;
+        nivelDelSiervo.elecciones = [...(nivelDelSiervo.elecciones ?? []), { tipo: 'aumento_lanzador', idElemento: 9, valor: 1 }];
+        const eleccionesDelNivel = () => nivelDelSiervo.elecciones ?? [];
+
+        expect(service.cambiarAumentoDeLanzador(470, 1, 1, 9, false)).toBeTrue();
+        expect(service.getProgresionLanzadorPersistible()).toBeNull();
+        expect(eleccionesDelNivel().filter((e) => e.tipo === 'aumento_lanzador')).toEqual([]);
+        expect(service.aumentoDeLanzadorQuePideUnaAptitud(470, 1)?.idClaseObjetivo).toBe(0);
+        // Sin él, no hay nada que quitar.
+        expect(service.cambiarAumentoDeLanzador(470, 1, 1, 9, false)).toBeFalse();
+
+        expect(service.cambiarAumentoDeLanzador(470, 1, 1, 9, true)).toBeTrue();
+        expect((service.getProgresionLanzadorPersistible()?.selecciones ?? []).map((s) => [s.idClaseObjetivo, s.indiceAumento])).toEqual([[9, 1]]);
+        expect(eleccionesDelNivel().filter((e) => e.tipo === 'aumento_lanzador').map((e) => [e.idElemento, e.valor])).toEqual([[9, 1]]);
+    });
+
+    it('el hueco del grupo ofrece la dote sin el aumento, y no si aprendió conjuros con él', () => {
+        const service = servicio(true);
+        service.aplicarSiguienteNivelClase(siervo, { 2: claveDe(service, 'Conjuros adicionales').clave });
+        const hueco = () => huecosDeRasgo(service).find((h) => h.idClase === 470 && h.grupo === 2)!;
+        const dote = hueco().opciones.find((o) => o.especial?.id === 5)!;
+        expect(hueco().motivo).toBeNull();
+        expect(dote.motivo).toBeNull();
+        expect(dote.aumento).toEqual({ gana: false, indice: 1, idClaseObjetivo: 9, claseObjetivo: 'Mago' });
+        const entrada = {
+            niveles: [{ idClase: 9, nivelClase: 1, elecciones: [] }, { idClase: 470, nivelClase: 1, elecciones: [{ tipo: 'aumento_lanzador', idElemento: 9, valor: 1 }] }],
+            progresionLanzador: { selecciones: [{ idClaseAplicada: 470, nivelClaseAplicado: 1, indiceAumento: 1, idClaseObjetivo: 9 }] },
+        } as unknown as PersonajeCreateRequestDto;
+        const ficha = fichaConElRasgo(entrada, { tipo: 'rasgo', hueco: hueco(), pone: dote, doteElegida: null, cambios: [] });
+        expect(ficha.progresionLanzador?.selecciones).toEqual([]);
+        expect(ficha.niveles![1].elecciones).toEqual([]);
+
+        // Con un conjuro de mago aprendido en ese nivel (su registro), quitarlo lo rompería.
+        (service.PersonajeCreacion.Orden_niveles ?? []).find((n) => n.idClase === 470)!.elecciones!.push({ tipo: 'conjuro', idElemento: 77, idExtra: 9 });
+        expect(hueco().opciones.find((o) => o.especial?.id === 5)!.motivo).toContain('aprendió conjuros de mago');
+    });
+
+    it('los conocidos de más que da el aumento que gana salen de la tabla de su clase objetivo', () => {
+        const hechicero = clase({
+            Id: 12, Nombre: 'Hechicero', Mod_salv_conjuros: 'Carisma', Conjuros: { Arcanos: true, Conocidos_nivel_a_nivel: true },
+            Desglose_niveles: [
+                nivel(1, { Conjuros_diarios: diarios(5, 3), Conjuros_conocidos_nivel_a_nivel: diarios(4, 2) }),
+                nivel(2, { Conjuros_diarios: diarios(6, 4), Conjuros_conocidos_nivel_a_nivel: diarios(5, 2) }),
+            ],
+        });
+        const service = crearServicio({ Carisma: 16 });
+        service.setCatalogoClases([hechicero, siervo]);
+        service.aplicarSiguienteNivelClase(hechicero);
+        service.cerrarSesionConjuros();
+        service.aplicarSiguienteNivelClase(siervo, { 2: claveDe(service, 'Dote adicional').clave });
+        expect(service.aumentoDeLanzadorQuePideUnaAptitud(470, 1)?.opciones).toEqual([{ idClase: 12, nombre: 'Hechicero' }]);
+        expect(service.conocidosDeUnNivelDeLanzadorMas(470, 1, 1, 12)).toEqual([{ nivelConjuro: 0, cantidad: 1, niveles: [0] }]);
     });
 });
 

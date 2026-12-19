@@ -51,6 +51,7 @@ import { ofreceHomebrewALaFicha } from 'src/app/services/utils/politica-campana'
 import {
     analizarElNivelParaReciclar,
     aplicarReciclajeAlMotor,
+    aprendiblesDelAumento,
     aprendiblesDelNivel,
     aptitudesDelReciclaje,
     cantidadesDeRangos,
@@ -81,8 +82,8 @@ import {
     reciclajeDelPlan,
 } from 'src/app/services/utils/reciclaje';
 import {
-    aptitudesConElegir, candidatasEnLugarDe, cambiosDelRasgo, HuecoDeRasgo, huecoDeLaDoteDelRasgo, mismaFila, nombreConExtra, nombreDeLoQueTiene, nombreDeOpcion, OpcionDeRasgo,
-    PlanRasgo,
+    aptitudesConElegir, candidatasEnLugarDe, cambiosDelRasgo, fraseDelAumento, HuecoDeRasgo, huecoDeLaDoteDelRasgo, mismaFila, nombreConExtra, nombreDeLoQueTiene, nombreDeOpcion,
+    OpcionDeRasgo, PlanRasgo,
 } from 'src/app/services/utils/reciclaje-rasgos';
 import {
     claseConEspecializacion, HuecoDeDominio, HuecoDeEscuela, huecoDeEscuela, nombreDeLaEspecializacion, OpcionDeDominio, PlanDominio,
@@ -94,7 +95,7 @@ import {
 } from 'src/app/services/utils/reciclaje-mascota';
 import {
     CambioDeRangosDelNivel, ConocidosDeMas, destinosDelTraspaso, HabilidadDelNivel, habilidadesParaLosPuntos, huecoDeLaDoteDelNivel, HuecoDeNivelSustitucion,
-    huecosDeNivelSustitucion, motivoDelPlan, OpcionDeNivelReciclable, PlanNivelSustitucion, RefHabilidadDelNivel, textoDePg,
+    huecosDeNivelSustitucion, motivoDeLosAprendidos, motivoDelPlan, OpcionDeNivelReciclable, PlanNivelSustitucion, RefHabilidadDelNivel, textoDePg,
     EnemigoDelNivel,
 } from 'src/app/services/utils/reciclaje-nivel-sustitucion';
 import { cambioDeIncrementos, enemigosQuePuedeElegir } from 'src/app/services/utils/enemigos-predilectos';
@@ -241,6 +242,11 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     /** El hueco cuyas otras opciones se enseñan, y la que entra en su lugar (con la dote elegida, si la da). */
     rasgoElegido: HuecoDeRasgo | null = null;
     planRasgo: PlanRasgo | null = null;
+    /**
+     * Los conocidos que aprende con el aumento de lanzador que gana el rasgo (los siervos; E5 de la revisión del máster de la
+     * tanda 10): por grupo de `planRasgo.aprendibles`, uno por hueco (`null`, sin elegir).
+     */
+    aprendidosDelRasgo: Array<Array<number | null>> = [];
     /** Los dominios de sus clases que los dan, con los que puede poner en su lugar; el elegido y el que entra. */
     dominiosReciclables: HuecoDeDominio[] = [];
     dominioElegido: HuecoDeDominio | null = null;
@@ -815,11 +821,48 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
             : `${nombreDeOpcion(opcion)}: eliges la dote`;
     }
 
-    /** Lo que cambia solo con la opción elegida («Disparo rápido en lugar de Combate con dos armas»). */
+    /**
+     * Lo que cambia solo con la opción elegida («Disparo rápido en lugar de Combate con dos armas»), con el aumento de lanzador
+     * que pierde («sin el +1 nivel de lanzador de clérigo»; el que gana lo dice la opción).
+     */
     get derivadosDelRasgo(): string {
-        return (this.planRasgo?.cambios ?? []).filter((c) => c.derivado)
-            .map((c) => c.nombrePone && c.nombreQuita ? `${c.nombrePone} en lugar de ${c.nombreQuita}` : c.nombrePone ? `gana ${c.nombrePone}` : `pierde ${c.nombreQuita}`)
-            .join('; ');
+        const aumento = this.planRasgo?.pone.aumento;
+        return [
+            ...(this.planRasgo?.cambios ?? []).filter((c) => c.derivado)
+                .map((c) => c.nombrePone && c.nombreQuita ? `${c.nombrePone} en lugar de ${c.nombreQuita}` : c.nombrePone ? `gana ${c.nombrePone}` : `pierde ${c.nombreQuita}`),
+            ...(aumento && !aumento.gana && aumento.idClaseObjetivo > 0 ? [fraseDelAumento(aumento)] : []),
+        ].join('; ');
+    }
+
+    /** El plan del rasgo con los conocidos que aprende con su aumento de lanzador; `null` sin plan. */
+    private planRasgoConLoElegido(): PlanRasgo | null {
+        const plan = this.planRasgo;
+        if (!plan?.aprendibles?.length)
+            return plan;
+        const aprendidos = plan.aprendibles.flatMap((g, i) => (this.aprendidosDelRasgo[i] ?? [])
+            .map((id) => g.candidatos.find((c) => c.idConjuro === toInt(id)))
+            .filter((c): c is NonNullable<typeof c> => !!c));
+        return { ...plan, aprendidos };
+    }
+
+    /** Por qué no cuadran los conocidos que aprende con el aumento de lanzador del rasgo; `null` si cuadran o no hay. */
+    get motivoDelRasgo(): string | null {
+        const plan = this.planRasgoConLoElegido();
+        return plan?.aprendibles?.length
+            ? motivoDeLosAprendidos({ aprendibles: plan.aprendibles, aprendidos: plan.aprendidos ?? [] }, 'El +1 nivel de lanzador')
+            : null;
+    }
+
+    /** El plan del rasgo, completo; `null` si falta algo. */
+    private planRasgoCompleto(): PlanRasgo | null {
+        return this.motivoDelRasgo ? null : this.planRasgoConLoElegido();
+    }
+
+    /** Pone el plan del rasgo, con los conocidos que puede aprender con el aumento de lanzador que gana (sin elegir). */
+    private ponerPlanRasgo(plan: PlanRasgo): void {
+        const aprendibles = this.entrada ? aprendiblesDelAumento(this.svc, this.entrada, plan.hueco, plan.pone, this.conHomebrew) : [];
+        this.planRasgo = aprendibles.length ? { ...plan, aprendibles, aprendidos: [] } : plan;
+        this.aprendidosDelRasgo = aprendibles.map((g) => Array.from({ length: Math.min(g.cantidad, g.candidatos.length) }, () => null));
     }
 
     /**
@@ -833,7 +876,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
             return;
         const cambios = cambiosDelRasgo(this.svc, hueco, opcion);
         if (!opcion.daDote) {
-            this.planRasgo = { tipo: 'rasgo', hueco, pone: opcion, doteElegida: null, cambios };
+            this.ponerPlanRasgo({ tipo: 'rasgo', hueco, pone: opcion, doteElegida: null, cambios });
             return;
         }
         this.planRasgo = null;
@@ -851,10 +894,10 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
             if (!elegida)
                 return;
             const { seleccion, pone } = elegida;
-            this.planRasgo = {
+            this.ponerPlanRasgo({
                 tipo: 'rasgo', hueco, pone: opcion, cambios,
                 doteElegida: { seleccion, dote: { id: pone.idDote, idExtra: pone.idExtra, nombre: pone.nombre, extra: pone.extra, origen: `${delHueco.pendiente.origenFijo ?? ''}` } },
-            };
+            });
         } finally {
             this.svc.restaurarEstadoSubida(estado);
         }
@@ -1165,7 +1208,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         if (this.tipoReciclaje === 'dote')
             return this.planDote;
         if (this.tipoReciclaje === 'rasgo')
-            return this.planRasgo ?? this.planDominio ?? this.planEscuela ?? this.planMascota;
+            return this.planRasgo ? this.planRasgoCompleto() : this.planDominio ?? this.planEscuela ?? this.planMascota;
         if (this.tipoReciclaje === 'nivel_sustitucion')
             return this.planNivelCompleto();
         if (this.tipoReciclaje === 'idioma') {

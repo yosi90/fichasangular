@@ -14,7 +14,7 @@ import { claveDeHabilidadConExtra, extraComparable, mismoExtra, normalizarTexto,
 import { limiteRangosHabilidad } from './puntos-habilidad';
 import {
     aplicarRasgoAlMotor, candidatasEnLugarDe, derivadasDelCambio, fichaConElRasgo, HuecoDeRasgo, huecoDelCuerpo, huecosDeRasgo, nombreConExtra,
-    nombreDeLoQueTiene, nombreDeOpcion, opcionesDelCuerpo, PlanRasgo,
+    nombreDeLoQueTiene, nombreDeOpcion, OpcionDeRasgo, opcionesDelCuerpo, PlanRasgo,
 } from './reciclaje-rasgos';
 import { aplicarLoQueDanLasDotes } from './subida-nivel';
 import { CambioSubida } from './subida-nivel-vista';
@@ -787,6 +787,24 @@ export function conjurosParaAprender(motor: NuevoPersonajeService, entrada: Pers
     return catalogo
         .filter((c) => (conHomebrew || c?.Oficial !== false) && !conoce.has(toInt(c?.Id)) && nivelDelConjuroEnLaClase(c, clase) === nivel)
         .sort((a, b) => `${a.Nombre}`.localeCompare(`${b.Nombre}`, 'es'));
+}
+
+/**
+ * Lo que puede aprender con el aumento de lanzador que gana el reciclaje de un rasgo (`opcion.aumento`; los siervos, E5 de
+ * la revisión del máster de la tanda 10): de cada grupo de conocidos de más que le da a su clase objetivo
+ * (`conocidosDeUnNivelDeLanzadorMas`), los conjuros de su lista de esos niveles que no conoce. Sin aumento que gane, nada.
+ */
+export function aprendiblesDelAumento(motor: NuevoPersonajeService, entrada: PersonajeCreateRequestDto, hueco: HuecoDeRasgo,
+    opcion: OpcionDeRasgo, conHomebrew: boolean): NonNullable<PlanRasgo['aprendibles']> {
+    const aumento = opcion.aumento;
+    if (!aumento?.gana || aumento.idClaseObjetivo <= 0)
+        return [];
+    const clase = { id: aumento.idClaseObjetivo, nombre: aumento.claseObjetivo };
+    return motor.conocidosDeUnNivelDeLanzadorMas(hueco.idClase, hueco.nivelClase, aumento.indice, aumento.idClaseObjetivo).map((g) => ({
+        ...g,
+        candidatos: g.niveles.flatMap((nivel) => conjurosParaAprender(motor, entrada, clase, nivel, conHomebrew)
+            .map((c) => ({ idConjuro: toInt(c.Id), nombre: `${c.Nombre}`, nivel }))),
+    }));
 }
 
 /**
