@@ -139,6 +139,9 @@ const CAMPOS_CONSERVADOS_NIVEL = [
     'Se_pierde_ex',
 ] as const;
 
+/** Las marcas de una dote de la tabla que pone y quita el editor (`alternarMarcaDeDote`; tanda 9). */
+type MarcaDeDoteDeLaTabla = 'Otra_si_la_tiene' | 'Se_pierde_ex' | 'Extra_a_distancia';
+
 /** El extra «Elegir» de una dote de un nivel (`clases_dotes.id_extra` 0; la API lo lee con `Extra_comodin: "elegir"`). */
 const ID_EXTRA_DOTE_ELEGIR = 0;
 
@@ -1009,10 +1012,16 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         return row.tipo === 'especial' && esNombreComodin({ Nombre: row.extraBusqueda }, 'elegir');
     }
 
-    /** Si el personaje ya tiene la dote de la fila, elige otra en su lugar (`Otra_si_la_tiene`; tanda 9). */
-    alternarOtraSiLaTiene(row: ClaseRelacionNivelRow): void {
-        const { Otra_si_la_tiene: antes, ...resto } = row.conservado;
-        row.conservado = antes ? resto : { ...resto, Otra_si_la_tiene: true };
+    /**
+     * Pone o quita una marca de la dote de la fila (tanda 9): `Otra_si_la_tiene`, si el personaje ya la tiene, elige otra en
+     * su lugar; `Se_pierde_ex` (C1 de su revisión), la clase ex la pierde (las de una clase de prestigio, siempre, *El arcano
+     * completo*, pág. 17; las de una básica, si su manual lo dice); `Extra_a_distancia`, su extra solo de un arma a
+     * distancia (pide `Dote_extra_de`).
+     */
+    alternarMarcaDeDote(row: ClaseRelacionNivelRow, marca: MarcaDeDoteDeLaTabla): void {
+        const { [marca]: antes, ...resto } = row.conservado;
+        const admite = marca !== 'Extra_a_distancia' || !!resto.Dote_extra_de;
+        row.conservado = antes || !admite ? resto : { ...resto, [marca]: true };
     }
 
     /**
@@ -1030,21 +1039,6 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         row.conservado = { ...resto, Dote_extra_de: { Id: this.entero(dote.Id), Nombre: this.texto(dote.Nombre) }, ...(distancia ? { Extra_a_distancia: true } : {}) };
         row.id_extra = ID_EXTRA_DOTE_ELEGIR;
         row.extraBusqueda = elegir?.Extra ?? 'Elegir';
-    }
-
-    /**
-     * Si la clase ex pierde la dote de la fila (`Se_pierde_ex`; C1 de la revisión de la tanda 9): las de una clase de
-     * prestigio, siempre (*El arcano completo*, pág. 17); las de una básica, si su manual lo dice.
-     */
-    alternarSePierdeEx(row: ClaseRelacionNivelRow): void {
-        const { Se_pierde_ex: antes, ...resto } = row.conservado;
-        row.conservado = antes ? resto : { ...resto, Se_pierde_ex: true };
-    }
-
-    /** El extra de la fila, solo de un arma a distancia (`Extra_a_distancia`; pide `Dote_extra_de`; tanda 9). */
-    alternarExtraADistancia(row: ClaseRelacionNivelRow): void {
-        const { Extra_a_distancia: antes, ...resto } = row.conservado;
-        row.conservado = antes || !resto.Dote_extra_de ? resto : { ...resto, Extra_a_distancia: true };
     }
 
     cuentaComoDeRelacion(row: ClaseRelacionNivelRow, id: number): void {

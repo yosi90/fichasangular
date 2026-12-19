@@ -124,10 +124,10 @@ describe('NuevaClaseComponent (lo que manda al guardar)', () => {
         expect(editor.isDirty).toBeFalse();
 
         const [lanzar, espe] = editor.getRelacionesNivel(1, 'dote');
-        editor.alternarOtraSiLaTiene(lanzar);
+        editor.alternarMarcaDeDote(lanzar, 'Otra_si_la_tiene');
         // Sin la dote de la que sale su extra, deja de ser solo a distancia.
         editor.doteExtraDeDeRelacion(espe, 0);
-        editor.alternarExtraADistancia(espe);
+        editor.alternarMarcaDeDote(espe, 'Extra_a_distancia');
         expect(dotes().map((d: any) => [d.Otra_si_la_tiene ?? false, d.Dote_extra_de ?? null, d.Extra_a_distancia ?? false]))
             .toEqual([[false, null, false], [false, null, false]]);
         expect(editor.isDirty).toBeTrue();
@@ -136,7 +136,7 @@ describe('NuevaClaseComponent (lo que manda al guardar)', () => {
         espe.id_extra = 5;
         espe.extraBusqueda = 'Arco largo';
         editor.doteExtraDeDeRelacion(espe, 11);
-        editor.alternarExtraADistancia(espe);
+        editor.alternarMarcaDeDote(espe, 'Extra_a_distancia');
         expect(dotes()[1]).toEqual(jasmine.objectContaining({ Id_extra: 0, Dote_extra_de: { Id: 11, Nombre: 'Soltura con un arma' }, Extra_a_distancia: true }));
     });
 
@@ -154,10 +154,10 @@ describe('NuevaClaseComponent (lo que manda al guardar)', () => {
         expect(dotes()[0].Se_pierde_ex).toBeTrue();
         expect(editor.isDirty).toBeFalse();
         const [duro] = editor.getRelacionesNivel(1, 'dote');
-        editor.alternarSePierdeEx(duro);
+        editor.alternarMarcaDeDote(duro, 'Se_pierde_ex');
         expect(dotes()[0].Se_pierde_ex).toBeUndefined();
         expect(editor.isDirty).toBeTrue();
-        editor.alternarSePierdeEx(duro);
+        editor.alternarMarcaDeDote(duro, 'Se_pierde_ex');
         expect(dotes()[0].Se_pierde_ex).toBeTrue();
     });
 

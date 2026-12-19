@@ -804,12 +804,12 @@
                         </button>
                         <div class="relacion-dote-tabla" *ngIf="row.tipo === 'dote' && row.id > 0">
                             <mat-chip-listbox class="boolean-chips" aria-label="Reglas de la dote de la tabla" [multiple]="true">
-                                <mat-chip-option [selected]="row.conservado.Otra_si_la_tiene === true" (click)="alternarOtraSiLaTiene(row)"
+                                <mat-chip-option [selected]="row.conservado.Otra_si_la_tiene === true" (click)="alternarMarcaDeDote(row, 'Otra_si_la_tiene')"
                                     matTooltip="Si el personaje ya la tiene, elige otra dote en su lugar, con sus prerrequisitos">Si ya la tiene, otra</mat-chip-option>
-                                <mat-chip-option [selected]="row.conservado.Se_pierde_ex === true" (click)="alternarSePierdeEx(row)"
+                                <mat-chip-option [selected]="row.conservado.Se_pierde_ex === true" (click)="alternarMarcaDeDote(row, 'Se_pierde_ex')"
                                     matTooltip="La pierde con las aptitudes de la clase al dejar de cumplir sus requisitos">La pierde al ser ex</mat-chip-option>
                                 <mat-chip-option *ngIf="row.conservado.Dote_extra_de" [selected]="row.conservado.Extra_a_distancia === true"
-                                    (click)="alternarExtraADistancia(row)">Solo a distancia</mat-chip-option>
+                                    (click)="alternarMarcaDeDote(row, 'Extra_a_distancia')">Solo a distancia</mat-chip-option>
                             </mat-chip-listbox>
                             <div class="relacion-cuenta-como">
                                 <app-catalogo-buscador etiqueta="Su extra, de los de (opcional)" placeholder="Cualquiera"
