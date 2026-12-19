@@ -196,6 +196,10 @@
       ".read": "true",
       ".write": "false"
     },
+    "ObjetosTiradas": {
+      ".read": "true",
+      ".write": "false"
+    },
     "Pabellones": {
       ".read": "true",
       ".write": "false"
