@@ -143,3 +143,30 @@ export function hitosDotesProgresion(entrada: EntradaHitosDotes): number[] {
     });
     return hitos;
 }
+
+/** Lo que leen de un nivel las reglas del aumento de lanzador que pide una aptitud. */
+interface NivelConAumentos<A> {
+    Aumentos_clase_lanzadora?: readonly A[] | null;
+    Especiales?: readonly { Id_interno?: number | null; Especial?: unknown; }[] | null;
+}
+
+/**
+ * Los aumentos de lanzador del nivel que pide la aptitud con ese `Id_interno` (`Id_especial_requerido`; tanda 10: los
+ * siervos de Orcus y de Demogorgon, dote adicional o +1 nivel de lanzador). Sin `Id_interno`, ninguno.
+ */
+export function aumentosQuePideLaAptitud<A extends { Id_especial_requerido?: number | null; }>(
+    nivel: NivelConAumentos<A> | null | undefined, idInterno: number | null | undefined): A[] {
+    const id = toInt(idInterno);
+    return id > 0 ? (nivel?.Aumentos_clase_lanzadora ?? []).filter((a) => toInt(a?.Id_especial_requerido) === id) : [];
+}
+
+/** El nombre de la aptitud del nivel que pide el aumento (`Id_especial_requerido`), o `null` si no pide ninguna. */
+export function aptitudQuePideElAumento(nivel: NivelConAumentos<unknown> | null | undefined,
+    aumento: { Id_especial_requerido?: number | null; } | null | undefined): string | null {
+    const requerido = toInt(aumento?.Id_especial_requerido);
+    if (requerido <= 0)
+        return null;
+    const aptitud = (nivel?.Especiales ?? []).find((e) => toInt(e?.Id_interno) === requerido);
+    const nombre = `${(aptitud?.Especial as { Nombre?: string; } | undefined)?.Nombre ?? ''}`.trim();
+    return nombre || null;
+}

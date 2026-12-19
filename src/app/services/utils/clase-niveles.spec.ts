@@ -1,4 +1,4 @@
-import { armaduraNaturalDeClase, daDgEnNivel, dgsDeClase, doteDeLaTabla, hitosDotesProgresion, tieneTablaPorNivel } from './clase-niveles';
+import { aptitudQuePideElAumento, armaduraNaturalDeClase, aumentosQuePideLaAptitud, daDgEnNivel, dgsDeClase, doteDeLaTabla, hitosDotesProgresion, tieneTablaPorNivel } from './clase-niveles';
 import { normalizeClase } from '../clase.service';
 import { claseDeMonstruoApi, ENGENDRO_VAMPIRICO, MOHRG, MOMIA, NECROFAGO, TUMULARIO } from 'src/testing/clases-de-monstruo-api';
 
@@ -78,5 +78,21 @@ describe('clase-niveles (la tabla por nivel de las clases de monstruo)', () => {
                         .withContext(`${dgsRaza} DG raciales, ${dgsPlantillas} de plantilla, ${niveles} niveles`)
                         .toEqual(hitosDeAntes(dgsRaza, dgsPlantillas, niveles));
                 }
+    });
+});
+
+// Tanda 10: el aumento de lanzador que pide una aptitud del nivel (los siervos). Datos inventados.
+describe('clase-niveles: el aumento que pide una aptitud', () => {
+    const nivel = {
+        Aumentos_clase_lanzadora: [{ Id: 1, Nombre: 'Aumenta una clase lanzadora', Id_especial_requerido: 1 }, { Id: 2, Nombre: 'Otro' }],
+        Especiales: [{ Id_interno: 1, Especial: { Nombre: 'Conjuros adicionales' } }, { Id_interno: 2, Especial: { Nombre: 'Dote adicional' } }],
+    };
+
+    it('los aumentos de una aptitud y la aptitud de un aumento', () => {
+        expect(aumentosQuePideLaAptitud(nivel, 1).map((a) => a.Id)).toEqual([1]);
+        expect(aumentosQuePideLaAptitud(nivel, 2)).toEqual([]);
+        expect(aumentosQuePideLaAptitud(nivel, 0)).toEqual([]);
+        expect(aptitudQuePideElAumento(nivel, nivel.Aumentos_clase_lanzadora[0])).toBe('Conjuros adicionales');
+        expect(aptitudQuePideElAumento(nivel, nivel.Aumentos_clase_lanzadora[1])).toBeNull();
     });
 });

@@ -7,6 +7,8 @@ export interface ListaComunConjuro {
     Id: number;
     Nombre: string;
     Actitudes_prohibidas: Id_nombre[];
+    /** La frase de la API, tal cual: «Santificado (no para un personaje maligno)» (caché `conjuros` 8, tanda 10). */
+    Frase: string;
 }
 
 /** Una alternativa de lo que pide un componente al lanzador: su raza, su tipo y su subtipo (`null`, no lo pide). */
@@ -69,6 +71,8 @@ export interface Conjuro {
          * celestial): cada fila es una alternativa y lo que no es `null` en ella se cumple a la vez. Vacía, nada.
          */
         Requisitos_lanzador?: RequisitoLanzadorConjuro[];
+        /** La frase de la API de quién lo puede elegir, tal cual: «un lanzador de raza Drow o…»; `null` si no pide nada. */
+        Frase_lanzador?: string | null;
     }[];
     /** Sus listas comunes con las actitudes que vetan (C14: los santificados no son para personajes malignos). */
     Listas_comunes?: ListaComunConjuro[];

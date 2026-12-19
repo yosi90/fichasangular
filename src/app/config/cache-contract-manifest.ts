@@ -153,7 +153,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "rasgos", label: "Rasgos", schemaVersion: 3 },
     // 7 con `Listas_comunes` (sus actitudes vetadas) y `Requisitos_lanzador` en cada componente (C14 y C17 de la revisión del
     // máster del lote 1; sin publicar, API 1.72.0).
-    { key: "conjuros", label: "Conjuros", schemaVersion: 7 },
+    // 8, con la `Frase` de cada lista común y la `Frase_lanzador` de cada componente que pide algo (tanda 10; API 1.74.0).
+    { key: "conjuros", label: "Conjuros", schemaVersion: 8 },
     { key: "extras", label: "Extras", schemaVersion: 2 },
     // 21 con `Incarnum.Fusiones_en_chakra` (Chakra doble; tanda 3 de Magic of Incarnum, 2026-12-04): la del backend.
     // 22 con `Solo_epica` en cada uno de sus `Tipos` y `Modificadores.Pg_por_dg_divisor` (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).

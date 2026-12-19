@@ -400,6 +400,8 @@ export interface EspecialDoteDerivada {
     Dote_origen: { Id: number; Nombre: string; };
     /** Solo con las armas que se pueden lanzar (`Arrojadiza`). */
     Solo_arrojadizas: boolean;
+    /** La frase de la API, tal cual: «Crítico mejorado con cada arma arrojadiza con la que tenga Soltura con un arma». */
+    Frase: string;
 }
 
 export interface EspecialDoteDeLista {

@@ -223,7 +223,7 @@ import { conjuroSinSuDote, DotesPorDescriptor, dotesRequeridasPorDescriptor } fr
 import { conjuroVetado, LanzadorDeConjuros, lanzadorDeConjuros } from './utils/conjuros-vetados';
 import { AptitudConDotesDerivadas, DoteDerivada, dotesDerivadas, esDoteDerivada } from './utils/dotes-derivadas';
 import { ConjuroCatalogItem } from '../interfaces/conjuro-catalogos';
-import { armaduraNaturalDeClase, daDgEnNivel, dgsDeClase, hitosDotesProgresion } from './utils/clase-niveles';
+import { armaduraNaturalDeClase, aumentosQuePideLaAptitud, daDgEnNivel, dgsDeClase, hitosDotesProgresion } from './utils/clase-niveles';
 import { claveDeLaDoteContextual, claveDoteDeLaFicha, DoteDeLaFicha, DoteSinSusPrerrequisitos, indiceDeLaAptitud, sacarPrimero } from './utils/correccion-ficha';
 import { doteContextualPorId } from './utils/perder-nivel';
 import { claseDeLaRaza, claseObligada, ContextoClasesDeMonstruo, motivoClaseDeMonstruo } from './utils/clases-de-monstruo';
@@ -10932,7 +10932,7 @@ export class NuevoPersonajeService {
         const actitud = this.evaluarActitudOpcion(opcion);
         if (!actitud.cumple || opcion.tipo !== 'especial' || opcion.idInterno <= 0)
             return actitud;
-        const aumentos = (detalleNivel?.Aumentos_clase_lanzadora ?? []).filter((a) => toInt(a?.Id_especial_requerido) === opcion.idInterno);
+        const aumentos = aumentosQuePideLaAptitud(detalleNivel, opcion.idInterno);
         if (aumentos.length > 0 && aumentos.every((a) => this.listarOpcionesAumentoClaseLanzadora(clase, a).length < 1))
             return { cumple: false, motivos: ['No tiene una clase lanzadora a la que sumar el nivel'] };
         return actitud;
@@ -15991,8 +15991,8 @@ export class NuevoPersonajeService {
                 idEspecialRequerido: toInt(opcion.idEspecialRequerido),
                 idDoteRequerida: toInt(opcion.idDoteRequerida),
                 motivoActitud: actitud.cumple ? null : actitud.motivos.join(' · '),
-                ...(opcion.tipo === 'especial' && toInt(opcion.idInterno) > 0 && (detalle.Aumentos_clase_lanzadora ?? [])
-                    .some((a) => toInt(a?.Id_especial_requerido) === toInt(opcion.idInterno)) ? { decideAumentoLanzador: true } : {}),
+                ...(opcion.tipo === 'especial' && aumentosQuePideLaAptitud(detalle, opcion.idInterno).length > 0
+                    ? { decideAumentoLanzador: true } : {}),
             };
         });
     }

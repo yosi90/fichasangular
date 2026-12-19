@@ -156,6 +156,7 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
             Dote: { Id: toInt(fila?.Dote?.Id), Nombre: toText(fila?.Dote?.Nombre) },
             Dote_origen: { Id: toInt(fila?.Dote_origen?.Id), Nombre: toText(fila?.Dote_origen?.Nombre) },
             Solo_arrojadizas: toBoolean(fila?.Solo_arrojadizas),
+            Frase: toText(fila?.Frase),
         })).filter((fila) => fila.Dote.Id > 0 && fila.Dote_origen.Id > 0),
         Habilidades_por_extra: toArray(raw?.Habilidades_por_extra).map((fila: any) => ({
             Id_extra: toInt(fila?.Id_extra), Extra: toText(fila?.Extra), Id_habilidad: toInt(fila?.Id_habilidad),

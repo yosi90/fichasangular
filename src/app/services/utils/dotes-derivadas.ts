@@ -65,13 +65,3 @@ export function dotesDerivadas(
     }));
     return salida;
 }
-
-/**
- * «Crítico mejorado con cada arma arrojadiza con la que tenga Soltura con un arma»: lo que da la aptitud (`Dotes_derivadas`),
- * para su detalle. `null` si no da ninguna.
- */
-export function textoDotesDerivadas(derivadas: readonly EspecialDoteDerivada[] | null | undefined): string | null {
-    const textos = (derivadas ?? []).filter((d) => toInt(d?.Dote?.Id) > 0 && toInt(d?.Dote_origen?.Id) > 0)
-        .map((d) => `${d.Dote.Nombre} con cada arma${d.Solo_arrojadizas ? ' arrojadiza' : ''} con la que tenga ${d.Dote_origen.Nombre}`);
-    return textos.length > 0 ? textos.join('; ') : null;
-}

@@ -1,5 +1,5 @@
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
-import { dotesDerivadas, esDoteDerivada, textoDotesDerivadas } from './dotes-derivadas';
+import { dotesDerivadas, esDoteDerivada } from './dotes-derivadas';
 import { lanzadorDeConjuros } from './conjuros-vetados';
 
 // Tanda 10 de las reglas épicas: *Lanzamiento crítico* (El combatiente completo, pág. 66). Datos inventados.
@@ -11,7 +11,7 @@ const dote = (id: number, nombre: string, idExtra: number, extra: string, contex
 describe('dotes-derivadas', () => {
     const lanzamiento = {
         id: 1900, nombre: 'Lanzamiento crítico',
-        derivadas: [{ Dote: { Id: 6, Nombre: 'Crítico mejorado' }, Dote_origen: { Id: 4, Nombre: 'Soltura con un arma' }, Solo_arrojadizas: true }],
+        derivadas: [{ Dote: { Id: 6, Nombre: 'Crítico mejorado' }, Dote_origen: { Id: 4, Nombre: 'Soltura con un arma' }, Solo_arrojadizas: true, Frase: '' }],
     };
     const arrojadizas = new Set([5]);
     const esArrojadiza = (id: number) => arrojadizas.has(id);
@@ -34,13 +34,6 @@ describe('dotes-derivadas', () => {
         expect(dotesDerivadas([], [dote(4, 'Soltura con un arma', 5, 'Daga')], esArrojadiza)).toEqual([]);
         expect(esDoteDerivada(dote(6, 'Crítico mejorado', 5, 'Daga', { Derivada_de: { Aptitud: { Id: 1900 }, Dote: { Id: 4 } } }))).toBeTrue();
         expect(esDoteDerivada(dote(6, 'Crítico mejorado', 5, 'Daga'))).toBeFalse();
-    });
-
-    it('el detalle de la aptitud dice lo que da', () => {
-        expect(textoDotesDerivadas(lanzamiento.derivadas))
-            .toBe('Crítico mejorado con cada arma arrojadiza con la que tenga Soltura con un arma');
-        expect(textoDotesDerivadas([])).toBeNull();
-        expect(textoDotesDerivadas(undefined)).toBeNull();
     });
 });
 

@@ -9,7 +9,7 @@ import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { Clase, ClaseConjuroRef, ClaseDoteNivel, ClaseNivelDetalle } from 'src/app/interfaces/clase';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { abrirReferencia, NavegacionRolService } from 'src/app/services/navegacion-rol.service';
-import { dgsDeClase, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
+import { aptitudQuePideElAumento, dgsDeClase, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
@@ -491,8 +491,7 @@ export class DetallesClaseComponent {
     getAumentosLanzadora(nivel: ClaseNivelDetalle): string[] {
         // El que pide una aptitud del nivel (tanda 10: los siervos), con ella: «Aumenta una clase lanzadora (con Conjuros…)».
         const conLaAptitud = (a: { Nombre: string; Id_especial_requerido?: number; }) => {
-            const aptitud = (nivel?.Especiales ?? []).find((e) => Number(e?.Id_interno) > 0 && Number(e?.Id_interno) === Number(a.Id_especial_requerido));
-            const nombre = `${(aptitud?.Especial as any)?.Nombre ?? ''}`.trim();
+            const nombre = aptitudQuePideElAumento(nivel, a);
             return nombre ? `${a.Nombre} (si elige ${nombre})` : a.Nombre;
         };
         return (nivel?.Aumentos_clase_lanzadora ?? [])

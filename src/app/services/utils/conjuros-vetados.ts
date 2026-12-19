@@ -8,7 +8,6 @@
 // La misma regla que la API (`utils/conjuros_vetados.py`; docs/publica/ERRORES.md).
 
 import { Conjuro, RequisitoLanzadorConjuro } from 'src/app/interfaces/conjuro';
-import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { IdentidadPrerrequisitos, existeCoincidenciaClaveEntidad } from 'src/app/services/utils/identidad-prerrequisitos';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { actitudesDeAlineamientoBasico } from 'src/app/services/utils/alineamiento-contrato';
@@ -34,21 +33,6 @@ export function cumpleRequisitoLanzador(requisito: RequisitoLanzadorConjuro, ide
         && (requisito.Id_subtipo === null || existeCoincidenciaClaveEntidad(identidad.subtipos, requisito.Id_subtipo));
 }
 
-/** «de raza Drow», «de tipo Ajeno y subtipo Bueno»: lo que pide una fila. */
-export function textoRequisitoLanzador(requisito: RequisitoLanzadorConjuro): string {
-    const partes = [
-        requisito.Id_raza !== null ? `raza ${requisito.Raza ?? requisito.Id_raza}` : '',
-        requisito.Id_tipo !== null ? `tipo ${requisito.Tipo ?? requisito.Id_tipo}` : '',
-        requisito.Id_subtipo !== null ? `subtipo ${requisito.Subtipo ?? requisito.Id_subtipo}` : '',
-    ].filter((parte) => parte.length > 0);
-    return `de ${partes.join(' y ')}`;
-}
-
-/** «un lanzador de raza Drow, de raza Drow menor o de raza Drow profundo»: lo que pide un componente. */
-export function textoRequisitosLanzador(requisitos: readonly RequisitoLanzadorConjuro[] | null | undefined): string {
-    const textos = (requisitos ?? []).map(textoRequisitoLanzador);
-    return textos.length > 0 ? `un lanzador ${unirLista(textos, 'o')}` : '';
-}
 
 /**
  * Por qué el lanzador no puede elegir el conjuro (la frase de la API), o `null` si puede. Primero la lista común, después
@@ -63,7 +47,7 @@ export function motivoConjuroVetado(conjuro: ConjuroConVetos, lanzador: Lanzador
     for (const componente of conjuro?.Componentes ?? []) {
         const requisitos = componente?.Requisitos_lanzador ?? [];
         if (requisitos.length > 0 && !requisitos.some((requisito) => cumpleRequisitoLanzador(requisito, lanzador.identidad)))
-            return `El conjuro «${conjuro?.Nombre ?? ''}» tiene el componente ${componente.Componente}: solo lo puede elegir ${textoRequisitosLanzador(requisitos)}.`;
+            return `El conjuro «${conjuro?.Nombre ?? ''}» tiene el componente ${componente.Componente}: solo lo puede elegir ${componente.Frase_lanzador ?? 'otro lanzador'}.`;
     }
     return null;
 }

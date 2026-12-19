@@ -10,7 +10,6 @@ import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { CompetenciasDeFicha, competenciasDeFicha, hayCompetenciasDeFicha } from 'src/app/services/utils/competencias';
 import { nombreConSuExtra, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { GrupoPrerrequisitos, agruparPrerrequisitos } from 'src/app/services/utils/prerrequisito-frase';
-import { textoDotesDerivadas } from 'src/app/services/utils/dotes-derivadas';
 
 /** Cómo se enseñan las claves de `Bonificadores` que no se leen bien tal cual. */
 const NOMBRE_BONIFICADOR: Readonly<Record<string, string>> = {
@@ -224,7 +223,7 @@ export class DetallesEspecialComponent {
                 alPulsar: () => this.abrirDetalleSubtipo(),
             },
             // Las dotes que da con cada extra de otra dote suya (tanda 10: *Lanzamiento crítico*).
-            { etiqueta: 'Dotes que da', valor: textoDotesDerivadas(especial.Dotes_derivadas) },
+            { etiqueta: 'Dotes que da', valor: (especial.Dotes_derivadas ?? []).map((d) => d.Frase).filter((f) => tieneTextoVisible(f)).join('; ') || null },
             ...datosEsenciaRasgo(especial.Esencia),
         ];
     }
