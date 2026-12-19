@@ -151,7 +151,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "subtipos", label: "Subtipos", schemaVersion: 9 },
     // 3, con `Vulnerabilidades_energia` e `Inmunidades_energia` (tanda 9; API 1.71.0).
     { key: "rasgos", label: "Rasgos", schemaVersion: 3 },
-    { key: "conjuros", label: "Conjuros", schemaVersion: 6 },
+    // 7 con `Listas_comunes` (sus actitudes vetadas) y `Requisitos_lanzador` en cada componente (C14 y C17 de la revisión del
+    // máster del lote 1; sin publicar, API 1.72.0).
+    { key: "conjuros", label: "Conjuros", schemaVersion: 7 },
     { key: "extras", label: "Extras", schemaVersion: 2 },
     // 21 con `Incarnum.Fusiones_en_chakra` (Chakra doble; tanda 3 de Magic of Incarnum, 2026-12-04): la del backend.
     // 22 con `Solo_epica` en cada uno de sus `Tipos` y `Modificadores.Pg_por_dg_divisor` (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).
@@ -295,7 +297,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "conjuntos_objetos", label: "Conjuntos de objetos", schemaVersion: 1 },
     { key: "grupos_armas", label: "Grupos de armas", schemaVersion: 2 },
     { key: "grupos_armaduras", label: "Grupos de armaduras", schemaVersion: 1 },
-    { key: "dominios", label: "Dominios", schemaVersion: 2 },
+    // 3 con `Solo_con_competencia` en sus `Dotes` (C10 de la revisión del máster del lote 1: Antepasado venerado; sin
+    // publicar, API 1.72.0).
+    { key: "dominios", label: "Dominios", schemaVersion: 3 },
     { key: "regiones", label: "Regiones", schemaVersion: 1 },
     { key: "ambitos", label: "Ambitos", schemaVersion: 1 },
     { key: "pabellones", label: "Pabellones", schemaVersion: 1 },

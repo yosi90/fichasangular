@@ -10694,7 +10694,8 @@ export class NuevoPersonajeService {
 
     /**
      * El poder concedido del dominio, desde sus datos (MJ cap. 3): sus dotes (la de Guerra, con el arma predilecta de la
-     * deidad; la competencia, solo si no la tiene ya y si el arma cabe en la lista de su dote: con un arma exótica que no
+     * deidad; la de `Solo_con_competencia`, solo si ya era competente, como la soltura de Antepasado venerado; la
+     * competencia, solo si no la tiene ya y si el arma cabe en la lista de su dote: con un arma exótica que no
      * cuenta como marcial, solo la soltura; MJ, pág. 93, tanda 8s, como la API; sin el catálogo de armas o sin la dote en el
      * de dotes, tampoco la competencia: mejor que falte a que la API rechace el alta, E6 de la revisión del máster de la 8s),
      * sus habilidades de clase y sus aptitudes. Lo que no es dote,
@@ -10705,13 +10706,22 @@ export class NuevoPersonajeService {
             return;
         const origen = origenDeDominio(nombreDominio);
         const armaDeidad = this.obtenerDeidadSeleccionada()?.Arma ?? null;
-        (dominio.Dotes ?? []).forEach((doteDominio) => {
+        // La competencia se mira antes de poner ninguna: la competencia que da el dominio no cuenta para su
+        // `Solo_con_competencia` (Antepasado venerado: la competencia o, si ya la tenía, la soltura; C10 del lote 1).
+        const dotes = (dominio.Dotes ?? []).map((doteDominio) => {
             const conArmaDeidad = !!doteDominio?.Extra_arma_deidad;
-            if (conArmaDeidad && !(toInt(armaDeidad?.Id) > 0))
-                return;
             const idExtra = conArmaDeidad ? toInt(armaDeidad?.Id) : extraComparable(doteDominio?.Id_extra);
             const extra = conArmaDeidad ? `${armaDeidad?.Nombre ?? ''}`.trim() : `${doteDominio?.Extra ?? ''}`.trim();
-            if (doteDominio?.Solo_sin_competencia && this.esCompetenteConArma(idExtra, extra))
+            const competente = (doteDominio?.Solo_sin_competencia || doteDominio?.Solo_con_competencia)
+                ? this.esCompetenteConArma(idExtra, extra) : false;
+            return { doteDominio, conArmaDeidad, idExtra, extra, competente };
+        });
+        dotes.forEach(({ doteDominio, conArmaDeidad, idExtra, extra, competente }) => {
+            if (conArmaDeidad && !(toInt(armaDeidad?.Id) > 0))
+                return;
+            if (doteDominio?.Solo_sin_competencia && competente)
+                return;
+            if (doteDominio?.Solo_con_competencia && !competente)
                 return;
             const delCatalogo = this.doteDelCatalogo(toInt(doteDominio?.Id));
             if (conArmaDeidad && !(delCatalogo && this.doteAdmiteElArma(delCatalogo, idExtra)))

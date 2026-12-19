@@ -278,6 +278,13 @@ describe('Reglas de la magia: el clérigo y sus dominios (MJ cap. 3)', () => {
                 { Id: 4, Nombre: 'Soltura con un arma', Id_extra: null, Extra_arma_deidad: true, Solo_sin_competencia: false },
             ],
         }),
+        // Antepasado venerado (Fes de Eberron): la competencia con la cimitarra doble o, si ya la tiene, la soltura.
+        normalizeDominio({
+            Id: 283, Nombre: 'Antepasado venerado', Oficial: true, Dotes: [
+                { Id: 155, Nombre: 'Competencia con arma exótica', Id_extra: 300, Extra: 'Cimitarra doble de Valenar', Solo_sin_competencia: true },
+                { Id: 4, Nombre: 'Soltura con un arma', Id_extra: 300, Extra: 'Cimitarra doble de Valenar', Solo_con_competencia: true },
+            ],
+        }),
         normalizeDominio({
             Id: 33, Nombre: 'Superchería', Oficial: true,
             Habilidades_claseas: [{ Id_habilidad: 13, Habilidad: 'Engañar', Id_extra: -1 }],
@@ -394,6 +401,30 @@ describe('Reglas de la magia: el clérigo y sus dominios (MJ cap. 3)', () => {
             sinLaDote.setCatalogoDotes([dotesDeGuerra[1]]);
             expect(sinLaDote.aplicarSiguienteNivelClase(clerigo, null, [18, 33]).aplicado).toBeTrue();
             expect(deGuerra(sinLaDote)).toEqual([[4, 5]]);
+        });
+    });
+
+    describe('Antepasado venerado: la competencia o, si ya la tiene, la soltura (C10 de la revisión del lote 1)', () => {
+        const deAntepasado = (service: NuevoPersonajeService) => service.PersonajeCreacion.DotesContextuales
+            .filter((dote) => (dote.Contexto as any)?.Origen === 'Dominio: Antepasado venerado')
+            .map((dote) => [dote.Dote.Id, dote.Contexto.Id_extra]);
+        const conCatalogo = () => {
+            const service = preparar('Legal bueno');
+            service.setCatalogoDotes([...dotesDeGuerra, deTodoElCatalogo(155, 'Competencia con arma exótica', [EXOTICA])]);
+            return service;
+        };
+
+        it('sin la competencia, solo la competencia (la que da el dominio no cuenta para la soltura)', () => {
+            const service = conCatalogo();
+            expect(service.aplicarSiguienteNivelClase(clerigo, null, [283, 33]).aplicado).toBeTrue();
+            expect(deAntepasado(service)).toEqual([[155, 300]]);
+        });
+
+        it('ya competente, solo la soltura', () => {
+            const service = conCatalogo();
+            (service.PersonajeCreacion as any).competencia_arma = [{ Id: 300, Nombre: 'Cimitarra doble de Valenar' }];
+            expect(service.aplicarSiguienteNivelClase(clerigo, null, [283, 33]).aplicado).toBeTrue();
+            expect(deAntepasado(service)).toEqual([[4, 300]]);
         });
     });
 

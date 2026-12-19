@@ -23,6 +23,7 @@ export function normalizeDominio(raw: any): DominioDetalle {
             Extra: toNullableText(item?.Extra),
             Extra_arma_deidad: toBoolean(item?.Extra_arma_deidad),
             Solo_sin_competencia: toBoolean(item?.Solo_sin_competencia),
+            Solo_con_competencia: toBoolean(item?.Solo_con_competencia),
         })),
         Habilidades_claseas: toArray(raw?.Habilidades_claseas).map((item: any) => ({
             Id_habilidad: toInt(item?.Id_habilidad),

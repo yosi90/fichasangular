@@ -9,6 +9,9 @@ export interface DominioDote {
     Extra_arma_deidad: boolean;
     /** No se da si el personaje ya es competente con esa arma. */
     Solo_sin_competencia: boolean;
+    /** Solo se da si el personaje ya es competente con esa arma (Antepasado venerado: la competencia o, si ya la tiene,
+     * Soltura con un arma con ella). */
+    Solo_con_competencia: boolean;
 }
 
 /** Una habilidad que el dominio hace de clase. `Id_extra` -1 sin extra; 0 («Elegir»), un hueco libre de su familia. */
