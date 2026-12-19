@@ -1,3 +1,4 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { PrerrequisitoItem, PrerrequisitoTipo } from 'src/app/interfaces/prerrequisito';
 import { formatearClave } from 'src/app/services/utils/formato-registros';
 import { textosUnicos, toArray, toInt } from 'src/app/services/utils/normalizacion';
@@ -36,9 +37,17 @@ export function grupoOpcionalPrerrequisito(item: PrerrequisitoItem | null | unde
     return Math.max(0, toInt(item?.Opcional ?? item?.['opcional'], 0));
 }
 
+/**
+ * Las alternativas de un grupo de prerrequisitos en una frase (`unirLista`): «Fuerza 13 o Destreza 13», «Elfo u Orco»,
+ * «A, B o C».
+ */
+export function alternativasDePrerrequisito(frases: string[]): string {
+    return unirLista(textosUnicos(frases), 'o');
+}
+
 /** El motivo de «no cumple» de un prerrequisito, o de un grupo de alternativas: «No cumple: Fuerza 13 o Destreza 13». */
 export function razonNoCumple(frases: string[]): string {
-    return `No cumple: ${textosUnicos(frases).join(' o ')}`;
+    return `No cumple: ${alternativasDePrerrequisito(frases)}`;
 }
 
 /**

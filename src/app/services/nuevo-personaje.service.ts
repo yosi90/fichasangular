@@ -1316,6 +1316,11 @@ export interface CambioDeRasgoEnElMotor {
     } | null;
     /** La aptitud que sale la sigue dando otro nivel (la dote adicional del mago a 5 y a 10): se queda en su lista. */
     conservar?: boolean;
+    /**
+     * La clase de cuyo nivel es el cambio, si no es la del hueco: la expulsión del sacerdote de guerra que cambia con la
+     * conversión espontánea del clérigo (tanda 11). Sin él, la del hueco.
+     */
+    idClaseDelNivel?: number;
 }
 
 /** El extra elegido para cada aptitud de `ClaseEspecialExtraPendiente`, por su `clave`. */
@@ -10261,6 +10266,8 @@ export class NuevoPersonajeService {
                 .map((item) => `${item?.Nombre ?? ''}`.trim())
                 .filter((nombre) => nombre.length > 0)
                 .map((nombre) => ({ id: this.resolverIdDominioPorNombre(nombre), nombre })),
+            // Sus aptitudes, con las que cumplen como otras (`clase_especial`: el Bastón Púrpura; tanda 11, E6).
+            aptitudes: this.aptitudesParaPrerrequisitos({ sinLasPerdidas: true }),
         };
     }
 
@@ -16047,9 +16054,9 @@ export class NuevoPersonajeService {
         if (!clase)
             return false;
         const pj = this.personajeCreacion;
-        const ref = (nivelClase: number): RefNivelTomado => ({ idClase: toInt(clase.Id), nivelClase: toInt(nivelClase) });
-        const quitarEleccion = (nivelClase: number, tipo: 'especial' | 'dote', id: number, idExtra: number) => {
-            const nivel = nivelDelOrden(pj.Orden_niveles, ref(nivelClase));
+        const ref = (nivelClase: number, idClaseDelNivel?: number): RefNivelTomado => ({ idClase: toInt(idClaseDelNivel) || toInt(clase.Id), nivelClase: toInt(nivelClase) });
+        const quitarEleccion = (nivelClase: number, tipo: 'especial' | 'dote', id: number, idExtra: number, idClaseDelNivel?: number) => {
+            const nivel = nivelDelOrden(pj.Orden_niveles, ref(nivelClase, idClaseDelNivel));
             const k = (nivel?.elecciones ?? []).findIndex((e) => esLaEleccion(e, tipo, id, idExtra));
             if (nivel && k >= 0)
                 nivel.elecciones!.splice(k, 1);
@@ -16071,7 +16078,7 @@ export class NuevoPersonajeService {
                     return false;
                 pj.Claseas.splice(i, 1);
             }
-            quitarEleccion(cambio.nivelClase, cambio.tipo, quita.id, quita.idExtra);
+            quitarEleccion(cambio.nivelClase, cambio.tipo, quita.id, quita.idExtra, cambio.idClaseDelNivel);
             if (toInt(quita.idInterno) > 0)
                 ids(cambio.tipo).delete(claveIdInterno(clase.Nombre, quita.idInterno));
         }
@@ -16088,7 +16095,7 @@ export class NuevoPersonajeService {
                         Id: toInt(pone.id), Id_extra: idExtra, Nombre: pone.nombre, Extra: pone.extra, ...(conClase > 0 ? { Id_clase: conClase } : {}),
                         ...(pone.energia ? { Energia: pone.energia } : {}),
                     });
-                this.apuntarEnNivel(ref(cambio.nivelClase), { tipo: 'especial', idElemento: toInt(pone.id), idExtra });
+                this.apuntarEnNivel(ref(cambio.nivelClase, cambio.idClaseDelNivel), { tipo: 'especial', idElemento: toInt(pone.id), idExtra });
             } else {
                 const dote = this.doteDelCatalogo(toInt(pone.id));
                 if (!dote)

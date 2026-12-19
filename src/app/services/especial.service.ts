@@ -144,6 +144,8 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
         Extras_compartidos_con: idNombre(raw?.Extras_compartidos_con),
         Extras_de: idNombres(raw?.Extras_de),
         Repite_mismo_extra_cada_niveles: toPositiveInt(raw?.Repite_mismo_extra_cada_niveles),
+        Una_eleccion: toBoolean(raw?.Una_eleccion),
+        Aviso_al_reciclar: toText(raw?.Aviso_al_reciclar).trim() || null,
         Subtipo_del_extra_de: idNombre(raw?.Subtipo_del_extra_de),
         Bonificador_por_extra: toPositiveInt(raw?.Bonificador_por_extra),
         Se_pierde: normalizeSePierde(raw?.Se_pierde),

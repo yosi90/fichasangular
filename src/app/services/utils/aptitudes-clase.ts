@@ -313,11 +313,18 @@ export async function elegirExtrasDeLosPendientes(
     },
 ): Promise<SeleccionExtrasEspecialesClase | null> {
     const selecciones: SeleccionExtrasEspecialesClase = {};
-    for (const pendiente of pendientes) {
+    // Las aptitudes, leídas antes: la que toma su extra de otra del mismo nivel (`Extras_de`) se elige después de ella (la
+    // expulsión del clérigo, tras su conversión espontánea; tanda 11).
+    const detalles = new Map<string, ReglasDelExtraDeAptitud | null | undefined>();
+    for (const pendiente of pendientes)
+        if (!pendiente.opciones)
+            detalles.set(pendiente.clave, await pantalla.cargarEspecial(pendiente.idEspecial));
+    for (const pendiente of ordenarPorSusOrigenes(pendientes, detalles)) {
         const elegidosEnEsteNivelCon = (idEspecial: number) => Object.entries(selecciones)
             .filter(([clave]) => pendientes.find((p) => p.clave === clave)?.idEspecial === idEspecial)
             .map(([, elegido]) => elegido.idExtra);
-        const extras = pendiente.opciones ?? extrasDeLaAptitudConSusReglas(await pantalla.cargarEspecial(pendiente.idEspecial), {
+        const detalle = detalles.get(pendiente.clave);
+        const extras = pendiente.opciones ?? extrasDeLaAptitudConSusReglas(detalle, {
             ...pantalla,
             // Los terrenos de la familiaridad elegidos en este mismo nivel también valen para la mejorada (tanda 8z).
             idsYaTomados: (idEspecial, idClase) => [...pantalla.idsYaTomados(idEspecial, idClase), ...elegidosEnEsteNivelCon(idEspecial)],
@@ -327,7 +334,10 @@ export async function elegirExtrasDeLosPendientes(
             await pantalla.sinExtras(pendiente);
             return null;
         }
-        const elegido = await pantalla.elegir(pendiente, tituloDeLaEleccion(pendiente), extras);
+        // La de una sola elección que ya tiene fijado su extra (la expulsión, con la energía de su conversión) no se pregunta.
+        const elegido: ExtraElegibleEspecial | null | undefined = detalle?.Una_eleccion === true && extras.length === 1
+            ? extras[0]
+            : await pantalla.elegir(pendiente, tituloDeLaEleccion(pendiente), extras);
         if (!elegido)
             return null;
         selecciones[pendiente.clave] = { idExtra: elegido.id, extra: elegido.nombre, ...(elegido.energia !== undefined ? { energia: elegido.energia } : {}) };
@@ -335,9 +345,27 @@ export async function elegirExtrasDeLosPendientes(
     return selecciones;
 }
 
+/**
+ * Los pendientes en su orden, salvo que uno tome su extra de otro del mismo nivel (`Extras_de`): ese, detrás (la expulsión
+ * del clérigo, tras la conversión espontánea de la que toma su energía).
+ */
+export function ordenarPorSusOrigenes<T extends { clave: string; idEspecial: number; }>(
+    pendientes: readonly T[],
+    detalles: ReadonlyMap<string, Pick<ReglasDelExtraDeAptitud, 'Extras_de'> | null | undefined>,
+): T[] {
+    const origenesDe = (p: T) => toArray(detalles.get(p.clave)?.Extras_de).map((o) => toInt(o?.Id));
+    const salida: T[] = [];
+    const quedan = [...pendientes];
+    while (quedan.length > 0) {
+        const i = quedan.findIndex((p) => !quedan.some((q) => q !== p && origenesDe(p).includes(q.idEspecial)));
+        salida.push(...quedan.splice(i >= 0 ? i : 0, 1));
+    }
+    return salida;
+}
+
 /** Lo de una aptitud que decide qué extras se le ofrecen (`extrasDeLaAptitudConSusReglas`). */
 export type ReglasDelExtraDeAptitud = Pick<EspecialClaseDetalle, 'Extras' | 'Energia_de_la_dote' | 'Extras_compartidos_con'
-    | 'Extras_de' | 'Repite_mismo_extra_cada_niveles'> & { Id?: number; };
+    | 'Extras_de' | 'Repite_mismo_extra_cada_niveles' | 'Una_eleccion'> & { Id?: number; };
 
 /** Lo que miran las reglas de los extras de una aptitud: lo que ya tiene y, si lo da, lo que piden sus extras (tanda 11). */
 export interface ReglasDeLosExtrasDeAptitud {
@@ -365,7 +393,10 @@ export function topeDelMismoExtraAlNivel(nivel: number, cada: number): number {
  * planaria) y, con `Repite_mismo_extra_cada_niveles` y el nivel de la clase en esta elección (`nivelClase`), solo los que
  * aún no llegan a su tope a ese nivel (`topeDelMismoExtraAlNivel`); sin el nivel, sin tope (la API lo comprueba igual).
  * Con `requisitosDeLosExtras` (tanda 11), sin los que no cumplen lo que piden (`Prerrequisitos` del extra) ni los que su
- * deidad no deja (`Extras_devotos`: los clérigos de Wee Jas). Cada extra que da una energía, con su `energia`.
+ * deidad no deja (`Extras_devotos`: los clérigos de Wee Jas). Con `Una_eleccion` (C2 de la revisión del máster de la tanda
+ * 11), el extra es uno por personaje: si ya lo tiene con otra clase, o con una aptitud que cumple como ella
+ * (`extrasDeUnaEleccion`), solo ese, que manda sobre `Extras_de` (el clérigo bueno vuelto muerto viviente reprende y sigue
+ * convirtiendo en curar); y el que ya tiene no se quita de la lista. Cada extra que da una energía, con su `energia`.
  */
 export function extrasDeLaAptitudConSusReglas(
     especial: ReglasDelExtraDeAptitud | null | undefined,
@@ -376,8 +407,13 @@ export function extrasDeLaAptitudConSusReglas(
     const tomados = Array.from(idsYaTomados, (id) => toInt(id));
     const compartida = toInt(especial?.Extras_compartidos_con?.Id);
     const deLaOtra = compartida > 0 ? new Set(reglas.idsYaTomados(compartida, 0)) : new Set<number>();
+    const unaEleccion = especial?.Una_eleccion === true;
     const deSusOrigenes = extrasDeSusOrigenes(especial, reglas);
-    const deLosOrigenes = deSusOrigenes === null ? null : new Set(deSusOrigenes);
+    // En una de una sola elección, solo los extras suyos de sus orígenes (no los comodines) y, sin ninguno (no tiene su
+    // conversión espontánea), cualquiera: la misma regla que `fallo_de_una_eleccion` de la API.
+    const suyos = unaEleccion ? new Set(extrasElegiblesEspecial(especial).map((e) => e.id)) : null;
+    const deLosOrigenesValidos = deSusOrigenes === null ? null : suyos ? deSusOrigenes.filter((id) => suyos.has(id)) : deSusOrigenes;
+    const deLosOrigenes = deLosOrigenesValidos === null || (unaEleccion && deLosOrigenesValidos.length < 1) ? null : new Set(deLosOrigenesValidos);
     const cada = toInt(especial?.Repite_mismo_extra_cada_niveles);
     const tope = cada > 0 && toInt(nivelClase) > 0 ? topeDelMismoExtraAlNivel(toInt(nivelClase), cada) : null;
     const idDote = toInt(especial?.Energia_de_la_dote?.Id);
@@ -385,16 +421,38 @@ export function extrasDeLaAptitudConSusReglas(
     const energiaDe = new Map(toArray(especial?.Extras).map((e) => [toInt(e?.Id_extra), e?.Energia ?? null] as const));
     const contexto = reglas.requisitosDeLosExtras?.() ?? null;
     const requisitosDe = new Map(toArray(especial?.Extras).map((e) => [toInt(e?.Id_extra), e?.Prerrequisitos ?? null] as const));
-    return extrasElegiblesEspecial(especial, tomados)
+    const fijados = unaEleccion ? extrasDeUnaEleccion(especial, reglas, contexto) : new Set<number>();
+    return extrasElegiblesEspecial(especial, unaEleccion ? [] : tomados)
         .filter((extra) => contexto === null || motivosDelExtra(toInt(especial?.Id), extra.id, requisitosDe.get(extra.id), contexto).length < 1)
         .filter((extra) => !deLaOtra.has(extra.id))
-        .filter((extra) => deLosOrigenes === null || deLosOrigenes.has(extra.id))
+        .filter((extra) => fijados.size > 0 ? fijados.has(extra.id) : deLosOrigenes === null || deLosOrigenes.has(extra.id))
         .filter((extra) => tope === null || tomados.filter((id) => id === extra.id).length < tope)
         .filter((extra) => energias === null || !energiaDe.get(extra.id) || energias.has(toInt(energiaDe.get(extra.id)!.Id)))
         .map((extra) => {
             const energia = energiaDe.get(extra.id);
             return energia ? { ...extra, energia } : extra;
         });
+}
+
+/**
+ * Los extras que ya fijan una aptitud de una sola elección (`Una_eleccion`, tanda 11): los que tiene con ella, con cualquier
+ * clase (`idsYaTomados` con 0), y los de las aptitudes que cumplen como ella (las de `requisitosDeLosExtras`, con su
+ * `Cumple_como`: la reprensión del protosacerdote, energía negativa). Solo sus extras elegibles: no los comodines.
+ */
+export function extrasDeUnaEleccion(
+    especial: Pick<ReglasDelExtraDeAptitud, 'Extras' | 'Id'> | null | undefined,
+    reglas: { idsYaTomados: (idEspecial: number, idClase: number) => number[]; },
+    contexto: Pick<ContextoDeRequisitosDeExtra, 'aptitudes'> | null,
+): Set<number> {
+    const id = toInt(especial?.Id);
+    const suyos = new Set(extrasElegiblesEspecial(especial).map((e) => e.id));
+    if (id <= 0)
+        return new Set();
+    const ya = [
+        ...reglas.idsYaTomados(id, 0),
+        ...toArray(contexto?.aptitudes).filter((a) => toInt(a?.id) === id).map((a) => toInt(a?.idExtra)),
+    ];
+    return new Set(ya.filter((x) => suyos.has(toInt(x))).map((x) => toInt(x)));
 }
 
 /**

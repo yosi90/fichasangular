@@ -10,7 +10,7 @@ import { filaDeNivel } from './clase-niveles';
 import { textoConSigno } from './equipo-texto';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, existeCoincidenciaClaveEntidad } from './identidad-prerrequisitos';
 import {
-    DeidadDelPersonaje, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico,
+    AptitudParaPrerrequisitos, DeidadDelPersonaje, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico,
     compararDeidad, compararGenero, compararRangosHabilidad, compararSubtipo,
 } from './prerrequisitos-evaluacion';
 import { minusculaInicial } from './formato-registros';
@@ -490,6 +490,11 @@ export interface ContextoRequisitosSustitucion {
     escuelaEspecialista: ClaveEntidadPrerrequisito | null;
     /** Sus dominios (para `dominio`: el clérigo raptorán, Aire o Cielo; B2 (1b)). Sin el dato, ninguno. */
     dominios?: ClaveEntidadPrerrequisito[];
+    /**
+     * Sus aptitudes con su extra y con las que cumplen como otras (para `clase_especial`: el 9.º nivel del Bastón Púrpura,
+     * con la expulsión de energía positiva; tanda 11, E6). Sin el dato, no se puede comprobar.
+     */
+    aptitudes?: AptitudParaPrerrequisitos[];
 }
 
 /**
@@ -588,6 +593,14 @@ export function evaluarRequisitosDeSustitucion(juego: SustitucionDetalle, nivelC
                 case 'no_verificable':
                     motivos.registrar({ ...base, evaluable: true, cumple: false, aviso: `${p.Texto || p.Frase}: ${minusculaInicial(AVISO_NO_VERIFICABLE)}.` });
                     break;
+                case 'clase_especial': {
+                    // La aptitud, con el extra pedido si lo pide (la energía de la expulsión).
+                    const idExtra = toInt(p.Extra?.Id);
+                    registrar(!!e && !!ctx.aptitudes, !!e && (ctx.aptitudes ?? []).some((a) =>
+                        existeCoincidenciaClaveEntidad([{ id: toInt(a.id), nombre: a.nombre }], e.Id, e.Nombre)
+                        && (idExtra <= 0 || toInt(a.idExtra) === idExtra)));
+                    break;
+                }
                 default:
                     registrar(false, false);
             }

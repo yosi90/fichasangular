@@ -365,6 +365,17 @@ export interface EspecialClaseDetalle {
      */
     Repite_mismo_extra_cada_niveles?: number | null;
     /**
+     * Su extra es una sola elección por personaje (caché `especiales` 27, tanda 11, C2 de la revisión del máster): la de
+     * otra clase, o una que cumple como ella con su extra (`Cumple_como`), lleva el mismo. La energía de la conversión
+     * espontánea y de la expulsión del clérigo. Sin dato, no.
+     */
+    Una_eleccion?: boolean;
+    /**
+     * Lo que la web no puede comprobar al reciclar su extra (caché `especiales` 27, tanda 11, E5): se enseña al
+     * reciclarlo y no bloquea («Solo si su dios lo permite…»). `null` o sin dato, nada.
+     */
+    Aviso_al_reciclar?: string | null;
+    /**
      * La aptitud cuyo extra elegido da el subtipo (`Extras[].Subtipo`; caché `especiales` 24, tanda 8z): la perfección
      * elemental del erudito toma el de su especialidad elemental (*El arcano completo*, pág. 40). `null`, ninguna.
      */

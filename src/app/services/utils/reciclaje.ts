@@ -567,7 +567,9 @@ export function rasgosParaReciclar(motor: NuevoPersonajeService, aptitudes: Read
             return hueco;
         const { tiene, doteQueTiene } = hueco;
         const especial = tiene.especial;
+        // La de una sola elección que toma su extra de esta cambia con ella (la expulsión, con la conversión; tanda 11).
         const laNecesita = especial ? huecos.find((otro) => otro !== hueco && !!otro.idEspecial && !!otro.tiene.especial
+            && aptitudes.get(otro.idEspecial)?.Una_eleccion !== true
             && loNecesitaPorSusExtras(aptitudes.get(otro.idEspecial), reglas, [otro.tiene.especial.idExtra], especial.id, especial.idExtra)) : undefined;
         if (laNecesita)
             return {

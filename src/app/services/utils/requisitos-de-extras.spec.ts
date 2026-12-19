@@ -1,6 +1,8 @@
 import { normalizeEspecial } from '../especial.service';
 import { normalizeDeidad } from '../deidad.service';
-import { extrasDeLaAptitudConSusReglas, listadoConjurosClase } from './aptitudes-clase';
+import { extrasDeLaAptitudConSusReglas, extrasDeUnaEleccion, listadoConjurosClase, ordenarPorSusOrigenes } from './aptitudes-clase';
+import { evaluarRequisitosDeSustitucion } from './niveles-sustitucion';
+import { reglasSinLaAptitud } from './reciclaje-rasgos';
 import { conLasQueCumplenComo } from './prerrequisitos-evaluacion';
 import { conocidosDeMasPorNivel, conocidosQueFaltanEntre } from './reglas-magia';
 import {
@@ -21,11 +23,11 @@ describe('requisitos de los extras (tanda 11)', () => {
     const BUENO = 4;
     const sinMaligno = {
         nivel_de_clase: [], clase_especial: [],
-        actitud_prohibido: [{ Id_actitud: MALIGNO, Actitud: 'Maligno', Tambien_la_deidad: true, Opcional: 0, Frase: 'Cualquier alineamiento no maligno, ni el de su deidad' }],
+        actitud_prohibido: [{ Id_actitud: MALIGNO, Actitud: 'Maligno', Tambien_la_deidad: true, Opcional: 0, Frase: 'No maligno, ni de una deidad maligna' }],
     };
     const sinBueno = {
         nivel_de_clase: [], clase_especial: [],
-        actitud_prohibido: [{ Id_actitud: BUENO, Actitud: 'Bueno', Tambien_la_deidad: true, Opcional: 0, Frase: 'Cualquier alineamiento no bueno, ni el de su deidad' }],
+        actitud_prohibido: [{ Id_actitud: BUENO, Actitud: 'Bueno', Tambien_la_deidad: true, Opcional: 0, Frase: 'No bueno, ni de una deidad buena' }],
     };
     const expulsar = normalizeEspecial({
         Id: 28, Nombre: 'Expulsar o reprender muertos vivientes',
@@ -49,7 +51,7 @@ describe('requisitos de los extras (tanda 11)', () => {
 
     it('lee los requisitos de cada extra, el cumple como con su extra, lo que fija la deidad y con qué es espontáneo', () => {
         expect(expulsar.Extras[0].Prerrequisitos?.actitud_prohibido[0].Tambien_la_deidad).toBeTrue();
-        expect(frasesDeRequisitos(expulsar.Extras[1].Prerrequisitos)).toEqual(['Cualquier alineamiento no bueno, ni el de su deidad']);
+        expect(frasesDeRequisitos(expulsar.Extras[1].Prerrequisitos)).toEqual(['No bueno, ni de una deidad buena']);
         expect(normalizeEspecial({ Id: 1, Extras: [{ Id_extra: 3, Extra: 'Otro' }] }).Extras[0].Prerrequisitos).toBeUndefined();
         expect(leerRequisitosDeExtra({ nivel_de_clase: [], clase_especial: [], actitud_prohibido: [] })).toBeNull();
         expect(leerCumpleComo({ Id: 28, Nombre: 'Expulsar', Extra: { Id: 502, Nombre: 'Energía negativa' } }))
@@ -68,7 +70,7 @@ describe('requisitos de los extras (tanda 11)', () => {
         // El neutral de una deidad maligna, la negativa.
         expect(extrasPara(contexto({ idBasico: 5, idBasicoDeLaDeidad: 6 }))).toEqual(['Energía negativa']);
         expect(motivosDelExtra(28, 501, expulsar.Extras[0].Prerrequisitos, contexto({ idBasico: 6 })))
-            .toEqual(['No cumple: Cualquier alineamiento no maligno, ni el de su deidad']);
+            .toEqual(['No cumple: No maligno, ni de una deidad maligna']);
         // Sin el contexto, no se mira (la API lo comprueba igual).
         expect(extrasDeLaAptitudConSusReglas(expulsar, { idsYaTomados: () => [] }, []).length).toBe(2);
     });
@@ -97,7 +99,7 @@ describe('requisitos de los extras (tanda 11)', () => {
         expect(motivosDelExtra(0, 9, conEnergia, contexto({ aptitudes: [{ id: 28, idExtra: 502 }] }))).toEqual([]);
         expect(motivosDelExtra(0, 9, conEnergia, contexto({ aptitudes: [{ id: 30, idExtra: null }] }))).toEqual([]);
         expect(motivosDelExtra(0, 9, conEnergia, contexto({ aptitudes: [{ id: 28, idExtra: 501 }] })))
-            .toEqual(['No cumple: Expulsar (energía negativa) o Otra']);
+            .toEqual(['No cumple: Expulsar (energía negativa) u Otra']);
         // En una línea, como Companion: las obligatorias con «y» y las alternativas de cada grupo con «o».
         const conTodo = { ...conEnergia, nivel_de_clase: donDivino.nivel_de_clase };
         expect(textoDeRequisitos(conTodo)).toBe('Clérigo de nivel 1 y Expulsar (energía negativa) u Otra');
@@ -143,6 +145,76 @@ describe('requisitos de los extras (tanda 11)', () => {
         expect(espontaneos(501)).toEqual(['Curar heridas leves']);
         expect(espontaneos(502)).toEqual(['Infligir heridas leves']);
         expect(listadoConjurosClase(clerigo, []).map((ref) => [ref.Id, ref.Espontaneo])).toEqual([[1, false], [2, false]]);
+    });
+
+    describe('una sola elección por personaje (C1 y C2 de la revisión del máster)', () => {
+        const CONVERSION = 16281;
+        const extras = [
+            { Id_extra: 501, Extra: 'Energía positiva', Orden: 1 },
+            { Id_extra: 502, Extra: 'Energía negativa', Orden: 2 },
+        ];
+        const conversion = normalizeEspecial({ Id: CONVERSION, Nombre: 'Conversión espontánea', Una_eleccion: true, Aviso_al_reciclar: ' Solo si su dios lo permite. ', Extras: extras });
+        const expulsion = normalizeEspecial({
+            Id: 28, Nombre: 'Expulsar o reprender muertos vivientes', Una_eleccion: true, Extras: extras,
+            Extras_de: [{ Id: CONVERSION, Nombre: 'Conversión espontánea' }],
+        });
+        const tomados = (por: Record<number, number[]>) => (id: number) => por[id] ?? [];
+        const nombres = (especial: any, ya: Record<number, number[]>, aptitudes: Array<{ id: number; idExtra?: number | null; }> = []) =>
+            extrasDeLaAptitudConSusReglas(especial, { idsYaTomados: tomados(ya), requisitosDeLosExtras: () => contexto({ idBasico: 5, aptitudes }) }, ya[especial.Id] ?? [])
+                .map((x) => x.nombre);
+
+        it('lee la marca y el aviso al reciclar', () => {
+            expect(conversion.Una_eleccion).toBeTrue();
+            expect(conversion.Aviso_al_reciclar).toBe('Solo si su dios lo permite.');
+            expect(normalizeEspecial({ Id: 1 }).Una_eleccion).toBeFalse();
+            expect(normalizeEspecial({ Id: 1 }).Aviso_al_reciclar).toBeNull();
+        });
+
+        it('la expulsión toma la energía de su conversión espontánea; sin ella, cualquiera', () => {
+            expect(nombres(expulsion, { [CONVERSION]: [501] })).toEqual(['Energía positiva']);
+            expect(nombres(expulsion, { [CONVERSION]: [502] })).toEqual(['Energía negativa']);
+            expect(nombres(expulsion, {})).toEqual(['Energía positiva', 'Energía negativa']);
+            // Un comodín en la conversión (la ficha que aún no la eligió) no fija nada.
+            expect(nombres(expulsion, { [CONVERSION]: [110] })).toEqual(['Energía positiva', 'Energía negativa']);
+        });
+
+        it('lo que ya tiene con ella, de cualquier clase o por un cumple como, la fija', () => {
+            expect(nombres(conversion, { [CONVERSION]: [502] })).toEqual(['Energía negativa']);
+            expect(nombres(expulsion, { 28: [501], [CONVERSION]: [502] })).toEqual(['Energía positiva']);
+            // La reprensión del protosacerdote cumple como la expulsión con energía negativa.
+            expect(nombres(expulsion, {}, [{ id: 28, idExtra: 502 }])).toEqual(['Energía negativa']);
+            expect(Array.from(extrasDeUnaEleccion(expulsion, { idsYaTomados: tomados({ 28: [110] }) }, null))).toEqual([]);
+        });
+
+        it('al reciclarla se juzga sin lo que tiene con ella', () => {
+            const reglas = { idsYaTomados: tomados({ [CONVERSION]: [501] }), requisitosDeLosExtras: () => contexto({ idBasico: 5, aptitudes: [{ id: CONVERSION, idExtra: 501 }] }) };
+            expect(extrasDeLaAptitudConSusReglas(conversion, reglas, [501]).map((x) => x.nombre)).toEqual(['Energía positiva']);
+            expect(extrasDeLaAptitudConSusReglas(conversion, reglasSinLaAptitud(reglas, CONVERSION), []).map((x) => x.nombre))
+                .toEqual(['Energía positiva', 'Energía negativa']);
+            expect(reglasSinLaAptitud(reglas, CONVERSION).idsYaTomados(28, 0)).toEqual([]);
+        });
+
+        it('en el mismo nivel, la expulsión se elige detrás de su conversión', () => {
+            const pendientes = [{ clave: 'a', idEspecial: 28 }, { clave: 'b', idEspecial: CONVERSION }, { clave: 'c', idEspecial: 7 }];
+            const detalles = new Map<string, any>([['a', expulsion], ['b', conversion], ['c', null]]);
+            expect(ordenarPorSusOrigenes(pendientes, detalles).map((p) => p.clave)).toEqual(['b', 'a', 'c']);
+        });
+
+        it('el 9.º nivel del Bastón Púrpura pide la expulsión con energía positiva (E6)', () => {
+            const juego = {
+                Prerrequisitos: [{
+                    Tipo: 'clase_especial', Nivel: 9, Opcional: 0, Elemento: { Id: 28, Nombre: 'Expulsar o reprender muertos vivientes' },
+                    Extra: { Id: 501, Nombre: 'Energía positiva' }, Cantidad: null, Texto: null,
+                    Frase: 'Expulsar o reprender muertos vivientes (energía positiva)', Comprueba_la_api: true,
+                }],
+            } as any;
+            const ctx = (aptitudes?: any[]) => ({ identidad: {}, alineamientoBasicoId: 5, genero: '', deidad: null, habilidades: [], tiposDeDote: [], escuelaEspecialista: null, aptitudes }) as any;
+            const expulsa = (idExtra: number) => [{ id: 28, nombre: 'Expulsar o reprender muertos vivientes', idExtra, extra: '' }];
+            expect(evaluarRequisitosDeSustitucion(juego, 9, ctx(expulsa(501))).cumple).toBeTrue();
+            expect(evaluarRequisitosDeSustitucion(juego, 9, ctx(expulsa(502))).faltan).toEqual(['Expulsar o reprender muertos vivientes (energía positiva)']);
+            expect(evaluarRequisitosDeSustitucion(juego, 8, ctx([])).cumple).toBeTrue();
+            expect(evaluarRequisitosDeSustitucion(juego, 9, ctx()).cumple).toBeFalse();
+        });
     });
 });
 

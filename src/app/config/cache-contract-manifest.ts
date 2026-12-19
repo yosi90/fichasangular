@@ -263,7 +263,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 25, con `Bonificador_por_extra` (la familiaridad con el terreno) y `Excluida` en sus `Dotes_lista` (tanda 9; API 1.71.0).
     // 26, con `Dotes_derivadas` (la dote que da con cada extra de otra dote: *Lanzamiento crítico*; tanda 10; API 1.74.0).
     // 27, con `Prerrequisitos` en los extras que piden algo (la energía del clérigo, las aptitudes del hierofante) y `Extra`
-    // en su `Cumple_como` (tanda 11; API 1.76.0).
+    // en su `Cumple_como`, `Una_eleccion` y `Aviso_al_reciclar` (tanda 11; API 1.76.0).
     { key: "especiales", label: "Especiales", schemaVersion: 27 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 3 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 4 },

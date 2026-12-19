@@ -7,8 +7,8 @@ import { extraHabilidadElegido } from 'src/app/services/utils/habilidad-extra-vi
 import { sonDeLaMismaFamilia } from 'src/app/services/utils/habilidad-familia';
 import { esLaHabilidadDeLaRegla } from 'src/app/services/utils/habilidades-bonos';
 import { ClaveEntidadPrerrequisito, existeCoincidenciaClaveEntidad } from 'src/app/services/utils/identidad-prerrequisitos';
-import { mismoExtra, normalizarTexto, textosUnicos, toArray, toInt, toNumber, toNumberOrNull } from 'src/app/services/utils/normalizacion';
-import { frasePrerrequisito, grupoOpcionalPrerrequisito, avisoQueConfirmaElMaster, avisoSinComprobar, razonNoCumple } from 'src/app/services/utils/prerrequisito-frase';
+import { mismoExtra, normalizarTexto, toArray, toInt, toNumber, toNumberOrNull } from 'src/app/services/utils/normalizacion';
+import { alternativasDePrerrequisito, frasePrerrequisito, grupoOpcionalPrerrequisito, avisoQueConfirmaElMaster, avisoSinComprobar, razonNoCumple } from 'src/app/services/utils/prerrequisito-frase';
 
 // Lo común de evaluar los prerrequisitos contra el personaje (`dote-elegibilidad`, `clase-elegibilidad`,
 // `plantilla-elegibilidad` y `aptitudes-clase`).
@@ -136,7 +136,7 @@ export class MotivosPrerrequisitos {
 
     private anotarFallo(frases: string[], claves: string[]): void {
         this.anotar(this.fail, razonNoCumple(frases), claves);
-        this.frasesFail.push(textosUnicos(frases).join(' o '));
+        this.frasesFail.push(alternativasDePrerrequisito(frases));
     }
 
     private anotar(destino: string[], motivo: string, claves: string[]): void {
