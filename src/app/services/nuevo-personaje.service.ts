@@ -207,7 +207,6 @@ import {
     getAlineamientoBasicoIdPorNombre,
     getVectorDesdeNombreBasico,
     nombreBasicoDesdeVector,
-    nombreDeAlineamientoBasico,
 } from './utils/alineamiento-contrato';
 import { ContextoDeRequisitosDeExtra, motivosDelExtra, requisitosDelExtraDeDote } from './utils/requisitos-de-extras';
 import { AptitudDelPersonaje, ReglasDeLosExtrasDeAptitud, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, eleccionesDeLaFila, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, habilidadesPorExtraDeLaAptitud, esListaDeExcluidas, listaDeDotesDeLaAptitud, listadoConjurosClase, motivoFueraDeLaListaDeLaAptitud, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, pgEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
@@ -2939,21 +2938,7 @@ export class NuevoPersonajeService {
         // Con las aptitudes cuyos prerrequisitos cumplen las suyas sin sumarse (`Cumple_como`; H3 de la revisión de la 8e).
         // Las que perdió por una ex clase (`Perdida_por`; tanda 8g, dictamen A) no le dejan entrar en una clase, pero no le
         // impiden seguir en la que ya tiene.
-        const sinLasPerdidas = siguienteNivel <= 1;
-        const claseas = conLasQueCumplenComo((this.personajeCreacion.Claseas ?? [])
-            .reduce<AptitudParaPrerrequisitos[]>((acc, item) => {
-                const nombre = `${item?.Nombre ?? ''}`.trim();
-                if (nombre.length < 1 || (sinLasPerdidas && aptitudPerdidaPorExClase(item)))
-                    return acc;
-                const idExtra = toNumber((item as any)?.Id_extra);
-                acc.push({
-                    id: toNumber((item as any)?.Id) > 0 ? toNumber((item as any)?.Id) : null,
-                    nombre,
-                    idExtra: idExtra > 0 ? idExtra : null,
-                    extra: `${item?.Extra ?? ''}`.trim(),
-                });
-                return acc;
-            }, []), this.catalogoClases);
+        const claseas = this.aptitudesParaPrerrequisitos({ sinLasPerdidas: siguienteNivel <= 1 });
         const habilidades = this.habilidadesParaPrerrequisitos();
         const conjuros = (this.personajeCreacion.Conjuros ?? [])
             .reduce<ConjuroConTipos[]>((acc, conjuro) => {
@@ -3152,30 +3137,19 @@ export class NuevoPersonajeService {
 
     /**
      * Lo del personaje que miran los requisitos de un extra (tanda 11, `requisitos-de-extras.ts`): sus niveles de cada clase,
-     * sus aptitudes (con las que cumplen como otras), las actitudes de su alineamiento y de su deidad, y lo que su deidad fija
+     * sus aptitudes (con las que cumplen como otras), su alineamiento básico y el de su deidad, y lo que su deidad fija
      * a sus devotos (la energía de los clérigos de Wee Jas).
      */
     contextoDeRequisitosDeExtra(): ContextoDeRequisitosDeExtra {
         const pj = this.personajeCreacion;
-        const nivelesDeClase = new Map<number, number>();
-        (pj?.desgloseClases ?? []).forEach((entrada) => {
-            const id = toInt(this.obtenerClaseDeDesglose(entrada)?.Id);
-            if (id > 0)
-                nivelesDeClase.set(id, Math.max(nivelesDeClase.get(id) ?? 0, toInt(entrada?.Nivel)));
-        });
-        const aptitudes = conLasQueCumplenComo((pj?.Claseas ?? []).map((item) => ({
-            id: toInt((item as any)?.Id) > 0 ? toInt((item as any)?.Id) : null,
-            nombre: `${item?.Nombre ?? ''}`.trim(),
-            idExtra: toInt((item as any)?.Id_extra) > 0 ? toInt((item as any)?.Id_extra) : null,
-            extra: `${item?.Extra ?? ''}`.trim(),
-        })), this.catalogoClases);
+        // Con las que perdió por una ex clase, como la API (`requisitos_de_extras.fallo` mira todas las de la ficha).
+        const aptitudes = this.aptitudesParaPrerrequisitos({ sinLasPerdidas: false });
         const deidad = this.obtenerDeidadSeleccionada();
         return {
-            nivelesDeClase,
+            nivelesDeClase: this.nivelesDeClaseParaPrerrequisitos(),
             aptitudes: aptitudes.map((a) => ({ id: toInt(a.id), idExtra: a.idExtra })),
-            actitudes: actitudesDeAlineamientoBasico(`${pj?.Alineamiento ?? ''}`),
-            actitudesDeLaDeidad: deidad ? actitudesDeAlineamientoBasico(nombreDeAlineamientoBasico(toInt(deidad.Alineamiento?.Id_basico))) : [],
             idBasico: getAlineamientoBasicoIdPorNombre(`${pj?.Alineamiento ?? ''}`),
+            idBasicoDeLaDeidad: deidad ? toInt(deidad.Alineamiento?.Id_basico) : 0,
             deidad: deidad ? { Nombre: deidad.Nombre, Extras_devotos: deidad.Extras_devotos ?? [] } : null,
         };
     }
@@ -5924,6 +5898,25 @@ export class NuevoPersonajeService {
     }
 
     /** Sus clases con su nivel (`clasesDelDesglose`): para `nivel_de_clase` de las dotes y las plantillas. */
+    /**
+     * Sus aptitudes (y `mas`) para los prerrequisitos, `{ id, nombre, idExtra, extra }`, sin las de nombre vacío y con las
+     * que cumplen como otras (`conLasQueCumplenComo`). Con `sinLasPerdidas`, sin las que perdió por una ex clase
+     * (`Perdida_por`; tanda 8g, dictamen A). La usan las clases, las dotes y los requisitos de un extra.
+     */
+    private aptitudesParaPrerrequisitos(opciones: { sinLasPerdidas: boolean; mas?: AptitudParaPrerrequisitos[]; }): AptitudParaPrerrequisitos[] {
+        return conLasQueCumplenComo([
+            ...(this.personajeCreacion?.Claseas ?? [])
+                .filter((item) => !(opciones.sinLasPerdidas && aptitudPerdidaPorExClase(item)))
+                .map((item) => ({
+                    id: toInt((item as any)?.Id) > 0 ? toInt((item as any)?.Id) : null,
+                    nombre: `${item?.Nombre ?? ''}`.trim(),
+                    idExtra: toInt((item as any)?.Id_extra) > 0 ? toInt((item as any)?.Id_extra) : null,
+                    extra: `${(item as any)?.Extra ?? ''}`.trim(),
+                })),
+            ...(opciones.mas ?? []),
+        ].filter((item) => item.nombre.length > 0), this.catalogoClases);
+    }
+
     private nivelesDeClaseParaPrerrequisitos(): ClaseConNivel[] {
         return this.clasesDelDesglose()
             .map(({ id, nombre, nivel }) => ({ id: id > 0 ? id : null, nombre, nivel }))
@@ -5985,18 +5978,11 @@ export class NuevoPersonajeService {
 
         // Con las aptitudes cuyos prerrequisitos cumplen las suyas sin sumarse (`Cumple_como`; H3 de la revisión de la 8e).
         // Sin las que perdió por una ex clase (`Perdida_por`; tanda 8g, dictamen A): no cuentan como prerrequisito.
-        const claseas = conLasQueCumplenComo([
-            ...(this.personajeCreacion.Claseas ?? [])
-                .filter((item) => this.contarLasAptitudesPerdidas || !aptitudPerdidaPorExClase(item))
-                .map((item) => ({
-                    id: toNumber((item as any)?.Id) > 0 ? toNumber((item as any)?.Id) : null,
-                    nombre: `${item?.Nombre ?? ''}`.trim(),
-                    idExtra: toNumber((item as any)?.Id_extra) > 0 ? toNumber((item as any)?.Id_extra) : null,
-                    extra: `${(item as any)?.Extra ?? ''}`.trim(),
-                })),
+        const claseas = this.aptitudesParaPrerrequisitos({
+            sinLasPerdidas: !this.contarLasAptitudesPerdidas,
             // Lo que dará al amo la mascota que aún va a elegir en este nivel (`contarConLasMascotasPorElegir`).
-            ...this.especialesDeLasMascotasPorElegir().map((item) => ({ ...item, idExtra: null, extra: '' })),
-        ].filter((item) => item.nombre.length > 0), this.catalogoClases);
+            mas: this.especialesDeLasMascotasPorElegir().map((item) => ({ ...item, idExtra: null, extra: '' })),
+        });
 
         const idiomas = (this.personajeCreacion.Idiomas ?? [])
             .map((idioma) => ({

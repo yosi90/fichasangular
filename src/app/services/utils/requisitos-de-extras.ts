@@ -1,8 +1,9 @@
 import { ExtraDeLosDevotos } from 'src/app/interfaces/deidad';
-import { RequisitosDeExtra } from 'src/app/interfaces/especial';
+import { CumpleComo, RequisitosDeExtra } from 'src/app/interfaces/especial';
 import { ConjuroEspontaneoCon } from 'src/app/interfaces/conjuro';
 import { idNombre, toArray, toBoolean, toInt, toText } from 'src/app/services/utils/normalizacion';
-import { MotivosPrerrequisitos } from 'src/app/services/utils/prerrequisitos-evaluacion';
+import { cumpleActitud } from 'src/app/services/utils/alineamiento-contrato';
+import { ClaseConNivel, compararNivelDeClase, MotivosPrerrequisitos } from 'src/app/services/utils/prerrequisitos-evaluacion';
 
 /**
  * Lo que pide elegir un extra de una aptitud o de una dote (reglas épicas, tanda 11; la misma regla que
@@ -15,16 +16,14 @@ import { MotivosPrerrequisitos } from 'src/app/services/utils/prerrequisitos-eva
 
 /** Lo del personaje que miran los requisitos de un extra. */
 export interface ContextoDeRequisitosDeExtra {
-    /** `{ id de clase: nivel }`. */
-    nivelesDeClase: ReadonlyMap<number, number>;
+    /** Sus clases con su nivel (`nivelesDeClaseParaPrerrequisitos`). */
+    nivelesDeClase: ReadonlyArray<ClaseConNivel>;
     /** Sus aptitudes (con las que cumplen como otras ya puestas: `conLasQueCumplenComo`), con su extra. */
     aptitudes: ReadonlyArray<{ id: number; idExtra?: number | null; }>;
-    /** Las actitudes de su alineamiento. */
-    actitudes: ReadonlyArray<number>;
-    /** Las actitudes del alineamiento de su deidad (vacías sin ella). */
-    actitudesDeLaDeidad: ReadonlyArray<number>;
     /** Su alineamiento básico (1-9; 0, sin él). */
     idBasico: number;
+    /** El alineamiento básico de su deidad (0, sin ella). */
+    idBasicoDeLaDeidad: number;
     /** Su deidad, con lo que fija a sus devotos; `null`, ninguna. */
     deidad: { Nombre: string; Extras_devotos?: ExtraDeLosDevotos[]; } | null;
 }
@@ -52,7 +51,7 @@ export function leerRequisitosDeExtra(raw: unknown): RequisitosDeExtra | null {
  * `Cumple_como` de una aptitud con el extra con el que la cumple (tanda 11: *Reprender muertos vivientes*, como *Expulsar o
  * reprender muertos vivientes* con *Energía negativa*), o `null`.
  */
-export function leerCumpleComo(raw: any): { Id: number; Nombre: string; Extra?: { Id: number; Nombre: string; } | null; } | null {
+export function leerCumpleComo(raw: any): CumpleComo | null {
     const como = idNombre(raw);
     if (!como)
         return null;
@@ -87,11 +86,34 @@ export function requisitosDelExtraDeDote(
     return toArray(dote?.Prerrequisitos_por_extra).find((fila) => toInt(fila?.Id_extra) === toInt(idExtra))?.Prerrequisitos ?? null;
 }
 
-/** Las frases de lo que pide un extra, en el orden de la API («Clérigo de nivel 1»), para enseñarlas tal cual. */
+/** Las frases de lo que pide un extra, en el orden de la API («Clérigo de nivel 1»), cada una tal cual. */
 export function frasesDeRequisitos(requisitos: RequisitosDeExtra | null | undefined): string[] {
+    return condicionesDe(requisitos).map((i) => i.Frase);
+}
+
+/**
+ * Lo que pide un extra en una línea, como Companion (`Detalles.requisitosDelExtra`, con el reparto de sus prerrequisitos):
+ * las obligatorias (y los grupos de una sola) unidas con «y» y, detrás, cada grupo de alternativas (`Opcional` mayor que 0)
+ * con «o» («Clérigo de nivel 1 y Expulsar (Energía negativa) o Reprender»). Vacío si no pide nada.
+ */
+export function textoDeRequisitos(requisitos: RequisitosDeExtra | null | undefined): string {
+    const condiciones = condicionesDe(requisitos);
+    const grupos = new Map<number, string[]>();
+    condiciones.filter((i) => i.Opcional > 0).forEach((i) => grupos.set(i.Opcional, [...(grupos.get(i.Opcional) ?? []), i.Frase]));
+    const ordenados = [...grupos.entries()].sort(([a], [b]) => a - b).map(([, frases]) => frases);
+    const obligatorias = [...condiciones.filter((i) => i.Opcional <= 0).map((i) => i.Frase), ...ordenados.filter((g) => g.length === 1).flat()];
+    return unirLista([...obligatorias, ...ordenados.filter((g) => g.length > 1).map((frases) => unirLista(frases, 'o'))], 'y');
+}
+
+function condicionesDe(requisitos: RequisitosDeExtra | null | undefined): Array<{ Opcional: number; Frase: string; }> {
     return [...toArray(requisitos?.nivel_de_clase), ...toArray(requisitos?.clase_especial), ...toArray(requisitos?.actitud_prohibido)]
-        .map((i) => `${i?.Frase ?? ''}`.trim())
-        .filter((frase) => frase.length > 0);
+        .map((i) => ({ Opcional: toInt(i?.Opcional), Frase: `${i?.Frase ?? ''}`.trim() }))
+        .filter((i) => i.Frase.length > 0);
+}
+
+/** «a», «a o b», «a, b o c». */
+function unirLista(textos: string[], conjuncion: string): string {
+    return textos.length < 2 ? textos.join('') : `${textos.slice(0, -1).join(', ')} ${conjuncion} ${textos[textos.length - 1]}`;
 }
 
 /**
@@ -129,13 +151,13 @@ export function motivosDelExtra(
         grupoOpcional: toInt(item.Opcional), evaluable: true, cumple, razonUnknown: '', frase: item.Frase, clave,
     });
     toArray(requisitos.nivel_de_clase).forEach((item) =>
-        registrar((contexto.nivelesDeClase.get(toInt(item.Id_clase)) ?? 0) >= toInt(item.Nivel), item, 'nivel_de_clase'));
+        registrar(compararNivelDeClase(item, contexto.nivelesDeClase).cumple, item, 'nivel_de_clase'));
     toArray(requisitos.clase_especial).forEach((item) => registrar(contexto.aptitudes.some((a) => toInt(a.id) === toInt(item.Id_especial)
         && (toInt(item.Id_extra) <= 0 || toInt(a.idExtra) === toInt(item.Id_extra))), item, 'clase_especial'));
     // La excepción de su deidad manda sobre lo que pide la actitud (MJ, pág. 33).
     if (!fijado)
-        toArray(requisitos.actitud_prohibido).forEach((item) => registrar(!contexto.actitudes.includes(toInt(item.Id_actitud))
-            && !(item.Tambien_la_deidad && contexto.actitudesDeLaDeidad.includes(toInt(item.Id_actitud))), item, 'actitud_prohibido'));
+        toArray(requisitos.actitud_prohibido).forEach((item) => registrar(!cumpleActitud(item.Id_actitud, contexto.idBasico)
+            && !(item.Tambien_la_deidad && cumpleActitud(item.Id_actitud, contexto.idBasicoDeLaDeidad)), item, 'actitud_prohibido'));
     motivos.cerrarGrupos();
     return [...motivos.fail];
 }

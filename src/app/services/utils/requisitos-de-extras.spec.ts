@@ -7,6 +7,7 @@ import {
     ContextoDeRequisitosDeExtra,
     extraFijadoPorLaDeidad,
     frasesDeRequisitos,
+    textoDeRequisitos,
     leerCumpleComo,
     leerEspontaneoCon,
     leerRequisitosDeExtra,
@@ -41,7 +42,7 @@ describe('requisitos de los extras (tanda 11)', () => {
         }],
     });
     const contexto = (cambios: Partial<ContextoDeRequisitosDeExtra> = {}): ContextoDeRequisitosDeExtra => ({
-        nivelesDeClase: new Map(), aptitudes: [], actitudes: [], actitudesDeLaDeidad: [], idBasico: 0, deidad: null, ...cambios,
+        nivelesDeClase: [], aptitudes: [], idBasico: 0, idBasicoDeLaDeidad: 0, deidad: null, ...cambios,
     });
     const extrasPara = (ctx: ContextoDeRequisitosDeExtra) => extrasDeLaAptitudConSusReglas(expulsar,
         { idsYaTomados: () => [], requisitosDeLosExtras: () => ctx }, []).map((x) => x.nombre);
@@ -61,19 +62,19 @@ describe('requisitos de los extras (tanda 11)', () => {
 
     it('el clérigo canaliza la energía que le deja su alineamiento y el de su deidad (MJ, págs. 32-33)', () => {
         // Bueno: solo la positiva; maligno: solo la negativa; neutral de una deidad neutral (o sin ella): las dos.
-        expect(extrasPara(contexto({ actitudes: [2, BUENO] }))).toEqual(['Energía positiva']);
-        expect(extrasPara(contexto({ actitudes: [2, MALIGNO] }))).toEqual(['Energía negativa']);
-        expect(extrasPara(contexto({ actitudes: [2] }))).toEqual(['Energía positiva', 'Energía negativa']);
+        expect(extrasPara(contexto({ idBasico: 4 }))).toEqual(['Energía positiva']);
+        expect(extrasPara(contexto({ idBasico: 6 }))).toEqual(['Energía negativa']);
+        expect(extrasPara(contexto({ idBasico: 5 }))).toEqual(['Energía positiva', 'Energía negativa']);
         // El neutral de una deidad maligna, la negativa.
-        expect(extrasPara(contexto({ actitudes: [2], actitudesDeLaDeidad: [2, MALIGNO] }))).toEqual(['Energía negativa']);
-        expect(motivosDelExtra(28, 501, expulsar.Extras[0].Prerrequisitos, contexto({ actitudes: [MALIGNO] })))
+        expect(extrasPara(contexto({ idBasico: 5, idBasicoDeLaDeidad: 6 }))).toEqual(['Energía negativa']);
+        expect(motivosDelExtra(28, 501, expulsar.Extras[0].Prerrequisitos, contexto({ idBasico: 6 })))
             .toEqual(['No cumple: Cualquier alineamiento no maligno, ni el de su deidad']);
         // Sin el contexto, no se mira (la API lo comprueba igual).
         expect(extrasDeLaAptitudConSusReglas(expulsar, { idsYaTomados: () => [] }, []).length).toBe(2);
     });
 
     it('la excepción de su deidad manda sobre la actitud: los legales neutrales de Wee Jas, la negativa', () => {
-        const suyo = contexto({ actitudes: [1, 2], actitudesDeLaDeidad: [1, 2], idBasico: 2, deidad: weeJas });
+        const suyo = contexto({ idBasico: 2, idBasicoDeLaDeidad: 2, deidad: weeJas });
         expect(extraFijadoPorLaDeidad(suyo, 28)?.Extra.Nombre).toBe('Energía negativa');
         expect(extrasPara(suyo)).toEqual(['Energía negativa']);
         expect(motivosDelExtra(28, 501, expulsar.Extras[0].Prerrequisitos, suyo))
@@ -84,8 +85,8 @@ describe('requisitos de los extras (tanda 11)', () => {
 
     it('lo que pide un extra: niveles de clase y otra aptitud con su extra, con sus alternativas', () => {
         const donDivino = { nivel_de_clase: [{ Id_clase: 4, Clase: 'Clérigo', Nivel: 1, Opcional: 0, Frase: 'Clérigo de nivel 1' }], clase_especial: [], actitud_prohibido: [] };
-        expect(motivosDelExtra(0, 585, donDivino, contexto({ nivelesDeClase: new Map([[4, 7]]) }))).toEqual([]);
-        expect(motivosDelExtra(0, 585, donDivino, contexto({ nivelesDeClase: new Map([[5, 7]]) }))).toEqual(['No cumple: Clérigo de nivel 1']);
+        expect(motivosDelExtra(0, 585, donDivino, contexto({ nivelesDeClase: [{ id: 4, nombre: 'Clérigo', nivel: 7 }] }))).toEqual([]);
+        expect(motivosDelExtra(0, 585, donDivino, contexto({ nivelesDeClase: [{ id: 5, nombre: 'Druida', nivel: 7 }] }))).toEqual(['No cumple: Clérigo de nivel 1']);
         const conEnergia = {
             nivel_de_clase: [], actitud_prohibido: [],
             clase_especial: [
@@ -97,6 +98,14 @@ describe('requisitos de los extras (tanda 11)', () => {
         expect(motivosDelExtra(0, 9, conEnergia, contexto({ aptitudes: [{ id: 30, idExtra: null }] }))).toEqual([]);
         expect(motivosDelExtra(0, 9, conEnergia, contexto({ aptitudes: [{ id: 28, idExtra: 501 }] })))
             .toEqual(['No cumple: Expulsar (energía negativa) o Otra']);
+        // En una línea, como Companion: las obligatorias con «y» y las alternativas de cada grupo con «o».
+        const conTodo = { ...conEnergia, nivel_de_clase: donDivino.nivel_de_clase };
+        expect(textoDeRequisitos(conTodo)).toBe('Clérigo de nivel 1 y Expulsar (energía negativa) o Otra');
+        expect(textoDeRequisitos(donDivino)).toBe('Clérigo de nivel 1');
+        expect(textoDeRequisitos(null)).toBe('');
+        // Un grupo de una sola cuenta como obligatoria, delante de las alternativas (como `Familias.prerrequisitos`).
+        const sola = { ...conTodo, nivel_de_clase: [{ ...donDivino.nivel_de_clase[0], Opcional: 2 }] };
+        expect(textoDeRequisitos(sola)).toBe('Clérigo de nivel 1 y Expulsar (energía negativa) o Otra');
         const dote = { Prerrequisitos_por_extra: [{ Id_extra: 9, Prerrequisitos: donDivino }] };
         expect(requisitosDelExtraDeDote(dote, 9)).toBe(donDivino);
         expect(requisitosDelExtraDeDote(dote, 8)).toBeNull();

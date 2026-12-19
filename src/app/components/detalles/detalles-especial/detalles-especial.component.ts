@@ -10,7 +10,7 @@ import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { CompetenciasDeFicha, competenciasDeFicha, hayCompetenciasDeFicha } from 'src/app/services/utils/competencias';
 import { nombreConSuExtra, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { GrupoPrerrequisitos, agruparPrerrequisitos } from 'src/app/services/utils/prerrequisito-frase';
-import { frasesDeRequisitos } from 'src/app/services/utils/requisitos-de-extras';
+import { textoDeRequisitos } from 'src/app/services/utils/requisitos-de-extras';
 
 /** Cómo se enseñan las claves de `Bonificadores` que no se leen bien tal cual. */
 const NOMBRE_BONIFICADOR: Readonly<Record<string, string>> = {
@@ -152,7 +152,7 @@ export class DetallesEspecialComponent {
 
     /** Lo que pide elegir el extra (tanda 11: «Clérigo de nivel 1»), con las frases de la API; vacío si nada. */
     requisitosDelExtra(extra: EspecialExtraRef): string {
-        return frasesDeRequisitos(extra?.Prerrequisitos).join('; ');
+        return textoDeRequisitos(extra?.Prerrequisitos);
     }
 
     getExtrasOrdenados(): EspecialExtraRef[] {

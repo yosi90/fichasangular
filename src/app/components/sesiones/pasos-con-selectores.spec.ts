@@ -94,7 +94,7 @@ describe('pasos-con-selectores (la subida y la adquisición de una plantilla)', 
             svc.obtenerEspecialesExtraPendientesSiguienteNivelClase.and.returnValue([{ clave: 'especial:0', idEspecial: 5, nombre: 'Gran arcano' }]);
             svc.reglasDeLosExtrasDeAptitud.and.returnValue({
                 idsYaTomados: () => [11], energiasDeLaDote: () => [],
-                requisitosDeLosExtras: () => ({ nivelesDeClase: new Map(), aptitudes: [], actitudes: [], actitudesDeLaDeidad: [], idBasico: 0, deidad: null }),
+                requisitosDeLosExtras: () => ({ nivelesDeClase: [], aptitudes: [], idBasico: 0, idBasicoDeLaDeidad: 0, deidad: null }),
             });
             svc.obtenerDominiosPendientesSiguienteNivelClase.and.returnValue(null as any);
             svc.aplicarSiguienteNivelClase.and.returnValue({ aplicado: false, razon: 'parada de la prueba' } as any);

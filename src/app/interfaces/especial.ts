@@ -107,6 +107,16 @@ export interface EspecialSePierdeMutation {
  * del clérigo, las aptitudes del hierofante), como los prerrequisitos de una dote: los del mismo `Opcional` mayor que 0
  * son alternativas. Cada uno con su `Frase`, que se enseña tal cual.
  */
+/**
+ * La aptitud cuyos prerrequisitos cumple otra sin sumarse (`Cumple_como`) y, si lo fija, el extra con el que la cumple
+ * (`Extra`, tanda 11: *Reprender muertos vivientes*, como *Expulsar o reprender muertos vivientes* con *Energía negativa*).
+ */
+export interface CumpleComo {
+    Id: number;
+    Nombre: string;
+    Extra?: { Id: number; Nombre: string; } | null;
+}
+
 export interface RequisitosDeExtra {
     nivel_de_clase: { Id_clase: number; Clase: string; Nivel: number; Opcional: number; Frase: string; }[];
     clase_especial: { Id_especial: number; Especial: string; Id_extra: number; Extra: string | null; Opcional: number; Frase: string; }[];
@@ -331,7 +341,7 @@ export interface EspecialClaseDetalle {
      * La aptitud cuyos prerrequisitos cumple, sin sumarse con ella (caché `especiales` 16, tanda 8e, H3 de la revisión del
      * máster): la *Imposición de manos (paladín caído)* cumple los que piden *Imposición de manos*. `null` o sin dato, ninguna.
      */
-    Cumple_como?: { Id: number; Nombre: string; Extra?: { Id: number; Nombre: string; } | null; } | null;
+    Cumple_como?: CumpleComo | null;
     /** Su RD «/-» se suma a la de los rasgos de clase en vez de quedarse con la mejor (tanda 8a). Sin dato, no. */
     Rd_se_apila?: boolean;
     /**
