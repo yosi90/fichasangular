@@ -1825,7 +1825,7 @@ export const IDA_Y_VUELTA_OBJETOS: {
       "Tipo_bonificador": {
        "Apila": false,
        "Id": 4,
-       "Nombre": "Capacidad"
+       "Nombre": "Competencia"
       },
       "Tipo_dano": null,
       "Valor": 5
@@ -2226,7 +2226,7 @@ export const IDA_Y_VUELTA_OBJETOS: {
       "Tipo_bonificador": {
        "Apila": false,
        "Id": 4,
-       "Nombre": "Capacidad"
+       "Nombre": "Competencia"
       },
       "Tipo_dano": null,
       "Valor": 1
