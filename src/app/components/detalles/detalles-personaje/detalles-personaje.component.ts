@@ -283,6 +283,15 @@ interface ModeloFicha {
 }
 
 /**
+ * La nota de lo que ha perdido por una ex clase (`Perdida_por`): «perdida (ex paladín)»; sin ninguna, vacía. La usan las
+ * aptitudes y, desde la tanda 9 (C1 de su revisión), las dotes de la tabla que pierde la clase ex.
+ */
+function notaDePerdida(perdidaPor: readonly string[] | null | undefined): string {
+    const nombres = (perdidaPor ?? []).map((nombre) => nombre.toLowerCase()).join(', ');
+    return nombres ? `perdida (${nombres})` : '';
+}
+
+/**
  * Las filas de lo que suman sus dotes (`bonificadoresDotes` de la ficha): una por cosa a la que suman (con el arma elegida,
  * una por arma), con el total y las dotes en la nota. «Ataque (Espada larga) +3 · Soltura épica con un arma».
  */
@@ -1564,19 +1573,18 @@ ${envejecimiento}` : edades;
                 texto: d.texto,
                 nota: [this.texto(d.ref.Origen), d.ref.Sin_prerrequisitos ? 'sin sus prerrequisitos (no se puede usar)' : '',
                     // La de la tabla que pierde una ex clase: «… · perdida (ex bersérker frenético)» (C1 de la revisión de la 9).
-                    (d.ref.Perdida_por ?? []).length > 0 ? `perdida (${(d.ref.Perdida_por ?? []).map((n) => n.toLowerCase()).join(', ')})` : '']
+                    notaDePerdida(d.ref.Perdida_por)]
                     .filter(Boolean).join(' · '),
                 ref: d.ref,
             })),
             aptitudes: (pj.Claseas ?? []).filter((c) => this.esVisible(c?.Nombre)).map((c) => {
                 const extra = this.getExtraVisibleEspecial(c);
-                // La que ha perdido por una ex clase: «Castigar al mal · perdida (ex paladín)».
-                const perdida = (c.Perdida_por ?? []).map((n) => n.toLowerCase()).join(', ');
                 // Lo que da con su extra, con sus mejoras ya sumadas: «Familiaridad con el terreno (Desierto) +2» (tanda 9). Sin
                 // cifra, las veces que otra aptitud la mejora con su mismo extra: «… · mejorada 2 veces» (tanda 8z).
                 const bonificador = c.Bonificador ?? null;
                 const mejoras = bonificador === null ? toInt(c.Mejoras) : 0;
-                const nota = [perdida ? `perdida (${perdida})` : '', mejoras > 0 ? `mejorada ${mejoras} ${mejoras === 1 ? 'vez' : 'veces'}` : '']
+                // La que ha perdido por una ex clase: «Castigar al mal · perdida (ex paladín)».
+                const nota = [notaDePerdida(c.Perdida_por), mejoras > 0 ? `mejorada ${mejoras} ${mejoras === 1 ? 'vez' : 'veces'}` : '']
                     .filter(Boolean).join(' · ');
                 return {
                     texto: c.Nombre.trim() + (extra ? ` (${extra})` : '') + (bonificador !== null ? ` ${textoConSigno(bonificador)}` : ''), ref: c.Nombre.trim(),
