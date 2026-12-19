@@ -12,7 +12,10 @@ import {
     ModificadorEstructurado,
     MunicionDetalle,
     ObjetoDetalle,
+    ResultadoTirada,
+    TablaTirada,
     TipoCatalogoEquipo,
+    ValoracionTirada,
 } from 'src/app/interfaces/equipo';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { UserService } from 'src/app/services/user.service';
@@ -65,6 +68,43 @@ interface CosteMaterialVisible {
     encantar: string;
 }
 
+/** El color funcional de un dato pequeño (guía: `good`, `bad` o `neutral`). */
+type ColorDato = 'good' | 'bad' | 'neutral';
+
+const COLOR_VALORACION: Readonly<Record<ValoracionTirada, ColorDato>> = { buena: 'good', mala: 'bad', neutra: 'neutral' };
+const TEXTO_VALORACION: Readonly<Record<ValoracionTirada, string>> = { buena: 'Buena', mala: 'Mala', neutra: 'Neutra' };
+
+/** Una equivalencia en su columna: la carta con su símbolo («J♥», «🃏»; vacía sin símbolo) y su nombre («Valet de corazones»). */
+interface EquivalenciaVisible {
+    corta: string;
+    valor: string;
+}
+
+/** Un resultado de una tabla de tirada, con su rango (si es de dado), sus equivalencias por columna y lo que hace al salir. */
+interface ResultadoTiradaVisible {
+    rango: string;
+    nombre: string;
+    descripcion: string;
+    color: ColorDato | null;
+    valoracion: string;
+    equivalencias: (EquivalenciaVisible | null)[];
+    alSalir: string;
+}
+
+/** Una tabla de tirada de un objeto: un mazo o unos dados, con una columna por sistema de equivalencias. */
+interface TablaTiradaVisible {
+    titulo: string;
+    /** «Mazo de 22 · pág. 278», «1d100». */
+    resumen: string;
+    descripcion: string;
+    esDado: boolean;
+    sistemas: string[];
+    /** Sin equivalencias, la valoración va en su propia columna. */
+    columnaValoracion: boolean;
+    columnaAlSalir: boolean;
+    filas: ResultadoTiradaVisible[];
+}
+
 /** Qué columnas de una tabla tienen algo en alguna fila (las vacías en todas no se pintan). */
 type Columnas<T> = Partial<Record<keyof T, boolean>>;
 
@@ -77,6 +117,7 @@ type Columnas<T> = Partial<Record<keyof T, boolean>>;
 @Component({
     selector: 'app-detalles-equipo',
     templateUrl: './detalles-equipo.component.html',
+    styleUrls: ['./detalles-equipo.component.sass'],
     standalone: false
 })
 export class DetallesEquipoComponent {
@@ -125,6 +166,7 @@ export class DetallesEquipoComponent {
     columnasConjuros: Columnas<ConjuroObjetoVisible> = {};
     costesMaterial: CosteMaterialVisible[] = [];
     columnasCostes: Columnas<CosteMaterialVisible> = {};
+    tablasTirada: TablaTiradaVisible[] = [];
 
     constructor(private manualDetalleNavSvc: ManualDetalleNavigationService, private userSvc: UserService) { }
 
@@ -210,6 +252,8 @@ export class DetallesEquipoComponent {
             encantar: coste.Coste_encantar === null ? '' : `+${textoPrecio(coste.Coste_encantar)}`,
         }));
         this.columnasCostes = columnasConDatos(this.costesMaterial, ['coste', 'porLibra', 'multiplicador', 'encantar']);
+        const objeto = this.objeto;
+        this.tablasTirada = (objeto?.Tablas_tirada ?? []).map((tabla) => tablaTiradaVisible(tabla, objeto!));
     }
 
     private construirTipo(): string {
@@ -367,6 +411,60 @@ function textoComponenteCaro(usos: number | null): string {
     return usos === 1
         ? 'Si el conjuro tiene un componente caro, se suma su precio.'
         : `Si el conjuro tiene un componente caro, se suma ${formatoNumero(usos)} veces su precio.`;
+}
+
+/**
+ * Una tabla de tirada como se enseña: todo sale de sus datos (con qué se tira, las equivalencias de cada resultado y lo
+ * que hace al salir), sin reglas de ningún objeto.
+ */
+function tablaTiradaVisible(tabla: TablaTirada, objeto: ObjetoDetalle): TablaTiradaVisible {
+    const esDado = tabla.Tipo === 'dado';
+    const sistemas: string[] = [];
+    for (const resultado of tabla.Resultados)
+        for (const equivalencia of resultado.Equivalencias)
+            if (!sistemas.includes(equivalencia.Sistema))
+                sistemas.push(equivalencia.Sistema);
+    const filas = tabla.Resultados.map((resultado) => resultadoTiradaVisible(resultado, sistemas, esDado));
+    const pagina = tabla.Pagina !== null && tabla.Pagina !== objeto.Manual?.Pagina ? `pág. ${tabla.Pagina}` : '';
+    const tirada = esDado ? `${tabla.Dados ?? 1}d${tabla.Caras ?? ''}` : `Mazo de ${tabla.Resultados.length}`;
+    return {
+        titulo: objeto.Tablas_tirada.length === 1 && tabla.Nombre === objeto.Nombre ? 'Tabla de tirada' : tabla.Nombre,
+        resumen: [tirada, pagina].filter((parte) => parte.length > 0).join(' · '),
+        descripcion: tabla.Descripcion ?? '',
+        esDado,
+        sistemas,
+        columnaValoracion: sistemas.length === 0 && filas.some((fila) => fila.valoracion.length > 0),
+        columnaAlSalir: filas.some((fila) => fila.alSalir.length > 0),
+        filas,
+    };
+}
+
+function resultadoTiradaVisible(resultado: ResultadoTirada, sistemas: string[], esDado: boolean): ResultadoTiradaVisible {
+    const verbo = esDado ? 'tirar' : 'sacar';
+    const extra = resultado.Tiradas_extra;
+    const alSalir = [
+        resultado.Se_retira ? (esDado ? 'No se repite' : 'Se descarta') : '',
+        extra > 0 ? `${resultado.Tiradas_extra_obligatorias ? 'Hay que' : 'Puede'} ${verbo} ${extra} más` : '',
+        resultado.Termina ? `No se ${esDado ? 'tira' : 'saca'} más` : '',
+    ].filter((parte) => parte.length > 0);
+    return {
+        rango: resultado.Minimo === null ? ''
+            : resultado.Minimo === resultado.Maximo || resultado.Maximo === null ? `${resultado.Minimo}`
+                : `${resultado.Minimo}–${resultado.Maximo}`,
+        nombre: resultado.Nombre,
+        descripcion: resultado.Descripcion,
+        color: resultado.Valoracion ? COLOR_VALORACION[resultado.Valoracion] : null,
+        valoracion: resultado.Valoracion ? TEXTO_VALORACION[resultado.Valoracion] : '',
+        equivalencias: sistemas.map((sistema) => {
+            const equivalencia = resultado.Equivalencias.find((item) => item.Sistema === sistema);
+            if (!equivalencia)
+                return null;
+            // La carta con su símbolo («J♥», «🃏»), solo si lo tiene: sin él (el tarot), basta su nombre.
+            const corta = equivalencia.Simbolo ? `${equivalencia.Abreviatura ?? ''}${equivalencia.Simbolo}` : '';
+            return { corta, valor: equivalencia.Valor };
+        }),
+        alSalir: alSalir.join(' · '),
+    };
 }
 
 /** Las columnas que tienen algún valor en alguna fila. */

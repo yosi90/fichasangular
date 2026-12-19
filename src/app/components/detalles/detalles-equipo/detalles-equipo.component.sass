@@ -1,0 +1,27 @@
+// Las tablas de tirada de un objeto (la Baraja de múltiples cosas…): la carta con su palo en un dato pequeño con su
+// color (buena o mala, `_dato-chip.sass`), el nombre de cada fila sin las versalitas de la cabecera y, en una ficha
+// estrecha, la tabla se desplaza de lado (`.ficha-bloque__contenido`).
+@use '../../../../assets/css/preformas/dato-chip'
+
+.tirada-resumen
+    font-weight: 500
+
+.tirada-tabla
+    min-width: 40rem
+
+    tbody th
+        font-size: 14px
+        font-weight: 600
+        letter-spacing: normal
+        text-align: left
+        text-transform: none
+        white-space: nowrap
+        vertical-align: top
+
+    .tirada-equivalencia, .tirada-al-salir
+        white-space: nowrap
+
+    .tirada-carta
+        min-width: 2.2em
+        margin-right: 6px
+        text-align: center

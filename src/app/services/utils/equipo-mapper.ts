@@ -18,7 +18,10 @@ import {
     ObjetoDetalle,
     OrigenDescripcion,
     PiezaMaterial,
+    ResultadoTirada,
+    TablaTirada,
     TextoEquipo,
+    ValoracionTirada,
 } from 'src/app/interfaces/equipo';
 import { normalizeManualOpcional } from 'src/app/services/utils/manual-mapper';
 import { idNombre, idNombres, toArray, toBoolean, toNullableText, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
@@ -344,7 +347,47 @@ export function normalizeObjeto(raw: any): ObjetoDetalle {
                 Usos_componente_caro: toNumberOrNull(generico.Usos_componente_caro),
             }
             : null,
+        Tablas_tirada: toArray(raw?.Tablas_tirada).map((tabla: any) => normalizeTablaTirada(tabla)),
         Oficial: toBoolean(raw?.Oficial),
+    };
+}
+
+const VALORACIONES: readonly ValoracionTirada[] = ['buena', 'mala', 'neutra'];
+
+/** Una tabla de tirada de un objeto (`docs/publica/OBJETOS_FRONT.md`, «Tablas de tirada»). */
+export function normalizeTablaTirada(raw: any): TablaTirada {
+    const dado = raw?.Tipo === 'dado';
+    return {
+        Id: toNumber(raw?.Id),
+        Nombre: toText(raw?.Nombre),
+        Descripcion: toNullableText(raw?.Descripcion),
+        Pagina: toNumberOrNull(raw?.Pagina),
+        Tipo: dado ? 'dado' : 'mazo',
+        Dados: dado ? toNumberOrNull(raw?.Dados) : null,
+        Caras: dado ? toNumberOrNull(raw?.Caras) : null,
+        Resultados: toArray(raw?.Resultados).map((resultado: any) => normalizeResultadoTirada(resultado)),
+    };
+}
+
+function normalizeResultadoTirada(raw: any): ResultadoTirada {
+    return {
+        Id: toNumber(raw?.Id),
+        Minimo: toNumberOrNull(raw?.Minimo),
+        Maximo: toNumberOrNull(raw?.Maximo),
+        Nombre: toText(raw?.Nombre),
+        Descripcion: toText(raw?.Descripcion),
+        Valoracion: VALORACIONES.find((valoracion) => valoracion === raw?.Valoracion) ?? null,
+        Se_retira: toBoolean(raw?.Se_retira),
+        Tiradas_extra: Math.max(0, toNumber(raw?.Tiradas_extra)),
+        Tiradas_extra_obligatorias: toBoolean(raw?.Tiradas_extra_obligatorias),
+        Termina: toBoolean(raw?.Termina),
+        Equivalencias: toArray(raw?.Equivalencias).map((equivalencia: any) => ({
+            Sistema: toText(equivalencia?.Sistema),
+            Valor: toText(equivalencia?.Valor),
+            Abreviatura: toNullableText(equivalencia?.Abreviatura),
+            Grupo: toNullableText(equivalencia?.Grupo),
+            Simbolo: toNullableText(equivalencia?.Simbolo),
+        })),
     };
 }
 

@@ -2,6 +2,8 @@
 @use '../_animations' as *
 @use '../_loaders' as *
 @use '../_sombras' as *
+// Los datos pequeños con color funcional (guía: `sombra3d-sm` con good, bad o neutral).
+@use 'dato-chip'
 @use '../marco' as *
 @use '../../../app/components/detalles/ficha/ficha-tonos' as *
 
@@ -116,24 +118,6 @@ $listado-columnas-centradas: Ajuste_nivel, Dgs_adicionales, Arcano, Divino, Psio
     flex-shrink: 0
     background: transparent
     color: $ficha-texto-suave
-
-// Los datos pequeños con color funcional (guía: `sombra3d-sm` con good, bad o neutral).
-.good
-    background-color: var(--rol-bien-fondo)
-
-.bad
-    background-color: var(--rol-mal-fondo)
-
-.neutral
-    background-color: var(--rol-neutro-fondo)
-
-.dato-chip
-    display: inline-block
-    padding: 2px 6px
-    border-radius: 4px
-    font-size: 12px
-    font-weight: 500
-    white-space: nowrap
 
 // Móvil: cada fila es una tarjeta de una columna, con el nombre arriba y los datos en una o dos líneas debajo.
 @include movil

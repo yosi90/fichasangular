@@ -287,7 +287,52 @@ export interface ObjetoDetalle extends TextoEquipo {
     Encantamientos: EncantamientoDeObjeto[];
     /** Pociones, pergaminos, varitas…: el genérico de un conjuro, con su fórmula. */
     Generico_conjuro: GenericoConjuro | null;
+    /** Sus tablas de tirada (la Baraja de múltiples cosas, la Bolsa de trucos…), en su orden; vacía si no tiene. */
+    Tablas_tirada: TablaTirada[];
     Oficial: boolean;
+}
+
+/** `mazo`: se saca uno de los resultados que quedan; `dado`: se tiran `Dados` d `Caras` y sale el del rango. */
+export type TipoTablaTirada = 'mazo' | 'dado';
+export type ValoracionTirada = 'buena' | 'mala' | 'neutra';
+
+/** Una equivalencia de un resultado en otro sistema: la carta de juego «Valet de corazones» (J, Corazones, ♥). */
+export interface EquivalenciaTirada {
+    Sistema: string;
+    Valor: string;
+    Abreviatura: string | null;
+    /** El palo o el grupo. */
+    Grupo: string | null;
+    Simbolo: string | null;
+}
+
+export interface ResultadoTirada {
+    Id: number;
+    /** El rango del dado; `null` en un mazo. */
+    Minimo: number | null;
+    Maximo: number | null;
+    Nombre: string;
+    Descripcion: string;
+    Valoracion: ValoracionTirada | null;
+    /** Al salir: no vuelve al mazo (o no se repite). */
+    Se_retira: boolean;
+    /** Cuántas más permite sacar, aparte de las anunciadas, y si hay que sacarlas. */
+    Tiradas_extra: number;
+    Tiradas_extra_obligatorias: boolean;
+    /** Al salir ya no se saca ni se tira más. */
+    Termina: boolean;
+    Equivalencias: EquivalenciaTirada[];
+}
+
+export interface TablaTirada {
+    Id: number;
+    Nombre: string;
+    Descripcion: string | null;
+    Pagina: number | null;
+    Tipo: TipoTablaTirada;
+    Dados: number | null;
+    Caras: number | null;
+    Resultados: ResultadoTirada[];
 }
 
 export interface ConjuntoObjetosDetalle extends TextoEquipo {

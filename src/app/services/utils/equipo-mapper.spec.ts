@@ -1,8 +1,21 @@
 import { normalizeMaterial, normalizeObjeto, normalizeTextoEquipo } from './equipo-mapper';
 import { idNombre } from './normalizacion';
-import { crearArmaEspecificaApi, crearMaterialApi, crearObjetoApi, crearObjetoGenericoApi } from 'src/testing/equipo-api';
+import { crearArmaEspecificaApi, crearBarajaApi, crearMaterialApi, crearObjetoApi, crearObjetoGenericoApi } from 'src/testing/equipo-api';
 
 describe('equipo-mapper', () => {
+    it('lee las tablas de tirada de un objeto, con lo que hace cada resultado al salir y sus equivalencias', () => {
+        const [tabla] = normalizeObjeto(crearBarajaApi()).Tablas_tirada;
+        expect([tabla.Tipo, tabla.Dados, tabla.Caras, tabla.Pagina, tabla.Resultados.length]).toEqual(['mazo', null, null, 278, 4]);
+        const bufon = tabla.Resultados[1];
+        expect([bufon.Valoracion, bufon.Se_retira, bufon.Tiradas_extra, bufon.Tiradas_extra_obligatorias, bufon.Termina])
+            .toEqual(['buena', true, 2, false, false]);
+        expect(bufon.Equivalencias[0]).toEqual({ Sistema: 'Carta de juego', Valor: 'Comodín (sin extra)', Abreviatura: null, Grupo: 'Comodines', Simbolo: '🃏' });
+        // Una valoración que no se conoce es null; sin tablas, la lista vacía.
+        const rara = normalizeObjeto(crearObjetoApi({ Tablas_tirada: [{ Tipo: 'dado', Dados: 2, Caras: 6, Resultados: [{ Valoracion: 'regular' }] }] }));
+        expect([rara.Tablas_tirada[0].Tipo, rara.Tablas_tirada[0].Dados, rara.Tablas_tirada[0].Resultados[0].Valoracion]).toEqual(['dado', 2, null]);
+        expect(normalizeObjeto(crearObjetoApi({ Tablas_tirada: undefined })).Tablas_tirada).toEqual([]);
+    });
+
     it('lee la descripción con su origen; lo que no es «srd» cuenta como propia', () => {
         expect(normalizeTextoEquipo({ Descripcion: 'x', Origen_descripcion: 'SRD' }).Origen_descripcion).toBe('srd');
         expect(normalizeTextoEquipo({ Descripcion: 'x' }).Origen_descripcion).toBe('propia');

@@ -121,6 +121,44 @@
         </table>
     </app-ficha-bloque>
 
+    <app-ficha-bloque *ngFor="let tabla of tablasTirada" [titulo]="tabla.titulo">
+        <p class="ficha-nota tirada-resumen">{{tabla.resumen}}</p>
+        <p class="ficha-nota" *ngIf="tabla.descripcion">{{tabla.descripcion}}</p>
+        <table class="ficha-tabla tirada-tabla">
+            <thead>
+                <tr>
+                    <th scope="col" class="ficha-num" *ngIf="tabla.esDado">Tirada</th>
+                    <th scope="col">{{tabla.esDado ? 'Resultado' : 'Carta'}}</th>
+                    <th scope="col" *ngFor="let sistema of tabla.sistemas">{{sistema}}</th>
+                    <th scope="col" *ngIf="tabla.columnaValoracion">Valoración</th>
+                    <th scope="col">Efecto</th>
+                    <th scope="col" *ngIf="tabla.columnaAlSalir">Al salir</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let fila of tabla.filas">
+                    <td class="ficha-num" *ngIf="tabla.esDado">{{fila.rango}}</td>
+                    <th scope="row" class="tirada-nombre">
+                        {{fila.nombre}}<span class="cdk-visually-hidden" *ngIf="fila.valoracion"> ({{fila.valoracion}})</span>
+                    </th>
+                    <td *ngFor="let equivalencia of fila.equivalencias" class="tirada-equivalencia">
+                        <ng-container *ngIf="equivalencia">
+                            <span class="dato-chip tirada-carta" *ngIf="equivalencia.corta" [ngClass]="fila.color ?? ''"
+                                [matTooltip]="fila.valoracion" [matTooltipDisabled]="!fila.valoracion" matTooltipClass="tt-accent"
+                                aria-hidden="true">{{equivalencia.corta}}</span>
+                            <span>{{equivalencia.valor}}</span>
+                        </ng-container>
+                    </td>
+                    <td *ngIf="tabla.columnaValoracion">
+                        <span class="dato-chip" *ngIf="fila.valoracion" [ngClass]="fila.color ?? ''">{{fila.valoracion}}</span>
+                    </td>
+                    <td>{{fila.descripcion}}</td>
+                    <td *ngIf="tabla.columnaAlSalir" class="tirada-al-salir">{{fila.alSalir}}</td>
+                </tr>
+            </tbody>
+        </table>
+    </app-ficha-bloque>
+
     <app-ficha-bloque titulo="Coste según a qué se aplica" *ngIf="costesMaterial.length > 0">
         <table class="ficha-tabla">
             <thead>

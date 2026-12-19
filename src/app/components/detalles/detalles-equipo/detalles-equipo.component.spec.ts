@@ -15,6 +15,7 @@ import {
 } from 'src/app/services/utils/equipo-mapper';
 import {
     crearArmaEspecificaApi,
+    crearBarajaApi,
     crearConjuntoApi,
     crearEncantamientoApi,
     crearMaterialApi,
@@ -59,6 +60,54 @@ describe('DetallesEquipoComponent', () => {
         component.entrada = entrada;
         fixture.detectChanges();
     }
+
+    it('la tabla de tirada de un mazo: cada carta con su carta de juego y su palo, su color y lo que hace al salir', () => {
+        mostrar({ tipo: 'objeto', item: normalizeObjeto(crearBarajaApi()) });
+
+        expect(titulos()).toContain('Tabla de tirada');
+        const tabla = bloque('Tabla de tirada');
+        expect(limpio(tabla!.querySelector('.tirada-resumen')!)).toBe('Mazo de 4 · pág. 278');
+        expect(filas('Tabla de tirada')).toEqual([
+            'Carta · Carta de juego · Carta del tarot · Efecto · Al salir',
+            'Caballero (Buena) · J♥Valet de corazones · Sota de espadas · Efecto de Caballero. · ',
+            'Bufón (Buena) · 🃏Comodín (sin extra) · XII. El Colgado · Efecto de Bufón. · Se descarta · Puede sacar 2 más',
+            'Loco (Mala) · 🃏Comodín (con extra) · 0. El Loco · Efecto de Loco. · Se descarta · Hay que sacar 1 más',
+            'Mazmorra (Mala) · A♠As de picas · Cuatro de espadas · Efecto de Mazmorra. · No se saca más',
+        ]);
+        // El color de la carta sale de si es buena o mala; el tarot, sin símbolo, va sin dato pequeño.
+        const cartas = Array.from(tabla!.querySelectorAll('.tirada-carta'));
+        expect(cartas.map((carta) => [limpio(carta), carta.classList.contains('good') ? 'good' : carta.classList.contains('bad') ? 'bad' : ''])).toEqual([
+            ['J♥', 'good'], ['🃏', 'good'], ['🃏', 'bad'], ['A♠', 'bad'],
+        ]);
+    });
+
+    it('una tabla de dado lleva su rango, y sin equivalencias la valoración va en su columna', () => {
+        mostrar({ tipo: 'objeto', item: normalizeObjeto(crearObjetoApi({
+            Tablas_tirada: [{
+                Id: 2, Nombre: 'Bolsa gris', Descripcion: null, Pagina: 253, Tipo: 'dado', Dados: 1, Caras: 100,
+                Resultados: [
+                    { Id: 1, Minimo: 1, Maximo: 30, Nombre: 'Murciélago', Descripcion: 'Uno.', Valoracion: 'neutra', Se_retira: false,
+                        Tiradas_extra: 0, Tiradas_extra_obligatorias: false, Termina: false, Equivalencias: [] },
+                    { Id: 2, Minimo: 31, Maximo: 100, Nombre: 'Rata', Descripcion: 'Otro.', Valoracion: null, Se_retira: true,
+                        Tiradas_extra: 1, Tiradas_extra_obligatorias: false, Termina: false, Equivalencias: [] },
+                ],
+            }],
+        })) });
+
+        // La página es la del objeto: no se repite.
+        expect(limpio(bloque('Bolsa gris')!.querySelector('.tirada-resumen')!)).toBe('1d100');
+        expect(filas('Bolsa gris')).toEqual([
+            'Tirada · Resultado · Valoración · Efecto · Al salir',
+            '1–30 · Murciélago (Neutra) · Neutra · Uno. · ',
+            '31–100 · Rata ·  · Otro. · No se repite · Puede tirar 1 más',
+        ]);
+    });
+
+    it('sin tablas de tirada no sale el bloque', () => {
+        mostrar({ tipo: 'objeto', item: normalizeObjeto(crearObjetoApi()) });
+        expect(component.tablasTirada).toEqual([]);
+        expect(titulos()).not.toContain('Tabla de tirada');
+    });
 
     it('el lápiz «Modificar» sale con el permiso objetos y alguien que lo escuche, y da la entrada con su tipo', () => {
         const entrada: EntradaEquipo = { tipo: 'objeto', item: normalizeObjeto(crearObjetoApi()) };

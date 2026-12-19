@@ -239,10 +239,43 @@ export function crearObjetoApi(cambios: Record<string, any> = {}): Record<string
         Material: null,
         Encantamientos: [],
         Generico_conjuro: null,
+        Tablas_tirada: [],
         Oficial: true,
         Comodin: null,
         ...cambios,
     };
+}
+
+/** Un objeto con una tabla de tirada de mazo, como la Baraja de múltiples cosas (`Tablas_tirada` de `GET /objetos/{id}`). */
+export function crearBarajaApi(cambios: Record<string, any> = {}): Record<string, any> {
+    const carta = (valor: string, abreviatura: string | null, grupo: string, simbolo: string) =>
+        ({ Sistema: 'Carta de juego', Valor: valor, Abreviatura: abreviatura, Grupo: grupo, Simbolo: simbolo });
+    const tarot = (valor: string) => ({ Sistema: 'Carta del tarot', Valor: valor, Abreviatura: null, Grupo: null, Simbolo: null });
+    const resultado = (Id: number, Nombre: string, Valoracion: string, equivalencias: any[], extra: Record<string, any> = {}) => ({
+        Id, Minimo: null, Maximo: null, Nombre, Descripcion: `Efecto de ${Nombre}.`, Valoracion, Se_retira: false,
+        Tiradas_extra: 0, Tiradas_extra_obligatorias: false, Termina: false, Equivalencias: equivalencias, ...extra,
+    });
+    return crearObjetoApi({
+        Id: 95,
+        Nombre: 'Baraja de múltiples cosas',
+        Tipo: { Id: 22, Nombre: 'Artefacto menor', Categoria: 'magico' },
+        Manual: { Id: 24, Nombre: 'Guía del Dungeon Master', Pagina: 277 },
+        Precio: null,
+        Tablas_tirada: [{
+            Id: 1, Nombre: 'Baraja de múltiples cosas', Descripcion: 'Se anuncian antes.', Pagina: 278, Tipo: 'mazo', Dados: null,
+            Caras: null,
+            Resultados: [
+                resultado(1, 'Caballero', 'buena', [carta('Valet de corazones', 'J', 'Corazones', '♥'), tarot('Sota de espadas')]),
+                resultado(2, 'Bufón', 'buena', [carta('Comodín (sin extra)', null, 'Comodines', '🃏'), tarot('XII. El Colgado')],
+                    { Se_retira: true, Tiradas_extra: 2 }),
+                resultado(3, 'Loco', 'mala', [carta('Comodín (con extra)', null, 'Comodines', '🃏'), tarot('0. El Loco')],
+                    { Se_retira: true, Tiradas_extra: 1, Tiradas_extra_obligatorias: true }),
+                resultado(4, 'Mazmorra', 'mala', [carta('As de picas', 'A', 'Picas', '♠'), tarot('Cuatro de espadas')],
+                    { Termina: true }),
+            ],
+        }],
+        ...cambios,
+    });
 }
 
 /** Un arma mágica específica (tipo 30 de `GET /objetos`): un objeto enlazado a su arma base, con su mejora y aptitudes. */
