@@ -15580,7 +15580,8 @@ export class NuevoPersonajeService {
         if (!pj)
             return;
         const propias = (pj.DotesContextuales ?? []).filter((d) => !esDoteDerivada(d));
-        const suyas = new Set((pj.Claseas ?? []).map((e) => toInt(e?.Id)).filter((id) => id > 0));
+        // Sin las que perdió por una ex clase (`Perdida_por`): sus derivadas tampoco cuentan (la API las marca igual).
+        const suyas = new Set((pj.Claseas ?? []).filter((e) => !aptitudPerdidaPorExClase(e)).map((e) => toInt(e?.Id)).filter((id) => id > 0));
         const aptitudes = new Map<number, AptitudConDotesDerivadas>();
         this.especialesNivelDeLasTablasDeClases().forEach((fila) => {
             const especial = (fila?.Especial as Record<string, any>) ?? {};

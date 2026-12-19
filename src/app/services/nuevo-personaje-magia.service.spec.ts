@@ -560,6 +560,35 @@ describe('Reglas de la magia: el aumento de lanzador que pide una aptitud del ni
     });
 });
 
+// Tanda 10: las dotes que da una aptitud con cada extra de otra dote (*Lanzamiento crítico*), y no si la perdió por una ex
+// clase (`Perdida_por`), como la API. Datos inventados.
+describe('Las dotes derivadas de una aptitud (Lanzamiento crítico)', () => {
+    function servicio(perdida: boolean): NuevoPersonajeService {
+        const service = crearServicio({ Destreza: 16 });
+        const s = service as any;
+        spyOn(s, 'especialesNivelDeLasTablasDeClases').and.returnValue([{ Especial: {
+            Id: 1900, Nombre: 'Lanzamiento crítico',
+            Dotes_derivadas: [{ Dote: { Id: 6, Nombre: 'Crítico mejorado' }, Dote_origen: { Id: 4, Nombre: 'Soltura con un arma' }, Solo_arrojadizas: true }],
+        } }]);
+        spyOn(s, 'doteDelCatalogo').and.callFake((id: number) => ({ Id: id, Nombre: id === 6 ? 'Crítico mejorado' : 'Soltura con un arma' }));
+        s.catalogoArmasConTipo = [{ Id: 5, Nombre: 'Daga', Arrojadiza: true }];
+        const pj = service.PersonajeCreacion as any;
+        pj.Claseas = [{ Id: 1900, Nombre: 'Lanzamiento crítico', ...(perdida ? { Perdida_por: ['Ex lanzador maestro'] } : {}) }];
+        pj.DotesContextuales = [{ Dote: { Id: 4, Nombre: 'Soltura con un arma' }, Contexto: { Entidad: 'personaje', Id_extra: 5, Extra: 'Daga', Origen: 'Nivel 1' } }];
+        service.sincronizarDotesDerivadas();
+        return service;
+    }
+
+    it('da Crítico mejorado con la daga de su Soltura', () => {
+        const derivadas = ((servicio(false).PersonajeCreacion as any).DotesContextuales as any[]).filter((d) => d.Contexto?.Derivada_de);
+        expect(derivadas.map((d) => [d.Dote.Id, d.Contexto.Id_extra, d.Contexto.Origen])).toEqual([[6, 5, 'Lanzamiento crítico']]);
+    });
+
+    it('con la aptitud perdida por una ex clase, no da nada', () => {
+        expect(((servicio(true).PersonajeCreacion as any).DotesContextuales as any[]).some((d) => d.Contexto?.Derivada_de)).toBeFalse();
+    });
+});
+
 describe('Reglas de la magia: nivel de lanzador, característica mínima y puntos de poder', () => {
     const paladin = clase({
         Id: 11, Nombre: 'Paladín', Mod_salv_conjuros: 'Sabiduría', Conjuros: { Divinos: true, Nivel_lanzador_divisor: 2 },
