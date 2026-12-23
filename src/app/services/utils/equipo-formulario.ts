@@ -5,6 +5,7 @@ import {
     EncantamientoDetalle,
     EquipoCuerpoComun,
     EquipoCuerpoComunSinManual,
+    EquipoRef,
     MaterialCuerpo,
     MaterialDetalle,
     MunicionCuerpo,
@@ -227,9 +228,9 @@ export function valoresDeArma(arma: ArmaDetalle): ValoresEquipo {
     };
 }
 
-/** Los ids de las armas equivalentes del arma (`Equivalentes`), sin repetir. */
-export function equivalentesDeArma(arma: ArmaDetalle): number[] {
-    return [...new Set((arma.Equivalentes ?? []).map((equivalente) => toNumber(equivalente?.Id)).filter((id) => id > 0))];
+/** Los ids de una lista `{ Id, Nombre }` (las armas equivalentes, las aptitudes previas), en su orden y sin repetir. */
+export function idsDeReferencias(referencias: readonly EquipoRef[] | null | undefined): number[] {
+    return [...new Set((referencias ?? []).map((referencia) => toNumber(referencia?.Id)).filter((id) => id > 0))];
 }
 
 export function propiedadesDeArma(arma: ArmaDetalle, uid: () => string): FilaPropiedadArma[] {
@@ -322,7 +323,7 @@ export function filasDeEncantamiento(encantamiento: EncantamientoDetalle, uid: (
             uid: uid(), dados: toText(dano.Dados), id_tipo_dano: toNumberOrNull(dano.Tipo_dano?.Id), condicion: toText(dano.Condicion),
         })),
         tiposDano: (encantamiento.Tipos_dano_requeridos ?? []).map((tipo) => toNumber(tipo.Id)),
-        previas: (encantamiento.Aptitudes_previas ?? []).map((previa) => toNumber(previa.Id)).filter((id) => id > 0),
+        previas: idsDeReferencias(encantamiento.Aptitudes_previas),
         relaciones: relacionesDeLectura(encantamiento.Aura, encantamiento.Requisitos, encantamiento.Modificadores, uid),
     };
 }

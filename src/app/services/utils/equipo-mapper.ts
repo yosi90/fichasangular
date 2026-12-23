@@ -265,7 +265,7 @@ export function normalizeEncantamiento(raw: any): EncantamientoDetalle {
                 Opcional: Math.max(0, toNumber(conjuro?.Opcional)),
             })),
         },
-        Aptitudes_previas: toArray(raw?.Aptitudes_previas).map((previa) => idNombre(previa, { filtro: 'conIdONombre' })).filter((previa) => previa !== null),
+        Aptitudes_previas: normalizeEquipoRefs(raw?.Aptitudes_previas),
         Epica: toBoolean(raw?.Epica),
         Es_plantilla: toBoolean(raw?.Es_plantilla),
         Danos: toArray(raw?.Danos).map((dano: any) => ({

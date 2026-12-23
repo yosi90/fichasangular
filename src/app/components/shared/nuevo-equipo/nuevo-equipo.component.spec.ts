@@ -123,10 +123,10 @@ describe('NuevoEquipoComponent', () => {
             expect(component.filasEquivalentes).toEqual([{ id: 20, nombre: 'Espada bastarda' }]);
             expect(component.armasEquivalentesOpciones.map((opcion) => opcion.id)).toEqual([20]);
             expect((component.cuerpo() as any).equivalentes).toEqual([20]);
-            component.quitarEquivalente({ id: 20 });
+            component.quitarElemento('equivalentes', { id: 20 });
             expect(component.edicion.hayCambios).toBeTrue();
             expect((component.cuerpo() as any).equivalentes).toEqual([]);
-            component.anadirEquivalente(20);
+            component.anadirElemento('equivalentes', 20);
             expect((component.cuerpo() as any).equivalentes).toEqual([20]);
         });
 
@@ -208,6 +208,11 @@ describe('NuevoEquipoComponent', () => {
         await montar('encantamiento', 'editar', get);
 
         expect(component.previasOpciones.map((opcion) => opcion.id)).toEqual([501]);
+        component.anadirElemento('previas', 501);
+        component.anadirElemento('previas', 501);
+        expect((component.cuerpo() as any).aptitudes_previas).toEqual([501]);
+        component.quitarElemento('previas', { id: 501 });
+        expect((component.cuerpo() as any).aptitudes_previas).toEqual([]);
     });
 
     it('«Elegir» del tipo de daño de la presa sale entre las opciones aunque el catálogo no lo liste', async () => {

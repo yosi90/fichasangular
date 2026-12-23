@@ -238,7 +238,7 @@
 
                 <app-lista-de-catalogo titulo="Cuenta como" vacio="Ninguna arma." textoAnadir="Añadir arma"
                     [filas]="filasEquivalentes" [opciones]="armasEquivalentesOpciones" [deshabilitado]="edicion.cargando"
-                    [error]="errores.mensajeDe('equivalentes')" (anadir)="anadirEquivalente($event)" (quitar)="quitarEquivalente($event)">
+                    [error]="errores.mensajeDe('equivalentes')" (anadir)="anadirElemento('equivalentes', $event)" (quitar)="quitarElemento('equivalentes', $event)">
                 </app-lista-de-catalogo>
             </ng-container>
 
@@ -456,7 +456,7 @@
 
                 <app-lista-de-catalogo titulo="Pide antes una de estas" vacio="Ninguna aptitud." textoAnadir="Añadir aptitud"
                     [filas]="filasPrevias" [opciones]="previasOpciones" [deshabilitado]="edicion.cargando"
-                    [error]="errores.mensajeDe('aptitudes_previas')" (anadir)="anadirPrevia($event)" (quitar)="quitarPrevia($event)">
+                    [error]="errores.mensajeDe('aptitudes_previas')" (anadir)="anadirElemento('previas', $event)" (quitar)="quitarElemento('previas', $event)">
                 </app-lista-de-catalogo>
 
                 <section class="insercion-tarjeta">

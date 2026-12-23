@@ -22,10 +22,10 @@ import {
     costesDeMaterial,
     cuerpoDeEquipo,
     filasDeEncantamiento,
+    idsDeReferencias,
     filasVacias,
     problemaDeEquipo,
     propiedadesDeArma,
-    equivalentesDeArma,
     valoresDeArma,
     valoresDeArmadura,
     valoresDeEncantamiento,
@@ -103,6 +103,9 @@ const CAMPOS: CamposDeFormulario = camposSinPasos([
     ['aptitudes_previas', 'Pide antes'], ['tipos_dano', 'Tipos de daño'], ['danos', 'Daños'],
     ['aura_escuelas', 'Escuelas del aura'], ['requisitos', 'Requisitos'], ['modificadores', 'Modificadores'],
 ]);
+
+/** Las listas de otras entradas del mismo catálogo, por su id: las armas que cuentan como esta y las aptitudes que pide antes. */
+type ListaDeIds = 'equivalentes' | 'previas';
 
 /** Los multiplicadores de crítico de la base (×2 … ×8). */
 const MULTIPLICADORES = [2, 3, 4, 5, 6, 7, 8];
@@ -369,24 +372,32 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
 
     /** Las aptitudes que esta pide antes (basta una), con su nombre. */
     get filasPrevias(): FilaDeLista[] {
-        const cargadas = (this.cargada as EncantamientoDetalle | null)?.Aptitudes_previas ?? [];
-        return this.filas.previas.map((id) => ({ id, nombre: cargadas.find((previa) => previa.Id === id)?.Nombre ?? nombreDeOpcion(this.encantamientos, id) }));
+        return this.filasConNombre('previas', (this.cargada as EncantamientoDetalle | null)?.Aptitudes_previas, this.encantamientos);
     }
 
-    /** Las que puede pedir: todas menos ella misma y las que ya pide. */
+    /** Las que puede pedir: todas menos ella misma. */
     get previasOpciones(): OpcionCatalogo[] {
-        return this.encantamientos.filter((opcion) => opcion.id !== this.edicion.id && !this.filas.previas.includes(opcion.id));
+        return this.sinEstaEntrada(this.encantamientos);
     }
 
-    anadirPrevia(id: number): void {
-        if (id > 0 && !this.filas.previas.includes(id)) {
-            this.filas.previas = [...this.filas.previas, id];
+    /** Las filas de una lista de ids, con el nombre que trae la entrada cargada o, si se acaba de añadir, el del catálogo. */
+    private filasConNombre(lista: ListaDeIds, cargadas: readonly EquipoRef[] | null | undefined, opciones: readonly OpcionCatalogo[]): FilaDeLista[] {
+        return this.filas[lista].map((id) => ({ id, nombre: cargadas?.find((item) => item.Id === id)?.Nombre ?? nombreDeOpcion(opciones, id) }));
+    }
+
+    private sinEstaEntrada(opciones: readonly OpcionCatalogo[]): OpcionCatalogo[] {
+        return opciones.filter((opcion) => opcion.id !== this.edicion.id);
+    }
+
+    anadirElemento(lista: ListaDeIds, id: number): void {
+        if (id > 0 && !this.filas[lista].includes(id)) {
+            this.filas[lista] = [...this.filas[lista], id];
             this.alCambiar();
         }
     }
 
-    quitarPrevia(fila: FilaDeLista): void {
-        this.filas.previas = this.filas.previas.filter((id) => id !== fila.id);
+    quitarElemento(lista: ListaDeIds, fila: FilaDeLista): void {
+        this.filas[lista] = this.filas[lista].filter((id) => id !== fila.id);
         this.alCambiar();
     }
 
@@ -397,25 +408,12 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
 
     /** Las armas que cuentan como esta, como filas de `<app-lista-de-catalogo>` (con su nombre de la entrada cargada). */
     get filasEquivalentes(): FilaDeLista[] {
-        const cargadas = (this.cargada as ArmaDetalle | null)?.Equivalentes ?? [];
-        return this.filas.equivalentes.map((id) => ({ id, nombre: cargadas.find((arma) => arma.Id === id)?.Nombre ?? nombreDeOpcion(this.armasOpciones, id) }));
+        return this.filasConNombre('equivalentes', (this.cargada as ArmaDetalle | null)?.Equivalentes, this.armasOpciones);
     }
 
     /** Las armas que pueden contar como esta: todas menos ella misma. */
     get armasEquivalentesOpciones(): OpcionCatalogo[] {
-        return this.armasOpciones.filter((opcion) => opcion.id !== this.edicion.id);
-    }
-
-    anadirEquivalente(id: number): void {
-        if (id > 0 && !this.filas.equivalentes.includes(id)) {
-            this.filas.equivalentes = [...this.filas.equivalentes, id];
-            this.alCambiar();
-        }
-    }
-
-    quitarEquivalente(fila: FilaDeLista): void {
-        this.filas.equivalentes = this.filas.equivalentes.filter((id) => id !== fila.id);
-        this.alCambiar();
+        return this.sinEstaEntrada(this.armasOpciones);
     }
 
     get idsPropiedades(): number[] {
@@ -653,7 +651,7 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
             case 'arma':
                 valores = valoresDeArma(entrada as ArmaDetalle);
                 filas.propiedades = propiedadesDeArma(entrada as ArmaDetalle, uid);
-                filas.equivalentes = equivalentesDeArma(entrada as ArmaDetalle);
+                filas.equivalentes = idsDeReferencias((entrada as ArmaDetalle).Equivalentes);
                 break;
             case 'armadura':
                 valores = valoresDeArmadura(entrada as ArmaduraDetalle);
