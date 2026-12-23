@@ -749,7 +749,7 @@ export class DetallesClaseComponent {
         const compatibles = (c?.Clases_multiclase_compatibles ?? []).map((item) => `${item?.Nombre ?? ''}`.trim()).filter(Boolean);
         return [
             {
-                etiqueta: 'Raza mutada',
+                etiqueta: 'Raza',
                 valor: mutacion || null,
                 ayuda: 'La clase de monstruo de esa raza: solo la toma un personaje de esa raza, que la tiene desde el 1.er nivel.',
                 alPulsar: this.navegacion && Number(c?.Mutacion?.Id) > 0 ? () => this.abrirDetalleMutacion() : undefined,

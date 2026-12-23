@@ -1,4 +1,4 @@
-import { avisoRazaConClase, claseDeLaRaza, claseObligada, ClaseDeMonstruo, ContextoClasesDeMonstruo, motivoClaseDeMonstruo } from './clases-de-monstruo';
+import { avisoRazaConClase, claseDeLaRaza, claseObligada, ClaseDeMonstruo, ContextoClasesDeMonstruo, motivoClaseDeMonstruo, puedeLlevarClase } from './clases-de-monstruo';
 
 const engendro: ClaseDeMonstruo = {
     Id: 901, Nombre: 'Engendro vampírico', Nivel_max_claseo: 8, Progresion_obligatoria: true,
@@ -48,5 +48,17 @@ describe('clases-de-monstruo (la clase obligada al crear)', () => {
             + '(8 niveles) antes de cualquier otra. Una campaña puede no permitir las clases de monstruo.');
         expect(avisoRazaConClase({ ...engendro, Progresion_obligatoria: false }))
             .toBe('Se juega con su clase, «Engendro vampírico»: la toma desde el 1.er nivel. Una campaña puede no permitir las clases de monstruo.');
+    });
+});
+
+describe('puedeLlevarClase', () => {
+    const raza = (Mutada: boolean, Ajuste_nivel: number, Cantidad: number): any => ({ Id: 1, Mutada, Ajuste_nivel, Dgs_adicionales: { Cantidad } });
+
+    it('una mutada o una raza sin DG raciales ni ajuste de nivel', () => {
+        expect(puedeLlevarClase(raza(true, 0, 0))).toBeTrue();
+        expect(puedeLlevarClase(raza(false, 0, 0))).toBeTrue();
+        expect(puedeLlevarClase(raza(false, 3, 0))).toBeFalse();
+        expect(puedeLlevarClase(raza(false, 0, 7))).toBeFalse();
+        expect(puedeLlevarClase(null)).toBeFalse();
     });
 });

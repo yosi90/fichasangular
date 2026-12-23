@@ -671,10 +671,10 @@ describe('NuevaClaseComponent (las clases de monstruo de Libris Mortis)', () => 
             .every((n: any) => n.Dg === true && n.Dote === null && n.Armadura_natural === 0)).toBeTrue();
     });
 
-    it('la raza mutada sale de las mutadas de la caché que no lleva otra clase; al modificar, la suya sigue', () => {
+    it('la raza sale de las de la caché que no lleva otra clase; al modificar, la suya sigue', () => {
         const editor = crearEditor();
         editor.idClase = 482;
-        editor.razasMutadas = [
+        editor.razasConClase = [
             { Id: 1009, Nombre: 'Engendro vampírico', Mutada: true },
             { Id: 1005, Nombre: 'Mohrg', Mutada: true },
             { Id: 900, Nombre: 'Prole de Bahamut', Mutada: true },
@@ -704,8 +704,8 @@ describe('NuevaClaseComponent (las clases de monstruo de Libris Mortis)', () => 
         (editor as any).hidratarDesdeClase(normalizeClase(CLASE_ENGENDRO_VAMPIRICO_API));
 
         [
-            new ProfileApiError('La raza que lleva la clase tiene que ser una raza mutada.', 'raza_no_mutada', 400, 'Mutacion.Id'),
-            new ProfileApiError('Esa raza mutada ya es la de otra clase («Mohrg»).', 'mutacion_de_otra_clase', 409, 'Mutacion.Id'),
+            new ProfileApiError('La raza que lleva la clase no puede tener DG raciales ni ajuste de nivel: los da la clase.', 'raza_con_dg_o_ajuste', 400, 'Mutacion.Id'),
+            new ProfileApiError('Esa raza ya es la de otra clase («Mohrg»).', 'mutacion_de_otra_clase', 409, 'Mutacion.Id'),
         ].forEach((error) => {
             editor.errores.limpiar();
             editor.pasoActual = 3;

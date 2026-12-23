@@ -957,7 +957,7 @@ describe('DetallesClaseComponent', () => {
             fixture.detectChanges();
 
             expect(Array.from(elemento().querySelectorAll('.ficha-etiqueta')).map((e) => e.textContent?.trim())).toContain('Clase de monstruo');
-            expect(valor('Raza mutada')).toBe('Engendro vampírico');
+            expect(valor('Raza')).toBe('Engendro vampírico');
             expect(valor('Progresión obligatoria')).toBe('Sí');
             expect(valor('Penalización por multiclase')).toBe('No');
             expect(etiquetasDatos()).toContain('Puntos de habilidad por DG');
@@ -979,7 +979,7 @@ describe('DetallesClaseComponent', () => {
             component.clase = crearClaseMock({ Nivel_max_claseo: 2, Desglose_niveles: [nivel(1), nivel(2)] });
             fixture.detectChanges();
 
-            expect(valor('Raza mutada')).toBeNull();
+            expect(valor('Raza')).toBeNull();
             expect(valor('Progresión obligatoria')).toBeNull();
             expect(valor('Penalización por multiclase')).toBeNull();
             expect(etiquetasDatos()).toContain('Puntos de habilidad por nivel');

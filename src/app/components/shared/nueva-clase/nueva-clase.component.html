@@ -226,16 +226,16 @@
                 <section class="panel-card">
                     <span class="panel-title"><mat-icon>transform</mat-icon>Clase de monstruo</span>
                     <p class="panel-nota">
-                        Como las de <i>Libris Mortis</i>: la lleva una raza mutada (su bloque de rasgos raciales). Solo la toma un personaje de esa raza,
+                        La lleva una raza mutada o una sin DG raciales ni ajuste de nivel. Solo la toma un personaje de esa raza,
                         que la tiene desde el 1.er nivel. Su tabla de DG, dotes y armadura natural va en «Progresión».
                     </p>
                     <div class="mutacion-con-quitar">
-                        <app-catalogo-buscador etiqueta="Raza mutada que lleva la clase" placeholder="Ninguna"
+                        <app-catalogo-buscador etiqueta="Raza que lleva la clase" placeholder="Ninguna"
                             [opciones]="opcionesMutacion" [valor]="form.controls.mutacion_id.value || null"
                             [error]="errores.mensajeDe('Mutacion.Id')" (elegir)="seleccionarMutacion($event)">
                         </app-catalogo-buscador>
                         <button mat-icon-button type="button" class="row-action-btn" *ngIf="(form.controls.mutacion_id.value ?? 0) > 0"
-                            aria-label="Sin raza mutada" matTooltip="Sin raza mutada" (click)="quitarMutacion()">
+                            aria-label="Sin raza" matTooltip="Sin raza" (click)="quitarMutacion()">
                             <mat-icon>close</mat-icon>
                         </button>
                     </div>

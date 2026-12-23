@@ -1,13 +1,14 @@
+import { Raza } from 'src/app/interfaces/raza';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
 
 /**
  * Las clases de monstruo en la creación (*Libris Mortis*, págs. 34-35; decisiones del propietario del 2026-11-07: se eligen
- * como raza, la mutada sobre la raza base, y la clase va desde el 1.er nivel y se termina antes que otra). Es la misma regla
+ * como raza, la mutada sobre la raza base o una raza propia, y la clase va desde el 1.er nivel y se termina antes que otra). Es la misma regla
  * que comprueba el alta (`docs/publica/endpoints/personajes.md`, «Clases de monstruo»: `clase_requiere_mutacion`,
  * `mutacion_requiere_clase` y `progresion_obligatoria_incompleta`), para que la creación solo ofrezca lo que se puede
  * guardar. Todo sale de los datos de las clases:
  *
- * - una clase con `Mutacion` solo la toma un personaje de esa raza mutada;
+ * - una clase con `Mutacion` solo la toma un personaje de esa raza;
  * - la raza que es la `Mutacion` de una clase la lleva desde el 1.er nivel: hasta tener un nivel de ella, solo esa;
  * - una clase con `Progresion_obligatoria` por debajo de su `Nivel_max_claseo`: hasta terminarla, solo esa.
  *
@@ -39,6 +40,12 @@ export interface ContextoClasesDeMonstruo {
     nombreRaza: string;
     catalogo: readonly ClaseDeMonstruo[];
     tomadas: readonly ClaseTomada[];
+}
+
+/** Si una clase de monstruo puede llevar esa raza: una mutada o una sin DG raciales ni ajuste de nivel (los da la clase). */
+export function puedeLlevarClase(raza: Pick<Raza, 'Id' | 'Mutada' | 'Ajuste_nivel' | 'Dgs_adicionales'> | null | undefined): boolean {
+    return toInt(raza?.Id) > 0
+        && (raza?.Mutada === true || (toInt(raza?.Ajuste_nivel) === 0 && toInt(raza?.Dgs_adicionales?.Cantidad) === 0));
 }
 
 function mismaClase(a: Pick<ClaseDeMonstruo, 'Id' | 'Nombre'> | null | undefined, b: Pick<ClaseDeMonstruo, 'Id' | 'Nombre'> | null | undefined): boolean {

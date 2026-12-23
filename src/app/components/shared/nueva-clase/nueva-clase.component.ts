@@ -76,7 +76,7 @@ import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { NIVELES_DE_CONJURO } from 'src/app/services/utils/reglas-magia';
 import { CatalogosDeExtrasDeDote, opcionesDeExtraDeDote } from 'src/app/services/utils/dote-extras-soportados';
 import { extraConTipoArma } from 'src/app/services/utils/extras-dotes';
-import { claseDeLaRaza } from 'src/app/services/utils/clases-de-monstruo';
+import { claseDeLaRaza, puedeLlevarClase } from 'src/app/services/utils/clases-de-monstruo';
 import { dgsDeClase, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
 import { Raza } from 'src/app/interfaces/raza';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
@@ -399,14 +399,14 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     niveles: ClaseNivelEditor[] = [];
     manualBusqueda = '';
     claseOrigenBusqueda = '';
-    /** Las razas mutadas de la caché (`GET /razas`, `Mutada`): las que puede llevar una clase de monstruo. */
-    razasMutadas: Raza[] = [];
+    /** Las razas de la caché que puede llevar una clase de monstruo: las mutadas y las que no tienen DG raciales ni ajuste. */
+    razasConClase: Raza[] = [];
     /**
-     * Las opciones de «Raza mutada que lleva la clase»: las mutadas que no lleva otra clase (una mutación es de una sola
+     * Las opciones de «Raza que lleva la clase»: las que no lleva otra clase (una raza es de una sola
      * clase, `mutacion_de_otra_clase`) y, al modificar, la que ya lleva aunque la caché no la tenga.
      */
     opcionesMutacion: OpcionCatalogo[] = [];
-    /** El nombre de la raza mutada que lleva la clase (el de su `Mutacion` o el de la caché). */
+    /** El nombre de la raza que lleva la clase (el de su `Mutacion` o el de la caché). */
     mutacionNombre = '';
     /** El fallo de la tabla de DG, dotes y armadura natural que se ha visto al guardar, antes de mandar. */
     private falloTablaLocal: string | null = null;
@@ -2057,10 +2057,10 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         });
         this.razaSvc.getRazas().pipe(takeUntil(this.destroy$)).subscribe({
             next: (items) => {
-                this.razasMutadas = (items ?? []).filter((raza) => raza?.Mutada === true && this.entero(raza.Id) > 0);
+                this.razasConClase = (items ?? []).filter(puedeLlevarClase);
                 this.actualizarOpcionesMutacion();
             },
-            error: () => this.razasMutadas = [],
+            error: () => this.razasConClase = [],
         });
         this.armaSvc.getArmas().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.armas = this.toNombreId(items);
@@ -2136,12 +2136,12 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     }
 
     /**
-     * Las razas mutadas que puede llevar la clase: las de la caché que no lleva otra clase (la que la lleva es la que la
+     * Las razas que puede llevar la clase: las de la caché que no lleva otra clase (la que la lleva es la que la
      * tiene como `Mutacion`, `claseDeLaRaza`) y, al modificar, la suya, aunque la caché no la tenga.
      */
     private actualizarOpcionesMutacion(): void {
         const propia = this.esModoEdicion ? this.edicion.id : 0;
-        const opciones: OpcionCatalogo[] = this.razasMutadas
+        const opciones: OpcionCatalogo[] = this.razasConClase
             .filter((raza) => {
                 const otra = claseDeLaRaza(this.clasesCatalogo, raza.Id);
                 return !otra || (propia > 0 && otra.Id === propia);
