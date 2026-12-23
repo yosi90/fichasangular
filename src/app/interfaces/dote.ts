@@ -152,6 +152,8 @@ export interface DoteConjuroElegido {
      * a la 8i; caché `dotes` 30).
      */
     Conocido: boolean;
+    /** Vale cualquiera de `Conjuros`, aunque no lo pueda lanzar (*Marca del dragón aberrante*; API 1.79.0). */
+    Sin_lanzarlo?: boolean;
     Conjuros: { Id: number; Nombre: string; }[];
 }
 

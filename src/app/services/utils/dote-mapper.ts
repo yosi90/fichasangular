@@ -204,6 +204,7 @@ export function normalizeConjuroElegido(raw: any): DoteConjuroElegido {
         Coste_material_maximo: toNumberOrNull(raw?.Coste_material_maximo),
         Sin_coste_px: toBoolean(raw?.Sin_coste_px),
         Conocido: toBoolean(raw?.Conocido),
+        ...(toBoolean(raw?.Sin_lanzarlo) ? { Sin_lanzarlo: true } : {}),
         Conjuros: asArray(raw?.Conjuros).map((c) => ({ Id: toNumber(c?.Id, 0), Nombre: `${c?.Nombre ?? ''}` }))
             .filter((c) => c.Id > 0),
     };

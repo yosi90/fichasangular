@@ -96,6 +96,16 @@ describe('Reglas épicas, tanda 8h: el conjuro elegido (E3)', () => {
         expect(motivoSinExtrasDeCriatura(EMANACION)).toBe('No conoce ninguno de los conjuros de su lista.');
     });
 
+    it('Marca del dragón aberrante (Sin_lanzarlo): cualquiera de su lista, aunque no lance conjuros', () => {
+        const marca = dote({
+            Id: 4166, Nombre: 'Marca del dragón aberrante', Extras_soportados: { Extra_arma: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0, Extra_conjuro: 1 },
+            Conjuro_elegido: normalizeConjuroElegido({ Sin_lanzarlo: true, Conjuros: [{ Id: LUZ, Nombre: 'Luz' }, { Id: CURAR, Nombre: 'Curar heridas leves' }] }),
+        });
+        const guerrero: CriaturaParaExtras = { armasNaturales: [], ataquesEspeciales: [], sortilegas: [], conjuros: [] };
+        expect(extrasDeCriaturaDeLaDote(marca, guerrero).map((c) => c.Id)).toEqual([CURAR, LUZ]);
+        expect(extrasDeCriaturaDeLaDote(EMANACION, guerrero)).toEqual([]);
+    });
+
     it('Conjuro clandestino: un conjuro o una de sus aptitudes sortílegas', () => {
         expect(familiaDeExtraDeCriatura(CLANDESTINO)).toBe('conjuro');
         expect(extrasDeCriaturaDeLaDote(CLANDESTINO, criatura()).map((c) => c.Nombre))

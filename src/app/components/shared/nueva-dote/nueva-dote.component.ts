@@ -166,6 +166,7 @@ const CAMPOS_DOTE: CamposDeFormulario = {
     extra_conjuro_coste_material_maximo: { etiqueta: 'Coste material máximo del conjuro', paso: 0 },
     extra_conjuro_sin_coste_px: { etiqueta: 'Conjuro sin coste de PX', paso: 0 },
     extra_conjuro_conocido: { etiqueta: 'Conjuro que conoce', paso: 0 },
+    extra_conjuro_sin_lanzarlo: { etiqueta: 'Conjuro que no hace falta lanzar', paso: 0 },
     espacio_conjuro_adicional: { etiqueta: 'Un espacio de conjuro más', paso: 0 },
     conjuros_conocidos_adicionales: { etiqueta: 'Conjuros conocidos de más', paso: 0 },
     prerrequisitos: { etiqueta: 'Prerrequisitos', paso: 0 },
@@ -452,6 +453,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         extra_conjuro_sin_coste_px: [false],
         // Uno que conoce (Conjuro de familiar) o, sin ella, uno que puede lanzar (E6 de las correcciones del máster a la 8i).
         extra_conjuro_conocido: [false],
+        extra_conjuro_sin_lanzarlo: [false],
         // La RD que da cada vez que se tiene («3/-») y si se suma a la de las clases (tanda 8a de las reglas épicas).
         reduccion_dano: ['', [Validators.maxLength(50)]],
         rd_se_apila: [false],
@@ -865,6 +867,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             this.form.controls.extra_conjuro_coste_material_maximo.setValue(null);
             this.form.controls.extra_conjuro_sin_coste_px.setValue(false);
             this.form.controls.extra_conjuro_conocido.setValue(false);
+            this.form.controls.extra_conjuro_sin_lanzarlo.setValue(false);
         }
     }
 
@@ -1509,6 +1512,9 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
                 extra_conjuro_coste_material_maximo: toNumberOrNull(raw.extra_conjuro_coste_material_maximo),
                 extra_conjuro_sin_coste_px: raw.extra_conjuro_sin_coste_px === true,
                 extra_conjuro_conocido: raw.extra_conjuro_conocido === true,
+                // Solo con una lista: sin ella no hay de dónde elegir.
+                extra_conjuro_sin_lanzarlo: raw.extra_conjuro_sin_lanzarlo === true && raw.extra_conjuro_conocido !== true
+                    && this.cantidadConjurosElegibles > 0,
             } : {}),
         };
     }
@@ -1583,6 +1589,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             extra_conjuro_coste_material_maximo: dote?.Conjuro_elegido?.Coste_material_maximo ?? null,
             extra_conjuro_sin_coste_px: dote?.Conjuro_elegido?.Sin_coste_px === true,
             extra_conjuro_conocido: dote?.Conjuro_elegido?.Conocido === true,
+            extra_conjuro_sin_lanzarlo: dote?.Conjuro_elegido?.Sin_lanzarlo === true,
             reduccion_dano: `${dote?.Modificadores?.Reduccion_dano ?? ''}`.trim(),
             rd_se_apila: dote?.Modificadores?.Rd_se_apila === true,
             pierde_armadura: toInt(dote?.Modificadores?.Pierde_armadura),
@@ -1673,6 +1680,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             extra_conjuro_coste_material_maximo: null,
             extra_conjuro_sin_coste_px: false,
             extra_conjuro_conocido: false,
+            extra_conjuro_sin_lanzarlo: false,
             reduccion_dano: '',
             rd_se_apila: false,
             pierde_armadura: 0,

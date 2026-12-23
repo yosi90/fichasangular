@@ -229,6 +229,7 @@
                                     </mat-form-field>
                                     <mat-checkbox formControlName="extra_conjuro_sin_coste_px">Sin coste de PX</mat-checkbox>
                                     <mat-checkbox formControlName="extra_conjuro_conocido">Solo uno que conozca</mat-checkbox>
+                                    <mat-checkbox *ngIf="cantidadConjurosElegibles > 0 && !form.controls.extra_conjuro_conocido.value" formControlName="extra_conjuro_sin_lanzarlo">Aunque no lo pueda lanzar</mat-checkbox>
                                 </div>
                                 <button type="button" mat-stroked-button (click)="abrirSelectorExtras()">
                                     {{ cantidadConjurosElegibles > 0 ? 'Solo estos conjuros (' + cantidadConjurosElegibles + ')' : 'Limitar a unos conjuros' }}
