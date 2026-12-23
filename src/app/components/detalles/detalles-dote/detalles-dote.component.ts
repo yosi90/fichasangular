@@ -170,6 +170,8 @@ export class DetallesDoteComponent {
             // El material y la energía elegidos (tanda 8g).
             bloque('Materiales', this.doteData.Extras_disponibles.Materiales ?? [], 'Materiales'),
             bloque('Energías', this.doteData.Extras_disponibles.Energias ?? [], 'Energias'),
+            // Los de su lista, si es de ellos aunque no se puedan lanzar (Marca del dragón aberrante).
+            { nombre: 'Conjuros', items: this.doteData.Conjuro_elegido?.Conjuros ?? [], todoElCatalogo: false },
         ].filter(item => activas.has(item.nombre) && (item.items.length > 0 || item.todoElCatalogo));
     }
 
@@ -222,7 +224,11 @@ export class DetallesDoteComponent {
             return [];
         // La tabla de las familias (`familias-de-extra.ts`), con las armaduras y los escudos detrás de las armas.
         const soportados = this.doteData.Extras_soportados;
-        const [armas, ...resto] = FAMILIAS_DE_EXTRA.map((familia) => ({ nombre: familia.enElDetalle, activo: tieneLaFamilia(soportados, familia) }));
+        const [armas, ...resto] = FAMILIAS_DE_EXTRA.map((familia) => ({
+            // Con `Sin_lanzarlo` no son los suyos, sino los de la lista de la dote.
+            nombre: familia.bandera === 'Extra_conjuro' && this.doteData.Conjuro_elegido?.Sin_lanzarlo ? 'Conjuros' : familia.enElDetalle,
+            activo: tieneLaFamilia(soportados, familia),
+        }));
         return [
             armas,
             { nombre: 'Armaduras', activo: doteSoportaArmaduras(this.doteData) },

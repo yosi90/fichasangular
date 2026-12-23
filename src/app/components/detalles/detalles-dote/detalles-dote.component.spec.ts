@@ -335,6 +335,24 @@ describe('DetallesDoteComponent', () => {
 
         expect(component.prerrequisitosAgrupados[0].condiciones[0].frase).toBe('Poder seleccionar familiar');
     });
+    it('la dote que da un conjuro de su lista lo dice y los enseña, sin llamarlos «sus conjuros» (Marca del dragón aberrante)', () => {
+        const extras = (sinLanzarlo: boolean) => {
+            component.dote = ataquePoderoso({
+                Extras_soportados: { Extra_arma: 0, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0, Extra_conjuro: 1 },
+                Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [] },
+                Conjuro_elegido: {
+                    Tipo: null, Nivel_maximo: null, Coste_material_maximo: null, Sin_coste_px: false, Conocido: false, Sin_lanzarlo: sinLanzarlo,
+                    Conjuros: sinLanzarlo ? [{ Id: 5, Nombre: 'Luz' }] : [],
+                },
+            } as any);
+            fixture.detectChanges();
+            return limpio(lateral('Extras'));
+        };
+        expect(extras(true)).toContain('Admite: Conjuros');
+        expect(extras(true)).toContain('Luz');
+        expect(extras(false)).toContain('Admite: Sus conjuros');
+    });
+
     it('una dote de incarnum enseña lo que da, a qué dotes sustituye y el chakra que se elige (Magic of Incarnum)', () => {
         component.dote = ataquePoderoso({
             Nombre: 'Chakra menor abierto',
