@@ -322,10 +322,9 @@ export class DetallesEquipoComponent {
                 { etiqueta: 'Nivel de lanzador', valor: this.numero(encantamiento.Nivel_lanzador) },
                 { etiqueta: 'Aura', valor: this.textoAura(encantamiento.Aura) },
                 {
-                    etiqueta: 'Requiere antes',
+                    etiqueta: previas.length > 1 ? 'Requiere antes una de estas' : 'Requiere antes',
                     valor: previas.map((previa) => previa.Nombre).join(', '),
                     enlaces: previas.map((previa) => ({ texto: previa.Nombre, alPulsar: () => this.abrirEquipo('encantamiento', previa.Id) })),
-                    ayuda: previas.length > 1 ? 'Con una de estas aptitudes basta' : 'La aptitud que pide antes',
                 },
                 { etiqueta: 'Reglas', valor: encantamiento.Epica ? 'Épicas' : null },
             ];
