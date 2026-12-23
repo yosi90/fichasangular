@@ -93,7 +93,8 @@ import { sortilegasConLasDeRasgos } from './utils/racial-sortilegas';
 import { esRazaMutada, especialesDevueltos, especialQueLaSustituye } from './utils/raza-mutacion';
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { sinLosQueIncluyeElTipo } from './utils/subtipos-del-tipo';
-import { caDelTextoDePlantilla, desvioPorSubtipos, pierdeArmaduraNaturalPorSubtipos, pierdeFuerzaPorSubtipos } from './utils/estado-incorporal';
+import { armaduraNaturalConPlantilla, desvioConPlantillas, desvioDeLaArmaduraNatural, variosCaDePlantillas } from './utils/ca-de-plantillas';
+import { desvioPorSubtipos, pierdeArmaduraNaturalPorSubtipos, pierdeFuerzaPorSubtipos } from './utils/estado-incorporal';
 import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './utils/clase-elegibilidad';
 import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConArmasEquivalentes, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
 import { doteQueSeUsa, esDoteSinUso } from './utils/dote-mapper';
@@ -1618,6 +1619,10 @@ export class NuevoPersonajeService {
     readonly iniciosPedidos$: Observable<void> = this.iniciosPedidosSubject.asObservable();
     private personajeCreacion: Personaje = this.crearPersonajeBase();
     private razaSeleccionada: Raza | null = null;
+    /** Lo que su raza suma a la CA sin tipo; `null` hasta que se aplican su raza y sus plantillas (la ficha guardada ya lo lleva todo). */
+    private caVariosDeLaRaza: number | null = null;
+    /** La armadura natural que una de sus plantillas convierte en desvío (el telzhor). */
+    private desvioDeArmaduraNatural = 0;
     private razaBaseSeleccionadaCompleta: Raza | null = null;
     private catalogoTiposCriatura: TipoCriatura[] = [];
     /** Las progresiones de ataque base y salvaciones (`GET /clases/catalogos/progresion`): las de los DG de una plantilla. */
@@ -2221,6 +2226,8 @@ export class NuevoPersonajeService {
         const catalogoDeidades = this.catalogoDeidades.slice();
 
         this.personajeCreacion = this.crearPersonajeBase();
+        this.caVariosDeLaRaza = null;
+        this.desvioDeArmaduraNatural = 0;
         this.formacionParaResistencias = null;
         this.dotesMantenidasComoHomebrew = new Set<number>();
         this.razaSeleccionada = null;
@@ -9182,7 +9189,8 @@ export class NuevoPersonajeService {
         const ataqueRacial = this.dgsRacialesEfectivos() > 0 ? toNumber(raza?.Dgs_adicionales?.Ataque_base) : 0;
         let ataqueBase = ataqueRacial + ataqueClases;
         let armaduraNatural = toNumber(raza?.Armadura_natural) + this.armaduraNaturalDeAptitudes() + this.armaduraNaturalDeClases();
-        let caVarios = toNumber(raza?.Varios_armadura);
+        let desvioDeNatural = 0;
+        const idTamano = this.resolverTamanoActualId() ?? 0;
         let dadoGolpe = this.resolverDadoGolpeTipoActual();
 
         const hayReglasAlineamiento = seleccionadas.some((plantilla) => this.tieneRestriccionAlineamientoPlantilla(plantilla));
@@ -9253,13 +9261,10 @@ export class NuevoPersonajeService {
                 }
             });
 
-            // El número del texto de su CA: a la armadura natural, sin tipo o (el de desvío) al desvío, que se calcula con
-            // el de sus subtipos (`recalcularDefensasYPresa`).
-            const caPlantilla = caDelTextoDePlantilla(plantilla?.Ca);
-            if (caPlantilla?.tipo === 'armadura_natural')
-                armaduraNatural += caPlantilla.valor;
-            else if (caPlantilla?.tipo === 'varios')
-                caVarios += caPlantilla.valor;
+            // Su armadura natural, sobre la que lleva hasta aquí. Su desvío y lo que suma sin tipo dependen de sus
+            // características: van con las defensas (`recalcularDefensasYPresa`).
+            desvioDeNatural = Math.max(desvioDeNatural, desvioDeLaArmaduraNatural(armaduraNatural, plantilla, idTamano));
+            armaduraNatural = armaduraNaturalConPlantilla(armaduraNatural, plantilla, idTamano);
 
             if (this.esTextoReglaValido(`${plantilla?.Reduccion_dano ?? ''}`)) {
                 this.personajeCreacion.Rds.push({
@@ -9316,7 +9321,8 @@ export class NuevoPersonajeService {
         // mutaciones es 0 (C23).
         this.personajeCreacion.Armadura_natural = pierdeArmaduraNaturalPorSubtipos(this.catalogoSubtipos, this.personajeCreacion.Subtipos)
             ? 0 : armaduraNatural;
-        this.personajeCreacion.Ca_varios = caVarios;
+        this.caVariosDeLaRaza = toNumber(raza?.Varios_armadura);
+        this.desvioDeArmaduraNatural = desvioDeNatural;
         this.personajeCreacion.Dados_golpe = dadoGolpe;
 
         this.recalcularDerivadasEconomiaYProgresion(seleccionadas);
@@ -13428,6 +13434,10 @@ export class NuevoPersonajeService {
         this.recalcularTamanoEfectivo();
         const modTamanoCa = toNumber(tamanoQueCuenta(this.personajeCreacion)?.modificador);
         this.personajeCreacion.Ca_desvio = this.desvioDelPersonaje();
+        if (this.caVariosDeLaRaza !== null) {
+            this.personajeCreacion.Ca_varios = this.caVariosDeLaRaza + variosCaDePlantillas(
+                this.estadoFlujo.plantillas.seleccionadas ?? [], this.resolverTamanoActualId() ?? 0, this.modificadorParaCa);
+        }
 
         this.personajeCreacion.Ca = 10
             + toNumber(this.personajeCreacion.ModDestreza)
@@ -13596,18 +13606,22 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Su desvío (C23): el de sus subtipos (el incorporal: su modificador de Carisma, como mínimo +1; MM pág. 312) con lo que
-     * le suman sus plantillas a ese desvío (el +5 del Erudito espectral), o solo lo de sus plantillas. Hoy no lo da nada más
-     * en la creación: los conjuros y los objetos van en la defensa de la API, que se queda con el mayor.
+     * Su desvío (C23): el mayor del de sus subtipos (el incorporal: su modificador de Carisma, como mínimo +1; MM pág. 312) y
+     * los de sus plantillas (el Erudito espectral, 5 + su modificador de Carisma). Hoy no lo da nada más en la creación: los
+     * conjuros y los objetos van en la defensa de la API, que se queda con el mayor.
      */
     private desvioDelPersonaje(): number {
-        const extra = (this.estadoFlujo.plantillas.seleccionadas ?? [])
-            .map((plantilla) => caDelTextoDePlantilla(plantilla?.Ca))
-            .filter((ca) => ca?.tipo === 'desvio')
-            .reduce((suma, ca) => suma + toNumber(ca?.valor), 0);
-        const carisma = this.esCaracteristicaPerdida('Carisma') ? 0 : toNumber(this.personajeCreacion.ModCarisma);
-        return desvioPorSubtipos(this.catalogoSubtipos, this.personajeCreacion.Subtipos, carisma, extra);
+        return desvioConPlantillas(
+            Math.max(this.desvioDeArmaduraNatural,
+                desvioPorSubtipos(this.catalogoSubtipos, this.personajeCreacion.Subtipos, this.modificadorParaCa('Carisma'))),
+            this.estadoFlujo.plantillas.seleccionadas ?? [], this.resolverTamanoActualId() ?? 0, this.modificadorParaCa);
     }
+
+    /** El modificador de una característica por su nombre, para lo que suma a la CA; 0 si no la tiene. */
+    private readonly modificadorParaCa = (nombre: string): number => {
+        const clave = caracteristicaPorTexto(nombre);
+        return !clave || this.esCaracteristicaPerdida(clave) ? 0 : toNumber(this.modificadorPorCaracteristica(clave));
+    };
 
     private agregarRacialPlantillaTexto(
         raciales: RacialDetalle[],
@@ -14158,6 +14172,8 @@ export class NuevoPersonajeService {
         const catalogoDeidades = this.catalogoDeidades.slice();
 
         this.personajeCreacion = this.clonarProfundo(borrador.personaje ?? this.crearPersonajeBase());
+        this.caVariosDeLaRaza = null;
+        this.desvioDeArmaduraNatural = 0;
         this.razaSeleccionada = this.clonarProfundo(borrador.razaSeleccionada ?? null);
         this.razaBaseSeleccionadaCompleta = this.clonarProfundo(borrador.razaBaseSeleccionada ?? null);
         this.estadoFlujo = this.crearEstadoFlujoBase();
@@ -15167,6 +15183,8 @@ export class NuevoPersonajeService {
         this.reiniciar();
         const ficha = this.clonarProfundo(datos.personaje);
         this.personajeCreacion = { ...this.crearPersonajeBase(), ...ficha } as Personaje;
+        this.caVariosDeLaRaza = null;
+        this.desvioDeArmaduraNatural = 0;
         const pj = this.personajeCreacion;
         const niveles = datos.entrada?.niveles ?? [];
         // Con lo que se eligió en cada nivel: la corrección evalúa con ello las dotes en su nivel y reparte los rangos.

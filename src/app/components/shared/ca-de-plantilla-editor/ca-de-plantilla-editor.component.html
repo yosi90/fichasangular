@@ -1,0 +1,44 @@
+<app-lista-de-catalogo titulo="Lo que cambia en la CA" [filas]="filasDeLista" [opciones]="opciones" [repetibles]="true"
+    [deshabilitado]="deshabilitado" [error]="error" textoAnadir="Añadir a la CA" vacio="Nada: su CA no cambia."
+    (anadir)="anadir($event)" (quitar)="quitar($event)">
+    <ng-template let-fila>
+        <ng-container *ngIf="comoFila(fila) as cambio">
+            <mat-form-field appearance="fill" class="ca-plantilla__medio" *ngIf="modos[cambio.objetivo].length > 1">
+                <mat-label>Cómo</mat-label>
+                <mat-select [value]="cambio.modo" [disabled]="deshabilitado" (selectionChange)="cambiar(fila, { modo: $event.value })">
+                    <mat-option *ngFor="let modo of modos[cambio.objetivo]" [value]="modo.clave">{{modo.nombre}}</mat-option>
+                </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="fill" class="ca-plantilla__corto">
+                <mat-label>Cifra</mat-label>
+                <input matInput type="number" [min]="-maximo" [max]="maximo" [value]="cambio.valor ?? ''" [disabled]="deshabilitado"
+                    (input)="cambiarNumero(fila, 'valor', $any($event.target).value)">
+            </mat-form-field>
+            <ng-container *ngIf="cambio.objetivo !== 'natural'">
+                <mat-form-field appearance="fill" class="ca-plantilla__medio">
+                    <mat-label>Más el modificador de</mat-label>
+                    <mat-select [value]="cambio.idCaracteristica" [disabled]="deshabilitado"
+                        (selectionChange)="cambiar(fila, { idCaracteristica: $event.value })">
+                        <mat-option [value]="0">Ninguna</mat-option>
+                        <mat-option *ngFor="let caracteristica of caracteristicas" [value]="caracteristica.id">{{caracteristica.nombre}}</mat-option>
+                    </mat-select>
+                </mat-form-field>
+                <mat-form-field appearance="fill" class="ca-plantilla__corto">
+                    <mat-label>Como mínimo</mat-label>
+                    <input matInput type="number" [min]="-maximo" [max]="maximo" [value]="cambio.minimo ?? ''" [disabled]="deshabilitado"
+                        (input)="cambiarNumero(fila, 'minimo', $any($event.target).value)">
+                </mat-form-field>
+            </ng-container>
+            <mat-form-field appearance="fill" class="ca-plantilla__medio">
+                <mat-label>Tamaño</mat-label>
+                <mat-select [value]="cambio.idTamano" [disabled]="deshabilitado" (selectionChange)="cambiar(fila, { idTamano: $event.value })">
+                    <mat-option [value]="0">Cualquiera</mat-option>
+                    <ng-container *ngFor="let tamano of tamanos">
+                        <mat-option *ngIf="tamano.id > 0" [value]="tamano.id">{{tamano.nombre}}</mat-option>
+                    </ng-container>
+                </mat-select>
+            </mat-form-field>
+            <p class="ca-plantilla__problema" role="alert" *ngIf="problemaDe(fila) as problema">{{problema}}</p>
+        </ng-container>
+    </ng-template>
+</app-lista-de-catalogo>

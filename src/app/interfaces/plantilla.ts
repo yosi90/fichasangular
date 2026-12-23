@@ -152,6 +152,35 @@ export interface PlantillaCompatibilidadTipo {
     Opcional: number;
 }
 
+/** A qué cuenta en la CA: la armadura natural, el desvío o lo que no tiene ninguno de esos tipos. */
+export type ObjetivoCa = 'natural' | 'desvio' | 'varios';
+/**
+ * Cómo se aplica. La armadura natural, sobre la que ya tiene: se suma, la mejor de las dos, un tope, la sustituye o la
+ * convierte en desvío. El desvío: da el suyo (`suma`) o mejora el que ya tenga la criatura (`mejora`).
+ */
+export type ModoCa = 'suma' | 'minimo' | 'maximo' | 'fija' | 'desvio' | 'mejora';
+
+/** Lo que una plantilla cambia en la CA, como dato (`Ca_modificadores`; API 1.80.0). */
+export interface CaModificadorDato {
+    Objetivo: ObjetivoCa;
+    Modo: ModoCa;
+    Valor: number;
+    /** Suma también el modificador de esta característica (solo desvío y varios). */
+    Caracteristica?: Id_nombre | null;
+    Minimo?: number | null;
+    /** Solo a la criatura de este tamaño; sin él, a las demás. */
+    Tamano?: Id_nombre | null;
+}
+
+export interface CaModificadorCreate {
+    objetivo: ObjetivoCa;
+    modo: ModoCa;
+    valor: number;
+    id_caracteristica: number | null;
+    minimo: number | null;
+    id_tamano: number | null;
+}
+
 export interface Plantilla {
     Id: number;
     Nombre: string;
@@ -166,7 +195,10 @@ export interface Plantilla {
     Modificacion_tamano: PlantillaModificacionRef;
     Iniciativa: number;
     Velocidades: string;
+    /** La descripción de lo que cambia en su CA: la ficha no saca de aquí ninguna cifra. */
     Ca: string;
+    /** Lo que cambia en su CA, como dato (caché `plantillas` 37). */
+    Ca_modificadores?: CaModificadorDato[];
     Ataque_base: number;
     Presa: number;
     Ataques: string;
@@ -348,6 +380,8 @@ export interface PlantillaCreateRequest {
     armas_naturales?: ArmaNaturalCreate[];
     /** Las resistencias a la energía como dato, con sus DG mínimos; si no viene, la edición conserva las que hay. */
     resistencias_energia?: ResistenciaEnergiaCreate[];
+    /** Lo que cambia en la CA como dato; si no viene, la edición conserva lo que hay. */
+    ca_modificadores?: CaModificadorCreate[];
 }
 
 /** Lo que devuelve el alta (`PlantillaCreateResponse`), con la plantilla ya normalizada. */

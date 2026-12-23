@@ -45,7 +45,7 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
     });
 
     it('lleva la versión de plantillas (las de PNJ y de catálogo, y su VD), la del backend', () => {
-        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'plantillas')?.schemaVersion).toBe(36);
+        expect(CACHE_CONTRACT_MANIFEST.find((item) => item.key === 'plantillas')?.schemaVersion).toBe(37);
     });
 
     it('lleva las versiones de razas (el bonificador de la CD de sus raciales) y monstruos, subtipos y chakras, las del backend', () => {

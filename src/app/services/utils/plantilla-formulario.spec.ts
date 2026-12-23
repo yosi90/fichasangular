@@ -251,6 +251,24 @@ describe('plantilla-formulario', () => {
         expect(vacia.resistencias_energia).toEqual([]);
     });
 
+    it('lo que cambia en la CA va y vuelve como dato, y cambiarlo marca su campo (API 1.80.0)', () => {
+        const plantilla = normalizePlantillaApi({
+            ...plantillaApiDeEjemplo(),
+            Ca_modificadores: [
+                { Objetivo: 'natural', Modo: 'minimo', Valor: 5, Caracteristica: null, Minimo: null, Tamano: null },
+                { Objetivo: 'desvio', Modo: 'suma', Valor: 0, Caracteristica: { Id: 6, Nombre: 'Carisma' }, Minimo: 1, Tamano: { Id: 4, Nombre: 'Grande' } },
+            ],
+        });
+        const listas = listasDesdePlantilla(plantilla, uid);
+        const cuerpo = construirPlantillaRequest(valorDesdePlantilla(plantilla), listas);
+        expect(cuerpo.ca_modificadores).toEqual([
+            { objetivo: 'natural', modo: 'minimo', valor: 5, id_caracteristica: null, minimo: null, id_tamano: null },
+            { objetivo: 'desvio', modo: 'suma', valor: 0, id_caracteristica: 6, minimo: 1, id_tamano: 4 },
+        ]);
+        const sinDesvio = construirPlantillaRequest(valorDesdePlantilla(plantilla), { ...listas, caModificadores: listas.caModificadores.slice(0, 1) });
+        expect(camposCambiados(cuerpo, sinDesvio, false, false)).toEqual(['ca_modificadores']);
+    });
+
     it('dice qué campos cambian, en el orden de los campos, sin depender del orden de las filas', () => {
         const plantilla = normalizePlantillaApi(plantillaApiDeEjemplo());
         const antes = construirPlantillaRequest(valorDesdePlantilla(plantilla), listasDesdePlantilla(plantilla, uid));

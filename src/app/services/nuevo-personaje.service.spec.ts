@@ -8778,6 +8778,7 @@ describe('NuevoPersonajeService (tipo y subtipos derivados)', () => {
             Nombre: 'Liche',
             Ataque_base: 1,
             Ca: '+5 armadura natural',
+            Ca_modificadores: [{ Objetivo: 'natural', Modo: 'suma', Valor: 5 }],
             Iniciativa: 2,
             Presa: 4,
             Reduccion_dano: '15/contundente y magia',

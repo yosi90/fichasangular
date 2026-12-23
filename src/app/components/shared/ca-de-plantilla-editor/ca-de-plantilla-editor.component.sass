@@ -1,0 +1,16 @@
+@use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/preformas/inserciones' as inserciones
+
+// Lo que una plantilla cambia en la CA: la lista de catálogo común con sus campos, como las resistencias a la energía.
+:host
+    @include inserciones.insercion-form-base
+    display: block
+
+.ca-plantilla__corto
+    max-width: 140px
+
+.ca-plantilla__medio
+    max-width: 220px
+
+.ca-plantilla__problema
+    @include inserciones.problema-de-fila

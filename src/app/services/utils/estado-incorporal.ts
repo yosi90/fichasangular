@@ -1,5 +1,5 @@
 import { SubtipoRef, SubtipoResumen } from 'src/app/interfaces/subtipo';
-import { normalizarTexto, primerEntero, toNumber } from 'src/app/services/utils/normalizacion';
+import { toNumber } from 'src/app/services/utils/normalizacion';
 
 /**
  * El estado incorporal como dato de sus subtipos (C23, dictamen del máster de Rol del 2026-12-02; *Manual de monstruos*,
@@ -28,37 +28,13 @@ export function pierdeArmaduraNaturalPorSubtipos(catalogo: readonly SubtipoResum
 }
 
 /**
- * Su desvío: el que le dan sus subtipos, su modificador de Carisma más lo que le suman sus plantillas a ese desvío
- * (`extra`: el +5 del Erudito espectral, «5 + su modificador de Carisma»), como mínimo el de cada subtipo. Sin un subtipo
- * que lo dé, el `extra` de sus plantillas, solo. Los desvíos no se apilan: cuenta el mayor.
+ * El desvío que le dan sus subtipos: su modificador de Carisma, como mínimo el de cada subtipo; 0 si ninguno lo da. El de
+ * sus plantillas es un dato suyo (`ca-de-plantillas.ts`); los desvíos no se apilan: cuenta el mayor.
  */
 export function desvioPorSubtipos(catalogo: readonly SubtipoResumen[] | null | undefined,
-    subtipos: readonly SubtipoRef[] | null | undefined, modCarisma: number, extra = 0): number {
-    const minimos = suyos(catalogo, subtipos)
+    subtipos: readonly SubtipoRef[] | null | undefined, modCarisma: number): number {
+    return Math.max(0, ...suyos(catalogo, subtipos)
         .map((subtipo) => subtipo.Desvio_carisma_minimo)
-        .filter((minimo): minimo is number => minimo !== null && minimo !== undefined);
-    if (minimos.length < 1)
-        return Math.max(0, toNumber(extra));
-    return Math.max(...minimos.map((minimo) => Math.max(toNumber(modCarisma) + toNumber(extra), toNumber(minimo))));
-}
-
-/** A qué cuenta el número del texto de la CA de una plantilla. */
-export type CaDeLaPlantilla = { tipo: 'armadura_natural' | 'desvio' | 'varios'; valor: number; };
-
-/**
- * El número del texto de la CA de una plantilla (el primero) y a qué cuenta: si el texto habla de la armadura natural, a
- * ella; si no, y habla de desvío, al desvío (el Erudito espectral: «desvío a la CA igual a 5 + su modificador de
- * Carisma», +5 al del subtipo); si no, sin tipo. `null` si no da ningún número distinto de 0.
- */
-export function caDelTextoDePlantilla(texto: string | null | undefined): CaDeLaPlantilla | null {
-    const limpio = `${texto ?? ''}`.trim();
-    const valor = primerEntero(limpio) ?? 0;
-    if (valor === 0)
-        return null;
-    const normalizado = normalizarTexto(limpio);
-    if (normalizado.includes('natural'))
-        return { tipo: 'armadura_natural', valor };
-    if (normalizado.includes('desvio'))
-        return { tipo: 'desvio', valor };
-    return { tipo: 'varios', valor };
+        .filter((minimo): minimo is number => minimo !== null && minimo !== undefined)
+        .map((minimo) => Math.max(toNumber(modCarisma), toNumber(minimo))));
 }

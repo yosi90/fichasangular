@@ -19,6 +19,7 @@ import { textoOSinEspecificar } from './texto-sin-especificar';
 import { idsUnicosOrdenados, toInt, toNullableText, toNumber, toText } from './normalizacion';
 import { FilaArmaNatural, cuerpoDeArmasNaturales, filasDeArmasNaturales } from './armas-naturales';
 import { costeAlAdquirirPlantillaParaGuardar } from './coste-al-adquirir';
+import { FilaCaPlantilla, cuerpoCaDePlantilla, filasCaDePlantilla } from './ca-de-plantillas';
 import { FilaResistenciaEnergia, cuerpoDeResistenciasEnergia, filasDeResistenciasEnergia } from './resistencias-energia-formulario';
 
 // El formulario de las plantillas (lienzo «Plantillas: crear y modificar», aprobado el 2026-10-30): los pasos, los
@@ -123,6 +124,7 @@ export const CAMPOS_PLANTILLA: CamposDeFormulario = {
     resistencia_conjuros: { etiqueta: 'Resistencia a conjuros', paso: 1 },
     resistencia_elemental: { etiqueta: 'Resistencia a la energía', paso: 1 },
     resistencias_energia: { etiqueta: 'Resistencias a la energía', paso: 1 },
+    ca_modificadores: { etiqueta: 'Lo que cambia en la CA', paso: 1 },
     correr: { etiqueta: 'Correr', paso: 1 },
     nadar: { etiqueta: 'Nadar', paso: 1 },
     volar: { etiqueta: 'Volar', paso: 1 },
@@ -215,6 +217,8 @@ export interface ListasPlantilla {
     armasNaturales: FilaArmaNatural[];
     /** Las resistencias a la energía como dato, con los DG desde los que vale cada cifra (`resistencias_energia` del cuerpo). */
     resistenciasEnergia: FilaResistenciaEnergia[];
+    /** Lo que cambia en la CA, como dato (`ca_modificadores` del cuerpo). */
+    caModificadores: FilaCaPlantilla[];
 }
 
 /** El formulario vacío de una plantilla nueva: adquirida, homebrew, sin cambios de cuerpo ni de valores. */
@@ -281,7 +285,7 @@ export function valorPlantillaNueva(): PlantillaFormularioValor {
 export function listasPlantillaVacias(): ListasPlantilla {
     return {
         raciales: [], ataquesEspeciales: [], sortilegas: [], dotes: [], habilidades: [], subtipos: [], rasgos_tipo_quitados: [],
-        prerrequisitos: [], armasNaturales: [], resistenciasEnergia: [],
+        prerrequisitos: [], armasNaturales: [], resistenciasEnergia: [], caModificadores: [],
     };
 }
 
@@ -362,6 +366,7 @@ export function listasDesdePlantilla(plantilla: Plantilla, uid: () => string): L
         ataquesEspeciales: (plantilla.Ataques_especiales ?? []).map(racial).filter((fila) => fila.id > 0),
         armasNaturales: filasDeArmasNaturales(plantilla.Armas_naturales),
         resistenciasEnergia: filasDeResistenciasEnergia(plantilla.Resistencias_energia),
+        caModificadores: filasCaDePlantilla(plantilla.Ca_modificadores),
         sortilegas: (plantilla.Sortilegas ?? []).map((item) => ({
             uid: uid(),
             id: toInt(item?.Conjuro?.Id),
@@ -567,6 +572,7 @@ export function construirPlantillaRequest(valor: PlantillaFormularioValor, lista
         armas_naturales: cuerpoDeArmasNaturales(listas.armasNaturales ?? [], true),
         // Siempre: modificar sin tocarlas manda las que llegaron, y quitarlas todas las borra.
         resistencias_energia: cuerpoDeResistenciasEnergia(listas.resistenciasEnergia ?? [], true),
+        ca_modificadores: cuerpoCaDePlantilla(listas.caModificadores ?? []),
     };
 }
 
@@ -580,7 +586,7 @@ const CAMPOS_DG_LIC = [
  * ahora), en el orden de los campos. Así se marcan los campos y los pasos y se escribe «N cambios: …».
  */
 export function camposCambiados(antes: PlantillaCreateRequest, ahora: PlantillaCreateRequest, antesConDgLic: boolean, ahoraConDgLic: boolean): string[] {
-    const cambiados = cambiosEntreCuerpos(antes, ahora, 'plantilla', ['raciales', 'ataquesEspeciales', 'sortilegas', 'dotes', 'habilidades', 'subtipos', 'rasgos_tipo_quitados', 'armas_naturales', 'resistencias_energia']);
+    const cambiados = cambiosEntreCuerpos(antes, ahora, 'plantilla', ['raciales', 'ataquesEspeciales', 'sortilegas', 'dotes', 'habilidades', 'subtipos', 'rasgos_tipo_quitados', 'armas_naturales', 'resistencias_energia', 'ca_modificadores']);
     if (antesConDgLic !== ahoraConDgLic)
         cambiados.add('con_dg_lic');
     const familias = Object.keys(ahora.prerrequisitos) as (keyof PlantillaPrerrequisitosRequest)[];

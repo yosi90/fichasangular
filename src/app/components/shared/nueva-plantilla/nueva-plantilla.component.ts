@@ -72,6 +72,7 @@ import {
 } from '../prerrequisito-editor/prerrequisito-editor.registry';
 import { OpcionCatalogo, opcionesDeCatalogo, opcionesPorId } from '../catalogo-buscador/catalogo-buscador.component';
 import { FilaArmaNatural, problemaDeArmasNaturales } from 'src/app/services/utils/armas-naturales';
+import { FilaCaPlantilla, problemaDeCaDePlantilla } from 'src/app/services/utils/ca-de-plantillas';
 import { FilaResistenciaEnergia, problemaDeResistenciasEnergia } from 'src/app/services/utils/resistencias-energia-formulario';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -88,6 +89,7 @@ import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscado
 import { PiezasComunesModule } from '../../piezas-comunes.module';
 import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
 import { PrerrequisitoEditorHostComponent } from '../prerrequisito-editor/prerrequisito-editor-host.component';
+import { CaDePlantillaEditorComponent } from '../ca-de-plantilla-editor/ca-de-plantilla-editor.component';
 import { ResistenciasEnergiaEditorComponent } from '../resistencias-energia-editor/resistencias-energia-editor.component';
 
 /** Las listas de rasgos del paso 3 (las tarjetas). */
@@ -112,7 +114,7 @@ function elegido(control: AbstractControl): ValidationErrors | null {
     templateUrl: './nueva-plantilla.component.html',
     styleUrls: ['./nueva-plantilla.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, InsercionMarcoComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent, ResistenciasEnergiaEditorComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CaDePlantillaEditorComponent, CatalogoBuscadorComponent, InsercionMarcoComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent, ResistenciasEnergiaEditorComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaPlantillaComponent) }],
 })
 export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, EditorDeCatalogo {
@@ -400,6 +402,12 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
         this.alCambiar();
     }
 
+    /** Lo que cambia en la CA, como dato (`<app-ca-de-plantilla-editor>`). */
+    cambiarCaModificadores(filas: FilaCaPlantilla[]): void {
+        this.listas.caModificadores = filas;
+        this.alCambiar();
+    }
+
     /** Las resistencias a la energía como dato (`<app-resistencias-energia-editor>`), con sus DG mínimos. */
     cambiarResistenciasEnergia(filas: FilaResistenciaEnergia[]): void {
         this.listas.resistenciasEnergia = filas;
@@ -474,6 +482,11 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
         const problemaArmas = problemaDeArmasNaturales(this.listas.armasNaturales, true);
         if (problemaArmas) {
             this.errores.marcar('armas_naturales', problemaArmas);
+            return;
+        }
+        const problemaCa = problemaDeCaDePlantilla(this.listas.caModificadores);
+        if (problemaCa) {
+            this.errores.marcar('ca_modificadores', problemaCa);
             return;
         }
         const problemaResistencias = problemaDeResistenciasEnergia(this.listas.resistenciasEnergia, true);

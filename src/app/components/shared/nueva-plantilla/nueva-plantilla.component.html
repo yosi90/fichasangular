@@ -169,6 +169,12 @@
                         (filasChange)="cambiarArmasNaturales($event)">
                     </app-armas-naturales-editor>
 
+                    <!-- Lo que cambia en la CA como dato (la ficha lo calcula); el texto de la CA es su descripción. -->
+                    <app-ca-de-plantilla-editor [filas]="listas.caModificadores" [tamanos]="tamanos" [deshabilitado]="guardando"
+                        [error]="errorDe('ca_modificadores')" [class.insercion-tarjeta--cambiada]="cambiado('ca_modificadores')"
+                        (filasChange)="cambiarCaModificadores($event)">
+                    </app-ca-de-plantilla-editor>
+
                     <section class="insercion-tarjeta">
                         <h3 class="insercion-tarjeta__titulo">Salvaciones y defensas</h3>
                         <div class="insercion-campos plantilla-campos-3">

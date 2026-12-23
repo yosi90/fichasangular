@@ -1,3 +1,4 @@
+import { normalizarCaModificadores } from './ca-de-plantillas';
 import { normalizarResistenciasEnergia } from './resistencias-energia';
 import { datoDePreferencia } from 'src/app/services/utils/alineamiento-contrato';
 import {
@@ -151,6 +152,7 @@ function construirPlantilla(raw: any, partes: Pick<Plantilla, 'Dotes' | 'Subtipo
         Iniciativa: toNumber(raw?.Iniciativa),
         Velocidades: toText(raw?.Velocidades),
         Ca: toText(raw?.Ca),
+        Ca_modificadores: normalizarCaModificadores(raw?.Ca_modificadores),
         Ataque_base: toNumber(raw?.Ataque_base),
         Presa: toNumber(raw?.Presa),
         Ataques: toText(raw?.Ataques),

@@ -817,7 +817,8 @@ describe('Las dotes, los subtipos y los requisitos de las plantillas (2026-11-13
         const SUBTIPOS = [{ Id: 1, Nombre: 'Incorporal', Pierde_fuerza: true, Pierde_armadura_natural: true, Desvio_carisma_minimo: 1 }] as any;
         const pareja = (comp: number, nuevo: number, comodin: string | null = null) =>
             ({ Id_tipo_compatible: comp, Tipo_compatible: '', Id_tipo_nuevo: nuevo, Tipo_nuevo: '', Tipo_nuevo_comodin: comodin, Opcional: 1, Frase: '' });
-        const incorporal = (id: number, nombre: string, ca: string) => ({ ...BASE, Id: id, Nombre: nombre, Ca: ca,
+        const incorporal = (id: number, nombre: string, ca: string, ...caModificadores: unknown[]) => ({ ...BASE, Id: id, Nombre: nombre, Ca: ca,
+            Ca_modificadores: caModificadores,
             Subtipos: [{ Id: 1, Nombre: 'Incorporal' }],
             Prerrequisitos: { ...BASE.Prerrequisitos, criaturas_compatibles: [pareja(1, 0, 'cualquiera')] },
             Compatibilidad_tipos: [
@@ -826,7 +827,11 @@ describe('Las dotes, los subtipos y los requisitos de las plantillas (2026-11-13
         // Los textos de `rol_dev`.
         const FANTASMA = incorporal(207, 'Fantasma (La senda de los fantasmas)', 'Incorporal, gana un bonificador de desvío igual a su '
             + 'modificador de Carisma (como mínimo +1); manifestado por completo, ese bonificador pasa a ser de armadura natural.');
-        const ERUDITO = incorporal(156, 'Erudito espectral', 'Gana un bonificador de desvío a la CA igual a 5 + su modificador de Carisma.');
+        const ERUDITO = incorporal(156, 'Erudito espectral', 'Gana un bonificador de desvío a la CA igual a 5 + su modificador de Carisma.',
+            { Objetivo: 'desvio', Modo: 'suma', Valor: 5, Caracteristica: { Id: 6, Nombre: 'Carisma' } });
+        // Convierte su armadura natural en desvío y suma a la CA su Carisma, sin tipo.
+        const TELZHOR = incorporal(158, 'Telzhor', '', { Objetivo: 'natural', Modo: 'desvio', Valor: 0 },
+            { Objetivo: 'varios', Modo: 'suma', Valor: 0, Caracteristica: { Id: 6, Nombre: 'Carisma' }, Minimo: 0 });
         const ENANO = { ...crearRaza('Enano'), Armadura_natural: 2 } as Raza;
         const crearCon = (caracteristicas: Partial<Record<Car, number>>) => {
             const svc = crear(ENANO, caracteristicas);
@@ -842,7 +847,7 @@ describe('Las dotes, los subtipos y los requisitos de las plantillas (2026-11-13
             expect(svc.agregarPlantillaSeleccion(FANTASMA)).toBeTrue();
 
             expect(svc.PersonajeCreacion.Caracteristicas_perdidas?.Fuerza).toBeTrue();
-            // Sin armadura natural (ni la de su raza, ni el «+1» del texto de la plantilla) y con desvío +1 (Car 8, mínimo +1).
+            // Sin armadura natural (ni la de su raza, ni lo que diga el texto de la plantilla) y con desvío +1 (Car 8, mínimo +1).
             expect(svc.PersonajeCreacion.Armadura_natural).toBe(0);
             expect(svc.PersonajeCreacion.Ca_desvio).toBe(1);
             expect(toNumber(svc.PersonajeCreacion.Ca)).toBe(caSinPlantilla - 2 + 1);
@@ -864,6 +869,22 @@ describe('Las dotes, los subtipos y los requisitos de las plantillas (2026-11-13
             const svc = crearCon({ Carisma: 14 });
             expect(svc.agregarPlantillaSeleccion(ERUDITO)).toBeTrue();
             expect(svc.PersonajeCreacion.Ca_desvio).toBe(7);
+            expect(svc.PersonajeCreacion.Ca_varios).toBe(0);
+        });
+
+        it('la armadura natural que pasa a desvío, y lo que suma sin tipo no se acumula al recalcular', () => {
+            const svc = crearCon({ Carisma: 12 });
+            expect(svc.agregarPlantillaSeleccion(TELZHOR)).toBeTrue();
+            const ca = toNumber(svc.PersonajeCreacion.Ca);
+            expect(svc.PersonajeCreacion.Armadura_natural).toBe(0);
+            expect(svc.PersonajeCreacion.Ca_desvio).toBe(2);
+            expect(svc.PersonajeCreacion.Ca_varios).toBe(1);
+            (svc as any).recalcularDefensasYPresa();
+            expect(svc.PersonajeCreacion.Ca_varios).toBe(1);
+            expect(toNumber(svc.PersonajeCreacion.Ca)).toBe(ca);
+            svc.quitarPlantillaSeleccion(TELZHOR.Id);
+            expect(svc.PersonajeCreacion.Armadura_natural).toBe(2);
+            expect(svc.PersonajeCreacion.Ca_desvio).toBe(0);
             expect(svc.PersonajeCreacion.Ca_varios).toBe(0);
         });
     });
