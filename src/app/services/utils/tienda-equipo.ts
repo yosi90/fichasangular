@@ -1,3 +1,4 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { CampaignCreationPolicy } from 'src/app/interfaces/campaign-management';
 import { ArmaDetalle } from 'src/app/interfaces/arma';
 import { ArmaduraDetalle } from 'src/app/interfaces/armadura';
@@ -452,7 +453,7 @@ export function motivoPiezaNoValida(pieza: PiezaTienda, politica: PoliticaTienda
             return 'Para añadir aptitudes, la pieza necesita al menos un +1.';
         const huerfana = pieza.aptitudes.find((aptitud) => !tieneSuPrevia(aptitud, pieza.aptitudes));
         if (huerfana)
-            return `«${huerfana.Nombre}» pide antes ${huerfana.Aptitudes_previas.map((previa) => `«${previa.Nombre}»`).join(' o ')}.`;
+            return `«${huerfana.Nombre}» pide antes ${unirLista(huerfana.Aptitudes_previas.map((previa) => `«${previa.Nombre}»`), 'o')}.`;
         if (bonificadorTotal(pieza) > BONIFICADOR_TOTAL_MAXIMO)
             return `El bonificador total no puede pasar de ${textoConSigno(BONIFICADOR_TOTAL_MAXIMO)}.`;
     }
