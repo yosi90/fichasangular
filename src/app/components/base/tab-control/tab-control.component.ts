@@ -2433,7 +2433,7 @@ export class TabControlComponent implements OnInit, OnDestroy {
                 Id_personaje: 0,
                 Id_extra: -1,
                 Extra: 'No aplica',
-                Origen: 'Catálogo',
+                Origen: '',
             }
         };
     }
