@@ -6,7 +6,7 @@ import { toBoolean, toInt } from 'src/app/services/utils/normalizacion';
  * raza base y la elegibilidad de las bases son de la API desde la fase 2 del roadmap de las razas mutadas
  * (`GET /razas/{id}/sobre/{idBase}` y `GET /razas/{id}/bases`, `RazaService`); la web no las calcula.
  */
-export function esRazaMutada(raza: Raza | null | undefined): boolean {
+export function esRazaMutada(raza: Pick<Raza, 'Mutada'> | null | undefined): boolean {
     if (!raza)
         return false;
     return toBoolean(raza?.Mutada);

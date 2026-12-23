@@ -57,8 +57,8 @@ export const CAMPOS_CLASE: Readonly<Record<string, CampoDeClase>> = {
     Solo_pnj: { etiqueta: 'Solo para PNJ', paso: 0, control: 'solo_pnj' },
     Progresion_obligatoria: { etiqueta: 'Progresión obligatoria', paso: 0, control: 'progresion_obligatoria' },
     Sin_penalizacion_multiclase: { etiqueta: 'Sin penalización por multiclase', paso: 0, control: 'sin_penalizacion_multiclase' },
-    // `400 raza_no_mutada`, `409 mutacion_de_otra_clase` y el `404` de una raza que no existe.
-    'Mutacion.Id': { etiqueta: 'Raza mutada que lleva la clase', paso: 0, control: 'mutacion_id' },
+    // `400 raza_con_dg_o_ajuste`, `409 mutacion_de_otra_clase` y el `404` de una raza que no existe.
+    'Mutacion.Id': { etiqueta: 'Raza que lleva la clase', paso: 0, control: 'mutacion_id' },
     Roles: { etiqueta: 'Roles', paso: 0 },
     Alineamiento: { etiqueta: 'Alineamiento', paso: 0 },
     'Conjuros.Arcanos': { etiqueta: 'Arcanos', paso: 0, control: 'conjuros_arcanos' },

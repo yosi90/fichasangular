@@ -1,5 +1,6 @@
 import { Raza } from 'src/app/interfaces/raza';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
+import { esRazaMutada } from 'src/app/services/utils/raza-mutacion';
 
 /**
  * Las clases de monstruo en la creación (*Libris Mortis*, págs. 34-35; decisiones del propietario del 2026-11-07: se eligen
@@ -45,7 +46,7 @@ export interface ContextoClasesDeMonstruo {
 /** Si una clase de monstruo puede llevar esa raza: una mutada o una sin DG raciales ni ajuste de nivel (los da la clase). */
 export function puedeLlevarClase(raza: Pick<Raza, 'Id' | 'Mutada' | 'Ajuste_nivel' | 'Dgs_adicionales'> | null | undefined): boolean {
     return toInt(raza?.Id) > 0
-        && (raza?.Mutada === true || (toInt(raza?.Ajuste_nivel) === 0 && toInt(raza?.Dgs_adicionales?.Cantidad) === 0));
+        && (esRazaMutada(raza) || (toInt(raza?.Ajuste_nivel) === 0 && toInt(raza?.Dgs_adicionales?.Cantidad) === 0));
 }
 
 function mismaClase(a: Pick<ClaseDeMonstruo, 'Id' | 'Nombre'> | null | undefined, b: Pick<ClaseDeMonstruo, 'Id' | 'Nombre'> | null | undefined): boolean {
