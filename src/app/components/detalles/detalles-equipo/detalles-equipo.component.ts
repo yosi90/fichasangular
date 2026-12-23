@@ -313,7 +313,7 @@ export class DetallesEquipoComponent {
         }
         const encantamiento = this.encantamiento;
         if (encantamiento) {
-            const base = encantamiento.Encantamiento_base;
+            const previas = encantamiento.Aptitudes_previas;
             return [
                 { etiqueta: 'Bonificador equivalente', valor: encantamiento.Modificador > 0 ? textoConSigno(encantamiento.Modificador) : null },
                 { etiqueta: 'Precio', valor: encantamiento.Coste > 0 ? textoPrecio(encantamiento.Coste) : null },
@@ -321,7 +321,13 @@ export class DetallesEquipoComponent {
                 { etiqueta: 'Solo armas', valor: encantamiento.Tipos_dano_requeridos.map((tipo) => tipo.Nombre.toLowerCase()).join(', ') },
                 { etiqueta: 'Nivel de lanzador', valor: this.numero(encantamiento.Nivel_lanzador) },
                 { etiqueta: 'Aura', valor: this.textoAura(encantamiento.Aura) },
-                { ...this.enlace('Requiere antes', base, () => this.abrirEquipo('encantamiento', base?.Id ?? 0)), ayuda: 'La aptitud que pide antes' },
+                {
+                    etiqueta: 'Requiere antes',
+                    valor: previas.map((previa) => previa.Nombre).join(', '),
+                    enlaces: previas.map((previa) => ({ texto: previa.Nombre, alPulsar: () => this.abrirEquipo('encantamiento', previa.Id) })),
+                    ayuda: previas.length > 1 ? 'Con una de estas aptitudes basta' : 'La aptitud que pide antes',
+                },
+                { etiqueta: 'Reglas', valor: encantamiento.Epica ? 'Épicas' : null },
             ];
         }
         return [];

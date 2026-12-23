@@ -331,8 +331,21 @@ export function aptitudSeAplica(aptitud: EncantamientoDetalle, articulo: Articul
     }
 }
 
+/** Las que se pueden comprar para la pieza; las épicas no, hasta que sus reglas lleguen al equipo (como la API). */
 export function aptitudesAplicables(articulo: ArticuloTienda, aptitudes: EncantamientoDetalle[]): EncantamientoDetalle[] {
-    return aptitudes.filter((aptitud) => aptitud.Id > 0 && aptitudSeAplica(aptitud, articulo));
+    return aptitudes.filter((aptitud) => aptitud.Id > 0 && !aptitud.Epica && aptitudSeAplica(aptitud, articulo));
+}
+
+/** Si la pieza ya lleva una de las aptitudes que esta pide antes (o no pide ninguna). */
+export function tieneSuPrevia(aptitud: EncantamientoDetalle, puestas: readonly EncantamientoDetalle[]): boolean {
+    const previas = aptitud.Aptitudes_previas ?? [];
+    return previas.length < 1 || previas.some((previa) => puestas.some((puesta) => puesta.Id === previa.Id));
+}
+
+/** Las puestas que se sostienen: al quitar una, se van también las que la pedían (y las que pedían a esas). */
+export function aptitudesConSuPrevia(puestas: EncantamientoDetalle[]): EncantamientoDetalle[] {
+    const quedan = puestas.filter((aptitud) => tieneSuPrevia(aptitud, puestas));
+    return quedan.length === puestas.length ? puestas : aptitudesConSuPrevia(quedan);
 }
 
 /** La mejora más el equivalente de sus aptitudes. */
@@ -437,6 +450,9 @@ export function motivoPiezaNoValida(pieza: PiezaTienda, politica: PoliticaTienda
             return 'Esta campaña no permite objetos a medida.';
         if (pieza.aptitudes.length > 0 && pieza.bonificadorMejora < 1)
             return 'Para añadir aptitudes, la pieza necesita al menos un +1.';
+        const huerfana = pieza.aptitudes.find((aptitud) => !tieneSuPrevia(aptitud, pieza.aptitudes));
+        if (huerfana)
+            return `«${huerfana.Nombre}» pide antes ${huerfana.Aptitudes_previas.map((previa) => `«${previa.Nombre}»`).join(' o ')}.`;
         if (bonificadorTotal(pieza) > BONIFICADOR_TOTAL_MAXIMO)
             return `El bonificador total no puede pasar de ${textoConSigno(BONIFICADOR_TOTAL_MAXIMO)}.`;
     }

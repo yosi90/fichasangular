@@ -100,7 +100,7 @@ const CAMPOS: CamposDeFormulario = camposSinPasos([
     ['peso_multiplicador', 'Multiplicador del peso'], ['bon_des_mas', 'Destreza máxima'], ['penalizador_menos', 'Penalizador'],
     ['fallo_arcano_menos', 'Fallo arcano'], ['dano_mod', 'Daño'], ['costes', 'Costes'], ['modificador', 'Bonificador equivalente'],
     ['coste', 'Precio fijo'], ['nivel_lanzador', 'Nivel de lanzador'], ['id_intensidad_aura', 'Aura'],
-    ['id_encantamiento_base', 'Aptitud base'], ['tipos_dano', 'Tipos de daño'], ['danos', 'Daños'],
+    ['aptitudes_previas', 'Pide antes'], ['tipos_dano', 'Tipos de daño'], ['danos', 'Daños'],
     ['aura_escuelas', 'Escuelas del aura'], ['requisitos', 'Requisitos'], ['modificadores', 'Modificadores'],
 ]);
 
@@ -218,8 +218,8 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
         aplica_escudo: [false],
         nivel_lanzador: [null as number | null, [Validators.min(0), Validators.max(255)]],
         id_intensidad_aura: [null as number | null],
-        id_encantamiento_base: [null as number | null],
         es_plantilla: [false],
+        epica: [false],
     });
 
     readonly errores = new ErroresDeFormulario(this.opcionesDeErrores());
@@ -367,9 +367,27 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
         return (this.catalogos?.Tipos_dano ?? []).filter((item) => item.Id > 0);
     }
 
-    /** Las aptitudes que pueden ser la base de esta (todas menos ella misma). */
-    get encantamientosBase(): OpcionCatalogo[] {
-        return this.encantamientos.filter((opcion) => opcion.id !== this.edicion.id);
+    /** Las aptitudes que esta pide antes (basta una), con su nombre. */
+    get filasPrevias(): FilaDeLista[] {
+        const cargadas = (this.cargada as EncantamientoDetalle | null)?.Aptitudes_previas ?? [];
+        return this.filas.previas.map((id) => ({ id, nombre: cargadas.find((previa) => previa.Id === id)?.Nombre ?? nombreDeOpcion(this.encantamientos, id) }));
+    }
+
+    /** Las que puede pedir: todas menos ella misma y las que ya pide. */
+    get previasOpciones(): OpcionCatalogo[] {
+        return this.encantamientos.filter((opcion) => opcion.id !== this.edicion.id && !this.filas.previas.includes(opcion.id));
+    }
+
+    anadirPrevia(id: number): void {
+        if (id > 0 && !this.filas.previas.includes(id)) {
+            this.filas.previas = [...this.filas.previas, id];
+            this.alCambiar();
+        }
+    }
+
+    quitarPrevia(fila: FilaDeLista): void {
+        this.filas.previas = this.filas.previas.filter((id) => id !== fila.id);
+        this.alCambiar();
     }
 
     get tamanosOpciones(): EquipoRef[] {
@@ -412,17 +430,17 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
         return this.catalogos?.Propiedades_armas.find((p) => p.Id === Number(fila.id_propiedad))?.Descripcion ?? '';
     }
 
-    elegir(campo: 'id_manual' | 'id_material' | 'id_municion' | 'id_encantamiento_base', id: number): void {
+    elegir(campo: 'id_manual' | 'id_material' | 'id_municion', id: number): void {
         elegirEnControl(this.form.controls[campo], id);
     }
 
-    quitarSeleccion(campo: 'id_manual' | 'id_material' | 'id_municion' | 'id_encantamiento_base'): void {
+    quitarSeleccion(campo: 'id_manual' | 'id_material' | 'id_municion'): void {
         vaciarControl(this.form.controls[campo]);
     }
 
     alternar(campo: 'oficial' | 'traducido' | 'a_distancia' | 'arrojadiza' | 'sin_tirada_de_ataque' | 'doble' | 'es_escudo' | 'cuenta_como_gran_calidad'
         | 'supera_rd' | 'categoria_mas_ligera' | 'aplica_arma_cc' | 'aplica_arma_distancia' | 'aplica_municion' | 'aplica_armadura'
-        | 'aplica_escudo' | 'es_plantilla'): void {
+        | 'aplica_escudo' | 'es_plantilla' | 'epica'): void {
         alternarControl(this.form.controls[campo]);
         if (campo === 'es_escudo') {
             // Un escudo no lleva peso de armadura y una armadura no lleva tipo de escudo (la API rechaza lo contrario).
@@ -558,6 +576,7 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
             costes: () => componente.filas.costes,
             danos: () => componente.filas.danos,
             tipos_dano: () => componente.filas.tiposDano,
+            aptitudes_previas: () => componente.filas.previas,
             aura_escuelas: () => componente.filas.relaciones.escuelas,
             requisitos: () => [componente.filas.relaciones.dotes, componente.filas.relaciones.conjuros],
             modificadores: () => componente.filas.relaciones.modificadores,

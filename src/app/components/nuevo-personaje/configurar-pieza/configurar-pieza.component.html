@@ -84,9 +84,9 @@
                         <p class="creacion-texto-suave">
                             {{borrador.bonificadorMejora > 0 ? 'Solo salen las que se aplican a esta pieza.' : 'Para añadir aptitudes, la pieza necesita al menos un +1.'}}
                         </p>
-                        <p class="creacion-vacio" *ngIf="aptitudes.length < 1">No hay aptitudes que se apliquen a esta pieza.</p>
-                        <ul class="creacion-opciones creacion-opciones--rejilla" *ngIf="aptitudes.length > 0">
-                            <li *ngFor="let aptitud of aptitudes">
+                        <p class="creacion-vacio" *ngIf="disponibles.length < 1">No hay aptitudes que se apliquen a esta pieza.</p>
+                        <ul class="creacion-opciones creacion-opciones--rejilla" *ngIf="disponibles.length > 0">
+                            <li *ngFor="let aptitud of disponibles">
                                 <button type="button" role="checkbox" class="creacion-opcion creacion-opcion--caja"
                                     [class.creacion-opcion--activa]="tieneAptitud(aptitud)"
                                     [class.creacion-opcion--bloqueada]="borrador.bonificadorMejora < 1"

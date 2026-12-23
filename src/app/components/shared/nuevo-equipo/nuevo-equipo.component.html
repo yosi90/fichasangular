@@ -445,24 +445,19 @@
                                 <mat-option *ngFor="let item of intensidadesAura" [value]="item.Id">{{item.Nombre}}</mat-option>
                             </mat-select>
                         </mat-form-field>
-                        <div class="equipo-con-quitar insercion-campos__doble">
-                            <app-catalogo-buscador etiqueta="Sale de la aptitud" placeholder="Ninguna" [opciones]="encantamientosBase"
-                                [valor]="form.controls.id_encantamiento_base.value"
-                                [error]="avisoDe('id_encantamiento_base')"
-                                (elegir)="elegir('id_encantamiento_base', $event)">
-                            </app-catalogo-buscador>
-                            <button mat-icon-button type="button" class="row-action-btn" *ngIf="form.controls.id_encantamiento_base.value !== null"
-                                aria-label="No sale de otra aptitud" (click)="quitarSeleccion('id_encantamiento_base')">
-                                <mat-icon>close</mat-icon>
-                            </button>
-                        </div>
                         <div class="estado-row">
-                            <mat-chip-listbox class="boolean-chips" aria-label="Plantilla">
+                            <mat-chip-listbox class="boolean-chips" [multiple]="true" aria-label="Plantilla o épica">
                                 <mat-chip-option [selected]="form.controls.es_plantilla.value === true" (click)="alternar('es_plantilla')">Es una plantilla</mat-chip-option>
+                                <mat-chip-option [selected]="form.controls.epica.value === true" (click)="alternar('epica')">Épica</mat-chip-option>
                             </mat-chip-listbox>
                         </div>
                     </div>
                 </section>
+
+                <app-lista-de-catalogo titulo="Pide antes una de estas" vacio="Ninguna aptitud." textoAnadir="Añadir aptitud"
+                    [filas]="filasPrevias" [opciones]="previasOpciones" [deshabilitado]="edicion.cargando"
+                    [error]="errores.mensajeDe('aptitudes_previas')" (anadir)="anadirPrevia($event)" (quitar)="quitarPrevia($event)">
+                </app-lista-de-catalogo>
 
                 <section class="insercion-tarjeta">
                     <h3 class="insercion-tarjeta__titulo">Daño</h3>

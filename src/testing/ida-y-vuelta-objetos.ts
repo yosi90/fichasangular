@@ -169,6 +169,7 @@ export const IDA_Y_VUELTA_OBJETOS: {
      8
     ],
     "danos": [],
+    "aptitudes_previas": [],
     "encantamiento": {
      "aplica_arma_cc": true,
      "aplica_arma_distancia": false,
@@ -177,8 +178,8 @@ export const IDA_Y_VUELTA_OBJETOS: {
      "aplica_municion": false,
      "coste": 0,
      "descripcion": "Este encantamiento dobla el rango de amenaza de un arma.\r\nSólo armas cortantes y/o perforantes pueden ser encantadas para ser afiladas.\r\nEste beneficio no se apila con ningún otro efecto mágico que amplíe el rango de amenaza de un arma.",
+     "epica": false,
      "es_plantilla": false,
-     "id_encantamiento_base": null,
      "id_intensidad_aura": 2,
      "id_manual": 24,
      "modificador": 1,
@@ -231,7 +232,9 @@ export const IDA_Y_VUELTA_OBJETOS: {
     "Coste": 0,
     "Danos": [],
     "Descripcion": "Este encantamiento dobla el rango de amenaza de un arma.\r\nSólo armas cortantes y/o perforantes pueden ser encantadas para ser afiladas.\r\nEste beneficio no se apila con ningún otro efecto mágico que amplíe el rango de amenaza de un arma.",
+    "Aptitudes_previas": [],
     "Encantamiento_base": null,
+    "Epica": false,
     "Es_plantilla": false,
     "Id": 1,
     "Manual": {
@@ -286,6 +289,9 @@ export const IDA_Y_VUELTA_OBJETOS: {
      8
     ],
     "danos": [],
+    "aptitudes_previas": [
+     503
+    ],
     "encantamiento": {
      "aplica_arma_cc": false,
      "aplica_arma_distancia": false,
@@ -294,8 +300,8 @@ export const IDA_Y_VUELTA_OBJETOS: {
      "aplica_municion": false,
      "coste": 0,
      "descripcion": "Es una versión reforzada de la aptitud anclante, que exige que la armadura ya la tenga. Funciona igual, pero el bonificador a las pruebas para resistir embestidas, arrollamientos y derribos es mucho mayor.",
+     "epica": false,
      "es_plantilla": false,
-     "id_encantamiento_base": 503,
      "id_intensidad_aura": 2,
      "id_manual": 7,
      "modificador": 1,
@@ -337,10 +343,17 @@ export const IDA_Y_VUELTA_OBJETOS: {
     "Coste": 0,
     "Danos": [],
     "Descripcion": "Es una versión reforzada de la aptitud anclante, que exige que la armadura ya la tenga. Funciona igual, pero el bonificador a las pruebas para resistir embestidas, arrollamientos y derribos es mucho mayor.",
+    "Aptitudes_previas": [
+     {
+      "Id": 503,
+      "Nombre": "Anclante"
+     }
+    ],
     "Encantamiento_base": {
      "Id": 503,
      "Nombre": "Anclante"
     },
+    "Epica": false,
     "Es_plantilla": false,
     "Id": 502,
     "Manual": {
@@ -377,6 +390,7 @@ export const IDA_Y_VUELTA_OBJETOS: {
       "id_tipo_dano": null
      }
     ],
+    "aptitudes_previas": [],
     "encantamiento": {
      "aplica_arma_cc": true,
      "aplica_arma_distancia": false,
@@ -385,8 +399,8 @@ export const IDA_Y_VUELTA_OBJETOS: {
      "aplica_municion": false,
      "coste": 0,
      "descripcion": "Mientras el portador va a lomos de una montura, el arma inflige un daño extra considerable cuando impacta en una carga. Fuera de ese caso no aporta ningún beneficio especial.",
+     "epica": false,
      "es_plantilla": false,
-     "id_encantamiento_base": null,
      "id_intensidad_aura": 2,
      "id_manual": 7,
      "modificador": 1,
@@ -442,7 +456,9 @@ export const IDA_Y_VUELTA_OBJETOS: {
      }
     ],
     "Descripcion": "Mientras el portador va a lomos de una montura, el arma inflige un daño extra considerable cuando impacta en una carga. Fuera de ese caso no aporta ningún beneficio especial.",
+    "Aptitudes_previas": [],
     "Encantamiento_base": null,
+    "Epica": false,
     "Es_plantilla": false,
     "Id": 26,
     "Manual": {
@@ -488,6 +504,7 @@ export const IDA_Y_VUELTA_OBJETOS: {
      4
     ],
     "danos": [],
+    "aptitudes_previas": [],
     "encantamiento": {
      "aplica_arma_cc": false,
      "aplica_arma_distancia": false,
@@ -496,8 +513,8 @@ export const IDA_Y_VUELTA_OBJETOS: {
      "aplica_municion": false,
      "coste": 3000,
      "descripcion": "Al activarla, la armadura o el escudo protege tu mente contra conjuros y aptitudes de enajenación. Te da un fuerte bonificador a las salvaciones de Voluntad contra ellos hasta el inicio de tu siguiente turno. Se puede usar tres veces al día.",
+     "epica": false,
      "es_plantilla": false,
-     "id_encantamiento_base": null,
      "id_intensidad_aura": 1,
      "id_manual": 7,
      "modificador": 0,
@@ -560,7 +577,9 @@ export const IDA_Y_VUELTA_OBJETOS: {
     "Coste": 3000,
     "Danos": [],
     "Descripcion": "Al activarla, la armadura o el escudo protege tu mente contra conjuros y aptitudes de enajenación. Te da un fuerte bonificador a las salvaciones de Voluntad contra ellos hasta el inicio de tu siguiente turno. Se puede usar tres veces al día.",
+    "Aptitudes_previas": [],
     "Encantamiento_base": null,
+    "Epica": false,
     "Es_plantilla": false,
     "Id": 521,
     "Manual": {

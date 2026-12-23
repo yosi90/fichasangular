@@ -105,8 +105,8 @@ export interface ValoresEquipo {
     aplica_escudo: boolean;
     nivel_lanzador: number | null;
     id_intensidad_aura: number | null;
-    id_encantamiento_base: number | null;
     es_plantilla: boolean;
+    epica: boolean;
 }
 
 /** Un coste de un material según a qué se aplica (armadura ligera, +1.000 po). */
@@ -136,11 +136,13 @@ export interface FilasDeEquipo {
     danos: FilaDanoAptitud[];
     /** Los tipos de daño que la aptitud pide al arma (afilada: cortante o perforante). */
     tiposDano: number[];
+    /** Las aptitudes que pide antes; basta una. */
+    previas: number[];
     relaciones: RelacionesMagicas;
 }
 
 export function filasVacias(): FilasDeEquipo {
-    return { propiedades: [], equivalentes: [], costes: [], danos: [], tiposDano: [], relaciones: relacionesVacias() };
+    return { propiedades: [], equivalentes: [], costes: [], danos: [], tiposDano: [], previas: [], relaciones: relacionesVacias() };
 }
 
 /** Una propiedad del arma en su fila: «Desarmar» con su bonificador (`valor`), o sin cifra. */
@@ -169,7 +171,7 @@ export function valoresVacios(idTamanoMediano: number | null = null): ValoresEqu
         bon_des_mas: null, penalizador_menos: null, fallo_arcano_menos: null, categoria_mas_ligera: false, dano_mod: null,
         modificador: 0, coste: 0, aplica_arma_cc: false, aplica_arma_distancia: false, aplica_municion: false,
         aplica_armadura: false, aplica_escudo: false, nivel_lanzador: null, id_intensidad_aura: null,
-        id_encantamiento_base: null, es_plantilla: false,
+        es_plantilla: false, epica: false,
     };
 }
 
@@ -307,8 +309,8 @@ export function valoresDeEncantamiento(encantamiento: EncantamientoDetalle): Val
         aplica_escudo: aplica?.Escudo === true,
         nivel_lanzador: toNumberOrNull(encantamiento.Nivel_lanzador),
         id_intensidad_aura: toNumberOrNull(encantamiento.Aura?.Intensidad?.Id),
-        id_encantamiento_base: toNumberOrNull(encantamiento.Encantamiento_base?.Id),
         es_plantilla: encantamiento.Es_plantilla === true,
+        epica: encantamiento.Epica === true,
     };
 }
 
@@ -320,6 +322,7 @@ export function filasDeEncantamiento(encantamiento: EncantamientoDetalle, uid: (
             uid: uid(), dados: toText(dano.Dados), id_tipo_dano: toNumberOrNull(dano.Tipo_dano?.Id), condicion: toText(dano.Condicion),
         })),
         tiposDano: (encantamiento.Tipos_dano_requeridos ?? []).map((tipo) => toNumber(tipo.Id)),
+        previas: (encantamiento.Aptitudes_previas ?? []).map((previa) => toNumber(previa.Id)).filter((id) => id > 0),
         relaciones: relacionesDeLectura(encantamiento.Aura, encantamiento.Requisitos, encantamiento.Modificadores, uid),
     };
 }
@@ -393,9 +396,10 @@ export function cuerpoDeEncantamiento(v: ValoresEquipo, filas: FilasDeEquipo): E
             aplica_escudo: v.aplica_escudo === true,
             nivel_lanzador: toNumberOrNull(v.nivel_lanzador),
             id_intensidad_aura: toNumberOrNull(v.id_intensidad_aura),
-            id_encantamiento_base: toNumberOrNull(v.id_encantamiento_base),
             es_plantilla: v.es_plantilla === true,
+            epica: v.epica === true,
         },
+        aptitudes_previas: [...filas.previas],
         aura_escuelas: escuelasDelCuerpo(filas.relaciones),
         tipos_dano: [...filas.tiposDano],
         requisitos: requisitosDelCuerpo(filas.relaciones),

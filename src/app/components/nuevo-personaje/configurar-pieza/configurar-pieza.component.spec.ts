@@ -101,6 +101,24 @@ describe('ConfigurarPiezaComponent', () => {
         expect(component.borrador.aptitudes).toEqual([]);
     });
 
+    it('una aptitud que pide otra sale al llevarla, y se va con ella', () => {
+        const explosiva = normalizeEncantamiento(crearEncantamientoApi({
+            Id: 9, Nombre: 'Explosiva', Tipos_dano_requeridos: [], Aptitudes_previas: [{ Id: 2, Nombre: 'Iluminadora' }],
+        }));
+        component.pieza = nuevaPieza(espada);
+        component.materiales = [];
+        component.aptitudes = [iluminadora, explosiva];
+        component.disponible = 100000;
+        component.ngOnChanges();
+        component.elegirMejora(1);
+        expect(component.disponibles).toEqual([iluminadora]);
+        component.alternarAptitud(iluminadora);
+        expect(component.disponibles).toEqual([iluminadora, explosiva]);
+        component.alternarAptitud(explosiva);
+        component.alternarAptitud(iluminadora);
+        expect(component.borrador.aptitudes).toEqual([]);
+    });
+
     it('no deja pasar de +10', () => {
         abrir(10000000);
         component.elegirMejora(5);

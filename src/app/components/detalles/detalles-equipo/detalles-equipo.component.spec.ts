@@ -237,8 +237,9 @@ describe('DetallesEquipoComponent', () => {
 
     it('una aptitud que pide otra antes la enlaza', () => {
         const emit = spyOn(component.equipoDetalles, 'emit');
-        mostrar({ tipo: 'encantamiento', item: normalizeEncantamiento(crearEncantamientoApi({ Encantamiento_base: { Id: 4, Nombre: 'Llameante' }, Es_plantilla: true })) });
-        expect(valor('Requiere antes')).toBe('Llameante');
+        mostrar({ tipo: 'encantamiento', item: normalizeEncantamiento(crearEncantamientoApi({ Aptitudes_previas: [{ Id: 4, Nombre: 'Llameante' }, { Id: 6, Nombre: 'Gélida' }], Epica: true, Es_plantilla: true })) });
+        expect(valor('Requiere antes')).toBe('Llameante, Gélida');
+        expect(valor('Reglas')).toBe('Épicas');
         expect(Array.from(elemento().querySelectorAll('.ficha-etiqueta')).map((e) => e.textContent?.trim())).toContain('Plantilla');
         enlace('Llameante').click();
         expect(emit).toHaveBeenCalledWith({ tipo: 'encantamiento', id: 4 });

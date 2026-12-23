@@ -207,7 +207,7 @@ describe('NuevoEquipoComponent', () => {
         const { get } = IDA_Y_VUELTA_OBJETOS.encantamientos.find((entrada) => entrada.id === 1)!;
         await montar('encantamiento', 'editar', get);
 
-        expect(component.encantamientosBase.map((opcion) => opcion.id)).toEqual([501]);
+        expect(component.previasOpciones.map((opcion) => opcion.id)).toEqual([501]);
     });
 
     it('«Elegir» del tipo de daño de la presa sale entre las opciones aunque el catálogo no lo liste', async () => {

@@ -10,11 +10,13 @@ import {
     POLITICA_TIENDA_LIBRE,
     PiezaTienda,
     PoliticaTienda,
+    aptitudesConSuPrevia,
     bonificadorTotal,
     desglosePrecio,
     motivoPiezaNoValida,
     precioEstimado,
     seConfiguraAMedida,
+    tieneSuPrevia,
 } from 'src/app/services/utils/tienda-equipo';
 
 /**
@@ -51,6 +53,8 @@ export class ConfigurarPiezaComponent implements OnChanges {
     desglose: LineaPrecio[] = [];
     precio = 0;
     total = 0;
+    /** Las aptitudes que puede llevar ahora: las que piden otra antes salen cuando la pieza ya la lleva. */
+    disponibles: EncantamientoDetalle[] = [];
     motivo: string | null = null;
     falta = 0;
 
@@ -122,7 +126,7 @@ export class ConfigurarPiezaComponent implements OnChanges {
         if (this.borrador.bonificadorMejora < 1)
             return;
         const aptitudes = this.tieneAptitud(aptitud)
-            ? this.borrador.aptitudes.filter((a) => a.Id !== aptitud.Id)
+            ? aptitudesConSuPrevia(this.borrador.aptitudes.filter((a) => a.Id !== aptitud.Id))
             : [...this.borrador.aptitudes, aptitud];
         this.actualizar({ ...this.borrador, aptitudes });
     }
@@ -173,6 +177,7 @@ export class ConfigurarPiezaComponent implements OnChanges {
         this.desglose = desglosePrecio(borrador);
         this.precio = precioEstimado(borrador);
         this.total = bonificadorTotal(borrador);
+        this.disponibles = this.aptitudes.filter((aptitud) => tieneSuPrevia(aptitud, borrador.aptitudes));
         this.motivo = motivoPiezaNoValida(borrador, this.politica);
         this.falta = this.disponible === null ? 0 : Math.max(0, redondearCentesimas(this.precio - this.disponible));
     }

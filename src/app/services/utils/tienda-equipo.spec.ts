@@ -16,6 +16,8 @@ import { crearArmaEspecificaApi } from 'src/testing/equipo-api';
 import {
     aplicacionesDeArticulo,
     aptitudSeAplica,
+    aptitudesAplicables,
+    aptitudesConSuPrevia,
     indicePiezaDelCampo,
     indiceConjuroLibroDelCampo,
     motivoPiezaNoValida,
@@ -249,6 +251,21 @@ describe('tienda-equipo', () => {
             expect(aptitudSeAplica(afilada, larga)).toBeTrue();
             expect(aptitudSeAplica(afilada, maza)).toBeFalse();
             expect(aptitudSeAplica(afilada, cota)).toBeFalse();
+        });
+
+        it('las que piden otra antes, y las épicas, que aún no se venden', () => {
+            const aptitud = (Id: number, Nombre: string, cambios = {}) => normalizeEncantamiento(crearEncantamientoApi({ Id, Nombre, ...cambios }));
+            const llameante = aptitud(4, 'Llameante');
+            const explosiva = aptitud(5, 'Explosiva', { Aptitudes_previas: [{ Id: 4, Nombre: 'Llameante' }, { Id: 6, Nombre: 'Gélida' }] });
+            const mayor = aptitud(7, 'Explosiva mayor', { Aptitudes_previas: [{ Id: 5, Nombre: 'Explosiva' }] });
+            const epica = aptitud(8, 'Poder supremo', { Epica: true });
+            expect(aptitudesAplicables(larga, [llameante, epica])).toEqual([llameante]);
+
+            const pieza = { ...nuevaPieza(larga), bonificadorMejora: 1 };
+            expect(motivoPiezaNoValida({ ...pieza, aptitudes: [explosiva] })).toBe('«Explosiva» pide antes «Llameante» o «Gélida».');
+            expect(motivoPiezaNoValida({ ...pieza, aptitudes: [llameante, explosiva, mayor] })).toBeNull();
+            // Al quitar la primera se van las que se apoyaban en ella, también las encadenadas.
+            expect(aptitudesConSuPrevia([explosiva, mayor])).toEqual([]);
         });
 
         it('la compra lleva el material y las aptitudes', () => {

@@ -224,7 +224,10 @@ export interface EncantamientoDetalle extends TextoEquipo {
         /** `Opcional` 0 es obligatorio; los alternativos llevan el mismo número de grupo (basta con uno). */
         Conjuros: (EquipoRef & { Opcional: number; })[];
     };
-    Encantamiento_base: EquipoRef | null;
+    /** Las aptitudes que pide antes (la sinergia): con llevar una en la misma pieza basta. */
+    Aptitudes_previas: EquipoRef[];
+    /** De las reglas épicas: está en el catálogo, pero la tienda aún no la vende. */
+    Epica: boolean;
     Es_plantilla: boolean;
     Danos: { Dados: string; Tipo_dano: EquipoRef | null; Condicion: string | null; }[];
     Modificadores: ModificadorEstructurado[];
@@ -461,9 +464,10 @@ export interface EncantamientoCuerpo {
         aplica_escudo: boolean;
         nivel_lanzador: number | null;
         id_intensidad_aura: number | null;
-        id_encantamiento_base: number | null;
         es_plantilla: boolean;
+        epica: boolean;
     };
+    aptitudes_previas: number[];
     aura_escuelas: number[];
     tipos_dano: number[];
     requisitos: RequisitosCuerpo;
