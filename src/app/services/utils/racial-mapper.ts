@@ -190,8 +190,10 @@ export function normalizeRacial(raw: any): RacialDetalle {
  * `Ajuste_nivel`, `Energia_elegida`, `Energia` y `Reduccion_dano` de un rasgo (tanda 8y), solo si los lleva: los leen la
  * caché de razas y la ficha de la API (`normalizeRacialApi` de `raza-mapper.ts`).
  */
-export function camposDeEleccionRacial(raw: any): Pick<RacialDetalle, 'Ajuste_nivel' | 'Energia_elegida' | 'Energia' | 'Reduccion_dano'> {
-    const salida: Pick<RacialDetalle, 'Ajuste_nivel' | 'Energia_elegida' | 'Energia' | 'Reduccion_dano'> = {};
+type CamposDeEleccion = 'Ajuste_nivel' | 'Energia_elegida' | 'Energia' | 'Reduccion_dano' | 'Resistencia_conjuros';
+
+export function camposDeEleccionRacial(raw: any): Pick<RacialDetalle, CamposDeEleccion> {
+    const salida: Pick<RacialDetalle, CamposDeEleccion> = {};
     if (toInt(raw?.Ajuste_nivel) > 0)
         salida.Ajuste_nivel = toInt(raw.Ajuste_nivel);
     if (toBoolean(raw?.Energia_elegida))
@@ -201,6 +203,9 @@ export function camposDeEleccionRacial(raw: any): Pick<RacialDetalle, 'Ajuste_ni
     // La reducción del daño que da (E4 de la revisión del máster de la 8y: la del fey'ri, «10/mágica»).
     if (toText(raw?.Reduccion_dano).trim().length > 0)
         salida.Reduccion_dano = toText(raw.Reduccion_dano).trim();
+    // Y la resistencia a conjuros (la pixi de su clase de monstruo, «15 + niveles de otras clases»).
+    if (toText(raw?.Resistencia_conjuros).trim().length > 0)
+        salida.Resistencia_conjuros = toText(raw.Resistencia_conjuros).trim();
     return salida;
 }
 

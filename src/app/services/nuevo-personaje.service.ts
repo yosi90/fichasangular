@@ -9189,6 +9189,13 @@ export class NuevoPersonajeService {
                 Origen: `${raza?.Nombre ?? 'Raza'}`.trim(),
             });
         }
+        // La de sus rasgos raciales (`Resistencia_conjuros`: la que gana la pixi en su clase de monstruo), igual.
+        (this.personajeCreacion.Raciales ?? []).forEach((racial) => {
+            const rc = `${racial?.Resistencia_conjuros ?? ''}`.trim();
+            const origen = `${racial?.Nombre ?? ''}`.trim();
+            if (this.esTextoReglaValido(rc) && !this.personajeCreacion.Rcs.some((r) => r.Origen === origen && r.Modificador === rc))
+                this.personajeCreacion.Rcs.push({ Modificador: rc, Origen: origen });
+        });
         // Con sus resistencias como dato (tanda 8h), las cuenta `ResistenciasEnergia`; el texto solo si no las tiene.
         if (!tieneResistenciasComoDato(raza) && this.esTextoReglaValido(`${raza?.Resistencia_energia ?? ''}`)) {
             this.personajeCreacion.Res.push({
@@ -13007,7 +13014,8 @@ export class NuevoPersonajeService {
         // Lo que trae la raza manda; el catálogo añade lo que no trae (espacio, alcance, carga).
         const delCatalogo = this.catalogoTamanos.find((tamano) => toInt(tamano?.Id) === toInt(tamanoRaza?.Id));
         const base = tamanoRaza ? ({ ...(delCatalogo ?? {}), ...tamanoRaza } as Tamano) : (delCatalogo ?? null);
-        return tamanoEfectivo(base, this.catalogoTamanos, this.origenesTamano(), raza?.Espacio, raza?.Alcance, this.plantillasTamano());
+        return tamanoEfectivo(base, this.catalogoTamanos, this.origenesTamano(), raza?.Espacio, raza?.Alcance, this.plantillasTamano(),
+            raza?.Cuadrupedo === true);
     }
 
     /**

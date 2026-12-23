@@ -292,7 +292,7 @@ describe('Reglas épicas, tanda 8y: las resistencias de los moldeados', () => {
 describe('Reglas épicas, tanda 8y: la reducción del daño 10/mágica del fey\'ri (E4 de la revisión del máster)', () => {
     it('la de su aptitud demoníaca va a sus reducciones del daño, con el rasgo como origen', () => {
         const raciales = racialesFeyri().map((r) => r.Id === 100
-            ? { ...r, Nombre: 'Reducción del daño 10/mágica (fey\'ri)', Reduccion_dano: '10/mágica' } : r);
+            ? { ...r, Nombre: 'Reducción del daño 10/mágica (fey\'ri)', Reduccion_dano: '10/mágica', Resistencia_conjuros: '11 + nivel' } : r);
         const feyri = normalizeRazaApi({
             ...baseApi('humano'), i: 648, n: 'Fey\'ri', aju: 2, Grupos_raciales: GRUPOS_FEYRI,
             rac: raciales.map((r) => ({ ...r, Descripcion: 'd' })),
@@ -301,6 +301,8 @@ describe('Reglas épicas, tanda 8y: la reducción del daño 10/mágica del fey\'
         expect(svc.seleccionarRaza(feyri, null, { 1: ['id:100', 'id:105', 'id:106', 'id:107'] })).toBeTrue();
         svc.recalcularEfectosVentajas();
         expect(svc.PersonajeCreacion.Rds).toContain({ Modificador: '10/mágica', Origen: 'Reducción del daño 10/mágica (fey\'ri)' });
+        // La resistencia a conjuros de un rasgo va igual (la pixi de su clase de monstruo).
+        expect(svc.PersonajeCreacion.Rcs).toContain({ Modificador: '11 + nivel', Origen: 'Reducción del daño 10/mágica (fey\'ri)' });
         expect(svc.seleccionarRaza(feyri, null, { 1: ['id:103', 'id:104', 'id:105', 'id:106'] })).toBeTrue();
         svc.recalcularEfectosVentajas();
         expect(svc.PersonajeCreacion.Rds.some((r) => r.Modificador === '10/mágica')).toBeFalse();

@@ -457,6 +457,15 @@ describe('NuevaRacialComponent', () => {
             expect((component as any).construirPayload().racial).toEqual(jasmine.objectContaining({ energia_elegida: true, reduccion_dano: '10/mágica' }));
         });
 
+        it('la resistencia a conjuros: se carga, se manda y se puede quitar', () => {
+            component.form.patchValue({ nombre: 'Resistencia a conjuros (pixi)', resistencia_conjuros: ' 15 + nivel ' });
+            expect((component as any).construirPayload().racial).toEqual(jasmine.objectContaining({ resistencia_conjuros: '15 + nivel' }));
+            editar(buildRacial({ Nombre: 'Resistencia a conjuros (pixi)', Resistencia_conjuros: '15 + nivel' }));
+            expect(component.isDirty).toBeFalse();
+            component.form.patchValue({ resistencia_conjuros: '' });
+            expect((component as any).construirPayload().racial).toEqual(jasmine.objectContaining({ resistencia_conjuros: null }));
+        });
+
         it('la reducción del daño, como mucho 100 caracteres', () => {
             component.form.controls.reduccion_dano.setValue('x'.repeat(101));
             expect(component.form.controls.reduccion_dano.invalid).toBeTrue();

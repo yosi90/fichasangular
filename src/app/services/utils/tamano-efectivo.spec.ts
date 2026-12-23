@@ -72,6 +72,12 @@ describe('tamano-efectivo', () => {
         expect(efectivo.ficha.alcance).toBe(10);
     });
 
+    it('una cuadrúpeda mediana que crece es larga (el grifo de su clase de monstruo)', () => {
+        const efectivo = tamanoEfectivo(tamano(5), CATALOGO, [{ origen: 'Aptitud', pasos: 1 }], 5, 5, [], true)!;
+        expect(efectivo.ficha.espacio).toBe(10);
+        expect(efectivo.ficha.alcance).toBe(5);
+    });
+
     it('la raza con espacio o alcance propios los mueve lo que cambia la tabla', () => {
         const efectivo = tamanoEfectivo(tamano(4), CATALOGO, [{ origen: 'Aptitud', pasos: -1 }], 5, 5)!;
         expect(efectivo.ficha.nombre).toBe('Menudo');

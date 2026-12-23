@@ -13,8 +13,8 @@ import { toInt, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/
  * - las aptitudes no se apilan: cuentan el mayor aumento y la mayor reducción;
  * - no se pasa de Minúsculo ni de Colosal (los extremos del catálogo); la fila 0 («Depende») no cambia;
  * - el espacio y el alcance son los de la raza más lo que cambia la tabla 8-4 de un tamaño al otro (`Espacio`, `Alcance` y
- *   `Alcance_largo` de `GET /tamanos`); una raza larga (su alcance es el largo de su tamaño, distinto del alto) sigue la
- *   columna larga. Sin cambio, los de la raza.
+ *   `Alcance_largo` de `GET /tamanos`); una raza larga (su alcance es el largo de su tamaño, distinto del alto; desde
+ *   Mediano o menos, donde coinciden, la cuadrúpeda) sigue la columna larga. Sin cambio, los de la raza.
  * Ningún tamaño va escrito aquí: todo sale del catálogo.
  */
 
@@ -73,7 +73,7 @@ export function pasosDeAptitudes(pasos: number[]): number {
 /**
  * El tamaño con el que cuenta el personaje: `base` es el tamaño de su raza; `catalogo`, los tamaños de `GET /tamanos`;
  * `origenes`, sus aptitudes que lo cambian; `espacio` y `alcance`, los de su raza (sin ellos, los de su tamaño);
- * `plantillas`, sus plantillas que lo cambian. Las categorías: la suma de las de las plantillas más `pasosDeAptitudes`
+ * `plantillas`, sus plantillas que lo cambian; `cuadrupedo`, si lo es su raza. Las categorías: la suma de las de las plantillas más `pasosDeAptitudes`
  * de las aptitudes. `null` sin tamaño de raza.
  */
 export function tamanoEfectivo(
@@ -82,7 +82,8 @@ export function tamanoEfectivo(
     origenes: OrigenTamano[],
     espacio?: number | null,
     alcance?: number | null,
-    plantillas: OrigenTamano[] = []
+    plantillas: OrigenTamano[] = [],
+    cuadrupedo = false
 ): TamanoEfectivo | null {
     const idBase = toInt(base?.Id);
     if (!base || (idBase <= 0 && toText(base?.Nombre).trim().length < 1))
@@ -97,7 +98,7 @@ export function tamanoEfectivo(
     const destino = movido && movido.pasos !== 0 ? movido : null;
     const cambia = destino !== null;
     const fila: Tamano = destino ? destino.tamano : { ...(filaBase ?? {}), ...base } as Tamano;
-    const medidas = espacioYAlcance(filaBase, fila, espacio, alcance, cambia);
+    const medidas = espacioYAlcance(filaBase, fila, espacio, alcance, cambia, cuadrupedo);
     return {
         tamano: fila,
         ficha: {
@@ -159,7 +160,8 @@ function espacioYAlcance(
     fila: Tamano,
     espacio: number | null | undefined,
     alcance: number | null | undefined,
-    cambia: boolean
+    cambia: boolean,
+    cuadrupedo: boolean
 ): { espacio: number | null; alcance: number | null; } {
     const espacioRaza = toNumberOrNull(espacio) ?? toNumberOrNull(filaBase?.Espacio ?? fila.Espacio);
     const alcanceRaza = toNumberOrNull(alcance) ?? toNumberOrNull(filaBase?.Alcance ?? fila.Alcance);
@@ -167,8 +169,9 @@ function espacioYAlcance(
         return { espacio: espacioRaza, alcance: alcanceRaza };
     if (!cambia)
         return { espacio: espacioRaza, alcance: Math.trunc(alcanceRaza) };
-    const largo = toInt(filaBase?.Alcance_largo) !== toInt(filaBase?.Alcance)
-        && Math.trunc(alcanceRaza) === toInt(filaBase?.Alcance_largo);
+    const largo = toInt(filaBase?.Alcance_largo) === toInt(filaBase?.Alcance)
+        ? cuadrupedo
+        : Math.trunc(alcanceRaza) === toInt(filaBase?.Alcance_largo);
     const alcanceFila = (tamano: Tamano | null) => toInt(largo ? tamano?.Alcance_largo : tamano?.Alcance);
     return {
         espacio: Math.max(0, espacioRaza + toNumber(fila.Espacio) - toNumber(filaBase?.Espacio)),

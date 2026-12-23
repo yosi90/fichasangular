@@ -137,6 +137,8 @@ export interface RacialDetalle {
     Energia?: { Id: number; Nombre: string; } | null;
     /** La reducción del daño que da («10/mágica», la aptitud demoníaca del fey'ri; E4 de la revisión del máster de la 8y). */
     Reduccion_dano?: string | null;
+    /** La resistencia a conjuros que da («15 + niveles de otras clases», la pixi de su clase de monstruo; caché `razas` 55). */
+    Resistencia_conjuros?: string | null;
     Dotes: RacialDoteRef[];
     Habilidades: RacialHabilidades;
     /**

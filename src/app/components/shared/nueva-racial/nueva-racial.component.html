@@ -440,12 +440,17 @@
                 </app-efectos-energia-editor>
 
                 <section class="insercion-tarjeta">
-                    <h3 class="insercion-tarjeta__titulo">Energía y reducción del daño</h3>
+                    <h3 class="insercion-tarjeta__titulo">Energía y defensas</h3>
                     <div class="insercion-campos">
                         <mat-form-field appearance="fill">
                             <mat-label>Reducción del daño</mat-label>
                             <input matInput formControlName="reduccion_dano" maxlength="100" placeholder="10/mágica">
                             <mat-error *ngIf="form.controls.reduccion_dano.hasError('maxlength')">Máximo 100 caracteres.</mat-error>
+                        </mat-form-field>
+                        <mat-form-field appearance="fill">
+                            <mat-label>Resistencia a conjuros</mat-label>
+                            <input matInput formControlName="resistencia_conjuros" maxlength="100" placeholder="11 + nivel">
+                            <mat-error *ngIf="form.controls.resistencia_conjuros.hasError('maxlength')">Máximo 100 caracteres.</mat-error>
                         </mat-form-field>
                         <div class="estado-row racial-status-row">
                             <mat-chip-listbox class="boolean-chips" aria-label="De qué energía es">

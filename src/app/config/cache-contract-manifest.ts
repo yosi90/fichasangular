@@ -139,7 +139,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 53 con `Energia_elegida` y `Ajuste_nivel` en cada uno de sus `Raciales` y `Grupos_raciales` (`[{ Grupo, Elecciones,
     // Maximo_con_ajuste? }]`: el fey'ri elige cuatro, como mucho una con asterisco; tanda 8y; API 1.69.0).
     // 54, con `Vulnerabilidades_energia` e `Inmunidades_energia` en sus raciales (tanda 8z; API 1.70.0).
-    { key: "razas", label: "Razas", schemaVersion: 54 },
+    // 55, con la `Resistencia_conjuros` de sus raciales (lote 4 de los manuales; API 1.80.0).
+    { key: "razas", label: "Razas", schemaVersion: 55 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 3 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).

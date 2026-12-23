@@ -18,6 +18,7 @@ export interface RacialCreateCore {
     energia_elegida?: boolean;
     /** La reducción del daño que da («10/mágica»; hasta 100 caracteres; vacía o `null`, ninguna); al modificar, sin ella se conserva. Tanda 8z. */
     reduccion_dano?: string | null;
+    resistencia_conjuros?: string | null;
 }
 
 export interface RacialCreateDote {
