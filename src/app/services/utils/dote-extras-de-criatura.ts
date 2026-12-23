@@ -278,7 +278,7 @@ export function extrasDeCriaturaDeLaDote(dote: Dote | null | undefined, criatura
         case 'conjuro': {
             // La que da su conjuro como aptitud (Marca del dragón aberrante): cualquiera de su lista, lance o no conjuros.
             if (dote?.Conjuro_elegido?.Sin_lanzarlo)
-                return sinRepetidos(extrasConNombre(dote.Conjuro_elegido.Conjuros), (extra) => `${extra.Id}`)
+                return extrasConNombre(dote.Conjuro_elegido.Conjuros)
                     .sort((a, b) => compararTexto(a.Nombre, b.Nombre));
             const conjuros = extrasConNombre(criatura.conjuros ?? [])
                 .filter((c) => cumpleElConjuroElegido(dote, toInt(c.Id), criatura.nivelesDeConjuros?.get(toInt(c.Id)) ?? null,
