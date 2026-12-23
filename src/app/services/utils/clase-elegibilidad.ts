@@ -4,8 +4,8 @@ import { Clase } from "src/app/interfaces/clase";
 import { valorCaracteristicaPorId } from './caracteristicas';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, existeCoincidenciaClaveEntidad } from "./identidad-prerrequisitos";
 import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento } from "./alineamiento-contrato";
-import { normalizarTexto, textosUnicos, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
-import { avisoSinComprobar, frasePrerrequisito } from './prerrequisito-frase';
+import { normalizarTexto, primerIdPositivo, primerTexto, textosUnicos, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
+import { avisoSinComprobar, frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
 import { lanzaConjurosDiarios } from './nivel-lanzador-personaje';
 import { AptitudParaPrerrequisitos, ConjuroParaPrerrequisitos, EvaluacionPrerrequisito, DeidadDelPersonaje, ExClaseDelPersonaje, SalvacionesBase, compararDeidad, compararExClase, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
@@ -186,38 +186,16 @@ function pick(entry: Record<string, any>, keys: string[]): any {
     return undefined;
 }
 
-function parseOpcional(entry: Record<string, any>): number {
-    return Math.max(0, toInt(pick(entry, ["opcional", "Opcional", "o", "O"]), 0));
-}
-
 function parseNumber(entry: Record<string, any>, keys: string[]): number {
     return toNumber(pick(entry, keys), Number.NaN);
-}
-
-function parseId(entry: Record<string, any>, keys: string[]): number {
-    for (const key of keys) {
-        const n = toNumber(entry?.[key], 0);
-        if (n > 0)
-            return n;
-    }
-    return 0;
-}
-
-function parseNombre(entry: Record<string, any>, keys: string[]): string {
-    for (const key of keys) {
-        const text = `${entry?.[key] ?? ""}`.trim();
-        if (text.length > 0)
-            return text;
-    }
-    return "";
 }
 
 type EvaluacionItem = Omit<EvaluacionPrerrequisito, 'frase'>;
 
 function buildEvaluacionRaza(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const razaId = parseId(entry, ["Id_raza", "id_raza", "IdRaza", "idRaza"]);
-    const razaNombre = parseNombre(entry, ["Raza", "raza", "Nombre_raza", "nombre_raza", "Nombre", "nombre"]);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const razaId = primerIdPositivo(entry, ["Id_raza", "id_raza", "IdRaza", "idRaza"]);
+    const razaNombre = primerTexto(entry, ["Raza", "raza", "Nombre_raza", "nombre_raza", "Nombre", "nombre"]);
     if (razaId <= 0 && normalizarTexto(razaNombre).length < 1) {
         return {
             grupoOpcional,
@@ -236,9 +214,9 @@ function buildEvaluacionRaza(entry: Record<string, any>, ctx: ClaseEvaluacionCon
 }
 
 function buildEvaluacionNoRaza(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const razaId = parseId(entry, ["Id_raza", "id_raza", "IdRaza", "idRaza"]);
-    const razaNombre = parseNombre(entry, ["Raza", "raza", "Nombre_raza", "nombre_raza", "Nombre", "nombre"]);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const razaId = primerIdPositivo(entry, ["Id_raza", "id_raza", "IdRaza", "idRaza"]);
+    const razaNombre = primerTexto(entry, ["Raza", "raza", "Nombre_raza", "nombre_raza", "Nombre", "nombre"]);
     if (razaId <= 0 && normalizarTexto(razaNombre).length < 1) {
         return {
             grupoOpcional,
@@ -298,18 +276,18 @@ export function incumpleDeidadTutelar(clase: Clase | null | undefined, deidad: D
 }
 
 function buildEvaluacionSubtipo(entry: Record<string, any>, ctx: ClaseEvaluacionContexto, prohibido = false): EvaluacionItem {
-    return { grupoOpcional: parseOpcional(entry), ...compararSubtipo(entry, ctx.identidad.subtipos, prohibido) };
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararSubtipo(entry, ctx.identidad.subtipos, prohibido) };
 }
 
 /** El tipo de criatura que pide o prohíbe la clase, con el que tiene ahora (con sus plantillas) y los que cuenta como. */
 function buildEvaluacionTipoCriatura(entry: Record<string, any>, ctx: ClaseEvaluacionContexto, prohibido: boolean): EvaluacionItem {
     const tipos = ctx.identidad.tiposEfectivos ?? ctx.identidad.tiposCriatura;
-    return { grupoOpcional: parseOpcional(entry), ...compararTipoCriatura(entry, tipos, prohibido) };
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararTipoCriatura(entry, tipos, prohibido) };
 }
 
 function buildEvaluacionCaracteristica(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idCaracteristica = parseId(entry, ["Id_caracteristica", "id_caracteristica", "c", "Id", "id"]);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idCaracteristica = primerIdPositivo(entry, ["Id_caracteristica", "id_caracteristica", "c", "Id", "id"]);
     const cantidad = toNumber(pick(entry, ["Cantidad", "cantidad", "Valor", "valor", "d"]), Number.NaN);
     // El máximo, opcional (`Maximo`; `null` o sin él, sin tope).
     const maximo = toNumber(pick(entry, ["Maximo", "maximo"]), 0);
@@ -325,7 +303,7 @@ function buildEvaluacionCaracteristica(entry: Record<string, any>, ctx: ClaseEva
 }
 
 function buildEvaluacionAtaqueBase(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
     const requerido = toNumber(pick(entry, ["Cantidad", "cantidad", "Valor", "valor", "Ataque_base", "ataque_base", "d"]), Number.NaN);
     const evaluable = Number.isFinite(requerido);
     const cumple = evaluable ? ctx.ataqueBase >= requerido : false;
@@ -342,7 +320,7 @@ function buildEvaluacionAlineamiento(
     alineamientoActualId: number,
     prohibido: boolean
 ): EvaluacionItem {
-    return { grupoOpcional: parseOpcional(entry), ...compararAlineamientoBasico(idBasicoDePrerrequisitoAlineamiento(entry), alineamientoActualId, prohibido) };
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararAlineamientoBasico(idBasicoDePrerrequisitoAlineamiento(entry), alineamientoActualId, prohibido) };
 }
 
 function buildEvaluacionActitud(
@@ -350,18 +328,18 @@ function buildEvaluacionActitud(
     alineamientoActualId: number,
     prohibido: boolean
 ): EvaluacionItem {
-    return { grupoOpcional: parseOpcional(entry), ...compararActitud(entry, alineamientoActualId, prohibido) };
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararActitud(entry, alineamientoActualId, prohibido) };
 }
 
 function buildEvaluacionGenero(entry: Record<string, any>, generoActual: string): EvaluacionItem {
     // El nombre del género lo da la API (`Genero_nombre`, de la tabla `genero`); `Genero` es su id.
-    return { grupoOpcional: parseOpcional(entry), ...compararGenero(parseNombre(entry, ["Genero_nombre", "genero_nombre"]), generoActual) };
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararGenero(primerTexto(entry, ["Genero_nombre", "genero_nombre"]), generoActual) };
 }
 
 function buildEvaluacionDote(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idDote = parseId(entry, ["Id_dote_prerrequisito", "Id_dote", "id_dote", "Id", "id", "i"]);
-    const nombreDote = parseNombre(entry, ["Dote_prerrequisito", "Dote", "dote", "Nombre", "nombre"]);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idDote = primerIdPositivo(entry, ["Id_dote_prerrequisito", "Id_dote", "id_dote", "Id", "id", "i"]);
+    const nombreDote = primerTexto(entry, ["Dote_prerrequisito", "Dote", "dote", "Nombre", "nombre"]);
     const nombreNorm = normalizarTexto(nombreDote);
     const repetidoReq = Math.max(0, toInt(pick(entry, ["Repetido", "repetido", "r"]), 0));
     const cantidadReq = repetidoReq > 0 ? repetidoReq : 1;
@@ -396,9 +374,9 @@ function buildEvaluacionDote(entry: Record<string, any>, ctx: ClaseEvaluacionCon
 }
 
 function buildEvaluacionIdioma(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idIdioma = parseId(entry, ["Id_idioma", "id_idioma", "Id", "id", "i"]);
-    const nombreIdioma = parseNombre(entry, ["Idioma", "idioma", "Nombre", "nombre"]);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idIdioma = primerIdPositivo(entry, ["Id_idioma", "id_idioma", "Id", "id", "i"]);
+    const nombreIdioma = primerTexto(entry, ["Idioma", "idioma", "Nombre", "nombre"]);
     const nombreNorm = normalizarTexto(nombreIdioma);
     const cumple = ctx.idiomas.some((i) => {
         if (idIdioma > 0 && toNumber(i.id) === idIdioma)
@@ -415,9 +393,9 @@ function buildEvaluacionIdioma(entry: Record<string, any>, ctx: ClaseEvaluacionC
 }
 
 function buildEvaluacionDominio(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idDominio = parseId(entry, ["Id_dominio", "id_dominio", "Id", "id", "i"]);
-    const nombreDominio = parseNombre(entry, ["Dominio", "dominio", "Nombre", "nombre"]);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idDominio = primerIdPositivo(entry, ["Id_dominio", "id_dominio", "Id", "id", "i"]);
+    const nombreDominio = primerTexto(entry, ["Dominio", "dominio", "Nombre", "nombre"]);
     const nombreNorm = normalizarTexto(nombreDominio);
     const dominiosActuales = ctx.dominios ?? [];
     const cumple = dominiosActuales.some((d) => {
@@ -441,9 +419,9 @@ function buildEvaluacionCompetencia(
     nombreKeys: string[],
     razonUnknown: string
 ): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idReq = parseId(entry, idKeys);
-    const nombreReq = parseNombre(entry, nombreKeys);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idReq = primerIdPositivo(entry, idKeys);
+    const nombreReq = primerTexto(entry, nombreKeys);
     const nombreReqNorm = normalizarTexto(nombreReq);
     const evaluable = idReq > 0 || nombreReqNorm.length > 0;
     const cumple = actuales.some((actual) => {
@@ -461,9 +439,9 @@ function buildEvaluacionCompetencia(
 }
 
 function buildEvaluacionConjuro(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idConjuro = parseId(entry, ["Id_conjuro", "id_conjuro", "IdConjuro", "idConjuro", "Id", "id", "i"]);
-    const nombreConjuro = parseNombre(entry, ["Conjuro", "conjuro", "Poder", "poder", "Nombre", "nombre"]);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idConjuro = primerIdPositivo(entry, ["Id_conjuro", "id_conjuro", "IdConjuro", "idConjuro", "Id", "id", "i"]);
+    const nombreConjuro = primerTexto(entry, ["Conjuro", "conjuro", "Poder", "poder", "Nombre", "nombre"]);
     const nombreNorm = normalizarTexto(nombreConjuro);
     // Con `Tipo_lanzamiento` (tanda 8b): solo si lo lanza desde una clase de ese tipo («como conjuro arcano»).
     const tipo = normalizarTexto(`${entry?.["Tipo_lanzamiento"] ?? entry?.["tipo_lanzamiento"] ?? ""}`);
@@ -485,7 +463,7 @@ function buildEvaluacionConjuro(entry: Record<string, any>, ctx: ClaseEvaluacion
 }
 
 function buildEvaluacionDg(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
     const requerido = parseNumber(entry, ["Cantidad", "cantidad", "Valor", "valor", "c"]);
     const actual = Math.max(0, toInt(ctx.dgTotal));
     const evaluable = Number.isFinite(requerido);
@@ -499,9 +477,9 @@ function buildEvaluacionDg(entry: Record<string, any>, ctx: ClaseEvaluacionConte
 }
 
 function buildEvaluacionNivelEscuela(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
-    const idEscuelaReq = parseId(entry, ["Id_escuela", "id_escuela", "IdEscuela", "idEscuela", "Id", "id", "i"]);
-    const nombreEscuelaReq = parseNombre(entry, ["Escuela", "escuela", "Nombre", "nombre"]);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
+    const idEscuelaReq = primerIdPositivo(entry, ["Id_escuela", "id_escuela", "IdEscuela", "idEscuela", "Id", "id", "i"]);
+    const nombreEscuelaReq = primerTexto(entry, ["Escuela", "escuela", "Nombre", "nombre"]);
     const nombreEscuelaReqNorm = normalizarTexto(nombreEscuelaReq);
     const nivelReq = parseNumber(entry, ["Cantidad", "cantidad", "Nivel", "nivel", "Valor", "valor", "c", "n"]);
     const escuela = ctx.escuelaEspecialista;
@@ -529,7 +507,7 @@ function buildEvaluacionNivelEscuela(entry: Record<string, any>, ctx: ClaseEvalu
 }
 
 function buildEvaluacionRangosHabilidad(entry: Record<string, any>, ctx: ClaseEvaluacionContexto, pedidos: Record<string, any>[]): EvaluacionItem {
-    return { grupoOpcional: parseOpcional(entry), ...compararRangosHabilidad(entry, ctx.habilidades ?? [], pedidos) };
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararRangosHabilidad(entry, ctx.habilidades ?? [], pedidos) };
 }
 
 // Un grado de un especial que se suma entre clases («Ataque furtivo +3d6») se cumple con el total de todas.
@@ -542,7 +520,7 @@ function buildEvaluacionNumeroMinimo(
     actual: number,
     razonUnknown: string
 ): EvaluacionItem {
-    const grupoOpcional = parseOpcional(entry);
+    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
     const requerido = parseNumber(entry, ["Nivel", "nivel", "Cantidad", "cantidad", "Valor", "valor", "c"]);
     const evaluable = Number.isFinite(requerido);
     const cumple = evaluable ? actual >= requerido : false;
@@ -555,8 +533,8 @@ function buildEvaluacionNumeroMinimo(
 }
 
 function buildEvaluacionTamano(entry: Record<string, any>, ctx: ClaseEvaluacionContexto, maximo: boolean): EvaluacionItem {
-    const requerido = parseId(entry, ["Id_tamano", "id_tamano", "IdTamano", "idTamano", "Cantidad", "cantidad", "Valor", "valor", "c"]);
-    return { grupoOpcional: parseOpcional(entry), ...compararTamano(requerido, ctx.tamanoId, maximo) };
+    const requerido = primerIdPositivo(entry, ["Id_tamano", "id_tamano", "IdTamano", "idTamano", "Cantidad", "cantidad", "Valor", "valor", "c"]);
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararTamano(requerido, ctx.tamanoId, maximo) };
 }
 
 function evaluarFamilia(
@@ -700,14 +678,14 @@ export function evaluarElegibilidadClase(clase: Clase, ctx: ClaseEvaluacionConte
     // Con la bandera y sin filas, obligatorio igual.
     const deidadPatrona = toArray<Record<string, any>>(prer?.deidad_patrona);
     evaluarFamilia(motivos, "deidad_patrona", flags?.deidad_patrona, deidadPatrona.length > 0 ? deidadPatrona : [{ Opcional: 0 }], (entry) => ({
-        grupoOpcional: parseOpcional(entry),
+        grupoOpcional: grupoOpcionalPrerrequisito(entry),
         evaluable: true,
         cumple: !!ctx.deidad,
         razonUnknown: "",
     }));
     // Unas salvaciones base mínimas (el diabolista, Voluntad +5; tanda 8b): las de sus clases con el bonificador épico.
     evaluarFamilia(motivos, "salvacion_minimo", flags?.salvacion_minimo, toArray(prer?.salvacion_minimo), (entry) => ({
-        grupoOpcional: parseOpcional(entry),
+        grupoOpcional: grupoOpcionalPrerrequisito(entry),
         ...compararSalvacionMinima(entry, ctx.salvacionesBase),
     }));
     // Un requisito que confirma el jugador o el máster (la misión del emisario divino; tanda 8c): la web no puede
@@ -717,7 +695,7 @@ export function evaluarElegibilidadClase(clase: Clase, ctx: ClaseEvaluacionConte
     // clases ex de la ficha guardada, con el nivel en ellas (`Nivel_minimo`: con el que su tabla le daba esos conjuros). En
     // el alta no hay ninguna, así que solo se llega en una sesión, después de caer.
     evaluarFamilia(motivos, "ex_clase", flags?.ex_clase, toArray(prer?.ex_clase), (entry) => ({
-        grupoOpcional: parseOpcional(entry),
+        grupoOpcional: grupoOpcionalPrerrequisito(entry),
         ...compararExClase(entry, ctx.exClases ?? []),
     }));
     const incarnum = ctx.incarnum ?? incarnumParaPrerrequisitos(null);
@@ -727,7 +705,7 @@ export function evaluarElegibilidadClase(clase: Clase, ctx: ClaseEvaluacionConte
         (flags as Record<string, boolean | undefined>)?.[clave],
         toArray(prer?.[clave as keyof Clase["Prerrequisitos"]]),
         (entry) => ({
-            grupoOpcional: parseOpcional(entry),
+            grupoOpcional: grupoOpcionalPrerrequisito(entry),
             evaluable: true,
             cumple: !!cumplePrerrequisitoIncarnum(clave, entry, incarnum, toNumber(ctx.lanzador?.arcano)),
             razonUnknown: '',
