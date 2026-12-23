@@ -261,7 +261,7 @@ describe('NuevaPlantillaComponent', () => {
             expect(id).toBe(21);
             expect(cuerpo.plantilla.iniciativa).toBe(2);
             // Lo que no se tocó va también: el PUT reemplaza la plantilla entera.
-            expect(cuerpo.raciales).toEqual([{ id_racial: 70, dg: 1 }]);
+            expect(cuerpo.raciales).toEqual([{ id_racial: 70, dg: 1, opcional: 0 }]);
             expect(cuerpo.dotes).toEqual([{ id_dote: 30, id_extra: 5, dg: 3, solo_si_cumple: false, adicional: false }]);
             expect(cuerpo.prerrequisitos.tamano_minimo).toEqual([{ id_tamano: 3, opcional: 0 }]);
             expect(cuerpo.plantilla.mult_dg_lic).toBe(2);

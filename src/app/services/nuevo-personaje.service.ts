@@ -87,6 +87,7 @@ import { Competencias } from '../interfaces/genericas';
 import { createRacialPlaceholder, normalizeRaciales } from './utils/racial-mapper';
 import { ajusteDeLosRaciales, getClaveSeleccionRacial, resolverRacialesFinales, SeleccionRacialesOpcionales } from './utils/racial-opcionales';
 import { evaluarGruposParaSelectorRacial } from './utils/racial-prerrequisitos';
+import { gruposDeLaPlantilla, plantillaConLoQueTiene, plantillaConSusElecciones } from './utils/plantilla-elecciones';
 import type { GrupoRacialOpcionalModal } from 'src/app/components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
 import { aplicarProgresionRacial, momentoDeProgresion, ResultadoProgresionRacial, tieneProgresionRacial, velocidadConProgresion } from './utils/racial-progresion';
 import { sortilegasConLasDeRasgos } from './utils/racial-sortilegas';
@@ -2460,11 +2461,25 @@ export class NuevoPersonajeService {
         this.recalcularSimulacionPlantillas();
     }
 
-    agregarPlantillaSeleccion(plantilla: Plantilla): boolean {
+    /**
+     * Los rasgos a elegir de la plantilla para el selector de rasgos opcionales, con lo que cumple de sus prerrequisitos;
+     * vacío si no tiene.
+     */
+    gruposAElegirDeLaPlantilla(plantilla: Plantilla): GrupoRacialOpcionalModal[] {
+        const grupos = gruposDeLaPlantilla(plantilla);
+        return grupos.length < 1 ? []
+            : evaluarGruposParaSelectorRacial(grupos, this.identidadPrerrequisitosActual(), this.caracteristicasActuales({ sinValor: 'sinComprobar' }));
+    }
+
+    /** Toma la plantilla con lo elegido de sus rasgos a elegir; `false` si ya la tiene o falta algo por elegir. */
+    agregarPlantillaSeleccion(plantilla: Plantilla, seleccion: SeleccionRacialesOpcionales | null = null): boolean {
         if (this.estadoFlujo.plantillas.seleccionadas.some(p => p.Id === plantilla.Id))
             return false;
+        const conLoElegido = plantillaConSusElecciones(plantilla, seleccion);
+        if (!conLoElegido)
+            return false;
 
-        this.estadoFlujo.plantillas.seleccionadas.push(plantilla);
+        this.estadoFlujo.plantillas.seleccionadas.push(conLoElegido);
         this.recalcularSimulacionPlantillas();
         return true;
     }
@@ -15200,7 +15215,7 @@ export class NuevoPersonajeService {
             .filter((d) => d?.tipo === 'requisitos_dote').map((d) => toInt(d?.idElemento)).filter((id) => id > 0));
         this.razaSeleccionada = this.clonarProfundo(datos.raza ?? (pj.Raza as Raza) ?? null);
         this.razaBaseSeleccionadaCompleta = this.clonarProfundo(datos.razaBase ?? null);
-        const plantillas = this.clonarProfundo(datos.plantillas ?? []);
+        const plantillas = this.clonarProfundo(datos.plantillas ?? []).map((p) => plantillaConLoQueTiene(p, pj.Raciales));
         this.estadoFlujo.plantillas.seleccionadas = plantillas;
         this.estadoFlujo.plantillas.confirmadasIds = plantillas.map((p) => toInt(p?.Id)).filter((id) => id > 0);
         this.plantillasConDotesDecididas = new Set(this.estadoFlujo.plantillas.confirmadasIds);

@@ -4,6 +4,7 @@ import { Auth } from '@angular/fire/auth';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { CosteAlAdquirirComponent, faltanPo, saldoEnPo, textoLeFaltanPo } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
+import { SelectorRacialesOpcionalesModalComponent } from 'src/app/components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import {
@@ -35,6 +36,7 @@ import { DecisionHomebrew, motivoHomebrew, motivosQueConfirmar } from 'src/app/s
 import { evaluarPlantillaParaElegir, PlantillaEvaluacionParaElegir, plantillaSeOfrece } from 'src/app/services/utils/plantilla-elegibilidad';
 import { campanaDejaSaltarAlineamiento, campanaDejaSaltarRequisitosPlantilla, modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
 import { carasDado, sumarAlTotalDePg } from 'src/app/services/utils/puntos-golpe';
+import { SeleccionRacialesOpcionales } from 'src/app/services/utils/racial-opcionales';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import {
     cambiosDeLasMascotas, EstadoDeLasMascotas, sinLoQueYaNoDaLaMascota,
@@ -305,7 +307,14 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
         ], this.pj?.Oficial === false);
         if (motivos.length > 0 && !await confirmarEleccionHomebrew(`Adquirir ${plantilla.Nombre}`, motivos))
             return;
-        if (!this.svc.agregarPlantillaSeleccion(this.svc.EstadoFlujo.plantillas.disponibles.find((p) => p.Id === plantilla.Id) ?? plantilla))
+        const delCatalogo = this.svc.EstadoFlujo.plantillas.disponibles.find((p) => p.Id === plantilla.Id) ?? plantilla;
+        // Sus rasgos a elegir (la variedad del semidragón), con el selector de la creación; al cerrarlo, no la toma.
+        const grupos = this.svc.gruposAElegirDeLaPlantilla(delCatalogo);
+        const seleccion = grupos.length < 1 ? null
+            : await this.selectores.abrir<SeleccionRacialesOpcionales>(SelectorRacialesOpcionalesModalComponent, {
+                grupos, titulo: `Las elecciones de ${plantilla.Nombre}`, razaContextoNombre: `${plantilla.Nombre ?? ''}`,
+            }, ['confirmar'], ['cerrar']);
+        if ((grupos.length > 0 && !seleccion) || !this.svc.agregarPlantillaSeleccion(delCatalogo, seleccion))
             return;
         this.elegida = plantilla;
         this.sinRequisitos = opcion.estado === 'saltable';

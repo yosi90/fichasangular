@@ -889,6 +889,20 @@ describe('Las dotes, los subtipos y los requisitos de las plantillas (2026-11-13
         });
     });
 
+    it('una plantilla con rasgos a elegir pide lo elegido y solo da eso (API 1.80.0)', () => {
+        const rasgo = (Id: number, Nombre: string, Opcional?: number) => ({ Racial: { Id, Nombre }, Dg: 0, ...(Opcional ? { Opcional } : {}) });
+        const variedad = { ...BASE, Id: 160, Nombre: 'Semidragón de prueba',
+            Raciales: [rasgo(901, 'Siempre'), rasgo(902, 'Rojo', 1), rasgo(903, 'Azul', 1)], Grupos_raciales: [] } as unknown as Plantilla;
+        const svc = crear(HUMANO, { Fuerza: 15 });
+        expect(svc.gruposAElegirDeLaPlantilla(variedad)[0].opciones.map((opcion) => opcion.clave)).toEqual(['id:902', 'id:903']);
+        expect(svc.agregarPlantillaSeleccion(variedad)).toBeFalse();
+        expect(svc.agregarPlantillaSeleccion(variedad, { 1: 'id:903' })).toBeTrue();
+        const ids = svc.PersonajeCreacion.Raciales.map((racial) => racial.Id);
+        expect(ids).toContain(901);
+        expect(ids).toContain(903);
+        expect(ids).not.toContain(902);
+    });
+
     it('los requisitos nuevos: un psiónico que manifieste poderes de 6.º nivel (el erudito espectral, El psiónico completo, pág. 138)', () => {
         const svc = crear(HUMANO, { Fuerza: 15 });
         aplicarNivel(svc, GUERRERO, 'Fuerza');

@@ -178,6 +178,8 @@ export type PlantillaFormularioValor =
 /** Una aptitud racial o un ataque especial que da la plantilla, desde sus DG (1: desde el principio). */
 export interface FilaRasgoPlantilla extends FilaNombrada {
     dg: number;
+    /** Solo de una aptitud racial: el grupo del que se elige; 0 o vacío, la da siempre. */
+    opcional?: number | null;
 }
 
 export interface FilaDotePlantilla extends FilaRasgoPlantilla {
@@ -358,8 +360,9 @@ export function valorDesdePlantilla(plantilla: Plantilla): PlantillaFormularioVa
 
 /** Las listas de una plantilla que ya existe; `uid` da un identificador nuevo por fila. */
 export function listasDesdePlantilla(plantilla: Plantilla, uid: () => string): ListasPlantilla {
-    const racial = (item: { Racial: { Id: number; Nombre: string; }; Dg: number; }): FilaRasgoPlantilla => ({
+    const racial = (item: { Racial: { Id: number; Nombre: string; }; Dg: number; Opcional?: number; }): FilaRasgoPlantilla => ({
         uid: uid(), id: toInt(item?.Racial?.Id), nombre: toText(item?.Racial?.Nombre), dg: dgDesde(item?.Dg),
+        opcional: toInt(item?.Opcional),
     });
     return {
         raciales: (plantilla.Raciales ?? []).map(racial).filter((fila) => fila.id > 0),
@@ -566,7 +569,8 @@ export function construirPlantillaRequest(valor: PlantillaFormularioValor, lista
             usos_diarios: `${fila.usos_diarios ?? ''}`.trim(),
             dg: dgDesde(fila.dg),
         })),
-        raciales: listas.raciales.filter((fila) => fila.id > 0).map((fila) => ({ id_racial: toInt(fila.id), dg: dgDesde(fila.dg) })),
+        raciales: listas.raciales.filter((fila) => fila.id > 0)
+            .map((fila) => ({ id_racial: toInt(fila.id), dg: dgDesde(fila.dg), opcional: Math.max(0, toInt(fila.opcional)) })),
         ataquesEspeciales: listas.ataquesEspeciales.filter((fila) => fila.id > 0)
             .map((fila) => ({ id_racial: toInt(fila.id), dg: dgDesde(fila.dg) })),
         armas_naturales: cuerpoDeArmasNaturales(listas.armasNaturales ?? [], true),

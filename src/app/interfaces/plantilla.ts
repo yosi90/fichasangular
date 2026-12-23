@@ -93,6 +93,8 @@ export interface PlantillaSortilega {
 export interface PlantillaRacialContextual {
     Racial: RacialDetalle;
     Dg: number;
+    /** El grupo del que se elige (API 1.80.0); sin él, la plantilla lo da siempre. */
+    Opcional?: number;
 }
 
 export interface PlantillaPrerrequisitosFlags {
@@ -266,6 +268,8 @@ export interface Plantilla {
     Habilidades: PlantillaHabilidadRef[];
     Sortilegas: PlantillaSortilega[];
     Raciales: PlantillaRacialContextual[];
+    /** Cuántos rasgos se eligen de cada grupo; el que no está, uno. */
+    Grupos_raciales?: { Grupo: number; Elecciones: number; }[];
     Ataques_especiales: PlantillaRacialContextual[];
     /** Las armas naturales que da o quita, con su forma y su modo (`Ataques` y `Ataque_completo` son su descripción). */
     Armas_naturales?: ArmaNaturalPlantilla[];
@@ -374,7 +378,8 @@ export interface PlantillaCreateRequest {
     dotes: { id_dote: number; id_extra?: number; dg: number; solo_si_cumple?: boolean; adicional?: boolean; }[];
     habilidades: { id_habilidad: number; rangos: number; id_extra?: number; varios?: string; }[];
     sortilegas: { id_conjuro: number; nivel_lanzador: number; usos_diarios: string; dg: number; }[];
-    raciales: { id_racial: number; dg: number; }[];
+    /** `opcional`: el grupo del que se elige; 0, la plantilla lo da siempre. */
+    raciales: { id_racial: number; dg: number; opcional: number; }[];
     ataquesEspeciales: { id_racial: number; dg: number; }[];
     /** Las armas naturales con su modo y su forma; si no viene, la edición conserva las que hay. */
     armas_naturales?: ArmaNaturalCreate[];

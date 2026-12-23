@@ -339,6 +339,11 @@
                             <mat-label>Desde DG</mat-label>
                             <input matInput type="number" min="1" step="1" [(ngModel)]="fila.dg" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alCambiar()">
                         </mat-form-field>
+                        <mat-form-field appearance="fill" class="plantilla-fila__corto" subscriptSizing="dynamic" *ngIf="clave === 'raciales'"
+                            matTooltip="Los rasgos del mismo grupo se eligen: uno de cada grupo. Vacío, la plantilla lo da siempre.">
+                            <mat-label>Grupo a elegir</mat-label>
+                            <input matInput type="number" min="0" step="1" [ngModel]="fila.opcional || null" (ngModelChange)="fila.opcional = $event; alCambiar()" [ngModelOptions]="{ standalone: true }">
+                        </mat-form-field>
                         <ng-container *ngIf="clave === 'sortilegas'">
                             <mat-form-field appearance="fill" class="plantilla-fila__corto" subscriptSizing="dynamic">
                                 <mat-label>Nivel de lanzador</mat-label>

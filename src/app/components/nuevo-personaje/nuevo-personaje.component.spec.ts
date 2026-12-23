@@ -3752,6 +3752,26 @@ describe('NuevoPersonajeComponent', () => {
         expect(swalSpy).not.toHaveBeenCalled();
     });
 
+    it('una plantilla con rasgos a elegir abre el selector: al cerrarlo no se toma y al confirmar da lo elegido (API 1.80.0)', () => {
+        component.seleccionarRaza(crearRazaMock());
+        const variedad = crearPlantillaMock({ Id: 830, Nombre: 'Semidragón', Raciales: [
+            { Racial: { Id: 902, Nombre: 'Rojo' }, Dg: 0, Opcional: 1 }, { Racial: { Id: 903, Nombre: 'Azul' }, Dg: 0, Opcional: 1 },
+        ] as any });
+        const tomada = () => component.plantillasSeleccionadas.find((p) => p.Id === 830);
+
+        component.seleccionarPlantilla(variedad);
+        expect(component.modalSelectorRacialesOpcionalesAbierto).toBeTrue();
+        component.onCerrarModalRacialesOpcionales();
+        expect(component.modalSelectorRacialesOpcionalesAbierto).toBeFalse();
+        expect(tomada()).toBeUndefined();
+
+        component.seleccionarPlantilla(variedad);
+        component.onConfirmarRacialesOpcionales({ 1: 'id:903' });
+        expect(component.modalSelectorRacialesOpcionalesAbierto).toBeFalse();
+        expect(tomada()?.Raciales.map((item) => item.Racial.Id)).toEqual([903]);
+        expect(component.Personaje.Raciales.map((racial) => racial.Id)).toContain(903);
+    });
+
     it('una dote homebrew se confirma antes de cerrar su selector: al cancelar, el selector sigue abierto', async () => {
         const dote: any = { Id: 900, Nombre: 'Dote de la casa', Oficial: false };
         component.modalSelectorDotesAbierto = true;

@@ -75,7 +75,7 @@ describe('plantilla-formulario', () => {
         expect(cuerpo.plantilla.id_tipo_criatura_dg_lic).toBe(0);
         expect('con_dg_lic' in cuerpo.plantilla).toBeFalse();
 
-        expect(cuerpo.raciales).toEqual([{ id_racial: 70, dg: 1 }]);
+        expect(cuerpo.raciales).toEqual([{ id_racial: 70, dg: 1, opcional: 0 }]);
         expect(cuerpo.ataquesEspeciales).toEqual([]);
         // Con sus dos marcas: la condicional (MM1, pág. 258) y la adicional (MM1, pág. 178).
         expect(cuerpo.dotes).toEqual([{ id_dote: 30, dg: 3, solo_si_cumple: true, adicional: false },

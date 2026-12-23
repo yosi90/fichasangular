@@ -272,9 +272,11 @@ interface RacialPlantilla {
     desde: string;
 }
 
-/** Las que tienen nombre, en su orden. */
+/** Las que tienen nombre. */
 function racialesVisibles(raciales: PlantillaRacialContextual[] | null | undefined): RacialPlantilla[] {
     return (raciales ?? [])
         .filter((item) => tieneTextoVisible(item?.Racial?.Nombre))
-        .map((item) => ({ racial: item.Racial, desde: textoDesdeDg(item.Dg) }));
+        // Los que se eligen, por su grupo y detrás de los que da siempre.
+        .sort((a, b) => toNumber(a.Opcional) - toNumber(b.Opcional))
+        .map((item) => ({ racial: item.Racial, desde: [textoDesdeDg(item.Dg), toNumber(item.Opcional) > 0 ? 'a elegir' : ''].filter(Boolean).join(' · ') }));
 }

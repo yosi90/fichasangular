@@ -333,7 +333,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 34, con `Vulnerabilidades_energia` e `Inmunidades_energia` en sus raciales (tanda 8z; API 1.70.0).
     // 35 con las dotes de la 36 dentro (el prerrequisito `exclusiva`) (contenido de los manuales, lote 1; API 1.72.0).
     // 36 con las dotes de la 38 dentro (dotes de los manuales, lote B; API 1.79.0).
-    // 37 con `Ca_modificadores` (`[{ Objetivo, Modo, Valor, Caracteristica, Minimo, Tamano }]`; API 1.80.0).
+    // 37 con `Ca_modificadores` (`[{ Objetivo, Modo, Valor, Caracteristica, Minimo, Tamano }]`) y los rasgos a elegir
+    // (`Raciales[].Opcional` y `Grupos_raciales`; API 1.80.0).
     { key: "plantillas", label: "Plantillas", schemaVersion: 37 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 2 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.

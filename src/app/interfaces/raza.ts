@@ -244,7 +244,7 @@ export interface ListaLanzamientoRaza {
 export interface GrupoRacialesRaza {
     Grupo: number;
     Elecciones: number;
-    Maximo_con_ajuste: number | null;
+    Maximo_con_ajuste?: number | null;
 }
 
 /** Una fila de `Raza.Dotes_por_nivel_lanzador`. */

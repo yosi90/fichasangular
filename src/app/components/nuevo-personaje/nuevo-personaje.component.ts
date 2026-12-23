@@ -622,6 +622,8 @@ export class NuevoPersonajeComponent {
     private resolverSelectorDotes: ((seleccion: DoteSeleccionConfirmada | 'omitir' | null) => void) | null = null;
     /** Con el selector de raciales abierto para una elección de la progresión: lo que se elige (`null`, cerrado sin elegir). */
     private resolverEleccionRacial: ((clave: string | null) => void) | null = null;
+    /** Quién espera lo elegido de los rasgos a elegir de una plantilla. */
+    private resolverEleccionPlantilla: ((seleccion: SeleccionRacialesOpcionales | null) => void) | null = null;
     private resolverSelectorEnemigoPredilecto: ((seleccionId: number | null) => void) | null = null;
     private resolverSelectorExtraHabilidad: ((valor: string | null) => void) | null = null;
     selectorIdiomaTitulo = 'Seleccionar idioma extra';
@@ -3819,8 +3821,11 @@ export class NuevoPersonajeComponent {
     onCerrarModalRacialesOpcionales(): void {
         const resolver = this.resolverEleccionRacial;
         this.resolverEleccionRacial = null;
+        const dePlantilla = this.resolverEleccionPlantilla;
+        this.resolverEleccionPlantilla = null;
         this.cerrarSelectorRacialesOpcionalesContexto();
         resolver?.(null);
+        dePlantilla?.(null);
     }
 
     /**
@@ -3849,10 +3854,10 @@ export class NuevoPersonajeComponent {
             title: 'Raciales opcionales',
             html: `
                 <p style="text-align:left; margin-bottom:8px;">
-                    Estas opciones aparecen porque tu personaje cuenta como <strong>${nombreRaza}</strong>.
+                    ${this.resolverEleccionPlantilla ? 'Estas opciones son de la plantilla' : 'Estas opciones aparecen porque tu personaje cuenta como'} <strong>${nombreRaza}</strong>.
                 </p>
                 <p style="text-align:left; margin:0;">
-                    Debes elegir las opciones válidas de cada grupo (una, salvo que el grupo diga cuántas) para completar la raza.
+                    Debes elegir las opciones válidas de cada grupo (una, salvo que el grupo diga cuántas).
                 </p>
             `,
             confirmButtonText: 'Entendido',
@@ -3864,7 +3869,7 @@ export class NuevoPersonajeComponent {
     }
 
     onConfirmarRacialesOpcionales(seleccion: SeleccionRacialesOpcionales): void {
-        if (!this.contextoRazaPendienteOpcionales && !this.resolverEleccionRacial)
+        if (!this.contextoRazaPendienteOpcionales && !this.resolverEleccionRacial && !this.resolverEleccionPlantilla)
             return;
         const seleccionValida = this.gruposRacialesOpcionalesModal.every((grupo) => seleccionDelGrupoEvaluadoValida(grupo, seleccion?.[grupo.grupo]));
         if (!seleccionValida) {
@@ -3877,6 +3882,13 @@ export class NuevoPersonajeComponent {
             return;
         }
 
+        if (this.resolverEleccionPlantilla) {
+            const resolver = this.resolverEleccionPlantilla;
+            this.resolverEleccionPlantilla = null;
+            this.cerrarSelectorRacialesOpcionalesContexto();
+            resolver({ ...seleccion });
+            return;
+        }
         // Una elección de la progresión (un solo grupo): su rasgo, sin el aviso de homebrew (lo es de su raza, ya elegida).
         if (this.resolverEleccionRacial) {
             const resolver = this.resolverEleccionRacial;
@@ -4105,14 +4117,37 @@ export class NuevoPersonajeComponent {
      */
     seleccionarPlantilla(plantilla: Plantilla, alElegir: () => void = () => undefined): Promise<boolean> {
         return this.confirmarSiVuelveHomebrew(`Elegir ${plantilla?.Nombre ?? 'la plantilla'}`, [motivoHomebrew('plantilla', plantilla)], () => {
-            alElegir();
-            this.aplicarPlantilla(plantilla);
+            this.conSusElecciones(plantilla, (seleccion) => {
+                alElegir();
+                this.aplicarPlantilla(plantilla, seleccion);
+            });
         });
     }
 
+    /**
+     * Si la plantilla tiene rasgos a elegir (la variedad del semidragón), los pide con el selector de rasgos opcionales y
+     * sigue con lo elegido; al cerrarlo sin elegir, no la toma. Sin ellos, sigue en el acto.
+     */
+    private conSusElecciones(plantilla: Plantilla, seguir: (seleccion: SeleccionRacialesOpcionales | null) => void): void {
+        const grupos = this.nuevoPSvc.gruposAElegirDeLaPlantilla(plantilla);
+        if (grupos.length < 1) {
+            seguir(null);
+            return;
+        }
+        this.razaContextoOpcionalesNombre = `${plantilla?.Nombre ?? ''}`.trim();
+        this.seleccionRacialesOpcionalesPendiente = {};
+        this.gruposRacialesOpcionalesModal = grupos;
+        this.tituloSelectorRacialesOpcionales = `Las elecciones de ${this.razaContextoOpcionalesNombre}`;
+        this.modalSelectorRacialesOpcionalesAbierto = true;
+        this.resolverEleccionPlantilla = (seleccion) => {
+            if (seleccion)
+                seguir(seleccion);
+        };
+    }
+
     /** Añade la plantilla ya confirmada y recalcula lo que depende de ella. */
-    private aplicarPlantilla(plantilla: Plantilla): void {
-        const agregado = this.nuevoPSvc.agregarPlantillaSeleccion(plantilla);
+    private aplicarPlantilla(plantilla: Plantilla, seleccion: SeleccionRacialesOpcionales | null): void {
+        const agregado = this.nuevoPSvc.agregarPlantillaSeleccion(plantilla, seleccion);
         if (!agregado)
             return;
         this.recalcularPlantillasVisibles();
@@ -4135,9 +4170,11 @@ export class NuevoPersonajeComponent {
             return;
         const motivos = [...item.evaluacion.razones, motivoHomebrew('plantilla', item.plantilla)];
         await this.confirmarSiVuelveHomebrew(`Elegir ${item.plantilla.Nombre} sin cumplir sus requisitos`, motivos, () => {
-            this.plantillasConRequisitosSaltados.add(Number(item.plantilla.Id));
-            this.plantillaMirada = null;
-            this.aplicarPlantilla(item.plantilla);
+            this.conSusElecciones(item.plantilla, (seleccion) => {
+                this.plantillasConRequisitosSaltados.add(Number(item.plantilla.Id));
+                this.plantillaMirada = null;
+                this.aplicarPlantilla(item.plantilla, seleccion);
+            });
         });
     }
 

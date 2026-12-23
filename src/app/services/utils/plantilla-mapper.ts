@@ -40,6 +40,7 @@ function normalizeRacialesContextuales(raw: any): PlantillaRacialContextual[] {
     return toArray(raw).map((item: any) => ({
         Racial: normalizeRacial(item?.Racial),
         Dg: toNumber(item?.Dg),
+        ...(toNumber(item?.Opcional) > 0 ? { Opcional: toNumber(item.Opcional) } : {}),
     }));
 }
 
@@ -275,6 +276,8 @@ function construirPlantilla(raw: any, partes: Pick<Plantilla, 'Dotes' | 'Subtipo
             Dg: toNumber(s?.Dg),
         })),
         Raciales: normalizeRacialesContextuales(raw?.Raciales),
+        Grupos_raciales: toArray(raw?.Grupos_raciales)
+            .map((grupo: any) => ({ Grupo: toNumber(grupo?.Grupo), Elecciones: toNumber(grupo?.Elecciones) })),
         Ataques_especiales: normalizeRacialesContextuales(raw?.Ataques_especiales),
         Armas_naturales: leerArmasNaturalesPlantilla(raw?.Armas_naturales),
         Prerrequisitos_flags: normalizePrerrequisitosFlags(raw?.Prerrequisitos_flags),
