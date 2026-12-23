@@ -67,6 +67,7 @@
                 [row]="row"
                 [definition]="group.definition"
                 [catalog]="getCatalog(group.type)"
+                [pairCatalog]="getCatalog(group.definition.pairCatalog ?? group.type)"
                 [disabled]="disabled || loading"
                 (patchChange)="updateRow(row.uid, $event)">
             </app-prerrequisito-catalog-pair-editor>

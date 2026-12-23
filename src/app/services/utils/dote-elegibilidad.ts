@@ -68,7 +68,7 @@ export interface DoteEvaluacionContexto {
     tipoCriaturaNombre?: string;
     /** Otros tipos con los que también cuenta para `tipo_criatura` (la mascota: el de su progresión, además del de su monstruo). */
     otrosTiposCriatura?: Array<{ id: number | null; nombre: string; }>;
-    tiposDote?: Array<{ id: number | null; nombre: string; }>;
+    tiposDote?: Array<{ id: number | null; nombre: string; idDote?: number; }>;
     region?: {
         id: number | null;
         nombre: string;
@@ -431,9 +431,8 @@ function buildEvaluacionTipoCriatura(entry: Record<string, any>, ctx: DoteEvalua
 }
 
 /**
- * `tipo_dote` y `limite_tipo_dote`: si tiene dotes de ese tipo. En `tipo_dote`, `Cantidad` dotes distintas de ese tipo
- * (`conCantidad`; Metamagia mejorada pide cuatro metamágicas; 1 sin el dato); `ctx.tiposDote` lleva una entrada por dote
- * y tipo.
+ * `tipo_dote`: si tiene `Cantidad` dotes distintas de ese tipo (`conCantidad`; Metamagia mejorada pide cuatro
+ * metamágicas; 1 sin el dato); `ctx.tiposDote` lleva una entrada por dote y tipo.
  */
 function buildEvaluacionTipoDote(
     entry: Record<string, any>,
@@ -459,6 +458,13 @@ function buildEvaluacionTipoDote(
         cumple: evaluable ? cumple : false,
         razonUnknown,
     };
+}
+
+/** `limite_tipo_dote`: no tener otra dote de ese tipo (una sola dote regional por personaje); la que se mira no cuenta. */
+function buildEvaluacionLimiteTipoDote(entry: Record<string, any>, ctx: DoteEvaluacionContexto, idDote: number): EvaluacionItem {
+    const otras = (ctx.tiposDote ?? []).filter((tipo) => idDote <= 0 || toNumber(tipo.idDote) !== idDote);
+    const evaluacion = buildEvaluacionTipoDote(entry, { ...ctx, tiposDote: otras }, 'Prerrequisito limite_tipo_dote con formato no reconocido');
+    return { ...evaluacion, cumple: evaluacion.evaluable && !evaluacion.cumple };
 }
 
 function buildEvaluacionRegion(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
@@ -497,10 +503,12 @@ function buildEvaluacionRegion(entry: Record<string, any>, ctx: DoteEvaluacionCo
         || (nombreReqEfectivoNorm.length > 0
             && nombreActualEfectivoNorm.length > 0
             && nombreActualEfectivoNorm === nombreReqEfectivoNorm);
+    // La raza que la acompaña (`Id_raza`, `Raza`; API 1.79.0): tiene que ser también de esa raza.
+    const pideRaza = primerIdPositivo(entry, ['Id_raza']) > 0;
     return {
         grupoOpcional,
         evaluable,
-        cumple: evaluable ? cumple : false,
+        cumple: evaluable ? cumple && (!pideRaza || buildEvaluacionRaza(entry, ctx).cumple) : false,
         razonUnknown: 'Prerrequisito region con formato no reconocido',
     };
 }
@@ -668,7 +676,8 @@ function evaluateFamily(
     idExtraSeleccionado: number,
     extraSeleccionado: string,
     idAlineamiento: number,
-    armaNatural = false
+    armaNatural = false,
+    idDote = 0,
 ): EvaluacionItem[] {
     if (entries.length < 1)
         return [];
@@ -781,7 +790,7 @@ function evaluateFamily(
     if (keyNorm === 'subtipo')
         return entries.map((entry) => ({ grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararSubtipo(entry, ctx.identidad.subtipos, false) }));
     if (keyNorm === 'limite_tipo_dote')
-        return entries.map((entry) => buildEvaluacionTipoDote(entry, ctx, 'Prerrequisito limite_tipo_dote con formato no reconocido'));
+        return entries.map((entry) => buildEvaluacionLimiteTipoDote(entry, ctx, idDote));
     if (keyNorm === 'nivel')
         return entries.map((entry) => buildEvaluacionNumeroMinimo(entry, toNumber(ctx.nivelTotal), 'Prerrequisito nivel con formato no reconocido'));
     if (keyNorm === 'nivel_max')
@@ -988,7 +997,8 @@ export function evaluarElegibilidadDote(input: DoteEvaluacionInput): DoteEvaluac
             idExtraSeleccionado,
             extraSeleccionado,
             idAlineamiento,
-            input?.extraArmaNatural === true
+            input?.extraArmaNatural === true,
+            toNumber(dote.Id)
         );
         evaluaciones.forEach((evaluacion, index) => {
             motivos.registrar({ ...evaluacion, frase: frasePrerrequisito(key, entries[index]) });

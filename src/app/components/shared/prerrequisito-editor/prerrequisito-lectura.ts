@@ -151,6 +151,8 @@ export function filaDeLectura(tipo: PrerequisiteType, item: PrerrequisitoItem, u
     if (tipo === 'criaturas_compatibles')
         // El 0 de destino: «conserva su tipo».
         fila.id_destino = toInt(item?.['Id_tipo_nuevo']);
+    if (tipo === 'region')
+        fila.id_destino = toInt(item?.['Id_raza']);
     if (tipo === 'clase_especial')
         // Sin extra en la lectura (el 0 «Nada» de la base sale `null`), el 0: el «no aplica» que guarda la API.
         fila.id_extra = idExtraLeido(item) ?? 0;

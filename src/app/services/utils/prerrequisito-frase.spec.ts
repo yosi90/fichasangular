@@ -50,6 +50,18 @@ describe('prerrequisito-frase', () => {
         expect(grupos[0].opcional).toBeTrue();
     });
 
+    it('las alternativas con la misma frase salen una vez (las parejas de raza y región)', () => {
+        const grupos = agruparPrerrequisitos({
+            region: [
+                { Id_region: 1, Id_raza: 2, Opcional: 1, Frase: 'Región de origen Aglarond y raza Elfo o Humano' },
+                { Id_region: 1, Id_raza: 3, Opcional: 1, Frase: 'Región de origen Aglarond y raza Elfo o Humano' },
+                { Id_region: 4, Id_raza: 3, Opcional: 1, Frase: 'Humano con región de origen Cormyr' },
+            ],
+        });
+        expect(grupos.length).toBe(1);
+        expect(grupos[0].condiciones.map((c) => c.frase)).toEqual(['Región de origen Aglarond y raza Elfo o Humano', 'Humano con región de origen Cormyr']);
+    });
+
     it('un grupo con una sola alternativa es obligatorio', () => {
         const grupos = agruparPrerrequisitos({
             dote: [{ Id_dote_prerrequisito: 4, Opcional: 0, Frase: 'Soltura con un arma (daga)' }],

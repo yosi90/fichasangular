@@ -102,7 +102,7 @@ export type PrerequisiteEditorKind =
     | 'catalog-only'
     | 'catalog-plus-value'
     | 'catalog-plus-special'
-    /** Dos elementos del mismo catálogo: el que se pide y en qué se convierte (`criaturas_compatibles` de las plantillas). */
+    /** Dos elementos de catálogo: `criaturas_compatibles` de las plantillas y la `region` de las dotes, con su raza. */
     | 'catalog-pair'
     /** Un texto (la condición que confirma el máster de una raza mutada, el requisito `narrativo` de una clase). */
     | 'text-only';
@@ -122,7 +122,7 @@ export interface PrerequisiteRowModel {
     repetido: number;
     requiere_extra: boolean;
     salvacion_tipo: 'fortaleza' | 'reflejos' | 'voluntad';
-    /** El segundo elemento de un tipo `catalog-pair`: el tipo de criatura nuevo de `criaturas_compatibles` (0, «cualquiera»: conserva su tipo). */
+    /** El segundo elemento de un tipo `catalog-pair`: el tipo de criatura nuevo de `criaturas_compatibles` (0, conserva su tipo) o la raza de `region` (0, cualquiera). */
     id_destino?: number;
     /** Los extras que pide una `habilidad` con «requiere extra» (Saber (arcano)…): `Extras` del cuerpo. */
     extras?: number[];
@@ -177,6 +177,10 @@ export interface PrerequisiteEditorDefinition {
     editorKind: PrerequisiteEditorKind;
     catalogLabel?: string;
     valueLabel?: string;
+    /** De qué tipo es el catálogo del segundo elemento de un `catalog-pair` (sin él, el suyo). */
+    pairCatalog?: PrerequisiteType;
+    /** El 0 del segundo elemento de un `catalog-pair`. */
+    pairEmptyLabel?: string;
     usesSaveSelector?: boolean;
     /** Admite el tipo de lanzamiento («como conjuro arcano»; `conjuro_conocido` de las clases, tanda 8b). */
     supportsCastingType?: boolean;

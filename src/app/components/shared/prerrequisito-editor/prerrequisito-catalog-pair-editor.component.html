@@ -18,8 +18,8 @@
             [value]="row.id_destino ?? 0"
             [disabled]="disabled"
             (selectionChange)="patchChange.emit({ id_destino: $event.value })">
-            <mat-option [value]="0">{{nombreSinCambio}}</mat-option>
-            <mat-option *ngFor="let item of origenes" [value]="item.id">
+            <mat-option [value]="0">{{definition.pairEmptyLabel || 'Conserva su tipo'}}</mat-option>
+            <mat-option *ngFor="let item of destinos" [value]="item.id">
                 {{item.nombre}}
             </mat-option>
         </mat-select>

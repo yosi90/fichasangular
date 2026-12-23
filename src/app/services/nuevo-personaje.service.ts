@@ -6031,8 +6031,8 @@ export class NuevoPersonajeService {
         // Una entrada por dote y tipo (cada vez que tiene la dote): `tipo_dote` cuenta las dotes de ese tipo (Metamagia
         // mejorada pide cuatro metamágicas; tanda 8a de las reglas épicas).
         const tiposDote = (() => {
-            const resultado: { id: number | null; nombre: string; }[] = [];
-            const tiposDeUnaDote = (tipos: any[]) => {
+            const resultado: { id: number | null; nombre: string; idDote: number; }[] = [];
+            const tiposDeUnaDote = (tipos: any[], idDote: number) => {
                 const vistos = new Set<string>();
                 tipos.forEach((tipo: any) => {
                     const id = toNumber(tipo?.Id) > 0 ? toNumber(tipo?.Id) : null;
@@ -6041,7 +6041,7 @@ export class NuevoPersonajeService {
                     if ((id === null && normalizarTexto(nombre).length < 1) || vistos.has(clave))
                         return;
                     vistos.add(clave);
-                    resultado.push({ id, nombre });
+                    resultado.push({ id, nombre, idDote });
                 });
             };
             const buscarCatalogo = (idDote: number, nombreDote: string) => {
@@ -6055,9 +6055,9 @@ export class NuevoPersonajeService {
                 const idDote = toNumber(item?.Dote?.Id);
                 const nombreDote = `${item?.Dote?.Nombre ?? ''}`.trim();
                 const doteCatalogo = buscarCatalogo(idDote, nombreDote);
-                tiposDeUnaDote(item?.Dote?.Tipos ?? doteCatalogo?.Tipos ?? []);
+                tiposDeUnaDote(item?.Dote?.Tipos ?? doteCatalogo?.Tipos ?? [], idDote);
             });
-            legacySinContexto.forEach((item) => tiposDeUnaDote(buscarCatalogo(toNumber(item?.id), item?.nombre ?? '')?.Tipos ?? []));
+            legacySinContexto.forEach((item) => tiposDeUnaDote(buscarCatalogo(toNumber(item?.id), item?.nombre ?? '')?.Tipos ?? [], toNumber(item?.id)));
             return resultado;
         })();
 

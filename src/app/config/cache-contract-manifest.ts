@@ -184,8 +184,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 36 con el prerrequisito `exclusiva` (`{ Id_grupo, Grupo, Dotes: [{ Id_dote, Nombre }], Frase }`: las dotes excluyentes,
     // las de herencia del Manual planario) (contenido de los manuales, lote 1; API 1.72.0).
     // 37, con `Prerrequisitos_por_extra` (lo que pide elegir cada extra; tanda 11; API 1.76.0).
-    // 38, con los prerrequisitos `poder_lanzar_conjuro` (`{ Id_conjuro, Conjuro, Opcional, Frase }`) y `subtipo` (las dotes
-    // de los manuales que faltaban por sus requisitos; API 1.79.0). Las que llevan dotes completas dentro suben con ella.
+    // 38, con los prerrequisitos `poder_lanzar_conjuro` (`{ Id_conjuro, Conjuro, Opcional, Frase }`) y `subtipo`, y la
+    // raza de cada región (`Id_raza`, `Raza`; las dotes de los manuales que faltaban por sus requisitos; API 1.79.0). Las que llevan dotes completas dentro suben con ella.
     { key: "dotes", label: "Dotes", schemaVersion: 38 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).

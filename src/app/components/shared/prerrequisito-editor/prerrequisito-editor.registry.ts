@@ -120,7 +120,7 @@ function buildCatalogPayload(
     if (tipo === 'lanz_espontaneo' || tipo === 'poder_lanzar_conjuro')
         return { ...base, Id_conjuro: id, Conjuro: context.getCatalogName(tipo, id) };
     if (tipo === 'limite_tipo_dote')
-        return { ...base, Id_tipo: id, Tipo_dote: context.getCatalogName(tipo, id), Cantidad: valor };
+        return { ...base, Id_tipo: id, Tipo_dote: context.getCatalogName(tipo, id) };
     if (tipo === 'nivel_de_clase')
         return { ...base, Id_clase: id, Clase: context.getCatalogName(tipo, id), Nivel: valor };
     // Con esos niveles de la clase, sin los demás prerrequisitos (Precisión asombrosa, explorador 11; tanda 8e): sin grupo.
@@ -136,8 +136,17 @@ function buildCatalogPayload(
         return { ...base, Id_raza: id, Raza: context.getCatalogName(tipo, id) };
     if (tipo === 'deidad')
         return { ...base, Id_deidad: id, Deidad: context.getCatalogName(tipo, id) };
-    if (tipo === 'region')
-        return { ...base, Id_region: id, Region: context.getCatalogName(tipo, id) };
+    if (tipo === 'region') {
+        // Con la raza que la acompaña (las regionales de Faerûn: «elfo de Aglarond»; API 1.79.0); sin ella, cualquiera.
+        const raza = toInt(row.id_destino, 0);
+        return {
+            ...base,
+            Id_region: id,
+            Region: context.getCatalogName(tipo, id),
+            Id_raza: raza > 0 ? raza : null,
+            Raza: raza > 0 ? context.getCatalogName('raza', raza) : null,
+        };
+    }
     if (tipo === 'salvacion_minimo') {
         const payload = { ...base, Fortaleza: 0, Reflejos: 0, Voluntad: 0 };
         if (row.salvacion_tipo === 'fortaleza')
@@ -458,11 +467,11 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         isComplete: isValueOnlyComplete,
         toPayload: (row) => buildValuePayload(row),
     }),
-    definition('limite_tipo_dote', 'catalog-plus-value', {
+    // No tener otra dote de ese tipo (una sola dote regional); la API no guarda cantidad.
+    definition('limite_tipo_dote', 'catalog-only', {
         requiredCatalogs: ['tipos_dote'],
         catalogLabel: 'Tipo dote',
-        valueLabel: 'Cantidad maxima',
-        isComplete: isCatalogValueComplete,
+        isComplete: isCatalogOnlyComplete,
         toPayload: buildCatalogPayload,
     }),
     definition('nivel', 'value-only', {
@@ -551,9 +560,12 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         isComplete: isCatalogOnlyComplete,
         toPayload: buildCatalogPayload,
     }),
-    definition('region', 'catalog-only', {
-        requiredCatalogs: ['regiones'],
+    definition('region', 'catalog-pair', {
+        requiredCatalogs: ['regiones', 'razas'],
         catalogLabel: 'Region',
+        valueLabel: 'Raza',
+        pairCatalog: 'raza',
+        pairEmptyLabel: 'Cualquiera',
         isComplete: isCatalogOnlyComplete,
         toPayload: buildCatalogPayload,
     }),

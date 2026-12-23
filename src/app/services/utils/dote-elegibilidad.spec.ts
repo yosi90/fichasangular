@@ -625,7 +625,7 @@ describe('dote-elegibilidad', () => {
                 tamano_maximo: [{ Id_tamano: 5, Opcional: 0 }],
                 tamano_minimo: [{ Id_tamano: 3, Opcional: 0 }],
                 tipo_dote: [{ Id_tipo: 8, Opcional: 0 }],
-                limite_tipo_dote: [{ Id_tipo: 8, Opcional: 0 }],
+                limite_tipo_dote: [{ Id_tipo: 9, Opcional: 0 }],
             },
         });
         const resultado = evaluarElegibilidadDote({
@@ -636,6 +636,36 @@ describe('dote-elegibilidad', () => {
             }),
         });
         expect(resultado.estado).toBe('eligible');
+    });
+
+    it('limite_tipo_dote: ninguna otra dote de ese tipo; la que se mira no cuenta', () => {
+        const dote = crearDoteBase({ Prerrequisitos: { limite_tipo_dote: [{ Id_tipo: 6, Tipo: 'Regional', Opcional: 0 }] } });
+        const con = (tiposDote: Array<{ id: number; nombre: string; idDote?: number; }>) => evaluarElegibilidadDote({
+            dote, contexto: crearContextoBase({ tiposDote }),
+        }).estado;
+        expect(con([])).toBe('eligible');
+        expect(con([{ id: 6, nombre: 'Regional', idDote: dote.Id }])).toBe('eligible');
+        expect(con([{ id: 6, nombre: 'Regional', idDote: 90001 }])).toBe('blocked_failed');
+    });
+
+    it('region con raza: hacen falta las dos en la misma pareja', () => {
+        const dote = crearDoteBase({
+            Prerrequisitos: {
+                region: [
+                    { Id_region: 7, Region: 'Aglarond', Id_raza: 3, Raza: 'Elfo', Opcional: 1 },
+                    { Id_region: 8, Region: 'Luiren', Id_raza: 6, Raza: 'Mediano', Opcional: 1 },
+                    { Id_region: 9, Region: 'Cormyr', Id_raza: null, Raza: null, Opcional: 1 },
+                ],
+            },
+        });
+        const base = crearContextoBase();
+        const con = (id: number, nombre: string) => evaluarElegibilidadDote({
+            dote,
+            contexto: { ...base, region: { id, nombre }, identidad: { ...base.identidad, razas: [{ id: 3, nombre: 'Elfo' }] } },
+        }).estado;
+        expect(con(7, 'Aglarond')).toBe('eligible');
+        expect(con(8, 'Luiren')).toBe('blocked_failed');
+        expect(con(9, 'Cormyr')).toBe('eligible');
     });
 
     it('soporta clase_especial con Id_extra 0 como comodin', () => {

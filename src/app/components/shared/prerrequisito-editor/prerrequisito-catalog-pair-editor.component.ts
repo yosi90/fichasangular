@@ -10,9 +10,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
 /**
- * Una fila con dos elementos del mismo catálogo: el que se pide (`id`) y en qué se convierte (`id_destino`). Es la de
- * `criaturas_compatibles` de las plantillas: el tipo de criatura al que se aplica y el que tiene después; el 0 del
- * segundo es «cualquiera», la criatura conserva su tipo (`Tipo_nuevo_comodin` del contrato).
+ * Una fila con dos elementos de catálogo: el que se pide (`id`) y el que lo acompaña (`id_destino`; el 0, ninguno:
+ * `pairEmptyLabel`). La de `criaturas_compatibles` de las plantillas (el tipo al que se aplica y el que tiene después, del
+ * mismo catálogo; con el 0 conserva su tipo) y la de `region` de las dotes (con la raza que pide; con el 0, cualquiera).
  */
 @Component({
     selector: 'app-prerrequisito-catalog-pair-editor',
@@ -29,8 +29,12 @@ export class PrerrequisitoCatalogPairEditorComponent {
 
     @Output() patchChange = new EventEmitter<Partial<PrerequisiteRowModel>>();
 
-    /** El 0 del segundo: la criatura no cambia de tipo (lo que la frase de la API llama «conserva su tipo»). */
-    readonly nombreSinCambio = 'Conserva su tipo';
+    /** El catálogo del segundo (`pairCatalog` de la definición); sin él, el mismo. */
+    @Input() pairCatalog: PrerequisiteCatalogItem[] | null = null;
+
+    get destinos(): PrerequisiteCatalogItem[] {
+        return (this.pairCatalog ?? this.catalog).filter((item) => item.id > 0);
+    }
 
     /** Lo que se pide: sin el 0, que no es un tipo. */
     get origenes(): PrerequisiteCatalogItem[] {
