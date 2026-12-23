@@ -60,6 +60,7 @@ export type PrerequisiteType =
     | 'nivel_de_clase'
     | 'nivel_lanzador'
     | 'nivel_max'
+    | 'poder_lanzar_conjuro'
     | 'poder_seleccionar_companero'
     | 'poder_seleccionar_familiar'
     | 'raza'

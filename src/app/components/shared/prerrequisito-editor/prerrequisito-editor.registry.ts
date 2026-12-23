@@ -117,7 +117,7 @@ function buildCatalogPayload(
     }
     if (tipo === 'idioma')
         return { ...base, Id_idioma: id, Idioma: context.getCatalogName(tipo, id) };
-    if (tipo === 'lanz_espontaneo')
+    if (tipo === 'lanz_espontaneo' || tipo === 'poder_lanzar_conjuro')
         return { ...base, Id_conjuro: id, Conjuro: context.getCatalogName(tipo, id) };
     if (tipo === 'limite_tipo_dote')
         return { ...base, Id_tipo: id, Tipo_dote: context.getCatalogName(tipo, id), Cantidad: valor };
@@ -416,6 +416,13 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         toPayload: buildCatalogPayload,
     }),
     definition('lanz_espontaneo', 'catalog-only', {
+        requiredCatalogs: ['conjuros'],
+        catalogLabel: 'Conjuro',
+        isComplete: isCatalogOnlyComplete,
+        toPayload: buildCatalogPayload,
+    }),
+    // Poder lanzar un conjuro, de la forma que sea (las dotes de los manuales; API 1.79.0).
+    definition('poder_lanzar_conjuro', 'catalog-only', {
         requiredCatalogs: ['conjuros'],
         catalogLabel: 'Conjuro',
         isComplete: isCatalogOnlyComplete,

@@ -12,7 +12,7 @@ import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento }
 import { extraComparable, normalizarTexto, primerEntero, primerIdPositivo, primerTexto, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
-import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
+import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 import { ClaseLanzadoraParaExtras, lanzaSuNivelMaximoComo } from './dote-extras-de-criatura';
 
@@ -563,6 +563,15 @@ function buildEvaluacionLanzEspontaneo(entry: Record<string, any>, ctx: DoteEval
     };
 }
 
+/** Poder lanzar un conjuro, de la forma que sea: uno de los que puede lanzar o preparar, o uno que ya conoce (API 1.79.0). */
+function buildEvaluacionPoderLanzar(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
+    const conjuros = [...(ctx.conjurosAccesibles ?? []), ...ctx.conjuros];
+    return {
+        ...buildEvaluacionLanzEspontaneo(entry, { ...ctx, conjuros }),
+        razonUnknown: 'Prerrequisito poder_lanzar_conjuro con formato no reconocido',
+    };
+}
+
 function buildEvaluacionSalvacion(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
     return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararSalvacionMinima(entry, ctx.salvacionesBase) };
 }
@@ -767,6 +776,10 @@ function evaluateFamily(
         return entries.map((entry) => buildEvaluacionConjuroEscuela(entry, ctx));
     if (keyNorm === 'lanz_espontaneo')
         return entries.map((entry) => buildEvaluacionLanzEspontaneo(entry, ctx));
+    if (keyNorm === 'poder_lanzar_conjuro')
+        return entries.map((entry) => buildEvaluacionPoderLanzar(entry, ctx));
+    if (keyNorm === 'subtipo')
+        return entries.map((entry) => ({ grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararSubtipo(entry, ctx.identidad.subtipos, false) }));
     if (keyNorm === 'limite_tipo_dote')
         return entries.map((entry) => buildEvaluacionTipoDote(entry, ctx, 'Prerrequisito limite_tipo_dote con formato no reconocido'));
     if (keyNorm === 'nivel')

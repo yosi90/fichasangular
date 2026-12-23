@@ -87,7 +87,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 39 con `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor }]`) en cada uno de sus `Crisoles` (tanda 8y; API 1.69.0).
     // 40, con `Vulnerabilidades_energia` e `Inmunidades_energia` en sus raciales (tanda 8z; API 1.70.0).
     // 41 con las dotes de la 36 dentro (el prerrequisito `exclusiva`) (contenido de los manuales, lote 1; API 1.72.0).
-    { key: "monstruos", label: "Monstruos", schemaVersion: 41 },
+    { key: "monstruos", label: "Monstruos", schemaVersion: 42 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     // 2 con `Montura`: alguna fila de su lista es de una montura (tanda 8j; API 1.55.0).
@@ -105,11 +105,11 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 31, con `Veces` en las dotes de su monstruo (tanda 8o; API 1.60.0).
     // 32, con ídem en los raciales de su monstruo (tanda 8z; API 1.70.0).
     // 33, con las dotes de la 36 en su monstruo (el prerrequisito `exclusiva`) (contenido de los manuales, lote 1; API 1.72.0).
-    { key: "familiares", label: "Familiares", schemaVersion: 33 },
+    { key: "familiares", label: "Familiares", schemaVersion: 34 },
     // `companeros` 32, con el león marino y el aracnófago en la lista de Bestia compañera (tanda 8w; API 1.67.0).
     // 33, con ídem en los raciales de su monstruo (tanda 8z; API 1.70.0).
     // 34, ídem (contenido de los manuales, lote 1; API 1.72.0).
-    { key: "companeros", label: "Compañeros animales", schemaVersion: 34 },
+    { key: "companeros", label: "Compañeros animales", schemaVersion: 35 },
     // 4 con `Repite_cada` en cada aptitud (el Conjuro de familiar del familiar épico, al 21 y cada 10; tanda 8i; API 1.54.0).
     { key: "familiares_progresion", label: "Progresión del familiar", schemaVersion: 4 },
     // 27 desde la `Progresion` de cada racial (lo que crece con los DG o llega por nivel, 2026-11-12) y 28 desde sus
@@ -184,7 +184,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 36 con el prerrequisito `exclusiva` (`{ Id_grupo, Grupo, Dotes: [{ Id_dote, Nombre }], Frase }`: las dotes excluyentes,
     // las de herencia del Manual planario) (contenido de los manuales, lote 1; API 1.72.0).
     // 37, con `Prerrequisitos_por_extra` (lo que pide elegir cada extra; tanda 11; API 1.76.0).
-    { key: "dotes", label: "Dotes", schemaVersion: 37 },
+    // 38, con los prerrequisitos `poder_lanzar_conjuro` (`{ Id_conjuro, Conjuro, Opcional, Frase }`) y `subtipo` (las dotes
+    // de los manuales que faltaban por sus requisitos; API 1.79.0). Las que llevan dotes completas dentro suben con ella.
+    { key: "dotes", label: "Dotes", schemaVersion: 38 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de
@@ -330,7 +332,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 33 con `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor, Se_suma }]`) en sus raciales (tanda 8w; API 1.67.0).
     // 34, con `Vulnerabilidades_energia` e `Inmunidades_energia` en sus raciales (tanda 8z; API 1.70.0).
     // 35 con las dotes de la 36 dentro (el prerrequisito `exclusiva`) (contenido de los manuales, lote 1; API 1.72.0).
-    { key: "plantillas", label: "Plantillas", schemaVersion: 35 },
+    { key: "plantillas", label: "Plantillas", schemaVersion: 36 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 2 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
     // Versión 2 (tanda 8y; API 1.69.0): `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor_base, Por_esencia, Id_actitud,

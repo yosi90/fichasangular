@@ -25,7 +25,9 @@ import { UserService } from 'src/app/services/user.service';
 import { ArmaService } from 'src/app/services/arma.service';
 import { ArmaduraService } from 'src/app/services/armadura.service';
 import { EscuelaConjurosService } from 'src/app/services/escuela-conjuros.service';
+import { DeidadService } from 'src/app/services/deidad.service';
 import { IdiomaService } from 'src/app/services/idioma.service';
+import { SubtipoService } from 'src/app/services/subtipo.service';
 import { ClaseService } from 'src/app/services/clase.service';
 import { RazaService } from 'src/app/services/raza.service';
 import { DominioService } from 'src/app/services/dominio.service';
@@ -153,6 +155,8 @@ describe('NuevaDoteComponent', () => {
                 ]) } },
                 { provide: EscuelaConjurosService, useValue: { getEscuelas: () => of([]) } },
                 { provide: IdiomaService, useValue: { getIdiomas: () => of([]) } },
+                { provide: DeidadService, useValue: { getDeidades: () => of([{ Id: 9, Nombre: 'Pelor' }]) } },
+                { provide: SubtipoService, useValue: { getSubtipos: () => of([{ Id: 4, Nombre: 'Sangre dracónica' }]) } },
                 { provide: ClaseService, useValue: { getClases: () => of([]) } },
                 { provide: RazaService, useValue: { getRazas: () => of([]) } },
                 { provide: DominioService, useValue: { getDominios: () => of([]) } },
@@ -292,6 +296,16 @@ describe('NuevaDoteComponent', () => {
         }];
 
         expect(component.prerrequisitosPendientes).toBeTrue();
+    });
+
+    it('la deidad, el subtipo y el conjuro que hay que poder lanzar se eligen de su catálogo (API 1.79.0)', async () => {
+        ['deidad', 'subtipo', 'poder_lanzar_conjuro'].forEach((tipo) =>
+            expect(component.prerrequisitoOpciones.some((item) => item.key === tipo)).withContext(tipo).toBeTrue());
+        await (component as any).asegurarCatalogosPrerrequisitos(['deidad', 'subtipo', 'poder_lanzar_conjuro']);
+
+        expect(component.getCatalogoPrerrequisito('deidad').map((item) => item.nombre)).toEqual(['Pelor']);
+        expect(component.getCatalogoPrerrequisito('subtipo').map((item) => item.nombre)).toEqual(['Sangre dracónica']);
+        expect(component.getCatalogoPrerrequisito('poder_lanzar_conjuro')).toBe(component.conjurosCatalogo);
     });
 
     it('ofrece la aptitud especial con las aptitudes de su catálogo, no con los especiales de clase', async () => {

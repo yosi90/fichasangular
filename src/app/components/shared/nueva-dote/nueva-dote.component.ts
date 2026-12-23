@@ -64,7 +64,9 @@ import { alternarControl, elegirEnControl } from '../insercion-marco/filas-repet
 import { ArmaService } from 'src/app/services/arma.service';
 import { ArmaduraService } from 'src/app/services/armadura.service';
 import { EscuelaConjurosService } from 'src/app/services/escuela-conjuros.service';
+import { DeidadService } from 'src/app/services/deidad.service';
 import { IdiomaService } from 'src/app/services/idioma.service';
+import { SubtipoService } from 'src/app/services/subtipo.service';
 import { ClaseService } from 'src/app/services/clase.service';
 import { RazaService } from 'src/app/services/raza.service';
 import { DominioService } from 'src/app/services/dominio.service';
@@ -234,6 +236,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     };
     readonly conjurosConocidosAdicionalesTope = CONJUROS_CONOCIDOS_ADICIONALES_TOPE;
     private readonly equipoSvc = inject(EquipoService);
+    private readonly deidadSvc = inject(DeidadService);
+    private readonly subtipoSvc = inject(SubtipoService);
     /** Los materiales y las energías (los tipos de daño de `GET /equipo/catalogos`), para sus listas (tanda 8h). */
     materialesCatalogo: ExtraSelectorItem[] = [];
     energiasCatalogo: ExtraSelectorItem[] = [];
@@ -253,7 +257,6 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         'ex_clase',
         'no_raza',
         'reserva_psionica',
-        'subtipo',
         'subtipo_prohibido',
         'tipo_criatura_prohibido',
     ]);
@@ -349,6 +352,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     idiomasCatalogo: ExtraSelectorItem[] = [];
     clasesCatalogo: ExtraSelectorItem[] = [];
     razasCatalogo: ExtraSelectorItem[] = [];
+    deidadesCatalogo: ExtraSelectorItem[] = [];
+    subtiposCatalogo: ExtraSelectorItem[] = [];
     dominiosCatalogo: ExtraSelectorItem[] = [];
     regionesCatalogo: ExtraSelectorItem[] = [];
     tiposCriaturaCatalogo: ExtraSelectorItem[] = [];
@@ -1265,7 +1270,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             return this.habilidadesCatalogoPrerrequisito;
         if (tipo === 'idioma')
             return this.idiomasCatalogo;
-        if (tipo === 'lanz_espontaneo')
+        if (tipo === 'lanz_espontaneo' || tipo === 'poder_lanzar_conjuro')
             return this.conjurosCatalogo;
         if (tipo === 'limite_tipo_dote' || tipo === 'tipo_dote')
             return this.tiposDoteCatalogoPrerrequisito;
@@ -1275,6 +1280,10 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             return this.razasCatalogo;
         if (tipo === 'region')
             return this.regionesCatalogo;
+        if (tipo === 'deidad')
+            return this.deidadesCatalogo;
+        if (tipo === 'subtipo')
+            return this.subtiposCatalogo;
         if (tipo === 'tamano_maximo' || tipo === 'tamano_minimo')
             return this.tamanosCatalogo;
         if (tipo === 'tipo_criatura')
@@ -2017,6 +2026,18 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         if (clave === 'razas') {
             const razas = await firstValueFrom(this.razaSvc.getRazas());
             this.razasCatalogo = this.aItemsSelector(razas);
+            return;
+        }
+
+        if (clave === 'deidades') {
+            const deidades = await firstValueFrom(this.deidadSvc.getDeidades());
+            this.deidadesCatalogo = this.aItemsSelector(deidades);
+            return;
+        }
+
+        if (clave === 'subtipos') {
+            const subtipos = await firstValueFrom(this.subtipoSvc.getSubtipos());
+            this.subtiposCatalogo = this.aItemsSelector(subtipos);
             return;
         }
 

@@ -36,6 +36,7 @@ export const ID_DE_LECTURA: Partial<Readonly<Record<PrerequisiteType, string>>> 
     habilidad: 'Id_habilidad',
     idioma: 'Id_idioma',
     lanz_espontaneo: 'Id_conjuro',
+    poder_lanzar_conjuro: 'Id_conjuro',
     limite_tipo_dote: 'Id_tipo',
     nivel_de_clase: 'Id_clase',
     alternativa_clase: 'Id_clase',

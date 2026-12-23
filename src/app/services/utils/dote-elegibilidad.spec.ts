@@ -465,6 +465,36 @@ describe('dote-elegibilidad', () => {
         expect(suficiente.estado).toBe('eligible');
     });
 
+    it('poder_lanzar_conjuro vale con uno que puede lanzar o que ya conoce', () => {
+        const dote = crearDoteBase({
+            Prerrequisitos: { poder_lanzar_conjuro: [{ Id_conjuro: 50, Conjuro: 'Detectar animales o plantas', Opcional: 0 }] },
+        });
+        const conjuro = { id: 50, nombre: 'Detectar animales o plantas', idEscuela: null, escuela: 'Adivinación' };
+        const estado = (contexto: Partial<DoteEvaluacionContexto>) =>
+            evaluarElegibilidadDote({ dote, contexto: crearContextoBase({ conjuros: [], conjurosAccesibles: [], ...contexto }) }).estado;
+
+        expect(estado({})).toBe('blocked_failed');
+        expect(estado({ conjurosAccesibles: [conjuro] })).toBe('eligible');
+        expect(estado({ conjuros: [conjuro] })).toBe('eligible');
+    });
+
+    it('subtipo, solo o como alternativa del tipo de criatura', () => {
+        const pide = (Opcional: number) => ({ subtipo: [{ Id_subtipo: 4, Subtipo: 'Sangre dracónica', Opcional }] });
+        const conSubtipos = (subtipos: Array<{ id: number; nombre: string; }>) => crearContextoBase({
+            identidad: { razas: [], tiposCriatura: [{ id: 6, nombre: 'Humanoide' }], subtipos },
+            tipoCriaturaId: 6,
+            tipoCriaturaNombre: 'Humanoide',
+        });
+        const estado = (Prerrequisitos: Record<string, any>, contexto: DoteEvaluacionContexto) =>
+            evaluarElegibilidadDote({ dote: crearDoteBase({ Prerrequisitos }), contexto }).estado;
+
+        expect(estado(pide(0), conSubtipos([]))).toBe('blocked_failed');
+        expect(estado(pide(0), conSubtipos([{ id: 4, nombre: 'Sangre dracónica' }]))).toBe('eligible');
+        const oDragon = { ...pide(1), tipo_criatura: [{ Id_tipo_criatura: 8, Tipo_criatura: 'Dragón', Opcional: 1 }] };
+        expect(estado(oDragon, conSubtipos([{ id: 4, nombre: 'Sangre dracónica' }]))).toBe('eligible');
+        expect(estado(oDragon, conSubtipos([]))).toBe('blocked_failed');
+    });
+
     it('id_extra negativo exige dote sin extra', () => {
         const dote = crearDoteBase({
             Prerrequisitos: {
