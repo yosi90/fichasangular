@@ -8,7 +8,7 @@ import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-
 import { NOMBRES_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { CompetenciasDeFicha, competenciasDeFicha, hayCompetenciasDeFicha } from 'src/app/services/utils/competencias';
-import { nombreConSuExtra, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
+import { frasesVisibles, nombreConSuExtra, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { GrupoPrerrequisitos, agruparPrerrequisitos } from 'src/app/services/utils/prerrequisito-frase';
 import { textoDeRequisitos } from 'src/app/services/utils/requisitos-de-extras';
 
@@ -234,9 +234,9 @@ export class DetallesEspecialComponent {
                 valor: especial.Cumple_como ? nombreConSuExtra(especial.Cumple_como.Nombre, especial.Cumple_como.Extra?.Nombre ?? '') : null,
             },
             // Las dotes que da con cada extra de otra dote suya (tanda 10: *Lanzamiento crítico*).
-            { etiqueta: 'Dotes que da', valor: (especial.Dotes_derivadas ?? []).map((d) => d.Frase).filter((f) => tieneTextoVisible(f)).join('; ') || null },
+            { etiqueta: 'Dotes que da', valor: frasesVisibles(especial.Dotes_derivadas).join('; ') || null },
             // Lo que suma con el modificador de una característica (Gracia divina, el Carisma a las salvaciones).
-            { etiqueta: 'Con sus características', valor: (especial.Modificadores_de_caracteristica ?? []).map((m) => m.Frase).filter((f) => tieneTextoVisible(f)).join('; ') || null },
+            { etiqueta: 'Con sus características', valor: frasesVisibles(especial.Modificadores_de_caracteristica).join('; ') || null },
             ...datosEsenciaRasgo(especial.Esencia),
         ];
     }

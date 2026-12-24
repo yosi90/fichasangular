@@ -3,7 +3,7 @@ import { PersonajeBonificadorCondicional } from 'src/app/interfaces/personaje';
 import { PersonajeParteDto } from 'src/app/interfaces/personajes-api';
 import { ModificadorDeCaracteristica } from 'src/app/interfaces/modificador-de-caracteristica';
 import { CifraFichaObjetivo } from 'src/app/interfaces/equipo';
-import { apilarPorTipo } from 'src/app/services/utils/bonificadores-apilados';
+import { apilarPorTipo, BonificadorConOrigen, partesApiladas } from 'src/app/services/utils/bonificadores-apilados';
 import { caracteristicaPorTexto, caracteristicasPerdidasDe } from 'src/app/services/utils/caracteristicas';
 import { idNombre, normalizarTexto, toArray, toBoolean, toInt, toIntOrNull, toNullableText, toNumber, toText } from 'src/app/services/utils/normalizacion';
 
@@ -21,14 +21,7 @@ const NORMAL: Partial<Record<CifraFichaObjetivo, string>> = {
 const DE_SALVACIONES: readonly CifraFichaObjetivo[] = ['salvaciones', 'fortaleza', 'reflejos', 'voluntad'];
 
 /** Los de siempre, para apilar, y los que solo cuentan en un caso. */
-interface Candidato {
-    idTipo: number;
-    apila: boolean;
-    valor: number;
-    tipo: string;
-    cuentaToque: boolean;
-    cuentaDesprevenido: boolean;
-    origen: string;
+interface Candidato extends BonificadorConOrigen {
     modificador: ModificadorDeCaracteristica;
 }
 
@@ -103,10 +96,6 @@ function deCifras(...cifras: CifraFichaObjetivo[]): (m: ModificadorDeCaracterist
     return (m) => !m.Habilidad && cifras.some((cifra) => cifra === m.Objetivo.Cifra_ficha);
 }
 
-function aPartes(filas: Candidato[]): PersonajeParteDto[] {
-    return apilarPorTipo(filas).map((c) => ({ tipo: 'bonificador', origen: c.origen, valor: c.valor, bonificador: c.tipo }));
-}
-
 function aCondicionales(filas: Candidato[]): PersonajeParteDto[] {
     return filas.map((c) => ({ tipo: 'varios', origen: c.origen, valor: c.valor, condicion: c.modificador.Condicion }));
 }
@@ -114,12 +103,12 @@ function aCondicionales(filas: Candidato[]): PersonajeParteDto[] {
 /** Lo que suma a una salvación, y lo que solo cuenta en un caso. */
 export function deCaracteristicaASalvacion(pj: DelPersonaje, cual: 'fortaleza' | 'reflejos' | 'voluntad'): { partes: PersonajeParteDto[]; condicionales: PersonajeParteDto[]; } {
     const { siempre, condicionales } = candidatos(pj, deCifras('salvaciones', cual), NORMAL[cual]);
-    return { partes: aPartes(siempre), condicionales: aCondicionales(condicionales) };
+    return { partes: partesApiladas(siempre), condicionales: aCondicionales(condicionales) };
 }
 
 /** Lo que suma siempre a esas cifras (`iniciativa`, `ataque`; en la presa, `presa` y `ataque`). */
 export function deCaracteristicaACifras(pj: DelPersonaje, ...cifras: CifraFichaObjetivo[]): PersonajeParteDto[] {
-    return aPartes(candidatos(pj, deCifras(...cifras), NORMAL[cifras[0]]).siempre);
+    return partesApiladas(candidatos(pj, deCifras(...cifras), NORMAL[cifras[0]]).siempre);
 }
 
 /**
@@ -143,7 +132,7 @@ export function deCaracteristicaALaCa(pj: DelPersonaje): { total: number; sinToq
 /** Lo que suma a una habilidad del catálogo, y lo que solo cuenta en un caso. */
 export function deCaracteristicaAHabilidad(pj: DelPersonaje, idHabilidad: number, caracteristica: string): { partes: PersonajeParteDto[]; condicionales: PersonajeParteDto[]; } {
     const { siempre, condicionales } = candidatos(pj, (m) => toInt(m.Habilidad?.Id) === idHabilidad, caracteristica || undefined);
-    return { partes: aPartes(siempre), condicionales: aCondicionales(condicionales) };
+    return { partes: partesApiladas(siempre), condicionales: aCondicionales(condicionales) };
 }
 
 /** Lo que solo cuenta en un caso y no es de una salvación ni de una habilidad, como `bonificadoresCondicionales` de la API. */

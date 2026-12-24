@@ -2,8 +2,9 @@ import { HabilidadBonoVario } from 'src/app/interfaces/habilidad';
 import { PersonajeBonificadorCondicional } from 'src/app/interfaces/personaje';
 import { PersonajeParteDto } from 'src/app/interfaces/personajes-api';
 import { CampoFichaBonificador, CifraFichaObjetivo } from 'src/app/interfaces/equipo';
+import { ModificadorDeCaracteristica } from 'src/app/interfaces/modificador-de-caracteristica';
 import { RacialBonificadorCondicional, RacialDetalle } from 'src/app/interfaces/racial';
-import { apilarPorTipo } from 'src/app/services/utils/bonificadores-apilados';
+import { apilarPorTipo, BonificadorConOrigen, partesApiladas } from 'src/app/services/utils/bonificadores-apilados';
 import { normalizarTexto, toBoolean, toInt, toNullableText, toNumber, idNombre } from 'src/app/services/utils/normalizacion';
 import { normalizarContraBonificador } from 'src/app/services/utils/racial-mapper';
 import { conLaCifraDelRasgo, frasesDeRasgo } from 'src/app/services/utils/racial-progresion';
@@ -132,8 +133,8 @@ export function sinApilarRaciales<K extends string>(bonos: Record<K, HabilidadBo
     return salida;
 }
 
-/** Si un bonificador de un rasgo cuenta siempre: sin condición. */
-export function esBonificadorDeSiempre(b: RacialBonificadorCondicional): boolean {
+/** Si un bonificador de un rasgo, o lo que suma con el modificador de una característica, cuenta siempre: sin condición. */
+export function esBonificadorDeSiempre(b: Pick<RacialBonificadorCondicional | ModificadorDeCaracteristica, 'Condicion'>): boolean {
     return toNullableText(b?.Condicion) === null;
 }
 
@@ -145,11 +146,7 @@ export interface ParteCaDeRasgo {
 }
 
 /** Un bonificador de siempre de un rasgo, con lo que dice su tipo. */
-interface BonificadorDeSiempre extends ParteCaDeRasgo {
-    idTipo: number;
-    apila: boolean;
-    cuentaToque: boolean;
-    cuentaDesprevenido: boolean;
+interface BonificadorDeSiempre extends BonificadorConOrigen {
     /** La cifra de la ficha que es su tipo (`Campo_ficha`: la armadura natural, el desvío, los varios). */
     campo: CampoFichaBonificador | null;
     /** Una cifra de la raza (su armadura natural, su desvío, sus varios), no de un rasgo. */
@@ -252,12 +249,7 @@ export function armaduraNaturalDeRaciales(raciales: RacialDetalle[] | null | und
  * regla de `partes_de_siempre` de la API (el raudoumbrío, +2 a la iniciativa). No se guardan en los modificadores.
  */
 export function partesDeSiempreDeRaciales(raciales: RacialDetalle[] | null | undefined, ...cifras: CifraFichaObjetivo[]): PersonajeParteDto[] {
-    return partesDelDesglose(deSiempre(raciales, (b) => cifras.some((cifra) => cifra === cifraDelObjetivo(b))));
-}
-
-/** Los bonificadores de siempre que cuentan, como partes `bonificador` de un desglose. */
-function partesDelDesglose(filas: BonificadorDeSiempre[]): PersonajeParteDto[] {
-    return apilarPorTipo(filas).map((f) => ({ tipo: 'bonificador', origen: f.origen, valor: f.valor, bonificador: f.tipo }));
+    return partesApiladas(deSiempre(raciales, (b) => cifras.some((cifra) => cifra === cifraDelObjetivo(b))));
 }
 
 /**
@@ -284,11 +276,10 @@ export function nivelLanzadorConRasgos(nivelLanzador: number, raciales: RacialDe
  * svirfneblin, krau: «Bonificadores») de los que solo cuentan en un caso («Bonificadores condicionales»).
  */
 export function frasesBonificadoresDeRasgo(racial: RacialDetalle | null | undefined): { deSiempre: string[]; condicionales: string[]; } {
-    const todos = racial?.Bonificadores_condicionales ?? [];
-    const deCaracteristica = racial?.Modificadores_de_caracteristica ?? [];
+    const todos = [...(racial?.Bonificadores_condicionales ?? []), ...(racial?.Modificadores_de_caracteristica ?? [])];
     return {
-        deSiempre: frasesDeRasgo([...todos.filter((b) => esBonificadorDeSiempre(b)), ...deCaracteristica.filter((m) => !m.Condicion)]) ?? [],
-        condicionales: frasesDeRasgo([...todos.filter((b) => !esBonificadorDeSiempre(b)), ...deCaracteristica.filter((m) => !!m.Condicion)]) ?? [],
+        deSiempre: frasesDeRasgo(todos.filter((b) => esBonificadorDeSiempre(b))) ?? [],
+        condicionales: frasesDeRasgo(todos.filter((b) => !esBonificadorDeSiempre(b))) ?? [],
     };
 }
 
@@ -305,7 +296,7 @@ export function bonosDeCaracteristicaDeRaciales(raciales: RacialDetalle[] | null
         porCaracteristica.set(clave, [...(porCaracteristica.get(clave) ?? []), f]);
     });
     const salida = new Map<string, PersonajeParteDto[]>();
-    porCaracteristica.forEach((filas, clave) => salida.set(clave, partesDelDesglose(filas)));
+    porCaracteristica.forEach((filas, clave) => salida.set(clave, partesApiladas(filas)));
     return salida;
 }
 

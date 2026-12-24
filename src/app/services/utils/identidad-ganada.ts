@@ -73,13 +73,12 @@ export function conLosRasgosDeSusAptitudes(raciales: readonly RacialDetalle[], c
         niveles.set(id, Math.max(niveles.get(id) ?? 0, nivelDeLaClase));
         const pies = toInt(dado.Pies_si_lo_tiene);
         const conMasPies = (racial: RacialDetalle) => toInt(racial.Id) === id ? { ...racial, Pies_de_mas: toInt(racial.Pies_de_mas) + pies } : racial;
+        const deLaClase = { Origen: `${nombre} ${nivel}: ${`${especial['Nombre'] ?? ''}`.trim()}`, De_aptitud: true };
         if (id > 0 && dado.Si_lo_tiene) {
             // Aunque ya tenga el rasgo: `sentidos.ts` decide cuál de los dos le da.
-            const deLaClase = { Origen: `${nombre} ${nivel}: ${`${especial['Nombre'] ?? ''}`.trim()}`, De_aptitud: true };
             nuevos.push({ ...dado.Racial, ...deLaClase, Si_lo_tiene: { ...dado.Si_lo_tiene, ...deLaClase, Nivel_de_su_clase: nivelDeLaClase } });
         } else if (id > 0 && !tiene.has(id) && !nuevos.some((racial) => toInt(racial.Id) === id))
-            nuevos.push({ ...dado.Racial, Origen: `${nombre} ${nivel}: ${`${especial['Nombre'] ?? ''}`.trim()}`, De_aptitud: true,
-                ...(pies > 0 ? { Pies_si_lo_tiene: pies } : {}) });
+            nuevos.push({ ...dado.Racial, ...deLaClase, ...(pies > 0 ? { Pies_si_lo_tiene: pies } : {}) });
         else if (pies > 0) {
             // El sentido que ya tenía llega más lejos (`sentidos.ts`).
             suyos = suyos.map(conMasPies);

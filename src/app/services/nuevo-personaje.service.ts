@@ -6844,6 +6844,11 @@ export class NuevoPersonajeService {
         return niveles;
     }
 
+    /** Los que tiene en las clases que dan esa aptitud, con `niveles` de `nivelesPorClase`. */
+    private nivelesQueDanLaAptitud(idEspecial: number, niveles: Record<number, number>): number {
+        return clasesQueDanLaAptitud(this.catalogoClases, idEspecial).reduce((total, idClase) => total + (niveles[idClase] ?? 0), 0);
+    }
+
     /** Las velocidades que da la progresión de sus rasgos (al menos esos pies) y, al volar, su maniobrabilidad. */
     private aplicarVelocidadesDeProgresionRacial(progresion: ResultadoProgresionRacial, raciales: RacialDetalle[]): void {
         const pj = this.personajeCreacion;
@@ -13857,17 +13862,14 @@ export class NuevoPersonajeService {
     private ponerLosModificadoresDeCaracteristica(): void {
         const pj = this.personajeCreacion;
         const porId = this.especialesNivelPorId();
-        const niveles = new Map<number, number>();
-        this.clasesDelDesglose().forEach(({ id, nivel }) => niveles.set(id, (niveles.get(id) ?? 0) + nivel));
-        const nivelesDe = (idEspecial: number) => clasesQueDanLaAptitud(this.catalogoClases, idEspecial)
-            .reduce((total, idClase) => total + (niveles.get(idClase) ?? 0), 0);
+        const niveles = this.nivelesPorClase();
         const deUna = <T extends { Id?: number; }>(lista: T[]) => [...new Map(lista.map((item) => [toInt(item?.Id), item])).values()];
         pj.Modificadores_de_caracteristica = [
             ...deUna(this.aptitudesEnUso()).map((aptitud) => (porId.get(toInt(aptitud.Id))?.Especial ?? {}) as Record<string, unknown>)
                 .map((especial) => ({ nombre: especial['Nombre'], suyos: modificadoresDeCaracteristicaDe(especial).Modificadores_de_caracteristica, id: toInt(especial['Id']) })),
             ...[...deUna(pj.Raciales ?? []), ...deUna(this.dotesEnUso())].map((item) => ({ nombre: item.Nombre, suyos: item.Modificadores_de_caracteristica, id: 0 })),
         ].flatMap(({ nombre, suyos, id }) => (suyos ?? []).map((modificador) => ({
-            nombre: `${nombre ?? ''}`.trim(), modificador, ...(modificador.Tope_nivel_de_clase ? { nivel: nivelesDe(id) } : {}),
+            nombre: `${nombre ?? ''}`.trim(), modificador, ...(modificador.Tope_nivel_de_clase ? { nivel: this.nivelesQueDanLaAptitud(id, niveles) } : {}),
         })));
     }
 
@@ -13958,8 +13960,7 @@ export class NuevoPersonajeService {
      */
     private pgDelTipoQueGana(): number {
         const { tipo, subtipos } = this.identidadGanadaActual();
-        const suyos = new Set([...(this.personajeCreacion?.Subtipos ?? []), ...subtipos].map((subtipo) => toInt(subtipo?.Id)));
-        if (!tipo || this.catalogoSubtipos.some((subtipo) => subtipo?.Conserva_constitucion === true && suyos.has(toInt(subtipo.Id))))
+        if (!tipo || this.algunoConservaLaConstitucion([...(this.personajeCreacion?.Subtipos ?? []), ...subtipos]))
             return 0;
         const idTamano = this.resolverTamanoActualId();
         const pg = (this.buscarTipoCriaturaPorId(tipo.Id)?.Pg_por_tamano ?? []).find((fila) => toInt(fila.Id_tamano) === idTamano)?.Pg;
@@ -14022,14 +14023,12 @@ export class NuevoPersonajeService {
         const porId = this.porAptitudLaMayorPorId(cifra);
         const salida = new Map<number, { especialNivel: ClaseEspecialNivel; valor: number; propia: boolean; }>();
         porId.forEach((entrada, id) => salida.set(id, { ...entrada, propia: true }));
-        const niveles = new Map<number, number>();
-        this.clasesDelDesglose().forEach(({ id, nivel }) => niveles.set(id, (niveles.get(id) ?? 0) + nivel));
+        const niveles = this.nivelesPorClase();
         const sumados = new Map<string, { idClase: number; idEspecial: number; deMas: number; }>();
         porId.forEach(({ especialNivel }, id) => nivelesComoClaseEspecialNivel(especialNivel).forEach((regla) => {
-            if (!regla.Aun_sin_niveles && (niveles.get(regla.Clase.Id) ?? 0) <= 0)
+            if (!regla.Aun_sin_niveles && (niveles[regla.Clase.Id] ?? 0) <= 0)
                 return;
-            const deMas = clasesQueDanLaAptitud(this.catalogoClases, id)
-                .reduce((total, idClase) => total + (niveles.get(idClase) ?? 0), 0);
+            const deMas = this.nivelesQueDanLaAptitud(id, niveles);
             const clave = `${regla.Clase.Id}:${regla.Especial.Id}`;
             const previo = sumados.get(clave);
             sumados.set(clave, { idClase: regla.Clase.Id, idEspecial: regla.Especial.Id, deMas: (previo?.deMas ?? 0) + deMas });
@@ -14038,7 +14037,7 @@ export class NuevoPersonajeService {
             if (deMas <= 0)
                 return;
             const clase = this.claseDelCatalogo(idClase);
-            const fila = especialDeLaTablaAlNivel(clase, idEspecial, (niveles.get(idClase) ?? 0) + deMas);
+            const fila = especialDeLaTablaAlNivel(clase, idEspecial, (niveles[idClase] ?? 0) + deMas);
             if (!fila)
                 return;
             const valor = cifra(fila, fila.Extra);
@@ -17624,12 +17623,14 @@ export class NuevoPersonajeService {
     }
 
     private tipoQuitaLaConstitucion(tipo: TipoCriatura | null | undefined, subtipos: SubtipoRef[]): boolean {
-        if (!toBoolean(tipo?.Pierde_constitucion))
-            return false;
+        return toBoolean(tipo?.Pierde_constitucion) && !this.algunoConservaLaConstitucion(subtipos);
+    }
+
+    private algunoConservaLaConstitucion(subtipos: ReadonlyArray<{ Id?: number; }> | null | undefined): boolean {
         const conservan = new Set(this.catalogoSubtipos
             .filter((subtipo) => subtipo?.Conserva_constitucion === true)
             .map((subtipo) => toNumber(subtipo?.Id)));
-        return !(subtipos ?? []).some((subtipo) => conservan.has(toNumber(subtipo?.Id)));
+        return (subtipos ?? []).some((subtipo) => conservan.has(toNumber(subtipo?.Id)));
     }
 
     private aplicarPerdidasSinGenerador(): void {

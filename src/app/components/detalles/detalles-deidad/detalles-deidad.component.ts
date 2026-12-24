@@ -4,7 +4,7 @@ import { DeidadDetalle } from 'src/app/interfaces/deidad';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { UserService } from 'src/app/services/user.service';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
-import { tieneTextoVisible } from 'src/app/services/utils/texto-visible';
+import { frasesVisibles, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 
 @Component({
     selector: 'app-detalles-deidad',
@@ -21,7 +21,7 @@ export class DetallesDeidadComponent {
         this.ambitos = nombresVisibles(valor?.Ambitos);
         this.dominios = nombresVisibles(valor?.Dominios);
         // Lo que fija a sus devotos (tanda 11: la energía de los clérigos de Wee Jas), con las frases de la API.
-        this.extrasDevotos = (valor?.Extras_devotos ?? []).map((x) => x.Frase).filter((frase) => tieneTextoVisible(frase));
+        this.extrasDevotos = frasesVisibles(valor?.Extras_devotos);
     }
     get deidad(): DeidadDetalle {
         return this.deidadActual;

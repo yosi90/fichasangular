@@ -36,6 +36,11 @@ export function textoVisible(texto: string | null | undefined): string {
     return tieneTextoVisible(texto) ? `${texto}`.trim() : '';
 }
 
+/** Las frases que escribe la API en una lista (`Frase` de cada fila), las que tienen algo que enseñar. */
+export function frasesVisibles(filas: ReadonlyArray<{ Frase?: string | null; }> | null | undefined): string[] {
+    return (filas ?? []).flatMap(({ Frase }) => Frase && tieneTextoVisible(Frase) ? [Frase] : []);
+}
+
 /** Si un dato numérico del catálogo tiene algo que enseñar: viene (no es `null`) y es mayor que 0. */
 export function tieneNumeroVisible(valor: unknown): boolean {
     const numero = Number(valor);

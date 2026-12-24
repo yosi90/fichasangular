@@ -1,8 +1,18 @@
+import { PersonajeParteDto } from 'src/app/interfaces/personajes-api';
+
 /** Un bonificador que compite con otros por la misma cifra: el id de su tipo, si ese tipo se apila y su valor. */
 export interface BonificadorConTipo {
     idTipo: number;
     apila: boolean;
     valor: number;
+}
+
+/** Con de dónde sale, el nombre de su tipo y si ese tipo cuenta en la CA de toque y en la desprevenida. */
+export interface BonificadorConOrigen extends BonificadorConTipo {
+    origen: string;
+    tipo: string;
+    cuentaToque: boolean;
+    cuentaDesprevenido: boolean;
 }
 
 /**
@@ -20,4 +30,9 @@ export function apilarPorTipo<T extends BonificadorConTipo>(filas: readonly T[])
         const mayor = grupo.filter((f) => f.valor > 0).reduce<T | null>((m, f) => (!m || f.valor > m.valor ? f : m), null);
         return [...(mayor ? [mayor] : []), ...grupo.filter((f) => f.valor < 0)];
     });
+}
+
+/** Los que cuentan (`apilarPorTipo`), como partes `bonificador` de un desglose. */
+export function partesApiladas(filas: readonly BonificadorConOrigen[]): PersonajeParteDto[] {
+    return apilarPorTipo(filas).map((f) => ({ tipo: 'bonificador', origen: f.origen, valor: f.valor, bonificador: f.tipo }));
 }
