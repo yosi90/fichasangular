@@ -6,7 +6,7 @@
         <mat-form-field appearance="fill">
             <mat-label>Método</mat-label>
             <mat-select [value]="metodo" (selectionChange)="onMetodoChange($event.value)">
-                <mat-option *ngFor="let m of metodos" [value]="m.clave" [disabled]="!m.disponible">
+                <mat-option *ngFor="let m of metodos; trackBy: trackByMetodo" [value]="m.clave" [disabled]="!m.disponible">
                     {{m.nombre}}<ng-container *ngIf="m.puntuaciones as p"> ({{p.join(', ')}})</ng-container><ng-container *ngIf="!m.disponible"> (la campaña no lo permite)</ng-container>
                 </mat-option>
             </mat-select>

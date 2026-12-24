@@ -172,6 +172,11 @@ export class GeneradorCaracteristicasModalComponent implements AfterViewInit, Do
         return this.nuevoPSvc.MetodosGenerador;
     }
 
+    /** Sin él, cada revisión rehacía las opciones del desplegable, que pide otra revisión: la página no paraba nunca. */
+    trackByMetodo(_: number, metodo: MetodoGeneradorOpcion): MetodoCaracteristicas {
+        return metodo.clave;
+    }
+
     onMetodoChange(value: MetodoCaracteristicas): void {
         if (this.metodo === value)
             return;
