@@ -4,7 +4,7 @@ import { PersonajeParteDto } from 'src/app/interfaces/personajes-api';
 import { CampoFichaBonificador, CifraFichaObjetivo } from 'src/app/interfaces/equipo';
 import { RacialBonificadorCondicional, RacialDetalle } from 'src/app/interfaces/racial';
 import { apilarPorTipo } from 'src/app/services/utils/bonificadores-apilados';
-import { normalizarTexto, toNullableText, toNumber, idNombre } from 'src/app/services/utils/normalizacion';
+import { normalizarTexto, toBoolean, toInt, toNullableText, toNumber, idNombre } from 'src/app/services/utils/normalizacion';
 import { normalizarContraBonificador } from 'src/app/services/utils/racial-mapper';
 import { conLaCifraDelRasgo, frasesDeRasgo } from 'src/app/services/utils/racial-progresion';
 
@@ -17,7 +17,7 @@ import { conLaCifraDelRasgo, frasesDeRasgo } from 'src/app/services/utils/racial
  *   siempre (`Condicion` `null`) a los rangos varios, con el nombre del rasgo; las demás, aparte y sin sumar;
  * - todas son bonificadores raciales y los del mismo tipo no se apilan (Manual del jugador, «Bonificadores»): entre lo que
  *   da la raza a una habilidad (sumado como siempre) y lo que dan sus rasgos (el mayor), cuenta lo mayor; los
- *   penalizadores, todos;
+ *   penalizadores y los que no son raciales (`Se_suma`: la afinidad de una línea de sangre), todos;
  * - los `Bonificadores_condicionales` de un rasgo (el +1 al ataque contra orcos y trasgoides) se enseñan aparte y no se
  *   suman a ninguna cifra; los de siempre (sin `Condicion`), sí, a la cifra que dice su objetivo (`Cifra_ficha`): a la CA
  *   con su tipo, apilados con la armadura natural, el desvío y los varios de la raza (la esquiva +4 del svirfneblin;
@@ -42,6 +42,8 @@ export interface HabilidadDeRasgo {
     cantidad: number;
     /** `null` si cuenta siempre. */
     condicion: string | null;
+    /** Si no es un bonificador racial: se suma a los de la raza y de los demás rasgos (`Se_suma`). */
+    seSuma?: boolean;
 }
 
 /**
@@ -105,7 +107,7 @@ export function habilidadesDeRasgos(raciales: RacialDetalle[] | null | undefined
         filas.forEach(({ ref, custom }) => {
             const cantidad = toNumber(ref?.['Rangos'] ?? ref?.['Cantidad']);
             if (cantidad !== 0)
-                salida.push({ origen, ref, custom, cantidad, condicion: custom ? null : toNullableText(ref?.['Condicion']) });
+                salida.push({ origen, ref, custom, cantidad, condicion: custom ? null : toNullableText(ref?.['Condicion']), ...(toBoolean(ref?.['Se_suma']) ? { seSuma: true } : {}) });
         });
     });
     return salida;
@@ -219,12 +221,26 @@ export function caDeSiempreDeRaciales(raciales: RacialDetalle[] | null | undefin
         const ganado = fuera.find((c) => c.idTipo === f.idTipo);
         return { origen: f.origen, tipo: f.tipo, valor: f.valor - (ganado && f.valor > 0 ? ganado.valor : 0) };
     }).filter((p) => p.valor !== 0);
+    // La armadura natural que da un rasgo se suma siempre a la que tenga, como en la `defensa` de la API.
+    const armaduras = armadurasNaturalesDeRaciales(raciales);
+    const armadura = armaduras.reduce((a, p) => a + p.valor, 0);
     return {
-        total: neto(() => true),
-        sinToque: neto((f) => !f.cuentaToque),
+        total: neto(() => true) + armadura,
+        sinToque: neto((f) => !f.cuentaToque) + armadura,
         sinDesprevenido: neto((f) => !f.cuentaDesprevenido),
-        partes,
+        partes: [...partes, ...armaduras],
     };
+}
+
+/** La armadura natural que da cada rasgo por sí mismo (`Armadura_natural`): no se guarda con el personaje. */
+function armadurasNaturalesDeRaciales(raciales: RacialDetalle[] | null | undefined): ParteCaDeRasgo[] {
+    return (raciales ?? []).filter((racial) => toInt(racial?.Armadura_natural) !== 0)
+        .map((racial) => ({ origen: racial.Nombre, tipo: 'Armadura natural', valor: toInt(racial.Armadura_natural) }));
+}
+
+/** Lo que suman sus rasgos a su armadura natural. */
+export function armaduraNaturalDeRaciales(raciales: RacialDetalle[] | null | undefined): number {
+    return armadurasNaturalesDeRaciales(raciales).reduce((total, parte) => total + parte.valor, 0);
 }
 
 /**

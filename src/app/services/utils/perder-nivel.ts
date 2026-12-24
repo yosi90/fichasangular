@@ -16,7 +16,7 @@ import {
 } from './correccion-ficha';
 import { bajaDeNivel, experienciaParaNivel } from './experiencia-nivel';
 import { claveDeDote, extraComparable, mismoExtra, primerEntero, toInt } from './normalizacion';
-import { aplicarLoQueDanLasDotes, modConstitucionDeEntrada, pgDeUnDgGuardado, pgTrasCambioDeCon } from './subida-nivel';
+import { aplicarLoQueDanLasDotes, aplicarLosRasgosDelMotor, modConstitucionDeEntrada, pgDeUnDgGuardado, pgTrasCambioDeCon } from './subida-nivel';
 import { nombreDoteConExtra, tieneTextoVisible } from './texto-visible';
 import { origenDeNivelDeClase } from './niveles-creacion';
 import { detalleConSustituciones, sustitucionesDeLaClase } from './niveles-sustitucion';
@@ -137,6 +137,14 @@ export function ordenConocido(nivel: PersonajeCreateNivelDto | undefined): boole
     return (nivel as any)?.ordenConocido !== false;
 }
 
+/** Los rasgos que cambian con el nivel que se pierde (`MotorDesdeFichaService.loQueDabanLosRasgos`). */
+export interface RasgosQuePierde {
+    antes: PersonajeCreateRequestDto;
+    despues: PersonajeCreateRequestDto;
+    /** Las dotes que le dieron los que deja de tener (o las que eligió en su lugar). */
+    dotes: Array<{ idDote: number; idExtra: number; origen: string; }>;
+}
+
 export interface DatosPerdida {
     entrada: PersonajeCreateRequestDto;
     /** El índice del nivel que pierde en `entrada.niveles` (`indiceDelNivelQueSePierde`). */
@@ -151,6 +159,8 @@ export interface DatosPerdida {
     incrementoSinRegistro?: number | null;
     /** Sin su registro: la dote que pierde por el DG, si lo daba (la elige el jugador). */
     doteSinRegistro?: { idDote: number; idExtra: number; origen: string; } | null;
+    /** Los rasgos de una progresión (una línea de sangre) que ya no alcanza sin él. */
+    rasgos?: RasgosQuePierde | null;
 }
 
 /**
@@ -176,6 +186,7 @@ export interface FilaPerdida {
 export interface NombresDeLaFicha {
     dote(idDote: number, idExtra: number): string;
     aptitud(idEspecial: number): string;
+    rasgo(idRacial: number): string;
     conjuro(idConjuro: number): string;
     idioma(idIdioma: number): string;
     dominio(idDominio: number): string;
@@ -201,13 +212,16 @@ export function filasDelNivelPerdido(resultado: ResultadoPerdida, nombres: Nombr
         const c = nombres.caracteristica(q.incremento);
         filas.push({ que: `${c.nombre} (incremento)`, antes: `${c.valor}`, ahora: `${c.valor - 1}` });
     }
-    (q.deAptitudes ?? []).forEach(({ idCaracteristica, valor }) => {
+    const bajadas = new Map<number, number>();
+    [...(q.deAptitudes ?? []), ...(q.deRasgos ?? [])].forEach(({ idCaracteristica, valor }) => {
         const c = nombres.caracteristica(idCaracteristica);
-        const antes = c.valor - (q.incremento === idCaracteristica ? 1 : 0);
+        const antes = c.valor - (q.incremento === idCaracteristica ? 1 : 0) - (bajadas.get(idCaracteristica) ?? 0);
+        bajadas.set(idCaracteristica, (bajadas.get(idCaracteristica) ?? 0) + valor);
         filas.push({ que: c.nombre, antes: `${antes}`, ahora: `${antes - valor}` });
     });
     const lista = (que: string, lista: string[]) => lista.length > 0 && filas.push({ que, antes: lista.join(', '), ahora: '—' });
     lista('Dotes', q.dotes.map((d) => nombres.dote(d.idDote, d.idExtra)));
+    lista('Rasgos', (q.raciales ?? []).map((id) => nombres.rasgo(id)));
     lista('Aptitudes', q.especiales.map((e) => nombres.aptitud(e.idEspecial)));
     lista('Conjuros conocidos', q.conjuros.map((c) => nombres.conjuro(c.idConjuro)));
     if (q.vuelven.length > 0)
@@ -234,10 +248,16 @@ export interface QuitadoPorPerdida {
     incremento: number | null;
     /** Lo que bajan sus características (1 Fuerza … 6 Carisma) con las aptitudes que se van («Aumento de Constitución»), si alguna las sube. */
     deAptitudes?: Array<{ idCaracteristica: number; valor: number; }>;
+    /** Los rasgos de una progresión que deja de tener y lo que bajan (o suben, si vuelve otro) sus características. */
+    raciales?: number[];
+    deRasgos?: Array<{ idCaracteristica: number; valor: number; }>;
 }
 
-/** Las características que bajan con lo quitado y cuánto: la del incremento y las que subían sus aptitudes, una vez cada una. */
-export function caracteristicasQueBajan(quitado: Pick<QuitadoPorPerdida, 'incremento' | 'deAptitudes'>): Array<{ clave: Caracteristica; menos: number; }> {
+/**
+ * Las características que bajan con lo quitado y cuánto: la del incremento y las que subían sus aptitudes, una vez cada una.
+ * Las de sus rasgos (`deRasgos`) van solo si se le pasan: el motor las vuelve a calcular al quitar el nivel.
+ */
+export function caracteristicasQueBajan(quitado: Pick<QuitadoPorPerdida, 'incremento' | 'deAptitudes' | 'deRasgos'>): Array<{ clave: Caracteristica; menos: number; }> {
     const bajan = new Map<Caracteristica, number>();
     const bajar = (id: number, cuanto: number) => {
         const clave = caracteristicaDelAlta(id)?.[1];
@@ -246,7 +266,7 @@ export function caracteristicasQueBajan(quitado: Pick<QuitadoPorPerdida, 'increm
     };
     if (quitado.incremento !== null)
         bajar(quitado.incremento, 1);
-    (quitado.deAptitudes ?? []).forEach(({ idCaracteristica, valor }) => bajar(idCaracteristica, valor));
+    [...(quitado.deAptitudes ?? []), ...(quitado.deRasgos ?? [])].forEach(({ idCaracteristica, valor }) => bajar(idCaracteristica, valor));
     return Array.from(bajan, ([clave, menos]) => ({ clave, menos }));
 }
 
@@ -421,6 +441,23 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
             avisos.push('No se sabe qué conjuros conocidos ganó en ese nivel: quita los que toquen con «Corregir la ficha».');
         avisos.push('No se sabe qué eligió en ese nivel: se quita lo de la Guía del DM (el incremento de la característica más alta y los rangos de las habilidades con más).');
     }
+    // Los rasgos de una progresión que ya no alcanza: lo que daban, sus dotes (las que no se van ya con el nivel) y sus características.
+    if (datos.rasgos) {
+        const { antes, despues, dotes } = datos.rasgos;
+        dotes.filter((d) => !quitado.dotes.some((q) => q.idDote === d.idDote && mismoExtra(q.idExtra, d.idExtra)))
+            .forEach((d) => quitarDote(d.idDote, d.idExtra, d.origen));
+        aplicarLosRasgosDelMotor(ficha, antes, despues);
+        const quedan = new Set((despues.colecciones?.raciales ?? []).map((x) => toInt(x.idRacial)));
+        quitado.raciales = (antes.colecciones?.raciales ?? []).map((x) => toInt(x.idRacial)).filter((id) => !quedan.has(id));
+        CARACTERISTICAS_DEL_ALTA.forEach(([clave], i) => {
+            const c = (ficha.caracteristicas as any)?.[clave];
+            const valor = toInt((antes.caracteristicas as any)?.[clave]?.valor) - toInt((despues.caracteristicas as any)?.[clave]?.valor);
+            if (valor === 0 || !c || c.perdido)
+                return;
+            c.valor = toInt(c.valor) - valor;
+            (quitado.deRasgos ??= []).push({ idCaracteristica: i + 1, valor });
+        });
+    }
     // Los conocidos de más de una dote que se pierde (Conocimiento de conjuros; tanda 4b) que se quedan (el mago conserva
     // su libro): sin la dote, como uno más de su clase, o la API los rechaza (`conjuro_de_dote_no_valido`).
     col.conjurosConocidos = col.conjurosConocidos.map((c: any) => conservaSuDote(c, col.dotes)
@@ -517,6 +554,7 @@ export function nombresDeLaFicha(svc: NuevoPersonajeService, pj: Personaje | nul
             return d ? nombreDoteConExtra(d) : `Dote ${idDote}`;
         },
         aptitud: (id) => pj?.Claseas?.find((x) => toInt(x?.Id) === id)?.Nombre ?? `Aptitud ${id}`,
+        rasgo: (id) => pj?.Raciales?.find((x) => toInt(x?.Id) === id)?.Nombre ?? `Rasgo ${id}`,
         conjuro: (id) => svc.conjuroDelCatalogo(id)?.Nombre ?? `Conjuro ${id}`,
         idioma: (id) => svc.EstadoFlujo.ventajas.catalogoIdiomas.find((x) => toInt((x as any)?.Id) === id)?.Nombre ?? `Idioma ${id}`,
         dominio: (id) => pj?.Dominios?.find((x) => toInt(x?.Id) === id)?.Nombre ?? `Dominio ${id}`,
@@ -607,7 +645,7 @@ export function quitarElNivelDelMotor(svc: NuevoPersonajeService, perdida: Resul
     svc.perderNivelEnElMotor({
         idClase,
         ataqueBase: perdida.ataqueBase.despues,
-        caracteristicas: caracteristicasQueBajan(perdida.quitado),
+        caracteristicas: caracteristicasQueBajan({ ...perdida.quitado, deRasgos: [] }),
         rangos: perdida.quitado.rangos,
         dotesQuitadas: perdida.quitado.dotes,
         especialesQuitados: perdida.quitado.especiales,
@@ -635,6 +673,7 @@ export function perdidaDelNivel(svc: NuevoPersonajeService, motor: MotorDesdeFic
     const sinElNivel = fichaSinElNivel({
         entrada, indice, clase, caras: svc.carasDadoGolpeDeClase(clase, toInt(nivel.nivelClase)), dgsAntes: dgs,
         incrementoSinRegistro: datos.incremento, doteSinRegistro: datos.dote,
+        rasgos: motor.loQueDabanLosRasgos(svc, entrada, toInt(nivel.idClase)),
     });
     const dgsDespues = dgs - (daDgEnNivel(clase, toInt(nivel.nivelClase)) ? 1 : 0);
     // Lo que daban por DG todas sus dotes con el DG que se va (`Pg_a_n` y el divisor); las que se van con el nivel, además,

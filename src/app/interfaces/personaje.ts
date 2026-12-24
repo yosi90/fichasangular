@@ -18,6 +18,7 @@ import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle } from "./monstruo";
 import type { PersonajeCreateMonturaDto } from "./personajes-api";
 import type { MonturaDelPersonaje } from "src/app/services/utils/montura-reglas";
 import { RacialBonificadorContra, RacialDetalle } from "./racial";
+import { EleccionDeRasgoPendiente, LineaDeSangreFicha } from "./linea-de-sangre";
 import { ListaLanzamientoRaza } from "./raza";
 import { PersonajeSimple } from "./simplificaciones/personaje-simple";
 import { SubtipoRef } from "./subtipo";
@@ -431,6 +432,10 @@ export interface Personaje extends PersonajeSimple {
     Epico?: EpicoDeLaFicha | null;
     /** Sus DG sin ajustes de nivel (`nivelPersonaje` de la ficha): el nivel con el que compra un PNJ sin NEP. */
     Nivel_personaje?: number | null;
+    /** Su línea de sangre (`lineaDeSangre` de la ficha; en la creación y la subida, `estadoDeLaLinea`); `null` sin ella. */
+    Linea_de_sangre?: LineaDeSangreFicha | null;
+    /** Los rasgos que gana por su progresión y le faltan por elegir (`eleccionesDeRasgosPendientes` de la ficha). */
+    Elecciones_de_rasgos_pendientes?: EleccionDeRasgoPendiente[];
     /**
      * El de los rangos máximos, sin sus niveles sin avance (`nivelDeProgresionDeLaFicha`): lo anota el detalle con el catálogo
      * de clases, para la hoja en PDF.

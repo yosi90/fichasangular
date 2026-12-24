@@ -36,7 +36,7 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
 
     it('lleva las versiones de clases y dotes (lo que devuelve de lo que perdió otra clase ex, tanda 8f, la alternativa de clase, tanda 8e, y el tipo de arma del extra, tanda 8s de las reglas épicas, y las elecciones de una fila «Elegir», tanda 8x), las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('clases'), version('dotes')]).toEqual([66, 39]);
+        expect([version('clases'), version('dotes')]).toEqual([67, 39]);
     });
 
     it('lleva las versiones de especiales (el tipo, los niveles como de otra clase, la característica y sus competencias, tanda 8s) y enemigos predilectos, las del backend', () => {
@@ -50,7 +50,7 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
 
     it('lleva las versiones de razas (el bonificador de la CD de sus raciales) y monstruos, subtipos y chakras, las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('razas'), version('monstruos'), version('subtipos'), version('chakras')]).toEqual([56, 43, 9, 3]);
+        expect([version('razas'), version('monstruos'), version('subtipos'), version('chakras')]).toEqual([57, 43, 9, 3]);
     });
 
     it('lleva todas las cachés de la API, con sus versiones (CACHES de utils/catalog_cache/servicio.py, API 1.70.0)', () => {

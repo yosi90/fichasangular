@@ -36,6 +36,7 @@ import { conLosTrucosDeSuMonstruo } from './utils/companero-trucos';
 import { extraConTipoArma, extraDeArmadura, extraDeDote } from './utils/extras-dotes';
 import { familiarConSuCriatura } from './utils/familiar-reglas';
 import { fuentesMascota, idDelMonstruo } from './utils/mascota-cupos';
+import type { RasgosQuePierde } from './utils/perder-nivel';
 import { conLoQueEligeConSusDg, construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from './utils/montura-reglas';
 import { toInt } from './utils/normalizacion';
 
@@ -251,6 +252,25 @@ export class MotorDesdeFichaService {
             const antes = this.cuerpoDelMotor(motor, entrada);
             dotes.forEach((d) => motor.quitarDotePorId(d.idDote, d.idExtra));
             return { antes, despues: this.cuerpoDelMotor(motor, entrada), pg: motor.pgQueDanLasDotes(dotes, dgs) };
+        } finally {
+            motor.restaurarEstadoSubida(estado);
+        }
+    }
+
+    /**
+     * El cuerpo del motor antes y después de los rasgos que cambian con un nivel menos de `idClase` (los que ganó por la
+     * progresión de otro: `NuevoPersonajeService.rasgosAlPerderUnNivel`) y las dotes que le dieron; el motor se queda como
+     * estaba. `null` si no cambia ninguno. Lo usa perder un nivel.
+     */
+    loQueDabanLosRasgos(motor: NuevoPersonajeService, entrada: PersonajeCreateRequestDto, idClase: number): RasgosQuePierde | null {
+        const { cambian, dotes } = motor.rasgosAlPerderUnNivel(idClase);
+        if (!cambian)
+            return null;
+        const estado = motor.exportarEstadoSubida();
+        try {
+            const antes = this.cuerpoDelMotor(motor, entrada);
+            motor.recalcularLosRasgosSinUnNivel(idClase);
+            return { antes, despues: this.cuerpoDelMotor(motor, entrada), dotes };
         } finally {
             motor.restaurarEstadoSubida(estado);
         }

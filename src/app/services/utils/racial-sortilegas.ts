@@ -43,7 +43,7 @@ export function sortilegasConLasDeRasgos(
 }
 
 /** Los rasgos y los que pueden ganar con su progresión (también los que ganan esos), una vez cada uno. */
-function rasgosPosibles(raciales: RacialDetalle[]): RacialDetalle[] {
+export function rasgosPosibles(raciales: RacialDetalle[]): RacialDetalle[] {
     const vistos = new Map<number, RacialDetalle>();
     const pendientes = [...raciales];
     while (pendientes.length > 0) {

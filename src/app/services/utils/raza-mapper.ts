@@ -580,6 +580,7 @@ function normalizeRacialApi(item: any): RacialDetalle {
             Dote: toText(dote?.Dote),
             Id_extra: toNumber(dote?.Id_extra),
             Extra: toText(dote?.Extra),
+            ...(toBoolean(dote?.Otra_si_la_tiene) ? { Otra_si_la_tiene: true } : {}),
         })),
         Habilidades: {
             Base: toStrictArray(item?.Habilidades?.Base),

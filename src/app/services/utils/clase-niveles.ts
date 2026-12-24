@@ -25,6 +25,9 @@ import { toInt } from 'src/app/services/utils/normalizacion';
  *   nivel de personaje, el NEP y los PX, pero no cuentan para las dotes por nivel, los aumentos de característica cada 4 ni
  *   los rangos máximos (`esNivelSinAvance`). La misma regla que la API (`niveles_sin_avance`, `utils/clase_niveles.py`).
  *
+ * - La clase de una **línea de sangre** (`Linea_de_sangre`; `lineas-de-sangre.ts`) no es por pasos: su `Nivel_personaje` es
+ *   el nivel antes del que hay que tener ese nivel. Tampoco cuenta para las dotes ni los aumentos, pero sí para los rangos.
+ *
  * Nada va por el nombre ni el id de una clase: todo sale de su tabla.
  */
 
@@ -40,6 +43,12 @@ export interface FilaTablaClase {
 /** Lo que estas reglas leen de una clase: sus filas por nivel. */
 export interface ClaseConTabla {
     Desglose_niveles?: readonly FilaTablaClase[] | null;
+    Linea_de_sangre?: boolean | null;
+}
+
+/** Si es la clase de los niveles de una línea de sangre: su `Nivel_personaje` es un plazo, no un paso. */
+export function esClaseDeLinea(clase: ClaseConTabla | null | undefined): boolean {
+    return clase?.Linea_de_sangre === true;
 }
 
 /** Si la clase tiene tabla por nivel (sus filas dicen si dan dote). */
@@ -109,6 +118,15 @@ export function armaduraNaturalDeClase(clase: ClaseConTabla | null | undefined, 
 
 /** Los niveles de personaje en que se toman los niveles de una clase por pasos, en su orden; ninguno si no lo es. */
 export function pasosDeClase(clase: ClaseConTabla | null | undefined): number[] {
+    return esClaseDeLinea(clase) ? [] : nivelesDePersonajeDeLaTabla(clase);
+}
+
+/** Los niveles antes de los que hay que tener los de una clase de línea de sangre, en su orden; ninguno si no lo es. */
+export function plazosDeClase(clase: ClaseConTabla | null | undefined): number[] {
+    return esClaseDeLinea(clase) ? nivelesDePersonajeDeLaTabla(clase) : [];
+}
+
+function nivelesDePersonajeDeLaTabla(clase: ClaseConTabla | null | undefined): number[] {
     return [...(clase?.Desglose_niveles ?? [])]
         .filter((fila) => toInt(fila?.Nivel_personaje) > 0)
         .sort((a, b) => toInt(a?.Nivel) - toInt(b?.Nivel))
@@ -121,11 +139,11 @@ export function esClasePorPasos(clase: ClaseConTabla | null | undefined): boolea
 }
 
 /**
- * Si es una clase por pasos sin ningún DG: su dado de golpe y sus puntos de habilidad no se usan (los campos son
+ * Si es una clase por pasos o de línea de sangre sin ningún DG: su dado de golpe y sus puntos de habilidad no se usan (los campos son
  * obligatorios en los datos) y no se enseñan.
  */
 export function esPorPasosSinDg(clase: ClaseConTabla | null | undefined): boolean {
-    return esClasePorPasos(clase) && (clase?.Desglose_niveles ?? []).every((fila) => fila?.Dg === false);
+    return (esClasePorPasos(clase) || esClaseDeLinea(clase)) && (clase?.Desglose_niveles ?? []).every((fila) => fila?.Dg === false);
 }
 
 /** Cuántos niveles de una clase por pasos le tocan a quien tiene `nivelesDeClase` niveles de clase en total. */
@@ -133,12 +151,15 @@ export function pasosQueTocan(clase: ClaseConTabla | null | undefined, nivelesDe
     return pasosDeClase(clase).filter((paso) => paso <= toInt(nivelesDeClase)).length;
 }
 
-/** Si ese nivel de la clase no cuenta para las dotes, los aumentos ni los rangos máximos: el de una clase por pasos sin DG. */
+/**
+ * Si ese nivel de la clase no cuenta para las dotes ni los aumentos: el de una clase por pasos sin DG (que tampoco cuenta
+ * para los rangos máximos) o el de una línea de sangre (que sí).
+ */
 export function esNivelSinAvance(clase: ClaseConTabla | null | undefined, nivel: number): boolean {
     return toInt(filaDeNivel(clase, nivel)?.Nivel_personaje) > 0 && !daDgEnNivel(clase, nivel);
 }
 
-/** Los niveles de esas clases que no cuentan para las dotes, los aumentos ni los rangos máximos (`esNivelSinAvance`). */
+/** Los niveles de esas clases que no cuentan para las dotes ni los aumentos (`esNivelSinAvance`). */
 export function nivelesSinAvance(clases: readonly ClaseConNivel[] | null | undefined): number {
     return (clases ?? []).reduce((total, { clase, nivel }) => total + (clase?.Desglose_niveles ?? [])
         .filter((fila) => toInt(fila?.Nivel) >= 1 && toInt(fila?.Nivel) <= toInt(nivel) && esNivelSinAvance(clase, toInt(fila?.Nivel))).length, 0);

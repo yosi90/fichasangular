@@ -1,5 +1,6 @@
 import { Personaje } from 'src/app/interfaces/personaje';
 import { ClaseConTabla, nivelesSinAvance } from 'src/app/services/utils/clase-niveles';
+import { nivelesDeLinea } from 'src/app/services/utils/lineas-de-sangre';
 import { toInt } from 'src/app/services/utils/normalizacion';
 
 /**
@@ -54,8 +55,10 @@ export interface PartesNivelPersonaje {
      * desde ellos, porque los de los DG añadidos sí le tocan (*Manual de monstruos*, pág. 291). Sin avance, `dgsRaza`.
      */
     dgsRazaBase?: number | null;
-    /** De sus niveles de clase, los que no cuentan para los aumentos, las dotes ni los rangos máximos (`nivelesSinAvance`). */
+    /** De sus niveles de clase, los que no cuentan para los aumentos ni las dotes (`nivelesSinAvance`). */
     nivelesSinAvance?: number;
+    /** De esos, los de su línea de sangre: sí cuentan para los rangos máximos. */
+    nivelesDeLinea?: number;
 }
 
 /** Los DG que añade una plantilla (los del animal base de un licántropo), o 0 si actualiza los DG de la criatura. */
@@ -79,11 +82,29 @@ export function dgsTotales(partes: PartesNivelPersonaje): number {
 }
 
 /**
- * El nivel con el que van las dotes por nivel, los aumentos de característica y los rangos máximos: los DG totales sin los
- * niveles de una progresión racial por pasos que no dan DG (*Complete Psionic*, págs. 144 y 146).
+ * El nivel con el que van las dotes por nivel y los aumentos de característica: los DG totales sin los niveles de una
+ * progresión racial por pasos que no dan DG (*Complete Psionic*, págs. 144 y 146) ni los de su línea de sangre (*Arcanos
+ * desenterrados*, pág. 19).
  */
 export function nivelDeProgresion(partes: PartesNivelPersonaje): number {
     return Math.max(0, dgsTotales(partes) - Math.max(0, toInt(partes.nivelesSinAvance)));
+}
+
+/** El nivel de los rangos máximos: el de `nivelDeProgresion` y los de su línea de sangre (*Arcanos desenterrados*, pág. 19). */
+export function nivelDeRangos(partes: PartesNivelPersonaje): number {
+    return nivelDeProgresion(partes) + Math.max(0, toInt(partes.nivelesDeLinea));
+}
+
+/** Su nivel de personaje sin los niveles de su línea de sangre: el de la medida `nivel` de la progresión de un rasgo. */
+export function nivelSinLinea(partes: PartesNivelPersonaje): number {
+    return Math.max(0, dgsTotales(partes) - Math.max(0, toInt(partes.nivelesDeLinea)));
+}
+
+/** El `nivelDeRangos` de una ficha guardada. */
+export function nivelDeRangosDeLaFicha(pj: Pick<Personaje, 'Nivel_personaje' | 'desgloseClases'> | null | undefined,
+    claseDe: (entrada: Personaje['desgloseClases'][number]) => ClaseConTabla | null | undefined): number {
+    return nivelDeProgresionDeLaFicha(pj, claseDe)
+        + nivelesDeLinea((pj?.desgloseClases ?? []).map((entrada) => ({ clase: claseDe(entrada), nivel: toInt(entrada?.Nivel) })));
 }
 
 /** El `nivelDeProgresion` de una ficha guardada: su nivel de personaje sin sus niveles sin avance. */

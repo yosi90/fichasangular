@@ -90,15 +90,17 @@ export function puntosPoderAdicionales(modificador: number, nivelManifestador: n
 /**
  * El nivel de lanzador de una clase: su progresión (niveles con conjuros más los aumentos de prestigio) o, si la clase
  * lo divide (`Nivel_lanzador_divisor`), su nivel efectivo (nivel de clase más aumentos) entre el divisor, en cuanto
- * empieza a lanzar. Paladín 4: progresión 1, nivel de lanzador 2.
+ * empieza a lanzar. Paladín 4: progresión 1, nivel de lanzador 2. `deLinea`, los niveles de su línea de sangre: cuentan
+ * como de la clase para su nivel de lanzador, no para la fila de su tabla.
  */
-export function nivelLanzadorDeClase(clase: Clase | null | undefined, progresion: number, nivelClase: number, aumentos: number): number {
+export function nivelLanzadorDeClase(clase: Clase | null | undefined, progresion: number, nivelClase: number, aumentos: number,
+    deLinea = 0): number {
     if (progresion < 1)
         return 0;
     const divisor = Math.max(1, toInt(clase?.Conjuros?.Nivel_lanzador_divisor, 1));
     if (divisor <= 1)
-        return progresion;
-    return Math.floor((Math.max(0, nivelClase) + Math.max(0, aumentos)) / divisor);
+        return progresion + Math.max(0, deLinea);
+    return Math.floor((Math.max(0, nivelClase) + Math.max(0, aumentos) + Math.max(0, deLinea)) / divisor);
 }
 
 /** Los niveles de conjuro, del 0 al 9: los que ofrecen los selectores de los editores de catálogo. */

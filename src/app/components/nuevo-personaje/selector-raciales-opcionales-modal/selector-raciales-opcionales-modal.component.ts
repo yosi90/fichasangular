@@ -8,6 +8,8 @@ import { esElementoInteractivoParaEnter } from 'src/app/services/utils/teclado';
 
 export interface GrupoRacialOpcionalModal {
     grupo: number;
+    /** Su título («Línea de sangre de titán (mayor), a nivel 13»); sin él, «Grupo de opciones N». */
+    titulo?: string;
     /** Cuántos se eligen (las cuatro aptitudes del fey'ri, tanda 8y); uno si no lo dice. */
     elecciones?: number;
     /** Cuántos de los que suben el ajuste de nivel se pueden elegir como mucho; `null`, sin tope. */
@@ -18,6 +20,8 @@ export interface GrupoRacialOpcionalModal {
         estado: RacialEvaluacionResultado['estado'];
         razones: string[];
         advertencias: string[];
+        /** Cuándo toca esta opción («si adora a un dios bueno»). */
+        nota?: string;
     }[];
 }
 

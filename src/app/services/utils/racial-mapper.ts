@@ -5,6 +5,7 @@ import { toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, id
 import { normalizeConjuroLegacy } from './conjuro-mapper';
 import { cifraFichaObjetivo, normalizeTipoBonificador } from './equipo-mapper';
 import { normalizarEsenciaRasgo, normalizarRacialMoldeado } from './incarnum-mapper';
+import { normalizarLineaDeSangre } from './linea-de-sangre-mapper';
 import { normalizarResistenciasEnergia } from './resistencias-energia';
 import { camposDeEfectosEnergia } from './vulnerabilidades-energia';
 
@@ -61,14 +62,16 @@ export function normalizarProgresionRacial(raw: any, normalizarGana: (gana: any)
             const velocidad = fila.Velocidad && typeof fila.Velocidad === 'object' ? fila.Velocidad : null;
             const tipo = TIPOS_VELOCIDAD.find(t => t === velocidad?.Tipo);
             return {
-                Medida: fila.Medida === 'nivel' ? 'nivel' : 'dg',
+                Medida: fila.Medida === 'nivel' || fila.Medida === 'linea' ? fila.Medida : 'dg',
                 Desde: Math.trunc(Number(fila.Desde)),
                 Gana: fila.Gana && typeof fila.Gana === 'object' ? { ...normalizarGana(fila.Gana), Progresion: [] } : null,
                 Sustituye: idNombre(fila.Sustituye, { filtro: 'conIdONombre' }),
                 Tipo_dote: idNombre(fila.Tipo_dote, { filtro: 'conIdONombre' }),
-                Velocidad: tipo ? { Tipo: tipo, Pies: toNumber(velocidad.Pies), Maniobrabilidad: idNombre(velocidad.Maniobrabilidad, { filtro: 'conIdONombre' }) } : null,
+                Velocidad: tipo ? { Tipo: tipo, Pies: toNumber(velocidad.Pies), Maniobrabilidad: idNombre(velocidad.Maniobrabilidad, { filtro: 'conIdONombre' }), ...(toBoolean(velocidad.Se_suma) ? { Se_suma: true } : {}) } : null,
                 Valor: toNullableText(fila.Valor),
                 Elige_opcional: toNumber(fila.Elige_opcional) > 0 ? Math.trunc(toNumber(fila.Elige_opcional)) : null,
+                // Una opción de una elección (API 1.82.0), solo si lo es.
+                ...(toInt(fila.Alternativa) > 0 ? { Alternativa: toInt(fila.Alternativa), Condicion: toNullableText(fila.Condicion) } : {}),
                 Frase: toText(fila.Frase),
             } as RacialProgresion;
         });
@@ -151,6 +154,7 @@ export function normalizeRacial(raw: any): RacialDetalle {
             Dote: toText(pick(item, "Dote", "dote", "Nombre", "nombre", "n")),
             Id_extra: toNumber(pick(item, "Id_extra", "id_extra", "i_ex", "ie")),
             Extra: toText(pick(item, "Extra", "extra", "x")),
+            ...(toBoolean(item?.Otra_si_la_tiene) ? { Otra_si_la_tiene: true } : {}),
         })),
         Habilidades: {
             Base: toArray(baseHabilidadesRaw),
@@ -191,11 +195,12 @@ export function normalizeRacial(raw: any): RacialDetalle {
     };
 }
 
-type CamposDeEleccion = 'Ajuste_nivel' | 'Energia_elegida' | 'Energia' | 'Reduccion_dano' | 'Resistencia_conjuros' | 'Rc_formulas';
+type CamposDeEleccion = 'Ajuste_nivel' | 'Energia_elegida' | 'Energia' | 'Reduccion_dano' | 'Resistencia_conjuros' | 'Rc_formulas'
+    | 'Linea_de_sangre' | 'Armadura_natural';
 
 /**
- * `Ajuste_nivel`, `Energia_elegida`, `Energia`, `Reduccion_dano`, `Resistencia_conjuros` y `Rc_formulas` de un rasgo (tanda 8y), solo si los
- * lleva: los leen la caché de razas y la ficha de la API (`normalizeRacialApi` de `raza-mapper.ts`).
+ * `Ajuste_nivel`, `Energia_elegida`, `Energia`, `Reduccion_dano`, `Resistencia_conjuros`, `Rc_formulas`, `Linea_de_sangre` y
+ * `Armadura_natural` de un rasgo, solo si los lleva: los leen la caché de razas y la ficha de la API (`normalizeRacialApi` de `raza-mapper.ts`).
  */
 export function camposDeEleccionRacial(raw: any): Pick<RacialDetalle, CamposDeEleccion> {
     const salida: Pick<RacialDetalle, CamposDeEleccion> = {};
@@ -214,6 +219,12 @@ export function camposDeEleccionRacial(raw: any): Pick<RacialDetalle, CamposDeEl
     const rcFormulas = normalizarRcFormulas(raw?.Rc_formulas);
     if (rcFormulas.length > 0)
         salida.Rc_formulas = rcFormulas;
+    // La línea de sangre que es y la armadura natural que suma (caché `razas` 57, API 1.82.0).
+    const linea = normalizarLineaDeSangre(raw?.Linea_de_sangre);
+    if (linea)
+        salida.Linea_de_sangre = linea;
+    if (toInt(raw?.Armadura_natural) > 0)
+        salida.Armadura_natural = toInt(raw.Armadura_natural);
     return salida;
 }
 

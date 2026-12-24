@@ -1,7 +1,7 @@
 import { Clase } from 'src/app/interfaces/clase';
 import { Raza } from 'src/app/interfaces/raza';
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
-import { ClaseConTabla, esClasePorPasos, pasosDeClase, pasosQueTocan } from 'src/app/services/utils/clase-niveles';
+import { ClaseConTabla, esClaseDeLinea, esClasePorPasos, pasosDeClase, pasosQueTocan } from 'src/app/services/utils/clase-niveles';
 import { ordinalDelanteDeNivel, ordinalDeNivel } from 'src/app/services/utils/niveles-sustitucion';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
 import { esRazaMutada } from 'src/app/services/utils/raza-mutacion';
@@ -37,6 +37,7 @@ export interface ClaseDeMonstruo {
     Nivel_max_claseo?: number | null;
     Progresion_obligatoria?: boolean | null;
     Mutacion?: { Id: number; Nombre: string; } | null;
+    Linea_de_sangre?: boolean | null;
     Desglose_niveles?: ClaseConTabla['Desglose_niveles'];
 }
 
@@ -58,12 +59,12 @@ export interface ContextoClasesDeMonstruo {
 }
 
 /**
- * Si es una clase básica: ni de prestigio (`Prestigio`) ni de monstruo (la que lleva una raza mutada, `Mutacion`, o de
+ * Si es una clase básica: ni de prestigio (`Prestigio`) ni de una línea de sangre ni de monstruo (la que lleva una raza mutada, `Mutacion`, o de
  * progresión obligatoria), como la API (`vuelta_a_la_vida.clase_nueva_de_la_ficha`). Son las del 1.er nivel que se gana al
  * volver sin ningún DG (las demás, `400 vuelta_clase_nueva_no_valida`) y las de la ayuda de la edad inicial.
  */
-export function esClaseBasica(clase: Pick<Clase, 'Prestigio' | 'Mutacion' | 'Progresion_obligatoria'> | null | undefined): boolean {
-    return !!clase && clase.Prestigio !== true && toInt(clase.Mutacion?.Id) < 1 && clase.Progresion_obligatoria !== true;
+export function esClaseBasica(clase: Pick<Clase, 'Prestigio' | 'Mutacion' | 'Progresion_obligatoria' | 'Linea_de_sangre'> | null | undefined): boolean {
+    return !!clase && clase.Prestigio !== true && !esClaseDeLinea(clase) && toInt(clase.Mutacion?.Id) < 1 && clase.Progresion_obligatoria !== true;
 }
 
 /** Si una clase de monstruo puede llevar esa raza: una mutada o una sin DG raciales ni ajuste de nivel (los da la clase). */
@@ -107,8 +108,9 @@ function textoDeLosPasos(clase: ClaseDeMonstruo): string {
         : `los niveles de personaje ${unirLista(pasos.map(ordinalDeNivel), 'y')}`;
 }
 
+/** Los niveles de clase con los que se cuentan los pasos: sin los de su línea de sangre. */
 function nivelesDeClaseTomados(tomadas: readonly ClaseTomada[]): number {
-    return (tomadas ?? []).reduce((total, tomada) => total + Math.max(0, toInt(tomada.nivel)), 0);
+    return (tomadas ?? []).filter((tomada) => !esClaseDeLinea(tomada.clase)).reduce((total, tomada) => total + Math.max(0, toInt(tomada.nivel)), 0);
 }
 
 /** Las clases por pasos del personaje: la de su raza y, con una mutada, la de su raza base. */
@@ -174,6 +176,9 @@ export function claseObligada(contexto: ContextoClasesDeMonstruo): { clase: Clas
 
 /** Por qué el personaje no puede tomar ahora un nivel de esa clase por las reglas de las clases de monstruo; `null` si puede. */
 export function motivoClaseDeMonstruo(clase: ClaseDeMonstruo, contexto: ContextoClasesDeMonstruo): string | null {
+    // Un nivel de su línea de sangre se puede tomar sin haber terminado la progresión obligatoria.
+    if (esClaseDeLinea(clase))
+        return null;
     const idMutacion = toInt(clase?.Mutacion?.Id);
     const porPasos = esClasePorPasos(clase);
     if (idMutacion > 0 && idMutacion !== toInt(contexto.idRaza) && !(porPasos && idMutacion === toInt(contexto.idRazaBase))) {

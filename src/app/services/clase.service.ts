@@ -642,6 +642,8 @@ export function normalizeClase(raw: any): Clase {
         Solo_pnj: toBoolean(raw?.Solo_pnj),
         Progresion_obligatoria: toBoolean(raw?.Progresion_obligatoria),
         Sin_penalizacion_multiclase: toBoolean(raw?.Sin_penalizacion_multiclase),
+        // Los niveles de una línea de sangre (caché `clases` 67, API 1.82.0).
+        ...(toBoolean(raw?.Linea_de_sangre) ? { Linea_de_sangre: true } : {}),
         // En la caché, `Mutacion: null` no se escribe: su ausencia es `null`.
         Mutacion: idNombre(raw?.Mutacion),
         Alineamiento: normalizeAlineamiento(raw?.Alineamiento),

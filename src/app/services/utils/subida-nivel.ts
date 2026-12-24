@@ -97,7 +97,8 @@ export function pgDeUnDgGuardado(pg: PersonajeCreateNivelDto['pg'] | null | unde
 export function pgTrasCambioDeCon(entrada: PersonajeCreateRequestDto, nivelPersonaje: number, modConDespues: number,
     tirada: number | null): PgSubida {
     const tiradasGuardadas = (entrada.niveles ?? []).map((n) => n?.pg?.tirada).filter((t): t is number => toInt(t) > 0);
-    const dgsAntes = Math.max(toInt(nivelPersonaje), (entrada.niveles ?? []).length);
+    // Sus DG; sus niveles pueden ser más (los de una línea de sangre y los pasos raciales sin DG no dan ninguno).
+    const dgsAntes = toInt(nivelPersonaje) > 0 ? toInt(nivelPersonaje) : (entrada.niveles ?? []).length;
     return puntosGolpeTrasSubida({
         pgAntes: toInt(entrada.personaje.puntosGolpe),
         modConAntes: modConstitucionDeEntrada(entrada),
@@ -293,6 +294,26 @@ export function aplicarLoQueDanLasDotes(ficha: PersonajeCreateRequestDto, antes:
     aplicarModificadoresDelMotor(ficha, antes, despues);
     aplicarCaracteristicasDelMotor(ficha, antes, despues);
     aplicarHabilidadesDelMotor(ficha, antes, despues, true);
+}
+
+/** Las colecciones de la ficha que llenan sus rasgos (`aplicarLosRasgosDelMotor`). */
+const COLECCIONES_DE_LOS_RASGOS = ['raciales', 'sortilegas', 'rd', 'rc', 're'] as const;
+
+/**
+ * Lo que cambia en la ficha al dejar de tener (o volver a tener) unos rasgos, con el cuerpo del motor antes y después: ellos,
+ * sus sortílegas, sus defensas, sus modificadores y los rangos varios de sus habilidades. Las características, aparte
+ * (`fichaSinElNivel`, que con ellas calcula los PG). Lo usa la pérdida de un nivel.
+ */
+export function aplicarLosRasgosDelMotor(ficha: PersonajeCreateRequestDto, antes: PersonajeCreateRequestDto,
+    despues: PersonajeCreateRequestDto): void {
+    aplicarModificadoresDelMotor(ficha, antes, despues);
+    aplicarHabilidadesDelMotor(ficha, antes, despues, true);
+    const col: any = ficha.colecciones;
+    COLECCIONES_DE_LOS_RASGOS.forEach((k) => {
+        const [a, d] = [(antes.colecciones as any)?.[k] ?? [], (despues.colecciones as any)?.[k] ?? []];
+        if (claveElemento(a) !== claveElemento(d))
+            col[k] = aplicarDiferencia(col[k], a, d, true);
+    });
 }
 
 /**

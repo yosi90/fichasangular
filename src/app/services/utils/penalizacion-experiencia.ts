@@ -71,6 +71,8 @@ export interface PenalizacionExperiencia {
     referencia: string | null;
     /** Las clases que no cuentan por ser predilectas («mago 2»), de más nivel a menos; vacía si no tiene ninguna. */
     predilectas: string[];
+    /** De ese porcentaje, el de un nivel atrasado de su línea de sangre (`conLaPenalizacionDeLaLinea`). */
+    deLaLinea?: number;
 }
 
 export const PORCENTAJE_POR_CLASE = 20;
@@ -79,6 +81,12 @@ const SIN_PENALIZACION: PenalizacionExperiencia = { porcentaje: 0, penalizadas: 
 
 function conNivel(clase: ClaseParaPenalizacion): string {
     return `${clase.nombre} ${clase.nivel}`;
+}
+
+/** La penalización con la de su línea de sangre (`penalizacionPx` de `estadoDeLaLinea`), que se suma a la de la multiclase. */
+export function conLaPenalizacionDeLaLinea(penalizacion: PenalizacionExperiencia, deLaLinea: number | null | undefined): PenalizacionExperiencia {
+    const suya = Math.max(0, toInt(deLaLinea));
+    return suya > 0 ? { ...penalizacion, porcentaje: Math.min(100, penalizacion.porcentaje + suya), deLaLinea: suya } : penalizacion;
 }
 
 /** La penalización de PX de un personaje con esas clases y esa clase predilecta de su raza. */
@@ -201,6 +209,10 @@ export function etiquetaPenalizacionExperiencia(penalizacion: PenalizacionExperi
 export function textoPenalizacionExperiencia(penalizacion: PenalizacionExperiencia | null | undefined): string {
     if (!penalizacion || penalizacion.porcentaje <= 0)
         return '';
+    const deLaLinea = toInt(penalizacion.deLaLinea) > 0
+        ? 'le falta un nivel de su línea de sangre (Arcanos desenterrados, pág. 19)' : '';
+    if (penalizacion.penalizadas.length < 1)
+        return `Gana un ${penalizacion.porcentaje} % menos de experiencia: ${deLaLinea}.`;
     const lista = unirLista(penalizacion.penalizadas, 'y');
     const verbo = penalizacion.penalizadas.length === 1 ? 'está' : 'están';
     const predilectas = penalizacion.predilectas ?? [];
@@ -208,5 +220,5 @@ export function textoPenalizacionExperiencia(penalizacion: PenalizacionExperienc
         : predilectas.length === 1 ? ` No cuenta ${predilectas[0]}, su clase predilecta.`
             : ` No cuentan ${unirLista(predilectas, 'y')}, sus clases predilectas.`;
     return `Gana un ${penalizacion.porcentaje} % menos de experiencia: ${lista} ${verbo} a más de un nivel de `
-        + `${penalizacion.referencia} (Manual del jugador, «Experiencia en multiclase»).${predilecta}`;
+        + `${penalizacion.referencia} (Manual del jugador, «Experiencia en multiclase»)${deLaLinea ? ` y ${deLaLinea}` : ''}.${predilecta}`;
 }

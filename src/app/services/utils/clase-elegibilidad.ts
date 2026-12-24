@@ -6,7 +6,7 @@ import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, existeCoincidenciaC
 import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento } from "./alineamiento-contrato";
 import { normalizarTexto, primerIdPositivo, primerTexto, textosUnicos, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { avisoSinComprobar, frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
-import { esClasePorPasos } from './clase-niveles';
+import { esClaseDeLinea, esClasePorPasos } from './clase-niveles';
 import { lanzaConjurosDiarios } from './nivel-lanzador-personaje';
 import { AptitudParaPrerrequisitos, ConjuroParaPrerrequisitos, EvaluacionPrerrequisito, DeidadDelPersonaje, ExClaseDelPersonaje, SalvacionesBase, compararDeidad, compararExClase, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
@@ -157,7 +157,7 @@ export interface ContextoCompatibles {
  * - o lanza conjuros de una familia de sus `Clases_multiclase_lanzadoras`, con su condición (el monje con niveles de puño
  *   iluminado y las clases arcanas, El arcano completo, págs. 66-67). «Lanza» es tener esa magia sin solo aumentar la de
  *   otra (`Aumenta_clase_lanzadora`) y con conjuros diarios en su tabla (`lanzaConjurosDiarios`: el brujo arcano no).
- * - o es de una clase por pasos (la progresión racial del drow): esos niveles son de su raza, no multiclase.
+ * - o es de una clase por pasos (la progresión racial del drow) o de su línea de sangre: esos niveles no son multiclase.
  * La condición se mira con las clases que tiene al subir la restringida (`contexto.tiene`). La API comprueba lo mismo en el
  * alta y la subida (`400 multiclase_restringida`).
  */
@@ -174,7 +174,7 @@ export function esClaseCompatibleConRestringida(
     if ((restringida?.Clases_multiclase_compatibles ?? []).some((c) => toInt(c?.Id) === id && cumple(c?.Condicion)))
         return true;
     const otra = contexto.clase?.(id);
-    if (esClasePorPasos(otra))
+    if (esClasePorPasos(otra) || esClaseDeLinea(otra))
         return true;
     if (!otra || otra.Aumenta_clase_lanzadora === true || !lanzaConjurosDiarios(otra))
         return false;

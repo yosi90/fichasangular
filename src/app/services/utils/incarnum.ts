@@ -21,6 +21,7 @@ import {
 } from 'src/app/interfaces/incarnum';
 import { PersonajeProgresionMoldeadorSeleccionDto } from 'src/app/interfaces/personajes-api';
 import { modificadorCaracteristica } from './caracteristicas';
+import { nivelesDeLinea } from './lineas-de-sangre';
 import { normalizarTexto, toInt } from './normalizacion';
 
 /*
@@ -411,12 +412,12 @@ export function nivelTabla(nivel: number, aumentos: PersonajeIncarnumAumento[] =
  * Lo de una clase con moldeado a su nivel. `m`: el `Moldeado` de la clase o el de su nivel de sustitución
  * (`moldeadoComoClase`); `lista`: la clase de cuya lista moldea, si no es ella misma; `aumentos`: los de clase moldeadora
  * que la eligieron, que suben la fila de la tabla y el nivel de moldeador (los chakras, la capacidad y el doble vínculo
- * siguen con su nivel real; decisión D1). Las fusiones de más se suman antes del tope de la característica (D4).
+ * siguen con su nivel real; decisión D1); `deLinea`: los de su línea de sangre, que solo suben su nivel de moldeador. Las fusiones de más se suman antes del tope de la característica (D4).
  */
 function claseIncarnum(
     nombre: string, nivel: number, idClase: number, m: ClaseMoldeado, lista: { id: number; nombre: string; } | null,
     basica: number, puntuaciones: Record<string, number>, sustituciones: Map<string, string> = new Map(),
-    aumentos: PersonajeIncarnumAumento[] = [],
+    aumentos: PersonajeIncarnumAumento[] = [], deLinea = 0,
 ): PersonajeIncarnumClase | null {
     const tabla = nivelTabla(nivel, aumentos);
     const filas = m.Niveles.filter((fila) => fila.Nivel <= tabla);
@@ -429,7 +430,7 @@ function claseIncarnum(
     const maximas = puntuacion === undefined || puntuacion === null ? 0 : Math.max(0, Math.min(fusionesTabla, puntuacion - 10));
     const bonoGeneral = bonoCapacidad(m.Capacidad.filter((f) => !f.Chakra), nivel);
     const nombreCd = m.Caracteristica_cd?.Nombre ? sustituida(m.Caracteristica_cd.Nombre, sustituciones) : null;
-    const moldeador = nivelMoldeador(nivel + aumentos.length, m.Divisor_nivel_moldeador);
+    const moldeador = nivelMoldeador(nivel + aumentos.length + deLinea, m.Divisor_nivel_moldeador);
     return {
         id: idClase,
         nombre,
@@ -489,7 +490,8 @@ export function calcularIncarnumBorrador(e: EntradaIncarnumBorrador): PersonajeI
             // La lista de otra clase: la del nivel de sustitución o la de su propio moldeado (el guerrero de las púas).
             const deOtra = deSustitucion?.moldeado.Lista ?? c.clase.Moldeado?.Lista ?? null;
             const lista = deOtra ? { id: deOtra.Id, nombre: deOtra.Nombre } : null;
-            return m ? claseIncarnum(c.nombre, c.nivel, c.clase.Id, m, lista, basica, e.puntuaciones, sustituciones, c.aumentos ?? []) : null;
+            return m ? claseIncarnum(c.nombre, c.nivel, c.clase.Id, m, lista, basica, e.puntuaciones, sustituciones, c.aumentos ?? [],
+                nivelesDeLinea(e.clases)) : null;
         })
         .filter((c): c is PersonajeIncarnumClase => !!c);
     // El moldeado racial, como una clase más (el dragón de incarnum, según su edad): su fila, su nivel de moldeador (o sus

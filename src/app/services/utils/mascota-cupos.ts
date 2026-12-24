@@ -13,6 +13,7 @@ import {
 import { Personaje } from 'src/app/interfaces/personaje';
 import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
+import { nivelesDeLinea } from 'src/app/services/utils/lineas-de-sangre';
 import { normalizeManualOpcional } from 'src/app/services/utils/manual-mapper';
 import { idsUnicosOrdenados, normalizarTexto, primerEntero, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { doteDeNivelClase, idPlantillaDeNivel } from 'src/app/services/utils/nivel-clase-monstruo';
@@ -107,6 +108,8 @@ export interface FuenteMascota {
     soloListaPropia: boolean;
     /** La `Mascota` de su aptitud tal cual (lo de la montura: su tabla, sus incrementos, `Solo_mejora`…). */
     datos?: ClaseEspecialMascota;
+    /** Los niveles de la línea de sangre del amo, si cuentan en esta clase (`conLaLinea`). */
+    deLinea?: number;
 }
 
 /** Las fuentes de la mascota, su cupo, su nivel efectivo (la suma de lo que aportan) y las listas de las que elige. */
@@ -504,7 +507,25 @@ export function fuentesMascota(personaje: Personaje, catalogoClases: Clase[], ot
                 porClave.set(clave, fuente);
         });
     });
-    return Array.from(porClave.values());
+    return conLaLinea(Array.from(porClave.values()), nivelesDeLinea((personaje?.desgloseClases ?? [])
+        .map((entrada) => ({ clase: claseDelDesglose(clases, `${entrada?.Nombre ?? ''}`.trim()), nivel: toInt(entrada?.Nivel) }))));
+}
+
+/**
+ * Las fuentes con los niveles de la línea de sangre del amo, una sola vez por mascota: en la clase que la da por sí sola y
+ * más aporta por nivel, como la API (`mascotas._con_la_linea`).
+ */
+function conLaLinea(fuentes: FuenteMascota[], deLinea: number): FuenteMascota[] {
+    const suya = deLinea < 1 ? undefined : fuentes.filter((f) => f.datos?.Solo_suma !== true).sort((a, b) =>
+        Number(a.datos?.Solo_mejora === true) - Number(b.datos?.Solo_mejora === true)
+        || a.divisor - b.divisor || b.nivelActual - a.nivelActual)[0];
+    return fuentes.map((f) => f !== suya ? f
+        : { ...f, deLinea, aporta: aportaDeLaClase(f.nivelActual + deLinea, { Divisor: f.divisor, Ajuste: f.ajuste }) });
+}
+
+/** Los niveles con los que cuenta la clase para la mascota: los suyos y los de la línea de sangre del amo. */
+export function nivelQueCuenta(fuente: Pick<FuenteMascota, 'nivelActual' | 'deLinea'>): number {
+    return fuente.nivelActual + toInt(fuente.deLinea);
 }
 
 /**

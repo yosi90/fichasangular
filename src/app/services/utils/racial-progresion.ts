@@ -1,6 +1,8 @@
 import type { Personaje } from 'src/app/interfaces/personaje';
 import { RacialDetalle, RacialProgresion, RacialProgresionVelocidad } from 'src/app/interfaces/racial';
+import { EleccionDeRasgoPendiente } from 'src/app/interfaces/linea-de-sangre';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
+import { alcanceDelRasgo, NivelesPorClase } from 'src/app/services/utils/lineas-de-sangre';
 import { toInt, toPositiveInt } from 'src/app/services/utils/normalizacion';
 
 /**
@@ -11,7 +13,9 @@ import { toInt, toPositiveInt } from 'src/app/services/utils/normalizacion';
  * al menos una velocidad, pone la última cifra que alcanza en el `Valor` del rasgo (y en la cantidad de sus bonificadores
  * con `Cantidad_del_valor`: el sigilo de poder, +2 desde nivel 2) y pide una elección más de un grupo
  * opcional de su raza (`Elige_opcional`). Los DG son los del personaje (los
- * raciales que cuentan, los de plantilla y los de sus clases con su tabla); el nivel, su nivel de personaje.
+ * raciales que cuentan, los de plantilla y los de sus clases con su tabla); el nivel, su nivel de personaje sin los de su
+ * línea de sangre; y con la medida `linea`, el nivel hasta el que tiene los rasgos de esa línea (`alcanceDeLaLinea`). Las
+ * filas con `Alternativa` son una elección: no dan nada hasta que el personaje tiene una de sus opciones.
  */
 
 export type TipoVelocidadProgresion = RacialProgresionVelocidad['Tipo'];
@@ -19,13 +23,15 @@ export type TipoVelocidadProgresion = RacialProgresionVelocidad['Tipo'];
 export interface VelocidadDeProgresion {
     Pies: number;
     Maniobrabilidad: { Id: number; Nombre: string; } | null;
+    /** Los pies que se añaden a la que ya tiene. */
+    Se_suma?: number;
 }
 
 export interface DoteDeProgresion {
     Tipo_dote: { Id: number; Nombre: string; };
     Racial: { Id: number; Nombre: string; };
     Desde: number;
-    Medida: 'dg' | 'nivel';
+    Medida: RacialProgresion['Medida'];
     /** Única por rasgo y fila: con ella la creación no la concede dos veces. */
     Clave: string;
 }
@@ -38,7 +44,7 @@ export interface EleccionDeProgresion {
     Grupo: number;
     Racial: { Id: number; Nombre: string; };
     Desde: number;
-    Medida: 'dg' | 'nivel';
+    Medida: RacialProgresion['Medida'];
     /** Única por rasgo y fila: con ella la creación no la pide dos veces. */
     Clave: string;
 }
@@ -48,6 +54,17 @@ export interface ResultadoProgresionRacial {
     velocidades: Partial<Record<TipoVelocidadProgresion, VelocidadDeProgresion>>;
     dotes: DoteDeProgresion[];
     elecciones: EleccionDeProgresion[];
+    /** Las elecciones entre varios rasgos que alcanza y aún no ha hecho (`Alternativa`). */
+    alternativas: EleccionDeRasgoPendiente[];
+}
+
+/** Con qué se mide la progresión: los DG, el nivel de personaje sin los de su línea y, para la línea, el NEP y sus clases. */
+export interface MedidasDeProgresion {
+    dg: number;
+    nivel: number;
+    /** Sin él, el `nivel`. */
+    nep?: number;
+    clases?: NivelesPorClase;
 }
 
 /**
@@ -55,13 +72,34 @@ export interface ResultadoProgresionRacial {
  * mayúscula, la cabecera de su fila en «Insertar/Modificar racial» (`racial-formulario.ts`).
  */
 export function momentoDeProgresion(medida: RacialProgresion['Medida'], desde: number): string {
-    if (medida === 'nivel')
+    if (medida !== 'dg')
         return `a nivel ${desde}`;
     return desde === 1 ? 'a 1 DG' : `a los ${desde} DG`;
 }
 
-function alcanza(fila: RacialProgresion, dg: number, nivel: number): boolean {
-    return Number(fila.Desde) <= (fila.Medida === 'nivel' ? nivel : dg);
+type MedidasAlcanzadas = Record<RacialProgresion['Medida'], number>;
+
+function alcanza(fila: RacialProgresion, medidas: MedidasAlcanzadas): boolean {
+    return Number(fila.Desde) <= medidas[fila.Medida];
+}
+
+function idQueGana(fila: RacialProgresion): number {
+    return Number(fila.Gana?.Id ?? -1);
+}
+
+/** Las elecciones que alcanza (sus opciones, por elección) y los rasgos de las que no alcanza (ni son de otra que sí). */
+function eleccionesEntreRasgos(filas: RacialProgresion[], medidas: MedidasAlcanzadas): { alcanzadas: RacialProgresion[][]; fuera: Set<number>; } {
+    const alcanzadas = new Map<string, RacialProgresion[]>();
+    const fuera = new Set<number>();
+    filas.filter((fila) => toInt(fila.Alternativa) > 0).forEach((fila) => {
+        const clave = `${fila.Medida}:${fila.Desde}:${fila.Alternativa}`;
+        if (alcanza(fila, medidas))
+            alcanzadas.set(clave, [...(alcanzadas.get(clave) ?? []), fila]);
+        else
+            fuera.add(idQueGana(fila));
+    });
+    [...alcanzadas.values()].flat().forEach((fila) => fuera.delete(idQueGana(fila)));
+    return { alcanzadas: [...alcanzadas.values()], fuera };
 }
 
 function filasOrdenadas(racial: RacialDetalle): RacialProgresion[] {
@@ -78,15 +116,45 @@ export function tieneProgresionRacial(raciales: RacialDetalle[] | null | undefin
     return (raciales ?? []).some(r => (r?.Progresion?.length ?? 0) > 0);
 }
 
-/** Los raciales con lo que les da su progresión a esos DG y ese nivel, y lo demás que da. No cambia la entrada. */
+/** Los rasgos entre los que se elige con la progresión de alguno de esos (`Alternativa`), por su id. */
+export function idsDeAlternativas(raciales: RacialDetalle[] | null | undefined): Set<number> {
+    return new Set((raciales ?? []).flatMap(r => r?.Progresion ?? []).filter(fila => toInt(fila.Alternativa) > 0).map(idQueGana));
+}
+
+/**
+ * Los rasgos de una ficha guardada sin lo que les dio la progresión, para volver a aplicarla con otros DG o niveles: sin los
+ * que ganaron (por el `Origen` que les pone) y con los de su raza (`deSuRaza`) que uno de ellos sustituyó. Los que eligió
+ * entre varios se quedan.
+ */
+export function rasgosSinLaProgresion(raciales: RacialDetalle[], deSuRaza: RacialDetalle[] = []): RacialDetalle[] {
+    const filas = raciales.flatMap(dueno => (dueno?.Progresion ?? []).map(fila => ({ dueno, fila })));
+    const ganado = (racial: RacialDetalle) => filas.some(({ dueno, fila }) => toInt(fila.Alternativa) < 1 && idQueGana(fila) === Number(racial.Id)
+        && racial.Origen === `${dueno.Nombre}, ${momentoDeProgresion(fila.Medida, Number(fila.Desde))}`);
+    const quedan = raciales.filter(racial => !ganado(racial));
+    const tiene = new Set(quedan.map(racial => Number(racial.Id)));
+    const sustituidos = new Set(filas.map(({ fila }) => Number(fila.Sustituye?.Id ?? -1)));
+    return [...quedan, ...deSuRaza.filter(racial => toInt(racial?.Opcional) < 1 && !tiene.has(Number(racial.Id)) && sustituidos.has(Number(racial.Id)))];
+}
+
+/** Si esa dote de la ficha es la que da ese rasgo o la que eligió en su lugar (`Otra_si_la_tiene`), por su origen. */
+export function esLaDoteDelRasgo(racial: RacialDetalle, dote: { idDote: number; origen: string; }): boolean {
+    const nombre = `${racial.Nombre ?? ''}`.trim();
+    if (dote.origen === nombre)
+        return (racial.Dotes ?? []).some(d => toInt(d?.Id_dote) === dote.idDote);
+    const sustituta = `Dote adicional: ${nombre}`;
+    return nombre.length > 0 && (dote.origen === sustituta || dote.origen.startsWith(`${sustituta} (`));
+}
+
+/** Los raciales con lo que les da su progresión con esas medidas, y lo demás que da. No cambia la entrada. */
 export function aplicarProgresionRacial(
     raciales: RacialDetalle[] | null | undefined,
-    { dg, nivel }: { dg: number; nivel: number; },
+    { dg, nivel, nep = nivel, clases }: MedidasDeProgresion,
 ): ResultadoProgresionRacial {
     let resultado: RacialDetalle[] = (raciales ?? []).filter(r => !!r).map(r => ({ ...r }));
     const velocidades: ResultadoProgresionRacial['velocidades'] = {};
     const dotes: DoteDeProgresion[] = [];
     const elecciones: EleccionDeProgresion[] = [];
+    const alternativas: EleccionDeRasgoPendiente[] = [];
     const pendientes = resultado.filter(r => (r.Progresion?.length ?? 0) > 0);
     const vistos = new Set<number>();
     while (pendientes.length > 0) {
@@ -94,17 +162,33 @@ export function aplicarProgresionRacial(
         if (vistos.has(Number(dueno.Id)))
             continue;
         vistos.add(Number(dueno.Id));
-        for (const fila of filasOrdenadas(dueno)) {
-            if (!alcanza(fila, Number(dg) || 0, Number(nivel) || 0))
+        const filas = filasOrdenadas(dueno);
+        const medidas: MedidasAlcanzadas = { dg: Number(dg) || 0, nivel: Number(nivel) || 0, linea: alcanceDelRasgo(dueno, nep, clases) };
+        const { alcanzadas, fuera } = eleccionesEntreRasgos(filas, medidas);
+        resultado = resultado.filter(r => !fuera.has(Number(r.Id)));
+        alcanzadas.filter(opciones => !opciones.some(o => resultado.some(r => Number(r.Id) === idQueGana(o)))).forEach(opciones => alternativas.push({
+            Alternativa: toInt(opciones[0].Alternativa),
+            Racial: { Id: Number(dueno.Id), Nombre: dueno.Nombre },
+            Desde: Number(opciones[0].Desde),
+            Medida: opciones[0].Medida,
+            Opciones: opciones.map(o => ({ Id: idQueGana(o), Nombre: `${o.Gana?.Nombre ?? ''}`, Condicion: o.Condicion ?? null })),
+        }));
+        // Lo que gana va tras el dueño, en el orden en que lo gana.
+        let ultimo = dueno;
+        for (const fila of filas) {
+            if (toInt(fila.Alternativa) > 0 || !alcanza(fila, medidas))
                 continue;
             const sustituye = Number(fila.Sustituye?.Id ?? -1);
+            if (sustituye >= 0 && Number(ultimo.Id) === sustituye)
+                ultimo = resultado[Math.max(0, resultado.indexOf(ultimo) - 1)];
             if (sustituye >= 0)
                 resultado = resultado.filter(r => Number(r.Id) !== sustituye);
             const gana = fila.Gana;
             if (gana && Number(gana.Id) >= 0 && !resultado.some(r => Number(r.Id) === Number(gana.Id))) {
                 const nuevo: RacialDetalle = { ...gana, Origen: `${dueno.Nombre}, ${momentoDeProgresion(fila.Medida, Number(fila.Desde))}` };
-                const posicion = resultado.indexOf(dueno);
+                const posicion = resultado.indexOf(ultimo);
                 resultado.splice(posicion >= 0 ? posicion + 1 : resultado.length, 0, nuevo);
+                ultimo = nuevo;
                 if ((nuevo.Progresion?.length ?? 0) > 0)
                     pendientes.push(nuevo);
             }
@@ -113,8 +197,12 @@ export function aplicarProgresionRacial(
             const velocidad = fila.Velocidad;
             if (velocidad) {
                 const actual = velocidades[velocidad.Tipo];
-                if (!actual || Number(velocidad.Pies) > actual.Pies)
-                    velocidades[velocidad.Tipo] = { Pies: Number(velocidad.Pies) || 0, Maniobrabilidad: velocidad.Maniobrabilidad ?? null };
+                const pies = Number(velocidad.Pies) || 0;
+                if (velocidad.Se_suma) {
+                    const base = actual ?? { Pies: 0, Maniobrabilidad: velocidad.Maniobrabilidad ?? null };
+                    velocidades[velocidad.Tipo] = { ...base, Se_suma: toInt(base.Se_suma) + pies };
+                } else if (!actual || pies > actual.Pies)
+                    velocidades[velocidad.Tipo] = { ...actual, Pies: pies, Maniobrabilidad: velocidad.Maniobrabilidad ?? null };
             }
             if (fila.Tipo_dote)
                 dotes.push({
@@ -134,7 +222,7 @@ export function aplicarProgresionRacial(
                 });
         }
     }
-    return { raciales: resultado.map(conLaCifraDelRasgo), velocidades, dotes, elecciones };
+    return { raciales: resultado.map(conLaCifraDelRasgo), velocidades, dotes, elecciones, alternativas };
 }
 
 const CIFRA_ENTERA = /^[+-]?\d+$/;
@@ -159,13 +247,13 @@ export function conLaCifraDelRasgo(racial: RacialDetalle): RacialDetalle {
     };
 }
 
-/** La velocidad que cuenta: la que tiene o, si es menor, la que da la progresión. */
+/** La velocidad que cuenta: la que tiene o, si es menor, la que da la progresión, más la que se suma a la que ya tiene. */
 export function velocidadConProgresion(
     actual: number | null | undefined,
     tipo: TipoVelocidadProgresion,
     velocidades: ResultadoProgresionRacial['velocidades'],
 ): number {
-    return Math.max(Number(actual) || 0, Number(velocidades[tipo]?.Pies) || 0);
+    return Math.max(Number(actual) || 0, Number(velocidades[tipo]?.Pies) || 0) + toInt(velocidades[tipo]?.Se_suma);
 }
 
 /**

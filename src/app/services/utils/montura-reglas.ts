@@ -37,6 +37,7 @@ import {
     resolverCupoMascota,
     resolverFilaMascota,
     TextosMascota,
+    nivelQueCuenta,
 } from './mascota-cupos';
 import { dotesQueEligioConSusDg, habilidadesDelMonstruo, pgMediosDelCompanero } from './mascota-payload';
 import { quitarLoDeLosDgQueNoTieneElCompanero } from './companero-dotes';
@@ -123,9 +124,9 @@ export function nivelesDeLaMontura(fuentes: readonly FuenteMascota[], nivelPerso
     fuentes.forEach((fuente) => {
         const inc = incremento(fuente);
         if (soloMejora(fuente)) {
-            nivelRc += fuente.nivelActual;
+            nivelRc += nivelQueCuenta(fuente);
             if (inc) {
-                const propios = Math.max(0, Math.floor((fuente.nivelActual - inc.desde) / inc.cada));
+                const propios = Math.max(0, Math.floor((nivelQueCuenta(fuente) - inc.desde) / inc.cada));
                 incrementos += propios;
                 incrementosBonos += propios;
             }
@@ -151,7 +152,7 @@ export function nivelesDeLaMontura(fuentes: readonly FuenteMascota[], nivelPerso
         }
     });
     grupos.forEach(({ desde, cada, suyas }) => {
-        const suma = suyas.reduce((total, f) => total + f.nivelActual, 0);
+        const suma = suyas.reduce((total, f) => total + nivelQueCuenta(f), 0);
         const ajuste = suyas.reduce((total, f) => total + toInt(f.datos?.Ajuste_bonos), 0);
         incrementos += Math.max(0, Math.floor((suma - desde) / cada));
         incrementosBonos += Math.max(0, Math.floor((suma + ajuste - desde) / cada));

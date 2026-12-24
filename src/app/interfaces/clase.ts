@@ -348,7 +348,8 @@ export interface ClaseNivelDetalle {
     Armadura_natural?: number;
     /**
      * La progresión racial por pasos (*Complete Psionic*, págs. 144 y 146; *Underdark*, págs. 220-221): el nivel de personaje
-     * en que se toma ese nivel de la clase, y solo en él. `null` (o sin él) en las demás clases.
+     * en que se toma ese nivel de la clase, y solo en él. En una clase de línea de sangre, el nivel antes del que hay que
+     * tenerlo. `null` (o sin él) en las demás clases.
      */
     Nivel_personaje?: number | null;
 }
@@ -712,6 +713,8 @@ export interface Clase {
     Progresion_obligatoria?: boolean;
     /** *Libris Mortis*, pág. 35: no cuenta para la penalización de PX por multiclase, como las de prestigio. */
     Sin_penalizacion_multiclase?: boolean;
+    /** Si es la clase de los niveles de una línea de sangre: su `Nivel_personaje` es un plazo (`utils/lineas-de-sangre.ts`). */
+    Linea_de_sangre?: boolean;
     /**
      * La raza mutada que lleva la clase (su bloque de rasgos raciales: las clases de monstruo muerto viviente de *Libris
      * Mortis*): solo la toma un personaje de esa raza, y un personaje de esa raza la tiene desde el 1.er nivel; en una

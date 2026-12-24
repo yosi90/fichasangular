@@ -9,6 +9,7 @@ import {
     PersonajeProgresionLanzadorSeleccionDto
 } from 'src/app/interfaces/personajes-api';
 import { nivelLanzadorConRasgos } from 'src/app/services/utils/habilidades-raciales';
+import { nivelesDeLinea } from 'src/app/services/utils/lineas-de-sangre';
 import { normalizarTexto, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { nivelLanzadorDeClase } from 'src/app/services/utils/reglas-magia';
 
@@ -137,7 +138,7 @@ export function normalizarProgresionLanzadorPersonaje(
 /**
  * El nivel de lanzador de cada clase del personaje que lanza (su tabla, los aumentos de prestigio de `ProgresionLanzador`
  * y el divisor del paladín y el explorador), con lo que le suman otras clases a una que lanza conjuros arcanos o divinos
- * (`nivelesDeOtrasClasesAlNivelDeLanzador`: el hierofante). Con `dgsTotales` (los DG del personaje), también lo que le suman sus rasgos
+ * (`nivelesDeOtrasClasesAlNivelDeLanzador`: el hierofante) y los niveles de su línea de sangre. Con `dgsTotales` (los DG del personaje), también lo que le suman sus rasgos
  * (`personaje.Raciales`) a una clase que lanza conjuros, no al nivel de manifestador: krau, sin pasar de sus DG, con
  * `nivelLanzadorConRasgos`, la regla de la ficha de la API (`bonificadoresNivelLanzador`). Sin ellos, solo las clases.
  */
@@ -161,6 +162,8 @@ export function calcularNivelesLanzadorPersonaje(
         normalizarTexto(item?.Nombre) === normalizarTexto(`${nombre ?? ''}`.trim())
     ) ?? null;
     const clasesDelPersonaje = desglose.map((entrada) => ({ clase: buscarClase(entrada?.Nombre), nivel: toInt(entrada?.Nivel) }));
+
+    const deLinea = nivelesDeLinea(clasesDelPersonaje);
 
     const usados = new Set<number>();
     return desglose
@@ -190,7 +193,7 @@ export function calcularNivelesLanzadorPersonaje(
             if (progresion < 1)
                 return null;
             const tipoLanzamiento = resolverTipoLanzamientoClase(clase);
-            const deLaClase = nivelLanzadorDeClase(clase, progresion + soloNivel, nivelClase, bonusNivelLanzador)
+            const deLaClase = nivelLanzadorDeClase(clase, progresion + soloNivel, nivelClase, bonusNivelLanzador, deLinea)
                 + (tipoLanzamiento === 'psionico' ? 0 : nivelesDeOtrasClasesAlNivelDeLanzador(clase, clasesDelPersonaje));
             const nivelLanzador = dgsTotales === null || dgsTotales === undefined || tipoLanzamiento === 'psionico'
                 ? deLaClase

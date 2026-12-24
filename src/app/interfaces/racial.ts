@@ -4,6 +4,7 @@ import { Conjuro } from "./conjuro";
 import { EsenciaRasgo, RacialMoldeado } from "./incarnum";
 import { CifraFichaObjetivo, EquipoTipoBonificador } from "./equipo";
 import { EfectoEnergia, ResistenciaEnergiaDato } from "./resistencia-energia";
+import { LineaDeSangreRasgo } from "./linea-de-sangre";
 
 export interface RacialReferencia {
     id?: number | null;
@@ -16,6 +17,8 @@ export interface RacialDoteRef {
     Dote: string;
     Id_extra: number;
     Extra: string;
+    /** Si quien ya la tiene elige otra cuyos prerrequisitos cumpla (las líneas de sangre). */
+    Otra_si_la_tiene?: boolean;
 }
 
 export interface RacialHabilidades {
@@ -43,11 +46,12 @@ export interface RacialPrerrequisitos {
     caracteristica: PrerrequisitoItem[];
 }
 
-/** Una velocidad que da la progresión de un rasgo: tiene al menos esos pies (la mayor, si ya tenía). */
+/** Una velocidad que da la progresión de un rasgo: al menos esos pies o, con `Se_suma`, tantos más de los que tiene. */
 export interface RacialProgresionVelocidad {
     Tipo: 'Correr' | 'Nadar' | 'Volar' | 'Trepar' | 'Excavar';
     Pies: number;
     Maniobrabilidad: { Id: number; Nombre: string; } | null;
+    Se_suma?: boolean;
 }
 
 /**
@@ -57,7 +61,8 @@ ivel), desde ahí y
  * services/utils/racial-progresion.ts, con la misma regla que la ficha de la API.
  */
 export interface RacialProgresion {
-    Medida: 'dg' | 'nivel';
+    /** `linea`: el nivel de su línea de sangre (`utils/lineas-de-sangre.ts`). */
+    Medida: 'dg' | 'nivel' | 'linea';
     Desde: number;
     /** El rasgo que gana, completo (sin progresión propia). */
     Gana: RacialDetalle | null;
@@ -73,6 +78,13 @@ export interface RacialProgresion {
      * el segundo sigilo de poder del iluminiano a 2.º nivel. `null` si no.
      */
     Elige_opcional: number | null;
+    /**
+     * Las filas de un mismo momento con el mismo número son una elección: gana solo el rasgo que elige. `null` (o sin él),
+     * lo gana siempre.
+     */
+    Alternativa?: number | null;
+    /** Cuándo puede elegir esa opción, en texto (la decide la mesa). */
+    Condicion?: string | null;
     /** La frase para el jugador: «A los 6 DG: gana Visión en la oscuridad 60' en lugar de Visión en la oscuridad 30'.» */
     Frase: string;
 }
@@ -142,6 +154,10 @@ export interface RacialDetalle {
     Resistencia_conjuros?: string | null;
     /** La resistencia a conjuros como dato (API 1.81.0); el texto es su descripción. */
     Rc_formulas?: RcFormulaDato[];
+    /** Si el rasgo es una línea de sangre, cuál (`docs/publica/LINEAS_DE_SANGRE_FRONT.md`). */
+    Linea_de_sangre?: LineaDeSangreRasgo | null;
+    /** La armadura natural que se suma a la que ya tiene. Sin el campo, 0. */
+    Armadura_natural?: number;
     Dotes: RacialDoteRef[];
     Habilidades: RacialHabilidades;
     /**

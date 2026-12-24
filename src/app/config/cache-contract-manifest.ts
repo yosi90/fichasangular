@@ -144,7 +144,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 54, con `Vulnerabilidades_energia` e `Inmunidades_energia` en sus raciales (tanda 8z; API 1.70.0).
     // 55, con la `Resistencia_conjuros` de sus raciales (lote 4 de los manuales; API 1.80.0).
     // 56 con `Puntos_poder` y `Puntos_poder_por_nivel` en cada racial, los que da a la reserva (el kalashtar, 1 por nivel; API 1.81.0).
-    { key: "razas", label: "Razas", schemaVersion: 56 },
+    // 57, con `Linea_de_sangre`, `Armadura_natural`, `Otra_si_la_tiene`, `Se_suma`, la medida `linea`, `Alternativa` y
+    // `Condicion` en sus raciales (las líneas de sangre; API 1.82.0).
+    { key: "razas", label: "Razas", schemaVersion: 57 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 3 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
@@ -253,7 +255,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // siervos de Orcus y de Demogorgon) y `Dotes_derivadas` en sus aptitudes (tanda 10; API 1.74.0).
     // 65, con `Extra` en el `Cumple_como` de las aptitudes de sus niveles y de `Segun_ex_clase` (tanda 11; API 1.76.0).
     // 66, con `Nivel_personaje` en sus `Desglose_niveles` (la progresión racial por pasos; API 1.81.0).
-    { key: "clases", label: "Clases", schemaVersion: 66 },
+    // 67, con `Linea_de_sangre` (la clase de los niveles de una línea de sangre; API 1.82.0).
+    { key: "clases", label: "Clases", schemaVersion: 67 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).

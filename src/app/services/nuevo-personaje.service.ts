@@ -66,6 +66,7 @@ import { VentajaDetalle } from '../interfaces/ventaja';
 import { PersonajeCreateColeccionesDto, PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateMascotasDto, PersonajeCreateMonturaDto, PersonajeCreateNivelDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto, PersonajeParteDto, PersonajeProgresionLanzadorDto, PersonajeProgresionLanzadorSeleccionDto, PersonajePuntosPoderDto, PersonajeReservaPsionicaDto } from '../interfaces/personajes-api';
 import { bonoRacialCondicional, parteCondicionalVarios } from './utils/habilidad-raza-condicional';
 import {
+    armaduraNaturalDeRaciales,
     bonificadoresCondicionalesDeRaciales,
     bonosDeCaracteristicaDeRaciales,
     caDeSiempreDeRaciales,
@@ -90,8 +91,9 @@ import { ajusteDeLosRaciales, getClaveSeleccionRacial, resolverRacialesFinales, 
 import { evaluarGruposParaSelectorRacial } from './utils/racial-prerrequisitos';
 import { gruposDeLaPlantilla, plantillaConLoQueTiene, plantillaConSusElecciones } from './utils/plantilla-elecciones';
 import type { GrupoRacialOpcionalModal } from 'src/app/components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
-import { aplicarProgresionRacial, momentoDeProgresion, ResultadoProgresionRacial, tieneProgresionRacial, velocidadConProgresion } from './utils/racial-progresion';
-import { sortilegasConLasDeRasgos } from './utils/racial-sortilegas';
+import { aplicarProgresionRacial, esLaDoteDelRasgo, idsDeAlternativas, momentoDeProgresion, rasgosSinLaProgresion, ResultadoProgresionRacial, tieneProgresionRacial, velocidadConProgresion } from './utils/racial-progresion';
+import { rasgosPosibles, sortilegasConLasDeRasgos } from './utils/racial-sortilegas';
+import { estadoDeLaLinea, motivoClaseDeLinea, nivelesDeLinea, ORIGEN_LINEA_DE_SANGRE, rasgoDeLinea } from './utils/lineas-de-sangre';
 import { calcularResistenciaConjuros, medidasDelPersonaje, rcDeLaPlantilla, rcDeLaRaza, rcDeLosRasgos } from './utils/resistencia-conjuros';
 import { calcularReservaPsionica } from './utils/reserva-psionica';
 import { esRazaMutada, especialesDevueltos, especialQueLaSustituye } from './utils/raza-mutacion';
@@ -216,11 +218,11 @@ import {
 import { ContextoDeRequisitosDeExtra, motivosDelExtra, requisitosDelExtraDeDote } from './utils/requisitos-de-extras';
 import { AptitudDelPersonaje, ReglasDeLosExtrasDeAptitud, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, eleccionesDeLaFila, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, habilidadesPorExtraDeLaAptitud, esListaDeExcluidas, listaDeDotesDeLaAptitud, listadoConjurosClase, motivoFueraDeLaListaDeLaAptitud, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, pgEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
-import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelDeProgresion, nivelDeProgresionDeLaFicha, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
+import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelDeProgresionDeLaFicha, nivelDeRangos, nivelEfectivoPersonaje, nivelSinLinea, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
 import { bonificadorAtaqueEpico, bonificadorSalvacionEpico, epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorClase } from './utils/niveles-epicos';
 import { doteEnListaEpica, HuecoDote, motivoNivelDeClase, ofreceDoteEpica } from './utils/progresion-epica';
 import {
-    ClaseParaPenalizacion, ClasePredilecta, clasePredilectaDeRaza, noPenalizaMulticlase, PenalizacionExperiencia, penalizacionExperiencia,
+    ClaseParaPenalizacion, ClasePredilecta, clasePredilectaDeRaza, conLaPenalizacionDeLaLinea, noPenalizaMulticlase, PenalizacionExperiencia, penalizacionExperiencia,
 } from './utils/penalizacion-experiencia';
 import { calcularPuntosGolpe, carasDado, dadoTrasPasos, DadoDeGolpe, dgDelMonstruoDeLaMascota, GrupoDadosGolpe, pgDeLasDotes } from './utils/puntos-golpe';
 import {
@@ -232,7 +234,7 @@ import { conjuroSinSuDote, DotesPorDescriptor, dotesRequeridasPorDescriptor } fr
 import { conjuroVetado, LanzadorDeConjuros, lanzadorDeConjuros } from './utils/conjuros-vetados';
 import { AptitudConDotesDerivadas, DoteDerivada, dotesDerivadas, esDoteDerivada } from './utils/dotes-derivadas';
 import { ConjuroCatalogItem } from '../interfaces/conjuro-catalogos';
-import { armaduraNaturalDeClase, aumentosQuePideLaAptitud, daDgEnNivel, dgsDeClase, esNivelSinAvance, hitosDotesProgresion, nivelesSinAvance } from './utils/clase-niveles';
+import { armaduraNaturalDeClase, aumentosQuePideLaAptitud, daDgEnNivel, dgsDeClase, esClaseDeLinea, esNivelSinAvance, hitosDotesProgresion, nivelesSinAvance } from './utils/clase-niveles';
 import { claveDeLaDoteContextual, claveDoteDeLaFicha, DoteDeLaFicha, DoteSinSusPrerrequisitos, indiceDeLaAptitud, sacarPrimero } from './utils/correccion-ficha';
 import { doteContextualPorId } from './utils/perder-nivel';
 import { claseDeLaRaza, claseDeMonstruoDeLaRaza, claseObligada, ContextoClasesDeMonstruo, cuadranLosPasos, motivoClaseDeMonstruo } from './utils/clases-de-monstruo';
@@ -984,6 +986,8 @@ interface DoteDeRaza {
     idExtra: number;
     extra: string;
     origen: string;
+    /** Si ya la tiene, elige otra en su lugar (`Otra_si_la_tiene`). */
+    otraSiLaTiene?: boolean;
 }
 
 /** Dónde deja `aplicarModificadoresDote` lo que monta el recálculo de las ventajas. */
@@ -1059,6 +1063,10 @@ export interface EleccionRacialPendiente {
     /** «Sigilos de poder (iluminiano), a nivel 2». */
     origen: string;
     opciones: RacialDetalle[];
+    /** Si es una elección entre varios rasgos que le da otro (`Alternativa`), el nombre de ese: el `Origen` del que elija. */
+    dueno?: string;
+    /** Cuándo toca cada opción, por su id (`Condicion`). */
+    condiciones?: Record<number, string>;
 }
 
 /** Un paso del reparto de los rangos de la corrección (`pasosDelRepartoDeRangos`). */
@@ -1749,6 +1757,8 @@ export class NuevoPersonajeService {
     private racialesOpcionalesRaza: RacialDetalle[] = [];
     /** Los rasgos elegidos con esas elecciones: cuentan como los de la raza (sus salvaciones, sus dotes). */
     private racialesElegidosPorProgresion: RacialDetalle[] = [];
+    /** Mientras se mira qué rasgos quita la pérdida de un nivel de esa clase (`conLosRasgosSinUnNivel`). */
+    private rasgosSinUnNivelDe: number | null = null;
     /** Las dotes de los rasgos que da la progresión (o se eligen con ella) ya añadidas al personaje (`racial:dote:extra`). */
     private dotesRasgosGanadosConcedidas = new Set<string>();
     /**
@@ -2348,6 +2358,8 @@ export class NuevoPersonajeService {
         if (!this.quedarseConLosRacialesElegidos(razaEfectiva, seleccionOpcionales))
             return false;
 
+        // La línea de sangre no depende de la raza: se queda la que eligió.
+        const linea = this.lineaDeSangreActual();
         this.razaSeleccionada = razaEfectiva;
         this.razaBaseSeleccionadaCompleta = usaMutacion && razaBase
             ? this.copiarRaza(razaBase)
@@ -2371,6 +2383,8 @@ export class NuevoPersonajeService {
             this.copiarSortilegas(razaEfectiva.Sortilegas),
             razaEfectiva.Nombre
         ), this.personajeCreacion.Raciales);
+        if (linea)
+            this.personajeCreacion.Raciales.push(linea);
         this.clearAutoRepartoGuardado();
         this.personajeCreacion.Idiomas = [];
         this.aplicarIdiomasAutomaticos(razaEfectiva.Nombre, razaEfectiva?.Idiomas ?? []);
@@ -2880,6 +2894,12 @@ export class NuevoPersonajeService {
         this.catalogoDeidades = [...deidades];
     }
 
+    /** Por qué no puede tomar un nivel de esa clase de línea de sangre; `null` si puede o si no lo es. */
+    private motivoDeSuLinea(clase: Clase): string | null {
+        const dgsRaza = toInt(this.razaSeleccionada?.Dgs_adicionales?.Cantidad);
+        return motivoClaseDeLinea(clase, this.lineaDeSangreActual(), dgsRacialesQueCuentan(dgsRaza, 1) + this.getDgsClasesActual());
+    }
+
     /**
      * Si puede tomar un nivel de `clase`, con sus razones. Con `soloPrerrequisitos`, solo si cumple lo que pide (sus
      * prerrequisitos), sin mirar si puede subirla (el nivel máximo, el cierre por multiclase y las reglas de las clases de
@@ -2912,6 +2932,15 @@ export class NuevoPersonajeService {
             return {
                 estado: 'blocked_failed',
                 razones: [motivoMonstruo],
+                advertencias: [],
+            };
+        }
+        // Los niveles de una línea de sangre, solo con la suya y nunca como primer nivel (`lineas-de-sangre.ts`).
+        const motivoLinea = soloPrerrequisitos ? null : this.motivoDeSuLinea(clase);
+        if (motivoLinea) {
+            return {
+                estado: 'blocked_failed',
+                razones: [motivoLinea],
                 advertencias: [],
             };
         }
@@ -4082,7 +4111,7 @@ export class NuevoPersonajeService {
 
         const nivelReferencia = Math.max(
             0,
-            toNumber(this.estadoFlujo.habilidades.nivelPersonajeReferencia) || this.getNivelDeProgresion()
+            toNumber(this.estadoFlujo.habilidades.nivelPersonajeReferencia) || this.getNivelDeRangos()
         );
         return limiteRangosHabilidad(nivelReferencia, this.esHabilidadDeClaseEnAlguna(habilidad));
     }
@@ -4096,7 +4125,7 @@ export class NuevoPersonajeService {
         deClaseEnLaSesion: ClaveHabilidad[] | null = null
     ): void {
         const total = Math.max(0, toInt(puntosTotales));
-        const nivelReferencia = companero ? Math.max(0, toInt(companero.dados)) : this.getNivelDeProgresion();
+        const nivelReferencia = companero ? Math.max(0, toInt(companero.dados)) : this.getNivelDeRangos();
         const temporales = Array.from(new Set(classSkillTemporales ?? []));
         const rangosIniciales: Record<ClaveHabilidad, number> = {};
         (companero?.habilidades ?? this.personajeCreacion?.Habilidades ?? []).forEach((habilidad) => {
@@ -4280,14 +4309,25 @@ export class NuevoPersonajeService {
      * Las elecciones de un grupo opcional que da la progresión de sus rasgos (`Elige_opcional`: el segundo sigilo de poder
      * del iluminiano a 2.º nivel) y aún no ha hecho, con los rasgos de ese grupo de su raza que todavía no tiene. Los del
      * grupo son los de la raza elegida antes de quedarse con uno (`racialesOpcionalesRaza`) o, en la subida de nivel, los
-     * de la raza del catálogo.
+     * de la raza del catálogo. Antes, las elecciones entre varios rasgos que le da otro (`Alternativa`), hasta que tenga uno.
      */
     getEleccionesRacialesPendientes(): EleccionRacialPendiente[] {
         const tiene = new Set((this.personajeCreacion?.Raciales ?? []).map((racial) => toInt(racial?.Id)));
         const delGrupo = this.racialesOpcionalesRaza.length > 0
             ? this.racialesOpcionalesRaza
             : (this.razaSeleccionada?.Raciales ?? []).filter((racial) => toInt(racial?.Opcional) > 0);
-        return this.progresionRacialActual().elecciones
+        const progresion = this.progresionRacialActual();
+        const deSusRasgos = progresion.alternativas.length < 1 ? [] : rasgosPosibles(this.personajeCreacion?.Raciales ?? []);
+        const alternativas: EleccionRacialPendiente[] = progresion.alternativas.map((eleccion) => ({
+            clave: `${eleccion.Racial.Id}:${eleccion.Medida}:${eleccion.Desde}:alternativa:${eleccion.Alternativa}`,
+            grupo: eleccion.Alternativa,
+            origen: `${eleccion.Racial.Nombre}, ${momentoDeProgresion(eleccion.Medida, eleccion.Desde)}`,
+            dueno: eleccion.Racial.Nombre,
+            condiciones: Object.fromEntries(eleccion.Opciones.filter((o) => o.Condicion).map((o) => [o.Id, `${o.Condicion}`])),
+            opciones: this.copiarRaciales(eleccion.Opciones.map((o) => deSusRasgos.find((racial) => toInt(racial.Id) === o.Id))
+                .filter((racial): racial is RacialDetalle => !!racial)),
+        })).filter((eleccion) => eleccion.opciones.length > 0);
+        return [...alternativas, ...progresion.elecciones
             .filter((eleccion) => !this.eleccionesProgresionRacialConcedidas.has(eleccion.Clave))
             .map((eleccion) => ({
                 clave: eleccion.Clave,
@@ -4295,7 +4335,7 @@ export class NuevoPersonajeService {
                 origen: `${eleccion.Racial.Nombre}, ${momentoDeProgresion(eleccion.Medida, Number(eleccion.Desde))}`,
                 opciones: this.copiarRaciales(delGrupo.filter((racial) =>
                     toInt(racial?.Opcional) === eleccion.Grupo && !tiene.has(toInt(racial?.Id)))),
-            }));
+            }))];
     }
 
     /**
@@ -4307,8 +4347,9 @@ export class NuevoPersonajeService {
         const elegido = pendiente?.opciones.find((racial) => toInt(racial?.Id) === toInt(idRacial));
         if (!pendiente || !elegido)
             return false;
-        const racial: RacialDetalle = { ...this.copiarRaciales([elegido])[0], Origen: pendiente.origen };
-        this.eleccionesProgresionRacialConcedidas.add(clave);
+        const racial: RacialDetalle = { ...this.copiarRaciales([elegido])[0], Origen: pendiente.dueno ?? pendiente.origen };
+        if (!pendiente.dueno)
+            this.eleccionesProgresionRacialConcedidas.add(clave);
         this.racialesElegidosPorProgresion = [...this.racialesElegidosPorProgresion, racial];
         const sinRepetir = (lista: RacialDetalle[]) => lista.some((r) => toInt(r?.Id) === toInt(racial.Id)) ? lista : [...lista, racial];
         this.estadoFlujo.ventajas.baseRaciales = sinRepetir(this.estadoFlujo.ventajas.baseRaciales ?? []);
@@ -4326,7 +4367,11 @@ export class NuevoPersonajeService {
      */
     gruposDeEleccionRacial(pendiente: EleccionRacialPendiente): GrupoRacialOpcionalModal[] {
         return evaluarGruposParaSelectorRacial([{ grupo: pendiente.grupo, opciones: pendiente.opciones }],
-            this.identidadPrerrequisitosActual(), this.caracteristicasActuales());
+            this.identidadPrerrequisitosActual(), this.caracteristicasActuales())
+            .map((grupo): GrupoRacialOpcionalModal => !pendiente.dueno ? grupo : {
+                ...grupo, titulo: pendiente.origen,
+                opciones: grupo.opciones.map((opcion) => ({ ...opcion, nota: pendiente.condiciones?.[toInt(opcion.racial.Id)] ?? '' })),
+            });
     }
 
     /** El rasgo de una elección pendiente que corresponde a la clave del selector (`getClaveSeleccionRacial`). */
@@ -4358,7 +4403,7 @@ export class NuevoPersonajeService {
                 this.omitirEleccionRacialPendiente(pendiente.clave);
                 continue;
             }
-            const clave = await elegir({ pendiente, grupos: this.gruposDeEleccionRacial(pendiente), titulo: `Otro rasgo: ${pendiente.origen}` });
+            const clave = await elegir({ pendiente, grupos: this.gruposDeEleccionRacial(pendiente), titulo: pendiente.dueno ? 'Elige un rasgo' : `Otro rasgo: ${pendiente.origen}` });
             if (clave === null)
                 return false;
             const idRacial = this.idRacialDeEleccion(pendiente, clave);
@@ -4372,7 +4417,43 @@ export class NuevoPersonajeService {
      * los elegidos con ella. Las salvaciones de la raza salen de aquí (`aplicarSalvacionesRaza`).
      */
     private rasgosDeLaRazaConProgresion(raza: Raza | null = this.razaSeleccionada): RacialDetalle[] {
-        return this.progresionRacialActual([...this.rasgosDeSuRaza(raza), ...this.racialesElegidosPorProgresion]).raciales;
+        const linea = this.lineaDeSangreActual();
+        return this.progresionRacialActual([...this.rasgosDeSuRaza(raza), ...(linea ? [linea] : []), ...this.racialesElegidosPorProgresion]).raciales;
+    }
+
+    /** El rasgo que es la línea de sangre del personaje, o `null`. */
+    lineaDeSangreActual(): RacialDetalle | null {
+        return rasgoDeLinea(this.personajeCreacion?.Raciales) ?? rasgoDeLinea(this.estadoFlujo?.ventajas?.baseRaciales);
+    }
+
+    /**
+     * Pone, cambia o quita (`null`) la línea de sangre del personaje que se está creando: un rasgo más, el completo de la API,
+     * con sus rasgos por nivel. `false` si no es una línea o si ya tiene niveles de clase (se elige antes).
+     */
+    elegirLineaDeSangre(linea: RacialDetalle | null): boolean {
+        const pj = this.personajeCreacion;
+        if ((linea && !linea.Linea_de_sangre) || this.getNivelClasesActual() > 0)
+            return false;
+        const anterior = this.lineaDeSangreActual();
+        const nueva = linea ? [{ ...this.copiarRaciales([linea])[0], Origen: ORIGEN_LINEA_DE_SANGRE }] : [];
+        const ventajas = this.estadoFlujo.ventajas;
+        const sinLinea = rasgosSinLaProgresion(pj.Raciales ?? []).filter((racial) => !racial?.Linea_de_sangre);
+        if (anterior)
+            pj.Sortilegas = sortilegasConLasDeRasgos(pj.Sortilegas, sinLinea, [anterior]);
+        pj.Raciales = [...sinLinea, ...nueva];
+        ventajas.baseRaciales = [...(ventajas.baseRaciales ?? []).filter((racial) => !racial?.Linea_de_sangre), ...this.copiarRaciales(nueva)];
+        if (ventajas.baseCaracteristicas !== null)
+            this.recalcularEfectosVentajas();
+        this.recalcularNepExperienciaOro();
+        this.programarPersistenciaBorradorLocal();
+        return true;
+    }
+
+    /** Pone al día en la ficha su línea de sangre y las elecciones entre rasgos que tiene pendientes. */
+    private ponerAlDiaLaLineaDeSangre(): void {
+        const pj = this.personajeCreacion;
+        pj.Linea_de_sangre = estadoDeLaLinea([this.lineaDeSangreActual()], this.nepDeLaProgresion(), this.nivelesPorClase());
+        pj.Elecciones_de_rasgos_pendientes = this.progresionRacialActual().alternativas;
     }
 
     /**
@@ -4395,13 +4476,28 @@ export class NuevoPersonajeService {
      * Las dotes de los rasgos que gana con la progresión o elige con ella (`racial_dotes`), una vez cada una: las de los
      * rasgos de su raza se añaden al elegirla (`agregarDotesDeRaza`).
      */
-    private agregarDotesDeRasgosGanados(): void {
-        this.dotesDeRaciales(this.rasgosGanadosPorLaProgresion(), '').forEach(({ clave, dote, origen, idExtra, extra }) => {
+    private agregarDotesDeRasgosGanados(): DotePendienteState[] {
+        const pendientes: DotePendienteState[] = [];
+        let alguna = false;
+        this.dotesDeRaciales(this.rasgosGanadosPorLaProgresion(), '').forEach(({ clave, dote, origen, idExtra, extra, otraSiLaTiene }) => {
             if (this.dotesRasgosGanadosConcedidas.has(clave))
                 return;
             this.dotesRasgosGanadosConcedidas.add(clave);
-            this.agregarDoteAlPersonaje(dote, origen, idExtra, extra);
+            // Si ya la tiene, elige otra en su lugar, con sus prerrequisitos (`Otra_si_la_tiene`), como la de una clase.
+            if (otraSiLaTiene && this.yaTieneLaDote(dote, idExtra)) {
+                pendientes.push(this.crearDotePendiente('adicional', origen, null));
+                return;
+            }
+            if (this.agregarDoteAlPersonaje(dote, origen, idExtra, extra)) {
+                alguna = true;
+                this.apuntarEnNivel(this.nivelEnCurso, { tipo: 'dote', idElemento: toInt(dote?.Id), idExtra, origen });
+            }
         });
+        this.dotesPendientes = [...this.dotesPendientes, ...pendientes];
+        // Lo que suman (la iniciativa, los rangos varios).
+        if (alguna && this.estadoFlujo.ventajas.baseCaracteristicas !== null)
+            this.recalcularEfectosConservandoVentajas();
+        return pendientes;
     }
 
     /** En la subida de nivel: lo que la progresión de sus rasgos ya le dio (lo eligió al crearlo o al subir) no se repite. */
@@ -4417,7 +4513,7 @@ export class NuevoPersonajeService {
      * salen de los datos de la raza, también de una homebrew.
      */
     registrarDotesPendientesPorRazaExtras(origen: string): DotePendienteState[] {
-        this.agregarDotesDeRasgosGanados();
+        const deRasgosGanados = this.agregarDotesDeRasgosGanados().map((item) => ({ ...item }));
         const origenNormalizado = `${origen ?? ''}`.trim() || `${this.razaSeleccionada?.Nombre ?? 'Raza'}`;
         // Las del DG racial único, solo al terminar sin clases (con sus habilidades); con un nivel de clase no cuentan.
         const cuentanLasDeLosDg = !this.dgRacialSustituible()
@@ -4426,7 +4522,7 @@ export class NuevoPersonajeService {
         const nuevasDgs = Math.max(0, totalDgs - this.dotesExtraRazaConcedidas);
         // Sin ningún DG ni nivel todavía (un humano al terminar las características), aún no es su primer nivel; con el DG
         // racial único aún sin repartir, tampoco (su primer nivel será el de clase o ese DG, al terminar sin clases).
-        const yaTienePrimerNivel = this.getNivelEfectivoParaAumentos() >= 1
+        const yaTienePrimerNivel = this.getNivelSinLinea() >= 1
             && (cuentanLasDeLosDg || this.getNivelClasesActual() >= 1);
         const totalAdicionales = yaTienePrimerNivel
             ? Math.max(0, toNumber(this.razaSeleccionada?.Dotes_adicionales))
@@ -4439,7 +4535,7 @@ export class NuevoPersonajeService {
         // Las de su nivel de lanzador (la Capacidad de conjuros mejorada de los dragones épicos), las que aún no tiene.
         const porNivelLanzador = this.dotesPorNivelLanzadorDeRaza().slice(this.dotesPorNivelLanzadorConcedidas);
         if (nuevasDgs + nuevasAdicionales + deLaProgresion.length + porNivelLanzador.length < 1)
-            return [];
+            return deRasgosGanados;
         const creadas = [
             ...Array.from({ length: nuevasAdicionales }, () => this.crearDotePendiente('raza', origenNormalizado, null)),
             ...Array.from({ length: nuevasDgs }, () => this.crearDotePendiente('raza_dg', origenNormalizado, null)),
@@ -4459,7 +4555,7 @@ export class NuevoPersonajeService {
         ];
         this.dotesExtraRazaConcedidas += nuevasDgs;
         this.dotesAdicionalesRazaConcedidas += nuevasAdicionales;
-        return creadas.map((item) => ({ ...item }));
+        return [...deRasgosGanados, ...creadas.map((item) => ({ ...item }))];
     }
 
     /**
@@ -6113,7 +6209,7 @@ export class NuevoPersonajeService {
         const nombreEscuelaEspecialista = `${this.personajeCreacion?.Escuela_especialista?.Nombre ?? ''}`.trim();
         // El nivel de personaje de `nivel` y `nivel_max` (Liderazgo): niveles de clase más DG raciales y de plantilla, sin
         // el ajuste de nivel (decisión del propietario del 2026-10-26, GDM págs. 106-107 y MM pág. 290).
-        const nivelTotal = this.getNivelEfectivoParaAumentos();
+        const nivelTotal = this.getNivelSinLinea();
         const nivelLanzadorArcano = this.resolverNivelLanzadorMaximoPorTipo('arcano');
         const nivelLanzadorDivino = this.resolverNivelLanzadorMaximoPorTipo('divino');
         const nivelLanzadorPsionico = this.resolverNivelLanzadorMaximoPorTipo('psionico');
@@ -6185,7 +6281,7 @@ export class NuevoPersonajeService {
             // la creación ya pone en la ficha), sus aptitudes sortílegas y sus ataques especiales (los de sus plantillas y los
             // de su raza). Un personaje no sabe trucos. Sus manos, las de su raza (N3).
             velocidadVuelo: toNumber(this.personajeCreacion.Volar),
-            armaduraNatural: toNumber(this.personajeCreacion.Armadura_natural),
+            armaduraNatural: toNumber(this.personajeCreacion.Armadura_natural) + armaduraNaturalDeRaciales(this.personajeCreacion.Raciales),
             nivelLanzadorSortilegas: nivelLanzadorMaximoDeSortilegas(this.personajeCreacion.Sortilegas),
             ataquesEspeciales: this.ataquesEspecialesDelPersonaje().length,
             manos: this.razaSeleccionada?.Manos ?? 2,
@@ -6372,7 +6468,8 @@ export class NuevoPersonajeService {
             clase,
             this.getNivelLanzadorEfectivoClase(nombreClase),
             this.obtenerNivelActualClase(nombreClase),
-            this.obtenerBonusNivelLanzadorClase(nombreClase)
+            this.obtenerBonusNivelLanzadorClase(nombreClase),
+            nivelesDeLinea(this.clasesDelDesglose())
         );
     }
 
@@ -6510,7 +6607,7 @@ export class NuevoPersonajeService {
             }),
             raciales: this.personajeCreacion?.Raciales,
             dotes,
-            nivel: this.getNivelEfectivoParaAumentos(),
+            nivel: this.getNivelSinLinea(),
         });
     }
 
@@ -6520,7 +6617,7 @@ export class NuevoPersonajeService {
      * va por el VD de un PNJ, que solo calcula la API.
      */
     private resistenciaConjurosActual(): ResistenciaConjurosTotal[] | null {
-        const nivel = this.getNivelEfectivoParaAumentos();
+        const nivel = this.getNivelSinLinea();
         const clases = (this.personajeCreacion?.desgloseClases ?? []).map((entrada) => {
             const clase = this.obtenerClaseDeDesglose(entrada);
             return { nivel: toInt(entrada?.Nivel), dgs: dgsDeClase(clase, toInt(entrada?.Nivel)), deRaza: toInt(clase?.Mutacion?.Id) > 0 };
@@ -6587,10 +6684,74 @@ export class NuevoPersonajeService {
      * acabado siempre lo tiene.
      */
     progresionRacialActual(raciales: RacialDetalle[] = this.personajeCreacion?.Raciales ?? []): ResultadoProgresionRacial {
-        return aplicarProgresionRacial(raciales, {
+        const medidas = () => ({
             dg: Math.max(1, this.resolverDgTotalActual()),
-            nivel: Math.max(1, this.getNivelEfectivoParaAumentos()),
+            nivel: Math.max(1, this.getNivelSinLinea()),
+            nep: this.nepDeLaProgresion(),
+            clases: this.nivelesPorClase(),
         });
+        const menos = this.rasgosSinUnNivelDe;
+        return aplicarProgresionRacial(raciales, menos === null ? medidas() : this.conUnNivelMenos(menos, medidas));
+    }
+
+    /** El NEP con el que se mide la progresión; antes de su primer DG o nivel, como si ya lo tuviera. */
+    private nepDeLaProgresion(): number {
+        return nivelEfectivoPersonaje(this.getPartesNivelPersonaje()) + (this.getNivelSinLinea() < 1 ? 1 : 0);
+    }
+
+    /** Lo que da `mirar` con un nivel menos de esa clase en el desglose, que se queda como estaba. */
+    private conUnNivelMenos<T>(idClase: number, mirar: () => T): T {
+        const pj = this.personajeCreacion;
+        const desglose = pj.desgloseClases;
+        const nombre = normalizarTexto(this.claseDelCatalogo(idClase)?.Nombre ?? '');
+        pj.desgloseClases = (desglose ?? [])
+            .map((c) => normalizarTexto(c?.Nombre ?? '') === nombre ? { ...c, Nivel: toNumber(c.Nivel) - 1 } : c)
+            .filter((c) => toNumber(c.Nivel) > 0);
+        try {
+            return mirar();
+        } finally {
+            pj.desgloseClases = desglose;
+        }
+    }
+
+    /**
+     * Los rasgos que tiene por la progresión y deja de tener con un nivel menos de esa clase, con las dotes que le dieron (la
+     * suya o la que eligió en su lugar): lo que quita la pérdida de ese nivel. `ninguno` cambia si no deja ni vuelve ninguno.
+     */
+    rasgosAlPerderUnNivel(idClase: number): { cambian: boolean; dotes: Array<{ idDote: number; idExtra: number; origen: string; }>; } {
+        if (!tieneProgresionRacial(this.estadoFlujo.ventajas.baseRaciales))
+            return { cambian: false, dotes: [] };
+        const antes = this.rasgosDeLaRazaConProgresion();
+        const despues = this.conLosRasgosSinUnNivel(idClase, () => this.rasgosDeLaRazaConProgresion());
+        const quedan = new Set(despues.map((racial) => toInt(racial.Id)));
+        const pierde = antes.filter((racial) => !quedan.has(toInt(racial.Id)));
+        const dotes = (this.personajeCreacion.DotesContextuales ?? []).map((d) => ({
+            idDote: toInt(d?.Dote?.Id), idExtra: toInt(d?.Contexto?.Id_extra), origen: `${(d?.Contexto as any)?.Origen ?? ''}`,
+        })).filter((d) => pierde.some((racial) => esLaDoteDelRasgo(racial, d)));
+        return { cambian: pierde.length > 0 || despues.length !== antes.length, dotes };
+    }
+
+    /** Vuelve a calcular lo que suman sus rasgos como si tuviera un nivel menos de esa clase (`motor-desde-ficha`, una simulación). */
+    recalcularLosRasgosSinUnNivel(idClase: number): void {
+        this.conLosRasgosSinUnNivel(idClase, () => this.recalcularEfectosConservandoVentajas());
+    }
+
+    private conLosRasgosSinUnNivel<T>(idClase: number, hacer: () => T): T {
+        this.rasgosSinUnNivelDe = toInt(idClase);
+        try {
+            return hacer();
+        } finally {
+            this.rasgosSinUnNivelDe = null;
+        }
+    }
+
+    /** Los niveles que tiene de cada clase, por su id, con `mas` de una de ellas. */
+    private nivelesPorClase(mas: { id: number; niveles: number; } | null = null): Record<number, number> {
+        const niveles: Record<number, number> = {};
+        this.clasesDelDesglose().forEach(({ id, nivel }) => niveles[id] = (niveles[id] ?? 0) + nivel);
+        if (mas && mas.id > 0)
+            niveles[mas.id] = (niveles[mas.id] ?? 0) + mas.niveles;
+        return niveles;
     }
 
     /** Las velocidades que da la progresión de sus rasgos (al menos esos pies) y, al volar, su maniobrabilidad. */
@@ -6603,7 +6764,7 @@ export class NuevoPersonajeService {
         const volar = progresion.velocidades.Volar;
         const yaVolaba = toInt(pj.Volar);
         pj.Volar = velocidadConProgresion(pj.Volar, 'Volar', progresion.velocidades);
-        pj.Maniobrabilidad = volar && volar.Pies > yaVolaba && volar.Maniobrabilidad ? { ...volar.Maniobrabilidad } : null;
+        pj.Maniobrabilidad = volar && (volar.Pies > yaVolaba || (yaVolaba < 1 && toInt(volar.Se_suma) > 0)) && volar.Maniobrabilidad ? { ...volar.Maniobrabilidad } : null;
     }
 
     /** Los DG de las clases del personaje: los niveles con DG de cada una por su tabla; sin tabla, sus niveles. */
@@ -8889,6 +9050,7 @@ export class NuevoPersonajeService {
         // 9), y sin las de uno que ya no tiene (`racial-sortilegas.ts`, la regla de la ficha de la API).
         this.personajeCreacion.Sortilegas = sortilegasConLasDeRasgos(this.personajeCreacion.Sortilegas, nuevosRaciales,
             [...(this.estadoFlujo.ventajas.baseRaciales ?? []), ...(this.razaSeleccionada?.Raciales ?? [])]);
+        this.ponerAlDiaLaLineaDeSangre();
         // Lo que sus rasgos suman solo en un caso (el +1 al ataque contra orcos), aparte: no entra en la CA ni en el ataque.
         this.personajeCreacion.Bonificadores_condicionales = bonificadoresCondicionalesDeRaciales(nuevosRaciales);
         // Los de siempre (la esquiva del svirfneblin), en la CA, y los de las pruebas de una característica (el sigilo de
@@ -9269,7 +9431,7 @@ export class NuevoPersonajeService {
         }
         // La de sus rasgos raciales (`Reduccion_dano`: la aptitud demoníaca del fey'ri, 10/mágica; E4 de la revisión del
         // máster de la 8y), con el rasgo como origen.
-        this.agregarTextosDeLosRasgos(this.personajeCreacion.Rds, 'Reduccion_dano');
+        this.agregarTextosDeLosRasgos(this.personajeCreacion.Rds, 'Reduccion_dano', raciales);
         this.personajeCreacion.Rds.push(...this.reduccionesDanoDeAptitudesYDotes());
         if (this.esTextoReglaValido(`${raza?.Resistencia_magica ?? ''}`)) {
             this.personajeCreacion.Rcs.push({
@@ -9278,7 +9440,7 @@ export class NuevoPersonajeService {
             });
         }
         // La de sus rasgos raciales (`Resistencia_conjuros`: la que gana la pixi en su clase de monstruo), igual.
-        this.agregarTextosDeLosRasgos(this.personajeCreacion.Rcs, 'Resistencia_conjuros');
+        this.agregarTextosDeLosRasgos(this.personajeCreacion.Rcs, 'Resistencia_conjuros', raciales);
         // Con sus resistencias como dato (tanda 8h), las cuenta `ResistenciasEnergia`; el texto solo si no las tiene.
         if (!tieneResistenciasComoDato(raza) && this.esTextoReglaValido(`${raza?.Resistencia_energia ?? ''}`)) {
             this.personajeCreacion.Res.push({
@@ -9469,6 +9631,7 @@ export class NuevoPersonajeService {
                 extra: `${entrada?.Extra ?? ''}`.trim() || 'No aplica',
                 origen: `${racial?.Nombre ?? ''}`.trim() || origenSinNombre,
                 clave: `${toInt(racial?.Id)}:${toNumber(entrada.Id_dote)}:${toNumber(entrada?.Id_extra)}`,
+                otraSiLaTiene: entrada?.Otra_si_la_tiene === true,
             })));
     }
 
@@ -10078,7 +10241,7 @@ export class NuevoPersonajeService {
             .forEach((h) => {
                 const habilidad = this.asegurarHabilidadDesdeRaza(h.ref, h.custom);
                 if (habilidad && (h.custom || toNumber(habilidad.Id) > 0))
-                    this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), h.cantidad, h.origen, 'rasgo');
+                    this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), h.cantidad, h.origen, h.seSuma ? undefined : 'rasgo');
             });
     }
 
@@ -12919,6 +13082,7 @@ export class NuevoPersonajeService {
         this.personajeCreacion.Epico = this.epicoActual(nep);
         this.personajeCreacion.Experiencia = experienciaParaNivel(nep);
         this.personajeCreacion.Penalizacion_experiencia = this.penalizacionExperiencia();
+        this.ponerAlDiaLaLineaDeSangre();
     }
 
     /**
@@ -12946,7 +13110,10 @@ export class NuevoPersonajeService {
                     prestigio: noPenalizaMulticlase(claseNueva),
                 });
         }
-        return penalizacionExperiencia(clases, this.clasePredilectaRaza());
+        // Y la de su línea de sangre, si le falta un nivel (con el NEP y las clases que tendría).
+        const deLaLinea = estadoDeLaLinea([this.lineaDeSangreActual()], claseNueva ? this.nepConUnNivelMas() : this.nepDeLaProgresion(),
+            this.nivelesPorClase(claseNueva ? { id: toInt(claseNueva.Id), niveles: 1 } : null));
+        return conLaPenalizacionDeLaLinea(penalizacionExperiencia(clases, this.clasePredilectaRaza()), deLaLinea?.penalizacionPx);
     }
 
     /**
@@ -13399,7 +13566,7 @@ export class NuevoPersonajeService {
             tieneResistenciasComoDato(raza) ? { nombre: `${raza?.Nombre ?? 'Raza'}`.trim(), filas: raza!.Resistencias_energia! } : null,
             (this.estadoFlujo?.plantillas?.seleccionadas ?? []).filter((plantilla) => tieneResistenciasComoDato(plantilla))
                 .map((plantilla) => ({ nombre: `${plantilla?.Nombre ?? ''}`.trim(), filas: plantilla.Resistencias_energia! })),
-            dgsTotales(this.getPartesNivelPersonaje()),
+            this.resolverDgTotalActual(),
             this.resistenciasEnergiaDeDotes(),
             this.resistenciasEnergiaDeRasgosYAptitudes(),
         );
@@ -13731,8 +13898,9 @@ export class NuevoPersonajeService {
     };
 
     /** Añade a las reducciones del daño o a las resistencias a conjuros las de sus rasgos raciales, con el rasgo como origen y sin repetir. */
-    private agregarTextosDeLosRasgos(lista: { Modificador: string; Origen: string; }[], campo: 'Reduccion_dano' | 'Resistencia_conjuros'): void {
-        (this.personajeCreacion.Raciales ?? []).forEach((racial) => {
+    private agregarTextosDeLosRasgos(lista: { Modificador: string; Origen: string; }[], campo: 'Reduccion_dano' | 'Resistencia_conjuros',
+        raciales: readonly RacialDetalle[]): void {
+        raciales.forEach((racial) => {
             const texto = `${racial?.[campo] ?? ''}`.trim();
             const origen = `${racial?.Nombre ?? ''}`.trim();
             if (this.esTextoReglaValido(texto) && !lista.some((r) => r.Origen === origen && r.Modificador === texto))
@@ -14745,6 +14913,7 @@ export class NuevoPersonajeService {
             // Un PNJ avanzado por DG: los aumentos de sus DG añadidos sí le tocan (MM, pág. 291).
             dgsRazaBase: this.razaSeleccionada?.Avance?.Dgs_base ?? null,
             nivelesSinAvance: nivelesSinAvance(this.clasesDelDesglose()),
+            nivelesDeLinea: nivelesDeLinea(this.clasesDelDesglose()),
         };
     }
 
@@ -15338,6 +15507,8 @@ export class NuevoPersonajeService {
         });
 
         // Lo ya concedido: se registra lo que le toca con lo que tiene y se descarta (ya lo eligió).
+        const alternativas = idsDeAlternativas(pj.Raciales);
+        this.racialesElegidosPorProgresion = this.copiarRaciales((pj.Raciales ?? []).filter((racial) => alternativas.has(toInt(racial?.Id))));
         this.marcarProgresionRacialConcedida();
         this.registrarDotesPendientesPorRazaExtras('');
         this.registrarDotesPendientesPorProgresion('');
@@ -15413,7 +15584,8 @@ export class NuevoPersonajeService {
         const finales = {} as Record<CaracteristicaKey, number>;
         CARACTERISTICAS.forEach((key) => finales[key] = toNumber((pj as Record<string, any>)[key]));
         this.estadoFlujo.ventajas.baseCaracteristicas = { ...finales };
-        this.estadoFlujo.ventajas.baseRaciales = this.reconstruirBaseRacialesDesdeBorrador();
+        // Sin lo que ya le dio la progresión, que se vuelve a aplicar con sus niveles de cada momento.
+        this.estadoFlujo.ventajas.baseRaciales = rasgosSinLaProgresion(this.reconstruirBaseRacialesDesdeBorrador(), this.razaSeleccionada?.Raciales ?? []);
         this.estadoFlujo.ventajas.baseIdiomas = this.reconstruirBaseIdiomasDesdeBorrador();
         this.recalcularEfectosConservandoVentajas();
         const base = this.estadoFlujo.ventajas.baseCaracteristicas!;
@@ -15635,7 +15807,8 @@ export class NuevoPersonajeService {
             habilidades,
             dgTotal: Math.max(0, toNumber(contexto.dgTotal)
                 - posteriores.filter((n) => daDgEnNivel(this.claseDelCatalogo(n?.idClase), toInt(n?.nivelClase))).length),
-            nivelTotal: Math.max(0, toNumber(contexto.nivelTotal) - posteriores.length),
+            nivelTotal: Math.max(0, toNumber(contexto.nivelTotal) 
+                - posteriores.filter((n) => !esClaseDeLinea(this.claseDelCatalogo(n?.idClase))).length),
         };
     }
 
@@ -15785,12 +15958,19 @@ export class NuevoPersonajeService {
             habilidades: (pj.Habilidades ?? []).map((h) => ({ ...h })),
             dotes: [...(pj.DotesContextuales ?? [])],
         };
+        const raciales = pj.Raciales;
         const caracteristicas = this.caracteristicasQueBajaLaPerdida(cambios);
         try {
             this.quitarLoDelNivelPerdido(cambios, caracteristicas);
+            if (cambios.idClase && tieneProgresionRacial(this.estadoFlujo.ventajas.baseRaciales)) {
+                const base = this.copiarRaciales(this.estadoFlujo.ventajas.baseRaciales);
+                this.agregarRacialesDeSusPlantillas(base);
+                pj.Raciales = this.progresionRacialActual(base).raciales;
+            }
             return mirar();
         } finally {
             caracteristicas.forEach(({ clave, valor }) => this.corregirBaseCaracteristica(clave, valor));
+            pj.Raciales = raciales;
             pj.Ataque_base = guardado.ataqueBase;
             pj.desgloseClases = guardado.desglose;
             pj.Habilidades = guardado.habilidades;
@@ -15814,7 +15994,9 @@ export class NuevoPersonajeService {
         const dotes = (cambios.dotesQuitadas ?? []).map((q) => (pj.DotesContextuales ?? [])
             .find((d) => toInt(d?.Dote?.Id) === toInt(q.idDote) && toInt(d?.Contexto?.Id_extra) === toInt(q.idExtra)))
             .filter((d): d is DoteContextual => !!d);
+        const rasgosAntes = this.rasgosDeLaRazaConProgresion();
         this.quitarLoDelNivelPerdido(cambios, this.caracteristicasQueBajaLaPerdida(cambios));
+        this.olvidarLosRasgosPerdidos(rasgosAntes);
         const clase = cambios.idClase ? this.claseDelCatalogo(cambios.idClase) : null;
         if (clase && !(pj.desgloseClases ?? []).some((c) => normalizarTexto(c?.Nombre ?? '') === normalizarTexto(clase.Nombre ?? '')))
             this.olvidarHabilidadesDeClase(clase);
@@ -15839,6 +16021,30 @@ export class NuevoPersonajeService {
         this.aumentosPendientesCaracteristica = aumentosPendientes;
         this.recalcularEfectosConservandoVentajas();
         this.recalcularDerivadasPorCombate();
+    }
+
+    /**
+     * Olvida lo concedido de los rasgos de la progresión que ya no tiene tras perder un nivel (`antes`, los que tenía): sus
+     * dotes, sus elecciones y los que eligió, para que un nivel nuevo que los alcance los vuelva a dar.
+     */
+    private olvidarLosRasgosPerdidos(antes: RacialDetalle[]): void {
+        const quedan = new Set(this.rasgosDeLaRazaConProgresion().map((racial) => toInt(racial.Id)));
+        const perdidos = new Set(antes.map((racial) => toInt(racial.Id)).filter((id) => !quedan.has(id)));
+        const elegidos = new Set(this.racialesElegidosPorProgresion.map((racial) => toInt(racial.Id)).filter((id) => perdidos.has(id)));
+        const sinLosElegidos = (lista: RacialDetalle[]) => lista.filter((racial) => !elegidos.has(toInt(racial?.Id)));
+        this.racialesElegidosPorProgresion = sinLosElegidos(this.racialesElegidosPorProgresion);
+        this.estadoFlujo.ventajas.baseRaciales = sinLosElegidos(this.estadoFlujo.ventajas.baseRaciales ?? []);
+        this.dotesRasgosGanadosConcedidas.forEach((clave) => {
+            if (perdidos.has(toInt(clave.split(':')[0])))
+                this.dotesRasgosGanadosConcedidas.delete(clave);
+        });
+        const progresion = this.progresionRacialActual();
+        const siguen = (concedidas: Set<string>, ahora: ReadonlyArray<{ Clave: string; }>) => concedidas.forEach((clave) => {
+            if (!ahora.some((x) => x.Clave === clave))
+                concedidas.delete(clave);
+        });
+        siguen(this.dotesProgresionRacialConcedidas, progresion.dotes);
+        siguen(this.eleccionesProgresionRacialConcedidas, progresion.elecciones);
     }
 
     /**
@@ -15997,6 +16203,10 @@ export class NuevoPersonajeService {
         const exentas = new Set(dotes
             .filter((d) => deLaTabla.has(claveDeDoteDeLaTabla(d?.Dote?.Id, (d?.Contexto as any)?.Origen)))
             .map((d) => claveDeDote(d?.Dote?.Id, d?.Contexto?.Id_extra)));
+        // Ni las que dan fijas los rasgos que gana con la progresión: se ganan sin sus prerrequisitos.
+        this.dotesDeRaciales(this.rasgosGanadosPorLaProgresion(), '').filter((r) => dotes.some((d) =>
+            toInt(d?.Dote?.Id) === toInt(r.dote?.Id) && `${(d?.Contexto as any)?.Origen ?? ''}`.trim() === r.origen))
+            .forEach((r) => exentas.add(claveDeDote(r.dote.Id, r.idExtra)));
         return dotes.flatMap((d) => {
             const dote = this.catalogoDotes.find((c) => toInt(c?.Id) === toInt(d?.Dote?.Id));
             if (!dote || exentas.has(claveDeDote(dote.Id, d?.Contexto?.Id_extra)))
@@ -16041,6 +16251,8 @@ export class NuevoPersonajeService {
             // La que eligió en lugar de una de la tabla que ya tenía (`Otra_si_la_tiene`; tanda 9): de cualquier tipo.
             this.filasDeDotesDeSusClases().filter(({ fila }) => fila?.Otra_si_la_tiene === true)
                 .forEach(({ clase, nivel }) => huecos.push(this.crearDotePendiente('adicional', origenDeNivelDeClase(clase.Nombre, nivel), null)));
+            this.rasgosGanadosPorLaProgresion().filter((racial) => (racial.Dotes ?? []).some((d) => d?.Otra_si_la_tiene === true))
+                .forEach((racial) => huecos.push(this.crearDotePendiente('adicional', racial.Nombre, null)));
             (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
                 const clase = this.obtenerClaseDeDesglose(entrada);
                 for (let nivel = 1; clase && nivel <= toInt(entrada?.Nivel); nivel++)
@@ -16726,7 +16938,7 @@ export class NuevoPersonajeService {
         let nivelPersonaje = dgRaza + dgPlantillas;
         (this.personajeCreacion?.Orden_niveles ?? []).forEach((n, i) => {
             const clase = this.claseDelCatalogo(n?.idClase);
-            if (!esNivelSinAvance(clase, toInt(n?.nivelClase)))
+            if (!esNivelSinAvance(clase, toInt(n?.nivelClase)) || esClaseDeLinea(clase))
                 nivelPersonaje++;
             pasos.push({
                 tipo: 'clase', indice: i, nivelPersonaje,
@@ -17020,14 +17232,14 @@ export class NuevoPersonajeService {
         return (CARACTERISTICAS as string[]).includes(`${value ?? ''}`.trim());
     }
 
-    /** El nivel de los rangos máximos, las dotes y los aumentos (`nivelDeProgresion`). */
-    private getNivelDeProgresion(): number {
-        return nivelDeProgresion(this.getPartesNivelPersonaje());
+    /** El nivel de los rangos máximos (`nivelDeRangos`). */
+    private getNivelDeRangos(): number {
+        return nivelDeRangos(this.getPartesNivelPersonaje());
     }
 
-    /** Los DG totales: niveles de clase + DG raciales + DG de plantilla (`dgsTotales`). */
-    private getNivelEfectivoParaAumentos(): number {
-        return dgsTotales(this.getPartesNivelPersonaje());
+    /** Su nivel de personaje sin los niveles de su línea de sangre (`nivelSinLinea`). */
+    private getNivelSinLinea(): number {
+        return nivelSinLinea(this.getPartesNivelPersonaje());
     }
 
     /**
