@@ -320,7 +320,10 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
     const quitado = quitadoVacio();
     const col: any = ficha.colecciones = { ...(ficha.colecciones ?? {}) };
     ['dotes', 'especiales', 'idiomas', 'dominios', 'conjurosConocidos'].forEach((k) => col[k] = [...(col[k] ?? [])]);
-    col.habilidades = { ...(col.habilidades ?? {}), base: (col.habilidades?.base ?? []).map((h: any) => ({ ...h })) };
+    col.habilidades = {
+        ...(col.habilidades ?? {}), base: (col.habilidades?.base ?? []).map((h: any) => ({ ...h })),
+        custom: (col.habilidades?.custom ?? []).map((h: any) => ({ ...h })),
+    };
 
     // Las clases y los niveles.
     ficha.niveles = (entrada.niveles ?? []).filter((_, i) => i !== datos.indice).map((n) => ({ ...n }));
@@ -675,6 +678,12 @@ export function perdidaDelNivel(svc: NuevoPersonajeService, motor: MotorDesdeFic
         incrementoSinRegistro: datos.incremento, doteSinRegistro: datos.dote,
         rasgos: motor.loQueDabanLosRasgos(svc, entrada, toInt(nivel.idClase)),
     });
+    // Al dejar la clase, las habilidades que solo eran de clase por ella dejan de serlo (*Manual del jugador*, pág. 62).
+    if (clase && !(sinElNivel.ficha.colecciones?.clases ?? []).some((c) => toInt(c.idClase) === toInt(nivel.idClase))) {
+        const habilidades = sinElNivel.ficha.colecciones?.habilidades;
+        svc.habilidadesSoloDeLaClase(clase).forEach((h) =>
+            ((h.Custom ? habilidades?.custom : habilidades?.base) ?? []).filter((x) => toInt(x.idHabilidad) === toInt(h.Id)).forEach((x) => x.clasea = false));
+    }
     const dgsDespues = dgs - (daDgEnNivel(clase, toInt(nivel.nivelClase)) ? 1 : 0);
     // Lo que daban por DG todas sus dotes con el DG que se va (`Pg_a_n` y el divisor); las que se van con el nivel, además,
     // lo que les quedaba con los DG de después (`loQueDabanLasDotes`). Y los PG de las aptitudes de ese nivel (Ignorar

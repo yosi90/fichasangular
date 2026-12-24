@@ -3839,7 +3839,8 @@ export class NuevoPersonajeService {
                 this.apuntarEnNivel(this.nivelEnCurso, {
                     tipo: 'rangos',
                     idElemento: toInt(habilidad.Id),
-                    ...(toInt((habilidad as any)?.Id_extra) > 0 ? { idExtra: toInt((habilidad as any).Id_extra) } : {}),
+                    // Por su texto: al elegir la especialidad solo se guarda ese (`setExtraHabilidad`).
+                    ...(idExtraHabilidadParaGuardar(habilidad) > 0 ? { idExtra: idExtraHabilidadParaGuardar(habilidad) } : {}),
                     valor: suma,
                 });
         });
@@ -16096,14 +16097,19 @@ export class NuevoPersonajeService {
      * cualquiera de las clases que tiene). El Esconderse del engendro vampírico que vuelve a la vida.
      */
     private olvidarHabilidadesDeClase(clase: Clase): void {
+        const soloSuyas = this.habilidadesSoloDeLaClase(clase);
+        delete this.habilidadesDeClasePorOrigen[origenDeClase(clase?.Nombre)];
+        soloSuyas.forEach((habilidad) => habilidad.Clasea = false);
+    }
+
+    /** Las habilidades del personaje que solo son de clase por `clase`: dejan de serlo al perder su último nivel. */
+    habilidadesSoloDeLaClase(clase: Clase): Personaje['Habilidades'] {
         const origen = origenDeClase(clase?.Nombre);
-        const suyas = this.habilidadesDeClasePorOrigen[origen] ?? [];
-        delete this.habilidadesDeClasePorOrigen[origen];
-        const otras = new Set(Object.values(this.habilidadesDeClasePorOrigen).flat());
-        (this.personajeCreacion?.Habilidades ?? []).forEach((habilidad) => {
+        const suyas = new Set(this.habilidadesDeClasePorOrigen[origen] ?? []);
+        const otras = new Set(Object.entries(this.habilidadesDeClasePorOrigen).filter(([de]) => de !== origen).flatMap(([, claves]) => claves));
+        return (this.personajeCreacion?.Habilidades ?? []).filter((habilidad) => {
             const clave = claveHabilidad(habilidad);
-            if (suyas.includes(clave) && !otras.has(clave))
-                habilidad.Clasea = false;
+            return suyas.has(clave) && !otras.has(clave);
         });
     }
 

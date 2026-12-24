@@ -411,10 +411,19 @@ describe('Subida de nivel con el motor de la creación (personajes de referencia
             // La que ya tiene la otra no se ofrece.
             expect(subida.getOpcionesExtraHabilidad(segunda).map((o) => o.Extra)).toEqual(['Herrería']);
             elegir(subida, 22, 'Herrería')();
+            subida.ajustarRangoHabilidad(claveHabilidad(segunda), 1);
             expect(subida.esExtraHabilidadPendienteParaSesion(segunda)).toBeFalse();
             const ficha = fichaDeLaSubida({ entrada: g.entrada, antes, despues: cuerpo(), idClase: 11, nivel: { idClase: 11, nivelClase: 1 } as any, puntosGolpe: 10 });
             const filas = (ficha.colecciones?.habilidades?.base ?? []).filter((h) => h.idHabilidad === 22);
-            expect(filas.map((h) => [h.idExtra, h.clasea])).toEqual([[5, true]]);
+            expect(filas.map((h) => [h.idExtra, h.clasea, h.rangos])).toEqual([[5, true, 1]]);
+            // Los rangos del nivel, con su especialidad: así se pierden con él.
+            while (subida.puedeSubirRangoHabilidad(claveHabilidad(segunda)))
+                subida.ajustarRangoHabilidad(claveHabilidad(segunda), 1);
+            const otra = subida.getHabilidadesSesion().find((h) => h.Id === 3)!;
+            while (subida.puedeSubirRangoHabilidad(claveHabilidad(otra)))
+                subida.ajustarRangoHabilidad(claveHabilidad(otra), 1);
+            expect(subida.cerrarDistribucionHabilidades()).not.toBeNull();
+            expect(subida.getEleccionesDelNivelEnCurso()).toContain(jasmine.objectContaining({ tipo: 'rangos', idElemento: 22, idExtra: 5 }));
         });
     });
 
@@ -1124,6 +1133,20 @@ describe('Los rangos del nivel que se pierde, también los de una habilidad sin 
         expect(deTrepar).toEqual({ idHabilidad: 2, idExtra: 0, rangos: antes });
         motor.perderNivelEnElMotor({ idClase: GUERRERO.Id, rangos: sinElNivel.quitado.rangos, indiceNivel: 0 });
         expect(toInt(trepar().Rangos)).toBe(0);
+    });
+
+    it('al dejar la clase, lo que solo era de clase por ella deja de serlo en la ficha; con otro nivel suyo, no', () => {
+        const svc = crear(HUMANO, {});
+        [GUERRERO, PALADIN, PALADIN].forEach((c) => aplicarNivel(svc, c));
+        const g = guardar(svc);
+        const nada = { loQueDabanLasDotes: () => null, loQueDabanLosRasgos: () => null } as any;
+        const deClase = (e: PersonajeCreateRequestDto) => (e.colecciones?.habilidades?.base ?? []).filter((h) => h.clasea).map((h) => h.idHabilidad).sort();
+        const sin = (entrada: PersonajeCreateRequestDto, indice: number) =>
+            perdidaDelNivel(subir({ ...g, entrada }, HUMANO), nada, { entrada, indice, dgs: indice + 1, incremento: null, dote: null }).resultado.ficha;
+        expect(deClase(g.entrada)).toEqual([2, 3]);
+        const conUno = sin(g.entrada, 2);
+        expect(deClase(conUno)).toEqual([2, 3]);
+        expect(deClase(sin(conUno, 1))).toEqual([2]);
     });
 
     it('mismoExtra: -1 (sin extra), 0 («Elegir») y sin él son el mismo; un extra elegido, solo el suyo', () => {
