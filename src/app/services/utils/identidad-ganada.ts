@@ -119,13 +119,21 @@ export function subtiposConLosGanados(propios: readonly SubtipoRef[], ganada: Id
     return ganada.tipo ? sinLosQueIncluyeElTipo(todos, catalogo, ganada.tipo.Id) : todos;
 }
 
-/** Para la tabla de la clase: «Tipo Dragón» y los rasgos raciales que da la aptitud y no se llaman como ella. */
-export function textosDeLoQueEs(fila: Pick<ClaseEspecialNivel, 'Raciales' | 'Tipo_criatura'> | null | undefined, nombreAptitud: string): string[] {
+/**
+ * Para la tabla de la clase: «tipo Dragón» y los rasgos raciales que da la aptitud y no se llaman como ella, sin lo que solo
+ * los distingue en el catálogo («Alas (Discípulo del dragón)») y, si llegan después de su fila, con su nivel.
+ */
+export function textosDeLoQueEs(fila: Pick<ClaseEspecialNivel, 'Raciales' | 'Tipo_criatura'> | null | undefined, nombreAptitud: string,
+    clase = '', nivelDeLaFila = 0): string[] {
     const { Tipo: tipo, Subtipo: subtipo } = fila?.Tipo_criatura ?? {};
+    const deLaClase = ['aptitud de clase', clase, nombreAptitud].map((texto) => normalizarTexto(texto));
+    const sinLaClase = (nombre: string) => nombre.replace(/ \(([^()]*)\)$/, (todo, dentro) => deLaClase.includes(normalizarTexto(dentro)) ? '' : todo);
+    const desde = (nivel?: number) => nivelDeLaFila > 0 && toInt(nivel) > nivelDeLaFila ? ` (a ${toInt(nivel)}.º)` : '';
     return [
-        ...(tipo ? [`tipo ${tipo.Nombre}${subtipo ? ` (${subtipo.Nombre})` : ''}`] : []),
-        ...new Set((fila?.Raciales ?? []).map(({ Racial }) => `${Racial?.Nombre ?? ''}`.trim())
-            .filter((nombre) => nombre.length > 0 && normalizarTexto(nombre) !== normalizarTexto(nombreAptitud))),
+        ...(tipo ? [`tipo ${tipo.Nombre}${subtipo ? ` (${subtipo.Nombre})` : ''}${desde(fila?.Tipo_criatura?.Nivel)}`] : []),
+        ...new Set((fila?.Raciales ?? []).map(({ Racial, Nivel }) => ({ nombre: sinLaClase(`${Racial?.Nombre ?? ''}`.trim()), Nivel }))
+            .filter(({ nombre }) => nombre.length > 0 && normalizarTexto(nombre) !== normalizarTexto(nombreAptitud))
+            .map(({ nombre, Nivel }) => nombre + desde(Nivel))),
     ];
 }
 

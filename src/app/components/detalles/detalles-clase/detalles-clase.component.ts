@@ -421,7 +421,7 @@ export class DetallesClaseComponent {
                 clicable: idEntidad !== null || this.tieneTextoVisible(nombre),
                 conDescripcion: aptitudConDescripcion(especialNivel?.Especial),
                 resistencias: (especialNivel?.Resistencias_energia ?? []).map(textoDeResistenciaDato),
-                identidad: textosDeLoQueEs(especialNivel, nombre),
+                identidad: textosDeLoQueEs(especialNivel, nombre, this.claseData?.Nombre, toInt(nivel?.Nivel)),
             };
         });
 

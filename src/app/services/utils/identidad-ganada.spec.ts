@@ -1,4 +1,4 @@
-import { conLosRasgosDeSusAptitudes, identidadGanada } from './identidad-ganada';
+import { conLosRasgosDeSusAptitudes, identidadGanada, textosDeLoQueEs } from './identidad-ganada';
 
 // Los mismos casos que `utils/identidad_ganada.py` de la API (`tests/test_identidad_ganada_rol_dev.py`).
 describe('identidad-ganada', () => {
@@ -21,6 +21,14 @@ describe('identidad-ganada', () => {
         expect(tipo(19).tipo).toBeNull();
         expect(tipo(20).tipo?.Nombre).toBe('Ajeno');
         expect(tipo(20).subtipos.map((s) => s.Nombre)).toEqual(['bueno']);
+    });
+
+    it('la tabla de la clase no repite lo que solo distingue al rasgo en el catálogo, y dice el nivel si llega después', () => {
+        const fila = (Nombre: string, Nivel = 1) => ({ Raciales: [{ ...da(1, Nivel), Racial: { Id: 1, Nombre } }] }) as any;
+        expect(textosDeLoQueEs(fila('Alas (Discípulo del dragón)'), 'Alas', 'Discípulo del dragón', 1)).toEqual([]);
+        expect(textosDeLoQueEs(fila('Quitar enfermedad 2/semana (aptitud de clase)'), 'Quitar enfermedad', 'Paladín', 1)).toEqual(['Quitar enfermedad 2/semana']);
+        expect(textosDeLoQueEs(fila('Reducción (hierro)', 20), 'Senda', 'Convocador', 1)).toEqual(['Reducción (hierro) (a 20.º)']);
+        expect(textosDeLoQueEs({ Tipo_criatura: AJENO }, 'Senda', 'Convocador', 1)).toEqual(['tipo Ajeno (bueno) (a 20.º)']);
     });
 
     it('el mismo rasgo de dos clases cuenta una vez, al nivel de la más alta', () => {
