@@ -1,6 +1,7 @@
 import { AptitudSortilega } from 'src/app/interfaces/aptitud-sortilega';
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { RacialDetalle } from 'src/app/interfaces/racial';
+import { doteQueSeUsa } from 'src/app/services/utils/dote-mapper';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
 
 /**
@@ -46,7 +47,7 @@ export function sortilegasConLasDeRasgos(
 /** Lo que miran de sus dotes: la dote y, de su contexto, el conjuro elegido y si no la puede usar. */
 type DoteConSortilegas = {
     Dote: Pick<DoteContextual['Dote'], 'Id' | 'Nombre' | 'Sortilegas'>;
-    Contexto: Pick<DoteContextual['Contexto'], 'Extra' | 'Id_extra'> & { Sin_prerrequisitos?: boolean; Suspendida?: boolean; };
+    Contexto: Pick<DoteContextual['Contexto'], 'Extra' | 'Id_extra'> & { Sin_prerrequisitos?: boolean; Suspendida?: boolean; Perdida_por?: string[]; };
 };
 
 /**
@@ -54,7 +55,7 @@ type DoteConSortilegas = {
  * mismo conjuro por otro lado. No se guardan (la API las calcula al leer): solo son para la vista previa.
  */
 export function sortilegasDeLasDotes(dotes: readonly DoteConSortilegas[] | null | undefined): AptitudSortilega[] {
-    const enUso = (dotes ?? []).filter((d) => d?.Dote && !d.Contexto?.Sin_prerrequisitos && !d.Contexto?.Suspendida);
+    const enUso = (dotes ?? []).filter((d) => d?.Dote && doteQueSeUsa(d as DoteContextual));
     const suyas = new Set(enUso.map((d) => toInt(d.Dote.Id)));
     const vistas = new Set<string>();
     return enUso.flatMap(({ Dote: dote, Contexto: contexto }) => (dote.Sortilegas ?? []).flatMap((sortilega) => {

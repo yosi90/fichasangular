@@ -80,6 +80,7 @@ describe('Las sortílegas de las dotes', () => {
     it('la que no puede usar no da ninguna', () => {
         expect(cifras({ ...MAGO_INNATO, Contexto: { Sin_prerrequisitos: true } })).toEqual([]);
         expect(cifras({ ...MAGO_INNATO, Contexto: { Suspendida: true } })).toEqual([]);
+        expect(cifras({ ...MAGO_INNATO, Contexto: { Perdida_por: ['Ex mago'] } })).toEqual([]);
     });
 
     it('se quitan de las de la ficha sin tocar la misma de otro origen', () => {
