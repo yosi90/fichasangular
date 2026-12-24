@@ -224,7 +224,8 @@ function aplicarNivel(svc: NuevoPersonajeService, c: Clase, incremento: Car = 'F
     // Primero las de clase y, con lo que sobre, las demás (el reparto no se cierra con puntos que se pueden gastar).
     const enOrden = [...svc.getHabilidadesSesion()].sort((a, b) =>
         Number(svc.esHabilidadClaseaEfectiva(claveHabilidad(b))) - Number(svc.esHabilidadClaseaEfectiva(claveHabilidad(a))));
-    for (const habilidad of enOrden)
+    // Sin poner rangos en un hueco de clase solo por su familia (la segunda Artesanía): pediría su especialidad.
+    for (const habilidad of enOrden.filter((h) => h.Clasea || !h.Soporta_extra || h.Extra))
         for (let i = 0; i < 20 && svc.puedeSubirRangoHabilidad(claveHabilidad(habilidad)); i++)
             svc.ajustarRangoHabilidad(claveHabilidad(habilidad), 1);
     expect(svc.cerrarDistribucionHabilidades()).not.toBeNull();
@@ -397,7 +398,20 @@ describe('Subida de nivel con el motor de la creación (personajes de referencia
             expect(deClase(subida)).toEqual([21]);
         });
 
-        it('la clase nueva abre la suya: sin elegirla no se cierra el reparto, y se guarda en su misma fila', () => {
+        it('la clase nueva comparte la que ya tiene (Artesanía es de clase para las dos, MJ cap. 4): no abre otra', () => {
+            const subida = subirla(guardado());
+            expect(subida.aplicarSiguienteNivelClase(OTRO).aplicado).toBeTrue();
+            subida.iniciarDistribucionHabilidadesPorClase(OTRO);
+            expect(deClase(subida)).toEqual([21]);
+            const [suya, segunda] = [21, 22].map((id) => subida.getHabilidadesSesion().find((h) => h.Id === id)!);
+            expect(subida.obtenerCosteRangoHabilidad(claveHabilidad(suya))).toBe(1);
+            expect(subida.obtenerCosteRangoHabilidad(claveHabilidad(segunda))).toBe(1);
+            // La segunda no pide especialidad hasta que se usa.
+            expect(subida.esExtraHabilidadPendienteParaSesion(segunda)).toBeFalse();
+            expect(subida.esExtraHabilidadPendienteParaSesion(suya)).toBeFalse();
+        });
+
+        it('la segunda Artesanía, de clase con sus rangos: sin elegirla no se cierra el reparto, y se guarda en su misma fila', () => {
             const g = guardado();
             const subida = subirla(g);
             const cuerpo = () => new PersonajeService({ currentUser: null } as any, {} as any).construirPayloadCreacionDesdePersonaje(
@@ -406,16 +420,13 @@ describe('Subida de nivel con el motor de la creación (personajes de referencia
             expect(subida.aplicarSiguienteNivelClase(OTRO).aplicado).toBeTrue();
             subida.iniciarDistribucionHabilidadesPorClase(OTRO);
             const segunda = subida.getHabilidadesSesion().find((h) => h.Id === 22)!;
+            subida.ajustarRangoHabilidad(claveHabilidad(segunda), 1);
             expect(subida.esExtraHabilidadPendienteParaSesion(segunda)).toBeTrue();
             expect(subida.puedeCerrarDistribucionHabilidades()).toBeFalse();
             // La que ya tiene la otra no se ofrece.
             expect(subida.getOpcionesExtraHabilidad(segunda).map((o) => o.Extra)).toEqual(['Herrería']);
             elegir(subida, 22, 'Herrería')();
-            subida.ajustarRangoHabilidad(claveHabilidad(segunda), 1);
             expect(subida.esExtraHabilidadPendienteParaSesion(segunda)).toBeFalse();
-            const ficha = fichaDeLaSubida({ entrada: g.entrada, antes, despues: cuerpo(), idClase: 11, nivel: { idClase: 11, nivelClase: 1 } as any, puntosGolpe: 10 });
-            const filas = (ficha.colecciones?.habilidades?.base ?? []).filter((h) => h.idHabilidad === 22);
-            expect(filas.map((h) => [h.idExtra, h.clasea, h.rangos])).toEqual([[5, true, 1]]);
             // Los rangos del nivel, con su especialidad: así se pierden con él.
             while (subida.puedeSubirRangoHabilidad(claveHabilidad(segunda)))
                 subida.ajustarRangoHabilidad(claveHabilidad(segunda), 1);
@@ -424,6 +435,9 @@ describe('Subida de nivel con el motor de la creación (personajes de referencia
                 subida.ajustarRangoHabilidad(claveHabilidad(otra), 1);
             expect(subida.cerrarDistribucionHabilidades()).not.toBeNull();
             expect(subida.getEleccionesDelNivelEnCurso()).toContain(jasmine.objectContaining({ tipo: 'rangos', idElemento: 22, idExtra: 5 }));
+            const ficha = fichaDeLaSubida({ entrada: g.entrada, antes, despues: cuerpo(), idClase: 11, nivel: { idClase: 11, nivelClase: 1 } as any, puntosGolpe: 10 });
+            const filas = (ficha.colecciones?.habilidades?.base ?? []).filter((h) => h.idHabilidad === 22);
+            expect(filas.map((h) => [h.idExtra, h.clasea, h.rangos])).toEqual([[5, true, segunda.Rangos]]);
         });
     });
 

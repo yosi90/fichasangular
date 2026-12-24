@@ -107,6 +107,7 @@ import { doteQueSeUsa, esDoteSinUso } from './utils/dote-mapper';
 import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, ExClaseDelPersonaje, HabilidadParaPrerrequisitos, conLasQueCumplenComo, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
 import { ClaveHabilidad, claveDeHabilidad, claveHabilidad, clavesDeReferenciaGuardada } from './utils/habilidad-clave';
+import { clavesDeClase, esDeLaLista, laNombraLaClase, sinLaHabilidad } from './utils/habilidades-de-clase';
 import { CapacidadEsencia, Chakra, FormacionIncarnumDto, Fusion, PersonajeIncarnum } from '../interfaces/incarnum';
 import {
     EntradaIncarnumBorrador, aumentosMoldeadorPorClase, calcularIncarnumBorrador, capacidadExtraDeSusClases, chakrasDeSusClases, clasesObjetivoAumentoMoldeador,
@@ -1779,8 +1780,10 @@ export class NuevoPersonajeService {
      * «Personajes multiclase»).
      */
     private habilidadesDeClasePorOrigen: Record<string, ClaveHabilidad[]> = {};
-    /** Al leer una ficha guardada, los huecos que ya guarda de clase y aún no se han repartido entre sus clases (`null`, creando). */
-    private huecosDeClaseGuardados: { todos: Set<ClaveHabilidad>; libres: Set<ClaveHabilidad>; } | null = null;
+    /** Al leer una ficha guardada, sus clases usan los huecos que ya guarda de clase y no abren otro por elegir. */
+    private leyendoFichaGuardada = false;
+    /** Los huecos tomados por la lista de habilidades de clase que se está aplicando (`asegurarHabilidadesDeClase`). */
+    private huecosDeEstaLista: Set<ClaveHabilidad> | null = null;
     private firmasDotesPlantillaAplicadas = new Set<string>();
     /**
      * Las dotes condicionales de las plantillas (`Contexto.Solo_si_cumple`) que esperan a evaluarse: se dan después de
@@ -3439,9 +3442,7 @@ export class NuevoPersonajeService {
      */
     private abrirRepartoDeDgRaciales(raza: Raza, total: number, pasoVuelta: StepNuevoPersonaje): void {
         const classSkillTemporales = this.referenciasHabilidadesRaza(raza)
-            .map(({ raw, custom }) => this.asegurarHabilidadDesdeRaza(raw, custom))
-            .filter((habilidad) => toNumber(habilidad?.Id) > 0)
-            .map((habilidad) => claveHabilidad(habilidad));
+            .flatMap(({ raw, custom }) => this.clavesDeClaseDeLaReferencia(raw, custom, this.asegurarHabilidadDesdeRaza(raw, custom)));
         this.anotarHabilidadesDeClase(ORIGEN_DG_RACIALES, classSkillTemporales, true);
         this.iniciarDistribucionHabilidadesInterna('raza_dg', pasoVuelta, total, classSkillTemporales, null, this.habilidadesSiempreDeClase());
     }
@@ -3820,6 +3821,11 @@ export class NuevoPersonajeService {
             this.guardarHabilidadesCompaneroDeLaSesion();
         if (this.estadoFlujo.habilidades.origen === 'clase_nivel')
             this.apuntarRangosDeLaSesion();
+        // Con rangos, un hueco que es de clase por su familia se guarda de clase (la segunda Artesanía de un guerrero).
+        const deDg = new Set([ORIGEN_DG_RACIALES, ORIGEN_DG_PLANTILLAS]);
+        const origenes = Object.keys(this.habilidadesDeClasePorOrigen).filter((origen) => !deDg.has(origen));
+        (this.personajeCreacion?.Habilidades ?? []).filter((h) => !h.Clasea && toNumber(h.Rangos) > 0 && this.esDeClasePorAlgunOrigen(h, origenes))
+            .forEach((h) => h.Clasea = true);
         this.estadoFlujo.habilidades = this.crearHabilidadesFlujoBase();
         this.recalcularSinergiasHabilidades();
         return returnStep;
@@ -9819,12 +9825,11 @@ export class NuevoPersonajeService {
 
     /** Un rango cuesta 1 en esta sesión: es de clase para lo que se reparte (`deClaseEnLaSesion`) o solo en ella. */
     private esHabilidadClaseaParaSesion(habilidad: Personaje['Habilidades'][number]): boolean {
-        const clave = claveHabilidad(habilidad);
-        if (toNumber(habilidad?.Id) > 0 && this.estadoFlujo.habilidades.classSkillTemporales.includes(clave))
+        if (toNumber(habilidad?.Id) > 0 && this.esDeEsasDeClase(this.estadoFlujo.habilidades.classSkillTemporales, habilidad))
             return true;
         const deLaSesion = this.estadoFlujo.habilidades.deClaseEnLaSesion;
         if (Array.isArray(deLaSesion))
-            return toNumber(habilidad?.Id) > 0 && deLaSesion.includes(clave);
+            return toNumber(habilidad?.Id) > 0 && this.esDeEsasDeClase(deLaSesion, habilidad);
         return !!habilidad.Clasea;
     }
 
@@ -9839,21 +9844,49 @@ export class NuevoPersonajeService {
             return true;
         if (this.estadoFlujo.habilidades.origen === 'companero_dg' || toNumber(habilidad?.Id) <= 0)
             return false;
-        const clave = claveHabilidad(habilidad);
-        return Object.values(this.habilidadesDeClasePorOrigen).some((claves) => claves.includes(clave));
+        return this.esDeClasePorAlgunOrigen(habilidad);
+    }
+
+    /** Si la hace de clase algo de lo anotado (`habilidadesDeClasePorOrigen`). */
+    private esDeClasePorAlgunOrigen(habilidad: Personaje['Habilidades'][number], origenes = Object.keys(this.habilidadesDeClasePorOrigen)): boolean {
+        return origenes.some((origen) => this.esDeEsasDeClase(this.habilidadesDeClasePorOrigen[origen] ?? [], habilidad));
+    }
+
+    /** Si esas claves (`habilidades-de-clase.ts`) hacen de clase la habilidad, por su hueco, su especialidad o su familia. */
+    private esDeEsasDeClase(claves: readonly ClaveHabilidad[], habilidad: Personaje['Habilidades'][number]): boolean {
+        return esDeLaLista(claves, habilidad, this.especialidadesDeHabilidad(habilidad));
+    }
+
+    /** Las especialidades de la habilidad del catálogo con ese id (vacías si no las tiene). Las usa el reciclaje. */
+    especialidadesDelCatalogo(idHabilidad: number): number[] {
+        return especialidadesDelHueco(this.buscarDefinicionHabilidadCatalogo(toInt(idHabilidad), '', false)?.Extras);
+    }
+
+    /**
+     * Hace de clase las habilidades de `refs` (las de una clase, un dominio, un juego de sustitución o un rasgo), cada una en
+     * su hueco, y devuelve sus claves (`clavesDeClase`). Las de una misma lista van a huecos distintos; con los que ya son
+     * de clase por otra (la Artesanía de un guerrero que se hace pícaro) no se abre otro.
+     */
+    private asegurarHabilidadesDeClase(refs: ReadonlyArray<{ ref: Record<string, any>; custom?: boolean; }>): ClaveHabilidad[] {
+        this.huecosDeEstaLista = new Set();
+        const claves = refs.flatMap(({ ref, custom }) => {
+            const habilidad = this.asegurarHabilidadDesdeReferencia(ref, { marcarClasea: true, customPreferido: !!custom });
+            if (habilidad)
+                this.huecosDeEstaLista!.add(claveHabilidad(habilidad));
+            return this.clavesDeClaseDeLaReferencia(ref, !!custom, habilidad);
+        });
+        this.huecosDeEstaLista = null;
+        return claves;
+    }
+
+    private clavesDeClaseDeLaReferencia(ref: Record<string, any>, custom: boolean, habilidad: Personaje['Habilidades'][number] | null): ClaveHabilidad[] {
+        const especialidades = custom ? [] : habilidad ? this.especialidadesDeHabilidad(habilidad)
+            : this.especialidadesDelCatalogo(toInt(ref?.['Id_habilidad'] ?? ref?.['id_habilidad'] ?? ref?.['Id']));
+        return clavesDeClase(habilidad, especialidades, toInt(ref?.['Id_extra'] ?? ref?.['id_extra']));
     }
 
     /** Anota de dónde es de clase cada una (`habilidadesDeClasePorOrigen`); `reemplazar`, lo de ese origen desde cero. */
-    private anotarHabilidadesDeClase(
-        origen: string,
-        habilidades: readonly (Personaje['Habilidades'][number] | ClaveHabilidad | null | undefined)[],
-        reemplazar = false
-    ): void {
-        const claves = habilidades
-            .map((habilidad) => typeof habilidad === 'string'
-                ? habilidad
-                : (habilidad && toNumber(habilidad.Id) > 0 ? claveHabilidad(habilidad) : ''))
-            .filter((clave) => clave.length > 0);
+    private anotarHabilidadesDeClase(origen: string, claves: readonly ClaveHabilidad[], reemplazar = false): void {
         const anteriores = reemplazar ? [] : (this.habilidadesDeClasePorOrigen[origen] ?? []);
         this.habilidadesDeClasePorOrigen[origen] = Array.from(new Set([...anteriores, ...claves]));
     }
@@ -9883,13 +9916,11 @@ export class NuevoPersonajeService {
             return deLaClase;
         const { quita } = habilidadesDelJuego(sustitucion.juego);
         const siempre = new Set(this.habilidadesSiempreDeClase());
-        const quitadas = new Set((this.personajeCreacion?.Habilidades ?? [])
-            .filter((h) => !h?.Custom && quita.some((q) => toInt(q.Id_habilidad) === toInt(h?.Id)
-                && (q.Id_extra < 0 || mismoExtra(idExtraHabilidadParaGuardar(h), q.Id_extra))))
-            .map((h) => claveHabilidad(h))
-            .filter((clave) => !siempre.has(clave)));
+        const quedan = quita.reduce((claves: ClaveHabilidad[], q) =>
+            sinLaHabilidad(claves, claveDeHabilidad(q.Id_habilidad, false), this.especialidadesDelCatalogo(toInt(q.Id_habilidad)), toInt(q.Id_extra)),
+            deLaClase.filter((clave) => !siempre.has(clave)));
         const anadidas = this.habilidadesDeClasePorOrigen[origenDeSustitucion(sustitucion.juego)] ?? [];
-        return Array.from(new Set([...deLaClase.filter((clave) => !quitadas.has(clave)), ...anadidas]));
+        return Array.from(new Set([...quedan, ...siempre, ...anadidas]));
     }
 
     /**
@@ -9912,9 +9943,18 @@ export class NuevoPersonajeService {
         return Math.max(0, Math.trunc(valor));
     }
 
-    /** La habilidad pide su extra (qué Saber) y aún no lo tiene. */
+    /**
+     * La habilidad pide su extra (qué Saber) y aún no lo tiene. Un hueco que es de clase solo por su familia (la segunda
+     * Artesanía de un guerrero) no lo pide hasta que se usa.
+     */
     esExtraHabilidadPendienteParaSesion(habilidad: Personaje['Habilidades'][number]): boolean {
         if (!this.esExtraElegibleParaSesion(habilidad))
+            return false;
+        const clave = claveHabilidad(habilidad);
+        const conHueco = habilidad.Clasea || toNumber(habilidad.Rangos) > 0 || toNumber(habilidad.Rangos_varios) !== 0
+            || [this.estadoFlujo.habilidades.classSkillTemporales, this.estadoFlujo.habilidades.deClaseEnLaSesion ?? [],
+                ...Object.values(this.habilidadesDeClasePorOrigen)].some((claves) => claves.includes(clave));
+        if (!conHueco)
             return false;
         if (!toBoolean(habilidad?.Soporta_extra))
             return false;
@@ -10012,16 +10052,15 @@ export class NuevoPersonajeService {
             if (conLaEspecialidad)
                 return conLaEspecialidad;
         }
-        // De una ficha guardada, la clase ya tiene su hueco: se reparten esos y no se le abre otro por elegir.
-        const guardados = paraClasea && extraFijoNorm.length < 1 && this.huecosDeClaseGuardados
-            ? slots.filter((slot) => this.huecosDeClaseGuardados!.todos.has(claveHabilidad(slot)))
-            : [];
-        if (guardados.length > 0) {
-            const libres = this.huecosDeClaseGuardados!.libres;
-            const suyo = guardados.find((slot) => libres.has(claveHabilidad(slot))) ?? guardados[guardados.length - 1];
-            libres.delete(claveHabilidad(suyo));
-            return suyo;
-        }
+        // Sin especialidad fija vale cualquiera (`habilidades-de-clase.ts`): el que ya es de clase por otra y no se ha tomado
+        // para esta lista, mejor uno por elegir. De una ficha guardada no se abre otro por elegir.
+        const yaDeClase = paraClasea && extraFijoNorm.length < 1 ? slots.filter((slot) => slot.Clasea) : [];
+        const sinTomar = yaDeClase.filter((slot) => !this.huecosDeEstaLista?.has(claveHabilidad(slot)));
+        const deOtra = sinTomar.find((slot) => !slot.Extra_bloqueado);
+        if (deOtra)
+            return deOtra;
+        if (this.leyendoFichaGuardada && yaDeClase.length > 0)
+            return sinTomar[0] ?? yaDeClase[yaDeClase.length - 1];
         const ocupado = (slot: Personaje['Habilidades'][number]) => this.esSlotHabilidadOcupado(slot, paraClasea)
             || (extraFijoNorm.length > 0 && extraHabilidadElegido(normalizarTexto(`${slot?.Extra ?? ''}`)));
 
@@ -10029,8 +10068,7 @@ export class NuevoPersonajeService {
         if (preferida && slots.some((item) => claveHabilidad(item) === clavePreferida) && !ocupado(preferida))
             return preferida;
 
-        const libre = slots.find((slot) => !ocupado(slot));
-        return libre ?? null;
+        return slots.find((slot) => !ocupado(slot)) ?? sinTomar[0] ?? null;
     }
 
     private asegurarHabilidadDesdeReferencia(
@@ -10326,22 +10364,22 @@ export class NuevoPersonajeService {
         raciales: RacialDetalle[],
         bonosHabilidades: Record<ClaveHabilidad, HabilidadBonoVario[]>,
     ): void {
-        const aseguradas = (raciales ?? []).flatMap((racial) => {
+        const refs = (raciales ?? []).flatMap((racial) => {
             const habilidades = racial?.Habilidades;
             return [
                 ...(habilidades?.Base ?? []).map((ref) => ({ ref, custom: false })),
                 ...(habilidades?.Custom ?? []).map((ref) => ({ ref, custom: true })),
             ]
-                .filter(({ ref }) => toBoolean(ref?.['Se_considera_clasea']))
-                .map(({ ref, custom }) => this.asegurarHabilidadDesdeReferencia(ref, { marcarClasea: true, customPreferido: custom }));
+                .filter(({ ref }) => toBoolean(ref?.['Se_considera_clasea']));
         });
+        const claves = this.asegurarHabilidadesDeClase(refs);
         habilidadesPorVelocidad(this.estadoFlujo.ventajas.catalogoHabilidades, this.personajeCreacion).forEach((porVelocidad) => {
             const habilidad = this.asegurarHabilidadDesdeReferencia({ Id_habilidad: porVelocidad.idHabilidad }, { marcarClasea: true });
-            aseguradas.push(habilidad);
+            claves.push(...clavesDeClase(habilidad, [], 0));
             if (habilidad && porVelocidad.bonificador > 0)
                 this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), porVelocidad.bonificador, porVelocidad.origen, 'rasgo');
         });
-        this.anotarHabilidadesDeClase(ORIGEN_SIEMPRE_DE_CLASE, aseguradas, true);
+        this.anotarHabilidadesDeClase(ORIGEN_SIEMPRE_DE_CLASE, claves, true);
     }
 
     private asegurarHabilidadDesdeRaza(
@@ -10543,12 +10581,10 @@ export class NuevoPersonajeService {
         // Las habilidades de clase del juego que se va, si no le queda otro nivel suyo; las del que entra.
         if (viejo && !this.sustitucionesTomadasDe(clase).some((t) => nivelDeSustitucion(clase, t.idNivelSustitucion)?.juego.Id === viejo.juego.Id)) {
             const origen = origenDeSustitucion(viejo.juego);
-            const salen = new Set(this.habilidadesDeClasePorOrigen[origen] ?? []);
+            const salen = this.habilidadesDeClasePorOrigen[origen] ?? [];
             delete this.habilidadesDeClasePorOrigen[origen];
-            (this.personajeCreacion.Habilidades ?? []).filter((h) => salen.has(claveHabilidad(h))).forEach((h) => {
-                const clave = claveHabilidad(h);
-                h.Clasea = Object.values(this.habilidadesDeClasePorOrigen).some((claves) => claves.includes(clave));
-            });
+            (this.personajeCreacion.Habilidades ?? []).filter((h) => h.Clasea && this.esDeEsasDeClase(salen, h))
+                .forEach((h) => h.Clasea = this.esDeClasePorAlgunOrigen(h));
         }
         this.aplicarHabilidadesDeSustitucion(nuevo);
         // Los conocidos que daba sin elegirlos el que se va (si el nuevo no los da) salen; los del nuevo, entran.
@@ -10602,8 +10638,8 @@ export class NuevoPersonajeService {
         const { anade } = habilidadesDelJuego(sustitucion.juego);
         if (anade.length < 1)
             return;
-        const aseguradas = anade.map((ref) => this.asegurarHabilidadDesdeReferencia(ref as unknown as Record<string, any>, { marcarClasea: true, customPreferido: false }));
-        this.anotarHabilidadesDeClase(origenDeSustitucion(sustitucion.juego), aseguradas);
+        this.anotarHabilidadesDeClase(origenDeSustitucion(sustitucion.juego),
+            this.asegurarHabilidadesDeClase(anade.map((ref) => ({ ref: ref as unknown as Record<string, any> }))));
         this.personajeCreacion.Habilidades = this.personajeCreacion.Habilidades.slice().sort(porNombre);
     }
 
@@ -10845,15 +10881,10 @@ export class NuevoPersonajeService {
         if (refsBase.length < 1 && refsCustom.length < 1)
             return;
 
-        const aseguradas = [
-            ...this.habilidadesDeClaseDeLaClase(clase)
-                .map((ref) => this.asegurarHabilidadDesdeReferencia(ref, { marcarClasea: true, customPreferido: false })),
-            ...refsCustom.map((ref) => this.asegurarHabilidadDesdeReferencia(ref as Record<string, any>, {
-                marcarClasea: true,
-                customPreferido: true,
-            })),
-        ];
-        this.anotarHabilidadesDeClase(origenDeClase(clase?.Nombre), aseguradas);
+        this.anotarHabilidadesDeClase(origenDeClase(clase?.Nombre), this.asegurarHabilidadesDeClase([
+            ...this.habilidadesDeClaseDeLaClase(clase).map((ref) => ({ ref })),
+            ...refsCustom.map((ref) => ({ ref: ref as Record<string, any>, custom: true })),
+        ]));
 
         this.personajeCreacion.Habilidades = this.personajeCreacion.Habilidades
             .slice()
@@ -11101,13 +11132,13 @@ export class NuevoPersonajeService {
                 this.aplicarModificadoresDote(dote, origen, idExtra, textoExtra);
         });
         // Son de clase de la clase que da el dominio (MJ cap. 3: las añade a las habilidades de clase del clérigo).
-        this.anotarHabilidadesDeClase(origenDeClase(clase?.Nombre), (dominio.Habilidades_claseas ?? [])
-            .map((habilidad) => this.asegurarHabilidadDesdeReferencia({
+        this.anotarHabilidadesDeClase(origenDeClase(clase?.Nombre), this.asegurarHabilidadesDeClase((dominio.Habilidades_claseas ?? [])
+            .map((habilidad) => ({ ref: {
                 Id_habilidad: habilidad.Id_habilidad,
                 Habilidad: habilidad.Habilidad,
                 Id_extra: habilidad.Id_extra,
                 Extra: habilidad.Extra ?? '',
-            }, { marcarClasea: true })));
+            } }))));
         (dominio.Especiales ?? []).forEach((especial) => {
             const nombre = `${especial?.Nombre ?? ''}`.trim();
             const yaLaTiene = (this.personajeCreacion.Claseas ?? [])
@@ -15604,8 +15635,7 @@ export class NuevoPersonajeService {
         // qué clase es cada habilidad (el coste en la multiclase).
         const idsDotes = new Set((pj.DotesContextuales ?? []).map((d) => toInt(d?.Dote?.Id)));
         const idsEspeciales = new Set((pj.Claseas ?? []).map((e) => toInt(e?.Id)));
-        const deClase = (pj.Habilidades ?? []).filter((h) => h.Clasea).map((h) => claveHabilidad(h));
-        this.huecosDeClaseGuardados = { todos: new Set(deClase), libres: new Set(deClase) };
+        this.leyendoFichaGuardada = true;
         (pj.desgloseClases ?? []).forEach((entrada) => {
             const clase = this.obtenerClaseDeDesglose(entrada);
             if (!clase)
@@ -15623,7 +15653,7 @@ export class NuevoPersonajeService {
             for (let nivel = 1; nivel <= toInt(entrada?.Nivel); nivel++)
                 this.aplicarHabilidadesDeSustitucion(this.sustitucionDelNivelDeClase(clase, nivel));
         });
-        this.huecosDeClaseGuardados = null;
+        this.leyendoFichaGuardada = false;
 
         // La base de las características: la final menos lo que suma lo que el motor vuelve a calcular.
         const finales = {} as Record<CaracteristicaKey, number>;
@@ -16106,12 +16136,9 @@ export class NuevoPersonajeService {
     /** Las habilidades del personaje que solo son de clase por `clase`: dejan de serlo al perder su último nivel. */
     habilidadesSoloDeLaClase(clase: Clase): Personaje['Habilidades'] {
         const origen = origenDeClase(clase?.Nombre);
-        const suyas = new Set(this.habilidadesDeClasePorOrigen[origen] ?? []);
-        const otras = new Set(Object.entries(this.habilidadesDeClasePorOrigen).filter(([de]) => de !== origen).flatMap(([, claves]) => claves));
-        return (this.personajeCreacion?.Habilidades ?? []).filter((habilidad) => {
-            const clave = claveHabilidad(habilidad);
-            return suyas.has(clave) && !otras.has(clave);
-        });
+        const otros = Object.keys(this.habilidadesDeClasePorOrigen).filter((de) => de !== origen);
+        return (this.personajeCreacion?.Habilidades ?? []).filter((habilidad) =>
+            this.esDeClasePorAlgunOrigen(habilidad, [origen]) && !this.esDeClasePorAlgunOrigen(habilidad, otros));
     }
 
     /** Las características que baja el nivel perdido, cada una con su base de ahora (sin la raza) y lo que baja. */
@@ -16631,10 +16658,12 @@ export class NuevoPersonajeService {
         const deLaReferencia = (ref: Record<string, any>) => {
             const id = toInt(ref?.['Id_habilidad'] ?? ref?.['id_habilidad'] ?? ref?.['Id']);
             const idExtra = toInt(ref?.['Id_extra'] ?? ref?.['id_extra']);
-            return (pj.Habilidades ?? []).filter((h) => esLaHabilidad(h, id, idExtra));
+            return (pj.Habilidades ?? []).filter((h) => !h.Custom
+                && laNombraLaClase({ idHabilidad: id, idExtra }, toInt(h.Id), idExtraHabilidadParaGuardar(h), (x) => this.especialidadesDelCatalogo(x)));
         };
+        const noSonClases = Object.keys(this.habilidadesDeClasePorOrigen).filter((origen) => !origen.startsWith(origenDeClase('')));
         const siguenDeClase = new Set([
-            ...Object.entries(this.habilidadesDeClasePorOrigen).filter(([origen]) => !origen.startsWith(origenDeClase(''))).flatMap(([, claves]) => claves),
+            ...(pj.Habilidades ?? []).filter((h) => this.esDeClasePorAlgunOrigen(h, noSonClases)).map((h) => claveHabilidad(h)),
             ...(pj.desgloseClases ?? []).map((c) => this.obtenerClaseDeDesglose(c)).filter((c): c is Clase => !!c)
                 .flatMap((c) => this.habilidadesDeClaseDeLaClase(c)).flatMap((ref) => deLaReferencia(ref)).map((h) => claveHabilidad(h)),
             ...quedan.flatMap((d) => d.Habilidades_claseas ?? []).flatMap((ref) => deLaReferencia(ref as Record<string, any>)).map((h) => claveHabilidad(h)),
@@ -17059,7 +17088,7 @@ export class NuevoPersonajeService {
      */
     esHabilidadDeClaseDe(habilidad: Personaje['Habilidades'][number], clase: Clase): boolean {
         const deLaClase = this.habilidadesDeClaseDe(clase);
-        return deLaClase ? deLaClase.includes(claveHabilidad(habilidad)) : this.habilidadesSiempreDeClase().includes(claveHabilidad(habilidad)) || !!habilidad?.Clasea;
+        return this.esDeEsasDeClase(deLaClase ?? this.habilidadesSiempreDeClase(), habilidad) || (!deLaClase && !!habilidad?.Clasea);
     }
 
     /**

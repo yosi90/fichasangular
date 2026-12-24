@@ -10,6 +10,7 @@ import { loNecesitaPorSusExtras } from './aptitudes-clase';
 import { claveDoteDeLaFicha, DoteDeLaFicha, sacarDoteDeLaFicha, sacarPrimero, sinLosConjurosDeDotesQueSeVan } from './correccion-ficha';
 import { textoConSigno } from './equipo-texto';
 import { esLaHabilidad, idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from './habilidad-extra-visible';
+import { laNombraLaClase } from './habilidades-de-clase';
 import { claveDeHabilidadConExtra, extraComparable, mismoExtra, normalizarTexto, toInt, toNumber } from './normalizacion';
 import { limiteRangosHabilidad } from './puntos-habilidad';
 import type { ConocidosQueFaltan } from './reglas-magia';
@@ -681,14 +682,14 @@ export function idiomasParaReciclar(motor: NuevoPersonajeService, entrada: Perso
 }
 
 /**
- * Si la habilidad sería de clase para una clase que puede subir (`habilidadesDeClaseDeLaClase` del motor; un extra en 0 o
- * sin él, cualquiera).
+ * Si la habilidad sería de clase para una clase que puede subir (`habilidadesDeClaseDeLaClase` del motor; sin especialidad
+ * fija, cualquiera de su familia).
  */
 function esHabilidadDeClaseDe(motor: NuevoPersonajeService, clase: Clase, idHabilidad: number, idExtra: number): boolean {
     return motor.habilidadesDeClaseDeLaClase(clase).some((ref) => {
         const id = toInt(ref?.['Id_habilidad'] ?? ref?.['id_habilidad'] ?? ref?.['Id']);
         const extra = toInt(ref?.['Id_extra'] ?? ref?.['id_extra']);
-        return id === toInt(idHabilidad) && (extra <= 0 || extra === toInt(idExtra));
+        return laNombraLaClase({ idHabilidad: id, idExtra: extra }, toInt(idHabilidad), toInt(idExtra), (x) => motor.especialidadesDelCatalogo(x));
     });
 }
 
