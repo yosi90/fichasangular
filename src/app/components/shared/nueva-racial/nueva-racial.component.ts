@@ -735,6 +735,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
             fila.pies = null;
             fila.se_suma = false;
         }
+        if (!fila.velocidad || fila.velocidad === 'correr')
+            fila.como_terrestre = false;
         if (fila.velocidad !== 'volar')
             fila.id_maniobrabilidad = null;
         this.errorProgresion = null;

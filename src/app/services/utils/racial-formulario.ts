@@ -66,6 +66,8 @@ export interface FilaProgresionRacial {
     elige_opcional: number | null;
     /** Los pies se suman a los que ya tiene, en vez de ser al menos esos. */
     se_suma: boolean;
+    /** Los pies son los de su velocidad terrestre (las alas del discípulo del dragón): sin `pies`. */
+    como_terrestre: boolean;
     /** El número de la elección de la que es una opción (el rasgo que gana es uno de los de ese número); `null`, ninguna. */
     alternativa: number | null;
     /** Cuándo toca esa opción («si adora a un dios bueno»). */
@@ -141,7 +143,7 @@ export function filaProgresionVacia(): FilaProgresionRacial {
     return {
         uid: uidDeFila('progresion'), medida: 'dg', desde: null, id_racial_gana: null, id_racial_sustituye: null,
         id_tipo_dote: null, velocidad: null, pies: null, id_maniobrabilidad: null, valor: '', elige_opcional: null,
-        se_suma: false, alternativa: null, condicion: '',
+        se_suma: false, como_terrestre: false, alternativa: null, condicion: '',
     };
 }
 
@@ -164,11 +166,12 @@ export function filasDeProgresion(racial: RacialDetalle | null | undefined): Fil
             id_racial_sustituye: toPositiveInt(fila.Sustituye?.Id),
             id_tipo_dote: toPositiveInt(fila.Tipo_dote?.Id),
             velocidad: tipo,
-            pies: tipo ? Math.trunc(Number(fila.Velocidad?.Pies)) : null,
+            pies: tipo && !fila.Velocidad?.Como_terrestre ? Math.trunc(Number(fila.Velocidad?.Pies)) : null,
             id_maniobrabilidad: tipo ? toPositiveInt(fila.Velocidad?.Maniobrabilidad?.Id) : null,
             valor: toText(fila.Valor).trim(),
             elige_opcional: toPositiveInt(fila.Elige_opcional),
             se_suma: !!tipo && fila.Velocidad?.Se_suma === true,
+            como_terrestre: !!tipo && fila.Velocidad?.Como_terrestre === true,
             alternativa: toPositiveInt(fila.Alternativa),
             condicion: toText(fila.Condicion).trim(),
         };
@@ -218,10 +221,11 @@ export function cuerpoDeProgresion(filas: readonly FilaProgresionRacial[]): Raci
         if (toPositiveInt(fila.id_tipo_dote))
             salida.id_tipo_dote = toPositiveInt(fila.id_tipo_dote)!;
         if (fila.velocidad) {
-            salida.velocidad = { tipo: fila.velocidad, pies: Math.trunc(Number(fila.pies)) };
+            salida.velocidad = fila.como_terrestre ? { tipo: fila.velocidad, como_terrestre: true }
+                : { tipo: fila.velocidad, pies: Math.trunc(Number(fila.pies)) };
             if (fila.velocidad === 'volar' && toPositiveInt(fila.id_maniobrabilidad))
                 salida.velocidad.id_maniobrabilidad = toPositiveInt(fila.id_maniobrabilidad)!;
-            if (fila.se_suma)
+            if (fila.se_suma && !fila.como_terrestre)
                 salida.velocidad.se_suma = true;
         }
         const valor = toText(fila.valor).trim();
@@ -271,7 +275,7 @@ export function falloDeProgresion(fila: FilaProgresionRacial, indice: number, id
     const valor = toText(fila.valor).trim();
     if (valor.length > MAXIMO_VALOR_PROGRESION)
         return `${n}: el valor no puede pasar de ${MAXIMO_VALOR_PROGRESION} letras.`;
-    if (fila.velocidad && (!esEntero(fila.pies) || Number(fila.pies) < 1))
+    if (fila.velocidad && !fila.como_terrestre && (!esEntero(fila.pies) || Number(fila.pies) < 1))
         return `${n}: la velocidad necesita sus pies (al menos 1).`;
     const eligeOpcional = !vacio(fila.elige_opcional);
     if (eligeOpcional && (!esEntero(fila.elige_opcional) || Number(fila.elige_opcional) < 1

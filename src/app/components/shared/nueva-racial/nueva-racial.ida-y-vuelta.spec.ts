@@ -207,6 +207,7 @@ describe('NuevaRacialComponent (progresión, bonificadores e ida y vuelta)', () 
                 { Medida: 'linea', Desde: 7, Gana: { Id: 12, Nombre: 'a' }, Alternativa: 1, Condicion: 'si es bueno' },
                 { Medida: 'linea', Desde: 7, Gana: { Id: 13, Nombre: 'b' }, Alternativa: 1, Condicion: 'si es maligno' },
                 { Medida: 'nivel', Desde: 2, Velocidad: { Tipo: 'Correr', Pies: 5, Se_suma: true } },
+                { Medida: 'nivel', Desde: 9, Velocidad: { Tipo: 'Volar', Pies: 0, Como_terrestre: true, Maniobrabilidad: { Id: 3, Nombre: 'Regular' } } },
             ],
         };
         editar(get);
@@ -219,6 +220,7 @@ describe('NuevaRacialComponent (progresión, bonificadores e ida y vuelta)', () 
             { medida: 'linea', desde: 7, id_racial_gana: 12, alternativa: 1, condicion: 'si es bueno' },
             { medida: 'linea', desde: 7, id_racial_gana: 13, alternativa: 1, condicion: 'si es maligno' },
             { medida: 'nivel', desde: 2, velocidad: { tipo: 'correr', pies: 5, se_suma: true } },
+            { medida: 'nivel', desde: 9, velocidad: { tipo: 'volar', como_terrestre: true, id_maniobrabilidad: 3 } },
         ]);
         component.form.patchValue({ armadura_natural: 0 });
         expect((component as any).construirPayload().racial.armadura_natural).toBe(0);

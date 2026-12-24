@@ -104,7 +104,7 @@ export interface RacialCreateProgresion {
     id_racial_gana?: number;
     id_racial_sustituye?: number;
     id_tipo_dote?: number;
-    velocidad?: { tipo: 'correr' | 'nadar' | 'volar' | 'trepar' | 'excavar'; pies: number; id_maniobrabilidad?: number; se_suma?: boolean; };
+    velocidad?: { tipo: 'correr' | 'nadar' | 'volar' | 'trepar' | 'excavar'; pies?: number; id_maniobrabilidad?: number; se_suma?: boolean; como_terrestre?: boolean; };
     valor?: string;
     /** Una elección más del grupo opcional de su raza con ese número (1-99): el segundo sigilo de poder del iluminiano. */
     elige_opcional?: number;

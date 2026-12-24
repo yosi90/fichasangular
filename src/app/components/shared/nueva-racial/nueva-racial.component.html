@@ -441,11 +441,12 @@
                                     <mat-option *ngFor="let velocidad of velocidadesProgresion" [value]="velocidad.clave">{{velocidad.nombre}}</mat-option>
                                 </mat-select>
                             </mat-form-field>
-                            <mat-form-field appearance="fill" *ngIf="fila.velocidad">
+                            <mat-form-field appearance="fill" *ngIf="fila.velocidad && !fila.como_terrestre">
                                 <mat-label>{{fila.se_suma ? 'Pies de más' : 'Pies (al menos)'}}</mat-label>
                                 <input matInput type="number" min="1" step="5" [(ngModel)]="fila.pies" [ngModelOptions]="{standalone: true}" (ngModelChange)="limpiarErrorProgresion()">
                             </mat-form-field>
-                            <mat-checkbox *ngIf="fila.velocidad" [(ngModel)]="fila.se_suma" [ngModelOptions]="{standalone: true}">Se suma a los que tiene</mat-checkbox>
+                            <mat-checkbox *ngIf="fila.velocidad && !fila.como_terrestre" [(ngModel)]="fila.se_suma" [ngModelOptions]="{standalone: true}">Se suma a los que tiene</mat-checkbox>
+                            <mat-checkbox *ngIf="fila.velocidad && fila.velocidad !== 'correr'" [(ngModel)]="fila.como_terrestre" [ngModelOptions]="{standalone: true}" (ngModelChange)="limpiarErrorProgresion()">Como su velocidad terrestre</mat-checkbox>
                             <mat-form-field appearance="fill" class="insercion-campos__doble" *ngIf="fila.velocidad === 'volar'">
                                 <mat-label>Maniobrabilidad</mat-label>
                                 <mat-select [(ngModel)]="fila.id_maniobrabilidad" [ngModelOptions]="{standalone: true}">
