@@ -280,7 +280,9 @@
             [modificable]="modificableSoloEnElDetalle('raciales')" (modificar)="abrirEdicion('racial', $event)"
             (razaDetallesId)="abrirDetallesRazaPorId($event)"
             (doteDetallesId)="abrirDetallesDotePorId($event)"
-            (conjuroDetallesId)="abrirDetallesConjuroPorId($event)">
+            (conjuroDetallesId)="abrirDetallesConjuroPorId($event)"
+            (racialDetallesId)="abrirDetallesRacialPorId($event)"
+            (claseDetallesId)="abrirDetallesClasePorId($event)">
         </app-detalles-racial>
     </mat-tab>
     <mat-tab *ngFor="let doteCtx of detallesDoteAbiertos; let index = index" [label]="getEtiquetaDote(doteCtx)">
@@ -294,6 +296,7 @@
             (armaDetallesId)="abrirDetallesArmaPorId($event)"
             (armaduraDetallesId)="abrirDetallesArmaduraPorId($event)"
             (doteDetallesId)="abrirDetallesDotePorId($event)"
+            (conjuroDetallesId)="abrirDetallesConjuroPorId($event)"
             (chakraDetallesId)="abrirDetallesChakraPorId($event)"
             (fusionDetallesId)="abrirDetallesFusionPorId($event)"
             (modificar)="abrirEdicion('dote', $event)">

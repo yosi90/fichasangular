@@ -1,4 +1,5 @@
 import { AptitudSortilega } from 'src/app/interfaces/aptitud-sortilega';
+import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { RacialDetalle } from 'src/app/interfaces/racial';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
 
@@ -40,6 +41,51 @@ export function sortilegasConLasDeRasgos(
         }
     }
     return resultado;
+}
+
+/** Lo que miran de sus dotes: la dote y, de su contexto, el conjuro elegido y si no la puede usar. */
+type DoteConSortilegas = {
+    Dote: Pick<DoteContextual['Dote'], 'Id' | 'Nombre' | 'Sortilegas'>;
+    Contexto: Pick<DoteContextual['Contexto'], 'Extra' | 'Id_extra'> & { Sin_prerrequisitos?: boolean; Suspendida?: boolean; };
+};
+
+/**
+ * Las aptitudes sortílegas que dan sus dotes, como `con_las_de_las_dotes` de la API: se suman siempre, aunque ya tenga el
+ * mismo conjuro por otro lado. No se guardan (la API las calcula al leer): solo son para la vista previa.
+ */
+export function sortilegasDeLasDotes(dotes: readonly DoteConSortilegas[] | null | undefined): AptitudSortilega[] {
+    const enUso = (dotes ?? []).filter((d) => d?.Dote && !d.Contexto?.Sin_prerrequisitos && !d.Contexto?.Suspendida);
+    const suyas = new Set(enUso.map((d) => toInt(d.Dote.Id)));
+    const vistas = new Set<string>();
+    return enUso.flatMap(({ Dote: dote, Contexto: contexto }) => (dote.Sortilegas ?? []).flatMap((sortilega) => {
+        const conjuro = sortilega.Conjuro ?? { Id: toInt(contexto?.Id_extra), Nombre: `${contexto?.Extra ?? ''}`.trim() };
+        const clave = `${dote.Id}|${conjuro.Id}`;
+        if (toInt(conjuro.Id) <= 0 || vistas.has(clave))
+            return [];
+        vistas.add(clave);
+        const mejora = sortilega.Mejora && suyas.has(toInt(sortilega.Mejora.Dote.Id)) ? sortilega.Mejora : null;
+        return [{
+            Conjuro: { ...conjuro } as AptitudSortilega['Conjuro'],
+            Nivel_lanzador: sortilega.Nivel_lanzador,
+            Usos_diarios: (mejora ?? sortilega).Usos_diarios,
+            Descripcion: '',
+            Dgs_necesarios: 0,
+            Origen: dote.Nombre,
+        }];
+    }));
+}
+
+/** Las de la ficha guardada sin las de sus dotes (que la API añade al leer): las que tiene por lo demás. */
+export function sortilegasSinLasDeLasDotes(sortilegas: AptitudSortilega[] | null | undefined,
+    dotes: readonly DoteConSortilegas[] | null | undefined): AptitudSortilega[] {
+    const resto = [...(sortilegas ?? [])];
+    for (const suya of sortilegasDeLasDotes(dotes)) {
+        const i = resto.findIndex((s) => toInt(s?.Conjuro?.Id) === toInt(suya.Conjuro.Id)
+            && normalizarTexto(s?.Origen) === normalizarTexto(suya.Origen));
+        if (i >= 0)
+            resto.splice(i, 1);
+    }
+    return resto;
 }
 
 /** Los rasgos y los que pueden ganar con su progresión (también los que ganan esos), una vez cada uno. */

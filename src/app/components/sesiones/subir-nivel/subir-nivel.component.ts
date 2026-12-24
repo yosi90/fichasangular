@@ -38,6 +38,7 @@ import {
 } from 'src/app/services/nuevo-personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
+import { textoProximoPlazo } from 'src/app/services/utils/lineas-de-sangre';
 import { daDgEnNivel } from 'src/app/services/utils/clase-niveles';
 import { construirCatalogoCompanerosDesdeMonstruos } from 'src/app/services/utils/companero-reglas';
 import { construirCatalogoMonturasDesdeMonstruos } from 'src/app/services/utils/montura-reglas';
@@ -449,6 +450,11 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         const despues = this.svc.nepConUnNivelMas();
         return superaNivelesEpicos({ permitirNivelesEpicos: this.permiteNivelesEpicos }, toInt(this.pj?.NEP), despues)
             ? mensajeNivelesEpicosNoPermitidos(despues) : '';
+    }
+
+    /** Hasta cuándo puede dejar su siguiente nivel de línea de sangre; vacío sin línea o con todos. */
+    get avisoPlazoDeLinea(): string {
+        return textoProximoPlazo(this.pj?.Linea_de_sangre);
     }
 
     private motivoClaseDelReciclaje(): string {

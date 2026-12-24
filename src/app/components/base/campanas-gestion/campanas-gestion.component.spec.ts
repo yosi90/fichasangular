@@ -181,6 +181,17 @@ describe('CampanasGestionComponent', () => {
         expect((estado as any).buildCampaignPolicyForSave().permitirNivelesEpicos).toBeFalse();
     });
 
+    it('las líneas de sangre, en «Contenido»: sin dato, sí; el «no» se lee y se guarda', async () => {
+        await elegir(7);
+        expect(raiz().querySelector('[aria-label="Permitir líneas de sangre"]')).not.toBeNull();
+        expect((estado as any).buildCampaignPolicyForSave().permitirLineasDeSangre).toBeTrue();
+
+        campanaSvc.getCampaignDetail.and.resolveTo(detalle({ politicaCreacion: { permitirLineasDeSangre: false } }) as any);
+        await elegir(8);
+        expect(estado.campaignCreatePolicyDraft.permitirLineasDeSangre).toBeFalse();
+        expect((estado as any).buildCampaignPolicyForSave().permitirLineasDeSangre).toBeFalse();
+    });
+
     it('las pestañas abren jugadores e historias con las mismas acciones de siempre', async () => {
         await elegir(7);
 

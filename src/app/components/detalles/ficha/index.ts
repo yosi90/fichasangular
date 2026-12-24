@@ -11,6 +11,7 @@ import { FichaFranjaComponent } from './ficha-franja.component';
 import { FichaHabilidadesComponent } from './ficha-habilidades.component';
 import { FichaLateralComponent } from './ficha-lateral.component';
 import { FichaPrerrequisitosComponent } from './ficha-prerrequisitos.component';
+import { FichaRasgosDeLineaComponent } from './ficha-rasgos-de-linea.component';
 import { FichaSeccionComponent } from './ficha-seccion.component';
 
 export * from './ficha';
@@ -37,4 +38,5 @@ export const FICHA_DETALLE_COMPONENTES = [
     FichaCasillasComponent,
     FichaArmasNaturalesComponent,
     FichaCompetenciasComponent,
+    FichaRasgosDeLineaComponent,
 ];

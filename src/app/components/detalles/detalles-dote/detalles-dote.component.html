@@ -62,6 +62,21 @@
             </div>
         </app-ficha-lateral>
 
+        <app-ficha-lateral titulo="Aptitudes sortílegas" *ngIf="sortilegas.length > 0">
+            <ul class="ficha-lista">
+                <li class="ficha-lista__item" *ngFor="let sortilega of sortilegas">
+                    <span>
+                        <button type="button" class="ficha-enlace" *ngIf="sortilega.id > 0; else sortilegaTexto"
+                            (click)="conjuroDetallesId.emit(sortilega.id)">{{sortilega.nombre}}</button>
+                        <ng-template #sortilegaTexto>{{sortilega.nombre}}</ng-template>
+                        <span class="ficha-nota" *ngIf="sortilega.detalle"> · {{sortilega.detalle}}</span>
+                        <span class="ficha-nota" *ngIf="sortilega.mejora as mejora"> · {{mejora.usos}} con <button type="button"
+                            class="ficha-enlace" (click)="abrirDetallesDote(mejora.id)">{{mejora.nombre}}</button></span>
+                    </span>
+                </li>
+            </ul>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Habilidades otorgadas" *ngIf="habilidadesBase.length > 0 || habilidadesCustom.length > 0">
             <app-ficha-habilidades [base]="habilidadesBase" [custom]="habilidadesCustom"></app-ficha-habilidades>
         </app-ficha-lateral>

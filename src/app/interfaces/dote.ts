@@ -245,6 +245,18 @@ export interface Dote {
     Prerrequisitos: DotePrerrequisitos;
     /** Lo que pide elegir cada extra (caché `dotes` 37, tanda 11); sin el campo, nada. */
     Prerrequisitos_por_extra?: { Id_extra: number; Prerrequisitos: RequisitosDeExtra; }[];
+    /** Las aptitudes sortílegas que da (caché `dotes` 40); sin el campo, ninguna. */
+    Sortilegas?: DoteSortilega[];
+}
+
+/** Una aptitud sortílega que da una dote (Intuitivo, Linaje celestial). */
+export interface DoteSortilega {
+    /** `null`: el conjuro que se elige con la dote. */
+    Conjuro: { Id: number; Nombre: string; } | null;
+    Nivel_lanzador: number | string;
+    Usos_diarios: string;
+    /** Los usos que tiene quien además tiene esa dote. */
+    Mejora: { Dote: { Id: number; Nombre: string; }; Usos_diarios: string; } | null;
 }
 
 /** Una fila de `Mascota_nivel_efectivo` de una dote. */

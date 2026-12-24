@@ -92,7 +92,7 @@ import { evaluarGruposParaSelectorRacial } from './utils/racial-prerrequisitos';
 import { gruposDeLaPlantilla, plantillaConLoQueTiene, plantillaConSusElecciones } from './utils/plantilla-elecciones';
 import type { GrupoRacialOpcionalModal } from 'src/app/components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
 import { aplicarProgresionRacial, esLaDoteDelRasgo, idsDeAlternativas, momentoDeProgresion, rasgosSinLaProgresion, ResultadoProgresionRacial, tieneProgresionRacial, velocidadConProgresion } from './utils/racial-progresion';
-import { rasgosPosibles, sortilegasConLasDeRasgos } from './utils/racial-sortilegas';
+import { rasgosPosibles, sortilegasConLasDeRasgos, sortilegasSinLasDeLasDotes } from './utils/racial-sortilegas';
 import { estadoDeLaLinea, motivoClaseDeLinea, nivelesDeLinea, ORIGEN_LINEA_DE_SANGRE, rasgoDeLinea } from './utils/lineas-de-sangre';
 import { calcularResistenciaConjuros, medidasDelPersonaje, rcDeLaPlantilla, rcDeLaRaza, rcDeLosRasgos } from './utils/resistencia-conjuros';
 import { calcularReservaPsionica } from './utils/reserva-psionica';
@@ -4426,13 +4426,18 @@ export class NuevoPersonajeService {
         return rasgoDeLinea(this.personajeCreacion?.Raciales) ?? rasgoDeLinea(this.estadoFlujo?.ventajas?.baseRaciales);
     }
 
+    /** Con niveles de clase, la línea ya no se cambia. */
+    lineaDeSangreCerrada(): boolean {
+        return this.getNivelClasesActual() > 0;
+    }
+
     /**
      * Pone, cambia o quita (`null`) la línea de sangre del personaje que se está creando: un rasgo más, el completo de la API,
      * con sus rasgos por nivel. `false` si no es una línea o si ya tiene niveles de clase (se elige antes).
      */
     elegirLineaDeSangre(linea: RacialDetalle | null): boolean {
         const pj = this.personajeCreacion;
-        if ((linea && !linea.Linea_de_sangre) || this.getNivelClasesActual() > 0)
+        if ((linea && !linea.Linea_de_sangre) || this.lineaDeSangreCerrada())
             return false;
         const anterior = this.lineaDeSangreActual();
         const nueva = linea ? [{ ...this.copiarRaciales([linea])[0], Origen: ORIGEN_LINEA_DE_SANGRE }] : [];
@@ -15473,6 +15478,8 @@ export class NuevoPersonajeService {
         this.caVariosDeLaRaza = null;
         this.desvioDeArmaduraNatural = 0;
         const pj = this.personajeCreacion;
+        // Las sortílegas de sus dotes las calcula la API al leer: ni se guardan ni quitan sitio a las de un rasgo.
+        pj.Sortilegas = sortilegasSinLasDeLasDotes(pj.Sortilegas, pj.DotesContextuales);
         const niveles = datos.entrada?.niveles ?? [];
         // Con lo que se eligió en cada nivel: la corrección evalúa con ello las dotes en su nivel y reparte los rangos.
         pj.Orden_niveles = ordenDeNivelesDeLaEntrada(niveles);

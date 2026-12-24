@@ -198,6 +198,11 @@
                                 <mat-slide-toggle color="primary" aria-label="Permitir niveles épicos"
                                     [(ngModel)]="g.campaignCreatePolicyDraft.permitirNivelesEpicos" [disabled]="g.campaignEditorFormDisabled"></mat-slide-toggle>
                             </div>
+                            <div class="campanas-fila">
+                                <span class="campanas-fila__etiqueta">Líneas de sangre (<i>Arcanos desenterrados</i>)</span>
+                                <mat-slide-toggle color="primary" aria-label="Permitir líneas de sangre"
+                                    [(ngModel)]="g.campaignCreatePolicyDraft.permitirLineasDeSangre" [disabled]="g.campaignEditorFormDisabled"></mat-slide-toggle>
+                            </div>
                         </section>
 
                         <section class="campanas-bloque">

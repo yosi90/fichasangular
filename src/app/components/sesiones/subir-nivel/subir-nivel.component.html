@@ -360,6 +360,7 @@
 
             <!-- Clase -->
             <ng-container *ngSwitchCase="'clase'">
+                <p *ngIf="avisoPlazoDeLinea as aviso" class="subida__nota">{{aviso}}</p>
                 <app-clases-del-nivel [clases]="clases" (elegida)="elegirClase($event)"></app-clases-del-nivel>
             </ng-container>
 

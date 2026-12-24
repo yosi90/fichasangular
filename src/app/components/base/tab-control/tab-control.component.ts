@@ -867,6 +867,9 @@ export class TabControlComponent implements OnInit, OnDestroy {
             this.abrirDetallesEspecial(value.item);
         } else if (value.tipo === 'raciales') {
             this.abrirDetallesRacial(value.item);
+        } else if (value.tipo === 'líneas de sangre') {
+            // Una línea es un rasgo racial: su detalle es el del rasgo, que se lee entero por su id.
+            this.abrirDetallesRacialPorId(Number(value.item?.Id));
         } else if (value.tipo === 'plantillas') {
             this.abrirDetallesPlantilla(value.item);
         } else if (value.tipo === 'subtipos') {

@@ -9,6 +9,7 @@ import { DoteService } from './dote.service';
 import { EquipoService } from './equipo.service';
 import { EspecialService } from './especial.service';
 import { IdiomaService } from './idioma.service';
+import { LineaDeSangreService } from './linea-de-sangre.service';
 import { IncarnumService } from './incarnum.service';
 import { ListaPersonajesService } from './listas/lista-personajes.service';
 import { ManualesAsociadosService } from './manuales-asociados.service';
@@ -76,6 +77,7 @@ export class BuscadorGlobalService {
         private idiomas: IdiomaService,
         private ventajas: VentajaService,
         private incarnum: IncarnumService,
+        private lineas: LineaDeSangreService,
         private tiposCriatura: TipoCriaturaService,
         private subtipos: SubtipoService,
         private deidades: DeidadService,
@@ -197,6 +199,7 @@ export class BuscadorGlobalService {
             fuente('plantillas', 'plantillas', true, () => this.catalogo(this.plantillas.getPlantillas(), (p) => this.elemento('plantillas', 'plantilla', p))),
             fuente('especiales', 'especiales', false, () => this.catalogo(this.especiales.getEspeciales(), (e) => this.elemento('especiales', 'especial', e))),
             fuente('raciales', 'raciales', false, () => this.catalogo(this.raciales.getRaciales(), (r) => this.elemento('raciales', 'racial', r))),
+            fuente('lineas', 'líneas de sangre', true, () => this.catalogo(this.lineas.getLineas(), (l) => this.elemento('líneas de sangre', 'racial', l))),
             fuente('rasgos', 'rasgos', false, () => this.catalogo(this.rasgos.getRasgos(), (r) => this.elemento('rasgos', 'rasgo', r))),
             fuente('idiomas', 'idiomas', false, () => this.catalogo(this.idiomas.getIdiomas(), (i) => this.elemento('idiomas', 'idioma', i))),
             fuente('ventajas', 'ventajas', true, () => this.ventajas.getVentajas().pipe(

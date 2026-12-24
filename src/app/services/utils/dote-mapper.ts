@@ -272,7 +272,22 @@ export function normalizeDoteApi(raw: any): Dote {
         Prerrequisitos: normalizePrerrequisitosApi(raw?.Prerrequisitos),
         // Lo que pide elegir cada extra (caché `dotes` 37, tanda 11); solo si alguno pide algo.
         ...prerrequisitosPorExtra(raw?.Prerrequisitos_por_extra),
+        ...sortilegasDeLaDote(raw?.Sortilegas),
     };
+}
+
+/** Las aptitudes sortílegas que da la dote; en la RTDB faltan los `null`. */
+function sortilegasDeLaDote(raw: unknown): Pick<Dote, 'Sortilegas'> {
+    const filas = asArray(raw).filter((fila) => fila && typeof fila === 'object').map((fila: any) => {
+        const dote = idNombre(fila.Mejora?.Dote);
+        return {
+            Conjuro: idNombre(fila.Conjuro),
+            Nivel_lanzador: typeof fila.Nivel_lanzador === 'number' ? fila.Nivel_lanzador : toText(fila.Nivel_lanzador, '').trim(),
+            Usos_diarios: toText(fila.Usos_diarios, '').trim(),
+            Mejora: dote ? { Dote: dote, Usos_diarios: toText(fila.Mejora.Usos_diarios, '').trim() } : null,
+        };
+    });
+    return filas.length > 0 ? { Sortilegas: filas } : {};
 }
 
 function prerrequisitosPorExtra(raw: unknown): Pick<Dote, 'Prerrequisitos_por_extra'> {
@@ -343,6 +358,7 @@ export function normalizeDoteLegacy(raw: any): Dote {
         Inteligencia_para_trucos: inteligenciaParaTrucos(raw?.Inteligencia_para_trucos),
         Mascota_nivel_efectivo: mascotaNivelEfectivo(raw?.Mascota_nivel_efectivo),
         Prerrequisitos: normalizePrerrequisitosLegacy(raw?.Prerrequisitos),
+        ...sortilegasDeLaDote(raw?.Sortilegas),
     };
 }
 

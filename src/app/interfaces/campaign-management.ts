@@ -107,6 +107,11 @@ export interface CampaignCreationPolicy {
      * (`niveles_epicos_no_permitidos`), salvo a un PNJ o al máster.
      */
     permitirNivelesEpicos?: boolean;
+    /**
+     * Si se puede crear un personaje con una línea de sangre (*Arcanos desenterrados*, págs. 19-31); sin dato, sí. Con `false`,
+     * `linea_de_sangre_no_permitida`, salvo a un PNJ o al máster; quien ya la tiene sigue subiendo con ella.
+     */
+    permitirLineasDeSangre?: boolean;
 }
 
 /**

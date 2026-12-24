@@ -115,6 +115,8 @@ import { ListadoDeidadesComponent } from './components/shared/listado-deidades/l
 import { DetallesFusionComponent } from './components/detalles/detalles-fusion/detalles-fusion.component';
 import { DetallesChakraComponent } from './components/detalles/detalles-chakra/detalles-chakra.component';
 import { ListadoFusionesComponent } from './components/shared/listado-fusiones/listado-fusiones.component';
+import { SelectorLineaDeSangreComponent } from './components/nuevo-personaje/selector-linea-de-sangre/selector-linea-de-sangre.component';
+import { ListadoLineasDeSangreComponent } from './components/shared/listado-lineas-de-sangre/listado-lineas-de-sangre.component';
 import { ListadoChakrasComponent } from './components/shared/listado-chakras/listado-chakras.component';
 import { FormacionIncarnumComponent } from './components/nuevo-personaje/formacion-incarnum/formacion-incarnum.component';
 import { ListadoIdiomasComponent } from './components/shared/listado-idiomas/listado-idiomas.component';
@@ -234,6 +236,8 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         DetallesChakraComponent,
         ListadoFusionesComponent,
         ListadoChakrasComponent,
+        ListadoLineasDeSangreComponent,
+        SelectorLineaDeSangreComponent,
         FormacionIncarnumComponent,
         ListadoIdiomasComponent,
         DetallesIdiomaComponent,

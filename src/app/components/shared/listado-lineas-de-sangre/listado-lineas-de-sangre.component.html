@@ -1,0 +1,68 @@
+<div id="container-lista">
+    <app-listado-cabecera icono="racial" titulo="Líneas de sangre" [total]="cargado && !errorCarga ? lineasDS.data.length : null"
+        [texto]="textoBusqueda" (textoChange)="buscar($event)" etiquetaBuscar="Buscar líneas de sangre" placeholder="Por su nombre">
+        <app-menu-filtros titulo="Filtros de líneas de sangre" [hayFiltros]="hayFiltros" (limpiar)="limpiarFiltros()">
+            <app-menu-filtros-grupo titulo="Buscar">
+                <mat-form-field>
+                    <mat-label>Origen</mat-label>
+                    <mat-select appearance="fill" [(value)]="defaultOrigen" (selectionChange)="filtrar()">
+                        <mat-option *ngFor="let origen of origenes" [value]="origen">{{origen}}</mat-option>
+                    </mat-select>
+                </mat-form-field>
+                <mat-form-field>
+                    <mat-label>Fuerza</mat-label>
+                    <mat-select appearance="fill" [(value)]="defaultFuerza" (selectionChange)="filtrar()">
+                        <mat-option *ngFor="let fuerza of fuerzas" [value]="fuerza">{{fuerza}}</mat-option>
+                    </mat-select>
+                </mat-form-field>
+                <app-manual-autocomplete
+                    [manuales]="manuales"
+                    [(value)]="defaultManual"
+                    (selectionChange)="filtrar()">
+                </app-manual-autocomplete>
+            </app-menu-filtros-grupo>
+            <app-menu-filtros-grupo titulo="Mostrar" [chips]="true">
+                <mat-chip-option color="warn" class="filtro-chip" [selected]="homebrewActivo"
+                    (click)="alternarHomebrew()">{{anuncioHomebrew}}</mat-chip-option>
+            </app-menu-filtros-grupo>
+        </app-menu-filtros>
+    </app-listado-cabecera>
+
+    <div class="listado__tabla" [class.listado-oculto]="!cargado || errorCarga">
+        <table id="lineas-de-sangre" mat-table [dataSource]="lineasDS" matSort aria-label="Líneas de sangre">
+            <ng-container matColumnDef="Nombre">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Ordenar por nombre">Línea de sangre</th>
+                <td mat-cell *matCellDef="let fila">
+                    <app-listado-nombre tipo="racial" [nombre]="fila.Nombre" (abrir)="lineaDetalles.emit(fila.linea)"></app-listado-nombre>
+                </td>
+            </ng-container>
+            <ng-container matColumnDef="Origen">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Ordenar por origen">Origen</th>
+                <td mat-cell *matCellDef="let fila">{{fila.Origen}}</td>
+            </ng-container>
+            <ng-container matColumnDef="Fuerza">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Ordenar por fuerza">Fuerza</th>
+                <td mat-cell *matCellDef="let fila">{{fila.Fuerza}}</td>
+            </ng-container>
+            <ng-container matColumnDef="Manual">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Ordenar por manual">Manual</th>
+                <td mat-cell *matCellDef="let fila">
+                    <app-listado-manual [manual]="manualDe(fila)"></app-listado-manual>
+                </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columnas; sticky: true"></tr>
+            <tr mat-row *matRowDef="let fila; columns: columnas;" class="elegir" (click)="lineaSeleccionada.emit(fila.linea)"></tr>
+            <tr class="mat-row" *matNoDataRow>
+                <td class="mat-cell" [attr.colspan]="columnas.length">
+                    <app-listado-estado tipo="vacio" [mensaje]="hayFiltros ? 'Ninguna línea de sangre cumple los filtros.' : 'Aún no hay líneas de sangre.'"
+                        [textoAccion]="hayFiltros ? 'Limpiar filtros' : ''" (accion)="limpiarFiltros()"></app-listado-estado>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <app-listado-estado *ngIf="!cargado" tipo="cargando" etiqueta="Cargando líneas de sangre"></app-listado-estado>
+    <app-listado-estado *ngIf="cargado && errorCarga" tipo="error" mensaje="No se pudieron cargar las líneas de sangre." (accion)="cargar()"></app-listado-estado>
+
+    <mat-paginator class="listado-paginador" [class.listado-oculto]="!cargado || errorCarga" aria-label="Páginas de líneas de sangre"></mat-paginator>
+</div>

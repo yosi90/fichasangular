@@ -8,7 +8,7 @@ import { Observable, of } from 'rxjs';
 import { TipoRol, etiquetaListado, tipoRolDeListado } from 'src/app/services/utils/iconos-rol';
 import { MarcoMovilService } from 'src/app/services/marco-movil.service';
 import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
-import { puedeGestionarListado } from 'src/app/services/utils/permisos-catalogo';
+import { RECURSO_DE_CATALOGO, puedeGestionarListado } from 'src/app/services/utils/permisos-catalogo';
 import { tieneInsercion, tipoEdicionDeListado } from 'src/app/services/utils/catalogos-editables';
 import { trasLasNormasDeCreacion } from 'src/app/services/utils/normas-creacion';
 import { MisCampanasService } from 'src/app/services/mis-campanas.service';
@@ -61,8 +61,8 @@ export class BaseMenuComponent implements OnInit, OnDestroy {
      * detalle tendrá también inserción y modificación.
      */
     readonly gruposOtros: Readonly<Record<SeccionOtros, readonly GrupoMenuOtros[]>> = {
-        insertar: GRUPOS_DE_CATALOGOS.map((g) => this.grupo(g.id, g.titulo, g.listas.map((lista) => this.opcion(lista, 'insertar')))),
-        modificar: GRUPOS_DE_CATALOGOS.map((g) => this.grupo(g.id, g.titulo, g.listas.map((lista) => this.opcion(lista, 'modificar')))),
+        insertar: this.gruposEditables('insertar'),
+        modificar: this.gruposEditables('modificar'),
         detalles: GRUPOS_DE_CATALOGOS.map((g) => this.grupo(g.id, g.titulo, g.listas.map((lista) => this.detalle(lista)))),
     };
     readonly posicionesOtros: ConnectedPosition[] = [
@@ -174,6 +174,12 @@ export class BaseMenuComponent implements OnInit, OnDestroy {
 
     tieneOpcionesGrupo(grupo: GrupoMenuOtros): boolean {
         return grupo.opciones.some(opcion => opcion.habilitada());
+    }
+
+    /** Los de Insertar o Modificar: los catálogos con permiso propio (las líneas de sangre se editan como los raciales que son). */
+    private gruposEditables(operacion: OperacionCatalogo): GrupoMenuOtros[] {
+        return GRUPOS_DE_CATALOGOS.map((g) => this.grupo(g.id, g.titulo,
+            g.listas.filter((lista) => RECURSO_DE_CATALOGO[lista]).map((lista) => this.opcion(lista, operacion))));
     }
 
     private grupo(id: GrupoCatalogos, titulo: string, opciones: OpcionOtros[]): GrupoMenuOtros {

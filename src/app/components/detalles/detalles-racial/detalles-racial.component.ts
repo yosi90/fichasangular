@@ -1,13 +1,16 @@
 import { datosDeRc } from 'src/app/services/utils/resistencia-conjuros';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import {
-    DatoFicha, FilaMoldeadoRacial, datosEsenciaRasgo, datosMoldeadoRacial, datosVisibles, filasMoldeadoRacial, nivelLanzadorEnFrase,
-    tieneNivelLanzadorFijo,
+    DatoFicha, FilaMoldeadoRacial, datosEsenciaRasgo, datosMoldeadoRacial, datosVisibles, detalleDeSortilega, filasMoldeadoRacial,
 } from 'src/app/components/detalles/ficha';
 import { RacialDetalle } from 'src/app/interfaces/racial';
+import { LineaDeSangreCatalogo } from 'src/app/interfaces/linea-de-sangre';
+import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
+import { mayusculaInicial } from 'src/app/services/utils/formato-registros';
+import { rasgosPorNivelDeLinea, textoPlazos } from 'src/app/services/utils/lineas-de-sangre';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
-import { toBoolean, toPositiveInt } from 'src/app/services/utils/normalizacion';
+import { toBoolean, toInt, toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { textoVisible, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { frasesProgresionRacial, textoCdRacial } from 'src/app/services/utils/racial-progresion';
 import { frasesPuntosPoderDeRasgo } from 'src/app/services/utils/reserva-psionica';
@@ -72,6 +75,12 @@ export class DetallesRacialComponent {
     resistenciaConjuros: Array<{ etiqueta: string; valor: string; }> = [];
     /** Lo que da o cambia al llegar a N DG o a nivel N (las frases de la API). */
     progresion: string[] = [];
+    /** Si es una línea de sangre: su origen, su fuerza, sus plazos, su manual y lo que da en cada nivel. */
+    datosLinea: DatoFicha[] = [];
+    manual: { Id: number; Nombre: string; Pagina: number; } | null = null;
+    rasgosDeLinea: LineaDeSangreCatalogo['Rasgos'] = [];
+    /** La armadura natural que se suma a la que tiene («+1»), o vacío. */
+    armaduraNatural = '';
     /** Cómo sale la CD del rasgo («10 + ½ de todos sus DG + su modificador de Constitución»), o `null`. */
     cd: string | null = null;
     /** Como qué cuenta quien lo tiene («Elfo (raza)», «Gigante (tipo de criatura)»). */
@@ -100,7 +109,7 @@ export class DetallesRacialComponent {
             .map((dote) => ({
                 id: Number(dote.Id_dote),
                 nombre: `${dote.Dote}`.trim(),
-                extra: textoVisible(dote.Extra),
+                extra: [textoVisible(dote.Extra), dote.Otra_si_la_tiene ? 'otra si ya la tiene' : ''].filter(Boolean).join('; '),
             }));
         this.habilidadesBase = this.construirHabilidades(value?.Habilidades?.Base);
         this.habilidadesCustom = this.construirHabilidades(value?.Habilidades?.Custom);
@@ -109,10 +118,7 @@ export class DetallesRacialComponent {
         this.sortilegas = (value?.Sortilegas ?? []).map((sortilega) => ({
             id: Number(sortilega?.Conjuro?.Id),
             nombre: tieneTextoVisible(sortilega?.Conjuro?.Nombre) ? `${sortilega.Conjuro.Nombre}`.trim() : 'Conjuro sin nombre',
-            detalle: [
-                tieneNivelLanzadorFijo(sortilega?.Nivel_lanzador) ? `Nivel de lanzador ${nivelLanzadorEnFrase(sortilega.Nivel_lanzador)}` : '',
-                tieneTextoVisible(sortilega?.Usos_diarios) ? `Usos: ${sortilega.Usos_diarios}` : '',
-            ].filter(Boolean).join(' · '),
+            detalle: detalleDeSortilega(sortilega),
         }));
         this.ataques = (value?.Ataques ?? [])
             .map((ataque) => `${ataque?.Descripcion ?? ''}`.trim())
@@ -120,7 +126,18 @@ export class DetallesRacialComponent {
         this.datosEsencia = datosVisibles(datosEsenciaRasgo(value?.Esencia));
         this.datosMoldeado = datosVisibles(datosMoldeadoRacial(value?.Moldeado));
         this.filasMoldeado = filasMoldeadoRacial(value?.Moldeado);
-        this.progresion = frasesProgresionRacial(value) ?? [];
+        const linea = value?.Linea_de_sangre ?? null;
+        this.rasgosDeLinea = rasgosPorNivelDeLinea(value);
+        // Lo que da por nivel de la línea va en su tabla; aquí, el resto.
+        this.progresion = frasesProgresionRacial(linea
+            ? { ...value, Progresion: (value.Progresion ?? []).filter((fila) => fila.Medida !== 'linea') } : value) ?? [];
+        this.datosLinea = linea ? datosVisibles([
+            { etiqueta: 'Origen', valor: linea.Origen },
+            { etiqueta: 'Fuerza', valor: mayusculaInicial(linea.Fuerza) },
+            { etiqueta: 'Niveles', valor: textoPlazos(linea.Plazos) },
+        ]) : [];
+        this.manual = linea?.Manual ? { ...linea.Manual, Pagina: linea.Pagina } : null;
+        this.armaduraNatural = toInt(value?.Armadura_natural) > 0 ? textoConSigno(toInt(value.Armadura_natural)) : '';
         this.cd = textoCdRacial(value);
         this.resistenciaConjuros = datosDeRc(value?.Rc_formulas ?? [], value?.Resistencia_conjuros).filter((dato) => tieneTextoVisible(dato.valor));
         this.puntosPoder = frasesPuntosPoderDeRasgo(value);
@@ -142,6 +159,14 @@ export class DetallesRacialComponent {
     @Output() razaDetallesId: EventEmitter<number> = new EventEmitter<number>();
     @Output() doteDetallesId: EventEmitter<number> = new EventEmitter<number>();
     @Output() conjuroDetallesId: EventEmitter<number> = new EventEmitter<number>();
+    @Output() racialDetallesId: EventEmitter<number> = new EventEmitter<number>();
+    @Output() claseDetallesId: EventEmitter<number> = new EventEmitter<number>();
+
+    constructor(private manualDetalleNavSvc: ManualDetalleNavigationService) { }
+
+    abrirDetalleManual(): void {
+        this.manualDetalleNavSvc.abrirDetalleManual({ id: this.manual?.Id, nombre: this.manual?.Nombre });
+    }
 
     get tienePrerrequisitos(): boolean {
         return this.prerrequisitosAgrupados.length > 0 || this.flagsPrerrequisito.length > 0;
@@ -205,6 +230,7 @@ export class DetallesRacialComponent {
                     notas: [
                         textoVisible(item['Condicion']),
                         toBoolean(item['Se_considera_clasea']) ? 'Se considera de clase' : '',
+                        toBoolean(item['Se_suma']) ? 'Se suma al de la raza' : '',
                         this.textoRangosPorDg(item['Rangos_por_dg']),
                     ].filter(Boolean),
                 };

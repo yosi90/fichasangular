@@ -194,7 +194,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 38, con los prerrequisitos `poder_lanzar_conjuro` (`{ Id_conjuro, Conjuro, Opcional, Frase }`) y `subtipo`, y la
     // raza de cada región (`Id_raza`, `Raza`; las dotes de los manuales que faltaban por sus requisitos; API 1.79.0). Las que llevan dotes completas dentro suben con ella.
     // 39 con `Modificadores.Puntos_poder`, `Puntos_poder_crece`, `Puntos_poder_por_dote` y `Puntos_poder_id_tipo_dote` (Talento innato, Talento psiónico, Mente deformada; API 1.81.0).
-    { key: "dotes", label: "Dotes", schemaVersion: 39 },
+    // 40 con `Sortilegas` (`[{ Conjuro, Nivel_lanzador, Usos_diarios, Mejora }]`: las sortílegas que da la dote; API 1.82.0).
+    { key: "dotes", label: "Dotes", schemaVersion: 40 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de

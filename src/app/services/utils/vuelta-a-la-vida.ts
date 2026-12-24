@@ -260,6 +260,8 @@ export function sumarPerdidas(perdidas: ReadonlyArray<ResultadoPerdida>): Result
         quitado.dominios.push(...p.quitado.dominios);
         quitado.conjuros.push(...p.quitado.conjuros);
         quitado.vuelven.push(...p.quitado.vuelven);
+        if (p.quitado.raciales?.length)
+            quitado.raciales = [...(quitado.raciales ?? []), ...p.quitado.raciales];
         p.quitado.rangos.forEach((r) => {
             const ya = quitado.rangos.find((x) => x.idHabilidad === r.idHabilidad && x.idExtra === r.idExtra);
             if (ya)

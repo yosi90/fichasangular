@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { DatoFicha, HabilidadFicha, datosIncarnumDote, datosVisibles, esTextoCorto, habilidadesVisibles, unirTipo } from 'src/app/components/detalles/ficha';
+import { DatoFicha, HabilidadFicha, datosIncarnumDote, datosVisibles, detalleDeSortilega, esTextoCorto, habilidadesVisibles, unirTipo } from 'src/app/components/detalles/ficha';
 import { Dote, DoteExtrasDeTodoElCatalogo, DoteSalvacionCondicional } from 'src/app/interfaces/dote';
 import { DoteContexto, DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
@@ -48,6 +48,12 @@ export class DetallesDoteComponent {
         this.datosIncarnum = datosVisibles(datosIncarnumDote(this.doteData?.Incarnum));
         this.cuentaComo = (this.doteData?.Cuenta_como ?? []).filter((dote) => dote.Id > 0 && `${dote.Nombre ?? ''}`.trim().length > 0);
         this.salvacionesCondicionales = this.doteData?.Salvaciones_condicionales ?? [];
+        this.sortilegas = (this.doteData?.Sortilegas ?? []).map((sortilega) => ({
+            id: toInt(sortilega.Conjuro?.Id),
+            nombre: sortilega.Conjuro?.Nombre ?? 'El conjuro elegido',
+            detalle: detalleDeSortilega(sortilega),
+            mejora: sortilega.Mejora ? { id: sortilega.Mejora.Dote.Id, nombre: sortilega.Mejora.Dote.Nombre, usos: sortilega.Mejora.Usos_diarios } : null,
+        }));
         this.soloEpica = esDoteSoloEpica(this.doteData);
         this.pgPorDgDivisor = Math.max(0, toInt(this.doteData?.Modificadores?.['Pg_por_dg_divisor']));
         const tipoQueCuenta = toInt(this.doteData?.Modificadores?.Puntos_poder_id_tipo_dote);
@@ -61,6 +67,9 @@ export class DetallesDoteComponent {
     pgPorDgDivisor = 0;
     /** Los puntos de poder que da a la reserva (`Modificadores.Puntos_poder…`), en frases. */
     puntosPoder: string[] = [];
+
+    /** Las aptitudes sortílegas que da, con sus usos si tiene la dote que las mejora. */
+    sortilegas: { id: number; nombre: string; detalle: string; mejora: { id: number; nombre: string; usos: string; } | null; }[] = [];
 
     /** Los bonificadores a una salvación que solo cuentan en un caso, con su condición (no se suman al total). */
     salvacionesCondicionales: DoteSalvacionCondicional[] = [];
@@ -117,6 +126,7 @@ export class DetallesDoteComponent {
     @Output() armaDetallesId: EventEmitter<number> = new EventEmitter<number>();
     @Output() armaduraDetallesId: EventEmitter<number> = new EventEmitter<number>();
     @Output() doteDetallesId: EventEmitter<number> = new EventEmitter<number>();
+    @Output() conjuroDetallesId: EventEmitter<number> = new EventEmitter<number>();
     @Output() chakraDetallesId: EventEmitter<number> = new EventEmitter<number>();
     @Output() fusionDetallesId: EventEmitter<number> = new EventEmitter<number>();
     /** El lápiz «Modificar»: abre la pestaña de modificar la dote. Sin quien lo escuche (la creación, la ficha), no sale. */

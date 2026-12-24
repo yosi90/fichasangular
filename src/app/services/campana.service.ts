@@ -1156,6 +1156,7 @@ export class CampanaService {
             permitirNivelesSustitucion: toBoolean(raw?.permitirNivelesSustitucion, true),
             permitirPuntuacionesFijas: toBoolean(raw?.permitirPuntuacionesFijas, true),
             permitirNivelesEpicos: toBoolean(raw?.permitirNivelesEpicos, true),
+            permitirLineasDeSangre: toBoolean(raw?.permitirLineasDeSangre, true),
         };
     }
 
@@ -1293,6 +1294,8 @@ export class CampanaService {
             payload.permitirPuntuacionesFijas = toBoolean(raw.permitirPuntuacionesFijas, true);
         if ('permitirNivelesEpicos' in raw)
             payload.permitirNivelesEpicos = toBoolean(raw.permitirNivelesEpicos, true);
+        if ('permitirLineasDeSangre' in raw)
+            payload.permitirLineasDeSangre = toBoolean(raw.permitirLineasDeSangre, true);
 
         return payload;
     }

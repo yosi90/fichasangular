@@ -124,6 +124,8 @@ import { buildIdentidadPrerrequisitos } from 'src/app/services/utils/identidad-p
 import { normasDeCreacionAceptadas } from 'src/app/services/utils/normas-creacion';
 import { GrupoRacialesOpcionales, SeleccionRacialesOpcionales, agruparRacialesPorOpcional, clavesDeLaSeleccion, seleccionDelGrupoEvaluadoValida } from 'src/app/services/utils/racial-opcionales';
 import { evaluarGruposParaSelectorRacial } from 'src/app/services/utils/racial-prerrequisitos';
+import { esClaseDeLinea } from 'src/app/services/utils/clase-niveles';
+import { esLaClaseDeLaLinea, permiteLineasDeSangre, textoProximoPlazo } from 'src/app/services/utils/lineas-de-sangre';
 import type { GrupoRacialOpcionalModal } from './selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
 import { ClaseEvaluacionResultado } from 'src/app/services/utils/clase-elegibilidad';
 import { esRazaMutada } from 'src/app/services/utils/raza-mutacion';
@@ -375,6 +377,7 @@ const CODIGOS_FALLO_DE_REGLAS: readonly string[] = [
     'clase_requiere_mutacion', 'mutacion_requiere_clase', 'progresion_obligatoria_incompleta', 'clase_de_monstruo_no_permitida',
     // Los enemigos predilectos que no cuadran con sus clases (personajes.md, `colecciones.enemigosPredilectos[]`).
     'enemigo_predilecto_no_valido',
+    'linea_de_sangre_una_sola', 'linea_de_sangre_requerida', 'linea_de_sangre_primer_nivel', 'linea_de_sangre_no_permitida',
 ];
 
 /**
@@ -414,6 +417,7 @@ const DEFAULT_CAMPAIGN_CREATION_POLICY: CampaignCreationPolicy = {
     permitirClasesDeMonstruo: true,
     permitirPuntuacionesFijas: true,
     permitirNivelesEpicos: true,
+    permitirLineasDeSangre: true,
 };
 
 /** El título del selector de raciales opcionales al elegir la raza. */
@@ -1268,6 +1272,37 @@ export class NuevoPersonajeComponent {
             return false;
         const politica = this.effectiveSelectedCampaignPolicy;
         return !!politica && !permiteNivelesEpicos(politica);
+    }
+
+    /** El rasgo que es la línea de sangre del personaje, o `null`. */
+    get lineaDeSangre(): RacialDetalle | null {
+        return this.nuevoPSvc.lineaDeSangreActual();
+    }
+
+    /** Si puede elegir una: lo dice la campaña (`permitirLineasDeSangre`), salvo a un PNJ o a su máster, como en la API. */
+    get lineasDeSangrePermitidas(): boolean {
+        return this.isSelectedCampaignActiveMaster || permiteLineasDeSangre(this.effectiveSelectedCampaignPolicy);
+    }
+
+    /** Sin permiso, solo si ya tiene una (para quitarla). */
+    get ofreceLineaDeSangre(): boolean {
+        return this.lineasDeSangrePermitidas || !!this.lineaDeSangre;
+    }
+
+    get lineaDeSangreCerrada(): boolean {
+        return this.nuevoPSvc.lineaDeSangreCerrada();
+    }
+
+    /** Hasta cuándo puede dejar su siguiente nivel de línea; vacío sin línea o con todos. */
+    get avisoPlazoDeLinea(): string {
+        return textoProximoPlazo(this.Personaje?.Linea_de_sangre);
+    }
+
+    elegirLineaDeSangre(linea: RacialDetalle | null): void {
+        if (!this.nuevoPSvc.elegirLineaDeSangre(linea))
+            return;
+        this.recalcularOficialidad();
+        this.recalcularClasesVisibles();
     }
 
     /** El NEP máximo efectivo del paso de clases, con la penalización de PX que ya tiene (`textoLimiteNepCampana`). */
@@ -7150,6 +7185,10 @@ export class NuevoPersonajeComponent {
             blockers.push(`${motivoCampanaSinClasesDeMonstruo(this.razaSeleccionada?.Nombre, claseDeMonstruo.Nombre)} Elige otra campaña o «Sin campaña».`);
         }
 
+        const linea = this.lineaDeSangre;
+        if (linea && !this.lineasDeSangrePermitidas)
+            blockers.push(`La campaña no permite las líneas de sangre y el personaje tiene «${linea.Nombre}».`);
+
         return {
             mode,
             nepLimit,
@@ -7635,6 +7674,7 @@ export class NuevoPersonajeComponent {
             ? `bloqueada por campaña: no permite los niveles épicos (NEP ${NIVEL_MAXIMO_SIN_EPICOS} como mucho) y tendría NEP ${nepTras}`
             : null;
         const porcentajeActual = nepLimite === null ? 0 : this.nuevoPSvc.penalizacionExperiencia().porcentaje;
+        const linea = this.lineaDeSangre;
 
         this.catalogoClases.forEach((clase) => {
             const nombre = `${clase?.Nombre ?? ''}`.trim();
@@ -7645,7 +7685,11 @@ export class NuevoPersonajeComponent {
             if (!Number.isFinite(claseId) || claseId <= 0)
                 return;
 
-            if (claseId !== idObligada && !this.cumpleFiltrosListadoClase(clase, nombre, descripcion, texto, manual))
+            // La clase de una línea de sangre, solo a quien la tiene; la suya, con cualquier filtro.
+            const suLinea = esLaClaseDeLaLinea(clase, linea);
+            if (esClaseDeLinea(clase) && !suLinea)
+                return;
+            if (claseId !== idObligada && !suLinea && !this.cumpleFiltrosListadoClase(clase, nombre, descripcion, texto, manual))
                 return;
 
             const evaluacion = this.nuevoPSvc.evaluarClaseParaSeleccion(clase);

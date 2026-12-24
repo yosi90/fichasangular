@@ -1,0 +1,22 @@
+<mat-form-field appearance="fill" subscriptSizing="dynamic">
+    <mat-label>Línea de sangre</mat-label>
+    <mat-select [value]="seleccion" [disabled]="cerrada" (openedChange)="cargarCatalogo($event)" (selectionChange)="elegir($event.value)">
+        <mat-option [value]="0">Sin línea de sangre</mat-option>
+        <mat-option *ngIf="fueraDeLaLista as suya" [value]="suya.Id">{{suya.Nombre}}</mat-option>
+        <mat-option *ngIf="cargando" disabled>Cargando líneas de sangre...</mat-option>
+        <ng-container *ngIf="permitida">
+            <mat-option *ngFor="let opcion of lineas" [value]="opcion.Id">{{nombreCorto(opcion)}}</mat-option>
+        </ng-container>
+    </mat-select>
+    <mat-hint *ngIf="cerrada">Se elige antes del primer nivel de clase.</mat-hint>
+</mat-form-field>
+<p class="creacion-aviso" role="alert" *ngIf="error">{{error}}</p>
+<ng-container *ngIf="linea">
+    <p class="ficha-texto">{{linea.Descripcion}}</p>
+    <p class="ficha-nota">Cuesta {{plazos}}.
+        <button type="button" class="ficha-enlace" (click)="racialDetalles.emit(linea.Id)">Ver la línea</button></p>
+    <details>
+        <summary>Rasgos por nivel</summary>
+        <app-ficha-rasgos-de-linea [niveles]="rasgos" (abrir)="racialDetalles.emit($event)"></app-ficha-rasgos-de-linea>
+    </details>
+</ng-container>

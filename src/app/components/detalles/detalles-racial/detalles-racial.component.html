@@ -1,9 +1,16 @@
 <app-ficha-detalle *ngIf="racial">
-    <app-ficha-cabecera icono="racial" tipo="Racial" [nombre]="racial.Nombre" [oficial]="racial.Oficial"
+    <app-ficha-cabecera icono="racial" [tipo]="racial.Linea_de_sangre ? 'Línea de sangre' : 'Racial'" [nombre]="racial.Nombre" [oficial]="racial.Oficial" [manual]="manual" (abrirManual)="abrirDetalleManual()"
         [modificable]="modificable" (modificar)="modificar.emit(racial)"></app-ficha-cabecera>
 
     <app-ficha-cuerpo>
         <app-ficha-seccion titulo="Descripción" [texto]="racial.Descripcion"></app-ficha-seccion>
+
+        <app-ficha-lateral titulo="Línea de sangre" *ngIf="racial.Linea_de_sangre as linea">
+            <app-ficha-datos [datos]="datosLinea" [columnas]="2" [tarjeta]="false" titulo="Línea de sangre"></app-ficha-datos>
+            <p class="ficha-texto">
+                Clase: <button type="button" class="ficha-enlace" (click)="claseDetallesId.emit(linea.Clase.Id)">{{linea.Clase.Nombre}}</button>
+            </p>
+        </app-ficha-lateral>
 
         <app-ficha-lateral titulo="Prerrequisitos" *ngIf="tienePrerrequisitos">
             <!-- Cada condición es la frase que escribe la API («Elfo», «Carisma 10»); la raza lleva a su detalle. -->
@@ -18,6 +25,10 @@
                     </li>
                 </ul>
             </app-ficha-prerrequisitos>
+        </app-ficha-lateral>
+
+        <app-ficha-lateral titulo="Armadura natural" *ngIf="armaduraNatural">
+            <p class="ficha-texto">{{armaduraNatural}}</p>
         </app-ficha-lateral>
 
         <app-ficha-lateral titulo="Características" *ngIf="caracteristicas.length > 0">
@@ -140,6 +151,10 @@
             </ul>
         </app-ficha-lateral>
     </app-ficha-cuerpo>
+
+    <app-ficha-bloque titulo="Rasgos por nivel" *ngIf="rasgosDeLinea.length > 0">
+        <app-ficha-rasgos-de-linea [niveles]="rasgosDeLinea" (abrir)="racialDetallesId.emit($event)"></app-ficha-rasgos-de-linea>
+    </app-ficha-bloque>
 
     <app-ficha-bloque titulo="Moldeado por edad" *ngIf="filasMoldeado.length > 0">
         <table class="ficha-tabla">

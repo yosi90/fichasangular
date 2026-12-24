@@ -75,6 +75,7 @@ import { calcularNivelesLanzadorPersonaje } from 'src/app/services/utils/nivel-l
 import { normalizarTexto, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { LineaDeSangreFicha } from 'src/app/interfaces/linea-de-sangre';
 import { textoNivelDeLinea, textoProximoPlazo } from 'src/app/services/utils/lineas-de-sangre';
+import { sortilegasDeLasDotes } from 'src/app/services/utils/racial-sortilegas';
 import { textoEleccionDeRasgo } from 'src/app/services/utils/racial-progresion';
 import { ajusteDePlantillas, dgsRacialesQueCuentan, nivelDeRangosDeLaFicha } from 'src/app/services/utils/nivel-personaje';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
@@ -1995,7 +1996,9 @@ ${envejecimiento}` : edades;
     }
 
     private calcularSortilegas(): EntradaLista<AptitudSortilega>[] {
-        const fuente = (this.pj.Sortilegas ?? []).filter((s) => this.esVisible(s?.Conjuro?.Nombre));
+        // Las de sus dotes ya vienen de la API en la ficha; en la vista previa se suman aquí.
+        const deDotes = this.esPreviewNuevoPersonaje ? sortilegasDeLasDotes(this.pj.DotesContextuales) : [];
+        const fuente = [...(this.pj.Sortilegas ?? []), ...deDotes].filter((s) => this.esVisible(s?.Conjuro?.Nombre));
         const lineas = sortilegasVisibles(fuente.map((s) => ({ ...s, Dg: s.Dgs_necesarios })));
         return fuente.map((s, i) => ({
             texto: lineas[i]?.nombre ?? `${s.Conjuro.Nombre}`.trim(),

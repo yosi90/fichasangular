@@ -1,4 +1,4 @@
-import { LineaDeSangreCatalogo, LineaDeSangreFicha, LineaDeSangreRasgo } from 'src/app/interfaces/linea-de-sangre';
+import { LineaDeSangreCatalogo, LineaDeSangreFicha, LineaDeSangreRasgo, RasgoDeLineaCatalogo } from 'src/app/interfaces/linea-de-sangre';
 import { RacialDetalle } from 'src/app/interfaces/racial';
 import { ClaseConNivel, ClaseConTabla, esClaseDeLinea } from 'src/app/services/utils/clase-niveles';
 import { toInt } from 'src/app/services/utils/normalizacion';
@@ -142,10 +142,59 @@ export function textoProximoPlazo(linea: LineaDeSangreFicha | null | undefined):
         : `Toma el ${cual} antes del nivel ${linea.proximoPlazo}.`;
 }
 
-/** Una línea del catálogo con su origen, para agruparlas al elegir. */
-export function origenesDeLinea(lineas: readonly LineaDeSangreCatalogo[] | null | undefined): { origen: string; lineas: LineaDeSangreCatalogo[]; }[] {
-    const grupos = new Map<string, LineaDeSangreCatalogo[]>();
-    (lineas ?? []).forEach((linea) => grupos.set(linea.Origen, [...(grupos.get(linea.Origen) ?? []), linea]));
-    return [...grupos.entries()].map(([origen, suyas]) => ({ origen, lineas: [...suyas].sort(porFuerza) }))
-        .sort((a, b) => a.origen.localeCompare(b.origen, 'es'));
+/** Los rasgos de un nivel de la línea: cada uno que gana y cada elección entre varios. */
+export interface FilaDeRasgosDeLinea {
+    nivel: number;
+    grupos: { eleccion: boolean; rasgos: RasgoDeLineaCatalogo[]; }[];
+}
+
+export function filasDeRasgosDeLinea(niveles: LineaDeSangreCatalogo['Rasgos'] | null | undefined): FilaDeRasgosDeLinea[] {
+    return (niveles ?? []).map(({ Nivel, Rasgos }) => {
+        const elecciones = new Map<number, RasgoDeLineaCatalogo[]>();
+        const grupos: FilaDeRasgosDeLinea['grupos'] = [];
+        Rasgos.forEach((rasgo) => {
+            const suyos = rasgo.Alternativa ? elecciones.get(rasgo.Alternativa) : undefined;
+            if (suyos) {
+                suyos.push(rasgo);
+                return;
+            }
+            const rasgos = [rasgo];
+            if (rasgo.Alternativa)
+                elecciones.set(rasgo.Alternativa, rasgos);
+            grupos.push({ eleccion: !!rasgo.Alternativa, rasgos });
+        });
+        return { nivel: Nivel, grupos };
+    });
+}
+
+/** Si la campaña deja crear personajes con una línea de sangre (sin campaña o sin el dato, sí). */
+export function permiteLineasDeSangre(politica: { permitirLineasDeSangre?: boolean | null; } | null | undefined): boolean {
+    return politica?.permitirLineasDeSangre !== false;
+}
+
+/** Lo que da un rasgo que es una línea en cada nivel, de su progresión: como `Rasgos` del catálogo. */
+export function rasgosPorNivelDeLinea(racial: RacialDetalle | null | undefined): LineaDeSangreCatalogo['Rasgos'] {
+    const niveles = new Map<number, RasgoDeLineaCatalogo[]>();
+    (racial?.Progresion ?? []).forEach((fila) => {
+        if (fila.Medida !== 'linea' || !fila.Gana)
+            return;
+        niveles.set(fila.Desde, [...(niveles.get(fila.Desde) ?? []), {
+            Id: toInt(fila.Gana.Id),
+            Nombre: fila.Gana.Nombre,
+            Sustituye: fila.Sustituye,
+            Alternativa: toInt(fila.Alternativa) || null,
+            Condicion: fila.Condicion ?? null,
+        }]);
+    });
+    return [...niveles.entries()].sort(([a], [b]) => a - b).map(([Nivel, Rasgos]) => ({ Nivel, Rasgos }));
+}
+
+/** «Titán (mayor)»: una línea en la lista en la que se elige. */
+export function nombreCortoDeLinea(linea: Pick<LineaDeSangreRasgo, 'Origen' | 'Fuerza'>): string {
+    return `${linea.Origen} (${linea.Fuerza})`;
+}
+
+/** Por su origen y, las de uno mismo, de la menor a la mayor. */
+export function porOrigenYFuerza(a: LineaDeSangreRasgo, b: LineaDeSangreRasgo): number {
+    return a.Origen.localeCompare(b.Origen, 'es') || porFuerza(a, b);
 }

@@ -142,6 +142,7 @@
                 <tr>
                     <th scope="col" [attr.rowspan]="filasCabecera">Nivel</th>
                     <th scope="col" class="ficha-num" [attr.rowspan]="filasCabecera" *ngIf="porPasos">Nivel de personaje</th>
+                    <th scope="col" [attr.rowspan]="filasCabecera" *ngIf="deLinea">Plazo</th>
                     <th scope="col" [attr.rowspan]="filasCabecera" *ngIf="mostrarAtaqueBase">Ataque base</th>
                     <th scope="col" class="ficha-num" [attr.rowspan]="filasCabecera" *ngIf="mostrarFortaleza">Fort</th>
                     <th scope="col" class="ficha-num" [attr.rowspan]="filasCabecera" *ngIf="mostrarReflejos">Ref</th>
@@ -168,6 +169,7 @@
                 <tr *ngFor="let fila of filasTabla; trackBy: trackByFila">
                     <td>{{fila.nivel}}.º</td>
                     <td class="ficha-num" *ngIf="porPasos">{{fila.nivelPersonaje}}</td>
+                    <td *ngIf="deLinea">antes del nivel {{fila.plazo}}</td>
                     <td class="ficha-num" *ngIf="mostrarAtaqueBase">{{fila.ataqueBase}}</td>
                     <td class="ficha-num" *ngIf="mostrarFortaleza">{{fila.fortaleza}}</td>
                     <td class="ficha-num" *ngIf="mostrarReflejos">{{fila.reflejos}}</td>

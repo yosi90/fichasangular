@@ -9,7 +9,7 @@ import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { Clase, ClaseConjuroRef, ClaseDoteNivel, ClaseNivelDetalle } from 'src/app/interfaces/clase';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { abrirReferencia, NavegacionRolService } from 'src/app/services/navegacion-rol.service';
-import { aptitudQuePideElAumento, dgsDeClase, esClasePorPasos, esPorPasosSinDg, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
+import { aptitudQuePideElAumento, dgsDeClase, esClaseDeLinea, esClasePorPasos, esPorPasosSinDg, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
@@ -103,6 +103,8 @@ type FilaProgresion = {
     armaduraNatural: string;
     /** En una clase por pasos, el nivel de personaje en que se toma. */
     nivelPersonaje: string;
+    /** En una clase de línea de sangre, el nivel antes del que hay que tener el suyo. */
+    plazo: number;
 };
 
 /** Los conjuros del listado de la clase de un mismo nivel. */
@@ -197,6 +199,8 @@ export class DetallesClaseComponent {
     mostrarTablaPropia: boolean = false;
     /** Una progresión racial por pasos: cada nivel se toma en un nivel de personaje. */
     porPasos: boolean = false;
+    /** Si es la clase de una línea de sangre: su tabla lleva los plazos. */
+    deLinea = false;
     renderEspecialesPorNivel: Record<number, ResumenEspecialRenderItem[]> = {};
     habilidadesVisibles: Record<'Base' | 'Custom', ElementoVisual[]> = {
         Base: [],
@@ -231,11 +235,13 @@ export class DetallesClaseComponent {
         this.nombreClase = mayusculaInicial(value?.Nombre);
         this.iconoCabecera = tipoRolDeClase(value);
         this.tipoCabecera = unirTipo([ICONOS_ROL[this.iconoCabecera].etiqueta]);
-        this.etiquetas = [
+        const etiquetas: (EtiquetaFicha | null)[] = [
             value?.Aumenta_clase_lanzadora ? { texto: 'Aumenta clase lanzadora' } : null,
             value?.Es_predilecta ? { texto: 'Puede ser predilecta' } : null,
             value?.Mutacion ? { texto: esClasePorPasos(value) ? 'Progresión racial' : 'Clase de monstruo' } : null,
-        ].filter((etiqueta): etiqueta is EtiquetaFicha => etiqueta !== null);
+            esClaseDeLinea(value) ? { texto: 'Línea de sangre', ayuda: 'Solo para quien tiene una línea de sangre de esta fuerza.' } : null,
+        ];
+        this.etiquetas = etiquetas.filter((etiqueta): etiqueta is EtiquetaFicha => etiqueta !== null);
         this.datos = this.construirDatos();
         this.flagsConjuros = this.construirFlagsConjuros();
         this.datosConjuros = datosVisibles([
@@ -551,6 +557,7 @@ export class DetallesClaseComponent {
             this.mostrarAumentosClaseMoldeadora = false;
             this.mostrarTablaPropia = false;
             this.porPasos = false;
+            this.deLinea = false;
             return;
         }
 
@@ -593,6 +600,7 @@ export class DetallesClaseComponent {
         this.mostrarTablaPropia = tieneTablaPorNivel(this.claseData) && !(esPorPasosSinDg(this.claseData)
             && this.filasNivel.every((n) => n.Dote !== true && !(Number(n.Armadura_natural) > 0)));
         this.porPasos = esClasePorPasos(this.claseData);
+        this.deLinea = esClaseDeLinea(this.claseData);
         this.filasCabecera = this.columnasDiarios.length > 0 || this.columnasConocidos.length > 0 ? 2 : 1;
         // Una clase de prestigio épica (tanda 5b): todos sus niveles van en la tabla de los niveles épicos.
         this.filasTabla = esClaseSoloEpica(this.claseData) ? [] : this.filasNivel.map((nivel) => this.construirFilaProgresion(nivel));
@@ -732,6 +740,7 @@ export class DetallesClaseComponent {
             dgs: this.mostrarTablaPropia ? this.textoDgs(nivel.Nivel) : '',
             dote: this.mostrarTablaPropia && nivel.Dote === true,
             nivelPersonaje: Number(nivel.Nivel_personaje) > 0 ? `${Number(nivel.Nivel_personaje)}.º` : '',
+            plazo: Number(nivel.Nivel_personaje) || 0,
             armaduraNatural: this.mostrarTablaPropia && Number(nivel.Armadura_natural) > 0 ? `+${Number(nivel.Armadura_natural)}` : '',
         };
     }

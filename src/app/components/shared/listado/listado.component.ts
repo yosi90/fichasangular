@@ -37,6 +37,8 @@ import { ListadoObjetosComponent } from '../listado-objetos/listado-objetos.comp
 import { tipoDeListaEquipo } from '../listado-equipo/listas-equipo';
 import { ListadoFusionesComponent } from '../listado-fusiones/listado-fusiones.component';
 import { ListadoChakrasComponent } from '../listado-chakras/listado-chakras.component';
+import { ListadoLineasDeSangreComponent } from '../listado-lineas-de-sangre/listado-lineas-de-sangre.component';
+import { LineaDeSangreCatalogo } from 'src/app/interfaces/linea-de-sangre';
 import { Chakra, Fusion } from 'src/app/interfaces/incarnum';
 import { CONTEXTO_DE_LISTADO, esListadoBuscable } from '../listado-cabecera/listado-cabecera.component';
 import { ListadoManualesComponent } from '../listado-manuales/listado-manuales.component';
@@ -83,6 +85,7 @@ export class ListadoComponent {
         'conjuntos de objetos': ListadoEquipoComponent,
         'crisoles de almas': ListadoFusionesComponent,
         'chakras': ListadoChakrasComponent,
+        'líneas de sangre': ListadoLineasDeSangreComponent,
         'manuales': ListadoManualesComponent,
     };
 
@@ -237,6 +240,13 @@ export class ListadoComponent {
                 this.handleItemDetalles(item);
             });
             componentRef.instance.chakraSeleccionado.subscribe((item: Chakra) => {
+                this.handleItemSeleccionado(item);
+            });
+        } else if (componentRef.instance instanceof ListadoLineasDeSangreComponent) {
+            componentRef.instance.lineaDetalles.subscribe((item: LineaDeSangreCatalogo) => {
+                this.handleItemDetalles(item);
+            });
+            componentRef.instance.lineaSeleccionada.subscribe((item: LineaDeSangreCatalogo) => {
                 this.handleItemSeleccionado(item);
             });
         } else if (componentRef.instance instanceof ListadoManualesComponent) {

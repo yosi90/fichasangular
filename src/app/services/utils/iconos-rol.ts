@@ -143,6 +143,7 @@ export const LISTADOS_ROL: Readonly<Record<string, ListadoRol>> = {
     'conjuntos de objetos': listado('conjunto', 'conjuntos de objetos'),
     'especiales': listado('especial', 'especiales'),
     'raciales': listado('racial', 'raciales'),
+    'líneas de sangre': listado('racial', 'líneas de sangre'),
     'rasgos': listado('rasgo', 'rasgos'),
     'idiomas': listado('idioma', 'idiomas'),
     'ventajas': listado('ventaja', 'ventajas y desventajas'),

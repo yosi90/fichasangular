@@ -103,6 +103,14 @@ export function nivelLanzadorDeSortilega(s: Pick<SortilegaCriatura, 'Nivel_lanza
     return s.Nivel_lanzador_total ?? s.Nivel_lanzador;
 }
 
+/** «Nivel de lanzador 5 · Usos: 3/día»: la línea de una aptitud sortílega en el detalle de lo que la da (un rasgo, una dote). */
+export function detalleDeSortilega(sortilega: { Nivel_lanzador: unknown; Usos_diarios: string | null | undefined; }): string {
+    return [
+        tieneNivelLanzadorFijo(sortilega.Nivel_lanzador) ? `Nivel de lanzador ${nivelLanzadorEnFrase(sortilega.Nivel_lanzador)}` : '',
+        tieneTextoVisible(sortilega.Usos_diarios) ? `Usos: ${sortilega.Usos_diarios}` : '',
+    ].filter(Boolean).join(' · ');
+}
+
 /** «CD 16», o vacío si no la tiene. */
 export function textoCdSortilega(cd: number | null | undefined): string {
     return tieneNumeroVisible(cd) ? `CD ${cd}` : '';
