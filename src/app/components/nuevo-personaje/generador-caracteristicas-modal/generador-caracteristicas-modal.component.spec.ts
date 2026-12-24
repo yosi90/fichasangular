@@ -1,3 +1,6 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { CommonModule } from '@angular/common';
 import { Raza } from 'src/app/interfaces/raza';
 import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import Swal from 'sweetalert2';
@@ -129,6 +132,25 @@ describe('GeneradorCaracteristicasModalComponent', () => {
         component.raza = service.RazaSeleccionada!;
         component.caracteristicasPerdidas = service.PersonajeCreacion.Caracteristicas_perdidas ?? null;
         component.pierdeConstitucion = false;
+    });
+
+    // Con opciones nuevas en cada revisión, `mat-select` pedía otra y la página se quedaba colgada al llegar aquí.
+    it('no rehace las opciones de «Método» en cada revisión', () => {
+        TestBed.configureTestingModule({
+            declarations: [GeneradorCaracteristicasModalComponent],
+            imports: [CommonModule],
+            providers: [{ provide: NuevoPersonajeService, useValue: service }],
+            schemas: [NO_ERRORS_SCHEMA],
+        });
+        const fixture = TestBed.createComponent(GeneradorCaracteristicasModalComponent);
+        fixture.componentInstance.raza = service.RazaSeleccionada!;
+        const opciones = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('mat-option'));
+        fixture.detectChanges();
+        const antes = opciones();
+        expect(antes.length).toBeGreaterThan(3);
+        fixture.detectChanges();
+        expect(opciones().every((opcion, i) => opcion === antes[i])).toBeTrue();
+        fixture.destroy();
     });
 
     it('expone minimos de 3 a 13', () => {

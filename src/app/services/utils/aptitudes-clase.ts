@@ -680,20 +680,28 @@ export function aptitudConDescripcion(especial: Record<string, any> | null | und
     return !especial || !('Descripcion' in especial) || tieneTextoVisible(especial['Descripcion']);
 }
 
+/** Las de cada clase del catálogo, que no cambia por dentro: la vista previa de la creación las pide en cada revisión. */
+const SIN_DESCRIPCION_DE_LA_CLASE = new WeakMap<Clase, number[]>();
+
+function aptitudesSinDescripcionDeLaClase(clase: Clase): number[] {
+    let ids = SIN_DESCRIPCION_DE_LA_CLASE.get(clase);
+    if (!ids) {
+        ids = [
+            ...(clase.Desglose_niveles ?? []).flatMap((nivel) => nivel?.Especiales ?? []),
+            ...(clase.Sustituciones ?? []).flatMap((juego) => juego?.Niveles ?? []).flatMap((nivel) => nivel?.Especiales ?? []),
+        ].map((especialNivel) => especialDelNivel(especialNivel))
+            .filter((especial) => toInt(especial?.['Id']) > 0 && !aptitudConDescripcion(especial))
+            .map((especial) => toInt(especial['Id']));
+        SIN_DESCRIPCION_DE_LA_CLASE.set(clase, ids);
+    }
+    return ids;
+}
+
 /**
  * Los ids de las aptitudes de las tablas de esas clases (y de sus niveles de sustitución) que se sabe que no tienen
  * descripción (`aptitudConDescripcion`): las listas que solo traen su id y su nombre (la ficha del personaje, lo que da
  * según una ex clase) no las dejan pulsar.
  */
 export function aptitudesSinDescripcion(clases: ReadonlyArray<Clase | null | undefined> | null | undefined): Set<number> {
-    const sin = new Set<number>();
-    (clases ?? []).forEach((clase) => [
-        ...(clase?.Desglose_niveles ?? []).flatMap((nivel) => nivel?.Especiales ?? []),
-        ...(clase?.Sustituciones ?? []).flatMap((juego) => juego?.Niveles ?? []).flatMap((nivel) => nivel?.Especiales ?? []),
-    ].forEach((especialNivel) => {
-        const especial = especialDelNivel(especialNivel);
-        if (toInt(especial?.['Id']) > 0 && !aptitudConDescripcion(especial))
-            sin.add(toInt(especial['Id']));
-    }));
-    return sin;
+    return new Set((clases ?? []).flatMap((clase) => clase ? aptitudesSinDescripcionDeLaClase(clase) : []));
 }
