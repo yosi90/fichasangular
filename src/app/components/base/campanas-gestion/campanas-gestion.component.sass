@@ -52,6 +52,9 @@
         color: $font-base
         box-shadow: none
         cursor: default
+        // En el claro, `$primary` sigue oscuro en A y C y el texto es oscuro.
+        @include en-claro
+            background: con-alfa(var(--rol-tinta), .08)
 
     &:focus-visible
         outline: 2px solid $ficha-blanco
