@@ -72,6 +72,13 @@
                             <mat-error *ngIf="form.controls.puntos_poder_por_nivel.invalid">Un entero de 0 en adelante.</mat-error>
                         </mat-form-field>
 
+                        <mat-form-field appearance="fill">
+                            <mat-label>Armadura natural</mat-label>
+                            <input matInput type="number" step="1" min="0" formControlName="armadura_natural">
+                            <mat-hint>Se suma a la que ya tenga.</mat-hint>
+                            <mat-error *ngIf="form.controls.armadura_natural.invalid">Un entero de 0 en adelante.</mat-error>
+                        </mat-form-field>
+
                         <mat-form-field appearance="fill" class="insercion-campos__entero">
                             <mat-label>Descripción</mat-label>
                             <textarea matInput formControlName="descripcion" rows="4" maxlength="5000"></textarea>
@@ -192,6 +199,8 @@
                         <button mat-icon-button type="button" class="row-action-btn" aria-label="Quitar dote" (click)="quitarDote(i)">
                             <mat-icon>delete</mat-icon>
                         </button>
+
+                        <mat-checkbox class="row-editor__entera" *ngIf="row.id_dote > 0" [(ngModel)]="row.otra_si_la_tiene" [ngModelOptions]="{standalone: true}">Si ya la tiene, elige otra</mat-checkbox>
                     </div>
                     <button mat-stroked-button type="button" (click)="agregarDote()">
                         <mat-icon>add</mat-icon>
@@ -240,6 +249,8 @@
                         <button mat-icon-button type="button" class="row-action-btn" aria-label="Quitar habilidad" (click)="quitarHabilidadBase(i)">
                             <mat-icon>delete</mat-icon>
                         </button>
+
+                        <mat-checkbox class="row-editor__entera" *ngIf="row.id_habilidad > 0" [(ngModel)]="row.se_suma" [ngModelOptions]="{standalone: true}">Se suma al bonificador de la raza</mat-checkbox>
                     </div>
                     <button mat-stroked-button type="button" (click)="agregarHabilidadBase()">
                         <mat-icon>add</mat-icon>
@@ -375,7 +386,7 @@
                             <mat-form-field appearance="fill">
                                 <mat-label>Desde</mat-label>
                                 <input matInput type="number" min="1" max="100" step="1" [(ngModel)]="fila.desde" [ngModelOptions]="{standalone: true}" (ngModelChange)="limpiarErrorProgresion()">
-                                <mat-hint>{{fila.medida === 'nivel' ? 'Nivel de personaje' : 'DG'}} (1-100)</mat-hint>
+                                <mat-hint>{{fila.medida === 'dg' ? 'DG' : 'Nivel'}} (1-100)</mat-hint>
                             </mat-form-field>
                             <div class="racial-con-quitar insercion-campos__doble">
                                 <app-catalogo-buscador etiqueta="Gana el rasgo" placeholder="Ninguno" [opciones]="racialesParaProgresion"
@@ -395,6 +406,15 @@
                                     <mat-icon>close</mat-icon>
                                 </button>
                             </div>
+                            <mat-form-field appearance="fill" class="insercion-campos__doble" *ngIf="fila.id_racial_gana !== null || fila.alternativa !== null">
+                                <mat-label>Opción de la elección</mat-label>
+                                <input matInput type="number" min="1" [max]="maximoAlternativa" step="1" placeholder="Ninguna" [(ngModel)]="fila.alternativa" [ngModelOptions]="{standalone: true}" (ngModelChange)="limpiarErrorProgresion()">
+                                <mat-hint>Con el mismo número y «Desde» se gana uno de ellos.</mat-hint>
+                            </mat-form-field>
+                            <mat-form-field appearance="fill" class="insercion-campos__doble" *ngIf="fila.alternativa !== null || fila.condicion">
+                                <mat-label>Cuándo toca</mat-label>
+                                <input matInput maxlength="200" placeholder="Si adora a un dios bueno" [(ngModel)]="fila.condicion" [ngModelOptions]="{standalone: true}" (ngModelChange)="limpiarErrorProgresion()">
+                            </mat-form-field>
                             <mat-form-field appearance="fill" class="insercion-campos__doble">
                                 <mat-label>Dote adicional de tipo</mat-label>
                                 <mat-select [(ngModel)]="fila.id_tipo_dote" [ngModelOptions]="{standalone: true}" (ngModelChange)="limpiarErrorProgresion()">
@@ -422,9 +442,10 @@
                                 </mat-select>
                             </mat-form-field>
                             <mat-form-field appearance="fill" *ngIf="fila.velocidad">
-                                <mat-label>Pies (al menos)</mat-label>
+                                <mat-label>{{fila.se_suma ? 'Pies de más' : 'Pies (al menos)'}}</mat-label>
                                 <input matInput type="number" min="1" step="5" [(ngModel)]="fila.pies" [ngModelOptions]="{standalone: true}" (ngModelChange)="limpiarErrorProgresion()">
                             </mat-form-field>
+                            <mat-checkbox *ngIf="fila.velocidad" [(ngModel)]="fila.se_suma" [ngModelOptions]="{standalone: true}">Se suma a los que tiene</mat-checkbox>
                             <mat-form-field appearance="fill" class="insercion-campos__doble" *ngIf="fila.velocidad === 'volar'">
                                 <mat-label>Maniobrabilidad</mat-label>
                                 <mat-select [(ngModel)]="fila.id_maniobrabilidad" [ngModelOptions]="{standalone: true}">

@@ -26,6 +26,8 @@ export const MAXIMO_DESDE_PROGRESION = 100;
 export const MAXIMO_VALOR_PROGRESION = 100;
 /** El número más alto de un grupo opcional de rasgos (`elige_opcional`, como `Opcional` de los rasgos de una raza). */
 export const MAXIMO_GRUPO_OPCIONAL = 99;
+/** El número más alto de una elección entre varios rasgos (`alternativa`). */
+export const MAXIMO_ALTERNATIVA = 99;
 /** La cantidad de un bonificador condicional va de -100 a 100, sin el 0; su condición, hasta 200 letras. */
 export const MAXIMO_CANTIDAD_BONIFICADOR = 100;
 export const MAXIMO_CONDICION_BONIFICADOR = 200;
@@ -36,6 +38,7 @@ export type TipoVelocidadProgresion = NonNullable<RacialCreateProgresion['veloci
 export const MEDIDAS_PROGRESION: readonly { clave: MedidaProgresion; nombre: string; }[] = [
     { clave: 'dg', nombre: 'Dados de golpe' },
     { clave: 'nivel', nombre: 'Nivel de personaje' },
+    { clave: 'linea', nombre: 'Nivel de la línea de sangre' },
 ];
 
 /** Los movimientos del contrato, como los nombra la frase de la API («velocidad volando 30'»). */
@@ -61,6 +64,12 @@ export interface FilaProgresionRacial {
     valor: string;
     /** El grupo opcional de su raza del que elige otro rasgo (el segundo sigilo de poder); `null`, ninguno. */
     elige_opcional: number | null;
+    /** Los pies se suman a los que ya tiene, en vez de ser al menos esos. */
+    se_suma: boolean;
+    /** El número de la elección de la que es una opción (el rasgo que gana es uno de los de ese número); `null`, ninguna. */
+    alternativa: number | null;
+    /** Cuándo toca esa opción («si adora a un dios bueno»). */
+    condicion: string;
 }
 
 export type CatalogoCuentaComo = RacialCuentaComo['Catalogo'];
@@ -132,6 +141,7 @@ export function filaProgresionVacia(): FilaProgresionRacial {
     return {
         uid: uidDeFila('progresion'), medida: 'dg', desde: null, id_racial_gana: null, id_racial_sustituye: null,
         id_tipo_dote: null, velocidad: null, pies: null, id_maniobrabilidad: null, valor: '', elige_opcional: null,
+        se_suma: false, alternativa: null, condicion: '',
     };
 }
 
@@ -148,7 +158,7 @@ export function filasDeProgresion(racial: RacialDetalle | null | undefined): Fil
         const tipo = VELOCIDADES_PROGRESION.find((v) => v.clave === toText(fila.Velocidad?.Tipo).toLowerCase())?.clave ?? null;
         return {
             ...filaProgresionVacia(),
-            medida: fila.Medida === 'nivel' ? 'nivel' : 'dg',
+            medida: MEDIDAS_PROGRESION.find((m) => m.clave === fila.Medida)?.clave ?? 'dg',
             desde: Math.trunc(Number(fila.Desde)),
             id_racial_gana: toPositiveInt(fila.Gana?.Id),
             id_racial_sustituye: toPositiveInt(fila.Sustituye?.Id),
@@ -158,6 +168,9 @@ export function filasDeProgresion(racial: RacialDetalle | null | undefined): Fil
             id_maniobrabilidad: tipo ? toPositiveInt(fila.Velocidad?.Maniobrabilidad?.Id) : null,
             valor: toText(fila.Valor).trim(),
             elige_opcional: toPositiveInt(fila.Elige_opcional),
+            se_suma: !!tipo && fila.Velocidad?.Se_suma === true,
+            alternativa: toPositiveInt(fila.Alternativa),
+            condicion: toText(fila.Condicion).trim(),
         };
     });
 }
@@ -208,12 +221,19 @@ export function cuerpoDeProgresion(filas: readonly FilaProgresionRacial[]): Raci
             salida.velocidad = { tipo: fila.velocidad, pies: Math.trunc(Number(fila.pies)) };
             if (fila.velocidad === 'volar' && toPositiveInt(fila.id_maniobrabilidad))
                 salida.velocidad.id_maniobrabilidad = toPositiveInt(fila.id_maniobrabilidad)!;
+            if (fila.se_suma)
+                salida.velocidad.se_suma = true;
         }
         const valor = toText(fila.valor).trim();
         if (valor.length > 0)
             salida.valor = valor;
         if (esEntero(fila.elige_opcional))
             salida.elige_opcional = Math.trunc(Number(fila.elige_opcional));
+        if (esEntero(fila.alternativa))
+            salida.alternativa = Math.trunc(Number(fila.alternativa));
+        const condicion = toText(fila.condicion).trim();
+        if (condicion.length > 0)
+            salida.condicion = condicion;
         return salida;
     });
 }
@@ -257,6 +277,14 @@ export function falloDeProgresion(fila: FilaProgresionRacial, indice: number, id
     if (eligeOpcional && (!esEntero(fila.elige_opcional) || Number(fila.elige_opcional) < 1
         || Number(fila.elige_opcional) > MAXIMO_GRUPO_OPCIONAL))
         return `${n}: «Otro rasgo del grupo opcional» va de 1 a ${MAXIMO_GRUPO_OPCIONAL}.`;
+    if (!vacio(fila.alternativa)) {
+        if (!esEntero(fila.alternativa) || Number(fila.alternativa) < 1 || Number(fila.alternativa) > MAXIMO_ALTERNATIVA)
+            return `${n}: «Opción de la elección» va de 1 a ${MAXIMO_ALTERNATIVA}.`;
+        if (!toPositiveInt(fila.id_racial_gana))
+            return `${n}: una opción de una elección necesita el rasgo que gana.`;
+    }
+    if (toText(fila.condicion).trim().length > MAXIMO_CONDICION_BONIFICADOR)
+        return `${n}: la condición no puede pasar de ${MAXIMO_CONDICION_BONIFICADOR} letras.`;
     const daAlgo = toPositiveInt(fila.id_racial_gana) || toPositiveInt(fila.id_racial_sustituye) || toPositiveInt(fila.id_tipo_dote)
         || fila.velocidad || valor.length > 0 || eligeOpcional;
     if (!daAlgo)

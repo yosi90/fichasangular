@@ -74,7 +74,8 @@ import { normalizarDefensa, normalizarDinero, normalizarModificadoresEquipo, nor
 import { resumenClases } from './utils/resumen-clases';
 import { especialesConSusClases } from './utils/correccion-ficha';
 import { leerComodin } from './utils/comodin';
-import { clasePredilectaDeRaza, noPenalizaMulticlase, penalizacionExperiencia } from './utils/penalizacion-experiencia';
+import { normalizarEleccionesDeRasgos, normalizarLineaDeLaFicha } from './utils/linea-de-sangre-mapper';
+import { clasePredilectaDeRaza, conLaPenalizacionDeLaLinea, noPenalizaMulticlase, penalizacionExperiencia } from './utils/penalizacion-experiencia';
 import { idExtraHabilidadParaGuardar } from './utils/habilidad-extra-visible';
 import { errorDePerfil, mensajeDeError } from './utils/error-api';
 import { normalizarTamanoFicha } from './utils/tamano-efectivo';
@@ -1202,6 +1203,7 @@ export class PersonajeService {
         };
         const idRegion = Math.max(0, toInt(element?.id_region));
         const idPersonaje = toInt(element?.i);
+        const lineaDeSangre = normalizarLineaDeLaFicha(element?.lineaDeSangre);
 
         return {
             Id: idPersonaje,
@@ -1273,13 +1275,15 @@ export class PersonajeService {
             ExperienciaSesiones: experienciaSesiones,
             // La penalización de PX por multiclase, con la misma regla que la creación (MJ cap. 3): no se guarda. No cuentan
             // las de prestigio ni las que no penalizan la multiclase (las clases de monstruo), como en la creación.
-            Penalizacion_experiencia: penalizacionExperiencia(
+            Penalizacion_experiencia: conLaPenalizacionDeLaLinea(penalizacionExperiencia(
                 toArray<PersonajeClaseDto>(element?.clases).map((clase) => ({
                     id: toInt(clase?.id), nombre: toText(clase?.nombre).trim(), nivel: toNumber(clase?.nivel),
                     prestigio: noPenalizaMulticlase({ Prestigio: clase?.prestigio, Sin_penalizacion_multiclase: clase?.sinPenalizacionMulticlase }),
                 })),
                 clasePredilectaDeRaza(raza),
-            ),
+            ), lineaDeSangre?.penalizacionPx),
+            Linea_de_sangre: lineaDeSangre,
+            Elecciones_de_rasgos_pendientes: normalizarEleccionesDeRasgos(element?.eleccionesDeRasgosPendientes),
             Deidad: toText(element?.de),
             Alineamiento: toText(element?.ali),
             Genero: toText(element?.g),

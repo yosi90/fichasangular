@@ -1,4 +1,8 @@
 import { filasDeResistenciaConjuros } from './utils/resistencia-conjuros';
+import { armaduraNaturalDeRaciales } from './utils/habilidades-raciales';
+import { textoNivelDeLinea, textoProximoPlazo } from './utils/lineas-de-sangre';
+import { textoEleccionDeRasgo } from './utils/racial-progresion';
+import { AptitudSortilega } from 'src/app/interfaces/aptitud-sortilega';
 import { origenesDeResistenciaTotal, valorDeResistenciaTotal } from './utils/resistencias-energia';
 import { origenesDeVulnerabilidad, textoDeVulnerabilidad } from './utils/vulnerabilidades-energia';
 import { nombreConLaCriaturaDeLaMontura, notaDeLaMonturaDeLaFicha, textoDePenalizacion } from './utils/montura-ficha';
@@ -43,6 +47,12 @@ const CAMPOS_CARACTERISTICAS_PDF: ReadonlyArray<[Caracteristica, string]> = [
 const IDIOMAS_EN_HOJA = 9;
 const CUSTOM_EN_HOJA = 2;
 const PRIMERA_FILA_CUSTOM = 44;
+
+/** «Nivel de lanzador: 5» (el calculado o, sin él, el de su dato) y, si la tiene, su CD. */
+function lineaDeLanzadorDeSortilega(s: Partial<AptitudSortilega>): string {
+    const nivel = `${s.Nivel_lanzador_total ?? s.Nivel_lanzador ?? ''}`.trim();
+    return `Nivel de lanzador: ${nivel.length > 0 ? nivel : '0'}${(s.Cd ?? null) !== null ? `\r\nCD: ${s.Cd}` : ''}`;
+}
 
 @Injectable({
     providedIn: 'root'
@@ -91,7 +101,7 @@ export class FichaPersonajeService {
         form.getTextField('ca_armadura').setText('0');
         form.getTextField('ca_escudo').setText('0');
         form.getTextField('mod_tamaño_ca').setText(`${tamano?.modificador ?? 0}`);
-        form.getTextField('armadura_natural').setText(pj.Armadura_natural.toString());
+        form.getTextField('armadura_natural').setText(`${toNumber(pj.Armadura_natural) + armaduraNaturalDeRaciales(pj.Raciales)}`);
         form.getTextField('mod_desvio').setText(pj.Ca_desvio.toString());
         form.getTextField('mod_varios_ca').setText(pj.Ca_varios.toString());
         const { toque, desprevenido } = caToqueYDesprevenidaSinDefensa(pj);
@@ -267,6 +277,11 @@ export class FichaPersonajeService {
             const partes = pj.Reserva_psionica!.partes;
             notas += `\r\n\r\nPuntos de poder: ${pj.Reserva_psionica!.total} (${origenesDeLaReservaPsionica(pj.Reserva_psionica) ?? partes[0]?.origen ?? ''})`;
         }
+        // Su línea de sangre, con el plazo de su próximo nivel, y los rasgos que le faltan por elegir.
+        if (pj.Linea_de_sangre)
+            notas += `\r\n\r\nLínea de sangre: ${[`${pj.Linea_de_sangre.nombre}, ${textoNivelDeLinea(pj.Linea_de_sangre)}`,
+                textoProximoPlazo(pj.Linea_de_sangre)].filter(Boolean).join('. ')}`;
+        (pj.Elecciones_de_rasgos_pendientes ?? []).forEach((e) => { notas += `\r\n\r\nRasgo por elegir ${textoEleccionDeRasgo(e)}`; });
         // La montura especial y lo que pierde por una mascota perdida (desde la API 1.55.0): en las notas, aparte.
         if (pj.Montura)
             notas += `\r\n\r\nMontura: ${nombreConLaCriaturaDeLaMontura(pj.Montura)} ${notaDeLaMonturaDeLaFicha(pj.Montura)}`;
@@ -388,7 +403,7 @@ export class FichaPersonajeService {
             this.trySetText(form, `pag_con${contador}`, `${s?.Conjuro?.Manual ?? ''}`);
             // Los usos, como los da la API («3/día», «A voluntad»).
             const usos = `${s?.Usos_diarios ?? ''}`.trim();
-            this.trySetText(form, `desc_con${contador}`, `Usos diarios: ${usos.length > 0 ? usos : '-'}\r\nNivel de lanzador: ${toNumber((s as any)?.Nivel_lanzador)}\r\n${s?.Descripcion ? s.Descripcion : ''}`);
+            this.trySetText(form, `desc_con${contador}`, `Usos diarios: ${usos.length > 0 ? usos : '-'}\r\n${lineaDeLanzadorDeSortilega(s)}\r\n${s?.Descripcion ? s.Descripcion : ''}`);
             contador++;
         });
 

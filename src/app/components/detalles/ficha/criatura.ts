@@ -47,6 +47,9 @@ interface SortilegaCriatura {
     /** Un número o, la de un rasgo racial, un texto («igual a sus niveles de clase»). */
     Nivel_lanzador: number | string;
     Usos_diarios: string;
+    /** Las de un personaje: el nivel de lanzador y la CD, ya calculados por la API. */
+    Nivel_lanzador_total?: number | null;
+    Cd?: number | null;
     /** Los DG que hacen falta para tenerla (las de una plantilla). */
     Dg?: number | null;
 }
@@ -95,14 +98,24 @@ export function textoNivelLanzadorSortilega(valor: unknown): string {
     return Number.isFinite(Number(frase)) ? `NL ${frase}` : `Nivel de lanzador ${frase}`;
 }
 
-/** Las aptitudes sortílegas cuyo conjuro tiene nombre, con su nivel de lanzador, sus usos y los DG que pide. */
+/** El nivel de lanzador de una aptitud sortílega: el calculado con el personaje o, sin él, el de su dato. */
+export function nivelLanzadorDeSortilega(s: Pick<SortilegaCriatura, 'Nivel_lanzador' | 'Nivel_lanzador_total'>): number | string {
+    return s.Nivel_lanzador_total ?? s.Nivel_lanzador;
+}
+
+/** «CD 16», o vacío si no la tiene. */
+export function textoCdSortilega(cd: number | null | undefined): string {
+    return tieneNumeroVisible(cd) ? `CD ${cd}` : '';
+}
+
+/** Las aptitudes sortílegas cuyo conjuro tiene nombre, con su nivel de lanzador, su CD, sus usos y los DG que pide. */
 export function sortilegasVisibles(sortilegas: SortilegaCriatura[] | null | undefined): SortilegaFicha[] {
     return (sortilegas ?? [])
         .filter((s) => tieneTextoVisible(s?.Conjuro?.Nombre))
         .map((s) => ({
             id: toNumber(s.Conjuro.Id),
             nombre: `${s.Conjuro.Nombre}`.trim(),
-            detalle: [textoNivelLanzadorSortilega(s.Nivel_lanzador), textoVisible(s.Usos_diarios), textoDesdeDg(s.Dg)]
+            detalle: [textoNivelLanzadorSortilega(nivelLanzadorDeSortilega(s)), textoCdSortilega(s.Cd), textoVisible(s.Usos_diarios), textoDesdeDg(s.Dg)]
                 .filter(Boolean).join(' · '),
         }));
 }

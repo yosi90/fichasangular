@@ -73,7 +73,10 @@ import { caDeSiempreDeRaciales, camposCaDeLaRaza, partesDeSiempreDeRaciales } fr
 import { buildManiobrabilidadInfoSecciones, ManiobrabilidadLike, tieneManiobrabilidadVisible } from 'src/app/services/utils/maniobrabilidad-info';
 import { calcularNivelesLanzadorPersonaje } from 'src/app/services/utils/nivel-lanzador-personaje';
 import { normalizarTexto, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
-import { ajusteDePlantillas, dgsRacialesQueCuentan, nivelDeProgresionDeLaFicha } from 'src/app/services/utils/nivel-personaje';
+import { LineaDeSangreFicha } from 'src/app/interfaces/linea-de-sangre';
+import { textoNivelDeLinea, textoProximoPlazo } from 'src/app/services/utils/lineas-de-sangre';
+import { textoEleccionDeRasgo } from 'src/app/services/utils/racial-progresion';
+import { ajusteDePlantillas, dgsRacialesQueCuentan, nivelDeRangosDeLaFicha } from 'src/app/services/utils/nivel-personaje';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
 import {
     origenesDePartes,
@@ -955,7 +958,7 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
             : (this.pj?.Niveles_lanzador ?? []);
         if (this.pj) {
             this.pj.Niveles_lanzador = this.nivelesLanzador;
-            this.pj.Nivel_de_progresion = nivelDeProgresionDeLaFicha(this.pj, (entrada) => this.obtenerClaseCatalogoPorNombre(entrada?.Nombre));
+            this.pj.Nivel_de_progresion = nivelDeRangosDeLaFicha(this.pj, (entrada) => this.obtenerClaseCatalogoPorNombre(entrada?.Nombre));
         }
     }
 
@@ -1748,6 +1751,11 @@ ${envejecimiento}` : edades;
                 valor: clases.map((c) => textoClasePersonaje(c)).join(', ') || null,
                 enlaces: clases.map((c) => ({ texto: textoClasePersonaje(c), alPulsar: () => this.verDetallesClase(c.Nombre) })),
             },
+            // Su línea de sangre, el plazo de su próximo nivel y los rasgos que le faltan por elegir.
+            ...(pj.Linea_de_sangre ? this.datosDeLaLinea(pj.Linea_de_sangre) : []),
+            ...(pj.Elecciones_de_rasgos_pendientes ?? []).map((e) => ({
+                etiqueta: 'Rasgo por elegir', valor: textoEleccionDeRasgo(e), detalle: preview ? null : '· se elige al subir de nivel', ancho: 2,
+            })),
             // Sus ex clases (el paladín que se volvió vampiro): por qué, que no sube y lo que pierde (MJ págs. 26-55).
             ...clases.filter((c) => !!c.Ex).map((c) => ({ etiqueta: c.Ex!.Nombre, valor: textoExClasePersonaje(c), ancho: 2 })),
             { etiqueta: 'Nivel', valor: this.positivo(this.nivelPersonaje) ? this.nivelPersonaje : null, ayuda: this.nivelDisclaimer },
@@ -1798,6 +1806,16 @@ ${envejecimiento}` : edades;
             { etiqueta: 'Campaña', valor: preview ? null : this.texto(pj.Campana) || null },
             { etiqueta: 'Trama', valor: preview ? null : this.texto(pj.Trama) || null },
             { etiqueta: 'Subtrama', valor: preview ? null : this.texto(pj.Subtrama) || null },
+        ];
+    }
+
+    private datosDeLaLinea(linea: LineaDeSangreFicha): DatoFicha[] {
+        return [
+            {
+                etiqueta: 'Línea de sangre', valor: linea.nombre, detalle: `· ${textoNivelDeLinea(linea)}`,
+                alPulsar: () => this.verDetallesRacialPorNombre({ id: linea.id, nombre: linea.nombre }), ancho: 2,
+            },
+            { etiqueta: linea.fueraDePlazo ? 'Línea de sangre, fuera de plazo' : 'Próximo nivel de línea', valor: textoProximoPlazo(linea) || null, ancho: 2 },
         ];
     }
 

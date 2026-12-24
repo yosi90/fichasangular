@@ -437,7 +437,7 @@ export interface Personaje extends PersonajeSimple {
     /** Los rasgos que gana por su progresión y le faltan por elegir (`eleccionesDeRasgosPendientes` de la ficha). */
     Elecciones_de_rasgos_pendientes?: EleccionDeRasgoPendiente[];
     /**
-     * El de los rangos máximos, sin sus niveles sin avance (`nivelDeProgresionDeLaFicha`): lo anota el detalle con el catálogo
+     * El de los rangos máximos (`nivelDeRangosDeLaFicha`): lo anota el detalle con el catálogo
      * de clases, para la hoja en PDF.
      */
     Nivel_de_progresion?: number | null;

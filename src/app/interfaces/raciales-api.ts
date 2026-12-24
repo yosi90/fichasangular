@@ -24,11 +24,15 @@ export interface RacialCreateCore {
     /** La reducción del daño que da («10/mágica»; hasta 100 caracteres; vacía o `null`, ninguna); al modificar, sin ella se conserva. Tanda 8z. */
     reduccion_dano?: string | null;
     resistencia_conjuros?: string | null;
+    /** Lo que suma a la armadura natural que ya tenga; el formulario la manda si da alguna o si la tenía. */
+    armadura_natural?: number;
 }
 
 export interface RacialCreateDote {
     id_dote: number;
     id_extra?: number;
+    /** Quien ya la tiene elige otra cuyos prerrequisitos cumpla (el formulario lo manda siempre). */
+    otra_si_la_tiene?: boolean;
 }
 
 export interface RacialCreateHabilidadBase {
@@ -40,6 +44,8 @@ export interface RacialCreateHabilidadBase {
     condicion?: string;
     /** Rangos gratuitos por cada DG racial del personaje (sin él, 0; desde el 2026-12-04). */
     rangos_por_dg?: number;
+    /** No es un bonificador racial: se suma al de la raza. */
+    se_suma?: boolean;
 }
 
 export interface RacialCreateHabilidadCustom {
@@ -93,15 +99,19 @@ export interface RacialCreatePrerequisitos {
 
 /** Una fila de `progresion[]`: lo que el rasgo da o cambia desde N DG o nivel N (`RacialProgresion` al leer). */
 export interface RacialCreateProgresion {
-    medida: 'dg' | 'nivel';
+    medida: 'dg' | 'nivel' | 'linea';
     desde: number;
     id_racial_gana?: number;
     id_racial_sustituye?: number;
     id_tipo_dote?: number;
-    velocidad?: { tipo: 'correr' | 'nadar' | 'volar' | 'trepar' | 'excavar'; pies: number; id_maniobrabilidad?: number; };
+    velocidad?: { tipo: 'correr' | 'nadar' | 'volar' | 'trepar' | 'excavar'; pies: number; id_maniobrabilidad?: number; se_suma?: boolean; };
     valor?: string;
     /** Una elección más del grupo opcional de su raza con ese número (1-99): el segundo sigilo de poder del iluminiano. */
     elige_opcional?: number;
+    /** Las filas con el mismo número y `desde` son una elección: se gana uno de sus rasgos (1-99). */
+    alternativa?: number;
+    /** Cuándo toca esa opción, para quien elige (hasta 200 letras). */
+    condicion?: string;
 }
 
 /** Una raza o un tipo de criatura como el que cuenta quien tiene el rasgo (`Cuenta_como` al leer): una sola de las dos claves. */

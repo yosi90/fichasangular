@@ -1,6 +1,7 @@
 import type { Personaje } from 'src/app/interfaces/personaje';
 import { RacialDetalle, RacialProgresion, RacialProgresionVelocidad } from 'src/app/interfaces/racial';
 import { EleccionDeRasgoPendiente } from 'src/app/interfaces/linea-de-sangre';
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { alcanceDelRasgo, NivelesPorClase } from 'src/app/services/utils/lineas-de-sangre';
 import { toInt, toPositiveInt } from 'src/app/services/utils/normalizacion';
@@ -75,6 +76,12 @@ export function momentoDeProgresion(medida: RacialProgresion['Medida'], desde: n
     if (medida !== 'dg')
         return `a nivel ${desde}`;
     return desde === 1 ? 'a 1 DG' : `a los ${desde} DG`;
+}
+
+/** «a nivel 14: Aptitud luz del día (si es bueno) o Aptitud oscuridad profunda (si es maligno)». */
+export function textoEleccionDeRasgo(eleccion: EleccionDeRasgoPendiente): string {
+    return `${momentoDeProgresion(eleccion.Medida, eleccion.Desde)}: `
+        + unirLista(eleccion.Opciones.map((o) => o.Condicion ? `${o.Nombre} (${o.Condicion})` : o.Nombre), 'o');
 }
 
 type MedidasAlcanzadas = Record<RacialProgresion['Medida'], number>;

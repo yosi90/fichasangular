@@ -10,8 +10,10 @@ import { NuevaRacialComponent } from './nueva-racial.component';
  * `FINALIZADO_razas-mutadas`, 2026-11-12): cargado con el GET real de `rol_dev`, guardar sin tocar nada manda el cuerpo con el
  * que la API devolvió ese mismo GET (`src/testing/ida-y-vuelta-raciales.ts`); y lo que la API rechazaría no se manda.
  */
-/** El cuerpo de la muestra con lo que se manda siempre desde la API 1.81.0 (ninguno de la muestra lo lleva). */
-const conLoNuevo = (cuerpo: any) => ({ ...cuerpo, rc_formulas: [], racial: { ...cuerpo.racial, puntos_poder: 0, puntos_poder_por_nivel: 0 } });
+/** El cuerpo de la muestra con lo que se manda siempre desde la API 1.81.0 y la 1.82.0 (ninguno de la muestra lo lleva). */
+const conLoNuevo = (cuerpo: any) => ({ ...cuerpo, rc_formulas: [],
+    ...(cuerpo.dotes ? { dotes: cuerpo.dotes.map((d: any) => ({ ...d, otra_si_la_tiene: false })) } : {}),
+    racial: { ...cuerpo.racial, puntos_poder: 0, puntos_poder_por_nivel: 0 } });
 
 describe('NuevaRacialComponent (progresión, bonificadores e ida y vuelta)', () => {
     let component: NuevaRacialComponent;
@@ -194,6 +196,35 @@ describe('NuevaRacialComponent (progresión, bonificadores e ida y vuelta)', () 
         expect((component as any).construirPayload()).toEqual(conLoNuevo(cuerpo));
         expect(component.habilidadesBaseRows[0].rangos_por_dg).toBe(1);
         expect((caso.cuerpo.habilidades?.base ?? []).some((h: any) => 'rangos_por_dg' in h)).toBeFalse();
+    });
+
+    it('lo de las líneas de sangre va y vuelve intacto: el nivel de la línea, la elección con su condición, lo que se suma y la armadura natural', () => {
+        const get = {
+            ...IDA_Y_VUELTA_RACIALES[0].get, Armadura_natural: 1,
+            Dotes: [{ Id_dote: 5, Dote: 'Alerta', Id_extra: -1, Extra: '', Otra_si_la_tiene: true }],
+            Habilidades: { Base: [{ Id_habilidad: 3, Habilidad: 'Nadar', Rangos: 2, Id_extra: -1, Se_suma: true }], Custom: [] },
+            Progresion: [
+                { Medida: 'linea', Desde: 7, Gana: { Id: 12, Nombre: 'a' }, Alternativa: 1, Condicion: 'si es bueno' },
+                { Medida: 'linea', Desde: 7, Gana: { Id: 13, Nombre: 'b' }, Alternativa: 1, Condicion: 'si es maligno' },
+                { Medida: 'nivel', Desde: 2, Velocidad: { Tipo: 'Correr', Pies: 5, Se_suma: true } },
+            ],
+        };
+        editar(get);
+        expect(component.isDirty).toBeFalse();
+        const cuerpo = (component as any).construirPayload();
+        expect(cuerpo.racial.armadura_natural).toBe(1);
+        expect(cuerpo.dotes).toEqual([{ id_dote: 5, id_extra: -1, otra_si_la_tiene: true }]);
+        expect(cuerpo.habilidades.base[0].se_suma).toBeTrue();
+        expect(cuerpo.progresion).toEqual([
+            { medida: 'linea', desde: 7, id_racial_gana: 12, alternativa: 1, condicion: 'si es bueno' },
+            { medida: 'linea', desde: 7, id_racial_gana: 13, alternativa: 1, condicion: 'si es maligno' },
+            { medida: 'nivel', desde: 2, velocidad: { tipo: 'correr', pies: 5, se_suma: true } },
+        ]);
+        component.form.patchValue({ armadura_natural: 0 });
+        expect((component as any).construirPayload().racial.armadura_natural).toBe(0);
+        component.progresionRows[0].id_racial_gana = null;
+        expect((component as any).comprobarListas()).toBeTrue();
+        expect(component.errorProgresion).toContain('necesita el rasgo que gana');
     });
 
     it('las filas nuevas van al cuerpo con lo que tienen', () => {

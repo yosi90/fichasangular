@@ -63,6 +63,7 @@ import {
     FilaBonificadorRacial,
     FilaCuentaComo,
     FilaProgresionRacial,
+    MAXIMO_ALTERNATIVA,
     MAXIMO_GRUPO_OPCIONAL,
     MEDIDAS_PROGRESION,
     VELOCIDADES_PROGRESION,
@@ -140,6 +141,7 @@ interface DoteRow {
     uid: string;
     id_dote: number;
     id_extra: number;
+    otra_si_la_tiene: boolean;
     busqueda: string;
     extraBusqueda: string;
 }
@@ -153,6 +155,8 @@ interface HabilidadBaseRow {
     id_extra: number;
     se_considera_clasea: boolean;
     condicion: string;
+    /** No es un bonificador racial: se suma al de la raza. */
+    se_suma: boolean;
     busqueda: string;
     extraBusqueda: string;
 }
@@ -278,6 +282,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     readonly catalogosContra = CATALOGOS_CONTRA;
     readonly catalogosCuentaComo = CATALOGOS_CUENTA_COMO;
     readonly maximoGrupoOpcional = MAXIMO_GRUPO_OPCIONAL;
+    readonly maximoAlternativa = MAXIMO_ALTERNATIVA;
     customModalAbierto = false;
     customModalModo: 'crear' | 'editar' = 'crear';
     customModalRowUid = '';
@@ -305,6 +310,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     /** Lo que traía el rasgo cargado: con algo, el cuerpo manda el campo siempre, para poder quitarlo. */
     private energiaElegidaCargada = false;
     private reduccionDanoCargada = false;
+    private armaduraNaturalCargada = false;
     private resistenciaConjurosCargada = false;
 
     readonly form = this.fb.group({
@@ -320,6 +326,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         /** Los puntos de poder que da a la reserva y los que da por cada nivel de personaje (el kalashtar, 1); 0, ninguno. */
         puntos_poder: [0, [Validators.min(0), Validators.pattern(/^\d+$/)]],
         puntos_poder_por_nivel: [0, [Validators.min(0), Validators.pattern(/^\d+$/)]],
+        /** Lo que suma a la armadura natural que ya tenga; 0, nada. */
+        armadura_natural: [0, [Validators.min(0), Validators.pattern(/^\d+$/)]],
         /** Su energía es la de la resistencia a la energía de otro de sus rasgos (el rayo de la dromita; tanda 8z). */
         energia_elegida: [false],
         /** La reducción del daño que da («10/mágica», la aptitud demoníaca del fey'ri); vacía, ninguna. */
@@ -723,8 +731,10 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
 
     /** Elegir o quitar el movimiento: sin él, no hay pies ni maniobrabilidad; la maniobrabilidad, solo al volar. */
     cambiarVelocidadProgresion(fila: FilaProgresionRacial): void {
-        if (!fila.velocidad)
+        if (!fila.velocidad) {
             fila.pies = null;
+            fila.se_suma = false;
+        }
         if (fila.velocidad !== 'volar')
             fila.id_maniobrabilidad = null;
         this.errorProgresion = null;
@@ -1011,12 +1021,14 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
             cd_bonificador: toInt(racial?.Cd_bonificador),
             puntos_poder: toInt(racial?.Puntos_poder),
             puntos_poder_por_nivel: toInt(racial?.Puntos_poder_por_nivel),
+            armadura_natural: toInt(racial?.Armadura_natural),
             energia_elegida: racial?.Energia_elegida === true,
             reduccion_dano: this.texto(racial?.Reduccion_dano),
             resistencia_conjuros: this.texto(racial?.Resistencia_conjuros),
         });
         this.energiaElegidaCargada = racial?.Energia_elegida === true;
         this.reduccionDanoCargada = this.texto(racial?.Reduccion_dano).length > 0;
+        this.armaduraNaturalCargada = toInt(racial?.Armadura_natural) > 0;
         this.resistenciaConjurosCargada = this.texto(racial?.Resistencia_conjuros).length > 0;
 
         this.progresionRows = filasDeProgresion(racial);
@@ -1047,6 +1059,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         const idCaracteristicaCd = toInt(this.form.value.id_caracteristica_cd);
         const energiaElegida = this.form.value.energia_elegida === true;
         const reduccionDano = this.texto(this.form.value.reduccion_dano);
+        const armaduraNatural = toInt(this.form.value.armadura_natural);
         const resistenciaConjuros = this.texto(this.form.value.resistencia_conjuros);
         const payload: RacialCreateRequest = {
             racial: {
@@ -1061,6 +1074,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
                 puntos_poder_por_nivel: toInt(this.form.value.puntos_poder_por_nivel),
                 // Con valor, ahora o al cargar (`false`, `null`): al modificar, sin ellos se conservarían los que había.
                 ...(energiaElegida || this.energiaElegidaCargada ? { energia_elegida: energiaElegida } : {}),
+                ...(armaduraNatural > 0 || this.armaduraNaturalCargada ? { armadura_natural: armaduraNatural } : {}),
                 ...(reduccionDano.length > 0 || this.reduccionDanoCargada ? { reduccion_dano: reduccionDano || null } : {}),
                 ...(resistenciaConjuros.length > 0 || this.resistenciaConjurosCargada ? { resistencia_conjuros: resistenciaConjuros || null } : {}),
             },
@@ -1121,6 +1135,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
                 puntos_poder: toInt(payload?.racial?.puntos_poder),
                 puntos_poder_por_nivel: toInt(payload?.racial?.puntos_poder_por_nivel),
                 ...(payload?.racial?.energia_elegida !== undefined ? { energia_elegida: payload.racial.energia_elegida === true } : {}),
+                ...(payload?.racial?.armadura_natural !== undefined ? { armadura_natural: toInt(payload.racial.armadura_natural) } : {}),
                 ...(payload?.racial?.reduccion_dano !== undefined ? { reduccion_dano: this.texto(payload.racial.reduccion_dano) || null } : {}),
                 ...(payload?.racial?.resistencia_conjuros !== undefined ? { resistencia_conjuros: this.texto(payload.racial.resistencia_conjuros) || null } : {}),
             },
@@ -1208,6 +1223,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
             .map((row) => ({
                 id_dote: toInt(row.id_dote),
                 id_extra: toInt(row.id_extra) > 0 ? toInt(row.id_extra) : -1,
+                otra_si_la_tiene: row.otra_si_la_tiene === true,
             }));
     }
 
@@ -1222,6 +1238,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
                 se_considera_clasea: row.se_considera_clasea === true,
                 // Sin condición, cuenta siempre (la API la guarda NULL).
                 ...(this.texto(row.condicion).length > 0 ? { condicion: this.texto(row.condicion) } : {}),
+                ...(row.se_suma ? { se_suma: true } : {}),
             }));
     }
 
@@ -1310,11 +1327,12 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     private resetFormulario(): void {
         this.form.reset({
             nombre: '', descripcion: '', oficial: true, id_caracteristica_cd: 0, cd_dg_totales: false, cd_bonificador: 0,
-            puntos_poder: 0, puntos_poder_por_nivel: 0,
+            puntos_poder: 0, puntos_poder_por_nivel: 0, armadura_natural: 0,
             energia_elegida: false, reduccion_dano: '', resistencia_conjuros: '',
         });
         this.energiaElegidaCargada = false;
         this.reduccionDanoCargada = false;
+        this.armaduraNaturalCargada = false;
         this.resistenciaConjurosCargada = false;
         this.resetFilas();
         this.edicion.olvidar();
@@ -1385,6 +1403,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
             uid: this.uid(),
             id_dote: toInt(this.pick(item, 'Id_dote', 'id_dote', 'id', 'Id')),
             id_extra: toInt(this.pick(item, 'Id_extra', 'id_extra', 'i_ex', 'ie')),
+            otra_si_la_tiene: item?.Otra_si_la_tiene === true,
             busqueda: this.texto(this.pick(item, 'Dote', 'dote', 'Nombre', 'nombre')),
             extraBusqueda: this.texto(this.pick(item, 'Extra', 'extra', 'x')),
         }));
@@ -1400,6 +1419,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
             id_extra: toInt(this.pick(item, 'Id_extra', 'id_extra', 'i_ex', 'ie'), ID_EXTRA_HABILIDAD_SIN_EXTRA),
             se_considera_clasea: toBoolean(this.pick(item, 'Se_considera_clasea', 'se_considera_clasea', 'Clasea', 'clasea', 'sc')),
             condicion: this.texto(this.pick(item, 'Condicion', 'condicion', 'c')),
+            se_suma: item?.['Se_suma'] === true,
             busqueda: this.texto(this.pick(item, 'Habilidad', 'habilidad', 'Nombre', 'nombre', 'n')),
             extraBusqueda: this.texto(this.pick(item, 'Extra', 'extra', 'x')),
         }));
@@ -1503,11 +1523,11 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     }
 
     private crearDoteRow(): DoteRow {
-        return { uid: this.uid(), id_dote: 0, id_extra: 0, busqueda: '', extraBusqueda: '' };
+        return { uid: this.uid(), id_dote: 0, id_extra: 0, otra_si_la_tiene: false, busqueda: '', extraBusqueda: '' };
     }
 
     private crearHabilidadBaseRow(): HabilidadBaseRow {
-        return { uid: this.uid(), id_habilidad: 0, rangos: 0, rangos_por_dg: 0, id_extra: ID_EXTRA_HABILIDAD_SIN_EXTRA, se_considera_clasea: false, condicion: '', busqueda: '', extraBusqueda: '' };
+        return { uid: this.uid(), id_habilidad: 0, rangos: 0, rangos_por_dg: 0, id_extra: ID_EXTRA_HABILIDAD_SIN_EXTRA, se_considera_clasea: false, condicion: '', se_suma: false, busqueda: '', extraBusqueda: '' };
     }
 
     private crearHabilidadCustomRow(): HabilidadCustomRow {

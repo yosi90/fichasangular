@@ -127,6 +127,11 @@ export function textoPlazos(plazos: readonly number[] | null | undefined): strin
     return `${lista.length} niveles de su clase, antes de los niveles ${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`;
 }
 
+/** «nivel 5, con 1 de sus 3 niveles». */
+export function textoNivelDeLinea(linea: LineaDeSangreFicha): string {
+    return `nivel ${linea.nivel}, con ${linea.niveles} de ${linea.nivelesMaximos === 1 ? 'su nivel' : `sus ${linea.nivelesMaximos} niveles`}`;
+}
+
 /** Lo siguiente que le toca a su línea: «Toma su 2.º nivel de línea antes del nivel 6.»; `''` si ya los tiene todos. */
 export function textoProximoPlazo(linea: LineaDeSangreFicha | null | undefined): string {
     if (!linea || linea.proximoPlazo === null)
