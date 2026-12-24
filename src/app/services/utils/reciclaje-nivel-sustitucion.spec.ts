@@ -274,6 +274,17 @@ describe('El reciclaje de un nivel de sustitución (R8, tanda 2)', () => {
         expect(rangos(10)).toBe(toInt((guardado.entrada.colecciones?.habilidades?.base ?? []).find((h: any) => toInt(h.idHabilidad) === 10)?.rangos) - 1);
     });
 
+    it('la habilidad que añade el juego, si la clase ya tiene su familia sin especialidad en otro hueco, no es nueva (como la API)', () => {
+        const api = guerreroConSustitucionApi();
+        api.Habilidades.Base.push({ Id_habilidad: 22, Habilidad: 'Saber', Id_extra: 0, Extra: 'Elegir' });
+        const guardado = conRangos(crearYGuardar(ENANO, GUERRERO, null), 10, 2);
+        const svc = subir(guardado, ENANO);
+        svc.setCatalogoHabilidades([...HABILIDADES, { ...HABILIDADES[1], Id_habilidad: 22 }] as any);
+        svc.setCatalogoClases([normalizeClase({ Nivel_max_claseo: 20, ...api }), BARBARO, EXPLORADOR, HECHICERO]);
+        const [hueco] = huecosDeNivelSustitucion(svc, true);
+        expect(plan(svc, guardado.entrada, hueco, hueco.opciones[0]).analisis.habilidadesAnadidas).toEqual([]);
+    });
+
     it('el guerrero enano 1 que vuelve al estándar: −2 PG, la dote adicional de vuelta y el cuerpo con pone null', () => {
         const guardado = conRangos(crearYGuardar(ENANO, GUERRERO, 11), 21, 2);
         const svc = subir(guardado, ENANO);

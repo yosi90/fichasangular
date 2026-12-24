@@ -8,7 +8,7 @@ import { sacarPrimero } from './correccion-ficha';
 import { minusculaInicial } from './formato-registros';
 import { textoConSigno } from './equipo-texto';
 import { esLaHabilidad, idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from './habilidad-extra-visible';
-import { laNombraLaClase } from './habilidades-de-clase';
+import { laNombraLaClase, referenciaDeHabilidad } from './habilidades-de-clase';
 import { nivelDelOrden, origenDeNivelDeClase, ponerNivelDeSustitucion } from './niveles-creacion';
 import {
     NivelDeSustitucion, RefHabilidadDeSustitucion, conjurosConocidosDelNivel, detalleConSustituciones, habilidadesDelJuego,
@@ -282,24 +282,25 @@ function conElNivelCambiado<T>(motor: NuevoPersonajeService, hueco: HuecoDeNivel
 /** Las habilidades de clase de un nivel de la clase: las suyas, con lo que añade su juego y sin lo que quita. */
 function habilidadesDelNivel(motor: NuevoPersonajeService, clase: Clase, nivel: NivelDeSustitucion | null): RefHabilidadDelNivel[] {
     const ref = (r: Record<string, any>): RefHabilidadDelNivel => ({
-        idHabilidad: toInt(r?.['Id_habilidad'] ?? r?.['id_habilidad'] ?? r?.['Id']),
-        idExtra: r?.['Id_extra'] === undefined || r?.['Id_extra'] === null ? -1 : toInt(r['Id_extra']),
+        ...referenciaDeHabilidad(r),
         nombre: `${r?.['Habilidad'] ?? r?.['Nombre'] ?? ''}${toInt(r?.['Id_extra']) > 0 && r?.['Extra'] ? ` (${r['Extra']})` : ''}`,
     });
     const { anade, quita } = habilidadesDelJuego(nivel?.juego);
     const quitadas = quita.map((q) => ref(q as unknown as Record<string, any>));
     const lista = motor.habilidadesDeClaseDeLaClase(clase).map(ref)
-        .filter((h) => !quitadas.some((q) => mismaHabilidad(q, h)));
+        .filter((h) => !quitadas.some((q) => laNombra(motor, q, h)));
     anade.map((a) => ref(a as unknown as Record<string, any>)).forEach((a) => {
-        if (!lista.some((h) => mismaHabilidad(h, a)))
+        if (!lista.some((h) => laNombra(motor, h, a)))
             lista.push(a);
     });
     return lista.filter((h) => h.idHabilidad > 0);
 }
 
-/** Si dos referencias son la misma habilidad (un extra −1 o 0 vale para cualquiera). */
-function mismaHabilidad(a: Pick<RefHabilidadDelNivel, 'idHabilidad' | 'idExtra'>, b: Pick<RefHabilidadDelNivel, 'idHabilidad' | 'idExtra'>): boolean {
-    return a.idHabilidad === b.idHabilidad && (a.idExtra <= 0 || b.idExtra <= 0 || a.idExtra === b.idExtra);
+type HabilidadNombrada = Pick<RefHabilidadDelNivel, 'idHabilidad' | 'idExtra'>;
+
+/** Si `ref`, de la lista de un nivel, nombra esa habilidad: por su especialidad o por su familia (`laNombraLaClase`), como `_nombra` de la API. */
+function laNombra(motor: NuevoPersonajeService, ref: HabilidadNombrada, habilidad: HabilidadNombrada): boolean {
+    return laNombraLaClase(ref, habilidad.idHabilidad, habilidad.idExtra, (id) => motor.especialidadesDelCatalogo(id));
 }
 
 const claveDeFila = (f: FilaDeTablaDeClase) => `${f.tipo}:${f.id}:${extraComparable(f.idExtra)}`;
@@ -348,8 +349,8 @@ export function analizarElNivel(motor: NuevoPersonajeService, entrada: Personaje
     const puntos = (puntosHabilidadDelNivel(clase, pone.nivel) - puntosHabilidadDelNivel(clase, hueco.tiene)) * (hueco.indiceNivel === 0 ? MULTIPLICADOR_PRIMER_NIVEL : 1);
     const listaAntes = habilidadesDelNivel(motor, clase, hueco.tiene);
     const listaDespues = habilidadesDelNivel(motor, clase, pone.nivel);
-    const habilidadesAnadidas = listaDespues.filter((h) => !listaAntes.some((a) => mismaHabilidad(a, h)));
-    const habilidadesQuitadas = listaAntes.filter((h) => !listaDespues.some((d) => mismaHabilidad(d, h)));
+    const habilidadesAnadidas = listaDespues.filter((h) => !listaAntes.some((a) => laNombra(motor, a, h)));
+    const habilidadesQuitadas = listaAntes.filter((h) => !listaDespues.some((d) => laNombra(motor, d, h)));
     const sobreElTope = rangosPorEncimaDelTope(motor, clase, hueco, habilidadesQuitadas, nivelPersonaje);
     if (sobreElTope.length > 0)
         motivos.push(`El nivel nuevo no tiene de clase ${sobreElTope.join(', ')}, y tiene más rangos que el tope de una transclásea.`);
@@ -518,18 +519,17 @@ function rangosPorEncimaDelTope(motor: NuevoPersonajeService, clase: Clase, huec
         return [];
     const pj = motor.PersonajeCreacion;
     const tope = limiteRangosHabilidad(nivelPersonaje, false);
-    const familia = (id: number) => motor.especialidadesDelCatalogo(id);
     const otrosNiveles = (pj.Orden_niveles ?? []).filter((o) => toInt(o?.idClase) === hueco.idClase && toInt(o?.nivelClase) !== hueco.nivelClase)
         .map((o) => habilidadesDelNivel(motor, clase, nivelDeSustitucion(clase, o?.idNivelSustitucion)));
     const otrasClases = (pj.desgloseClases ?? []).filter((c) => toInt(c?.Nivel) > 0 && toInt(c?.Id) !== hueco.idClase)
         .map((c) => motor.claseDelCatalogo(toInt(c?.Id))).filter((c): c is Clase => !!c)
         .map((c) => habilidadesDelNivel(motor, c, null));
     return quitadas.flatMap((q) => {
-        const enOtro = [...otrosNiveles, ...otrasClases].some((lista) => lista.some((h) => laNombraLaClase(h, q.idHabilidad, q.idExtra, familia)));
+        const enOtro = [...otrosNiveles, ...otrasClases].some((lista) => lista.some((h) => laNombra(motor, h, q)));
         if (enOtro)
             return [];
         return (pj.Habilidades ?? [])
-            .filter((h) => !h?.Custom && laNombraLaClase(q, toInt(h?.Id), idExtraHabilidadParaGuardar(h), familia) && toNumber(h?.Rangos) > tope)
+            .filter((h) => !h?.Custom && laNombra(motor, q, { idHabilidad: toInt(h?.Id), idExtra: idExtraHabilidadParaGuardar(h) }) && toNumber(h?.Rangos) > tope)
             .map((h) => nombreDeHabilidadConExtra(h));
     });
 }
@@ -604,7 +604,7 @@ export function habilidadesParaLosPuntos(motor: NuevoPersonajeService, entrada: 
             const idExtra = Math.max(0, idExtraHabilidadParaGuardar(h));
             const guardada = guardadas.find((g) => toInt(g?.idHabilidad) === idHabilidad && mismoExtra(toInt(g?.idExtra), idExtra));
             const rangos = toInt(guardada?.rangos ?? h.Rangos);
-            const deLaLista = lista.some((r) => laNombraLaClase(r, idHabilidad, idExtra, (id) => motor.especialidadesDelCatalogo(id)));
+            const deLaLista = lista.some((r) => laNombra(motor, r, { idHabilidad, idExtra }));
             const tope = limiteRangosHabilidad(nivelPersonaje, deLaLista || motor.esHabilidadDeClaseEnAlguna(h));
             const coste = deLaLista ? COSTE_RANGO_CLASEA : COSTE_RANGO_TRANSCLASEA;
             const maximo = puntos < 0 ? Math.min(rangos, -puntos) : Math.max(0, Math.min(tope - rangos, Math.floor(puntos / coste)));
@@ -643,7 +643,7 @@ export function destinosDelTraspaso(motor: NuevoPersonajeService, analisis: Anal
     const tope = limiteRangosHabilidad(nivelPersonaje, true);
     return (motor.PersonajeCreacion.Habilidades ?? [])
         .filter((h) => !h?.Custom && toInt(h?.Id) > 0)
-        .filter((h) => analisis.habilidadesAnadidas.some((a) => laNombraLaClase(a, toInt(h.Id), idExtraHabilidadParaGuardar(h), (id) => motor.especialidadesDelCatalogo(id))))
+        .filter((h) => analisis.habilidadesAnadidas.some((a) => laNombra(motor, a, { idHabilidad: toInt(h.Id), idExtra: idExtraHabilidadParaGuardar(h) })))
         .map((h) => {
             const idExtra = idExtraHabilidadParaGuardar(h);
             const base = { idHabilidad: toInt(h.Id), idExtra: Math.max(0, idExtra), nombre: nombreDeHabilidadConExtra(h), rangos: toInt(h.Rangos) };

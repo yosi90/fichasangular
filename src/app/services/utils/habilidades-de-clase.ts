@@ -1,6 +1,7 @@
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { ClaveHabilidad, claveHabilidad } from './habilidad-clave';
 import { idExtraHabilidadParaGuardar } from './habilidad-extra-visible';
+import { sonDeLaMismaFamilia } from './habilidad-familia';
 
 /**
  * De qué habilidades es de clase una clase (un juego de sustitución, un dominio…), como listas de claves. Una habilidad sin
@@ -57,6 +58,14 @@ export function sinLaHabilidad(claves: readonly ClaveHabilidad[], clave: ClaveHa
         .filter((c) => c !== claveDeEspecialidad(idExtra));
 }
 
+/** La habilidad y la especialidad (0 o -1, sin fijar) que nombra una referencia de una clase, un dominio o un juego de sustitución. */
+export function referenciaDeHabilidad(ref: Record<string, any> | null | undefined): { idHabilidad: number; idExtra: number; } {
+    return {
+        idHabilidad: toInt(ref?.['Id_habilidad'] ?? ref?.['id_habilidad'] ?? ref?.['Id']),
+        idExtra: toInt(ref?.['Id_extra'] ?? ref?.['id_extra'] ?? -1),
+    };
+}
+
 /** Si la referencia de una clase (`idHabilidad`, y `idExtra` 0 o -1 sin especialidad fija) nombra esa habilidad con esa especialidad. */
 export function laNombraLaClase(ref: { idHabilidad: number; idExtra: number; }, idHabilidad: number, idExtra: number,
     familia: (idHabilidad: number) => readonly number[]): boolean {
@@ -65,5 +74,5 @@ export function laNombraLaClase(ref: { idHabilidad: number; idExtra: number; }, 
         return ref.idHabilidad === idHabilidad;
     if (ref.idExtra > 0)
         return ref.idExtra === idExtra;
-    return ref.idHabilidad === idHabilidad || familia(idHabilidad).some((id) => deLaRef.includes(id));
+    return ref.idHabilidad === idHabilidad || sonDeLaMismaFamilia(familia(idHabilidad), deLaRef);
 }

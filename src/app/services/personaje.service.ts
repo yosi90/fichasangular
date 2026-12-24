@@ -302,6 +302,8 @@ export class PersonajeService {
         const idRaza = toInt(personaje?.Raza?.Id);
         // El suyo, no el que gana con sus clases o sus dotes (la API lo deriva al leer la ficha).
         const idTipoCriatura = toInt((personaje?.Identidad_propia ?? personaje)?.Tipo_criatura?.Id);
+        // Sin las que dan los rasgos de sus aptitudes de clase, que la API también suma.
+        const velocidades = personaje?.Velocidades_propias ?? personaje;
         const idCampana = toInt(contextoIds?.idCampana);
         const idTrama = toInt(contextoIds?.idTrama);
         const idSubtrama = toInt(contextoIds?.idSubtrama);
@@ -378,12 +380,12 @@ export class PersonajeService {
             // Sin ningún DG (un PNJ sin clases ni DG raciales), 0: no tiene PG de DG.
             puntosGolpe: Math.max(0, toInt(personaje?.Vida)),
             pgsLic: toInt(personaje?.Pgs_lic),
-            correr: toInt((personaje?.Velocidades_propias ?? personaje)?.Correr),
-            nadar: toInt((personaje?.Velocidades_propias ?? personaje)?.Nadar),
-            volar: toInt((personaje?.Velocidades_propias ?? personaje)?.Volar),
+            correr: toInt(velocidades?.Correr),
+            nadar: toInt(velocidades?.Nadar),
+            volar: toInt(velocidades?.Volar),
             idManiobrabilidad: idManiobrabilidad > 0 ? idManiobrabilidad : 0,
-            trepar: toInt((personaje?.Velocidades_propias ?? personaje)?.Trepar),
-            excavar: toInt((personaje?.Velocidades_propias ?? personaje)?.Excavar),
+            trepar: toInt(velocidades?.Trepar),
+            excavar: toInt(velocidades?.Excavar),
             espacio: toInt((personaje as any)?.Espacio),
             alcance: toInt((personaje as any)?.Alcance),
             idEspArcana: idEspArcana > 0 ? idEspArcana : 0,

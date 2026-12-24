@@ -6,6 +6,7 @@ import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { alcanceDelRasgo, NivelesPorClase } from 'src/app/services/utils/lineas-de-sangre';
 import { ORIGEN_DOTE_ADICIONAL } from 'src/app/services/utils/niveles-creacion';
 import { toInt, toPositiveInt } from 'src/app/services/utils/normalizacion';
+import { TIPOS_VELOCIDAD } from 'src/app/services/utils/racial-mapper';
 
 /**
  * Lo que un rasgo racial da o cambia al llegar a N DG o a nivel N de personaje (`Progresion` de cada racial; contrato
@@ -271,6 +272,14 @@ export function velocidadConProgresion(
     terrestre = 0,
 ): number {
     return Math.max(Number(actual) || 0, Number(velocidades[tipo]?.Pies) || 0, velocidades[tipo]?.Como_terrestre ? Number(terrestre) || 0 : 0) + toInt(velocidades[tipo]?.Se_suma);
+}
+
+/** Todas sus velocidades (`actuales`) con las de la progresión (`velocidadConProgresion`). */
+export function velocidadesConProgresion(
+    actuales: Partial<Record<TipoVelocidadProgresion, number | null>>,
+    velocidades: ResultadoProgresionRacial['velocidades'],
+): Record<TipoVelocidadProgresion, number> {
+    return Object.fromEntries(TIPOS_VELOCIDAD.map((tipo) => [tipo, velocidadConProgresion(actuales[tipo], tipo, velocidades)])) as Record<TipoVelocidadProgresion, number>;
 }
 
 /**

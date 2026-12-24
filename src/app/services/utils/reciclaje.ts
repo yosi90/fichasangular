@@ -10,7 +10,7 @@ import { loNecesitaPorSusExtras } from './aptitudes-clase';
 import { claveDoteDeLaFicha, DoteDeLaFicha, sacarDoteDeLaFicha, sacarPrimero, sinLosConjurosDeDotesQueSeVan } from './correccion-ficha';
 import { textoConSigno } from './equipo-texto';
 import { esLaHabilidad, idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from './habilidad-extra-visible';
-import { laNombraLaClase } from './habilidades-de-clase';
+import { laNombraLaClase, referenciaDeHabilidad } from './habilidades-de-clase';
 import { claveDeHabilidadConExtra, extraComparable, mismoExtra, normalizarTexto, toInt, toNumber } from './normalizacion';
 import { limiteRangosHabilidad } from './puntos-habilidad';
 import type { ConocidosQueFaltan } from './reglas-magia';
@@ -686,11 +686,8 @@ export function idiomasParaReciclar(motor: NuevoPersonajeService, entrada: Perso
  * fija, cualquiera de su familia).
  */
 function esHabilidadDeClaseDe(motor: NuevoPersonajeService, clase: Clase, idHabilidad: number, idExtra: number): boolean {
-    return motor.habilidadesDeClaseDeLaClase(clase).some((ref) => {
-        const id = toInt(ref?.['Id_habilidad'] ?? ref?.['id_habilidad'] ?? ref?.['Id']);
-        const extra = toInt(ref?.['Id_extra'] ?? ref?.['id_extra']);
-        return laNombraLaClase({ idHabilidad: id, idExtra: extra }, toInt(idHabilidad), toInt(idExtra), (x) => motor.especialidadesDelCatalogo(x));
-    });
+    return motor.habilidadesDeClaseDeLaClase(clase).some((ref) =>
+        laNombraLaClase(referenciaDeHabilidad(ref), toInt(idHabilidad), toInt(idExtra), (id) => motor.especialidadesDelCatalogo(id)));
 }
 
 /** Las habilidades con rangos comprados en la ficha (`entrada`), de las que se pueden traspasar rangos. */

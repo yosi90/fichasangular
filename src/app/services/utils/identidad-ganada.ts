@@ -4,7 +4,7 @@ import { RacialDetalle } from 'src/app/interfaces/racial';
 import { SubtipoRef, SubtipoResumen } from 'src/app/interfaces/subtipo';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
 import { sinLosQueIncluyeElTipo } from 'src/app/services/utils/subtipos-del-tipo';
-import { AptitudConSubtipo } from 'src/app/services/utils/vulnerabilidades-energia';
+import { AptitudConSubtipo, subtiposDeLaAptitud } from 'src/app/services/utils/vulnerabilidades-energia';
 
 /**
  * Lo que el personaje es por sus clases y sus dotes, sin guardarse con él: los rasgos raciales que dan sus aptitudes de
@@ -89,15 +89,8 @@ export function identidadGanada(datos: {
         if (id > 0 && !lista.some((s) => toInt(s.Id) === id))
             lista.push({ Id: id, Nombre: `${subtipo?.Nombre ?? ''}`.trim() });
     };
-    datos.aptitudes.forEach((aptitud) => {
-        const especial = datos.aptitudesConSubtipo.get(toInt(aptitud?.Id));
-        sumar(ganada.subtipos, especial?.Subtipo);
-        // El del extra que eligió en otra (Perfección elemental, el de su energía).
-        const idOtra = toInt(especial?.Subtipo_del_extra_de?.Id);
-        const extras = idOtra > 0 ? datos.aptitudesConSubtipo.get(idOtra)?.Extras ?? [] : [];
-        datos.aptitudes.filter((a) => idOtra > 0 && toInt(a?.Id) === idOtra).forEach((a) =>
-            sumar(ganada.subtipos, extras.find((extra) => toInt(extra?.Id_extra) === toInt(a?.Id_extra))?.Subtipo));
-    });
+    datos.aptitudes.flatMap((aptitud) => subtiposDeLaAptitud(aptitud?.Id, datos.aptitudes, datos.aptitudesConSubtipo))
+        .forEach((subtipo) => sumar(ganada.subtipos, subtipo));
     loQueDanSusAptitudes(datos.clases, datos.aptitudes, (fila) => fila.Tipo_criatura ? [fila.Tipo_criatura] : []).forEach(({ dado }) => {
         ganada.tipo = dado.Tipo;
         sumar(ganada.subtipos, dado.Subtipo);

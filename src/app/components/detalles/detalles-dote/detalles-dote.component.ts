@@ -17,7 +17,7 @@ import {
     agruparPrerrequisitos,
     destinoPrerrequisito,
 } from 'src/app/services/utils/prerrequisito-frase';
-import { mayusculaInicial } from 'src/app/services/utils/formato-registros';
+import { mayusculaInicial, minusculaInicial } from 'src/app/services/utils/formato-registros';
 
 @Component({
     selector: 'app-detalles-dote',
@@ -112,7 +112,7 @@ export class DetallesDoteComponent {
     /** «Sangre dracónica», «Fuego (durante la furia)». */
     private textoSubtipos(quita: boolean): string {
         return (this.doteData?.Subtipos ?? []).filter((subtipo) => subtipo.Quita === quita)
-            .map(({ Nombre, Condicion }) => mayusculaInicial(Nombre) + (Condicion ? ` (${Condicion.charAt(0).toLocaleLowerCase('es')}${Condicion.slice(1)})` : ''))
+            .map(({ Nombre, Condicion }) => mayusculaInicial(Nombre) + (Condicion ? ` (${minusculaInicial(Condicion)})` : ''))
             .join(', ');
     }
 

@@ -91,7 +91,7 @@ import { ajusteDeLosRaciales, getClaveSeleccionRacial, resolverRacialesFinales, 
 import { evaluarGruposParaSelectorRacial } from './utils/racial-prerrequisitos';
 import { gruposDeLaPlantilla, plantillaConLoQueTiene, plantillaConSusElecciones } from './utils/plantilla-elecciones';
 import type { GrupoRacialOpcionalModal } from 'src/app/components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
-import { aplicarProgresionRacial, esLaDoteDelRasgo, idsDeAlternativas, momentoDeProgresion, rasgosSinLaProgresion, ResultadoProgresionRacial, tieneProgresionRacial, velocidadConProgresion } from './utils/racial-progresion';
+import { aplicarProgresionRacial, esLaDoteDelRasgo, idsDeAlternativas, momentoDeProgresion, rasgosSinLaProgresion, ResultadoProgresionRacial, tieneProgresionRacial, velocidadesConProgresion } from './utils/racial-progresion';
 import { rasgosPosibles, sortilegasConLasDeRasgos, sortilegasSinLasDeLasDotes } from './utils/racial-sortilegas';
 import { estadoDeLaLinea, motivoClaseDeLinea, nivelesDeLinea, ORIGEN_LINEA_DE_SANGRE, rasgoDeLinea } from './utils/lineas-de-sangre';
 import { calcularResistenciaConjuros, medidasDelPersonaje, rcDeLaPlantilla, rcDeLaRaza, rcDeLosRasgos } from './utils/resistencia-conjuros';
@@ -108,7 +108,7 @@ import { doteQueSeUsa, esDoteSinUso } from './utils/dote-mapper';
 import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, ExClaseDelPersonaje, HabilidadParaPrerrequisitos, conLasQueCumplenComo, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
 import { ClaveHabilidad, claveDeHabilidad, claveHabilidad, clavesDeReferenciaGuardada } from './utils/habilidad-clave';
-import { clavesDeClase, esDeLaLista, laNombraLaClase, sinLaHabilidad } from './utils/habilidades-de-clase';
+import { clavesDeClase, esDeLaLista, laNombraLaClase, referenciaDeHabilidad, sinLaHabilidad } from './utils/habilidades-de-clase';
 import { CapacidadEsencia, Chakra, FormacionIncarnumDto, Fusion, PersonajeIncarnum } from '../interfaces/incarnum';
 import {
     EntradaIncarnumBorrador, aumentosMoldeadorPorClase, calcularIncarnumBorrador, capacidadExtraDeSusClases, chakrasDeSusClases, clasesObjetivoAumentoMoldeador,
@@ -175,7 +175,7 @@ import {
 import { claveDeDote, extraComparable, idNombres, mismoExtra, normalizarTexto, primerEntero, sinRepetidos, toArray, toBoolean, toInt, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
 import { esPnj, leerTipoPersonaje, TipoPersonaje } from 'src/app/services/utils/tipo-personaje';
 import { caracteristicaDeHabilidadPorTipo, normalizarHabilidadesCaracteristica } from 'src/app/services/utils/tipo-habilidad-caracteristica';
-import { esLaHabilidad, extraHabilidadElegido, idExtraHabilidadParaGuardar } from 'src/app/services/utils/habilidad-extra-visible';
+import { extraHabilidadElegido, idExtraHabilidadParaGuardar } from 'src/app/services/utils/habilidad-extra-visible';
 import { NOMBRES_CARACTERISTICAS, ajustesCaracteristicaDeRaciales, caracteristicaPorId, caracteristicaPorTexto, caracteristicasPerdidasDe, modificadorCaracteristica, modificadorParaSumar } from './utils/caracteristicas';
 import { experienciaParaNivel } from './utils/experiencia-nivel';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
@@ -1981,12 +1981,17 @@ export class NuevoPersonajeService {
      * clase psiónica, aunque su reserva sea 0, o con reserva de puntos de poder. Sin los que ya tiene (`tiene`). No se guardan.
      */
     private subtiposPorSerPsionico(idDoteJuzgada = 0, tiene: ReadonlyArray<{ Id?: number; }> = this.personajeCreacion?.Subtipos ?? []): SubtipoRef[] {
-        const delCatalogo = this.catalogoSubtipos.filter((s) => s.Por_ser_psionico);
-        if (delCatalogo.length < 1 || !(this.clasesDelDesglose().some(({ clase, nivel }) => nivel > 0 && clase?.Conjuros?.Psionicos)
+        const nuevos = this.subtiposConLaMarca('Por_ser_psionico', tiene);
+        if (nuevos.length < 1 || !(this.clasesDelDesglose().some(({ clase, nivel }) => nivel > 0 && clase?.Conjuros?.Psionicos)
             || this.resolverReservaPsionicaActual(idDoteJuzgada) > 0))
             return [];
+        return nuevos;
+    }
+
+    /** Los subtipos del catálogo con esa marca que no `tiene`. */
+    private subtiposConLaMarca(marca: 'Por_ser_psionico' | 'Por_reserva_esencia', tiene: ReadonlyArray<{ Id?: number; }>): SubtipoRef[] {
         const ya = new Set(tiene.map((s) => toInt(s?.Id)));
-        return delCatalogo.filter((s) => !ya.has(toInt(s.Id))).map((s) => ({ Id: toInt(s.Id), Nombre: `${s.Nombre ?? ''}` }));
+        return this.catalogoSubtipos.filter((s) => s[marca] && !ya.has(toInt(s.Id))).map((s) => ({ Id: toInt(s.Id), Nombre: `${s.Nombre ?? ''}` }));
     }
 
     /**
@@ -1996,14 +2001,11 @@ export class NuevoPersonajeService {
      */
     subtiposPorReserva(bloque?: PersonajeIncarnum | null, tiene: ReadonlyArray<{ Id?: number; }> = this.personajeCreacion?.Subtipos ?? [])
         : SubtipoRef[] {
-        const delCatalogo = this.catalogoSubtipos.filter((s) => s.Por_reserva_esencia);
-        if (delCatalogo.length < 1)
+        const nuevos = this.subtiposConLaMarca('Por_reserva_esencia', tiene);
+        if (nuevos.length < 1)
             return [];
         const reserva = toInt((bloque === undefined ? this.getIncarnumBorrador() : bloque)?.reserva?.total);
-        if (reserva <= 0)
-            return [];
-        const ya = new Set(tiene.map((s) => toInt(s?.Id)));
-        return delCatalogo.filter((s) => !ya.has(toInt(s.Id))).map((s) => ({ Id: toInt(s.Id), Nombre: `${s.Nombre ?? ''}` }));
+        return reserva > 0 ? nuevos : [];
     }
 
     /**
@@ -6843,19 +6845,11 @@ export class NuevoPersonajeService {
         // Se guardan sin lo que dan los rasgos de sus aptitudes de clase, que la API vuelve a sumar al leer la ficha.
         const suyas = raciales.some((racial) => racial.De_aptitud && (racial.Progresion?.length ?? 0) > 0)
             ? this.progresionRacialActual(raciales.filter((racial) => !racial.De_aptitud)).velocidades : null;
-        pj.Velocidades_propias = suyas ? {
-            Correr: velocidadConProgresion(pj.Correr, 'Correr', suyas), Nadar: velocidadConProgresion(pj.Nadar, 'Nadar', suyas),
-            Volar: velocidadConProgresion(pj.Volar, 'Volar', suyas), Trepar: velocidadConProgresion(pj.Trepar, 'Trepar', suyas),
-            Excavar: velocidadConProgresion(pj.Excavar, 'Excavar', suyas),
-        } : undefined;
+        pj.Velocidades_propias = suyas ? velocidadesConProgresion(pj, suyas) : undefined;
         this.velocidadesComoTerrestre = progresion.velocidades;
-        pj.Correr = velocidadConProgresion(pj.Correr, 'Correr', progresion.velocidades);
-        pj.Nadar = velocidadConProgresion(pj.Nadar, 'Nadar', progresion.velocidades);
-        pj.Trepar = velocidadConProgresion(pj.Trepar, 'Trepar', progresion.velocidades);
-        pj.Excavar = velocidadConProgresion(pj.Excavar, 'Excavar', progresion.velocidades);
         const volar = progresion.velocidades.Volar;
         const yaVolaba = toInt(pj.Volar);
-        pj.Volar = velocidadConProgresion(pj.Volar, 'Volar', progresion.velocidades);
+        Object.assign(pj, velocidadesConProgresion(pj, progresion.velocidades));
         pj.Maniobrabilidad = volar && (volar.Pies > yaVolaba || (yaVolaba < 1 && volar.Como_terrestre) || (yaVolaba < 1 && toInt(volar.Se_suma) > 0)) && volar.Maniobrabilidad ? { ...volar.Maniobrabilidad } : null;
     }
 
@@ -9946,9 +9940,9 @@ export class NuevoPersonajeService {
     }
 
     private clavesDeClaseDeLaReferencia(ref: Record<string, any>, custom: boolean, habilidad: Personaje['Habilidades'][number] | null): ClaveHabilidad[] {
-        const especialidades = custom ? [] : habilidad ? this.especialidadesDeHabilidad(habilidad)
-            : this.especialidadesDelCatalogo(toInt(ref?.['Id_habilidad'] ?? ref?.['id_habilidad'] ?? ref?.['Id']));
-        return clavesDeClase(habilidad, especialidades, toInt(ref?.['Id_extra'] ?? ref?.['id_extra']));
+        const { idHabilidad, idExtra } = referenciaDeHabilidad(ref);
+        const especialidades = custom ? [] : habilidad ? this.especialidadesDeHabilidad(habilidad) : this.especialidadesDelCatalogo(idHabilidad);
+        return clavesDeClase(habilidad, especialidades, idExtra);
     }
 
     /** Anota de dónde es de clase cada una (`habilidadesDeClasePorOrigen`); `reemplazar`, lo de ese origen desde cero. */
@@ -16119,7 +16113,7 @@ export class NuevoPersonajeService {
             return;
         const propias = (pj.DotesContextuales ?? []).filter((d) => !esDoteDerivada(d));
         // Sin las que perdió por una ex clase (`Perdida_por`): sus derivadas tampoco cuentan (la API las marca igual).
-        const suyas = new Set((pj.Claseas ?? []).filter((e) => !aptitudPerdidaPorExClase(e)).map((e) => toInt(e?.Id)).filter((id) => id > 0));
+        const suyas = new Set(this.aptitudesEnUso().map((e) => toInt(e?.Id)).filter((id) => id > 0));
         const aptitudes = new Map<number, AptitudConDotesDerivadas>();
         this.especialesNivelDeLasTablasDeClases().forEach((fila) => {
             const especial = (fila?.Especial as Record<string, any>) ?? {};
@@ -16799,12 +16793,8 @@ export class NuevoPersonajeService {
         if (!quita)
             return [];
         const quedan = this.dominiosQueLeQuedan(idQuita, idPone);
-        const deLaReferencia = (ref: Record<string, any>) => {
-            const id = toInt(ref?.['Id_habilidad'] ?? ref?.['id_habilidad'] ?? ref?.['Id']);
-            const idExtra = toInt(ref?.['Id_extra'] ?? ref?.['id_extra']);
-            return (pj.Habilidades ?? []).filter((h) => !h.Custom
-                && laNombraLaClase({ idHabilidad: id, idExtra }, toInt(h.Id), idExtraHabilidadParaGuardar(h), (x) => this.especialidadesDelCatalogo(x)));
-        };
+        const deLaReferencia = (ref: Record<string, any>) => (pj.Habilidades ?? []).filter((h) => !h.Custom
+            && laNombraLaClase(referenciaDeHabilidad(ref), toInt(h.Id), idExtraHabilidadParaGuardar(h), (id) => this.especialidadesDelCatalogo(id)));
         const noSonClases = Object.keys(this.habilidadesDeClasePorOrigen).filter((origen) => !origen.startsWith(origenDeClase('')));
         const siguenDeClase = new Set([
             ...(pj.Habilidades ?? []).filter((h) => this.esDeClasePorAlgunOrigen(h, noSonClases)).map((h) => claveHabilidad(h)),

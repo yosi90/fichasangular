@@ -115,15 +115,34 @@ export interface AptitudConSubtipo {
     Extras?: ReadonlyArray<{ Id_extra?: number; Subtipo?: { Id?: number; Nombre?: string; } | null; }> | null;
 }
 
+/**
+ * Los subtipos que da una aptitud de clase de las que `tiene`: el suyo (`Subtipo`: el frío de *Uno con el frío*) y el del extra
+ * que eligió en otra (`Subtipo_del_extra_de`: el elemento de la especialidad elemental, en la perfección elemental). Lo usan
+ * las vulnerabilidades y lo que el personaje es por sus clases (`identidad-ganada.ts`).
+ */
+export function subtiposDeLaAptitud(
+    idAptitud: unknown,
+    tiene: ReadonlyArray<{ Id?: number; Id_extra?: number | null; }>,
+    aptitudesPorId: ReadonlyMap<number, AptitudConSubtipo>,
+): Array<{ Id?: number; Nombre?: string; }> {
+    const especial = aptitudesPorId.get(toInt(idAptitud));
+    const idOtra = toInt(especial?.Subtipo_del_extra_de?.Id);
+    const extras = idOtra > 0 ? aptitudesPorId.get(idOtra)?.Extras ?? [] : [];
+    return [
+        especial?.Subtipo,
+        ...tiene.filter((elegida) => idOtra > 0 && toInt(elegida?.Id) === idOtra)
+            .flatMap((elegida) => extras.filter((extra) => toInt(extra?.Id_extra) === toInt(elegida?.Id_extra)).map((extra) => extra?.Subtipo)),
+    ].filter((subtipo): subtipo is { Id?: number; Nombre?: string; } => toInt(subtipo?.Id) > 0);
+}
+
 /** Lo que da un subtipo del catálogo: su nombre y sus efectos. */
 type SubtipoConEfectos = EfectosEnergia & { Id?: number; Nombre?: string; };
 
 /**
  * Las fuentes de un personaje que aún se está creando, como las de la API: sus subtipos («Subtipo frío»), los rasgos de su
  * tipo (`rasgosDelTipo`, los que le quedan, por su nombre; E8 de la revisión del máster de la 8z), sus rasgos
- * raciales (los de su raza, sus plantillas y los que eligió, por su nombre) y el subtipo que dan sus aptitudes de clase (con
- * el nombre de la aptitud): el suyo (`Subtipo`: el frío de *Uno con el frío*) o el del extra que eligió en otra
- * (`Subtipo_del_extra_de`: el elemento de la especialidad elemental, en la perfección elemental).
+ * raciales (los de su raza, sus plantillas y los que eligió, por su nombre) y los subtipos que dan sus aptitudes de clase
+ * (`subtiposDeLaAptitud`), con el nombre de la aptitud.
  */
 export function fuentesDeEfectosEnergia(
     subtipos: ReadonlyArray<{ Id?: number; Nombre?: string; }> | null | undefined,
@@ -149,19 +168,8 @@ export function fuentesDeEfectosEnergia(
             origen: `${r?.Nombre ?? ''}`.trim(), Vulnerabilidades_energia: r?.Vulnerabilidades_energia, Inmunidades_energia: r?.Inmunidades_energia,
         })),
         ...tiene.flatMap((aptitud) => {
-            const especial = aptitudesPorId.get(toInt(aptitud?.Id));
-            if (!especial)
-                return [];
-            const nombre = `${especial.Nombre ?? ''}`.trim();
-            const propio = delSubtipo(nombre, toInt(especial.Subtipo?.Id));
-            const idOtra = toInt(especial.Subtipo_del_extra_de?.Id);
-            const otra = idOtra > 0 ? aptitudesPorId.get(idOtra) : undefined;
-            const delExtra = otra ? tiene
-                .filter((elegida) => toInt(elegida?.Id) === idOtra)
-                .flatMap((elegida) => (otra.Extras ?? [])
-                    .filter((extra) => toInt(extra?.Id_extra) === toInt(elegida?.Id_extra))
-                    .flatMap((extra) => delSubtipo(nombre, toInt(extra?.Subtipo?.Id)))) : [];
-            return [...propio, ...delExtra];
+            const nombre = `${aptitudesPorId.get(toInt(aptitud?.Id))?.Nombre ?? ''}`.trim();
+            return subtiposDeLaAptitud(aptitud?.Id, tiene, aptitudesPorId).flatMap((subtipo) => delSubtipo(nombre, toInt(subtipo.Id)));
         }),
     ];
 }

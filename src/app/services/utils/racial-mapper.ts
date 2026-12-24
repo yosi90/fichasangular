@@ -48,7 +48,8 @@ export function camposEdadRacial(raw: any): Pick<RacialDetalle, 'Caracteristica_
     };
 }
 
-const TIPOS_VELOCIDAD: RacialProgresionVelocidad['Tipo'][] = ['Correr', 'Nadar', 'Volar', 'Trepar', 'Excavar'];
+/** Las velocidades de un personaje, como se llaman en la ficha y en la progresión de un rasgo. */
+export const TIPOS_VELOCIDAD: readonly RacialProgresionVelocidad['Tipo'][] = ['Correr', 'Nadar', 'Volar', 'Trepar', 'Excavar'];
 
 /**
  * La `Progresion` de un racial (lo que da o cambia a N DG o a nivel N), igual en la API, la caché y la ficha.
