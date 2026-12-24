@@ -33,6 +33,7 @@ import { CambioPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import { MOMENTO_DESPUES, puntosDevueltos, sobreSuRazaDeAhora } from 'src/app/services/utils/adquirir-raza-mutada';
 import { modificadorCaracteristica, NOMBRES_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
 import { daDgEnNivel, daDotePorNivelDePersonaje, daIncrementoPorNivelDePersonaje, dgsDeClase } from 'src/app/services/utils/clase-niveles';
+import { esClaseBasica } from 'src/app/services/utils/clases-de-monstruo';
 import { caracteristicaDelAlta } from 'src/app/services/utils/correccion-ficha';
 import { idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from 'src/app/services/utils/habilidad-extra-visible';
 import { sustitucionesDeLaClase } from 'src/app/services/utils/niveles-sustitucion';
@@ -53,7 +54,7 @@ import { motivosQueConfirmar } from 'src/app/services/utils/personaje-oficialida
 import { apartarLoDelPrimerNivel, etiquetaDelNivel, origenDotePorNivelDePersonaje } from 'src/app/services/utils/niveles-creacion';
 import { campanaDejaSaltarAlineamiento } from 'src/app/services/utils/politica-campana';
 import {
-    cambiosDeLaVuelta, claveDelNivel, conLaConstitucionDeVuelta, dgsAntesDeSusNiveles, eleccionesApuntadas, esClaseParaVolverSinDg,
+    cambiosDeLaVuelta, claveDelNivel, conLaConstitucionDeVuelta, dgsAntesDeSusNiveles, eleccionesApuntadas,
     EstadoDeLaVuelta, especialesDeLasTablas, estadoDeLaVuelta, fichaDeLaVuelta, MedioDeLaVuelta, MEDIOS_DE_LA_VUELTA, nepTrasLaVuelta,
     NivelDePersonaje, nivelesDeOtraClaseDespues, nivelesDePersonaje, NO_SIRVEN_PARA_LA_VUELTA, pgDelPrimerDg, pgDelPrimerNivel, primerDgTrasRenumerar, puntosDelPrimerDg, pxTrasLaVuelta,
     rangosQueSobran, recuentoPorNivelDePersonaje, restringidasCerradasAlVolver, ResumenRenumerado, sumarPerdidas,
@@ -942,7 +943,7 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
 
     /**
      * Las clases de su 1.er nivel nuevo: las de la subida (`clasesParaElNivel`, con el motor ya sin la clase de monstruo y
-     * con la raza de antes: su alineamiento, sus prerrequisitos de ahora), solo las básicas (`esClaseParaVolverSinDg`) y
+     * con la raza de antes: su alineamiento, sus prerrequisitos de ahora), solo las básicas (`esClaseBasica`) y
      * con el paladín y el monje cerrados si los tuvo antes de la clase de monstruo (`restringidasCerradasAlVolver`). Las que
      * solo impide su alineamiento, con «Elegir igualmente» si se lo puede saltar (`puedeSaltarAlineamiento`).
      */
@@ -952,7 +953,7 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
             libres: (this.svc.RazaSeleccionada?.Clases_multiclase_libre ?? []).map((l) => toInt(l?.Id)),
         });
         return clasesParaElNivel(this.svc, this.pj?.Oficial, { saltarAlineamiento: this.puedeSaltarAlineamiento })
-            .filter((c) => esClaseParaVolverSinDg(c.clase))
+            .filter((c) => esClaseBasica(c.clase))
             .map((c) => cerradas.has(toInt(c.clase.Id))
                 ? { ...c, elegible: false, soloAlineamiento: false, motivo: cerradas.get(toInt(c.clase.Id))! } : c);
     }

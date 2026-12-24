@@ -127,7 +127,7 @@ import { evaluarGruposParaSelectorRacial } from 'src/app/services/utils/racial-p
 import type { GrupoRacialOpcionalModal } from './selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
 import { ClaseEvaluacionResultado } from 'src/app/services/utils/clase-elegibilidad';
 import { esRazaMutada } from 'src/app/services/utils/raza-mutacion';
-import { avisoRazaConClase, motivoCampanaSinClasesDeMonstruo } from 'src/app/services/utils/clases-de-monstruo';
+import { avisoRazaConClase, esClaseBasica, motivoCampanaSinClasesDeMonstruo } from 'src/app/services/utils/clases-de-monstruo';
 import { BasesRazaMutada, EstadoBaseRazaMutada, RequisitoDelPersonajeMutacion } from 'src/app/interfaces/razas-api';
 import {
     actitudesDeAlineamientoBasico,
@@ -2286,7 +2286,7 @@ export class NuevoPersonajeComponent {
     /**
      * La edad inicial de la tabla 6-4 por grupo de clases, con los dados de la raza elegida: la ayuda de Básicos y sus
      * botones de «tirar». Vacía si la raza no trae esos dados. Las clases de cada grupo salen de su `Grupo_edad_inicial`;
-     * las de monstruo (de progresión obligatoria) no salen, que piden serlo.
+     * solo las básicas (`esClaseBasica`): las de monstruo piden serlo.
      */
     get edadInicialGrupos(): EdadInicialGrupo[] {
         const raza = this.razaSeleccionada;
@@ -2298,8 +2298,7 @@ export class NuevoPersonajeComponent {
                 if (minima === null)
                     return null;
                 const nombres = this.catalogoClases
-                    .filter((clase) => toInt(clase?.Grupo_edad_inicial) === grupo && clase?.Oficial !== false && !clase?.Prestigio
-                        && !clase?.Progresion_obligatoria)
+                    .filter((clase) => toInt(clase?.Grupo_edad_inicial) === grupo && clase?.Oficial !== false && esClaseBasica(clase))
                     .map((clase) => `${clase.Nombre ?? ''}`.trim())
                     .filter((nombre) => nombre.length > 0)
                     .sort(compararTexto);

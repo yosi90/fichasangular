@@ -1,4 +1,4 @@
-import { avisoRazaConClase, claseDeLaRaza, claseObligada, ClaseDeMonstruo, ContextoClasesDeMonstruo, motivoClaseDeMonstruo, puedeLlevarClase } from './clases-de-monstruo';
+import { avisoRazaConClase, claseDeLaRaza, claseObligada, ClaseDeMonstruo, ContextoClasesDeMonstruo, esClaseBasica, motivoClaseDeMonstruo, puedeLlevarClase } from './clases-de-monstruo';
 
 const engendro: ClaseDeMonstruo = {
     Id: 901, Nombre: 'Engendro vampírico', Nivel_max_claseo: 8, Progresion_obligatoria: true,
@@ -18,6 +18,16 @@ describe('clases-de-monstruo (la clase obligada al crear)', () => {
         expect(claseDeLaRaza(catalogo, 801)?.Id).toBe(901);
         expect(claseDeLaRaza(catalogo, 1)).toBeNull();
         expect(claseDeLaRaza(catalogo, 0)).toBeNull();
+    });
+
+    it('las básicas no son ni de prestigio ni de monstruo', () => {
+        const basica = { Prestigio: false, Mutacion: null, Progresion_obligatoria: false };
+        expect(esClaseBasica(basica)).toBeTrue();
+        expect(esClaseBasica({ ...basica, Prestigio: true })).toBeFalse();
+        expect(esClaseBasica({ ...basica, Mutacion: engendro.Mutacion })).toBeFalse();
+        // De progresión obligatoria, aunque no la lleve una raza mutada: también de monstruo, como en la API.
+        expect(esClaseBasica({ ...basica, Progresion_obligatoria: true })).toBeFalse();
+        expect(esClaseBasica(null)).toBeFalse();
     });
 
     it('la clase que lleva una mutación solo la toma esa raza', () => {

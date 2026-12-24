@@ -1,3 +1,4 @@
+import { Clase } from 'src/app/interfaces/clase';
 import { Raza } from 'src/app/interfaces/raza';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
 import { esRazaMutada } from 'src/app/services/utils/raza-mutacion';
@@ -41,6 +42,15 @@ export interface ContextoClasesDeMonstruo {
     nombreRaza: string;
     catalogo: readonly ClaseDeMonstruo[];
     tomadas: readonly ClaseTomada[];
+}
+
+/**
+ * Si es una clase básica: ni de prestigio (`Prestigio`) ni de monstruo (la que lleva una raza mutada, `Mutacion`, o de
+ * progresión obligatoria), como la API (`vuelta_a_la_vida.clase_nueva_de_la_ficha`). Son las del 1.er nivel que se gana al
+ * volver sin ningún DG (las demás, `400 vuelta_clase_nueva_no_valida`) y las de la ayuda de la edad inicial.
+ */
+export function esClaseBasica(clase: Pick<Clase, 'Prestigio' | 'Mutacion' | 'Progresion_obligatoria'> | null | undefined): boolean {
+    return !!clase && clase.Prestigio !== true && toInt(clase.Mutacion?.Id) < 1 && clase.Progresion_obligatoria !== true;
 }
 
 /** Si una clase de monstruo puede llevar esa raza: una mutada o una sin DG raciales ni ajuste de nivel (los da la clase). */

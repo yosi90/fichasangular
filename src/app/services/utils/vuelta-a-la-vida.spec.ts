@@ -2,7 +2,7 @@ import { apartarLoDelPrimerNivel } from './niveles-creacion';
 import { fichaConConstitucionPerdida, fichaSinElNivel, filasDelNivelPerdido, indiceDelUltimoNivelDeLaClase } from './perder-nivel';
 import { especialesDevueltos } from './raza-mutacion';
 import {
-    cambiosDeLaVuelta, claveDelNivel, nivelesDePersonaje, recuentoPorNivelDePersonaje, conLaConstitucionDeVuelta, esClaseParaVolverSinDg, especialesDeLasTablas, estadoDeLaVuelta,
+    cambiosDeLaVuelta, claveDelNivel, nivelesDePersonaje, recuentoPorNivelDePersonaje, conLaConstitucionDeVuelta, especialesDeLasTablas, estadoDeLaVuelta,
     fichaDeLaVuelta, MEDIOS_DE_LA_VUELTA, motivoRevivirSinConstitucion, motivoSinConstitucionParaVolver,
     MOTIVO_VUELTA_NIVEL_DE_MAS_RACIAL, MOTIVO_VUELTA_NIVELES_DESPUES, MOTIVO_VUELTA_SIN_CLASE_DE_MONSTRUO, nepTrasLaVuelta, NO_SIRVEN_PARA_LA_VUELTA,
     pgDelPrimerNivel, pxTrasLaVuelta, restringidasCerradasAlVolver, sumarPerdidas, nivelesDespuesDeLaClase,
@@ -281,15 +281,6 @@ describe('vuelta-a-la-vida', () => {
             expect(pgDelPrimerNivel(10, 12).total).toBe(11);
             expect(pgDelPrimerNivel(10, 10).total).toBe(10);
             expect(pgDelPrimerNivel(4, 3).total).toBe(1);
-        });
-
-        it('solo las básicas: ni de prestigio ni de monstruo', () => {
-            expect(esClaseParaVolverSinDg(claseGuerrero)).toBeTrue();
-            expect(esClaseParaVolverSinDg({ ...claseGuerrero, Prestigio: true })).toBeFalse();
-            expect(esClaseParaVolverSinDg({ ...claseEngendro, Mutacion: { Id: 1009, Nombre: 'Engendro vampírico' } })).toBeFalse();
-            // De progresión obligatoria, aunque no la lleve una raza mutada: también de monstruo, como en la API.
-            expect(esClaseParaVolverSinDg({ ...claseGuerrero, Progresion_obligatoria: true })).toBeFalse();
-            expect(esClaseParaVolverSinDg(null)).toBeFalse();
         });
 
         it('el paladín y el monje que tuvo antes de la clase de monstruo siguen cerrados; si nunca los tuvo, no', () => {
