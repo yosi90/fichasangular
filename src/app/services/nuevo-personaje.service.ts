@@ -9176,12 +9176,7 @@ export class NuevoPersonajeService {
         }
         // La de sus rasgos raciales (`Reduccion_dano`: la aptitud demoníaca del fey'ri, 10/mágica; E4 de la revisión del
         // máster de la 8y), con el rasgo como origen.
-        (this.personajeCreacion.Raciales ?? []).forEach((racial) => {
-            const rd = `${(racial as any)?.Reduccion_dano ?? ''}`.trim();
-            const origen = `${racial?.Nombre ?? ''}`.trim();
-            if (this.esTextoReglaValido(rd) && !this.personajeCreacion.Rds.some((r) => r.Origen === origen && r.Modificador === rd))
-                this.personajeCreacion.Rds.push({ Modificador: rd, Origen: origen });
-        });
+        this.agregarTextosDeLosRasgos(this.personajeCreacion.Rds, 'Reduccion_dano');
         this.personajeCreacion.Rds.push(...this.reduccionesDanoDeAptitudesYDotes());
         if (this.esTextoReglaValido(`${raza?.Resistencia_magica ?? ''}`)) {
             this.personajeCreacion.Rcs.push({
@@ -9190,12 +9185,7 @@ export class NuevoPersonajeService {
             });
         }
         // La de sus rasgos raciales (`Resistencia_conjuros`: la que gana la pixi en su clase de monstruo), igual.
-        (this.personajeCreacion.Raciales ?? []).forEach((racial) => {
-            const rc = `${racial?.Resistencia_conjuros ?? ''}`.trim();
-            const origen = `${racial?.Nombre ?? ''}`.trim();
-            if (this.esTextoReglaValido(rc) && !this.personajeCreacion.Rcs.some((r) => r.Origen === origen && r.Modificador === rc))
-                this.personajeCreacion.Rcs.push({ Modificador: rc, Origen: origen });
-        });
+        this.agregarTextosDeLosRasgos(this.personajeCreacion.Rcs, 'Resistencia_conjuros');
         // Con sus resistencias como dato (tanda 8h), las cuenta `ResistenciasEnergia`; el texto solo si no las tiene.
         if (!tieneResistenciasComoDato(raza) && this.esTextoReglaValido(`${raza?.Resistencia_energia ?? ''}`)) {
             this.personajeCreacion.Res.push({
@@ -13502,9 +13492,7 @@ export class NuevoPersonajeService {
             .flatMap(({ especialNivel, valor, propia }) => {
                 const tipo = tipoBonificadorEspecialNivel(especialNivel);
                 const caracteristica = propia ? caracteristicaCaEspecialNivel(especialNivel) : null;
-                const modificador = caracteristica && !this.esCaracteristicaPerdida(caracteristica)
-                    ? Math.max(0, toNumber(this.modificadorPorCaracteristica(caracteristica)))
-                    : 0;
+                const modificador = caracteristica ? Math.max(0, this.modificadorParaCa(caracteristica)) : 0;
                 return [{ tipo, valor }, { tipo, valor: modificador }];
             }));
     }
@@ -13646,6 +13634,16 @@ export class NuevoPersonajeService {
         const clave = caracteristicaPorTexto(nombre);
         return !clave || this.esCaracteristicaPerdida(clave) ? 0 : toNumber(this.modificadorPorCaracteristica(clave));
     };
+
+    /** Añade a las reducciones del daño o a las resistencias a conjuros las de sus rasgos raciales, con el rasgo como origen y sin repetir. */
+    private agregarTextosDeLosRasgos(lista: { Modificador: string; Origen: string; }[], campo: 'Reduccion_dano' | 'Resistencia_conjuros'): void {
+        (this.personajeCreacion.Raciales ?? []).forEach((racial) => {
+            const texto = `${racial?.[campo] ?? ''}`.trim();
+            const origen = `${racial?.Nombre ?? ''}`.trim();
+            if (this.esTextoReglaValido(texto) && !lista.some((r) => r.Origen === origen && r.Modificador === texto))
+                lista.push({ Modificador: texto, Origen: origen });
+        });
+    }
 
     private agregarRacialPlantillaTexto(
         raciales: RacialDetalle[],

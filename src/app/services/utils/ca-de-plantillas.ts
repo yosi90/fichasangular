@@ -1,7 +1,7 @@
 import { CaModificadorCreate, CaModificadorDato, ModoCa, ObjetivoCa } from 'src/app/interfaces/plantilla';
 import { uidDeFila } from 'src/app/components/shared/insercion-marco/filas-repetibles';
 import type { FilaDeLista } from 'src/app/components/shared/lista-de-catalogo/lista-de-catalogo.component';
-import { toArray, toInt, toIntOrNull } from 'src/app/services/utils/normalizacion';
+import { idNombre, toArray, toInt, toIntOrNull } from 'src/app/services/utils/normalizacion';
 
 /*
  * Lo que una plantilla cambia en la CA, como dato (`Ca_modificadores`, caché `plantillas` 37, API 1.80.0;
@@ -41,10 +41,9 @@ export function normalizarCaModificadores(raw: unknown): CaModificadorDato[] {
             Objetivo: fila.Objetivo as ObjetivoCa,
             Modo: MODOS_CA[fila.Objetivo as ObjetivoCa].some((modo) => modo.clave === fila.Modo) ? fila.Modo as ModoCa : 'suma',
             Valor: toInt(fila.Valor),
-            Caracteristica: toInt(fila.Caracteristica?.Id) > 0
-                ? { Id: toInt(fila.Caracteristica.Id), Nombre: `${fila.Caracteristica.Nombre ?? ''}` } : null,
+            Caracteristica: idNombre(fila.Caracteristica),
             Minimo: toIntOrNull(fila.Minimo),
-            Tamano: toInt(fila.Tamano?.Id) > 0 ? { Id: toInt(fila.Tamano.Id), Nombre: `${fila.Tamano.Nombre ?? ''}` } : null,
+            Tamano: idNombre(fila.Tamano),
         }));
 }
 

@@ -17,6 +17,7 @@ import { leerComodin } from "./comodin";
 import { idNombres, normalizarTexto, toArray, toBoolean, toNullableText, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 import { normalizeManualLegacy } from './manual-mapper';
 import { normalizeRacial } from './racial-mapper';
+import { normalizarGruposRaciales } from './racial-opcionales';
 import { leerArmasNaturalesPlantilla } from './armas-naturales';
 import { leerCosteAlAdquirirPlantilla } from './coste-al-adquirir';
 
@@ -276,8 +277,7 @@ function construirPlantilla(raw: any, partes: Pick<Plantilla, 'Dotes' | 'Subtipo
             Dg: toNumber(s?.Dg),
         })),
         Raciales: normalizeRacialesContextuales(raw?.Raciales),
-        Grupos_raciales: toArray(raw?.Grupos_raciales)
-            .map((grupo: any) => ({ Grupo: toNumber(grupo?.Grupo), Elecciones: toNumber(grupo?.Elecciones) })),
+        Grupos_raciales: normalizarGruposRaciales(raw?.Grupos_raciales),
         Ataques_especiales: normalizeRacialesContextuales(raw?.Ataques_especiales),
         Armas_naturales: leerArmasNaturalesPlantilla(raw?.Armas_naturales),
         Prerrequisitos_flags: normalizePrerrequisitosFlags(raw?.Prerrequisitos_flags),

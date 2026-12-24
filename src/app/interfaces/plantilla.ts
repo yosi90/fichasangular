@@ -9,6 +9,7 @@ import { Id_nombre } from "./genericas";
 import { Maniobrabilidad } from "./maniobrabilidad";
 import { Movimientos } from "./movimientos";
 import { RacialDetalle } from "./racial";
+import type { GrupoRacialesRaza } from "./raza";
 import { SubtipoRef } from "./subtipo";
 import { Tamano } from "./tamaño";
 import { ManualReferencia } from "./manual";
@@ -269,7 +270,7 @@ export interface Plantilla {
     Sortilegas: PlantillaSortilega[];
     Raciales: PlantillaRacialContextual[];
     /** Cuántos rasgos se eligen de cada grupo; el que no está, uno. */
-    Grupos_raciales?: { Grupo: number; Elecciones: number; }[];
+    Grupos_raciales?: GrupoRacialesRaza[];
     Ataques_especiales: PlantillaRacialContextual[];
     /** Las armas naturales que da o quita, con su forma y su modo (`Ataques` y `Ataque_completo` son su descripción). */
     Armas_naturales?: ArmaNaturalPlantilla[];

@@ -240,7 +240,7 @@ export interface ListaLanzamientoRaza {
     Nombre: string;
 }
 
-/** Un grupo de rasgos a elegir de `Raza.Grupos_raciales` (tanda 8y): `Maximo_con_ajuste` `null`, sin tope. */
+/** Un grupo de rasgos a elegir de `Raza.Grupos_raciales` (tanda 8y) o de `Plantilla.Grupos_raciales`: sin `Maximo_con_ajuste` o `null`, sin tope. */
 export interface GrupoRacialesRaza {
     Grupo: number;
     Elecciones: number;

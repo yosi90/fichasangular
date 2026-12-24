@@ -186,12 +186,12 @@ export function normalizeRacial(raw: any): RacialDetalle {
     };
 }
 
-/**
- * `Ajuste_nivel`, `Energia_elegida`, `Energia` y `Reduccion_dano` de un rasgo (tanda 8y), solo si los lleva: los leen la
- * caché de razas y la ficha de la API (`normalizeRacialApi` de `raza-mapper.ts`).
- */
 type CamposDeEleccion = 'Ajuste_nivel' | 'Energia_elegida' | 'Energia' | 'Reduccion_dano' | 'Resistencia_conjuros';
 
+/**
+ * `Ajuste_nivel`, `Energia_elegida`, `Energia`, `Reduccion_dano` y `Resistencia_conjuros` de un rasgo (tanda 8y), solo si los lleva: los leen la
+ * caché de razas y la ficha de la API (`normalizeRacialApi` de `raza-mapper.ts`).
+ */
 export function camposDeEleccionRacial(raw: any): Pick<RacialDetalle, CamposDeEleccion> {
     const salida: Pick<RacialDetalle, CamposDeEleccion> = {};
     if (toInt(raw?.Ajuste_nivel) > 0)

@@ -1,6 +1,6 @@
 import { RacialDetalle } from 'src/app/interfaces/racial';
 import { GrupoRacialesRaza } from 'src/app/interfaces/raza';
-import { normalizarTexto, toNumber } from 'src/app/services/utils/normalizacion';
+import { normalizarTexto, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 
 /**
  * Lo elegido en cada grupo opcional: la clave de su racial o, en un grupo de varias elecciones (las cuatro aptitudes
@@ -15,6 +15,17 @@ export interface GrupoRacialesOpcionales {
     elecciones?: number;
     /** Cuántos de los que suben el ajuste de nivel (`Ajuste_nivel`) se pueden elegir como mucho; `null`, sin tope. */
     maximoConAjuste?: number | null;
+}
+
+/** Los `Grupos_raciales` de una raza o de una plantilla, de la API o de su caché; sin `Maximo_con_ajuste`, sin tope. */
+export function normalizarGruposRaciales(raw: unknown): GrupoRacialesRaza[] {
+    return toArray<any>(raw)
+        .map((g) => ({
+            Grupo: toInt(g?.Grupo),
+            Elecciones: Math.max(1, toInt(g?.Elecciones, 1)),
+            Maximo_con_ajuste: g?.Maximo_con_ajuste === null || g?.Maximo_con_ajuste === undefined ? null : Math.max(0, toInt(g.Maximo_con_ajuste)),
+        }))
+        .filter((g) => g.Grupo > 0);
 }
 
 /** Las claves elegidas en un grupo, sea una o una lista; sin repetidas ni vacías. */

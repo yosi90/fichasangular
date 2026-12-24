@@ -17,6 +17,7 @@ import { idNombres, normalizarTexto, toArray, toBoolean, toInt, toNullableText, 
 import { normalizeConjuroApi } from './conjuro-mapper';
 import { leerComodin } from './comodin';
 import { normalizeManualApi } from './manual-mapper';
+import { normalizarGruposRaciales } from './racial-opcionales';
 import { camposDeEleccionRacial, camposEdadRacial, normalizarBonificadoresCondicionales, normalizarCuentaComo, normalizarProgresionRacial } from './racial-mapper';
 import { parteCondicionalHabilidadRaza } from 'src/app/services/utils/habilidad-raza-condicional';
 import { leerArmasNaturales } from './armas-naturales';
@@ -281,13 +282,7 @@ export function normalizarCamposCreacionRaza(raw: any): Pick<Raza, CamposCreacio
             .filter((fila) => fila.Dote.Id > 0),
         // Los grupos de rasgos a elegir con más de una elección (el fey'ri, cuatro y como mucho una con asterisco; tanda 8y,
         // caché `razas` 53); sin dato, ninguno.
-        Grupos_raciales: toArray<any>(raw?.Grupos_raciales)
-            .map((g) => ({
-                Grupo: toInt(g?.Grupo),
-                Elecciones: Math.max(1, toInt(g?.Elecciones, 1)),
-                Maximo_con_ajuste: g?.Maximo_con_ajuste === null || g?.Maximo_con_ajuste === undefined ? null : Math.max(0, toInt(g.Maximo_con_ajuste)),
-            }))
-            .filter((g) => g.Grupo > 0),
+        Grupos_raciales: normalizarGruposRaciales(raw?.Grupos_raciales),
     };
 }
 

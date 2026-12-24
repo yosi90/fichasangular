@@ -3837,11 +3837,7 @@ export class NuevoPersonajeComponent {
         const hechas = await this.nuevoPSvc.resolverEleccionesRacialesPendientes(({ grupos, titulo }) =>
             new Promise<string | null>((resolve) => {
                 this.resolverEleccionRacial = resolve;
-                this.razaContextoOpcionalesNombre = `${this.razaSeleccionada?.Nombre ?? ''}`.trim();
-                this.seleccionRacialesOpcionalesPendiente = {};
-                this.gruposRacialesOpcionalesModal = grupos;
-                this.tituloSelectorRacialesOpcionales = titulo;
-                this.modalSelectorRacialesOpcionalesAbierto = true;
+                this.abrirModalRacialesOpcionales(this.razaSeleccionada?.Nombre, grupos, titulo);
             }));
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
         return hechas;
@@ -3921,9 +3917,7 @@ export class NuevoPersonajeComponent {
         grupos: GrupoRacialOpcionalModal[]
     ): void {
         this.contextoRazaPendienteOpcionales = { raza, razaBase };
-        this.razaContextoOpcionalesNombre = `${raza?.Nombre ?? ''}`.trim();
-        this.seleccionRacialesOpcionalesPendiente = {};
-        this.gruposRacialesOpcionalesModal = grupos.map((grupo) => ({
+        this.abrirModalRacialesOpcionales(raza?.Nombre, grupos.map((grupo) => ({
             grupo: grupo.grupo,
             elecciones: grupo.elecciones ?? 1,
             maximoConAjuste: grupo.maximoConAjuste ?? null,
@@ -3934,7 +3928,16 @@ export class NuevoPersonajeComponent {
                 razones: [...(opcion.razones ?? [])],
                 advertencias: [...(opcion.advertencias ?? [])],
             })),
-        }));
+        })));
+    }
+
+    /** Abre el selector de rasgos opcionales sin nada elegido, para una raza, una elección de su progresión o una plantilla. */
+    private abrirModalRacialesOpcionales(nombre: string | null | undefined, grupos: GrupoRacialOpcionalModal[],
+        titulo = TITULO_RACIALES_OPCIONALES): void {
+        this.razaContextoOpcionalesNombre = `${nombre ?? ''}`.trim();
+        this.seleccionRacialesOpcionalesPendiente = {};
+        this.gruposRacialesOpcionalesModal = grupos;
+        this.tituloSelectorRacialesOpcionales = titulo;
         this.modalSelectorRacialesOpcionalesAbierto = true;
     }
 
@@ -4134,11 +4137,7 @@ export class NuevoPersonajeComponent {
             seguir(null);
             return;
         }
-        this.razaContextoOpcionalesNombre = `${plantilla?.Nombre ?? ''}`.trim();
-        this.seleccionRacialesOpcionalesPendiente = {};
-        this.gruposRacialesOpcionalesModal = grupos;
-        this.tituloSelectorRacialesOpcionales = `Las elecciones de ${this.razaContextoOpcionalesNombre}`;
-        this.modalSelectorRacialesOpcionalesAbierto = true;
+        this.abrirModalRacialesOpcionales(plantilla?.Nombre, grupos, `Las elecciones de ${`${plantilla?.Nombre ?? ''}`.trim()}`);
         this.resolverEleccionPlantilla = (seleccion) => {
             if (seleccion)
                 seguir(seleccion);
