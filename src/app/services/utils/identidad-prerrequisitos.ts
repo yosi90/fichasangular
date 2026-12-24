@@ -81,21 +81,24 @@ function extraerTipoCriatura(raza: Partial<Raza> | null | undefined): TipoCriatu
     return tipo as TipoCriatura;
 }
 
+/** Las filas de `Cuenta_como` de todos los rasgos de la lista. */
+function filasDeCuentaComo(raciales: unknown): any[] {
+    return toArray<any>(raciales).flatMap((racial) => toArray<any>(racial?.Cuenta_como));
+}
+
 /**
  * Las razas y los tipos como los que cuenta por sus rasgos (`Cuenta_como` de cada racial: la sangre élfica del semielfo,
  * como elfo; la de gigante del semiogro, como gigante), de la lista que se le pase.
  */
 function cuentaComoDeRaciales(raciales: unknown, catalogo: 'raza' | 'tipo_criatura'): (ClaveEntidadPrerrequisito | null)[] {
-    return toArray<any>(raciales)
-        .flatMap((racial) => toArray<any>(racial?.Cuenta_como))
+    return filasDeCuentaComo(raciales)
         .filter((c) => c?.Catalogo === catalogo)
         .map((c) => crearClave(c?.Id, c?.Nombre));
 }
 
 /** Los subtipos de las razas como las que cuenta por sus rasgos (el enano de Midgard: el de los enanos), como la API. */
 function subtiposDeCuentaComo(raciales: unknown): (ClaveEntidadPrerrequisito | null)[] {
-    return toArray<any>(raciales)
-        .flatMap((racial) => toArray<any>(racial?.Cuenta_como))
+    return filasDeCuentaComo(raciales)
         .flatMap((c) => toArray<any>(c?.Subtipos))
         .map((s) => crearClave(s?.Id, s?.Nombre));
 }

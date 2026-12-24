@@ -162,10 +162,15 @@ export function tipoDeLanzadorQuePide(dote: Dote | null | undefined): 'arcano' |
     return tipos.includes('arcano') ? 'arcano' : tipos.includes('divino') ? 'divino' : null;
 }
 
+/** Si la clase es del tipo de lanzador: arcana, divina o, con `null`, cualquiera de las dos. */
+export function esDelTipoDeLanzador(clase: Pick<ClaseLanzadoraParaExtras, 'arcana' | 'divina'>, tipo: 'arcano' | 'divino' | null): boolean {
+    return tipo === 'arcano' ? clase.arcana : tipo === 'divino' ? clase.divina : (clase.arcana || clase.divina);
+}
+
 /** Si la clase es del tipo de lanzador (`null`, cualquiera) y ya lanza su nivel más alto (`lanzar_nivel_maximo`). */
 export function lanzaSuNivelMaximoComo(clase: Pick<ClaseLanzadoraParaExtras, 'arcana' | 'divina' | 'lanzaSuNivelMaximo'>,
     tipo: 'arcano' | 'divino' | null): boolean {
-    return clase.lanzaSuNivelMaximo && (tipo === 'arcano' ? clase.arcana : tipo === 'divino' ? clase.divina : (clase.arcana || clase.divina));
+    return clase.lanzaSuNivelMaximo && esDelTipoDeLanzador(clase, tipo);
 }
 
 /**

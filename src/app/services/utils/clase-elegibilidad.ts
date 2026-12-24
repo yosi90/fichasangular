@@ -8,7 +8,7 @@ import { normalizarTexto, primerIdPositivo, primerTexto, textosUnicos, toArray, 
 import { avisoSinComprobar, frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
 import { esClaseDeLinea, esClasePorPasos } from './clase-niveles';
 import { lanzaConjurosDiarios } from './nivel-lanzador-personaje';
-import { AptitudParaPrerrequisitos, ConjuroParaPrerrequisitos, EvaluacionPrerrequisito, DeidadDelPersonaje, ExClaseDelPersonaje, SalvacionesBase, compararDeidad, compararEscuelaEspecialista, compararExClase, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
+import { AptitudParaPrerrequisitos, ConjuroParaPrerrequisitos, EvaluacionPrerrequisito, DeidadDelPersonaje, EscuelaEspecialistaDelPersonaje, ExClaseDelPersonaje, SalvacionesBase, compararDeidad, compararEscuelaEspecialista, compararExClase, evaluarDeidadPatrona, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 import { esPnj, TipoPersonaje } from './tipo-personaje';
 
@@ -47,7 +47,7 @@ export interface ClaseEvaluacionContexto {
     nivelesConjuroMaximos?: { arcano: number; divino: number; psionico: number; };
     dgTotal?: number;
     reservaPsionica?: number;
-    escuelaEspecialista?: { id: number | null; nombre: string; nivelArcano: number; };
+    escuelaEspecialista?: EscuelaEspecialistaDelPersonaje;
     tamanoId?: number | null;
     /** Magic of Incarnum: reserva, nivel de moldeador, fusiones, vínculos y chakras que puede vincular. */
     incarnum?: IncarnumPrerrequisitos;
@@ -651,12 +651,7 @@ export function evaluarElegibilidadClase(clase: Clase, ctx: ClaseEvaluacionConte
     // Tener una deidad tutelar, cualquiera (el emisario divino y el sumo conversor; tanda 8a de las reglas épicas).
     // Con la bandera y sin filas, obligatorio igual.
     const deidadPatrona = toArray<Record<string, any>>(prer?.deidad_patrona);
-    evaluarFamilia(motivos, "deidad_patrona", flags?.deidad_patrona, deidadPatrona.length > 0 ? deidadPatrona : [{ Opcional: 0 }], (entry) => ({
-        grupoOpcional: grupoOpcionalPrerrequisito(entry),
-        evaluable: true,
-        cumple: !!ctx.deidad,
-        razonUnknown: "",
-    }));
+    evaluarFamilia(motivos, "deidad_patrona", flags?.deidad_patrona, deidadPatrona.length > 0 ? deidadPatrona : [{ Opcional: 0 }], (entry) => evaluarDeidadPatrona(entry, ctx.deidad));
     // Unas salvaciones base mínimas (el diabolista, Voluntad +5; tanda 8b): las de sus clases con el bonificador épico.
     evaluarFamilia(motivos, "salvacion_minimo", flags?.salvacion_minimo, toArray(prer?.salvacion_minimo), (entry) => ({
         grupoOpcional: grupoOpcionalPrerrequisito(entry),

@@ -40,6 +40,14 @@ export function compararDeidad(pedido: Record<string, any>, deidad: DeidadDelPer
     return { grupoOpcional, evaluable: true, cumple, razonUnknown };
 }
 
+/**
+ * Tener una deidad tutelar, cualquiera (`deidad_patrona` de las clases y las dotes: el emisario divino, tanda 8a de las
+ * reglas épicas; Creyente auténtico, API 1.85.0).
+ */
+export function evaluarDeidadPatrona(pedido: Record<string, any>, deidad: DeidadDelPersonaje | null | undefined): Omit<EvaluacionPrerrequisito, 'frase'> {
+    return { grupoOpcional: grupoOpcionalPrerrequisito(pedido), evaluable: true, cumple: !!deidad, razonUnknown: '' };
+}
+
 /** La escuela en la que está especializado el personaje (el mago especialista), con su nivel de lanzador arcano. */
 export interface EscuelaEspecialistaDelPersonaje {
     id: number | null;

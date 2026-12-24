@@ -12,9 +12,9 @@ import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento }
 import { extraComparable, normalizarTexto, primerEntero, primerIdPositivo, primerTexto, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { FRASE_SER_PSIONICO, frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
-import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, compararEscuelaEspecialista, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
+import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EscuelaEspecialistaDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, compararEscuelaEspecialista, evaluarDeidadPatrona, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
-import { ClaseLanzadoraParaExtras, lanzaSuNivelMaximoComo } from './dote-extras-de-criatura';
+import { ClaseLanzadoraParaExtras, esDelTipoDeLanzador, lanzaSuNivelMaximoComo } from './dote-extras-de-criatura';
 
 export type EstadoElegibilidadDote = 'eligible' | 'blocked_failed' | 'blocked_unknown';
 
@@ -58,11 +58,7 @@ export interface DoteEvaluacionContexto {
         arcano: number;
         divino: number;
     };
-    escuelaEspecialista?: {
-        id: number | null;
-        nombre: string;
-        nivelArcano?: number;
-    };
+    escuelaEspecialista?: EscuelaEspecialistaDelPersonaje;
     dgTotal?: number;
     nivelTotal?: number;
     tamanoId?: number | null;
@@ -212,6 +208,13 @@ function parseNumber(entry: Record<string, any>, keys: string[]): number {
     const value = pick(entry, keys);
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : Number.NaN;
+}
+
+/** El `Tipo` de `lanzar_nivel_maximo` y `forma_de_lanzar`: arcano, divino o, sin él, cualquiera (`null`). */
+function tipoDeLanzadorPedido(entry: Record<string, any>): { pedido: 'arcano' | 'divino' | null; evaluable: boolean; } {
+    const tipo = normalizarTexto(`${pick(entry, ['Tipo', 'tipo']) ?? 'cualquiera'}`);
+    const pedido = tipo === 'arcano' || tipo === 'divino' ? tipo : null;
+    return { pedido, evaluable: pedido !== null || tipo === 'cualquiera' };
 }
 
 function normalizarClavePrerrequisito(key: string): string {
@@ -774,9 +777,7 @@ function evaluateFamily(
     // Lanzar conjuros del nivel máximo de una clase (de una arcana o una divina, si lo pide; reglas épicas, tanda 4).
     if (keyNorm === 'lanzar_nivel_maximo') {
         return entries.map((entry) => {
-            const tipo = normalizarTexto(`${pick(entry, ['Tipo', 'tipo']) ?? 'cualquiera'}`);
-            const evaluable = ['cualquiera', 'arcano', 'divino'].includes(tipo);
-            const pedido = tipo === 'arcano' || tipo === 'divino' ? tipo : null;
+            const { pedido, evaluable } = tipoDeLanzadorPedido(entry);
             return {
                 grupoOpcional: grupoOpcionalPrerrequisito(entry),
                 evaluable,
@@ -790,14 +791,14 @@ function evaluateFamily(
     if (keyNorm === 'forma_de_lanzar') {
         return entries.map((entry) => {
             const forma = normalizarTexto(`${pick(entry, ['Forma', 'forma']) ?? ''}`);
-            const tipo = normalizarTexto(`${pick(entry, ['Tipo', 'tipo']) ?? 'cualquiera'}`);
-            const evaluable = ['preparada', 'espontanea'].includes(forma) && ['cualquiera', 'arcano', 'divino'].includes(tipo);
+            const tipo = tipoDeLanzadorPedido(entry);
+            const evaluable = ['preparada', 'espontanea'].includes(forma) && tipo.evaluable;
             return {
                 grupoOpcional: grupoOpcionalPrerrequisito(entry),
                 evaluable,
                 cumple: evaluable && (ctx.clasesLanzadoras ?? []).some((clase) => clase.lanzaConjuros === true
                     && !!clase.espontanea === (forma === 'espontanea')
-                    && (tipo === 'cualquiera' || (tipo === 'arcano' ? clase.arcana : clase.divina))),
+                    && esDelTipoDeLanzador(clase, tipo.pedido)),
                 razonUnknown: 'Prerrequisito forma_de_lanzar con formato no reconocido',
             };
         });
@@ -815,14 +816,8 @@ function evaluateFamily(
         });
     }
     // Una deidad tutelar, cualquiera (Creyente auténtico; API 1.85.0).
-    if (keyNorm === 'deidad_patrona') {
-        return entries.map((entry) => ({
-            grupoOpcional: grupoOpcionalPrerrequisito(entry),
-            evaluable: true,
-            cumple: toNumber(ctx.deidad?.id) > 0 || `${ctx.deidad?.nombre ?? ''}`.trim().length > 0,
-            razonUnknown: '',
-        }));
-    }
+    if (keyNorm === 'deidad_patrona')
+        return entries.map((entry) => evaluarDeidadPatrona(entry, ctx.deidad));
     if (keyNorm === 'conjuros_escuela')
         return entries.map((entry) => buildEvaluacionConjuroEscuela(entry, ctx));
     if (keyNorm === 'lanz_espontaneo')
