@@ -8,6 +8,7 @@ import { soloLoDeLaReferencia } from 'src/testing/cuerpo-de-catalogo';
 import { getPrerequisiteDefinition } from '../prerrequisito-editor/prerrequisito-editor.registry';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { CAMPOS_CLASE, falloDeTablaDeNiveles } from 'src/app/services/utils/clase-formulario';
+import { CLASE_DROW_API } from 'src/testing/progresion-por-pasos-api';
 import { CLASE_ENGENDRO_VAMPIRICO_API } from 'src/testing/clase-engendro-vampirico-api';
 
 // El `PUT /clases` deja vacío lo que no viene (guía `docs/publica/CLASES_PROPIAS_FRONT.md`): el editor reenvía lo que no
@@ -735,16 +736,38 @@ describe('NuevaClaseComponent (las clases de monstruo de Libris Mortis)', () => 
         });
     });
 
+    it('una clase por pasos: guardar sin tocar nada manda sus niveles de personaje; sin tabla propia, ninguno', () => {
+        const editor = crearEditor();
+        (editor as any).hidratarDesdeClase(normalizeClase(CLASE_DROW_API));
+        const manda = () => (editor as any).construirPayload().Desglose_niveles.map((n: any) => [n.Dg, n.Dote, n.Nivel_personaje]);
+        expect(manda()).toEqual([[false, false, 2], [false, false, 4]]);
+        expect(editor.isDirty).toBeFalse();
+        editor.niveles[1].nivel_personaje = 5;
+        expect(editor.isDirty).toBeTrue();
+        editor.toggleBoolean('tabla_propia');
+        expect(manda()).toEqual([[true, null, null], [true, null, null]]);
+    });
+
+    it('la tabla de una clase por pasos: todos sus niveles, desde el 2.º y subiendo, con raza; el 1.º puede no dar DG', () => {
+        const fallo = (pasos: Array<number | null>, conRaza = true) => falloDeTablaDeNiveles(
+            pasos.map((nivel_personaje, i) => ({ nivel: i + 1, dg: false, dote: false, armadura_natural: 0, nivel_personaje })), pasos.length, conRaza);
+        const frase = 'En una clase por pasos, cada nivel dice en qué nivel de personaje se toma: a partir del 2.º y siempre subiendo.';
+        expect(fallo([2, 4])).toBeNull();
+        expect([[1, 2], [2, null], [4, 4], [4, 2], [0, 2]].map((pasos) => fallo(pasos))).toEqual([frase, frase, frase, frase, frase]);
+        expect(fallo([2, 4], false)).toBe('Una clase por pasos lleva la raza cuya progresión da.');
+        expect(fallo([null, null])).toBe('El 1.er nivel de la clase da un DG.');
+    });
+
     it('antes de mandar dice lo mismo que la API de una tabla que no vale, y no guarda', async () => {
-        expect(falloDeTablaDeNiveles([{ nivel: 1, dg: true, dote: true, armadura_natural: 0 }], 2))
+        expect(falloDeTablaDeNiveles([{ nivel: 1, dg: true, dote: true, armadura_natural: 0 }], 2, true))
             .toBe('La tabla de DG, dotes y armadura natural de la clase lleva todos sus niveles, del 1 al 2.');
-        expect(falloDeTablaDeNiveles([{ nivel: 1, dg: false, dote: true, armadura_natural: 0 }], 1)).toBe('El 1.er nivel de la clase da un DG.');
+        expect(falloDeTablaDeNiveles([{ nivel: 1, dg: false, dote: true, armadura_natural: 0 }], 1, true)).toBe('El 1.er nivel de la clase da un DG.');
         expect(falloDeTablaDeNiveles([
             { nivel: 1, dg: true, dote: true, armadura_natural: 2 }, { nivel: 2, dg: false, dote: false, armadura_natural: 1 },
-        ], 2)).toBe('La armadura natural de la tabla es el total a cada nivel: no puede bajar (nivel 2).');
+        ], 2, true)).toBe('La armadura natural de la tabla es el total a cada nivel: no puede bajar (nivel 2).');
         expect(falloDeTablaDeNiveles([
             { nivel: 1, dg: true, dote: true, armadura_natural: 0 }, { nivel: 2, dg: false, dote: false, armadura_natural: 1 },
-        ], 2)).toBeNull();
+        ], 2, true)).toBeNull();
 
         const editor = crearEditor();
         const claseSvc = { actualizarClase: jasmine.createSpy('actualizarClase') };

@@ -1233,16 +1233,16 @@ export class NuevoPersonajeComponent {
     }
 
     /**
-     * Si la raza que se mira lleva una clase de monstruo (la clase que la tiene como `Mutacion`): el aviso de que se juega
-     * con ella desde el 1.er nivel (`avisoRazaConClase`). `null` si no.
+     * Si la raza que se mira lleva una clase (la que la tiene como `Mutacion`): el aviso de que se juega con ella desde el
+     * 1.er nivel o, si es su progresión por pasos, en qué niveles la toma (`avisoRazaConClase`). `null` si no.
      */
     get avisoClaseDeMonstruoRazaMirada(): string | null {
-        const clase = this.razaMirada ? this.nuevoPSvc.claseDeMonstruoDeRaza(this.razaMirada.Id) : null;
+        const clase = this.razaMirada ? this.nuevoPSvc.claseDeRaza(this.razaMirada.Id) : null;
         return clase ? avisoRazaConClase(clase) : null;
     }
 
     /**
-     * La clase que el personaje tiene que tomar ahora (la de su raza en el 1.er nivel o una progresión obligatoria sin
+     * La clase que el personaje tiene que tomar ahora (la de su raza en el 1.er nivel o en su paso, o una progresión obligatoria sin
      * terminar), con el porqué: el paso de clases solo enseña esa. `null` si puede tomar cualquiera.
      */
     get avisoClaseObligada(): string | null {

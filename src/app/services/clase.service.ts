@@ -415,6 +415,8 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
         Dg: toBoolean(raw?.Dg, true),
         Dote: raw?.Dote === undefined || raw?.Dote === null ? null : toBoolean(raw.Dote),
         Armadura_natural: Math.max(0, toNumber(raw?.Armadura_natural, 0)),
+        // La progresión racial por pasos: en qué nivel de personaje se toma (la caché no escribe los `null`).
+        Nivel_personaje: toIntOrNull(raw?.Nivel_personaje),
     };
 }
 

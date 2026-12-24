@@ -39,7 +39,7 @@ import { evaluarAlineamientoRaza } from 'src/app/services/utils/alineamiento-raz
 import { dgsAvanzados } from 'src/app/services/utils/avance-dg';
 import { caracteristicasPerdidasDe, modConstitucionQueCuenta } from 'src/app/services/utils/caracteristicas';
 import { motivoCampanaSinClasesDeMonstruo } from 'src/app/services/utils/clases-de-monstruo';
-import { daDgEnNivel, daDotePorNivelDePersonaje, daIncrementoPorNivelDePersonaje } from 'src/app/services/utils/clase-niveles';
+import { daDgEnNivel } from 'src/app/services/utils/clase-niveles';
 import { confirmarEleccionHomebrew } from 'src/app/services/utils/confirmar-homebrew';
 import {
     esConversion, fichaDeLaConversion, MOTIVO_SIN_CONSTITUCION, nepTrasLaConversion, pgDeLaConversion, pxTrasLaConversion, tieneConstitucion,
@@ -52,7 +52,7 @@ import { apartarLoDelPrimerNivel } from 'src/app/services/utils/niveles-creacion
 import { normalizarTexto, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import {
     caracteristicaMasAlta, caracteristicasDelIncrementoPerdido, clasesQuePuedenPerder, doteDeLaClave, dotesQuePuedePerder, FilaPerdida,
-    filasDelNivelPerdido, indiceDelNivelQueSePierde, nombresDeLaFicha, ordenPorConocer, perdidaDelNivel, quitarElNivelDelMotor, ResultadoPerdida,
+    filasDelNivelPerdido, indiceDelNivelQueSePierde, loQueDabaElNivelSinRegistro, nombresDeLaFicha, ordenPorConocer, perdidaDelNivel, quitarElNivelDelMotor, ResultadoPerdida,
 } from 'src/app/services/utils/perder-nivel';
 import { motivoHomebrew, motivosQueConfirmar } from 'src/app/services/utils/personaje-oficialidad';
 import { modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
@@ -280,16 +280,16 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
 
     /** Sus DG (de clase, raciales y de plantilla) antes de la conversión. */
     private get dgs(): number {
-        return toInt(this.pj?.Nivel_personaje);
+        return this.svc.nivelDeProgresionDe(this.pj);
     }
 
     /** Sin su registro, si el DG que pierde daba incremento o dote (cada 4 y 1.º y cada 3), como al perder un nivel. */
     get pideIncremento(): boolean {
-        return this.sinOrden && this.pierdeNivel && daIncrementoPorNivelDePersonaje(this.dgs);
+        return this.sinOrden && this.pierdeNivel && loQueDabaElNivelSinRegistro(this.svc, this.pj, this.entrada, this.idClaseElegida).incremento;
     }
 
     get pideDote(): boolean {
-        return this.sinOrden && this.pierdeNivel && daDotePorNivelDePersonaje(this.dgs);
+        return this.sinOrden && this.pierdeNivel && loQueDabaElNivelSinRegistro(this.svc, this.pj, this.entrada, this.idClaseElegida).dote;
     }
 
     get caracteristicasDelIncremento(): Array<{ id: number; nombre: string; valor: number; }> {
@@ -724,7 +724,8 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
      */
     private calcularPg(): void {
         const tirada = !this.daDg ? null : this.primerDg ? this.carasDg : this.tiradaElegida;
-        const dgsTrasPerder = this.dgs - (this.perdida ? 1 : 0);
+        const perdido = this.perdida ? this.entrada?.niveles?.[this.indicePerdido ?? -1] : null;
+        const dgsTrasPerder = this.dgs - (perdido && daDgEnNivel(this.svc.claseDelCatalogo(perdido.idClase), toInt(perdido.nivelClase)) ? 1 : 0);
         const pg = pgDeLaConversion(this.perdida?.ficha ?? this.entrada!, dgsTrasPerder, this.daDg ? tirada ?? 0 : null);
         // Lo que dan las dotes con el DG de la clase de monstruo (las que se van con el nivel perdido ya las quita la pérdida).
         this.pg = this.conLoDeLasDotes(pg, this.antesConversion, dgsTrasPerder, dgsTrasPerder + (this.daDg ? 1 : 0),

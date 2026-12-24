@@ -8,7 +8,7 @@ import { LISTAS_DE_LA_RAZA, nepTrasLaMutacion, RangosQuitados, RazaDelNep, SE_CO
 import { modificadorCaracteristica } from './caracteristicas';
 import { ContextoCompatibles, esClaseCompatibleConRestringida } from './clase-elegibilidad';
 import {
-    ClaseConTabla, daDgEnNivel, daDotePorNivelDePersonaje, daIncrementoPorNivelDePersonaje, dgsDeClase, filaDeNivel, tieneTablaPorNivel,
+    ClaseConTabla, daDgEnNivel, daDotePorNivelDePersonaje, daIncrementoPorNivelDePersonaje, dgsDeClase, esNivelSinAvance, filaDeNivel, tieneTablaPorNivel,
 } from './clase-niveles';
 import { sacarDoteDeLaFicha, sacarPrimero, sinDecisionesDeDotesQueNoTiene } from './correccion-ficha';
 import { esDotePorNivelDePersonaje } from './niveles-creacion';
@@ -397,11 +397,16 @@ export interface NivelDePersonaje {
     indice: number;
     idClase: number;
     nivelClase: number;
-    /** Su nivel de personaje: sus niveles hasta él, con los DG de antes de su primer nivel (raciales que cuentan y de plantilla). */
+    /**
+     * Su nivel de personaje: sus niveles hasta él, con los DG de antes de su primer nivel (raciales que cuentan y de
+     * plantilla), sin los pasos raciales sin DG (`esNivelSinAvance`): el de las dotes, los aumentos y los rangos máximos.
+     */
     nivelPersonaje: number;
     daDg: boolean;
     /** Si su clase tiene tabla por nivel (las de monstruo): sus dotes van por su tabla, no cada 3 niveles de personaje. */
     conTabla: boolean;
+    /** Un paso racial sin DG: ni sube el nivel ni da su incremento. */
+    sinAvance?: true;
 }
 
 /** Los DG de antes de su primer nivel de clase (los raciales que cuentan y los de plantilla): los suyos sin los de sus niveles. */
@@ -418,8 +423,13 @@ export function nivelesDePersonaje(niveles: PersonajeCreateNivelDto[] | undefine
     return (niveles ?? []).map((n, indice) => {
         const deLaClase = clase(toInt(n?.idClase));
         const daDg = daDgEnNivel(deLaClase, toInt(n?.nivelClase));
-        nivelPersonaje++;
-        return { indice, idClase: toInt(n?.idClase), nivelClase: toInt(n?.nivelClase), nivelPersonaje, daDg, conTabla: tieneTablaPorNivel(deLaClase) };
+        const sinAvance = esNivelSinAvance(deLaClase, toInt(n?.nivelClase));
+        if (!sinAvance)
+            nivelPersonaje++;
+        return {
+            indice, idClase: toInt(n?.idClase), nivelClase: toInt(n?.nivelClase), nivelPersonaje, daDg, conTabla: tieneTablaPorNivel(deLaClase),
+            ...(sinAvance ? { sinAvance } : {}),
+        };
     });
 }
 
@@ -474,12 +484,12 @@ export function recuentoPorNivelDePersonaje(niveles: PersonajeCreateNivelDto[], 
             elecciones.filter((e) => esDotePorNivelDePersonaje(e)).forEach((eleccion) => dotes.push({ indice: n.indice, eleccion }));
         const previo = antes.get(claveDelNivel(n));
         const incremento = [...elecciones].reverse().find((e) => e.tipo === 'incremento');
-        if (incremento && previo && daIncrementoPorNivelDePersonaje(previo.nivelPersonaje))
+        if (incremento && previo && !previo.sinAvance && daIncrementoPorNivelDePersonaje(previo.nivelPersonaje))
             incrementos.push({ indice: n.indice, eleccion: incremento });
     });
     return {
         dotes: recontarHitos(ahora.filter((n) => !n.conTabla && daDotePorNivelDePersonaje(n.nivelPersonaje)), dotes),
-        incrementos: recontarHitos(ahora.filter((n) => daIncrementoPorNivelDePersonaje(n.nivelPersonaje)), incrementos),
+        incrementos: recontarHitos(ahora.filter((n) => !n.sinAvance && daIncrementoPorNivelDePersonaje(n.nivelPersonaje)), incrementos),
     };
 }
 

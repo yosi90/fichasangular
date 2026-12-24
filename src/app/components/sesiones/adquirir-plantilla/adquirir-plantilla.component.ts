@@ -378,7 +378,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
         if (!this.entrada || !this.elegida)
             return;
         const clase = (id: number) => this.svc.claseDelCatalogo(id);
-        const dgsAntes = toInt(this.pj?.Nivel_personaje);
+        const dgsAntes = this.svc.nivelDeProgresionDe(this.pj);
         const pg = puntosGolpeTrasPlantilla({
             entrada: this.entrada,
             dgsAntes,

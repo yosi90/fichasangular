@@ -192,6 +192,11 @@ describe('HistorialSesionesComponent', () => {
         fixture.detectChanges();
         expect(boton('Devolver la vida')).toBeUndefined();
 
+        // Su progresión racial por pasos no es una clase de monstruo.
+        component.clases = [{ Id: 911, Nombre: 'Drow', Mutacion: { Id: 1009, Nombre: 'Drow' }, Desglose_niveles: [{ Nivel: 1, Nivel_personaje: 2 }] } as any];
+        fixture.detectChanges();
+        expect(boton('Devolver la vida')).toBeUndefined();
+
         component.clases = [{ Id: 482, Nombre: 'Engendro vampírico', Mutacion: { Id: 1009, Nombre: 'Engendro vampírico' } } as any];
         fixture.detectChanges();
         const pedidas: number[] = [];

@@ -1,3 +1,5 @@
+import { Personaje } from 'src/app/interfaces/personaje';
+import { ClaseConTabla, nivelesSinAvance } from 'src/app/services/utils/clase-niveles';
 import { toInt } from 'src/app/services/utils/normalizacion';
 
 /**
@@ -52,6 +54,8 @@ export interface PartesNivelPersonaje {
      * desde ellos, porque los de los DG añadidos sí le tocan (*Manual de monstruos*, pág. 291). Sin avance, `dgsRaza`.
      */
     dgsRazaBase?: number | null;
+    /** De sus niveles de clase, los que no cuentan para los aumentos, las dotes ni los rangos máximos (`nivelesSinAvance`). */
+    nivelesSinAvance?: number;
 }
 
 /** Los DG que añade una plantilla (los del animal base de un licántropo), o 0 si actualiza los DG de la criatura. */
@@ -69,9 +73,24 @@ export function ajusteDePlantillas(plantillas: readonly (PlantillaConDg | null |
     return (plantillas ?? []).reduce((acc, plantilla) => acc + toInt(plantilla?.Ajuste_nivel), 0);
 }
 
-/** Niveles de clase + DG raciales + DG de plantilla (los aumentos de característica y las dotes van por ellos). */
+/** Niveles de clase + DG raciales + DG de plantilla: su nivel de personaje. */
 export function dgsTotales(partes: PartesNivelPersonaje): number {
     return Math.max(0, toInt(partes.nivelesClase) + Math.max(0, toInt(partes.dgsRaza)) + Math.max(0, toInt(partes.dgsPlantillas)));
+}
+
+/**
+ * El nivel con el que van las dotes por nivel, los aumentos de característica y los rangos máximos: los DG totales sin los
+ * niveles de una progresión racial por pasos que no dan DG (*Complete Psionic*, págs. 144 y 146).
+ */
+export function nivelDeProgresion(partes: PartesNivelPersonaje): number {
+    return Math.max(0, dgsTotales(partes) - Math.max(0, toInt(partes.nivelesSinAvance)));
+}
+
+/** El `nivelDeProgresion` de una ficha guardada: su nivel de personaje sin sus niveles sin avance. */
+export function nivelDeProgresionDeLaFicha(pj: Pick<Personaje, 'Nivel_personaje' | 'desgloseClases'> | null | undefined,
+    claseDe: (entrada: Personaje['desgloseClases'][number]) => ClaseConTabla | null | undefined): number {
+    const sinAvance = nivelesSinAvance((pj?.desgloseClases ?? []).map((entrada) => ({ clase: claseDe(entrada), nivel: toInt(entrada?.Nivel) })));
+    return Math.max(0, toInt(pj?.Nivel_personaje) - sinAvance);
 }
 
 /**
@@ -79,12 +98,13 @@ export function dgsTotales(partes: PartesNivelPersonaje): number {
  * menos los que ya alcanzó con sus DG raciales, que ya están en las puntuaciones de la raza (*Manual de monstruos*,
  * pág. 290: «no obtienen incrementos… por los niveles "ya alcanzados" con sus DG raciales»). El ogro (4 DG) no gana
  * ninguno al crearlo; con guerrero 4 (8 DG), uno. Vale también para las razas por edades, cuyas tablas lo incluyen todo.
- * Un PNJ avanzado por DG cuenta desde los DG de su raza sin avanzar (`dgsRazaBase`): la gárgola (4 DG) a 12 DG, dos.
+ * Un PNJ avanzado por DG cuenta desde los DG de su raza sin avanzar (`dgsRazaBase`): la gárgola (4 DG) a 12 DG, dos. Los
+ * niveles sin avance de una progresión racial por pasos no cuentan (`nivelDeProgresion`).
  */
 export function aumentosCaracteristicaPorProgresion(partes: PartesNivelPersonaje): number {
     const dgsYaEnLaRaza = toInt(partes.dgsRazaBase) > 0 ? toInt(partes.dgsRazaBase) : toInt(partes.dgsRaza);
     const yaAlcanzados = Math.floor(Math.max(0, dgsYaEnLaRaza) / 4);
-    return Math.max(0, Math.floor(dgsTotales(partes) / 4) - yaAlcanzados);
+    return Math.max(0, Math.floor(nivelDeProgresion(partes) / 4) - yaAlcanzados);
 }
 
 /** DG totales + ajuste de nivel de la raza, de las plantillas y de los subtipos. */

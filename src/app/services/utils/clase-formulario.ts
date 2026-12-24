@@ -107,26 +107,37 @@ export const CAMPOS_CLASE: Readonly<Record<string, CampoDeClase>> = {
     Prerrequisitos: { etiqueta: 'Prerrequisitos', paso: 6 },
 };
 
-/** Un nivel de la tabla propia de una clase en el formulario: si da un DG, si da una dote y la armadura natural total. */
+/**
+ * Un nivel de la tabla propia de una clase en el formulario: si da un DG, si da una dote, la armadura natural total y, en una
+ * clase por pasos, el nivel de personaje en que se toma.
+ */
 export interface FilaTablaDeNiveles {
     nivel: number;
     dg: boolean;
     dote: boolean;
     armadura_natural: number;
+    nivel_personaje?: number | null;
 }
 
 /**
  * Lo que comprueba la API de la tabla de DG, dotes y armadura natural antes de guardarla (`comprobar_tabla` de
  * `utils/clase_niveles.py`; `docs/publica/endpoints/catalogos.md`, `tabla_de_niveles_incompleta` y
  * `tabla_de_niveles_no_valida`), con sus frases, para decirlo en el paso antes de mandar: todos los niveles de 1 a
- * `nivelMax`, el 1.º da un DG y la armadura natural total no baja. `null` si vale.
+ * `nivelMax`, el 1.º da un DG y la armadura natural total no baja; en una clase por pasos, todos dicen su nivel de personaje,
+ * desde el 2.º y subiendo, el 1.º puede no dar DG y lleva raza (`conRaza`). `null` si vale.
  */
-export function falloDeTablaDeNiveles(filas: readonly FilaTablaDeNiveles[], nivelMax: number): string | null {
+export function falloDeTablaDeNiveles(filas: readonly FilaTablaDeNiveles[], nivelMax: number, conRaza: boolean): string | null {
     const porNivel = new Map(filas.map((fila) => [fila.nivel, fila]));
     const niveles = Array.from({ length: Math.max(0, nivelMax) }, (_, i) => i + 1);
     if (porNivel.size !== niveles.length || niveles.some((nivel) => !porNivel.has(nivel)))
         return `La tabla de DG, dotes y armadura natural de la clase lleva todos sus niveles, del 1 al ${nivelMax}.`;
-    if (!porNivel.get(1)?.dg)
+    const pasos = niveles.map((nivel) => porNivel.get(nivel)?.nivel_personaje ?? null);
+    const porPasos = pasos.some((paso) => paso !== null);
+    if (porPasos && pasos.some((paso, i) => paso === null || paso < 2 || (i > 0 && paso <= (pasos[i - 1] ?? 0))))
+        return 'En una clase por pasos, cada nivel dice en qué nivel de personaje se toma: a partir del 2.º y siempre subiendo.';
+    if (porPasos && !conRaza)
+        return 'Una clase por pasos lleva la raza cuya progresión da.';
+    if (!porPasos && !porNivel.get(1)?.dg)
         return 'El 1.er nivel de la clase da un DG.';
     let anterior = 0;
     for (const nivel of niveles) {

@@ -13,11 +13,10 @@ import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.servi
 import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
-import { daDotePorNivelDePersonaje, daIncrementoPorNivelDePersonaje } from 'src/app/services/utils/clase-niveles';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import {
     CAUSAS_PERDIDA, CausaPerdida, caracteristicaMasAlta, caracteristicasDelIncrementoPerdido, clasesQuePuedenPerder, doteDeLaClave,
-    dotesQuePuedePerder, fichaConConstitucionPerdida, FilaPerdida, indiceDelNivelQueSePierde, marcarDotesSinPrerrequisitos,
+    dotesQuePuedePerder, fichaConConstitucionPerdida, FilaPerdida, indiceDelNivelQueSePierde, loQueDabaElNivelSinRegistro, marcarDotesSinPrerrequisitos,
     ordenPorConocer, pxTrasPerder, pxTrasPerderExperiencia, quitadoVacio, ResultadoPerdida,
 } from 'src/app/services/utils/perder-nivel';
 import {
@@ -70,7 +69,7 @@ export class PerderNivelComponent implements OnInit, OnDestroy {
     incrementoElegido: number | null = null;
     doteElegida = '';
 
-    /** Sus DG antes de perderlo (de clase, raciales y de plantilla): con uno solo, al volver a la vida pierde Constitución. */
+    /** Su nivel de personaje antes de perderlo, como lo mide la API (de clase, raciales y de plantilla): con uno solo, al volver a la vida pierde Constitución. */
     dgs = 0;
     resultado: ResultadoPerdida | null = null;
     filas: FilaPerdida[] = [];
@@ -112,11 +111,11 @@ export class PerderNivelComponent implements OnInit, OnDestroy {
 
     /** Sin su registro, si el DG que pierde daba incremento o dote (cada 4 y 1.º y cada 3). */
     get pideIncremento(): boolean {
-        return this.sinOrden && !this.unSoloDg && daIncrementoPorNivelDePersonaje(this.dgs);
+        return this.sinOrden && !this.unSoloDg && loQueDabaElNivelSinRegistro(this.svc, this.pj, this.entrada, this.idClaseElegida).incremento;
     }
 
     get pideDote(): boolean {
-        return this.sinOrden && !this.unSoloDg && daDotePorNivelDePersonaje(this.dgs);
+        return this.sinOrden && !this.unSoloDg && loQueDabaElNivelSinRegistro(this.svc, this.pj, this.entrada, this.idClaseElegida).dote;
     }
 
     get caracteristicas(): Array<{ id: number; nombre: string; valor: number; }> {
@@ -259,7 +258,7 @@ export class PerderNivelComponent implements OnInit, OnDestroy {
         // Con todo lo que se le cae: las dotes sin sus prerrequisitos y sus mascotas, juzgadas otra vez sin el nivel
         // (`perdidaDeUnNivelConTodo`, la misma que la mascota perdida que baja un nivel).
         const perdida = perdidaDeUnNivelConTodo(this.svc, this.motor, {
-            entrada, indice, dgs: this.dgs, incremento: this.incrementoElegido, dote: this.pideDote ? doteDeLaClave(this.doteElegida) : null,
+            entrada, indice, dgs: this.svc.nivelDeProgresionDe(this.pj), incremento: this.incrementoElegido, dote: this.pideDote ? doteDeLaClave(this.doteElegida) : null,
         });
         this.sinPrerrequisitos = perdida.sinPrerrequisitos;
         this.resultado = perdida.resultado;

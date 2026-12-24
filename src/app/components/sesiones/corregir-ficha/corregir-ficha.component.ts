@@ -622,7 +622,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     private recalcular(): void {
         const tiradas: Record<number, number> = {};
         this.tiradas.filter((t) => t.tirada !== null && t.tirada !== t.antes).forEach((t) => tiradas[t.indice] = t.tirada!);
-        this.pg = pgTrasCorreccion(this.entrada!, toInt(this.pj?.Nivel_personaje), toInt(this.svc.PersonajeCreacion.ModConstitucion), tiradas);
+        this.pg = pgTrasCorreccion(this.entrada!, this.svc.nivelDeProgresionDe(this.pj), toInt(this.svc.PersonajeCreacion.ModConstitucion), tiradas);
         // Mantener una dote sin sus prerrequisitos vuelve homebrew la ficha: solo si la campaña admite homebrew (la regla de la
         // API, `requisitos_dote_no_permitido_campana`); si no, solo se puede quitar. Las que ya mantenía siguen.
         const dejaMantenerDotes = campanaDejaMantenerDoteSinPrerrequisitos(this.politica);

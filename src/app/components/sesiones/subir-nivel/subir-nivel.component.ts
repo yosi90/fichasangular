@@ -599,9 +599,9 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         }
     }
 
-    /** Su nivel de personaje antes de subir (el tope de los rangos). */
+    /** Su nivel antes de subir, el que cuenta para el tope de los rangos (sin los pasos raciales sin DG). */
     private get nivelDeAntes(): number {
-        return toInt(this.pj?.Nivel_personaje) || toInt(this.experiencia?.nivel);
+        return this.svc.nivelDeProgresionDe(this.pj) || toInt(this.experiencia?.nivel);
     }
 
     private cambioDeConjuroVacio(): CambioDeConjuro {
@@ -1365,7 +1365,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     }
 
     private calcularPg(): void {
-        const dgsAntes = toInt(this.pj?.Nivel_personaje);
+        const dgsAntes = this.svc.nivelDeProgresionDe(this.pj);
         const pg = pgTrasCambioDeCon(this.entrada!, dgsAntes,
             toInt(this.svc.PersonajeCreacion.ModConstitucion), this.daDg ? this.tiradaElegida : null);
         // El nivel reciclado cambia sus PG sin volver a tirar (MJ II, pág. 197): lo mismo que guarda la API.

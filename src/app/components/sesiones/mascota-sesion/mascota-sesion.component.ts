@@ -24,7 +24,6 @@ import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.servi
 import { MascotaConDg, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { AccionMascota, SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
-import { daDotePorNivelDePersonaje, daIncrementoPorNivelDePersonaje } from 'src/app/services/utils/clase-niveles';
 import { fichaSinLaMascota, FilaDeLaMascota, filasDeLasMascotas } from 'src/app/services/utils/mascota-al-dia';
 import {
     causasDePerder, costeDeLaMascota, fortalezaDelPersonaje, mascotaDeLaFicha, nombrePropioDeLaMascota, perdidaDeLaMascota, pxTrasLaSalvacion, TEXTOS_MASCOTA,
@@ -33,7 +32,7 @@ import {
 import { toInt } from 'src/app/services/utils/normalizacion';
 import {
     caracteristicaMasAlta, caracteristicasDelIncrementoPerdido, clasesQuePuedenPerder, doteDeLaClave, dotesQuePuedePerder, FilaPerdida,
-    indiceDelNivelQueSePierde, ordenPorConocer,
+    indiceDelNivelQueSePierde, loQueDabaElNivelSinRegistro, ordenPorConocer,
 } from 'src/app/services/utils/perder-nivel';
 import { filasDeLaPerdidaConTodo, perdidaDeUnNivelConTodo } from 'src/app/services/utils/perdida-con-todo';
 import { textoPrecio } from 'src/app/services/utils/equipo-texto';
@@ -188,11 +187,11 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
 
     /** Sin su registro, si el DG que pierde daba incremento o dote (cada 4 y 1.º y cada 3), como en «Perder un nivel». */
     get pideIncremento(): boolean {
-        return this.sinOrden && daIncrementoPorNivelDePersonaje(toInt(this.pj?.Nivel_personaje));
+        return this.sinOrden && loQueDabaElNivelSinRegistro(this.svc, this.pj, this.entrada, this.idClaseElegida).incremento;
     }
 
     get pideDote(): boolean {
-        return this.sinOrden && daDotePorNivelDePersonaje(toInt(this.pj?.Nivel_personaje));
+        return this.sinOrden && loQueDabaElNivelSinRegistro(this.svc, this.pj, this.entrada, this.idClaseElegida).dote;
     }
 
     get caracteristicas(): Array<{ id: number; nombre: string; valor: number; }> {
@@ -326,7 +325,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
             // La misma pérdida que «Perder un nivel» (`perdidaDeUnNivelConTodo`): el nivel con lo que eligió en él, las dotes
             // que se quedan sin sus prerrequisitos y el compañero juzgado otra vez sin el nivel.
             const perdida = perdidaDeUnNivelConTodo(this.svc, this.motor, {
-                entrada, indice, dgs: toInt(this.pj?.Nivel_personaje), incremento: this.sinOrden ? this.incrementoElegido : null,
+                entrada, indice, dgs: this.svc.nivelDeProgresionDe(this.pj), incremento: this.sinOrden ? this.incrementoElegido : null,
                 dote: this.pideDote ? doteDeLaClave(this.doteElegida) : null,
             });
             // Lo que daba el familiar al amo, del motor sin él (Alerta con su origen, sus aptitudes de amo).

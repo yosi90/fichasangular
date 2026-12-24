@@ -213,7 +213,7 @@ import {
 import { ContextoDeRequisitosDeExtra, motivosDelExtra, requisitosDelExtraDeDote } from './utils/requisitos-de-extras';
 import { AptitudDelPersonaje, ReglasDeLosExtrasDeAptitud, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, eleccionesDeLaFila, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, habilidadesPorExtraDeLaAptitud, esListaDeExcluidas, listaDeDotesDeLaAptitud, listadoConjurosClase, motivoFueraDeLaListaDeLaAptitud, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, pgEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
-import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
+import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelDeProgresion, nivelDeProgresionDeLaFicha, nivelEfectivoPersonaje, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
 import { bonificadorAtaqueEpico, bonificadorSalvacionEpico, epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorClase } from './utils/niveles-epicos';
 import { doteEnListaEpica, HuecoDote, motivoNivelDeClase, ofreceDoteEpica } from './utils/progresion-epica';
 import {
@@ -229,10 +229,10 @@ import { conjuroSinSuDote, DotesPorDescriptor, dotesRequeridasPorDescriptor } fr
 import { conjuroVetado, LanzadorDeConjuros, lanzadorDeConjuros } from './utils/conjuros-vetados';
 import { AptitudConDotesDerivadas, DoteDerivada, dotesDerivadas, esDoteDerivada } from './utils/dotes-derivadas';
 import { ConjuroCatalogItem } from '../interfaces/conjuro-catalogos';
-import { armaduraNaturalDeClase, aumentosQuePideLaAptitud, daDgEnNivel, dgsDeClase, hitosDotesProgresion } from './utils/clase-niveles';
+import { armaduraNaturalDeClase, aumentosQuePideLaAptitud, daDgEnNivel, dgsDeClase, esNivelSinAvance, hitosDotesProgresion, nivelesSinAvance } from './utils/clase-niveles';
 import { claveDeLaDoteContextual, claveDoteDeLaFicha, DoteDeLaFicha, DoteSinSusPrerrequisitos, indiceDeLaAptitud, sacarPrimero } from './utils/correccion-ficha';
 import { doteContextualPorId } from './utils/perder-nivel';
-import { claseDeLaRaza, claseObligada, ContextoClasesDeMonstruo, motivoClaseDeMonstruo } from './utils/clases-de-monstruo';
+import { claseDeLaRaza, claseDeMonstruoDeLaRaza, claseObligada, ContextoClasesDeMonstruo, cuadranLosPasos, motivoClaseDeMonstruo } from './utils/clases-de-monstruo';
 import { capacidadCarga, FilaCapacidadCarga } from './utils/capacidad-carga';
 import { bonoTamano, bonosSinergia } from './utils/habilidades-bonos';
 import { textoAtaqueBase } from './utils/ataque-base';
@@ -1064,7 +1064,7 @@ export interface PasoRepartoRangos {
     /** En un nivel de clase, su índice en `Orden_niveles`. */
     indice: number | null;
     etiqueta: string;
-    /** Su nivel de personaje (DG incluidos): el tope de los rangos es este + 3. */
+    /** Su nivel de personaje (DG incluidos, sin los pasos raciales sin DG): el tope de los rangos es este + 3. */
     nivelPersonaje: number;
 }
 
@@ -4075,7 +4075,7 @@ export class NuevoPersonajeService {
 
         const nivelReferencia = Math.max(
             0,
-            toNumber(this.estadoFlujo.habilidades.nivelPersonajeReferencia) || this.getNivelEfectivoParaAumentos()
+            toNumber(this.estadoFlujo.habilidades.nivelPersonajeReferencia) || this.getNivelDeProgresion()
         );
         return limiteRangosHabilidad(nivelReferencia, this.esHabilidadDeClaseEnAlguna(habilidad));
     }
@@ -4089,7 +4089,7 @@ export class NuevoPersonajeService {
         deClaseEnLaSesion: ClaveHabilidad[] | null = null
     ): void {
         const total = Math.max(0, toInt(puntosTotales));
-        const nivelReferencia = companero ? Math.max(0, toInt(companero.dados)) : this.getNivelEfectivoParaAumentos();
+        const nivelReferencia = companero ? Math.max(0, toInt(companero.dados)) : this.getNivelDeProgresion();
         const temporales = Array.from(new Set(classSkillTemporales ?? []));
         const rangosIniciales: Record<ClaveHabilidad, number> = {};
         (companero?.habilidades ?? this.personajeCreacion?.Habilidades ?? []).forEach((habilidad) => {
@@ -6571,9 +6571,31 @@ export class NuevoPersonajeService {
         return clase ? { clase, motivo: obligada.motivo } : null;
     }
 
-    /** La clase de monstruo que lleva una raza (la que la tiene como `Mutacion`), o `null`. */
-    claseDeMonstruoDeRaza(idRaza: number | null | undefined): Clase | null {
+    /** La clase que lleva una raza (la que la tiene como `Mutacion`): de monstruo o su progresión por pasos; o `null`. */
+    claseDeRaza(idRaza: number | null | undefined): Clase | null {
         return claseDeLaRaza(this.catalogoClases, toInt(idRaza));
+    }
+
+    /** La clase de monstruo que lleva una raza, o `null`: la de una progresión por pasos no lo es. */
+    claseDeMonstruoDeRaza(idRaza: number | null | undefined): Clase | null {
+        return claseDeMonstruoDeLaRaza(this.catalogoClases, toInt(idRaza));
+    }
+
+    /** Si con esas clases (`colecciones.clases` del alta) su raza tiene los pasos raciales que le tocan (`cuadranLosPasos`). */
+    cuadranLosPasosCon(clases: ReadonlyArray<{ idClase: number; nivel: number; }>): boolean {
+        return cuadranLosPasos({
+            idRaza: toInt(this.razaSeleccionada?.Id),
+            catalogo: this.catalogoClases,
+            tomadas: clases.map(({ idClase, nivel }) => {
+                const clase = this.claseDelCatalogo(idClase);
+                return { clase, nombre: `${clase?.Nombre ?? ''}`.trim(), nivel };
+            }),
+        });
+    }
+
+    /** El nivel de una ficha guardada que cuenta para las dotes, los aumentos y los rangos (`nivelDeProgresionDeLaFicha`). */
+    nivelDeProgresionDe(pj: Personaje | null | undefined): number {
+        return nivelDeProgresionDeLaFicha(pj, (entrada) => this.obtenerClaseDeDesglose(entrada));
     }
 
     /** El tamaño de los prerrequisitos: el del personaje, con los pasos de tamaño de sus plantillas. */
@@ -14649,6 +14671,7 @@ export class NuevoPersonajeService {
             ajusteSubtipos: this.getAjusteSubtiposActual(),
             // Un PNJ avanzado por DG: los aumentos de sus DG añadidos sí le tocan (MM, pág. 291).
             dgsRazaBase: this.razaSeleccionada?.Avance?.Dgs_base ?? null,
+            nivelesSinAvance: nivelesSinAvance(this.clasesDelDesglose()),
         };
     }
 
@@ -15537,7 +15560,8 @@ export class NuevoPersonajeService {
                 .filter((c) => c.nivel > 0),
             dotes,
             habilidades,
-            dgTotal: Math.max(0, toNumber(contexto.dgTotal) - posteriores.length),
+            dgTotal: Math.max(0, toNumber(contexto.dgTotal)
+                - posteriores.filter((n) => daDgEnNivel(this.claseDelCatalogo(n?.idClase), toInt(n?.nivelClase))).length),
             nivelTotal: Math.max(0, toNumber(contexto.nivelTotal) - posteriores.length),
         };
     }
@@ -16615,10 +16639,13 @@ export class NuevoPersonajeService {
         const dgPlantillas = dgsDePlantillas(this.estadoFlujo.plantillas.seleccionadas ?? []);
         if (dgPlantillas > 0)
             pasos.push({ tipo: 'plantilla_dg', indice: null, etiqueta: `DG de plantilla (${dgPlantillas})`, nivelPersonaje: dgRaza + dgPlantillas });
+        let nivelPersonaje = dgRaza + dgPlantillas;
         (this.personajeCreacion?.Orden_niveles ?? []).forEach((n, i) => {
             const clase = this.claseDelCatalogo(n?.idClase);
+            if (!esNivelSinAvance(clase, toInt(n?.nivelClase)))
+                nivelPersonaje++;
             pasos.push({
-                tipo: 'clase', indice: i, nivelPersonaje: dgRaza + dgPlantillas + i + 1,
+                tipo: 'clase', indice: i, nivelPersonaje,
                 etiqueta: mayusculaInicial(etiquetaDelNivel(i, clase?.Nombre, n?.nivelClase)),
             });
         });
@@ -16907,6 +16934,11 @@ export class NuevoPersonajeService {
 
     private esCaracteristicaAumentoValida(value: string): value is CaracteristicaKey {
         return (CARACTERISTICAS as string[]).includes(`${value ?? ''}`.trim());
+    }
+
+    /** El nivel de los rangos máximos, las dotes y los aumentos (`nivelDeProgresion`). */
+    private getNivelDeProgresion(): number {
+        return nivelDeProgresion(this.getPartesNivelPersonaje());
     }
 
     /** Los DG totales: niveles de clase + DG raciales + DG de plantilla (`dgsTotales`). */

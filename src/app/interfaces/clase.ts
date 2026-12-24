@@ -346,6 +346,11 @@ export interface ClaseNivelDetalle {
     Dote?: boolean | null;
     /** La armadura natural **total** que da la clase a ese nivel (no se suma nivel a nivel; se apila con la de la raza). */
     Armadura_natural?: number;
+    /**
+     * La progresión racial por pasos (*Complete Psionic*, págs. 144 y 146; *Underdark*, págs. 220-221): el nivel de personaje
+     * en que se toma ese nivel de la clase, y solo en él. `null` (o sin él) en las demás clases.
+     */
+    Nivel_personaje?: number | null;
 }
 
 /** `{ Id, Nombre }` de un catálogo (la clase, el dado, el elemento de un prerrequisito o de una quita). */
@@ -709,8 +714,9 @@ export interface Clase {
     Sin_penalizacion_multiclase?: boolean;
     /**
      * La raza mutada que lleva la clase (su bloque de rasgos raciales: las clases de monstruo muerto viviente de *Libris
-     * Mortis*): solo la toma un personaje de esa raza, y un personaje de esa raza la tiene desde el 1.er nivel. `null` (o
-     * sin él) en las demás. Al escribir basta `{ Id }`; si no viene, la edición conserva la guardada.
+     * Mortis*): solo la toma un personaje de esa raza, y un personaje de esa raza la tiene desde el 1.er nivel; en una
+     * clase por pasos (`Nivel_personaje` en su tabla), la raza cuya progresión da, y se toma en sus pasos. `null` (o sin él)
+     * en las demás. Al escribir basta `{ Id }`; si no viene, la edición conserva la guardada.
      */
     Mutacion?: { Id: number; Nombre: string; } | null;
     Alineamiento: Alineamiento;

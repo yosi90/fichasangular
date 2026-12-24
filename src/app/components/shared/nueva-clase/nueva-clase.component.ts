@@ -269,11 +269,12 @@ interface ClaseNivelEditor {
     /**
      * La tabla propia de la clase (las clases de monstruo de *Libris Mortis*; `Desglose_niveles[].Dg`, `.Dote` y
      * `.Armadura_natural`): si el nivel da un DG, si da una dote y la armadura natural **total** a ese nivel. Solo se
-     * mandan con «Tabla propia»; sin ella, la clase da lo de siempre.
+     * mandan con «Tabla propia»; sin ella, la clase da lo de siempre. `nivel_personaje`, solo en una clase por pasos.
      */
     dg: boolean;
     dote: boolean;
     armadura_natural: number;
+    nivel_personaje: number | null;
 }
 
 type PrerrequisitoEditorItem = PrerequisiteRowModel;
@@ -804,7 +805,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             return;
         }
         this.falloTablaLocal = this.tablaPropia
-            ? falloDeTablaDeNiveles(this.filasDeTabla(), this.entero(this.form.controls.nivel_max_claseo.value, 20))
+            ? falloDeTablaDeNiveles(this.filasDeTabla(), this.entero(this.form.controls.nivel_max_claseo.value, 20),
+                this.entero(this.form.controls.mutacion_id.value) > 0)
             : null;
         if (this.falloTablaLocal) {
             this.pasoActual = this.pasos.indexOf('Progresión');
@@ -1902,6 +1904,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             Dg: tabla ? nivel.dg === true : true,
             Dote: tabla ? nivel.dote === true : null,
             Armadura_natural: tabla ? Math.max(0, this.entero(nivel.armadura_natural)) : 0,
+            Nivel_personaje: tabla ? this.nivelDePersonajeDe(nivel) : null,
             Ataque_base: this.ataqueBaseSeleccionado.Valores[nivel.nivel - 1] ?? '+0',
             Salvaciones: {
                 Fortaleza: this.fortalezaSeleccionada.Valores[nivel.nivel - 1] ?? '+0',
@@ -1962,7 +1965,13 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             dote: nivel.dote === true,
             Dote: nivel.dote === true,
             armadura_natural: this.entero(nivel.armadura_natural),
+            nivel_personaje: this.nivelDePersonajeDe(nivel),
         }));
+    }
+
+    /** El nivel de personaje en que se toma ese nivel de una clase por pasos; vacío, `null`. */
+    private nivelDePersonajeDe(nivel: ClaseNivelEditor): number | null {
+        return nivel.nivel_personaje === null || nivel.nivel_personaje === undefined ? null : this.entero(nivel.nivel_personaje);
     }
 
     /**
@@ -2305,6 +2314,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                 dg: source?.Dg !== false,
                 dote: source?.Dote === true,
                 armadura_natural: Math.max(0, this.entero(source?.Armadura_natural)),
+                nivel_personaje: source?.Nivel_personaje ?? null,
             };
         });
     }
@@ -2370,6 +2380,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                 dg: true,
                 dote: false,
                 armadura_natural: niveles[nivel - 2]?.armadura_natural ?? 0,
+                nivel_personaje: null,
             });
         }
         this.niveles = niveles;

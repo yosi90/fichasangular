@@ -192,7 +192,7 @@ export abstract class DgsNuevosEnSesion<P extends string> implements OnInit, OnD
     protected calcularPg(): void {
         if (!this.entrada)
             return;
-        const dgsAntes = toInt(this.pj?.Nivel_personaje);
+        const dgsAntes = this.svc.nivelDeProgresionDe(this.pj);
         const pg = pgDeLosDgsNuevos(this.svc, {
             entrada: this.entrada, dgsAntes, modConAntes: this.modConAntes,
             carasRacialAntes: this.carasRacialAntes, tiradas: this.tiradasElegidas,

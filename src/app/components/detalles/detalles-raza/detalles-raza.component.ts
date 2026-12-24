@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Optional, Output } from '@angular/core';
+import { take } from 'rxjs';
 import { textoDominiosAElegir } from 'src/app/services/utils/dominios-raciales';
 import {
     DatoFicha,
@@ -31,6 +32,9 @@ import { Id_nombre } from 'src/app/interfaces/genericas';
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { SubtipoRef } from 'src/app/interfaces/subtipo';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
+import { Clase } from 'src/app/interfaces/clase';
+import { ClaseService } from 'src/app/services/clase.service';
+import { esClasePorPasos } from 'src/app/services/utils/clase-niveles';
 import { avisoRazaConClase } from 'src/app/services/utils/clases-de-monstruo';
 import { UserService } from 'src/app/services/user.service';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
@@ -136,6 +140,8 @@ export class DetallesRazaComponent {
         private userSvc: UserService,
         // Abre el conjuro de una sortílega y la clase del lanzamiento racial en su pestaña (las pestañas lo escuchan).
         @Optional() private navegacion?: NavegacionRolService,
+        // La clase que lleva la raza, entera: `Clase_de_monstruo` no dice si es su progresión por pasos.
+        @Optional() private claseSvc?: ClaseService,
     ) { }
 
     /**
@@ -143,6 +149,8 @@ export class DetallesRazaComponent {
      * `Clase_de_monstruo` de la raza (API y caché `Razas` 25, desde el 2026-11-07), una sola fuente.
      */
     claseDeMonstruo: Id_nombre | null = null;
+    /** Esa clase en el catálogo, cuando llega. */
+    private claseDelCatalogo: Clase | null = null;
 
     private razaActual!: Raza;
     mostrarInfoManiobrabilidad = false;
@@ -203,6 +211,7 @@ export class DetallesRazaComponent {
     set raza(value: Raza) {
         this.razaActual = value;
         this.claseDeMonstruo = value?.Clase_de_monstruo && value.Clase_de_monstruo.Id > 0 ? value.Clase_de_monstruo : null;
+        this.buscarClaseDelCatalogo();
         this.construirEdades();
         this.tipoCabecera = unirTipo(['Raza', value?.Tamano?.Nombre, value?.Tipo_criatura?.Nombre]);
         this.etiquetas = [
@@ -471,6 +480,20 @@ export class DetallesRazaComponent {
         return (clases ?? []).map((clase) => `${clase?.Nombre ?? ''}`.trim().toLowerCase()).filter((nombre) => nombre.length > 0);
     }
 
+    /** Lee del catálogo la clase que lleva la raza y, si llega después, rehace los datos de la cabecera. */
+    private buscarClaseDelCatalogo(): void {
+        this.claseDelCatalogo = null;
+        const id = this.claseDeMonstruo?.Id;
+        if (!id)
+            return;
+        this.claseSvc?.getClases().pipe(take(1)).subscribe((clases) => {
+            if (this.claseDeMonstruo?.Id !== id)
+                return;
+            this.claseDelCatalogo = clases.find((clase) => Number(clase.Id) === id) ?? null;
+            this.datos = this.construirDatos();
+        });
+    }
+
     private construirDatos(): DatoFicha[] {
         const r = this.raza;
         // En una raza por edades, las cifras que cambian con la edad son las de una edad: se dice cuál.
@@ -495,9 +518,9 @@ export class DetallesRazaComponent {
                 ayuda: 'Puede dejar estas clases y volver a subirlas: no se cierran al tomar otra (Manual del jugador, cap. 3)',
             },
             {
-                etiqueta: 'Clase de monstruo',
+                etiqueta: esClasePorPasos(this.claseDelCatalogo) ? 'Progresión racial' : 'Clase de monstruo',
                 valor: this.claseDeMonstruo?.Nombre ?? null,
-                ayuda: this.claseDeMonstruo ? avisoRazaConClase(this.claseDeMonstruo) : null,
+                ayuda: this.claseDeMonstruo ? avisoRazaConClase(this.claseDelCatalogo ?? this.claseDeMonstruo) : null,
                 alPulsar: this.claseDeMonstruo && this.navegacion ? () => this.abrirDetalleClaseDeMonstruo() : undefined,
             },
             {

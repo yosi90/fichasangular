@@ -13,7 +13,7 @@ import { SesionesService } from 'src/app/services/sesiones.service';
 import { DatosLibresComponent } from '../datos-libres/datos-libres.component';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { cambiosSesion, fechaSesion, tituloSesion } from 'src/app/services/utils/sesiones-texto';
-import { claseDeLaRaza } from 'src/app/services/utils/clases-de-monstruo';
+import { claseDeMonstruoDeLaRaza } from 'src/app/services/utils/clases-de-monstruo';
 import { intercambiosPosibles } from 'src/app/services/utils/intercambio-ex-clase';
 import { toNumber } from 'src/app/services/utils/normalizacion';
 import { TEMAS_WEB_ACTIVOS } from 'src/app/services/tema-web/tema-web.service';
@@ -185,7 +185,7 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
      * dice su pantalla, con la frase de la API.
      */
     get puedeDevolverLaVida(): boolean {
-        return this.puedeAdquirirPlantilla && !!this.pj?.RazaBase && !!claseDeLaRaza(this.clases, toNumber(this.pj?.Raza?.Id));
+        return this.puedeAdquirirPlantilla && !!this.pj?.RazaBase && !!claseDeMonstruoDeLaRaza(this.clases, toNumber(this.pj?.Raza?.Id));
     }
 
     devolverLaVida(): void {

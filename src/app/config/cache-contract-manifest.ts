@@ -247,7 +247,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 64, con `Id_especial_requerido` en sus `Aumentos_clase_lanzadora` (la aptitud del nivel que pide el aumento: los
     // siervos de Orcus y de Demogorgon) y `Dotes_derivadas` en sus aptitudes (tanda 10; API 1.74.0).
     // 65, con `Extra` en el `Cumple_como` de las aptitudes de sus niveles y de `Segun_ex_clase` (tanda 11; API 1.76.0).
-    { key: "clases", label: "Clases", schemaVersion: 65 },
+    // 66, con `Nivel_personaje` en sus `Desglose_niveles` (la progresión racial por pasos; API 1.81.0).
+    { key: "clases", label: "Clases", schemaVersion: 66 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).

@@ -422,6 +422,11 @@ export interface Personaje extends PersonajeSimple {
     Epico?: EpicoDeLaFicha | null;
     /** Sus DG sin ajustes de nivel (`nivelPersonaje` de la ficha): el nivel con el que compra un PNJ sin NEP. */
     Nivel_personaje?: number | null;
+    /**
+     * El de los rangos máximos, sin sus niveles sin avance (`nivelDeProgresionDeLaFicha`): lo anota el detalle con el catálogo
+     * de clases, para la hoja en PDF.
+     */
+    Nivel_de_progresion?: number | null;
     Experiencia: number;
     /**
      * Solo en la ficha de la API (desde las sesiones, `experiencia` de `GET /personajes/{id}`): sus PX vigentes, los de su

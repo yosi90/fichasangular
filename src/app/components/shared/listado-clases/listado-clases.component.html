@@ -39,11 +39,11 @@
             </ng-container>
             <ng-container matColumnDef="Tipo_dado">
                 <th mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Ordenar por dado de golpe">Dado de golpe</th>
-                <td mat-cell *matCellDef="let clase">{{clase.Tipo_dado?.Nombre}}</td>
+                <td mat-cell *matCellDef="let clase">{{sinDg(clase) ? '' : clase.Tipo_dado?.Nombre}}</td>
             </ng-container>
             <ng-container matColumnDef="Puntos_habilidad">
                 <th mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Ordenar por puntos de habilidad">Puntos de habilidad</th>
-                <td mat-cell *matCellDef="let clase">{{clase.Puntos_habilidad?.Valor}}</td>
+                <td mat-cell *matCellDef="let clase">{{sinDg(clase) ? '' : clase.Puntos_habilidad?.Valor}}</td>
             </ng-container>
             <ng-container matColumnDef="Nivel_max_claseo">
                 <th mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Ordenar por nivel máximo">Nivel máximo</th>

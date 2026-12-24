@@ -71,7 +71,7 @@ import { caDeSiempreDeRaciales, camposCaDeLaRaza, partesDeSiempreDeRaciales } fr
 import { buildManiobrabilidadInfoSecciones, ManiobrabilidadLike, tieneManiobrabilidadVisible } from 'src/app/services/utils/maniobrabilidad-info';
 import { calcularNivelesLanzadorPersonaje } from 'src/app/services/utils/nivel-lanzador-personaje';
 import { normalizarTexto, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
-import { ajusteDePlantillas, dgsRacialesQueCuentan } from 'src/app/services/utils/nivel-personaje';
+import { ajusteDePlantillas, dgsRacialesQueCuentan, nivelDeProgresionDeLaFicha } from 'src/app/services/utils/nivel-personaje';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
 import {
     origenesDePartes,
@@ -935,15 +935,18 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
 
     /**
      * Los niveles de lanzador del personaje, con lo que le suman sus rasgos (krau, sin pasar de sus DG), como la ficha de
-     * la API: el chip «Nivel de lanzador» sin la ficha de la API y las notas de la hoja en PDF.
+     * la API: el chip «Nivel de lanzador» sin la ficha de la API y las notas de la hoja en PDF; y el nivel de sus rangos
+     * máximos (`Nivel_de_progresion`), para la misma hoja.
      */
     private actualizarNivelesLanzadorDerivados(): void {
         const catalogo = this.getCatalogoClasesEfectivo();
         this.nivelesLanzador = catalogo.length > 0
             ? calcularNivelesLanzadorPersonaje(this.pj, catalogo, this.dgsTotalesPersonaje())
             : (this.pj?.Niveles_lanzador ?? []);
-        if (this.pj)
+        if (this.pj) {
             this.pj.Niveles_lanzador = this.nivelesLanzador;
+            this.pj.Nivel_de_progresion = nivelDeProgresionDeLaFicha(this.pj, (entrada) => this.obtenerClaseCatalogoPorNombre(entrada?.Nombre));
+        }
     }
 
     getNivelesLanzadorVisibles(): PersonajeNivelLanzadorResumen[] {

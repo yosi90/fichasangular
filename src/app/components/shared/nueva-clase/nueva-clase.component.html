@@ -227,7 +227,7 @@
                     <span class="panel-title"><mat-icon>transform</mat-icon>Clase de monstruo</span>
                     <p class="panel-nota">
                         La lleva una raza mutada o una sin DG raciales ni ajuste de nivel. Solo la toma un personaje de esa raza,
-                        que la tiene desde el 1.er nivel. Su tabla de DG, dotes y armadura natural va en «Progresión».
+                        desde el 1.er nivel o en los niveles de personaje de su tabla. Su tabla de DG, dotes y armadura natural va en «Progresión».
                     </p>
                     <div class="mutacion-con-quitar">
                         <app-catalogo-buscador etiqueta="Raza que lleva la clase" placeholder="Ninguna"
@@ -393,6 +393,7 @@
                             <span *ngIf="tablaPropia">Da DG</span>
                             <span *ngIf="tablaPropia">Dote</span>
                             <span *ngIf="tablaPropia">Armadura natural (total)</span>
+                            <span *ngIf="tablaPropia">Nivel de personaje</span>
                             <span *ngIf="esLanzadorPsionico">Reserva</span>
                             <span *ngIf="esenciaPropia">Esencia</span>
                             <span *ngIf="esLanzadorPsionico">Poder</span>
@@ -412,6 +413,8 @@
                                     [attr.aria-label]="'El nivel ' + nivel.nivel + ' da una dote'"></mat-checkbox>
                                 <input type="number" min="0" [(ngModel)]="nivel.armadura_natural" [ngModelOptions]="{standalone: true}"
                                     [attr.aria-label]="'Armadura natural total del nivel ' + nivel.nivel">
+                                <input type="number" min="2" max="20" [(ngModel)]="nivel.nivel_personaje" [ngModelOptions]="{standalone: true}"
+                                    [attr.aria-label]="'Nivel de personaje en que se toma el nivel ' + nivel.nivel">
                             </ng-container>
                             <input *ngIf="esLanzadorPsionico" type="number" [(ngModel)]="nivel.reserva_psionica" [ngModelOptions]="{standalone: true}">
                             <input *ngIf="esLanzadorPsionico" type="number" [(ngModel)]="nivel.nivel_max_poder" [ngModelOptions]="{standalone: true}">

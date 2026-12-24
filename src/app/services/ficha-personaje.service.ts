@@ -25,6 +25,7 @@ import {
 } from 'src/app/services/utils/caracteristicas';
 import { camposPdfEquipo } from './utils/ficha-pdf-equipo';
 import { camposPdfTotales, caToqueYDesprevenidaSinDefensa, sumasDeLaPlantilla } from './utils/ficha-pdf-totales';
+import { limiteRangosHabilidad } from './utils/puntos-habilidad';
 import { tamanoQueCuenta } from './utils/tamano-efectivo';
 
 /** Cada característica y su campo en la hoja (`fue`, y su modificador `mod_fue`): la del personaje, el familiar y el compañero. */
@@ -158,8 +159,10 @@ export class FichaPersonajeService {
         if (pj.Excavar > 0)
             notas += `\r\n\r\nExcavar: ${pj.Excavar} pies`;
         const self = this;
-        form.getTextField('rangos_max').setText((pj.NEP + 3).toString());
-        form.getTextField('rangos_min').setText(((pj.NEP + 3) / 2).toString());
+        // Los rangos van por su nivel de personaje, sin los ajustes de nivel del NEP ni los pasos raciales sin DG.
+        const nivelDeRangos = pj.Nivel_de_progresion || pj.Nivel_personaje || pj.NEP;
+        form.getTextField('rangos_max').setText(limiteRangosHabilidad(nivelDeRangos, true).toString());
+        form.getTextField('rangos_min').setText(limiteRangosHabilidad(nivelDeRangos, false).toString());
         if (pj.Habilidades)
             notas += Rellenar_habilidades();
         form.getTextField('carga_ligera').setText(pj.Capacidad_carga.Ligera.toString());

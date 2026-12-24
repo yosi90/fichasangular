@@ -6,8 +6,9 @@ import type { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.
 import { PersonajeCreateNivelDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { CAUSAS_DE_PERDIDA, CausaPerdidaDto } from 'src/app/interfaces/sesiones';
 import { textoAtaqueBase } from './ataque-base';
+import { modificadoresCaracteristicaEspecialNivel } from './aptitudes-clase';
 import { modificadorCaracteristica, NOMBRES_CARACTERISTICAS } from './caracteristicas';
-import { daDgEnNivel, daIncrementoPorNivelDePersonaje } from './clase-niveles';
+import { daDgEnNivel, daDotePorNivelDePersonaje, daIncrementoPorNivelDePersonaje, esNivelSinAvance } from './clase-niveles';
 import {
     CARACTERISTICAS_DEL_ALTA, caracteristicaDelAlta, conservaSuDote, esConjuroConocidoDeLaClase, quitarAumentosDeNiveles, SALVACIONES_DEL_ALTA,
     especialesConSusClases, laSigueDandoOtroNivel, sacarDoteDeLaFicha, sacarEspecialDeLaFicha, sacarPrimero,
@@ -199,6 +200,11 @@ export function filasDelNivelPerdido(resultado: ResultadoPerdida, nombres: Nombr
         const c = nombres.caracteristica(q.incremento);
         filas.push({ que: `${c.nombre} (incremento)`, antes: `${c.valor}`, ahora: `${c.valor - 1}` });
     }
+    (q.deAptitudes ?? []).forEach(({ idCaracteristica, valor }) => {
+        const c = nombres.caracteristica(idCaracteristica);
+        const antes = c.valor - (q.incremento === idCaracteristica ? 1 : 0);
+        filas.push({ que: c.nombre, antes: `${antes}`, ahora: `${antes - valor}` });
+    });
     const lista = (que: string, lista: string[]) => lista.length > 0 && filas.push({ que, antes: lista.join(', '), ahora: '—' });
     lista('Dotes', q.dotes.map((d) => nombres.dote(d.idDote, d.idExtra)));
     lista('Aptitudes', q.especiales.map((e) => nombres.aptitud(e.idEspecial)));
@@ -225,6 +231,8 @@ export interface QuitadoPorPerdida {
     rangos: Array<{ idHabilidad: number; idExtra: number; rangos: number; }>;
     /** La característica que baja el incremento (1 Fuerza … 6 Carisma) o `null`. */
     incremento: number | null;
+    /** Lo que bajan sus características (1 Fuerza … 6 Carisma) con las aptitudes que se van («Aumento de Constitución»), si alguna las sube. */
+    deAptitudes?: Array<{ idCaracteristica: number; valor: number; }>;
 }
 
 /** Nada quitado: el punto de partida de `fichaSinElNivel` y lo que pierde quien pierde Constitución en lugar del nivel. */
@@ -293,8 +301,18 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
     const quitarEspecial = (idEspecial: number, idExtra: number) => {
         if (laSigueDandoOtroNivel(col.especiales, ficha.niveles, idEspecial, idExtra, idClase))
             return;
-        if (sacarEspecialDeLaFicha(col.especiales, idEspecial, idExtra, idClase))
-            quitado.especiales.push({ idEspecial, idExtra });
+        if (!sacarEspecialDeLaFicha(col.especiales, idEspecial, idExtra, idClase))
+            return;
+        quitado.especiales.push({ idEspecial, idExtra });
+        // Lo que sumaba a sus características, que la ficha guarda ya sumado (los aumentos de una progresión racial por pasos).
+        const fila = filaConSustituciones(nivelClase)?.Especiales?.find((e) => toInt((e?.Especial as any)?.Id) === idEspecial);
+        Object.values(modificadoresCaracteristicaEspecialNivel(fila)).forEach((valor, i) => {
+            const c = (ficha.caracteristicas as any)?.[CARACTERISTICAS_DEL_ALTA[i][0]];
+            if (valor === 0 || !c || c.perdido)
+                return;
+            c.valor = toInt(c.valor) - valor;
+            (quitado.deAptitudes ??= []).push({ idCaracteristica: i + 1, valor });
+        });
     };
     const bajarCaracteristica = (id: number, cuanto: number) => {
         const clave = caracteristicaDelAlta(id)?.[0];
@@ -355,8 +373,8 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
         });
     } else {
         // Sin su registro (Guía del DM, pág. 295): el incremento de la más alta, los rangos de las habilidades con más y
-        // las dotes y aptitudes de la tabla de su clase.
-        if (daIncrementoPorNivelDePersonaje(datos.dgsAntes))
+        // las dotes y aptitudes de la tabla de su clase. Un paso racial sin DG no dio incremento, y un nivel sin DG, ningún rango.
+        if (daIncrementoPorNivelDePersonaje(datos.dgsAntes) && !esNivelSinAvance(clase, nivelClase))
             bajarCaracteristica(toInt(datos.incrementoSinRegistro) || caracteristicaMasAlta(entrada), 1);
         const detalle = filaConSustituciones(nivelClase);
         (detalle?.Dotes ?? []).forEach((d) => {
@@ -371,7 +389,8 @@ export function fichaSinElNivel(datos: DatosPerdida): ResultadoPerdida {
         });
         if (datos.doteSinRegistro)
             quitarDote(datos.doteSinRegistro.idDote, datos.doteSinRegistro.idExtra, datos.doteSinRegistro.origen);
-        const puntos = Math.max(1, toInt(clase?.Puntos_habilidad?.Valor) + modificadorCaracteristica(toInt((entrada.caracteristicas as any)?.inteligencia?.valor)));
+        const puntos = !daDgEnNivel(clase, nivelClase) ? 0
+            : Math.max(1, toInt(clase?.Puntos_habilidad?.Valor) + modificadorCaracteristica(toInt((entrada.caracteristicas as any)?.inteligencia?.valor)));
         for (let i = 0; i < puntos; i++) {
             const h = [...col.habilidades.base].filter((x: any) => toInt(x?.rangos) > 0).sort((a: any, b: any) => toInt(b.rangos) - toInt(a.rangos))[0];
             if (!h)
@@ -509,12 +528,30 @@ export function ordenPorConocer(niveles: PersonajeCreateNivelDto[] | undefined):
     return lista.length > 0 && !ordenConocido(lista[lista.length - 1]);
 }
 
-/** Sus clases, con su nombre del catálogo y su nivel, para elegir la que pierde el nivel con el orden por conocer. */
+/**
+ * Sus clases, con su nombre del catálogo y su nivel, para elegir la que pierde el nivel con el orden por conocer. Con una
+ * raza de progresión por pasos, solo las que dejan sus pasos cuadrados (`cuadranLosPasosCon`, como la API).
+ */
 export function clasesQuePuedenPerder(svc: NuevoPersonajeService, entrada: PersonajeCreateRequestDto | null | undefined)
     : Array<{ id: number; nombre: string; nivel: number; }> {
-    return (entrada?.colecciones?.clases ?? []).map((c) => ({
+    const clases = entrada?.colecciones?.clases ?? [];
+    const sinUnNivelDe = (idClase: number) => clases.map((c) => ({ idClase: toInt(c.idClase), nivel: toInt(c.nivel) - (toInt(c.idClase) === idClase ? 1 : 0) }));
+    return clases.filter((c) => svc.cuadranLosPasosCon(sinUnNivelDe(toInt(c.idClase)))).map((c) => ({
         id: toInt(c.idClase), nombre: svc.claseDelCatalogo(c.idClase)?.Nombre ?? `Clase ${c.idClase}`, nivel: toInt(c.nivel),
     }));
+}
+
+/**
+ * Sin su registro, si el nivel de `idClase` que pierde daba un incremento (cada 4) o una dote (el 1.º y cada 3) por nivel de
+ * personaje. Un paso racial sin DG no daba nada.
+ */
+export function loQueDabaElNivelSinRegistro(svc: NuevoPersonajeService, pj: Personaje | null | undefined,
+    entrada: PersonajeCreateRequestDto | null | undefined, idClase: number | null): { incremento: boolean; dote: boolean; } {
+    const nivelClase = (entrada?.colecciones?.clases ?? []).find((c) => toInt(c.idClase) === toInt(idClase))?.nivel;
+    if (esNivelSinAvance(svc.claseDelCatalogo(idClase), toInt(nivelClase)))
+        return { incremento: false, dote: false };
+    const nivel = svc.nivelDeProgresionDe(pj);
+    return { incremento: daIncrementoPorNivelDePersonaje(nivel), dote: daDotePorNivelDePersonaje(nivel) };
 }
 
 /** Sin su registro, las características que puede bajar el incremento que pierde: las que no tiene perdidas, con su puntuación. */
@@ -567,7 +604,8 @@ export function quitarElNivelDelMotor(svc: NuevoPersonajeService, perdida: Resul
 /**
  * Lo que quita el nivel `indice` de la `entrada` (`fichaSinElNivel`), sin lo que daban las dotes que se van con él
  * (`sinLoQueDabanLasDotes`, con el motor de antes de perderlo: la iniciativa de Iniciativa mejorada, los PG de Dureza), con
- * ese nivel y la primera fila de «Lo que pierde» (el nivel de clase). `dgs`, sus DG antes de perderlo; `incremento` y
+ * ese nivel y la primera fila de «Lo que pierde» (el nivel de clase). `dgs`, sus DG antes de perderlo (sin los pasos raciales
+ * que no dan DG, `NuevoPersonajeService.nivelDeProgresionDe`); `incremento` y
  * `dote`, lo que eligió el jugador sin su registro.
  */
 export function perdidaDelNivel(svc: NuevoPersonajeService, motor: MotorDesdeFichaService, datos: {
@@ -584,16 +622,17 @@ export function perdidaDelNivel(svc: NuevoPersonajeService, motor: MotorDesdeFic
         entrada, indice, clase, caras: svc.carasDadoGolpeDeClase(clase, toInt(nivel.nivelClase)), dgsAntes: dgs,
         incrementoSinRegistro: datos.incremento, doteSinRegistro: datos.dote,
     });
+    const dgsDespues = dgs - (daDgEnNivel(clase, toInt(nivel.nivelClase)) ? 1 : 0);
     // Lo que daban por DG todas sus dotes con el DG que se va (`Pg_a_n` y el divisor); las que se van con el nivel, además,
     // lo que les quedaba con los DG de después (`loQueDabanLasDotes`). Y los PG de las aptitudes de ese nivel (Ignorar
     // castigo, `Extra_da_pg`), con el motor de antes de perderlo.
-    const porElDg = svc.cambioDePgPorLasDotes(entrada, dgs, entrada, dgs - 1) - svc.pgDeAptitudesQuePierde(sinElNivel.quitado.especiales);
+    const porElDg = svc.cambioDePgPorLasDotes(entrada, dgs, entrada, dgsDespues) - svc.pgDeAptitudesQuePierde(sinElNivel.quitado.especiales);
     const sinElDgDeLasDotes: ResultadoPerdida = porElDg === 0 ? sinElNivel : {
         ...sinElNivel,
         ficha: { ...sinElNivel.ficha, personaje: { ...sinElNivel.ficha.personaje, puntosGolpe: Math.max(0, toInt(sinElNivel.ficha.personaje.puntosGolpe) + porElDg) } },
         pg: { ...sinElNivel.pg, despues: Math.max(0, toInt(sinElNivel.pg.despues) + porElDg) },
     };
-    const resultado = sinLoQueDabanLasDotes(sinElDgDeLasDotes, motor.loQueDabanLasDotes(svc, entrada, sinElNivel.quitado.dotes, dgs - 1));
+    const resultado = sinLoQueDabanLasDotes(sinElDgDeLasDotes, motor.loQueDabanLasDotes(svc, entrada, sinElNivel.quitado.dotes, dgsDespues));
     const nombreClase = clase?.Nombre ?? `Clase ${nivel.idClase}`;
     return {
         resultado, nivel,

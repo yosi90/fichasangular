@@ -210,15 +210,21 @@ describe('FichaPersonajeService', () => {
     });
 
     /** Genera la hoja con la plantilla de verdad y la ficha de la API con [cambios]; devuelve el formulario rellenado. */
-    async function hojaDe(cambios: Record<string, any>): Promise<PDFForm> {
+    async function hojaDe(cambios: Record<string, any>, anotado: Partial<Personaje> = {}): Promise<PDFForm> {
         const plantilla = await plantillaFicha(fetchOriginal);
         fetchSpy.and.returnValue(Promise.resolve({ arrayBuffer: () => Promise.resolve(plantilla) } as any));
         const personajeSvc = new PersonajeService({ currentUser: null } as any, {} as any);
         const pj = (personajeSvc as any).mapApiDetalleToPersonaje(crearDetalleApi(cambios));
-        await service.generarPDF(pj);
+        await service.generarPDF({ ...pj, ...anotado });
         const blob = saveAsSpy.calls.mostRecent().args[0] as Blob;
         return (await PDFDocument.load(await blob.arrayBuffer())).getForm();
     }
+
+    it('los rangos máximos van por su nivel de personaje, no por el NEP, y sin los pasos raciales sin DG', async () => {
+        const rangos = (form: PDFForm) => ['rangos_max', 'rangos_min'].map((campo) => form.getTextField(campo).getText());
+        expect(rangos(await hojaDe({ nivelEfectivo: 8, nivelPersonaje: 6 }))).toEqual(['9', '4']);
+        expect(rangos(await hojaDe({ nivelEfectivo: 8, nivelPersonaje: 6 }, { Nivel_de_progresion: 4 }))).toEqual(['7', '3']);
+    });
 
     it('la parte «Épico» de la presa va con sus varios (la hoja no tiene otra casilla)', async () => {
         const form = await hojaDe({

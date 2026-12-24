@@ -9,6 +9,7 @@ import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { esFilaComodin } from 'src/app/services/utils/comodin';
 import { Subscription } from 'rxjs';
 import { TipoRol, tipoRolDeClase } from 'src/app/services/utils/iconos-rol';
+import { esPorPasosSinDg } from 'src/app/services/utils/clase-niveles';
 import { ListadoBuscable } from '../listado-cabecera/listado-cabecera.component';
 
 @Component({
@@ -19,6 +20,8 @@ import { ListadoBuscable } from '../listado-cabecera/listado-cabecera.component'
 })
 export class ListadoClasesComponent implements OnDestroy, ListadoBuscable {
     clases: Clase[] = [];
+    /** Una progresión racial por pasos sin DG: ni dado de golpe ni puntos de habilidad. */
+    readonly sinDg = esPorPasosSinDg;
     clasesDS = new MatTableDataSource(this.clases);
     claseColumns = ['Nombre', 'Manual', 'Tipo_dado', 'Puntos_habilidad', 'Nivel_max_claseo', 'Prestigio', 'Prerrequisitos'];
     manuales: string[] = [];

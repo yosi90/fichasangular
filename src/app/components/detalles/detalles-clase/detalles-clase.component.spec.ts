@@ -11,6 +11,7 @@ import { normalizarClaseMoldeado } from 'src/app/services/utils/incarnum-mapper'
 import { moldeadoEncarnadoApi } from 'src/testing/incarnum';
 import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { normalizeClase } from 'src/app/services/clase.service';
+import { CLASE_DROW_API, clasePorPasosApi, RAZA_DROW } from 'src/testing/progresion-por-pasos-api';
 import { CLASE_ENGENDRO_VAMPIRICO_API } from 'src/testing/clase-engendro-vampirico-api';
 
 function crearClaseMock(partial?: Partial<Clase>): Clase {
@@ -968,11 +969,32 @@ describe('DetallesClaseComponent', () => {
             expect(Array.from(elemento().querySelectorAll('table.ficha-tabla')[0].querySelectorAll('tbody tr'))
                 .map((fila) => !!fila.querySelector('[aria-label="Da una dote"]'))).toEqual([true, false, false, false, false, true, false, false]);
             expect(columna('Armadura natural')).toEqual(['', '+1', '+1', '+2', '+2', '+2', '+3', '+3']);
+            expect(elemento().querySelector('table.ficha-tabla')?.textContent).not.toContain('Nivel de personaje');
 
             enlace('Engendro vampírico').click();
             expect(navegacion.abrir).toHaveBeenCalledWith({
                 clase: 'referencia-manual', referencia: { tipo: 'raza', id: 1009, nombre: 'Engendro vampírico', manualId: 0 },
             });
+        });
+
+        it('una progresión racial por pasos dice en qué nivel de personaje se toma cada nivel', () => {
+            component.clase = normalizeClase(CLASE_DROW_API);
+            fixture.detectChanges();
+
+            const etiquetas = Array.from(elemento().querySelectorAll('.ficha-etiqueta')).map((e) => e.textContent?.trim());
+            expect(etiquetas).toContain('Progresión racial');
+            expect(etiquetas).not.toContain('Clase de monstruo');
+            expect(columna('Nivel de personaje')).toEqual(['2.º', '4.º']);
+            // Sin ningún DG, ni su dado ni sus puntos de habilidad, ni las columnas de DG, dote y armadura natural.
+            const cabecera = Array.from(elemento().querySelectorAll('table.ficha-tabla thead th')).map((e) => e.textContent?.trim());
+            ['DG', 'Dote', 'Armadura natural'].forEach((titulo) => expect(cabecera).not.toContain(titulo));
+            expect(etiquetasDatos()).not.toContain('Dado de golpe');
+            expect(etiquetasDatos()).not.toContain('Puntos de habilidad por DG');
+
+            component.clase = normalizeClase(clasePorPasosApi(913, RAZA_DROW, [2, 4], [2]));
+            fixture.detectChanges();
+            expect(columna('DG')).toEqual(['0d12', '1d12']);
+            expect(etiquetasDatos()).toContain('Dado de golpe');
         });
 
         it('una clase de siempre no lleva nada de eso', () => {

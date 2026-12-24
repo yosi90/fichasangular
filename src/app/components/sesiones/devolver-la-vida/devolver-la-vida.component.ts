@@ -362,7 +362,7 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
             // Sus DG: la API cuenta en su nivel de personaje todos sus niveles de clase, también los de la clase de monstruo
             // que no dan DG (Libris Mortis); los suyos son los de su tabla.
             const nivelesDeLaClase = toInt((this.entrada.colecciones?.clases ?? []).find((c) => toInt(c.idClase) === idClase)?.nivel);
-            this.dgs = toInt(this.pj.Nivel_personaje)
+            this.dgs = this.svc.nivelDeProgresionDe(this.pj)
                 - (this.claseDeMonstruo ? nivelesDeLaClase - dgsDeClase(this.claseDeMonstruo, nivelesDeLaClase) : 0);
             this.combinada = await this.leerCombinada();
             if (!this.cuenta.sigue())

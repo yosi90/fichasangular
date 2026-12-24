@@ -9,7 +9,7 @@ import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { Clase, ClaseConjuroRef, ClaseDoteNivel, ClaseNivelDetalle } from 'src/app/interfaces/clase';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { abrirReferencia, NavegacionRolService } from 'src/app/services/navegacion-rol.service';
-import { aptitudQuePideElAumento, dgsDeClase, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
+import { aptitudQuePideElAumento, dgsDeClase, esClasePorPasos, esPorPasosSinDg, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
@@ -101,6 +101,8 @@ type FilaProgresion = {
     dgs: string;
     dote: boolean;
     armaduraNatural: string;
+    /** En una clase por pasos, el nivel de personaje en que se toma. */
+    nivelPersonaje: string;
 };
 
 /** Los conjuros del listado de la clase de un mismo nivel. */
@@ -193,6 +195,8 @@ export class DetallesClaseComponent {
      * `Desglose_niveles[].Dg`, `.Dote` y `.Armadura_natural`): la tabla lleva sus tres columnas.
      */
     mostrarTablaPropia: boolean = false;
+    /** Una progresión racial por pasos: cada nivel se toma en un nivel de personaje. */
+    porPasos: boolean = false;
     renderEspecialesPorNivel: Record<number, ResumenEspecialRenderItem[]> = {};
     habilidadesVisibles: Record<'Base' | 'Custom', ElementoVisual[]> = {
         Base: [],
@@ -230,7 +234,7 @@ export class DetallesClaseComponent {
         this.etiquetas = [
             value?.Aumenta_clase_lanzadora ? { texto: 'Aumenta clase lanzadora' } : null,
             value?.Es_predilecta ? { texto: 'Puede ser predilecta' } : null,
-            value?.Mutacion ? { texto: 'Clase de monstruo' } : null,
+            value?.Mutacion ? { texto: esClasePorPasos(value) ? 'Progresión racial' : 'Clase de monstruo' } : null,
         ].filter((etiqueta): etiqueta is EtiquetaFicha => etiqueta !== null);
         this.datos = this.construirDatos();
         this.flagsConjuros = this.construirFlagsConjuros();
@@ -546,6 +550,7 @@ export class DetallesClaseComponent {
             this.mostrarAumentosClaseLanzadora = false;
             this.mostrarAumentosClaseMoldeadora = false;
             this.mostrarTablaPropia = false;
+            this.porPasos = false;
             return;
         }
 
@@ -584,7 +589,10 @@ export class DetallesClaseComponent {
         this.mostrarReservaEsencia = this.filasNivel.some(n => (n.Reserva_esencia ?? 0) > 0);
         this.mostrarAumentosClaseLanzadora = this.filasNivel.some(n => this.getAumentosLanzadora(n).length > 0);
         this.mostrarAumentosClaseMoldeadora = this.filasNivel.some(n => (n.Aumentos_clase_moldeadora ?? []).length > 0);
-        this.mostrarTablaPropia = tieneTablaPorNivel(this.claseData);
+        // Una progresión por pasos que no da DG, dotes ni armadura natural no lleva esas columnas.
+        this.mostrarTablaPropia = tieneTablaPorNivel(this.claseData) && !(esPorPasosSinDg(this.claseData)
+            && this.filasNivel.every((n) => n.Dote !== true && !(Number(n.Armadura_natural) > 0)));
+        this.porPasos = esClasePorPasos(this.claseData);
         this.filasCabecera = this.columnasDiarios.length > 0 || this.columnasConocidos.length > 0 ? 2 : 1;
         // Una clase de prestigio épica (tanda 5b): todos sus niveles van en la tabla de los niveles épicos.
         this.filasTabla = esClaseSoloEpica(this.claseData) ? [] : this.filasNivel.map((nivel) => this.construirFilaProgresion(nivel));
@@ -723,6 +731,7 @@ export class DetallesClaseComponent {
             conocidosTotal: this.getValorConocidosTotal(nivel),
             dgs: this.mostrarTablaPropia ? this.textoDgs(nivel.Nivel) : '',
             dote: this.mostrarTablaPropia && nivel.Dote === true,
+            nivelPersonaje: Number(nivel.Nivel_personaje) > 0 ? `${Number(nivel.Nivel_personaje)}.º` : '',
             armaduraNatural: this.mostrarTablaPropia && Number(nivel.Armadura_natural) > 0 ? `+${Number(nivel.Armadura_natural)}` : '',
         };
     }
@@ -742,7 +751,8 @@ export class DetallesClaseComponent {
             c?.Roles?.Support ? 'Support' : '',
             c?.Roles?.Utilidad ? 'Utilidad' : '',
         ].filter(Boolean);
-        const puntos = c?.Puntos_habilidad?.Valor;
+        const sinDg = esPorPasosSinDg(c);
+        const puntos = sinDg ? null : c?.Puntos_habilidad?.Valor;
         // Con su propia tabla, los puntos de habilidad van con los DG, no con cada nivel (Libris Mortis, pág. 35).
         const porDg = tieneTablaPorNivel(c);
         const mutacion = `${c?.Mutacion?.Nombre ?? ''}`.trim();
@@ -751,10 +761,11 @@ export class DetallesClaseComponent {
             {
                 etiqueta: 'Raza',
                 valor: mutacion || null,
-                ayuda: 'La clase de monstruo de esa raza: solo la toma un personaje de esa raza, que la tiene desde el 1.er nivel.',
+                ayuda: esClasePorPasos(c) ? 'La progresión racial de esa raza: solo la toma un personaje de esa raza.'
+                    : 'La clase de monstruo de esa raza: solo la toma un personaje de esa raza, que la tiene desde el 1.er nivel.',
                 alPulsar: this.navegacion && Number(c?.Mutacion?.Id) > 0 ? () => this.abrirDetalleMutacion() : undefined,
             },
-            { etiqueta: 'Dado de golpe', valor: `${c?.Tipo_dado?.Nombre ?? ''}`.toLowerCase() },
+            { etiqueta: 'Dado de golpe', valor: sinDg ? null : `${c?.Tipo_dado?.Nombre ?? ''}`.toLowerCase() },
             {
                 etiqueta: porDg ? 'Puntos de habilidad por DG' : 'Puntos de habilidad por nivel',
                 valor: puntos,

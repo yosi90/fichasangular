@@ -12,6 +12,9 @@ import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { normalizeRazaApi } from 'src/app/services/utils/raza-mapper';
 import { categoriasEdadContrato, razaPorEdadesApi, razaPorEdadesEnPasoApi } from 'src/testing/raza-por-edades';
 import { ENANO_API } from 'src/testing/razas-condicionales-api';
+import { CLASE_DROW_API, CLASE_DUERGAR_API, RAZA_DROW } from 'src/testing/progresion-por-pasos-api';
+import { ClaseService, normalizeClase } from 'src/app/services/clase.service';
+import { of } from 'rxjs';
 
 function crearRazaMock(extra: Partial<Raza> = {}): Raza {
     return {
@@ -107,6 +110,7 @@ describe('DetallesRazaComponent', () => {
                 { provide: ManualDetalleNavigationService, useValue: manualNav },
                 { provide: UserService, useValue: usuario },
                 { provide: NavegacionRolService, useValue: navegacion },
+                { provide: ClaseService, useValue: { getClases: () => of([CLASE_DROW_API, CLASE_DUERGAR_API].map((c) => normalizeClase(c))) } },
             ],
             schemas: [NO_ERRORS_SCHEMA],
         }).compileComponents();
@@ -639,6 +643,14 @@ describe('DetallesRazaComponent', () => {
             expect(navegacion.abrir).toHaveBeenCalledWith({
                 clase: 'referencia-manual', referencia: { tipo: 'clase', id: 482, nombre: 'Engendro vampírico', manualId: 0 },
             });
+        });
+
+        it('la de una progresión por pasos se llama así y su aviso dice en qué niveles de personaje se toma', () => {
+            pintar({ ...RAZA_DROW, Clase_de_monstruo: { Id: 911, Nombre: 'Drow por pasos' } });
+            expect(valor('Clase de monstruo')).toBeNull();
+            expect(valor('Progresión racial')).toBe('Drow por pasos');
+            expect(component.datos.find((dato) => dato.etiqueta === 'Progresión racial')?.ayuda)
+                .toBe('Su progresión racial, «Drow por pasos», se toma justo en los niveles de personaje 2.º y 4.º.');
         });
 
         it('una mutada que no lleva clase (`null`) no la enseña', () => {
