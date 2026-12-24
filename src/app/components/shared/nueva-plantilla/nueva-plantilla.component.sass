@@ -34,10 +34,8 @@
     border-radius: $ficha-radio
     background: $primary
     color: $ficha-texto
-    // En el claro, `$primary` sigue oscuro en A y C y el texto es oscuro.
     &:not(.plantilla-radio--elegida)
-        @include en-claro
-            background: con-alfa(var(--rol-tinta), .08)
+        @include tinte-en-claro
     font: inherit
     text-align: left
     cursor: pointer

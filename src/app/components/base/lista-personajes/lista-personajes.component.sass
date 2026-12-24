@@ -243,9 +243,7 @@ table
 
         &:hover
             background: $primary-hover
-            // En el claro, `$primary` sigue oscuro en A y C y el texto es oscuro.
-            @include en-claro
-                background: con-alfa(var(--rol-tinta), .08)
+            @include tinte-en-claro
 
 .lista-personajes__tipos-ayuda
     margin: 0

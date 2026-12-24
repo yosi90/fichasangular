@@ -233,9 +233,7 @@
     border-radius: 6px
     background: $primary
     font-weight: 600
-    // En el claro, `$primary` sigue oscuro en A y C y el texto es oscuro.
-    @include en-claro
-        background: linear-gradient(#{con-alfa(var(--rol-tinta), .08)}, #{con-alfa(var(--rol-tinta), .08)}), var(--rol-tarjeta)
+    @include tinte-en-claro($opaco: true)
 
 .progression-row
     padding: 6px 8px
@@ -291,9 +289,7 @@
     border-radius: 6px
     background: $primary
     font-weight: 600
-    // En el claro, `$primary` sigue oscuro en A y C y el texto es oscuro.
-    @include en-claro
-        background: linear-gradient(#{con-alfa(var(--rol-tinta), .08)}, #{con-alfa(var(--rol-tinta), .08)}), var(--rol-tarjeta)
+    @include tinte-en-claro($opaco: true)
 
 .spell-known-row
     padding: 5px 7px

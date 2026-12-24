@@ -160,14 +160,11 @@
     &:hover:not(:disabled)
         background: $primary-hover
 
-    // En el claro, `$primary` sigue oscuro en A y C y el texto es oscuro (como en los campos de las campañas).
     &:not([aria-pressed="true"])
-        @include en-claro
-            background: con-alfa(var(--rol-tinta), .08)
+        @include tinte-en-claro
 
     &:not([aria-pressed="true"]):hover:not(:disabled)
-        @include en-claro
-            background: con-alfa(var(--rol-tinta), .14)
+        @include tinte-en-claro(.14)
 
     &[aria-pressed="true"]
         border-color: $active
@@ -188,9 +185,7 @@
     padding: 16px 18px
     border-radius: $ficha-radio
     background: $primary
-    // En el claro, `$primary` sigue oscuro en A y C y el texto es oscuro.
-    @include en-claro
-        background: con-alfa(var(--rol-tinta), .08)
+    @include tinte-en-claro
 
 .sesion__conmutador
     display: inline-flex
@@ -292,9 +287,7 @@
     padding: 12px 14px
     border-radius: $ficha-radio
     background: $primary
-    // En el claro, `$primary` sigue oscuro en A y C y el texto es oscuro.
-    @include en-claro
-        background: con-alfa(var(--rol-tinta), .08)
+    @include tinte-en-claro
 
 .sesion__evento-tipo
     flex: 0 0 92px

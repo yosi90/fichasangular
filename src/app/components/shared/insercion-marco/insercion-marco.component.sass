@@ -108,9 +108,7 @@ app-insercion-marco
 
     &:hover
         background: $primary-hover
-        // En el claro, `$primary` sigue oscuro en A y C y el texto es oscuro.
-        @include en-claro($global: true)
-            background: con-alfa(var(--rol-tinta), .08)
+        @include tinte-en-claro($global: true)
 
     &:focus-visible
         outline: 2px solid $active

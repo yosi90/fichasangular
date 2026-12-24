@@ -85,3 +85,13 @@ $velo: rgba(0, 0, 0, .6)
     @else
         :host-context(html[data-modo="claro"]) &
             @content
+
+// El fondo en el claro de lo que en oscuro lleva `$primary` (o `$primary-hover`): en A y C `$primary` sigue oscuro y el
+// texto es oscuro, así que ahí va un tinte. `$opaco: true`, sobre la tarjeta, para lo que se queda fijo con filas debajo.
+@mixin tinte-en-claro($alfa: .08, $opaco: false, $global: false)
+    $tinte: con-alfa(var(--rol-tinta), $alfa)
+    @include en-claro($global)
+        @if $opaco
+            background: linear-gradient(#{$tinte}, #{$tinte}), var(--rol-tarjeta)
+        @else
+            background: $tinte
