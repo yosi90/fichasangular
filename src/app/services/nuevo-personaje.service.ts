@@ -15814,7 +15814,7 @@ export class NuevoPersonajeService {
             habilidades,
             dgTotal: Math.max(0, toNumber(contexto.dgTotal)
                 - posteriores.filter((n) => daDgEnNivel(this.claseDelCatalogo(n?.idClase), toInt(n?.nivelClase))).length),
-            nivelTotal: Math.max(0, toNumber(contexto.nivelTotal) 
+            nivelTotal: Math.max(0, toNumber(contexto.nivelTotal)
                 - posteriores.filter((n) => !esClaseDeLinea(this.claseDelCatalogo(n?.idClase))).length),
         };
     }
