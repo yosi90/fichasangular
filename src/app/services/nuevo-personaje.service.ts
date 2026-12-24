@@ -413,7 +413,7 @@ const FILAS_TIRADAS = MAX_TIRADA - MIN_TIRADA + 1;
 const GENERADOR_CONFIG_STORAGE_KEY = 'fichas35.nuevoPersonaje.generador.config.v1';
 const MAX_VENTAJAS_SELECCIONABLES = 3;
 /** La descripción del incremento de característica de cada 4 niveles de personaje (MJ p. 22): la subida y la vuelta a la vida. */
-const DESCRIPCION_AUMENTO_POR_PROGRESION = 'Aumento por progresion cada 4 niveles efectivos';
+const DESCRIPCION_AUMENTO_POR_PROGRESION = 'Aumento por progresión cada 4 niveles efectivos';
 const NUEVO_PERSONAJE_DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 /** `tipos_salvacion` de los scripts canónicos: el tipo de una salvación racial sale de su `Id_salvacion`. */
 const SALVACION_POR_ID: Record<number, SalvacionKey> = { 1: 'fortaleza', 2: 'reflejos', 3: 'voluntad' };
@@ -1779,6 +1779,8 @@ export class NuevoPersonajeService {
      * «Personajes multiclase»).
      */
     private habilidadesDeClasePorOrigen: Record<string, ClaveHabilidad[]> = {};
+    /** Al leer una ficha guardada, los huecos que ya guarda de clase y aún no se han repartido entre sus clases (`null`, creando). */
+    private huecosDeClaseGuardados: { todos: Set<ClaveHabilidad>; libres: Set<ClaveHabilidad>; } | null = null;
     private firmasDotesPlantillaAplicadas = new Set<string>();
     /**
      * Las dotes condicionales de las plantillas (`Contexto.Solo_si_cumple`) que esperan a evaluarse: se dan después de
@@ -3640,6 +3642,27 @@ export class NuevoPersonajeService {
     /** Queda alguna habilidad a la que subir un rango con los puntos que quedan. */
     private puedeComprarAlgunRangoHabilidad(): boolean {
         return this.getHabilidadesSesion().some((habilidad) => this.puedeSubirRangoHabilidad(claveHabilidad(habilidad)));
+    }
+
+    /**
+     * Las especialidades que se pueden elegir en una habilidad de la sesión (qué Saber), sin las que ya tiene otra de su
+     * familia. Vacías si no pide ninguna o la suya es fija. Las usan la creación y el reparto de rangos de las sesiones.
+     */
+    getOpcionesExtraHabilidad(habilidad: Personaje['Habilidades'][number]): Array<{ Id_extra: number; Extra: string; Descripcion: string; }> {
+        if (!habilidad || !this.esExtraElegibleParaSesion(habilidad) || toBoolean(habilidad.Extra_bloqueado))
+            return [];
+        const actual = normalizarTexto(`${habilidad.Extra ?? ''}`);
+        return (habilidad.Extras ?? [])
+            .map((extra) => ({
+                Id_extra: toNumber(extra?.Id_extra),
+                Extra: `${extra?.Extra ?? ''}`.trim(),
+                Descripcion: `${extra?.Descripcion ?? ''}`.trim(),
+            }))
+            .filter((extra) => extra.Extra.length > 0)
+            .filter((extra) => {
+                const nombre = normalizarTexto(extra.Extra);
+                return nombre === actual || !this.existeExtraDuplicadoEnGrupoParaSesion(habilidad, nombre);
+            });
     }
 
     setExtraHabilidad(clave: ClaveHabilidad, extra: string): boolean {
@@ -9988,6 +10011,16 @@ export class NuevoPersonajeService {
             if (conLaEspecialidad)
                 return conLaEspecialidad;
         }
+        // De una ficha guardada, la clase ya tiene su hueco: se reparten esos y no se le abre otro por elegir.
+        const guardados = paraClasea && extraFijoNorm.length < 1 && this.huecosDeClaseGuardados
+            ? slots.filter((slot) => this.huecosDeClaseGuardados!.todos.has(claveHabilidad(slot)))
+            : [];
+        if (guardados.length > 0) {
+            const libres = this.huecosDeClaseGuardados!.libres;
+            const suyo = guardados.find((slot) => libres.has(claveHabilidad(slot))) ?? guardados[guardados.length - 1];
+            libres.delete(claveHabilidad(suyo));
+            return suyo;
+        }
         const ocupado = (slot: Personaje['Habilidades'][number]) => this.esSlotHabilidadOcupado(slot, paraClasea)
             || (extraFijoNorm.length > 0 && extraHabilidadElegido(normalizarTexto(`${slot?.Extra ?? ''}`)));
 
@@ -15569,6 +15602,8 @@ export class NuevoPersonajeService {
         // qué clase es cada habilidad (el coste en la multiclase).
         const idsDotes = new Set((pj.DotesContextuales ?? []).map((d) => toInt(d?.Dote?.Id)));
         const idsEspeciales = new Set((pj.Claseas ?? []).map((e) => toInt(e?.Id)));
+        const deClase = (pj.Habilidades ?? []).filter((h) => h.Clasea).map((h) => claveHabilidad(h));
+        this.huecosDeClaseGuardados = { todos: new Set(deClase), libres: new Set(deClase) };
         (pj.desgloseClases ?? []).forEach((entrada) => {
             const clase = this.obtenerClaseDeDesglose(entrada);
             if (!clase)
@@ -15586,6 +15621,7 @@ export class NuevoPersonajeService {
             for (let nivel = 1; nivel <= toInt(entrada?.Nivel); nivel++)
                 this.aplicarHabilidadesDeSustitucion(this.sustitucionDelNivelDeClase(clase, nivel));
         });
+        this.huecosDeClaseGuardados = null;
 
         // La base de las características: la final menos lo que suma lo que el motor vuelve a calcular.
         const finales = {} as Record<CaracteristicaKey, number>;

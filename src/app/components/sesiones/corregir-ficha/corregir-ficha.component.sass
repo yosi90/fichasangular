@@ -56,6 +56,9 @@
 
         option
             background: $primary
+            // En el claro, `$primary` sigue oscuro en A y C y el texto es oscuro.
+            @include en-claro
+                background: var(--rol-tarjeta)
 
 .correccion__rotas
     border-left: 3px solid #d89b3c

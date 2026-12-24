@@ -62,6 +62,9 @@
 .subida__paso--hecho
     background: $primary
     color: $ficha-blanco
+    // En el claro, `$primary` sigue oscuro en A y C y el texto es oscuro (como en los campos de las campañas).
+    @include en-claro
+        background: con-alfa(var(--rol-tinta), .14)
 
 .subida__paso--actual
     background: $active
@@ -220,6 +223,9 @@
         background: $primary
         color: $ficha-texto
         font: inherit
+        // En el claro, `$primary` sigue oscuro en A y C y el texto es oscuro.
+        @include en-claro
+            background: con-alfa(var(--rol-tinta), .08)
 
 // El paso «Reciclar»: los tipos, como opciones de 44 px, y los desplegables de cada uno, en fila.
 .subida__opciones
@@ -250,6 +256,11 @@
     padding-bottom: 8px
     font-size: 13px
     color: $ficha-texto-suave
+
+// La especialidad de una habilidad, junto a su nombre en la tabla.
+.subida__campo--en-linea
+    display: inline-flex
+    margin-left: 8px
 
 .subida__campos
     display: flex

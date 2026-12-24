@@ -4860,27 +4860,7 @@ export class NuevoPersonajeComponent {
     }
 
     getOpcionesExtraHabilidad(habilidad: Personaje['Habilidades'][number]): Array<{ Id_extra: number; Extra: string; Descripcion: string; }> {
-        if (!this.nuevoPSvc.esExtraElegibleHabilidad(claveHabilidad(habilidad)))
-            return [];
-        if (Boolean(habilidad?.Extra_bloqueado))
-            return [];
-
-        const opciones = (habilidad?.Extras ?? [])
-            .map((extra) => ({
-                Id_extra: Number(extra?.Id_extra ?? 0),
-                Extra: `${extra?.Extra ?? ''}`.trim(),
-                Descripcion: `${extra?.Descripcion ?? ''}`.trim(),
-            }))
-            .filter((extra) => extra.Extra.length > 0);
-        if (opciones.length < 1)
-            return [];
-
-        // Las que ya tiene otra habilidad del grupo no se ofrecen: el servicio no las aceptaría.
-        const extraActualNorm = normalizarTexto(`${habilidad?.Extra ?? ''}`);
-        return opciones.filter((opcion) => {
-            const extraNorm = normalizarTexto(opcion.Extra);
-            return extraNorm === extraActualNorm || !this.nuevoPSvc.existeExtraDuplicadoEnGrupoParaSesion(habilidad, extraNorm);
-        });
+        return this.nuevoPSvc.getOpcionesExtraHabilidad(habilidad);
     }
 
     esExtraPendienteHabilidad(habilidad: Personaje['Habilidades'][number]): boolean {

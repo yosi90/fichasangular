@@ -170,6 +170,10 @@
     padding: 10px
     border-radius: 6px
     background: $primary
+    // En el claro, `$primary` sigue oscuro en A y C y el texto es oscuro.
+    &:not(.personaje-chakra--formada)
+        @include en-claro
+            background: con-alfa(var(--rol-tinta), .08)
 
 .personaje-chakra--formada
     background: con-alfa($active, .18)

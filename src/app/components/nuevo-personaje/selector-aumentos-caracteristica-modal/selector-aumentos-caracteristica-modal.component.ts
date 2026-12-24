@@ -35,9 +35,9 @@ export class SelectorAumentosCaracteristicaModalComponent {
     readonly caracteristicas: { key: CaracteristicaKey; label: string; }[] = [
         { key: 'Fuerza', label: 'Fuerza' },
         { key: 'Destreza', label: 'Destreza' },
-        { key: 'Constitucion', label: 'Constitucion' },
+        { key: 'Constitucion', label: 'Constitución' },
         { key: 'Inteligencia', label: 'Inteligencia' },
-        { key: 'Sabiduria', label: 'Sabiduria' },
+        { key: 'Sabiduria', label: 'Sabiduría' },
         { key: 'Carisma', label: 'Carisma' },
     ];
 

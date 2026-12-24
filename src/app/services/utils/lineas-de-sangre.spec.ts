@@ -2,7 +2,7 @@ import { claseDeLineaApi, lineaDeSangreApi } from 'src/testing/linea-de-sangre-a
 import { normalizeClase } from '../clase.service';
 import { normalizarCatalogoDeLineas } from './linea-de-sangre-mapper';
 import {
-    alcanceDeLaLinea, estadoDeLaLinea, filasDeRasgosDeLinea, fueraDePlazo, motivoClaseDeLinea, permiteLineasDeSangre, rasgosPorNivelDeLinea,
+    alcanceDeLaLinea, estadoDeLaLinea, filasDeRasgosDeLinea, fueraDePlazo, motivoClaseDeLinea, nombreEnSuLinea, permiteLineasDeSangre, rasgosPorNivelDeLinea,
     textoPlazos, textoProximoPlazo,
 } from './lineas-de-sangre';
 import { normalizeRacial } from './racial-mapper';
@@ -76,5 +76,10 @@ describe('Las líneas de sangre', () => {
         const [una, ...mas] = normalizarCatalogoDeLineas([{ ...datos, Id, Nombre, Oficial: true, Rasgos: [] }, { Id: 1, Nombre: 'Otra cosa' }]);
         expect(mas).toEqual([]);
         expect([una.Id, una.Fuerza, una.Plazos]).toEqual([49563, 'mayor', MAYOR]);
+    });
+
+    it('dentro de su línea, un rasgo no repite que es de ella', () => {
+        expect(nombreEnSuLinea('Sabiduría +1 (línea de sangre)')).toBe('Sabiduría +1');
+        expect(nombreEnSuLinea('Castigar el mal (1/día)')).toBe('Castigar el mal (1/día)');
     });
 });

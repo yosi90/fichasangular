@@ -361,6 +361,63 @@ describe('Subida de nivel con el motor de la creación (personajes de referencia
         expect(ficha.niveles?.[3].elecciones).toContain(jasmine.objectContaining({ tipo: 'rangos', idElemento: 2 }));
     });
 
+    describe('las habilidades con especialidad (Artesanía, Saber)', () => {
+        const EXTRAS = [{ Id_extra: 4, Extra: 'Caligrafía', Descripcion: '' }, { Id_extra: 5, Extra: 'Herrería', Descripcion: '' }];
+        const artesania = (n: number) => ({ Id_habilidad: 20 + n, Nombre: `Artesanía ${n}`, Id_caracteristica: 4, Caracteristica: 'Inteligencia', Descripcion: '', Soporta_extra: true, Entrenada: false, Extras: EXTRAS });
+        const conArtesania = (c: Clase) => clase({ ...c, Habilidades: { Base: [...(c.Habilidades?.Base ?? []), { Id_habilidad: 21, Nombre: 'Artesanía 1', Soporta_extra: true, Extras: EXTRAS }], Custom: [] } });
+        const ARTESANO = conArtesania(GUERRERO);
+        const OTRO = conArtesania(PALADIN);
+        const conCatalogo = (svc: NuevoPersonajeService) => {
+            svc.setCatalogoHabilidades([...HABILIDADES, artesania(1), artesania(2), artesania(3)] as any);
+            svc.setCatalogoClases([ARTESANO, OTRO]);
+            return svc;
+        };
+        const elegir = (svc: NuevoPersonajeService, id: number, extra: string) => () =>
+            expect(svc.setExtraHabilidad(claveDeHabilidad(id, false), extra)).toBeTrue();
+        const deClase = (svc: NuevoPersonajeService) => svc.PersonajeCreacion.Habilidades.filter((h) => h.Id > 20 && h.Clasea).map((h) => h.Id).sort();
+        const guardado = (): { entrada: PersonajeCreateRequestDto; personaje: Personaje; } => {
+            const svc = conCatalogo(catalogos(new NuevoPersonajeService()));
+            svc.seleccionarRaza(HUMANO);
+            svc.aplicarCaracteristicasGeneradas({ Fuerza: 14, Destreza: 10, Constitucion: 10, Inteligencia: 10, Sabiduria: 10, Carisma: 10 });
+            svc.setCatalogoHabilidades([...HABILIDADES, artesania(1), artesania(2), artesania(3)] as any);
+            aplicarNivel(svc, ARTESANO, 'Fuerza', elegir(svc, 21, 'Caligrafía'));
+            expect(deClase(svc)).toEqual([21]);
+            return guardar(svc);
+        };
+        const subirla = (g: ReturnType<typeof guardado>) => {
+            const svc = conCatalogo(catalogos(new NuevoPersonajeService()));
+            svc.iniciarSubidaDesdeFicha({ personaje: g.personaje, entrada: g.entrada, raza: HUMANO } as any);
+            return svc;
+        };
+
+        it('al leer la ficha, la clase se queda con la Artesanía que ya tenía: no abre otra por elegir', () => {
+            const subida = subirla(guardado());
+            expect(deClase(subida)).toEqual([21]);
+            aplicarNivel(subida, ARTESANO);
+            expect(deClase(subida)).toEqual([21]);
+        });
+
+        it('la clase nueva abre la suya: sin elegirla no se cierra el reparto, y se guarda en su misma fila', () => {
+            const g = guardado();
+            const subida = subirla(g);
+            const cuerpo = () => new PersonajeService({ currentUser: null } as any, {} as any).construirPayloadCreacionDesdePersonaje(
+                { ...subida.PersonajeCreacion, Nombre: 'Tordek', Campana: 'Sin campaña' } as Personaje, { idAlineamiento: 1, idGenero: 1, idDeidad: 0 } as any);
+            const antes = cuerpo();
+            expect(subida.aplicarSiguienteNivelClase(OTRO).aplicado).toBeTrue();
+            subida.iniciarDistribucionHabilidadesPorClase(OTRO);
+            const segunda = subida.getHabilidadesSesion().find((h) => h.Id === 22)!;
+            expect(subida.esExtraHabilidadPendienteParaSesion(segunda)).toBeTrue();
+            expect(subida.puedeCerrarDistribucionHabilidades()).toBeFalse();
+            // La que ya tiene la otra no se ofrece.
+            expect(subida.getOpcionesExtraHabilidad(segunda).map((o) => o.Extra)).toEqual(['Herrería']);
+            elegir(subida, 22, 'Herrería')();
+            expect(subida.esExtraHabilidadPendienteParaSesion(segunda)).toBeFalse();
+            const ficha = fichaDeLaSubida({ entrada: g.entrada, antes, despues: cuerpo(), idClase: 11, nivel: { idClase: 11, nivelClase: 1 } as any, puntosGolpe: 10 });
+            const filas = (ficha.colecciones?.habilidades?.base ?? []).filter((h) => h.idHabilidad === 22);
+            expect(filas.map((h) => [h.idExtra, h.clasea])).toEqual([[5, true]]);
+        });
+    });
+
     it('un mago 3 con Int 11 que sube a 4 con Int 12: el nivel 2 de conjuros se abre y los puntos de este nivel suben (MJ p. 10)', () => {
         const svc = crear(HUMANO, { Inteligencia: 11 });
         [1, 2, 3].forEach(() => aplicarNivel(svc, MAGO, 'Inteligencia'));

@@ -198,3 +198,8 @@ export function nombreCortoDeLinea(linea: Pick<LineaDeSangreRasgo, 'Origen' | 'F
 export function porOrigenYFuerza(a: LineaDeSangreRasgo, b: LineaDeSangreRasgo): number {
     return a.Origen.localeCompare(b.Origen, 'es') || porFuerza(a, b);
 }
+
+/** El nombre de un rasgo dentro de su línea, sin el «(línea de sangre)» que lo distingue en el catálogo. */
+export function nombreEnSuLinea(nombre: string): string {
+    return nombre.replace(/ \(línea de sangre\)$/i, '');
+}

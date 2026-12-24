@@ -211,8 +211,15 @@ function aplicarRangos(guardadas: Lista | undefined, antes: Lista | undefined, d
     const clave = claveDeHabilidadConExtra;
     const previas = new Map((antes ?? []).map((h) => [clave(h), h]));
     const resultado = (guardadas ?? []).map((h) => ({ ...h }));
+    const siguen = new Set((despues ?? []).map(clave));
+    // La que estaba sin especialidad y la elige en este nivel (Saber (Elegir) → Saber (arcano)): es la misma fila.
+    const sinElegir = (h: Record<string, any>) => clave({ ...h, idExtra: 0 });
     (despues ?? []).forEach((h) => {
-        const previa = previas.get(clave(h));
+        const estrena = !previas.has(clave(h)) && previas.has(sinElegir(h)) && !siguen.has(sinElegir(h));
+        const previa = previas.get(estrena ? sinElegir(h) : clave(h));
+        const guardada = estrena ? resultado.find((g) => clave(g) === sinElegir(h)) : undefined;
+        if (guardada)
+            guardada['idExtra'] = h['idExtra'];
         const suma = toInt(h?.['rangos']) - toInt(previa?.['rangos']);
         const sumaVarios = toInt(h?.['rangosVarios']) - toInt(previa?.['rangosVarios']);
         const deClase = !!h?.['clasea'] && !previa?.['clasea'];

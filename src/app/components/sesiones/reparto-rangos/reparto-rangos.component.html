@@ -1,10 +1,20 @@
 <h2 class="subida__seccion">{{titulo || 'Habilidades'}}: te quedan {{puntosRestantes}} puntos</h2>
 <p class="subida__nota">Las de clase de cualquiera de sus clases cuestan 1 y llegan a nivel + 3; las demás cuestan 2 y llegan a la mitad.</p>
+<p *ngIf="faltanEspecialidades" class="subida__nota">Elige la especialidad de las que son de clase o tienen rangos.</p>
 <table class="subida__tabla">
     <thead><tr><th scope="col">Habilidad</th><th scope="col">Rangos</th><th scope="col">Este nivel</th><th scope="col">Tope</th><th scope="col"><span class="solo-lectores">Cambiar</span></th></tr></thead>
     <tbody>
         <tr *ngFor="let h of habilidades">
-            <th scope="row">{{h.Nombre}}<ng-container *ngIf="h.Extra && h.Extra !== 'No aplica'"> ({{h.Extra}})</ng-container>
+            <th scope="row">{{h.Nombre}}<ng-container *ngIf="especialidades(h) as opciones">
+                    <label *ngIf="opciones.length > 0; else suEspecialidad" class="subida__campo subida__campo--en-linea">
+                        <span class="solo-lectores">Especialidad de {{h.Nombre}}</span>
+                        <select [value]="especialidad(h)" (change)="elegirEspecialidad(h, $any($event.target).value)">
+                            <option value="" disabled>Elegir…</option>
+                            <option *ngFor="let o of opciones" [value]="o" [selected]="o === especialidad(h)">{{o}}</option>
+                        </select>
+                    </label>
+                    <ng-template #suEspecialidad><ng-container *ngIf="h.Extra && h.Extra !== 'No aplica'"> ({{h.Extra}})</ng-container></ng-template>
+                </ng-container>
                 <span *ngIf="esDeClase(h)" class="subida__etiqueta subida__etiqueta--clase">de clase</span></th>
             <td>{{h.Rangos}}</td>
             <td>{{rangosDelNivel(h) ? '+' + rangosDelNivel(h) : ''}}</td>

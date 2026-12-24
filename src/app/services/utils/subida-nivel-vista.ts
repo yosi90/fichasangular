@@ -73,18 +73,19 @@ export interface EntradaCambiosSubida {
 /**
  * Lo que cambia con la subida, para el resumen antes de guardar: la clase, las características que suben (el
  * incremento), los PG con la tirada (y el retroactivo de Constitución), el ataque base, las salvaciones de clase, los
- * rangos, las dotes, los conjuros (y el intercambio), los idiomas y las aptitudes del nivel.
+ * rangos, las dotes, los conjuros (y el intercambio), los idiomas, las aptitudes y los rasgos del nivel.
  */
 export function cambiosDeLaSubida(e: EntradaCambiosSubida): CambioSubida[] {
     const filas: CambioSubida[] = (e.reciclado?.filas ?? []).map((f) => ({ ...f }));
     const nombreClase = e.clase?.Nombre ?? '';
     filas.push({ que: 'Clase', antes: clasesTexto(e.antes), ahora: clasesTexto(e.despues), porque: `Nivel ${e.nivelNuevo} del personaje` });
 
-    CARACTERISTICAS.forEach((k) => {
+    const incrementadas = new Set(e.elecciones.filter((x) => x.tipo === 'incremento').map((x) => toInt(x.idElemento)));
+    CARACTERISTICAS.forEach((k, i) => {
         const a = toInt((e.antes as any)?.[k]);
         const d = toInt((e.despues as any)?.[k]);
         if (a !== d)
-            filas.push({ que: NOMBRES_CARACTERISTICAS[k], antes: `${a}`, ahora: `${d}`, porque: `Incremento del nivel ${e.nivelNuevo}` });
+            filas.push({ que: NOMBRES_CARACTERISTICAS[k], antes: `${a}`, ahora: `${d}`, porque: !incrementadas.has(i + 1) ? `Nivel ${e.nivelNuevo} del personaje` : `Incremento del nivel ${e.nivelNuevo}` });
     });
 
     if (e.pg) {
@@ -155,6 +156,10 @@ export function cambiosDeLaSubida(e: EntradaCambiosSubida): CambioSubida[] {
     const especialesNuevos = (e.despues?.Claseas ?? []).filter((x) => ![...(e.antes?.Claseas ?? []), ...delReciclaje].some((y) => mismaAptitud(x, y)));
     if (especialesNuevos.length || nuevos('especial'))
         filas.push({ que: 'Aptitudes', antes: '—', ahora: especialesNuevos.map((x) => tieneTextoVisible(x.Extra) ? `${x.Nombre} (${x.Extra})` : x.Nombre).join(', '), porque: `${nombreClase} ${e.nivelClase}` });
+    // Los que le llegan con el nivel (su línea de sangre, la progresión de su raza): vienen por NEP o DG, no por la clase.
+    const rasgosNuevos = (e.despues?.Raciales ?? []).filter((x) => toInt(x?.Id) > 0 && !(e.antes?.Raciales ?? []).some((y) => toInt(y?.Id) === toInt(x?.Id)));
+    if (rasgosNuevos.length)
+        filas.push({ que: 'Rasgos', antes: '—', ahora: rasgosNuevos.map((x) => x.Nombre).join(', '), porque: `Nivel ${e.nivelNuevo} del personaje` });
     const idiomasNuevos = (e.despues?.Idiomas ?? []).filter((x) => !(e.antes?.Idiomas ?? []).some((y) => normalizarTexto(y?.Nombre ?? '') === normalizarTexto(x?.Nombre ?? ''))
         && normalizarTexto(x?.Nombre ?? '') !== normalizarTexto(e.reciclado?.idiomaNuevo ?? ''));
     if (idiomasNuevos.length)
