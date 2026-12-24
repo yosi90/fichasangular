@@ -8,7 +8,7 @@ import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-
 import { UserService } from 'src/app/services/user.service';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 import { toInt } from 'src/app/services/utils/normalizacion';
-import { tieneNumeroVisible, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
+import { frasesVisibles, tieneNumeroVisible, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 
 @Component({
     selector: 'app-detalles-conjuro',
@@ -99,7 +99,7 @@ export class DetallesConjuroComponent {
 
     /** Con qué aptitudes de esa clase es espontáneo (tanda 11), con las frases de la API: «… (Energía positiva)». */
     frasesEspontaneoCon(nivel: Conjuro['Nivel_clase'][number]): string {
-        return (nivel?.Espontaneo_con ?? []).map((con) => con.Frase).filter((frase) => this.hasText(frase)).join(' o ');
+        return frasesVisibles(nivel?.Espontaneo_con).join(' o ');
     }
 
     get nivelesDominioVisibles(): Conjuro['Nivel_dominio'] {

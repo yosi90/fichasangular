@@ -7,7 +7,8 @@ import { RacialBonificadorCondicional, RacialDetalle } from 'src/app/interfaces/
 import { apilarPorTipo, BonificadorConOrigen, partesApiladas } from 'src/app/services/utils/bonificadores-apilados';
 import { normalizarTexto, toBoolean, toInt, toNullableText, toNumber, idNombre } from 'src/app/services/utils/normalizacion';
 import { normalizarContraBonificador } from 'src/app/services/utils/racial-mapper';
-import { conLaCifraDelRasgo, frasesDeRasgo } from 'src/app/services/utils/racial-progresion';
+import { conLaCifraDelRasgo } from 'src/app/services/utils/racial-progresion';
+import { frasesVisibles } from 'src/app/services/utils/texto-visible';
 
 /*
  * Las habilidades y los bonificadores condicionales de los rasgos raciales del personaje (roadmap
@@ -278,8 +279,8 @@ export function nivelLanzadorConRasgos(nivelLanzador: number, raciales: RacialDe
 export function frasesBonificadoresDeRasgo(racial: RacialDetalle | null | undefined): { deSiempre: string[]; condicionales: string[]; } {
     const todos = [...(racial?.Bonificadores_condicionales ?? []), ...(racial?.Modificadores_de_caracteristica ?? [])];
     return {
-        deSiempre: frasesDeRasgo(todos.filter((b) => esBonificadorDeSiempre(b))) ?? [],
-        condicionales: frasesDeRasgo(todos.filter((b) => !esBonificadorDeSiempre(b))) ?? [],
+        deSiempre: frasesVisibles(todos.filter((b) => esBonificadorDeSiempre(b))),
+        condicionales: frasesVisibles(todos.filter((b) => !esBonificadorDeSiempre(b))),
     };
 }
 

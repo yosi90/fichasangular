@@ -1,4 +1,4 @@
-import { idiomasVisibles, nombreDoteConExtra, textoVisible, tieneNumeroVisible, tieneTextoVisible } from './texto-visible';
+import { frasesVisibles, idiomasVisibles, nombreDoteConExtra, textoVisible, tieneNumeroVisible, tieneTextoVisible } from './texto-visible';
 import { extraerValorSimple, formatearValor } from './formato-registros';
 
 describe('tieneTextoVisible', () => {
@@ -82,5 +82,12 @@ describe('tieneNumeroVisible', () => {
             expect(tieneNumeroVisible(valor)).withContext(`${valor}`).toBeTrue();
         for (const valor of [null, undefined, '', 0, -1, 'abc'])
             expect(tieneNumeroVisible(valor)).withContext(`${valor}`).toBeFalse();
+    });
+});
+
+describe('frasesVisibles', () => {
+    it('da las frases de la API recortadas, sin las vacías ni las filas que faltan', () => {
+        expect(frasesVisibles([{ Frase: ' Suma su Carisma ' }, { Frase: '  ' }, { Frase: null }, {}, null, undefined])).toEqual(['Suma su Carisma']);
+        expect(frasesVisibles(null)).toEqual([]);
     });
 });

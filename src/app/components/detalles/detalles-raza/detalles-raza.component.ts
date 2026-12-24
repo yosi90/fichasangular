@@ -46,7 +46,7 @@ import { mayusculaInicial } from 'src/app/services/utils/formato-registros';
 import { buildManiobrabilidadInfoSecciones, tieneManiobrabilidadVisible } from 'src/app/services/utils/maniobrabilidad-info';
 import { getGrupoOpcionalRacial } from 'src/app/services/utils/racial-opcionales';
 import { normalizarTexto, toBoolean } from 'src/app/services/utils/normalizacion';
-import { tieneNumeroVisible, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
+import { frasesVisibles, tieneNumeroVisible, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
 import { GrupoPrerrequisitos, agruparPrerrequisitos } from 'src/app/services/utils/prerrequisito-frase';
 import { Comodin } from 'src/app/interfaces/comodin';
@@ -223,7 +223,7 @@ export class DetallesRazaComponent {
         ].filter((etiqueta): etiqueta is string | EtiquetaFicha => etiqueta !== null);
         this.prerrequisitosDeLaBase = agruparPrerrequisitos(prerrequisitosDe(value?.Prerrequisitos, (sujeto) => sujeto === 'raza_base'));
         this.prerrequisitosDelPersonaje = agruparPrerrequisitos(prerrequisitosDe(value?.Prerrequisitos, (sujeto) => sujeto !== 'raza_base'));
-        this.cambiosMutacion = (value?.Cambios_mutacion ?? []).map((cambio) => cambio.Frase).filter((frase) => tieneTextoVisible(frase));
+        this.cambiosMutacion = frasesVisibles(value?.Cambios_mutacion);
         this.dotes = dotesVisibles(value?.DotesContextuales);
         this.plantillasPorSubtipo = (value?.Plantillas_por_subtipo ?? [])
             .map((grupo) => ({

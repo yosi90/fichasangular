@@ -7,6 +7,7 @@ import { alcanceDelRasgo, NivelesPorClase } from 'src/app/services/utils/lineas-
 import { ORIGEN_DOTE_ADICIONAL } from 'src/app/services/utils/niveles-creacion';
 import { toInt, toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { TIPOS_VELOCIDAD } from 'src/app/services/utils/racial-mapper';
+import { frasesVisibles } from 'src/app/services/utils/texto-visible';
 
 /**
  * Lo que un rasgo racial da o cambia al llegar a N DG o a nivel N de personaje (`Progresion` de cada racial; contrato
@@ -301,18 +302,10 @@ export function idManiobrabilidadDelPersonaje(personaje: Personaje | null | unde
     return toPositiveInt(personaje?.Maniobrabilidad?.Id) ?? toPositiveInt((personaje as any)?.Raza?.Maniobrabilidad?.Id) ?? 0;
 }
 
-/**
- * Las frases que escribe la API en una lista de un rasgo (su `Progresion`, sus `Bonificadores_condicionales`), para su
- * detalle; `null` si no hay ninguna.
- */
-export function frasesDeRasgo(filas: ReadonlyArray<{ Frase?: string | null; } | null | undefined> | null | undefined): string[] | null {
-    const frases = (filas ?? []).map((fila) => `${fila?.Frase ?? ''}`.trim()).filter((frase) => frase.length > 0);
-    return frases.length > 0 ? frases : null;
-}
-
 /** Las frases de lo que da o cambia un rasgo a N DG o a nivel N, para su detalle; `null` si nada. */
 export function frasesProgresionRacial(racial: RacialDetalle | null | undefined): string[] | null {
-    return frasesDeRasgo(racial?.Progresion);
+    const frases = frasesVisibles(racial?.Progresion);
+    return frases.length > 0 ? frases : null;
 }
 
 /**

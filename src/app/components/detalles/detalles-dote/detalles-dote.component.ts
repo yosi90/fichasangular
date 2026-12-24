@@ -8,7 +8,6 @@ import { esDoteSoloEpica } from 'src/app/services/utils/dote-elegibilidad';
 import { doteSoportaArmaduras, doteSoportaEscudos } from 'src/app/services/utils/dote-extras-soportados';
 import { FAMILIAS_DE_EXTRA, tieneLaFamilia } from 'src/app/services/utils/familias-de-extra';
 import { toInt } from 'src/app/services/utils/normalizacion';
-import { frasesDeRasgo } from 'src/app/services/utils/racial-progresion';
 import { frasesPuntosPoderDeDote, MODIFICADORES_DE_PUNTOS_PODER } from 'src/app/services/utils/reserva-psionica';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 import {
@@ -19,6 +18,7 @@ import {
     destinoPrerrequisito,
 } from 'src/app/services/utils/prerrequisito-frase';
 import { mayusculaInicial, minusculaInicial } from 'src/app/services/utils/formato-registros';
+import { frasesVisibles } from 'src/app/services/utils/texto-visible';
 
 @Component({
     selector: 'app-detalles-dote',
@@ -61,7 +61,7 @@ export class DetallesDoteComponent {
         }));
         this.soloEpica = esDoteSoloEpica(this.doteData);
         this.pgPorDgDivisor = Math.max(0, toInt(this.doteData?.Modificadores?.['Pg_por_dg_divisor']));
-        this.deCaracteristica = frasesDeRasgo(this.doteData?.Modificadores_de_caracteristica) ?? [];
+        this.deCaracteristica = frasesVisibles(this.doteData?.Modificadores_de_caracteristica);
         const tipoQueCuenta = toInt(this.doteData?.Modificadores?.Puntos_poder_id_tipo_dote);
         this.puntosPoder = frasesPuntosPoderDeDote(this.doteData?.Modificadores,
             (this.doteData?.Tipos ?? []).find((tipo) => toInt(tipo.Id) === tipoQueCuenta)?.Nombre ?? null);
