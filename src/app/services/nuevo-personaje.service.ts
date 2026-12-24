@@ -226,7 +226,7 @@ import {
 } from './utils/penalizacion-experiencia';
 import { calcularPuntosGolpe, carasDado, dadoTrasPasos, DadoDeGolpe, dgDelMonstruoDeLaMascota, GrupoDadosGolpe, pgDeLasDotes } from './utils/puntos-golpe';
 import {
-    apuntarEleccion, claveDeDoteDeLaTabla, construirNivelesCreacion, esLaEleccion, esLaEleccionDelAumento, esLaSeleccionDelAumento, etiquetaDelNivel, origenDelAumentoDeLanzador, nivelDeLaEleccionDeLaAptitud, nivelDelOrden, nivelesDeClaseHasta, ORIGEN_DOTE_ADICIONAL_DE_RAZA, vecesQueApuntanLaAptitud, ORIGEN_DOTE_POR_NIVEL, ORIGEN_IDIOMAS_INICIALES,
+    apuntarEleccion, claveDeDoteDeLaTabla, construirNivelesCreacion, esLaEleccion, esLaEleccionDelAumento, esLaSeleccionDelAumento, etiquetaDelNivel, origenDelAumentoDeLanzador, nivelDeLaEleccionDeLaAptitud, nivelDelOrden, nivelesDeClaseHasta, ORIGEN_DOTE_ADICIONAL, ORIGEN_DOTE_ADICIONAL_DE_RAZA, vecesQueApuntanLaAptitud, ORIGEN_DOTE_POR_NIVEL, ORIGEN_IDIOMAS_INICIALES,
     NivelTomado, origenDeNivelDeClase, origenDotePorNivelDePersonaje, ponerNivelDeSustitucion, RefNivelTomado,
 } from './utils/niveles-creacion';
 import { tocaIntercambioConjuros } from './utils/subida-nivel';
@@ -7858,7 +7858,7 @@ export class NuevoPersonajeService {
 
         const prefijos: Record<DoteFuentePendiente, string> = {
             nivel: ORIGEN_DOTE_POR_NIVEL,
-            adicional: 'Dote adicional',
+            adicional: ORIGEN_DOTE_ADICIONAL,
             epica: 'Dote adicional épica',
             raza: ORIGEN_DOTE_ADICIONAL_DE_RAZA,
             raza_dg: 'DGs de raza',
@@ -7866,7 +7866,7 @@ export class NuevoPersonajeService {
             familiar: ORIGEN_DOTE_FAMILIAR,
             montura: this.getTextosDeLaMascota('montura').etiqueta,
         };
-        const prefijo = prefijos[pendiente.fuente] ?? 'Dote adicional';
+        const prefijo = prefijos[pendiente.fuente] ?? ORIGEN_DOTE_ADICIONAL;
         const origen = `${pendiente?.origen ?? ''}`.trim();
         const base = origen.length > 0 ? `${prefijo}: ${origen}` : prefijo;
         const numero = this.numeroDotePendiente(pendiente);

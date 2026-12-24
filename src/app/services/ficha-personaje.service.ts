@@ -2,6 +2,7 @@ import { filasDeResistenciaConjuros } from './utils/resistencia-conjuros';
 import { armaduraNaturalDeRaciales } from './utils/habilidades-raciales';
 import { textoNivelDeLinea, textoProximoPlazo } from './utils/lineas-de-sangre';
 import { textoEleccionDeRasgo } from './utils/racial-progresion';
+import { nivelLanzadorDeSortilega } from 'src/app/components/detalles/ficha/criatura';
 import { AptitudSortilega } from 'src/app/interfaces/aptitud-sortilega';
 import { origenesDeResistenciaTotal, valorDeResistenciaTotal } from './utils/resistencias-energia';
 import { origenesDeVulnerabilidad, textoDeVulnerabilidad } from './utils/vulnerabilidades-energia';
@@ -49,8 +50,8 @@ const CUSTOM_EN_HOJA = 2;
 const PRIMERA_FILA_CUSTOM = 44;
 
 /** «Nivel de lanzador: 5» (el calculado o, sin él, el de su dato) y, si la tiene, su CD. */
-function lineaDeLanzadorDeSortilega(s: Partial<AptitudSortilega>): string {
-    const nivel = `${s.Nivel_lanzador_total ?? s.Nivel_lanzador ?? ''}`.trim();
+function lineaDeLanzadorDeSortilega(s: AptitudSortilega): string {
+    const nivel = `${nivelLanzadorDeSortilega(s) ?? ''}`.trim();
     return `Nivel de lanzador: ${nivel.length > 0 ? nivel : '0'}${(s.Cd ?? null) !== null ? `\r\nCD: ${s.Cd}` : ''}`;
 }
 

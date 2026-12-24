@@ -1,7 +1,9 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { LineaDeSangreCatalogo, LineaDeSangreFicha, LineaDeSangreRasgo, RasgoDeLineaCatalogo } from 'src/app/interfaces/linea-de-sangre';
 import { RacialDetalle } from 'src/app/interfaces/racial';
 import { ClaseConNivel, ClaseConTabla, esClaseDeLinea } from 'src/app/services/utils/clase-niveles';
 import { toInt } from 'src/app/services/utils/normalizacion';
+import { compararTexto } from 'src/app/services/utils/orden-texto';
 
 /**
  * Las líneas de sangre (*Arcanos desenterrados*, págs. 19-31; `docs/publica/LINEAS_DE_SANGRE_FRONT.md`), con la misma regla
@@ -124,7 +126,7 @@ export function textoPlazos(plazos: readonly number[] | null | undefined): strin
     const lista = (plazos ?? []).map(String);
     if (lista.length < 2)
         return lista.length < 1 ? '' : `1 nivel de su clase, antes del nivel ${lista[0]}`;
-    return `${lista.length} niveles de su clase, antes de los niveles ${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`;
+    return `${lista.length} niveles de su clase, antes de los niveles ${unirLista(lista, 'y')}`;
 }
 
 /** «nivel 5, con 1 de sus 3 niveles». */
@@ -196,7 +198,7 @@ export function nombreCortoDeLinea(linea: Pick<LineaDeSangreRasgo, 'Origen' | 'F
 
 /** Por su origen y, las de uno mismo, de la menor a la mayor. */
 export function porOrigenYFuerza(a: LineaDeSangreRasgo, b: LineaDeSangreRasgo): number {
-    return a.Origen.localeCompare(b.Origen, 'es') || porFuerza(a, b);
+    return compararTexto(a.Origen, b.Origen) || porFuerza(a, b);
 }
 
 /** El nombre de un rasgo dentro de su línea, sin el «(línea de sangre)» que lo distingue en el catálogo. */

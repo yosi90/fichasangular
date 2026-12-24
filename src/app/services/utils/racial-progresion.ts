@@ -4,6 +4,7 @@ import { EleccionDeRasgoPendiente } from 'src/app/interfaces/linea-de-sangre';
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { alcanceDelRasgo, NivelesPorClase } from 'src/app/services/utils/lineas-de-sangre';
+import { ORIGEN_DOTE_ADICIONAL } from 'src/app/services/utils/niveles-creacion';
 import { toInt, toPositiveInt } from 'src/app/services/utils/normalizacion';
 
 /**
@@ -148,7 +149,7 @@ export function esLaDoteDelRasgo(racial: RacialDetalle, dote: { idDote: number; 
     const nombre = `${racial.Nombre ?? ''}`.trim();
     if (dote.origen === nombre)
         return (racial.Dotes ?? []).some(d => toInt(d?.Id_dote) === dote.idDote);
-    const sustituta = `Dote adicional: ${nombre}`;
+    const sustituta = `${ORIGEN_DOTE_ADICIONAL}: ${nombre}`;
     return nombre.length > 0 && (dote.origen === sustituta || dote.origen.startsWith(`${sustituta} (`));
 }
 

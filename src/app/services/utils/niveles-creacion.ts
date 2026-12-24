@@ -22,6 +22,8 @@ import { DadoDeGolpe } from 'src/app/services/utils/puntos-golpe';
 
 /** El origen de los idiomas adicionales del 1.er nivel (por Inteligencia), en la ficha y en el registro de su nivel. */
 export const ORIGEN_IDIOMAS_INICIALES = 'Idiomas iniciales';
+/** El principio del origen de la dote que elige con una aptitud o un rasgo: «Dote adicional: Guerrero nivel 2». */
+export const ORIGEN_DOTE_ADICIONAL = 'Dote adicional';
 /** El principio del origen de la dote adicional de la raza (la del humano: «Dote adicional de raza: Humano»), en la ficha y en su nivel. */
 export const ORIGEN_DOTE_ADICIONAL_DE_RAZA = 'Dote adicional de raza';
 /**

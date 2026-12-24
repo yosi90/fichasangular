@@ -118,15 +118,8 @@ export function armaduraNaturalDeClase(clase: ClaseConTabla | null | undefined, 
 
 /** Los niveles de personaje en que se toman los niveles de una clase por pasos, en su orden; ninguno si no lo es. */
 export function pasosDeClase(clase: ClaseConTabla | null | undefined): number[] {
-    return esClaseDeLinea(clase) ? [] : nivelesDePersonajeDeLaTabla(clase);
-}
-
-/** Los niveles antes de los que hay que tener los de una clase de línea de sangre, en su orden; ninguno si no lo es. */
-export function plazosDeClase(clase: ClaseConTabla | null | undefined): number[] {
-    return esClaseDeLinea(clase) ? nivelesDePersonajeDeLaTabla(clase) : [];
-}
-
-function nivelesDePersonajeDeLaTabla(clase: ClaseConTabla | null | undefined): number[] {
+    if (esClaseDeLinea(clase))
+        return [];
     return [...(clase?.Desglose_niveles ?? [])]
         .filter((fila) => toInt(fila?.Nivel_personaje) > 0)
         .sort((a, b) => toInt(a?.Nivel) - toInt(b?.Nivel))
