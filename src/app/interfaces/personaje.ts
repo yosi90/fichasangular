@@ -365,6 +365,8 @@ export interface Personaje extends PersonajeSimple {
     PesoEquipo?: number;
     Dinero?: PersonajeDineroDto | null;
     Armadura_natural: number;
+    /** Solo en la creación: un subtipo suyo le quita la armadura natural, también la de sus rasgos (el incorporal). La ficha guardada la trae ya en `Defensa`. */
+    Sin_armadura_natural?: boolean;
     Ca_desvio: number;
     Ca_varios: number;
     Presa: number;

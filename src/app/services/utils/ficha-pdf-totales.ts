@@ -39,7 +39,7 @@ function javascriptDeCalculo(campo: { acroField: { dict: PDFDict; }; }): string 
  */
 export function caToqueYDesprevenidaSinDefensa(pj: Personaje): { toque: number; desprevenido: number; } {
     const ca = toNumber(pj.Ca);
-    const deRasgos = caDeSiempreDeRaciales(pj.Raciales, camposCaDeLaRaza(pj));
+    const deRasgos = caDeSiempreDeRaciales(pj.Raciales, camposCaDeLaRaza(pj), pj.Sin_armadura_natural);
     return {
         toque: ca - toNumber(pj.Armadura_natural) - deRasgos.sinToque,
         desprevenido: ca - Math.max(0, toNumber(pj.ModDestreza)) - deRasgos.sinDesprevenido,

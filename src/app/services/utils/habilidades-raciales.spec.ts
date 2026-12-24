@@ -4,6 +4,7 @@ import { caToqueYDesprevenidaSinDefensa } from './ficha-pdf-totales';
 import {
     bonificadoresCondicionalesDeRaciales,
     bonosDeCaracteristicaDeRaciales,
+    armaduraNaturalDeRaciales,
     caDeSiempreDeRaciales,
     frasesBonificadoresDeRasgo,
     nivelLanzadorConRasgos,
@@ -158,6 +159,15 @@ describe('habilidades-raciales', () => {
         });
         // Ya con la cifra (tras la progresión), igual: no se suma dos veces.
         expect(caDeSiempreDeRaciales(aplicarProgresionRacial([radiante], { dg: 0, nivel: 1 }).raciales).total).toBe(3);
+    });
+
+    // El incorporal pierde la armadura natural, también la de sus rasgos (MM, pág. 312), como en la API.
+    it('la armadura natural de un rasgo, salvo si un subtipo se la quita', () => {
+        const piel = racial(9001, 'Piel de dragón', { Armadura_natural: 2 });
+        expect(caDeSiempreDeRaciales([piel]).total).toBe(2);
+        expect(armaduraNaturalDeRaciales([piel])).toBe(2);
+        expect(caDeSiempreDeRaciales([piel], {}, true)).toEqual({ total: 0, sinToque: 0, sinDesprevenido: 0, partes: [] });
+        expect(armaduraNaturalDeRaciales([piel], true)).toBe(0);
     });
 
     // Krau (Races of Destiny, pág. 54): +1 sin tipo (+2 desde nivel 2) al nivel de lanzador, sin pasar de sus DG.

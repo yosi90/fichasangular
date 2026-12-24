@@ -201,7 +201,7 @@ function cifraDelObjetivo(b: RacialBonificadorCondicional): CifraFichaObjetivo |
  * eso no cuenta en la CA de toque ni en la desprevenida, por su tipo (`Cuenta_toque` y `Cuenta_desprevenido`: la esquiva
  * se pierde desprevenido); `partes`, lo de cada rasgo que cuenta (con lo que ya daba el campo de la raza descontado).
  */
-export function caDeSiempreDeRaciales(raciales: RacialDetalle[] | null | undefined, campos: CamposCaDeLaRaza = {}):
+export function caDeSiempreDeRaciales(raciales: RacialDetalle[] | null | undefined, campos: CamposCaDeLaRaza = {}, sinArmaduraNatural = false):
     { total: number; sinToque: number; sinDesprevenido: number; partes: ParteCaDeRasgo[]; } {
     const deRasgos = deSiempre(raciales, (b) => cifraDelObjetivo(b) === 'ca');
     // Los campos de la raza, con el tipo del rasgo que es de ese campo (si no hay ninguno, no compiten con nada).
@@ -222,7 +222,7 @@ export function caDeSiempreDeRaciales(raciales: RacialDetalle[] | null | undefin
         return { origen: f.origen, tipo: f.tipo, valor: f.valor - (ganado && f.valor > 0 ? ganado.valor : 0) };
     }).filter((p) => p.valor !== 0);
     // La armadura natural que da un rasgo se suma siempre a la que tenga, como en la `defensa` de la API.
-    const armaduras = armadurasNaturalesDeRaciales(raciales);
+    const armaduras = armadurasNaturalesDeRaciales(raciales, sinArmaduraNatural);
     const armadura = armaduras.reduce((a, p) => a + p.valor, 0);
     return {
         total: neto(() => true) + armadura,
@@ -232,15 +232,18 @@ export function caDeSiempreDeRaciales(raciales: RacialDetalle[] | null | undefin
     };
 }
 
-/** La armadura natural que da cada rasgo por sí mismo (`Armadura_natural`): no se guarda con el personaje. */
-function armadurasNaturalesDeRaciales(raciales: RacialDetalle[] | null | undefined): ParteCaDeRasgo[] {
-    return (raciales ?? []).filter((racial) => toInt(racial?.Armadura_natural) !== 0)
+/**
+ * La armadura natural que da cada rasgo por sí mismo (`Armadura_natural`): no se guarda con el personaje. Ninguna si un
+ * subtipo suyo la pierde (`Personaje.Sin_armadura_natural`: el incorporal; *Manual de monstruos*, pág. 312).
+ */
+function armadurasNaturalesDeRaciales(raciales: RacialDetalle[] | null | undefined, sinArmaduraNatural: boolean): ParteCaDeRasgo[] {
+    return sinArmaduraNatural ? [] : (raciales ?? []).filter((racial) => toInt(racial?.Armadura_natural) !== 0)
         .map((racial) => ({ origen: racial.Nombre, tipo: 'Armadura natural', valor: toInt(racial.Armadura_natural) }));
 }
 
 /** Lo que suman sus rasgos a su armadura natural. */
-export function armaduraNaturalDeRaciales(raciales: RacialDetalle[] | null | undefined): number {
-    return armadurasNaturalesDeRaciales(raciales).reduce((total, parte) => total + parte.valor, 0);
+export function armaduraNaturalDeRaciales(raciales: RacialDetalle[] | null | undefined, sinArmaduraNatural = false): number {
+    return armadurasNaturalesDeRaciales(raciales, sinArmaduraNatural).reduce((total, parte) => total + parte.valor, 0);
 }
 
 /**

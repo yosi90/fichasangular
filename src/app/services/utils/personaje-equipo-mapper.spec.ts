@@ -63,6 +63,14 @@ describe('El equipo de la ficha', () => {
 });
 
 describe('camposPdfEquipo', () => {
+    it('la armadura natural, la del desglose de la CA: la suya, la de sus rasgos y la mejora de un objeto', () => {
+        const pj = fichaDeLaApi(crearEquipoFichaApi());
+        pj.Defensa!.ca.desglose.push(
+            { tipo: 'bonificador', origen: 'Armadura natural', valor: 3, bonificador: 'Armadura natural' },
+            { tipo: 'bonificador', origen: 'Amuleto', valor: 1, bonificador: 'Mejora de la armadura natural' });
+        expect(camposPdfEquipo(pj)['armadura_natural']).toBe('5'); // La ficha de ejemplo ya trae 1.
+    });
+
     it('rellena la defensa, la armadura, el escudo, las armas, los objetos, el peso y el dinero', () => {
         const campos = camposPdfEquipo(fichaDeLaApi(crearEquipoFichaApi()));
         expect(campos['ca_toque']).toBe('11');

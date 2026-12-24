@@ -1531,7 +1531,7 @@ ${envejecimiento}` : edades;
                 ['Desvío', this.pj.Ca_desvio],
                 ['Varios', this.pj.Ca_varios],
                 // En la creación, los bonificadores de siempre de sus rasgos (la esquiva del svirfneblin).
-                ...caDeSiempreDeRaciales(this.pj.Raciales, camposCaDeLaRaza(this.pj)).partes.map((p) => [`${p.origen} (${p.tipo.toLowerCase()})`, p.valor]),
+                ...caDeSiempreDeRaciales(this.pj.Raciales, camposCaDeLaRaza(this.pj), this.pj.Sin_armadura_natural).partes.map((p) => [`${p.origen} (${p.tipo.toLowerCase()})`, p.valor]),
             ].filter(([, valor]) => toNumber(valor) !== 0).map(([nombre, valor]) => `${nombre} ${textoConSigno(toNumber(valor))}`).join('\n');
         this.salvacionesVisibles = SALVACIONES.map(({ tipo, nombre }) => {
             const salvacion = totales.salvaciones[tipo];

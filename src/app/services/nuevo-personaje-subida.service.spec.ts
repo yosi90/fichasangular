@@ -914,6 +914,7 @@ describe('Las dotes, los subtipos y los requisitos de las plantillas (2026-11-13
             expect(svc.agregarPlantillaSeleccion(FANTASMA)).toBeTrue();
 
             expect(svc.PersonajeCreacion.Caracteristicas_perdidas?.Fuerza).toBeTrue();
+            expect(svc.PersonajeCreacion.Sin_armadura_natural).toBeTrue();
             // Sin armadura natural (ni la de su raza, ni lo que diga el texto de la plantilla) y con desvío +1 (Car 8, mínimo +1).
             expect(svc.PersonajeCreacion.Armadura_natural).toBe(0);
             expect(svc.PersonajeCreacion.Ca_desvio).toBe(1);

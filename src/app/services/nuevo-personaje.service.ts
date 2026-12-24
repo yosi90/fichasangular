@@ -6310,7 +6310,7 @@ export class NuevoPersonajeService {
             // la creación ya pone en la ficha), sus aptitudes sortílegas y sus ataques especiales (los de sus plantillas y los
             // de su raza). Un personaje no sabe trucos. Sus manos, las de su raza (N3).
             velocidadVuelo: toNumber(this.personajeCreacion.Volar),
-            armaduraNatural: toNumber(this.personajeCreacion.Armadura_natural) + armaduraNaturalDeRaciales(this.personajeCreacion.Raciales),
+            armaduraNatural: toNumber(this.personajeCreacion.Armadura_natural) + armaduraNaturalDeRaciales(this.personajeCreacion.Raciales, this.personajeCreacion.Sin_armadura_natural),
             nivelLanzadorSortilegas: nivelLanzadorMaximoDeSortilegas(this.personajeCreacion.Sortilegas),
             ataquesEspeciales: this.ataquesEspecialesDelPersonaje().length,
             manos: this.razaSeleccionada?.Manos ?? 2,
@@ -9615,8 +9615,8 @@ export class NuevoPersonajeService {
         this.personajeCreacion.Ataque_base = textoAtaqueBase(ataqueBase);
         // Con un subtipo que la quita (el incorporal, MM pág. 312), la armadura natural de su raza, sus plantillas y sus
         // mutaciones es 0 (C23).
-        this.personajeCreacion.Armadura_natural = pierdeArmaduraNaturalPorSubtipos(this.catalogoSubtipos, this.personajeCreacion.Subtipos)
-            ? 0 : armaduraNatural;
+        this.personajeCreacion.Sin_armadura_natural = pierdeArmaduraNaturalPorSubtipos(this.catalogoSubtipos, this.personajeCreacion.Subtipos);
+        this.personajeCreacion.Armadura_natural = this.personajeCreacion.Sin_armadura_natural ? 0 : armaduraNatural;
         this.caVariosDeLaRaza = toNumber(raza?.Varios_armadura);
         this.desvioDeArmaduraNatural = desvioDeNatural;
         this.personajeCreacion.Dados_golpe = dadoGolpe;
@@ -13761,7 +13761,8 @@ export class NuevoPersonajeService {
             // Los bonificadores de siempre de sus rasgos, con su tipo (la esquiva +4 del svirfneblin) y apilados con la
             // armadura natural, el desvío y los varios de la raza, como la defensa de la API; la API los suma al leer la
             // ficha, así que no se guardan en `Ca_varios`.
-            + caDeSiempreDeRaciales(this.personajeCreacion.Raciales, camposCaDeLaRaza(this.personajeCreacion)).total
+            + caDeSiempreDeRaciales(this.personajeCreacion.Raciales, camposCaDeLaRaza(this.personajeCreacion),
+                this.personajeCreacion.Sin_armadura_natural).total
             // Y lo que suman sus aptitudes, como la API al leer la ficha (el monje 5: +1 y su Sabiduría).
             + this.caDeAptitudes();
         // Con lo que suman sus dotes (Velocidad épica): la API lo suma al leer la ficha, así que no va en `Correr`.

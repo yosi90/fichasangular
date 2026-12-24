@@ -102,7 +102,7 @@ export class FichaPersonajeService {
         form.getTextField('ca_armadura').setText('0');
         form.getTextField('ca_escudo').setText('0');
         form.getTextField('mod_tamaño_ca').setText(`${tamano?.modificador ?? 0}`);
-        form.getTextField('armadura_natural').setText(`${toNumber(pj.Armadura_natural) + armaduraNaturalDeRaciales(pj.Raciales)}`);
+        form.getTextField('armadura_natural').setText(`${toNumber(pj.Armadura_natural) + armaduraNaturalDeRaciales(pj.Raciales, pj.Sin_armadura_natural)}`);
         form.getTextField('mod_desvio').setText(pj.Ca_desvio.toString());
         form.getTextField('mod_varios_ca').setText(pj.Ca_varios.toString());
         const { toque, desprevenido } = caToqueYDesprevenidaSinDefensa(pj);

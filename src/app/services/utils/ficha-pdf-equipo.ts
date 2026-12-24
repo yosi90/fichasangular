@@ -37,6 +37,8 @@ export function camposPdfEquipo(pj: Personaje): Record<string, string> {
         campos['ca_desprevenido'] = `${defensa.desprevenido.total}`;
         campos['ca_armadura'] = `${bonificadorCa(defensa.ca, 'armadura')}`;
         campos['ca_escudo'] = `${bonificadorCa(defensa.ca, 'escudo')}`;
+        // La de su raza y sus rasgos y la que mejore un objeto (el amuleto): la casilla cuadra con la CA total.
+        campos['armadura_natural'] = `${bonificadorCa(defensa.ca, 'armadura natural') + bonificadorCa(defensa.ca, 'mejora de la armadura natural')}`;
         campos['fallo_arcano'] = `${defensa.falloConjuroArcano}`;
     }
     const salvaciones = pj?.Totales?.salvaciones;
