@@ -3,11 +3,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FICHA_DETALLE_COMPONENTES } from 'src/app/components/detalles/ficha';
 import { TextoManualComponent } from 'src/app/components/shared/texto-manual/texto-manual.component';
 import { normalizeRacial } from 'src/app/services/utils/racial-mapper';
+import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { DetallesRacialComponent } from './detalles-racial.component';
 import { lectorFicha } from 'src/testing/ficha-detalle';
+import { lineaDeSangreApi } from 'src/testing/linea-de-sangre-api';
 import { ENANO_API } from 'src/testing/razas-condicionales-api';
 
 describe('DetallesRacialComponent', () => {
+    const manuales = jasmine.createSpyObj<ManualDetalleNavigationService>('ManualDetalleNavigationService', ['abrirDetalleManual']);
     let component: DetallesRacialComponent;
     let fixture: ComponentFixture<DetallesRacialComponent>;
     const elemento = (): HTMLElement => fixture.nativeElement as HTMLElement;
@@ -44,6 +47,7 @@ describe('DetallesRacialComponent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             declarations: [DetallesRacialComponent, TextoManualComponent, ...FICHA_DETALLE_COMPONENTES],
+            providers: [{ provide: ManualDetalleNavigationService, useValue: manuales }],
             schemas: [NO_ERRORS_SCHEMA],
         }).compileComponents();
 
@@ -234,5 +238,17 @@ describe('DetallesRacialComponent', () => {
 
         expect(titulos()).toEqual([]);
         expect(elemento().querySelector('.ficha-etiqueta--aviso')?.textContent?.trim()).toBe('Homebrew');
+    });
+
+    it('una línea de sangre: sus plazos y sus rasgos por nivel, cada uno con su detalle', () => {
+        const rasgo = jasmine.createSpy('rasgo');
+        component.racialDetallesId.subscribe(rasgo);
+        component.racial = normalizeRacial(lineaDeSangreApi());
+        fixture.detectChanges();
+        expect(titulos()).toContain('Rasgos por nivel');
+        expect(texto()).toContain('Arcanos desenterrados');
+        expect(texto()).toContain('Si es un dragón');
+        Array.from(elemento().querySelectorAll('button')).find((boton) => boton.textContent?.includes('Aleteo'))!.click();
+        expect(rasgo).toHaveBeenCalledWith(906);
     });
 });

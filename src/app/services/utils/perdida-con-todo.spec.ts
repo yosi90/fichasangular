@@ -54,7 +54,7 @@ describe('perdida-con-todo: la pérdida de un nivel que comparten «Perder un ni
     // La dote de 2.º nivel (5) pide la Constitución que baja con el incremento: se queda sin poder usarla.
     const sinPrerrequisitos = [{ idDote: 5, idExtra: 0, origen: 'Guerrero nivel 2', nombre: 'Aguante' }];
     let svc: any;
-    const motor: any = { loQueDabanLasDotes: () => null };
+    const motor: any = { loQueDabanLasDotes: () => null, loQueDabanLosRasgos: () => null };
 
     beforeEach(() => {
         svc = {

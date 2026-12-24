@@ -414,4 +414,15 @@ describe('DetallesDoteComponent', () => {
         lapiz!.click();
         expect(abiertas).toEqual([component.doteData.Id]);
     });
+
+    it('las aptitudes sortílegas que da: el conjuro abre su detalle', () => {
+        const conjuro = jasmine.createSpy('conjuro');
+        component.conjuroDetallesId.subscribe(conjuro);
+        component.dote = ataquePoderoso({ Sortilegas: [{ Conjuro: { Id: 796, Nombre: 'Rayo de escarcha' }, Nivel_lanzador: '1', Usos_diarios: '1/día', Mejora: null }] });
+        fixture.detectChanges();
+        expect(titulos()).toContain('Aptitudes sortílegas');
+        expect(texto()).toContain('1/día');
+        Array.from(elemento().querySelectorAll('button')).find((boton) => boton.textContent?.includes('Rayo de escarcha'))!.click();
+        expect(conjuro).toHaveBeenCalledWith(796);
+    });
 });

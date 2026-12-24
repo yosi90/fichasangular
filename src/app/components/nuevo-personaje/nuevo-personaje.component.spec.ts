@@ -25,6 +25,8 @@ import { normalizeRazaApi } from 'src/app/services/utils/raza-mapper';
 import { razaPorEdadesApi, razaPorEdadesEnPasoApi } from 'src/testing/raza-por-edades';
 import { razaAvanzadaApi, razaConAvanceApi } from 'src/testing/raza-con-avance';
 import { claveDeHabilidad } from 'src/app/services/utils/habilidad-clave';
+import { lineaDeSangreApi } from 'src/testing/linea-de-sangre-api';
+import { normalizeRacial } from 'src/app/services/utils/racial-mapper';
 import { baseApi, claseDeMonstruoApi, ENGENDRO_VAMPIRICO, razaDeMonstruoSobreApi } from 'src/testing/clases-de-monstruo-api';
 
 function crearRazaMock(oficial = true): Raza {
@@ -1736,6 +1738,32 @@ describe('NuevoPersonajeComponent', () => {
         (component as any).selectedCampaignActiveMasterUid = 'uid-otro';
         component.selectedCampaignPolicy = { ...component.selectedCampaignPolicy, permitirClasesDeMonstruo: true };
         expect(component.motivosBloqueoBasicos).not.toContain(motivo);
+    });
+
+    it('la campaña que no admite las líneas de sangre no las ofrece y avisa a quien ya tiene una, que puede quitarla', () => {
+        const linea = normalizeRacial(lineaDeSangreApi());
+        component.Personaje.Campana = 'Campaña A';
+        component.selectedCampaignPolicy = {
+            tiradaMinimaCaracteristica: null, nepMaximoPersonajeNuevo: null, maxTablasDadosCaracteristicas: null, permitirHomebrewGeneral: true,
+            permitirVentajasDesventajas: true, permitirIgnorarRestriccionesAlineamiento: true, maxFuentesHomebrewGeneralesPorPersonaje: null,
+            permitirLineasDeSangre: false,
+        };
+        (component as any).selectedCampaignPolicyResolved = true;
+        (component as any).selectedCampaignActiveMasterUid = 'uid-otro';
+        const avisos = () => component.motivosBloqueoBasicos.filter((motivo) => motivo.includes(linea.Nombre));
+        expect(component.ofreceLineaDeSangre).toBeFalse();
+
+        component.elegirLineaDeSangre(linea);
+        expect(component.ofreceLineaDeSangre).toBeTrue();
+        expect(avisos().length).toBe(1);
+        // Su máster se salta la opción.
+        (component as any).selectedCampaignActiveMasterUid = 'uid-actor';
+        expect(avisos()).toEqual([]);
+        (component as any).selectedCampaignActiveMasterUid = 'uid-otro';
+        component.elegirLineaDeSangre(null);
+        expect(component.lineaDeSangre).toBeNull();
+        expect(component.ofreceLineaDeSangre).toBeFalse();
+        expect(avisos()).toEqual([]);
     });
 
     it('la clase que obliga la raza se ofrece aunque los filtros de la lista la oculten', () => {

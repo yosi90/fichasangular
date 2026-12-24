@@ -102,7 +102,7 @@ describe('vuelta-a-la-vida', () => {
             const sinEngendro = fichaSinElNivel({ entrada, indice: 4, clase: claseEngendro, caras: 12, dgsAntes: 5 });
             const nombres = {
                 dote: (id: number) => id === 77 ? 'Iniciativa mejorada' : `Dote ${id}`, aptitud: () => 'Debilidades del engendro', conjuro: () => '', idioma: () => '',
-                dominio: () => '', habilidad: () => ({ nombre: 'Trepar', rangos: 10 }), caracteristica: () => ({ nombre: '', valor: 0 }),
+                dominio: () => '', rasgo: () => '', habilidad: () => ({ nombre: 'Trepar', rangos: 10 }), caracteristica: () => ({ nombre: '', valor: 0 }),
             };
             const filas = cambiosDeLaVuelta({
                 antes: { Tipo_criatura: { Nombre: 'Muerto viviente' }, Fuerza: 18, Constitucion: 0, Constitucion_perdida: true, Raciales: [{ Nombre: 'Visión en la oscuridad' }] } as any,

@@ -1,6 +1,7 @@
 import { AptitudSortilega } from 'src/app/interfaces/aptitud-sortilega';
 import { RacialDetalle } from 'src/app/interfaces/racial';
-import { sortilegasConLasDeRasgos } from './racial-sortilegas';
+import { normalizeDoteApi } from './dote-mapper';
+import { sortilegasConLasDeRasgos, sortilegasDeLasDotes, sortilegasSinLasDeLasDotes } from './racial-sortilegas';
 
 // Los mismos casos que `tests/test_raciales_gith_y_genasies.py` (`SortilegasDeLosRasgosTests`) de la API.
 
@@ -58,5 +59,31 @@ describe('sortilegasConLasDeRasgos', () => {
     it('sin nada, vacía', () => {
         expect(sortilegasConLasDeRasgos(null, null)).toEqual([]);
         expect(sortilegasConLasDeRasgos([], [racial(1, 'Sin sortílegas')])).toEqual([]);
+    });
+});
+
+describe('Las sortílegas de las dotes', () => {
+    const fila = (Conjuro: object | null, Usos_diarios: string, Mejora: object | null = null) => ({ Conjuro, Nivel_lanzador: '1', Usos_diarios, Mejora });
+    const dote = (Id: number, Nombre: string, Sortilegas: object[], contexto: object = {}) =>
+        ({ Dote: normalizeDoteApi({ Id, Nombre, Sortilegas }), Contexto: { Id_extra: 0, Extra: '', ...contexto } as any });
+    const RAYO = { Id: 796, Nombre: 'Rayo de escarcha' };
+    const MAGO_INNATO = dote(1, 'Magia innata', [fila(RAYO, '1/día', { Dote: { Id: 2, Nombre: 'Magia mayor' }, Usos_diarios: '3/día' })]);
+    const cifras = (...dotes: any[]) => sortilegasDeLasDotes(dotes).map((s) => [s.Conjuro.Id, s.Usos_diarios, s.Origen]);
+
+    it('las suyas, con los usos de la dote que las mejora y el conjuro elegido', () => {
+        expect(cifras(MAGO_INNATO)).toEqual([[796, '1/día', 'Magia innata']]);
+        expect(cifras(MAGO_INNATO, dote(2, 'Magia mayor', []))).toEqual([[796, '3/día', 'Magia innata']]);
+        expect(cifras(dote(3, 'La que elija', [fila(null, '1/día')], { Id_extra: 30, Extra: 'Resistencia' }))).toEqual([[30, '1/día', 'La que elija']]);
+        expect(cifras(dote(3, 'La que elija', [fila(null, '1/día')]))).toEqual([]);
+    });
+
+    it('la que no puede usar no da ninguna', () => {
+        expect(cifras({ ...MAGO_INNATO, Contexto: { Sin_prerrequisitos: true } })).toEqual([]);
+        expect(cifras({ ...MAGO_INNATO, Contexto: { Suspendida: true } })).toEqual([]);
+    });
+
+    it('se quitan de las de la ficha sin tocar la misma de otro origen', () => {
+        const suyas = [guardada(796, 'Rayo de escarcha', 'Magia innata'), guardada(796, 'Rayo de escarcha', 'Gnomo')];
+        expect(sortilegasSinLasDeLasDotes(suyas, [MAGO_INNATO]).map((s) => s.Origen)).toEqual(['Gnomo']);
     });
 });

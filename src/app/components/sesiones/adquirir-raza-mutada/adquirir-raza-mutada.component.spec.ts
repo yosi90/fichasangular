@@ -342,6 +342,7 @@ describe('AdquirirRazaMutadaComponent (adquirir una raza mutada, fase 7)', () =>
             });
             const componente = await preparada(entrada, despues);
             componente.motor.loQueDabanLasDotes = () => null;
+            componente.motor.loQueDabanLosRasgos = () => null;
             componente.svc.claseDelCatalogo = () => claseGuerrero;
             componente.svc.carasDadoGolpeDeClase = () => 10;
             componente.pj = { Nivel_personaje: 1 };

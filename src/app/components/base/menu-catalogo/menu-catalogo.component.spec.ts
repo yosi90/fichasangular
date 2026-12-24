@@ -53,7 +53,7 @@ describe('MenuCatalogoComponent (el menú por catálogo de B)', () => {
         expect(textos.slice(2, 8)).toEqual(['Razas', 'Clases', 'Dotes', 'Conjuros', 'Monstruos', 'Plantillas']);
         expect(textos).toContain('Equipo, 7 catálogos');
         const listas = GRUPOS_DE_CATALOGOS.flatMap((g) => g.listas);
-        expect(listas.length).toBe(18);
+        expect(listas.length).toBe(19);
         // Todas las entradas de catálogo están en el DOM (las de los grupos, ocultas hasta desplegarlos), sin repetir.
         expect(new Set(textos).size).toBe(textos.length);
         const sublistas: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.menu-catalogo__sublista'));

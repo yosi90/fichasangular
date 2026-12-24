@@ -42,9 +42,9 @@ describe('racial-progresion: lo que crece con los DG o llega por nivel', () => {
 
     it('la mente: 30\' y penumbra; 60\' a 6 DG; 90\' y la penumbra triple a 9; sentido ciego a 15', () => {
         expect(nombres(aplicarProgresionRacial([MENTE], { dg: 5, nivel: 5 })))
-            .toEqual(['Aspecto dracónico (mente)', 'Visión en la penumbra', "Visión en la oscuridad 30'"]);
+            .toEqual(['Aspecto dracónico (mente)', "Visión en la oscuridad 30'", 'Visión en la penumbra']);
         expect(nombres(aplicarProgresionRacial([MENTE], { dg: 6, nivel: 6 })))
-            .toEqual(['Aspecto dracónico (mente)', "Visión en la oscuridad 60'", 'Visión en la penumbra']);
+            .toEqual(['Aspecto dracónico (mente)', 'Visión en la penumbra', "Visión en la oscuridad 60'"]);
         const a9 = nombres(aplicarProgresionRacial([MENTE], { dg: 9, nivel: 9 }));
         expect(a9).toContain("Visión en la oscuridad 90'");
         expect(a9).toContain('Visión en la penumbra triple');

@@ -293,7 +293,7 @@ describe('BaseMenuComponent', () => {
             .flatMap(grupo => grupo.opciones);
 
         for (const seccion of ['insertar', 'modificar', 'detalles'] as const) {
-            expect(otras(seccion).length).withContext(seccion).toBe(18);
+            expect(otras(seccion).length).withContext(seccion).toBe(seccion === 'detalles' ? 19 : 18);
             for (const opcion of otras(seccion)) {
                 emitSpy.calls.reset();
                 expect(opcion.habilitada()).withContext(`${seccion}: ${opcion.etiqueta}`).toBeTrue();
@@ -301,7 +301,11 @@ describe('BaseMenuComponent', () => {
                 expect(emitSpy).withContext(`${seccion}: ${opcion.etiqueta}`).toHaveBeenCalledTimes(1);
             }
         }
-        const otrasListas = emitidas(emitSpy, component, 'detalles');
+        // Las líneas de sangre solo se consultan: su alta y su edición son las del racial que son.
+        const deDetalles = emitidas(emitSpy, component, 'detalles');
+        expect(deDetalles).toContain('líneas de sangre');
+        expect(listado.componentes['líneas de sangre']).toBeDefined();
+        const otrasListas = deDetalles.filter((lista) => lista !== 'líneas de sangre');
         expect(emitidas(emitSpy, component, 'insertar')).toEqual(otrasListas);
         expect(emitidas(emitSpy, component, 'modificar')).toEqual(otrasListas);
         const listas = [...principales, ...otrasListas];

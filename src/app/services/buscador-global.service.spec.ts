@@ -19,7 +19,7 @@ describe('BuscadorGlobalService', () => {
         return new BuscadorGlobalService(
             navegacion, stub(), { getPersonajes: () => Promise.resolve(of([])) } as any,
             stub(), stub(), stub(), stub(), monstruos, stub(), stub(), stub(), stub(), stub(), stub(), stub(), stub(),
-            stub(), stub(), stub(), stub(), stub(), stub(),
+            stub(), stub(), stub(), stub(), stub(), stub(), stub(),
         );
     }
 

@@ -30,6 +30,7 @@ import { MotorDesdeFichaService } from './motor-desde-ficha.service';
 import { construirCatalogoCompanerosDesdeMonstruos, claveCompanero } from './utils/companero-reglas';
 import { leerCompaneroProgresion, leerFamiliarProgresion } from './utils/monstruo-mapper';
 import { normalizeRacial } from './utils/racial-mapper';
+import { claseDeLineaApi, lineaDeSangreApi } from 'src/testing/linea-de-sangre-api';
 import { claveFamiliar, construirCatalogoFamiliaresDesdeMonstruos } from './utils/familiar-reglas';
 import {
     ALERTA as ALERTA_FAMILIAR, BASICA as FAMILIAR_BASICO, CLASES_CON_FAMILIAR, COMPARTIR as COMPARTIR_FAMILIAR,
@@ -3450,7 +3451,7 @@ describe('Los PG que dan las dotes en los cambios de la ficha (reglas épicas, t
         const conDadoGuardado = fichaSinElNivel({ entrada: g.entrada, indice: 1, clase: GUERRERO, caras: motor.carasDadoGolpeDeClase(GUERRERO, 2), dgsAntes: 2 });
         const sinLasDotes = sinLoQueDabanLasDotes(conDadoGuardado, loQueDaban(motor, g.entrada, conDadoGuardado.quitado.dotes, 1));
 
-        const { resultado } = perdidaDelNivel(motor, { loQueDabanLasDotes: loQueDaban } as any,
+        const { resultado } = perdidaDelNivel(motor, { loQueDabanLasDotes: loQueDaban, loQueDabanLosRasgos: () => null } as any,
             { entrada: g.entrada, indice: 1, dgs: 2, incremento: null, dote: null });
 
         expect(resultado.pg.despues).toBe(sinLasDotes.pg.despues - 1);
@@ -3716,5 +3717,122 @@ describe('Los conjuros conocidos de más de Conocimiento de conjuros (reglas ép
         const { ficha } = fichaSinElNivel({ entrada, indice: ultimo, clase: MAGO, caras: 4, dgsAntes: 3 });
         expect((ficha.colecciones?.dotes ?? []).some((d) => d.idDote === 96)).toBeFalse();
         expect(ficha.colecciones?.conjurosConocidos?.find((c) => c.idConjuro === 121)).toEqual({ idConjuro: 121, idClase: 9, origen: 'Conocimiento de conjuros', copiado: false });
+    });
+});
+
+describe('Las líneas de sangre en la creación, la subida y la pérdida de un nivel', () => {
+    const HUMANO = crearRaza('Humano');
+    const LINEA = normalizeRacial(lineaDeSangreApi());
+    const DE_LINEA = normalizeClase(claseDeLineaApi());
+    const DE_OTRA = normalizeClase(claseDeLineaApi(954, [12]));
+    const TODAS = [...CLASES, DE_LINEA, DE_OTRA];
+    const cuerpo = (motor: NuevoPersonajeService) => new PersonajeService({ currentUser: null } as any, {} as any).construirPayloadCreacionDesdePersonaje(
+        motor.PersonajeCreacion, { idAlineamiento: 1, idGenero: 1, idDeidad: 0, catalogos: { clases: TODAS.map((c) => ({ id: c.Id, nombre: c.Nombre })) } } as any,
+        null, motor.getProgresionLanzadorPersistible());
+    /** Un humano con la línea y esos niveles, en orden. */
+    const conNiveles = (...clases: Clase[]) => {
+        const svc = crear(HUMANO, {});
+        svc.setCatalogoClases(TODAS);
+        expect(svc.elegirLineaDeSangre(LINEA)).toBeTrue();
+        clases.forEach((c) => aplicarNivel(svc, c, 'Destreza'));
+        return svc;
+    };
+    const ids = (svc: NuevoPersonajeService) => (svc.PersonajeCreacion.Raciales ?? []).map((r) => toInt(r.Id));
+    const estado = (svc: NuevoPersonajeService) => svc.PersonajeCreacion.Linea_de_sangre!;
+
+    it('sin línea no se ofrece su clase; con ella, solo la de su fuerza y nunca de primer nivel', () => {
+        const sin = crear(HUMANO, {});
+        sin.setCatalogoClases(TODAS);
+        aplicarNivel(sin, GUERRERO);
+        expect(sin.evaluarClaseParaSeleccion(DE_LINEA).estado).not.toBe('eligible');
+        const svc = conNiveles();
+        expect(svc.evaluarClaseParaSeleccion(DE_LINEA).estado).not.toBe('eligible');
+        expect(svc.aplicarSiguienteNivelClase(DE_LINEA).aplicado).toBeFalse();
+        aplicarNivel(svc, GUERRERO);
+        expect(svc.evaluarClaseParaSeleccion(DE_LINEA).estado).toBe('eligible');
+        expect(svc.evaluarClaseParaSeleccion(DE_OTRA).estado).not.toBe('eligible');
+        expect(svc.elegirLineaDeSangre(null)).toBeFalse();
+    });
+
+    it('sus rasgos llegan con el nivel, y se paran y le cuestan un 20 % de PX fuera de plazo', () => {
+        const svc = conNiveles(GUERRERO);
+        expect(svc.PersonajeCreacion.Fuerza).toBe(11);
+        expect(ids(svc)).toContain(901);
+        aplicarNivel(svc, GUERRERO, 'Destreza');
+        expect(ids(svc)).toContain(902);
+        expect(estado(svc).fueraDePlazo).toBeFalse();
+        aplicarNivel(svc, GUERRERO, 'Destreza');
+        expect([estado(svc).nivel, estado(svc).alcance, estado(svc).fueraDePlazo]).toEqual([3, 2, true]);
+        expect(ids(svc)).not.toContain(903);
+        expect(svc.penalizacionExperiencia().porcentaje).toBe(20);
+        // Se pone al día con el nivel de su clase.
+        aplicarNivel(svc, DE_LINEA, 'Destreza');
+        expect([estado(svc).nivel, estado(svc).alcance, estado(svc).fueraDePlazo]).toEqual([3, 3, false]);
+        expect(ids(svc)).toContain(903);
+        expect(svc.penalizacionExperiencia().porcentaje).toBe(0);
+    });
+
+    it('el nivel de línea cuenta para el NEP y no da DG, ataque, dote ni incremento', () => {
+        const svc = conNiveles(GUERRERO, GUERRERO);
+        const { Ataque_base: ataque, NEP: nep } = svc.PersonajeCreacion;
+        const dgs = svc.nivelDeProgresionDe(svc.PersonajeCreacion);
+        const vida = svc.calcularVidaFinalAleatoria().detalle?.dados?.length;
+        expect(svc.aplicarSiguienteNivelClase(DE_LINEA).aplicado).toBeTrue();
+        expect(toInt(svc.PersonajeCreacion.NEP)).toBe(toInt(nep) + 1);
+        expect(svc.PersonajeCreacion.Ataque_base).toBe(ataque);
+        expect(svc.calcularVidaFinalAleatoria().detalle?.dados?.length).toBe(vida);
+        expect(svc.nivelDeProgresionDe(svc.PersonajeCreacion)).toBe(dgs);
+        expect(svc.registrarDotesPendientesPorProgresion('Línea')).toEqual([]);
+        svc.registrarAumentosPendientesPorProgresion('Línea');
+        expect(svc.getAumentosCaracteristicaPendientes()).toEqual([]);
+    });
+
+    it('la dote que ya tiene la cambia por otra', () => {
+        // La 50 es la primera que elige el humano en su primer nivel.
+        const svc = conNiveles(GUERRERO, GUERRERO);
+        const suyas = (svc.PersonajeCreacion.DotesContextuales ?? []).map((d) => toInt(d.Dote.Id));
+        expect(suyas.filter((id) => id === 50).length).toBe(1);
+        const deLaLinea = (svc.PersonajeCreacion.DotesContextuales ?? []).filter((d) => `${(d.Contexto as any).Origen}`.startsWith('Dote adicional: Dote de la línea'));
+        expect(deLaLinea.length).toBe(1);
+        // Con un nivel menos, se va con su rasgo.
+        expect(svc.rasgosAlPerderUnNivel(GUERRERO.Id).dotes.map((d) => d.idDote)).toEqual([toInt(deLaLinea[0].Dote.Id)]);
+    });
+
+    it('la subida: el rasgo que sustituye al anterior, sin sumar los dos, y la elección que se guarda con su línea', () => {
+        const svc = conNiveles(GUERRERO, GUERRERO, DE_LINEA, GUERRERO);
+        const motor = subir(guardar(svc), HUMANO, TODAS);
+        expect(estado(motor).niveles).toBe(1);
+        const fuerza = motor.PersonajeCreacion.Fuerza;
+        expect(fuerza).toBe(svc.PersonajeCreacion.Fuerza);
+        aplicarNivel(motor, GUERRERO, 'Destreza');
+        expect(motor.PersonajeCreacion.Fuerza).toBe(fuerza + 1);
+        expect(ids(motor)).toContain(904);
+        expect(ids(motor)).not.toContain(901);
+
+        const otra = subir(guardar(motor), HUMANO, TODAS);
+        aplicarNivel(otra, GUERRERO, 'Destreza');
+        const [pendiente, ...mas] = otra.getEleccionesRacialesPendientes();
+        expect(mas).toEqual([]);
+        expect(pendiente.opciones.map((r) => toInt(r.Id))).toEqual([905, 906]);
+        expect(otra.aplicarEleccionRacialPendiente(pendiente.clave, 906)).toBeTrue();
+        expect(otra.getEleccionesRacialesPendientes()).toEqual([]);
+        expect(cuerpo(otra).colecciones?.raciales).toContain(jasmine.objectContaining({ idRacial: 906, origen: LINEA.Nombre }));
+    });
+
+    it('perder un nivel deshace lo que daba el rasgo que se va', () => {
+        const svc = conNiveles(GUERRERO, GUERRERO, DE_LINEA, GUERRERO, GUERRERO);
+        const g = guardar(svc);
+        const motor = subir(g, HUMANO, TODAS);
+        const fuerza = motor.PersonajeCreacion.Fuerza;
+        const servicio = {
+            loQueDabanLasDotes: () => null,
+            loQueDabanLosRasgos: (m: NuevoPersonajeService, entrada: PersonajeCreateRequestDto, idClase: number) =>
+                MotorDesdeFichaService.prototype.loQueDabanLosRasgos.call({ cuerpoDelMotor: (x: NuevoPersonajeService) => cuerpo(x) } as any, m, entrada, idClase),
+        } as any;
+        const { resultado } = perdidaDelNivel(motor, servicio, { entrada: g.entrada, indice: 4, dgs: 4, incremento: null, dote: null });
+        expect(resultado.ficha.caracteristicas.fuerza.valor).toBe(g.entrada.caracteristicas.fuerza.valor - 1);
+        // El motor se queda como estaba.
+        expect(motor.PersonajeCreacion.Fuerza).toBe(fuerza);
+        expect(ids(motor)).toContain(904);
     });
 });

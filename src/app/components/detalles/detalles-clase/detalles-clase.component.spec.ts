@@ -11,6 +11,7 @@ import { normalizarClaseMoldeado } from 'src/app/services/utils/incarnum-mapper'
 import { moldeadoEncarnadoApi } from 'src/testing/incarnum';
 import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { normalizeClase } from 'src/app/services/clase.service';
+import { claseDeLineaApi } from 'src/testing/linea-de-sangre-api';
 import { CLASE_DROW_API, clasePorPasosApi, RAZA_DROW } from 'src/testing/progresion-por-pasos-api';
 import { CLASE_ENGENDRO_VAMPIRICO_API } from 'src/testing/clase-engendro-vampirico-api';
 
@@ -995,6 +996,14 @@ describe('DetallesClaseComponent', () => {
             fixture.detectChanges();
             expect(columna('DG')).toEqual(['0d12', '1d12']);
             expect(etiquetasDatos()).toContain('Dado de golpe');
+        });
+
+        it('la clase de una línea de sangre: el plazo de cada nivel, sin decir «por pasos»', () => {
+            component.clase = normalizeClase(claseDeLineaApi());
+            fixture.detectChanges();
+            expect(columna('Plazo')).toEqual(['antes del nivel 3', 'antes del nivel 6', 'antes del nivel 12']);
+            expect(elemento().textContent).toContain('Línea de sangre');
+            expect(elemento().textContent).not.toContain('Progresión racial');
         });
 
         it('una clase de siempre no lleva nada de eso', () => {

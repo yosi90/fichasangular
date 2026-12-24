@@ -120,17 +120,18 @@ describe('NuevaRacialComponent', () => {
 
     it('construye dotes con id_extra -1 cuando no hay extra', () => {
         component.form.patchValue({ nombre: 'Piel pétrea' });
-        component.doteRows = [{ uid: 'd1', id_dote: 5, id_extra: 0, busqueda: 'Alerta', extraBusqueda: '' }];
+        component.doteRows = [{ uid: 'd1', id_dote: 5, id_extra: 0, busqueda: 'Alerta', extraBusqueda: '', otra_si_la_tiene: false }];
 
         const payload = (component as any).construirPayload();
 
-        expect(payload.dotes).toEqual([{ id_dote: 5, id_extra: -1 }]);
+        expect(payload.dotes).toEqual([{ id_dote: 5, id_extra: -1, otra_si_la_tiene: false }]);
     });
 
     it('construye habilidades base, custom, salvaciones, sortílegas y ataques', () => {
         component.form.patchValue({ nombre: 'Piel pétrea' });
         component.habilidadesBaseRows = [{
             uid: 'hb1',
+            se_suma: false,
             id_habilidad: 7,
             rangos: 2,
             rangos_por_dg: 0,

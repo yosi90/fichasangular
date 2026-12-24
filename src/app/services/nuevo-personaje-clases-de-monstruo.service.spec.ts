@@ -167,7 +167,7 @@ describe('NuevoPersonajeService (clases de monstruo de Libris Mortis)', () => {
 
         it('el nivel de personaje sigue siendo 8 (NEP y aumentos a 4.º y 8.º); los DG de los prerrequisitos, 4', () => {
             const svc = creacion.svc as any;
-            expect(svc.getNivelEfectivoParaAumentos()).toBe(8);
+            expect(svc.getNivelSinLinea()).toBe(8);
             expect(creacion.svc.PersonajeCreacion.NEP).toBe(8);
             expect(svc.resolverDgTotalActual()).toBe(4);
         });
@@ -230,7 +230,7 @@ describe('NuevoPersonajeService (clases de monstruo de Libris Mortis)', () => {
         expect(svc.PersonajeCreacion.Armadura_natural).toBe(10);
         expect(svc.PersonajeCreacion.Correr).toBe(10);
         expect((svc as any).resolverDgTotalActual()).toBe(9);
-        expect((svc as any).getNivelEfectivoParaAumentos()).toBe(14);
+        expect((svc as any).getNivelSinLinea()).toBe(14);
         spyOn<any>(svc, 'randomInt').and.returnValue(1);
         expect(svc.calcularVidaFinalAleatoria().maximo).toBe(8 * 12 + 10);
     });
