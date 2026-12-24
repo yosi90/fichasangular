@@ -446,6 +446,10 @@
                                 <input matInput type="number" min="1" step="5" [(ngModel)]="fila.pies" [ngModelOptions]="{standalone: true}" (ngModelChange)="limpiarErrorProgresion()">
                             </mat-form-field>
                             <mat-checkbox *ngIf="fila.velocidad && !fila.como_terrestre" [(ngModel)]="fila.se_suma" [ngModelOptions]="{standalone: true}">Se suma a los que tiene</mat-checkbox>
+                            <mat-form-field appearance="fill" *ngIf="fila.velocidad && !fila.como_terrestre && !fila.se_suma">
+                                <mat-label>Pies de más si ya la tiene</mat-label>
+                                <input matInput type="number" min="1" step="5" [(ngModel)]="fila.pies_si_la_tiene" [ngModelOptions]="{standalone: true}">
+                            </mat-form-field>
                             <mat-checkbox *ngIf="fila.velocidad && fila.velocidad !== 'correr'" [(ngModel)]="fila.como_terrestre" [ngModelOptions]="{standalone: true}" (ngModelChange)="limpiarErrorProgresion()">Como su velocidad terrestre</mat-checkbox>
                             <mat-form-field appearance="fill" class="insercion-campos__doble" *ngIf="fila.velocidad === 'volar'">
                                 <mat-label>Maniobrabilidad</mat-label>

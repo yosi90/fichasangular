@@ -27,6 +27,7 @@ import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
 import { ESPECIAL } from "src/app/services/utils/nombres-de-catalogo";
 import { leerComodin } from "src/app/services/utils/comodin";
 import { normalizarEsenciaRasgo } from './utils/incarnum-mapper';
+import { modificadoresDeCaracteristicaDe } from './utils/modificadores-de-caracteristica';
 import { leerNivelesComoClase, normalizarPrerrequisitosEspecial } from './utils/aptitudes-clase';
 import { leerArmasNaturales } from './utils/armas-naturales';
 import { leerCumpleComo, leerRequisitosDeExtra } from './utils/requisitos-de-extras';
@@ -169,6 +170,7 @@ export function normalizeEspecial(raw: any): EspecialClaseDetalle {
             Solo_arrojadizas: toBoolean(fila?.Solo_arrojadizas),
             Frase: toText(fila?.Frase),
         })).filter((fila) => fila.Dote.Id > 0 && fila.Dote_origen.Id > 0),
+        ...modificadoresDeCaracteristicaDe(raw),
         Habilidades_por_extra: toArray(raw?.Habilidades_por_extra).map((fila: any) => ({
             Id_extra: toInt(fila?.Id_extra), Extra: toText(fila?.Extra), Id_habilidad: toInt(fila?.Id_habilidad),
             Habilidad: toText(fila?.Habilidad), Bonificador: toInt(fila?.Bonificador),

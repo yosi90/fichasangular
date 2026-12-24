@@ -8,6 +8,7 @@ import { esDoteSoloEpica } from 'src/app/services/utils/dote-elegibilidad';
 import { doteSoportaArmaduras, doteSoportaEscudos } from 'src/app/services/utils/dote-extras-soportados';
 import { FAMILIAS_DE_EXTRA, tieneLaFamilia } from 'src/app/services/utils/familias-de-extra';
 import { toInt } from 'src/app/services/utils/normalizacion';
+import { frasesDeRasgo } from 'src/app/services/utils/racial-progresion';
 import { frasesPuntosPoderDeDote, MODIFICADORES_DE_PUNTOS_PODER } from 'src/app/services/utils/reserva-psionica';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 import {
@@ -60,6 +61,7 @@ export class DetallesDoteComponent {
         }));
         this.soloEpica = esDoteSoloEpica(this.doteData);
         this.pgPorDgDivisor = Math.max(0, toInt(this.doteData?.Modificadores?.['Pg_por_dg_divisor']));
+        this.deCaracteristica = frasesDeRasgo(this.doteData?.Modificadores_de_caracteristica) ?? [];
         const tipoQueCuenta = toInt(this.doteData?.Modificadores?.Puntos_poder_id_tipo_dote);
         this.puntosPoder = frasesPuntosPoderDeDote(this.doteData?.Modificadores,
             (this.doteData?.Tipos ?? []).find((tipo) => toInt(tipo.Id) === tipoQueCuenta)?.Nombre ?? null);
@@ -71,6 +73,8 @@ export class DetallesDoteComponent {
     pgPorDgDivisor = 0;
     /** Los puntos de poder que da a la reserva (`Modificadores.Puntos_poder…`), en frases. */
     puntosPoder: string[] = [];
+    /** Lo que suma con el modificador de una característica, en frases de la API. */
+    deCaracteristica: string[] = [];
 
     /** Las aptitudes sortílegas que da, con sus usos si tiene la dote que las mejora. */
     sortilegas: { id: number; nombre: string; detalle: string; mejora: { id: number; nombre: string; usos: string; } | null; }[] = [];

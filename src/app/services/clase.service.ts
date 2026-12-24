@@ -427,6 +427,8 @@ function identidadQueDaLaAptitud(raw: any): Pick<ClaseEspecialNivel, 'Raciales' 
     const raciales = toArray(raw?.Raciales).filter((fila: any) => toInt(fila?.Racial?.Id) > 0).map((fila: any) => ({
         Racial: normalizeRacial(fila.Racial), Id_extra: toIntOrNull(fila.Id_extra), Extra: toText(fila.Extra) || null, Sustituye: idNombre(fila.Sustituye),
         ...(toInt(fila.Nivel) > 0 ? { Nivel: toInt(fila.Nivel) } : {}),
+        ...(toInt(fila.Pies_si_lo_tiene) > 0 ? { Pies_si_lo_tiene: toInt(fila.Pies_si_lo_tiene) } : {}),
+        ...(toInt(fila.Si_lo_tiene?.Id) > 0 ? { Si_lo_tiene: normalizeRacial(fila.Si_lo_tiene) } : {}),
     }));
     const tipo = idNombre(raw?.Tipo_criatura?.Tipo);
     return {

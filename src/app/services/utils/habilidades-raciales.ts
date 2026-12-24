@@ -285,9 +285,10 @@ export function nivelLanzadorConRasgos(nivelLanzador: number, raciales: RacialDe
  */
 export function frasesBonificadoresDeRasgo(racial: RacialDetalle | null | undefined): { deSiempre: string[]; condicionales: string[]; } {
     const todos = racial?.Bonificadores_condicionales ?? [];
+    const deCaracteristica = racial?.Modificadores_de_caracteristica ?? [];
     return {
-        deSiempre: frasesDeRasgo(todos.filter((b) => esBonificadorDeSiempre(b))) ?? [],
-        condicionales: frasesDeRasgo(todos.filter((b) => !esBonificadorDeSiempre(b))) ?? [],
+        deSiempre: frasesDeRasgo([...todos.filter((b) => esBonificadorDeSiempre(b)), ...deCaracteristica.filter((m) => !m.Condicion)]) ?? [],
+        condicionales: frasesDeRasgo([...todos.filter((b) => !esBonificadorDeSiempre(b)), ...deCaracteristica.filter((m) => !!m.Condicion)]) ?? [],
     };
 }
 

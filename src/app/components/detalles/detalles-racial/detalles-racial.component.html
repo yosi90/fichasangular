@@ -114,6 +114,10 @@
             <p class="ficha-texto">{{resistencia.valor}}</p>
         </app-ficha-lateral>
 
+        <app-ficha-lateral titulo="CD de sus aptitudes sortílegas" *ngIf="cdSortilegas">
+            <p class="ficha-texto">{{cdSortilegas}}</p>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Resistencias a la energía" *ngIf="resistencias.length > 0">
             <ul class="ficha-lista">
                 <li class="ficha-lista__item" *ngFor="let resistencia of resistencias">{{resistencia}}</li>

@@ -59,6 +59,7 @@ function loQueDanSusAptitudes<T extends { Nivel?: number; }>(clases: readonly Cl
 export function conLosRasgosDeSusAptitudes(raciales: readonly RacialDetalle[], clases: readonly ClaseTomada[],
     aptitudes: readonly AptitudTomada[]): RacialDetalle[] {
     const tiene = new Set(raciales.map((racial) => toInt(racial?.Id)));
+    let suyos = [...raciales];
     let nuevos: RacialDetalle[] = [];
     // El mismo rasgo de dos clases cuenta una vez, al nivel de la más alta.
     const niveles = new Map<number, number>();
@@ -70,10 +71,22 @@ export function conLosRasgosDeSusAptitudes(raciales: readonly RacialDetalle[], c
             nuevos = nuevos.filter((racial) => toInt(racial.Id) !== toInt(dado.Sustituye?.Id));
         const id = toInt(dado.Racial?.Id);
         niveles.set(id, Math.max(niveles.get(id) ?? 0, nivelDeLaClase));
-        if (id > 0 && !tiene.has(id) && !nuevos.some((racial) => toInt(racial.Id) === id))
-            nuevos.push({ ...dado.Racial, Origen: `${nombre} ${nivel}: ${`${especial['Nombre'] ?? ''}`.trim()}`, De_aptitud: true });
+        const pies = toInt(dado.Pies_si_lo_tiene);
+        const conMasPies = (racial: RacialDetalle) => toInt(racial.Id) === id ? { ...racial, Pies_de_mas: toInt(racial.Pies_de_mas) + pies } : racial;
+        if (id > 0 && dado.Si_lo_tiene) {
+            // Aunque ya tenga el rasgo: `sentidos.ts` decide cuál de los dos le da.
+            const deLaClase = { Origen: `${nombre} ${nivel}: ${`${especial['Nombre'] ?? ''}`.trim()}`, De_aptitud: true };
+            nuevos.push({ ...dado.Racial, ...deLaClase, Si_lo_tiene: { ...dado.Si_lo_tiene, ...deLaClase, Nivel_de_su_clase: nivelDeLaClase } });
+        } else if (id > 0 && !tiene.has(id) && !nuevos.some((racial) => toInt(racial.Id) === id))
+            nuevos.push({ ...dado.Racial, Origen: `${nombre} ${nivel}: ${`${especial['Nombre'] ?? ''}`.trim()}`, De_aptitud: true,
+                ...(pies > 0 ? { Pies_si_lo_tiene: pies } : {}) });
+        else if (pies > 0) {
+            // El sentido que ya tenía llega más lejos (`sentidos.ts`).
+            suyos = suyos.map(conMasPies);
+            nuevos = nuevos.map(conMasPies);
+        }
     });
-    return [...raciales, ...nuevos.map((racial) => ({ ...racial, Nivel_de_su_clase: niveles.get(toInt(racial.Id)) }))];
+    return [...suyos, ...nuevos.map((racial) => ({ ...racial, Nivel_de_su_clase: niveles.get(toInt(racial.Id)) }))];
 }
 
 /** El tipo y los subtipos que gana con sus aptitudes (`aptitudesConSubtipo`, las del catálogo que dan uno) y sus dotes en uso. */
@@ -122,11 +135,15 @@ export function textosDeLoQueEs(fila: Pick<ClaseEspecialNivel, 'Raciales' | 'Tip
     const deLaClase = ['aptitud de clase', clase, nombreAptitud].map((texto) => normalizarTexto(texto));
     const sinLaClase = (nombre: string) => nombre.replace(/ \(([^()]*)\)$/, (todo, dentro) => deLaClase.includes(normalizarTexto(dentro)) ? '' : todo);
     const desde = (nivel?: number) => nivelDeLaFila > 0 && toInt(nivel) > nivelDeLaFila ? ` (a ${toInt(nivel)}.º)` : '';
+    const siYaLaTenia = (dado: NonNullable<ClaseEspecialNivel['Raciales']>[number]) => {
+        const mejora = dado.Si_lo_tiene?.Nombre ?? (toInt(dado.Pies_si_lo_tiene) > 0 ? `${toInt(dado.Pies_si_lo_tiene)}' más` : '');
+        return mejora ? ` (si ya la tenía, ${mejora})` : '';
+    };
     return [
         ...(tipo ? [`tipo ${tipo.Nombre}${subtipo ? ` (${subtipo.Nombre})` : ''}${desde(fila?.Tipo_criatura?.Nivel)}`] : []),
-        ...new Set((fila?.Raciales ?? []).map(({ Racial, Nivel }) => ({ nombre: sinLaClase(`${Racial?.Nombre ?? ''}`.trim()), Nivel }))
-            .filter(({ nombre }) => nombre.length > 0 && normalizarTexto(nombre) !== normalizarTexto(nombreAptitud))
-            .map(({ nombre, Nivel }) => nombre + desde(Nivel))),
+        ...new Set((fila?.Raciales ?? []).map((dado) => ({ nombre: sinLaClase(`${dado.Racial?.Nombre ?? ''}`.trim()), Nivel: dado.Nivel, siYa: siYaLaTenia(dado) }))
+            .filter(({ nombre, siYa }) => nombre.length > 0 && (siYa || normalizarTexto(nombre) !== normalizarTexto(nombreAptitud)))
+            .map(({ nombre, Nivel, siYa }) => nombre + desde(Nivel) + siYa)),
     ];
 }
 

@@ -73,6 +73,8 @@ export class DetallesRacialComponent {
     puntosPoder: string[] = [];
     /** La resistencia a conjuros y a poderes que da. */
     resistenciaConjuros: Array<{ etiqueta: string; valor: string; }> = [];
+    /** La CD de sus sortílegas, si no sigue la regla general («10 + sus niveles de clase + Carisma»). */
+    cdSortilegas: string | null = null;
     /** Lo que da o cambia al llegar a N DG o a nivel N (las frases de la API). */
     progresion: string[] = [];
     /** Si es una línea de sangre: su origen, su fuerza, sus plazos, su manual y lo que da en cada nivel. */
@@ -146,6 +148,8 @@ export class DetallesRacialComponent {
             .map((c) => `${c.Nombre} (${(c.Catalogo === 'raza' ? RAZA : TIPO_CRIATURA).singular})`);
         this.resistencias = (value?.Resistencias_energia ?? []).map(textoDeResistenciaDato);
         this.efectosEnergia = textosDeEfectosEnergia(value);
+        this.cdSortilegas = value?.Cd_sortilegas || value?.Caracteristica_sortilegas
+            ? `${value.Cd_sortilegas ?? '10 + el nivel del conjuro'} + ${value.Caracteristica_sortilegas?.Nombre ?? 'Carisma'}` : null;
         // Aparte lo que cuenta siempre (la esquiva +4 del svirfneblin, krau) de lo que solo cuenta en un caso.
         const bonificadores = frasesBonificadoresDeRasgo(value);
         this.bonificadoresDeSiempre = bonificadores.deSiempre;

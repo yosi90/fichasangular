@@ -261,6 +261,8 @@ export interface Dote {
     Tipo_criatura?: { Id: number; Nombre: string; };
     /** Los subtipos que da o quita (caché `dotes` 41); sin el campo, ninguno. */
     Subtipos?: DoteSubtipo[];
+    /** Lo que suma con el modificador de una característica (caché `dotes` 42); sin el campo, nada. */
+    Modificadores_de_caracteristica?: import('./modificador-de-caracteristica').ModificadorDeCaracteristica[];
 }
 
 /** Una aptitud sortílega que da una dote (Intuitivo, Linaje celestial). */

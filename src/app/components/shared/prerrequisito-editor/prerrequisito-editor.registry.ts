@@ -136,6 +136,17 @@ function buildCatalogPayload(
         return { ...base, Id_raza: id, Raza: context.getCatalogName(tipo, id) };
     if (tipo === 'deidad')
         return { ...base, Id_deidad: id, Deidad: context.getCatalogName(tipo, id) };
+    if (tipo === 'plantilla') {
+        // Con el subtipo de la criatura a la que se aplica (Herencia humana: el humano semidragón); sin él, cualquiera.
+        const subtipo = toInt(row.id_destino, 0);
+        return {
+            ...base,
+            Id_plantilla: id,
+            Plantilla: context.getCatalogName(tipo, id),
+            Id_subtipo: subtipo > 0 ? subtipo : null,
+            Subtipo: subtipo > 0 ? context.getCatalogName('subtipo', subtipo) : null,
+        };
+    }
     if (tipo === 'region') {
         // Con la raza que la acompaña (las regionales de Faerûn: «elfo de Aglarond»; API 1.79.0); sin ella, cualquiera.
         const raza = toInt(row.id_destino, 0);
@@ -557,6 +568,15 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         requiredCatalogs: ['clases'],
         catalogLabel: 'Clase',
         supportsSpellLevel: true,
+        isComplete: isCatalogOnlyComplete,
+        toPayload: buildCatalogPayload,
+    }),
+    definition('plantilla', 'catalog-pair', {
+        requiredCatalogs: ['plantillas', 'subtipos'],
+        catalogLabel: 'Plantilla',
+        valueLabel: 'Subtipo',
+        pairCatalog: 'subtipo',
+        pairEmptyLabel: 'Cualquiera',
         isComplete: isCatalogOnlyComplete,
         toPayload: buildCatalogPayload,
     }),

@@ -111,3 +111,11 @@ describe('la CD de un rasgo con su bonificador (API 1.34.0)', () => {
         expect(textoCdCorto({ Caracteristica_cd: null, Cd_bonificador: 1 })).toBe('');
     });
 });
+
+describe('racial-progresion: la velocidad que suma a quien ya la tiene', () => {
+    it('da la suya o suma a la que tiene', () => {
+        const fila = { Medida: 'dg', Desde: 1, Velocidad: { Tipo: 'Nadar', Pies: 30, Maniobrabilidad: null, Pies_si_la_tiene: 10 } };
+        const { velocidades } = aplicarProgresionRacial([{ Id: 1, Nombre: 'X', Progresion: [fila] } as any], { dg: 1, nivel: 1 });
+        expect([0, 40].map((pies) => velocidadConProgresion(pies, 'Nadar', velocidades))).toEqual([30, 50]);
+    });
+});

@@ -28,6 +28,9 @@ describe('identidad-ganada', () => {
         expect(textosDeLoQueEs(fila('Alas (Discípulo del dragón)'), 'Alas', 'Discípulo del dragón', 1)).toEqual([]);
         expect(textosDeLoQueEs(fila('Quitar enfermedad 2/semana (aptitud de clase)'), 'Quitar enfermedad', 'Paladín', 1)).toEqual(['Quitar enfermedad 2/semana']);
         expect(textosDeLoQueEs(fila('Reducción (hierro)', 20), 'Senda', 'Convocador', 1)).toEqual(['Reducción (hierro) (a 20.º)']);
+        const penumbra = { ...fila('Visión en la penumbra').Raciales![0], Si_lo_tiene: { Id: 9, Nombre: 'Visión en la penumbra triple' } as any };
+        expect(textosDeLoQueEs({ Raciales: [penumbra] }, 'Visión en la penumbra', 'Señor de las bestias', 1))
+            .toEqual(['Visión en la penumbra (si ya la tenía, Visión en la penumbra triple)']);
         expect(textosDeLoQueEs({ Tipo_criatura: AJENO }, 'Senda', 'Convocador', 1)).toEqual(['tipo Ajeno (bueno) (a 20.º)']);
     });
 

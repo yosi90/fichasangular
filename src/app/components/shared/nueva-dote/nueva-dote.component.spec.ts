@@ -31,6 +31,7 @@ import { SubtipoService } from 'src/app/services/subtipo.service';
 import { ClaseService } from 'src/app/services/clase.service';
 import { RazaService } from 'src/app/services/raza.service';
 import { DominioService } from 'src/app/services/dominio.service';
+import { PlantillaService } from 'src/app/services/plantilla.service';
 import { RegionService } from 'src/app/services/region.service';
 import { TipoCriaturaService } from 'src/app/services/tipo-criatura.service';
 import { GrupoArmaService } from 'src/app/services/grupo-arma.service';
@@ -161,6 +162,7 @@ describe('NuevaDoteComponent', () => {
                 { provide: RazaService, useValue: { getRazas: () => of([]) } },
                 { provide: DominioService, useValue: { getDominios: () => of([]) } },
                 { provide: RegionService, useValue: { getRegiones: () => of([]) } },
+                { provide: PlantillaService, useValue: { getPlantillas: () => of([]) } },
                 { provide: TipoCriaturaService, useValue: { getTiposCriatura: () => of([]) } },
                 { provide: GrupoArmaService, useValue: { getGruposArmas: () => of([]) } },
                 { provide: GrupoArmaduraService, useValue: { getGruposArmaduras: () => of([]) } },

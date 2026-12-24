@@ -1,5 +1,6 @@
 import { PDFDict, PDFForm, PDFHexString, PDFName, PDFRawStream, PDFString, decodePDFRawStream } from 'pdf-lib';
 import { Personaje } from 'src/app/interfaces/personaje';
+import { deCaracteristicaALaCa } from 'src/app/services/utils/modificadores-de-caracteristica';
 import { caDeSiempreDeRaciales, camposCaDeLaRaza } from 'src/app/services/utils/habilidades-raciales';
 import { toNumber } from 'src/app/services/utils/normalizacion';
 import { totalHabilidad, totalesPersonaje } from 'src/app/services/utils/personaje-totales';
@@ -40,9 +41,10 @@ function javascriptDeCalculo(campo: { acroField: { dict: PDFDict; }; }): string 
 export function caToqueYDesprevenidaSinDefensa(pj: Personaje): { toque: number; desprevenido: number; } {
     const ca = toNumber(pj.Ca);
     const deRasgos = caDeSiempreDeRaciales(pj.Raciales, camposCaDeLaRaza(pj), pj.Sin_armadura_natural);
+    const deCaracteristica = deCaracteristicaALaCa(pj);
     return {
-        toque: ca - toNumber(pj.Armadura_natural) - deRasgos.sinToque,
-        desprevenido: ca - Math.max(0, toNumber(pj.ModDestreza)) - deRasgos.sinDesprevenido,
+        toque: ca - toNumber(pj.Armadura_natural) - deRasgos.sinToque - deCaracteristica.sinToque,
+        desprevenido: ca - Math.max(0, toNumber(pj.ModDestreza)) - deRasgos.sinDesprevenido - deCaracteristica.sinDesprevenido,
     };
 }
 

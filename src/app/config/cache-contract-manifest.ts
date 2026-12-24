@@ -147,7 +147,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 57, con `Linea_de_sangre`, `Armadura_natural`, `Otra_si_la_tiene`, `Se_suma`, la medida `linea`, `Alternativa` y
     // `Condicion` en sus raciales (las líneas de sangre; API 1.82.0).
     // 58, con `Como_terrestre` en la velocidad de la progresión de sus raciales (API 1.83.0).
-    { key: "razas", label: "Razas", schemaVersion: 58 },
+    { key: "razas", label: "Razas", schemaVersion: 59 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 3 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
@@ -198,7 +198,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 39 con `Modificadores.Puntos_poder`, `Puntos_poder_crece`, `Puntos_poder_por_dote` y `Puntos_poder_id_tipo_dote` (Talento innato, Talento psiónico, Mente deformada; API 1.81.0).
     // 40 con `Sortilegas` (`[{ Conjuro, Nivel_lanzador, Usos_diarios, Mejora }]`: las sortílegas que da la dote; API 1.82.0).
     // 41, con `Requiere_psionico` en sus `Tipos`, `Tipo_criatura` y `Subtipos` (`[{ Id, Nombre, Quita, Condicion }]`; API 1.83.0).
-    { key: "dotes", label: "Dotes", schemaVersion: 41 },
+    { key: "dotes", label: "Dotes", schemaVersion: 42 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de
@@ -261,7 +261,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 66, con `Nivel_personaje` en sus `Desglose_niveles` (la progresión racial por pasos; API 1.81.0).
     // 67, con `Linea_de_sangre` (la clase de los niveles de una línea de sangre; API 1.82.0).
     // 68, con `Raciales` y `Tipo_criatura` en los `Especiales` de sus niveles (lo que da una aptitud de clase; API 1.83.0).
-    { key: "clases", label: "Clases", schemaVersion: 68 },
+    { key: "clases", label: "Clases", schemaVersion: 69 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -281,7 +281,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 26, con `Dotes_derivadas` (la dote que da con cada extra de otra dote: *Lanzamiento crítico*; tanda 10; API 1.74.0).
     // 27, con `Prerrequisitos` en los extras que piden algo (la energía del clérigo, las aptitudes del hierofante) y `Extra`
     // en su `Cumple_como`, `Una_eleccion` y `Aviso_al_reciclar` (tanda 11; API 1.76.0).
-    { key: "especiales", label: "Especiales", schemaVersion: 27 },
+    { key: "especiales", label: "Especiales", schemaVersion: 28 },
     { key: "escuelas_conjuros", label: "Escuelas de conjuros", schemaVersion: 3 },
     { key: "disciplinas_conjuros", label: "Disciplinas de conjuros", schemaVersion: 4 },
     { key: "subdisciplinas_conjuros", label: "Subdisciplinas de conjuros", schemaVersion: 1 },
@@ -363,6 +363,6 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // Al día con `CACHES` de la API 1.69.0 (tanda 8y, 2026-12-18): las versiones de arriba y las cachés que faltaban.
     { key: "trucos", label: "Trucos", schemaVersion: 1 },
     { key: "companeros_progresion", label: "Progresión del compañero animal", schemaVersion: 4 },
-    { key: "raciales", label: "Raciales", schemaVersion: 4 },
+    { key: "raciales", label: "Raciales", schemaVersion: 5 },
     { key: "capacidades_carga", label: "Capacidad de carga", schemaVersion: 1 },
 ];

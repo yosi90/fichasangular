@@ -5,6 +5,7 @@ import { primerEntero, toArray, toNullableText, toNumber } from 'src/app/service
 import { caracteristicasPerdidasDe } from 'src/app/services/utils/caracteristicas';
 import { tamanoQueCuenta } from 'src/app/services/utils/tamano-efectivo';
 import { partesDeSiempreDeRaciales } from 'src/app/services/utils/habilidades-raciales';
+import { deCaracteristicaACifras, deCaracteristicaASalvacion } from 'src/app/services/utils/modificadores-de-caracteristica';
 import { ORIGEN_EPICO } from 'src/app/services/utils/niveles-epicos';
 
 export type TipoSalvacion = 'fortaleza' | 'reflejos' | 'voluntad';
@@ -125,7 +126,7 @@ export function modificadoresDePartes(
 }
 
 /**
- * El desglose en una línea por parte («Destreza +1», «Cota de mallas +5 (armadura)»); si la parte no dice su origen, se
+ * El desglose en una línea por parte («Destreza +1», «Cota de mallas +5 (armadura)», sin nada si no tiene tipo); si la parte no dice su origen, se
  * nombra por su tipo. Con otro `separador` (« · »), todo en una línea.
  */
 export function textoDesglose(total: PersonajeTotalDto | null | undefined, separador = '\n'): string {
@@ -135,7 +136,7 @@ export function textoDesglose(total: PersonajeTotalDto | null | undefined, separ
     };
     // Lo condicional va detrás, con su condición, y no cuenta en el total.
     return [
-        ...toArray<PersonajeParteDto>(total?.desglose).map((parte) => linea(parte, `${parte?.bonificador ?? ''}`.trim().toLowerCase())),
+        ...toArray<PersonajeParteDto>(total?.desglose).map((parte) => linea(parte, `${parte?.bonificador ?? ''}`.trim().toLowerCase().replace(/^sin tipo$/, ''))),
         ...toArray<PersonajeParteDto>(total?.condicionales).map((parte) => linea(parte, `solo ${`${parte?.condicion ?? ''}`.trim().toLowerCase()}`)),
     ].join(separador);
 }
@@ -186,6 +187,7 @@ function totalesDelBorrador(pj: Personaje | null | undefined): PersonajeTotales 
             parte('caracteristica', 'Destreza', pj?.ModDestreza),
             ...partesVarias('varios', pj?.Iniciativa_varios),
             ...partesDeSiempreDeRaciales(pj?.Raciales, 'iniciativa'),
+            ...deCaracteristicaACifras(pj, 'iniciativa'),
         ]),
         presa: ataqueBase === null
             ? null
@@ -201,11 +203,12 @@ function totalesDelBorrador(pj: Personaje | null | undefined): PersonajeTotales 
                 ...partesVarias('tamano', [{ valor: tamano?.modificadorPresa, origen: `Tamaño (${tamano?.nombre ?? ''})` }]),
                 ...partesVarias('varios', pj?.Presa_varios),
                 ...partesDeSiempreDeRaciales(pj?.Raciales, 'presa', 'ataque'),
+                ...deCaracteristicaACifras(pj, 'presa', 'ataque'),
             ]),
         salvaciones: {
-            fortaleza: salvacionDelBorrador('Constitución', pj?.ModConstitucion, pj?.Salvaciones?.fortaleza, pj?.Epico?.bonificadorSalvacion),
-            reflejos: salvacionDelBorrador('Destreza', pj?.ModDestreza, pj?.Salvaciones?.reflejos, pj?.Epico?.bonificadorSalvacion),
-            voluntad: salvacionDelBorrador('Sabiduría', pj?.ModSabiduria, pj?.Salvaciones?.voluntad, pj?.Epico?.bonificadorSalvacion),
+            fortaleza: salvacionDelBorrador('Constitución', pj?.ModConstitucion, pj?.Salvaciones?.fortaleza, pj?.Epico?.bonificadorSalvacion, deCaracteristicaASalvacion(pj, 'fortaleza')),
+            reflejos: salvacionDelBorrador('Destreza', pj?.ModDestreza, pj?.Salvaciones?.reflejos, pj?.Epico?.bonificadorSalvacion, deCaracteristicaASalvacion(pj, 'reflejos')),
+            voluntad: salvacionDelBorrador('Sabiduría', pj?.ModSabiduria, pj?.Salvaciones?.voluntad, pj?.Epico?.bonificadorSalvacion, deCaracteristicaASalvacion(pj, 'voluntad')),
         },
     };
 }
@@ -214,7 +217,8 @@ function salvacionDelBorrador(
     caracteristica: string,
     modificador: number | undefined,
     mods: { modsClaseos?: unknown; modsVarios?: unknown; } | undefined,
-    epico?: number | null,
+    epico: number | null | undefined,
+    deCaracteristica: ReturnType<typeof deCaracteristicaASalvacion>,
 ): PersonajeTotalDto {
     const varios = toArray<any>(mods?.modsVarios);
     const esCondicional = (mod: any) => toNullableText(mod?.condicion) !== null;
@@ -224,10 +228,11 @@ function salvacionDelBorrador(
         // El bonificador épico de salvación (Guía del DM, pág. 206), como la parte «Épico» de la API.
         ...partesVarias('epico', [{ valor: epico, origen: ORIGEN_EPICO }]),
         ...partesVarias('varios', varios.filter((mod) => !esCondicional(mod))),
+        ...deCaracteristica.partes,
     ]);
-    const condicionales = varios.filter(esCondicional)
+    const condicionales = [...varios.filter(esCondicional)
         .map((mod) => ({ ...partesVarias('varios', [mod])[0], condicion: toNullableText(mod.condicion) }))
-        .filter((item) => item.valor !== undefined);
+        .filter((item) => item.valor !== undefined), ...deCaracteristica.condicionales];
     if (condicionales.length > 0)
         total.condicionales = condicionales;
     return total;

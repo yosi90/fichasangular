@@ -36,12 +36,12 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
 
     it('lleva las versiones de clases y dotes (lo que devuelve de lo que perdió otra clase ex, tanda 8f, la alternativa de clase, tanda 8e, y el tipo de arma del extra, tanda 8s de las reglas épicas, y las elecciones de una fila «Elegir», tanda 8x), las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('clases'), version('dotes')]).toEqual([68, 41]);
+        expect([version('clases'), version('dotes')]).toEqual([69, 42]);
     });
 
     it('lleva las versiones de especiales (el tipo, los niveles como de otra clase, la característica y sus competencias, tanda 8s) y enemigos predilectos, las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('especiales'), version('enemigos_predilectos')]).toEqual([27, 2]);
+        expect([version('especiales'), version('enemigos_predilectos')]).toEqual([28, 2]);
     });
 
     it('lleva la versión de plantillas (las de PNJ y de catálogo, y su VD), la del backend', () => {
@@ -50,12 +50,12 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
 
     it('lleva las versiones de razas (el bonificador de la CD de sus raciales) y monstruos, subtipos y chakras, las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('razas'), version('monstruos'), version('subtipos'), version('chakras')]).toEqual([58, 43, 10, 3]);
+        expect([version('razas'), version('monstruos'), version('subtipos'), version('chakras')]).toEqual([59, 43, 10, 3]);
     });
 
     it('lleva todas las cachés de la API, con sus versiones (CACHES de utils/catalog_cache/servicio.py, API 1.70.0)', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('armas'), version('raciales'), version('trucos'), version('companeros_progresion'), version('capacidades_carga')]).toEqual([7, 4, 1, 4, 1]);
+        expect([version('armas'), version('raciales'), version('trucos'), version('companeros_progresion'), version('capacidades_carga')]).toEqual([7, 5, 1, 4, 1]);
         expect(version('tipos_criatura')).withContext('7 con los efectos de energía de sus rasgos (E8 de la revisión del máster de la 8z)').toBe(7);
     });
 });

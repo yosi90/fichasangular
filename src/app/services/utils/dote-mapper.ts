@@ -1,3 +1,4 @@
+import { modificadoresDeCaracteristicaDe } from 'src/app/services/utils/modificadores-de-caracteristica';
 import { Dote, DoteCompetenciasOtorgadas, DoteConjuroElegido, DoteGradoEspecial, DoteModificadores, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteMascotaNivelEfectivo, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
 import { DoteContexto, DoteContextoPersonaje, DoteContextual, DoteLegacy } from "src/app/interfaces/dote-contextual";
 import { PrerrequisitoExclusiva } from "src/app/interfaces/prerrequisito";
@@ -276,6 +277,7 @@ export function normalizeDoteApi(raw: any): Dote {
         ...prerrequisitosPorExtra(raw?.Prerrequisitos_por_extra),
         ...sortilegasDeLaDote(raw?.Sortilegas),
         ...identidadQueDaLaDote(raw),
+        ...modificadoresDeCaracteristicaDe(raw),
     };
 }
 
@@ -372,6 +374,7 @@ export function normalizeDoteLegacy(raw: any): Dote {
         Prerrequisitos: normalizePrerrequisitosLegacy(raw?.Prerrequisitos),
         ...sortilegasDeLaDote(raw?.Sortilegas),
         ...identidadQueDaLaDote(raw),
+        ...modificadoresDeCaracteristicaDe(raw),
     };
 }
 

@@ -1,3 +1,4 @@
+import { ModificadorDeCaracteristica } from './modificador-de-caracteristica';
 import { RcFormulaDato } from "./resistencia-conjuros";
 import { PrerrequisitoItem } from "./prerrequisito";
 import { Conjuro } from "./conjuro";
@@ -54,6 +55,8 @@ export interface RacialProgresionVelocidad {
     Se_suma?: boolean;
     /** Los pies son los de su velocidad terrestre (las alas del discípulo del dragón); `Pies`, 0. */
     Como_terrestre?: boolean;
+    /** Los que suma a quien ya tiene esa velocidad, en vez de darle la suya. */
+    Pies_si_la_tiene?: number;
 }
 
 /**
@@ -223,6 +226,21 @@ export interface RacialDetalle {
     De_aptitud?: boolean;
     /** Con `De_aptitud`, el nivel que tiene en la clase que lo da: el de lanzador de sus sortílegas. */
     Nivel_de_su_clase?: number;
+    /** Lo que suma con el modificador de una característica (caché `raciales` 5). Sin el campo, nada. */
+    Modificadores_de_caracteristica?: ModificadorDeCaracteristica[];
+    /** De qué sentido es (visión en la oscuridad, sentido ciego…) y hasta dónde llega, en pies. */
+    Sentido?: { Id: number; Nombre: string; };
+    Alcance_pies?: number;
+    /** Su alcance antes de que lo mejoraran las aptitudes de sus clases (`sentidos.ts`). */
+    Alcance_sin_mejorar?: number;
+    /** Marcas de `identidad-ganada.ts` para `sentidos.ts`: los pies que añade si ya se tenía y los que le añade otra aptitud. */
+    Pies_si_lo_tiene?: number;
+    Pies_de_mas?: number;
+    /** El rasgo que da la aptitud en lugar de este a quien ya tenía ese sentido. */
+    Si_lo_tiene?: RacialDetalle;
+    /** La CD de sus sortílegas, si no es la general: la característica y la fórmula en lugar de 10 + el nivel del conjuro. */
+    Caracteristica_sortilegas?: { Id: number; Nombre: string; };
+    Cd_sortilegas?: string;
 }
 
 /** Una raza o un tipo de criatura como el que cuenta quien tiene un rasgo («cuenta como»). */

@@ -69,6 +69,7 @@ import {
 import { aptitudesSinDescripcion } from 'src/app/services/utils/aptitudes-clase';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { origenesDeLaReservaPsionica } from 'src/app/services/utils/reserva-psionica';
+import { deCaracteristicaACifras, deCaracteristicaALaCa } from 'src/app/services/utils/modificadores-de-caracteristica';
 import { caDeSiempreDeRaciales, camposCaDeLaRaza, partesDeSiempreDeRaciales } from 'src/app/services/utils/habilidades-raciales';
 import { buildManiobrabilidadInfoSecciones, ManiobrabilidadLike, tieneManiobrabilidadVisible } from 'src/app/services/utils/maniobrabilidad-info';
 import { calcularNivelesLanzadorPersonaje } from 'src/app/services/utils/nivel-lanzador-personaje';
@@ -330,8 +331,8 @@ function filasDeBonificadoresDotes(bonificadores: BonificadoresDotesPersonaje | 
 }
 
 /** Lo que sus rasgos dan siempre al ataque: una fila con el total y los rasgos en la nota (la criatura arquetípica, +25). */
-function filasDeBonificadoresRasgos(raciales: Personaje['Raciales'] | null | undefined): FilaPares[] {
-    const partes = partesDeSiempreDeRaciales(raciales, 'ataque');
+function filasDeBonificadoresRasgos(pj: Personaje): FilaPares[] {
+    const partes = pj.Bonificadores_ataque_rasgos ?? [...partesDeSiempreDeRaciales(pj.Raciales, 'ataque'), ...deCaracteristicaACifras(pj, 'ataque')];
     return partes.length === 0 ? [] : [{
         nombre: 'Ataque',
         valor: textoConSigno(partes.reduce((total, parte) => total + parte.valor, 0)),
@@ -1531,7 +1532,8 @@ ${envejecimiento}` : edades;
                 ['Desvío', this.pj.Ca_desvio],
                 ['Varios', this.pj.Ca_varios],
                 // En la creación, los bonificadores de siempre de sus rasgos (la esquiva del svirfneblin).
-                ...caDeSiempreDeRaciales(this.pj.Raciales, camposCaDeLaRaza(this.pj), this.pj.Sin_armadura_natural).partes.map((p) => [`${p.origen} (${p.tipo.toLowerCase()})`, p.valor]),
+                ...[...caDeSiempreDeRaciales(this.pj.Raciales, camposCaDeLaRaza(this.pj), this.pj.Sin_armadura_natural).partes,
+                    ...deCaracteristicaALaCa(this.pj).partes].map((p) => [`${p.origen} (${p.tipo.toLowerCase()})`, p.valor]),
             ].filter(([, valor]) => toNumber(valor) !== 0).map(([nombre, valor]) => `${nombre} ${textoConSigno(toNumber(valor))}`).join('\n');
         this.salvacionesVisibles = SALVACIONES.map(({ tipo, nombre }) => {
             const salvacion = totales.salvaciones[tipo];
@@ -1541,8 +1543,8 @@ ${envejecimiento}` : edades;
                 desglose: textoDesglose(salvacion),
                 clase: sumarPartes(salvacion, 'clase'),
                 claseOrigenes: origenesDePartes(salvacion, 'clase').join(', '),
-                varios: sumarPartes(salvacion, 'varios'),
-                variosOrigenes: origenesDePartes(salvacion, 'varios').join(', '),
+                varios: sumarPartes(salvacion, 'varios', 'bonificador'),
+                variosOrigenes: [...origenesDePartes(salvacion, 'varios'), ...origenesDePartes(salvacion, 'bonificador')].join(', '),
                 equipo: sumarPartes(salvacion, 'equipo'),
                 equipoOrigenes: origenesDePartes(salvacion, 'equipo').join(', '),
                 epico: sumarPartes(salvacion, 'epico'),
@@ -1592,7 +1594,7 @@ ${envejecimiento}` : edades;
                 ...(pj.VulnerabilidadesEnergia ?? []).map((v) => ({ nombre: 'Vulnerabilidad a la energía', valor: textoDeVulnerabilidad(v), nota: origenesDeVulnerabilidad(v) })),
             ].filter((fila) => fila.valor.length > 0),
             bonificadoresDotes: filasDeBonificadoresDotes(pj.BonificadoresDotes),
-            bonificadoresRasgos: filasDeBonificadoresRasgos(pj.Raciales),
+            bonificadoresRasgos: filasDeBonificadoresRasgos(pj),
             reservaPsionica: filasDeLaReservaPsionica(pj.Reserva_psionica),
             enemigos: this.getEnemigosPredilectosVisibles().map((e) => ({
                 nombre: e.nombre,

@@ -1290,3 +1290,18 @@ describe('dote-elegibilidad: la dote épica como regla (reglas épicas, tanda 2)
         expect(razaTomaDotesEpicasSinNivelEpico(null, resuelta)).toBeTrue();
     });
 });
+
+describe('dote-elegibilidad: la plantilla con su subtipo (Herencia humana)', () => {
+    const cumple = (subtipo: string, plantillas: string[]) => evaluarElegibilidadDote({ dote: crearDoteBase({
+        Prerrequisitos: { ...crearDoteBase().Prerrequisitos, plantilla: [{ Id_plantilla: 5, Plantilla: 'Semidragón', Id_subtipo: 3, Subtipo: 'Humano', Opcional: 0 }] } as any,
+    }), contexto: crearContextoBase({
+        identidad: { razas: [], tiposCriatura: [], subtipos: [{ id: subtipo === 'Humano' ? 3 : 4, nombre: subtipo }] },
+        plantillas: plantillas.map((nombre) => ({ id: 5, nombre })),
+    }) }).estado;
+
+    it('pide las dos cosas', () => {
+        expect(cumple('Humano', ['Semidragón'])).toBe('eligible');
+        expect(cumple('Humano', [])).toBe('blocked_failed');
+        expect(cumple('Elfo', ['Semidragón'])).toBe('blocked_failed');
+    });
+});

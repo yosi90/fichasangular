@@ -313,7 +313,9 @@ export interface ClaseEspecialNivel {
      * Los rasgos raciales que da la aptitud desde ese nivel (caché `clases` 68), completos: con `Id_extra`, si eligió ese
      * extra; `Sustituye`, el que deja de tener; `Nivel`, el de la clase desde el que lo da, si no es el de la fila. No se guardan con el personaje (`identidad-ganada.ts`). Sin el campo, ninguno.
      */
-    Raciales?: { Racial: RacialDetalle; Id_extra: number | null; Extra: string | null; Sustituye: { Id: number; Nombre: string; } | null; Nivel?: number; }[];
+    Raciales?: { Racial: RacialDetalle; Id_extra: number | null; Extra: string | null; Sustituye: { Id: number; Nombre: string; } | null; Nivel?: number;
+        /** Los pies que añade a ese sentido a quien ya lo tenía, en vez de dar el suyo (`sentidos.ts`). */ Pies_si_lo_tiene?: number;
+        /** El rasgo que le da en ese caso en lugar del suyo (el caminante del horizonte, 120' en total). */ Si_lo_tiene?: RacialDetalle; }[];
     /** El tipo de criatura, y el subtipo, que gana con ella (el discípulo del dragón, dragón; caché `clases` 68). */
     Tipo_criatura?: { Tipo: { Id: number; Nombre: string; }; Subtipo: { Id: number; Nombre: string; } | null; Nivel?: number; };
     /**

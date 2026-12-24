@@ -66,6 +66,8 @@ export interface FilaProgresionRacial {
     elige_opcional: number | null;
     /** Los pies se suman a los que ya tiene, en vez de ser al menos esos. */
     se_suma: boolean;
+    /** Los que suma a quien ya tiene esa velocidad, en vez de darle la suya. */
+    pies_si_la_tiene: number | null;
     /** Los pies son los de su velocidad terrestre (las alas del discípulo del dragón): sin `pies`. */
     como_terrestre: boolean;
     /** El número de la elección de la que es una opción (el rasgo que gana es uno de los de ese número); `null`, ninguna. */
@@ -143,7 +145,7 @@ export function filaProgresionVacia(): FilaProgresionRacial {
     return {
         uid: uidDeFila('progresion'), medida: 'dg', desde: null, id_racial_gana: null, id_racial_sustituye: null,
         id_tipo_dote: null, velocidad: null, pies: null, id_maniobrabilidad: null, valor: '', elige_opcional: null,
-        se_suma: false, como_terrestre: false, alternativa: null, condicion: '',
+        se_suma: false, como_terrestre: false, pies_si_la_tiene: null, alternativa: null, condicion: '',
     };
 }
 
@@ -172,6 +174,7 @@ export function filasDeProgresion(racial: RacialDetalle | null | undefined): Fil
             elige_opcional: toPositiveInt(fila.Elige_opcional),
             se_suma: !!tipo && fila.Velocidad?.Se_suma === true,
             como_terrestre: !!tipo && fila.Velocidad?.Como_terrestre === true,
+            pies_si_la_tiene: tipo ? toPositiveInt(fila.Velocidad?.Pies_si_la_tiene) : null,
             alternativa: toPositiveInt(fila.Alternativa),
             condicion: toText(fila.Condicion).trim(),
         };
@@ -227,6 +230,8 @@ export function cuerpoDeProgresion(filas: readonly FilaProgresionRacial[]): Raci
                 salida.velocidad.id_maniobrabilidad = toPositiveInt(fila.id_maniobrabilidad)!;
             if (fila.se_suma && !fila.como_terrestre)
                 salida.velocidad.se_suma = true;
+            else if (!fila.como_terrestre && toPositiveInt(fila.pies_si_la_tiene))
+                salida.velocidad.pies_si_la_tiene = toPositiveInt(fila.pies_si_la_tiene)!;
         }
         const valor = toText(fila.valor).trim();
         if (valor.length > 0)

@@ -70,6 +70,7 @@ import { SubtipoService } from 'src/app/services/subtipo.service';
 import { ClaseService } from 'src/app/services/clase.service';
 import { RazaService } from 'src/app/services/raza.service';
 import { DominioService } from 'src/app/services/dominio.service';
+import { PlantillaService } from 'src/app/services/plantilla.service';
 import { RegionService } from 'src/app/services/region.service';
 import { TipoCriaturaService } from 'src/app/services/tipo-criatura.service';
 import { GrupoArmaService } from 'src/app/services/grupo-arma.service';
@@ -363,6 +364,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     subtiposCatalogo: ExtraSelectorItem[] = [];
     dominiosCatalogo: ExtraSelectorItem[] = [];
     regionesCatalogo: ExtraSelectorItem[] = [];
+    plantillasCatalogo: ExtraSelectorItem[] = [];
     tiposCriaturaCatalogo: ExtraSelectorItem[] = [];
     gruposArmasCatalogo: ExtraSelectorItem[] = [];
     gruposArmadurasCatalogo: ExtraSelectorItem[] = [];
@@ -516,6 +518,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         private razaSvc: RazaService,
         private dominioSvc: DominioService,
         private regionSvc: RegionService,
+        private plantillaSvc: PlantillaService,
         private tipoCriaturaSvc: TipoCriaturaService,
         private grupoArmaSvc: GrupoArmaService,
         private grupoArmaduraSvc: GrupoArmaduraService,
@@ -1294,6 +1297,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             return this.razasCatalogo;
         if (tipo === 'region')
             return this.regionesCatalogo;
+        if (tipo === 'plantilla')
+            return this.plantillasCatalogo;
         if (tipo === 'deidad')
             return this.deidadesCatalogo;
         if (tipo === 'subtipo')
@@ -2063,6 +2068,12 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         if (clave === 'deidades') {
             const deidades = await firstValueFrom(this.deidadSvc.getDeidades());
             this.deidadesCatalogo = this.aItemsSelector(deidades);
+            return;
+        }
+
+        if (clave === 'plantillas') {
+            const plantillas = await firstValueFrom(this.plantillaSvc.getPlantillas());
+            this.plantillasCatalogo = this.aItemsSelector(plantillas);
             return;
         }
 

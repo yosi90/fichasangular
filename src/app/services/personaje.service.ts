@@ -1352,6 +1352,7 @@ export class PersonajeService {
             Armas_naturales: leerArmasNaturalesPersonaje(element?.armasNaturales),
             // Lo que sus rasgos suman solo en un caso, aparte (desde el 2026-11-12).
             Bonificadores_condicionales: leerBonificadoresCondicionales(element?.bonificadoresCondicionales),
+            Bonificadores_ataque_rasgos: normalizarTotal({ desglose: element?.bonificadoresRasgos?.ataque })?.desglose ?? [],
             Claseas: toArray<PersonajeEspecialDto>(element?.especiales)
                 .map((especial) => ({
                     Id: toInt(especial?.id),

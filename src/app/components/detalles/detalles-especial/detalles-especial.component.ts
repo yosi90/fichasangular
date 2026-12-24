@@ -235,6 +235,8 @@ export class DetallesEspecialComponent {
             },
             // Las dotes que da con cada extra de otra dote suya (tanda 10: *Lanzamiento crítico*).
             { etiqueta: 'Dotes que da', valor: (especial.Dotes_derivadas ?? []).map((d) => d.Frase).filter((f) => tieneTextoVisible(f)).join('; ') || null },
+            // Lo que suma con el modificador de una característica (Gracia divina, el Carisma a las salvaciones).
+            { etiqueta: 'Con sus características', valor: (especial.Modificadores_de_caracteristica ?? []).map((m) => m.Frase).filter((f) => tieneTextoVisible(f)).join('; ') || null },
             ...datosEsenciaRasgo(especial.Esencia),
         ];
     }

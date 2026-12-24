@@ -1,3 +1,4 @@
+import { modificadoresDeCaracteristicaDe } from 'src/app/services/utils/modificadores-de-caracteristica';
 import { normalizarRcFormulas } from 'src/app/services/utils/resistencia-conjuros';
 import { Conjuro } from "src/app/interfaces/conjuro";
 import { RacialBonificadorCondicional, RacialBonificadorContra, RacialCuentaComo, RacialDetalle, RacialProgresion, RacialProgresionVelocidad } from "src/app/interfaces/racial";
@@ -68,7 +69,7 @@ export function normalizarProgresionRacial(raw: any, normalizarGana: (gana: any)
                 Gana: fila.Gana && typeof fila.Gana === 'object' ? { ...normalizarGana(fila.Gana), Progresion: [] } : null,
                 Sustituye: idNombre(fila.Sustituye, { filtro: 'conIdONombre' }),
                 Tipo_dote: idNombre(fila.Tipo_dote, { filtro: 'conIdONombre' }),
-                Velocidad: tipo ? { Tipo: tipo, Pies: toNumber(velocidad.Pies), Maniobrabilidad: idNombre(velocidad.Maniobrabilidad, { filtro: 'conIdONombre' }), ...(toBoolean(velocidad.Se_suma) ? { Se_suma: true } : {}), ...(toBoolean(velocidad.Como_terrestre) ? { Como_terrestre: true } : {}) } : null,
+                Velocidad: tipo ? { Tipo: tipo, Pies: toNumber(velocidad.Pies), Maniobrabilidad: idNombre(velocidad.Maniobrabilidad, { filtro: 'conIdONombre' }), ...(toBoolean(velocidad.Se_suma) ? { Se_suma: true } : {}), ...(toBoolean(velocidad.Como_terrestre) ? { Como_terrestre: true } : {}), ...(toInt(velocidad.Pies_si_la_tiene) > 0 ? { Pies_si_la_tiene: toInt(velocidad.Pies_si_la_tiene) } : {}) } : null,
                 Valor: toNullableText(fila.Valor),
                 Elige_opcional: toNumber(fila.Elige_opcional) > 0 ? Math.trunc(toNumber(fila.Elige_opcional)) : null,
                 // Una opción de una elección (API 1.82.0), solo si lo es.
@@ -198,14 +199,14 @@ export function normalizeRacial(raw: any): RacialDetalle {
 }
 
 type CamposDeEleccion = 'Ajuste_nivel' | 'Energia_elegida' | 'Energia' | 'Reduccion_dano' | 'Resistencia_conjuros' | 'Rc_formulas'
-    | 'Linea_de_sangre' | 'Armadura_natural';
+    | 'Linea_de_sangre' | 'Armadura_natural' | 'Modificadores_de_caracteristica' | 'Sentido' | 'Alcance_pies' | 'Alcance_sin_mejorar'
+    | 'Pies_si_lo_tiene' | 'Pies_de_mas' | 'Caracteristica_sortilegas' | 'Cd_sortilegas';
 
 /**
- * `Ajuste_nivel`, `Energia_elegida`, `Energia`, `Reduccion_dano`, `Resistencia_conjuros`, `Rc_formulas`, `Linea_de_sangre` y
- * `Armadura_natural` de un rasgo, solo si los lleva: los leen la caché de razas y la ficha de la API (`normalizeRacialApi` de `raza-mapper.ts`).
+ * Los campos de un rasgo que la mayoría no tiene (`CamposDeEleccion`), solo si los lleva: los leen la caché de razas y la ficha de la API (`normalizeRacialApi` de `raza-mapper.ts`).
  */
 export function camposDeEleccionRacial(raw: any): Pick<RacialDetalle, CamposDeEleccion> {
-    const salida: Pick<RacialDetalle, CamposDeEleccion> = {};
+    const salida: Pick<RacialDetalle, CamposDeEleccion> = modificadoresDeCaracteristicaDe(raw);
     if (toInt(raw?.Ajuste_nivel) > 0)
         salida.Ajuste_nivel = toInt(raw.Ajuste_nivel);
     if (toBoolean(raw?.Energia_elegida))
@@ -227,6 +228,17 @@ export function camposDeEleccionRacial(raw: any): Pick<RacialDetalle, CamposDeEl
         salida.Linea_de_sangre = linea;
     if (toInt(raw?.Armadura_natural) > 0)
         salida.Armadura_natural = toInt(raw.Armadura_natural);
+    // El sentido que es con su alcance y la CD de sus sortílegas (cachés `razas` 59 y `raciales` 5).
+    const sentido = idNombre(raw?.Sentido);
+    if (sentido)
+        salida.Sentido = sentido;
+    (['Alcance_pies', 'Alcance_sin_mejorar', 'Pies_si_lo_tiene', 'Pies_de_mas'] as const).filter((campo) => toInt(raw?.[campo]) > 0)
+        .forEach((campo) => salida[campo] = toInt(raw[campo]));
+    const caracteristica = idNombre(raw?.Caracteristica_sortilegas);
+    if (caracteristica)
+        salida.Caracteristica_sortilegas = caracteristica;
+    if (toText(raw?.Cd_sortilegas).trim().length > 0)
+        salida.Cd_sortilegas = toText(raw.Cd_sortilegas).trim();
     return salida;
 }
 

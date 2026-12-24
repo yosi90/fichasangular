@@ -91,6 +91,8 @@ import { ajusteDeLosRaciales, getClaveSeleccionRacial, resolverRacialesFinales, 
 import { evaluarGruposParaSelectorRacial } from './utils/racial-prerrequisitos';
 import { gruposDeLaPlantilla, plantillaConLoQueTiene, plantillaConSusElecciones } from './utils/plantilla-elecciones';
 import type { GrupoRacialOpcionalModal } from 'src/app/components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
+import { condicionalesDeCaracteristica, deCaracteristicaAHabilidad, deCaracteristicaALaCa, modificadoresDeCaracteristicaDe } from './utils/modificadores-de-caracteristica';
+import { sentidosMejorados } from './utils/sentidos';
 import { aplicarProgresionRacial, esLaDoteDelRasgo, idsDeAlternativas, momentoDeProgresion, rasgosSinLaProgresion, ResultadoProgresionRacial, tieneProgresionRacial, velocidadesConProgresion } from './utils/racial-progresion';
 import { rasgosPosibles, sortilegasConLasDeRasgos, sortilegasSinLasDeLasDotes } from './utils/racial-sortilegas';
 import { estadoDeLaLinea, motivoClaseDeLinea, nivelesDeLinea, ORIGEN_LINEA_DE_SANGRE, rasgoDeLinea } from './utils/lineas-de-sangre';
@@ -3938,14 +3940,17 @@ export class NuevoPersonajeService {
         const deSuCaracteristica = (habilidad: { Car?: string; }) => deCaracteristica.get(normalizarTexto(`${habilidad?.Car ?? ''}`)) ?? [];
         habilidades.forEach((habilidad, indice) => {
             const bonos = bonosSinergia(refs[indice], refs, reglas);
+            const conOtra = deCaracteristicaAHabilidad(this.personajeCreacion, toInt(habilidad.Id), `${habilidad?.Car ?? ''}`);
             habilidad.Bonos = [
                 ...(sumanTamano.has(toNumber(habilidad.Id)) ? parteTamano : []),
                 ...bonos.filter((bono) => !bono.condicion),
                 ...deSuCaracteristica(habilidad),
+                ...conOtra.partes,
             ];
             habilidad.Bonos_condicionales = [
                 ...bonos.filter((bono) => !!bono.condicion),
                 ...(condicionalesRaza.get(claveHabilidad(habilidad)) ?? []),
+                ...conOtra.condicionales,
             ];
         });
         // Las personalizadas no tienen sinergias ni tamaño: solo lo de su característica.
@@ -9090,7 +9095,7 @@ export class NuevoPersonajeService {
         this.agregarRacialesDeSusAptitudes(nuevosRaciales);
         // Lo que dan o cambian sus rasgos a sus DG y su nivel (`racial-progresion.ts`): lo ganado, con sus efectos.
         const progresion = this.progresionRacialActual(nuevosRaciales);
-        nuevosRaciales.splice(0, nuevosRaciales.length, ...progresion.raciales);
+        nuevosRaciales.splice(0, nuevosRaciales.length, ...sentidosMejorados(progresion.raciales));
         const nuevosIdiomas = this.copiarIdiomas(this.estadoFlujo.ventajas.baseIdiomas);
         const bonosHabilidades: Record<ClaveHabilidad, HabilidadBonoVario[]> = {};
         const pendientesOro: PendienteOroState[] = [];
@@ -9147,7 +9152,9 @@ export class NuevoPersonajeService {
             [...(this.estadoFlujo.ventajas.baseRaciales ?? []), ...(this.razaSeleccionada?.Raciales ?? [])]);
         this.ponerAlDiaLaLineaDeSangre();
         // Lo que sus rasgos suman solo en un caso (el +1 al ataque contra orcos), aparte: no entra en la CA ni en el ataque.
-        this.personajeCreacion.Bonificadores_condicionales = bonificadoresCondicionalesDeRaciales(nuevosRaciales);
+        this.ponerLosModificadoresDeCaracteristica();
+        this.personajeCreacion.Bonificadores_condicionales = [...bonificadoresCondicionalesDeRaciales(nuevosRaciales),
+            ...condicionalesDeCaracteristica(this.personajeCreacion)];
         // Los de siempre (la esquiva del svirfneblin), en la CA, y los de las pruebas de una característica (el sigilo de
         // poder del iluminiano), en sus habilidades.
         this.recalcularDefensasYPresa();
@@ -13843,8 +13850,32 @@ export class NuevoPersonajeService {
         return Array.from(ultimas.values()).flat();
     }
 
+    /**
+     * Lo que suman con el modificador de una característica sus aptitudes en uso, sus rasgos y las dotes que cuentan, cada
+     * elemento una vez (Gracia divina; `modificadores-de-caracteristica.ts`): lo leen sus totales. No se guarda.
+     */
+    private ponerLosModificadoresDeCaracteristica(): void {
+        const pj = this.personajeCreacion;
+        const porId = this.especialesNivelPorId();
+        const niveles = new Map<number, number>();
+        this.clasesDelDesglose().forEach(({ id, nivel }) => niveles.set(id, (niveles.get(id) ?? 0) + nivel));
+        const nivelesDe = (idEspecial: number) => clasesQueDanLaAptitud(this.catalogoClases, idEspecial)
+            .reduce((total, idClase) => total + (niveles.get(idClase) ?? 0), 0);
+        const deUna = <T extends { Id?: number; }>(lista: T[]) => [...new Map(lista.map((item) => [toInt(item?.Id), item])).values()];
+        pj.Modificadores_de_caracteristica = [
+            ...deUna(this.aptitudesEnUso()).map((aptitud) => (porId.get(toInt(aptitud.Id))?.Especial ?? {}) as Record<string, unknown>)
+                .map((especial) => ({ nombre: especial['Nombre'], suyos: modificadoresDeCaracteristicaDe(especial).Modificadores_de_caracteristica, id: toInt(especial['Id']) })),
+            ...[...deUna(pj.Raciales ?? []), ...deUna(this.dotesEnUso())].map((item) => ({ nombre: item.Nombre, suyos: item.Modificadores_de_caracteristica, id: 0 })),
+        ].flatMap(({ nombre, suyos, id }) => (suyos ?? []).map((modificador) => ({
+            nombre: `${nombre ?? ''}`.trim(), modificador, ...(modificador.Tope_nivel_de_clase ? { nivel: nivelesDe(id) } : {}),
+        })));
+    }
+
     private recalcularDefensasYPresa(): void {
         this.recalcularTamanoEfectivo();
+        this.ponerLosModificadoresDeCaracteristica();
+        // En la ficha guardada, el de la API es el de antes de lo que se le aplica ahora.
+        delete this.personajeCreacion.Bonificadores_ataque_rasgos;
         const modTamanoCa = toNumber(tamanoQueCuenta(this.personajeCreacion)?.modificador);
         this.personajeCreacion.Ca_desvio = this.desvioDelPersonaje();
         if (this.caVariosDeLaRaza !== null) {
@@ -13864,7 +13895,8 @@ export class NuevoPersonajeService {
             + caDeSiempreDeRaciales(this.personajeCreacion.Raciales, camposCaDeLaRaza(this.personajeCreacion),
                 this.personajeCreacion.Sin_armadura_natural).total
             // Y lo que suman sus aptitudes, como la API al leer la ficha (el monje 5: +1 y su Sabiduría).
-            + this.caDeAptitudes();
+            + this.caDeAptitudes()
+            + deCaracteristicaALaCa(this.personajeCreacion).total;
         // Con lo que suman sus dotes (Velocidad épica): la API lo suma al leer la ficha, así que no va en `Correr`.
         const bonificadoresDotes = this.bonificadoresDeSusDotes();
         // La creación no lleva armadura (`correrDeDotes` sin ella): Velocidad épica suma siempre.
@@ -13916,7 +13948,22 @@ export class NuevoPersonajeService {
      * PG»): de cada aptitud, la más alta que tiene (el extra es el total a ese nivel), y entre aptitudes distintas se suman.
      */
     pgDeAptitudes(): number {
-        return this.porAptitudLaMayor(pgEspecialNivel).reduce((total, { valor }) => total + Math.max(0, valor), 0);
+        return this.porAptitudLaMayor(pgEspecialNivel).reduce((total, { valor }) => total + Math.max(0, valor), 0) + this.pgDelTipoQueGana();
+    }
+
+    /**
+     * Los PG adicionales por tamaño del tipo que gana con sus aptitudes o sus dotes (el adepto de la estrella verde,
+     * constructo; *El arcano completo*, pág. 25), sin los que ya le daba su raza. Con un subtipo que conserva la
+     * Constitución no los hay, como `pgAdicionales` de la API.
+     */
+    private pgDelTipoQueGana(): number {
+        const { tipo, subtipos } = this.identidadGanadaActual();
+        const suyos = new Set([...(this.personajeCreacion?.Subtipos ?? []), ...subtipos].map((subtipo) => toInt(subtipo?.Id)));
+        if (!tipo || this.catalogoSubtipos.some((subtipo) => subtipo?.Conserva_constitucion === true && suyos.has(toInt(subtipo.Id))))
+            return 0;
+        const idTamano = this.resolverTamanoActualId();
+        const pg = (this.buscarTipoCriaturaPorId(tipo.Id)?.Pg_por_tamano ?? []).find((fila) => toInt(fila.Id_tamano) === idTamano)?.Pg;
+        return Math.max(0, toInt(pg) - Math.max(0, toInt(this.razaSeleccionada?.Pg_adicionales)));
     }
 
     /**
@@ -16178,7 +16225,7 @@ export class NuevoPersonajeService {
                 const base = this.copiarRaciales(this.estadoFlujo.ventajas.baseRaciales);
                 this.agregarRacialesDeSusPlantillas(base);
                 this.agregarRacialesDeSusAptitudes(base);
-                pj.Raciales = this.progresionRacialActual(base).raciales;
+                pj.Raciales = sentidosMejorados(this.progresionRacialActual(base).raciales);
             }
             return mirar();
         } finally {

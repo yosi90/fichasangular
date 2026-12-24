@@ -250,6 +250,23 @@ function buildEvaluacionRaza(entry: Record<string, any>, ctx: DoteEvaluacionCont
     };
 }
 
+/** `plantilla`: tenerla y, si lo pide, ser de ese subtipo (Herencia humana: el humano semidragón). */
+function buildEvaluacionPlantilla(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
+    const idPlantilla = primerIdPositivo(entry, ['Id_plantilla', 'id_plantilla']);
+    const nombre = primerTexto(entry, ['Plantilla', 'plantilla']);
+    const idSubtipo = primerIdPositivo(entry, ['Id_subtipo', 'id_subtipo']);
+    const nombreSubtipo = primerTexto(entry, ['Subtipo', 'subtipo']);
+    const evaluable = idPlantilla > 0 || normalizarTexto(nombre).length > 0;
+    const pideSubtipo = idSubtipo > 0 || normalizarTexto(nombreSubtipo).length > 0;
+    return {
+        grupoOpcional: grupoOpcionalPrerrequisito(entry),
+        evaluable,
+        cumple: evaluable && existeCoincidenciaClaveEntidad(ctx.plantillas ?? [], idPlantilla, nombre)
+            && (!pideSubtipo || existeCoincidenciaClaveEntidad(ctx.identidad.subtipos, idSubtipo, nombreSubtipo)),
+        razonUnknown: 'Prerrequisito de plantilla con formato no reconocido',
+    };
+}
+
 function buildEvaluacionIdioma(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
     const grupoOpcional = grupoOpcionalPrerrequisito(entry);
     const idIdioma = primerIdPositivo(entry, ['Id_idioma', 'id_idioma', 'Id', 'id']);
@@ -692,6 +709,8 @@ function evaluateFamily(
         return entries.map((entry) => buildEvaluacionCaracteristica(entry, ctx));
     if (keyNorm === 'raza')
         return entries.map((entry) => buildEvaluacionRaza(entry, ctx));
+    if (keyNorm === 'plantilla')
+        return entries.map((entry) => buildEvaluacionPlantilla(entry, ctx));
     if (keyNorm === 'deidad')
         return entries.map((entry) => compararDeidad(entry, ctx.deidad));
     if (keyNorm === 'idioma')

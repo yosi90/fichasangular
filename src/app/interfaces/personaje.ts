@@ -656,6 +656,10 @@ export interface Personaje extends PersonajeSimple {
      * sus rasgos (desde el 2026-11-12).
      */
     Bonificadores_condicionales?: PersonajeBonificadorCondicional[];
+    /** Solo en la creación: lo que suman sus aptitudes, sus rasgos y sus dotes con el modificador de una característica. */
+    Modificadores_de_caracteristica?: import('./modificador-de-caracteristica').ModificadorDeCaracteristicaDelPersonaje[];
+    /** Solo en la ficha de la API (`bonificadoresRasgos.ataque`): lo que dan siempre a todas sus tiradas de ataque. */
+    Bonificadores_ataque_rasgos?: PersonajeParteDto[];
     Claseas: {
         Id?: number;
         Id_extra?: number;

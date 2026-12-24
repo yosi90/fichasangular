@@ -16,6 +16,7 @@ export type PrerequisiteCatalogKey =
     | 'grupos_armadura'
     | 'habilidades'
     | 'idiomas'
+    | 'plantillas'
     | 'razas'
     | 'regiones'
     | 'subtipos'
@@ -63,6 +64,7 @@ export type PrerequisiteType =
     | 'poder_lanzar_conjuro'
     | 'poder_seleccionar_companero'
     | 'poder_seleccionar_familiar'
+    | 'plantilla'
     | 'raza'
     | 'region'
     | 'reserva_psionica'
@@ -102,7 +104,7 @@ export type PrerequisiteEditorKind =
     | 'catalog-only'
     | 'catalog-plus-value'
     | 'catalog-plus-special'
-    /** Dos elementos de catálogo: `criaturas_compatibles` de las plantillas y la `region` de las dotes, con su raza. */
+    /** Dos elementos de catálogo: `criaturas_compatibles` de las plantillas la `region` de las dotes, con su raza, y la `plantilla`, con su subtipo. */
     | 'catalog-pair'
     /** Un texto (la condición que confirma el máster de una raza mutada, el requisito `narrativo` de una clase). */
     | 'text-only';
@@ -122,7 +124,7 @@ export interface PrerequisiteRowModel {
     repetido: number;
     requiere_extra: boolean;
     salvacion_tipo: 'fortaleza' | 'reflejos' | 'voluntad';
-    /** El segundo elemento de un tipo `catalog-pair`: el tipo de criatura nuevo de `criaturas_compatibles` (0, conserva su tipo) o la raza de `region` (0, cualquiera). */
+    /** El segundo elemento de un tipo `catalog-pair`: el tipo de criatura nuevo de `criaturas_compatibles` (0, conserva su tipo) la raza de `region` o el subtipo de `plantilla` (0, cualquiera). */
     id_destino?: number;
     /** Los extras que pide una `habilidad` con «requiere extra» (Saber (arcano)…): `Extras` del cuerpo. */
     extras?: number[];

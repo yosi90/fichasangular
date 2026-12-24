@@ -30,6 +30,9 @@ export interface VelocidadDeProgresion {
     Se_suma?: number;
     /** Al menos, la de su velocidad terrestre. */
     Como_terrestre?: boolean;
+    /** Los pies que suma a quien ya la tiene, y los que da a quien no. */
+    Si_la_tiene?: number;
+    Si_no_la_tiene?: number;
 }
 
 export interface DoteDeProgresion {
@@ -213,6 +216,10 @@ export function aplicarProgresionRacial(
                 if (velocidad.Se_suma) {
                     const base = actual ?? { Pies: 0, Maniobrabilidad: velocidad.Maniobrabilidad ?? null };
                     velocidades[velocidad.Tipo] = { ...base, Se_suma: toInt(base.Se_suma) + pies };
+                } else if (toInt(velocidad.Pies_si_la_tiene) > 0) {
+                    const base = actual ?? { Pies: 0, Maniobrabilidad: velocidad.Maniobrabilidad ?? null };
+                    velocidades[velocidad.Tipo] = { ...base, Si_no_la_tiene: Math.max(toInt(base.Si_no_la_tiene), pies),
+                        Si_la_tiene: toInt(base.Si_la_tiene) + toInt(velocidad.Pies_si_la_tiene) };
                 } else if (velocidad.Como_terrestre)
                     velocidades[velocidad.Tipo] = { Pies: 0, Maniobrabilidad: velocidad.Maniobrabilidad ?? null, ...actual, Como_terrestre: true };
                 else if (!actual || pies > actual.Pies)
@@ -263,7 +270,8 @@ export function conLaCifraDelRasgo(racial: RacialDetalle): RacialDetalle {
 
 /**
  * La velocidad que cuenta: la que tiene o, si es menor, la que da la progresión (`terrestre`, la suya, con
- * `Como_terrestre`), más la que se suma a la que ya tiene.
+ * `Como_terrestre`), más la que se suma a la que ya tiene; con `Si_la_tiene`, esos pies de más si ya la tenía y, si no,
+ * `Si_no_la_tiene`.
  */
 export function velocidadConProgresion(
     actual: number | null | undefined,
@@ -271,7 +279,9 @@ export function velocidadConProgresion(
     velocidades: ResultadoProgresionRacial['velocidades'],
     terrestre = 0,
 ): number {
-    return Math.max(Number(actual) || 0, Number(velocidades[tipo]?.Pies) || 0, velocidades[tipo]?.Como_terrestre ? Number(terrestre) || 0 : 0) + toInt(velocidades[tipo]?.Se_suma);
+    const dada = velocidades[tipo];
+    const pies = Math.max(Number(actual) || 0, Number(dada?.Pies) || 0, dada?.Como_terrestre ? Number(terrestre) || 0 : 0) + toInt(dada?.Se_suma);
+    return pies > 0 ? pies + toInt(dada?.Si_la_tiene) : toInt(dada?.Si_no_la_tiene);
 }
 
 /** Todas sus velocidades (`actuales`) con las de la progresión (`velocidadConProgresion`). */

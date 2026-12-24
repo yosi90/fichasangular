@@ -417,6 +417,8 @@ export interface EspecialClaseDetalle {
      * con un arma*. No se guardan (`services/utils/dotes-derivadas.ts`). Sin dato, ninguna.
      */
     Dotes_derivadas?: EspecialDoteDerivada[];
+    /** Lo que suma con el modificador de una característica (caché `especiales` 28); sin el campo, nada. */
+    Modificadores_de_caracteristica?: import('./modificador-de-caracteristica').ModificadorDeCaracteristica[];
     /**
      * Lo que suma a sus habilidades según el extra elegido (caché `especiales` 17, tanda 8g): *Entrenamiento de
      * especialista*, +3 a las de la categoría; la misma categoría elegida otra vez se apila. Sin dato, nada.
