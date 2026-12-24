@@ -1483,6 +1483,27 @@ describe('Lanzamiento racial (Draconomicón, pág. 24): la raza lanza como una c
         expect(service.getConjurosSesionActual().entradas.length).toBe(0);
     });
 
+    it('los aumentos de lanzador de otra clase suben el de su raza, aunque no tenga niveles de esa clase (la draña)', () => {
+        const aumento = { Id: 1, Nombre: 'Aumenta clase lanzadora de conjuros arcanos', Arcanos: true, Divinos: false, Psionicos: false };
+        const drana = clase({
+            Id: 500, Nombre: 'Draña hechicera', Aumenta_clase_lanzadora: true,
+            Desglose_niveles: [nivel(1), nivel(2, { Aumentos_clase_lanzadora: [aumento] })],
+        });
+        const service = preparar({ Clase: { Id: 7, Nombre: 'Hechicero', Con_dominios: false }, Nivel: 1, Listas: [] });
+        service.setCatalogoClases([hechicero, guerrero, drana]);
+        service.aplicarSiguienteNivelClase(drana);
+        expect(service.getConjurosSesionActual().entradas.map((e) => [e.nivelLanzadorPrevio, e.nivelLanzadorActual])).toEqual([[0, 1]]);
+        service.cerrarSesionConjuros();
+
+        const segundo = service.aplicarSiguienteNivelClase(drana);
+        expect(segundo.aplicado).toBeTrue();
+        expect(segundo.advertencias ?? []).toEqual([]);
+        expect(service.getConjurosSesionActual().entradas.map((e) => [e.nivelLanzadorPrevio, e.nivelLanzadorActual])).toEqual([[1, 2]]);
+        expect(service.getProgresionLanzadorPersistible()?.selecciones).toEqual([
+            jasmine.objectContaining({ idClaseAplicada: 500, nivelClaseAplicado: 2, indiceAumento: 1, idClaseObjetivo: 7 }),
+        ]);
+    });
+
     it('las listas extra de su raza (una clase y un dominio) entran como arcanas', () => {
         const service = preparar({
             Clase: { Id: 7, Nombre: 'Hechicero', Con_dominios: false }, Nivel: 2,

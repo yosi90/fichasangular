@@ -11404,15 +11404,16 @@ export class NuevoPersonajeService {
         aumento: ClaseAumentoLanzador
     ): ClaseAumentoLanzadorOpcion[] {
         const idClaseAplicada = toInt(claseAplicada?.Id);
-        const previas = (this.personajeCreacion.desgloseClases ?? [])
-            .filter((item) => toNumber(item?.Nivel) > 0)
-            .map((item) => this.obtenerClaseDeDesglose(item))
-            .filter((item): item is Clase =>
-                !!item
-                && toInt(item.Id) !== idClaseAplicada
-                && this.tieneLanzamientoPropio(item)
-                && this.getNivelLanzadorEfectivoClase(item.Nombre) > 0
-            );
+        // También la clase con la que lanza su raza, aunque no tenga niveles de ella (el hechicero de un dragón o de la draña:
+        // *Draconomicón*, pág. 24; la clase de monstruo «Draña hechicera» sube ese hechicero), como la API.
+        const racial = this.lanzamientoRacialActual();
+        const previas = [
+            ...(this.personajeCreacion.desgloseClases ?? [])
+                .filter((item) => toNumber(item?.Nivel) > 0)
+                .map((item) => this.obtenerClaseDeDesglose(item))
+                .filter((item) => !!item && this.getNivelLanzadorEfectivoClase(item.Nombre) > 0),
+            racial && this.nivelLanzadorDelLanzamientoRacial(racial) > 0 ? racial.clase : null,
+        ].filter((item): item is Clase => !!item && toInt(item.Id) !== idClaseAplicada && this.tieneLanzamientoPropio(item));
 
         // El tipo de magia que sube el aumento sale de sus datos (GDM cap. 6): «cualquier clase lanzadora» sube una
         // arcana o una divina; el arcano, solo una arcana; el de manifestador, una psiónica.
