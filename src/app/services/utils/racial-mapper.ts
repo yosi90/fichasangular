@@ -178,7 +178,7 @@ export function normalizeRacial(raw: any): RacialDetalle {
         Cuenta_como: normalizarCuentaComo(pick(raw, "Cuenta_como")),
         // Un ataque especial de la raza (B8 (5)): solo si es verdad.
         ...(toBoolean(pick(raw, "Ataque_especial"), false) ? { Ataque_especial: true } : {}),
-        ...(toBoolean(raw?.De_aptitud, false) ? { De_aptitud: true } : {}),
+        ...(toBoolean(raw?.De_aptitud, false) ? { De_aptitud: true, Nivel_de_su_clase: toInt(raw?.Nivel_de_su_clase) } : {}),
         Prerrequisitos_flags: {
             raza: toBoolean(pick(flagsRaw, "raza", "r")),
             caracteristica_minima: toBoolean(pick(flagsRaw, "caracteristica_minima", "caracteristica", "c")),

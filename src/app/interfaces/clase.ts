@@ -311,11 +311,11 @@ export interface ClaseEspecialNivel {
     Elecciones?: number;
     /**
      * Los rasgos raciales que da la aptitud desde ese nivel (caché `clases` 68), completos: con `Id_extra`, si eligió ese
-     * extra; `Sustituye`, el que deja de tener. No se guardan con el personaje (`identidad-ganada.ts`). Sin el campo, ninguno.
+     * extra; `Sustituye`, el que deja de tener; `Nivel`, el de la clase desde el que lo da, si no es el de la fila. No se guardan con el personaje (`identidad-ganada.ts`). Sin el campo, ninguno.
      */
-    Raciales?: { Racial: RacialDetalle; Id_extra: number | null; Extra: string | null; Sustituye: { Id: number; Nombre: string; } | null; }[];
+    Raciales?: { Racial: RacialDetalle; Id_extra: number | null; Extra: string | null; Sustituye: { Id: number; Nombre: string; } | null; Nivel?: number; }[];
     /** El tipo de criatura, y el subtipo, que gana con ella (el discípulo del dragón, dragón; caché `clases` 68). */
-    Tipo_criatura?: { Tipo: { Id: number; Nombre: string; }; Subtipo: { Id: number; Nombre: string; } | null; };
+    Tipo_criatura?: { Tipo: { Id: number; Nombre: string; }; Subtipo: { Id: number; Nombre: string; } | null; Nivel?: number; };
     /**
      * Solo en la tabla con los niveles de sustitución (`detalleConSustituciones`): la fila de la clase que pasó a ser la
      * aptitud sustituta (los usos de la forma salvaje del druida, como Forma salvaje menguada). Con `Grado.Adicional` en su

@@ -135,8 +135,8 @@ export interface DoteEvaluacionContexto {
  * El nivel de lanzador de la aptitud sortílega más alta (`sortilega`): las que lo dan con un número; la de un rasgo que lo da
  * con un texto («igual a sus niveles de clase»), con el primer número que traiga, o no cuenta.
  */
-export function nivelLanzadorMaximoDeSortilegas(sortilegas: ReadonlyArray<{ Nivel_lanzador?: number | string | null; }> | null | undefined): number {
-    return (sortilegas ?? []).reduce((maximo, s) => Math.max(maximo, primerEntero(s?.Nivel_lanzador) ?? 0), 0);
+export function nivelLanzadorMaximoDeSortilegas(sortilegas: ReadonlyArray<{ Nivel_lanzador?: number | string | null; Nivel_lanzador_total?: number | null; }> | null | undefined): number {
+    return (sortilegas ?? []).reduce((maximo, s) => Math.max(maximo, s?.Nivel_lanzador_total ?? primerEntero(s?.Nivel_lanzador) ?? 0), 0);
 }
 
 /**

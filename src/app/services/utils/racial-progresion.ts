@@ -196,7 +196,7 @@ export function aplicarProgresionRacial(
             const gana = fila.Gana;
             if (gana && Number(gana.Id) >= 0 && !resultado.some(r => Number(r.Id) === Number(gana.Id))) {
                 const nuevo: RacialDetalle = { ...gana, Origen: `${dueno.Nombre}, ${momentoDeProgresion(fila.Medida, Number(fila.Desde))}`,
-                    ...(dueno.De_aptitud ? { De_aptitud: true } : {}) };
+                    ...(dueno.De_aptitud ? { De_aptitud: true, Nivel_de_su_clase: dueno.Nivel_de_su_clase } : {}) };
                 const posicion = resultado.indexOf(ultimo);
                 resultado.splice(posicion >= 0 ? posicion + 1 : resultado.length, 0, nuevo);
                 ultimo = nuevo;

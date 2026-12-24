@@ -33,15 +33,22 @@ export interface AptitudTomada {
     Id_extra?: number | null;
 }
 
-/** Las filas de las tablas de sus clases, por nivel, cuya aptitud tiene. */
-function filasDeSusAptitudes(clases: readonly ClaseTomada[], aptitudes: readonly AptitudTomada[]): Array<{ fila: ClaseEspecialNivel; nombre: string; nivel: number; }> {
+/**
+ * Lo que dan las aptitudes que tiene en las tablas de sus clases (`de`, los rasgos o el tipo de su fila), por nivel: con
+ * `Nivel`, el de la clase desde el que lo da; si no, el de la fila.
+ */
+function loQueDanSusAptitudes<T extends { Nivel?: number; }>(clases: readonly ClaseTomada[], aptitudes: readonly AptitudTomada[],
+    de: (fila: ClaseEspecialNivel) => readonly T[]): Array<{ dado: T; especial: Record<string, unknown>; nombre: string; nivel: number; nivelDeLaClase: number; }> {
     const tiene = new Set(aptitudes.map((a) => toInt(a?.Id)).filter((id) => id > 0));
     return clases
         .flatMap(({ clase, nombre, nivel }) => (clase?.Desglose_niveles ?? [])
-            .filter((detalle) => toInt(detalle?.Nivel) <= nivel)
             .flatMap((detalle) => (detalle?.Especiales ?? [])
                 .filter((fila) => tiene.has(toInt((fila?.Especial as Record<string, unknown> | undefined)?.['Id'])))
-                .map((fila) => ({ fila, nombre, nivel: toInt(detalle.Nivel) }))))
+                .flatMap((fila) => de(fila).map((dado) => ({
+                    dado, especial: fila.Especial as Record<string, unknown>, nombre,
+                    nivel: toInt(dado.Nivel) || toInt(detalle.Nivel), nivelDeLaClase: nivel,
+                })))))
+        .filter((dado) => dado.nivel <= dado.nivelDeLaClase)
         .sort((a, b) => a.nivel - b.nivel);
 }
 
@@ -53,18 +60,20 @@ export function conLosRasgosDeSusAptitudes(raciales: readonly RacialDetalle[], c
     aptitudes: readonly AptitudTomada[]): RacialDetalle[] {
     const tiene = new Set(raciales.map((racial) => toInt(racial?.Id)));
     let nuevos: RacialDetalle[] = [];
-    filasDeSusAptitudes(clases, aptitudes).forEach(({ fila, nombre, nivel }) => (fila.Raciales ?? []).forEach((dado) => {
-        const especial = fila.Especial as Record<string, unknown>;
+    // El mismo rasgo de dos clases cuenta una vez, al nivel de la más alta.
+    const niveles = new Map<number, number>();
+    loQueDanSusAptitudes(clases, aptitudes, (fila) => fila.Raciales ?? []).forEach(({ dado, especial, nombre, nivel, nivelDeLaClase }) => {
         const idExtra = toInt(dado.Id_extra);
         if (idExtra > 0 && !aptitudes.some((a) => toInt(a?.Id) === toInt(especial['Id']) && toInt(a?.Id_extra) === idExtra))
             return;
         if (dado.Sustituye)
             nuevos = nuevos.filter((racial) => toInt(racial.Id) !== toInt(dado.Sustituye?.Id));
         const id = toInt(dado.Racial?.Id);
+        niveles.set(id, Math.max(niveles.get(id) ?? 0, nivelDeLaClase));
         if (id > 0 && !tiene.has(id) && !nuevos.some((racial) => toInt(racial.Id) === id))
             nuevos.push({ ...dado.Racial, Origen: `${nombre} ${nivel}: ${`${especial['Nombre'] ?? ''}`.trim()}`, De_aptitud: true });
-    }));
-    return [...raciales, ...nuevos];
+    });
+    return [...raciales, ...nuevos.map((racial) => ({ ...racial, Nivel_de_su_clase: niveles.get(toInt(racial.Id)) }))];
 }
 
 /** El tipo y los subtipos que gana con sus aptitudes (`aptitudesConSubtipo`, las del catálogo que dan uno) y sus dotes en uso. */
@@ -89,11 +98,9 @@ export function identidadGanada(datos: {
         datos.aptitudes.filter((a) => idOtra > 0 && toInt(a?.Id) === idOtra).forEach((a) =>
             sumar(ganada.subtipos, extras.find((extra) => toInt(extra?.Id_extra) === toInt(a?.Id_extra))?.Subtipo));
     });
-    filasDeSusAptitudes(datos.clases, datos.aptitudes).forEach(({ fila }) => {
-        if (!fila.Tipo_criatura)
-            return;
-        ganada.tipo = fila.Tipo_criatura.Tipo;
-        sumar(ganada.subtipos, fila.Tipo_criatura.Subtipo);
+    loQueDanSusAptitudes(datos.clases, datos.aptitudes, (fila) => fila.Tipo_criatura ? [fila.Tipo_criatura] : []).forEach(({ dado }) => {
+        ganada.tipo = dado.Tipo;
+        sumar(ganada.subtipos, dado.Subtipo);
     });
     datos.dotes.forEach((dote) => {
         if (dote.Tipo_criatura)

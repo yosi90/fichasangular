@@ -53,6 +53,7 @@ import {
 } from './utils/monstruo-mapper';
 import { normalizarProgresionLanzadorPersonaje } from './utils/nivel-lanzador-personaje';
 import { normalizeRaciales } from './utils/racial-mapper';
+import { sortilegasPropias } from './utils/racial-sortilegas';
 import { idManiobrabilidadDelPersonaje } from './utils/racial-progresion';
 import { normalizarListasLanzamiento } from './utils/raza-mapper';
 import { normalizarPersonajeIncarnum, normalizarProgresionMoldeador } from './utils/incarnum-mapper';
@@ -887,7 +888,7 @@ export class PersonajeService {
         if (conjurosConocidos.length > 0)
             colecciones.conjurosConocidos = conjurosConocidos;
 
-        const sortilegas = toArray<any>(personaje?.Sortilegas)
+        const sortilegas = toArray<any>(sortilegasPropias(personaje?.Sortilegas))
             .map((entrada) => {
                 const idConjuro = toInt(entrada?.Conjuro?.Id ?? entrada?.Id ?? entrada?.idConjuro ?? entrada?.id_conjuro);
                 if (idConjuro <= 0)

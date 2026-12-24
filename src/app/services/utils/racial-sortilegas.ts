@@ -8,7 +8,8 @@ import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
  * Las aptitudes sortílegas de los rasgos raciales del personaje (`Sortilegas` de cada racial: los poderes que un githyanki
  * gana a nivel 3, 6 y 9), en la creación y en la subida de nivel. La misma regla que la ficha de la API
  * (`utils/racial_sortilegas.py`): se suman a las que tiene (las de su raza, las guardadas), detrás y sin repetir un
- * conjuro, con el nombre del rasgo como `Origen`. Guía `docs/publica/RAZAS_MUTADAS.md`.
+ * conjuro, con el nombre del rasgo como `Origen`. Las de una aptitud de clase (`De_aptitud`) se suman siempre, porque son
+ * otros usos, y se vuelven a dar enteras cada vez. Guía `docs/publica/RAZAS_MUTADAS.md`.
  *
  * Además, las de un rasgo que ya no tiene (lo sustituyó la progresión) salen: las que llevan su nombre como `Origen` y
  * uno de sus conjuros. `antes`, los rasgos de los que se partía (con su progresión, de donde salen los que pudo ganar).
@@ -23,14 +24,15 @@ export function sortilegasConLasDeRasgos(
     const deUnQuitado = (sortilega: AptitudSortilega) => quitados.some((racial) =>
         normalizarTexto(racial.Nombre) === normalizarTexto(sortilega?.Origen)
         && (racial.Sortilegas ?? []).some((s) => toInt(s?.Conjuro?.Id) === toInt(sortilega?.Conjuro?.Id)));
-    const resultado = (actuales ?? []).filter((sortilega) => !deUnQuitado(sortilega));
+    const resultado = sortilegasPropias(actuales).filter((sortilega) => !deUnQuitado(sortilega));
     const conjuros = new Set(resultado.map((sortilega) => toInt(sortilega?.Conjuro?.Id)));
     for (const racial of ahora ?? []) {
         for (const sortilega of racial?.Sortilegas ?? []) {
             const id = toInt(sortilega?.Conjuro?.Id);
-            if (id <= 0 || conjuros.has(id))
+            if (id <= 0 || (conjuros.has(id) && !racial.De_aptitud))
                 continue;
-            conjuros.add(id);
+            if (!racial.De_aptitud)
+                conjuros.add(id);
             resultado.push({
                 Conjuro: { ...sortilega.Conjuro },
                 Nivel_lanzador: sortilega.Nivel_lanzador,
@@ -38,10 +40,22 @@ export function sortilegasConLasDeRasgos(
                 Descripcion: '',
                 Dgs_necesarios: 0,
                 Origen: `${racial.Nombre ?? ''}`.trim(),
+                ...(racial.De_aptitud ? { De_aptitud: true, ...nivelDeLaClase(racial, sortilega.Nivel_lanzador) } : {}),
             });
         }
     }
     return resultado;
+}
+
+/** El nivel de lanzador de la sortílega de una aptitud cuyo texto pide «sus niveles de clase»: los de la suya. */
+function nivelDeLaClase(racial: RacialDetalle, texto: AptitudSortilega['Nivel_lanzador']): Pick<AptitudSortilega, 'Nivel_lanzador_total'> {
+    return toInt(racial.Nivel_de_su_clase) > 0 && normalizarTexto(`${texto ?? ''}`) === 'igual a sus niveles de clase'
+        ? { Nivel_lanzador_total: toInt(racial.Nivel_de_su_clase) } : {};
+}
+
+/** Las que se guardan con el personaje: sin las que dan sus aptitudes de clase, que la API calcula al leer. */
+export function sortilegasPropias(sortilegas: AptitudSortilega[] | null | undefined): AptitudSortilega[] {
+    return (sortilegas ?? []).filter((sortilega) => sortilega?.De_aptitud !== true);
 }
 
 /** Lo que miran de sus dotes: la dote y, de su contexto, el conjuro elegido y si no la puede usar. */

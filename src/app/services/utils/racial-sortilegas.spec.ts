@@ -1,7 +1,7 @@
 import { AptitudSortilega } from 'src/app/interfaces/aptitud-sortilega';
 import { RacialDetalle } from 'src/app/interfaces/racial';
 import { normalizeDoteApi } from './dote-mapper';
-import { sortilegasConLasDeRasgos, sortilegasDeLasDotes, sortilegasSinLasDeLasDotes } from './racial-sortilegas';
+import { sortilegasConLasDeRasgos, sortilegasDeLasDotes, sortilegasPropias, sortilegasSinLasDeLasDotes } from './racial-sortilegas';
 
 // Los mismos casos que `tests/test_raciales_gith_y_genasies.py` (`SortilegasDeLosRasgosTests`) de la API.
 
@@ -34,6 +34,19 @@ describe('sortilegasConLasDeRasgos', () => {
             Conjuro: { Id: 503, Nombre: 'Contorno borroso' } as any, Nivel_lanzador: 'igual a sus niveles de clase',
             Usos_diarios: '3/día', Descripcion: '', Dgs_necesarios: 0, Origen: CONTORNO.Nombre,
         });
+    });
+
+    it('las de una aptitud de clase se suman siempre, al nivel de su clase, se renuevan y no se guardan', () => {
+        const quitar = (usos: string, nivel: number) => ({ ...racial(20, 'Quitar enfermedad', [sortilega(9, 'Quitar enfermedad', usos)]),
+            De_aptitud: true, Nivel_de_su_clase: nivel }) as RacialDetalle;
+        const suya = [guardada(9, 'Quitar enfermedad', 'Raza')];
+        const antes = sortilegasConLasDeRasgos(suya, [quitar('1/semana', 6)]);
+        expect(antes.map((s) => [s.Origen, s.Usos_diarios, s.Nivel_lanzador_total])).toEqual([
+            ['Raza', '1/día', undefined], ['Quitar enfermedad', '1/semana', 6]]);
+        const ahora = sortilegasConLasDeRasgos(antes, [quitar('2/semana', 9)]);
+        expect(ahora.map((s) => [s.Usos_diarios, s.Nivel_lanzador_total])).toEqual([['1/día', undefined], ['2/semana', 9]]);
+        expect(sortilegasPropias(ahora)).toEqual(suya);
+        expect(sortilegasConLasDeRasgos(ahora, [])).toEqual(suya);
     });
 
     it('vuelve a dar lo mismo con lo que ya dio', () => {

@@ -12,4 +12,6 @@ export interface AptitudSortilega {
     Descripcion: string;
     Dgs_necesarios: number;
     Origen: string;
+    /** La de un rasgo que da una aptitud de clase: se deriva y no se guarda. */
+    De_aptitud?: boolean;
 }

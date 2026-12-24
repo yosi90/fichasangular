@@ -426,11 +426,13 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
 function identidadQueDaLaAptitud(raw: any): Pick<ClaseEspecialNivel, 'Raciales' | 'Tipo_criatura'> {
     const raciales = toArray(raw?.Raciales).filter((fila: any) => toInt(fila?.Racial?.Id) > 0).map((fila: any) => ({
         Racial: normalizeRacial(fila.Racial), Id_extra: toIntOrNull(fila.Id_extra), Extra: toText(fila.Extra) || null, Sustituye: idNombre(fila.Sustituye),
+        ...(toInt(fila.Nivel) > 0 ? { Nivel: toInt(fila.Nivel) } : {}),
     }));
     const tipo = idNombre(raw?.Tipo_criatura?.Tipo);
     return {
         ...(raciales.length > 0 ? { Raciales: raciales } : {}),
-        ...(tipo ? { Tipo_criatura: { Tipo: tipo, Subtipo: idNombre(raw.Tipo_criatura.Subtipo) } } : {}),
+        ...(tipo ? { Tipo_criatura: { Tipo: tipo, Subtipo: idNombre(raw.Tipo_criatura.Subtipo),
+            ...(toInt(raw.Tipo_criatura.Nivel) > 0 ? { Nivel: toInt(raw.Tipo_criatura.Nivel) } : {}) } } : {}),
     };
 }
 

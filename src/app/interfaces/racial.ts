@@ -221,6 +221,8 @@ export interface RacialDetalle {
     Inmunidades_energia?: EfectoEnergia[];
     /** Lo da una aptitud de clase del personaje (`identidad-ganada.ts`; ficha de la API 1.83.0): no se guarda con él. */
     De_aptitud?: boolean;
+    /** Con `De_aptitud`, el nivel que tiene en la clase que lo da: el de lanzador de sus sortílegas. */
+    Nivel_de_su_clase?: number;
 }
 
 /** Una raza o un tipo de criatura como el que cuenta quien tiene un rasgo («cuenta como»). */
