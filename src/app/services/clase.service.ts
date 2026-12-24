@@ -33,6 +33,7 @@ import { FirebaseInjectionContextService } from "./firebase-injection-context.se
 import { cabeceraApiConFirebase } from './platform-session.service';
 import { idNombre, idNombres, idsUnicosOrdenados, normalizarTexto, toArray, toBoolean, toInt, toIntOrNull, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 import { leerCumpleComo } from 'src/app/services/utils/requisitos-de-extras';
+import { normalizeRacial } from 'src/app/services/utils/racial-mapper';
 import { normalizeManualApi } from 'src/app/services/utils/manual-mapper';
 import { cacheRtdbOApi, escucharRtdb, listaRtdb } from './catalogo-api';
 import { errorDeCatalogo } from "src/app/services/utils/error-catalogo";
@@ -409,6 +410,7 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
             ...resistenciasDeLaAptitud(item?.Resistencias_energia),
             // Con «Elegir», cuántos extras distintos se eligen (caché `clases` 60, tanda 8x); solo si son más de uno.
             ...(eleccionesDeLaFila(item) > 1 ? { Elecciones: eleccionesDeLaFila(item) } : {}),
+            ...identidadQueDaLaAptitud(item),
         })),
         // La tabla por nivel de una clase de monstruo. Sin tabla (y en la caché, que no escribe los `null`): un DG en cada
         // nivel, las dotes por nivel de personaje y ninguna armadura natural.
@@ -417,6 +419,18 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
         Armadura_natural: Math.max(0, toNumber(raw?.Armadura_natural, 0)),
         // La progresión racial por pasos: en qué nivel de personaje se toma (la caché no escribe los `null`).
         Nivel_personaje: toIntOrNull(raw?.Nivel_personaje),
+    };
+}
+
+/** Los rasgos raciales y el tipo de criatura que da la aptitud en ese nivel (caché `clases` 68), solo si da alguno. */
+function identidadQueDaLaAptitud(raw: any): Pick<ClaseEspecialNivel, 'Raciales' | 'Tipo_criatura'> {
+    const raciales = toArray(raw?.Raciales).filter((fila: any) => toInt(fila?.Racial?.Id) > 0).map((fila: any) => ({
+        Racial: normalizeRacial(fila.Racial), Id_extra: toIntOrNull(fila.Id_extra), Extra: toText(fila.Extra) || null, Sustituye: idNombre(fila.Sustituye),
+    }));
+    const tipo = idNombre(raw?.Tipo_criatura?.Tipo);
+    return {
+        ...(raciales.length > 0 ? { Raciales: raciales } : {}),
+        ...(tipo ? { Tipo_criatura: { Tipo: tipo, Subtipo: idNombre(raw.Tipo_criatura.Subtipo) } } : {}),
     };
 }
 

@@ -11,11 +11,13 @@ import { toInt } from 'src/app/services/utils/normalizacion';
 import { frasesPuntosPoderDeDote, MODIFICADORES_DE_PUNTOS_PODER } from 'src/app/services/utils/reserva-psionica';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 import {
+    FRASE_SER_PSIONICO,
     CondicionPrerrequisito,
     GrupoPrerrequisitos,
     agruparPrerrequisitos,
     destinoPrerrequisito,
 } from 'src/app/services/utils/prerrequisito-frase';
+import { mayusculaInicial } from 'src/app/services/utils/formato-registros';
 
 @Component({
     selector: 'app-detalles-dote',
@@ -39,7 +41,9 @@ export class DetallesDoteComponent {
             this.doteData = value as Dote;
             this.contexto = undefined;
         }
-        this.prerrequisitosAgrupados = agruparPrerrequisitos(this.doteData?.Prerrequisitos);
+        // Las de un tipo psiónico piden serlo, aunque la dote no lo diga.
+        this.prerrequisitosAgrupados = agruparPrerrequisitos(this.doteData?.Prerrequisitos,
+            (this.doteData?.Tipos ?? []).some((tipo) => tipo.Requiere_psionico) ? [FRASE_SER_PSIONICO] : []);
         this.resumen = this.construirResumen();
         this.descripcionEnCabecera = esTextoCorto(this.doteData?.Descripcion);
         const otorgadas = this.doteData?.Habilidades_otorgadas ?? [];
@@ -98,8 +102,18 @@ export class DetallesDoteComponent {
         return [
             { etiqueta: 'Tipos', valor: this.getTipos() },
             { etiqueta: 'Se elige', valor: this.textoRepeticion() },
+            { etiqueta: 'Tipo de criatura', valor: this.doteData?.Tipo_criatura?.Nombre ?? '' },
+            { etiqueta: 'Da el subtipo', valor: this.textoSubtipos(false) },
+            { etiqueta: 'Quita el subtipo', valor: this.textoSubtipos(true) },
             { etiqueta: 'Origen', valor: this.getOrigenContexto() },
         ];
+    }
+
+    /** «Sangre dracónica», «Fuego (durante la furia)». */
+    private textoSubtipos(quita: boolean): string {
+        return (this.doteData?.Subtipos ?? []).filter((subtipo) => subtipo.Quita === quita)
+            .map(({ Nombre, Condicion }) => mayusculaInicial(Nombre) + (Condicion ? ` (${Condicion.charAt(0).toLocaleLowerCase('es')}${Condicion.slice(1)})` : ''))
+            .join(', ');
     }
 
     /** «Una vez», o las formas en que se puede repetir. */

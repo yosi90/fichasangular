@@ -71,6 +71,7 @@ function normalizeTiposApi(raw: any): DoteTipo[] {
             Nombre: toText(item?.Nombre, ""),
             Usado: toNumber(item?.Usado, 0),
             Solo_epica: toBoolean(item?.Solo_epica),
+            ...(toBoolean(item?.Requiere_psionico) ? { Requiere_psionico: true } : {}),
         }))
         .filter(item => item.Id > 0 || item.Nombre.trim().length > 0);
 }
@@ -82,6 +83,7 @@ function normalizeTiposLegacy(raw: any): DoteTipo[] {
             Nombre: toText(item?.Nombre, ""),
             Usado: toNumber(item?.Usado, 0),
             Solo_epica: toBoolean(item?.Solo_epica),
+            ...(toBoolean(item?.Requiere_psionico) ? { Requiere_psionico: true } : {}),
         }))
         .filter(item => item.Id > 0 || item.Nombre.trim().length > 0);
 }
@@ -273,7 +275,17 @@ export function normalizeDoteApi(raw: any): Dote {
         // Lo que pide elegir cada extra (caché `dotes` 37, tanda 11); solo si alguno pide algo.
         ...prerrequisitosPorExtra(raw?.Prerrequisitos_por_extra),
         ...sortilegasDeLaDote(raw?.Sortilegas),
+        ...identidadQueDaLaDote(raw),
     };
+}
+
+/** El tipo de criatura y los subtipos que da la dote (o que quita), solo si hay alguno. */
+function identidadQueDaLaDote(raw: any): Pick<Dote, 'Tipo_criatura' | 'Subtipos'> {
+    const tipo = idNombre(raw?.Tipo_criatura);
+    const subtipos = asArray(raw?.Subtipos)
+        .map((s: any) => ({ Id: toNumber(s?.Id, 0), Nombre: toText(s?.Nombre, ''), Quita: toBoolean(s?.Quita), Condicion: toText(s?.Condicion, '').trim() || null }))
+        .filter((s) => s.Id > 0);
+    return { ...(tipo ? { Tipo_criatura: tipo } : {}), ...(subtipos.length > 0 ? { Subtipos: subtipos } : {}) };
 }
 
 /** Las aptitudes sortílegas que da la dote; en la RTDB faltan los `null`. */
@@ -359,6 +371,7 @@ export function normalizeDoteLegacy(raw: any): Dote {
         Mascota_nivel_efectivo: mascotaNivelEfectivo(raw?.Mascota_nivel_efectivo),
         Prerrequisitos: normalizePrerrequisitosLegacy(raw?.Prerrequisitos),
         ...sortilegasDeLaDote(raw?.Sortilegas),
+        ...identidadQueDaLaDote(raw),
     };
 }
 

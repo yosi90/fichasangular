@@ -1186,10 +1186,10 @@ ${envejecimiento}` : edades;
     }
 
     getSubtiposVisibles(): SubtipoRef[] {
-        // En el borrador de la creación, con los que da su reserva de esencia (`Subtipos_por_reserva`, el subtipo incarnum).
+        // En el borrador de la creación, con los que da su reserva de esencia (el subtipo incarnum) y ser psiónico.
         const tiene = this.pj?.Subtipos ?? [];
         const ids = new Set(tiene.map((s) => Number(s?.Id)));
-        return [...tiene, ...(this.pj?.Subtipos_por_reserva ?? []).filter((s) => !ids.has(Number(s?.Id)))]
+        return [...tiene, ...[...(this.pj?.Subtipos_por_reserva ?? []), ...(this.pj?.Subtipos_por_ser_psionico ?? [])].filter((s) => !ids.has(Number(s?.Id)))]
             .filter((s) => this.esVisible(s?.Nombre));
     }
 

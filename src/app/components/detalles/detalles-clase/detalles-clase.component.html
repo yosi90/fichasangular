@@ -362,6 +362,7 @@
         matTooltipClass="tt-accent tt-multiline" (click)="abrirDetalleEspecialFila(item)">{{textoEspecial(item)}}</button>
     <ng-template #especialTexto>{{textoEspecial(item)}}</ng-template>
     <span class="ficha-nota" *ngIf="item.resistencias?.length"> · {{item.resistencias.join(', ')}}</span>
+    <span class="ficha-nota" *ngIf="item.identidad?.length"> · {{item.identidad.join(', ')}}</span>
 </ng-template>
 
 <!-- Los extras de una competencia o habilidad entre paréntesis y lo demás («Varios»), debajo. -->

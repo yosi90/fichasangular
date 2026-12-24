@@ -3070,7 +3070,7 @@ describe('NuevoPersonajeService (clases)', () => {
 
     it('el NEP suma el ajuste de nivel de los subtipos, como la API', () => {
         service.setCatalogoSubtipos([{ Id: 40, Nombre: 'Subtipo con ajuste', Ajuste_nivel: 1 } as any]);
-        service.PersonajeCreacion.Subtipos = [{ Id: 40, Nombre: 'Subtipo con ajuste' }];
+        service.PersonajeCreacion.Identidad_propia = { ...service.PersonajeCreacion.Identidad_propia!, Subtipos: [{ Id: 40, Nombre: 'Subtipo con ajuste' }] };
         service.aplicarSiguienteNivelClase(claseBase);
 
         // Guerrero 1 + ajuste de la raza 1 + ajuste del subtipo 1; el DG racial único de la raza de prueba no cuenta con

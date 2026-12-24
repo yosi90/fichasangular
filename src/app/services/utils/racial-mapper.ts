@@ -67,7 +67,7 @@ export function normalizarProgresionRacial(raw: any, normalizarGana: (gana: any)
                 Gana: fila.Gana && typeof fila.Gana === 'object' ? { ...normalizarGana(fila.Gana), Progresion: [] } : null,
                 Sustituye: idNombre(fila.Sustituye, { filtro: 'conIdONombre' }),
                 Tipo_dote: idNombre(fila.Tipo_dote, { filtro: 'conIdONombre' }),
-                Velocidad: tipo ? { Tipo: tipo, Pies: toNumber(velocidad.Pies), Maniobrabilidad: idNombre(velocidad.Maniobrabilidad, { filtro: 'conIdONombre' }), ...(toBoolean(velocidad.Se_suma) ? { Se_suma: true } : {}) } : null,
+                Velocidad: tipo ? { Tipo: tipo, Pies: toNumber(velocidad.Pies), Maniobrabilidad: idNombre(velocidad.Maniobrabilidad, { filtro: 'conIdONombre' }), ...(toBoolean(velocidad.Se_suma) ? { Se_suma: true } : {}), ...(toBoolean(velocidad.Como_terrestre) ? { Como_terrestre: true } : {}) } : null,
                 Valor: toNullableText(fila.Valor),
                 Elige_opcional: toNumber(fila.Elige_opcional) > 0 ? Math.trunc(toNumber(fila.Elige_opcional)) : null,
                 // Una opción de una elección (API 1.82.0), solo si lo es.
@@ -178,6 +178,7 @@ export function normalizeRacial(raw: any): RacialDetalle {
         Cuenta_como: normalizarCuentaComo(pick(raw, "Cuenta_como")),
         // Un ataque especial de la raza (B8 (5)): solo si es verdad.
         ...(toBoolean(pick(raw, "Ataque_especial"), false) ? { Ataque_especial: true } : {}),
+        ...(toBoolean(raw?.De_aptitud, false) ? { De_aptitud: true } : {}),
         Prerrequisitos_flags: {
             raza: toBoolean(pick(flagsRaw, "raza", "r")),
             caracteristica_minima: toBoolean(pick(flagsRaw, "caracteristica_minima", "caracteristica", "c")),

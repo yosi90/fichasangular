@@ -5,6 +5,7 @@ import { Dote } from "./dote";
 import { Id_nombre } from "./genericas";
 import { CumpleComo } from "./especial";
 import { ManualReferencia } from "./manual";
+import { RacialDetalle } from "./racial";
 import { ResistenciaEnergiaDeAptitud, ResistenciaEnergiaDeAptitudCreate } from "./resistencia-energia";
 import { ClaseCapacidadExtra, ClaseHabilidadPorAlineamiento, ClaseMoldeado, ClaseMoldeadoChakra, SustitucionMoldeado } from "./incarnum";
 
@@ -308,6 +309,13 @@ export interface ClaseEspecialNivel {
      * energías a nivel 10 (*El arcano completo*, pág. 8). Solo viene si son más de uno.
      */
     Elecciones?: number;
+    /**
+     * Los rasgos raciales que da la aptitud desde ese nivel (caché `clases` 68), completos: con `Id_extra`, si eligió ese
+     * extra; `Sustituye`, el que deja de tener. No se guardan con el personaje (`identidad-ganada.ts`). Sin el campo, ninguno.
+     */
+    Raciales?: { Racial: RacialDetalle; Id_extra: number | null; Extra: string | null; Sustituye: { Id: number; Nombre: string; } | null; }[];
+    /** El tipo de criatura, y el subtipo, que gana con ella (el discípulo del dragón, dragón; caché `clases` 68). */
+    Tipo_criatura?: { Tipo: { Id: number; Nombre: string; }; Subtipo: { Id: number; Nombre: string; } | null; };
     /**
      * Solo en la tabla con los niveles de sustitución (`detalleConSustituciones`): la fila de la clase que pasó a ser la
      * aptitud sustituta (los usos de la forma salvaje del druida, como Forma salvaje menguada). Con `Grado.Adicional` en su

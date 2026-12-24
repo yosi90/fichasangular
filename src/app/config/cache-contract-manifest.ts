@@ -146,7 +146,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 56 con `Puntos_poder` y `Puntos_poder_por_nivel` en cada racial, los que da a la reserva (el kalashtar, 1 por nivel; API 1.81.0).
     // 57, con `Linea_de_sangre`, `Armadura_natural`, `Otra_si_la_tiene`, `Se_suma`, la medida `linea`, `Alternativa` y
     // `Condicion` en sus raciales (las líneas de sangre; API 1.82.0).
-    { key: "razas", label: "Razas", schemaVersion: 57 },
+    // 58, con `Como_terrestre` en la velocidad de la progresión de sus raciales (API 1.83.0).
+    { key: "razas", label: "Razas", schemaVersion: 58 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 3 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
@@ -155,7 +156,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "tipos_criatura", label: "Tipos de criatura", schemaVersion: 7 },
     // 8 con `Por_reserva_esencia` (el incarnum; API 1.30.0).
     // 9, con `Vulnerabilidades_energia` e `Inmunidades_energia` del subtipo y de sus rasgos (tanda 8z; API 1.70.0).
-    { key: "subtipos", label: "Subtipos", schemaVersion: 9 },
+    // 10, con `Por_ser_psionico` (el psiónico; API 1.83.0).
+    { key: "subtipos", label: "Subtipos", schemaVersion: 10 },
     // 3, con `Vulnerabilidades_energia` e `Inmunidades_energia` (tanda 9; API 1.71.0).
     { key: "rasgos", label: "Rasgos", schemaVersion: 3 },
     // 7 con `Listas_comunes` (sus actitudes vetadas) y `Requisitos_lanzador` en cada componente (C14 y C17 de la revisión del
@@ -195,7 +197,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // raza de cada región (`Id_raza`, `Raza`; las dotes de los manuales que faltaban por sus requisitos; API 1.79.0). Las que llevan dotes completas dentro suben con ella.
     // 39 con `Modificadores.Puntos_poder`, `Puntos_poder_crece`, `Puntos_poder_por_dote` y `Puntos_poder_id_tipo_dote` (Talento innato, Talento psiónico, Mente deformada; API 1.81.0).
     // 40 con `Sortilegas` (`[{ Conjuro, Nivel_lanzador, Usos_diarios, Mejora }]`: las sortílegas que da la dote; API 1.82.0).
-    { key: "dotes", label: "Dotes", schemaVersion: 40 },
+    // 41, con `Requiere_psionico` en sus `Tipos`, `Tipo_criatura` y `Subtipos` (`[{ Id, Nombre, Quita, Condicion }]`; API 1.83.0).
+    { key: "dotes", label: "Dotes", schemaVersion: 41 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de
@@ -257,7 +260,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 65, con `Extra` en el `Cumple_como` de las aptitudes de sus niveles y de `Segun_ex_clase` (tanda 11; API 1.76.0).
     // 66, con `Nivel_personaje` en sus `Desglose_niveles` (la progresión racial por pasos; API 1.81.0).
     // 67, con `Linea_de_sangre` (la clase de los niveles de una línea de sangre; API 1.82.0).
-    { key: "clases", label: "Clases", schemaVersion: 67 },
+    // 68, con `Raciales` y `Tipo_criatura` en los `Especiales` de sus niveles (lo que da una aptitud de clase; API 1.83.0).
+    { key: "clases", label: "Clases", schemaVersion: 68 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -359,6 +363,6 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // Al día con `CACHES` de la API 1.69.0 (tanda 8y, 2026-12-18): las versiones de arriba y las cachés que faltaban.
     { key: "trucos", label: "Trucos", schemaVersion: 1 },
     { key: "companeros_progresion", label: "Progresión del compañero animal", schemaVersion: 4 },
-    { key: "raciales", label: "Raciales", schemaVersion: 3 },
+    { key: "raciales", label: "Raciales", schemaVersion: 4 },
     { key: "capacidades_carga", label: "Capacidad de carga", schemaVersion: 1 },
 ];

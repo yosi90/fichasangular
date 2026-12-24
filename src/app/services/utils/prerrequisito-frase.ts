@@ -69,6 +69,9 @@ export function avisoQueConfirmaElMaster(frase: string): string {
     return `Requisito que confirma el jugador o el máster: ${frase}`;
 }
 
+/** Lo que piden las dotes de un tipo `Requiere_psionico` (*Manual de psiónica expandido*, págs. 39-40). */
+export const FRASE_SER_PSIONICO = 'Ser psiónico';
+
 export interface CondicionPrerrequisito {
     clave: string;
     item: PrerrequisitoItem;
@@ -86,10 +89,11 @@ export interface GrupoPrerrequisitos {
  * Los prerrequisitos de una entidad como se enseñan en los detalles: primero los obligatorios y después cada grupo de
  * alternativas («Elección A», «Elección B»…), cada uno con su frase, en el orden de los tipos del objeto. Un grupo con una
  * sola alternativa es obligatorio (como en 3.5 Companion). Las alternativas con la misma frase salen una vez: las parejas de
- * raza y región de una dote regional comparten la de su región.
+ * raza y región de una dote regional comparten la de su región. `ademas`, las frases de otros obligatorios que no van en
+ * `Prerrequisitos`.
  */
-export function agruparPrerrequisitos(prerrequisitos: object | null | undefined): GrupoPrerrequisitos[] {
-    const obligatorias: CondicionPrerrequisito[] = [];
+export function agruparPrerrequisitos(prerrequisitos: object | null | undefined, ademas: readonly string[] = []): GrupoPrerrequisitos[] {
+    const obligatorias: CondicionPrerrequisito[] = ademas.map((frase) => ({ clave: '', item: {} as PrerrequisitoItem, frase }));
     const alternativas = new Map<number, CondicionPrerrequisito[]>();
 
     Object.entries((prerrequisitos ?? {}) as Record<string, unknown>)

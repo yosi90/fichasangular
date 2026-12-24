@@ -299,7 +299,8 @@ export class PersonajeService {
     ): PersonajeCreateRequestDto {
         const nombre = `${personaje?.Nombre ?? ''}`.trim();
         const idRaza = toInt(personaje?.Raza?.Id);
-        const idTipoCriatura = toInt(personaje?.Tipo_criatura?.Id);
+        // El suyo, no el que gana con sus clases o sus dotes (la API lo deriva al leer la ficha).
+        const idTipoCriatura = toInt((personaje?.Identidad_propia ?? personaje)?.Tipo_criatura?.Id);
         const idCampana = toInt(contextoIds?.idCampana);
         const idTrama = toInt(contextoIds?.idTrama);
         const idSubtrama = toInt(contextoIds?.idSubtrama);
@@ -376,12 +377,12 @@ export class PersonajeService {
             // Sin ningún DG (un PNJ sin clases ni DG raciales), 0: no tiene PG de DG.
             puntosGolpe: Math.max(0, toInt(personaje?.Vida)),
             pgsLic: toInt(personaje?.Pgs_lic),
-            correr: toInt(personaje?.Correr),
-            nadar: toInt(personaje?.Nadar),
-            volar: toInt(personaje?.Volar),
+            correr: toInt((personaje?.Velocidades_propias ?? personaje)?.Correr),
+            nadar: toInt((personaje?.Velocidades_propias ?? personaje)?.Nadar),
+            volar: toInt((personaje?.Velocidades_propias ?? personaje)?.Volar),
             idManiobrabilidad: idManiobrabilidad > 0 ? idManiobrabilidad : 0,
-            trepar: toInt(personaje?.Trepar),
-            excavar: toInt(personaje?.Excavar),
+            trepar: toInt((personaje?.Velocidades_propias ?? personaje)?.Trepar),
+            excavar: toInt((personaje?.Velocidades_propias ?? personaje)?.Excavar),
             espacio: toInt((personaje as any)?.Espacio),
             alcance: toInt((personaje as any)?.Alcance),
             idEspArcana: idEspArcana > 0 ? idEspArcana : 0,
@@ -631,7 +632,7 @@ export class PersonajeService {
         if (plantillas.length > 0)
             colecciones.plantillas = plantillas;
 
-        const subtipos = toArray<any>(personaje?.Subtipos)
+        const subtipos = toArray<any>((personaje?.Identidad_propia ?? personaje)?.Subtipos)
             .map((entrada) => {
                 const idSubtipo = toInt(entrada?.Id ?? entrada?.id ?? entrada?.idSubtipo);
                 if (idSubtipo <= 0)
@@ -903,7 +904,9 @@ export class PersonajeService {
         if (sortilegas.length > 0)
             colecciones.sortilegas = sortilegas;
 
+        // Los que dan sus aptitudes de clase no se guardan: la API los deriva.
         const raciales = toArray<any>(personaje?.Raciales)
+            .filter((entrada) => entrada?.De_aptitud !== true)
             .map((entrada) => {
                 const idRacial = toInt(entrada?.Id ?? entrada?.id ?? entrada?.idRacial ?? entrada?.id_racial);
                 if (idRacial <= 0)

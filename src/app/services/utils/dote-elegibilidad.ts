@@ -11,7 +11,7 @@ import {
 import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento } from './alineamiento-contrato';
 import { extraComparable, normalizarTexto, primerEntero, primerIdPositivo, primerTexto, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
-import { frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
+import { FRASE_SER_PSIONICO, frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
 import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 import { ClaseLanzadoraParaExtras, lanzaSuNivelMaximoComo } from './dote-extras-de-criatura';
@@ -20,6 +20,8 @@ export type EstadoElegibilidadDote = 'eligible' | 'blocked_failed' | 'blocked_un
 
 export interface DoteEvaluacionContexto {
     identidad: IdentidadPrerrequisitos;
+    /** Si es psiónico (tiene un subtipo `Por_ser_psionico`): lo piden las dotes de un tipo `Requiere_psionico`. */
+    esPsionico?: boolean;
     caracteristicas: {
         Fuerza: number;
         Destreza: number;
@@ -1004,6 +1006,10 @@ export function evaluarElegibilidadDote(input: DoteEvaluacionInput): DoteEvaluac
             motivos.registrar({ ...evaluacion, frase: frasePrerrequisito(key, entries[index]) });
         });
     });
+
+    // Las dotes de un tipo psiónico piden ser psiónico, aunque la dote no lo diga (*Manual de psiónica expandido*, págs. 39-40).
+    if (!soloExclusiva && (dote.Tipos ?? []).some((tipo) => tipo.Requiere_psionico))
+        motivos.registrar({ grupoOpcional: 0, evaluable: true, cumple: ctx.esPsionico === true, razonUnknown: '', frase: FRASE_SER_PSIONICO });
 
     motivos.cerrarGrupos();
     advertencias.push(...textosUnicos(motivos.avisos));

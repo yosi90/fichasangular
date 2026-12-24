@@ -19,6 +19,7 @@ import { NIVEL_EPICO, NIVEL_MAXIMO_SIN_EPICOS } from 'src/app/services/utils/niv
 import { textoRequisitoNivelConjuro } from 'src/app/services/utils/aptitudes-clase';
 import { idiomasVisibles, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { aptitudConDescripcion, aptitudesSinDescripcion, textoDeElecciones } from 'src/app/services/utils/aptitudes-clase';
+import { textosDeLoQueEs } from 'src/app/services/utils/identidad-ganada';
 import { textoDeResistenciaDato } from 'src/app/services/utils/resistencias-energia';
 import { esCampoId, extraerValorSimple, formatearClave, formatearValor, mayusculaInicial } from 'src/app/services/utils/formato-registros';
 import {
@@ -58,6 +59,8 @@ type ResumenEspecial = {
     conDescripcion: boolean;
     /** Las resistencias a la energía que da la aptitud en ese nivel («Electricidad 10»; tanda 8w); `[]` en las dotes. */
     resistencias: string[];
+    /** Lo que es con la aptitud: el tipo de criatura que gana y los rasgos raciales que da con otro nombre. */
+    identidad: string[];
 };
 
 type ResumenEspecialRenderItem = {
@@ -418,6 +421,7 @@ export class DetallesClaseComponent {
                 clicable: idEntidad !== null || this.tieneTextoVisible(nombre),
                 conDescripcion: aptitudConDescripcion(especialNivel?.Especial),
                 resistencias: (especialNivel?.Resistencias_energia ?? []).map(textoDeResistenciaDato),
+                identidad: textosDeLoQueEs(especialNivel, nombre),
             };
         });
 
@@ -432,6 +436,7 @@ export class DetallesClaseComponent {
             clicable: dote.idEntidad !== null || this.tieneTextoVisible(dote.texto),
             conDescripcion: true,
             resistencias: [],
+            identidad: [],
         }));
 
         return [...especiales, ...dotes];

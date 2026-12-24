@@ -297,6 +297,86 @@ describe('Subida de nivel con el motor de la creación (personajes de referencia
         expect(niveles[0].pg?.maximo).toBeTrue();
     });
 
+    describe('lo que el personaje es por sus aptitudes de clase y sus dotes, sin guardarlo (API 1.83.0)', () => {
+        const DRAGON = { ...TIPO, Id: 7, Nombre: 'Dragón', Pierde_constitucion: false } as TipoCriatura;
+        const rasgo = (id: number, nombre: string, extra: Record<string, any> = {}) => normalizeRacial({ Id: id, Nombre: nombre, ...extra });
+        const aptitud = (id: number, nombre: string, extra: Record<string, any>) => ({
+            Especial: { Id: id, Nombre: nombre }, Id_extra: null, Extra: null, Opcional: 0, Id_interno: id, ...extra });
+        const da = (racial: any, sustituye: any = null) => ({ Racial: racial, Id_extra: null, Extra: null, Sustituye: sustituye });
+        const ALAS = rasgo(50, 'Alas', { Progresion: [{ Medida: 'dg', Desde: 1, Velocidad: { Tipo: 'Volar', Pies: 0, Como_terrestre: true, Maniobrabilidad: { Id: 3, Nombre: 'Regular' } } }] });
+        const DISCIPULO = clase({
+            Id: 40, Nombre: 'Discípulo', Tipo_dado: { Id: 4, Nombre: 'd10' }, Puntos_habilidad: { Id: 1, Valor: 2 },
+            Habilidades: { Base: [ref(2, 'Trepar')], Custom: [] }, Desglose_niveles: [
+                nivel(1, { Especiales: [aptitud(61, 'Sentido ciego', { Raciales: [da(rasgo(51, "Sentido ciego 30'"))] })] }),
+                nivel(2, { Especiales: [aptitud(61, 'Sentido ciego', { Id_interno: 62, Raciales: [da(rasgo(52, "Sentido ciego 60'"), { Id: 51, Nombre: "Sentido ciego 30'" })] }),
+                    aptitud(63, 'Alas', { Raciales: [da(ALAS)] })] }),
+                nivel(3, { Especiales: [aptitud(64, 'Apoteosis', { Tipo_criatura: { Tipo: { Id: 7, Nombre: 'Dragón' }, Subtipo: null } })] }),
+            ],
+        });
+        const SUBTIPOS = [{ Id: 3, Nombre: 'Sangre dracónica', Incluido_en_tipo: { Id: 7, Nombre: 'Dragón' } },
+            { Id: 69, Nombre: 'Psiónico', Por_ser_psionico: true }] as any;
+        const HERENCIA = { ...dote(80, 'Herencia'), Subtipos: [{ Id: 3, Nombre: 'Sangre dracónica', Quita: false, Condicion: null }] };
+        const BERSERKER = { ...dote(81, 'Berserker'), Subtipos: [{ Id: 9, Nombre: 'Fuego', Quita: false, Condicion: 'Durante la furia' }] };
+        const PSIONICA = { ...dote(82, 'Cuerpo psiónico'), Tipos: [{ Id: 29, Nombre: 'Psiónica', Usado: 1, Requiere_psionico: true }] };
+        const conCatalogos = (svc: NuevoPersonajeService) => {
+            svc.setCatalogoTiposCriatura([TIPO, DRAGON]);
+            svc.setCatalogoSubtipos(SUBTIPOS);
+            svc.setCatalogoClases([GUERRERO, DISCIPULO]);
+            svc.setCatalogoDotes([...DOTES, HERENCIA, BERSERKER, PSIONICA]);
+            return svc;
+        };
+        const nombres = (svc: NuevoPersonajeService) => (svc.PersonajeCreacion.Raciales ?? []).map((r) => r.Nombre);
+
+        it('los rasgos llegan a su nivel, sustituyen al anterior y el vuelo es su velocidad terrestre; nada se guarda', () => {
+            const svc = conCatalogos(crear(HUMANO, { Fuerza: 13 }));
+            aplicarNivel(svc, DISCIPULO);
+            expect(nombres(svc)).toEqual(["Sentido ciego 30'"]);
+            expect(svc.PersonajeCreacion.Raciales[0]).toEqual(jasmine.objectContaining({ Origen: 'Discípulo 1: Sentido ciego', De_aptitud: true }));
+            aplicarNivel(svc, DISCIPULO);
+            expect(nombres(svc)).toEqual(["Sentido ciego 60'", 'Alas']);
+            expect(svc.PersonajeCreacion.Volar).toBe(svc.PersonajeCreacion.Correr);
+            expect(svc.PersonajeCreacion.Maniobrabilidad?.Nombre).toBe('Regular');
+            const guardado = guardar(svc, { clases: [{ id: 40, nombre: 'Discípulo' }] });
+            expect(guardado.entrada.colecciones?.raciales ?? []).toEqual([]);
+            expect(JSON.stringify(guardado.entrada)).toContain('"volar":0');
+
+            // Hidratado desde la ficha, igual, y al subir gana el tipo; se guarda el suyo.
+            const sube = conCatalogos(subir(guardado, HUMANO, [GUERRERO, DISCIPULO]));
+            expect(nombres(sube)).toEqual(["Sentido ciego 60'", 'Alas']);
+            aplicarNivel(sube, DISCIPULO);
+            expect(sube.PersonajeCreacion.Tipo_criatura.Nombre).toBe('Dragón');
+            expect(sube.identidadPrerrequisitosActual().subtipos.map((s) => s.id)).toContain(3);
+            expect(guardar(sube, { clases: [{ id: 40, nombre: 'Discípulo' }] }).entrada.personaje.idTipoCriatura).toBe(1);
+            expect(sube.PersonajeCreacion.Identidad_propia?.Tipo_criatura.Nombre).toBe('Humanoide');
+        });
+
+        it('el subtipo de una dote cuenta y no se guarda; el que solo tiene en un caso, no cuenta', () => {
+            const svc = conCatalogos(crear(HUMANO, { Fuerza: 13 }));
+            aplicarNivel(svc, GUERRERO, 'Fuerza', undefined, { dotes: [HERENCIA] });
+            expect(svc.PersonajeCreacion.Subtipos.map((s) => s.Nombre)).toEqual(['Sangre dracónica']);
+            aplicarNivel(svc, GUERRERO);
+            aplicarNivel(svc, GUERRERO, 'Fuerza', undefined, { dotes: [BERSERKER] });
+            expect(svc.PersonajeCreacion.Subtipos.map((s) => s.Nombre)).toEqual(['Sangre dracónica']);
+            const guardado = guardar(svc);
+            expect(guardado.entrada.colecciones?.subtipos ?? []).toEqual([]);
+            // De la ficha de la API, que ya lo trae, tampoco.
+            expect(guardar(conCatalogos(subir(guardado, HUMANO))).entrada.colecciones?.subtipos ?? []).toEqual([]);
+        });
+
+        it('una dote de un tipo psiónico pide ser psiónico: un nivel de una clase psiónica basta, aunque no tenga reserva', () => {
+            const PSI = clase({ Id: 41, Nombre: 'Guerrero psíquico', Tipo_dado: { Id: 4, Nombre: 'd8' }, Puntos_habilidad: { Id: 1, Valor: 2 },
+                Conjuros: { Psionicos: true }, Desglose_niveles: [nivel(1)] });
+            const svc = conCatalogos(crear(HUMANO, { Fuerza: 13 }));
+            svc.setCatalogoClases([GUERRERO, PSI]);
+            const evaluar = () => (svc as any).evaluarPrerrequisitosDote(PSIONICA, 0, '');
+            svc.PersonajeCreacion.desgloseClases = [{ Id: 7, Nombre: 'Guerrero', Nivel: 1 }];
+            expect(evaluar().estado).toBe('blocked_failed');
+            expect(evaluar().razones.join()).toContain('Ser psiónico');
+            svc.PersonajeCreacion.desgloseClases = [{ Id: 41, Nombre: 'Guerrero psíquico', Nivel: 1 }];
+            expect(evaluar().estado).toBe('eligible');
+        });
+    });
+
     it('un guerrero enano que sube de 1 a 4: los niveles 2 y 3 no piden incremento; el 4, sí, y sin dote (MJ p. 22)', () => {
         const svc = crear(ENANO, { Fuerza: 15, Constitucion: 13 });
         aplicarNivel(svc, GUERRERO);

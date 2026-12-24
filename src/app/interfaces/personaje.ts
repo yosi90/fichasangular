@@ -385,6 +385,15 @@ export interface Personaje extends PersonajeSimple {
      * incarnum). No se mandan al guardar: la API los deriva al leer la ficha (y entonces ya van en `Subtipos`).
      */
     Subtipos_por_reserva?: SubtipoRef[];
+    /** Como `Subtipos_por_reserva`: los de quien es psiónico (`Por_ser_psionico`). */
+    Subtipos_por_ser_psionico?: SubtipoRef[];
+    /**
+     * Solo en el motor de la creación: su tipo y sus subtipos sin los que ganan sus aptitudes de clase y sus dotes
+     * (`identidad-ganada.ts`), los que se guardan; `Tipo_criatura` y `Subtipos` son los de ahora.
+     */
+    Identidad_propia?: { Tipo_criatura: TipoCriatura; Subtipos: SubtipoRef[]; };
+    /** Solo en el motor: sus velocidades sin las que dan los rasgos de sus aptitudes, si dan alguna: las que se guardan. */
+    Velocidades_propias?: { Correr: number; Nadar: number; Volar: number; Trepar: number; Excavar: number; };
     Fuerza: number;
     ModFuerza: number;
     Destreza: number;

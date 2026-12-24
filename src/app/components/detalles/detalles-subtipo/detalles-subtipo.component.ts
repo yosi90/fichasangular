@@ -71,6 +71,7 @@ export class DetallesSubtipoComponent {
             ...(value?.Pierde_armadura_natural ? ['Sin armadura natural'] : []),
             // Lo tiene toda criatura con reserva de esencia (el incarnum).
             ...(value?.Por_reserva_esencia ? ['Con reserva de esencia'] : []),
+            ...(value?.Por_ser_psionico ? ['Con ser psiónico'] : []),
         ];
         const cambio = (valor: unknown) => toNumber(valor) !== 0 ? textoConSigno(toNumber(valor)) : null;
         this.datos = datosVisibles([

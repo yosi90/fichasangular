@@ -103,6 +103,7 @@ export function normalizeSubtipoResumen(raw: any): SubtipoResumen {
         Rasgos_tipo_quitados: idNombres(raw?.Rasgos_tipo_quitados),
         // Sin el campo (la caché de antes de la versión 8), no.
         Por_reserva_esencia: toBoolean(raw?.Por_reserva_esencia),
+        Por_ser_psionico: toBoolean(raw?.Por_ser_psionico),
         // Las vulnerabilidades e inmunidades a la energía de sus rasgos (caché `subtipos` 9, tanda 8z).
         ...camposDeEfectosEnergia(raw),
     };
@@ -187,6 +188,7 @@ export function normalizeSubtipoDetalle(raw: any): SubtipoDetalle {
         Rasgos: toArray(raw?.Rasgos).map((rasgo: any) => ({ ...rasgo, ...camposDeEfectosEnergia(rasgo) })),
         Rasgos_tipo_quitados: idNombres(raw?.Rasgos_tipo_quitados),
         Por_reserva_esencia: toBoolean(raw?.Por_reserva_esencia),
+        Por_ser_psionico: toBoolean(raw?.Por_ser_psionico),
         ...camposDeEfectosEnergia(raw),
         Plantillas: toArray(raw?.Plantillas).map((item: any) => ({
             Id: toNumber(item?.Id),

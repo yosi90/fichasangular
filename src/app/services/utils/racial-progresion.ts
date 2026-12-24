@@ -27,6 +27,8 @@ export interface VelocidadDeProgresion {
     Maniobrabilidad: { Id: number; Nombre: string; } | null;
     /** Los pies que se añaden a la que ya tiene. */
     Se_suma?: number;
+    /** Al menos, la de su velocidad terrestre. */
+    Como_terrestre?: boolean;
 }
 
 export interface DoteDeProgresion {
@@ -193,7 +195,8 @@ export function aplicarProgresionRacial(
                 resultado = resultado.filter(r => Number(r.Id) !== sustituye);
             const gana = fila.Gana;
             if (gana && Number(gana.Id) >= 0 && !resultado.some(r => Number(r.Id) === Number(gana.Id))) {
-                const nuevo: RacialDetalle = { ...gana, Origen: `${dueno.Nombre}, ${momentoDeProgresion(fila.Medida, Number(fila.Desde))}` };
+                const nuevo: RacialDetalle = { ...gana, Origen: `${dueno.Nombre}, ${momentoDeProgresion(fila.Medida, Number(fila.Desde))}`,
+                    ...(dueno.De_aptitud ? { De_aptitud: true } : {}) };
                 const posicion = resultado.indexOf(ultimo);
                 resultado.splice(posicion >= 0 ? posicion + 1 : resultado.length, 0, nuevo);
                 ultimo = nuevo;
@@ -209,7 +212,9 @@ export function aplicarProgresionRacial(
                 if (velocidad.Se_suma) {
                     const base = actual ?? { Pies: 0, Maniobrabilidad: velocidad.Maniobrabilidad ?? null };
                     velocidades[velocidad.Tipo] = { ...base, Se_suma: toInt(base.Se_suma) + pies };
-                } else if (!actual || pies > actual.Pies)
+                } else if (velocidad.Como_terrestre)
+                    velocidades[velocidad.Tipo] = { Pies: 0, Maniobrabilidad: velocidad.Maniobrabilidad ?? null, ...actual, Como_terrestre: true };
+                else if (!actual || pies > actual.Pies)
                     velocidades[velocidad.Tipo] = { ...actual, Pies: pies, Maniobrabilidad: velocidad.Maniobrabilidad ?? null };
             }
             if (fila.Tipo_dote)
@@ -255,13 +260,17 @@ export function conLaCifraDelRasgo(racial: RacialDetalle): RacialDetalle {
     };
 }
 
-/** La velocidad que cuenta: la que tiene o, si es menor, la que da la progresión, más la que se suma a la que ya tiene. */
+/**
+ * La velocidad que cuenta: la que tiene o, si es menor, la que da la progresión (`terrestre`, la suya, con
+ * `Como_terrestre`), más la que se suma a la que ya tiene.
+ */
 export function velocidadConProgresion(
     actual: number | null | undefined,
     tipo: TipoVelocidadProgresion,
     velocidades: ResultadoProgresionRacial['velocidades'],
+    terrestre = 0,
 ): number {
-    return Math.max(Number(actual) || 0, Number(velocidades[tipo]?.Pies) || 0) + toInt(velocidades[tipo]?.Se_suma);
+    return Math.max(Number(actual) || 0, Number(velocidades[tipo]?.Pies) || 0, velocidades[tipo]?.Como_terrestre ? Number(terrestre) || 0 : 0) + toInt(velocidades[tipo]?.Se_suma);
 }
 
 /**

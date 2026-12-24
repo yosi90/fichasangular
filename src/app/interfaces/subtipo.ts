@@ -100,6 +100,11 @@ export interface SubtipoResumen {
      */
     Por_reserva_esencia?: boolean;
     /**
+     * Lo tiene quien es psiónico (*Manual de psiónica expandido*, pág. 183): con un nivel de una clase psiónica o reserva de
+     * puntos de poder. La ficha lo añade (caché `Subtipos` 10, API 1.83.0).
+     */
+    Por_ser_psionico?: boolean;
+    /**
      * Las energías a las que hace vulnerable (+50 % del daño) e inmune, de sus rasgos (el frío: vulnerable al fuego e
      * inmune al frío; *Manual de monstruos*, pág. 312). Caché `subtipos` 9 (tanda 8z); sin el campo, ninguna.
      */
@@ -163,6 +168,8 @@ export interface SubtipoDetalle {
     Rasgos_tipo_quitados?: SubtipoRef[];
     /** Si lo tiene toda criatura con reserva de esencia, como en `SubtipoResumen`. */
     Por_reserva_esencia?: boolean;
+    /** Si lo tiene quien es psiónico, como en `SubtipoResumen`. */
+    Por_ser_psionico?: boolean;
     /** Las vulnerabilidades e inmunidades a la energía de sus rasgos, como en `SubtipoResumen` (tanda 8z). */
     Vulnerabilidades_energia?: EfectoEnergia[];
     Inmunidades_energia?: EfectoEnergia[];

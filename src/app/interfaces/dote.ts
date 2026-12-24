@@ -13,6 +13,16 @@ export interface DoteTipo {
      * raza que se lo salta (reglas épicas, tanda 2; `services/utils/dotes-epicas.ts`).
      */
     Solo_epica?: boolean;
+    /** Sus dotes piden ser psiónico (*Manual de psiónica expandido*, págs. 39-40; caché `dotes` 41). */
+    Requiere_psionico?: boolean;
+}
+
+/** Un subtipo de criatura que da la dote o que quita (`Quita`). Con `Condicion` («Durante la furia»), solo entonces: no cuenta. */
+export interface DoteSubtipo {
+    Id: number;
+    Nombre: string;
+    Quita: boolean;
+    Condicion: string | null;
 }
 
 export interface DoteExtraItem {
@@ -247,6 +257,10 @@ export interface Dote {
     Prerrequisitos_por_extra?: { Id_extra: number; Prerrequisitos: RequisitosDeExtra; }[];
     /** Las aptitudes sortílegas que da (caché `dotes` 40); sin el campo, ninguna. */
     Sortilegas?: DoteSortilega[];
+    /** El tipo de criatura que tiene quien la toma (Forjado por dragones; caché `dotes` 41); sin el campo, el suyo. */
+    Tipo_criatura?: { Id: number; Nombre: string; };
+    /** Los subtipos que da o quita (caché `dotes` 41); sin el campo, ninguno. */
+    Subtipos?: DoteSubtipo[];
 }
 
 /** Una aptitud sortílega que da una dote (Intuitivo, Linaje celestial). */

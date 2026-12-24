@@ -52,6 +52,8 @@ export interface RacialProgresionVelocidad {
     Pies: number;
     Maniobrabilidad: { Id: number; Nombre: string; } | null;
     Se_suma?: boolean;
+    /** Los pies son los de su velocidad terrestre (las alas del discípulo del dragón); `Pies`, 0. */
+    Como_terrestre?: boolean;
 }
 
 /**
@@ -217,6 +219,8 @@ export interface RacialDetalle {
      */
     Vulnerabilidades_energia?: EfectoEnergia[];
     Inmunidades_energia?: EfectoEnergia[];
+    /** Lo da una aptitud de clase del personaje (`identidad-ganada.ts`; ficha de la API 1.83.0): no se guarda con él. */
+    De_aptitud?: boolean;
 }
 
 /** Una raza o un tipo de criatura como el que cuenta quien tiene un rasgo («cuenta como»). */
