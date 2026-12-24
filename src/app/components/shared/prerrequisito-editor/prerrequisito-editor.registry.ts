@@ -117,7 +117,7 @@ function buildCatalogPayload(
     }
     if (tipo === 'idioma')
         return { ...base, Id_idioma: id, Idioma: context.getCatalogName(tipo, id) };
-    if (tipo === 'lanz_espontaneo' || tipo === 'poder_lanzar_conjuro')
+    if (tipo === 'lanz_espontaneo' || tipo === 'poder_lanzar_conjuro' || tipo === 'sortilega_conjuro')
         return { ...base, Id_conjuro: id, Conjuro: context.getCatalogName(tipo, id) };
     if (tipo === 'limite_tipo_dote')
         return { ...base, Id_tipo: id, Tipo_dote: context.getCatalogName(tipo, id) };
@@ -198,7 +198,7 @@ function buildValuePayload(row: PrerequisiteRowModel): Record<string, any> {
     // Con `Cantidad`, también las dotes de monstruo (catalogos.md, «Los prerrequisitos de las dotes de monstruo»).
     if (tipo === 'ataque_base' || tipo === 'dg' || tipo === 'nivel' || tipo === 'nivel_max' || tipo === 'reserva_psionica'
         || tipo === 'armas_naturales' || tipo === 'volar' || tipo === 'armadura_natural' || tipo === 'ataque_especial'
-        || tipo === 'trucos' || tipo === 'manos_minimas')
+        || tipo === 'trucos' || tipo === 'manos_minimas' || tipo === 'nadar' || tipo === 'dominios_minimos')
         return { ...base, Cantidad: valor };
     if (tipo === 'sortilega')
         return { ...base, Nivel_lanzador: valor };
@@ -242,7 +242,7 @@ function definition(
         withoutOptionalGroup: config.withoutOptionalGroup,
         comodinLabel: config.comodinLabel,
         isComplete: config.comodinLabel
-            ? (row) => row.comodin === true || (config.isComplete ?? (() => true))(row)
+            ? (row) => (row.comodin === true && (!config.valueLabel || toInt(row.valor, 0) > 0)) || (config.isComplete ?? (() => true))(row)
             : config.isComplete ?? (() => true),
         toPayload: config.toPayload ?? (() => null),
         createDefaultRow: () => createDefaultRow(type),
@@ -355,6 +355,24 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         isComplete: isValueOnlyComplete,
         toPayload: (row) => buildValuePayload(row),
     }),
+    definition('nadar', 'value-only', {
+        valueLabel: 'Velocidad de nado minima (pies)',
+        isComplete: isValueOnlyComplete,
+        toPayload: (row) => buildValuePayload(row),
+    }),
+    // Dominios a los que accede, sean cuales sean (Dominios espontáneos, El campeón completo, pág. 62; API 1.85.0).
+    definition('dominios_minimos', 'value-only', {
+        valueLabel: 'Dominios minimos',
+        isComplete: isValueOnlyComplete,
+        toPayload: (row) => buildValuePayload(row),
+    }),
+    // Un conjuro concreto como aptitud sortílega (Intensificar la oscuridad; API 1.85.0).
+    definition('sortilega_conjuro', 'catalog-only', {
+        requiredCatalogs: ['conjuros'],
+        catalogLabel: 'Conjuro',
+        isComplete: isCatalogOnlyComplete,
+        toPayload: buildCatalogPayload,
+    }),
     definition('armadura_natural', 'value-only', {
         valueLabel: 'Armadura natural minima',
         isComplete: isValueOnlyComplete,
@@ -417,6 +435,7 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
     definition('escuela_nivel', 'catalog-plus-value', {
         requiredCatalogs: ['escuelas'],
         catalogLabel: 'Escuela',
+        comodinLabel: 'Cualquier escuela',
         valueLabel: 'Nivel minimo',
         isComplete: isCatalogValueComplete,
         toPayload: buildCatalogPayload,

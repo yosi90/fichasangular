@@ -89,6 +89,9 @@ export type PrerequisiteType =
     | 'trucos'
     | 'manos_minimas'
     | 'volar'
+    | 'nadar'
+    | 'dominios_minimos'
+    | 'sortilega_conjuro'
     | TipoEditorMutacion;
 
 /**

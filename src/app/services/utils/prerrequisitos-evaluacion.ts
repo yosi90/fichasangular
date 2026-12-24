@@ -40,6 +40,44 @@ export function compararDeidad(pedido: Record<string, any>, deidad: DeidadDelPer
     return { grupoOpcional, evaluable: true, cumple, razonUnknown };
 }
 
+/** La escuela en la que está especializado el personaje (el mago especialista), con su nivel de lanzador arcano. */
+export interface EscuelaEspecialistaDelPersonaje {
+    id: number | null;
+    nombre: string;
+    nivelArcano?: number;
+}
+
+/**
+ * Ser mago especialista en una escuela con ese nivel de lanzador arcano (`escuela_nivel` de las dotes y `nivel_escuela` de
+ * las clases): la escuela, por su id o, sin él, por su nombre. La 0, «Cualquiera», es estar especializado en la que sea
+ * (Indulto de conjuro; API 1.85.0); con `Escuela_comodin: 'elegir'`, en la que se elige para la dote (`idEscuelaElegida`;
+ * Foco de escuela de magia metamágica), y mientras no se elija vale la que sea. Quien no se ha especializado no lo cumple.
+ */
+export function compararEscuelaEspecialista(
+    pedido: Record<string, any>,
+    escuela: EscuelaEspecialistaDelPersonaje | null | undefined,
+    nivelArcano: number,
+    idEscuelaElegida = 0
+): Omit<EvaluacionPrerrequisito, 'frase'> {
+    const id = primerIdPositivo(pedido, ['Id_escuela', 'id_escuela', 'IdEscuela', 'idEscuela', 'Id', 'id', 'i'])
+        || (leerComodin(pedido?.['Escuela_comodin']) === 'elegir' ? Math.max(0, toInt(idEscuelaElegida)) : 0);
+    const nombre = normalizarTexto(primerTexto(pedido, ['Escuela', 'escuela', 'Nombre', 'nombre']));
+    const cualquiera = id < 1 && toNumberOrNull(pedido?.['Id_escuela'] ?? pedido?.['id_escuela']) === 0;
+    const nivel = toNumberOrNull(['Nivel', 'nivel', 'Cantidad', 'cantidad', 'Valor', 'valor', 'c', 'n']
+        .map((clave) => pedido?.[clave]).find((valor) => valor !== undefined && valor !== null));
+    const suId = toNumber(escuela?.id);
+    const suNombre = normalizarTexto(escuela?.nombre ?? '');
+    const mismoNombre = nombre.length > 0 && suNombre === nombre;
+    const esLaSuya = cualquiera ? suId > 0 || suNombre.length > 0 : id > 0 && suId > 0 ? suId === id : mismoNombre;
+    const evaluable = nivel !== null && (cualquiera || id > 0 || nombre.length > 0);
+    return {
+        grupoOpcional: grupoOpcionalPrerrequisito(pedido),
+        evaluable,
+        cumple: evaluable && esLaSuya && toNumber(escuela?.nivelArcano ?? nivelArcano) >= nivel,
+        razonUnknown: 'Prerrequisito de escuela de especialista con formato no reconocido',
+    };
+}
+
 /** Lo que dice la evaluación de un prerrequisito contra el personaje. */
 export interface EvaluacionPrerrequisito {
     /** 0 es obligatorio; el mismo número mayor que 0, alternativas (basta con una). */

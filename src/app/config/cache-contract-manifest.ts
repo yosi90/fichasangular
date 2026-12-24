@@ -88,7 +88,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 40, con `Vulnerabilidades_energia` e `Inmunidades_energia` en sus raciales (tanda 8z; API 1.70.0).
     // 41 con las dotes de la 36 dentro (el prerrequisito `exclusiva`) (contenido de los manuales, lote 1; API 1.72.0).
     // 43 con los puntos de poder de los rasgos y las dotes completos que lleva (`Puntos_poder`…; API 1.81.0).
-    { key: "monstruos", label: "Monstruos", schemaVersion: 43 },
+    // 44, con las dotes de la 43 dentro (API 1.85.0).
+    { key: "monstruos", label: "Monstruos", schemaVersion: 44 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     // 2 con `Montura`: alguna fila de su lista es de una montura (tanda 8j; API 1.55.0).
@@ -107,12 +108,14 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 32, con ídem en los raciales de su monstruo (tanda 8z; API 1.70.0).
     // 33, con las dotes de la 36 en su monstruo (el prerrequisito `exclusiva`) (contenido de los manuales, lote 1; API 1.72.0).
     // 35 con los puntos de poder de los rasgos y las dotes completos que lleva (`Puntos_poder`…; API 1.81.0).
-    { key: "familiares", label: "Familiares", schemaVersion: 35 },
+    // 36, con las dotes de la 43 dentro (API 1.85.0).
+    { key: "familiares", label: "Familiares", schemaVersion: 36 },
     // `companeros` 32, con el león marino y el aracnófago en la lista de Bestia compañera (tanda 8w; API 1.67.0).
     // 33, con ídem en los raciales de su monstruo (tanda 8z; API 1.70.0).
     // 34, ídem (contenido de los manuales, lote 1; API 1.72.0).
     // 36 con los puntos de poder de los rasgos y las dotes completos que lleva (`Puntos_poder`…; API 1.81.0).
-    { key: "companeros", label: "Compañeros animales", schemaVersion: 36 },
+    // 37, con las dotes de la 43 dentro (API 1.85.0).
+    { key: "companeros", label: "Compañeros animales", schemaVersion: 37 },
     // 4 con `Repite_cada` en cada aptitud (el Conjuro de familiar del familiar épico, al 21 y cada 10; tanda 8i; API 1.54.0).
     { key: "familiares_progresion", label: "Progresión del familiar", schemaVersion: 4 },
     // 27 desde la `Progresion` de cada racial (lo que crece con los DG o llega por nivel, 2026-11-12) y 28 desde sus
@@ -147,7 +150,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 57, con `Linea_de_sangre`, `Armadura_natural`, `Otra_si_la_tiene`, `Se_suma`, la medida `linea`, `Alternativa` y
     // `Condicion` en sus raciales (las líneas de sangre; API 1.82.0).
     // 58, con `Como_terrestre` en la velocidad de la progresión de sus raciales (API 1.83.0).
-    { key: "razas", label: "Razas", schemaVersion: 59 },
+    { key: "razas", label: "Razas", schemaVersion: 60 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 3 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
@@ -198,7 +201,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 39 con `Modificadores.Puntos_poder`, `Puntos_poder_crece`, `Puntos_poder_por_dote` y `Puntos_poder_id_tipo_dote` (Talento innato, Talento psiónico, Mente deformada; API 1.81.0).
     // 40 con `Sortilegas` (`[{ Conjuro, Nivel_lanzador, Usos_diarios, Mejora }]`: las sortílegas que da la dote; API 1.82.0).
     // 41, con `Requiere_psionico` en sus `Tipos`, `Tipo_criatura` y `Subtipos` (`[{ Id, Nombre, Quita, Condicion }]`; API 1.83.0).
-    { key: "dotes", label: "Dotes", schemaVersion: 42 },
+    // 43, con los prerrequisitos `nadar`, `dominios_minimos`, `sortilega_conjuro`, `forma_de_lanzar` y `deidad_patrona` (API 1.85.0).
+    { key: "dotes", label: "Dotes", schemaVersion: 43 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de
@@ -261,7 +265,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 66, con `Nivel_personaje` en sus `Desglose_niveles` (la progresión racial por pasos; API 1.81.0).
     // 67, con `Linea_de_sangre` (la clase de los niveles de una línea de sangre; API 1.82.0).
     // 68, con `Raciales` y `Tipo_criatura` en los `Especiales` de sus niveles (lo que da una aptitud de clase; API 1.83.0).
-    { key: "clases", label: "Clases", schemaVersion: 69 },
+    { key: "clases", label: "Clases", schemaVersion: 70 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -351,7 +355,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 37 con `Ca_modificadores` (`[{ Objetivo, Modo, Valor, Caracteristica, Minimo, Tamano }]`) y los rasgos a elegir
     // (`Raciales[].Opcional` y `Grupos_raciales`; API 1.80.0).
     // 38 con los puntos de poder de los rasgos y las dotes completos que lleva (`Puntos_poder`…; API 1.81.0).
-    { key: "plantillas", label: "Plantillas", schemaVersion: 38 },
+    // 39, con las dotes de la 43 dentro (API 1.85.0).
+    { key: "plantillas", label: "Plantillas", schemaVersion: 39 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 2 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
     // Versión 2 (tanda 8y; API 1.69.0): `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor_base, Por_esencia, Id_actitud,
@@ -363,6 +368,6 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // Al día con `CACHES` de la API 1.69.0 (tanda 8y, 2026-12-18): las versiones de arriba y las cachés que faltaban.
     { key: "trucos", label: "Trucos", schemaVersion: 1 },
     { key: "companeros_progresion", label: "Progresión del compañero animal", schemaVersion: 4 },
-    { key: "raciales", label: "Raciales", schemaVersion: 5 },
+    { key: "raciales", label: "Raciales", schemaVersion: 6 },
     { key: "capacidades_carga", label: "Capacidad de carga", schemaVersion: 1 },
 ];

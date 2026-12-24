@@ -92,6 +92,14 @@ function cuentaComoDeRaciales(raciales: unknown, catalogo: 'raza' | 'tipo_criatu
         .map((c) => crearClave(c?.Id, c?.Nombre));
 }
 
+/** Los subtipos de las razas como las que cuenta por sus rasgos (el enano de Midgard: el de los enanos), como la API. */
+function subtiposDeCuentaComo(raciales: unknown): (ClaveEntidadPrerrequisito | null)[] {
+    return toArray<any>(raciales)
+        .flatMap((racial) => toArray<any>(racial?.Cuenta_como))
+        .flatMap((c) => toArray<any>(c?.Subtipos))
+        .map((s) => crearClave(s?.Id, s?.Nombre));
+}
+
 /** Lo que necesita la identidad para los subtipos que incluye un tipo (C24): el catálogo y el tipo de ahora. */
 export interface OpcionesIdentidadPrerrequisitos {
     /** El catálogo de subtipos, con su `Incluido_en_tipo`. */
@@ -146,6 +154,7 @@ export function buildIdentidadPrerrequisitos(
             ...subtiposRazaEfectiva.map((s) => crearClave((s as any)?.Id, (s as any)?.Nombre)),
             ...subtiposRazaBase.map((s) => crearClave((s as any)?.Id, (s as any)?.Nombre)),
             ...subtiposDerivados.map((s) => crearClave((s as any)?.Id, (s as any)?.Nombre)),
+            ...subtiposDeCuentaComo(rasgos),
             ...subtiposPorSuTipo.map((s) => crearClave(s.Id, s.Nombre)),
         ]),
     };

@@ -54,6 +54,10 @@ export interface ClaseLanzadoraParaExtras {
      * los `conjurosLanzables`, y su tipo es el de esos conjuros (C1 de la revisión del máster de la 8o).
      */
     preparaDeTodaSuLista?: boolean;
+    /** Si lanza sus conjuros espontáneamente, sin prepararlos (el hechicero, el bardo), para `forma_de_lanzar`. */
+    espontanea?: boolean;
+    /** Si ya lanza algún conjuro con ella (el paladín de 1.er nivel, no). */
+    lanzaConjuros?: boolean;
 }
 
 /** Un extra de una clase lanzadora: la clase y, en la dote que da un espacio de conjuro, su nivel. */

@@ -12,7 +12,7 @@ import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento }
 import { extraComparable, normalizarTexto, primerEntero, primerIdPositivo, primerTexto, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { FRASE_SER_PSIONICO, frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
-import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
+import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, compararEscuelaEspecialista, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 import { ClaseLanzadoraParaExtras, lanzaSuNivelMaximoComo } from './dote-extras-de-criatura';
 
@@ -106,6 +106,10 @@ export interface DoteEvaluacionContexto {
      * un personaje, 0). Sin el dato, 0.
      */
     velocidadVuelo?: number;
+    /** Su velocidad de nado en pies (`nadar`: Ataque nadando). Sin el dato, 0. */
+    velocidadNado?: number;
+    /** Los conjuros que tiene como aptitud sortílega (`conjurosDeSortilegas`), para `sortilega_conjuro` (la oscuridad del drow). */
+    conjurosSortilegos?: ReadonlySet<number>;
     armaduraNatural?: number;
     nivelLanzadorSortilegas?: number;
     ataquesEspeciales?: number;
@@ -116,7 +120,7 @@ export interface DoteEvaluacionContexto {
      * Las clases con las que lanza conjuros, para `lanzar_nivel_maximo` (Capacidad de conjuros mejorada y Conocimiento de
      * conjuros; reglas épicas, tanda 4). Sin el dato, ninguna.
      */
-    clasesLanzadoras?: ReadonlyArray<Pick<ClaseLanzadoraParaExtras, 'arcana' | 'divina' | 'lanzaSuNivelMaximo'>>;
+    clasesLanzadoras?: ReadonlyArray<Pick<ClaseLanzadoraParaExtras, 'arcana' | 'divina' | 'lanzaSuNivelMaximo' | 'espontanea' | 'lanzaConjuros'>>;
     /**
      * Los ids de las dotes del personaje que cuentan para las dotes excluyentes (`exclusiva`): sin las que conserva sin sus
      * prerrequisitos ni las que mantiene como homebrew (`requisitos_dote`), como la API (`utils/dotes_excluyentes.py`).
@@ -137,6 +141,11 @@ export interface DoteEvaluacionContexto {
  */
 export function nivelLanzadorMaximoDeSortilegas(sortilegas: ReadonlyArray<{ Nivel_lanzador?: number | string | null; Nivel_lanzador_total?: number | null; }> | null | undefined): number {
     return (sortilegas ?? []).reduce((maximo, s) => Math.max(maximo, s?.Nivel_lanzador_total ?? primerEntero(s?.Nivel_lanzador) ?? 0), 0);
+}
+
+/** Los ids de los conjuros de esas aptitudes sortílegas (`sortilega_conjuro`). */
+export function conjurosDeSortilegas(sortilegas: ReadonlyArray<{ Conjuro?: { Id?: number; } | null; }> | null | undefined): Set<number> {
+    return new Set((sortilegas ?? []).map((s) => toInt(s?.Conjuro?.Id)).filter((id) => id > 0));
 }
 
 /**
@@ -374,32 +383,6 @@ function buildEvaluacionDg(entry: Record<string, any>, ctx: DoteEvaluacionContex
         evaluable,
         cumple: evaluable ? actual >= requerido : false,
         razonUnknown: 'Prerrequisito dg con formato no reconocido',
-    };
-}
-
-function buildEvaluacionEscuelaNivel(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
-    const idEscuelaReq = primerIdPositivo(entry, ['Id_escuela', 'id_escuela', 'IdEscuela', 'idEscuela', 'Id', 'id', 'i']);
-    const nombreEscuelaReq = primerTexto(entry, ['Escuela', 'escuela', 'Nombre', 'nombre']);
-    const nombreEscuelaReqNorm = normalizarTexto(nombreEscuelaReq);
-    const nivelReq = parseNumber(entry, ['Nivel', 'nivel', 'Cantidad', 'cantidad', 'Valor', 'valor', 'c', 'n']);
-    const escuelaEspecialista = ctx.escuelaEspecialista;
-    const idEscuelaActual = toNumber(escuelaEspecialista?.id);
-    const nombreEscuelaActualNorm = normalizarTexto(escuelaEspecialista?.nombre ?? '');
-    const nivelArcanoActual = toNumber(escuelaEspecialista?.nivelArcano ?? ctx.lanzador.arcano);
-    const tieneEscuelaReq = idEscuelaReq > 0 || nombreEscuelaReqNorm.length > 0;
-    const tieneEscuelaActual = idEscuelaActual > 0 || nombreEscuelaActualNorm.length > 0;
-    const evaluable = Number.isFinite(nivelReq) && tieneEscuelaReq && tieneEscuelaActual;
-    const coincideEscuela = idEscuelaReq > 0
-        ? (idEscuelaActual > 0
-            ? idEscuelaActual === idEscuelaReq
-            : (nombreEscuelaReqNorm.length > 0 && nombreEscuelaActualNorm === nombreEscuelaReqNorm))
-        : nombreEscuelaReqNorm.length > 0 && nombreEscuelaActualNorm === nombreEscuelaReqNorm;
-    return {
-        grupoOpcional,
-        evaluable,
-        cumple: evaluable ? coincideEscuela && nivelArcanoActual >= nivelReq : false,
-        razonUnknown: 'Prerrequisito escuela_nivel con formato no reconocido',
     };
 }
 
@@ -767,7 +750,7 @@ function evaluateFamily(
     if (keyNorm === 'dote')
         return entries.map((entry) => buildEvaluacionDote(entry, ctx, idExtraSeleccionado, extraSeleccionado, armaNatural));
     if (keyNorm === 'escuela_nivel')
-        return entries.map((entry) => buildEvaluacionEscuelaNivel(entry, ctx));
+        return entries.map((entry) => compararEscuelaEspecialista(entry, ctx.escuelaEspecialista, toNumber(ctx.lanzador.arcano), idExtraSeleccionado));
     if (keyNorm === 'lanzador_arcano')
         return entries.map((entry) => buildEvaluacionLanzador(entry, toNumber(ctx.lanzador.arcano), 'arcano'));
     if (keyNorm === 'lanzador_divino')
@@ -801,6 +784,44 @@ function evaluateFamily(
                 razonUnknown: 'Prerrequisito lanzar_nivel_maximo con formato no reconocido',
             };
         });
+    }
+    // Preparar los conjuros o lanzarlos espontáneamente, con una clase que ya los lance (Cogitación alacre, Metamagia
+    // rápida; El mago completo, págs. 37 y 46; API 1.85.0).
+    if (keyNorm === 'forma_de_lanzar') {
+        return entries.map((entry) => {
+            const forma = normalizarTexto(`${pick(entry, ['Forma', 'forma']) ?? ''}`);
+            const tipo = normalizarTexto(`${pick(entry, ['Tipo', 'tipo']) ?? 'cualquiera'}`);
+            const evaluable = ['preparada', 'espontanea'].includes(forma) && ['cualquiera', 'arcano', 'divino'].includes(tipo);
+            return {
+                grupoOpcional: grupoOpcionalPrerrequisito(entry),
+                evaluable,
+                cumple: evaluable && (ctx.clasesLanzadoras ?? []).some((clase) => clase.lanzaConjuros === true
+                    && !!clase.espontanea === (forma === 'espontanea')
+                    && (tipo === 'cualquiera' || (tipo === 'arcano' ? clase.arcana : clase.divina))),
+                razonUnknown: 'Prerrequisito forma_de_lanzar con formato no reconocido',
+            };
+        });
+    }
+    // Un conjuro concreto como aptitud sortílega (Intensificar la oscuridad; API 1.85.0).
+    if (keyNorm === 'sortilega_conjuro') {
+        return entries.map((entry) => {
+            const idConjuro = primerIdPositivo(entry, ['Id_conjuro', 'id_conjuro']);
+            return {
+                grupoOpcional: grupoOpcionalPrerrequisito(entry),
+                evaluable: idConjuro > 0,
+                cumple: idConjuro > 0 && !!ctx.conjurosSortilegos?.has(idConjuro),
+                razonUnknown: 'Prerrequisito sortilega_conjuro con formato no reconocido',
+            };
+        });
+    }
+    // Una deidad tutelar, cualquiera (Creyente auténtico; API 1.85.0).
+    if (keyNorm === 'deidad_patrona') {
+        return entries.map((entry) => ({
+            grupoOpcional: grupoOpcionalPrerrequisito(entry),
+            evaluable: true,
+            cumple: toNumber(ctx.deidad?.id) > 0 || `${ctx.deidad?.nombre ?? ''}`.trim().length > 0,
+            razonUnknown: '',
+        }));
     }
     if (keyNorm === 'conjuros_escuela')
         return entries.map((entry) => buildEvaluacionConjuroEscuela(entry, ctx));
@@ -842,6 +863,8 @@ function evaluateFamily(
     const DE_MONSTRUO: Record<string, number | undefined> = {
         armas_naturales: ctx.armasNaturales,
         volar: ctx.velocidadVuelo,
+        nadar: ctx.velocidadNado,
+        dominios_minimos: ctx.dominios?.length,
         armadura_natural: ctx.armaduraNatural,
         sortilega: ctx.nivelLanzadorSortilegas,
         ataque_especial: ctx.ataquesEspeciales,

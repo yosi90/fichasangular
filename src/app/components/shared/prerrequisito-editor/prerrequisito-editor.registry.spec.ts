@@ -78,6 +78,19 @@ describe('prerrequisito-editor.registry', () => {
         expect(Object.keys(payload['caracteristica'][1])).not.toContain('Maximo');
     });
 
+    it('serializa la velocidad de nado, los dominios mínimos, el conjuro como aptitud sortílega y cualquier escuela de especialista', () => {
+        const payload = buildPrerequisitePayload([
+            row({ tipo: 'nadar', valor: 1 }),
+            row({ tipo: 'dominios_minimos', valor: 2 }),
+            row({ tipo: 'sortilega_conjuro', id: 85 }),
+            row({ tipo: 'escuela_nivel', id: 0, valor: 1, comodin: true }),
+        ], context);
+        expect(payload['nadar']).toEqual([{ Cantidad: 1 }]);
+        expect(payload['dominios_minimos']).toEqual([{ Cantidad: 2 }]);
+        expect(payload['sortilega_conjuro'][0]).toEqual(jasmine.objectContaining({ Id_conjuro: 85 }));
+        expect(payload['escuela_nivel'][0]).toEqual(jasmine.objectContaining({ Id_escuela: 0, Nivel: 1 }));
+    });
+
     it('serializa clase_especial con id_extra', () => {
         const payload = buildPrerequisitePayload([
             row({ tipo: 'clase_especial', id: 8, id_extra: 0 }),

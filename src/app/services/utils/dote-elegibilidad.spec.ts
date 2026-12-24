@@ -1,6 +1,7 @@
 import { Dote } from 'src/app/interfaces/dote';
 import { buildIdentidadPrerrequisitos } from './identidad-prerrequisitos';
 import {
+    conjurosDeSortilegas,
     cumpleArmasNaturalesDeLaDote,
     DoteEvaluacionContexto,
     dotesConCuentaComo,
@@ -1303,5 +1304,79 @@ describe('dote-elegibilidad: la plantilla con su subtipo (Herencia humana)', () 
         expect(cumple('Humano', ['Semidragón'])).toBe('eligible');
         expect(cumple('Humano', [])).toBe('blocked_failed');
         expect(cumple('Elfo', ['Semidragón'])).toBe('blocked_failed');
+    });
+
+    describe('lo que pedían las dotes sin prerrequisitos guardados (API 1.85.0)', () => {
+        const evaluar = (Prerrequisitos: Record<string, any[]>, parcial: Partial<DoteEvaluacionContexto> = {}) =>
+            evaluarElegibilidadDote({ dote: crearDoteBase({ Prerrequisitos } as any), contexto: crearContextoBase(parcial) }).estado;
+        const clase = (arcana: boolean, espontanea: boolean, lanzaConjuros = true) =>
+            ({ arcana, divina: !arcana, lanzaSuNivelMaximo: false, espontanea, lanzaConjuros });
+
+        it('la velocidad de nado y los dominios, sean cuales sean', () => {
+            const nadar = { nadar: [{ Cantidad: 1, Opcional: 0, Frase: 'Velocidad de nado' }] };
+            expect([evaluar(nadar), evaluar(nadar, { velocidadNado: 30 })]).toEqual(['blocked_failed', 'eligible']);
+            const dos = { dominios_minimos: [{ Cantidad: 2, Opcional: 0, Frase: 'Acceso a 2 dominios' }] };
+            const uno = [{ id: 3, nombre: 'Ley' }];
+            expect([evaluar(dos), evaluar(dos, { dominios: uno }), evaluar(dos, { dominios: [...uno, { id: 15, nombre: 'Fuego' }] })])
+                .toEqual(['blocked_failed', 'blocked_failed', 'eligible']);
+        });
+
+        it('un conjuro concreto como aptitud sortílega', () => {
+            const oscuridad = { sortilega_conjuro: [{ Id_conjuro: 85, Conjuro: 'Oscuridad', Opcional: 0, Frase: 'Oscuridad como aptitud sortílega' }] };
+            const con = (id: number) => ({ conjurosSortilegos: conjurosDeSortilegas([{ Conjuro: { Id: id } }, { Conjuro: null }]) });
+            expect([evaluar(oscuridad), evaluar(oscuridad, con(24)), evaluar(oscuridad, con(85))]).toEqual(['blocked_failed', 'blocked_failed', 'eligible']);
+        });
+
+        it('preparar los conjuros o lanzarlos espontáneamente, con una clase que ya los lance', () => {
+            const forma = (Forma: string, Tipo: string) => ({ forma_de_lanzar: [{ Forma, Tipo, Opcional: 0, Frase: 'La forma de lanzar' }] });
+            const mago = { clasesLanzadoras: [clase(true, false)] };
+            const hechicero = { clasesLanzadoras: [clase(true, true)] };
+            const clerigo = { clasesLanzadoras: [clase(false, false)] };
+            expect([mago, hechicero, clerigo, {}].map((c) => evaluar(forma('preparada', 'arcano'), c)))
+                .toEqual(['eligible', 'blocked_failed', 'blocked_failed', 'blocked_failed']);
+            expect([mago, hechicero, clerigo].map((c) => evaluar(forma('espontanea', 'cualquiera'), c)))
+                .toEqual(['blocked_failed', 'eligible', 'blocked_failed']);
+            expect(evaluar(forma('preparada', 'cualquiera'), { clasesLanzadoras: [clase(false, false, false)] }))
+                .withContext('el paladín de 1.er nivel aún no lanza').toBe('blocked_failed');
+            expect(evaluar(forma('a gritos', 'arcano'), mago)).toBe('blocked_unknown');
+        });
+
+        it('una deidad tutelar, cualquiera', () => {
+            const deidad = { deidad_patrona: [{ Opcional: 0, Frase: 'Tener una deidad tutelar' }] };
+            expect([evaluar(deidad), evaluar(deidad, { deidad: { id: 18, nombre: 'Pelor' } })]).toEqual(['blocked_failed', 'eligible']);
+        });
+
+        it('ser mago especialista, de la escuela que pide o de cualquiera; quien no lo es no lo cumple', () => {
+            const escuela = (Id_escuela: number, Escuela: string) => ({ escuela_nivel: [{ Id_escuela, Escuela, Nivel: 1, Opcional: 0, Frase: 'Mago especialista' }] });
+            const ilusionista = { escuelaEspecialista: { id: 6, nombre: 'Ilusión', nivelArcano: 1 } };
+            const generalista = { escuelaEspecialista: { id: null, nombre: '', nivelArcano: 1 } };
+            expect([evaluar(escuela(0, 'Cualquiera'), ilusionista), evaluar(escuela(0, 'Cualquiera'), generalista)]).toEqual(['eligible', 'blocked_failed']);
+            expect([evaluar(escuela(6, 'Ilusión'), ilusionista), evaluar(escuela(7, 'Nigromancia'), ilusionista), evaluar(escuela(6, 'Ilusión'), generalista)])
+                .toEqual(['eligible', 'blocked_failed', 'blocked_failed']);
+        });
+
+        it('ser mago especialista en la escuela que se elige para la dote; sin elegirla aún, en cualquiera', () => {
+            const dote = crearDoteBase({ Prerrequisitos: { escuela_nivel: [
+                { Id_escuela: 0, Escuela: 'Elegir', Escuela_comodin: 'elegir', Nivel: 1, Opcional: 0, Frase: 'Mago especialista en la escuela elegida' },
+            ] } as any });
+            const con = (idExtraSeleccionado: number, id: number | null) => evaluarElegibilidadDote({
+                dote, contexto: crearContextoBase({ escuelaEspecialista: { id, nombre: '', nivelArcano: 1 } }), idExtraSeleccionado,
+            }).estado;
+            expect([con(6, 6), con(7, 6), con(0, 6), con(0, null), con(6, null)])
+                .toEqual(['eligible', 'blocked_failed', 'eligible', 'blocked_failed', 'blocked_failed']);
+        });
+
+        it('la misma raza en varios grupos: el gnomo, o las tres cosas', () => {
+            const tuneles = {
+                raza: [1, 2].map((Opcional) => ({ Id_raza: 4, Raza: 'Gnomo', Opcional, Frase: 'Gnomo' })),
+                ataque_base: [{ Ataque_base: 4, Opcional: 1, Frase: 'Ataque base +4' }],
+                caracteristica: [{ Id_caracteristica: 2, Caracteristica: 'Destreza', Cantidad: 13, Opcional: 2, Frase: 'Destreza 13' }],
+            };
+            const gnomo = buildIdentidadPrerrequisitos({ Id: 4, Nombre: 'Gnomo', Tipo_criatura: { Id: 1, Nombre: 'Humanoide' } } as any, null, []);
+            expect(evaluar(tuneles, { identidad: gnomo })).toBe('eligible');
+            expect(evaluar(tuneles, { ataqueBase: 4 })).withContext('sin la destreza').toBe('blocked_failed');
+            const agil = { Fuerza: 10, Destreza: 13, Constitucion: 10, Inteligencia: 10, Sabiduria: 10, Carisma: 10 };
+            expect(evaluar(tuneles, { ataqueBase: 4, caracteristicas: agil })).toBe('eligible');
+        });
     });
 });

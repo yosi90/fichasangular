@@ -248,4 +248,6 @@ export interface RacialCuentaComo {
     Catalogo: 'raza' | 'tipo_criatura';
     Id: number;
     Nombre: string;
+    /** Los subtipos de esa raza, si tiene: también cuentan (API 1.85.0). */
+    Subtipos?: { Id: number; Nombre: string; }[];
 }

@@ -37,6 +37,7 @@ export const ID_DE_LECTURA: Partial<Readonly<Record<PrerequisiteType, string>>> 
     idioma: 'Id_idioma',
     lanz_espontaneo: 'Id_conjuro',
     poder_lanzar_conjuro: 'Id_conjuro',
+    sortilega_conjuro: 'Id_conjuro',
     limite_tipo_dote: 'Id_tipo',
     nivel_de_clase: 'Id_clase',
     alternativa_clase: 'Id_clase',
@@ -82,6 +83,8 @@ export const VALOR_DE_LECTURA: Partial<Readonly<Record<PrerequisiteType, string>
     tipo_dote: 'Cantidad',
     manos_minimas: 'Cantidad',
     volar: 'Cantidad',
+    nadar: 'Cantidad',
+    dominios_minimos: 'Cantidad',
 };
 
 /**

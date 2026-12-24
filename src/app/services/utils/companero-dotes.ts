@@ -5,7 +5,7 @@ import { CompaneroMejora, CompaneroMonstruoDetalle, MonstruoHabilidad } from 'sr
 import { armasNaturalesDelCompanero, dadosGolpeCompanero } from 'src/app/services/utils/companero-reglas';
 import { caracteristicaPorId, modificadorCaracteristica, sinPuntuacion } from 'src/app/services/utils/caracteristicas';
 import { daIncrementoPorNivelDePersonaje } from 'src/app/services/utils/clase-niveles';
-import { DoteEvaluacionContexto, dotesConCuentaComo, nivelLanzadorMaximoDeSortilegas } from 'src/app/services/utils/dote-elegibilidad';
+import { conjurosDeSortilegas, DoteEvaluacionContexto, dotesConCuentaComo, nivelLanzadorMaximoDeSortilegas } from 'src/app/services/utils/dote-elegibilidad';
 import { HabilidadParaPrerrequisitos } from 'src/app/services/utils/prerrequisitos-evaluacion';
 import { claveDeDote, extraComparable, normalizarTexto, sinRepetidos, toInt } from 'src/app/services/utils/normalizacion';
 import { costeDelTruco } from 'src/app/services/utils/truco-coste';
@@ -367,6 +367,8 @@ export function contextoDeDotesDelCompanero(companero: CompaneroMonstruoDetalle,
         velocidadVuelo: toInt(companero?.Movimientos?.Volar),
         armaduraNatural: toInt(companero?.Defensa?.Armadura_natural),
         nivelLanzadorSortilegas: nivelLanzadorMaximoDeSortilegas(companero?.Sortilegas),
+        conjurosSortilegos: conjurosDeSortilegas(companero?.Sortilegas),
+        velocidadNado: toInt(companero?.Movimientos?.Nadar),
         ataquesEspeciales: (companero?.Ataques_especiales ?? []).length,
         trucosConocidos: trucosQueSabeElCompanero(companero),
     };

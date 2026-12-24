@@ -1,3 +1,4 @@
+import { normalizarCuentaComo } from './racial-mapper';
 import {
     buildIdentidadPrerrequisitos,
     coincideClaveEntidad,
@@ -57,6 +58,16 @@ describe('identidad-prerrequisitos', () => {
         ]);
         expect(extraerIdsPositivos(conRasgos.razas)).toEqual([6]);
         expect(extraerIdsPositivos(conRasgos.tiposCriatura)).toEqual([1, 10]);
+    });
+
+    it('cuenta también los subtipos de la raza como la que cuenta (el enano de Midgard, el de los enanos), como la API', () => {
+        const midgard = {
+            Id: 480, Nombre: 'Enano de Midgard', Tipo_criatura: { Id: 2, Nombre: 'Ajeno' }, Subtipos: [{ Id: 8, Nombre: 'Nativo' }],
+            Raciales: [{ Id: 35406, Nombre: 'Sangre enana', Cuenta_como: normalizarCuentaComo([
+                { Catalogo: 'raza', Id: 10, Nombre: 'Enano', Subtipos: [{ Id: 3, Nombre: 'Enano' }] },
+            ]) }],
+        } as any;
+        expect(extraerIdsPositivos(buildIdentidadPrerrequisitos(midgard, null).subtipos)).toEqual([8, 3]);
     });
 
     it('hace matching por id y por nombre normalizado', () => {

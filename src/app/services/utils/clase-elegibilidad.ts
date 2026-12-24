@@ -8,7 +8,7 @@ import { normalizarTexto, primerIdPositivo, primerTexto, textosUnicos, toArray, 
 import { avisoSinComprobar, frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
 import { esClaseDeLinea, esClasePorPasos } from './clase-niveles';
 import { lanzaConjurosDiarios } from './nivel-lanzador-personaje';
-import { AptitudParaPrerrequisitos, ConjuroParaPrerrequisitos, EvaluacionPrerrequisito, DeidadDelPersonaje, ExClaseDelPersonaje, SalvacionesBase, compararDeidad, compararExClase, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
+import { AptitudParaPrerrequisitos, ConjuroParaPrerrequisitos, EvaluacionPrerrequisito, DeidadDelPersonaje, ExClaseDelPersonaje, SalvacionesBase, compararDeidad, compararEscuelaEspecialista, compararExClase, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
 import { esPnj, TipoPersonaje } from './tipo-personaje';
 
@@ -480,36 +480,6 @@ function buildEvaluacionDg(entry: Record<string, any>, ctx: ClaseEvaluacionConte
     };
 }
 
-function buildEvaluacionNivelEscuela(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
-    const idEscuelaReq = primerIdPositivo(entry, ["Id_escuela", "id_escuela", "IdEscuela", "idEscuela", "Id", "id", "i"]);
-    const nombreEscuelaReq = primerTexto(entry, ["Escuela", "escuela", "Nombre", "nombre"]);
-    const nombreEscuelaReqNorm = normalizarTexto(nombreEscuelaReq);
-    const nivelReq = parseNumber(entry, ["Cantidad", "cantidad", "Nivel", "nivel", "Valor", "valor", "c", "n"]);
-    const escuela = ctx.escuelaEspecialista;
-    const idEscuelaActual = toNumber(escuela?.id);
-    const nombreEscuelaActualNorm = normalizarTexto(escuela?.nombre ?? "");
-    const nivelArcanoActual = toNumber(escuela?.nivelArcano ?? ctx.lanzador?.arcano);
-    const tieneEscuelaReq = idEscuelaReq > 0 || nombreEscuelaReqNorm.length > 0;
-    const tieneEscuelaActual = idEscuelaActual > 0 || nombreEscuelaActualNorm.length > 0;
-    const evaluable = tieneEscuelaReq && Number.isFinite(nivelReq) && tieneEscuelaActual;
-    const coincideEscuela = idEscuelaReq > 0
-        ? (idEscuelaActual > 0
-            ? idEscuelaActual === idEscuelaReq
-            : (nombreEscuelaReqNorm.length > 0 && nombreEscuelaActualNorm === nombreEscuelaReqNorm))
-        : nombreEscuelaReqNorm.length > 0 && nombreEscuelaActualNorm === nombreEscuelaReqNorm;
-    const cumple = evaluable
-        ? coincideEscuela && nivelArcanoActual >= nivelReq
-        : false;
-
-    return {
-        grupoOpcional,
-        evaluable,
-        cumple,
-        razonUnknown: "Prerrequisito nivel_escuela con formato no reconocido",
-    };
-}
-
 function buildEvaluacionRangosHabilidad(entry: Record<string, any>, ctx: ClaseEvaluacionContexto, pedidos: Record<string, any>[]): EvaluacionItem {
     return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararRangosHabilidad(entry, ctx.habilidades ?? [], pedidos) };
 }
@@ -637,7 +607,7 @@ export function evaluarElegibilidadClase(clase: Clase, ctx: ClaseEvaluacionConte
     evaluarFamilia(motivos, "conjuro_conocido", flags?.conjuro_conocido, toArray(prer?.conjuro_conocido), (entry) => buildEvaluacionConjuro(entry, ctx));
     evaluarFamilia(motivos, "dg", flags?.dg, toArray(prer?.dg), (entry) => buildEvaluacionDg(entry, ctx));
     evaluarFamilia(motivos, "dote_elegida", flags?.dote_elegida, toArray(prer?.dote_elegida), (entry) => buildEvaluacionDote(entry, ctx));
-    evaluarFamilia(motivos, "nivel_escuela", flags?.nivel_escuela, toArray(prer?.nivel_escuela), (entry) => buildEvaluacionNivelEscuela(entry, ctx));
+    evaluarFamilia(motivos, "nivel_escuela", flags?.nivel_escuela, toArray(prer?.nivel_escuela), (entry) => compararEscuelaEspecialista(entry, ctx.escuelaEspecialista, toNumber(ctx.lanzador?.arcano)));
     const rangosHabilidad = toArray<Record<string, any>>(prer?.rangos_habilidad);
     evaluarFamilia(motivos, "rangos_habilidad", flags?.rangos_habilidad, rangosHabilidad, (entry) => buildEvaluacionRangosHabilidad(entry, ctx, rangosHabilidad));
     evaluarFamilia(motivos, "idioma", flags?.idioma, toArray(prer?.idioma), (entry) => buildEvaluacionIdioma(entry, ctx));

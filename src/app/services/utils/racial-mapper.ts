@@ -97,7 +97,12 @@ function criaturasDeCatalogos<C extends string>(lista: unknown[], catalogos: rea
  * la ficha: uno de un catálogo que no se conoce o sin id se descarta.
  */
 export function normalizarCuentaComo(raw: any): RacialCuentaComo[] {
-    return criaturasDeCatalogos(toArray(raw), CATALOGOS_CUENTA_COMO).filter((c) => c.Id > 0);
+    return toArray(raw).flatMap((fila: any) => {
+        const subtipos = idNombres(fila?.Subtipos);
+        return criaturasDeCatalogos([fila], CATALOGOS_CUENTA_COMO)
+            .filter((c) => c.Id > 0)
+            .map((c) => (subtipos.length > 0 ? { ...c, Subtipos: subtipos } : c));
+    });
 }
 
 /**

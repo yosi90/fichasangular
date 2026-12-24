@@ -105,7 +105,7 @@ import { ClaseTomada, daTipoOSubtipos, conLosRasgosDeSusAptitudes, IdentidadGana
 import { armaduraNaturalConPlantilla, desvioConPlantillas, desvioDeLaArmaduraNatural, variosCaDePlantillas } from './utils/ca-de-plantillas';
 import { desvioPorSubtipos, pierdeArmaduraNaturalPorSubtipos, pierdeFuerzaPorSubtipos } from './utils/estado-incorporal';
 import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './utils/clase-elegibilidad';
-import { cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConArmasEquivalentes, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
+import { conjurosDeSortilegas, cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConArmasEquivalentes, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
 import { doteQueSeUsa, esDoteSinUso } from './utils/dote-mapper';
 import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, ExClaseDelPersonaje, HabilidadParaPrerrequisitos, conLasQueCumplenComo, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
@@ -5931,6 +5931,7 @@ export class NuevoPersonajeService {
                 const nombre = `${clase.Nombre ?? ''}`.trim();
                 const nivelMaximo = nivelConjuroMaximoDeLaTabla(clase);
                 const progresion = this.progresionLanzadoraDe(clase, racial);
+                const nivelesQueLanza = this.nivelesConjuroLanzablesClase(clase, nombre, progresion);
                 return {
                     Id: toInt(clase.Id),
                     Nombre: nombre,
@@ -5938,7 +5939,9 @@ export class NuevoPersonajeService {
                     divina: !!clase.Conjuros?.Divinos,
                     nivelMaximo,
                     nivelMinimo: nivelConjuroMinimoDeLaTabla(clase),
-                    lanzaSuNivelMaximo: nivelMaximo >= 0 && this.nivelesConjuroLanzablesClase(clase, nombre, progresion).includes(nivelMaximo),
+                    lanzaSuNivelMaximo: nivelMaximo >= 0 && nivelesQueLanza.includes(nivelMaximo),
+                    espontanea: !!clase.Conjuros?.Lanzamiento_espontaneo,
+                    lanzaConjuros: nivelesQueLanza.length > 0,
                     puntuacion: puntuacionLanzamiento(this.personajeCreacion, clase),
                     espaciosElegidos: this.espaciosDeConjuroElegidos(toInt(clase.Id)),
                     // Las listas que su raza lanza además con ella (tanda 8l); vacía en las demás clases.
@@ -6375,6 +6378,8 @@ export class NuevoPersonajeService {
             velocidadVuelo: toNumber(this.personajeCreacion.Volar),
             armaduraNatural: toNumber(this.personajeCreacion.Armadura_natural) + armaduraNaturalDeRaciales(this.personajeCreacion.Raciales, this.personajeCreacion.Sin_armadura_natural),
             nivelLanzadorSortilegas: nivelLanzadorMaximoDeSortilegas(this.personajeCreacion.Sortilegas),
+            conjurosSortilegos: conjurosDeSortilegas(this.personajeCreacion.Sortilegas),
+            velocidadNado: toNumber(this.personajeCreacion.Nadar),
             ataquesEspeciales: this.ataquesEspecialesDelPersonaje().length,
             manos: this.razaSeleccionada?.Manos ?? 2,
             trucosConocidos: 0,

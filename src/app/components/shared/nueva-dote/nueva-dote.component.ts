@@ -257,7 +257,6 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     private readonly prerrequisitosSoloClase = new Set<PrerequisiteType>([
         'conjuro_conocido',
         'conocer_poder_psionico',
-        'deidad_patrona',
         'genero',
         'lanzar_poder_psionico_nivel',
         'ex_clase',
@@ -1287,7 +1286,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             return this.habilidadesCatalogoPrerrequisito;
         if (tipo === 'idioma')
             return this.idiomasCatalogo;
-        if (tipo === 'lanz_espontaneo' || tipo === 'poder_lanzar_conjuro')
+        if (tipo === 'lanz_espontaneo' || tipo === 'poder_lanzar_conjuro' || tipo === 'sortilega_conjuro')
             return this.conjurosCatalogo;
         if (tipo === 'limite_tipo_dote' || tipo === 'tipo_dote')
             return this.tiposDoteCatalogoPrerrequisito;
