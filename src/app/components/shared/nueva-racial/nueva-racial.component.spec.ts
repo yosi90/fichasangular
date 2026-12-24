@@ -82,8 +82,8 @@ describe('NuevaRacialComponent', () => {
         const payload = (component as any).construirPayload();
 
         expect(payload).toEqual({
-            racial: { nombre: 'Piel pétrea', oficial: true, cd_dg_totales: false, cd_bonificador: 0 },
-            progresion: [], bonificadores_condicionales: [], cuenta_como: [], resistencias_energia: [],
+            racial: { nombre: 'Piel pétrea', oficial: true, cd_dg_totales: false, cd_bonificador: 0, puntos_poder: 0, puntos_poder_por_nivel: 0 },
+            progresion: [], bonificadores_condicionales: [], cuenta_como: [], resistencias_energia: [], rc_formulas: [],
         });
     });
 

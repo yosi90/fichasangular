@@ -751,7 +751,8 @@ describe('NuevaClaseComponent (las clases de monstruo de Libris Mortis)', () => 
     it('la tabla de una clase por pasos: todos sus niveles, desde el 2.º y subiendo, con raza; el 1.º puede no dar DG', () => {
         const fallo = (pasos: Array<number | null>, conRaza = true) => falloDeTablaDeNiveles(
             pasos.map((nivel_personaje, i) => ({ nivel: i + 1, dg: false, dote: false, armadura_natural: 0, nivel_personaje })), pasos.length, conRaza);
-        const frase = 'En una clase por pasos, cada nivel dice en qué nivel de personaje se toma: a partir del 2.º y siempre subiendo.';
+        expect(fallo([2, 21])).toContain('del 2.º al 20.º');
+        const frase = 'En una clase por pasos, cada nivel dice en qué nivel de personaje se toma: del 2.º al 20.º y siempre subiendo.';
         expect(fallo([2, 4])).toBeNull();
         expect([[1, 2], [2, null], [4, 4], [4, 2], [0, 2]].map((pasos) => fallo(pasos))).toEqual([frase, frase, frase, frase, frase]);
         expect(fallo([2, 4], false)).toBe('Una clase por pasos lleva la raza cuya progresión da.');

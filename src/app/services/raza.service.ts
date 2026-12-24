@@ -1,3 +1,4 @@
+import { normalizarRcFormulas } from './utils/resistencia-conjuros';
 import { normalizarResistenciasEnergia } from './utils/resistencias-energia';
 import { datoDePreferencia } from 'src/app/services/utils/alineamiento-contrato';
 import { Injectable } from '@angular/core';
@@ -242,6 +243,7 @@ function mapRazaDesdeRaw(raw: any, id: any, dotesContextuales: DoteContextual[],
         ...normalizarCamposCreacionRaza(raw),
         Reduccion_dano: `${raw?.Reduccion_dano ?? raw?.rd ?? ''}`,
         Resistencia_magica: `${raw?.Resistencia_magica ?? raw?.Resistencia_magia ?? raw?.rc ?? ''}`,
+        Rc_formulas: normalizarRcFormulas(raw?.Rc_formulas),
         Resistencia_energia: `${raw?.Resistencia_energia ?? raw?.re ?? ''}`,
         Resistencias_energia: normalizarResistenciasEnergia(raw?.Resistencias_energia),
         Heredada: toBoolean(heredadaRaw),

@@ -1,3 +1,4 @@
+import { filasDeCambioDeRc } from 'src/app/services/utils/resistencia-conjuros';
 import { CARACTERISTICAS } from 'src/app/interfaces/caracteristica';
 import { Clase } from 'src/app/interfaces/clase';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -260,8 +261,8 @@ function velocidades(pj: Personaje): string {
 
 /**
  * Las filas de «Lo que cambia» de los PG y del combate al ganar DG de una vez (la plantilla y el nivel de dragón): los PG
- * (los de sus DG nuevos, con sus `tiradas`, y el cambio en los de antes), el ataque base, la armadura natural y las
- * velocidades, cada una si cambia.
+ * (los de sus DG nuevos, con sus `tiradas`, y el cambio en los de antes), el ataque base, la armadura natural, las
+ * velocidades y la resistencia a conjuros, cada una si cambia.
  */
 export function filasDePgYCombate(antes: Personaje, despues: Personaje, pg: PgPlantilla | null, tiradas: number[],
     porque: string): CambioPlantilla[] {
@@ -282,6 +283,7 @@ export function filasDePgYCombate(antes: Personaje, despues: Personaje, pg: PgPl
     if (toInt(antes?.Armadura_natural) !== toInt(despues?.Armadura_natural))
         filas.push({ que: 'Armadura natural', antes: `${toInt(antes?.Armadura_natural)}`, ahora: `${toInt(despues?.Armadura_natural)}`, porque });
     texto(velocidades(antes), velocidades(despues), 'Velocidades');
+    filas.push(...filasDeCambioDeRc(antes, despues).map((fila) => ({ ...fila, porque })));
     return filas;
 }
 

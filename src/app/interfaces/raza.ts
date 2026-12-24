@@ -1,3 +1,4 @@
+import { RcFormulaDato } from "./resistencia-conjuros";
 import { ResistenciaEnergiaDato } from './resistencia-energia';
 import { PrerrequisitoItem } from "./prerrequisito";
 import { Alineamiento } from "./alineamiento";
@@ -404,6 +405,8 @@ export interface Raza {
     Armas_como_tipo?: ArmaComoTipo[];
     Reduccion_dano: string;
     Resistencia_magica: string;
+    /** La resistencia a conjuros como dato (API 1.81.0); el texto es su descripción. */
+    Rc_formulas?: RcFormulaDato[];
     Resistencia_energia: string;
     /** Sus resistencias a la energía como dato (caché `razas` 45, tanda 8h); `Resistencia_energia` es su descripción. */
     Resistencias_energia?: ResistenciaEnergiaDato[];

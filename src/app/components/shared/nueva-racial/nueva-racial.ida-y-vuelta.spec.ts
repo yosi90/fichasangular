@@ -10,6 +10,9 @@ import { NuevaRacialComponent } from './nueva-racial.component';
  * `FINALIZADO_razas-mutadas`, 2026-11-12): cargado con el GET real de `rol_dev`, guardar sin tocar nada manda el cuerpo con el
  * que la API devolvió ese mismo GET (`src/testing/ida-y-vuelta-raciales.ts`); y lo que la API rechazaría no se manda.
  */
+/** El cuerpo de la muestra con lo que se manda siempre desde la API 1.81.0 (ninguno de la muestra lo lleva). */
+const conLoNuevo = (cuerpo: any) => ({ ...cuerpo, rc_formulas: [], racial: { ...cuerpo.racial, puntos_poder: 0, puntos_poder_por_nivel: 0 } });
+
 describe('NuevaRacialComponent (progresión, bonificadores e ida y vuelta)', () => {
     let component: NuevaRacialComponent;
     let racialSvc: jasmine.SpyObj<any>;
@@ -66,7 +69,7 @@ describe('NuevaRacialComponent (progresión, bonificadores e ida y vuelta)', () 
     IDA_Y_VUELTA_RACIALES.forEach(({ nombre, get, cuerpo }) => {
         it(`guardar sin tocar nada manda el cuerpo de la ida y vuelta: ${nombre}`, () => {
             editar(get);
-            expect((component as any).construirPayload()).toEqual(cuerpo);
+            expect((component as any).construirPayload()).toEqual(conLoNuevo(cuerpo));
             expect(component.isDirty).toBeFalse();
         });
     });
@@ -148,6 +151,30 @@ describe('NuevaRacialComponent (progresión, bonificadores e ida y vuelta)', () 
         expect(component.isDirty).toBeTrue();
     });
 
+    it('los puntos de poder del racial van y vuelven, y se quitan con un 0', () => {
+        editar({ ...IDA_Y_VUELTA_RACIALES[0].get, Puntos_poder: 2, Puntos_poder_por_nivel: 1 });
+        expect(component.isDirty).toBeFalse();
+        expect((component as any).construirPayload().racial).toEqual(jasmine.objectContaining({ puntos_poder: 2, puntos_poder_por_nivel: 1 }));
+
+        component.form.patchValue({ puntos_poder: 0 });
+        expect(component.isDirty).toBeTrue();
+        expect((component as any).construirPayload().racial).toEqual(jasmine.objectContaining({ puntos_poder: 0, puntos_poder_por_nivel: 1 }));
+        component.form.controls.puntos_poder.setValue(-1);
+        expect(component.form.controls.puntos_poder.invalid).toBeTrue();
+    });
+
+    it('la resistencia a conjuros como dato va y vuelve, y lo que rechazaría la API no se manda', () => {
+        editar({ ...IDA_Y_VUELTA_RACIALES.find((caso) => !(caso.cuerpo.bonificadores_condicionales ?? []).length)!.get, Rc_formulas: [{ Tipo: 'conjuros', Base: 11, Por: 'nivel_de_clase', Veces: 1, Cada: 1, Por_encima_de: 0 }] });
+        expect(component.isDirty).toBeFalse();
+        expect((component as any).construirPayload().rc_formulas).toEqual([jasmine.objectContaining({ base: 11, por: 'nivel_de_clase' })]);
+        component.cambiarRcFormulas([{ ...component.rcFormulas[0], minimo: 9, maximo: 5 }]);
+        expect(component.isDirty).toBeTrue();
+        expect((component as any).comprobarListas()).toBeTrue();
+        expect(component.errorRcFormulas).toContain('mínimo');
+        component.cambiarRcFormulas([]);
+        expect((component as any).construirPayload().rc_formulas).toEqual([]);
+    });
+
     it('al quitar el «cuenta como» que tenía, manda la lista vacía (la API lo quita)', () => {
         const sangre = IDA_Y_VUELTA_RACIALES.find((caso) => (caso.cuerpo.cuenta_como ?? []).length > 0)!;
         editar(sangre.get);
@@ -164,7 +191,7 @@ describe('NuevaRacialComponent (progresión, bonificadores e ida y vuelta)', () 
         editar(get);
         const cuerpo = JSON.parse(JSON.stringify(caso.cuerpo));
         cuerpo.habilidades.base[0].rangos_por_dg = 1;
-        expect((component as any).construirPayload()).toEqual(cuerpo);
+        expect((component as any).construirPayload()).toEqual(conLoNuevo(cuerpo));
         expect(component.habilidadesBaseRows[0].rangos_por_dg).toBe(1);
         expect((caso.cuerpo.habilidades?.base ?? []).some((h: any) => 'rangos_por_dg' in h)).toBeFalse();
     });

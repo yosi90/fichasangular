@@ -6,6 +6,7 @@ import { LISTAS_DE_EXTRAS_DISPONIBLES, ListaDeExtrasDisponibles } from './dote-m
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from './habilidad-extra-visible';
 import { toInt, toText } from './normalizacion';
 import { textosDistintos } from './orden-texto';
+import { MODIFICADORES_DE_PUNTOS_PODER } from './reserva-psionica';
 
 /**
  * «Modificar dote» (hito 4 del roadmap de inserciones): la dote de `GET /dotes/<id>` como el estado del formulario de
@@ -47,8 +48,8 @@ const MODIFICADOR_DE_LECTURA: Readonly<Record<string, string>> = {
     Ataque_base: 'ata_base',
 };
 
-/** Las claves numéricas de `Modificadores` que no son una fila: con qué armadura deja de sumar (`Pierde_armadura`). */
-const MODIFICADORES_QUE_NO_SON_FILA: ReadonlySet<string> = new Set(['Pierde_armadura']);
+/** Las claves numéricas de `Modificadores` que no son una fila: esas y con qué armadura deja de sumar (`Pierde_armadura`). */
+const MODIFICADORES_QUE_NO_SON_FILA: ReadonlySet<string> = new Set(['Pierde_armadura', ...MODIFICADORES_DE_PUNTOS_PODER]);
 
 /**
  * Los modificadores numéricos de la dote distintos de 0, como filas del formulario (con la clave del alta). La RD

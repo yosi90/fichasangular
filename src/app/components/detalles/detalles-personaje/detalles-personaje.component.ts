@@ -1,3 +1,4 @@
+import { filasDeResistenciaConjuros } from 'src/app/services/utils/resistencia-conjuros';
 import { origenesDeResistenciaTotal, valorDeResistenciaTotal } from 'src/app/services/utils/resistencias-energia';
 import { origenesDeVulnerabilidad, textoDeVulnerabilidad } from 'src/app/services/utils/vulnerabilidades-energia';
 import { mientrasDureLaEspera, nombreConLaCriaturaDeLaMontura, notaDeLaMonturaDeLaFicha } from 'src/app/services/utils/montura-ficha';
@@ -67,6 +68,7 @@ import {
 } from 'src/app/services/utils/equipo-texto';
 import { aptitudesSinDescripcion } from 'src/app/services/utils/aptitudes-clase';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
+import { origenesDeLaReservaPsionica } from 'src/app/services/utils/reserva-psionica';
 import { caDeSiempreDeRaciales, camposCaDeLaRaza, partesDeSiempreDeRaciales } from 'src/app/services/utils/habilidades-raciales';
 import { buildManiobrabilidadInfoSecciones, ManiobrabilidadLike, tieneManiobrabilidadVisible } from 'src/app/services/utils/maniobrabilidad-info';
 import { calcularNivelesLanzadorPersonaje } from 'src/app/services/utils/nivel-lanzador-personaje';
@@ -239,6 +241,8 @@ interface ModeloFicha {
     bonificadoresDotes: FilaPares[];
     /** Lo que sus rasgos dan siempre a todas las tiradas de ataque (`bonificadoresRasgos`), que el ataque base no lleva. */
     bonificadoresRasgos: FilaPares[];
+    /** Su reserva de puntos de poder (`reservaPsionica`), si no es solo la de una clase, que ya se ve en ella. */
+    reservaPsionica: FilaPares[];
     enemigos: FilaPares[];
     habilidades: HabilidadFila[];
     habilidadesConRangos: HabilidadFila[];
@@ -329,6 +333,12 @@ function filasDeBonificadoresRasgos(raciales: Personaje['Raciales'] | null | und
         valor: textoConSigno(partes.reduce((total, parte) => total + parte.valor, 0)),
         nota: partes.map((parte) => parte.origen).join(', '),
     }];
+}
+
+/** La reserva de puntos de poder: su total y de dónde sale en la nota; sin fila si es solo la de una clase. */
+function filasDeLaReservaPsionica(reserva: Personaje['Reserva_psionica']): FilaPares[] {
+    const nota = origenesDeLaReservaPsionica(reserva);
+    return reserva && nota !== null ? [{ nombre: 'Total', valor: `${reserva.total}`, nota }] : [];
 }
 
 /** Un desglose de varias líneas (los tooltips) en una sola, para la nota de una fila: «Destreza +2 · Varios +1». */
@@ -1240,7 +1250,7 @@ ${envejecimiento}` : edades;
             if (conjuros.Psionicos) {
                 const reserva = toNumber(detalleNivel?.Reserva_psionica);
                 if (reserva > 0 && !puntosPoder)
-                    chips.push(`Reserva ${reserva}`);
+                    chips.push(`Puntos de poder ${reserva}`);
                 const poderMax = toNumber(detalleNivel?.Nivel_max_poder_accesible_nivel_lanzadorPsionico);
                 if (poderMax >= 0)
                     chips.push(`Poder máximo ${poderMax}`);
@@ -1570,7 +1580,7 @@ ${envejecimiento}` : edades;
             presaIniciativa: this.calcularPresaIniciativa(),
             defensasEspeciales: [
                 ...(pj.Rds ?? []).map((r) => ({ nombre: 'Reducción del daño', valor: `${r?.Modificador ?? ''}`.trim(), nota: this.texto(r?.Origen) })),
-                ...(pj.Rcs ?? []).map((r) => ({ nombre: 'Resistencia a conjuros', valor: `${r?.Modificador ?? ''}`.trim(), nota: this.texto(r?.Origen) })),
+                ...filasDeResistenciaConjuros(pj).map((r) => ({ nombre: r.nombre, valor: r.valor, nota: [r.condicion, this.texto(r.origen)].filter(Boolean).join(' · ') })),
                 // El total de cada energía, de los datos (tanda 8h), y lo que no es una cifra, del texto guardado.
                 ...(pj.ResistenciasEnergia ?? []).map((r) => ({ nombre: 'Resistencia a la energía', valor: valorDeResistenciaTotal(r), nota: origenesDeResistenciaTotal(r) })),
                 ...(pj.Res ?? []).map((r) => ({ nombre: 'Resistencia a la energía', valor: `${r?.Modificador ?? ''}`.trim(), nota: this.texto(r?.Origen) })),
@@ -1579,6 +1589,7 @@ ${envejecimiento}` : edades;
             ].filter((fila) => fila.valor.length > 0),
             bonificadoresDotes: filasDeBonificadoresDotes(pj.BonificadoresDotes),
             bonificadoresRasgos: filasDeBonificadoresRasgos(pj.Raciales),
+            reservaPsionica: filasDeLaReservaPsionica(pj.Reserva_psionica),
             enemigos: this.getEnemigosPredilectosVisibles().map((e) => ({
                 nombre: e.nombre,
                 valor: textoConSigno(e.bono),
@@ -1676,7 +1687,7 @@ ${envejecimiento}` : edades;
     private modeloVacio(): ModeloFicha {
         return {
             tipoPagina: '', tipoPestanas: '', etiquetas: [], motivosHomebrew: [], creador: null, datos: [], franja: [], caracteristicas: [], casillasPagina: [],
-            salvaciones: [], defensa: [], bonificadoresCondicionales: [], presaIniciativa: [], defensasEspeciales: [], bonificadoresDotes: [], bonificadoresRasgos: [], enemigos: [], habilidades: [],
+            salvaciones: [], defensa: [], bonificadoresCondicionales: [], presaIniciativa: [], defensasEspeciales: [], bonificadoresDotes: [], reservaPsionica: [], bonificadoresRasgos: [], enemigos: [], habilidades: [],
             habilidadesConRangos: [], verHabilidades: false, dotes: [], aptitudes: [], gradosSumados: [], armasNaturales: [], raciales: [], rasgosTipo: [], plantillas: [],
             clasesAsociadas: [], ventajas: [], idiomas: [], magia: [], lanzadores: [], lanzamientoRacial: null, aptitudesEdad: null, conjuros: [], sortilegas: [],
             incarnum: null, piezas: [], equipo: [], carga: [],

@@ -1119,6 +1119,35 @@ describe('DetallesPersonajeComponent', () => {
             expect(filasPares(lateral('Enemigos predilectos'))).toEqual([['Orcos', '+4']]);
         });
 
+        it('enseña la resistencia a conjuros que tiene, con su condición y de dónde sale, en lugar del texto guardado', () => {
+            component.pj.Rcs = [{ Modificador: '11 + nivel de clase', Origen: 'Drow' }];
+            component.pj.ResistenciaConjurosTotal = [
+                { tipo: 'conjuros', total: 17, condicion: null, partes: [{ origen: 'Drow', valor: 17 }] },
+                { tipo: 'conjuros', total: 27, condicion: 'contra energía positiva', partes: [{ origen: 'Liche', valor: 27 }] },
+                { tipo: 'poderes', total: 13, condicion: null, partes: [{ origen: 'Liche', valor: 13 }] },
+            ];
+            verPagina();
+            expect(filasPares(lateral('Defensas especiales'))).toEqual([
+                ['Resistencia a conjuros Drow', '17'],
+                ['Resistencia a conjuros contra energía positiva · Liche', '27'],
+                ['Resistencia a poderes Liche', '13'],
+            ]);
+        });
+
+        it('enseña los puntos de poder con de dónde salen, salvo si son solo los de una clase', () => {
+            component.pj.Reserva_psionica = { total: 7, partes: [
+                { tipo: 'rasgo', origen: 'Psiónica natural (kalashtar)', valor: 5 }, { tipo: 'dote', origen: 'Talento innato', valor: 2 }] };
+            verPagina();
+            expect(filasPares(lateral('Puntos de poder'))).toEqual([['Total Psiónica natural (kalashtar) 5, Talento innato 2', '7']]);
+
+        });
+
+        it('los puntos de poder de una sola clase no se repiten: ya se ven en ella', () => {
+            component.pj.Reserva_psionica = { total: 14, partes: [{ tipo: 'clase', origen: 'Psiónico', valor: 14 }] };
+            verPagina();
+            expect(lateral('Puntos de poder')).toBeNull();
+        });
+
         it('enseña los grados sumados entre clases y lo que suman las dotes (tanda 8a)', () => {
             component.pj.GradosSumados = [{
                 idEspecial: 7, especial: 'Ataque furtivo', total: 5, extra: '5d6',

@@ -1,4 +1,5 @@
 import { RacialDetalle } from "./racial";
+import { RcFormulaCreate } from "./resistencia-conjuros";
 import { ResistenciaEnergiaCreate } from "./resistencia-energia";
 
 export interface RacialCreateCore {
@@ -11,6 +12,10 @@ export interface RacialCreateCore {
     cd_dg_totales?: boolean;
     /** Lo que se suma además a esa CD (el bonificador racial de su texto); al modificar, sin él se conserva (el formulario lo manda siempre). */
     cd_bonificador?: number;
+    /** Los puntos de poder adicionales que da a la reserva; al modificar, sin ellos se conservan (el formulario los manda siempre). */
+    puntos_poder?: number;
+    /** Los que da por cada nivel de personaje; igual. */
+    puntos_poder_por_nivel?: number;
     /**
      * Su energía es la de la resistencia a la energía que da otro de sus rasgos (el rayo de la dromita); al modificar, sin
      * él se conserva (el formulario lo manda siempre). Tanda 8z.
@@ -137,6 +142,8 @@ export interface RacialCreateRequest {
     cuenta_como?: RacialCreateCuentaComo[];
     /** Las resistencias a la energía que da el rasgo, con `se_suma` (tanda 8x); el formulario las manda siempre. */
     resistencias_energia?: ResistenciaEnergiaCreate[];
+    /** La resistencia a conjuros como dato; al modificar, sin ella se conserva (el formulario la manda siempre). */
+    rc_formulas?: RcFormulaCreate[];
     /**
      * Las energías a las que hace vulnerable e inmune (los ids de los tipos de daño; tanda 9 de las reglas épicas, API
      * 1.71.0). Al modificar, sin ellas se conservan; el formulario las manda siempre (`[]`, ninguna).

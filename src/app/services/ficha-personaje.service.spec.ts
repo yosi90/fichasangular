@@ -226,6 +226,25 @@ describe('FichaPersonajeService', () => {
         expect(rangos(await hojaDe({ nivelEfectivo: 8, nivelPersonaje: 6 }, { Nivel_de_progresion: 4 }))).toEqual(['7', '3']);
     });
 
+    it('la resistencia a conjuros: la de siempre en su casilla y todas en las notas', async () => {
+        const de = (form: PDFForm, campo: string) => form.getTextField(campo).getText() ?? '';
+        const form = await hojaDe({ resistenciasConjuros: [{ rc: '11 + nivel de clase', origen: 'Drow' }], resistenciaConjurosTotal: [
+            { tipo: 'conjuros', total: 17, condicion: null, partes: [{ origen: 'Drow', valor: 17 }] },
+            { tipo: 'conjuros', total: 27, condicion: 'a oscuras', partes: [{ origen: 'Liche', valor: 27 }] },
+            { tipo: 'poderes', total: 13, condicion: null, partes: [{ origen: 'Liche', valor: 13 }] }] });
+        expect(de(form, 'rc')).toBe('17 [Drow]');
+        expect(de(form, 'notas')).toMatch(/17 \[Drow\]\s+27 a oscuras \[Liche\]\s+13 a poderes \[Liche\]/);
+        expect(de(form, 'notas')).not.toContain('11 + nivel de clase');
+    });
+
+    it('los puntos de poder van en las notas (la hoja no tiene casilla), con de dónde salen', async () => {
+        const notas = (form: PDFForm) => form.getTextField('notas').getText() ?? '';
+        const partes = [{ tipo: 'clase', origen: 'Psiónico', valor: 14 }, { tipo: 'dote', origen: 'Talento innato', valor: 2 }];
+        expect(notas(await hojaDe({ reservaPsionica: { total: 16, partes } }))).toContain('Puntos de poder: 16 (Psiónico 14, Talento innato 2)');
+        expect(notas(await hojaDe({ reservaPsionica: { total: 14, partes: partes.slice(0, 1) } }))).toContain('Puntos de poder: 14 (Psiónico)');
+        expect(notas(await hojaDe({ reservaPsionica: null }))).not.toContain('Puntos de poder');
+    });
+
     it('la parte «Épico» de la presa va con sus varios (la hoja no tiene otra casilla)', async () => {
         const form = await hojaDe({
             presa: {

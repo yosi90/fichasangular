@@ -2,10 +2,10 @@ import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateNivelDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import type { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
 import type { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
-import { caracteristicaDelAlta } from './correccion-ficha';
 import { EstadoDeLasMascotas, filasDeLasMascotas, perdidaConSusMascotas } from './mascota-al-dia';
+import { filasDeCambioDeRc } from 'src/app/services/utils/resistencia-conjuros';
 import {
-    FilaPerdida, filasDelNivelPerdido, marcarDotesSinPrerrequisitos, nombresDeLaFicha, perdidaDelNivel, ResultadoPerdida,
+    caracteristicasQueBajan, FilaPerdida, filasDelNivelPerdido, marcarDotesSinPrerrequisitos, nombresDeLaFicha, perdidaDelNivel, ResultadoPerdida,
 } from './perder-nivel';
 
 /*
@@ -32,6 +32,8 @@ export interface PerdidaConTodo {
     nivel: PersonajeCreateNivelDto;
     filaDelNivel: FilaPerdida;
     sinPrerrequisitos: DoteSinPrerrequisitos[];
+    /** Su resistencia a conjuros con el nivel y sin él. */
+    resistenciaConjuros: ReturnType<NuevoPersonajeService['resistenciaConjurosAlPerder']>;
     mascotas: EstadoDeLasMascotas;
 }
 
@@ -44,19 +46,20 @@ export function perdidaDeUnNivelConTodo(svc: NuevoPersonajeService, motor: Motor
     dote: { idDote: number; idExtra: number; origen: string; } | null;
 }): PerdidaConTodo {
     const { resultado, nivel, filaDelNivel } = perdidaDelNivel(svc, motor, datos);
-    const caracteristicaQueBaja = resultado.quitado.incremento !== null ? caracteristicaDelAlta(resultado.quitado.incremento)?.[1] : null;
-    const sinPrerrequisitos = svc.dotesSinPrerrequisitosTrasPerder({
+    const cambios = {
         idClase: nivel.idClase,
         ataqueBase: resultado.ataqueBase.despues,
-        caracteristica: caracteristicaQueBaja ? { clave: caracteristicaQueBaja, menos: 1 } : null,
+        caracteristicas: caracteristicasQueBajan(resultado.quitado),
         rangos: resultado.quitado.rangos,
         dotesQuitadas: resultado.quitado.dotes,
-    });
+    };
+    const sinPrerrequisitos = svc.dotesSinPrerrequisitosTrasPerder(cambios);
     const conMascotas = perdidaConSusMascotas(svc, motor, datos.entrada,
         { ...resultado, ficha: marcarDotesSinPrerrequisitos(resultado.ficha, sinPrerrequisitos) },
         { idClase: nivel.idClase, indice: datos.indice });
     return {
-        resultado: conMascotas.resultado, sinElNivel: resultado, nivel, filaDelNivel, sinPrerrequisitos, mascotas: conMascotas.estado,
+        resultado: conMascotas.resultado, sinElNivel: resultado, nivel, filaDelNivel, sinPrerrequisitos,
+        resistenciaConjuros: svc.resistenciaConjurosAlPerder(cambios), mascotas: conMascotas.estado,
     };
 }
 
@@ -78,6 +81,7 @@ export function filasDeLaPerdidaConTodo(svc: NuevoPersonajeService, pj: Personaj
     return [
         { que: 'Puntos de golpe', antes: `${pg.antes}`, ahora: `${pg.despues}${pg.exacto ? '' : ' (aproximado)'}` },
         ...filasDelNivelPerdido(perdida.sinElNivel, nombresDeLaFicha(svc, pj, entrada)),
+        ...filasDeCambioDeRc(perdida.resistenciaConjuros.antes, perdida.resistenciaConjuros.despues),
         ...filaSinPrerrequisitos(perdida.sinPrerrequisitos),
         ...filasDeLasMascotas(entrada, ficha, perdida.mascotas, svc.nombresDeLoQueEligeLaMascota()),
     ];

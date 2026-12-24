@@ -507,6 +507,19 @@ export interface PersonajePuntosPoderDto {
     puedeManifestar: boolean;
 }
 
+/** Una parte de la reserva de puntos de poder: de qué clase, rasgo o dote y cuántos. */
+export interface PersonajeReservaPsionicaParteDto {
+    tipo: 'clase' | 'rasgo' | 'dote';
+    origen: string;
+    valor: number;
+}
+
+/** La reserva de puntos de poder del personaje (`reservaPsionica`, API 1.81.0): la de sus clases, sus rasgos y sus dotes. */
+export interface PersonajeReservaPsionicaDto {
+    total: number;
+    partes: PersonajeReservaPsionicaParteDto[];
+}
+
 export interface PersonajeEspecialDto extends PersonajeNombreIdDto {
     idExtra: number | null;
     extra: string | null;

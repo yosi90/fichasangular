@@ -570,7 +570,7 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         toPayload: buildCatalogPayload,
     }),
     definition('reserva_psionica', 'value-only', {
-        valueLabel: 'Reserva minima',
+        valueLabel: 'Puntos de poder como mínimo',
         isComplete: isValueOnlyComplete,
         toPayload: (row) => buildValuePayload(row),
     }),

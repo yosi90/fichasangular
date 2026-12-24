@@ -3,6 +3,7 @@ import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateNivelDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { NivelPerdido } from 'src/app/interfaces/sesiones';
 import { EspecialSustituido, Raza } from 'src/app/interfaces/raza';
+import { filasDeCambioDeRc } from './resistencia-conjuros';
 import { CambioPlantilla, filasDeCaracteristicas, filasDeRasgosRaciales, filasDelTipo, filasSinPoderUsar } from './adquirir-plantilla';
 import { LISTAS_DE_LA_RAZA, nepTrasLaMutacion, RangosQuitados, RazaDelNep, SE_CONSERVAN_EN_MUTACION } from './adquirir-raza-mutada';
 import { modificadorCaracteristica } from './caracteristicas';
@@ -746,6 +747,7 @@ export function cambiosDeLaVuelta(e: EntradaCambiosVuelta): CambioPlantilla[] {
             que: 'Puntos de golpe', antes: `${e.pg.antes}`, ahora: `${e.pg.despues}`,
             porque: `Sin los DG que pierde y con la Constitución en los que le quedan${e.pg.exacto ? '' : ' (aproximado: faltan tiradas de antes)'}`,
         });
+    filas.push(...filasDeCambioDeRc(e.antes, e.despues).map((fila) => ({ ...fila, porque: porLaRaza })));
     filas.push(...filasDeRasgosRaciales(e.antes, e.despues, porLaRaza));
     e.aptitudes.forEach((a) => filas.push({ que: 'Aptitud', antes: a.antes, ahora: a.ahora, porque: 'Vuelve la de la tabla de su clase (Libris Mortis, pág. 35)' }));
     if (e.vuelvenAValer.length)

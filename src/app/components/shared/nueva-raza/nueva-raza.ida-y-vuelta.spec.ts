@@ -118,10 +118,10 @@ describe('NuevaRazaComponent (Modificar raza: guardar sin cambios)', () => {
             expect(component.edicion.hayCambios).toBeFalse();
             // Las respuestas se grabaron antes de las armas naturales como dato (2026-11-06) y de las demás clases
             // predilectas y la multiclase libre (2026-11-07), de las resistencias a la energía como dato (tanda 8m) y de la
-            // familiaridad con armas (tanda 8v): sin ellas en el GET, el cuerpo las manda vacías, que deja el mismo GET.
+            // familiaridad con armas (tanda 8v) y de la resistencia a conjuros como dato: sin ellas en el GET, el cuerpo las manda vacías, que deja el mismo GET.
             expect(JSON.parse(JSON.stringify(component.buildPayload())))
                 .toEqual({ ...cuerpo, armas_naturales: [], clases_predilectas_extra: [], clases_multiclase_libre: [], resistencias_energia: [],
-                    armas_como_tipo: [] });
+                    armas_como_tipo: [], rc_formulas: [] });
             expect(component.porEdades).toBe((get.Categorias_edad ?? []).length > 0);
         });
     });

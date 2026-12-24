@@ -1,4 +1,5 @@
 import { normalizarCaModificadores } from './ca-de-plantillas';
+import { normalizarRcFormulas } from './resistencia-conjuros';
 import { normalizarResistenciasEnergia } from './resistencias-energia';
 import { datoDePreferencia } from 'src/app/services/utils/alineamiento-contrato';
 import {
@@ -161,6 +162,7 @@ function construirPlantilla(raw: any, partes: Pick<Plantilla, 'Dotes' | 'Subtipo
         Ataque_completo: toText(raw?.Ataque_completo),
         Reduccion_dano: toText(raw?.Reduccion_dano),
         Resistencia_conjuros: toText(raw?.Resistencia_conjuros),
+        Rc_formulas: normalizarRcFormulas(raw?.Rc_formulas),
         Resistencia_elemental: toText(raw?.Resistencia_elemental),
         Resistencias_energia: normalizarResistenciasEnergia(raw?.Resistencias_energia),
         Fortaleza: toNumber(raw?.Fortaleza),

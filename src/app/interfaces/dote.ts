@@ -122,6 +122,13 @@ export interface DoteModificadores {
      * épicas): 0, siempre suma; 1, ligera; 2, intermedia; 3, pesada (Velocidad épica).
      */
     Pierde_armadura?: number;
+    /** Los puntos de poder adicionales que da a la reserva (*Talento innato*, 2). */
+    Puntos_poder?: number;
+    /** Cuántos más da cada vez que se toma que la anterior (*Talento psiónico*, 1: 2, 3, 4…). */
+    Puntos_poder_crece?: number;
+    /** Los que da por cada dote del tipo `Puntos_poder_id_tipo_dote` que tenga, ella incluida (*Mente deformada*, 1). */
+    Puntos_poder_por_dote?: number;
+    Puntos_poder_id_tipo_dote?: number;
 }
 
 /**

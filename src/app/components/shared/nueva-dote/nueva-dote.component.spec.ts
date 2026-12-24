@@ -755,6 +755,25 @@ describe('NuevaDoteComponent', () => {
             expect(payload.grados_especial).toEqual([]);
         });
 
+        it('los puntos de poder van en sus campos, sin filas de modificador, y se quitan con un 0', async () => {
+            const get = IDA_Y_VUELTA.dotes[0].get;
+            await abrir({ ...get, Modificadores: { ...(get.Modificadores ?? {}), Puntos_poder: 2, Puntos_poder_crece: 1, Puntos_poder_por_dote: 0, Puntos_poder_id_tipo_dote: 0 } });
+            expect(component.modificadoresEditor.some((mod) => mod.key.startsWith('puntos_poder'))).toBeFalse();
+            expect(component.edicion.hayCambios).toBeFalse();
+            const puntos = () => {
+                const { Puntos_poder, Puntos_poder_crece, Puntos_poder_por_dote, Puntos_poder_id_tipo_dote } = (component as any).buildPayload().modificadores;
+                return [Puntos_poder, Puntos_poder_crece, Puntos_poder_por_dote, Puntos_poder_id_tipo_dote];
+            };
+            expect(puntos()).toEqual([2, 1, 0, 0]);
+            // Sin puntos propios no crecen; los de cada dote de un tipo van con su tipo (la API pide los dos).
+            component.form.patchValue({ puntos_poder: 0, puntos_poder_id_tipo_dote: 1 });
+            expect(puntos()).toEqual([0, 0, 0, 0]);
+            expect((component as any).validarReglasDominio()).toContain('Faltan los puntos de poder');
+            component.form.patchValue({ puntos_poder_por_dote: 1 });
+            expect(puntos()).toEqual([0, 0, 1, 1]);
+            expect((component as any).validarReglasDominio()).not.toContain('Faltan los puntos de poder');
+        });
+
         it('tanda 8d: las veces que se puede tomar como mucho, solo en una repetible', async () => {
             const get = IDA_Y_VUELTA.dotes[0].get;
             await abrir({ ...get, Repetible: 1, Repetible_distinto_extra: 0, Repetible_comb: 0, Repetible_maximo: 5 });
@@ -778,6 +797,7 @@ describe('NuevaDoteComponent', () => {
     it('tanda 8b: el alta sin marca de armadura ni grados no manda esas claves; los grados, solo de especiales que se suman', () => {
         const payload = () => (component as any).buildPayload();
         expect('Pierde_armadura' in payload().modificadores).toBeFalse();
+        expect('Puntos_poder' in payload().modificadores).toBeFalse();
         expect('grados_especial' in payload()).toBeFalse();
         expect(component.muestraPierdeArmadura).toBeFalse();
 

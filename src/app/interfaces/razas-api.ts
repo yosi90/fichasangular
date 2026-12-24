@@ -1,3 +1,4 @@
+import { RcFormulaCreate } from "./resistencia-conjuros";
 import { Raza, SujetoPrerrequisitoMutacion } from "./raza";
 import { ArmaNaturalCreate } from "./arma-natural";
 import { ResistenciaEnergiaCreate } from "./resistencia-energia";
@@ -219,6 +220,8 @@ export interface RazaCreateRequest {
     armas_naturales?: ArmaNaturalCreate[];
     /** Las resistencias a la energía como dato; si no viene, el alta no deja ninguna y la edición conserva las que hay. */
     resistencias_energia?: ResistenciaEnergiaCreate[];
+    /** La resistencia a conjuros como dato; si no viene, el alta no deja ninguna y la edición conserva la que hay. */
+    rc_formulas?: RcFormulaCreate[];
     /**
      * Las armas que trata como de otro tipo, su familiaridad con armas (`Armas_como_tipo`; tanda 8u, editable desde la 8v);
      * si no viene, el alta no deja ninguna y la edición conserva las que hay.

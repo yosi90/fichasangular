@@ -68,6 +68,8 @@ import { esSinDeidad } from 'src/app/services/utils/deidad-seleccion';
 import { experienciaParaNivel } from './utils/experiencia-nivel';
 import { getAlineamientoBasicoIdPorNombre } from './utils/alineamiento-contrato';
 import { modificadoresDePartes, normalizarTotal, totalVacio } from './utils/personaje-totales';
+import { normalizarResistenciaConjurosTotal } from 'src/app/services/utils/resistencia-conjuros';
+import { normalizarReservaPsionica } from './utils/reserva-psionica';
 import { normalizarDefensa, normalizarDinero, normalizarModificadoresEquipo, normalizarPiezasEquipo } from './utils/personaje-equipo-mapper';
 import { resumenClases } from './utils/resumen-clases';
 import { especialesConSusClases } from './utils/correccion-ficha';
@@ -1217,6 +1219,8 @@ export class PersonajeService {
             PgAdicionales: normalizarPgAdicionalesPersonaje(element?.pgAdicionales),
             GradosSumados: normalizarGradosSumados(element?.gradosSumados),
             BonificadoresDotes: normalizarBonificadoresDotes(element?.bonificadoresDotes),
+            Reserva_psionica: normalizarReservaPsionica(element?.reservaPsionica),
+            ResistenciaConjurosTotal: normalizarResistenciaConjurosTotal(element?.resistenciaConjurosTotal),
             ResistenciasEnergia: normalizarResistenciasEnergiaTotales(element?.resistenciasEnergia),
             VulnerabilidadesEnergia: normalizarVulnerabilidadesEnergiaTotales(element?.vulnerabilidadesEnergia),
             LanzamientoRacial: normalizarLanzamientoRacial(element?.lanzamientoRacial),

@@ -1,0 +1,16 @@
+@use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/preformas/inserciones' as inserciones
+
+// La resistencia a conjuros como dato: la lista de catálogo común con sus campos, como lo que cambia en la CA.
+:host
+    @include inserciones.insercion-form-base
+    display: block
+
+.rc-formula__corto
+    max-width: 140px
+
+.rc-formula__medio
+    max-width: 220px
+
+.rc-formula__problema
+    @include inserciones.problema-de-fila

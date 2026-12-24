@@ -1,3 +1,4 @@
+import { datosDeRc, rcDeLaRaza } from 'src/app/services/utils/resistencia-conjuros';
 import { Component, EventEmitter, Input, Optional, Output } from '@angular/core';
 import { take } from 'rxjs';
 import { textoDominiosAElegir } from 'src/app/services/utils/dominios-raciales';
@@ -151,6 +152,8 @@ export class DetallesRazaComponent {
     claseDeMonstruo: Id_nombre | null = null;
     /** Esa clase en el catálogo, cuando llega. */
     private claseDelCatalogo: Clase | null = null;
+    /** Mientras el catálogo no dice si la clase es su progresión por pasos, no se enseña con un nombre que puede cambiar. */
+    private buscandoLaClase = false;
 
     private razaActual!: Raza;
     mostrarInfoManiobrabilidad = false;
@@ -484,14 +487,17 @@ export class DetallesRazaComponent {
     private buscarClaseDelCatalogo(): void {
         this.claseDelCatalogo = null;
         const id = this.claseDeMonstruo?.Id;
+        this.buscandoLaClase = !!id && !!this.claseSvc;
         if (!id)
             return;
-        this.claseSvc?.getClases().pipe(take(1)).subscribe((clases) => {
+        const alAcabar = (clases: readonly Clase[]) => {
             if (this.claseDeMonstruo?.Id !== id)
                 return;
+            this.buscandoLaClase = false;
             this.claseDelCatalogo = clases.find((clase) => Number(clase.Id) === id) ?? null;
             this.datos = this.construirDatos();
-        });
+        };
+        this.claseSvc?.getClases().pipe(take(1)).subscribe({ next: alAcabar, error: () => alAcabar([]) });
     }
 
     private construirDatos(): DatoFicha[] {
@@ -519,7 +525,7 @@ export class DetallesRazaComponent {
             },
             {
                 etiqueta: esClasePorPasos(this.claseDelCatalogo) ? 'Progresión racial' : 'Clase de monstruo',
-                valor: this.claseDeMonstruo?.Nombre ?? null,
+                valor: this.buscandoLaClase ? null : this.claseDeMonstruo?.Nombre ?? null,
                 ayuda: this.claseDeMonstruo ? avisoRazaConClase(this.claseDelCatalogo ?? this.claseDeMonstruo) : null,
                 alPulsar: this.claseDeMonstruo && this.navegacion ? () => this.abrirDetalleClaseDeMonstruo() : undefined,
             },
@@ -549,7 +555,7 @@ export class DetallesRazaComponent {
             deEdad({ etiqueta: 'Armadura natural', valor: this.tieneNumeroNoCero(r?.Armadura_natural) ? textoConSigno(Number(r.Armadura_natural)) : null }),
             { etiqueta: 'CA varios', valor: this.tieneNumeroNoCero(r?.Varios_armadura) ? textoConSigno(Number(r.Varios_armadura)) : null },
             deEdad({ etiqueta: 'Reducción del daño', valor: r?.Reduccion_dano }),
-            deEdad({ etiqueta: 'Resistencia a conjuros', valor: r?.Resistencia_magica }),
+            ...datosDeRc(rcDeLaRaza(r).filas, r?.Resistencia_magica).map(deEdad),
             deEdad({ etiqueta: 'Resistencia elemental', valor: r?.Resistencia_energia }),
         ];
     }

@@ -1,3 +1,4 @@
+import { filasDeCambioDeRc } from 'src/app/services/utils/resistencia-conjuros';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { PrerrequisitoMutacion, Raza } from 'src/app/interfaces/raza';
@@ -344,6 +345,7 @@ export function cambiosDeLaMutacion(e: EntradaCambiosMutacion): CambioPlantilla[
                 ? `Sin Constitución en ningún DG, sin el DG del nivel que pierde y con el de ${conversion.claseDeMonstruo.toLowerCase()}${e.pg.exacto ? '' : ' (aproximado: faltan tiradas de antes)'}`
                 : `La Constitución nueva en todos sus DG${e.pg.exacto ? '' : ' (aproximado: faltan tiradas de antes)'}`,
         });
+    filas.push(...filasDeCambioDeRc(e.antes, e.despues).map((fila) => ({ ...fila, porque: porLaRaza })));
     filas.push(...filasDeRasgosRaciales(e.antes, e.despues, porLaRaza));
     const idiomas = nombresNuevos(nombres(e.antes?.Idiomas), nombres(e.despues?.Idiomas));
     if (idiomas.length)

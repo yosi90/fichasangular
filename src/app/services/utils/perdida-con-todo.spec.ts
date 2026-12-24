@@ -63,6 +63,7 @@ describe('perdida-con-todo: la pérdida de un nivel que comparten «Perder un ni
             cambioDePgPorLasDotes: () => 0,
             pgDeAptitudesQuePierde: () => 0,
             dotesSinPrerrequisitosTrasPerder: jasmine.createSpy('dotesSinPrerrequisitosTrasPerder').and.returnValue(sinPrerrequisitos),
+            resistenciaConjurosAlPerder: () => ({ antes: {}, despues: {} }),
             nombresDeLoQueEligeLaMascota: () => ({}),
             conjuroDelCatalogo: () => null,
             EstadoFlujo: { ventajas: { catalogoIdiomas: [] } },
@@ -77,7 +78,7 @@ describe('perdida-con-todo: la pérdida de un nivel que comparten «Perder un ni
         expect(perdida.resultado.ficha.caracteristicas.constitucion.valor).toBe(13);
         // Lo que se le pregunta al motor: la clase, la Constitución que baja y la dote que se va.
         expect(svc.dotesSinPrerrequisitosTrasPerder).toHaveBeenCalledWith(jasmine.objectContaining({
-            idClase: GUERRERO, caracteristica: { clave: 'Constitucion', menos: 1 }, dotesQuitadas: [{ idDote: 30, idExtra: 0 }],
+            idClase: GUERRERO, caracteristicas: [{ clave: 'Constitucion', menos: 1 }], dotesQuitadas: [{ idDote: 30, idExtra: 0 }],
         }));
         expect((perdida.resultado.ficha.colecciones as any).dotes).toEqual([
             { idDote: 1, idExtra: 0, origen: 'Nivel 1' },
@@ -109,7 +110,7 @@ describe('perdida-con-todo: la pérdida de un nivel que comparten «Perder un ni
         const perdida = perdidaDeUnNivelConTodo(svc, motor, { entrada, indice: 3, dgs: 4, incremento: 2, dote: null });
         expect(perdida.sinElNivel.quitado.incremento).toBe(2);
         expect(perdida.resultado.ficha.caracteristicas.destreza.valor).toBe(11);
-        expect(svc.dotesSinPrerrequisitosTrasPerder).toHaveBeenCalledWith(jasmine.objectContaining({ caracteristica: { clave: 'Destreza', menos: 1 } }));
+        expect(svc.dotesSinPrerrequisitosTrasPerder).toHaveBeenCalledWith(jasmine.objectContaining({ caracteristicas: [{ clave: 'Destreza', menos: 1 }] }));
     });
 
     it('sin dotes sin prerrequisitos, sin su fila', () => {

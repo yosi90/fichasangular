@@ -1,3 +1,4 @@
+import { filasDeResistenciaConjuros } from './utils/resistencia-conjuros';
 import { origenesDeResistenciaTotal, valorDeResistenciaTotal } from './utils/resistencias-energia';
 import { origenesDeVulnerabilidad, textoDeVulnerabilidad } from './utils/vulnerabilidades-energia';
 import { nombreConLaCriaturaDeLaMontura, notaDeLaMonturaDeLaFicha, textoDePenalizacion } from './utils/montura-ficha';
@@ -9,6 +10,7 @@ import { Personaje, PersonajeNivelLanzadorResumen, PersonajeTipoLanzamiento } fr
 import { Caracteristica } from '../interfaces/caracteristica';
 import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle, MonstruoDetalle } from '../interfaces/monstruo';
 import { normalizarTexto, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
+import { origenesDeLaReservaPsionica } from 'src/app/services/utils/reserva-psionica';
 import { experienciaParaNivel } from './utils/experiencia-nivel';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { AYUDA_MASCOTA_INACTIVA, NOTA_MASCOTA_INACTIVA } from 'src/app/services/utils/mascota-cupos';
@@ -118,14 +120,17 @@ export class FichaPersonajeService {
                 notas += `\r\n${rd.Modificador} [${rd.Origen}]`;
             });
         }
-        if (pj.Rcs && pj.Rcs.length > 0) {
-            if (pj.Rcs[0].Modificador.length < 18)
-                form.getTextField('rc').setText(`${pj.Rcs[0].Modificador} [${pj.Rcs[0].Origen}]`);
+        const resistencias = filasDeResistenciaConjuros(pj);
+        if (resistencias.length > 0) {
+            // En su casilla, solo la que tiene siempre a los conjuros; las demás, en las notas.
+            const [deSiempre] = resistencias;
+            if (deSiempre.tipo === 'conjuros' && !deSiempre.condicion && deSiempre.valor.length < 18)
+                form.getTextField('rc').setText(`${deSiempre.valor} [${deSiempre.origen}]`);
             else
                 form.getTextField('rc').setText("Revisar en notas");
             notas += "\r\n\r\nResistencia a conjuros: ";
-            pj.Rcs.forEach(rc => {
-                notas += `\r\n${rc.Modificador} [${rc.Origen}]`;
+            resistencias.forEach((rc) => {
+                notas += `\r\n${[rc.valor, rc.tipo === 'poderes' ? 'a poderes' : '', rc.condicion].filter(Boolean).join(' ')} [${rc.origen}]`;
             });
         }
         if ((pj.Res && pj.Res.length > 0) || (pj.ResistenciasEnergia ?? []).length > 0) {
@@ -257,6 +262,11 @@ export class FichaPersonajeService {
         // Los totales que la plantilla calcula con JavaScript, para los visores que no lo ejecutan.
         Object.entries(camposPdfTotales(pj, sumasDeLaPlantilla(form))).forEach(([campo, valor]) => this.trySetText(form, campo, valor));
 
+        // La reserva de puntos de poder, que la plantilla no lleva: en las notas, con de dónde sale.
+        if (toInt(pj.Reserva_psionica?.total) > 0) {
+            const partes = pj.Reserva_psionica!.partes;
+            notas += `\r\n\r\nPuntos de poder: ${pj.Reserva_psionica!.total} (${origenesDeLaReservaPsionica(pj.Reserva_psionica) ?? partes[0]?.origen ?? ''})`;
+        }
         // La montura especial y lo que pierde por una mascota perdida (desde la API 1.55.0): en las notas, aparte.
         if (pj.Montura)
             notas += `\r\n\r\nMontura: ${nombreConLaCriaturaDeLaMontura(pj.Montura)} ${notaDeLaMonturaDeLaFicha(pj.Montura)}`;

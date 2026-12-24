@@ -48,6 +48,7 @@ import { aptitudesMonturaDelNivel, conLoQueEligeConSusDg, conLosValoresDeSuTabla
 import { AptitudesMascotaDelNivel, criaturaDeLaMascota, DotesDelAmo, FilaMascotaResuelta, vecesDeLaAptitud } from './utils/mascota-cupos';
 import { razonesAlineamientoMascota } from './utils/nivel-clase-monstruo';
 import type { EstadoDeLasMascotas, LoQueDanLasMascotasAlAmo } from './utils/mascota-al-dia';
+import { ResistenciaConjurosTotal } from '../interfaces/resistencia-conjuros';
 import { BonificadoresDotesPersonaje, GradoSumadoPersonaje, Personaje, PersonajeNivelLanzadorResumen } from '../interfaces/personaje';
 import { bonificadoresDeDotes, calcularGradosSumados, combinarReduccionesDano, otorgadasSegunExClaseEnNivel, correrDeDotes, ReduccionDanoFuente, resistenciaConjurosConDotes } from './utils/totales-ficha';
 import { Plantilla } from '../interfaces/plantilla';
@@ -62,7 +63,7 @@ import { NivelPerdido, TipoDeMascota } from '../interfaces/sesiones';
 import { SubtipoRef, SubtipoResumen } from '../interfaces/subtipo';
 import { TipoCriatura } from '../interfaces/tipo_criatura';
 import { VentajaDetalle } from '../interfaces/ventaja';
-import { PersonajeCreateColeccionesDto, PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateMascotasDto, PersonajeCreateMonturaDto, PersonajeCreateNivelDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto, PersonajeParteDto, PersonajeProgresionLanzadorDto, PersonajeProgresionLanzadorSeleccionDto } from '../interfaces/personajes-api';
+import { PersonajeCreateColeccionesDto, PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateMascotasDto, PersonajeCreateMonturaDto, PersonajeCreateNivelDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto, PersonajeParteDto, PersonajeProgresionLanzadorDto, PersonajeProgresionLanzadorSeleccionDto, PersonajePuntosPoderDto, PersonajeReservaPsionicaDto } from '../interfaces/personajes-api';
 import { bonoRacialCondicional, parteCondicionalVarios } from './utils/habilidad-raza-condicional';
 import {
     bonificadoresCondicionalesDeRaciales,
@@ -91,6 +92,8 @@ import { gruposDeLaPlantilla, plantillaConLoQueTiene, plantillaConSusElecciones 
 import type { GrupoRacialOpcionalModal } from 'src/app/components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
 import { aplicarProgresionRacial, momentoDeProgresion, ResultadoProgresionRacial, tieneProgresionRacial, velocidadConProgresion } from './utils/racial-progresion';
 import { sortilegasConLasDeRasgos } from './utils/racial-sortilegas';
+import { calcularResistenciaConjuros, medidasDelPersonaje, rcDeLaPlantilla, rcDeLaRaza, rcDeLosRasgos } from './utils/resistencia-conjuros';
+import { calcularReservaPsionica } from './utils/reserva-psionica';
 import { esRazaMutada, especialesDevueltos, especialQueLaSustituye } from './utils/raza-mutacion';
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { sinLosQueIncluyeElTipo } from './utils/subtipos-del-tipo';
@@ -1465,7 +1468,8 @@ interface NuevoPersonajeDraftEstadoFlujoV1 {
 export interface CambiosDePerdidaDeNivel {
     idClase?: number | null;
     ataqueBase?: string | null;
-    caracteristica?: { clave: Caracteristica; menos: number; } | null;
+    /** Las características que bajan: la del incremento y las que subían las aptitudes que se van (`caracteristicasQueBajan`). */
+    caracteristicas?: ReadonlyArray<{ clave: Caracteristica; menos: number; }>;
     rangos?: ReadonlyArray<{ idHabilidad: number; idExtra: number; rangos: number; }>;
     dotesQuitadas?: ReadonlyArray<{ idDote: number; idExtra: number; }>;
 }
@@ -5959,13 +5963,13 @@ export class NuevoPersonajeService {
         // Con un contexto ya hecho (el del compañero animal, `contextoDeDotesDelCompanero`), se juzga con él.
         if (contextoFijo)
             return this.resultadoDeLaEvaluacionDote(dote, contextoFijo, idExtra, extraTexto, armaNatural);
-        const contexto = this.contextoDeDotesActual(yaLaTiene);
+        const contexto = this.contextoDeDotesActual(yaLaTiene, yaLaTiene ? toInt(dote.Id) : 0);
         return this.resultadoDeLaEvaluacionDote(dote, alNivel === null ? contexto : this.contextoAlNivel(contexto, alNivel), idExtra, extraTexto,
             armaNatural);
     }
 
     /** El contexto de los prerrequisitos de las dotes con lo que tiene ahora el personaje (`evaluarPrerrequisitosDote`). */
-    private contextoDeDotesActual(yaLaTiene = false): DoteEvaluacionContexto {
+    private contextoDeDotesActual(yaLaTiene = false, idDoteJuzgada = 0): DoteEvaluacionContexto {
         const identidad = this.identidadPrerrequisitosActual();
 
         const nivelesClase = this.nivelesDeClaseParaPrerrequisitos();
@@ -6172,7 +6176,7 @@ export class NuevoPersonajeService {
                 this.armasNaturalesDeAptitudes()),
             catalogoRegiones,
             incarnum: incarnumParaPrerrequisitos(this.getIncarnumBorrador()),
-            reservaPsionica: this.resolverReservaPsionicaActual(),
+            reservaPsionica: this.resolverReservaPsionicaActual(idDoteJuzgada),
             nivelPoderPsionicoMaximo: this.resolverNivelPoderPsionicoMaximo(),
             // Las dotes de monstruo: su vuelo y su armadura natural (los de su raza a su edad, sus plantillas y subtipos, que
             // la creación ya pone en la ficha), sus aptitudes sortílegas y sus ataques especiales (los de sus plantillas y los
@@ -6462,26 +6466,88 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * La reserva de puntos de poder para los prerrequisitos: la de la tabla en el nivel de manifestador (con los aumentos
-     * de prestigio) más los adicionales por característica (MPE tabla 2-1). Con la característica en 9 o menos, esa clase
-     * no manifiesta ni aporta puntos.
+     * Los puntos de poder de una clase psiónica (`puntosPoder` de la ficha): los de la tabla en el nivel de manifestador (con
+     * los aumentos de prestigio) más los adicionales por característica (MPE tabla 2-1). Con la característica en 9 o menos
+     * no manifiesta ni aporta puntos. `null` si no es psiónica o aún no manifiesta.
      */
-    private resolverReservaPsionicaActual(): number {
-        let total = 0;
-        (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
-            const nombre = `${entrada?.Nombre ?? ''}`.trim();
-            const clase = this.obtenerClaseDeDesglose(entrada);
-            if (!clase?.Conjuros?.Psionicos)
-                return;
-            const progresion = this.getNivelLanzadorEfectivoClase(nombre);
-            const detalle = progresion > 0 ? this.obtenerDetallePorNivelLanzadorClase(clase, progresion) : null;
-            const puntuacion = puntuacionLanzamiento(this.personajeCreacion, clase);
-            if (!detalle || !puedeLanzarNivelConjuro(puntuacion, 0))
-                return;
-            total += Math.max(0, toInt(detalle?.Reserva_psionica))
-                + puntosPoderAdicionales(modificadorDePuntuacion(puntuacion), this.nivelManifestadorDeLaTabla(clase, nombre));
+    private puntosPoderDeClase(clase: Clase | null, nombre: string): PersonajePuntosPoderDto | null {
+        if (!clase?.Conjuros?.Psionicos)
+            return null;
+        const progresion = this.getNivelLanzadorEfectivoClase(nombre);
+        const detalle = progresion > 0 ? this.obtenerDetallePorNivelLanzadorClase(clase, progresion) : null;
+        if (!detalle)
+            return null;
+        const puntuacion = puntuacionLanzamiento(this.personajeCreacion, clase);
+        const puedeManifestar = puedeLanzarNivelConjuro(puntuacion, 0);
+        const base = puedeManifestar ? Math.max(0, toInt(detalle.Reserva_psionica)) : 0;
+        const adicionales = puedeManifestar
+            ? puntosPoderAdicionales(modificadorDePuntuacion(puntuacion), this.nivelManifestadorDeLaTabla(clase, nombre))
+            : 0;
+        return { base, adicionales, total: base + adicionales, puedeManifestar };
+    }
+
+    /**
+     * Su reserva de puntos de poder (`calcularReservaPsionica`): la de sus clases, sus rasgos y las dotes que cuentan. Al
+     * volver a juzgar una dote que ya tiene (`idDoteJuzgada`), sin ella: no se da su propio prerrequisito (*Talento
+     * psiónico*, que pide una reserva).
+     */
+    private reservaPsionicaActual(idDoteJuzgada = 0): PersonajeReservaPsionicaDto | null {
+        // En una ficha guardada, las cifras de sus clases son las de la API hasta que se le aplica un nivel.
+        const deLaApi = !!this.personajeCreacion?.Totales && !this.totalesDelMotor;
+        const dotes = (this.personajeCreacion?.DotesContextuales ?? [])
+            .filter((item) => doteQueSeUsa(item) && !this.dotesQueNoCuentan?.has(claveDeLaDoteContextual(item)))
+            .map((item) => this.doteDelCatalogo(toInt(item?.Dote?.Id)) ?? item?.Dote)
+            .filter((dote): dote is Dote => !!dote && toInt(dote.Id) !== idDoteJuzgada);
+        return calcularReservaPsionica({
+            clases: (this.personajeCreacion?.desgloseClases ?? []).flatMap((entrada) => {
+                const nombre = `${entrada?.Nombre ?? ''}`.trim();
+                const puntos = deLaApi && entrada?.Puntos_poder ? entrada.Puntos_poder
+                    : this.puntosPoderDeClase(this.obtenerClaseDeDesglose(entrada), nombre);
+                return puntos ? [{ nombre, puntos }] : [];
+            }),
+            raciales: this.personajeCreacion?.Raciales,
+            dotes,
+            nivel: this.getNivelEfectivoParaAumentos(),
         });
-        return Math.max(0, total);
+    }
+
+    /**
+     * La resistencia a conjuros y a poderes que tiene con sus DG y niveles de ahora (`calcularResistenciaConjuros`), como
+     * `resistenciaConjurosTotal` de la API: la de su raza, sus plantillas y sus rasgos, con lo que suman sus dotes. `null` si
+     * va por el VD de un PNJ, que solo calcula la API.
+     */
+    private resistenciaConjurosActual(): ResistenciaConjurosTotal[] | null {
+        const nivel = this.getNivelEfectivoParaAumentos();
+        const clases = (this.personajeCreacion?.desgloseClases ?? []).map((entrada) => {
+            const clase = this.obtenerClaseDeDesglose(entrada);
+            return { nivel: toInt(entrada?.Nivel), dgs: dgsDeClase(clase, toInt(entrada?.Nivel)), deRaza: toInt(clase?.Mutacion?.Id) > 0 };
+        });
+        return calcularResistenciaConjuros([
+            rcDeLaRaza(this.razaSeleccionada, this.razaBaseSeleccionadaCompleta),
+            ...(this.estadoFlujo.plantillas.seleccionadas ?? []).map(rcDeLaPlantilla),
+            ...rcDeLosRasgos(this.personajeCreacion?.Raciales),
+        ], medidasDelPersonaje(clases, { dg: this.resolverDgTotalActual(), nivel, vd: esPnj(this.TipoPersonajeCreacion) ? null : nivel }),
+            this.modificadorParaCa, this.bonificadoresDeSusDotes().resistenciaConjuros);
+    }
+
+    /** Los puntos de su reserva, para los prerrequisitos (`reserva_psionica`). */
+    private resolverReservaPsionicaActual(idDoteJuzgada = 0): number {
+        return this.reservaPsionicaActual(idDoteJuzgada)?.total ?? 0;
+    }
+
+    /** Los puntos de poder de sus clases y su reserva en la vista previa, como los da la API al leer la ficha (no se guardan). */
+    private ponerAlDiaLaReservaPsionica(): void {
+        const pj = this.personajeCreacion;
+        if (!pj.Totales || this.totalesDelMotor) {
+            (pj.desgloseClases ?? []).forEach((entrada) => {
+                const puntos = this.puntosPoderDeClase(this.obtenerClaseDeDesglose(entrada), `${entrada?.Nombre ?? ''}`.trim());
+                if (puntos)
+                    entrada.Puntos_poder = puntos;
+                else if (entrada.Puntos_poder)
+                    delete entrada.Puntos_poder;
+            });
+        }
+        pj.Reserva_psionica = this.reservaPsionicaActual();
     }
 
     /**
@@ -6548,6 +6614,7 @@ export class NuevoPersonajeService {
         return {
             idRaza: toInt(this.razaSeleccionada?.Id),
             nombreRaza: `${this.razaSeleccionada?.Nombre ?? ''}`.trim(),
+            idRazaBase: toInt(this.razaBaseSeleccionadaCompleta?.Id),
             catalogo: this.catalogoClases,
             tomadas: (this.personajeCreacion?.desgloseClases ?? [])
                 .filter((entrada) => toInt(entrada?.Nivel) > 0)
@@ -6585,6 +6652,7 @@ export class NuevoPersonajeService {
     cuadranLosPasosCon(clases: ReadonlyArray<{ idClase: number; nivel: number; }>): boolean {
         return cuadranLosPasos({
             idRaza: toInt(this.razaSeleccionada?.Id),
+            idRazaBase: toInt(this.razaBaseSeleccionadaCompleta?.Id),
             catalogo: this.catalogoClases,
             tomadas: clases.map(({ idClase, nivel }) => {
                 const clase = this.claseDelCatalogo(idClase);
@@ -10427,8 +10495,8 @@ export class NuevoPersonajeService {
      * MJ cap. 3, monje y paladín: quien gana un nivel de otra clase ya no puede volver a subir la suya. Antes de aplicar
      * un nivel de `clase`, cierra las que ya tiene con `Multiclase_restringida` (un dato de la clase, no su nombre), salvo
      * las que su raza deja dejar y retomar (`Clases_multiclase_libre`, por su id: el paladín de la prole de Bahamut y del
-     * nacido del Infierno, el paladín y el monje del iluminiano) y salvo que `clase` sea una de sus compatibles
-     * (`Clases_multiclase_compatibles`, por su id: el paladín que se hace hospitalario, El divino completo, pág. 48).
+     * nacido del Infierno, el paladín y el monje del iluminiano) y salvo que `clase` no la cierre
+     * (`esClaseCompatibleConRestringida`: el paladín que se hace hospitalario, El divino completo, pág. 48; un paso racial).
      */
     private cerrarClasesPorMulticlase(clase: Clase): void {
         const nombreNuevo = normalizarTexto(clase?.Nombre ?? '');
@@ -13494,6 +13562,8 @@ export class NuevoPersonajeService {
         // Para la vista previa de la ficha, como los da la API al leerla (no se guardan).
         this.personajeCreacion.BonificadoresDotes = bonificadoresDotes;
         this.personajeCreacion.GradosSumados = this.gradosSumadosDelPersonaje();
+        this.ponerAlDiaLaReservaPsionica();
+        this.personajeCreacion.ResistenciaConjurosTotal = this.resistenciaConjurosActual();
         this.recalcularResistenciasEnergia();
 
         if (this.totalesDelMotor && this.personajeCreacion.Totales)
@@ -13651,7 +13721,7 @@ export class NuevoPersonajeService {
             this.estadoFlujo.plantillas.seleccionadas ?? [], this.resolverTamanoActualId() ?? 0, this.modificadorParaCa);
     }
 
-    /** El modificador de una característica por su nombre, para lo que suma a la CA; 0 si no la tiene. */
+    /** El modificador de una característica por su nombre, para lo que suma a la CA o a la resistencia a conjuros; 0 si no la tiene. */
     private readonly modificadorParaCa = (nombre: string): number => {
         const clave = caracteristicaPorTexto(nombre);
         return !clave || this.esCaracteristicaPerdida(clave) ? 0 : toNumber(this.modificadorPorCaracteristica(clave));
@@ -15286,7 +15356,7 @@ export class NuevoPersonajeService {
         this.rangosDeLaMonturaRepartidos = false;
         this.conSuTipoDePrerrequisitos((pj.Companeros ?? [])[0]);
 
-        // Las clases cerradas por multiclase, con el orden real (sin contar las de sus compatibles).
+        // Las clases cerradas por multiclase, con el orden real (sin contar las que no la cierran).
         const libres = new Set((this.razaSeleccionada?.Clases_multiclase_libre ?? []).map((libre) => toInt(libre?.Id)));
         niveles.forEach((nivel, i) => {
             const clase = this.claseDelCatalogo(nivel?.idClase);
@@ -15691,6 +15761,20 @@ export class NuevoPersonajeService {
      */
     dotesSinPrerrequisitosTrasPerder(cambios: CambiosDePerdidaDeNivel): Array<{ idDote: number; idExtra: number; origen: string; nombre: string; }> {
         const antes = new Set(this.dotesSinSusPrerrequisitos().map(claveDoteDeLaFicha));
+        return this.conLoQueQuitaLaPerdida(cambios, () => this.dotesSinSusPrerrequisitos().filter((d) => !antes.has(claveDoteDeLaFicha(d)))
+            .map(({ idDote, idExtra, origen, nombre }) => ({ idDote, idExtra, origen, nombre })));
+    }
+
+    /** Su resistencia a conjuros antes y después de lo que quita una pérdida de nivel, que se deja como estaba. */
+    resistenciaConjurosAlPerder(cambios: CambiosDePerdidaDeNivel): Record<'antes' | 'despues', Pick<Personaje, 'ResistenciaConjurosTotal'>> {
+        return {
+            antes: { ResistenciaConjurosTotal: this.resistenciaConjurosActual() },
+            despues: { ResistenciaConjurosTotal: this.conLoQueQuitaLaPerdida(cambios, () => this.resistenciaConjurosActual()) },
+        };
+    }
+
+    /** Lo que da `mirar` con el motor sin lo que quita una pérdida de nivel; después, el motor queda como estaba. */
+    private conLoQueQuitaLaPerdida<T>(cambios: CambiosDePerdidaDeNivel, mirar: () => T): T {
         const pj = this.personajeCreacion;
         const guardado = {
             ataqueBase: pj.Ataque_base,
@@ -15698,14 +15782,12 @@ export class NuevoPersonajeService {
             habilidades: (pj.Habilidades ?? []).map((h) => ({ ...h })),
             dotes: [...(pj.DotesContextuales ?? [])],
         };
-        const caracteristica = this.caracteristicaQueBajaLaPerdida(cambios);
+        const caracteristicas = this.caracteristicasQueBajaLaPerdida(cambios);
         try {
-            this.quitarLoDelNivelPerdido(cambios, caracteristica);
-            return this.dotesSinSusPrerrequisitos().filter((d) => !antes.has(claveDoteDeLaFicha(d)))
-                .map(({ idDote, idExtra, origen, nombre }) => ({ idDote, idExtra, origen, nombre }));
+            this.quitarLoDelNivelPerdido(cambios, caracteristicas);
+            return mirar();
         } finally {
-            if (caracteristica)
-                this.corregirBaseCaracteristica(caracteristica.clave, caracteristica.valor);
+            caracteristicas.forEach(({ clave, valor }) => this.corregirBaseCaracteristica(clave, valor));
             pj.Ataque_base = guardado.ataqueBase;
             pj.desgloseClases = guardado.desglose;
             pj.Habilidades = guardado.habilidades;
@@ -15729,7 +15811,7 @@ export class NuevoPersonajeService {
         const dotes = (cambios.dotesQuitadas ?? []).map((q) => (pj.DotesContextuales ?? [])
             .find((d) => toInt(d?.Dote?.Id) === toInt(q.idDote) && toInt(d?.Contexto?.Id_extra) === toInt(q.idExtra)))
             .filter((d): d is DoteContextual => !!d);
-        this.quitarLoDelNivelPerdido(cambios, this.caracteristicaQueBajaLaPerdida(cambios));
+        this.quitarLoDelNivelPerdido(cambios, this.caracteristicasQueBajaLaPerdida(cambios));
         const clase = cambios.idClase ? this.claseDelCatalogo(cambios.idClase) : null;
         if (clase && !(pj.desgloseClases ?? []).some((c) => normalizarTexto(c?.Nombre ?? '') === normalizarTexto(clase.Nombre ?? '')))
             this.olvidarHabilidadesDeClase(clase);
@@ -15773,16 +15855,16 @@ export class NuevoPersonajeService {
         });
     }
 
-    /** La característica que baja el incremento del nivel perdido, con su base de ahora (sin la raza), o `null`. */
-    private caracteristicaQueBajaLaPerdida(cambios: CambiosDePerdidaDeNivel): { clave: Caracteristica; valor: number; } | null {
+    /** Las características que baja el nivel perdido, cada una con su base de ahora (sin la raza) y lo que baja. */
+    private caracteristicasQueBajaLaPerdida(cambios: CambiosDePerdidaDeNivel): Array<{ clave: Caracteristica; valor: number; menos: number; }> {
         const base = this.estadoFlujo.ventajas.baseCaracteristicas;
-        return cambios.caracteristica && base && !this.esCaracteristicaPerdida(cambios.caracteristica.clave)
-            ? { clave: cambios.caracteristica.clave, valor: toNumber(base[cambios.caracteristica.clave]) - this.ajusteRacialCaracteristica(cambios.caracteristica.clave) }
-            : null;
+        return (cambios.caracteristicas ?? [])
+            .filter(({ clave }) => !!base && !this.esCaracteristicaPerdida(clave))
+            .map(({ clave, menos }) => ({ clave, menos: toInt(menos), valor: toNumber(base![clave]) - this.ajusteRacialCaracteristica(clave) }));
     }
 
     /** Lo que quita del motor el nivel perdido (lo común de la simulación y de `perderNivelEnElMotor`). */
-    private quitarLoDelNivelPerdido(cambios: CambiosDePerdidaDeNivel, caracteristica: { clave: Caracteristica; valor: number; } | null): void {
+    private quitarLoDelNivelPerdido(cambios: CambiosDePerdidaDeNivel, caracteristicas: ReadonlyArray<{ clave: Caracteristica; valor: number; menos: number; }>): void {
         const pj = this.personajeCreacion;
         if (tieneTextoVisible(cambios.ataqueBase ?? ''))
             pj.Ataque_base = `${cambios.ataqueBase}`;
@@ -15801,8 +15883,7 @@ export class NuevoPersonajeService {
             if (i >= 0)
                 pj.DotesContextuales.splice(i, 1);
         });
-        if (caracteristica)
-            this.corregirBaseCaracteristica(caracteristica.clave, caracteristica.valor - toInt(cambios.caracteristica?.menos));
+        caracteristicas.forEach(({ clave, valor, menos }) => this.corregirBaseCaracteristica(clave, valor - menos));
     }
 
     /**

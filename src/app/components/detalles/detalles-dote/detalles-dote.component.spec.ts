@@ -238,6 +238,18 @@ describe('DetallesDoteComponent', () => {
         expect(texto()).toContain('Una vez');
     });
 
+    it('los puntos de poder que da, en frases y sin sus claves', () => {
+        component.dote = ataquePoderoso({
+            Tipos: [{ Id: 22, Nombre: 'Aberrante', Usado: 1 }],
+            Modificadores: { Puntos_poder: 2, Puntos_poder_crece: 1, Puntos_poder_por_dote: 1, Puntos_poder_id_tipo_dote: 22 },
+        });
+        fixture.detectChanges();
+        const modificadores = lateral('Modificadores')?.textContent;
+        expect(modificadores).toContain('+2 puntos de poder; cada vez más que se tome, 1 más que la anterior');
+        expect(modificadores).toContain('+1 punto de poder por cada dote de tipo Aberrante que tenga, esta incluida');
+        expect(modificadores).not.toContain('Puntos_poder');
+    });
+
     it('una dote épica dice que es solo para personajes épicos, y el divisor de PG va en sus modificadores', () => {
         component.dote = ataquePoderoso({
             Tipos: [{ Id: 5, Nombre: 'Épica', Usado: 1, Solo_epica: true }],

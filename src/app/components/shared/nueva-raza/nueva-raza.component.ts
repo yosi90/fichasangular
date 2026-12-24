@@ -1,3 +1,5 @@
+import { cuerpoDeRcFormulas, filasDeRcFormulas, FilaRcFormulario, problemaDeRcFormulas } from 'src/app/services/utils/resistencia-conjuros-formulario';
+import { RcFormulasEditorComponent } from '../rc-formulas-editor/rc-formulas-editor.component';
 import { datoDePreferencia } from 'src/app/services/utils/alineamiento-contrato';
 import { costeAlAdquirirParaGuardar } from 'src/app/services/utils/coste-al-adquirir';
 import {
@@ -376,6 +378,7 @@ const CAMPOS_RAZA: CamposDeFormulario = {
     resistencia_conjuros: { etiqueta: 'Resistencia a conjuros', paso: 1 },
     resistencia_energia: { etiqueta: 'Resistencia a energía', paso: 1 },
     resistencias_energia: { etiqueta: 'Resistencias a la energía', paso: 1 },
+    rc_formulas: { etiqueta: 'La resistencia a conjuros, en cifras', paso: 1 },
     idiomas: { etiqueta: 'Idiomas', paso: 2 },
     idiomas_adicionales_cualquiera: { etiqueta: 'Cualquier idioma adicional', paso: 2 },
     idiomas_adicionales: { etiqueta: 'Idiomas adicionales', paso: 2 },
@@ -414,7 +417,7 @@ export interface FilaSustitucion extends FilaDeLista {
     templateUrl: './nueva-raza.component.html',
     styleUrls: ['./nueva-raza.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, NuevaIdiomaComponent, NuevaRacialComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent, RazaEdadesComponent, ResistenciasEnergiaEditorComponent, ArmasComoTipoEditorComponent, CompetenciasEditorComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, NuevaIdiomaComponent, NuevaRacialComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent, RazaEdadesComponent, ResistenciasEnergiaEditorComponent, RcFormulasEditorComponent, ArmasComoTipoEditorComponent, CompetenciasEditorComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaRazaComponent) }],
 })
 export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {
@@ -649,6 +652,8 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
         armas_naturales: [[] as FilaArmaNatural[]],
         // Las resistencias a la energía como dato (`resistencias_energia`; el texto de `resistencia_energia` es su descripción).
         resistencias_energia: [[] as FilaResistenciaEnergia[]],
+        // La resistencia a conjuros como dato (`rc_formulas`; el texto de `resistencia_conjuros` es su descripción).
+        rc_formulas: [[] as FilaRcFormulario[]],
         // La familiaridad con armas (`armas_como_tipo`; tanda 8v): las armas que trata como de otro tipo.
         armas_como_tipo: [[] as FilaArmaComoTipo[]],
         id_tipo_criatura: [0, [Validators.min(1)]],
@@ -956,6 +961,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             armas_naturales: cuerpoDeArmasNaturales(this.armasNaturales, false),
             // Siempre: modificar sin tocarlas manda las que llegaron, y quitarlas todas las borra.
             resistencias_energia: cuerpoDeResistenciasEnergia(this.resistenciasEnergia, false),
+            rc_formulas: cuerpoDeRcFormulas(this.rcFormulas),
             // Siempre, como las resistencias: modificar sin tocarlas manda las que llegaron, y quitarlas todas las borra.
             armas_como_tipo: cuerpoDeArmasComoTipo(this.armasComoTipo),
             idiomas: idsUnicosOrdenados(this.idiomasSeleccionados),
@@ -1491,6 +1497,16 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     cambiarResistenciasEnergia(filas: FilaResistenciaEnergia[]): void {
         this.form.controls.resistencias_energia.setValue(filas);
         this.form.controls.resistencias_energia.markAsDirty();
+    }
+
+    /** La resistencia a conjuros como dato (`<app-rc-formulas-editor>`). */
+    get rcFormulas(): FilaRcFormulario[] {
+        return this.form.controls.rc_formulas.value ?? [];
+    }
+
+    cambiarRcFormulas(filas: FilaRcFormulario[]): void {
+        this.form.controls.rc_formulas.setValue(filas);
+        this.form.controls.rc_formulas.markAsDirty();
     }
 
     /** La familiaridad con armas (`<app-armas-como-tipo-editor>`). */
@@ -2622,6 +2638,11 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             this.pasoActivoIndex = CAMPOS_RAZA['resistencias_energia'].paso;
             return problemaResistencias;
         }
+        const problemaRc = problemaDeRcFormulas(this.rcFormulas);
+        if (problemaRc) {
+            this.pasoActivoIndex = CAMPOS_RAZA['rc_formulas'].paso;
+            return problemaRc;
+        }
         const tipoDeArma = tiposDeLasArmas(this.armas);
         const problemaFamiliaridad = problemaDeArmasComoTipo(this.armasComoTipo, (id) => tipoDeArma.get(id) ?? null,
             tiposConGrupo(this.gruposArmas));
@@ -3105,6 +3126,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             clases_multiclase_libre: [],
             armas_naturales: [],
             resistencias_energia: [],
+            rc_formulas: [],
             armas_como_tipo: [],
             id_tipo_criatura: 0,
             ataque_base: 0,
@@ -3246,6 +3268,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             clases_multiclase_libre: filasDeIds(raza.Clases_multiclase_libre),
             armas_naturales: filasDeArmasNaturales(raza.Armas_naturales),
             resistencias_energia: filasDeResistenciasEnergia(raza.Resistencias_energia),
+            rc_formulas: filasDeRcFormulas(raza.Rc_formulas),
             armas_como_tipo: filasDeArmasComoTipo(raza.Armas_como_tipo),
             id_tipo_criatura: this.numero(raza.Tipo_criatura?.Id),
             ataque_base: this.numero(dgs?.Ataque_base),

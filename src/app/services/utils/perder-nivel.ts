@@ -1,3 +1,4 @@
+import { Caracteristica } from 'src/app/interfaces/caracteristica';
 import { Clase } from 'src/app/interfaces/clase';
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -233,6 +234,20 @@ export interface QuitadoPorPerdida {
     incremento: number | null;
     /** Lo que bajan sus características (1 Fuerza … 6 Carisma) con las aptitudes que se van («Aumento de Constitución»), si alguna las sube. */
     deAptitudes?: Array<{ idCaracteristica: number; valor: number; }>;
+}
+
+/** Las características que bajan con lo quitado y cuánto: la del incremento y las que subían sus aptitudes, una vez cada una. */
+export function caracteristicasQueBajan(quitado: Pick<QuitadoPorPerdida, 'incremento' | 'deAptitudes'>): Array<{ clave: Caracteristica; menos: number; }> {
+    const bajan = new Map<Caracteristica, number>();
+    const bajar = (id: number, cuanto: number) => {
+        const clave = caracteristicaDelAlta(id)?.[1];
+        if (clave)
+            bajan.set(clave, (bajan.get(clave) ?? 0) + cuanto);
+    };
+    if (quitado.incremento !== null)
+        bajar(quitado.incremento, 1);
+    (quitado.deAptitudes ?? []).forEach(({ idCaracteristica, valor }) => bajar(idCaracteristica, valor));
+    return Array.from(bajan, ([clave, menos]) => ({ clave, menos }));
 }
 
 /** Nada quitado: el punto de partida de `fichaSinElNivel` y lo que pierde quien pierde Constitución en lugar del nivel. */
@@ -583,17 +598,16 @@ export function doteDeLaClave(clave: string): { idDote: number; idExtra: number;
 
 /**
  * Quita del motor, para siempre, el nivel perdido (`perdida`, la de `perdidaDelNivel`; `idClase` su clase e `indice` su
- * lugar en su registro): un nivel menos de su clase, el ataque base de después, la característica del incremento, los
+ * lugar en su registro): un nivel menos de su clase, el ataque base de después, las características que bajan, los
  * rangos, las dotes y las aptitudes de ese nivel (`NuevoPersonajeService.perderNivelEnElMotor`). Lo usan la conversión en
  * muerto viviente (antes del nivel de su clase de monstruo) y la vuelta a la vida (cada nivel de la clase de monstruo y el
  * de más), para seguir con lo que le queda.
  */
 export function quitarElNivelDelMotor(svc: NuevoPersonajeService, perdida: ResultadoPerdida, idClase: number, indice: number): void {
-    const incremento = perdida.quitado.incremento !== null ? caracteristicaDelAlta(perdida.quitado.incremento)?.[1] ?? null : null;
     svc.perderNivelEnElMotor({
         idClase,
         ataqueBase: perdida.ataqueBase.despues,
-        caracteristica: incremento ? { clave: incremento, menos: 1 } : null,
+        caracteristicas: caracteristicasQueBajan(perdida.quitado),
         rangos: perdida.quitado.rangos,
         dotesQuitadas: perdida.quitado.dotes,
         especialesQuitados: perdida.quitado.especiales,
@@ -606,7 +620,7 @@ export function quitarElNivelDelMotor(svc: NuevoPersonajeService, perdida: Resul
  * (`sinLoQueDabanLasDotes`, con el motor de antes de perderlo: la iniciativa de Iniciativa mejorada, los PG de Dureza), con
  * ese nivel y la primera fila de «Lo que pierde» (el nivel de clase). `dgs`, sus DG antes de perderlo (sin los pasos raciales
  * que no dan DG, `NuevoPersonajeService.nivelDeProgresionDe`); `incremento` y
- * `dote`, lo que eligió el jugador sin su registro.
+ * `dote`, lo que eligió el jugador sin su registro. `dgsDespues`, los que le quedan.
  */
 export function perdidaDelNivel(svc: NuevoPersonajeService, motor: MotorDesdeFichaService, datos: {
     entrada: PersonajeCreateRequestDto;
@@ -614,7 +628,7 @@ export function perdidaDelNivel(svc: NuevoPersonajeService, motor: MotorDesdeFic
     dgs: number;
     incremento: number | null;
     dote: { idDote: number; idExtra: number; origen: string; } | null;
-}): { resultado: ResultadoPerdida; nivel: PersonajeCreateNivelDto; filaDelNivel: FilaPerdida; } {
+}): { resultado: ResultadoPerdida; nivel: PersonajeCreateNivelDto; filaDelNivel: FilaPerdida; dgsDespues: number; } {
     const { entrada, indice, dgs } = datos;
     const nivel = entrada.niveles![indice];
     const clase = svc.claseDelCatalogo(nivel.idClase);
@@ -635,7 +649,7 @@ export function perdidaDelNivel(svc: NuevoPersonajeService, motor: MotorDesdeFic
     const resultado = sinLoQueDabanLasDotes(sinElDgDeLasDotes, motor.loQueDabanLasDotes(svc, entrada, sinElNivel.quitado.dotes, dgsDespues));
     const nombreClase = clase?.Nombre ?? `Clase ${nivel.idClase}`;
     return {
-        resultado, nivel,
+        resultado, nivel, dgsDespues,
         filaDelNivel: { que: 'Nivel de clase', antes: `${nombreClase} ${nivel.nivelClase}`, ahora: nivel.nivelClase > 1 ? `${nombreClase} ${nivel.nivelClase - 1}` : 'Deja la clase' },
     };
 }

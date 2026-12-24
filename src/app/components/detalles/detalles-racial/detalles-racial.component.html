@@ -99,6 +99,10 @@
             <p class="ficha-texto">Para todo lo que depende de la raza: {{cuentaComo.join(', ')}}.</p>
         </app-ficha-lateral>
 
+        <app-ficha-lateral *ngFor="let resistencia of resistenciaConjuros" [titulo]="resistencia.etiqueta">
+            <p class="ficha-texto">{{resistencia.valor}}</p>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Resistencias a la energía" *ngIf="resistencias.length > 0">
             <ul class="ficha-lista">
                 <li class="ficha-lista__item" *ngFor="let resistencia of resistencias">{{resistencia}}</li>
@@ -113,6 +117,12 @@
 
         <app-ficha-lateral titulo="CD" *ngIf="cd">
             <p class="ficha-texto">{{cd}}</p>
+        </app-ficha-lateral>
+
+        <app-ficha-lateral titulo="Puntos de poder" *ngIf="puntosPoder.length > 0">
+            <ul class="ficha-lista">
+                <li class="ficha-lista__item" *ngFor="let frase of puntosPoder">{{frase}}</li>
+            </ul>
         </app-ficha-lateral>
 
         <app-ficha-lateral titulo="Con los DG o el nivel" *ngIf="progresion.length > 0">

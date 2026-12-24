@@ -1,3 +1,4 @@
+import { RcFormulaDato } from "./resistencia-conjuros";
 import { PrerrequisitoItem } from "./prerrequisito";
 import { Conjuro } from "./conjuro";
 import { EsenciaRasgo, RacialMoldeado } from "./incarnum";
@@ -139,6 +140,8 @@ export interface RacialDetalle {
     Reduccion_dano?: string | null;
     /** La resistencia a conjuros que da («15 + niveles de otras clases», la pixi de su clase de monstruo; caché `razas` 55). */
     Resistencia_conjuros?: string | null;
+    /** La resistencia a conjuros como dato (API 1.81.0); el texto es su descripción. */
+    Rc_formulas?: RcFormulaDato[];
     Dotes: RacialDoteRef[];
     Habilidades: RacialHabilidades;
     /**
@@ -160,6 +163,10 @@ export interface RacialDetalle {
     Cd_dg_totales?: boolean;
     /** Lo que se suma además a esa CD: el bonificador racial de su texto (el veneno del diablillo, +2); 0 si no lleva. */
     Cd_bonificador?: number;
+    /** Los puntos de poder adicionales que da a la reserva (*naturalmente psiónico*); 0, ninguno. */
+    Puntos_poder?: number;
+    /** Los que da por cada nivel de personaje (el kalashtar, 1); 0, ninguno. */
+    Puntos_poder_por_nivel?: number;
     /** En una raza por edades: su cifra a esa edad («4d10»), si la edad la cambia. */
     Valor?: string | null;
     /** En una raza resuelta a una edad: la categoría en la que se ganó. */

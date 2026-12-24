@@ -60,6 +60,18 @@
                             </mat-chip-listbox>
                         </div>
 
+                        <mat-form-field appearance="fill">
+                            <mat-label>Puntos de poder</mat-label>
+                            <input matInput type="number" step="1" min="0" formControlName="puntos_poder">
+                            <mat-error *ngIf="form.controls.puntos_poder.invalid">Un entero de 0 en adelante.</mat-error>
+                        </mat-form-field>
+
+                        <mat-form-field appearance="fill">
+                            <mat-label>Puntos de poder por nivel</mat-label>
+                            <input matInput type="number" step="1" min="0" formControlName="puntos_poder_por_nivel">
+                            <mat-error *ngIf="form.controls.puntos_poder_por_nivel.invalid">Un entero de 0 en adelante.</mat-error>
+                        </mat-form-field>
+
                         <mat-form-field appearance="fill" class="insercion-campos__entero">
                             <mat-label>Descripción</mat-label>
                             <textarea matInput formControlName="descripcion" rows="4" maxlength="5000"></textarea>
@@ -431,6 +443,10 @@
             </div>
 
             <div class="insercion-paso" [hidden]="pasoActual !== 3">
+                <app-rc-formulas-editor [filas]="rcFormulas" [deshabilitado]="creacionBloqueada" [error]="errorRcFormulas"
+                    (filasChange)="cambiarRcFormulas($event)">
+                </app-rc-formulas-editor>
+
                 <app-resistencias-energia-editor [conSeSuma]="true" [filas]="resistenciasEnergia" [deshabilitado]="creacionBloqueada"
                     [error]="errorResistenciasEnergia" (filasChange)="cambiarResistenciasEnergia($event)">
                 </app-resistencias-energia-editor>

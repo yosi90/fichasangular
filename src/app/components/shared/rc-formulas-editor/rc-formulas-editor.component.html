@@ -1,0 +1,53 @@
+<app-lista-de-catalogo titulo="La resistencia a conjuros, en cifras" [filas]="filas" [opciones]="opciones" [repetibles]="true"
+    [deshabilitado]="deshabilitado" [error]="error" textoAnadir="Añadir una resistencia" vacio="Ninguna."
+    (anadir)="anadir($event)" (quitar)="quitar($event)">
+    <ng-template let-fila>
+        <ng-container *ngIf="comoFila(fila) as rc">
+            <mat-form-field appearance="fill" class="rc-formula__medio">
+                <mat-label>Cómo</mat-label>
+                <mat-select [value]="rc.suma" [disabled]="deshabilitado" (selectionChange)="cambiar(fila, { suma: $event.value })">
+                    <mat-option [value]="false">La da</mat-option>
+                    <mat-option [value]="true">Se suma a la que tenga</mat-option>
+                </mat-select>
+            </mat-form-field>
+            <ng-container *ngTemplateOutlet="numero; context: { fila, campo: 'base', etiqueta: 'Cifra', valor: rc.base, minimo: -maximo }"></ng-container>
+            <mat-form-field appearance="fill" class="rc-formula__medio">
+                <mat-label>Más lo que crece con</mat-label>
+                <mat-select [value]="rc.por" [disabled]="deshabilitado" (selectionChange)="cambiar(fila, { por: $event.value })">
+                    <mat-option value="">Nada</mat-option>
+                    <mat-option *ngFor="let medida of medidas" [value]="medida.clave">{{medida.nombre}}</mat-option>
+                </mat-select>
+            </mat-form-field>
+            <ng-container *ngIf="rc.por">
+                <ng-container *ngTemplateOutlet="numero; context: { fila, campo: 'veces', etiqueta: 'Cuánto', valor: rc.veces, minimo: 1 }"></ng-container>
+                <ng-container *ngTemplateOutlet="numero; context: { fila, campo: 'cada', etiqueta: 'Por cada', valor: rc.cada, minimo: 1 }"></ng-container>
+                <ng-container *ngTemplateOutlet="numero; context: { fila, campo: 'porEncimaDe', etiqueta: 'Por encima de', valor: rc.porEncimaDe, minimo: 0 }"></ng-container>
+            </ng-container>
+            <mat-form-field appearance="fill" class="rc-formula__medio">
+                <mat-label>Más el modificador de</mat-label>
+                <mat-select [value]="rc.idCaracteristica" [disabled]="deshabilitado" (selectionChange)="cambiar(fila, { idCaracteristica: $event.value })">
+                    <mat-option [value]="0">Ninguna</mat-option>
+                    <mat-option *ngFor="let caracteristica of caracteristicas" [value]="caracteristica.id">{{caracteristica.nombre}}</mat-option>
+                </mat-select>
+            </mat-form-field>
+            <ng-container *ngTemplateOutlet="numero; context: { fila, campo: 'minimo', etiqueta: 'Como mínimo', valor: rc.minimo, minimo: 0 }"></ng-container>
+            <ng-container *ngTemplateOutlet="numero; context: { fila, campo: 'maximo', etiqueta: 'Como mucho', valor: rc.maximo, minimo: 0 }"></ng-container>
+            <ng-container *ngTemplateOutlet="numero; context: { fila, campo: 'dgDesde', etiqueta: 'Desde (DG)', valor: rc.dgDesde, minimo: 0 }"></ng-container>
+            <ng-container *ngTemplateOutlet="numero; context: { fila, campo: 'dgHasta', etiqueta: 'Hasta (DG)', valor: rc.dgHasta, minimo: 0 }"></ng-container>
+            <mat-form-field appearance="fill">
+                <mat-label>Solo en este caso</mat-label>
+                <input matInput [attr.maxlength]="maximoCondicion" [value]="rc.condicion" [disabled]="deshabilitado" placeholder="en la oscuridad"
+                    (input)="cambiar(fila, { condicion: $any($event.target).value })">
+            </mat-form-field>
+            <p class="rc-formula__problema" role="alert" *ngIf="problemaDe(fila) as problema">{{problema}}</p>
+        </ng-container>
+    </ng-template>
+</app-lista-de-catalogo>
+
+<ng-template #numero let-fila="fila" let-campo="campo" let-etiqueta="etiqueta" let-valor="valor" let-minimo="minimo">
+    <mat-form-field appearance="fill" class="rc-formula__corto">
+        <mat-label>{{etiqueta}}</mat-label>
+        <input matInput type="number" [min]="minimo" [max]="maximo" [value]="valor ?? ''" [disabled]="deshabilitado"
+            (input)="cambiarNumero(fila, campo, $any($event.target).value)">
+    </mat-form-field>
+</ng-template>

@@ -1037,13 +1037,13 @@ describe('Las dotes que se quedan sin un prerrequisito al perder un nivel (MJ pÃ
             Dote: d, Contexto: { Entidad: 'personaje', Id_personaje: 0, Id_extra: 0, Extra: '', Origen: 'Dote de nivel 1' },
         } as any));
         const con = motor.PersonajeCreacion.Constitucion;
-        expect(motor.dotesSinPrerrequisitosTrasPerder({ caracteristica: { clave: 'Constitucion', menos: 2 } }).map((d) => d.idDote)).toEqual([61]);
+        expect(motor.dotesSinPrerrequisitosTrasPerder({ caracteristicas: [{ clave: 'Constitucion', menos: 2 }] }).map((d) => d.idDote)).toEqual([61]);
         expect(motor.PersonajeCreacion.Constitucion).toBe(con);
         expect(motor.dotesSinSusPrerrequisitos()).toEqual([]);
         // El incremento que se pierde baja la Fuerza: Ataque poderoso.
-        expect(motor.dotesSinPrerrequisitosTrasPerder({ caracteristica: { clave: 'Fuerza', menos: 1 } }).map((d) => d.idDote)).toEqual([62]);
+        expect(motor.dotesSinPrerrequisitosTrasPerder({ caracteristicas: [{ clave: 'Fuerza', menos: 1 }] }).map((d) => d.idDote)).toEqual([62]);
         // Una que se va con el nivel no cuenta.
-        expect(motor.dotesSinPrerrequisitosTrasPerder({ caracteristica: { clave: 'Fuerza', menos: 1 }, dotesQuitadas: [{ idDote: 62, idExtra: 0 }] })).toEqual([]);
+        expect(motor.dotesSinPrerrequisitosTrasPerder({ caracteristicas: [{ clave: 'Fuerza', menos: 1 }], dotesQuitadas: [{ idDote: 62, idExtra: 0 }] })).toEqual([]);
         expect((motor.PersonajeCreacion.DotesContextuales ?? []).some((d) => toInt(d.Dote?.Id) === 62)).toBeTrue();
     });
 });

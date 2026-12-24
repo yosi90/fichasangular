@@ -10,10 +10,12 @@ import {
 import {
     aumentosCaracteristicaPorProgresion, dgsTotales, nivelDeProgresion, nivelDeProgresionDeLaFicha, nivelEfectivoPersonaje, PartesNivelPersonaje,
 } from './utils/nivel-personaje';
-import { clasesQuePuedenPerder, fichaSinElNivel, loQueDabaElNivelSinRegistro } from './utils/perder-nivel';
+import { caracteristicasQueBajan, clasesQuePuedenPerder, fichaSinElNivel, loQueDabaElNivelSinRegistro } from './utils/perder-nivel';
+import { esClaseCompatibleConRestringida } from './utils/clase-elegibilidad';
+import { normalizeDoteApi } from './utils/dote-mapper';
 import { normalizeRazaApi } from './utils/raza-mapper';
 import { claveDelNivel, nivelesDePersonaje, recuentoPorNivelDePersonaje } from './utils/vuelta-a-la-vida';
-import { claseDeMonstruoApi, ENGENDRO_VAMPIRICO, guerreroApi } from 'src/testing/clases-de-monstruo-api';
+import { claseDeMonstruoApi, ENGENDRO_VAMPIRICO, guerreroApi, razaDeMonstruoSobreApi } from 'src/testing/clases-de-monstruo-api';
 import { CLASE_DROW_API, CLASE_DUERGAR_API, clasePorPasosApi, RAZA_DROW, RAZA_DUERGAR, razaPorPasosApi } from 'src/testing/progresion-por-pasos-api';
 
 /*
@@ -108,6 +110,35 @@ describe('progresión racial por pasos: qué clase se toma', () => {
         expect([cuadra(1, 0), cuadra(1, 1), cuadra(2, 1), cuadra(2, 2), cuadra(5, 2)]).toEqual([true, true, true, true, true]);
         expect([cuadra(2, 0), cuadra(1, 2), cuadra(3, 1)]).toEqual([false, false, false]);
     });
+
+    describe('con una raza mutada sobre una base por pasos', () => {
+        const mutada = (idRaza: number, tomadas: Array<[ClaseDeMonstruo, number]>): ContextoClasesDeMonstruo =>
+            ({ ...contexto({ Id: idRaza, Nombre: 'Mutada' }, tomadas), idRazaBase: RAZA_DROW.Id });
+
+        it('sin clase de monstruo, la progresión de su base sigue obligando en sus pasos', () => {
+            const enSuPaso = mutada(700, [[guerrero, 1]]);
+            expect(claseObligada(enSuPaso)?.clase.Id).toBe(911);
+            expect(claseObligada(enSuPaso)?.motivo)
+                .toBe('El 2.º nivel de un personaje de la raza «Drow por pasos» es de su progresión racial, «Drow por pasos».');
+            expect(motivoClaseDeMonstruo(drow, enSuPaso)).toBeNull();
+            expect(motivoClaseDeMonstruo(duergar, enSuPaso)).toContain('solo la puede tomar');
+            expect(cuadranLosPasos(mutada(700, [[guerrero, 1], [drow, 1]]))).toBeTrue();
+            expect(cuadranLosPasos(mutada(700, [[guerrero, 2]]))).toBeFalse();
+        });
+
+        it('con clase de monstruo, el paso puede ir atrasado pero no adelantado', () => {
+            const cuadra = (nivelEngendro: number, pasos: number) => cuadranLosPasos(mutada(801, [[engendro, nivelEngendro], [drow, pasos]]));
+            expect([cuadra(8, 0), cuadra(8, 1), cuadra(8, 2)]).toEqual([true, true, true]);
+            expect(cuadra(1, 2)).toBeFalse();
+            // Primero la clase de monstruo, que se termina antes que ninguna; después el paso se puede tomar, sin obligar.
+            expect(claseObligada(mutada(801, []))?.clase.Id).toBe(901);
+            expect(motivoClaseDeMonstruo(drow, mutada(801, [[engendro, 3]]))).toContain('Hay que terminar');
+            const terminada = mutada(801, [[engendro, 8]]);
+            expect(claseObligada(terminada)).toBeNull();
+            expect([drow, guerrero].map((clase) => motivoClaseDeMonstruo(clase, terminada))).toEqual([null, null]);
+            expect(motivoClaseDeMonstruo(drow, mutada(801, [[engendro, 8], [drow, 2]]))).toContain('se toma justo en');
+        });
+    });
 });
 
 describe('progresión racial por pasos: la creación', () => {
@@ -167,6 +198,34 @@ describe('progresión racial por pasos: la creación', () => {
         expect(svc.claseDeMonstruoDeRaza(RAZA_DUERGAR.Id)).toBeNull();
     });
 
+    it('sus niveles no cierran una clase de multiclase restringida; los de otra, sí', () => {
+        const paladin = normalizeClase({ ...guerreroApi(20, 'Paladín'), Multiclase_restringida: true });
+        const svc = crear(RAZA_DUERGAR);
+        svc.setCatalogoClases([...catalogo, paladin]);
+        expect(svc.aplicarSiguienteNivelClase(paladin).aplicado).toBeTrue();
+        expect(svc.aplicarSiguienteNivelClase(duergar).aplicado).toBeTrue();
+        expect(svc.evaluarClaseParaSeleccion(paladin).estado).toBe('eligible');
+        expect(svc.aplicarSiguienteNivelClase(paladin).aplicado).toBeTrue();
+        expect(svc.aplicarSiguienteNivelClase(guerrero).aplicado).toBeTrue();
+        expect(svc.evaluarClaseParaSeleccion(paladin).estado).toBe('blocked_failed');
+        // La misma regla al leer una ficha y al volver a la vida.
+        const contexto = { tiene: [20], clase: (id: number) => [...catalogo, paladin].find((c) => c.Id === id) };
+        expect([912, 9].map((id) => esClaseCompatibleConRestringida(paladin, id, contexto))).toEqual([true, false]);
+    });
+
+    it('una raza mutada sobre su base: la creación ofrece la clase de la base en su paso', () => {
+        const svc = new NuevoPersonajeService();
+        svc.setCatalogoClases(catalogo);
+        const base = razaPorPasosApi(RAZA_DROW);
+        const mutada = normalizeRazaApi(razaDeMonstruoSobreApi({ ...ENGENDRO_VAMPIRICO, mutacion: { Id: 700, Nombre: 'Mutada' } }, base, {}));
+        expect(svc.seleccionarRaza(mutada, normalizeRazaApi(base))).toBeTrue();
+        svc.aplicarCaracteristicasGeneradas({ Fuerza: 14, Destreza: 12, Constitucion: 13, Inteligencia: 10, Sabiduria: 11, Carisma: 9 });
+        subirHasta(svc, 4);
+        expect(svc.getOrdenNiveles().map((n) => n.idClase)).toEqual([9, 911, 9, 911]);
+        expect(svc.cuadranLosPasosCon([{ idClase: 9, nivel: 2 }, { idClase: 911, nivel: 1 }])).toBeTrue();
+        expect(svc.cuadranLosPasosCon([{ idClase: 9, nivel: 2 }])).toBeFalse();
+    });
+
     it('perder un nivel sin saber el orden: solo la clase que deja cuadrados los pasos', () => {
         const svc = crear(RAZA_DROW);
         const pierde = (nivelGuerrero: number, pasos: number) => clasesQuePuedenPerder(svc,
@@ -221,6 +280,35 @@ describe('progresión racial por pasos: la creación', () => {
         expect(ficha.caracteristicas.constitucion.valor).toBe(12);
         expect(quitado.deAptitudes).toEqual([{ idCaracteristica: 3, valor: 2 }]);
         expect(pg.despues).toBe(11);
+    });
+
+    it('una dote que pide la característica que daba el paso perdido se queda sin poder usar', () => {
+        const api = clasePorPasosApi(914, RAZA_DROW, [2]);
+        api['Desglose_niveles'][0].Especiales = [{ Especial: { Id: 70, Nombre: 'Aumento de Constitución', Modificadores: { Constitucion: 2 } }, Id_extra: 5, Extra: '+2' }];
+        const conAumento = normalizeClase(api);
+        const svc = new NuevoPersonajeService();
+        svc.setCatalogoClases([conAumento, guerrero]);
+        svc.seleccionarRaza(normalizeRazaApi(razaPorPasosApi(RAZA_DROW)));
+        svc.aplicarCaracteristicasGeneradas({ Fuerza: 14, Destreza: 12, Constitucion: 10, Inteligencia: 10, Sabiduria: 11, Carisma: 9 });
+        svc.aplicarSiguienteNivelClase(guerrero);
+        const antes = svc.PersonajeCreacion.Constitucion;
+        svc.aplicarSiguienteNivelClase(conAumento);
+        const con = svc.PersonajeCreacion.Constitucion;
+        expect(con).toBe(antes + 2);
+        const pide = (id: number, cantidad: number) => normalizeDoteApi({
+            Id: id, Nombre: `Dote ${id}`, Tipos: [{ Id: 1, Nombre: 'General' }], Modificadores: {},
+            Prerrequisitos: { caracteristica: [{ Id_caracteristica: 3, Caracteristica: 'Constitucion', Cantidad: cantidad, Opcional: 0, Frase: `Constitución ${cantidad}` }] },
+        });
+        const dotes = [pide(61, con), pide(62, antes)];
+        svc.setCatalogoDotes(dotes);
+        dotes.forEach((Dote) => svc.PersonajeCreacion.DotesContextuales.push({ Dote, Contexto: { Entidad: 'personaje', Id_personaje: 0, Id_extra: 0, Extra: '', Origen: 'Dote' } } as any));
+
+        const caracteristicas = caracteristicasQueBajan({ incremento: null, deAptitudes: [{ idCaracteristica: 3, valor: 2 }] });
+        expect(svc.dotesSinPrerrequisitosTrasPerder({ idClase: 914, caracteristicas }).map((d) => d.idDote)).toEqual([61]);
+        expect(svc.PersonajeCreacion.Constitucion).toBe(con);
+        // La del incremento y la de la aptitud, sumadas si son la misma.
+        expect(caracteristicasQueBajan({ incremento: 3, deAptitudes: [{ idCaracteristica: 3, valor: 2 }, { idCaracteristica: 1, valor: 2 }] }))
+            .toEqual([{ clave: 'Constitucion', menos: 3 }, { clave: 'Fuerza', menos: 2 }]);
     });
 
     it('al volver a contar sus niveles, el paso sin DG ni sube el nivel ni repite el incremento del anterior', () => {

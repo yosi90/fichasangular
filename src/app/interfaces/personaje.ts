@@ -1,3 +1,4 @@
+import { ResistenciaConjurosTotal } from "./resistencia-conjuros";
 import { ResistenciaEnergiaTotal, VulnerabilidadEnergiaTotal } from './resistencia-energia';
 import type { MetodoCaracteristicas } from 'src/app/services/utils/metodos-caracteristicas';
 import { ExperienciaPersonaje } from './sesiones';
@@ -32,6 +33,7 @@ import {
     PersonajeProgresionLanzadorDto,
     PersonajeProgresionMoldeadorDto,
     PersonajePuntosPoderDto,
+    PersonajeReservaPsionicaDto,
     PersonajeSalvacionesDto,
     PersonajeTamanoDto,
     PersonajeTotalDto
@@ -291,6 +293,13 @@ export interface Personaje extends PersonajeSimple {
     GradosSumados?: GradoSumadoPersonaje[];
     /** Solo en la ficha de la API: lo que suman sus dotes (`bonificadoresDotes`); `null` fuera de ella. */
     BonificadoresDotes?: BonificadoresDotesPersonaje | null;
+    /** Su reserva de puntos de poder (`reservaPsionica`); `null` si no tiene ninguna. En la creación, la del motor. */
+    Reserva_psionica?: PersonajeReservaPsionicaDto | null;
+    /**
+     * La resistencia a conjuros y a poderes que tiene con sus DG y niveles (`resistenciaConjurosTotal`); en la creación, la
+     * del motor. `null` si no se sabe: se enseña el texto guardado (`Rcs`).
+     */
+    ResistenciaConjurosTotal?: ResistenciaConjurosTotal[] | null;
     /**
      * Solo en la ficha de la API: el total de cada resistencia a la energía (`resistenciasEnergia`, tanda 8h): la más alta de
      * su raza y sus plantillas más lo que suman sus dotes. Lo que no es una cifra sigue en `Res`.

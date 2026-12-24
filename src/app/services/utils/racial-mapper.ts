@@ -1,3 +1,4 @@
+import { normalizarRcFormulas } from 'src/app/services/utils/resistencia-conjuros';
 import { Conjuro } from "src/app/interfaces/conjuro";
 import { RacialBonificadorCondicional, RacialBonificadorContra, RacialCuentaComo, RacialDetalle, RacialProgresion, RacialProgresionVelocidad } from "src/app/interfaces/racial";
 import { toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, idNombre, idNombres, toText } from 'src/app/services/utils/normalizacion';
@@ -26,16 +27,20 @@ function pick(raw: any, ...keys: string[]): any {
 
 /**
  * Lo que trae un racial en una raza por edades y en la ficha (dragones jugables, `docs/publica/DRAGONES_FRONT.md`): la
- * característica de su CD, su cifra a esa edad, la categoría en la que se ganó y la CD ya calculada. Igual en la API, la
+ * característica de su CD, su cifra a esa edad, la categoría en la que se ganó y la CD ya calculada; y los puntos de poder. Igual en la API, la
  * caché y la ficha; sin dato, cada campo es `null`.
  */
-export function camposEdadRacial(raw: any): Pick<RacialDetalle, 'Caracteristica_cd' | 'Cd_dg_totales' | 'Cd_bonificador' | 'Valor' | 'Categoria_edad' | 'Cd'> {
+export function camposEdadRacial(raw: any): Pick<RacialDetalle, 'Caracteristica_cd' | 'Cd_dg_totales' | 'Cd_bonificador' | 'Puntos_poder' | 'Puntos_poder_por_nivel'
+    | 'Valor' | 'Categoria_edad' | 'Cd'> {
     return {
         Caracteristica_cd: idNombre(raw?.Caracteristica_cd, { filtro: 'conIdONombre' }),
         // Si la CD cuenta todos los DG del personaje (caché `razas` 29); sin el campo, no.
         Cd_dg_totales: toBoolean(raw?.Cd_dg_totales),
         // Lo que se suma además a la CD (caché `razas` 42, API 1.34.0); sin el campo, 0.
         Cd_bonificador: toInt(raw?.Cd_bonificador),
+        // Los puntos de poder que da a la reserva (caché `razas` 56, API 1.81.0); sin los campos, 0.
+        Puntos_poder: toInt(raw?.Puntos_poder),
+        Puntos_poder_por_nivel: toInt(raw?.Puntos_poder_por_nivel),
         Valor: toNullableText(raw?.Valor),
         Categoria_edad: idNombre(raw?.Categoria_edad, { filtro: 'conIdONombre' }),
         Cd: toNumberOrNull(raw?.Cd),
@@ -186,11 +191,11 @@ export function normalizeRacial(raw: any): RacialDetalle {
     };
 }
 
-type CamposDeEleccion = 'Ajuste_nivel' | 'Energia_elegida' | 'Energia' | 'Reduccion_dano' | 'Resistencia_conjuros';
+type CamposDeEleccion = 'Ajuste_nivel' | 'Energia_elegida' | 'Energia' | 'Reduccion_dano' | 'Resistencia_conjuros' | 'Rc_formulas';
 
 /**
- * `Ajuste_nivel`, `Energia_elegida`, `Energia`, `Reduccion_dano` y `Resistencia_conjuros` de un rasgo (tanda 8y), solo si los lleva: los leen la
- * caché de razas y la ficha de la API (`normalizeRacialApi` de `raza-mapper.ts`).
+ * `Ajuste_nivel`, `Energia_elegida`, `Energia`, `Reduccion_dano`, `Resistencia_conjuros` y `Rc_formulas` de un rasgo (tanda 8y), solo si los
+ * lleva: los leen la caché de razas y la ficha de la API (`normalizeRacialApi` de `raza-mapper.ts`).
  */
 export function camposDeEleccionRacial(raw: any): Pick<RacialDetalle, CamposDeEleccion> {
     const salida: Pick<RacialDetalle, CamposDeEleccion> = {};
@@ -206,6 +211,9 @@ export function camposDeEleccionRacial(raw: any): Pick<RacialDetalle, CamposDeEl
     // Y la resistencia a conjuros (la pixi de su clase de monstruo, «15 + niveles de otras clases»).
     if (toText(raw?.Resistencia_conjuros).trim().length > 0)
         salida.Resistencia_conjuros = toText(raw.Resistencia_conjuros).trim();
+    const rcFormulas = normalizarRcFormulas(raw?.Rc_formulas);
+    if (rcFormulas.length > 0)
+        salida.Rc_formulas = rcFormulas;
     return salida;
 }
 

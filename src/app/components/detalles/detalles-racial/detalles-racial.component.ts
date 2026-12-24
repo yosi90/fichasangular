@@ -1,3 +1,4 @@
+import { datosDeRc } from 'src/app/services/utils/resistencia-conjuros';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import {
     DatoFicha, FilaMoldeadoRacial, datosEsenciaRasgo, datosMoldeadoRacial, datosVisibles, filasMoldeadoRacial, nivelLanzadorEnFrase,
@@ -9,6 +10,7 @@ import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-
 import { toBoolean, toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { textoVisible, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { frasesProgresionRacial, textoCdRacial } from 'src/app/services/utils/racial-progresion';
+import { frasesPuntosPoderDeRasgo } from 'src/app/services/utils/reserva-psionica';
 import { frasesBonificadoresDeRasgo } from 'src/app/services/utils/habilidades-raciales';
 import { RAZA, TIPO_CRIATURA } from 'src/app/services/utils/nombres-de-catalogo';
 import { textoDeResistenciaDato } from 'src/app/services/utils/resistencias-energia';
@@ -64,6 +66,10 @@ export class DetallesRacialComponent {
     salvaciones: BonificadorRacial[] = [];
     sortilegas: SortilegaRacial[] = [];
     ataques: string[] = [];
+    /** Los puntos de poder que da a la reserva («+1 punto de poder por nivel de personaje»). */
+    puntosPoder: string[] = [];
+    /** La resistencia a conjuros y a poderes que da. */
+    resistenciaConjuros: Array<{ etiqueta: string; valor: string; }> = [];
     /** Lo que da o cambia al llegar a N DG o a nivel N (las frases de la API). */
     progresion: string[] = [];
     /** Cómo sale la CD del rasgo («10 + ½ de todos sus DG + su modificador de Constitución»), o `null`. */
@@ -116,6 +122,8 @@ export class DetallesRacialComponent {
         this.filasMoldeado = filasMoldeadoRacial(value?.Moldeado);
         this.progresion = frasesProgresionRacial(value) ?? [];
         this.cd = textoCdRacial(value);
+        this.resistenciaConjuros = datosDeRc(value?.Rc_formulas ?? [], value?.Resistencia_conjuros).filter((dato) => tieneTextoVisible(dato.valor));
+        this.puntosPoder = frasesPuntosPoderDeRasgo(value);
         this.cuentaComo = (value?.Cuenta_como ?? [])
             .filter((c) => tieneTextoVisible(c?.Nombre))
             .map((c) => `${c.Nombre} (${(c.Catalogo === 'raza' ? RAZA : TIPO_CRIATURA).singular})`);

@@ -234,7 +234,7 @@ export class PerderNivelComponent implements OnInit, OnDestroy {
                 this.impedimento = 'Con su Constitución no se le puede devolver la vida: los 2 puntos que pierde la dejarían en 0 (Manual del jugador, pág. 285).';
                 return;
             }
-            this.sinPrerrequisitos = this.svc.dotesSinPrerrequisitosTrasPerder({ caracteristica: { clave: 'Constitucion', menos: con.antes - con.despues } });
+            this.sinPrerrequisitos = this.svc.dotesSinPrerrequisitosTrasPerder({ caracteristicas: [{ clave: 'Constitucion', menos: con.antes - con.despues }] });
             // Sin el nivel, sus mascotas no cambian de nivel; el familiar, sí de PG (la mitad de los de su amo).
             const conMascotas = perdidaConSusMascotas(this.svc, this.motor, entrada, {
                 ficha: marcarDotesSinPrerrequisitos(con.ficha, this.sinPrerrequisitos), quitado: quitadoVacio(),

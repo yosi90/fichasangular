@@ -269,6 +269,14 @@ describe('plantilla-formulario', () => {
         expect(camposCambiados(cuerpo, sinDesvio, false, false)).toEqual(['ca_modificadores']);
     });
 
+    it('la resistencia a conjuros va y vuelve como dato, y cambiarla marca su campo (API 1.81.0)', () => {
+        const plantilla = normalizePlantillaApi({ ...plantillaApiDeEjemplo(), Rc_formulas: [{ Tipo: 'conjuros', Base: 10, Por: 'dg', Veces: 1, Cada: 1, Por_encima_de: 0, Maximo: 25 }] });
+        const listas = listasDesdePlantilla(plantilla, uid);
+        const cuerpo = construirPlantillaRequest(valorDesdePlantilla(plantilla), listas);
+        expect(cuerpo.rc_formulas).toEqual([jasmine.objectContaining({ tipo: 'conjuros', base: 10, por: 'dg', maximo: 25, suma: false })] as any);
+        expect(camposCambiados(cuerpo, construirPlantillaRequest(valorDesdePlantilla(plantilla), { ...listas, rcFormulas: [] }), false, false)).toEqual(['rc_formulas']);
+    });
+
     it('dice qué campos cambian, en el orden de los campos, sin depender del orden de las filas', () => {
         const plantilla = normalizePlantillaApi(plantillaApiDeEjemplo());
         const antes = construirPlantillaRequest(valorDesdePlantilla(plantilla), listasDesdePlantilla(plantilla, uid));

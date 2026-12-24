@@ -1,3 +1,5 @@
+import { cuerpoDeRcFormulas, filasDeRcFormulas, FilaRcFormulario, problemaDeRcFormulas } from 'src/app/services/utils/resistencia-conjuros-formulario';
+import { RcFormulasEditorComponent } from '../rc-formulas-editor/rc-formulas-editor.component';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild, forwardRef } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Subject, firstValueFrom, take, takeUntil } from 'rxjs';
@@ -197,7 +199,7 @@ interface AtaqueRow {
     templateUrl: './nueva-racial.component.html',
     styleUrls: ['./nueva-racial.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, PrerrequisitoEditorHostComponent, ResistenciasEnergiaEditorComponent, EfectosEnergiaEditorComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, HabilidadCustomModalComponent, InsercionMarcoComponent, ListaDeCatalogoComponent, PrerrequisitoEditorHostComponent, ResistenciasEnergiaEditorComponent, RcFormulasEditorComponent, EfectosEnergiaEditorComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaRacialComponent) }],
 })
 export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, EditorDeCatalogo {
@@ -259,6 +261,9 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     /** Las resistencias a la energía que da el rasgo (`resistencias_energia`, con «Se suma»; tanda 8x). */
     resistenciasEnergia: FilaResistenciaEnergia[] = [];
     errorResistenciasEnergia: string | null = null;
+    /** La resistencia a conjuros que da, como dato (`rc_formulas`); el texto es su descripción. */
+    rcFormulas: FilaRcFormulario[] = [];
+    errorRcFormulas: string | null = null;
     /** Las energías a las que hace vulnerable e inmune (`vulnerabilidades_energia` e `inmunidades_energia`; tanda 9). */
     efectosEnergia: EfectosEnergiaDelFormulario = efectosEnergiaVacios();
     racialesOpciones: OpcionCatalogo[] = [];
@@ -312,6 +317,9 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         cd_dg_totales: [false],
         /** Lo que se suma además a esa CD: el bonificador racial de su texto (el veneno del diablillo, +2); 0, ninguno. */
         cd_bonificador: [0, [Validators.min(-20), Validators.max(20), Validators.pattern(/^-?\d+$/)]],
+        /** Los puntos de poder que da a la reserva y los que da por cada nivel de personaje (el kalashtar, 1); 0, ninguno. */
+        puntos_poder: [0, [Validators.min(0), Validators.pattern(/^\d+$/)]],
+        puntos_poder_por_nivel: [0, [Validators.min(0), Validators.pattern(/^\d+$/)]],
         /** Su energía es la de la resistencia a la energía de otro de sus rasgos (el rayo de la dromita; tanda 8z). */
         energia_elegida: [false],
         /** La reducción del daño que da («10/mágica», la aptitud demoníaca del fey'ri); vacía, ninguna. */
@@ -523,6 +531,11 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     cambiarResistenciasEnergia(filas: FilaResistenciaEnergia[]): void {
         this.resistenciasEnergia = filas;
         this.errorResistenciasEnergia = null;
+    }
+
+    cambiarRcFormulas(filas: FilaRcFormulario[]): void {
+        this.rcFormulas = filas;
+        this.errorRcFormulas = null;
     }
 
     cambiarEfectosEnergia(efectos: EfectosEnergiaDelFormulario): void {
@@ -837,8 +850,9 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         this.errorCuentaComo = fallo?.lista === 'cuentaComo' ? fallo.mensaje : null;
         // Las resistencias a la energía, como las comprueba la API (tanda 8x).
         this.errorResistenciasEnergia = problemaDeResistenciasEnergia(this.resistenciasEnergia, false);
+        this.errorRcFormulas = problemaDeRcFormulas(this.rcFormulas);
         // Con un problema, no se manda (antes devolvía `false` y se mandaba igual: lo rechazaba la API).
-        if (this.errorResistenciasEnergia) {
+        if (this.errorResistenciasEnergia || this.errorRcFormulas) {
             this.pasoActual = NuevaRacialComponent.PASO_CONDICIONALES;
             return true;
         }
@@ -995,6 +1009,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
             id_caracteristica_cd: toInt(racial?.Caracteristica_cd?.Id),
             cd_dg_totales: racial?.Cd_dg_totales === true,
             cd_bonificador: toInt(racial?.Cd_bonificador),
+            puntos_poder: toInt(racial?.Puntos_poder),
+            puntos_poder_por_nivel: toInt(racial?.Puntos_poder_por_nivel),
             energia_elegida: racial?.Energia_elegida === true,
             reduccion_dano: this.texto(racial?.Reduccion_dano),
             resistencia_conjuros: this.texto(racial?.Resistencia_conjuros),
@@ -1008,6 +1024,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         this.cuentaComoRows = filasDeCuentaComo(racial);
         this.resistenciasEnergia = filasDeResistenciasEnergia(racial?.Resistencias_energia);
         this.errorResistenciasEnergia = null;
+        this.rcFormulas = filasDeRcFormulas(racial?.Rc_formulas);
+        this.errorRcFormulas = null;
         this.efectosEnergia = efectosEnergiaDe(racial);
         this.errorProgresion = null;
         this.errorBonificadores = null;
@@ -1039,6 +1057,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
                 // Siempre: al modificar, sin él se conservaría el que había.
                 cd_dg_totales: this.form.value.cd_dg_totales === true,
                 cd_bonificador: toInt(this.form.value.cd_bonificador),
+                puntos_poder: toInt(this.form.value.puntos_poder),
+                puntos_poder_por_nivel: toInt(this.form.value.puntos_poder_por_nivel),
                 // Con valor, ahora o al cargar (`false`, `null`): al modificar, sin ellos se conservarían los que había.
                 ...(energiaElegida || this.energiaElegidaCargada ? { energia_elegida: energiaElegida } : {}),
                 ...(reduccionDano.length > 0 || this.reduccionDanoCargada ? { reduccion_dano: reduccionDano || null } : {}),
@@ -1077,6 +1097,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         payload.bonificadores_condicionales = cuerpoDeBonificadores(this.bonificadoresRows);
         payload.cuenta_como = cuerpoDeCuentaComo(this.cuentaComoRows);
         payload.resistencias_energia = cuerpoDeResistenciasEnergia(this.resistenciasEnergia, false, true);
+        payload.rc_formulas = cuerpoDeRcFormulas(this.rcFormulas);
         Object.assign(payload, cuerpoDeEfectosEnergia(this.efectosEnergia));
 
         return payload;
@@ -1097,6 +1118,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
                 ...(payload?.racial?.id_caracteristica_cd ? { id_caracteristica_cd: payload.racial.id_caracteristica_cd } : {}),
                 cd_dg_totales: payload?.racial?.cd_dg_totales === true,
                 cd_bonificador: toInt(payload?.racial?.cd_bonificador),
+                puntos_poder: toInt(payload?.racial?.puntos_poder),
+                puntos_poder_por_nivel: toInt(payload?.racial?.puntos_poder_por_nivel),
                 ...(payload?.racial?.energia_elegida !== undefined ? { energia_elegida: payload.racial.energia_elegida === true } : {}),
                 ...(payload?.racial?.reduccion_dano !== undefined ? { reduccion_dano: this.texto(payload.racial.reduccion_dano) || null } : {}),
                 ...(payload?.racial?.resistencia_conjuros !== undefined ? { resistencia_conjuros: this.texto(payload.racial.resistencia_conjuros) || null } : {}),
@@ -1109,6 +1132,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
             // Las resistencias y las energías a las que hace vulnerable o inmune (tanda 9: sin ellas, cambiarlas no
             // contaba como un cambio).
             resistencias_energia: payload.resistencias_energia ?? [],
+            rc_formulas: payload.rc_formulas ?? [],
             vulnerabilidades_energia: [...(payload.vulnerabilidades_energia ?? [])].sort((a, b) => a - b),
             inmunidades_energia: [...(payload.inmunidades_energia ?? [])].sort((a, b) => a - b),
         };
@@ -1286,6 +1310,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     private resetFormulario(): void {
         this.form.reset({
             nombre: '', descripcion: '', oficial: true, id_caracteristica_cd: 0, cd_dg_totales: false, cd_bonificador: 0,
+            puntos_poder: 0, puntos_poder_por_nivel: 0,
             energia_elegida: false, reduccion_dano: '', resistencia_conjuros: '',
         });
         this.energiaElegidaCargada = false;
@@ -1310,6 +1335,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         this.cuentaComoRows = [];
         this.resistenciasEnergia = [];
         this.errorResistenciasEnergia = null;
+        this.rcFormulas = [];
+        this.errorRcFormulas = null;
         this.efectosEnergia = efectosEnergiaVacios();
         this.errorProgresion = null;
         this.errorBonificadores = null;

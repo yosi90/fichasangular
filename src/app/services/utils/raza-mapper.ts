@@ -18,6 +18,7 @@ import { normalizeConjuroApi } from './conjuro-mapper';
 import { leerComodin } from './comodin';
 import { normalizeManualApi } from './manual-mapper';
 import { normalizarGruposRaciales } from './racial-opcionales';
+import { normalizarRcFormulas } from './resistencia-conjuros';
 import { camposDeEleccionRacial, camposEdadRacial, normalizarBonificadoresCondicionales, normalizarCuentaComo, normalizarProgresionRacial } from './racial-mapper';
 import { parteCondicionalHabilidadRaza } from 'src/app/services/utils/habilidad-raza-condicional';
 import { leerArmasNaturales } from './armas-naturales';
@@ -632,6 +633,7 @@ export function normalizeRazaApi(raw: any): Raza {
         ...normalizarCamposCreacionRaza(raw),
         Reduccion_dano: toText(raw?.rd),
         Resistencia_magica: toText(raw?.rc),
+        Rc_formulas: normalizarRcFormulas(raw?.Rc_formulas),
         Resistencia_energia: toText(raw?.re),
         Resistencias_energia: normalizarResistenciasEnergia(raw?.Resistencias_energia),
         Heredada: toBoolean(raw?.he),

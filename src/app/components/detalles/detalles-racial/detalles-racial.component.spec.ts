@@ -63,6 +63,24 @@ describe('DetallesRacialComponent', () => {
         expect(elemento().querySelector('mat-expansion-panel')).toBeNull();
     });
 
+    it('enseña la resistencia a conjuros que da: en una frase o, sin el dato, su texto', () => {
+        component.racial = sangreAntigua({ Resistencia_conjuros: '11 + nivel' });
+        fixture.detectChanges();
+        expect(titulos()).toContain('Resistencia a conjuros');
+        expect(texto()).toContain('11 + nivel');
+        component.racial = sangreAntigua({ Resistencia_conjuros: '11 + nivel', Rc_formulas: [{ Tipo: 'conjuros', Base: 11, Por: 'nivel_de_clase' }] });
+        fixture.detectChanges();
+        expect(texto()).toContain('11 + nivel de clase');
+    });
+
+    it('enseña los puntos de poder que da a la reserva', () => {
+        component.racial = sangreAntigua({ Puntos_poder: 2, Puntos_poder_por_nivel: 1 });
+        fixture.detectChanges();
+        expect(titulos()).toContain('Puntos de poder');
+        expect(texto()).toContain('+2 puntos de poder');
+        expect(texto()).toContain('+1 punto de poder por nivel de personaje');
+    });
+
     it('enseña los bonificadores con signo y sus condiciones, sin ids ni claves técnicas', () => {
         const filas = filasPares();
         expect(filas).toContain(['Sabiduria', '+2']);

@@ -179,6 +179,8 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
     doteElegida = '';
     /** Lo que quita el nivel que pierde (`fichaSinElNivel`) y sus filas; `null` sin niveles de clase. */
     perdida: ResultadoPerdida | null = null;
+    /** Los DG que le quedan sin ese nivel. */
+    private dgsTrasLaPerdida = 0;
     filasPerdida: FilaPerdida[] = [];
     /**
      * Lo que el registro tenía en el nivel que pierde y es del 1.er nivel del personaje (la dote adicional del humano, los
@@ -630,10 +632,11 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         // Con su único nivel de clase, la dote del humano y sus idiomas por Inteligencia no se van con él.
         const { entrada, delPrimerNivel } = apartarLoDelPrimerNivel(this.entrada, (_, i) => i === indice);
         this.delPrimerNivel = delPrimerNivel;
-        const { resultado, filaDelNivel } = perdidaDelNivel(this.svc, this.motor, {
+        const { resultado, filaDelNivel, dgsDespues } = perdidaDelNivel(this.svc, this.motor, {
             entrada, indice, dgs: this.dgs, incremento: this.incrementoElegido, dote: this.pideDote ? doteDeLaClave(this.doteElegida) : null,
         });
         this.perdida = resultado;
+        this.dgsTrasLaPerdida = dgsDespues;
         this.filasPerdida = [filaDelNivel, ...filasDelNivelPerdido(resultado, nombresDeLaFicha(this.svc, this.pj, entrada))];
     }
 
@@ -724,8 +727,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
      */
     private calcularPg(): void {
         const tirada = !this.daDg ? null : this.primerDg ? this.carasDg : this.tiradaElegida;
-        const perdido = this.perdida ? this.entrada?.niveles?.[this.indicePerdido ?? -1] : null;
-        const dgsTrasPerder = this.dgs - (perdido && daDgEnNivel(this.svc.claseDelCatalogo(perdido.idClase), toInt(perdido.nivelClase)) ? 1 : 0);
+        const dgsTrasPerder = this.perdida ? this.dgsTrasLaPerdida : this.dgs;
         const pg = pgDeLaConversion(this.perdida?.ficha ?? this.entrada!, dgsTrasPerder, this.daDg ? tirada ?? 0 : null);
         // Lo que dan las dotes con el DG de la clase de monstruo (las que se van con el nivel perdido ya las quita la pérdida).
         this.pg = this.conLoDeLasDotes(pg, this.antesConversion, dgsTrasPerder, dgsTrasPerder + (this.daDg ? 1 : 0),

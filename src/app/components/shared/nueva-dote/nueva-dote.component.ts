@@ -157,6 +157,10 @@ const CAMPOS_DOTE: CamposDeFormulario = {
     'modificadores.Reduccion_dano': { etiqueta: 'Reducción del daño', paso: 0 },
     'modificadores.Rd_se_apila': { etiqueta: 'Se suma a la de las clases', paso: 0 },
     'modificadores.Pierde_armadura': { etiqueta: 'Velocidad: se pierde con', paso: 0 },
+    'modificadores.Puntos_poder': { etiqueta: 'Puntos de poder', paso: 0 },
+    'modificadores.Puntos_poder_crece': { etiqueta: 'Puntos de más cada vez que se repite', paso: 0 },
+    'modificadores.Puntos_poder_por_dote': { etiqueta: 'Puntos por cada una', paso: 0 },
+    'modificadores.Puntos_poder_id_tipo_dote': { etiqueta: 'Puntos de poder por dotes de tipo', paso: 0 },
     grados_especial: { etiqueta: 'Grados de un especial', paso: 0 },
     habilidades_otorgadas: { etiqueta: 'Habilidades otorgadas', paso: 0 },
     extras_disponibles: { etiqueta: 'Extras', paso: 0 },
@@ -329,6 +333,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     private teniaReduccionDano = false;
     /** Si la dote que se edita ya dejaba de sumar con armadura: se manda aunque vuelva a 0, para quitarlo. */
     private teniaPierdeArmadura = false;
+    /** Si la dote que se edita ya daba puntos de poder: se mandan aunque vuelvan a 0, para quitarlos. */
+    private teniaPuntosPoder = false;
     /** Si la dote que se edita ya tenía tope de veces (`Repetible_maximo`): se manda `null` para quitarlo. */
     private teniaRepetibleMaximo = false;
     /** Con qué armadura deja de sumar lo que da a la velocidad (`Modificadores.Pierde_armadura`; tanda 8b): los valores
@@ -458,6 +464,11 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         reduccion_dano: ['', [Validators.maxLength(50)]],
         rd_se_apila: [false],
         pierde_armadura: [0],
+        // Los puntos de poder que da a la reserva: los suyos, los de más al repetirla y los de cada dote de un tipo.
+        puntos_poder: [0, [Validators.min(0), Validators.pattern(/^\d+$/)]],
+        puntos_poder_crece: [0, [Validators.min(0), Validators.pattern(/^\d+$/)]],
+        puntos_poder_por_dote: [0, [Validators.min(0), Validators.pattern(/^\d+$/)]],
+        puntos_poder_id_tipo_dote: [0],
     }, {
         validators: [
             this.tiposDistintosValidator(),
@@ -1593,10 +1604,15 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             reduccion_dano: `${dote?.Modificadores?.Reduccion_dano ?? ''}`.trim(),
             rd_se_apila: dote?.Modificadores?.Rd_se_apila === true,
             pierde_armadura: toInt(dote?.Modificadores?.Pierde_armadura),
+            puntos_poder: toInt(dote?.Modificadores?.Puntos_poder),
+            puntos_poder_crece: toInt(dote?.Modificadores?.Puntos_poder_crece),
+            puntos_poder_por_dote: toInt(dote?.Modificadores?.Puntos_poder_por_dote),
+            puntos_poder_id_tipo_dote: toInt(dote?.Modificadores?.Puntos_poder_id_tipo_dote),
         });
         this.modificadoresEditor = modificadoresDeDote(dote);
         this.teniaReduccionDano = `${dote?.Modificadores?.Reduccion_dano ?? ''}`.trim().length > 0;
         this.teniaPierdeArmadura = toInt(dote?.Modificadores?.Pierde_armadura) > 0;
+        this.teniaPuntosPoder = toInt(dote?.Modificadores?.Puntos_poder) > 0 || toInt(dote?.Modificadores?.Puntos_poder_por_dote) > 0;
         this.gradosEspecialEditor = gradosEspecialDeDote(dote);
         this.teniaGradosEspecial = this.gradosEspecialEditor.length > 0;
         if (this.modificadoresEditor.length < 1)
@@ -1684,12 +1700,17 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             reduccion_dano: '',
             rd_se_apila: false,
             pierde_armadura: 0,
+            puntos_poder: 0,
+            puntos_poder_crece: 0,
+            puntos_poder_por_dote: 0,
+            puntos_poder_id_tipo_dote: 0,
         });
         this.form.markAsPristine();
         this.form.markAsUntouched();
         this.modificadoresEditor = [];
         this.teniaReduccionDano = false;
         this.teniaPierdeArmadura = false;
+        this.teniaPuntosPoder = false;
         this.teniaRepetibleMaximo = false;
         this.gradosEspecialEditor = [];
         this.teniaGradosEspecial = false;
@@ -1781,6 +1802,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             return 'extras_disponibles.escuelas tiene datos pero extra_escuela está desactivado.';
         if (!flagHabilidades && extras.habilidades.length > 0)
             return 'extras_disponibles.habilidades tiene datos pero extra_habilidad está desactivado.';
+        if (toInt(this.form.controls.puntos_poder_id_tipo_dote.value, 0) > 0 && toInt(this.form.controls.puntos_poder_por_dote.value, 0) < 1)
+            return 'Faltan los puntos de poder que da por cada dote de ese tipo.';
         if (this.requiereSelectorExtras && this.cantidadExtrasSeleccionadosActual < 1)
             return 'La dote usa extras, pero no has seleccionado ningún elemento disponible.';
         if (this.hayPrerrequisitosMarcados && this.prerrequisitosPendientes)
@@ -2092,9 +2115,10 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         });
         // Con qué armadura deja de sumar a la velocidad: sin marca ni antes ni ahora, no se manda.
         const pierdeArmadura = toInt(this.form.controls.pierde_armadura.value, 0);
-        const conArmadura: Record<string, number> = pierdeArmadura > 0 || this.teniaPierdeArmadura
-            ? { Pierde_armadura: pierdeArmadura }
-            : {};
+        const conArmadura: Record<string, number> = {
+            ...(pierdeArmadura > 0 || this.teniaPierdeArmadura ? { Pierde_armadura: pierdeArmadura } : {}),
+            ...this.construirPuntosPoderPayload(),
+        };
         // La RD (vacía, ninguna) y si se apila, que pide una RD. Sin RD ni antes ni ahora, no se mandan.
         const reduccionDano = `${this.form.controls.reduccion_dano.value ?? ''}`.trim();
         if (reduccionDano.length < 1 && !this.teniaReduccionDano)
@@ -2104,6 +2128,22 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             ...conArmadura,
             reduccion_dano: reduccionDano.length > 0 ? reduccionDano : null,
             rd_se_apila: reduccionDano.length > 0 && this.form.controls.rd_se_apila.value === true,
+        };
+    }
+
+    /** Los puntos de poder, los cuatro juntos (los de más, con los suyos; los de un tipo, con su tipo). Sin nada ni antes ni ahora, no se mandan. */
+    private construirPuntosPoderPayload(): Record<string, number> {
+        const { puntos_poder, puntos_poder_crece, puntos_poder_por_dote, puntos_poder_id_tipo_dote } = this.form.getRawValue();
+        const puntos = toInt(puntos_poder, 0);
+        const tipo = toInt(puntos_poder_id_tipo_dote, 0);
+        const porDote = tipo > 0 ? toInt(puntos_poder_por_dote, 0) : 0;
+        if (puntos < 1 && porDote < 1 && !this.teniaPuntosPoder)
+            return {};
+        return {
+            Puntos_poder: puntos,
+            Puntos_poder_crece: puntos > 0 ? toInt(puntos_poder_crece, 0) : 0,
+            Puntos_poder_por_dote: porDote,
+            Puntos_poder_id_tipo_dote: porDote > 0 ? tipo : 0,
         };
     }
 

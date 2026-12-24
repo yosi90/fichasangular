@@ -6,6 +6,7 @@ import { Comodin } from "./comodin";
 import { Conjuro } from "./conjuro";
 import { DoteContextual } from "./dote-contextual";
 import { Id_nombre } from "./genericas";
+import { RcFormulaCreate, RcFormulaDato } from "./resistencia-conjuros";
 import { Maniobrabilidad } from "./maniobrabilidad";
 import { Movimientos } from "./movimientos";
 import { RacialDetalle } from "./racial";
@@ -208,6 +209,8 @@ export interface Plantilla {
     Ataque_completo: string;
     Reduccion_dano: string;
     Resistencia_conjuros: string;
+    /** La resistencia a conjuros como dato (API 1.81.0); el texto es su descripción. */
+    Rc_formulas?: RcFormulaDato[];
     Resistencia_elemental: string;
     /** Sus resistencias a la energía como dato, con los DG desde los que vale cada cifra (caché `plantillas` 31, tanda 8h). */
     Resistencias_energia?: ResistenciaEnergiaDato[];
@@ -388,6 +391,8 @@ export interface PlantillaCreateRequest {
     resistencias_energia?: ResistenciaEnergiaCreate[];
     /** Lo que cambia en la CA como dato; si no viene, la edición conserva lo que hay. */
     ca_modificadores?: CaModificadorCreate[];
+    /** La resistencia a conjuros como dato; si no viene, la edición conserva la que hay. */
+    rc_formulas?: RcFormulaCreate[];
 }
 
 /** Lo que devuelve el alta (`PlantillaCreateResponse`), con la plantilla ya normalizada. */

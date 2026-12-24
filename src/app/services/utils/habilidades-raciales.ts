@@ -49,7 +49,7 @@ export interface HabilidadDeRasgo {
  * cantidad de sus bonificadores con `Cantidad_del_valor` (`conLaCifraDelRasgo`: el desvío del dragón radiante es +3 de
  * joven, no el +1 de la base), también si llegan sin pasar por la progresión, como la defensa de la API.
  */
-function unaVezPorRasgo(raciales: RacialDetalle[] | null | undefined): RacialDetalle[] {
+export function unaVezPorRasgo(raciales: RacialDetalle[] | null | undefined): RacialDetalle[] {
     const vistos = new Set<number>();
     return (raciales ?? [])
         .filter((racial) => !!racial && !vistos.has(Number(racial.Id)) && !!vistos.add(Number(racial.Id)))

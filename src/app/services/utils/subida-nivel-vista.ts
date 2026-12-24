@@ -1,3 +1,4 @@
+import { filasDeCambioDeRc } from 'src/app/services/utils/resistencia-conjuros';
 import { CARACTERISTICAS } from 'src/app/interfaces/caracteristica';
 import { Clase } from 'src/app/interfaces/clase';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -115,6 +116,8 @@ export function cambiosDeLaSubida(e: EntradaCambiosSubida): CambioSubida[] {
         if (a !== d)
             filas.push({ que: `${nombre} (de clase)`, antes: textoConSigno(a), ahora: textoConSigno(d), porque: `${nombreClase} ${e.nivelClase}` });
     });
+
+    filas.push(...filasDeCambioDeRc(e.antes, e.despues).map((fila) => ({ ...fila, porque: `Nivel ${e.nivelNuevo} del personaje` })));
 
     const nombreHabilidad = (id: number) => (e.despues?.Habilidades ?? []).find((h) => toInt(h?.Id) === id && !(h as any)?.Custom)?.Nombre ?? `#${id}`;
     const rangos = e.elecciones.filter((x) => x.tipo === 'rangos');

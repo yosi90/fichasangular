@@ -1,3 +1,5 @@
+import { problemaDeRcFormulas, FilaRcFormulario } from 'src/app/services/utils/resistencia-conjuros-formulario';
+import { RcFormulasEditorComponent } from '../rc-formulas-editor/rc-formulas-editor.component';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, forwardRef } from '@angular/core';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { Subject, take, takeUntil } from 'rxjs';
@@ -114,7 +116,7 @@ function elegido(control: AbstractControl): ValidationErrors | null {
     templateUrl: './nueva-plantilla.component.html',
     styleUrls: ['./nueva-plantilla.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CaDePlantillaEditorComponent, CatalogoBuscadorComponent, InsercionMarcoComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent, ResistenciasEnergiaEditorComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, MatTooltipModule, ArmasNaturalesEditorComponent, CaDePlantillaEditorComponent, CatalogoBuscadorComponent, InsercionMarcoComponent, PiezasComunesModule, PrerrequisitoEditorHostComponent, ResistenciasEnergiaEditorComponent, RcFormulasEditorComponent],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaPlantillaComponent) }],
 })
 export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, EditorDeCatalogo {
@@ -408,6 +410,12 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
         this.alCambiar();
     }
 
+    /** La resistencia a conjuros como dato (`<app-rc-formulas-editor>`). */
+    cambiarRcFormulas(filas: FilaRcFormulario[]): void {
+        this.listas.rcFormulas = filas;
+        this.alCambiar();
+    }
+
     /** Las resistencias a la energía como dato (`<app-resistencias-energia-editor>`), con sus DG mínimos. */
     cambiarResistenciasEnergia(filas: FilaResistenciaEnergia[]): void {
         this.listas.resistenciasEnergia = filas;
@@ -487,6 +495,11 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
         const problemaCa = problemaDeCaDePlantilla(this.listas.caModificadores);
         if (problemaCa) {
             this.errores.marcar('ca_modificadores', problemaCa);
+            return;
+        }
+        const problemaRc = problemaDeRcFormulas(this.listas.rcFormulas);
+        if (problemaRc) {
+            this.errores.marcar('rc_formulas', problemaRc);
             return;
         }
         const problemaResistencias = problemaDeResistenciasEnergia(this.listas.resistenciasEnergia, true);

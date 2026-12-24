@@ -187,6 +187,12 @@
                         </div>
                     </section>
 
+                    <!-- La resistencia a conjuros como dato (la ficha la calcula); el texto de arriba es su descripción. -->
+                    <app-rc-formulas-editor [filas]="listas.rcFormulas" [deshabilitado]="guardando"
+                        [error]="errorDe('rc_formulas')" [class.insercion-tarjeta--cambiada]="cambiado('rc_formulas')"
+                        (filasChange)="cambiarRcFormulas($event)">
+                    </app-rc-formulas-editor>
+
                     <!-- Las resistencias a la energía como dato (la ficha las calcula); el texto de arriba se queda como su
                          descripción y para lo que no es una cifra. -->
                     <app-resistencias-energia-editor [plantilla]="true" [filas]="listas.resistenciasEnergia" [deshabilitado]="guardando"

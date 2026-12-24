@@ -1,3 +1,4 @@
+import { cuerpoDeRcFormulas, filasDeRcFormulas, FilaRcFormulario } from 'src/app/services/utils/resistencia-conjuros-formulario';
 import {
     Plantilla,
     PlantillaCreateRequest,
@@ -125,6 +126,7 @@ export const CAMPOS_PLANTILLA: CamposDeFormulario = {
     resistencia_elemental: { etiqueta: 'Resistencia a la energía', paso: 1 },
     resistencias_energia: { etiqueta: 'Resistencias a la energía', paso: 1 },
     ca_modificadores: { etiqueta: 'Lo que cambia en la CA', paso: 1 },
+    rc_formulas: { etiqueta: 'La resistencia a conjuros, en cifras', paso: 1 },
     correr: { etiqueta: 'Correr', paso: 1 },
     nadar: { etiqueta: 'Nadar', paso: 1 },
     volar: { etiqueta: 'Volar', paso: 1 },
@@ -221,6 +223,8 @@ export interface ListasPlantilla {
     resistenciasEnergia: FilaResistenciaEnergia[];
     /** Lo que cambia en la CA, como dato (`ca_modificadores` del cuerpo). */
     caModificadores: FilaCaPlantilla[];
+    /** La resistencia a conjuros como dato (`rc_formulas` del cuerpo). */
+    rcFormulas: FilaRcFormulario[];
 }
 
 /** El formulario vacío de una plantilla nueva: adquirida, homebrew, sin cambios de cuerpo ni de valores. */
@@ -287,7 +291,7 @@ export function valorPlantillaNueva(): PlantillaFormularioValor {
 export function listasPlantillaVacias(): ListasPlantilla {
     return {
         raciales: [], ataquesEspeciales: [], sortilegas: [], dotes: [], habilidades: [], subtipos: [], rasgos_tipo_quitados: [],
-        prerrequisitos: [], armasNaturales: [], resistenciasEnergia: [], caModificadores: [],
+        prerrequisitos: [], armasNaturales: [], resistenciasEnergia: [], caModificadores: [], rcFormulas: [],
     };
 }
 
@@ -370,6 +374,7 @@ export function listasDesdePlantilla(plantilla: Plantilla, uid: () => string): L
         armasNaturales: filasDeArmasNaturales(plantilla.Armas_naturales),
         resistenciasEnergia: filasDeResistenciasEnergia(plantilla.Resistencias_energia),
         caModificadores: filasCaDePlantilla(plantilla.Ca_modificadores),
+        rcFormulas: filasDeRcFormulas(plantilla.Rc_formulas),
         sortilegas: (plantilla.Sortilegas ?? []).map((item) => ({
             uid: uid(),
             id: toInt(item?.Conjuro?.Id),
@@ -577,6 +582,7 @@ export function construirPlantillaRequest(valor: PlantillaFormularioValor, lista
         // Siempre: modificar sin tocarlas manda las que llegaron, y quitarlas todas las borra.
         resistencias_energia: cuerpoDeResistenciasEnergia(listas.resistenciasEnergia ?? [], true),
         ca_modificadores: cuerpoCaDePlantilla(listas.caModificadores ?? []),
+        rc_formulas: cuerpoDeRcFormulas(listas.rcFormulas ?? []),
     };
 }
 
@@ -590,7 +596,7 @@ const CAMPOS_DG_LIC = [
  * ahora), en el orden de los campos. Así se marcan los campos y los pasos y se escribe «N cambios: …».
  */
 export function camposCambiados(antes: PlantillaCreateRequest, ahora: PlantillaCreateRequest, antesConDgLic: boolean, ahoraConDgLic: boolean): string[] {
-    const cambiados = cambiosEntreCuerpos(antes, ahora, 'plantilla', ['raciales', 'ataquesEspeciales', 'sortilegas', 'dotes', 'habilidades', 'subtipos', 'rasgos_tipo_quitados', 'armas_naturales', 'resistencias_energia', 'ca_modificadores']);
+    const cambiados = cambiosEntreCuerpos(antes, ahora, 'plantilla', ['raciales', 'ataquesEspeciales', 'sortilegas', 'dotes', 'habilidades', 'subtipos', 'rasgos_tipo_quitados', 'armas_naturales', 'resistencias_energia', 'ca_modificadores', 'rc_formulas']);
     if (antesConDgLic !== ahoraConDgLic)
         cambiados.add('con_dg_lic');
     const familias = Object.keys(ahora.prerrequisitos) as (keyof PlantillaPrerrequisitosRequest)[];

@@ -32,7 +32,7 @@ import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.s
 import { CambioPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import { MOMENTO_DESPUES, puntosDevueltos, sobreSuRazaDeAhora } from 'src/app/services/utils/adquirir-raza-mutada';
 import { modificadorCaracteristica, NOMBRES_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
-import { daDgEnNivel, daDotePorNivelDePersonaje, daIncrementoPorNivelDePersonaje, dgsDeClase } from 'src/app/services/utils/clase-niveles';
+import { daDotePorNivelDePersonaje, daIncrementoPorNivelDePersonaje, dgsDeClase } from 'src/app/services/utils/clase-niveles';
 import { esClaseBasica } from 'src/app/services/utils/clases-de-monstruo';
 import { caracteristicaDelAlta } from 'src/app/services/utils/correccion-ficha';
 import { idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from 'src/app/services/utils/habilidad-extra-visible';
@@ -594,11 +594,10 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
             if (indice === null)
                 break;
             const nivel = ficha.niveles![indice];
-            const { resultado } = perdidaDelNivel(svc, this.motor, { entrada: ficha, indice, dgs, incremento: null, dote: null });
+            const { resultado, dgsDespues } = perdidaDelNivel(svc, this.motor, { entrada: ficha, indice, dgs, incremento: null, dote: null });
             quitarElNivelDelMotor(svc, resultado, nivel.idClase, indice);
             perdidas.push(resultado);
-            if (daDgEnNivel(clase, toInt(nivel.nivelClase)))
-                dgs -= 1;
+            dgs = dgsDespues;
             ficha = resultado.ficha;
         }
 
@@ -728,7 +727,7 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
                 resumen.incrementoPerdido = {
                     nombre: NOMBRES_CARACTERISTICAS[caracteristica], antes: actual, ahora: actual - valor, inteligencia: caracteristica === 'Inteligencia',
                 };
-                svc.perderNivelEnElMotor({ caracteristica: { clave: caracteristica, menos: valor }, indiceNivel: null });
+                svc.perderNivelEnElMotor({ caracteristicas: [{ clave: caracteristica, menos: valor }], indiceNivel: null });
                 if (clave === 'constitucion')
                     this.cambiarConstitucion(tras, -valor, dgs);
             }

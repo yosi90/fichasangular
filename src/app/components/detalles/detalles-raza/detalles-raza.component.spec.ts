@@ -14,7 +14,7 @@ import { categoriasEdadContrato, razaPorEdadesApi, razaPorEdadesEnPasoApi } from
 import { ENANO_API } from 'src/testing/razas-condicionales-api';
 import { CLASE_DROW_API, CLASE_DUERGAR_API, RAZA_DROW } from 'src/testing/progresion-por-pasos-api';
 import { ClaseService, normalizeClase } from 'src/app/services/clase.service';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 function crearRazaMock(extra: Partial<Raza> = {}): Raza {
     return {
@@ -651,6 +651,20 @@ describe('DetallesRazaComponent', () => {
             expect(valor('Progresión racial')).toBe('Drow por pasos');
             expect(component.datos.find((dato) => dato.etiqueta === 'Progresión racial')?.ayuda)
                 .toBe('Su progresión racial, «Drow por pasos», se toma justo en los niveles de personaje 2.º y 4.º.');
+        });
+
+        it('mientras no llega el catálogo no la llama de ninguna forma; si falla, clase de monstruo', () => {
+            const llegada = new Subject<any[]>();
+            const getClases = spyOn(TestBed.inject(ClaseService), 'getClases').and.returnValue(llegada);
+            pintar({ ...RAZA_DROW, Clase_de_monstruo: { Id: 911, Nombre: 'Drow por pasos' } });
+            expect([valor('Clase de monstruo'), valor('Progresión racial')]).toEqual([null, null]);
+            llegada.next([normalizeClase(CLASE_DROW_API)]);
+            fixture.detectChanges();
+            expect([valor('Clase de monstruo'), valor('Progresión racial')]).toEqual([null, 'Drow por pasos']);
+
+            getClases.and.returnValue(throwError(() => new Error('sin red')));
+            pintar({ Id: 1009, Nombre: 'Engendro vampírico', Mutada: true, Clase_de_monstruo: ENGENDRO.Clase_de_monstruo });
+            expect(valor('Clase de monstruo')).toBe('Engendro vampírico');
         });
 
         it('una mutada que no lleva clase (`null`) no la enseña', () => {

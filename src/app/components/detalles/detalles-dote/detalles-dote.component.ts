@@ -8,6 +8,7 @@ import { esDoteSoloEpica } from 'src/app/services/utils/dote-elegibilidad';
 import { doteSoportaArmaduras, doteSoportaEscudos } from 'src/app/services/utils/dote-extras-soportados';
 import { FAMILIAS_DE_EXTRA, tieneLaFamilia } from 'src/app/services/utils/familias-de-extra';
 import { toInt } from 'src/app/services/utils/normalizacion';
+import { frasesPuntosPoderDeDote, MODIFICADORES_DE_PUNTOS_PODER } from 'src/app/services/utils/reserva-psionica';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 import {
     CondicionPrerrequisito,
@@ -49,12 +50,17 @@ export class DetallesDoteComponent {
         this.salvacionesCondicionales = this.doteData?.Salvaciones_condicionales ?? [];
         this.soloEpica = esDoteSoloEpica(this.doteData);
         this.pgPorDgDivisor = Math.max(0, toInt(this.doteData?.Modificadores?.['Pg_por_dg_divisor']));
+        const tipoQueCuenta = toInt(this.doteData?.Modificadores?.Puntos_poder_id_tipo_dote);
+        this.puntosPoder = frasesPuntosPoderDeDote(this.doteData?.Modificadores,
+            (this.doteData?.Tipos ?? []).find((tipo) => toInt(tipo.Id) === tipoQueCuenta)?.Nombre ?? null);
     }
 
     /** De un tipo `Solo_epica` (la «Épica»): solo va en un hueco de dote ganado con un nivel épico (reglas épicas, tanda 2). */
     soloEpica = false;
     /** `Modificadores.Pg_por_dg_divisor`: da 1 PG por cada tantos DG (Chakra del corazón abierto, 2). */
     pgPorDgDivisor = 0;
+    /** Los puntos de poder que da a la reserva (`Modificadores.Puntos_poder…`), en frases. */
+    puntosPoder: string[] = [];
 
     /** Los bonificadores a una salvación que solo cuentan en un caso, con su condición (no se suman al total). */
     salvacionesCondicionales: DoteSalvacionCondicional[] = [];
@@ -130,7 +136,8 @@ export class DetallesDoteComponent {
         if (!this.doteData?.Modificadores)
             return [];
         return Object.entries(this.doteData.Modificadores)
-            .filter((par): par is [string, number] => typeof par[1] === 'number' && par[1] !== 0 && par[0] !== 'Pg_por_dg_divisor')
+            .filter((par): par is [string, number] => typeof par[1] === 'number' && par[1] !== 0
+                && par[0] !== 'Pg_por_dg_divisor' && !MODIFICADORES_DE_PUNTOS_PODER.has(par[0]))
             .map(([clave, valor]) => ({ clave, valor }));
     }
 

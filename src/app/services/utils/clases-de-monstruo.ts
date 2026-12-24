@@ -20,7 +20,9 @@ import { esRazaMutada } from 'src/app/services/utils/raza-mutacion';
  * Una **clase por pasos** (la progresión racial del drow, el duérgar…: `Nivel_personaje` en su tabla; `docs/publica/
  * RAZAS_MUTADAS.md`, «La progresión racial por pasos») no es una clase de monstruo y no la cierra la campaña: quien es de su
  * raza la toma justo en los niveles de personaje de sus pasos (contados con sus niveles de clase) y en ningún otro. Es la
- * regla del alta (`pasos_raciales_no_cuadran`, `fallo_de_los_pasos`).
+ * regla del alta (`pasos_raciales_no_cuadran`, `fallo_de_los_pasos`). Con una raza mutada vale también la de su raza base:
+ * convertirse no le quita su progresión. Si la mutada lleva una clase de monstruo, que se termina antes que otra, un paso
+ * puede quedar para después (nunca adelantarse).
  *
  * La unión es una sola (`clase_raza_mutacion`): la API la da en la clase (`Mutacion`) y, desde el 2026-11-07, también en la
  * raza (`Clase_de_monstruo`, que enseñan los detalles). Estas reglas leen las clases porque necesitan la clase entera (su
@@ -49,6 +51,8 @@ export interface ContextoClasesDeMonstruo {
     /** La raza del personaje (con una mutada, la mutada: la combinada lleva su id) y su nombre. */
     idRaza: number;
     nombreRaza: string;
+    /** La raza base de una mutada: su clase por pasos sigue valiendo. */
+    idRazaBase?: number | null;
     catalogo: readonly ClaseDeMonstruo[];
     tomadas: readonly ClaseTomada[];
 }
@@ -107,14 +111,29 @@ function nivelesDeClaseTomados(tomadas: readonly ClaseTomada[]): number {
     return (tomadas ?? []).reduce((total, tomada) => total + Math.max(0, toInt(tomada.nivel)), 0);
 }
 
+/** Las clases por pasos del personaje: la de su raza y, con una mutada, la de su raza base. */
+function clasesPorPasosDelPersonaje(contexto: Pick<ContextoClasesDeMonstruo, 'idRaza' | 'idRazaBase' | 'catalogo'>): ClaseDeMonstruo[] {
+    return [...new Set([contexto.idRaza, toInt(contexto.idRazaBase)].map((id) => claseDeLaRaza(contexto.catalogo, id)))]
+        .filter((clase): clase is ClaseDeMonstruo => esClasePorPasos(clase));
+}
+
 /**
- * Si con esas clases el personaje de esa raza tiene justo los niveles de su clase por pasos que le tocan: ni uno de más ni un
- * paso saltado (`fallo_de_los_pasos` de la API). Sin clase por pasos, siempre.
+ * Si con esas clases el personaje tiene justo los niveles de su clase por pasos que le tocan: ni uno de más ni un paso
+ * saltado (`fallo_de_los_pasos` de la API; con una clase de monstruo, uno puede quedar para después). Sin clase por pasos,
+ * siempre.
  */
-export function cuadranLosPasos(contexto: Pick<ContextoClasesDeMonstruo, 'idRaza' | 'catalogo' | 'tomadas'>): boolean {
-    const clase = claseDeLaRaza(contexto.catalogo, contexto.idRaza);
-    return !clase || !esClasePorPasos(clase)
-        || nivelTomado(contexto.tomadas, clase) === pasosQueTocan(clase, nivelesDeClaseTomados(contexto.tomadas));
+export function cuadranLosPasos(contexto: Pick<ContextoClasesDeMonstruo, 'idRaza' | 'idRazaBase' | 'catalogo' | 'tomadas'>): boolean {
+    const puedeIrAtrasada = claseDeMonstruoDeLaRaza(contexto.catalogo, contexto.idRaza) !== null;
+    return clasesPorPasosDelPersonaje(contexto).every((clase) => {
+        const tiene = nivelTomado(contexto.tomadas, clase);
+        const tocan = pasosQueTocan(clase, nivelesDeClaseTomados(contexto.tomadas));
+        return tiene === tocan || (puedeIrAtrasada && tiene < tocan);
+    });
+}
+
+/** Si con el nivel que va a ganar le toca un nivel de su clase por pasos (también uno que quedó para después). */
+function leTocaUnPaso(clase: ClaseDeMonstruo, tomadas: readonly ClaseTomada[]): boolean {
+    return nivelTomado(tomadas, clase) < pasosQueTocan(clase, nivelesDeClaseTomados(tomadas) + 1);
 }
 
 /** «Hay que terminar «Engendro vampírico» (8 niveles) antes de tomar otra clase.», la frase del alta. */
@@ -123,26 +142,26 @@ export function motivoProgresionObligatoria(clase: Pick<ClaseDeMonstruo, 'Nombre
 }
 
 /**
- * La clase que el personaje tiene que tomar ahora y por qué: la de su raza si aún no tiene niveles de ella (si es por
- * pasos, si al nivel que va a ganar le toca uno), o la de progresión obligatoria que no ha terminado. `null` si puede tomar
- * cualquiera.
+ * La clase que el personaje tiene que tomar ahora y por qué: la de monstruo de su raza si aún no tiene niveles de ella; sin
+ * ella, su clase por pasos (o la de su raza base) si al nivel que va a ganar le toca uno; o la de progresión obligatoria que
+ * no ha terminado. `null` si puede tomar cualquiera.
  */
 export function claseObligada(contexto: ContextoClasesDeMonstruo): { clase: ClaseDeMonstruo; motivo: string; } | null {
-    const deLaRaza = claseDeLaRaza(contexto.catalogo, contexto.idRaza);
+    const deMonstruo = claseDeMonstruoDeLaRaza(contexto.catalogo, contexto.idRaza);
     const raza = `${contexto.nombreRaza ?? ''}`.trim();
-    if (deLaRaza && esClasePorPasos(deLaRaza)) {
-        const siguiente = nivelesDeClaseTomados(contexto.tomadas) + 1;
-        if (nivelTomado(contexto.tomadas, deLaRaza) < pasosQueTocan(deLaRaza, siguiente)) {
-            return {
-                clase: deLaRaza,
-                motivo: `El ${ordinalDelanteDeNivel(siguiente)} nivel de un personaje de la raza «${raza}» es de su progresión racial, `
-                    + `«${`${deLaRaza.Nombre ?? ''}`.trim()}».`,
-            };
-        }
-    } else if (deLaRaza && nivelTomado(contexto.tomadas, deLaRaza) < 1) {
+    if (deMonstruo && nivelTomado(contexto.tomadas, deMonstruo) < 1) {
         return {
-            clase: deLaRaza,
-            motivo: `Un personaje de la raza «${raza}» empieza con su clase, «${`${deLaRaza.Nombre ?? ''}`.trim()}», desde el 1.er nivel.`,
+            clase: deMonstruo,
+            motivo: `Un personaje de la raza «${raza}» empieza con su clase, «${`${deMonstruo.Nombre ?? ''}`.trim()}», desde el 1.er nivel.`,
+        };
+    }
+    const porPasos = deMonstruo ? undefined : clasesPorPasosDelPersonaje(contexto).find((clase) => leTocaUnPaso(clase, contexto.tomadas));
+    if (porPasos) {
+        const deSuRaza = toInt(porPasos.Mutacion?.Id) === toInt(contexto.idRaza) ? raza : `${porPasos.Mutacion?.Nombre ?? ''}`.trim();
+        return {
+            clase: porPasos,
+            motivo: `El ${ordinalDelanteDeNivel(nivelesDeClaseTomados(contexto.tomadas) + 1)} nivel de un personaje de la raza «${deSuRaza}» `
+                + `es de su progresión racial, «${`${porPasos.Nombre ?? ''}`.trim()}».`,
         };
     }
     const pendiente = (contexto.tomadas ?? []).find((tomada) => !!tomada.clase?.Progresion_obligatoria
@@ -156,12 +175,13 @@ export function claseObligada(contexto: ContextoClasesDeMonstruo): { clase: Clas
 /** Por qué el personaje no puede tomar ahora un nivel de esa clase por las reglas de las clases de monstruo; `null` si puede. */
 export function motivoClaseDeMonstruo(clase: ClaseDeMonstruo, contexto: ContextoClasesDeMonstruo): string | null {
     const idMutacion = toInt(clase?.Mutacion?.Id);
-    if (idMutacion > 0 && idMutacion !== toInt(contexto.idRaza)) {
+    const porPasos = esClasePorPasos(clase);
+    if (idMutacion > 0 && idMutacion !== toInt(contexto.idRaza) && !(porPasos && idMutacion === toInt(contexto.idRazaBase))) {
         return `«${`${clase.Nombre ?? ''}`.trim()}» solo la puede tomar un personaje de la raza `
             + `«${`${clase.Mutacion?.Nombre ?? ''}`.trim()}».`;
     }
     const obligada = claseObligada(contexto);
-    if (!obligada && esClasePorPasos(clase))
+    if (!obligada && porPasos && !leTocaUnPaso(clase, contexto.tomadas))
         return `«${`${clase.Nombre ?? ''}`.trim()}» se toma justo en ${textoDeLosPasos(clase)}.`;
     return obligada && !mismaClase(obligada.clase, clase) ? obligada.motivo : null;
 }

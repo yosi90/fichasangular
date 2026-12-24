@@ -317,6 +317,28 @@
                                     <mat-option *ngFor="let opcion of pierdeArmaduraOpciones" [value]="opcion.valor">{{opcion.etiqueta}}</mat-option>
                                 </mat-select>
                             </mat-form-field>
+                            <mat-form-field appearance="fill">
+                                <mat-label>Puntos de poder</mat-label>
+                                <input matInput type="number" step="1" min="0" formControlName="puntos_poder">
+                                <mat-error *ngIf="form.controls.puntos_poder.invalid">Un entero de 0 en adelante.</mat-error>
+                            </mat-form-field>
+                            <mat-form-field appearance="fill" *ngIf="form.controls.puntos_poder.value">
+                                <mat-label>Puntos de más cada vez que se repite</mat-label>
+                                <input matInput type="number" step="1" min="0" formControlName="puntos_poder_crece">
+                                <mat-error *ngIf="form.controls.puntos_poder_crece.invalid">Un entero de 0 en adelante.</mat-error>
+                            </mat-form-field>
+                            <mat-form-field appearance="fill">
+                                <mat-label>Puntos de poder por dotes de tipo</mat-label>
+                                <mat-select formControlName="puntos_poder_id_tipo_dote">
+                                    <mat-option [value]="0">Ninguno</mat-option>
+                                    <mat-option *ngFor="let tipo of tiposPrimarios" [value]="tipo.Id">{{tipo.Nombre}}</mat-option>
+                                </mat-select>
+                            </mat-form-field>
+                            <mat-form-field appearance="fill" *ngIf="form.controls.puntos_poder_id_tipo_dote.value">
+                                <mat-label>Puntos por cada una</mat-label>
+                                <input matInput type="number" step="1" min="0" formControlName="puntos_poder_por_dote">
+                                <mat-error *ngIf="form.controls.puntos_poder_por_dote.invalid">Un entero de 0 en adelante.</mat-error>
+                            </mat-form-field>
                         </div>
                         <div class="subpanel-head grados-head">
                             <h4 class="grados-title">Grados de un especial</h4>

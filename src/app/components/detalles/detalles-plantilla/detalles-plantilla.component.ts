@@ -1,3 +1,4 @@
+import { datosDeRc } from 'src/app/services/utils/resistencia-conjuros';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import {
     DatoFicha,
@@ -222,7 +223,7 @@ export class DetallesPlantillaComponent {
             { etiqueta: 'Voluntad', valor: cambio(p?.Voluntad) },
             { etiqueta: 'CA', valor: p?.Ca },
             { etiqueta: 'Reducción del daño', valor: p?.Reduccion_dano },
-            { etiqueta: 'Resistencia a conjuros', valor: p?.Resistencia_conjuros },
+            ...datosDeRc(p?.Rc_formulas ?? [], p?.Resistencia_conjuros),
             { etiqueta: 'Resistencia elemental', valor: p?.Resistencia_elemental },
             { etiqueta: 'CD', valor: toNumber(p?.Cd) > 0 ? toNumber(p?.Cd) : null },
         ]);

@@ -119,12 +119,15 @@ export interface FilaTablaDeNiveles {
     nivel_personaje?: number | null;
 }
 
+/** El último nivel de personaje en que puede ir un paso de una clase por pasos. */
+const ULTIMO_PASO = 20;
+
 /**
  * Lo que comprueba la API de la tabla de DG, dotes y armadura natural antes de guardarla (`comprobar_tabla` de
  * `utils/clase_niveles.py`; `docs/publica/endpoints/catalogos.md`, `tabla_de_niveles_incompleta` y
  * `tabla_de_niveles_no_valida`), con sus frases, para decirlo en el paso antes de mandar: todos los niveles de 1 a
  * `nivelMax`, el 1.º da un DG y la armadura natural total no baja; en una clase por pasos, todos dicen su nivel de personaje,
- * desde el 2.º y subiendo, el 1.º puede no dar DG y lleva raza (`conRaza`). `null` si vale.
+ * del 2.º al 20.º y subiendo, el 1.º puede no dar DG y lleva raza (`conRaza`). `null` si vale.
  */
 export function falloDeTablaDeNiveles(filas: readonly FilaTablaDeNiveles[], nivelMax: number, conRaza: boolean): string | null {
     const porNivel = new Map(filas.map((fila) => [fila.nivel, fila]));
@@ -133,8 +136,8 @@ export function falloDeTablaDeNiveles(filas: readonly FilaTablaDeNiveles[], nive
         return `La tabla de DG, dotes y armadura natural de la clase lleva todos sus niveles, del 1 al ${nivelMax}.`;
     const pasos = niveles.map((nivel) => porNivel.get(nivel)?.nivel_personaje ?? null);
     const porPasos = pasos.some((paso) => paso !== null);
-    if (porPasos && pasos.some((paso, i) => paso === null || paso < 2 || (i > 0 && paso <= (pasos[i - 1] ?? 0))))
-        return 'En una clase por pasos, cada nivel dice en qué nivel de personaje se toma: a partir del 2.º y siempre subiendo.';
+    if (porPasos && pasos.some((paso, i) => paso === null || paso < 2 || paso > ULTIMO_PASO || (i > 0 && paso <= (pasos[i - 1] ?? 0))))
+        return 'En una clase por pasos, cada nivel dice en qué nivel de personaje se toma: del 2.º al 20.º y siempre subiendo.';
     if (porPasos && !conRaza)
         return 'Una clase por pasos lleva la raza cuya progresión da.';
     if (!porPasos && !porNivel.get(1)?.dg)
