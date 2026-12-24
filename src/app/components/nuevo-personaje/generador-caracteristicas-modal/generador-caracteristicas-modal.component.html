@@ -130,10 +130,12 @@
             <ng-template matStepLabel>Posición en combate</ng-template>
             <p class="tw-m-0 auto-quiz-text">{{textoPregunta2}}</p>
             <div class="auto-opciones-grid">
-                <button type="button" class="auto-opcion auto-opcion-boton" [class.auto-opcion-seleccionada]="cuestionarioAuto.q2 === opcion.key" *ngFor="let opcion of q2Opciones" (click)="onSeleccionarQ2(opcion.key)">
-                    <span class="auto-opcion-main">{{opcion.label}}</span>
-                    <small>{{opcion.description}}</small>
-                </button>
+                @for (opcion of q2Opciones; track opcion.key) {
+                    <button type="button" class="auto-opcion auto-opcion-boton" [class.auto-opcion-seleccionada]="cuestionarioAuto.q2 === opcion.key" (click)="onSeleccionarQ2(opcion.key)">
+                        <span class="auto-opcion-main">{{opcion.label}}</span>
+                        <small>{{opcion.description}}</small>
+                    </button>
+                }
             </div>
             <div class="auto-quiz-actions">
                 <button mat-stroked-button matStepperPrevious type="button">Anterior</button>
@@ -145,10 +147,12 @@
             <ng-template matStepLabel>Fuera de combate</ng-template>
             <p class="tw-m-0 auto-quiz-text">{{textoPregunta3}}</p>
             <div class="auto-opciones-grid">
-                <button type="button" class="auto-opcion auto-opcion-boton" [class.auto-opcion-seleccionada]="cuestionarioAuto.q3 === opcion.key" *ngFor="let opcion of q3Opciones" (click)="onSeleccionarQ3(opcion.key)">
-                    <span class="auto-opcion-main">{{opcion.label}}</span>
-                    <small>{{opcion.description}}</small>
-                </button>
+                @for (opcion of q3Opciones; track opcion.key) {
+                    <button type="button" class="auto-opcion auto-opcion-boton" [class.auto-opcion-seleccionada]="cuestionarioAuto.q3 === opcion.key" (click)="onSeleccionarQ3(opcion.key)">
+                        <span class="auto-opcion-main">{{opcion.label}}</span>
+                        <small>{{opcion.description}}</small>
+                    </button>
+                }
             </div>
             <div class="auto-quiz-actions">
                 <button mat-stroked-button matStepperPrevious type="button">Anterior</button>

@@ -219,7 +219,7 @@
                                 <h2 class="creacion-titulo">Cuerpo</h2>
                                 <div class="field-grid">
                                     <div class="full-span field-help-row">
-                                        <mat-form-field appearance="fill" class="field-help-main">
+                                        <mat-form-field appearance="fill" class="field-help-main" subscriptSizing="dynamic">
                                             <mat-label>Edad</mat-label>
                                             <input matInput type="number" min="0" [ngModel]="Personaje.Edad"
                                                 (ngModelChange)="onEdadChange($event)">
@@ -236,12 +236,14 @@
                                         <p class="ficha-nota">Edad inicial según la clase de su primer nivel (Manual del jugador,
                                             tabla 6-4): por debajo, el personaje será homebrew.</p>
                                         <ul class="edad-inicial__lista">
-                                            <li *ngFor="let item of edadInicialGrupos" class="edad-inicial__grupo">
-                                                <span>{{item.clases}}: {{raza.Edad_adulto}} {{item.dados}} (al menos {{item.minima}})</span>
-                                                <button type="button" mat-stroked-button class="edad-inicial__tirar"
-                                                    (click)="tirarEdadInicial(item.grupo)"
-                                                    [attr.aria-label]="'Tirar la edad inicial de ' + item.clases">Tirar {{item.dados}}</button>
-                                            </li>
+                                            @for (item of edadInicialGrupos; track item.grupo) {
+                                                <li class="edad-inicial__grupo">
+                                                    <span>{{item.clases}}: {{raza.Edad_adulto}} {{item.dados}} (al menos {{item.minima}})</span>
+                                                    <button type="button" mat-stroked-button class="edad-inicial__tirar"
+                                                        (click)="tirarEdadInicial(item.grupo)"
+                                                        [attr.aria-label]="'Tirar la edad inicial de ' + item.clases">Tirar {{item.dados}}</button>
+                                                </li>
+                                            }
                                         </ul>
                                     </div>
                                     <p class="full-span creacion-aviso" *ngIf="edadFueraRango">{{textoEdadFueraRango}}</p>

@@ -2285,7 +2285,8 @@ export class NuevoPersonajeComponent {
 
     /**
      * La edad inicial de la tabla 6-4 por grupo de clases, con los dados de la raza elegida: la ayuda de Básicos y sus
-     * botones de «tirar». Vacía si la raza no trae esos dados. Las clases de cada grupo salen de su `Grupo_edad_inicial`.
+     * botones de «tirar». Vacía si la raza no trae esos dados. Las clases de cada grupo salen de su `Grupo_edad_inicial`;
+     * las de monstruo (de progresión obligatoria) no salen, que piden serlo.
      */
     get edadInicialGrupos(): EdadInicialGrupo[] {
         const raza = this.razaSeleccionada;
@@ -2297,7 +2298,8 @@ export class NuevoPersonajeComponent {
                 if (minima === null)
                     return null;
                 const nombres = this.catalogoClases
-                    .filter((clase) => toInt(clase?.Grupo_edad_inicial) === grupo && clase?.Oficial !== false && !clase?.Prestigio)
+                    .filter((clase) => toInt(clase?.Grupo_edad_inicial) === grupo && clase?.Oficial !== false && !clase?.Prestigio
+                        && !clase?.Progresion_obligatoria)
                     .map((clase) => `${clase.Nombre ?? ''}`.trim())
                     .filter((nombre) => nombre.length > 0)
                     .sort(compararTexto);

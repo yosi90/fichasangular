@@ -346,7 +346,9 @@
                             <mat-label>Extra</mat-label>
                             <mat-select [(ngModel)]="fila.id_extra" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alCambiar()">
                                 <mat-option [value]="-1">Sin extra</mat-option>
-                                <mat-option *ngFor="let extra of extrasDote(fila.id)" [value]="extra.id">{{extra.nombre}}</mat-option>
+                                @for (extra of extrasDote(fila.id); track extra.id) {
+                                    <mat-option [value]="extra.id">{{extra.nombre}}</mat-option>
+                                }
                             </mat-select>
                         </mat-form-field>
                         <mat-form-field appearance="fill" class="monstruo-fila__corto" subscriptSizing="dynamic" *ngIf="clave === 'dotes' && (vecesMaximas(fila.id) > 1 || $any(fila).veces > 1)">
@@ -366,7 +368,9 @@
                                 <mat-label>Extra</mat-label>
                                 <mat-select [(ngModel)]="fila.id_extra" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alCambiar()">
                                     <mat-option [value]="sinExtraHabilidad">Sin extra</mat-option>
-                                    <mat-option *ngFor="let extra of extrasHabilidad(fila.id)" [value]="extra.id">{{extra.nombre}}</mat-option>
+                                    @for (extra of extrasHabilidad(fila.id); track extra.id) {
+                                        <mat-option [value]="extra.id">{{extra.nombre}}</mat-option>
+                                    }
                                 </mat-select>
                             </mat-form-field>
                         </ng-container>

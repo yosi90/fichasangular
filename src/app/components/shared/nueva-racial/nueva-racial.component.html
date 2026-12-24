@@ -480,7 +480,9 @@
                             <mat-form-field appearance="fill">
                                 <mat-label>A qué se aplica</mat-label>
                                 <mat-select [(ngModel)]="fila.id_objetivo" [ngModelOptions]="{standalone: true}" (ngModelChange)="cambiarObjetivoBonificador(fila)">
-                                    <mat-option *ngFor="let item of objetivosDeBonificador(fila)" [value]="item.Id">{{item.Nombre}}</mat-option>
+                                    @for (item of objetivosDeBonificador(fila); track item.Id) {
+                                        <mat-option [value]="item.Id">{{item.Nombre}}</mat-option>
+                                    }
                                 </mat-select>
                             </mat-form-field>
                             <mat-form-field appearance="fill" *ngIf="pideCaracteristica(fila)">
@@ -493,7 +495,9 @@
                             <mat-form-field appearance="fill">
                                 <mat-label>Tipo de bonificador</mat-label>
                                 <mat-select [(ngModel)]="fila.id_tipo_bonificador" [ngModelOptions]="{standalone: true}" (ngModelChange)="limpiarErrorBonificadores()">
-                                    <mat-option *ngFor="let item of tiposDeBonificador(fila)" [value]="item.Id">{{item.Nombre}}</mat-option>
+                                    @for (item of tiposDeBonificador(fila); track item.Id) {
+                                        <mat-option [value]="item.Id">{{item.Nombre}}</mat-option>
+                                    }
                                 </mat-select>
                             </mat-form-field>
                             <mat-form-field appearance="fill">

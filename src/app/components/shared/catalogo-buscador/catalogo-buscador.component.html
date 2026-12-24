@@ -4,7 +4,9 @@
     <input matInput [value]="texto" [placeholder]="placeholder" [disabled]="deshabilitado" [matAutocomplete]="auto"
         (input)="texto = $any($event.target).value" (blur)="restaurar()">
     <mat-autocomplete #auto="matAutocomplete" [displayWith]="mostrar" (optionSelected)="seleccionar($event.option.value)">
-        <mat-option *ngFor="let opcion of filtradas" [value]="opcion.id">{{opcion.nombre}}</mat-option>
+        @for (opcion of filtradas; track opcion.id) {
+            <mat-option [value]="opcion.id">{{opcion.nombre}}</mat-option>
+        }
     </mat-autocomplete>
     <mat-hint *ngIf="!error && texto && filtradas.length < 1">Nada coincide con «{{texto}}».</mat-hint>
     <mat-hint class="catalogo-buscador__error" *ngIf="error" role="alert">{{error}}</mat-hint>

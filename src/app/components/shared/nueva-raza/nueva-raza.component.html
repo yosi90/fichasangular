@@ -614,9 +614,11 @@
                                         <mat-form-field appearance="fill">
                                             <mat-label>Grupo</mat-label>
                                             <mat-select [value]="row.grupo" (selectionChange)="actualizarGrupoRaciales(i, { grupo: $event.value })">
-                                                <mat-option *ngFor="let opcion of gruposElegibles(row)" [value]="opcion.grupo">
-                                                    Grupo {{opcion.grupo}} ({{opcion.rasgos}} {{opcion.rasgos === 1 ? 'rasgo' : 'rasgos'}})
-                                                </mat-option>
+                                                @for (opcion of gruposElegibles(row); track opcion.grupo) {
+                                                    <mat-option [value]="opcion.grupo">
+                                                        Grupo {{opcion.grupo}} ({{opcion.rasgos}} {{opcion.rasgos === 1 ? 'rasgo' : 'rasgos'}})
+                                                    </mat-option>
+                                                }
                                             </mat-select>
                                         </mat-form-field>
                                         <mat-form-field appearance="fill">
@@ -868,7 +870,9 @@
                                     <mat-label>{{row.operacion === 'quitar' ? 'Se quitan de la raza base' : 'Se conservan de la raza base'}}</mat-label>
                                     <mat-select multiple [value]="row.elementos" [disabled]="guardando"
                                         (selectionChange)="actualizarCambioMutacion(row.uid, { elementos: $event.value })">
-                                        <mat-option *ngFor="let elemento of elementosDeCambio(row)" [value]="elemento.id">{{elemento.nombre}}</mat-option>
+                                        @for (elemento of elementosDeCambio(row); track elemento.id) {
+                                            <mat-option [value]="elemento.id">{{elemento.nombre}}</mat-option>
+                                        }
                                     </mat-select>
                                 </mat-form-field>
                                 <button type="button" mat-icon-button class="row-action-btn" aria-label="Quitar el cambio"

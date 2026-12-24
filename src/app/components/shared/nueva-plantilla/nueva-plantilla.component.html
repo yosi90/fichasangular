@@ -358,7 +358,9 @@
                             <mat-label>Extra</mat-label>
                             <mat-select [(ngModel)]="fila.id_extra" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alCambiar()">
                                 <mat-option [value]="-1">Sin extra</mat-option>
-                                <mat-option *ngFor="let extra of extrasDote(fila)" [value]="extra.id">{{extra.nombre}}</mat-option>
+                                @for (extra of extrasDote(fila); track extra.id) {
+                                    <mat-option [value]="extra.id">{{extra.nombre}}</mat-option>
+                                }
                             </mat-select>
                         </mat-form-field>
                         <mat-chip-listbox class="boolean-chips plantilla-fila__marcas" aria-label="Cómo da la dote" *ngIf="clave === 'dotes'" [multiple]="true">
@@ -376,7 +378,9 @@
                                 <mat-label>Extra</mat-label>
                                 <mat-select [(ngModel)]="fila.id_extra" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alCambiar()">
                                     <mat-option [value]="sinExtraHabilidad">Sin extra</mat-option>
-                                    <mat-option *ngFor="let extra of extrasHabilidad(fila)" [value]="extra.id">{{extra.nombre}}</mat-option>
+                                    @for (extra of extrasHabilidad(fila); track extra.id) {
+                                        <mat-option [value]="extra.id">{{extra.nombre}}</mat-option>
+                                    }
                                 </mat-select>
                             </mat-form-field>
                             <mat-form-field appearance="fill" subscriptSizing="dynamic">

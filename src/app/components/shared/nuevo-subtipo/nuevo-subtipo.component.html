@@ -181,7 +181,9 @@
                                 <mat-label>Extra</mat-label>
                                 <mat-select [(ngModel)]="$any(fila).id_extra" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alCambiarFila()">
                                     <mat-option [value]="-1">Sin extra</mat-option>
-                                    <mat-option *ngFor="let extra of extrasDote(fila)" [value]="extra.id">{{extra.nombre}}</mat-option>
+                                    @for (extra of extrasDote(fila); track extra.id) {
+                                        <mat-option [value]="extra.id">{{extra.nombre}}</mat-option>
+                                    }
                                 </mat-select>
                             </mat-form-field>
                         </ng-template>
@@ -198,7 +200,9 @@
                                 <mat-label>Extra</mat-label>
                                 <mat-select [(ngModel)]="$any(fila).id_extra" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alCambiarFila()">
                                     <mat-option [value]="sinExtra">Sin extra</mat-option>
-                                    <mat-option *ngFor="let extra of extrasHabilidad(fila)" [value]="extra.id">{{extra.nombre}}</mat-option>
+                                    @for (extra of extrasHabilidad(fila); track extra.id) {
+                                        <mat-option [value]="extra.id">{{extra.nombre}}</mat-option>
+                                    }
                                 </mat-select>
                             </mat-form-field>
                             <mat-form-field appearance="fill" subscriptSizing="dynamic">

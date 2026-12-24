@@ -63,13 +63,17 @@
             <mat-form-field appearance="fill">
                 <mat-label>Objetivo</mat-label>
                 <mat-select [(ngModel)]="fila.id_objetivo" (ngModelChange)="cambio.emit()">
-                    <mat-option *ngFor="let item of opcionesCon(objetivos, fila.id_objetivo)" [value]="item.Id">{{item.Nombre}}</mat-option>
+                    @for (item of opcionesCon(objetivos, fila.id_objetivo); track item.Id) {
+                        <mat-option [value]="item.Id">{{item.Nombre}}</mat-option>
+                    }
                 </mat-select>
             </mat-form-field>
             <mat-form-field appearance="fill">
                 <mat-label>Tipo de bonificador</mat-label>
                 <mat-select [(ngModel)]="fila.id_tipo_bonificador" (ngModelChange)="cambio.emit()">
-                    <mat-option *ngFor="let item of tiposDeFila(fila)" [value]="item.Id">{{item.Nombre}}</mat-option>
+                    @for (item of tiposDeFila(fila); track item.Id) {
+                        <mat-option [value]="item.Id">{{item.Nombre}}</mat-option>
+                    }
                 </mat-select>
             </mat-form-field>
             <mat-form-field appearance="fill">
@@ -97,7 +101,9 @@
                 <mat-label>Tipo de daño o energía</mat-label>
                 <mat-select [(ngModel)]="fila.id_tipo_dano" (ngModelChange)="cambio.emit()">
                     <mat-option [value]="null">—</mat-option>
-                    <mat-option *ngFor="let item of opcionesCon(tiposDano, fila.id_tipo_dano)" [value]="item.Id">{{item.Nombre}}</mat-option>
+                    @for (item of opcionesCon(tiposDano, fila.id_tipo_dano); track item.Id) {
+                        <mat-option [value]="item.Id">{{item.Nombre}}</mat-option>
+                    }
                 </mat-select>
             </mat-form-field>
             <mat-form-field appearance="fill" class="insercion-campos__entero">
