@@ -67,7 +67,7 @@ import {
 } from 'src/app/services/utils/equipo-texto';
 import { aptitudesSinDescripcion } from 'src/app/services/utils/aptitudes-clase';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
-import { caDeSiempreDeRaciales, camposCaDeLaRaza } from 'src/app/services/utils/habilidades-raciales';
+import { caDeSiempreDeRaciales, camposCaDeLaRaza, partesDeSiempreDeRaciales } from 'src/app/services/utils/habilidades-raciales';
 import { buildManiobrabilidadInfoSecciones, ManiobrabilidadLike, tieneManiobrabilidadVisible } from 'src/app/services/utils/maniobrabilidad-info';
 import { calcularNivelesLanzadorPersonaje } from 'src/app/services/utils/nivel-lanzador-personaje';
 import { normalizarTexto, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
@@ -237,6 +237,8 @@ interface ModeloFicha {
     defensasEspeciales: FilaPares[];
     /** Lo que suman sus dotes cada vez que las tiene (`bonificadoresDotes`): al ataque, al daño, a la RC y a la velocidad. */
     bonificadoresDotes: FilaPares[];
+    /** Lo que sus rasgos dan siempre a todas las tiradas de ataque (`bonificadoresRasgos`), que el ataque base no lleva. */
+    bonificadoresRasgos: FilaPares[];
     enemigos: FilaPares[];
     habilidades: HabilidadFila[];
     habilidadesConRangos: HabilidadFila[];
@@ -317,6 +319,16 @@ function filasDeBonificadoresDotes(bonificadores: BonificadoresDotesPersonaje | 
         ...filas('Resistencia a conjuros', bonificadores.resistenciaConjuros, false, textoConSigno),
         ...filas('Velocidad', bonificadores.correr, false, (total) => `${textoConSigno(total)}'`),
     ].filter((fila) => fila.valor !== '+0');
+}
+
+/** Lo que sus rasgos dan siempre al ataque: una fila con el total y los rasgos en la nota (la criatura arquetípica, +25). */
+function filasDeBonificadoresRasgos(raciales: Personaje['Raciales'] | null | undefined): FilaPares[] {
+    const partes = partesDeSiempreDeRaciales(raciales, 'ataque');
+    return partes.length === 0 ? [] : [{
+        nombre: 'Ataque',
+        valor: textoConSigno(partes.reduce((total, parte) => total + parte.valor, 0)),
+        nota: partes.map((parte) => parte.origen).join(', '),
+    }];
 }
 
 /** Un desglose de varias líneas (los tooltips) en una sola, para la nota de una fila: «Destreza +2 · Varios +1». */
@@ -1563,6 +1575,7 @@ ${envejecimiento}` : edades;
                 ...(pj.VulnerabilidadesEnergia ?? []).map((v) => ({ nombre: 'Vulnerabilidad a la energía', valor: textoDeVulnerabilidad(v), nota: origenesDeVulnerabilidad(v) })),
             ].filter((fila) => fila.valor.length > 0),
             bonificadoresDotes: filasDeBonificadoresDotes(pj.BonificadoresDotes),
+            bonificadoresRasgos: filasDeBonificadoresRasgos(pj.Raciales),
             enemigos: this.getEnemigosPredilectosVisibles().map((e) => ({
                 nombre: e.nombre,
                 valor: textoConSigno(e.bono),
@@ -1660,7 +1673,7 @@ ${envejecimiento}` : edades;
     private modeloVacio(): ModeloFicha {
         return {
             tipoPagina: '', tipoPestanas: '', etiquetas: [], motivosHomebrew: [], creador: null, datos: [], franja: [], caracteristicas: [], casillasPagina: [],
-            salvaciones: [], defensa: [], bonificadoresCondicionales: [], presaIniciativa: [], defensasEspeciales: [], bonificadoresDotes: [], enemigos: [], habilidades: [],
+            salvaciones: [], defensa: [], bonificadoresCondicionales: [], presaIniciativa: [], defensasEspeciales: [], bonificadoresDotes: [], bonificadoresRasgos: [], enemigos: [], habilidades: [],
             habilidadesConRangos: [], verHabilidades: false, dotes: [], aptitudes: [], gradosSumados: [], armasNaturales: [], raciales: [], rasgosTipo: [], plantillas: [],
             clasesAsociadas: [], ventajas: [], idiomas: [], magia: [], lanzadores: [], lanzamientoRacial: null, aptitudesEdad: null, conjuros: [], sortilegas: [],
             incarnum: null, piezas: [], equipo: [], carga: [],

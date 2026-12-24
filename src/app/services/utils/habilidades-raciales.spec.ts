@@ -10,9 +10,11 @@ import {
     habilidadesDeRasgos,
     habilidadesSinEntrenarDeRasgos,
     leerBonificadoresCondicionales,
+    partesDeSiempreDeRaciales,
     rangosGratuitosDeRasgos,
     sinApilarRaciales,
 } from './habilidades-raciales';
+import { totalesPersonaje } from './personaje-totales';
 import { normalizeRacial } from './racial-mapper';
 import { aplicarProgresionRacial } from './racial-progresion';
 
@@ -229,5 +231,28 @@ describe('habilidades-raciales', () => {
         const rilkan = racial(9, 'Saber racial (rilkan)', { Habilidades_sin_entrenar: [{ Id: 31, Nombre: 'Saber 1' }, { Id: 32, Nombre: 'Saber 2' }] });
         expect([...habilidadesSinEntrenarDeRasgos([rilkan, racial(10, 'Otro')])]).toEqual([31, 32]);
         expect(habilidadesSinEntrenarDeRasgos(null).size).toBe(0);
+    });
+});
+
+describe('partesDeSiempreDeRaciales (la iniciativa, la presa y el ataque)', () => {
+    const tipo = (Id: number, Nombre: string) => ({ Id, Nombre, Apila: false, Cuenta_toque: true, Cuenta_desprevenido: true, Campo_ficha: null });
+    const bono = (Cifra_ficha: string, Tipo_bonificador: unknown, Cantidad: number, Condicion: string | null = null) =>
+        ({ Id: 1, Objetivo: { Id: 1, Nombre: Cifra_ficha, Cifra_ficha }, Tipo_bonificador, Cantidad, Condicion, Contra: [], Frase: '' });
+    const rasgo = (Id: number, Nombre: string, bonos: unknown[]) => ({ Id, Nombre, Bonificadores_condicionales: bonos }) as unknown as RacialDetalle;
+    const introspectivo = tipo(9, 'Introspectivo');
+
+    it('suma lo de siempre una vez por rasgo, y no lo condicional', () => {
+        const rapido = rasgo(1, 'Reflejos rápidos', [bono('iniciativa', tipo(14, 'Racial'), 2)]);
+        const aspecto = rasgo(2, 'Aspecto', [bono('iniciativa', tipo(19, 'Sin tipo'), 2, 'Con su aspecto')]);
+        expect(partesDeSiempreDeRaciales([rapido, rapido, aspecto], 'iniciativa'))
+            .toEqual([{ tipo: 'bonificador', origen: 'Reflejos rápidos', valor: 2, bonificador: 'Racial' }]);
+        expect(totalesPersonaje({ ModDestreza: 1, Raciales: [rapido, aspecto] } as any).iniciativa?.total).toBe(3);
+    });
+
+    it('la presa lleva también lo del ataque, sin apilar los del mismo tipo', () => {
+        const epico = rasgo(3, 'Introspección constante', [bono('ataque', introspectivo, 15), bono('presa', introspectivo, 15)]);
+        expect(partesDeSiempreDeRaciales([epico], 'ataque').map((p) => p.valor)).toEqual([15]);
+        expect(partesDeSiempreDeRaciales([epico], 'presa', 'ataque').map((p) => p.valor)).toEqual([15]);
+        expect(totalesPersonaje({ Ataque_base: '4', ModFuerza: 2, Raciales: [epico] } as any).presa?.total).toBe(21);
     });
 });

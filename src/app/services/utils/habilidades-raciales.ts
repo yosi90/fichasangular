@@ -24,7 +24,8 @@ import { conLaCifraDelRasgo, frasesDeRasgo } from 'src/app/services/utils/racial
  *   `caDeSiempreDeRaciales`; en la ficha, la `defensa` de la API); a las pruebas de una característica y a sus habilidades
  *   (el sigilo de poder del iluminiano; `bonosDeCaracteristicaDeRaciales`; en la ficha, el desglose de cada habilidad); y al
  *   nivel de lanzador de cada clase que lanza, sin pasar de sus DG si lo dice `Tope_dg` (krau;
- *   `nivelLanzadorConRasgos`; en la ficha, `bonificadoresNivelLanzador` de cada clase). Si cuentan de toque o
+ *   `nivelLanzadorConRasgos`; en la ficha, `bonificadoresNivelLanzador` de cada clase); y a la iniciativa, a la presa y al
+ *   ataque (`partesDeSiempreDeRaciales`). Si cuentan de toque o
  *   desprevenido, si se apilan, qué cifra de la ficha es su tipo (`Campo_ficha`) y su cantidad (`Cantidad_del_valor`, que
  *   sigue la cifra del rasgo) salen del dato, no de su nombre ni de su id;
  * - los rangos gratuitos por DG de una habilidad del rasgo (`Rangos_por_dg`: el dragón zafiro, 1 de Trepar por DG; MM2,
@@ -227,6 +228,20 @@ export function caDeSiempreDeRaciales(raciales: RacialDetalle[] | null | undefin
 }
 
 /**
+ * Las partes del desglose de los bonificadores de siempre de los rasgos a esas cifras de la ficha (`iniciativa`; en la
+ * presa, `presa` y `ataque` juntas, que es una tirada de ataque): una vez por rasgo y sin apilar los del mismo tipo. La
+ * regla de `partes_de_siempre` de la API (el raudoumbrío, +2 a la iniciativa). No se guardan en los modificadores.
+ */
+export function partesDeSiempreDeRaciales(raciales: RacialDetalle[] | null | undefined, ...cifras: CifraFichaObjetivo[]): PersonajeParteDto[] {
+    return partesDelDesglose(deSiempre(raciales, (b) => cifras.some((cifra) => cifra === cifraDelObjetivo(b))));
+}
+
+/** Los bonificadores de siempre que cuentan, como partes `bonificador` de un desglose. */
+function partesDelDesglose(filas: BonificadorDeSiempre[]): PersonajeParteDto[] {
+    return apilarPorTipo(filas).map((f) => ({ tipo: 'bonificador', origen: f.origen, valor: f.valor, bonificador: f.tipo }));
+}
+
+/**
  * El nivel de lanzador de una clase que lanza conjuros con los bonificadores de siempre de los rasgos al nivel de lanzador
  * (los de un objetivo con `Cifra_ficha` `nivel_lanzador`: krau, el sigilo de poder del iluminiano, *Races of Destiny*,
  * pág. 54), una vez por rasgo: primero los que no tienen tope, sin apilar los del mismo tipo; después los de `Tope_dg`,
@@ -270,8 +285,7 @@ export function bonosDeCaracteristicaDeRaciales(raciales: RacialDetalle[] | null
         porCaracteristica.set(clave, [...(porCaracteristica.get(clave) ?? []), f]);
     });
     const salida = new Map<string, PersonajeParteDto[]>();
-    porCaracteristica.forEach((filas, clave) => salida.set(clave, apilarPorTipo(filas)
-        .map((f) => ({ tipo: 'bonificador', origen: f.origen, valor: f.valor, bonificador: f.tipo }))));
+    porCaracteristica.forEach((filas, clave) => salida.set(clave, partesDelDesglose(filas)));
     return salida;
 }
 

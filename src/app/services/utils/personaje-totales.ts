@@ -4,6 +4,7 @@ import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { primerEntero, toArray, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
 import { caracteristicasPerdidasDe } from 'src/app/services/utils/caracteristicas';
 import { tamanoQueCuenta } from 'src/app/services/utils/tamano-efectivo';
+import { partesDeSiempreDeRaciales } from 'src/app/services/utils/habilidades-raciales';
 import { ORIGEN_EPICO } from 'src/app/services/utils/niveles-epicos';
 
 export type TipoSalvacion = 'fortaleza' | 'reflejos' | 'voluntad';
@@ -184,6 +185,7 @@ function totalesDelBorrador(pj: Personaje | null | undefined): PersonajeTotales 
         iniciativa: sumar([
             parte('caracteristica', 'Destreza', pj?.ModDestreza),
             ...partesVarias('varios', pj?.Iniciativa_varios),
+            ...partesDeSiempreDeRaciales(pj?.Raciales, 'iniciativa'),
         ]),
         presa: ataqueBase === null
             ? null
@@ -198,6 +200,7 @@ function totalesDelBorrador(pj: Personaje | null | undefined): PersonajeTotales 
                 // El tamaño que cuenta: el de la raza movido por sus aptitudes (`Tamano_efectivo`), como la ficha de la API.
                 ...partesVarias('tamano', [{ valor: tamano?.modificadorPresa, origen: `Tamaño (${tamano?.nombre ?? ''})` }]),
                 ...partesVarias('varios', pj?.Presa_varios),
+                ...partesDeSiempreDeRaciales(pj?.Raciales, 'presa', 'ataque'),
             ]),
         salvaciones: {
             fortaleza: salvacionDelBorrador('Constitución', pj?.ModConstitucion, pj?.Salvaciones?.fortaleza, pj?.Epico?.bonificadorSalvacion),

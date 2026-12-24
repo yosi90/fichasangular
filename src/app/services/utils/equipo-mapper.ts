@@ -64,7 +64,8 @@ export function normalizeTextoEquipo(raw: any): TextoEquipo {
 }
 
 const CAMPOS_FICHA: readonly CampoFichaBonificador[] = ['armadura', 'escudo', 'armadura_natural', 'desvio', 'varios'];
-const CIFRAS_FICHA: readonly CifraFichaObjetivo[] = ['ca', 'salvaciones', 'fortaleza', 'reflejos', 'voluntad', 'nivel_lanzador', 'pruebas_caracteristica'];
+const CIFRAS_FICHA: readonly CifraFichaObjetivo[] = ['ca', 'salvaciones', 'fortaleza', 'reflejos', 'voluntad', 'nivel_lanzador', 'pruebas_caracteristica',
+    'iniciativa', 'presa', 'ataque'];
 
 /** La cifra de la ficha de un objetivo (`Cifra_ficha`), o `null` si no es una que se conozca. */
 export function cifraFichaObjetivo(valor: unknown): CifraFichaObjetivo | null {

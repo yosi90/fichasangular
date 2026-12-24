@@ -251,6 +251,9 @@
     <app-ficha-lateral titulo="Bonificadores de dotes" *ngIf="m.bonificadoresDotes.length > 0">
         <ng-container *ngTemplateOutlet="paresTpl; context: { $implicit: m.bonificadoresDotes }"></ng-container>
     </app-ficha-lateral>
+    <app-ficha-lateral titulo="Bonificadores de rasgos" *ngIf="m.bonificadoresRasgos.length > 0">
+        <ng-container *ngTemplateOutlet="paresTpl; context: { $implicit: m.bonificadoresRasgos }"></ng-container>
+    </app-ficha-lateral>
     <app-ficha-lateral titulo="Enemigos predilectos" *ngIf="m.enemigos.length > 0">
         <ng-container *ngTemplateOutlet="paresTpl; context: { $implicit: m.enemigos }"></ng-container>
     </app-ficha-lateral>

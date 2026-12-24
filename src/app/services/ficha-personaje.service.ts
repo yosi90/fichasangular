@@ -80,10 +80,10 @@ export class FichaPersonajeService {
         form.getTextField('peso').setText(pj.Peso.toString());
         form.getTextField('campaña').setText(pj.Campana);
         this.rellenarCaracteristicasPersonaje(form, pj);
-        form.getTextField('mod_varios_iniciativa').setText(`${sumarPartes(totales.iniciativa, 'varios')}`);
+        form.getTextField('mod_varios_iniciativa').setText(`${sumarPartes(totales.iniciativa, 'varios', 'bonificador')}`);
         form.getTextField('mod_tamaño_presa').setText(`${tamano?.modificadorPresa ?? 0}`);
-        // El bonificador épico de ataque (la parte «Épico» de la presa) va con los varios: la hoja no tiene otra casilla.
-        form.getTextField('mod_varios_presa').setText(`${sumarPartes(totales.presa, 'varios', 'epico')}`);
+        // El bonificador épico de ataque (la parte «Épico» de la presa) y lo que dan siempre sus rasgos van con los varios: la hoja no tiene otra casilla.
+        form.getTextField('mod_varios_presa').setText(`${sumarPartes(totales.presa, 'varios', 'bonificador', 'epico')}`);
         form.getTextField('ca').setText(pj.Ca.toString());
         form.getTextField('ca_armadura').setText('0');
         form.getTextField('ca_escudo').setText('0');
