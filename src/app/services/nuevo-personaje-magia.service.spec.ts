@@ -1573,6 +1573,21 @@ describe('Los idiomas adicionales del primer nivel, con y sin clases', () => {
         expect(service.getIdiomasPendientesPostClase().cantidad).toBe(0);
     });
 
+    it('los elegidos siguen al tomar otro nivel', () => {
+        const service = preparar();
+        const guerrero = clase({ Id: 1, Nombre: 'Guerrero', Desglose_niveles: [nivel(1), nivel(2)] });
+        service.setCatalogoClases([guerrero]);
+        service.aplicarSiguienteNivelClase(guerrero);
+        service.PersonajeCreacion.Idiomas = [...service.PersonajeCreacion.Idiomas,
+            { Nombre: 'Gnoll', Descripcion: '', Secreto: false, Oficial: true, Origen: 'Idiomas iniciales' }];
+        service.marcarIdiomasInicialesConcedidos([{ Nombre: 'Gnoll' }]);
+
+        service.recalcularEfectosVentajas();
+        service.aplicarSiguienteNivelClase(guerrero);
+
+        expect(service.PersonajeCreacion.Idiomas.map((idioma) => idioma.Nombre)).toContain('Gnoll');
+    });
+
     it('con clases se piden con el primer nivel, no al terminar', () => {
         const service = preparar();
         const guerrero = clase({ Id: 1, Nombre: 'Guerrero', Desglose_niveles: [nivel(1)] });

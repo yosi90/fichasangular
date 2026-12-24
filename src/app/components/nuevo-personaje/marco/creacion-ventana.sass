@@ -132,6 +132,9 @@ app-creacion-ventana
     padding: 14px 16px
     border-right: 1px solid var(--rol-linea-tenue)
     overflow: auto
+    // El buscador ocupa el ancho; en la columna no crece ni encoge con los resultados.
+    > .creacion-buscador
+        flex: 0 0 auto
 
 .creacion-ventana__detalle
     display: flex

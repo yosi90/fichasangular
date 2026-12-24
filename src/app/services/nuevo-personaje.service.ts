@@ -3364,6 +3364,9 @@ export class NuevoPersonajeService {
     marcarIdiomasInicialesConcedidos(elegidos: Array<{ Nombre?: string; Id?: number; }> = []): void {
         this.idiomasInicialesConcedidos = true;
         elegidos.forEach((idioma) => this.apuntarIdiomaEnNivel(idioma, ORIGEN_IDIOMAS_INICIALES));
+        // También en la base: sin ella, el recálculo del siguiente nivel (`recalcularEfectosVentajas`) los quitaría.
+        this.personajeCreacion.Idiomas.filter((idioma) => idioma.Origen === ORIGEN_IDIOMAS_INICIALES)
+            .forEach((idioma) => this.agregarIdiomaABaseVentajas(idioma));
     }
 
     /**
