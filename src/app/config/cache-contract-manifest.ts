@@ -336,7 +336,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // `Tipos_no_validos` en cada objetivo (2026-11-12).
     // 8 con `Energia` en cada `Tipos_dano` (`tipos_daños.energia`; correcciones del máster a la tanda 8h; API 1.53.0).
     { key: "equipo_catalogos", label: "Catálogos del equipo", schemaVersion: 9 },
-    { key: "materiales", label: "Materiales", schemaVersion: 1 },
+    { key: "materiales", label: "Materiales", schemaVersion: 2 },
     { key: "municiones", label: "Munición", schemaVersion: 1 },
     // 2 con el tipo de cada modificador en la forma de todos (2026-11-12); 3 con `Epica` y `Aptitudes_previas` (API 1.78.0);
     // 6 con `Mejora_de_objeto` (API 1.98.0).

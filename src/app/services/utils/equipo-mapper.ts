@@ -1,5 +1,6 @@
 import {
     AplicacionMaterial,
+    CambiosArmadura,
     CampoFichaBonificador,
     CategoriaObjeto,
     CifraFichaObjetivo,
@@ -227,7 +228,27 @@ export function normalizeMaterial(raw: any): MaterialDetalle {
             Multiplicador_precio: toNumberOrNull(coste?.Multiplicador_precio),
             Coste_encantar: toNumberOrNull(coste?.Coste_encantar),
         })),
+        Modificadores: toArray(raw?.Modificadores).map((mod: any) => ({
+            Aplicacion: idNombre(mod?.Aplicacion, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
+            ...normalizeModificadorEstructurado(mod),
+        })),
+        Cambios: toArray(raw?.Cambios).map((cambio: any) => ({
+            Aplicacion: idNombre(cambio?.Aplicacion, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
+            ...normalizeCambiosArmadura(cambio),
+            Multiplica_fallo_arcano: toNumber(cambio?.Multiplica_fallo_arcano, 1),
+            Multiplica_peso: toNumber(cambio?.Multiplica_peso, 1),
+            Peso: toNumber(cambio?.Peso),
+        })),
         Oficial: toBoolean(raw?.Oficial),
+    };
+}
+
+function normalizeCambiosArmadura(raw: any): CambiosArmadura {
+    return {
+        Penalizador: toNumber(raw?.Penalizador),
+        Destreza_maxima: toNumber(raw?.Destreza_maxima),
+        Fallo_arcano: toNumber(raw?.Fallo_arcano),
+        Categoria_peso: toNumber(raw?.Categoria_peso),
     };
 }
 
@@ -276,12 +297,7 @@ export function normalizeEncantamiento(raw: any): EncantamientoDetalle {
         Mundana: toBoolean(raw?.Mundana),
         Exige_gran_calidad: toBoolean(raw?.Exige_gran_calidad),
         Peso: toNumber(raw?.Peso),
-        Cambia_armadura: {
-            Penalizador: toNumber(raw?.Cambia_armadura?.Penalizador),
-            Destreza_maxima: toNumber(raw?.Cambia_armadura?.Destreza_maxima),
-            Fallo_arcano: toNumber(raw?.Cambia_armadura?.Fallo_arcano),
-            Categoria_peso: toNumber(raw?.Cambia_armadura?.Categoria_peso),
-        },
+        Cambia_armadura: normalizeCambiosArmadura(raw?.Cambia_armadura),
         Mejora_de_objeto: raw?.Mejora_de_objeto ? {
             Tipos_objeto: normalizeEquipoRefs(raw.Mejora_de_objeto.Tipos_objeto),
             Objetos: normalizeEquipoRefs(raw.Mejora_de_objeto.Objetos),

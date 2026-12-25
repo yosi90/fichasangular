@@ -1,4 +1,4 @@
-import { OrigenDescripcion } from 'src/app/interfaces/equipo';
+import { CambiosArmadura, MaterialCambio, OrigenDescripcion } from 'src/app/interfaces/equipo';
 import { PersonajeEquipoPiezaDto, PersonajeModificadorEquipoDto } from 'src/app/interfaces/personajes-api';
 import { nombreConEspecialidad } from 'src/app/services/utils/habilidad-extra-visible';
 import { nombreConSuExtra } from 'src/app/services/utils/texto-visible';
@@ -42,6 +42,23 @@ export function textoDestrezaMaxima(bonDes: number | null | undefined): string {
 export function textoConSigno(valor: number, menos: '-' | '−' = '-'): string {
     const texto = `${valor >= 0 ? '+' : ''}${valor}`;
     return menos === '-' ? texto : texto.replace('-', menos);
+}
+
+/**
+ * Lo que una mejora o un material cambia en la armadura: «penalizador -3, Destreza máxima -2, fallo arcano +10%, una
+ * categoría más pesada»; vacío si nada.
+ */
+export function textoCambiosArmadura(cambios: CambiosArmadura & Partial<Omit<MaterialCambio, 'Aplicacion'>>): string {
+    const categorias = Math.abs(cambios.Categoria_peso);
+    return [
+        cambios.Penalizador ? `penalizador ${textoConSigno(cambios.Penalizador)}` : '',
+        cambios.Destreza_maxima ? `Destreza máxima ${textoConSigno(cambios.Destreza_maxima)}` : '',
+        cambios.Fallo_arcano ? `fallo arcano ${textoConSigno(cambios.Fallo_arcano)}%` : '',
+        (cambios.Multiplica_fallo_arcano ?? 1) !== 1 ? `fallo arcano ×${formatoNumero(cambios.Multiplica_fallo_arcano ?? 1)}` : '',
+        categorias ? `${categorias === 1 ? 'una categoría' : `${categorias} categorías`} más ${cambios.Categoria_peso > 0 ? 'pesada' : 'ligera'}` : '',
+        (cambios.Multiplica_peso ?? 1) !== 1 ? `peso ×${formatoNumero(cambios.Multiplica_peso ?? 1)}` : '',
+        cambios.Peso ? `pesa ${textoPeso(cambios.Peso)} más` : '',
+    ].filter((parte) => parte.length > 0).join(', ');
 }
 
 /** El tipo de un bonificador, en minúscula («mejora»); vacío si no tiene o es «Sin tipo». */
@@ -109,9 +126,9 @@ export function textoModificador(modificador: {
     const tipo = `${modificador.Tipo_bonificador?.Nombre ?? ''}`.trim();
     const condicion = `${modificador.Condicion ?? ''}`.trim();
     return [
-        // Una reducción del daño no lleva signo y dice qué la supera: «Reducción del daño 10/mágica».
+        // Una reducción del daño no lleva signo ni tipo y dice qué la supera: «Reducción del daño 10/mágica».
         `${objetivo} ${modificador.Supera ? `${modificador.Valor}/${modificador.Supera}` : textoConSigno(modificador.Valor)}`.trim(),
-        tipo.length > 0 ? `(${tipo.toLowerCase()})` : '',
+        tipo.length > 0 && !modificador.Supera ? `(${tipo.toLowerCase()})` : '',
         modificador.Al_consumir ? 'al consumirlo' : '',
         condicion,
     ].filter((parte) => parte.length > 0).join(' ');

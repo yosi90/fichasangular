@@ -194,6 +194,24 @@ describe('DetallesEquipoComponent', () => {
             .toBe('El conjuro de nivel 0 cuenta como ½. El conjuro se elige al comprarlo. Si el conjuro tiene un componente caro, se suma su precio.');
     });
 
+    it('un material dice qué da a quien lleva la pieza, según a qué se aplica', () => {
+        mostrar({ tipo: 'material', item: normalizeMaterial(crearMaterialApi({ Modificadores: [{
+            Aplicacion: { Id: 8, Nombre: 'Armadura pesada' }, Objetivo: { Id: 12, Nombre: 'Reducción del daño' },
+            Tipo_bonificador: { Id: 19, Nombre: 'Sin tipo' }, Valor: 3, Supera: '-', Condicion: null,
+        }], Cambios: [7, 8].map((Id) => ({
+            Aplicacion: { Id, Nombre: Id === 7 ? 'Armadura intermedia' : 'Armadura pesada' }, Penalizador: -3, Destreza_maxima: -2,
+            Fallo_arcano: 10, Categoria_peso: 1, Multiplica_fallo_arcano: 2, Multiplica_peso: 1.1, Peso: 5,
+        })) })) });
+        expect(component.modificadores).toEqual([
+            { texto: 'Armadura pesada: reducción del daño 3/-', condicional: false },
+            {
+                texto: 'Armadura intermedia y armadura pesada: penalizador -3, Destreza máxima -2, fallo arcano +10%, '
+                    + 'fallo arcano ×2, una categoría más pesada, peso ×1,1, pesa 5 lb más',
+                condicional: false,
+            },
+        ]);
+    });
+
     it('un material enseña sus efectos, sus propiedades y sus costes en una tabla', () => {
         mostrar({ tipo: 'material', item: normalizeMaterial(crearMaterialApi()) });
         expect(tipoCabecera()).toBe('Material especial');

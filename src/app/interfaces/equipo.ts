@@ -157,7 +157,7 @@ export interface ModificadorEstructurado {
     /** Una habilidad personalizada, en vez de `Habilidad` (Conocimiento de psiónica). */
     Habilidad_custom?: EquipoRef | null;
     Tipo_dano: EquipoRef | null;
-    /** Lo que supera una reducción del daño («mágica»); `null`, nada. */
+    /** Lo que supera una reducción del daño («mágica»; «-», nada); `null`, no es una reducción del daño. */
     Supera?: string | null;
     /** Lo condicional: se enseña y no se suma. */
     Condicion: string | null;
@@ -178,6 +178,29 @@ export interface MaterialCoste {
     Coste_encantar: number | null;
 }
 
+/** Lo que una mejora o un material cambia en las cifras de la armadura (0, nada). */
+export interface CambiosArmadura {
+    Penalizador: number;
+    Destreza_maxima: number;
+    Fallo_arcano: number;
+    /** Categorías de más («una más pesada», 1). */
+    Categoria_peso: number;
+}
+
+/** Lo que un material cambia según a qué se aplica, además de sus `Efectos` (el oro, una categoría más pesada). */
+export interface MaterialCambio extends CambiosArmadura {
+    Aplicacion: EquipoRef;
+    Multiplica_fallo_arcano: number;
+    Multiplica_peso: number;
+    /** Libras de más, en una pieza de tamaño Mediano. */
+    Peso: number;
+}
+
+/** Lo que un material da a quien lleva o empuña la pieza, según a qué se aplica (la armadura ligera, el escudo…). */
+export interface MaterialModificador extends ModificadorEstructurado {
+    Aplicacion: EquipoRef;
+}
+
 export interface MaterialDetalle extends TextoEquipo {
     Id: number;
     Nombre: string;
@@ -194,6 +217,8 @@ export interface MaterialDetalle extends TextoEquipo {
         Dano_mod: number | null;
     };
     Costes: MaterialCoste[];
+    Modificadores: MaterialModificador[];
+    Cambios: MaterialCambio[];
     Oficial: boolean;
 }
 
@@ -258,7 +283,7 @@ export interface EncantamientoDetalle extends TextoEquipo {
     /** Las libras de más, en una pieza de tamaño Mediano. */
     Peso: number;
     /** Lo que suma a las cifras de la armadura (los contrapesos estabilizadores). */
-    Cambia_armadura: { Penalizador: number; Destreza_maxima: number; Fallo_arcano: number; Categoria_peso: number; };
+    Cambia_armadura: CambiosArmadura;
     /** Las que se ponen a un objeto (las gemas de una varita); `null` en las de armas y armaduras. */
     Mejora_de_objeto: MejoraDeObjeto | null;
     Es_plantilla: boolean;

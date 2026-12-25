@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { conjurosQueAdmite } from 'src/app/services/utils/conjuro-de-objeto';
 import { TipoRol, tipoRolDeEquipo } from 'src/app/services/utils/iconos-rol';
-import { DatoFicha, EtiquetaFicha, unirTipo } from 'src/app/components/detalles/ficha';
+import { DatoFicha, EtiquetaFicha, unirLista, unirTipo } from 'src/app/components/detalles/ficha';
 import { descripcionEquipoVisible } from 'src/app/components/shared/descripcion-equipo/descripcion-equipo.component';
 import {
     ConjuntoObjetosDetalle,
@@ -23,7 +23,8 @@ import { UserService } from 'src/app/services/user.service';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 import { LISTAS_EQUIPO } from 'src/app/components/shared/listado-equipo/listas-equipo';
 import { textoConjurosDeLaMejora, textoObjetosDeLaMejora, textoSumaDeLaMejora } from 'src/app/services/utils/mejoras-de-objeto';
-import { formatoNumero, textoAplicaA, textoConSigno, textoMejora, textoModificador, textoPeso, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { minusculaInicial } from 'src/app/services/utils/formato-registros';
+import { formatoNumero, textoAplicaA, textoCambiosArmadura, textoConSigno, textoMejora, textoModificador, textoPeso, textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { textoVisible, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 
 const CATEGORIA_OBJETO: Readonly<Record<string, string>> = { mundano: 'Mundano', magico: 'Mágico', psionico: 'Psiónico' };
@@ -222,6 +223,9 @@ export class DetallesEquipoComponent {
         this.conDescripcion = descripcionEquipoVisible(entrada?.item);
         this.modificadores = (this.objeto?.Modificadores ?? this.encantamiento?.Modificadores ?? [])
             .map((modificador: ModificadorEstructurado) => ({ texto: textoModificador(modificador), condicional: !!modificador.Condicion }));
+        if (this.material) {
+            this.modificadores = this.modificadoresDelMaterial(this.material);
+        }
         this.aptitudesObjeto = (this.objeto?.Encantamientos ?? []).map((aptitud) => ({
             id: aptitud.Id,
             nombre: aptitud.Nombre,
@@ -277,6 +281,20 @@ export class DetallesEquipoComponent {
         return etiquetas;
     }
 
+    /** Lo que da y cambia un material, una vez cada cosa: «Armadura ligera, intermedia y pesada…: resistencia a la energía…». */
+    private modificadoresDelMaterial(material: MaterialDetalle): { texto: string; condicional: boolean; }[] {
+        const porTexto = new Map<string, { aplicaciones: string[]; condicional: boolean; }>();
+        const apuntar = (texto: string, aplicacion: string, condicional: boolean) => {
+            const fila = porTexto.get(texto) ?? { aplicaciones: [], condicional };
+            fila.aplicaciones.push(fila.aplicaciones.length > 0 ? minusculaInicial(aplicacion) : aplicacion);
+            porTexto.set(texto, fila);
+        };
+        material.Modificadores.forEach((modificador) =>
+            apuntar(minusculaInicial(textoModificador(modificador)), modificador.Aplicacion.Nombre, !!modificador.Condicion));
+        material.Cambios.forEach((cambio) => apuntar(textoCambiosArmadura(cambio), cambio.Aplicacion.Nombre, false));
+        return [...porTexto].map(([texto, fila]) => ({ texto: `${unirLista(fila.aplicaciones, 'y')}: ${texto}`, condicional: fila.condicional }));
+    }
+
     private construirPropiedadesMaterial(): string[] {
         const material = this.material;
         if (!material)
@@ -323,6 +341,7 @@ export class DetallesEquipoComponent {
                 { etiqueta: 'Se aplica a', valor: textoAplicaA(encantamiento.Aplica_a) || textoObjetosDeLaMejora(encantamiento.Mejora_de_objeto) },
                 { etiqueta: 'Vale con conjuros', valor: textoConjurosDeLaMejora(encantamiento.Mejora_de_objeto) },
                 { etiqueta: 'Suma al conjuro', valor: textoSumaDeLaMejora(encantamiento) },
+                { etiqueta: 'En la armadura', valor: textoCambiosArmadura(encantamiento.Cambia_armadura) },
                 { etiqueta: 'Solo armas', valor: encantamiento.Tipos_dano_requeridos.map((tipo) => tipo.Nombre.toLowerCase()).join(', ') },
                 { etiqueta: 'Nivel de lanzador', valor: this.numero(encantamiento.Nivel_lanzador) },
                 { etiqueta: 'Aura', valor: this.textoAura(encantamiento.Aura) },
