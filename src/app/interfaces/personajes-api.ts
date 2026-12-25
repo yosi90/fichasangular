@@ -683,6 +683,8 @@ export interface PersonajeEquipoPiezaDto {
     conjuro: PersonajeNombreIdDto | null;
     nivelConjuro: number | null;
     nivelLanzador: number | null;
+    /** Lo que sus mejoras suman a su conjuro (la gema de una varita); con `segunSalvacion`, la CD o, si no la hay, el nivel. */
+    sumaAlConjuro: { cd: number; nivelLanzador: number; segunSalvacion: boolean; } | null;
     cargasRestantes: number | null;
     /** Cómo se consume en una sesión (API 1.94.0); `null`, no se consume. */
     consumo: ConsumoDePieza | null;

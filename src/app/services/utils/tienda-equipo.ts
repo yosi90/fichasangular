@@ -16,6 +16,7 @@ import {
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCompraPiezaDto, PersonajeCompraRequestDto, PersonajeTipoPiezaDto } from 'src/app/interfaces/personajes-api';
 import { formatoNumero, textoConSigno, textoDestrezaMaxima, textoPeso, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { ConjuroDeObjeto, mejoraSePoneEn, mejoraValeCon } from 'src/app/services/utils/mejoras-de-objeto';
 import { ConjuroParaElLibro, valorPorNivelDeConjuro } from 'src/app/services/utils/libro-conjuros';
 import { normalizarTexto, redondearCentesimas, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 
@@ -47,7 +48,7 @@ export interface ArticuloTienda {
     sePone: boolean;
     /** Las dos cifras que enseña su fila del catálogo (daño y crítico, CA y Destreza máxima, base y mejora…). */
     cifras: [string, string];
-    /** A qué pieza se le aplican material y aptitudes; `null` en los objetos (no llevan). */
+    /** A qué pieza se le aplican material y aptitudes de arma o armadura; `null` en los objetos (llevan sus mejoras). */
     pieza: PiezaMaterial | null;
     /** El id de su manejo (ligera, a una mano, a dos manos) o de su peso de armadura, para el coste del material. */
     manejo: number | null;
@@ -63,6 +64,8 @@ export interface ArticuloTienda {
      * comprar gastado (Guía del DM, pág. 199). `null` en lo demás.
      */
     cargas: number | null;
+    /** El id de su tipo de objeto, para las mejoras que se ponen a los de un tipo (las gemas de una varita). */
+    idTipoObjeto: number | null;
 }
 
 /** Una pieza de la compra, con lo que la persona elige. */
@@ -78,6 +81,8 @@ export interface PiezaTienda {
     aptitudes: EncantamientoDetalle[];
     idConjuro: number | null;
     nombreConjuro: string;
+    /** El conjuro elegido, para saber qué mejoras valen con él; `null` sin elegir. */
+    conjuro: ConjuroDeObjeto | null;
     nivelConjuro: number | null;
     nivelLanzador: number | null;
     /** Las que le quedan si se compra gastado (de 1 a `articulo.cargas`); `null`, con todas. */
@@ -151,7 +156,7 @@ const SIN_CIFRAS: [string, string] = ['', ''];
 function articuloBase(tipo: PersonajeTipoPiezaDto, id: number, nombre: string): Omit<ArticuloTienda, 'precio' | 'peso' | 'oficial' | 'categoria' | 'sePone'> {
     return {
         tipo, id, nombre, lote: 1, generico: null, cifras: SIN_CIFRAS, pieza: null, manejo: null, pesoArmadura: null,
-        aDistancia: false, arrojadiza: false, tipoDano: null, magico: false, cargas: null,
+        aDistancia: false, arrojadiza: false, tipoDano: null, magico: false, cargas: null, idTipoObjeto: null,
     };
 }
 
@@ -210,6 +215,7 @@ export function articuloDeObjeto(objeto: ObjetoDetalle): ArticuloTienda {
         cifras: base
             ? [base.Nombre, objeto.Bonificador_mejora ? textoConSigno(objeto.Bonificador_mejora) : '—']
             : [objeto.Tipo?.Nombre ?? '', objeto.Ranura?.Nombre ?? '—'],
+        idTipoObjeto: objeto.Tipo?.Id ?? null,
         magico: !!objeto.Tipo && objeto.Tipo.Categoria !== 'mundano',
         cargas: (objeto.Cargas ?? 0) > 0 && !objeto.Cargas_se_recuperan ? Math.trunc(objeto.Cargas ?? 0) : null,
     };
@@ -238,6 +244,7 @@ export function nuevaPieza(articulo: ArticuloTienda): PiezaTienda {
         aptitudes: [],
         idConjuro: null,
         nombreConjuro: '',
+        conjuro: null,
         nivelConjuro: articulo.generico ? 1 : null,
         nivelLanzador: articulo.generico ? 1 : null,
         cargasRestantes: null,
@@ -318,7 +325,7 @@ export function materialesAplicables(articulo: ArticuloTienda, materiales: Mater
         .filter((item): item is MaterialAplicable => item.coste !== null);
 }
 
-/** Si una aptitud especial se le puede poner a la pieza (`Aplica_a` y, en las armas, el tipo de daño que pide). */
+/** Si se le puede poner a la pieza: `Aplica_a` (y, en las armas, el tipo de daño que pide) o, en un objeto, `Mejora_de_objeto`. */
 export function aptitudSeAplica(aptitud: EncantamientoDetalle, articulo: ArticuloTienda): boolean {
     const aplica = aptitud.Aplica_a;
     switch (articulo.pieza) {
@@ -337,7 +344,7 @@ export function aptitudSeAplica(aptitud: EncantamientoDetalle, articulo: Articul
             return aplica.Arma_cuerpo_a_cuerpo || (articulo.arrojadiza && aplica.Arma_a_distancia);
         }
         default:
-            return false;
+            return mejoraSePoneEn(aptitud.Mejora_de_objeto, articulo.id, articulo.idTipoObjeto);
     }
 }
 
@@ -408,13 +415,15 @@ export function desglosePrecio(pieza: PiezaTienda): LineaPrecio[] {
         const gastada = piezaGastada(pieza);
         const proporcion = gastada ? (pieza.cargasRestantes ?? 0) / (articulo.cargas ?? 1) : 1;
         const cargas = gastada ? `${pieza.cargasRestantes} de ${articulo.cargas} cargas` : '';
+        const mejoras = pieza.aptitudes.filter((mejora) => mejora.Coste > 0)
+            .map((mejora) => ({ etiqueta: mejora.Nombre, po: redondearCentesimas(mejora.Coste * cantidad) }));
         if (articulo.generico) {
             const detalle = [`conjuro de nivel ${pieza.nivelConjuro ?? 0}`, `NL ${pieza.nivelLanzador ?? 0}`, cargas].filter(Boolean).join(', ');
             return [{ etiqueta: `${articulo.nombre} (${detalle})`,
-                po: redondearCentesimas(valorPorNivelDeConjuro(articulo.generico.Precio_por_nivel, pieza.nivelConjuro, pieza.nivelLanzador ?? 0) * proporcion * cantidad) }];
+                po: redondearCentesimas(valorPorNivelDeConjuro(articulo.generico.Precio_por_nivel, pieza.nivelConjuro, pieza.nivelLanzador ?? 0) * proporcion * cantidad) }, ...mejoras];
         }
         return [{ etiqueta: gastada ? `${articulo.nombre} (${cargas})` : articulo.nombre,
-            po: redondearCentesimas((articulo.precio ?? 0) * proporcion * cantidad) }];
+            po: redondearCentesimas((articulo.precio ?? 0) * proporcion * cantidad) }, ...mejoras];
     }
     const tipo = articulo.tipo;
     const porLote = tipo === 'municion' ? Math.max(1, articulo.lote) : 1;
@@ -465,8 +474,16 @@ export function pesoEstimado(pieza: PiezaTienda): number {
 
 /** Por qué no vale la pieza tal como está configurada (reglas de la Guía del DM y política de la campaña), o `null`. */
 export function motivoPiezaNoValida(pieza: PiezaTienda, politica: PoliticaTienda = POLITICA_TIENDA_LIBRE, epico = false): string | null {
-    if (pieza.articulo.tipo === 'objeto' && pieza.articulo.magico && !politica.objetosMagicos)
-        return 'Esta campaña no permite comprar objetos mágicos.';
+    if (pieza.articulo.tipo === 'objeto') {
+        if (!politica.objetosMagicos && (pieza.articulo.magico || pieza.aptitudes.some((mejora) => !mejora.Mundana)))
+            return 'Esta campaña no permite comprar objetos mágicos.';
+        const unicas = pieza.aptitudes.filter((mejora) => mejora.Mejora_de_objeto?.Unica);
+        if (unicas.length > 1)
+            return `${unirLista(unicas.map((mejora) => `«${mejora.Nombre}»`), 'y')} no pueden ir en la misma pieza.`;
+        const sinConjuro = pieza.aptitudes.find((mejora) => !mejoraValeCon(mejora.Mejora_de_objeto, pieza.conjuro));
+        if (sinConjuro)
+            return `«${sinConjuro.Nombre}» no vale con ese conjuro.`;
+    }
     if (pieza.articulo.tipo !== 'objeto') {
         if (esAMedida(pieza) && !politica.aMedida)
             return 'Esta campaña no permite objetos a medida.';
@@ -690,6 +707,8 @@ export function construirCompra(dineroInicial: number, piezas: PiezaTienda[], co
                 cantidad: Math.max(1, Math.trunc(pieza.cantidad || 1)),
                 equipado: pieza.equipado,
             };
+            if (pieza.aptitudes.length > 0)
+                dto.encantamientos = pieza.aptitudes.map((aptitud) => ({ id: aptitud.Id, cabeza: 1 }));
             if (pieza.articulo.tipo !== 'objeto') {
                 if (pieza.granCalidad)
                     dto.granCalidad = true;
@@ -697,8 +716,6 @@ export function construirCompra(dineroInicial: number, piezas: PiezaTienda[], co
                     dto.bonificadorMejora = Math.min(MEJORA_EPICA_MAXIMA, Math.trunc(pieza.bonificadorMejora));
                 if (pieza.material)
                     dto.idMaterial = pieza.material.Id;
-                if (pieza.aptitudes.length > 0)
-                    dto.encantamientos = pieza.aptitudes.map((aptitud) => ({ id: aptitud.Id, cabeza: 1 }));
             }
             if (pieza.articulo.generico && pieza.idConjuro) {
                 dto.idConjuro = pieza.idConjuro;

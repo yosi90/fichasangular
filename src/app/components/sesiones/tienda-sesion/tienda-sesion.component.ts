@@ -2,6 +2,7 @@ import { Component, EventEmitter, HostListener, Input, Output } from '@angular/c
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCompraRequestDto } from 'src/app/interfaces/personajes-api';
 import { ModoTienda } from 'src/app/components/nuevo-personaje/tienda-equipo/tienda-equipo.component';
+import { ConjuroDeObjeto } from 'src/app/services/utils/mejoras-de-objeto';
 import { ArticuloTienda, POLITICA_TIENDA_LIBRE, PoliticaTienda, ReglaDineroInicial } from 'src/app/services/utils/tienda-equipo';
 
 /**
@@ -23,7 +24,7 @@ export class TiendaSesionComponent {
     /** El saldo como regla «libre» (`sugerido` = el saldo); en el botín, sin dinero. */
     @Input() regla!: ReglaDineroInicial;
     @Input() articulos: ArticuloTienda[] = [];
-    @Input() conjuros: { Id: number; Nombre: string; }[] = [];
+    @Input() conjuros: ConjuroDeObjeto[] = [];
     /** Lo que deja comprar su campaña (en el botín, todo: no se compra). */
     @Input() politica: PoliticaTienda = POLITICA_TIENDA_LIBRE;
     /** En una campaña que no admite homebrew, solo lo oficial (también en el botín). */

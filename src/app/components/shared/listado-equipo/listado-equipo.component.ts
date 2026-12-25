@@ -13,6 +13,7 @@ import {
 } from 'src/app/interfaces/equipo';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { formatoNumero, textoAplicaA, textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { textoObjetosDeLaMejora } from 'src/app/services/utils/mejoras-de-objeto';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { ordenarEnEspanol } from 'src/app/services/utils/orden-tabla';
 import { textosDistintos } from 'src/app/services/utils/orden-texto';
@@ -67,7 +68,7 @@ const CONFIGURACION: Readonly<Record<TipoListadoEquipo, ConfiguracionListado>> =
         cargar: (svc) => svc.getEncantamientos(),
         columnas: [
             { clave: 'Valor', etiqueta: 'Valor', valor: valorEncantamiento },
-            { clave: 'Aplica', etiqueta: 'Se aplica a', valor: (item: EncantamientoDetalle) => textoAplicaA(item.Aplica_a) },
+            { clave: 'Aplica', etiqueta: 'Se aplica a', valor: (item: EncantamientoDetalle) => textoAplicaA(item.Aplica_a) || textoObjetosDeLaMejora(item.Mejora_de_objeto) },
         ],
     },
     conjunto: {

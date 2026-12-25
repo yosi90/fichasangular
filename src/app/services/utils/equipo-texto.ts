@@ -110,6 +110,13 @@ export function textoModificador(modificador: {
     ].filter((parte) => parte.length > 0).join(' ');
 }
 
+/** Lo que suma, en corto: «+2 a la CD o, sin salvación, +2 al nivel de lanzador»; vacío si no toca el conjuro. */
+export function textoSumaAlConjuro(suma: { cd: number; nivelLanzador: number; }): string {
+    const cd = suma.cd ? `${textoConSigno(suma.cd)} a la CD` : '';
+    const nivel = suma.nivelLanzador ? `${textoConSigno(suma.nivelLanzador)} al nivel de lanzador` : '';
+    return cd && nivel ? `${cd} o, sin salvación, ${nivel}` : cd || nivel;
+}
+
 /** A qué se puede poner una aptitud especial: «armas cuerpo a cuerpo, munición». */
 export function textoAplicaA(aplica: {
     Arma_cuerpo_a_cuerpo: boolean;
@@ -173,6 +180,7 @@ export function detallesPiezaEquipo(pieza: PersonajeEquipoPiezaDto): string[] {
         ].filter((parte) => parte.length > 0).join(', ');
         detalles.push(niveles.length > 0 ? `${pieza.conjuro.nombre} (${niveles})` : pieza.conjuro.nombre);
     }
+    if (pieza.sumaAlConjuro) detalles.push(textoSumaAlConjuro(pieza.sumaAlConjuro));
     if (pieza.indiceFuerza !== null) detalles.push(`Índice de Fuerza ${textoConSigno(pieza.indiceFuerza)}`);
     if (pieza.arma?.dano) detalles.push(`Daño ${pieza.arma.dano}`);
     if (pieza.arma?.critico) detalles.push(`Crítico ${pieza.arma.critico}`);

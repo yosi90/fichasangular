@@ -217,7 +217,20 @@ export interface EncantamientoAplicaA {
     Escudo: boolean;
 }
 
-/** Una aptitud especial de armas, armaduras, escudos y munición (`GET /encantamientos`). */
+/** Una mejora que se pone a un objeto: a cuáles, con qué conjuros vale y lo que suma al suyo. */
+export interface MejoraDeObjeto {
+    Tipos_objeto: EquipoRef[];
+    Objetos: EquipoRef[];
+    /** Con una fila entera basta (escuela, descriptor y conjuro a la vez); vacía, no depende del conjuro. */
+    Conjuros: { Escuela: EquipoRef | null; Descriptor: EquipoRef | null; Conjuro: EquipoRef | null; }[];
+    Suma_cd: number;
+    /** Con `Suma_cd`, solo si el conjuro no permite salvación. */
+    Suma_nivel_lanzador: number;
+    /** No se junta con otra que también lo sea: una sola gema por varita. */
+    Unica: boolean;
+}
+
+/** Una aptitud especial de armas, armaduras, escudos y munición, o una mejora de un objeto (`GET /encantamientos`). */
 export interface EncantamientoDetalle extends TextoEquipo {
     Id: number;
     Nombre: string;
@@ -246,6 +259,8 @@ export interface EncantamientoDetalle extends TextoEquipo {
     Peso: number;
     /** Lo que suma a las cifras de la armadura (los contrapesos estabilizadores). */
     Cambia_armadura: { Penalizador: number; Destreza_maxima: number; Fallo_arcano: number; Categoria_peso: number; };
+    /** Las que se ponen a un objeto (las gemas de una varita); `null` en las de armas y armaduras. */
+    Mejora_de_objeto: MejoraDeObjeto | null;
     Es_plantilla: boolean;
     Danos: { Dados: string; Tipo_dano: EquipoRef | null; Condicion: string | null; }[];
     Modificadores: ModificadorEstructurado[];

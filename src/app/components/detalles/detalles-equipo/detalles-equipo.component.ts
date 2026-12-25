@@ -21,6 +21,7 @@ import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-
 import { UserService } from 'src/app/services/user.service';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 import { LISTAS_EQUIPO } from 'src/app/components/shared/listado-equipo/listas-equipo';
+import { textoConjurosDeLaMejora, textoObjetosDeLaMejora, textoSumaDeLaMejora } from 'src/app/services/utils/mejoras-de-objeto';
 import { formatoNumero, textoAplicaA, textoConSigno, textoMejora, textoModificador, textoPeso, textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { textoVisible, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 
@@ -318,7 +319,9 @@ export class DetallesEquipoComponent {
                 { etiqueta: 'Bonificador equivalente', valor: encantamiento.Modificador > 0 ? textoConSigno(encantamiento.Modificador) : null },
                 { etiqueta: 'Precio', valor: encantamiento.Coste > 0 ? textoPrecio(encantamiento.Coste) : null },
                 { etiqueta: 'Peso', valor: encantamiento.Peso > 0 ? textoPeso(encantamiento.Peso) : null },
-                { etiqueta: 'Se aplica a', valor: textoAplicaA(encantamiento.Aplica_a) },
+                { etiqueta: 'Se aplica a', valor: textoAplicaA(encantamiento.Aplica_a) || textoObjetosDeLaMejora(encantamiento.Mejora_de_objeto) },
+                { etiqueta: 'Vale con conjuros', valor: textoConjurosDeLaMejora(encantamiento.Mejora_de_objeto) },
+                { etiqueta: 'Suma al conjuro', valor: textoSumaDeLaMejora(encantamiento) },
                 { etiqueta: 'Solo armas', valor: encantamiento.Tipos_dano_requeridos.map((tipo) => tipo.Nombre.toLowerCase()).join(', ') },
                 { etiqueta: 'Nivel de lanzador', valor: this.numero(encantamiento.Nivel_lanzador) },
                 { etiqueta: 'Aura', valor: this.textoAura(encantamiento.Aura) },

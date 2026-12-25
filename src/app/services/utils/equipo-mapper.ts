@@ -282,6 +282,18 @@ export function normalizeEncantamiento(raw: any): EncantamientoDetalle {
             Fallo_arcano: toNumber(raw?.Cambia_armadura?.Fallo_arcano),
             Categoria_peso: toNumber(raw?.Cambia_armadura?.Categoria_peso),
         },
+        Mejora_de_objeto: raw?.Mejora_de_objeto ? {
+            Tipos_objeto: normalizeEquipoRefs(raw.Mejora_de_objeto.Tipos_objeto),
+            Objetos: normalizeEquipoRefs(raw.Mejora_de_objeto.Objetos),
+            Conjuros: toArray(raw.Mejora_de_objeto.Conjuros).map((pide: any) => ({
+                Escuela: idNombre(pide?.Escuela, { filtro: 'conIdONombre' }),
+                Descriptor: idNombre(pide?.Descriptor, { filtro: 'conIdONombre' }),
+                Conjuro: idNombre(pide?.Conjuro, { filtro: 'conIdONombre' }),
+            })),
+            Suma_cd: toNumber(raw.Mejora_de_objeto.Suma_cd),
+            Suma_nivel_lanzador: toNumber(raw.Mejora_de_objeto.Suma_nivel_lanzador),
+            Unica: toBoolean(raw.Mejora_de_objeto.Unica),
+        } : null,
         Es_plantilla: toBoolean(raw?.Es_plantilla),
         Danos: toArray(raw?.Danos).map((dano: any) => ({
             Dados: toText(dano?.Dados),

@@ -64,6 +64,13 @@ export function normalizarPiezasEquipo(raw: any): PersonajeEquipoPiezaDto[] {
             conjuro: ref(pieza?.conjuro),
             nivelConjuro: toNumberOrNull(pieza?.nivelConjuro),
             nivelLanzador: toNumberOrNull(pieza?.nivelLanzador),
+            sumaAlConjuro: pieza?.sumaAlConjuro && typeof pieza.sumaAlConjuro === 'object'
+                ? {
+                    cd: toNumber(pieza.sumaAlConjuro.cd),
+                    nivelLanzador: toNumber(pieza.sumaAlConjuro.nivelLanzador),
+                    segunSalvacion: toBoolean(pieza.sumaAlConjuro.segunSalvacion),
+                }
+                : null,
             cargasRestantes: toNumberOrNull(pieza?.cargasRestantes),
             consumo: normalizarConsumo(pieza?.consumo),
             notas: toNullableText(pieza?.notas),

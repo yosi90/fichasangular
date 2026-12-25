@@ -68,6 +68,28 @@ describe('ConfigurarPiezaComponent', () => {
         expect(texto).not.toContain('Sombra');
     });
 
+    it('las mejoras de un objeto salen con el conjuro que vale, una única sustituye a otra y se van al cambiar de conjuro', () => {
+        const mejora = (Id: number, idEscuela: number) => normalizeEncantamiento({
+            Id, Nombre: `Gema ${Id}`, Coste: 1000, Mundana: true, Manual: { Id: 1, Nombre: 'Manual', Pagina: 1 },
+            Mejora_de_objeto: { Tipos_objeto: [], Objetos: [], Conjuros: [{ Escuela: { Id: idEscuela, Nombre: 'E' } }], Suma_cd: 1, Suma_nivel_lanzador: 1, Unica: true },
+        });
+        component.conjuros = [{ Id: 1, Nombre: 'Uno', Escuela: { Id: 3 } }, { Id: 2, Nombre: 'Dos', Escuela: { Id: 4 } }];
+        component.pieza = nuevaPieza(articuloDeObjeto(normalizeObjeto(crearObjetoGenericoApi())));
+        component.aptitudes = [mejora(1, 3), mejora(2, 3), mejora(3, 4)];
+        component.disponible = null;
+        component.ngOnChanges();
+        expect(component.delObjeto).toEqual([]);
+        component.elegirConjuro('Uno');
+        expect(component.delObjeto.map((m) => m.Id)).toEqual([1, 2]);
+        expect(component.textoSumaDeLaMejora(component.delObjeto[0])).toBe('+1 a la CD o, sin salvación, +1 al nivel de lanzador');
+        component.alternarMejoraDeObjeto(component.delObjeto[0]);
+        component.alternarMejoraDeObjeto(component.delObjeto[1]);
+        expect(component.borrador.aptitudes.map((m) => m.Id)).toEqual([2]);
+        component.elegirConjuro('Dos');
+        expect(component.borrador.aptitudes).toEqual([]);
+        expect(component.delObjeto.map((m) => m.Id)).toEqual([3]);
+    });
+
     it('las mejoras sin magia van aparte y siguen al quitar el +1', () => {
         const camara = normalizeEncantamiento(crearEncantamientoApi({ Id: 9, Nombre: 'Cámara para varita', Modificador: 0, Coste: 100, Mundana: true, Tipos_dano_requeridos: [] }));
         abrir();

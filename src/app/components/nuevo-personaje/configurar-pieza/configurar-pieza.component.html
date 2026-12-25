@@ -44,6 +44,21 @@
                 </div>
             </section>
 
+            <section class="creacion-ventana__seccion" *ngIf="delObjeto.length > 0">
+                <h3 class="creacion-titulo">Mejoras</h3>
+                <ul class="creacion-opciones creacion-opciones--rejilla">
+                    <li *ngFor="let mejora of delObjeto">
+                        <button type="button" role="checkbox" class="creacion-opcion creacion-opcion--caja"
+                            [class.creacion-opcion--activa]="tieneAptitud(mejora)" [attr.aria-checked]="tieneAptitud(mejora)"
+                            (click)="alternarMejoraDeObjeto(mejora)">
+                            <span class="creacion-opcion__texto">{{mejora.Nombre}}<span class="creacion-opcion__nota"
+                                    *ngIf="textoSumaDeLaMejora(mejora) || mejora.Manual?.Nombre as nota">{{nota}}</span></span>
+                            <span class="creacion-opcion__coste">{{textoCosteAptitud(mejora)}}</span>
+                        </button>
+                    </li>
+                </ul>
+            </section>
+
             <ng-container *ngIf="aMedida">
                 <ng-container *ngIf="politica.aMedida; else sinAMedida">
                     <section class="creacion-ventana__seccion">

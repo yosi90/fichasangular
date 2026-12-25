@@ -6,6 +6,7 @@ import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCompraRequestDto } from 'src/app/interfaces/personajes-api';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { textoPeso, textoPrecio, textoPrecioGenerico } from 'src/app/services/utils/equipo-texto';
+import { ConjuroDeObjeto } from 'src/app/services/utils/mejoras-de-objeto';
 import { ConjuroParaElLibro, LibroTienda, PAGINAS_POR_LIBRO } from 'src/app/services/utils/libro-conjuros';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { destinoEnTablist } from 'src/app/services/utils/teclado';
@@ -88,7 +89,7 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
     /** Armas, armaduras y munición; los objetos se buscan en la API (catálogo grande). */
     @Input() articulos: ArticuloTienda[] = [];
     /** Para el conjuro de las pociones, pergaminos y varitas. */
-    @Input() conjuros: { Id: number; Nombre: string; }[] = [];
+    @Input() conjuros: ConjuroDeObjeto[] = [];
     @Input() guardando = false;
     @Input() error = '';
     /** La pieza que señala el error de la API (`field: piezas[i]`), o `null`. */
@@ -315,7 +316,7 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
 
     /** Por qué no vale cada pieza (o `null`), en su orden. */
     get motivosPiezas(): (string | null)[] {
-        return this.piezas.map((pieza) => motivoPiezaNoValida(pieza, this.politica));
+        return this.piezas.map((pieza) => motivoPiezaNoValida(pieza, this.politica, this.regla?.epico));
     }
 
     /** Por qué no se puede comprar aún, o `null` si se puede. */

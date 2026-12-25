@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { EncantamientoDetalle } from 'src/app/interfaces/equipo';
 import { formatoNumero, textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { ConjuroDeObjeto, mejoraValeCon, textoSumaDeLaMejora } from 'src/app/services/utils/mejoras-de-objeto';
 import { normalizarTexto, redondearCentesimas, toInt } from 'src/app/services/utils/normalizacion';
 import {
     BONIFICADOR_TOTAL_MAXIMO,
@@ -41,7 +42,7 @@ export class ConfigurarPiezaComponent implements OnChanges {
     /** El dinero que hay para esta pieza: lo que le queda más lo que ya costaba; `null`, sin límite (el botín de una sesión). */
     @Input() disponible: number | null = 0;
     @Input() politica: PoliticaTienda = POLITICA_TIENDA_LIBRE;
-    @Input() conjuros: { Id: number; Nombre: string; }[] = [];
+    @Input() conjuros: ConjuroDeObjeto[] = [];
     /** Si puede llevar equipo épico: mejora de más de +5, un total de más de +10 y aptitudes épicas. */
     @Input() epico = false;
     @Output() guardar = new EventEmitter<PiezaTienda>();
@@ -61,6 +62,8 @@ export class ConfigurarPiezaComponent implements OnChanges {
     disponibles: EncantamientoDetalle[] = [];
     /** Las mejoras que no son mágicas (la quilla, las púas): no piden un +1. */
     mundanas: EncantamientoDetalle[] = [];
+    /** Las que se ponen a este objeto y valen con su conjuro (las gemas de una varita, las del libro de conjuros). */
+    delObjeto: EncantamientoDetalle[] = [];
     motivo: string | null = null;
     falta = 0;
 
@@ -134,6 +137,15 @@ export class ConfigurarPiezaComponent implements OnChanges {
         return Math.min(MEJORA_EPICA_MAXIMA, this.numero(valor, 0));
     }
 
+    readonly textoSumaDeLaMejora = textoSumaDeLaMejora;
+
+    /** Pone o quita una mejora del objeto; una que sea única sustituye a la que hubiera. */
+    alternarMejoraDeObjeto(mejora: EncantamientoDetalle): void {
+        const quedan = this.borrador.aptitudes.filter((puesta) => puesta.Id !== mejora.Id
+            && !(mejora.Mejora_de_objeto?.Unica && puesta.Mejora_de_objeto?.Unica));
+        this.cambiar({ aptitudes: this.tieneAptitud(mejora) ? quedan : [...quedan, mejora] });
+    }
+
     alternarAptitud(aptitud: EncantamientoDetalle): void {
         if (this.borrador.bonificadorMejora < 1 && !aptitud.Mundana)
             return;
@@ -162,7 +174,7 @@ export class ConfigurarPiezaComponent implements OnChanges {
     }
 
     /** Los conjuros que encajan con lo escrito en el campo del conjuro de un genérico. */
-    conjurosPara(texto: string): { Id: number; Nombre: string; }[] {
+    conjurosPara(texto: string): ConjuroDeObjeto[] {
         const buscado = normalizarTexto(texto, true);
         if (buscado.length < 2)
             return [];
@@ -171,12 +183,20 @@ export class ConfigurarPiezaComponent implements OnChanges {
 
     elegirConjuro(nombre: string): void {
         const conjuro = this.conjuros.find((c) => c.Nombre === nombre);
-        this.cambiar({ idConjuro: conjuro?.Id ?? null, nombreConjuro: nombre });
+        this.ponerConjuro(conjuro, nombre);
     }
 
     escribirConjuro(texto: string): void {
         const conjuro = this.conjuros.find((c) => normalizarTexto(c.Nombre) === normalizarTexto(texto));
-        this.cambiar({ idConjuro: conjuro?.Id ?? null, nombreConjuro: texto });
+        this.ponerConjuro(conjuro, texto);
+    }
+
+    /** El conjuro del objeto; las mejoras que no valen con él (una gema de otra escuela) se quitan. */
+    private ponerConjuro(conjuro: ConjuroDeObjeto | undefined, nombre: string): void {
+        this.cambiar({
+            idConjuro: conjuro?.Id ?? null, nombreConjuro: nombre, conjuro: conjuro ?? null,
+            aptitudes: this.borrador.aptitudes.filter((mejora) => mejoraValeCon(mejora.Mejora_de_objeto, conjuro ?? null)),
+        });
     }
 
     onGuardar(): void {
@@ -191,6 +211,8 @@ export class ConfigurarPiezaComponent implements OnChanges {
         this.total = bonificadorTotal(borrador);
         this.disponibles = this.aptitudes.filter((aptitud) => !aptitud.Mundana && tieneSuPrevia(aptitud, borrador.aptitudes));
         this.mundanas = this.aptitudes.filter((aptitud) => aptitud.Mundana);
+        this.delObjeto = borrador.articulo.tipo === 'objeto'
+            ? this.aptitudes.filter((mejora) => mejoraValeCon(mejora.Mejora_de_objeto, borrador.conjuro)) : [];
         this.motivo = motivoPiezaNoValida(borrador, this.politica, this.epico);
         this.falta = this.disponible === null ? 0 : Math.max(0, redondearCentesimas(this.precio - this.disponible));
     }
