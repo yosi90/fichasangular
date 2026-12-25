@@ -157,6 +157,8 @@ interface HabilidadBaseRow {
     condicion: string;
     /** No es un bonificador racial: se suma al de la raza. */
     se_suma: boolean;
+    /** Los rangos, por cada tantos niveles de la clase que da el rasgo (0, no). No se edita: se conserva. */
+    cada_niveles_de_clase?: number;
     busqueda: string;
     extraBusqueda: string;
 }
@@ -1242,6 +1244,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
                 // Sin condición, cuenta siempre (la API la guarda NULL).
                 ...(this.texto(row.condicion).length > 0 ? { condicion: this.texto(row.condicion) } : {}),
                 ...(row.se_suma ? { se_suma: true } : {}),
+                ...(toInt(row.cada_niveles_de_clase) > 0 ? { cada_niveles_de_clase: toInt(row.cada_niveles_de_clase) } : {}),
             }));
     }
 
@@ -1423,6 +1426,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
             se_considera_clasea: toBoolean(this.pick(item, 'Se_considera_clasea', 'se_considera_clasea', 'Clasea', 'clasea', 'sc')),
             condicion: this.texto(this.pick(item, 'Condicion', 'condicion', 'c')),
             se_suma: item?.['Se_suma'] === true,
+            cada_niveles_de_clase: toInt(item?.['Cada_niveles_de_clase']),
             busqueda: this.texto(this.pick(item, 'Habilidad', 'habilidad', 'Nombre', 'nombre', 'n')),
             extraBusqueda: this.texto(this.pick(item, 'Extra', 'extra', 'x')),
         }));

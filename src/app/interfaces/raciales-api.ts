@@ -46,6 +46,8 @@ export interface RacialCreateHabilidadBase {
     rangos_por_dg?: number;
     /** No es un bonificador racial: se suma al de la raza. */
     se_suma?: boolean;
+    /** Los rangos, por cada tantos niveles de la clase que da el rasgo (API 1.89.0; sin él, los rangos tal cual). */
+    cada_niveles_de_clase?: number;
 }
 
 export interface RacialCreateHabilidadCustom {

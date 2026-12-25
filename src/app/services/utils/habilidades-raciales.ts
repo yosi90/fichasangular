@@ -97,6 +97,16 @@ export function habilidadesSinEntrenarDeRasgos(raciales: RacialDetalle[] | null 
         .filter((id) => id > 0));
 }
 
+/**
+ * Lo que suma un rasgo a una habilidad: sus `Rangos` o, con `Cada_niveles_de_clase`, sus `Rangos` por cada tantos niveles de
+ * la clase que se lo da (el saber cortesano del cavalier, 1 por nivel; el impulso de habilidad del doblegamentes, 1 cada 2).
+ */
+export function cantidadDeHabilidad(ref: Record<string, any> | null | undefined, nivelDeSuClase: unknown): number {
+    const cantidad = toNumber(ref?.['Rangos'] ?? ref?.['Cantidad']);
+    const cada = toInt(ref?.['Cada_niveles_de_clase']);
+    return cada > 0 ? cantidad * Math.floor(Math.max(0, toInt(nivelDeSuClase)) / cada) : cantidad;
+}
+
 /** Las habilidades con cantidad de los rasgos (los que tiene el personaje, con su progresión), una vez por rasgo. */
 export function habilidadesDeRasgos(raciales: RacialDetalle[] | null | undefined): HabilidadDeRasgo[] {
     const salida: HabilidadDeRasgo[] = [];
@@ -107,7 +117,7 @@ export function habilidadesDeRasgos(raciales: RacialDetalle[] | null | undefined
             ...(racial.Habilidades?.Custom ?? []).map((ref) => ({ ref, custom: true })),
         ];
         filas.forEach(({ ref, custom }) => {
-            const cantidad = toNumber(ref?.['Rangos'] ?? ref?.['Cantidad']);
+            const cantidad = cantidadDeHabilidad(ref, racial.Nivel_de_su_clase);
             if (cantidad !== 0)
                 salida.push({ origen, ref, custom, cantidad, condicion: custom ? null : toNullableText(ref?.['Condicion']), ...(toBoolean(ref?.['Se_suma']) ? { seSuma: true } : {}) });
         });

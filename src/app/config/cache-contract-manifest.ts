@@ -159,7 +159,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 57, con `Linea_de_sangre`, `Armadura_natural`, `Otra_si_la_tiene`, `Se_suma`, la medida `linea`, `Alternativa` y
     // `Condicion` en sus raciales (las líneas de sangre; API 1.82.0).
     // 58, con `Como_terrestre` en la velocidad de la progresión de sus raciales (API 1.83.0).
-    { key: "razas", label: "Razas", schemaVersion: 60 },
+    { key: "razas", label: "Razas", schemaVersion: 61 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 3 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
@@ -278,7 +278,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 67, con `Linea_de_sangre` (la clase de los niveles de una línea de sangre; API 1.82.0).
     // 68, con `Raciales` y `Tipo_criatura` en los `Especiales` de sus niveles (lo que da una aptitud de clase; API 1.83.0).
     // 71, con los rangos en una habilidad personalizada en `rangos_habilidad` (`Custom`) (API 1.88.0).
-    { key: "clases", label: "Clases", schemaVersion: 71 },
+    { key: "clases", label: "Clases", schemaVersion: 72 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -385,6 +385,6 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // Al día con `CACHES` de la API 1.69.0 (tanda 8y, 2026-12-18): las versiones de arriba y las cachés que faltaban.
     { key: "trucos", label: "Trucos", schemaVersion: 1 },
     { key: "companeros_progresion", label: "Progresión del compañero animal", schemaVersion: 4 },
-    { key: "raciales", label: "Raciales", schemaVersion: 6 },
+    { key: "raciales", label: "Raciales", schemaVersion: 7 },
     { key: "capacidades_carga", label: "Capacidad de carga", schemaVersion: 1 },
 ];

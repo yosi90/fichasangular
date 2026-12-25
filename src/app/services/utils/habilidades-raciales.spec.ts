@@ -222,6 +222,14 @@ describe('habilidades-raciales', () => {
         expect(bonificadoresCondicionalesDeRaciales(dos)).toEqual([]);
     });
 
+    it('un bonificador por nivel de la clase que da el rasgo (`Cada_niveles_de_clase`)', () => {
+        const rasgo = (cada: number, nivel?: number) => ({ ...racial(900, 'Saber cortesano', {
+            Habilidades: { Base: [{ Id_habilidad: 32, Id_extra: 58, Rangos: 1, Se_suma: true, Cada_niveles_de_clase: cada }], Custom: [] },
+        }), ...(nivel ? { De_aptitud: true, Nivel_de_su_clase: nivel } : {}) });
+        const suma = (cada: number, nivel?: number) => habilidadesDeRasgos([rasgo(cada, nivel)]).map((h) => h.cantidad);
+        expect([suma(1, 7), suma(2, 7), suma(2, 1), suma(1)]).toEqual([[7], [3], [], []]);
+    });
+
     it('los rangos gratuitos por DG del zafiro: Rangos_por_dg × sus DG, una vez por rasgo; sin DG, ninguno', () => {
         // MM2, pág. 89 (`rangos_gratuitos_de_rasgos` de la API).
         const zafiro = racial(35920, 'Rangos gratuitos de Trepar (dragón zafiro)', {

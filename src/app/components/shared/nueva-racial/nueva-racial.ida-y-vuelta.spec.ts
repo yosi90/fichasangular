@@ -202,7 +202,7 @@ describe('NuevaRacialComponent (progresión, bonificadores e ida y vuelta)', () 
         const get = {
             ...IDA_Y_VUELTA_RACIALES[0].get, Armadura_natural: 1,
             Dotes: [{ Id_dote: 5, Dote: 'Alerta', Id_extra: -1, Extra: '', Otra_si_la_tiene: true }],
-            Habilidades: { Base: [{ Id_habilidad: 3, Habilidad: 'Nadar', Rangos: 2, Id_extra: -1, Se_suma: true }], Custom: [] },
+            Habilidades: { Base: [{ Id_habilidad: 3, Habilidad: 'Nadar', Rangos: 2, Id_extra: -1, Se_suma: true, Cada_niveles_de_clase: 2 }], Custom: [] },
             Progresion: [
                 { Medida: 'linea', Desde: 7, Gana: { Id: 12, Nombre: 'a' }, Alternativa: 1, Condicion: 'si es bueno' },
                 { Medida: 'linea', Desde: 7, Gana: { Id: 13, Nombre: 'b' }, Alternativa: 1, Condicion: 'si es maligno' },
@@ -215,7 +215,7 @@ describe('NuevaRacialComponent (progresión, bonificadores e ida y vuelta)', () 
         const cuerpo = (component as any).construirPayload();
         expect(cuerpo.racial.armadura_natural).toBe(1);
         expect(cuerpo.dotes).toEqual([{ id_dote: 5, id_extra: -1, otra_si_la_tiene: true }]);
-        expect(cuerpo.habilidades.base[0].se_suma).toBeTrue();
+        expect([cuerpo.habilidades.base[0].se_suma, cuerpo.habilidades.base[0].cada_niveles_de_clase]).toEqual([true, 2]);
         expect(cuerpo.progresion).toEqual([
             { medida: 'linea', desde: 7, id_racial_gana: 12, alternativa: 1, condicion: 'si es bueno' },
             { medida: 'linea', desde: 7, id_racial_gana: 13, alternativa: 1, condicion: 'si es maligno' },

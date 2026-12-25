@@ -236,6 +236,7 @@ export class DetallesRacialComponent {
                         toBoolean(item['Se_considera_clasea']) ? 'Se considera de clase' : '',
                         toBoolean(item['Se_suma']) ? 'Se suma al de la raza' : '',
                         this.textoRangosPorDg(item['Rangos_por_dg']),
+                        this.textoPorNivelDeClase(item['Cada_niveles_de_clase']),
                     ].filter(Boolean),
                 };
             });
@@ -256,6 +257,12 @@ export class DetallesRacialComponent {
     private textoRangosPorDg(valor: unknown): string {
         const numero = toPositiveInt(valor);
         return numero ? `${numero} ${numero === 1 ? 'rango' : 'rangos'} por DG` : '';
+    }
+
+    /** «Por nivel de la clase» o «Por cada 2 niveles de la clase»: el bonificador crece con la clase que da el rasgo. */
+    private textoPorNivelDeClase(valor: unknown): string {
+        const cada = toPositiveInt(valor);
+        return !cada ? '' : cada === 1 ? 'Por nivel de la clase' : `Por cada ${cada} niveles de la clase`;
     }
 
     private textoBonificador(valor: unknown): string {
