@@ -460,7 +460,7 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
             pieza,
             materiales: materialesAplicables(pieza.articulo, this.materiales, this.aplicaciones)
                 .filter((item) => !this.soloOficial || item.material.Oficial),
-            aptitudes: aptitudesAplicables(pieza.articulo, this.aptitudes).filter((aptitud) => !this.soloOficial || aptitud.Oficial),
+            aptitudes: aptitudesAplicables(pieza.articulo, this.aptitudes, this.regla.epico).filter((aptitud) => !this.soloOficial || aptitud.Oficial),
             // Lo que le queda más lo que ya costaba esta pieza; el botín no se paga.
             disponible: this.modo === 'botin' ? null : this.resumen.queda + yaCostaba,
         };

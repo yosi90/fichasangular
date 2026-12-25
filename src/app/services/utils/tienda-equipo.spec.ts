@@ -253,19 +253,44 @@ describe('tienda-equipo', () => {
             expect(aptitudSeAplica(afilada, cota)).toBeFalse();
         });
 
-        it('las que piden otra antes, y las épicas, que aún no se venden', () => {
+        it('las que piden otra antes, y las épicas, solo para quien puede llevarlas', () => {
             const aptitud = (Id: number, Nombre: string, cambios = {}) => normalizeEncantamiento(crearEncantamientoApi({ Id, Nombre, ...cambios }));
             const llameante = aptitud(4, 'Llameante');
             const explosiva = aptitud(5, 'Explosiva', { Aptitudes_previas: [{ Id: 4, Nombre: 'Llameante' }, { Id: 6, Nombre: 'Gélida' }] });
             const mayor = aptitud(7, 'Explosiva mayor', { Aptitudes_previas: [{ Id: 5, Nombre: 'Explosiva' }] });
             const epica = aptitud(8, 'Poder supremo', { Epica: true });
             expect(aptitudesAplicables(larga, [llameante, epica])).toEqual([llameante]);
+            expect(aptitudesAplicables(larga, [llameante, epica], true)).toEqual([llameante, epica]);
 
             const pieza = { ...nuevaPieza(larga), bonificadorMejora: 1 };
             expect(motivoPiezaNoValida({ ...pieza, aptitudes: [explosiva] })).toBe('«Explosiva» pide antes «Llameante» o «Gélida».');
             expect(motivoPiezaNoValida({ ...pieza, aptitudes: [llameante, explosiva, mayor] })).toBeNull();
             // Al quitar la primera se van las que se apoyaban en ella, también las encadenadas.
             expect(aptitudesConSuPrevia([explosiva, mayor])).toEqual([]);
+        });
+
+        it('lo épico: desde el nivel 21 y con el bonificador a diez veces su precio (Manual de niveles épicos, pág. 124)', () => {
+            const pieza = { ...nuevaPieza(larga), bonificadorMejora: 6 };
+            // 15 + 300 de gran calidad + 6 × 6 × 2.000 × 10.
+            expect(precioEstimado(pieza)).toBe(720315);
+            expect(motivoPiezaNoValida(pieza)).toBe('El equipo épico se compra desde el nivel 21.');
+            expect(motivoPiezaNoValida(pieza, undefined, true)).toBeNull();
+            expect(construirCompra(800000, [pieza]).piezas[0].bonificadorMejora).toBe(6);
+            const riqueza = (nivelEfectivo: number) => reglaDineroInicial({ nivelEfectivo, clases: [], duplicaOro: false, aumentaOro: false, pnj: false, nivelPersonaje: null }, catalogos).epico;
+            expect([riqueza(20), riqueza(21)]).toEqual([false, true]);
+        });
+
+        it('las mejoras sin magia no piden un +1 ni hacen mágica la pieza', () => {
+            const mejora = (cambios = {}) => normalizeEncantamiento(crearEncantamientoApi({
+                Id: 928, Nombre: 'Quilla', Modificador: 0, Coste: 50, Mundana: true, Peso: 2, Tipos_dano_requeridos: [], ...cambios }));
+            const pieza = { ...nuevaPieza(larga), aptitudes: [mejora()] };
+            expect(motivoPiezaNoValida(pieza)).toBeNull();
+            expect(precioEstimado(pieza)).toBe(65);
+            expect(pesoEstimado(pieza)).toBe(6);
+            // En una campaña sin objetos a medida también se puede: no es magia.
+            expect(motivoPiezaNoValida(pieza, politicaTienda({ permitirObjetosAMedida: false } as any))).toBeNull();
+            // La espada nodal es siempre de gran calidad.
+            expect(precioEstimado({ ...pieza, aptitudes: [mejora({ Coste: 200, Exige_gran_calidad: true })] })).toBe(515);
         });
 
         it('la compra lleva el material y las aptitudes', () => {

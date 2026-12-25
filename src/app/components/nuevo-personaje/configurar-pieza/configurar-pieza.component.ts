@@ -5,6 +5,7 @@ import { normalizarTexto, redondearCentesimas, toInt } from 'src/app/services/ut
 import {
     BONIFICADOR_TOTAL_MAXIMO,
     LineaPrecio,
+    MEJORA_EPICA_MAXIMA,
     MEJORA_MAXIMA,
     MaterialAplicable,
     POLITICA_TIENDA_LIBRE,
@@ -41,6 +42,8 @@ export class ConfigurarPiezaComponent implements OnChanges {
     @Input() disponible: number | null = 0;
     @Input() politica: PoliticaTienda = POLITICA_TIENDA_LIBRE;
     @Input() conjuros: { Id: number; Nombre: string; }[] = [];
+    /** Si puede llevar equipo épico: mejora de más de +5, un total de más de +10 y aptitudes épicas. */
+    @Input() epico = false;
     @Output() guardar = new EventEmitter<PiezaTienda>();
     @Output() cancelar = new EventEmitter<void>();
 
@@ -48,6 +51,7 @@ export class ConfigurarPiezaComponent implements OnChanges {
     readonly textoPrecio = textoPrecio;
     readonly textoConSigno = textoConSigno;
     readonly maximoTotal = BONIFICADOR_TOTAL_MAXIMO;
+    readonly mejoraEpicaMaxima = MEJORA_EPICA_MAXIMA;
 
     borrador!: PiezaTienda;
     desglose: LineaPrecio[] = [];
@@ -55,6 +59,8 @@ export class ConfigurarPiezaComponent implements OnChanges {
     total = 0;
     /** Las aptitudes que puede llevar ahora: las que piden otra antes salen cuando la pieza ya la lleva. */
     disponibles: EncantamientoDetalle[] = [];
+    /** Las mejoras que no son mágicas (la quilla, las púas): no piden un +1. */
+    mundanas: EncantamientoDetalle[] = [];
     motivo: string | null = null;
     falta = 0;
 
@@ -118,12 +124,18 @@ export class ConfigurarPiezaComponent implements OnChanges {
     }
 
     elegirMejora(mejora: number): void {
-        // Sin mejora, las aptitudes no se pueden poner (Guía del DM): se quitan.
-        this.actualizar({ ...this.borrador, bonificadorMejora: mejora, aptitudes: mejora > 0 ? this.borrador.aptitudes : [] });
+        // Sin mejora, las aptitudes no se pueden poner (Guía del DM): se quitan. Lo que no es mágico se queda.
+        this.actualizar({ ...this.borrador, bonificadorMejora: mejora,
+            aptitudes: mejora > 0 ? this.borrador.aptitudes : this.borrador.aptitudes.filter((aptitud) => aptitud.Mundana) });
+    }
+
+    /** La mejora escrita por un personaje épico, de 0 al tope de la API. */
+    mejoraEscrita(valor: unknown): number {
+        return Math.min(MEJORA_EPICA_MAXIMA, this.numero(valor, 0));
     }
 
     alternarAptitud(aptitud: EncantamientoDetalle): void {
-        if (this.borrador.bonificadorMejora < 1)
+        if (this.borrador.bonificadorMejora < 1 && !aptitud.Mundana)
             return;
         const aptitudes = this.tieneAptitud(aptitud)
             ? aptitudesConSuPrevia(this.borrador.aptitudes.filter((a) => a.Id !== aptitud.Id))
@@ -177,8 +189,9 @@ export class ConfigurarPiezaComponent implements OnChanges {
         this.desglose = desglosePrecio(borrador);
         this.precio = precioEstimado(borrador);
         this.total = bonificadorTotal(borrador);
-        this.disponibles = this.aptitudes.filter((aptitud) => tieneSuPrevia(aptitud, borrador.aptitudes));
-        this.motivo = motivoPiezaNoValida(borrador, this.politica);
+        this.disponibles = this.aptitudes.filter((aptitud) => !aptitud.Mundana && tieneSuPrevia(aptitud, borrador.aptitudes));
+        this.mundanas = this.aptitudes.filter((aptitud) => aptitud.Mundana);
+        this.motivo = motivoPiezaNoValida(borrador, this.politica, this.epico);
         this.falta = this.disponible === null ? 0 : Math.max(0, redondearCentesimas(this.precio - this.disponible));
     }
 }

@@ -273,6 +273,15 @@ export function normalizeEncantamiento(raw: any): EncantamientoDetalle {
         },
         Aptitudes_previas: normalizeEquipoRefs(raw?.Aptitudes_previas),
         Epica: toBoolean(raw?.Epica),
+        Mundana: toBoolean(raw?.Mundana),
+        Exige_gran_calidad: toBoolean(raw?.Exige_gran_calidad),
+        Peso: toNumber(raw?.Peso),
+        Cambia_armadura: {
+            Penalizador: toNumber(raw?.Cambia_armadura?.Penalizador),
+            Destreza_maxima: toNumber(raw?.Cambia_armadura?.Destreza_maxima),
+            Fallo_arcano: toNumber(raw?.Cambia_armadura?.Fallo_arcano),
+            Categoria_peso: toNumber(raw?.Cambia_armadura?.Categoria_peso),
+        },
         Es_plantilla: toBoolean(raw?.Es_plantilla),
         Danos: toArray(raw?.Danos).map((dano: any) => ({
             Dados: toText(dano?.Dados),

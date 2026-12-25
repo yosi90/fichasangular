@@ -97,6 +97,8 @@ export interface ReglaDineroInicial {
     /** El dinero con el que empieza la tienda: la riqueza de su nivel o, con dados, 0 hasta tirarlos. */
     sugerido: number;
     descripcion: string;
+    /** Si puede comprar equipo épico: desde el nivel efectivo 21 (el botín, siempre). */
+    epico?: boolean;
 }
 
 export interface ContextoDineroInicial {
@@ -136,6 +138,13 @@ const MUNICION_POR_LOTE_MAGICO = 50;
 /** Guía del DM: la mejora llega como mucho a +5 y, con el equivalente de las aptitudes, el total a +10. */
 export const MEJORA_MAXIMA = 5;
 export const BONIFICADOR_TOTAL_MAXIMO = 10;
+/**
+ * Por encima, el equipo es épico (*Manual de niveles épicos*, págs. 124-126): desde el nivel efectivo 21, y la parte del
+ * precio que da el bonificador se multiplica por diez. El libro no le pone límite; el de la mejora es el de la API.
+ */
+export const NIVEL_EPICO = 21;
+export const MEJORA_EPICA_MAXIMA = 40;
+const PRECIO_EPICO = 10;
 
 const SIN_CIFRAS: [string, string] = ['', ''];
 
@@ -332,9 +341,9 @@ export function aptitudSeAplica(aptitud: EncantamientoDetalle, articulo: Articul
     }
 }
 
-/** Las que se pueden comprar para la pieza; las épicas no, hasta que sus reglas lleguen al equipo (como la API). */
-export function aptitudesAplicables(articulo: ArticuloTienda, aptitudes: EncantamientoDetalle[]): EncantamientoDetalle[] {
-    return aptitudes.filter((aptitud) => aptitud.Id > 0 && !aptitud.Epica && aptitudSeAplica(aptitud, articulo));
+/** Las que se pueden comprar para la pieza; las épicas, solo si puede llevar equipo `epico`. */
+export function aptitudesAplicables(articulo: ArticuloTienda, aptitudes: EncantamientoDetalle[], epico = false): EncantamientoDetalle[] {
+    return aptitudes.filter((aptitud) => aptitud.Id > 0 && (epico || !aptitud.Epica) && aptitudSeAplica(aptitud, articulo));
 }
 
 /** Si la pieza ya lleva una de las aptitudes que esta pide antes (o no pide ninguna). */
@@ -354,14 +363,25 @@ export function bonificadorTotal(pieza: PiezaTienda): number {
     return Math.max(0, Math.trunc(pieza.bonificadorMejora || 0)) + pieza.aptitudes.reduce((total, aptitud) => total + Math.max(0, aptitud.Modificador || 0), 0);
 }
 
-/** Si es mágica: con mejora o con alguna aptitud. Lo mágico es de gran calidad. */
+/** Si es mágica: con mejora o con alguna aptitud que lo sea. Lo mágico es de gran calidad. */
 function esMagica(pieza: PiezaTienda): boolean {
-    return pieza.bonificadorMejora > 0 || pieza.aptitudes.length > 0;
+    return pieza.bonificadorMejora > 0 || pieza.aptitudes.some((aptitud) => !aptitud.Mundana);
 }
 
 /** Si la pieza va a medida: mejora, aptitudes o material especial (la campaña puede no dejarlo). */
 export function esAMedida(pieza: PiezaTienda): boolean {
-    return pieza.bonificadorMejora > 0 || pieza.aptitudes.length > 0 || pieza.material !== null;
+    return esMagica(pieza) || pieza.material !== null;
+}
+
+/** Si su bonificador pasa de los topes de la Guía del DM: entonces cuesta diez veces más. */
+function pasaDeLosTopes(pieza: PiezaTienda): boolean {
+    return pieza.bonificadorMejora > MEJORA_MAXIMA || pieza.aptitudes.some((aptitud) => aptitud.Modificador > MEJORA_MAXIMA)
+        || bonificadorTotal(pieza) > BONIFICADOR_TOTAL_MAXIMO;
+}
+
+/** Si la pieza es del equipo épico: por encima de los topes o con una aptitud épica. */
+export function esEpica(pieza: PiezaTienda): boolean {
+    return pasaDeLosTopes(pieza) || pieza.aptitudes.some((aptitud) => aptitud.Epica);
 }
 
 // El precio --------------------------------------------------------------------------------------------------------
@@ -377,7 +397,7 @@ export interface LineaPrecio {
  * por pieza) por el multiplicador del material, el coste del material (fijo y por libra), la gran calidad (300 po en
  * armas, 150 en armaduras, 6 por pieza de munición; incluida en lo mágico y en el material que cuenta como de gran
  * calidad), la magia (2.000 po × bonificador² en armas, 1.000 en armaduras y entre 50 en munición; el bonificador suma el
- * equivalente de las aptitudes), los precios fijos de las aptitudes y el coste de encantar del material; los genéricos,
+ * equivalente de las aptitudes; por diez si es épico), los precios fijos de las aptitudes y el coste de encantar del material; los genéricos,
  * precio por nivel × nivel del conjuro (el 0 cuenta ½) × nivel de lanzador. Sin el componente caro de los conjuros.
  */
 export function desglosePrecio(pieza: PiezaTienda): LineaPrecio[] {
@@ -410,14 +430,14 @@ export function desglosePrecio(pieza: PiezaTienda): LineaPrecio[] {
     if (pieza.material && coste)
         sumar(pieza.material.Nombre, (coste.Coste ?? 0) + (coste.Coste_por_libra ?? 0) * pesoUnidad);
     const magica = esMagica(pieza);
-    if ((pieza.granCalidad || magica) && !(pieza.material?.Cuenta_como_gran_calidad && coste))
+    if ((pieza.granCalidad || magica || pieza.aptitudes.some((aptitud) => aptitud.Exige_gran_calidad)) && !(pieza.material?.Cuenta_como_gran_calidad && coste))
         sumar('Gran calidad', GRAN_CALIDAD[tipo]);
     const entreLote = tipo === 'municion' ? MUNICION_POR_LOTE_MAGICO : 1;
     const total = bonificadorTotal(pieza);
     if (total > 0) {
         const partes = [textoConSigno(pieza.bonificadorMejora), ...pieza.aptitudes.filter((a) => a.Modificador > 0)
             .map((a) => `${a.Nombre.toLowerCase()} ${textoConSigno(a.Modificador)}`)];
-        sumar(`Bonificador ${textoConSigno(total)} (${partes.join(', ')})`, (MAGIA_POR_PUNTO[tipo] * total * total) / entreLote);
+        sumar(`Bonificador ${textoConSigno(total)} (${partes.join(', ')})`, (MAGIA_POR_PUNTO[tipo] * total * total * (pasaDeLosTopes(pieza) ? PRECIO_EPICO : 1)) / entreLote);
     }
     if (magica && pieza.material && coste?.Coste_encantar)
         sumar(`Encantar ${pieza.material.Nombre.toLowerCase()}`, coste.Coste_encantar / entreLote);
@@ -439,23 +459,26 @@ export function precioPorUnidad(pieza: PiezaTienda): number {
 export function pesoEstimado(pieza: PiezaTienda): number {
     const peso = pieza.articulo.peso ?? 0;
     const porUnidad = pieza.articulo.tipo === 'municion' ? peso / Math.max(1, pieza.articulo.lote) : peso;
-    return redondearCentesimas(porUnidad * Math.max(1, Math.trunc(pieza.cantidad || 1)));
+    const mejoras = pieza.aptitudes.reduce((total, aptitud) => total + (aptitud.Peso || 0), 0);
+    return redondearCentesimas((porUnidad + mejoras) * Math.max(1, Math.trunc(pieza.cantidad || 1)));
 }
 
 /** Por qué no vale la pieza tal como está configurada (reglas de la Guía del DM y política de la campaña), o `null`. */
-export function motivoPiezaNoValida(pieza: PiezaTienda, politica: PoliticaTienda = POLITICA_TIENDA_LIBRE): string | null {
+export function motivoPiezaNoValida(pieza: PiezaTienda, politica: PoliticaTienda = POLITICA_TIENDA_LIBRE, epico = false): string | null {
     if (pieza.articulo.tipo === 'objeto' && pieza.articulo.magico && !politica.objetosMagicos)
         return 'Esta campaña no permite comprar objetos mágicos.';
     if (pieza.articulo.tipo !== 'objeto') {
         if (esAMedida(pieza) && !politica.aMedida)
             return 'Esta campaña no permite objetos a medida.';
-        if (pieza.aptitudes.length > 0 && pieza.bonificadorMejora < 1)
+        if (pieza.bonificadorMejora < 1 && pieza.aptitudes.some((aptitud) => !aptitud.Mundana))
             return 'Para añadir aptitudes, la pieza necesita al menos un +1.';
         const huerfana = pieza.aptitudes.find((aptitud) => !tieneSuPrevia(aptitud, pieza.aptitudes));
         if (huerfana)
             return `«${huerfana.Nombre}» pide antes ${unirLista(huerfana.Aptitudes_previas.map((previa) => `«${previa.Nombre}»`), 'o')}.`;
-        if (bonificadorTotal(pieza) > BONIFICADOR_TOTAL_MAXIMO)
+        if (!epico && bonificadorTotal(pieza) > BONIFICADOR_TOTAL_MAXIMO)
             return `El bonificador total no puede pasar de ${textoConSigno(BONIFICADOR_TOTAL_MAXIMO)}.`;
+        if (!epico && esEpica(pieza))
+            return `El equipo épico se compra desde el nivel ${NIVEL_EPICO}.`;
     }
     if (politica.precioMaximo !== null && precioPorUnidad(pieza) > politica.precioMaximo)
         return `Esta campaña no deja comprar piezas de más de ${textoPrecio(politica.precioMaximo)}.`;
@@ -579,6 +602,11 @@ export function pestanasTienda(contexto: ContextoPestanasTienda): PestanaTienda[
  * aumenta el oro, no hay tope.
  */
 export function reglaDineroInicial(contexto: ContextoDineroInicial, catalogos: Pick<EquipoCatalogos, 'Oro_inicial_por_clase' | 'Riqueza_por_nivel'>): ReglaDineroInicial {
+    const nivel = contexto.nivelEfectivo > 0 ? contexto.nivelEfectivo : (contexto.nivelPersonaje ?? 0);
+    return { ...reglaDelDinero(contexto, catalogos), epico: nivel >= NIVEL_EPICO };
+}
+
+function reglaDelDinero(contexto: ContextoDineroInicial, catalogos: Pick<EquipoCatalogos, 'Oro_inicial_por_clase' | 'Riqueza_por_nivel'>): ReglaDineroInicial {
     const nep = Math.max(1, Math.trunc(contexto.nivelEfectivo || 1));
     const libre = (descripcion: string): ReglaDineroInicial => ({ modo: 'libre', dados: null, multiplicador: 1, maximo: null, sugerido: 0, descripcion });
     if (contexto.pnj) {
@@ -666,7 +694,7 @@ export function construirCompra(dineroInicial: number, piezas: PiezaTienda[], co
                 if (pieza.granCalidad)
                     dto.granCalidad = true;
                 if (pieza.bonificadorMejora > 0)
-                    dto.bonificadorMejora = Math.min(MEJORA_MAXIMA, Math.trunc(pieza.bonificadorMejora));
+                    dto.bonificadorMejora = Math.min(MEJORA_EPICA_MAXIMA, Math.trunc(pieza.bonificadorMejora));
                 if (pieza.material)
                     dto.idMaterial = pieza.material.Id;
                 if (pieza.aptitudes.length > 0)

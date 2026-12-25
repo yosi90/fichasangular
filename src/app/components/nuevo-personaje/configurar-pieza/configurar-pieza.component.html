@@ -67,7 +67,13 @@
 
                     <section class="creacion-ventana__seccion">
                         <h3 class="creacion-titulo">Mejora</h3>
-                        <div class="creacion-conmutador" role="radiogroup" aria-label="Mejora">
+                        <mat-form-field appearance="fill" class="configurar__corto" *ngIf="epico">
+                            <mat-label>Bonificador de mejora</mat-label>
+                            <input matInput type="number" min="0" [attr.max]="mejoraEpicaMaxima" [value]="borrador.bonificadorMejora"
+                                (input)="elegirMejora(mejoraEscrita($any($event.target).value))">
+                            <mat-hint>De más de +5, épica</mat-hint>
+                        </mat-form-field>
+                        <div class="creacion-conmutador" role="radiogroup" aria-label="Mejora" *ngIf="!epico">
                             <button type="button" role="radio" *ngFor="let mejora of mejoras" [attr.aria-checked]="borrador.bonificadorMejora === mejora"
                                 (click)="elegirMejora(mejora)">{{mejora > 0 ? '+' + mejora : 'Sin'}}</button>
                         </div>
@@ -79,7 +85,7 @@
                     <section class="creacion-ventana__seccion">
                         <div class="configurar__cabecera">
                             <h3 class="creacion-titulo">Aptitudes especiales</h3>
-                            <span class="creacion-texto-suave">Bonificador total {{textoConSigno(total)}} de {{textoConSigno(maximoTotal)}}</span>
+                            <span class="creacion-texto-suave">Bonificador total {{textoConSigno(total)}}{{epico ? '' : ' de ' + textoConSigno(maximoTotal)}}</span>
                         </div>
                         <p class="creacion-texto-suave">
                             {{borrador.bonificadorMejora > 0 ? 'Solo salen las que se aplican a esta pieza.' : 'Para añadir aptitudes, la pieza necesita al menos un +1.'}}
@@ -106,6 +112,20 @@
                         <p class="creacion-texto-suave">Esta campaña no permite objetos a medida: ni mejora, ni aptitudes, ni material especial.</p>
                     </section>
                 </ng-template>
+                <section class="creacion-ventana__seccion" *ngIf="mundanas.length > 0">
+                    <h3 class="creacion-titulo">Mejoras sin magia</h3>
+                    <ul class="creacion-opciones creacion-opciones--rejilla">
+                        <li *ngFor="let mejora of mundanas">
+                            <button type="button" role="checkbox" class="creacion-opcion creacion-opcion--caja"
+                                [class.creacion-opcion--activa]="tieneAptitud(mejora)" [attr.aria-checked]="tieneAptitud(mejora)"
+                                (click)="alternarAptitud(mejora)">
+                                <span class="creacion-opcion__texto">{{mejora.Nombre}}<span class="creacion-opcion__nota"
+                                        *ngIf="mejora.Manual?.Nombre as manual">{{manual}}</span></span>
+                                <span class="creacion-opcion__coste">{{textoCosteAptitud(mejora)}}</span>
+                            </button>
+                        </li>
+                    </ul>
+                </section>
             </ng-container>
         </div>
 

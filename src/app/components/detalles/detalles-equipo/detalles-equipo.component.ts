@@ -317,6 +317,7 @@ export class DetallesEquipoComponent {
             return [
                 { etiqueta: 'Bonificador equivalente', valor: encantamiento.Modificador > 0 ? textoConSigno(encantamiento.Modificador) : null },
                 { etiqueta: 'Precio', valor: encantamiento.Coste > 0 ? textoPrecio(encantamiento.Coste) : null },
+                { etiqueta: 'Peso', valor: encantamiento.Peso > 0 ? textoPeso(encantamiento.Peso) : null },
                 { etiqueta: 'Se aplica a', valor: textoAplicaA(encantamiento.Aplica_a) },
                 { etiqueta: 'Solo armas', valor: encantamiento.Tipos_dano_requeridos.map((tipo) => tipo.Nombre.toLowerCase()).join(', ') },
                 { etiqueta: 'Nivel de lanzador', valor: this.numero(encantamiento.Nivel_lanzador) },
@@ -327,6 +328,7 @@ export class DetallesEquipoComponent {
                     enlaces: previas.map((previa) => ({ texto: previa.Nombre, alPulsar: () => this.abrirEquipo('encantamiento', previa.Id) })),
                 },
                 { etiqueta: 'Reglas', valor: encantamiento.Epica ? 'Épicas' : null },
+                { etiqueta: 'Mágica', valor: encantamiento.Mundana ? 'No' : null },
             ];
         }
         return [];

@@ -68,6 +68,34 @@ describe('ConfigurarPiezaComponent', () => {
         expect(texto).not.toContain('Sombra');
     });
 
+    it('las mejoras sin magia van aparte y siguen al quitar el +1', () => {
+        const camara = normalizeEncantamiento(crearEncantamientoApi({ Id: 9, Nombre: 'Cámara para varita', Modificador: 0, Coste: 100, Mundana: true, Tipos_dano_requeridos: [] }));
+        abrir();
+        component.aptitudes = [afilada, camara];
+        component.ngOnChanges();
+        expect(component.disponibles).toEqual([afilada]);
+        expect(component.mundanas).toEqual([camara]);
+        component.alternarAptitud(camara);
+        component.elegirMejora(1);
+        component.alternarAptitud(afilada);
+        component.elegirMejora(0);
+        expect(component.borrador.aptitudes).toEqual([camara]);
+        expect(component.motivo).toBeNull();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain('Mejoras sin magia');
+    });
+
+    it('un personaje épico escribe la mejora y pasa de los topes', () => {
+        component.epico = true;
+        abrir(3000000);
+        expect(component.mejoraEscrita('99')).toBe(40);
+        component.elegirMejora(8);
+        component.alternarAptitud(velocidad);
+        expect(component.motivo).toBeNull();
+        // 11 × 11 × 2.000 × 10.
+        expect(component.precio).toBe(2420315);
+    });
+
     it('precio con material, mejora y aptitudes (Guía del DM)', () => {
         abrir();
         component.elegirMaterial(component.materiales[0]);

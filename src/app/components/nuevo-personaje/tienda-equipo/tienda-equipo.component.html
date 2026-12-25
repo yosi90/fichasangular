@@ -205,5 +205,5 @@
 
 <app-configurar-pieza *ngIf="configurando as c" [pieza]="c.pieza" [nueva]="c.indice === null" [materiales]="c.materiales"
     [aptitudes]="c.aptitudes" [disponible]="c.disponible" [politica]="politica" [conjuros]="conjuros"
-    (guardar)="guardarConfiguracion($event)" (cancelar)="cancelarConfiguracion()">
+    [epico]="regla.epico === true" (guardar)="guardarConfiguracion($event)" (cancelar)="cancelarConfiguracion()">
 </app-configurar-pieza>

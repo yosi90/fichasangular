@@ -338,7 +338,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "materiales", label: "Materiales", schemaVersion: 1 },
     { key: "municiones", label: "Munición", schemaVersion: 1 },
     // 2 con el tipo de cada modificador en la forma de todos (2026-11-12); 3 con `Epica` y `Aptitudes_previas` (API 1.78.0).
-    { key: "encantamientos", label: "Aptitudes especiales de armas y armaduras", schemaVersion: 4 },
+    { key: "encantamientos", label: "Aptitudes especiales de armas y armaduras", schemaVersion: 5 },
     { key: "conjuntos_objetos", label: "Conjuntos de objetos", schemaVersion: 1 },
     { key: "grupos_armas", label: "Grupos de armas", schemaVersion: 2 },
     { key: "grupos_armaduras", label: "Grupos de armaduras", schemaVersion: 1 },

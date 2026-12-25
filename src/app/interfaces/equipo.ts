@@ -236,8 +236,16 @@ export interface EncantamientoDetalle extends TextoEquipo {
     };
     /** Las aptitudes que pide antes (la sinergia): con llevar una en la misma pieza basta. */
     Aptitudes_previas: EquipoRef[];
-    /** De las reglas épicas: está en el catálogo, pero la tienda aún no la vende. */
+    /** De las reglas épicas: se compra desde el nivel efectivo 21. */
     Epica: boolean;
+    /** Una mejora que no es mágica (la quilla, las púas): no pide un +1 ni hace mágica la pieza. */
+    Mundana: boolean;
+    /** Solo en una pieza de gran calidad: la compra se la pone (la espada nodal). */
+    Exige_gran_calidad: boolean;
+    /** Las libras de más, en una pieza de tamaño Mediano. */
+    Peso: number;
+    /** Lo que suma a las cifras de la armadura (los contrapesos estabilizadores). */
+    Cambia_armadura: { Penalizador: number; Destreza_maxima: number; Fallo_arcano: number; Categoria_peso: number; };
     Es_plantilla: boolean;
     Danos: { Dados: string; Tipo_dano: EquipoRef | null; Condicion: string | null; }[];
     Modificadores: ModificadorEstructurado[];
