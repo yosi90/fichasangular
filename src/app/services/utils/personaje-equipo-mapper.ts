@@ -98,12 +98,13 @@ export function normalizarPiezasEquipo(raw: any): PersonajeEquipoPiezaDto[] {
 }
 
 function normalizarAtaqueConArma(raw: any): PersonajeAtaqueConArmaDto {
+    const dano = normalizarTotal(raw?.dano);
     return {
         uso: raw?.uso,
         cabeza: toNumberOrNull(raw?.cabeza),
         texto: toNullableText(raw?.texto),
-        ataque: raw?.ataque ? { total: toNumber(raw.ataque.total), desglose: toArray(raw.ataque.desglose) } : null,
-        dano: raw?.dano ? { texto: toText(raw.dano.texto), total: toNumber(raw.dano.total), desglose: toArray(raw.dano.desglose) } : null,
+        ataque: normalizarTotal(raw?.ataque),
+        dano: dano && { ...dano, texto: toText(raw.dano.texto) },
     };
 }
 

@@ -63,6 +63,7 @@ import {
     detallesPiezaEquipo,
     formatoNumero,
     nombreConCantidad,
+    partesEnLinea,
     textoConSigno,
     textoDestrezaMaxima,
     textoEquipadoPieza,
@@ -1269,8 +1270,7 @@ ${envejecimiento}` : edades;
         const nivelLanzadorApi = claseDesglose?.Nivel_lanzador;
         if (typeof nivelLanzadorApi === 'number' && nivelLanzadorApi > 0) {
             // Con lo que le suman sus rasgos (krau): «Nivel de lanzador 7 (Sigilo de poder: krau (magia) +2)».
-            const deRasgos = (claseDesglose?.Bonificadores_nivel_lanzador ?? [])
-                .map((parte) => `${parte.origen} ${textoConSigno(parte.valor)}`).join(', ');
+            const deRasgos = partesEnLinea(claseDesglose?.Bonificadores_nivel_lanzador ?? []);
             chips.push(`Nivel de lanzador ${nivelLanzadorApi}${deRasgos ? ` (${deRasgos})` : ''}`);
         }
         else if (resumenLanzador)

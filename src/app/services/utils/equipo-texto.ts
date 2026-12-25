@@ -44,6 +44,11 @@ export function textoConSigno(valor: number, menos: '-' | '−' = '-'): string {
     return menos === '-' ? texto : texto.replace('-', menos);
 }
 
+/** Las partes de un desglose, seguidas: «Ataque base +3, Fuerza +3». */
+export function partesEnLinea(partes: readonly { origen: string | null; valor: number; }[]): string {
+    return partes.map((parte) => `${parte.origen} ${textoConSigno(parte.valor)}`).join(', ');
+}
+
 /**
  * Lo que una mejora o un material cambia en la armadura: «penalizador -3, Destreza máxima -2, fallo arcano +10%, una
  * categoría más pesada»; vacío si nada.
@@ -221,7 +226,7 @@ export function desgloseDelArma(pieza: PersonajeEquipoPiezaDto): string {
     return (pieza.arma?.ataques ?? []).flatMap((a) => {
         const cual = !varias ? '' : a.uso === 'arrojada' ? ' (arrojada)' : a.cabeza ? ` (cabeza ${a.cabeza})` : '';
         const linea = (nombre: string, total: PersonajeTotalDto | null) => total && total.desglose.length > 0
-            ? [`${nombre}${cual}: ${total.desglose.map((p) => `${p.origen} ${textoConSigno(p.valor)}`).join(', ')}`] : [];
+            ? [`${nombre}${cual}: ${partesEnLinea(total.desglose)}`] : [];
         return [...linea('Ataque', a.ataque), ...linea('Daño', a.dano)];
     }).join('\n');
 }
