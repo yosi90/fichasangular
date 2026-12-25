@@ -5,7 +5,7 @@
             <p class="elegidas-nombres" *ngIf="regla.elegidas.length > 0">{{nombres(regla)}}</p>
             <p class="elegidas-faltan" *ngIf="regla.faltan > 0">
                 {{regla.faltan === 1 ? 'Falta 1 por elegir' : 'Faltan ' + regla.faltan + ' por elegir'}}<ng-container
-                    *ngIf="regla.opciones.length === 0 && regla.rangosMinimos">: hace falta una con {{regla.rangosMinimos}} {{regla.rangosMinimos === 1 ? 'rango' : 'rangos'}}</ng-container>
+                    *ngIf="regla.opciones.length === 0">: {{sinOpciones(regla)}}</ng-container>
             </p>
             <button type="button" class="ficha-enlace" *ngIf="seElige(regla)" [disabled]="guardando" (click)="abrir(regla)">
                 {{regla.faltan > 0 && regla.opciones.length > 0 ? 'Elegir' : 'Cambiar'}}

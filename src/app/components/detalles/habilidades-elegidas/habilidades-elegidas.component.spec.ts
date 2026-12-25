@@ -49,6 +49,7 @@ describe('HabilidadesElegidasComponent', () => {
 
     it('sin ninguna con los rangos que pide, lo dice', () => {
         expect(pintar({ elegidas: [], opciones: [], rangosMinimos: 13 })).toContain('hace falta una con 13 rangos');
+        expect(pintar({ elegidas: [], opciones: [], rangosMinimos: null })).toContain('por elegir: no tiene ninguna que valga');
     });
 
     it('quien juega añade y no quita las que ya eligió', () => {

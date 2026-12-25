@@ -44,6 +44,13 @@ export class HabilidadesElegidasComponent {
         return regla.elegidas.map((h) => h.nombre).join(', ');
     }
 
+    /** Por qué no puede elegir las que le faltan. */
+    sinOpciones(regla: HabilidadesElegidasDto): string {
+        return regla.rangosMinimos
+            ? `hace falta una con ${regla.rangosMinimos} ${regla.rangosMinimos === 1 ? 'rango' : 'rangos'}`
+            : 'no tiene ninguna que valga';
+    }
+
     /** Si se abre para elegir: le faltan y tiene entre cuáles, o las cambia quien puede. */
     seElige(regla: HabilidadesElegidasDto): boolean {
         return this.puedeElegir && regla.cupo !== null && regla.cupo > 0
