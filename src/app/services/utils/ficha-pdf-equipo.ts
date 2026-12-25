@@ -23,16 +23,26 @@ function notasPieza(pieza: PersonajeEquipoPiezaDto, sinPrefijos: string[]): stri
         .join(', ');
 }
 
+/** El hueco `n` de las armas de la hoja. */
+function ponerArma(campos: Record<string, string>, n: number, arma: Record<'nombre' | 'ataque' | 'dano' | 'critico' | 'notas', string>): void {
+    campos[`ataque_arma${n}`] = arma.nombre;
+    campos[`mod_ataque_arma${n}`] = arma.ataque;
+    campos[`daño_arma${n}`] = arma.dano;
+    campos[`critico_arma${n}`] = arma.critico;
+    campos[`notas_arma${n}`] = arma.notas;
+}
+
 /** Sus armas naturales con su ataque, en los huecos de armas que deja el equipo. Todas hacen crítico con un 20, ×2. */
 function ponerArmasNaturales(campos: Record<string, string>, pj: Personaje, ocupados: number): void {
     (pj?.Armas_naturales ?? []).filter((arma) => arma.Ataques.length > 0).slice(0, ARMAS_EN_HOJA - ocupados).forEach((arma, indice) => {
-        const n = ocupados + indice + 1;
         const [ataque] = arma.Ataques;
-        campos[`ataque_arma${n}`] = arma.Cantidad > 1 ? `${arma.Arma_natural} (${arma.Cantidad})` : arma.Arma_natural;
-        campos[`mod_ataque_arma${n}`] = ataque.texto ?? '';
-        campos[`daño_arma${n}`] = textoDano(ataque);
-        campos[`critico_arma${n}`] = ataque.dano ? '20/x2' : '';
-        campos[`notas_arma${n}`] = arma.De_toque ? 'De toque' : '';
+        ponerArma(campos, ocupados + indice + 1, {
+            nombre: arma.Cantidad > 1 ? `${arma.Arma_natural} (${arma.Cantidad})` : arma.Arma_natural,
+            ataque: ataque.texto ?? '',
+            dano: textoDano(ataque),
+            critico: ataque.dano ? '20/x2' : '',
+            notas: arma.De_toque ? 'De toque' : '',
+        });
     });
 }
 
@@ -98,12 +108,13 @@ export function camposPdfEquipo(pj: Personaje): Record<string, string> {
         .slice(0, ARMAS_EN_HOJA);
     armas.forEach((arma, indice) => {
         usadas.add(arma);
-        const n = indice + 1;
-        campos[`ataque_arma${n}`] = nombreConCantidad(arma);
-        campos[`mod_ataque_arma${n}`] = textoAtaqueDelArma(arma);
-        campos[`daño_arma${n}`] = textoDanoDelArma(arma);
-        campos[`critico_arma${n}`] = arma.arma?.critico ?? '';
-        campos[`notas_arma${n}`] = notasPieza(arma, ['Ataque ', 'Daño ', 'Crítico ']);
+        ponerArma(campos, indice + 1, {
+            nombre: nombreConCantidad(arma),
+            ataque: textoAtaqueDelArma(arma),
+            dano: textoDanoDelArma(arma),
+            critico: arma.arma?.critico ?? '',
+            notas: notasPieza(arma, ['Ataque ', 'Daño ', 'Crítico ']),
+        });
     });
     ponerArmasNaturales(campos, pj, armas.length);
 
