@@ -96,9 +96,10 @@
                                 <p class="sesion__nota">Se elige en la tienda, sin pagarlo. Lo homebrew sigue lo que deje la campaña.</p>
                             }
                             @case ('vender') {
-                                <div class="sesion__conmutador" role="group" aria-label="Vende o pierde">
-                                    <button type="button" [attr.aria-pressed]="venderModo === 'vende'" (click)="venderModo = 'vende'">Vende</button>
-                                    <button type="button" [attr.aria-pressed]="venderModo === 'pierde'" (click)="venderModo = 'pierde'">Pierde o gasta</button>
+                                <div class="sesion__conmutador" role="group" aria-label="Vende, usa o pierde">
+                                    <button type="button" [attr.aria-pressed]="venderModo === 'vende'" (click)="elegirVenderModo('vende')">Vende</button>
+                                    <button type="button" [attr.aria-pressed]="venderModo === 'usa'" (click)="elegirVenderModo('usa')">Usa</button>
+                                    <button type="button" [attr.aria-pressed]="venderModo === 'pierde'" (click)="elegirVenderModo('pierde')">Pierde</button>
                                 </div>
                                 @if (piezas.length > 0) {
                                     <div class="sesion__fila">
@@ -111,24 +112,30 @@
                                                 }
                                             </select>
                                         </label>
-                                        <label class="sesion__campo">
-                                            <span>Cantidad</span>
-                                            <input type="number" name="cantidad" min="1" step="1" [max]="piezaElegida?.cantidad ?? 1" [(ngModel)]="cantidad">
-                                        </label>
+                                        @if (consumo?.como !== 'efecto') {
+                                            <label class="sesion__campo">
+                                                <span>{{consumo?.como === 'cargas' ? 'Cargas' : 'Cantidad'}}</span>
+                                                <input type="number" name="cantidad" min="1" step="1" [max]="cantidadMaxima" [(ngModel)]="cantidad">
+                                            </label>
+                                        }
                                     </div>
-                                    @if (venderModo === 'pierde') {
+                                    @if (consumo?.condicion) {
+                                        <label class="sesion__campo sesion__campo--ancho">
+                                            <span>Cumple lo que pide: {{consumo?.condicion}}</span>
+                                            <input type="checkbox" name="cumpleCondicion" [(ngModel)]="cumpleCondicion">
+                                        </label>
+                                    }
+                                    @if (venderModo !== 'vende') {
                                         <label class="sesion__campo sesion__campo--ancho">
                                             <span>Concepto (opcional)</span>
                                             <input type="text" name="perdidaConcepto" [(ngModel)]="perdidaConcepto" [maxlength]="maximoConcepto">
                                         </label>
                                     }
-                                    <p class="sesion__nota">
-                                        {{venderModo === 'vende'
-                                            ? 'Se vende por la mitad de su precio (Guía del DM, cap. 7); lo calcula la API y lo suma al saldo.'
-                                            : 'La pieza (o esas unidades) sale de su equipo.'}}
-                                    </p>
+                                    @if (venderModo !== 'usa' || piezaElegida) {
+                                        <p class="sesion__nota">{{notaDeLaPieza}}</p>
+                                    }
                                 } @else {
-                                    <p class="sesion__nota">No tiene equipo.</p>
+                                    <p class="sesion__nota">{{venderModo === 'usa' ? 'No tiene nada que se gaste al usarlo.' : 'No tiene equipo.'}}</p>
                                 }
                             }
                             @case ('libro') {

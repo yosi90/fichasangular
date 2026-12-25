@@ -34,6 +34,8 @@ export type TipoEventoSesion =
     | 'dinero'
     | 'objeto_obtenido'
     | 'objeto_perdido'
+    /** Una poción, las cargas de una varita o un tomo que usa (API 1.94.0). */
+    | 'objeto_consumido'
     | 'venta'
     | 'compra'
     | 'conjuro_copiado'
@@ -630,6 +632,7 @@ export type EventoSesionDto =
     | { tipo: 'dinero'; po: number; concepto?: string; }
     | { tipo: 'objeto_obtenido'; origen: OrigenObjetoObtenido; pieza: PersonajeCompraPiezaDto; }
     | { tipo: 'objeto_perdido'; idPersonajeEquipo: number; cantidad?: number; concepto?: string; }
+    | { tipo: 'objeto_consumido'; idPersonajeEquipo: number; cantidad?: number; cumpleCondicion?: boolean; concepto?: string; }
     | { tipo: 'venta'; idPersonajeEquipo: number; cantidad?: number; }
     | { tipo: 'conjuro_copiado'; idConjuro: number; idClase: number; }
     /** Al menos uno de los dos; `idAlineamiento` es el básico y `deidad` el id (0, sin deidad). */

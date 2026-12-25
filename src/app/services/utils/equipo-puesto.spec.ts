@@ -1,7 +1,7 @@
 import { Personaje } from 'src/app/interfaces/personaje';
 import { modificadorConEquipo, puntuacionConEquipo } from './caracteristicas-con-equipo';
 import {
-    correrConEquipo, desgloseConEquipo, desgloseDeLaVida, filasDeAtaqueDelEquipo, normalizarEquipoPuesto, reduccionesConEquipo, vidaConEquipo,
+    correrConEquipo, desgloseConEquipo, desgloseDeLaVida, filasDeAtaqueDelEquipo, normalizarEquipoPuesto, normalizarInherentes, reduccionesConEquipo, vidaConEquipo,
 } from './equipo-puesto';
 import { totalesConElBorrador, totalesPersonaje } from './personaje-totales';
 
@@ -44,6 +44,10 @@ describe('Lo que da el equipo puesto', () => {
         expect(modificadorConEquipo(con, 'Fuerza')).toBe(4);
         expect(desgloseConEquipo(con, 'Fuerza')).toBe('Propia 17 · Guanteletes de fuerza de ogro +2 (mejora)');
         expect(desgloseConEquipo(con, 'Destreza')).toBe('');
+        const Inherentes = normalizarInherentes([{ id: 1, nombre: 'Fuerza', valor: 2, origen: 'Manual de ejercicio beneficioso +2' }]);
+        expect(desgloseConEquipo({ ...con, Inherentes }, 'Fuerza'))
+            .toBe('Propia 17, con +2 inherente (Manual de ejercicio beneficioso +2) · Guanteletes de fuerza de ogro +2 (mejora)');
+        expect(desgloseConEquipo({ ...con, Inherentes, EquipoPuesto: null }, 'Fuerza')).toBe('Propia 17, con +2 inherente (Manual de ejercicio beneficioso +2)');
         expect(vidaConEquipo(con)).toBe(45);
         expect(desgloseDeLaVida(con)).toBe('Propios 40 · Constitución (5 DG) +5');
         expect(correrConEquipo(con)).toBe(40);

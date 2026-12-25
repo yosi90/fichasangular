@@ -622,6 +622,16 @@ export interface PersonajeDefensaDto {
 
 export type PersonajeTipoPiezaDto = 'arma' | 'armadura' | 'objeto' | 'municion';
 
+/**
+ * Cómo se consume una pieza: da algo para siempre y se gasta (`efecto`: un tomo; con `condicion`, solo a quien la cumple), por
+ * `cargas` (una varita, las que le quedan) o por unidades (una poción, la munición).
+ */
+export interface ConsumoDePieza {
+    como: 'efecto' | 'cargas' | 'unidad';
+    cargas: number | null;
+    condicion: string | null;
+}
+
 export interface PersonajeEquipoPiezaDto {
     id: number;
     /** Si lo lleva encima (API 1.92.0): lo que deja no cuenta en su carga. */
@@ -645,6 +655,8 @@ export interface PersonajeEquipoPiezaDto {
     nivelConjuro: number | null;
     nivelLanzador: number | null;
     cargasRestantes: number | null;
+    /** Cómo se consume en una sesión (API 1.94.0); `null`, no se consume. */
+    consumo: ConsumoDePieza | null;
     notas: string | null;
     /** Peso de todas las unidades, con el tamaño y el material; `null` si el catálogo no lo dice. */
     peso: number | null;

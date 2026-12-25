@@ -161,6 +161,8 @@ export interface ModificadorEstructurado {
     Supera?: string | null;
     /** Lo condicional: se enseña y no se suma. */
     Condicion: string | null;
+    /** Lo da para siempre al consumir el objeto (un tomo), no mientras lo lleva puesto. */
+    Al_consumir?: boolean;
 }
 
 export interface EquipoAura {

@@ -10,7 +10,7 @@ import { Conjuro } from 'src/app/interfaces/conjuro';
 import { Dote } from 'src/app/interfaces/dote';
 import { CompaneroMonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
-import { PersonajeCompraRequestDto, PersonajeEquipoPiezaDto } from 'src/app/interfaces/personajes-api';
+import { ConsumoDePieza, PersonajeCompraRequestDto, PersonajeEquipoPiezaDto } from 'src/app/interfaces/personajes-api';
 import {
     EventoSesionDto,
     ExperienciaPersonaje,
@@ -120,7 +120,7 @@ export function notaDelCumpleanos(pj: Pick<Personaje, 'Edad' | 'CategoriaEdad'> 
 
 /** Los eventos del panel que cambian la ficha (su alineamiento, su deidad o sus ex clases): al apuntarlos o deshacerlos se vuelve a leer. */
 const CAMBIAN_LA_FICHA: ReadonlySet<string> = new Set(['cambio_alineamiento', 'caida', 'expiacion', 'truco_ensenado', 'mascota_perdida',
-    'mascota_obtenida', 'mascota_revivida', 'mascota_plazo_cumplido', 'cumpleanos', 'nivel_dragon', 'dgs_raciales_anadidos']);
+    'mascota_obtenida', 'mascota_revivida', 'mascota_plazo_cumplido', 'objeto_consumido', 'cumpleanos', 'nivel_dragon', 'dgs_raciales_anadidos']);
 const AVISO_DESACTUALIZADA = 'Otra persona ha apuntado algo en esta sesión mientras la tenías abierta. Ya está al día: '
     + 'revisa lo que ha cambiado y, si hace falta, vuelve a apuntarlo.';
 
@@ -184,7 +184,9 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     po: number | null = null;
     poConcepto = '';
     origenObjeto: OrigenObjetoObtenido = 'botin';
-    venderModo: 'vende' | 'pierde' = 'vende';
+    venderModo: 'vende' | 'usa' | 'pierde' = 'vende';
+    /** Si cumple lo que pide un tomo para darle su bonificador («si es hechicero»). */
+    cumpleCondicion = false;
     idPieza: number | null = null;
     cantidad = 1;
     perdidaConcepto = '';
@@ -300,7 +302,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             { id: 'dinero', nombre: 'Dinero' },
             { id: 'objeto', nombre: 'Objeto obtenido' },
             { id: 'comprar', nombre: 'Comprar' },
-            { id: 'vender', nombre: 'Vender' },
+            { id: 'vender', nombre: 'Usar o vender' },
             ...(this.libros.length > 0 && this.politica.copiarConjuros ? [{ id: 'libro' as const, nombre: 'Conjuro al libro' }] : []),
             ...(this.controlaAlineamiento ? [{ id: 'alineamiento' as const, nombre: 'Alineamiento y expiación' }] : []),
             // El cumpleaños de una raza por edades (un dragón): lo apunta quien lleva el tiempo de la partida, como el alineamiento.
@@ -365,9 +367,40 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         return modoHomebrewDeCampana(this.pj?.PoliticaCompra) === 'forbidden';
     }
 
-    /** Lo que tiene para vender o perder: las piezas de su equipo. */
+    /** Lo que tiene para vender, usar o perder: las piezas de su equipo (para usar, las que se consumen). */
     get piezas(): PersonajeEquipoPiezaDto[] {
-        return (this.pj?.Equipo ?? []).filter((pieza) => toInt(pieza?.id) > 0);
+        return (this.pj?.Equipo ?? []).filter((pieza) => toInt(pieza?.id) > 0 && (this.venderModo !== 'usa' || !!pieza.consumo));
+    }
+
+    elegirVenderModo(modo: 'vende' | 'usa' | 'pierde'): void {
+        this.venderModo = modo;
+        this.cantidad = 1;
+        if (!this.piezaElegida)
+            this.idPieza = null;
+    }
+
+    /** Cómo se consume la pieza elegida; `null` si no se usa. */
+    get consumo(): ConsumoDePieza | null {
+        return this.venderModo === 'usa' ? this.piezaElegida?.consumo ?? null : null;
+    }
+
+    /** Lo más que puede apuntar de la pieza elegida: sus unidades o, al usarla, sus cargas; un tomo, de uno en uno. */
+    get cantidadMaxima(): number {
+        if (this.consumo?.como === 'efecto')
+            return 1;
+        return this.consumo?.como === 'cargas' ? toInt(this.consumo.cargas) : Math.max(1, toInt(this.piezaElegida?.cantidad, 1));
+    }
+
+    get notaDeLaPieza(): string {
+        if (this.venderModo === 'vende')
+            return 'Se vende por la mitad de su precio (Guía del DM, cap. 7); lo calcula la API y lo suma al saldo.';
+        if (this.venderModo === 'pierde')
+            return 'La pieza (o esas unidades) sale de su equipo.';
+        switch (this.consumo?.como) {
+            case 'efecto': return 'Sube su característica para siempre y sale de su equipo.';
+            case 'cargas': return `Le quedan ${this.cantidadMaxima} cargas.`;
+            default: return 'Sale de su equipo.';
+        }
     }
 
     get piezaElegida(): PersonajeEquipoPiezaDto | null {
@@ -623,8 +656,10 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
                 if (!pieza)
                     return 'Elige la pieza.';
                 const cantidad = Number(this.cantidad);
-                if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > Math.max(1, toInt(pieza.cantidad, 1)))
-                    return `La cantidad va de 1 a ${Math.max(1, toInt(pieza.cantidad, 1))}.`;
+                if (this.cantidadMaxima < 1)
+                    return 'No le quedan cargas.';
+                if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > this.cantidadMaxima)
+                    return `La cantidad va de 1 a ${this.cantidadMaxima}.`;
                 return this.perdidaConcepto.length > MAXIMO_CONCEPTO_EVENTO ? `El concepto puede tener como mucho ${MAXIMO_CONCEPTO_EVENTO} caracteres.` : null;
             }
             case 'libro':
@@ -938,6 +973,9 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             case 'vender': {
                 const idPersonajeEquipo = toInt(this.idPieza);
                 const cantidad = Math.max(1, toInt(this.cantidad, 1));
+                if (this.venderModo === 'usa')
+                    return { tipo: 'objeto_consumido', idPersonajeEquipo, cantidad,
+                        ...(this.consumo?.condicion ? { cumpleCondicion: this.cumpleCondicion } : {}), ...concepto(this.perdidaConcepto) };
                 return this.venderModo === 'vende'
                     ? { tipo: 'venta', idPersonajeEquipo, cantidad }
                     : { tipo: 'objeto_perdido', idPersonajeEquipo, cantidad, ...concepto(this.perdidaConcepto) };
@@ -1043,6 +1081,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         this.idPieza = null;
         this.cantidad = 1;
         this.perdidaConcepto = '';
+        this.cumpleCondicion = false;
         this.busquedaConjuro = '';
         this.conjuroElegido = null;
         this.notaTexto = '';

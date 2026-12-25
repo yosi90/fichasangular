@@ -1,8 +1,8 @@
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
-import { EquipoPuesto } from 'src/app/interfaces/equipo-puesto';
+import { BonificadorInherente, EquipoPuesto } from 'src/app/interfaces/equipo-puesto';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
-import { toArray, toInt, toText } from 'src/app/services/utils/normalizacion';
+import { normalizarTexto, toArray, toInt, toText } from 'src/app/services/utils/normalizacion';
 import { normalizarTotal, textoDesglose } from 'src/app/services/utils/personaje-totales';
 
 /*
@@ -35,10 +35,24 @@ export function normalizarEquipoPuesto(raw: any): EquipoPuesto | null {
     };
 }
 
-/** El desglose de una característica que cambia lo que lleva puesto («Propia 16 · Guanteletes… +2 (mejora)»), o vacío. */
+/** `bonificadoresInherentes` de la ficha. */
+export function normalizarInherentes(raw: any): BonificadorInherente[] {
+    return toArray<any>(raw).map((i) => ({ nombre: toText(i?.nombre), valor: toInt(i?.valor), origen: toText(i?.origen) }));
+}
+
+/**
+ * El desglose de una característica que ha subido un objeto consumido o que cambia lo que lleva puesto («Propia 18, con +2
+ * inherente (Manual…) · Guanteletes… +2 (mejora)»), o vacío.
+ */
 export function desgloseConEquipo(pj: Personaje | null | undefined, clave: Caracteristica): string {
     const desglose = toArray<any>(pj?.EquipoPuesto?.caracteristicas?.[clave]?.desglose);
-    return desglose.length > 0 ? `Propia ${toInt((pj as any)?.[clave])} · ${textoDesglose({ total: 0, desglose }, ' · ')}` : '';
+    const inherente = pj?.Inherentes?.find((i) => normalizarTexto(i.nombre) === normalizarTexto(clave));
+    if (desglose.length === 0 && !inherente)
+        return '';
+    return [
+        `Propia ${toInt((pj as any)?.[clave])}${inherente ? `, con ${textoConSigno(inherente.valor)} inherente (${inherente.origen})` : ''}`,
+        ...(desglose.length > 0 ? [textoDesglose({ total: 0, desglose }, ' · ')] : []),
+    ].join(' · ');
 }
 
 /** Los puntos de golpe con los que da lo que lleva puesto. */

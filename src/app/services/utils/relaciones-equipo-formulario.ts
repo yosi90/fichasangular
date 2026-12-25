@@ -143,7 +143,9 @@ export function resumenDeModificador(objetivos: readonly EquipoRef[], tipos: rea
 export function tiposDeLaFila<T extends EquipoRef>(tipos: readonly T[], objetivos: readonly EquipoObjetivoModificador[],
     idObjetivo: number | null, idTipo: number | null): EquipoRef[] {
     const objetivo = objetivos.find((item) => item.Id === idObjetivo);
-    return conOpcionDeLaFila(tiposValidosConObjetivo(tipos, objetivo), idTipo);
+    const validos = new Set(tiposValidosConObjetivo(tipos, objetivo));
+    // El de la fila, con su nombre aunque no valga con el objetivo.
+    return conOpcionDeLaFila(tipos.filter((tipo) => validos.has(tipo) || tipo.Id === idTipo), idTipo);
 }
 
 /** Un problema de una lista, con el `field` de la API en el que se enseña («modificadores[1]»). */

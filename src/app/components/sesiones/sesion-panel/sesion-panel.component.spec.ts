@@ -317,6 +317,47 @@ describe('SesionPanelComponent', () => {
         expect(sesiones.apuntar.calls.mostRecent().args[2]).toEqual({ tipo: 'objeto_perdido', idPersonajeEquipo: 33, cantidad: 2, concepto: 'se rompieron' });
     });
 
+    it('usa las cargas de una varita, las unidades de una poción y un tomo con lo que pide', async () => {
+        crear();
+        sesiones.apuntar.and.resolveTo(leerRespuestaSesion(respuestaSesiones('nota')));
+        const daga = component.pj!.Equipo![0];
+        component.pj!.Equipo = [daga,
+            { ...daga, id: 41, nombre: 'Varita', cantidad: 1, consumo: { como: 'cargas', cargas: 12, condicion: null } },
+            { ...daga, id: 42, nombre: 'Draco mysterii', cantidad: 1, consumo: { como: 'efecto', cargas: null, condicion: 'si es hechicero' } },
+            { ...daga, id: 43, nombre: 'Poción', cantidad: 3, consumo: { como: 'unidad', cargas: null, condicion: null } }];
+        const apuntado = () => sesiones.apuntar.calls.mostRecent().args[2];
+
+        component.elegirTipo('vender');
+        component.idPieza = 33;
+        component.elegirVenderModo('usa');
+        expect(component.piezas.map((p) => p.nombre)).toEqual(['Varita', 'Draco mysterii', 'Poción']);
+        expect(component.idPieza).toBeNull();
+        component.idPieza = 41;
+        component.cantidad = 13;
+        expect(component.motivoNoApuntar).toBe('La cantidad va de 1 a 12.');
+        component.cantidad = 2;
+        fixture.detectChanges();
+        expect((fixture.nativeElement as HTMLElement).textContent).toContain('Le quedan 12 cargas.');
+        await component.apuntar();
+        expect(apuntado()).toEqual({ tipo: 'objeto_consumido', idPersonajeEquipo: 41, cantidad: 2 });
+
+        component.elegirTipo('vender');
+        component.elegirVenderModo('usa');
+        component.idPieza = 42;
+        component.cumpleCondicion = true;
+        fixture.detectChanges();
+        expect((fixture.nativeElement as HTMLElement).textContent).toContain('Cumple lo que pide: si es hechicero');
+        await component.apuntar();
+        expect(apuntado()).toEqual({ tipo: 'objeto_consumido', idPersonajeEquipo: 42, cantidad: 1, cumpleCondicion: true });
+
+        component.elegirTipo('vender');
+        component.elegirVenderModo('usa');
+        component.idPieza = 43;
+        component.cantidad = 3;
+        await component.apuntar();
+        expect(apuntado()).toEqual({ tipo: 'objeto_consumido', idPersonajeEquipo: 43, cantidad: 3 });
+    });
+
     it('no deja gastar más dinero del saldo ni más PX de los que tiene por encima de su nivel', () => {
         crear();
         component.elegirTipo('dinero');

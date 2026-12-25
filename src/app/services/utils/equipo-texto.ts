@@ -92,6 +92,7 @@ export function textoModificador(modificador: {
     Tipo_dano: { Nombre: string } | null;
     Supera?: string | null;
     Condicion: string | null;
+    Al_consumir?: boolean;
 }): string {
     const objetivo = [modificador.Objetivo?.Nombre, modificador.Caracteristica?.Nombre,
         nombreConEspecialidad(modificador.Habilidad_custom?.Nombre ?? modificador.Habilidad?.Nombre, modificador.Extra?.Nombre), modificador.Tipo_dano?.Nombre]
@@ -104,6 +105,7 @@ export function textoModificador(modificador: {
         // Una reducción del daño no lleva signo y dice qué la supera: «Reducción del daño 10/mágica».
         `${objetivo} ${modificador.Supera ? `${modificador.Valor}/${modificador.Supera}` : textoConSigno(modificador.Valor)}`.trim(),
         tipo.length > 0 ? `(${tipo.toLowerCase()})` : '',
+        modificador.Al_consumir ? 'al consumirlo' : '',
         condicion,
     ].filter((parte) => parte.length > 0).join(' ');
 }

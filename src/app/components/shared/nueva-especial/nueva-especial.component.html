@@ -158,7 +158,7 @@
                             <mat-label>Tipo de bonificador</mat-label>
                             <mat-select formControlName="id_tipo_bonificador">
                                 <mat-option [value]="0">Ninguno</mat-option>
-                                <mat-option *ngFor="let tipo of tiposBonificador" [value]="tipo.Id">{{tipo.Nombre}}</mat-option>
+                                <mat-option *ngFor="let tipo of tiposOfrecidos" [value]="tipo.Id">{{tipo.Nombre}}</mat-option>
                             </mat-select>
                             <mat-hint>De la CA y la velocidad</mat-hint>
                         </mat-form-field>

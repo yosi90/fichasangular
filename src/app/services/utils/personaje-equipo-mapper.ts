@@ -1,6 +1,7 @@
 import {
     PersonajeDefensaTotalesDto,
     PersonajeDineroDto,
+    ConsumoDePieza,
     PersonajeEquipoPiezaDto,
     PersonajeModificadorEquipoDto,
     PersonajeNombreIdDto,
@@ -27,6 +28,12 @@ function elementoBase(raw: any): PersonajeEquipoPiezaDto['elementoBase'] {
     if (!base)
         return null;
     return { ...base, tipo: `${raw?.tipo ?? ''}` === 'armadura' ? 'armadura' : 'arma' };
+}
+
+function normalizarConsumo(raw: any): ConsumoDePieza | null {
+    const como = `${raw?.como ?? ''}`;
+    return como === 'efecto' || como === 'cargas' || como === 'unidad'
+        ? { como, cargas: toNumberOrNull(raw.cargas), condicion: toNullableText(raw.condicion) } : null;
 }
 
 export function normalizarPiezasEquipo(raw: any): PersonajeEquipoPiezaDto[] {
@@ -58,6 +65,7 @@ export function normalizarPiezasEquipo(raw: any): PersonajeEquipoPiezaDto[] {
             nivelConjuro: toNumberOrNull(pieza?.nivelConjuro),
             nivelLanzador: toNumberOrNull(pieza?.nivelLanzador),
             cargasRestantes: toNumberOrNull(pieza?.cargasRestantes),
+            consumo: normalizarConsumo(pieza?.consumo),
             notas: toNullableText(pieza?.notas),
             peso: toNumberOrNull(pieza?.peso),
             elementoBase: elementoBase(pieza?.elementoBase),

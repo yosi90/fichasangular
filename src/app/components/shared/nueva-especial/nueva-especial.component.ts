@@ -6,7 +6,7 @@ import {
     EspecialClaseMutationHabilidad,
     EspecialClaseMutationRequest,
 } from 'src/app/interfaces/especial';
-import { EquipoRef } from 'src/app/interfaces/equipo';
+import { EquipoObjetivoModificador, EquipoRef } from 'src/app/interfaces/equipo';
 import { ExtraDetalle } from 'src/app/interfaces/extra';
 import { HabilidadBasicaDetalle } from 'src/app/interfaces/habilidad';
 import { SubtipoResumen } from 'src/app/interfaces/subtipo';
@@ -15,6 +15,7 @@ import { DoteService } from 'src/app/services/dote.service';
 import { Dote } from 'src/app/interfaces/dote';
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
 import { energiasDeLosTiposDeDano } from 'src/app/services/utils/equipo-mapper';
+import { tiposDeLaFila } from 'src/app/services/utils/relaciones-equipo-formulario';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { ExtraService } from 'src/app/services/extra.service';
 import { HabilidadService } from 'src/app/services/habilidad.service';
@@ -344,6 +345,17 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     /** Los tipos de bonificador (`Tipos_bonificador` de los catálogos del equipo): el de lo que suma a la CA y a la
      * velocidad (API 1.32.0). */
     tiposBonificador: EquipoRef[] = [];
+    /** La CA entre los objetivos de los modificadores, con los tipos que no valen con ella. */
+    private objetivosDeCa: EquipoObjetivoModificador[] = [];
+
+    /** Los tipos que se ofrecen: si la aptitud suma a la CA, sin los que no valen con ella (la «Mejora», que es la de una
+     * armadura), que la API rechaza con `400 tipo_bonificador_no_valido`. El que ya tiene, siempre. */
+    get tiposOfrecidos(): EquipoRef[] {
+        const raw = this.form.getRawValue();
+        const sumaALaCa = raw.da_ca === true || this.entero(raw.ca) !== 0 || this.entero(raw.id_caracteristica_ca) > 0;
+        return tiposDeLaFila(this.tiposBonificador, this.objetivosDeCa, sumaALaCa ? this.objetivosDeCa[0]?.Id ?? null : null,
+            toPositiveInt(raw.id_tipo_bonificador));
+    }
 
     readonly caracteristicas: NombreIdItem[] = [
         { Id: 0, Nombre: 'No aplica' },
@@ -901,6 +913,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             this.tiposBonificador = (catalogos?.Tipos_bonificador ?? [])
                 .filter((item) => this.entero(item?.Id) > 0 && this.texto(item?.Nombre).length > 0)
                 .sort(porNombre);
+            this.objetivosDeCa = (catalogos?.Objetivos_modificador ?? []).filter((item) => item?.Cifra_ficha === 'ca');
             this.energias = energiasDeLosTiposDeDano(catalogos?.Tipos_dano).sort(porNombre);
         });
         this.manualSvc.getManuales().pipe(takeUntil(this.destroy$)).subscribe((items) => this.manuales = opcionesDeCatalogo(items ?? []));

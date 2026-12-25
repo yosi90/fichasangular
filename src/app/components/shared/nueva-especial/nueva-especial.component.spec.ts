@@ -75,6 +75,7 @@ describe('NuevaEspecialComponent', () => {
             {
                 getCatalogos: () => of({
                     Pesos_armadura: [{ Id: 3, Nombre: 'Pesada' }, { Id: 0, Nombre: 'No aplica' }, { Id: 1, Nombre: 'Ligera' }, { Id: 2, Nombre: 'Intermedia' }],
+                    Objetivos_modificador: [{ Id: 3, Nombre: 'CA', Cifra_ficha: 'ca', Tipos_no_validos: [{ Id: 10, Nombre: 'Mejora' }] }],
                     Tipos_bonificador: [{ Id: 10, Nombre: 'Mejora', Apila: false }, { Id: 8, Nombre: 'Esquiva', Apila: true }],
                 }),
             } as any,
@@ -337,6 +338,17 @@ describe('NuevaEspecialComponent', () => {
         component.form.patchValue({ id_tipo_bonificador: 0 });
         especial = (component as any).construirPayload().especial;
         expect(especial.id_tipo_bonificador).toBeNull();
+    });
+
+    it('si suma a la CA, no ofrece los tipos que no valen con ella, salvo el que ya tiene', () => {
+        const nombres = () => component.tiposOfrecidos.map((t) => t.Nombre);
+        expect(nombres()).toEqual(['Esquiva', 'Mejora']);
+        for (const suma of [{ da_ca: true }, { ca: 1 }, { id_caracteristica_ca: 5 }]) {
+            component.form.patchValue({ da_ca: false, ca: 0, id_caracteristica_ca: 0, ...suma });
+            expect(nombres()).toEqual(['Esquiva']);
+        }
+        component.form.patchValue({ id_tipo_bonificador: 10 });
+        expect(nombres()).toEqual(['Esquiva', 'Mejora']);
     });
 
     it('hidrata modo edición desde GET fresco y detecta cambios', () => {

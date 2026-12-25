@@ -1,6 +1,6 @@
 import { CambioDePieza } from 'src/app/interfaces/movimiento-ficha';
 import { normalizarMovimiento } from 'src/app/services/utils/movimiento-ficha';
-import { normalizarEquipoPuesto } from 'src/app/services/utils/equipo-puesto';
+import { normalizarEquipoPuesto, normalizarInherentes } from 'src/app/services/utils/equipo-puesto';
 import { normalizarResistenciasEnergiaTotales } from './utils/resistencias-energia';
 import { normalizarVulnerabilidadesEnergiaTotales } from './utils/vulnerabilidades-energia';
 import { Injectable } from '@angular/core';
@@ -1262,6 +1262,7 @@ export class PersonajeService {
             Equipo: normalizarPiezasEquipo(element?.equipo),
             ModificadoresEquipo: normalizarModificadoresEquipo(element?.modificadoresEquipo),
             EquipoPuesto: normalizarEquipoPuesto(element?.equipoPuesto),
+            Inherentes: normalizarInherentes(element?.bonificadoresInherentes),
             Movimiento: normalizarMovimiento(element?.movimiento),
             Defensa: normalizarDefensa(element?.defensa),
             PesoEquipo: toNumber(element?.pesoEquipo),

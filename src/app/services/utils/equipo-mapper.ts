@@ -116,6 +116,7 @@ export function normalizeModificadorEstructurado(raw: any): ModificadorEstructur
         Tipo_dano: idNombre(raw?.Tipo_dano, { filtro: 'conIdONombre' }),
         Supera: toNullableText(raw?.Supera),
         Condicion: toNullableText(raw?.Condicion),
+        ...(toBoolean(raw?.Al_consumir) ? { Al_consumir: true } : {}),
     };
 }
 

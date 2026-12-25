@@ -107,6 +107,7 @@ export const ETIQUETA_EVENTO: Record<TipoEventoSesion, string> = {
     dinero: 'Dinero',
     objeto_obtenido: 'Objeto',
     objeto_perdido: 'Pérdida',
+    objeto_consumido: 'Uso',
     venta: 'Venta',
     compra: 'Compra',
     conjuro_copiado: 'Libro',
