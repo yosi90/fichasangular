@@ -16,7 +16,7 @@ import {
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCompraPiezaDto, PersonajeCompraRequestDto, PersonajeTipoPiezaDto } from 'src/app/interfaces/personajes-api';
 import { formatoNumero, textoConSigno, textoDestrezaMaxima, textoPeso, textoPrecio } from 'src/app/services/utils/equipo-texto';
-import { ConjuroDeObjeto, lanzadorMinimoDelObjeto, nivelMasBajoDelConjuro } from 'src/app/services/utils/conjuro-de-objeto';
+import { ConjuroDeObjeto, conjurosQueAdmite, cumpleLoQueExige, lanzadorMinimoDelObjeto, nivelMasBajoDelConjuro } from 'src/app/services/utils/conjuro-de-objeto';
 import { mejoraSePoneEn, mejoraValeCon } from 'src/app/services/utils/mejoras-de-objeto';
 import { componentesCaros, ConjuroParaElLibro, valorPorNivelDeConjuro } from 'src/app/services/utils/libro-conjuros';
 import { esEpico, NIVEL_EPICO } from 'src/app/services/utils/niveles-epicos';
@@ -272,6 +272,8 @@ export function faltaEnPieza(pieza: PiezaTienda): string | null {
         return null;
     if (!pieza.idConjuro)
         return 'Elige el conjuro';
+    if (pieza.conjuro && !cumpleLoQueExige(pieza.conjuro, generico))
+        return `«${pieza.conjuro.Nombre}» no vale. Solo conjuros: ${conjurosQueAdmite(generico)?.toLocaleLowerCase('es')}`;
     if (pieza.nivelConjuro === null || pieza.nivelConjuro < 0)
         return 'Pon el nivel del conjuro';
     if (generico.Nivel_maximo !== null && pieza.nivelConjuro > generico.Nivel_maximo)

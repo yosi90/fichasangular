@@ -55,7 +55,7 @@ describe('equipo-mapper', () => {
         expect(capa.Generico_conjuro).toBeNull();
         const pocion = normalizeObjeto(crearObjetoGenericoApi());
         expect(pocion.Precio).toBeNull();
-        expect(pocion.Generico_conjuro).toEqual({ Precio_por_nivel: 50, Nivel_maximo: 3, Usos_componente_caro: 1 });
+        expect(pocion.Generico_conjuro).toEqual({ Precio_por_nivel: 50, Nivel_maximo: 3, Usos_componente_caro: 1, Exige: null });
         expect(pocion.Tipo?.Categoria).toBe('magico');
     });
 

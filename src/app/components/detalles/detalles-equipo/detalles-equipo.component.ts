@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { conjurosQueAdmite } from 'src/app/services/utils/conjuro-de-objeto';
 import { TipoRol, tipoRolDeEquipo } from 'src/app/services/utils/iconos-rol';
 import { DatoFicha, EtiquetaFicha, unirTipo } from 'src/app/components/detalles/ficha';
 import { descripcionEquipoVisible } from 'src/app/components/shared/descripcion-equipo/descripcion-equipo.component';
@@ -356,6 +357,7 @@ export class DetallesEquipoComponent {
                     ].filter((parte) => parte.length > 0).join(' '),
                 },
                 { etiqueta: 'Conjuros hasta el nivel', valor: this.numero(objeto.Generico_conjuro.Nivel_maximo) },
+                { etiqueta: 'Conjuros que admite', valor: conjurosQueAdmite(objeto.Generico_conjuro) },
             );
         } else {
             datos.push({ etiqueta: 'Precio', valor: objeto.Precio === null ? null : textoPrecio(objeto.Precio) });

@@ -86,6 +86,8 @@ export interface Conjuro {
      * con él (una varita, un pergamino). Vacía, no está en ninguna.
      */
     Niveles_lanzador_minimos?: NivelLanzadorMinimo[];
+    /** Para qué objetos de los que piden algo a su conjuro vale (`Generico_conjuro.Exige`; caché `conjuros` 11): `pocion`, `tatuaje`. */
+    Vale_para?: string[];
     /** Po del componente material caro (`null` si no tiene): lo suma el pergamino del que se copia al libro. */
     Coste_material?: number | null;
     /** PX que cuesta lanzarlo (`null` si no cuesta): el pergamino suma 5 po por PX. */

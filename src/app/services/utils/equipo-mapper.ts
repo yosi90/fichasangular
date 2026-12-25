@@ -373,6 +373,7 @@ export function normalizeObjeto(raw: any): ObjetoDetalle {
                 Precio_por_nivel: toNumber(generico.Precio_por_nivel),
                 Nivel_maximo: toNumberOrNull(generico.Nivel_maximo),
                 Usos_componente_caro: toNumberOrNull(generico.Usos_componente_caro),
+                Exige: toNullableText(generico.Exige),
             }
             : null,
         Tablas_tirada: toArray(raw?.Tablas_tirada).map((tabla: any) => normalizeTablaTirada(tabla)),

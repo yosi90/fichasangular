@@ -22,8 +22,20 @@ describe('El conjuro de un objeto genérico (API 1.99.0)', () => {
 
     it('los poderes van en lo psiónico, y nada que pase del nivel máximo', () => {
         const poder = conjuro({ psi: true, nlm: [{ Nivel: 1, Nivel_lanzador: 1 }] });
-        expect([vaEnElObjeto(poder, true, 4), vaEnElObjeto(poder, false, 4), vaEnElObjeto(piel, false, 4), vaEnElObjeto(piel, false, 3), vaEnElObjeto(piel, false, null)])
+        const hasta = (nivel: number) => ({ Nivel_maximo: nivel, Exige: null });
+        expect([vaEnElObjeto(poder, true, hasta(4)), vaEnElObjeto(poder, false, hasta(4)), vaEnElObjeto(piel, false, hasta(4)), vaEnElObjeto(piel, false, hasta(3)), vaEnElObjeto(piel, false, null)])
             .toEqual([true, false, true, false, true]);
+    });
+
+    it('una poción y un tatuaje piden un conjuro que valga', () => {
+        const escudo = conjuro({ i: 3, n: 'Escudo', vp: ['tatuaje'], nlm: [{ Nivel: 1, Nivel_lanzador: 1 }] });
+        const pocion = { Nivel_maximo: 3, Exige: 'pocion' };
+        expect([vaEnElObjeto(escudo, false, pocion), vaEnElObjeto(conjuro({ vp: ['pocion', 'tatuaje'] }), false, pocion),
+            vaEnElObjeto(escudo, false, { ...pocion, Exige: 'tatuaje' })]).toEqual([false, true, true]);
+        const articulo = articuloDeObjeto(normalizeObjeto(crearObjetoGenericoApi({ Id: 1, Nombre: 'Poción',
+            Generico_conjuro: { Precio_por_nivel: 50, Nivel_maximo: 3, Usos_componente_caro: 1, Exige: 'pocion' } })));
+        expect(faltaEnPieza({ ...pieza(escudo, 1, 1), articulo }))
+            .toBe('«Escudo» no vale. Solo conjuros: con un objetivo, de menos de 1 minuto y no personales');
     });
 
     it('la varita de piel pétrea suma sus 50 componentes, en proporción si está gastada', () => {

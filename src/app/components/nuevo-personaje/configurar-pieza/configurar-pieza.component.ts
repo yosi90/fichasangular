@@ -190,7 +190,7 @@ export class ConfigurarPiezaComponent implements OnChanges {
         if (buscado.length < 2)
             return [];
         const { psionico, generico } = this.borrador.articulo;
-        return this.conjuros.filter((conjuro) => vaEnElObjeto(conjuro, psionico, generico?.Nivel_maximo ?? null)
+        return this.conjuros.filter((conjuro) => vaEnElObjeto(conjuro, psionico, generico)
             && normalizarTexto(conjuro.Nombre, true).includes(buscado)).slice(0, 30);
     }
 

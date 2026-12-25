@@ -271,6 +271,8 @@ export interface GenericoConjuro {
     Precio_por_nivel: number;
     Nivel_maximo: number | null;
     Usos_componente_caro: number | null;
+    /** Lo que pide a su conjuro (`Vale_para` del conjuro): `pocion`, `tatuaje` o nada (API 1.100.0). */
+    Exige: string | null;
 }
 
 /** Una aptitud especial de un arma o armadura mágica específica (`Cabeza` 2: la segunda cabeza de un arma doble). */
