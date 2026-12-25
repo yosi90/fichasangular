@@ -48,7 +48,7 @@ import {
 import { nombreDelCompanero } from 'src/app/services/utils/companero-dotes';
 import { leFaltaAlgoAlCompanero } from 'src/app/services/utils/completar-companero';
 import { esDoteSuspendida } from 'src/app/services/utils/dote-mapper';
-import { textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { nombreConConjuro, textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { conjuroVetado, LanzadorDeConjuros, lanzadorDeConjuros } from 'src/app/services/utils/conjuros-vetados';
 import { buildIdentidadPrerrequisitos } from 'src/app/services/utils/identidad-prerrequisitos';
 import { nivelLanzadorMinimo, precioCopiaLibro } from 'src/app/services/utils/libro-conjuros';
@@ -165,6 +165,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     readonly maximoNota = MAXIMO_TEXTO_NOTA;
     readonly etiquetaEvento = ETIQUETA_EVENTO;
     readonly textoPrecio = textoPrecio;
+    readonly nombreConConjuro = nombreConConjuro;
 
     actual!: SesionPersonaje;
     exp: ExperienciaPersonaje | null = null;

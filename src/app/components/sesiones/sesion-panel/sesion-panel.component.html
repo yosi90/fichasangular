@@ -108,7 +108,7 @@
                                             <select name="pieza" [(ngModel)]="idPieza">
                                                 <option [ngValue]="null" disabled>Elige una pieza</option>
                                                 @for (pieza of piezas; track pieza.id) {
-                                                    <option [ngValue]="pieza.id">{{pieza.nombre}}@if (pieza.cantidad > 1) { ({{pieza.cantidad}}) }</option>
+                                                    <option [ngValue]="pieza.id">{{nombreConConjuro(pieza)}}@if (pieza.cantidad > 1) { ({{pieza.cantidad}}) }</option>
                                                 }
                                             </select>
                                         </label>

@@ -201,6 +201,11 @@ export function detallesPiezaEquipo(pieza: PersonajeEquipoPiezaDto): string[] {
     return detalles;
 }
 
+/** El nombre de una pieza para distinguirla de otra igual, con su conjuro: «Varita (Bola de fuego)». */
+export function nombreConConjuro(pieza: Pick<PersonajeEquipoPiezaDto, 'nombre' | 'conjuro'>): string {
+    return pieza.conjuro ? `${pieza.nombre} (${pieza.conjuro.nombre})` : pieza.nombre;
+}
+
 /** Una pieza del equipo de la ficha con su cantidad: «Flechas ×20»; solo el nombre si es una. */
 export function nombreConCantidad(pieza: { nombre: string; cantidad: number; }): string {
     return pieza.cantidad > 1 ? `${pieza.nombre} ×${pieza.cantidad}` : pieza.nombre;

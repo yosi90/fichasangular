@@ -324,7 +324,7 @@ describe('SesionPanelComponent', () => {
         sesiones.apuntar.and.resolveTo(leerRespuestaSesion(respuestaSesiones('nota')));
         const daga = component.pj!.Equipo![0];
         component.pj!.Equipo = [daga,
-            { ...daga, id: 41, nombre: 'Varita', cantidad: 1, consumo: { como: 'cargas', cargas: 12, condicion: null } },
+            { ...daga, id: 41, nombre: 'Varita', conjuro: { id: 7, nombre: 'Bola de fuego' }, cantidad: 1, consumo: { como: 'cargas', cargas: 12, condicion: null } },
             { ...daga, id: 42, nombre: 'Draco mysterii', cantidad: 1, consumo: { como: 'efecto', cargas: null, condicion: 'si es hechicero' } },
             { ...daga, id: 43, nombre: 'Poción', cantidad: 3, consumo: { como: 'unidad', cargas: null, condicion: null } }];
         const apuntado = () => sesiones.apuntar.calls.mostRecent().args[2];
@@ -340,6 +340,7 @@ describe('SesionPanelComponent', () => {
         component.cantidad = 2;
         fixture.detectChanges();
         expect((fixture.nativeElement as HTMLElement).textContent).toContain('Le quedan 12 cargas.');
+        expect((fixture.nativeElement as HTMLElement).querySelector('select[name=pieza]')!.textContent).toContain('Varita (Bola de fuego)');
         await component.apuntar();
         expect(apuntado()).toEqual({ tipo: 'objeto_consumido', idPersonajeEquipo: 41, cantidad: 2 });
 
