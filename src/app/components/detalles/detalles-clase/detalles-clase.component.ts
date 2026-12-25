@@ -10,7 +10,7 @@ import { Clase, ClaseConjuroRef, ClaseDoteNivel, ClaseNivelDetalle } from 'src/a
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { abrirReferencia, NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { aptitudQuePideElAumento, dgsDeClase, esClaseDeLinea, esClasePorPasos, esPorPasosSinDg, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
-import { nombreConEspecialidad, resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
+import { nombreConEspecialidad, resolverExtraHabilidadVisible, sinNumeroDeHueco } from 'src/app/services/utils/habilidad-extra-visible';
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
 import { CompetenciaDeFicha, CompetenciasDeFicha, competenciasDeFicha, hayCompetenciasDeFicha } from 'src/app/services/utils/competencias';
@@ -1048,7 +1048,7 @@ export class DetallesClaseComponent {
         const detalle = this.detectarDetalle(entradas, nombre.origen, extras.clavesOrigen);
         // En las habilidades, «Artesanía 1» es solo la casilla del catálogo y el comodín repite el extra:
         // se enseña «Artesanía (a elegir)».
-        const nombreVisible = esHabilidad ? `${nombre.valor ?? ''}`.replace(/\s+\d+$/, '') : nombre.valor;
+        const nombreVisible = esHabilidad ? sinNumeroDeHueco(nombre.valor) : nombre.valor;
         const extrasVisibles = esHabilidad
             ? Array.from(new Map(extras.valores
                 .map((extra) => normalizarTexto(extra) === 'elegir' ? 'a elegir' : extra)

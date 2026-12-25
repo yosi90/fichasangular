@@ -81,27 +81,29 @@ export function conLasDeSuRaza(catalogo: readonly ElementoConTipoArma[], armasCo
  * espada bastarda y al revés; tanda 8g): ser competente con una lo es con la otra. Sin repetir las que ya están.
  */
 export function conArmasEquivalentes(armas: ClaveEntidadPrerrequisito[], catalogo: ElementoConTipoArma[]): ClaveEntidadPrerrequisito[] {
-    const ids = new Set(armas.map((arma) => toNumber(arma?.id)).filter((id) => id > 0));
-    const extra: ClaveEntidadPrerrequisito[] = [];
-    armas.forEach((arma) => idsEquivalentes(toNumber(arma?.id), catalogo).forEach((id) => {
-        if (ids.has(id))
-            return;
-        ids.add(id);
-        const nombre = `${(catalogo ?? []).find((item) => toNumber(item?.Id) === id)?.Nombre ?? ''}`.trim();
-        extra.push({ id, nombre });
-    }));
-    return [...armas, ...extra];
+    return conSusOtrasArmas(armas, catalogo, idsEquivalentes);
 }
 
 /**
  * Las competencias con las de su grupo (`Grupo_competencia`: con la pistola, todas las armas de fuego; Guía del Dungeon Master,
  * págs. 145-146), como la API (`tipos_de_arma.de_su_grupo_de_competencia`). Sin repetir las que ya están.
  */
-export function conLasDeSuGrupo(armas: ClaveEntidadPrerrequisito[], catalogo: readonly ElementoConTipoArma[]): ClaveEntidadPrerrequisito[] {
-    const ids = new Set(armas.map((arma) => toInt(arma?.id)));
-    const extra = [...ids].flatMap((id) => idsDeSuGrupo(id, catalogo))
-        .filter((id) => !ids.has(id) && !!ids.add(id))
-        .map((id) => ({ id, nombre: `${catalogo.find((item) => toInt(item?.Id) === id)?.Nombre ?? ''}`.trim() }));
+export function conLasDeSuGrupo(armas: ClaveEntidadPrerrequisito[], catalogo: ElementoConTipoArma[]): ClaveEntidadPrerrequisito[] {
+    return conSusOtrasArmas(armas, catalogo, idsDeSuGrupo);
+}
+
+/** Las `armas` y, detrás y sin repetir, las que `otras` da por cada una, con su nombre del catálogo. */
+function conSusOtrasArmas(armas: ClaveEntidadPrerrequisito[], catalogo: ElementoConTipoArma[],
+    otras: (idArma: number, catalogo: ElementoConTipoArma[]) => number[]): ClaveEntidadPrerrequisito[] {
+    const ids = new Set(armas.map((arma) => toNumber(arma?.id)).filter((id) => id > 0));
+    const extra: ClaveEntidadPrerrequisito[] = [];
+    armas.forEach((arma) => otras(toNumber(arma?.id), catalogo).forEach((id) => {
+        if (ids.has(id))
+            return;
+        ids.add(id);
+        const nombre = `${(catalogo ?? []).find((item) => toNumber(item?.Id) === id)?.Nombre ?? ''}`.trim();
+        extra.push({ id, nombre });
+    }));
     return [...armas, ...extra];
 }
 

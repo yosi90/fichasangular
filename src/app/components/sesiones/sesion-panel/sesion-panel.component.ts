@@ -52,6 +52,7 @@ import { textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto'
 import { conjuroVetado, LanzadorDeConjuros, lanzadorDeConjuros } from 'src/app/services/utils/conjuros-vetados';
 import { buildIdentidadPrerrequisitos } from 'src/app/services/utils/identidad-prerrequisitos';
 import { nivelLanzadorMinimo, precioCopiaLibro } from 'src/app/services/utils/libro-conjuros';
+import { esEpico } from 'src/app/services/utils/niveles-epicos';
 import { normalizarTexto, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
 import { ETIQUETA_EVENTO, barraExperiencia, cambiosSesion, formatoPx, pxConPenalizacion } from 'src/app/services/utils/sesiones-texto';
@@ -60,7 +61,6 @@ import {
     ArticuloTienda,
     POLITICA_TIENDA_LIBRE,
     PoliticaTienda,
-    NIVEL_EPICO,
     ReglaDineroInicial,
     articulosDeCatalogo,
     indicePiezaDelCampo,
@@ -1128,7 +1128,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     /** La compra paga del saldo (sin tope: la regla «libre» con el saldo de sugerido); el botín no se paga. */
     private reglaTienda(modo: 'compra' | 'botin'): ReglaDineroInicial {
         return modo === 'compra'
-            ? { modo: 'libre', dados: null, multiplicador: 1, maximo: null, sugerido: this.saldo, descripcion: 'Lo paga del saldo.', epico: toInt(this.pj?.NEP) >= NIVEL_EPICO }
+            ? { modo: 'libre', dados: null, multiplicador: 1, maximo: null, sugerido: this.saldo, descripcion: 'Lo paga del saldo.', epico: esEpico(this.pj?.NEP) }
             : { modo: 'libre', dados: null, multiplicador: 1, maximo: null, sugerido: 0, descripcion: 'No se paga.', epico: true };
     }
 

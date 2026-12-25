@@ -82,12 +82,17 @@ export function extraHabilidadElegido(extra: unknown): boolean {
     return normalizarTexto(extra).length > 0 && !esTextoExtraPorElegir(extra);
 }
 
+/** El nombre de una habilidad sin el número de su casilla del catálogo: «Saber 1» → «Saber». */
+export function sinNumeroDeHueco(nombre: string | null | undefined): string {
+    return `${nombre ?? ''}`.trim().replace(/\s+\d+$/, '');
+}
+
 /**
  * El nombre de una habilidad del motor con su extra si ya está elegido («Saber (los planos)», sin el número del hueco). Lo usan el reciclaje y la raza
  * mutada adquirida (los rangos que se quitan).
  */
 export function nombreDeHabilidadConExtra(h: { Nombre?: string | null; Extra?: string | null; } | null | undefined): string {
-    return extraHabilidadElegido(h?.Extra) ? `${`${h?.Nombre ?? ''}`.trim().replace(/\s+\d+$/, '')} (${h?.Extra})` : `${h?.Nombre ?? ''}`;
+    return extraHabilidadElegido(h?.Extra) ? `${sinNumeroDeHueco(h?.Nombre)} (${h?.Extra})` : `${h?.Nombre ?? ''}`;
 }
 
 /**
@@ -95,7 +100,7 @@ export function nombreDeHabilidadConExtra(h: { Nombre?: string | null; Extra?: s
  * del hueco de una familia («Saber 1»). Lo usan los modificadores del equipo y las habilidades de clase de las dotes.
  */
 export function nombreConEspecialidad(nombre: string | null | undefined, especialidad: string | null | undefined): string {
-    const suyo = `${nombre ?? ''}`.trim().replace(/\s+\d+$/, '');
+    const suyo = sinNumeroDeHueco(nombre);
     return especialidad ? `${suyo} (${especialidad.toLowerCase()})` : suyo;
 }
 

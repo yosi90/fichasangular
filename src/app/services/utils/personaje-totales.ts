@@ -1,7 +1,7 @@
 import { Personaje, PersonajeTotales } from 'src/app/interfaces/personaje';
 import { PersonajeParteDto, PersonajeTipoParteDto, PersonajeTotalDto } from 'src/app/interfaces/personajes-api';
 import { modificadorConEquipo } from 'src/app/services/utils/caracteristicas-con-equipo';
-import { textoConSigno } from 'src/app/services/utils/equipo-texto';
+import { textoConSigno, textoTipoBonificador } from 'src/app/services/utils/equipo-texto';
 import { primerEntero, toArray, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
 import { caracteristicasPerdidasDe } from 'src/app/services/utils/caracteristicas';
 import { tamanoQueCuenta } from 'src/app/services/utils/tamano-efectivo';
@@ -137,7 +137,7 @@ export function textoDesglose(total: PersonajeTotalDto | null | undefined, separ
     };
     // Lo condicional va detrás, con su condición, y no cuenta en el total.
     return [
-        ...toArray<PersonajeParteDto>(total?.desglose).map((parte) => linea(parte, `${parte?.bonificador ?? ''}`.trim().toLowerCase().replace(/^sin tipo$/, ''))),
+        ...toArray<PersonajeParteDto>(total?.desglose).map((parte) => linea(parte, textoTipoBonificador(parte?.bonificador))),
         ...toArray<PersonajeParteDto>(total?.condicionales).map((parte) => linea(parte, `solo ${`${parte?.condicion ?? ''}`.trim().toLowerCase()}`)),
     ].join(separador);
 }

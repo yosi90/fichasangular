@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { HabilidadElegidaDto, HabilidadesElegidasDto } from 'src/app/interfaces/personajes-api';
-import { textoConSigno } from 'src/app/services/utils/equipo-texto';
+import { textoConSigno, textoTipoBonificador } from 'src/app/services/utils/equipo-texto';
 
 /** Lo que se manda a guardar: todas las de esa regla, las de antes y las nuevas. */
 export interface EleccionDeHabilidades {
@@ -92,7 +92,7 @@ export class HabilidadesElegidasComponent {
     private clave = (h: HabilidadElegidaDto): string => `${h.custom ? 'c' : ''}${h.id}|${h.idExtra ?? ''}`;
 
     private tipo(regla: HabilidadesElegidasDto): string {
-        const nombre = `${regla.tipoBonificador?.nombre ?? ''}`.trim().toLocaleLowerCase('es');
-        return !nombre || nombre === 'sin tipo' ? '' : ` de ${nombre}`;
+        const nombre = textoTipoBonificador(regla.tipoBonificador?.nombre);
+        return nombre ? ` de ${nombre}` : '';
     }
 }

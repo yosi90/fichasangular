@@ -43,6 +43,12 @@ export function textoConSigno(valor: number, menos: '-' | '−' = '-'): string {
     return menos === '-' ? texto : texto.replace('-', menos);
 }
 
+/** El tipo de un bonificador, en minúscula («mejora»); vacío si no tiene o es «Sin tipo». */
+export function textoTipoBonificador(nombre: string | null | undefined): string {
+    const tipo = `${nombre ?? ''}`.trim().toLowerCase();
+    return tipo === 'sin tipo' ? '' : tipo;
+}
+
 /**
  * La mejora de un arma o armadura: «+2», o «+1/+1» en un arma doble. La segunda cabeza no se enseña si no la tiene o no
  * lleva mejora (`null` o 0). La usan el detalle de un arma o armadura específica del catálogo y las piezas de la ficha.

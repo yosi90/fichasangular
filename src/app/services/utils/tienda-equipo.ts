@@ -18,6 +18,7 @@ import { PersonajeCompraPiezaDto, PersonajeCompraRequestDto, PersonajeTipoPiezaD
 import { formatoNumero, textoConSigno, textoDestrezaMaxima, textoPeso, textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { ConjuroDeObjeto, mejoraSePoneEn, mejoraValeCon } from 'src/app/services/utils/mejoras-de-objeto';
 import { ConjuroParaElLibro, valorPorNivelDeConjuro } from 'src/app/services/utils/libro-conjuros';
+import { esEpico, NIVEL_EPICO } from 'src/app/services/utils/niveles-epicos';
 import { normalizarTexto, redondearCentesimas, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 
 /*
@@ -144,10 +145,9 @@ const MUNICION_POR_LOTE_MAGICO = 50;
 export const MEJORA_MAXIMA = 5;
 export const BONIFICADOR_TOTAL_MAXIMO = 10;
 /**
- * Por encima, el equipo es épico (*Manual de niveles épicos*, págs. 124-126): desde el nivel efectivo 21, y la parte del
+ * Por encima, el equipo es épico (*Manual de niveles épicos*, págs. 124-126): desde el `NIVEL_EPICO`, y la parte del
  * precio que da el bonificador se multiplica por diez. El libro no le pone límite; el de la mejora es el de la API.
  */
-export const NIVEL_EPICO = 21;
 export const MEJORA_EPICA_MAXIMA = 40;
 const PRECIO_EPICO = 10;
 
@@ -620,7 +620,7 @@ export function pestanasTienda(contexto: ContextoPestanasTienda): PestanaTienda[
  */
 export function reglaDineroInicial(contexto: ContextoDineroInicial, catalogos: Pick<EquipoCatalogos, 'Oro_inicial_por_clase' | 'Riqueza_por_nivel'>): ReglaDineroInicial {
     const nivel = contexto.nivelEfectivo > 0 ? contexto.nivelEfectivo : (contexto.nivelPersonaje ?? 0);
-    return { ...reglaDelDinero(contexto, catalogos), epico: nivel >= NIVEL_EPICO };
+    return { ...reglaDelDinero(contexto, catalogos), epico: esEpico(nivel) };
 }
 
 function reglaDelDinero(contexto: ContextoDineroInicial, catalogos: Pick<EquipoCatalogos, 'Oro_inicial_por_clase' | 'Riqueza_por_nivel'>): ReglaDineroInicial {
