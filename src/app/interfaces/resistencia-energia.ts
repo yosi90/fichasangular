@@ -77,7 +77,7 @@ export interface ResistenciaEnergiaTotal {
     total: number;
     /** Inmune a esa energía (la de una aptitud de clase, el erudito elemental a 10.º; tanda 8y): la ficha dice «inmune». */
     inmune?: boolean;
-    origenes: { origen: string; valor: number; cuenta: boolean; inmune?: boolean; }[];
+    origenes: { origen: string; valor: number; cuenta: boolean; inmune?: boolean; /** De lo que lleva puesto: no cuenta para los prerrequisitos. */ equipo?: boolean; }[];
 }
 
 /**

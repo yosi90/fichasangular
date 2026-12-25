@@ -43,8 +43,8 @@
                     <mat-form-field appearance="fill" *ngIf="conPrecio">
                         <mat-label>{{tipo === 'municion' ? 'Precio del lote (po)' : 'Precio (po)'}}</mat-label>
                         <input matInput type="number" min="0" step="0.01" formControlName="precio">
-                        <mat-hint>{{tipo === 'municion' ? 'Vacío si el libro no lo dice.' : '5 pp = 0,5'}}</mat-hint>
-                        <mat-error *ngIf="form.controls.precio.invalid">{{errorDe('precio', esPieza ? 'Precio obligatorio (0 o más).' : '0 o más.')}}</mat-error>
+                        <mat-hint>{{tipo === 'municion' ? 'Vacío si el libro no lo dice.' : '5 pp = 0,5; vacío si el libro no lo dice.'}}</mat-hint>
+                        <mat-error *ngIf="form.controls.precio.invalid">{{errorDe('precio', '0 o más.')}}</mat-error>
                     </mat-form-field>
                     <mat-form-field appearance="fill" *ngIf="conPrecio">
                         <mat-label>{{tipo === 'municion' ? 'Peso del lote (lb)' : 'Peso (lb)'}}</mat-label>

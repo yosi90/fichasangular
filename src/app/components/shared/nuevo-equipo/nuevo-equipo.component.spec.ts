@@ -189,7 +189,7 @@ describe('NuevoEquipoComponent', () => {
         component.anadirDano();
         component.filas.danos[0].dados = '1d6';
         component.filas.relaciones.modificadores = [{
-            uid: 'm', id_objetivo: 1, id_tipo_bonificador: 1, valor: 1, id_caracteristica: 2, id_habilidad: null, id_tipo_dano: null, condicion: '',
+            uid: 'm', id_objetivo: 1, id_tipo_bonificador: 1, valor: 1, id_caracteristica: 2, id_habilidad: null, id_extra: null, id_habilidad_custom: null, id_tipo_dano: null, supera: null, condicion: '',
         }];
         equipoSvc.crearEncantamiento.and.rejectWith(new ProfileApiError('La característica va con el objetivo que la pide.',
             'modificador_caracteristica', 400, 'modificadores[0].id_caracteristica'));

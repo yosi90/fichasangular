@@ -1,3 +1,4 @@
+import { EquipoPuesto } from './equipo-puesto';
 import { ResistenciaConjurosTotal } from "./resistencia-conjuros";
 import { ResistenciaEnergiaTotal, VulnerabilidadEnergiaTotal } from './resistencia-energia';
 import type { MetodoCaracteristicas } from 'src/app/services/utils/metodos-caracteristicas';
@@ -361,6 +362,8 @@ export interface Personaje extends PersonajeSimple {
     /** Solo en la ficha de la API (`equipo`…`dinero`); el borrador de la creación aún no tiene equipo. */
     Equipo?: PersonajeEquipoPiezaDto[];
     ModificadoresEquipo?: PersonajeModificadorEquipoDto[];
+    /** Lo que da lo que lleva puesto a lo que la ficha guarda como suyo (`Fuerza`, `Vida`, `Correr`, `Rds`…). */
+    EquipoPuesto?: EquipoPuesto | null;
     Defensa?: PersonajeDefensaTotalesDto | null;
     PesoEquipo?: number;
     Dinero?: PersonajeDineroDto | null;

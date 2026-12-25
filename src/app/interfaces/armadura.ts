@@ -10,7 +10,8 @@ export interface ArmaduraDetalle extends TextoEquipo {
     /** Destreza máxima; `null` sin límite (antes, -1 en los escudos). */
     Bon_des: number | null;
     Penalizador: number;
-    Precio: number;
+    /** `null`: su libro no le pone precio y no se compra. */
+    Precio: number | null;
     Material: EquipoRef | null;
     /** Ligera, intermedia, pesada; `null` en los escudos. */
     Peso_armadura: EquipoRef | null;
@@ -36,7 +37,7 @@ export interface ArmaduraCuerpo {
         /** `null`: sin límite de Destreza. */
         bon_des: number | null;
         penalizador: number;
-        precio: number;
+        precio: number | null;
         id_material: number | null;
         es_escudo: boolean;
         /** Ligera, intermedia o pesada; `null` en los escudos. */

@@ -68,6 +68,7 @@ export function normalizarResistenciasEnergiaTotales(raw: any): ResistenciaEnerg
             origenes: toArray(item?.origenes).map((o: any) => ({
                 origen: toText(o?.origen), valor: toInt(o?.valor), cuenta: toBoolean(o?.cuenta),
                 ...(toBoolean(o?.inmune) ? { inmune: true } : {}),
+                ...(toBoolean(o?.equipo) ? { equipo: true } : {}),
             })),
         }))
         .filter((item) => item.idTipo > 0);

@@ -27,7 +27,8 @@ export interface ArmaDetalle extends TextoEquipo {
     /** Pies de alcance (10; el látigo, 15). */
     Alcance: number | null;
     Municion: EquipoRef | null;
-    Precio: number;
+    /** `null`: su libro no le pone precio y no se compra. */
+    Precio: number | null;
     Material: EquipoRef | null;
     Tamano: EquipoRef;
     Peso: number;
@@ -72,7 +73,7 @@ export interface ArmaCuerpo {
         critico_rango: number | null;
         critico_multiplicador: number | null;
         critico_multiplicador_2: number | null;
-        precio: number;
+        precio: number | null;
         /** `null`: sin material especial. */
         id_material: number | null;
         id_tamano: number;

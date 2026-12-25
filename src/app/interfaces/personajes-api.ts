@@ -661,10 +661,16 @@ export interface PersonajeModificadorEquipoDto {
     valor: number;
     caracteristica: PersonajeNombreIdDto | null;
     habilidad: PersonajeNombreIdDto | null;
+    extra?: PersonajeNombreIdDto | null;
+    habilidadCustom?: PersonajeNombreIdDto | null;
     tipoDano: PersonajeNombreIdDto | null;
+    /** Lo que supera una reducción del daño; `null`, nada. */
+    supera?: string | null;
     /** Lo condicional: se enseña y no se suma. */
     condicion: string | null;
-    /** Si la API lo ha sumado a la CA o a una salvación. */
+    /** Lo que un arma suma al ataque o al daño: solo a los suyos. */
+    soloSuArma?: boolean;
+    /** Si cuenta en la ficha. */
     sumado: boolean;
 }
 

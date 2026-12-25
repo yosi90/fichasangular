@@ -52,7 +52,8 @@ export interface EquipoRanura extends EquipoRef {
  * que suman la ficha y la creación un bonificador de siempre (`null` los demás).
  */
 export type CifraFichaObjetivo = 'ca' | 'salvaciones' | 'fortaleza' | 'reflejos' | 'voluntad' | 'nivel_lanzador' | 'pruebas_caracteristica'
-    | 'iniciativa' | 'presa' | 'ataque';
+    | 'iniciativa' | 'presa' | 'ataque' | 'dano' | 'caracteristica' | 'habilidad' | 'velocidad' | 'reduccion_dano' | 'resistencia_conjuros'
+    | 'resistencia_energia' | 'puntos_golpe';
 
 /** Qué cifra de la ficha es un tipo de bonificador (`Campo_ficha`): la armadura y el escudo puestos, la armadura natural,
  * el desvío y los varios. */
@@ -151,7 +152,13 @@ export interface ModificadorEstructurado {
     Valor: number;
     Caracteristica: EquipoRef | null;
     Habilidad: EquipoRef | null;
+    /** Solo en esa especialidad de la habilidad (Saber (geografía)); sin ella, en toda la familia. */
+    Extra?: EquipoRef | null;
+    /** Una habilidad personalizada, en vez de `Habilidad` (Conocimiento de psiónica). */
+    Habilidad_custom?: EquipoRef | null;
     Tipo_dano: EquipoRef | null;
+    /** Lo que supera una reducción del daño («mágica»); `null`, nada. */
+    Supera?: string | null;
     /** Lo condicional: se enseña y no se suma. */
     Condicion: string | null;
 }
@@ -444,7 +451,10 @@ export interface ModificadorCuerpo {
     valor: number;
     id_caracteristica: number | null;
     id_habilidad: number | null;
+    id_extra: number | null;
+    id_habilidad_custom: number | null;
     id_tipo_dano: number | null;
+    supera: string | null;
     condicion: string | null;
 }
 

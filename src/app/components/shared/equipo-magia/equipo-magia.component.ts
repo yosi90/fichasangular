@@ -121,11 +121,15 @@ export class EquipoMagiaComponent implements OnInit, OnDestroy {
 
     elegirHabilidad(fila: FilaModificador, id: number): void {
         fila.id_habilidad = id > 0 ? id : null;
+        fila.id_extra = null;
+        fila.id_habilidad_custom = null;
         this.cambio.emit();
     }
 
     quitarHabilidad(fila: FilaModificador): void {
         fila.id_habilidad = null;
+        fila.id_extra = null;
+        fila.id_habilidad_custom = null;
         this.cambio.emit();
     }
 

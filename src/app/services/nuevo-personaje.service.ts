@@ -6480,7 +6480,8 @@ export class NuevoPersonajeService {
             },
             reduccionDanoNatural: [raza, ...(pj.Raciales ?? []), ...plantillas].some((fuente) => this.esTextoReglaValido(`${fuente?.Reduccion_dano ?? ''}`)),
             resistenciaEnergiaNatural: [raza, ...plantillas].some(tieneResistenciasComoDato) || resistenciasDeLosRaciales(pj.Raciales).length > 0,
-            energiasQueResiste: (pj.ResistenciasEnergia ?? []).filter((r) => r.inmune || r.total > 0).map((r) => toInt(r.idTipo)),
+            energiasQueResiste: (pj.ResistenciasEnergia ?? [])
+                .filter((r) => r.inmune || r.origenes.some((o) => !o.equipo && o.valor > 0)).map((r) => toInt(r.idTipo)),
             resistenciaConjuros: (this.resistenciaConjurosActual() ?? []).some((rc) => rc.total > 0),
         };
     }

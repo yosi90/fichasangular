@@ -1,3 +1,5 @@
+import { modificadorConEquipo, puntuacionConEquipo } from 'src/app/services/utils/caracteristicas-con-equipo';
+import { correrConEquipo, reduccionesConEquipo, vidaConEquipo } from 'src/app/services/utils/equipo-puesto';
 import { filasDeResistenciaConjuros } from './utils/resistencia-conjuros';
 import { armaduraNaturalDeRaciales } from './utils/habilidades-raciales';
 import { textoNivelDeLinea, textoProximoPlazo } from './utils/lineas-de-sangre';
@@ -108,7 +110,7 @@ export class FichaPersonajeService {
         const { toque, desprevenido } = caToqueYDesprevenidaSinDefensa(pj);
         form.getTextField('ca_toque').setText(`${toque}`);
         form.getTextField('ca_desprevenido').setText(`${desprevenido}`);
-        form.getTextField('pg').setText(pj.Vida.toString());
+        form.getTextField('pg').setText(`${vidaConEquipo(pj)}`);
         // La salvación base de la hoja, con el bonificador épico de salvación (Guía del DM, pág. 206: ocupa su lugar).
         form.getTextField('fort_clase').setText(`${sumarPartes(totales.salvaciones.fortaleza, 'clase', 'epico')}`);
         form.getTextField('mod_magico_fortaleza').setText('0');
@@ -121,13 +123,14 @@ export class FichaPersonajeService {
         form.getTextField('mod_varios_voluntad').setText(`${sumarPartes(totales.salvaciones.voluntad, 'varios', 'bonificador')}`);
         var notas = `Personalidad:\r\n${pj.Personalidad}\r\n\r\nContexto:\r\n${pj.Contexto}`;
         notas += this.formatearNotasNivelesLanzador(pj);
-        if (pj.Rds && pj.Rds.length > 0) {
-            if (pj.Rds[0].Modificador.length < 25)
-                form.getTextField('rd').setText(`${pj.Rds[0].Modificador} [${pj.Rds[0].Origen}]`);
+        const reducciones = reduccionesConEquipo(pj);
+        if (reducciones.length > 0) {
+            if (reducciones[0].Modificador.length < 25)
+                form.getTextField('rd').setText(`${reducciones[0].Modificador} [${reducciones[0].Origen}]`);
             else
                 form.getTextField('rd').setText("Revisar en notas");
             notas += "\r\n\r\nReducción del daño: ";
-            pj.Rds.forEach(rd => {
+            reducciones.forEach(rd => {
                 notas += `\r\n${rd.Modificador} [${rd.Origen}]`;
             });
         }
@@ -165,7 +168,7 @@ export class FichaPersonajeService {
             form.getTextField('ataque_base').setText(pj.Ataque_base.substring(0, pj.Ataque_base.indexOf('/')));
         else
             form.getTextField('ataque_base').setText(pj.Ataque_base.toString());
-        form.getTextField('velocidad').setText(pj.Correr.toString());
+        form.getTextField('velocidad').setText(`${correrConEquipo(pj)}`);
         if (pj.Volar > 0)
             notas += `\r\n\r\nVolar: ${pj.Volar} pies`;
         if (pj.Nadar > 0)
@@ -703,8 +706,10 @@ export class FichaPersonajeService {
      */
     private rellenarCaracteristicasPersonaje(form: PDFForm, pj: Personaje): void {
         CAMPOS_CARACTERISTICAS_PDF.forEach(([clave, campo]) => {
-            const valor: unknown = pj[clave];
-            const modificador: unknown = pj[`Mod${clave}`];
+            // Con lo que lleva puesto, como los totales de la hoja.
+            const conEquipo = toNumber(pj[clave]) > 0 && puntuacionConEquipo(pj, clave) !== toNumber(pj[clave]);
+            const valor: unknown = conEquipo ? puntuacionConEquipo(pj, clave) : pj[clave];
+            const modificador: unknown = conEquipo ? modificadorConEquipo(pj, clave) : pj[`Mod${clave}`];
             const sinModificador = modificador === null || modificador === undefined;
             const sinValor = valor === null || valor === undefined || (sinModificador && toNumber(valor) <= 0);
             form.getTextField(campo).setText(sinValor ? SIN_CARACTERISTICA : `${valor}`);

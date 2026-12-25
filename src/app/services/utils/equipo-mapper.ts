@@ -65,7 +65,8 @@ export function normalizeTextoEquipo(raw: any): TextoEquipo {
 
 const CAMPOS_FICHA: readonly CampoFichaBonificador[] = ['armadura', 'escudo', 'armadura_natural', 'desvio', 'varios'];
 const CIFRAS_FICHA: readonly CifraFichaObjetivo[] = ['ca', 'salvaciones', 'fortaleza', 'reflejos', 'voluntad', 'nivel_lanzador', 'pruebas_caracteristica',
-    'iniciativa', 'presa', 'ataque'];
+    'iniciativa', 'presa', 'ataque', 'dano', 'caracteristica', 'habilidad', 'velocidad', 'reduccion_dano', 'resistencia_conjuros',
+    'resistencia_energia', 'puntos_golpe'];
 
 /** La cifra de la ficha de un objetivo (`Cifra_ficha`), o `null` si no es una que se conozca. */
 export function cifraFichaObjetivo(valor: unknown): CifraFichaObjetivo | null {
@@ -110,7 +111,10 @@ export function normalizeModificadorEstructurado(raw: any): ModificadorEstructur
         Valor: toNumber(raw?.Valor),
         Caracteristica: idNombre(raw?.Caracteristica, { filtro: 'conIdONombre' }),
         Habilidad: idNombre(raw?.Habilidad, { filtro: 'conIdONombre' }),
+        Extra: idNombre(raw?.Extra, { filtro: 'conIdONombre' }),
+        Habilidad_custom: idNombre(raw?.Habilidad_custom, { filtro: 'conIdONombre' }),
         Tipo_dano: idNombre(raw?.Tipo_dano, { filtro: 'conIdONombre' }),
+        Supera: toNullableText(raw?.Supera),
         Condicion: toNullableText(raw?.Condicion),
     };
 }

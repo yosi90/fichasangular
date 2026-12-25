@@ -25,7 +25,7 @@ export function normalizeArmadura(raw: any): ArmaduraDetalle {
         Ca: toNumber(raw?.Ca),
         Bon_des: toNumberOrNull(raw?.Bon_des),
         Penalizador: toNumber(raw?.Penalizador),
-        Precio: toNumber(raw?.Precio),
+        Precio: toNumberOrNull(raw?.Precio),
         Material: idNombre(raw?.Material, { filtro: 'conIdONombre' }),
         Peso_armadura: idNombre(raw?.Peso_armadura, { filtro: 'conIdONombre' }),
         Tipo_escudo: idNombre(raw?.Tipo_escudo, { filtro: 'conIdONombre' }),

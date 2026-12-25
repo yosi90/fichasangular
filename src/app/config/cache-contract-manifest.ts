@@ -327,17 +327,17 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // marciales; tanda 8s; API 1.64.0).
     // 7 con las arrojadizas que faltaban, cuatro armas y `Sin_tirada_de_ataque` (el explosionador de arena, fuera de
     // *Desarmar a distancia*; tanda 8w con la revisión del máster; API 1.67.0).
-    { key: "armas", label: "Armas", schemaVersion: 7 },
-    { key: "armaduras", label: "Armaduras", schemaVersion: 5 },
+    { key: "armas", label: "Armas", schemaVersion: 8 },
+    { key: "armaduras", label: "Armaduras", schemaVersion: 6 },
     // 5 desde `De_siempre_en_el_rasgo` en cada objetivo (2026-11-12).
     // 7 con `Campo_ficha` en cada tipo, los tipos «Mejora de la armadura» y «Mejora del escudo», y `Cifra_ficha` y
     // `Tipos_no_validos` en cada objetivo (2026-11-12).
     // 8 con `Energia` en cada `Tipos_dano` (`tipos_daños.energia`; correcciones del máster a la tanda 8h; API 1.53.0).
-    { key: "equipo_catalogos", label: "Catálogos del equipo", schemaVersion: 8 },
+    { key: "equipo_catalogos", label: "Catálogos del equipo", schemaVersion: 9 },
     { key: "materiales", label: "Materiales", schemaVersion: 1 },
     { key: "municiones", label: "Munición", schemaVersion: 1 },
     // 2 con el tipo de cada modificador en la forma de todos (2026-11-12); 3 con `Epica` y `Aptitudes_previas` (API 1.78.0).
-    { key: "encantamientos", label: "Aptitudes especiales de armas y armaduras", schemaVersion: 3 },
+    { key: "encantamientos", label: "Aptitudes especiales de armas y armaduras", schemaVersion: 4 },
     { key: "conjuntos_objetos", label: "Conjuntos de objetos", schemaVersion: 1 },
     { key: "grupos_armas", label: "Grupos de armas", schemaVersion: 2 },
     { key: "grupos_armaduras", label: "Grupos de armaduras", schemaVersion: 1 },

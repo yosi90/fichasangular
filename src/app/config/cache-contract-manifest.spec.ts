@@ -55,7 +55,7 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
 
     it('lleva todas las cachés de la API, con sus versiones (CACHES de utils/catalog_cache/servicio.py, API 1.70.0)', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('armas'), version('raciales'), version('trucos'), version('companeros_progresion'), version('capacidades_carga')]).toEqual([7, 7, 1, 4, 1]);
+        expect([version('armas'), version('raciales'), version('trucos'), version('companeros_progresion'), version('capacidades_carga')]).toEqual([8, 7, 1, 4, 1]);
         expect(version('tipos_criatura')).withContext('7 con los efectos de energía de sus rasgos (E8 de la revisión del máster de la 8z)').toBe(7);
     });
 });

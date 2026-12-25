@@ -1,3 +1,5 @@
+import { modificadorConEquipo, puntuacionConEquipo } from 'src/app/services/utils/caracteristicas-con-equipo';
+import { desgloseConEquipo } from 'src/app/services/utils/equipo-puesto';
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
 import { DoteLegacy } from 'src/app/interfaces/dote-contextual';
 import { CaracteristicaPerdidaKey, Personaje } from 'src/app/interfaces/personaje';
@@ -39,9 +41,14 @@ export function casillasCaracteristicasPersonaje(pj: Personaje | null | undefine
         const nombre = NOMBRES_CARACTERISTICAS[clave];
         if (caracteristicaPerdida(pj, clave))
             return { abreviatura: abreviaturaCaracteristica(clave), nombre, valor: '—', detalle: 'Perdida', aviso: true, texto: `${nombre} perdida` };
-        const valor = toNumber((pj as any)[clave]);
-        const modificador = textoConSigno(toNumber((pj as any)[`Mod${clave}`]));
-        return { abreviatura: abreviaturaCaracteristica(clave), nombre, valor: `${valor}`, modificador, texto: `${nombre} ${valor} (${modificador})` };
+        // Con lo que lleva puesto (los guanteletes de fuerza de ogro), con la suya en el desglose.
+        const valor = puntuacionConEquipo(pj, clave);
+        const modificador = textoConSigno(modificadorConEquipo(pj, clave));
+        const ayuda = desgloseConEquipo(pj, clave);
+        return {
+            abreviatura: abreviaturaCaracteristica(clave), nombre, valor: `${valor}`, modificador, texto: `${nombre} ${valor} (${modificador})`,
+            ...(ayuda ? { ayuda } : {}),
+        };
     });
 }
 

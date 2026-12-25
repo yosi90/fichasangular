@@ -1,5 +1,6 @@
 import { Personaje, PersonajeTotales } from 'src/app/interfaces/personaje';
 import { PersonajeParteDto, PersonajeTipoParteDto, PersonajeTotalDto } from 'src/app/interfaces/personajes-api';
+import { modificadorConEquipo } from 'src/app/services/utils/caracteristicas-con-equipo';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { primerEntero, toArray, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
 import { caracteristicasPerdidasDe } from 'src/app/services/utils/caracteristicas';
@@ -184,7 +185,7 @@ function totalesDelBorrador(pj: Personaje | null | undefined): PersonajeTotales 
     const tamano = tamanoQueCuenta(pj);
     return {
         iniciativa: sumar([
-            parte('caracteristica', 'Destreza', pj?.ModDestreza),
+            parte('caracteristica', 'Destreza', modificadorConEquipo(pj, 'Destreza')),
             ...partesVarias('varios', pj?.Iniciativa_varios),
             ...partesDeSiempreDeRaciales(pj?.Raciales, 'iniciativa'),
             ...deCaracteristicaACifras(pj, 'iniciativa'),
@@ -195,8 +196,8 @@ function totalesDelBorrador(pj: Personaje | null | undefined): PersonajeTotales 
                 parte('ataqueBase', 'Ataque base', ataqueBase),
                 // Sin Fuerza (el incorporal), la Destreza (Manual de monstruos, págs. 306-307), como la API.
                 caracteristicasPerdidasDe(pj).Fuerza
-                    ? parte('caracteristica', 'Destreza', pj?.ModDestreza)
-                    : parte('caracteristica', 'Fuerza', pj?.ModFuerza),
+                    ? parte('caracteristica', 'Destreza', modificadorConEquipo(pj, 'Destreza'))
+                    : parte('caracteristica', 'Fuerza', modificadorConEquipo(pj, 'Fuerza')),
                 // El bonificador épico de ataque: la presa es una tirada de ataque (Guía del DM, pág. 206), como la API.
                 ...partesVarias('epico', [{ valor: pj?.Epico?.bonificadorAtaque, origen: ORIGEN_EPICO }]),
                 // El tamaño que cuenta: el de la raza movido por sus aptitudes (`Tamano_efectivo`), como la ficha de la API.
@@ -206,9 +207,9 @@ function totalesDelBorrador(pj: Personaje | null | undefined): PersonajeTotales 
                 ...deCaracteristicaACifras(pj, 'presa', 'ataque'),
             ]),
         salvaciones: {
-            fortaleza: salvacionDelBorrador('Constitución', pj?.ModConstitucion, pj?.Salvaciones?.fortaleza, pj?.Epico?.bonificadorSalvacion, deCaracteristicaASalvacion(pj, 'fortaleza')),
-            reflejos: salvacionDelBorrador('Destreza', pj?.ModDestreza, pj?.Salvaciones?.reflejos, pj?.Epico?.bonificadorSalvacion, deCaracteristicaASalvacion(pj, 'reflejos')),
-            voluntad: salvacionDelBorrador('Sabiduría', pj?.ModSabiduria, pj?.Salvaciones?.voluntad, pj?.Epico?.bonificadorSalvacion, deCaracteristicaASalvacion(pj, 'voluntad')),
+            fortaleza: salvacionDelBorrador('Constitución', modificadorConEquipo(pj, 'Constitucion'), pj?.Salvaciones?.fortaleza, pj?.Epico?.bonificadorSalvacion, deCaracteristicaASalvacion(pj, 'fortaleza')),
+            reflejos: salvacionDelBorrador('Destreza', modificadorConEquipo(pj, 'Destreza'), pj?.Salvaciones?.reflejos, pj?.Epico?.bonificadorSalvacion, deCaracteristicaASalvacion(pj, 'reflejos')),
+            voluntad: salvacionDelBorrador('Sabiduría', modificadorConEquipo(pj, 'Sabiduria'), pj?.Salvaciones?.voluntad, pj?.Epico?.bonificadorSalvacion, deCaracteristicaASalvacion(pj, 'voluntad')),
         },
     };
 }

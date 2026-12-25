@@ -1,3 +1,4 @@
+import { correrConEquipo, desgloseDeLaVida, filasDeAtaqueDelEquipo, reduccionesConEquipo, vidaConEquipo } from 'src/app/services/utils/equipo-puesto';
 import { filasDeResistenciaConjuros } from 'src/app/services/utils/resistencia-conjuros';
 import { origenesDeResistenciaTotal, valorDeResistenciaTotal } from 'src/app/services/utils/resistencias-energia';
 import { origenesDeVulnerabilidad, textoDeVulnerabilidad } from 'src/app/services/utils/vulnerabilidades-energia';
@@ -62,7 +63,7 @@ import {
     textoConSigno,
     textoDestrezaMaxima,
     textoEquipadoPieza,
-    textoModificadorEquipo,
+    ayudaDeModificadorEquipo, textoModificadorEquipo,
     textoPeso,
     textoPrecio,
 } from 'src/app/services/utils/equipo-texto';
@@ -246,6 +247,8 @@ interface ModeloFicha {
     bonificadoresDotes: FilaPares[];
     /** Lo que sus rasgos dan siempre a todas las tiradas de ataque (`bonificadoresRasgos`), que el ataque base no lleva. */
     bonificadoresRasgos: FilaPares[];
+    /** Lo que suma siempre a sus ataques y a su daño lo que lleva puesto. */
+    bonificadoresEquipo: FilaPares[];
     /** Su reserva de puntos de poder (`reservaPsionica`), si no es solo la de una clase, que ya se ve en ella. */
     reservaPsionica: FilaPares[];
     enemigos: FilaPares[];
@@ -1585,7 +1588,7 @@ ${envejecimiento}` : edades;
             })),
             presaIniciativa: this.calcularPresaIniciativa(),
             defensasEspeciales: [
-                ...(pj.Rds ?? []).map((r) => ({ nombre: 'Reducción del daño', valor: `${r?.Modificador ?? ''}`.trim(), nota: this.texto(r?.Origen) })),
+                ...reduccionesConEquipo(pj).map((r) => ({ nombre: 'Reducción del daño', valor: `${r?.Modificador ?? ''}`.trim(), nota: this.texto(r?.Origen) })),
                 ...filasDeResistenciaConjuros(pj).map((r) => ({ nombre: r.nombre, valor: r.valor, nota: [r.condicion, this.texto(r.origen)].filter(Boolean).join(' · ') })),
                 // El total de cada energía, de los datos (tanda 8h), y lo que no es una cifra, del texto guardado.
                 ...(pj.ResistenciasEnergia ?? []).map((r) => ({ nombre: 'Resistencia a la energía', valor: valorDeResistenciaTotal(r), nota: origenesDeResistenciaTotal(r) })),
@@ -1595,6 +1598,7 @@ ${envejecimiento}` : edades;
             ].filter((fila) => fila.valor.length > 0),
             bonificadoresDotes: filasDeBonificadoresDotes(pj.BonificadoresDotes),
             bonificadoresRasgos: filasDeBonificadoresRasgos(pj),
+            bonificadoresEquipo: filasDeAtaqueDelEquipo(pj),
             reservaPsionica: filasDeLaReservaPsionica(pj.Reserva_psionica),
             enemigos: this.getEnemigosPredilectosVisibles().map((e) => ({
                 nombre: e.nombre,
@@ -1693,7 +1697,7 @@ ${envejecimiento}` : edades;
     private modeloVacio(): ModeloFicha {
         return {
             tipoPagina: '', tipoPestanas: '', etiquetas: [], motivosHomebrew: [], creador: null, datos: [], franja: [], caracteristicas: [], casillasPagina: [],
-            salvaciones: [], defensa: [], bonificadoresCondicionales: [], presaIniciativa: [], defensasEspeciales: [], bonificadoresDotes: [], reservaPsionica: [], bonificadoresRasgos: [], enemigos: [], habilidades: [],
+            salvaciones: [], defensa: [], bonificadoresCondicionales: [], presaIniciativa: [], defensasEspeciales: [], bonificadoresDotes: [], reservaPsionica: [], bonificadoresRasgos: [], bonificadoresEquipo: [], enemigos: [], habilidades: [],
             habilidadesConRangos: [], verHabilidades: false, dotes: [], aptitudes: [], gradosSumados: [], armasNaturales: [], raciales: [], rasgosTipo: [], plantillas: [],
             clasesAsociadas: [], ventajas: [], idiomas: [], magia: [], lanzadores: [], lanzamientoRacial: null, aptitudesEdad: null, conjuros: [], sortilegas: [],
             incarnum: null, piezas: [], equipo: [], carga: [],
@@ -1848,7 +1852,7 @@ ${envejecimiento}` : edades;
         const pj = this.pj;
         const defensa = pj.Defensa;
         return [
-            { etiqueta: 'Puntos de golpe', etiquetaCorta: 'PG', valor: this.positivo(pj.Vida) ? toNumber(pj.Vida) : null },
+            { etiqueta: 'Puntos de golpe', etiquetaCorta: 'PG', valor: this.positivo(pj.Vida) ? vidaConEquipo(pj) : null, ayuda: desgloseDeLaVida(pj) || null },
             {
                 etiqueta: 'Clase de armadura',
                 etiquetaCorta: 'CA',
@@ -1866,7 +1870,7 @@ ${envejecimiento}` : edades;
             },
             { etiqueta: 'Presa', valor: this.presaDisponible ? this.presa : null, ayuda: this.presaDesglose },
             {
-                ...datoFranjaVelocidad(pj, this.mostrarManiobrabilidad()
+                ...datoFranjaVelocidad({ ...pj, Correr: correrConEquipo(pj) }, this.mostrarManiobrabilidad()
                     ? { maniobrabilidad: this.getManiobrabilidadNombre(), abrirReglas: (evento: Event) => this.abrirInfoManiobrabilidad(evento) }
                     : null),
                 ayuda: this.velDisclaimer,
@@ -2047,7 +2051,7 @@ ${envejecimiento}` : edades;
             modificadoresEquipo: this.modificadoresEquipo.map((modificador) => ({
                 texto: textoModificadorEquipo(modificador),
                 nota: this.texto(modificador.origen),
-                ayuda: modificador.sumado ? 'Ya está sumado en la ficha' : 'Se enseña, pero la ficha aún no lo suma',
+                ayuda: ayudaDeModificadorEquipo(modificador),
             })),
             sinEquipo: !this.esPreviewNuevoPersonaje && piezas.length < 1,
         };

@@ -33,7 +33,7 @@ export function normalizeArma(raw: any): ArmaDetalle {
         Doble: toBoolean(raw?.Doble),
         Alcance: toNumberOrNull(raw?.Alcance),
         Municion: idNombre(raw?.Municion, { filtro: 'conIdONombre' }),
-        Precio: toNumber(raw?.Precio),
+        Precio: toNumberOrNull(raw?.Precio),
         Material: idNombre(raw?.Material, { filtro: 'conIdONombre' }),
         Tamano: idNombre(raw?.Tamano, { filtro: 'conIdONombre' }) ?? { Id: 0, Nombre: '' },
         Peso: toNumber(raw?.Peso),

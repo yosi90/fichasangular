@@ -46,7 +46,10 @@ describe('equipo-mapper', () => {
             Valor: 1,
             Caracteristica: null,
             Habilidad: null,
+            Extra: null,
+            Habilidad_custom: null,
             Tipo_dano: null,
+            Supera: null,
             Condicion: null,
         });
         expect(capa.Generico_conjuro).toBeNull();

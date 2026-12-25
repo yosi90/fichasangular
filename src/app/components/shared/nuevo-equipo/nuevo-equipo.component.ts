@@ -167,7 +167,7 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
         id_manual: [null as number | null, [Validators.required, Validators.min(1)]],
         pagina: [null as number | null, [Validators.required, Validators.min(0)]],
         oficial: [true],
-        precio: [null as number | null, [Validators.required, Validators.min(0)]],
+        precio: [null as number | null, [Validators.min(0)]],
         peso: [null as number | null, [Validators.required, Validators.min(0)]],
         id_material: [null as number | null],
         id_tamano: [null as number | null, [Validators.required]],
@@ -604,7 +604,6 @@ export class NuevoEquipoComponent implements OnInit, OnDestroy, OnChanges, Edito
         poner('nombre', [Validators.required, Validators.maxLength(definicion.maximoNombre)]);
         poner('id_manual', definicion.conManual ? [Validators.required, Validators.min(1)] : [Validators.min(1)]);
         poner('pagina', definicion.conManual ? [Validators.required, Validators.min(0)] : [Validators.min(0)]);
-        poner('precio', this.esPieza ? [Validators.required, Validators.min(0)] : [Validators.min(0)]);
         poner('peso', this.esPieza ? [Validators.required, Validators.min(0)] : [Validators.min(0)]);
         poner('id_tamano', this.esPieza ? [Validators.required] : []);
     }

@@ -86,8 +86,12 @@ export function normalizarModificadoresEquipo(raw: any): PersonajeModificadorEqu
             valor: toNumber(mod?.valor),
             caracteristica: ref(mod?.caracteristica),
             habilidad: ref(mod?.habilidad),
+            extra: ref(mod?.extra),
+            habilidadCustom: ref(mod?.habilidadCustom),
             tipoDano: ref(mod?.tipoDano),
+            supera: toNullableText(mod?.supera),
             condicion: toNullableText(mod?.condicion),
+            soloSuArma: toBoolean(mod?.soloSuArma),
             sumado: toBoolean(mod?.sumado),
         };
     });

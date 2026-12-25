@@ -534,7 +534,10 @@ export const IDA_Y_VUELTA_OBJETOS: {
       "id_objetivo": 7,
       "id_tipo_bonificador": 19,
       "id_tipo_dano": null,
-      "valor": 5
+      "valor": 5,
+      "id_extra": null,
+      "id_habilidad_custom": null,
+      "supera": null
      }
     ],
     "requisitos": {
@@ -1496,7 +1499,10 @@ export const IDA_Y_VUELTA_OBJETOS: {
       "id_objetivo": 8,
       "id_tipo_bonificador": 19,
       "id_tipo_dano": null,
-      "valor": 4
+      "valor": 4,
+      "id_extra": null,
+      "id_habilidad_custom": null,
+      "supera": null
      }
     ],
     "objeto": {
@@ -1698,7 +1704,10 @@ export const IDA_Y_VUELTA_OBJETOS: {
       "id_objetivo": 9,
       "id_tipo_bonificador": 4,
       "id_tipo_dano": null,
-      "valor": 5
+      "valor": 5,
+      "id_extra": null,
+      "id_habilidad_custom": null,
+      "supera": null
      }
     ],
     "objeto": {
@@ -2072,7 +2081,10 @@ export const IDA_Y_VUELTA_OBJETOS: {
       "id_objetivo": 3,
       "id_tipo_bonificador": 19,
       "id_tipo_dano": 11,
-      "valor": 2
+      "valor": 2,
+      "id_extra": null,
+      "id_habilidad_custom": null,
+      "supera": null
      },
      {
       "condicion": "Al lanzar conjuros con el descriptor fuego",
@@ -2081,7 +2093,10 @@ export const IDA_Y_VUELTA_OBJETOS: {
       "id_objetivo": 15,
       "id_tipo_bonificador": 4,
       "id_tipo_dano": null,
-      "valor": 1
+      "valor": 1,
+      "id_extra": null,
+      "id_habilidad_custom": null,
+      "supera": null
      }
     ],
     "objeto": {

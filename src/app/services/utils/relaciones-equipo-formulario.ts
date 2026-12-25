@@ -30,6 +30,10 @@ export interface FilaModificador {
     valor: number | null;
     id_caracteristica: number | null;
     id_habilidad: number | null;
+    /** Lo que trae de la API y el editor aún no pinta: la especialidad, la personalizada y lo que supera una reducción. */
+    id_extra: number | null;
+    id_habilidad_custom: number | null;
+    supera: string | null;
     id_tipo_dano: number | null;
     condicion: string;
 }
@@ -72,6 +76,9 @@ export function relacionesDeLectura(
             valor: toNumberOrNull(m.Valor),
             id_caracteristica: toNumberOrNull(m.Caracteristica?.Id),
             id_habilidad: toNumberOrNull(m.Habilidad?.Id),
+            id_extra: toNumberOrNull(m.Extra?.Id),
+            id_habilidad_custom: toNumberOrNull(m.Habilidad_custom?.Id),
+            supera: toNullableText(m.Supera),
             id_tipo_dano: toNumberOrNull(m.Tipo_dano?.Id),
             condicion: toText(m.Condicion),
         })),
@@ -81,7 +88,7 @@ export function relacionesDeLectura(
 export function filaModificadorVacia(uid: string): FilaModificador {
     return {
         uid, id_objetivo: null, id_tipo_bonificador: null, valor: null, id_caracteristica: null, id_habilidad: null,
-        id_tipo_dano: null, condicion: '',
+        id_extra: null, id_habilidad_custom: null, supera: null, id_tipo_dano: null, condicion: '',
     };
 }
 
@@ -92,6 +99,9 @@ export function modificadoresDelCuerpo(filas: readonly FilaModificador[]): Modif
         valor: toNumber(fila.valor),
         id_caracteristica: toNumberOrNull(fila.id_caracteristica),
         id_habilidad: toNumberOrNull(fila.id_habilidad),
+        id_extra: toNumberOrNull(fila.id_extra),
+        id_habilidad_custom: toNumberOrNull(fila.id_habilidad_custom),
+        supera: toNullableText(fila.supera),
         id_tipo_dano: toNumberOrNull(fila.id_tipo_dano),
         condicion: toNullableText(fila.condicion),
     }));

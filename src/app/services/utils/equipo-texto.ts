@@ -76,6 +76,14 @@ export function categoriaArmadura(armadura: {
     return `${armadura.Peso_armadura?.Nombre ?? ''}`.trim();
 }
 
+/** «Saber (geografía)», «Trepar» (de un hueco de una familia, sin su número) o la personalizada de un modificador. */
+function textoHabilidadDelModificador(m: {
+    Habilidad: { Nombre: string } | null; Extra?: { Nombre: string } | null; Habilidad_custom?: { Nombre: string } | null;
+}): string {
+    const nombre = `${m.Habilidad_custom?.Nombre ?? m.Habilidad?.Nombre ?? ''}`.trim().replace(/\s\d+$/, '');
+    return m.Extra ? `${nombre} (${m.Extra.Nombre.toLowerCase()})` : nombre;
+}
+
 /**
  * Un modificador estructurado en una línea: «Salvaciones +1 (resistencia)», «Habilidad Avistar +5 (competencia)»,
  * con lo condicional al final («contra encantamientos»), que se enseña y no se suma.
@@ -86,17 +94,21 @@ export function textoModificador(modificador: {
     Valor: number;
     Caracteristica: { Nombre: string } | null;
     Habilidad: { Nombre: string } | null;
+    Extra?: { Nombre: string } | null;
+    Habilidad_custom?: { Nombre: string } | null;
     Tipo_dano: { Nombre: string } | null;
+    Supera?: string | null;
     Condicion: string | null;
 }): string {
-    const objetivo = [modificador.Objetivo?.Nombre, modificador.Caracteristica?.Nombre, modificador.Habilidad?.Nombre, modificador.Tipo_dano?.Nombre]
+    const objetivo = [modificador.Objetivo?.Nombre, modificador.Caracteristica?.Nombre, textoHabilidadDelModificador(modificador), modificador.Tipo_dano?.Nombre]
         .map((parte) => `${parte ?? ''}`.trim())
         .filter((parte) => parte.length > 0)
         .join(' ');
     const tipo = `${modificador.Tipo_bonificador?.Nombre ?? ''}`.trim();
     const condicion = `${modificador.Condicion ?? ''}`.trim();
     return [
-        `${objetivo} ${textoConSigno(modificador.Valor)}`.trim(),
+        // Una reducción del daño no lleva signo y dice qué la supera: «Reducción del daño 10/mágica».
+        `${objetivo} ${modificador.Supera ? `${modificador.Valor}/${modificador.Supera}` : textoConSigno(modificador.Valor)}`.trim(),
         tipo.length > 0 ? `(${tipo.toLowerCase()})` : '',
         condicion,
     ].filter((parte) => parte.length > 0).join(' ');
@@ -121,6 +133,15 @@ export function textoAplicaA(aplica: {
     ].filter((parte) => parte.length > 0).join(', ');
 }
 
+/** Si un modificador del equipo cuenta en la ficha y, si no, por qué. */
+export function ayudaDeModificadorEquipo(modificador: PersonajeModificadorEquipoDto): string {
+    if (modificador.sumado)
+        return 'Ya está sumado en la ficha';
+    if (modificador.condicion)
+        return 'Solo en ese caso: no se suma';
+    return modificador.soloSuArma ? 'Solo en los ataques de esa arma' : 'No se suma: tiene otro mayor del mismo tipo';
+}
+
 /** Un modificador del equipo de la ficha en una línea, como los del catálogo. */
 export function textoModificadorEquipo(modificador: PersonajeModificadorEquipoDto): string {
     const nombre = (ref: { nombre: string } | null) => ref ? { Nombre: ref.nombre } : null;
@@ -130,7 +151,10 @@ export function textoModificadorEquipo(modificador: PersonajeModificadorEquipoDt
         Valor: modificador.valor,
         Caracteristica: nombre(modificador.caracteristica),
         Habilidad: nombre(modificador.habilidad),
+        Extra: nombre(modificador.extra ?? null),
+        Habilidad_custom: nombre(modificador.habilidadCustom ?? null),
         Tipo_dano: nombre(modificador.tipoDano),
+        Supera: modificador.supera,
         Condicion: modificador.condicion,
     });
 }

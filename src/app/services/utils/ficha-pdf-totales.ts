@@ -1,5 +1,6 @@
 import { PDFDict, PDFForm, PDFHexString, PDFName, PDFRawStream, PDFString, decodePDFRawStream } from 'pdf-lib';
 import { Personaje } from 'src/app/interfaces/personaje';
+import { modificadorConEquipo } from 'src/app/services/utils/caracteristicas-con-equipo';
 import { deCaracteristicaALaCa } from 'src/app/services/utils/modificadores-de-caracteristica';
 import { caDeSiempreDeRaciales, camposCaDeLaRaza } from 'src/app/services/utils/habilidades-raciales';
 import { toNumber } from 'src/app/services/utils/normalizacion';
@@ -44,7 +45,7 @@ export function caToqueYDesprevenidaSinDefensa(pj: Personaje): { toque: number; 
     const deCaracteristica = deCaracteristicaALaCa(pj);
     return {
         toque: ca - toNumber(pj.Armadura_natural) - deRasgos.sinToque - deCaracteristica.sinToque,
-        desprevenido: ca - Math.max(0, toNumber(pj.ModDestreza)) - deRasgos.sinDesprevenido - deCaracteristica.sinDesprevenido,
+        desprevenido: ca - Math.max(0, modificadorConEquipo(pj, 'Destreza')) - deRasgos.sinDesprevenido - deCaracteristica.sinDesprevenido,
     };
 }
 

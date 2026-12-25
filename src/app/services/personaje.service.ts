@@ -1,3 +1,4 @@
+import { normalizarEquipoPuesto } from 'src/app/services/utils/equipo-puesto';
 import { normalizarResistenciasEnergiaTotales } from './utils/resistencias-energia';
 import { normalizarVulnerabilidadesEnergiaTotales } from './utils/vulnerabilidades-energia';
 import { Injectable } from '@angular/core';
@@ -1245,6 +1246,7 @@ export class PersonajeService {
             Ca: element?.ca,
             Equipo: normalizarPiezasEquipo(element?.equipo),
             ModificadoresEquipo: normalizarModificadoresEquipo(element?.modificadoresEquipo),
+            EquipoPuesto: normalizarEquipoPuesto(element?.equipoPuesto),
             Defensa: normalizarDefensa(element?.defensa),
             PesoEquipo: toNumber(element?.pesoEquipo),
             Dinero: normalizarDinero(element?.dinero),
@@ -1389,10 +1391,11 @@ export class PersonajeService {
                 Total: toNumber(habilidad?.total),
                 Guardada: habilidad?.guardada !== false,
                 Extra_comodin: habilidad?.extraComodin ?? null,
-                // `bonificador`: lo que suman sus rasgos a las pruebas de su característica (el sigilo de poder).
+                // `bonificador`: lo que suman sus rasgos a las pruebas de su característica (el sigilo de poder); `equipo`, lo
+                // que lleva puesto.
                 Bonos: (normalizarTotal(habilidad)?.desglose ?? [])
                     .filter((parte) => parte.tipo === 'tamano' || parte.tipo === 'sinergia' || parte.tipo === 'armadura'
-                        || parte.tipo === 'bonificador'),
+                        || parte.tipo === 'bonificador' || parte.tipo === 'equipo'),
                 Bonos_condicionales: normalizarTotal(habilidad)?.condicionales ?? [],
             })),
             Dotes: toDoteLegacyArray(dotesContextuales),
