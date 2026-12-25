@@ -95,6 +95,17 @@
             </app-ficha-lateral>
         </ng-container>
 
+        <app-ficha-lateral titulo="Conjuros que añade a la lista" *ngIf="conjurosDeLista.length > 0">
+            <ng-container *ngFor="let grupo of conjurosDeLista">
+                <p class="ficha-nota">Nivel {{grupo.nivel}}</p>
+                <ul class="ficha-lista">
+                    <li class="ficha-lista__item" *ngFor="let conjuro of grupo.conjuros">
+                        <button type="button" class="ficha-enlace" (click)="conjuroDetallesId.emit(conjuro.id)">{{conjuro.nombre}}</button>{{conjuro.apunte ? ' (' + conjuro.apunte + ')' : ''}}
+                    </li>
+                </ul>
+            </ng-container>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Modificadores" *ngIf="getModificadoresActivos().length > 0 || salvacionesCondicionales.length > 0 || pgPorDgDivisor > 0 || puntosPoder.length > 0 || deCaracteristica.length > 0 || reduccionDano || gradosEspecial.length > 0 || doteData.Resistencia_energia">
             <ul class="ficha-lista">
                 <li class="ficha-lista__item" *ngIf="pgPorDgDivisor > 0">PG +1 por cada {{pgPorDgDivisor}} DG</li>

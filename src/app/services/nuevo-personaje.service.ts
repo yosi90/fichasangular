@@ -19,6 +19,7 @@ import { AptitudSortilega } from '../interfaces/aptitud-sortilega';
 import { CARACTERISTICAS, Caracteristica } from '../interfaces/caracteristica';
 import { Clase, ClaseAumentoLanzador, ClaseConjuroRef, ClaseDoteNivel, ClaseEscuelaEspecialista, ClaseEspecialNivel, ClaseNivelDetalle, SustitucionDetalle, SustitucionEspecialNivel } from '../interfaces/clase';
 import { Conjuro } from '../interfaces/conjuro';
+import { conjurosDeListaDeSusDotes } from './utils/conjuros-de-lista-de-dotes';
 import { NivelListaConjuro, nivelesDeClaseDelConjuro, nivelesDeDominioDelConjuro } from './utils/niveles-de-conjuro';
 import { DisciplinaConjuros } from '../interfaces/disciplina-conjuros';
 import { EspecialDoteDeLista, EspecialDoteDerivada } from '../interfaces/especial';
@@ -5988,6 +5989,9 @@ export class NuevoPersonajeService {
                     lanzaSuNivelMaximo: nivelMaximo >= 0 && nivelesQueLanza.includes(nivelMaximo),
                     espontanea: !!clase.Conjuros?.Lanzamiento_espontaneo,
                     lanzaConjuros: nivelesQueLanza.length > 0,
+                    nivelQueLanza: Math.max(-1, ...nivelesQueLanza),
+                    nivel: this.obtenerNivelActualClase(nombre),
+                    conjurosDeDotes: this.conjurosDeSusDotes(clase),
                     puntuacion: puntuacionLanzamiento(this.personajeCreacion, clase),
                     espaciosElegidos: this.espaciosDeConjuroElegidos(toInt(clase.Id)),
                     // Las listas que su raza lanza además con ella (tanda 8l); vacía en las demás clases.
@@ -12715,12 +12719,14 @@ export class NuevoPersonajeService {
         const listasRaciales = this.listasLanzamientoRacial(claseObjetivo);
         const dotesDelPersonaje = this.idsDotesDelPersonaje();
         const lanzador = this.lanzadorDeConjurosActual();
+        // Los que añade una dote a la lista de la clase se lanzan con el tipo de la clase, aunque solo sean del otro.
+        const deSusDotes = new Set(this.conjurosDeSusDotes(claseObjetivo).map((ref) => ref.Id));
         // Los de las listas extra del lanzamiento racial se lanzan con el tipo de su clase (arcanos en el dragón, aunque en su lista sean divinos).
         const puedeAgregar = (conjuro: Conjuro, nivelConjuro: number, deListaRacial = false): boolean => {
             const id = toNumber(conjuro?.Id);
             if (id <= 0 || usados.has(id))
                 return false;
-            if (!deListaRacial && !this.esConjuroCompatibleTipoLanzamiento(claseObjetivo, conjuro))
+            if (!deListaRacial && !deSusDotes.has(id) && !this.esConjuroCompatibleTipoLanzamiento(claseObjetivo, conjuro))
                 return false;
             if (acceso.nivelesAccesibles && !acceso.nivelesAccesibles.has(nivelConjuro))
                 return false;
@@ -12789,6 +12795,17 @@ export class NuevoPersonajeService {
         return lanzadorDeConjuros(this.personajeCreacion?.Alineamiento, this.identidadPrerrequisitosActual());
     }
 
+    /** Los conjuros que sus dotes añaden a la lista de la clase, la que eligió en cada una (los iniciados). */
+    private conjurosDeSusDotes(clase: Clase | null | undefined): ClaseConjuroRef[] {
+        return conjurosDeListaDeSusDotes(this.dotesConSuExtra(), toInt(clase?.Id));
+    }
+
+    /** El nivel del conjuro en la lista de la clase para este personaje: con lo que le añaden sus dotes. −1 si no está. */
+    nivelDelConjuroEnSuLista(conjuro: Conjuro | null | undefined, clase: { id: number; nombre: string; }): number {
+        const deDotes = conjurosDeListaDeSusDotes(this.dotesConSuExtra(), clase.id).find((ref) => ref.Id === toInt(conjuro?.Id));
+        return deDotes ? deDotes.Nivel : nivelDelConjuroEnLaClase(conjuro, clase);
+    }
+
     private resolverNivelConjuroParaClase(
         claseObjetivo: Clase,
         conjuro: Conjuro,
@@ -12798,6 +12815,10 @@ export class NuevoPersonajeService {
         const cambio = cambiosDeLaListaDeConjuros(claseObjetivo, this.sustitucionesTomadasDe(claseObjetivo)).get(toInt(conjuro?.Id));
         if (cambio !== undefined)
             return cambio ? toInt(cambio.Nivel) : null;
+        // Los que añaden sus dotes a la lista de esa clase, a su nivel.
+        const deDotes = this.conjurosDeSusDotes(claseObjetivo).find((ref) => ref.Id === toInt(conjuro?.Id));
+        if (deDotes)
+            return deDotes.Nivel;
         const nombreClaseNorm = normalizarTexto(claseObjetivo?.Nombre ?? '');
         const idClase = toNumber(claseObjetivo?.Id);
         const niveles = nivelesDeClaseDelConjuro(conjuro);
@@ -13149,7 +13170,9 @@ export class NuevoPersonajeService {
 
     /** La lista de conjuros de la clase (`listadoConjurosClase`) con lo que cambian sus niveles de sustitución. */
     private listadoConjurosDe(clase: Clase | null | undefined): ClaseConjuroRef[] {
-        return listadoConSustituciones(clase, listadoConjurosClase(clase, this.aptitudesDelPersonaje(), this.claseOrigenDe(clase ?? null)),
+        const deDotes = this.conjurosDeSusDotes(clase);
+        const suyos = listadoConjurosClase(clase, this.aptitudesDelPersonaje(), this.claseOrigenDe(clase ?? null));
+        return listadoConSustituciones(clase, [...deDotes, ...suyos.filter((ref) => !deDotes.some((d) => d.Id === toInt(ref?.Id)))],
             this.sustitucionesTomadasDe(clase), Number.MAX_SAFE_INTEGER);
     }
 
@@ -15940,7 +15963,7 @@ export class NuevoPersonajeService {
         if (tope < 0)
             return null;
         const claseNorm = normalizarTexto(clase.Nombre);
-        const nivelEnLaClase = (conjuro: Conjuro): number => nivelDelConjuroEnLaClase(conjuro, { id: toInt(clase.Id), nombre: clase.Nombre ?? '' });
+        const nivelEnLaClase = (conjuro: Conjuro): number => this.nivelDelConjuroEnSuLista(conjuro, { id: toInt(clase.Id), nombre: clase.Nombre ?? '' });
         const deEsteNivel = new Set(this.getEleccionesDelNivelEnCurso().filter((e) => e.tipo === 'conjuro').map((e) => toInt(e.idElemento)));
         const olvidables = (this.personajeCreacion.Conjuros ?? [])
             .filter((c) => esConjuroDeLaClase(c, claseNorm) && !deEsteNivel.has(toInt(c?.Id)))

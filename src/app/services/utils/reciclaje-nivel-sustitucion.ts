@@ -3,7 +3,7 @@ import { EspecialDoteDeLista } from 'src/app/interfaces/especial';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { SustitucionQueNoCumplia } from 'src/app/interfaces/sesiones';
 import type { CambioDeRasgoEnElMotor, FilaDeTablaDeClase, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
-import { conocidoDeLaClase, esConjuroDeLaClase, nivelDelConjuroEnLaClase } from 'src/app/services/nuevo-personaje.service';
+import { conocidoDeLaClase, esConjuroDeLaClase } from 'src/app/services/nuevo-personaje.service';
 import { sacarPrimero } from './correccion-ficha';
 import { minusculaInicial } from './formato-registros';
 import { textoConSigno } from './equipo-texto';
@@ -553,7 +553,7 @@ function conocidosQueCambian(motor: NuevoPersonajeService, clase: Clase, entrada
     const conocidos = (entrada.colecciones?.conjurosConocidos ?? []).filter((c) => !c.copiado && toInt(c.idClase) === hueco.idClase)
         .map((c) => {
             const conjuro = catalogo.find((k) => toInt(k?.Id) === toInt(c.idConjuro));
-            return { idConjuro: toInt(c.idConjuro), nombre: `${conjuro?.Nombre ?? `#${toInt(c.idConjuro)}`}`, nivel: nivelDelConjuroEnLaClase(conjuro, claseRef) };
+            return { idConjuro: toInt(c.idConjuro), nombre: `${conjuro?.Nombre ?? `#${toInt(c.idConjuro)}`}`, nivel: motor.nivelDelConjuroEnSuLista(conjuro, claseRef) };
         });
     const salida: ConocidosDeMas[] = [];
     const total = toInt(dA.Conjuros_conocidos_total) - toInt(dD.Conjuros_conocidos_total);

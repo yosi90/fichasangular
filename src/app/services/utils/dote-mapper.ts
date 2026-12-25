@@ -1,5 +1,5 @@
 import { modificadoresDeCaracteristicaDe } from 'src/app/services/utils/modificadores-de-caracteristica';
-import { Dote, DoteCompetenciasOtorgadas, DoteConjuroElegido, DoteGradoEspecial, DoteHabilidadesDeClase, DoteModificadores, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteMascotaNivelEfectivo, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
+import { Dote, DoteCompetenciasOtorgadas, DoteConjuroElegido, DoteConjurosDeLista, DoteGradoEspecial, DoteHabilidadesDeClase, DoteModificadores, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteMascotaNivelEfectivo, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
 import { DoteContexto, DoteContextoPersonaje, DoteContextual, DoteLegacy } from "src/app/interfaces/dote-contextual";
 import { PrerrequisitoExclusiva } from "src/app/interfaces/prerrequisito";
 import { idNombre, idNombres, textosNoVacios, toBoolean, toInt, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
@@ -143,6 +143,23 @@ function normalizeHabilidadesDeClase(raw: any): DoteHabilidadesDeClase | null {
     return habilidades.length > 0 ? { Clases: idNombres(raw?.Clases), Habilidades: habilidades } : null;
 }
 
+function normalizeConjurosDeLista(raw: any): DoteConjurosDeLista | null {
+    const conjuros = asArray(raw?.Conjuros).map((item: any) => ({
+        Id: toInt(item?.Id),
+        Nombre: toText(item?.Nombre, ''),
+        Nivel: toInt(item?.Nivel),
+        Nota: toText(item?.Nota, '').trim() || null,
+        Clases: idNombres(item?.Clases),
+    })).filter((item) => item.Id > 0);
+    const tipo = toText(raw?.Tipo, '');
+    return conjuros.length > 0 ? {
+        Tipo: tipo === 'arcano' || tipo === 'divino' ? tipo : null,
+        Nivel_minimo: raw?.Nivel_minimo === null || raw?.Nivel_minimo === undefined ? null : toInt(raw.Nivel_minimo),
+        Clases: idNombres(raw?.Clases),
+        Conjuros: conjuros,
+    } : null;
+}
+
 function normalizeGradosEspecial(raw: any): DoteGradoEspecial[] {
     return asArray(raw)
         .map((item: any) => ({
@@ -284,6 +301,7 @@ export function normalizeDoteApi(raw: any): Dote {
         Grados_especial: normalizeGradosEspecial(raw?.Grados_especial),
         Habilidades_otorgadas: normalizeHabilidadesOtorgadas(asStrictArray(raw?.Habilidades_otorgadas)),
         Habilidades_de_clase: normalizeHabilidadesDeClase(raw?.Habilidades_de_clase),
+        Conjuros_de_lista: normalizeConjurosDeLista(raw?.Conjuros_de_lista),
         Competencias_otorgadas: normalizeCompetenciasOtorgadas(raw?.Competencias_otorgadas),
         Incarnum: normalizarDoteIncarnum(raw?.Incarnum),
         // Las dotes a las que sustituye en los prerrequisitos.
@@ -387,6 +405,7 @@ export function normalizeDoteLegacy(raw: any): Dote {
         Grados_especial: normalizeGradosEspecial(raw?.Grados_especial),
         Habilidades_otorgadas: normalizeHabilidadesOtorgadas(asArray(raw?.Habilidades_otorgadas)),
         Habilidades_de_clase: normalizeHabilidadesDeClase(raw?.Habilidades_de_clase),
+        Conjuros_de_lista: normalizeConjurosDeLista(raw?.Conjuros_de_lista),
         Competencias_otorgadas: normalizeCompetenciasOtorgadas(raw?.Competencias_otorgadas),
         Incarnum: normalizarDoteIncarnum(raw?.Incarnum),
         // Las dotes a las que sustituye en los prerrequisitos.

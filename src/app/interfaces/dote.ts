@@ -126,6 +126,28 @@ export interface DoteHabilidadesDeClase {
     Habilidades: DoteHabilidadDeClase[];
 }
 
+/** Un conjuro que la dote añade a la lista de la clase elegida (`Conjuros_de_lista`). */
+export interface DoteConjuroDeLista {
+    Id: number;
+    Nombre: string;
+    /** Su nivel en esa lista, que manda sobre el que ya tuviera en ella. */
+    Nivel: number;
+    /** Si solo vale para algo: «Solo para convocar un león». */
+    Nota: string | null;
+    /** Las clases elegidas con las que entra; vacía, todas. */
+    Clases: { Id: number; Nombre: string; }[];
+}
+
+/** Los conjuros que la dote añade a la lista de una clase, elegida como extra (`Extra_clase_lanzadora`), y qué clase vale. */
+export interface DoteConjurosDeLista {
+    Tipo: 'arcano' | 'divino' | null;
+    /** El nivel de conjuro que ya tiene que lanzar con ella; `null`, ninguno. */
+    Nivel_minimo: number | null;
+    /** Las que valen; vacía, cualquiera que cumpla lo demás. */
+    Clases: { Id: number; Nombre: string; }[];
+    Conjuros: DoteConjuroDeLista[];
+}
+
 /** Una habilidad en la que da rangos la dote («Avistar +2»). `Custom`: de `habilidades_custom`. */
 export interface DoteHabilidadOtorgada {
     Id_habilidad: number;
@@ -261,6 +283,8 @@ export interface Dote {
     Habilidades_otorgadas?: DoteHabilidadOtorgada[];
     /** Las que hace de clase (Educación, los iniciados…), o `null`; los borradores de la web no la llevan. */
     Habilidades_de_clase?: DoteHabilidadesDeClase | null;
+    /** Los conjuros que añade a la lista de una clase (los iniciados), o `null`; los borradores de la web no la llevan. */
+    Conjuros_de_lista?: DoteConjurosDeLista | null;
     /** La API siempre la da (desde la auditoría de las reglas del 2026-10-26); los borradores de la web, no. */
     Competencias_otorgadas?: DoteCompetenciasOtorgadas;
     /** Magic of Incarnum: la esencia, el receptáculo, la capacidad, el chakra que abre… (`null` si no tiene). */

@@ -1,6 +1,8 @@
+import { ClaseConjuroRef } from 'src/app/interfaces/clase';
 import { Dote } from 'src/app/interfaces/dote';
 import { Id_nombre } from 'src/app/interfaces/genericas';
 import { ListaLanzamientoRaza } from 'src/app/interfaces/raza';
+import { claseValeParaLaLista } from './conjuros-de-lista-de-dotes';
 import { nivelesDeClaseDelConjuro, nivelesDeDominioDelConjuro } from './niveles-de-conjuro';
 import { compararTexto } from './orden-texto';
 import { puedeLanzarNivelConjuro } from './reglas-magia';
@@ -58,6 +60,12 @@ export interface ClaseLanzadoraParaExtras {
     espontanea?: boolean;
     /** Si ya lanza algún conjuro con ella (el paladín de 1.er nivel, no). */
     lanzaConjuros?: boolean;
+    /** El nivel de conjuro más alto que lanza con ella; sin él, no se sabe (-1). */
+    nivelQueLanza?: number;
+    /** Sus niveles en la clase, para el `nivel_de_clase` de las dotes de iniciado. */
+    nivel?: number;
+    /** Los conjuros que sus dotes añaden a la lista de la clase (`conjuros-de-lista-de-dotes.ts`), del tipo de la clase. */
+    conjurosDeDotes?: readonly ClaseConjuroRef[];
 }
 
 /** Un extra de una clase lanzadora: la clase y, en la dote que da un espacio de conjuro, su nivel. */
@@ -185,13 +193,27 @@ export function nivelMasAltoQueLanza(clase: Pick<ClaseLanzadoraParaExtras, 'nive
 }
 
 /**
- * Los extras de una dote de una clase lanzadora: sus clases que cumplen `lanzar_nivel_maximo` (del tipo que pida) y, en la
+ * Si la dote que añade conjuros a la lista de una clase (`Conjuros_de_lista`) se puede tomar con esa: una de las suyas, de su
+ * tipo y nivel, y, si la dote pide niveles de esa clase (*Iniciado de Ilmáter*: clérigo 7 o paladín 7), con ellos.
+ */
+function recibeLosConjurosDeLaDote(lista: NonNullable<Dote['Conjuros_de_lista']>, dote: Dote, clase: ClaseLanzadoraParaExtras): boolean {
+    const pedidos = toArray((dote.Prerrequisitos as Record<string, unknown> | undefined)?.['nivel_de_clase'])
+        .filter((fila: any) => toInt(fila?.Id_clase) === toInt(clase.Id)).map((fila: any) => toInt(fila?.Nivel));
+    return claseValeParaLaLista(lista, { Id: clase.Id, arcana: clase.arcana, divina: clase.divina, nivelQueLanza: clase.nivelQueLanza ?? -1 })
+        && (pedidos.length < 1 || clase.nivel === undefined || clase.nivel >= Math.min(...pedidos));
+}
+
+/**
+ * Los extras de una dote de una clase lanzadora: las que pueden recibir sus conjuros (`Conjuros_de_lista`) o, sin ellos, sus
+ * clases que cumplen `lanzar_nivel_maximo` (del tipo que pida) y, en la
  * que da un espacio de conjuro, una opción por clase y nivel (del más bajo de la clase a uno más que el más alto que lanza
  * en ella: «Hechicero, espacio de nivel 10»). Por nombre de clase y nivel.
  */
 export function extrasDeClaseLanzadora(dote: Dote | null | undefined, clases: readonly ClaseLanzadoraParaExtras[]): ExtraDeClaseLanzadora[] {
     const tipo = tipoDeLanzadorQuePide(dote);
-    const validas = sinRepetidos((clases ?? []).filter((clase) => toInt(clase?.Id) > 0 && lanzaSuNivelMaximoComo(clase, tipo)),
+    const lista = dote?.Conjuros_de_lista ?? null;
+    const vale = (clase: ClaseLanzadoraParaExtras) => lista ? recibeLosConjurosDeLaDote(lista, dote!, clase) : lanzaSuNivelMaximoComo(clase, tipo);
+    const validas = sinRepetidos((clases ?? []).filter((clase) => toInt(clase?.Id) > 0 && vale(clase)),
         (clase) => `${clase.Id}`)
         .sort((a, b) => compararTexto(a.Nombre, b.Nombre));
     if (dote?.Espacio_conjuro_adicional !== true)
@@ -370,7 +392,7 @@ function lanzablesQueCumplen(dote: Dote | null | undefined, criatura: CriaturaPa
 export function nivelesDeLosConjuros(
     conjuros: readonly { Id?: number; Nivel_clase?: readonly { Id_clase?: number; Nivel?: number; }[] | null;
         Nivel_dominio?: readonly { Id_dominio?: number; Nivel?: number; }[] | null; }[],
-    clases: readonly Pick<ClaseLanzadoraParaExtras, 'Id' | 'arcana' | 'divina' | 'listas'>[],
+    clases: readonly Pick<ClaseLanzadoraParaExtras, 'Id' | 'arcana' | 'divina' | 'listas' | 'conjurosDeDotes'>[],
     dominios: readonly Id_nombre[],
 ): Map<number, NivelDeConjuro[]> {
     const tipoDeClase = new Map<number, NivelDeConjuro['tipo'][]>(clases.map((clase) => [toInt(clase.Id),
@@ -391,6 +413,9 @@ export function nivelesDeLosConjuros(
                 .map((tipo) => ({ tipo, nivel: toInt(n.nivel) }))),
             ...nivelesDeDominioDelConjuro(conjuro).filter((n) => idsDominio.has(toInt(n.id)))
                 .map((n) => ({ tipo: 'divino' as const, nivel: toInt(n.nivel) })),
+            // Los que sus dotes añaden a la lista de una clase, con el tipo de esa clase.
+            ...clases.flatMap((clase) => (clase.conjurosDeDotes ?? []).filter((ref) => ref.Id === id)
+                .flatMap((ref) => (tipoDeClase.get(toInt(clase.Id)) ?? []).map((tipo) => ({ tipo, nivel: ref.Nivel })))),
             ...deLasListasRaciales('clase', nivelesDeClaseDelConjuro(conjuro)),
             ...deLasListasRaciales('dominio', nivelesDeDominioDelConjuro(conjuro)),
         ];
@@ -420,6 +445,8 @@ export function motivoSinExtrasDeCriatura(dote: Dote | null | undefined): string
                 : 'No tiene ninguna aptitud sortílega a la que aplicarla.';
         }
         case 'clase_lanzadora': {
+            if (dote?.Conjuros_de_lista)
+                return 'No tiene ninguna clase a cuya lista pueda añadir sus conjuros.';
             const tipo = tipoDeLanzadorQuePide(dote);
             return `No lanza conjuros del nivel más alto de ninguna clase${tipo === 'arcano' ? ' de conjuros arcanos' : tipo === 'divino' ? ' de conjuros divinos' : ''}.`;
         }

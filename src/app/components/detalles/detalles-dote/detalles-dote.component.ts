@@ -6,6 +6,7 @@ import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-
 import { UserService } from 'src/app/services/user.service';
 import { esDoteSoloEpica } from 'src/app/services/utils/dote-elegibilidad';
 import { doteSoportaArmaduras, doteSoportaEscudos } from 'src/app/services/utils/dote-extras-soportados';
+import { conjurosDeListaPorNivel } from 'src/app/services/utils/conjuros-de-lista-de-dotes';
 import { textosDeHabilidadesDeClase } from 'src/app/services/utils/habilidades-de-clase-de-dotes';
 import { FAMILIAS_DE_EXTRA, tieneLaFamilia } from 'src/app/services/utils/familias-de-extra';
 import { toInt } from 'src/app/services/utils/normalizacion';
@@ -60,6 +61,7 @@ export class DetallesDoteComponent {
             detalle: detalleDeSortilega(sortilega),
             mejora: sortilega.Mejora ? { id: sortilega.Mejora.Dote.Id, nombre: sortilega.Mejora.Dote.Nombre, usos: sortilega.Mejora.Usos_diarios } : null,
         }));
+        this.conjurosDeLista = conjurosDeListaPorNivel(this.doteData?.Conjuros_de_lista);
         this.soloEpica = esDoteSoloEpica(this.doteData);
         this.pgPorDgDivisor = Math.max(0, toInt(this.doteData?.Modificadores?.['Pg_por_dg_divisor']));
         this.deCaracteristica = frasesVisibles(this.doteData?.Modificadores_de_caracteristica);
@@ -182,6 +184,9 @@ export class DetallesDoteComponent {
     get habilidadesDeClase(): ReturnType<typeof textosDeHabilidadesDeClase> {
         return textosDeHabilidadesDeClase(this.doteData?.Habilidades_de_clase);
     }
+
+    /** Los conjuros que añade a la lista de la clase elegida, por nivel (`conjurosDeListaPorNivel`). */
+    conjurosDeLista: ReturnType<typeof conjurosDeListaPorNivel> = [];
 
     /** Los grados que suma a un especial que se suma entre clases (`Grados_especial`). */
     get gradosEspecial(): { Id_especial: number; Especial: string; Cantidad: number }[] {

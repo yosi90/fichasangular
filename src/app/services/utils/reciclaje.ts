@@ -5,7 +5,7 @@ import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { ReciclajeSubidaDto } from 'src/app/interfaces/sesiones';
 import type { DotePendienteState, DoteSelectorCandidato, DoteSeleccionConfirmada, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
-import { conocidoDeLaClase, doteDelConjuro, esConjuroDeLaClase, nivelDelConjuroEnLaClase } from 'src/app/services/nuevo-personaje.service';
+import { conocidoDeLaClase, doteDelConjuro, esConjuroDeLaClase } from 'src/app/services/nuevo-personaje.service';
 import { loNecesitaPorSusExtras } from './aptitudes-clase';
 import { claveDoteDeLaFicha, DoteDeLaFicha, sacarDoteDeLaFicha, sacarPrimero, sinLosConjurosDeDotesQueSeVan } from './correccion-ficha';
 import { textoConSigno } from './equipo-texto';
@@ -766,7 +766,7 @@ export function conocidosParaReciclar(motor: NuevoPersonajeService, entrada: Per
                 .filter((x) => !x.copiado && toInt(x.idClase) === clase.id)
                 .map((x) => {
                     const conjuro = catalogo.find((k) => toInt(k?.Id) === toInt(x.idConjuro));
-                    const nivel = nivelDelConjuroEnLaClase(conjuro, clase);
+                    const nivel = motor.nivelDelConjuroEnSuLista(conjuro, clase);
                     const nombre = `${conjuro?.Nombre ?? `#${toInt(x.idConjuro)}`}`;
                     if (nivel < 0)
                         return { idConjuro: toInt(x.idConjuro), nombre, nivel, motivo: `No está en la lista de ${clase.nombre.toLowerCase()}.` };
@@ -786,7 +786,7 @@ export function conjurosParaAprender(motor: NuevoPersonajeService, entrada: Pers
     const conoce = new Set([...(entrada.colecciones?.conjurosConocidos ?? [])
         .filter((x) => !x.copiado && toInt(x.idClase) === clase.id).map((x) => toInt(x.idConjuro)), ...yaElegidos.map((id) => toInt(id))]);
     return catalogo
-        .filter((c) => (conHomebrew || c?.Oficial !== false) && !conoce.has(toInt(c?.Id)) && nivelDelConjuroEnLaClase(c, clase) === nivel)
+        .filter((c) => (conHomebrew || c?.Oficial !== false) && !conoce.has(toInt(c?.Id)) && motor.nivelDelConjuroEnSuLista(c, clase) === nivel)
         .sort((a, b) => `${a.Nombre}`.localeCompare(`${b.Nombre}`, 'es'));
 }
 

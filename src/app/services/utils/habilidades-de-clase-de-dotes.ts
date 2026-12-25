@@ -12,7 +12,7 @@ import { normalizarTexto, toInt } from './normalizacion';
 
 /** Una dote que tiene el personaje, con el extra que eligió (0, ninguno). */
 export interface DoteConSuExtra {
-    dote: Pick<Dote, 'Habilidades_de_clase'>;
+    dote: Pick<Dote, 'Habilidades_de_clase' | 'Conjuros_de_lista'>;
     idExtra: number;
 }
 
