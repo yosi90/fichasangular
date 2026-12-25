@@ -1,6 +1,7 @@
 import { OrigenDescripcion } from 'src/app/interfaces/equipo';
 import { PersonajeEquipoPiezaDto, PersonajeModificadorEquipoDto } from 'src/app/interfaces/personajes-api';
 import { nombreConEspecialidad } from 'src/app/services/utils/habilidad-extra-visible';
+import { nombreConSuExtra } from 'src/app/services/utils/texto-visible';
 
 // Cómo enseña la web los datos del equipo (armas, armaduras, munición, materiales, aptitudes, objetos y conjuntos).
 // Guía: `docs/publica/OBJETOS_FRONT.md`.
@@ -203,7 +204,7 @@ export function detallesPiezaEquipo(pieza: PersonajeEquipoPiezaDto): string[] {
 
 /** El nombre de una pieza para distinguirla de otra igual, con su conjuro: «Varita (Bola de fuego)». */
 export function nombreConConjuro(pieza: Pick<PersonajeEquipoPiezaDto, 'nombre' | 'conjuro'>): string {
-    return pieza.conjuro ? `${pieza.nombre} (${pieza.conjuro.nombre})` : pieza.nombre;
+    return nombreConSuExtra(pieza.nombre, pieza.conjuro?.nombre);
 }
 
 /** Una pieza del equipo de la ficha con su cantidad: «Flechas ×20»; solo el nombre si es una. */
