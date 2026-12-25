@@ -2,7 +2,7 @@ import { Component, EventEmitter, HostListener, Input, Output } from '@angular/c
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCompraRequestDto } from 'src/app/interfaces/personajes-api';
 import { ModoTienda } from 'src/app/components/nuevo-personaje/tienda-equipo/tienda-equipo.component';
-import { ConjuroDeObjeto } from 'src/app/services/utils/mejoras-de-objeto';
+import { ConjuroDeObjeto } from 'src/app/services/utils/conjuro-de-objeto';
 import { ArticuloTienda, POLITICA_TIENDA_LIBRE, PoliticaTienda, ReglaDineroInicial } from 'src/app/services/utils/tienda-equipo';
 
 /**

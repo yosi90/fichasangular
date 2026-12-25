@@ -34,7 +34,7 @@ describe('TiendaEquipoComponent', () => {
     function abrir(nivel = 1): void {
         component.regla = reglaDineroInicial({ nivelEfectivo: nivel, clases: [{ Id: 9, Nombre: 'Guerrero' }], duplicaOro: false, aumentaOro: false }, catalogos);
         component.articulos = [espada, cota, flechas];
-        component.conjuros = [{ Id: 1, Nombre: 'Curar heridas leves', Escuela: { Id: 1 }, Descriptores: [] }, { Id: 2, Nombre: 'Curar heridas moderadas', Escuela: { Id: 1 }, Descriptores: [] }];
+        component.conjuros = [{ Id: 1, Nombre: 'Curar heridas leves', Escuela: { Id: 1 }, Descriptores: [], Psionico: false, Oficial: true }, { Id: 2, Nombre: 'Curar heridas moderadas', Escuela: { Id: 1 }, Descriptores: [], Psionico: false, Oficial: true }];
         component.ngOnChanges({ regla: new SimpleChange(null, component.regla, true) });
         component.ngOnInit();
     }

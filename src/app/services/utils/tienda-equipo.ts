@@ -16,8 +16,9 @@ import {
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCompraPiezaDto, PersonajeCompraRequestDto, PersonajeTipoPiezaDto } from 'src/app/interfaces/personajes-api';
 import { formatoNumero, textoConSigno, textoDestrezaMaxima, textoPeso, textoPrecio } from 'src/app/services/utils/equipo-texto';
-import { ConjuroDeObjeto, mejoraSePoneEn, mejoraValeCon } from 'src/app/services/utils/mejoras-de-objeto';
-import { ConjuroParaElLibro, valorPorNivelDeConjuro } from 'src/app/services/utils/libro-conjuros';
+import { ConjuroDeObjeto, lanzadorMinimoDelObjeto, nivelMasBajoDelConjuro } from 'src/app/services/utils/conjuro-de-objeto';
+import { mejoraSePoneEn, mejoraValeCon } from 'src/app/services/utils/mejoras-de-objeto';
+import { componentesCaros, ConjuroParaElLibro, valorPorNivelDeConjuro } from 'src/app/services/utils/libro-conjuros';
 import { esEpico, NIVEL_EPICO } from 'src/app/services/utils/niveles-epicos';
 import { normalizarTexto, redondearCentesimas, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 
@@ -60,6 +61,8 @@ export interface ArticuloTienda {
     tipoDano: number | null;
     /** Un objeto mágico o psiónico del catálogo (la campaña puede no dejarlo comprar). */
     magico: boolean;
+    /** Un objeto psiónico: el conjuro de un genérico es un poder. */
+    psionico: boolean;
     /**
      * Las cargas con las que se crea un objeto que las gasta para siempre (`Cargas` sin `Cargas_se_recuperan`): se puede
      * comprar gastado (Guía del DM, pág. 199). `null` en lo demás.
@@ -156,7 +159,7 @@ const SIN_CIFRAS: [string, string] = ['', ''];
 function articuloBase(tipo: PersonajeTipoPiezaDto, id: number, nombre: string): Omit<ArticuloTienda, 'precio' | 'peso' | 'oficial' | 'categoria' | 'sePone'> {
     return {
         tipo, id, nombre, lote: 1, generico: null, cifras: SIN_CIFRAS, pieza: null, manejo: null, pesoArmadura: null,
-        aDistancia: false, arrojadiza: false, tipoDano: null, magico: false, cargas: null, idTipoObjeto: null,
+        aDistancia: false, arrojadiza: false, tipoDano: null, magico: false, psionico: false, cargas: null, idTipoObjeto: null,
     };
 }
 
@@ -217,6 +220,7 @@ export function articuloDeObjeto(objeto: ObjetoDetalle): ArticuloTienda {
             : [objeto.Tipo?.Nombre ?? '', objeto.Ranura?.Nombre ?? '—'],
         idTipoObjeto: objeto.Tipo?.Id ?? null,
         magico: !!objeto.Tipo && objeto.Tipo.Categoria !== 'mundano',
+        psionico: objeto.Tipo?.Categoria === 'psionico',
         cargas: (objeto.Cargas ?? 0) > 0 && !objeto.Cargas_se_recuperan ? Math.trunc(objeto.Cargas ?? 0) : null,
     };
 }
@@ -272,8 +276,13 @@ export function faltaEnPieza(pieza: PiezaTienda): string | null {
         return 'Pon el nivel del conjuro';
     if (generico.Nivel_maximo !== null && pieza.nivelConjuro > generico.Nivel_maximo)
         return `Admite conjuros hasta el nivel ${generico.Nivel_maximo}`;
+    if (pieza.conjuro && pieza.nivelConjuro < nivelMasBajoDelConjuro(pieza.conjuro))
+        return `«${pieza.conjuro.Nombre}» es, como poco, de nivel ${nivelMasBajoDelConjuro(pieza.conjuro)}`;
     if (pieza.nivelLanzador === null || pieza.nivelLanzador < 1)
         return 'Pon el nivel de lanzador';
+    const minimo = pieza.conjuro ? lanzadorMinimoDelObjeto(pieza.conjuro, pieza.nivelConjuro) : 1;
+    if (pieza.nivelLanzador < minimo)
+        return `A nivel ${pieza.nivelConjuro} pide, como poco, nivel de lanzador ${minimo}`;
     return null;
 }
 
@@ -405,7 +414,8 @@ export interface LineaPrecio {
  * armas, 150 en armaduras, 6 por pieza de munición; incluida en lo mágico y en el material que cuenta como de gran
  * calidad), la magia (2.000 po × bonificador² en armas, 1.000 en armaduras y entre 50 en munición; el bonificador suma el
  * equivalente de las aptitudes; por diez si es épico), los precios fijos de las aptitudes y el coste de encantar del material; los genéricos,
- * precio por nivel × nivel del conjuro (el 0 cuenta ½) × nivel de lanzador. Sin el componente caro de los conjuros.
+ * precio por nivel × nivel del conjuro (el 0 cuenta ½) × nivel de lanzador, más lo que cueste lanzarlo (su componente caro y sus PX) por
+ * cada uso que da el objeto.
  */
 export function desglosePrecio(pieza: PiezaTienda): LineaPrecio[] {
     const articulo = pieza.articulo;
@@ -419,8 +429,12 @@ export function desglosePrecio(pieza: PiezaTienda): LineaPrecio[] {
             .map((mejora) => ({ etiqueta: mejora.Nombre, po: redondearCentesimas(mejora.Coste * cantidad) }));
         if (articulo.generico) {
             const detalle = [`conjuro de nivel ${pieza.nivelConjuro ?? 0}`, `NL ${pieza.nivelLanzador ?? 0}`, cargas].filter(Boolean).join(', ');
+            const usos = articulo.generico.Usos_componente_caro ?? 0;
+            const caro = componentesCaros(pieza.conjuro?.Coste_material, pieza.conjuro?.Coste_px) * usos;
             return [{ etiqueta: `${articulo.nombre} (${detalle})`,
-                po: redondearCentesimas(valorPorNivelDeConjuro(articulo.generico.Precio_por_nivel, pieza.nivelConjuro, pieza.nivelLanzador ?? 0) * proporcion * cantidad) }, ...mejoras];
+                po: redondearCentesimas(valorPorNivelDeConjuro(articulo.generico.Precio_por_nivel, pieza.nivelConjuro, pieza.nivelLanzador ?? 0) * proporcion * cantidad) },
+                ...(caro > 0 ? [{ etiqueta: usos > 1 ? `Lo que cuesta lanzarlo (×${usos})` : 'Lo que cuesta lanzarlo', po: redondearCentesimas(caro * proporcion * cantidad) }] : []),
+                ...mejoras];
         }
         return [{ etiqueta: gastada ? `${articulo.nombre} (${cargas})` : articulo.nombre,
             po: redondearCentesimas((articulo.precio ?? 0) * proporcion * cantidad) }, ...mejoras];

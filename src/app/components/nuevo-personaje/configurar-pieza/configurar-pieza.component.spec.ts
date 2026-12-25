@@ -73,7 +73,7 @@ describe('ConfigurarPiezaComponent', () => {
             Id, Nombre: `Gema ${Id}`, Coste: 1000, Mundana: true, Manual: { Id: 1, Nombre: 'Manual', Pagina: 1 },
             Mejora_de_objeto: { Tipos_objeto: [], Objetos: [], Conjuros: [{ Escuela: { Id: idEscuela, Nombre: 'E' } }], Suma_cd: 1, Suma_nivel_lanzador: 1, Unica: true },
         });
-        component.conjuros = [{ Id: 1, Nombre: 'Uno', Escuela: { Id: 3 }, Descriptores: [] }, { Id: 2, Nombre: 'Dos', Escuela: { Id: 4 }, Descriptores: [] }];
+        component.conjuros = [{ Id: 1, Nombre: 'Uno', Escuela: { Id: 3 }, Descriptores: [], Psionico: false, Oficial: true }, { Id: 2, Nombre: 'Dos', Escuela: { Id: 4 }, Descriptores: [], Psionico: false, Oficial: true }];
         component.pieza = nuevaPieza(articuloDeObjeto(normalizeObjeto(crearObjetoGenericoApi())));
         component.aptitudes = [mejora(1, 3), mejora(2, 3), mejora(3, 4)];
         component.disponible = null;
@@ -201,9 +201,21 @@ describe('ConfigurarPiezaComponent', () => {
         expect(fixture.nativeElement.querySelector('[aria-label="Material"]')).toBeNull();
     });
 
+    it('al elegir el conjuro, se pone a su nivel más bajo con el nivel de lanzador más bajo, y al subirlo, el de ese nivel', () => {
+        component.pieza = nuevaPieza(articuloDeObjeto(normalizeObjeto(crearObjetoGenericoApi())));
+        component.conjuros = [{ Id: 1, Nombre: 'Curar', Escuela: { Id: 1 }, Descriptores: [], Psionico: false, Oficial: true, Niveles_lanzador_minimos: [{ Nivel: 2, Nivel_lanzador: 4 }] },
+            { Id: 2, Nombre: 'Curar mente', Escuela: { Id: 1 }, Descriptores: [], Psionico: true, Oficial: true }];
+        component.ngOnChanges();
+        expect(component.conjurosPara('cur').map((conjuro) => conjuro.Id)).toEqual([1]);
+        component.elegirConjuro('Curar');
+        expect([component.borrador.nivelConjuro, component.borrador.nivelLanzador, component.nivelMasBajo, component.lanzadorMinimo]).toEqual([2, 4, 2, 4]);
+        component.ponerNivelDelConjuro(3);
+        expect([component.borrador.nivelConjuro, component.borrador.nivelLanzador]).toEqual([3, 5]);
+    });
+
     it('un genérico pide su conjuro', () => {
         component.pieza = nuevaPieza(articuloDeObjeto(normalizeObjeto(crearObjetoGenericoApi())));
-        component.conjuros = [{ Id: 1, Nombre: 'Curar heridas leves', Escuela: { Id: 1 }, Descriptores: [] }, { Id: 2, Nombre: 'Curar heridas moderadas', Escuela: { Id: 1 }, Descriptores: [] }];
+        component.conjuros = [{ Id: 1, Nombre: 'Curar heridas leves', Escuela: { Id: 1 }, Descriptores: [], Psionico: false, Oficial: true }, { Id: 2, Nombre: 'Curar heridas moderadas', Escuela: { Id: 1 }, Descriptores: [], Psionico: false, Oficial: true }];
         component.disponible = 1000;
         component.ngOnChanges();
         expect(component.motivo).toBe('Elige el conjuro');

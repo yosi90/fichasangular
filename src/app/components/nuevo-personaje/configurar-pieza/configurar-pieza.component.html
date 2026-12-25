@@ -10,7 +10,7 @@
                         <input matInput type="number" min="1" [value]="borrador.cantidad"
                             (input)="cambiar({ cantidad: numero($any($event.target).value, 1) })">
                     </mat-form-field>
-                    <mat-form-field appearance="fill" class="configurar__corto" *ngIf="borrador.articulo.cargas as maximo">
+                    <mat-form-field appearance="fill" subscriptSizing="dynamic" class="configurar__corto" *ngIf="borrador.articulo.cargas as maximo">
                         <mat-label>Cargas</mat-label>
                         <input matInput type="number" min="1" [attr.max]="maximo" [value]="borrador.cargasRestantes ?? maximo"
                             (input)="cambiar({ cargasRestantes: cargasEscritas($any($event.target).value, maximo) })">
@@ -33,12 +33,12 @@
                 <div class="configurar__fila">
                     <mat-form-field appearance="fill" class="configurar__corto">
                         <mat-label>Nivel del conjuro</mat-label>
-                        <input matInput type="number" min="0" [attr.max]="generico.Nivel_maximo" [value]="borrador.nivelConjuro"
-                            (input)="cambiar({ nivelConjuro: numero($any($event.target).value, 0) })">
+                        <input matInput type="number" [attr.min]="nivelMasBajo" [attr.max]="generico.Nivel_maximo" [value]="borrador.nivelConjuro"
+                            (input)="ponerNivelDelConjuro(numero($any($event.target).value, 0))">
                     </mat-form-field>
                     <mat-form-field appearance="fill" class="configurar__corto">
                         <mat-label>Nivel de lanzador</mat-label>
-                        <input matInput type="number" min="1" [value]="borrador.nivelLanzador"
+                        <input matInput type="number" [attr.min]="lanzadorMinimo" [value]="borrador.nivelLanzador"
                             (input)="cambiar({ nivelLanzador: numero($any($event.target).value, 1) })">
                     </mat-form-field>
                 </div>

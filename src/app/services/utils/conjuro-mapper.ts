@@ -1,4 +1,4 @@
-import { Conjuro, ListaComunConjuro, RequisitoLanzadorConjuro } from 'src/app/interfaces/conjuro';
+import { Conjuro, ListaComunConjuro, NivelLanzadorMinimo, RequisitoLanzadorConjuro } from 'src/app/interfaces/conjuro';
 import { ConjuroEditable } from 'src/app/interfaces/conjuros-api';
 import { leerEspontaneoCon } from 'src/app/services/utils/requisitos-de-extras';
 import { Subdisciplinas } from 'src/app/interfaces/disciplina-conjuros';
@@ -116,6 +116,10 @@ export function normalizeListasComunes(raw: any): ListaComunConjuro[] {
         .filter((item) => item.Id > 0 || item.Nombre.length > 0);
 }
 
+function normalizeNivelesLanzadorMinimos(raw: any): NivelLanzadorMinimo[] {
+    return toArray(raw).map((item: any) => ({ Nivel: toInt(item?.Nivel), Nivel_lanzador: toInt(item?.Nivel_lanzador, 1) }));
+}
+
 function createBaseConjuro(): Conjuro {
     return {
         Id: 0,
@@ -146,6 +150,7 @@ function createBaseConjuro(): Conjuro {
         Nivel_disciplinas: [],
         Componentes: [],
         Listas_comunes: [],
+        Niveles_lanzador_minimos: [],
         Coste_material: null,
         Coste_px: null,
         Oficial: false,
@@ -215,6 +220,7 @@ export function normalizeConjuroApi(raw: any): Conjuro {
             }))
             .filter((item) => item.Id_componente > 0 || item.Componente.trim().length > 0),
         Listas_comunes: normalizeListasComunes(raw?.Listas_comunes ?? raw?.lc),
+        Niveles_lanzador_minimos: normalizeNivelesLanzadorMinimos(raw?.Niveles_lanzador_minimos ?? raw?.nlm),
         Coste_material: toNumberOrNull(raw?.Coste_material ?? raw?.cmat),
         Coste_px: toNumberOrNull(raw?.Coste_px ?? raw?.cpx),
         Oficial: toBoolean(raw?.Oficial ?? raw?.o),
@@ -299,6 +305,7 @@ export function normalizeConjuroLegacy(raw: any): Conjuro {
             Frase_lanzador: toNullableText(item?.Frase_lanzador),
         })),
         Listas_comunes: normalizeListasComunes(raw?.Listas_comunes ?? raw?.lc),
+        Niveles_lanzador_minimos: normalizeNivelesLanzadorMinimos(raw?.Niveles_lanzador_minimos ?? raw?.nlm),
         Coste_material: toNumberOrNull(raw?.Coste_material ?? raw?.cmat),
         Coste_px: toNumberOrNull(raw?.Coste_px ?? raw?.cpx),
         Oficial: toBoolean(raw?.Oficial ?? raw?.o),

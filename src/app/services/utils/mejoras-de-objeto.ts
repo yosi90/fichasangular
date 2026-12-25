@@ -1,4 +1,5 @@
 import { EncantamientoDetalle, MejoraDeObjeto } from 'src/app/interfaces/equipo';
+import { ConjuroDeObjeto } from 'src/app/services/utils/conjuro-de-objeto';
 import { textoSumaAlConjuro } from 'src/app/services/utils/equipo-texto';
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 
@@ -6,14 +7,6 @@ import { unirLista } from 'src/app/components/detalles/ficha/ficha';
  * Las mejoras que se ponen a un objeto (`Mejora_de_objeto` de `GET /encantamientos`): las gemas de una varita y las del libro
  * de conjuros. A qué objetos van y con qué conjuros valen lo dicen los datos.
  */
-
-/** El conjuro de un objeto, con lo que miran las mejoras. */
-export interface ConjuroDeObjeto {
-    Id: number;
-    Nombre: string;
-    Escuela: { Id: number; };
-    Descriptores: readonly { Id: number; }[];
-}
 
 /** Si la mejora se pone a ese objeto, por él mismo o por su tipo. */
 export function mejoraSePoneEn(mejora: MejoraDeObjeto | null, idObjeto: number, idTipoObjeto: number | null): boolean {

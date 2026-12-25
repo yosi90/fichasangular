@@ -81,11 +81,21 @@ export interface Conjuro {
     }[];
     /** Sus listas comunes con las actitudes que vetan (C14: los santificados no son para personajes malignos). */
     Listas_comunes?: ListaComunConjuro[];
+    /**
+     * A qué niveles está en alguna lista y con qué nivel de lanzador como poco (caché `conjuros` 10): lo que pide un objeto
+     * con él (una varita, un pergamino). Vacía, no está en ninguna.
+     */
+    Niveles_lanzador_minimos?: NivelLanzadorMinimo[];
     /** Po del componente material caro (`null` si no tiene): lo suma el pergamino del que se copia al libro. */
     Coste_material?: number | null;
     /** PX que cuesta lanzarlo (`null` si no cuesta): el pergamino suma 5 po por PX. */
     Coste_px?: number | null;
     Oficial: boolean;
+}
+
+export interface NivelLanzadorMinimo {
+    Nivel: number;
+    Nivel_lanzador: number;
 }
 
 /** Una aptitud (con su extra) con la que un conjuro es espontáneo en una clase (`Nivel_clase[].Espontaneo_con`). */

@@ -25,8 +25,8 @@ const varita = articuloDeObjeto({
     Arma_base: null, Armadura_base: null, Oficial: true,
 } as any);
 
-const llamar = { Id: 9, Nombre: 'Llamar', Escuela: { Id: 3 }, Descriptores: [{ Id: 3 }] };
-const curar = { Id: 10, Nombre: 'Curar', Escuela: { Id: 3 }, Descriptores: [{ Id: 29 }] };
+const llamar = { Id: 9, Nombre: 'Llamar', Escuela: { Id: 3 }, Descriptores: [{ Id: 3 }], Psionico: false, Oficial: true };
+const curar = { Id: 10, Nombre: 'Curar', Escuela: { Id: 3 }, Descriptores: [{ Id: 29 }], Psionico: false, Oficial: true };
 
 function piezaCon(conjuro: any, aptitudes: EncantamientoDetalle[]) {
     return { ...nuevaPieza(varita), idConjuro: conjuro.Id, nombreConjuro: conjuro.Nombre, conjuro, aptitudes };

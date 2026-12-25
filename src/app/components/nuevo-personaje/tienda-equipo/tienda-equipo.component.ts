@@ -6,7 +6,7 @@ import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCompraRequestDto } from 'src/app/interfaces/personajes-api';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { textoPeso, textoPrecio, textoPrecioGenerico } from 'src/app/services/utils/equipo-texto';
-import { ConjuroDeObjeto } from 'src/app/services/utils/mejoras-de-objeto';
+import { ConjuroDeObjeto } from 'src/app/services/utils/conjuro-de-objeto';
 import { ConjuroParaElLibro, LibroTienda, PAGINAS_POR_LIBRO } from 'src/app/services/utils/libro-conjuros';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { destinoEnTablist } from 'src/app/services/utils/teclado';
@@ -59,6 +59,7 @@ interface PiezaEnConfiguracion {
     pieza: PiezaTienda;
     materiales: MaterialAplicable[];
     aptitudes: EncantamientoDetalle[];
+    conjuros: ConjuroDeObjeto[];
     /** `null` en el botín: no se paga. */
     disponible: number | null;
 }
@@ -462,6 +463,7 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
             materiales: materialesAplicables(pieza.articulo, this.materiales, this.aplicaciones)
                 .filter((item) => !this.soloOficial || item.material.Oficial),
             aptitudes: aptitudesAplicables(pieza.articulo, this.aptitudes, this.regla.epico).filter((aptitud) => !this.soloOficial || aptitud.Oficial),
+            conjuros: this.soloOficial ? this.conjuros.filter((conjuro) => conjuro.Oficial) : this.conjuros,
             // Lo que le queda más lo que ya costaba esta pieza; el botín no se paga.
             disponible: this.modo === 'botin' ? null : this.resumen.queda + yaCostaba,
         };

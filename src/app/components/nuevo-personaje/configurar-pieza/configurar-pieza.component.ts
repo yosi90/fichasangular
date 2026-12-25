@@ -1,7 +1,8 @@
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { EncantamientoDetalle } from 'src/app/interfaces/equipo';
+import { ConjuroDeObjeto, lanzadorMinimoDelObjeto, nivelMasBajoDelConjuro, vaEnElObjeto } from 'src/app/services/utils/conjuro-de-objeto';
 import { formatoNumero, textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto';
-import { ConjuroDeObjeto, mejoraValeCon, textoSumaDeLaMejora } from 'src/app/services/utils/mejoras-de-objeto';
+import { mejoraValeCon, textoSumaDeLaMejora } from 'src/app/services/utils/mejoras-de-objeto';
 import { normalizarTexto, redondearCentesimas, toInt } from 'src/app/services/utils/normalizacion';
 import {
     BONIFICADOR_TOTAL_MAXIMO,
@@ -80,6 +81,16 @@ export class ConfigurarPiezaComponent implements OnChanges {
         const articulo = this.borrador.articulo;
         const precio = articulo.generico ? `${textoPrecio(articulo.generico.Precio_por_nivel)} × nivel × NL` : textoPrecio(articulo.precio);
         return [articulo.categoria, precio, this.nueva ? 'nueva' : 'la que ya compra'].filter(Boolean).join(' · ');
+    }
+
+    /** El nivel más bajo al que se puede poner el conjuro elegido. */
+    get nivelMasBajo(): number {
+        return this.borrador.conjuro ? nivelMasBajoDelConjuro(this.borrador.conjuro) : 0;
+    }
+
+    /** El nivel de lanzador más bajo con el conjuro a ese nivel. */
+    get lanzadorMinimo(): number {
+        return this.borrador.conjuro ? lanzadorMinimoDelObjeto(this.borrador.conjuro, this.borrador.nivelConjuro ?? 0) : 1;
     }
 
     get textoBoton(): string {
@@ -178,7 +189,9 @@ export class ConfigurarPiezaComponent implements OnChanges {
         const buscado = normalizarTexto(texto, true);
         if (buscado.length < 2)
             return [];
-        return this.conjuros.filter((conjuro) => normalizarTexto(conjuro.Nombre, true).includes(buscado)).slice(0, 30);
+        const { psionico, generico } = this.borrador.articulo;
+        return this.conjuros.filter((conjuro) => vaEnElObjeto(conjuro, psionico, generico?.Nivel_maximo ?? null)
+            && normalizarTexto(conjuro.Nombre, true).includes(buscado)).slice(0, 30);
     }
 
     elegirConjuro(nombre: string): void {
@@ -191,9 +204,20 @@ export class ConfigurarPiezaComponent implements OnChanges {
         this.ponerConjuro(conjuro, texto);
     }
 
-    /** El conjuro del objeto; las mejoras que no valen con él (una gema de otra escuela) se quitan. */
+    /** El nivel del conjuro, con el nivel de lanzador más bajo con el que se puede crear el objeto a ese nivel. */
+    ponerNivelDelConjuro(nivelConjuro: number): void {
+        const { conjuro, nivelLanzador } = this.borrador;
+        this.cambiar({ nivelConjuro, nivelLanzador: conjuro ? lanzadorMinimoDelObjeto(conjuro, nivelConjuro) : nivelLanzador });
+    }
+
+    /**
+     * El conjuro del objeto, a su nivel más bajo y con el nivel de lanzador más bajo; las mejoras que no valen con él (una
+     * gema de otra escuela) se quitan.
+     */
     private ponerConjuro(conjuro: ConjuroDeObjeto | undefined, nombre: string): void {
+        const nivelConjuro = conjuro ? nivelMasBajoDelConjuro(conjuro) : this.borrador.nivelConjuro;
         this.cambiar({
+            nivelConjuro, nivelLanzador: conjuro ? lanzadorMinimoDelObjeto(conjuro, nivelConjuro ?? 0) : this.borrador.nivelLanzador,
             idConjuro: conjuro?.Id ?? null, nombreConjuro: nombre, conjuro: conjuro ?? null,
             aptitudes: this.borrador.aptitudes.filter((mejora) => mejoraValeCon(mejora.Mejora_de_objeto, conjuro ?? null)),
         });
