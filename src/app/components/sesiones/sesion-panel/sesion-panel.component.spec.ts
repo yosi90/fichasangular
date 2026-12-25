@@ -24,6 +24,8 @@ import { crearDetalleApi } from 'src/testing/personaje-detalle-api';
 import { respuestaSesiones } from 'src/testing/sesiones-api';
 import { SesionPanelComponent } from './sesion-panel.component';
 
+const BOLA_DE_FUEGO = { Id: 72, Nombre: 'Bola de fuego', Escuela: { Id: 5 }, Descriptores: [{ Id: 6, Nombre: 'Fuego' }] } as any;
+
 describe('SesionPanelComponent', () => {
     // Los trucos de la caché (`Trucos`): Ataca, Busca, Ataca (todas las criaturas) y los fines Monta (Int 1) y Combate montado (Int 2).
     const TRUCOS = leerTrucos({
@@ -83,7 +85,7 @@ describe('SesionPanelComponent', () => {
                 { provide: ArmaService, useValue: { getArmas: () => of([]) } },
                 { provide: ArmaduraService, useValue: { getArmaduras: () => of([]) } },
                 { provide: EquipoService, useValue: { getMuniciones: () => of([]) } },
-                { provide: ConjuroService, useValue: { getConjuros: () => of([]) } },
+                { provide: ConjuroService, useValue: { getConjuros: () => of([BOLA_DE_FUEGO]) } },
                 {
                     provide: AlineamientoService, useValue: {
                         getAlineamientosBasicosCatalogo: () => of([{ Id: 0, Nombre: 'No aplica' }, { Id: 1, Nombre: 'Legal bueno' },
@@ -386,6 +388,8 @@ describe('SesionPanelComponent', () => {
         // Sin campaña (`politicaCompra: null`), todo.
         expect(tienda.politica).toEqual(POLITICA_TIENDA_LIBRE);
         expect(tienda.soloOficial).toBeFalse();
+        // Con su escuela y sus descriptores: de ellos dependen las gemas que se ofrecen para una varita.
+        expect(tienda.conjuros).toEqual([BOLA_DE_FUEGO]);
 
         tienda.confirmar.emit({ dineroInicial: 132, piezas: [{ tipo: 'arma', id: 5, cantidad: 2, equipado: false }] });
         await estable();

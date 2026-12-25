@@ -73,7 +73,7 @@ describe('ConfigurarPiezaComponent', () => {
             Id, Nombre: `Gema ${Id}`, Coste: 1000, Mundana: true, Manual: { Id: 1, Nombre: 'Manual', Pagina: 1 },
             Mejora_de_objeto: { Tipos_objeto: [], Objetos: [], Conjuros: [{ Escuela: { Id: idEscuela, Nombre: 'E' } }], Suma_cd: 1, Suma_nivel_lanzador: 1, Unica: true },
         });
-        component.conjuros = [{ Id: 1, Nombre: 'Uno', Escuela: { Id: 3 } }, { Id: 2, Nombre: 'Dos', Escuela: { Id: 4 } }];
+        component.conjuros = [{ Id: 1, Nombre: 'Uno', Escuela: { Id: 3 }, Descriptores: [] }, { Id: 2, Nombre: 'Dos', Escuela: { Id: 4 }, Descriptores: [] }];
         component.pieza = nuevaPieza(articuloDeObjeto(normalizeObjeto(crearObjetoGenericoApi())));
         component.aptitudes = [mejora(1, 3), mejora(2, 3), mejora(3, 4)];
         component.disponible = null;
@@ -203,7 +203,7 @@ describe('ConfigurarPiezaComponent', () => {
 
     it('un genérico pide su conjuro', () => {
         component.pieza = nuevaPieza(articuloDeObjeto(normalizeObjeto(crearObjetoGenericoApi())));
-        component.conjuros = [{ Id: 1, Nombre: 'Curar heridas leves' }, { Id: 2, Nombre: 'Curar heridas moderadas' }];
+        component.conjuros = [{ Id: 1, Nombre: 'Curar heridas leves', Escuela: { Id: 1 }, Descriptores: [] }, { Id: 2, Nombre: 'Curar heridas moderadas', Escuela: { Id: 1 }, Descriptores: [] }];
         component.disponible = 1000;
         component.ngOnChanges();
         expect(component.motivo).toBe('Elige el conjuro');

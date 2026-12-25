@@ -11,8 +11,8 @@ import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 export interface ConjuroDeObjeto {
     Id: number;
     Nombre: string;
-    Escuela?: { Id: number; } | null;
-    Descriptores?: readonly { Id: number; }[] | null;
+    Escuela: { Id: number; };
+    Descriptores: readonly { Id: number; }[];
 }
 
 /** Si la mejora se pone a ese objeto, por él mismo o por su tipo. */
@@ -26,8 +26,8 @@ export function mejoraValeCon(mejora: MejoraDeObjeto | null, conjuro: ConjuroDeO
         return true;
     if (!conjuro)
         return false;
-    return mejora.Conjuros.some((pide) => (!pide.Escuela || pide.Escuela.Id === conjuro.Escuela?.Id)
-        && (!pide.Descriptor || (conjuro.Descriptores ?? []).some((descriptor) => descriptor.Id === pide.Descriptor?.Id))
+    return mejora.Conjuros.some((pide) => (!pide.Escuela || pide.Escuela.Id === conjuro.Escuela.Id)
+        && (!pide.Descriptor || conjuro.Descriptores.some((descriptor) => descriptor.Id === pide.Descriptor?.Id))
         && (!pide.Conjuro || pide.Conjuro.Id === conjuro.Id));
 }
 

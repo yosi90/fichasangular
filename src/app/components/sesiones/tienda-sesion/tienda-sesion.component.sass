@@ -17,6 +17,8 @@
         color: var(--rol-texto)
 
 .tienda-sesion__cabecera
+    // Pizarra también en el claro, como las demás cabeceras.
+    @include zona-oscura
     display: flex
     align-items: center
     gap: 12px
@@ -30,13 +32,12 @@
     margin: 0
     font-size: 18px
     font-weight: 500
-    color: #fff
-    @include en-claro
-        color: var(--rol-texto)
+    color: var(--rol-texto-fuerte)
 
 .tienda-sesion__cerrar
     width: 44px
     height: 44px
+    color: var(--rol-texto-fuerte)
 
 .tienda-sesion__cuerpo
     flex-grow: 1

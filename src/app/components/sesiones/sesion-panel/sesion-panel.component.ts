@@ -890,7 +890,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
                 : `${this.origenObjeto === 'botin' ? 'Botín' : 'Regalo'} de la sesión ${this.actual.numero}`);
             ref.setInput('regla', this.reglaTienda(modo));
             ref.setInput('articulos', articulos);
-            ref.setInput('conjuros', conjuros.map((conjuro) => ({ Id: conjuro.Id, Nombre: conjuro.Nombre })));
+            ref.setInput('conjuros', conjuros);
             ref.setInput('capacidadCarga', this.pj?.Capacidad_carga ?? null);
             // Al comprar, todo lo que deja su campaña; el botín o regalo no se compra: la API solo mira ahí lo homebrew.
             ref.setInput('politica', modo === 'compra' ? this.politica : POLITICA_TIENDA_LIBRE);

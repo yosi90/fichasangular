@@ -209,8 +209,9 @@ body.swal2-shown
 // sube por encima del menú; los dos no se solapan, así que solo cambia la ventana. Lo demás sigue igual: la ventana queda
 // por debajo de las ventanas de la creación (z-index 65, en la misma pestaña), de los diálogos, menús y tooltips de
 // Material (en el overlay de la CDK, z-index 1000) y de SweetAlert2, y se oculta con su pestaña. En el cajón (< 960 px)
-// el menú flota encima de todo y la ventana no se abre (necesita más de 1250 px), así que no se toca.
-.marco:not(.marco--cajon) > .marco__contenido:has(app-ventana-detalle-flotante)
+// el menú flota encima de todo y la ventana no se abre (necesita más de 1250 px), así que no se toca. Lo mismo con lo que
+// se abre a pantalla completa dentro de la zona: la tienda de una sesión y los selectores de las inserciones.
+.marco:not(.marco--cajon) > .marco__contenido:has(app-ventana-detalle-flotante, app-tienda-sesion, .selector-overlay, .selector-dialog-backdrop)
     z-index: 3
 
 // Mientras una ventana modal de Rol necesita toda la pantalla, el chat de la plataforma se oculta.
