@@ -661,6 +661,18 @@ export interface ConsumoDePieza {
     condicion: string | null;
 }
 
+/** Un ataque con un arma del equipo, con todo sumado por la API (`arma.ataques`, API 1.102.0): uno por uso y por cabeza. */
+export interface PersonajeAtaqueConArmaDto {
+    uso: 'unaMano' | 'dosManos' | 'manoTorpe' | 'arrojada' | 'distancia' | 'sinTirada';
+    /** La cabeza de un arma doble; `null` en las demás. */
+    cabeza: number | null;
+    /** «+6/+1»; `null` sin tirada de ataque. */
+    texto: string | null;
+    ataque: PersonajeTotalDto | null;
+    /** `texto`, «1d8+4»; `total`, lo que se suma a los dados. `null` si no hace daño con un dado. */
+    dano: (PersonajeTotalDto & { texto: string; }) | null;
+}
+
 export interface PersonajeEquipoPiezaDto {
     id: number;
     /** Si lo lleva encima (API 1.92.0): lo que deja no cuenta en su carga. */
@@ -694,7 +706,7 @@ export interface PersonajeEquipoPiezaDto {
     /** En un arma o armadura mágica específica (`tipo: objeto`): su arma o armadura base; `null` en las demás. */
     elementoBase: (PersonajeNombreIdDto & { tipo: 'arma' | 'armadura'; }) | null;
     /** En las armas (y las armas específicas): el daño para su tamaño y el crítico compuesto. */
-    arma: { dano: string | null; critico: string | null; } | null;
+    arma: { dano: string | null; critico: string | null; ataques: PersonajeAtaqueConArmaDto[]; } | null;
     /** En armaduras y escudos: sus cifras con la mejora, la gran calidad y el material. */
     armadura: { esEscudo: boolean; ca: number; bonDes: number | null; penalizador: number; falloArcano: number; } | null;
 }

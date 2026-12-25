@@ -1,9 +1,9 @@
 import { PersonajeService } from 'src/app/services/personaje.service';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { crearDetalleApi } from 'src/testing/personaje-detalle-api';
-import { crearEquipoFichaApi } from 'src/testing/equipo-api';
+import { ataqueConArmaApi, crearEquipoFichaApi } from 'src/testing/equipo-api';
 import { camposPdfEquipo } from './ficha-pdf-equipo';
-import { detallesPiezaEquipo, textoEquipadoPieza, textoModificadorEquipo } from './equipo-texto';
+import { desgloseDelArma, detallesPiezaEquipo, textoAtaqueDelArma, textoDanoDelArma, textoEquipadoPieza, textoModificadorEquipo } from './equipo-texto';
 import { normalizarDefensa, normalizarDinero, normalizarPiezasEquipo } from './personaje-equipo-mapper';
 import { textoDesglose, sumarPartes } from './personaje-totales';
 
@@ -43,7 +43,11 @@ describe('El equipo de la ficha', () => {
         const [cota, rodela, daga, flechas, capa, pocion] = normalizarPiezasEquipo(crearEquipoFichaApi()['equipo']);
         expect(detallesPiezaEquipo(cota)).toEqual(['Gran calidad', 'CA +5', 'Destreza máxima +2', 'Penalizador -4', 'Fallo arcano 30%', '80 lb']);
         expect(detallesPiezaEquipo(rodela)).toContain('Destreza máxima Sin límite');
-        expect(detallesPiezaEquipo(daga)).toEqual(['+1', 'Afilada', 'Daño 1d6', 'Crítico 17-20/x2', '2 lb']);
+        expect(detallesPiezaEquipo(daga)).toEqual(['+1', 'Afilada', 'Ataque +7/+2', 'Daño 1d6+1', 'Arrojada +8/+3, 1d6+1', 'Crítico 17-20/x2', '2 lb']);
+        expect(desgloseDelArma(daga)).toBe([
+            'Ataque: Ataque base +6, Fuerza +0, Mejora +1', 'Daño: Mejora +1',
+            'Ataque (arrojada): Ataque base +6, Destreza +1, Mejora +1', 'Daño (arrojada): Mejora +1',
+        ].join('\n'));
         expect(textoEquipadoPieza(daga)).toBe('Equipado (mano principal)');
         expect(textoEquipadoPieza(flechas)).toBe('');
         expect(textoEquipadoPieza(capa)).toBe('Equipado (hombros)');
@@ -94,9 +98,10 @@ describe('camposPdfEquipo', () => {
         expect(campos['escudo']).toBe('Rodela');
         expect(campos['escudo_penalizador']).toBe('-1');
         expect(campos['ataque_arma1']).toBe('Daga');
-        expect(campos['daño_arma1']).toBe('1d6');
+        expect(campos['mod_ataque_arma1']).toBe('+7/+2');
+        expect(campos['daño_arma1']).toBe('1d6+1');
         expect(campos['critico_arma1']).toBe('17-20/x2');
-        expect(campos['notas_arma1']).toBe('+1, Afilada');
+        expect(campos['notas_arma1']).toBe('+1, Afilada, Arrojada +8/+3, 1d6+1');
         expect(campos['objeto1']).toBe('Flechas ×20');
         expect(campos['objeto2']).toBe('Capa de resistencia +1');
         expect(campos['loc_objeto2']).toBe('Hombros');
@@ -130,6 +135,15 @@ describe('Los ajustes del 2026-10-25 en la ficha', () => {
         expect(pieza.elementoBase).toEqual({ id: 33, nombre: 'Espada bastarda', tipo: 'arma' });
         expect(detallesPiezaEquipo(pieza)).toEqual(['Espada bastarda', 'Gran calidad', '+2', 'Afilada', 'Daño 1d10', 'Crítico 17-20/x2', '2 lb']);
         expect(normalizarPiezasEquipo([{ ...espadaSolar, elementoBase: undefined }])[0].elementoBase).toBeNull();
+    });
+
+    it('un arma doble enseña sus dos cabezas, y una que solo se lanza, su ataque', () => {
+        const pieza = (...ataques: unknown[]) => normalizarPiezasEquipo([{ ...espadaSolar, arma: { dano: '1d8/1d6', critico: 'x2', ataques } }])[0];
+        const doble = pieza(ataqueConArmaApi('dosManos', [7], ['Fuerza', 3], '1d8+5', 1), ataqueConArmaApi('dosManos', [6], ['Fuerza', 3], '1d6+4', 2));
+        expect([textoAtaqueDelArma(doble), textoDanoDelArma(doble)]).toEqual(['+7 y +6', '1d8+5/1d6+4']);
+        expect(textoAtaqueDelArma(pieza(ataqueConArmaApi('arrojada', [5], ['Destreza', 2], '1d6+3')))).toBe('+5');
+        // Sin poder empuñarla, solo sus dados.
+        expect([textoAtaqueDelArma(pieza()), textoDanoDelArma(pieza())]).toEqual(['', '1d8/1d6']);
     });
 
     it('en el PDF va con las armas', () => {

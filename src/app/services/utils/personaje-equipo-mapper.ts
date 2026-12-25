@@ -1,4 +1,5 @@
 import {
+    PersonajeAtaqueConArmaDto,
     PersonajeDefensaTotalesDto,
     PersonajeDineroDto,
     ConsumoDePieza,
@@ -77,7 +78,11 @@ export function normalizarPiezasEquipo(raw: any): PersonajeEquipoPiezaDto[] {
             peso: toNumberOrNull(pieza?.peso),
             elementoBase: elementoBase(pieza?.elementoBase),
             arma: pieza?.arma && typeof pieza.arma === 'object'
-                ? { dano: toNullableText(pieza.arma.dano), critico: toNullableText(pieza.arma.critico) }
+                ? {
+                    dano: toNullableText(pieza.arma.dano),
+                    critico: toNullableText(pieza.arma.critico),
+                    ataques: toArray(pieza.arma.ataques).map(normalizarAtaqueConArma),
+                }
                 : null,
             armadura: pieza?.armadura && typeof pieza.armadura === 'object'
                 ? {
@@ -90,6 +95,16 @@ export function normalizarPiezasEquipo(raw: any): PersonajeEquipoPiezaDto[] {
                 : null,
         };
     });
+}
+
+function normalizarAtaqueConArma(raw: any): PersonajeAtaqueConArmaDto {
+    return {
+        uso: raw?.uso,
+        cabeza: toNumberOrNull(raw?.cabeza),
+        texto: toNullableText(raw?.texto),
+        ataque: raw?.ataque ? { total: toNumber(raw.ataque.total), desglose: toArray(raw.ataque.desglose) } : null,
+        dano: raw?.dano ? { texto: toText(raw.dano.texto), total: toNumber(raw.dano.total), desglose: toArray(raw.dano.desglose) } : null,
+    };
 }
 
 export function normalizarModificadoresEquipo(raw: any): PersonajeModificadorEquipoDto[] {

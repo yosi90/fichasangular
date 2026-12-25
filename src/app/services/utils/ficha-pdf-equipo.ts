@@ -1,6 +1,6 @@
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeEquipoPiezaDto, PersonajeTotalDto } from 'src/app/interfaces/personajes-api';
-import { detallesPiezaEquipo, formatoNumero, nombreConCantidad, textoDestrezaMaxima } from 'src/app/services/utils/equipo-texto';
+import { detallesPiezaEquipo, formatoNumero, nombreConCantidad, textoAtaqueDelArma, textoDanoDelArma, textoDestrezaMaxima } from 'src/app/services/utils/equipo-texto';
 import { toArray, toNumber } from 'src/app/services/utils/normalizacion';
 import { sumarPartes } from 'src/app/services/utils/personaje-totales';
 
@@ -26,8 +26,7 @@ function notasPieza(pieza: PersonajeEquipoPiezaDto, sinPrefijos: string[]): stri
 /**
  * Los campos de la hoja que salen del equipo de la ficha (`defensa`, `equipo`, `pesoEquipo`, `dinero` y lo que suma el
  * equipo a las salvaciones). Sin defensa ni equipo (el borrador de la creación, las fichas antiguas) no da nada y la hoja
- * se queda como siempre. Lo que la hoja pide y la API aún no calcula (el ataque de cada arma, la velocidad con la
- * armadura) se deja en blanco.
+ * se queda como siempre. Lo que la hoja pide y la API aún no calcula (la velocidad con la armadura) se deja en blanco.
  */
 export function camposPdfEquipo(pj: Personaje): Record<string, string> {
     const campos: Record<string, string> = {};
@@ -86,9 +85,10 @@ export function camposPdfEquipo(pj: Personaje): Record<string, string> {
         usadas.add(arma);
         const n = indice + 1;
         campos[`ataque_arma${n}`] = nombreConCantidad(arma);
-        campos[`daño_arma${n}`] = arma.arma?.dano ?? '';
+        campos[`mod_ataque_arma${n}`] = textoAtaqueDelArma(arma);
+        campos[`daño_arma${n}`] = textoDanoDelArma(arma);
         campos[`critico_arma${n}`] = arma.arma?.critico ?? '';
-        campos[`notas_arma${n}`] = notasPieza(arma, ['Daño ', 'Crítico ']);
+        campos[`notas_arma${n}`] = notasPieza(arma, ['Ataque ', 'Daño ', 'Crítico ']);
     });
 
     piezas

@@ -352,6 +352,19 @@ export function crearEquipoCatalogosApi(cambios: Record<string, any> = {}): Reco
     };
 }
 
+/** Un ataque de un arma del equipo como lo da la API (`arma.ataques`), con una mejora de +1 al ataque y al daño. */
+export function ataqueConArmaApi(uso: string, bonificadores: number[], [caracteristica, modificador]: [string, number], dano: string, cabeza: number | null = null) {
+    const parte = (tipo: string, origen: string, valor: number) => ({ tipo, origen, valor });
+    return {
+        uso, cabeza, bonificadores, texto: bonificadores.map((b) => `+${b}`).join('/'),
+        ataque: { total: bonificadores[0], desglose: [
+            parte('ataqueBase', 'Ataque base', bonificadores[0] - modificador - 1), parte('caracteristica', caracteristica, modificador), parte('equipo', 'Mejora', 1),
+        ] },
+        dano: { texto: dano, total: 1, desglose: [parte('equipo', 'Mejora', 1)] },
+        condicionales: { ataque: [], dano: [] },
+    };
+}
+
 /**
  * Lo que trae la ficha (`GET /personajes/{id}`) de un personaje con equipo: una cota de mallas y una rodela puestas, una
  * daga empuñada, 20 flechas, una capa de resistencia +1 y una poción de curar heridas leves; para mezclar con
@@ -376,7 +389,9 @@ export function crearEquipoFichaApi(cambios: Record<string, any> = {}): Record<s
         equipo: [
             pieza({ id: 1, orden: 1, tipo: 'armadura', elemento: { id: 8, nombre: 'Cota de mallas' }, nombre: 'Cota de mallas', equipado: true, granCalidad: true, peso: 80, armadura: { esEscudo: false, ca: 5, bonDes: 2, penalizador: -4, falloArcano: 30 } }),
             pieza({ id: 2, orden: 2, tipo: 'armadura', elemento: { id: 14, nombre: 'Rodela' }, nombre: 'Rodela', equipado: true, peso: 10, armadura: { esEscudo: true, ca: 1, bonDes: null, penalizador: -1, falloArcano: 5 } }),
-            pieza({ id: 3, orden: 3, tipo: 'arma', elemento: { id: 5, nombre: 'Daga' }, nombre: 'Daga', equipado: true, empunadura: { id: 1, nombre: 'Mano principal' }, bonificadorMejora: 1, encantamientos: [{ id: 1, nombre: 'Afilada', cabeza: 1 }], peso: 2, arma: { dano: '1d6', critico: '17-20/x2' } }),
+            pieza({ id: 3, orden: 3, tipo: 'arma', elemento: { id: 5, nombre: 'Daga' }, nombre: 'Daga', equipado: true, empunadura: { id: 1, nombre: 'Mano principal' }, bonificadorMejora: 1, encantamientos: [{ id: 1, nombre: 'Afilada', cabeza: 1 }], peso: 2, arma: { dano: '1d6', critico: '17-20/x2', ataques: [
+                ataqueConArmaApi('unaMano', [7, 2], ['Fuerza', 0], '1d6+1'), ataqueConArmaApi('arrojada', [8, 3], ['Destreza', 1], '1d6+1'),
+            ] } }),
             pieza({ id: 4, orden: 4, tipo: 'municion', elemento: { id: 1, nombre: 'Flechas' }, nombre: 'Flechas', cantidad: 20, peso: 3 }),
             pieza({ id: 5, orden: 5, tipo: 'objeto', elemento: { id: 40, nombre: 'Capa de resistencia +1' }, nombre: 'Capa de resistencia +1', equipado: true, ranura: { id: 4, nombre: 'Hombros' }, peso: 1 }),
             pieza({ id: 6, orden: 6, tipo: 'objeto', elemento: { id: 1, nombre: 'Poción' }, nombre: 'Poción', cantidad: 2, conjuro: { id: 1, nombre: 'Curar heridas leves' }, nivelConjuro: 1, nivelLanzador: 1, notas: 'Para el camino' }),

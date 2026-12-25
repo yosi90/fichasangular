@@ -329,7 +329,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 7 con las arrojadizas que faltaban, cuatro armas y `Sin_tirada_de_ataque` (el explosionador de arena, fuera de
     // *Desarmar a distancia*; tanda 8w con la revisión del máster; API 1.67.0).
     // 9 con `Grupo_competencia` (`{ Id, Nombre }` o `null`: las armas de fuego, una sola competencia para todas; API 1.93.0).
-    { key: "armas", label: "Armas", schemaVersion: 9 },
+    // 10 con `Fuerza_al_dano` (qué suma la Fuerza a su daño a distancia; API 1.102.0).
+    { key: "armas", label: "Armas", schemaVersion: 10 },
     { key: "armaduras", label: "Armaduras", schemaVersion: 6 },
     // 5 desde `De_siempre_en_el_rasgo` en cada objetivo (2026-11-12).
     // 7 con `Campo_ficha` en cada tipo, los tipos «Mejora de la armadura» y «Mejora del escudo», y `Cifra_ficha` y

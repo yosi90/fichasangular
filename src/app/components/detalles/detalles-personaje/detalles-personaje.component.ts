@@ -59,6 +59,7 @@ import { textoDadosRaciales } from 'src/app/services/utils/avance-dg';
 import { esNombreComodin } from 'src/app/services/utils/comodin';
 import { AYUDA_MASCOTA_INACTIVA, NOTA_MASCOTA_INACTIVA } from 'src/app/services/utils/mascota-cupos';
 import {
+    desgloseDelArma,
     detallesPiezaEquipo,
     formatoNumero,
     nombreConCantidad,
@@ -2069,7 +2070,7 @@ ${envejecimiento}` : edades;
             piezas: piezas.map((pieza) => ({
                 texto: nombreConCantidad(pieza),
                 nota: [textoEquipadoPieza(pieza), ...detallesPiezaEquipo(pieza)].filter(Boolean).join(' · '),
-                ayuda: this.texto(pieza.notas),
+                ayuda: [desgloseDelArma(pieza), this.texto(pieza.notas)].filter(Boolean).join('\n'),
                 clave: `${pieza.id}`,
                 ref: pieza,
             })),

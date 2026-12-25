@@ -410,7 +410,8 @@ describe('FichaPersonajeService', () => {
         expect(campo('armadura')).toBe('Cota de mallas');
         expect(campo('escudo')).toBe('Rodela');
         expect(campo('ataque_arma1')).toBe('Daga');
-        expect(campo('daño_arma1')).toBe('1d6');
+        expect(campo('mod_ataque_arma1')).toBe('+7/+2');
+        expect(campo('daño_arma1')).toBe('1d6+1');
         expect(campo('objeto1')).toBe('Flechas ×20');
         expect(campo('peso_total')).toBe('96');
         expect(campo('monedas_oro')).toBe('12,5');

@@ -1,5 +1,5 @@
 import { CambiosArmadura, MaterialCambio, OrigenDescripcion } from 'src/app/interfaces/equipo';
-import { PersonajeEquipoPiezaDto, PersonajeModificadorEquipoDto } from 'src/app/interfaces/personajes-api';
+import { PersonajeAtaqueConArmaDto, PersonajeEquipoPiezaDto, PersonajeModificadorEquipoDto, PersonajeTotalDto } from 'src/app/interfaces/personajes-api';
 import { nombreConEspecialidad } from 'src/app/services/utils/habilidad-extra-visible';
 import { nombreConSuExtra } from 'src/app/services/utils/texto-visible';
 
@@ -186,6 +186,46 @@ export function textoModificadorEquipo(modificador: PersonajeModificadorEquipoDt
     });
 }
 
+/** Los ataques de un arma (dos en una doble, uno por cabeza) y, aparte, lanzarla si también se empuña (la daga). */
+function ataquesDelArma(pieza: PersonajeEquipoPiezaDto): { suyos: PersonajeAtaqueConArmaDto[]; arrojada?: PersonajeAtaqueConArmaDto; } {
+    const ataques = pieza.arma?.ataques ?? [];
+    const suyos = ataques.filter((a) => a.uso !== 'arrojada');
+    // Una que solo se lanza (la jabalina) no tiene otro.
+    return suyos.length > 0 ? { suyos, arrojada: ataques.find((a) => a.uso === 'arrojada') } : { suyos: ataques };
+}
+
+/** El ataque de un arma con todo sumado: «+6/+1» (en un arma doble con dos distintos, «+7 y +6»); vacío sin tirada. */
+export function textoAtaqueDelArma(pieza: PersonajeEquipoPiezaDto): string {
+    return [...new Set(ataquesDelArma(pieza).suyos.map((a) => a.texto ?? ''))].filter(Boolean).join(' y ');
+}
+
+/** El daño de un arma con todo sumado: «1d8+4», «1d6+4/1d6+3» en una doble; los dados, si la ficha no trae sus ataques. */
+export function textoDanoDelArma(pieza: PersonajeEquipoPiezaDto): string {
+    return ataquesDelArma(pieza).suyos.map((a) => a.dano?.texto ?? '').filter(Boolean).join('/') || (pieza.arma?.dano ?? '');
+}
+
+function textosDeAtaque(pieza: PersonajeEquipoPiezaDto): string[] {
+    const ataque = textoAtaqueDelArma(pieza);
+    const dano = textoDanoDelArma(pieza);
+    const arrojada = ataquesDelArma(pieza).arrojada;
+    return [
+        ataque ? `Ataque ${ataque}` : '',
+        dano ? `Daño ${dano}` : '',
+        arrojada ? `Arrojada ${[arrojada.texto, arrojada.dano?.texto].filter(Boolean).join(', ')}` : '',
+    ].filter(Boolean);
+}
+
+/** De dónde sale el ataque y el daño de un arma, una línea cada uno: «Ataque: Ataque base +3, Fuerza +3»; vacío sin ellos. */
+export function desgloseDelArma(pieza: PersonajeEquipoPiezaDto): string {
+    const varias = (pieza.arma?.ataques ?? []).length > 1;
+    return (pieza.arma?.ataques ?? []).flatMap((a) => {
+        const cual = !varias ? '' : a.uso === 'arrojada' ? ' (arrojada)' : a.cabeza ? ` (cabeza ${a.cabeza})` : '';
+        const linea = (nombre: string, total: PersonajeTotalDto | null) => total && total.desglose.length > 0
+            ? [`${nombre}${cual}: ${total.desglose.map((p) => `${p.origen} ${textoConSigno(p.valor)}`).join(', ')}`] : [];
+        return [...linea('Ataque', a.ataque), ...linea('Daño', a.dano)];
+    }).join('\n');
+}
+
 /**
  * Lo que se enseña de una pieza del equipo de la ficha, además de su nombre: el material, la gran calidad, la mejora,
  * las aptitudes, el conjuro de un genérico, las cifras de un arma o armadura, las cargas y el peso.
@@ -206,7 +246,7 @@ export function detallesPiezaEquipo(pieza: PersonajeEquipoPiezaDto): string[] {
     }
     if (pieza.sumaAlConjuro) detalles.push(textoSumaAlConjuro(pieza.sumaAlConjuro));
     if (pieza.indiceFuerza !== null) detalles.push(`Índice de Fuerza ${textoConSigno(pieza.indiceFuerza)}`);
-    if (pieza.arma?.dano) detalles.push(`Daño ${pieza.arma.dano}`);
+    detalles.push(...textosDeAtaque(pieza));
     if (pieza.arma?.critico) detalles.push(`Crítico ${pieza.arma.critico}`);
     if (pieza.armadura) {
         detalles.push(`CA ${textoConSigno(pieza.armadura.ca)}`);
