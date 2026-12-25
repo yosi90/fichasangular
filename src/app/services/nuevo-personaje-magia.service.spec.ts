@@ -745,6 +745,12 @@ describe('Reglas de la magia: nivel de lanzador, característica mínima y punto
         expect((conPsionico(9) as any).resolverNivelPoderPsionicoMaximo()).toBe(0);
     });
 
+    it('si ya manifiesta poderes del nivel más alto de la tabla de su clase, con la característica que piden', () => {
+        // La tabla del psiónico de prueba llega al nivel 1 de poder: con Int 11 lo manifiesta; con 10, no.
+        expect([10, 11].map((inteligencia) => (conPsionico(inteligencia) as any).resolverNivelPoderPsionicoMaximo())).toEqual([0, 1]);
+        expect([10, 11].map((inteligencia) => (conPsionico(inteligencia) as any).manifiestaPoderesDeSuNivelMaximo())).toEqual([false, true]);
+    });
+
     it('la reserva de los prerrequisitos cuenta los aumentos de prestigio: psiónico 1 con un aumento, como uno de nivel 2', () => {
         // 6 de la tabla de nivel 2 y ⌊3 × 2 / 2⌋ = 3 adicionales.
         expect((conPsionico(16, 1) as any).resolverReservaPsionicaActual()).toBe(9);

@@ -200,6 +200,7 @@ import {
     nivelDeClaveConjuro,
     nivelConjuroMaximoDeLaTabla,
     nivelConjuroMinimoDeLaTabla,
+    nivelPoderMaximoDeLaTabla,
     nivelLanzadorDeClase,
     prohibidasAlEspecializarse,
     puedeLanzarNivelConjuro,
@@ -6635,43 +6636,31 @@ export class NuevoPersonajeService {
         });
     }
 
+    /** Las clases del desglose de ese tipo, con los niveles de conjuro o de poder que ya lanza (`nivelesConjuroLanzablesClase`). */
+    private nivelesLanzablesPorClase(tipo: 'arcano' | 'divino' | 'psionico'): Array<{ clase: Clase; niveles: number[]; }> {
+        const bandera = ({ arcano: 'Arcanos', divino: 'Divinos', psionico: 'Psionicos' } as const)[tipo];
+        return (this.personajeCreacion?.desgloseClases ?? []).flatMap((entrada) => {
+            const clase = this.obtenerClaseDeDesglose(entrada);
+            return clase?.Conjuros?.[bandera]
+                ? [{ clase, niveles: this.nivelesConjuroLanzablesClase(clase, `${entrada?.Nombre ?? ''}`.trim()) }] : [];
+        });
+    }
+
     /** El nivel de conjuro más alto de ese tipo que el personaje puede lanzar (con la característica a 10 + nivel). */
     private resolverNivelConjuroMaximoPorTipo(tipo: 'arcano' | 'divino'): number {
-        let maximo = -1;
-        (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
-            const nombre = `${entrada?.Nombre ?? ''}`.trim();
-            const clase = this.obtenerClaseDeDesglose(entrada);
-            if (!clase)
-                return;
-            if (tipo === 'arcano' && !clase?.Conjuros?.Arcanos)
-                return;
-            if (tipo === 'divino' && !clase?.Conjuros?.Divinos)
-                return;
-            maximo = Math.max(maximo, ...this.nivelesConjuroLanzablesClase(clase, nombre));
-        });
-        return Math.max(0, maximo);
+        return Math.max(0, ...this.nivelesLanzablesPorClase(tipo).flatMap(({ niveles }) => niveles));
     }
 
     /** El nivel de poder más alto que el personaje puede manifestar (con la característica a 10 + nivel). */
     private resolverNivelPoderPsionicoMaximo(): number {
-        let maximo = -1;
-        (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
-            const clase = this.obtenerClaseDeDesglose(entrada);
-            if (!clase?.Conjuros?.Psionicos)
-                return;
-            maximo = Math.max(maximo, ...this.nivelesConjuroLanzablesClase(clase, `${entrada?.Nombre ?? ''}`.trim()));
-        });
-        return Math.max(0, maximo);
+        return Math.max(0, ...this.nivelesLanzablesPorClase('psionico').flatMap(({ niveles }) => niveles));
     }
 
     /** Si con alguna de sus clases psiónicas ya manifiesta el nivel de poder más alto de la tabla de esa clase. */
     private manifiestaPoderesDeSuNivelMaximo(): boolean {
-        return (this.personajeCreacion?.desgloseClases ?? []).some((entrada) => {
-            const clase = this.obtenerClaseDeDesglose(entrada);
-            if (!clase?.Conjuros?.Psionicos)
-                return false;
-            const maximo = Math.max(-1, ...(clase.Desglose_niveles ?? []).map((fila) => toInt(fila?.Nivel_max_poder_accesible_nivel_lanzadorPsionico, -1)));
-            return maximo > 0 && this.nivelesConjuroLanzablesClase(clase, `${entrada?.Nombre ?? ''}`.trim()).includes(maximo);
+        return this.nivelesLanzablesPorClase('psionico').some(({ clase, niveles }) => {
+            const maximo = nivelPoderMaximoDeLaTabla(clase);
+            return maximo > 0 && niveles.includes(maximo);
         });
     }
 

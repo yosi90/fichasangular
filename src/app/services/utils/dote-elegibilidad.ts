@@ -221,6 +221,17 @@ function tipoDeLanzadorPedido(entry: Record<string, any>): { pedido: 'arcano' | 
     return { pedido, evaluable: pedido !== null || tipo === 'cualquiera' };
 }
 
+/** Un prerrequisito que se tiene o no se tiene, sin nada que leer en su fila (`licantropo`, `poder_seleccionar_familiar`…). */
+function buildEvaluacionSiNo(entry: Record<string, any>, cumple: boolean): EvaluacionItem {
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), evaluable: true, cumple, razonUnknown: '' };
+}
+
+/** Un prerrequisito que pide algo concreto por su id, sin nombre que valga en su lugar (`racial`, `sortilega_conjuro`). */
+function buildEvaluacionPorId(entry: Record<string, any>, keys: string[], loTiene: (id: number) => boolean, razonUnknown: string): EvaluacionItem {
+    const id = primerIdPositivo(entry, keys);
+    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), evaluable: id > 0, cumple: id > 0 && loTiene(id), razonUnknown };
+}
+
 function normalizarClavePrerrequisito(key: string): string {
     return normalizarTexto(`${key ?? ''}`).replace(/\s+/g, '_');
 }
@@ -783,7 +794,7 @@ function evaluateFamily(
         return entries.map((entry) => {
             // De una clase psiónica (Manifestación mejorada, Manual de psiónica expandido; API 1.86.0).
             if (normalizarTexto(`${pick(entry, ['Tipo', 'tipo']) ?? ''}`) === 'psionico')
-                return { grupoOpcional: grupoOpcionalPrerrequisito(entry), evaluable: true, cumple: ctx.manifiestaSuNivelMaximo === true, razonUnknown: '' };
+                return buildEvaluacionSiNo(entry, ctx.manifiestaSuNivelMaximo === true);
             const { pedido, evaluable } = tipoDeLanzadorPedido(entry);
             return {
                 grupoOpcional: grupoOpcionalPrerrequisito(entry),
@@ -812,40 +823,20 @@ function evaluateFamily(
     }
     // Un conjuro concreto como aptitud sortílega (Intensificar la oscuridad; API 1.85.0).
     if (keyNorm === 'sortilega_conjuro') {
-        return entries.map((entry) => {
-            const idConjuro = primerIdPositivo(entry, ['Id_conjuro', 'id_conjuro']);
-            return {
-                grupoOpcional: grupoOpcionalPrerrequisito(entry),
-                evaluable: idConjuro > 0,
-                cumple: idConjuro > 0 && !!ctx.conjurosSortilegos?.has(idConjuro),
-                razonUnknown: 'Prerrequisito sortilega_conjuro con formato no reconocido',
-            };
-        });
+        return entries.map((entry) => buildEvaluacionPorId(entry, ['Id_conjuro', 'id_conjuro'],
+            (id) => !!ctx.conjurosSortilegos?.has(id), 'Prerrequisito sortilega_conjuro con formato no reconocido'));
     }
     // Una deidad tutelar, cualquiera (Creyente auténtico; API 1.85.0).
     if (keyNorm === 'deidad_patrona')
         return entries.map((entry) => evaluarDeidadPatrona(entry, ctx.deidad));
     // Un rasgo racial concreto (el sigilo de poder que mejora cada sigilo mejorado; API 1.86.0).
     if (keyNorm === 'racial') {
-        return entries.map((entry) => {
-            const idRacial = primerIdPositivo(entry, ['Id_racial', 'id_racial']);
-            return {
-                grupoOpcional: grupoOpcionalPrerrequisito(entry),
-                evaluable: idRacial > 0,
-                cumple: idRacial > 0 && (ctx.raciales ?? []).some((racial) => toInt(racial.id) === idRacial),
-                razonUnknown: 'Prerrequisito racial con formato no reconocido',
-            };
-        });
+        return entries.map((entry) => buildEvaluacionPorId(entry, ['Id_racial', 'id_racial'],
+            (id) => (ctx.raciales ?? []).some((racial) => toInt(racial.id) === id), 'Prerrequisito racial con formato no reconocido'));
     }
     // Ser licántropo, de la clase que sea (Conjurar en forma de licántropo; API 1.86.0).
-    if (keyNorm === 'licantropo') {
-        return entries.map((entry) => ({
-            grupoOpcional: grupoOpcionalPrerrequisito(entry),
-            evaluable: true,
-            cumple: ctx.esLicantropo === true,
-            razonUnknown: '',
-        }));
-    }
+    if (keyNorm === 'licantropo')
+        return entries.map((entry) => buildEvaluacionSiNo(entry, ctx.esLicantropo === true));
     if (keyNorm === 'conjuros_escuela')
         return entries.map((entry) => buildEvaluacionConjuroEscuela(entry, ctx));
     if (keyNorm === 'lanz_espontaneo')
@@ -872,14 +863,8 @@ function evaluateFamily(
         return entries.map((entry) => buildEvaluacionTipoCriatura(entry, ctx));
     if (keyNorm === 'tipo_dote')
         return entries.map((entry) => buildEvaluacionTipoDote(entry, ctx, 'Prerrequisito tipo_dote con formato no reconocido', true));
-    if (keyNorm === 'poder_seleccionar_companero') {
-        return entries.map((entry) => ({
-            grupoOpcional: grupoOpcionalPrerrequisito(entry),
-            evaluable: true,
-            cumple: !!ctx.puedeSeleccionarCompanero,
-            razonUnknown: 'Prerrequisito de poder elegir compañero no interpretable',
-        }));
-    }
+    if (keyNorm === 'poder_seleccionar_companero')
+        return entries.map((entry) => buildEvaluacionSiNo(entry, !!ctx.puedeSeleccionarCompanero));
     if (keyNorm === 'reserva_psionica')
         return entries.map((entry) => buildEvaluacionNumeroMinimo(entry, toNumber(ctx.reservaPsionica), 'Prerrequisito reserva_psionica con formato no reconocido'));
     // Las dotes de monstruo: el mínimo de cada una contra lo de la criatura (`DoteEvaluacionContexto`, sin él, 0).
@@ -900,24 +885,14 @@ function evaluateFamily(
         return entries.map((entry) => buildEvaluacionNumeroMinimo(entry, toNumber(ctx.nivelPoderPsionicoMaximo), 'Prerrequisito lanzar_poder_psionico_nivel con formato no reconocido'));
     if (CLAVES_PRERREQUISITOS_INCARNUM.includes(keyNorm)) {
         const incarnum = ctx.incarnum ?? incarnumParaPrerrequisitos(null);
-        return entries.map((entry) => ({
-            grupoOpcional: grupoOpcionalPrerrequisito(entry),
-            evaluable: true,
-            cumple: !!cumplePrerrequisitoIncarnum(keyNorm, entry, incarnum, toNumber(ctx.lanzador?.arcano)),
-            razonUnknown: '',
-        }));
+        return entries.map((entry) => buildEvaluacionSiNo(entry,
+            !!cumplePrerrequisitoIncarnum(keyNorm, entry, incarnum, toNumber(ctx.lanzador?.arcano))));
     }
     // Lo que confirma el jugador o el máster (Liderazgo épico, la puntuación de Liderazgo; tanda 8d).
     if (keyNorm === 'narrativo')
         return entries.map(evaluarNarrativo);
-    if (keyNorm === 'poder_seleccionar_familiar') {
-        return entries.map((entry) => ({
-            grupoOpcional: grupoOpcionalPrerrequisito(entry),
-            evaluable: true,
-            cumple: !!ctx.puedeSeleccionarFamiliar,
-            razonUnknown: 'Prerrequisito poder_seleccionar_familiar no interpretable',
-        }));
-    }
+    if (keyNorm === 'poder_seleccionar_familiar')
+        return entries.map((entry) => buildEvaluacionSiNo(entry, !!ctx.puedeSeleccionarFamiliar));
 
     return entries.map((entry) => ({
         grupoOpcional: grupoOpcionalPrerrequisito(entry),

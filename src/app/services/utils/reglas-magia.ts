@@ -214,6 +214,11 @@ export function nivelConjuroMaximoDeLaTabla(clase: Pick<Clase, 'Desglose_niveles
     return niveles.length > 0 ? niveles[niveles.length - 1] : -1;
 }
 
+/** El nivel de poder más alto de la tabla de una clase psiónica, en cualquiera de sus filas; -1 si no manifiesta poderes. */
+export function nivelPoderMaximoDeLaTabla(clase: Pick<Clase, 'Desglose_niveles'> | null | undefined): number {
+    return Math.max(-1, ...(clase?.Desglose_niveles ?? []).map((fila) => toInt(fila?.Nivel_max_poder_accesible_nivel_lanzadorPsionico, -1)));
+}
+
 /**
  * El nivel de conjuro más bajo al que la clase tiene acceso en su tabla, o -1 si no lanza: el 0 en el mago, el 1 en el
  * paladín y el explorador, sin conjuros de nivel 0 (C2 de la revisión del máster de la tanda 4 de las reglas épicas).

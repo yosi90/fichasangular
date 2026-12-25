@@ -15,7 +15,7 @@ import {
 } from './dote-extras-de-criatura';
 import { normalizeContexto, normalizeDoteApi } from './dote-mapper';
 import { normalizarCamposCreacionRaza } from './raza-mapper';
-import { nivelConjuroMaximoDeLaTabla, nivelConjuroMinimoDeLaTabla } from './reglas-magia';
+import { nivelConjuroMaximoDeLaTabla, nivelConjuroMinimoDeLaTabla, nivelPoderMaximoDeLaTabla } from './reglas-magia';
 
 // Las dotes de una clase lanzadora (reglas épicas, tanda 4; Guía del DM, págs. 209-210): Capacidad de conjuros mejorada
 // y Conocimiento de conjuros, su extra, su prerrequisito `lanzar_nivel_maximo` y lo que lee la web del contrato.
@@ -111,5 +111,11 @@ describe('Las dotes de una clase lanzadora (reglas épicas, tanda 4)', () => {
         expect([nivelConjuroMaximoDeLaTabla(paladin), nivelConjuroMinimoDeLaTabla(paladin)]).toEqual([2, 1]);
         expect(nivelConjuroMaximoDeLaTabla(clase([{ Nivel_0: -1 }]))).toBe(-1);
         expect([nivelConjuroMaximoDeLaTabla(null), nivelConjuroMinimoDeLaTabla(null)]).toEqual([-1, -1]);
+    });
+
+    it('el nivel de poder más alto de la tabla de una clase psiónica', () => {
+        const filas = [1, 3, 2].map((maximo, i) => ({ Nivel: i + 1, nivel_max_poder_accesible_nivel_lanzadorPsionico: maximo }));
+        expect(nivelPoderMaximoDeLaTabla(normalizeClase({ Id: 1, Nombre: 'Clase', Conjuros: {}, Desglose_niveles: filas }))).toBe(3);
+        expect(nivelPoderMaximoDeLaTabla(null)).toBe(-1);
     });
 });
