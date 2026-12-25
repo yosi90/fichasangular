@@ -3,6 +3,7 @@ import { Dote, DoteCompetenciasOtorgadas, DoteConjuroElegido, DoteConjurosDeList
 import { DoteContexto, DoteContextoPersonaje, DoteContextual, DoteLegacy } from "src/app/interfaces/dote-contextual";
 import { PrerrequisitoExclusiva } from "src/app/interfaces/prerrequisito";
 import { idNombre, idNombres, textosNoVacios, toBoolean, toInt, toIntOrNull, toNullableText, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
+import { leerArmasNaturales } from './armas-naturales';
 import { leerComodin } from './comodin';
 import { banderasDeExtra } from './familias-de-extra';
 import { porNombre } from './orden-texto';
@@ -211,12 +212,14 @@ function normalizePrerrequisitosLegacy(raw: any): { [key: string]: any[] } {
     return output;
 }
 
-/** Las armas y grupos de armas con los que da competencia la dote (`Competencias_otorgadas`). */
+/** Las armas, las armaduras y sus grupos con los que da competencia la dote (`Competencias_otorgadas`). */
 function normalizeCompetenciasOtorgadas(raw: any): DoteCompetenciasOtorgadas {
     const item = (valor: any) => ({ Id: toNumber(valor?.Id, 0), Nombre: toText(valor?.Nombre, "") });
     return {
         Armas: asArray(raw?.Armas).map((arma: any) => ({ ...item(arma), Arma_comodin: leerComodin(arma?.Arma_comodin) })),
         Grupos_arma: idNombres(raw?.Grupos_arma, { filtro: 'conIdONombre' }),
+        Armaduras: asArray(raw?.Armaduras).map((armadura: any) => ({ ...item(armadura), Armadura_comodin: leerComodin(armadura?.Armadura_comodin) })),
+        Grupos_armadura: idNombres(raw?.Grupos_armadura, { filtro: 'conIdONombre' }),
     };
 }
 
@@ -303,6 +306,7 @@ export function normalizeDoteApi(raw: any): Dote {
         Habilidades_de_clase: normalizeHabilidadesDeClase(raw?.Habilidades_de_clase),
         Conjuros_de_lista: normalizeConjurosDeLista(raw?.Conjuros_de_lista),
         Competencias_otorgadas: normalizeCompetenciasOtorgadas(raw?.Competencias_otorgadas),
+        Armas_naturales: leerArmasNaturales(raw?.Armas_naturales),
         Incarnum: normalizarDoteIncarnum(raw?.Incarnum),
         // Las dotes a las que sustituye en los prerrequisitos.
         Cuenta_como: idNombres(raw?.Cuenta_como),
@@ -407,6 +411,7 @@ export function normalizeDoteLegacy(raw: any): Dote {
         Habilidades_de_clase: normalizeHabilidadesDeClase(raw?.Habilidades_de_clase),
         Conjuros_de_lista: normalizeConjurosDeLista(raw?.Conjuros_de_lista),
         Competencias_otorgadas: normalizeCompetenciasOtorgadas(raw?.Competencias_otorgadas),
+        Armas_naturales: leerArmasNaturales(raw?.Armas_naturales),
         Incarnum: normalizarDoteIncarnum(raw?.Incarnum),
         // Las dotes a las que sustituye en los prerrequisitos.
         Cuenta_como: idNombres(raw?.Cuenta_como),

@@ -44,7 +44,7 @@ describe('El equipo de la ficha', () => {
         expect(detallesPiezaEquipo(cota)).toEqual(['Gran calidad', 'CA +5', 'Destreza máxima +2', 'Penalizador -4', 'Fallo arcano 30%', '80 lb']);
         expect(detallesPiezaEquipo(rodela)).toContain('Destreza máxima Sin límite');
         expect(detallesPiezaEquipo(daga)).toEqual(['+1', 'Afilada', 'Ataque +7/+2', 'Daño 1d6+1', 'Arrojada +8/+3, 1d6+1', 'Crítico 17-20/x2', '2 lb']);
-        expect(desgloseDelArma(daga)).toBe([
+        expect(desgloseDelArma(daga.arma?.ataques)).toBe([
             'Ataque: Ataque base +6, Fuerza +0, Mejora +1', 'Daño: Mejora +1',
             'Ataque (arrojada): Ataque base +6, Destreza +1, Mejora +1', 'Daño (arrojada): Mejora +1',
         ].join('\n'));
@@ -82,6 +82,16 @@ describe('camposPdfEquipo', () => {
             { tipo: 'bonificador', origen: 'Armadura natural', valor: 3, bonificador: 'Armadura natural' },
             { tipo: 'bonificador', origen: 'Amuleto', valor: 1, bonificador: 'Mejora de la armadura natural' });
         expect(camposPdfEquipo(pj)['armadura_natural']).toBe('5'); // La ficha de ejemplo ya trae 1.
+    });
+
+    it('las armas naturales, en los huecos de armas que quedan (API 1.103.0)', () => {
+        const garra = { Id_arma_natural: 2, Arma_natural: 'Garra', Cantidad: 2, Dano: '1d4', Primaria: true, Forma: 'normal', Texto: '2 garras 1d4',
+            Ataques: [{ uso: 'natural', cabeza: null, texto: '+3', ataque: { total: 3, desglose: [] }, dano: { texto: '1d4-2', total: -2, minimo: 1, desglose: [] } }] };
+        const campos = (cambios: Record<string, any>) => camposPdfEquipo(fichaDeLaApi({ ...cambios, armasNaturales: [garra] }));
+        const con = campos(crearEquipoFichaApi());
+        expect([con['ataque_arma1'], con['ataque_arma2'], con['mod_ataque_arma2'], con['daño_arma2'], con['critico_arma2']])
+            .toEqual(['Daga', 'Garra (2)', '+3', '1d4-2 (mínimo 1)', '20/x2']);
+        expect(campos({})['ataque_arma1']).toBe('Garra (2)');
     });
 
     it('rellena la defensa, la armadura, el escudo, las armas, los objetos, el peso y el dinero', () => {

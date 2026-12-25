@@ -5940,7 +5940,7 @@ export class NuevoPersonajeService {
         const clasesLanzadoras = this.clasesLanzadorasDelPersonaje();
         const dominios = idNombres(this.personajeCreacion.Dominios);
         return {
-            armasNaturales: tiposDeArmasNaturales(this.razaSeleccionada, plantillas, this.armasNaturalesDeAptitudes()),
+            armasNaturales: tiposDeArmasNaturales(this.razaSeleccionada, plantillas, this.armasNaturalesDeAptitudesYDotes()),
             ataquesEspeciales: this.ataquesEspecialesDelPersonaje(),
             sortilegas: this.personajeCreacion.Sortilegas ?? [],
             clasesLanzadoras,
@@ -6434,7 +6434,7 @@ export class NuevoPersonajeService {
             // Las de su raza (resuelta a su edad), sus aptitudes de clase (el golpetazo y las garras de una clase de
             // monstruo) y sus plantillas, en la forma en que más tiene (el licántropo: la animal o la híbrida).
             armasNaturales: contarArmasNaturales(this.razaSeleccionada, this.estadoFlujo.plantillas.seleccionadas ?? [],
-                this.armasNaturalesDeAptitudes()),
+                this.armasNaturalesDeAptitudesYDotes()),
             catalogoRegiones,
             incarnum: incarnumParaPrerrequisitos(this.getIncarnumBorrador()),
             reservaPsionica: this.resolverReservaPsionicaActual(idDoteJuzgada),
@@ -6474,7 +6474,7 @@ export class NuevoPersonajeService {
             sinCaracteristicas: this.sinPuntuacionDeConstitucion() ? [CARACTERISTICAS.indexOf('Constitucion') + 1] : [],
             tiposCriatura: identidad.tiposCriatura.map((t) => toInt(t.id)),
             subtipos: identidad.subtipos.map((s) => toInt(s.id)),
-            armasNaturales: (id) => contarArmasNaturalesDelTipo(id, raza, plantillas, this.armasNaturalesDeAptitudes()),
+            armasNaturales: (id) => contarArmasNaturalesDelTipo(id, raza, plantillas, this.armasNaturalesDeAptitudesYDotes()),
             alcance: pj.Alcance ?? undefined,
             alineamiento: getVectorDesdeNombreBasico(`${pj.Alineamiento ?? ''}`),
             deidad: deidad && {
@@ -7335,6 +7335,7 @@ export class NuevoPersonajeService {
                 ),
                 ...clavesDeEntidades(this.razaSeleccionada?.Competencias?.Armaduras),
                 ...this.competenciasDeSusAptitudes().Armaduras,
+                ...competenciasDeDotes(this.personajeCreacion?.DotesContextuales).armaduras,
             ]
         );
     }
@@ -7374,6 +7375,7 @@ export class NuevoPersonajeService {
                 ),
                 ...clavesDeEntidades(this.razaSeleccionada?.Competencias?.Grupos_armadura),
                 ...this.competenciasDeSusAptitudes().Grupos_armadura,
+                ...competenciasDeDotes(this.personajeCreacion?.DotesContextuales).gruposArmadura,
             ]
         );
     }
@@ -13990,9 +13992,9 @@ export class NuevoPersonajeService {
     /**
      * Las armas naturales que dan las aptitudes del personaje (`Armas_naturales` del especial: el golpetazo de las clases
      * de monstruo, el mordisco y las dos garras del necrófago), con el daño del extra que tiene de cada una: la última que
-     * ganó, que es la de su nivel (1d6 el golpetazo de un engendro de 7.º).
+     * ganó, que es la de su nivel (1d6 el golpetazo de un engendro de 7.º), y las que dan sus dotes (*Cola de dragón*).
      */
-    private armasNaturalesDeAptitudes(): ArmaNatural[] {
+    private armasNaturalesDeAptitudesYDotes(): ArmaNatural[] {
         const porId = this.especialesNivelPorId();
         const ultimas = new Map<number, ArmaNatural[]>();
         (this.personajeCreacion?.Claseas ?? []).forEach((aptitud) => {
@@ -14001,7 +14003,7 @@ export class NuevoPersonajeService {
             if (armas.length > 0)
                 ultimas.set(id, armas);
         });
-        return Array.from(ultimas.values()).flat();
+        return [...ultimas.values(), ...(this.personajeCreacion?.DotesContextuales ?? []).map((d) => d?.Dote?.Armas_naturales ?? [])].flat();
     }
 
     /**

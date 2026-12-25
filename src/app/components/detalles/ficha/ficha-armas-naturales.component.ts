@@ -1,21 +1,26 @@
 import { Component, Input } from '@angular/core';
-import { ArmaNatural, ArmaNaturalPlantilla } from 'src/app/interfaces/arma-natural';
+import { ArmaNatural, ArmaNaturalPersonaje, ArmaNaturalPlantilla } from 'src/app/interfaces/arma-natural';
+import { desgloseDelArma, textoAtaqueNatural } from 'src/app/services/utils/equipo-texto';
 
 /**
  * Las armas naturales de una raza, una plantilla o un monstruo como dato, una por línea con la frase de la API («2 garras
  * 1d4», «Mordisco 1d6 (ataque secundario)», «Golpetazo (si no tiene ya)»). Va dentro de una `<app-ficha-seccion>` (la
  * que proyecta `<app-ficha-cuerpo>`); sin datos, la pantalla pinta en su lugar la sección con el texto de siempre. El
  * arma de una plantilla que trae su daño en cada tamaño (`Danos_por_tamano`, API 1.29.0: el golpetazo del perdido) lo
- * lleva detrás, en pequeño («Menudo 1d2, Pequeño 1d3, Mediano 1d4…»).
+ * lleva detrás, en pequeño («Menudo 1d2, Pequeño 1d3, Mediano 1d4…»). En la ficha de un personaje, cada una con su ataque y su
+ * daño (`Ataques`), y de dónde salen al pasar por encima.
  */
 @Component({
     selector: 'app-ficha-armas-naturales',
     template: `
         <ul class="ficha-lista">
             <li class="ficha-lista__item" *ngFor="let arma of armas; trackBy: trackByArma">
-                <span>{{arma.Texto}}<span class="ficha-dato__detalle" *ngIf="danosPorTamano(arma) as danos">: {{danos}}</span></span>
+                <span [matTooltip]="desglose(arma)" [matTooltipDisabled]="!desglose(arma)" matTooltipClass="tt-accent tt-multiline">{{arma.Texto}}<span
+                    class="ficha-dato__detalle" *ngIf="danosPorTamano(arma) as danos">: {{danos}}</span><span
+                    class="ficha-dato__detalle" *ngIf="ataque(arma) as ataque"> · {{ataque}}</span></span>
             </li>
-        </ul>`,
+        </ul>
+        <p class="ficha-dato__detalle" *ngIf="conSusAtaques">Con un arma en la mano, todas son secundarias.</p>`,
     standalone: false
 })
 export class FichaArmasNaturalesComponent {
@@ -26,6 +31,20 @@ export class FichaArmasNaturalesComponent {
         return ((arma as ArmaNaturalPlantilla).Danos_por_tamano ?? [])
             .map((d) => `${d.Tamano} ${d.Dano}`.trim())
             .join(', ');
+    }
+
+    /** En la ficha de un personaje, su ataque y su daño con todo sumado («Ataque +9, daño 1d4+3»). */
+    ataque(arma: ArmaNatural): string {
+        return textoAtaqueNatural({ Ataques: [], De_toque: false, ...arma });
+    }
+
+    /** De dónde salen, una línea cada uno. */
+    desglose(arma: ArmaNatural): string {
+        return desgloseDelArma((arma as ArmaNaturalPersonaje).Ataques);
+    }
+
+    get conSusAtaques(): boolean {
+        return this.armas.some((arma) => this.ataque(arma).length > 0);
     }
 
     trackByArma(indice: number, arma: ArmaNatural): string {

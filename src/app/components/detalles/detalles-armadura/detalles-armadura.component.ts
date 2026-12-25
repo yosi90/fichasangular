@@ -52,9 +52,10 @@ export class DetallesArmaduraComponent {
         const armadura = this.armadura;
         if (!armadura)
             return '';
+        const exotico = armadura.Exotica ? (armadura.Es_escudo ? 'Exótico' : 'Exótica') : null;
         return armadura.Es_escudo
-            ? unirTipo(['Escudo', armadura.Tipo_escudo?.Nombre])
-            : unirTipo(['Armadura', armadura.Peso_armadura?.Nombre]);
+            ? unirTipo(['Escudo', armadura.Tipo_escudo?.Nombre, exotico])
+            : unirTipo(['Armadura', armadura.Peso_armadura?.Nombre, exotico]);
     }
 
     private construirDatos(): DatoFicha[] {
@@ -81,6 +82,7 @@ export class DetallesArmaduraComponent {
                 valor: armadura.Correr_multiplicador === 0 ? 'No se puede correr'
                     : tieneNumeroVisible(armadura.Correr_multiplicador) ? `×${armadura.Correr_multiplicador}` : null,
             },
+            { etiqueta: 'Competencia', valor: this.competencia() },
             { etiqueta: 'Precio', valor: tieneNumeroVisible(armadura.Precio) ? textoPrecio(armadura.Precio) : null },
             { etiqueta: 'Peso', valor: tieneNumeroVisible(armadura.Peso) ? textoPeso(armadura.Peso) : null },
             { etiqueta: 'Tamaño', valor: armadura.Tamano?.Nombre },
@@ -90,6 +92,17 @@ export class DetallesArmaduraComponent {
             { etiqueta: 'Ponérsela deprisa', valor: armadura.Tiempo_poner_rapido },
             { etiqueta: 'Quitársela', valor: armadura.Tiempo_quitar },
         ];
+    }
+
+    /** Con qué se domina, si no es con las de su peso o su tipo: «Armaduras ligeras», «La misma que Escudo extremo de madera». */
+    private competencia(): string | null {
+        const como = this.armadura?.Competencia_como;
+        if (como?.Peso_armadura)
+            return `Armaduras ${como.Peso_armadura.Nombre.toLowerCase()}s`;
+        if (como?.Tipo_escudo)
+            return `Escudo ${como.Tipo_escudo.Nombre.toLowerCase()}`;
+        const iguales = (this.armadura?.Equivalentes ?? []).map((otra) => otra.Nombre);
+        return iguales.length > 0 ? `La misma que ${iguales.join(', ')}` : null;
     }
 
     /** «20 pies (de 30) · 15 pies (de 20)», si la tiene. */

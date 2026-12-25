@@ -97,14 +97,15 @@ export function normalizarPiezasEquipo(raw: any): PersonajeEquipoPiezaDto[] {
     });
 }
 
-function normalizarAtaqueConArma(raw: any): PersonajeAtaqueConArmaDto {
+/** Un ataque de un arma del equipo (`arma.ataques`) o de un arma natural (`Ataques`). */
+export function normalizarAtaqueConArma(raw: any): PersonajeAtaqueConArmaDto {
     const dano = normalizarTotal(raw?.dano);
     return {
         uso: raw?.uso,
         cabeza: toNumberOrNull(raw?.cabeza),
         texto: toNullableText(raw?.texto),
         ataque: normalizarTotal(raw?.ataque),
-        dano: dano && { ...dano, texto: toText(raw.dano.texto) },
+        dano: dano && { ...dano, texto: toText(raw.dano.texto), minimo: toNumberOrNull(raw.dano.minimo) },
     };
 }
 
@@ -124,6 +125,7 @@ export function normalizarModificadoresEquipo(raw: any): PersonajeModificadorEqu
             supera: toNullableText(mod?.supera),
             condicion: toNullableText(mod?.condicion),
             soloSuArma: toBoolean(mod?.soloSuArma),
+            ambito: toNullableText(mod?.ambito),
             sumado: toBoolean(mod?.sumado),
         };
     });

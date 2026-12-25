@@ -13,6 +13,7 @@ import { uidDeFila } from 'src/app/components/shared/insercion-marco/filas-repet
 import type { FilaDeLista } from 'src/app/components/shared/lista-de-catalogo/lista-de-catalogo.component';
 import { minusculaInicial } from './formato-registros';
 import { toArray, toBoolean, toInt, toNullableText, toText } from './normalizacion';
+import { normalizarAtaqueConArma } from './personaje-equipo-mapper';
 
 /*
  * Las armas naturales como dato (`docs/publica/endpoints/catalogos.md`, «Armas naturales como dato»): su lectura (la
@@ -65,6 +66,8 @@ export function leerArmasNaturalesPersonaje(raw: any): ArmaNaturalPersonaje[] {
     return toArray(raw).map((item) => ({
         ...armaNatural(item),
         Forma: FORMAS_PERSONAJE.includes(item?.Forma) ? item.Forma : 'normal' as const,
+        De_toque: toBoolean(item?.De_toque),
+        Ataques: toArray(item?.Ataques).map(normalizarAtaqueConArma),
     })).filter(conDato);
 }
 

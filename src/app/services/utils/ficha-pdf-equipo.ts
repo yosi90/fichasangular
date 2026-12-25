@@ -1,6 +1,6 @@
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeEquipoPiezaDto, PersonajeTotalDto } from 'src/app/interfaces/personajes-api';
-import { detallesPiezaEquipo, formatoNumero, nombreConCantidad, textoAtaqueDelArma, textoDanoDelArma, textoDestrezaMaxima } from 'src/app/services/utils/equipo-texto';
+import { detallesPiezaEquipo, formatoNumero, nombreConCantidad, textoAtaqueDelArma, textoDano, textoDanoDelArma, textoDestrezaMaxima } from 'src/app/services/utils/equipo-texto';
 import { toArray, toNumber } from 'src/app/services/utils/normalizacion';
 import { sumarPartes } from 'src/app/services/utils/personaje-totales';
 
@@ -21,6 +21,19 @@ function notasPieza(pieza: PersonajeEquipoPiezaDto, sinPrefijos: string[]): stri
         .filter((detalle) => !sinPrefijos.some((prefijo) => detalle.startsWith(prefijo)) && !detalle.endsWith(' lb'))
         .concat(pieza.notas ? [pieza.notas] : [])
         .join(', ');
+}
+
+/** Sus armas naturales con su ataque, en los huecos de armas que deja el equipo. Todas hacen crítico con un 20, ×2. */
+function ponerArmasNaturales(campos: Record<string, string>, pj: Personaje, ocupados: number): void {
+    (pj?.Armas_naturales ?? []).filter((arma) => arma.Ataques.length > 0).slice(0, ARMAS_EN_HOJA - ocupados).forEach((arma, indice) => {
+        const n = ocupados + indice + 1;
+        const [ataque] = arma.Ataques;
+        campos[`ataque_arma${n}`] = arma.Cantidad > 1 ? `${arma.Arma_natural} (${arma.Cantidad})` : arma.Arma_natural;
+        campos[`mod_ataque_arma${n}`] = ataque.texto ?? '';
+        campos[`daño_arma${n}`] = textoDano(ataque);
+        campos[`critico_arma${n}`] = ataque.dano ? '20/x2' : '';
+        campos[`notas_arma${n}`] = arma.De_toque ? 'De toque' : '';
+    });
 }
 
 /**
@@ -50,8 +63,10 @@ export function camposPdfEquipo(pj: Personaje): Record<string, string> {
         campos['monedas_oro'] = formatoNumero(pj.Dinero.po);
 
     const piezas = [...(pj?.Equipo ?? [])];
-    if (piezas.length < 1)
+    if (piezas.length < 1) {
+        ponerArmasNaturales(campos, pj, 0);
         return campos;
+    }
 
     const puesta = (escudo: boolean) => piezas.find((pieza) => pieza.equipado && pieza.armadura?.esEscudo === escudo)
         ?? piezas.find((pieza) => pieza.armadura?.esEscudo === escudo);
@@ -90,6 +105,7 @@ export function camposPdfEquipo(pj: Personaje): Record<string, string> {
         campos[`critico_arma${n}`] = arma.arma?.critico ?? '';
         campos[`notas_arma${n}`] = notasPieza(arma, ['Ataque ', 'Daño ', 'Crítico ']);
     });
+    ponerArmasNaturales(campos, pj, armas.length);
 
     piezas
         .filter((pieza) => !usadas.has(pieza))

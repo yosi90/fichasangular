@@ -27,6 +27,12 @@ export interface ArmaduraDetalle extends TextoEquipo {
     Tiempo_poner: string | null;
     Tiempo_poner_rapido: string | null;
     Tiempo_quitar: string | null;
+    /** Ningún grupo de competencia la da: hace falta su dote (API 1.103.0). */
+    Exotica: boolean;
+    /** Se domina como las armaduras de ese peso o los escudos de ese tipo (la dastana); `null`, como la suya. */
+    Competencia_como: { Peso_armadura: EquipoRef | null; Tipo_escudo: EquipoRef | null; } | null;
+    /** La competencia con una vale para la otra. */
+    Equivalentes: EquipoRef[];
     Oficial: boolean;
 }
 

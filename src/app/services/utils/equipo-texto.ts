@@ -1,3 +1,4 @@
+import { ArmaNaturalPersonaje } from 'src/app/interfaces/arma-natural';
 import { CambiosArmadura, MaterialCambio, OrigenDescripcion } from 'src/app/interfaces/equipo';
 import { PersonajeAtaqueConArmaDto, PersonajeEquipoPiezaDto, PersonajeModificadorEquipoDto, PersonajeTotalDto } from 'src/app/interfaces/personajes-api';
 import { nombreConEspecialidad } from 'src/app/services/utils/habilidad-extra-visible';
@@ -169,6 +170,8 @@ export function textoAplicaA(aplica: {
 export function ayudaDeModificadorEquipo(modificador: PersonajeModificadorEquipoDto): string {
     if (modificador.sumado)
         return 'Ya está sumado en la ficha';
+    if (modificador.ambito)
+        return 'Ya está sumado en esos ataques';
     if (modificador.condicion)
         return 'Solo en ese caso: no se suma';
     return modificador.soloSuArma ? 'Solo en los ataques de esa arma' : 'No se suma: tiene otro mayor del mismo tipo';
@@ -204,9 +207,14 @@ export function textoAtaqueDelArma(pieza: PersonajeEquipoPiezaDto): string {
     return [...new Set(ataquesDelArma(pieza).suyos.map((a) => a.texto ?? ''))].filter(Boolean).join(' y ');
 }
 
+/** El daño de un ataque: «1d8+4»; el que podría quedar por debajo, «1d4-2 (mínimo 1)». */
+export function textoDano(ataque: PersonajeAtaqueConArmaDto): string {
+    return ataque.dano ? `${ataque.dano.texto}${ataque.dano.minimo ? ` (mínimo ${ataque.dano.minimo})` : ''}` : '';
+}
+
 /** El daño de un arma con todo sumado: «1d8+4», «1d6+4/1d6+3» en una doble; los dados, si la ficha no trae sus ataques. */
 export function textoDanoDelArma(pieza: PersonajeEquipoPiezaDto): string {
-    return ataquesDelArma(pieza).suyos.map((a) => a.dano?.texto ?? '').filter(Boolean).join('/') || (pieza.arma?.dano ?? '');
+    return ataquesDelArma(pieza).suyos.map(textoDano).filter(Boolean).join('/') || (pieza.arma?.dano ?? '');
 }
 
 function textosDeAtaque(pieza: PersonajeEquipoPiezaDto): string[] {
@@ -216,14 +224,21 @@ function textosDeAtaque(pieza: PersonajeEquipoPiezaDto): string[] {
     return [
         ataque ? `Ataque ${ataque}` : '',
         dano ? `Daño ${dano}` : '',
-        arrojada ? `Arrojada ${[arrojada.texto, arrojada.dano?.texto].filter(Boolean).join(', ')}` : '',
+        arrojada ? `Arrojada ${[arrojada.texto, textoDano(arrojada)].filter(Boolean).join(', ')}` : '',
     ].filter(Boolean);
 }
 
+/** El ataque y el daño de un arma natural con todo sumado: «Ataque +9, daño 1d4+3»; vacío sin ellos (la forma animal). */
+export function textoAtaqueNatural(arma: Pick<ArmaNaturalPersonaje, 'Ataques' | 'De_toque'>): string {
+    return arma.Ataques.map((a) => [
+        a.texto ? `Ataque${arma.De_toque ? ' de toque' : ''} ${a.texto}` : '', a.dano ? `daño ${textoDano(a)}` : '',
+    ].filter(Boolean).join(', ')).join(' y ');
+}
+
 /** De dónde sale el ataque y el daño de un arma, una línea cada uno: «Ataque: Ataque base +3, Fuerza +3»; vacío sin ellos. */
-export function desgloseDelArma(pieza: PersonajeEquipoPiezaDto): string {
-    const varias = (pieza.arma?.ataques ?? []).length > 1;
-    return (pieza.arma?.ataques ?? []).flatMap((a) => {
+export function desgloseDelArma(ataques: readonly PersonajeAtaqueConArmaDto[] | null | undefined): string {
+    const varias = (ataques ?? []).length > 1;
+    return (ataques ?? []).flatMap((a) => {
         const cual = !varias ? '' : a.uso === 'arrojada' ? ' (arrojada)' : a.cabeza ? ` (cabeza ${a.cabeza})` : '';
         const linea = (nombre: string, total: PersonajeTotalDto | null) => total && total.desglose.length > 0
             ? [`${nombre}${cual}: ${partesEnLinea(total.desglose)}`] : [];

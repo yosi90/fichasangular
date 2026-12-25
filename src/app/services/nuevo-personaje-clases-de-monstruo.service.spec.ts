@@ -345,7 +345,7 @@ describe('NuevoPersonajeService (clases de monstruo: habilidades, RD y armas nat
         expect(estado(svc)).toBe('eligible');
         // Con el daño de su nivel: a 7.º, mordisco 1d8 y garras 1d4.
         subir(svc, claseMonstruo, 5);
-        expect((svc as any).armasNaturalesDeAptitudes().map((arma: any) => `${arma.Cantidad} ${arma.Arma_natural} ${arma.Dano}`))
+        expect((svc as any).armasNaturalesDeAptitudesYDotes().map((arma: any) => `${arma.Cantidad} ${arma.Arma_natural} ${arma.Dano}`))
             .toEqual(['1 Mordisco 1d8', '2 Garra 1d4']);
     });
 });

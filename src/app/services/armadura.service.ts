@@ -10,7 +10,7 @@ import { Observable, map } from "rxjs";
 import { environment } from "src/environments/environment";
 import { ArmaduraDetalle } from "../interfaces/armadura";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
-import { idNombre, toArray, toBoolean, toNullableText, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
+import { idNombre, idNombres, toArray, toBoolean, toNullableText, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 import { normalizeTextoEquipo } from 'src/app/services/utils/equipo-mapper';
 import { normalizeManualApi } from 'src/app/services/utils/manual-mapper';
 import { cacheRtdbOApi, escucharRtdb } from './catalogo-api';
@@ -39,6 +39,12 @@ export function normalizeArmadura(raw: any): ArmaduraDetalle {
         Tiempo_poner: toNullableText(raw?.Tiempo_poner),
         Tiempo_poner_rapido: toNullableText(raw?.Tiempo_poner_rapido),
         Tiempo_quitar: toNullableText(raw?.Tiempo_quitar),
+        Exotica: toBoolean(raw?.Exotica),
+        Competencia_como: raw?.Competencia_como ? {
+            Peso_armadura: idNombre(raw.Competencia_como.Peso_armadura, { filtro: 'conIdONombre' }),
+            Tipo_escudo: idNombre(raw.Competencia_como.Tipo_escudo, { filtro: 'conIdONombre' }),
+        } : null,
+        Equivalentes: idNombres(raw?.Equivalentes),
         Oficial: toBoolean(raw?.Oficial),
     };
 }

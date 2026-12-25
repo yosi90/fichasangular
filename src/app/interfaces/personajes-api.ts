@@ -663,14 +663,17 @@ export interface ConsumoDePieza {
 
 /** Un ataque con un arma del equipo, con todo sumado por la API (`arma.ataques`, API 1.102.0): uno por uso y por cabeza. */
 export interface PersonajeAtaqueConArmaDto {
-    uso: 'unaMano' | 'dosManos' | 'manoTorpe' | 'arrojada' | 'distancia' | 'sinTirada';
+    uso: 'unaMano' | 'dosManos' | 'manoTorpe' | 'arrojada' | 'distancia' | 'sinTirada' | 'natural';
     /** La cabeza de un arma doble; `null` en las demás. */
     cabeza: number | null;
     /** «+6/+1»; `null` sin tirada de ataque. */
     texto: string | null;
     ataque: PersonajeTotalDto | null;
-    /** `texto`, «1d8+4»; `total`, lo que se suma a los dados. `null` si no hace daño con un dado. */
-    dano: (PersonajeTotalDto & { texto: string; }) | null;
+    /**
+     * `texto`, «1d8+4»; `total`, lo que se suma a los dados; `minimo`, 1 si podría hacer menos (un golpe hace al menos 1 punto).
+     * `null` si no hace daño con un dado.
+     */
+    dano: (PersonajeTotalDto & { texto: string; minimo: number | null; }) | null;
 }
 
 export interface PersonajeEquipoPiezaDto {
@@ -727,6 +730,8 @@ export interface PersonajeModificadorEquipoDto {
     condicion: string | null;
     /** Lo que un arma suma al ataque o al daño: solo a los suyos. */
     soloSuArma?: boolean;
+    /** Los ataques a los que se limita y en los que ya está sumado (`sin_armas_y_naturales`); `null`, los demás. */
+    ambito?: string | null;
     /** Si cuenta en la ficha. */
     sumado: boolean;
 }

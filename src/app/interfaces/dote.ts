@@ -1,3 +1,4 @@
+import type { ArmaNatural } from './arma-natural';
 import { PrerrequisitoItem } from './prerrequisito';
 import { RequisitosDeExtra } from './especial';
 import { Comodin } from './comodin';
@@ -168,6 +169,9 @@ export interface DoteHabilidadOtorgada {
 export interface DoteCompetenciasOtorgadas {
     Armas: { Id: number; Nombre: string; Arma_comodin?: Comodin | null; }[];
     Grupos_arma: { Id: number; Nombre: string; }[];
+    /** Las armaduras y los escudos (API 1.103.0): la «Elegir» (`Armadura_comodin`) es la que se elige como extra. */
+    Armaduras?: { Id: number; Nombre: string; Armadura_comodin?: Comodin | null; }[];
+    Grupos_armadura?: { Id: number; Nombre: string; }[];
 }
 
 /**
@@ -289,6 +293,8 @@ export interface Dote {
     Conjuros_de_lista?: DoteConjurosDeLista | null;
     /** La API siempre la da (desde la auditoría de las reglas del 2026-10-26); los borradores de la web, no. */
     Competencias_otorgadas?: DoteCompetenciasOtorgadas;
+    /** Las armas naturales que da (*Cola de dragón*; API 1.103.0): las tiene si no tenía tantas de ese tipo. */
+    Armas_naturales?: ArmaNatural[];
     /** Magic of Incarnum: la esencia, el receptáculo, la capacidad, el chakra que abre… (`null` si no tiene). */
     Incarnum?: DoteIncarnum | null;
     /** Las dotes a las que sustituye en los prerrequisitos (Dureza azur cuenta como Dureza). */

@@ -40,6 +40,15 @@ describe('competencias-armas (MJ cap. 5)', () => {
         expect(resultado.grupos).toEqual([{ id: 1, nombre: 'Todas las armas sencillas' }]);
     });
 
+    it('las armaduras y los escudos, igual: el elegido o los de la dote', () => {
+        const con = (Armaduras: any[], Extra = '', Id_extra = 0): any => ({ Dote: { Competencias_otorgadas: { Armas: [], Grupos_arma: [], Armaduras } }, Contexto: { Id_extra, Extra } });
+        const { armaduras, armas } = competenciasDeDotes([
+            con([{ Id: 0, Nombre: 'Elegir', Armadura_comodin: 'elegir' }], 'Escudo de jinete', 40), con([{ Id: 12, Nombre: 'Armadura de batalla enana' }]),
+        ]);
+        expect(armaduras).toEqual([{ id: 40, nombre: 'Escudo de jinete' }, { id: 12, nombre: 'Armadura de batalla enana' }]);
+        expect(armas).toEqual([]);
+    });
+
     it('las competencias de la raza se comparan por su clave: { Id, Nombre } pasa a { id, nombre }', () => {
         expect(clavesDeEntidades([{ Id: 30, Nombre: 'Espada larga' }, { Id: 0, Nombre: '' }])).toEqual([{ id: 30, nombre: 'Espada larga' }]);
     });

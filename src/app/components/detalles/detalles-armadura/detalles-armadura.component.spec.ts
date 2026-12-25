@@ -67,6 +67,17 @@ describe('DetallesArmaduraComponent', () => {
         expect(elemento().querySelector('mat-chip')).toBeNull();
     });
 
+    it('dice si es exótica y con qué se domina', () => {
+        const ver = (cambios: any) => {
+            component.armadura = normalizeArmadura(crearArmaduraApi({ Peso_armadura: { Id: 1, Nombre: 'Ligera' }, ...cambios }));
+            fixture.detectChanges();
+            return [tipoCabecera(), valor('Competencia')];
+        };
+        expect(ver({ Exotica: true })).toEqual(['Armadura · Ligera · Exótica', null] as any);
+        expect(ver({ Competencia_como: { Peso_armadura: { Id: 2, Nombre: 'Intermedia' }, Tipo_escudo: null } })[1]).toBe('Armaduras intermedias');
+        expect(ver({ Equivalentes: [{ Id: 5, Nombre: 'Escudo extremo de madera' }] })[1]).toBe('La misma que Escudo extremo de madera');
+    });
+
     it('con una armadura con la que no se corre lo dice', () => {
         component.armadura = normalizeArmadura(crearArmaduraApi({ Correr_multiplicador: 0 }));
         fixture.detectChanges();

@@ -2070,7 +2070,7 @@ ${envejecimiento}` : edades;
             piezas: piezas.map((pieza) => ({
                 texto: nombreConCantidad(pieza),
                 nota: [textoEquipadoPieza(pieza), ...detallesPiezaEquipo(pieza)].filter(Boolean).join(' · '),
-                ayuda: [desgloseDelArma(pieza), this.texto(pieza.notas)].filter(Boolean).join('\n'),
+                ayuda: [desgloseDelArma(pieza.arma?.ataques), this.texto(pieza.notas)].filter(Boolean).join('\n'),
                 clave: `${pieza.id}`,
                 ref: pieza,
             })),

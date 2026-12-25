@@ -140,26 +140,24 @@ function equivalentesDelCatalogo(catalogo: readonly ElementoConTipoArma[]): Map<
 
 /**
  * Las competencias que dan las dotes del personaje (`Competencias_otorgadas`, MJ cap. 5): con Competencia con arma
- * marcial o exótica, el arma elegida como extra (el arma «Elegir» de la dote); con Competencia con arma sencilla, el grupo.
+ * marcial o exótica, el arma elegida como extra (el arma «Elegir» de la dote); con Competencia con arma sencilla, el grupo. Las
+ * armaduras y los escudos, igual (Competencia con escudo exótico, el elegido).
  */
-export function competenciasDeDotes(dotes: DoteContextual[] | null | undefined): { armas: ClaveEntidadPrerrequisito[]; grupos: ClaveEntidadPrerrequisito[]; } {
-    const armas: ClaveEntidadPrerrequisito[] = [];
-    const grupos: ClaveEntidadPrerrequisito[] = [];
+export function competenciasDeDotes(dotes: DoteContextual[] | null | undefined): Record<'armas' | 'grupos' | 'armaduras' | 'gruposArmadura', ClaveEntidadPrerrequisito[]> {
+    const suyas = { armas: [], grupos: [], armaduras: [], gruposArmadura: [] } as ReturnType<typeof competenciasDeDotes>;
     (dotes ?? []).forEach((item) => {
         const otorgadas = item?.Dote?.Competencias_otorgadas;
-        (otorgadas?.Armas ?? []).forEach((arma) => {
-            if (leerComodin(arma?.Arma_comodin) === 'elegir') {
-                const idExtra = toNumber(item?.Contexto?.Id_extra);
-                const extra = `${item?.Contexto?.Extra ?? ''}`.trim();
-                if (idExtra > 0 || extra.length > 0)
-                    armas.push({ id: idExtra > 0 ? idExtra : null, nombre: extra });
-                return;
-            }
-            armas.push(...clavesDeEntidades([arma]));
-        });
-        grupos.push(...clavesDeEntidades(otorgadas?.Grupos_arma));
+        const idExtra = toNumber(item?.Contexto?.Id_extra);
+        const extra = `${item?.Contexto?.Extra ?? ''}`.trim();
+        const elegido = idExtra > 0 || extra.length > 0 ? [{ id: idExtra > 0 ? idExtra : null, nombre: extra }] : [];
+        (otorgadas?.Armas ?? []).forEach((arma) =>
+            suyas.armas.push(...(leerComodin(arma?.Arma_comodin) === 'elegir' ? elegido : clavesDeEntidades([arma]))));
+        (otorgadas?.Armaduras ?? []).forEach((armadura) =>
+            suyas.armaduras.push(...(leerComodin(armadura?.Armadura_comodin) === 'elegir' ? elegido : clavesDeEntidades([armadura]))));
+        suyas.grupos.push(...clavesDeEntidades(otorgadas?.Grupos_arma));
+        suyas.gruposArmadura.push(...clavesDeEntidades(otorgadas?.Grupos_armadura));
     });
-    return { armas, grupos };
+    return suyas;
 }
 
 /**

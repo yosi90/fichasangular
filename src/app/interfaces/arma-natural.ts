@@ -1,3 +1,5 @@
+import type { PersonajeAtaqueConArmaDto } from './personajes-api';
+
 /**
  * Las armas naturales como dato (`docs/publica/endpoints/catalogos.md`, «Armas naturales como dato», 2026-11-06): las de
  * una raza, una edad de una raza por edades, una plantilla o un monstruo. Los textos de siempre (`Ataques_naturales`,
@@ -49,6 +51,10 @@ export type FormaArmaNaturalPersonaje = 'normal' | 'animal' | 'hibrida';
  */
 export interface ArmaNaturalPersonaje extends ArmaNatural {
     Forma: FormaArmaNaturalPersonaje;
+    /** Ataque de toque. */
+    De_toque: boolean;
+    /** Su ataque con todo sumado (API 1.103.0), atacando solo con sus armas naturales; ninguno en la forma animal o híbrida. */
+    Ataques: PersonajeAtaqueConArmaDto[];
 }
 
 /** Un tipo del catálogo (`GET /armas-naturales`). */

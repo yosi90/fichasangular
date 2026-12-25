@@ -92,7 +92,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 45, con las dotes de la 44 dentro (API 1.86.0).
     // 46, con las dotes de la 45 dentro (API 1.87.0).
     // 47, con las dotes de la 46 dentro (API 1.88.0).
-    { key: "monstruos", label: "Monstruos", schemaVersion: 48 },
+    { key: "monstruos", label: "Monstruos", schemaVersion: 49 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     // 2 con `Montura`: alguna fila de su lista es de una montura (tanda 8j; API 1.55.0).
@@ -115,7 +115,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 37, con las dotes de la 44 dentro (API 1.86.0).
     // 38, con las dotes de la 45 dentro (API 1.87.0).
     // 39, con las dotes de la 46 dentro (API 1.88.0).
-    { key: "familiares", label: "Familiares", schemaVersion: 40 },
+    { key: "familiares", label: "Familiares", schemaVersion: 41 },
     // `companeros` 32, con el león marino y el aracnófago en la lista de Bestia compañera (tanda 8w; API 1.67.0).
     // 33, con ídem en los raciales de su monstruo (tanda 8z; API 1.70.0).
     // 34, ídem (contenido de los manuales, lote 1; API 1.72.0).
@@ -124,7 +124,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 38, con las dotes de la 44 dentro (API 1.86.0).
     // 39, con las dotes de la 45 dentro (API 1.87.0).
     // 40, con las dotes de la 46 dentro (API 1.88.0).
-    { key: "companeros", label: "Compañeros animales", schemaVersion: 41 },
+    { key: "companeros", label: "Compañeros animales", schemaVersion: 42 },
     // 4 con `Repite_cada` en cada aptitud (el Conjuro de familiar del familiar épico, al 21 y cada 10; tanda 8i; API 1.54.0).
     { key: "familiares_progresion", label: "Progresión del familiar", schemaVersion: 4 },
     // 27 desde la `Progresion` de cada racial (lo que crece con los DG o llega por nivel, 2026-11-12) y 28 desde sus
@@ -215,7 +215,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 44, con los prerrequisitos `racial` (`{ Id_racial, Racial, Opcional, Frase }`) y `licantropo` (API 1.86.0).
     // 45, con `Conjuros_de_lista` (`{ Tipo, Nivel_minimo, Clases, Conjuros }`) y los prerrequisitos `ficha` y `genero` (API 1.87.0).
     // 46, con los rangos en una habilidad personalizada en `habilidad` (`Custom`) (API 1.88.0).
-    { key: "dotes", label: "Dotes", schemaVersion: 48 },
+    // 49 con `Armas_naturales` y las armaduras en `Competencias_otorgadas`; las que llevan dotes dentro suben con ella (API 1.103.0).
+    { key: "dotes", label: "Dotes", schemaVersion: 49 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de
@@ -331,7 +332,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 9 con `Grupo_competencia` (`{ Id, Nombre }` o `null`: las armas de fuego, una sola competencia para todas; API 1.93.0).
     // 10 con `Fuerza_al_dano` (qué suma la Fuerza a su daño a distancia; API 1.102.0).
     { key: "armas", label: "Armas", schemaVersion: 10 },
-    { key: "armaduras", label: "Armaduras", schemaVersion: 6 },
+    // 7 con `Exotica`, `Competencia_como` y `Equivalentes` (API 1.103.0).
+    { key: "armaduras", label: "Armaduras", schemaVersion: 7 },
     // 5 desde `De_siempre_en_el_rasgo` en cada objetivo (2026-11-12).
     // 7 con `Campo_ficha` en cada tipo, los tipos «Mejora de la armadura» y «Mejora del escudo», y `Cifra_ficha` y
     // `Tipos_no_validos` en cada objetivo (2026-11-12).
@@ -377,7 +379,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 40, con las dotes de la 44 dentro (API 1.86.0).
     // 41, con las dotes de la 45 dentro (API 1.87.0).
     // 42, con las dotes de la 46 dentro (API 1.88.0).
-    { key: "plantillas", label: "Plantillas", schemaVersion: 43 },
+    { key: "plantillas", label: "Plantillas", schemaVersion: 44 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 2 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
     // Versión 2 (tanda 8y; API 1.69.0): `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor_base, Por_esencia, Id_actitud,

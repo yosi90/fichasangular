@@ -885,6 +885,22 @@ describe('DetallesPersonajeComponent', () => {
             expect(valor('Clase')).toBe('Necrófago 7 (3 DG)');
         });
 
+        it('cada una con su ataque y su daño, y de dónde salen (API 1.103.0)', () => {
+            const parte = (origen: string, valor: number) => ({ tipo: 'caracteristica', origen, valor });
+            const ataque = (total: number, dano: string, minimo: number | null, ...partes: any[]) => [{
+                uso: 'natural', cabeza: null, bonificadores: [total], texto: `+${total}`, ataque: { total, desglose: partes },
+                dano: { texto: dano, total: -1, minimo, desglose: partes },
+            }];
+            component.pj = fichaDeLaApi({ armasNaturales: [
+                { ...NECROFAGO_7.armasNaturales[0], Ataques: ataque(9, '1d8+3', null, parte('Fuerza', 3)) },
+                { Id_arma_natural: 7, Arma_natural: 'Toque', Cantidad: 1, Dano: '1d4', Primaria: true, De_toque: true, Forma: 'normal', Texto: 'Toque 1d4',
+                    Ataques: ataque(8, '1d4-1', 1, parte('Fuerza', -1)) },
+            ] });
+            verPagina();
+            expect(textos('li', lateral('Armas naturales'))).toEqual(['Mordisco 1d8 · Ataque +9, daño 1d8+3', 'Toque 1d4 · Ataque de toque +8, daño 1d4-1 (mínimo 1)']);
+            expect(lateral('Armas naturales')?.textContent).toContain('Con un arma en la mano, todas son secundarias.');
+        });
+
         it('en «Pestañas», en Capacidades', () => {
             component.pj = fichaDeLaApi(NECROFAGO_7);
             fixture.detectChanges();
