@@ -68,6 +68,8 @@ export interface DoteExtrasSoportados {
     Extra_energia?: number;
     /** Se elige un tipo de dragón de `Extras_disponibles.Dragones` (Herencia dracónica). */
     Extra_dragon?: number;
+    /** Se elige una de las opciones con nombre de `Extras_disponibles.Opciones` (el mentor de Aprendiz). */
+    Extra_opcion?: number;
 }
 
 export interface DoteExtrasDisponibles {
@@ -83,6 +85,8 @@ export interface DoteExtrasDisponibles {
     Energias?: DoteExtraItem[];
     /** Los tipos de dragón, con lo que da cada uno en `Detalle`. */
     Dragones?: DoteExtraItem[];
+    /** Las opciones con nombre de la dote, con lo que da cada una en `Detalle`. */
+    Opciones?: DoteExtraItem[];
 }
 
 /**
@@ -99,6 +103,27 @@ export interface DoteExtrasDeTodoElCatalogo {
     Materiales?: boolean;
     Energias?: boolean;
     Dragones?: boolean;
+    Opciones?: boolean;
+}
+
+/** Una habilidad que hace de clase la dote (`Habilidades_de_clase`). */
+export interface DoteHabilidadDeClase {
+    /** Solo con ese extra de la dote elegido; `null`, siempre. */
+    Id_extra_de_la_dote: number | null;
+    /** `null`: la que se elige como extra de la dote o, con `Solo_coste`, todas. */
+    Id_habilidad: number | null;
+    Habilidad: string | null;
+    /** La especialidad; 0 o -1, todas las de la habilidad. */
+    Id_extra: number;
+    Extra: string | null;
+    /** Sus rangos cuestan 1 punto, sin ser de clase (Aprendiz hábil). */
+    Solo_coste: boolean;
+}
+
+/** Las habilidades que hace de clase una dote y para qué clases (sin ninguna, todas las del personaje). */
+export interface DoteHabilidadesDeClase {
+    Clases: { Id: number; Nombre: string; }[];
+    Habilidades: DoteHabilidadDeClase[];
 }
 
 /** Una habilidad en la que da rangos la dote («Avistar +2»). `Custom`: de `habilidades_custom`. */
@@ -234,6 +259,8 @@ export interface Dote {
     Grados_especial?: DoteGradoEspecial[];
     /** La API siempre la da; los borradores de dotes que monta la propia web (creación, ficha) no la llevan. */
     Habilidades_otorgadas?: DoteHabilidadOtorgada[];
+    /** Las que hace de clase (Educación, los iniciados…), o `null`; los borradores de la web no la llevan. */
+    Habilidades_de_clase?: DoteHabilidadesDeClase | null;
     /** La API siempre la da (desde la auditoría de las reglas del 2026-10-26); los borradores de la web, no. */
     Competencias_otorgadas?: DoteCompetenciasOtorgadas;
     /** Magic of Incarnum: la esencia, el receptáculo, la capacidad, el chakra que abre… (`null` si no tiene). */

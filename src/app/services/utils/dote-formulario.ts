@@ -92,18 +92,19 @@ export interface ExtrasDisponiblesDeDote {
     materiales: number[];
     energias: number[];
     dragones: number[];
+    opciones: number[];
     conjuros: number[];
 }
 
 /** Las listas vacías (una dote nueva). */
 export function extrasDisponiblesVacios(): ExtrasDisponiblesDeDote {
-    return { armas: [], armaduras: [], escuelas: [], habilidades: [], materiales: [], energias: [], dragones: [], conjuros: [] };
+    return { armas: [], armaduras: [], escuelas: [], habilidades: [], materiales: [], energias: [], dragones: [], opciones: [], conjuros: [] };
 }
 
 /** La clave del alta de cada lista de `Extras_disponibles` (`LISTAS_DE_EXTRAS_DISPONIBLES`). */
 const CLAVE_DEL_ALTA: Record<ListaDeExtrasDisponibles, Exclude<keyof ExtrasDisponiblesDeDote, 'conjuros'>> = {
     Armas: 'armas', Armaduras: 'armaduras', Escuelas: 'escuelas', Habilidades: 'habilidades', Materiales: 'materiales',
-    Energias: 'energias', Dragones: 'dragones',
+    Energias: 'energias', Dragones: 'dragones', Opciones: 'opciones',
 };
 
 /**

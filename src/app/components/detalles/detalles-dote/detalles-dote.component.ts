@@ -6,6 +6,7 @@ import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-
 import { UserService } from 'src/app/services/user.service';
 import { esDoteSoloEpica } from 'src/app/services/utils/dote-elegibilidad';
 import { doteSoportaArmaduras, doteSoportaEscudos } from 'src/app/services/utils/dote-extras-soportados';
+import { textosDeHabilidadesDeClase } from 'src/app/services/utils/habilidades-de-clase-de-dotes';
 import { FAMILIAS_DE_EXTRA, tieneLaFamilia } from 'src/app/services/utils/familias-de-extra';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { frasesPuntosPoderDeDote, MODIFICADORES_DE_PUNTOS_PODER } from 'src/app/services/utils/reserva-psionica';
@@ -177,6 +178,11 @@ export class DetallesDoteComponent {
             : null;
     }
 
+    /** Las habilidades que hace de clase o deja a 1 punto, y para qué clases (`textosDeHabilidadesDeClase`). */
+    get habilidadesDeClase(): ReturnType<typeof textosDeHabilidadesDeClase> {
+        return textosDeHabilidadesDeClase(this.doteData?.Habilidades_de_clase);
+    }
+
     /** Los grados que suma a un especial que se suma entre clases (`Grados_especial`). */
     get gradosEspecial(): { Id_especial: number; Especial: string; Cantidad: number }[] {
         return this.doteData?.Grados_especial ?? [];
@@ -206,6 +212,7 @@ export class DetallesDoteComponent {
             bloque('Materiales', this.doteData.Extras_disponibles.Materiales ?? [], 'Materiales'),
             bloque('Energías', this.doteData.Extras_disponibles.Energias ?? [], 'Energias'),
             bloque('Tipos de dragón', this.doteData.Extras_disponibles.Dragones ?? [], 'Dragones'),
+            bloque('Opciones', this.doteData.Extras_disponibles.Opciones ?? [], 'Opciones'),
             // Los de su lista, si es de ellos aunque no se puedan lanzar (Marca del dragón aberrante).
             { nombre: 'Conjuros', items: this.doteData.Conjuro_elegido?.Conjuros ?? [], todoElCatalogo: false },
         ].filter(item => activas.has(item.nombre) && (item.items.length > 0 || item.todoElCatalogo));

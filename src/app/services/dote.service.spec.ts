@@ -182,10 +182,10 @@ describe('DoteService', () => {
         const todo = { Armas: true, Armaduras: false, Escuelas: true, Habilidades: false, Chakras: false, Fusiones: true };
         // Los materiales y las energías (tanda 8g), false si no llegan.
         expect(normalizeDoteApi(createDoteApiRaw({ Extras_de_todo_el_catalogo: todo })).Extras_de_todo_el_catalogo)
-            .toEqual({ ...todo, Materiales: false, Energias: false, Dragones: false });
+            .toEqual({ ...todo, Materiales: false, Energias: false, Dragones: false, Opciones: false });
         expect(normalizeDoteApi(createDoteApiRaw({ Extras_de_todo_el_catalogo: { ...todo, Energias: true } })).Extras_de_todo_el_catalogo.Energias).toBeTrue();
         expect(normalizeDoteLegacy({ Id: 9, Extras_de_todo_el_catalogo: { Armas: true } }).Extras_de_todo_el_catalogo)
-            .toEqual({ Armas: true, Armaduras: false, Escuelas: false, Habilidades: false, Chakras: false, Fusiones: false, Materiales: false, Energias: false, Dragones: false });
+            .toEqual({ Armas: true, Armaduras: false, Escuelas: false, Habilidades: false, Chakras: false, Fusiones: false, Materiales: false, Energias: false, Dragones: false, Opciones: false });
     });
 
     it('lee las habilidades otorgadas de la API', () => {

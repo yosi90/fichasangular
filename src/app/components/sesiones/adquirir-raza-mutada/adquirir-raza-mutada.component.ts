@@ -57,7 +57,6 @@ import {
 import { motivoHomebrew, motivosQueConfirmar } from 'src/app/services/utils/personaje-oficialidad';
 import { modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
 import { sumarAlTotalDePg } from 'src/app/services/utils/puntos-golpe';
-import { costeRangoHabilidad } from 'src/app/services/utils/puntos-habilidad';
 import { evaluarGruposParaSelectorRacial } from 'src/app/services/utils/racial-prerrequisitos';
 import { agruparRacialesPorOpcional, SeleccionRacialesOpcionales } from 'src/app/services/utils/racial-opcionales';
 import { clasesQueDejanDeCumplir, DoteReciclable, dotesParaReciclar, razonesDeSusClases } from 'src/app/services/utils/reciclaje';
@@ -811,7 +810,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
             .map((h) => ({
                 id: toInt(h.Id), custom: !!h.Custom, rangos: toInt(h.Rangos), quitados: 0,
                 nombre: nombreDeHabilidadConExtra(h),
-                coste: costeRangoHabilidad(this.svc.esHabilidadDeClaseEnAlguna(h)),
+                coste: this.svc.costeDeRangoDelPersonaje(h),
             }))
             .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     }

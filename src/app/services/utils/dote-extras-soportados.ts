@@ -125,6 +125,9 @@ export function opcionesDeExtraDeDote(
     // El tipo de dragón (Herencia dracónica), siempre de los que lista la dote.
     const dragones = propios(disponibles?.Dragones);
     anadir(toBoolean(soportados?.Extra_dragon), dragones, false, () => dragones);
+    // Una de sus opciones con nombre (el mentor de Aprendiz).
+    const deLaDote = propios(disponibles?.Opciones);
+    anadir(toBoolean(soportados?.Extra_opcion), deLaDote, false, () => deLaDote);
     const vistos = new Set<number>();
     return opciones
         .filter((opcion) => opcion.Id > 0 && !vistos.has(opcion.Id) && (vistos.add(opcion.Id), true))

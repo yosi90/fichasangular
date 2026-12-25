@@ -1,5 +1,5 @@
 import { modificadoresDeCaracteristicaDe } from 'src/app/services/utils/modificadores-de-caracteristica';
-import { Dote, DoteCompetenciasOtorgadas, DoteConjuroElegido, DoteGradoEspecial, DoteModificadores, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteMascotaNivelEfectivo, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
+import { Dote, DoteCompetenciasOtorgadas, DoteConjuroElegido, DoteGradoEspecial, DoteHabilidadesDeClase, DoteModificadores, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteMascotaNivelEfectivo, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
 import { DoteContexto, DoteContextoPersonaje, DoteContextual, DoteLegacy } from "src/app/interfaces/dote-contextual";
 import { PrerrequisitoExclusiva } from "src/app/interfaces/prerrequisito";
 import { idNombre, idNombres, textosNoVacios, toBoolean, toInt, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
@@ -101,6 +101,7 @@ function normalizeExtrasDeTodoElCatalogo(raw: any): DoteExtrasDeTodoElCatalogo {
         Materiales: toBoolean(raw?.Materiales),
         Energias: toBoolean(raw?.Energias),
         Dragones: toBoolean(raw?.Dragones),
+        Opciones: toBoolean(raw?.Opciones),
     };
 }
 
@@ -127,6 +128,21 @@ function normalizeModificadores(raw: any): DoteModificadores {
 }
 
 /** `Grados_especial`: solo las filas con especial y con grados (como la API). */
+/** `Habilidades_de_clase` (de la API o de la caché, que no guarda los `null`); sin habilidades, `null`. */
+function normalizeHabilidadesDeClase(raw: any): DoteHabilidadesDeClase | null {
+    const idONull = (valor: unknown) => valor === null || valor === undefined ? null : toInt(valor);
+    const textoONull = (valor: unknown) => toText(valor, '').trim() || null;
+    const habilidades = asArray(raw?.Habilidades).map((item: any) => ({
+        Id_extra_de_la_dote: idONull(item?.Id_extra_de_la_dote),
+        Id_habilidad: idONull(item?.Id_habilidad),
+        Habilidad: textoONull(item?.Habilidad),
+        Id_extra: toInt(item?.Id_extra, -1),
+        Extra: textoONull(item?.Extra),
+        Solo_coste: toBoolean(item?.Solo_coste),
+    }));
+    return habilidades.length > 0 ? { Clases: idNombres(raw?.Clases), Habilidades: habilidades } : null;
+}
+
 function normalizeGradosEspecial(raw: any): DoteGradoEspecial[] {
     return asArray(raw)
         .map((item: any) => ({
@@ -259,6 +275,7 @@ export function normalizeDoteApi(raw: any): Dote {
             Materiales: normalizeExtraItemsApi(raw?.Extras_disponibles?.Materiales),
             Energias: normalizeExtraItemsApi(raw?.Extras_disponibles?.Energias),
             Dragones: normalizeExtraItemsApi(raw?.Extras_disponibles?.Dragones),
+            Opciones: normalizeExtraItemsApi(raw?.Extras_disponibles?.Opciones),
         },
         Extras_de_todo_el_catalogo: normalizeExtrasDeTodoElCatalogo(raw?.Extras_de_todo_el_catalogo),
         Tipos_arma_del_extra: idNombres(raw?.Tipos_arma_del_extra),
@@ -266,6 +283,7 @@ export function normalizeDoteApi(raw: any): Dote {
         Modificadores: normalizeModificadores(raw?.Modificadores),
         Grados_especial: normalizeGradosEspecial(raw?.Grados_especial),
         Habilidades_otorgadas: normalizeHabilidadesOtorgadas(asStrictArray(raw?.Habilidades_otorgadas)),
+        Habilidades_de_clase: normalizeHabilidadesDeClase(raw?.Habilidades_de_clase),
         Competencias_otorgadas: normalizeCompetenciasOtorgadas(raw?.Competencias_otorgadas),
         Incarnum: normalizarDoteIncarnum(raw?.Incarnum),
         // Las dotes a las que sustituye en los prerrequisitos.
@@ -360,6 +378,7 @@ export function normalizeDoteLegacy(raw: any): Dote {
             Materiales: normalizeExtraItemsApi(raw?.Extras_disponibles?.Materiales),
             Energias: normalizeExtraItemsApi(raw?.Extras_disponibles?.Energias),
             Dragones: normalizeExtraItemsApi(raw?.Extras_disponibles?.Dragones),
+            Opciones: normalizeExtraItemsApi(raw?.Extras_disponibles?.Opciones),
         },
         Extras_de_todo_el_catalogo: normalizeExtrasDeTodoElCatalogo(raw?.Extras_de_todo_el_catalogo),
         Tipos_arma_del_extra: idNombres(raw?.Tipos_arma_del_extra),
@@ -367,6 +386,7 @@ export function normalizeDoteLegacy(raw: any): Dote {
         Modificadores: normalizeModificadores(raw?.Modificadores),
         Grados_especial: normalizeGradosEspecial(raw?.Grados_especial),
         Habilidades_otorgadas: normalizeHabilidadesOtorgadas(asArray(raw?.Habilidades_otorgadas)),
+        Habilidades_de_clase: normalizeHabilidadesDeClase(raw?.Habilidades_de_clase),
         Competencias_otorgadas: normalizeCompetenciasOtorgadas(raw?.Competencias_otorgadas),
         Incarnum: normalizarDoteIncarnum(raw?.Incarnum),
         // Las dotes a las que sustituye en los prerrequisitos.
@@ -545,10 +565,10 @@ export function toDoteLegacyArray(ctx: DoteContextual[]): DoteLegacy[] {
 
 /**
  * Las listas de `Extras_disponibles` que se eligen con la dote, en este orden: armas, armaduras, escuelas, habilidades,
- * materiales, energías (tanda 8g) y tipos de dragón. Los chakras y las fusiones (Magic of Incarnum) no entran. La recorren
+ * materiales, energías (tanda 8g), tipos de dragón y opciones con nombre. Los chakras y las fusiones (Magic of Incarnum) no entran. La recorren
  * `extrasDisponiblesDeDote` y los ids por clave del formulario de dotes (`idsDeExtrasDisponiblesPorClave`).
  */
-export const LISTAS_DE_EXTRAS_DISPONIBLES = ['Armas', 'Armaduras', 'Escuelas', 'Habilidades', 'Materiales', 'Energias', 'Dragones'] as const;
+export const LISTAS_DE_EXTRAS_DISPONIBLES = ['Armas', 'Armaduras', 'Escuelas', 'Habilidades', 'Materiales', 'Energias', 'Dragones', 'Opciones'] as const;
 export type ListaDeExtrasDisponibles = typeof LISTAS_DE_EXTRAS_DISPONIBLES[number];
 
 /**

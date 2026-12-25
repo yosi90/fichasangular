@@ -110,6 +110,7 @@ import { doteQueSeUsa, esDoteSinUso } from './utils/dote-mapper';
 import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, ExClaseDelPersonaje, HabilidadParaPrerrequisitos, conLasQueCumplenComo, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
 import { ClaveHabilidad, claveDeHabilidad, claveHabilidad, clavesDeReferenciaGuardada } from './utils/habilidad-clave';
+import { clavesDeLasDotes, DoteConSuExtra, habilidadesDeClaseDeLasDotes, todasAlCosteDeClase } from './utils/habilidades-de-clase-de-dotes';
 import { clavesDeClase, esDeLaLista, laNombraLaClase, referenciaDeHabilidad, sinLaHabilidad } from './utils/habilidades-de-clase';
 import { CapacidadEsencia, Chakra, FormacionIncarnumDto, Fusion, PersonajeIncarnum } from '../interfaces/incarnum';
 import {
@@ -3618,6 +3619,10 @@ export class NuevoPersonajeService {
         });
 
         const returnStep: StepNuevoPersonaje = this.estadoFlujo.conjuros.activa ? 'conjuros' : 'dotes';
+        // Las especialidades que fija una dote (Saber (local) del mentor soldado) ocupan su hueco.
+        this.asegurarHabilidadesDeClase(habilidadesDeClaseDeLasDotes(this.dotesConSuExtra(), [`${clase?.Nombre ?? ''}`])
+            .filter(({ fila }) => !fila.Solo_coste && fila.Id_habilidad !== null && fila.Id_extra > 0)
+            .map(({ fila }) => ({ ref: { Id_habilidad: fila.Id_habilidad, Habilidad: fila.Habilidad, Id_extra: fila.Id_extra, Extra: fila.Extra ?? '' } })));
         // Sin lo anotado de esa clase (un borrador de antes), las marcadas `Clasea`, como antes.
         this.iniciarDistribucionHabilidadesInterna('clase_nivel', returnStep, total, [], null, this.habilidadesDeClaseDelNivel(clase, sustitucion));
         return true;
@@ -3637,7 +3642,7 @@ export class NuevoPersonajeService {
             return false;
 
         const actual = Math.max(0, toNumber(habilidad.Rangos));
-        const coste = costeRangoHabilidad(this.esHabilidadClaseaParaSesion(habilidad));
+        const coste = this.costeDelRangoEnLaSesion(habilidad);
 
         if (cambio > 0) {
             const limite = this.obtenerLimiteRangoHabilidad(clave);
@@ -3680,7 +3685,44 @@ export class NuevoPersonajeService {
     /** Puntos que cuesta un rango de la habilidad en esta sesión: 1 si es clásea y 2 si es transclásea. */
     obtenerCosteRangoHabilidad(clave: ClaveHabilidad): number {
         const habilidad = this.habilidadDelPersonaje(clave);
-        return costeRangoHabilidad(!!habilidad && this.esHabilidadClaseaParaSesion(habilidad));
+        return habilidad ? this.costeDelRangoEnLaSesion(habilidad) : costeRangoHabilidad(false);
+    }
+
+    private costeDelRangoEnLaSesion(habilidad: Personaje['Habilidades'][number]): number {
+        return costeRangoHabilidad(this.esHabilidadClaseaParaSesion(habilidad)
+            || (this.estadoFlujo.habilidades.origen === 'clase_nivel' && this.cuestaComoDeClase(habilidad)));
+    }
+
+    /** Si una dote deja a 1 punto sus rangos sin hacerla de clase (`Solo_coste`: *Aprendiz hábil*, *Guerrillero*). */
+    private cuestaComoDeClase(habilidad: Personaje['Habilidades'][number]): boolean {
+        if (toNumber(habilidad?.Id) <= 0)
+            return false;
+        const dotes = this.dotesConSuExtra();
+        const clases = this.nombresDeSusClases();
+        return todasAlCosteDeClase(dotes, clases)
+            || this.esDeEsasDeClase(clavesDeLasDotes(dotes, clases, (id) => this.especialidadesDelCatalogo(id), true), habilidad);
+    }
+
+    /** Lo que cuesta un rango de la habilidad para el personaje: 1 si es de clase por algo suyo o se lo deja a 1 una dote. */
+    costeDeRangoDelPersonaje(habilidad: Personaje['Habilidades'][number]): number {
+        return costeRangoHabilidad(this.esHabilidadDeClaseEnAlguna(habilidad) || this.cuestaComoDeClase(habilidad));
+    }
+
+    /** Sus dotes en uso, como las da el catálogo, con el extra que eligió en cada una. */
+    private dotesConSuExtra(): DoteConSuExtra[] {
+        return (this.personajeCreacion?.DotesContextuales ?? [])
+            .filter((item) => !esDoteSinUso(item))
+            .map((item) => ({ dote: this.doteDelCatalogo(toInt(item?.Dote?.Id)) ?? item?.Dote, idExtra: toInt(item?.Contexto?.Id_extra) }))
+            .filter((item) => !!item.dote);
+    }
+
+    private nombresDeSusClases(): string[] {
+        return this.clasesTomadas().map((tomada) => tomada.nombre);
+    }
+
+    /** Las que sus dotes hacen de clase en los niveles de `clases` (`habilidades-de-clase-de-dotes.ts`). */
+    private habilidadesDeClasePorSusDotes(clases: readonly string[]): ClaveHabilidad[] {
+        return clavesDeLasDotes(this.dotesConSuExtra(), clases, (id) => this.especialidadesDelCatalogo(id));
     }
 
     /**
@@ -9926,7 +9968,8 @@ export class NuevoPersonajeService {
             return true;
         if (this.estadoFlujo.habilidades.origen === 'companero_dg' || toNumber(habilidad?.Id) <= 0)
             return false;
-        return this.esDeClasePorAlgunOrigen(habilidad);
+        return this.esDeClasePorAlgunOrigen(habilidad)
+            || this.esDeEsasDeClase(this.habilidadesDeClasePorSusDotes(this.nombresDeSusClases()), habilidad);
     }
 
     /** Si la hace de clase algo de lo anotado (`habilidadesDeClasePorOrigen`). */
@@ -9979,13 +10022,14 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Las de clase en un nivel de `clase`: lo anotado de ella y las de siempre; `null` sin lo anotado de esa clase (un
+     * Las de clase en un nivel de `clase`: lo anotado de ella, las de siempre y las de sus dotes; `null` sin lo anotado de esa clase (un
      * borrador de antes), y entonces valen las marcadas `Clasea`. Lo usan el reparto de un nivel de clase
      * (`iniciarDistribucionHabilidadesPorClase`) y el coste de un rango comprado en un nivel ya hecho (`esHabilidadDeClaseDe`).
      */
     private habilidadesDeClaseDe(clase: Clase | null | undefined): ClaveHabilidad[] | null {
         const deLaClase = this.habilidadesDeClasePorOrigen[origenDeClase(clase?.Nombre)];
-        return Array.isArray(deLaClase) ? [...deLaClase, ...this.habilidadesSiempreDeClase()] : null;
+        return Array.isArray(deLaClase)
+            ? [...deLaClase, ...this.habilidadesSiempreDeClase(), ...this.habilidadesDeClasePorSusDotes([`${clase?.Nombre ?? ''}`])] : null;
     }
 
     /**
@@ -9997,7 +10041,7 @@ export class NuevoPersonajeService {
         if (!sustitucion || !deLaClase)
             return deLaClase;
         const { quita } = habilidadesDelJuego(sustitucion.juego);
-        const siempre = new Set(this.habilidadesSiempreDeClase());
+        const siempre = new Set([...this.habilidadesSiempreDeClase(), ...this.habilidadesDeClasePorSusDotes([`${clase?.Nombre ?? ''}`])]);
         const quedan = quita.reduce((claves: ClaveHabilidad[], q) =>
             sinLaHabilidad(claves, claveDeHabilidad(q.Id_habilidad, false), this.especialidadesDelCatalogo(toInt(q.Id_habilidad)), toInt(q.Id_extra)),
             deLaClase.filter((clave) => !siempre.has(clave)));
