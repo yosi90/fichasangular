@@ -78,7 +78,8 @@ export class DetallesArmaduraComponent {
             { etiqueta: 'Velocidad', valor: this.velocidad(), ayuda: 'Con la armadura, para quien tiene 30 o 20 pies de velocidad' },
             {
                 etiqueta: 'Correr',
-                valor: tieneNumeroVisible(armadura.Correr_multiplicador) ? `×${armadura.Correr_multiplicador}` : null,
+                valor: armadura.Correr_multiplicador === 0 ? 'No se puede correr'
+                    : tieneNumeroVisible(armadura.Correr_multiplicador) ? `×${armadura.Correr_multiplicador}` : null,
             },
             { etiqueta: 'Precio', valor: tieneNumeroVisible(armadura.Precio) ? textoPrecio(armadura.Precio) : null },
             { etiqueta: 'Peso', valor: tieneNumeroVisible(armadura.Peso) ? textoPeso(armadura.Peso) : null },

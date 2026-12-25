@@ -359,7 +359,7 @@ export function crearEquipoCatalogosApi(cambios: Record<string, any> = {}): Reco
  */
 export function crearEquipoFichaApi(cambios: Record<string, any> = {}): Record<string, any> {
     const pieza = (datos: Record<string, any>) => ({
-        id: 1, orden: 1, tipo: 'objeto', elemento: null, nombre: '', cantidad: 1, equipado: false, ranura: null, empunadura: null,
+        id: 1, orden: 1, tipo: 'objeto', elemento: null, nombre: '', cantidad: 1, equipado: false, llevado: true, ranura: null, empunadura: null,
         tamano: null, material: null, granCalidad: false, bonificadorMejora: 0, bonificadorMejora2: null, indiceFuerza: null,
         encantamientos: [], conjuro: null, nivelConjuro: null, nivelLanzador: null, cargasRestantes: null, notas: null,
         peso: null, arma: null, armadura: null,
@@ -399,6 +399,10 @@ export function crearEquipoFichaApi(cambios: Record<string, any> = {}): Record<s
             destrezaMaxima: 2,
             penalizadorArmadura: -5,
             falloConjuroArcano: 35,
+        },
+        movimiento: {
+            carga: { id: 2, nombre: 'media' }, reducidaPor: ['armadura', 'carga'],
+            correr: 20, nadar: 0, volar: 0, trepar: 0, excavar: 0, multiplicadorCorrer: 4,
         },
         pesoEquipo: 96,
         dinero: { po: 12.5, dineroInicial: 240 },

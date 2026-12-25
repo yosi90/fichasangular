@@ -50,6 +50,15 @@ describe('El equipo de la ficha', () => {
         expect(detallesPiezaEquipo(pocion)).toEqual(['Curar heridas leves (nivel 1, NL 1)']);
     });
 
+    it('una pieza que ha dejado lo dice; sin `llevado` (una ficha de antes), la lleva encima', () => {
+        const { llevado, ...deAntes } = crearEquipoFichaApi()['equipo'][3];
+        const [fuera, antigua] = normalizarPiezasEquipo([{ ...deAntes, llevado: false }, deAntes]);
+        expect(llevado).toBeTrue();
+        expect(textoEquipadoPieza(fuera)).toBe('No lo lleva encima');
+        expect(antigua.llevado).toBeTrue();
+        expect(textoEquipadoPieza(antigua)).toBe('');
+    });
+
     it('un modificador condicional se enseña con su condición', () => {
         const pj = fichaDeLaApi(crearEquipoFichaApi());
         expect(textoModificadorEquipo(pj.ModificadoresEquipo![0])).toBe('Salvaciones +1 (resistencia)');

@@ -1,3 +1,5 @@
+import { CambioDePieza } from 'src/app/interfaces/movimiento-ficha';
+import { normalizarMovimiento } from 'src/app/services/utils/movimiento-ficha';
 import { normalizarEquipoPuesto } from 'src/app/services/utils/equipo-puesto';
 import { normalizarResistenciasEnergiaTotales } from './utils/resistencias-energia';
 import { normalizarVulnerabilidadesEnergiaTotales } from './utils/vulnerabilidades-energia';
@@ -196,6 +198,19 @@ export class PersonajeService {
             };
         } catch (error) {
             throw errorDePerfil(error, 'No se han podido guardar los datos del personaje.');
+        }
+    }
+
+    /**
+     * Se pone, se quita o deja fuera de su carga una pieza de su equipo (`PATCH /personajes/{id}/equipo/{idPieza}`): el dueño y
+     * el máster de su campaña. La API quita lo que ya no cabe (la otra armadura); la ficha se vuelve a leer.
+     */
+    public async cambiarPiezaDeEquipo(idPersonaje: number, idPieza: number, cambio: CambioDePieza): Promise<void> {
+        try {
+            await firstValueFrom(this.http.patch(`${environment.apiUrl}personajes/${toInt(idPersonaje)}/equipo/${toInt(idPieza)}`, cambio,
+                { headers: new HttpHeaders(await cabeceraApiConFirebase(this.auth)) }));
+        } catch (error) {
+            throw errorDePerfil(error, 'No se ha podido cambiar su equipo.');
         }
     }
 
@@ -1247,6 +1262,7 @@ export class PersonajeService {
             Equipo: normalizarPiezasEquipo(element?.equipo),
             ModificadoresEquipo: normalizarModificadoresEquipo(element?.modificadoresEquipo),
             EquipoPuesto: normalizarEquipoPuesto(element?.equipoPuesto),
+            Movimiento: normalizarMovimiento(element?.movimiento),
             Defensa: normalizarDefensa(element?.defensa),
             PesoEquipo: toNumber(element?.pesoEquipo),
             Dinero: normalizarDinero(element?.dinero),

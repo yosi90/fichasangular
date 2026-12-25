@@ -1,3 +1,5 @@
+import { MatMenuModule } from '@angular/material/menu';
+import Swal from 'sweetalert2';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BehaviorSubject, of } from 'rxjs';
@@ -115,6 +117,7 @@ describe('DetallesPersonajeComponent', () => {
             getDetallesPersonaje: jasmine.createSpy('getDetallesPersonaje'),
         };
         await TestBed.configureTestingModule({
+            imports: [MatMenuModule],
             declarations: [DetallesPersonajeComponent, TextoManualComponent, ...FICHA_DETALLE_COMPONENTES],
             providers: [
                 { provide: FichasDescargaBackgroundService, useValue: fichasDescargaBgSvcMock },
@@ -1073,11 +1076,27 @@ describe('DetallesPersonajeComponent', () => {
             expect(casillas()[6][2]).toContain('equipo +1');
             const equipo = limpio(lateral('Equipo y carga'));
             expect(valor('Dinero')).toBe('12,5 po');
-            expect(valor('Peso total')).toBe('96 lb');
+            expect(valor('Peso total')).toBe('96 lb · carga media');
             expect(equipo).toContain('Flechas ×20');
             expect(equipo).toContain('Equipado (hombros)');
             expect(equipo).toContain('Salvaciones +2 (competencia) contra encantamientos');
             expect(equipo).not.toContain('Todavía no tiene equipo comprado.');
+        });
+
+        it('la velocidad es la que le queda con la armadura y la carga, y la ayuda dice la suya', () => {
+            component.pj = fichaDeLaApi({ ...crearEquipoFichaApi(), cor: 30 });
+            verPagina();
+            const velocidad = () => component.m.franja.find((dato) => dato.etiqueta === 'Velocidad')!;
+            expect(franja().find(([etiqueta]) => etiqueta === 'Velocidad')?.[1]).toBe("20'");
+            expect(velocidad().ayuda).toContain("Sin la armadura y la carga, 30'.\nAl correr, ×4.");
+            expect(limpio(lateral('Equipo y carga'))).toContain('carga media');
+
+            component.pj = fichaDeLaApi({
+                ...crearEquipoFichaApi(), cor: 30,
+                movimiento: { ...crearEquipoFichaApi()['movimiento'], reducidaPor: ['carga'], multiplicadorCorrer: 0 },
+            });
+            verPagina();
+            expect(velocidad().ayuda).toContain("Sin la carga, 30'.\nNo puede correr.");
         });
 
         it('sin armadura puesta no enseña la Destreza máxima ni el penalizador', () => {
@@ -1314,6 +1333,53 @@ describe('DetallesPersonajeComponent', () => {
             component.pj = fichaDeLaApi({ experiencia: experienciaParaSubir() });
             fixture.detectChanges();
             expect(elemento().querySelector('.personaje-experiencia')).toBeNull();
+        });
+
+        describe('el menú de cada pieza de su equipo', () => {
+            const botones = () => Array.from(elemento().querySelectorAll<HTMLButtonElement>('.personaje-pieza button'));
+            const opciones = () => Array.from(document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-panel button'));
+            const conEquipo = (puedeApuntar: boolean) => {
+                component.pj = fichaDeLaApi({ ...crearEquipoFichaApi(), experiencia: { ...experienciaParaSubir(), puedeApuntar } });
+                verPagina();
+            };
+            const abrir = (nombre: string) => {
+                botones().find((boton) => boton.getAttribute('aria-label') === `Cambiar ${nombre}`)!.click();
+                fixture.detectChanges();
+            };
+
+            it('se quita la armadura y vuelve a leer la ficha', async () => {
+                conEquipo(true);
+                personajeSvcMock.cambiarPiezaDeEquipo = jasmine.createSpy('cambiarPiezaDeEquipo').and.resolveTo();
+                personajeSvcMock.getDetallesPersonaje.and.resolveTo(of(fichaDeLaApi({ ...crearEquipoFichaApi({ equipo: [] }), experiencia: experienciaParaSubir() })));
+                expect(botones().length).toBe(6);
+                abrir('Cota de mallas');
+                expect(opciones().map(limpio)).toEqual(['Desequipar', 'No llevar encima']);
+
+                opciones()[0].click();
+                await fixture.whenStable();
+                expect(personajeSvcMock.cambiarPiezaDeEquipo).toHaveBeenCalledOnceWith(10, 1, { equipado: false });
+                expect(personajeSvcMock.getDetallesPersonaje).toHaveBeenCalledWith(10);
+                expect(component.cambiandoPieza).toBeFalse();
+            });
+
+            it('lo que no lleva puesto se equipa o se deja; si falla, lo dice', async () => {
+                conEquipo(true);
+                personajeSvcMock.cambiarPiezaDeEquipo = jasmine.createSpy('cambiarPiezaDeEquipo').and.rejectWith(new Error('Esa pieza ya no está en su equipo.'));
+                const aviso = spyOn(Swal, 'fire').and.resolveTo({} as any);
+                abrir('Flechas ×20');
+                expect(opciones().map(limpio)).toEqual(['Equipar', 'No llevar encima']);
+
+                opciones()[1].click();
+                await fixture.whenStable();
+                expect(personajeSvcMock.cambiarPiezaDeEquipo).toHaveBeenCalledOnceWith(10, 4, { llevado: false });
+                expect(aviso).toHaveBeenCalledWith(jasmine.objectContaining({ text: 'Esa pieza ya no está en su equipo.' }));
+            });
+
+            it('quien solo mira la ficha no lo tiene', () => {
+                conEquipo(false);
+                expect(botones()).toEqual([]);
+                expect(limpio(elemento())).toContain('Cota de mallas');
+            });
         });
 
         it('la pestaña «Historial» carga el historial al abrirla', async () => {

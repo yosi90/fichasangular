@@ -227,6 +227,27 @@
     </ul>
 </ng-template>
 
+<!-- Las piezas de quien apunta en sus sesiones: cada una, con lo que puede hacer con ella -->
+<ng-template #piezasTpl let-piezas>
+    <ul class="ficha-lista">
+        <li class="ficha-lista__item personaje-pieza" *ngFor="let entrada of piezas">
+            <span [matTooltip]="entrada.ayuda" [matTooltipDisabled]="!entrada.ayuda" matTooltipClass="tt-accent tt-multiline">
+                {{entrada.texto}}<span class="personaje-nota" *ngIf="entrada.nota"> {{entrada.nota}}</span>
+            </span>
+            <button type="button" mat-icon-button [matMenuTriggerFor]="menuPieza" [disabled]="cambiandoPieza"
+                [attr.aria-label]="'Cambiar ' + entrada.texto">
+                <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #menuPieza="matMenu">
+                <button type="button" mat-menu-item *ngIf="!entrada.ref.equipado" (click)="cambiarPieza(entrada.ref, { equipado: true })">Equipar</button>
+                <button type="button" mat-menu-item *ngIf="entrada.ref.equipado" (click)="cambiarPieza(entrada.ref, { equipado: false })">Desequipar</button>
+                <button type="button" mat-menu-item *ngIf="entrada.ref.llevado" (click)="cambiarPieza(entrada.ref, { llevado: false })">No llevar encima</button>
+                <button type="button" mat-menu-item *ngIf="!entrada.ref.llevado" (click)="cambiarPieza(entrada.ref, { llevado: true })">Llevar encima</button>
+            </mat-menu>
+        </li>
+    </ul>
+</ng-template>
+
 <ng-template #combateTpl let-conSalvaciones>
     <app-ficha-lateral titulo="Salvaciones" *ngIf="conSalvaciones">
         <ng-container *ngTemplateOutlet="paresTpl; context: { $implicit: m.salvaciones }"></ng-container>
@@ -400,7 +421,7 @@
         *ngIf="m.piezas.length > 0 || m.sinEquipo || tieneDatos(m.equipo) || tieneDatos(m.carga) || m.modificadoresEquipo.length > 0">
         <p class="ficha-nota" *ngIf="m.sinEquipo">Todavía no tiene equipo comprado.</p>
         <ng-container *ngIf="m.piezas.length > 0">
-            <ng-container *ngTemplateOutlet="listaTpl; context: { $implicit: m.piezas }"></ng-container>
+            <ng-container *ngTemplateOutlet="cambiaElEquipo ? piezasTpl : listaTpl; context: { $implicit: m.piezas }"></ng-container>
         </ng-container>
         <app-ficha-datos [datos]="m.equipo" [columnas]="2" [tarjeta]="false" titulo="Peso y dinero"></app-ficha-datos>
         <app-ficha-datos [datos]="m.carga" [columnas]="3" [tarjeta]="false" titulo="Capacidad de carga"></app-ficha-datos>

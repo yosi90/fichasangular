@@ -40,6 +40,7 @@ export function normalizarPiezasEquipo(raw: any): PersonajeEquipoPiezaDto[] {
             nombre: toText(pieza?.nombre),
             cantidad: Math.max(1, toNumber(pieza?.cantidad, 1)),
             equipado: toBoolean(pieza?.equipado),
+            llevado: pieza?.llevado !== false,
             ranura: ref(pieza?.ranura),
             empunadura: ref(pieza?.empunadura),
             tamano: ref(pieza?.tamano),

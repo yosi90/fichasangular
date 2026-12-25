@@ -1,5 +1,6 @@
 import { modificadorConEquipo, puntuacionConEquipo } from 'src/app/services/utils/caracteristicas-con-equipo';
-import { correrConEquipo, reduccionesConEquipo, vidaConEquipo } from 'src/app/services/utils/equipo-puesto';
+import { velocidadesDeLaFicha } from 'src/app/services/utils/movimiento-ficha';
+import { reduccionesConEquipo, vidaConEquipo } from 'src/app/services/utils/equipo-puesto';
 import { filasDeResistenciaConjuros } from './utils/resistencia-conjuros';
 import { armaduraNaturalDeRaciales } from './utils/habilidades-raciales';
 import { textoNivelDeLinea, textoProximoPlazo } from './utils/lineas-de-sangre';
@@ -168,15 +169,16 @@ export class FichaPersonajeService {
             form.getTextField('ataque_base').setText(pj.Ataque_base.substring(0, pj.Ataque_base.indexOf('/')));
         else
             form.getTextField('ataque_base').setText(pj.Ataque_base.toString());
-        form.getTextField('velocidad').setText(`${correrConEquipo(pj)}`);
-        if (pj.Volar > 0)
-            notas += `\r\n\r\nVolar: ${pj.Volar} pies`;
-        if (pj.Nadar > 0)
-            notas += `\r\n\r\nNadar: ${pj.Nadar} pies`;
-        if (pj.Trepar > 0)
-            notas += `\r\n\r\nTrepar: ${pj.Trepar} pies`;
-        if (pj.Excavar > 0)
-            notas += `\r\n\r\nExcavar: ${pj.Excavar} pies`;
+        const velocidades = velocidadesDeLaFicha(pj);
+        form.getTextField('velocidad').setText(`${velocidades.Correr}`);
+        if (velocidades.Volar > 0)
+            notas += `\r\n\r\nVolar: ${velocidades.Volar} pies`;
+        if (velocidades.Nadar > 0)
+            notas += `\r\n\r\nNadar: ${velocidades.Nadar} pies`;
+        if (velocidades.Trepar > 0)
+            notas += `\r\n\r\nTrepar: ${velocidades.Trepar} pies`;
+        if (velocidades.Excavar > 0)
+            notas += `\r\n\r\nExcavar: ${velocidades.Excavar} pies`;
         const self = this;
         // Los rangos van por su nivel de personaje, sin los ajustes de nivel del NEP ni los pasos raciales sin DG.
         const nivelDeRangos = pj.Nivel_de_progresion || pj.Nivel_personaje || pj.NEP;

@@ -67,6 +67,12 @@ describe('DetallesArmaduraComponent', () => {
         expect(elemento().querySelector('mat-chip')).toBeNull();
     });
 
+    it('con una armadura con la que no se corre lo dice', () => {
+        component.armadura = normalizeArmadura(crearArmaduraApi({ Correr_multiplicador: 0 }));
+        fixture.detectChanges();
+        expect(valor('Correr')).toBe('No se puede correr');
+    });
+
     it('no enseña lo que la API da null (los tiempos aún sin leer)', () => {
         expect(etiquetasDatos()).not.toContain('Ponérsela');
         expect(etiquetasDatos()).not.toContain('Ponérsela deprisa');

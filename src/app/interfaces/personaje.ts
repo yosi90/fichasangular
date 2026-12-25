@@ -1,4 +1,5 @@
 import { EquipoPuesto } from './equipo-puesto';
+import { MovimientoFicha } from './movimiento-ficha';
 import { ResistenciaConjurosTotal } from "./resistencia-conjuros";
 import { ResistenciaEnergiaTotal, VulnerabilidadEnergiaTotal } from './resistencia-energia';
 import type { MetodoCaracteristicas } from 'src/app/services/utils/metodos-caracteristicas';
@@ -364,6 +365,8 @@ export interface Personaje extends PersonajeSimple {
     ModificadoresEquipo?: PersonajeModificadorEquipoDto[];
     /** Lo que da lo que lleva puesto a lo que la ficha guarda como suyo (`Fuerza`, `Vida`, `Correr`, `Rds`…). */
     EquipoPuesto?: EquipoPuesto | null;
+    /** Lo que se mueve con la armadura puesta y su carga (API 1.92.0); `Correr`, `Nadar`… son las suyas, sin reducir. */
+    Movimiento?: MovimientoFicha | null;
     Defensa?: PersonajeDefensaTotalesDto | null;
     PesoEquipo?: number;
     Dinero?: PersonajeDineroDto | null;

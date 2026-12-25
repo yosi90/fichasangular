@@ -639,6 +639,23 @@ describe('PersonajeService', () => {
         expect(toasts.showInfo).toHaveBeenCalledOnceWith(AVISO_REGLAS_IGNORADAS, jasmine.objectContaining({ lista: [regla.mensaje] }));
     });
 
+    it('cambiarPiezaDeEquipo manda solo lo que cambia con PATCH /personajes/{id}/equipo/{idPieza} y da el error de la API', async () => {
+        const httpMock = { patch: jasmine.createSpy('patch').and.returnValue(of({ idPersonaje: 15, piezas: [] })) } as any;
+        const service = crearServicio(httpMock);
+        await service.cambiarPiezaDeEquipo(15, 7, { llevado: false });
+
+        const [url, cuerpo, opciones] = httpMock.patch.calls.mostRecent().args;
+        expect(url).toMatch(/personajes\/15\/equipo\/7$/);
+        expect(cuerpo).toEqual({ llevado: false });
+        expect(opciones.headers.get('Authorization')).toBe('Bearer token');
+
+        httpMock.patch.and.returnValue(throwError(() => new HttpErrorResponse({
+            status: 404, error: { error: 'Esa pieza ya no está en su equipo.', code: 'pieza_no_encontrada' },
+        })));
+        const error = await service.cambiarPiezaDeEquipo(15, 7, { equipado: true }).catch((e) => e);
+        expect(error.message).toBe('Esa pieza ya no está en su equipo.');
+    });
+
     it('comprarEquipoPersonaje da el error de la API (qué pieza no cuadra)', async () => {
         const httpMock = {
             put: jasmine.createSpy('put').and.returnValue(throwError(() => new HttpErrorResponse({

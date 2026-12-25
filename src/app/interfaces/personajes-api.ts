@@ -624,6 +624,8 @@ export type PersonajeTipoPiezaDto = 'arma' | 'armadura' | 'objeto' | 'municion';
 
 export interface PersonajeEquipoPiezaDto {
     id: number;
+    /** Si lo lleva encima (API 1.92.0): lo que deja no cuenta en su carga. */
+    llevado: boolean;
     orden: number;
     tipo: PersonajeTipoPiezaDto;
     elemento: PersonajeNombreIdDto | null;

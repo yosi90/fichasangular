@@ -1,4 +1,6 @@
-import { correrConEquipo, desgloseDeLaVida, filasDeAtaqueDelEquipo, reduccionesConEquipo, vidaConEquipo } from 'src/app/services/utils/equipo-puesto';
+import { ayudaDelMovimiento, velocidadesDeLaFicha } from 'src/app/services/utils/movimiento-ficha';
+import { CambioDePieza } from 'src/app/interfaces/movimiento-ficha';
+import { desgloseDeLaVida, filasDeAtaqueDelEquipo, reduccionesConEquipo, vidaConEquipo } from 'src/app/services/utils/equipo-puesto';
 import { filasDeResistenciaConjuros } from 'src/app/services/utils/resistencia-conjuros';
 import { origenesDeResistenciaTotal, valorDeResistenciaTotal } from 'src/app/services/utils/resistencias-energia';
 import { origenesDeVulnerabilidad, textoDeVulnerabilidad } from 'src/app/services/utils/vulnerabilidades-energia';
@@ -420,6 +422,7 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
     actualizandoVisibilidad = false;
     actualizandoArchivado = false;
     cambiandoClasesAsociadas = false;
+    cambiandoPieza = false;
     mostrarInfoManiobrabilidad = false;
     etiquetaCreador = 'Desconocido';
     perfilPublicoDisponible = false;
@@ -894,6 +897,26 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
                 ? 'Clase de PNJ: nunca es asociada'
                 : c.asociada !== c.deLosDatos ? (c.deLosDatos ? 'Su raza la tiene asociada' : 'Su raza no la tiene asociada') : '',
         }));
+    }
+
+    /** Si cambia lo que lleva puesto: en la ficha de ahora y quien apunta en sus sesiones. */
+    get cambiaElEquipo(): boolean {
+        return this.muestraSesiones && this.experiencia?.puedeApuntar === true;
+    }
+
+    /** Se pone, se quita o deja una pieza, y vuelve a leer la ficha. */
+    async cambiarPieza(pieza: PersonajeEquipoPiezaDto, cambio: CambioDePieza): Promise<void> {
+        if (this.cambiandoPieza)
+            return;
+        this.cambiandoPieza = true;
+        try {
+            await this.pSvc.cambiarPiezaDeEquipo(toNumber(this.fichaActual?.Id), pieza.id, cambio);
+            await this.recargarFicha();
+        } catch (error) {
+            await this.avisar('No se ha cambiado su equipo', error);
+        } finally {
+            this.cambiandoPieza = false;
+        }
     }
 
     private async haySesion(texto: string): Promise<boolean> {
@@ -1870,10 +1893,10 @@ ${envejecimiento}` : edades;
             },
             { etiqueta: 'Presa', valor: this.presaDisponible ? this.presa : null, ayuda: this.presaDesglose },
             {
-                ...datoFranjaVelocidad({ ...pj, Correr: correrConEquipo(pj) }, this.mostrarManiobrabilidad()
+                ...datoFranjaVelocidad(velocidadesDeLaFicha(pj), this.mostrarManiobrabilidad()
                     ? { maniobrabilidad: this.getManiobrabilidadNombre(), abrirReglas: (evento: Event) => this.abrirInfoManiobrabilidad(evento) }
                     : null),
-                ayuda: this.velDisclaimer,
+                ayuda: [ayudaDelMovimiento(pj), this.velDisclaimer].filter(Boolean).join('\n'),
             },
         ];
     }
@@ -1919,13 +1942,12 @@ ${envejecimiento}` : edades;
             { nombre: 'Toque', valor: `${defensa.toque.total}`, nota: textoDesglose(defensa.toque, ' · ') },
             { nombre: 'Desprevenido', valor: `${defensa.desprevenido.total}`, nota: textoDesglose(defensa.desprevenido, ' · ') },
         );
-        if (this.llevaArmaduraPuesta) {
-            filas.push({ nombre: 'Destreza máxima', valor: textoDestrezaMaxima(defensa.destrezaMaxima), nota: 'La menor de la armadura y el escudo que lleva puestos' });
-            if (toNumber(defensa.penalizadorArmadura) !== 0)
-                filas.push({ nombre: 'Penalizador de armadura', valor: `${defensa.penalizadorArmadura}` });
-            if (toNumber(defensa.falloConjuroArcano) !== 0)
-                filas.push({ nombre: 'Fallo de conjuro arcano', valor: `${defensa.falloConjuroArcano}%` });
-        }
+        if (this.llevaArmaduraPuesta || defensa.destrezaMaxima !== null)
+            filas.push({ nombre: 'Destreza máxima', valor: textoDestrezaMaxima(defensa.destrezaMaxima), nota: 'La menor de su armadura, su escudo y su carga' });
+        if (toNumber(defensa.penalizadorArmadura) !== 0)
+            filas.push({ nombre: 'Penalizador de armadura', valor: `${defensa.penalizadorArmadura}`, nota: 'El peor de su armadura y su carga' });
+        if (toNumber(defensa.falloConjuroArcano) !== 0)
+            filas.push({ nombre: 'Fallo de conjuro arcano', valor: `${defensa.falloConjuroArcano}%` });
         return filas;
     }
 
@@ -2030,9 +2052,16 @@ ${envejecimiento}` : edades;
                 texto: nombreConCantidad(pieza),
                 nota: [textoEquipadoPieza(pieza), ...detallesPiezaEquipo(pieza)].filter(Boolean).join(' · '),
                 ayuda: this.texto(pieza.notas),
+                clave: `${pieza.id}`,
+                ref: pieza,
             })),
             equipo: [
-                { etiqueta: 'Peso total', valor: piezas.length > 0 ? textoPeso(pj.PesoEquipo ?? 0) : null, ayuda: 'El peso de todo lo que lleva' },
+                {
+                    etiqueta: 'Peso total',
+                    valor: piezas.length > 0 ? textoPeso(pj.PesoEquipo ?? 0) : null,
+                    detalle: piezas.length > 0 && pj.Movimiento?.carga ? `· carga ${pj.Movimiento.carga.nombre}` : null,
+                    ayuda: 'El peso de todo lo que lleva encima',
+                },
                 {
                     etiqueta: 'Dinero',
                     valor: pj.Dinero ? textoPrecio(pj.Dinero.po ?? 0) : null,

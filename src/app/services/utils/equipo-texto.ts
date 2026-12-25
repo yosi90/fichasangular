@@ -190,10 +190,10 @@ export function nombreConCantidad(pieza: { nombre: string; cantidad: number; }):
     return pieza.cantidad > 1 ? `${pieza.nombre} ×${pieza.cantidad}` : pieza.nombre;
 }
 
-/** Dónde lo lleva: «Equipado (hombros)», «Equipado (mano principal)» o nada si no lo lleva puesto. */
+/** Dónde lo lleva: «Equipado (hombros)», «Equipado (mano principal)», «No lo lleva encima» o nada si solo lo lleva encima. */
 export function textoEquipadoPieza(pieza: PersonajeEquipoPiezaDto): string {
     if (!pieza.equipado)
-        return '';
+        return pieza.llevado ? '' : 'No lo lleva encima';
     const donde = pieza.ranura?.nombre ?? pieza.empunadura?.nombre ?? '';
     return donde.length > 0 ? `Equipado (${donde.toLowerCase()})` : 'Equipado';
 }
