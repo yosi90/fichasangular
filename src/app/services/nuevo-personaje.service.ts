@@ -3043,6 +3043,7 @@ export class NuevoPersonajeService {
                     nombre,
                     idExtra: idExtra > 0 ? idExtra : null,
                     extra: `${item?.Contexto?.Extra ?? ''}`.trim(),
+                    ...(item?.Contexto?.Extra_arma_natural === true ? { armaNatural: true } : {}),
                 });
                 return acc;
             }, []);

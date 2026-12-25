@@ -260,13 +260,20 @@ export function evaluarClaseEspecial(
  * Si lo que tiene el personaje (una dote, un especial) vale por su extra como el prerrequisito que lo pide (`dote` de las
  * dotes, `dote_elegida` de las clases, `clase_especial`). `Extra_comodin` manda: `'elegir'`, el mismo extra que se elige
  * para la dote que lo pide (`seleccion`); `'cualquiera'`, con cualquier extra. Sin marca, -1 es sin extra, > 0 ese
- * extra, y el 0 o la falta de `Id_extra`, cualquiera (lo pedido no admite extras).
+ * extra, y el 0 o la falta de `Id_extra`, cualquiera (lo pedido no admite extras). Con `Extras_validos` (el filtro del
+ * extra: «cualquier arma cortante de cuerpo a cuerpo»; API 1.95.0), además, uno de ellos; un arma natural (que lleva el id
+ * de su catálogo, no el de las armas), solo si el filtro es el de las naturales.
  */
 export function cumpleExtraPedido(
     pedido: PrerrequisitoItem,
-    actual: { idExtra: number | null; extra: string; },
+    actual: { idExtra: number | null; extra: string; armaNatural?: boolean; },
     seleccion: { idExtra: number; extra: string; } = { idExtra: 0, extra: '' },
 ): boolean {
+    const validos = pedido?.['Extras_validos'];
+    if (Array.isArray(validos) && !(actual.armaNatural === true
+        ? pedido?.['Filtro_extra']?.Arma_natural === true
+        : validos.some((id) => toInt(id) === toInt(actual.idExtra))))
+        return false;
     const comodin = leerComodin(pedido?.['Extra_comodin']);
     if (comodin === 'cualquiera')
         return true;
@@ -712,6 +719,8 @@ export interface AptitudParaPrerrequisitos {
     extra: string;
     /** La copia de una dote con un arma equivalente a la suya (`dotesConArmasEquivalentes`; tanda 8g). */
     porEquivalencia?: boolean;
+    /** El extra es un arma natural: `idExtra` es de su catálogo, no del de las armas. */
+    armaNatural?: boolean;
 }
 
 /**

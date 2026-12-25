@@ -749,6 +749,38 @@ describe('clase-elegibilidad', () => {
         });
     });
 
+    describe('una dote con su extra (API 1.95.0)', () => {
+        const pide = (mas: Record<string, unknown>) => crearClaseBase({
+            Prerrequisitos_flags: { dote_elegida: true } as any,
+            Prerrequisitos: { dote_elegida: [{
+                Id_dote_prerrequisito: 4, Dote_prerrequisito: 'Soltura con un arma', Id_extra: 0, Extra: null, Extra_comodin: 'cualquiera',
+                Repetido: 0, Opcional: 0, Frase: 'Soltura con un arma', ...mas,
+            }] } as any,
+        });
+        const estado = (clase: Clase, dote: Record<string, unknown>) => evaluarElegibilidadClase(clase, {
+            ...crearContextoBase(), dotes: [{ id: 4, nombre: 'Soltura con un arma', extra: '', ...dote } as any],
+        }).estado;
+
+        it('cualquiera, también con el -1 de los datos (el kensai)', () => {
+            expect(estado(pide({ Id_extra: -1 }), { idExtra: 30 })).toBe('eligible');
+        });
+
+        it('solo las de su filtro (el derviche: cortante de cuerpo a cuerpo)', () => {
+            const derviche = pide({ Filtro_extra: { Id: 1, Nombre: 'cualquier arma cortante de cuerpo a cuerpo', Arma_natural: false }, Extras_validos: [30, 42] });
+            expect(estado(derviche, { idExtra: 30 })).toBe('eligible');
+            expect(estado(derviche, { idExtra: 21 })).toBe('blocked_failed');
+            expect(estado(derviche, { idExtra: 30, armaNatural: true })).toBe('blocked_failed');
+            expect(estado(pide({ Extras_validos: [] }), { idExtra: 30 })).toBe('blocked_failed');
+        });
+
+        it('un arma natural, por el filtro de las naturales (el devorador de almas)', () => {
+            const devorador = pide({ Filtro_extra: { Id: 2, Nombre: 'cualquier arma natural', Arma_natural: true }, Extras_validos: [73] });
+            expect(estado(devorador, { idExtra: 3, armaNatural: true })).toBe('eligible');
+            expect(estado(devorador, { idExtra: 73 })).toBe('eligible');
+            expect(estado(devorador, { idExtra: 30 })).toBe('blocked_failed');
+        });
+    });
+
     describe('la tanda 8d de las reglas épicas', () => {
         const asolador = () => crearClaseBase({
             Prerrequisitos_flags: { ex_clase: true } as any,
