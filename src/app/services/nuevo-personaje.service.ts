@@ -48,6 +48,7 @@ import {
 import { aptitudesMonturaDelNivel, conLoQueEligeConSusDg, conLosValoresDeSuTabla, EntradasSelectorMontura, entradasDelSelectorMontura, EstadoCuposMontura, EXTRA_ESPECIAL_MONTURA, listasQueCierran, MonturaDelPersonaje, monturaParaGuardar, resolverEstadoCuposMontura, resolverFilaMontura, valoresDeLaMontura, ValoresMontura } from './utils/montura-reglas';
 import { AptitudesMascotaDelNivel, criaturaDeLaMascota, DotesDelAmo, FilaMascotaResuelta, vecesDeLaAptitud } from './utils/mascota-cupos';
 import { razonesAlineamientoMascota } from './utils/nivel-clase-monstruo';
+import { leerComodin } from './utils/comodin';
 import type { EstadoDeLasMascotas, LoQueDanLasMascotasAlAmo } from './utils/mascota-al-dia';
 import { ResistenciaConjurosTotal } from '../interfaces/resistencia-conjuros';
 import { BonificadoresDotesPersonaje, GradoSumadoPersonaje, Personaje, PersonajeNivelLanzadorResumen } from '../interfaces/personaje';
@@ -251,7 +252,7 @@ import { HabilidadSinergiaRef, bonoTamano, bonosSinergia } from './utils/habilid
 import { textoAtaqueBase } from './utils/ataque-base';
 import { textoConSigno } from './utils/equipo-texto';
 import { Tamano } from '../interfaces/tamaño';
-import { ElementoConTipoArma, armasDeGrupos, atacaADistancia, competenciasDeDotes, conArmasEquivalentes, conLasDeSuRaza, idsEquivalentes } from './utils/competencias-armas';
+import { ElementoConTipoArma, armasDeGrupos, atacaADistancia, competenciasDeDotes, conArmasEquivalentes, conLasDeSuGrupo, conLasDeSuRaza, idsDeSuGrupo, idsEquivalentes } from './utils/competencias-armas';
 import { DEIDAD_SIN_SELECCION, esSinDeidad } from './utils/deidad-seleccion';
 import { vectorAlineamientoDeidad } from './utils/alineamiento-deidad';
 import { ajustesEnvejecimiento, edadPorDefecto, etapaEdad } from './utils/edad-personaje';
@@ -6110,12 +6111,17 @@ export class NuevoPersonajeService {
     /**
      * Las armas equivalentes al extra de una dote de arma (`Equivalentes`: la katana y la espada bastarda, el wakizashi y
      * la espada corta; tanda 8g): cuentan como la misma al repetir la dote (C3 de la revisión de la 8g). Ni con un arma
-     * natural ni en una dote sin extra de arma.
+     * natural ni en una dote sin extra de arma. En la que da competencia con la elegida, también las de su grupo con una sola
+     * competencia (con la pistola, las demás armas de fuego).
      */
     private armasEquivalentesDelExtra(dote: Dote, idExtra: number, armaNatural: boolean): number[] {
         if (armaNatural || idExtra <= 0 || !toBoolean(dote?.Extras_soportados?.Extra_arma))
             return [];
-        return idsEquivalentes(idExtra, this.catalogoArmasConTipo);
+        const daCompetencia = (dote?.Competencias_otorgadas?.Armas ?? []).some((arma) => leerComodin(arma?.Arma_comodin) === 'elegir');
+        return [
+            ...idsEquivalentes(idExtra, this.catalogoArmasConTipo),
+            ...(daCompetencia ? idsDeSuGrupo(idExtra, this.catalogoArmasConTipo) : []),
+        ];
     }
 
     private validarRepeticionDote(dote: Dote, idExtra: number, extraTexto: string,
@@ -7257,7 +7263,9 @@ export class NuevoPersonajeService {
      */
     private resolverCompetenciasArmasActuales(): Array<{ id: number | null; nombre: string; }> {
         // Con las armas equivalentes a las suyas (`Equivalentes`: la katana y la espada bastarda; tanda 8g).
-        return conArmasEquivalentes(this.resolverCompetenciasArmasSinEquivalentes(), this.catalogoArmasConTipo);
+        // Y las de su grupo con una sola competencia (`Grupo_competencia`: las armas de fuego).
+        return conArmasEquivalentes(
+            conLasDeSuGrupo(this.resolverCompetenciasArmasSinEquivalentes(), this.catalogoArmasConTipo), this.catalogoArmasConTipo);
     }
 
     /**

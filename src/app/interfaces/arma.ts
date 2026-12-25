@@ -52,6 +52,8 @@ export interface ArmaDetalle extends TextoEquipo {
      * ardiente*, «Marcial» sin sus cualidades especiales, pág. 76; caché `armas` 5, tanda 8s). Sin dato, ninguno.
      */
     Tipo_arma_alternativo?: EquipoRef | null;
+    /** Su grupo con una sola competencia para todas (las armas de fuego; caché `armas` 9). Sin dato, ninguno. */
+    Grupo_competencia?: EquipoRef | null;
 }
 
 /** `POST /armas/add` y `PUT /armas/<id>` (el mismo cuerpo): `docs/publica/endpoints/catalogos.md`, «Armas». */

@@ -110,6 +110,7 @@ export class DetallesArmaComponent {
                 : [{ etiqueta: 'Daño', valor: arma.Dano }]),
             { etiqueta: 'Crítico', valor: arma.Critico, detalle: this.explicacionCritico() },
             { etiqueta: 'Tipo de daño', valor: arma.Tipo_dano?.Nombre },
+            { etiqueta: 'Competencia', valor: arma.Grupo_competencia?.Nombre, ayuda: 'Con una, se es competente con todas' },
             { etiqueta: 'Incremento de distancia', valor: incremento > 0 ? `${incremento} pies` : null },
             { etiqueta: 'Alcance', valor: tieneNumeroVisible(arma.Alcance) ? `${arma.Alcance} pies` : null },
             {

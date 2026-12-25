@@ -26,6 +26,7 @@ export function extraConTipoArma(
         Tipo_arma?: { Id?: number | null; } | null;
         Tipo_arma_alternativo?: { Id?: number | null; } | null;
         Equivalentes?: Array<{ Id?: number | null; }> | null;
+        Grupo_competencia?: { Id?: number | null; } | null;
         A_distancia?: boolean | null;
         Arrojadiza?: boolean | null;
         Sin_tirada_de_ataque?: boolean | null;
@@ -33,10 +34,12 @@ export function extraConTipoArma(
 ): ElementoConTipoArma {
     const equivalentes = (elemento?.Equivalentes ?? []).map((eq) => toInt(eq?.Id)).filter((id) => id > 0);
     const alternativo = toInt(elemento?.Tipo_arma_alternativo?.Id);
+    const grupo = toInt(elemento?.Grupo_competencia?.Id);
     return {
         ...extraDeDote(elemento), Id_tipo_arma: elemento?.Tipo_arma?.Id ?? null,
         ...(alternativo > 0 ? { Id_tipo_arma_alternativo: alternativo } : {}),
         ...(equivalentes.length > 0 ? { Equivalentes: equivalentes } : {}),
+        ...(grupo > 0 ? { Id_grupo_competencia: grupo } : {}),
         // Si es a distancia (el arma cuerpo a cuerpo del aasimar encarnado; tanda 8u).
         ...(toBoolean(elemento?.A_distancia) ? { A_distancia: true } : {}),
         // Si se puede lanzar (Desarmar a distancia; tanda 8v).

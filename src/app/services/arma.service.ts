@@ -54,6 +54,7 @@ export function normalizeArma(raw: any): ArmaDetalle {
             .map((item: any) => idNombre(item, { filtro: 'conIdONombre' }))
             .filter((item): item is { Id: number; Nombre: string; } => !!item && toNumber(item.Id) > 0),
         Tipo_arma_alternativo: idNombre(raw?.Tipo_arma_alternativo),
+        Grupo_competencia: idNombre(raw?.Grupo_competencia),
     };
 }
 

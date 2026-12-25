@@ -24,6 +24,8 @@ export interface ElementoConTipoArma {
      * (`Armas_como_tipo` de la raza: el urgrosh enano, marcial y no exótico para el enano; tanda 8u). Los pone `conLasDeSuRaza`.
      */
     Tipos_de_su_raza?: number[];
+    /** Su grupo con una sola competencia para todas (`Grupo_competencia` del arma: las armas de fuego). */
+    Id_grupo_competencia?: number | null;
     /** Si es un arma a distancia (`A_distancia`; el arma cuerpo a cuerpo del aasimar encarnado, tanda 8u). */
     A_distancia?: boolean;
     /** Si se puede lanzar (`Arrojadiza`: la daga, la jabalina; *Desarmar a distancia*, tanda 8v). */
@@ -89,6 +91,26 @@ export function conArmasEquivalentes(armas: ClaveEntidadPrerrequisito[], catalog
         extra.push({ id, nombre });
     }));
     return [...armas, ...extra];
+}
+
+/**
+ * Las competencias con las de su grupo (`Grupo_competencia`: con la pistola, todas las armas de fuego; Guía del Dungeon Master,
+ * págs. 145-146), como la API (`tipos_de_arma.de_su_grupo_de_competencia`). Sin repetir las que ya están.
+ */
+export function conLasDeSuGrupo(armas: ClaveEntidadPrerrequisito[], catalogo: readonly ElementoConTipoArma[]): ClaveEntidadPrerrequisito[] {
+    const ids = new Set(armas.map((arma) => toInt(arma?.id)));
+    const extra = [...ids].flatMap((id) => idsDeSuGrupo(id, catalogo))
+        .filter((id) => !ids.has(id) && !!ids.add(id))
+        .map((id) => ({ id, nombre: `${catalogo.find((item) => toInt(item?.Id) === id)?.Nombre ?? ''}`.trim() }));
+    return [...armas, ...extra];
+}
+
+/** Los ids de las otras armas de su grupo con una sola competencia. */
+export function idsDeSuGrupo(idArma: number, catalogo: readonly ElementoConTipoArma[]): number[] {
+    const grupo = idArma > 0 ? toInt(catalogo.find((arma) => toInt(arma?.Id) === idArma)?.Id_grupo_competencia) : 0;
+    return grupo > 0
+        ? catalogo.filter((arma) => toInt(arma?.Id_grupo_competencia) === grupo && toInt(arma?.Id) !== idArma).map((arma) => toInt(arma.Id))
+        : [];
 }
 
 /** Los ids de las armas equivalentes a `idArma` en el catálogo (en los dos sentidos). */

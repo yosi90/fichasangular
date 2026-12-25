@@ -3,7 +3,7 @@ import { CACHE_CONTRACT_MANIFEST } from '../config/cache-contract-manifest';
 import { normalizeArma } from './arma.service';
 import { aptitudPerdidaPorExClase, NuevoPersonajeService } from './nuevo-personaje.service';
 import { extrasElegiblesEspecial, habilidadesPorExtraDeLaAptitud, listaDeDotesDeLaAptitud, motivoFueraDeLaListaDeLaAptitud } from './utils/aptitudes-clase';
-import { conArmasEquivalentes, idsEquivalentes } from './utils/competencias-armas';
+import { conArmasEquivalentes, conLasDeSuGrupo, idsDeSuGrupo, idsEquivalentes } from './utils/competencias-armas';
 import { dotesConArmasEquivalentes } from './utils/dote-elegibilidad';
 import { extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura } from './utils/dote-extras-de-criatura';
 import { doteAdmiteExtra, opcionesDeExtraDeDote } from './utils/dote-extras-soportados';
@@ -182,6 +182,39 @@ describe('Reglas épicas, tanda 8g: las armas equivalentes', () => {
         expect((service as any).validarRepeticionDote(competencia, 5, 'Espada larga', sujeto)).toBeTrue();
         // Con un arma natural, no cuenta.
         expect((service as any).validarRepeticionDote(competencia, KATANA, 'Katana', sujeto, true)).toBeTrue();
+    });
+});
+
+describe('Las armas con una sola competencia para su grupo (Guía del Dungeon Master, págs. 145-146)', () => {
+    const FUEGO = { Id: 1, Nombre: 'Armas de fuego' };
+    const armas = [
+        { Id: 201, Nombre: 'Pistola', Grupo_competencia: FUEGO }, { Id: 202, Nombre: 'Mosquete', Grupo_competencia: FUEGO },
+        { Id: 203, Nombre: 'Pistola láser', Grupo_competencia: { Id: 2, Nombre: 'Armas futuristas' } }, { Id: 5, Nombre: 'Espada larga', Grupo_competencia: null },
+    ].map((arma) => extraConTipoArma(normalizeArma(arma)));
+
+    it('la competencia con una lo es con todas las de su grupo, y solo con ellas', () => {
+        expect(idsDeSuGrupo(201, armas)).toEqual([202]);
+        expect(idsDeSuGrupo(5, armas)).toEqual([]);
+        expect(conLasDeSuGrupo([{ id: 201, nombre: 'Pistola' }, { id: 5, nombre: 'Espada larga' }], armas).map((arma) => arma.nombre))
+            .toEqual(['Pistola', 'Espada larga', 'Mosquete']);
+        expect(conArmasEquivalentes([{ id: 201, nombre: 'Pistola' }], armas).length).toBe(1);
+    });
+
+    it('la dote que da la competencia no se repite con otra del grupo; Soltura con un arma, sí', () => {
+        const service = new NuevoPersonajeService();
+        service.setCatalogoArmasDotes(armas as any);
+        const conArma = (Id: number, Nombre: string, extra: Record<string, unknown> = {}) => dote({ Id, Nombre, Repetible_distinto_extra: 1,
+            Extras_soportados: { Extra_arma: 1, Extra_armadura: 0, Extra_escuela: 0, Extra_habilidad: 0 }, ...extra });
+        const con = (Id: number, Nombre: string) => ({
+            contextuales: [{ Dote: { Id, Nombre }, Contexto: { Entidad: 'personaje', Id_extra: 201, Extra: 'Pistola', Origen: 'Nivel 1' } }],
+            legacy: [], companero: null,
+        });
+        const competencia = conArma(20, 'Competencia con arma exótica',
+            { Competencias_otorgadas: { Armas: [{ Id: 9, Nombre: 'Elegir', Arma_comodin: 'elegir' }], Grupos_arma: [] } });
+        const soltura = conArma(11, 'Soltura con un arma');
+        expect((service as any).validarRepeticionDote(competencia, 202, 'Mosquete', con(20, 'Competencia con arma exótica'))).toBeFalse();
+        expect((service as any).validarRepeticionDote(competencia, 203, 'Pistola láser', con(20, 'Competencia con arma exótica'))).toBeTrue();
+        expect((service as any).validarRepeticionDote(soltura, 202, 'Mosquete', con(11, 'Soltura con un arma'))).toBeTrue();
     });
 });
 
