@@ -33,6 +33,7 @@ function normalizeExtraItem(item: any): DoteExtraItem {
         Id: toNumber(item?.Id, 0),
         Nombre: toText(item?.Nombre, ""),
         Es_escudo: toBoolean(item?.Es_escudo),
+        ...(toText(item?.Detalle, "").trim() ? { Detalle: toText(item?.Detalle, "").trim() } : {}),
     };
 }
 
@@ -99,6 +100,7 @@ function normalizeExtrasDeTodoElCatalogo(raw: any): DoteExtrasDeTodoElCatalogo {
         Fusiones: toBoolean(raw?.Fusiones),
         Materiales: toBoolean(raw?.Materiales),
         Energias: toBoolean(raw?.Energias),
+        Dragones: toBoolean(raw?.Dragones),
     };
 }
 
@@ -256,6 +258,7 @@ export function normalizeDoteApi(raw: any): Dote {
             Fusiones: normalizeExtraItemsTraducibles(raw?.Extras_disponibles?.Fusiones),
             Materiales: normalizeExtraItemsApi(raw?.Extras_disponibles?.Materiales),
             Energias: normalizeExtraItemsApi(raw?.Extras_disponibles?.Energias),
+            Dragones: normalizeExtraItemsApi(raw?.Extras_disponibles?.Dragones),
         },
         Extras_de_todo_el_catalogo: normalizeExtrasDeTodoElCatalogo(raw?.Extras_de_todo_el_catalogo),
         Tipos_arma_del_extra: idNombres(raw?.Tipos_arma_del_extra),
@@ -356,6 +359,7 @@ export function normalizeDoteLegacy(raw: any): Dote {
             Fusiones: normalizeExtraItemsTraducibles(raw?.Extras_disponibles?.Fusiones),
             Materiales: normalizeExtraItemsApi(raw?.Extras_disponibles?.Materiales),
             Energias: normalizeExtraItemsApi(raw?.Extras_disponibles?.Energias),
+            Dragones: normalizeExtraItemsApi(raw?.Extras_disponibles?.Dragones),
         },
         Extras_de_todo_el_catalogo: normalizeExtrasDeTodoElCatalogo(raw?.Extras_de_todo_el_catalogo),
         Tipos_arma_del_extra: idNombres(raw?.Tipos_arma_del_extra),
@@ -541,10 +545,10 @@ export function toDoteLegacyArray(ctx: DoteContextual[]): DoteLegacy[] {
 
 /**
  * Las listas de `Extras_disponibles` que se eligen con la dote, en este orden: armas, armaduras, escuelas, habilidades,
- * materiales y energías (tanda 8g). Los chakras y las fusiones (Magic of Incarnum) no entran. La recorren
+ * materiales, energías (tanda 8g) y tipos de dragón. Los chakras y las fusiones (Magic of Incarnum) no entran. La recorren
  * `extrasDisponiblesDeDote` y los ids por clave del formulario de dotes (`idsDeExtrasDisponiblesPorClave`).
  */
-export const LISTAS_DE_EXTRAS_DISPONIBLES = ['Armas', 'Armaduras', 'Escuelas', 'Habilidades', 'Materiales', 'Energias'] as const;
+export const LISTAS_DE_EXTRAS_DISPONIBLES = ['Armas', 'Armaduras', 'Escuelas', 'Habilidades', 'Materiales', 'Energias', 'Dragones'] as const;
 export type ListaDeExtrasDisponibles = typeof LISTAS_DE_EXTRAS_DISPONIBLES[number];
 
 /**

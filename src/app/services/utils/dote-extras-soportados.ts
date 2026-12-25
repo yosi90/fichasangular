@@ -48,7 +48,7 @@ export function armadurasQueAdmiteLaDote<T>(dote: DoteConExtras, extras: readonl
     return [];
 }
 
-type OpcionDeExtra = { Id: number; Nombre: string; };
+type OpcionDeExtra = { Id: number; Nombre: string; Detalle?: string; };
 
 /** Los catálogos de los que se elige el extra de una dote que se elige de todo un catálogo (`opcionesDeExtraDeDote`). */
 export interface CatalogosDeExtrasDeDote {
@@ -90,7 +90,7 @@ export function opcionesDeExtraDeDote(
     const disponibles = dote.Extras_disponibles;
     const deTodo = dote.Extras_de_todo_el_catalogo;
     const propios = (items: DoteExtraItem[] | undefined) => (items ?? [])
-        .map((item) => ({ Id: toInt(item?.Id), Nombre: `${item?.Nombre ?? ''}`.trim(), Es_escudo: toBoolean(item?.Es_escudo) }))
+        .map((item) => ({ Id: toInt(item?.Id), Nombre: `${item?.Nombre ?? ''}`.trim(), Es_escudo: toBoolean(item?.Es_escudo), ...(item?.Detalle ? { Detalle: item.Detalle } : {}) }))
         .filter((item) => item.Id > 0 && item.Nombre.length > 0);
     const opciones: OpcionDeExtra[] = [];
     const anadir = (soporta: boolean, lista: readonly OpcionDeExtra[], todoElCatalogo: boolean | undefined, catalogo: () => readonly OpcionDeExtra[]) => {
@@ -122,8 +122,11 @@ export function opcionesDeExtraDeDote(
     anadir(toBoolean(soportados?.Extra_material), materiales, deTodo?.Materiales, () => catalogos.materiales ?? materiales);
     const energias = propios(disponibles?.Energias);
     anadir(toBoolean(soportados?.Extra_energia), energias, deTodo?.Energias, () => catalogos.energias ?? energias);
+    // El tipo de dragón (Herencia dracónica), siempre de los que lista la dote.
+    const dragones = propios(disponibles?.Dragones);
+    anadir(toBoolean(soportados?.Extra_dragon), dragones, false, () => dragones);
     const vistos = new Set<number>();
     return opciones
         .filter((opcion) => opcion.Id > 0 && !vistos.has(opcion.Id) && (vistos.add(opcion.Id), true))
-        .map((opcion) => ({ Id: opcion.Id, Nombre: opcion.Nombre }));
+        .map((opcion) => ({ Id: opcion.Id, Nombre: opcion.Nombre, ...(opcion.Detalle ? { Detalle: opcion.Detalle } : {}) }));
 }

@@ -7,7 +7,7 @@ import { toBoolean, toNumber } from './normalizacion';
  */
 export type BanderaDeExtra = 'Extra_arma' | 'Extra_escuela' | 'Extra_habilidad' | 'Extra_chakra' | 'Extra_fusion'
     | 'Extra_arma_natural' | 'Extra_ataque_especial' | 'Extra_sortilega' | 'Extra_clase_lanzadora' | 'Extra_conjuro'
-    | 'Extra_dominio' | 'Extra_material' | 'Extra_energia';
+    | 'Extra_dominio' | 'Extra_material' | 'Extra_energia' | 'Extra_dragon';
 
 /** Una familia de extra de las dotes: su bandera y cómo se ve. */
 export interface FamiliaDeExtra {
@@ -41,6 +41,7 @@ export const FAMILIAS_DE_EXTRA: readonly FamiliaDeExtra[] = [
     { bandera: 'Extra_dominio', enElDetalle: 'Sus dominios', etiqueta: 'Dominio', deCriatura: true },
     { bandera: 'Extra_material', enElDetalle: 'Materiales', etiqueta: 'Material', deCriatura: false },
     { bandera: 'Extra_energia', enElDetalle: 'Energías', etiqueta: 'Energía', deCriatura: false },
+    { bandera: 'Extra_dragon', enElDetalle: 'Tipos de dragón', etiqueta: 'Tipo de dragón', deCriatura: false },
 ];
 
 /** Las banderas de la tabla como números (0 si no vienen): lo que leen los dos mapeadores de dotes. */

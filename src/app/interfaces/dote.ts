@@ -32,6 +32,8 @@ export interface DoteExtraItem {
     /** Los chakras y las fusiones (Magic of Incarnum) traen el nombre del libro. */
     Nombre_original?: string | null;
     Traducido?: boolean;
+    /** Lo que da ese extra, en una línea para quien lo elige (los tipos de dragón: su afinidad, su habilidad y sus conjuros). */
+    Detalle?: string;
 }
 
 export interface DoteExtrasSoportados {
@@ -64,6 +66,8 @@ export interface DoteExtrasSoportados {
     Extra_material?: number;
     /** Se elige una energía de `Extras_disponibles.Energias` (Resistencia a la energía; tanda 8g). */
     Extra_energia?: number;
+    /** Se elige un tipo de dragón de `Extras_disponibles.Dragones` (Herencia dracónica). */
+    Extra_dragon?: number;
 }
 
 export interface DoteExtrasDisponibles {
@@ -77,6 +81,8 @@ export interface DoteExtrasDisponibles {
     Materiales?: DoteExtraItem[];
     /** Las energías entre las que se elige (el `Id` de su tipo de daño; tanda 8g). */
     Energias?: DoteExtraItem[];
+    /** Los tipos de dragón, con lo que da cada uno en `Detalle`. */
+    Dragones?: DoteExtraItem[];
 }
 
 /**
@@ -92,6 +98,7 @@ export interface DoteExtrasDeTodoElCatalogo {
     Fusiones?: boolean;
     Materiales?: boolean;
     Energias?: boolean;
+    Dragones?: boolean;
 }
 
 /** Una habilidad en la que da rangos la dote («Avistar +2»). `Custom`: de `habilidades_custom`. */

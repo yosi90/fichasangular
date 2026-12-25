@@ -38,7 +38,7 @@ export class SelectorDotesModalComponent implements OnChanges {
     tiposDisponibles: string[] = ['Cualquiera'];
     cantidadElegibles = 0;
     candidatoSeleccionado: DoteSelectorCandidato | null = null;
-    extrasCandidatoSeleccionado: Array<{ Id: number; Nombre: string; Arma_natural: boolean; Nivel_espacio_conjuro: number | null; Clave: string; Etiqueta: string; }> = [];
+    extrasCandidatoSeleccionado: Array<{ Id: number; Nombre: string; Arma_natural: boolean; Nivel_espacio_conjuro: number | null; Clave: string; Etiqueta: string; Detalle?: string; }> = [];
     requiereExtraSeleccionado = false;
     /** «Chakra» o «Fusión» si la dote pide uno (Magic of Incarnum); si no, «Extra». */
     etiquetaExtra = 'Extra';
@@ -86,6 +86,11 @@ export class SelectorDotesModalComponent implements OnChanges {
         if (!candidato || candidato.restringidaPorTipo || !candidato.repeticionValida)
             return false;
         return candidato.evaluacion?.estado === 'eligible';
+    }
+
+    /** Lo que da el extra elegido (un tipo de dragón: su afinidad, su habilidad y sus conjuros); vacío si no trae nada. */
+    get detalleDelExtra(): string {
+        return this.extrasCandidatoSeleccionado.find((extra) => extra.Clave === this.claveExtraSeleccionada)?.Detalle ?? '';
     }
 
     getEtiquetaEstado(candidato: DoteSelectorCandidato): string {
@@ -247,7 +252,8 @@ export class SelectorDotesModalComponent implements OnChanges {
                 // Capacidad de conjuros mejorada: una opción por clase y nivel del espacio (reglas épicas, tanda 4).
                 const nivel = Number.isInteger(extra?.Nivel_espacio_conjuro) ? toNumber(extra?.Nivel_espacio_conjuro) : null;
                 const etiqueta = `${nombre}${natural ? ' (arma natural)' : ''}${nivel !== null ? `, espacio de nivel ${nivel}` : ''}`;
-                return { Id: id, Nombre: nombre, Arma_natural: natural, Nivel_espacio_conjuro: nivel, Clave: claveDeExtra(id, natural, nivel), Etiqueta: etiqueta };
+                return { Id: id, Nombre: nombre, Arma_natural: natural, Nivel_espacio_conjuro: nivel, Clave: claveDeExtra(id, natural, nivel), Etiqueta: etiqueta,
+                    ...(extra?.Detalle ? { Detalle: extra.Detalle } : {}) };
             })
             .filter((extra) => extra.Id > 0 && extra.Nombre.length > 0);
 

@@ -62,10 +62,10 @@ describe('Reglas épicas, tanda 8i', () => {
                     Conjuros: [{ Id: 401, Nombre: 'Luz' }] },
             } as any);
             expect(idsDeExtrasDisponiblesPorClave(penetrar)).toEqual({
-                armas: [], armaduras: [], escuelas: [], habilidades: [], materiales: [3, 4], energias: [], conjuros: [],
+                armas: [], armaduras: [], escuelas: [], habilidades: [], materiales: [3, 4], energias: [], dragones: [], conjuros: [],
             });
             expect(idsDeExtrasDisponiblesPorClave(familiar)).toEqual({
-                armas: [], armaduras: [], escuelas: [], habilidades: [0], materiales: [], energias: [], conjuros: [401],
+                armas: [], armaduras: [], escuelas: [], habilidades: [0], materiales: [], energias: [], dragones: [], conjuros: [401],
             });
         });
     });

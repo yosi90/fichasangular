@@ -113,11 +113,11 @@ type ExtraDeCriaturaKey = 'extra_arma_natural' | 'extra_ataque_especial' | 'extr
 const EXTRAS_DE_CRIATURA: readonly ExtraDeCriaturaKey[] = ['extra_arma_natural', 'extra_ataque_especial', 'extra_sortilega', 'extra_clase_lanzadora'];
 /**
  * Lo que se elige al tomar la dote (tanda 8g; en el formulario desde la 8h): uno de sus conjuros (con sus restricciones y,
- * si se marca, también una de sus aptitudes sortílegas) o de sus dominios, sin lista obligada; un material o una energía
- * de su lista.
+ * si se marca, también una de sus aptitudes sortílegas) o de sus dominios, sin lista obligada; un material, una
+ * energía o un tipo de dragón de su lista.
  */
-type EleccionKey = 'extra_conjuro' | 'extra_dominio' | 'extra_material' | 'extra_energia';
-const ELECCIONES: readonly EleccionKey[] = ['extra_conjuro', 'extra_dominio', 'extra_material', 'extra_energia'];
+type EleccionKey = 'extra_conjuro' | 'extra_dominio' | 'extra_material' | 'extra_energia' | 'extra_dragon';
+const ELECCIONES: readonly EleccionKey[] = ['extra_conjuro', 'extra_dominio', 'extra_material', 'extra_energia', 'extra_dragon'];
 /** Las familias sin lista que elegir antes de guardar (la del conjuro admite una, opcional). */
 const SIN_LISTA_OBLIGADA: readonly ExtraFamilyKey[] = [...EXTRAS_DE_CRIATURA, 'extra_conjuro', 'extra_dominio'];
 type ListaDeExtras = keyof ExtrasDisponiblesDeDote;
@@ -240,6 +240,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         extra_dominio: { lista: null, etiqueta: 'dominios', items: () => [] },
         extra_material: { lista: 'materiales', etiqueta: 'materiales', items: () => this.materialesCatalogo, asegurar: () => this.asegurarMateriales() },
         extra_energia: { lista: 'energias', etiqueta: 'energías', items: () => this.energiasCatalogo, asegurar: () => this.asegurarEnergias() },
+        extra_dragon: { lista: 'dragones', etiqueta: 'tipos de dragón', items: () => this.dragonesCatalogo, asegurar: () => this.asegurarCatalogo('dotes') },
     };
     readonly conjurosConocidosAdicionalesTope = CONJUROS_CONOCIDOS_ADICIONALES_TOPE;
     private readonly equipoSvc = inject(EquipoService);
@@ -249,6 +250,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     /** Los materiales y las energías (los tipos de daño de `GET /equipo/catalogos`), para sus listas (tanda 8h). */
     materialesCatalogo: ExtraSelectorItem[] = [];
     energiasCatalogo: ExtraSelectorItem[] = [];
+    /** Los tipos de dragón que listan las dotes del catálogo (Herencia dracónica, todos). */
+    dragonesCatalogo: ExtraSelectorItem[] = [];
     private materialesCargados: Promise<void> | null = null;
     private energiasCargadas: Promise<void> | null = null;
     /** Los tipos de arma (`Tipos_arma` de `GET /equipo/catalogos`): los que admite el extra de arma (tanda 8u). */
@@ -455,6 +458,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         extra_dominio: [false],
         extra_material: [false],
         extra_energia: [false],
+        extra_dragon: [false],
         resistencia_energia: [null as number | null, [Validators.min(0), Validators.max(this.resistenciaEnergiaTope)]],
         extra_conjuro_tipo: ['' as '' | 'arcano' | 'divino'],
         extra_conjuro_nivel_maximo: [null as number | null, [Validators.min(0), Validators.max(9)]],
@@ -1512,7 +1516,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     }
 
     /**
-     * Lo que se elige al tomarla (`extra_conjuro`, `extra_dominio`, `extra_material`, `extra_energia`), la resistencia de
+     * Lo que se elige al tomarla (las banderas de `ELECCIONES`), la resistencia de
      * la energía (0 sin ella) y, con el conjuro, sus restricciones (`null`: sin restricción; sin el conjuro no van y la API
      * las quita).
      */
@@ -1525,6 +1529,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             extra_dominio: raw.extra_dominio === true,
             extra_material: raw.extra_material === true,
             extra_energia: energia,
+            extra_dragon: raw.extra_dragon === true,
             resistencia_energia: energia ? toInt(raw.resistencia_energia, 0) : 0,
             ...(conjuro ? {
                 extra_conjuro_tipo: sortilega ? null : raw.extra_conjuro_tipo || null,
@@ -1559,6 +1564,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             cargas.push(this.asegurarMateriales());
         if (toInt(soportados?.Extra_energia) > 0)
             cargas.push(this.asegurarEnergias());
+        if (toInt(soportados?.Extra_dragon) > 0)
+            cargas.push(this.asegurarCatalogo('dotes'));
         if ((dote?.Conjuro_elegido?.Conjuros ?? []).length > 0)
             cargas.push(this.asegurarCatalogo('conjuros'));
         await Promise.all(cargas.map((carga) => carga.catch(() => undefined)));
@@ -1603,6 +1610,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             extra_dominio: toInt(extras?.Extra_dominio) > 0,
             extra_material: toInt(extras?.Extra_material) > 0,
             extra_energia: toInt(extras?.Extra_energia) > 0,
+            extra_dragon: toInt(extras?.Extra_dragon) > 0,
             resistencia_energia: toInt(dote?.Resistencia_energia) > 0 ? toInt(dote?.Resistencia_energia) : null,
             extra_conjuro_tipo: dote?.Conjuro_elegido?.Tipo ?? '',
             extra_conjuro_nivel_maximo: dote?.Conjuro_elegido?.Nivel_maximo ?? null,
@@ -1699,6 +1707,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             extra_dominio: false,
             extra_material: false,
             extra_energia: false,
+            extra_dragon: false,
             resistencia_energia: null,
             extra_conjuro_tipo: '',
             extra_conjuro_nivel_maximo: null,
@@ -1831,6 +1840,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
 
     private actualizarCatalogoDotesPrerrequisito(dotes: Dote[]): void {
         this.dotesCatalogoPrerrequisito = this.aItemsSelector(dotes);
+        const dragones = dotes.flatMap((dote) => dote?.Extras_disponibles?.Dragones ?? []);
+        this.dragonesCatalogo = this.aItemsSelector(dragones.filter((dragon, i) => dragones.findIndex((otro) => otro.Id === dragon.Id) === i));
         this.gruposExcluyentesCatalogo = gruposExcluyentesDelCatalogo(dotes);
     }
 

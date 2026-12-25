@@ -73,6 +73,7 @@
                         <mat-option *ngFor="let extra of extrasCandidatoSeleccionado" [value]="extra.Clave">{{extra.Etiqueta}}</mat-option>
                     </mat-select>
                 </mat-form-field>
+                <p class="creacion-ventana__prosa" *ngIf="requiereExtraSeleccionado && detalleDelExtra">{{detalleDelExtra}}</p>
             </ng-container>
             <ng-template #sinSeleccion>
                 <p class="creacion-vacio">Elige una dote de la lista para ver su beneficio y si la cumples.</p>

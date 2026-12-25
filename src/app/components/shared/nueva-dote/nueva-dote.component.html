@@ -250,6 +250,9 @@
                                 <mat-error *ngIf="form.controls.resistencia_energia.invalid">{{errores.textoDe('resistencia_energia', 'Entre 0 y ' + resistenciaEnergiaTope + '.')}}</mat-error>
                             </mat-form-field>
                         </div>
+                        <div class="extra-radio-card" [class.selected]="extraTipoSeleccionado === 'extra_dragon'">
+                            <mat-radio-button value="extra_dragon">Un tipo de dragón</mat-radio-button>
+                        </div>
                         <p class="extra-nota" *ngIf="extraSinLista">
                             Se elige al adquirirla, entre lo que tiene la criatura: no lleva lista.
                         </p>

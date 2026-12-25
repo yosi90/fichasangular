@@ -52,11 +52,11 @@
                     <span class="ficha-subtitulo__ayuda" *ngIf="bloqueExtraRequiereCompetencia(extra.nombre)">Requiere competencia</span>
                 </h3>
                 <p class="ficha-nota" *ngIf="extra.todoElCatalogo">{{notaDeTodoElCatalogo(extra.nombre)}}</p>
-                <ul class="ficha-lista ficha-lista--columnas" *ngIf="extra.items.length > 0">
+                <ul class="ficha-lista" [class.ficha-lista--columnas]="!extra.items[0].Detalle" *ngIf="extra.items.length > 0">
                     <li class="ficha-lista__item" *ngFor="let item of extra.items">
                         <button type="button" class="ficha-enlace" *ngIf="esExtraNavegable(extra.nombre); else extraSinEnlace"
                             (click)="abrirDetalleExtra(extra.nombre, item)">{{item.Nombre}}</button>
-                        <ng-template #extraSinEnlace><span>{{item.Nombre}}</span></ng-template>
+                        <ng-template #extraSinEnlace><span>{{item.Nombre}}<span class="ficha-nota" *ngIf="item.Detalle"> · {{item.Detalle}}</span></span></ng-template>
                     </li>
                 </ul>
             </div>

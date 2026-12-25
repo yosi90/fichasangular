@@ -186,13 +186,13 @@ export class DetallesDoteComponent {
      * Los extras que admite, por tipo. Si se elige de todo su catálogo (`Extras_de_todo_el_catalogo`), el bloque no lista
      * nada (la API solo trae el comodín «Elegir» o «Cualquiera») y lo dice con una nota.
      */
-    getExtrasDisponibles(): { nombre: string, items: { Id: number, Nombre: string }[], todoElCatalogo: boolean }[] {
+    getExtrasDisponibles(): { nombre: string, items: { Id: number, Nombre: string, Detalle?: string }[], todoElCatalogo: boolean }[] {
         if (!this.doteData?.Extras_disponibles)
             return [];
         const activas = new Set(this.getExtrasSoportadosActivos().map(extra => extra.nombre));
         const armaduras = this.doteData.Extras_disponibles.Armaduras ?? [];
         const todo = this.doteData.Extras_de_todo_el_catalogo;
-        const bloque = (nombre: string, items: { Id: number, Nombre: string }[], clave: keyof DoteExtrasDeTodoElCatalogo) =>
+        const bloque = (nombre: string, items: { Id: number, Nombre: string, Detalle?: string }[], clave: keyof DoteExtrasDeTodoElCatalogo) =>
             ({ nombre, items: todo?.[clave] ? [] : items, todoElCatalogo: !!todo?.[clave] });
         return [
             bloque('Armas', this.doteData.Extras_disponibles.Armas ?? [], 'Armas'),
@@ -205,6 +205,7 @@ export class DetallesDoteComponent {
             // El material y la energía elegidos (tanda 8g).
             bloque('Materiales', this.doteData.Extras_disponibles.Materiales ?? [], 'Materiales'),
             bloque('Energías', this.doteData.Extras_disponibles.Energias ?? [], 'Energias'),
+            bloque('Tipos de dragón', this.doteData.Extras_disponibles.Dragones ?? [], 'Dragones'),
             // Los de su lista, si es de ellos aunque no se puedan lanzar (Marca del dragón aberrante).
             { nombre: 'Conjuros', items: this.doteData.Conjuro_elegido?.Conjuros ?? [], todoElCatalogo: false },
         ].filter(item => activas.has(item.nombre) && (item.items.length > 0 || item.todoElCatalogo));

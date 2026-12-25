@@ -1153,6 +1153,8 @@ export interface DoteExtraOpcion {
      * 4): una opción por clase y nivel.
      */
     Nivel_espacio_conjuro?: number;
+    /** Lo que da ese extra, para quien lo elige (`DoteExtraItem.Detalle`: los tipos de dragón). */
+    Detalle?: string;
 }
 
 /**
@@ -5680,8 +5682,8 @@ export class NuevoPersonajeService {
     }
 
     private normalizarCatalogoExtras(
-        catalogo: Array<{ Id: number; Nombre: string; Es_escudo?: boolean; }> | null | undefined
-    ): Array<{ Id: number; Nombre: string; Es_escudo?: boolean; }> {
+        catalogo: Array<{ Id: number; Nombre: string; Es_escudo?: boolean; Detalle?: string; }> | null | undefined
+    ): Array<{ Id: number; Nombre: string; Es_escudo?: boolean; Detalle?: string; }> {
         const lista = Array.isArray(catalogo)
             ? catalogo
             : (catalogo && typeof catalogo === 'object' ? Object.values(catalogo as any) : []);
@@ -5691,6 +5693,7 @@ export class NuevoPersonajeService {
                 Id: toNumber(item?.Id ?? item?.id ?? item?.Id_habilidad ?? item?.IdHabilidad),
                 Nombre: `${item?.Nombre ?? item?.nombre ?? ''}`.trim(),
                 Es_escudo: toBoolean(item?.Es_escudo),
+                ...(item?.Detalle ? { Detalle: `${item.Detalle}` } : {}),
             }))
             .filter((item) => item.Id > 0 || normalizarTexto(item.Nombre).length > 0)
             .filter((item) => {
