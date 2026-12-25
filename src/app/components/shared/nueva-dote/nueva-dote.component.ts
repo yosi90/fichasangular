@@ -82,7 +82,7 @@ import { AptitudEspecialService } from 'src/app/services/aptitud-especial.servic
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { TamanoService } from 'src/app/services/tamano.service';
 import { energiasDeLosTiposDeDano } from 'src/app/services/utils/equipo-mapper';
-import { idNombres, idsUnicosOrdenados, normalizarTexto, toInt, toIntOrNull, toNumberOrNull } from 'src/app/services/utils/normalizacion';
+import { idNombres, idsUnicosOrdenados, normalizarTexto, sinRepetidos, toInt, toIntOrNull, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 import { conOpcionSinValor } from 'src/app/services/utils/opcion-sin-valor';
 import { familiaDeExtraDeCriatura } from 'src/app/services/utils/dote-extras-de-criatura';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
@@ -1841,7 +1841,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     private actualizarCatalogoDotesPrerrequisito(dotes: Dote[]): void {
         this.dotesCatalogoPrerrequisito = this.aItemsSelector(dotes);
         const dragones = dotes.flatMap((dote) => dote?.Extras_disponibles?.Dragones ?? []);
-        this.dragonesCatalogo = this.aItemsSelector(dragones.filter((dragon, i) => dragones.findIndex((otro) => otro.Id === dragon.Id) === i));
+        this.dragonesCatalogo = this.aItemsSelector(sinRepetidos(dragones, (dragon) => `${dragon.Id}`));
         this.gruposExcluyentesCatalogo = gruposExcluyentesDelCatalogo(dotes);
     }
 

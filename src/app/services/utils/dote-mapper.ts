@@ -2,7 +2,7 @@ import { modificadoresDeCaracteristicaDe } from 'src/app/services/utils/modifica
 import { Dote, DoteCompetenciasOtorgadas, DoteConjuroElegido, DoteConjurosDeLista, DoteGradoEspecial, DoteHabilidadesDeClase, DoteModificadores, DoteExtraItem, DoteExtrasDeTodoElCatalogo, DoteHabilidadOtorgada, DoteMascotaNivelEfectivo, DoteSalvacionCondicional, DoteTipo } from "src/app/interfaces/dote";
 import { DoteContexto, DoteContextoPersonaje, DoteContextual, DoteLegacy } from "src/app/interfaces/dote-contextual";
 import { PrerrequisitoExclusiva } from "src/app/interfaces/prerrequisito";
-import { idNombre, idNombres, textosNoVacios, toBoolean, toInt, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
+import { idNombre, idNombres, textosNoVacios, toBoolean, toInt, toIntOrNull, toNullableText, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { banderasDeExtra } from './familias-de-extra';
 import { porNombre } from './orden-texto';
@@ -127,40 +127,39 @@ function normalizeModificadores(raw: any): DoteModificadores {
     return output;
 }
 
-/** `Grados_especial`: solo las filas con especial y con grados (como la API). */
 /** `Habilidades_de_clase` (de la API o de la caché, que no guarda los `null`); sin habilidades, `null`. */
 function normalizeHabilidadesDeClase(raw: any): DoteHabilidadesDeClase | null {
-    const idONull = (valor: unknown) => valor === null || valor === undefined ? null : toInt(valor);
-    const textoONull = (valor: unknown) => toText(valor, '').trim() || null;
     const habilidades = asArray(raw?.Habilidades).map((item: any) => ({
-        Id_extra_de_la_dote: idONull(item?.Id_extra_de_la_dote),
-        Id_habilidad: idONull(item?.Id_habilidad),
-        Id_habilidad_custom: idONull(item?.Id_habilidad_custom),
-        Habilidad: textoONull(item?.Habilidad),
+        Id_extra_de_la_dote: toIntOrNull(item?.Id_extra_de_la_dote),
+        Id_habilidad: toIntOrNull(item?.Id_habilidad),
+        Id_habilidad_custom: toIntOrNull(item?.Id_habilidad_custom),
+        Habilidad: toNullableText(item?.Habilidad),
         Id_extra: toInt(item?.Id_extra, -1),
-        Extra: textoONull(item?.Extra),
+        Extra: toNullableText(item?.Extra),
         Solo_coste: toBoolean(item?.Solo_coste),
     }));
     return habilidades.length > 0 ? { Clases: idNombres(raw?.Clases), Habilidades: habilidades } : null;
 }
 
+/** `Conjuros_de_lista` (de la API o de la caché, que no guarda los `null`); sin conjuros, `null`. */
 function normalizeConjurosDeLista(raw: any): DoteConjurosDeLista | null {
     const conjuros = asArray(raw?.Conjuros).map((item: any) => ({
         Id: toInt(item?.Id),
         Nombre: toText(item?.Nombre, ''),
         Nivel: toInt(item?.Nivel),
-        Nota: toText(item?.Nota, '').trim() || null,
+        Nota: toNullableText(item?.Nota),
         Clases: idNombres(item?.Clases),
     })).filter((item) => item.Id > 0);
     const tipo = toText(raw?.Tipo, '');
     return conjuros.length > 0 ? {
         Tipo: tipo === 'arcano' || tipo === 'divino' ? tipo : null,
-        Nivel_minimo: raw?.Nivel_minimo === null || raw?.Nivel_minimo === undefined ? null : toInt(raw.Nivel_minimo),
+        Nivel_minimo: toIntOrNull(raw?.Nivel_minimo),
         Clases: idNombres(raw?.Clases),
         Conjuros: conjuros,
     } : null;
 }
 
+/** `Grados_especial`: solo las filas con especial y con grados (como la API). */
 function normalizeGradosEspecial(raw: any): DoteGradoEspecial[] {
     return asArray(raw)
         .map((item: any) => ({

@@ -1,6 +1,6 @@
 import { Caracteristica } from 'src/app/interfaces/caracteristica';
 import { Personaje } from 'src/app/interfaces/personaje';
-import { caracteristicasPerdidasDe } from 'src/app/services/utils/caracteristicas';
+import { caracteristicasPerdidasDe, modificadorCaracteristica } from 'src/app/services/utils/caracteristicas';
 import { toArray, toInt } from 'src/app/services/utils/normalizacion';
 
 /** La puntuación de una característica con lo que lleva puesto (nunca menos de 1; sin tenerla, la suya). */
@@ -13,5 +13,5 @@ export function puntuacionConEquipo(pj: Personaje | null | undefined, clave: Car
 /** El modificador de esa puntuación. Sin nada que la cambie, el de la ficha. */
 export function modificadorConEquipo(pj: Personaje | null | undefined, clave: Caracteristica): number {
     const total = puntuacionConEquipo(pj, clave);
-    return total === toInt((pj as any)?.[clave]) ? toInt((pj as any)?.[`Mod${clave}`]) : Math.floor((total - 10) / 2);
+    return total === toInt((pj as any)?.[clave]) ? toInt((pj as any)?.[`Mod${clave}`]) : modificadorCaracteristica(total);
 }
