@@ -53,6 +53,11 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
         expect([version('razas'), version('monstruos'), version('subtipos'), version('chakras')]).toEqual([61, 48, 10, 3]);
     });
 
+    it('lleva las versiones de conjuros (`Vale_para`) y encantamientos (`Mejora_de_objeto`), las del backend', () => {
+        const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
+        expect([version('conjuros'), version('encantamientos')]).toEqual([11, 6]);
+    });
+
     it('lleva todas las cachés de la API, con sus versiones (CACHES de utils/catalog_cache/servicio.py, API 1.70.0)', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
         expect([version('armas'), version('raciales'), version('trucos'), version('companeros_progresion'), version('capacidades_carga')]).toEqual([9, 7, 1, 4, 1]);

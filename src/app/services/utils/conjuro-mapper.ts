@@ -2,7 +2,7 @@ import { Conjuro, ListaComunConjuro, NivelLanzadorMinimo, RequisitoLanzadorConju
 import { ConjuroEditable } from 'src/app/interfaces/conjuros-api';
 import { leerEspontaneoCon } from 'src/app/services/utils/requisitos-de-extras';
 import { Subdisciplinas } from 'src/app/interfaces/disciplina-conjuros';
-import { idNombres, toArray, toBoolean, toInt, toNullableText, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
+import { idNombres, textosNoVacios, toArray, toBoolean, toInt, toNullableText, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
 
 function toStrictArray<T = any>(value: any): T[] {
     return Array.isArray(value) ? value : [];
@@ -222,7 +222,7 @@ export function normalizeConjuroApi(raw: any): Conjuro {
             .filter((item) => item.Id_componente > 0 || item.Componente.trim().length > 0),
         Listas_comunes: normalizeListasComunes(raw?.Listas_comunes ?? raw?.lc),
         Niveles_lanzador_minimos: normalizeNivelesLanzadorMinimos(raw?.Niveles_lanzador_minimos ?? raw?.nlm),
-        Vale_para: toArray(raw?.Vale_para ?? raw?.vp).map((item: any) => toText(item)),
+        Vale_para: textosNoVacios(raw?.Vale_para ?? raw?.vp),
         Coste_material: toNumberOrNull(raw?.Coste_material ?? raw?.cmat),
         Coste_px: toNumberOrNull(raw?.Coste_px ?? raw?.cpx),
         Oficial: toBoolean(raw?.Oficial ?? raw?.o),
@@ -308,7 +308,7 @@ export function normalizeConjuroLegacy(raw: any): Conjuro {
         })),
         Listas_comunes: normalizeListasComunes(raw?.Listas_comunes ?? raw?.lc),
         Niveles_lanzador_minimos: normalizeNivelesLanzadorMinimos(raw?.Niveles_lanzador_minimos ?? raw?.nlm),
-        Vale_para: toArray(raw?.Vale_para ?? raw?.vp).map((item: any) => toText(item)),
+        Vale_para: textosNoVacios(raw?.Vale_para ?? raw?.vp),
         Coste_material: toNumberOrNull(raw?.Coste_material ?? raw?.cmat),
         Coste_px: toNumberOrNull(raw?.Coste_px ?? raw?.cpx),
         Oficial: toBoolean(raw?.Oficial ?? raw?.o),

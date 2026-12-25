@@ -177,7 +177,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 8, con la `Frase` de cada lista común y la `Frase_lanzador` de cada componente que pide algo (tanda 10; API 1.74.0).
     // 9, con `Espontaneo_con` en sus `Nivel_clase` (las aptitudes con las que es espontáneo: curar e infligir heridas en el
     // clérigo, según su energía; tanda 11; API 1.76.0).
-    { key: "conjuros", label: "Conjuros", schemaVersion: 9 },
+    // 10 con `Niveles_lanzador_minimos` (API 1.99.0); 11 con `Vale_para` (API 1.100.0).
+    { key: "conjuros", label: "Conjuros", schemaVersion: 11 },
     { key: "extras", label: "Extras", schemaVersion: 2 },
     // 21 con `Incarnum.Fusiones_en_chakra` (Chakra doble; tanda 3 de Magic of Incarnum, 2026-12-04): la del backend.
     // 22 con `Solo_epica` en cada uno de sus `Tipos` y `Modificadores.Pg_por_dg_divisor` (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).
@@ -337,8 +338,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "equipo_catalogos", label: "Catálogos del equipo", schemaVersion: 9 },
     { key: "materiales", label: "Materiales", schemaVersion: 1 },
     { key: "municiones", label: "Munición", schemaVersion: 1 },
-    // 2 con el tipo de cada modificador en la forma de todos (2026-11-12); 3 con `Epica` y `Aptitudes_previas` (API 1.78.0).
-    { key: "encantamientos", label: "Aptitudes especiales de armas y armaduras", schemaVersion: 5 },
+    // 2 con el tipo de cada modificador en la forma de todos (2026-11-12); 3 con `Epica` y `Aptitudes_previas` (API 1.78.0);
+    // 6 con `Mejora_de_objeto` (API 1.98.0).
+    { key: "encantamientos", label: "Aptitudes especiales de armas y armaduras", schemaVersion: 6 },
     { key: "conjuntos_objetos", label: "Conjuntos de objetos", schemaVersion: 1 },
     { key: "grupos_armas", label: "Grupos de armas", schemaVersion: 2 },
     { key: "grupos_armaduras", label: "Grupos de armaduras", schemaVersion: 1 },
