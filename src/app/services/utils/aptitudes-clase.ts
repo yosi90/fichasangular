@@ -119,7 +119,7 @@ export function tipoBonificadorEspecialNivel(especialNivel: ClaseEspecialNivel |
  * La suma de unas cifras con su tipo de bonificador, como la API (`utils/cifras_de_aptitudes.py`), con la regla de
  * siempre (`apilarPorTipo`): las sin tipo o de un tipo que se apila se suman; de las de un tipo que no se apila, la mayor
  * (el movimiento rápido del monje y el del puño sagrado, de mejora, no se suman; el del bárbaro, sin tipo, sí; Manual
- * del jugador, págs. 305 y 307), y los penalizadores, todos.
+ * del jugador, págs. 305 y 307) y el peor penalizador.
  */
 export function sumarPorTipoDeBonificador(partes: Array<{ tipo: { Id: number; Apila: boolean; } | null; valor: number; }>): number {
     return apilarPorTipo(partes.map(({ tipo, valor }) => ({ idTipo: tipo?.Id ?? 0, apila: !tipo || tipo.Apila, valor })))
