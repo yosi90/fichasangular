@@ -17,6 +17,7 @@ describe('El conjuro de un objeto genérico (API 1.99.0)', () => {
         expect([nivelMasBajoDelConjuro(curar), nivelMasBajoDelConjuro(conjuro())]).toEqual([2, 0]);
         expect([2, 3, 4].map((nivel) => lanzadorMinimoDelObjeto(curar, nivel))).toEqual([4, 5, 7]);
         expect(lanzadorMinimoDelObjeto(conjuro(), 0)).toBe(1);
+        expect([nivelMasBajoDelConjuro(null), lanzadorMinimoDelObjeto(null, 4)]).toEqual([0, 1]);
     });
 
     it('los poderes van en lo psiónico, y nada que pase del nivel máximo', () => {

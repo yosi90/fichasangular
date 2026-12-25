@@ -85,12 +85,12 @@ export class ConfigurarPiezaComponent implements OnChanges {
 
     /** El nivel más bajo al que se puede poner el conjuro elegido. */
     get nivelMasBajo(): number {
-        return this.borrador.conjuro ? nivelMasBajoDelConjuro(this.borrador.conjuro) : 0;
+        return nivelMasBajoDelConjuro(this.borrador.conjuro);
     }
 
     /** El nivel de lanzador más bajo con el conjuro a ese nivel. */
     get lanzadorMinimo(): number {
-        return this.borrador.conjuro ? lanzadorMinimoDelObjeto(this.borrador.conjuro, this.borrador.nivelConjuro ?? 0) : 1;
+        return lanzadorMinimoDelObjeto(this.borrador.conjuro, this.borrador.nivelConjuro ?? 0);
     }
 
     get textoBoton(): string {

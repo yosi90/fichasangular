@@ -280,7 +280,7 @@ export function faltaEnPieza(pieza: PiezaTienda): string | null {
         return `«${pieza.conjuro.Nombre}» es, como poco, de nivel ${nivelMasBajoDelConjuro(pieza.conjuro)}`;
     if (pieza.nivelLanzador === null || pieza.nivelLanzador < 1)
         return 'Pon el nivel de lanzador';
-    const minimo = pieza.conjuro ? lanzadorMinimoDelObjeto(pieza.conjuro, pieza.nivelConjuro) : 1;
+    const minimo = lanzadorMinimoDelObjeto(pieza.conjuro, pieza.nivelConjuro);
     if (pieza.nivelLanzador < minimo)
         return `A nivel ${pieza.nivelConjuro} pide, como poco, nivel de lanzador ${minimo}`;
     return null;

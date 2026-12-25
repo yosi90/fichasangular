@@ -14,14 +14,16 @@ export type ConjuroDeObjeto = Pick<Conjuro, 'Id' | 'Nombre' | 'Psionico' | 'Ofic
 
 type ConNiveles = Pick<Conjuro, 'Niveles_lanzador_minimos'>;
 
-/** El nivel más bajo al que está en una lista (0 si no está en ninguna). */
-export function nivelMasBajoDelConjuro(conjuro: ConNiveles): number {
-    const niveles = (conjuro.Niveles_lanzador_minimos ?? []).map((minimo) => minimo.Nivel);
+/** El nivel más bajo al que está en una lista (0 si no está en ninguna o aún no hay conjuro). */
+export function nivelMasBajoDelConjuro(conjuro: ConNiveles | null): number {
+    const niveles = (conjuro?.Niveles_lanzador_minimos ?? []).map((minimo) => minimo.Nivel);
     return niveles.length > 0 ? Math.min(...niveles) : 0;
 }
 
-/** El nivel de lanzador mínimo del objeto con el conjuro a ese nivel: el de sus listas o, sin él, 2n − 1. */
-export function lanzadorMinimoDelObjeto(conjuro: ConNiveles, nivel: number): number {
+/** El nivel de lanzador mínimo del objeto con el conjuro a ese nivel: el de sus listas o, sin él, 2n − 1. Aún sin conjuro, 1. */
+export function lanzadorMinimoDelObjeto(conjuro: ConNiveles | null, nivel: number): number {
+    if (!conjuro)
+        return 1;
     return (conjuro.Niveles_lanzador_minimos ?? []).find((minimo) => minimo.Nivel === nivel)?.Nivel_lanzador ?? Math.max(1, 2 * nivel - 1);
 }
 
