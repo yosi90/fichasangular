@@ -235,8 +235,8 @@ describe('aptitudes-clase', () => {
             expect(sumarPorTipoDeBonificador([{ tipo: null, valor: 10 }, { tipo: mejora, valor: 10 }])).toBe(20);
             expect(sumarPorTipoDeBonificador([{ tipo: { Id: 8, Apila: true }, valor: 1 }, { tipo: { Id: 8, Apila: true }, valor: 2 }])).toBe(3);
             expect(sumarPorTipoDeBonificador([])).toBe(0);
-            // Los penalizadores de un mismo tipo, todos (la regla de `apilarPorTipo`, como la API).
-            expect(sumarPorTipoDeBonificador([{ tipo: mejora, valor: 10 }, { tipo: mejora, valor: -2 }, { tipo: mejora, valor: -1 }])).toBe(7);
+            // De los penalizadores de un mismo tipo, solo el peor (la regla de `apilarPorTipo`, como la API).
+            expect(sumarPorTipoDeBonificador([{ tipo: mejora, valor: 10 }, { tipo: mejora, valor: -2 }, { tipo: mejora, valor: -1 }])).toBe(8);
         });
 
         it('las aptitudes a las que suma sus niveles, sin las que no traen especial o clase', () => {
