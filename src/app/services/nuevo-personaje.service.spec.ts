@@ -5542,7 +5542,12 @@ describe('NuevoPersonajeService (clases)', () => {
         expect(service.PersonajeCreacion.Conjuros.map((c) => c.Id)).toEqual([1597, 1598]);
     });
 
-    it('filtros de conjuros aplican oficialidad, alineamiento y escuela; la disciplina del conjuro no lo excluye (MPE)', () => {
+    [false, true].forEach((libre) => it(`filtros de conjuros aplican oficialidad, alineamiento y escuela; la disciplina del conjuro no lo excluye (MPE)${libre ? '; una deidad de alineamiento libre (Eberron) admite los opuestos' : ''}`, () => {
+        service.setCatalogoDeidades([{
+            Id: 829, Nombre: 'La Llama de plata', Alineamiento: { Id: 1, Id_basico: 1, Nombre: 'Legal bueno' }, Alineamiento_libre: libre,
+            Arma: { Id: 0, Nombre: '' }, Dominios: [], Oficial: true,
+        } as any]);
+        service.PersonajeCreacion.Deidad = 'La Llama de plata';
         service.PersonajeCreacion.Oficial = true;
         service.PersonajeCreacion.Alineamiento = 'Legal bueno';
         service.PersonajeCreacion.Escuelas_prohibidas = [{ Nombre: 'Evocacion' }];
@@ -5551,6 +5556,7 @@ describe('NuevoPersonajeService (clases)', () => {
         const claseFiltrada = crearClaseBase({
             Id: 86,
             Nombre: 'Teúrgo arcano',
+            Alineamiento_deidad: true,
             Conjuros: {
                 ...crearClaseBase().Conjuros,
                 Arcanos: true,
@@ -5648,8 +5654,8 @@ describe('NuevoPersonajeService (clases)', () => {
         service.aplicarSiguienteNivelClase(claseFiltrada);
         const disponibles = service.filtrarConjurosDisponibles();
         // El Manual de psiónica expandido no tiene disciplina prohibida: la disciplina del conjuro ya no lo quita.
-        expect(disponibles.map((c) => c.Nombre)).toEqual(['Disciplina prohibida', 'Valido']);
-    });
+        expect(disponibles.map((c) => c.Nombre)).toEqual(libre ? ['Disciplina prohibida', 'Maligno', 'Valido'] : ['Disciplina prohibida', 'Valido']);
+    }));
 
     it('getEspecialidadMagicaPendiente solo dispara con flag, tipo válido y nivel 1', () => {
         const claseArcana = crearClaseBase({

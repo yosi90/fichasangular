@@ -3185,13 +3185,12 @@ export class NuevoPersonajeService {
 
     /**
      * Las habilidades del personaje para los prerrequisitos de rangos de las clases y las dotes: cada hueco con sus rangos,
-     * su especialidad (por su id o por su nombre entre los `Extras`) y las especialidades que admite su hueco. Sin las
-     * personalizadas: los prerrequisitos piden habilidades de `habilidades`, y los ids de `habilidades_custom` son otros
-     * (la personalizada 2 no es Artesanía 1).
+     * su especialidad (por su id o por su nombre entre los `Extras`) y las especialidades que admite su hueco. Las
+     * personalizadas van con `custom`: sus ids son otros (la personalizada 2 no es Artesanía 1).
      */
     private habilidadesParaPrerrequisitos(): HabilidadParaPrerrequisitos[] {
         return (this.personajeCreacion.Habilidades ?? [])
-            .filter((habilidad) => !habilidad?.Custom && `${habilidad?.Nombre ?? ''}`.trim().length > 0)
+            .filter((habilidad) => `${habilidad?.Nombre ?? ''}`.trim().length > 0)
             .map((habilidad) => {
                 const idExtra = idExtraHabilidadParaGuardar(habilidad);
                 return {
@@ -3201,7 +3200,8 @@ export class NuevoPersonajeService {
                     rangos: rangosConGratuitos(habilidad),
                     idExtra: idExtra > 0 ? idExtra : null,
                     extra: `${habilidad?.Extra ?? ''}`.trim(),
-                    idsExtras: this.especialidadesDeHabilidad(habilidad),
+                    idsExtras: habilidad?.Custom ? [] : this.especialidadesDeHabilidad(habilidad),
+                    ...(habilidad?.Custom ? { custom: true } : {}),
                 };
             });
     }
@@ -12758,6 +12758,9 @@ export class NuevoPersonajeService {
         const lanzador = this.lanzadorDeConjurosActual();
         // Los que añade una dote a la lista de la clase se lanzan con el tipo de la clase, aunque solo sean del otro.
         const deSusDotes = new Set(this.conjurosDeSusDotes(claseObjetivo).map((ref) => ref.Id));
+        // El clérigo de una deidad de alineamiento libre (las de Eberron) lanza los de cualquier alineamiento; el druida, no.
+        const opuestosFuera = claseObjetivo?.Conjuros?.Dependientes_alineamiento === true
+            && !(claseObjetivo.Alineamiento_deidad && this.obtenerDeidadSeleccionada()?.Alineamiento_libre);
         // Los de las listas extra del lanzamiento racial se lanzan con el tipo de su clase (arcanos en el dragón, aunque en su lista sean divinos).
         const puedeAgregar = (conjuro: Conjuro, nivelConjuro: number, deListaRacial = false): boolean => {
             const id = toNumber(conjuro?.Id);
@@ -12772,7 +12775,7 @@ export class NuevoPersonajeService {
                 return false;
             if (incluirSoloOficiales && conjuro?.Oficial === false)
                 return false;
-            if (claseObjetivo?.Conjuros?.Dependientes_alineamiento && this.esConjuroOpuestoAAlineamientoActual(conjuro))
+            if (opuestosFuera && this.esConjuroOpuestoAAlineamientoActual(conjuro))
                 return false;
             const escuela = normalizarTexto(conjuro?.Escuela?.Nombre ?? '');
             if (escuela.length > 0 && escuelasProhibidas.has(escuela))

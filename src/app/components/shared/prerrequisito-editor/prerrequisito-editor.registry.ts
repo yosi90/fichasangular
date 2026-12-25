@@ -112,6 +112,7 @@ function buildCatalogPayload(
             Habilidad: context.getCatalogName(tipo, id),
             Cantidad: valor,
             Requiere_extra: row.requiere_extra,
+            ...(row.custom === true ? { Custom: true } : {}),
             ...(extras.length > 0 ? { Extras: extras } : {}),
         };
     }

@@ -198,7 +198,7 @@ export const LECTURA_DE_CLASE: ClavesDeLectura = {
 
 /**
  * Un prerrequisito que el editor compartido no puede enseñar como fila y que se devuelve tal cual al guardar: una fila
- * incompleta de los datos o una habilidad con extras pedidos sin «requiere extra» (el editor solo los manda con él).
+ * incompleta de los datos, los rangos en una habilidad personalizada (`Custom`) o una habilidad con extras pedidos sin «requiere extra» (el editor solo los manda con él).
  */
 export interface PrerrequisitoDeClaseConservado {
     clave: keyof ClasePrerrequisitos;
@@ -227,7 +227,7 @@ export function prerrequisitosDeClase(
             const fila = filaDeLectura(tipo, item, uid(), LECTURA_DE_CLASE);
             const definicion = getPrerequisiteDefinition(tipo);
             const extrasSinRequerir = (fila.extras?.length ?? 0) > 0 && !fila.requiere_extra;
-            if (extrasSinRequerir || !definicion.isComplete(fila))
+            if (fila.custom || extrasSinRequerir || !definicion.isComplete(fila))
                 conservados.push({ clave: clave as keyof ClasePrerrequisitos, item, frase: toText(item?.Frase).trim() || definicion.label });
             else
                 filas.push(fila);

@@ -194,6 +194,8 @@ export interface RacialDetalle {
     Categoria_edad?: { Id: number; Nombre: string; } | null;
     /** En la ficha: la CD ya calculada por la API, si tiene `Caracteristica_cd`. */
     Cd?: number | null;
+    /** En la ficha: lo que suman sus dotes a esa `Cd`, ya contado (Soltura con una aptitud, +2; API 1.88.0). Sin ninguna, no viene. */
+    Cd_dotes?: { Dote: string; Bonificador: number; }[];
     Prerrequisitos_flags: RacialPrerrequisitosFlags;
     Prerrequisitos: RacialPrerrequisitos;
     /** Lo que da o cambia al llegar a N DG o a nivel N; `[]` si nada (o en datos de antes). */

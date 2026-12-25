@@ -54,6 +54,17 @@ describe('ficha: raza por edades y lanzamiento racial', () => {
         expect(aptitudesDeEdadPersonaje(pnjDragon({ CategoriaEdad: null }))?.titulo).toBe('Aptitudes con CD');
     });
 
+    it('la CD que suben sus dotes dice cuáles', () => {
+        const conDotes = (...dotes: string[]) => aptitudesDeEdadPersonaje(pnjDragon({
+            Raciales: [{ Id: 1, Nombre: 'Ataque de mirada', Cd: 19, Cd_dotes: dotes.map((Dote) => ({ Dote, Bonificador: 2 })) }],
+        } as unknown as Partial<Personaje>))?.filas[0].valor;
+
+        expect(conDotes()).toBe('CD 19');
+        expect(conDotes('Soltura con una aptitud')).toBe('CD 19 (con Soltura con una aptitud +2)');
+        expect(conDotes('Soltura con una aptitud', 'Mirada irresistible'))
+            .toBe('CD 19 (con Soltura con una aptitud +2 y Mirada irresistible +2)');
+    });
+
     it('el lanzamiento racial dice su nivel, de dónde sale y sus conjuros al día', () => {
         const lanzamiento = lanzamientoRacialPersonaje(pnjDragon());
 

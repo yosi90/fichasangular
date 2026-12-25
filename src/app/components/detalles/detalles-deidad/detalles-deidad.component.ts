@@ -69,7 +69,10 @@ export class DetallesDeidadComponent {
             { etiqueta: 'Pabellón', valor: deidad.Pabellon?.Nombre },
             { etiqueta: 'Género', valor: deidad.Genero?.Nombre },
             // Los únicos alineamientos de sus devotos de una clase que sigue el de su deidad (San Cuthbert: LB o LN).
-            { etiqueta: 'Alineamientos de sus devotos', valor: nombresVisibles(deidad.Alineamientos_devotos).join(', ') || null },
+            {
+                etiqueta: 'Alineamientos de sus devotos',
+                valor: deidad.Alineamiento_libre ? 'Cualquiera' : nombresVisibles(deidad.Alineamientos_devotos).join(', ') || null,
+            },
             {
                 etiqueta: 'Arma predilecta',
                 valor: this.tieneArmaVisible() ? deidad.Arma.Nombre : null,

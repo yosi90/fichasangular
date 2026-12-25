@@ -1,5 +1,5 @@
 import { PrerrequisitoItem } from 'src/app/interfaces/prerrequisito';
-import { idsUnicosOrdenados, toInt, toIntOrNull } from 'src/app/services/utils/normalizacion';
+import { idsUnicosOrdenados, toBoolean, toInt, toIntOrNull } from 'src/app/services/utils/normalizacion';
 import { PrerequisiteRowModel, PrerequisiteType } from './prerrequisito-editor.models';
 import { getPrerequisiteDefinition } from './prerrequisito-editor.registry';
 
@@ -163,6 +163,8 @@ export function filaDeLectura(tipo: PrerequisiteType, item: PrerrequisitoItem, u
     if (tipo === 'clase_especial')
         // Sin extra en la lectura (el 0 «Nada» de la base sale `null`), el 0: el «no aplica» que guarda la API.
         fila.id_extra = idExtraLeido(item) ?? 0;
+    if (tipo === 'habilidad' && toBoolean(item?.['Custom']))
+        fila.custom = true;
     if (tipo === 'dote') {
         // El código de la base tal cual: -1 sin extra, 0 el comodín, > 0 uno concreto (y `null` si no viene).
         fila.id_extra = idExtraLeido(item);

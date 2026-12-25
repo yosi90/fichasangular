@@ -7,7 +7,7 @@ import { extraHabilidadElegido } from 'src/app/services/utils/habilidad-extra-vi
 import { sonDeLaMismaFamilia } from 'src/app/services/utils/habilidad-familia';
 import { esLaHabilidadDeLaRegla } from 'src/app/services/utils/habilidades-bonos';
 import { ClaveEntidadPrerrequisito, existeCoincidenciaClaveEntidad } from 'src/app/services/utils/identidad-prerrequisitos';
-import { mismoExtra, normalizarTexto, primerIdPositivo, primerTexto, toArray, toInt, toNumber, toNumberOrNull } from 'src/app/services/utils/normalizacion';
+import { mismoExtra, normalizarTexto, primerIdPositivo, primerTexto, toArray, toBoolean, toInt, toNumber, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 import { alternativasDePrerrequisito, frasePrerrequisito, grupoOpcionalPrerrequisito, avisoQueConfirmaElMaster, avisoSinComprobar, razonNoCumple } from 'src/app/services/utils/prerrequisito-frase';
 
 // Lo común de evaluar los prerrequisitos contra el personaje (`dote-elegibilidad`, `clase-elegibilidad`,
@@ -521,17 +521,20 @@ export interface HabilidadParaPrerrequisitos {
     idExtra?: number | null;
     extra?: string;
     idsExtras?: number[];
+    /** De las personalizadas (`habilidades_custom`: Autohipnosis), con sus propios ids; solo la cumple un pedido con `Custom`. */
+    custom?: boolean;
 }
 
 /**
  * Las habilidades sin los rangos que compró en esas elecciones de nivel (las `rangos` de su registro): lo que tenía antes
  * de esos niveles (la dote que se juzga en su nivel, MJ pág. 87; el nivel de sustitución que se recicla, MJ II pág. 197).
  */
-export function sinLosRangosDe<T extends Pick<HabilidadParaPrerrequisitos, 'id' | 'idExtra' | 'rangos'>>(
+export function sinLosRangosDe<T extends Pick<HabilidadParaPrerrequisitos, 'id' | 'idExtra' | 'rangos' | 'custom'>>(
     habilidades: readonly T[], elecciones: ReadonlyArray<{ tipo?: string; idElemento?: number | null; idExtra?: number | null; valor?: number | null; }>): T[] {
     const salida = (habilidades ?? []).map((h) => ({ ...h }));
     elecciones.filter((e) => e.tipo === 'rangos').forEach((e) => {
-        const h = salida.find((x) => toInt(x.id) === toInt(e.idElemento) && mismoExtra(x.idExtra, e.idExtra));
+        // El registro solo apunta los rangos de las habilidades del catálogo.
+        const h = salida.find((x) => !x.custom && toInt(x.id) === toInt(e.idElemento) && mismoExtra(x.idExtra, e.idExtra));
         if (h)
             h.rangos = Math.max(0, toNumber(h.rangos) - toInt(e.valor));
     });
@@ -649,15 +652,17 @@ function compararRangosHabilidadElegida(
  * una habilidad con familia (Saber (cualquiera), o un Saber sin especialidad), vale cualquier hueco de la familia, con
  * su especialidad elegida si `Requiere_extra`; y si la misma entidad pide otras especialidades de esa familia, es
  * «cualquier otra»: no cuentan las que ya piden sus otros obligatorios, y cada «cualquiera» necesita la suya. Sin
- * familia (Piruetas), el hueco pedido. `pedidos` es la lista entera del tipo (las demás habilidades pedidas).
+ * familia (Piruetas), el hueco pedido. `pedidos` es la lista entera del tipo (las demás habilidades pedidas). Con `Custom`,
+ * pide una personalizada (Conocimiento de psiónica; API 1.88.0): se mira solo entre ellas, y las demás, solo en el catálogo.
  */
 export function compararRangosHabilidad(
     pedido: Record<string, any>,
-    habilidades: readonly HabilidadParaPrerrequisitos[],
+    todas: readonly HabilidadParaPrerrequisitos[],
     pedidos: readonly Record<string, any>[] = [pedido],
     elegida: HabilidadElegida | null = null,
 ): ComparacionPrerrequisito {
     const razonUnknown = 'Prerrequisito de habilidad con formato no reconocido';
+    const habilidades = todas.filter((habilidad) => (habilidad.custom === true) === toBoolean(pedido?.['Custom']));
     if (esHabilidadPorElegir(pedido))
         return compararRangosHabilidadElegida(pedido, habilidades, elegida);
     const id = idHabilidadPedida(pedido);

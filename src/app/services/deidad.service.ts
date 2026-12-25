@@ -54,6 +54,7 @@ export function normalizeDeidad(raw: any): DeidadDetalle {
         Ambitos: normalizeAmbitos(raw?.Ambitos),
         Dominios: normalizeDominios(raw?.Dominios),
         Alineamientos_devotos: idNombres(raw?.Alineamientos_devotos),
+        Alineamiento_libre: toBoolean(raw?.Alineamiento_libre),
         // La energía que fija a sus clérigos (caché `deidades` 4, tanda 11).
         Extras_devotos: leerExtrasDeLosDevotos(raw?.Extras_devotos),
         Oficial: toBoolean(raw?.Oficial),

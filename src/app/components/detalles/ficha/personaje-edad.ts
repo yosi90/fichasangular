@@ -1,4 +1,5 @@
 import { Personaje } from 'src/app/interfaces/personaje';
+import { RacialDetalle } from 'src/app/interfaces/racial';
 import { ListaLanzamientoRaza } from 'src/app/interfaces/raza';
 import { nombreEdadEnFrase, razaConEdad } from 'src/app/services/utils/razas-por-edades';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
@@ -33,6 +34,12 @@ export interface AptitudesDeEdadFicha {
     filas: { nombre: string; valor: string; }[];
 }
 
+/** «CD 17», o «CD 17 (con Soltura con una aptitud +2)» si sus dotes la suben. */
+function textoCd(cd: number, dotes: RacialDetalle['Cd_dotes']): string {
+    const suman = (dotes ?? []).map((d) => `${d.Dote} ${textoConSigno(d.Bonificador)}`);
+    return suman.length > 0 ? `CD ${cd} (con ${unirLista(suman, 'y')})` : `CD ${cd}`;
+}
+
 /**
  * «Aptitudes de dragón · adulto maduro»: los raciales que traen una cifra a su edad (`Valor`) o una CD (`Cd`), con ellas
  * («14d10 · CD 28»). El título sale del tipo de criatura y de la edad; sin edad, «Aptitudes con CD». `null` si ningún
@@ -43,7 +50,7 @@ export function aptitudesDeEdadPersonaje(pj: Personaje | null | undefined): Apti
         .filter((racial) => `${racial?.Nombre ?? ''}`.trim().length > 0 && (!!`${racial?.Valor ?? ''}`.trim() || typeof racial?.Cd === 'number'))
         .map((racial) => ({
             nombre: `${racial.Nombre}`.trim(),
-            valor: [`${racial.Valor ?? ''}`.trim(), typeof racial.Cd === 'number' ? `CD ${racial.Cd}` : '']
+            valor: [`${racial.Valor ?? ''}`.trim(), typeof racial.Cd === 'number' ? textoCd(racial.Cd, racial.Cd_dotes) : '']
                 .filter((parte) => parte.length > 0).join(' · '),
         }));
     if (filas.length < 1)

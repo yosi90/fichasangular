@@ -24,6 +24,13 @@ describe('alineamiento-deidad (MJ cap. 3, clérigo)', () => {
     const obadHai = deidad('Obad-Hai', 5, 'Neutral auténtico');
     const sanCuthbert = deidad('San Cuthbert', 2, 'Legal neutral', [{ Id: 1, Nombre: 'Legal bueno' }, { Id: 2, Nombre: 'Legal neutral' }]);
 
+    it('una deidad de alineamiento libre (Eberron) admite a cualquiera, salvo donde se pide el mismo', () => {
+        const llama = { ...deidad('La Llama de plata', 1, 'Legal bueno'), Alineamiento_libre: true };
+        expect(incumpleAlineamientoDeidad('Caótico maligno', llama)).toBeNull();
+        expect(incumpleAlineamientoDeidad('Neutral auténtico', llama)).toBeNull();
+        expect(incumpleAlineamientoDeidad('Legal neutral', llama, true)).toContain('el mismo alineamiento que La Llama de plata');
+    });
+
     it('a un paso de su deidad en un eje vale; en los dos, no', () => {
         expect(incumpleAlineamientoDeidad('Legal bueno', heironeous)).toBeNull();
         expect(incumpleAlineamientoDeidad('Legal neutral', heironeous)).toBeNull();

@@ -143,6 +143,8 @@ export interface PrerequisiteRowModel {
      * predilecta de su deidad)», el cruzado divino, *El divino completo*, pág. 30).
      */
     arma_deidad?: boolean;
+    /** Una `habilidad` de las personalizadas (`Custom`: Conocimiento de psiónica); el editor no las elige y la conserva. */
+    custom?: boolean;
     /** El tope de una `caracteristica` («Int 1 a 2», Truco adicional): `Maximo` del cuerpo; 0 o sin él, sin tope. */
     maximo?: number;
     /**

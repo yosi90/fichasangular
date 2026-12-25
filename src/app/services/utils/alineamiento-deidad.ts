@@ -21,7 +21,7 @@ export function vectorAlineamientoDeidad(deidad: Pick<DeidadDetalle, 'Alineamien
 /**
  * La regla del alineamiento de la deidad de las clases con `Alineamiento_deidad` (MJ cap. 3, clérigo): a un paso del
  * alineamiento de su deidad (en un eje, no en los dos) y neutral solo si la deidad también lo es; si la deidad tiene
- * `Alineamientos_devotos` (San Cuthbert: LB o LN), solo esos. Con `igual` (`Alineamiento_deidad_igual`, el cruzado
+ * `Alineamientos_devotos` (San Cuthbert: LB o LN), solo esos, y si es de `Alineamiento_libre` (Eberron), cualquiera. Con `igual` (`Alineamiento_deidad_igual`, el cruzado
  * divino: El divino completo, págs. 30-31), el mismo alineamiento que la deidad, sin los devotos ni la regla del neutral, y
  * sin deidad no se cumple. Devuelve el motivo si no se cumple, o `null` si se cumple o no se puede saber (sin deidad, salvo
  * con `igual`, o sin alineamiento interpretable). La API aplica la misma regla (`utils/alineamiento_clase.incumple_deidad`).
@@ -38,6 +38,8 @@ export function incumpleAlineamientoDeidad(alineamiento: string, deidad: DeidadD
             ? null
             : `Debe tener el mismo alineamiento que ${deidad.Nombre} (${`${deidad.Alineamiento?.Nombre ?? ''}`.toLowerCase()})`;
 
+    if (deidad.Alineamiento_libre === true)
+        return null;
     const permitidos = deidad.Alineamientos_devotos ?? [];
     if (permitidos.length > 0) {
         const idPersonaje = getAlineamientoBasicoIdPorNombre(alineamiento);

@@ -36,6 +36,11 @@ export interface DeidadDetalle {
      */
     Alineamientos_devotos?: { Id: number; Nombre: string; }[];
     /**
+     * Sus clérigos pueden ser de cualquier alineamiento y lanzar conjuros de cualquier descriptor de alineamiento (las de
+     * Eberron; *Escenario de campaña de Eberron*, pág. 36; caché `deidades` 5, API 1.88.0).
+     */
+    Alineamiento_libre?: boolean;
+    /**
      * El extra de una aptitud que fija a sus devotos (caché `deidades` 4, tanda 11): los clérigos legales neutrales de Wee
      * Jas canalizan energía negativa; los de San Cuthbert, positiva. `Alineamiento` `null`, a todos. Manda sobre lo que
      * pide el extra por la actitud.

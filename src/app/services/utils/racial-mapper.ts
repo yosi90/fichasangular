@@ -46,6 +46,9 @@ export function camposEdadRacial(raw: any): Pick<RacialDetalle, 'Caracteristica_
         Valor: toNullableText(raw?.Valor),
         Categoria_edad: idNombre(raw?.Categoria_edad, { filtro: 'conIdONombre' }),
         Cd: toNumberOrNull(raw?.Cd),
+        ...(toArray(raw?.Cd_dotes).length > 0
+            ? { Cd_dotes: toArray(raw.Cd_dotes).map((d: any) => ({ Dote: toText(d?.Dote), Bonificador: toInt(d?.Bonificador) })) }
+            : {}),
     };
 }
 

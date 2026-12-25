@@ -131,7 +131,7 @@ export function gruposExcluyentesDelCatalogo(dotes: readonly Pick<Dote, 'Prerreq
  * Los prerrequisitos de la dote como filas del editor compartido, de los tipos que edita la dote (`tipos`): los demás
  * (los de Magic of Incarnum y la psiónica) no los escribe el alta y la edición los conserva. Las filas que apuntan al
  * comodín 0 de su catálogo y que el editor no puede elegir (los que no tienen `comodinLabel` en el registro) van aparte
- * (`conservados`), con la `Frase` de la API; la «Competencia con el arma elegida» ya es una fila.
+ * (`conservados`), con la `Frase` de la API, y también los rangos en una habilidad personalizada (`Custom`); la «Competencia con el arma elegida» ya es una fila.
  */
 export function prerrequisitosDeDote(
     dote: Dote,
@@ -147,7 +147,7 @@ export function prerrequisitosDeDote(
         (items ?? []).forEach((item) => {
             const fila = filaDeLectura(tipo, item, uid());
             const definicion = getPrerequisiteDefinition(tipo);
-            if (ID_DE_LECTURA[tipo] && fila.id <= 0 && tipo !== 'dote' && tipo !== 'clase_especial' && !definicion.isComplete(fila))
+            if (fila.custom || ID_DE_LECTURA[tipo] && fila.id <= 0 && tipo !== 'dote' && tipo !== 'clase_especial' && !definicion.isComplete(fila))
                 conservados.push({ fila, frase: toText(item?.Frase).trim() || definicion.label });
             else
                 filas.push(fila);
