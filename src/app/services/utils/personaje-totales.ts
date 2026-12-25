@@ -171,6 +171,14 @@ export function totalHabilidad(
         + toArray<PersonajeParteDto>(habilidad?.Bonos).reduce((acc, parte) => acc + toNumber(parte?.valor), 0);
 }
 
+/**
+ * Lo que suma a una habilidad además de sus rangos y su característica: sus rangos varios, las sinergias, el equipo, el
+ * penalizador de la armadura… (la casilla «varios» de la hoja: así cuadra con su total).
+ */
+export function variosDeHabilidad(habilidad: Parameters<typeof totalHabilidad>[0]): number {
+    return totalHabilidad(habilidad) - rangosConGratuitos(habilidad) - toNumber(habilidad?.Mod_car);
+}
+
 /** Si puede elegir 10 con ella aunque lo amenacen o lo distraigan, para su nota («elige 10 siempre»; con condición, cuándo). */
 export function textoElegir10(habilidad: { Elegir_10?: { condicion: string | null; }[]; } | null | undefined): string {
     const suyas = habilidad?.Elegir_10 ?? [];

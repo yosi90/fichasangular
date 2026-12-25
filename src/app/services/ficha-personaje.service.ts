@@ -23,7 +23,7 @@ import { experienciaParaNivel } from './utils/experiencia-nivel';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { AYUDA_MASCOTA_INACTIVA, NOTA_MASCOTA_INACTIVA } from 'src/app/services/utils/mascota-cupos';
 import { trucosParaLaFicha } from 'src/app/services/utils/companero-trucos';
-import { rangosConGratuitos, sumarPartes, totalesPersonaje } from 'src/app/services/utils/personaje-totales';
+import { rangosConGratuitos, sumarPartes, totalesPersonaje, variosDeHabilidad } from 'src/app/services/utils/personaje-totales';
 import { extraHabilidadElegido, habilidadConExtraPorElegir } from 'src/app/services/utils/habilidad-extra-visible';
 import { esNombreComodin } from 'src/app/services/utils/comodin';
 import {
@@ -97,10 +97,10 @@ export class FichaPersonajeService {
         form.getTextField('peso').setText(pj.Peso.toString());
         form.getTextField('campaña').setText(pj.Campana);
         this.rellenarCaracteristicasPersonaje(form, pj);
-        form.getTextField('mod_varios_iniciativa').setText(`${sumarPartes(totales.iniciativa, 'varios', 'bonificador')}`);
+        form.getTextField('mod_varios_iniciativa').setText(`${sumarPartes(totales.iniciativa, 'varios', 'bonificador', 'equipo')}`);
         form.getTextField('mod_tamaño_presa').setText(`${tamano?.modificadorPresa ?? 0}`);
         // El bonificador épico de ataque (la parte «Épico» de la presa) y lo que dan siempre sus rasgos van con los varios: la hoja no tiene otra casilla.
-        form.getTextField('mod_varios_presa').setText(`${sumarPartes(totales.presa, 'varios', 'bonificador', 'epico')}`);
+        form.getTextField('mod_varios_presa').setText(`${sumarPartes(totales.presa, 'varios', 'bonificador', 'epico', 'equipo')}`);
         form.getTextField('ca').setText(pj.Ca.toString());
         form.getTextField('ca_armadura').setText('0');
         form.getTextField('ca_escudo').setText('0');
@@ -350,12 +350,12 @@ export class FichaPersonajeService {
                         self.trySetText(form, `car${contHabsCustom}`, car);
                         self.trySetText(form, `mod_custom${contHabsCustom}`, `${toNumber(h.Mod_car)}`);
                         self.trySetText(form, `rangos_custom${contHabsCustom}`, `${toNumber(h.Rangos)}`);
-                        self.trySetText(form, `varios_custom${contHabsCustom}`, `${toNumber(h.Rangos_varios)}`);
+                        self.trySetText(form, `varios_custom${contHabsCustom}`, `${variosDeHabilidad(h)}`);
                         anotarCircunstanciales(h);
                     } else {
                         if (!notas.includes('Habilidades extra (No caben):'))
                             notas += '\r\n\r\nHabilidades extra (No caben):\r\n';
-                        notas += `${contHabsCustom - CUSTOM_EN_HOJA}.- ${h.Nombre} [${car}] rangos: ${toNumber(h.Rangos)} rangos varios: ${toNumber(h.Rangos_varios)}${`${h.Varios ?? ''}`.trim() !== '' ? ` mod varios: ${h.Varios}` : ''}\r\n`;
+                        notas += `${contHabsCustom - CUSTOM_EN_HOJA}.- ${h.Nombre} [${car}] rangos: ${toNumber(h.Rangos)} rangos varios: ${variosDeHabilidad(h)}${`${h.Varios ?? ''}`.trim() !== '' ? ` mod varios: ${h.Varios}` : ''}\r\n`;
                     }
                     contHabsCustom++;
                     return;
@@ -373,8 +373,8 @@ export class FichaPersonajeService {
                 self.trySetText(form, `rangos${habilidadIndex}`, `${rangosConGratuitos(h)}`);
                 if (`${h.Extra ?? ''}`.trim() !== '' && !habilidadConExtraPorElegir(h))
                     self.trySetText(form, `extra${habilidadIndex}`, `${h.Extra ?? ''}`);
-                if (h.Rangos_varios > 0)
-                    self.trySetText(form, `varios${habilidadIndex}`, `${toNumber(h.Rangos_varios)}`);
+                if (variosDeHabilidad(h) !== 0)
+                    self.trySetText(form, `varios${habilidadIndex}`, `${variosDeHabilidad(h)}`);
                 anotarCircunstanciales(h);
             });
             return notas;
