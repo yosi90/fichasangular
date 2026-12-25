@@ -44,6 +44,12 @@ describe('busqueda-global', () => {
         expect(grupos.map((g) => [g.id, g.cargando])).toEqual([['razas', true]]);
     });
 
+    it('el grupo que tiene algo que se llama justo así va delante', () => {
+        const especiales = fuente('especiales', [], { elementos: [elemento('Carne repelente', 'Libro de oscuridad vil')] });
+        expect(buscarEnFuentes('libro repelente', [especiales, fuente('aptitudes', ['Libro repelente'])]).map((g) => g.id)).toEqual(['aptitudes', 'especiales']);
+        expect(buscarEnFuentes('repelente', [especiales, fuente('aptitudes', ['Libro repelente'])]).map((g) => g.id)).toEqual(['especiales', 'aptitudes']);
+    });
+
     it('lo que ya filtra la API (los objetos) se queda con su total', () => {
         const [grupo] = buscarEnFuentes('capa', [fuente('objetos', ['Capa de resistencia +1', 'Gran capa'], { yaFiltrados: true, total: 40 })]);
         expect(grupo.total).toBe(40);

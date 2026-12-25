@@ -85,7 +85,7 @@ export function puntuarElemento(elemento: ElementoBusqueda, texto: string): numb
 }
 
 /**
- * Los grupos con resultados, en el orden de las fuentes: en cada uno, los que empiezan por lo buscado, luego los que
+ * Los grupos con resultados, en el orden de las fuentes, delante los que tienen algo que se llama justo lo buscado: en cada uno, los que empiezan por lo buscado, luego los que
  * lo contienen y luego el resto, y cada tanda por orden alfabético; como mucho `RESULTADOS_POR_GRUPO`. Un grupo que
  * aún carga sale con «Cargando…» (sin resultados); uno que no encaja o que falló, no sale.
  */
@@ -116,7 +116,9 @@ export function buscarEnFuentes(texto: string, fuentes: readonly FuenteBusqueda[
             elementos: encajan.slice(0, RESULTADOS_POR_GRUPO).map((par) => par.elemento),
         });
     }
-    return grupos;
+    const buscado = terminosBusqueda(texto).join(' ');
+    const loTiene = (grupo: GrupoResultados) => grupo.elementos.some((elemento) => normalizarTexto(elemento.nombre, true) === buscado);
+    return [...grupos.filter(loTiene), ...grupos.filter((grupo) => !loTiene(grupo))];
 }
 
 /** «Ver las 6 en el listado de dotes»: solo si hay más de los que se ven y el grupo tiene listado. */
