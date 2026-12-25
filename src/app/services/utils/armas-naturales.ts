@@ -132,6 +132,17 @@ export function contarArmasNaturales(
     return Math.max(...Array.from(formasDeArmasNaturales(raza, plantillas, aptitudes).values()).map(total));
 }
 
+/** Cuántas tiene de un tipo (`Id_arma_natural`), en la forma en que más tiene de él: los «dos ataques de garra» de Desgarrar. */
+export function contarArmasNaturalesDelTipo(
+    idArmaNatural: number,
+    raza: ConArmasNaturales,
+    plantillas: readonly PlantillaConArmasNaturales[] = [],
+    aptitudes: readonly ArmaNatural[] = [],
+): number {
+    return Math.max(...Array.from(formasDeArmasNaturales(raza, plantillas, aptitudes).values())
+        .map((estado) => estado.get(`${idArmaNatural}`) ?? 0));
+}
+
 /**
  * Los tipos de armas naturales que tiene en alguna de sus formas (`{ Id, Nombre }`, con el `Id_arma_natural`), con la misma
  * cuenta que `contarArmasNaturales`: el extra de Ataque natural mejorado (catalogos.md, «Los extras de las dotes de

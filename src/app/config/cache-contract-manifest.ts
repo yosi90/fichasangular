@@ -209,7 +209,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 41, con `Requiere_psionico` en sus `Tipos`, `Tipo_criatura` y `Subtipos` (`[{ Id, Nombre, Quita, Condicion }]`; API 1.83.0).
     // 43, con los prerrequisitos `nadar`, `dominios_minimos`, `sortilega_conjuro`, `forma_de_lanzar` y `deidad_patrona` (API 1.85.0).
     // 44, con los prerrequisitos `racial` (`{ Id_racial, Racial, Opcional, Frase }`) y `licantropo` (API 1.86.0).
-    // 45, con `Conjuros_de_lista` (`{ Tipo, Nivel_minimo, Clases, Conjuros }`; API 1.87.0).
+    // 45, con `Conjuros_de_lista` (`{ Tipo, Nivel_minimo, Clases, Conjuros }`) y los prerrequisitos `ficha` y `genero` (API 1.87.0).
     { key: "dotes", label: "Dotes", schemaVersion: 45 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).

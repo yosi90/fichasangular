@@ -12,8 +12,9 @@ import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento }
 import { extraComparable, normalizarTexto, primerEntero, primerIdPositivo, primerTexto, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { FRASE_SER_PSIONICO, frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
-import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EscuelaEspecialistaDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, compararEscuelaEspecialista, evaluarDeidadPatrona, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararNivelDeClase, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
+import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EscuelaEspecialistaDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, compararEscuelaEspecialista, evaluarDeidadPatrona, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararNivelDeClase, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
+import { RasgosDeLaFicha, compararConLaFicha } from './prerrequisitos-de-ficha';
 import { ClaseLanzadoraParaExtras, esDelTipoDeLanzador, lanzaSuNivelMaximoComo } from './dote-extras-de-criatura';
 
 export type EstadoElegibilidadDote = 'eligible' | 'blocked_failed' | 'blocked_unknown';
@@ -39,6 +40,10 @@ export interface DoteEvaluacionContexto {
     raciales?: ClaveEntidadPrerrequisito[];
     /** Si es licántropo (una de sus plantillas lo es, `esPlantillaLicantropa`), para `licantropo`. Sin el dato, no. */
     esLicantropo?: boolean;
+    /** Su género, por su nombre (`genero`: Ezhrán, solo mujeres). */
+    genero?: string;
+    /** Las cifras y los rasgos sueltos que miran los prerrequisitos `ficha` (`prerrequisitos-de-ficha.ts`). */
+    rasgosDeFicha?: RasgosDeLaFicha;
     /** Las plantillas del personaje, para `aptitud_especial`. */
     plantillas?: ClaveEntidadPrerrequisito[];
     dominios?: Array<{ id: number | null; nombre: string; }>;
@@ -837,6 +842,15 @@ function evaluateFamily(
     // Ser licántropo, de la clase que sea (Conjurar en forma de licántropo; API 1.86.0).
     if (keyNorm === 'licantropo')
         return entries.map((entry) => buildEvaluacionSiNo(entry, ctx.esLicantropo === true));
+    // El género, como en las clases (Ezhrán), y una cifra o un rasgo suelto de la ficha (hablar cuatro idiomas; API 1.87.0).
+    if (keyNorm === 'genero') {
+        return entries.map((entry) => ({ grupoOpcional: grupoOpcionalPrerrequisito(entry),
+            ...compararGenero(primerTexto(entry, ['Genero_nombre', 'genero_nombre']), ctx.genero) }));
+    }
+    if (keyNorm === 'ficha') {
+        return entries.map((entry) => ({ grupoOpcional: grupoOpcionalPrerrequisito(entry),
+            ...compararConLaFicha(entry, ctx.rasgosDeFicha, idExtraSeleccionado) }));
+    }
     if (keyNorm === 'conjuros_escuela')
         return entries.map((entry) => buildEvaluacionConjuroEscuela(entry, ctx));
     if (keyNorm === 'lanz_espontaneo')

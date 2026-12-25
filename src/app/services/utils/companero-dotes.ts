@@ -3,6 +3,9 @@ import { Dote } from 'src/app/interfaces/dote';
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { CompaneroMejora, CompaneroMonstruoDetalle, MonstruoHabilidad } from 'src/app/interfaces/monstruo';
 import { armasNaturalesDelCompanero, dadosGolpeCompanero } from 'src/app/services/utils/companero-reglas';
+import { contarArmasNaturalesDelTipo } from 'src/app/services/utils/armas-naturales';
+import { RasgosDeLaFicha } from 'src/app/services/utils/prerrequisitos-de-ficha';
+import { resistenciasDeLosRaciales } from 'src/app/services/utils/resistencias-energia';
 import { caracteristicaPorId, modificadorCaracteristica, sinPuntuacion } from 'src/app/services/utils/caracteristicas';
 import { daIncrementoPorNivelDePersonaje } from 'src/app/services/utils/clase-niveles';
 import { conjurosDeSortilegas, DoteEvaluacionContexto, dotesConCuentaComo, nivelLanzadorMaximoDeSortilegas } from 'src/app/services/utils/dote-elegibilidad';
@@ -371,6 +374,29 @@ export function contextoDeDotesDelCompanero(companero: CompaneroMonstruoDetalle,
         velocidadNado: toInt(companero?.Movimientos?.Nadar),
         ataquesEspeciales: (companero?.Ataques_especiales ?? []).length,
         trucosConocidos: trucosQueSabeElCompanero(companero),
+        rasgosDeFicha: rasgosDeFichaDelCompanero(companero, tipos.map((t) => toInt(t.id))),
+    };
+}
+
+/** Las cifras y los rasgos sueltos que miran los prerrequisitos `ficha` de las dotes: los de su monstruo. Sin deidad. */
+function rasgosDeFichaDelCompanero(companero: CompaneroMonstruoDetalle, tiposCriatura: number[]): RasgosDeLaFicha {
+    const caracteristicas = (companero?.Caracteristicas ?? {}) as Record<string, number | null>;
+    const resistencias = resistenciasDeLosRaciales(companero?.Raciales);
+    const deSuBloque = normalizarTexto(companero?.Defensa?.Resistencia_elemental ?? '').length > 0;
+    return {
+        idManiobrabilidad: toInt(companero?.Movimientos?.Volar) > 0 ? toInt(companero?.Maniobrabilidad?.Id) : 0,
+        idiomas: (companero?.Idiomas ?? []).length,
+        sinCaracteristicas: CARACTERISTICAS.flatMap((nombre, i) => sinPuntuacion(caracteristicas[nombre]) ? [i + 1] : []),
+        tiposCriatura,
+        subtipos: (companero?.Subtipos ?? []).map((s) => toInt(s?.Id)),
+        armasNaturales: (id) => contarArmasNaturalesDelTipo(id, companero),
+        alcance: toInt(companero?.Alcance),
+        deidad: null,
+        reduccionDanoNatural: normalizarTexto(companero?.Defensa?.Reduccion_dano ?? '').length > 0,
+        resistenciaEnergiaNatural: deSuBloque || resistencias.length > 0,
+        // Las de su bloque son texto: cuáles son no se puede comprobar.
+        energiasQueResiste: deSuBloque ? undefined : resistencias.map((r) => toInt(r.idTipo)),
+        resistenciaConjuros: normalizarTexto(companero?.Defensa?.Resistencia_conjuros ?? '').length > 0,
     };
 }
 

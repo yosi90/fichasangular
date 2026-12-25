@@ -80,7 +80,7 @@ import {
 } from './utils/habilidades-raciales';
 import { habilidadesPorVelocidad } from './utils/habilidades-velocidad';
 import { ArmaNatural } from 'src/app/interfaces/arma-natural';
-import { contarArmasNaturales, tiposDeArmasNaturales } from './utils/armas-naturales';
+import { contarArmasNaturales, contarArmasNaturalesDelTipo, tiposDeArmasNaturales } from './utils/armas-naturales';
 import { armasNaturalesDeLaDoteDeArma, claveDeExtra, ClaseLanzadoraParaExtras, CriaturaParaExtras, datosDeLosConjuros, extrasDeClaseLanzadora, extrasDeCriaturaDeLaDote, familiaDeExtraDeCriatura, motivoSinExtrasDeCriatura, nivelEspacioConjuroDe, nivelesDeLosConjuros } from './utils/dote-extras-de-criatura';
 import { esPlantillaLicantropa, PlantillaEvaluacionContexto, rasgosTipoSinQuitados, resolverAlineamientoPlantillas, simularEstadoPlantillas } from './utils/plantilla-elegibilidad';
 import { extraerEjesAlineamientoDesdeContrato } from './utils/alineamiento-contrato';
@@ -94,7 +94,8 @@ import { gruposDeLaPlantilla, plantillaConLoQueTiene, plantillaConSusElecciones 
 import type { GrupoRacialOpcionalModal } from 'src/app/components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
 import { condicionalesDeCaracteristica, deCaracteristicaAHabilidad, deCaracteristicaALaCa, modificadoresDeCaracteristicaDe } from './utils/modificadores-de-caracteristica';
 import { sentidosMejorados } from './utils/sentidos';
-import { aplicarProgresionRacial, esLaDoteDelRasgo, idsDeAlternativas, momentoDeProgresion, rasgosSinLaProgresion, ResultadoProgresionRacial, tieneProgresionRacial, velocidadesConProgresion } from './utils/racial-progresion';
+import { RasgosDeLaFicha } from './utils/prerrequisitos-de-ficha';
+import { aplicarProgresionRacial, esLaDoteDelRasgo, idManiobrabilidadDelPersonaje, idsDeAlternativas, momentoDeProgresion, rasgosSinLaProgresion, ResultadoProgresionRacial, tieneProgresionRacial, velocidadesConProgresion } from './utils/racial-progresion';
 import { rasgosPosibles, sortilegasConLasDeRasgos, sortilegasSinLasDeLasDotes } from './utils/racial-sortilegas';
 import { estadoDeLaLinea, motivoClaseDeLinea, nivelesDeLinea, ORIGEN_LINEA_DE_SANGRE, rasgoDeLinea } from './utils/lineas-de-sangre';
 import { calcularResistenciaConjuros, medidasDelPersonaje, rcDeLaPlantilla, rcDeLaRaza, rcDeLosRasgos } from './utils/resistencia-conjuros';
@@ -2853,7 +2854,7 @@ export class NuevoPersonajeService {
             especiales: Array.from(especiales.values()),
             puntuaciones: Object.fromEntries(CARACTERISTICAS.map((caracteristica) => [normalizarTexto(caracteristica), toNumber(pj[caracteristica])])),
             // Sin Constitución (la quita su tipo), los chakras que la piden no están (el del alma).
-            sinConstitucion: this.tipoQuitaLaConstitucion(pj.Tipo_criatura, pj.Subtipos ?? []) || toBoolean(pj.Constitucion_perdida),
+            sinConstitucion: this.sinPuntuacionDeConstitucion(),
             chakrasConConstitucion: this.catalogoChakras.filter((c) => c.Requiere_constitucion)
                 .map(refDe),
             // La fila del moldeado racial de su categoría de edad y, sin nivel de moldeador propio, sus DG raciales.
@@ -6371,6 +6372,8 @@ export class NuevoPersonajeService {
             claseas,
             raciales: clavesDeEntidades(this.personajeCreacion.Raciales),
             esLicantropo: (this.estadoFlujo.plantillas.seleccionadas ?? []).some(esPlantillaLicantropa),
+            genero: `${this.personajeCreacion.Genero ?? ''}`.trim(),
+            rasgosDeFicha: this.rasgosDeFichaParaPrerrequisitos(identidad),
             plantillas: clavesDeEntidades(this.personajeCreacion.Plantillas),
             dominios,
             idiomas,
@@ -6443,6 +6446,40 @@ export class NuevoPersonajeService {
             doteDelCatalogo: (id) => this.doteDelCatalogo(id),
         };
         return contexto;
+    }
+
+    /** Las cifras y los rasgos sueltos de la ficha que miran los prerrequisitos `ficha` de las dotes (`compararConLaFicha`). */
+    private rasgosDeFichaParaPrerrequisitos(identidad: IdentidadPrerrequisitos): RasgosDeLaFicha {
+        const pj = this.personajeCreacion;
+        const raza = this.razaSeleccionada;
+        const plantillas = this.estadoFlujo.plantillas.seleccionadas ?? [];
+        const deidad = this.deidadParaPrerrequisitos();
+        const detalleDeidad = this.obtenerDeidadSeleccionada();
+        return {
+            idManiobrabilidad: toNumber(pj.Volar) > 0 ? idManiobrabilidadDelPersonaje(pj) : 0,
+            idiomas: (pj.Idiomas ?? []).length,
+            sinCaracteristicas: this.sinPuntuacionDeConstitucion() ? [CARACTERISTICAS.indexOf('Constitucion') + 1] : [],
+            tiposCriatura: identidad.tiposCriatura.map((t) => toInt(t.id)),
+            subtipos: identidad.subtipos.map((s) => toInt(s.id)),
+            armasNaturales: (id) => contarArmasNaturalesDelTipo(id, raza, plantillas, this.armasNaturalesDeAptitudes()),
+            alcance: pj.Alcance ?? undefined,
+            alineamiento: getVectorDesdeNombreBasico(`${pj.Alineamiento ?? ''}`),
+            deidad: deidad && {
+                alineamiento: vectorAlineamientoDeidad(detalleDeidad),
+                idBasico: toInt(detalleDeidad?.Alineamiento?.Id_basico) || getAlineamientoBasicoIdPorNombre(`${detalleDeidad?.Alineamiento?.Nombre ?? ''}`),
+                competenteConSuArma: toInt(deidad.idArma) > 0 && this.resolverCompetenciasArmasActuales().some((arma) => toInt(arma.id) === toInt(deidad.idArma)),
+            },
+            reduccionDanoNatural: [raza, ...(pj.Raciales ?? []), ...plantillas].some((fuente) => this.esTextoReglaValido(`${fuente?.Reduccion_dano ?? ''}`)),
+            resistenciaEnergiaNatural: [raza, ...plantillas].some(tieneResistenciasComoDato) || resistenciasDeLosRaciales(pj.Raciales).length > 0,
+            energiasQueResiste: (pj.ResistenciasEnergia ?? []).filter((r) => r.inmune || r.total > 0).map((r) => toInt(r.idTipo)),
+            resistenciaConjuros: (this.resistenciaConjurosActual() ?? []).some((rc) => rc.total > 0),
+        };
+    }
+
+    /** Si no tiene puntuación de Constitución: la quita su tipo o la perdió. */
+    private sinPuntuacionDeConstitucion(): boolean {
+        const pj = this.personajeCreacion;
+        return this.tipoQuitaLaConstitucion(pj.Tipo_criatura, pj.Subtipos ?? []) || toBoolean(pj.Constitucion_perdida);
     }
 
     /**
