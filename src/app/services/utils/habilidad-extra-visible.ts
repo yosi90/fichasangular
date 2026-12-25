@@ -83,11 +83,11 @@ export function extraHabilidadElegido(extra: unknown): boolean {
 }
 
 /**
- * El nombre de una habilidad del motor con su extra si ya está elegido («Saber (los planos)»). Lo usan el reciclaje y la raza
+ * El nombre de una habilidad del motor con su extra si ya está elegido («Saber (los planos)», sin el número del hueco). Lo usan el reciclaje y la raza
  * mutada adquirida (los rangos que se quitan).
  */
 export function nombreDeHabilidadConExtra(h: { Nombre?: string | null; Extra?: string | null; } | null | undefined): string {
-    return extraHabilidadElegido(h?.Extra) ? `${h?.Nombre ?? ''} (${h?.Extra})` : `${h?.Nombre ?? ''}`;
+    return extraHabilidadElegido(h?.Extra) ? `${`${h?.Nombre ?? ''}`.trim().replace(/\s+\d+$/, '')} (${h?.Extra})` : `${h?.Nombre ?? ''}`;
 }
 
 /**

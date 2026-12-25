@@ -1,3 +1,4 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { DeidadDetalle } from 'src/app/interfaces/deidad';
 import {
     AlineamientoVector,
@@ -45,7 +46,7 @@ export function incumpleAlineamientoDeidad(alineamiento: string, deidad: DeidadD
         const idPersonaje = getAlineamientoBasicoIdPorNombre(alineamiento);
         return permitidos.some((item) => Number(item.Id) === idPersonaje)
             ? null
-            : `Los devotos de ${deidad.Nombre} solo pueden ser ${permitidos.map((item) => item.Nombre.toLowerCase()).join(' o ')}`;
+            : `Los devotos de ${deidad.Nombre} solo pueden ser ${unirLista(permitidos.map((item) => item.Nombre.toLowerCase()), 'o')}`;
     }
 
     if (distanciaEntreAlineamientos(personaje, vectorDeidad) > 1)

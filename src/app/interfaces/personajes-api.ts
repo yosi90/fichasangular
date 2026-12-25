@@ -607,6 +607,35 @@ export interface PersonajeHabilidadDto extends PersonajeNombreIdDto, PersonajeTo
      * solo valen en un caso (el svirfneblin, +2 bajo tierra; desde el 2026-11-06). Se enseñan y no se suman.
      */
     condicionales?: PersonajeParteDto[];
+    /** Con qué aptitudes, dotes o rasgos puede elegir 10 aunque lo amenacen o lo distraigan (API 1.97.0). */
+    elegir10?: { origen: string; condicion: string | null; }[];
+}
+
+/** Una habilidad elegida o que se puede elegir (`idExtra`, su especialidad). */
+export interface HabilidadElegidaDto {
+    id: number;
+    idExtra: number | null;
+    custom: boolean;
+    nombre: string;
+}
+
+/**
+ * Las habilidades que elige una aptitud, una dote o un rasgo (`habilidadesElegidas` de la ficha, API 1.97.0): *Maestría en
+ * habilidades*, *Educación*… `cupo` `null`, las de siempre, sin elegir.
+ */
+export interface HabilidadesElegidasDto {
+    idRegla: number;
+    origen: string;
+    clases: string[];
+    cupo: number | null;
+    faltan: number;
+    elegidas: HabilidadElegidaDto[];
+    opciones: HabilidadElegidaDto[];
+    elegir10: boolean;
+    bonificador: number | null;
+    tipoBonificador: { id: number; nombre: string; } | null;
+    condicion: string | null;
+    rangosMinimos: number | null;
 }
 
 export interface PersonajeDefensaDto {

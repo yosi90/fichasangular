@@ -1,3 +1,4 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { Component, ComponentRef, Input, OnChanges, OnDestroy, SimpleChanges, ViewChild, ViewContainerRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -547,7 +548,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
 
     get textoDelPlazoAlRevivir(): string {
         const m = this.perdidaQueSeRevive;
-        const hasta = (m?.esperaHastaNivel ?? []).join(' o ');
+        const hasta = unirLista((m?.esperaHastaNivel ?? []).map((n) => `${n}`), 'o');
         return `Ya pasó el plazo (${m?.esperaReemplazo ?? ''}${hasta ? ` o su siguiente nivel de ${hasta}` : ''})`;
     }
 

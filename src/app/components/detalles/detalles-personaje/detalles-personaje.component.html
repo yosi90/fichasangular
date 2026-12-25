@@ -313,6 +313,11 @@
             {{verTodasHabilidades ? 'Ver solo las que tienen rangos' : 'Ver las ' + m.habilidades.length}}
         </button>
     </app-ficha-lateral>
+    <app-ficha-lateral titulo="Habilidades elegidas" *ngIf="pj.HabilidadesElegidas?.length">
+        <app-habilidades-elegidas [reglas]="pj.HabilidadesElegidas!" [puedeElegir]="cambiaElEquipo"
+            [puedeCambiar]="pj.PuedeCambiarHabilidadesElegidas === true" [guardando]="eligiendoHabilidades"
+            (elegir)="elegirHabilidades($event)"></app-habilidades-elegidas>
+    </app-ficha-lateral>
 </ng-template>
 
 <ng-template #dotesTpl>

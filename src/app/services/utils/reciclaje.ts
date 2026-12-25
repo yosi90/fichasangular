@@ -1,3 +1,4 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { Clase } from 'src/app/interfaces/clase';
 import { Conjuro } from 'src/app/interfaces/conjuro';
 import { EspecialClaseDetalle } from 'src/app/interfaces/especial';
@@ -215,7 +216,7 @@ export function filaDelReciclaje(plan: PlanReciclaje): CambioSubida {
         que: 'Reciclaje: conjuros',
         antes: plan.cambios.map((c) => c.olvida.nombre).join(', '),
         ahora: plan.cambios.map((c) => c.aprende.nombre).join(', '),
-        porque: `Conocidos de ${clases.join(' y ')}, del mismo nivel; Manual del jugador II, pág. 196`,
+        porque: `Conocidos de ${unirLista(clases, 'y')}, del mismo nivel; Manual del jugador II, pág. 196`,
     };
 }
 

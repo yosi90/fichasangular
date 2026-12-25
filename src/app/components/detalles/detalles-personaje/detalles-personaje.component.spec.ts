@@ -25,6 +25,7 @@ import { crearEquipoFichaApi } from 'src/testing/equipo-api';
 import { lectorFicha, limpio } from 'src/testing/ficha-detalle';
 import { crearDetalleApi } from 'src/testing/personaje-detalle-api';
 import { personajeIncarnumApi } from 'src/testing/incarnum';
+import { HabilidadesElegidasComponent } from 'src/app/components/detalles/habilidades-elegidas/habilidades-elegidas.component';
 import { DetallesPersonajeComponent } from './detalles-personaje.component';
 
 /** La ficha de la API tal como la deja `PersonajeService` (el mapper real, sin HTTP). */
@@ -117,7 +118,7 @@ describe('DetallesPersonajeComponent', () => {
             getDetallesPersonaje: jasmine.createSpy('getDetallesPersonaje'),
         };
         await TestBed.configureTestingModule({
-            imports: [MatMenuModule],
+            imports: [MatMenuModule, HabilidadesElegidasComponent],
             declarations: [DetallesPersonajeComponent, TextoManualComponent, ...FICHA_DETALLE_COMPONENTES],
             providers: [
                 { provide: FichasDescargaBackgroundService, useValue: fichasDescargaBgSvcMock },

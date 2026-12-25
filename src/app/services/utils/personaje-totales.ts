@@ -171,6 +171,14 @@ export function totalHabilidad(
         + toArray<PersonajeParteDto>(habilidad?.Bonos).reduce((acc, parte) => acc + toNumber(parte?.valor), 0);
 }
 
+/** Si puede elegir 10 con ella aunque lo amenacen o lo distraigan, para su nota («elige 10 siempre»; con condición, cuándo). */
+export function textoElegir10(habilidad: { Elegir_10?: { condicion: string | null; }[]; } | null | undefined): string {
+    const suyas = habilidad?.Elegir_10 ?? [];
+    if (suyas.length === 0)
+        return '';
+    return suyas.some((s) => !s.condicion) ? 'elige 10 siempre' : `elige 10 ${suyas.map((s) => s.condicion).join('; ')}`;
+}
+
 /** Los bonos de una habilidad en texto («Sinergia (Saltar) +2», «… +2 (solo para seguir rastros)»), para su nota. */
 export function textoBonosHabilidad(habilidad: { Bonos?: PersonajeParteDto[]; Bonos_condicionales?: PersonajeParteDto[]; } | null | undefined): string {
     return textoDesglose({ total: 0, desglose: toArray(habilidad?.Bonos), condicionales: toArray(habilidad?.Bonos_condicionales) }, ' · ');

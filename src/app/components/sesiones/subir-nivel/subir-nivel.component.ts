@@ -1,3 +1,4 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnDestroy, OnInit, Type, ViewChild, ViewContainerRef } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
@@ -460,7 +461,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     private motivoClaseDelReciclaje(): string {
         const plan = this.plan?.tipo === 'rangos' ? this.plan : null;
         const nombres = (this.clasesDelReciclaje ?? []).map((id) => this.svc.claseDelCatalogo(id)?.Nombre).filter((n) => !!n);
-        return `Los rangos reciclados van a ${plan?.pone.nombre ?? 'una habilidad'}, que solo es de clase para ${nombres.join(' o ')}: este nivel tiene que ser de ${nombres.length > 1 ? 'una de ellas' : 'esa clase'}.`;
+        return `Los rangos reciclados van a ${plan?.pone.nombre ?? 'una habilidad'}, que solo es de clase para ${unirLista(nombres.map((n) => `${n ?? ''}`), 'o')}: este nivel tiene que ser de ${nombres.length > 1 ? 'una de ellas' : 'esa clase'}.`;
     }
 
     async elegirClase(clase: Clase): Promise<void> {
@@ -963,7 +964,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     /** La de destino elegida, si solo es de clase para alguna de las clases que puede subir (la subida tendrá que ser de ellas). */
     get clasesDelDestino(): string {
         const destino = this.destinosRangos.find((d) => claveDeHabilidadConExtra(d) === this.rangosDestino);
-        return (destino?.clases ?? []).map((c) => c.nombre).join(' o ');
+        return unirLista((destino?.clases ?? []).map((c) => c.nombre), 'o');
     }
 
     claseConConocidos(id: number | null): ClaseConConocidos | null {

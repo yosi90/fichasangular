@@ -1,3 +1,4 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { CARACTERISTICAS } from 'src/app/interfaces/caracteristica';
 import { Clase } from 'src/app/interfaces/clase';
 import { Dote } from 'src/app/interfaces/dote';
@@ -236,7 +237,7 @@ export function resolverFilaMontura(
         && filasDeSusListas({ Niveles_clase: porTamano }, estado).length > 0) {
         const tamanos = Array.from(new Set(filasDeSusListas({ Niveles_clase: porTamano }, estado)
             .map((f) => `${f.Tamano_amo?.Nombre ?? ''}`.trim().toLocaleLowerCase('es')).filter((t) => t.length > 0)));
-        const pide = `un amo de tamaño ${tamanos.join(' o ')}`;
+        const pide = `un amo de tamaño ${unirLista(tamanos, 'o')}`;
         return { ...resuelta, razones: [`Pide ${pide}.`], motivo: `La montura «${criatura}» pide ${pide}` };
     }
     if (!resuelta.fila || resuelta.nivelTabla >= 1)

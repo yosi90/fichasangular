@@ -1,0 +1,22 @@
+@use '../ficha/ficha-tonos' as *
+
+.elegidas-nota
+    font-size: 13px
+    color: $ficha-texto-suave
+
+.elegidas-nombres, .elegidas-faltan
+    margin: 4px 0 0
+
+.elegidas-faltan
+    color: $ficha-aviso
+
+.elegidas-opciones
+    display: grid
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr))
+    max-height: 320px
+    overflow-y: auto
+
+.elegidas-acciones
+    display: flex
+    gap: 16px
+    margin-top: 6px

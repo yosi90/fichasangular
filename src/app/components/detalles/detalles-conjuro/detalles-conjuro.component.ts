@@ -1,3 +1,4 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { TipoRol, tipoRolDeConjuro } from 'src/app/services/utils/iconos-rol';
 import { DatoFicha, EtiquetaFicha, nivelLanzadorDeSortilega, tieneNivelLanzadorFijo, unirTipo } from 'src/app/components/detalles/ficha';
@@ -99,7 +100,7 @@ export class DetallesConjuroComponent {
 
     /** Con qué aptitudes de esa clase es espontáneo (tanda 11), con las frases de la API: «… (Energía positiva)». */
     frasesEspontaneoCon(nivel: Conjuro['Nivel_clase'][number]): string {
-        return frasesVisibles(nivel?.Espontaneo_con).join(' o ');
+        return unirLista(frasesVisibles(nivel?.Espontaneo_con), 'o');
     }
 
     get nivelesDominioVisibles(): Conjuro['Nivel_dominio'] {

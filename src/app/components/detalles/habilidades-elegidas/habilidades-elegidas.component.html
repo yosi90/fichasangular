@@ -1,0 +1,26 @@
+<ul class="ficha-lista">
+    <li class="ficha-lista__item" *ngFor="let regla of reglas; trackBy: porRegla">
+        <strong>{{regla.origen}}</strong><span class="elegidas-nota"> {{efecto(regla)}}</span>
+        <ng-container *ngIf="abierta?.idRegla !== regla.idRegla">
+            <p class="elegidas-nombres" *ngIf="regla.elegidas.length > 0">{{nombres(regla)}}</p>
+            <p class="elegidas-faltan" *ngIf="regla.faltan > 0">
+                {{regla.faltan === 1 ? 'Falta 1 por elegir' : 'Faltan ' + regla.faltan + ' por elegir'}}<ng-container
+                    *ngIf="regla.opciones.length === 0 && regla.rangosMinimos">: hace falta una con {{regla.rangosMinimos}} {{regla.rangosMinimos === 1 ? 'rango' : 'rangos'}}</ng-container>
+            </p>
+            <button type="button" class="ficha-enlace" *ngIf="seElige(regla)" [disabled]="guardando" (click)="abrir(regla)">
+                {{regla.faltan > 0 && regla.opciones.length > 0 ? 'Elegir' : 'Cambiar'}}
+            </button>
+        </ng-container>
+        <div *ngIf="abierta?.idRegla === regla.idRegla" role="group" [attr.aria-label]="regla.origen">
+            <p class="elegidas-faltan">{{abierta!.marcadas.size}} de {{regla.cupo}}</p>
+            <div class="elegidas-opciones">
+                <mat-checkbox *ngFor="let h of abierta!.habilidades" [checked]="marcada(h)" [disabled]="bloqueada(regla, h)"
+                    (change)="marcar(h, $event.checked)">{{h.nombre}}</mat-checkbox>
+            </div>
+            <div class="elegidas-acciones">
+                <button type="button" class="ficha-enlace" [disabled]="guardando" (click)="guardar(regla)">Guardar</button>
+                <button type="button" class="ficha-enlace" [disabled]="guardando" (click)="abierta = null">Cancelar</button>
+            </div>
+        </div>
+    </li>
+</ul>

@@ -1,3 +1,4 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { ArmaNatural } from 'src/app/interfaces/arma-natural';
 import { Clase, ClaseConjuroRef, ClaseEspecialNivel, ClaseNivelConjuroRequisito } from 'src/app/interfaces/clase';
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
@@ -593,11 +594,10 @@ export function nivelesConjuroSinRequisito(
 
 /** Lo que pide un nivel de conjuro con requisito, en texto («Implante craneal o Ingeniería mágica»); vacío si no pide nada. */
 export function textoRequisitoNivelConjuro(clase: Clase | null | undefined, nivel: number): string {
-    return toArray(clase?.Conjuros?.Niveles_con_requisito)
+    return unirLista(toArray(clase?.Conjuros?.Niveles_con_requisito)
         .filter((fila) => toInt(fila?.Nivel, -1) === nivel)
         .map((fila) => `${fila.Especial?.Nombre ?? fila.Dote?.Nombre ?? ''}`.trim())
-        .filter((nombre) => nombre.length > 0)
-        .join(' o ');
+        .filter((nombre) => nombre.length > 0), 'o');
 }
 
 /**
@@ -668,7 +668,7 @@ export function motivoFueraDeLaListaDeLaAptitud(lista: EspecialDoteDeLista[] | n
         return `En este hueco solo va una de su lista: ${Array.from(new Set(lista.map((item) => item.Dote))).join(', ')}.`;
     if (idExtra === null || toInt(idExtra) <= 0 || filas.some((item) => item.Id_extra <= 0 || item.Id_extra === toInt(idExtra)))
         return null;
-    return `En este hueco, ${nombreDote} solo va con ${filas.map((item) => item.Extra ?? '').filter((e) => e.length > 0).join(' o ')}.`;
+    return `En este hueco, ${nombreDote} solo va con ${unirLista(filas.map((item) => item.Extra ?? '').filter((e) => e.length > 0), 'o')}.`;
 }
 
 /**

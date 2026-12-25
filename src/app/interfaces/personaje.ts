@@ -26,6 +26,7 @@ import { PersonajeSimple } from "./simplificaciones/personaje-simple";
 import { SubtipoRef } from "./subtipo";
 import { TipoCriatura } from "./tipo_criatura";
 import {
+    HabilidadesElegidasDto,
     PersonajeConjurosDiariosNivelDto,
     PersonajeDefensaTotalesDto,
     PersonajeDineroDto,
@@ -481,6 +482,10 @@ export interface Personaje extends PersonajeSimple {
     ClasesAsociadas?: ClaseAsociadaPersonaje[] | null;
     /** Si quien la ve las decide (`puedeCambiarClasesAsociadas`): el máster de su campaña o, sin campaña, su dueño. */
     PuedeCambiarClasesAsociadas?: boolean;
+    /** Las habilidades que elige con sus aptitudes, dotes y rasgos (`habilidadesElegidas`, API 1.97.0). */
+    HabilidadesElegidas?: HabilidadesElegidasDto[];
+    /** Si quien la ve cambia las ya elegidas: el máster de su campaña o, sin campaña, su dueño. */
+    PuedeCambiarHabilidadesElegidas?: boolean;
     /**
      * Solo en la creación: lo que deja de ganar de experiencia por multiclase (Manual del jugador, cap. 3; no cambia la
      * experiencia con la que se crea). No se guarda: sale de sus clases y de la clase predilecta de su raza.
@@ -744,6 +749,8 @@ export interface Personaje extends PersonajeSimple {
         Bonos?: PersonajeParteDto[];
         /** Sinergias que solo cuentan en unas pruebas: se enseñan y no se suman. */
         Bonos_condicionales?: PersonajeParteDto[];
+        /** Con qué puede elegir 10 aunque lo amenacen o lo distraigan (`elegir10`, API 1.97.0). */
+        Elegir_10?: { origen: string; condicion: string | null; }[];
     }[]
     Dotes: DoteLegacy[];
     DotesContextuales: DoteContextual[];

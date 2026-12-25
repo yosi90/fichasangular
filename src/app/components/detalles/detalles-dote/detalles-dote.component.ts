@@ -1,3 +1,4 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { DatoFicha, HabilidadFicha, datosIncarnumDote, datosVisibles, detalleDeSortilega, esTextoCorto, habilidadesVisibles, unirTipo } from 'src/app/components/detalles/ficha';
 import { Dote, DoteExtrasDeTodoElCatalogo, DoteSalvacionCondicional } from 'src/app/interfaces/dote';
@@ -28,6 +29,7 @@ import { frasesVisibles } from 'src/app/services/utils/texto-visible';
     standalone: false
 })
 export class DetallesDoteComponent {
+    readonly unirLista = unirLista;
     constructor(private manualDetalleNavSvc: ManualDetalleNavigationService, private userSvc: UserService) { }
 
     doteData!: Dote;
@@ -234,7 +236,7 @@ export class DetallesDoteComponent {
         if (armas && this.doteData?.Extra_arma_a_distancia === true)
             return 'Cualquier arma a distancia o arrojadiza del catálogo.';
         const tipos = armas ? (this.doteData?.Tipos_arma_del_extra ?? []).map((tipo) => tipo.Nombre.toLocaleLowerCase('es')) : [];
-        const deTipo = tipos.length > 0 ? ` de tipo ${tipos.join(' o ')}` : '';
+        const deTipo = tipos.length > 0 ? ` de tipo ${unirLista(tipos, 'o')}` : '';
         return `Cualquiera del catálogo${deTipo}.`;
     }
 

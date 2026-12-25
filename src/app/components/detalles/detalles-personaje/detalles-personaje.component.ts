@@ -89,11 +89,13 @@ import {
     textoRangosGratuitos,
     sumarPartes,
     textoBonosHabilidad,
+    textoElegir10,
     textoDesglose,
     TipoSalvacion,
     totalesPersonaje,
     totalHabilidad,
 } from 'src/app/services/utils/personaje-totales';
+import { EleccionDeHabilidades } from 'src/app/components/detalles/habilidades-elegidas/habilidades-elegidas.component';
 import { clavePorCuenta, guardarPreferenciaLocal, leerPreferenciaLocal } from 'src/app/services/utils/preferencia-local';
 import { tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import Swal from 'sweetalert2';
@@ -423,6 +425,7 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
     actualizandoArchivado = false;
     cambiandoClasesAsociadas = false;
     cambiandoPieza = false;
+    eligiendoHabilidades = false;
     mostrarInfoManiobrabilidad = false;
     etiquetaCreador = 'Desconocido';
     perfilPublicoDisponible = false;
@@ -916,6 +919,21 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
             await this.avisar('No se ha cambiado su equipo', error);
         } finally {
             this.cambiandoPieza = false;
+        }
+    }
+
+    /** Guarda las habilidades que elige con una aptitud o una dote, y vuelve a leer la ficha. */
+    async elegirHabilidades(eleccion: EleccionDeHabilidades): Promise<void> {
+        if (this.eligiendoHabilidades)
+            return;
+        this.eligiendoHabilidades = true;
+        try {
+            await this.pSvc.elegirHabilidades(toNumber(this.fichaActual?.Id), eleccion.idRegla, eleccion.habilidades);
+            await this.recargarFicha();
+        } catch (error) {
+            await this.avisar('No se han guardado las habilidades', error);
+        } finally {
+            this.eligiendoHabilidades = false;
         }
     }
 
@@ -1970,7 +1988,7 @@ ${envejecimiento}` : edades;
                 rangos: rangosConGratuitos(h) + toNumber(h.Rangos_varios),
                 total: textoConSigno(totalHabilidad(h)),
                 nota: [h.Clasea ? 'de clase' : '', h.Guardada === false ? 'sin guardar' : '',
-                    toNumber(h.Rangos_gratuitos) > 0 ? textoRangosGratuitos(toNumber(h.Rangos_gratuitos)) : '', this.texto(h.Varios), textoBonosHabilidad(h)]
+                    toNumber(h.Rangos_gratuitos) > 0 ? textoRangosGratuitos(toNumber(h.Rangos_gratuitos)) : '', this.texto(h.Varios), textoBonosHabilidad(h), textoElegir10(h)]
                     .filter(Boolean).join(' · '),
                 sinGuardar: h.Guardada === false,
             };

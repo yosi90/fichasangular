@@ -1,3 +1,4 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { cambiosEntreCuerpos, enOrdenDeCampos } from 'src/app/components/shared/insercion-marco/cambios-de-formulario';
 import { FilaNombrada } from 'src/app/components/shared/insercion-marco/filas-repetibles';
 import { CamposDeFormulario } from 'src/app/components/shared/insercion-marco/errores-de-formulario';
@@ -44,7 +45,7 @@ export function nombreDeDieta(dieta: MonstruoDieta | null | undefined): string |
 export function textoLicantropos(licantropos: LicantroposDelMonstruo | null | undefined): string {
     if (!licantropos)
         return '';
-    const nombres = (lista: { Nombre: string; }[]) => lista.map((item) => item.Nombre).join(' y ');
+    const nombres = (lista: { Nombre: string; }[]) => unirLista(lista.map((item) => item.Nombre), 'y');
     const creadas = licantropos.Generadas.filter((item) => item.Accion === 'creada');
     const regeneradas = licantropos.Generadas.filter((item) => item.Accion !== 'creada');
     return [

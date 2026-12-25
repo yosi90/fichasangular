@@ -40,6 +40,8 @@ import {
     PersonajeCreateModificadoresDto,
     PersonajeDefensaDto,
     PersonajeEspecialDto,
+    HabilidadElegidaDto,
+    HabilidadesElegidasDto,
     PersonajeHabilidadDto,
     PersonajeNombreIdDto,
     PersonajeParteDto,
@@ -211,6 +213,20 @@ export class PersonajeService {
                 { headers: new HttpHeaders(await cabeceraApiConFirebase(this.auth)) }));
         } catch (error) {
             throw errorDePerfil(error, 'No se ha podido cambiar su equipo.');
+        }
+    }
+
+    /**
+     * Las habilidades que elige con una aptitud o una dote (`PUT /personajes/{id}/habilidades-elegidas`), todas las de esa
+     * regla: el dueño y el máster de su campaña. La ficha se vuelve a leer.
+     */
+    public async elegirHabilidades(idPersonaje: number, idRegla: number, habilidades: HabilidadElegidaDto[]): Promise<void> {
+        try {
+            await firstValueFrom(this.http.put(`${environment.apiUrl}personajes/${toInt(idPersonaje)}/habilidades-elegidas`,
+                { idRegla, habilidades: habilidades.map(({ id, idExtra, custom }) => ({ id, idExtra, custom })) },
+                { headers: new HttpHeaders(await cabeceraApiConFirebase(this.auth)) }));
+        } catch (error) {
+            throw errorDePerfil(error, 'No se han podido guardar las habilidades elegidas.');
         }
     }
 
@@ -1319,6 +1335,8 @@ export class PersonajeService {
             // Las clases asociadas de un PNJ para su VD y si quien lo ve las decide (fase 5, tanda 4).
             ClasesAsociadas: leerClasesAsociadas(element?.clasesAsociadas),
             PuedeCambiarClasesAsociadas: element?.puedeCambiarClasesAsociadas === true,
+            HabilidadesElegidas: toArray<HabilidadesElegidasDto>(element?.habilidadesElegidas),
+            PuedeCambiarHabilidadesElegidas: element?.puedeCambiarHabilidadesElegidas === true,
             Trama: toText(element?.ntr),
             Subtrama: toText(element?.nst),
             Vida: element?.v,
@@ -1414,6 +1432,7 @@ export class PersonajeService {
                     .filter((parte) => parte.tipo === 'tamano' || parte.tipo === 'sinergia' || parte.tipo === 'armadura'
                         || parte.tipo === 'bonificador' || parte.tipo === 'equipo'),
                 Bonos_condicionales: normalizarTotal(habilidad)?.condicionales ?? [],
+                Elegir_10: toArray(habilidad?.elegir10),
             })),
             Dotes: toDoteLegacyArray(dotesContextuales),
             DotesContextuales: dotesContextuales,

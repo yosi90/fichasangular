@@ -106,6 +106,7 @@ import { ListadoArmasComponent } from './components/shared/listado-armas/listado
 import { ListadoArmadurasComponent } from './components/shared/listado-armaduras/listado-armaduras.component';
 import { ListadoEquipoComponent } from './components/shared/listado-equipo/listado-equipo.component';
 import { ListadoObjetosComponent } from './components/shared/listado-objetos/listado-objetos.component';
+import { HabilidadesElegidasComponent } from './components/detalles/habilidades-elegidas/habilidades-elegidas.component';
 import { DetallesEquipoComponent } from './components/detalles/detalles-equipo/detalles-equipo.component';
 import { TiendaEquipoComponent } from './components/nuevo-personaje/tienda-equipo/tienda-equipo.component';
 import { ConfigurarPiezaComponent } from './components/nuevo-personaje/configurar-pieza/configurar-pieza.component';
@@ -247,6 +248,7 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
     ],
     imports: [
         BrowserModule,
+        HabilidadesElegidasComponent,
         FormsModule,
         BrowserAnimationsModule,
         CdkMenuModule,

@@ -10,7 +10,7 @@ import { Clase, ClaseConjuroRef, ClaseDoteNivel, ClaseNivelDetalle } from 'src/a
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { abrirReferencia, NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { aptitudQuePideElAumento, dgsDeClase, esClaseDeLinea, esClasePorPasos, esPorPasosSinDg, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
-import { nombreDeHabilidadConExtra, resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
+import { nombreConEspecialidad, resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
 import { CompetenciaDeFicha, CompetenciasDeFicha, competenciasDeFicha, hayCompetenciasDeFicha } from 'src/app/services/utils/competencias';
@@ -885,7 +885,7 @@ export class DetallesClaseComponent {
                 if (nombre && !nombres.includes(nombre))
                     salida.set(Number(conjuro.Id), [...nombres, nombre]);
             });
-        return new Map(Array.from(salida.entries()).map(([id, nombres]) => [id, nombres.join(' o ')]));
+        return new Map(Array.from(salida.entries()).map(([id, nombres]) => [id, unirLista(nombres, 'o')]));
     }
 
     /**
@@ -972,12 +972,12 @@ export class DetallesClaseComponent {
         this.habilidadesPorAlineamiento = (this.claseData?.Habilidades?.Por_alineamiento ?? [])
             .filter((item) => this.tieneTextoVisible(item.Habilidad))
             .map((item) => ({
-                habilidad: this.tieneTextoVisible(item.Extra) ? `${item.Habilidad} (${item.Extra})` : item.Habilidad,
+                habilidad: nombreConEspecialidad(item.Habilidad, this.tieneTextoVisible(item.Extra) ? item.Extra : null),
                 alineamiento: item.Alineamiento.Nombre,
             }));
         const porDisciplina = new Map<string, string[]>();
         (this.claseData?.Habilidades?.Por_disciplina ?? []).forEach(({ Disciplina, Habilidad, Extra }) => porDisciplina.set(Disciplina.Nombre,
-            [...(porDisciplina.get(Disciplina.Nombre) ?? []), nombreDeHabilidadConExtra({ Nombre: Habilidad, Extra })]));
+            [...(porDisciplina.get(Disciplina.Nombre) ?? []), nombreConEspecialidad(Habilidad, this.tieneTextoVisible(Extra) ? Extra : null)]));
         this.habilidadesPorDisciplina = [...porDisciplina].map(([disciplina, suyas]) => ({ disciplina, habilidades: suyas.join(', ') }));
         this.hayCompetencias = hayCompetenciasDeFicha(this.competenciasFicha);
         this.hayHabilidades = Object.values(this.habilidadesVisibles).some(items => items.length > 0)

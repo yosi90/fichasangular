@@ -83,7 +83,7 @@
 
         <ng-container *ngIf="habilidadesDeClase as suyas">
             <app-ficha-lateral titulo="Habilidades de clase" *ngIf="suyas.deClase.length > 0">
-                <p class="ficha-nota" *ngIf="suyas.clases.length > 0">Para {{suyas.clases.join(' o ')}}</p>
+                <p class="ficha-nota" *ngIf="suyas.clases.length > 0">Para {{unirLista(suyas.clases, 'o')}}</p>
                 <ul class="ficha-lista">
                     <li class="ficha-lista__item" *ngFor="let habilidad of suyas.deClase">{{habilidad}}</li>
                 </ul>

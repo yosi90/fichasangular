@@ -1,3 +1,4 @@
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { Clase, ClaseEspecialMascota, ClaseEspecialNivel } from 'src/app/interfaces/clase';
 import { Dote } from 'src/app/interfaces/dote';
 import { Id_nombre } from 'src/app/interfaces/genericas';
@@ -684,7 +685,7 @@ export function resolverFilaMascota(
     }
     const { conDote, aSuNivel, conSuAtaque } = filasQueLeValen(filas, estado, dotesPersonaje);
     if (conDote.length < 1) {
-        const dotes = Array.from(new Set(filas.map((fila) => `«${doteDeNivelClase(fila)?.nombre || 'la dote de su lista'}»`))).join(' o ');
+        const dotes = unirLista(Array.from(new Set(filas.map((fila) => `«${doteDeNivelClase(fila)?.nombre || 'la dote de su lista'}»`))), 'o');
         const sinLosSuyos = filas.some((fila) => sinPrerrequisitos.has(toInt(doteDeNivelClase(fila)?.id)));
         return resultado([`Hace falta la dote ${dotes} para tener${textos.femenino ? 'la' : 'lo'} como ${textos.mascota}.`],
             sinLosSuyos
