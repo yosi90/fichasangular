@@ -44,6 +44,7 @@ export const ID_DE_LECTURA: Partial<Readonly<Record<PrerequisiteType, string>>> 
     ex_clase: 'Id_clase',
     no_raza: 'Id_raza',
     plantilla: 'Id_plantilla',
+    racial: 'Id_racial',
     raza: 'Id_raza',
     region: 'Id_region',
     subtipo: 'Id_subtipo',

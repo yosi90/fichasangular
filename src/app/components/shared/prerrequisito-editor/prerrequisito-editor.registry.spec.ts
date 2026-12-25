@@ -91,6 +91,12 @@ describe('prerrequisito-editor.registry', () => {
         expect(payload['escuela_nivel'][0]).toEqual(jasmine.objectContaining({ Id_escuela: 0, Nivel: 1 }));
     });
 
+    it('serializa el rasgo racial concreto y ser licántropo', () => {
+        const payload = buildPrerequisitePayload([row({ tipo: 'racial', id: 4873 }), row({ tipo: 'licantropo' })], context);
+        expect(payload['racial'][0]).toEqual(jasmine.objectContaining({ Id_racial: 4873 }));
+        expect(payload['licantropo'].length).toBe(1);
+    });
+
     it('serializa clase_especial con id_extra', () => {
         const payload = buildPrerequisitePayload([
             row({ tipo: 'clase_especial', id: 8, id_extra: 0 }),

@@ -6320,6 +6320,7 @@ export class NuevoPersonajeService {
             dotes: this.conArmasEquivalentesEnLasDotes(dotesConCuentaComo([...dotes, ...legacySinContexto], (id) => this.doteDelCatalogo(id))),
             claseas,
             raciales: clavesDeEntidades(this.personajeCreacion.Raciales),
+            esLicantropo: (this.estadoFlujo.plantillas.seleccionadas ?? []).some(esPlantillaLicantropa),
             plantillas: clavesDeEntidades(this.personajeCreacion.Plantillas),
             dominios,
             idiomas,

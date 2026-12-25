@@ -35,8 +35,10 @@ export interface DoteEvaluacionContexto {
     /** `armaNatural`: su extra es un arma natural (F24: Soltura con un arma con su mordisco). */
     dotes: Array<{ id: number | null; nombre: string; idExtra: number; extra: string; armaNatural?: boolean; porEquivalencia?: boolean; }>;
     claseas?: AptitudParaPrerrequisitos[];
-    /** Los raciales del personaje (los de su raza), para `aptitud_especial`. */
+    /** Los raciales del personaje (los de su raza), para `aptitud_especial` y `racial`. */
     raciales?: ClaveEntidadPrerrequisito[];
+    /** Si es licántropo (una de sus plantillas lo es, `esPlantillaLicantropa`), para `licantropo`. Sin el dato, no. */
+    esLicantropo?: boolean;
     /** Las plantillas del personaje, para `aptitud_especial`. */
     plantillas?: ClaveEntidadPrerrequisito[];
     dominios?: Array<{ id: number | null; nombre: string; }>;
@@ -818,6 +820,27 @@ function evaluateFamily(
     // Una deidad tutelar, cualquiera (Creyente auténtico; API 1.85.0).
     if (keyNorm === 'deidad_patrona')
         return entries.map((entry) => evaluarDeidadPatrona(entry, ctx.deidad));
+    // Un rasgo racial concreto (el sigilo de poder que mejora cada sigilo mejorado; API 1.86.0).
+    if (keyNorm === 'racial') {
+        return entries.map((entry) => {
+            const idRacial = primerIdPositivo(entry, ['Id_racial', 'id_racial']);
+            return {
+                grupoOpcional: grupoOpcionalPrerrequisito(entry),
+                evaluable: idRacial > 0,
+                cumple: idRacial > 0 && (ctx.raciales ?? []).some((racial) => toInt(racial.id) === idRacial),
+                razonUnknown: 'Prerrequisito racial con formato no reconocido',
+            };
+        });
+    }
+    // Ser licántropo, de la clase que sea (Conjurar en forma de licántropo; API 1.86.0).
+    if (keyNorm === 'licantropo') {
+        return entries.map((entry) => ({
+            grupoOpcional: grupoOpcionalPrerrequisito(entry),
+            evaluable: true,
+            cumple: ctx.esLicantropo === true,
+            razonUnknown: '',
+        }));
+    }
     if (keyNorm === 'conjuros_escuela')
         return entries.map((entry) => buildEvaluacionConjuroEscuela(entry, ctx));
     if (keyNorm === 'lanz_espontaneo')

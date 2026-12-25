@@ -26,6 +26,7 @@ import { ArmaService } from 'src/app/services/arma.service';
 import { ArmaduraService } from 'src/app/services/armadura.service';
 import { EscuelaConjurosService } from 'src/app/services/escuela-conjuros.service';
 import { DeidadService } from 'src/app/services/deidad.service';
+import { RacialService } from 'src/app/services/racial.service';
 import { IdiomaService } from 'src/app/services/idioma.service';
 import { SubtipoService } from 'src/app/services/subtipo.service';
 import { ClaseService } from 'src/app/services/clase.service';
@@ -157,6 +158,7 @@ describe('NuevaDoteComponent', () => {
                 { provide: EscuelaConjurosService, useValue: { getEscuelas: () => of([]) } },
                 { provide: IdiomaService, useValue: { getIdiomas: () => of([]) } },
                 { provide: DeidadService, useValue: { getDeidades: () => of([{ Id: 9, Nombre: 'Pelor' }]) } },
+                { provide: RacialService, useValue: { getRaciales: () => of([{ Id: 4873, Nombre: 'Sigilo de poder: krau (magia)' }]) } },
                 { provide: SubtipoService, useValue: { getSubtipos: () => of([{ Id: 4, Nombre: 'Sangre dracónica' }]) } },
                 { provide: ClaseService, useValue: { getClases: () => of([]) } },
                 { provide: RazaService, useValue: { getRazas: () => of([]) } },

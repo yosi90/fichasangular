@@ -1341,6 +1341,17 @@ describe('dote-elegibilidad: la plantilla con su subtipo (Herencia humana)', () 
             expect(evaluar(forma('a gritos', 'arcano'), mago)).toBe('blocked_unknown');
         });
 
+        it('un rasgo racial concreto', () => {
+            const krau = { racial: [{ Id_racial: 4873, Racial: 'Sigilo de poder: krau (magia)', Opcional: 0, Frase: 'Sigilo de poder: krau (magia)' }] };
+            const con = (id: number) => ({ raciales: [{ id, nombre: 'Sigilo de poder' }] });
+            expect([evaluar(krau), evaluar(krau, con(4871)), evaluar(krau, con(4873))]).toEqual(['blocked_failed', 'blocked_failed', 'eligible']);
+        });
+
+        it('ser licántropo', () => {
+            const licantropo = { licantropo: [{ Opcional: 0, Frase: 'Ser licántropo' }] };
+            expect([evaluar(licantropo), evaluar(licantropo, { esLicantropo: true })]).toEqual(['blocked_failed', 'eligible']);
+        });
+
         it('una deidad tutelar, cualquiera', () => {
             const deidad = { deidad_patrona: [{ Opcional: 0, Frase: 'Tener una deidad tutelar' }] };
             expect([evaluar(deidad), evaluar(deidad, { deidad: { id: 18, nombre: 'Pelor' } })]).toEqual(['blocked_failed', 'eligible']);

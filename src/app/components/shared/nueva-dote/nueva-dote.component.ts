@@ -65,6 +65,7 @@ import { ArmaService } from 'src/app/services/arma.service';
 import { ArmaduraService } from 'src/app/services/armadura.service';
 import { EscuelaConjurosService } from 'src/app/services/escuela-conjuros.service';
 import { DeidadService } from 'src/app/services/deidad.service';
+import { RacialService } from 'src/app/services/racial.service';
 import { IdiomaService } from 'src/app/services/idioma.service';
 import { SubtipoService } from 'src/app/services/subtipo.service';
 import { ClaseService } from 'src/app/services/clase.service';
@@ -243,6 +244,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     readonly conjurosConocidosAdicionalesTope = CONJUROS_CONOCIDOS_ADICIONALES_TOPE;
     private readonly equipoSvc = inject(EquipoService);
     private readonly deidadSvc = inject(DeidadService);
+    private readonly racialSvc = inject(RacialService);
     private readonly subtipoSvc = inject(SubtipoService);
     /** Los materiales y las energías (los tipos de daño de `GET /equipo/catalogos`), para sus listas (tanda 8h). */
     materialesCatalogo: ExtraSelectorItem[] = [];
@@ -360,6 +362,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     clasesCatalogo: ExtraSelectorItem[] = [];
     razasCatalogo: ExtraSelectorItem[] = [];
     deidadesCatalogo: ExtraSelectorItem[] = [];
+    racialesCatalogo: ExtraSelectorItem[] = [];
     subtiposCatalogo: ExtraSelectorItem[] = [];
     dominiosCatalogo: ExtraSelectorItem[] = [];
     regionesCatalogo: ExtraSelectorItem[] = [];
@@ -1300,6 +1303,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             return this.plantillasCatalogo;
         if (tipo === 'deidad')
             return this.deidadesCatalogo;
+        if (tipo === 'racial')
+            return this.racialesCatalogo;
         if (tipo === 'subtipo')
             return this.subtiposCatalogo;
         if (tipo === 'tamano_maximo' || tipo === 'tamano_minimo')
@@ -2067,6 +2072,12 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         if (clave === 'deidades') {
             const deidades = await firstValueFrom(this.deidadSvc.getDeidades());
             this.deidadesCatalogo = this.aItemsSelector(deidades);
+            return;
+        }
+
+        if (clave === 'raciales') {
+            const raciales = await firstValueFrom(this.racialSvc.getRaciales());
+            this.racialesCatalogo = this.aItemsSelector(raciales);
             return;
         }
 

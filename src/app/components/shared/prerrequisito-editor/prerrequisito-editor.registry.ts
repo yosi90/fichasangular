@@ -134,6 +134,8 @@ function buildCatalogPayload(
         return { ...base, Id_raza: id, Raza: context.getCatalogName(tipo, id) };
     if (tipo === 'no_raza')
         return { ...base, Id_raza: id, Raza: context.getCatalogName(tipo, id) };
+    if (tipo === 'racial')
+        return { ...base, Id_racial: id, Racial: context.getCatalogName(tipo, id) };
     if (tipo === 'deidad')
         return { ...base, Id_deidad: id, Deidad: context.getCatalogName(tipo, id) };
     if (tipo === 'plantilla') {
@@ -563,6 +565,18 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
     }),
     // Tener una deidad tutelar, cualquiera (el emisario divino y el sumo conversor; tanda 8a de las reglas épicas).
     definition('deidad_patrona', 'flag-only', {
+        isComplete: () => true,
+        toPayload: (row) => buildFlagPayload(row),
+    }),
+    // Un rasgo racial concreto (el sigilo de poder que mejora cada sigilo mejorado; API 1.86.0).
+    definition('racial', 'catalog-only', {
+        requiredCatalogs: ['raciales'],
+        catalogLabel: 'Rasgo racial',
+        isComplete: isCatalogOnlyComplete,
+        toPayload: buildCatalogPayload,
+    }),
+    // Ser licántropo, de la clase que sea (Conjurar en forma de licántropo; API 1.86.0).
+    definition('licantropo', 'flag-only', {
         isComplete: () => true,
         toPayload: (row) => buildFlagPayload(row),
     }),
