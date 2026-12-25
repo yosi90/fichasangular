@@ -88,6 +88,8 @@ export interface DoteEvaluacionContexto {
     reservaPsionica?: number;
     /** El nivel de poder psiónico más alto que manifiesta (`lanzar_poder_psionico_nivel`). */
     nivelPoderPsionicoMaximo?: number;
+    /** Si ya manifiesta poderes del nivel más alto de la tabla de una de sus clases psiónicas (`lanzar_nivel_maximo` `psionico`). */
+    manifiestaSuNivelMaximo?: boolean;
     /**
      * Cuántas armas naturales tiene, en la forma en que más tiene (`contarArmasNaturales`: las de su raza a su edad y sus
      * plantillas), para `armas_naturales` (Ataque múltiple, tres o más).
@@ -779,6 +781,9 @@ function evaluateFamily(
     // Lanzar conjuros del nivel máximo de una clase (de una arcana o una divina, si lo pide; reglas épicas, tanda 4).
     if (keyNorm === 'lanzar_nivel_maximo') {
         return entries.map((entry) => {
+            // De una clase psiónica (Manifestación mejorada, Manual de psiónica expandido; API 1.86.0).
+            if (normalizarTexto(`${pick(entry, ['Tipo', 'tipo']) ?? ''}`) === 'psionico')
+                return { grupoOpcional: grupoOpcionalPrerrequisito(entry), evaluable: true, cumple: ctx.manifiestaSuNivelMaximo === true, razonUnknown: '' };
             const { pedido, evaluable } = tipoDeLanzadorPedido(entry);
             return {
                 grupoOpcional: grupoOpcionalPrerrequisito(entry),

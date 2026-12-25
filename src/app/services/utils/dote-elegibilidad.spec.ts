@@ -1347,6 +1347,12 @@ describe('dote-elegibilidad: la plantilla con su subtipo (Herencia humana)', () 
             expect([evaluar(krau), evaluar(krau, con(4871)), evaluar(krau, con(4873))]).toEqual(['blocked_failed', 'blocked_failed', 'eligible']);
         });
 
+        it('manifestar poderes del nivel máximo de una clase', () => {
+            const maximo = { lanzar_nivel_maximo: [{ Tipo: 'psionico', Opcional: 0, Frase: 'Manifestar poderes del nivel máximo de una clase' }] };
+            expect([evaluar(maximo), evaluar(maximo, { manifiestaSuNivelMaximo: true })]).toEqual(['blocked_failed', 'eligible']);
+            expect(evaluar(maximo, { clasesLanzadoras: [{ ...clase(true, false), lanzaSuNivelMaximo: true }] })).withContext('un mago no').toBe('blocked_failed');
+        });
+
         it('ser licántropo', () => {
             const licantropo = { licantropo: [{ Opcional: 0, Frase: 'Ser licántropo' }] };
             expect([evaluar(licantropo), evaluar(licantropo, { esLicantropo: true })]).toEqual(['blocked_failed', 'eligible']);

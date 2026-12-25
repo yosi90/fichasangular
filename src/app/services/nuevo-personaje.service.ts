@@ -6373,6 +6373,7 @@ export class NuevoPersonajeService {
             incarnum: incarnumParaPrerrequisitos(this.getIncarnumBorrador()),
             reservaPsionica: this.resolverReservaPsionicaActual(idDoteJuzgada),
             nivelPoderPsionicoMaximo: this.resolverNivelPoderPsionicoMaximo(),
+            manifiestaSuNivelMaximo: this.manifiestaPoderesDeSuNivelMaximo(),
             // Las dotes de monstruo: su vuelo y su armadura natural (los de su raza a su edad, sus plantillas y subtipos, que
             // la creación ya pone en la ficha), sus aptitudes sortílegas y sus ataques especiales (los de sus plantillas y los
             // de su raza). Un personaje no sabe trucos. Sus manos, las de su raza (N3).
@@ -6661,6 +6662,17 @@ export class NuevoPersonajeService {
             maximo = Math.max(maximo, ...this.nivelesConjuroLanzablesClase(clase, `${entrada?.Nombre ?? ''}`.trim()));
         });
         return Math.max(0, maximo);
+    }
+
+    /** Si con alguna de sus clases psiónicas ya manifiesta el nivel de poder más alto de la tabla de esa clase. */
+    private manifiestaPoderesDeSuNivelMaximo(): boolean {
+        return (this.personajeCreacion?.desgloseClases ?? []).some((entrada) => {
+            const clase = this.obtenerClaseDeDesglose(entrada);
+            if (!clase?.Conjuros?.Psionicos)
+                return false;
+            const maximo = Math.max(-1, ...(clase.Desglose_niveles ?? []).map((fila) => toInt(fila?.Nivel_max_poder_accesible_nivel_lanzadorPsionico, -1)));
+            return maximo > 0 && this.nivelesConjuroLanzablesClase(clase, `${entrada?.Nombre ?? ''}`.trim()).includes(maximo);
+        });
     }
 
     /**

@@ -98,7 +98,7 @@ describe('Las dotes de una clase lanzadora (reglas épicas, tanda 4)', () => {
         expect(evaluar(ISC, [EXPLORADOR])).toEqual({ estado: 'blocked_failed', razones: ['No cumple: Lanzar conjuros del nivel máximo de una clase'], advertencias: [] });
         expect(evaluar(CC, [CLERIGO]).estado).toBe('blocked_failed');
         expect(evaluar(CC, [MAGO]).estado).toBe('eligible');
-        expect(evaluar(dote({ Prerrequisitos: { lanzar_nivel_maximo: [{ Tipo: 'psionico', Opcional: 0 }] } }), [MAGO]).estado).toBe('blocked_unknown');
+        expect(evaluar(dote({ Prerrequisitos: { lanzar_nivel_maximo: [{ Tipo: 'de otra forma', Opcional: 0 }] } }), [MAGO]).estado).toBe('blocked_unknown');
     });
 
     it('el nivel más alto y el más bajo de la tabla de la clase', () => {
