@@ -112,7 +112,7 @@ describe('AyudaComponent', () => {
             http.expectOne((req) => req.url.endsWith('/v1/webs/rol/normas'));
         });
     });
-    it('Legal: el apartado «3.5 Companion», con el texto de privacidad aprobado el 2026-11-12, tal cual', () => {
+    it('Legal: el apartado «3.5 Companion», con el texto de privacidad aprobado el 2026-11-12 y el 2026-12-25, tal cual', () => {
         abrir('legal', 8);
         TestBed.inject(HttpTestingController).match(() => true);
         const apartado = elemento().querySelector('section#legal-companion') as HTMLElement;
@@ -123,7 +123,7 @@ describe('AyudaComponent', () => {
             + 'sin conexión (cifrada, fuera de las copias de seguridad, separada por cuenta y como mucho 3 días desde la última vez que '
             + 'el servidor confirmó tu acceso); los mensajes del chat que aún no se han enviado, cifrados; tus favoritos, lo último que '
             + 'has visto, tus tiradas guardadas y su historial y el rastreador de esencia de tus fichas, por cuenta; y tus preferencias '
-            + 'de la app y del sonido. La copia de tus fichas y campañas y los mensajes sin enviar se borran al cerrar la sesión de esa cuenta; lo demás, al desinstalar la app. Las voces '
+            + 'de la app y del sonido. Si hay una versión nueva, guarda también su descarga, hasta que se instala, y el día en que dijiste «Ahora no». La copia de tus fichas y campañas y los mensajes sin enviar se borran al cerrar la sesión de esa cuenta; lo demás, al desinstalar la app. Las voces '
             + 'de los personajes se descargan solo mientras suenan. La app no lleva anuncios ni analítica.');
     });
 
