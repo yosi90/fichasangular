@@ -880,10 +880,15 @@ describe('DetallesClaseComponent', () => {
                 Base: [],
                 Custom: [],
                 Por_alineamiento: [{ Id_habilidad: 11, Habilidad: 'Diplomacia', Id_extra: null, Extra: null, Alineamiento: { Id: 1, Nombre: 'Legal bueno' } }],
+                Por_disciplina: [
+                    { Id_habilidad: null, Id_habilidad_custom: 2, Habilidad: 'Autohipnosis', Id_extra: -1, Extra: null, Disciplina: { Id: 3, Nombre: 'Psicocinesis' } },
+                    { Id_habilidad: 22, Id_habilidad_custom: null, Habilidad: 'Intimidar', Id_extra: -1, Extra: null, Disciplina: { Id: 3, Nombre: 'Psicocinesis' } },
+                ],
             },
         });
         fixture.detectChanges();
 
+        expect(component.habilidadesPorDisciplina).toEqual([{ disciplina: 'Psicocinesis', habilidades: 'Autohipnosis, Intimidar' }]);
         expect(titulos()).not.toContain('Moldeado de crisoles de almas');
         expect(titulos()).not.toContain('Moldeado por nivel');
         expect(lateral('Habilidades de clase')?.textContent).toContain('Según el alineamiento');

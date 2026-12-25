@@ -211,6 +211,7 @@ export class DetallesClaseComponent {
     };
     /** Las que son de clase solo con un alineamiento básico («Diplomacia», «Legal bueno»; el nacido del alma). */
     habilidadesPorAlineamiento: { habilidad: string; alineamiento: string; }[] = [];
+    habilidadesPorDisciplina: { disciplina: string; habilidades: string; }[] = [];
     /** Magic of Incarnum: lo que dice su `Moldeado` (nada si la clase no moldea fusiones). */
     datosMoldeado: DatoFicha[] = [];
     filasMoldeado: FilaMoldeado[] = [];
@@ -974,9 +975,13 @@ export class DetallesClaseComponent {
                 habilidad: this.tieneTextoVisible(item.Extra) ? `${item.Habilidad} (${item.Extra})` : item.Habilidad,
                 alineamiento: item.Alineamiento.Nombre,
             }));
+        const porDisciplina = new Map<string, string[]>();
+        (this.claseData?.Habilidades?.Por_disciplina ?? []).forEach(({ Disciplina, Habilidad, Extra }) => porDisciplina.set(Disciplina.Nombre,
+            [...(porDisciplina.get(Disciplina.Nombre) ?? []), Extra ? `${Habilidad} (${Extra})` : Habilidad]));
+        this.habilidadesPorDisciplina = [...porDisciplina].map(([disciplina, suyas]) => ({ disciplina, habilidades: suyas.join(', ') }));
         this.hayCompetencias = hayCompetenciasDeFicha(this.competenciasFicha);
         this.hayHabilidades = Object.values(this.habilidadesVisibles).some(items => items.length > 0)
-            || this.habilidadesPorAlineamiento.length > 0;
+            || this.habilidadesPorAlineamiento.length > 0 || this.habilidadesPorDisciplina.length > 0;
     }
 
     /** El moldeado de fusiones de Magic of Incarnum: sus datos, su tabla, los chakras que abre, su capacidad y su lista. */

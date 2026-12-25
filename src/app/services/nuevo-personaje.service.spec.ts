@@ -2552,6 +2552,24 @@ describe('NuevoPersonajeService (clases)', () => {
         expect(totalHabilidad(piruetas)).toBe(3);
     });
 
+    it('una habilidad personalizada recibe y da sinergias (Autohipnosis: Manual de psiónica expandido, tabla 3-2)', () => {
+        const regla = { Id_habilidad_origen: 0, Id_extra_origen: -1, Id_habilidad_destino: 0, Id_extra_destino: -1, Rangos_minimos: 5, Bonificador: 2, Condicion: null };
+        const enCatalogo = (id: number, nombre: string, Sinergias: any[]) => ({ Id_habilidad: id, Nombre: nombre, Id_caracteristica: 5,
+            Caracteristica: 'Sabiduría', Descripcion: '', Soporta_extra: false, Entrenada: false, Extras: [], Sinergias } as any);
+        service.setCatalogoHabilidades([enCatalogo(8, 'Concentración', [{ ...regla, Id_habilidad_origen: 8, Habilidad_origen: 'Concentración', Id_custom_destino: 2, Habilidad_destino: 'Autohipnosis' }])]);
+        service.setCatalogoHabilidadesCustom([enCatalogo(2, 'Autohipnosis', [{ ...regla, Id_custom_origen: 2, Habilidad_origen: 'Autohipnosis', Id_custom_destino: 9, Habilidad_destino: 'Usar objeto psiónico', Condicion: 'Con piedras de poder' }])]);
+        service.PersonajeCreacion.Habilidades = [
+            { Id: 8, Nombre: 'Concentración', Rangos: 5, Rangos_varios: 0, Mod_car: 0, Custom: false, Extra: '' } as any,
+            { Id: 2, Nombre: 'Autohipnosis', Rangos: 5, Rangos_varios: 0, Mod_car: 1, Custom: true, Extra: '' } as any,
+            { Id: 9, Nombre: 'Usar objeto psiónico', Rangos: 1, Rangos_varios: 0, Mod_car: 0, Custom: true, Extra: '' } as any,
+        ];
+        service.recalcularSinergiasHabilidades();
+        const [, autohipnosis, usar] = service.PersonajeCreacion.Habilidades;
+        expect(totalHabilidad(autohipnosis)).toBe(5 + 1 + 2);
+        expect(totalHabilidad(usar)).toBe(1);
+        expect(usar.Bonos_condicionales?.map((b) => b.origen)).toEqual(['Sinergia (Autohipnosis)']);
+    });
+
     it('el tamaño de la raza modifica Esconderse en el borrador (MJ: Pequeño +4, Grande −4) y no se guarda', () => {
         const habilidadCatalogo = (id: number, nombre: string, modificadorTamano: boolean) => ({
             Id_habilidad: id, Nombre: nombre, Id_caracteristica: 2, Caracteristica: 'Destreza', Descripcion: '', Soporta_extra: false,

@@ -13,6 +13,9 @@ export interface ReglaSinergia {
     Id_habilidad_destino: number;
     Habilidad_destino: string;
     Id_extra_destino: number;
+    /** Con una habilidad personalizada en ese lado (Autohipnosis), su id; si no, 0. El de la del catálogo va entonces a 0. */
+    Id_custom_origen?: number;
+    Id_custom_destino?: number;
     Rangos_minimos: number;
     Bonificador: number;
     /** `null`: cuenta siempre; con texto, solo en esas pruebas (se enseña y no se suma). */

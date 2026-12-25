@@ -815,6 +815,28 @@ describe('Reglas de la magia: nivel de lanzador, característica mínima y punto
 
         expect(service.filtrarConjurosDisponibles().map((c) => c.Id).sort()).toEqual([301, 302]);
     });
+
+    it('la disciplina del psiónico le hace de clase sus habilidades, también la personalizada (Manual de psiónica expandido, pág. 30)', () => {
+        const service = crearServicio({ Inteligencia: 16 });
+        const de = (Id: number, Nombre: string, ids: Record<string, unknown>, Habilidad: string) => ({ ...ids, Habilidad, Id_extra: -1, Disciplina: { Id, Nombre } });
+        const conDisciplinas = clase({
+            ...psionico, Conjuros: { Psionicos: true, puede_elegir_especialidad: true, Conocidos_total: true },
+            Habilidades: { Base: [{ Id_habilidad: 8, Habilidad: 'Concentración', Id_extra: -1 }], Custom: [], Por_disciplina: [
+                de(3, 'Psicocinesis', { Id_habilidad_custom: 2 }, 'Autohipnosis'), de(3, 'Psicocinesis', { Id_habilidad: 22 }, 'Intimidar'),
+                de(1, 'Psicodetección', { Id_habilidad: 6 }, 'Avistar')] },
+            Desglose_niveles: [nivel(1, { nivel_max_poder_accesible_nivel_lanzadorPsionico: 1, Reserva_psionica: 2, Conjuros_conocidos_total: 3 })],
+        });
+        service.setCatalogoClases([conDisciplinas]);
+        service.aplicarSiguienteNivelClase(conDisciplinas);
+        const deClase = () => service.PersonajeCreacion.Habilidades.filter((h) => h.Clasea).map((h) => h.Nombre).sort();
+        expect(deClase()).toEqual(['Concentración']);
+        const disciplina = (Id: number, Nombre: string) => ({ Id, Nombre, Nombre_especial: Nombre, Subdisciplinas: [], Especializable: true, Prohibidas_al_especializarse: 0 });
+        service.aplicarEspecialidadMagicaClase(conDisciplinas, 1, { psionica: { disciplinaEspecialistaId: 3, disciplinaProhibidaId: null } }, [],
+            [disciplina(1, 'Psicodetección'), disciplina(3, 'Psicocinesis')]);
+        expect(deClase()).toEqual(['Autohipnosis', 'Concentración', 'Intimidar']);
+        expect(service.PersonajeCreacion.Habilidades.find((h) => h.Nombre === 'Autohipnosis')?.Custom).toBeTrue();
+        expect(service.habilidadesDeClaseDeLaClase(conDisciplinas).map((ref) => ref['Id_habilidad'])).toEqual([8, 22]);
+    });
 });
 
 // Las clases propias (guía `docs/publica/CLASES_PROPIAS_FRONT.md`): escuela fija, aptitudes según el alineamiento, listas

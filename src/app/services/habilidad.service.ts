@@ -72,6 +72,8 @@ function normalizeSinergia(raw: any): ReglaSinergia {
         Id_habilidad_destino: toNumber(raw?.Id_habilidad_destino),
         Habilidad_destino: toText(raw?.Habilidad_destino),
         Id_extra_destino: toNumber(raw?.Id_extra_destino, ID_EXTRA_HABILIDAD_SIN_EXTRA),
+        Id_custom_origen: toNumber(raw?.Id_custom_origen),
+        Id_custom_destino: toNumber(raw?.Id_custom_destino),
         Rangos_minimos: toNumber(raw?.Rangos_minimos),
         Bonificador: toNumber(raw?.Bonificador),
         Condicion: toNullableText(raw?.Condicion),

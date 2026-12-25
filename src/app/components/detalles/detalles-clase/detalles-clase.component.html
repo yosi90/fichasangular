@@ -38,6 +38,15 @@
                     </tr>
                 </table>
             </div>
+            <div class="ficha-grupo" *ngIf="habilidadesPorDisciplina.length > 0">
+                <h3 class="ficha-subtitulo">Según la disciplina</h3>
+                <table class="ficha-pares">
+                    <tr *ngFor="let item of habilidadesPorDisciplina">
+                        <td>{{item.disciplina}}</td>
+                        <td>{{item.habilidades}}</td>
+                    </tr>
+                </table>
+            </div>
         </app-ficha-lateral>
 
         <app-ficha-lateral titulo="Moldeado de crisoles de almas" *ngIf="datosMoldeado.length > 0">

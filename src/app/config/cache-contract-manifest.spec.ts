@@ -36,7 +36,7 @@ describe('CACHE_CONTRACT_MANIFEST', () => {
 
     it('lleva las versiones de clases y dotes (lo que devuelve de lo que perdió otra clase ex, tanda 8f, la alternativa de clase, tanda 8e, y el tipo de arma del extra, tanda 8s de las reglas épicas, y las elecciones de una fila «Elegir», tanda 8x), las del backend', () => {
         const version = (key: string) => CACHE_CONTRACT_MANIFEST.find((item) => item.key === key)?.schemaVersion;
-        expect([version('clases'), version('dotes')]).toEqual([72, 46]);
+        expect([version('clases'), version('dotes')]).toEqual([73, 47]);
     });
 
     it('lleva las versiones de especiales (el tipo, los niveles como de otra clase, la característica y sus competencias, tanda 8s) y enemigos predilectos, las del backend', () => {

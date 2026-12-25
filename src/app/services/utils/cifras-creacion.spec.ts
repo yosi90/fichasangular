@@ -118,5 +118,18 @@ describe('Cifras de la creación (Manual del jugador, Guía del DM y Manual de m
             expect(bonosSinergia({ id: 39, idExtra: -1 }, [{ id: 34, idExtra: 57, rangos: 5 }], reglas))
                 .toEqual([{ tipo: 'sinergia', origen: 'Sinergia (Saber (naturaleza))', valor: 2, condicion: 'En la superficie, en entornos naturales' }]);
         });
+
+        it('con una habilidad personalizada en un lado, por su id de ese catálogo (Manual de psiónica expandido, tabla 3-2)', () => {
+            const psionicas = [
+                { ...reglas[0], Id_habilidad_origen: 8, Habilidad_origen: 'Concentración', Id_habilidad_destino: 0, Id_custom_destino: 2, Habilidad_destino: 'Autohipnosis' },
+                { ...reglas[0], Id_habilidad_origen: 0, Id_custom_origen: 2, Habilidad_origen: 'Autohipnosis', Id_habilidad_destino: 32, Id_extra_destino: 61, Habilidad_destino: 'Saber (psiónica)' },
+            ];
+            const suyas = [{ id: 8, idExtra: -1, rangos: 5 }, { id: 2, idExtra: -1, rangos: 5, custom: true }, { id: 2, idExtra: -1, rangos: 9 }];
+            expect(bonosSinergia({ id: 2, idExtra: -1, custom: true }, suyas, psionicas).map((b) => b.origen)).toEqual(['Sinergia (Concentración)']);
+            expect(bonosSinergia({ id: 34, idExtra: 61 }, suyas, psionicas).map((b) => b.origen)).toEqual(['Sinergia (Autohipnosis)']);
+            // La 2 del catálogo es otra habilidad: ni la da ni la recibe.
+            expect(bonosSinergia({ id: 2, idExtra: -1 }, suyas, psionicas)).toEqual([]);
+            expect(bonosSinergia({ id: 34, idExtra: 61 }, [suyas[2]], psionicas)).toEqual([]);
+        });
     });
 });

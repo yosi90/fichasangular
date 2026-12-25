@@ -27,6 +27,7 @@ const DOTES = {
     deClerigo: dote(902, 'De clérigo', [fila({ Id_habilidad: ESCUCHAR.Id_habilidad, Habilidad: 'Escuchar' })], [{ Id: 4, Nombre: 'Clérigo' }]),
     elegida: dote(903, 'Elegida', [fila({})]),
     segunExtra: dote(904, 'Según el extra', [fila({ Id_extra_de_la_dote: 1, Id_habilidad: ESCUCHAR.Id_habilidad }), fila({ Id_extra_de_la_dote: 2, Id_habilidad: SALTAR.Id_habilidad })]),
+    personalizada: dote(906, 'Psiladrón', [fila({ Id_habilidad_custom: 8, Habilidad: 'Conocimiento de psiónica' })]),
     soloCoste: dote(905, 'Solo el coste', [fila({ Solo_coste: true })]),
 };
 
@@ -36,6 +37,7 @@ function enElReparto(tomada: ReturnType<typeof dote> | null, idExtra = 0, segund
     const humano = normalizeRazaApi(HUMANO_API);
     svc.setCatalogoTiposCriatura([humano.Tipo_criatura]);
     svc.setCatalogoHabilidades(HABILIDADES_API.map(normalizeHabilidadBasica));
+    svc.setCatalogoHabilidadesCustom([normalizeHabilidadBasica({ Id_habilidad: 8, Nombre: 'Conocimiento de psiónica', Id_caracteristica: 4, Caracteristica: 'Inteligencia', Entrenada: true })]);
     svc.setCatalogoClases([GUERRERO, CLERIGO]);
     svc.setCatalogoDotes(Object.values(DOTES));
     svc.setCatalogoConjuros([]);
@@ -75,6 +77,14 @@ describe('Las habilidades de clase que dan las dotes', () => {
         expect(coste(enElReparto(DOTES.elegida, SALTAR.Id_habilidad), 'Escuchar')).toEqual(transclasea);
         expect(coste(enElReparto(DOTES.segunExtra, 2), 'Saltar')).toEqual(deClase);
         expect(coste(enElReparto(DOTES.segunExtra, 2), 'Escuchar')).toEqual(transclasea);
+    });
+
+    it('la personalizada entra en el reparto y es de clase (Conocimiento de psiónica con Psiladrón)', () => {
+        const svc = enElReparto(DOTES.personalizada);
+        const suya = svc.PersonajeCreacion.Habilidades.find((h) => h.Nombre === 'Conocimiento de psiónica')!;
+        expect([suya.Id, suya.Custom]).toEqual([8, true]);
+        expect(coste(svc, 'Conocimiento de psiónica')).toEqual(deClase);
+        expect(textosDeHabilidadesDeClase(DOTES.personalizada.Habilidades_de_clase).deClase).toEqual(['Conocimiento de psiónica']);
     });
 
     it('la que solo abarata no sube el máximo', () => {

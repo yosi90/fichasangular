@@ -538,6 +538,10 @@ describe('NuevaClaseComponent (Modificar clase: guardar sin cambios)', () => {
         expect(nacido.habilidadesAlineamientoRows.length).toBe(4);
         nacido.quitarHabilidadAlineamiento(0);
         expect((nacido as any).construirPayload().Habilidades.Por_alineamiento.length).toBe(3);
+        // Las de cada disciplina no se editan aquí: se conservan.
+        const porDisciplina = [{ Id_habilidad: 22, Id_habilidad_custom: null, Habilidad: 'Intimidar', Id_extra: -1, Extra: null, Disciplina: { Id: 3, Nombre: 'Psicocinesis' } }];
+        (nacido as any).habilidadesPorDisciplina = porDisciplina;
+        expect((nacido as any).construirPayload().Habilidades.Por_disciplina).toEqual(porDisciplina);
 
         const clerigo = cargada(4);
         expect(clerigo.seleccionados.idiomasAdicionales.size).toBe(3);

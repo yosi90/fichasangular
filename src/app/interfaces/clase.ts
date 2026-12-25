@@ -152,6 +152,18 @@ export interface ClaseHabilidades {
     Custom: Record<string, any>[];
     /** Las que son de clase solo con ese alineamiento básico (el nacido del alma; Magic of Incarnum). */
     Por_alineamiento?: ClaseHabilidadPorAlineamiento[];
+    /** Las que son de clase solo para quien se especializa en esa disciplina (el psiónico; Manual de psiónica expandido, pág. 30). */
+    Por_disciplina?: ClaseHabilidadPorDisciplina[];
+}
+
+/** Una habilidad de clase de una disciplina psiónica: del catálogo (`Id_habilidad`) o personalizada (`Id_habilidad_custom`). */
+export interface ClaseHabilidadPorDisciplina {
+    Id_habilidad: number | null;
+    Id_habilidad_custom: number | null;
+    Habilidad: string;
+    Id_extra: number;
+    Extra: string | null;
+    Disciplina: { Id: number; Nombre: string; };
 }
 
 export interface ClaseHabilidadMutationRef {

@@ -9,7 +9,8 @@ import { toInt, toNullableText } from 'src/app/services/utils/normalizacion';
  *
  * Con `Rangos_minimos` rangos (5) en la habilidad de origen, la de destino gana `Bonificador` (+2); con `Condicion`, solo
  * en esas pruebas (se enseña y no se suma). Un extra distinto de -1 identifica la habilidad por su extra (Saber (arcano)
- * en cualquier hueco de Saber); con -1, por su id. Las sinergias se suman entre sí.
+ * en cualquier hueco de Saber); con -1, por su id. Una personalizada va por el suyo (`Id_custom_*`). Las sinergias se suman
+ * entre sí.
  */
 
 /** Una habilidad del personaje: su id, el id de su extra (-1 si no tiene) y sus rangos. */
@@ -17,6 +18,8 @@ export interface HabilidadSinergiaRef {
     id: number;
     idExtra: number;
     rangos: number;
+    /** Es una habilidad personalizada: `id` es de ese otro catálogo. */
+    custom?: boolean;
 }
 
 /**
@@ -43,16 +46,23 @@ export function bonoTamano(tamano: { Nombre?: string | null; Modificador_esconde
     return [{ tipo: 'tamano', origen: nombre !== null ? `Tamaño (${nombre})` : 'Tamaño', valor }];
 }
 
+/** Si la habilidad es la de ese lado de la regla: la personalizada, por su `Id_custom_*`; la del catálogo, como siempre. */
+function esElLado(habilidad: Omit<HabilidadSinergiaRef, 'rangos'>, idCustom: number | undefined, id: number, idExtra: number): boolean {
+    if (habilidad.custom || toInt(idCustom) > 0)
+        return !!habilidad.custom && toInt(habilidad.id) === toInt(idCustom);
+    return esLaHabilidadDeLaRegla(habilidad.id, habilidad.idExtra, id, idExtra);
+}
+
 /** Las partes de sinergia de una habilidad: las condicionales llevan su `condicion` (no se suman). */
 export function bonosSinergia(
-    destino: { id: number; idExtra: number; },
+    destino: Omit<HabilidadSinergiaRef, 'rangos'>,
     habilidades: readonly HabilidadSinergiaRef[],
     reglas: readonly ReglaSinergia[],
 ): PersonajeParteDto[] {
     return reglas
-        .filter((regla) => esLaHabilidadDeLaRegla(destino.id, destino.idExtra, regla.Id_habilidad_destino, regla.Id_extra_destino)
+        .filter((regla) => esElLado(destino, regla.Id_custom_destino, regla.Id_habilidad_destino, regla.Id_extra_destino)
             && habilidades.some((habilidad) => toInt(habilidad.rangos) >= toInt(regla.Rangos_minimos)
-                && esLaHabilidadDeLaRegla(habilidad.id, habilidad.idExtra, regla.Id_habilidad_origen, regla.Id_extra_origen)))
+                && esElLado(habilidad, regla.Id_custom_origen, regla.Id_habilidad_origen, regla.Id_extra_origen)))
         .map((regla) => {
             const condicion = toNullableText(regla.Condicion);
             return {

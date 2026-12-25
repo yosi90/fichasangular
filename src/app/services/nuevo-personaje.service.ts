@@ -180,7 +180,7 @@ import {
 import { claveDeDote, extraComparable, idNombres, mismoExtra, normalizarTexto, primerEntero, sinRepetidos, toArray, toBoolean, toInt, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
 import { esPnj, leerTipoPersonaje, TipoPersonaje } from 'src/app/services/utils/tipo-personaje';
 import { caracteristicaDeHabilidadPorTipo, normalizarHabilidadesCaracteristica } from 'src/app/services/utils/tipo-habilidad-caracteristica';
-import { extraHabilidadElegido, idExtraHabilidadParaGuardar } from 'src/app/services/utils/habilidad-extra-visible';
+import { ID_EXTRA_HABILIDAD_SIN_EXTRA, extraHabilidadElegido, idExtraHabilidadParaGuardar } from 'src/app/services/utils/habilidad-extra-visible';
 import { NOMBRES_CARACTERISTICAS, ajustesCaracteristicaDeRaciales, caracteristicaPorId, caracteristicaPorTexto, caracteristicasPerdidasDe, modificadorCaracteristica, modificadorParaSumar } from './utils/caracteristicas';
 import { experienciaParaNivel } from './utils/experiencia-nivel';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
@@ -247,7 +247,7 @@ import { claveDeLaDoteContextual, claveDoteDeLaFicha, DoteDeLaFicha, DoteSinSusP
 import { doteContextualPorId } from './utils/perder-nivel';
 import { claseDeLaRaza, claseDeMonstruoDeLaRaza, claseObligada, ContextoClasesDeMonstruo, cuadranLosPasos, motivoClaseDeMonstruo } from './utils/clases-de-monstruo';
 import { capacidadCarga, FilaCapacidadCarga } from './utils/capacidad-carga';
-import { bonoTamano, bonosSinergia } from './utils/habilidades-bonos';
+import { HabilidadSinergiaRef, bonoTamano, bonosSinergia } from './utils/habilidades-bonos';
 import { textoAtaqueBase } from './utils/ataque-base';
 import { textoConSigno } from './utils/equipo-texto';
 import { Tamano } from '../interfaces/tamaño';
@@ -3621,10 +3621,13 @@ export class NuevoPersonajeService {
         });
 
         const returnStep: StepNuevoPersonaje = this.estadoFlujo.conjuros.activa ? 'conjuros' : 'dotes';
-        // Las especialidades que fija una dote (Saber (local) del mentor soldado) ocupan su hueco.
+        // Las especialidades que fija una dote (Saber (local) del mentor soldado) ocupan su hueco, y las personalizadas entran.
         this.asegurarHabilidadesDeClase(habilidadesDeClaseDeLasDotes(this.dotesConSuExtra(), [`${clase?.Nombre ?? ''}`])
-            .filter(({ fila }) => !fila.Solo_coste && fila.Id_habilidad !== null && fila.Id_extra > 0)
-            .map(({ fila }) => ({ ref: { Id_habilidad: fila.Id_habilidad, Habilidad: fila.Habilidad, Id_extra: fila.Id_extra, Extra: fila.Extra ?? '' } })));
+            .filter(({ fila }) => !fila.Solo_coste && (fila.Id_habilidad_custom !== null || (fila.Id_habilidad !== null && fila.Id_extra > 0)))
+            .map(({ fila }) => ({
+                ref: { Id_habilidad: fila.Id_habilidad_custom ?? fila.Id_habilidad, Habilidad: fila.Habilidad, Id_extra: fila.Id_extra, Extra: fila.Extra ?? '' },
+                custom: fila.Id_habilidad_custom !== null,
+            })));
         // Sin lo anotado de esa clase (un borrador de antes), las marcadas `Clasea`, como antes.
         this.iniciarDistribucionHabilidadesInterna('clase_nivel', returnStep, total, [], null, this.habilidadesDeClaseDelNivel(clase, sustitucion));
         return true;
@@ -3964,7 +3967,7 @@ export class NuevoPersonajeService {
      */
     recalcularSinergiasHabilidades(): void {
         const catalogo = this.estadoFlujo.ventajas.catalogoHabilidades ?? [];
-        const reglas = catalogo.flatMap((habilidad) => habilidad?.Sinergias ?? []);
+        const reglas = [...catalogo, ...this.estadoFlujo.ventajas.catalogoHabilidadesCustom ?? []].flatMap((habilidad) => habilidad?.Sinergias ?? []);
         const sumanTamano = new Set(catalogo.filter((habilidad) => habilidad?.Modificador_tamano === true)
             .map((habilidad) => toNumber(habilidad.Id_habilidad)));
         this.recalcularTamanoEfectivo();
@@ -3977,10 +3980,12 @@ export class NuevoPersonajeService {
             if (rangos > 0 || habilidad.Rangos_gratuitos !== undefined)
                 habilidad.Rangos_gratuitos = rangos;
         });
-        const refs = habilidades.map((habilidad) => ({
+        const personalizadas = (this.personajeCreacion.Habilidades ?? []).filter((habilidad) => !!habilidad?.Custom);
+        const refs: HabilidadSinergiaRef[] = [...habilidades, ...personalizadas].map((habilidad) => ({
             id: toNumber(habilidad.Id),
-            idExtra: idExtraHabilidadParaGuardar(habilidad),
+            idExtra: habilidad.Custom ? ID_EXTRA_HABILIDAD_SIN_EXTRA : idExtraHabilidadParaGuardar(habilidad),
             rangos: rangosConGratuitos(habilidad),
+            ...(habilidad.Custom ? { custom: true } : {}),
         }));
         const condicionalesRaza = this.bonosRacialesCondicionales();
         const deCaracteristica = bonosDeCaracteristicaDeRaciales(this.personajeCreacion.Raciales);
@@ -4000,11 +4005,15 @@ export class NuevoPersonajeService {
                 ...conOtra.condicionales,
             ];
         });
-        // Las personalizadas no tienen sinergias ni tamaño: solo lo de su característica.
-        (this.personajeCreacion.Habilidades ?? []).filter((habilidad) => !!habilidad?.Custom).forEach((habilidad) => {
-            const partes = deSuCaracteristica(habilidad);
+        // Las personalizadas no tienen tamaño: sus sinergias (Concentración, a Autohipnosis) y lo de su característica.
+        personalizadas.forEach((habilidad, indice) => {
+            const bonos = bonosSinergia(refs[habilidades.length + indice], refs, reglas);
+            const partes = [...bonos.filter((bono) => !bono.condicion), ...deSuCaracteristica(habilidad)];
+            const condicionales = bonos.filter((bono) => !!bono.condicion);
             if (partes.length > 0 || habilidad.Bonos)
                 habilidad.Bonos = partes;
+            if (condicionales.length > 0 || habilidad.Bonos_condicionales)
+                habilidad.Bonos_condicionales = condicionales;
         });
     }
 
@@ -8406,6 +8415,8 @@ export class NuevoPersonajeService {
                     || 'Ninguna',
             };
             this.personajeCreacion.Disciplina_prohibida = `${disciplinaProhibida?.Nombre ?? ''}`.trim() || 'Ninguna';
+            // Se elige con la clase ya puesta: las habilidades de clase de la disciplina entran ahora.
+            this.anotarHabilidadesDeClase(origenDeClase(clase?.Nombre), this.asegurarHabilidadesDeClase(this.habilidadesDeSuDisciplina(clase)));
         }
 
         return { aplicado: true };
@@ -11042,22 +11053,39 @@ export class NuevoPersonajeService {
 
     /**
      * Las habilidades del catálogo que la clase hace de clase: las de `Habilidades.Base` y las que lo son solo con un
-     * alineamiento básico (`Habilidades.Por_alineamiento`: el nacido del alma). Las personalizadas van aparte
-     * (`Habilidades.Custom`). Las usan el primer nivel de la clase y el reciclaje de la subida (la clase que sube).
+     * alineamiento básico (`Habilidades.Por_alineamiento`: el nacido del alma) o con su disciplina psiónica
+     * (`Habilidades.Por_disciplina`). Las personalizadas van aparte (`habilidadesCustomDeLaClase`). Las usan el primer nivel de la clase y el reciclaje de la subida (la clase que sube).
      */
     habilidadesDeClaseDeLaClase(clase: Clase): Record<string, any>[] {
-        return [...(clase?.Habilidades?.Base ?? []) as Record<string, any>[], ...this.habilidadesPorAlineamientoDeClase(clase)];
+        return [...(clase?.Habilidades?.Base ?? []) as Record<string, any>[], ...this.habilidadesPorAlineamientoDeClase(clase),
+            ...this.habilidadesDeSuDisciplina(clase).filter((ref) => !ref.custom).map(({ ref }) => ref)];
+    }
+
+    /** Las personalizadas que la clase hace de clase: las de `Habilidades.Custom` y las de su disciplina psiónica. */
+    private habilidadesCustomDeLaClase(clase: Clase): Record<string, any>[] {
+        return [...(clase?.Habilidades?.Custom ?? []), ...this.habilidadesDeSuDisciplina(clase).filter((ref) => ref.custom).map(({ ref }) => ref)];
+    }
+
+    /** Las de `Habilidades.Por_disciplina` de la disciplina en la que se especializa el personaje. */
+    private habilidadesDeSuDisciplina(clase: Clase | null | undefined): Array<{ ref: Record<string, any>; custom: boolean; }> {
+        const suya = normalizarTexto(this.personajeCreacion?.Disciplina_especialista?.Nombre ?? '');
+        return (clase?.Habilidades?.Por_disciplina ?? [])
+            .filter((item) => suya.length > 0 && normalizarTexto(item.Disciplina.Nombre) === suya)
+            .map((item) => ({
+                ref: { Id_habilidad: item.Id_habilidad_custom ?? item.Id_habilidad, Habilidad: item.Habilidad, Id_extra: item.Id_extra, Extra: item.Extra ?? '' },
+                custom: item.Id_habilidad_custom !== null,
+            }));
     }
 
     private aplicarHabilidadesPrimerNivelClase(clase: Clase): void {
         const refsBase = (clase?.Habilidades?.Base ?? []);
-        const refsCustom = (clase?.Habilidades?.Custom ?? []);
+        const refsCustom = this.habilidadesCustomDeLaClase(clase);
         if (refsBase.length < 1 && refsCustom.length < 1)
             return;
 
         this.anotarHabilidadesDeClase(origenDeClase(clase?.Nombre), this.asegurarHabilidadesDeClase([
             ...this.habilidadesDeClaseDeLaClase(clase).map((ref) => ({ ref })),
-            ...refsCustom.map((ref) => ({ ref: ref as Record<string, any>, custom: true })),
+            ...refsCustom.map((ref) => ({ ref, custom: true })),
         ]));
 
         this.personajeCreacion.Habilidades = this.personajeCreacion.Habilidades

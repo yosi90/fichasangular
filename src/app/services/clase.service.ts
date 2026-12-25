@@ -7,6 +7,7 @@ import { Observable, Subject, firstValueFrom, map } from "rxjs";
 import { environment } from "src/environments/environment";
 import { Alineamiento } from "../interfaces/alineamiento";
 import {
+    ClaseHabilidadPorDisciplina,
     Clase,
     ClaseConjuroRef,
     ClaseEspecialMascota,
@@ -31,7 +32,7 @@ import {
 } from "../interfaces/clase";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
 import { cabeceraApiConFirebase } from './platform-session.service';
-import { idNombre, idNombres, idsUnicosOrdenados, normalizarTexto, toArray, toBoolean, toInt, toIntOrNull, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
+import { idNombre, idNombres, idsUnicosOrdenados, normalizarTexto, toArray, toBoolean, toInt, toIntOrNull, toNullableText, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 import { leerCumpleComo } from 'src/app/services/utils/requisitos-de-extras';
 import { normalizeRacial } from 'src/app/services/utils/racial-mapper';
 import { normalizeManualApi } from 'src/app/services/utils/manual-mapper';
@@ -568,6 +569,18 @@ export function normalizeSustitucion(raw: any): SustitucionDetalle {
     };
 }
 
+/** `Habilidades.Por_disciplina` (de la API o de la caché, que no guarda los `null`). */
+function normalizarHabilidadesPorDisciplina(raw: any): ClaseHabilidadPorDisciplina[] {
+    return toArray(raw).map((item: any) => ({
+        Id_habilidad: toInt(item?.Id_habilidad) || null,
+        Id_habilidad_custom: toInt(item?.Id_habilidad_custom) || null,
+        Habilidad: toText(item?.Habilidad).trim(),
+        Id_extra: toInt(item?.Id_extra, -1),
+        Extra: toNullableText(item?.Extra),
+        Disciplina: { Id: toInt(item?.Disciplina?.Id), Nombre: toText(item?.Disciplina?.Nombre).trim() },
+    })).filter((item) => (item.Id_habilidad ?? item.Id_habilidad_custom) !== null && item.Disciplina.Id > 0);
+}
+
 export function normalizeClase(raw: any): Clase {
     const prerrequisitos = normalizePrerrequisitos(raw?.Prerrequisitos);
     const prerrequisitosFlags = normalizePrerrequisitosFlags(raw?.Prerrequisitos_flags);
@@ -676,6 +689,7 @@ export function normalizeClase(raw: any): Clase {
             Base: toArray(raw?.Habilidades?.Base),
             Custom: toArray(raw?.Habilidades?.Custom),
             Por_alineamiento: normalizarHabilidadesPorAlineamiento(raw?.Habilidades?.Por_alineamiento),
+            Por_disciplina: normalizarHabilidadesPorDisciplina(raw?.Habilidades?.Por_disciplina),
         },
         Idiomas: toArray(raw?.Idiomas).map((item: any) => ({
             Id: toNumber(item?.Id),

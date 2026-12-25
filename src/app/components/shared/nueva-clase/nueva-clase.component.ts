@@ -14,6 +14,7 @@ import {
     Clase,
     ClaseConjuroEspecialRef,
     ClaseEscuelaEspecialista,
+    ClaseHabilidadPorDisciplina,
     ClaseLibroConjuros,
     ClaseMutationRequest,
     ClaseNivelConjuroRequisito,
@@ -382,6 +383,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     conjurosPorEspecialRows: ClaseConjuroPorEspecialRow[] = [];
     nivelesRequisitoRows: ClaseNivelRequisitoRow[] = [];
     habilidadesAlineamientoRows: ClaseHabilidadAlineamientoRow[] = [];
+    /** Las de cada disciplina psiónica (`Habilidades.Por_disciplina`): el formulario no las cambia, las conserva. */
+    private habilidadesPorDisciplina: ClaseHabilidadPorDisciplina[] = [];
     listadoRows: ClaseConjuroListadoRow[] = [];
     listadoFiltro = '';
     listadoNivelFiltro: number | null = null;
@@ -1887,7 +1890,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                     Nombre: this.alineamientosBasicos.find((item) => item.Id === this.entero(row.id_alineamiento))?.Nombre ?? '',
                 },
             }));
-        return { Base: base, Custom: custom, Por_alineamiento: porAlineamiento };
+        return { Base: base, Custom: custom, Por_alineamiento: porAlineamiento, Por_disciplina: this.habilidadesPorDisciplina };
     }
 
     /**
@@ -2245,6 +2248,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             extraBusqueda: this.texto(item.Extra),
             id_alineamiento: this.entero(item.Alineamiento?.Id),
         }));
+        this.habilidadesPorDisciplina = clase.Habilidades?.Por_disciplina ?? [];
         this.habilidadesRows = this.hidratarHabilidades(clase);
         this.niveles = this.hidratarNiveles(clase);
         this.relacionesRows = this.hidratarRelaciones(clase);
@@ -2398,6 +2402,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         this.conjurosPorEspecialRows = [];
         this.nivelesRequisitoRows = [];
         this.habilidadesAlineamientoRows = [];
+        this.habilidadesPorDisciplina = [];
         this.listadoRows = [];
         this.prerrequisitosConservados = [];
         this.sincronizarNiveles();

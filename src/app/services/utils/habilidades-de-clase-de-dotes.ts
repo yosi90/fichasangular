@@ -41,6 +41,8 @@ export function clavesDeLasDotes(dotes: readonly DoteConSuExtra[], clases: reado
     return habilidadesDeClaseDeLasDotes(dotes, clases)
         .filter(({ fila }) => fila.Solo_coste === soloCoste)
         .flatMap(({ fila, idExtraDote }) => {
+            if (fila.Id_habilidad_custom !== null)
+                return [claveDeHabilidad(fila.Id_habilidad_custom, true)];
             if (fila.Id_habilidad === null)
                 return !soloCoste && idExtraDote > 0 ? [claveDeHabilidad(idExtraDote, false)] : [];
             const suyas = especialidades(fila.Id_habilidad);
@@ -50,13 +52,13 @@ export function clavesDeLasDotes(dotes: readonly DoteConSuExtra[], clases: reado
 
 /** Si alguna deja a 1 punto los rangos de cualquier habilidad (*Aprendiz hábil*). */
 export function todasAlCosteDeClase(dotes: readonly DoteConSuExtra[], clases: readonly string[]): boolean {
-    return habilidadesDeClaseDeLasDotes(dotes, clases).some(({ fila }) => fila.Solo_coste && fila.Id_habilidad === null);
+    return habilidadesDeClaseDeLasDotes(dotes, clases).some(({ fila }) => fila.Solo_coste && fila.Id_habilidad === null && fila.Id_habilidad_custom === null);
 }
 
 /** Lo que dice el detalle de la dote: «Saber (local)», «Saber», «la elegida»… Las que dependen de un extra, en su extra. */
 export function textosDeHabilidadesDeClase(da: Dote['Habilidades_de_clase']): { deClase: string[]; aUnPunto: string[]; clases: string[]; } {
     const fijas = (da?.Habilidades ?? []).filter((fila) => fila.Id_extra_de_la_dote === null);
-    const nombre = (fila: DoteHabilidadDeClase) => fila.Id_habilidad === null
+    const nombre = (fila: DoteHabilidadDeClase) => fila.Id_habilidad === null && fila.Id_habilidad_custom === null
         ? (fila.Solo_coste ? 'Cualquier habilidad' : 'La habilidad elegida')
         : `${fila.Habilidad}${fila.Extra ? ` (${fila.Extra.toLocaleLowerCase('es')})` : ''}`;
     return {

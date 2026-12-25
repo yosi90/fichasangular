@@ -135,6 +135,7 @@ function normalizeHabilidadesDeClase(raw: any): DoteHabilidadesDeClase | null {
     const habilidades = asArray(raw?.Habilidades).map((item: any) => ({
         Id_extra_de_la_dote: idONull(item?.Id_extra_de_la_dote),
         Id_habilidad: idONull(item?.Id_habilidad),
+        Id_habilidad_custom: idONull(item?.Id_habilidad_custom),
         Habilidad: textoONull(item?.Habilidad),
         Id_extra: toInt(item?.Id_extra, -1),
         Extra: textoONull(item?.Extra),

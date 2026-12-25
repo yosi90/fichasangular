@@ -214,7 +214,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 44, con los prerrequisitos `racial` (`{ Id_racial, Racial, Opcional, Frase }`) y `licantropo` (API 1.86.0).
     // 45, con `Conjuros_de_lista` (`{ Tipo, Nivel_minimo, Clases, Conjuros }`) y los prerrequisitos `ficha` y `genero` (API 1.87.0).
     // 46, con los rangos en una habilidad personalizada en `habilidad` (`Custom`) (API 1.88.0).
-    { key: "dotes", label: "Dotes", schemaVersion: 46 },
+    { key: "dotes", label: "Dotes", schemaVersion: 47 },
     // 28 con `Sin_aptitudes_de_mascota` en cada aptitud de los niveles y de los niveles de sustitución (las filas de la
     // tabla de la mascota que no gana quien la tiene: el explorador gnomo no comparte conjuros; 2026-12-02).
     // 32 con `Moldeado.Doble_vinculo`, el `Moldeado` de los niveles de `Sustituciones` y la `Esencia` del `Especial` de
@@ -278,7 +278,7 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 67, con `Linea_de_sangre` (la clase de los niveles de una línea de sangre; API 1.82.0).
     // 68, con `Raciales` y `Tipo_criatura` en los `Especiales` de sus niveles (lo que da una aptitud de clase; API 1.83.0).
     // 71, con los rangos en una habilidad personalizada en `rangos_habilidad` (`Custom`) (API 1.88.0).
-    { key: "clases", label: "Clases", schemaVersion: 72 },
+    { key: "clases", label: "Clases", schemaVersion: 73 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -315,8 +315,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     { key: "tiempos_lanzamiento", label: "Tiempos de lanzamiento", schemaVersion: 2 },
     { key: "alcances_conjuros", label: "Alcances de conjuros", schemaVersion: 1 },
     { key: "descriptores_conjuros", label: "Descriptores de conjuros", schemaVersion: 3 },
-    { key: "habilidades", label: "Habilidades", schemaVersion: 5 },
-    { key: "habilidades_custom", label: "Habilidades custom", schemaVersion: 4 },
+    { key: "habilidades", label: "Habilidades", schemaVersion: 6 },
+    { key: "habilidades_custom", label: "Habilidades custom", schemaVersion: 5 },
     { key: "idiomas", label: "Idiomas", schemaVersion: 1 },
     // 2 con `Solo_con_aptitud` (los siervos de Lolth) y `Aptitudes` (`[{ Id, Nombre, Paso }]`): la del backend.
     { key: "enemigos_predilectos", label: "Enemigos predilectos", schemaVersion: 2 },

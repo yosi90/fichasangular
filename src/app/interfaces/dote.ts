@@ -110,8 +110,10 @@ export interface DoteExtrasDeTodoElCatalogo {
 export interface DoteHabilidadDeClase {
     /** Solo con ese extra de la dote elegido; `null`, siempre. */
     Id_extra_de_la_dote: number | null;
-    /** `null`: la que se elige como extra de la dote o, con `Solo_coste`, todas. */
+    /** `null`: la personalizada de `Id_habilidad_custom` o, sin ella, la que se elige como extra de la dote (con `Solo_coste`, todas). */
     Id_habilidad: number | null;
+    /** Una habilidad personalizada (Conocimiento de psiónica). */
+    Id_habilidad_custom: number | null;
     Habilidad: string | null;
     /** La especialidad; 0 o -1, todas las de la habilidad. */
     Id_extra: number;
