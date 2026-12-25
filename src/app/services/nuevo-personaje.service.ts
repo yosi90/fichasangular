@@ -112,7 +112,7 @@ import { doteQueSeUsa, esDoteSinUso } from './utils/dote-mapper';
 import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, ExClaseDelPersonaje, HabilidadParaPrerrequisitos, conLasQueCumplenComo, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
 import { ClaveHabilidad, claveDeHabilidad, claveHabilidad, clavesDeReferenciaGuardada } from './utils/habilidad-clave';
-import { clavesDeLasDotes, DoteConSuExtra, habilidadesDeClaseDeLasDotes, todasAlCosteDeClase } from './utils/habilidades-de-clase-de-dotes';
+import { clavesDeLasDotes, DoteConSuExtra, habilidadesDeClaseDeLasDotes, referenciaParaAsegurar, todasAlCosteDeClase } from './utils/habilidades-de-clase-de-dotes';
 import { clavesDeClase, esDeLaLista, laNombraLaClase, referenciaDeHabilidad, sinLaHabilidad } from './utils/habilidades-de-clase';
 import { CapacidadEsencia, Chakra, FormacionIncarnumDto, Fusion, PersonajeIncarnum } from '../interfaces/incarnum';
 import {
@@ -3624,10 +3624,7 @@ export class NuevoPersonajeService {
         // Las especialidades que fija una dote (Saber (local) del mentor soldado) ocupan su hueco, y las personalizadas entran.
         this.asegurarHabilidadesDeClase(habilidadesDeClaseDeLasDotes(this.dotesConSuExtra(), [`${clase?.Nombre ?? ''}`])
             .filter(({ fila }) => !fila.Solo_coste && (fila.Id_habilidad_custom !== null || (fila.Id_habilidad !== null && fila.Id_extra > 0)))
-            .map(({ fila }) => ({
-                ref: { Id_habilidad: fila.Id_habilidad_custom ?? fila.Id_habilidad, Habilidad: fila.Habilidad, Id_extra: fila.Id_extra, Extra: fila.Extra ?? '' },
-                custom: fila.Id_habilidad_custom !== null,
-            })));
+            .map(({ fila }) => referenciaParaAsegurar(fila)));
         // Sin lo anotado de esa clase (un borrador de antes), las marcadas `Clasea`, como antes.
         this.iniciarDistribucionHabilidadesInterna('clase_nivel', returnStep, total, [], null, this.habilidadesDeClaseDelNivel(clase, sustitucion));
         return true;
@@ -11072,10 +11069,7 @@ export class NuevoPersonajeService {
         const suya = normalizarTexto(this.personajeCreacion?.Disciplina_especialista?.Nombre ?? '');
         return (clase?.Habilidades?.Por_disciplina ?? [])
             .filter((item) => suya.length > 0 && normalizarTexto(item.Disciplina.Nombre) === suya)
-            .map((item) => ({
-                ref: { Id_habilidad: item.Id_habilidad_custom ?? item.Id_habilidad, Habilidad: item.Habilidad, Id_extra: item.Id_extra, Extra: item.Extra ?? '' },
-                custom: item.Id_habilidad_custom !== null,
-            }));
+            .map((item) => referenciaParaAsegurar(item));
     }
 
     private aplicarHabilidadesPrimerNivelClase(clase: Clase): void {
@@ -17599,9 +17593,7 @@ export class NuevoPersonajeService {
     }
 
     private resolverModConstitucionParaVida(): { aplica: boolean; modificador: number; } {
-        const pierdeConstitucion = this.tipoQuitaLaConstitucion(this.personajeCreacion?.Tipo_criatura, this.personajeCreacion?.Subtipos ?? [])
-            || toBoolean(this.personajeCreacion?.Constitucion_perdida);
-        if (pierdeConstitucion)
+        if (this.sinPuntuacionDeConstitucion())
             return { aplica: false, modificador: 0 };
         return {
             aplica: true,

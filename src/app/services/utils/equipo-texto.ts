@@ -1,5 +1,6 @@
 import { OrigenDescripcion } from 'src/app/interfaces/equipo';
 import { PersonajeEquipoPiezaDto, PersonajeModificadorEquipoDto } from 'src/app/interfaces/personajes-api';
+import { nombreConEspecialidad } from 'src/app/services/utils/habilidad-extra-visible';
 
 // Cómo enseña la web los datos del equipo (armas, armaduras, munición, materiales, aptitudes, objetos y conjuntos).
 // Guía: `docs/publica/OBJETOS_FRONT.md`.
@@ -76,14 +77,6 @@ export function categoriaArmadura(armadura: {
     return `${armadura.Peso_armadura?.Nombre ?? ''}`.trim();
 }
 
-/** «Saber (geografía)», «Trepar» (de un hueco de una familia, sin su número) o la personalizada de un modificador. */
-function textoHabilidadDelModificador(m: {
-    Habilidad: { Nombre: string } | null; Extra?: { Nombre: string } | null; Habilidad_custom?: { Nombre: string } | null;
-}): string {
-    const nombre = `${m.Habilidad_custom?.Nombre ?? m.Habilidad?.Nombre ?? ''}`.trim().replace(/\s\d+$/, '');
-    return m.Extra ? `${nombre} (${m.Extra.Nombre.toLowerCase()})` : nombre;
-}
-
 /**
  * Un modificador estructurado en una línea: «Salvaciones +1 (resistencia)», «Habilidad Avistar +5 (competencia)»,
  * con lo condicional al final («contra encantamientos»), que se enseña y no se suma.
@@ -100,7 +93,8 @@ export function textoModificador(modificador: {
     Supera?: string | null;
     Condicion: string | null;
 }): string {
-    const objetivo = [modificador.Objetivo?.Nombre, modificador.Caracteristica?.Nombre, textoHabilidadDelModificador(modificador), modificador.Tipo_dano?.Nombre]
+    const objetivo = [modificador.Objetivo?.Nombre, modificador.Caracteristica?.Nombre,
+        nombreConEspecialidad(modificador.Habilidad_custom?.Nombre ?? modificador.Habilidad?.Nombre, modificador.Extra?.Nombre), modificador.Tipo_dano?.Nombre]
         .map((parte) => `${parte ?? ''}`.trim())
         .filter((parte) => parte.length > 0)
         .join(' ');

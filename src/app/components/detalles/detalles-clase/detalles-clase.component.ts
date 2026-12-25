@@ -10,7 +10,7 @@ import { Clase, ClaseConjuroRef, ClaseDoteNivel, ClaseNivelDetalle } from 'src/a
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { abrirReferencia, NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { aptitudQuePideElAumento, dgsDeClase, esClaseDeLinea, esClasePorPasos, esPorPasosSinDg, tieneTablaPorNivel } from 'src/app/services/utils/clase-niveles';
-import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
+import { nombreDeHabilidadConExtra, resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
 import { CompetenciaDeFicha, CompetenciasDeFicha, competenciasDeFicha, hayCompetenciasDeFicha } from 'src/app/services/utils/competencias';
@@ -977,7 +977,7 @@ export class DetallesClaseComponent {
             }));
         const porDisciplina = new Map<string, string[]>();
         (this.claseData?.Habilidades?.Por_disciplina ?? []).forEach(({ Disciplina, Habilidad, Extra }) => porDisciplina.set(Disciplina.Nombre,
-            [...(porDisciplina.get(Disciplina.Nombre) ?? []), Extra ? `${Habilidad} (${Extra})` : Habilidad]));
+            [...(porDisciplina.get(Disciplina.Nombre) ?? []), nombreDeHabilidadConExtra({ Nombre: Habilidad, Extra })]));
         this.habilidadesPorDisciplina = [...porDisciplina].map(([disciplina, suyas]) => ({ disciplina, habilidades: suyas.join(', ') }));
         this.hayCompetencias = hayCompetenciasDeFicha(this.competenciasFicha);
         this.hayHabilidades = Object.values(this.habilidadesVisibles).some(items => items.length > 0)

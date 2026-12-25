@@ -90,6 +90,15 @@ export function nombreDeHabilidadConExtra(h: { Nombre?: string | null; Extra?: s
     return extraHabilidadElegido(h?.Extra) ? `${h?.Nombre ?? ''} (${h?.Extra})` : `${h?.Nombre ?? ''}`;
 }
 
+/**
+ * El nombre de una habilidad de un catálogo con su especialidad, en una línea: «Saber (geografía)», «Trepar». Sin el número
+ * del hueco de una familia («Saber 1»). Lo usan los modificadores del equipo y las habilidades de clase de las dotes.
+ */
+export function nombreConEspecialidad(nombre: string | null | undefined, especialidad: string | null | undefined): string {
+    const suyo = `${nombre ?? ''}`.trim().replace(/\s+\d+$/, '');
+    return especialidad ? `${suyo} (${especialidad.toLowerCase()})` : suyo;
+}
+
 export function resolverExtraHabilidadVisible(options: ResolverExtraHabilidadOptions): string {
     const extraRaw = `${options?.extra ?? ''}`.trim();
 

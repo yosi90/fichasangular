@@ -1,5 +1,6 @@
 import { Dote, DoteHabilidadDeClase } from 'src/app/interfaces/dote';
 import { ClaveHabilidad, claveDeHabilidad } from './habilidad-clave';
+import { nombreConEspecialidad } from './habilidad-extra-visible';
 import { clavesDeClase } from './habilidades-de-clase';
 import { normalizarTexto, toInt } from './normalizacion';
 
@@ -50,6 +51,19 @@ export function clavesDeLasDotes(dotes: readonly DoteConSuExtra[], clases: reado
         });
 }
 
+/**
+ * Una habilidad de clase del catálogo (`Id_habilidad`) o personalizada (`Id_habilidad_custom`), la de una dote o la de una
+ * disciplina psiónica, en la forma con la que el motor la asegura en la ficha (`asegurarHabilidadesDeClase`).
+ */
+export function referenciaParaAsegurar(
+    fila: Pick<DoteHabilidadDeClase, 'Id_habilidad' | 'Id_habilidad_custom' | 'Habilidad' | 'Id_extra' | 'Extra'>,
+): { ref: Record<string, any>; custom: boolean; } {
+    return {
+        ref: { Id_habilidad: fila.Id_habilidad_custom ?? fila.Id_habilidad, Habilidad: fila.Habilidad, Id_extra: fila.Id_extra, Extra: fila.Extra ?? '' },
+        custom: fila.Id_habilidad_custom !== null,
+    };
+}
+
 /** Si alguna deja a 1 punto los rangos de cualquier habilidad (*Aprendiz hábil*). */
 export function todasAlCosteDeClase(dotes: readonly DoteConSuExtra[], clases: readonly string[]): boolean {
     return habilidadesDeClaseDeLasDotes(dotes, clases).some(({ fila }) => fila.Solo_coste && fila.Id_habilidad === null && fila.Id_habilidad_custom === null);
@@ -60,7 +74,7 @@ export function textosDeHabilidadesDeClase(da: Dote['Habilidades_de_clase']): { 
     const fijas = (da?.Habilidades ?? []).filter((fila) => fila.Id_extra_de_la_dote === null);
     const nombre = (fila: DoteHabilidadDeClase) => fila.Id_habilidad === null && fila.Id_habilidad_custom === null
         ? (fila.Solo_coste ? 'Cualquier habilidad' : 'La habilidad elegida')
-        : `${fila.Habilidad}${fila.Extra ? ` (${fila.Extra.toLocaleLowerCase('es')})` : ''}`;
+        : nombreConEspecialidad(fila.Habilidad, fila.Extra);
     return {
         deClase: fijas.filter((fila) => !fila.Solo_coste).map(nombre),
         aUnPunto: fijas.filter((fila) => fila.Solo_coste).map(nombre),
