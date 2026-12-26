@@ -36,6 +36,7 @@ import { toBoolean, toNullableText, toPositiveInt } from 'src/app/services/utils
 import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { normalizarPrecioMaximoPorPieza } from 'src/app/services/utils/tienda-equipo';
 import { tiradasPuntosGolpe } from 'src/app/services/utils/puntos-golpe';
+import { leerResumenCampana } from './utils/resumen-campana';
 
 @Injectable({
     providedIn: 'root'
@@ -703,7 +704,7 @@ export class CampanaService {
         const response = await firstValueFrom(
             this.http.get<any>(`${this.campanasBaseUrl}/${idCampana}`, { headers })
         );
-        const campaign = this.normalizeCampaignSummary(response);
+        const campaign = leerResumenCampana(response);
         if (!campaign)
             throw new Error('La campaña solicitada ya no está disponible para tu usuario.');
 
@@ -815,40 +816,6 @@ export class CampanaService {
         if (!id)
             return null;
         return { id, entrada: raw?.entrada === 'solicitud' ? 'solicitud' : 'invitacion' };
-    }
-
-    private normalizeCampaignSummary(raw: any): CampaignListItem | null {
-        const id = toPositiveInt(raw?.i ?? raw?.Id ?? raw?.id ?? raw?.idCampana ?? raw?.IdCampana);
-        if (!id)
-            return null;
-
-        const normalizedRoleSource = raw?.campaignRole
-            ?? raw?.CampaignRole
-            ?? raw?.role
-            ?? raw?.Role
-            ?? raw?.rolCampana
-            ?? raw?.RolCampana;
-        const normalizedStatusSource = raw?.membershipStatus
-            ?? raw?.MembershipStatus
-            ?? raw?.status
-            ?? raw?.Status
-            ?? raw?.memberStatus
-            ?? raw?.MemberStatus
-            ?? raw?.estado
-            ?? raw?.Estado;
-
-        const isOwner = raw?.isOwner === true;
-        const detailRevision = toNullableText(raw?.detailRevision ?? raw?.DetailRevision);
-        const comercioRevision = toNullableText(raw?.comercioRevision);
-        return {
-            id,
-            nombre: `${raw?.n ?? raw?.Nombre ?? raw?.nombre ?? raw?.NombreCampana ?? ''}`.trim(),
-            campaignRole: this.normalizeNullableCampaignRole(normalizedRoleSource),
-            membershipStatus: this.normalizeNullableMembershipStatus(normalizedStatusSource),
-            ...(isOwner ? { isOwner: true } : {}),
-            ...(detailRevision ? { detailRevision } : {}),
-            ...(comercioRevision ? { comercioRevision } : {}),
-        };
     }
 
     private normalizeCampaignMember(raw: any): CampaignMemberItem | null {
@@ -1107,15 +1074,6 @@ export class CampanaService {
         return `${value ?? ''}`.trim().toLowerCase() === 'master' ? 'master' : 'jugador';
     }
 
-    private normalizeNullableCampaignRole(value: any): CampaignRoleCode | null {
-        const normalized = `${value ?? ''}`.trim().toLowerCase();
-        if (normalized === 'master')
-            return 'master';
-        if (normalized === 'jugador')
-            return 'jugador';
-        return null;
-    }
-
     private normalizeMembershipStatus(value: any): CampaignMembershipStatus {
         const normalized = `${value ?? ''}`.trim().toLowerCase();
         if (normalized === 'inactivo')
@@ -1123,17 +1081,6 @@ export class CampanaService {
         if (normalized === 'expulsado')
             return 'expulsado';
         return 'activo';
-    }
-
-    private normalizeNullableMembershipStatus(value: any): CampaignMembershipStatus | null {
-        const normalized = `${value ?? ''}`.trim().toLowerCase();
-        if (normalized === 'activo')
-            return 'activo';
-        if (normalized === 'inactivo')
-            return 'inactivo';
-        if (normalized === 'expulsado')
-            return 'expulsado';
-        return null;
     }
 
     private normalizeCampaignCreationPolicy(raw: any): CampaignCreationPolicy {

@@ -1,3 +1,4 @@
+import type { QuienHace } from 'src/app/interfaces/comercio';
 import type { MetodoCaracteristicas } from 'src/app/services/utils/metodos-caracteristicas';
 import { Comodin } from './comodin';
 import { FormacionIncarnumDto } from './incarnum';
@@ -705,7 +706,7 @@ export interface PersonajeEquipoPiezaDto {
     consumo: ConsumoDePieza | null;
     notas: string | null;
     /** Mientras se mejora no se puede usar, vender ni perder: quién la tiene y desde qué día se recoge (API 1.104.0). */
-    encargo: { id: number; nombre: string; quien: 'poblacion' | 'personaje'; lugar: string | null; diaEntrega: number; } | null;
+    encargo: { id: number; nombre: string; quien: QuienHace; lugar: string | null; diaEntrega: number; } | null;
     /** Los otros objetos cuyo poder se le ha añadido. */
     poderes: PersonajeNombreIdDto[];
     /** Peso de todas las unidades, con el tamaño y el material; `null` si el catálogo no lo dice. */

@@ -1,7 +1,7 @@
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
-import { Observable, distinctUntilChanged, firstValueFrom, skip } from 'rxjs';
+import { Observable, distinctUntilChanged, skip } from 'rxjs';
 import {
     CambiosPoblacionDto, ConsultaConjuro, ConsultaEncargo, ConsultaVentas, CrearPoblacionDto, Encargo, EncargosCampana, FiltrosMercancia,
     OpcionesPoblacion, PaginaMercancia, PasoDelTiempo, PedidoEncargo, PiezaMaldita, PoblacionDetalle, PoblacionesCampana, VistaPoblacion,
@@ -12,9 +12,8 @@ import {
     leerConsultaConjuro, leerConsultaEncargo, leerConsultaVentas, leerEncargo, leerEncargosCampana, leerMalditos, leerMercancia, leerOpciones,
     leerPasoDelTiempo, leerPoblacion, leerPoblaciones,
 } from './utils/comercio-mapper';
-import { errorDePerfil } from './utils/error-api';
-import { cabeceraApiConFirebase } from './platform-session.service';
 import { toArray } from './utils/normalizacion';
+import { pedirALaApi } from './utils/peticion-api';
 
 /**
  * Las poblaciones de una campaña, sus tiendas, lo que compran, los encargos y el paso de los días (contrato:
@@ -25,7 +24,18 @@ import { toArray } from './utils/normalizacion';
 export class ComercioService {
     constructor(private auth: Auth, private http: HttpClient, private campanaSvc: CampanaService) { }
 
-    async opciones(): Promise<OpcionesPoblacion> {
+    private opcionesPedidas: Promise<OpcionesPoblacion> | null = null;
+
+    /** Lo que se puede pedir al crear una; es fijo, así que se lee una vez. */
+    opciones(): Promise<OpcionesPoblacion> {
+        this.opcionesPedidas ??= this.leerLasOpciones().catch((error) => {
+            this.opcionesPedidas = null;
+            throw error;
+        });
+        return this.opcionesPedidas;
+    }
+
+    private async leerLasOpciones(): Promise<OpcionesPoblacion> {
         return leerOpciones(await this.pedir('GET', 'campanas/poblaciones/opciones', 'No se ha podido leer lo que se puede pedir.'));
     }
 
@@ -111,16 +121,8 @@ export class ComercioService {
         return `campanas/${idCampana}/poblaciones/${id}`;
     }
 
-    private async pedir(metodo: 'GET' | 'POST' | 'PATCH' | 'DELETE', ruta: string, porDefecto: string, cuerpo?: unknown,
-        parametros: Record<string, unknown> = {}): Promise<any> {
-        try {
-            const headers = new HttpHeaders(await cabeceraApiConFirebase(this.auth));
-            const params = Object.entries(parametros).reduce((todos, [clave, valor]) =>
-                valor === null || valor === undefined || valor === '' ? todos : todos.set(clave, `${valor}`), new HttpParams());
-            return await firstValueFrom(this.http.request<any>(metodo, `${environment.apiUrl}${ruta}`,
-                { headers, params, ...(cuerpo !== undefined ? { body: cuerpo } : {}) }));
-        } catch (error) {
-            throw errorDePerfil(error, porDefecto);
-        }
+    private pedir(metodo: 'GET' | 'POST' | 'PATCH' | 'DELETE', ruta: string, porDefecto: string, cuerpo?: unknown,
+        parametros?: Record<string, unknown>): Promise<any> {
+        return pedirALaApi(this.http, this.auth, metodo, `${environment.apiUrl}${ruta}`, porDefecto, { cuerpo, parametros });
     }
 }

@@ -190,10 +190,8 @@ import {
     politicaTienda,
     reglaDineroInicial,
 } from 'src/app/services/utils/tienda-equipo';
-import {
-    ModoHomebrewCampana, campanaDejaSaltarAlineamiento, campanaDejaSaltarRequisitosPlantilla, campanasQueDirige, maximoFuentesHomebrew,
-    modoHomebrewDeCampana
-} from 'src/app/services/utils/politica-campana';
+import { POLITICA_SIN_LIMITES, ModoHomebrewCampana, campanaDejaSaltarAlineamiento, campanaDejaSaltarRequisitosPlantilla, campanasQueDirige, maximoFuentesHomebrew,
+    modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
 import { extraConTipoArma, extraDeArmadura, extraDeDote } from 'src/app/services/utils/extras-dotes';
 import { doteSoportaArmaduras, doteSoportaEscudos } from 'src/app/services/utils/dote-extras-soportados';
 import { LibroTienda, libroTienda } from 'src/app/services/utils/libro-conjuros';
@@ -403,22 +401,6 @@ const ERROR_AL_CARGAR_LAS_MASCOTAS: Readonly<Record<TipoDeMascota, string>> = {
     companero: 'No se pudo cargar el catálogo de monstruos compañeros',
     familiar: 'No se pudo cargar el catálogo de monstruos familiares',
     montura: 'No se pudo cargar la lista de monturas',
-};
-
-const DEFAULT_CAMPAIGN_CREATION_POLICY: CampaignCreationPolicy = {
-    tiradaMinimaCaracteristica: null,
-    nepMaximoPersonajeNuevo: null,
-    maxTablasDadosCaracteristicas: null,
-    permitirHomebrewGeneral: true,
-    permitirVentajasDesventajas: true,
-    permitirIgnorarRestriccionesAlineamiento: true,
-    maxFuentesHomebrewGeneralesPorPersonaje: null,
-    maxTiradasPuntosGolpe: null,
-    permitirClasesDeMonstruo: true,
-    permitirPuntuacionesFijas: true,
-    permitirNivelesEpicos: true,
-    permitirLineasDeSangre: true,
-    permitirTiendaGeneral: true,
 };
 
 /** El título del selector de raciales opcionales al elegir la raza. */
@@ -7054,7 +7036,7 @@ export class NuevoPersonajeComponent {
         if (!this.hasSelectedCampaignContext || this.esPnjCreacion)
             return null;
         return {
-            ...DEFAULT_CAMPAIGN_CREATION_POLICY,
+            ...POLITICA_SIN_LIMITES,
             ...(this.selectedCampaignPolicy ?? {}),
         };
     }

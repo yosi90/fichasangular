@@ -1,3 +1,4 @@
+import { QuienHace } from 'src/app/interfaces/comercio';
 import {
     PersonajeAtaqueConArmaDto,
     PersonajeDefensaTotalesDto,
@@ -37,10 +38,15 @@ function normalizarConsumo(raw: any): ConsumoDePieza | null {
         ? { como, cargas: toNumberOrNull(raw.cargas), condicion: toNullableText(raw.condicion) } : null;
 }
 
+/** Quién hace un encargo; también lo leen los del comercio (`comercio-mapper`). */
+export function leerQuienHace(raw: unknown): QuienHace {
+    return raw === 'personaje' ? 'personaje' : 'poblacion';
+}
+
 function encargoDeLaPieza(raw: any): PersonajeEquipoPiezaDto['encargo'] {
     return raw && typeof raw === 'object'
         ? {
-            id: toNumber(raw.id), nombre: toText(raw.nombre), quien: raw.quien === 'personaje' ? 'personaje' : 'poblacion',
+            id: toNumber(raw.id), nombre: toText(raw.nombre), quien: leerQuienHace(raw.quien),
             lugar: toNullableText(raw.lugar), diaEntrega: toNumber(raw.diaEntrega),
         }
         : null;

@@ -16,6 +16,7 @@ import { UserRole } from '../interfaces/user-acl';
 import { FirebaseInjectionContextService } from './firebase-injection-context.service';
 import { toBoolean, toNullableText, toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
+import { leerResumenCampana } from './utils/resumen-campana';
 
 @Injectable({
     providedIn: 'root'
@@ -54,7 +55,7 @@ export class PrivateUserFirestoreService {
         ));
 
         return snapshot.docs
-            .map((item) => this.mapCampaignSummary(item.data(), item.id))
+            .map((item) => leerResumenCampana(item.data(), item.id))
             .filter((item): item is CampaignListItem => item !== null)
             .sort((a, b) => this.compareText(a.nombre, b.nombre));
     }
@@ -73,7 +74,7 @@ export class PrivateUserFirestoreService {
             collection(this.firestore, 'private_users', uid, 'campaigns'),
             (snapshot) => {
                 const items = snapshot.docs
-                    .map((item) => this.mapCampaignSummary(item.data(), item.id))
+                    .map((item) => leerResumenCampana(item.data(), item.id))
                     .filter((item): item is CampaignListItem => item !== null)
                     .sort((a, b) => this.compareText(a.nombre, b.nombre));
                 next(items);
@@ -158,40 +159,6 @@ export class PrivateUserFirestoreService {
                 ?? raw
             ),
             compliance: null,
-        };
-    }
-
-    private mapCampaignSummary(raw: any, docId: string): CampaignListItem | null {
-        const id = toPositiveInt(raw?.id ?? raw?.idCampana ?? raw?.IdCampana ?? raw?.Id ?? raw?.i ?? docId);
-        if (!id)
-            return null;
-
-        const detailRevision = toNullableText(raw?.detailRevision ?? raw?.DetailRevision);
-        const comercioRevision = toNullableText(raw?.comercioRevision);
-        return {
-            id,
-            nombre: toNullableText(raw?.nombre ?? raw?.Nombre ?? raw?.NombreCampana ?? raw?.n) ?? `Campaña ${id}`,
-            campaignRole: this.normalizeNullableCampaignRole(
-                raw?.campaignRole
-                ?? raw?.CampaignRole
-                ?? raw?.role
-                ?? raw?.Role
-                ?? raw?.rolCampana
-                ?? raw?.RolCampana
-            ),
-            membershipStatus: this.normalizeNullableMembershipStatus(
-                raw?.membershipStatus
-                ?? raw?.MembershipStatus
-                ?? raw?.status
-                ?? raw?.Status
-                ?? raw?.memberStatus
-                ?? raw?.MemberStatus
-                ?? raw?.estado
-                ?? raw?.Estado
-            ),
-            ...(raw?.isOwner === true ? { isOwner: true } : {}),
-            ...(detailRevision ? { detailRevision } : {}),
-            ...(comercioRevision ? { comercioRevision } : {}),
         };
     }
 
@@ -295,26 +262,6 @@ export class PrivateUserFirestoreService {
         if (normalized === 'admin' || normalized === 'colaborador' || normalized === 'master')
             return normalized as UserRole;
         return 'jugador';
-    }
-
-    private normalizeNullableCampaignRole(value: any): CampaignListItem['campaignRole'] {
-        const normalized = `${value ?? ''}`.trim().toLowerCase();
-        if (normalized === 'master')
-            return 'master';
-        if (normalized === 'jugador')
-            return 'jugador';
-        return null;
-    }
-
-    private normalizeNullableMembershipStatus(value: any): CampaignListItem['membershipStatus'] {
-        const normalized = `${value ?? ''}`.trim().toLowerCase();
-        if (normalized === 'activo')
-            return 'activo';
-        if (normalized === 'inactivo')
-            return 'inactivo';
-        if (normalized === 'expulsado')
-            return 'expulsado';
-        return null;
     }
 
     private fallbackDisplayName(email: string | null): string | null {

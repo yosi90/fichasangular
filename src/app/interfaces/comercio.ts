@@ -54,7 +54,8 @@ export interface PoblacionResumen {
     tamano: string;
     habitantes: number;
     puerto: boolean;
-    limitePo: number;
+    /** `null` para el jugador, que tampoco ve los habitantes exactos. */
+    limitePo: number | null;
     visible: boolean;
     grupo: boolean;
     revision: number;
@@ -143,11 +144,23 @@ export interface PoblacionDetalle extends CabeceraPoblacion {
     master: DatosDelMaster | null;
 }
 
+/** Lo que es y lo que hace una pieza a la venta, con su mejora ya puesta; de una maldita, lo que aparenta. */
+export interface DetalleMercancia {
+    encantamientos: { id: number; nombre: string; cabeza: number; }[];
+    material: { id: number; nombre: string; } | null;
+    conjuro: { id: number; nombre: string; } | null;
+    /** `ataque2`, el de la otra cabeza de un arma doble. */
+    arma: { dano: string | null; critico: string | null; ataque: number; ataque2: number | null; } | null;
+    armadura: { esEscudo: boolean; ca: number; bonDes: number | null; penalizador: number; falloArcano: number; } | null;
+}
+
 /** Una línea del mostrador: las piezas iguales van juntas (`ids`). */
 export interface FilaMercancia {
     ids: string[];
     /** Falta en lo que no tiene ficha (un poni, una noche de posada). */
     pieza: PersonajeCompraPiezaDto | null;
+    /** `null` en lo que no tiene ficha. */
+    detalle: DetalleMercancia | null;
     nombre: string;
     precio: number;
     tiendas: string[];
@@ -284,6 +297,8 @@ export interface RequisitoEncargo {
     nombre: string;
     cumple: boolean;
     tiene: string;
+    /** Los PX de los que no puede bajar; `null` en los demás. */
+    noBajaDe: number | null;
     /** Alguien de la población pone el conjuro que le falta. */
     conAyuda: boolean;
 }

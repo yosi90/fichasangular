@@ -1,7 +1,6 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
-import { firstValueFrom } from 'rxjs';
 import {
     AbrirSesionDto,
     AdquirirPlantillaDto,
@@ -49,10 +48,9 @@ import {
 } from 'src/app/interfaces/sesiones';
 import { environment } from 'src/environments/environment';
 import { AppToastService } from './app-toast.service';
-import { cabeceraApiConFirebase } from './platform-session.service';
-import { errorDePerfil } from './utils/error-api';
 import { avisarReglasIgnoradas, leerReglasIgnoradas } from './utils/reglas-ignoradas';
 import { idNombreFicha, toArray, toBoolean, toInt, toIntOrNull, toNumberOrNull, toText } from './utils/normalizacion';
+import { pedirALaApi } from './utils/peticion-api';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
 import { leerAvanceDgDisponible } from './utils/avance-dg';
 import { ETIQUETA_EVENTO } from './utils/sesiones-texto';
@@ -576,12 +574,7 @@ export class SesionesService {
         return numero === undefined ? base : `${base}/${Math.max(0, toInt(numero))}`;
     }
 
-    private async pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', url: string, cuerpo: unknown, porDefecto: string): Promise<T> {
-        try {
-            const headers = new HttpHeaders(await cabeceraApiConFirebase(this.auth));
-            return await firstValueFrom(this.http.request<T>(metodo, url, { headers, ...(cuerpo !== undefined ? { body: cuerpo } : {}) }));
-        } catch (error) {
-            throw errorDePerfil(error, porDefecto);
-        }
+    private pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', url: string, cuerpo: unknown, porDefecto: string): Promise<T> {
+        return pedirALaApi<T>(this.http, this.auth, metodo, url, porDefecto, { cuerpo });
     }
 }

@@ -1,5 +1,5 @@
 import {
-    CabeceraPoblacion, ConsultaConjuro, ConsultaEncargo, ConsultaVentas, DatosDelMaster, DatosPoblacion, Encargo, EncargosCampana, FilaMercancia,
+    CabeceraPoblacion, ConsultaConjuro, ConsultaEncargo, ConsultaVentas, DatosDelMaster, DatosPoblacion, DetalleMercancia, Encargo, EncargosCampana, FilaMercancia,
     MotivoComercio, OpcionEncargo, OpcionesPoblacion, PaginaMercancia, PasoDelTiempo, PiezaMaldita, PoblacionDetalle, PoblacionResumen,
     PoblacionesCampana, QuienPoblacion, TiendaPoblacion,
 } from 'src/app/interfaces/comercio';
@@ -7,6 +7,7 @@ import {
     idNombreFicha, textosNoVacios, toArray, toBoolean, toInt, toIntOrNull, toNullableText, toNumber, toNumberOrNull, toText,
 } from 'src/app/services/utils/normalizacion';
 import { leerReglasIgnoradas } from 'src/app/services/utils/reglas-ignoradas';
+import { leerQuienHace } from './personaje-equipo-mapper';
 
 /*
  * Lo que responden las rutas de las poblaciones, las ventas y los encargos (`docs/publica/POBLACIONES_FRONT.md`), a los
@@ -35,7 +36,7 @@ export function leerPoblaciones(raw: any): PoblacionesCampana {
         permitirTiendaGeneral: toBoolean(raw?.permitirTiendaGeneral, true),
         poblaciones: toArray(raw?.poblaciones).map((p: any): PoblacionResumen => ({
             id: toInt(p?.id), nombre: toNullableText(p?.nombre), tamano: toText(p?.tamano), habitantes: toInt(p?.habitantes),
-            puerto: toBoolean(p?.puerto), limitePo: toNumber(p?.limitePo), visible: toBoolean(p?.visible), grupo: toBoolean(p?.grupo),
+            puerto: toBoolean(p?.puerto), limitePo: toNumberOrNull(p?.limitePo), visible: toBoolean(p?.visible), grupo: toBoolean(p?.grupo),
             revision: toInt(p?.revision),
         })),
     };
@@ -100,13 +101,30 @@ export function leerPoblacion(raw: any): PoblacionDetalle {
     return { ...cabecera(raw), datos: datosPoblacion(raw?.poblacion), tiendas: tiendas(raw?.tiendas), master: datosDelMaster(raw) };
 }
 
+function detalleMercancia(raw: any): DetalleMercancia | null {
+    if (!raw)
+        return null;
+    const { arma, armadura } = raw;
+    return {
+        encantamientos: toArray(raw.encantamientos).map((e: any) => ({ ...idNombreFicha(e), cabeza: toInt(e?.cabeza, 1) })),
+        material: raw.material ? idNombreFicha(raw.material) : null,
+        conjuro: raw.conjuro ? idNombreFicha(raw.conjuro) : null,
+        arma: arma ? { dano: toNullableText(arma.dano), critico: toNullableText(arma.critico), ataque: toInt(arma.ataque), ataque2: toIntOrNull(arma.ataque2) } : null,
+        armadura: armadura ? {
+            esEscudo: toBoolean(armadura.esEscudo), ca: toInt(armadura.ca), bonDes: toIntOrNull(armadura.bonDes), penalizador: toInt(armadura.penalizador),
+            falloArcano: toInt(armadura.falloArcano),
+        } : null,
+    };
+}
+
 export function leerMercancia(raw: any): PaginaMercancia {
     return {
         ...cabecera(raw),
         total: toInt(raw?.total),
         tiendas: tiendas(raw?.tiendas),
         mercancia: toArray(raw?.mercancia).map((m: any): FilaMercancia => ({
-            ids: textosNoVacios(m?.ids), pieza: m?.pieza && typeof m.pieza === 'object' ? m.pieza : null, nombre: toText(m?.nombre),
+            ids: textosNoVacios(m?.ids), pieza: m?.pieza && typeof m.pieza === 'object' ? m.pieza : null, detalle: detalleMercancia(m?.detalle),
+            nombre: toText(m?.nombre),
             precio: toNumber(m?.precio), tiendas: textosNoVacios(m?.tiendas), magica: toBoolean(m?.magica), unidades: toIntOrNull(m?.unidades),
             nueva: toBoolean(m?.nueva), precioOriginal: toNumberOrNull(m?.precioOriginal), notas: textosNoVacios(m?.notas),
             maldita: m?.maldita ? { nombre: toText(m.maldita.nombre) } : null, seVaElDia: toIntOrNull(m?.seVaElDia),
@@ -137,7 +155,7 @@ export function leerConsultaConjuro(raw: any): ConsultaConjuro {
 
 export function leerEncargo(raw: any): Encargo {
     return {
-        id: toInt(raw?.id), quien: raw?.quien === 'personaje' ? 'personaje' : 'poblacion', que: raw?.que === 'mejora' ? 'mejora' : 'nueva',
+        id: toInt(raw?.id), quien: leerQuienHace(raw?.quien), que: raw?.que === 'mejora' ? 'mejora' : 'nueva',
         nombre: toText(raw?.nombre), idPersonajeEquipo: toIntOrNull(raw?.idPersonajeEquipo), idPoblacion: toIntOrNull(raw?.idPoblacion),
         lugar: toNullableText(raw?.lugar), po: toNumber(raw?.po), px: toInt(raw?.px), dias: toInt(raw?.dias), diaEntrega: toInt(raw?.diaEntrega),
         enCurso: raw?.estado === 'en_curso', faltan: Math.max(0, toInt(raw?.faltan)), listo: toBoolean(raw?.listo),
@@ -165,7 +183,7 @@ export function leerConsultaEncargo(raw: any): ConsultaEncargo {
         personaje: {
             ...opcion(el),
             requisitos: toArray(el?.requisitos).map((r: any) => ({
-                que: toText(r?.que), nombre: toText(r?.nombre), cumple: toBoolean(r?.cumple), tiene: toText(r?.tiene), conAyuda: !!r?.ayuda,
+                que: toText(r?.que), nombre: toText(r?.nombre), cumple: toBoolean(r?.cumple), tiene: toText(r?.tiene), noBajaDe: toIntOrNull(r?.noBajaDe), conAyuda: !!r?.ayuda,
             })),
             desglose: {
                 materiales: toNumber(el?.desglose?.materiales), piezaSinMagia: toNumber(el?.desglose?.piezaSinMagia), ayuda: toNumber(el?.desglose?.ayuda),

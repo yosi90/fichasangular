@@ -13,6 +13,32 @@ export function campanasQueDirige(campanas: readonly Campana[] | null | undefine
 }
 
 /**
+ * La política que lo deja todo: la de un personaje sin campaña y de la que parte una campaña nueva, que solo cambia lo suyo.
+ * Una norma nueva de las campañas se añade aquí.
+ */
+export const POLITICA_SIN_LIMITES: Readonly<Required<CampaignCreationPolicy>> = {
+    tiradaMinimaCaracteristica: null,
+    nepMaximoPersonajeNuevo: null,
+    maxTablasDadosCaracteristicas: null,
+    permitirHomebrewGeneral: true,
+    permitirVentajasDesventajas: true,
+    permitirIgnorarRestriccionesAlineamiento: true,
+    maxFuentesHomebrewGeneralesPorPersonaje: null,
+    permitirObjetosMagicos: true,
+    permitirObjetosAMedida: true,
+    precioMaximoPorObjeto: null,
+    permitirCopiarConjuros: true,
+    maxTiradasPuntosGolpe: null,
+    permitirClasesDeMonstruo: true,
+    permitirReciclaje: true,
+    permitirNivelesSustitucion: true,
+    permitirPuntuacionesFijas: true,
+    permitirNivelesEpicos: true,
+    permitirLineasDeSangre: true,
+    permitirTiendaGeneral: true,
+};
+
+/**
  * Qué homebrew deja la campaña: todo (`unrestricted`), hasta un número de fuentes (`limited`) o nada (`forbidden`).
  * Sin política (sin campaña, o un PNJ, que es del máster y queda fuera de la política de la campaña), todo.
  */
