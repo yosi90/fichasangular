@@ -13,26 +13,26 @@
     <div class="vender">
         <div class="comercio-tabla__marco" role="region" tabindex="0" aria-label="Lo que lleva" [attr.aria-busy]="cargando">
             <table class="comercio-tabla">
-                <thead><tr><th>Lo que lleva</th><th class="comercio-num">Le dan</th><th>Cantidad</th><th><span class="solo-lectores">Acciones</span></th></tr></thead>
+                <thead><tr><th>Lo que lleva</th><th class="comercio-num">Le dan</th><th class="vender__ancha">Cantidad</th><th><span class="solo-lectores">Acciones</span></th></tr></thead>
                 <tbody>
                     @for (pieza of piezas; track pieza.idPersonajeEquipo) {
                         <tr>
                             <td>
                                 <span class="comercio-tabla__nombre">{{nombre(pieza)}}{{tiene(pieza) > 1 ? ' × ' + tiene(pieza) : ''}}</span>
                                 @if (pieza.mensaje) { <span class="comercio-motivo">{{pieza.mensaje}}</span> }
+                                <!-- En estrecho no cabe la columna: cuántas vende, bajo el nombre. -->
+                                @if (tiene(pieza) > 1 && eleccion(pieza); as elegida) {
+                                    <div class="vender__estrecha"><ng-container [ngTemplateOutlet]="cantidad" [ngTemplateOutletContext]="{ pieza, elegida }"></ng-container></div>
+                                }
                             </td>
                             <td class="comercio-num">
                                 {{pieza.daPorUnidad === null ? '—' : textoPrecio(pieza.compran > 0 ? pieza.po : pieza.daPorUnidad)}}
                                 @if (tiene(pieza) > 1 && pieza.daPorUnidad !== null) { <span class="comercio-tabla__bajo">{{textoPrecio(pieza.daPorUnidad)}} cada una</span> }
                             </td>
-                            <td>
+                            <td class="vender__ancha">
                                 @if (eleccion(pieza); as elegida) {
                                     @if (tiene(pieza) > 1) {
-                                        <label class="comercio-campo vender__cantidad">
-                                            <span class="solo-lectores">Cuántas vende de {{nombre(pieza)}}</span>
-                                            <input type="number" min="1" step="1" [max]="tiene(pieza)" [ngModel]="elegida.cantidad" [disabled]="tienda.guardando || vendiendo"
-                                                (ngModelChange)="cambiarCantidad(pieza, $event)">
-                                        </label>
+                                        <ng-container [ngTemplateOutlet]="cantidad" [ngTemplateOutletContext]="{ pieza, elegida }"></ng-container>
                                     } @else { 1 }
                                 } @else { {{tiene(pieza)}} }
                             </td>
@@ -73,3 +73,11 @@
         </section>
     </div>
 }
+
+<ng-template #cantidad let-pieza="pieza" let-elegida="elegida">
+    <label class="comercio-campo vender__cantidad">
+        <span class="solo-lectores">Cuántas vende de {{nombre(pieza)}}</span>
+        <input type="number" min="1" step="1" [max]="tiene(pieza)" [ngModel]="elegida.cantidad" [disabled]="tienda.guardando || vendiendo"
+            (ngModelChange)="cambiarCantidad(pieza, $event)">
+    </label>
+</ng-template>

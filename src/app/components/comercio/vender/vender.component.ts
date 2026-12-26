@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, Input, OnChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -25,7 +26,7 @@ interface PiezaElegida {
     selector: 'app-vender',
     templateUrl: './vender.component.html',
     styleUrls: ['./vender.component.sass'],
-    imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
+    imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, NgTemplateOutlet],
 })
 export class VenderComponent implements OnChanges {
     @Input({ required: true }) tienda!: TiendaDeSesion;

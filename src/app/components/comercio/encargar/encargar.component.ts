@@ -2,7 +2,7 @@ import { Component, Input, OnChanges, ViewContainerRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { catchError, firstValueFrom, of, take } from 'rxjs';
+import { firstValueFrom, take } from 'rxjs';
 import { CatalogoBuscadorComponent, OpcionCatalogo, opcionesDeCatalogo } from 'src/app/components/shared/catalogo-buscador/catalogo-buscador.component';
 import {
     ConsultaConjuro, ConsultaEncargo, Encargo, MotivoComercio, OpcionEncargo, PedidoEncargo, QuienHace, RequisitoEncargo,
@@ -14,8 +14,10 @@ import {
     loPermiteTodo, nombreDePieza, textoCuandoSeRecoge, textoDias, textoEntrega, textoMotivos, textoQuienLoHace,
 } from 'src/app/services/utils/comercio-texto';
 import { textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { esEpico } from 'src/app/services/utils/niveles-epicos';
-import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
+import { normalizarTexto, redondearCentesimas, toInt } from 'src/app/services/utils/normalizacion';
+import { AlDejarDeEscribir } from 'src/app/services/utils/teclado';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import {
     ArticuloTienda, BONIFICADOR_TOTAL_MAXIMO, MEJORA_EPICA_MAXIMA, MEJORA_MAXIMA, PiezaTienda, aptitudesAplicables, aptitudesConSuPrevia,
@@ -28,8 +30,6 @@ export type QueEncarga = 'nueva' | 'mejora' | 'conjuro';
 
 /** Las aptitudes que se ven antes de «Ver todas las que admite». */
 const APTITUDES_A_LA_VISTA = 8;
-/** Lo que se espera al escribir antes de volver a preguntar, en milisegundos. */
-const ESPERA_AL_ESCRIBIR = 300;
 /** Los motivos de «la hace él» que ya salen en la lista de lo que pide. */
 const EN_LO_QUE_PIDE: ReadonlySet<string> = new Set(['sin_dote', 'sin_nivel', 'sin_conjuro', 'dinero_insuficiente', 'experiencia_insuficiente']);
 
@@ -85,10 +85,11 @@ export class EncargarComponent implements OnChanges {
     /** Por qué no se puede ni preguntar (la pieza no es de gran calidad…): repetirlo no sirve. */
     rechazo = '';
     errorAlGuardar = '';
+    cargandoAptitudes = true;
     private articulos: ArticuloTienda[] = [];
     private catalogoAptitudes: EncantamientoDetalle[] = [];
     private peticion = 0;
-    private espera: ReturnType<typeof setTimeout> | null = null;
+    private readonly alParar = new AlDejarDeEscribir();
 
     constructor(private equipo: EquipoService, private sitio: ViewContainerRef) { }
 
@@ -134,11 +135,8 @@ export class EncargarComponent implements OnChanges {
     elegirQue(que: QueEncarga): void {
         this.que = que;
         this.limpiar();
-        if (que === 'conjuro' && this.opcionesConjuros.length < 1)
-            void this.tienda.catalogo.conjuros().then((conjuros) => this.opcionesConjuros = opcionesDeCatalogo(conjuros));
-        if (que === 'mejora' && this.catalogoAptitudes.length < 1)
-            void this.leerCatalogo();
         void this.preguntar();
+        void this.leerCatalogo();
     }
 
     async elegirNueva(): Promise<void> {
@@ -274,7 +272,7 @@ export class EncargarComponent implements OnChanges {
 
     get queda(): number {
         const cuesta = this.que === 'conjuro' ? this.conjuro?.precio ?? 0 : this.opcion?.po ?? 0;
-        return Math.round((this.tienda.saldo - cuesta) * 100) / 100;
+        return redondearCentesimas(this.tienda.saldo - cuesta);
     }
 
     /** Si el máster puede permitir todo lo que lo impide. */
@@ -324,6 +322,11 @@ export class EncargarComponent implements OnChanges {
         this.trasGuardar(resultado.hecho, resultado.error);
     }
 
+    reintentar(): void {
+        void this.preguntar();
+        void this.leerCatalogo();
+    }
+
     async preguntar(): Promise<void> {
         const peticion = ++this.peticion;
         const pedido = this.que === 'conjuro' ? null : this.pedido();
@@ -352,7 +355,7 @@ export class EncargarComponent implements OnChanges {
                 return;
             this.consulta = null;
             this.conjuro = null;
-            const mensaje = `${error?.message ?? ''}` || 'No se ha podido preguntar.';
+            const mensaje = mensajeDeError(error, 'No se ha podido preguntar.');
             if ([400, 409].includes(error?.status))
                 this.rechazo = mensaje;
             else
@@ -381,9 +384,7 @@ export class EncargarComponent implements OnChanges {
     }
 
     private preguntarAlParar(): void {
-        if (this.espera !== null)
-            clearTimeout(this.espera);
-        this.espera = setTimeout(() => void this.preguntar(), ESPERA_AL_ESCRIBIR);
+        this.alParar.esperar(() => void this.preguntar());
     }
 
     /** Lo que se pregunta y se encarga; `null` si falta elegir algo. En una mejora, solo lo que cambia. */
@@ -425,11 +426,22 @@ export class EncargarComponent implements OnChanges {
         return [...this.deLaPieza, ...this.aptitudes];
     }
 
+    /** Lo que se elige de una lista: los conjuros o, al mejorar, las aptitudes que admite cada pieza. */
     private async leerCatalogo(): Promise<void> {
-        [this.articulos, this.catalogoAptitudes] = await Promise.all([
-            this.tienda.catalogo.articulos(),
-            firstValueFrom(this.equipo.getEncantamientos().pipe(take(1), catchError(() => of([] as EncantamientoDetalle[])))),
-        ]);
+        const { que } = this;
+        try {
+            if (que === 'conjuro' && this.opcionesConjuros.length < 1)
+                this.opcionesConjuros = opcionesDeCatalogo(await this.tienda.catalogo.conjuros());
+            if (que === 'mejora' && this.cargandoAptitudes) {
+                [this.articulos, this.catalogoAptitudes] = await Promise.all([
+                    this.tienda.catalogo.articulos(), firstValueFrom(this.equipo.getEncantamientos().pipe(take(1))),
+                ]);
+                this.cargandoAptitudes = false;
+            }
+        } catch {
+            if (que === this.que)
+                this.error = `No se han podido leer ${que === 'conjuro' ? 'los conjuros' : 'las aptitudes'}.`;
+        }
     }
 
     private delCatalogo(titulo: string): Promise<PiezaTienda | null> {

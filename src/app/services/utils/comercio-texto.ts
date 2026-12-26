@@ -100,6 +100,7 @@ export function textoDetalle(detalle: DetalleMercancia | null): string {
     const ataques = arma ? [arma.ataque, arma.ataque2].filter((ataque): ataque is number => !!ataque).map((ataque) => textoConSigno(ataque)).join('/') : '';
     return [
         arma?.dano ? `Daño ${arma.dano}` : '',
+        ...(arma?.danosExtra ?? []).map((extra) => `+${extra.dados}${extra.tipoDano ? ` de ${extra.tipoDano.toLowerCase()}` : ''}${extra.condicion ? ` (${extra.condicion})` : ''}`),
         arma?.critico ?? '',
         ataques ? `${ataques} al ataque` : '',
         armadura ? `CA ${textoConSigno(armadura.ca)}` : '',

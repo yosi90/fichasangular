@@ -132,6 +132,19 @@ describe('EncargarComponent', () => {
         expect(tienda.apuntar).toHaveBeenCalledOnceWith({ tipo: 'conjuro_lanzado', idPoblacion: 3, idConjuro: 5 }, 'Le han lanzado Curar heridas leves.');
     });
 
+    it('si no se leen los conjuros, lo dice y «Reintentar» los vuelve a pedir', async () => {
+        const conjuros = tienda.catalogo.conjuros;
+        tienda.catalogo.conjuros = async () => { throw new Error('sin red'); };
+        component.elegirQue('conjuro');
+        await estable();
+        expect(raiz().querySelector('.comercio-error')?.textContent).toContain('No se han podido leer los conjuros.');
+        tienda.catalogo.conjuros = conjuros;
+        raiz().querySelector<HTMLButtonElement>('.comercio-error button')!.click();
+        await estable();
+        expect(raiz().querySelector('.comercio-error')).toBeNull();
+        expect(component.opcionesConjuros.map((o) => o.nombre)).toEqual(['Curar heridas leves']);
+    });
+
     it('el jugador recoge lo que está listo; el máster, también antes de tiempo', async () => {
         const pendiente = crearEncargo();
         expect(component.puedeRecoger(pendiente)).toBeFalse();

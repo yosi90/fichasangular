@@ -149,8 +149,11 @@ export interface DetalleMercancia {
     encantamientos: { id: number; nombre: string; cabeza: number; }[];
     material: { id: number; nombre: string; } | null;
     conjuro: { id: number; nombre: string; } | null;
-    /** `ataque2`, el de la otra cabeza de un arma doble. */
-    arma: { dano: string | null; critico: string | null; ataque: number; ataque2: number | null; } | null;
+    /** `ataque2`, el de la otra cabeza de un arma doble; `danosExtra`, los dados de sus aptitudes (el fuego de *flamígera*). */
+    arma: {
+        dano: string | null; critico: string | null; ataque: number; ataque2: number | null;
+        danosExtra: { dados: string; tipoDano: string | null; condicion: string | null; }[];
+    } | null;
     armadura: { esEscudo: boolean; ca: number; bonDes: number | null; penalizador: number; falloArcano: number; } | null;
 }
 

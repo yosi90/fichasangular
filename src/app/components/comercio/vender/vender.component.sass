@@ -21,6 +21,9 @@
 .vender__cantidad
     width: 90px
 
+.vender__estrecha
+    display: none
+
 .vender__linea
     display: flex
     align-items: center
@@ -49,3 +52,15 @@
 @container (max-width: 860px)
     .vender
         grid-template-columns: minmax(0, 1fr)
+
+@container (max-width: 480px)
+    .vender__ancha
+        display: none
+
+    .vender__estrecha
+        display: block
+        margin-top: 6px
+
+    .comercio-tabla
+        th, td
+            padding-inline: 8px

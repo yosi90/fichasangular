@@ -46,7 +46,7 @@
             <div class="comercio-par"><dt>Guardias y milicia</dt><dd>{{formatoNumero(master.guardias)}} y {{formatoNumero(master.milicia)}}</dd></div>
             @if (master.condestable) { <div class="comercio-par"><dt>Condestable</dt><dd>{{master.condestable}}</dd></div> }
             @for (centro of master.centrosDePoder; track $index) {
-                <div class="comercio-par"><dt>Quién manda</dt><dd class="gente__centro">{{centro.tipo}}, {{centro.alineamiento}}</dd></div>
+                <div class="comercio-par"><dt>Centro de poder</dt><dd>{{centro.tipo}} · {{centro.alineamiento}}</dd></div>
             }
         </dl>
         @if (cuantasClases > 0) {

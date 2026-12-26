@@ -39,7 +39,7 @@ export class PoblacionGenteComponent implements OnInit {
     constructor(private comercio: ComercioService, private catalogo: CatalogoTiendaService, private manualSvc: ManualService) { }
 
     ngOnInit(): void {
-        void this.catalogo.conjuros().then((conjuros) => this.conjuros = opcionesDeCatalogo(conjuros));
+        void this.catalogo.conjuros().then((conjuros) => this.conjuros = opcionesDeCatalogo(conjuros)).catch(() => this.error = 'No se han podido leer los conjuros.');
         // Los nombres de lo que sobra y falta y de los manuales; si no llegan, se ven sus claves.
         void this.comercio.opciones().then((opciones) => this.mercancias = new Map(opciones.mercancias.map((m) => [m.clave, m.nombre])), () => undefined);
         void firstValueFrom(this.manualSvc.getManuales().pipe(take(1)))

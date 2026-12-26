@@ -77,7 +77,7 @@
                                 <button type="button" class="encargar__aptitud" [attr.aria-pressed]="tieneAptitud(a)" [disabled]="tienda.guardando" (click)="alternarAptitud(a)">
                                     <span>{{a.Nombre}}</span><span class="encargar__coste">{{textoCosteAptitud(a)}}</span>
                                 </button>
-                            } @empty { <p class="comercio-nota">No admite ninguna{{busqueda.trim() ? ' con ese nombre' : ''}}.</p> }
+                            } @empty { <p class="comercio-nota">{{cargandoAptitudes ? 'Cargando…' : busqueda.trim() ? 'No admite ninguna con ese nombre.' : 'No admite ninguna.'}}</p> }
                         </div>
                         @if (aLaVista.length < admite.length) {
                             <button type="button" class="comercio-enlace encargar__todas" (click)="verTodas = true">Ver todas las que admite ({{admite.length}})</button>
@@ -86,7 +86,8 @@
                 }
             }
             @case ('conjuro') {
-                <app-catalogo-buscador etiqueta="Conjuro" [opciones]="opcionesConjuros" [valor]="idConjuro" [deshabilitado]="tienda.guardando" (elegir)="elegirConjuro($event)"></app-catalogo-buscador>
+                <app-catalogo-buscador etiqueta="Conjuro" [opciones]="opcionesConjuros" [valor]="idConjuro" [deshabilitado]="tienda.guardando || opcionesConjuros.length < 1"
+                    [placeholder]="opcionesConjuros.length < 1 ? 'Cargando…' : ''" (elegir)="elegirConjuro($event)"></app-catalogo-buscador>
                 @if (idConjuro) {
                     <label class="comercio-campo encargar__cuantas">
                         Nivel de lanzador
@@ -111,7 +112,7 @@
         @if (error) {
             <div class="bloque-error comercio-error" role="alert">
                 {{error}}
-                <button mat-stroked-button type="button" (click)="preguntar()">Reintentar</button>
+                <button mat-stroked-button type="button" (click)="reintentar()">Reintentar</button>
             </div>
         } @else if (rechazo) {
             <p class="encargar__motivos" role="alert">{{rechazo}}</p>

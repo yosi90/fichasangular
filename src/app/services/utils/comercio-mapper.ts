@@ -109,7 +109,12 @@ function detalleMercancia(raw: any): DetalleMercancia | null {
         encantamientos: toArray(raw.encantamientos).map((e: any) => ({ ...idNombreFicha(e), cabeza: toInt(e?.cabeza, 1) })),
         material: raw.material ? idNombreFicha(raw.material) : null,
         conjuro: raw.conjuro ? idNombreFicha(raw.conjuro) : null,
-        arma: arma ? { dano: toNullableText(arma.dano), critico: toNullableText(arma.critico), ataque: toInt(arma.ataque), ataque2: toIntOrNull(arma.ataque2) } : null,
+        arma: arma ? {
+            dano: toNullableText(arma.dano), critico: toNullableText(arma.critico), ataque: toInt(arma.ataque), ataque2: toIntOrNull(arma.ataque2),
+            danosExtra: toArray(arma.danosExtra).map((extra: any) => ({
+                dados: toText(extra?.dados), tipoDano: toNullableText(extra?.tipoDano?.nombre), condicion: toNullableText(extra?.condicion),
+            })),
+        } : null,
         armadura: armadura ? {
             esEscudo: toBoolean(armadura.esEscudo), ca: toInt(armadura.ca), bonDes: toIntOrNull(armadura.bonDes), penalizador: toInt(armadura.penalizador),
             falloArcano: toInt(armadura.falloArcano),

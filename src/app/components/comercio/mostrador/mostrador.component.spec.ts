@@ -9,7 +9,7 @@ describe('MostradorComponent', () => {
         maldita: { nombre: 'Anillo de torpeza' },
     });
     const espada = crearFila({
-        detalle: { encantamientos: [], material: null, conjuro: null, arma: { dano: '1d8', critico: '19-20/x2', ataque: 0, ataque2: null }, armadura: null },
+        detalle: { encantamientos: [], material: null, conjuro: null, arma: { dano: '1d8', critico: '19-20/x2', ataque: 0, ataque2: null, danosExtra: [] }, armadura: null },
     });
     let comercio: jasmine.SpyObj<ComercioService>;
     let fixture: ComponentFixture<MostradorComponent>;

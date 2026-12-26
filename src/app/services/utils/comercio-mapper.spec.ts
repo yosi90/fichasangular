@@ -57,7 +57,17 @@ describe('comercio-mapper (lo que responden las poblaciones, las ventas y los en
         expect(pagina.total).toBe(2);
         expect(pagina.mercancia[0].maldita).toEqual({ nombre: 'Bolsa devoradora' });
         expect(pagina.mercancia[0].precioOriginal).toBe(2600);
-        expect(pagina.mercancia[1]).toEqual(jasmine.objectContaining({ pieza: null, unidades: null, nueva: false, seVaElDia: null, notas: [] }));
+        expect(pagina.mercancia[1]).toEqual(jasmine.objectContaining({ pieza: null, unidades: null, nueva: false, seVaElDia: null, notas: [], detalle: null }));
+    });
+
+    it('el detalle de una pieza a la venta: sus cifras y los daños que añaden sus aptitudes', () => {
+        const [fila] = leerMercancia({ ...cabecera, total: 1, tiendas: [], mercancia: [{ ids: ['a'], nombre: 'Espada larga +1 flamígera', precio: 8315, magica: true, detalle: {
+            encantamientos: [{ id: 3, nombre: 'Flamígera', cabeza: 1 }], material: null, conjuro: null, armadura: null,
+            arma: { dano: '1d8+1', critico: '19-20/x2', ataque: 1, ataque2: null, danosExtra: [{ origen: 'Flamígera', dados: '1d6', tipoDano: { id: 11, nombre: 'Fuego' }, condicion: null }] },
+        } }] }).mercancia;
+        expect(fila.detalle!.arma).toEqual({ dano: '1d8+1', critico: '19-20/x2', ataque: 1, ataque2: null, danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }] });
+        expect(fila.detalle!.encantamientos).toEqual([{ id: 3, nombre: 'Flamígera', cabeza: 1 }]);
+        expect(fila.detalle!.armadura).toBeNull();
     });
 
     it('un encargo y la consulta de uno: cada manera con sus motivos y sus requisitos', () => {
