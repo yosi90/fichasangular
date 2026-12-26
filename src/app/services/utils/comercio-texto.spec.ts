@@ -2,7 +2,7 @@ import { DetalleMercancia } from 'src/app/interfaces/comercio';
 import { DETALLE_VACIO } from 'src/testing/comercio';
 import { crearEquipoFichaApi } from 'src/testing/equipo-api';
 import {
-    lineaParaElJugador, lineaPoblacion, loPermiteTodo, nombreDePieza, nombrePoblacion, textoCuandoSeRecoge, textoDetalle, textoEntrega, textoMotivos,
+    casosDelDetalle, lineaParaElJugador, lineaPoblacion, loPermiteTodo, nombreDePieza, nombrePoblacion, textoCuandoSeRecoge, textoDetalle, textoEntrega, textoMotivos,
     textoQuienLoHace,
 } from './comercio-texto';
 import { normalizarPiezasEquipo } from './personaje-equipo-mapper';
@@ -42,6 +42,8 @@ describe('comercio-texto', () => {
         const pieza = { ...base, nombre: 'Espada larga', conjuro: null, material: null, encantamientos: [], bonificadorMejora: 0, bonificadorMejora2: null, granCalidad: true };
         expect(nombreDePieza(pieza)).toBe('Espada larga (gran calidad)');
         expect(nombreDePieza({ ...pieza, bonificadorMejora: 1, encantamientos: [{ id: 1, nombre: 'Flamígera', cabeza: 1 }] })).toBe('Espada larga +1 (flamígera)');
+        expect(nombreDePieza({ ...pieza, tamano: { id: 4, nombre: 'Pequeño' } })).toBe('Espada larga (gran calidad, tamaño pequeño)');
+        expect(nombreDePieza({ ...pieza, tamano: { id: 5, nombre: 'Mediano' } })).toBe('Espada larga (gran calidad)');
         expect(nombreDePieza(null, 'Daga')).toBe('Daga');
     });
 
@@ -50,14 +52,19 @@ describe('comercio-texto', () => {
         const arma = { dano: '1d8+1', critico: '19-20/x2', ataque: 1, ataque2: null, danosExtra: [], incrementoDistancia: null, mejoraPorPoder: null };
         expect(textoDetalle({ detalle: null, peso: null })).toBe('');
         expect(texto({ arma: { ...arma, danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }, { dados: '2d6', tipoDano: null, condicion: 'contra malignos' }] } }))
-            .toBe('Daño 1d8+1 · +1d6 de fuego, +2d6 (contra malignos) · 19-20/x2 · +1 al ataque');
+            .toBe('Daño 1d8+1 más 1d6 de fuego · 19-20/x2 · +1 al ataque');
         expect(texto({ arma: { ...arma, dano: null, critico: null, ataque: 0 } })).toBe('');
+        expect(texto({ tamano: { id: 4, nombre: 'Pequeño' }, arma: { ...arma, dano: '1d6+1' } }, 2)).toBe('Tamaño pequeño · Daño 1d6+1 · 19-20/x2 · +1 al ataque · 2 lb');
+        expect(texto({ tamano: { id: 5, nombre: 'Mediano' } }, 4)).toBe('4 lb');
         expect(texto({ encantamientos: [{ id: 1, nombre: 'Fortificación leve', cabeza: 1 }], material: { id: 2, nombre: 'Mithral' },
             armadura: { esEscudo: false, ca: 9, bonDes: 1, penalizador: -6, falloArcano: 35 }, fortificacion: { criticos: 25, furtivos: 25, origenes: [], condicionales: [] } }, 50))
             .toBe('CA +9 · Destreza máxima +1 · Penalizador -6 · Anula el 25% de críticos y furtivos · 50 lb');
         expect(texto({ arma: { ...arma, incrementoDistancia: { pies: 200, maximo: 2000, origenes: ['Distante'], condicionales: [] },
             mejoraPorPoder: { origen: 'Psíquica', puntos: 0, mejora: 1, tramos: [{ desde: 0, mejora: 1 }, { desde: 130, mejora: 5 }] } } }))
             .toBe('Daño 1d8+1 · 19-20/x2 · +1 al ataque · Incremento de distancia 200 pies (hasta 2000) · Psíquica: de +1 a +5 según los puntos de poder');
-        expect(texto({ municion: { danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }] } }, 0.15)).toBe('+1d6 de fuego · 0,15 lb');
+        expect(texto({ municion: { danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }] } }, 0.15)).toBe('Añade 1d6 de fuego · 0,15 lb');
+        expect(casosDelDetalle({ ...DETALLE_VACIO, arma: { ...arma, danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }, { dados: '2d6', tipoDano: null, condicion: 'contra malignos' }] } }))
+            .toEqual(['Contra malignos, más 2d6']);
+        expect(casosDelDetalle(null)).toEqual([]);
     });
 });

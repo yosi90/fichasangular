@@ -53,9 +53,13 @@
 .vista__a-ojo::first-letter
     text-transform: uppercase
 
-.vista__cambiar
-    font-size: 13px
-    font-weight: 400
+.vista__dinero
+    display: flex
+    align-items: center
+    white-space: nowrap
+
+    button
+        margin: -10px 0
 
 .vista__interruptores
     display: flex
@@ -68,15 +72,20 @@
 
 .vista__aviso
     display: flex
-    align-items: center
-    gap: 4px 14px
+    align-items: flex-start
+    gap: 4px
     padding: 4px 6px 4px 14px
     font-size: 14px
     color: $ficha-texto
     @include ficha-tarjeta
 
-    span
-        flex: 1 1 0
+.vista__aviso-texto
+    display: flex
+    flex: 1 1 0
+    flex-direction: column
+    align-items: flex-start
+    gap: 6px
+    padding: 8px 0
 
 .vista__panel
     min-width: 0
@@ -88,6 +97,16 @@
     .vista__cabecera button
         min-height: 44px
         flex: 1 1 auto
+
+    // El dinero y su lápiz, en una línea.
+    .comercio-franja__dato
+        padding-inline: 12px
+
+    .vista__dinero button
+        width: 44px
+        height: 44px
+        padding: 10px
+        margin-right: -12px
 
     .vista__interruptores
         flex: 1 1 100%

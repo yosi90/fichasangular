@@ -150,6 +150,8 @@ export interface PoblacionDetalle extends CabeceraPoblacion {
 export interface DetalleMercancia {
     encantamientos: { id: number; nombre: string; cabeza: number; }[];
     material: { id: number; nombre: string; } | null;
+    /** `null`, el de quien la lleve. */
+    tamano: { id: number; nombre: string; } | null;
     conjuro: { id: number; nombre: string; } | null;
     /** `ataque2`, el de la otra cabeza de un arma doble; `danosExtra`, los dados de sus aptitudes (el fuego de *flamígera*). */
     arma: {
@@ -237,7 +239,7 @@ export interface PasoDelTiempo {
     poblaciones: { id: number; nombre: string | null; nuevas: number; retiradas: number; }[];
 }
 
-/** `POST …/conjuro`: si hay quien lo lance y lo que cobra; `loHace`, solo para el máster. */
+/** `POST …/conjuro`: si hay quien lo lance, quién (`loHace`) y lo que cobra. */
 export interface ConsultaConjuro {
     puede: boolean;
     motivos: MotivoComercio[];

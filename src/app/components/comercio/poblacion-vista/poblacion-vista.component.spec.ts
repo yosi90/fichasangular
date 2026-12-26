@@ -89,6 +89,22 @@ describe('PoblacionVistaComponent', () => {
         await component.pasarDias();
         expect(comercio.pasarDias).toHaveBeenCalledOnceWith(7, 7);
         expect(component.aviso).toEqual({ texto: 'Han pasado 7 días: se han ido 24 piezas y han llegado 23.', hayNuevas: true });
+        await estable();
+        const boton = Array.from(raiz().querySelectorAll<HTMLButtonElement>('.vista__aviso button'));
+        expect(boton.map((b) => b.getAttribute('aria-label') ?? b.textContent!.trim())).toEqual(['Ver lo nuevo', 'Quitar el aviso']);
+        boton[1].click();
+        await estable();
+        expect(raiz().querySelector('.vista__aviso')).toBeNull();
+    });
+
+    it('el lápiz cambia el dinero; vacío, todo el que mueve', async () => {
+        const pregunta = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true, value: '500' } as any);
+        raiz().querySelector<HTMLButtonElement>('[aria-label="Cambiar el dinero"]')!.click();
+        await estable();
+        expect(comercio.cambiar.calls.mostRecent().args[2]).toEqual({ revision: 5, dinero: 500 });
+        pregunta.and.resolveTo({ isConfirmed: true, value: '' } as any);
+        await component.cambiarDinero();
+        expect(comercio.cambiar.calls.mostRecent().args[2]).toEqual({ revision: 5, dinero: null });
     });
 
     it('descubre una maldita solo tras confirmarlo', async () => {

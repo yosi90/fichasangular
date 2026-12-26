@@ -9,7 +9,7 @@ describe('MostradorComponent', () => {
         maldita: { nombre: 'Anillo de torpeza' },
     });
     const espada = crearFila({
-        peso: 4, detalle: { ...DETALLE_VACIO, arma: { dano: '1d8', critico: '19-20/x2', ataque: 0, ataque2: null, danosExtra: [], incrementoDistancia: null, mejoraPorPoder: null } },
+        peso: 4, detalle: { ...DETALLE_VACIO, arma: { dano: '1d8', critico: '19-20/x2', ataque: 0, ataque2: null, danosExtra: [{ dados: '1d10', tipoDano: 'Fuego', condicion: 'en un crítico' }], incrementoDistancia: null, mejoraPorPoder: null } },
     });
     let comercio: jasmine.SpyObj<ComercioService>;
     let fixture: ComponentFixture<MostradorComponent>;
@@ -40,6 +40,7 @@ describe('MostradorComponent', () => {
         expect(comercio.mercancia.calls.allArgs().map(([, , f]) => [f!.magica, f!.limit, f!.vista])).toEqual([[true, 4, 'jugador'], [false, 25, 'jugador']]);
         expect(raiz().querySelectorAll('table').length).toBe(2);
         expect(raiz().textContent).toContain('Daño 1d8 · 19-20/x2 · 4 lb');
+        expect(raiz().textContent).toContain('En un crítico, más 1d10 de fuego');
         expect(raiz().textContent).toContain('10 o más');
         expect(raiz().textContent).toContain('Ver las 40');
     });
@@ -64,7 +65,7 @@ describe('MostradorComponent', () => {
     it('el máster ve una tabla, sabe lo que es la maldita y cambia el precio en la fila', async () => {
         await crear({ vista: 'master', gestiona: true });
         expect(raiz().querySelectorAll('table').length).toBe(1);
-        expect(raiz().textContent).toContain('En realidad, Anillo de torpeza. Solo lo ves tú.');
+        expect(raiz().textContent).toContain('En realidad, anillo de torpeza. Solo lo ves tú.');
 
         const cambios: unknown[] = [];
         const mostrador = fixture.componentInstance;
@@ -75,6 +76,16 @@ describe('MostradorComponent', () => {
         mostrador.precioNuevo = null;
         mostrador.guardarPrecio(anillo);
         expect(cambios).toEqual([[['1-0-1', '1-0-2'], 2000], [['1-0-1', '1-0-2'], null]]);
+    });
+
+    it('«Nueva» se dice en la lista completa, no con «Solo lo que acaba de llegar»', async () => {
+        comercio.mercancia.and.callFake(async () => crearPagina([{ ...anillo, nueva: true }]));
+        await crear({ vista: 'master', gestiona: true });
+        const etiquetas = () => Array.from(raiz().querySelectorAll('.comercio-etiqueta')).map((e) => e.textContent!.trim());
+        expect(etiquetas()).toEqual(['Maldita', 'Nueva']);
+        fixture.componentRef.setInput('verNuevas', 1);
+        await estable();
+        expect(etiquetas()).toEqual(['Maldita']);
     });
 
     it('una tienda sin nada mágico enseña lo corriente', async () => {

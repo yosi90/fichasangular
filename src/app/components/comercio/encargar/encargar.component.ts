@@ -28,8 +28,14 @@ import type { TiendaDeSesion } from '../tienda-de-sesion';
 
 export type QueEncarga = 'nueva' | 'mejora' | 'conjuro';
 
-/** Las aptitudes que se ven antes de «Ver todas las que admite». */
-const APTITUDES_A_LA_VISTA = 8;
+/** Las aptitudes que se ven antes de «Ver todas las que admite»: las más baratas del manual básico, que son las que casi todos buscan. */
+const APTITUDES_A_LA_VISTA = 12;
+const MANUAL_BASICO = 'Guía del Dungeon Master';
+/** Para ordenarlas por lo que cuestan: el equivalente de la que suma al bonificador o su precio fijo. */
+function costeAptitud(aptitud: EncantamientoDetalle): number {
+    return aptitud.Modificador > 0 ? aptitud.Modificador ** 2 * 1000 : aptitud.Coste;
+}
+
 /** Los motivos de «la hace él» que ya salen en la lista de lo que pide. */
 const EN_LO_QUE_PIDE: ReadonlySet<string> = new Set(['sin_dote', 'sin_nivel', 'sin_conjuro', 'dinero_insuficiente', 'experiencia_insuficiente']);
 
@@ -191,8 +197,11 @@ export class EncargarComponent implements OnChanges {
 
     get aLaVista(): EncantamientoDetalle[] {
         const admite = this.admite;
-        return this.verTodas || this.busqueda.trim() ? admite
-            : admite.filter((aptitud, indice) => indice < APTITUDES_A_LA_VISTA || this.tieneAptitud(aptitud));
+        if (this.verTodas || this.busqueda.trim())
+            return admite;
+        const basicas = admite.filter((aptitud) => aptitud.Manual?.Nombre === MANUAL_BASICO);
+        const primeras = new Set([...(basicas.length > 0 ? basicas : admite)].sort((a, b) => costeAptitud(a) - costeAptitud(b)).slice(0, APTITUDES_A_LA_VISTA));
+        return admite.filter((aptitud) => primeras.has(aptitud) || this.tieneAptitud(aptitud));
     }
 
     get total(): number {

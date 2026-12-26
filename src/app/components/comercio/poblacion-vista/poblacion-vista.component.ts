@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import { confirmarAccion } from 'src/app/components/base/user-profile/perfil-acciones';
@@ -40,7 +41,7 @@ const DIAS_COMO_MUCHO = 3650;
     templateUrl: './poblacion-vista.component.html',
     styleUrls: ['./poblacion-vista.component.sass'],
     imports: [
-        MatButtonModule, MatIconModule, MatMenuModule, MatSlideToggleModule, MostradorComponent, PiezaNuevaComponent, PoblacionEncargosComponent,
+        MatButtonModule, MatIconModule, MatMenuModule, MatSlideToggleModule, MatTooltipModule, MostradorComponent, PiezaNuevaComponent, PoblacionEncargosComponent,
         PoblacionFormularioComponent, PoblacionGenteComponent,
     ],
 })
@@ -179,7 +180,7 @@ export class PoblacionVistaComponent implements OnChanges, OnDestroy {
     }
 
     async renovar(): Promise<void> {
-        const texto = 'Se van todas las piezas mágicas que hay, también las que has puesto tú, y llegan otras. No pasa ningún día.';
+        const texto = 'Se van las piezas mágicas que hay y llegan otras. Las que has puesto tú se quedan. No pasa ningún día.';
         if (await confirmarAccion(texto, 'Renovar', '¿Renovar lo mágico?') && await this.cambiar({ renovar: true }))
             this.avisarDelPaso();
     }

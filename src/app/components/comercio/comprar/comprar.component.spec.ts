@@ -1,4 +1,4 @@
-import { crearFila, crearPoblacion } from 'src/testing/comercio';
+import { DETALLE_VACIO, crearFila, crearPoblacion } from 'src/testing/comercio';
 import { ComprarComponent, cuerpoDeLaCompra } from './comprar.component';
 
 describe('ComprarComponent', () => {
@@ -28,6 +28,12 @@ describe('ComprarComponent', () => {
             mercancia: ['1-0-1', '1-0-2', 'm-1', 'm-2'], piezas: [{ tipo: 'municion', id: 1, cantidad: 40 }], sinFicha: [{ nombre: 'Noche de posada', cantidad: 3 }],
         });
         expect([...campos]).toEqual([['mercancia[0]', 0], ['mercancia[1]', 0], ['piezas[0]', 1], ['sinFicha[0]', 2], ['mercancia[2]', 3], ['mercancia[3]', 3]]);
+    });
+
+    it('de dos piezas que se llaman igual, dice el tamaño de la que no es Mediana', () => {
+        const linea = (nombre: string) => ({ fila: crearFila({ detalle: { ...DETALLE_VACIO, tamano: { id: 1, nombre } } }), cantidad: 1 });
+        expect(component.lugares(linea('Pequeño'))).toContain('Tamaño pequeño · ');
+        expect(component.lugares(linea('Mediano'))).not.toContain('Tamaño');
     });
 
     it('junta las iguales, cuenta y suma; con más de lo que tiene no deja comprar', () => {

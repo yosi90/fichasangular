@@ -7,7 +7,7 @@ import { FilaMercancia } from 'src/app/interfaces/comercio';
 import { PersonajeCompraPiezaDto } from 'src/app/interfaces/personajes-api';
 import { CompraSesionDto } from 'src/app/interfaces/sesiones';
 import { nombresDeTiendas } from 'src/app/services/utils/comercio-texto';
-import { textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { textoPrecio, textoTamano } from 'src/app/services/utils/equipo-texto';
 import { redondearCentesimas } from 'src/app/services/utils/normalizacion';
 import { MostradorComponent } from '../mostrador/mostrador.component';
 import type { TiendaDeSesion } from '../tienda-de-sesion';
@@ -108,8 +108,9 @@ export class ComprarComponent implements OnChanges {
         return redondearCentesimas(linea.fila.precio * this.unidades(linea));
     }
 
+    /** Dónde la compra y, si no es de tamaño Mediano, el suyo: dos piezas pueden llamarse igual. */
     lugares(linea: LineaCompra): string {
-        return nombresDeTiendas(linea.fila.tiendas, this.tienda.poblacion?.tiendas ?? []);
+        return [textoTamano(linea.fila.detalle?.tamano), nombresDeTiendas(linea.fila.tiendas, this.tienda.poblacion?.tiendas ?? [])].filter(Boolean).join(' · ');
     }
 
     anadir(fila: FilaMercancia): void {

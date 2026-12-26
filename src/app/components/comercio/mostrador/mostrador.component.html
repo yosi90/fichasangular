@@ -108,11 +108,12 @@
                                         <span class="comercio-tabla__nombre">
                                             {{fila.nombre}}{{fila.magica && fila.ids.length > 1 ? ' × ' + fila.ids.length : ''}}
                                             @if (fila.maldita) { <span class="comercio-etiqueta comercio-etiqueta--aviso">Maldita</span> }
-                                            @if (fila.nueva) { <span class="comercio-etiqueta">Nueva</span> }
+                                            @if (fila.nueva && !soloNuevas) { <span class="comercio-etiqueta">Nueva</span> }
                                         </span>
                                         @if (textoDetalle(fila); as detalle) { <span class="comercio-tabla__bajo">{{detalle}}</span> }
+                                        @for (caso of casosDelDetalle(fila.detalle); track caso) { <span class="comercio-tabla__bajo">{{caso}}</span> }
                                         @if (verTienda) { <span class="comercio-tabla__bajo mostrador__bajo-tienda">{{nombresTiendas(fila)}}</span> }
-                                        @if (fila.maldita) { <span class="comercio-tabla__bajo mostrador__es">En realidad, {{fila.maldita.nombre}}. Solo lo ves tú.</span> }
+                                        @if (fila.maldita) { <span class="comercio-tabla__bajo mostrador__es">En realidad, {{minusculaInicial(fila.maldita.nombre)}}. Solo lo ves tú.</span> }
                                         @if (fila.notas.length > 0) { <span class="comercio-tabla__bajo mostrador__notas">{{fila.notas.join(', ')}}</span> }
                                     </td>
                                     @if (verTienda) { <td class="mostrador__col-tienda">{{nombresTiendas(fila)}}</td> }

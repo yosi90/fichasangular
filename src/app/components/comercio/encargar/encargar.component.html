@@ -18,7 +18,7 @@
     </section>
 }
 
-<div class="encargar">
+<div class="encargar" [class.encargar--conjuro]="que === 'conjuro'">
     <section class="comercio-tarjeta" aria-label="Lo que encarga">
         <div class="comercio-conmutador" role="group" aria-label="Qué encarga">
             <button type="button" [attr.aria-pressed]="que === 'nueva'" (click)="elegirQue('nueva')">Una nueva</button>
@@ -125,7 +125,7 @@
                     <div class="comercio-par"><dt>Le queda</dt><dd [class.comercio-motivo]="queda < 0">{{textoPrecio(queda)}}</dd></div>
                 </dl>
                 @if (conjuro.motivos.length > 0) { <p class="encargar__motivos">{{textoMotivos(conjuro.motivos)}}</p> }
-                <p class="comercio-nota">Se paga y se apunta. Lo que hace el conjuro no cambia la ficha.</p>
+                <p class="comercio-nota">No cambia la ficha.</p>
             } @else {
                 <p class="comercio-nota">{{cargando ? 'Preguntando…' : 'Elige el conjuro que quiere que le lancen.'}}</p>
             }

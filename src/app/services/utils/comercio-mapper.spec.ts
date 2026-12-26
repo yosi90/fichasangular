@@ -63,11 +63,12 @@ describe('comercio-mapper (lo que responden las poblaciones, las ventas y los en
 
     it('el detalle de una pieza a la venta: sus cifras y los daños que añaden sus aptitudes', () => {
         const [fila] = leerMercancia({ ...cabecera, total: 1, tiendas: [], mercancia: [{ ids: ['a'], nombre: 'Espada larga +1 flamígera', precio: 8315, magica: true, detalle: {
-            encantamientos: [{ id: 3, nombre: 'Flamígera', cabeza: 1 }], material: null, conjuro: null, armadura: null,
+            encantamientos: [{ id: 3, nombre: 'Flamígera', cabeza: 1 }], material: null, tamano: { id: 4, nombre: 'Pequeño' }, conjuro: null, armadura: null,
             arma: { dano: '1d8+1', critico: '19-20/x2', ataque: 1, ataque2: null, danosExtra: [{ origen: 'Flamígera', dados: '1d6', tipoDano: { id: 11, nombre: 'Fuego' }, condicion: null }] },
         } }] }).mercancia;
         expect(fila.detalle!.arma).toEqual({ dano: '1d8+1', critico: '19-20/x2', ataque: 1, ataque2: null, danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }],
             incrementoDistancia: null, mejoraPorPoder: null });
+        expect(fila.detalle!.tamano).toEqual({ id: 4, nombre: 'Pequeño' });
         expect(fila.detalle!.encantamientos).toEqual([{ id: 3, nombre: 'Flamígera', cabeza: 1 }]);
         expect([fila.detalle!.armadura, fila.detalle!.municion, fila.detalle!.fortificacion]).toEqual([null, null, null]);
     });

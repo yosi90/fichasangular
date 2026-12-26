@@ -17,6 +17,11 @@
     gap: 16px
     align-items: start
 
+// Del conjuro solo se dice quién lo lanza y lo que cuesta: las dos tarjetas acaban a la vez, sin hueco debajo de una.
+.encargar--conjuro
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr)
+    align-items: stretch
+
 .comercio-conmutador
     align-self: flex-start
     flex-wrap: wrap
@@ -205,5 +210,5 @@
     display: none
 
 @container (max-width: 860px)
-    .encargar
+    .encargar, .encargar--conjuro
         grid-template-columns: minmax(0, 1fr)

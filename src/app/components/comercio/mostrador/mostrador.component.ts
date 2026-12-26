@@ -6,9 +6,10 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { FilaMercancia, FiltrosMercancia, PaginaMercancia, PoblacionDetalle, TiendaPoblacion, VistaPoblacion } from 'src/app/interfaces/comercio';
 import { ComercioService } from 'src/app/services/comercio.service';
-import { nombresDeTiendas, textoDetalle } from 'src/app/services/utils/comercio-texto';
+import { casosDelDetalle, nombresDeTiendas, textoDetalle } from 'src/app/services/utils/comercio-texto';
 import { formatoNumero, textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
+import { minusculaInicial } from 'src/app/services/utils/formato-registros';
 import { redondearCentesimas } from 'src/app/services/utils/normalizacion';
 import { AlDejarDeEscribir } from 'src/app/services/utils/teclado';
 
@@ -69,6 +70,8 @@ export class MostradorComponent implements OnChanges {
 
     readonly textoPrecio = textoPrecio;
     readonly textoDetalle = textoDetalle;
+    readonly casosDelDetalle = casosDelDetalle;
+    readonly minusculaInicial = minusculaInicial;
     tienda: string | null = null;
     busqueda = '';
     filtrosAbiertos = false;

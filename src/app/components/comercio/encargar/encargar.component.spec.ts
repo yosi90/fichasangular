@@ -127,9 +127,21 @@ describe('EncargarComponent', () => {
         component.elegirConjuro(5);
         await estable();
         expect(tienda.comercio.conjuro).toHaveBeenCalledOnceWith(7, 3, 5, null);
+        expect(raiz().textContent).toContain('No cambia la ficha.');
         accion().click();
         await estable();
         expect(tienda.apuntar).toHaveBeenCalledOnceWith({ tipo: 'conjuro_lanzado', idPoblacion: 3, idConjuro: 5 }, 'Le han lanzado Curar heridas leves.');
+    });
+
+    it('sin buscar se ven las aptitudes más baratas de la Guía del Dungeon Master, no las primeras del abecedario', () => {
+        const de = (Id: number, Nombre: string, manual: string, Modificador = 1) => ({ Id, Nombre, Modificador, Coste: 0, Manual: { Id: 1, Nombre: manual, Pagina: 1 }, Aptitudes_previas: [] }) as any;
+        const guia = Array.from({ length: 13 }, (_, i) => de(100 + i, `Guía ${i}`, 'Guía del Dungeon Master', i === 0 ? 5 : 1));
+        spyOnProperty(component, 'admite').and.returnValue([de(1, 'Abofeteadora', 'El arcano completo'), ...guia]);
+        expect(component.aLaVista.map((a) => a.Nombre)).toEqual(guia.slice(1).map((a) => a.Nombre));
+        component.aptitudes = [guia[0]];
+        expect(component.aLaVista).toContain(guia[0]);
+        component.verTodas = true;
+        expect(component.aLaVista.length).toBe(14);
     });
 
     it('si no se leen los conjuros, lo dice y «Reintentar» los vuelve a pedir', async () => {

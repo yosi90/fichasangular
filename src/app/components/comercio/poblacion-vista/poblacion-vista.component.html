@@ -27,8 +27,12 @@
             @if (poblacion.master; as master) {
                 <div class="comercio-franja__dato">
                     <dt>Dinero que queda</dt>
-                    <dd>{{textoPrecio(master.dinero.disponible)}}</dd>
-                    <dd class="comercio-nota">{{notaDinero}} <button type="button" class="comercio-enlace vista__cambiar" [disabled]="ocupada" (click)="cambiarDinero()">Cambiar</button></dd>
+                    <dd class="vista__dinero">{{textoPrecio(master.dinero.disponible)}}
+                        <button type="button" mat-icon-button [disabled]="ocupada" (click)="cambiarDinero()" aria-label="Cambiar el dinero" matTooltip="Cambiar el dinero">
+                            <mat-icon data-icono="accion">edit</mat-icon>
+                        </button>
+                    </dd>
+                    <dd class="comercio-nota">{{notaDinero}}</dd>
                 </div>
                 <div class="comercio-franja__dato">
                     <dt>Nada pasa de</dt>
@@ -64,9 +68,11 @@
     <div role="status">
         @if (aviso) {
             <div class="vista__aviso">
-                <span>{{aviso.texto}}</span>
-                @if (aviso.hayNuevas) { <button type="button" class="comercio-enlace" (click)="verLoNuevo()">Ver lo nuevo</button> }
-                <button type="button" mat-icon-button aria-label="Cerrar el aviso" (click)="aviso = null"><mat-icon data-icono="accion">close</mat-icon></button>
+                <div class="vista__aviso-texto">
+                    <span>{{aviso.texto}}</span>
+                    @if (aviso.hayNuevas) { <button type="button" class="comercio-enlace" (click)="verLoNuevo()">Ver lo nuevo</button> }
+                </div>
+                <button type="button" mat-icon-button aria-label="Quitar el aviso" (click)="aviso = null"><mat-icon data-icono="accion">close</mat-icon></button>
             </div>
         }
     </div>

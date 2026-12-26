@@ -23,7 +23,7 @@ export function crearDatosDelMaster(cambios: Partial<DatosDelMaster> = {}): Dato
 
 /** Lo que hace una pieza a la venta, sin nada que decir. */
 export const DETALLE_VACIO: DetalleMercancia = {
-    encantamientos: [], material: null, conjuro: null, arma: null, armadura: null, municion: null, fortificacion: null,
+    encantamientos: [], material: null, tamano: null, conjuro: null, arma: null, armadura: null, municion: null, fortificacion: null,
 };
 
 export function crearFila(cambios: Partial<FilaMercancia> = {}): FilaMercancia {
