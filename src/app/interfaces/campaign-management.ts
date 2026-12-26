@@ -177,8 +177,18 @@ export interface CampaignTramaItem {
     subtramas: CampaignSubtramaItem[];
 }
 
+/** Con qué va la campaña en otra web de Yosiftware (`enlace`): su clave y el id que le da ella. */
+export interface CampaignLink {
+    servicio: string;
+    id: string;
+}
+
 export interface CampaignDetailViewModel {
     campaign: CampaignListItem;
+    /** `aventura`: la dirige otra web (la del `enlace`) y sus personajes le dan permiso para apuntar en su ficha. */
+    tipo?: 'master' | 'aventura';
+    enlace?: CampaignLink | null;
+    archivada?: boolean;
     ownerUid: string | null;
     ownerDisplayName: string | null;
     activeMasterUid: string | null;

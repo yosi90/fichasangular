@@ -752,6 +752,16 @@ describe('PersonajeService', () => {
         expect(service.construirPayloadCreacionDesdePersonaje(pj, { idCampana: 1, idTrama: 1, idSubtrama: 1 }).personaje.dgsRacialesAvance).toBe(12);
     });
 
+    it('la campaña del alta es su id, diga lo que diga el nombre; con un nombre y sin id, no se crea', () => {
+        const service = crearServicio({} as any);
+        const pj = crearPersonajeMock();
+        pj.Campana = 'Sin campaña';
+        expect(service.construirPayloadCreacionDesdePersonaje(pj, { idCampana: 7, idTrama: 0, idSubtrama: 0 }).personaje.campana).toEqual({ id: 7 });
+        expect(service.construirPayloadCreacionDesdePersonaje(pj, { idCampana: 0, idTrama: 0, idSubtrama: 0 }).personaje.campana).toBeUndefined();
+        pj.Campana = 'El faro';
+        expect(() => service.construirPayloadCreacionDesdePersonaje(pj, { idCampana: 0, idTrama: 0, idSubtrama: 0 })).toThrowError('No se pudo resolver la campaña del personaje.');
+    });
+
     it('el método de las características va en el alta, también sin campaña (API 1.35.0)', () => {
         const service = crearServicio({} as any);
         const pj = crearPersonajeMock();

@@ -162,6 +162,8 @@ export interface PersonajeProgresionMoldeadorDto {
 }
 
 export interface PersonajeCreateRequestDto {
+    /** Su dueño deja que la web que dirige la campaña apunte en su ficha: obligatorio en una de tipo `aventura` (`409 falta_aceptar_la_aventura`). */
+    aceptaAventura?: boolean;
     personaje: {
         nombre: string;
         ataqueBase: string;

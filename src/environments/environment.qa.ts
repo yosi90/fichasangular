@@ -15,12 +15,18 @@ export const environment = {
     },
 
     // Desarrollo contra la plataforma de QA (https://rol.dev.yosiftware.es): la API de desarrollo
-    // (127.0.0.1:5010) por el proxy del servidor de desarrollo (proxy.qa.json).
+    // (127.0.0.1:5010) por el proxy del servidor de desarrollo (proxy.qa.mjs).
     apiUrl: '/api/',
 
     // La caché de catálogos de la RTDB es la del proyecto de QA, que rellena la API de desarrollo; dotes y conjuros
     // se siguen leyendo de la API (rol_dev). Ver src/app/services/catalogo-api.ts.
     catalogosDesdeApi: true,
+
+    // Quién puede enmarcar el creador de personajes (docs/publica/CREADOR_INCRUSTADO.md). La misma lista va en el
+    // `frame-ancestors` de esa ruta: scripts/csp-incrustada.mjs la saca de aquí y comprueba firebase.json al compilar.
+    creadorIncrustado: {
+        origenes: ['https://qa-cronica.yosiftware.es', 'https://cronica.dev.yosiftware.es'],
+    },
 
     // Plataforma Yosiftware (ecosistema-kit/ACCESO.md): la cuenta, la sesión y lo social son suyos.
     plataforma: {

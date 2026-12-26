@@ -1,0 +1,124 @@
+@use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/marco' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+
+:host
+    display: contents
+
+    > app-creacion-marco
+        height: 100%
+
+.puerta__carga
+    height: 100%
+    padding: 18px
+    overflow: hidden
+
+.puerta__cabecera
+    flex-wrap: nowrap
+
+    .creacion-cabecera__identidad
+        flex-direction: column
+        align-items: flex-start
+
+.puerta__reglas
+    display: flex
+    flex: 1 0 auto
+    flex-direction: column
+    gap: 16px
+
+.puerta__permiso
+    display: flex
+    flex-direction: column
+    gap: 10px
+    padding: 14px 18px
+
+.puerta__casilla
+    display: flex
+    align-items: flex-start
+    gap: 12px
+    cursor: pointer
+
+    input
+        flex: none
+        width: 20px
+        height: 20px
+        margin: 1px 0 0
+        accent-color: $active
+
+    span
+        display: flex
+        flex-direction: column
+        gap: 2px
+
+    b
+        font-size: 15px
+        font-weight: 500
+        color: $ficha-blanco
+
+    small
+        font-size: 13px
+        color: $ficha-texto-suave
+
+.puerta__falta
+    margin: 0
+    font-size: 14px
+    color: var(--rol-error-texto)
+
+.puerta__pie
+    display: flex
+    justify-content: flex-end
+    margin-top: auto
+
+// Cómo ha acabado (o por qué no se abre): llena el hueco, con una sola salida.
+.puerta__final
+    display: flex
+    flex-direction: column
+    align-items: center
+    justify-content: center
+    gap: 14px
+    height: 100%
+    box-sizing: border-box
+    padding: 28px 22px
+    overflow: auto
+    text-align: center
+    color: $ficha-texto
+
+    h1, p
+        max-width: 420px
+        margin: 0
+        overflow-wrap: anywhere
+
+    h1
+        @include nombre-del-tema
+        font-size: 20px
+        line-height: 1.3
+        color: $ficha-blanco
+
+    p
+        font-size: 14px
+        color: $ficha-texto-suave
+
+.puerta__acciones
+    display: flex
+    flex-wrap: wrap
+    justify-content: center
+    gap: 10px
+
+// En el móvil, «Empezar» se queda a mano mientras se leen las reglas.
+@include movil
+    .puerta__cabecera.creacion-cabecera
+        flex-direction: row
+        align-items: center
+
+    .puerta__pie
+        position: sticky
+        bottom: -8px
+        z-index: 2
+        margin: auto -8px -8px
+        padding: 10px
+        background: $ficha-tarjeta
+        box-shadow: 0 -3px 10px con-alfa(black, .25)
+
+        button
+            width: 100%
+            min-height: 48px

@@ -5,7 +5,7 @@ import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.s
 import { UserProfileNavigationService } from 'src/app/services/user-profile-navigation.service';
 import { TabControlComponent } from './tab-control.component';
 
-function crearComponente(overrides?: { pSvc?: any; novedadesSvc?: any; userProfileNavSvc?: any; tema?: any; }): TabControlComponent {
+function crearComponente(overrides?: { pSvc?: any; novedadesSvc?: any; userProfileNavSvc?: any; tema?: any; creadorEnCampana?: any; }): TabControlComponent {
     const isLoggedIn$ = new BehaviorSubject<boolean>(false);
     const permisos$ = new BehaviorSubject<number>(0);
     const banStatus$ = new BehaviorSubject<any>({
@@ -44,6 +44,7 @@ function crearComponente(overrides?: { pSvc?: any; novedadesSvc?: any; userProfi
         publicProfileOpen$: new Subject<any>(),
         socialOpen$: new Subject<any>(),
         ayudaOpen$: new Subject<any>(),
+        nuevoPersonajeEnCampana$: new Subject<any>(),
     } as any;
     const component = new TabControlComponent(
         userSvc,
@@ -72,13 +73,15 @@ function crearComponente(overrides?: { pSvc?: any; novedadesSvc?: any; userProfi
         overrides?.novedadesSvc,
         puertaSubida,
         overrides?.tema,
+        overrides?.creadorEnCampana,
     );
 
     const buildTabs = () => {
         const tabs: any[] = [];
         if (component.novedadesTabOpen)
             tabs.push({ textLabel: 'Novedades' });
-        tabs.push({ textLabel: 'Personajes' });
+        if (!component.soloCreador)
+            tabs.push({ textLabel: 'Personajes' });
         if (component.usrLoggedIn && component.privateProfileTabOpen)
             tabs.push({ textLabel: 'Mi perfil' });
         if (component.socialTabOpen)
@@ -916,6 +919,60 @@ describe('TabControlComponent navegación por origen', () => {
         expect(component.dadosTabOpen).toBeFalse();
         component.ngOnDestroy();
     }));
+
+    describe('crear un personaje en una campaña que ya viene elegida', () => {
+        const creadorFalso = () => jasmine.createSpyObj('CreadorEnCampanaService', ['abrir', 'abrirIncrustado', 'cerrar', 'terminar']);
+        let direccionOriginal: string;
+
+        beforeEach(() => direccionOriginal = window.location.href);
+        afterEach(() => window.history.replaceState(window.history.state, '', direccionOriginal));
+
+        it('el enlace normal, sin sesión, abre «Nuevo personaje» con la campaña de la dirección y la limpia', fakeAsync(() => {
+            window.history.replaceState(window.history.state, '', `${window.location.pathname}?vista=nuevo-personaje&campana=7`);
+            const creadorEnCampana = creadorFalso();
+            const component = crearComponente({ userProfileNavSvc: new UserProfileNavigationService({} as any), creadorEnCampana });
+            const abierto = jasmine.createSpy('abierto');
+            component.NuevoPersonajeAbierto.subscribe(abierto);
+            component.ngOnInit();
+            tick(120);
+            expect(creadorEnCampana.abrir).toHaveBeenCalledOnceWith(7);
+            expect(abierto).toHaveBeenCalledTimes(1);
+            expect(window.location.search).toBe('');
+            component.ngOnDestroy();
+        }));
+
+        it('con otro personaje empezado no lo pisa; al cerrar la pestaña se olvida la campaña', fakeAsync(() => {
+            const navegacion = new UserProfileNavigationService({} as any);
+            const creadorEnCampana = creadorFalso();
+            const component = crearComponente({ userProfileNavSvc: navegacion, creadorEnCampana });
+            component.ngOnInit();
+            component.AbrirNuevoPersonajeTab = 1;
+            navegacion.abrirVista(new URLSearchParams('vista=nuevo-personaje&campana=7'));
+            tick(120);
+            expect(creadorEnCampana.abrir).not.toHaveBeenCalled();
+            component.quitarNuevoPersonaje();
+            tick(120);
+            expect(creadorEnCampana.cerrar).toHaveBeenCalledTimes(1);
+            component.ngOnDestroy();
+        }));
+
+        it('dentro de otra web, solo el creador: sin Personajes ni Novedades, y al terminar no abre la ficha', fakeAsync(() => {
+            const creadorEnCampana = creadorFalso();
+            const component = crearComponente({ creadorEnCampana });
+            component.soloCreador = true;
+            component.ngOnInit();
+            tick(120);
+            expect(creadorEnCampana.abrirIncrustado).toHaveBeenCalledTimes(1);
+            expect((component as any).buildOrderedTabKeys()).toEqual(['base:nuevo']);
+            expect(component.hayDetallesDelCreador).toBeFalse();
+            const abrirFicha = spyOn(component, 'abrirDetallesPersonaje').and.resolveTo();
+            component.onNuevoPersonajeFinalizado(50);
+            expect(creadorEnCampana.terminar).toHaveBeenCalledTimes(1);
+            expect(abrirFicha).not.toHaveBeenCalled();
+            expect(component.AbrirNuevoPersonajeTab).toBe(1);
+            component.ngOnDestroy();
+        }));
+    });
 
     describe('la Ayuda de un enlace (?vista=ayuda, la privacidad de 3.5 Companion)', () => {
         let direccionOriginal: string;

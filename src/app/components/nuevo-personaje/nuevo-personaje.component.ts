@@ -1,4 +1,4 @@
-import { Component, EventEmitter, HostListener, Output, ViewChild, ViewContainerRef } from '@angular/core';
+import { Component, DoCheck, EventEmitter, HostListener, Input, Output, ViewChild, ViewContainerRef } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
 import { MatTabGroup } from '@angular/material/tabs';
 import { Observable, Subscription, combineLatest, firstValueFrom, take } from 'rxjs';
@@ -52,6 +52,7 @@ import { MonstruoService } from 'src/app/services/monstruo.service';
 import { RegionService } from 'src/app/services/region.service';
 import { FichasDescargaBackgroundService } from 'src/app/services/fichas-descarga-background.service';
 import { PersonajeService } from 'src/app/services/personaje.service';
+import { recargandoPorCambioDeIdentidad } from 'src/app/services/platform-session.service';
 import { ListaPersonajesService } from 'src/app/services/listas/lista-personajes.service';
 import { UserProfileNavigationService } from 'src/app/services/user-profile-navigation.service';
 import { UserService } from 'src/app/services/user.service';
@@ -140,7 +141,7 @@ import {
 } from 'src/app/services/utils/alineamiento-contrato';
 import { EvaluacionAlineamientoRaza, evaluarAlineamientoRaza } from 'src/app/services/utils/alineamiento-raza';
 import { CatalogoNombreIdDto, PersonajeContextoCreacionCampanaDto, PersonajeContextoIdsDto } from 'src/app/interfaces/personajes-api';
-import { CampaignCreationPolicy } from 'src/app/interfaces/campaign-management';
+import { CampaignCreationPolicy, CampaignDetailViewModel } from 'src/app/interfaces/campaign-management';
 import Swal from 'sweetalert2';
 import { DatosIdeaIa, datosIdeaDePersonaje, TipoIdeaIa } from 'src/app/services/ideas-ia.service';
 import type { UsoIdeaIa } from '../shared/ideas-ia/ideas-ia.component';
@@ -157,6 +158,9 @@ import {
     esPnj, MOTIVO_RAZA_SOLO_PNJ_CAMPANA, motivoRazaSoloPnj, motivoRazaSoloPnjSinCampana, TipoPersonaje, tituloNuevoPersonaje
 } from 'src/app/services/utils/tipo-personaje';
 import { codigoDeError, mensajeDeError } from 'src/app/services/utils/error-api';
+import { ProfileApiError } from 'src/app/interfaces/user-account';
+import { nombreDeLaWeb, PERMISO_DE_LA_AVENTURA } from 'src/app/config/webs-de-yosiftware';
+import type { FalloAlGuardar, PersonajeCreado } from 'src/app/services/creador-en-campana/creador-en-campana.service';
 import { PasoEdadRaza } from 'src/app/interfaces/raza';
 import { opcionesAvanceDg, razaConAvanceDg, razaConDgs } from 'src/app/services/utils/avance-dg';
 import { normalizarTexto, primerEntero, toInt, toNumber, toPositiveInt } from 'src/app/services/utils/normalizacion';
@@ -412,7 +416,7 @@ const TITULO_RACIALES_OPCIONALES = 'Seleccionar raciales opcionales';
     styleUrls: ['./nuevo-personaje.component.sass'],
     standalone: false
 })
-export class NuevoPersonajeComponent {
+export class NuevoPersonajeComponent implements DoCheck {
     /** Con una ventana de la creación abierta, la ficha flotante se apaga entera (lienzo de las propuestas de los temas, 4b). */
     readonly hayVentanaDeCreacionAbierta = hayVentanaDeCreacionAbierta;
     private static readonly EMPTY_BASICS_EVALUATION: EvaluacionInconsistenciasBasicos = {
@@ -517,6 +521,8 @@ export class NuevoPersonajeComponent {
     private plantillasConRequisitosSaltados = new Set<number>();
     selectedCampaignPolicy: CampaignCreationPolicy | null = null;
     private selectedCampaignActiveMasterUid: string | null = null;
+    private selectedCampaignDetail: CampaignDetailViewModel | null = null;
+    private aventuraAceptadaEn: number | null = null;
     private selectedCampaignPolicyLoading = false;
     private selectedCampaignPolicyRequestKey = '';
     private selectedCampaignPolicyResolved = false;
@@ -693,6 +699,27 @@ export class NuevoPersonajeComponent {
     private catalogosCifrasSubs: Subscription[] = [];
     @ViewChild(MatTabGroup) TabGroup?: MatTabGroup;
     @Output() personajeFinalizado = new EventEmitter<number>();
+
+    /**
+     * La campaña ya elegida antes de entrar, con sus reglas vistas (`CreadorEnCampanaService`): un personaje jugador en
+     * ella, sin elegir ni el tipo ni la campaña. `null`, «Nuevo personaje» de siempre.
+     */
+    @Input() campanaFija: Campana | null = null;
+    /** Con `campanaFija`, su dueño ya ha dejado que la web que dirige la campaña apunte en su ficha. */
+    @Input() aceptaAventura = false;
+    /** La × de la cabecera (en su pestaña de Rol la lleva la pestaña). */
+    @Input() cancelable = false;
+    /** Al terminar se descargan sus hojas. */
+    @Input() descargaHojas = true;
+    @Output() cancelar = new EventEmitter<string>();
+    /** Si hay algo elegido que se perdería al cerrar (solo con `campanaFija`, como los dos siguientes). */
+    @Output() sinGuardar = new EventEmitter<boolean>();
+    @Output() personajeGuardado = new EventEmitter<PersonajeCreado>();
+    @Output() guardadoFallido = new EventEmitter<FalloAlGuardar>();
+    reglasAbiertas = false;
+    private hayAlgoSinGuardar = false;
+    /** La cuenta que empezó el personaje: ni su borrador ni su alta pueden ir a nombre de otra. */
+    private uidDeLaCreacion = '';
 
     // El marco de la creación (lienzo del 2026-10-26): qué paso se ve, qué pasos salen y lo que se mira a la derecha.
     /** La raza que se mira en el paso de Raza, a la derecha, antes de elegirla. */
@@ -1042,7 +1069,7 @@ export class NuevoPersonajeComponent {
 
     /** Antes de elegir la raza y sin haber elegido qué se crea: la pantalla «¿Qué vas a crear?». */
     get eligiendoTipoPersonaje(): boolean {
-        return this.pasoCreacion === 'raza' && !this.razaElegida && !this.tipoPersonajeCreacion;
+        return !this.campanaFija && this.pasoCreacion === 'raza' && !this.razaElegida && !this.tipoPersonajeCreacion;
     }
 
     get tituloCreacion(): string {
@@ -1050,7 +1077,7 @@ export class NuevoPersonajeComponent {
     }
 
     get puedeCambiarTipoPersonaje(): boolean {
-        return !this.razaElegida && !!this.tipoPersonajeCreacion;
+        return !this.campanaFija && !this.razaElegida && !!this.tipoPersonajeCreacion;
     }
 
     elegirTipoPersonaje(tipo: TipoPersonaje): void {
@@ -1522,13 +1549,30 @@ export class NuevoPersonajeComponent {
         this.restaurarChatTrasModalCaracteristicas();
     }
 
+    ngDoCheck(): void {
+        const hayAlgo = !!this.campanaFija && this.razaElegida && !toPositiveInt(this.Personaje.Id);
+        if (hayAlgo === this.hayAlgoSinGuardar)
+            return;
+        this.hayAlgoSinGuardar = hayAlgo;
+        this.sinGuardar.emit(hayAlgo);
+    }
+
+    @HostListener('document:keydown.escape', ['$event'])
+    alPulsarEscape(evento: Event): void {
+        if (!this.reglasAbiertas)
+            return;
+        evento.preventDefault();
+        this.reglasAbiertas = false;
+    }
+
     @HostListener('window:beforeunload')
     onBeforeUnload(): void {
         this.nuevoPSvc.persistirBorradorLocalAhora();
     }
 
     private async inicializarComponente(): Promise<void> {
-        const uid = this.obtenerUidSesionActiva();
+        this.uidDeLaCreacion = this.obtenerUidSesionActiva();
+        const uid = this.claveDelBorrador;
         let restauracion: 'none' | 'restored' | 'reset' | 'opened-existing' = 'none';
         if (uid.length > 0) {
             restauracion = await this.resolverRestauracionBorradorSiAplica(uid);
@@ -1538,6 +1582,8 @@ export class NuevoPersonajeComponent {
 
         this.nuevoPSvc.refrescarDerivadasPreviewNuevoPersonaje();
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
+        if (this.campanaFija && !this.tipoPersonajeCreacion)
+            this.elegirTipoPersonaje('pj');
         // Un borrador de antes de elegir PJ o PNJ que ya tiene la raza era un personaje jugador.
         if (this.razaElegida && !this.Personaje.tipo)
             this.Personaje.tipo = 'pj';
@@ -1627,8 +1673,7 @@ export class NuevoPersonajeComponent {
         const suyas = campanasQueDirige(this.Campanas);
         if (suyas.length !== 1)
             return;
-        this.Personaje.Campana = suyas[0].Nombre;
-        this.actualizarTramas();
+        this.elegirCampana(suyas[0].Id);
     }
 
     get flujo() {
@@ -2033,7 +2078,7 @@ export class NuevoPersonajeComponent {
 
     /** Si es el máster de la campaña elegida (por su papel en la lista de campañas o, sin él, por el máster activo). */
     private get esMasterDeLaCampanaElegida(): boolean {
-        const campana = this.Campanas.find((c) => c.Nombre === this.Personaje?.Campana);
+        const campana = this.campanaElegida;
         return campana?.CampaignRole
             ? campana.CampaignRole === 'master'
             : (!this.selectedCampaignPolicyResolved || this.isSelectedCampaignActiveMaster);
@@ -2164,10 +2209,7 @@ export class NuevoPersonajeComponent {
     }
 
     get campanaTieneTramas(): boolean {
-        if (this.Personaje.Campana === 'Sin campaña') {
-            return false;
-        }
-        return this.Tramas.length > 0;
+        return this.hasSelectedCampaignContext && this.Tramas.length > 0;
     }
 
     get canOpenCampaignManagement(): boolean {
@@ -2474,6 +2516,11 @@ export class NuevoPersonajeComponent {
         return !(width <= 1250 || height <= 700 || height >= width);
     }
 
+    /** Con la campaña ya elegida (también dentro de otra web), taparía el creador: solo la abre «Ver la ficha». */
+    private laFichaSeAbreSola(): boolean {
+        return !this.campanaFija && this.isVentanaDetalleHabilitada();
+    }
+
     private esDeidadOficial(): boolean {
         if (esSinDeidad(this.Personaje.Deidad))
             return true;
@@ -2707,7 +2754,7 @@ export class NuevoPersonajeComponent {
         const razaId = Number(this.razaSeleccionada?.Id ?? 0);
         const alineamiento = `${this.Personaje?.Alineamiento ?? ''}`.trim();
         const deidad = `${this.Personaje?.Deidad ?? ''}`.trim();
-        const campana = `${this.Personaje?.Campana ?? ''}`.trim();
+        const campana = this.idCampanaElegida ?? '';
         const politica = this.selectedCampaignPolicy
             ? JSON.stringify(this.selectedCampaignPolicy)
             : 'null';
@@ -2877,7 +2924,7 @@ export class NuevoPersonajeComponent {
 
         this.recalcularOficialidad();
 
-        if (this.isVentanaDetalleHabilitada()) {
+        if (this.laFichaSeAbreSola()) {
             this.nuevoPSvc.refrescarDerivadasPreviewNuevoPersonaje();
             this.ventanaDetalleAbierta = true;
         }
@@ -2932,6 +2979,10 @@ export class NuevoPersonajeComponent {
     }
 
     async onSolicitarCerrarVentanaDetalle(): Promise<void> {
+        if (this.cancelable) {
+            this.cancelar.emit(this.Personaje.Nombre);
+            return;
+        }
         const result = await Swal.fire({
             icon: 'warning',
             title: 'Cerrar nuevo personaje',
@@ -2945,9 +2996,8 @@ export class NuevoPersonajeComponent {
             return;
         }
 
-        const uid = this.obtenerUidSesionActiva();
-        if (uid.length > 0)
-            this.nuevoPSvc.descartarBorradorLocal(uid);
+        if (this.claveDelBorrador.length > 0)
+            this.nuevoPSvc.descartarBorradorLocal(this.claveDelBorrador);
         this.ventanaDetalleAbierta = false;
         this.cerrarNuevoPersonajeSolicitado.emit();
     }
@@ -3034,7 +3084,7 @@ export class NuevoPersonajeComponent {
     private debeReabrirVistaDetalleTrasRestauracion(): boolean {
         if (this.modalCaracteristicasAbierto)
             return false;
-        if (!this.isVentanaDetalleHabilitada())
+        if (!this.laFichaSeAbreSola())
             return false;
 
         return this.flujo.pasoActual === 'plantillas'
@@ -3331,11 +3381,22 @@ export class NuevoPersonajeComponent {
     }
 
     private async cargarCampanas() {
+        if (this.campanaFija) {
+            this.Campanas = [this.campanaFija];
+            this.campanasLoading = false;
+            this.elegirCampana(this.campanaFija.Id);
+            return;
+        }
         this.campanasSub?.unsubscribe();
         this.campanasLoading = true;
         this.campanasSub = (await this.campanaSvc.getListCampanas()).subscribe({
             next: (campanas) => {
                 const nextCampanas = this.filtrarCampanasDuplicadasEnSelector(campanas);
+                // La lista empieza vacía mientras se lee: la campaña de un borrador recuperado no se suelta por eso.
+                if (nextCampanas.length < 1 && this.Campanas.length < 1 && this.idCampanaElegida !== null) {
+                    void this.comprobarCampanaDelBorrador();
+                    return;
+                }
                 this.sincronizarNombreCampanaSeleccionada(nextCampanas);
                 this.Campanas = nextCampanas;
                 this.campanasLoading = false;
@@ -3348,57 +3409,85 @@ export class NuevoPersonajeComponent {
         });
     }
 
+    /** La campaña de un borrador, si la lista sigue vacía: quien ya no está en ella se queda sin campaña. */
+    private async comprobarCampanaDelBorrador(): Promise<void> {
+        const id = this.idCampanaElegida;
+        if (id === null)
+            return;
+        try {
+            await this.campanaSvc.getCampaignDetail(id);
+        } catch (error: any) {
+            if (this.idCampanaElegida !== id || this.Campanas.length > 0 || ![403, 404].includes(Number(error?.status)))
+                return;
+            this.campanasLoading = false;
+            this.quedarseSinCampana();
+        }
+    }
+
     private filtrarCampanasDuplicadasEnSelector(campanas: Campana[]): Campana[] {
         const sinCampana = normalizarTexto('Sin campaña');
         return (campanas ?? []).filter((campana) => normalizarTexto(campana?.Nombre ?? '') !== sinCampana);
     }
 
+    /** El nombre de la campaña elegida, al día (cambia si el máster la renombra); la elección es su id. */
     private sincronizarNombreCampanaSeleccionada(campanas: Campana[]): void {
-        const currentName = `${this.Personaje?.Campana ?? ''}`.trim();
-        if (currentName.length < 1 || normalizarTexto(currentName) === normalizarTexto('Sin campaña'))
-            return;
+        this.adoptarCampanaPorNombre(campanas);
+        const elegida = (campanas ?? []).find((campana) => toPositiveInt(campana?.Id) === this.idCampanaElegida);
+        if (elegida?.Nombre)
+            this.Personaje.Campana = elegida.Nombre;
+    }
 
-        const currentStillExists = (campanas ?? []).some((campana) => normalizarTexto(campana?.Nombre ?? '') === normalizarTexto(currentName));
-        if (currentStillExists)
+    /**
+     * Un borrador de antes de guardar el id solo lleva el nombre: la campaña es esa si hay una sola que se llame así (los
+     * nombres se repiten); si no, sin campaña.
+     */
+    private adoptarCampanaPorNombre(campanas: Campana[]): void {
+        const nombre = normalizarTexto(this.Personaje?.Campana ?? '');
+        if (this.idCampanaElegida !== null || nombre.length < 1 || nombre === normalizarTexto('Sin campaña') || (campanas ?? []).length < 1)
             return;
+        const conEseNombre = campanas.filter((campana) => normalizarTexto(campana?.Nombre ?? '') === nombre);
+        this.Personaje.IdCampana = conEseNombre.length === 1 ? toPositiveInt(conEseNombre[0].Id) : null;
+        if (this.idCampanaElegida === null)
+            this.Personaje.Campana = 'Sin campaña';
+    }
 
-        const previousCampaignId = toPositiveInt(
-            this.Campanas.find((campana) => normalizarTexto(campana?.Nombre ?? '') === normalizarTexto(currentName))?.Id
-        );
-        if (!previousCampaignId)
-            return;
+    /** El id de la campaña en la que se crea; `null`, sin campaña. */
+    get idCampanaElegida(): number | null {
+        return toPositiveInt(this.Personaje?.IdCampana);
+    }
 
-        const renamedCampaign = (campanas ?? []).find((campana) => toPositiveInt(campana?.Id) === previousCampaignId);
-        if (renamedCampaign?.Nombre)
-            this.Personaje.Campana = renamedCampaign.Nombre;
+    private get campanaElegida(): Campana | undefined {
+        const id = this.idCampanaElegida;
+        return id === null ? undefined : this.Campanas.find((campana) => toPositiveInt(campana?.Id) === id);
+    }
+
+    /** Elige la campaña por su id (`null`, sin campaña): los nombres se repiten. */
+    elegirCampana(idCampana: number | null): void {
+        this.Personaje.IdCampana = toPositiveInt(idCampana);
+        this.Personaje.Campana = this.campanaElegida?.Nombre ?? 'Sin campaña';
+        this.actualizarTramas();
+    }
+
+    private quedarseSinCampana(): void {
+        this.Personaje.IdCampana = null;
+        this.Personaje.Campana = 'Sin campaña';
+        this.selectedCampaignPolicy = null;
+        this.selectedCampaignActiveMasterUid = null;
+        this.selectedCampaignPolicyResolved = true;
+        this.selectedCampaignPolicyLoading = false;
+        this.selectedCampaignPolicyRequestKey = '';
+        this.nuevoPSvc.aplicarRestriccionCampanaGenerador(null);
+        this.Tramas = [];
+        this.Subtramas = [];
+        this.Personaje.Trama = 'Trama base';
+        this.Personaje.Subtrama = 'Subtrama base';
+        this.syncCampaignPolicyDependentState();
     }
 
     actualizarTramas(): void {
-        if (this.Personaje.Campana === 'Sin campaña') {
-            this.selectedCampaignPolicy = null;
-            this.selectedCampaignActiveMasterUid = null;
-            this.selectedCampaignPolicyResolved = true;
-            this.nuevoPSvc.aplicarRestriccionCampanaGenerador(null);
-            this.Tramas = [];
-            this.Subtramas = [];
-            this.Personaje.Trama = 'Trama base';
-            this.Personaje.Subtrama = 'Subtrama base';
-            this.syncCampaignPolicyDependentState();
-            return;
-        }
-
-        const campanaSeleccionada = this.Campanas.find(c => c.Nombre === this.Personaje.Campana);
+        const campanaSeleccionada = this.campanaElegida;
         if (!campanaSeleccionada) {
-            this.Personaje.Campana = 'Sin campaña';
-            this.selectedCampaignPolicy = null;
-            this.selectedCampaignActiveMasterUid = null;
-            this.selectedCampaignPolicyResolved = true;
-            this.nuevoPSvc.aplicarRestriccionCampanaGenerador(null);
-            this.Tramas = [];
-            this.Subtramas = [];
-            this.Personaje.Trama = 'Trama base';
-            this.Personaje.Subtrama = 'Subtrama base';
-            this.syncCampaignPolicyDependentState();
+            this.quedarseSinCampana();
             return;
         }
 
@@ -3435,18 +3524,9 @@ export class NuevoPersonajeComponent {
     }
 
     actualizarSubtramas(): void {
-        if (this.Personaje.Campana === 'Sin campaña') {
-            this.Subtramas = [];
-            this.Personaje.Subtrama = 'Subtrama base';
-            return;
-        }
-
-        const campanaSeleccionada = this.Campanas.find(c => c.Nombre === this.Personaje.Campana);
+        const campanaSeleccionada = this.campanaElegida;
         if (!campanaSeleccionada) {
-            this.Personaje.Campana = 'Sin campaña';
-            this.Subtramas = [];
-            this.Personaje.Trama = 'Trama base';
-            this.Personaje.Subtrama = 'Subtrama base';
+            this.quedarseSinCampana();
             return;
         }
 
@@ -4464,7 +4544,21 @@ export class NuevoPersonajeComponent {
         return confirmacion.isConfirmed;
     }
 
+    private aplicandoClase = false;
+
+    /** Un solo nivel por vez: mientras se leen los catálogos, otra pulsación aplicaría el mismo nivel dos veces. */
     async continuarDesdeClases(): Promise<void> {
+        if (this.aplicandoClase)
+            return;
+        this.aplicandoClase = true;
+        try {
+            await this.aplicarClaseMirada();
+        } finally {
+            this.aplicandoClase = false;
+        }
+    }
+
+    private async aplicarClaseMirada(): Promise<void> {
         const seleccion = this.claseSeleccionadaActual;
         if (!seleccion || !seleccion.puedeAplicarse)
             return;
@@ -5598,6 +5692,9 @@ export class NuevoPersonajeComponent {
         if (!await this.ensureCampaignCreationRulesSatisfied('finalizacion'))
             return;
 
+        if (this.haCambiadoLaCuenta || !await this.permisoParaLaAventura())
+            return;
+
         let etapa: 'sql' | 'navegacion' = 'sql';
         let reintentarConOtraMascota = false;
         this.finalizacionEnCurso = true;
@@ -5634,6 +5731,10 @@ export class NuevoPersonajeComponent {
                 const niveles = this.nuevoPSvc.getNivelesParaGuardar(payload.progresionLanzador, this.resultadoVidaActual?.detalle?.dados);
                 if (niveles)
                     payload.niveles = niveles;
+                if (this.selectedCampaignDetail?.tipo === 'aventura' && this.hasSelectedCampaignContext)
+                    payload.aceptaAventura = this.aventuraAceptada;
+                if (this.haCambiadoLaCuenta)
+                    return;
                 const response = await this.personajeSvc.crearPersonajeApiDesdeCreacion(payload);
                 idPersonaje = Math.trunc(Number(response?.idPersonaje ?? 0));
                 if (!Number.isFinite(idPersonaje) || idPersonaje <= 0)
@@ -5647,6 +5748,10 @@ export class NuevoPersonajeComponent {
 
             this.Personaje.Id = idPersonaje;
             this.persistirBorradorLocalCritico();
+            if (this.campanaFija)
+                this.personajeGuardado.emit({
+                    id: idPersonaje, nombre: `${this.Personaje.Nombre ?? ''}`.trim(), linea: this.lineaCabeceraCreacion, enLaCampana: this.hasSelectedCampaignContext,
+                });
 
             const pjNormalizado = this.personajeSvc.normalizarPersonajeParaPersistenciaFinal(this.Personaje, idPersonaje);
             this.Personaje = pjNormalizado;
@@ -5676,13 +5781,18 @@ export class NuevoPersonajeComponent {
                 reintentarConOtraMascota = await this.volverAElegirMascota(mascotaRechazada, mensajeDeError(error, ''));
                 return;
             }
+            // Con otra cuenta la página se está recargando: lo que falle por eso no se cuenta.
+            if (this.haCambiadoLaCuenta || recargandoPorCambioDeIdentidad() || codigoDeError(error) === 'CAMBIO_DE_IDENTIDAD')
+                return;
+            if (this.campanaFija && etapa === 'sql' && this.avisarDelFallo(error))
+                return;
             const complianceMessage = this.userSvc.getComplianceErrorMessage(error, 'creation');
             const texto = complianceMessage || mensajeDeError(error, 'Error no identificado');
-            // Los errores de las reglas del personaje (tipo, edad, raza mutada, clases de monstruo) traen su frase: el título no habla de SQL.
+            // Los errores de las reglas del personaje (tipo, edad, raza mutada, clases de monstruo) traen su frase.
             const titulo = CODIGOS_FALLO_DE_REGLAS.includes(codigoDeError(error))
                 ? 'No se pudo crear el personaje'
                 : etapa === 'sql'
-                    ? 'No se pudo guardar en SQL'
+                    ? 'No se pudo guardar el personaje'
                     : 'No se pudo finalizar el personaje';
             await Swal.fire({
                 icon: 'warning',
@@ -5697,17 +5807,72 @@ export class NuevoPersonajeComponent {
         }
     }
 
+    /**
+     * Con la campaña ya elegida, que no se haya guardado lo cuenta quien la abrió: si es algo que se corrige aquí (lo ha
+     * rechazado una regla), se enseña como siempre (`false`); si no, sale su pantalla con cómo seguir.
+     */
+    private avisarDelFallo(error: any): boolean {
+        const estado = Number(error?.status ?? 0);
+        const code = codigoDeError(error);
+        const sinConexion = error instanceof ProfileApiError && estado === 0;
+        const corregible = !sinConexion && estado < 500 && code !== 'campana_archivada';
+        if (!corregible)
+            this.modalSelectorVisibilidadAbierto = false;
+        this.guardadoFallido.emit({
+            code,
+            nombre: `${this.Personaje.Nombre ?? ''}`.trim(),
+            corregible,
+            reintentar: () => void this.finalizarPersonajeCompleto(),
+            guardarSinCampana: () => {
+                this.quedarseSinCampana();
+                void this.finalizarPersonajeCompleto();
+            },
+        });
+        return !corregible;
+    }
+
+    /**
+     * En una campaña que dirige otra web, su dueño deja que apunte en su ficha (`aceptaAventura`; sin él, `409
+     * falta_aceptar_la_aventura`). Con la campaña ya elegida se marcó antes de empezar; si no, se pregunta aquí.
+     */
+    private async permisoParaLaAventura(): Promise<boolean> {
+        const detalle = this.selectedCampaignDetail;
+        if (detalle?.tipo !== 'aventura' || !this.hasSelectedCampaignContext || this.finalizacionState.sqlOk)
+            return true;
+        if (this.aventuraAceptada)
+            return true;
+        const respuesta = await Swal.fire({
+            title: `${nombreDeLaWeb(detalle.enlace?.servicio) ?? 'La aventura'} puede apuntar en su ficha`,
+            text: PERMISO_DE_LA_AVENTURA,
+            showCancelButton: true,
+            confirmButtonText: 'Aceptar y guardar',
+            cancelButtonText: 'Ahora no',
+        });
+        if (respuesta.isConfirmed)
+            this.aventuraAceptadaEn = this.idCampanaElegida;
+        return respuesta.isConfirmed;
+    }
+
+    private get aventuraAceptada(): boolean {
+        return this.campanaFija ? this.aceptaAventura : this.aventuraAceptadaEn !== null && this.aventuraAceptadaEn === this.idCampanaElegida;
+    }
+
     /** Lo que queda tras guardar el personaje (y, si la hay, tras la tienda): abrir su ficha y descargar sus hojas. */
     private completarFinalizacion(pj: Personaje): void {
         const idPersonaje = Math.trunc(Number(pj?.Id ?? 0));
-        this.nuevoPSvc.descartarBorradorLocal(this.obtenerUidSesionActiva());
+        this.nuevoPSvc.descartarBorradorLocal(this.claveDelBorrador);
         this.personajeFinalizado.emit(idPersonaje);
+        if (this.descargaHojas)
+            this.descargarSusHojas(pj);
+        this.resetearEstadoFinalizacion();
+    }
+
+    private descargarSusHojas(pj: Personaje): void {
         this.fichasDescargaBgSvc.descargarFichas(pj, {
             incluirConjuros: true,
             incluirFamiliares: true,
             incluirCompaneros: true,
         });
-        this.resetearEstadoFinalizacion();
     }
 
     /**
@@ -5832,28 +5997,35 @@ export class NuevoPersonajeComponent {
     }
 
     private persistirBorradorLocalCritico(): void {
-        const uid = this.obtenerUidSesionActiva();
-        if (uid.length < 1)
-            return;
-        this.nuevoPSvc.persistirBorradorLocalAhora(uid);
+        if (this.claveDelBorrador.length > 0)
+            this.nuevoPSvc.persistirBorradorLocalAhora(this.claveDelBorrador);
+    }
+
+    /** El borrador es de quien lo empezó y, con la campaña ya elegida, de esa campaña: no se mezcla con el de «Nuevo personaje». */
+    private get claveDelBorrador(): string {
+        return this.campanaFija && this.uidDeLaCreacion.length > 0
+            ? `${this.uidDeLaCreacion}.campana-${this.campanaFija.Id}`
+            : this.uidDeLaCreacion;
+    }
+
+    /** La sesión ya no es la de quien empezó el personaje (la página se está recargando): no se guarda con la otra. */
+    private get haCambiadoLaCuenta(): boolean {
+        return this.uidDeLaCreacion.length > 0 && this.obtenerUidSesionActiva() !== this.uidDeLaCreacion;
     }
 
     private resolverContextoIdsCreacion(): PersonajeContextoIdsDto {
-        const campanaNorm = normalizarTexto(this.Personaje.Campana ?? '');
         const tramaNorm = normalizarTexto(this.Personaje.Trama ?? '');
         const subtramaNorm = normalizarTexto(this.Personaje.Subtrama ?? '');
-        const campana = (this.Campanas ?? [])
-            .find((item) => normalizarTexto(item?.Nombre ?? '') === campanaNorm);
-
+        const campana = this.campanaElegida;
         const trama = (campana?.Tramas ?? [])
             .find((item) => normalizarTexto(item?.Nombre ?? '') === tramaNorm);
         const subtrama = (trama?.Subtramas ?? [])
             .find((item) => normalizarTexto(item?.Nombre ?? '') === subtramaNorm);
 
-        const esSinCampana = campanaNorm.length < 1 || campanaNorm === normalizarTexto('Sin campaña');
+        const idCampana = this.idCampanaElegida;
+        const esSinCampana = idCampana === null;
         const esSinHistoriaCampana = this.esTramaCampanaSinEspecificar(this.Personaje?.Trama);
         const esSubtramaBase = this.esSubtramaCampanaSinEspecificar(this.Personaje?.Subtrama);
-        const idCampana = esSinCampana ? null : (toPositiveInt(campana?.Id) ?? null);
         const idTrama = esSinCampana || esSinHistoriaCampana ? null : (toPositiveInt(trama?.Id) ?? null);
         const idSubtrama = esSinCampana || esSinHistoriaCampana || esSubtramaBase ? null : (toPositiveInt(subtrama?.Id) ?? null);
         const ventajasCatalogo = [
@@ -6078,6 +6250,12 @@ export class NuevoPersonajeComponent {
             return 'none';
 
         const resumen = this.nuevoPSvc.getResumenBorradorLocal(uid);
+        // Con la campaña ya elegida, uno que ya se guardó (cerró la tienda sin terminar) está en ella: se empieza otro.
+        if (this.campanaFija && toPositiveInt(resumen?.personajeId)) {
+            this.nuevoPSvc.descartarBorradorLocal(uid);
+            this.nuevoPSvc.reiniciar();
+            return 'reset';
+        }
         if (resumen && await this.tryOpenPersistedCharacterFromDraft(uid, resumen))
             return 'opened-existing';
 
@@ -7048,7 +7226,7 @@ export class NuevoPersonajeComponent {
     }
 
     private get hasSelectedCampaignContext(): boolean {
-        return normalizarTexto(this.Personaje?.Campana ?? '') !== normalizarTexto('Sin campaña');
+        return this.idCampanaElegida !== null;
     }
 
     /** Si se crea en una campaña: «visible» es entonces para sus jugadores (la visibilidad del final). */
@@ -7145,7 +7323,7 @@ export class NuevoPersonajeComponent {
         // (`policy` es `null`) y el máster de la campaña se salta sus reglas (`overrideReglasCampana`), como la API.
         const claseDeMonstruo = this.nuevoPSvc.claseDeMonstruoDeRaza(this.razaSeleccionada?.Id);
         if (policy?.permitirClasesDeMonstruo === false && claseDeMonstruo && !this.isSelectedCampaignActiveMaster) {
-            blockers.push(`${motivoCampanaSinClasesDeMonstruo(this.razaSeleccionada?.Nombre, claseDeMonstruo.Nombre)} Elige otra campaña o «Sin campaña».`);
+            blockers.push(`${motivoCampanaSinClasesDeMonstruo(this.razaSeleccionada?.Nombre, claseDeMonstruo.Nombre)}${this.campanaFija ? '' : ' Elige otra campaña o «Sin campaña».'}`);
         }
 
         const linea = this.lineaDeSangre;
@@ -7254,9 +7432,9 @@ export class NuevoPersonajeComponent {
     }
 
     private async syncSelectedCampaignPolicy(): Promise<void> {
-        const campanaSeleccionada = this.Campanas.find(c => c.Nombre === this.Personaje.Campana);
-        const campaignId = Number(campanaSeleccionada?.Id ?? 0);
-        if (!this.hasSelectedCampaignContext || !Number.isFinite(campaignId) || campaignId <= 0) {
+        const campaignId = this.idCampanaElegida;
+        this.selectedCampaignDetail = null;
+        if (campaignId === null) {
             this.selectedCampaignPolicy = null;
             this.selectedCampaignActiveMasterUid = null;
             this.selectedCampaignPolicyResolved = true;
@@ -7267,7 +7445,7 @@ export class NuevoPersonajeComponent {
             return;
         }
 
-        const requestKey = `${campaignId}:${this.Personaje.Campana ?? ''}`;
+        const requestKey = `${campaignId}`;
         this.selectedCampaignPolicyRequestKey = requestKey;
         this.selectedCampaignPolicyLoading = true;
         this.selectedCampaignPolicyResolved = false;
@@ -7275,6 +7453,7 @@ export class NuevoPersonajeComponent {
             const detail = await this.campanaSvc.getCampaignDetail(campaignId);
             if (this.selectedCampaignPolicyRequestKey !== requestKey)
                 return;
+            this.selectedCampaignDetail = detail ?? null;
             this.selectedCampaignPolicy = detail?.politicaCreacion ?? null;
             this.selectedCampaignActiveMasterUid = `${detail?.activeMasterUid ?? ''}`.trim() || null;
             this.selectedCampaignPolicyResolved = true;

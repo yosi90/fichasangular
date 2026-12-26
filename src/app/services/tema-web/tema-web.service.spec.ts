@@ -85,6 +85,25 @@ describe('TemaWebService', () => {
         expect(sesion.leerAjustes).not.toHaveBeenCalled();
     });
 
+    it('dentro de otra web pinta el modo que le pide, con su color-scheme y sin guardarlo', () => {
+        localStorage.setItem(CLAVE_MODO, 'oscuro');
+        conClaroListo(['a'], true, () => {
+            crear();
+            expect(raiz.style.colorScheme).toBe('');
+            servicio.pintarEnUnMarco('claro');
+            expect(raiz.dataset['modo']).toBe('claro');
+            expect(raiz.style.colorScheme).toBe('light');
+            servicio.pintarEnUnMarco('oscuro');
+            expect(raiz.style.colorScheme).toBe('dark');
+            servicio.pintarEnUnMarco('claro');
+            expect(localStorage.getItem(CLAVE_MODO)).toBe('oscuro');
+            // Sin modo pedido, el de la persona.
+            servicio.pintarEnUnMarco(null);
+            expect(raiz.dataset['modo']).toBe('oscuro');
+        });
+        raiz.style.colorScheme = '';
+    });
+
     it('sin tema guardado pinta A; en oscuro, avisa al SDK con data-theme="dark"', () => {
         localStorage.setItem(CLAVE_MODO, 'oscuro');
         crear();

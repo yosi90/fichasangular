@@ -318,6 +318,21 @@ describe('CampanaService', () => {
         }]);
     });
 
+    it('getCampaignDetail dice quién la dirige y si está archivada', async () => {
+        const campanas: Record<string, object> = {
+            7: { tipo: 'aventura', enlace: { servicio: 'cronica', id: 'faro' }, archivada: true },
+            8: { tipo: 'master', enlace: null, archivada: false },
+        };
+        httpMock.get.and.callFake((url: string) => {
+            const id = /campanas\/(\d+)$/.exec(url)?.[1];
+            return of(id ? { idCampana: Number(id), nombre: 'Campaña', campaignRole: 'jugador', membershipStatus: 'activo', politicaCreacion: {}, tramas: [], ...campanas[id] } : []);
+        });
+        const aventura = await service.getCampaignDetail(7, true);
+        expect([aventura.tipo, aventura.enlace, aventura.archivada]).toEqual(['aventura', { servicio: 'cronica', id: 'faro' }, true]);
+        const master = await service.getCampaignDetail(8, true);
+        expect([master.tipo, master.enlace, master.archivada]).toEqual(['master', null, false]);
+    });
+
     it('getCampaignDetail normaliza nepMaximoPersonajeNuevo desde la API', async () => {
         httpMock.get.and.callFake((url: string) => {
             if (url.endsWith('campanas/7')) {

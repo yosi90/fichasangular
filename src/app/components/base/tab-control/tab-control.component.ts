@@ -1,4 +1,5 @@
 import { Component, EventEmitter, HostListener, Input, NgZone, OnDestroy, OnInit, Output, QueryList, SimpleChanges, Type, ViewChild, ViewChildren } from '@angular/core';
+import { CreadorEnCampanaService } from 'src/app/services/creador-en-campana/creador-en-campana.service';
 import { TemaWebService, temasWebDelEntorno } from 'src/app/services/tema-web/tema-web.service';
 import { MenuLateral, iconoSegunTemas } from 'src/app/services/tema-web/temas-web';
 import { ModoPestanaSesion, SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
@@ -163,6 +164,8 @@ export class TabControlComponent implements OnInit, OnDestroy {
     @Input() AbrirListadoTab!: number;
     @Input() ListadoTabTipo!: string;
     @Input() ListadoTabOperacion!: string;
+    /** La página incrustada en otra web: el creador y los detalles que se abran desde él, sin lo demás de Rol. */
+    @Input() soloCreador = false;
     public usrLoggedIn = false;
     public usrPerm: number = 0;
     public privateProfileTabOpen = false;
@@ -278,6 +281,7 @@ export class TabControlComponent implements OnInit, OnDestroy {
         private novedadesSvc?: NovedadesService,
         private puertaSubida?: SubidaNivelPuertaService,
         private tema?: TemaWebService,
+        public creadorEnCampana?: CreadorEnCampanaService,
     ) { }
 
     @ViewChild(MatTabGroup) TabGroup!: MatTabGroup;
@@ -335,8 +339,33 @@ export class TabControlComponent implements OnInit, OnDestroy {
         this.userProfileNavSvc?.publicProfileOpen$
             .pipe(takeUntil(this.destroy$))
             .subscribe((payload) => this.abrirPerfilPublico(payload));
+        if (this.soloCreador) {
+            this.AbrirNuevoPersonajeTab = 1;
+            this.activeTabKey = this.TAB_NUEVO;
+            this.creadorEnCampana?.abrirIncrustado();
+            return;
+        }
+        this.userProfileNavSvc?.nuevoPersonajeEnCampana$
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((idCampana) => this.abrirCreadorEnCampana(idCampana));
         this.atenderVistaDeLaUrl();
         void this.abrirNovedadesAlEntrar();
+    }
+
+    /**
+     * El enlace normal de Crónica (`?vista=nuevo-personaje&campana={id}`): la pestaña de «Nuevo personaje» con la campaña ya
+     * elegida. Con otro personaje empezado no lo pisa: se queda en él.
+     */
+    private abrirCreadorEnCampana(idCampana: number | null): void {
+        if (!this.AbrirNuevoPersonajeTab)
+            this.creadorEnCampana?.abrir(idCampana);
+        // El enlace se atiende al crearse las pestañas: el marco cambia después de pintarlas.
+        setTimeout(() => this.NuevoPersonajeAbierto.emit());
+    }
+
+    /** Si hay algún detalle abierto desde el creador. */
+    get hayDetallesDelCreador(): boolean {
+        return this.buildOrderedTabKeys().length > 1;
     }
 
     /**
@@ -411,6 +440,8 @@ export class TabControlComponent implements OnInit, OnDestroy {
     handleKeyboardEvent(event: KeyboardEvent): void {
         // Un Esc que ya ha usado otro (el menú de la cinta o de «Otros» al cerrarse) no cierra también la pestaña, ni el que cierra una ventana de encima.
         if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open], [aria-modal="true"]')) {
+            if (this.activeTabKey === this.TAB_NUEVO && this.soloCreador)
+                return;
             if (this.activeTabKey === this.TAB_NUEVO) {
                 Swal.fire({
                     title: "¿Estas seguro?",
@@ -528,7 +559,8 @@ export class TabControlComponent implements OnInit, OnDestroy {
         const keys: string[] = [];
         if (this.novedadesTabOpen)
             keys.push(this.TAB_NOVEDADES);
-        keys.push(this.TAB_PERSONAJES);
+        if (!this.soloCreador)
+            keys.push(this.TAB_PERSONAJES);
         if (this.usrLoggedIn && this.privateProfileTabOpen)
             keys.push(this.TAB_PROFILE);
         if (this.socialTabOpen)
@@ -754,6 +786,9 @@ export class TabControlComponent implements OnInit, OnDestroy {
     }
 
     private cerrarTodasLasTabsPorLogout(): void {
+        // La página se recarga sin sesión (`PlatformSessionService`), y la incrustada solo tiene el creador.
+        if (this.soloCreador)
+            return;
         const hadNuevoPersonajeOpen = !!this.AbrirNuevoPersonajeTab;
         const hadListadoTabsOpen = this.listadoTabsAbiertos.length > 0;
 
@@ -792,6 +827,7 @@ export class TabControlComponent implements OnInit, OnDestroy {
         this.listadoTabsAbiertos = [];
         this.ediciones = edicionesVacias();
         this.nuevoPSvc.resetearCreacionNuevoPersonaje();
+        this.creadorEnCampana?.cerrar();
         this.AbrirNuevoPersonajeTab = 0;
         this.openerByTab.clear();
         // Novedades es pública, como Personajes: se queda abierta y, si era la elegida, lo sigue siendo.
@@ -2597,6 +2633,8 @@ export class TabControlComponent implements OnInit, OnDestroy {
     }
 
     @Output() CerrarNuevoPersonajeTab: EventEmitter<void> = new EventEmitter();
+    /** Se ha abierto con la campaña ya elegida, desde un enlace: el marco pone su pestaña. */
+    @Output() NuevoPersonajeAbierto: EventEmitter<void> = new EventEmitter();
     /**
      * «Nuevo personaje» desde el inicio vacío o, con su raza, «Crear PNJ con clases» del detalle de un monstruo (fase 5,
      * tanda 3b): lo abre el menú, que comprueba la sesión y el permiso.
@@ -2618,6 +2656,7 @@ export class TabControlComponent implements OnInit, OnDestroy {
     quitarNuevoPersonaje() {
         this.closeTabWithNavigation(this.TAB_NUEVO, () => {
             this.nuevoPSvc.resetearCreacionNuevoPersonaje();
+            this.creadorEnCampana?.cerrar();
             this.CerrarNuevoPersonajeTab.emit();
             return true;
         });
@@ -2631,6 +2670,10 @@ export class TabControlComponent implements OnInit, OnDestroy {
         const id = Math.trunc(Number(idPersonaje));
         if (!Number.isFinite(id) || id <= 0)
             return;
+        if (this.soloCreador) {
+            this.creadorEnCampana?.terminar();
+            return;
+        }
         this.quitarNuevoPersonaje();
         void this.abrirDetallesPersonaje(id);
     }
@@ -2682,7 +2725,7 @@ export class TabControlComponent implements OnInit, OnDestroy {
     }
 
     private getDefaultBaseTabKey(): string {
-        return this.TAB_PERSONAJES;
+        return this.soloCreador ? this.TAB_NUEVO : this.TAB_PERSONAJES;
     }
 
     private async puedeCerrarListado(tab: ListadoTabAbierto): Promise<boolean> {

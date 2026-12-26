@@ -10,6 +10,9 @@
     min-height: 0
     position: relative
 
+:host([hidden])
+    display: none
+
 .nuevo-personaje-shell
     position: relative
     display: flex
@@ -418,6 +421,18 @@ textarea
     td
         vertical-align: middle
 
+    // Repartir es lo que se hace aquí: sus botones se quedan a la vista aunque la tabla no quepa a lo ancho, pegados al
+    // borde de la tarea y no al de su relleno.
+    th:last-child, .habilidad-acciones
+        position: sticky
+        right: -18px
+
+    tbody tr:nth-child(odd) .habilidad-acciones
+        background: $ficha-tarjeta
+
+    tbody tr:nth-child(even) .habilidad-acciones
+        background: linear-gradient($ficha-fila-alterna, $ficha-fila-alterna), $ficha-tarjeta
+
 .habilidad-marca
     margin-left: 6px
     font-size: 12px
@@ -506,6 +521,13 @@ textarea
 
     .field-help-row
         flex-wrap: wrap
+
+    // Apilado, la tarea no se desplaza: lo hace la tabla, sin arrastrar toda la creación.
+    .paso-tarea:has(> .tabla-habilidades)
+        overflow-x: auto
+
+    .tabla-habilidades th:last-child, .tabla-habilidades .habilidad-acciones
+        right: 0
 
 // Magic of Incarnum: la progresión de moldeado del paso de clases (el nivel que toma, en rosa; los de después,
 // atenuados) y los chakras que puede vincular en «Tu personaje».

@@ -340,8 +340,9 @@ export class PersonajeService {
         const idCampana = toInt(contextoIds?.idCampana);
         const idTrama = toInt(contextoIds?.idTrama);
         const idSubtrama = toInt(contextoIds?.idSubtrama);
-        const esSinCampana = normalizarTexto(personaje?.Campana, true) === 'sin campana';
-        const tieneCampana = !esSinCampana && idCampana > 0;
+        // La campaña es su id; el nombre solo dice si había una y no se ha llegado a saber cuál es.
+        const tieneCampana = idCampana > 0;
+        const esSinCampana = !tieneCampana && normalizarTexto(personaje?.Campana, true) === 'sin campana';
         const tieneHistoriaCompletaCampana = tieneCampana && idTrama > 0 && idSubtrama > 0;
         const mapasCatalogo = {
             clases: this.construirMapaNombreId(contextoIds?.catalogos?.clases),

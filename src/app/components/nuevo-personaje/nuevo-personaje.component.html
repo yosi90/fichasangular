@@ -6,7 +6,9 @@
             [nombre]="Personaje.Nombre" [linea]="lineaCabeceraCreacion" [oficial]="razaElegida ? Personaje.Oficial !== false : null"
             [puedeVerFicha]="puedeVerFichaEnCreacion" (verFicha)="verFichaEnCreacion()"
             [titulo]="tituloCreacion" [tipo]="tipoPersonajeCreacion" [eligiendoTipo]="eligiendoTipoPersonaje"
-            [puedeCambiarTipo]="puedeCambiarTipoPersonaje" (cambiarTipo)="cambiarTipoPersonaje()">
+            [puedeCambiarTipo]="puedeCambiarTipoPersonaje" (cambiarTipo)="cambiarTipoPersonaje()"
+            [conReglas]="!!campanaFija" (reglas)="reglasAbiertas = true"
+            [cancelable]="cancelable" (cancelar)="cancelar.emit(Personaje.Nombre)">
         </app-creacion-cabecera>
 
         <app-ficha-franja [datos]="franjaPasoCreacion" titulo="En este paso"></app-ficha-franja>
@@ -170,17 +172,17 @@
                                     </mat-form-field>
                                 </div>
                             </section>
-                            <section class="basicos-seccion">
-                                <h2 class="creacion-titulo">Campaña</h2>
+                            <section class="basicos-seccion" *ngIf="!campanaFija || campanaTieneTramas">
+                                <h2 class="creacion-titulo">{{campanaFija ? 'Trama' : 'Campaña'}}</h2>
                                 <div class="field-grid">
-                                    <div class="full-span field-help-row">
+                                    <div class="full-span field-help-row" *ngIf="!campanaFija">
                                         <mat-form-field appearance="fill" class="field-help-main"
                                             [class.form-field-no-subscript]="!campanasLoading">
                                             <mat-label>Campaña</mat-label>
-                                            <mat-select [(value)]="Personaje.Campana" (selectionChange)="actualizarTramas()">
-                                                <mat-option value="Sin campaña">Sin campaña</mat-option>
+                                            <mat-select [value]="idCampanaElegida ?? 0" (selectionChange)="elegirCampana($event.value)">
+                                                <mat-option [value]="0">Sin campaña</mat-option>
                                                 <mat-option *ngIf="campanasLoading" disabled>Cargando campañas...</mat-option>
-                                                <mat-option *ngFor="let campana of Campanas" [value]="campana.Nombre"
+                                                <mat-option *ngFor="let campana of Campanas" [value]="campana.Id"
                                                     [disabled]="campanaSoloDelMaster(campana)">{{campana.Nombre}}<span
                                                         *ngIf="campanaSoloDelMaster(campana)">{{textoCampanaSoloDelMaster}}</span></mat-option>
                                             </mat-select>
@@ -196,9 +198,9 @@
                                         <mat-label>Trama</mat-label>
                                         <mat-select [(value)]="Personaje.Trama" (selectionChange)="actualizarSubtramas()">
                                             <mat-option value="Trama base"
-                                                *ngIf="Personaje.Campana === 'Sin campaña'">Trama base</mat-option>
+                                                *ngIf="!creaEnCampana">Trama base</mat-option>
                                             <mat-option [value]="tramaSinSeleccionCampana"
-                                                *ngIf="Personaje.Campana !== 'Sin campaña'">Sin trama</mat-option>
+                                                *ngIf="creaEnCampana">Sin trama</mat-option>
                                             <mat-option *ngFor="let trama of Tramas" [value]="trama.Nombre">{{trama.Nombre}}</mat-option>
                                         </mat-select>
                                     </mat-form-field>
@@ -206,7 +208,7 @@
                                         <mat-label>Subtrama</mat-label>
                                         <mat-select [(value)]="Personaje.Subtrama" [disabled]="!tramaTieneSubtramas">
                                             <mat-option value="Subtrama base"
-                                                *ngIf="!tramaTieneSubtramas && Personaje.Campana === 'Sin campaña'">Subtrama base</mat-option>
+                                                *ngIf="!tramaTieneSubtramas && !creaEnCampana">Subtrama base</mat-option>
                                             <mat-option [value]="subtramaSinSeleccionCampana"
                                                 *ngIf="mostrarOpcionSinSubtramaCampana">Sin subtrama</mat-option>
                                             <mat-option *ngFor="let subtrama of Subtramas"
@@ -389,7 +391,7 @@
                                 (subtipoDetalles)="subtipoDetalles.emit($event)"
                                 (racialDetalles)="verDetallesRacialDesdeReferencia({ id: $event.Id, nombre: $event.Nombre })">
                             </app-detalles-plantilla>
-                            <app-creacion-personaje [personaje]="Personaje"></app-creacion-personaje>
+                            <app-creacion-personaje [personaje]="Personaje" [campana]="campanaFija?.Nombre"></app-creacion-personaje>
                         </app-creacion-vista-previa>
                     </div>
                 </app-creacion-cuerpo>
@@ -490,7 +492,7 @@
                         </ng-template>
                     </div>
                     <div creacionLateral class="paso-lateral">
-                        <app-creacion-personaje [personaje]="Personaje"></app-creacion-personaje>
+                        <app-creacion-personaje [personaje]="Personaje" [campana]="campanaFija?.Nombre"></app-creacion-personaje>
                     </div>
                 </app-creacion-cuerpo>
                 <app-creacion-pie [aviso]="flujoVentajas.hayDeficit"
@@ -713,7 +715,7 @@
                                 (fusionDetalles)="fusionDetallesId.emit($event)"
                                 (chakraDetalles)="chakraDetallesId.emit($event)">
                             </app-detalles-clase>
-                            <app-creacion-personaje [personaje]="Personaje">
+                            <app-creacion-personaje [personaje]="Personaje" [campana]="campanaFija?.Nombre">
                                 <ng-container *ngTemplateOutlet="incarnumTuPersonaje"></ng-container>
                             </app-creacion-personaje>
                         </app-creacion-vista-previa>
@@ -810,7 +812,7 @@
                         </table>
                     </div>
                     <div creacionLateral class="paso-lateral">
-                        <app-creacion-personaje [personaje]="Personaje"></app-creacion-personaje>
+                        <app-creacion-personaje [personaje]="Personaje" [campana]="campanaFija?.Nombre"></app-creacion-personaje>
                     </div>
                 </app-creacion-cuerpo>
                 <app-creacion-pie [nota]="(flujoHabilidades.puntosRestantes > 0 && puedeContinuarHabilidades
@@ -901,7 +903,7 @@
                                 </li>
                             </ul>
                         </section>
-                        <app-creacion-personaje [personaje]="Personaje"></app-creacion-personaje>
+                        <app-creacion-personaje [personaje]="Personaje" [campana]="campanaFija?.Nombre"></app-creacion-personaje>
                     </div>
                 </app-creacion-cuerpo>
                 <app-creacion-pie [nota]="mensajeProgresoConjuros"
@@ -1130,6 +1132,11 @@
             (cerrar)="onCerrarSelectorVisibilidad()">
         </app-selector-visibilidad-personaje-modal>
     </ng-container>
+
+    <app-creacion-ventana *ngIf="reglasAbiertas" titulo="Las reglas de la campaña" [subtitulo]="campanaFija?.Nombre" ancho="estrecha"
+        (cerrar)="reglasAbiertas = false" (pulsarFondo)="reglasAbiertas = false">
+        <app-reglas-campana [politica]="selectedCampaignPolicy"></app-reglas-campana>
+    </app-creacion-ventana>
 
     <ng-container *ngIf="modalInformacionBasicosAbierto">
         <app-informacion-basicos-modal [titulo]="informacionBasicosModalTitulo" [icono]="informacionBasicosModalIcono"

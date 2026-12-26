@@ -1,8 +1,9 @@
-import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, Inject, OnDestroy, OnInit, Optional } from '@angular/core';
 import { Observable, Subject, fromEvent, takeUntil } from 'rxjs';
 import Swal from 'sweetalert2';
 import { CampaignRealtimeSyncService } from './services/campaign-realtime-sync.service';
 import { CampaignSpacesBridgeService } from './services/campaign-spaces-bridge.service';
+import { PAGINA_INCRUSTADA, PaginaIncrustada } from './services/creador-en-campana/pagina-incrustada';
 import { ChatFloatingService } from './services/chat-floating.service';
 import { FirebaseSessionBridgeService } from './services/firebase-session-bridge.service';
 import { PlatformSessionService } from './services/platform-session.service';
@@ -34,12 +35,18 @@ export class AppComponent implements OnInit, OnDestroy {
         private buscadorGlobal: BuscadorGlobalVentanaService,
         // Al construirse pinta el tema (`TemaWebService`, `data-tema` en `<html>`) antes de la primera vista.
         private bienvenidaTema: BienvenidaTemaService,
-    ) { }
+        @Optional() @Inject(PAGINA_INCRUSTADA) pagina: PaginaIncrustada | null = null,
+    ) {
+        this.incrustada = !!pagina;
+    }
+
+    /** Se sirve solo el creador, dentro de otra web (docs/publica/CREADOR_INCRUSTADO.md). */
+    readonly incrustada: boolean;
 
     /** La búsqueda global, desde cualquier pantalla: Ctrl+K (⌘K en Mac) la abre y la cierra. */
     @HostListener('document:keydown', ['$event'])
     alPulsarTecla(evento: KeyboardEvent): void {
-        if ((evento.ctrlKey || evento.metaKey) && !evento.altKey && !evento.shiftKey && evento.key?.toLowerCase() === 'k') {
+        if (!this.incrustada && (evento.ctrlKey || evento.metaKey) && !evento.altKey && !evento.shiftKey && evento.key?.toLowerCase() === 'k') {
             evento.preventDefault();
             this.buscadorGlobal.alternar();
         }
@@ -49,10 +56,12 @@ export class AppComponent implements OnInit, OnDestroy {
         this.configurarSwalGlobal();
         this.firebaseSessionBridgeSvc.iniciar();
         this.platformSessionSvc.iniciar();
-        this.bienvenidaTema.iniciar();
         this.campaignRealtimeSyncSvc.init();
-        this.chatFloatingSvc.init();
-        this.campaignSpacesBridgeSvc.init();
+        if (!this.incrustada) {
+            this.bienvenidaTema.iniciar();
+            this.chatFloatingSvc.init();
+            this.campaignSpacesBridgeSvc.init();
+        }
         this.resize$
             .pipe(takeUntil(this.destroy$))
             .subscribe(() => {

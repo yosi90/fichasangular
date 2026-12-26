@@ -103,7 +103,7 @@
             },
             "development": {
               "buildTarget": "fichas3.5:build:development",
-              "proxyConfig": "proxy.qa.json"
+              "proxyConfig": "proxy.qa.mjs"
             },
             "qa": {
               "buildTarget": "fichas3.5:build:qa",
@@ -112,7 +112,7 @@
               "ssl": true,
               "sslCert": "C:/Users/Yosi/yosiftware-cuentas/certificados-desarrollo/certificates/_.dev.yosiftware.es.crt",
               "sslKey": "C:/Users/Yosi/yosiftware-cuentas/certificados-desarrollo/certificates/_.dev.yosiftware.es.key",
-              "proxyConfig": "proxy.qa.json",
+              "proxyConfig": "proxy.qa.mjs",
               "allowedHosts": [
                 "rol.dev.yosiftware.es"
               ],

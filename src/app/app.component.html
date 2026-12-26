@@ -1,8 +1,12 @@
-<app-navbar></app-navbar>
-<app-cont-principal></app-cont-principal>
-<!-- El chat es el de la plataforma (ecosistema-kit/CHAT.md). En escritorio, dentro de las ventanas flotantes de Rol;
-     en el resto, en la vista del SDK. -->
-<app-chat-floating-host *ngIf="isDesktopLayout"></app-chat-floating-host>
-<yosi-chat *ngIf="!isDesktopLayout"></yosi-chat>
+<!-- La página incrustada en Crónica es solo el creador: sin cinta, menú, avisos ni chat. -->
+<app-tab-control *ngIf="incrustada; else web" [soloCreador]="true"></app-tab-control>
+<ng-template #web>
+    <app-navbar></app-navbar>
+    <app-cont-principal></app-cont-principal>
+    <!-- El chat es el de la plataforma (ecosistema-kit/CHAT.md). En escritorio, dentro de las ventanas flotantes de Rol;
+         en el resto, en la vista del SDK. -->
+    <app-chat-floating-host *ngIf="isDesktopLayout"></app-chat-floating-host>
+    <yosi-chat *ngIf="!isDesktopLayout"></yosi-chat>
 
-<app-fichas-descarga-toast-host></app-fichas-descarga-toast-host>
+    <app-fichas-descarga-toast-host></app-fichas-descarga-toast-host>
+</ng-template>

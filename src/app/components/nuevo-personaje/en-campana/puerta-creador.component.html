@@ -1,0 +1,95 @@
+@switch (creador.fase()) {
+    @case ('cargando') {
+        <div class="puerta__carga"><app-listado-estado tipo="cargando" etiqueta="Abriendo la campaña"></app-listado-estado></div>
+    }
+    @case ('reglas') {
+        <app-creacion-marco>
+            <section class="creacion-cabecera puerta__cabecera" aria-label="Personaje en creación">
+                <div class="creacion-cabecera__identidad">
+                    <span class="creacion-cabecera__paso">Nuevo personaje jugador</span>
+                    <h1 class="creacion-cabecera__nombre">{{creador.nombreCampana}}</h1>
+                </div>
+                @if (creador.incrustado) {
+                    <button type="button" mat-icon-button aria-label="Cancelar el personaje" matTooltip="Cancelar el personaje" (click)="creador.cancelar()">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                }
+            </section>
+            <form class="puerta__reglas" novalidate (submit)="$event.preventDefault(); empezar()">
+                <app-reglas-campana [politica]="creador.detalle()?.politicaCreacion" [tarjetas]="true">
+                    @if (creador.webQueDirige; as web) {
+                        <section class="ficha-tarjeta puerta__permiso">
+                            <label class="puerta__casilla">
+                                <input type="checkbox" name="permiso" required [checked]="acepta" [attr.aria-invalid]="faltaElPermiso"
+                                    [attr.aria-describedby]="faltaElPermiso ? 'puerta-falta-permiso' : null"
+                                    (change)="acepta = $any($event.target).checked; faltaElPermiso = false" />
+                                <span>
+                                    <b>{{web}} puede apuntar en su ficha</b>
+                                    <small>{{loQueApunta}}</small>
+                                </span>
+                            </label>
+                            @if (faltaElPermiso) {
+                                <p class="puerta__falta" id="puerta-falta-permiso" role="alert">Hace falta para jugar en {{entreComillas}}.</p>
+                            }
+                        </section>
+                    }
+                </app-reglas-campana>
+                <div class="puerta__pie">
+                    <button type="submit" mat-raised-button color="primary" [disabled]="creador.ocupado()">Empezar</button>
+                </div>
+            </form>
+        </app-creacion-marco>
+    }
+    @case ('creando') { }
+    @default {
+        <section class="puerta__final" aria-live="polite">
+            @switch (creador.fase()) {
+                @case ('sin_sesion') {
+                    <h1>Entra con tu cuenta de Yosiftware</h1>
+                    <button type="button" mat-raised-button color="primary" [disabled]="creador.ocupado()" (click)="creador.entrar()">Entrar</button>
+                }
+                @case ('otra_cuenta') {
+                    <h1>En Crónica estás con otra cuenta</h1>
+                    <p>Aquí has entrado como {{creador.alias()}}.</p>
+                    <button type="button" mat-raised-button color="primary" [disabled]="creador.ocupado()" (click)="creador.cambiarDeCuenta()">Cambiar de cuenta</button>
+                }
+                @case ('invitacion') {
+                    <h1>Tienes una invitación a {{entreComillas}}</h1>
+                    <div class="puerta__acciones">
+                        <button type="button" mat-stroked-button [disabled]="creador.ocupado()" (click)="creador.rechazarInvitacion()">Rechazar</button>
+                        <button type="button" mat-raised-button color="primary" [disabled]="creador.ocupado()" (click)="creador.aceptarInvitacion()">Aceptar y seguir</button>
+                    </div>
+                }
+                @case ('no_esta') {
+                    <h1>No estás en {{entreComillas}}</h1>
+                    <p>Pide a quien la creó que te invite.</p>
+                }
+                @case ('archivada') {
+                    <h1>{{entreComillas}} está archivada</h1>
+                }
+                @case ('sin_permiso') {
+                    <h1>Tu cuenta no puede crear personajes</h1>
+                }
+                @case ('no_abre') {
+                    <h1>No se ha podido abrir</h1>
+                    <button type="button" mat-raised-button color="primary" (click)="creador.reintentar()">Reintentar</button>
+                }
+                @case ('no_guardado') {
+                    <h1>No se ha podido guardar a {{creador.fallo()?.nombre}}</h1>
+                    <p>Todo lo que has elegido sigue aquí.</p>
+                    <button type="button" mat-raised-button color="primary" (click)="creador.reintentar()">Reintentar</button>
+                }
+                @case ('archivada_al_guardar') {
+                    <h1>{{entreComillas}} está archivada</h1>
+                    <p>Puedes crear a {{creador.fallo()?.nombre}} sin campaña.</p>
+                    <button type="button" mat-raised-button color="primary" (click)="creador.crearSinCampana()">Crearlo sin campaña</button>
+                }
+                @case ('creado') {
+                    <h1>{{creador.personaje()?.nombre}} ya está en {{creador.personaje()?.enLaCampana ? entreComillas : 'Rol'}}</h1>
+                    <p>{{creador.personaje()?.linea}}</p>
+                    <button type="button" mat-raised-button color="primary" (click)="creador.volver()">Volver a la aventura</button>
+                }
+            }
+        </section>
+    }
+}

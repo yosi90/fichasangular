@@ -68,6 +68,14 @@ mat-tab-group, ::ng-deep mat-tab-header
     @include marco-plano
         border-bottom: 1px solid var(--rol-separador)
 
+// Solo el creador (la página incrustada en Crónica): sin barra mientras no se abra el detalle de algo desde él.
+mat-tab-group.solo-creador
+    border-radius: 0
+    box-shadow: none
+
+mat-tab-group.solo-creador--sin-pestanas ::ng-deep > mat-tab-header
+    display: none
+
 // La etiqueta de cada pestaña (lienzo, vista 3): el icono de su catálogo (18 px, sin recuadro), el nombre con elipsis a
 // partir de 200 px (el entero, en el tooltip) y la × (36 px; 44 en el móvil).
 .pestana-icono

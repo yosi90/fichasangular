@@ -1273,6 +1273,7 @@ describe('NuevoPersonajeComponent', () => {
         const campanas$ = new Subject<Campana[]>();
         campanaSvcMock.getListCampanas = async () => campanas$.asObservable();
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.Personaje.Trama = 'Trama vieja';
         component.Personaje.Subtrama = 'Sub vieja';
 
@@ -1299,6 +1300,7 @@ describe('NuevoPersonajeComponent', () => {
         const campanas$ = new Subject<Campana[]>();
         campanaSvcMock.getListCampanas = async () => campanas$.asObservable();
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.Personaje.Trama = 'Trama 1';
         component.Personaje.Subtrama = 'Sub 1';
 
@@ -1344,6 +1346,7 @@ describe('NuevoPersonajeComponent', () => {
             Tramas: [{ Id: 10, Nombre: 'Trama 1', Subtramas: [{ Id: 100, Nombre: 'Sub 1' }] }],
         }];
         component.Personaje.Campana = 'Campaña oculta';
+        component.Personaje.IdCampana = 99;
         component.Personaje.Trama = 'Trama fantasma';
         component.Personaje.Subtrama = 'Subtrama fantasma';
         component.Tramas = [{ Id: 99, Nombre: 'Temporal' }];
@@ -1369,6 +1372,7 @@ describe('NuevoPersonajeComponent', () => {
         }];
         component.Campanas = campanas;
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.Personaje.Trama = 'Invalida';
         component.Personaje.Subtrama = 'Invalida';
 
@@ -1386,6 +1390,7 @@ describe('NuevoPersonajeComponent', () => {
             Tramas: [],
         }];
         component.Personaje.Campana = 'Campaña sin tramas';
+        component.Personaje.IdCampana = 7;
         campanaSvcMock.getCampaignDetail = jasmine.createSpy('getCampaignDetail').and.resolveTo({
             campaign: {
                 id: 7,
@@ -1420,6 +1425,7 @@ describe('NuevoPersonajeComponent', () => {
             Tramas: [{ Id: 10, Nombre: 'Trama 1', Subtramas: [{ Id: 100, Nombre: 'Sub 1' }] }],
         }];
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.Personaje.Trama = component.tramaSinSeleccionCampana;
         component.Personaje.Subtrama = component.subtramaSinSeleccionCampana;
 
@@ -1436,6 +1442,7 @@ describe('NuevoPersonajeComponent', () => {
         component.Personaje.Alineamiento = 'Legal bueno';
         component.Personaje.Deidad = 'Heironeous';
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.Personaje.Trama = component.tramaSinSeleccionCampana;
         component.Personaje.Subtrama = component.subtramaSinSeleccionCampana;
         component.Personaje.Edad = 21;
@@ -1451,6 +1458,7 @@ describe('NuevoPersonajeComponent', () => {
         component.Personaje.Alineamiento = 'Legal bueno';
         component.Personaje.Deidad = 'Heironeous';
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.Personaje.Trama = 'Trama 1';
         component.Personaje.Subtrama = '';
         component.Personaje.Edad = 21;
@@ -1517,6 +1525,7 @@ describe('NuevoPersonajeComponent', () => {
             Tramas: [],
         }];
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         campanaSvcMock.getCampaignDetail = jasmine.createSpy('getCampaignDetail').and.resolveTo({
             campaign: {
                 id: 1,
@@ -1550,6 +1559,7 @@ describe('NuevoPersonajeComponent', () => {
             Tramas: [],
         }];
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         campanaSvcMock.getCampaignDetail = jasmine.createSpy('getCampaignDetail').and.resolveTo({
             campaign: {
                 id: 1,
@@ -1585,6 +1595,7 @@ describe('NuevoPersonajeComponent', () => {
             Tramas: [],
         }];
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         campanaSvcMock.getCampaignDetail = jasmine.createSpy('getCampaignDetail').and.resolveTo({
             campaign: {
                 id: 1,
@@ -1626,6 +1637,7 @@ describe('NuevoPersonajeComponent', () => {
 
     it('deidadesFiltradas bloquea nuevas deidades homebrew cuando la campaña no permite más fuentes (y la elegida cuenta)', () => {
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.seleccionarRaza(crearRazaMock(false));
         component.catalogoDeidades = [
             ...crearDeidadesMock(),
@@ -1669,6 +1681,7 @@ describe('NuevoPersonajeComponent', () => {
 
     it('el selector de idiomas no ofrece los homebrew que la campaña no deja elegir; elegidos, cuentan como fuente', () => {
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.seleccionarRaza(crearRazaMock(true));
         component.catalogoIdiomas = [
             { Id: 1, Nombre: 'Común', Descripcion: '', Secreto: false, Oficial: true },
@@ -1716,6 +1729,7 @@ describe('NuevoPersonajeComponent', () => {
         expect(component.avisoClaseObligada).toContain('empieza con su clase, «Engendro vampírico», desde el 1.er nivel');
 
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.selectedCampaignPolicy = {
             tiradaMinimaCaracteristica: null,
             nepMaximoPersonajeNuevo: null,
@@ -1743,6 +1757,7 @@ describe('NuevoPersonajeComponent', () => {
     it('la campaña que no admite las líneas de sangre no las ofrece y avisa a quien ya tiene una, que puede quitarla', () => {
         const linea = normalizeRacial(lineaDeSangreApi());
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.selectedCampaignPolicy = {
             tiradaMinimaCaracteristica: null, nepMaximoPersonajeNuevo: null, maxTablasDadosCaracteristicas: null, permitirHomebrewGeneral: true,
             permitirVentajasDesventajas: true, permitirIgnorarRestriccionesAlineamiento: true, maxFuentesHomebrewGeneralesPorPersonaje: null,
@@ -1880,6 +1895,7 @@ describe('NuevoPersonajeComponent', () => {
 
         beforeEach(() => {
             component.Personaje.Campana = 'Campaña A';
+            component.Personaje.IdCampana = 1;
             component.seleccionarRaza(crearRazaMock(true));
             (component as any).selectedCampaignPolicyResolved = true;
         });
@@ -2344,6 +2360,7 @@ describe('NuevoPersonajeComponent', () => {
     it('continuarDesdeBasicos bloquea el avance si la campaña no permite saltarse alineamiento', async () => {
         component.seleccionarRaza(crearRazaConConflictoDuroAlineamiento());
         component.Personaje.Campana = 'Caballeros';
+        component.Personaje.IdCampana = 1;
         component.Personaje.Alineamiento = 'Legal neutral';
         component.Personaje.Deidad = 'No tener deidad';
         component.selectedCampaignPolicy = {
@@ -2371,6 +2388,7 @@ describe('NuevoPersonajeComponent', () => {
         component.Personaje.tipo = 'pnj';
         expect(component.esPnjCreacion).toBeTrue();
         component.Personaje.Campana = 'Caballeros';
+        component.Personaje.IdCampana = 1;
         component.Personaje.Alineamiento = 'Legal neutral';
         component.Personaje.Deidad = 'No tener deidad';
         component.selectedCampaignPolicy = {
@@ -2449,6 +2467,7 @@ describe('NuevoPersonajeComponent', () => {
         }];
         component.seleccionarRaza(crearRazaMock(false));
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.Personaje.Trama = 'Trama base';
         component.Personaje.Subtrama = 'Subtrama base';
         campanaSvcMock.getCampaignDetail = jasmine.createSpy('getCampaignDetail').and.resolveTo({
@@ -2484,6 +2503,7 @@ describe('NuevoPersonajeComponent', () => {
         component.Personaje.Genero = 'Hembra';
         component.Personaje.Deidad = 'No tener deidad';
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.Personaje.Trama = 'Trama base';
         component.Personaje.Subtrama = 'Subtrama base';
         component.Personaje.Edad = 120;
@@ -2509,6 +2529,7 @@ describe('NuevoPersonajeComponent', () => {
         component.Personaje.Genero = 'Hembra';
         component.Personaje.Deidad = 'No tener deidad';
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.Personaje.Trama = 'Trama base';
         component.Personaje.Subtrama = 'Subtrama base';
         component.Personaje.Edad = 120;
@@ -2529,6 +2550,7 @@ describe('NuevoPersonajeComponent', () => {
         }];
         component.seleccionarRaza(crearRazaMock(false));
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.Personaje.Trama = 'Trama base';
         component.Personaje.Subtrama = 'Subtrama base';
         campanaSvcMock.getCampaignDetail = jasmine.createSpy('getCampaignDetail').and.resolveTo({
@@ -2788,6 +2810,7 @@ describe('NuevoPersonajeComponent', () => {
         };
         (component as any).selectedCampaignPolicyResolved = true;
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
 
         await component.finalizarGeneracionCaracteristicas({
             Fuerza: 14,
@@ -3126,6 +3149,7 @@ describe('NuevoPersonajeComponent', () => {
             Carisma: 8,
         });
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.selectedCampaignPolicy = {
             tiradaMinimaCaracteristica: null,
             nepMaximoPersonajeNuevo: null,
@@ -3482,6 +3506,7 @@ describe('NuevoPersonajeComponent', () => {
 
     it('recalcularClasesVisibles mantiene visible una clase homebrew pero la bloquea por campaña al alcanzar el límite', () => {
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.selectedCampaignPolicy = {
             tiradaMinimaCaracteristica: null,
             nepMaximoPersonajeNuevo: null,
@@ -3523,6 +3548,7 @@ describe('NuevoPersonajeComponent', () => {
         // penalización) o, como aquí, con un 20 % (guerrero 6 / pícaro 2 no; pícaro 3 frente a guerrero 5, sí).
         function preparar(nepTras: number, masterUid = 'uid-otro'): void {
             component.Personaje.Campana = 'Campaña A';
+            component.Personaje.IdCampana = 1;
             component.selectedCampaignPolicy = {
                 tiradaMinimaCaracteristica: null,
                 nepMaximoPersonajeNuevo: 8,
@@ -3575,6 +3601,19 @@ describe('NuevoPersonajeComponent', () => {
             expect(item(12).limiteNep).toBe('');
             expect(component.avisoLimiteNepClases).toBe('');
         });
+    });
+
+    it('pulsar dos veces mientras se leen los catálogos aplica un solo nivel', async () => {
+        const guerrero = crearClaseMock({ Id: 33, Nombre: 'Guerrero' });
+        component.catalogoClases = [guerrero];
+        nuevoPSvc.setCatalogoClases(component.catalogoClases);
+        (component as any).recalcularClasesVisibles();
+        component.abrirClase(guerrero);
+        spyOn(component as any, 'pedirIdiomasIniciales').and.resolveTo(false);
+
+        await Promise.all([component.continuarDesdeClases(), component.continuarDesdeClases()]);
+
+        expect(component.Personaje.desgloseClases.map((c) => c.Nivel)).toEqual([1]);
     });
 
     it('incompatibilidad P3: al confirmar, aplica clase y deja personaje no oficial', async () => {
@@ -3934,6 +3973,7 @@ describe('NuevoPersonajeComponent', () => {
             },
         });
         component.Personaje.Campana = 'Caballeros';
+        component.Personaje.IdCampana = 1;
         component.Personaje.Alineamiento = 'Caotico maligno';
         component.selectedCampaignPolicy = {
             tiradaMinimaCaracteristica: 3,
@@ -6207,6 +6247,7 @@ describe('NuevoPersonajeComponent', () => {
 
     it('aplicarRestriccionesCampanaADotes bloquea una dote homebrew nueva cuando ya se alcanzó el límite', () => {
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.selectedCampaignPolicy = {
             tiradaMinimaCaracteristica: null,
             nepMaximoPersonajeNuevo: null,
@@ -6551,6 +6592,7 @@ describe('NuevoPersonajeComponent', () => {
 
     it('finalizarPersonajeCompleto bloquea el POST si la campaña sigue siendo incompatible por homebrew', async () => {
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 1;
         component.Personaje.Trama = 'Trama base';
         component.Personaje.Subtrama = 'Subtrama base';
         component.seleccionarRaza(crearRazaMock(false));
@@ -6574,6 +6616,7 @@ describe('NuevoPersonajeComponent', () => {
 
     it('con homebrew general y límite 0 no cabe ninguna fuente, como en la API (campanas.md, los tres modos)', () => {
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 7;
         component.Personaje.Trama = 'Trama base';
         component.Personaje.Subtrama = 'Subtrama base';
         component.seleccionarRaza(crearRazaMock(false));
@@ -6633,6 +6676,7 @@ describe('NuevoPersonajeComponent', () => {
             Tramas: [],
         }];
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 7;
         component.Personaje.Trama = 'Trama base';
         component.Personaje.Subtrama = 'Subtrama base';
         component.selectedCampaignPolicy = {
@@ -6664,6 +6708,205 @@ describe('NuevoPersonajeComponent', () => {
         );
     });
 
+    describe('la campaña es su id', () => {
+        const campana = (id: number, nombre: string): any => ({ Id: id, Nombre: nombre, CampaignRole: 'jugador', Tramas: [] });
+        const POLITICA = { permitirHomebrewGeneral: true, permitirVentajasDesventajas: true, permitirIgnorarRestriccionesAlineamiento: true };
+        const detalle = (id: number, tipo = 'master') => ({ campaign: { id }, tipo, enlace: { servicio: 'cronica', id: 'x' }, politicaCreacion: { ...POLITICA }, activeMasterUid: null });
+        const contexto = () => personajeSvcMock.construirPayloadCreacionDesdePersonaje.calls.mostRecent().args[1];
+        const alta = () => personajeSvcMock.crearPersonajeApiDesdeCreacion;
+        /** Como si los datos de la cuenta fueran suyos: quien empieza el personaje. */
+        const empezadoPor = (uid: string): void => {
+            (component as any).auth = { currentUser: { uid } };
+            (component as any).uidDeLaCreacion = uid;
+        };
+
+        beforeEach(() => personajeSvcMock.construirPayloadCreacionDesdePersonaje.and.callFake(() => ({})));
+        beforeEach(() => campanaSvcMock.getCampaignDetail = jasmine.createSpy('getCampaignDetail').and.callFake(async (id: number) => detalle(id)));
+
+        it('con dos que se llaman igual, crea en la elegida', async () => {
+            component.Campanas = [campana(7, 'El faro'), campana(8, 'El faro')];
+            component.elegirCampana(8);
+            await (component as any).finalizarPersonajeCompleto();
+            expect(campanaSvcMock.getCampaignDetail.calls.allArgs().every(([id]: [number]) => id === 8)).toBeTrue();
+            expect(contexto().idCampana).toBe(8);
+        });
+
+        it('un borrador de antes, con solo el nombre: la única que se llama así; con dos, ninguna', () => {
+            component.Personaje.Campana = 'El faro';
+            (component as any).sincronizarNombreCampanaSeleccionada([campana(7, 'El faro'), campana(9, 'Otra')]);
+            expect(component.idCampanaElegida).toBe(7);
+            component.Personaje.IdCampana = null;
+            component.Personaje.Campana = 'El faro';
+            (component as any).sincronizarNombreCampanaSeleccionada([campana(7, 'El faro'), campana(8, 'El faro')]);
+            expect(component.idCampanaElegida).toBeNull();
+            expect(component.Personaje.Campana).toBe('Sin campaña');
+        });
+
+        it('si el máster la renombra, sigue siendo la misma', () => {
+            component.Campanas = [campana(7, 'El faro')];
+            component.elegirCampana(7);
+            (component as any).sincronizarNombreCampanaSeleccionada([campana(7, 'El faro negro'), campana(8, 'El faro')]);
+            expect(component.idCampanaElegida).toBe(7);
+            expect(component.Personaje.Campana).toBe('El faro negro');
+        });
+
+        it('la de un borrador no se suelta porque la lista llegue vacía, solo si ya no está en ella', async () => {
+            component.Personaje.IdCampana = 7;
+            component.Personaje.Campana = 'El faro';
+            await (component as any).cargarCampanas();
+            await Promise.resolve();
+            expect(component.idCampanaElegida).toBe(7);
+            campanaSvcMock.getCampaignDetail.and.rejectWith({ status: 403 });
+            await (component as any).cargarCampanas();
+            await new Promise((resolver) => setTimeout(resolver));
+            expect(component.idCampanaElegida).toBeNull();
+            expect(component.campanasLoading).toBeFalse();
+        });
+
+        it('en una que dirige otra web pide el permiso antes de guardar, y sin él no guarda', async () => {
+            campanaSvcMock.getCampaignDetail.and.callFake(async (id: number) => detalle(id, 'aventura'));
+            component.Campanas = [campana(7, 'El faro')];
+            component.elegirCampana(7);
+            const pregunta = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+            await (component as any).finalizarPersonajeCompleto();
+            expect((pregunta.calls.mostRecent().args[0] as any).title).toBe('Crónica puede apuntar en su ficha');
+            expect(alta()).not.toHaveBeenCalled();
+            pregunta.and.resolveTo({ isConfirmed: true } as any);
+            await (component as any).finalizarPersonajeCompleto();
+            expect(alta().calls.mostRecent().args[0].aceptaAventura).toBeTrue();
+        });
+
+        describe('con la campaña ya elegida al entrar', () => {
+            beforeEach(async () => {
+                campanaSvcMock.getCampaignDetail.and.callFake(async (id: number) => detalle(id, 'aventura'));
+                component.campanaFija = campana(7, 'El faro');
+                component.aceptaAventura = true;
+                component.descargaHojas = false;
+                empezadoPor('ana');
+                await (component as any).cargarCampanas();
+            });
+
+            it('no pide la lista ni deja cambiar a PNJ, y guarda en ella con el permiso, sin volver a preguntar', async () => {
+                const listar = spyOn(campanaSvcMock, 'getListCampanas').and.callThrough();
+                const pregunta = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+                const guardado = jasmine.createSpy('guardado');
+                component.personajeGuardado.subscribe(guardado);
+                await (component as any).cargarCampanas();
+                expect(listar).not.toHaveBeenCalled();
+                expect(component.puedeCambiarTipoPersonaje).toBeFalse();
+                expect(component.eligiendoTipoPersonaje).toBeFalse();
+                await (component as any).finalizarPersonajeCompleto();
+                expect(contexto().idCampana).toBe(7);
+                expect(alta().calls.mostRecent().args[0].aceptaAventura).toBeTrue();
+                expect(pregunta).not.toHaveBeenCalled();
+                expect(guardado).toHaveBeenCalledOnceWith(jasmine.objectContaining({ id: 123, nombre: 'Aldric', enLaCampana: true }));
+                expect(fichasDescargaBgSvcMock.descargarFichas).not.toHaveBeenCalled();
+            });
+
+            it('si la cuenta ha cambiado, no guarda a nombre de la nueva', async () => {
+                (component as any).auth = { currentUser: { uid: 'berto' } };
+                await (component as any).finalizarPersonajeCompleto();
+                expect(alta()).not.toHaveBeenCalled();
+            });
+
+            it('tampoco si cambia mientras se prepara el alta', async () => {
+                personajeSvcMock.construirPayloadCreacionDesdePersonaje.and.callFake(() => {
+                    (component as any).auth = { currentUser: { uid: 'berto' } };
+                    return {};
+                });
+                await (component as any).finalizarPersonajeCompleto();
+                expect(personajeSvcMock.construirPayloadCreacionDesdePersonaje).toHaveBeenCalled();
+                expect(alta()).not.toHaveBeenCalled();
+            });
+
+            it('lo que falle porque la cuenta ha cambiado no se cuenta: la página se está recargando', async () => {
+                const fallo = jasmine.createSpy('guardadoFallido');
+                component.guardadoFallido.subscribe(fallo);
+                const ventana = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+                alta().and.callFake(() => {
+                    (component as any).auth = { currentUser: { uid: 'berto' } };
+                    return Promise.reject({ status: 0, code: '' });
+                });
+                await (component as any).finalizarPersonajeCompleto();
+                expect(alta()).toHaveBeenCalledTimes(1);
+                expect(fallo).not.toHaveBeenCalled();
+                expect(ventana).not.toHaveBeenCalled();
+            });
+
+            it('la ficha en creación no se abre sola: taparía el creador', () => {
+                spyOnProperty(window, 'innerWidth', 'get').and.returnValue(1600);
+                spyOnProperty(window, 'innerHeight', 'get').and.returnValue(900);
+                expect((component as any).laFichaSeAbreSola()).toBeFalse();
+                component.campanaFija = null;
+                expect((component as any).laFichaSeAbreSola()).toBeTrue();
+            });
+
+            it('de uno que ya se guardó no queda borrador que ofrecer: se empieza otro', async () => {
+                spyOn(nuevoPSvc, 'puedeOfrecerRestauracionBorrador').and.returnValue(true);
+                spyOn(nuevoPSvc, 'getResumenBorradorLocal').and.returnValue({ personajeId: 123, nombre: 'Aldric' } as any);
+                const descartar = spyOn(nuevoPSvc, 'descartarBorradorLocal');
+                const ventana = spyOn(Swal, 'fire');
+                expect(await (component as any).resolverRestauracionBorradorSiAplica('ana.campana-7')).toBe('reset');
+                expect(descartar).toHaveBeenCalledOnceWith('ana.campana-7');
+                expect(ventana).not.toHaveBeenCalled();
+            });
+
+            it('su borrador es de quien lo empezó y de esa campaña, también si la cuenta cambia', () => {
+                const guardar = spyOn(nuevoPSvc, 'persistirBorradorLocalAhora');
+                (component as any).auth = { currentUser: { uid: 'berto' } };
+                (component as any).persistirBorradorLocalCritico();
+                expect(guardar).toHaveBeenCalledOnceWith('ana.campana-7');
+            });
+
+            it('avisa de que hay algo sin guardar, y deja de haberlo al crearlo', async () => {
+                const avisos: boolean[] = [];
+                component.sinGuardar.subscribe((hay) => avisos.push(hay));
+                component.ngDoCheck();
+                component.ngDoCheck();
+                await (component as any).finalizarPersonajeCompleto();
+                component.ngDoCheck();
+                expect(avisos).toEqual([true, false]);
+            });
+
+            it('sin conexión lo cuenta quien la abrió, y reintentar vuelve a guardar; lo de las reglas se enseña aquí', async () => {
+                const fallos: any[] = [];
+                component.guardadoFallido.subscribe((fallo) => fallos.push(fallo));
+                const ventana = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+                alta().and.rejectWith({ status: 502, code: '' });
+                await (component as any).finalizarPersonajeCompleto();
+                expect(fallos[0]).toEqual(jasmine.objectContaining({ nombre: 'Aldric', corregible: false }));
+                expect(ventana).not.toHaveBeenCalled();
+
+                alta().and.rejectWith({ status: 409, code: 'edad_no_valida', message: 'La edad no vale.' });
+                await (component as any).finalizarPersonajeCompleto();
+                expect(fallos[1]).toEqual(jasmine.objectContaining({ code: 'edad_no_valida', corregible: true }));
+                expect(ventana).toHaveBeenCalledTimes(1);
+
+                alta().and.resolveTo({ idPersonaje: 124 });
+                fallos[0].reintentar();
+                await new Promise((resolver) => setTimeout(resolver));
+                expect(alta()).toHaveBeenCalledTimes(3);
+                expect(component.Personaje.Id).toBe(124);
+            });
+
+            it('archivada mientras lo creaba: se puede guardar sin campaña', async () => {
+                const fallos: any[] = [];
+                const guardados: any[] = [];
+                component.guardadoFallido.subscribe((fallo) => fallos.push(fallo));
+                component.personajeGuardado.subscribe((guardado) => guardados.push(guardado));
+                alta().and.rejectWith({ status: 409, code: 'campana_archivada' });
+                await (component as any).finalizarPersonajeCompleto();
+                expect(fallos[0].corregible).toBeFalse();
+                alta().and.resolveTo({ idPersonaje: 125 });
+                fallos[0].guardarSinCampana();
+                await new Promise((resolver) => setTimeout(resolver));
+                expect(contexto().idCampana).toBeNull();
+                expect(alta().calls.mostRecent().args[0].aceptaAventura).toBeUndefined();
+                expect(guardados).toEqual([jasmine.objectContaining({ id: 125, enLaCampana: false })]);
+            });
+        });
+    });
+
     it('finalizarPersonajeCompleto no envía overrideReglasCampana si no coincide el activeMasterUid', async () => {
         component.modalSelectorVisibilidadAbierto = true;
         component.Campanas = [{
@@ -6673,6 +6916,7 @@ describe('NuevoPersonajeComponent', () => {
             Tramas: [],
         }];
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 7;
         component.Personaje.Trama = 'Trama base';
         component.Personaje.Subtrama = 'Subtrama base';
         component.selectedCampaignPolicy = {
@@ -6708,6 +6952,7 @@ describe('NuevoPersonajeComponent', () => {
         component.modalSelectorVisibilidadAbierto = true;
         component.Campanas = [{ Id: 7, Nombre: 'Campaña A', CampaignRole: 'jugador', Tramas: [] }];
         component.Personaje.Campana = 'Campaña A';
+        component.Personaje.IdCampana = 7;
         component.Personaje.Trama = 'Trama base';
         component.Personaje.Subtrama = 'Subtrama base';
         component.selectedCampaignPolicy = {
@@ -7535,7 +7780,7 @@ describe('NuevoPersonajeComponent', () => {
                 expect(component.Personaje.Campana).toBe('Mía');
                 expect(component.motivoRazaSoloPnjCampana).toBeNull();
 
-                component.Personaje.Campana = 'Sin campaña';
+                component.elegirCampana(null);
                 expect(component.motivoRazaSoloPnjCampana).toContain('Elige una campaña que dirijas');
                 expect(component.puedeContinuarBasicos).toBeFalse();
             });
@@ -7670,8 +7915,10 @@ describe('NuevoPersonajeComponent', () => {
             expect(component.campanaSoloDelMaster(ajena)).toBeTrue();
             expect(component.campanaSoloDelMaster(mia)).toBeFalse();
             component.Personaje.Campana = 'Ajena';
+            component.Personaje.IdCampana = 5;
             expect(component.motivoPnjCampana).toContain('solo su máster puede crear PNJ');
             component.Personaje.Campana = 'Mía';
+            component.Personaje.IdCampana = 6;
             expect(component.motivoPnjCampana).toBeNull();
         });
 
@@ -7791,6 +8038,7 @@ describe('NuevoPersonajeComponent', () => {
             expect(component.campanaSoloDelMaster(mia)).toBeFalse();
             expect(component.textoCampanaSoloDelMaster).toBe(' · solo su máster se salta la edad');
             component.Personaje.Campana = 'Mía';
+            component.Personaje.IdCampana = 6;
             expect(component.motivoEdadSinAjusteCampana).toBeNull();
         });
 

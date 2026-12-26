@@ -8,6 +8,8 @@ import {
     UserPublicProfileTab
 } from '../interfaces/user-account';
 import { AyudaSolicitud, SeccionAyuda, esSeccionAyuda } from '../interfaces/ayuda';
+import { VISTA_NUEVO_PERSONAJE } from './creador-en-campana/pagina-incrustada';
+import { toPositiveInt } from './utils/normalizacion';
 import { PlatformSessionService } from './platform-session.service';
 
 @Injectable({
@@ -18,11 +20,14 @@ export class UserProfileNavigationService {
     private readonly publicProfileSubject = new Subject<UserPublicProfileTab>();
     private readonly socialSubject = new Subject<SocialHubOpenRequest>();
     private readonly ayudaSubject = new Subject<AyudaSolicitud>();
+    private readonly nuevoPersonajeSubject = new Subject<number | null>();
 
     readonly privateProfileOpen$: Observable<UserPrivateProfileOpenRequest> = this.privateProfileSubject.asObservable();
     readonly publicProfileOpen$: Observable<UserPublicProfileTab> = this.publicProfileSubject.asObservable();
     readonly socialOpen$: Observable<SocialHubOpenRequest> = this.socialSubject.asObservable();
     readonly ayudaOpen$: Observable<AyudaSolicitud> = this.ayudaSubject.asObservable();
+    /** Crear un personaje en una campaña (su id; `null`, el del enlace no vale). */
+    readonly nuevoPersonajeEnCampana$: Observable<number | null> = this.nuevoPersonajeSubject.asObservable();
 
     constructor(private platformSessionSvc: PlatformSessionService) { }
 
@@ -82,11 +87,12 @@ export class UserProfileNavigationService {
     }
 
     /**
-     * Las vistas que se abren sin sesión: la Ayuda (`?vista=ayuda&seccion={sección}#{apartado}`). Su enlace público es la
+     * Las vistas que se abren sin sesión: crear un personaje en una campaña (`?vista=nuevo-personaje&campana={id}`, que pide
+     * entrar ella misma) y la Ayuda (`?vista=ayuda&seccion={sección}#{apartado}`). Su enlace público es la
      * información de privacidad de 3.5 Companion (`?vista=ayuda&seccion=legal#legal-companion`, docs/publica/ANDROID_COMPANION.md).
      */
     esVistaSinSesion(parametros: URLSearchParams): boolean {
-        return `${parametros.get('vista') ?? ''}`.trim() === 'ayuda';
+        return ['ayuda', VISTA_NUEVO_PERSONAJE].includes(`${parametros.get('vista') ?? ''}`.trim());
     }
 
     /**
@@ -100,6 +106,10 @@ export class UserProfileNavigationService {
             const seccion = `${parametros.get('seccion') ?? ''}`.trim();
             const apartado = `${ancla ?? ''}`.replace(/^#/, '').trim();
             this.openAyuda(esSeccionAyuda(seccion) ? seccion : 'primeros-pasos', apartado.length > 0 ? apartado : null);
+            return true;
+        }
+        if (vista === VISTA_NUEVO_PERSONAJE) {
+            this.nuevoPersonajeSubject.next(toPositiveInt(parametros.get('campana')));
             return true;
         }
         if (vista === 'campanas') {

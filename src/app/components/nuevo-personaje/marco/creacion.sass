@@ -63,8 +63,10 @@ app-ficha-detalle.creacion > .ficha
     padding: 10px 20px
     @include ficha-cabecera
 
+// Si no cabe todo, se parte lo suyo antes de bajar los botones a otra fila.
 .creacion-cabecera__identidad
     display: flex
+    flex: 1 1 360px
     flex-wrap: wrap
     align-items: baseline
     gap: 4px 16px
@@ -88,6 +90,10 @@ app-ficha-detalle.creacion > .ficha
 .creacion-cabecera__linea
     font-size: 14px
     color: $ficha-texto-suave
+
+// La × va sobre la cabecera, oscura también en el tema claro.
+.creacion-cabecera .mat-mdc-icon-button
+    color: $ficha-blanco
 
 .creacion-cabecera__acciones
     display: flex
@@ -309,6 +315,7 @@ app-ficha-detalle.creacion > .ficha
 
     .creacion-cabecera__identidad
         flex-direction: column
+        flex-basis: auto
         align-items: flex-start
         gap: 4px
 
@@ -323,6 +330,16 @@ app-ficha-detalle.creacion > .ficha
 
     .creacion-cabecera__acciones
         flex-wrap: wrap
+
+        > .mat-mdc-icon-button
+            margin-left: auto
+
+    // «Reglas», solo su icono (su nombre sigue para el lector de pantalla).
+    .creacion-cabecera__reglas-texto
+        @include solo-lectores
+
+    .creacion-cabecera__reglas.mat-mdc-outlined-button > .mat-icon
+        margin: 0
 
     .creacion-pasos
         display: none

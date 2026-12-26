@@ -78,4 +78,22 @@ describe('AppComponent Swal wrapper', () => {
         tecla({ key: 'k', ctrlKey: true, shiftKey: true });
         expect(buscador.alternar).toHaveBeenCalledTimes(2);
     });
+
+    it('dentro de otra web solo arranca lo que necesita el creador: sin bienvenida, chat, invitaciones ni búsqueda', () => {
+        const arranques: string[] = [];
+        const doble = (nombre: string) => ({ init: () => arranques.push(nombre), iniciar: () => arranques.push(nombre) }) as any;
+        const crear = (pagina: any) => {
+            arranques.length = 0;
+            const nuevo = new AppComponent(doble('1'), doble('2'), doble('3'), doble('4'), doble('5'), buscador as any, doble('6'), pagina);
+            nuevo.ngOnInit();
+            return nuevo;
+        };
+        expect(crear(null).incrustada).toBeFalse();
+        expect(arranques.length).toBe(6);
+        const incrustada = crear({ idCampana: 7, cuentaEsperada: null, modo: null });
+        expect(incrustada.incrustada).toBeTrue();
+        expect(arranques.length).toBe(3);
+        incrustada.alPulsarTecla(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+        expect(buscador.alternar).not.toHaveBeenCalled();
+    });
 });

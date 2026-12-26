@@ -45,6 +45,15 @@ export class CreacionMarcoComponent { }
                     <mat-icon aria-hidden="true">visibility</mat-icon>
                     Ver la ficha
                 </button>
+                <button type="button" mat-stroked-button class="creacion-cabecera__reglas" *ngIf="conReglas" (click)="reglas.emit()"
+                    aria-label="Las reglas de la campaña">
+                    <mat-icon aria-hidden="true">menu_book</mat-icon>
+                    <span class="creacion-cabecera__reglas-texto">Reglas</span>
+                </button>
+                <button type="button" mat-icon-button *ngIf="cancelable" (click)="cancelar.emit()" aria-label="Cancelar el personaje"
+                    matTooltip="Cancelar el personaje">
+                    <mat-icon>close</mat-icon>
+                </button>
             </div>
             <!-- En el móvil (vista 10), la fila de pasos se resume en esta barra. -->
             <div class="creacion-progreso" *ngIf="!eligiendoTipo" role="progressbar" aria-valuemin="1" [attr.aria-valuemax]="pasos.length"
@@ -89,6 +98,12 @@ export class CreacionCabeceraComponent implements OnChanges {
     /** Hasta elegir la raza se puede cambiar de PJ a PNJ y al revés. */
     @Input() puedeCambiarTipo = false;
     @Output() cambiarTipo = new EventEmitter<void>();
+    /** Con la campaña ya elegida: «Reglas» las vuelve a enseñar. */
+    @Input() conReglas = false;
+    @Output() reglas = new EventEmitter<void>();
+    /** La × que deja el personaje, donde no hay una pestaña que cerrar. */
+    @Input() cancelable = false;
+    @Output() cancelar = new EventEmitter<void>();
 
     /** «Personaje jugador» o «PNJ», la etiqueta del tipo. */
     get nombreTipo(): string {

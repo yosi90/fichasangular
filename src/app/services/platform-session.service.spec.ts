@@ -268,6 +268,17 @@ describe('PlatformSessionService, normas de Rol al crear (SDK 1.31)', () => {
         expect(script.dataset['estilos']).toContain('/assets/yosiftware.css');
     });
 
+    it('en la página incrustada, la invitación la enseña Rol; en la web, el SDK', () => {
+        delete (window as any).yosiftware;
+        const anadir = spyOn(document.head, 'appendChild').and.callFake(<T extends Node>(nodo: T) => nodo);
+        const cargadoCon = (pagina: any) => {
+            new PlatformSessionServicePrueba(new NgZone({ enableLongStackTrace: false }), undefined, pagina).iniciar();
+            return (anadir.calls.mostRecent().args[0] as unknown as HTMLScriptElement).dataset['invitaciones'];
+        };
+        expect(cargadoCon({ idCampana: 7, cuentaEsperada: null, modo: null })).toBe('propias');
+        expect(cargadoCon(null)).toBeUndefined();
+    });
+
     it('pide las normas al SDK con el motivo y devuelve si se aceptan', async () => {
         const sdk = new SdkFalso() as SdkFalso & { normasDeLaWeb: jasmine.Spy };
         sdk.normasDeLaWeb = jasmine.createSpy('normasDeLaWeb').and.resolveTo(true);

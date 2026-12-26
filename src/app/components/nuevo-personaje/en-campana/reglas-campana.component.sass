@@ -1,0 +1,73 @@
+@use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+
+:host
+    display: flex
+    flex-direction: column
+    gap: 16px
+    min-width: 0
+
+// Con su ancho (el de la ficha, no el de la ventana): las reglas, a la izquierda; lo demás, a la derecha.
+:host(.reglas-campana--tarjetas)
+    display: grid
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr)
+    align-items: start
+
+    @container ficha (max-width: 720px)
+        grid-template-columns: minmax(0, 1fr)
+
+    .reglas-campana__parte
+        padding: 14px 18px
+
+.reglas-campana__parte, .reglas-campana__lado
+    display: flex
+    flex-direction: column
+    gap: 10px
+    min-width: 0
+
+.reglas-campana__lado
+    gap: 16px
+
+.reglas-campana__titulo
+    @include ficha-versalitas
+
+.reglas-campana__limites
+    margin: 0
+
+.reglas-campana__limite
+    display: flex
+    align-items: baseline
+    justify-content: space-between
+    gap: 12px
+    padding: 7px 0
+    border-bottom: 1px solid $ficha-separador
+
+    &:last-child
+        border-bottom: 0
+
+    dt
+        font-size: 14px
+        color: $ficha-texto-suave
+
+    dd
+        margin: 0
+        font-size: 15px
+        text-align: right
+        color: $ficha-blanco
+        font-variant-numeric: tabular-nums
+
+.reglas-campana__prohibido
+    display: flex
+    flex-wrap: wrap
+    gap: 6px
+    margin: 0
+    padding: 0
+    list-style: none
+
+    li
+        @include ficha-etiqueta-borde
+
+.reglas-campana__nada
+    margin: 0
+    font-size: 14px
+    color: $ficha-texto-suave

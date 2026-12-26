@@ -6,6 +6,7 @@ import { Campana } from '../interfaces/campaña';
 import {
     CampaignCreationPolicy,
     CampaignDetailViewModel,
+    CampaignLink,
     CampaignEntryInfo,
     CampaignListItem,
     CampaignMemberItem,
@@ -151,6 +152,9 @@ export class CampanaService {
 
             return {
                 campaign: campaignDetail.campaign,
+                tipo: campaignDetail.tipo,
+                enlace: campaignDetail.enlace,
+                archivada: campaignDetail.archivada,
                 ownerUid: campaignDetail.ownerUid,
                 ownerDisplayName: campaignDetail.ownerDisplayName,
                 activeMasterUid: campaignDetail.activeMasterUid,
@@ -700,7 +704,7 @@ export class CampanaService {
         idCampana: number,
         headers: HttpHeaders,
         includeTramasFallback: boolean = true
-    ): Promise<Pick<CampaignDetailViewModel, 'campaign' | 'ownerUid' | 'ownerDisplayName' | 'activeMasterUid' | 'activeMasterDisplayName' | 'espacio' | 'politicaCreacion' | 'tramas'>> {
+    ): Promise<Pick<CampaignDetailViewModel, 'campaign' | 'tipo' | 'enlace' | 'archivada' | 'ownerUid' | 'ownerDisplayName' | 'activeMasterUid' | 'activeMasterDisplayName' | 'espacio' | 'politicaCreacion' | 'tramas'>> {
         const response = await firstValueFrom(
             this.http.get<any>(`${this.campanasBaseUrl}/${idCampana}`, { headers })
         );
@@ -717,6 +721,9 @@ export class CampanaService {
 
         return {
             campaign,
+            tipo: response?.tipo === 'aventura' ? 'aventura' : 'master',
+            enlace: this.normalizeCampaignLink(response?.enlace),
+            archivada: response?.archivada === true,
             ownerUid: toNullableText(response?.ownerUid),
             ownerDisplayName: toNullableText(response?.ownerDisplayName),
             activeMasterUid: toNullableText(response?.activeMasterUid),
@@ -1081,6 +1088,12 @@ export class CampanaService {
         if (normalized === 'expulsado')
             return 'expulsado';
         return 'activo';
+    }
+
+    private normalizeCampaignLink(raw: any): CampaignLink | null {
+        const servicio = toNullableText(raw?.servicio);
+        const id = toNullableText(raw?.id);
+        return servicio && id ? { servicio, id } : null;
     }
 
     private normalizeCampaignCreationPolicy(raw: any): CampaignCreationPolicy {

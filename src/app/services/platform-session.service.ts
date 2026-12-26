@@ -1,9 +1,10 @@
 import { HttpHeaders } from '@angular/common/http';
-import { Injectable, NgZone, Optional } from '@angular/core';
+import { Inject, Injectable, NgZone, Optional } from '@angular/core';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { NormasDeRol } from 'src/app/interfaces/normas-rol';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { environment } from 'src/environments/environment';
+import { PAGINA_INCRUSTADA, PaginaIncrustada } from './creador-en-campana/pagina-incrustada';
 import { TurnoDeVentanasService } from './turno-de-ventanas.service';
 
 // La cuenta de Yosiftware en el navegador, por el SDK de la plataforma (ecosistema-kit/ACCESO.md). Rol no tiene
@@ -100,6 +101,7 @@ interface YosiftwareSdk {
     alCambiar(oyente: (estado: EstadoPlataforma) => void): () => void;
     entrar(opciones?: { vista?: 'entrar' | 'registro' }): Promise<boolean>;
     salir(): Promise<void>;
+    cambiarCuenta(): Promise<boolean>;
     token(): Promise<string | null>;
     tokenPlataforma(): Promise<string | null>;
     editarPerfil(): Promise<boolean>;
@@ -207,7 +209,11 @@ export class PlatformSessionService {
     /** Se ha aceptado una invitación a una campaña en la ventana del SDK (ecosistema-kit/ESPACIOS.md). */
     readonly espacioAceptado$ = this.espacioAceptadoSubject.asObservable();
 
-    constructor(private zone: NgZone, @Optional() private turnoVentanas?: TurnoDeVentanasService) {
+    constructor(
+        private zone: NgZone,
+        @Optional() private turnoVentanas?: TurnoDeVentanasService,
+        @Optional() @Inject(PAGINA_INCRUSTADA) private pagina: PaginaIncrustada | null = null,
+    ) {
         instancia = this;
     }
 
@@ -287,6 +293,11 @@ export class PlatformSessionService {
 
     async entrar(vista: 'entrar' | 'registro' = 'entrar'): Promise<boolean> {
         return (await this.cargarSdk()).entrar({ vista });
+    }
+
+    /** Las cuentas guardadas del navegador, para elegir otra: vale para todas las webs, y la página se recarga con ella. */
+    async cambiarCuenta(): Promise<boolean> {
+        return (await this.cargarSdk()).cambiarCuenta();
     }
 
     async salir(): Promise<void> {
@@ -476,6 +487,9 @@ export class PlatformSessionService {
             // Las normas de Rol solo cuentan para crear: el SDK no las enseña al entrar y la web las pide al pulsar crear
             // (`normasDeLaWeb`, SDK 1.31). El estado y el token siguen diciendo si faltan.
             script.dataset['normas'] = 'al-crear';
+            // En la página incrustada, la invitación a la campaña la enseña Rol: el SDK no abre su ventana.
+            if (this.pagina)
+                script.dataset['invitaciones'] = 'propias';
             script.onload = () => {
                 const sdk = (window as any).yosiftware as YosiftwareSdk | undefined;
                 if (sdk)

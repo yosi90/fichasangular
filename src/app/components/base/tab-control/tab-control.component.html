@@ -1,4 +1,5 @@
-<mat-tab-group #TabControl mat-stretch-tabs="false" mat-align-tabs="start" (selectedTabChange)="onTabChange($event)">
+<mat-tab-group #TabControl mat-stretch-tabs="false" mat-align-tabs="start" (selectedTabChange)="onTabChange($event)"
+    [class.solo-creador]="soloCreador" [class.solo-creador--sin-pestanas]="soloCreador && !hayDetallesDelCreador">
     <mat-tab label="Novedades" *ngIf="novedadesTabOpen">
         <ng-template mat-tab-label>
             <mat-icon class="pestana-icono" data-icono="tipo">new_releases</mat-icon>
@@ -7,7 +8,7 @@
         </ng-template>
         <app-novedades></app-novedades>
     </mat-tab>
-    <mat-tab label="Personajes">
+    <mat-tab label="Personajes" *ngIf="!soloCreador">
         <ng-template mat-tab-label>
             <app-icono-rol class="pestana-icono" data-icono="tipo" [tipo]="'personaje'"></app-icono-rol>
             <span class="pestana-etiqueta">Personajes</span>
@@ -113,9 +114,16 @@
         <ng-template mat-tab-label>
             <app-icono-rol class="pestana-icono" data-icono="tipo" [tipo]="'personaje'"></app-icono-rol>
             <span class="pestana-etiqueta">{{etiquetaNuevoPersonaje}}</span>
-            <button (click)="quitarNuevoPersonaje()" mat-icon-button class="pestana-cerrar" aria-label="Cerrar la pestaña"><mat-icon data-icono="accion">close</mat-icon></button>
+            <button *ngIf="!soloCreador" (click)="quitarNuevoPersonaje()" mat-icon-button class="pestana-cerrar" aria-label="Cerrar la pestaña"><mat-icon data-icono="accion">close</mat-icon></button>
         </ng-template>
-        <app-nuevo-personaje
+        <!-- Con la campaña ya elegida (enlace normal o página incrustada), antes y después del creador va su puerta. -->
+        <app-puerta-creador *ngIf="creadorEnCampana?.activo()"></app-puerta-creador>
+        <app-nuevo-personaje *ngIf="!creadorEnCampana?.activo() || creadorEnCampana?.campana()"
+            [hidden]="creadorEnCampana?.activo() && creadorEnCampana?.fase() !== 'creando'"
+            [campanaFija]="creadorEnCampana?.campana() ?? null" [aceptaAventura]="creadorEnCampana?.aceptaAventura() ?? false"
+            [cancelable]="soloCreador" [descargaHojas]="!soloCreador"
+            (cancelar)="creadorEnCampana?.cancelar($event)" (sinGuardar)="creadorEnCampana?.alCambiarLoElegido($event)"
+            (personajeGuardado)="creadorEnCampana?.alGuardar($event)" (guardadoFallido)="creadorEnCampana?.alFallar($event)"
             (razaDetalles)="abrirDetallesRaza($event)"
             (plantillaDetalles)="abrirDetallesPlantilla($event)"
             (claseDetalles)="abrirDetallesClase($event)"

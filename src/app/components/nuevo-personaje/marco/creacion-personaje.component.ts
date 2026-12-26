@@ -57,6 +57,8 @@ interface ModeloTuPersonaje {
 })
 export class CreacionPersonajeComponent implements DoCheck {
     @Input() personaje: Personaje | null | undefined = null;
+    /** La campaña en la que se crea, cuando ya venía elegida. */
+    @Input() campana: string | null | undefined = null;
     /** Si alguien la escucha, cada dote es un enlace a su detalle. */
     @Output() doteDetalles = new EventEmitter<DoteLegacy>();
 
@@ -64,7 +66,7 @@ export class CreacionPersonajeComponent implements DoCheck {
     private firma = '';
 
     ngDoCheck(): void {
-        const modelo = modeloTuPersonaje(this.personaje);
+        const modelo = modeloTuPersonaje(this.personaje, this.campana);
         const firma = JSON.stringify(modelo, (clave, valor) => clave === 'ref' ? undefined : valor);
         if (firma === this.firma)
             return;
@@ -74,7 +76,7 @@ export class CreacionPersonajeComponent implements DoCheck {
 }
 
 /** Lo que enseña «Tu personaje»: solo los números que ya tiene (sin PG hasta tirarlos, sin CA hasta tener raza…). */
-export function modeloTuPersonaje(pj: Personaje | null | undefined): ModeloTuPersonaje {
+export function modeloTuPersonaje(pj: Personaje | null | undefined, campana: string | null | undefined = null): ModeloTuPersonaje {
     if (!pj)
         return { casillas: [], pares: [], dotes: [] };
     const casillas = casillasCaracteristicasPersonaje(pj);
@@ -103,5 +105,7 @@ export function modeloTuPersonaje(pj: Personaje | null | undefined): ModeloTuPer
     const penalizacion = etiquetaPenalizacionExperiencia(pj.Penalizacion_experiencia);
     if (penalizacion)
         pares.push({ nombre: 'Experiencia', valor: penalizacion, ayuda: textoPenalizacionExperiencia(pj.Penalizacion_experiencia) });
+    if (campana)
+        pares.push({ nombre: 'Campaña', valor: campana, ayuda: '' });
     return { casillas, pares, dotes: dotesVisiblesPersonaje(pj) };
 }

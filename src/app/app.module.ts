@@ -47,6 +47,8 @@ import { getApp } from 'firebase/app';
 import { TabControlComponent } from './components/base/tab-control/tab-control.component';
 import { BaseMenuComponent } from './components/base/base-menu/base-menu.component';
 import { DetallesPersonajeComponent } from './components/detalles/detalles-personaje/detalles-personaje.component';
+import { PuertaCreadorComponent } from './components/nuevo-personaje/en-campana/puerta-creador.component';
+import { ReglasCampanaComponent } from './components/nuevo-personaje/en-campana/reglas-campana.component';
 import { NuevoPersonajeComponent } from './components/nuevo-personaje/nuevo-personaje.component';
 import { ChipHomebrewComponent } from './components/nuevo-personaje/chip-homebrew/chip-homebrew.component';
 import { DetallesRazaComponent } from './components/detalles/detalles-raza/detalles-raza.component';
@@ -177,6 +179,8 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         ListadoManualComponent,
         DetallesPersonajeComponent,
         NuevoPersonajeComponent,
+        PuertaCreadorComponent,
+        ReglasCampanaComponent,
         ChipHomebrewComponent,
         DetallesRazaComponent,
         ListadoComponent,

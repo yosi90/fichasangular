@@ -68,6 +68,8 @@ export class TemaWebService implements OnDestroy {
     private readonly consultaOscuro: MediaQueryList | null;
     private cuenta: string | null = null;
     private generacion = 0;
+    /** En la página incrustada, el modo que pide la web que la enmarca (`null`, el de la persona); fuera, `undefined`. */
+    private modoDelMarco: ModoEfectivo | null | undefined;
     /** El tema pintado ahora: el elegido o el de una vista previa (la bienvenida). */
     private readonly pintadoSubject = new BehaviorSubject<TemaWeb>(TEMA_POR_DEFECTO);
 
@@ -159,6 +161,15 @@ export class TemaWebService implements OnDestroy {
         this.actualizar({ modo });
     }
 
+    /**
+     * La página incrustada en otra web: con [modo], el suyo, sin guardarlo. Declara siempre su `color-scheme`, también en A
+     * oscuro (`_temas.sass`): si no casa con el de la web de fuera, el navegador pone su propio fondo detrás del marco.
+     */
+    pintarEnUnMarco(modo: ModoEfectivo | null): void {
+        this.modoDelMarco = modo;
+        this.actualizar({});
+    }
+
     private alCambiarSesion(estado: EstadoPlataforma): void {
         if (estado.tipo === 'comprobando')
             return;
@@ -228,7 +239,7 @@ export class TemaWebService implements OnDestroy {
     }
 
     private efectivo(tema: TemaWeb, modo: ModoWeb): ModoEfectivo {
-        return modoEfectivo(tema, modo, this.consultaOscuro?.matches ?? true);
+        return modoEfectivo(tema, this.modoDelMarco ?? modo, this.consultaOscuro?.matches ?? true);
     }
 
     /** Pone los atributos en `<html>`; con [tema], el de una vista previa en vez del elegido. */
@@ -249,6 +260,8 @@ export class TemaWebService implements OnDestroy {
             delete raiz.dataset['menu'];
         }
         raiz.dataset['theme'] = modo === 'claro' ? 'light' : 'dark';
+        if (this.modoDelMarco !== undefined)
+            raiz.style.colorScheme = raiz.dataset['theme'];
         if (tema === this.estado.tema)
             guardarPreferenciaLocal(CLAVE_TEMA_ULTIMO, tema);
         this.pintadoSubject.next(tema);
