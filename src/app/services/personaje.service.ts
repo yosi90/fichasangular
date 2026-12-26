@@ -76,6 +76,7 @@ import { getAlineamientoBasicoIdPorNombre } from './utils/alineamiento-contrato'
 import { modificadoresDePartes, normalizarTotal, totalVacio } from './utils/personaje-totales';
 import { normalizarResistenciaConjurosTotal } from 'src/app/services/utils/resistencia-conjuros';
 import { normalizarReservaPsionica } from './utils/reserva-psionica';
+import { leerSinIdentificarDeFicha } from './utils/botin-mapper';
 import { normalizarDefensa, normalizarDinero, normalizarModificadoresEquipo, normalizarPiezasEquipo } from './utils/personaje-equipo-mapper';
 import { resumenClases } from './utils/resumen-clases';
 import { especialesConSusClases } from './utils/correccion-ficha';
@@ -1281,6 +1282,7 @@ export class PersonajeService {
             Inherentes: normalizarInherentes(element?.bonificadoresInherentes),
             Movimiento: normalizarMovimiento(element?.movimiento),
             Defensa: normalizarDefensa(element?.defensa),
+            SinIdentificar: leerSinIdentificarDeFicha(element?.sinIdentificar),
             PesoEquipo: toNumber(element?.pesoEquipo),
             Dinero: normalizarDinero(element?.dinero),
             Armadura_natural: element?.an,

@@ -1,3 +1,4 @@
+import type { SinIdentificarDeFicha } from "./botin";
 import { BonificadorInherente, EquipoPuesto } from './equipo-puesto';
 import { MovimientoFicha } from './movimiento-ficha';
 import { ResistenciaConjurosTotal } from "./resistencia-conjuros";
@@ -371,6 +372,8 @@ export interface Personaje extends PersonajeSimple {
     /** Lo que se mueve con la armadura puesta y su carga (API 1.92.0); `Correr`, `Nadar`… son las suyas, sin reducir. */
     Movimiento?: MovimientoFicha | null;
     Defensa?: PersonajeDefensaTotalesDto | null;
+    /** Lo que lleva sin saber qué es: no está en su equipo ni cuenta en ninguna cifra (API 1.105.0); `null` si no lleva nada. */
+    SinIdentificar?: SinIdentificarDeFicha | null;
     PesoEquipo?: number;
     Dinero?: PersonajeDineroDto | null;
     Armadura_natural: number;
