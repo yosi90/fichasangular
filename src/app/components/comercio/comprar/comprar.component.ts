@@ -5,7 +5,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { FilaMercancia } from 'src/app/interfaces/comercio';
 import { CompraSesionDto } from 'src/app/interfaces/sesiones';
+import { nombresDeTiendas } from 'src/app/services/utils/comercio-texto';
 import { textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { redondearCentesimas } from 'src/app/services/utils/normalizacion';
 import { MostradorComponent } from '../mostrador/mostrador.component';
 import type { TiendaDeSesion } from '../tienda-de-sesion';
 
@@ -15,9 +17,6 @@ export interface LineaCompra {
     ids: string[];
     cantidad: number;
 }
-
-/** Los centésimos que se arrastran al sumar precios. */
-const redondear = (po: number): number => Math.round(po * 100) / 100;
 
 /** Lo que se manda de cada línea y a qué línea corresponde cada índice de las tres listas (para señalar el error de la API). */
 export function cuerpoDeLaCompra(lineas: readonly LineaCompra[]): { compra: CompraSesionDto; campos: Map<string, number>; } {
@@ -68,11 +67,11 @@ export class ComprarComponent implements OnChanges {
     }
 
     get total(): number {
-        return redondear(this.lineas.reduce((total, linea) => total + this.precio(linea), 0));
+        return redondearCentesimas(this.lineas.reduce((total, linea) => total + this.precio(linea), 0));
     }
 
     get queda(): number {
-        return redondear(this.tienda.saldo - this.total);
+        return redondearCentesimas(this.tienda.saldo - this.total);
     }
 
     get cuantas(): number {
@@ -92,12 +91,11 @@ export class ComprarComponent implements OnChanges {
     }
 
     precio(linea: LineaCompra): number {
-        return redondear(linea.fila.precio * this.unidades(linea));
+        return redondearCentesimas(linea.fila.precio * this.unidades(linea));
     }
 
     lugares(linea: LineaCompra): string {
-        const tiendas = this.tienda.poblacion?.tiendas ?? [];
-        return linea.fila.tiendas.map((clave) => tiendas.find((tienda) => tienda.clave === clave)?.nombre ?? '').filter(Boolean).join(', ');
+        return nombresDeTiendas(linea.fila.tiendas, this.tienda.poblacion?.tiendas ?? []);
     }
 
     anadir(fila: FilaMercancia): void {

@@ -77,9 +77,10 @@ export function mensajeErrorDeAccion(userSvc: UserService, error: any, fallback:
     return userSvc.getComplianceErrorMessage(error, scope) || toUserFacingErrorMessage(error, fallback);
 }
 
-/** Pregunta antes de una acción sobre alguien (dejar la amistad, bloquear): `true` solo si se confirma con `boton`. */
-export async function confirmarAccion(texto: string, boton: string): Promise<boolean> {
+/** Pregunta antes de una acción que no se deshace (dejar la amistad, bloquear, borrar una población): `true` solo si se confirma con `boton`. */
+export async function confirmarAccion(texto: string, boton: string, titulo?: string): Promise<boolean> {
     const resultado = await Swal.fire({
+        ...(titulo ? { title: titulo } : {}),
         text: texto,
         icon: 'warning',
         showCancelButton: true,

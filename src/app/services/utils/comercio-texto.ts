@@ -1,4 +1,4 @@
-import { DetalleMercancia, Encargo, MotivoComercio, PoblacionDetalle, PoblacionResumen } from 'src/app/interfaces/comercio';
+import { DetalleMercancia, Encargo, MotivoComercio, PoblacionDetalle, PoblacionResumen, TiendaPoblacion } from 'src/app/interfaces/comercio';
 import { PersonajeEquipoPiezaDto } from 'src/app/interfaces/personajes-api';
 import { formatoNumero, nombreConConjuro, textoConSigno, textoMejora, textoPrecio } from './equipo-texto';
 
@@ -32,6 +32,11 @@ export function textoDinero(aOjo: string): string {
     if (!aOjo)
         return '';
     return aOjo.startsWith('de ') ? `Dinero ${aOjo}` : `Dinero: ${aOjo}`;
+}
+
+/** Los nombres de esas tiendas (`claves`) de la población: «El yunque, La torre». */
+export function nombresDeTiendas(claves: readonly string[], tiendas: readonly TiendaPoblacion[]): string {
+    return claves.map((clave) => tiendas.find((tienda) => tienda.clave === clave)?.nombre ?? '').filter(Boolean).join(', ');
 }
 
 /** «1 día», «6 días». */

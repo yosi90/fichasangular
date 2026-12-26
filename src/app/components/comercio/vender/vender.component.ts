@@ -6,16 +6,15 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ConsultaVentas, PiezaALaVenta } from 'src/app/interfaces/comercio';
 import { nombreDePieza } from 'src/app/services/utils/comercio-texto';
 import { textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { toInt } from 'src/app/services/utils/normalizacion';
+import { AlDejarDeEscribir } from 'src/app/services/utils/teclado';
 import type { TiendaDeSesion } from '../tienda-de-sesion';
 
 interface PiezaElegida {
     idPersonajeEquipo: number;
     cantidad: number;
 }
-
-/** Lo que se espera al escribir una cantidad antes de volver a preguntar, en milisegundos. */
-const ESPERA_AL_ESCRIBIR = 300;
 
 /**
  * «Vender» (lienzo «Rol: tiendas por población», «Vender»): lo que lleva, lo que le dan y, si no se lo compran, por qué. Lo
@@ -39,7 +38,7 @@ export class VenderComponent implements OnChanges {
     error = '';
     errorAlVender = '';
     private peticion = 0;
-    private espera: ReturnType<typeof setTimeout> | null = null;
+    private readonly alParar = new AlDejarDeEscribir();
 
     ngOnChanges(): void {
         if (!this.tienda.motivoSinTienda && !this.vendiendo)
@@ -96,9 +95,7 @@ export class VenderComponent implements OnChanges {
         if (!elegida || !(cantidad >= 1))
             return;
         elegida.cantidad = Math.min(cantidad, this.tiene(pieza));
-        if (this.espera !== null)
-            clearTimeout(this.espera);
-        this.espera = setTimeout(() => void this.preguntar(), ESPERA_AL_ESCRIBIR);
+        this.alParar.esperar(() => void this.preguntar());
     }
 
     async preguntar(): Promise<void> {
@@ -112,9 +109,9 @@ export class VenderComponent implements OnChanges {
             this.consulta = consulta;
             // Lo que ya no lleva (lo acaba de vender) deja de estar elegido.
             this.elegidas = this.elegidas.filter((elegida) => consulta.piezas.some((pieza) => pieza.idPersonajeEquipo === elegida.idPersonajeEquipo));
-        } catch (error: any) {
+        } catch (error) {
             if (peticion === this.peticion)
-                this.error = `${error?.message ?? ''}` || 'No se ha podido preguntar lo que le dan.';
+                this.error = mensajeDeError(error, 'No se ha podido preguntar lo que le dan.');
         } finally {
             if (peticion === this.peticion)
                 this.cargando = false;

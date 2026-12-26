@@ -4,6 +4,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { Subject, Subscription, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { AnadirPiezaDto, TiendaPoblacion } from 'src/app/interfaces/comercio';
 import { EquipoService } from 'src/app/services/equipo.service';
+import { abrirDialogo, cerrarDialogo } from 'src/app/services/utils/dialogo';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
+import { redondearCentesimas, toNumberOrNull } from 'src/app/services/utils/normalizacion';
+import { ESPERA_AL_ESCRIBIR_MS } from 'src/app/services/utils/teclado';
 import { PiezaTienda, construirCompra, esAMedida } from 'src/app/services/utils/tienda-equipo';
 
 interface ObjetoMaldito {
@@ -48,7 +52,7 @@ export class PiezaNuevaComponent implements OnInit, AfterViewInit, OnDestroy {
         this.cantidad = this.pieza?.cantidad ?? 1;
         // El catálogo no filtra lo maldito: se busca por el nombre y se dejan los que lo son.
         this.suscripcion = this.buscar$.pipe(
-            debounceTime(300),
+            debounceTime(ESPERA_AL_ESCRIBIR_MS),
             switchMap((q) => q.length < 2 ? of([]) : this.equipo.getObjetos({ q, limit: 100 }).pipe(
                 switchMap((pagina) => of(pagina.items.filter((objeto) => objeto.Maldito).map((objeto) => ({ id: objeto.Id, nombre: objeto.Nombre })))),
                 catchError(() => of([])),
@@ -61,9 +65,7 @@ export class PiezaNuevaComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     ngAfterViewInit(): void {
-        const dialogo = this.dialogo.nativeElement;
-        if (!dialogo.open && typeof dialogo.showModal === 'function')
-            dialogo.showModal();
+        abrirDialogo(this.dialogo.nativeElement);
     }
 
     ngOnDestroy(): void {
@@ -124,19 +126,15 @@ export class PiezaNuevaComponent implements OnInit, AfterViewInit, OnDestroy {
                 ...(this.maldita && this.esMagica ? { maldita: this.maldita } : {}),
             });
             this.cerrar();
-        } catch (error: any) {
-            this.error = `${error?.message ?? ''}` || 'No se ha podido poner en la tienda.';
+        } catch (error) {
+            this.error = mensajeDeError(error, 'No se ha podido poner en la tienda.');
         } finally {
             this.guardando = false;
         }
     }
 
     cerrar(): void {
-        const dialogo = this.dialogo.nativeElement;
-        if (dialogo.open)
-            dialogo.close();
-        else
-            this.cerrada.emit();
+        cerrarDialogo(this.dialogo.nativeElement, () => this.cerrada.emit());
     }
 
     alCancelar(evento: Event): void {
@@ -145,6 +143,7 @@ export class PiezaNuevaComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     private get precioPuesto(): number | null {
-        return this.precio === null || `${this.precio}`.trim() === '' ? null : Math.round(Number(this.precio) * 100) / 100;
+        const precio = toNumberOrNull(this.precio);
+        return precio === null ? null : redondearCentesimas(precio);
     }
 }

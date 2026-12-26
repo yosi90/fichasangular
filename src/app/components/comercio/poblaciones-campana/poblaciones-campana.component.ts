@@ -5,12 +5,14 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
+import { confirmarAccion } from 'src/app/components/base/user-profile/perfil-acciones';
 import { CambiosPoblacionDto, PoblacionDetalle, PoblacionResumen, PoblacionesCampana } from 'src/app/interfaces/comercio';
 import { AppToastService } from 'src/app/services/app-toast.service';
 import { ComercioService } from 'src/app/services/comercio.service';
 import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { UserService } from 'src/app/services/user.service';
 import { lineaPoblacion, nombrePoblacion } from 'src/app/services/utils/comercio-texto';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { normasDeCreacionAceptadas } from 'src/app/services/utils/normas-creacion';
 import { PoblacionFormularioComponent } from '../poblacion-formulario/poblacion-formulario.component';
 
@@ -60,9 +62,9 @@ export class PoblacionesCampanaComponent implements OnChanges, OnDestroy {
             const datos = await this.comercio.poblaciones(idCampana);
             if (idCampana === this.idCampana)
                 this.datos = datos;
-        } catch (error: any) {
+        } catch (error) {
             if (idCampana === this.idCampana)
-                this.error = `${error?.message ?? ''}` || 'No se han podido leer las poblaciones.';
+                this.error = mensajeDeError(error, 'No se han podido leer las poblaciones.');
         }
     }
 
@@ -112,15 +114,7 @@ export class PoblacionesCampanaComponent implements OnChanges, OnDestroy {
     }
 
     async borrar(poblacion: PoblacionResumen): Promise<void> {
-        const respuesta = await Swal.fire({
-            icon: 'warning',
-            title: `¿Borrar ${nombrePoblacion(poblacion)}?`,
-            text: 'Se van sus tiendas y su gente. Lo que ya se compró o se encargó allí sigue.',
-            showCancelButton: true,
-            confirmButtonText: 'Borrar',
-            focusCancel: true,
-        });
-        if (respuesta.isConfirmed)
+        if (await confirmarAccion('Se van sus tiendas y su gente. Lo que ya se compró o se encargó allí sigue.', 'Borrar', `¿Borrar ${nombrePoblacion(poblacion)}?`))
             await this.hacer(() => this.comercio.borrar(this.idCampana, poblacion.id));
     }
 
@@ -131,8 +125,8 @@ export class PoblacionesCampanaComponent implements OnChanges, OnDestroy {
         try {
             await accion();
             await this.cargar();
-        } catch (error: any) {
-            this.avisos.showError(`${error?.message ?? ''}` || 'No se ha podido guardar.');
+        } catch (error) {
+            this.avisos.showError(mensajeDeError(error, 'No se ha podido guardar.'));
         } finally {
             this.ocupada = false;
         }

@@ -7,6 +7,7 @@ import { ManualService } from 'src/app/services/manual.service';
 import { firstValueFrom, take } from 'rxjs';
 import { textoMezcla, textoMotivos } from 'src/app/services/utils/comercio-texto';
 import { formatoNumero, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 /**
  * «La población» del máster (lienzo «Rol: tiendas por población», «Gente»): quién encanta, quién lanza conjuros y lo que
@@ -78,9 +79,9 @@ export class PoblacionGenteComponent implements OnInit {
             const consulta = await this.comercio.conjuro(this.poblacion.idCampana, this.poblacion.id, idConjuro);
             if (this.idConjuro === idConjuro)
                 this.consulta = consulta;
-        } catch (error: any) {
+        } catch (error) {
             if (this.idConjuro === idConjuro)
-                this.error = `${error?.message ?? ''}` || 'No se ha podido preguntar por el conjuro.';
+                this.error = mensajeDeError(error, 'No se ha podido preguntar por el conjuro.');
         } finally {
             if (this.idConjuro === idConjuro)
                 this.preguntando = false;

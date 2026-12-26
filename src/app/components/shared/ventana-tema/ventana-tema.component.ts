@@ -3,6 +3,7 @@ import { AfterViewInit, Component, ElementRef, EventEmitter, Input, Output, View
 import { MatIconModule } from '@angular/material/icon';
 import { TemaWebService } from 'src/app/services/tema-web/tema-web.service';
 import { MODOS_WEB, ModoEfectivo, ModoWeb, TEMAS_WEB, TemaWeb, definicionTema } from 'src/app/services/tema-web/temas-web';
+import { abrirDialogo, cerrarDialogo } from 'src/app/services/utils/dialogo';
 
 export const AVISO_ELEGIR_TEMA = 'Elige un tema para seguir: puedes cambiarlo cuando quieras.';
 export const AVISO_TEMA_SIN_GUARDAR = 'No se ha podido guardar en tu cuenta: el tema se queda en este navegador y se guardará la próxima vez.';
@@ -75,10 +76,7 @@ export class VentanaTemaComponent implements AfterViewInit {
     }
 
     cerrar(): void {
-        if (this.dialogo.nativeElement.open)
-            this.dialogo.nativeElement.close();
-        else
-            this.alCerrar();
+        cerrarDialogo(this.dialogo.nativeElement, () => this.alCerrar());
     }
 
     /** Esc o el gesto atrás: en la bienvenida no cierran, y se dice por qué. */
@@ -99,9 +97,7 @@ export class VentanaTemaComponent implements AfterViewInit {
     }
 
     private abrir(): void {
-        const dialogo = this.dialogo.nativeElement;
-        if (!dialogo.open && typeof dialogo.showModal === 'function')
-            dialogo.showModal();
+        abrirDialogo(this.dialogo.nativeElement);
     }
 
     private async guardar(tema: TemaWeb): Promise<void> {

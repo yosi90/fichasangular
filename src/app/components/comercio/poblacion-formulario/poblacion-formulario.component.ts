@@ -8,7 +8,10 @@ import { OpcionesPoblacion, PedidoPoblacion, PoblacionDetalle, TamanoPoblacionOp
 import { ComercioService } from 'src/app/services/comercio.service';
 import { ManualService } from 'src/app/services/manual.service';
 import { textoMezcla } from 'src/app/services/utils/comercio-texto';
+import { abrirDialogo, cerrarDialogo } from 'src/app/services/utils/dialogo';
 import { formatoNumero, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
+import { toIntOrNull } from 'src/app/services/utils/normalizacion';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
 
 interface OpcionTexto {
@@ -71,9 +74,7 @@ export class PoblacionFormularioComponent implements OnInit, AfterViewInit {
     }
 
     ngAfterViewInit(): void {
-        const dialogo = this.dialogo.nativeElement;
-        if (!dialogo.open && typeof dialogo.showModal === 'function')
-            dialogo.showModal();
+        abrirDialogo(this.dialogo.nativeElement);
     }
 
     get titulo(): string {
@@ -141,19 +142,15 @@ export class PoblacionFormularioComponent implements OnInit, AfterViewInit {
                 : await this.comercio.crear(this.idCampana, this.sinVacios({ ...pedido, nombre: this.nombre.trim() || null }));
             this.hecha.emit(poblacion);
             this.cerrar();
-        } catch (error: any) {
-            this.error = `${error?.message ?? ''}` || 'No se ha podido guardar.';
+        } catch (error) {
+            this.error = mensajeDeError(error, 'No se ha podido guardar.');
         } finally {
             this.guardando = false;
         }
     }
 
     cerrar(): void {
-        const dialogo = this.dialogo.nativeElement;
-        if (dialogo.open)
-            dialogo.close();
-        else
-            this.cerrada.emit();
+        cerrarDialogo(this.dialogo.nativeElement, () => this.cerrada.emit());
     }
 
     /** Esc no la cierra mientras guarda. */
@@ -166,8 +163,8 @@ export class PoblacionFormularioComponent implements OnInit, AfterViewInit {
         this.errorOpciones = '';
         try {
             this.opciones = await this.comercio.opciones();
-        } catch (error: any) {
-            this.errorOpciones = `${error?.message ?? ''}` || 'No se ha podido leer lo que se puede pedir.';
+        } catch (error) {
+            this.errorOpciones = mensajeDeError(error, 'No se ha podido leer lo que se puede pedir.');
         }
     }
 
@@ -183,14 +180,10 @@ export class PoblacionFormularioComponent implements OnInit, AfterViewInit {
 
     private pedido(): Omit<PedidoPoblacion, 'nombre'> {
         return {
-            tamano: this.tamano, habitantes: this.entero(this.habitantes), puerto: this.puerto, raza: this.raza || null, mezcla: this.mezcla || null,
-            sobra: this.sobra.length > 0 ? this.sobra : null, falta: this.falta.length > 0 ? this.falta : null, malditos: this.entero(this.malditos),
+            tamano: this.tamano, habitantes: toIntOrNull(this.habitantes), puerto: this.puerto, raza: this.raza || null, mezcla: this.mezcla || null,
+            sobra: this.sobra.length > 0 ? this.sobra : null, falta: this.falta.length > 0 ? this.falta : null, malditos: toIntOrNull(this.malditos),
             manuales: this.manualesElegidos.length > 0 ? this.manualesElegidos.map(Number) : null, semilla: this.semilla.trim() || null,
         };
-    }
-
-    private entero(valor: number | null): number | null {
-        return valor === null || `${valor}`.trim() === '' || !Number.isFinite(Number(valor)) ? null : Math.trunc(Number(valor));
     }
 
     /** Al crearla, lo que no se ha tocado no se manda: sale al azar. */

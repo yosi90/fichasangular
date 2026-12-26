@@ -5,6 +5,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
+import { confirmarAccion } from 'src/app/components/base/user-profile/perfil-acciones';
 import { AnadirPiezaDto, CambiosPoblacionDto, EncargosCampana, FilaMercancia, PiezaMaldita, PoblacionDetalle, VistaPoblacion } from 'src/app/interfaces/comercio';
 import { AppToastService } from 'src/app/services/app-toast.service';
 import { CatalogoTiendaService } from 'src/app/services/catalogo-tienda.service';
@@ -12,6 +13,7 @@ import { ComercioService } from 'src/app/services/comercio.service';
 import { UserService } from 'src/app/services/user.service';
 import { nombrePoblacion, textoDias, textoDinero } from 'src/app/services/utils/comercio-texto';
 import { formatoNumero, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { normasDeCreacionAceptadas } from 'src/app/services/utils/normas-creacion';
 import { destinoEnTablist } from 'src/app/services/utils/teclado';
 import { PiezaTienda } from 'src/app/services/utils/tienda-equipo';
@@ -132,7 +134,7 @@ export class PoblacionVistaComponent implements OnChanges, OnDestroy {
             void this.cargarEncargos();
         } catch (error: any) {
             if (peticion === this.peticion)
-                this.error = `${error?.message ?? ''}` || 'No se ha podido leer la población.';
+                this.error = mensajeDeError(error, 'No se ha podido leer la población.');
         }
     }
 
@@ -177,15 +179,8 @@ export class PoblacionVistaComponent implements OnChanges, OnDestroy {
     }
 
     async renovar(): Promise<void> {
-        const respuesta = await Swal.fire({
-            icon: 'warning',
-            title: '¿Renovar lo mágico?',
-            text: 'Se van todas las piezas mágicas que hay, también las que has puesto tú, y llegan otras. No pasa ningún día.',
-            showCancelButton: true,
-            confirmButtonText: 'Renovar',
-            focusCancel: true,
-        });
-        if (respuesta.isConfirmed && await this.cambiar({ renovar: true }))
+        const texto = 'Se van todas las piezas mágicas que hay, también las que has puesto tú, y llegan otras. No pasa ningún día.';
+        if (await confirmarAccion(texto, 'Renovar', '¿Renovar lo mágico?') && await this.cambiar({ renovar: true }))
             this.avisarDelPaso();
     }
 
@@ -267,15 +262,8 @@ export class PoblacionVistaComponent implements OnChanges, OnDestroy {
     }
 
     async descubrir(pieza: PiezaMaldita): Promise<void> {
-        const respuesta = await Swal.fire({
-            icon: 'warning',
-            title: `¿Descubrir ${pieza.parece}?`,
-            text: `En la ficha de ${pieza.personaje.nombre} pasa a ser lo que es de verdad: ${pieza.es.nombre}. No se puede deshacer.`,
-            showCancelButton: true,
-            confirmButtonText: 'Descubrirla',
-            focusCancel: true,
-        });
-        if (respuesta.isConfirmed && await this.hacer(() => this.comercio.descubrirMaldita(this.idCampana, pieza.idPersonajeEquipo)))
+        const texto = `En la ficha de ${pieza.personaje.nombre} pasa a ser lo que es de verdad: ${pieza.es.nombre}. No se puede deshacer.`;
+        if (await confirmarAccion(texto, 'Descubrirla', `¿Descubrir ${pieza.parece}?`) && await this.hacer(() => this.comercio.descubrirMaldita(this.idCampana, pieza.idPersonajeEquipo)))
             await this.cargarEncargos();
     }
 
@@ -308,7 +296,7 @@ export class PoblacionVistaComponent implements OnChanges, OnDestroy {
             await accion();
             return true;
         } catch (error: any) {
-            this.avisos.showError(`${error?.message ?? ''}` || 'No se ha podido guardar.');
+            this.avisos.showError(mensajeDeError(error, 'No se ha podido guardar.'));
             if (error?.code === 'poblacion_desactualizada')
                 await this.cargar();
             return false;

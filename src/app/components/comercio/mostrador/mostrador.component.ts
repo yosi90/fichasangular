@@ -6,14 +6,15 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { FilaMercancia, FiltrosMercancia, PaginaMercancia, PoblacionDetalle, TiendaPoblacion, VistaPoblacion } from 'src/app/interfaces/comercio';
 import { ComercioService } from 'src/app/services/comercio.service';
-import { textoDetalle } from 'src/app/services/utils/comercio-texto';
+import { nombresDeTiendas, textoDetalle } from 'src/app/services/utils/comercio-texto';
 import { formatoNumero, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
+import { redondearCentesimas } from 'src/app/services/utils/normalizacion';
+import { AlDejarDeEscribir } from 'src/app/services/utils/teclado';
 
 const FILAS_POR_PAGINA = 25;
 /** Lo mágico que ve el jugador antes de «Ver las N», con lo corriente debajo. */
 const FILAS_DE_MUESTRA = 4;
-/** Lo que se espera al escribir antes de buscar, en milisegundos. */
-const ESPERA_AL_ESCRIBIR = 300;
 /** De lo corriente el jugador solo sabe hasta diez: «10 o más». */
 const UNIDADES_A_OJO = 10;
 
@@ -78,7 +79,7 @@ export class MostradorComponent implements OnChanges {
     /** La fila cuyo precio se está cambiando (su primer id) y lo que se ha escrito. */
     editando: string | null = null;
     precioNuevo: number | null = null;
-    private espera: ReturnType<typeof setTimeout> | null = null;
+    private readonly alParar = new AlDejarDeEscribir();
 
     constructor(private comercio: ComercioService) { }
 
@@ -160,7 +161,7 @@ export class MostradorComponent implements OnChanges {
     }
 
     nombresTiendas(fila: FilaMercancia): string {
-        return fila.tiendas.map((clave) => this.poblacion.tiendas.find((tienda) => tienda.clave === clave)?.nombre ?? '').filter(Boolean).join(', ');
+        return nombresDeTiendas(fila.tiendas, this.poblacion.tiendas);
     }
 
     textoUnidades(fila: FilaMercancia): string {
@@ -207,11 +208,12 @@ export class MostradorComponent implements OnChanges {
 
     buscar(texto: string): void {
         this.busqueda = texto;
-        this.desdeElPrincipio(ESPERA_AL_ESCRIBIR);
+        this.filtrar();
     }
 
     filtrar(): void {
-        this.desdeElPrincipio(ESPERA_AL_ESCRIBIR);
+        this.alPrincipio();
+        this.alParar.esperar(() => this.cargar());
     }
 
     quitarFiltros(): void {
@@ -246,7 +248,7 @@ export class MostradorComponent implements OnChanges {
             this.editando = null;
             return;
         }
-        this.cambiarPrecio.emit({ fila, precio: vacio ? null : Math.round(precio * 100) / 100 });
+        this.cambiarPrecio.emit({ fila, precio: vacio ? null : redondearCentesimas(precio) });
     }
 
     cancelarPrecio(evento: Event): void {
@@ -262,15 +264,14 @@ export class MostradorComponent implements OnChanges {
         return this.vista === 'master' && !this.compra ? [bloque(true)] : [bloque(true, FILAS_DE_MUESTRA), bloque(false)];
     }
 
-    private desdeElPrincipio(espera = 0): void {
+    private alPrincipio(): void {
         this.bloques.forEach((b) => b.offset = 0);
-        if (this.espera !== null)
-            clearTimeout(this.espera);
-        this.espera = null;
-        if (espera > 0)
-            this.espera = setTimeout(() => this.cargar(), espera);
-        else
-            this.cargar();
+    }
+
+    private desdeElPrincipio(): void {
+        this.alPrincipio();
+        this.alParar.cancelar();
+        this.cargar();
     }
 
     private cargar(): void {
@@ -295,9 +296,9 @@ export class MostradorComponent implements OnChanges {
                 return;
             }
             b.pagina = pagina;
-        } catch (error: any) {
+        } catch (error) {
             if (peticion === b.peticion)
-                b.error = `${error?.message ?? ''}` || 'No se ha podido leer lo que hay en las tiendas.';
+                b.error = mensajeDeError(error, 'No se ha podido leer lo que hay en las tiendas.');
         } finally {
             if (peticion === b.peticion)
                 b.cargando = false;
