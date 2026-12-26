@@ -880,6 +880,13 @@ describe('TabControlComponent navegación por origen', () => {
             component.handleKeyboardEvent(usado);
             expect(component.novedadesTabOpen).toBeTrue();
 
+            // Tampoco el que cierra una ventana de encima (las tiendas de una sesión).
+            const capa = document.body.appendChild(document.createElement('div'));
+            capa.setAttribute('aria-modal', 'true');
+            component.handleKeyboardEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+            capa.remove();
+            expect(component.novedadesTabOpen).toBeTrue();
+
             component.handleKeyboardEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
             expect(component.novedadesTabOpen).toBeFalse();
             component.ngOnDestroy();

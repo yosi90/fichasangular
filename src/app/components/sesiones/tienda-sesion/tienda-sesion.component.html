@@ -1,7 +1,8 @@
-<div class="tienda-sesion" role="dialog" aria-modal="true" aria-labelledby="tienda-sesion-titulo">
+<!-- El foco entra al abrirla, no sale a lo de debajo y al cerrarla vuelve a donde estaba. -->
+<div class="tienda-sesion" role="dialog" aria-modal="true" aria-labelledby="tienda-sesion-titulo" cdkTrapFocus cdkTrapFocusAutoCapture>
     <header class="tienda-sesion__cabecera">
         <div class="tienda-sesion__textos">
-            <h2 class="tienda-sesion__titulo" id="tienda-sesion-titulo">{{titulo}}</h2>
+            <h2 class="tienda-sesion__titulo" id="tienda-sesion-titulo" tabindex="-1" cdkFocusInitial>{{titulo}}</h2>
             <span class="tienda-sesion__subtitulo" *ngIf="subtitulo">{{subtitulo}}</span>
         </div>
         <button type="button" mat-icon-button class="tienda-sesion__cerrar" [disabled]="guardando" aria-label="Cerrar"
@@ -12,14 +13,16 @@
     <div class="tienda-sesion__cuerpo">
         <div class="tienda-sesion__barra" *ngIf="pestanas.length > 0">
             <div class="tienda-sesion__pestanas" role="tablist" aria-label="Comprar, vender o encargar" (keydown)="moverPestana($event)">
-                <button type="button" role="tab" class="tienda-sesion__pestana" *ngFor="let p of pestanas" [id]="'tienda-sesion-pestana-' + p.id"
-                    aria-controls="tienda-sesion-panel" [attr.aria-selected]="p.id === pestana" [attr.tabindex]="p.id === pestana ? 0 : -1"
-                    [disabled]="guardando" (click)="elegirPestana.emit(p.id)">{{p.nombre}}</button>
+                @for (p of pestanas; track p.id) {
+                    <button type="button" role="tab" class="tienda-sesion__pestana" [id]="'tienda-sesion-pestana-' + p.id"
+                        aria-controls="tienda-sesion-panel" [attr.aria-selected]="p.id === pestana" [attr.tabindex]="p.id === pestana ? 0 : -1"
+                        [disabled]="guardando" (click)="elegirPestana.emit(p.id)">{{p.nombre}}</button>
+                }
             </div>
             <label class="tienda-sesion__lugar" *ngIf="lugares.length > 1">
                 Dónde
                 <select [ngModel]="lugar" [disabled]="guardando" (ngModelChange)="elegirLugar.emit($event)">
-                    <option *ngFor="let l of lugares" [ngValue]="l.id">{{l.nombre}}</option>
+                    @for (l of lugares; track l.id) { <option [ngValue]="l.id">{{l.nombre}}</option> }
                 </select>
             </label>
         </div>

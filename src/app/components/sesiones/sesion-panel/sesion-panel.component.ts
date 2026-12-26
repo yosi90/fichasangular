@@ -876,6 +876,9 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     private async abrirLasTiendas(): Promise<void> {
         if (this.tiendas || this.tienda || this.cargandoTienda || !this.tiendaHost)
             return;
+        // Mientras abre, el botón se apaga y pierde el foco: al cerrarla se le devuelve.
+        const boton = document.activeElement as HTMLElement | null;
+        const volver = () => setTimeout(() => boton?.focus());
         this.cargandoTienda = true;
         const idCampana = toInt(this.pj?.IdCampana);
         const apuntado = async (accion: () => Promise<RespuestaSesion>): Promise<ResultadoApunte> => {
@@ -896,7 +899,10 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             regla: () => this.reglaTienda('compra'),
             comprar: (compra) => apuntado(() => this.sesionesSvc.comprar(this.idPersonaje, this.actual, compra)),
             apuntar: (evento) => apuntado(() => this.sesionesSvc.apuntar(this.idPersonaje, this.actual, evento)),
-            alCerrar: () => this.tiendas = null,
+            alCerrar: () => {
+                this.tiendas = null;
+                volver();
+            },
         }, this.comercioSvc, this.catalogoTiendaSvc);
         this.tiendas = tiendas;
         try {

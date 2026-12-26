@@ -1,7 +1,7 @@
-import { Component, EventEmitter, HostListener, Input, OnDestroy, Output, Type } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnDestroy, Output, Type, ViewChild } from '@angular/core';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCompraRequestDto } from 'src/app/interfaces/personajes-api';
-import { ModoTienda } from 'src/app/components/nuevo-personaje/tienda-equipo/tienda-equipo.component';
+import { ModoTienda, TiendaEquipoComponent } from 'src/app/components/nuevo-personaje/tienda-equipo/tienda-equipo.component';
 import { destinoEnTablist } from 'src/app/services/utils/teclado';
 import { ConjuroDeObjeto } from 'src/app/services/utils/conjuro-de-objeto';
 import { ArticuloTienda, POLITICA_TIENDA_LIBRE, PiezaTienda, PoliticaTienda, ReglaDineroInicial } from 'src/app/services/utils/tienda-equipo';
@@ -59,6 +59,8 @@ export class TiendaSesionComponent implements OnDestroy {
     /** Las que hay abiertas, de abajo arriba: para elegir una pieza se abre otra encima. */
     private static readonly abiertas: TiendaSesionComponent[] = [];
 
+    @ViewChild(TiendaEquipoComponent) tiendaEquipo?: TiendaEquipoComponent;
+
     constructor() {
         TiendaSesionComponent.abiertas.push(this);
     }
@@ -67,10 +69,14 @@ export class TiendaSesionComponent implements OnDestroy {
         TiendaSesionComponent.abiertas.splice(TiendaSesionComponent.abiertas.indexOf(this), 1);
     }
 
-    /** Esc cierra solo la de encima. */
+    /** Esc cierra solo lo de encima: la pieza que se configura o, si no, la última tienda abierta. */
     @HostListener('document:keydown.escape')
     alPulsarEscape(): void {
-        if (!this.guardando && TiendaSesionComponent.abiertas.at(-1) === this)
+        if (this.guardando || TiendaSesionComponent.abiertas.at(-1) !== this)
+            return;
+        if (this.tiendaEquipo?.configurando)
+            this.tiendaEquipo.cancelarConfiguracion();
+        else
             this.cancelar.emit();
     }
 

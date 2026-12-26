@@ -9,6 +9,7 @@ import { AppComponent } from './app.component';
 import { NavbarComponent } from './components/base/navbar/navbar.component';
 import { ContPrincipalComponent } from './components/base/cont-principal/cont-principal.component';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import { MatSidenavModule } from '@angular/material/sidenav';
 
@@ -272,6 +273,7 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         MatSortModule,
         MatPaginatorModule,
         MatTooltipModule,
+        A11yModule,
         MatStepperModule,
         ReactiveFormsModule,
         PiezasComunesModule,

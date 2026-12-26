@@ -409,8 +409,8 @@ export class TabControlComponent implements OnInit, OnDestroy {
 
     @HostListener('document:keydown', ['$event'])
     handleKeyboardEvent(event: KeyboardEvent): void {
-        // Un Esc que ya ha usado otro (el menú de la cinta o de «Otros» al cerrarse) no cierra también la pestaña.
-        if (event.key === 'Escape' && !event.defaultPrevented) {
+        // Un Esc que ya ha usado otro (el menú de la cinta o de «Otros» al cerrarse) no cierra también la pestaña, ni el que cierra una ventana de encima.
+        if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open], [aria-modal="true"]')) {
             if (this.activeTabKey === this.TAB_NUEVO) {
                 Swal.fire({
                     title: "¿Estas seguro?",

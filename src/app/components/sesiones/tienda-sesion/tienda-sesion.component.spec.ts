@@ -20,6 +20,18 @@ describe('TiendaSesionComponent', () => {
         abajo.ngOnDestroy();
     });
 
+    it('con una pieza a medio configurar, Esc deja la pieza y no la tienda', () => {
+        const tienda = new TiendaSesionComponent();
+        const cancelar = spyOn(tienda.cancelar, 'emit');
+        tienda.tiendaEquipo = { configurando: {}, cancelarConfiguracion() { this.configurando = null; } } as any;
+        tienda.alPulsarEscape();
+        expect(tienda.tiendaEquipo!.configurando).toBeNull();
+        expect(cancelar).not.toHaveBeenCalled();
+        tienda.alPulsarEscape();
+        expect(cancelar).toHaveBeenCalledTimes(1);
+        tienda.ngOnDestroy();
+    });
+
     it('las flechas mueven entre las pestañas', () => {
         const tienda = new TiendaSesionComponent();
         tienda.pestanas = [{ id: 'comprar', nombre: 'Comprar' }, { id: 'vender', nombre: 'Vender' }];
