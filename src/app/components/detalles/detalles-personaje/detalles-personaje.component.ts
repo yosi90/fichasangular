@@ -59,8 +59,10 @@ import { textoDadosRaciales } from 'src/app/services/utils/avance-dg';
 import { esNombreComodin } from 'src/app/services/utils/comodin';
 import { AYUDA_MASCOTA_INACTIVA, NOTA_MASCOTA_INACTIVA } from 'src/app/services/utils/mascota-cupos';
 import {
+    ayudaDelAlcance,
     desgloseDelArma,
     detallesPiezaEquipo,
+    lineasDeFortificacion,
     formatoNumero,
     nombreConCantidad,
     partesEnLinea,
@@ -1970,6 +1972,7 @@ ${envejecimiento}` : edades;
             filas.push({ nombre: 'Penalizador de armadura', valor: `${defensa.penalizadorArmadura}`, nota: 'El peor de su armadura y su carga' });
         if (toNumber(defensa.falloConjuroArcano) !== 0)
             filas.push({ nombre: 'Fallo de conjuro arcano', valor: `${defensa.falloConjuroArcano}%` });
+        filas.push(...lineasDeFortificacion(defensa.fortificacion).map(({ nombre, valor, de }) => ({ nombre, valor, nota: de })));
         return filas;
     }
 
@@ -2074,7 +2077,7 @@ ${envejecimiento}` : edades;
                 texto: nombreConCantidad(pieza),
                 aviso: textoEncargoPieza(pieza.encargo),
                 nota: [pieza.encargo ? '' : textoEquipadoPieza(pieza), ...detallesPiezaEquipo(pieza)].filter(Boolean).join(' · '),
-                ayuda: [desgloseDelArma(pieza.arma?.ataques), this.texto(pieza.notas)].filter(Boolean).join('\n'),
+                ayuda: [desgloseDelArma(pieza.arma?.ataques), ayudaDelAlcance(pieza.arma), this.texto(pieza.notas)].filter(Boolean).join('\n'),
                 clave: `${pieza.id}`,
                 ref: pieza,
             })),

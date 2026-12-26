@@ -33,18 +33,18 @@ export class FichaArmasNaturalesComponent {
             .join(', ');
     }
 
-    /** En la ficha de un personaje, su ataque y su daño con todo sumado («Ataque +9, daño 1d4+3»). */
+    /** En la ficha de un personaje, su ataque y su daño con todo sumado («Ataque +9, daño 1d4+3, crítico 20/x2»); en la de su compañero, su crítico. */
     ataque(arma: ArmaNatural): string {
-        return textoAtaqueNatural({ Ataques: [], De_toque: false, ...arma });
+        return arma.Critico ? `Crítico ${arma.Critico}` : textoAtaqueNatural({ Ataques: [], De_toque: false, ...arma });
     }
 
     /** De dónde salen, una línea cada uno. */
     desglose(arma: ArmaNatural): string {
-        return desgloseDelArma((arma as ArmaNaturalPersonaje).Ataques);
+        return (arma.Origenes ?? []).join(', ') || desgloseDelArma((arma as ArmaNaturalPersonaje).Ataques);
     }
 
     get conSusAtaques(): boolean {
-        return this.armas.some((arma) => this.ataque(arma).length > 0);
+        return this.armas.some((arma) => (arma as ArmaNaturalPersonaje).Ataques?.length > 0);
     }
 
     trackByArma(indice: number, arma: ArmaNatural): string {

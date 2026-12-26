@@ -675,6 +675,49 @@ export interface PersonajeAtaqueConArmaDto {
      * `null` si no hace daño con un dado.
      */
     dano: (PersonajeTotalDto & { texto: string; minimo: number | null; }) | null;
+    /** «19-20/x2» y qué se lo ha cambiado; `null` si no hace críticos. */
+    critico: { texto: string; origenes: string[]; } | null;
+}
+
+/** Los dados que añade una aptitud a un arma o a su munición (el fuego de *flamígera*), API 1.104.0. */
+export interface DanoExtraDto {
+    dados: string;
+    tipoDano: string | null;
+    condicion: string | null;
+}
+
+/** El incremento de distancia de un arma, ya con lo que lo cambia, y hasta dónde llega (API 1.104.0). */
+export interface IncrementoDistanciaDto {
+    pies: number;
+    maximo: number;
+    origenes: string[];
+    condicionales: { origen: string; condicion: string; pies: number; maximo: number; }[];
+}
+
+/** La mejora de un arma que depende de los puntos de poder que queden (*psíquica*), API 1.104.0. */
+export interface MejoraPorPoderDto {
+    origen: string;
+    puntos: number;
+    mejora: number;
+    tramos: { desde: number; mejora: number; }[];
+}
+
+export interface ProteccionDeCriticosDto {
+    origen: string;
+    porcentaje: number;
+    /** Si solo protege de eso. */
+    solo: 'criticos' | 'furtivos' | null;
+}
+
+/**
+ * El tanto por ciento de que un golpe crítico o un ataque furtivo se quede en el daño normal, ya con todo; 100, es inmune
+ * (API 1.104.0). De los `origenes`, solo valen los que tienen `cuenta`; los `condicionales` no están contados.
+ */
+export interface FortificacionDto {
+    criticos: number;
+    furtivos: number;
+    origenes: (ProteccionDeCriticosDto & { cuenta: boolean; })[];
+    condicionales: (ProteccionDeCriticosDto & { condicion: string; })[];
 }
 
 export interface PersonajeEquipoPiezaDto {
@@ -714,7 +757,16 @@ export interface PersonajeEquipoPiezaDto {
     /** En un arma o armadura mágica específica (`tipo: objeto`): su arma o armadura base; `null` en las demás. */
     elementoBase: (PersonajeNombreIdDto & { tipo: 'arma' | 'armadura'; }) | null;
     /** En las armas (y las armas específicas): el daño para su tamaño y el crítico compuesto. */
-    arma: { dano: string | null; critico: string | null; ataques: PersonajeAtaqueConArmaDto[]; } | null;
+    arma: {
+        dano: string | null; critico: string | null; ataques: PersonajeAtaqueConArmaDto[];
+        /** `null` en un arma que no se lanza ni dispara. */
+        incrementoDistancia: IncrementoDistanciaDto | null;
+        mejoraPorPoder: MejoraPorPoderDto | null;
+    } | null;
+    /** En la munición: los dados que añaden sus aptitudes. */
+    municion: { danosExtra: DanoExtraDto[]; } | null;
+    /** Lo que protege esta pieza, esté puesta o no; `null`, nada. */
+    fortificacion: FortificacionDto | null;
     /** En armaduras y escudos: sus cifras con la mejora, la gran calidad y el material. */
     armadura: { esEscudo: boolean; ca: number; bonDes: number | null; penalizador: number; falloArcano: number; } | null;
 }
@@ -749,6 +801,8 @@ export interface PersonajeDefensaTotalesDto {
     destrezaMaxima: number | null;
     penalizadorArmadura: number;
     falloConjuroArcano: number;
+    /** `null` si nada lo protege. */
+    fortificacion: FortificacionDto | null;
 }
 
 /** Lo que le queda tras las compras del final de la creación y con lo que compró. */

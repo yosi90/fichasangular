@@ -11,6 +11,7 @@ import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { CampanaService } from 'src/app/services/campana.service';
 import { of } from 'rxjs';
 import { DetallesMonstruoComponent, puedeTomarClasesConSuRaza, textoAvance } from './detalles-monstruo.component';
+import { leerArmasNaturales } from 'src/app/services/utils/armas-naturales';
 import { lectorFicha, limpio } from 'src/testing/ficha-detalle';
 import { By } from '@angular/platform-browser';
 import { Raza } from 'src/app/interfaces/raza';
@@ -293,6 +294,14 @@ describe('DetallesMonstruoComponent', () => {
         expect(casillas()[2]).toEqual(['CON', '—']);
         expect(casillas()[5]).toEqual(['CAR', '10', '+0']);
         expect(texto()).not.toContain('null');
+    });
+
+    it('las armas naturales de un compañero, con su crítico y lo que se las cambia (API 1.104.0)', () => {
+        component.monstruo = crearMonstruoMock({ Armas_naturales: leerArmasNaturales([{ Id_arma_natural: 2, Arma_natural: 'Garra', Cantidad: 2, Dano: '1d3', Primaria: true,
+            Texto: '2 garras 1d3 (mágica +1, hiriente)', Critico: { texto: '19-20/x2' }, Origenes: ['Armas naturales mejoradas', 'Crítico mejorado'] }]) });
+        fixture.detectChanges();
+        const armas = elemento().querySelector('app-ficha-armas-naturales')!;
+        expect(limpio(armas)).toBe('2 garras 1d3 (mágica +1, hiriente) · Crítico 19-20/x2');
     });
 
     it('pinta la cabecera, la franja de datos principales, el combate y el resumen', () => {

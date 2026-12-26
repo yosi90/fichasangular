@@ -32,7 +32,7 @@ function ponerArma(campos: Record<string, string>, n: number, arma: Record<'nomb
     campos[`notas_arma${n}`] = arma.notas;
 }
 
-/** Sus armas naturales con su ataque, en los huecos de armas que deja el equipo. Todas hacen crítico con un 20, ×2. */
+/** Sus armas naturales con su ataque, en los huecos de armas que deja el equipo. */
 function ponerArmasNaturales(campos: Record<string, string>, pj: Personaje, ocupados: number): void {
     (pj?.Armas_naturales ?? []).filter((arma) => arma.Ataques.length > 0).slice(0, ARMAS_EN_HOJA - ocupados).forEach((arma, indice) => {
         const [ataque] = arma.Ataques;
@@ -40,7 +40,7 @@ function ponerArmasNaturales(campos: Record<string, string>, pj: Personaje, ocup
             nombre: arma.Cantidad > 1 ? `${arma.Arma_natural} (${arma.Cantidad})` : arma.Arma_natural,
             ataque: ataque.texto ?? '',
             dano: textoDano(ataque),
-            critico: ataque.dano ? '20/x2' : '',
+            critico: ataque.critico?.texto ?? '',
             notas: arma.De_toque ? 'De toque' : '',
         });
     });

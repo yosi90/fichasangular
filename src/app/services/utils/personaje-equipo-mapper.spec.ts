@@ -3,8 +3,11 @@ import { Personaje } from 'src/app/interfaces/personaje';
 import { crearDetalleApi } from 'src/testing/personaje-detalle-api';
 import { ataqueConArmaApi, crearEquipoFichaApi } from 'src/testing/equipo-api';
 import { camposPdfEquipo } from './ficha-pdf-equipo';
-import { desgloseDelArma, detallesPiezaEquipo, textoAtaqueDelArma, textoDanoDelArma, textoEncargoPieza, textoEquipadoPieza, textoModificadorEquipo } from './equipo-texto';
-import { normalizarDefensa, normalizarDinero, normalizarPiezasEquipo } from './personaje-equipo-mapper';
+import {
+    ayudaDelAlcance, desgloseDelArma, detallesPiezaEquipo, lineasDeFortificacion, textoAtaqueDelArma, textoDanoDelArma, textoEncargoPieza, textoEquipadoPieza,
+    textoFortificacion, textoModificadorEquipo,
+} from './equipo-texto';
+import { leerFortificacion, normalizarDefensa, normalizarDinero, normalizarPiezasEquipo } from './personaje-equipo-mapper';
 import { textoDesglose, sumarPartes } from './personaje-totales';
 
 function fichaDeLaApi(cambios: Record<string, any> = {}): Personaje {
@@ -52,6 +55,39 @@ describe('El equipo de la ficha', () => {
         expect(textoEquipadoPieza(flechas)).toBe('');
         expect(textoEquipadoPieza(capa)).toBe('Equipado (hombros)');
         expect(detallesPiezaEquipo(pocion)).toEqual(['Curar heridas leves (nivel 1, NL 1)']);
+    });
+
+    it('el alcance, la mejora por puntos de poder, los dados de la munición y lo que protege una armadura (API 1.104.0)', () => {
+        const [cota, , daga, flechas] = crearEquipoFichaApi()['equipo'];
+        const protege = { origen: 'Cota de mallas (Fortificante leve)', porcentaje: 25, solo: null, aparte: false, cuenta: true };
+        const [armadura, arma, municion] = normalizarPiezasEquipo([
+            { ...cota, fortificacion: { criticos: 25, furtivos: 25, origenes: [protege], condicionales: [] } },
+            { ...daga, arma: { ...daga.arma,
+                incrementoDistancia: { pies: 20, maximo: 100, origenes: ['Distante'], condicionales: [{ origen: 'Tiro alto', condicion: 'desde el aire', pies: 30, maximo: 150 }] },
+                mejoraPorPoder: { origen: 'Psíquica', puntos: 32, mejora: 3, tramos: [{ desde: 0, mejora: 1 }, { desde: 30, mejora: 3 }] } } },
+            { ...flechas, municion: { danosExtra: [{ origen: 'Flamígera', dados: '1d6', tipoDano: { id: 11, nombre: 'Fuego' }, condicion: null }] } },
+        ]);
+        expect(detallesPiezaEquipo(armadura)).toContain('Anula el 25% de críticos y furtivos');
+        expect(detallesPiezaEquipo(arma)).toEqual(jasmine.arrayContaining(['Incremento de distancia 20 pies (hasta 100)', 'Psíquica +3 con 32 puntos de poder']));
+        expect(ayudaDelAlcance(arma.arma)).toBe([
+            'Incremento de distancia: Distante', 'Incremento de distancia 30 pies (hasta 150): Tiro alto, desde el aire', 'Psíquica: +1 desde 0, +3 desde 30 puntos de poder',
+        ].join('\n'));
+        expect(detallesPiezaEquipo(municion)).toContain('+1d6 de fuego');
+        expect(ayudaDelAlcance(null)).toBe('');
+    });
+
+    it('la fortificación: una cifra si es la misma, dos si no, y lo que solo vale en un caso', () => {
+        const de = (origen: string, porcentaje: number, solo: string | null, mas: object) => ({ origen, porcentaje, solo, aparte: false, ...mas });
+        const lineas = (raw: object) => lineasDeFortificacion(leerFortificacion(raw));
+        expect(lineas({ criticos: 100, furtivos: 100, origenes: [de('Muerto viviente', 100, null, { cuenta: true }), de('Escudo', 25, null, { cuenta: false })], condicionales: [] }))
+            .toEqual([{ nombre: 'Críticos y furtivos', valor: 'Inmune', de: 'Muerto viviente 100%' }]);
+        expect(lineas({ criticos: 25, furtivos: 62.5, origenes: [de('Armadura', 25, null, { cuenta: true }), de('Anatomía mutable', 50, 'furtivos', { cuenta: true })], condicionales: [] })).toEqual([
+            { nombre: 'Críticos', valor: 'Anula el 25%', de: 'Armadura 25%' }, { nombre: 'Furtivos', valor: 'Anula el 62,5%', de: 'Armadura 25% · Anatomía mutable 50%' },
+        ]);
+        expect(lineas({ criticos: 0, furtivos: 0, origenes: [], condicionales: [de('Yelmo', 50, 'criticos', { condicion: 'contra gigantes' })] }))
+            .toEqual([{ nombre: 'Críticos', valor: 'Solo en un caso', de: 'Yelmo 50% (contra gigantes)' }]);
+        expect(lineasDeFortificacion(null)).toEqual([]);
+        expect(textoFortificacion(leerFortificacion({ criticos: 100, furtivos: 25 }))).toBe('Inmune a críticos · Anula el 25% de furtivos');
     });
 
     it('una pieza que ha dejado lo dice; sin `llevado` (una ficha de antes), la lleva encima', () => {
@@ -102,11 +138,12 @@ describe('camposPdfEquipo', () => {
 
     it('las armas naturales, en los huecos de armas que quedan (API 1.103.0)', () => {
         const garra = { Id_arma_natural: 2, Arma_natural: 'Garra', Cantidad: 2, Dano: '1d4', Primaria: true, Forma: 'normal', Texto: '2 garras 1d4',
-            Ataques: [{ uso: 'natural', cabeza: null, texto: '+3', ataque: { total: 3, desglose: [] }, dano: { texto: '1d4-2', total: -2, minimo: 1, desglose: [] } }] };
+            Ataques: [{ uso: 'natural', cabeza: null, texto: '+3', ataque: { total: 3, desglose: [] }, dano: { texto: '1d4-2', total: -2, minimo: 1, desglose: [] },
+                critico: { texto: '19-20/x2', origenes: ['Crítico mejorado'] } }] };
         const campos = (cambios: Record<string, any>) => camposPdfEquipo(fichaDeLaApi({ ...cambios, armasNaturales: [garra] }));
         const con = campos(crearEquipoFichaApi());
         expect([con['ataque_arma1'], con['ataque_arma2'], con['mod_ataque_arma2'], con['daño_arma2'], con['critico_arma2']])
-            .toEqual(['Daga', 'Garra (2)', '+3', '1d4-2 (mínimo 1)', '20/x2']);
+            .toEqual(['Daga', 'Garra (2)', '+3', '1d4-2 (mínimo 1)', '19-20/x2']);
         expect(campos({})['ataque_arma1']).toBe('Garra (2)');
     });
 

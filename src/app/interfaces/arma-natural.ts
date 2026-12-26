@@ -15,6 +15,9 @@ export interface ArmaNatural {
     Primaria: boolean;
     /** La frase hecha en la API: «2 garras 1d4», «Mordisco 1d6 (ataque secundario)». */
     Texto: string;
+    /** Solo en las de un compañero (API 1.104.0): su crítico, y las aptitudes y dotes que se las cambian. Su mejora va ya en `Texto`. */
+    Critico?: string | null;
+    Origenes?: string[];
 }
 
 /**

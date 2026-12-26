@@ -1,5 +1,9 @@
 import { QuienHace } from 'src/app/interfaces/comercio';
 import {
+    DanoExtraDto,
+    FortificacionDto,
+    IncrementoDistanciaDto,
+    MejoraPorPoderDto,
     PersonajeAtaqueConArmaDto,
     PersonajeDefensaTotalesDto,
     PersonajeDineroDto,
@@ -9,7 +13,7 @@ import {
     PersonajeNombreIdDto,
     PersonajeTipoPiezaDto,
 } from 'src/app/interfaces/personajes-api';
-import { toArray, toBoolean, toNullableText, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
+import { textosNoVacios, toArray, toBoolean, toNullableText, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
 import { normalizarTotal, totalVacio } from 'src/app/services/utils/personaje-totales';
 
 /*
@@ -99,8 +103,11 @@ export function normalizarPiezasEquipo(raw: any): PersonajeEquipoPiezaDto[] {
                     dano: toNullableText(pieza.arma.dano),
                     critico: toNullableText(pieza.arma.critico),
                     ataques: toArray(pieza.arma.ataques).map(normalizarAtaqueConArma),
+                    ...leerAlcanceDelArma(pieza.arma),
                 }
                 : null,
+            municion: leerMunicion(pieza?.municion),
+            fortificacion: leerFortificacion(pieza?.fortificacion),
             armadura: pieza?.armadura && typeof pieza.armadura === 'object'
                 ? {
                     esEscudo: toBoolean(pieza.armadura.esEscudo),
@@ -114,6 +121,50 @@ export function normalizarPiezasEquipo(raw: any): PersonajeEquipoPiezaDto[] {
     });
 }
 
+/** Los dados que añaden las aptitudes de un arma o de una munición (`danosExtra`). */
+export function leerDanosExtra(raw: any): DanoExtraDto[] {
+    return toArray(raw).map((extra: any) => ({
+        dados: toText(extra?.dados), tipoDano: toNullableText(extra?.tipoDano?.nombre), condicion: toNullableText(extra?.condicion),
+    }));
+}
+
+/** Lo que una munición añade al arma que la dispara; `null` en lo demás. */
+export function leerMunicion(raw: any): { danosExtra: DanoExtraDto[]; } | null {
+    return raw ? { danosExtra: leerDanosExtra(raw.danosExtra) } : null;
+}
+
+/** El incremento de distancia y la mejora por puntos de poder de un arma (`PersonajeArmaAlcance`), en la ficha y en una tienda. */
+export function leerAlcanceDelArma(arma: any): { incrementoDistancia: IncrementoDistanciaDto | null; mejoraPorPoder: MejoraPorPoderDto | null; } {
+    const incremento = arma?.incrementoDistancia;
+    const poder = arma?.mejoraPorPoder;
+    return {
+        incrementoDistancia: incremento ? {
+            pies: toNumber(incremento.pies), maximo: toNumber(incremento.maximo), origenes: textosNoVacios(incremento.origenes),
+            condicionales: toArray(incremento.condicionales).map((c: any) => ({
+                origen: toText(c?.origen), condicion: toText(c?.condicion), pies: toNumber(c?.pies), maximo: toNumber(c?.maximo),
+            })),
+        } : null,
+        mejoraPorPoder: poder ? {
+            origen: toText(poder.origen), puntos: toNumber(poder.puntos), mejora: toNumber(poder.mejora),
+            tramos: toArray(poder.tramos).map((t: any) => ({ desde: toNumber(t?.desde), mejora: toNumber(t?.mejora) })),
+        } : null,
+    };
+}
+
+/** Lo que protege de los críticos y de los ataques furtivos, en la defensa, en una pieza y en una tienda; `null`, nada. */
+export function leerFortificacion(raw: any): FortificacionDto | null {
+    if (!raw)
+        return null;
+    const suya = (p: any) => ({
+        origen: toText(p?.origen), porcentaje: toNumber(p?.porcentaje), solo: p?.solo === 'criticos' || p?.solo === 'furtivos' ? p.solo : null,
+    });
+    return {
+        criticos: toNumber(raw.criticos), furtivos: toNumber(raw.furtivos),
+        origenes: toArray(raw.origenes).map((p: any) => ({ ...suya(p), cuenta: toBoolean(p?.cuenta) })),
+        condicionales: toArray(raw.condicionales).map((p: any) => ({ ...suya(p), condicion: toText(p?.condicion) })),
+    };
+}
+
 /** Un ataque de un arma del equipo (`arma.ataques`) o de un arma natural (`Ataques`). */
 export function normalizarAtaqueConArma(raw: any): PersonajeAtaqueConArmaDto {
     const dano = normalizarTotal(raw?.dano);
@@ -123,7 +174,13 @@ export function normalizarAtaqueConArma(raw: any): PersonajeAtaqueConArmaDto {
         texto: toNullableText(raw?.texto),
         ataque: normalizarTotal(raw?.ataque),
         dano: dano && { ...dano, texto: toText(raw.dano.texto), minimo: toNumberOrNull(raw.dano.minimo) },
+        critico: leerCritico(raw?.critico),
     };
+}
+
+/** El crítico de un ataque o de un arma natural; `null` si no hace críticos. */
+export function leerCritico(raw: any): PersonajeAtaqueConArmaDto['critico'] {
+    return raw ? { texto: toText(raw.texto), origenes: textosNoVacios(raw.origenes) } : null;
 }
 
 export function normalizarModificadoresEquipo(raw: any): PersonajeModificadorEquipoDto[] {
@@ -159,6 +216,7 @@ export function normalizarDefensa(raw: any): PersonajeDefensaTotalesDto | null {
         destrezaMaxima: toNumberOrNull(raw.destrezaMaxima),
         penalizadorArmadura: toNumber(raw.penalizadorArmadura),
         falloConjuroArcano: toNumber(raw.falloConjuroArcano),
+        fortificacion: leerFortificacion(raw.fortificacion),
     };
 }
 

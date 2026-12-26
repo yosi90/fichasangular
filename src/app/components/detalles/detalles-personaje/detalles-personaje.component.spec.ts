@@ -889,7 +889,7 @@ describe('DetallesPersonajeComponent', () => {
             const parte = (origen: string, valor: number) => ({ tipo: 'caracteristica', origen, valor });
             const ataque = (total: number, dano: string, minimo: number | null, ...partes: any[]) => [{
                 uso: 'natural', cabeza: null, bonificadores: [total], texto: `+${total}`, ataque: { total, desglose: partes },
-                dano: { texto: dano, total: -1, minimo, desglose: partes },
+                dano: { texto: dano, total: -1, minimo, desglose: partes }, critico: { texto: 'x2', origenes: [] },
             }];
             component.pj = fichaDeLaApi({ armasNaturales: [
                 { ...NECROFAGO_7.armasNaturales[0], Ataques: ataque(9, '1d8+3', null, parte('Fuerza', 3)) },
@@ -897,7 +897,7 @@ describe('DetallesPersonajeComponent', () => {
                     Ataques: ataque(8, '1d4-1', 1, parte('Fuerza', -1)) },
             ] });
             verPagina();
-            expect(textos('li', lateral('Armas naturales'))).toEqual(['Mordisco 1d8 · Ataque +9, daño 1d8+3', 'Toque 1d4 · Ataque de toque +8, daño 1d4-1 (mínimo 1)']);
+            expect(textos('li', lateral('Armas naturales'))).toEqual(['Mordisco 1d8 · Ataque +9, daño 1d8+3, crítico x2', 'Toque 1d4 · Ataque de toque +8, daño 1d4-1 (mínimo 1), crítico x2']);
             expect(lateral('Armas naturales')?.textContent).toContain('Con un arma en la mano, todas son secundarias.');
         });
 
@@ -1114,6 +1114,14 @@ describe('DetallesPersonajeComponent', () => {
             });
             verPagina();
             expect(velocidad().ayuda).toContain("Sin la carga, 30'.\nNo puede correr.");
+        });
+
+        it('lo que anula de los críticos y los furtivos va con su clase de armadura', () => {
+            const defensa = { ...crearEquipoFichaApi()['defensa'], fortificacion: { criticos: 100, furtivos: 100, condicionales: [],
+                origenes: [{ origen: 'Muerto viviente', porcentaje: 100, solo: null, aparte: false, cuenta: true }] } };
+            component.pj = fichaDeLaApi(crearEquipoFichaApi({ defensa }));
+            verPagina();
+            expect(filasPares(lateral('Clase de armadura')).pop()?.slice(0, 2)).toEqual(['Críticos y furtivos Muerto viviente 100%', 'Inmune']);
         });
 
         it('sin armadura puesta no enseña la Destreza máxima ni el penalizador', () => {

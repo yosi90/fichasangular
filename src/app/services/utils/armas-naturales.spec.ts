@@ -121,6 +121,17 @@ describe('armas naturales', () => {
     });
 });
 
+describe('leerArmasNaturales de un compañero (API 1.104.0)', () => {
+    it('trae su crítico y lo que se las cambia; las de un monstruo, no', () => {
+        const garras = { Id_arma_natural: 2, Arma_natural: 'Garra', Cantidad: 2, Dano: '1d3', Primaria: true, Texto: '2 garras 1d3 (mágica +1, hiriente)' };
+        const [suyas, deMonstruo] = leerArmasNaturales([
+            { ...garras, Bonificador_mejora: 1, Aptitudes: [{ Id: 7, Nombre: 'Hiriente' }], Critico: { texto: '19-20/x2', desde: 19 }, Origenes: ['Armas naturales mejoradas'] }, garras,
+        ]);
+        expect([suyas.Texto, suyas.Critico, suyas.Origenes]).toEqual(['2 garras 1d3 (mágica +1, hiriente)', '19-20/x2', ['Armas naturales mejoradas']]);
+        expect('Critico' in deMonstruo).toBeFalse();
+    });
+});
+
 describe('leerArmasNaturalesPersonaje (las de la ficha de la API, 2026-11-07)', () => {
     it('las lee con su forma; sin forma conocida, la normal; sin el campo, ninguna', () => {
         const armas = leerArmasNaturalesPersonaje([

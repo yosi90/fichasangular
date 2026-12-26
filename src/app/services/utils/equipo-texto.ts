@@ -1,6 +1,9 @@
 import { ArmaNaturalPersonaje } from 'src/app/interfaces/arma-natural';
 import { CambiosArmadura, MaterialCambio, OrigenDescripcion } from 'src/app/interfaces/equipo';
-import { PersonajeAtaqueConArmaDto, PersonajeEquipoPiezaDto, PersonajeModificadorEquipoDto, PersonajeTotalDto } from 'src/app/interfaces/personajes-api';
+import {
+    DanoExtraDto, FortificacionDto, IncrementoDistanciaDto, MejoraPorPoderDto, PersonajeAtaqueConArmaDto, PersonajeEquipoPiezaDto, PersonajeModificadorEquipoDto,
+    PersonajeTotalDto, ProteccionDeCriticosDto,
+} from 'src/app/interfaces/personajes-api';
 import { nombreConEspecialidad } from 'src/app/services/utils/habilidad-extra-visible';
 import { nombreConSuExtra } from 'src/app/services/utils/texto-visible';
 
@@ -22,6 +25,71 @@ export function textoPrecio(po: number | null | undefined): string {
 /** Los dados que suma una aptitud de arma, con su tipo y cuándo valen: «1d6 de fuego», «2d6 (contra malignos)». */
 export function textoDanoExtra(dados: string, tipo: string | null | undefined, condicion: string | null | undefined): string {
     return `${dados}${tipo ? ` de ${tipo.toLowerCase()}` : ''}${condicion ? ` (${condicion})` : ''}`;
+}
+
+/** Los dados que suma cada aptitud, seguidos: «+1d6 de fuego, +2d6 (contra malignos)». */
+export function textoDanosExtra(extras: readonly DanoExtraDto[]): string {
+    return extras.map((extra) => `+${textoDanoExtra(extra.dados, extra.tipoDano, extra.condicion)}`).join(', ');
+}
+
+/** Hasta dónde llega un arma: «Incremento de distancia 60 pies (hasta 600)». */
+export function textoIncrementoDistancia(incremento: Pick<IncrementoDistanciaDto, 'pies' | 'maximo'>): string {
+    return `Incremento de distancia ${formatoNumero(incremento.pies)} pies (hasta ${formatoNumero(incremento.maximo)})`;
+}
+
+/** La mejora de un arma según sus puntos de poder: «Psíquica +3 con 25 puntos de poder». */
+export function textoMejoraPorPoder(poder: MejoraPorPoderDto): string {
+    return `${poder.origen} ${textoConSigno(poder.mejora)} con ${formatoNumero(poder.puntos)} ${poder.puntos === 1 ? 'punto' : 'puntos'} de poder`;
+}
+
+/** Sin nadie que la lleve: «Psíquica: de +1 a +5 según los puntos de poder». */
+export function textoMejoraSegunElPoder({ origen, tramos }: MejoraPorPoderDto): string {
+    return `${origen}: de ${textoConSigno(tramos[0].mejora)} a ${textoConSigno(tramos[tramos.length - 1].mejora)} según los puntos de poder`;
+}
+
+/** Lo que da en cada tramo: «Psíquica: +1 desde 1, +2 desde 9 puntos de poder». */
+export function textoTramosDePoder(poder: MejoraPorPoderDto): string {
+    return `${poder.origen}: ${poder.tramos.map((t) => `${textoConSigno(t.mejora)} desde ${formatoNumero(t.desde)}`).join(', ')} puntos de poder`;
+}
+
+type DeQueProtege = 'criticos' | 'furtivos';
+
+/** «Inmune» o «Anula el 75%». */
+function cuantoProtege(porcentaje: number): string {
+    return porcentaje >= 100 ? 'Inmune' : `Anula el ${formatoNumero(porcentaje)}%`;
+}
+
+/**
+ * La fortificación de un personaje o de una pieza, una entrada por cifra distinta: «Críticos y furtivos: Inmune», «Críticos:
+ * Anula el 75%». `de`, lo que la da («Fortificación moderada 75%») y lo que solo vale en un caso.
+ */
+export function lineasDeFortificacion(fortificacion: FortificacionDto | null | undefined): { nombre: string; valor: string; de: string; }[] {
+    if (!fortificacion)
+        return [];
+    const { criticos, furtivos, origenes, condicionales } = fortificacion;
+    const linea = (nombre: string, porcentaje: number, que: DeQueProtege | null) => {
+        const deEso = <T extends ProteccionDeCriticosDto>(lista: readonly T[]) => lista.filter((p) => !que || !p.solo || p.solo === que);
+        const da = (p: ProteccionDeCriticosDto) => `${p.origen} ${formatoNumero(p.porcentaje)}%`;
+        return {
+            nombre,
+            valor: porcentaje > 0 ? cuantoProtege(porcentaje) : 'Solo en un caso',
+            de: [...deEso(origenes).filter((p) => p.cuenta).map(da), ...deEso(condicionales).map((p) => `${da(p)} (${p.condicion})`)].join(' · '),
+            hay: porcentaje > 0 || deEso(condicionales).length > 0,
+        };
+    };
+    const iguales = criticos === furtivos && condicionales.every((p) => !p.solo);
+    return (iguales ? [linea('Críticos y furtivos', criticos, null)] : [linea('Críticos', criticos, 'criticos'), linea('Furtivos', furtivos, 'furtivos')])
+        .filter(({ hay }) => hay).map(({ nombre, valor, de }) => ({ nombre, valor, de }));
+}
+
+/** La fortificación en una frase corta: «Inmune a críticos y furtivos», «Anula el 25% de críticos y furtivos». */
+export function textoFortificacion(fortificacion: FortificacionDto | null | undefined): string {
+    const dicho = (porcentaje: number, que: string) => porcentaje < 1 ? '' : porcentaje >= 100 ? `Inmune a ${que}` : `Anula el ${formatoNumero(porcentaje)}% de ${que}`;
+    if (!fortificacion)
+        return '';
+    const { criticos, furtivos } = fortificacion;
+    return criticos === furtivos ? dicho(criticos, 'críticos y furtivos')
+        : [dicho(criticos, 'críticos'), dicho(furtivos, 'furtivos')].filter(Boolean).join(' · ');
 }
 
 /** El precio de un genérico de un conjuro (poción, pergamino, varita…), que depende del conjuro: «50 po × nivel × NL». */
@@ -236,7 +304,7 @@ function textosDeAtaque(pieza: PersonajeEquipoPiezaDto): string[] {
 /** El ataque y el daño de un arma natural con todo sumado: «Ataque +9, daño 1d4+3»; vacío sin ellos (la forma animal). */
 export function textoAtaqueNatural(arma: Pick<ArmaNaturalPersonaje, 'Ataques' | 'De_toque'>): string {
     return arma.Ataques.map((a) => [
-        a.texto ? `Ataque${arma.De_toque ? ' de toque' : ''} ${a.texto}` : '', a.dano ? `daño ${textoDano(a)}` : '',
+        a.texto ? `Ataque${arma.De_toque ? ' de toque' : ''} ${a.texto}` : '', a.dano ? `daño ${textoDano(a)}` : '', a.critico ? `crítico ${a.critico.texto}` : '',
     ].filter(Boolean).join(', ')).join(' y ');
 }
 
@@ -249,6 +317,16 @@ export function desgloseDelArma(ataques: readonly PersonajeAtaqueConArmaDto[] | 
             ? [`${nombre}${cual}: ${partesEnLinea(total.desglose)}`] : [];
         return [...linea('Ataque', a.ataque), ...linea('Daño', a.dano)];
     }).join('\n');
+}
+
+/** Qué cambia el alcance de un arma y lo que da en cada tramo su mejora por puntos de poder, una línea cada cosa; vacío sin ellos. */
+export function ayudaDelAlcance(arma: PersonajeEquipoPiezaDto['arma']): string {
+    const incremento = arma?.incrementoDistancia;
+    return [
+        incremento?.origenes.length ? `Incremento de distancia: ${incremento.origenes.join(', ')}` : '',
+        ...(incremento?.condicionales ?? []).map((c) => `${textoIncrementoDistancia(c)}: ${c.origen}, ${c.condicion}`),
+        arma?.mejoraPorPoder ? textoTramosDePoder(arma.mejoraPorPoder) : '',
+    ].filter(Boolean).join('\n');
 }
 
 /**
@@ -274,12 +352,16 @@ export function detallesPiezaEquipo(pieza: PersonajeEquipoPiezaDto): string[] {
     if (pieza.indiceFuerza !== null) detalles.push(`Índice de Fuerza ${textoConSigno(pieza.indiceFuerza)}`);
     detalles.push(...textosDeAtaque(pieza));
     if (pieza.arma?.critico) detalles.push(`Crítico ${pieza.arma.critico}`);
+    if (pieza.arma?.incrementoDistancia) detalles.push(textoIncrementoDistancia(pieza.arma.incrementoDistancia));
+    if (pieza.arma?.mejoraPorPoder) detalles.push(textoMejoraPorPoder(pieza.arma.mejoraPorPoder));
+    if (pieza.municion?.danosExtra.length) detalles.push(textoDanosExtra(pieza.municion.danosExtra));
     if (pieza.armadura) {
         detalles.push(`CA ${textoConSigno(pieza.armadura.ca)}`);
         detalles.push(`Destreza máxima ${textoDestrezaMaxima(pieza.armadura.bonDes)}`);
         if (pieza.armadura.penalizador !== 0) detalles.push(`Penalizador ${pieza.armadura.penalizador}`);
         if (pieza.armadura.falloArcano > 0) detalles.push(`Fallo arcano ${pieza.armadura.falloArcano}%`);
     }
+    if (pieza.fortificacion) detalles.push(textoFortificacion(pieza.fortificacion));
     if (pieza.cargasRestantes !== null) detalles.push(`${pieza.cargasRestantes} cargas`);
     if (pieza.peso !== null) detalles.push(textoPeso(pieza.peso));
     return detalles;

@@ -12,8 +12,8 @@ import { Id_nombre } from 'src/app/interfaces/genericas';
 import { uidDeFila } from 'src/app/components/shared/insercion-marco/filas-repetibles';
 import type { FilaDeLista } from 'src/app/components/shared/lista-de-catalogo/lista-de-catalogo.component';
 import { minusculaInicial } from './formato-registros';
-import { toArray, toBoolean, toInt, toNullableText, toText } from './normalizacion';
-import { normalizarAtaqueConArma } from './personaje-equipo-mapper';
+import { textosNoVacios, toArray, toBoolean, toInt, toNullableText, toText } from './normalizacion';
+import { leerCritico, normalizarAtaqueConArma } from './personaje-equipo-mapper';
 
 /*
  * Las armas naturales como dato (`docs/publica/endpoints/catalogos.md`, «Armas naturales como dato»): su lectura (la
@@ -34,6 +34,7 @@ function armaNatural(raw: any): ArmaNatural {
         Dano: toNullableText(raw?.Dano),
         Primaria: toBoolean(raw?.Primaria, true),
         Texto: toText(raw?.Texto) || toText(raw?.Arma_natural),
+        ...(raw?.Critico !== undefined ? { Critico: leerCritico(raw.Critico)?.texto ?? null, Origenes: textosNoVacios(raw.Origenes) } : {}),
     };
 }
 
