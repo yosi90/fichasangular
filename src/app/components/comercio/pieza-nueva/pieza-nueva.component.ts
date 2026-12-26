@@ -8,7 +8,7 @@ import { abrirDialogo, cerrarDialogo } from 'src/app/services/utils/dialogo';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { redondearCentesimas, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 import { ESPERA_AL_ESCRIBIR_MS } from 'src/app/services/utils/teclado';
-import { PiezaTienda, construirCompra, esAMedida } from 'src/app/services/utils/tienda-equipo';
+import { PiezaTienda, construirCompra, esMagica, esTalCual } from 'src/app/services/utils/tienda-equipo';
 
 interface ObjetoMaldito {
     id: number;
@@ -75,13 +75,14 @@ export class PiezaNuevaComponent implements OnInit, AfterViewInit, OnDestroy {
         return this.pieza ? this.pieza.articulo.nombre + (this.pieza.bonificadorMejora > 0 ? ` +${this.pieza.bonificadorMejora}` : '') : 'Algo que no está en el catálogo';
     }
 
-    /** Lo que hay siempre es lo corriente del catálogo tal cual: ni mágico ni a medida. */
+    /** Lo que hay siempre es lo corriente del catálogo, tal cual. */
     get puedeSerSiempre(): boolean {
-        return !!this.pieza && !this.esMagica && !esAMedida(this.pieza);
+        return !!this.pieza && !this.esMagica && esTalCual(this.pieza);
     }
 
+    /** Solo lo mágico puede estar maldito. */
     get esMagica(): boolean {
-        return !!this.pieza && (this.pieza.articulo.magico || this.pieza.bonificadorMejora > 0 || this.pieza.aptitudes.length > 0);
+        return !!this.pieza && (this.pieza.articulo.magico || esMagica(this.pieza));
     }
 
     get motivo(): string | null {

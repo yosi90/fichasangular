@@ -392,8 +392,14 @@ export function esMagica(pieza: PiezaTienda): boolean {
 }
 
 /** Si la pieza va a medida: mejora, aptitudes o material especial (la campaña puede no dejarlo). */
-export function esAMedida(pieza: PiezaTienda): boolean {
+function esAMedida(pieza: PiezaTienda): boolean {
     return esMagica(pieza) || pieza.material !== null;
+}
+
+/** Si es la del catálogo sin nada suyo, ni siquiera la gran calidad o su conjuro: lo único que una tienda puede tener siempre. */
+export function esTalCual(pieza: PiezaTienda): boolean {
+    const { tipo: _tipo, id: _id, cantidad: _cantidad, equipado: _equipado, ...loSuyo } = construirCompra(0, [pieza]).piezas[0];
+    return Object.keys(loSuyo).length < 1;
 }
 
 /** Si su bonificador pasa de los topes de la Guía del DM: entonces cuesta diez veces más. */

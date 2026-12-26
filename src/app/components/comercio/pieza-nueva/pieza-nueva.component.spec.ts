@@ -47,6 +47,16 @@ describe('PiezaNuevaComponent', () => {
         expect([magica.titulo, magica.puedeSerSiempre, magica.esMagica]).toEqual(['Espada larga +1', false, true]);
     });
 
+    it('lo de gran calidad o con una aptitud mundana no es mágico, pero tampoco lo hay siempre', () => {
+        const con = (cambios: object) => {
+            const { puedeSerSiempre, esMagica } = crear({ ...espada, ...cambios });
+            return [puedeSerSiempre, esMagica];
+        };
+        expect(con({ granCalidad: true })).toEqual([false, false]);
+        expect(con({ aptitudes: [{ Id: 5, Nombre: 'Púas', Mundana: true, Modificador: 0 }] })).toEqual([false, false]);
+        expect(con({ aptitudes: [{ Id: 6, Nombre: 'Flamígera', Mundana: false, Modificador: 1 }] })).toEqual([false, true]);
+    });
+
     it('una maldita: al abrirlo ofrece los objetos que lo son, y se buscan por su nombre', fakeAsync(() => {
         const component = crear({ ...espada, granCalidad: true, bonificadorMejora: 1 });
         component.verMalditas();
