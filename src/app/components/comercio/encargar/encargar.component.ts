@@ -13,7 +13,7 @@ import { EquipoService } from 'src/app/services/equipo.service';
 import {
     loPermiteTodo, nombreDePieza, textoCuandoSeRecoge, textoDias, textoEntrega, textoMotivos, textoQuienLoHace,
 } from 'src/app/services/utils/comercio-texto';
-import { textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { textoConSigno, textoCosteAptitud, textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { esEpico } from 'src/app/services/utils/niveles-epicos';
 import { normalizarTexto, redondearCentesimas, toInt } from 'src/app/services/utils/normalizacion';
@@ -21,7 +21,7 @@ import { AlDejarDeEscribir } from 'src/app/services/utils/teclado';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import {
     ArticuloTienda, BONIFICADOR_TOTAL_MAXIMO, MEJORA_EPICA_MAXIMA, MEJORA_MAXIMA, PiezaTienda, aptitudesAplicables, aptitudesConSuPrevia,
-    bonificadorTotal, construirCompra, tieneSuPrevia,
+    bonificadorTotal, construirCompra, costeDeAptitud, tieneSuPrevia,
 } from 'src/app/services/utils/tienda-equipo';
 import { elegirPieza } from '../elegir-pieza';
 import type { TiendaDeSesion } from '../tienda-de-sesion';
@@ -31,11 +31,6 @@ export type QueEncarga = 'nueva' | 'mejora' | 'conjuro';
 /** Las aptitudes que se ven antes de «Ver todas las que admite»: las más baratas del manual básico, que son las que casi todos buscan. */
 const APTITUDES_A_LA_VISTA = 12;
 const MANUAL_BASICO = 'Guía del Dungeon Master';
-/** Para ordenarlas por lo que cuestan: el equivalente de la que suma al bonificador o su precio fijo. */
-function costeAptitud(aptitud: EncantamientoDetalle): number {
-    return aptitud.Modificador > 0 ? aptitud.Modificador ** 2 * 1000 : aptitud.Coste;
-}
-
 /** Los motivos de «la hace él» que ya salen en la lista de lo que pide. */
 const EN_LO_QUE_PIDE: ReadonlySet<string> = new Set(['sin_dote', 'sin_nivel', 'sin_conjuro', 'dinero_insuficiente', 'experiencia_insuficiente']);
 
@@ -58,6 +53,7 @@ export class EncargarComponent implements OnChanges {
     readonly textoConSigno = textoConSigno;
     readonly textoDias = textoDias;
     readonly textoEntrega = textoEntrega;
+    readonly textoCosteAptitud = textoCosteAptitud;
     readonly textoMotivos = textoMotivos;
     readonly formatoPx = formatoPx;
     readonly cuando = textoCuandoSeRecoge;
@@ -200,16 +196,13 @@ export class EncargarComponent implements OnChanges {
         if (this.verTodas || this.busqueda.trim())
             return admite;
         const basicas = admite.filter((aptitud) => aptitud.Manual?.Nombre === MANUAL_BASICO);
-        const primeras = new Set([...(basicas.length > 0 ? basicas : admite)].sort((a, b) => costeAptitud(a) - costeAptitud(b)).slice(0, APTITUDES_A_LA_VISTA));
+        const tipo = this.suya?.tipo ?? 'arma';
+        const primeras = new Set([...(basicas.length > 0 ? basicas : admite)].sort((a, b) => costeDeAptitud(a, tipo) - costeDeAptitud(b, tipo)).slice(0, APTITUDES_A_LA_VISTA));
         return admite.filter((aptitud) => primeras.has(aptitud) || this.tieneAptitud(aptitud));
     }
 
     get total(): number {
         return bonificadorTotal({ bonificadorMejora: this.mejora, aptitudes: this.puestas });
-    }
-
-    textoCosteAptitud(aptitud: EncantamientoDetalle): string {
-        return aptitud.Modificador > 0 ? textoConSigno(aptitud.Modificador) : textoPrecio(aptitud.Coste);
     }
 
     tieneAptitud(aptitud: EncantamientoDetalle): boolean {

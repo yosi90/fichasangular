@@ -102,10 +102,11 @@ export function casosDelDetalle(detalle: FilaMercancia['detalle']): string[] {
 export function textoDetalle({ detalle, peso }: Pick<FilaMercancia, 'detalle' | 'peso'>): string {
     const { arma, armadura, municion, fortificacion } = detalle ?? { arma: null, armadura: null, municion: null, fortificacion: null };
     const ataques = arma ? [arma.ataque, arma.ataque2].filter((ataque): ataque is number => !!ataque).map((ataque) => textoConSigno(ataque)).join('/') : '';
+    const dano = arma ? conDanosDeSiempre(arma.dano ?? '', arma.danosExtra) : '';
     const deLaMunicion = textoDanosDeSiempre(municion?.danosExtra ?? []);
     return [
         textoTamano(detalle?.tamano),
-        arma?.dano ? `Daño ${conDanosDeSiempre(arma.dano, arma.danosExtra)}` : '',
+        dano ? `Daño ${dano}` : '',
         deLaMunicion ? `Añade ${deLaMunicion}` : '',
         arma?.critico ?? '',
         ataques ? `${ataques} al ataque` : '',

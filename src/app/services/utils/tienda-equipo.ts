@@ -381,6 +381,11 @@ export function bonificadorTotal(pieza: Pick<PiezaTienda, 'bonificadorMejora' | 
     return Math.max(0, Math.trunc(pieza.bonificadorMejora || 0)) + pieza.aptitudes.reduce((total, aptitud) => total + Math.max(0, aptitud.Modificador || 0), 0);
 }
 
+/** Lo que cuesta una aptitud ella sola en una pieza de ese tipo: por su equivalente en bonificador o, si no suma, su precio fijo. */
+export function costeDeAptitud(aptitud: Pick<EncantamientoDetalle, 'Modificador' | 'Coste'>, tipo: PersonajeTipoPiezaDto): number {
+    return aptitud.Modificador > 0 && tipo !== 'objeto' ? MAGIA_POR_PUNTO[tipo] * aptitud.Modificador ** 2 : aptitud.Coste;
+}
+
 /** Si es mágica: con mejora o con alguna aptitud que lo sea. Lo mágico es de gran calidad. */
 function esMagica(pieza: PiezaTienda): boolean {
     return pieza.bonificadorMejora > 0 || pieza.aptitudes.some((aptitud) => !aptitud.Mundana);

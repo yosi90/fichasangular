@@ -1,6 +1,6 @@
 import { Personaje } from 'src/app/interfaces/personaje';
-import { PersonajeAtaqueConArmaDto, PersonajeEquipoPiezaDto, PersonajeTotalDto } from 'src/app/interfaces/personajes-api';
-import { casosDeLaPieza, casosDeLosAtaques, detallesPiezaEquipo, formatoNumero, nombreConCantidad, textoAtaqueDelArma, textoDano, textoDanoDelArma, textoDanosDeSiempre, textoDestrezaMaxima } from 'src/app/services/utils/equipo-texto';
+import { PersonajeEquipoPiezaDto, PersonajeTotalDto } from 'src/app/interfaces/personajes-api';
+import { casosDeLaPieza, casosDeLosAtaques, danosAparte, detallesPiezaEquipo, formatoNumero, nombreConCantidad, textoAtaqueDelArma, textoDano, textoDanoDelArma, textoDestrezaMaxima } from 'src/app/services/utils/equipo-texto';
 import { toArray, toNumber } from 'src/app/services/utils/normalizacion';
 import { sumarPartes } from 'src/app/services/utils/personaje-totales';
 
@@ -15,12 +15,7 @@ function bonificadorCa(ca: PersonajeTotalDto, tipo: string): number {
         .reduce((acc, parte) => acc + toNumber(parte?.valor), 0);
 }
 
-/** Los dados aparte de sus ataques: en la casilla del daño no caben. */
-function danosAparte(ataques: readonly PersonajeAtaqueConArmaDto[]): string[] {
-    return [...new Set(ataques.map(({ danosExtra }) => textoDanosDeSiempre(danosExtra)).filter(Boolean))].map((dados) => `Más ${dados}`);
-}
-
-/** Los detalles de una pieza sin las cifras que la hoja ya tiene en su casilla (daño, crítico, CA…). */
+/** Los detalles de una pieza sin las cifras que la hoja ya tiene en su casilla (daño, crítico, CA…), y los dados que en la del daño no caben. */
 function notasPieza(pieza: PersonajeEquipoPiezaDto, sinPrefijos: string[]): string {
     return detallesPiezaEquipo(pieza)
         .filter((detalle) => !sinPrefijos.some((prefijo) => detalle.startsWith(prefijo)) && !detalle.endsWith(' lb'))

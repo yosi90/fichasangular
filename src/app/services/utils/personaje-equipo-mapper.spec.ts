@@ -96,6 +96,7 @@ describe('El equipo de la ficha', () => {
         const doble = de(ataque({ cabeza: 1, danosExtra: [extra('1d6', 'Fuego', null), extra('2d6', null, 'contra malignos')] }), ataque({ cabeza: 2 }));
         expect(detallesPiezaEquipo(doble)).toContain('Daño 1d8+5 más 1d6 de fuego / 1d8+5');
         expect(casosDeLaPieza(doble)).toEqual(['Contra malignos, más 2d6 (cabeza 1)']);
+        expect(camposPdfEquipo({ Equipo: [doble] } as unknown as Personaje)['notas_arma1']).toContain('Más 1d6 de fuego (cabeza 1), Contra malignos, más 2d6 (cabeza 1)');
         expect(casosDeLaPieza(normalizarPiezasEquipo([daga])[0])).toEqual([]);
     });
 

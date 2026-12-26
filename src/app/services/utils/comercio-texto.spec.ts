@@ -54,6 +54,7 @@ describe('comercio-texto', () => {
         expect(texto({ arma: { ...arma, danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }, { dados: '2d6', tipoDano: null, condicion: 'contra malignos' }] } }))
             .toBe('Daño 1d8+1 más 1d6 de fuego · 19-20/x2 · +1 al ataque');
         expect(texto({ arma: { ...arma, dano: null, critico: null, ataque: 0 } })).toBe('');
+        expect(texto({ arma: { ...arma, dano: null, critico: null, danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }] } })).toBe('Daño 1d6 de fuego · +1 al ataque');
         expect(texto({ tamano: { id: 4, nombre: 'Pequeño' }, arma: { ...arma, dano: '1d6+1' } }, 2)).toBe('Tamaño pequeño · Daño 1d6+1 · 19-20/x2 · +1 al ataque · 2 lb');
         expect(texto({ tamano: { id: 5, nombre: 'Mediano' } }, 4)).toBe('4 lb');
         expect(texto({ encantamientos: [{ id: 1, nombre: 'Fortificación leve', cabeza: 1 }], material: { id: 2, nombre: 'Mithral' },

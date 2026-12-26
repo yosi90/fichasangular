@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { EncantamientoDetalle } from 'src/app/interfaces/equipo';
 import { ConjuroDeObjeto, lanzadorMinimoDelObjeto, nivelMasBajoDelConjuro, vaEnElObjeto } from 'src/app/services/utils/conjuro-de-objeto';
-import { formatoNumero, textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { formatoNumero, textoConSigno, textoCosteAptitud, textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { mejoraValeCon, textoSumaDeLaMejora } from 'src/app/services/utils/mejoras-de-objeto';
 import { normalizarTexto, redondearCentesimas, toInt } from 'src/app/services/utils/normalizacion';
 import {
@@ -52,6 +52,7 @@ export class ConfigurarPiezaComponent implements OnChanges {
     readonly mejoras = Array.from({ length: MEJORA_MAXIMA + 1 }, (_, i) => i);
     readonly textoPrecio = textoPrecio;
     readonly textoConSigno = textoConSigno;
+    readonly textoCosteAptitud = textoCosteAptitud;
     readonly maximoTotal = BONIFICADOR_TOTAL_MAXIMO;
     readonly mejoraEpicaMaxima = MEJORA_EPICA_MAXIMA;
 
@@ -119,10 +120,6 @@ export class ConfigurarPiezaComponent implements OnChanges {
 
     notaMaterial(item: MaterialAplicable): string {
         return item.material.Cuenta_como_gran_calidad ? 'ya de gran calidad' : (item.coste.Aplicacion?.Nombre ?? '');
-    }
-
-    textoCosteAptitud(aptitud: EncantamientoDetalle): string {
-        return aptitud.Modificador > 0 ? textoConSigno(aptitud.Modificador) : textoPrecio(aptitud.Coste);
     }
 
     esMaterial(item: MaterialAplicable | null): boolean {

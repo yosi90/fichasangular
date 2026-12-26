@@ -24,6 +24,11 @@ export function textoPrecio(po: number | null | undefined): string {
     return po === null || po === undefined ? '—' : `${formatoNumero(po)} po`;
 }
 
+/** Lo que cuesta una aptitud, en corto: el bonificador al que equivale («+1») o su precio fijo («3.750 po»). */
+export function textoCosteAptitud(aptitud: { Modificador: number; Coste: number; }): string {
+    return aptitud.Modificador > 0 ? textoConSigno(aptitud.Modificador) : textoPrecio(aptitud.Coste);
+}
+
 /** El tamaño de una pieza, que cambia su daño, su peso y su precio: «Tamaño pequeño»; vacío si es Mediana o si es el de quien la lleva. */
 export function textoTamano(tamano: { nombre: string; } | null | undefined): string {
     const nombre = tamano?.nombre.toLowerCase() ?? '';
@@ -321,17 +326,24 @@ export function textoDanoDelArma(pieza: PersonajeEquipoPiezaDto): string {
     return ataquesDelArma(pieza).suyos.map(textoDano).filter(Boolean).join('/') || (pieza.arma?.dano ?? '');
 }
 
-/**
- * Lo que un arma, natural o no, solo hace en un caso, una línea cada cosa: «En un crítico, más 1d10 de fuego». En una doble, lo que
- * es de una sola cabeza lo dice.
- */
-export function casosDeLosAtaques(ataques: readonly PersonajeAtaqueConArmaDto[]): string[] {
-    const deCada = ataques.map(({ cabeza, danosExtra, critico }) => ({ cabeza, casos: textosDeCasos(danosExtra, critico?.condicionales) }));
+/** Lo que dice cada ataque de un arma, una vez cada cosa. En una doble, lo que es de una sola cabeza lo dice. */
+function sinRepetirPorCabezas(ataques: readonly PersonajeAtaqueConArmaDto[], loQueDice: (ataque: PersonajeAtaqueConArmaDto) => string[]): string[] {
+    const deCada = ataques.map((ataque) => ({ cabeza: ataque.cabeza, textos: loQueDice(ataque) }));
     const cabezas = new Set(ataques.map(({ cabeza }) => cabeza)).size;
-    return [...new Set(deCada.flatMap(({ casos }) => casos))].map((caso) => {
-        const suyas = [...new Set(deCada.filter(({ casos }) => casos.includes(caso)).map(({ cabeza }) => cabeza))];
-        return cabezas > 1 && suyas.length === 1 ? `${caso} (cabeza ${suyas[0]})` : caso;
+    return [...new Set(deCada.flatMap(({ textos }) => textos))].map((texto) => {
+        const suyas = [...new Set(deCada.filter(({ textos }) => textos.includes(texto)).map(({ cabeza }) => cabeza))];
+        return cabezas > 1 && suyas.length === 1 ? `${texto} (cabeza ${suyas[0]})` : texto;
     });
+}
+
+/** Lo que un arma, natural o no, solo hace en un caso, una línea cada cosa: «En un crítico, más 1d10 de fuego». */
+export function casosDeLosAtaques(ataques: readonly PersonajeAtaqueConArmaDto[]): string[] {
+    return sinRepetirPorCabezas(ataques, ({ danosExtra, critico }) => textosDeCasos(danosExtra, critico?.condicionales));
+}
+
+/** Los dados que suma en todos los golpes, aparte del daño: «Más 1d6 de fuego». */
+export function danosAparte(ataques: readonly PersonajeAtaqueConArmaDto[]): string[] {
+    return sinRepetirPorCabezas(ataques, ({ danosExtra }) => [textoDanosDeSiempre(danosExtra)].filter(Boolean).map((dados) => `Más ${dados}`));
 }
 
 /** Lo de `casosDeLosAtaques` de una pieza del equipo; de una munición, lo que añade al arma que la dispara. */
