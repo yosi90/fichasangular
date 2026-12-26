@@ -24,6 +24,8 @@ export interface CampaignListItem {
     membershipStatus: CampaignMembershipStatus | null;
     isOwner?: boolean;
     detailRevision?: string | null;
+    /** Cambia cuando cambia una población de la campaña que esta cuenta ve, dónde está el grupo o el día; `null`, no ve ninguna. */
+    comercioRevision?: string | null;
 }
 
 export interface CampaignMemberItem {
@@ -112,6 +114,11 @@ export interface CampaignCreationPolicy {
      * `linea_de_sangre_no_permitida`, salvo a un PNJ o al máster; quien ya la tiene sigue subiendo con ella.
      */
     permitirLineasDeSangre?: boolean;
+    /**
+     * Si en las sesiones se compra en el catálogo entero además de en las poblaciones de la campaña (API 1.104.0); sin
+     * dato, sí. Con `false`, un jugador solo compra y vende donde está el grupo (`solo_en_poblaciones`).
+     */
+    permitirTiendaGeneral?: boolean;
 }
 
 /**

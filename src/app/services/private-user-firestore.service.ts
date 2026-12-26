@@ -167,6 +167,7 @@ export class PrivateUserFirestoreService {
             return null;
 
         const detailRevision = toNullableText(raw?.detailRevision ?? raw?.DetailRevision);
+        const comercioRevision = toNullableText(raw?.comercioRevision);
         return {
             id,
             nombre: toNullableText(raw?.nombre ?? raw?.Nombre ?? raw?.NombreCampana ?? raw?.n) ?? `Campaña ${id}`,
@@ -190,6 +191,7 @@ export class PrivateUserFirestoreService {
             ),
             ...(raw?.isOwner === true ? { isOwner: true } : {}),
             ...(detailRevision ? { detailRevision } : {}),
+            ...(comercioRevision ? { comercioRevision } : {}),
         };
     }
 

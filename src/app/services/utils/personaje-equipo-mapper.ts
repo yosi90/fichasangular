@@ -37,6 +37,15 @@ function normalizarConsumo(raw: any): ConsumoDePieza | null {
         ? { como, cargas: toNumberOrNull(raw.cargas), condicion: toNullableText(raw.condicion) } : null;
 }
 
+function encargoDeLaPieza(raw: any): PersonajeEquipoPiezaDto['encargo'] {
+    return raw && typeof raw === 'object'
+        ? {
+            id: toNumber(raw.id), nombre: toText(raw.nombre), quien: raw.quien === 'personaje' ? 'personaje' : 'poblacion',
+            lugar: toNullableText(raw.lugar), diaEntrega: toNumber(raw.diaEntrega),
+        }
+        : null;
+}
+
 export function normalizarPiezasEquipo(raw: any): PersonajeEquipoPiezaDto[] {
     return toArray(raw).map((pieza: any) => {
         const tipo = `${pieza?.tipo ?? ''}`;
@@ -75,6 +84,8 @@ export function normalizarPiezasEquipo(raw: any): PersonajeEquipoPiezaDto[] {
             cargasRestantes: toNumberOrNull(pieza?.cargasRestantes),
             consumo: normalizarConsumo(pieza?.consumo),
             notas: toNullableText(pieza?.notas),
+            encargo: encargoDeLaPieza(pieza?.encargo),
+            poderes: toArray(pieza?.poderes).map(ref).filter((poder): poder is PersonajeNombreIdDto => poder !== null),
             peso: toNumberOrNull(pieza?.peso),
             elementoBase: elementoBase(pieza?.elementoBase),
             arma: pieza?.arma && typeof pieza.arma === 'object'

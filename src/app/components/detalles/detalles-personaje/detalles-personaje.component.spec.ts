@@ -1379,6 +1379,16 @@ describe('DetallesPersonajeComponent', () => {
                 expect(component.cambiandoPieza).toBeFalse();
             });
 
+            it('una pieza que se está mejorando lo dice y no se puede cambiar', () => {
+                const equipo = crearEquipoFichaApi();
+                equipo['equipo'][0].encargo = { id: 9, nombre: 'Cota de mallas +1', quien: 'poblacion', lugar: 'Vado Hondo', diaEntrega: 8 };
+                component.pj = fichaDeLaApi({ ...equipo, experiencia: { ...experienciaParaSubir(), puedeApuntar: true } });
+                verPagina();
+
+                expect(botones().length).toBe(5);
+                expect(limpio(elemento().querySelector('.personaje-aviso')!)).toBe('La mejoran en Vado Hondo: se recoge desde el día 8');
+            });
+
             it('lo que no lleva puesto se equipa o se deja; si falla, lo dice', async () => {
                 conEquipo(true);
                 personajeSvcMock.cambiarPiezaDeEquipo = jasmine.createSpy('cambiarPiezaDeEquipo').and.rejectWith(new Error('Esa pieza ya no está en su equipo.'));

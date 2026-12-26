@@ -257,6 +257,7 @@ export function detallesPiezaEquipo(pieza: PersonajeEquipoPiezaDto): string[] {
     if (pieza.granCalidad) detalles.push('Gran calidad');
     if (pieza.bonificadorMejora > 0) detalles.push(textoMejora(pieza.bonificadorMejora, pieza.bonificadorMejora2));
     if (pieza.encantamientos.length > 0) detalles.push(pieza.encantamientos.map((enc) => enc.nombre).join(', '));
+    if ((pieza.poderes ?? []).length > 0) detalles.push(`Con el poder de ${pieza.poderes.map((poder) => poder.nombre).join(', ')}`);
     if (pieza.conjuro) {
         const niveles = [
             pieza.nivelConjuro !== null ? `nivel ${pieza.nivelConjuro}` : '',
@@ -287,6 +288,14 @@ export function nombreConConjuro(pieza: Pick<PersonajeEquipoPiezaDto, 'nombre' |
 /** Una pieza del equipo de la ficha con su cantidad: «Flechas ×20»; solo el nombre si es una. */
 export function nombreConCantidad(pieza: { nombre: string; cantidad: number; }): string {
     return pieza.cantidad > 1 ? `${pieza.nombre} ×${pieza.cantidad}` : pieza.nombre;
+}
+
+/** Una pieza que se está mejorando, con quién la tiene y desde qué día se recoge; vacío si no lo está. */
+export function textoEncargoPieza(encargo: PersonajeEquipoPiezaDto['encargo'] | undefined): string {
+    if (!encargo)
+        return '';
+    const quien = encargo.quien === 'personaje' ? 'La está mejorando él mismo' : `La mejoran en ${encargo.lugar ?? 'una población'}`;
+    return `${quien}: se recoge desde el día ${encargo.diaEntrega}`;
 }
 
 /** Dónde lo lleva: «Equipado (hombros)», «Equipado (mano principal)», «No lo lleva encima» o nada si solo lo lleva encima. */

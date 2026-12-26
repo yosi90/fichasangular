@@ -418,6 +418,7 @@ const DEFAULT_CAMPAIGN_CREATION_POLICY: CampaignCreationPolicy = {
     permitirPuntuacionesFijas: true,
     permitirNivelesEpicos: true,
     permitirLineasDeSangre: true,
+    permitirTiendaGeneral: true,
 };
 
 /** El título del selector de raciales opcionales al elegir la raza. */

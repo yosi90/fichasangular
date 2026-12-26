@@ -66,6 +66,7 @@ import {
     partesEnLinea,
     textoConSigno,
     textoDestrezaMaxima,
+    textoEncargoPieza,
     textoEquipadoPieza,
     ayudaDeModificadorEquipo, textoModificadorEquipo,
     textoPeso,
@@ -196,6 +197,8 @@ interface FilaPares {
 interface EntradaLista<T = unknown> {
     texto: string;
     nota?: string;
+    /** Lo que hay que saber antes que lo demás, en el tono de aviso: una pieza que se está mejorando. */
+    aviso?: string;
     ayuda?: string;
     clave?: string;
     ref?: T;
@@ -2069,7 +2072,8 @@ ${envejecimiento}` : edades;
         return {
             piezas: piezas.map((pieza) => ({
                 texto: nombreConCantidad(pieza),
-                nota: [textoEquipadoPieza(pieza), ...detallesPiezaEquipo(pieza)].filter(Boolean).join(' · '),
+                aviso: textoEncargoPieza(pieza.encargo),
+                nota: [pieza.encargo ? '' : textoEquipadoPieza(pieza), ...detallesPiezaEquipo(pieza)].filter(Boolean).join(' · '),
                 ayuda: [desgloseDelArma(pieza.arma?.ataques), this.texto(pieza.notas)].filter(Boolean).join('\n'),
                 clave: `${pieza.id}`,
                 ref: pieza,

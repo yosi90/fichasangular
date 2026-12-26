@@ -839,6 +839,7 @@ export class CampanaService {
 
         const isOwner = raw?.isOwner === true;
         const detailRevision = toNullableText(raw?.detailRevision ?? raw?.DetailRevision);
+        const comercioRevision = toNullableText(raw?.comercioRevision);
         return {
             id,
             nombre: `${raw?.n ?? raw?.Nombre ?? raw?.nombre ?? raw?.NombreCampana ?? ''}`.trim(),
@@ -846,6 +847,7 @@ export class CampanaService {
             membershipStatus: this.normalizeNullableMembershipStatus(normalizedStatusSource),
             ...(isOwner ? { isOwner: true } : {}),
             ...(detailRevision ? { detailRevision } : {}),
+            ...(comercioRevision ? { comercioRevision } : {}),
         };
     }
 
@@ -980,6 +982,7 @@ export class CampanaService {
                 ...item,
                 ...optimistic,
                 ...((item.isOwner === true || optimistic.isOwner === true) ? { isOwner: true } : {}),
+                ...(item.comercioRevision ? { comercioRevision: item.comercioRevision } : {}),
             };
         });
 
@@ -1157,6 +1160,7 @@ export class CampanaService {
             permitirPuntuacionesFijas: toBoolean(raw?.permitirPuntuacionesFijas, true),
             permitirNivelesEpicos: toBoolean(raw?.permitirNivelesEpicos, true),
             permitirLineasDeSangre: toBoolean(raw?.permitirLineasDeSangre, true),
+            permitirTiendaGeneral: toBoolean(raw?.permitirTiendaGeneral, true),
         };
     }
 
@@ -1296,6 +1300,8 @@ export class CampanaService {
             payload.permitirNivelesEpicos = toBoolean(raw.permitirNivelesEpicos, true);
         if ('permitirLineasDeSangre' in raw)
             payload.permitirLineasDeSangre = toBoolean(raw.permitirLineasDeSangre, true);
+        if ('permitirTiendaGeneral' in raw)
+            payload.permitirTiendaGeneral = toBoolean(raw.permitirTiendaGeneral, true);
 
         return payload;
     }

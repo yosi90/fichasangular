@@ -3,7 +3,7 @@ import { Personaje } from 'src/app/interfaces/personaje';
 import { crearDetalleApi } from 'src/testing/personaje-detalle-api';
 import { ataqueConArmaApi, crearEquipoFichaApi } from 'src/testing/equipo-api';
 import { camposPdfEquipo } from './ficha-pdf-equipo';
-import { desgloseDelArma, detallesPiezaEquipo, textoAtaqueDelArma, textoDanoDelArma, textoEquipadoPieza, textoModificadorEquipo } from './equipo-texto';
+import { desgloseDelArma, detallesPiezaEquipo, textoAtaqueDelArma, textoDanoDelArma, textoEncargoPieza, textoEquipadoPieza, textoModificadorEquipo } from './equipo-texto';
 import { normalizarDefensa, normalizarDinero, normalizarPiezasEquipo } from './personaje-equipo-mapper';
 import { textoDesglose, sumarPartes } from './personaje-totales';
 
@@ -61,6 +61,22 @@ describe('El equipo de la ficha', () => {
         expect(textoEquipadoPieza(fuera)).toBe('No lo lleva encima');
         expect(antigua.llevado).toBeTrue();
         expect(textoEquipadoPieza(antigua)).toBe('');
+    });
+
+    it('una pieza que se está mejorando dice quién la tiene y desde qué día se recoge', () => {
+        const [suya, ajena, normal] = normalizarPiezasEquipo([
+            { ...crearEquipoFichaApi()['equipo'][2], encargo: { id: 9, nombre: 'Daga +2', quien: 'personaje', lugar: null, diaEntrega: 13 } },
+            { ...crearEquipoFichaApi()['equipo'][2], encargo: { id: 10, nombre: 'Daga +2', quien: 'poblacion', lugar: 'Vado Hondo', diaEntrega: 8 } },
+            crearEquipoFichaApi()['equipo'][2],
+        ]);
+        expect(textoEncargoPieza(suya.encargo)).toBe('La está mejorando él mismo: se recoge desde el día 13');
+        expect(textoEncargoPieza(ajena.encargo)).toBe('La mejoran en Vado Hondo: se recoge desde el día 8');
+        expect(textoEncargoPieza(normal.encargo)).toBe('');
+    });
+
+    it('un objeto con otro poder añadido lo dice', () => {
+        const [capa] = normalizarPiezasEquipo([{ ...crearEquipoFichaApi()['equipo'][4], poderes: [{ id: 7, nombre: 'Capa élfica' }] }]);
+        expect(detallesPiezaEquipo(capa)).toContain('Con el poder de Capa élfica');
     });
 
     it('un modificador condicional se enseña con su condición', () => {

@@ -704,6 +704,10 @@ export interface PersonajeEquipoPiezaDto {
     /** Cómo se consume en una sesión (API 1.94.0); `null`, no se consume. */
     consumo: ConsumoDePieza | null;
     notas: string | null;
+    /** Mientras se mejora no se puede usar, vender ni perder: quién la tiene y desde qué día se recoge (API 1.104.0). */
+    encargo: { id: number; nombre: string; quien: 'poblacion' | 'personaje'; lugar: string | null; diaEntrega: number; } | null;
+    /** Los otros objetos cuyo poder se le ha añadido. */
+    poderes: PersonajeNombreIdDto[];
     /** Peso de todas las unidades, con el tamaño y el material; `null` si el catálogo no lo dice. */
     peso: number | null;
     /** En un arma o armadura mágica específica (`tipo: objeto`): su arma o armadura base; `null` en las demás. */

@@ -1,4 +1,5 @@
 import { PersonajeCompraConjuroLibroDto, PersonajeCompraPiezaDto, PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateMonturaDto, PersonajeCreateRequestDto } from './personajes-api';
+import type { PedidoEncargo, QuienHace } from './comercio';
 import type { ReglaIgnorada } from '../services/utils/reglas-ignoradas';
 import type { AvanceDgDisponiblePersonaje, NivelDeDragonPersonaje } from './personaje';
 
@@ -38,6 +39,10 @@ export type TipoEventoSesion =
     | 'objeto_consumido'
     | 'venta'
     | 'compra'
+    /** Una pieza que le hacen en una población o hace él, su recogida y un conjuro que paga allí (API 1.104.0). */
+    | 'encargo'
+    | 'encargo_recogido'
+    | 'conjuro_lanzado'
     | 'conjuro_copiado'
     | 'subida_nivel'
     /** La corrección de la ficha del jugador o del máster (fase 6, `PUT /personajes/{id}/ficha`). */
@@ -633,7 +638,11 @@ export type EventoSesionDto =
     | { tipo: 'objeto_obtenido'; origen: OrigenObjetoObtenido; pieza: PersonajeCompraPiezaDto; }
     | { tipo: 'objeto_perdido'; idPersonajeEquipo: number; cantidad?: number; concepto?: string; }
     | { tipo: 'objeto_consumido'; idPersonajeEquipo: number; cantidad?: number; cumpleCondicion?: boolean; concepto?: string; }
-    | { tipo: 'venta'; idPersonajeEquipo: number; cantidad?: number; }
+    | { tipo: 'venta'; idPersonajeEquipo: number; cantidad?: number; idPoblacion?: number; }
+    /** `permitir`: el máster deja lo que no se podría; `cumpleCondicion`: lo que pide el catálogo y no se puede comprobar. */
+    | ({ tipo: 'encargo'; quien: QuienHace; permitir?: boolean; cumpleCondicion?: boolean; } & PedidoEncargo)
+    | { tipo: 'encargo_recogido'; idEncargo: number; permitir?: boolean; }
+    | { tipo: 'conjuro_lanzado'; idPoblacion: number; idConjuro: number; nivelLanzador?: number; concepto?: string; permitir?: boolean; }
     | { tipo: 'conjuro_copiado'; idConjuro: number; idClase: number; }
     /** Al menos uno de los dos; `idAlineamiento` es el básico y `deidad` el id (0, sin deidad). */
     | { tipo: 'cambio_alineamiento'; idAlineamiento?: number; deidad?: number; concepto?: string; }
@@ -655,6 +664,12 @@ export type EventoSesionDto =
 export interface CompraSesionDto {
     piezas?: PersonajeCompraPiezaDto[];
     conjurosLibro?: PersonajeCompraConjuroLibroDto[];
+    /** La población donde compra; sin ella, el catálogo entero. */
+    idPoblacion?: number;
+    /** Las piezas mágicas que se lleva del mostrador, por su id (cada una es única). */
+    mercancia?: string[];
+    /** Lo corriente que no tiene ficha (un poni): se paga y no va a su equipo. */
+    sinFicha?: { nombre: string; cantidad: number; }[];
 }
 
 /** Lo que dicen los límites del contrato. */
