@@ -137,6 +137,13 @@ export interface SesionAbierta {
     entradas: Record<string, unknown>;
 }
 
+/** Una población abierta en su pestaña; su nombre cambia si el máster lo cambia. */
+export interface PoblacionAbierta {
+    id: number;
+    nombre: string;
+    entradas: Record<string, unknown>;
+}
+
 interface ListadoTabAbierto {
     key: string;
     tipo: string;
@@ -194,6 +201,9 @@ export class TabControlComponent implements OnInit, OnDestroy {
     private readonly temasActivos = temasWebDelEntorno();
     /** El componente de cada modo, con carga diferida la primera vez que se abre (`SubirNivelComponent`…). */
     public componentesDeSesion: Partial<Record<ModoPestanaSesion, Type<unknown>>> = {};
+    /** Las poblaciones de una campaña abiertas (`poblacion:<id>`); su componente se carga la primera vez. */
+    public poblacionesAbiertas: PoblacionAbierta[] = [];
+    public componentePoblacion: Type<unknown> | null = null;
     /** Cuántas veces se ha pedido abrir una vía en un destino (`DestinoEnSesion.vez`). */
     private vecesDestinoDeSesion = 0;
     public detallesRazaAbiertos: Raza[] = [];
@@ -456,6 +466,10 @@ export class TabControlComponent implements OnInit, OnDestroy {
             this.quitarNuevoPersonaje();
             return;
         }
+        if (activeKey?.startsWith('poblacion:')) {
+            this.quitarPoblacion(Number(activeKey.split(':')[1]));
+            return;
+        }
         if (activeKey?.startsWith('listado:')) {
             void this.quitarListado(activeKey);
             return;
@@ -525,6 +539,7 @@ export class TabControlComponent implements OnInit, OnDestroy {
             keys.push(this.TAB_DADOS);
         keys.push(...this.detallesPersonajeAbiertos.map((pj) => this.getPersonajeTabKey(pj)));
         keys.push(...this.subidasNivelAbiertas.map((subida) => this.getSubidaTabKey(subida.idPersonaje, subida.modo)));
+        keys.push(...this.poblacionesAbiertas.map((poblacion) => this.getPoblacionTabKey(poblacion.id)));
         keys.push(...this.publicProfileTabs.map((tab) => this.getPublicProfileTabKey(tab)));
         if (this.AbrirNuevoPersonajeTab)
             keys.push(this.TAB_NUEVO);
@@ -752,6 +767,7 @@ export class TabControlComponent implements OnInit, OnDestroy {
         this.publicProfileTabs = [];
         this.detallesPersonajeAbiertos = [];
         this.subidasNivelAbiertas = [];
+        this.poblacionesAbiertas = [];
         this.detallesRazaAbiertos = [];
         this.detallesConjuroAbiertos = [];
         this.detallesSortilegaAbiertos = [];
@@ -1251,6 +1267,38 @@ export class TabControlComponent implements OnInit, OnDestroy {
             this.subidasNivelAbiertas.splice(indice, 1);
             return true;
         });
+    }
+
+    /** Una población de una campaña en su pestaña (la abre «Poblaciones» de la gestión de campañas). */
+    async abrirPoblacion(apertura: Extract<AperturaRol, { clase: 'poblacion' }>): Promise<void> {
+        const clave = this.getPoblacionTabKey(apertura.idPoblacion);
+        this.componentePoblacion ??= (await import('src/app/components/comercio/poblacion-vista/poblacion-vista.component')).PoblacionVistaComponent;
+        if (this.poblacionesAbiertas.some((poblacion) => poblacion.id === apertura.idPoblacion)) {
+            this.selectTabByKey(clave);
+            return;
+        }
+        const abierta: PoblacionAbierta = { id: apertura.idPoblacion, nombre: apertura.nombre, entradas: {} };
+        abierta.entradas = {
+            idCampana: apertura.idCampana, idPoblacion: apertura.idPoblacion, campana: apertura.campana ?? '',
+            alNombrar: (nombre: string) => abierta.nombre = nombre,
+        };
+        this.poblacionesAbiertas.push(abierta);
+        this.registerOpenContext(clave, this.getSafeOpenerKey());
+        this.focusOpenedTab(clave);
+    }
+
+    quitarPoblacion(id: number): boolean {
+        return this.closeTabWithNavigation(this.getPoblacionTabKey(id), () => {
+            const indice = this.poblacionesAbiertas.findIndex((poblacion) => poblacion.id === id);
+            if (indice < 0)
+                return false;
+            this.poblacionesAbiertas.splice(indice, 1);
+            return true;
+        });
+    }
+
+    private getPoblacionTabKey(id: number): string {
+        return `poblacion:${id}`;
     }
 
     private getSubidaTabKey(idPersonaje: number, modo: ModoPestanaSesion = 'subida'): string {
@@ -2720,6 +2768,8 @@ export class TabControlComponent implements OnInit, OnDestroy {
             this.abrirNovedades();
         else if (apertura.clase === 'personajes')
             this.selectTabByKey(this.TAB_PERSONAJES);
+        else if (apertura.clase === 'poblacion')
+            void this.abrirPoblacion(apertura);
         else if (apertura.clase === 'insercion')
             this.abrirListadoTab(apertura.lista, 'insertar');
         else

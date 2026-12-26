@@ -67,9 +67,10 @@ interface PiezaEnConfiguracion {
 /**
  * Para qué se abre la tienda: la compra inicial de la creación (`creacion`, con el dinero inicial), una compra en una
  * sesión (`compra`: paga del saldo, que llega como el `sugerido` de la regla, sin tope) o el botín o regalo de una sesión
- * (`botin`: lo que obtiene no se paga; los precios solo informan). Lienzo de sesiones, pantalla 2.
+ * (`botin`: lo que obtiene no se paga; los precios solo informan). Lienzo de sesiones, pantalla 2. Con `elegir`, solo el
+ * catálogo: «Elegir» devuelve una pieza (`elegida`), para encargarla o para que el máster la ponga en una población.
  */
-export type ModoTienda = 'creacion' | 'compra' | 'botin';
+export type ModoTienda = 'creacion' | 'compra' | 'botin' | 'elegir';
 
 /**
  * La tienda, último paso de la creación («Equipo»), con el personaje ya guardado (puntos de golpe y experiencia
@@ -112,6 +113,8 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
     @Input() modo: ModoTienda = 'creacion';
     @Output() confirmar = new EventEmitter<PersonajeCompraRequestDto>();
     @Output() omitir = new EventEmitter<void>();
+    /** Con `modo` `elegir`, la pieza elegida (ya configurada, si se configuró). */
+    @Output() readonly elegida = new EventEmitter<PiezaTienda>();
 
     readonly textoPrecio = textoPrecio;
     readonly textoPrecioGenerico = textoPrecioGenerico;
@@ -399,6 +402,10 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
             this.abrirConfiguracion(null, nuevaPieza(articulo));
             return;
         }
+        if (this.modo === 'elegir') {
+            this.elegida.emit(nuevaPieza(articulo));
+            return;
+        }
         this.piezaSenalada = null;
         this.piezas = [...this.piezas, nuevaPieza(articulo)];
     }
@@ -429,6 +436,11 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
         const configurando = this.configurando;
         if (!configurando)
             return;
+        if (this.modo === 'elegir') {
+            this.configurando = null;
+            this.elegida.emit(pieza);
+            return;
+        }
         this.piezaSenalada = null;
         this.piezas = configurando.indice === null
             ? [...this.piezas, pieza]
@@ -464,8 +476,8 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
                 .filter((item) => !this.soloOficial || item.material.Oficial),
             aptitudes: aptitudesAplicables(pieza.articulo, this.aptitudes, this.regla.epico).filter((aptitud) => !this.soloOficial || aptitud.Oficial),
             conjuros: this.soloOficial ? this.conjuros.filter((conjuro) => conjuro.Oficial) : this.conjuros,
-            // Lo que le queda más lo que ya costaba esta pieza; el botín no se paga.
-            disponible: this.modo === 'botin' ? null : this.resumen.queda + yaCostaba,
+            // Lo que le queda más lo que ya costaba esta pieza; el botín no se paga, y al elegir no se compra.
+            disponible: this.modo === 'botin' || this.modo === 'elegir' ? null : this.resumen.queda + yaCostaba,
         };
     }
 }

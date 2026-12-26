@@ -88,6 +88,15 @@
             [ngComponentOutlet]="componente"
             [ngComponentOutletInputs]="subida.entradas"></ng-container>
     </mat-tab>
+    <mat-tab *ngFor="let poblacion of poblacionesAbiertas" [label]="poblacion.nombre">
+        <ng-template mat-tab-label>
+            <mat-icon class="pestana-icono" data-icono="tipo">location_city</mat-icon>
+            <span class="pestana-etiqueta">{{poblacion.nombre}}</span>
+            <button (click)="quitarPoblacion(poblacion.id)" mat-icon-button class="pestana-cerrar" aria-label="Cerrar la pestaña"><mat-icon data-icono="accion">close</mat-icon></button>
+        </ng-template>
+        <ng-container *ngIf="componentePoblacion as componente" [ngComponentOutlet]="componente"
+            [ngComponentOutletInputs]="poblacion.entradas"></ng-container>
+    </mat-tab>
     <mat-tab *ngFor="let publicProfileTab of publicProfileTabs" [label]="getEtiquetaPerfilPublico(publicProfileTab)">
         <ng-template mat-tab-label>
             <mat-icon class="pestana-icono" data-icono="tipo">badge</mat-icon>

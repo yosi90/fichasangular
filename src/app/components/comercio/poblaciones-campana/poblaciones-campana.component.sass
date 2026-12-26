@@ -1,0 +1,61 @@
+@use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/marco' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../comercio' as comercio
+
+:host
+    display: flex
+    flex-direction: column
+    gap: 12px
+
+@include comercio.piezas
+
+.poblaciones__crear, .comercio-vacio .comercio-acciones
+    justify-content: flex-start
+
+.poblaciones
+    margin: 0
+    padding: 0
+    overflow: hidden
+    list-style: none
+    @include ficha-tarjeta
+
+.poblaciones__fila
+    display: flex
+    align-items: center
+    gap: 8px 14px
+    min-height: 56px
+    padding: 8px 8px 8px 18px
+
+    &:nth-child(even)
+        background: $ficha-fila-alterna
+
+.poblaciones__datos
+    display: flex
+    flex: 1
+    flex-direction: column
+    gap: 2px
+    min-width: 0
+
+.poblaciones__nombre
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 4px 10px
+
+    .comercio-enlace
+        font-size: 15px
+
+.poblaciones__oculta
+    width: 18px
+    height: 18px
+    font-size: 18px
+    color: $ficha-texto-suave
+
+// El mismo mandato, en el menú: solo hace falta donde no cabe el botón.
+@include movil
+    .poblaciones__grupo
+        display: none
+
+    .poblaciones__nombre .comercio-enlace
+        min-height: 32px

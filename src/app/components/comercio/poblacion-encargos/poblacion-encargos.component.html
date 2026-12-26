@@ -1,0 +1,54 @@
+<section class="encargos__bloque" aria-labelledby="encargos-titulo">
+    <h3 class="comercio-titulo" id="encargos-titulo">Encargos de la campaña</h3>
+    @if (!datos) {
+        <div class="bloque-error comercio-error" role="alert">
+            No se han podido leer los encargos.
+            <button mat-stroked-button type="button" (click)="reintentar()">Reintentar</button>
+        </div>
+    } @else if (datos.encargos.length < 1) {
+        <p class="comercio-tarjeta comercio-vacio">Nadie ha encargado nada.</p>
+    } @else {
+        <div class="comercio-tabla__marco" role="region" tabindex="0" aria-labelledby="encargos-titulo">
+            <table class="comercio-tabla">
+                <thead><tr><th>Pieza</th><th>De</th><th>Quién</th><th class="comercio-num">Pagado</th><th>Cuándo</th></tr></thead>
+                <tbody>
+                    @for (e of datos.encargos; track e.id) {
+                        <tr>
+                            <td>
+                                <span class="comercio-tabla__nombre">{{e.nombre}}</span>
+                                @if (e.que === 'mejora') { <span class="comercio-tabla__bajo">Mejora de una suya</span> }
+                            </td>
+                            <td>{{e.personaje?.nombre}}</td>
+                            <td>{{quien(e)}}</td>
+                            <td class="comercio-num">{{textoPrecio(e.po)}}@if (e.px > 0) {<span class="comercio-tabla__bajo">{{e.px}} PX</span>}</td>
+                            <td>{{cuando(e)}}</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (malditos.length > 0) {
+    <section class="encargos__bloque" aria-labelledby="malditos-titulo">
+        <h3 class="comercio-titulo" id="malditos-titulo">Malditas que llevan sin saberlo</h3>
+        <div class="comercio-tabla__marco" role="region" tabindex="0" aria-labelledby="malditos-titulo">
+            <table class="comercio-tabla">
+                <thead><tr><th>Lo que parece</th><th>La lleva</th><th>Lo que es</th><th><span class="solo-lectores">Acciones</span></th></tr></thead>
+                <tbody>
+                    @for (m of malditos; track m.idPersonajeEquipo) {
+                        <tr>
+                            <td><span class="comercio-tabla__nombre">{{m.parece}}</span></td>
+                            <td>{{m.personaje.nombre}}</td>
+                            <td><span class="encargos__es">{{m.es.nombre}}</span></td>
+                            <td class="comercio-tabla__acciones">
+                                <button mat-stroked-button type="button" [disabled]="ocupada" (click)="descubrir.emit(m)" [attr.aria-label]="'Descubrir ' + m.parece">Descubrir</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

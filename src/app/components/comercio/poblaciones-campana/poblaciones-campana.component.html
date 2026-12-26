@@ -1,0 +1,64 @@
+@if (error) {
+    <div class="bloque-error comercio-error" role="alert">
+        {{error}}
+        <button mat-stroked-button type="button" (click)="cargar()">Reintentar</button>
+    </div>
+} @else if (!datos) {
+    <div class="comercio-esqueleto" role="status"><span class="solo-lectores">Cargando las poblaciones…</span><i></i><i></i></div>
+} @else {
+    @if (datos.poblaciones.length < 1) {
+        <div class="comercio-tarjeta comercio-vacio">
+            {{datos.permitirTiendaGeneral ? 'Aún no hay poblaciones. Sin ellas, se compra de todo el catálogo.' : 'Aún no hay poblaciones, y en esta campaña solo se compra en ellas.'}}
+            @if (datos.puedeCambiarlas) { <div class="comercio-acciones"><ng-container [ngTemplateOutlet]="crear"></ng-container></div> }
+        </div>
+    } @else {
+        @if (datos.puedeCambiarlas) {
+            <div class="comercio-acciones poblaciones__crear"><ng-container [ngTemplateOutlet]="crear"></ng-container></div>
+        }
+        <ul class="poblaciones" [attr.aria-busy]="ocupada">
+            @for (p of datos.poblaciones; track p.id) {
+                <li class="poblaciones__fila">
+                    <div class="poblaciones__datos">
+                        <span class="poblaciones__nombre">
+                            <button type="button" class="comercio-enlace" (click)="abrir(p)">{{nombrePoblacion(p)}}</button>
+                            @if (!p.visible) {
+                                <mat-icon class="poblaciones__oculta" role="img" aria-label="Los jugadores no la ven" data-icono="estado">lock</mat-icon>
+                            }
+                            @if (p.grupo) { <span class="comercio-etiqueta">El grupo está aquí</span> }
+                        </span>
+                        <span class="comercio-nota">{{lineaPoblacion(p)}}</span>
+                    </div>
+                    @if (p.grupo) {
+                        <span class="comercio-nota">Día {{datos.dia}}</span>
+                    } @else if (datos.puedeCambiarlas) {
+                        <button mat-stroked-button type="button" class="poblaciones__grupo" [disabled]="ocupada" (click)="cambiar(p, { grupo: true })">Llevar al grupo</button>
+                    }
+                    @if (datos.puedeCambiarlas) {
+                        <button type="button" mat-icon-button [matMenuTriggerFor]="menu" [disabled]="ocupada" [attr.aria-label]="'Qué hacer con ' + nombrePoblacion(p)">
+                            <mat-icon data-icono="accion">more_vert</mat-icon>
+                        </button>
+                        <mat-menu #menu="matMenu">
+                            <button mat-menu-item type="button" (click)="cambiarNombre(p)">Cambiar el nombre</button>
+                            @if (p.grupo) {
+                                <button mat-menu-item type="button" (click)="cambiar(p, { grupo: false })">El grupo se va de aquí</button>
+                            } @else {
+                                <button mat-menu-item type="button" (click)="cambiar(p, { visible: !p.visible })">{{p.visible ? 'Ocultarla a los jugadores' : 'Enseñarla a los jugadores'}}</button>
+                                <button mat-menu-item type="button" class="poblaciones__llevar" (click)="cambiar(p, { grupo: true })">Llevar al grupo</button>
+                            }
+                            <button mat-menu-item type="button" (click)="borrar(p)">Borrar</button>
+                        </mat-menu>
+                    }
+                </li>
+            }
+        </ul>
+    }
+}
+
+<ng-template #crear>
+    <button mat-flat-button type="button" class="comercio-accion" [disabled]="ocupada" (click)="crearAlAzar()">{{creandoAlAzar ? 'Haciéndola…' : 'Una al azar'}}</button>
+    <button mat-stroked-button type="button" [disabled]="ocupada" (click)="abrirFormulario()">Elegir cómo es</button>
+</ng-template>
+
+@if (formularioAbierto) {
+    <app-poblacion-formulario [idCampana]="idCampana" (hecha)="alCrear($event)" (cerrada)="formularioAbierto = false"></app-poblacion-formulario>
+}

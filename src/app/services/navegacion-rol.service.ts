@@ -10,7 +10,7 @@ import { normalizarTexto } from './utils/normalizacion';
  * la cabecera de un listado (en B). Las pestañas (`TabControlComponent`) son las únicas que lo escuchan y lo abren como
  * si viniera de su listado: `lista` es el nombre con el que se abre el listado («razas», «munición»…), `item` la fila
  * del listado y `texto`, lo que se pone en el buscador del listado al abrirlo. `dados`, `novedades` y `personajes` van a
- * su pestaña (una sola: si ya está abierta, va a ella); `insercion`, a la de «Nueva …» de esa lista.
+ * su pestaña (una sola: si ya está abierta, va a ella); `insercion`, a la de «Nueva …» de esa lista; `poblacion`, a la suya.
  */
 export type AperturaRol =
     | { readonly clase: 'detalle'; readonly lista: string; readonly item: unknown }
@@ -21,6 +21,7 @@ export type AperturaRol =
     | { readonly clase: 'referencia-manual'; readonly referencia: ManualReferenciaNavegacion }
     | { readonly clase: 'dados' }
     | { readonly clase: 'novedades' }
+    | { readonly clase: 'poblacion'; readonly idCampana: number; readonly idPoblacion: number; readonly nombre: string; readonly campana?: string }
     | { readonly clase: 'personajes' };
 
 /** Las claves de las pestañas fijas que el menú lateral marca cuando se están viendo. */

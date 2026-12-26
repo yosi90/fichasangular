@@ -1,0 +1,186 @@
+<div class="mostrador">
+    <nav class="mostrador__tiendas comercio-tarjeta" aria-label="Tiendas">
+        <button type="button" class="mostrador__tienda" [attr.aria-pressed]="tienda === null" (click)="elegirTienda(null)">
+            <span>Todas</span>
+            <span class="mostrador__cuenta">{{totalMagicas}}</span>
+        </button>
+        @if (tiendasConMagia.length > 0) {
+            <h3 class="comercio-titulo">Con piezas mágicas</h3>
+            @for (t of tiendasConMagia; track t.clave) {
+                <button type="button" class="mostrador__tienda" [attr.aria-pressed]="tienda === t.clave" (click)="elegirTienda(t.clave)">
+                    <span>{{t.nombre}}</span>
+                    <span class="mostrador__cuenta"><span class="solo-lectores">piezas mágicas: </span>{{t.magicas}}</span>
+                </button>
+            }
+        }
+        @if (tiendasCorrientes.length > 0) {
+            <h3 class="comercio-titulo">Solo lo corriente</h3>
+            @for (t of tiendasCorrientes; track t.clave) {
+                <button type="button" class="mostrador__tienda" [attr.aria-pressed]="tienda === t.clave" (click)="elegirTienda(t.clave)">
+                    <span>{{t.nombre}}</span>
+                </button>
+            }
+        }
+    </nav>
+
+    <section class="mostrador__cuerpo" [attr.aria-label]="nombreTienda" #cuerpo>
+        <label class="comercio-campo mostrador__desplegable">
+            Tienda
+            <select [ngModel]="tienda ?? ''" (ngModelChange)="elegirTienda($event)">
+                <option value="">Todas</option>
+                @for (t of tiendas; track t.clave) {
+                    <option [value]="t.clave">{{t.nombre}}{{t.magicas > 0 ? ' (' + t.magicas + ' mágicas)' : ''}}</option>
+                }
+            </select>
+        </label>
+
+        <div class="mostrador__herramientas">
+            <label class="mostrador__buscador">
+                <mat-icon aria-hidden="true">search</mat-icon>
+                <input type="search" [value]="busqueda" (input)="buscar($any($event.target).value)"
+                    [placeholder]="tienda === null ? 'Buscar en todas las tiendas' : 'Buscar en ' + nombreTienda"
+                    [attr.aria-label]="tienda === null ? 'Buscar en todas las tiendas' : 'Buscar en ' + nombreTienda">
+            </label>
+            @if (conConmutador) {
+                <div class="comercio-conmutador" role="group" aria-label="Qué se ve">
+                    <button type="button" [attr.aria-pressed]="magica" (click)="ponerMagica(true)">Mágico</button>
+                    <button type="button" [attr.aria-pressed]="!magica" (click)="ponerMagica(false)">Corriente</button>
+                </div>
+            }
+            <button mat-stroked-button type="button" [attr.aria-expanded]="filtrosAbiertos" (click)="filtrosAbiertos = !filtrosAbiertos">
+                Filtros{{hayFiltros ? ' (puestos)' : ''}}
+            </button>
+            <ng-content></ng-content>
+        </div>
+
+        @if (filtrosAbiertos) {
+            <div class="mostrador__filtros">
+                <label class="comercio-campo">
+                    Orden
+                    <select [(ngModel)]="orden" (ngModelChange)="filtrar()">
+                        <option value="tienda">Por tienda</option>
+                        <option value="nombre">Por nombre</option>
+                        <option value="precio">Por precio</option>
+                    </select>
+                </label>
+                <label class="comercio-campo">
+                    Precio máximo (po)
+                    <input type="number" min="0" placeholder="Sin tope" [(ngModel)]="precioMaximo" (ngModelChange)="filtrar()">
+                </label>
+                <label class="mostrador__casilla">
+                    <input type="checkbox" [(ngModel)]="soloNuevas" (ngModelChange)="filtrar()">
+                    Solo lo que acaba de llegar
+                </label>
+                @if (hayFiltros) {
+                    <button type="button" class="comercio-enlace" (click)="quitarFiltros()">Quitar los filtros</button>
+                }
+            </div>
+        }
+
+        @for (b of bloquesVisibles; track b.magica) {
+            @if (b.error) {
+                <div class="bloque-error comercio-error" role="alert">
+                    {{b.error}}
+                    <button mat-stroked-button type="button" (click)="reintentar(b)">Reintentar</button>
+                </div>
+            } @else if (!b.pagina) {
+                <div class="comercio-esqueleto" role="status"><span class="solo-lectores">Cargando…</span><i></i><i></i><i></i></div>
+            } @else if (b.pagina.total < 1) {
+                <p class="comercio-vacio">{{busqueda || hayFiltros ? 'No hay nada con esa búsqueda.' : tienda === null ? 'Las tiendas están vacías.' : 'Esta tienda no tiene nada de eso.'}}</p>
+            } @else {
+                <div class="comercio-tabla__marco" role="region" tabindex="0" [attr.aria-label]="b.magica ? 'Lo mágico' : 'Lo corriente'"
+                    [attr.aria-busy]="b.cargando" [class.mostrador__cargando]="b.cargando">
+                    <table class="comercio-tabla">
+                        <thead>
+                            <tr>
+                                <th>{{conConmutador ? 'Pieza' : b.magica ? 'Mágico' : 'Corriente'}}</th>
+                                @if (verTienda) { <th class="mostrador__col-tienda">Tienda</th> }
+                                @if (!b.magica) { <th>Quedan</th> }
+                                <th class="comercio-num">Precio</th>
+                                @if (gestiona && b.magica) { <th>Se va</th> }
+                                @if (gestiona || compra) { <th><span class="solo-lectores">Acciones</span></th> }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (fila of b.pagina.mercancia; track fila.ids[0]) {
+                                <tr [class.mostrador__maldita]="fila.maldita">
+                                    <td>
+                                        <span class="comercio-tabla__nombre">
+                                            {{fila.nombre}}{{fila.magica && fila.ids.length > 1 ? ' × ' + fila.ids.length : ''}}
+                                            @if (fila.maldita) { <span class="comercio-etiqueta comercio-etiqueta--aviso">Maldita</span> }
+                                            @if (fila.nueva) { <span class="comercio-etiqueta">Nueva</span> }
+                                        </span>
+                                        @if (textoDetalle(fila.detalle); as detalle) { <span class="comercio-tabla__bajo">{{detalle}}</span> }
+                                        @if (verTienda) { <span class="comercio-tabla__bajo mostrador__bajo-tienda">{{nombresTiendas(fila)}}</span> }
+                                        @if (fila.maldita) { <span class="comercio-tabla__bajo mostrador__es">En realidad, {{fila.maldita.nombre}}. Solo lo ves tú.</span> }
+                                        @if (fila.notas.length > 0) { <span class="comercio-tabla__bajo mostrador__notas">{{fila.notas.join(', ')}}</span> }
+                                    </td>
+                                    @if (verTienda) { <td class="mostrador__col-tienda">{{nombresTiendas(fila)}}</td> }
+                                    @if (!b.magica) { <td>{{textoUnidades(fila)}}</td> }
+                                    <td class="comercio-num">
+                                        @if (editando === fila.ids[0]) {
+                                            <form class="mostrador__precio" (ngSubmit)="guardarPrecio(fila)" (keydown.escape)="cancelarPrecio($event)">
+                                                <input type="number" min="0" step="0.01" name="precio" data-precio [(ngModel)]="precioNuevo"
+                                                    [disabled]="deshabilitado" [attr.aria-label]="'Precio de ' + fila.nombre + ', en po; vacío, el suyo'">
+                                                <button type="submit" mat-icon-button [disabled]="deshabilitado" aria-label="Guardar el precio" matTooltip="Guardar el precio">
+                                                    <mat-icon data-icono="accion">check</mat-icon>
+                                                </button>
+                                            </form>
+                                        } @else {
+                                            {{textoPrecio(fila.precio)}}
+                                        }
+                                        @if (fila.precioOriginal !== null && (editando === fila.ids[0] || fila.precioOriginal !== fila.precio)) {
+                                            <span class="comercio-tabla__bajo">Su precio: {{textoPrecio(fila.precioOriginal)}}</span>
+                                        }
+                                    </td>
+                                    @if (gestiona && b.magica) { <td class="mostrador__dia">{{fila.seVaElDia === null ? '—' : 'Día ' + fila.seVaElDia}}</td> }
+                                    @if (gestiona) {
+                                        <td class="comercio-tabla__acciones">
+                                            <span class="mostrador__botones">
+                                                <button type="button" mat-icon-button [disabled]="deshabilitado || editando === fila.ids[0]" (click)="editarPrecio(fila)"
+                                                    [attr.aria-label]="'Cambiar el precio de ' + fila.nombre" matTooltip="Cambiar el precio">
+                                                    <mat-icon data-icono="accion">edit</mat-icon>
+                                                </button>
+                                                <button type="button" mat-icon-button [disabled]="deshabilitado" (click)="quitar.emit(fila)"
+                                                    [attr.aria-label]="'Quitar ' + fila.nombre" [matTooltip]="fila.ids.length > 1 ? 'Quitar una' : 'Quitar'">
+                                                    <mat-icon data-icono="accion">close</mat-icon>
+                                                </button>
+                                            </span>
+                                            <button type="button" mat-icon-button class="mostrador__menu" [matMenuTriggerFor]="menuFila" [disabled]="deshabilitado"
+                                                [attr.aria-label]="'Qué hacer con ' + fila.nombre">
+                                                <mat-icon data-icono="accion">more_vert</mat-icon>
+                                            </button>
+                                            <mat-menu #menuFila="matMenu">
+                                                <button mat-menu-item type="button" (click)="editarPrecio(fila)">Cambiar el precio</button>
+                                                <button mat-menu-item type="button" (click)="quitar.emit(fila)">{{fila.ids.length > 1 ? 'Quitar una' : 'Quitar'}}</button>
+                                            </mat-menu>
+                                        </td>
+                                    } @else if (compra) {
+                                        <td class="comercio-tabla__acciones">
+                                            <button mat-stroked-button type="button" [disabled]="deshabilitado || quedan(fila) < 1" (click)="anadir.emit(fila)"
+                                                [attr.aria-label]="(quedan(fila) < 1 ? 'Ya va en la compra: ' : 'Añadir ') + fila.nombre">
+                                                {{quedan(fila) < 1 ? 'Añadida' : 'Añadir'}}
+                                            </button>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (!conConmutador && b.magica && b.pagina.total > b.limite) {
+                    <button type="button" class="comercio-enlace" (click)="ponerMagica(true)">Ver las {{b.pagina.total}}</button>
+                } @else if (b.pagina.total > b.limite) {
+                    <div class="mostrador__paginas">
+                        <span class="comercio-nota" role="status">{{textoPagina(b)}}</span>
+                        <button mat-stroked-button type="button" [disabled]="b.offset < 1 || b.cargando" (click)="pasarPagina(b, -1)">Anteriores</button>
+                        <button mat-stroked-button type="button" [disabled]="b.offset + b.limite >= b.pagina.total || b.cargando" (click)="pasarPagina(b, 1)">Siguientes</button>
+                    </div>
+                }
+            }
+        }
+        @if (puedeVerTodo) {
+            <button type="button" class="comercio-enlace" (click)="verTodo()">Ver lo mágico y lo corriente</button>
+        }
+    </section>
+</div>

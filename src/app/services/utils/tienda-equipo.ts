@@ -377,7 +377,7 @@ export function aptitudesConSuPrevia(puestas: EncantamientoDetalle[]): Encantami
 }
 
 /** La mejora más el equivalente de sus aptitudes. */
-export function bonificadorTotal(pieza: PiezaTienda): number {
+export function bonificadorTotal(pieza: Pick<PiezaTienda, 'bonificadorMejora' | 'aptitudes'>): number {
     return Math.max(0, Math.trunc(pieza.bonificadorMejora || 0)) + pieza.aptitudes.reduce((total, aptitud) => total + Math.max(0, aptitud.Modificador || 0), 0);
 }
 

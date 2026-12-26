@@ -69,6 +69,20 @@ describe('TiendaEquipoComponent', () => {
         expect(component.puedeTirar).toBeFalse();
     });
 
+    it('para elegir una pieza no hay compra: la devuelve al elegirla o al terminar de configurarla', () => {
+        abrir();
+        component.modo = 'elegir';
+        const elegidas: string[] = [];
+        component.elegida.subscribe((pieza) => elegidas.push(`${pieza.articulo.nombre} +${pieza.bonificadorMejora}`));
+        component.anadir(espada);
+        component.configurarNueva(espada);
+        expect(component.configurando!.disponible).toBeNull();
+        component.guardarConfiguracion({ ...component.configurando!.pieza, granCalidad: true, bonificadorMejora: 2 });
+        expect(elegidas).toEqual(['Espada larga +0', 'Espada larga +2']);
+        expect(component.piezas).toEqual([]);
+        expect(component.configurando).toBeNull();
+    });
+
     it('ofrece lo de cada pestaña y busca sin tildes', () => {
         abrir();
         expect(component.opciones.map((a) => a.nombre)).toEqual(['Espada larga']);

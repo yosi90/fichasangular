@@ -1,0 +1,214 @@
+@use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/marco' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../comercio' as comercio
+
+@include comercio.piezas
+
+.formulario
+    box-sizing: border-box
+    width: min(800px, calc(100vw - 24px))
+    max-height: calc(100dvh - 24px)
+    padding: 0
+    overflow: hidden
+    border: 0
+    border-radius: var(--rol-radio-grande)
+    background: $ficha-tarjeta
+    color: $ficha-texto
+    box-shadow: var(--rol-sombra-panel)
+    font-family: var(--rol-fuente-ui)
+
+    &::backdrop
+        background: $velo
+
+.formulario__marco
+    display: flex
+    flex-direction: column
+    max-height: calc(100dvh - 24px)
+
+.formulario__cabecera
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 12px
+    padding: 14px 14px 12px 22px
+    @include cabecera-raya
+
+.formulario__titulo
+    margin: 0
+    @include nombre-del-tema
+    font-size: 22px
+    color: $ficha-blanco
+
+.formulario__cerrar
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    width: 44px
+    height: 44px
+    border: 0
+    border-radius: 50%
+    background: none
+    color: $ficha-texto-suave
+    cursor: pointer
+
+    &:hover
+        background: con-alfa(var(--rol-tinta), .08)
+
+    &:focus-visible
+        outline: 2px solid $active
+
+.formulario__cuerpo
+    display: flex
+    flex-direction: column
+    gap: 16px
+    min-height: 0
+    overflow: auto
+    overscroll-behavior: contain
+    padding: 16px 22px
+
+.formulario__grupo
+    min-width: 0
+    margin: 0
+    padding: 0
+    border: 0
+
+    .comercio-titulo
+        margin-bottom: 8px
+        padding: 0
+
+.formulario__tamanos
+    display: grid
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr))
+    gap: 6px
+
+.formulario__tamano
+    position: relative
+    display: flex
+    flex-direction: column
+    gap: 2px
+    padding: 8px 12px
+    border: 1px solid transparent
+    border-radius: 4px
+    background: $ficha-fila-alterna
+    cursor: pointer
+
+    &:has(input:focus-visible)
+        outline: 2px solid $active
+        outline-offset: 2px
+
+.formulario__tamano--elegido
+    border-color: $active
+    background: $ficha-elegida
+
+.formulario__tamano-nombre
+    font-size: 14px
+    font-weight: 500
+    color: $ficha-blanco
+
+.formulario__campos
+    display: grid
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr))
+    gap: 14px 20px
+    align-items: start
+
+.formulario__puerto
+    align-self: flex-start
+
+.formulario__chips
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 6px
+
+.formulario__chip
+    display: inline-flex
+    align-items: center
+    gap: 2px
+    min-height: 32px
+    padding-left: 12px
+    border: 1px solid $accent
+    border-radius: 999px
+    font-size: 13px
+    color: $ficha-blanco
+
+    button
+        display: inline-flex
+        align-items: center
+        justify-content: center
+        width: 32px
+        height: 32px
+        border: 0
+        border-radius: 50%
+        background: none
+        color: inherit
+        cursor: pointer
+
+        &:focus-visible
+            outline: 2px solid $active
+
+    .mat-icon
+        width: 18px
+        height: 18px
+        font-size: 18px
+
+.comercio-campo .formulario__anadir
+    width: auto
+    max-width: 100%
+    min-height: 32px
+
+.formulario__mas
+    padding-top: 12px
+    border-top: 1px solid $ficha-separador
+
+    summary
+        min-height: 28px
+        font-size: 14px
+        font-weight: 500
+        color: $ficha-blanco
+        cursor: pointer
+
+        &:focus-visible
+            outline: 2px solid $active
+            outline-offset: 2px
+
+    .formulario__campos
+        margin-top: 12px
+
+.formulario__pie
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    justify-content: flex-end
+    gap: 10px
+    padding: 12px 22px
+    background: $ficha-fila-alterna
+
+.formulario__nota
+    flex: 1 1 200px
+
+@include movil
+    .formulario__cuerpo
+        padding: 14px 16px
+
+    .formulario__pie
+        padding: 10px 16px
+
+    .formulario__tamanos
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+
+    .formulario__pie button, .formulario__chip, .formulario__chip button, .comercio-campo .formulario__anadir, .comercio-campo input
+        min-height: 44px
+
+// «Añadir una pieza» usa la misma ventana, más estrecha.
+.formulario--estrecho
+    width: min(600px, calc(100vw - 24px))
+
+.formulario__casilla
+    display: inline-flex
+    align-items: center
+    gap: 8px
+    min-height: 32px
+    font-size: 14px
+    color: $ficha-texto
+    accent-color: $active

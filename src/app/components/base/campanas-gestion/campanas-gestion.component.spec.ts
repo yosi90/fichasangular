@@ -1,4 +1,4 @@
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { Component, Input, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -13,6 +13,12 @@ import { UserService } from 'src/app/services/user.service';
 import { Subject } from 'rxjs';
 import { CampanasGestionComponent } from './campanas-gestion.component';
 import { CampanasGestionEstado } from './campanas-gestion.estado';
+
+@Component({ template: '' })
+class PanelDePrueba {
+    @Input() idCampana = 0;
+    @Input() campana = '';
+}
 
 describe('CampanasGestionComponent', () => {
     let fixture: ComponentFixture<CampanasGestionComponent>;
@@ -107,20 +113,31 @@ describe('CampanasGestionComponent', () => {
         expect(raiz().querySelector('.campanas-cabecera app-icono-rol')?.getAttribute('tipo')).toBe('campana');
     });
 
+    it('«Poblaciones» se carga al abrirla, con la campaña elegida', async () => {
+        await elegir(7);
+        component.componentePoblaciones = PanelDePrueba;
+        component.abrirPestana('poblaciones');
+        await fixture.whenStable();
+        expect(component.pestana).toBe('poblaciones');
+        expect(component.entradasPoblaciones).toEqual({ idCampana: 7, campana: 'El paso gris' });
+        // La misma referencia mientras no cambie: si no, la lista se volvería a pedir sola.
+        expect(component.entradasPoblaciones).toBe(component.entradasPoblaciones);
+    });
+
     it('al abrir una campaña avisa a la API de que la ha abierto (su última actividad en ella)', async () => {
         await elegir(7);
 
         expect(campanaSvc.avisarVista).toHaveBeenCalledOnceWith(7);
     });
 
-    it('lleva la cabecera de ficha con la campaña y las tres pestañas, con la política abierta al elegirla', async () => {
+    it('lleva la cabecera de ficha con la campaña y sus pestañas, con la política abierta al elegirla', async () => {
         await elegir(7);
 
         expect(textos('.campanas-cabecera__nombre')).toEqual(['El paso gris']);
         expect(component.lineaTipo).toBe('Campaña · Master · 2 jugadores');
-        expect(textos('[role="tab"]')).toEqual(['Política de creación', 'Jugadores', 'Historias']);
+        expect(textos('[role="tab"]')).toEqual(['Política de creación', 'Jugadores', 'Historias', 'Poblaciones']);
         expect(raiz().querySelector('#campanas-pestana-politica')!.getAttribute('aria-selected')).toBe('true');
-        expect(textos('.campanas-bloque__titulo')).toEqual(['Nombre', 'Entrada', 'Tiradas', 'Contenido', 'Tienda del final de la creación']);
+        expect(textos('.campanas-bloque__titulo')).toEqual(['Nombre', 'Entrada', 'Tiradas', 'Contenido', 'Tienda del final de la creación', 'Comprar durante la campaña']);
         expect(raiz().querySelectorAll('mat-slide-toggle').length).toBeGreaterThan(0);
         expect(textos('.campanas-accion')).toContain('Guardar la política');
         expect(textos('.campanas-cabecera__acciones button')).toContain('link Copiar el enlace para pedir entrar');
@@ -218,6 +235,7 @@ describe('CampanasGestionComponent', () => {
 
     it('se mueve entre pestañas con las flechas', async () => {
         await elegir(7);
+        component.componentePoblaciones = PanelDePrueba;
         const abrir = spyOn(component, 'abrirPestana').and.callThrough();
 
         const tab = raiz().querySelector<HTMLElement>('#campanas-pestana-politica')!;
@@ -225,7 +243,7 @@ describe('CampanasGestionComponent', () => {
         expect(abrir).toHaveBeenCalledWith('jugadores');
 
         tab.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
-        expect(abrir).toHaveBeenCalledWith('historias');
+        expect(abrir).toHaveBeenCalledWith('poblaciones');
     });
 
     it('al crear una campaña no hay pestañas y la acción es «Crear campaña»', () => {

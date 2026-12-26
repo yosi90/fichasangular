@@ -1,0 +1,124 @@
+<dialog #dialogo class="formulario" aria-labelledby="poblacion-formulario-titulo" (cancel)="alCancelar($event)" (close)="cerrada.emit()">
+    <form class="formulario__marco" (ngSubmit)="guardar()">
+        <header class="formulario__cabecera">
+            <h2 id="poblacion-formulario-titulo" class="formulario__titulo">{{titulo}}</h2>
+            <button type="button" class="formulario__cerrar" aria-label="Cerrar" [disabled]="guardando" (click)="cerrar()">
+                <mat-icon aria-hidden="true" data-icono="accion">close</mat-icon>
+            </button>
+        </header>
+
+        <div class="formulario__cuerpo">
+            @if (errorOpciones) {
+                <div class="bloque-error comercio-error" role="alert">
+                    {{errorOpciones}}
+                    <button mat-stroked-button type="button" (click)="cargarOpciones()">Reintentar</button>
+                </div>
+            } @else if (!opciones) {
+                <div class="comercio-esqueleto" role="status"><span class="solo-lectores">Cargando…</span><i></i><i></i></div>
+            } @else {
+                <fieldset class="formulario__grupo">
+                    <legend class="comercio-titulo">Tamaño</legend>
+                    <div class="formulario__tamanos">
+                        @for (t of opciones.tamanos; track t.id) {
+                            <label class="formulario__tamano" [class.formulario__tamano--elegido]="tamano === t.nombre">
+                                <input type="radio" name="tamano" class="solo-lectores" [value]="t.nombre" [checked]="tamano === t.nombre" (change)="elegirTamano(t.nombre)">
+                                <span class="formulario__tamano-nombre">{{t.nombre}}</span>
+                                <span class="comercio-nota">Hasta {{textoPrecio(t.limitePo)}}</span>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+
+                <div class="formulario__campos">
+                    @if (!poblacion) {
+                        <label class="comercio-campo">
+                            Nombre
+                            <input type="text" name="nombre" maxlength="100" placeholder="Al azar" autocomplete="off" [(ngModel)]="nombre">
+                        </label>
+                    }
+                    <label class="comercio-campo">
+                        Habitantes
+                        <input type="number" name="habitantes" min="1" step="1" [placeholder]="pistaHabitantes" [(ngModel)]="habitantes">
+                    </label>
+                    <div class="comercio-campo" role="group" aria-labelledby="formulario-puerto">
+                        <span id="formulario-puerto">Puerto</span>
+                        <div class="comercio-conmutador formulario__puerto">
+                            <button type="button" [attr.aria-pressed]="puerto === null" (click)="puerto = null">Al azar</button>
+                            <button type="button" [attr.aria-pressed]="puerto === true" (click)="puerto = true">Sí</button>
+                            <button type="button" [attr.aria-pressed]="puerto === false" (click)="puerto = false">No</button>
+                        </div>
+                    </div>
+                    <label class="comercio-campo">
+                        Raza dominante
+                        <select name="raza" [(ngModel)]="raza">
+                            <option [ngValue]="null">La de siempre: humanos</option>
+                            @for (r of opciones.razas; track r) { <option [ngValue]="r">{{r}}</option> }
+                        </select>
+                    </label>
+                    <ng-container [ngTemplateOutlet]="lista"
+                        [ngTemplateOutletContext]="{ etiqueta: 'Sobra', elegidas: sobra, todas: mercancias, libres: mercanciasLibres }"></ng-container>
+                    <ng-container [ngTemplateOutlet]="lista"
+                        [ngTemplateOutletContext]="{ etiqueta: 'Falta', elegidas: falta, todas: mercancias, libres: mercanciasLibres }"></ng-container>
+                </div>
+
+                <details class="formulario__mas">
+                    <summary>Más: la mezcla de razas, los malditos, otros manuales y la semilla</summary>
+                    <div class="formulario__campos">
+                        <label class="comercio-campo">
+                            Mezcla de razas
+                            <select name="mezcla" [(ngModel)]="mezcla">
+                                <option [ngValue]="null">Al azar</option>
+                                @for (m of opciones.mezclas; track m) { <option [ngValue]="m">{{textoMezcla(m)}}</option> }
+                            </select>
+                        </label>
+                        <label class="comercio-campo">
+                            Malditas, de cada 100 piezas mágicas
+                            <input type="number" name="malditos" min="0" max="100" step="1" placeholder="1" [(ngModel)]="malditos">
+                        </label>
+                        <ng-container [ngTemplateOutlet]="lista"
+                            [ngTemplateOutletContext]="{ etiqueta: 'Otros manuales', elegidas: manualesElegidos, todas: manuales, libres: manualesLibres }"></ng-container>
+                        <label class="comercio-campo">
+                            Semilla
+                            <input type="text" name="semilla" placeholder="Al azar" autocomplete="off" [(ngModel)]="semilla">
+                            <span>La misma, con lo mismo elegido, da la misma población.</span>
+                        </label>
+                    </div>
+                </details>
+            }
+        </div>
+
+        <footer class="formulario__pie">
+            @if (error) {
+                <p class="comercio-motivo formulario__nota" role="alert">{{error}}</p>
+            } @else {
+                <p class="comercio-nota formulario__nota">{{poblacion
+                    ? 'Se hace de nuevo: cambian sus tiendas y su gente.'
+                    : 'Lo que no toques sale al azar.'}}</p>
+            }
+            <button mat-stroked-button type="button" [disabled]="guardando" (click)="cerrar()">Cancelar</button>
+            <button mat-flat-button type="submit" class="comercio-accion" [disabled]="guardando || !opciones">
+                {{guardando ? 'Haciéndola…' : poblacion ? 'Hacerla de nuevo' : 'Crear'}}
+            </button>
+        </footer>
+    </form>
+</dialog>
+
+<ng-template #lista let-etiqueta="etiqueta" let-elegidas="elegidas" let-todas="todas" let-libres="libres">
+    <div class="comercio-campo" role="group" [attr.aria-label]="etiqueta">
+        <span>{{etiqueta}}</span>
+        <div class="formulario__chips">
+            @for (clave of elegidas; track clave) {
+                <span class="formulario__chip">
+                    {{nombreDe(todas, clave)}}
+                    <button type="button" [attr.aria-label]="'Quitar ' + nombreDe(todas, clave)" (click)="quitar(elegidas, clave)">
+                        <mat-icon aria-hidden="true" data-icono="accion">close</mat-icon>
+                    </button>
+                </span>
+            }
+            <select #nueva class="formulario__anadir" [attr.aria-label]="'Añadir a ' + etiqueta" (change)="anadir(elegidas, nueva)">
+                <option value="">Añadir…</option>
+                @for (m of libres; track m.clave) { <option [value]="m.clave">{{m.nombre}}</option> }
+            </select>
+        </div>
+    </div>
+</ng-template>

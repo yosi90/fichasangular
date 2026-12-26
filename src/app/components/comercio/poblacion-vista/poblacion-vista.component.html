@@ -1,0 +1,113 @@
+@if (error) {
+    <div class="bloque-error comercio-error" role="alert">
+        {{error}}
+        <button mat-stroked-button type="button" (click)="cargar()">Reintentar</button>
+    </div>
+}
+@if (!poblacion) {
+    @if (!error) {
+    <div class="comercio-esqueleto" role="status"><span class="solo-lectores">Cargando la población…</span><i class="vista__hueco"></i><i class="vista__hueco"></i><i></i><i></i></div>
+    }
+} @else {
+    <header class="vista__cabecera">
+        <div class="vista__identidad">
+            <span class="comercio-titulo">{{lineaTipo}}</span>
+            <h2 class="vista__nombre">{{nombrePoblacion(poblacion)}}</h2>
+        </div>
+        <button mat-stroked-button type="button" [attr.aria-pressed]="vista === 'jugador'" (click)="alternarVista()">
+            {{vista === 'jugador' ? 'Volver a la tuya' : 'Verla como un jugador'}}
+        </button>
+        @if (esMaster) {
+            <button mat-flat-button type="button" class="comercio-accion" [disabled]="ocupada" (click)="pasarDias()">Pasar días</button>
+        }
+    </header>
+
+    <div class="comercio-franja vista__franja">
+        <dl class="vista__datos">
+            @if (poblacion.master; as master) {
+                <div class="comercio-franja__dato">
+                    <dt>Dinero que queda</dt>
+                    <dd>{{textoPrecio(master.dinero.disponible)}}</dd>
+                    <dd class="comercio-nota">{{notaDinero}} <button type="button" class="comercio-enlace vista__cambiar" [disabled]="ocupada" (click)="cambiarDinero()">Cambiar</button></dd>
+                </div>
+                <div class="comercio-franja__dato">
+                    <dt>Nada pasa de</dt>
+                    <dd>{{textoPrecio(master.limitePo)}}</dd>
+                </div>
+                <div class="comercio-franja__dato">
+                    <dt>Habitantes</dt>
+                    <dd>{{formatoNumero(poblacion.datos.habitantes)}}</dd>
+                </div>
+            } @else {
+                <div class="comercio-franja__dato">
+                    <dt>Dinero</dt>
+                    <dd class="vista__a-ojo">{{poblacion.datos.dineroAOjo}}</dd>
+                </div>
+                <div class="comercio-franja__dato">
+                    <dt>Habitantes</dt>
+                    <dd>Unos {{formatoNumero(poblacion.datos.habitantes)}}</dd>
+                </div>
+            }
+            <div class="comercio-franja__dato">
+                <dt>Día</dt>
+                <dd>{{poblacion.dia}}</dd>
+            </div>
+        </dl>
+        @if (esMaster) {
+            <div class="vista__interruptores">
+                <mat-slide-toggle color="primary" [checked]="poblacion.grupo" [disabled]="ocupada" (change)="ponerGrupo($event)">El grupo está aquí</mat-slide-toggle>
+                <mat-slide-toggle color="primary" [checked]="poblacion.visible" [disabled]="ocupada || poblacion.grupo" (change)="ponerVisible($event)">Los jugadores la ven</mat-slide-toggle>
+            </div>
+        }
+    </div>
+
+    <div role="status">
+        @if (aviso) {
+            <div class="vista__aviso">
+                <span>{{aviso.texto}}</span>
+                @if (aviso.hayNuevas) { <button type="button" class="comercio-enlace" (click)="verLoNuevo()">Ver lo nuevo</button> }
+                <button type="button" mat-icon-button aria-label="Cerrar el aviso" (click)="aviso = null"><mat-icon data-icono="accion">close</mat-icon></button>
+            </div>
+        }
+    </div>
+
+    @if (pestanas.length > 1) {
+        <div class="comercio-pestanas" role="tablist" [attr.aria-label]="'Partes de ' + nombrePoblacion(poblacion)" (keydown)="moverPestana($event)">
+            @for (p of pestanas; track p.id) {
+                <button type="button" role="tab" class="comercio-pestana" [id]="'poblacion-pestana-' + p.id" [attr.aria-selected]="pestana === p.id"
+                    aria-controls="poblacion-panel" [attr.tabindex]="pestana === p.id ? 0 : -1" (click)="elegirPestana(p.id)">{{p.nombre}}</button>
+            }
+        </div>
+    }
+
+    <div class="vista__panel" id="poblacion-panel" [attr.role]="pestanas.length > 1 ? 'tabpanel' : null"
+        [attr.aria-labelledby]="pestanas.length > 1 ? 'poblacion-pestana-' + pestana : null">
+        <!-- El mostrador se queda montado: al volver a las tiendas sigue donde estaba. -->
+        <app-mostrador [hidden]="pestana !== 'tiendas'" [poblacion]="poblacion" [vista]="vista" [gestiona]="esMaster" [revision]="revision"
+            [verNuevas]="verNuevas" [deshabilitado]="ocupada || !esMaster" (cambiarPrecio)="cambiarPrecio($event)" (quitar)="quitar($event)">
+            @if (esMaster) {
+                <button mat-stroked-button type="button" [disabled]="ocupada || abriendoCatalogo" [matMenuTriggerFor]="anadirMenu">{{abriendoCatalogo ? 'Abriendo…' : 'Añadir una pieza'}}</button>
+                <mat-menu #anadirMenu="matMenu">
+                    <button mat-menu-item type="button" (click)="elegirDelCatalogo()">Del catálogo</button>
+                    <button mat-menu-item type="button" (click)="ponerSinFicha()">Algo que no está en el catálogo</button>
+                </mat-menu>
+                <button mat-stroked-button type="button" [disabled]="ocupada" (click)="renovar()">Renovar</button>
+            }
+        </app-mostrador>
+        @if (pestana === 'gente') {
+            <app-poblacion-gente [poblacion]="poblacion" (cambiar)="abrirFormulario()"></app-poblacion-gente>
+        }
+        @if (pestana === 'encargos') {
+            <app-poblacion-encargos [datos]="encargos" [malditos]="malditos" [ocupada]="ocupada" [reintentar]="reintentarEncargos"
+                (descubrir)="descubrir($event)"></app-poblacion-encargos>
+        }
+    </div>
+
+    @if (poniendo) {
+        <app-pieza-nueva [pieza]="poniendo.pieza" [tiendas]="poblacion.tiendas" [guardar]="anadir" (cerrada)="poniendo = null"></app-pieza-nueva>
+    }
+    @if (formularioAbierto) {
+        <app-poblacion-formulario [idCampana]="idCampana" [poblacion]="poblacion" (hecha)="alRehacer($event)" (cerrada)="formularioAbierto = false"></app-poblacion-formulario>
+    }
+}
+<ng-container #capa></ng-container>

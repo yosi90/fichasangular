@@ -229,6 +229,15 @@
                                     (blur)="g.onCampaignMaxItemPriceBlur()" />
                             </label>
                         </section>
+
+                        <section class="campanas-bloque">
+                            <h3 class="campanas-bloque__titulo">Comprar durante la campaña</h3>
+                            <div class="campanas-fila">
+                                <span class="campanas-fila__etiqueta">De todo el catálogo, si el grupo no está en ninguna población</span>
+                                <mat-slide-toggle color="primary" aria-label="Permitir comprar de todo el catálogo si el grupo no está en ninguna población"
+                                    [(ngModel)]="g.campaignCreatePolicyDraft.permitirTiendaGeneral" [disabled]="g.campaignEditorFormDisabled"></mat-slide-toggle>
+                            </div>
+                        </section>
                     </div>
 
                     <div class="campanas-pie" *ngIf="g.campaignEditorCanSave">
@@ -482,6 +491,13 @@
 
                         <p class="campanas-texto-ayuda" *ngIf="g.selectedCampaignTramas.length < 1">Esta campaña no tiene tramas todavía.</p>
                     </section>
+                </div>
+
+                <!-- Poblaciones -->
+                <div class="campanas-panel" *ngIf="pestana === 'poblaciones'" role="tabpanel" id="campanas-panel-poblaciones"
+                    aria-labelledby="campanas-pestana-poblaciones">
+                    <ng-container *ngIf="componentePoblaciones as componente" [ngComponentOutlet]="componente"
+                        [ngComponentOutletInputs]="entradasPoblaciones"></ng-container>
                 </div>
             </ng-container>
         </ng-container>

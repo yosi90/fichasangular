@@ -1,6 +1,6 @@
-<app-ficha-franja [datos]="franja" [titulo]="modo === 'botin' ? 'Lo que obtiene' : 'El dinero de la compra'"></app-ficha-franja>
+<app-ficha-franja *ngIf="modo !== 'elegir'" [datos]="franja" [titulo]="modo === 'botin' ? 'Lo que obtiene' : 'El dinero de la compra'"></app-ficha-franja>
 
-<app-creacion-cuerpo tituloTarea="Catálogo" [tituloLateral]="modo === 'botin' ? 'Lo que obtiene' : 'Lo que compra'">
+<app-creacion-cuerpo tituloTarea="Catálogo" [lateral]="modo !== 'elegir'" [tituloLateral]="modo === 'botin' ? 'Lo que obtiene' : 'Lo que compra'">
     <div creacionTarea class="tienda-catalogo">
         <div class="tienda-pestanas" role="tablist" aria-label="Qué comprar" (keydown)="moverPestana($event)">
             <button type="button" role="tab" class="tienda-pestana" *ngFor="let pestana of pestanas; trackBy: trackPestana"
@@ -100,7 +100,7 @@
                         <td class="tienda-num tienda-suave">{{textoPeso(articulo.peso)}}</td>
                         <td class="tienda-acciones">
                             <button type="button" mat-stroked-button [disabled]="guardando" (click)="anadir(articulo)"
-                                [attr.aria-label]="'Añadir ' + articulo.nombre">Añadir</button>
+                                [attr.aria-label]="(modo === 'elegir' ? 'Elegir ' : 'Añadir ') + articulo.nombre">{{modo === 'elegir' ? 'Elegir' : 'Añadir'}}</button>
                             <button type="button" class="tienda-enlace" *ngIf="politica.aMedida && seConfiguraAMedida(articulo)"
                                 [disabled]="guardando" (click)="configurarNueva(articulo)"
                                 [attr.aria-label]="'Configurar ' + articulo.nombre">Configurar</button>
@@ -196,7 +196,7 @@
     </div>
 </app-creacion-cuerpo>
 
-<app-creacion-pie [nota]="notaPie" [aviso]="!!error || (!!motivoNoComprar && cuantasCompras > 0)">
+<app-creacion-pie *ngIf="modo !== 'elegir'" [nota]="notaPie" [aviso]="!!error || (!!motivoNoComprar && cuantasCompras > 0)">
     <button mat-stroked-button type="button" [disabled]="guardando" (click)="onOmitir()">{{modo === 'creacion' ? 'Terminar sin comprar' : 'Cancelar'}}</button>
     <button mat-raised-button color="primary" type="button" [disabled]="guardando || motivoNoComprar !== null" (click)="onConfirmar()">
         {{guardando ? 'Guardando…' : modo === 'creacion' ? 'Comprar y terminar' : modo === 'compra' ? 'Comprar' : 'Apuntar'}}

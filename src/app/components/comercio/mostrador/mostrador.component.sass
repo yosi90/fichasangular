@@ -1,0 +1,203 @@
+@use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/marco' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../comercio' as comercio
+
+:host
+    display: block
+    min-width: 0
+    container-type: inline-size
+
+:host[hidden]
+    display: none
+
+@include comercio.piezas
+@include comercio.tabla
+
+.mostrador
+    display: grid
+    grid-template-columns: 210px minmax(0, 1fr)
+    gap: 14px
+    align-items: start
+
+.mostrador__tiendas
+    gap: 2px
+    padding: 10px 8px
+
+    .comercio-titulo
+        margin: 10px 10px 4px
+
+.mostrador__tienda
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 10px
+    min-height: 36px
+    padding: 0 10px
+    border: 0
+    border-radius: 4px
+    background: none
+    color: $ficha-texto
+    font: inherit
+    font-size: 14px
+    text-align: left
+    cursor: pointer
+
+    &:hover
+        background: con-alfa(var(--rol-tinta), .06)
+
+    &[aria-pressed="true"]
+        background: $ficha-elegida
+        box-shadow: inset 3px 0 0 $active
+        color: $ficha-blanco
+        font-weight: 500
+
+    &:focus-visible
+        outline: 2px solid $active
+        outline-offset: -2px
+
+.mostrador__cuenta
+    font-size: 13px
+    font-variant-numeric: tabular-nums
+
+.mostrador__cuerpo
+    display: flex
+    flex-direction: column
+    gap: 10px
+    min-width: 0
+
+    > .comercio-enlace
+        align-self: flex-start
+        min-height: 32px
+
+.mostrador__desplegable
+    display: none
+
+.mostrador__herramientas, .mostrador__filtros
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 8px 10px
+
+.mostrador__filtros
+    align-items: end
+    padding: 12px 14px
+    border-radius: 4px
+    background: con-alfa(var(--rol-tinta), .06)
+
+    .comercio-campo
+        flex: 0 1 180px
+
+.mostrador__casilla
+    display: inline-flex
+    align-items: center
+    gap: 8px
+    min-height: 40px
+    font-size: 14px
+    color: $ficha-texto
+    accent-color: $active
+
+.mostrador__buscador
+    display: flex
+    flex: 1 1 220px
+    align-items: center
+    gap: 8px
+    min-width: 0
+    min-height: 36px
+    padding: 0 12px
+    border-radius: 4px
+    background: $contrast-dark
+    color: $ficha-texto-suave
+
+    &:focus-within
+        outline: 2px solid $active
+
+    input
+        flex: 1
+        min-width: 0
+        border: 0
+        outline: 0
+        background: none
+        color: $ficha-blanco
+        font: inherit
+        font-size: 14px
+
+        &::placeholder
+            color: $ficha-texto-suave
+
+.mostrador__cargando
+    opacity: .6
+
+.comercio-tabla .mostrador__maldita td
+    background: linear-gradient(#{con-alfa($ficha-aviso, .16)}, #{con-alfa($ficha-aviso, .16)}), $ficha-tarjeta
+
+.mostrador__es
+    color: $ficha-texto
+
+.mostrador__notas::first-letter
+    text-transform: uppercase
+
+.mostrador__dia
+    white-space: nowrap
+
+.mostrador__precio
+    display: inline-flex
+    align-items: center
+    justify-content: flex-end
+
+    input
+        box-sizing: border-box
+        width: 96px
+        height: 34px
+        padding: 0 8px
+        border: 0
+        border-bottom: 2px solid $active
+        border-radius: 4px 4px 0 0
+        background: $contrast-dark
+        color: $ficha-blanco
+        font: inherit
+        font-size: 14px
+        text-align: right
+
+.mostrador__menu, .mostrador__bajo-tienda
+    display: none
+
+// Los botones no suben el alto de la fila.
+.mostrador__botones button, .mostrador__menu
+    margin-block: -5px
+
+.mostrador__paginas
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    justify-content: flex-end
+    gap: 8px 10px
+
+// Estrecho: las tiendas, en un desplegable; la tienda de cada pieza, bajo su nombre; las acciones del máster, en un menú.
+@container (max-width: 760px)
+    .mostrador
+        grid-template-columns: minmax(0, 1fr)
+
+    .mostrador__tiendas, .mostrador__col-tienda, .mostrador__botones
+        display: none
+
+    .mostrador__desplegable
+        display: flex
+
+    .mostrador__menu
+        display: inline-flex
+
+    .mostrador__bajo-tienda
+        display: block
+
+@container (max-width: 480px)
+    .comercio-tabla
+        td, th
+            padding-inline: 8px
+
+@include movil
+    .mostrador__buscador, .mostrador__casilla
+        min-height: 44px
+
+    .comercio-tabla__acciones button
+        min-height: 44px

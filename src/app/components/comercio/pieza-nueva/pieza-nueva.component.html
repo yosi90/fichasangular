@@ -1,0 +1,58 @@
+<dialog #dialogo class="formulario formulario--estrecho" aria-labelledby="pieza-nueva-titulo" (cancel)="alCancelar($event)" (close)="cerrada.emit()">
+    <form class="formulario__marco" (ngSubmit)="confirmar()">
+        <header class="formulario__cabecera">
+            <h2 id="pieza-nueva-titulo" class="formulario__titulo">{{titulo}}</h2>
+        </header>
+        <div class="formulario__cuerpo">
+            <div class="formulario__campos">
+                @if (!pieza) {
+                    <label class="comercio-campo">
+                        Qué es
+                        <input type="text" name="nombre" maxlength="100" autocomplete="off" [(ngModel)]="nombre">
+                    </label>
+                }
+                <label class="comercio-campo">
+                    Precio (po)
+                    <input type="number" name="precio" min="0" step="0.01" [placeholder]="pieza ? 'El suyo' : ''" [(ngModel)]="precio">
+                </label>
+                <label class="comercio-campo">
+                    Tienda
+                    <select name="tienda" [(ngModel)]="tienda">
+                        <option value="">{{pieza ? 'La que le toca' : 'Elige una'}}</option>
+                        @for (t of tiendas; track t.clave) { <option [value]="t.clave">{{t.nombre}}</option> }
+                    </select>
+                </label>
+                <label class="comercio-campo">
+                    Cuántas hay
+                    <input type="number" name="cantidad" min="1" step="1" [disabled]="siempre && puedeSerSiempre" [(ngModel)]="cantidad">
+                </label>
+            </div>
+            @if (puedeSerSiempre) {
+                <label class="formulario__casilla"><input type="checkbox" name="siempre" [(ngModel)]="siempre"> Hay siempre: no se acaba</label>
+            }
+            @if (esMagica) {
+                <details class="formulario__mas">
+                    <summary>Está maldita: parece esta pieza, pero es otra</summary>
+                    <div class="formulario__campos">
+                        <label class="comercio-campo">
+                            Buscar un objeto maldito
+                            <input type="search" name="busquedaMaldita" autocomplete="off" [ngModel]="busquedaMaldita" (ngModelChange)="escribirMaldita($event)">
+                        </label>
+                        <label class="comercio-campo">
+                            Lo que es de verdad
+                            <select name="maldita" [(ngModel)]="maldita" [disabled]="malditas.length < 1">
+                                <option [ngValue]="null">{{busquedaMaldita.trim().length < 2 ? 'Búscalo antes' : malditas.length < 1 ? 'Ninguno con ese nombre' : 'No está maldita'}}</option>
+                                @for (m of malditas; track m.id) { <option [ngValue]="m.id">{{m.nombre}}</option> }
+                            </select>
+                        </label>
+                    </div>
+                </details>
+            }
+        </div>
+        <footer class="formulario__pie">
+            <p class="formulario__nota" [class.comercio-motivo]="error" [class.comercio-nota]="!error" role="status">{{error || motivo || ''}}</p>
+            <button mat-stroked-button type="button" [disabled]="guardando" (click)="cerrar()">Cancelar</button>
+            <button mat-flat-button type="submit" class="comercio-accion" [disabled]="guardando || motivo !== null">{{guardando ? 'Guardando…' : 'Ponerla a la venta'}}</button>
+        </footer>
+    </form>
+</dialog>

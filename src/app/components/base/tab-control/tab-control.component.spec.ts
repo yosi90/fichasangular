@@ -163,6 +163,21 @@ describe('TabControlComponent navegación por origen', () => {
         expect(pedido).toHaveBeenCalledOnceWith({ idRaza: 417, nombre: 'Gárgola', dgs: 12 });
     });
 
+    it('una población se abre en su pestaña una sola vez, con el nombre que diga la población, y se cierra', async () => {
+        const component = crearComponente();
+        const apertura = { clase: 'poblacion' as const, idCampana: 7, idPoblacion: 3, nombre: 'Puerto Alto', campana: 'La mina inundada' };
+        await component.abrirPoblacion(apertura);
+        await component.abrirPoblacion(apertura);
+        expect(component.poblacionesAbiertas.length).toBe(1);
+        const [abierta] = component.poblacionesAbiertas;
+        expect(abierta.entradas).toEqual(jasmine.objectContaining({ idCampana: 7, idPoblacion: 3, campana: 'La mina inundada' }));
+        (abierta.entradas['alNombrar'] as (nombre: string) => void)('Puerto Viejo');
+        expect(abierta.nombre).toBe('Puerto Viejo');
+
+        component.quitarPoblacion(3);
+        expect(component.poblacionesAbiertas).toEqual([]);
+    });
+
     it('cierra pestaña activa y vuelve a su origen inmediato', fakeAsync(() => {
         const component = crearComponente();
         const clase = crearClase(11, 'Guerrero');

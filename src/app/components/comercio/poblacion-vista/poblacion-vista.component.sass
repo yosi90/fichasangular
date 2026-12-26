@@ -1,0 +1,94 @@
+@use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/marco' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../comercio' as comercio
+
+:host
+    display: flex
+    flex-direction: column
+    gap: 12px
+    box-sizing: border-box
+    padding: 16px 18px 24px
+    container-type: inline-size
+
+@include comercio.piezas
+@include comercio.pestanas
+@include comercio.franja
+
+.vista__hueco
+    min-height: 72px
+
+.vista__cabecera
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 10px 14px
+    padding: 12px 20px
+    @include ficha-cabecera
+
+.vista__identidad
+    display: flex
+    flex: 1 1 260px
+    flex-direction: column
+    gap: 2px
+    min-width: 0
+
+.vista__nombre
+    margin: 0
+    @include nombre-del-tema
+    font-size: 26px
+    color: $ficha-blanco
+    overflow-wrap: anywhere
+
+.vista__franja
+    display: flex
+    flex-wrap: wrap
+
+.vista__datos
+    display: grid
+    flex: 1 1 460px
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))
+    margin: 0
+
+.vista__a-ojo::first-letter
+    text-transform: uppercase
+
+.vista__cambiar
+    font-size: 13px
+    font-weight: 400
+
+.vista__interruptores
+    display: flex
+    flex: 0 1 auto
+    flex-direction: column
+    justify-content: center
+    gap: 2px
+    padding: 8px 18px
+    box-shadow: -1px 0 0 $ficha-separador
+
+.vista__aviso
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 4px 14px
+    padding: 4px 6px 4px 14px
+    font-size: 14px
+    color: $ficha-texto
+    @include ficha-tarjeta
+
+    span
+        flex: 1 1 200px
+
+.vista__panel
+    min-width: 0
+
+@include movil
+    :host
+        padding: 10px 10px 20px
+
+    .vista__cabecera button
+        min-height: 44px
+        flex: 1 1 auto
+
+    .vista__interruptores
+        flex: 1 1 100%

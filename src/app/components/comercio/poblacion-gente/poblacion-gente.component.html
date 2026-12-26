@@ -1,0 +1,81 @@
+<div class="gente">
+    <section class="comercio-tarjeta" aria-labelledby="gente-encanta">
+        <h3 class="comercio-titulo" id="gente-encanta">Quién encanta</h3>
+        @if (master.crean.length < 1) {
+            <p class="comercio-nota">Nadie hace objetos mágicos.</p>
+        } @else {
+            <dl class="gente__lista">
+                @for (c of master.crean; track c.idDote) {
+                    <div class="comercio-par"><dt>{{c.dote}}</dt><dd>{{c.clase}} {{c.nivel}}</dd></div>
+                }
+            </dl>
+        }
+    </section>
+
+    <section class="comercio-tarjeta" aria-labelledby="gente-lanza">
+        <h3 class="comercio-titulo" id="gente-lanza">Quién lanza conjuros</h3>
+        @if (master.lanzan.length < 1) {
+            <p class="comercio-nota">Nadie.</p>
+        } @else {
+            <dl class="gente__lista">
+                @for (l of master.lanzan; track l.idClase) {
+                    <div class="comercio-par"><dt>{{l.clase}} {{l.nivel}}</dt><dd>{{l.conjurosHasta === null ? '—' : 'Hasta el nivel ' + l.conjurosHasta}}</dd></div>
+                }
+            </dl>
+            <app-catalogo-buscador etiqueta="Lo que cobran por un conjuro" [opciones]="conjuros" [valor]="idConjuro" (elegir)="preguntar($event)"></app-catalogo-buscador>
+            <p class="gente__conjuro" role="status">
+                @if (error) {
+                    <span class="comercio-motivo">{{error}}</span>
+                } @else if (preguntando) {
+                    <span class="comercio-nota">Preguntando…</span>
+                } @else if (consulta) {
+                    @if (consulta.precio !== null) { <b>{{textoPrecio(consulta.precio)}}</b> }
+                    @if (consulta.loHace; as quien) { <span class="comercio-nota">{{quien.clase}} {{quien.nivel}}</span> }
+                    @if (consulta.motivos.length > 0) { <span class="comercio-motivo">{{textoMotivos(consulta.motivos)}}</span> }
+                }
+            </p>
+        }
+    </section>
+
+    <section class="comercio-tarjeta" aria-labelledby="gente-vive">
+        <h3 class="comercio-titulo" id="gente-vive">Quién vive</h3>
+        <dl class="gente__lista">
+            @for (r of master.razas; track r.raza) {
+                <div class="comercio-par"><dt>{{r.raza}}</dt><dd>{{formatoNumero(r.cuantos)}}</dd></div>
+            }
+            <div class="comercio-par"><dt>Guardias y milicia</dt><dd>{{formatoNumero(master.guardias)}} y {{formatoNumero(master.milicia)}}</dd></div>
+            @if (master.condestable) { <div class="comercio-par"><dt>Condestable</dt><dd>{{master.condestable}}</dd></div> }
+            @for (centro of master.centrosDePoder; track $index) {
+                <div class="comercio-par"><dt>Quién manda</dt><dd class="gente__centro">{{centro.tipo}}, {{centro.alineamiento}}</dd></div>
+            }
+        </dl>
+        @if (cuantasClases > 0) {
+            <details class="gente__clases">
+                <summary>Las {{cuantasClases}} clases y sus niveles</summary>
+                <dl class="gente__lista">
+                    @for (g of master.gente; track g.idClase) {
+                        <div class="comercio-par"><dt>{{g.clase}}</dt><dd>{{niveles(g)}}</dd></div>
+                    }
+                </dl>
+            </details>
+        }
+    </section>
+
+    <section class="comercio-tarjeta" aria-labelledby="gente-como">
+        <div class="gente__cabeza">
+            <h3 class="comercio-titulo" id="gente-como">Cómo es</h3>
+            <button type="button" class="comercio-enlace" (click)="cambiar.emit()">Cambiar</button>
+        </div>
+        <dl class="gente__lista">
+            <div class="comercio-par"><dt>Mezcla de razas</dt><dd>{{textoMezcla(master.mezcla)}}</dd></div>
+            <div class="comercio-par"><dt>Sobra</dt><dd>{{nombresMercancias(master.sobra)}}</dd></div>
+            <div class="comercio-par"><dt>Falta</dt><dd>{{nombresMercancias(master.falta)}}</dd></div>
+            <div class="comercio-par"><dt>Malditos</dt><dd>{{textoMalditos}}</dd></div>
+            <div class="comercio-par"><dt>Manuales</dt><dd>{{nombresManuales}}</dd></div>
+            <div class="comercio-par"><dt>Semilla</dt><dd>{{master.semilla}}</dd></div>
+            @if (master.tiradas.huecos > 0) {
+                <div class="comercio-par"><dt>Demasiado caro para venderse aquí</dt><dd>{{master.tiradas.demasiadoCaras}} de {{master.tiradas.huecos}} tiradas</dd></div>
+            }
+        </dl>
+    </section>
+</div>

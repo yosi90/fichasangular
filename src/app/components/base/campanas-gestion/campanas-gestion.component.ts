@@ -1,13 +1,13 @@
-import { Component } from '@angular/core';
+import { Component, Type } from '@angular/core';
 import { destinoEnTablist } from 'src/app/services/utils/teclado';
 import { CampanasGestionEstado } from './campanas-gestion.estado';
 
-export type PestanaCampana = 'politica' | 'jugadores' | 'historias';
+export type PestanaCampana = 'politica' | 'jugadores' | 'historias' | 'poblaciones';
 
 /**
  * La gestión de campañas de «Mi perfil» (lienzo «Rol: las vistas que faltan», vista 8): la lista de tarjetas de las
- * campañas que dirige la cuenta y, a la derecha, la cabecera de la campaña y tres pestañas internas (Política de
- * creación · Jugadores · Historias). Solo pinta: el estado y las acciones son de `CampanasGestionEstado`, que provee
+ * campañas que dirige la cuenta y, a la derecha, la cabecera de la campaña y cuatro pestañas internas (Política de
+ * creación · Jugadores · Historias · Poblaciones, que se carga al abrirla). Solo pinta: el estado y las acciones son de `CampanasGestionEstado`, que provee
  * `UserProfileComponent`.
  */
 @Component({
@@ -21,14 +21,16 @@ export class CampanasGestionComponent {
         { id: 'politica', etiqueta: 'Política de creación' },
         { id: 'jugadores', etiqueta: 'Jugadores' },
         { id: 'historias', etiqueta: 'Historias' },
+        { id: 'poblaciones', etiqueta: 'Poblaciones' },
     ];
+    componentePoblaciones: Type<unknown> | null = null;
 
     constructor(readonly g: CampanasGestionEstado) { }
 
     /** Sin pestaña elegida (recién elegida la campaña), se ve la política. */
     get pestana(): PestanaCampana {
         if (this.g.isCampaignWorkspacePeopleStories)
-            return this.g.isCampaignWorkspaceStoriesTab ? 'historias' : 'jugadores';
+            return this.g.campaignWorkspaceTab === 'usuarios' ? 'jugadores' : this.g.campaignWorkspaceTab;
         return 'politica';
     }
 
@@ -54,8 +56,25 @@ export class CampanasGestionComponent {
             void this.g.abrirConfiguracionCampana(id);
         else if (pestana === 'jugadores')
             void this.g.abrirUsuariosCampana(id);
-        else
+        else if (pestana === 'historias')
             void this.g.abrirHistoriasCampana(id);
+        else {
+            void this.cargarPoblaciones();
+            void this.g.abrirPoblacionesCampana(id);
+        }
+    }
+
+    /** Lo que recibe «Poblaciones» (la misma referencia mientras no cambie la campaña). */
+    get entradasPoblaciones(): Record<string, unknown> {
+        const { id = 0, nombre = '' } = this.g.selectedCampaignSummary ?? {};
+        if (this.entradasMemo?.['idCampana'] !== id || this.entradasMemo?.['campana'] !== nombre)
+            this.entradasMemo = { idCampana: id, campana: nombre };
+        return this.entradasMemo!;
+    }
+    private entradasMemo: Record<string, unknown> | null = null;
+
+    private async cargarPoblaciones(): Promise<void> {
+        this.componentePoblaciones ??= (await import('src/app/components/comercio/poblaciones-campana/poblaciones-campana.component')).PoblacionesCampanaComponent;
     }
 
     /** Flechas, Inicio y Fin en la fila de pestañas (patrón `tablist`). */

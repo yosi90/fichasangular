@@ -23,7 +23,7 @@ import { UserService } from 'src/app/services/user.service';
 import { rolCreaCampanas } from 'src/app/interfaces/user-acl';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { normalizarPrecioMaximoPorPieza } from 'src/app/services/utils/tienda-equipo';
-import { ModoHomebrewCampana, modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
+import { POLITICA_SIN_LIMITES, ModoHomebrewCampana, modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
 import { MAX_TIRADAS_PUNTOS_GOLPE, MIN_TIRADAS_PUNTOS_GOLPE, tiradasPuntosGolpe } from 'src/app/services/utils/puntos-golpe';
 import {
     mensajeErrorDeAccion,
@@ -39,7 +39,7 @@ import { trasLasNormasDeCreacion } from 'src/app/services/utils/normas-creacion'
 import { enteroEntre, toPositiveInt } from 'src/app/services/utils/normalizacion';
 
 export type CampaignWorkspaceMode = 'idle' | 'create' | 'config' | 'peopleStories';
-export type CampaignWorkspaceTab = 'usuarios' | 'historias';
+export type CampaignWorkspaceTab = 'usuarios' | 'historias' | 'poblaciones';
 
 type ModoHomebrewEditor = 'none' | 'general' | 'limitado';
 
@@ -440,6 +440,12 @@ export class CampanasGestionEstado implements OnDestroy {
         await this.abrirCampana(campaignId);
         this.campaignWorkspaceMode = 'peopleStories';
         this.campaignWorkspaceTab = 'historias';
+    }
+
+    async abrirPoblacionesCampana(campaignId: number): Promise<void> {
+        await this.abrirCampana(campaignId);
+        this.campaignWorkspaceMode = 'peopleStories';
+        this.campaignWorkspaceTab = 'poblaciones';
     }
 
     async guardarCampanaDesdeEditor(): Promise<void> {
@@ -1112,25 +1118,13 @@ export class CampanasGestionEstado implements OnDestroy {
 
     private createDefaultCampaignPolicyDraft(): CampaignCreationPolicy {
         return {
+            ...POLITICA_SIN_LIMITES,
             tiradaMinimaCaracteristica: 3,
-            nepMaximoPersonajeNuevo: null,
             maxTablasDadosCaracteristicas: 1,
             permitirHomebrewGeneral: false,
             permitirVentajasDesventajas: false,
             permitirIgnorarRestriccionesAlineamiento: false,
-            maxFuentesHomebrewGeneralesPorPersonaje: null,
-            permitirObjetosMagicos: true,
-            permitirObjetosAMedida: true,
-            precioMaximoPorObjeto: null,
-            permitirCopiarConjuros: true,
             maxTiradasPuntosGolpe: this.campaignHpRollsMax,
-            permitirClasesDeMonstruo: true,
-            permitirReciclaje: true,
-            permitirNivelesSustitucion: true,
-            permitirPuntuacionesFijas: true,
-            permitirNivelesEpicos: true,
-            permitirLineasDeSangre: true,
-            permitirTiendaGeneral: true,
         };
     }
 

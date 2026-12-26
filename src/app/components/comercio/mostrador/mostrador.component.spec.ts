@@ -1,0 +1,99 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComercioService } from 'src/app/services/comercio.service';
+import { crearFila, crearPagina, crearPoblacion } from 'src/testing/comercio';
+import { MostradorComponent } from './mostrador.component';
+
+describe('MostradorComponent', () => {
+    const anillo = crearFila({
+        ids: ['1-0-1', '1-0-2'], pieza: { tipo: 'objeto', id: 8 }, nombre: 'Anillo de caída de pluma', precio: 2200, tiendas: ['mago'], magica: true, unidades: 2,
+        maldita: { nombre: 'Anillo de torpeza' },
+    });
+    const espada = crearFila({
+        detalle: { encantamientos: [], material: null, conjuro: null, arma: { dano: '1d8', critico: '19-20/x2', ataque: 0, ataque2: null }, armadura: null },
+    });
+    let comercio: jasmine.SpyObj<ComercioService>;
+    let fixture: ComponentFixture<MostradorComponent>;
+    const raiz = () => fixture.nativeElement as HTMLElement;
+
+    async function estable(): Promise<void> {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+    }
+
+    async function crear(entradas: Record<string, unknown>): Promise<void> {
+        fixture = TestBed.createComponent(MostradorComponent);
+        for (const [clave, valor] of Object.entries({ poblacion: crearPoblacion(), ...entradas }))
+            fixture.componentRef.setInput(clave, valor);
+        await estable();
+    }
+
+    beforeEach(async () => {
+        comercio = jasmine.createSpyObj<ComercioService>('ComercioService', ['mercancia']);
+        comercio.mercancia.and.callFake(async (_campana, _id, filtros) => filtros?.magica ? crearPagina([anillo], 40) : crearPagina([espada]));
+        await TestBed.configureTestingModule({ imports: [MostradorComponent], providers: [{ provide: ComercioService, useValue: comercio }] }).compileComponents();
+    });
+
+    it('para comprar: lo mágico de muestra y debajo lo corriente, con sus cifras y sabiendo solo hasta diez', async () => {
+        await crear({ compra: true });
+
+        expect(comercio.mercancia.calls.allArgs().map(([, , f]) => [f!.magica, f!.limit, f!.vista])).toEqual([[true, 4, 'jugador'], [false, 25, 'jugador']]);
+        expect(raiz().querySelectorAll('table').length).toBe(2);
+        expect(raiz().textContent).toContain('Daño 1d8 · 19-20/x2');
+        expect(raiz().textContent).toContain('10 o más');
+        expect(raiz().textContent).toContain('Ver las 40');
+    });
+
+    it('«Añadir» deja de poderse cuando ya lleva todas las iguales, y con la tienda apagada', async () => {
+        await crear({ compra: true });
+        const anadidas: string[] = [];
+        fixture.componentInstance.anadir.subscribe((fila) => anadidas.push(fila.nombre));
+        const boton = () => raiz().querySelector<HTMLButtonElement>('tbody .comercio-tabla__acciones button')!;
+        boton().click();
+        expect(anadidas).toEqual(['Anillo de caída de pluma']);
+
+        fixture.componentRef.setInput('enLaCompra', new Set(['1-0-1', '1-0-2']));
+        await estable();
+        expect(boton().disabled).toBeTrue();
+        fixture.componentRef.setInput('enLaCompra', new Set());
+        fixture.componentRef.setInput('deshabilitado', true);
+        await estable();
+        expect(boton().disabled).toBeTrue();
+    });
+
+    it('el máster ve una tabla, sabe lo que es la maldita y cambia el precio en la fila', async () => {
+        await crear({ vista: 'master', gestiona: true });
+        expect(raiz().querySelectorAll('table').length).toBe(1);
+        expect(raiz().textContent).toContain('En realidad, Anillo de torpeza. Solo lo ves tú.');
+
+        const cambios: unknown[] = [];
+        const mostrador = fixture.componentInstance;
+        mostrador.cambiarPrecio.subscribe((c) => cambios.push([c.fila.ids, c.precio]));
+        mostrador.editarPrecio(anillo);
+        mostrador.precioNuevo = 1999.999;
+        mostrador.guardarPrecio(anillo);
+        mostrador.precioNuevo = null;
+        mostrador.guardarPrecio(anillo);
+        expect(cambios).toEqual([[['1-0-1', '1-0-2'], 2000], [['1-0-1', '1-0-2'], null]]);
+    });
+
+    it('una tienda sin nada mágico enseña lo corriente', async () => {
+        await crear({ vista: 'master', gestiona: true });
+        fixture.componentInstance.elegirTienda('herreria');
+        await estable();
+        const filtros = comercio.mercancia.calls.mostRecent().args[2]!;
+        expect([filtros.tienda, filtros.magica]).toEqual(['herreria', false]);
+    });
+
+    it('si falla, lo dice y se puede reintentar', async () => {
+        comercio.mercancia.and.rejectWith(new Error('Sin conexión.'));
+        await crear({ vista: 'master' });
+        expect(raiz().querySelector('[role=alert]')?.textContent).toContain('Sin conexión.');
+
+        comercio.mercancia.and.resolveTo(crearPagina([anillo]));
+        raiz().querySelector<HTMLButtonElement>('[role=alert] button')!.click();
+        await estable();
+        expect(raiz().querySelector('[role=alert]')).toBeNull();
+        expect(raiz().querySelectorAll('tbody tr').length).toBe(1);
+    });
+});

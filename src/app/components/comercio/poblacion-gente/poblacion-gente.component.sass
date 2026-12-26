@@ -1,0 +1,44 @@
+@use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../comercio' as comercio
+
+@include comercio.piezas
+
+.gente
+    display: grid
+    grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr))
+    gap: 14px
+    align-items: start
+
+.gente__lista
+    margin: 0
+
+.gente__cabeza
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 12px
+
+.gente__conjuro
+    display: flex
+    flex-wrap: wrap
+    align-items: baseline
+    gap: 4px 10px
+    margin: 0
+    min-height: 22px
+    font-size: 14px
+    color: $ficha-blanco
+
+.gente__centro::first-letter
+    text-transform: uppercase
+
+.gente__clases
+    summary
+        min-height: 28px
+        font-size: 14px
+        color: $ficha-blanco
+        cursor: pointer
+
+        &:focus-visible
+            outline: 2px solid $active
+            outline-offset: 2px

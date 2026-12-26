@@ -1,0 +1,21 @@
+@use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../comercio' as comercio
+
+:host
+    display: flex
+    flex-direction: column
+    gap: 20px
+
+@include comercio.piezas
+@include comercio.tabla
+
+.encargos__bloque
+    display: flex
+    flex-direction: column
+    gap: 8px
+    min-width: 0
+
+.encargos__es
+    color: $ficha-aviso
+    font-weight: 500
