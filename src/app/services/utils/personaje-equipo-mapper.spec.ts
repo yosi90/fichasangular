@@ -132,6 +132,13 @@ describe('El equipo de la ficha', () => {
         expect(textoEncargoPieza(suya.encargo)).toBe('La está mejorando él mismo: se recoge desde el día 13');
         expect(textoEncargoPieza(ajena.encargo)).toBe('La mejoran en Vado Hondo: se recoge desde el día 8');
         expect(textoEncargoPieza(normal.encargo)).toBe('');
+
+        const [lista, listaSuya] = normalizarPiezasEquipo([
+            { ...crearEquipoFichaApi()['equipo'][2], encargo: { id: 10, nombre: 'Daga +2', quien: 'poblacion', lugar: 'Puerto Alto', diaEntrega: 8, listo: true } },
+            { ...crearEquipoFichaApi()['equipo'][2], encargo: { id: 9, nombre: 'Daga +2', quien: 'personaje', lugar: null, diaEntrega: 13, listo: true } },
+        ]);
+        expect(textoEncargoPieza(lista.encargo)).toBe('Lista para recoger en Puerto Alto');
+        expect(textoEncargoPieza(listaSuya.encargo)).toBe('Lista para recoger');
     });
 
     it('un objeto con otro poder añadido lo dice', () => {

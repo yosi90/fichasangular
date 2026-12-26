@@ -1,6 +1,6 @@
 import { Encargo, FilaMercancia, MotivoComercio, PoblacionDetalle, PoblacionResumen, TiendaPoblacion } from 'src/app/interfaces/comercio';
 import { PersonajeEquipoPiezaDto } from 'src/app/interfaces/personajes-api';
-import { conDanosDeSiempre, formatoNumero, nombreConConjuro, textoConSigno, textoDanosDeSiempre, textoFortificacion, textoIncrementoDistancia, textoMejora, textoMejoraSegunElPoder, textoPeso, textoPrecio, textosDeCasos, textoTamano } from './equipo-texto';
+import { casosALaVenta, danoALaVenta, formatoNumero, nombreConConjuro, textoConSigno, textoDanosDeSiempre, textoFortificacion, textoIncrementoDistancia, textoMejora, textoMejoraSegunElPoder, textoPeso, textoPrecio, textoTamano } from './equipo-texto';
 
 /** El nombre de una población; el generador puede dejarla sin él. */
 export function nombrePoblacion(poblacion: { nombre: string | null; } | null | undefined): string {
@@ -95,14 +95,14 @@ export function nombreDePieza(pieza: PersonajeEquipoPiezaDto | null, porDefecto 
 
 /** Lo que un arma o una munición a la venta solo suma en un caso, una línea cada cosa: «En un crítico, más 1d10 de fuego». */
 export function casosDelDetalle(detalle: FilaMercancia['detalle']): string[] {
-    return textosDeCasos(detalle?.arma?.danosExtra ?? detalle?.municion?.danosExtra ?? []);
+    return casosALaVenta(detalle?.arma?.danosExtra ?? detalle?.municion?.danosExtra ?? []);
 }
 
 /** Las cifras de una pieza a la venta (sus aptitudes van en el nombre): «Tamaño pequeño · Daño 1d6+1 · 19-20/x2 · +1 al ataque · 2 lb», «CA +5 · Destreza máxima +3 · 20 lb». */
 export function textoDetalle({ detalle, peso }: Pick<FilaMercancia, 'detalle' | 'peso'>): string {
     const { arma, armadura, municion, fortificacion } = detalle ?? { arma: null, armadura: null, municion: null, fortificacion: null };
     const ataques = arma ? [arma.ataque, arma.ataque2].filter((ataque): ataque is number => !!ataque).map((ataque) => textoConSigno(ataque)).join('/') : '';
-    const dano = arma ? conDanosDeSiempre(arma.dano ?? '', arma.danosExtra) : '';
+    const dano = arma ? danoALaVenta(arma.dano ?? '', arma.danosExtra) : '';
     const deLaMunicion = textoDanosDeSiempre(municion?.danosExtra ?? []);
     return [
         textoTamano(detalle?.tamano),

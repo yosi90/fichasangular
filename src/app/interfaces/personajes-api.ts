@@ -687,8 +687,12 @@ export interface CriticoEnUnCasoDto {
     texto: string;
 }
 
-/** Los dados que añade una aptitud a un arma o a su munición (el fuego de *flamígera*), API 1.104.0. */
+/**
+ * Los dados que añade una aptitud a un arma o a su munición (el fuego de *flamígera*), API 1.104.0. `cabeza`, en una tienda, la
+ * del arma doble que los da (API 1.105.0).
+ */
 export interface DanoExtraDto {
+    cabeza?: number | null;
     dados: string;
     tipoDano: string | null;
     condicion: string | null;
@@ -756,8 +760,8 @@ export interface PersonajeEquipoPiezaDto {
     /** Cómo se consume en una sesión (API 1.94.0); `null`, no se consume. */
     consumo: ConsumoDePieza | null;
     notas: string | null;
-    /** Mientras se mejora no se puede usar, vender ni perder: quién la tiene y desde qué día se recoge (API 1.104.0). */
-    encargo: { id: number; nombre: string; quien: QuienHace; lugar: string | null; diaEntrega: number; } | null;
+    /** Mientras se mejora no se puede usar, vender ni perder: quién la tiene, desde qué día se recoge (API 1.104.0) y si ya está `listo` (API 1.105.0). */
+    encargo: { id: number; nombre: string; quien: QuienHace; lugar: string | null; diaEntrega: number; listo?: boolean; } | null;
     /** Los otros objetos cuyo poder se le ha añadido. */
     poderes: PersonajeNombreIdDto[];
     /** Peso de todas las unidades, con el tamaño y el material; `null` si el catálogo no lo dice. */

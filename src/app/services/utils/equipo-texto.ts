@@ -50,7 +50,7 @@ export function textoDanosDeSiempre(extras: readonly DanoExtraDto[]): string {
 }
 
 /** El daño con los dados que suma en todos los golpes: «1d8+5 más 1d6 de fuego». */
-export function conDanosDeSiempre(dano: string, extras: readonly DanoExtraDto[]): string {
+function conDanosDeSiempre(dano: string, extras: readonly DanoExtraDto[]): string {
     return [dano, textoDanosDeSiempre(extras)].filter(Boolean).join(' más ');
 }
 
@@ -327,7 +327,7 @@ export function textoDanoDelArma(pieza: PersonajeEquipoPiezaDto): string {
 }
 
 /** Lo que dice cada ataque de un arma, una vez cada cosa. En una doble, lo que es de una sola cabeza lo dice. */
-function sinRepetirPorCabezas(ataques: readonly PersonajeAtaqueConArmaDto[], loQueDice: (ataque: PersonajeAtaqueConArmaDto) => string[]): string[] {
+function sinRepetirPorCabezas<T extends { cabeza: number | null; }>(ataques: readonly T[], loQueDice: (ataque: T) => string[]): string[] {
     const deCada = ataques.map((ataque) => ({ cabeza: ataque.cabeza, textos: loQueDice(ataque) }));
     const cabezas = new Set(ataques.map(({ cabeza }) => cabeza)).size;
     return [...new Set(deCada.flatMap(({ textos }) => textos))].map((texto) => {
@@ -344,6 +344,24 @@ export function casosDeLosAtaques(ataques: readonly PersonajeAtaqueConArmaDto[])
 /** Los dados que suma en todos los golpes, aparte del daño: «Más 1d6 de fuego». */
 export function danosAparte(ataques: readonly PersonajeAtaqueConArmaDto[]): string[] {
     return sinRepetirPorCabezas(ataques, ({ danosExtra }) => [textoDanosDeSiempre(danosExtra)].filter(Boolean).map((dados) => `Más ${dados}`));
+}
+
+/** Los dados de una pieza a la venta, de cada cabeza si es un arma doble. */
+function porCabezas(extras: readonly DanoExtraDto[]): { cabeza: number | null; danosExtra: DanoExtraDto[]; }[] {
+    return extras.some((extra) => !!extra.cabeza)
+        ? [1, 2].map((cabeza) => ({ cabeza, danosExtra: extras.filter((extra) => (extra.cabeza ?? cabeza) === cabeza) }))
+        : [{ cabeza: null, danosExtra: [...extras] }];
+}
+
+/** El daño de un arma a la venta con los dados que suma siempre: «1d6+1/1d6 más 1d6 de fuego (cabeza 1)». */
+export function danoALaVenta(dano: string, extras: readonly DanoExtraDto[]): string {
+    const dados = sinRepetirPorCabezas(porCabezas(extras), ({ danosExtra }) => danosExtra.filter((extra) => !extra.condicion).map((extra) => dadosJuntos([extra])));
+    return [dano, unirLista(dados, 'y')].filter(Boolean).join(' más ');
+}
+
+/** Lo que un arma a la venta solo suma en un caso: «En un crítico, más 1d10 de fuego (cabeza 1)». */
+export function casosALaVenta(extras: readonly DanoExtraDto[]): string[] {
+    return sinRepetirPorCabezas(porCabezas(extras), ({ danosExtra }) => textosDeCasos(danosExtra));
 }
 
 /** Lo de `casosDeLosAtaques` de una pieza del equipo; de una munición, lo que añade al arma que la dispara. */
@@ -442,10 +460,12 @@ export function nombreConCantidad(pieza: { nombre: string; cantidad: number; }):
     return pieza.cantidad > 1 ? `${pieza.nombre} ×${pieza.cantidad}` : pieza.nombre;
 }
 
-/** Una pieza que se está mejorando, con quién la tiene y desde qué día se recoge; vacío si no lo está. */
+/** Una pieza que se está mejorando: quién la tiene y desde qué día se recoge o, ya acabada, dónde; vacío si no lo está. */
 export function textoEncargoPieza(encargo: PersonajeEquipoPiezaDto['encargo'] | undefined): string {
     if (!encargo)
         return '';
+    if (encargo.listo)
+        return `Lista para recoger${encargo.quien === 'poblacion' && encargo.lugar ? ` en ${encargo.lugar}` : ''}`;
     const quien = encargo.quien === 'personaje' ? 'La está mejorando él mismo' : `La mejoran en ${encargo.lugar ?? 'una población'}`;
     return `${quien}: se recoge desde el día ${encargo.diaEntrega}`;
 }

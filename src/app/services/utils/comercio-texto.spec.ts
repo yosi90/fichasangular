@@ -68,4 +68,18 @@ describe('comercio-texto', () => {
             .toEqual(['Contra malignos, más 2d6']);
         expect(casosDelDetalle(null)).toEqual([]);
     });
+
+    it('un arma doble a la venta: lo que está en las dos cabezas, una vez; lo de una, con cuál es', () => {
+        const extra = (dados: string, tipoDano: string | null, cabeza: number, condicion: string | null = null) => ({ dados, tipoDano, condicion, cabeza });
+        const de = (...danosExtra: object[]) => ({
+            ...DETALLE_VACIO, arma: { dano: '1d6+1/1d6', critico: 'x2', ataque: 1, ataque2: null, danosExtra, incrementoDistancia: null, mejoraPorPoder: null },
+        }) as any;
+        const dano = (detalle: any) => textoDetalle({ detalle, peso: null }).split(' · ')[0];
+
+        expect(dano(de(extra('1d6', 'Fuego', 1)))).toBe('Daño 1d6+1/1d6 más 1d6 de fuego (cabeza 1)');
+        expect(dano(de(extra('1d6', 'Fuego', 1), extra('1d6', 'Fuego', 2)))).toBe('Daño 1d6+1/1d6 más 1d6 de fuego');
+        expect(dano(de(extra('1d6', 'Fuego', 1), extra('1d6', 'Fuego', 2), extra('1d6', 'Frío', 2)))).toBe('Daño 1d6+1/1d6 más 1d6 de fuego y 1d6 de frío (cabeza 2)');
+        expect(casosDelDetalle(de(extra('1d10', 'Fuego', 1, 'en un crítico'), extra('2d6', null, 1, 'contra malignos'), extra('2d6', null, 2, 'contra malignos'))))
+            .toEqual(['En un crítico, más 1d10 de fuego (cabeza 1)', 'Contra malignos, más 2d6']);
+    });
 });

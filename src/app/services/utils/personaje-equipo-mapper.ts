@@ -51,7 +51,7 @@ function encargoDeLaPieza(raw: any): PersonajeEquipoPiezaDto['encargo'] {
     return raw && typeof raw === 'object'
         ? {
             id: toNumber(raw.id), nombre: toText(raw.nombre), quien: leerQuienHace(raw.quien),
-            lugar: toNullableText(raw.lugar), diaEntrega: toNumber(raw.diaEntrega),
+            lugar: toNullableText(raw.lugar), diaEntrega: toNumber(raw.diaEntrega), listo: toBoolean(raw.listo),
         }
         : null;
 }
@@ -125,6 +125,7 @@ export function normalizarPiezasEquipo(raw: any): PersonajeEquipoPiezaDto[] {
 export function leerDanosExtra(raw: any): DanoExtraDto[] {
     return toArray(raw).map((extra: any) => ({
         dados: toText(extra?.dados), tipoDano: toNullableText(extra?.tipoDano?.nombre), condicion: toNullableText(extra?.condicion),
+        ...(toNumberOrNull(extra?.cabeza) === null ? {} : { cabeza: toNumber(extra.cabeza) }),
     }));
 }
 
