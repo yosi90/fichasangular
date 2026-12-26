@@ -1,0 +1,102 @@
+@use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+
+.pregunta
+    width: min(440px, calc(100vw - 24px))
+
+    // Al lado de los dos botones, sin bajarlos.
+    .formulario__nota
+        flex-basis: 120px
+
+.pregunta__texto
+    margin: 0
+    font-size: 14px
+    color: $ficha-texto
+
+.pregunta__opciones
+    display: flex
+    flex-direction: column
+    gap: 6px
+    min-width: 0
+    margin: 0
+    padding: 0
+    border: 0
+
+    .comercio-titulo
+        margin-bottom: 8px
+        padding: 0
+
+.pregunta__opcion
+    display: flex
+    align-items: flex-start
+    gap: 12px
+    padding: 10px 12px
+    border: 1px solid transparent
+    border-radius: 4px
+    background: $ficha-fila-alterna
+    font-size: 14px
+    color: $ficha-texto
+    cursor: pointer
+
+    input
+        flex: none
+        width: 18px
+        height: 18px
+        margin: 1px 0 0
+        accent-color: $active
+
+    small
+        display: block
+        font-size: 13px
+        color: $ficha-texto-suave
+
+    &:has(input:checked)
+        border-color: $active
+        background: $ficha-elegida
+
+    &:has(input:focus-visible)
+        outline: 2px solid $active
+        outline-offset: 2px
+
+.pregunta__campo
+    display: flex
+    align-items: flex-end
+    gap: 12px
+
+    .comercio-campo
+        flex: 1
+
+    .comercio-nota
+        padding-bottom: 10px
+
+.pregunta__partes, .pregunta__conjuros
+    margin: 0
+    padding: 0
+    list-style: none
+
+.pregunta__partes li
+    display: flex
+    flex-wrap: wrap
+    justify-content: space-between
+    gap: 2px 12px
+    padding: 9px 0
+    border-bottom: 1px solid $ficha-separador
+    font-size: 14px
+    color: $ficha-texto
+
+    &:last-child
+        border-bottom: 0
+
+    b
+        font-weight: 500
+        color: $ficha-blanco
+
+    small
+        flex: 1 1 100%
+        font-size: 13px
+        color: $ficha-texto-suave
+
+.pregunta__conjuros .comercio-enlace
+    font-size: inherit
+    font-weight: 400
+    color: inherit

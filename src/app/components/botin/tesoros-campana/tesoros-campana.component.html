@@ -1,0 +1,110 @@
+<div class="tesoros__crear">
+    <button mat-flat-button type="button" class="comercio-accion" [disabled]="ocupado" (click)="abrirNuevo()">Nuevo tesoro</button>
+</div>
+<div role="status">
+    @if (aviso) {
+        <div class="comercio-aviso">
+            <span>{{aviso.texto}}</span>
+            @if (aviso.idReparto) { <button mat-stroked-button type="button" [disabled]="ocupado" (click)="deshacer()">Deshacer</button> }
+            <button type="button" mat-icon-button aria-label="Quitar el aviso" (click)="aviso = null"><mat-icon data-icono="accion">close</mat-icon></button>
+        </div>
+    }
+</div>
+@if (error) {
+    <div class="bloque-error comercio-error" role="alert">
+        {{error}}
+        <button mat-stroked-button type="button" (click)="cargar()">Reintentar</button>
+    </div>
+}
+@if (botin) {
+    <section class="comercio-tarjeta" aria-labelledby="tesoros-botin" [attr.aria-busy]="ocupado">
+        <h3 class="comercio-titulo" id="tesoros-botin">El botín del grupo</h3>
+        @if (vacio) { <p class="comercio-nota">No queda nada.</p> }
+        <ul class="comercio-lista">
+            <li class="comercio-lista__fila">
+                <div class="comercio-lista__datos"><span class="comercio-lista__nombre">{{textoPrecio(botin.po)}}</span></div>
+                <button type="button" mat-icon-button [disabled]="ocupado" aria-label="Cambiar el dinero del botín" matTooltip="Cambiar el dinero" (click)="cambiarDinero()"><mat-icon data-icono="accion">edit</mat-icon></button>
+            </li>
+            @for (o of botin.objetos; track o.id) {
+                <li class="comercio-lista__fila" [class.tesoros__maldita]="o.master?.maldita">
+                    <div class="comercio-lista__datos">
+                        <span class="comercio-lista__nombre">{{nombreDelBotin(o)}}
+                            @if (o.sinIdentificar) { <span class="comercio-etiqueta">Sin identificar</span> }
+                            @if (o.master?.maldita) { <span class="comercio-etiqueta comercio-etiqueta--aviso">Maldita</span> }
+                        </span>
+                        @if (o.master?.maldita && !o.master?.descubierta) { <span class="comercio-lista__bajo">{{textoMaldita(o.master!.maldita!)}}</span> }
+                        <span class="comercio-lista__bajo">{{lineaDelMaster(o, 'Ven')}}</span>
+                    </div>
+                    <button type="button" mat-icon-button [matMenuTriggerFor]="menu" [disabled]="ocupado" [attr.aria-label]="'Más acciones: ' + nombreDelBotin(o)"><mat-icon data-icono="accion">more_vert</mat-icon></button>
+                    <mat-menu #menu="matMenu">
+                        <button mat-menu-item type="button" (click)="darA(o)">Dar a…</button>
+                        @if (o.sinIdentificar) {
+                            <button mat-menu-item type="button" (click)="identificar(o)">Identificar</button>
+                            <button mat-menu-item type="button" (click)="cambiarLoQueVe(o)">Cambiar lo que ven</button>
+                        }
+                        <button mat-menu-item type="button" (click)="quitarDelBotin(o)">Quitar</button>
+                    </mat-menu>
+                </li>
+            }
+        </ul>
+    </section>
+
+    @if (cogido.length > 0) {
+        <section class="tesoros__cogido" aria-labelledby="tesoros-cogido" [attr.aria-busy]="ocupado">
+            <div class="tesoros__fila">
+                <h3 class="comercio-titulo" id="tesoros-cogido">Lo que han cogido</h3>
+                <div class="comercio-conmutador" role="group" aria-label="Qué se ve">
+                    <button type="button" [attr.aria-pressed]="!soloSinIdentificar" (click)="soloSinIdentificar = false">Todo</button>
+                    <button type="button" [attr.aria-pressed]="soloSinIdentificar" (click)="soloSinIdentificar = true">Sin identificar</button>
+                </div>
+            </div>
+            @if (filasALaVista.length < 1) {
+                <p class="comercio-nota">Todo está identificado.</p>
+            } @else {
+                <div class="comercio-tabla__marco">
+                    <table class="comercio-tabla">
+                        <thead><tr><th scope="col">Qué</th><th scope="col">Quién lo tiene</th><th scope="col"><span class="solo-lectores">Más acciones</span></th></tr></thead>
+                        <tbody>
+                            @for (f of filasALaVista; track f.clave) {
+                                <tr [class.tesoros__maldita]="f.sinIdentificar?.master?.maldita">
+                                    <td>
+                                        <span class="comercio-tabla__nombre">{{f.nombre}}
+                                            @if (f.sinIdentificar) { <span class="comercio-etiqueta">Sin identificar</span> }
+                                            @if (f.sinIdentificar?.master?.maldita) { <span class="comercio-etiqueta comercio-etiqueta--aviso">Maldita</span> }
+                                        </span>
+                                        @if (f.sinIdentificar?.master?.maldita; as maldita) { <span class="comercio-tabla__bajo">{{textoMaldita(maldita)}}</span> }
+                                        @if (f.linea) { <span class="comercio-tabla__bajo">{{f.linea}}</span> }
+                                    </td>
+                                    <td>{{f.de?.nombre}} @if (f.motivo) { <span class="comercio-tabla__bajo">{{f.motivo}}</span> }</td>
+                                    <td class="comercio-tabla__acciones">
+                                        @if (f.de && !f.motivo) {
+                                            <button type="button" mat-icon-button [matMenuTriggerFor]="menuCogido" [disabled]="ocupado" [attr.aria-label]="'Más acciones: ' + f.nombre + ', de ' + f.de.nombre"><mat-icon data-icono="accion">more_vert</mat-icon></button>
+                                            <mat-menu #menuCogido="matMenu">
+                                                <button mat-menu-item type="button" (click)="devolver(f)">Devolver al botín</button>
+                                                <button mat-menu-item type="button" (click)="pasar(f)">Pasar a otro</button>
+                                                @if (f.sinIdentificar; as objeto) {
+                                                    <button mat-menu-item type="button" (click)="identificar(objeto)">Identificar</button>
+                                                    <button mat-menu-item type="button" (click)="cambiarLoQueVe(objeto)">Cambiar lo que ve</button>
+                                                }
+                                                <button mat-menu-item type="button" (click)="quitar(f)">Quitar</button>
+                                            </mat-menu>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+} @else if (!error) {
+    <div class="comercio-esqueleto" role="status"><span class="solo-lectores">Cargando el botín…</span><i></i><i></i></div>
+}
+
+@if (pregunta) {
+    <app-pregunta-botin [pregunta]="pregunta" (cerrada)="pregunta = null"></app-pregunta-botin>
+}
+@if (nuevoAbierto) {
+    <app-nuevo-tesoro [idCampana]="idCampana" [lugar]="campana" (dejado)="alDejar($event)" (cerrada)="nuevoAbierto = false"></app-nuevo-tesoro>
+}

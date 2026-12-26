@@ -1,0 +1,97 @@
+<section class="comercio-tarjeta" aria-labelledby="botin-grupo-titulo" [attr.aria-busy]="ocupado || !botin">
+    <div class="botin__fila">
+        <h3 class="comercio-titulo" id="botin-grupo-titulo">El botín del grupo</h3>
+        @if (losSuyos.length > 1) {
+            <label class="comercio-campo botin__quien">
+                Lo coge
+                <select [ngModel]="quien?.id" [disabled]="ocupado" (ngModelChange)="elegir($event)">
+                    @for (p of losSuyos; track p.id) { <option [ngValue]="p.id">{{p.nombre}}</option> }
+                </select>
+            </label>
+        }
+    </div>
+    <div role="status">
+        @if (aviso) {
+            <div class="comercio-aviso">
+                <span>{{aviso}}</span>
+                <button type="button" mat-icon-button aria-label="Quitar el aviso" (click)="aviso = ''"><mat-icon data-icono="accion">close</mat-icon></button>
+            </div>
+        }
+    </div>
+    @if (error) {
+        <div class="bloque-error comercio-error" role="alert">
+            {{error}}
+            <button mat-stroked-button type="button" (click)="cargar()">Reintentar</button>
+        </div>
+    }
+    @if (botin) {
+        @if (quien && !quien.sesionAbierta && !vacio) {
+            <div class="comercio-aviso">
+                <span>{{quien.nombre}} no tiene una sesión abierta.</span>
+                <button mat-flat-button type="button" class="comercio-accion" [disabled]="ocupado" (click)="abrirSesion()">{{siguiente ? 'Abrir la sesión ' + siguiente : 'Abrir una sesión'}}</button>
+            </div>
+        }
+        @if (vacio) {
+            <p class="comercio-nota">No queda nada.</p>
+        } @else {
+            <div class="botin__fila">
+                <span class="botin__dinero">{{textoPrecio(botin.po)}}</span>
+                @if (botin.po > 0 && quien) {
+                    <div class="comercio-acciones">
+                        <button mat-stroked-button type="button" [disabled]="!puedeCoger" (click)="cogerDinero()">Coger dinero</button>
+                        <button mat-stroked-button type="button" [disabled]="ocupado" (click)="partesIguales()">Partes iguales</button>
+                    </div>
+                }
+            </div>
+            <ul class="comercio-lista">
+                @for (o of botin.objetos; track o.id) {
+                    <li class="comercio-lista__fila">
+                        <div class="comercio-lista__datos">
+                            <span class="comercio-lista__nombre">{{nombreDelBotin(o)}} @if (o.sinIdentificar) { <span class="comercio-etiqueta">Sin identificar</span> }</span>
+                            <span class="comercio-lista__bajo">{{textoDeDonde(o)}}</span>
+                        </div>
+                        @if (quien) {
+                            <button mat-stroked-button type="button" [disabled]="!puedeCoger" [attr.aria-label]="'Coger: ' + nombreDelBotin(o)" (click)="coger(o)">Coger</button>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    } @else if (!error) {
+        <div class="comercio-esqueleto" role="status"><span class="solo-lectores">Cargando el botín…</span><i></i><i></i></div>
+    }
+</section>
+
+@if (conCogido && botin && hayCogido) {
+    <section class="comercio-tarjeta" aria-labelledby="botin-cogido-titulo">
+        <h3 class="comercio-titulo" id="botin-cogido-titulo">Ya cogido</h3>
+        <ul class="comercio-lista">
+            @for (o of botin.cogido.objetos; track o.id) {
+                <li class="comercio-lista__fila">
+                    <div class="comercio-lista__datos">
+                        <span class="comercio-lista__nombre">{{nombreDelBotin(o)}} @if (o.sinIdentificar) { <span class="comercio-etiqueta">Sin identificar</span> }</span>
+                        <span class="comercio-lista__bajo">{{o.personaje?.nombre ?? noSeVe}}@if (o.motivo) { · {{o.motivo.mensaje}} }</span>
+                    </div>
+                    @if (o.devolvibles > 0 && o.mio) {
+                        <button mat-stroked-button type="button" [disabled]="ocupado" [attr.aria-label]="'Devolver: ' + nombreDelBotin(o)" (click)="devolver(o)">Devolver</button>
+                    }
+                </li>
+            }
+            @for (d of botin.cogido.dinero; track $index) {
+                <li class="comercio-lista__fila">
+                    <div class="comercio-lista__datos">
+                        <span class="comercio-lista__nombre">{{textoPrecio(d.po)}}</span>
+                        <span class="comercio-lista__bajo">{{d.personaje?.nombre ?? noSeVe}}@if (d.motivo) { · {{d.motivo.mensaje}} }</span>
+                    </div>
+                    @if (d.devolvible > 0 && d.mio) {
+                        <button mat-stroked-button type="button" [disabled]="ocupado" [attr.aria-label]="'Devolver dinero de ' + d.personaje?.nombre" (click)="devolverDinero(d)">Devolver</button>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@if (pregunta) {
+    <app-pregunta-botin [pregunta]="pregunta" (cerrada)="pregunta = null"></app-pregunta-botin>
+}

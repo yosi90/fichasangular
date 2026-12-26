@@ -1,0 +1,43 @@
+@use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/marco' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../../comercio/comercio' as comercio
+
+:host
+    display: grid
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr))
+    gap: 12px
+    align-items: start
+    min-width: 0
+
+@include comercio.piezas
+@include comercio.lista
+@include comercio.aviso
+
+.botin__fila
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    justify-content: space-between
+    gap: 8px 12px
+
+.botin__quien
+    min-width: 160px
+
+.botin__dinero
+    font-size: 20px
+    font-weight: 500
+    color: $ficha-blanco
+
+@include movil
+    .comercio-tarjeta
+        padding: 12px 14px
+
+    .comercio-tarjeta button
+        min-height: 44px
+
+    .botin__fila .comercio-acciones
+        flex: 1 1 100%
+
+        button
+            flex: 1 1 auto

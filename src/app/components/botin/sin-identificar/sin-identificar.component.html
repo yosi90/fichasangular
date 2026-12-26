@@ -1,0 +1,33 @@
+<dialog #dialogo class="formulario formulario--estrecho sin-identificar" aria-labelledby="sin-identificar-titulo" (close)="alCerrar()" (keydown.escape)="$event.stopPropagation()">
+    <div class="formulario__marco">
+        <header class="formulario__cabecera">
+            <h2 id="sin-identificar-titulo" class="formulario__titulo">{{nombreDelBotin(objeto)}}</h2>
+            <button type="button" class="formulario__cerrar" aria-label="Cerrar" (click)="cerrar()"><mat-icon data-icono="accion">close</mat-icon></button>
+        </header>
+        <div class="formulario__cuerpo">
+            <div><span class="comercio-etiqueta">Sin identificar</span></div>
+            @if (objeto.tesoro) {
+                <dl class="sin-identificar__dato"><dt>Salió en</dt><dd>{{objeto.tesoro}}</dd></dl>
+            }
+            @if (conjuros.length > 0 || objeto.conSorbo) {
+                <section aria-labelledby="sin-identificar-como">
+                    <h3 class="comercio-titulo" id="sin-identificar-como">Cómo se identifica</h3>
+                    <ul class="comercio-lista">
+                        @if (objeto.conSorbo) { <li class="sin-identificar__como">Probando un sorbo</li> }
+                        @for (c of conjuros; track c.idConjuro) {
+                            <li class="sin-identificar__como">
+                                <button type="button" class="comercio-enlace" (click)="verConjuro(c)">{{c.nombre}}</button>
+                                <span class="comercio-lista__bajo">{{textoComoSeIdentifica(c)}}</span>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+        @if (alDevolver) {
+            <footer class="formulario__pie">
+                <button mat-stroked-button type="button" (click)="devolver()">Devolver al botín</button>
+            </footer>
+        }
+    </div>
+</dialog>

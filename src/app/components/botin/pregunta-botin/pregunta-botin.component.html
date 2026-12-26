@@ -1,0 +1,58 @@
+<dialog #dialogo class="formulario formulario--estrecho pregunta" aria-labelledby="pregunta-botin-titulo" (cancel)="alCancelar($event)" (close)="cerrada.emit()"
+    (keydown.escape)="$event.stopPropagation()">
+    <form class="formulario__marco" (ngSubmit)="confirmar()">
+        <header class="formulario__cabecera">
+            <h2 id="pregunta-botin-titulo" class="formulario__titulo">{{pregunta.titulo}}</h2>
+            <button type="button" class="formulario__cerrar" aria-label="Cerrar" [disabled]="guardando" (click)="cerrar()"><mat-icon data-icono="accion">close</mat-icon></button>
+        </header>
+        <div class="formulario__cuerpo">
+            @if (pregunta.texto) {
+                <p class="pregunta__texto">{{pregunta.texto}} @if (pregunta.maldita) { <span class="comercio-etiqueta comercio-etiqueta--aviso">Maldita</span> }</p>
+            }
+            @if (pregunta.opciones; as opciones) {
+                <fieldset class="pregunta__opciones">
+                    <legend [class]="opciones.aLaVista ? 'comercio-titulo' : 'solo-lectores'">{{opciones.leyenda}}</legend>
+                    @for (o of opciones.lista; track o.valor) {
+                        <label class="pregunta__opcion">
+                            <input type="radio" name="opcion" [value]="o.valor" [(ngModel)]="opcion">
+                            <span>{{o.nombre}} @if (o.nota) { <small>{{o.nota}}</small> }</span>
+                        </label>
+                    }
+                </fieldset>
+            }
+            @for (campo of pregunta.campos ?? []; track campo.clave) {
+                <div class="pregunta__campo">
+                    <label class="comercio-campo">
+                        {{campo.etiqueta}}
+                        @if (campo.tipo === 'texto') {
+                            <input type="text" autocomplete="off" [name]="campo.clave" [attr.maxlength]="campo.maximo ?? 100" [(ngModel)]="valores[campo.clave]">
+                        } @else {
+                            <input type="number" min="0" [name]="campo.clave" [attr.max]="campo.maximo ?? null" [step]="campo.tipo === 'po' ? 0.01 : 1"
+                                [attr.inputmode]="campo.tipo === 'po' ? 'decimal' : 'numeric'" [(ngModel)]="valores[campo.clave]">
+                        }
+                    </label>
+                    @if (campo.deCuantas && campo.maximo) { <span class="comercio-nota">de {{formatoNumero(campo.maximo)}}</span> }
+                </div>
+            }
+            @if (pregunta.partes; as partes) {
+                <ul class="pregunta__partes">
+                    @for (p of partes; track $index) {
+                        <li><b>{{p.nombre}}</b><span>{{textoPrecio(p.po)}}</span> @if (p.nota) { <small>{{p.nota}}</small> }</li>
+                    }
+                </ul>
+            }
+            @if (pregunta.conjuros?.length) {
+                <ul class="pregunta__conjuros comercio-nota">
+                    @for (c of pregunta.conjuros; track c.idConjuro) {
+                        <li>Con <button type="button" class="comercio-enlace" (click)="verConjuro(c)">{{c.nombre.toLowerCase()}}</button>, {{textoDescubreLaMaldicion(c)}}.</li>
+                    }
+                </ul>
+            }
+        </div>
+        <footer class="formulario__pie">
+            <p class="formulario__nota" [class.comercio-motivo]="error" [class.comercio-nota]="!error" role="status">{{error || motivo || ''}}</p>
+            <button mat-stroked-button type="button" [disabled]="guardando" (click)="cerrar()">Cancelar</button>
+            <button mat-flat-button type="submit" class="comercio-accion" [disabled]="guardando || motivo !== null">{{pregunta.boton}}</button>
+        </footer>
+    </form>
+</dialog>

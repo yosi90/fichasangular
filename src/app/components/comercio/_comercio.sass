@@ -283,3 +283,173 @@
             font-size: 13px
             font-weight: 400
             color: $ficha-texto-suave
+
+// Una lista de cosas, cada una con lo suyo debajo y su botón o su menú a la derecha (el botín del grupo).
+@mixin lista
+    .comercio-lista
+        margin: 0
+        padding: 0
+        list-style: none
+
+    .comercio-lista__fila
+        display: flex
+        align-items: center
+        gap: 6px 12px
+        min-height: 44px
+        padding: 6px 0
+        border-bottom: 1px solid $ficha-separador
+
+        &:last-child
+            border-bottom: 0
+
+    .comercio-lista__datos
+        flex: 1
+        min-width: 0
+        overflow-wrap: anywhere
+
+    .comercio-lista__nombre
+        font-size: 14px
+        font-weight: 500
+        color: $ficha-blanco
+
+        .comercio-etiqueta
+            margin-left: 4px
+
+    .comercio-lista__bajo
+        display: block
+        font-size: 13px
+        color: $ficha-texto-suave
+
+// Lo que ha pasado o falta por hacer, con su botón a la derecha.
+@mixin aviso
+    .comercio-aviso
+        display: flex
+        flex-wrap: wrap
+        align-items: center
+        gap: 6px 12px
+        min-height: 48px
+        padding: 4px 8px 4px 14px
+        border-left: 3px solid $active
+        border-radius: 4px
+        background: $ficha-fila-alterna
+        font-size: 14px
+        color: $ficha-texto
+
+        > span
+            flex: 1 1 200px
+
+// Un interruptor sin Material: una casilla con su nombre, con la forma de los del tema.
+@mixin interruptor
+    .comercio-interruptor
+        display: inline-flex
+        align-items: center
+        gap: 10px
+        min-height: 32px
+        font-size: 14px
+        color: $ficha-texto
+        cursor: pointer
+
+        input
+            appearance: none
+            position: relative
+            flex: none
+            width: 36px
+            height: 20px
+            margin: 0
+            border-radius: 10px
+            background: $accent
+            cursor: pointer
+
+            &::after
+                content: ''
+                position: absolute
+                top: 2px
+                left: 2px
+                width: 16px
+                height: 16px
+                border-radius: 50%
+                background: #fff
+                transition: left .12s
+
+            &:checked
+                background: $active
+
+            &:checked::after
+                left: 18px
+
+            &:focus-visible
+                outline: 2px solid $active
+                outline-offset: 2px
+
+            &:disabled
+                opacity: .5
+                cursor: default
+
+// Lo maldito, que solo ve el máster: su fila, en ámbar.
+@mixin maldito
+    background: color-mix(in srgb, #{$ficha-aviso} 12%, #{$ficha-tarjeta})
+
+    .comercio-tabla__bajo, .comercio-lista__bajo
+        color: $ficha-texto
+
+// Una pantalla sobre toda la web, con su cabecera, su ✕ y lo de dentro con su desplazamiento (la tienda, un tesoro nuevo).
+@mixin capa
+    position: fixed
+    inset: 0
+    z-index: 1000
+    display: flex
+    flex-direction: column
+    background: $contrast
+    color: #e6e9eb
+    @include en-claro
+        color: var(--rol-texto)
+
+@mixin capa-cabecera
+    // Pizarra también en el claro, como las demás cabeceras.
+    @include zona-oscura
+    display: flex
+    align-items: center
+    gap: 12px
+    flex-shrink: 0
+    min-height: 56px
+    padding: 0 12px 0 24px
+    background: var(--rol-cabecera)
+    @include cabecera-raya
+    @include movil
+        padding-left: 16px
+
+@mixin capa-textos
+    display: flex
+    flex-grow: 1
+    flex-wrap: wrap
+    align-items: baseline
+    gap: 2px 14px
+    min-width: 0
+    padding: 8px 0
+
+@mixin capa-titulo
+    margin: 0
+    font-size: 18px
+    font-weight: 500
+    color: var(--rol-texto-fuerte)
+    outline: none
+
+@mixin capa-subtitulo
+    font-size: 14px
+    color: var(--rol-texto-suave)
+
+@mixin capa-cerrar
+    width: 44px
+    height: 44px
+    color: var(--rol-texto-fuerte)
+
+@mixin capa-cuerpo
+    display: flex
+    flex-direction: column
+    flex-grow: 1
+    gap: 12px
+    min-height: 0
+    overflow: auto
+    padding: 16px 20px
+    @include movil
+        padding: 8px

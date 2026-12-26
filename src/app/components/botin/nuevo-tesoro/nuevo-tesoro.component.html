@@ -1,0 +1,213 @@
+<div class="tesoro" role="dialog" aria-modal="true" aria-labelledby="nuevo-tesoro-titulo" cdkTrapFocus cdkTrapFocusAutoCapture>
+    <header class="tesoro__cabecera">
+        <div class="tesoro__textos">
+            <h2 class="tesoro__titulo" id="nuevo-tesoro-titulo" tabindex="-1" cdkFocusInitial>{{titulo}}
+                @if (tesoro) {
+                    <button type="button" mat-icon-button aria-label="Cambiar el nombre" matTooltip="Cambiar el nombre" [disabled]="ocupado" (click)="cambiarNombre()"><mat-icon data-icono="accion">edit</mat-icon></button>
+                }
+            </h2>
+            <span class="tesoro__subtitulo">{{tesoro && deQue ? lugar + ' · ' + deQue : lugar}}</span>
+            @if (tesoro) { <span class="tesoro__subtitulo tesoro__total">{{textoPrecio(valor.total)}}</span> }
+        </div>
+        <button type="button" mat-icon-button class="tesoro__cerrar" [disabled]="ocupado" aria-label="Cerrar" matTooltip="Cerrar" (click)="cerrar()"><mat-icon data-icono="accion">close</mat-icon></button>
+    </header>
+
+    <div class="tesoro__cuerpo" [attr.aria-busy]="ocupado">
+        @if (error) {
+            <div class="bloque-error comercio-error" role="alert">
+                {{error}}
+                @if (!tesoro) { <button mat-stroked-button type="button" [disabled]="ocupado" (click)="tirar()">Reintentar</button> }
+            </div>
+        }
+        @if (tesoro) {
+            <ng-container [ngTemplateOutlet]="revisar"></ng-container>
+        } @else {
+            <ng-container [ngTemplateOutlet]="elegir"></ng-container>
+        }
+    </div>
+
+    @if (tesoro) {
+        <footer class="tesoro__pie">
+            <button mat-stroked-button type="button" class="tesoro__cancelar" [disabled]="ocupado" (click)="cerrar()">Cancelar</button>
+            <button mat-stroked-button type="button" class="tesoro__anadir-pie" [disabled]="ocupado || abriendoCatalogo" [matMenuTriggerFor]="anadir">Añadir</button>
+            <button mat-flat-button type="button" class="comercio-accion" [disabled]="ocupado || sinNada" (click)="dejar()">{{personaje ? 'Dárselo a ' + personaje.nombre : 'Dejar al grupo'}}</button>
+        </footer>
+    }
+</div>
+
+<ng-template #elegir>
+    <section class="comercio-tarjeta tesoro__elegir" aria-label="De dónde sale">
+        <div class="comercio-conmutador" role="group" aria-label="De dónde sale">
+            @for (o of origenes; track o.id) {
+                <button type="button" [attr.aria-pressed]="origen === o.id" [disabled]="ocupado" (click)="origen = o.id">{{o.nombre}}</button>
+            }
+        </div>
+        @switch (origen) {
+            @case ('criaturas') {
+                <div class="tesoro__buscar">
+                    <app-catalogo-buscador etiqueta="Añadir una criatura del catálogo" [anadir]="true" [opciones]="opcionesCriaturas" [deshabilitado]="ocupado"
+                        (elegir)="anadirCriatura($event)"></app-catalogo-buscador>
+                    <button mat-stroked-button type="button" [disabled]="ocupado" (click)="anadirOtraCriatura()">Otra criatura</button>
+                </div>
+                @if (criaturas.length > 0) {
+                    <div class="comercio-tabla__marco">
+                        <table class="comercio-tabla tesoro__criaturas">
+                            <thead><tr><th scope="col">Criatura</th><th scope="col" class="comercio-num">VD</th><th scope="col">Tesoro</th><th scope="col" class="comercio-num">Cuántas</th><th scope="col"><span class="solo-lectores">Quitar</span></th></tr></thead>
+                            <tbody>
+                                @for (c of criaturas; track c) {
+                                    <tr>
+                                        <td><span class="comercio-tabla__nombre">{{c.nombre}}</span></td>
+                                        <td class="comercio-num">{{c.vd}}</td>
+                                        <td>{{c.tesoro}}</td>
+                                        <td class="comercio-num"><input type="number" class="tesoro__campo tesoro__cuantas" min="1" [max]="cuantasComoMucho" step="1" [disabled]="ocupado"
+                                            [attr.aria-label]="'Cuántas: ' + c.nombre" [(ngModel)]="c.cuantas"></td>
+                                        <td class="comercio-tabla__acciones"><button type="button" mat-icon-button [disabled]="ocupado" [attr.aria-label]="'Quitar: ' + c.nombre" (click)="quitarCriatura(c)"><mat-icon data-icono="accion">close</mat-icon></button></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            }
+            @case ('nivel') {
+                <label class="comercio-campo tesoro__corto">
+                    Nivel de encuentro
+                    <input type="number" min="1" [max]="nivelMaximo" step="1" [disabled]="ocupado" [(ngModel)]="nivel">
+                </label>
+            }
+            @default {
+                <label class="comercio-campo">
+                    Nombre
+                    <input type="text" autocomplete="off" [maxlength]="letras" [(ngModel)]="nombre">
+                </label>
+                <label class="comercio-campo tesoro__corto">
+                    Dinero (po)
+                    <input type="number" min="0" step="0.01" inputmode="decimal" [(ngModel)]="dinero">
+                </label>
+            }
+        }
+        <div class="tesoro__fila">
+            @if (origen === 'mano') {
+                <span class="comercio-motivo" role="status">{{motivoNoSeguir}}</span>
+                <button mat-flat-button type="button" class="comercio-accion" [disabled]="motivoNoSeguir !== null" (click)="seguir()">Seguir</button>
+            } @else {
+                <label class="comercio-interruptor"><input type="checkbox" role="switch" [disabled]="ocupado" [(ngModel)]="malditos">Puede haber algo maldito</label>
+                <button mat-flat-button type="button" class="comercio-accion" [disabled]="ocupado || motivoNoTirar !== null" (click)="tirar()">{{ocupado ? 'Tirando…' : 'Tirar'}}</button>
+            }
+        </div>
+    </section>
+</ng-template>
+
+<ng-template #revisar>
+    @if (tesoro; as t) {
+        <div class="tesoro__fila tesoro__acciones">
+            @if (seTira) {
+                <button mat-stroked-button type="button" [disabled]="ocupado" (click)="cambiarQueSeTira()">Cambiar qué se tira</button>
+                <button mat-stroked-button type="button" [disabled]="ocupado" (click)="tirar()">Tirar otra vez</button>
+            }
+            <button mat-stroked-button type="button" class="tesoro__anadir" [disabled]="ocupado || abriendoCatalogo" [matMenuTriggerFor]="anadir">{{abriendoCatalogo ? 'Abriendo…' : 'Añadir'}}</button>
+        </div>
+        @for (aviso of t.avisos; track $index) {
+            <div class="comercio-aviso">
+                <span>{{textoDelAviso(aviso)}}</span>
+                <button mat-stroked-button type="button" [disabled]="ocupado || abriendoCatalogo" [matMenuTriggerFor]="anadir">Añadir</button>
+            </div>
+        }
+        @if (sinNada) {
+            <section class="comercio-tarjeta comercio-vacio">{{seTira ? 'No llevaban nada' : 'Aún no hay nada'}}</section>
+        } @else {
+            <dl class="comercio-franja tesoro__franja">
+                <div class="comercio-franja__dato"><dt>En total</dt><dd>{{textoPrecio(valor.total)}}</dd></div>
+                <div class="comercio-franja__dato"><dt>Monedas</dt><dd>{{textoPrecio(valor.monedas)}}</dd></div>
+                <div class="comercio-franja__dato"><dt>Gemas y arte</dt><dd>{{textoPrecio(valor.bienes)}}</dd></div>
+                <div class="comercio-franja__dato"><dt>Objetos</dt><dd>{{textoPrecio(valor.objetos)}}</dd></div>
+            </dl>
+            @if (valor.monedas > 0 || t.bienes.length > 0) {
+                <div class="comercio-tabla__marco">
+                    <table class="comercio-tabla tesoro__tabla">
+                        <thead><tr><th scope="col">Dinero, gemas y arte</th><th scope="col" class="comercio-num">Vale</th><th scope="col"><span class="solo-lectores">Más acciones</span></th></tr></thead>
+                        <tbody>
+                            @if (valor.monedas > 0) {
+                                <tr>
+                                    <td class="tesoro__que"><span class="comercio-tabla__nombre">{{textoMonedas(t.monedas)}}</span></td>
+                                    <td class="comercio-num">{{textoPrecio(valor.monedas)}}</td>
+                                    <td class="comercio-tabla__acciones"><ng-container [ngTemplateOutlet]="mas" [ngTemplateOutletContext]="{ menu: menuMonedas, de: 'el dinero' }"></ng-container></td>
+                                </tr>
+                            }
+                            @for (b of t.bienes; track b) {
+                                <tr>
+                                    <td class="tesoro__que"><span class="comercio-tabla__nombre">{{b.nombre}}</span></td>
+                                    <td class="comercio-num">{{textoPrecio(b.valor)}}</td>
+                                    <td class="comercio-tabla__acciones">
+                                        <ng-container [ngTemplateOutlet]="mas" [ngTemplateOutletContext]="{ menu: menuBien, de: b.nombre }"></ng-container>
+                                        <mat-menu #menuBien="matMenu">
+                                            @if (b.tipo) { <button mat-menu-item type="button" (click)="tirarOtra(b)">Tirar otro en su lugar</button> }
+                                            <button mat-menu-item type="button" (click)="cambiarBien(b)">Cambiar</button>
+                                            <button mat-menu-item type="button" (click)="quitar(b)">Quitar</button>
+                                        </mat-menu>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @if (t.objetos.length > 0) {
+                <div class="comercio-tabla__marco">
+                    <table class="comercio-tabla tesoro__tabla">
+                        <thead><tr><th scope="col">Objetos</th><th scope="col" class="comercio-num">Vale</th><th scope="col">Sin identificar</th><th scope="col">{{personaje ? 'El jugador ve' : 'Los jugadores ven'}}</th><th scope="col"><span class="solo-lectores">Más acciones</span></th></tr></thead>
+                        <tbody>
+                            @for (o of t.objetos; track o) {
+                                <tr [class.tesoro__maldita]="o.maldita">
+                                    <td class="tesoro__que">
+                                        <span class="comercio-tabla__nombre">{{nombreDelBotin(o)}} @if (o.maldita) { <span class="comercio-etiqueta comercio-etiqueta--aviso">Maldita</span> }</span>
+                                        @if (o.maldita) { <span class="comercio-tabla__bajo">{{textoMaldita(o.maldita)}}</span> }
+                                        <span class="comercio-tabla__bajo">{{detalle(o)}}</span>
+                                    </td>
+                                    <td class="comercio-num">{{textoPrecio(o.valor)}}</td>
+                                    <td class="tesoro__oculto">
+                                        @if (o.pieza) {
+                                            <label class="comercio-interruptor"><input type="checkbox" role="switch" [disabled]="ocupado" [attr.aria-label]="'Sin identificar: ' + o.nombre" [(ngModel)]="o.sinIdentificar"><span class="tesoro__estrecho" aria-hidden="true">Sin identificar</span></label>
+                                        }
+                                    </td>
+                                    <td class="tesoro__ven">
+                                        @if (o.sinIdentificar) {
+                                            <input type="text" class="tesoro__campo" autocomplete="off" placeholder="Lo que se ve" [maxlength]="letras" [disabled]="ocupado" [attr.aria-label]="'Qué se ve de: ' + o.nombre" [(ngModel)]="o.ven">
+                                        } @else { <span class="tesoro__lo-que-es">{{nombreDelBotin(o)}}</span> }
+                                    </td>
+                                    <td class="comercio-tabla__acciones">
+                                        <ng-container [ngTemplateOutlet]="mas" [ngTemplateOutletContext]="{ menu: menuObjeto, de: o.nombre }"></ng-container>
+                                        <mat-menu #menuObjeto="matMenu">
+                                            @if (o.categoria) { <button mat-menu-item type="button" (click)="tirarOtra(o)">Tirar otro en su lugar</button> }
+                                            <button mat-menu-item type="button" (click)="cambiarObjeto(o)">Cambiar el objeto</button>
+                                            <button mat-menu-item type="button" (click)="quitar(o)">Quitar</button>
+                                        </mat-menu>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+    }
+</ng-template>
+
+<ng-template #mas let-menu="menu" let-de="de">
+    <button type="button" mat-icon-button [matMenuTriggerFor]="menu" [disabled]="ocupado || abriendoCatalogo" [attr.aria-label]="'Más acciones: ' + de"><mat-icon data-icono="accion">more_vert</mat-icon></button>
+</ng-template>
+
+<mat-menu #menuMonedas="matMenu">
+    <button mat-menu-item type="button" (click)="cambiarMonedas()">Cambiar</button>
+    <button mat-menu-item type="button" (click)="quitarMonedas()">Quitar</button>
+</mat-menu>
+<mat-menu #anadir="matMenu">
+    <button mat-menu-item type="button" (click)="anadirDelCatalogo()">Del catálogo</button>
+    <button mat-menu-item type="button" (click)="anadirSinFicha()">Algo sin ficha</button>
+    <button mat-menu-item type="button" (click)="cambiarMonedas()">Dinero</button>
+</mat-menu>
+
+<ng-container #capa></ng-container>
+@if (pregunta) {
+    <app-pregunta-botin [pregunta]="pregunta" (cerrada)="pregunta = null"></app-pregunta-botin>
+}

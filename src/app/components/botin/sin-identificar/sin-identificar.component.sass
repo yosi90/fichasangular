@@ -1,0 +1,33 @@
+@use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../../comercio/comercio' as comercio
+
+@include comercio.lista
+
+.sin-identificar
+    width: min(440px, calc(100vw - 24px))
+
+    .comercio-titulo
+        margin-bottom: 4px
+        padding: 0
+
+.sin-identificar__dato
+    margin: 0
+    font-size: 14px
+
+    dt
+        font-size: 12px
+        color: $ficha-texto-suave
+
+    dd
+        margin: 2px 0 0
+        color: $ficha-texto
+
+.sin-identificar__como
+    padding: 9px 0
+    border-bottom: 1px solid $ficha-separador
+    font-size: 14px
+    color: $ficha-texto
+
+    &:last-child
+        border-bottom: 0

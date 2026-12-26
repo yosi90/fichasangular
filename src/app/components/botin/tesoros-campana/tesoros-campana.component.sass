@@ -1,0 +1,49 @@
+@use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/marco' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../../comercio/comercio' as comercio
+
+:host
+    display: flex
+    flex-direction: column
+    gap: 12px
+
+@include comercio.piezas
+@include comercio.tabla
+@include comercio.lista
+@include comercio.aviso
+
+.tesoros__cogido
+    display: flex
+    flex-direction: column
+    gap: 10px
+    min-width: 0
+
+.tesoros__fila
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    justify-content: space-between
+    gap: 8px 12px
+
+.comercio-lista__fila.tesoros__maldita
+    @include comercio.maldito
+    margin-inline: -18px
+    padding-inline: 18px
+
+.comercio-tabla tbody tr.tesoros__maldita td
+    @include comercio.maldito
+
+@include movil
+    .comercio-tabla th, .comercio-tabla td
+        padding-inline: 10px
+
+    .comercio-tabla th
+        white-space: normal
+
+    .comercio-tabla .comercio-tabla__acciones
+        padding-inline: 0
+
+    // Las etiquetas pasan a la línea de abajo: alineadas con el nombre.
+    .comercio-tabla__nombre .comercio-etiqueta, .comercio-lista__nombre .comercio-etiqueta
+        margin: 2px 4px 2px 0
