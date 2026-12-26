@@ -1,9 +1,11 @@
 import { ArmaNaturalPersonaje } from 'src/app/interfaces/arma-natural';
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { CambiosArmadura, MaterialCambio, OrigenDescripcion } from 'src/app/interfaces/equipo';
 import {
-    DanoExtraDto, FortificacionDto, IncrementoDistanciaDto, MejoraPorPoderDto, PersonajeAtaqueConArmaDto, PersonajeEquipoPiezaDto, PersonajeModificadorEquipoDto,
+    CriticoEnUnCasoDto, DanoExtraDto, FortificacionDto, IncrementoDistanciaDto, MejoraPorPoderDto, PersonajeAtaqueConArmaDto, PersonajeEquipoPiezaDto, PersonajeModificadorEquipoDto,
     PersonajeTotalDto, ProteccionDeCriticosDto,
 } from 'src/app/interfaces/personajes-api';
+import { mayusculaInicial } from 'src/app/services/utils/formato-registros';
 import { nombreConEspecialidad } from 'src/app/services/utils/habilidad-extra-visible';
 import { nombreConSuExtra } from 'src/app/services/utils/texto-visible';
 
@@ -22,14 +24,38 @@ export function textoPrecio(po: number | null | undefined): string {
     return po === null || po === undefined ? '—' : `${formatoNumero(po)} po`;
 }
 
+/** El tamaño de una pieza, que cambia su daño, su peso y su precio: «Tamaño pequeño»; vacío si es Mediana o si es el de quien la lleva. */
+export function textoTamano(tamano: { nombre: string; } | null | undefined): string {
+    const nombre = tamano?.nombre.toLowerCase() ?? '';
+    return nombre && nombre !== 'mediano' ? `Tamaño ${nombre}` : '';
+}
+
 /** Los dados que suma una aptitud de arma, con su tipo y cuándo valen: «1d6 de fuego», «2d6 (contra malignos)». */
 export function textoDanoExtra(dados: string, tipo: string | null | undefined, condicion: string | null | undefined): string {
     return `${dados}${tipo ? ` de ${tipo.toLowerCase()}` : ''}${condicion ? ` (${condicion})` : ''}`;
 }
 
-/** Los dados que suma cada aptitud, seguidos: «+1d6 de fuego, +2d6 (contra malignos)». */
-export function textoDanosExtra(extras: readonly DanoExtraDto[]): string {
-    return extras.map((extra) => `+${textoDanoExtra(extra.dados, extra.tipoDano, extra.condicion)}`).join(', ');
+function dadosJuntos(extras: readonly DanoExtraDto[]): string {
+    return unirLista(extras.map((extra) => textoDanoExtra(extra.dados, extra.tipoDano, null)), 'y');
+}
+
+/** Los dados que suman las aptitudes en todos los golpes: «1d6 de fuego y 1d6 de frío»; vacío sin ellos. */
+export function textoDanosDeSiempre(extras: readonly DanoExtraDto[]): string {
+    return dadosJuntos(extras.filter((extra) => !extra.condicion));
+}
+
+/** El daño con los dados que suma en todos los golpes: «1d8+5 más 1d6 de fuego». */
+export function conDanosDeSiempre(dano: string, extras: readonly DanoExtraDto[]): string {
+    return [dano, textoDanosDeSiempre(extras)].filter(Boolean).join(' más ');
+}
+
+/** Lo que solo vale en un caso, una línea por caso: «En un crítico, más 1d10 de fuego», «Contra dragones, crítico 19-20/x3». */
+export function textosDeCasos(extras: readonly DanoExtraDto[], criticos: readonly CriticoEnUnCasoDto[] = []): string[] {
+    const casos = [...new Set(extras.map((extra) => extra.condicion).filter((condicion): condicion is string => !!condicion))];
+    return [
+        ...casos.map((caso) => `${mayusculaInicial(caso)}, más ${dadosJuntos(extras.filter((extra) => extra.condicion === caso))}`),
+        ...criticos.map((critico) => `${mayusculaInicial(critico.condicion)}, crítico ${critico.texto}`),
+    ];
 }
 
 /** Hasta dónde llega un arma: «Incremento de distancia 60 pies (hasta 600)». */
@@ -280,9 +306,14 @@ export function textoAtaqueDelArma(pieza: PersonajeEquipoPiezaDto): string {
     return [...new Set(ataquesDelArma(pieza).suyos.map((a) => a.texto ?? ''))].filter(Boolean).join(' y ');
 }
 
-/** El daño de un ataque: «1d8+4»; el que podría quedar por debajo, «1d4-2 (mínimo 1)». */
+/** El daño de un ataque, sin los dados aparte de sus aptitudes: «1d8+4»; el que podría quedar por debajo, «1d4-2 (mínimo 1)». */
 export function textoDano(ataque: PersonajeAtaqueConArmaDto): string {
     return ataque.dano ? `${ataque.dano.texto}${ataque.dano.minimo ? ` (mínimo ${ataque.dano.minimo})` : ''}` : '';
+}
+
+/** El daño de un ataque con los dados que suma en todos los golpes: «1d8+4 más 1d6 de fuego». */
+function textoDanoCompleto(ataque: PersonajeAtaqueConArmaDto): string {
+    return conDanosDeSiempre(textoDano(ataque), ataque.danosExtra);
 }
 
 /** El daño de un arma con todo sumado: «1d8+4», «1d6+4/1d6+3» en una doble; los dados, si la ficha no trae sus ataques. */
@@ -290,21 +321,40 @@ export function textoDanoDelArma(pieza: PersonajeEquipoPiezaDto): string {
     return ataquesDelArma(pieza).suyos.map(textoDano).filter(Boolean).join('/') || (pieza.arma?.dano ?? '');
 }
 
+/**
+ * Lo que un arma, natural o no, solo hace en un caso, una línea cada cosa: «En un crítico, más 1d10 de fuego». En una doble, lo que
+ * es de una sola cabeza lo dice.
+ */
+export function casosDeLosAtaques(ataques: readonly PersonajeAtaqueConArmaDto[]): string[] {
+    const deCada = ataques.map(({ cabeza, danosExtra, critico }) => ({ cabeza, casos: textosDeCasos(danosExtra, critico?.condicionales) }));
+    const cabezas = new Set(ataques.map(({ cabeza }) => cabeza)).size;
+    return [...new Set(deCada.flatMap(({ casos }) => casos))].map((caso) => {
+        const suyas = [...new Set(deCada.filter(({ casos }) => casos.includes(caso)).map(({ cabeza }) => cabeza))];
+        return cabezas > 1 && suyas.length === 1 ? `${caso} (cabeza ${suyas[0]})` : caso;
+    });
+}
+
+/** Lo de `casosDeLosAtaques` de una pieza del equipo; de una munición, lo que añade al arma que la dispara. */
+export function casosDeLaPieza(pieza: Pick<PersonajeEquipoPiezaDto, 'arma' | 'municion'>): string[] {
+    return [...casosDeLosAtaques(pieza.arma?.ataques ?? []), ...textosDeCasos(pieza.municion?.danosExtra ?? [])];
+}
+
 function textosDeAtaque(pieza: PersonajeEquipoPiezaDto): string[] {
     const ataque = textoAtaqueDelArma(pieza);
-    const dano = textoDanoDelArma(pieza);
-    const arrojada = ataquesDelArma(pieza).arrojada;
+    const { suyos, arrojada } = ataquesDelArma(pieza);
+    const conDados = suyos.some(({ danosExtra }) => textoDanosDeSiempre(danosExtra) !== '');
+    const dano = conDados ? suyos.map(textoDanoCompleto).filter(Boolean).join(' / ') : textoDanoDelArma(pieza);
     return [
         ataque ? `Ataque ${ataque}` : '',
         dano ? `Daño ${dano}` : '',
-        arrojada ? `Arrojada ${[arrojada.texto, textoDano(arrojada)].filter(Boolean).join(', ')}` : '',
+        arrojada ? `Arrojada ${[arrojada.texto, textoDanoCompleto(arrojada)].filter(Boolean).join(', ')}` : '',
     ].filter(Boolean);
 }
 
 /** El ataque y el daño de un arma natural con todo sumado: «Ataque +9, daño 1d4+3»; vacío sin ellos (la forma animal). */
 export function textoAtaqueNatural(arma: Pick<ArmaNaturalPersonaje, 'Ataques' | 'De_toque'>): string {
     return arma.Ataques.map((a) => [
-        a.texto ? `Ataque${arma.De_toque ? ' de toque' : ''} ${a.texto}` : '', a.dano ? `daño ${textoDano(a)}` : '', a.critico ? `crítico ${a.critico.texto}` : '',
+        a.texto ? `Ataque${arma.De_toque ? ' de toque' : ''} ${a.texto}` : '', a.dano ? `daño ${textoDanoCompleto(a)}` : '', a.critico ? `crítico ${a.critico.texto}` : '',
     ].filter(Boolean).join(', ')).join(' y ');
 }
 
@@ -336,6 +386,8 @@ export function ayudaDelAlcance(arma: PersonajeEquipoPiezaDto['arma']): string {
 export function detallesPiezaEquipo(pieza: PersonajeEquipoPiezaDto): string[] {
     const detalles: string[] = [];
     if (pieza.elementoBase) detalles.push(pieza.elementoBase.nombre);
+    const tamano = textoTamano(pieza.tamano);
+    if (tamano) detalles.push(tamano);
     if (pieza.material) detalles.push(pieza.material.nombre);
     if (pieza.granCalidad) detalles.push('Gran calidad');
     if (pieza.bonificadorMejora > 0) detalles.push(textoMejora(pieza.bonificadorMejora, pieza.bonificadorMejora2));
@@ -354,7 +406,8 @@ export function detallesPiezaEquipo(pieza: PersonajeEquipoPiezaDto): string[] {
     if (pieza.arma?.critico) detalles.push(`Crítico ${pieza.arma.critico}`);
     if (pieza.arma?.incrementoDistancia) detalles.push(textoIncrementoDistancia(pieza.arma.incrementoDistancia));
     if (pieza.arma?.mejoraPorPoder) detalles.push(textoMejoraPorPoder(pieza.arma.mejoraPorPoder));
-    if (pieza.municion?.danosExtra.length) detalles.push(textoDanosExtra(pieza.municion.danosExtra));
+    const deLaMunicion = textoDanosDeSiempre(pieza.municion?.danosExtra ?? []);
+    if (deLaMunicion) detalles.push(`Añade ${deLaMunicion}`);
     if (pieza.armadura) {
         detalles.push(`CA ${textoConSigno(pieza.armadura.ca)}`);
         detalles.push(`Destreza máxima ${textoDestrezaMaxima(pieza.armadura.bonDes)}`);

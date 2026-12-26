@@ -60,6 +60,7 @@ import { esNombreComodin } from 'src/app/services/utils/comodin';
 import { AYUDA_MASCOTA_INACTIVA, NOTA_MASCOTA_INACTIVA } from 'src/app/services/utils/mascota-cupos';
 import {
     ayudaDelAlcance,
+    casosDeLaPieza,
     desgloseDelArma,
     detallesPiezaEquipo,
     lineasDeFortificacion,
@@ -81,6 +82,7 @@ import { deCaracteristicaACifras, deCaracteristicaALaCa } from 'src/app/services
 import { caDeSiempreDeRaciales, camposCaDeLaRaza, partesDeSiempreDeRaciales } from 'src/app/services/utils/habilidades-raciales';
 import { buildManiobrabilidadInfoSecciones, ManiobrabilidadLike, tieneManiobrabilidadVisible } from 'src/app/services/utils/maniobrabilidad-info';
 import { calcularNivelesLanzadorPersonaje } from 'src/app/services/utils/nivel-lanzador-personaje';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { normalizarTexto, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { LineaDeSangreFicha } from 'src/app/interfaces/linea-de-sangre';
 import { textoNivelDeLinea, textoProximoPlazo } from 'src/app/services/utils/lineas-de-sangre';
@@ -201,6 +203,8 @@ interface EntradaLista<T = unknown> {
     nota?: string;
     /** Lo que hay que saber antes que lo demás, en el tono de aviso: una pieza que se está mejorando. */
     aviso?: string;
+    /** Lo que solo vale en un caso, una línea cada cosa debajo: «En un crítico, más 1d10 de fuego». */
+    casos?: string[];
     ayuda?: string;
     clave?: string;
     ref?: T;
@@ -956,11 +960,11 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
         return false;
     }
 
-    private async avisar(titulo: string, error: any): Promise<void> {
+    private async avisar(titulo: string, error: unknown): Promise<void> {
         await Swal.fire({
             icon: 'warning',
             title: titulo,
-            text: error?.message ?? 'Error no identificado',
+            text: mensajeDeError(error, 'Error no identificado'),
             showConfirmButton: true,
         });
     }
@@ -2068,7 +2072,7 @@ ${envejecimiento}` : edades;
         const cargaVisible = (valor: unknown) => this.tieneCaracteristicasParaPreview()
             ? Number.isFinite(Number(valor))
             : this.positivo(valor);
-        const kg = (lb: number) => formatoNumero(Math.round(lb * 0.453592 * 100) / 100);
+        const kg = (lb: number) => formatoNumero(lb * 0.453592);
         const ligera = toNumber(pj.Capacidad_carga?.Ligera);
         const media = toNumber(pj.Capacidad_carga?.Media);
         const pesada = toNumber(pj.Capacidad_carga?.Pesada);
@@ -2077,6 +2081,7 @@ ${envejecimiento}` : edades;
                 texto: nombreConCantidad(pieza),
                 aviso: textoEncargoPieza(pieza.encargo),
                 nota: [pieza.encargo ? '' : textoEquipadoPieza(pieza), ...detallesPiezaEquipo(pieza)].filter(Boolean).join(' · '),
+                casos: casosDeLaPieza(pieza),
                 ayuda: [desgloseDelArma(pieza.arma?.ataques), ayudaDelAlcance(pieza.arma), this.texto(pieza.notas)].filter(Boolean).join('\n'),
                 clave: `${pieza.id}`,
                 ref: pieza,

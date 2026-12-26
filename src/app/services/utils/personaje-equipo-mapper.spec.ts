@@ -4,7 +4,7 @@ import { crearDetalleApi } from 'src/testing/personaje-detalle-api';
 import { ataqueConArmaApi, crearEquipoFichaApi } from 'src/testing/equipo-api';
 import { camposPdfEquipo } from './ficha-pdf-equipo';
 import {
-    ayudaDelAlcance, desgloseDelArma, detallesPiezaEquipo, lineasDeFortificacion, textoAtaqueDelArma, textoDanoDelArma, textoEncargoPieza, textoEquipadoPieza,
+    ayudaDelAlcance, casosDeLaPieza, desgloseDelArma, detallesPiezaEquipo, lineasDeFortificacion, textoAtaqueDelArma, textoDanoDelArma, textoEncargoPieza, textoEquipadoPieza,
     textoFortificacion, textoModificadorEquipo,
 } from './equipo-texto';
 import { leerFortificacion, normalizarDefensa, normalizarDinero, normalizarPiezasEquipo } from './personaje-equipo-mapper';
@@ -72,8 +72,31 @@ describe('El equipo de la ficha', () => {
         expect(ayudaDelAlcance(arma.arma)).toBe([
             'Incremento de distancia: Distante', 'Incremento de distancia 30 pies (hasta 150): Tiro alto, desde el aire', 'Psíquica: +1 desde 0, +3 desde 30 puntos de poder',
         ].join('\n'));
-        expect(detallesPiezaEquipo(municion)).toContain('+1d6 de fuego');
+        expect(detallesPiezaEquipo(municion)).toContain('Añade 1d6 de fuego');
         expect(ayudaDelAlcance(null)).toBe('');
+    });
+
+    it('los dados aparte van junto al daño, y lo que solo vale en un caso, en su línea', () => {
+        const daga = crearEquipoFichaApi()['equipo'][2];
+        const extra = (dados: string, tipo: string | null, condicion: string | null) => ({ origen: 'Una', dados, tipoDano: tipo && { id: 1, nombre: tipo }, condicion });
+        const de = (...ataques: object[]) => normalizarPiezasEquipo([{ ...daga, arma: { ...daga.arma, ataques } }])[0];
+        const ataque = (mas: object) => ({ uso: 'unaMano', cabeza: null, texto: '+7', ataque: null, dano: { texto: '1d8+5', total: 5, minimo: null, desglose: [] }, critico: null, danosExtra: [], ...mas });
+
+        const ignea = de(ataque({ danosExtra: [extra('1d6', 'Fuego', null), extra('1d6', 'Frío', null), extra('1d10', 'Fuego', 'en un crítico'), extra('1d8', 'Sónico', 'en un crítico')],
+            critico: { texto: '19-20/x2', origenes: [], condicionales: [{ origen: 'Matadragones', condicion: 'contra dragones', texto: '19-20/x3' }] } }));
+        expect(detallesPiezaEquipo(ignea)).toContain('Daño 1d8+5 más 1d6 de fuego y 1d6 de frío');
+        expect(detallesPiezaEquipo({ ...ignea, tamano: { id: 6, nombre: 'Grande' } })).toContain('Tamaño grande');
+        expect(detallesPiezaEquipo({ ...ignea, tamano: { id: 5, nombre: 'Mediano' } }).join()).not.toContain('Tamaño');
+        expect(textoDanoDelArma(ignea)).toBe('1d8+5');
+        const pdf = camposPdfEquipo({ Equipo: [ignea] } as unknown as Personaje);
+        expect(pdf['daño_arma1']).toBe('1d8+5');
+        expect(pdf['notas_arma1']).toContain('Más 1d6 de fuego y 1d6 de frío, En un crítico, más 1d10 de fuego');
+        expect(casosDeLaPieza(ignea)).toEqual(['En un crítico, más 1d10 de fuego y 1d8 de sónico', 'Contra dragones, crítico 19-20/x3']);
+
+        const doble = de(ataque({ cabeza: 1, danosExtra: [extra('1d6', 'Fuego', null), extra('2d6', null, 'contra malignos')] }), ataque({ cabeza: 2 }));
+        expect(detallesPiezaEquipo(doble)).toContain('Daño 1d8+5 más 1d6 de fuego / 1d8+5');
+        expect(casosDeLaPieza(doble)).toEqual(['Contra malignos, más 2d6 (cabeza 1)']);
+        expect(casosDeLaPieza(normalizarPiezasEquipo([daga])[0])).toEqual([]);
     });
 
     it('la fortificación: una cifra si es la misma, dos si no, y lo que solo vale en un caso', () => {

@@ -1,6 +1,6 @@
 import { Personaje } from 'src/app/interfaces/personaje';
-import { PersonajeEquipoPiezaDto, PersonajeTotalDto } from 'src/app/interfaces/personajes-api';
-import { detallesPiezaEquipo, formatoNumero, nombreConCantidad, textoAtaqueDelArma, textoDano, textoDanoDelArma, textoDestrezaMaxima } from 'src/app/services/utils/equipo-texto';
+import { PersonajeAtaqueConArmaDto, PersonajeEquipoPiezaDto, PersonajeTotalDto } from 'src/app/interfaces/personajes-api';
+import { casosDeLaPieza, casosDeLosAtaques, detallesPiezaEquipo, formatoNumero, nombreConCantidad, textoAtaqueDelArma, textoDano, textoDanoDelArma, textoDanosDeSiempre, textoDestrezaMaxima } from 'src/app/services/utils/equipo-texto';
 import { toArray, toNumber } from 'src/app/services/utils/normalizacion';
 import { sumarPartes } from 'src/app/services/utils/personaje-totales';
 
@@ -15,11 +15,16 @@ function bonificadorCa(ca: PersonajeTotalDto, tipo: string): number {
         .reduce((acc, parte) => acc + toNumber(parte?.valor), 0);
 }
 
+/** Los dados aparte de sus ataques: en la casilla del daño no caben. */
+function danosAparte(ataques: readonly PersonajeAtaqueConArmaDto[]): string[] {
+    return [...new Set(ataques.map(({ danosExtra }) => textoDanosDeSiempre(danosExtra)).filter(Boolean))].map((dados) => `Más ${dados}`);
+}
+
 /** Los detalles de una pieza sin las cifras que la hoja ya tiene en su casilla (daño, crítico, CA…). */
 function notasPieza(pieza: PersonajeEquipoPiezaDto, sinPrefijos: string[]): string {
     return detallesPiezaEquipo(pieza)
         .filter((detalle) => !sinPrefijos.some((prefijo) => detalle.startsWith(prefijo)) && !detalle.endsWith(' lb'))
-        .concat(pieza.notas ? [pieza.notas] : [])
+        .concat(danosAparte(pieza.arma?.ataques ?? []), casosDeLaPieza(pieza), pieza.notas ? [pieza.notas] : [])
         .join(', ');
 }
 
@@ -41,7 +46,7 @@ function ponerArmasNaturales(campos: Record<string, string>, pj: Personaje, ocup
             ataque: ataque.texto ?? '',
             dano: textoDano(ataque),
             critico: ataque.critico?.texto ?? '',
-            notas: arma.De_toque ? 'De toque' : '',
+            notas: [arma.De_toque ? 'De toque' : '', ...danosAparte([ataque]), ...casosDeLosAtaques([ataque])].filter(Boolean).join(', '),
         });
     });
 }

@@ -1,6 +1,6 @@
 import { Component, Input } from '@angular/core';
 import { ArmaNatural, ArmaNaturalPersonaje, ArmaNaturalPlantilla } from 'src/app/interfaces/arma-natural';
-import { desgloseDelArma, textoAtaqueNatural } from 'src/app/services/utils/equipo-texto';
+import { casosDeLosAtaques, desgloseDelArma, textoAtaqueNatural } from 'src/app/services/utils/equipo-texto';
 
 /**
  * Las armas naturales de una raza, una plantilla o un monstruo como dato, una por línea con la frase de la API («2 garras
@@ -18,6 +18,7 @@ import { desgloseDelArma, textoAtaqueNatural } from 'src/app/services/utils/equi
                 <span [matTooltip]="desglose(arma)" [matTooltipDisabled]="!desglose(arma)" matTooltipClass="tt-accent tt-multiline">{{arma.Texto}}<span
                     class="ficha-dato__detalle" *ngIf="danosPorTamano(arma) as danos">: {{danos}}</span><span
                     class="ficha-dato__detalle" *ngIf="ataque(arma) as ataque"> · {{ataque}}</span></span>
+                <div class="ficha-dato__detalle" *ngFor="let caso of casos(arma)">{{caso}}</div>
             </li>
         </ul>
         <p class="ficha-dato__detalle" *ngIf="conSusAtaques">Con un arma en la mano, todas son secundarias.</p>`,
@@ -36,6 +37,11 @@ export class FichaArmasNaturalesComponent {
     /** En la ficha de un personaje, su ataque y su daño con todo sumado («Ataque +9, daño 1d4+3, crítico 20/x2»); en la de su compañero, su crítico. */
     ataque(arma: ArmaNatural): string {
         return arma.Critico ? `Crítico ${arma.Critico}` : textoAtaqueNatural({ Ataques: [], De_toque: false, ...arma });
+    }
+
+    /** Lo que solo hacen en un caso, una línea cada cosa. */
+    casos(arma: ArmaNatural): string[] {
+        return casosDeLosAtaques((arma as ArmaNaturalPersonaje).Ataques ?? []);
     }
 
     /** De dónde salen, una línea cada uno. */

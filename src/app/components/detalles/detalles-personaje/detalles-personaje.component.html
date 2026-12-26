@@ -223,6 +223,7 @@
                 <ng-template #entradaTexto>{{entrada.texto}}</ng-template>
                 <span class="personaje-aviso" *ngIf="entrada.aviso"> {{entrada.aviso}}</span>
                 <span class="personaje-nota" *ngIf="entrada.nota"> {{entrada.nota}}</span>
+                <span class="personaje-caso" *ngFor="let caso of entrada.casos">{{caso}}</span>
             </span>
         </li>
     </ul>
@@ -234,6 +235,7 @@
         <li class="ficha-lista__item personaje-pieza" *ngFor="let entrada of piezas">
             <span [matTooltip]="entrada.ayuda" [matTooltipDisabled]="!entrada.ayuda" matTooltipClass="tt-accent tt-multiline">
                 {{entrada.texto}}<span class="personaje-aviso" *ngIf="entrada.aviso"> {{entrada.aviso}}</span><span class="personaje-nota" *ngIf="entrada.nota"> {{entrada.nota}}</span>
+                <span class="personaje-caso" *ngFor="let caso of entrada.casos">{{caso}}</span>
             </span>
             <button type="button" mat-icon-button *ngIf="!entrada.ref.encargo" [matMenuTriggerFor]="menuPieza" [disabled]="cambiandoPieza"
                 [attr.aria-label]="'Cambiar ' + entrada.texto">

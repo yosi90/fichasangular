@@ -175,12 +175,16 @@ export function normalizarAtaqueConArma(raw: any): PersonajeAtaqueConArmaDto {
         ataque: normalizarTotal(raw?.ataque),
         dano: dano && { ...dano, texto: toText(raw.dano.texto), minimo: toNumberOrNull(raw.dano.minimo) },
         critico: leerCritico(raw?.critico),
+        danosExtra: leerDanosExtra(raw?.danosExtra),
     };
 }
 
 /** El crítico de un ataque o de un arma natural; `null` si no hace críticos. */
 export function leerCritico(raw: any): PersonajeAtaqueConArmaDto['critico'] {
-    return raw ? { texto: toText(raw.texto), origenes: textosNoVacios(raw.origenes) } : null;
+    return raw ? {
+        texto: toText(raw.texto), origenes: textosNoVacios(raw.origenes),
+        condicionales: toArray(raw.condicionales).map((c: any) => ({ condicion: toText(c?.condicion), texto: toText(c?.texto) })),
+    } : null;
 }
 
 export function normalizarModificadoresEquipo(raw: any): PersonajeModificadorEquipoDto[] {
