@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ComercioService } from 'src/app/services/comercio.service';
+import { formatoNumero } from 'src/app/services/utils/equipo-texto';
 import { DETALLE_VACIO, crearFila, crearPagina, crearPoblacion } from 'src/testing/comercio';
 import { MostradorComponent } from './mostrador.component';
 
@@ -60,6 +61,14 @@ describe('MostradorComponent', () => {
         fixture.componentRef.setInput('deshabilitado', true);
         await estable();
         expect(boton().disabled).toBeTrue();
+    });
+
+    it('al máster, la cuenta exacta hasta mil; de ahí en adelante, «Más de 1000»', async () => {
+        await crear({ vista: 'master', gestiona: true });
+        const unidades = (cuantas: number) => fixture.componentInstance.textoUnidades({ ...espada, unidades: cuantas });
+        expect(unidades(12)).toBe('12');
+        expect(unidades(1000)).toBe(formatoNumero(1000));
+        expect(unidades(8692500)).toBe(`Más de ${formatoNumero(1000)}`);
     });
 
     it('el máster ve una tabla, sabe lo que es la maldita y cambia el precio en la fila', async () => {

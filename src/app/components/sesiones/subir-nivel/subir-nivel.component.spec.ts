@@ -123,7 +123,7 @@ describe('SubirNivelComponent (la subida de nivel, fase 4)', () => {
     it('la cabecera dice a qué nivel sube y desde cuántos PX (lienzo, pantalla 4)', async () => {
         await crear({ experiencia: experiencia({ sesionAbierta: null }) });
         const texto = fixture.nativeElement.querySelector('.subida__cabecera')?.textContent ?? '';
-        expect(texto).toContain('sube a nivel 4');
+        expect(texto).withContext('sin la ficha todavía, no se inventa un nombre').toContain('Sube a nivel 4');
         expect(texto).toContain('PX');
     });
 

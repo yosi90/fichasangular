@@ -18,6 +18,8 @@ const FILAS_POR_PAGINA = 25;
 const FILAS_DE_MUESTRA = 4;
 /** De lo corriente el jugador solo sabe hasta diez: «10 o más». */
 const UNIDADES_A_OJO = 10;
+/** Desde aquí la cuenta exacta tampoco le dice nada al máster: de lo barato, una ciudad vende millones. */
+const UNIDADES_DE_SOBRA = 1000;
 
 /** Una tabla del mostrador: lo mágico o lo corriente, con su página. */
 interface BloqueMostrador {
@@ -172,6 +174,8 @@ export class MostradorComponent implements OnChanges {
             return 'Las que haga falta';
         if (this.vista === 'jugador' && fila.unidades >= UNIDADES_A_OJO)
             return '10 o más';
+        if (fila.unidades > UNIDADES_DE_SOBRA)
+            return `Más de ${formatoNumero(UNIDADES_DE_SOBRA)}`;
         return formatoNumero(fila.unidades);
     }
 
