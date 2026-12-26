@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { normalizarTexto, toInt, toText } from 'src/app/services/utils/normalizacion';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { CommonModule } from '@angular/common';
@@ -76,8 +76,9 @@ export class CatalogoBuscadorComponent implements OnChanges {
 
     texto = '';
 
-    ngOnChanges(): void {
-        if (!this.anadir)
+    ngOnChanges(cambios: SimpleChanges): void {
+        // Si las opciones llegan mientras se escribe, lo escrito sigue.
+        if (!this.anadir && (cambios['valor'] || (cambios['opciones'] && this.valor !== null)))
             this.texto = this.nombreDe(this.valor);
     }
 
@@ -95,12 +96,24 @@ export class CatalogoBuscadorComponent implements OnChanges {
         this.texto = this.anadir ? '' : this.nombreDe(id);
     }
 
-    restaurar(): void {
-        if (!this.anadir)
-            this.texto = this.nombreDe(this.valor);
+    /** Al pulsar una opción el campo pierde el foco antes del clic: con la lista abierta, cambiarla se lo llevaría. */
+    alSalir(abierta: boolean): void {
+        if (!abierta)
+            this.restaurar();
+    }
+
+    /** Se cierra al pulsar fuera, pero también al escribir algo que no coincide con nada. */
+    alCerrarse(campo: HTMLInputElement): void {
+        if (campo.ownerDocument.activeElement !== campo)
+            this.restaurar();
     }
 
     readonly mostrar = (): string => this.texto;
+
+    private restaurar(): void {
+        if (!this.anadir)
+            this.texto = this.nombreDe(this.valor);
+    }
 
     private nombreDe(id: number | null): string {
         return this.opciones.find((opcion) => opcion.id === id)?.nombre ?? '';

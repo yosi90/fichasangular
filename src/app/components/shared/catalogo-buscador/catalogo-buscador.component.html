@@ -1,9 +1,9 @@
 <mat-form-field appearance="fill" class="catalogo-buscador">
     <mat-label>{{etiqueta}}</mat-label>
     <mat-icon matPrefix *ngIf="anadir" aria-hidden="true">add</mat-icon>
-    <input matInput [value]="texto" [placeholder]="placeholder" [disabled]="deshabilitado" [matAutocomplete]="auto"
-        (input)="texto = $any($event.target).value" (blur)="restaurar()">
-    <mat-autocomplete #auto="matAutocomplete" [displayWith]="mostrar" (optionSelected)="seleccionar($event.option.value)">
+    <input #campo matInput [value]="texto" [placeholder]="placeholder" [disabled]="deshabilitado" [matAutocomplete]="auto"
+        (input)="texto = $any($event.target).value" (blur)="alSalir(auto.isOpen)">
+    <mat-autocomplete #auto="matAutocomplete" [displayWith]="mostrar" (closed)="alCerrarse(campo)" (optionSelected)="seleccionar($event.option.value)">
         @for (opcion of filtradas; track opcion.id) {
             <mat-option [value]="opcion.id">{{opcion.nombre}}</mat-option>
         }
