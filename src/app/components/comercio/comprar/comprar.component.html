@@ -1,0 +1,53 @@
+@if (tienda.motivoSinTienda) {
+    <p class="comercio-tarjeta comercio-vacio">{{tienda.motivoSinTienda}}</p>
+} @else if (tienda.poblacion) {
+    <dl class="comercio-franja">
+        <div class="comercio-franja__dato"><dt>Saldo</dt><dd>{{textoPrecio(tienda.saldo)}}</dd></div>
+        <div class="comercio-franja__dato"><dt>Gastado</dt><dd>{{textoPrecio(total)}}</dd></div>
+        <div class="comercio-franja__dato"><dt>Le queda</dt><dd [class.comercio-motivo]="queda < 0">{{textoPrecio(queda)}}</dd></div>
+    </dl>
+
+    <div class="comprar">
+        <app-mostrador class="comprar__mostrador" [poblacion]="tienda.poblacion" [vista]="tienda.datos.esMaster ? 'master' : 'jugador'" [compra]="true"
+            [revision]="revision" [enLaCompra]="enLaCompra" [deshabilitado]="tienda.guardando" (anadir)="anadir($event)"></app-mostrador>
+
+        <section class="comercio-tarjeta comprar__cesta" #cesta aria-labelledby="comprar-titulo" tabindex="-1">
+            <h3 class="comercio-titulo" id="comprar-titulo">Lo que compra {{tienda.nombre}} ({{cuantas}})</h3>
+            @if (lineas.length > 0) {
+                <ul class="comprar__lineas">
+                    @for (linea of lineas; track linea.fila.ids[0]; let i = $index) {
+                        <li class="comprar__linea" [class.comprar__linea--mal]="i === lineaConError">
+                            <div class="comprar__que">
+                                <span class="comercio-tabla__nombre">{{linea.fila.nombre}}{{linea.ids.length > 1 ? ' × ' + linea.ids.length : ''}}</span>
+                                <span class="comercio-nota">{{lugares(linea)}}</span>
+                            </div>
+                            @if (!linea.fila.magica) {
+                                <label class="comercio-campo comprar__cantidad">
+                                    <span class="solo-lectores">Cuántas de {{linea.fila.nombre}}</span>
+                                    <input type="number" min="1" step="1" [(ngModel)]="linea.cantidad" [disabled]="tienda.guardando" (ngModelChange)="cambiarCantidad()">
+                                </label>
+                            }
+                            <span class="comprar__precio">{{textoPrecio(precio(linea))}}</span>
+                            <button type="button" mat-icon-button [disabled]="tienda.guardando" (click)="quitar(i)" [attr.aria-label]="'Quitar ' + linea.fila.nombre" matTooltip="Quitar">
+                                <mat-icon data-icono="accion">close</mat-icon>
+                            </button>
+                        </li>
+                    }
+                </ul>
+                <div class="comprar__total"><span>Total</span><b>{{textoPrecio(total)}}</b></div>
+            }
+            <p class="comercio-motivo" role="alert">{{error}}</p>
+            @if (motivo && !error) { <p class="comercio-nota">{{motivo}}</p> }
+            <div class="comercio-acciones">
+                <button mat-stroked-button type="button" [disabled]="tienda.guardando" (click)="tienda.cerrar()">Cancelar</button>
+                <button mat-flat-button type="button" class="comercio-accion" [disabled]="tienda.guardando || motivo !== ''" (click)="comprar()">{{tienda.guardando ? 'Comprando…' : 'Comprar'}}</button>
+            </div>
+        </section>
+    </div>
+
+    <!-- En el móvil, lo que lleva queda debajo de las tablas: el total, siempre a la vista. -->
+    <div class="comprar__barra">
+        <span>{{textoPrecio(total)}}</span>
+        <button mat-flat-button type="button" class="comercio-accion" (click)="cesta.scrollIntoView(); cesta.focus()">Ver la compra ({{cuantas}})</button>
+    </div>
+}

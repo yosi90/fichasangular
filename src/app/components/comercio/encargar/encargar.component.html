@@ -1,0 +1,200 @@
+@if (tienda.encargos.length > 0) {
+    <section class="comercio-tarjeta" aria-labelledby="encargar-curso">
+        <h3 class="comercio-titulo" id="encargar-curso">Lo que tiene encargado</h3>
+        <ul class="encargar__lista">
+            @for (e of tienda.encargos; track e.id) {
+                <li class="encargar__encargo">
+                    <span class="encargar__que">
+                        <span class="encargar__nombre">{{e.nombre}}</span>
+                        <span class="comercio-nota">{{quienLoHace(e)}} · {{cuando(e)}}</span>
+                    </span>
+                    @if (puedeRecoger(e)) {
+                        <button mat-stroked-button type="button" [disabled]="tienda.guardando" (click)="recoger(e)"
+                            [attr.aria-label]="(e.listo ? 'Recoger ' : 'Recoger ya ') + e.nombre">{{e.listo ? 'Recoger' : 'Recoger ya'}}</button>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+<div class="encargar">
+    <section class="comercio-tarjeta" aria-label="Lo que encarga">
+        <div class="comercio-conmutador" role="group" aria-label="Qué encarga">
+            <button type="button" [attr.aria-pressed]="que === 'nueva'" (click)="elegirQue('nueva')">Una nueva</button>
+            <button type="button" [attr.aria-pressed]="que === 'mejora'" (click)="elegirQue('mejora')">Mejorar una suya</button>
+            @if (tienda.poblacion) { <button type="button" [attr.aria-pressed]="que === 'conjuro'" (click)="elegirQue('conjuro')">Un conjuro</button> }
+        </div>
+
+        @switch (que) {
+            @case ('nueva') {
+                <div class="encargar__elegida">
+                    <span class="encargar__nombre">{{nueva ? consulta?.nombre || nueva.articulo.nombre : 'Todavía no ha elegido la pieza.'}}</span>
+                    <button mat-stroked-button type="button" [disabled]="tienda.guardando" (click)="elegirNueva()">{{nueva ? 'Cambiarla' : 'Elegir la pieza'}}</button>
+                </div>
+            }
+            @case ('mejora') {
+                @if (suyas.length < 1) {
+                    <p class="comercio-nota">No tiene ninguna pieza que mejorar.</p>
+                } @else {
+                    <label class="comercio-campo">
+                        La pieza
+                        <select [ngModel]="idPieza" [disabled]="tienda.guardando" (ngModelChange)="elegirSuya($event)">
+                            <option [ngValue]="null">Elige una</option>
+                            @for (p of suyas; track p.id) { <option [ngValue]="p.id">{{nombreDePieza(p)}}{{p.cantidad > 1 ? ' × ' + p.cantidad : ''}}</option> }
+                        </select>
+                    </label>
+                }
+                @if (suya; as pieza) {
+                    @if (pieza.cantidad > 1) {
+                        <label class="comercio-campo encargar__cuantas">
+                            Cuántas mejora
+                            <input type="number" min="1" step="1" [max]="pieza.cantidad" [ngModel]="cantidad" [disabled]="tienda.guardando" (ngModelChange)="cambiarCantidad($event)">
+                        </label>
+                    }
+                    @if (pieza.tipo === 'objeto') {
+                        <div class="encargar__elegida">
+                            <span class="encargar__nombre">{{objeto ? objeto.articulo.nombre : 'Elige el objeto en que se convierte o cuyo poder se le añade.'}}</span>
+                            <button mat-stroked-button type="button" [disabled]="tienda.guardando" (click)="elegirObjeto()">{{objeto ? 'Cambiarlo' : 'Elegirlo'}}</button>
+                        </div>
+                    } @else {
+                        <h3 class="comercio-titulo" id="encargar-mejora">Mejora</h3>
+                        <div class="comercio-conmutador" role="group" aria-labelledby="encargar-mejora">
+                            @for (m of mejoras; track m) {
+                                <button type="button" [attr.aria-pressed]="mejora === m" [disabled]="m < pieza.bonificadorMejora || tienda.guardando" (click)="elegirMejora(m)">{{textoConSigno(m)}}</button>
+                            }
+                        </div>
+                        <div class="encargar__titulo">
+                            <h3 class="comercio-titulo" id="encargar-aptitudes">Aptitudes especiales</h3>
+                            <span class="comercio-nota">Bonificador total {{textoConSigno(total)}} de {{textoConSigno(maximoTotal)}}</span>
+                        </div>
+                        <label class="comercio-campo">
+                            <span class="solo-lectores">Buscar una aptitud</span>
+                            <input type="search" autocomplete="off" placeholder="Buscar una aptitud" [(ngModel)]="busqueda">
+                        </label>
+                        <div class="encargar__aptitudes" role="group" aria-labelledby="encargar-aptitudes">
+                            @for (a of aLaVista; track a.Id) {
+                                <button type="button" class="encargar__aptitud" [attr.aria-pressed]="tieneAptitud(a)" [disabled]="tienda.guardando" (click)="alternarAptitud(a)">
+                                    <span>{{a.Nombre}}</span><span class="encargar__coste">{{textoCosteAptitud(a)}}</span>
+                                </button>
+                            } @empty { <p class="comercio-nota">No admite ninguna{{busqueda.trim() ? ' con ese nombre' : ''}}.</p> }
+                        </div>
+                        @if (aLaVista.length < admite.length) {
+                            <button type="button" class="comercio-enlace encargar__todas" (click)="verTodas = true">Ver todas las que admite ({{admite.length}})</button>
+                        }
+                    }
+                }
+            }
+            @case ('conjuro') {
+                <app-catalogo-buscador etiqueta="Conjuro" [opciones]="opcionesConjuros" [valor]="idConjuro" [deshabilitado]="tienda.guardando" (elegir)="elegirConjuro($event)"></app-catalogo-buscador>
+                @if (idConjuro) {
+                    <label class="comercio-campo encargar__cuantas">
+                        Nivel de lanzador
+                        <input type="number" min="1" step="1" placeholder="El más bajo" [ngModel]="nivelLanzador" [disabled]="tienda.guardando" (ngModelChange)="cambiarNivelLanzador($event)">
+                    </label>
+                }
+            }
+        }
+
+        @if (consulta && que === 'mejora') {
+            <dl class="encargar__cuenta">
+                <div class="comercio-par"><dt>{{consulta.nombre}}</dt><dd>{{textoPrecio(consulta.desglose.queda)}}</dd></div>
+                <div class="comercio-par"><dt>Lo que ya vale la suya</dt><dd>−{{textoPrecio(consulta.desglose.yaVale)}}</dd></div>
+                <div class="comercio-par"><dt>La mejora</dt><dd>{{textoPrecio(consulta.precio)}}</dd></div>
+            </dl>
+        }
+    </section>
+
+    <section class="comercio-tarjeta" [attr.aria-busy]="cargando" aria-labelledby="encargar-quien">
+        <h3 class="comercio-titulo" id="encargar-quien">{{que === 'conjuro' ? 'Quién lo lanza' : 'Quién la hace'}}</h3>
+
+        @if (error) {
+            <div class="bloque-error comercio-error" role="alert">
+                {{error}}
+                <button mat-stroked-button type="button" (click)="preguntar()">Reintentar</button>
+            </div>
+        } @else if (rechazo) {
+            <p class="encargar__motivos" role="alert">{{rechazo}}</p>
+        } @else if (que === 'conjuro') {
+            @if (conjuro) {
+                <dl class="encargar__cuenta">
+                    @if (conjuro.loHace; as l) { <div class="comercio-par"><dt>Lo lanza</dt><dd>{{l.clase}} de nivel {{l.nivel}}</dd></div> }
+                    <div class="comercio-par"><dt>Cuesta</dt><dd>{{conjuro.precio === null ? '—' : textoPrecio(conjuro.precio)}}</dd></div>
+                    <div class="comercio-par"><dt>Saldo</dt><dd>{{textoPrecio(tienda.saldo)}}</dd></div>
+                    <div class="comercio-par"><dt>Le queda</dt><dd [class.comercio-motivo]="queda < 0">{{textoPrecio(queda)}}</dd></div>
+                </dl>
+                @if (conjuro.motivos.length > 0) { <p class="encargar__motivos">{{textoMotivos(conjuro.motivos)}}</p> }
+                <p class="comercio-nota">Se paga y se apunta. Lo que hace el conjuro no cambia la ficha.</p>
+            } @else {
+                <p class="comercio-nota">{{cargando ? 'Preguntando…' : 'Elige el conjuro que quiere que le lancen.'}}</p>
+            }
+        } @else if (consulta) {
+            <div class="encargar__opciones" role="radiogroup" aria-labelledby="encargar-quien">
+                @if (consulta.poblacion; as o) {
+                    <label class="encargar__opcion" [class.encargar__opcion--no]="!o.puede">
+                        <input type="radio" name="quien" value="poblacion" [(ngModel)]="quien" [disabled]="tienda.guardando">
+                        <span class="encargar__quien">Se la hacen aquí</span><span class="encargar__precio">{{textoPrecio(o.po)}}</span>
+                        <span class="encargar__bajo">{{o.puede ? (o.dias > 0 ? textoDias(o.dias) : 'Al momento') : 'No pueden'}}{{o.loHace ? ' · ' + o.loHace.clase + ' de nivel ' + o.loHace.nivel : ''}}</span>
+                    </label>
+                }
+                <label class="encargar__opcion" [class.encargar__opcion--no]="!consulta.personaje.puede">
+                    <input type="radio" name="quien" value="personaje" [(ngModel)]="quien" [disabled]="tienda.guardando">
+                    <span class="encargar__quien">La hace {{tienda.nombre}}</span><span class="encargar__precio">{{textoPrecio(consulta.personaje.po)}}</span>
+                    <span class="encargar__bajo">{{formatoPx(consulta.personaje.px)}} PX · {{consulta.personaje.dias > 0 ? textoDias(consulta.personaje.dias) : 'Al momento'}}{{falta ? ' · ' + falta : ''}}</span>
+                </label>
+            </div>
+            @if (!consulta.poblacion) {
+                <p class="comercio-nota">{{tienda.datos.idCampana ? 'Para que se la hagan, el grupo tiene que estar en una población. Lo pone el máster.' : 'Sin campaña no hay quien se la haga.'}}</p>
+            }
+
+            @if (motivos) { <p class="encargar__motivos" role="status">{{motivos}}</p> }
+
+            @if (quien === 'personaje') {
+                <h3 class="comercio-titulo" id="encargar-pide">Lo que pide</h3>
+                <ul class="encargar__lista" aria-labelledby="encargar-pide">
+                    @for (r of consulta.personaje.requisitos; track $index) {
+                        <li class="encargar__requisito" [class.encargar__requisito--no]="!r.cumple && !r.conAyuda">
+                            <mat-icon data-icono="estado" aria-hidden="true">{{r.cumple || r.conAyuda ? 'check' : 'close'}}</mat-icon>
+                            <span>
+                                <span class="solo-lectores">{{r.cumple || r.conAyuda ? 'Lo cumple:' : 'No lo cumple:'}}</span> {{r.nombre}}
+                                @if (detalle(r); as texto) { <span class="encargar__bajo">{{texto}}</span> }
+                            </span>
+                        </li>
+                    }
+                    @if (aComprobar) {
+                        <li class="encargar__requisito">
+                            <mat-icon data-icono="estado" aria-hidden="true">help_outline</mat-icon>
+                            <span>
+                                {{aComprobar}}
+                                @if (puedeConfirmar) {
+                                    <label class="encargar__casilla"><input type="checkbox" [(ngModel)]="cumpleCondicion" [disabled]="tienda.guardando"> Lo cumple</label>
+                                } @else { <span class="encargar__bajo">Lo confirma tu máster</span> }
+                            </span>
+                        </li>
+                    }
+                </ul>
+            }
+
+            @if (opcion; as o) {
+                <dl class="encargar__cuenta">
+                    <div class="comercio-par"><dt>Saldo</dt><dd>{{textoPrecio(tienda.saldo)}}</dd></div>
+                    <div class="comercio-par"><dt>Le queda</dt><dd [class.comercio-motivo]="queda < 0">{{textoPrecio(queda)}}</dd></div>
+                    <div class="comercio-par"><dt>Estará lista</dt><dd>{{textoEntrega(o.dias, o.diaEntrega)}}</dd></div>
+                </dl>
+                @if (que === 'mejora' && o.dias > 0) { <p class="comercio-nota">{{quien === 'poblacion' ? 'La deja aquí y la recoge cuando pasen los días.' : 'Mientras la mejora no la puede usar.'}}</p> }
+            }
+        } @else {
+            <p class="comercio-nota">{{cargando ? 'Preguntando…' : que === 'nueva' ? 'Elige la pieza para ver lo que cuesta y quién la puede hacer.' : 'Elige la pieza y lo que se le mejora.'}}</p>
+        }
+
+        <p class="comercio-motivo encargar__error" role="alert">{{errorAlGuardar}}</p>
+        <div class="comercio-acciones">
+            <button mat-stroked-button type="button" [disabled]="tienda.guardando" (click)="tienda.cerrar()">Cancelar</button>
+            @if (que === 'conjuro') {
+                <button mat-flat-button type="button" class="comercio-accion" [disabled]="tienda.guardando || !puedePagarConjuro" (click)="pagarConjuro()">{{puedePagarConjuro && !conjuro?.puede ? 'Permitirlo y pagarlo' : 'Pagar el conjuro'}}</button>
+            } @else {
+                <button mat-flat-button type="button" class="comercio-accion" [disabled]="tienda.guardando || !puedeEncargar" (click)="encargar()">{{textoEncargar}}</button>
+            }
+        </div>
+    </section>
+</div>

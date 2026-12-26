@@ -1,0 +1,51 @@
+@use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../comercio' as comercio
+
+:host
+    display: block
+    container-type: inline-size
+
+@include comercio.piezas
+@include comercio.tabla
+
+.vender
+    display: grid
+    grid-template-columns: minmax(0, 1fr) 340px
+    gap: 16px
+    align-items: start
+
+.comercio-tabla__nombre::first-letter, .vender__que::first-letter
+    text-transform: uppercase
+
+.vender__cantidad
+    width: 90px
+
+.vender__linea
+    display: flex
+    align-items: center
+    gap: 8px
+    padding: 4px 0
+    border-bottom: 1px solid $ficha-separador
+    font-size: 14px
+    color: $ficha-blanco
+
+.vender__que
+    flex: 1
+    min-width: 0
+    overflow-wrap: anywhere
+
+    .comercio-nota
+        display: block
+
+.vender__total
+    border-top: 2px solid $accent
+    border-bottom: 0
+    font-size: 15px
+
+.vender__error:empty
+    display: none
+
+@container (max-width: 860px)
+    .vender
+        grid-template-columns: minmax(0, 1fr)

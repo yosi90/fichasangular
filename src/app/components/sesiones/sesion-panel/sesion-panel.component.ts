@@ -3,8 +3,9 @@ import { Component, ComponentRef, Input, OnChanges, OnDestroy, SimpleChanges, Vi
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { Observable, catchError, firstValueFrom, of, take } from 'rxjs';
+import { catchError, firstValueFrom, of, take } from 'rxjs';
 import Swal from 'sweetalert2';
+import { ResultadoApunte, TiendaDeSesion } from 'src/app/components/comercio/tienda-de-sesion';
 import { TiendaSesionComponent } from 'src/app/components/sesiones/tienda-sesion/tienda-sesion.component';
 import { Clase } from 'src/app/interfaces/clase';
 import { Conjuro } from 'src/app/interfaces/conjuro';
@@ -32,12 +33,10 @@ import {
 } from 'src/app/services/utils/mascota-sesion';
 import { Truco } from 'src/app/interfaces/truco';
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
-import { ArmaService } from 'src/app/services/arma.service';
-import { ArmaduraService } from 'src/app/services/armadura.service';
-import { ConjuroService } from 'src/app/services/conjuro.service';
+import { CatalogoTiendaService } from 'src/app/services/catalogo-tienda.service';
+import { ComercioService } from 'src/app/services/comercio.service';
 import { DeidadService } from 'src/app/services/deidad.service';
 import { DoteService } from 'src/app/services/dote.service';
-import { EquipoService } from 'src/app/services/equipo.service';
 import { SesionesService, esSesionDesactualizada } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { TrucoService } from 'src/app/services/truco.service';
@@ -58,17 +57,15 @@ import { modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
 import { ETIQUETA_EVENTO, barraExperiencia, cambiosSesion, formatoPx, pxConPenalizacion } from 'src/app/services/utils/sesiones-texto';
 import { nivelDeDragonPendiente, textoDelNivelDeDragon } from 'src/app/services/utils/razas-por-edades';
 import {
-    ArticuloTienda,
     POLITICA_TIENDA_LIBRE,
     PoliticaTienda,
     ReglaDineroInicial,
-    articulosDeCatalogo,
     indicePiezaDelCampo,
     politicaTienda,
 } from 'src/app/services/utils/tienda-equipo';
 
-/** Los tipos de lo que se apunta (lienzo de sesiones, pantalla 2), cada uno con su formulario corto; «Comprar» abre la tienda. */
-export type TipoApunte = 'experiencia' | 'dinero' | 'objeto' | 'comprar' | 'vender' | 'libro' | 'alineamiento' | 'cumpleanos' | 'truco'
+/** Los tipos de lo que se apunta (lienzo de sesiones, pantalla 2), cada uno con su formulario corto; `comprar` abre las tiendas. */
+export type TipoApunte = 'experiencia' | 'dinero' | 'objeto' | 'comprar' | 'usar' | 'libro' | 'alineamiento' | 'cumpleanos' | 'truco'
     | 'mascota' | 'nota';
 
 /** Lo que apunta el máster en «Alineamiento y expiación»: el cambio en juego, la caída por conducta o la expiación. */
@@ -128,8 +125,7 @@ const AVISO_DESACTUALIZADA = 'Otra persona ha apuntado algo en esta sesión mien
 
 /**
  * El panel de la sesión abierta (lienzo de sesiones, pantallas 2 y 5): título, fecha y notas (las notas, solo si las
- * ve), los tipos de lo que se apunta con su formulario corto, la tienda de la creación para comprar con el saldo o
- * apuntar el botín, la lista de lo que ha pasado con «Deshacer» en el último, «Cerrar la sesión» y el aviso de la
+ * ve), los tipos de lo que se apunta con su formulario corto, las tiendas (`TiendaDeSesion`) y el botín, la lista de lo que ha pasado con «Deshacer» en el último, «Cerrar la sesión» y el aviso de la
  * subida. Cada escritura manda la `version` de la última respuesta; con `409 sesion_desactualizada` vuelve a cargar y lo
  * dice. Sin `puedeApuntar`, solo se lee. Los textos de los eventos son los de la API, tal cual.
  */
@@ -140,7 +136,7 @@ const AVISO_DESACTUALIZADA = 'Otra persona ha apuntado algo en esta sesión mien
     imports: [FormsModule, MatButtonModule, MatIconModule],
 })
 export class SesionPanelComponent implements OnChanges, OnDestroy {
-    /** La ficha de ahora (su equipo para vender, su dinero, sus clases y su penalización de PX). */
+    /** La ficha de ahora (su equipo para usarlo, su dinero, sus clases y su penalización de PX). */
     @Input() pj!: Personaje;
     @Input() clases: Clase[] = [];
     @Input() sesion!: SesionPersonaje;
@@ -187,7 +183,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     po: number | null = null;
     poConcepto = '';
     origenObjeto: OrigenObjetoObtenido = 'botin';
-    venderModo: 'vende' | 'usa' | 'pierde' = 'vende';
+    usarModo: 'usa' | 'pierde' = 'usa';
     /** Si cumple lo que pide un tomo para darle su bonificador («si es hechicero»). */
     cumpleCondicion = false;
     idPieza: number | null = null;
@@ -243,18 +239,16 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     cargandoTienda = false;
     cargandoConjuros = false;
     private conjurosCatalogo: Conjuro[] | null = null;
-    private articulos: ArticuloTienda[] | null = null;
     private tienda: ComponentRef<TiendaSesionComponent> | null = null;
+    private tiendas: TiendaDeSesion | null = null;
     /** El `field` del último error de la API («piezas[2]»), para señalar la pieza en la tienda. */
     private ultimoCampo: string | null = null;
 
     constructor(
         private sesionesSvc: SesionesService,
         private puertaSubida: SubidaNivelPuertaService,
-        private armaSvc: ArmaService,
-        private armaduraSvc: ArmaduraService,
-        private equipoSvc: EquipoService,
-        private conjuroSvc: ConjuroService,
+        private comercioSvc: ComercioService,
+        private catalogoTiendaSvc: CatalogoTiendaService,
         private alineamientoSvc: AlineamientoService,
         private deidadSvc: DeidadService,
         private trucoSvc: TrucoService,
@@ -266,6 +260,9 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             this.ponerSesion(this.sesion);
         if (changes['experiencia'])
             this.exp = this.experiencia;
+        // La ficha vuelta a leer tras apuntar: su equipo, en las tiendas.
+        if (changes['pj'])
+            this.tiendas?.refrescar();
     }
 
     ngOnDestroy(): void {
@@ -304,8 +301,8 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             { id: 'experiencia', nombre: 'Experiencia' },
             { id: 'dinero', nombre: 'Dinero' },
             { id: 'objeto', nombre: 'Objeto obtenido' },
-            { id: 'comprar', nombre: 'Comprar' },
-            { id: 'vender', nombre: 'Usar o vender' },
+            { id: 'comprar', nombre: 'Comprar, vender o encargar' },
+            { id: 'usar', nombre: 'Usar o perder' },
             ...(this.libros.length > 0 && this.politica.copiarConjuros ? [{ id: 'libro' as const, nombre: 'Conjuro al libro' }] : []),
             ...(this.controlaAlineamiento ? [{ id: 'alineamiento' as const, nombre: 'Alineamiento y expiación' }] : []),
             // El cumpleaños de una raza por edades (un dragón): lo apunta quien lleva el tiempo de la partida, como el alineamiento.
@@ -370,13 +367,13 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         return modoHomebrewDeCampana(this.pj?.PoliticaCompra) === 'forbidden';
     }
 
-    /** Lo que tiene para vender, usar o perder: las piezas de su equipo (para usar, las que se consumen). */
+    /** Lo que tiene para usar o perder: las piezas de su equipo que nadie está mejorando (para usar, las que se consumen). */
     get piezas(): PersonajeEquipoPiezaDto[] {
-        return (this.pj?.Equipo ?? []).filter((pieza) => toInt(pieza?.id) > 0 && (this.venderModo !== 'usa' || !!pieza.consumo));
+        return (this.pj?.Equipo ?? []).filter((pieza) => toInt(pieza?.id) > 0 && !pieza.encargo && (this.usarModo !== 'usa' || !!pieza.consumo));
     }
 
-    elegirVenderModo(modo: 'vende' | 'usa' | 'pierde'): void {
-        this.venderModo = modo;
+    elegirUsarModo(modo: 'usa' | 'pierde'): void {
+        this.usarModo = modo;
         this.cantidad = 1;
         if (!this.piezaElegida)
             this.idPieza = null;
@@ -384,7 +381,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
 
     /** Cómo se consume la pieza elegida; `null` si no se usa. */
     get consumo(): ConsumoDePieza | null {
-        return this.venderModo === 'usa' ? this.piezaElegida?.consumo ?? null : null;
+        return this.usarModo === 'usa' ? this.piezaElegida?.consumo ?? null : null;
     }
 
     /** Lo más que puede apuntar de la pieza elegida: sus unidades o, al usarla, sus cargas; un tomo, de uno en uno. */
@@ -395,9 +392,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     }
 
     get notaDeLaPieza(): string {
-        if (this.venderModo === 'vende')
-            return 'Se vende por la mitad de su precio (Guía del DM, cap. 7); lo calcula la API y lo suma al saldo.';
-        if (this.venderModo === 'pierde')
+        if (this.usarModo === 'pierde')
             return 'La pieza (o esas unidades) sale de su equipo.';
         switch (this.consumo?.como) {
             case 'efecto': return 'Sube su característica para siempre y sale de su equipo.';
@@ -654,7 +649,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
                     return `No le llega: tiene ${textoPrecio(this.saldo)}.`;
                 return this.poConcepto.length > MAXIMO_CONCEPTO_EVENTO ? `El concepto puede tener como mucho ${MAXIMO_CONCEPTO_EVENTO} caracteres.` : null;
             }
-            case 'vender': {
+            case 'usar': {
                 const pieza = this.piezaElegida;
                 if (!pieza)
                     return 'Elige la pieza.';
@@ -718,7 +713,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         this.error = '';
         if (tipo === 'comprar') {
             this.tipo = null;
-            void this.abrirTienda('compra');
+            void this.abrirLasTiendas();
             return;
         }
         this.tipo = this.tipo === tipo ? null : tipo;
@@ -773,7 +768,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         if (!this.editable || this.motivoNoApuntar !== null || this.guardando)
             return;
         if (this.tipo === 'objeto') {
-            await this.abrirTienda('botin');
+            await this.abrirTienda();
             return;
         }
         const evento = this.eventoDelFormulario();
@@ -875,28 +870,60 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         return evento.id;
     }
 
-    // La tienda (la de la creación, `<app-tienda-equipo>` con su configuración de piezas)
+    // Las tiendas y el botín
 
-    async abrirTienda(modo: 'compra' | 'botin'): Promise<void> {
+    /** «Comprar, vender o encargar»: en la población del grupo o, sin ninguna, el catálogo entero. */
+    private async abrirLasTiendas(): Promise<void> {
+        if (this.tiendas || this.tienda || this.cargandoTienda || !this.tiendaHost)
+            return;
+        this.cargandoTienda = true;
+        const idCampana = toInt(this.pj?.IdCampana);
+        const apuntado = async (accion: () => Promise<RespuestaSesion>): Promise<ResultadoApunte> => {
+            const hecho = await this.escribir(accion);
+            const error = this.error || this.aviso;
+            this.error = '';
+            return { hecho, error: hecho ? '' : error, campo: this.ultimoCampo };
+        };
+        const tiendas = new TiendaDeSesion({
+            capa: this.tiendaHost,
+            numero: this.actual.numero,
+            idCampana: idCampana > 0 ? idCampana : null,
+            esMaster: this.controlaAlineamiento && idCampana > 0,
+            politica: this.politica,
+            soloOficial: this.soloOficial,
+            pj: () => this.pj,
+            saldo: () => this.saldo,
+            regla: () => this.reglaTienda('compra'),
+            comprar: (compra) => apuntado(() => this.sesionesSvc.comprar(this.idPersonaje, this.actual, compra)),
+            apuntar: (evento) => apuntado(() => this.sesionesSvc.apuntar(this.idPersonaje, this.actual, evento)),
+            alCerrar: () => this.tiendas = null,
+        }, this.comercioSvc, this.catalogoTiendaSvc);
+        this.tiendas = tiendas;
+        try {
+            await tiendas.abrir();
+        } finally {
+            this.cargandoTienda = false;
+        }
+    }
+
+    /** El botín o un regalo: la tienda de la creación, sin pagarlo. */
+    async abrirTienda(): Promise<void> {
         if (this.tienda || this.cargandoTienda || !this.tiendaHost)
             return;
         this.cargandoTienda = true;
         try {
-            const articulos = await this.cargarArticulos();
-            const conjuros = await this.cargarCatalogoConjuros();
+            const [articulos, conjuros] = await Promise.all([this.catalogoTiendaSvc.articulos(), this.catalogoTiendaSvc.conjuros()]);
             const ref = this.tiendaHost.createComponent(TiendaSesionComponent);
-            ref.setInput('modo', modo);
-            ref.setInput('titulo', modo === 'compra'
-                ? `Comprar en la sesión ${this.actual.numero}`
-                : `${this.origenObjeto === 'botin' ? 'Botín' : 'Regalo'} de la sesión ${this.actual.numero}`);
-            ref.setInput('regla', this.reglaTienda(modo));
+            ref.setInput('modo', 'botin');
+            ref.setInput('titulo', `${this.origenObjeto === 'botin' ? 'Botín' : 'Regalo'} de la sesión ${this.actual.numero}`);
+            ref.setInput('regla', this.reglaTienda('botin'));
             ref.setInput('articulos', articulos);
             ref.setInput('conjuros', conjuros);
             ref.setInput('capacidadCarga', this.pj?.Capacidad_carga ?? null);
-            // Al comprar, todo lo que deja su campaña; el botín o regalo no se compra: la API solo mira ahí lo homebrew.
-            ref.setInput('politica', modo === 'compra' ? this.politica : POLITICA_TIENDA_LIBRE);
+            // No se compra: la API solo mira ahí lo homebrew.
+            ref.setInput('politica', POLITICA_TIENDA_LIBRE);
             ref.setInput('soloOficial', this.soloOficial);
-            ref.instance.confirmar.subscribe((compra) => void this.confirmarTienda(modo, compra));
+            ref.instance.confirmar.subscribe((compra) => void this.confirmarBotin(compra));
             ref.instance.cancelar.subscribe(() => this.cerrarTienda());
             this.tienda = ref;
         } finally {
@@ -905,6 +932,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     }
 
     cerrarTienda(): void {
+        this.tiendas?.cerrar();
         this.tienda?.destroy();
         this.tienda = null;
     }
@@ -973,15 +1001,13 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
                 const po = Math.round(Number(this.po) * 100) / 100;
                 return { tipo: 'dinero', po: this.poModo === 'gana' ? po : -po, ...concepto(this.poConcepto) };
             }
-            case 'vender': {
+            case 'usar': {
                 const idPersonajeEquipo = toInt(this.idPieza);
                 const cantidad = Math.max(1, toInt(this.cantidad, 1));
-                if (this.venderModo === 'usa')
+                if (this.usarModo === 'usa')
                     return { tipo: 'objeto_consumido', idPersonajeEquipo, cantidad,
                         ...(this.consumo?.condicion ? { cumpleCondicion: this.cumpleCondicion } : {}), ...concepto(this.perdidaConcepto) };
-                return this.venderModo === 'vende'
-                    ? { tipo: 'venta', idPersonajeEquipo, cantidad }
-                    : { tipo: 'objeto_perdido', idPersonajeEquipo, cantidad, ...concepto(this.perdidaConcepto) };
+                return { tipo: 'objeto_perdido', idPersonajeEquipo, cantidad, ...concepto(this.perdidaConcepto) };
             }
             case 'libro':
                 return this.libroElegido && this.conjuroElegido
@@ -1133,21 +1159,13 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             : { modo: 'libre', dados: null, multiplicador: 1, maximo: null, sugerido: 0, descripcion: 'No se paga.', epico: true };
     }
 
-    private async confirmarTienda(modo: 'compra' | 'botin', compra: PersonajeCompraRequestDto): Promise<void> {
+    private async confirmarBotin(compra: PersonajeCompraRequestDto): Promise<void> {
         const tienda = this.tienda;
         if (!tienda || this.guardando)
             return;
         tienda.setInput('guardando', true);
         tienda.setInput('error', '');
         tienda.setInput('piezaConError', null);
-        if (modo === 'compra') {
-            const hecho = await this.escribir(() => this.sesionesSvc.comprar(this.idPersonaje, this.actual, {
-                piezas: compra.piezas,
-                ...(compra.conjurosLibro?.length ? { conjurosLibro: compra.conjurosLibro } : {}),
-            }));
-            this.trasLaTienda(hecho, null);
-            return;
-        }
         // El botín: un evento por pieza, uno detrás de otro con la `version` de cada respuesta.
         const piezas = compra.piezas ?? [];
         for (let i = 0; i < piezas.length; i++) {
@@ -1161,16 +1179,16 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
                     this.tipo = null;
                     return;
                 }
-                this.trasLaTienda(false, 0);
+                this.trasLaTienda(false);
                 return;
             }
         }
-        this.trasLaTienda(true, null);
+        this.trasLaTienda(true);
         this.limpiarFormulario();
     }
 
     /** Cierra la tienda si se guardó; si no, la deja abierta con el error (y la pieza que señala la API). */
-    private trasLaTienda(hecho: boolean, piezaSiNoDice: number | null): void {
+    private trasLaTienda(hecho: boolean): void {
         const tienda = this.tienda;
         if (!tienda)
             return;
@@ -1180,8 +1198,8 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         }
         tienda.setInput('guardando', false);
         tienda.setInput('error', this.error || this.aviso);
-        tienda.setInput('piezaConError', indicePiezaDelCampo(this.ultimoCampo) ?? piezaSiNoDice);
-        tienda.setInput('regla', this.reglaTienda(tienda.instance.modo));
+        tienda.setInput('piezaConError', indicePiezaDelCampo(this.ultimoCampo) ?? 0);
+        tienda.setInput('regla', this.reglaTienda('botin'));
         this.error = '';
     }
 
@@ -1190,31 +1208,12 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         return `${error?.message ?? ''}`.trim() || 'No se ha podido guardar.';
     }
 
-    private async cargarArticulos(): Promise<ArticuloTienda[]> {
-        if (this.articulos)
-            return this.articulos;
-        const lista = <T>(fuente: Observable<T[]>) => firstValueFrom(fuente.pipe(take(1), catchError(() => of([] as T[]))));
-        const [armas, armaduras, municiones] = await Promise.all([
-            lista(this.armaSvc.getArmas()),
-            lista(this.armaduraSvc.getArmaduras()),
-            lista(this.equipoSvc.getMuniciones()),
-        ]);
-        this.articulos = articulosDeCatalogo(armas, armaduras, municiones);
-        return this.articulos;
-    }
-
-    private async cargarCatalogoConjuros(): Promise<Conjuro[]> {
-        if (!this.conjurosCatalogo)
-            this.conjurosCatalogo = await firstValueFrom(this.conjuroSvc.getConjuros().pipe(take(1), catchError(() => of([] as Conjuro[]))));
-        return this.conjurosCatalogo ?? [];
-    }
-
     private async cargarConjuros(): Promise<void> {
         if (this.conjurosCatalogo)
             return;
         this.cargandoConjuros = true;
         try {
-            await this.cargarCatalogoConjuros();
+            this.conjurosCatalogo = await this.catalogoTiendaSvc.conjuros();
         } finally {
             this.cargandoConjuros = false;
         }

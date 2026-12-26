@@ -1,0 +1,105 @@
+@use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/marco' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../comercio' as comercio
+
+:host
+    display: flex
+    flex-direction: column
+    gap: 14px
+    container-type: inline-size
+
+@include comercio.piezas
+@include comercio.franja
+
+.comprar
+    display: grid
+    grid-template-columns: minmax(0, 1fr) 340px
+    gap: 16px
+    align-items: start
+
+.comprar__cesta
+    position: sticky
+    top: 0
+    max-height: calc(100dvh - 260px)
+    overflow: auto
+
+    &:focus-visible
+        outline: 2px solid $active
+        outline-offset: 2px
+
+.comprar__lineas
+    margin: 0
+    padding: 0
+    list-style: none
+
+.comprar__linea
+    display: flex
+    align-items: center
+    gap: 8px
+    padding: 6px 0
+    border-bottom: 1px solid $ficha-separador
+
+.comprar__linea--mal
+    box-shadow: inset 3px 0 0 $ficha-aviso
+    padding-left: 10px
+
+.comprar__que
+    display: flex
+    flex: 1
+    flex-direction: column
+    min-width: 0
+    font-size: 14px
+    color: $ficha-blanco
+    overflow-wrap: anywhere
+
+.comprar__cantidad
+    width: 68px
+
+    input
+        min-height: 36px
+        padding: 0 8px
+
+.comprar__precio
+    font-size: 14px
+    color: $ficha-blanco
+    white-space: nowrap
+    font-variant-numeric: tabular-nums
+
+.comprar__total
+    display: flex
+    justify-content: space-between
+    padding-top: 10px
+    border-top: 2px solid $accent
+    font-size: 15px
+    color: $ficha-blanco
+
+.comercio-motivo:empty
+    display: none
+
+.comprar__barra
+    display: none
+
+@container (max-width: 980px)
+    .comprar
+        grid-template-columns: minmax(0, 1fr)
+
+    .comprar__cesta
+        position: static
+        max-height: none
+
+    .comprar__barra
+        position: sticky
+        bottom: -16px
+        z-index: 1
+        display: flex
+        align-items: center
+        justify-content: space-between
+        gap: 12px
+        margin: 0 -8px
+        padding: 10px 16px
+        border-top: 1px solid $ficha-separador
+        background: $ficha-tarjeta
+        font-size: 16px
+        font-weight: 500
+        color: $ficha-blanco

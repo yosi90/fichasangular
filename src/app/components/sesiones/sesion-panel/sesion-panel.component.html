@@ -95,11 +95,10 @@
                                 </div>
                                 <p class="sesion__nota">Se elige en la tienda, sin pagarlo. Lo homebrew sigue lo que deje la campaña.</p>
                             }
-                            @case ('vender') {
-                                <div class="sesion__conmutador" role="group" aria-label="Vende, usa o pierde">
-                                    <button type="button" [attr.aria-pressed]="venderModo === 'vende'" (click)="elegirVenderModo('vende')">Vende</button>
-                                    <button type="button" [attr.aria-pressed]="venderModo === 'usa'" (click)="elegirVenderModo('usa')">Usa</button>
-                                    <button type="button" [attr.aria-pressed]="venderModo === 'pierde'" (click)="elegirVenderModo('pierde')">Pierde</button>
+                            @case ('usar') {
+                                <div class="sesion__conmutador" role="group" aria-label="Usa o pierde">
+                                    <button type="button" [attr.aria-pressed]="usarModo === 'usa'" (click)="elegirUsarModo('usa')">Usa</button>
+                                    <button type="button" [attr.aria-pressed]="usarModo === 'pierde'" (click)="elegirUsarModo('pierde')">Pierde</button>
                                 </div>
                                 @if (piezas.length > 0) {
                                     <div class="sesion__fila">
@@ -125,17 +124,15 @@
                                             <input type="checkbox" name="cumpleCondicion" [(ngModel)]="cumpleCondicion">
                                         </label>
                                     }
-                                    @if (venderModo !== 'vende') {
-                                        <label class="sesion__campo sesion__campo--ancho">
-                                            <span>Concepto (opcional)</span>
-                                            <input type="text" name="perdidaConcepto" [(ngModel)]="perdidaConcepto" [maxlength]="maximoConcepto">
-                                        </label>
-                                    }
-                                    @if (venderModo !== 'usa' || piezaElegida) {
+                                    <label class="sesion__campo sesion__campo--ancho">
+                                        <span>Concepto (opcional)</span>
+                                        <input type="text" name="perdidaConcepto" [(ngModel)]="perdidaConcepto" [maxlength]="maximoConcepto">
+                                    </label>
+                                    @if (usarModo !== 'usa' || piezaElegida) {
                                         <p class="sesion__nota">{{notaDeLaPieza}}</p>
                                     }
                                 } @else {
-                                    <p class="sesion__nota">{{venderModo === 'usa' ? 'No tiene nada que se gaste al usarlo.' : 'No tiene equipo.'}}</p>
+                                    <p class="sesion__nota">{{usarModo === 'usa' ? 'No tiene nada que se gaste al usarlo.' : 'No tiene equipo.'}}</p>
                                 }
                             }
                             @case ('libro') {

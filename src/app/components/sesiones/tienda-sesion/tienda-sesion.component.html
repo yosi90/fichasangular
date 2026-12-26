@@ -1,17 +1,41 @@
 <div class="tienda-sesion" role="dialog" aria-modal="true" aria-labelledby="tienda-sesion-titulo">
     <header class="tienda-sesion__cabecera">
-        <h2 class="tienda-sesion__titulo" id="tienda-sesion-titulo">{{titulo}}</h2>
+        <div class="tienda-sesion__textos">
+            <h2 class="tienda-sesion__titulo" id="tienda-sesion-titulo">{{titulo}}</h2>
+            <span class="tienda-sesion__subtitulo" *ngIf="subtitulo">{{subtitulo}}</span>
+        </div>
         <button type="button" mat-icon-button class="tienda-sesion__cerrar" [disabled]="guardando" aria-label="Cerrar"
             matTooltip="Cerrar" (click)="cancelar.emit()">
             <mat-icon>close</mat-icon>
         </button>
     </header>
     <div class="tienda-sesion__cuerpo">
-        <app-creacion-marco>
-            <app-tienda-equipo [modo]="modo" [regla]="regla" [articulos]="articulos" [conjuros]="conjuros"
-                [politica]="politica" [capacidadCarga]="capacidadCarga" [guardando]="guardando" [error]="error"
-                [piezaConError]="piezaConError" [soloOficial]="soloOficial" (confirmar)="confirmar.emit($event)" (omitir)="cancelar.emit()">
-            </app-tienda-equipo>
-        </app-creacion-marco>
+        <div class="tienda-sesion__barra" *ngIf="pestanas.length > 0">
+            <div class="tienda-sesion__pestanas" role="tablist" aria-label="Comprar, vender o encargar" (keydown)="moverPestana($event)">
+                <button type="button" role="tab" class="tienda-sesion__pestana" *ngFor="let p of pestanas" [id]="'tienda-sesion-pestana-' + p.id"
+                    aria-controls="tienda-sesion-panel" [attr.aria-selected]="p.id === pestana" [attr.tabindex]="p.id === pestana ? 0 : -1"
+                    [disabled]="guardando" (click)="elegirPestana.emit(p.id)">{{p.nombre}}</button>
+            </div>
+            <label class="tienda-sesion__lugar" *ngIf="lugares.length > 1">
+                Dónde
+                <select [ngModel]="lugar" [disabled]="guardando" (ngModelChange)="elegirLugar.emit($event)">
+                    <option *ngFor="let l of lugares" [ngValue]="l.id">{{l.nombre}}</option>
+                </select>
+            </label>
+        </div>
+        <p class="tienda-sesion__aviso" role="status" [class.tienda-sesion__aviso--vacio]="!aviso">{{aviso}}</p>
+        <div class="tienda-sesion__panel" [class.tienda-sesion__panel--lleno]="!contenido" id="tienda-sesion-panel" [attr.role]="pestanas.length > 0 ? 'tabpanel' : null"
+            [attr.aria-labelledby]="pestanas.length > 0 ? 'tienda-sesion-pestana-' + pestana : null">
+            <ng-container *ngIf="contenido as componente; else tienda" [ngComponentOutlet]="componente" [ngComponentOutletInputs]="entradas"></ng-container>
+        </div>
+        <ng-template #tienda>
+            <app-creacion-marco>
+                <app-tienda-equipo [modo]="modo" [regla]="regla" [articulos]="articulos" [conjuros]="conjuros"
+                    [politica]="politica" [capacidadCarga]="capacidadCarga" [guardando]="guardando" [error]="error"
+                    [piezaConError]="piezaConError" [soloOficial]="soloOficial" (confirmar)="confirmar.emit($event)" (omitir)="cancelar.emit()"
+                    (elegida)="elegida.emit($event)">
+                </app-tienda-equipo>
+            </app-creacion-marco>
+        </ng-template>
     </div>
 </div>

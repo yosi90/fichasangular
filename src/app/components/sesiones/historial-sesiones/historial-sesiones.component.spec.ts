@@ -4,6 +4,7 @@ import { Personaje } from 'src/app/interfaces/personaje';
 import { ArmaService } from 'src/app/services/arma.service';
 import { ArmaduraService } from 'src/app/services/armadura.service';
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
+import { ComercioService } from 'src/app/services/comercio.service';
 import { ConjuroService } from 'src/app/services/conjuro.service';
 import { DeidadService } from 'src/app/services/deidad.service';
 import { DoteService } from 'src/app/services/dote.service';
@@ -53,6 +54,7 @@ describe('HistorialSesionesComponent', () => {
             imports: [HistorialSesionesComponent],
             providers: [
                 { provide: SesionesService, useValue: sesiones },
+                { provide: ComercioService, useValue: {} },
                 { provide: ArmaService, useValue: { getArmas: () => of([]) } },
                 { provide: ArmaduraService, useValue: { getArmaduras: () => of([]) } },
                 { provide: EquipoService, useValue: { getMuniciones: () => of([]) } },

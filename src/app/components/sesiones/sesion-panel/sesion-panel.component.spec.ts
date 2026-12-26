@@ -1,7 +1,7 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { of } from 'rxjs';
+import { EMPTY, of } from 'rxjs';
 import Swal from 'sweetalert2';
 import { TiendaSesionComponent } from 'src/app/components/sesiones/tienda-sesion/tienda-sesion.component';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -10,6 +10,7 @@ import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { ArmaService } from 'src/app/services/arma.service';
 import { ArmaduraService } from 'src/app/services/armadura.service';
+import { ComercioService } from 'src/app/services/comercio.service';
 import { ConjuroService } from 'src/app/services/conjuro.service';
 import { DeidadService } from 'src/app/services/deidad.service';
 import { DoteService } from 'src/app/services/dote.service';
@@ -19,6 +20,7 @@ import { SesionesService, leerHistorial, leerRespuestaSesion } from 'src/app/ser
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { TrucoService, leerTrucos } from 'src/app/services/truco.service';
 import { POLITICA_TIENDA_LIBRE } from 'src/app/services/utils/tienda-equipo';
+import { crearPoblaciones } from 'src/testing/comercio';
 import { crearEquipoFichaApi } from 'src/testing/equipo-api';
 import { crearDetalleApi } from 'src/testing/personaje-detalle-api';
 import { respuestaSesiones } from 'src/testing/sesiones-api';
@@ -39,6 +41,7 @@ describe('SesionPanelComponent', () => {
     let component: SesionPanelComponent;
     let sesiones: jasmine.SpyObj<SesionesService>;
     let alCambiar: jasmine.Spy;
+    let comercio: jasmine.SpyObj<ComercioService>;
     const elemento = (): HTMLElement => fixture.nativeElement as HTMLElement;
     const limpio = (nodo: Element | null | undefined) => `${nodo?.textContent ?? ''}`.replace(/\s+/g, ' ').trim();
     const boton = (texto: string): HTMLButtonElement | undefined =>
@@ -70,13 +73,21 @@ describe('SesionPanelComponent', () => {
     }
 
     async function estable(): Promise<void> {
-        await fixture.whenStable();
-        fixture.detectChanges();
+        // Dos vueltas: con campaña, antes de la tienda se leen sus poblaciones.
+        for (let vuelta = 0; vuelta < 2; vuelta++) {
+            await new Promise((seguir) => setTimeout(seguir));
+            await fixture.whenStable();
+            fixture.detectChanges();
+        }
     }
 
     beforeEach(async () => {
         sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['apuntar', 'comprar', 'cambiar', 'deshacer', 'cerrar', 'historial', 'sesion']);
         alCambiar = jasmine.createSpy('alCambiar');
+        comercio = jasmine.createSpyObj<ComercioService>('ComercioService', ['poblaciones', 'encargosDe', 'cambios$']);
+        comercio.poblaciones.and.resolveTo(crearPoblaciones({ poblaciones: [] }));
+        comercio.encargosDe.and.resolveTo([]);
+        comercio.cambios$.and.returnValue(EMPTY);
         await TestBed.configureTestingModule({
             imports: [SesionPanelComponent],
             declarations: [TiendaSesionComponent],
@@ -86,6 +97,7 @@ describe('SesionPanelComponent', () => {
                 { provide: ArmaduraService, useValue: { getArmaduras: () => of([]) } },
                 { provide: EquipoService, useValue: { getMuniciones: () => of([]) } },
                 { provide: ConjuroService, useValue: { getConjuros: () => of([BOLA_DE_FUEGO]) } },
+                { provide: ComercioService, useValue: comercio },
                 {
                     provide: AlineamientoService, useValue: {
                         getAlineamientosBasicosCatalogo: () => of([{ Id: 0, Nombre: 'No aplica' }, { Id: 1, Nombre: 'Legal bueno' },
@@ -298,18 +310,15 @@ describe('SesionPanelComponent', () => {
         expect(component.tipo).toBe('dinero');
     });
 
-    it('vende una pieza de su equipo y apunta lo que pierde', async () => {
+    it('apunta lo que pierde; lo que se está mejorando no se puede perder', async () => {
         crear();
         sesiones.apuntar.and.resolveTo(leerRespuestaSesion(respuestaSesiones('nota')));
 
-        component.elegirTipo('vender');
-        component.idPieza = 33;
-        component.cantidad = 1;
-        await component.apuntar();
-        expect(sesiones.apuntar.calls.mostRecent().args[2]).toEqual({ tipo: 'venta', idPersonajeEquipo: 33, cantidad: 1 });
-
-        component.elegirTipo('vender');
-        component.venderModo = 'pierde';
+        component.elegirTipo('usar');
+        component.elegirUsarModo('pierde');
+        const [daga] = component.pj.Equipo!;
+        component.pj.Equipo = [daga, { ...daga, id: 34, encargo: { id: 9, nombre: 'Daga +1', quien: 'poblacion', lugar: 'Vado Hondo', diaEntrega: 9 } }];
+        expect(component.piezas.map((pieza) => pieza.id)).toEqual([33]);
         component.idPieza = 33;
         component.cantidad = 3;
         expect(component.motivoNoApuntar).toBe('La cantidad va de 1 a 2.');
@@ -329,9 +338,10 @@ describe('SesionPanelComponent', () => {
             { ...daga, id: 43, nombre: 'Poción', cantidad: 3, consumo: { como: 'unidad', cargas: null, condicion: null } }];
         const apuntado = () => sesiones.apuntar.calls.mostRecent().args[2];
 
-        component.elegirTipo('vender');
+        component.elegirTipo('usar');
+        component.elegirUsarModo('pierde');
         component.idPieza = 33;
-        component.elegirVenderModo('usa');
+        component.elegirUsarModo('usa');
         expect(component.piezas.map((p) => p.nombre)).toEqual(['Varita', 'Draco mysterii', 'Poción']);
         expect(component.idPieza).toBeNull();
         component.idPieza = 41;
@@ -344,8 +354,8 @@ describe('SesionPanelComponent', () => {
         await component.apuntar();
         expect(apuntado()).toEqual({ tipo: 'objeto_consumido', idPersonajeEquipo: 41, cantidad: 2 });
 
-        component.elegirTipo('vender');
-        component.elegirVenderModo('usa');
+        component.elegirTipo('usar');
+        component.elegirUsarModo('usa');
         component.idPieza = 42;
         component.cumpleCondicion = true;
         fixture.detectChanges();
@@ -353,8 +363,8 @@ describe('SesionPanelComponent', () => {
         await component.apuntar();
         expect(apuntado()).toEqual({ tipo: 'objeto_consumido', idPersonajeEquipo: 42, cantidad: 1, cumpleCondicion: true });
 
-        component.elegirTipo('vender');
-        component.elegirVenderModo('usa');
+        component.elegirTipo('usar');
+        component.elegirUsarModo('usa');
         component.idPieza = 43;
         component.cantidad = 3;
         await component.apuntar();
@@ -376,16 +386,16 @@ describe('SesionPanelComponent', () => {
         expect(component.motivoNoApuntar).toBe('No puede gastar tantos PX sin bajar de su nivel.');
     });
 
-    it('«Comprar» abre la tienda con el saldo y compra sin dinero inicial', async () => {
+    it('«Comprar, vender o encargar», sin campaña, abre la tienda con el saldo y compra sin dinero inicial', async () => {
         crear();
         sesiones.comprar.and.resolveTo(leerRespuestaSesion(respuestaSesiones('compra')));
 
-        boton('Comprar')!.click();
+        boton('Comprar, vender o encargar')!.click();
         await estable();
         const tienda = fixture.debugElement.query(By.directive(TiendaSesionComponent)).componentInstance as TiendaSesionComponent;
         expect(tienda.modo).toBe('compra');
         expect(tienda.regla.sugerido).toBe(132);
-        expect(tienda.titulo).toBe('Comprar en la sesión 1');
+        expect(tienda.titulo).toBe('Sesión 1: comprar, vender o encargar');
         // Sin campaña (`politicaCompra: null`), todo.
         expect(tienda.politica).toEqual(POLITICA_TIENDA_LIBRE);
         expect(tienda.soloOficial).toBeFalse();

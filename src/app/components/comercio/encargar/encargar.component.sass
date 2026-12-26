@@ -1,0 +1,209 @@
+@use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/marco' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../comercio' as comercio
+
+:host
+    display: flex
+    flex-direction: column
+    gap: 16px
+    container-type: inline-size
+
+@include comercio.piezas
+
+.encargar
+    display: grid
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr)
+    gap: 16px
+    align-items: start
+
+.comercio-conmutador
+    align-self: flex-start
+    flex-wrap: wrap
+
+.encargar__lista
+    margin: 0
+    padding: 0
+    list-style: none
+
+.encargar__encargo, .encargar__elegida
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    justify-content: space-between
+    gap: 8px 16px
+
+.encargar__encargo
+    padding: 8px 0
+    border-bottom: 1px solid $ficha-separador
+
+    &:last-child
+        border-bottom: 0
+
+.encargar__que
+    display: flex
+    flex-direction: column
+    min-width: 0
+
+.encargar__nombre
+    font-size: 14px
+    font-weight: 500
+    color: $ficha-blanco
+    overflow-wrap: anywhere
+
+.encargar__cuantas
+    max-width: 180px
+
+.encargar__titulo
+    display: flex
+    flex-wrap: wrap
+    align-items: baseline
+    justify-content: space-between
+    gap: 4px 12px
+
+.encargar__aptitudes
+    display: grid
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr))
+    gap: 6px
+
+.encargar__aptitud
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 10px
+    min-height: 44px
+    padding: 6px 12px
+    border: 1px solid transparent
+    border-radius: 4px
+    background: $ficha-fila-alterna
+    color: $ficha-blanco
+    font: inherit
+    font-size: 14px
+    text-align: left
+    cursor: pointer
+
+    &:hover:not(:disabled)
+        border-color: $accent
+
+    &[aria-pressed="true"]
+        border-color: $active
+        background: con-alfa($active, .16)
+
+    &:focus-visible
+        outline: 2px solid $active
+        outline-offset: 1px
+
+    &:disabled
+        opacity: .55
+        cursor: default
+
+.encargar__coste
+    color: $ficha-texto-suave
+    white-space: nowrap
+
+.encargar__todas
+    align-self: flex-start
+
+.encargar__cuenta
+    margin: 0
+
+.encargar__opciones
+    display: flex
+    flex-direction: column
+    gap: 8px
+
+.encargar__opcion
+    display: grid
+    grid-template-columns: auto minmax(0, 1fr) auto
+    align-items: center
+    gap: 2px 10px
+    padding: 12px 14px
+    border: 1px solid transparent
+    border-radius: 4px
+    background: $ficha-fila-alterna
+    color: $ficha-blanco
+    cursor: pointer
+
+    input
+        width: 18px
+        height: 18px
+        margin: 0
+        accent-color: $active
+
+    &:has(input:checked)
+        border-color: $active
+        background: con-alfa($active, .16)
+
+    &:has(input:focus-visible)
+        outline: 2px solid $active
+        outline-offset: 1px
+
+    .encargar__bajo
+        grid-column: 2 / -1
+
+.encargar__opcion--no
+    .encargar__quien, .encargar__precio
+        color: $ficha-texto-suave
+
+.encargar__quien
+    font-size: 15px
+    font-weight: 500
+
+.encargar__precio
+    font-size: 17px
+    font-weight: 500
+    white-space: nowrap
+
+.encargar__bajo
+    display: block
+    font-size: 13px
+    color: $ficha-texto
+
+.encargar__motivos
+    margin: 0
+    padding: 10px 12px
+    border: 1px solid var(--rol-aviso-suave)
+    border-radius: 4px
+    font-size: 14px
+    color: var(--rol-aviso-suave)
+
+.encargar__requisito
+    display: grid
+    grid-template-columns: auto minmax(0, 1fr)
+    gap: 10px
+    padding: 8px 0
+    border-bottom: 1px solid $ficha-separador
+    font-size: 14px
+    color: $ficha-blanco
+
+    &:last-child
+        border-bottom: 0
+
+    mat-icon
+        width: 20px
+        height: 20px
+        font-size: 20px
+        color: $ficha-texto-suave
+
+.encargar__requisito--no
+    &, mat-icon, .encargar__bajo
+        color: var(--rol-aviso-suave)
+
+.encargar__casilla
+    display: flex
+    align-items: center
+    gap: 8px
+    min-height: 44px
+    font-size: 14px
+
+    input
+        width: 18px
+        height: 18px
+        accent-color: $active
+
+.encargar__error:empty
+    display: none
+
+@container (max-width: 860px)
+    .encargar
+        grid-template-columns: minmax(0, 1fr)

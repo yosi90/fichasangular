@@ -1,6 +1,7 @@
 @use '../../../../assets/css/variables' as *
 @use '../../../../assets/css/marco' as *
 @use '../../detalles/ficha/ficha-tonos' as *
+@use '../../comercio/comercio' as comercio
 
 // La tienda de una sesión, a pantalla completa (lienzo de sesiones, pantallas 2 y 5). Lo de dentro es la tienda de la
 // creación con su marco (`<app-creacion-marco>`); aquí solo la capa, la cabecera con la ✕ y el desplazamiento.
@@ -27,8 +28,20 @@
     background: var(--rol-cabecera)
     @include cabecera-raya
 
-.tienda-sesion__titulo
+.tienda-sesion__textos
+    display: flex
     flex-grow: 1
+    flex-wrap: wrap
+    align-items: baseline
+    gap: 2px 14px
+    min-width: 0
+    padding: 8px 0
+
+.tienda-sesion__subtitulo
+    font-size: 14px
+    color: var(--rol-texto-suave)
+
+.tienda-sesion__titulo
     margin: 0
     font-size: 18px
     font-weight: 500
@@ -40,10 +53,70 @@
     color: var(--rol-texto-fuerte)
 
 .tienda-sesion__cuerpo
+    display: flex
+    flex-direction: column
     flex-grow: 1
+    gap: 12px
     min-height: 0
     overflow: auto
     padding: 16px 20px
+
+.tienda-sesion__panel
+    flex: 1 0 auto
+    min-width: 0
+
+// La tienda de siempre llena lo que queda, como sin pestañas.
+.tienda-sesion__panel--lleno
+    flex: 1 1 0
+    min-height: 0
+
+.tienda-sesion__barra
+    display: flex
+    flex-wrap: wrap
+    align-items: end
+    justify-content: space-between
+    gap: 8px 16px
+    border-bottom: 1px solid con-alfa(var(--rol-tinta), .3)
+
+.tienda-sesion__pestanas
+    @include comercio.fila-de-pestanas
+
+.tienda-sesion__pestana
+    @include comercio.una-pestana
+
+.tienda-sesion__lugar
+    display: flex
+    align-items: center
+    gap: 8px
+    margin-bottom: 6px
+    font-size: 13px
+    color: $ficha-texto-suave
+
+    select
+        max-width: 260px
+        min-height: 36px
+        padding: 0 10px
+        border: 0
+        border-bottom: 1px solid $accent
+        border-radius: 4px 4px 0 0
+        background: $contrast-dark
+        color: $ficha-blanco
+        font: inherit
+        font-size: 14px
+
+        &:focus-visible
+            outline: 2px solid $active
+
+.tienda-sesion__aviso
+    margin: 0
+    padding: 10px 14px
+    border-left: 3px solid $active
+    font-size: 14px
+    color: $ficha-texto
+    @include ficha-tarjeta
+
+.tienda-sesion__aviso--vacio
+    display: contents
 
 @include movil
     .tienda-sesion__cabecera
