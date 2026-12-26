@@ -387,7 +387,7 @@ export function costeDeAptitud(aptitud: Pick<EncantamientoDetalle, 'Modificador'
 }
 
 /** Si es mágica: con mejora o con alguna aptitud que lo sea. Lo mágico es de gran calidad. */
-function esMagica(pieza: PiezaTienda): boolean {
+export function esMagica(pieza: PiezaTienda): boolean {
     return pieza.bonificadorMejora > 0 || pieza.aptitudes.some((aptitud) => !aptitud.Mundana);
 }
 

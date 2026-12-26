@@ -14,7 +14,7 @@ import { textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { mayusculaInicial } from 'src/app/services/utils/formato-registros';
 import { normasDeCreacionAceptadas } from 'src/app/services/utils/normas-creacion';
-import { haCambiadoElBotin, sesionesQueSeAbririan } from '../botin-comun';
+import { cambiarElBotin, cuantoDeLoQueHay, noQuedaNada, sesionesQueSeAbririan } from '../botin-comun';
 import { NuevoTesoroComponent, TesoroDejado } from '../nuevo-tesoro/nuevo-tesoro.component';
 import { CampoDePregunta, OpcionDePregunta, PreguntaBotin, PreguntaBotinComponent, RespuestaDePregunta } from '../pregunta-botin/pregunta-botin.component';
 
@@ -121,7 +121,7 @@ export class TesorosCampanaComponent implements OnChanges, OnDestroy {
     }
 
     get vacio(): boolean {
-        return !!this.botin && this.botin.po <= 0 && this.botin.objetos.length < 1;
+        return noQuedaNada(this.botin);
     }
 
     get filasALaVista(): FilaCogida[] {
@@ -251,9 +251,7 @@ export class TesorosCampanaComponent implements OnChanges, OnDestroy {
 
     /** Cuánto o cuántas, si no es una sola. */
     private camposDe({ ref, cantidad }: Pick<FilaCogida, 'ref' | 'cantidad'>): CampoDePregunta[] {
-        if (ref && cantidad < 2)
-            return [];
-        return [{ clave: 'cantidad', etiqueta: ref ? 'Cuántas' : 'Cuánto (po)', tipo: ref ? 'entero' : 'po', valor: cantidad, maximo: cantidad, deCuantas: true }];
+        return ref && cantidad < 2 ? [] : [cuantoDeLoQueHay(ref ? 'entero' : 'po', cantidad, cantidad)];
     }
 
     private nombreConDueno(fila: FilaCogida): string {
@@ -295,24 +293,14 @@ export class TesorosCampanaComponent implements OnChanges, OnDestroy {
         personaje.sesionAbierta = (await this.sesiones.abrir(personaje.id)).sesion.numero;
     }
 
-    /** Lo que ha cambiado entre medias se dice arriba; desde una pregunta (`preguntando`), lo demás lo enseña ella. */
-    private async hacer(accion: () => Promise<unknown>, preguntando = false): Promise<void> {
-        if (this.ocupado || !await normasDeCreacionAceptadas(this.usuario))
-            return;
-        this.ocupado = true;
-        this.aviso = null;
-        try {
+    avisar(texto: string): void {
+        this.aviso = texto ? { texto } : null;
+    }
+
+    private hacer(accion: () => Promise<unknown>, preguntando = false): Promise<void> {
+        return cambiarElBotin(this, this.usuario, async () => {
             await accion();
             await this.cargar();
-        } catch (error) {
-            const entreMedias = haCambiadoElBotin(error);
-            if (preguntando && !entreMedias)
-                throw error;
-            this.aviso = { texto: mensajeDeError(error, 'No se ha podido guardar.') };
-            if (entreMedias)
-                await this.cargar();
-        } finally {
-            this.ocupado = false;
-        }
+        }, preguntando);
     }
 }

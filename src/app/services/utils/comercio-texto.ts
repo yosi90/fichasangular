@@ -1,6 +1,6 @@
 import { Encargo, FilaMercancia, MotivoComercio, PoblacionDetalle, PoblacionResumen, TiendaPoblacion } from 'src/app/interfaces/comercio';
 import { PersonajeEquipoPiezaDto } from 'src/app/interfaces/personajes-api';
-import { casosALaVenta, danoALaVenta, formatoNumero, nombreConConjuro, textoConSigno, textoDanosDeSiempre, textoFortificacion, textoIncrementoDistancia, textoMejora, textoMejoraSegunElPoder, textoPeso, textoPrecio, textoTamano } from './equipo-texto';
+import { casosALaVenta, danoALaVenta, formatoNumero, nombreConConjuro, nombreConSuMejora, textoConSigno, textoDanosDeSiempre, textoFortificacion, textoIncrementoDistancia, textoMejoraSegunElPoder, textoPeso, textoPrecio, textoTamano } from './equipo-texto';
 
 /** El nombre de una población; el generador puede dejarla sin él. */
 export function nombrePoblacion(poblacion: { nombre: string | null; } | null | undefined): string {
@@ -79,18 +79,11 @@ export function textoMezcla(mezcla: string): string {
     return MEZCLAS[mezcla] ?? mezcla;
 }
 
-/** El nombre de una pieza de su equipo con lo que la distingue: «Espada larga +1 (flamígera)», «Espada larga (gran calidad)». */
+/** El nombre de una pieza de su equipo con lo que la distingue. */
 export function nombreDePieza(pieza: PersonajeEquipoPiezaDto | null, porDefecto = ''): string {
     if (!pieza)
         return porDefecto;
-    const detalle = [
-        pieza.granCalidad && pieza.bonificadorMejora < 1 ? 'gran calidad' : '',
-        ...pieza.encantamientos.map((aptitud) => aptitud.nombre.toLowerCase()),
-        pieza.material?.nombre.toLowerCase() ?? '',
-        textoTamano(pieza.tamano).toLowerCase(),
-    ].filter(Boolean).join(', ');
-    const nombre = `${nombreConConjuro(pieza)}${pieza.bonificadorMejora > 0 ? ` ${textoMejora(pieza.bonificadorMejora, pieza.bonificadorMejora2)}` : ''}`;
-    return detalle ? `${nombre} (${detalle})` : nombre;
+    return nombreConSuMejora(nombreConConjuro(pieza), pieza, [...pieza.encantamientos.map(({ nombre }) => nombre), pieza.material?.nombre ?? '', textoTamano(pieza.tamano)]);
 }
 
 /** Lo que un arma o una munición a la venta solo suma en un caso, una línea cada cosa: «En un crítico, más 1d10 de fuego». */

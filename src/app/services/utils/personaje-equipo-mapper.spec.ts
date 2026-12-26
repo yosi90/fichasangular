@@ -55,6 +55,7 @@ describe('El equipo de la ficha', () => {
         expect(textoEquipadoPieza(flechas)).toBe('');
         expect(textoEquipadoPieza(capa)).toBe('Equipado (hombros)');
         expect(detallesPiezaEquipo(pocion)).toEqual(['Curar heridas leves (nivel 1, NL 1)']);
+        expect(detallesPiezaEquipo({ ...pocion, cargasRestantes: 1 })).toContain('1 carga');
     });
 
     it('el alcance, la mejora por puntos de poder, los dados de la munición y lo que protege una armadura (API 1.104.0)', () => {

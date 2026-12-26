@@ -445,9 +445,21 @@ export function detallesPiezaEquipo(pieza: PersonajeEquipoPiezaDto): string[] {
         if (pieza.armadura.falloArcano > 0) detalles.push(`Fallo arcano ${pieza.armadura.falloArcano}%`);
     }
     if (pieza.fortificacion) detalles.push(textoFortificacion(pieza.fortificacion));
-    if (pieza.cargasRestantes !== null) detalles.push(`${pieza.cargasRestantes} cargas`);
+    if (pieza.cargasRestantes !== null) detalles.push(textoCargas(pieza.cargasRestantes));
     if (pieza.peso !== null) detalles.push(textoPeso(pieza.peso));
     return detalles;
+}
+
+export function textoCargas(cargas: number): string {
+    return cargas === 1 ? '1 carga' : `${formatoNumero(cargas)} cargas`;
+}
+
+/** El nombre de una pieza con su mejora y lo que la distingue: «Espada larga +1 (flamígera)», «Espada larga (gran calidad)». */
+export function nombreConSuMejora(nombre: string, { granCalidad, bonificadorMejora, bonificadorMejora2 = null }: {
+    granCalidad: boolean; bonificadorMejora: number; bonificadorMejora2?: number | null;
+}, loDemas: readonly string[]): string {
+    const detalle = [granCalidad && bonificadorMejora < 1 ? 'gran calidad' : '', ...loDemas.map((texto) => texto.toLowerCase())].filter(Boolean).join(', ');
+    return `${nombre}${bonificadorMejora > 0 ? ` ${textoMejora(bonificadorMejora, bonificadorMejora2)}` : ''}${detalle ? ` (${detalle})` : ''}`;
 }
 
 /** El nombre de una pieza para distinguirla de otra igual, con su conjuro: «Varita (Bola de fuego)». */

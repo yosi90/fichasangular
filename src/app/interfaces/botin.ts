@@ -103,7 +103,8 @@ export interface SecretoDelObjeto {
     cargas: number | null;
 }
 
-export interface ObjetoDelBotin {
+/** Lo que se ve de una cosa, siga en el botín o la haya cogido alguien. */
+interface CosaDelBotin {
     id: number;
     sinIdentificar: boolean;
     parece: string | null;
@@ -112,6 +113,9 @@ export interface ObjetoDelBotin {
     cantidad: number;
     tesoro: string | null;
     personaje: PersonajeBreve | null;
+}
+
+export interface ObjetoDelBotin extends CosaDelBotin {
     conSorbo: boolean;
     loDejo: PersonajeBreve | null;
     /** `null` para quien juega. */
@@ -131,14 +135,7 @@ export interface DineroCogido {
     motivo: MotivoDelBotin | null;
 }
 
-export interface ObjetoCogido {
-    id: number;
-    sinIdentificar: boolean;
-    parece: string | null;
-    nombre: string | null;
-    cantidad: number;
-    tesoro: string | null;
-    personaje: PersonajeBreve | null;
+export interface ObjetoCogido extends CosaDelBotin {
     mio: boolean;
     devolvibles: number;
     motivo: MotivoDelBotin | null;

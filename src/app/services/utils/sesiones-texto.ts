@@ -76,6 +76,11 @@ export function fechaSesion(sesion: Pick<SesionPersonaje, 'fechaJuego' | 'abiert
     return texto && !Number.isNaN(fecha.getTime()) ? FECHA_CORTA.format(fecha).replace('.', '') : '';
 }
 
+/** El número de su última sesión; 0 si no tiene ninguna. */
+export function ultimaSesion(sesiones: readonly Pick<SesionPersonaje, 'numero'>[]): number {
+    return Math.max(0, ...sesiones.map(({ numero }) => numero));
+}
+
 /** El título que le ha puesto quien la abrió («La mina inundada»); vacío si no tiene o es el de por defecto («Sesión 3»). */
 export function tituloPropioSesion(sesion: Pick<SesionPersonaje, 'numero' | 'titulo'>): string {
     const titulo = `${sesion.titulo ?? ''}`.trim();

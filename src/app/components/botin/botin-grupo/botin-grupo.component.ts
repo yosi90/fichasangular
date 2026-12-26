@@ -11,9 +11,8 @@ import { UserService } from 'src/app/services/user.service';
 import { PERSONAJE_QUE_NO_VE, nombreDelBotin, textoDeDonde } from 'src/app/services/utils/botin-texto';
 import { textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
-import { normasDeCreacionAceptadas } from 'src/app/services/utils/normas-creacion';
-import { haCambiadoElBotin, sesionesQueSeAbririan } from '../botin-comun';
-import { CampoDePregunta, PreguntaBotin, PreguntaBotinComponent } from '../pregunta-botin/pregunta-botin.component';
+import { cambiarElBotin, cuantoDeLoQueHay, noQuedaNada, sesionesQueSeAbririan } from '../botin-comun';
+import { PreguntaBotin, PreguntaBotinComponent } from '../pregunta-botin/pregunta-botin.component';
 
 /**
  * «El botín del grupo» para quien juega (lienzo «Rol: tesoros del grupo»): lo que hay, coger lo suyo y las partes iguales. En su
@@ -95,7 +94,7 @@ export class BotinGrupoComponent implements OnChanges, OnDestroy {
     }
 
     get vacio(): boolean {
-        return !!this.botin && this.botin.po <= 0 && this.botin.objetos.length < 1;
+        return noQuedaNada(this.botin);
     }
 
     get hayCogido(): boolean {
@@ -120,15 +119,15 @@ export class BotinGrupoComponent implements OnChanges, OnDestroy {
         if (objeto.cantidad < 2)
             return this.hacer(() => this.cogerlo({ objetos: [{ id: objeto.id }] }));
         this.preguntar({
-            titulo: nombreDelBotin({ ...objeto, cantidad: 1 }), campos: [this.cuantas(objeto.cantidad, 1)], boton: 'Coger',
+            titulo: nombreDelBotin({ ...objeto, cantidad: 1 }), campos: [cuantoDeLoQueHay('entero', 1, objeto.cantidad)], boton: 'Coger',
             hacer: ({ numeros }) => this.hacer(() => this.cogerlo({ objetos: [{ id: objeto.id, cantidad: numeros['cantidad'] }] }), true),
         });
     }
 
     cogerDinero(): void {
         this.preguntar({
-            titulo: 'Coger dinero', campos: [this.cuanto(this.botin?.po ?? 0, null)], boton: 'Coger',
-            hacer: ({ numeros }) => this.hacer(() => this.cogerlo({ po: numeros['po'] }), true),
+            titulo: 'Coger dinero', campos: [cuantoDeLoQueHay('po', null, this.botin?.po ?? 0)], boton: 'Coger',
+            hacer: ({ numeros }) => this.hacer(() => this.cogerlo({ po: numeros['cantidad'] }), true),
         });
     }
 
@@ -143,15 +142,15 @@ export class BotinGrupoComponent implements OnChanges, OnDestroy {
         if (objeto.devolvibles < 2)
             return this.hacer(() => devuelve(objeto.cantidad > 1 ? 1 : undefined));
         this.preguntar({
-            titulo: nombreDelBotin({ ...objeto, cantidad: 1 }), campos: [this.cuantas(objeto.devolvibles, objeto.devolvibles)], boton: 'Devolver',
+            titulo: nombreDelBotin({ ...objeto, cantidad: 1 }), campos: [cuantoDeLoQueHay('entero', objeto.devolvibles, objeto.devolvibles)], boton: 'Devolver',
             hacer: ({ numeros }) => this.hacer(() => devuelve(numeros['cantidad']), true),
         });
     }
 
     devolverDinero(dinero: DineroCogido): void {
         this.preguntar({
-            titulo: 'Devolver dinero', campos: [this.cuanto(dinero.devolvible, dinero.devolvible)], boton: 'Devolver',
-            hacer: ({ numeros }) => this.hacer(() => this.devolverlo(dinero, { po: numeros['po'] }), true),
+            titulo: 'Devolver dinero', campos: [cuantoDeLoQueHay('po', dinero.devolvible, dinero.devolvible)], boton: 'Devolver',
+            hacer: ({ numeros }) => this.hacer(() => this.devolverlo(dinero, { po: numeros['cantidad'] }), true),
         });
     }
 
@@ -173,12 +172,8 @@ export class BotinGrupoComponent implements OnChanges, OnDestroy {
         }, false, false);
     }
 
-    private cuantas(maximo: number, valor: number): CampoDePregunta {
-        return { clave: 'cantidad', etiqueta: 'Cuántas', tipo: 'entero', valor, maximo, deCuantas: true };
-    }
-
-    private cuanto(maximo: number, valor: number | null): CampoDePregunta {
-        return { clave: 'po', etiqueta: 'Cuánto (po)', tipo: 'po', valor, maximo, deCuantas: true };
+    avisar(texto: string): void {
+        this.aviso = texto;
     }
 
     private preguntar(pregunta: PreguntaBotin): void {
@@ -186,28 +181,14 @@ export class BotinGrupoComponent implements OnChanges, OnDestroy {
         this.pregunta = pregunta;
     }
 
-    /** Lo que ha cambiado entre medias se dice en la tarjeta; desde una pregunta (`preguntando`), lo demás lo enseña ella. */
-    private async hacer(accion: () => Promise<unknown>, preguntando = false, cambia = true): Promise<void> {
-        if (this.ocupado || !await normasDeCreacionAceptadas(this.usuario))
-            return;
-        this.ocupado = true;
-        this.aviso = '';
-        try {
+    private hacer(accion: () => Promise<unknown>, preguntando = false, cambia = true): Promise<void> {
+        return cambiarElBotin(this, this.usuario, async () => {
             await accion();
             if (cambia) {
                 await this.cargar();
                 this.alCambiar();
             }
-        } catch (error) {
-            const entreMedias = haCambiadoElBotin(error);
-            if (preguntando && !entreMedias)
-                throw error;
-            this.aviso = mensajeDeError(error, 'No se ha podido guardar.');
-            if (entreMedias)
-                await this.cargar();
-        } finally {
-            this.ocupado = false;
-        }
+        }, preguntando);
     }
 
     private async leerSiguiente(): Promise<void> {

@@ -1,7 +1,7 @@
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { ConjuroQueIdentifica, CriaturaDelTesoro, Monedas, ObjetoDelBotin } from 'src/app/interfaces/botin';
-import { formatoNumero, nombreConCantidad, textoPrecio, textoTamano } from './equipo-texto';
-import { mayusculaInicial } from './formato-registros';
+import { formatoNumero, nombreConCantidad, textoCargas, textoPrecio, textoTamano } from './equipo-texto';
+import { mayusculaInicial, minusculaInicial } from './formato-registros';
 import { redondearCentesimas } from './normalizacion';
 
 export const PERSONAJE_QUE_NO_VE = 'Otro personaje';
@@ -28,10 +28,6 @@ export function textoDeDonde({ tesoro, loDejo }: Pick<ObjetoDelBotin, 'tesoro' |
     return loDejo ? `Lo dejó ${loDejo.nombre}` : tesoro ?? '';
 }
 
-export function textoCargas(cargas: number): string {
-    return cargas === 1 ? '1 carga' : `${formatoNumero(cargas)} cargas`;
-}
-
 /** Lo que solo ve el máster, y lo que ven los demás: «11 cargas · 165 po · Ven «Varita» · La cueva del ogro». */
 export function lineaDelMaster(objeto: ObjetoDelBotin, quien: 'Ve' | 'Ven'): string {
     const { valor = null, tamano = null, cargas = null } = objeto.master ?? {};
@@ -46,7 +42,7 @@ export function lineaDelMaster(objeto: ObjetoDelBotin, quien: 'Ve' | 'Ven'): str
 
 /** Lo que es de verdad algo maldito. */
 export function textoMaldita({ nombre }: { nombre: string; }): string {
-    return `En realidad, ${nombre.charAt(0).toLowerCase()}${nombre.slice(1)}. Solo lo ves tú.`;
+    return `En realidad, ${minusculaInicial(nombre)}. Solo lo ves tú.`;
 }
 
 /** Lo que pide un conjuro para identificar algo: «1 hora y 100 po en materiales», «1 acción estándar, con un foco de 1.500 po que no se gasta». */

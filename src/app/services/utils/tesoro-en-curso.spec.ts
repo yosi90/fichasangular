@@ -1,5 +1,8 @@
+import { normalizeArma } from 'src/app/services/arma.service';
 import { crearObjetoTirado, crearTesoro } from 'src/testing/botin';
-import { detalleDelObjeto, enRevision, noTieneNada, parteDelReparto, tesoroEnCurso, tesoroVacio, textoDelAviso, valorDelTesoro } from './tesoro-en-curso';
+import { crearArmaApi } from 'src/testing/equipo-api';
+import { detalleDelObjeto, enRevision, noTieneNada, objetoDelCatalogo, parteDelReparto, tesoroEnCurso, tesoroVacio, textoDelAviso, valorDelTesoro } from './tesoro-en-curso';
+import { articuloDeArma, nuevaPieza } from './tienda-equipo';
 
 describe('tesoro-en-curso', () => {
     const anillo = crearObjetoTirado({ nombre: 'Anillo de caída de pluma', pieza: { tipo: 'objeto', id: 3 }, valor: 2200, parece: 'anillo', maldita: { id: 88, nombre: 'Anillo de torpeza' } });
@@ -28,6 +31,17 @@ describe('tesoro-en-curso', () => {
         tesoro.objetos[0].sinIdentificar = false;
         expect(parteDelReparto(tesoro).objetos![0]).toEqual({ pieza: { tipo: 'objeto', id: 3 }, maldita: 88 } as any);
         expect(parteDelReparto(tesoroVacio())).toEqual({});
+    });
+
+    it('lo del catálogo lleva el nombre con lo que lo distingue', () => {
+        const espada = nuevaPieza(articuloDeArma(normalizeArma(crearArmaApi({ Id: 30, Nombre: 'Espada larga' }))));
+        const de = (cambios: object) => {
+            const { nombre, magica } = objetoDelCatalogo({ ...espada, ...cambios });
+            return [nombre, magica];
+        };
+        expect(de({})).toEqual(['Espada larga', false]);
+        expect(de({ granCalidad: true })).toEqual(['Espada larga (gran calidad)', false]);
+        expect(de({ granCalidad: true, bonificadorMejora: 1, aptitudes: [{ Nombre: 'Flamígera', Modificador: 1, Coste: 0 }] })).toEqual(['Espada larga +1 (flamígera)', true]);
     });
 
     it('lo que se dice de un objeto y lo que la tirada no puede dar', () => {

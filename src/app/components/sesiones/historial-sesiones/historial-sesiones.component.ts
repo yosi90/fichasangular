@@ -12,7 +12,7 @@ import { ExperienciaPersonaje, HistorialSesiones, MAXIMO_TITULO_SESION, Respuest
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { DatosLibresComponent } from '../datos-libres/datos-libres.component';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
-import { cambiosSesion, fechaSesion, tituloSesion } from 'src/app/services/utils/sesiones-texto';
+import { cambiosSesion, fechaSesion, tituloSesion, ultimaSesion } from 'src/app/services/utils/sesiones-texto';
 import { claseDeMonstruoDeLaRaza } from 'src/app/services/utils/clases-de-monstruo';
 import { intercambiosPosibles } from 'src/app/services/utils/intercambio-ex-clase';
 import { toNumber } from 'src/app/services/utils/normalizacion';
@@ -324,8 +324,7 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
     }
 
     verVersion(fila: FilaSesion): void {
-        const ultima = Math.max(0, ...(this.datos?.sesiones ?? []).map((sesion) => sesion.numero));
-        this.alVerVersion(fila.sesion.numero, ultima);
+        this.alVerVersion(fila.sesion.numero, ultimaSesion(this.datos?.sesiones ?? []));
     }
 
     mostrarNueva(): void {
@@ -440,7 +439,7 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
 
     private ponerDatos(datos: HistorialSesiones): void {
         this.datos = datos;
-        const ultima = Math.max(0, ...datos.sesiones.map((sesion) => sesion.numero));
+        const ultima = ultimaSesion(datos.sesiones);
         const hayAbierta = datos.sesiones.some((sesion) => sesion.estado === 'abierta');
         // La de juego abierta arriba; las demás, de la más nueva a la más vieja (la 0, al final).
         this.filas = [...datos.sesiones]

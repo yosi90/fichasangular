@@ -29,12 +29,15 @@ export function leerTesoro(raw: any): TesoroTirado {
     };
 }
 
+const cosa = (raw: any) => ({
+    id: toInt(raw?.id), sinIdentificar: toBoolean(raw?.sinIdentificar), parece: toNullableText(raw?.parece), nombre: toNullableText(raw?.nombre),
+    cantidad: toInt(raw?.cantidad, 1), tesoro: toNullableText(raw?.tesoro), personaje: personaje(raw?.personaje),
+});
+
 /** Uno del botín o de lo que alguien lleva sin identificar; lo que es de verdad solo le llega al máster. */
 export function leerObjetoDelBotin(raw: any): ObjetoDelBotin {
     return {
-        id: toInt(raw?.id), sinIdentificar: toBoolean(raw?.sinIdentificar), parece: toNullableText(raw?.parece), nombre: toNullableText(raw?.nombre),
-        cantidad: toInt(raw?.cantidad, 1), tesoro: toNullableText(raw?.tesoro), personaje: personaje(raw?.personaje), conSorbo: toBoolean(raw?.conSorbo),
-        loDejo: personaje(raw?.loDejo),
+        ...cosa(raw), conSorbo: toBoolean(raw?.conSorbo), loDejo: personaje(raw?.loDejo),
         master: raw && 'descubierta' in raw ? {
             valor: toNumberOrNull(raw.valor), maldita: raw.maldita ? idNombreFicha(raw.maldita) : null, descubierta: toBoolean(raw.descubierta),
             tamano: toNullableText(raw.tamano), cargas: toIntOrNull(raw.pieza?.cargasRestantes),
@@ -61,9 +64,7 @@ export function leerBotin(raw: any): BotinDelGrupo {
                 personaje: personaje(d?.personaje), mio: toBoolean(d?.mio), po: toNumber(d?.po), devolvible: toNumber(d?.devolvible), motivo: motivo(d?.motivo),
             })),
             objetos: toArray(raw?.cogido?.objetos).map((o: any): ObjetoCogido => ({
-                id: toInt(o?.id), sinIdentificar: toBoolean(o?.sinIdentificar), parece: toNullableText(o?.parece), nombre: toNullableText(o?.nombre),
-                cantidad: toInt(o?.cantidad, 1), tesoro: toNullableText(o?.tesoro), personaje: personaje(o?.personaje), mio: toBoolean(o?.mio),
-                devolvibles: toInt(o?.devolvibles), motivo: motivo(o?.motivo),
+                ...cosa(o), mio: toBoolean(o?.mio), devolvibles: toInt(o?.devolvibles), motivo: motivo(o?.motivo),
             })),
         },
         comoSeIdentifica: leerComoSeIdentifica(raw?.comoSeIdentifica),

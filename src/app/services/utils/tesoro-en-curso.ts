@@ -1,9 +1,9 @@
 import { BienDelTesoro, Monedas, ObjetoDelRepartoDto, ObjetoDelTesoro, ParteDelRepartoDto, TesoroTirado } from 'src/app/interfaces/botin';
-import { textoCargas, valorDeMonedas } from './botin-texto';
-import { textoTamano } from './equipo-texto';
+import { valorDeMonedas } from './botin-texto';
+import { nombreConSuMejora, textoCargas, textoTamano } from './equipo-texto';
 import { mayusculaInicial } from './formato-registros';
 import { redondearCentesimas } from './normalizacion';
-import { PiezaTienda, construirCompra, precioEstimado } from './tienda-equipo';
+import { PiezaTienda, construirCompra, esMagica, precioEstimado } from './tienda-equipo';
 
 /** Un objeto que el máster está revisando, con lo que verán de él. */
 export interface ObjetoEnRevision extends ObjetoDelTesoro {
@@ -71,14 +71,10 @@ export function objetoDelCatalogo(elegida: PiezaTienda): ObjetoDelTesoro {
     const pieza = { ...construirCompra(0, [elegida]).piezas[0] };
     // En un tesoro no la lleva nadie puesta.
     delete pieza.equipado;
-    const { articulo, bonificadorMejora, aptitudes, material } = elegida;
-    const detalle = [
-        elegida.granCalidad && bonificadorMejora < 1 ? 'gran calidad' : '', elegida.nombreConjuro.toLowerCase(), ...aptitudes.map(({ Nombre }) => Nombre.toLowerCase()),
-        material?.Nombre.toLowerCase() ?? '',
-    ].filter(Boolean).join(', ');
+    const { articulo, aptitudes, material, nombreConjuro } = elegida;
     return {
-        categoria: '', pieza: { ...pieza }, nombre: `${articulo.nombre}${bonificadorMejora > 0 ? ` +${bonificadorMejora}` : ''}${detalle ? ` (${detalle})` : ''}`,
-        valor: precioEstimado(elegida), cantidad: elegida.cantidad, magica: articulo.magico || bonificadorMejora > 0 || aptitudes.some(({ Mundana }) => !Mundana),
+        categoria: '', pieza: { ...pieza }, nombre: nombreConSuMejora(articulo.nombre, elegida, [nombreConjuro, ...aptitudes.map(({ Nombre }) => Nombre), material?.Nombre ?? '']),
+        valor: precioEstimado(elegida), cantidad: elegida.cantidad, magica: articulo.magico || esMagica(elegida),
         maldita: null, notas: [], parece: articulo.tipo === 'objeto' ? '' : articulo.nombre,
     };
 }
