@@ -41,6 +41,7 @@ import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import {
     cambiosDeLasMascotas, EstadoDeLasMascotas, sinLoQueYaNoDaLaMascota,
 } from 'src/app/services/utils/mascota-al-dia';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 export type PasoPlantilla = 'plantilla' | 'incremento' | 'pg' | 'habilidades' | 'dotes' | 'resumen';
 
@@ -231,7 +232,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
                 return;
             this.recalcularOpciones(catalogo ?? []);
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar la plantilla.';
+            this.error = mensajeDeError(error, 'No se ha podido preparar la plantilla.');
         } finally {
             this.cargando = false;
         }
@@ -560,7 +561,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
         } catch (error: any) {
             if (!this.cuenta.sigue())
                 return;
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido adquirir la plantilla.';
+            this.error = mensajeDeError(error, 'No se ha podido adquirir la plantilla.');
             if (`${error?.field ?? ''}`.startsWith('pg') && this.pasos.includes('pg'))
                 this.paso = 'pg';
         } finally {

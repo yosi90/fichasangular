@@ -17,6 +17,7 @@ import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.s
 import { nombreDelCompanero } from 'src/app/services/utils/companero-dotes';
 import { FilaDeLaMascota, filasDeLasMascotas } from 'src/app/services/utils/mascota-al-dia';
 import { companeroCompletado, frasesDeLoQueLeFalta, MOTIVO_COMPLETAR_COMPANERO, rangosQueCambian } from 'src/app/services/utils/completar-companero';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 type PasoCompletar = 'inicio' | 'rangos' | 'resumen';
 
@@ -117,7 +118,7 @@ export class CompletarCompaneroComponent implements OnInit, OnDestroy {
             this.falta = frasesDeLoQueLeFalta(this.svc.loQueLeFaltaAlCompanero());
             this.listo = true;
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar el compañero.';
+            this.error = mensajeDeError(error, 'No se ha podido preparar el compañero.');
         } finally {
             this.cargando = false;
         }
@@ -180,7 +181,7 @@ export class CompletarCompaneroComponent implements OnInit, OnDestroy {
             this.alTerminar?.();
         } catch (error: any) {
             if (this.cuenta.sigue())
-                this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido guardar lo que le faltaba al compañero.';
+                this.error = mensajeDeError(error, 'No se ha podido guardar lo que le faltaba al compañero.');
         } finally {
             this.guardando = false;
         }

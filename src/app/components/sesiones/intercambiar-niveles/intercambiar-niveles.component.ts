@@ -23,6 +23,7 @@ import { SALVACIONES_DEL_ALTA } from 'src/app/services/utils/correccion-ficha';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { FilaPerdida } from 'src/app/services/utils/perder-nivel';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 /**
  * Intercambiar niveles de una ex clase por niveles de otra (reglas épicas, tanda 8f): el paladín caído de 11.º nivel o más que
@@ -123,7 +124,7 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
                 throw new Error('No tiene niveles de una ex clase que pueda intercambiar por los de otra clase.');
             this.elegirCambio('0');
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar el intercambio de niveles.';
+            this.error = mensajeDeError(error, 'No se ha podido preparar el intercambio de niveles.');
         } finally {
             this.cargando = false;
         }
@@ -207,7 +208,7 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
                 dotesElegidas: this.dotesElegidas,
             });
         } catch (error: any) {
-            this.impedimento = `${error?.message ?? ''}`.trim() || 'No se pueden intercambiar esos niveles.';
+            this.impedimento = mensajeDeError(error, 'No se pueden intercambiar esos niveles.');
             return;
         }
         this.filas = this.filasDelCambio(posible, clase, claseEx, this.resultado);
@@ -282,7 +283,7 @@ export class IntercambiarNivelesComponent implements OnInit, OnDestroy {
         } catch (error: any) {
             if (!this.cuenta.sigue())
                 return;
-            this.error = `${error?.message ?? ''}`.trim() || 'No se han podido intercambiar los niveles.';
+            this.error = mensajeDeError(error, 'No se han podido intercambiar los niveles.');
         } finally {
             this.guardando = false;
         }

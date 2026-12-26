@@ -108,6 +108,7 @@ import { sinMascotaNueva, TEXTOS_MASCOTA, TextosMascotaEnLaSesion, textosDeLaMas
 import { claveBorradorSubida, fichaDeLaSubida, PgSubida, pgTrasCambioDeCon } from 'src/app/services/utils/subida-nivel';
 import { cambiosDeLaSubida, CambioSubida, campoDelErrorASubida, PasoSubida } from 'src/app/services/utils/subida-nivel-vista';
 import { tirarDado } from 'src/app/services/utils/dados';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 /** El borrador de la subida (`fichas35.subidaNivel.draft.v1.<uid>.<id>`), solo de esta cuenta y este personaje. */
 interface BorradorSubida {
@@ -401,7 +402,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
             if (!await this.restaurarBorrador())
                 this.irA(this.pasos[0]);
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar la subida de nivel.';
+            this.error = mensajeDeError(error, 'No se ha podido preparar la subida de nivel.');
         } finally {
             this.cargando = false;
         }
@@ -1532,7 +1533,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         } catch (error: any) {
             if (!this.cuenta.sigue())
                 return;
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido guardar la subida.';
+            this.error = mensajeDeError(error, 'No se ha podido guardar la subida.');
             this.errorPaso = campoDelErrorASubida(error?.code, error?.field, this.pasos);
             if (this.errorPaso !== 'resumen' && this.errorPaso !== 'clase')
                 this.irA(this.errorPaso);

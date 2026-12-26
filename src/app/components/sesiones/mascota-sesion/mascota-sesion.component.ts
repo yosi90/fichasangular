@@ -37,6 +37,7 @@ import {
 import { filasDeLaPerdidaConTodo, perdidaDeUnNivelConTodo } from 'src/app/services/utils/perdida-con-todo';
 import { textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 type PasoObtener = 'inicio' | 'rangos' | 'resumen';
 
@@ -247,7 +248,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
                 throw new Error(`Ninguna de sus clases le da ahora ${this.textos.unQue}.`);
             }
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar la ficha.';
+            this.error = mensajeDeError(error, 'No se ha podido preparar la ficha.');
         } finally {
             this.cargando = false;
         }
@@ -390,7 +391,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
             }
             this.prepararResumen();
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido cargar la lista de criaturas.';
+            this.error = mensajeDeError(error, 'No se ha podido cargar la lista de criaturas.');
         } finally {
             this.eligiendo = false;
         }
@@ -490,7 +491,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
             this.alTerminar?.();
         } catch (error: any) {
             if (this.cuenta.sigue())
-                this.error = `${error?.message ?? ''}`.trim() || frase;
+                this.error = mensajeDeError(error, frase);
         } finally {
             this.guardando = false;
         }

@@ -17,6 +17,7 @@ import { cambiosDelNivelDeDragon, nepTrasElNivelDeDragon } from 'src/app/service
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { textoDelNivelDeDragon } from 'src/app/services/utils/razas-por-edades';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 export type PasoNivelDeDragon = PasoDeDgsNuevos;
 
@@ -109,7 +110,7 @@ export class NivelDeDragonComponent extends DgsNuevosEnSesion<PasoNivelDeDragon>
                 return;
             await this.preparar();
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || this.noSePrepara;
+            this.error = mensajeDeError(error, this.noSePrepara);
         } finally {
             this.cargando = false;
         }

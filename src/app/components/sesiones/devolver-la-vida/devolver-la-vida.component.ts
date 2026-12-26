@@ -59,6 +59,7 @@ import {
     NivelDePersonaje, nivelesDeOtraClaseDespues, nivelesDePersonaje, NO_SIRVEN_PARA_LA_VUELTA, pgDelPrimerDg, pgDelPrimerNivel, primerDgTrasRenumerar, puntosDelPrimerDg, pxTrasLaVuelta,
     rangosQueSobran, recuentoPorNivelDePersonaje, restringidasCerradasAlVolver, ResumenRenumerado, sumarPerdidas,
 } from 'src/app/services/utils/vuelta-a-la-vida';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 /**
  * Los pasos de lo que se elige al volver: el 1.er nivel que gana quien se queda sin ningún DG (los de la subida que tocan a
@@ -376,7 +377,7 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
             this.incrementoElegido = caracteristicaMasAlta(this.entrada);
             await this.recalcular();
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar la vuelta a la vida.';
+            this.error = mensajeDeError(error, 'No se ha podido preparar la vuelta a la vida.');
         } finally {
             this.cargando = false;
         }
@@ -444,7 +445,7 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
                 return;
             this.calcular();
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar la vuelta a la vida.';
+            this.error = mensajeDeError(error, 'No se ha podido preparar la vuelta a la vida.');
         } finally {
             if (turno === this.turno)
                 this.calculando = false;
@@ -1159,7 +1160,7 @@ export class DevolverLaVidaComponent implements OnInit, OnDestroy {
                 return;
             // La frase de la API (también la de la clase nueva, con `field: ficha.colecciones.clases`: `vuelta_clase_nueva_no_valida`,
             // `multiclase_restringida`, `clase_ex`, `alineamiento_no_permitido_campana`), en el aviso de arriba.
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido devolver la vida al personaje.';
+            this.error = mensajeDeError(error, 'No se ha podido devolver la vida al personaje.');
         } finally {
             this.guardando = false;
         }

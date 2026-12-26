@@ -26,6 +26,7 @@ import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import { filasDeLasMascotas, perdidaConSusMascotas } from 'src/app/services/utils/mascota-al-dia';
 import { esConversion } from 'src/app/services/utils/conversion-muerto-viviente';
 import { motivoRevivirSinConstitucion } from 'src/app/services/utils/vuelta-a-la-vida';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 /**
  * Perder un nivel con el personaje ya creado (roadmap de sesiones, fase 7, segunda tanda): la causa (volver a la vida,
@@ -158,7 +159,7 @@ export class PerderNivelComponent implements OnInit, OnDestroy {
             this.incrementoElegido = this.entrada ? caracteristicaMasAlta(this.entrada) : null;
             this.recalcular();
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar la pérdida del nivel.';
+            this.error = mensajeDeError(error, 'No se ha podido preparar la pérdida del nivel.');
         } finally {
             this.cargando = false;
         }
@@ -307,7 +308,7 @@ export class PerderNivelComponent implements OnInit, OnDestroy {
         } catch (error: any) {
             if (!this.cuenta.sigue())
                 return;
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido apuntar la pérdida del nivel.';
+            this.error = mensajeDeError(error, 'No se ha podido apuntar la pérdida del nivel.');
         } finally {
             this.guardando = false;
         }

@@ -71,6 +71,7 @@ import {
 } from 'src/app/services/utils/personaje-oficialidad';
 import { PgSubida, pgTrasCorreccion } from 'src/app/services/utils/subida-nivel';
 import type { HuecoDote } from 'src/app/services/utils/progresion-epica';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 /** Una dote del personaje en la corrección; si se quita, la que se elige en su hueco. */
 interface FilaDote extends DoteDeLaFicha {
@@ -523,7 +524,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             this.deidades = deidades ?? [];
             await this.hidratar();
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido preparar la corrección.';
+            this.error = mensajeDeError(error, 'No se ha podido preparar la corrección.');
         } finally {
             this.cargando = false;
         }
@@ -1028,7 +1029,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
                 return;
             this.recalcular();
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || `No se ha podido añadir ${TEXTOS_MASCOTA[tipo].queConArticulo}.`;
+            this.error = mensajeDeError(error, `No se ha podido añadir ${TEXTOS_MASCOTA[tipo].queConArticulo}.`);
         } finally {
             this.eligiendoMascota = false;
         }
@@ -1246,7 +1247,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             this.alTerminar?.();
         } catch (error: any) {
             if (this.cuenta.sigue())
-                this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido guardar la corrección.';
+                this.error = mensajeDeError(error, 'No se ha podido guardar la corrección.');
         } finally {
             this.guardando = false;
         }

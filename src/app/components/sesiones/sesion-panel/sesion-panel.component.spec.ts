@@ -112,6 +112,15 @@ describe('SesionPanelComponent', () => {
         }).compileComponents();
     });
 
+    it('lo último que apuntó el máster no se ofrece deshacer a quien juega (`deshacible: false`)', () => {
+        crear();
+        const eventos = component.actual.eventos;
+        eventos[eventos.length - 1].deshacible = false;
+        fixture.detectChanges();
+        expect(elemento().querySelectorAll('.sesion__evento').length).toBe(eventos.length);
+        expect(elemento().querySelector('.sesion__deshacer')).toBeNull();
+    });
+
     it('lo que ha pasado, con la frase de la API tal cual y «Deshacer» solo en el último', () => {
         crear();
 

@@ -1,5 +1,6 @@
 import { ExperienciaPersonaje, ResumenSesion, SesionPersonaje, TipoEventoSesion } from 'src/app/interfaces/sesiones';
 import { textoPrecio } from './equipo-texto';
+import { redondearCentesimas } from './normalizacion';
 
 /*
  * Lo que la web enseña de las sesiones sin componer los textos de la API (el `texto` de cada evento y el `relato` de cada
@@ -91,7 +92,7 @@ export function tituloSesion(sesion: Pick<SesionPersonaje, 'numero' | 'titulo'>)
 /** Lo que ha ganado o gastado en la sesión, de su `resumen`: «+3.000 PX · +45 po»; vacío si no ha cambiado nada. */
 export function cambiosSesion(resumen: ResumenSesion): string {
     const px = (resumen.pxFin ?? 0) - (resumen.pxInicio ?? resumen.pxFin ?? 0);
-    const po = Math.round(((resumen.poFin ?? 0) - (resumen.poInicio ?? resumen.poFin ?? 0)) * 100) / 100;
+    const po = redondearCentesimas((resumen.poFin ?? 0) - (resumen.poInicio ?? resumen.poFin ?? 0));
     return [
         px !== 0 ? `${px > 0 ? '+' : '−'}${formatoPx(Math.abs(px))} PX` : '',
         po !== 0 ? `${po > 0 ? '+' : '−'}${textoPrecio(Math.abs(po))}` : '',

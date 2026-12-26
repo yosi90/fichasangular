@@ -53,7 +53,7 @@ import { conjuroVetado, LanzadorDeConjuros, lanzadorDeConjuros } from 'src/app/s
 import { buildIdentidadPrerrequisitos } from 'src/app/services/utils/identidad-prerrequisitos';
 import { nivelLanzadorMinimo, precioCopiaLibro } from 'src/app/services/utils/libro-conjuros';
 import { esEpico } from 'src/app/services/utils/niveles-epicos';
-import { normalizarTexto, toInt, toNumber } from 'src/app/services/utils/normalizacion';
+import { normalizarTexto, redondearCentesimas, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
 import { ETIQUETA_EVENTO, barraExperiencia, cambiosSesion, formatoPx, pxConPenalizacion } from 'src/app/services/utils/sesiones-texto';
 import { nivelDeDragonPendiente, textoDelNivelDeDragon } from 'src/app/services/utils/razas-por-edades';
@@ -64,6 +64,7 @@ import {
     indicePiezaDelCampo,
     politicaTienda,
 } from 'src/app/services/utils/tienda-equipo';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 /** Los tipos de lo que se apunta (lienzo de sesiones, pantalla 2), cada uno con su formulario corto; `comprar` abre las tiendas. */
 export type TipoApunte = 'experiencia' | 'dinero' | 'objeto' | 'comprar' | 'usar' | 'libro' | 'alineamiento' | 'cumpleanos' | 'truco'
@@ -644,7 +645,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             }
             case 'dinero': {
                 const po = Number(this.po);
-                if (!Number.isFinite(po) || po <= 0 || Math.round(po * 100) !== po * 100)
+                if (!Number.isFinite(po) || po <= 0 || redondearCentesimas(po) !== po)
                     return 'Pon la cantidad en po (con dos decimales como mucho).';
                 if (this.poModo === 'gasta' && po > this.saldo)
                     return `No le llega: tiene ${textoPrecio(this.saldo)}.`;
@@ -1004,7 +1005,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             case 'experiencia':
                 return { tipo: this.pxModo === 'gana' ? 'experiencia' : 'experiencia_gastada', px: toInt(this.px), ...concepto(this.pxConcepto) };
             case 'dinero': {
-                const po = Math.round(Number(this.po) * 100) / 100;
+                const po = redondearCentesimas(Number(this.po));
                 return { tipo: 'dinero', po: this.poModo === 'gana' ? po : -po, ...concepto(this.poConcepto) };
             }
             case 'usar': {
@@ -1211,7 +1212,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
 
     private mensaje(error: any): string {
         this.ultimoCampo = typeof error?.field === 'string' ? error.field : null;
-        return `${error?.message ?? ''}`.trim() || 'No se ha podido guardar.';
+        return mensajeDeError(error, 'No se ha podido guardar.');
     }
 
     private async cargarConjuros(): Promise<void> {

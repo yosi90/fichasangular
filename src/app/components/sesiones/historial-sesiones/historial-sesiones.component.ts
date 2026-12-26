@@ -18,6 +18,7 @@ import { intercambiosPosibles } from 'src/app/services/utils/intercambio-ex-clas
 import { toNumber } from 'src/app/services/utils/normalizacion';
 import { TEMAS_WEB_ACTIVOS } from 'src/app/services/tema-web/tema-web.service';
 import { iconoSegunTemas } from 'src/app/services/tema-web/temas-web';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 /** Lo que recibe el panel de la sesión abierta (con carga diferida): ver `SesionPanelComponent`. */
 type EntradasPanel = {
@@ -267,7 +268,7 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
             this.puertaSubida.subidaHecha(this.idPersonaje);
         } catch (error: any) {
             await Swal.fire({
-                icon: 'error', title: 'Restablecer un nivel', text: `${error?.message ?? ''}`.trim() || 'No se ha podido restablecer el nivel.',
+                icon: 'error', title: 'Restablecer un nivel', text: mensajeDeError(error, 'No se ha podido restablecer el nivel.'),
             });
         } finally {
             this.restableciendo = false;
@@ -302,7 +303,7 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
         try {
             this.ponerDatos(await this.sesionesSvc.historial(this.idPersonaje));
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido cargar el historial.';
+            this.error = mensajeDeError(error, 'No se ha podido cargar el historial.');
         } finally {
             this.cargando = false;
         }
@@ -361,7 +362,7 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
             const abierta = this.datos?.sesiones.find((sesion) => sesion.numero === respuesta.sesion.numero) ?? respuesta.sesion;
             await this.seguir(abierta);
         } catch (error: any) {
-            this.errorNueva = `${error?.message ?? ''}`.trim() || 'No se ha podido abrir la sesión.';
+            this.errorNueva = mensajeDeError(error, 'No se ha podido abrir la sesión.');
         } finally {
             this.abriendo = false;
         }
@@ -388,7 +389,7 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
             this.alCambiar(respuesta.experiencia);
             await this.cargar();
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido reabrir la sesión.';
+            this.error = mensajeDeError(error, 'No se ha podido reabrir la sesión.');
         } finally {
             this.reabriendo = false;
         }

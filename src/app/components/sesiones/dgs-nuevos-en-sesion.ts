@@ -20,6 +20,7 @@ import { modConstitucionQueCuenta } from 'src/app/services/utils/caracteristicas
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { sumarAlTotalDePg } from 'src/app/services/utils/puntos-golpe';
 import { fichaConLoDelMotor } from 'src/app/services/utils/subida-nivel';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 /** Los pasos que comparten el nivel de dragón y los DG raciales; cada pestaña puede añadir los suyos (`dgs`). */
 export type PasoDeDgsNuevos = PasoDelMotor | 'resumen';
@@ -247,7 +248,7 @@ export abstract class DgsNuevosEnSesion<P extends string> implements OnInit, OnD
         } catch (error: any) {
             if (!this.cuenta.sigue())
                 return;
-            this.error = `${error?.message ?? ''}`.trim() || this.noSeGuarda;
+            this.error = mensajeDeError(error, this.noSeGuarda);
             if (`${error?.field ?? ''}`.startsWith('pg'))
                 this.paso = 'pg' as P;
         } finally {
@@ -265,7 +266,7 @@ export abstract class DgsNuevosEnSesion<P extends string> implements OnInit, OnD
         try {
             await this.preparar();
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || this.noSePrepara;
+            this.error = mensajeDeError(error, this.noSePrepara);
         }
     }
 

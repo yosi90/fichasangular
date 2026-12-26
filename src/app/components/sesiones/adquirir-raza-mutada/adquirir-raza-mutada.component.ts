@@ -65,6 +65,7 @@ import {
     cambiosDeLasMascotas, EstadoDeLasMascotas, sinLoQueYaNoDaLaMascota,
 } from 'src/app/services/utils/mascota-al-dia';
 import { pgTrasCambioDeCon, PgSubida } from 'src/app/services/utils/subida-nivel';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 /**
  * Los pasos: los de la raza mutada (la raza, la dote y los puntos que pierde, las dotes que dejan de cumplirse) y, en la
@@ -408,7 +409,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
             this.sinClasesDeMonstruo = politica?.permitirClasesDeMonstruo === false && this.rolActor !== 'master';
             await this.evaluarOpciones(catalogo ?? []);
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se han podido preparar las razas mutadas.';
+            this.error = mensajeDeError(error, 'No se han podido preparar las razas mutadas.');
         } finally {
             this.cargando = false;
         }
@@ -484,7 +485,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
             const { paso, dgsAvance } = sobreSuRazaDeAhora(anterior, this.entrada);
             opcion.combinada = await this.razaSvc.getRazaSobreBase(raza.Id, anterior.Id, paso, MOMENTO_DESPUES, dgsAvance);
         } catch (error: any) {
-            motivos.push(`${error?.message ?? ''}`.trim() || `No se puede aplicar sobre ${anterior.Nombre}.`);
+            motivos.push(mensajeDeError(error, `No se puede aplicar sobre ${anterior.Nombre}.`));
         }
         if (opcion.combinada && quitaDgRaciales(anterior, opcion.combinada))
             motivos.push(`Le quitaría los DG raciales de ${anterior.Nombre}: perder un DG racial aún no se puede.`);
@@ -986,7 +987,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         } catch (error: any) {
             if (!this.cuenta.sigue())
                 return;
-            this.error = `${error?.message ?? ''}`.trim() || 'No se ha podido adquirir la raza mutada.';
+            this.error = mensajeDeError(error, 'No se ha podido adquirir la raza mutada.');
             this.paso = this.pasoDelError(`${error?.field ?? ''}`, `${error?.code ?? ''}`);
         } finally {
             this.guardando = false;

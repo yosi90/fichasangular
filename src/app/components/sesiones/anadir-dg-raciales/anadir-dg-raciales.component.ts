@@ -145,7 +145,7 @@ export class AnadirDgRacialesComponent extends DgsNuevosEnSesion<PasoDgRacial> {
                 return;
             await this.preparar();
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || this.noSePrepara;
+            this.error = mensajeDeError(error, this.noSePrepara);
         } finally {
             this.cargando = false;
         }

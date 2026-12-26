@@ -9,6 +9,7 @@ import { DeidadService } from 'src/app/services/deidad.service';
 import { PersonajeCamposLibresDto, PersonajeService } from 'src/app/services/personaje.service';
 import { RegionService } from 'src/app/services/region.service';
 import { normalizarTexto, toInt } from 'src/app/services/utils/normalizacion';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 /** El límite del nombre en el contrato (`PATCH /personajes/{id}`). */
 const MAXIMO_NOMBRE = 100;
@@ -102,7 +103,7 @@ export class DatosLibresComponent implements OnInit {
             await this.personajeSvc.cambiarDatosLibres(toInt(this.pj?.Id), this.cambios());
             this.alTerminar(true);
         } catch (error: any) {
-            this.error = `${error?.message ?? ''}`.trim() || 'No se han podido guardar los datos.';
+            this.error = mensajeDeError(error, 'No se han podido guardar los datos.');
         } finally {
             this.guardando = false;
         }
