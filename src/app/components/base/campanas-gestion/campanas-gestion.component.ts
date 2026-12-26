@@ -1,14 +1,14 @@
 import { Component, Type } from '@angular/core';
 import { destinoEnTablist } from 'src/app/services/utils/teclado';
-import { CampanasGestionEstado } from './campanas-gestion.estado';
+import { CampanasGestionEstado, PestanaAparte } from './campanas-gestion.estado';
 
-export type PestanaCampana = 'politica' | 'jugadores' | 'historias' | 'poblaciones';
+export type PestanaCampana = 'politica' | 'jugadores' | 'historias' | PestanaAparte;
 
 /**
  * La gestión de campañas de «Mi perfil» (lienzo «Rol: las vistas que faltan», vista 8): la lista de tarjetas de las
- * campañas que dirige la cuenta y, a la derecha, la cabecera de la campaña y cuatro pestañas internas (Política de
- * creación · Jugadores · Historias · Poblaciones, que se carga al abrirla). Solo pinta: el estado y las acciones son de `CampanasGestionEstado`, que provee
- * `UserProfileComponent`.
+ * campañas que dirige la cuenta y, a la derecha, la cabecera de la campaña y sus pestañas (Política de creación ·
+ * Jugadores · Historias · Poblaciones · Tesoros; las dos últimas se cargan al abrirlas). Solo pinta: el estado y las acciones
+ * son de `CampanasGestionEstado`, que provee `UserProfileComponent`.
  */
 @Component({
     selector: 'app-campanas-gestion',
@@ -22,8 +22,10 @@ export class CampanasGestionComponent {
         { id: 'jugadores', etiqueta: 'Jugadores' },
         { id: 'historias', etiqueta: 'Historias' },
         { id: 'poblaciones', etiqueta: 'Poblaciones' },
+        { id: 'tesoros', etiqueta: 'Tesoros' },
     ];
-    componentePoblaciones: Type<unknown> | null = null;
+    /** El componente de cada pestaña que se carga al abrirla. */
+    componentesAparte: Partial<Record<PestanaCampana, Type<unknown>>> = {};
 
     constructor(readonly g: CampanasGestionEstado) { }
 
@@ -59,13 +61,15 @@ export class CampanasGestionComponent {
         else if (pestana === 'historias')
             void this.g.abrirHistoriasCampana(id);
         else {
-            void this.cargarPoblaciones();
-            void this.g.abrirPoblacionesCampana(id);
+            void this.cargarAparte(pestana);
+            void this.g.abrirPestanaAparte(id, pestana);
         }
+        // En lo estrecho no caben todas: la elegida, a la vista.
+        setTimeout(() => document.getElementById(`campanas-pestana-${pestana}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
     }
 
-    /** Lo que recibe «Poblaciones» (la misma referencia mientras no cambie la campaña). */
-    get entradasPoblaciones(): Record<string, unknown> {
+    /** Lo que reciben «Poblaciones» y «Tesoros» (la misma referencia mientras no cambie la campaña). */
+    get entradasAparte(): Record<string, unknown> {
         const { id = 0, nombre = '' } = this.g.selectedCampaignSummary ?? {};
         if (this.entradasMemo?.['idCampana'] !== id || this.entradasMemo?.['campana'] !== nombre)
             this.entradasMemo = { idCampana: id, campana: nombre };
@@ -73,8 +77,10 @@ export class CampanasGestionComponent {
     }
     private entradasMemo: Record<string, unknown> | null = null;
 
-    private async cargarPoblaciones(): Promise<void> {
-        this.componentePoblaciones ??= (await import('src/app/components/comercio/poblaciones-campana/poblaciones-campana.component')).PoblacionesCampanaComponent;
+    private async cargarAparte(pestana: PestanaAparte): Promise<void> {
+        this.componentesAparte[pestana] ??= pestana === 'tesoros'
+            ? (await import('src/app/components/botin/tesoros-campana/tesoros-campana.component')).TesorosCampanaComponent
+            : (await import('src/app/components/comercio/poblaciones-campana/poblaciones-campana.component')).PoblacionesCampanaComponent;
     }
 
     /** Flechas, Inicio y Fin en la fila de pestañas (patrón `tablist`). */

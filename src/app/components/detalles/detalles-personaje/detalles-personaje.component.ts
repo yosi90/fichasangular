@@ -29,6 +29,7 @@ import {
 } from 'src/app/components/detalles/ficha';
 import { AptitudSortilega } from 'src/app/interfaces/aptitud-sortilega';
 import { ArmaNaturalPersonaje } from 'src/app/interfaces/arma-natural';
+import { ObjetoSinIdentificar } from 'src/app/interfaces/botin';
 import { Clase } from 'src/app/interfaces/clase';
 import { Conjuro } from 'src/app/interfaces/conjuro';
 import { Dote } from 'src/app/interfaces/dote';
@@ -44,6 +45,7 @@ import { RegionDetalle } from 'src/app/interfaces/region';
 import { SubtipoRef } from 'src/app/interfaces/subtipo';
 import { TipoCriatura } from 'src/app/interfaces/tipo_criatura';
 import { ExperienciaPersonaje } from 'src/app/interfaces/sesiones';
+import { BotinService } from 'src/app/services/botin.service';
 import { ClaseService } from 'src/app/services/clase.service';
 import { FichasDescargaBackgroundService } from 'src/app/services/fichas-descarga-background.service';
 import { ListaPersonajesService } from 'src/app/services/listas/lista-personajes.service';
@@ -54,6 +56,9 @@ import { UserService } from 'src/app/services/user.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { BarraExperiencia, barraExperiencia, fechaSesion, tituloPropioSesion } from 'src/app/services/utils/sesiones-texto';
+import { nombreDelBotin } from 'src/app/services/utils/botin-texto';
+import { recordarFoco } from 'src/app/services/utils/dialogo';
+import { normasDeCreacionAceptadas } from 'src/app/services/utils/normas-creacion';
 import { nivelDeDragonPendiente } from 'src/app/services/utils/razas-por-edades';
 import { textoDadosRaciales } from 'src/app/services/utils/avance-dg';
 import { esNombreComodin } from 'src/app/services/utils/comodin';
@@ -212,6 +217,11 @@ interface EntradaLista<T = unknown> {
     sinDetalle?: boolean;
 }
 
+/** Una pieza de su equipo (`ref`) o algo que lleva sin saber qué es. */
+interface EntradaPieza extends EntradaLista<PersonajeEquipoPiezaDto> {
+    sinIdentificar?: ObjetoSinIdentificar;
+}
+
 interface HabilidadFila {
     nombre: string;
     car: string;
@@ -292,7 +302,7 @@ interface ModeloFicha {
     sortilegas: EntradaLista<AptitudSortilega>[];
     /** Magic of Incarnum: lo que calcula la API (`incarnum`) y la formación de partida; `null` si no tiene nada. */
     incarnum: ModeloIncarnumFicha | null;
-    piezas: EntradaLista[];
+    piezas: EntradaPieza[];
     equipo: DatoFicha[];
     carga: DatoFicha[];
     modificadoresEquipo: EntradaLista[];
@@ -452,6 +462,12 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
     historialComponente: Type<unknown> | null = null;
     historialEntradas: EntradasHistorial | null = null;
     private experiencia: ExperienciaPersonaje | null = null;
+
+    // El botín de su campaña y lo que lleva sin identificar, con carga diferida.
+    botinComponente: Type<unknown> | null = null;
+    sinIdentificarComponente: Type<unknown> | null = null;
+    /** Lo que se está mirando de lo que lleva sin identificar. */
+    sinIdentificarEntradas: Record<string, unknown> | null = null;
     /** La ficha de ahora mientras se ve una versión. */
     private pjActual: Personaje | null = null;
     private subidasSub?: Subscription;
@@ -476,6 +492,7 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
         private hostElement: ElementRef<HTMLElement>,
         private sesionesSvc: SesionesService,
         private puertaSubida: SubidaNivelPuertaService,
+        private botinSvc: BotinService,
     ) { }
 
     ngOnInit(): void {
@@ -662,6 +679,7 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
         this.barra = this.experiencia ? barraExperiencia(this.experiencia, this.conNivelDeDragon) : null;
         if (this.historialEntradas && this.fichaActual)
             this.historialEntradas = this.crearEntradasHistorial();
+        void this.cargarBotin();
     }
 
     private crearEntradasHistorial(): EntradasHistorial {
@@ -916,6 +934,61 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
     /** Si cambia lo que lleva puesto: en la ficha de ahora y quien apunta en sus sesiones. */
     get cambiaElEquipo(): boolean {
         return this.muestraSesiones && this.experiencia?.puedeApuntar === true;
+    }
+
+    /** La campaña cuyo botín puede coger y devolver; `null` si no puede. */
+    private get campanaDelBotin(): number | null {
+        const id = toInt(this.pj?.IdCampana);
+        return id > 0 && this.cambiaElEquipo && !this.personajeArchivado ? id : null;
+    }
+
+    get puedeDevolver(): boolean {
+        return this.campanaDelBotin !== null;
+    }
+
+    /** Lo que recibe la tarjeta del botín; `null` si no la lleva. La misma referencia mientras no cambie el personaje. */
+    get botinEntradas(): Record<string, unknown> | null {
+        const idCampana = this.campanaDelBotin;
+        const idPersonaje = toNumber(this.pj?.Id);
+        if (idCampana === null)
+            return null;
+        if (this.botinMemo?.['idCampana'] !== idCampana || this.botinMemo?.['idPersonaje'] !== idPersonaje)
+            this.botinMemo = { idCampana, idPersonaje, alCambiar: () => void this.recargarFicha() };
+        return this.botinMemo;
+    }
+    private botinMemo: Record<string, unknown> | null = null;
+
+    private async cargarBotin(): Promise<void> {
+        if (!this.botinComponente && this.campanaDelBotin !== null)
+            this.botinComponente = (await import('src/app/components/botin/botin-grupo/botin-grupo.component')).BotinGrupoComponent;
+    }
+
+    async verSinIdentificar(objeto: ObjetoSinIdentificar): Promise<void> {
+        const devolverFoco = recordarFoco();
+        this.sinIdentificarComponente ??= (await import('src/app/components/botin/sin-identificar/sin-identificar.component')).SinIdentificarComponent;
+        this.sinIdentificarEntradas = {
+            objeto, conjuros: this.pj?.SinIdentificar?.comoSeIdentifica ?? [],
+            alDevolver: this.puedeDevolver ? (devuelto: ObjetoSinIdentificar) => void this.devolverAlBotin(devuelto) : null,
+            alCerrar: () => {
+                this.sinIdentificarEntradas = null;
+                setTimeout(devolverFoco);
+            },
+        };
+    }
+
+    async devolverAlBotin({ id }: ObjetoSinIdentificar): Promise<void> {
+        const idCampana = this.campanaDelBotin;
+        if (idCampana === null || this.cambiandoPieza || !await normasDeCreacionAceptadas(this.userSvc))
+            return;
+        this.cambiandoPieza = true;
+        try {
+            await this.botinSvc.devolver(idCampana, toNumber(this.fichaActual?.Id), { objetos: [{ idSinIdentificar: id }] });
+        } catch (error) {
+            await this.avisar('No se ha devuelto', error);
+        } finally {
+            this.cambiandoPieza = false;
+        }
+        await this.recargarFicha();
     }
 
     /** Se pone, se quita o deja una pieza, y vuelve a leer la ficha. */
@@ -2077,7 +2150,7 @@ ${envejecimiento}` : edades;
         const media = toNumber(pj.Capacidad_carga?.Media);
         const pesada = toNumber(pj.Capacidad_carga?.Pesada);
         return {
-            piezas: piezas.map((pieza) => ({
+            piezas: this.conLoSinIdentificar(piezas.map((pieza) => ({
                 texto: nombreConCantidad(pieza),
                 aviso: textoEncargoPieza(pieza.encargo),
                 nota: [pieza.encargo ? '' : textoEquipadoPieza(pieza), ...detallesPiezaEquipo(pieza)].filter(Boolean).join(' · '),
@@ -2085,7 +2158,7 @@ ${envejecimiento}` : edades;
                 ayuda: [desgloseDelArma(pieza.arma?.ataques), ayudaDelAlcance(pieza.arma), this.texto(pieza.notas)].filter(Boolean).join('\n'),
                 clave: `${pieza.id}`,
                 ref: pieza,
-            })),
+            }))),
             equipo: [
                 {
                     etiqueta: 'Peso total',
@@ -2113,8 +2186,18 @@ ${envejecimiento}` : edades;
                 nota: this.texto(modificador.origen),
                 ayuda: ayudaDeModificadorEquipo(modificador),
             })),
-            sinEquipo: !this.esPreviewNuevoPersonaje && piezas.length < 1,
+            sinEquipo: !this.esPreviewNuevoPersonaje && piezas.length < 1 && !pj.SinIdentificar?.objetos.length,
         };
+    }
+
+    /** Lo que lleva sin saber qué es, entre lo que no se ha puesto, por su nombre. */
+    private conLoSinIdentificar(piezas: EntradaPieza[]): EntradaPieza[] {
+        for (const objeto of this.pj.SinIdentificar?.objetos ?? []) {
+            const entrada: EntradaPieza = { texto: nombreDelBotin(objeto), nota: objeto.tesoro ?? '', clave: `sin-identificar-${objeto.id}`, sinIdentificar: objeto };
+            const siguiente = piezas.findIndex(({ ref, texto }) => !ref?.equipado && texto.localeCompare(entrada.texto, 'es') > 0);
+            piezas.splice(siguiente < 0 ? piezas.length : siguiente, 0, entrada);
+        }
+        return piezas;
     }
 
     private monstruosVisibles(lista: unknown): EntradaLista<MonstruoDetalle>[] {

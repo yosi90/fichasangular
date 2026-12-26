@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { EMPTY, of } from 'rxjs';
 import Swal from 'sweetalert2';
+import { NuevoTesoroComponent } from 'src/app/components/botin/nuevo-tesoro/nuevo-tesoro.component';
 import { TiendaSesionComponent } from 'src/app/components/sesiones/tienda-sesion/tienda-sesion.component';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { RespuestaSesion } from 'src/app/interfaces/sesiones';
@@ -10,11 +11,14 @@ import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { ArmaService } from 'src/app/services/arma.service';
 import { ArmaduraService } from 'src/app/services/armadura.service';
+import { BotinService } from 'src/app/services/botin.service';
 import { ComercioService } from 'src/app/services/comercio.service';
 import { ConjuroService } from 'src/app/services/conjuro.service';
 import { DeidadService } from 'src/app/services/deidad.service';
 import { DoteService } from 'src/app/services/dote.service';
 import { EquipoService } from 'src/app/services/equipo.service';
+import { MonstruoService } from 'src/app/services/monstruo.service';
+import { TamanoService } from 'src/app/services/tamano.service';
 import { PersonajeService } from 'src/app/services/personaje.service';
 import { SesionesService, leerHistorial, leerRespuestaSesion } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
@@ -98,6 +102,9 @@ describe('SesionPanelComponent', () => {
                 { provide: EquipoService, useValue: { getMuniciones: () => of([]) } },
                 { provide: ConjuroService, useValue: { getConjuros: () => of([BOLA_DE_FUEGO]) } },
                 { provide: ComercioService, useValue: comercio },
+                { provide: BotinService, useValue: {} },
+                { provide: MonstruoService, useValue: { getMonstruosIndice: () => of([]) } },
+                { provide: TamanoService, useValue: { getTamanos: () => of([]) } },
                 {
                     provide: AlineamientoService, useValue: {
                         getAlineamientosBasicosCatalogo: () => of([{ Id: 0, Nombre: 'No aplica' }, { Id: 1, Nombre: 'Legal bueno' },
@@ -130,6 +137,33 @@ describe('SesionPanelComponent', () => {
         expect(filas.map((fila) => !!fila.querySelector('.sesion__deshacer'))).toEqual([false, false, false, false, true]);
         expect(limpio(elemento().querySelector('.sesion__cifras-valor'))).toBe('+1.000 PX · +47 po');
         expect(limpio(elemento().querySelector('.sesion__cifras-saldo'))).toBe('Saldo: 132 po');
+    });
+
+    it('«Tesoro», para el máster de una campaña: lo que encuentra él solo; al dejarlo, su sesión se vuelve a leer', async () => {
+        crear({ controlaAlineamiento: true });
+        expect(boton('Tesoro')).toBeUndefined();
+        const pj = ficha();
+        pj.IdCampana = 7;
+        crear({ pj });
+        expect(boton('Tesoro')).toBeUndefined();
+
+        crear({ pj, controlaAlineamiento: true });
+        const nombres = component.botones.map(({ id }) => id);
+        expect(nombres.indexOf('tesoro')).toBe(nombres.indexOf('objeto') + 1);
+        boton('Tesoro')!.click();
+        fixture.detectChanges();
+        const tesoro = fixture.debugElement.query(By.directive(NuevoTesoroComponent)).componentInstance as NuevoTesoroComponent;
+        expect([tesoro.idCampana, tesoro.personaje, tesoro.lugar]).toEqual([7, { id: 129, nombre: 'Prueba guerrero' }, `Prueba guerrero · Sesión ${component.actual.numero}`]);
+
+        const historial = leerHistorial(respuestaSesiones('historial_con_abierta'));
+        const { numero } = component.actual;
+        sesiones.historial.and.resolveTo({ ...historial, sesiones: [{ ...component.actual, titulo: 'Con su tesoro' }] });
+        tesoro.dejado.emit({ idReparto: 41, nombre: '' });
+        await estable();
+        expect(fixture.debugElement.query(By.directive(NuevoTesoroComponent))).toBeNull();
+        expect([component.actual.numero, component.actual.titulo]).toEqual([numero, 'Con su tesoro']);
+        expect(component.aviso).toBe('');
+        expect(alCambiar).toHaveBeenCalled();
     });
 
     it('«Alineamiento y expiación», solo para el máster (o el dueño sin campaña): el cambio, la caída y la expiación', async () => {

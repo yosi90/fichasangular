@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { catchError, firstValueFrom, of, take } from 'rxjs';
 import Swal from 'sweetalert2';
+import { NuevoTesoroComponent } from 'src/app/components/botin/nuevo-tesoro/nuevo-tesoro.component';
 import { ResultadoApunte, TiendaDeSesion } from 'src/app/components/comercio/tienda-de-sesion';
 import { TiendaSesionComponent } from 'src/app/components/sesiones/tienda-sesion/tienda-sesion.component';
 import { Clase } from 'src/app/interfaces/clase';
@@ -66,8 +67,8 @@ import {
 } from 'src/app/services/utils/tienda-equipo';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 
-/** Los tipos de lo que se apunta (lienzo de sesiones, pantalla 2), cada uno con su formulario corto; `comprar` abre las tiendas. */
-export type TipoApunte = 'experiencia' | 'dinero' | 'objeto' | 'comprar' | 'usar' | 'libro' | 'alineamiento' | 'cumpleanos' | 'truco'
+/** Los tipos de lo que se apunta (lienzo de sesiones, pantalla 2), cada uno con su formulario corto; `comprar` abre las tiendas y `tesoro`, el tesoro nuevo. */
+export type TipoApunte = 'experiencia' | 'dinero' | 'objeto' | 'tesoro' | 'comprar' | 'usar' | 'libro' | 'alineamiento' | 'cumpleanos' | 'truco'
     | 'mascota' | 'nota';
 
 /** Lo que apunta el máster en «Alineamiento y expiación»: el cambio en juego, la caída por conducta o la expiación. */
@@ -243,6 +244,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     private conjurosCatalogo: Conjuro[] | null = null;
     private tienda: ComponentRef<TiendaSesionComponent> | null = null;
     private tiendas: TiendaDeSesion | null = null;
+    private tesoro: ComponentRef<NuevoTesoroComponent> | null = null;
     /** El `field` del último error de la API («piezas[2]»), para señalar la pieza en la tienda. */
     private ultimoCampo: string | null = null;
 
@@ -277,6 +279,12 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         return toNumber(this.pj?.Id);
     }
 
+    /** La de su campaña; `null` si juega sin ella. */
+    private get idCampana(): number | null {
+        const id = toInt(this.pj?.IdCampana);
+        return id > 0 ? id : null;
+    }
+
     get abierta(): boolean {
         return this.actual?.estado === 'abierta';
     }
@@ -303,6 +311,8 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             { id: 'experiencia', nombre: 'Experiencia' },
             { id: 'dinero', nombre: 'Dinero' },
             { id: 'objeto', nombre: 'Objeto obtenido' },
+            // Lo que encuentra él solo; lo del grupo lo deja el máster en la campaña.
+            ...(this.controlaAlineamiento && this.idCampana ? [{ id: 'tesoro' as const, nombre: 'Tesoro' }] : []),
             { id: 'comprar', nombre: 'Comprar, vender o encargar' },
             { id: 'usar', nombre: 'Usar o perder' },
             ...(this.libros.length > 0 && this.politica.copiarConjuros ? [{ id: 'libro' as const, nombre: 'Conjuro al libro' }] : []),
@@ -718,6 +728,11 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             void this.abrirLasTiendas();
             return;
         }
+        if (tipo === 'tesoro') {
+            this.tipo = null;
+            this.abrirTesoro();
+            return;
+        }
         this.tipo = this.tipo === tipo ? null : tipo;
         if (this.tipo === 'libro') {
             this.idLibro ??= this.libros[0]?.clase.Id ?? null;
@@ -881,7 +896,6 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         // Mientras abre, el botón se apaga y pierde el foco: al cerrarla se le devuelve.
         const devolverFoco = recordarFoco();
         this.cargandoTienda = true;
-        const idCampana = toInt(this.pj?.IdCampana);
         const apuntado = async (accion: () => Promise<RespuestaSesion>): Promise<ResultadoApunte> => {
             const hecho = await this.escribir(accion);
             const error = this.error || this.aviso;
@@ -891,8 +905,8 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         const tiendas = new TiendaDeSesion({
             capa: this.tiendaHost,
             numero: this.actual.numero,
-            idCampana: idCampana > 0 ? idCampana : null,
-            esMaster: this.controlaAlineamiento && idCampana > 0,
+            idCampana: this.idCampana,
+            esMaster: this.controlaAlineamiento && this.idCampana !== null,
             politica: this.politica,
             soloOficial: this.soloOficial,
             pj: () => this.pj,
@@ -938,7 +952,31 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         }
     }
 
+    /** El tesoro que encuentra él solo: al dejarlo, la API lo apunta en su sesión. */
+    private abrirTesoro(): void {
+        if (this.tesoro || this.tienda || this.cargandoTienda || !this.tiendaHost)
+            return;
+        const devolverFoco = recordarFoco();
+        const cerrar = () => {
+            this.tesoro?.destroy();
+            this.tesoro = null;
+            setTimeout(devolverFoco);
+        };
+        const ref = this.tiendaHost.createComponent(NuevoTesoroComponent);
+        ref.setInput('idCampana', this.idCampana);
+        ref.setInput('personaje', { id: this.idPersonaje, nombre: this.pj?.Nombre ?? '' });
+        ref.setInput('lugar', `${this.pj?.Nombre ?? ''} · Sesión ${this.actual.numero}`);
+        ref.instance.cerrada.subscribe(cerrar);
+        ref.instance.dejado.subscribe(() => {
+            cerrar();
+            void this.volverALeer();
+        });
+        this.tesoro = ref;
+    }
+
     cerrarTienda(): void {
+        this.tesoro?.destroy();
+        this.tesoro = null;
         this.tiendas?.cerrar();
         this.tienda?.destroy();
         this.tienda = null;
@@ -988,6 +1026,10 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     /** Otra persona apuntó entre medias: la sesión de ahora (y, si ya no está abierta, de vuelta al historial). */
     private async recargarDesactualizada(): Promise<void> {
         this.aviso = AVISO_DESACTUALIZADA;
+        await this.volverALeer();
+    }
+
+    private async volverALeer(): Promise<void> {
         try {
             const historial = await this.sesionesSvc.historial(this.idPersonaje);
             const sesion = historial.sesiones.find((s) => s.numero === this.actual.numero);

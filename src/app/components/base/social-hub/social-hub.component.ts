@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, Type } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import Swal from 'sweetalert2';
 import { CampaignDetailViewModel, CampaignEntryInfo, CampaignListItem, CampaignMemberItem, CampaignRealtimeEvent, CampaignTramaItem } from 'src/app/interfaces/campaign-management';
@@ -59,6 +59,10 @@ export class SocialHubComponent implements OnInit, OnChanges, OnDestroy {
     entryRequestMessage = '';
     entryRequestSending = false;
     entryRequestSent = false;
+
+    /** El botín del grupo, para quien juega: se carga al ver una campaña suya. */
+    lootComponent: Type<unknown> | null = null;
+    private lootInputs: { idCampana: number; conCogido: true; } | null = null;
 
     private readonly destroy$ = new Subject<void>();
     private pendingCampaignId: number | null = null;
@@ -343,6 +347,21 @@ export class SocialHubComponent implements OnInit, OnChanges, OnDestroy {
         return this.selectedCampaignSummary?.campaignRole === 'master';
     }
 
+    /** Lo que recibe «El botín del grupo»; el máster lo lleva en la gestión. La misma referencia mientras no cambie la campaña. */
+    get selectedCampaignLoot(): { idCampana: number; conCogido: true; } | null {
+        const { id, campaignRole, membershipStatus } = this.selectedCampaignSummary ?? {};
+        if (!id || campaignRole !== 'jugador' || membershipStatus !== 'activo')
+            return null;
+        if (this.lootInputs?.idCampana !== id)
+            this.lootInputs = { idCampana: id, conCogido: true };
+        return this.lootInputs;
+    }
+
+    private async loadLoot(): Promise<void> {
+        if (!this.lootComponent && this.selectedCampaignLoot)
+            this.lootComponent = (await import('src/app/components/botin/botin-grupo/botin-grupo.component')).BotinGrupoComponent;
+    }
+
     get selectedCampaignCanLeave(): boolean {
         return !!this.selectedCampaignDetail?.espacio
             && this.selectedCampaignSummary?.campaignRole === 'jugador'
@@ -364,6 +383,7 @@ export class SocialHubComponent implements OnInit, OnChanges, OnDestroy {
             return;
 
         this.selectedCampaignId = id;
+        void this.loadLoot();
         this.selectedCampaignLoading = true;
         this.selectedCampaignErrorMessage = '';
         try {

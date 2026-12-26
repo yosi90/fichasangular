@@ -39,7 +39,9 @@ import { trasLasNormasDeCreacion } from 'src/app/services/utils/normas-creacion'
 import { enteroEntre, toPositiveInt } from 'src/app/services/utils/normalizacion';
 
 export type CampaignWorkspaceMode = 'idle' | 'create' | 'config' | 'peopleStories';
-export type CampaignWorkspaceTab = 'usuarios' | 'historias' | 'poblaciones';
+/** Las pestañas que llevan su propio componente y sus datos. */
+export type PestanaAparte = 'poblaciones' | 'tesoros';
+export type CampaignWorkspaceTab = 'usuarios' | 'historias' | PestanaAparte;
 
 type ModoHomebrewEditor = 'none' | 'general' | 'limitado';
 
@@ -442,10 +444,10 @@ export class CampanasGestionEstado implements OnDestroy {
         this.campaignWorkspaceTab = 'historias';
     }
 
-    async abrirPoblacionesCampana(campaignId: number): Promise<void> {
+    async abrirPestanaAparte(campaignId: number, pestana: PestanaAparte): Promise<void> {
         await this.abrirCampana(campaignId);
         this.campaignWorkspaceMode = 'peopleStories';
-        this.campaignWorkspaceTab = 'poblaciones';
+        this.campaignWorkspaceTab = pestana;
     }
 
     async guardarCampanaDesdeEditor(): Promise<void> {

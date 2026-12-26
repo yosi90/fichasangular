@@ -6,6 +6,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import { FICHA_DETALLE_COMPONENTES } from 'src/app/components/detalles/ficha';
 import { TextoManualComponent } from 'src/app/components/shared/texto-manual/texto-manual.component';
 import { Personaje } from 'src/app/interfaces/personaje';
+import { BotinService } from 'src/app/services/botin.service';
 import { ClaseService } from 'src/app/services/clase.service';
 import { FichasDescargaBackgroundService } from 'src/app/services/fichas-descarga-background.service';
 import { ListaPersonajesService } from 'src/app/services/listas/lista-personajes.service';
@@ -76,6 +77,7 @@ describe('DetallesPersonajeComponent', () => {
     let sesion: { cuenta: { id: string; } | null; estado$: BehaviorSubject<unknown>; };
     let sesionesSvcMock: jasmine.SpyObj<SesionesService>;
     let personajeSvcMock: any;
+    let botinSvcMock: jasmine.SpyObj<BotinService>;
     const elemento = (): HTMLElement => fixture.nativeElement as HTMLElement;
     const { texto, textos, titulos, valor, enlace, lateral, filasPares, franja, casillas, etiquetasCabecera, tipoCabecera } = lectorFicha(elemento);
 
@@ -111,6 +113,7 @@ describe('DetallesPersonajeComponent', () => {
         userSvcMock = { CurrentUserUid: 'test-uid', IsLoggedIn: true };
         sesion = { cuenta: { id: 'cuenta-a' }, estado$: new BehaviorSubject<unknown>({ tipo: 'con_sesion' }) };
         sesionesSvcMock = jasmine.createSpyObj<SesionesService>('SesionesService', ['historial', 'sesion']);
+        botinSvcMock = jasmine.createSpyObj<BotinService>('BotinService', ['botin', 'devolver']);
         personajeSvcMock = {
             actualizarVisibilidadPersonaje: async () => ({ idPersonaje: 1, visible_otros_usuarios: false }),
             actualizarArchivadoPersonaje: async () => ({ idPersonaje: 1, archivado: true }),
@@ -123,6 +126,7 @@ describe('DetallesPersonajeComponent', () => {
             providers: [
                 { provide: FichasDescargaBackgroundService, useValue: fichasDescargaBgSvcMock },
                 { provide: ClaseService, useValue: { getClases: () => of([]) } },
+                { provide: BotinService, useValue: botinSvcMock },
                 { provide: PersonajeService, useValue: personajeSvcMock },
                 { provide: SesionesService, useValue: sesionesSvcMock },
                 { provide: ArmaService, useValue: { getArmas: () => of([]) } },
@@ -1414,6 +1418,63 @@ describe('DetallesPersonajeComponent', () => {
                 conEquipo(false);
                 expect(botones()).toEqual([]);
                 expect(limpio(elemento())).toContain('Cota de mallas');
+            });
+
+            describe('lo que lleva sin identificar y el botín de su campaña', () => {
+                const sinIdentificar = {
+                    objetos: [{ id: 9, parece: 'anillo', cantidad: 1, tesoro: 'La cueva del ogro', conSorbo: false }],
+                    comoSeIdentifica: [{ idConjuro: 71, nombre: 'Identificar', tiempo: '1 hora', costePo: 100, focoPo: 0 }],
+                };
+                const con = (api: object = {}, puedeApuntar = true) => {
+                    component.pj = fichaDeLaApi({ ...crearEquipoFichaApi(), idCampana: 7, sinIdentificar, experiencia: { ...experienciaParaSubir(), puedeApuntar }, ...api });
+                    verPagina();
+                };
+                const anillo = () => Array.from(elemento().querySelectorAll('.personaje-pieza')).find((pieza) => limpio(pieza).includes('Sin identificar'))!;
+
+                it('va entre lo que no se ha puesto, con su etiqueta, y solo se puede devolver', async () => {
+                    con();
+                    expect(limpio(anillo())).toMatch(/Anillo ?Sin identificar La cueva del ogro/);
+                    const piezas = Array.from(elemento().querySelectorAll('.personaje-pieza'));
+                    expect(component.m.piezas.slice(0, piezas.indexOf(anillo())).every(({ ref, texto: nombre }) => ref?.equipado || nombre.localeCompare('Anillo', 'es') < 0)).toBeTrue();
+
+                    personajeSvcMock.getDetallesPersonaje.and.resolveTo(of(fichaDeLaApi({ ...crearEquipoFichaApi(), experiencia: experienciaParaSubir() })));
+                    abrir('Anillo');
+                    expect(opciones().map(limpio)).toEqual(['Devolver al botín']);
+                    opciones()[0].click();
+                    await fixture.whenStable();
+                    fixture.detectChanges();
+                    expect(botinSvcMock.devolver).toHaveBeenCalledOnceWith(7, 10, { objetos: [{ idSinIdentificar: 9 }] });
+                    expect(anillo()).toBeUndefined();
+                });
+
+                it('al pulsarlo dice cómo se identifica; quien solo mira no lo devuelve ni ve el botín', async () => {
+                    con({}, false);
+                    expect(anillo().querySelector('[mat-icon-button]')).toBeNull();
+                    expect(component.botinEntradas).toBeNull();
+                    await component.verSinIdentificar(sinIdentificar.objetos[0]);
+                    fixture.detectChanges();
+                    expect(limpio(document.querySelector('app-sin-identificar'))).toContain('Cómo se identifica');
+                    expect(limpio(document.querySelector('app-sin-identificar'))).not.toContain('Devolver al botín');
+                    (component.sinIdentificarEntradas!['alCerrar'] as () => void)();
+                    fixture.detectChanges();
+                    expect(document.querySelector('app-sin-identificar')).toBeNull();
+                });
+
+                it('sin equipo, pero con algo sin identificar, el apartado sale igual', () => {
+                    con(crearEquipoFichaApi({ equipo: [] }));
+                    expect(anillo()).toBeDefined();
+                    expect(limpio(elemento())).not.toContain('Todavía no tiene equipo comprado.');
+                });
+
+                it('la tarjeta del botín, solo en su campaña y sin archivar', () => {
+                    con();
+                    expect(component.botinEntradas).toEqual(jasmine.objectContaining({ idCampana: 7, idPersonaje: 10 }));
+                    expect(component.botinEntradas).toBe(component.botinEntradas);
+                    con({ idCampana: null });
+                    expect(component.botinEntradas).toBeNull();
+                    con({ archivado: true });
+                    expect(component.botinEntradas).toBeNull();
+                });
             });
         });
 

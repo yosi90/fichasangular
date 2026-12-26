@@ -323,6 +323,20 @@ describe('SocialHubComponent', () => {
         expect(campanaSvc.syncMembership).toHaveBeenCalledWith(4);
     }));
 
+    it('«El botín del grupo», para quien juega en la campaña; el máster lo lleva en la gestión', () => {
+        const campana = { id: 4, nombre: 'Caballeros de Cormyr', campaignRole: 'jugador', membershipStatus: 'activo' };
+        const con = (cambios: object) => {
+            component.campaigns = [{ ...campana, ...cambios }] as any;
+            return component.selectedCampaignLoot;
+        };
+        component.selectedCampaignId = 4;
+        const entradas = con({});
+        expect(entradas).toEqual({ idCampana: 4, conCogido: true });
+        expect(component.selectedCampaignLoot).toBe(entradas);
+        expect(con({ campaignRole: 'master' })).toBeNull();
+        expect(con({ membershipStatus: 'inactivo' })).toBeNull();
+    });
+
     it('desde el enlace de una campaña con solicitudes ofrece pedir entrar', fakeAsync(() => {
         campanaSvc.getCampaignEntry.and.resolveTo({
             idCampana: 7, nombre: 'La tumba', masterDisplayName: 'Ana', esMiembro: false, espacio: { id: 50, entrada: 'solicitud' },

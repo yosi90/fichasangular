@@ -113,15 +113,15 @@ describe('CampanasGestionComponent', () => {
         expect(raiz().querySelector('.campanas-cabecera app-icono-rol')?.getAttribute('tipo')).toBe('campana');
     });
 
-    it('«Poblaciones» se carga al abrirla, con la campaña elegida', async () => {
+    for (const pestana of ['poblaciones', 'tesoros'] as const) it(`«${pestana}» se carga al abrirla, con la campaña elegida`, async () => {
         await elegir(7);
-        component.componentePoblaciones = PanelDePrueba;
-        component.abrirPestana('poblaciones');
+        component.componentesAparte[pestana] = PanelDePrueba;
+        component.abrirPestana(pestana);
         await fixture.whenStable();
-        expect(component.pestana).toBe('poblaciones');
-        expect(component.entradasPoblaciones).toEqual({ idCampana: 7, campana: 'El paso gris' });
+        expect(component.pestana).toBe(pestana);
+        expect(component.entradasAparte).toEqual({ idCampana: 7, campana: 'El paso gris' });
         // La misma referencia mientras no cambie: si no, la lista se volvería a pedir sola.
-        expect(component.entradasPoblaciones).toBe(component.entradasPoblaciones);
+        expect(component.entradasAparte).toBe(component.entradasAparte);
     });
 
     it('al abrir una campaña avisa a la API de que la ha abierto (su última actividad en ella)', async () => {
@@ -135,7 +135,7 @@ describe('CampanasGestionComponent', () => {
 
         expect(textos('.campanas-cabecera__nombre')).toEqual(['El paso gris']);
         expect(component.lineaTipo).toBe('Campaña · Master · 2 jugadores');
-        expect(textos('[role="tab"]')).toEqual(['Política de creación', 'Jugadores', 'Historias', 'Poblaciones']);
+        expect(textos('[role="tab"]')).toEqual(['Política de creación', 'Jugadores', 'Historias', 'Poblaciones', 'Tesoros']);
         expect(raiz().querySelector('#campanas-pestana-politica')!.getAttribute('aria-selected')).toBe('true');
         expect(textos('.campanas-bloque__titulo')).toEqual(['Nombre', 'Entrada', 'Tiradas', 'Contenido', 'Tienda del final de la creación', 'Comprar durante la campaña']);
         expect(raiz().querySelectorAll('mat-slide-toggle').length).toBeGreaterThan(0);
@@ -235,7 +235,7 @@ describe('CampanasGestionComponent', () => {
 
     it('se mueve entre pestañas con las flechas', async () => {
         await elegir(7);
-        component.componentePoblaciones = PanelDePrueba;
+        component.componentesAparte.tesoros = PanelDePrueba;
         const abrir = spyOn(component, 'abrirPestana').and.callThrough();
 
         const tab = raiz().querySelector<HTMLElement>('#campanas-pestana-politica')!;
@@ -243,7 +243,7 @@ describe('CampanasGestionComponent', () => {
         expect(abrir).toHaveBeenCalledWith('jugadores');
 
         tab.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
-        expect(abrir).toHaveBeenCalledWith('poblaciones');
+        expect(abrir).toHaveBeenCalledWith('tesoros');
     });
 
     it('al crear una campaña no hay pestañas y la acción es «Crear campaña»', () => {

@@ -493,11 +493,11 @@
                     </section>
                 </div>
 
-                <!-- Poblaciones -->
-                <div class="campanas-panel" *ngIf="pestana === 'poblaciones'" role="tabpanel" id="campanas-panel-poblaciones"
-                    aria-labelledby="campanas-pestana-poblaciones">
-                    <ng-container *ngIf="componentePoblaciones as componente" [ngComponentOutlet]="componente"
-                        [ngComponentOutletInputs]="entradasPoblaciones"></ng-container>
+                <!-- Poblaciones y Tesoros -->
+                <div class="campanas-panel" *ngIf="pestana === 'poblaciones' || pestana === 'tesoros'" role="tabpanel" [id]="'campanas-panel-' + pestana"
+                    [attr.aria-labelledby]="'campanas-pestana-' + pestana">
+                    <ng-container *ngIf="componentesAparte[pestana] as componente" [ngComponentOutlet]="componente"
+                        [ngComponentOutletInputs]="entradasAparte"></ng-container>
                 </div>
             </ng-container>
         </ng-container>

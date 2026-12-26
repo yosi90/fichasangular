@@ -318,6 +318,8 @@
                         <p class="social-inline-hint" *ngIf="selectedCampaignLoading">Cargando detalle de campaña...</p>
                         <p class="social-inline-error" *ngIf="selectedCampaignErrorMessage">{{selectedCampaignErrorMessage}}</p>
 
+                        <ng-container *ngIf="selectedCampaignLoot as entradas"><ng-container *ngComponentOutlet="lootComponent; inputs: entradas"></ng-container></ng-container>
+
                         <div class="social-campaign-detail__grid" *ngIf="!selectedCampaignLoading && selectedCampaignDetail">
                             <article class="social-panel social-panel--nested">
                                 <h3>Miembros</h3>

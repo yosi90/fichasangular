@@ -229,23 +229,29 @@
     </ul>
 </ng-template>
 
-<!-- Las piezas de quien apunta en sus sesiones: cada una, con lo que puede hacer con ella -->
+<!-- Las piezas y lo que lleva sin identificar; quien apunta en sus sesiones, con lo que puede hacer con cada una -->
 <ng-template #piezasTpl let-piezas>
     <ul class="ficha-lista">
         <li class="ficha-lista__item personaje-pieza" *ngFor="let entrada of piezas">
             <span [matTooltip]="entrada.ayuda" [matTooltipDisabled]="!entrada.ayuda" matTooltipClass="tt-accent tt-multiline">
-                {{entrada.texto}}<span class="personaje-aviso" *ngIf="entrada.aviso"> {{entrada.aviso}}</span><span class="personaje-nota" *ngIf="entrada.nota"> {{entrada.nota}}</span>
+                <button type="button" class="ficha-enlace" *ngIf="entrada.sinIdentificar; else nombrePieza" (click)="verSinIdentificar(entrada.sinIdentificar)">{{entrada.texto}}</button>
+                <ng-template #nombrePieza>{{entrada.texto}}</ng-template>
+                <span class="personaje-etiqueta" *ngIf="entrada.sinIdentificar">Sin identificar</span>
+                <span class="personaje-aviso" *ngIf="entrada.aviso"> {{entrada.aviso}}</span><span class="personaje-nota" *ngIf="entrada.nota"> {{entrada.nota}}</span>
                 <span class="personaje-caso" *ngFor="let caso of entrada.casos">{{caso}}</span>
             </span>
-            <button type="button" mat-icon-button *ngIf="!entrada.ref.encargo" [matMenuTriggerFor]="menuPieza" [disabled]="cambiandoPieza"
-                [attr.aria-label]="'Cambiar ' + entrada.texto">
+            <button type="button" mat-icon-button *ngIf="entrada.sinIdentificar ? puedeDevolver : cambiaElEquipo && !entrada.ref.encargo"
+                [matMenuTriggerFor]="menuPieza" [disabled]="cambiandoPieza" [attr.aria-label]="'Cambiar ' + entrada.texto">
                 <mat-icon>more_vert</mat-icon>
             </button>
             <mat-menu #menuPieza="matMenu">
-                <button type="button" mat-menu-item *ngIf="!entrada.ref.equipado" (click)="cambiarPieza(entrada.ref, { equipado: true })">Equipar</button>
-                <button type="button" mat-menu-item *ngIf="entrada.ref.equipado" (click)="cambiarPieza(entrada.ref, { equipado: false })">Desequipar</button>
-                <button type="button" mat-menu-item *ngIf="entrada.ref.llevado" (click)="cambiarPieza(entrada.ref, { llevado: false })">No llevar encima</button>
-                <button type="button" mat-menu-item *ngIf="!entrada.ref.llevado" (click)="cambiarPieza(entrada.ref, { llevado: true })">Llevar encima</button>
+                <button type="button" mat-menu-item *ngIf="entrada.sinIdentificar" (click)="devolverAlBotin(entrada.sinIdentificar)">Devolver al botín</button>
+                <ng-container *ngIf="entrada.ref">
+                    <button type="button" mat-menu-item *ngIf="!entrada.ref.equipado" (click)="cambiarPieza(entrada.ref, { equipado: true })">Equipar</button>
+                    <button type="button" mat-menu-item *ngIf="entrada.ref.equipado" (click)="cambiarPieza(entrada.ref, { equipado: false })">Desequipar</button>
+                    <button type="button" mat-menu-item *ngIf="entrada.ref.llevado" (click)="cambiarPieza(entrada.ref, { llevado: false })">No llevar encima</button>
+                    <button type="button" mat-menu-item *ngIf="!entrada.ref.llevado" (click)="cambiarPieza(entrada.ref, { llevado: true })">Llevar encima</button>
+                </ng-container>
             </mat-menu>
         </li>
     </ul>
@@ -429,7 +435,7 @@
         *ngIf="m.piezas.length > 0 || m.sinEquipo || tieneDatos(m.equipo) || tieneDatos(m.carga) || m.modificadoresEquipo.length > 0">
         <p class="ficha-nota" *ngIf="m.sinEquipo">Todavía no tiene equipo comprado.</p>
         <ng-container *ngIf="m.piezas.length > 0">
-            <ng-container *ngTemplateOutlet="cambiaElEquipo ? piezasTpl : listaTpl; context: { $implicit: m.piezas }"></ng-container>
+            <ng-container *ngTemplateOutlet="piezasTpl; context: { $implicit: m.piezas }"></ng-container>
         </ng-container>
         <app-ficha-datos [datos]="m.equipo" [columnas]="2" [tarjeta]="false" titulo="Peso y dinero"></app-ficha-datos>
         <app-ficha-datos [datos]="m.carga" [columnas]="3" [tarjeta]="false" titulo="Capacidad de carga"></app-ficha-datos>
@@ -438,6 +444,7 @@
             <ng-container *ngTemplateOutlet="listaTpl; context: { $implicit: m.modificadoresEquipo }"></ng-container>
         </div>
     </app-ficha-lateral>
+    <ng-container *ngIf="botinEntradas as entradas"><ng-container *ngComponentOutlet="botinComponente; inputs: entradas"></ng-container></ng-container>
 </ng-template>
 
 <ng-template #companiaTpl>
@@ -511,3 +518,5 @@
     [secciones]="getManiobrabilidadInfoSecciones()"
     (cerrar)="cerrarInfoManiobrabilidad()">
 </app-informacion-basicos-modal>
+
+<ng-container *ngIf="sinIdentificarEntradas as entradas"><ng-container *ngComponentOutlet="sinIdentificarComponente; inputs: entradas"></ng-container></ng-container>
