@@ -131,6 +131,7 @@ export class EquipoService {
         poner('manual', filtros.manual);
         poner('q', filtros.q);
         poner('especificas', filtros.especificas === undefined || filtros.especificas === null ? null : `${filtros.especificas}`);
+        poner('maldito', filtros.maldito === undefined || filtros.maldito === null ? null : `${filtros.maldito}`);
         poner('limit', filtros.limit);
         poner('offset', filtros.offset);
         return this.http.get<any[]>(`${environment.apiUrl}objetos`, { params, observe: 'response' }).pipe(

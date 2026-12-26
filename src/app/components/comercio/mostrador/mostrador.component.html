@@ -110,7 +110,7 @@
                                             @if (fila.maldita) { <span class="comercio-etiqueta comercio-etiqueta--aviso">Maldita</span> }
                                             @if (fila.nueva) { <span class="comercio-etiqueta">Nueva</span> }
                                         </span>
-                                        @if (textoDetalle(fila.detalle); as detalle) { <span class="comercio-tabla__bajo">{{detalle}}</span> }
+                                        @if (textoDetalle(fila); as detalle) { <span class="comercio-tabla__bajo">{{detalle}}</span> }
                                         @if (verTienda) { <span class="comercio-tabla__bajo mostrador__bajo-tienda">{{nombresTiendas(fila)}}</span> }
                                         @if (fila.maldita) { <span class="comercio-tabla__bajo mostrador__es">En realidad, {{fila.maldita.nombre}}. Solo lo ves tú.</span> }
                                         @if (fila.notas.length > 0) { <span class="comercio-tabla__bajo mostrador__notas">{{fila.notas.join(', ')}}</span> }

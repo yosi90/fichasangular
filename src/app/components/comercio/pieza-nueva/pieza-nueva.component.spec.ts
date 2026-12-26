@@ -21,7 +21,7 @@ describe('PiezaNuevaComponent', () => {
 
     beforeEach(() => {
         guardar = jasmine.createSpy('guardar').and.resolveTo(undefined);
-        equipo = { getObjetos: jasmine.createSpy('getObjetos').and.returnValue(of({ items: [{ Id: 1, Nombre: 'Anillo', Maldito: false }, { Id: 2, Nombre: 'Anillo de torpeza', Maldito: true }] })) };
+        equipo = { getObjetos: jasmine.createSpy('getObjetos').and.returnValue(of({ items: [{ Id: 2, Nombre: 'Anillo de torpeza' }] })) };
     });
 
     it('algo sin ficha pide qué es, a cuánto y dónde', async () => {
@@ -32,9 +32,8 @@ describe('PiezaNuevaComponent', () => {
         component.precio = 30;
         expect(component.motivo).toBe('Elige la tienda.');
         component.tienda = 'establo';
-        component.cantidad = 2;
         await component.confirmar();
-        expect(guardar).toHaveBeenCalledOnceWith({ nombre: 'Un poni', precio: 30, tienda: 'establo', cantidad: 2 });
+        expect(guardar).toHaveBeenCalledOnceWith({ nombre: 'Un poni', precio: 30, tienda: 'establo' });
     });
 
     it('lo corriente del catálogo puede haberlo siempre; lo mágico, no', async () => {
@@ -48,10 +47,14 @@ describe('PiezaNuevaComponent', () => {
         expect([magica.titulo, magica.puedeSerSiempre, magica.esMagica]).toEqual(['Espada larga +1', false, true]);
     });
 
-    it('una maldita: ofrece solo los objetos que lo son', fakeAsync(() => {
+    it('una maldita: al abrirlo ofrece los objetos que lo son, y se buscan por su nombre', fakeAsync(() => {
         const component = crear({ ...espada, granCalidad: true, bonificadorMejora: 1 });
-        component.escribirMaldita('anillo');
+        component.verMalditas();
         tick(300);
+        expect(equipo.getObjetos).toHaveBeenCalledOnceWith({ q: '', maldito: true, limit: 100 });
+        component.escribirMaldita(' anillo ');
+        tick(300);
+        expect(equipo.getObjetos.calls.mostRecent().args[0].q).toBe('anillo');
         expect(component.malditas).toEqual([{ id: 2, nombre: 'Anillo de torpeza' }]);
         component.maldita = 2;
         void component.confirmar();

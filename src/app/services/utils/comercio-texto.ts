@@ -1,6 +1,6 @@
-import { DetalleMercancia, Encargo, MotivoComercio, PoblacionDetalle, PoblacionResumen, TiendaPoblacion } from 'src/app/interfaces/comercio';
+import { Encargo, FilaMercancia, MotivoComercio, PoblacionDetalle, PoblacionResumen, TiendaPoblacion } from 'src/app/interfaces/comercio';
 import { PersonajeEquipoPiezaDto } from 'src/app/interfaces/personajes-api';
-import { formatoNumero, nombreConConjuro, textoConSigno, textoDanoExtra, textoMejora, textoPrecio } from './equipo-texto';
+import { formatoNumero, nombreConConjuro, textoConSigno, textoDanosExtra, textoFortificacion, textoIncrementoDistancia, textoMejora, textoPeso, textoMejoraSegunElPoder, textoPrecio } from './equipo-texto';
 
 /** El nombre de una población; el generador puede dejarla sin él. */
 export function nombrePoblacion(poblacion: { nombre: string | null; } | null | undefined): string {
@@ -92,19 +92,21 @@ export function nombreDePieza(pieza: PersonajeEquipoPiezaDto | null, porDefecto 
     return detalle ? `${nombre} (${detalle})` : nombre;
 }
 
-/** Las cifras de una pieza a la venta (sus aptitudes van en el nombre): «Daño 1d8+1 · 19-20/x2 · +1 al ataque», «CA +5 · Destreza máxima +3». */
-export function textoDetalle(detalle: DetalleMercancia | null): string {
-    if (!detalle)
-        return '';
-    const { arma, armadura } = detalle;
+/** Las cifras de una pieza a la venta (sus aptitudes van en el nombre): «Daño 1d8+1 · 19-20/x2 · +1 al ataque · 4 lb», «CA +5 · Destreza máxima +3 · 20 lb». */
+export function textoDetalle({ detalle, peso }: Pick<FilaMercancia, 'detalle' | 'peso'>): string {
+    const { arma, armadura, municion, fortificacion } = detalle ?? { arma: null, armadura: null, municion: null, fortificacion: null };
     const ataques = arma ? [arma.ataque, arma.ataque2].filter((ataque): ataque is number => !!ataque).map((ataque) => textoConSigno(ataque)).join('/') : '';
     return [
         arma?.dano ? `Daño ${arma.dano}` : '',
-        ...(arma?.danosExtra ?? []).map((extra) => `+${textoDanoExtra(extra.dados, extra.tipoDano, extra.condicion)}`),
+        textoDanosExtra(arma?.danosExtra ?? municion?.danosExtra ?? []),
         arma?.critico ?? '',
         ataques ? `${ataques} al ataque` : '',
+        arma?.incrementoDistancia ? textoIncrementoDistancia(arma.incrementoDistancia) : '',
+        arma?.mejoraPorPoder ? textoMejoraSegunElPoder(arma.mejoraPorPoder) : '',
         armadura ? `CA ${textoConSigno(armadura.ca)}` : '',
         armadura && armadura.bonDes !== null ? `Destreza máxima ${textoConSigno(armadura.bonDes)}` : '',
         armadura?.penalizador ? `Penalizador ${textoConSigno(armadura.penalizador)}` : '',
+        textoFortificacion(fortificacion),
+        peso ? textoPeso(peso) : '',
     ].filter(Boolean).join(' · ');
 }

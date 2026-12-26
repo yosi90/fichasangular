@@ -18,13 +18,13 @@
                     @for (linea of lineas; track linea.fila.ids[0]; let i = $index) {
                         <li class="comprar__linea" [class.comprar__linea--mal]="i === lineaConError">
                             <div class="comprar__que">
-                                <span class="comercio-tabla__nombre">{{linea.fila.nombre}}{{linea.ids.length > 1 ? ' × ' + linea.ids.length : ''}}</span>
+                                <span class="comercio-tabla__nombre">{{linea.fila.nombre}}{{linea.fila.magica && linea.cantidad > 1 ? ' × ' + linea.cantidad : ''}}</span>
                                 <span class="comercio-nota">{{lugares(linea)}}</span>
                             </div>
                             @if (!linea.fila.magica) {
                                 <label class="comercio-campo comprar__cantidad">
                                     <span class="solo-lectores">Cuántas de {{linea.fila.nombre}}</span>
-                                    <input type="number" min="1" step="1" [(ngModel)]="linea.cantidad" [disabled]="tienda.guardando" (ngModelChange)="cambiarCantidad()">
+                                    <input type="number" min="1" step="1" [max]="maximo(linea)" [(ngModel)]="linea.cantidad" [disabled]="tienda.guardando" (ngModelChange)="cambiarCantidad()">
                                 </label>
                             }
                             <span class="comprar__precio">{{textoPrecio(precio(linea))}}</span>

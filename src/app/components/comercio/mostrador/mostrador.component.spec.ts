@@ -1,15 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ComercioService } from 'src/app/services/comercio.service';
-import { crearFila, crearPagina, crearPoblacion } from 'src/testing/comercio';
+import { DETALLE_VACIO, crearFila, crearPagina, crearPoblacion } from 'src/testing/comercio';
 import { MostradorComponent } from './mostrador.component';
 
 describe('MostradorComponent', () => {
     const anillo = crearFila({
-        ids: ['1-0-1', '1-0-2'], pieza: { tipo: 'objeto', id: 8 }, nombre: 'Anillo de caída de pluma', precio: 2200, tiendas: ['mago'], magica: true, unidades: 2,
+        ids: ['1-0-1', '1-0-2'], pieza: { tipo: 'objeto', id: 8 }, nombre: 'Anillo de caída de pluma', precio: 2200, tiendas: ['mago'], magica: true, unidades: 2, seCompraCon: 'mercancia',
         maldita: { nombre: 'Anillo de torpeza' },
     });
     const espada = crearFila({
-        detalle: { encantamientos: [], material: null, conjuro: null, arma: { dano: '1d8', critico: '19-20/x2', ataque: 0, ataque2: null, danosExtra: [] }, armadura: null },
+        peso: 4, detalle: { ...DETALLE_VACIO, arma: { dano: '1d8', critico: '19-20/x2', ataque: 0, ataque2: null, danosExtra: [], incrementoDistancia: null, mejoraPorPoder: null } },
     });
     let comercio: jasmine.SpyObj<ComercioService>;
     let fixture: ComponentFixture<MostradorComponent>;
@@ -39,7 +39,7 @@ describe('MostradorComponent', () => {
 
         expect(comercio.mercancia.calls.allArgs().map(([, , f]) => [f!.magica, f!.limit, f!.vista])).toEqual([[true, 4, 'jugador'], [false, 25, 'jugador']]);
         expect(raiz().querySelectorAll('table').length).toBe(2);
-        expect(raiz().textContent).toContain('Daño 1d8 · 19-20/x2');
+        expect(raiz().textContent).toContain('Daño 1d8 · 19-20/x2 · 4 lb');
         expect(raiz().textContent).toContain('10 o más');
         expect(raiz().textContent).toContain('Ver las 40');
     });

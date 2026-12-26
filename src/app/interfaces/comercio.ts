@@ -1,4 +1,6 @@
-import { PersonajeCompraPiezaDto } from 'src/app/interfaces/personajes-api';
+import {
+    DanoExtraDto, FortificacionDto, IncrementoDistanciaDto, MejoraPorPoderDto, PersonajeCompraPiezaDto,
+} from 'src/app/interfaces/personajes-api';
 import type { ReglaIgnorada } from 'src/app/services/utils/reglas-ignoradas';
 
 /*
@@ -152,20 +154,26 @@ export interface DetalleMercancia {
     /** `ataque2`, el de la otra cabeza de un arma doble; `danosExtra`, los dados de sus aptitudes (el fuego de *flamígera*). */
     arma: {
         dano: string | null; critico: string | null; ataque: number; ataque2: number | null;
-        danosExtra: { dados: string; tipoDano: string | null; condicion: string | null; }[];
+        danosExtra: DanoExtraDto[]; incrementoDistancia: IncrementoDistanciaDto | null; mejoraPorPoder: MejoraPorPoderDto | null;
     } | null;
     armadura: { esEscudo: boolean; ca: number; bonDes: number | null; penalizador: number; falloArcano: number; } | null;
+    municion: { danosExtra: DanoExtraDto[]; } | null;
+    fortificacion: FortificacionDto | null;
 }
 
 /** Una línea del mostrador: las piezas iguales van juntas (`ids`). */
 export interface FilaMercancia {
     ids: string[];
+    /** En qué campo de la compra va: `mercancia` (sus `ids`), `piezas` (su `pieza`) o `sinFicha` (su `nombre`). */
+    seCompraCon: 'mercancia' | 'piezas' | 'sinFicha';
     /** Falta en lo que no tiene ficha (un poni, una noche de posada). */
     pieza: PersonajeCompraPiezaDto | null;
     /** `null` en lo que no tiene ficha. */
     detalle: DetalleMercancia | null;
     nombre: string;
     precio: number;
+    /** Lo que pesa una, en libras; `null` si no se sabe. */
+    peso: number | null;
     tiendas: string[];
     magica: boolean;
     /** `null`: las que hagan falta. */

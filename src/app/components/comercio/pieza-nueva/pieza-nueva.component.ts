@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { Subject, Subscription, catchError, debounceTime, of, switchMap } from 'rxjs';
+import { Subject, Subscription, catchError, debounceTime, map, of, switchMap } from 'rxjs';
 import { AnadirPiezaDto, TiendaPoblacion } from 'src/app/interfaces/comercio';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { abrirDialogo, cerrarDialogo } from 'src/app/services/utils/dialogo';
@@ -50,11 +50,10 @@ export class PiezaNuevaComponent implements OnInit, AfterViewInit, OnDestroy {
 
     ngOnInit(): void {
         this.cantidad = this.pieza?.cantidad ?? 1;
-        // El catálogo no filtra lo maldito: se busca por el nombre y se dejan los que lo son.
         this.suscripcion = this.buscar$.pipe(
             debounceTime(ESPERA_AL_ESCRIBIR_MS),
-            switchMap((q) => q.length < 2 ? of([]) : this.equipo.getObjetos({ q, limit: 100 }).pipe(
-                switchMap((pagina) => of(pagina.items.filter((objeto) => objeto.Maldito).map((objeto) => ({ id: objeto.Id, nombre: objeto.Nombre })))),
+            switchMap((q) => this.equipo.getObjetos({ q, maldito: true, limit: 100 }).pipe(
+                map((pagina) => pagina.items.map((objeto) => ({ id: objeto.Id, nombre: objeto.Nombre }))),
                 catchError(() => of([])),
             )),
         ).subscribe((malditas) => {
@@ -100,6 +99,12 @@ export class PiezaNuevaComponent implements OnInit, AfterViewInit, OnDestroy {
         return Number.isInteger(Number(this.cantidad)) && Number(this.cantidad) >= 1 ? null : 'Pon cuántas hay.';
     }
 
+    /** Al abrirlo, los primeros malditos del catálogo, sin tener que buscar. */
+    verMalditas(): void {
+        if (this.malditas.length < 1)
+            this.buscar$.next(this.busquedaMaldita.trim());
+    }
+
     escribirMaldita(texto: string): void {
         this.busquedaMaldita = texto;
         this.buscar$.next(texto.trim());
@@ -122,7 +127,8 @@ export class PiezaNuevaComponent implements OnInit, AfterViewInit, OnDestroy {
                 ...(pieza ? { pieza } : { nombre: this.nombre.trim() }),
                 ...(precio !== null ? { precio } : {}),
                 ...(this.tienda ? { tienda: this.tienda } : {}),
-                ...(this.siempre && this.puedeSerSiempre ? { siempre: true } : { cantidad: Number(this.cantidad) }),
+                // Lo que no tiene ficha se encuentra siempre: no se cuenta.
+                ...(!pieza ? {} : this.siempre && this.puedeSerSiempre ? { siempre: true } : { cantidad: Number(this.cantidad) }),
                 ...(this.maldita && this.esMagica ? { maldita: this.maldita } : {}),
             });
             this.cerrar();

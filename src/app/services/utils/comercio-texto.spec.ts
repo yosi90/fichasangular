@@ -1,3 +1,5 @@
+import { DetalleMercancia } from 'src/app/interfaces/comercio';
+import { DETALLE_VACIO } from 'src/testing/comercio';
 import { crearEquipoFichaApi } from 'src/testing/equipo-api';
 import {
     lineaParaElJugador, lineaPoblacion, loPermiteTodo, nombreDePieza, nombrePoblacion, textoCuandoSeRecoge, textoDetalle, textoEntrega, textoMotivos,
@@ -44,13 +46,18 @@ describe('comercio-texto', () => {
     });
 
     it('lo que hace una pieza a la venta, con lo que manda la API', () => {
-        const detalle = { encantamientos: [], material: null, conjuro: null, arma: null, armadura: null };
-        expect(textoDetalle(null)).toBe('');
-        expect(textoDetalle({ ...detalle, arma: { dano: '1d8+1', critico: '19-20/x2', ataque: 1, ataque2: null, danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }, { dados: '2d6', tipoDano: null, condicion: 'contra malignos' }] } }))
-            .toBe('Daño 1d8+1 · +1d6 de fuego · +2d6 (contra malignos) · 19-20/x2 · +1 al ataque');
-        expect(textoDetalle({ ...detalle, arma: { dano: null, critico: null, ataque: 0, ataque2: null, danosExtra: [] } })).toBe('');
-        expect(textoDetalle({ ...detalle, encantamientos: [{ id: 1, nombre: 'Fortificación leve', cabeza: 1 }], material: { id: 2, nombre: 'Mithral' },
-            armadura: { esEscudo: false, ca: 9, bonDes: 1, penalizador: -6, falloArcano: 35 } }))
-            .toBe('CA +9 · Destreza máxima +1 · Penalizador -6');
+        const texto = (cambios: Partial<DetalleMercancia>, peso: number | null = null) => textoDetalle({ detalle: { ...DETALLE_VACIO, ...cambios }, peso });
+        const arma = { dano: '1d8+1', critico: '19-20/x2', ataque: 1, ataque2: null, danosExtra: [], incrementoDistancia: null, mejoraPorPoder: null };
+        expect(textoDetalle({ detalle: null, peso: null })).toBe('');
+        expect(texto({ arma: { ...arma, danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }, { dados: '2d6', tipoDano: null, condicion: 'contra malignos' }] } }))
+            .toBe('Daño 1d8+1 · +1d6 de fuego, +2d6 (contra malignos) · 19-20/x2 · +1 al ataque');
+        expect(texto({ arma: { ...arma, dano: null, critico: null, ataque: 0 } })).toBe('');
+        expect(texto({ encantamientos: [{ id: 1, nombre: 'Fortificación leve', cabeza: 1 }], material: { id: 2, nombre: 'Mithral' },
+            armadura: { esEscudo: false, ca: 9, bonDes: 1, penalizador: -6, falloArcano: 35 }, fortificacion: { criticos: 25, furtivos: 25, origenes: [], condicionales: [] } }, 50))
+            .toBe('CA +9 · Destreza máxima +1 · Penalizador -6 · Anula el 25% de críticos y furtivos · 50 lb');
+        expect(texto({ arma: { ...arma, incrementoDistancia: { pies: 200, maximo: 2000, origenes: ['Distante'], condicionales: [] },
+            mejoraPorPoder: { origen: 'Psíquica', puntos: 0, mejora: 1, tramos: [{ desde: 0, mejora: 1 }, { desde: 130, mejora: 5 }] } } }))
+            .toBe('Daño 1d8+1 · 19-20/x2 · +1 al ataque · Incremento de distancia 200 pies (hasta 2000) · Psíquica: de +1 a +5 según los puntos de poder');
+        expect(texto({ municion: { danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }] } }, 0.15)).toBe('+1d6 de fuego · 0,15 lb');
     });
 });

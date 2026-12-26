@@ -415,6 +415,8 @@ export interface FiltrosObjetos {
     q?: string | null;
     /** `true`: solo las armas y armaduras mágicas específicas; `false`: solo los demás objetos. */
     especificas?: boolean | null;
+    /** `true`: solo los malditos; `false`: solo los demás. */
+    maldito?: boolean | null;
     limit?: number;
     offset?: number;
 }

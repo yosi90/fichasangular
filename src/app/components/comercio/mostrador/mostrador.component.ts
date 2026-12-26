@@ -179,9 +179,9 @@ export class MostradorComponent implements OnChanges {
         return `${b.offset + 1}-${hasta} de ${formatoNumero(total)}`;
     }
 
-    /** Cuántas piezas iguales le quedan por meter en la compra; de lo corriente no se lleva la cuenta aquí. */
+    /** Cuántas piezas iguales le quedan por meter en la compra; de lo que no se compra una a una no se lleva la cuenta aquí. */
     quedan(fila: FilaMercancia): number {
-        return fila.magica ? fila.ids.filter((id) => !this.enLaCompra.has(id)).length : 1;
+        return fila.seCompraCon === 'mercancia' ? fila.ids.filter((id) => !this.enLaCompra.has(id)).length : 1;
     }
 
     // Acciones

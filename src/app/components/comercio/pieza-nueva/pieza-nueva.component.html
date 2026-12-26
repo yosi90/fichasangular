@@ -22,16 +22,18 @@
                         @for (t of tiendas; track t.clave) { <option [value]="t.clave">{{t.nombre}}</option> }
                     </select>
                 </label>
-                <label class="comercio-campo">
-                    Cuántas hay
-                    <input type="number" name="cantidad" min="1" step="1" [disabled]="siempre && puedeSerSiempre" [(ngModel)]="cantidad">
-                </label>
+                @if (pieza) {
+                    <label class="comercio-campo">
+                        Cuántas hay
+                        <input type="number" name="cantidad" min="1" step="1" [disabled]="siempre && puedeSerSiempre" [(ngModel)]="cantidad">
+                    </label>
+                }
             </div>
             @if (puedeSerSiempre) {
                 <label class="formulario__casilla"><input type="checkbox" name="siempre" [(ngModel)]="siempre"> Hay siempre: no se acaba</label>
             }
             @if (esMagica) {
-                <details class="formulario__mas">
+                <details class="formulario__mas" (toggle)="verMalditas()">
                     <summary>Está maldita: parece esta pieza, pero es otra</summary>
                     <div class="formulario__campos">
                         <label class="comercio-campo">
@@ -41,7 +43,7 @@
                         <label class="comercio-campo">
                             Lo que es de verdad
                             <select name="maldita" [(ngModel)]="maldita" [disabled]="malditas.length < 1">
-                                <option [ngValue]="null">{{busquedaMaldita.trim().length < 2 ? 'Búscalo antes' : malditas.length < 1 ? 'Ninguno con ese nombre' : 'No está maldita'}}</option>
+                                <option [ngValue]="null">{{malditas.length < 1 && busquedaMaldita.trim() ? 'Ninguno con ese nombre' : 'No está maldita'}}</option>
                                 @for (m of malditas; track m.id) { <option [ngValue]="m.id">{{m.nombre}}</option> }
                             </select>
                         </label>

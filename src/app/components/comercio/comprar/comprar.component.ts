@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { FilaMercancia } from 'src/app/interfaces/comercio';
+import { PersonajeCompraPiezaDto } from 'src/app/interfaces/personajes-api';
 import { CompraSesionDto } from 'src/app/interfaces/sesiones';
 import { nombresDeTiendas } from 'src/app/services/utils/comercio-texto';
 import { textoPrecio } from 'src/app/services/utils/equipo-texto';
@@ -11,23 +12,28 @@ import { redondearCentesimas } from 'src/app/services/utils/normalizacion';
 import { MostradorComponent } from '../mostrador/mostrador.component';
 import type { TiendaDeSesion } from '../tienda-de-sesion';
 
-/** Una línea de la compra: de lo mágico, las piezas concretas (`ids`); de lo corriente, cuántas. */
+/** Una línea de la compra: qué y cuántas. */
 export interface LineaCompra {
     fila: FilaMercancia;
-    ids: string[];
     cantidad: number;
+}
+
+/** Las piezas concretas que se lleva de lo que se compra una a una (lo mágico y lo que ha puesto el máster). */
+function idsDe({ fila, cantidad }: LineaCompra): string[] {
+    return fila.seCompraCon === 'mercancia' ? fila.ids.slice(0, Math.max(0, Number(cantidad) || 0)) : [];
 }
 
 /** Lo que se manda de cada línea y a qué línea corresponde cada índice de las tres listas (para señalar el error de la API). */
 export function cuerpoDeLaCompra(lineas: readonly LineaCompra[]): { compra: CompraSesionDto; campos: Map<string, number>; } {
     const compra: CompraSesionDto = {};
     const campos = new Map<string, number>();
-    lineas.forEach(({ fila, ids, cantidad }, linea) => {
-        if (fila.magica) {
-            ids.forEach((id) => campos.set(`mercancia[${(compra.mercancia ??= []).push(id) - 1}]`, linea));
-        } else if (fila.pieza) {
+    lineas.forEach((suya, linea) => {
+        const { fila, cantidad } = suya;
+        if (fila.seCompraCon === 'mercancia') {
+            idsDe(suya).forEach((id) => campos.set(`mercancia[${(compra.mercancia ??= []).push(id) - 1}]`, linea));
+        } else if (fila.seCompraCon === 'piezas') {
             // Un lote (las flechas van de veinte en veinte) se compra entero.
-            const pieza = { ...fila.pieza, cantidad: Math.max(1, Number(fila.pieza.cantidad) || 1) * cantidad };
+            const pieza = { ...fila.pieza, cantidad: Math.max(1, Number(fila.pieza?.cantidad) || 1) * cantidad } as PersonajeCompraPiezaDto;
             campos.set(`piezas[${(compra.piezas ??= []).push(pieza) - 1}]`, linea);
         } else {
             campos.set(`sinFicha[${(compra.sinFicha ??= []).push({ nombre: fila.nombre, cantidad }) - 1}]`, linea);
@@ -81,13 +87,21 @@ export class ComprarComponent implements OnChanges {
     get motivo(): string {
         if (this.lineas.length < 1)
             return 'Todavía nada.';
-        if (this.lineas.some((linea) => !linea.fila.magica && !(Number.isInteger(linea.cantidad) && linea.cantidad >= 1)))
+        if (this.lineas.some((linea) => !(Number.isInteger(linea.cantidad) && linea.cantidad >= 1)))
             return 'Pon cuántas quiere de cada cosa.';
+        const deMas = this.lineas.find((linea) => linea.cantidad > this.maximo(linea));
+        if (deMas)
+            return `De ${deMas.fila.nombre} solo quedan ${this.maximo(deMas)}.`;
         return this.queda < 0 ? 'No le llega el saldo para todo.' : '';
     }
 
     unidades(linea: LineaCompra): number {
-        return linea.fila.magica ? linea.ids.length : Number(linea.cantidad) || 0;
+        return Number(linea.cantidad) || 0;
+    }
+
+    /** Las que hay de lo que se compra una a una; de lo demás, lo que quede lo dice la API al comprar. */
+    maximo(linea: LineaCompra): number {
+        return linea.fila.seCompraCon === 'mercancia' ? linea.fila.ids.length : Infinity;
     }
 
     precio(linea: LineaCompra): number {
@@ -99,15 +113,11 @@ export class ComprarComponent implements OnChanges {
     }
 
     anadir(fila: FilaMercancia): void {
-        const nueva = fila.ids.find((id) => !this.enLaCompra.has(id));
-        if (fila.magica && !nueva)
-            return;
         const indice = this.lineas.findIndex((linea) => linea.fila.ids.some((id) => fila.ids.includes(id)));
         if (indice < 0)
-            this.poner([...this.lineas, { fila, ids: fila.magica ? [nueva!] : [], cantidad: 1 }]);
+            this.poner([...this.lineas, { fila, cantidad: 1 }]);
         else
-            this.poner(this.lineas.map((linea, i) => i !== indice ? linea
-                : fila.magica ? { fila, ids: [...linea.ids, nueva!], cantidad: 1 } : { ...linea, fila, cantidad: this.unidades(linea) + 1 }));
+            this.poner(this.lineas.map((linea, i) => i === indice ? { fila, cantidad: Math.min(this.unidades(linea) + 1, this.maximo({ fila, cantidad: 1 })) } : linea));
     }
 
     quitar(indice: number): void {
@@ -140,13 +150,12 @@ export class ComprarComponent implements OnChanges {
     }
 
     cambiarCantidad(): void {
-        this.error = '';
-        this.lineaConError = null;
+        this.poner(this.lineas);
     }
 
     private poner(lineas: LineaCompra[]): void {
         this.lineas = lineas;
-        this.enLaCompra = new Set(lineas.flatMap((linea) => linea.ids));
+        this.enLaCompra = new Set(lineas.flatMap(idsDe));
         this.error = '';
         this.lineaConError = null;
     }

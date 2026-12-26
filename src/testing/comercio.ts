@@ -1,4 +1,4 @@
-import { ConsultaEncargo, DatosDelMaster, Encargo, FilaMercancia, PaginaMercancia, PoblacionDetalle, PoblacionesCampana } from 'src/app/interfaces/comercio';
+import { ConsultaEncargo, DatosDelMaster, DetalleMercancia, Encargo, FilaMercancia, PaginaMercancia, PoblacionDetalle, PoblacionesCampana } from 'src/app/interfaces/comercio';
 
 /** Una población con herrería (corriente) y casa del mago (mágico), para las pruebas de las tiendas. */
 export function crearPoblacion(cambios: Partial<PoblacionDetalle> = {}): PoblacionDetalle {
@@ -21,9 +21,14 @@ export function crearDatosDelMaster(cambios: Partial<DatosDelMaster> = {}): Dato
     };
 }
 
+/** Lo que hace una pieza a la venta, sin nada que decir. */
+export const DETALLE_VACIO: DetalleMercancia = {
+    encantamientos: [], material: null, conjuro: null, arma: null, armadura: null, municion: null, fortificacion: null,
+};
+
 export function crearFila(cambios: Partial<FilaMercancia> = {}): FilaMercancia {
     return {
-        ids: ['arma:12'], pieza: { tipo: 'arma', id: 12 }, detalle: null, nombre: 'Espada larga', precio: 15, tiendas: ['herreria'], magica: false, unidades: 10,
+        ids: ['arma:12'], seCompraCon: 'piezas', pieza: { tipo: 'arma', id: 12 }, detalle: null, nombre: 'Espada larga', precio: 15, peso: null, tiendas: ['herreria'], magica: false, unidades: 10,
         nueva: false, precioOriginal: null, notas: [], maldita: null, seVaElDia: null, ...cambios,
     };
 }

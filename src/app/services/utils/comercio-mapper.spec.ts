@@ -50,13 +50,14 @@ describe('comercio-mapper (lo que responden las poblaciones, las ventas y los en
     it('la mercancía: lo que no tiene ficha no trae pieza y lo que no se acaba, unidades nulas', () => {
         const pagina = leerMercancia({ ...cabecera, total: 2, tiendas: [], mercancia: [
             { ids: ['4-0-0', '4-0-1'], pieza: { tipo: 'objeto', id: 9, cantidad: 1 }, nombre: 'Bolsa de contención tipo I', precio: 2500, tiendas: ['curiosidades'],
-                magica: true, unidades: 2, nueva: true, precioOriginal: 2600, notas: ['con una pista'], maldita: { id: 1, nombre: 'Bolsa devoradora' }, seVaElDia: 25 },
-            { ids: ['nombre:Poni'], pieza: null, nombre: 'Poni', precio: 30, tiendas: ['establo'], magica: false, unidades: null },
+                magica: true, unidades: 2, nueva: true, seCompraCon: 'mercancia', peso: 15, precioOriginal: 2600, notas: ['con una pista'], maldita: { id: 1, nombre: 'Bolsa devoradora' }, seVaElDia: 25 },
+            { ids: ['nombre:Poni'], pieza: null, nombre: 'Poni', precio: 30, tiendas: ['establo'], magica: false, unidades: null, seCompraCon: 'sinFicha', peso: null },
         ] });
 
         expect(pagina.total).toBe(2);
         expect(pagina.mercancia[0].maldita).toEqual({ nombre: 'Bolsa devoradora' });
         expect(pagina.mercancia[0].precioOriginal).toBe(2600);
+        expect(pagina.mercancia.map((fila) => [fila.seCompraCon, fila.peso])).toEqual([['mercancia', 15], ['sinFicha', null]]);
         expect(pagina.mercancia[1]).toEqual(jasmine.objectContaining({ pieza: null, unidades: null, nueva: false, seVaElDia: null, notas: [], detalle: null }));
     });
 
@@ -65,9 +66,10 @@ describe('comercio-mapper (lo que responden las poblaciones, las ventas y los en
             encantamientos: [{ id: 3, nombre: 'Flamígera', cabeza: 1 }], material: null, conjuro: null, armadura: null,
             arma: { dano: '1d8+1', critico: '19-20/x2', ataque: 1, ataque2: null, danosExtra: [{ origen: 'Flamígera', dados: '1d6', tipoDano: { id: 11, nombre: 'Fuego' }, condicion: null }] },
         } }] }).mercancia;
-        expect(fila.detalle!.arma).toEqual({ dano: '1d8+1', critico: '19-20/x2', ataque: 1, ataque2: null, danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }] });
+        expect(fila.detalle!.arma).toEqual({ dano: '1d8+1', critico: '19-20/x2', ataque: 1, ataque2: null, danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }],
+            incrementoDistancia: null, mejoraPorPoder: null });
         expect(fila.detalle!.encantamientos).toEqual([{ id: 3, nombre: 'Flamígera', cabeza: 1 }]);
-        expect(fila.detalle!.armadura).toBeNull();
+        expect([fila.detalle!.armadura, fila.detalle!.municion, fila.detalle!.fortificacion]).toEqual([null, null, null]);
     });
 
     it('un encargo y la consulta de uno: cada manera con sus motivos y sus requisitos', () => {

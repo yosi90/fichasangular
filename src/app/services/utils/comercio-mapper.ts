@@ -7,7 +7,7 @@ import {
     idNombreFicha, textosNoVacios, toArray, toBoolean, toInt, toIntOrNull, toNullableText, toNumber, toNumberOrNull, toText,
 } from 'src/app/services/utils/normalizacion';
 import { leerReglasIgnoradas } from 'src/app/services/utils/reglas-ignoradas';
-import { leerQuienHace } from './personaje-equipo-mapper';
+import { leerAlcanceDelArma, leerDanosExtra, leerFortificacion, leerMunicion, leerQuienHace } from './personaje-equipo-mapper';
 
 /*
  * Lo que responden las rutas de las poblaciones, las ventas y los encargos (`docs/publica/POBLACIONES_FRONT.md`), a los
@@ -111,14 +111,14 @@ function detalleMercancia(raw: any): DetalleMercancia | null {
         conjuro: raw.conjuro ? idNombreFicha(raw.conjuro) : null,
         arma: arma ? {
             dano: toNullableText(arma.dano), critico: toNullableText(arma.critico), ataque: toInt(arma.ataque), ataque2: toIntOrNull(arma.ataque2),
-            danosExtra: toArray(arma.danosExtra).map((extra: any) => ({
-                dados: toText(extra?.dados), tipoDano: toNullableText(extra?.tipoDano?.nombre), condicion: toNullableText(extra?.condicion),
-            })),
+            danosExtra: leerDanosExtra(arma.danosExtra), ...leerAlcanceDelArma(arma),
         } : null,
         armadura: armadura ? {
             esEscudo: toBoolean(armadura.esEscudo), ca: toInt(armadura.ca), bonDes: toIntOrNull(armadura.bonDes), penalizador: toInt(armadura.penalizador),
             falloArcano: toInt(armadura.falloArcano),
         } : null,
+        municion: leerMunicion(raw.municion),
+        fortificacion: leerFortificacion(raw.fortificacion),
     };
 }
 
@@ -128,9 +128,9 @@ export function leerMercancia(raw: any): PaginaMercancia {
         total: toInt(raw?.total),
         tiendas: tiendas(raw?.tiendas),
         mercancia: toArray(raw?.mercancia).map((m: any): FilaMercancia => ({
-            ids: textosNoVacios(m?.ids), pieza: m?.pieza && typeof m.pieza === 'object' ? m.pieza : null, detalle: detalleMercancia(m?.detalle),
+            ids: textosNoVacios(m?.ids), seCompraCon: m?.seCompraCon, pieza: m?.pieza && typeof m.pieza === 'object' ? m.pieza : null, detalle: detalleMercancia(m?.detalle),
             nombre: toText(m?.nombre),
-            precio: toNumber(m?.precio), tiendas: textosNoVacios(m?.tiendas), magica: toBoolean(m?.magica), unidades: toIntOrNull(m?.unidades),
+            precio: toNumber(m?.precio), peso: toNumberOrNull(m?.peso), tiendas: textosNoVacios(m?.tiendas), magica: toBoolean(m?.magica), unidades: toIntOrNull(m?.unidades),
             nueva: toBoolean(m?.nueva), precioOriginal: toNumberOrNull(m?.precioOriginal), notas: textosNoVacios(m?.notas),
             maldita: m?.maldita ? { nombre: toText(m.maldita.nombre) } : null, seVaElDia: toIntOrNull(m?.seVaElDia),
         })),

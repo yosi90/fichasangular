@@ -2,9 +2,11 @@ import { crearFila, crearPoblacion } from 'src/testing/comercio';
 import { ComprarComponent, cuerpoDeLaCompra } from './comprar.component';
 
 describe('ComprarComponent', () => {
-    const anillo = crearFila({ ids: ['1-0-1', '1-0-2'], pieza: { tipo: 'objeto', id: 8 }, nombre: 'Anillo', precio: 100.1, tiendas: ['mago'], magica: true, unidades: 2 });
+    const anillo = crearFila({ ids: ['1-0-1', '1-0-2'], pieza: { tipo: 'objeto', id: 8 }, nombre: 'Anillo', precio: 100.1, tiendas: ['mago'], magica: true, unidades: 2, seCompraCon: 'mercancia' });
     const flechas = crearFila({ ids: ['municion:1'], pieza: { tipo: 'municion', id: 1, cantidad: 20 }, nombre: 'Flechas', precio: 1 });
-    const posada = crearFila({ ids: ['servicio:posada'], pieza: null, nombre: 'Noche de posada', precio: 0.2, unidades: null });
+    const posada = crearFila({ ids: ['servicio:posada'], pieza: null, nombre: 'Noche de posada', precio: 0.2, unidades: null, seCompraCon: 'sinFicha' });
+    /** Corriente, pero la ha puesto el máster: se compra por sus piezas. */
+    const antorchas = crearFila({ ids: ['m-1', 'm-2', 'm-3'], nombre: 'Antorcha azul', pieza: null, precio: 2, unidades: 3, seCompraCon: 'mercancia' });
     let tienda: any;
     let component: ComprarComponent;
 
@@ -18,14 +20,14 @@ describe('ComprarComponent', () => {
         component.ngOnChanges({});
     });
 
-    it('lo mágico va por sus piezas, los lotes por unidades y lo que no tiene ficha, por su nombre', () => {
+    it('cada línea va en el campo que dice `seCompraCon`: por sus piezas, los lotes por unidades y lo que no tiene ficha, por su nombre', () => {
         const { compra, campos } = cuerpoDeLaCompra([
-            { fila: anillo, ids: ['1-0-1', '1-0-2'], cantidad: 1 }, { fila: flechas, ids: [], cantidad: 2 }, { fila: posada, ids: [], cantidad: 3 },
+            { fila: anillo, cantidad: 2 }, { fila: flechas, cantidad: 2 }, { fila: posada, cantidad: 3 }, { fila: antorchas, cantidad: 2 },
         ]);
         expect(compra).toEqual({
-            mercancia: ['1-0-1', '1-0-2'], piezas: [{ tipo: 'municion', id: 1, cantidad: 40 }], sinFicha: [{ nombre: 'Noche de posada', cantidad: 3 }],
+            mercancia: ['1-0-1', '1-0-2', 'm-1', 'm-2'], piezas: [{ tipo: 'municion', id: 1, cantidad: 40 }], sinFicha: [{ nombre: 'Noche de posada', cantidad: 3 }],
         });
-        expect([...campos]).toEqual([['mercancia[0]', 0], ['mercancia[1]', 0], ['piezas[0]', 1], ['sinFicha[0]', 2]]);
+        expect([...campos]).toEqual([['mercancia[0]', 0], ['mercancia[1]', 0], ['piezas[0]', 1], ['sinFicha[0]', 2], ['mercancia[2]', 3], ['mercancia[3]', 3]]);
     });
 
     it('junta las iguales, cuenta y suma; con más de lo que tiene no deja comprar', () => {
@@ -40,6 +42,16 @@ describe('ComprarComponent', () => {
         expect(component.motivo).toBe('No le llega el saldo para todo.');
         component.lineas[1].cantidad = 0;
         expect(component.motivo).toBe('Pon cuántas quiere de cada cosa.');
+    });
+
+    it('de lo corriente que ha puesto el máster no se lleva más de lo que hay', () => {
+        component.anadir(antorchas);
+        component.lineas[0].cantidad = 3;
+        component.cambiarCantidad();
+        expect([...component.enLaCompra]).toEqual(['m-1', 'm-2', 'm-3']);
+        expect(component.motivo).toBe('');
+        component.lineas[0].cantidad = 4;
+        expect(component.motivo).toBe('De Antorcha azul solo quedan 3.');
     });
 
     it('al comprar manda la población y se vacía', async () => {
