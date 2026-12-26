@@ -46,8 +46,8 @@ describe('comercio-texto', () => {
     it('lo que hace una pieza a la venta, con lo que manda la API', () => {
         const detalle = { encantamientos: [], material: null, conjuro: null, arma: null, armadura: null };
         expect(textoDetalle(null)).toBe('');
-        expect(textoDetalle({ ...detalle, arma: { dano: '1d8+1', critico: '19-20/x2', ataque: 1, ataque2: null, danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }] } }))
-            .toBe('Daño 1d8+1 · +1d6 de fuego · 19-20/x2 · +1 al ataque');
+        expect(textoDetalle({ ...detalle, arma: { dano: '1d8+1', critico: '19-20/x2', ataque: 1, ataque2: null, danosExtra: [{ dados: '1d6', tipoDano: 'Fuego', condicion: null }, { dados: '2d6', tipoDano: null, condicion: 'contra malignos' }] } }))
+            .toBe('Daño 1d8+1 · +1d6 de fuego · +2d6 (contra malignos) · 19-20/x2 · +1 al ataque');
         expect(textoDetalle({ ...detalle, arma: { dano: null, critico: null, ataque: 0, ataque2: null, danosExtra: [] } })).toBe('');
         expect(textoDetalle({ ...detalle, encantamientos: [{ id: 1, nombre: 'Fortificación leve', cabeza: 1 }], material: { id: 2, nombre: 'Mithral' },
             armadura: { esEscudo: false, ca: 9, bonDes: 1, penalizador: -6, falloArcano: 35 } }))

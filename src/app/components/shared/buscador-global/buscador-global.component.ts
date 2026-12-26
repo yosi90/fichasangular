@@ -6,6 +6,7 @@ import { BuscadorGlobalService } from 'src/app/services/buscador-global.service'
 import {
     ElementoBusqueda, FuenteBusqueda, GrupoResultados, LETRAS_MINIMAS_BUSQUEDA, buscarEnFuentes, textoVerTodos,
 } from 'src/app/services/utils/busqueda-global';
+import { recordarFoco } from 'src/app/services/utils/dialogo';
 import { iconoRol } from 'src/app/services/utils/iconos-rol';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 
@@ -186,7 +187,7 @@ export class BuscadorGlobalComponent implements OnInit, AfterViewInit, OnDestroy
 })
 export class BuscadorGlobalVentanaService {
     private overlayRef: OverlayRef | null = null;
-    private focoAnterior: HTMLElement | null = null;
+    private devolverFoco: () => void = () => undefined;
 
     constructor(private overlay: Overlay, private injector: Injector) { }
 
@@ -204,7 +205,7 @@ export class BuscadorGlobalVentanaService {
     abrir(): void {
         if (this.overlayRef)
             return;
-        this.focoAnterior = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        this.devolverFoco = recordarFoco();
         this.overlayRef = this.overlay.create({
             hasBackdrop: true,
             backdropClass: 'buscador-global-fondo',
@@ -223,9 +224,6 @@ export class BuscadorGlobalVentanaService {
             return;
         this.overlayRef.dispose();
         this.overlayRef = null;
-        const foco = this.focoAnterior;
-        this.focoAnterior = null;
-        if (foco?.isConnected)
-            foco.focus();
+        this.devolverFoco();
     }
 }

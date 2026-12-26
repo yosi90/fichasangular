@@ -46,6 +46,7 @@ import {
 } from 'src/app/services/utils/companero-trucos';
 import { nombreDelCompanero } from 'src/app/services/utils/companero-dotes';
 import { leFaltaAlgoAlCompanero } from 'src/app/services/utils/completar-companero';
+import { recordarFoco } from 'src/app/services/utils/dialogo';
 import { esDoteSuspendida } from 'src/app/services/utils/dote-mapper';
 import { nombreConConjuro, textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { conjuroVetado, LanzadorDeConjuros, lanzadorDeConjuros } from 'src/app/services/utils/conjuros-vetados';
@@ -877,8 +878,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         if (this.tiendas || this.tienda || this.cargandoTienda || !this.tiendaHost)
             return;
         // Mientras abre, el botón se apaga y pierde el foco: al cerrarla se le devuelve.
-        const boton = document.activeElement as HTMLElement | null;
-        const volver = () => setTimeout(() => boton?.focus());
+        const devolverFoco = recordarFoco();
         this.cargandoTienda = true;
         const idCampana = toInt(this.pj?.IdCampana);
         const apuntado = async (accion: () => Promise<RespuestaSesion>): Promise<ResultadoApunte> => {
@@ -901,7 +901,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             apuntar: (evento) => apuntado(() => this.sesionesSvc.apuntar(this.idPersonaje, this.actual, evento)),
             alCerrar: () => {
                 this.tiendas = null;
-                volver();
+                setTimeout(devolverFoco);
             },
         }, this.comercioSvc, this.catalogoTiendaSvc);
         this.tiendas = tiendas;

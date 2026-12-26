@@ -1,6 +1,6 @@
 import { DetalleMercancia, Encargo, MotivoComercio, PoblacionDetalle, PoblacionResumen, TiendaPoblacion } from 'src/app/interfaces/comercio';
 import { PersonajeEquipoPiezaDto } from 'src/app/interfaces/personajes-api';
-import { formatoNumero, nombreConConjuro, textoConSigno, textoMejora, textoPrecio } from './equipo-texto';
+import { formatoNumero, nombreConConjuro, textoConSigno, textoDanoExtra, textoMejora, textoPrecio } from './equipo-texto';
 
 /** El nombre de una población; el generador puede dejarla sin él. */
 export function nombrePoblacion(poblacion: { nombre: string | null; } | null | undefined): string {
@@ -100,7 +100,7 @@ export function textoDetalle(detalle: DetalleMercancia | null): string {
     const ataques = arma ? [arma.ataque, arma.ataque2].filter((ataque): ataque is number => !!ataque).map((ataque) => textoConSigno(ataque)).join('/') : '';
     return [
         arma?.dano ? `Daño ${arma.dano}` : '',
-        ...(arma?.danosExtra ?? []).map((extra) => `+${extra.dados}${extra.tipoDano ? ` de ${extra.tipoDano.toLowerCase()}` : ''}${extra.condicion ? ` (${extra.condicion})` : ''}`),
+        ...(arma?.danosExtra ?? []).map((extra) => `+${textoDanoExtra(extra.dados, extra.tipoDano, extra.condicion)}`),
         arma?.critico ?? '',
         ataques ? `${ataques} al ataque` : '',
         armadura ? `CA ${textoConSigno(armadura.ca)}` : '',

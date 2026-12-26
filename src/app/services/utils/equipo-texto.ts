@@ -19,6 +19,11 @@ export function textoPrecio(po: number | null | undefined): string {
     return po === null || po === undefined ? '—' : `${formatoNumero(po)} po`;
 }
 
+/** Los dados que suma una aptitud de arma, con su tipo y cuándo valen: «1d6 de fuego», «2d6 (contra malignos)». */
+export function textoDanoExtra(dados: string, tipo: string | null | undefined, condicion: string | null | undefined): string {
+    return `${dados}${tipo ? ` de ${tipo.toLowerCase()}` : ''}${condicion ? ` (${condicion})` : ''}`;
+}
+
 /** El precio de un genérico de un conjuro (poción, pergamino, varita…), que depende del conjuro: «50 po × nivel × NL». */
 export function textoPrecioGenerico(generico: { Precio_por_nivel: number }): string {
     return `${textoPrecio(generico.Precio_por_nivel)} × nivel × NL`;

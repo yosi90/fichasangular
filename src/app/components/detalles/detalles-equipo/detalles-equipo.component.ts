@@ -24,7 +24,7 @@ import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-cata
 import { LISTAS_EQUIPO } from 'src/app/components/shared/listado-equipo/listas-equipo';
 import { textoConjurosDeLaMejora, textoObjetosDeLaMejora, textoSumaDeLaMejora } from 'src/app/services/utils/mejoras-de-objeto';
 import { minusculaInicial } from 'src/app/services/utils/formato-registros';
-import { formatoNumero, textoAplicaA, textoCambiosArmadura, textoConSigno, textoMejora, textoModificador, textoPeso, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { formatoNumero, textoAplicaA, textoCambiosArmadura, textoConSigno, textoDanoExtra, textoMejora, textoModificador, textoPeso, textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { textoVisible, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 
 const CATEGORIA_OBJETO: Readonly<Record<string, string>> = { mundano: 'Mundano', magico: 'Mágico', psionico: 'Psiónico' };
@@ -236,8 +236,7 @@ export class DetallesEquipoComponent {
             descripcion: textoVisible(aptitud.Descripcion),
         }));
         this.propiedadesMaterial = this.construirPropiedadesMaterial();
-        this.danosEncantamiento = (this.encantamiento?.Danos ?? []).map((dano) =>
-            [dano.Dados, dano.Tipo_dano?.Nombre?.toLowerCase() ?? '', dano.Condicion ?? ''].filter((p) => p.length > 0).join(' '));
+        this.danosEncantamiento = (this.encantamiento?.Danos ?? []).map((dano) => textoDanoExtra(dano.Dados, dano.Tipo_dano?.Nombre, dano.Condicion));
         this.creacion = this.construirCreacion();
         const requisitosCreacion = this.objeto?.Creacion?.Requisitos;
         this.tieneCreacion = this.creacion.length > 0 || (requisitosCreacion?.Dotes?.length ?? 0) + (requisitosCreacion?.Conjuros?.length ?? 0) > 0;
