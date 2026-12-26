@@ -28,6 +28,7 @@ import { ModoInsercion } from '../insercion-marco/insercion-marco.component';
 import { CONJURO } from 'src/app/services/utils/nombres-de-catalogo';
 import { textoOSinEspecificar } from 'src/app/services/utils/texto-sin-especificar';
 import { alternarControl, elegirEnControl } from '../insercion-marco/filas-repetibles';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { idsUnicosOrdenados, normalizarTexto, toArray, toInt } from 'src/app/services/utils/normalizacion';
 import { TEXTOS_CONJURO_CON_RELLENO } from 'src/app/services/utils/conjuro-mapper';
 import { porNombre } from 'src/app/services/utils/orden-texto';
@@ -855,7 +856,7 @@ export class NuevaConjuroComponent implements OnInit, OnDestroy, OnChanges, Edit
                 this.normalizarNiveles(this.nivelesPsiDisciplina, 'id_disciplina');
             }
         } catch (error: any) {
-            return `${error?.message ?? 'Hay filas de niveles duplicadas con datos incompatibles.'}`;
+            return mensajeDeError(error, 'Hay filas de niveles duplicadas con datos incompatibles.');
         }
 
         return '';

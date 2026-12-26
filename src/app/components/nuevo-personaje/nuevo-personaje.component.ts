@@ -5664,7 +5664,7 @@ export class NuevoPersonajeComponent {
         } catch (error: any) {
             // La API no acepta la formación de partida: se vuelve a ella con su error, sin repetir los PG ni la visibilidad.
             if (etapa === 'sql' && CODIGOS_FALLO_FORMACION.includes(`${error?.code ?? ''}`)) {
-                this.formacionErrorApi = { code: `${error.code}`, field: `${error?.field ?? ''}`, mensaje: `${error?.message ?? ''}`.trim() };
+                this.formacionErrorApi = { code: `${error.code}`, field: `${error?.field ?? ''}`, mensaje: mensajeDeError(error, '') };
                 this.formacionReintento = true;
                 this.modalSelectorVisibilidadAbierto = false;
                 await this.abrirFormacionIncarnum();
@@ -5677,7 +5677,7 @@ export class NuevoPersonajeComponent {
                 return;
             }
             const complianceMessage = this.userSvc.getComplianceErrorMessage(error, 'creation');
-            const texto = `${complianceMessage || error?.message || 'Error no identificado'}`.trim();
+            const texto = complianceMessage || mensajeDeError(error, 'Error no identificado');
             // Los errores de las reglas del personaje (tipo, edad, raza mutada, clases de monstruo) traen su frase: el título no habla de SQL.
             const titulo = CODIGOS_FALLO_DE_REGLAS.includes(codigoDeError(error))
                 ? 'No se pudo crear el personaje'
@@ -5687,7 +5687,7 @@ export class NuevoPersonajeComponent {
             await Swal.fire({
                 icon: 'warning',
                 title: titulo,
-                text: texto.length > 0 ? texto : 'Reintenta la finalización.',
+                text: texto,
                 showConfirmButton: true,
             });
         } finally {
@@ -5793,7 +5793,7 @@ export class NuevoPersonajeComponent {
         } catch (error: any) {
             // El `error` de la API tal cual (también `homebrew_no_permitido` y `limite_fuentes_homebrew`) y, si su
             // `field` nombra una pieza, esa pieza señalada.
-            this.tiendaError = `${error?.message ?? ''}`.trim() || 'No se ha podido guardar el equipo.';
+            this.tiendaError = mensajeDeError(error, 'No se ha podido guardar el equipo.');
             this.tiendaPiezaConError = indicePiezaDelCampo(error?.field);
             this.tiendaCopiaConError = indiceConjuroLibroDelCampo(error?.field);
             this.tiendaGuardando = false;

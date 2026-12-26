@@ -23,6 +23,7 @@ import { CampanasGestionEstado } from '../campanas-gestion/campanas-gestion.esta
 import { mensajeErrorDeAccion, permitirAccionGuardada, textoRol } from './perfil-acciones';
 import { textoFecha, textoFechaHora } from 'src/app/services/utils/fecha-texto';
 import { toUserFacingErrorMessage } from 'src/app/services/utils/user-facing-error.util';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { enteroEntre, toPositiveInt } from 'src/app/services/utils/normalizacion';
 
 type IdentityFieldKey = 'displayName' | 'bio' | 'genderIdentity' | 'pronouns';
@@ -368,7 +369,7 @@ export class UserProfileComponent implements OnInit, OnChanges, OnDestroy {
             if (!this.canAccessCampaignManagementSection && this.currentSection === 'campanas')
                 this.currentSection = 'resumen';
         } catch (error: any) {
-            this.loadErrorMessage = `${error?.message ?? 'No se pudo cargar el perfil.'}`.trim();
+            this.loadErrorMessage = mensajeDeError(error, 'No se pudo cargar el perfil.');
         } finally {
             this.loading = false;
         }

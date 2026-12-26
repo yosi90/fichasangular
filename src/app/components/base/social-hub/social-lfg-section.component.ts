@@ -17,6 +17,7 @@ import { resolveDefaultProfileAvatar } from 'src/app/services/utils/profile-avat
 import { AppToastService } from 'src/app/services/app-toast.service';
 import { ChatFloatingService } from 'src/app/services/chat-floating.service';
 import { PlatformSessionService } from 'src/app/services/platform-session.service';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
@@ -231,7 +232,7 @@ export class SocialLfgSectionComponent implements OnInit, OnChanges, OnDestroy {
             else if (preferredId)
                 await this.refreshSelectedIfNeeded(preferredId);
         } catch (error: any) {
-            this.errorMessage = `${error?.message ?? 'No se pudieron cargar las convocatorias.'}`.trim();
+            this.errorMessage = mensajeDeError(error, 'No se pudieron cargar las convocatorias.');
             if (reset)
                 this.posts = [];
         } finally {
@@ -250,7 +251,7 @@ export class SocialLfgSectionComponent implements OnInit, OnChanges, OnDestroy {
         } catch (error: any) {
             this.selectedPost = post;
             this.applications = [];
-            this.applicationsErrorMessage = `${error?.message ?? 'No se pudo cargar el detalle de la convocatoria.'}`.trim();
+            this.applicationsErrorMessage = mensajeDeError(error, 'No se pudo cargar el detalle de la convocatoria.');
         } finally {
             this.detailLoading = false;
         }
@@ -424,7 +425,7 @@ export class SocialLfgSectionComponent implements OnInit, OnChanges, OnDestroy {
             this.applications = result.items;
         } catch (error: any) {
             this.applications = [];
-            this.applicationsErrorMessage = `${error?.message ?? 'No se pudieron cargar las aplicaciones.'}`.trim();
+            this.applicationsErrorMessage = mensajeDeError(error, 'No se pudieron cargar las aplicaciones.');
         } finally {
             this.applicationsLoading = false;
         }
@@ -873,7 +874,7 @@ export class SocialLfgSectionComponent implements OnInit, OnChanges, OnDestroy {
         const complianceError = this.userSvc.getComplianceErrorMessage(error, 'usage');
         if (complianceError.length > 0)
             return complianceError;
-        return `${error?.message ?? fallback}`.trim() || fallback;
+        return mensajeDeError(error, fallback);
     }
 
     private resetState(): void {

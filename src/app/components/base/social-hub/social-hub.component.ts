@@ -17,6 +17,7 @@ import { ChatFloatingService } from 'src/app/services/chat-floating.service';
 import { PlatformSessionService } from 'src/app/services/platform-session.service';
 import { InvitacionRecibidaEspacio, PlatformSpacesService } from 'src/app/services/platform-spaces.service';
 import { toUserFacingErrorMessage } from 'src/app/services/utils/user-facing-error.util';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { SocialAmistadesEstado } from './social-amistades.estado';
 import {
@@ -374,7 +375,7 @@ export class SocialHubComponent implements OnInit, OnChanges, OnDestroy {
             if (this.selectedCampaignId !== id)
                 return;
             this.selectedCampaignDetail = null;
-            this.selectedCampaignErrorMessage = `${error?.message ?? 'No se pudo cargar la campaña.'}`.trim();
+            this.selectedCampaignErrorMessage = mensajeDeError(error, 'No se pudo cargar la campaña.');
         } finally {
             if (this.selectedCampaignId === id)
                 this.selectedCampaignLoading = false;

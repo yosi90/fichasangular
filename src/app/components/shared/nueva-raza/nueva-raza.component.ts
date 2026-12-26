@@ -92,7 +92,7 @@ import {
 import { CampoMutacion, ModeloMutacion, RazaCreateCambioMutacion, RazaCreatePrerrequisitoMutacion, ValorOperacionMutacion } from 'src/app/interfaces/razas-api';
 import { ArmaNaturalService } from 'src/app/services/arma-natural.service';
 import { PrerrequisitosTiposService } from 'src/app/services/prerrequisitos-tipos.service';
-import { idsUnicosOrdenados, normalizarTexto, toIntOrNull, toNumberOrNull } from 'src/app/services/utils/normalizacion';
+import { idsUnicosOrdenados, normalizarTexto, redondearCentesimas, toIntOrNull, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 import { idTamanoMediano } from 'src/app/services/utils/tamano-efectivo';
 import { TEXTO_SIN_ESPECIFICAR, USOS_SORTILEGA_INICIALES, textoOSinEspecificar } from 'src/app/services/utils/texto-sin-especificar';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from 'src/app/services/utils/habilidad-extra-visible';
@@ -3705,10 +3705,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     }
 
     private numeroDecimal(value: any): number {
-        const parsed = Number(value);
-        if (!Number.isFinite(parsed))
-            return 0;
-        return Math.round(parsed * 100) / 100;
+        return redondearCentesimas(Number(value));
     }
 
     /** El VD de la raza con dos decimales (los de su columna), o `null` sin dato. */

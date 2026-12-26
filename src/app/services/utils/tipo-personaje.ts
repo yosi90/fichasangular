@@ -1,4 +1,4 @@
-import { toNumberOrNull } from './normalizacion';
+import { redondearCentesimas, toNumberOrNull } from './normalizacion';
 
 /*
  * PJ o PNJ (decisión del propietario del 2026-10-31: es explícito y se ve en todas partes, no depende de quién lo crea).
@@ -68,7 +68,7 @@ export function textoVd(vd: number): string {
         if (fraccion)
             return fraccion[1];
     }
-    return Number.isInteger(vd) ? `${vd}` : `${Math.round(vd * 100) / 100}`.replace('.', ',');
+    return Number.isInteger(vd) ? `${vd}` : `${redondearCentesimas(vd)}`.replace('.', ',');
 }
 
 /**

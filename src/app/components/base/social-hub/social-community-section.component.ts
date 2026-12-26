@@ -10,6 +10,7 @@ import {
 import { UserPublicProfileTab } from 'src/app/interfaces/user-account';
 import { SocialV3ApiService } from 'src/app/services/social-v3-api.service';
 import { UserProfileNavigationService } from 'src/app/services/user-profile-navigation.service';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { resolveDefaultProfileAvatar } from 'src/app/services/utils/profile-avatar.util';
 import { textoPersona, textoRol } from '../user-profile/perfil-acciones';
 
@@ -127,7 +128,7 @@ export class SocialCommunitySectionComponent implements OnChanges {
             this.users = reset ? result.items : [...this.users, ...result.items];
             this.hasMore = result.meta.hasMore;
         } catch (error: any) {
-            this.errorMessage = `${error?.message ?? 'No se pudo cargar la comunidad.'}`.trim();
+            this.errorMessage = mensajeDeError(error, 'No se pudo cargar la comunidad.');
             if (reset)
                 this.users = [];
         } finally {

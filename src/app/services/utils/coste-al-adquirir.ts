@@ -1,5 +1,5 @@
 import { CosteAlAdquirir, PlantillaCosteAlAdquirir } from 'src/app/interfaces/plantilla';
-import { toInt, toNumber } from './normalizacion';
+import { redondearCentesimas, toInt, toNumber } from './normalizacion';
 
 /**
  * Lo que cuesta adquirir una raza mutada con el personaje ya creado (`Coste_al_adquirir`, `{ Px, Po }`, en la API y en la
@@ -27,7 +27,7 @@ const MAXIMO_NIVELES_PERDIDOS = 20;
 export function costeAlAdquirirParaGuardar(px: unknown, po: unknown): { px: number; po: number; } {
     return {
         px: Math.max(0, toInt(px)),
-        po: Math.round(Math.max(0, toNumber(po)) * 100) / 100,
+        po: redondearCentesimas(Math.max(0, toNumber(po))),
     };
 }
 
