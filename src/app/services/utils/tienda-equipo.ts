@@ -387,8 +387,13 @@ export function costeDeAptitud(aptitud: Pick<EncantamientoDetalle, 'Modificador'
 }
 
 /** Si es mágica: con mejora o con alguna aptitud que lo sea. Lo mágico es de gran calidad. */
-export function esMagica(pieza: PiezaTienda): boolean {
+function esMagica(pieza: PiezaTienda): boolean {
     return pieza.bonificadorMejora > 0 || pieza.aptitudes.some((aptitud) => !aptitud.Mundana);
+}
+
+/** Si es mágica, por lo que lleva o porque lo es la del catálogo. */
+export function tieneMagia(pieza: PiezaTienda): boolean {
+    return pieza.articulo.magico || esMagica(pieza);
 }
 
 /** Si la pieza va a medida: mejora, aptitudes o material especial (la campaña puede no dejarlo). */
@@ -398,7 +403,7 @@ function esAMedida(pieza: PiezaTienda): boolean {
 
 /** Si es la del catálogo sin nada suyo, ni siquiera la gran calidad o su conjuro: lo único que una tienda puede tener siempre. */
 export function esTalCual(pieza: PiezaTienda): boolean {
-    const { tipo: _tipo, id: _id, cantidad: _cantidad, equipado: _equipado, ...loSuyo } = construirCompra(0, [pieza]).piezas[0];
+    const { tipo: _tipo, id: _id, cantidad: _cantidad, ...loSuyo } = piezaSuelta(pieza);
     return Object.keys(loSuyo).length < 1;
 }
 
@@ -502,7 +507,7 @@ export function pesoEstimado(pieza: PiezaTienda): number {
 /** Por qué no vale la pieza tal como está configurada (reglas de la Guía del DM y política de la campaña), o `null`. */
 export function motivoPiezaNoValida(pieza: PiezaTienda, politica: PoliticaTienda = POLITICA_TIENDA_LIBRE, epico = false): string | null {
     if (pieza.articulo.tipo === 'objeto') {
-        if (!politica.objetosMagicos && (pieza.articulo.magico || pieza.aptitudes.some((mejora) => !mejora.Mundana)))
+        if (!politica.objetosMagicos && tieneMagia(pieza))
             return 'Esta campaña no permite comprar objetos mágicos.';
         const unicas = pieza.aptitudes.filter((mejora) => mejora.Mejora_de_objeto?.Unica);
         if (unicas.length > 1)
@@ -754,4 +759,10 @@ export function construirCompra(dineroInicial: number, piezas: PiezaTienda[], co
             return dto;
         }),
     };
+}
+
+/** El cuerpo de una pieza que no lleva nadie puesta: la de una tienda, un encargo o un tesoro. */
+export function piezaSuelta(pieza: PiezaTienda): Omit<PersonajeCompraPiezaDto, 'equipado'> {
+    const { equipado: _equipado, ...suelta } = construirCompra(0, [pieza]).piezas[0];
+    return suelta;
 }

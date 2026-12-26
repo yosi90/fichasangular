@@ -8,7 +8,7 @@ import { abrirDialogo, cerrarDialogo } from 'src/app/services/utils/dialogo';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { redondearCentesimas, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 import { ESPERA_AL_ESCRIBIR_MS } from 'src/app/services/utils/teclado';
-import { PiezaTienda, construirCompra, esMagica, esTalCual } from 'src/app/services/utils/tienda-equipo';
+import { PiezaTienda, esTalCual, piezaSuelta, tieneMagia } from 'src/app/services/utils/tienda-equipo';
 
 interface ObjetoMaldito {
     id: number;
@@ -82,7 +82,7 @@ export class PiezaNuevaComponent implements OnInit, AfterViewInit, OnDestroy {
 
     /** Solo lo mágico puede estar maldito. */
     get esMagica(): boolean {
-        return !!this.pieza && (this.pieza.articulo.magico || esMagica(this.pieza));
+        return !!this.pieza && tieneMagia(this.pieza);
     }
 
     get motivo(): string | null {
@@ -118,12 +118,8 @@ export class PiezaNuevaComponent implements OnInit, AfterViewInit, OnDestroy {
         this.error = '';
         try {
             const precio = this.precioPuesto;
-            const pieza = this.pieza ? construirCompra(0, [this.pieza]).piezas[0] : null;
-            if (pieza) {
-                // En una tienda no la lleva nadie puesta, y las que hay las dice su `cantidad`.
-                delete pieza.equipado;
-                pieza.cantidad = 1;
-            }
+            // Las que hay las dice su `cantidad`, no la de la pieza.
+            const pieza = this.pieza ? { ...piezaSuelta(this.pieza), cantidad: 1 } : null;
             await this.guardar({
                 ...(pieza ? { pieza } : { nombre: this.nombre.trim() }),
                 ...(precio !== null ? { precio } : {}),

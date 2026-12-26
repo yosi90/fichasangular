@@ -21,7 +21,7 @@ import { AlDejarDeEscribir } from 'src/app/services/utils/teclado';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import {
     ArticuloTienda, BONIFICADOR_TOTAL_MAXIMO, MEJORA_EPICA_MAXIMA, MEJORA_MAXIMA, PiezaTienda, aptitudesAplicables, aptitudesConSuPrevia,
-    bonificadorTotal, construirCompra, costeDeAptitud, tieneSuPrevia,
+    bonificadorTotal, costeDeAptitud, piezaSuelta, tieneSuPrevia,
 } from 'src/app/services/utils/tienda-equipo';
 import { elegirPieza } from '../elegir-pieza';
 import type { TiendaDeSesion } from '../tienda-de-sesion';
@@ -395,11 +395,9 @@ export class EncargarComponent implements OnChanges {
         if (this.que === 'nueva') {
             if (!this.nueva)
                 return null;
-            const pieza = construirCompra(0, [this.nueva]).piezas[0];
-            const cantidad = toInt(pieza.cantidad, 1);
             // Cuántas son va aparte, y ponérsela es cosa de cuando la recoja.
-            delete pieza.cantidad;
-            delete pieza.equipado;
+            const { cantidad: unidades, ...pieza } = piezaSuelta(this.nueva);
+            const cantidad = toInt(unidades, 1);
             return { pieza, ...(cantidad > 1 ? { cantidad } : {}), ...lugar };
         }
         const suya = this.suya;

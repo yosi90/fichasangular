@@ -3,7 +3,7 @@ import { valorDeMonedas } from './botin-texto';
 import { nombreConSuMejora, textoCargas, textoTamano } from './equipo-texto';
 import { mayusculaInicial } from './formato-registros';
 import { redondearCentesimas } from './normalizacion';
-import { PiezaTienda, construirCompra, esMagica, precioEstimado } from './tienda-equipo';
+import { PiezaTienda, piezaSuelta, precioEstimado, tieneMagia } from './tienda-equipo';
 
 /** Un objeto que el máster está revisando, con lo que verán de él. */
 export interface ObjetoEnRevision extends ObjetoDelTesoro {
@@ -68,13 +68,10 @@ export function textoDelAviso(aviso: string): string {
 
 /** La pieza elegida en el catálogo, como si hubiera salido de la tirada. */
 export function objetoDelCatalogo(elegida: PiezaTienda): ObjetoDelTesoro {
-    const pieza = { ...construirCompra(0, [elegida]).piezas[0] };
-    // En un tesoro no la lleva nadie puesta.
-    delete pieza.equipado;
     const { articulo, aptitudes, material, nombreConjuro } = elegida;
     return {
-        categoria: '', pieza: { ...pieza }, nombre: nombreConSuMejora(articulo.nombre, elegida, [nombreConjuro, ...aptitudes.map(({ Nombre }) => Nombre), material?.Nombre ?? '']),
-        valor: precioEstimado(elegida), cantidad: elegida.cantidad, magica: articulo.magico || esMagica(elegida),
+        categoria: '', pieza: { ...piezaSuelta(elegida) }, nombre: nombreConSuMejora(articulo.nombre, elegida, [nombreConjuro, ...aptitudes.map(({ Nombre }) => Nombre), material?.Nombre ?? '']),
+        valor: precioEstimado(elegida), cantidad: elegida.cantidad, magica: tieneMagia(elegida),
         maldita: null, notas: [], parece: articulo.tipo === 'objeto' ? '' : articulo.nombre,
     };
 }
