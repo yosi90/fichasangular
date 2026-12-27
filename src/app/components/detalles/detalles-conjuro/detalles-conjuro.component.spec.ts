@@ -109,6 +109,34 @@ describe('DetallesConjuroComponent', () => {
         expect(tipoCabecera()).toBe('Poder psiónico · Metacreatividad (Creación)');
     });
 
+    it('un conjuro épico: su CD con la cuenta, el ritual, lo que cuesta desarrollarlo y lanzarlo', () => {
+        const parte = (extra: object) => ({ Simiente: null, Factor: null, Texto: null, Veces: 1, Cambio: null, Multiplica: null, ...extra });
+        component.conjuro = desvioDeRayos({
+            Divino: true, Nivel_clase: [], Coste_px: 2000,
+            Epico: {
+                Cd: 38, Desarrollo: { Po: 360000, Dias: 8, Px: 14400 }, Retroceso_d6: 10, Solo_divino: false,
+                Ritual: { Espacios: [{ Lanzadores: 6, Nivel: null }, { Lanzadores: 6, Nivel: 9 }] },
+                Partes: [parte({ Simiente: 'Conjurar', Cambio: 21 }), parte({ Factor: 'Tarda un minuto más', Cambio: -2, Veces: 10 }), parte({ Factor: 'Anclado', Multiplica: 0.75 })],
+            },
+        });
+        fixture.detectChanges();
+
+        expect(tipoCabecera()).toBe('Conjuro épico arcano y divino · Abjuración');
+        expect(datos()).toEqual(jasmine.arrayContaining([
+            ['CD de Conocimiento de conjuros', '38'], ['Coste al lanzarlo', '2000 PX'], ['Daño al lanzador', '10d6'],
+            ['Ritual', '6 lanzadores más con un espacio épico y 6 con uno de nivel 9'],
+            ['Coste', '360.000 po'], ['Tiempo', '8 días'], ['Experiencia', '14.400 PX'],
+        ]));
+        const lineas = Array.from(elemento().querySelectorAll('.ficha-pares tr')).map((fila) => Array.from(fila.children).map((celda) => celda.textContent!.trim().replace(/\s+/g, ' ')));
+        expect(lineas).toEqual([['Simiente: Conjurar', '+21'], ['Tarda un minuto más (10 veces)', '−20'], ['Anclado', '×0,75'], ['CD', '38']]);
+        expect(titulos()).not.toContain('Nivel por clase');
+
+        component.conjuro = desvioDeRayos({ Coste_px: 100 });
+        fixture.detectChanges();
+        expect(titulos()).not.toContain('Desarrollo');
+        expect(datos().map(([etiqueta]) => etiqueta)).not.toContain('Coste al lanzarlo');
+    });
+
     it('oculta descriptores y bloques vacíos en un conjuro base', () => {
         component.conjuro = desvioDeRayos();
         fixture.detectChanges();

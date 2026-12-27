@@ -22,6 +22,25 @@
             <app-ficha-seccion titulo="Descripción" [texto]="ap.Descripcion"></app-ficha-seccion>
         </app-ficha-lateral>
 
+        <app-ficha-lateral titulo="Desarrollo" *ngIf="desarrollo.length > 0">
+            <app-ficha-datos [datos]="desarrollo" [columnas]="2" [tarjeta]="false"></app-ficha-datos>
+        </app-ficha-lateral>
+
+        <app-ficha-lateral titulo="Cálculo de la CD" *ngIf="conjuro.Epico && lineasCd.length > 0">
+            <table class="ficha-pares">
+                <tbody>
+                    <tr *ngFor="let linea of lineasCd">
+                        <td>{{linea.texto}} <span class="ficha-nota" *ngIf="linea.veces > 1">({{linea.veces}} veces)</span></td>
+                        <td>{{linea.valor}}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>CD</strong></td>
+                        <td><strong>{{conjuro.Epico.Cd}}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Nivel por clase" *ngIf="nivelesClaseVisibles.length > 0">
             <table class="ficha-pares">
                 <tbody>

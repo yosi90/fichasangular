@@ -21,6 +21,34 @@ export interface RequisitoLanzadorConjuro {
     Subtipo: string | null;
 }
 
+/** Una parte de la CD de un conjuro épico: lo que suma (`Cambio`) o por cuánto multiplica (`Multiplica`) cada vez. */
+export interface ParteConjuroEpico {
+    Simiente: string | null;
+    Factor: string | null;
+    /** Lo que no sale de ningún factor, o lo que distingue a una simiente puesta dos veces. */
+    Texto: string | null;
+    Veces: number;
+    Cambio: number | null;
+    Multiplica: number | null;
+}
+
+/** Cuántos lanzadores más hacen falta y el espacio que pone cada uno (`Nivel: null`, uno épico). */
+export interface RitualConjuroEpico {
+    Espacios: { Lanzadores: number; Nivel: number | null; }[];
+}
+
+/** Lo propio de un conjuro épico (`Epico`; caché `conjuros` 13). */
+export interface ConjuroEpico {
+    /** La de la prueba de Conocimiento de conjuros con la que se lanza. */
+    Cd: number;
+    Desarrollo: { Po: number; Dias: number; Px: number; };
+    /** Los d6 de daño a quien lo lanza. */
+    Retroceso_d6: number;
+    Ritual: RitualConjuroEpico | null;
+    Solo_divino: boolean;
+    Partes: ParteConjuroEpico[];
+}
+
 export interface Conjuro {
     Id: number;
     Nombre: string;
@@ -92,6 +120,8 @@ export interface Conjuro {
     Coste_material?: number | null;
     /** PX que cuesta lanzarlo (`null` si no cuesta): el pergamino suma 5 po por PX. */
     Coste_px?: number | null;
+    /** Lo propio de un conjuro épico; `null` en los demás. */
+    Epico?: ConjuroEpico | null;
     Oficial: boolean;
 }
 
