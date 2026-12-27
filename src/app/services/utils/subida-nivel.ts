@@ -216,19 +216,27 @@ function aplicarRangos(guardadas: Lista | undefined, antes: Lista | undefined, d
     const sinElegir = (h: Record<string, any>) => clave({ ...h, idExtra: 0 });
     (despues ?? []).forEach((h) => {
         const estrena = !previas.has(clave(h)) && previas.has(sinElegir(h)) && !siguen.has(sinElegir(h));
-        const previa = previas.get(estrena ? sinElegir(h) : clave(h));
+        // La que vuelve a estar por elegir porque se quita lo que le puso la especialidad (la dote con su bonificador).
+        const laPierde = (g: Record<string, any>) => clave(h) === sinElegir(g) && !siguen.has(clave(g));
+        const previa = previas.get(estrena ? sinElegir(h) : clave(h)) ?? (antes ?? []).find(laPierde);
         const guardada = estrena ? resultado.find((g) => clave(g) === sinElegir(h)) : undefined;
         if (guardada)
             guardada['idExtra'] = h['idExtra'];
         const suma = toInt(h?.['rangos']) - toInt(previa?.['rangos']);
         const sumaVarios = toInt(h?.['rangosVarios']) - toInt(previa?.['rangosVarios']);
         const deClase = !!h?.['clasea'] && !previa?.['clasea'];
-        if (suma === 0 && sumaVarios === 0 && !deClase)
+        // Un bonificador a una especialidad sin hueco no suma, pero queda apuntado en los varios.
+        const otrosVarios = `${h?.['modVarios'] ?? ''}` !== `${previa?.['modVarios'] ?? ''}`;
+        if (suma === 0 && sumaVarios === 0 && !deClase && !otrosVarios)
             return;
-        const fila = resultado.find((g) => clave(g) === clave(h));
+        // O la fila sin especialidad de la ficha, si se la puso el motor al leerla (la de un bonificador) y ahora cuenta.
+        const fila = resultado.find((g) => clave(g) === clave(h)) ?? resultado.find((g) => clave(g) === sinElegir(h))
+            ?? resultado.find(laPierde);
         if (fila) {
+            if (extraComparable(h?.['idExtra']) > 0)
+                fila['idExtra'] = h['idExtra'];
             fila['rangos'] = toInt(fila['rangos']) + suma;
-            if (sumaVarios !== 0) {
+            if (sumaVarios !== 0 || otrosVarios) {
                 fila['rangosVarios'] = toInt(fila['rangosVarios']) + sumaVarios;
                 fila['modVarios'] = h?.['modVarios'] ?? fila['modVarios'];
             }
