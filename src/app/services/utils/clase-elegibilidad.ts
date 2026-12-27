@@ -6,6 +6,7 @@ import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, existeCoincidenciaC
 import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento } from "./alineamiento-contrato";
 import { normalizarTexto, primerIdPositivo, primerTexto, textosUnicos, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { avisoSinComprobar, frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
+import { CLAVES_PRERREQUISITOS_COMPARTIDOS, ContextoPrerrequisitosCompartidos, EvaluacionItem, evaluarPorId, evaluarPrerrequisitoCompartido } from './prerrequisitos-compartidos';
 import { esClaseDeLinea, esClasePorPasos } from './clase-niveles';
 import { lanzaConjurosDiarios } from './nivel-lanzador-personaje';
 import { AptitudParaPrerrequisitos, ConjuroParaPrerrequisitos, EvaluacionPrerrequisito, DeidadDelPersonaje, EscuelaEspecialistaDelPersonaje, ExClaseDelPersonaje, SalvacionesBase, compararDeidad, compararEscuelaEspecialista, compararExClase, evaluarDeidadPatrona, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
@@ -14,8 +15,7 @@ import { esPnj, TipoPersonaje } from './tipo-personaje';
 
 export type EstadoElegibilidadClase = "eligible" | "blocked_failed" | "blocked_unknown";
 
-export interface ClaseEvaluacionContexto {
-    identidad: IdentidadPrerrequisitos;
+export interface ClaseEvaluacionContexto extends ContextoPrerrequisitosCompartidos {
     caracteristicas: {
         Fuerza: number;
         Destreza: number;
@@ -31,8 +31,6 @@ export interface ClaseEvaluacionContexto {
     claseas?: AptitudParaPrerrequisitos[];
     /** Los raciales del personaje (los de su raza), para `aptitud_especial`. */
     raciales?: ClaveEntidadPrerrequisito[];
-    /** Las plantillas del personaje, para `aptitud_especial`. */
-    plantillas?: ClaveEntidadPrerrequisito[];
     /** Para `rangos_habilidad`: cada hueco con su especialidad y las que admite (`compararRangosHabilidad`). */
     habilidades?: HabilidadParaPrerrequisitos[];
     /** Los conjuros que puede lanzar («poder lanzar»), con de qué tipo de clase lo lanza (`tipos`). */
@@ -43,12 +41,10 @@ export interface ClaseEvaluacionContexto {
     competenciasArmaduras?: { id: number | null; nombre: string; }[];
     competenciasGrupoArmas?: { id: number | null; nombre: string; }[];
     competenciasGrupoArmaduras?: { id: number | null; nombre: string; }[];
-    lanzador?: { arcano: number; divino: number; psionico: number; };
     nivelesConjuroMaximos?: { arcano: number; divino: number; psionico: number; };
     dgTotal?: number;
     reservaPsionica?: number;
     escuelaEspecialista?: EscuelaEspecialistaDelPersonaje;
-    tamanoId?: number | null;
     /** Magic of Incarnum: reserva, nivel de moldeador, fusiones, vínculos y chakras que puede vincular. */
     incarnum?: IncarnumPrerrequisitos;
     /** Su deidad, para la deidad tutelar (`deidad`) y la patrona (`deidad_patrona`); `null` o sin él, no tiene. */
@@ -65,6 +61,20 @@ export interface ClaseEvaluacionContexto {
      * asolador; tanda 8d). En el alta, ninguna.
      */
     exClases?: ExClaseDelPersonaje[];
+    /**
+     * De qué tipo de clase es la lista en la que está ese conjuro («arcano», «divino»), de las de sus clases; `null`, en
+     * ninguna. Para `conjuro_conocido` con `En_su_lista`.
+     */
+    tiposDeSuLista?: (idConjuro: number) => string[] | null;
+    /** Los ids de sus enemigos predilectos (`enemigo_predilecto`). */
+    enemigosPredilectos?: ReadonlySet<number>;
+    /** Las armas de esos grupos de competencia (`competencia_armas`). */
+    armasDeLosGrupos?: (idsGrupos: number[]) => ClaveEntidadPrerrequisito[];
+    /**
+     * Si su raza ya le da la competencia que da esa dote, con esa arma o, con 0, con alguna: la familiaridad racial cuenta como
+     * la dote (*Manual del jugador*, pág. 13).
+     */
+    competenciaDeSuRaza?: (idDote: number, idArma: number) => boolean;
 }
 
 export type { DeidadDelPersonaje } from './prerrequisitos-evaluacion';
@@ -126,6 +136,10 @@ const FLAGS_SOPORTADAS: (keyof Clase["Prerrequisitos_flags"])[] = [
     "salvacion_minimo",
     "narrativo",
     "ex_clase",
+    ...(CLAVES_PRERREQUISITOS_COMPARTIDOS as (keyof Clase["Prerrequisitos_flags"])[]),
+    "conjuros",
+    "enemigo_predilecto",
+    "competencia_armas",
     ...(CLAVES_PRERREQUISITOS_INCARNUM as (keyof Clase["Prerrequisitos_flags"])[]),
 ];
 
@@ -193,8 +207,6 @@ function pick(entry: Record<string, any>, keys: string[]): any {
 function parseNumber(entry: Record<string, any>, keys: string[]): number {
     return toNumber(pick(entry, keys), Number.NaN);
 }
-
-type EvaluacionItem = Omit<EvaluacionPrerrequisito, 'frase'>;
 
 function buildEvaluacionRaza(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
     const grupoOpcional = grupoOpcionalPrerrequisito(entry);
@@ -369,10 +381,12 @@ function buildEvaluacionDote(entry: Record<string, any>, ctx: ClaseEvaluacionCon
             return esLaDote(d) && armaDeidad > 0 && toInt(d.idExtra) === armaDeidad;
         return esLaDote(d) && cumpleExtraPedido(entry, d);
     });
+    const tiene = vecesQueTieneLaDote(coincidencias) >= cantidadReq
+        || (cantidadReq === 1 && !!ctx.competenciaDeSuRaza?.(idDote, armaDeidad ?? Math.max(0, toInt(entry?.["Id_extra"]))));
     return {
         grupoOpcional,
         evaluable,
-        cumple: evaluable ? vecesQueTieneLaDote(coincidencias) >= cantidadReq : false,
+        cumple: evaluable && tiene,
         razonUnknown: "Prerrequisito de dote con formato no reconocido",
     };
 }
@@ -450,7 +464,9 @@ function buildEvaluacionConjuro(entry: Record<string, any>, ctx: ClaseEvaluacion
     // Con `Tipo_lanzamiento` (tanda 8b): solo si lo lanza desde una clase de ese tipo («como conjuro arcano»).
     const tipo = normalizarTexto(`${entry?.["Tipo_lanzamiento"] ?? entry?.["tipo_lanzamiento"] ?? ""}`);
     const conjurosActuales = ctx.conjuros ?? [];
-    const cumple = conjurosActuales.some((conjuro) => {
+    // Con `En_su_lista` basta con que esté en la lista de una clase suya, aunque no lo pueda lanzar aún (el maestro de las efigies).
+    const enSuLista = toBoolean(entry?.["En_su_lista"]) && idConjuro > 0 ? ctx.tiposDeSuLista?.(idConjuro) ?? null : null;
+    const cumple = (enSuLista !== null && (tipo.length < 1 || enSuLista.includes(tipo))) || conjurosActuales.some((conjuro) => {
         if (tipo.length > 0 && !(conjuro.tipos ?? []).some((suyo) => normalizarTexto(suyo) === tipo))
             return false;
         if (idConjuro > 0 && toNumber(conjuro.id) === idConjuro)
@@ -463,6 +479,53 @@ function buildEvaluacionConjuro(entry: Record<string, any>, ctx: ClaseEvaluacion
         evaluable,
         cumple: evaluable ? cumple : false,
         razonUnknown: "Prerrequisito de conjuro con formato no reconocido",
+    };
+}
+
+/**
+ * `conjuros`: poder lanzar `Cantidad` conjuros de ese tipo, ese nivel o más y esas escuelas, descriptores y dominios (uno de
+ * cada lista que traiga); de ellos, `Cantidad_superior` de `Nivel_superior` o más (el maestro del saber). Con
+ * `Escuelas_distintas`, cada uno de una escuela (el archimago); con `Mismo_descriptor`, todos con el mismo de la lista (el
+ * erudito elemental). Como la API (`_conjuros` de `utils/prerrequisitos_del_personaje.py`).
+ */
+function buildEvaluacionConjuros(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
+    const cantidad = toInt(entry?.["Cantidad"]);
+    const tipo = normalizarTexto(`${entry?.["Tipo_lanzamiento"] ?? ""}`);
+    const ids = (lista: string) => toArray<Record<string, any>>(entry?.[lista]).map((item) => toInt(item?.["Id"]));
+    const escuelas = ids("Escuelas");
+    const descriptores = ids("Descriptores");
+    const dominios = ids("Dominios");
+    const deEsosFiltros = (ctx.conjuros ?? []).filter((conjuro) => (tipo.length < 1 || (conjuro.tipos ?? []).some((suyo) => normalizarTexto(suyo) === tipo))
+        && toNumber(conjuro.nivel) >= toInt(entry?.["Nivel_minimo"])
+        && (escuelas.length < 1 || escuelas.includes(toInt(conjuro.idEscuela)))
+        && (descriptores.length < 1 || descriptores.some((id) => (conjuro.descriptores ?? []).includes(id)))
+        && (dominios.length < 1 || dominios.some((id) => (conjuro.dominios ?? []).includes(id))));
+    const cuantos = (lista: ConjuroParaPrerrequisitos[]) => new Set(lista.map((conjuro) => toBoolean(entry?.["Escuelas_distintas"])
+        ? conjuro.idEscuela ?? normalizarTexto(conjuro.escuela)
+        : conjuro.id ?? normalizarTexto(conjuro.nombre))).size;
+    const grupos = toBoolean(entry?.["Mismo_descriptor"])
+        ? descriptores.map((id) => deEsosFiltros.filter((conjuro) => (conjuro.descriptores ?? []).includes(id)))
+        : [deEsosFiltros];
+    const superiores = toInt(entry?.["Cantidad_superior"]);
+    return {
+        grupoOpcional: grupoOpcionalPrerrequisito(entry),
+        evaluable: cantidad > 0,
+        cumple: cantidad > 0 && grupos.some((grupo) => cuantos(grupo) >= cantidad
+            && cuantos(grupo.filter((conjuro) => toNumber(conjuro.nivel) >= toInt(entry?.["Nivel_superior"]))) >= superiores),
+        razonUnknown: "Prerrequisito conjuros con formato no reconocido",
+    };
+}
+
+/** `competencia_armas`: ser competente con `Cantidad` armas de un grupo o del otro (el arcanamach suelio). */
+function buildEvaluacionCompetenciaArmas(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
+    const grupos = [toInt(entry?.["Id_grupo_arma"]), toInt(entry?.["Id_grupo_arma2"])].filter((id) => id > 0);
+    const suyas = new Set((ctx.competenciasArmas ?? []).map((arma) => toInt(arma.id)).filter((id) => id > 0));
+    const evaluable = grupos.length > 0 && !!ctx.armasDeLosGrupos;
+    return {
+        grupoOpcional: grupoOpcionalPrerrequisito(entry),
+        evaluable,
+        cumple: evaluable && ctx.armasDeLosGrupos!(grupos).filter((arma) => suyas.has(toInt(arma.id))).length >= Math.max(1, toInt(entry?.["Cantidad"], 1)),
+        razonUnknown: "Prerrequisito competencia_armas con formato no reconocido",
     };
 }
 
@@ -528,6 +591,41 @@ function evaluarFamilia(
     }
 
     entries.forEach((entry) => motivos.registrar({ ...build(entry), frase: frasePrerrequisito(clave, entry), clave }));
+}
+
+/** El id de la variante de la clase que pide ese requisito (`Variante`: la aptitud que la nombra), o 0 si lo piden todas. */
+function varianteDe(entry: Record<string, any>): number {
+    return Math.max(0, toInt(entry?.["Variante"]?.["Id"]));
+}
+
+/** Los rangos y las dotes de cada variante, por su id. */
+function requisitosDeLasVariantes(clase: Clase, ctx: ClaseEvaluacionContexto): Map<number, EvaluacionPrerrequisito[]> {
+    const salida = new Map<number, EvaluacionPrerrequisito[]>();
+    const rangos = toArray<Record<string, any>>(clase?.Prerrequisitos?.rangos_habilidad);
+    const anadir = (clave: string, entries: Record<string, any>[], build: (entry: Record<string, any>, variante: number) => EvaluacionItem) =>
+        entries.forEach((entry) => {
+            const variante = varianteDe(entry);
+            if (variante > 0)
+                salida.set(variante, [...(salida.get(variante) ?? []), { ...build(entry, variante), frase: frasePrerrequisito(clave, entry), clave }]);
+        });
+    anadir("rangos_habilidad", rangos, (entry, variante) => buildEvaluacionRangosHabilidad(entry, ctx,
+        rangos.filter((otro) => [0, variante].includes(varianteDe(otro)))));
+    anadir("dote_elegida", toArray(clase?.Prerrequisitos?.dote_elegida), (entry) => buildEvaluacionDote(entry, ctx));
+    return salida;
+}
+
+/**
+ * Por qué no puede elegir esa variante de la clase (la aptitud `idEspecial`: el vínculo animal del señor de los animales): lo que
+ * no cumple de lo que pide ella; vacío si lo cumple o si no pide nada.
+ */
+export function incumpleLaVariante(clase: Clase, idEspecial: number, contexto: () => ClaseEvaluacionContexto): string[] {
+    const suyos = [clase?.Prerrequisitos?.rangos_habilidad, clase?.Prerrequisitos?.dote_elegida]
+        .some((filas) => toArray<Record<string, any>>(filas).some((fila) => idEspecial > 0 && varianteDe(fila) === idEspecial));
+    if (!suyos)
+        return [];
+    const motivos = new MotivosPrerrequisitos();
+    motivos.registrarConjuntos([requisitosDeLasVariantes(clase, contexto()).get(idEspecial) ?? []]);
+    return motivos.fail;
 }
 
 /** Los prerrequisitos de alineamiento y de actitud de la clase (`PRERREQUISITOS_DE_ALINEAMIENTO`), con el básico (1-9). */
@@ -606,10 +704,16 @@ export function evaluarElegibilidadClase(clase: Clase, ctx: ClaseEvaluacionConte
     ));
     evaluarFamilia(motivos, "conjuro_conocido", flags?.conjuro_conocido, toArray(prer?.conjuro_conocido), (entry) => buildEvaluacionConjuro(entry, ctx));
     evaluarFamilia(motivos, "dg", flags?.dg, toArray(prer?.dg), (entry) => buildEvaluacionDg(entry, ctx));
-    evaluarFamilia(motivos, "dote_elegida", flags?.dote_elegida, toArray(prer?.dote_elegida), (entry) => buildEvaluacionDote(entry, ctx));
+    // Lo que pide cada variante de la clase (`Variante`) va aparte: hay que cumplir entera la elegida o, sin elegirla, alguna.
+    const variantes = requisitosDeLasVariantes(clase, ctx);
+    const sinVariante = (entries: unknown) => toArray<Record<string, any>>(entries).filter((entry) => varianteDe(entry) < 1);
+    const dotes = sinVariante(prer?.dote_elegida);
+    evaluarFamilia(motivos, "dote_elegida", flags?.dote_elegida, dotes, (entry) => buildEvaluacionDote(entry, ctx), { permitirSinDatos: variantes.size > 0 });
     evaluarFamilia(motivos, "nivel_escuela", flags?.nivel_escuela, toArray(prer?.nivel_escuela), (entry) => compararEscuelaEspecialista(entry, ctx.escuelaEspecialista, toNumber(ctx.lanzador?.arcano)));
-    const rangosHabilidad = toArray<Record<string, any>>(prer?.rangos_habilidad);
-    evaluarFamilia(motivos, "rangos_habilidad", flags?.rangos_habilidad, rangosHabilidad, (entry) => buildEvaluacionRangosHabilidad(entry, ctx, rangosHabilidad));
+    const rangosHabilidad = sinVariante(prer?.rangos_habilidad);
+    evaluarFamilia(motivos, "rangos_habilidad", flags?.rangos_habilidad, rangosHabilidad, (entry) => buildEvaluacionRangosHabilidad(entry, ctx, rangosHabilidad), { permitirSinDatos: variantes.size > 0 });
+    const elegidas = [...variantes.keys()].filter((id) => (ctx.claseas ?? []).some((aptitud) => toInt(aptitud.id) === id));
+    motivos.registrarConjuntos((elegidas.length > 0 ? elegidas : [...variantes.keys()]).map((id) => variantes.get(id) ?? []));
     evaluarFamilia(motivos, "idioma", flags?.idioma, toArray(prer?.idioma), (entry) => buildEvaluacionIdioma(entry, ctx));
     evaluarFamilia(motivos, "aptitud_especial", flags?.aptitud_especial, toArray(prer?.aptitud_especial), (entry) => evaluarAptitudEspecial(entry, ctx), { permitirSinDatos: true });
     evaluarFamilia(motivos, "lanzador_arcano", flags?.lanzador_arcano, toArray(prer?.lanzador_arcano), (entry) => buildEvaluacionNumeroMinimo(
@@ -667,6 +771,17 @@ export function evaluarElegibilidadClase(clase: Clase, ctx: ClaseEvaluacionConte
         grupoOpcional: grupoOpcionalPrerrequisito(entry),
         ...compararExClase(entry, ctx.exClases ?? []),
     }));
+    // Las que comparten las clases y las dotes, y las tres solo de las clases (API 1.107.0).
+    const POR_FAMILIA: Record<string, (entry: Record<string, any>) => EvaluacionItem> = {
+        ...Object.fromEntries(CLAVES_PRERREQUISITOS_COMPARTIDOS.map((clave) => [clave,
+            (entry: Record<string, any>) => evaluarPrerrequisitoCompartido(clave, entry, ctx)])),
+        conjuros: (entry) => buildEvaluacionConjuros(entry, ctx),
+        enemigo_predilecto: (entry) => evaluarPorId(entry, ["Id_enemigo"], (id) => !!ctx.enemigosPredilectos?.has(id),
+            "Prerrequisito enemigo_predilecto con formato no reconocido"),
+        competencia_armas: (entry) => buildEvaluacionCompetenciaArmas(entry, ctx),
+    };
+    Object.entries(POR_FAMILIA).forEach(([clave, build]) => evaluarFamilia(motivos, clave,
+        (flags as Record<string, boolean | undefined>)[clave], toArray(prer?.[clave as keyof Clase["Prerrequisitos"]]), build));
     const incarnum = ctx.incarnum ?? incarnumParaPrerrequisitos(null);
     CLAVES_PRERREQUISITOS_INCARNUM.forEach((clave) => evaluarFamilia(
         motivos,

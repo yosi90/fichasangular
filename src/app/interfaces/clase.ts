@@ -214,6 +214,8 @@ export interface ClaseDoteNivel {
      * *Potenciación espontánea*; caché `clases` 63, tanda 9). Sin dato, no.
      */
     Otra_si_la_tiene?: boolean;
+    /** Con `Otra_si_la_tiene`: la que elige en su lugar ha de tener esta entre sus prerrequisitos (el guerrero de las púas). */
+    Otra_que_la_pida?: boolean;
     /**
      * Su extra se elige entre los que el personaje tiene con esta otra dote (el iniciado de Kord… con *Soltura con un arma*;
      * tanda 9). Sin dato, cualquiera.
@@ -354,6 +356,8 @@ export interface ClaseNivelDetalle {
     /** El aumento de clase moldeadora de ese nivel: ninguno o uno (desde la caché `clases` 36; el mapper siempre lo pone). */
     Aumentos_clase_moldeadora?: ClaseAumentoClaseMoldeadora[];
     Conjuros_diarios: Record<string, number>;
+    /** Los conjuros diarios que da ese nivel a otra clase suya, a elegir la clase y el nivel (el discípulo del dragón). */
+    Conjuros_diarios_adicionales?: number;
     Conjuros_conocidos_nivel_a_nivel: Record<string, number>;
     Conjuros_conocidos_total: number;
     Dotes: ClaseDoteNivel[];
@@ -535,6 +539,17 @@ export interface ClasePrerrequisitosFlags {
     narrativo?: boolean;
     /** Ser ex de otra clase (`Prerrequisitos.ex_clase`; caché `clases` 49, tanda 8d). */
     ex_clase?: boolean;
+    tipo_dote?: boolean;
+    forma_de_lanzar?: boolean;
+    region?: boolean;
+    sortilega_conjuro?: boolean;
+    plantilla?: boolean;
+    ficha?: boolean;
+    lanzador_psionico?: boolean;
+    poder_seleccionar_companero?: boolean;
+    conjuros?: boolean;
+    enemigo_predilecto?: boolean;
+    competencia_armas?: boolean;
     esencia_minima?: boolean;
     sin_esencia?: boolean;
     nivel_moldeador?: boolean;
@@ -608,6 +623,20 @@ export interface ClasePrerrequisitos {
      * daba conjuros de ese nivel, `null` si nunca o sin `Nivel_conjuro`; caché `clases` 49, tanda 8d).
      */
     ex_clase?: PrerrequisitoItem[];
+    /** Las que comparten las clases y las dotes (`utils/prerrequisitos-compartidos.ts`; caché `clases` 76). */
+    tipo_dote?: PrerrequisitoItem[];
+    forma_de_lanzar?: PrerrequisitoItem[];
+    region?: PrerrequisitoItem[];
+    sortilega_conjuro?: PrerrequisitoItem[];
+    plantilla?: PrerrequisitoItem[];
+    ficha?: PrerrequisitoItem[];
+    lanzador_psionico?: PrerrequisitoItem[];
+    poder_seleccionar_companero?: PrerrequisitoItem[];
+    /** Poder lanzar tantos conjuros de un nivel, unas escuelas, unos descriptores o unos dominios (el archimago). */
+    conjuros?: PrerrequisitoItem[];
+    enemigo_predilecto?: PrerrequisitoItem[];
+    /** Ser competente con tantas armas de un grupo o de otro (el arcanamach suelio). */
+    competencia_armas?: PrerrequisitoItem[];
     /** Magic of Incarnum (el mapper de la clase siempre los pone; los borradores de la web pueden no traerlos). */
     esencia_minima?: PrerrequisitoItem[];
     sin_esencia?: PrerrequisitoItem[];
@@ -697,6 +726,10 @@ export interface Clase {
     /** La lista de su dote adicional épica, por dote o por tipo de dote; las dos vacías, ninguna dote de su lista en Rol. */
     Dotes_adicionales_epicas?: { Dotes: { Id: number; Nombre: string; }[]; Tipos: { Id: number; Nombre: string; }[]; };
     Mod_salv_conjuros: string;
+    /** La característica de la CD de sus conjuros si no es la de lanzarlos (el chamán espiritual: Carisma); `null`, la misma. */
+    Mod_cd_conjuros?: string | null;
+    /** Da competencia con el arma predilecta de la deidad del personaje (el alma predilecta). */
+    Competencia_arma_deidad?: boolean;
     Conjuros: ClaseConjurosConfig;
     Roles: ClaseRoles;
     Aumenta_clase_lanzadora: boolean;

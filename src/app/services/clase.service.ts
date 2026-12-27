@@ -42,6 +42,7 @@ import { CLASE } from "src/app/services/utils/nombres-de-catalogo";
 import { leerComodin } from "src/app/services/utils/comodin";
 import { eleccionesDeLaFila } from "src/app/services/utils/aptitudes-clase";
 import { normalizarCapacidadExtra, normalizarChakrasConNivel, normalizarClaseMoldeado, normalizarHabilidadesPorAlineamiento, normalizarSustitucionMoldeado } from "src/app/services/utils/incarnum-mapper";
+import { CLAVES_PRERREQUISITOS_COMPARTIDOS } from "src/app/services/utils/prerrequisitos-compartidos";
 import { CLAVES_PRERREQUISITOS_INCARNUM } from "src/app/services/utils/incarnum";
 import { normalizeManualOpcional } from "src/app/services/utils/manual-mapper";
 import { normalizarResistenciasEnergiaDeAptitud } from "src/app/services/utils/resistencias-energia";
@@ -92,6 +93,11 @@ export const CLAVES_PRERREQUISITOS: (keyof ClasePrerrequisitos)[] = [
     "narrativo",
     // Ser ex de otra clase (el asolador; caché `clases` 49, tanda 8d).
     "ex_clase",
+    // Las que comparten con las dotes y las tres propias (caché `clases` 76).
+    ...(CLAVES_PRERREQUISITOS_COMPARTIDOS as (keyof ClasePrerrequisitos)[]),
+    "conjuros",
+    "enemigo_predilecto",
+    "competencia_armas",
     ...(CLAVES_PRERREQUISITOS_INCARNUM as (keyof ClasePrerrequisitos)[]),
 ];
 
@@ -136,6 +142,17 @@ const ALIAS_PRERREQUISITOS: Record<keyof ClasePrerrequisitos, string[]> = {
     salvacion_minimo: ["salvacion_minimo"],
     narrativo: ["narrativo"],
     ex_clase: ["ex_clase"],
+    tipo_dote: ["tipo_dote"],
+    forma_de_lanzar: ["forma_de_lanzar"],
+    region: ["region"],
+    sortilega_conjuro: ["sortilega_conjuro"],
+    plantilla: ["plantilla"],
+    ficha: ["ficha"],
+    lanzador_psionico: ["lanzador_psionico"],
+    poder_seleccionar_companero: ["poder_seleccionar_companero"],
+    conjuros: ["conjuros"],
+    enemigo_predilecto: ["enemigo_predilecto"],
+    competencia_armas: ["competencia_armas"],
     esencia_minima: ["esencia_minima"],
     sin_esencia: ["sin_esencia"],
     nivel_moldeador: ["nivel_moldeador"],
@@ -310,9 +327,10 @@ function normalizeOtorgadoNivel(item: any) {
  * Lo propio de las dotes de la tabla (caché `clases` 63, tanda 9; regla 6.1 del dictamen): otra a elegir si ya la tiene,
  * su extra de entre los que tiene con otra dote y el extra solo de un arma a distancia. Solo si los tiene.
  */
-function normalizeDoteDeLaTabla(item: any): Pick<ClaseDoteNivel, 'Otra_si_la_tiene' | 'Dote_extra_de' | 'Extra_a_distancia'> {
+function normalizeDoteDeLaTabla(item: any): Pick<ClaseDoteNivel, 'Otra_si_la_tiene' | 'Otra_que_la_pida' | 'Dote_extra_de' | 'Extra_a_distancia'> {
     return {
         ...(item?.Otra_si_la_tiene === true ? { Otra_si_la_tiene: true } : {}),
+        ...(item?.Otra_que_la_pida === true ? { Otra_que_la_pida: true } : {}),
         ...(toInt(item?.Dote_extra_de?.Id) > 0
             ? { Dote_extra_de: { Id: toInt(item.Dote_extra_de.Id), Nombre: toText(item.Dote_extra_de.Nombre) } } : {}),
         ...(item?.Extra_a_distancia === true ? { Extra_a_distancia: true } : {}),
@@ -393,6 +411,7 @@ function normalizeNivel(raw: any): ClaseNivelDetalle {
             acc[key] = toNumber(diariosRaw[key], -1);
             return acc;
         }, {}),
+        Conjuros_diarios_adicionales: Math.max(0, toInt(raw?.Conjuros_diarios_adicionales)),
         Conjuros_conocidos_nivel_a_nivel: Object.keys(conocidosNivelRaw).reduce((acc: Record<string, number>, key) => {
             acc[key] = toNumber(conocidosNivelRaw[key], 0);
             return acc;
@@ -621,6 +640,8 @@ export function normalizeClase(raw: any): Clase {
             Tipos: idNombres(raw?.Dotes_adicionales_epicas?.Tipos),
         },
         Mod_salv_conjuros: toText(raw?.Mod_salv_conjuros),
+        Mod_cd_conjuros: toText(raw?.Mod_cd_conjuros) || null,
+        Competencia_arma_deidad: toBoolean(raw?.Competencia_arma_deidad),
         Conjuros: normalizeConjuros(raw?.Conjuros),
         Roles: {
             Dps: toBoolean(raw?.Roles?.Dps),

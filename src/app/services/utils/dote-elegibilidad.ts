@@ -12,15 +12,14 @@ import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento }
 import { extraComparable, normalizarTexto, primerEntero, primerIdPositivo, primerTexto, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { FRASE_SER_PSIONICO, frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
-import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EscuelaEspecialistaDelPersonaje, EvaluacionPrerrequisito, SalvacionesBase, compararDeidad, compararEscuelaEspecialista, evaluarDeidadPatrona, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararNivelDeClase, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
+import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EscuelaEspecialistaDelPersonaje, SalvacionesBase, compararDeidad, compararEscuelaEspecialista, evaluarDeidadPatrona, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararNivelDeClase, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
 import { CLAVES_PRERREQUISITOS_INCARNUM, IncarnumPrerrequisitos, cumplePrerrequisitoIncarnum, incarnumParaPrerrequisitos } from './incarnum';
-import { RasgosDeLaFicha, compararConLaFicha } from './prerrequisitos-de-ficha';
-import { ClaseLanzadoraParaExtras, esDelTipoDeLanzador, lanzaSuNivelMaximoComo } from './dote-extras-de-criatura';
+import { CLAVES_PRERREQUISITOS_COMPARTIDOS, ContextoPrerrequisitosCompartidos, EvaluacionItem, evaluarPorId, evaluarPrerrequisitoCompartido, evaluarSiNo, evaluarTipoDote, tipoDeLanzadorPedido } from './prerrequisitos-compartidos';
+import { lanzaSuNivelMaximoComo } from './dote-extras-de-criatura';
 
 export type EstadoElegibilidadDote = 'eligible' | 'blocked_failed' | 'blocked_unknown';
 
-export interface DoteEvaluacionContexto {
-    identidad: IdentidadPrerrequisitos;
+export interface DoteEvaluacionContexto extends ContextoPrerrequisitosCompartidos {
     /** Si es psiónico (tiene un subtipo `Por_ser_psionico`): lo piden las dotes de un tipo `Requiere_psionico`. */
     esPsionico?: boolean;
     caracteristicas: {
@@ -42,10 +41,6 @@ export interface DoteEvaluacionContexto {
     esLicantropo?: boolean;
     /** Su género, por su nombre (`genero`: Ezhrán, solo mujeres). */
     genero?: string;
-    /** Las cifras y los rasgos sueltos que miran los prerrequisitos `ficha` (`prerrequisitos-de-ficha.ts`). */
-    rasgosDeFicha?: RasgosDeLaFicha;
-    /** Las plantillas del personaje, para `aptitud_especial`. */
-    plantillas?: ClaveEntidadPrerrequisito[];
     dominios?: Array<{ id: number | null; nombre: string; }>;
     idiomas: Array<{ id: number | null; nombre: string; }>;
     /** Para `habilidad`: cada hueco con su especialidad y las que admite (`compararRangosHabilidad`). */
@@ -68,16 +63,10 @@ export interface DoteEvaluacionContexto {
     escuelaEspecialista?: EscuelaEspecialistaDelPersonaje;
     dgTotal?: number;
     nivelTotal?: number;
-    tamanoId?: number | null;
     tipoCriaturaId?: number | null;
     tipoCriaturaNombre?: string;
     /** Otros tipos con los que también cuenta para `tipo_criatura` (la mascota: el de su progresión, además del de su monstruo). */
     otrosTiposCriatura?: Array<{ id: number | null; nombre: string; }>;
-    tiposDote?: Array<{ id: number | null; nombre: string; idDote?: number; }>;
-    region?: {
-        id: number | null;
-        nombre: string;
-    };
     /**
      * La salvación base que dan las clases, sin la característica ni otros modificadores: `salvacion_minimo` se compara
      * con ella (decisión del propietario del 2026-10-25).
@@ -86,7 +75,6 @@ export interface DoteEvaluacionContexto {
     alineamiento: string;
     puedeSeleccionarCompanero: boolean;
     puedeSeleccionarFamiliar: boolean;
-    catalogoRegiones?: Array<{ id: number | null; nombre: string; }>;
     /** Magic of Incarnum: reserva, nivel de moldeador, fusiones, vínculos y chakras que puede vincular. */
     incarnum?: IncarnumPrerrequisitos;
     /** La reserva psiónica (`reserva_psionica`, también en las dotes desde Magic of Incarnum). */
@@ -113,19 +101,12 @@ export interface DoteEvaluacionContexto {
     velocidadVuelo?: number;
     /** Su velocidad de nado en pies (`nadar`: Ataque nadando). Sin el dato, 0. */
     velocidadNado?: number;
-    /** Los conjuros que tiene como aptitud sortílega (`conjurosDeSortilegas`), para `sortilega_conjuro` (la oscuridad del drow). */
-    conjurosSortilegos?: ReadonlySet<number>;
     armaduraNatural?: number;
     nivelLanzadorSortilegas?: number;
     ataquesEspeciales?: number;
     trucosConocidos?: number;
     /** Sus manos, para `manos_minimas` (Combate con múltiples armas, tres o más; N3). Sin el dato, 2. */
     manos?: number;
-    /**
-     * Las clases con las que lanza conjuros, para `lanzar_nivel_maximo` (Capacidad de conjuros mejorada y Conocimiento de
-     * conjuros; reglas épicas, tanda 4). Sin el dato, ninguna.
-     */
-    clasesLanzadoras?: ReadonlyArray<Pick<ClaseLanzadoraParaExtras, 'arcana' | 'divina' | 'lanzaSuNivelMaximo' | 'espontanea' | 'lanzaConjuros'>>;
     /**
      * Los ids de las dotes del personaje que cuentan para las dotes excluyentes (`exclusiva`): sin las que conserva sin sus
      * prerrequisitos ni las que mantiene como homebrew (`requisitos_dote`), como la API (`utils/dotes_excluyentes.py`).
@@ -203,8 +184,6 @@ export interface DoteEvaluacionResultado {
     advertencias: string[];
 }
 
-type EvaluacionItem = Omit<EvaluacionPrerrequisito, 'frase'>;
-
 function pick(entry: Record<string, any>, keys: string[]): any {
     for (const key of keys) {
         if (Object.prototype.hasOwnProperty.call(entry, key))
@@ -217,24 +196,6 @@ function parseNumber(entry: Record<string, any>, keys: string[]): number {
     const value = pick(entry, keys);
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : Number.NaN;
-}
-
-/** El `Tipo` de `lanzar_nivel_maximo` y `forma_de_lanzar`: arcano, divino o, sin él, cualquiera (`null`). */
-function tipoDeLanzadorPedido(entry: Record<string, any>): { pedido: 'arcano' | 'divino' | null; evaluable: boolean; } {
-    const tipo = normalizarTexto(`${pick(entry, ['Tipo', 'tipo']) ?? 'cualquiera'}`);
-    const pedido = tipo === 'arcano' || tipo === 'divino' ? tipo : null;
-    return { pedido, evaluable: pedido !== null || tipo === 'cualquiera' };
-}
-
-/** Un prerrequisito que se tiene o no se tiene, sin nada que leer en su fila (`licantropo`, `poder_seleccionar_familiar`…). */
-function buildEvaluacionSiNo(entry: Record<string, any>, cumple: boolean): EvaluacionItem {
-    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), evaluable: true, cumple, razonUnknown: '' };
-}
-
-/** Un prerrequisito que pide algo concreto por su id, sin nombre que valga en su lugar (`racial`, `sortilega_conjuro`). */
-function buildEvaluacionPorId(entry: Record<string, any>, keys: string[], loTiene: (id: number) => boolean, razonUnknown: string): EvaluacionItem {
-    const id = primerIdPositivo(entry, keys);
-    return { grupoOpcional: grupoOpcionalPrerrequisito(entry), evaluable: id > 0, cumple: id > 0 && loTiene(id), razonUnknown };
 }
 
 function normalizarClavePrerrequisito(key: string): string {
@@ -279,23 +240,6 @@ function buildEvaluacionRaza(entry: Record<string, any>, ctx: DoteEvaluacionCont
         evaluable,
         cumple: evaluable ? existeCoincidenciaClaveEntidad(ctx.identidad.razas, idRaza, nombreRaza) : false,
         razonUnknown: 'Prerrequisito de raza con formato no reconocido',
-    };
-}
-
-/** `plantilla`: tenerla y, si lo pide, ser de ese subtipo (Herencia humana: el humano semidragón). */
-function buildEvaluacionPlantilla(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const idPlantilla = primerIdPositivo(entry, ['Id_plantilla', 'id_plantilla']);
-    const nombre = primerTexto(entry, ['Plantilla', 'plantilla']);
-    const idSubtipo = primerIdPositivo(entry, ['Id_subtipo', 'id_subtipo']);
-    const nombreSubtipo = primerTexto(entry, ['Subtipo', 'subtipo']);
-    const evaluable = idPlantilla > 0 || normalizarTexto(nombre).length > 0;
-    const pideSubtipo = idSubtipo > 0 || normalizarTexto(nombreSubtipo).length > 0;
-    return {
-        grupoOpcional: grupoOpcionalPrerrequisito(entry),
-        evaluable,
-        cumple: evaluable && existeCoincidenciaClaveEntidad(ctx.plantillas ?? [], idPlantilla, nombre)
-            && (!pideSubtipo || existeCoincidenciaClaveEntidad(ctx.identidad.subtipos, idSubtipo, nombreSubtipo)),
-        razonUnknown: 'Prerrequisito de plantilla con formato no reconocido',
     };
 }
 
@@ -455,93 +399,17 @@ function buildEvaluacionTipoCriatura(entry: Record<string, any>, ctx: DoteEvalua
     return { grupoOpcional: grupoOpcionalPrerrequisito(entry), ...compararTipoCriatura(entry, actuales, false) };
 }
 
-/**
- * `tipo_dote`: si tiene `Cantidad` dotes distintas de ese tipo (`conCantidad`; Metamagia mejorada pide cuatro
- * metamágicas; 1 sin el dato); `ctx.tiposDote` lleva una entrada por dote y tipo.
- */
-function buildEvaluacionTipoDote(
-    entry: Record<string, any>,
-    ctx: DoteEvaluacionContexto,
-    razonUnknown: string,
-    conCantidad = false,
-): EvaluacionItem {
-    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
-    const idTipoReq = primerIdPositivo(entry, ['Id_tipo_dote', 'Id_tipo', 'id_tipo', 'IdTipo', 'idTipo', 'Id', 'id', 'i']);
-    const nombreTipoReq = primerTexto(entry, ['Tipo', 'tipo', 'Tipo_dote', 'tipo_dote', 'Nombre', 'nombre']);
-    const nombreTipoReqNorm = normalizarTexto(nombreTipoReq);
-    const evaluable = idTipoReq > 0 || nombreTipoReqNorm.length > 0;
-    const tipos = ctx.tiposDote ?? [];
-    const cantidad = conCantidad ? Math.max(1, toInt(pick(entry, ['Cantidad', 'cantidad']), 1)) : 1;
-    const cumple = tipos.filter((tipo) => {
-        if (idTipoReq > 0 && toNumber(tipo.id) === idTipoReq)
-            return true;
-        return nombreTipoReqNorm.length > 0 && normalizarTexto(tipo.nombre) === nombreTipoReqNorm;
-    }).length >= cantidad;
-    return {
-        grupoOpcional,
-        evaluable,
-        cumple: evaluable ? cumple : false,
-        razonUnknown,
-    };
-}
-
 /** `limite_tipo_dote`: no tener otra dote de ese tipo (una sola dote regional por personaje); la que se mira no cuenta. */
 function buildEvaluacionLimiteTipoDote(entry: Record<string, any>, ctx: DoteEvaluacionContexto, idDote: number): EvaluacionItem {
     const otras = (ctx.tiposDote ?? []).filter((tipo) => idDote <= 0 || toNumber(tipo.idDote) !== idDote);
-    const evaluacion = buildEvaluacionTipoDote(entry, { ...ctx, tiposDote: otras }, 'Prerrequisito limite_tipo_dote con formato no reconocido');
+    const evaluacion = evaluarTipoDote(entry, otras, 1, 'Prerrequisito limite_tipo_dote con formato no reconocido');
     return { ...evaluacion, cumple: evaluacion.evaluable && !evaluacion.cumple };
-}
-
-function buildEvaluacionRegion(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
-    const grupoOpcional = grupoOpcionalPrerrequisito(entry);
-    const idRegionReq = primerIdPositivo(entry, ['Id_region', 'id_region', 'IdRegion', 'idRegion', 'Id', 'id', 'i']);
-    const nombreRegionReq = primerTexto(entry, ['Region', 'region', 'Nombre', 'nombre']);
-    const nombreRegionReqNorm = normalizarTexto(nombreRegionReq);
-    const regionIdRaw = ctx.region?.id as any;
-    const regionIdActual = toNumber(regionIdRaw);
-    const regionIdConocido = regionIdRaw !== null
-        && regionIdRaw !== undefined
-        && `${regionIdRaw}`.trim().length > 0
-        && Number.isFinite(Number(regionIdRaw));
-    const regionNombreActualNorm = normalizarTexto(ctx.region?.nombre ?? '');
-    const catalogoRegiones = ctx.catalogoRegiones ?? [];
-    const nombreRegionReqCatalogoNorm = normalizarTexto(
-        idRegionReq > 0
-            ? catalogoRegiones.find((item) => toNumber(item.id) === idRegionReq)?.nombre ?? ''
-            : ''
-    );
-    const nombreRegionActualCatalogoNorm = normalizarTexto(
-        regionIdActual > 0
-            ? catalogoRegiones.find((item) => toNumber(item.id) === regionIdActual)?.nombre ?? ''
-            : ''
-    );
-    const nombreReqEfectivoNorm = nombreRegionReqNorm.length > 0
-        ? nombreRegionReqNorm
-        : nombreRegionReqCatalogoNorm;
-    const nombreActualEfectivoNorm = regionNombreActualNorm.length > 0
-        ? regionNombreActualNorm
-        : nombreRegionActualCatalogoNorm;
-    const prerequisitoConocido = idRegionReq > 0 || nombreReqEfectivoNorm.length > 0;
-    const contextoConocido = regionIdConocido || nombreActualEfectivoNorm.length > 0;
-    const evaluable = prerequisitoConocido && contextoConocido;
-    const cumple = (idRegionReq > 0 && regionIdConocido && regionIdActual > 0 && regionIdActual === idRegionReq)
-        || (nombreReqEfectivoNorm.length > 0
-            && nombreActualEfectivoNorm.length > 0
-            && nombreActualEfectivoNorm === nombreReqEfectivoNorm);
-    // La raza que la acompaña (`Id_raza`, `Raza`; API 1.79.0): tiene que ser también de esa raza.
-    const pideRaza = primerIdPositivo(entry, ['Id_raza']) > 0;
-    return {
-        grupoOpcional,
-        evaluable,
-        cumple: evaluable ? cumple && (!pideRaza || buildEvaluacionRaza(entry, ctx).cumple) : false,
-        razonUnknown: 'Prerrequisito region con formato no reconocido',
-    };
 }
 
 function buildEvaluacionLanzador(
     entry: Record<string, any>,
     nivelActual: number,
-    tipo: 'arcano' | 'divino' | 'psionico'
+    tipo: 'arcano' | 'divino'
 ): EvaluacionItem {
     const grupoOpcional = grupoOpcionalPrerrequisito(entry);
     const nivelRequerido = toNumber(pick(entry, ['Nivel', 'nivel', 'Cantidad', 'cantidad']));
@@ -709,14 +577,14 @@ function evaluateFamily(
 
     const keyNorm = normalizarClavePrerrequisito(key);
 
+    if (CLAVES_PRERREQUISITOS_COMPARTIDOS.includes(keyNorm))
+        return entries.map((entry) => evaluarPrerrequisitoCompartido(keyNorm, entry, ctx, idExtraSeleccionado));
     if (keyNorm === 'ataque_base')
         return entries.map((entry) => buildEvaluacionAtaqueBase(entry, toNumber(ctx.ataqueBase)));
     if (keyNorm === 'caracteristica')
         return entries.map((entry) => buildEvaluacionCaracteristica(entry, ctx));
     if (keyNorm === 'raza')
         return entries.map((entry) => buildEvaluacionRaza(entry, ctx));
-    if (keyNorm === 'plantilla')
-        return entries.map((entry) => buildEvaluacionPlantilla(entry, ctx));
     if (keyNorm === 'deidad')
         return entries.map((entry) => compararDeidad(entry, ctx.deidad));
     if (keyNorm === 'idioma')
@@ -778,8 +646,6 @@ function evaluateFamily(
         return entries.map((entry) => buildEvaluacionLanzador(entry, toNumber(ctx.lanzador.arcano), 'arcano'));
     if (keyNorm === 'lanzador_divino')
         return entries.map((entry) => buildEvaluacionLanzador(entry, toNumber(ctx.lanzador.divino), 'divino'));
-    if (keyNorm === 'lanzador_psionico')
-        return entries.map((entry) => buildEvaluacionLanzador(entry, toNumber(ctx.lanzador.psionico), 'psionico'));
     if (keyNorm === 'lanzar_conjuros_arcanos_nivel') {
         return entries.map((entry) => buildEvaluacionNumeroMinimo(
             entry,
@@ -799,7 +665,7 @@ function evaluateFamily(
         return entries.map((entry) => {
             // De una clase psiónica (Manifestación mejorada, Manual de psiónica expandido; API 1.86.0).
             if (normalizarTexto(`${pick(entry, ['Tipo', 'tipo']) ?? ''}`) === 'psionico')
-                return buildEvaluacionSiNo(entry, ctx.manifiestaSuNivelMaximo === true);
+                return evaluarSiNo(entry, ctx.manifiestaSuNivelMaximo === true);
             const { pedido, evaluable } = tipoDeLanzadorPedido(entry);
             return {
                 grupoOpcional: grupoOpcionalPrerrequisito(entry),
@@ -809,47 +675,21 @@ function evaluateFamily(
             };
         });
     }
-    // Preparar los conjuros o lanzarlos espontáneamente, con una clase que ya los lance (Cogitación alacre, Metamagia
-    // rápida; El mago completo, págs. 37 y 46; API 1.85.0).
-    if (keyNorm === 'forma_de_lanzar') {
-        return entries.map((entry) => {
-            const forma = normalizarTexto(`${pick(entry, ['Forma', 'forma']) ?? ''}`);
-            const tipo = tipoDeLanzadorPedido(entry);
-            const evaluable = ['preparada', 'espontanea'].includes(forma) && tipo.evaluable;
-            return {
-                grupoOpcional: grupoOpcionalPrerrequisito(entry),
-                evaluable,
-                cumple: evaluable && (ctx.clasesLanzadoras ?? []).some((clase) => clase.lanzaConjuros === true
-                    && !!clase.espontanea === (forma === 'espontanea')
-                    && esDelTipoDeLanzador(clase, tipo.pedido)),
-                razonUnknown: 'Prerrequisito forma_de_lanzar con formato no reconocido',
-            };
-        });
-    }
-    // Un conjuro concreto como aptitud sortílega (Intensificar la oscuridad; API 1.85.0).
-    if (keyNorm === 'sortilega_conjuro') {
-        return entries.map((entry) => buildEvaluacionPorId(entry, ['Id_conjuro', 'id_conjuro'],
-            (id) => !!ctx.conjurosSortilegos?.has(id), 'Prerrequisito sortilega_conjuro con formato no reconocido'));
-    }
     // Una deidad tutelar, cualquiera (Creyente auténtico; API 1.85.0).
     if (keyNorm === 'deidad_patrona')
         return entries.map((entry) => evaluarDeidadPatrona(entry, ctx.deidad));
     // Un rasgo racial concreto (el sigilo de poder que mejora cada sigilo mejorado; API 1.86.0).
     if (keyNorm === 'racial') {
-        return entries.map((entry) => buildEvaluacionPorId(entry, ['Id_racial', 'id_racial'],
+        return entries.map((entry) => evaluarPorId(entry, ['Id_racial', 'id_racial'],
             (id) => (ctx.raciales ?? []).some((racial) => toInt(racial.id) === id), 'Prerrequisito racial con formato no reconocido'));
     }
     // Ser licántropo, de la clase que sea (Conjurar en forma de licántropo; API 1.86.0).
     if (keyNorm === 'licantropo')
-        return entries.map((entry) => buildEvaluacionSiNo(entry, ctx.esLicantropo === true));
-    // El género, como en las clases (Ezhrán), y una cifra o un rasgo suelto de la ficha (hablar cuatro idiomas; API 1.87.0).
+        return entries.map((entry) => evaluarSiNo(entry, ctx.esLicantropo === true));
+    // El género, como en las clases (Ezhrán; API 1.87.0).
     if (keyNorm === 'genero') {
         return entries.map((entry) => ({ grupoOpcional: grupoOpcionalPrerrequisito(entry),
             ...compararGenero(primerTexto(entry, ['Genero_nombre', 'genero_nombre']), ctx.genero) }));
-    }
-    if (keyNorm === 'ficha') {
-        return entries.map((entry) => ({ grupoOpcional: grupoOpcionalPrerrequisito(entry),
-            ...compararConLaFicha(entry, ctx.rasgosDeFicha, idExtraSeleccionado) }));
     }
     if (keyNorm === 'conjuros_escuela')
         return entries.map((entry) => buildEvaluacionConjuroEscuela(entry, ctx));
@@ -865,8 +705,6 @@ function evaluateFamily(
         return entries.map((entry) => buildEvaluacionNumeroMinimo(entry, toNumber(ctx.nivelTotal), 'Prerrequisito nivel con formato no reconocido'));
     if (keyNorm === 'nivel_max')
         return entries.map((entry) => buildEvaluacionNumeroMaximo(entry, toNumber(ctx.nivelTotal), 'Prerrequisito nivel_max con formato no reconocido'));
-    if (keyNorm === 'region')
-        return entries.map((entry) => buildEvaluacionRegion(entry, ctx));
     if (keyNorm === 'salvacion_minimo')
         return entries.map((entry) => buildEvaluacionSalvacion(entry, ctx));
     if (keyNorm === 'tamano_maximo')
@@ -875,10 +713,6 @@ function evaluateFamily(
         return entries.map((entry) => buildEvaluacionTamano(entry, ctx, false));
     if (keyNorm === 'tipo_criatura')
         return entries.map((entry) => buildEvaluacionTipoCriatura(entry, ctx));
-    if (keyNorm === 'tipo_dote')
-        return entries.map((entry) => buildEvaluacionTipoDote(entry, ctx, 'Prerrequisito tipo_dote con formato no reconocido', true));
-    if (keyNorm === 'poder_seleccionar_companero')
-        return entries.map((entry) => buildEvaluacionSiNo(entry, !!ctx.puedeSeleccionarCompanero));
     if (keyNorm === 'reserva_psionica')
         return entries.map((entry) => buildEvaluacionNumeroMinimo(entry, toNumber(ctx.reservaPsionica), 'Prerrequisito reserva_psionica con formato no reconocido'));
     // Las dotes de monstruo: el mínimo de cada una contra lo de la criatura (`DoteEvaluacionContexto`, sin él, 0).
@@ -899,14 +733,14 @@ function evaluateFamily(
         return entries.map((entry) => buildEvaluacionNumeroMinimo(entry, toNumber(ctx.nivelPoderPsionicoMaximo), 'Prerrequisito lanzar_poder_psionico_nivel con formato no reconocido'));
     if (CLAVES_PRERREQUISITOS_INCARNUM.includes(keyNorm)) {
         const incarnum = ctx.incarnum ?? incarnumParaPrerrequisitos(null);
-        return entries.map((entry) => buildEvaluacionSiNo(entry,
+        return entries.map((entry) => evaluarSiNo(entry,
             !!cumplePrerrequisitoIncarnum(keyNorm, entry, incarnum, toNumber(ctx.lanzador?.arcano))));
     }
     // Lo que confirma el jugador o el máster (Liderazgo épico, la puntuación de Liderazgo; tanda 8d).
     if (keyNorm === 'narrativo')
         return entries.map(evaluarNarrativo);
     if (keyNorm === 'poder_seleccionar_familiar')
-        return entries.map((entry) => buildEvaluacionSiNo(entry, !!ctx.puedeSeleccionarFamiliar));
+        return entries.map((entry) => evaluarSiNo(entry, !!ctx.puedeSeleccionarFamiliar));
 
     return entries.map((entry) => ({
         grupoOpcional: grupoOpcionalPrerrequisito(entry),

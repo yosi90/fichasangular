@@ -1,6 +1,7 @@
 import { AptitudEspecialOtorgante } from 'src/app/interfaces/aptitud-especial';
 import type { Clase } from 'src/app/interfaces/clase';
 import { PrerrequisitoItem } from 'src/app/interfaces/prerrequisito';
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { cumpleActitud } from 'src/app/services/utils/alineamiento-contrato';
 import { leerComodin } from 'src/app/services/utils/comodin';
 import { extraHabilidadElegido } from 'src/app/services/utils/habilidad-extra-visible';
@@ -153,6 +154,29 @@ export class MotivosPrerrequisitos {
         else
             estado.falla = true;
         this.grupos.set(evaluacion.grupoOpcional, estado);
+    }
+
+    /**
+     * Unos conjuntos de prerrequisitos de los que hay que cumplir entero uno (las variantes de una clase): si ninguno se
+     * cumple, el motivo dice lo que falta de cada uno, «A y B o C».
+     */
+    registrarConjuntos(conjuntos: ReadonlyArray<readonly EvaluacionPrerrequisito[]>): void {
+        if (conjuntos.length < 1)
+            return;
+        const estados = conjuntos.map((conjunto) => ({
+            fallan: conjunto.filter((e) => e.evaluable && !e.cumple && !e.aviso),
+            sinSaber: conjunto.filter((e) => !e.evaluable && !e.aviso),
+            avisos: conjunto.flatMap((e) => e.aviso ? [e.aviso] : []),
+        }));
+        const claves = conjuntos.flatMap((conjunto) => conjunto.flatMap((e) => e.clave ? [e.clave] : []));
+        const posibles = estados.filter((estado) => estado.fallan.length < 1);
+        const cumplida = posibles.filter((estado) => estado.sinSaber.length < 1).sort((a, b) => a.avisos.length - b.avisos.length)[0];
+        if (cumplida)
+            this.avisos.push(...cumplida.avisos);
+        else if (posibles.length > 0)
+            this.anotar(this.unknown, posibles[0].sinSaber[0].razonUnknown, claves);
+        else
+            this.anotarFallo(estados.map((estado) => unirLista(estado.fallan.map((e) => e.frase), 'y')), claves);
     }
 
     /** Cierra los grupos de alternativas: al acabar de registrar todos los prerrequisitos. */
@@ -410,6 +434,10 @@ export interface ConjuroParaPrerrequisitos {
     idEscuela: number | null;
     escuela: string;
     tipos?: string[];
+    /** El nivel más alto al que está en sus listas, y los ids de sus descriptores y de sus dominios (`conjuros` de las clases). */
+    nivel?: number;
+    descriptores?: number[];
+    dominios?: number[];
 }
 
 /**

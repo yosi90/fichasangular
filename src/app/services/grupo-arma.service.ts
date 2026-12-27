@@ -5,15 +5,15 @@ import { Observable } from "rxjs";
 import { environment } from "src/environments/environment";
 import { GrupoCompetencia } from "../interfaces/grupo-competencia";
 import { FirebaseInjectionContextService } from "./firebase-injection-context.service";
-import { toNumber, toText } from 'src/app/services/utils/normalizacion';
+import { idNombre, toNumber, toText } from 'src/app/services/utils/normalizacion';
 import { cacheRtdbOApi, escucharRtdb, listaRtdb } from './catalogo-api';
 
 export function normalizeGrupoArma(raw: any): GrupoCompetencia {
-    const tipo = raw?.Tipo_arma;
     return {
         Id: toNumber(raw?.Id),
         Nombre: toText(raw?.Nombre),
-        Tipo_arma: tipo && toNumber(tipo?.Id) > 0 ? { Id: toNumber(tipo.Id), Nombre: toText(tipo?.Nombre) } : null,
+        Tipo_arma: idNombre(raw?.Tipo_arma),
+        Manejo: idNombre(raw?.Manejo),
     };
 }
 
