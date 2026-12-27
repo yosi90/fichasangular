@@ -1,7 +1,20 @@
-import { ReglaSinergia } from 'src/app/interfaces/habilidad';
+import { HabilidadBonoVario, ReglaSinergia } from 'src/app/interfaces/habilidad';
 import { PersonajeParteDto } from 'src/app/interfaces/personajes-api';
+import { textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from 'src/app/services/utils/habilidad-extra-visible';
-import { toInt, toNullableText } from 'src/app/services/utils/normalizacion';
+import { toInt, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
+
+/** Lo que suman a la habilidad sus bonos varios: todos menos los de otra especialidad sin hueco (`sin_hueco`). */
+export function sumaDeBonosVarios(bonos: readonly HabilidadBonoVario[]): number {
+    return bonos.reduce((suma, bono) => suma + (bono?.sin_hueco ? 0 : toNumber(bono?.valor)), 0);
+}
+
+/** Los bonos varios en una línea: «Elfo +2, Dote: Alerta +2»; el que no tiene hueco, con su habilidad detrás. */
+export function textoDeBonosVarios(bonos: readonly HabilidadBonoVario[]): string {
+    return bonos
+        .map((bono) => `${bono?.origen ?? ''} ${textoConSigno(toNumber(bono?.valor))}${bono?.sin_hueco ? ` a ${bono.sin_hueco}` : ''}`.trim())
+        .join(', ');
+}
 
 /**
  * Sinergias entre habilidades (Manual del jugador, tabla 4-5), la misma regla que la ficha de la API

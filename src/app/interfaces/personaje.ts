@@ -734,6 +734,11 @@ export interface Personaje extends PersonajeSimple {
         Rangos_varios: number;
         Extra: string;
         Extra_bloqueado?: boolean;
+        /**
+         * Su especialidad se la puso un bonificador (el +2 de Autónomo a Saber (psiónica)) en un hueco libre: el recálculo lo
+         * libera si ya no lo tiene (`liberarHuecosDeBonificadores`). Solo en la creación y las sesiones.
+         */
+        Extra_por_bonificador?: boolean;
         Varios: string;
         Custom: boolean;
         /** Solo en la ficha de la API: el total hecho y si el extra está por elegir. */
@@ -753,6 +758,7 @@ export interface Personaje extends PersonajeSimple {
         Bonos_varios?: {
             valor: number;
             origen: string;
+            sin_hueco?: string;
         }[];
         /**
          * El tamaño (Esconderse), las sinergias y el penalizador de armadura que suman (en la ficha, las partes de la API; en
