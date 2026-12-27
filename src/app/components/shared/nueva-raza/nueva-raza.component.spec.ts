@@ -1642,7 +1642,7 @@ describe('NuevaRazaComponent', () => {
         });
 
         it('el espacio de una raza Menuda conserva sus 2,5 pies', async () => {
-            await crearEnModificar(razaDeLaApi({ esp: 2.5 }));
+            await crearEnModificar(razaDeLaApi({ esp: '2.5' }));
 
             expect(component.edicion.hayCambios).toBeFalse();
             expect(component.form.controls.espacio.value).toBe(2.5);
