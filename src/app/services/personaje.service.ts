@@ -1570,6 +1570,8 @@ function normalizarBonificadoresDotes(raw: any): BonificadoresDotesPersonaje | n
         danoArma: lista(raw.danoArma),
         resistenciaConjuros: lista(raw.resistenciaConjuros),
         correr: lista(raw.correr),
+        armaduraNatural: lista(raw.armaduraNatural),
+        ca: lista(raw.ca),
     };
 }
 

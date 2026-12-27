@@ -1,6 +1,6 @@
 import type { Clase, ClaseSegunExClase } from 'src/app/interfaces/clase';
 import type { DoteGradoEspecial } from 'src/app/interfaces/dote';
-import type { BonificadoresDotesPersonaje, GradoSumadoPersonaje } from 'src/app/interfaces/personaje';
+import type { BonificadorDotePersonaje, BonificadoresDotesPersonaje, GradoSumadoPersonaje } from 'src/app/interfaces/personaje';
 import { normalizarTexto, primerEntero, toBoolean, toInt, toText } from 'src/app/services/utils/normalizacion';
 import { detalleConSustituciones, type NivelSustitucionTomado } from 'src/app/services/utils/niveles-sustitucion';
 import type { ExClaseDelPersonaje } from 'src/app/services/utils/prerrequisitos-evaluacion';
@@ -408,17 +408,19 @@ const BONIFICADORES_DE_DOTES: ReadonlyArray<[keyof BonificadoresDotesPersonaje, 
     ['danoArma', 'Dano_arma'],
     ['resistenciaConjuros', 'Resistencia_conjuros'],
     ['correr', 'Correr'],
+    ['armaduraNatural', 'Armadura_natural'],
+    ['ca', 'Ca'],
 ];
 
 /**
  * Lo que suman sus dotes, como `bonificadoresDotes` de la ficha de la API: por cada vez que tiene la dote (las que cuentan),
  * su nombre, su extra (el arma elegida; `null` sin extra) y lo que suma a todos los ataques, al ataque y al daño con el
- * arma elegida, a la resistencia a conjuros y a la velocidad en tierra.
+ * arma elegida, a la resistencia a conjuros, a la velocidad en tierra, a la armadura natural y a la CA.
  */
 export function bonificadoresDeDotes(
     dotes: Array<{ nombre: string; extra?: string | null; modificadores: Record<string, unknown> | null | undefined; }>,
 ): BonificadoresDotesPersonaje {
-    const salida: BonificadoresDotesPersonaje = { ataque: [], ataqueArma: [], danoArma: [], resistenciaConjuros: [], correr: [] };
+    const salida: BonificadoresDotesPersonaje = { ataque: [], ataqueArma: [], danoArma: [], resistenciaConjuros: [], correr: [], armaduraNatural: [], ca: [] };
     dotes.forEach((dote) => BONIFICADORES_DE_DOTES.forEach(([clave, columna]) => {
         const valor = toInt(dote.modificadores?.[columna]);
         const pierdeArmadura = toInt(dote.modificadores?.['Pierde_armadura']);
@@ -429,6 +431,22 @@ export function bonificadoresDeDotes(
             });
     }));
     return salida;
+}
+
+/**
+ * Lo que suman sus dotes a la CA, como `armadura_natural_de_dotes` y `ca_de_dotes` de la API: `armaduraNatural` (no cuenta de
+ * toque; ninguna si sus subtipos la pierden) y `total`, con lo que suman a la CA sin más, que se apila con todo.
+ */
+export function caDeDotes(bonificadores: Partial<Pick<BonificadoresDotesPersonaje, 'armaduraNatural' | 'ca'>> | null | undefined, sinArmaduraNatural = false):
+    { total: number; armaduraNatural: number; partes: { origen: string; tipo: string; valor: number; }[]; } {
+    const naturales = sinArmaduraNatural ? [] : bonificadores?.armaduraNatural ?? [];
+    const suma = (lista: BonificadorDotePersonaje[]) => lista.reduce((total, item) => total + toInt(item.valor), 0);
+    const partes = (lista: BonificadorDotePersonaje[], tipo: string) => lista.map(({ origen, valor }) => ({ origen, tipo, valor }));
+    const deLaCa = bonificadores?.ca ?? [];
+    return {
+        total: suma(naturales) + suma(deLaCa), armaduraNatural: suma(naturales),
+        partes: [...partes(naturales, 'armadura natural'), ...partes(deLaCa, 'dote')],
+    };
 }
 
 /**

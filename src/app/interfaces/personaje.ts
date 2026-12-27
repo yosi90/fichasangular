@@ -185,13 +185,15 @@ export interface BonificadorDotePersonaje {
     pierdeArmadura?: number;
 }
 
-/** `bonificadoresDotes` de la ficha (tanda 8a): a todos los ataques, al ataque y al daño con el arma elegida, a la RC y a la velocidad. */
+/** `bonificadoresDotes` de la ficha (tanda 8a): a todos los ataques, al ataque y al daño con el arma elegida, a la RC, a la velocidad y, desde la API 1.106.2, a la armadura natural y a la CA. */
 export interface BonificadoresDotesPersonaje {
     ataque: BonificadorDotePersonaje[];
     ataqueArma: BonificadorDotePersonaje[];
     danoArma: BonificadorDotePersonaje[];
     resistenciaConjuros: BonificadorDotePersonaje[];
     correr: BonificadorDotePersonaje[];
+    armaduraNatural: BonificadorDotePersonaje[];
+    ca: BonificadorDotePersonaje[];
 }
 
 /** Su edad en una raza por edades (`categoriaEdad` de la ficha; en la creación, la del paso elegido). */

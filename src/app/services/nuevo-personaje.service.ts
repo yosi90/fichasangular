@@ -53,7 +53,7 @@ import type { ManualesDeLaCampana } from './utils/manuales-campana';
 import type { EstadoDeLasMascotas, LoQueDanLasMascotasAlAmo } from './utils/mascota-al-dia';
 import { ResistenciaConjurosTotal } from '../interfaces/resistencia-conjuros';
 import { BonificadoresDotesPersonaje, GradoSumadoPersonaje, Personaje, PersonajeNivelLanzadorResumen } from '../interfaces/personaje';
-import { bonificadoresDeDotes, calcularGradosSumados, combinarReduccionesDano, otorgadasSegunExClaseEnNivel, correrDeDotes, ReduccionDanoFuente, resistenciaConjurosConDotes } from './utils/totales-ficha';
+import { bonificadoresDeDotes, caDeDotes, calcularGradosSumados, combinarReduccionesDano, otorgadasSegunExClaseEnNivel, correrDeDotes, ReduccionDanoFuente, resistenciaConjurosConDotes } from './utils/totales-ficha';
 import { Plantilla } from '../interfaces/plantilla';
 import { RegionDetalle } from '../interfaces/region';
 import { RacialDetalle } from '../interfaces/racial';
@@ -6540,7 +6540,9 @@ export class NuevoPersonajeService {
             // la creación ya pone en la ficha), sus aptitudes sortílegas y sus ataques especiales (los de sus plantillas y los
             // de su raza). Un personaje no sabe trucos. Sus manos, las de su raza (N3).
             velocidadVuelo: toNumber(this.personajeCreacion.Volar),
-            armaduraNatural: toNumber(this.personajeCreacion.Armadura_natural) + armaduraNaturalDeRaciales(this.personajeCreacion.Raciales, this.personajeCreacion.Sin_armadura_natural),
+            armaduraNatural: toNumber(this.personajeCreacion.Armadura_natural) + armaduraNaturalDeRaciales(this.personajeCreacion.Raciales, this.personajeCreacion.Sin_armadura_natural)
+                + caDeDotes(bonificadoresDeDotes(this.dotesEnUso(idDoteJuzgada).map((dote) => ({ nombre: dote.Nombre, modificadores: dote.Modificadores }))),
+                    this.personajeCreacion.Sin_armadura_natural).armaduraNatural,
             nivelLanzadorSortilegas: nivelLanzadorMaximoDeSortilegas(this.personajeCreacion.Sortilegas),
             conjurosSortilegos: conjurosDeSortilegas(this.personajeCreacion.Sortilegas),
             velocidadNado: toNumber(this.personajeCreacion.Nadar),
@@ -14221,6 +14223,7 @@ export class NuevoPersonajeService {
                 this.estadoFlujo.plantillas.seleccionadas ?? [], this.resolverTamanoActualId() ?? 0, this.modificadorParaCa);
         }
 
+        const bonificadoresDotes = this.bonificadoresDeSusDotes();
         this.personajeCreacion.Ca = 10
             + toNumber(this.personajeCreacion.ModDestreza)
             + modTamanoCa
@@ -14234,9 +14237,10 @@ export class NuevoPersonajeService {
                 this.personajeCreacion.Sin_armadura_natural).total
             // Y lo que suman sus aptitudes, como la API al leer la ficha (el monje 5: +1 y su Sabiduría).
             + this.caDeAptitudes()
-            + deCaracteristicaALaCa(this.personajeCreacion).total;
+            + deCaracteristicaALaCa(this.personajeCreacion).total
+            // Y lo que suman sus dotes (Piel blindada, Suerte de los héroes), que tampoco se guarda.
+            + caDeDotes(bonificadoresDotes, this.personajeCreacion.Sin_armadura_natural).total;
         // Con lo que suman sus dotes (Velocidad épica): la API lo suma al leer la ficha, así que no va en `Correr`.
-        const bonificadoresDotes = this.bonificadoresDeSusDotes();
         // La creación no lleva armadura (`correrDeDotes` sin ella): Velocidad épica suma siempre.
         this.personajeCreacion.Correr_aptitudes = this.velocidadDeAptitudes() + correrDeDotes(bonificadoresDotes);
         this.ponerLasVelocidadesComoLaTerrestre();
