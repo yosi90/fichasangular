@@ -2,7 +2,7 @@
     <header class="subida__cabecera">
         <div class="subida__titulos">
             <span class="subida__antetitulo">Completar el compañero<ng-container *ngIf="sesion"> · {{sesion.numero === 0 ? 'Creación' : 'Sesión ' + sesion.numero}}</ng-container></span>
-            <h1 class="subida__titulo">{{pj?.Nombre || 'Personaje'}}</h1>
+            <h1 class="subida__titulo" [class.subida__titulo--espera]="!pj?.Nombre">{{pj?.Nombre}}</h1>
         </div>
     </header>
 

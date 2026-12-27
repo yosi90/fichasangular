@@ -3,7 +3,7 @@
     <header class="subida__cabecera">
         <div class="subida__titulos">
             <span class="subida__antetitulo">DG raciales@if (sesion) { · Sesión {{sesion.numero}}}</span>
-            <h1 class="subida__titulo">{{pj?.Nombre || 'Personaje'}}@if (opcion) { pasa a {{opcion.dgs}} DG}</h1>
+            <h1 class="subida__titulo" [class.subida__titulo--espera]="!pj?.Nombre">{{pj?.Nombre}}@if (opcion) { pasa a {{opcion.dgs}} DG}</h1>
         </div>
         @if (pj) {
             <span class="subida__px">PNJ · {{textoVd}}</span>

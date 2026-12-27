@@ -68,6 +68,17 @@ describe('PerderNivelComponent (perder un nivel, fase 7)', () => {
         return fixture.componentInstance;
     }
 
+    it('sin la ficha todavía, el título espera al nombre', async () => {
+        const componente = await crear({ experiencia: experiencia({ sesionAbierta: null }) });
+        const titulo: HTMLElement = fixture.nativeElement.querySelector('.subida__titulo');
+        expect(titulo.textContent).toBe('');
+        expect(titulo.classList).toContain('subida__titulo--espera');
+        componente.pj = { Nombre: 'Kragg' } as any;
+        fixture.detectChanges();
+        expect(titulo.textContent).toBe('Kragg');
+        expect(titulo.classList).not.toContain('subida__titulo--espera');
+    });
+
     it('sin una sesión de juego abierta no se apunta: dice que hay que abrirla', async () => {
         const componente = await crear({ experiencia: experiencia({ sesionAbierta: null }) });
         expect(componente.error).toContain('hace falta una sesión de juego abierta');

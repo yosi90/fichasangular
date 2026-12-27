@@ -3,7 +3,7 @@
     <header class="subida__cabecera">
         <div class="subida__titulos">
             <span class="subida__antetitulo">Adquirir una plantilla<ng-container *ngIf="sesion"> · Sesión {{sesion.numero}}</ng-container></span>
-            <h1 class="subida__titulo">{{pj?.Nombre || 'Personaje'}}<ng-container *ngIf="elegida"> adquiere {{elegida.Nombre}}</ng-container></h1>
+            <h1 class="subida__titulo" [class.subida__titulo--espera]="!pj?.Nombre">{{pj?.Nombre}}<ng-container *ngIf="elegida"> adquiere {{elegida.Nombre}}</ng-container></h1>
         </div>
         <span *ngIf="experiencia" class="subida__px">{{px(experiencia.px)}} PX · NEP {{experiencia.nivel}}<ng-container *ngIf="elegida"> → {{nepDespues}}</ng-container></span>
     </header>

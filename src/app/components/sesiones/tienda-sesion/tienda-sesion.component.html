@@ -27,10 +27,14 @@
             </label>
         </div>
         <p class="tienda-sesion__aviso" role="status" [class.tienda-sesion__aviso--vacio]="!aviso">{{aviso}}</p>
-        <div class="tienda-sesion__panel" [class.tienda-sesion__panel--lleno]="!contenido" id="tienda-sesion-panel" [attr.role]="pestanas.length > 0 ? 'tabpanel' : null"
-            [attr.aria-labelledby]="pestanas.length > 0 ? 'tienda-sesion-pestana-' + pestana : null">
-            <ng-container *ngIf="contenido as componente; else tienda" [ngComponentOutlet]="componente" [ngComponentOutletInputs]="entradas"></ng-container>
-        </div>
+        <!-- Las que ya ha visto siguen vivas, sin verse: al volver a una está lo que llevaba. -->
+        @for (vista of vistas; track vista.contenido) {
+            <div class="tienda-sesion__panel" [class.tienda-sesion__panel--lleno]="!vista.contenido" [hidden]="vista.contenido !== contenido"
+                [attr.id]="vista.contenido === contenido ? 'tienda-sesion-panel' : null" [attr.role]="pestanas.length > 0 ? 'tabpanel' : null"
+                [attr.aria-labelledby]="pestanas.length > 0 ? 'tienda-sesion-pestana-' + pestana : null">
+                <ng-container *ngIf="vista.contenido as componente; else tienda" [ngComponentOutlet]="componente" [ngComponentOutletInputs]="vista.entradas"></ng-container>
+            </div>
+        }
         <ng-template #tienda>
             <app-creacion-marco>
                 <app-tienda-equipo [modo]="modo" [regla]="regla" [articulos]="articulos" [conjuros]="conjuros"

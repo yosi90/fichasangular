@@ -1,4 +1,4 @@
-import { Component, EventEmitter, HostListener, Input, OnDestroy, Output, Type, ViewChild } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, Type, ViewChild } from '@angular/core';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCompraRequestDto } from 'src/app/interfaces/personajes-api';
 import { ModoTienda, TiendaEquipoComponent } from 'src/app/components/nuevo-personaje/tienda-equipo/tienda-equipo.component';
@@ -22,7 +22,7 @@ import { ArticuloTienda, POLITICA_TIENDA_LIBRE, PiezaTienda, PoliticaTienda, Reg
     styleUrls: ['./tienda-sesion.component.sass'],
     standalone: false
 })
-export class TiendaSesionComponent implements OnDestroy {
+export class TiendaSesionComponent implements OnChanges, OnDestroy {
     @Input() titulo = '';
     /** Lo que se sabe de la población donde compra. */
     @Input() subtitulo = '';
@@ -59,10 +59,21 @@ export class TiendaSesionComponent implements OnDestroy {
     /** Las que hay abiertas, de abajo arriba: para elegir una pieza se abre otra encima. */
     private static readonly abiertas: TiendaSesionComponent[] = [];
 
+    /** Lo que se ha visto desde que se abrió, cada cosa con lo último que se le dio; solo se ve la de `contenido`. */
+    vistas: { contenido: Type<unknown> | null; entradas: Record<string, unknown>; }[] = [];
+
     @ViewChild(TiendaEquipoComponent) tiendaEquipo?: TiendaEquipoComponent;
 
     constructor() {
         TiendaSesionComponent.abiertas.push(this);
+    }
+
+    ngOnChanges(): void {
+        const vista = this.vistas.find((suya) => suya.contenido === this.contenido);
+        if (vista)
+            vista.entradas = this.entradas;
+        else
+            this.vistas = [...this.vistas, { contenido: this.contenido, entradas: this.entradas }];
     }
 
     ngOnDestroy(): void {
@@ -74,7 +85,7 @@ export class TiendaSesionComponent implements OnDestroy {
     alPulsarEscape(): void {
         if (this.guardando || TiendaSesionComponent.abiertas.at(-1) !== this)
             return;
-        if (this.tiendaEquipo?.configurando)
+        if (!this.contenido && this.tiendaEquipo?.configurando)
             this.tiendaEquipo.cancelarConfiguracion();
         else
             this.cancelar.emit();
