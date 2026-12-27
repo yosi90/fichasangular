@@ -30,6 +30,11 @@ describe('SocialHubComponent', () => {
     let platformSpacesSvc: jasmine.SpyObj<PlatformSpacesService>;
     let platformSocialSvc: jasmine.SpyObj<PlatformSocialService>;
 
+    // El botín llega con un `import()`: dentro de `fakeAsync`, `flush()` dispararía su límite de carga antes de que llegue.
+    beforeAll(async () => {
+        await import('src/app/components/botin/botin-grupo/botin-grupo.component');
+    });
+
     beforeEach(async () => {
         sessionStorage.clear();
         isLoggedIn$ = new BehaviorSubject<boolean>(false);
