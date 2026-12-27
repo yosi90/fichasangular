@@ -1196,6 +1196,12 @@ describe('NuevaRazaComponent', () => {
         expect(component.form.valid).toBeTrue();
     });
 
+    it('el espacio y el alcance admiten decimales', () => {
+        component.form.patchValue({ espacio: 2.5, alcance: 2.5 });
+        expect(component.form.controls.alcance.valid).toBeTrue();
+        expect(component.buildPayload().raza).toEqual(jasmine.objectContaining({ espacio: 2.5, alcance: 2.5 }));
+    });
+
     it('limita velocidades, espacio y alcance a rangos de creacion', () => {
         component.form.patchValue({
             correr: 201,

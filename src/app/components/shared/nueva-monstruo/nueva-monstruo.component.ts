@@ -74,7 +74,7 @@ import { CatalogosLanzamiento, LanzamientoEditorComponent } from '../lanzamiento
 /** Las listas de catálogo del paso «Aptitudes» (las tarjetas) y las del paso «Identidad» (subtipos e idiomas). */
 export type ListaMonstruo = 'raciales' | 'ataquesEspeciales' | 'sortilegas' | 'dotes' | 'habilidades' | 'subtipos' | 'idiomas';
 
-/** El espacio, en medios pies (2,5 de una criatura Menuda). */
+/** El espacio y el alcance, en medios pies (2,5 de una criatura Menuda). */
 function enMedios(control: AbstractControl): ValidationErrors | null {
     const valor = Number(control.value);
     if (control.value === null || control.value === '' || !Number.isFinite(valor))
@@ -213,9 +213,9 @@ export class NuevaMonstruoComponent implements OnInit, OnChanges, OnDestroy, Edi
         controles.id_manual.setValidators([Validators.required, Validators.min(1)]);
         [controles.id_tipo, controles.id_tamano, controles.id_tipo_dado, controles.id_alineamiento].forEach((control) => control.setValidators([elegido]));
         controles.cantidad_dg.setValidators([Validators.required, Validators.pattern(PATRON_DG)]);
-        controles.espacio.setValidators([enMedios]);
+        [controles.espacio, controles.alcance].forEach((control) => control.setValidators([enMedios]));
         CARACTERISTICAS_MONSTRUO.forEach((c) => controles[c.campo].setValidators([entero, Validators.min(0)]));
-        (['pagina', ...CAMPOS_VELOCIDAD, 'alcance'] as const)
+        (['pagina', ...CAMPOS_VELOCIDAD] as const)
             .forEach((campo) => controles[campo].addValidators(Validators.min(0)));
         Object.values(controles).forEach((control) => control.updateValueAndValidity({ emitEvent: false }));
         this.form = this.fb.group(controles);
@@ -318,7 +318,7 @@ export class NuevaMonstruoComponent implements OnInit, OnChanges, OnDestroy, Edi
         if (control.hasError('api'))
             return control.getError('api');
         if (control.hasError('required'))
-            return campo === 'nombre' ? 'El nombre es obligatorio.' : campo === 'cantidad_dg' || campo === 'espacio' ? 'Obligatorio.' : 'Elige uno.';
+            return campo === 'nombre' ? 'El nombre es obligatorio.' : campo === 'cantidad_dg' || campo === 'espacio' || campo === 'alcance' ? 'Obligatorio.' : 'Elige uno.';
         if (control.hasError('maxlength'))
             return 'Máximo 50 caracteres.';
         if (control.hasError('pattern'))

@@ -282,7 +282,7 @@ export function valorDesdeMonstruo(monstruo: MonstruoDetalle): MonstruoFormulari
         resistencia_elemental: toText(monstruo.Defensa?.Resistencia_elemental),
         cd_sortilegas: toText(monstruo.Cd_sortilegas),
         espacio: toNumber(monstruo.Espacio),
-        alcance: toInt(monstruo.Alcance),
+        alcance: toNumber(monstruo.Alcance),
         fortaleza: toInt(monstruo.Salvaciones?.Fortaleza),
         reflejos: toInt(monstruo.Salvaciones?.Reflejos),
         voluntad: toInt(monstruo.Salvaciones?.Voluntad),
@@ -406,7 +406,7 @@ export function construirMonstruoRequest(valor: MonstruoFormularioValor, listas:
             monstruo[campo] = toNumberOrNull(dato) === null ? null : toInt(dato);
         else if (campo === 'id_maniobrabilidad')
             monstruo[campo] = toPositiveInt(dato);
-        else if (campo === 'espacio')
+        else if (campo === 'espacio' || campo === 'alcance')
             monstruo[campo] = toNumber(dato);
         else if (campo === 'dieta')
             monstruo[campo] = DIETAS_MONSTRUO.includes(dato as MonstruoDieta) ? dato : null;

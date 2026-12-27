@@ -113,7 +113,7 @@
                                 <input matInput type="number" step="0.5" min="0" formControlName="espacio">
                                 <mat-error *ngIf="errorDe('espacio') as error">{{error}}</mat-error>
                             </mat-form-field>
-                            <ng-container *ngTemplateOutlet="numero; context: { $implicit: 'alcance' }"></ng-container>
+                            <ng-container *ngTemplateOutlet="numero; context: { $implicit: 'alcance', paso: 0.5 }"></ng-container>
                         </div>
                     </section>
 
@@ -308,10 +308,10 @@
         </app-insercion-marco>
 
         <!-- Piezas repetidas -->
-        <ng-template #numero let-campo let-vacio="vacio">
+        <ng-template #numero let-campo let-vacio="vacio" let-paso="paso">
             <mat-form-field appearance="fill" [class.insercion-campo-cambiado]="cambiado(campo)">
                 <mat-label>{{etiqueta(campo)}}</mat-label>
-                <input matInput type="number" step="1" [formControl]="control(campo)" [placeholder]="vacio || ''">
+                <input matInput type="number" [step]="paso || 1" [formControl]="control(campo)" [placeholder]="vacio || ''">
                 <mat-error *ngIf="errorDe(campo) as error">{{error}}</mat-error>
             </mat-form-field>
         </ng-template>

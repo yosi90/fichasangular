@@ -136,6 +136,16 @@ describe('NuevaMonstruoComponent', () => {
             expect(component.form.controls.alcance.value).toBe(0);
         });
 
+        it('el alcance, en medios pies (el zurcidor mecánico, 2,5)', () => {
+            component.form.controls.alcance.setValue(2.5);
+            expect(component.form.controls.alcance.valid).toBeTrue();
+            expect(component.cuerpoActual().monstruo.alcance).toBe(2.5);
+            [2.3, -1, null].forEach((valor) => {
+                component.form.controls.alcance.setValue(valor);
+                expect(component.form.controls.alcance.valid).withContext(`${valor}`).toBeFalse();
+            });
+        });
+
         it('manda el cuerpo del contrato, con «—» como null, sin extra como null y los niveles de clase, y vuelve a empezar', async () => {
             const creados: unknown[] = [];
             component.monstruoCreado.subscribe((m) => creados.push(m));

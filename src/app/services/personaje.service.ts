@@ -423,7 +423,7 @@ export class PersonajeService {
             excavar: toInt(velocidades?.Excavar),
             // Con medios: 2,5 pies en una criatura Menuda.
             espacio: toNumber((personaje as any)?.Espacio),
-            alcance: toInt((personaje as any)?.Alcance),
+            alcance: toNumber((personaje as any)?.Alcance),
             idEspArcana: idEspArcana > 0 ? idEspArcana : 0,
             idEspPsionica: idEspPsionica > 0 ? idEspPsionica : 0,
             idDisProhibida: idDisProhibida > 0 ? idDisProhibida : 0,

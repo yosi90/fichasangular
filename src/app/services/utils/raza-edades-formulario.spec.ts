@@ -32,7 +32,7 @@ describe('raza-edades-formulario', () => {
         const raza = normalizeRazaApi({
             i: 1, n: 'Dragón', Categorias_edad: [{
                 Orden: 1, Categoria: { Id: 1, Nombre: 'Cría' }, Edad_desde: 0, Edad_hasta: 5, Tamano: { Id: 3, Nombre: 'Pequeño' },
-                Espacio: 2.5, Alcance: 5, Dgs: 4, Ajuste_nivel: null, Vd: 1.5,
+                Espacio: 2.5, Alcance: 2.5, Dgs: 4, Ajuste_nivel: null, Vd: 1.5,
                 Caracteristicas: { Fuerza: 11, Destreza: 10, Constitucion: 13, Inteligencia: 6, Sabiduria: 11, Carisma: null },
                 Velocidades: { Correr: 40, Nadar: 0, Volar: 100, Trepar: 0, Excavar: 0 }, Maniobrabilidad: { Id: 2, Nombre: 'Mala' },
                 Ataques_naturales: null, Rd: null, Rc: '11', Re: null, Nivel_lanzamiento: 0, Nivel_lanzador_sortilegas: 1,
@@ -44,7 +44,7 @@ describe('raza-edades-formulario', () => {
         const cuerpo = cuerpoDeEdades(edadesDesdeRaza(raza));
 
         expect(cuerpo.categorias_edad[0]).toEqual(jasmine.objectContaining({
-            espacio: 2.5, vd: 1.5, ajuste_nivel: null, carisma: 0, id_maniobrabilidad: 2, ataques_naturales: null,
+            espacio: 2.5, alcance: 2.5, vd: 1.5, ajuste_nivel: null, carisma: 0, id_maniobrabilidad: 2, ataques_naturales: null,
             resistencia_conjuros: '11', raciales: [{ id_racial: 9, valor: null }],
             sortilegas: [{ id_conjuro: 5, usos_diarios: '1/día', descripcion: '' }],
         }));
