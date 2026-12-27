@@ -238,6 +238,11 @@ describe('Las habilidades de la ficha con lo que cambia el motor', () => {
         expect(conLoDelMotor(fila(0, 0), fila(61, 0, 2, suma), fila(61, 0, 2, suma))).toEqual(fila(0, 0));
     });
 
+    it('al quitar lo que daba el bonificador, el hueco deja de sumarlo', () => {
+        expect(conLoDelMotor(fila(61, 0, 2, 'Dote: Autónomo +2'), fila(61, 0, 2, 'Dote: Autónomo +2'), fila(0, 0)))
+            .toEqual(jasmine.objectContaining({ rangos: 0, rangosVarios: 0, modVarios: '' }));
+    });
+
     it('un bonificador sin hueco queda apuntado aunque no sume', () => {
         const apunte = 'Dote: Autónomo +2 a Saber (psiónica)';
         expect(conLoDelMotor(fila(51, 4), fila(51, 4), fila(51, 4, 0, apunte))).toEqual(fila(51, 4, 0, apunte));
