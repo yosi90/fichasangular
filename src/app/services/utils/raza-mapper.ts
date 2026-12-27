@@ -7,7 +7,7 @@ import { DoteContextual } from "src/app/interfaces/dote-contextual";
 import { IdiomaDetalle } from "src/app/interfaces/idioma";
 import { RacialDetalle } from "src/app/interfaces/racial";
 import {
-    AvanceDgRaza, AvanceRaza, CambioMutacion, CategoriaEdadRaza, ClaveCaracteristicaRaza, EspecialSustituido, LanzamientoRaza, ListaLanzamientoRaza, ListasAElegirRaza, OpcionAvanceDg, PasoEdadRaza,
+    AvanceDgRaza, AvanceRaza, CambioMutacion, CategoriaEdadRaza, ClaveCaracteristicaRaza, EspecialSustituido, OpcionAvanceDg, PasoEdadRaza,
     PrerrequisitoMutacion, Raza, RazaHabilidades, RazaPrerrequisitos, ReferenciasEdicionRaza,
     SujetoPrerrequisitoMutacion
 } from "src/app/interfaces/raza";
@@ -16,6 +16,7 @@ import { toDoteContextualArray } from "./dote-mapper";
 import { idNombres, normalizarTexto, toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, idNombre, toText } from 'src/app/services/utils/normalizacion';
 import { normalizeConjuroApi } from './conjuro-mapper';
 import { leerComodin } from './comodin';
+import { normalizarLanzamiento } from './lanzamiento-mapper';
 import { normalizeManualApi } from './manual-mapper';
 import { normalizarGruposRaciales } from './racial-opcionales';
 import { normalizarRcFormulas } from './resistencia-conjuros';
@@ -407,39 +408,6 @@ function pasoEdad(raw: any): PasoEdadRaza {
     };
 }
 
-/**
- * Las listas que se lanzan además con la clase del lanzamiento racial (`Lanzamiento.Listas` de la raza y `listas` del
- * `lanzamientoRacial` de la ficha, con la misma forma): `clase` o `dominio`, su id y su nombre.
- */
-export function normalizarListasLanzamiento(raw: any): ListaLanzamientoRaza[] {
-    return toArray(raw)
-        .map((lista: any) => ({
-            Tipo: (toText(lista?.Tipo).trim().toLowerCase() === 'dominio' ? 'dominio' : 'clase') as ListaLanzamientoRaza['Tipo'],
-            Id: toNumber(lista?.Id),
-            Nombre: toText(lista?.Nombre).trim(),
-        }))
-        .filter((lista) => lista.Id > 0 || lista.Nombre.length > 0);
-}
-
-function lanzamientoRaza(raw: any): LanzamientoRaza | null {
-    const clase = idNombre(raw?.Clase, { filtro: 'conIdONombre' });
-    if (!clase)
-        return null;
-    return {
-        Clase: { ...clase, Con_dominios: raw?.Clase?.Con_dominios === true },
-        Nivel: toNumber(raw?.Nivel),
-        Listas: normalizarListasLanzamiento(raw?.Listas),
-        Listas_a_elegir: listasAElegir(raw?.Listas_a_elegir),
-    };
-}
-
-/** `Lanzamiento.Listas_a_elegir` de la raza (tandas 8o y 8p), o `null` sin cantidad o sin candidatas. */
-function listasAElegir(raw: any): ListasAElegirRaza | null {
-    const cantidad = toNumber(raw?.Cantidad);
-    const listas = normalizarListasLanzamiento(raw?.Listas);
-    return cantidad >= 1 && listas.length > 0 ? { Cantidad: cantidad, Listas: listas, De_la_deidad: raw?.De_la_deidad === true } : null;
-}
-
 /** Lo que una raza tiene por edades (dragones jugables). */
 type CamposEdadRaza = 'Categorias_edad' | 'Pasos_edad' | 'Lanzamiento' | 'Paso_edad' | 'Categoria_edad';
 
@@ -454,7 +422,7 @@ export function normalizarCamposEdadRaza(raw: any): Pick<Raza, CamposEdadRaza> {
     return {
         Categorias_edad: toArray(raw?.Categorias_edad).map(categoriaEdad).sort((a, b) => a.Orden - b.Orden),
         Pasos_edad: toArray(raw?.Pasos_edad).map(pasoEdad).filter((p) => p.Id > 0).sort((a, b) => a.Edad - b.Edad),
-        Lanzamiento: lanzamientoRaza(raw?.Lanzamiento),
+        Lanzamiento: normalizarLanzamiento(raw?.Lanzamiento),
         Paso_edad: paso,
         Categoria_edad: categoria,
     };

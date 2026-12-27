@@ -124,7 +124,9 @@
         ::ng-deep .mat-mdc-chip-selected
             border-color: con-alfa($active, 0.75)
             background: con-alfa($active, 0.22)
-            color: $ficha-blanco
+            // El texto y la marca, los del tema: los de Material son blancos y no se leen sobre el rosa claro.
+            --mat-chip-selected-label-text-color: #{$ficha-blanco}
+            --mat-chip-with-icon-selected-icon-color: #{$ficha-blanco}
 
     // Un grupo dentro de una tarjeta (filas repetibles, valores relacionados).
     .subpanel

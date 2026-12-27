@@ -1,7 +1,6 @@
 import { datosDeRc, rcDeLaRaza } from 'src/app/services/utils/resistencia-conjuros';
 import { Component, EventEmitter, Input, Optional, Output } from '@angular/core';
 import { take } from 'rxjs';
-import { textoDominiosAElegir } from 'src/app/services/utils/dominios-raciales';
 import {
     DatoFicha,
     DoteFicha,
@@ -21,7 +20,6 @@ import {
     unirLista,
     unirTipo,
 } from 'src/app/components/detalles/ficha';
-import { textoListasRaciales } from 'src/app/components/detalles/ficha/personaje-edad';
 import { IdiomaDetalle } from 'src/app/interfaces/idioma';
 import { RacialDetalle, RacialReferencia } from 'src/app/interfaces/racial';
 import {
@@ -205,10 +203,8 @@ export class DetallesRazaComponent {
     tablaMovimiento: TablaEdad | null = null;
     ganancias: GananciaEdadFila[] = [];
     tablaPasos: TablaEdad | null = null;
-    /** El lanzamiento racial (el rakshasa, los dragones): como qué clase y con qué nivel, y las listas de más. */
-    lanzamientoClase: Id_nombre | null = null;
-    lanzamiento: ParRaza[] = [];
-    lanzamientoListas: string | null = null;
+    /** El nivel de su lanzamiento racial (el rakshasa, los dragones): el suyo o el de su edad. */
+    nivelLanzamiento: string | null = null;
 
     @Input()
     set raza(value: Raza) {
@@ -235,7 +231,7 @@ export class DetallesRazaComponent {
         this.datosDgs = this.construirDatosDgs();
         this.modificadores = this.construirModificadores();
         this.edades = this.porEdades ? [] : this.construirEdadesManual();
-        this.construirLanzamiento();
+        this.nivelLanzamiento = textoNivelLanzamientoRaza(this.raza);
         this.subtipos = this.getSubtiposActivos();
         this.habilidadesBase = this.getHabilidadesBaseOtorgadas();
         this.habilidadesCustom = this.getHabilidadesCustomOtorgadas();
@@ -284,12 +280,6 @@ export class DetallesRazaComponent {
     /** El conjuro de una sortílega que gana con la edad, en su pestaña. */
     abrirDetalleConjuro(conjuro: Id_nombre): void {
         abrirReferencia(this.navegacion, 'conjuro', conjuro);
-    }
-
-    /** La clase como la que lanza la raza, en su pestaña. */
-    abrirDetalleClaseLanzamiento(): void {
-        if (this.lanzamientoClase)
-            abrirReferencia(this.navegacion, 'clase', this.lanzamientoClase);
     }
 
     /** Una aptitud que gana con la edad, como los demás raciales. */
@@ -695,23 +685,6 @@ export class DetallesRazaComponent {
             paso.Vd === null ? '' : textoVd(paso.Vd),
         ]);
         return this.sinColumnasVacias(columnas, filas);
-    }
-
-    /** Como qué clase lanza la raza, con qué nivel, y las listas que lanza además con esa clase. */
-    private construirLanzamiento(): void {
-        const lanzamiento = this.raza?.Lanzamiento;
-        this.lanzamientoClase = lanzamiento?.Clase && tieneTextoVisible(lanzamiento.Clase.Nombre) ? lanzamiento.Clase : null;
-        if (!lanzamiento || !this.lanzamientoClase) {
-            this.lanzamiento = [];
-            this.lanzamientoListas = null;
-            return;
-        }
-        const nivel = textoNivelLanzamientoRaza(this.raza);
-        this.lanzamiento = nivel ? [{ nombre: 'Nivel', valor: nivel }] : [];
-        const fijas = textoListasRaciales(lanzamiento.Listas ?? [], `${this.lanzamientoClase.Nombre}`.trim().toLocaleLowerCase('es'),
-            lanzamiento.Clase.Con_dominios === true);
-        // Los dominios que elige el personaje (tanda 8o).
-        this.lanzamientoListas = [fijas, textoDominiosAElegir(lanzamiento)].filter((t): t is string => !!t).join(' ') || null;
     }
 
     /** Quita las columnas en las que no hay nada (la primera, la edad, se queda siempre); sin filas, nada. */

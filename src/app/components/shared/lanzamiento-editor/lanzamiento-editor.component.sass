@@ -1,0 +1,37 @@
+@use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../../../../assets/css/preformas/inserciones' as inserciones
+
+// Cómo lanza un monstruo con una clase, dentro de su tarjeta del marco de las inserciones.
+:host
+    @include inserciones.insercion-form-base
+    display: flex
+    flex-direction: column
+    gap: 14px
+
+.lanzamiento-editor__campos
+    display: grid
+    grid-template-columns: repeat(4, minmax(0, 1fr))
+    gap: 8px 14px
+    align-items: center
+
+.lanzamiento-editor__listas
+    display: grid
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+    gap: 14px
+    align-items: start
+
+    .lanzamiento-editor__campos
+        grid-template-columns: 160px minmax(0, 1fr)
+        margin-top: 10px
+
+.lanzamiento-editor__corto
+    max-width: 92px
+
+@container insercion (max-width: 1000px)
+    .lanzamiento-editor__campos
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+
+@container insercion (max-width: 767px)
+    .lanzamiento-editor__campos, .lanzamiento-editor__listas, .lanzamiento-editor__listas .lanzamiento-editor__campos
+        grid-template-columns: minmax(0, 1fr)

@@ -7,8 +7,10 @@ import { MonstruoCreateRequest, MonstruoDetalle, MonstruoMutacionResponse } from
 import { Tamano } from 'src/app/interfaces/tamaño';
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { ClaseService } from 'src/app/services/clase.service';
+import { ConjuroCatalogosService } from 'src/app/services/conjuro-catalogos.service';
 import { ConjuroService } from 'src/app/services/conjuro.service';
 import { DoteService } from 'src/app/services/dote.service';
+import { DominioService } from 'src/app/services/dominio.service';
 import { HabilidadService } from 'src/app/services/habilidad.service';
 import { IdiomaService } from 'src/app/services/idioma.service';
 import { ManualService } from 'src/app/services/manual.service';
@@ -42,6 +44,7 @@ import {
     valorMonstruoNuevo,
     vecesMaximasDeLaDote,
 } from 'src/app/services/utils/monstruo-formulario';
+import { filaLanzamientoNueva } from 'src/app/services/utils/lanzamiento-formulario';
 import { CAMPOS_VELOCIDAD } from 'src/app/services/utils/movimientos-mapper';
 import { MONSTRUO } from 'src/app/services/utils/nombres-de-catalogo';
 import { toInt, toText } from 'src/app/services/utils/normalizacion';
@@ -66,6 +69,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { CatalogoBuscadorComponent } from '../catalogo-buscador/catalogo-buscador.component';
 import { PiezasComunesModule } from '../../piezas-comunes.module';
 import { InsercionMarcoComponent } from '../insercion-marco/insercion-marco.component';
+import { CatalogosLanzamiento, LanzamientoEditorComponent } from '../lanzamiento-editor/lanzamiento-editor.component';
 
 /** Las listas de catálogo del paso «Aptitudes» (las tarjetas) y las del paso «Identidad» (subtipos e idiomas). */
 export type ListaMonstruo = 'raciales' | 'ataquesEspeciales' | 'sortilegas' | 'dotes' | 'habilidades' | 'subtipos' | 'idiomas';
@@ -99,7 +103,7 @@ const PATRON_DG = /^\d{1,4}(\/\d{1,3})?$/;
     templateUrl: './nueva-monstruo.component.html',
     styleUrls: ['./nueva-monstruo.component.sass'],
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, InsercionMarcoComponent, PiezasComunesModule],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, CatalogoBuscadorComponent, InsercionMarcoComponent, LanzamientoEditorComponent, PiezasComunesModule],
     providers: [{ provide: EDITOR_DE_CATALOGO, useExisting: forwardRef(() => NuevaMonstruoComponent) }],
 })
 export class NuevaMonstruoComponent implements OnInit, OnChanges, OnDestroy, EditorDeCatalogo {
@@ -144,6 +148,9 @@ export class NuevaMonstruoComponent implements OnInit, OnChanges, OnDestroy, Edi
     dotesOpciones: OpcionCatalogo[] = [];
     habilidades: HabilidadBasicaDetalle[] = [];
     habilidadesOpciones: OpcionCatalogo[] = [];
+    catalogosLanzamiento: CatalogosLanzamiento = {
+        clases: [], opcionesClases: [], dominios: [], componentes: [], descriptores: [], conjuros: [], opcionesConjuros: [],
+    };
 
     // Modificar
     monstruoCargado: MonstruoDetalle | null = null;
@@ -193,6 +200,8 @@ export class NuevaMonstruoComponent implements OnInit, OnChanges, OnDestroy, Edi
         private habilidadSvc: HabilidadService,
         private subtipoSvc: SubtipoService,
         private idiomaSvc: IdiomaService,
+        private dominioSvc: DominioService,
+        private conjuroCatalogosSvc: ConjuroCatalogosService,
     ) {
         const inicial = valorMonstruoNuevo();
         const controles = {} as Record<keyof MonstruoFormularioValor, FormControl>;
@@ -472,6 +481,25 @@ export class NuevaMonstruoComponent implements OnInit, OnChanges, OnDestroy, Edi
         this.alCambiar();
     }
 
+    // Lanzamiento de conjuros
+
+    get idsClasesConLasQueLanza(): number[] {
+        return this.listas.lanzamientos.map((fila) => fila.idClase);
+    }
+
+    anadirLanzamiento(idClase: number): void {
+        if (toInt(idClase) <= 0 || this.idsClasesConLasQueLanza.includes(toInt(idClase)))
+            return;
+        this.listas.lanzamientos = [...this.listas.lanzamientos, filaLanzamientoNueva(this.uid(), idClase)];
+        this.alCambiar();
+    }
+
+    /** Al quitar la principal, lo es la siguiente. */
+    quitarLanzamiento(uid: string): void {
+        this.listas.lanzamientos = this.listas.lanzamientos.filter((fila) => fila.uid !== uid);
+        this.alCambiar();
+    }
+
     // Guardar
 
     async guardar(): Promise<void> {
@@ -583,11 +611,20 @@ export class NuevaMonstruoComponent implements OnInit, OnChanges, OnDestroy, Edi
         suscribir(this.alineamientoSvc.getAlineamientosPreferenciaLeyCatalogo(), (items) => this.preferenciasLey = opcionesPorId(opcionesDeCatalogo(items)).filter((item) => item.id > 0));
         suscribir(this.alineamientoSvc.getAlineamientosPreferenciaMoralCatalogo(), (items) => this.preferenciasMoral = opcionesPorId(opcionesDeCatalogo(items)).filter((item) => item.id > 0));
         suscribir(this.monstruoSvc.getPlantillasFamiliar(), (items) => this.plantillasFamiliar = opcionesPorId(opcionesDeCatalogo(items)));
-        suscribir(this.claseSvc.getClases(), (items) => this.clases = opcionesDeCatalogo(items).filter((item) => item.id > 0));
+        suscribir(this.claseSvc.getClases(), (items) => {
+            this.clases = opcionesDeCatalogo(items).filter((item) => item.id > 0);
+            this.catalogosLanzamiento = { ...this.catalogosLanzamiento, clases: items ?? [], opcionesClases: this.clases };
+        });
+        suscribir(this.dominioSvc.getDominios(), (items) => this.conCatalogo('dominios', opcionesDeCatalogo(items)));
+        suscribir(this.conjuroCatalogosSvc.getComponentes(), (items) => this.conCatalogo('componentes', opcionesPorId(opcionesDeCatalogo(items))));
+        suscribir(this.conjuroCatalogosSvc.getDescriptores(), (items) => this.conCatalogo('descriptores', opcionesDeCatalogo(items)));
         suscribir(this.subtipoSvc.getSubtipos(), (items) => this.subtipos = opcionesDeCatalogo(items).filter((item) => item.id > 0));
         suscribir(this.idiomaSvc.getIdiomas(), (items) => this.idiomas = opcionesDeCatalogo(items).filter((item) => item.id > 0));
         suscribir(this.racialSvc.getRaciales(), (items) => this.raciales = opcionesDeCatalogo(items));
-        suscribir(this.conjuroSvc.getConjuros(), (items) => this.conjuros = opcionesDeCatalogo(items));
+        suscribir(this.conjuroSvc.getConjuros(), (items) => {
+            this.conjuros = opcionesDeCatalogo(items);
+            this.catalogosLanzamiento = { ...this.catalogosLanzamiento, conjuros: items ?? [], opcionesConjuros: this.conjuros };
+        });
         suscribir(this.doteSvc.getDotes(), (items) => {
             this.dotes = items ?? [];
             this.dotesOpciones = opcionesDeCatalogo(items);
@@ -597,6 +634,10 @@ export class NuevaMonstruoComponent implements OnInit, OnChanges, OnDestroy, Edi
             this.habilidadesOpciones = opcionesDeCatalogo(items, opcionDeHabilidad)
                 .filter((item) => item.id > 0);
         });
+    }
+
+    private conCatalogo(clave: 'dominios' | 'componentes' | 'descriptores', opciones: OpcionCatalogo[]): void {
+        this.catalogosLanzamiento = { ...this.catalogosLanzamiento, [clave]: opciones.filter((item) => item.id > 0) };
     }
 
     private uid(): string {

@@ -239,6 +239,8 @@ export interface ListaLanzamientoRaza {
     Tipo: 'clase' | 'dominio';
     Id: number;
     Nombre: string;
+    /** De los que se eligen en un monstruo, los del ejemplar del manual. */
+    Habitual?: boolean;
 }
 
 /** Un grupo de rasgos a elegir de `Raza.Grupos_raciales` (tanda 8y) o de `Plantilla.Grupos_raciales`: sin `Maximo_con_ajuste` o `null`, sin tope. */
@@ -256,11 +258,11 @@ export interface DotePorNivelLanzadorRaza {
 }
 
 /**
- * La raza lanza conjuros como esa clase (`RazaCompleta.Lanzamiento`): el rakshasa, hechicero 7; los dragones, hechicero
- * del nivel de su edad. En una raza por edades `Nivel` es 0 y el de cada edad va en su categoría (y en la raza resuelta a
- * un paso, el de esa edad).
+ * Lanza conjuros como esa clase sin tener niveles de ella (`Lanzamiento` de la raza y del monstruo): el rakshasa,
+ * hechicero 7; los dragones, hechicero del nivel de su edad. En una raza por edades `Nivel` es 0 y el de cada edad va en su
+ * categoría (y en la raza resuelta a un paso, el de esa edad).
  */
-export interface LanzamientoRaza {
+export interface LanzamientoCriatura {
     /** `Con_dominios`: si la clase tiene dominios (la androesfinge, clérigo): sus listas de dominio son de sus conjuros de dominio (tanda 8m). */
     Clase: Id_nombre & { Con_dominios: boolean; };
     Nivel: number;
@@ -271,6 +273,41 @@ export interface LanzamientoRaza {
      * lanzamiento racial, como las de `Listas`.
      */
     Listas_a_elegir?: ListasAElegirRaza | null;
+    // Lo demás es del monstruo; la raza que sale de él lo toma al leer el catálogo (API 1.107.0). La ficha no lo usa.
+    /** La característica de la CD de sus conjuros, si no es la de la clase. */
+    Caracteristica_cd?: Id_nombre | null;
+    /** Los componentes que no necesita (el foco divino de la naga espiritual). */
+    Componentes_innecesarios?: Id_nombre[];
+    /** Los descriptores que no lanza nunca (el fuego de la naga acuática). */
+    Descriptores_vetados?: Id_nombre[];
+    /** Si recibe también los poderes concedidos de sus dominios. */
+    Poderes_de_dominio?: boolean;
+    /** Los conjuros del ejemplar del manual, o `null` si no los da. */
+    Conjuros_habituales?: ConjurosHabituales | null;
+}
+
+/** El lanzamiento entero de una raza o de un monstruo: el de su clase principal y las demás con las que lanza. */
+export interface LanzamientoRaza extends LanzamientoCriatura {
+    Otras_clases?: OtraClaseLanzamiento[];
+}
+
+/** Otra clase con la que lanza: en vez de la principal (`Alternativa`: la draña clériga o maga) o además de ella (el sharno). */
+export interface OtraClaseLanzamiento extends LanzamientoCriatura {
+    Alternativa: boolean;
+}
+
+/** `Lanzamiento.Conjuros_habituales`: conocidos (hechicero, bardo) o preparados. */
+export interface ConjurosHabituales {
+    Tipo: 'conocidos' | 'preparados';
+    Conjuros: ConjuroHabitual[];
+}
+
+export interface ConjuroHabitual extends Id_nombre {
+    /** El del espacio en que lo pone el manual, que alguna vez no es el de la lista. */
+    Nivel: number;
+    /** Las que lo tiene preparado; 0, en su libro de conjuros sin preparar. */
+    Veces: number;
+    De_dominio: boolean;
 }
 
 /** `LanzamientoRaza.Listas_a_elegir`. */

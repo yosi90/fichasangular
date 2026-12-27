@@ -9,6 +9,7 @@ import { FichaDatosComponent } from './ficha-datos.component';
 import { FichaDetalleComponent } from './ficha-detalle.component';
 import { FichaFranjaComponent } from './ficha-franja.component';
 import { FichaHabilidadesComponent } from './ficha-habilidades.component';
+import { FichaLanzamientoComponent } from './ficha-lanzamiento.component';
 import { FichaLateralComponent } from './ficha-lateral.component';
 import { FichaPrerrequisitosComponent } from './ficha-prerrequisitos.component';
 import { FichaRasgosDeLineaComponent } from './ficha-rasgos-de-linea.component';
@@ -29,6 +30,7 @@ export const FICHA_DETALLE_COMPONENTES = [
     FichaDatosComponent,
     FichaCuerpoComponent,
     FichaSeccionComponent,
+    FichaLanzamientoComponent,
     FichaLateralComponent,
     FichaBloqueComponent,
     FichaPrerrequisitosComponent,

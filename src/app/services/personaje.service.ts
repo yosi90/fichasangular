@@ -60,7 +60,7 @@ import { normalizarProgresionLanzadorPersonaje } from './utils/nivel-lanzador-pe
 import { normalizeRaciales } from './utils/racial-mapper';
 import { sortilegasPropias } from './utils/racial-sortilegas';
 import { idManiobrabilidadDelPersonaje } from './utils/racial-progresion';
-import { normalizarListasLanzamiento } from './utils/raza-mapper';
+import { normalizarListasLanzamiento } from './utils/lanzamiento-mapper';
 import { normalizarConjurosAdicionales } from './utils/conjuros-adicionales';
 import { normalizarPersonajeIncarnum, normalizarProgresionMoldeador } from './utils/incarnum-mapper';
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';

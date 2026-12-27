@@ -14,6 +14,7 @@ import {
 } from 'src/app/interfaces/monstruo';
 import { NOMBRES_CARACTERISTICAS } from './caracteristicas';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from './habilidad-extra-visible';
+import { FilaLanzamiento, filasDeLanzamiento, lanzamientoParaGuardar } from './lanzamiento-formulario';
 import { textoDelAjuste } from './nivel-clase-monstruo';
 import { textoVisible } from './texto-visible';
 import { vecesDeLaDote } from './dote-mapper';
@@ -127,6 +128,7 @@ export const CAMPOS_MONSTRUO: CamposDeFormulario = {
     sortilegas: { etiqueta: 'Aptitudes sortílegas', paso: 3 },
     dotes: { etiqueta: 'Dotes', paso: 3 },
     habilidades: { etiqueta: 'Habilidades', paso: 3 },
+    lanzamiento: { etiqueta: 'Lanzamiento de conjuros', paso: 3 },
     familiar: { etiqueta: 'Puede ser familiar', paso: 4 },
     companero: { etiqueta: 'Puede ser compañero animal', paso: 4 },
     alineamientos_requeridos: { etiqueta: 'Alineamientos que pide', paso: 4 },
@@ -184,6 +186,8 @@ export interface ListasMonstruo {
     niveles_clase: FilaNivelClaseMonstruo[];
     alineamientos_familiar: number[];
     alineamientos_companero: number[];
+    /** Las clases con las que lanza conjuros, la principal primero. */
+    lanzamientos: FilaLanzamiento[];
 }
 
 /** El formulario vacío de un monstruo nuevo: homebrew, con las cifras de una criatura corriente (CA 10, todo a 10). */
@@ -241,7 +245,7 @@ export function valorMonstruoNuevo(): MonstruoFormularioValor {
 export function listasMonstruoVacias(): ListasMonstruo {
     return {
         subtipos: [], idiomas: [], raciales: [], ataquesEspeciales: [], sortilegas: [], dotes: [], habilidades: [],
-        niveles_clase: [], alineamientos_familiar: [], alineamientos_companero: [],
+        niveles_clase: [], alineamientos_familiar: [], alineamientos_companero: [], lanzamientos: [],
     };
 }
 
@@ -341,6 +345,7 @@ export function listasDesdeMonstruo(monstruo: MonstruoDetalle, uid: () => string
         })).filter((fila) => fila.id_clase > 0),
         alineamientos_familiar: idsUnicosOrdenados((monstruo.Alineamientos_requeridos?.Familiar ?? []).map((item) => item?.Id)),
         alineamientos_companero: idsUnicosOrdenados((monstruo.Alineamientos_requeridos?.Companero ?? []).map((item) => item?.Id)),
+        lanzamientos: filasDeLanzamiento(monstruo.Lanzamiento, uid),
     };
 }
 
@@ -443,6 +448,7 @@ export function construirMonstruoRequest(valor: MonstruoFormularioValor, listas:
             familiar: idsUnicosOrdenados(listas.alineamientos_familiar),
             companero: idsUnicosOrdenados(listas.alineamientos_companero),
         },
+        lanzamiento: lanzamientoParaGuardar(listas.lanzamientos),
     };
 }
 
@@ -456,5 +462,7 @@ export function camposCambiadosMonstruo(antes: MonstruoCreateRequest, ahora: Mon
     const cambiados = cambiosEntreCuerpos(antes, ahora, 'monstruo', LISTAS);
     if (JSON.stringify(antes.alineamientos_requeridos) !== JSON.stringify(ahora.alineamientos_requeridos))
         cambiados.add('alineamientos_requeridos');
+    if (JSON.stringify(antes.lanzamiento ?? null) !== JSON.stringify(ahora.lanzamiento ?? null))
+        cambiados.add('lanzamiento');
     return enOrdenDeCampos(cambiados, CAMPOS_MONSTRUO);
 }

@@ -140,24 +140,8 @@
         </app-ficha-lateral>
 
         <!-- Como qué clase lanza la raza (el rakshasa, los dragones; Draconomicón, pág. 24). -->
-        <app-ficha-lateral titulo="Lanzamiento racial" *ngIf="lanzamientoClase">
-            <table class="ficha-pares">
-                <tbody>
-                    <tr>
-                        <td>Lanza como</td>
-                        <td>
-                            <button type="button" class="ficha-enlace" *ngIf="puedeAbrirReferencias; else claseSinEnlace"
-                                (click)="abrirDetalleClaseLanzamiento()">{{lanzamientoClase.Nombre}}</button>
-                            <ng-template #claseSinEnlace>{{lanzamientoClase.Nombre}}</ng-template>
-                        </td>
-                    </tr>
-                    <tr *ngFor="let fila of lanzamiento">
-                        <td>{{fila.nombre}}</td>
-                        <td>{{fila.valor}}</td>
-                    </tr>
-                </tbody>
-            </table>
-            <p class="ficha-nota" *ngIf="lanzamientoListas">{{lanzamientoListas}}</p>
+        <app-ficha-lateral titulo="Lanzamiento racial" *ngIf="raza.Lanzamiento">
+            <app-ficha-lanzamiento [lanzamiento]="raza.Lanzamiento" [nivel]="nivelLanzamiento"></app-ficha-lanzamiento>
             <p class="ficha-nota">Si sube niveles de esa clase, se suman a los de su raza, solo para los conjuros.</p>
         </app-ficha-lateral>
     </app-ficha-cuerpo>
