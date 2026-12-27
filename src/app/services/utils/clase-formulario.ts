@@ -3,7 +3,7 @@ import { PrerrequisitoItem } from 'src/app/interfaces/prerrequisito';
 import { PrerequisiteRowModel, PrerequisiteType } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-editor.models';
 import { CampoDeFormulario } from 'src/app/components/shared/insercion-marco/errores-de-formulario';
 import { getPrerequisiteDefinition } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-editor.registry';
-import { ClavesDeLectura, filaDeLectura } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-lectura';
+import { ClavesDeLectura, filaDeLectura, partesDeLectura } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-lectura';
 import { CLAVES_PRERREQUISITOS_INCARNUM } from './incarnum';
 import { toText } from './normalizacion';
 
@@ -185,10 +185,11 @@ export function clavesPrerrequisitoEditablesDeClase(claves: readonly (keyof Clas
 }
 
 /**
- * Las claves con las que la clase lee algún tipo distinto de la tabla común (`prerrequisito-lectura.ts`): el ataque base
- * y el nivel de la escuela, de `Cantidad`, y los rangos de la habilidad, de `Rangos`.
+ * Las claves con las que la clase lee algún tipo distinto de la tabla común (`prerrequisito-lectura.ts`): el género, de
+ * `Genero`; el ataque base y el nivel de la escuela, de `Cantidad`, y los rangos de la habilidad, de `Rangos`.
  */
 export const LECTURA_DE_CLASE: ClavesDeLectura = {
+    id: { genero: 'Genero' },
     valor: {
         ataque_base: 'Cantidad',
         escuela_nivel: 'Cantidad',
@@ -224,13 +225,14 @@ export function prerrequisitosDeClase(
         if (!tipos.has(tipo))
             return;
         ((items ?? []) as PrerrequisitoItem[]).forEach((item) => {
-            const fila = filaDeLectura(tipo, item, uid(), LECTURA_DE_CLASE);
             const definicion = getPrerequisiteDefinition(tipo);
-            const extrasSinRequerir = (fila.extras?.length ?? 0) > 0 && !fila.requiere_extra;
-            if (fila.custom || extrasSinRequerir || !definicion.isComplete(fila))
+            const partes = partesDeLectura(tipo, item).map((parte) => filaDeLectura(tipo, parte, uid(), LECTURA_DE_CLASE));
+            const sinEditor = (fila: PrerequisiteRowModel) => fila.custom || (fila.extras?.length ?? 0) > 0 && !fila.requiere_extra
+                || !definicion.isComplete(fila);
+            if (partes.length < 1 || partes.some(sinEditor))
                 conservados.push({ clave: clave as keyof ClasePrerrequisitos, item, frase: toText(item?.Frase).trim() || definicion.label });
             else
-                filas.push(fila);
+                filas.push(...partes);
         });
     });
     return { filas, conservados };

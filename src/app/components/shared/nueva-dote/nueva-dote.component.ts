@@ -1656,7 +1656,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             habilidades: this.habilidadesOtorgadasEditor,
             extras: this.construirExtrasDisponiblesPayload(),
             prerrequisitos: this.prerrequisitosEditor,
-            conservados: this.prerrequisitosConservados.map((conservado) => conservado.fila),
+            conservados: this.prerrequisitosConservados.map(({ fila, item }) => fila ?? item),
         });
     }
 
@@ -2209,10 +2209,10 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     /** Las filas del editor y, tal cual, los prerrequisitos que el editor no enseña (`prerrequisitosConservados`). */
     private construirPrerrequisitosPayload(): Record<string, Array<Record<string, any>>> {
         const payload = buildPrerequisitePayload(this.prerrequisitosEditor, this.prerrequisitosCatalogContext);
-        this.prerrequisitosConservados.forEach(({ fila }) => {
-            const entrada = getPrerequisiteDefinition(fila.tipo).toPayload(fila, this.prerrequisitosCatalogContext);
+        this.prerrequisitosConservados.forEach(({ clave, item, fila }) => {
+            const entrada = fila ? getPrerequisiteDefinition(fila.tipo).toPayload(fila, this.prerrequisitosCatalogContext) : item;
             if (entrada)
-                payload[fila.tipo] = [...(payload[fila.tipo] ?? []), entrada];
+                payload[clave] = [...(payload[clave] ?? []), entrada];
         });
         return payload;
     }

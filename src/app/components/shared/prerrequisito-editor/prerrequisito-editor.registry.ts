@@ -765,6 +765,11 @@ export function registrarTiposDeMutacion(tipos: TipoPrerrequisitoMutacion[]): Ti
     });
 }
 
+/** Si el editor sabe editar ese tipo. */
+export function tienePrerequisiteDefinition(type: PrerequisiteType): boolean {
+    return PREREQUISITE_DEFINITION_MAP.has(type) || esTipoDeMutacion(type) && DEFINICIONES_DE_MUTACION.has(type);
+}
+
 export function getPrerequisiteDefinition(type: PrerequisiteType): PrerequisiteEditorDefinition {
     const definition = (esTipoDeMutacion(type) ? DEFINICIONES_DE_MUTACION.get(type) : null) ?? PREREQUISITE_DEFINITION_MAP.get(type);
     if (!definition)
