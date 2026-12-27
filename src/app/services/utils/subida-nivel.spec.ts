@@ -109,6 +109,8 @@ describe('subida-nivel (la subida de nivel: PG, intercambio y la ficha que se ma
         expect(campoDelErrorASubida('subida_cambio_no_permitido', 'ficha.colecciones.conjurosConocidos', pasos)).toBe('conjuros');
         expect(campoDelErrorASubida('subida_cambio_no_permitido', 'ficha.personaje.nombre', pasos)).toBe('resumen');
         expect(campoDelErrorASubida('tirada_no_valida', 'pg.tirada', ['clase', 'resumen'])).toBe('resumen');
+        expect(campoDelErrorASubida('habilidad_repetida', 'ficha.colecciones.habilidades.base[3].idHabilidad', pasos)).toBe('habilidades');
+        expect(campoDelErrorASubida('habilidad_repetida', 'ficha.companero.habilidades[3].idHabilidad', pasos)).toBe('resumen');
     });
 
     it('los errores del reciclaje, en «Reciclar» (y sin ese paso, en el resumen)', () => {

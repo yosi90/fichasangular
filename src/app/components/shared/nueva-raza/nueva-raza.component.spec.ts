@@ -1641,6 +1641,15 @@ describe('NuevaRazaComponent', () => {
             expect(component.pasoActivoIndex).toBe(2);
         });
 
+        it('el espacio de una raza Menuda conserva sus 2,5 pies', async () => {
+            await crearEnModificar(razaDeLaApi({ esp: 2.5 }));
+
+            expect(component.edicion.hayCambios).toBeFalse();
+            expect(component.form.controls.espacio.value).toBe(2.5);
+            expect(component.form.controls.espacio.valid).toBeTrue();
+            expect(component.buildPayload().raza.espacio).toBe(2.5);
+        });
+
         it('sin DG raciales carga los ajustes por clases y no manda el VD ni las asociadas (la API conserva lo que haya)', async () => {
             await crearEnModificar(razaDeLaApi({
                 n: 'Drow', Vd: 1, Vd_mod_clases_pj: 1, Vd_mod_clases_pnj: 0, Clases_asociadas: [{ Id: 1, Nombre: 'Guerrero' }],

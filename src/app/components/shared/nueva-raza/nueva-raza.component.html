@@ -188,7 +188,7 @@
 
                                         <mat-form-field appearance="fill">
                                             <mat-label>Espacio</mat-label>
-                                            <input matInput type="number" min="0" max="40" formControlName="espacio" />
+                                            <input matInput type="number" min="0" max="40" step="0.5" formControlName="espacio" />
                                             <mat-error *ngIf="form.controls.espacio.invalid">Entre 0 y 40.</mat-error>
                                         </mat-form-field>
 

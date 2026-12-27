@@ -728,6 +728,14 @@ describe('PersonajeService', () => {
         expect(personaje.Archivado).toBeFalse();
     });
 
+    it('manda el espacio con sus medios pies (criaturas Menudas)', () => {
+        const service = crearServicio({ post: jasmine.createSpy('post') } as any);
+        const pj = crearPersonajeMock();
+        (pj as any).Espacio = 2.5;
+
+        expect(service.construirPayloadCreacionDesdePersonaje(pj, { idCampana: 1, idTrama: 1, idSubtrama: 1 }).personaje.espacio).toBe(2.5);
+    });
+
     it('manda el tipo (PJ por defecto) y la edad elegida en la creación', () => {
         const service = crearServicio({ post: jasmine.createSpy('post') } as any);
         const pj = crearPersonajeMock();

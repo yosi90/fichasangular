@@ -198,6 +198,8 @@ export function campoDelErrorASubida(code: unknown, field: unknown, pasos: PasoS
         return elegir('pg');
     if (codigo === 'intercambio_conjuro_no_valido')
         return elegir(pasos.includes('intercambio') ? 'intercambio' : 'conjuros');
+    if (codigo === 'habilidad_repetida' && campo.includes('colecciones.habilidades'))
+        return elegir('habilidades');
     if (campo === 'ficha.colecciones.conjurosConocidos')
         return elegir('conjuros');
     if (campo === 'idClase' || campo === 'ficha.colecciones.clases' || ['multiclase_restringida', 'progresion_obligatoria_incompleta', 'clase_requiere_mutacion', 'subida_nivel_no_cuadra'].includes(codigo))

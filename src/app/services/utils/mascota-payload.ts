@@ -82,16 +82,15 @@ export function habilidadesDelMonstruo(habilidades: MonstruoHabilidad[] | null |
         }));
 }
 
-/** Une las habilidades por habilidad y extra, con los rangos mayores. */
+/** Une las habilidades, cada una en una fila (`filaDeLaHabilidad`), con los rangos mayores. */
 function unirHabilidadesConRangosMayores(...listas: PersonajeCreateHabilidadMascotaDto[][]): PersonajeCreateHabilidadMascotaDto[] {
-    const porClave = new Map<string, PersonajeCreateHabilidadMascotaDto>();
+    const porId = new Map<number, PersonajeCreateHabilidadMascotaDto>();
     listas.flat().forEach((habilidad) => {
-        const clave = `${habilidad.idHabilidad}|${habilidad.idExtra}`;
-        const actual = porClave.get(clave);
+        const actual = porId.get(habilidad.idHabilidad);
         if (!actual || habilidad.rangos > actual.rangos)
-            porClave.set(clave, { ...habilidad });
+            porId.set(habilidad.idHabilidad, { ...habilidad });
     });
-    return Array.from(porClave.values());
+    return Array.from(porId.values());
 }
 
 function especialesDe(mascota: FamiliarMonstruoDetalle | CompaneroMonstruoDetalle): Array<{ idEspecial: number; idExtra: number; }> {

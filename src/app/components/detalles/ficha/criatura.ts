@@ -3,7 +3,7 @@ import { vecesDeLaDote } from 'src/app/services/utils/dote-mapper';
 import { Comodin } from 'src/app/interfaces/comodin';
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { Movimientos } from 'src/app/interfaces/movimientos';
-import { textoConSigno } from 'src/app/services/utils/equipo-texto';
+import { formatoNumero, textoConSigno } from 'src/app/services/utils/equipo-texto';
 import { NOMBRES_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
 import { minusculaInicial } from 'src/app/services/utils/formato-registros';
 import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-extra-visible';
@@ -170,9 +170,9 @@ export function habilidadesVisibles<T extends HabilidadCriatura>(
         .sort((a, b) => compararTexto(a.nombre, b.nombre));
 }
 
-/** Una distancia en pies como en el manual («30'»), o `null` si no hay un número mayor que 0. */
+/** Una distancia en pies como en el manual («30'», «2,5'»), o `null` si no hay un número mayor que 0. */
 export function textoPies(valor: unknown): string | null {
-    return tieneNumeroVisible(valor) ? `${Number(valor)}'` : null;
+    return tieneNumeroVisible(valor) ? `${formatoNumero(Number(valor))}'` : null;
 }
 
 /**

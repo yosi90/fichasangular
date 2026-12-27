@@ -57,6 +57,18 @@ describe('reciclaje (Manual del jugador II, págs. 194-196: la ficha que se mand
         expect(rangos(sinFila, 11)).toBe(1);
     });
 
+    it('los rangos a la segunda Artesanía, por elegir: toma la especialidad en su fila, sin repetir la habilidad', () => {
+        const entrada = copia(ENTRADA_ENANO_CLERIGO_1);
+        const base = entrada.colecciones!.habilidades!.base!;
+        base.push({ idHabilidad: 77, idExtra: 0, clasea: true, rangos: 0, rangosVarios: 2, modVarios: '' });
+        const ficha = conElNivel(fichaConElReciclaje(entrada, {
+            tipo: 'rangos', quita: { idHabilidad: 8, idExtra: 0 }, pone: { idHabilidad: 77, idExtra: 3 }, rangos: 2,
+        }));
+        const filas = ficha.colecciones?.habilidades?.base?.filter((h) => h.idHabilidad === 77) ?? [];
+        expect(filas.map((h) => [h.idExtra, h.rangos, h.rangosVarios])).toEqual([[3, 2, 2]]);
+        expect(ficha.colecciones?.habilidades?.base?.length).toBe(base.length);
+    });
+
     it('los conjuros: uno o dos de su clase, con su origen, y los copiados al libro se quedan', () => {
         const entrada = copia(ENTRADA_ENANO_CLERIGO_1);
         entrada.colecciones!.conjurosConocidos = [

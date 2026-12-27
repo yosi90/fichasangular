@@ -2,7 +2,7 @@ import { ClaseIntercambioConjuros } from 'src/app/interfaces/clase';
 import { PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateNivelDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { modificadorCaracteristica } from './caracteristicas';
 import { claveDeDoteDelCompaneroGuardada, mitadDeLosPg } from './mascota-payload';
-import { claveDeHabilidadConExtra, extraComparable, toInt } from './normalizacion';
+import { extraComparable, filaDeLaHabilidad, mismoExtra, toInt } from './normalizacion';
 import { enemigosConLoDelMotor } from './enemigos-predilectos';
 
 /*
@@ -203,29 +203,21 @@ function aplicarDiferencia(guardada: Lista | undefined, antes: Lista | undefined
 }
 
 /**
- * Las habilidades de la `entrada` con los rangos que el motor ha puesto (por habilidad y extra) y lo que ha cambiado en
+ * Las habilidades de la `entrada` con los rangos que el motor ha puesto (cada una en su fila) y lo que ha cambiado en
  * sus rangos varios (un rasgo que se gana a N DG con su bonificador de habilidad): la diferencia del motor, con su texto
  * de varios. Lo que el motor ya contaba antes y la ficha guardada no (una ficha de antes) no se toca.
  */
 function aplicarRangos(guardadas: Lista | undefined, antes: Lista | undefined, despues: Lista | undefined): Lista {
-    const clave = claveDeHabilidadConExtra;
-    const previas = new Map((antes ?? []).map((h) => [clave(h), h]));
     const resultado = (guardadas ?? []).map((h) => ({ ...h }));
-    const siguen = new Set((despues ?? []).map(clave));
-    // La que estaba sin especialidad y la elige en este nivel (Saber (Elegir) → Saber (arcano)): es la misma fila.
-    const sinElegir = (h: Record<string, any>) => clave({ ...h, idExtra: 0 });
     (despues ?? []).forEach((h) => {
-        const estrena = !previas.has(clave(h)) && previas.has(sinElegir(h)) && !siguen.has(sinElegir(h));
-        const previa = previas.get(estrena ? sinElegir(h) : clave(h));
-        const guardada = estrena ? resultado.find((g) => clave(g) === sinElegir(h)) : undefined;
-        if (guardada)
-            guardada['idExtra'] = h['idExtra'];
+        const previa = filaDeLaHabilidad(antes ?? [], h?.['idHabilidad']);
+        // La que estaba sin especialidad y la elige en este nivel (Saber (Elegir) → Saber (arcano)) es la misma fila.
+        const fila = filaDeLaHabilidad(resultado, h?.['idHabilidad'], mismoExtra(previa?.['idExtra'], h?.['idExtra']) ? undefined : h?.['idExtra']);
         const suma = toInt(h?.['rangos']) - toInt(previa?.['rangos']);
         const sumaVarios = toInt(h?.['rangosVarios']) - toInt(previa?.['rangosVarios']);
         const deClase = !!h?.['clasea'] && !previa?.['clasea'];
         if (suma === 0 && sumaVarios === 0 && !deClase)
             return;
-        const fila = resultado.find((g) => clave(g) === clave(h));
         if (fila) {
             fila['rangos'] = toInt(fila['rangos']) + suma;
             if (sumaVarios !== 0) {
@@ -328,10 +320,8 @@ export function aplicarLosRasgosDelMotor(ficha: PersonajeCreateRequestDto, antes
  * o un rasgo), sin tocar los rangos comprados ni si es de clase: lo que cambia al quitar o poner una dote.
  */
 function conLosRangosVariosDelMotor(guardadas: Lista | undefined, antes: Lista | undefined, despues: Lista | undefined): Lista {
-    const clave = claveDeHabilidadConExtra;
-    const previas = new Map((antes ?? []).map((h) => [clave(h), h]));
     const soloVarios = (despues ?? []).map((h) => {
-        const previa = previas.get(clave(h));
+        const previa = filaDeLaHabilidad(antes ?? [], h?.['idHabilidad']);
         return { ...h, rangos: toInt(previa?.['rangos']), clasea: !!previa?.['clasea'] };
     });
     return aplicarRangos(guardadas, antes, soloVarios);

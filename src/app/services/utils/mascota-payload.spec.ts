@@ -28,6 +28,13 @@ describe('el familiar para guardar, con la tabla de su pseudoplantilla al nivel 
         expect(guardar(GATO, BASICA, 1, 1, 0).vida).toBe(1);
     });
 
+    it('cada habilidad, en una sola fila con los rangos mayores, aunque la de su amo lleve otra especialidad', () => {
+        const suyo = { ...de(GATO, BASICA), Habilidades: [{ Id_habilidad: 22, Id_extra: -1, Rangos: 1 }, { Id_habilidad: 7, Id_extra: null, Rangos: 6 }] } as any;
+        const delAmo = { ...amo(5, 0), habilidades: [{ idHabilidad: 22, idExtra: 5, rangos: 4 }, { idHabilidad: 7, idExtra: 0, rangos: 2 }] };
+        const gato = construirFamiliarParaGuardar(suyo, delAmo, tablaDelFamiliar(progresion, BASICA, 1));
+        expect(gato.habilidades?.map((h) => [h.idHabilidad, h.idExtra, h.rangos])).toEqual([[22, 5, 4], [7, -1, 6]]);
+    });
+
     it('el mago 11: la resistencia a conjuros, su nivel +5', () => {
         const gato = guardar(GATO, BASICA, 11, 40, 5);
         expect([gato.armaduraNatural, gato.inteligencia, gato.rc]).toEqual([6, 11, '16']);

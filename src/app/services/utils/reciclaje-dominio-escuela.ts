@@ -9,7 +9,7 @@ import { conLasAptitudesYDotesDelMotor, sinDecisionesDeDotesQueNoTiene } from '.
 import { nombreDeHabilidadConExtra } from './habilidad-extra-visible';
 import { coincideClaveEntidad } from './identidad-prerrequisitos';
 import { esLaEleccion, nivelDelOrden } from './niveles-creacion';
-import { claveDeHabilidadConExtra, extraComparable, normalizarTexto, toInt, toNumber } from './normalizacion';
+import { extraComparable, filaDeLaHabilidad, normalizarTexto, toInt, toNumber } from './normalizacion';
 import { limiteRangosHabilidad } from './puntos-habilidad';
 import { nombreConExtra } from './reciclaje-rasgos';
 import { escuelasProhibibles, esEspecializable, prohibidasAlEspecializarse } from './reglas-magia';
@@ -250,13 +250,11 @@ export function fichaConElDominio(entrada: PersonajeCreateRequestDto, plan: Plan
     conLasAptitudesYDotesDelMotor(col, colA, colD, (d) => origenes.has(normalizarTexto(`${d?.origen ?? ''}`)));
 
     // Si son de clase: lo que cambia el motor (las del dominio que sale dejan de serlo, las del que entra lo son).
-    const clave = claveDeHabilidadConExtra;
-    const previas = new Map<string, any>((colA.habilidades?.base ?? []).map((h: any) => [clave(h), h]));
     const base: any[] = (col.habilidades?.base ?? []).map((h: any) => ({ ...h }));
     (colD.habilidades?.base ?? []).forEach((h: any) => {
-        if (!!h?.clasea === !!previas.get(clave(h))?.clasea)
+        if (!!h?.clasea === !!filaDeLaHabilidad<any>(colA.habilidades?.base ?? [], h?.idHabilidad)?.clasea)
             return;
-        const fila = base.find((g) => clave(g) === clave(h));
+        const fila = filaDeLaHabilidad(base, h?.idHabilidad);
         if (fila)
             fila.clasea = !!h.clasea;
         else if (h.clasea)

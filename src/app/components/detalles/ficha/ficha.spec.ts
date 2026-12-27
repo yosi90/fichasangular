@@ -84,6 +84,7 @@ describe('Ficha de detalle: reglas', () => {
 
     it('textoPies enseña los pies con apóstrofo y nada sin un número mayor que 0', () => {
         expect(textoPies(30)).toBe("30'");
+        expect(textoPies(2.5)).toBe("2,5'");
         expect(textoPies(0)).toBeNull();
         expect(textoPies(null)).toBeNull();
     });

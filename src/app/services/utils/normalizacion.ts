@@ -56,6 +56,18 @@ export function claveDeHabilidadConExtra(h: { idHabilidad?: unknown; idExtra?: u
     return `${toInt(h?.idHabilidad)}:${extraComparable(h?.idExtra)}`;
 }
 
+/**
+ * La fila de una habilidad en las de una ficha (o las de una mascota), por su id: cada una va en una sola fila, que la API
+ * rechaza dos (`habilidad_repetida`). La segunda Artesanía es otra habilidad, con el suyo. Con `idExtra`, si es de verdad,
+ * la fila toma esa especialidad (la que estaba por elegir y se elige ahora).
+ */
+export function filaDeLaHabilidad<T extends { idHabilidad?: unknown; idExtra?: unknown; }>(filas: readonly T[], idHabilidad: unknown, idExtra?: unknown): T | undefined {
+    const fila = filas.find((h) => toInt(h?.idHabilidad) === toInt(idHabilidad));
+    if (fila && extraComparable(idExtra) > 0)
+        fila.idExtra = idExtra;
+    return fila;
+}
+
 /** El entero (truncado) que representa `value` si es mayor que 0 (los ids), o `null` si no lo es o no es un número. */
 export function toPositiveInt(value: unknown): number | null {
     const parsed = Math.trunc(Number(value));

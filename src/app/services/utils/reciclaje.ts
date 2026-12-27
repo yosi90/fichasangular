@@ -13,7 +13,7 @@ import { textoConSigno } from './equipo-texto';
 import { esLaHabilidad, idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from './habilidad-extra-visible';
 import { laNombraLaClase, referenciaDeHabilidad } from './habilidades-de-clase';
 import { unirMarcas } from './manuales-campana';
-import { claveDeHabilidadConExtra, extraComparable, mismoExtra, normalizarTexto, toInt, toNumber } from './normalizacion';
+import { claveDeHabilidadConExtra, extraComparable, filaDeLaHabilidad, mismoExtra, normalizarTexto, toInt, toNumber } from './normalizacion';
 import { limiteRangosHabilidad } from './puntos-habilidad';
 import type { ConocidosQueFaltan } from './reglas-magia';
 import {
@@ -349,7 +349,7 @@ export function fichaConElReciclaje(entrada: PersonajeCreateRequestDto, reciclaj
         const origen = base.find((h) => clave(h) === clave(reciclaje.quita));
         if (origen)
             origen.rangos = Math.max(0, toInt(origen.rangos) - rangos);
-        const destino = base.find((h) => clave(h) === clave(reciclaje.pone));
+        const destino = filaDeLaHabilidad(base, reciclaje.pone.idHabilidad, reciclaje.pone.idExtra);
         if (destino)
             destino.rangos = toInt(destino.rangos) + rangos;
         else

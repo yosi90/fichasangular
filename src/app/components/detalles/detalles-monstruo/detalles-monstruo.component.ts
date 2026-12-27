@@ -15,6 +15,7 @@ import {
     sortilegasVisibles,
     textoDato,
     unirTipo,
+    textoPies,
 } from 'src/app/components/detalles/ficha';
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
@@ -468,13 +469,11 @@ export class DetallesMonstruoComponent implements OnInit, OnDestroy {
 
     /** «5' / 5'», o solo el que tenga valor. */
     private espacioYAlcance(): DatoFicha {
-        const espacio = toNumber(this.monstruoData?.Espacio);
-        const alcance = toNumber(this.monstruoData?.Alcance);
-        if (espacio > 0 && alcance > 0)
-            return { etiqueta: 'Espacio / alcance', valor: `${espacio}' / ${alcance}'` };
-        if (espacio > 0)
-            return { etiqueta: 'Espacio', valor: `${espacio}'` };
-        return { etiqueta: 'Alcance', valor: alcance > 0 ? `${alcance}'` : null };
+        const espacio = textoPies(this.monstruoData?.Espacio);
+        const alcance = textoPies(this.monstruoData?.Alcance);
+        if (espacio && alcance)
+            return { etiqueta: 'Espacio / alcance', valor: `${espacio} / ${alcance}` };
+        return espacio ? { etiqueta: 'Espacio', valor: espacio } : { etiqueta: 'Alcance', valor: alcance };
     }
 
     private calcularResumen(): DatoFicha[] {
