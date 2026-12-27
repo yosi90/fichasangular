@@ -1907,6 +1907,37 @@ describe('Tanda 8u: la familiaridad con armas de la raza y las competencias de t
         expect((enano as any).doteAdmiteElArma(competenciaMarcial, 12)).toBeFalse();
     });
 
+    it('la familiaridad racial cuenta como Competencia con arma exótica si es competente con el arma (Manual del jugador, pág. 13)', () => {
+        const competenciaExotica = {
+            ...competenciaMarcial, Id: 301, Nombre: 'Competencia con arma exótica', Tipos_arma_del_extra: [{ Id: EXOTICA, Nombre: 'Exótica' }],
+            Competencias_otorgadas: { Armas: [{ Id: 0, Nombre: 'Elegir', Arma_comodin: 'elegir' }], Grupos_arma: [] },
+        } as any;
+        const enano = crearServicio({});
+        enano.seleccionarRaza({
+            ...crearRaza(), Id: 3, Nombre: 'Enano',
+            Armas_como_tipo: [{ Arma: { Id: 64, Nombre: 'Urgrosh enano' }, Tipo: { Id: MARCIAL, Nombre: 'Marcial' } }],
+        } as Raza);
+        enano.setCatalogoArmasDotes(armas);
+        enano.setCatalogoDotes([competenciaExotica, competenciaMarcial]);
+        const cuenta = (idDote: number, idArma: number) => (enano as any).suRazaDaLaCompetenciaDe(idDote, idArma);
+        expect(cuenta(301, 64)).toBeFalse();
+        enano.PersonajeCreacion.competencia_arma = [{ Id: 64, Nombre: 'Urgrosh enano' }] as any;
+        expect([cuenta(301, 64), cuenta(301, 0), cuenta(301, 5), cuenta(302, 64)]).toEqual([true, true, false, false]);
+    });
+
+    it('el arma predilecta de su deidad, si una de sus clases la da (el alma predilecta)', () => {
+        const service = crearServicio({});
+        service.setCatalogoArmasDotes(armas);
+        service.setCatalogoClases([clase({ Id: 60, Nombre: 'Alma predilecta', Competencia_arma_deidad: true }), clase({ Id: 61, Nombre: 'Otra' })]);
+        spyOn<any>(service, 'obtenerDeidadSeleccionada').and.returnValue({ Id: 4, Nombre: 'Heironeous', Arma: { Id: 5, Nombre: 'Espada larga' } });
+        const ids = (Id: number, Nombre: string) => {
+            service.PersonajeCreacion.desgloseClases = [{ Id, Nombre, Nivel: 1 }] as any;
+            return (service as any).resolverCompetenciasArmasActuales().map((arma: any) => arma.id);
+        };
+        expect(ids(60, 'Alma predilecta')).toEqual([5]);
+        expect(ids(61, 'Otra')).toEqual([]);
+    });
+
     it('E5: las competencias de una aptitud que no da ninguna de sus clases salen del catálogo de aptitudes', () => {
         const service = crearServicio({});
         service.setCatalogoArmasDotes(armas);
