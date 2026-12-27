@@ -41,9 +41,15 @@ export interface NivelDeSustitucion {
 /** Una opción del selector del nivel: el nivel del juego y lo que dicen sus requisitos. */
 export type OpcionDeSustitucion = NivelDeSustitucion & EvaluacionRequisitosSustitucion;
 
+const PREFIJO_ORIGEN = 'Sustitución ';
+
 /** El origen de las habilidades de clase de un juego (`habilidadesDeClasePorOrigen` del motor). */
 export function origenDeSustitucion(juego: SustitucionDetalle): string {
-    return `Sustitución ${toInt(juego?.Id)}`;
+    return `${PREFIJO_ORIGEN}${toInt(juego?.Id)}`;
+}
+
+export function esOrigenDeSustitucion(origen: string): boolean {
+    return origen.startsWith(PREFIJO_ORIGEN);
 }
 
 /** Los juegos de la clase (vacío si no tiene o si la caché es de antes de la versión 26). */

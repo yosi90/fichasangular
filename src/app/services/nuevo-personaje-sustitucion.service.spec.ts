@@ -180,6 +180,21 @@ describe('Los niveles de sustitución en el motor (R8)', () => {
         expect(svc.getOrdenNiveles()[0].idNivelSustitucion).toBeUndefined();
     });
 
+    it('el Saber que da a elegir el juego se elige al tomarlo, aunque no lleve rangos (el pícaro replicante)', () => {
+        const api = guerreroConSustitucionApi();
+        api.Sustituciones[0].Habilidades = [{ Habilidad: { Id: 21, Nombre: 'Saber' }, Extra: { Id: 0, Nombre: 'Elegir' }, Quita: false }];
+        const clase = normalizeClase({ Nivel_max_claseo: 20, ...api });
+        const svc = crear(ENANO);
+        svc.setCatalogoClases([clase]);
+        expect(svc.elegirSustitucionSiguienteNivel(clase, 11)).toBeTrue();
+        expect(svc.aplicarSiguienteNivelClase(clase, null, null, false, null, null).aplicado).toBeTrue();
+        svc.iniciarDistribucionHabilidadesPorClase(clase);
+        const saber = svc.PersonajeCreacion.Habilidades.find((h) => toInt(h.Id) === 21)!;
+        expect([saber.Rangos, svc.esExtraHabilidadPendienteParaSesion(saber)]).toEqual([0, true]);
+        expect(svc.setExtraHabilidad(claveHabilidad(saber), 'Dungeons')).toBeTrue();
+        expect(svc.esExtraHabilidadPendienteParaSesion(saber)).toBeFalse();
+    });
+
     it('el enano guerrero 1 de sustitución: su DG, sus rasgos, sin la dote adicional ni las hachas, y lo que se manda', () => {
         const svc = crear(ENANO);
         expect(svc.elegirSustitucionSiguienteNivel(GUERRERO, 11)).toBeTrue();

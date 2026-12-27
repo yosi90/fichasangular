@@ -267,7 +267,7 @@ import {
     ContextoRequisitosSustitucion, EvaluacionRequisitosSustitucion, MOTIVO_SUSTITUCION_SIN_DOMINIOS, NivelDeSustitucion, NivelSustitucionTomado, OpcionDeSustitucion, cambiosDeLaListaDeConjuros,
     competenciasQueQuita, especialesDeSusSustituciones, multiplicarCifra, nivelDeSustitucion,
     conjurosConocidosDelNivel, dadoDelNivel, detalleConSustituciones, evaluarRequisitosDeSustitucion, habilidadesDelJuego,
-    listadoConSustituciones, moldeadoDeSusSustituciones, opcionesDeSustitucion, origenDeSustitucion, puntosHabilidadDelNivel,
+    listadoConSustituciones, moldeadoDeSusSustituciones, opcionesDeSustitucion, esOrigenDeSustitucion, origenDeSustitucion, puntosHabilidadDelNivel,
     conjurosDelLibroQueQuita, dominiosDeLaSustitucion, doteDeLaQueTomaElExtra, quitaLaEscuela, sustitucionDelNivel, sustitucionesDeLaClase,
 } from './utils/niveles-sustitucion';
 
@@ -1824,6 +1824,8 @@ export class NuevoPersonajeService {
     private leyendoFichaGuardada = false;
     /** Los huecos tomados por la lista de habilidades de clase que se está aplicando (`asegurarHabilidadesDeClase`). */
     private huecosDeEstaLista: Set<ClaveHabilidad> | null = null;
+    /** Las habilidades cuya especialidad se ha elegido en el reparto abierto. */
+    private readonly extrasElegidosEnLaSesion = new Set<ClaveHabilidad>();
     private firmasDotesPlantillaAplicadas = new Set<string>();
     /**
      * Las dotes condicionales de las plantillas (`Contexto.Solo_si_cumple`) que esperan a evaluarse: se dan después de
@@ -3829,6 +3831,9 @@ export class NuevoPersonajeService {
             this.estadoFlujo.habilidades.puntosTotales,
             this.estadoFlujo.habilidades.puntosRestantes + bajada * coste
         );
+        // Sin rangos otra vez, el hueco que se eligió en este reparto queda libre para otra especialidad.
+        if (habilidad.Rangos < 1 && toNumber(habilidad.Rangos_varios) === 0 && !habilidad.Extra_bloqueado && this.extrasElegidosEnLaSesion.delete(clave))
+            habilidad.Extra = '';
         return true;
     }
 
@@ -3949,6 +3954,7 @@ export class NuevoPersonajeService {
             return false;
 
         habilidad.Extra = extraLimpio;
+        this.extrasElegidosEnLaSesion.add(clave);
         return true;
     }
 
@@ -4440,6 +4446,7 @@ export class NuevoPersonajeService {
             rangosIniciales[claveHabilidad(habilidad)] = Math.max(0, toInt(habilidad?.Rangos));
         });
 
+        this.extrasElegidosEnLaSesion.clear();
         this.estadoFlujo.habilidades = {
             activa: true,
             origen,
@@ -9712,12 +9719,12 @@ export class NuevoPersonajeService {
 
     /**
      * Los huecos con la especialidad que les puso un bonificador vuelven a estar por elegir antes de repartir otra vez los
-     * bonificadores: así no se queda el de una plantilla o un rasgo que ya no tiene. Los que ya son de clase o tienen rangos
-     * se quedan como están.
+     * bonificadores: así no se queda el de una plantilla o un rasgo que ya no tiene. Los que tienen rangos se quedan como
+     * están.
      */
     private liberarHuecosDeBonificadores(): void {
         (this.personajeCreacion.Habilidades ?? [])
-            .filter((habilidad) => habilidad.Extra_por_bonificador && !habilidad.Clasea && toNumber(habilidad.Rangos) <= 0)
+            .filter((habilidad) => habilidad.Extra_por_bonificador && toNumber(habilidad.Rangos) <= 0)
             .forEach((habilidad) => {
                 habilidad.Extra = '';
                 habilidad.Extra_bloqueado = false;
@@ -10333,17 +10340,16 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * La habilidad pide su extra (qué Saber) y aún no lo tiene. Un hueco que es de clase solo por su familia (la segunda
-     * Artesanía de un guerrero) no lo pide hasta que se usa.
+     * La habilidad pide su extra (qué Saber) y aún no lo tiene: tiene rangos o un bonificador que va a una sola. Uno de clase
+     * sin rangos se queda libre (los cinco Saberes de un mago), salvo el que da a elegir un juego de sustitución al tomarlo.
      */
     esExtraHabilidadPendienteParaSesion(habilidad: Personaje['Habilidades'][number]): boolean {
         if (!this.esExtraElegibleParaSesion(habilidad))
             return false;
         const clave = claveHabilidad(habilidad);
-        const conHueco = habilidad.Clasea || toNumber(habilidad.Rangos) > 0 || toNumber(habilidad.Rangos_varios) !== 0
-            || [this.estadoFlujo.habilidades.classSkillTemporales, this.estadoFlujo.habilidades.deClaseEnLaSesion ?? [],
-                ...Object.values(this.habilidadesDeClasePorOrigen)].some((claves) => claves.includes(clave));
-        if (!conHueco)
+        const enUso = toNumber(habilidad.Rangos) > 0 || toNumber(habilidad.Rangos_varios) !== 0
+            || Object.entries(this.habilidadesDeClasePorOrigen).some(([origen, claves]) => esOrigenDeSustitucion(origen) && claves.includes(clave));
+        if (!enUso)
             return false;
         if (!toBoolean(habilidad?.Soporta_extra))
             return false;
@@ -10423,8 +10429,8 @@ export class NuevoPersonajeService {
 
     /**
      * El hueco de la familia para lo que se otorga. Con una especialidad fija (Saber (los planos)), la cuenta la habilidad y
-     * no el hueco: si el personaje ya la tiene en uno, es ese; si no, uno libre que no tenga ya otra especialidad elegida (para
-     * un bonificador, si no queda otro, uno de clase que está por elegir y sin rangos).
+     * no el hueco: si el personaje ya la tiene en uno, es ese; si no, uno libre que no tenga ya otra especialidad elegida y, si
+     * no queda otro, uno de clase que está por elegir y sin rangos (al leer una ficha guardada, solo para un bonificador).
      */
     private resolverSlotFamiliaParaOtorgamiento(
         familia: readonly number[],
@@ -10458,7 +10464,7 @@ export class NuevoPersonajeService {
         if (preferida && slots.some((item) => claveHabilidad(item) === clavePreferida) && !ocupado(preferida))
             return preferida;
 
-        const porElegir = paraClasea || extraFijoNorm.length < 1 ? undefined
+        const porElegir = (paraClasea && this.leyendoFichaGuardada) || extraFijoNorm.length < 1 ? undefined
             : slots.find((slot) => toNumber(slot?.Rangos) <= 0 && !extraHabilidadElegido(`${slot?.Extra ?? ''}`));
         return slots.find((slot) => !ocupado(slot)) ?? porElegir ?? sinTomar[0] ?? null;
     }

@@ -7130,7 +7130,7 @@ describe('NuevoPersonajeService (habilidades flujo)', () => {
         expect(svc.cerrarDistribucionHabilidades()).toBeNull();
     });
 
-    it('bloquea cierre si una habilidad clásea con soporte de extra no tiene extra seleccionado', () => {
+    it('una habilidad clásea pide su extra con rangos; sin ellos, el hueco queda libre', () => {
         const svc = new NuevoPersonajeService();
         svc.setCatalogoHabilidades([
             {
@@ -7146,15 +7146,25 @@ describe('NuevoPersonajeService (habilidades flujo)', () => {
         ]);
         svc.seleccionarRaza(crearRazaConDgs({
             Habilidades: {
-                Base: [{ Id_habilidad: 6, Habilidad: 'Conocimiento arcano', Cantidad: 1 }],
+                Base: [{ Id_habilidad: 6, Habilidad: 'Conocimiento arcano', Cantidad: 0 }],
                 Custom: [],
             },
         } as any));
         svc.iniciarDistribucionHabilidadesPorRazaDG();
-        svc.EstadoFlujo.habilidades.puntosRestantes = 0;
+        const clave = claveDeHabilidad(6, false);
+        const conPuntos = (puntos: number) => svc.EstadoFlujo.habilidades.puntosRestantes = puntos;
 
+        conPuntos(0);
+        expect(svc.puedeCerrarDistribucionHabilidades()).toBeTrue();
+        conPuntos(1);
+        expect(svc.ajustarRangoHabilidad(clave, 1)).toBeTrue();
         expect(svc.puedeCerrarDistribucionHabilidades()).toBeFalse();
-        expect(svc.setExtraHabilidad(claveDeHabilidad(6, false), 'Planos')).toBeTrue();
+        expect(svc.setExtraHabilidad(clave, 'Planos')).toBeTrue();
+        expect(svc.puedeCerrarDistribucionHabilidades()).toBeTrue();
+        // Al quitar su último rango, la especialidad que se eligió aquí se va con él.
+        expect(svc.ajustarRangoHabilidad(clave, -1)).toBeTrue();
+        expect(svc.PersonajeCreacion.Habilidades.find((h) => h.Id === 6)?.Extra).toBe('');
+        conPuntos(0);
         expect(svc.puedeCerrarDistribucionHabilidades()).toBeTrue();
     });
 
@@ -7899,6 +7909,50 @@ describe('NuevoPersonajeService (habilidades flujo)', () => {
             [33, 34, 35, 36].forEach((id) => poner(id, 'Elegir', 0, true));
             darDote(autonomo());
             expect(saberes()).toEqual(['Arcano:0', 'Psiónica:2', 'Elegir:0', 'Elegir:0', 'Elegir:0']);
+        });
+
+        describe('los cinco Saberes de clase de un mago', () => {
+            const MAGO = crearClaseBase({ Id: 9, Nombre: 'Mago', Puntos_habilidad: { Id: 1, Valor: 2 }, Habilidades: {
+                Base: [32, 33, 34, 35, 36].map((id, i) => ({ Id_habilidad: id, Habilidad: `Saber ${i + 1}`, Id_extra: 0, Extra: 'Elegir', Extra_comodin: 'elegir' })), Custom: [] } } as any);
+            const DRUIDA = crearClaseBase({ Id: 5, Nombre: 'Druida', Puntos_habilidad: { Id: 1, Valor: 2 }, Habilidades: {
+                Base: [{ Id_habilidad: 32, Habilidad: 'Saber 1', Id_extra: 57, Extra: 'Naturaleza' }], Custom: [] } } as any);
+            const nivel = (clase: Clase) => {
+                expect(svc.aplicarSiguienteNivelClase(clase).aplicado).toBeTrue();
+                svc.iniciarDistribucionHabilidadesPorClase(clase);
+            };
+            const arcano = () => {
+                svc.EstadoFlujo.habilidades.puntosRestantes = 1;
+                expect(svc.ajustarRangoHabilidad(claveDeHabilidad(32, false), 1)).toBeTrue();
+                expect(svc.faltaParaCerrarHabilidades().sinExtra?.Id).toBe(32);
+                expect(svc.setExtraHabilidad(claveDeHabilidad(32, false), 'Arcano')).toBeTrue();
+                expect(svc.cerrarDistribucionHabilidades()).not.toBeNull();
+            };
+
+            beforeEach(() => {
+                svc.setCatalogoClases([MAGO, DRUIDA]);
+                nivel(MAGO);
+            });
+
+            it('solo pide el que tiene rangos, y Autónomo suma a Saber (psiónica) en uno libre, que se libera sin la dote', () => {
+                arcano();
+                darDote(autonomo());
+                svc.recalcularEfectosVentajas();
+                expect(saberes().map((s) => s.replace('Elegir', ''))).toEqual(['Arcano:0', 'Psiónica:2', ':0', ':0', ':0']);
+                expect(con(33).Clasea).toBeTrue();
+                expect(svc.quitarDoteDeLaFicha(485, 0, 'Nivel 1')).toBeTrue();
+                svc.recalcularEfectosVentajas();
+                expect(saberes().map((s) => s.replace('Elegir', ''))).toEqual(['Arcano:0', ':0', ':0', ':0', ':0']);
+                expect(con(33).Extra_bloqueado).toBeFalse();
+            });
+
+            it('al hacerse druida, Saber (naturaleza) toma uno libre y le cuesta 1 punto', () => {
+                arcano();
+                nivel(DRUIDA);
+                expect(saberes().map((s) => s.replace('Elegir', ''))).toEqual(['Arcano:0', 'Naturaleza:0', ':0', ':0', ':0']);
+                expect(svc.obtenerCosteRangoHabilidad(claveDeHabilidad(33, false))).toBe(1);
+                expect(svc.obtenerCosteRangoHabilidad(claveDeHabilidad(32, false))).toBe(2);
+                expect(svc.faltaParaCerrarHabilidades().sinExtra).toBeNull();
+            });
         });
 
         it('una dote: sin huecos no pisa otra especialidad ni suma a otra, y queda apuntado con la suya', () => {
