@@ -4284,7 +4284,7 @@ describe('NuevoPersonajeComponent', () => {
                 Entrenada: false,
                 Car: 'Inteligencia',
                 Mod_car: 0,
-                Rangos: 0,
+                Rangos: 1,
                 Rangos_varios: 0,
                 Extra: '',
                 Varios: '',
