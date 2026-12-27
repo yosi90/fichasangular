@@ -31,20 +31,24 @@ const ORCOS = {
 const racial = (Id: number, Nombre: string, extra: Record<string, any> = {}): RacialDetalle => normalizeRacial({ Id, Nombre, ...extra });
 
 /** Lo que suman a una habilidad lo de la raza (ya sumado) y lo de sus rasgos, sin apilar (`rangos_que_cuentan` de la API). */
-const rangosQueCuentan = (deLaRaza: number, deLosRasgos: number[]): number => sinApilarRaciales<string>({
+const rangosQueCuentan = (deLaRaza: number, deLosRasgos: number[], queSeSuman: number[] = []): number => sinApilarRaciales<string>({
     h: [
         ...(deLaRaza !== 0 ? [{ valor: deLaRaza, origen: 'Raza', racial: 'raza' as const }] : []),
         ...deLosRasgos.map((valor) => ({ valor, origen: 'Rasgo', racial: 'rasgo' as const })),
+        ...queSeSuman.map((valor) => ({ valor, origen: 'Línea de sangre' })),
     ],
 })['h'].reduce((suma, b) => suma + b.valor, 0);
 
 describe('habilidades-raciales', () => {
-    it('los bonificadores raciales no se apilan: lo mayor entre la raza y sus rasgos; los penalizadores, todos', () => {
+    it('los bonificadores raciales no se apilan: el mayor entre la raza y sus rasgos, y el peor penalizador', () => {
         expect(rangosQueCuentan(2, [2])).toBe(2);
         expect(rangosQueCuentan(2, [4])).toBe(4);
         expect(rangosQueCuentan(0, [2, 4])).toBe(4);
         expect(rangosQueCuentan(3, [2])).toBe(3);
         expect(rangosQueCuentan(2, [-4])).toBe(-2);
+        expect(rangosQueCuentan(-2, [-4, -1])).toBe(-4);
+        expect(rangosQueCuentan(-2, [-1])).toBe(-2);
+        expect(rangosQueCuentan(-2, [], [1])).toBe(-1);
         expect(rangosQueCuentan(0, [])).toBe(0);
         const bonos = sinApilarRaciales<string>({
             'b:2': [{ valor: 2, origen: 'Gnomo', racial: 'raza' }, { valor: 2, origen: '+2 a artesanía alquimia', racial: 'rasgo' }, { valor: 2, origen: 'Dote' }],

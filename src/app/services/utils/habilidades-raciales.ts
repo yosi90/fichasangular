@@ -18,8 +18,8 @@ import { frasesVisibles } from 'src/app/services/utils/texto-visible';
  * - la `Cantidad` (`Rangos`) de las habilidades de un rasgo se suma como la de las habilidades de la raza: las que cuentan
  *   siempre (`Condicion` `null`) a los rangos varios, con el nombre del rasgo; las demás, aparte y sin sumar;
  * - todas son bonificadores raciales y los del mismo tipo no se apilan (Manual del jugador, «Bonificadores»): entre lo que
- *   da la raza a una habilidad (sumado como siempre) y lo que dan sus rasgos (el mayor), cuenta lo mayor; los
- *   penalizadores y los que no son raciales (`Se_suma`: la afinidad de una línea de sangre), todos;
+ *   da la raza a una habilidad (sumado como siempre) y lo que dan sus rasgos, cuentan el mayor bonificador y el peor
+ *   penalizador; los que no son raciales (`Se_suma`: la afinidad de una línea de sangre), todos;
  * - los `Bonificadores_condicionales` de un rasgo (el +1 al ataque contra orcos y trasgoides) se enseñan aparte y no se
  *   suman a ninguna cifra; los de siempre (sin `Condicion`), sí, a la cifra que dice su objetivo (`Cifra_ficha`): a la CA
  *   con su tipo, apilados con la armadura natural, el desvío y los varios de la raza (la esquiva +4 del svirfneblin;
@@ -126,20 +126,22 @@ export function habilidadesDeRasgos(raciales: RacialDetalle[] | null | undefined
 }
 
 /**
- * Los bonos de cada habilidad sin apilar los raciales: entre los positivos de la raza (`racial: 'raza'`, sumados como
- * siempre) y el mayor de los de sus rasgos (`racial: 'rasgo'`), cuentan los que suman más (si empatan, los de la raza);
- * los demás bonos (dotes, aptitudes, plantillas, ventajas) y los penalizadores raciales, todos. No cambia la entrada.
+ * Los bonos de cada habilidad sin apilar los raciales: entre lo de la raza (`racial: 'raza'`, sumado como siempre) y lo
+ * de sus rasgos (`racial: 'rasgo'`), cuentan el mayor bonificador y el peor penalizador (si empatan, lo de la raza); los
+ * demás bonos (dotes, aptitudes, plantillas, ventajas), todos. No cambia la entrada.
  */
 export function sinApilarRaciales<K extends string>(bonos: Record<K, HabilidadBonoVario[]>): Record<K, HabilidadBonoVario[]> {
     const salida = {} as Record<K, HabilidadBonoVario[]>;
     (Object.keys(bonos) as K[]).forEach((clave) => {
         const lista = bonos[clave] ?? [];
-        const positivo = (b: HabilidadBonoVario, de: 'raza' | 'rasgo') => b.racial === de && toNumber(b.valor) > 0;
-        const deLaRaza = lista.filter((b) => positivo(b, 'raza')).reduce((a, b) => a + toNumber(b.valor), 0);
-        const mayor = lista.filter((b) => positivo(b, 'rasgo'))
-            .reduce<HabilidadBonoVario | null>((m, b) => (!m || toNumber(b.valor) > toNumber(m.valor) ? b : m), null);
-        const ganaElRasgo = !!mayor && toNumber(mayor.valor) > deLaRaza;
-        salida[clave] = lista.filter((b) => positivo(b, 'raza') ? !ganaElRasgo : positivo(b, 'rasgo') ? ganaElRasgo && b === mayor : true);
+        const deLaRaza = lista.filter((b) => b.racial === 'raza').reduce((a, b) => a + toNumber(b.valor), 0);
+        // De los rasgos, el que supera a la raza (y a los demás) por arriba y por abajo; a igualdad, queda lo de la raza.
+        const gana = (signo: 1 | -1) => lista.filter((b) => b.racial === 'rasgo').reduce<HabilidadBonoVario | null>(
+            (m, b) => (toNumber(b.valor) * signo > (m ? toNumber(m.valor) * signo : Math.max(0, deLaRaza * signo)) ? b : m), null);
+        const mayor = gana(1);
+        const peor = gana(-1);
+        const superada = deLaRaza > 0 ? !!mayor : deLaRaza < 0 && !!peor;
+        salida[clave] = lista.filter((b) => b.racial === 'raza' ? !superada : b.racial === 'rasgo' ? b === mayor || b === peor : true);
     });
     return salida;
 }
