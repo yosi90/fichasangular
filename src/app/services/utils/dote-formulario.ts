@@ -1,11 +1,14 @@
 import { Dote } from 'src/app/interfaces/dote';
+import { PrerrequisitoItem } from 'src/app/interfaces/prerrequisito';
 import { PrerequisiteRowModel, PrerequisiteType } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-editor.models';
-import { getPrerequisiteDefinition } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-editor.registry';
-import { ID_DE_LECTURA, filaDeLectura } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-lectura';
+import { getPrerequisiteDefinition, tienePrerequisiteDefinition } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-editor.registry';
+import { ID_DE_LECTURA, filaDeLectura, partesDeLectura } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-lectura';
 import { LISTAS_DE_EXTRAS_DISPONIBLES, ListaDeExtrasDisponibles } from './dote-mapper';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA } from './habilidad-extra-visible';
-import { toInt, toText } from './normalizacion';
+import { CLAVES_PRERREQUISITOS_INCARNUM } from './incarnum';
+import { toInt } from './normalizacion';
 import { textosDistintos } from './orden-texto';
+import { frasePrerrequisito } from './prerrequisito-frase';
 import { MODIFICADORES_DE_PUNTOS_PODER } from './reserva-psionica';
 
 /**
@@ -35,10 +38,14 @@ export interface ModificadorFila {
 
 /**
  * Un prerrequisito que el editor compartido no puede enseñar como fila y que se devuelve tal cual al guardar: los que
- * apuntan al comodín 0 de su catálogo (la «Competencia con el arma elegida» de Soltura con un arma, `Id_arma` 0).
+ * apuntan al comodín 0 de su catálogo (la «Competencia con el arma elegida» de Soltura con un arma, `Id_arma` 0) y los de un
+ * tipo que la dote no ofrece o que el editor no sabe editar (una cifra de la ficha, `ficha`): con `fila`, se escribe como las
+ * demás; sin ella, va `item` como llegó.
  */
 export interface PrerrequisitoConservado {
-    fila: PrerequisiteRowModel;
+    clave: string;
+    item: PrerrequisitoItem;
+    fila?: PrerequisiteRowModel;
     frase: string;
 }
 
@@ -128,10 +135,10 @@ export function gruposExcluyentesDelCatalogo(dotes: readonly Pick<Dote, 'Prerreq
 }
 
 /**
- * Los prerrequisitos de la dote como filas del editor compartido, de los tipos que edita la dote (`tipos`): los demás
- * (los de Magic of Incarnum y la psiónica) no los escribe el alta y la edición los conserva. Las filas que apuntan al
- * comodín 0 de su catálogo y que el editor no puede elegir (los que no tienen `comodinLabel` en el registro) van aparte
- * (`conservados`), con la `Frase` de la API, y también los rangos en una habilidad personalizada (`Custom`); la «Competencia con el arma elegida» ya es una fila.
+ * Los prerrequisitos de la dote como filas del editor compartido, de los tipos que edita la dote (`tipos`). Los de Magic of
+ * Incarnum no van: no los escribe el alta y la edición los conserva. Van aparte (`conservados`), con la `Frase` de la API,
+ * los de los demás tipos, porque la edición borra los que no recibe; las filas que apuntan al comodín 0 de su catálogo y que
+ * el editor no puede elegir (los que no tienen `comodinLabel` en el registro), y también los rangos en una habilidad personalizada (`Custom`); la «Competencia con el arma elegida» ya es una fila.
  */
 export function prerrequisitosDeDote(
     dote: Dote,
@@ -142,15 +149,26 @@ export function prerrequisitosDeDote(
     const conservados: PrerrequisitoConservado[] = [];
     Object.entries(dote?.Prerrequisitos ?? {}).forEach(([clave, items]) => {
         const tipo = clave as PrerequisiteType;
-        if (!tipos.has(tipo))
+        if (CLAVES_PRERREQUISITOS_INCARNUM.some((incarnum) => incarnum === clave))
             return;
         (items ?? []).forEach((item) => {
-            const fila = filaDeLectura(tipo, item, uid());
+            const frase = frasePrerrequisito(clave, item);
+            if (!tienePrerequisiteDefinition(tipo)) {
+                conservados.push({ clave, item, frase });
+                return;
+            }
+            const partes = partesDeLectura(tipo, item).map((parte) => filaDeLectura(tipo, parte, uid()));
+            const [fila] = partes;
+            if (!fila) {
+                conservados.push({ clave, item, frase });
+                return;
+            }
             const definicion = getPrerequisiteDefinition(tipo);
-            if (fila.custom || ID_DE_LECTURA[tipo] && fila.id <= 0 && tipo !== 'dote' && tipo !== 'clase_especial' && !definicion.isComplete(fila))
-                conservados.push({ fila, frase: toText(item?.Frase).trim() || definicion.label });
+            if (!tipos.has(tipo) || fila.custom
+                || ID_DE_LECTURA[tipo] && fila.id <= 0 && tipo !== 'dote' && tipo !== 'clase_especial' && !definicion.isComplete(fila))
+                conservados.push({ clave, item, fila, frase });
             else
-                filas.push(fila);
+                filas.push(...partes);
         });
     });
     return { filas, conservados };

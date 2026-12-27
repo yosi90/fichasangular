@@ -16,10 +16,11 @@
     </div>
 
     <div class="prereq-row" *ngFor="let row of group.rows; trackBy: trackByRow">
-        <ng-container [ngSwitch]="group.definition.editorKind">
+        <div class="prereq-row__editores" [ngSwitch]="group.definition.editorKind">
             <app-prerrequisito-flag-editor
                 *ngSwitchCase="'flag-only'"
                 [row]="row"
+                [conCampos]="group.campos.length > 0"
                 [disabled]="disabled || loading"
                 (patchChange)="updateRow(row.uid, $event)">
             </app-prerrequisito-flag-editor>
@@ -84,7 +85,17 @@
                 [disabled]="disabled || loading"
                 (patchChange)="updateRow(row.uid, $event)">
             </app-prerrequisito-special-editor>
-        </ng-container>
+
+            <app-prerrequisito-fields-editor
+                *ngIf="group.campos.length > 0"
+                [row]="row"
+                [fields]="group.campos"
+                [catalogo]="catalogoPorClave"
+                [conCombinacion]="group.definition.editorKind === 'fields-only'"
+                [disabled]="disabled || loading"
+                (patchChange)="updateRow(row.uid, $event)">
+            </app-prerrequisito-fields-editor>
+        </div>
 
         <button type="button" mat-icon-button class="row-action-btn" (click)="removeRow(row.uid)" [disabled]="disabled || loading">
             <mat-icon>delete</mat-icon>

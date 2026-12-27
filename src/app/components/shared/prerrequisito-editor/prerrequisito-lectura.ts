@@ -1,7 +1,7 @@
 import { PrerrequisitoItem } from 'src/app/interfaces/prerrequisito';
 import { idsUnicosOrdenados, toBoolean, toInt, toIntOrNull } from 'src/app/services/utils/normalizacion';
 import { PrerequisiteRowModel, PrerequisiteType } from './prerrequisito-editor.models';
-import { getPrerequisiteDefinition } from './prerrequisito-editor.registry';
+import { camposDeLectura, getPrerequisiteDefinition } from './prerrequisito-editor.registry';
 
 /**
  * La lectura de los prerrequisitos de la API como filas del editor compartido: dónde lee cada tipo, en la forma de
@@ -30,9 +30,10 @@ export const ID_DE_LECTURA: Partial<Readonly<Record<PrerequisiteType, string>>> 
     criaturas_compatibles: 'Id_tipo_compatible',
     deidad: 'Id_deidad',
     dominio: 'Id_dominio',
+    enemigo_predilecto: 'Id_enemigo',
     dote: 'Id_dote_prerrequisito',
     escuela_nivel: 'Id_escuela',
-    genero: 'Genero',
+    genero: 'Id_genero',
     habilidad: 'Id_habilidad',
     idioma: 'Id_idioma',
     lanz_espontaneo: 'Id_conjuro',
@@ -90,8 +91,8 @@ export const VALOR_DE_LECTURA: Partial<Readonly<Record<PrerequisiteType, string>
 
 /**
  * Las claves con las que un catálogo lee algún tipo distinto de las tablas comunes (`ID_DE_LECTURA` y
- * `VALOR_DE_LECTURA`): la clase lee el ataque base y el nivel de la escuela de `Cantidad` y los rangos de la habilidad de
- * `Rangos` (`LECTURA_DE_CLASE`, `clase-formulario.ts`).
+ * `VALOR_DE_LECTURA`): la clase lee el género de `Genero`, el ataque base y el nivel de la escuela de `Cantidad` y los
+ * rangos de la habilidad de `Rangos` (`LECTURA_DE_CLASE`, `clase-formulario.ts`).
  */
 export interface ClavesDeLectura {
     id?: Partial<Readonly<Record<PrerequisiteType, string>>>;
@@ -116,6 +117,22 @@ function extrasLeidos(item: PrerrequisitoItem): number[] {
 }
 
 /**
+ * Un prerrequisito de la lectura en las filas que necesita: una, salvo unas salvaciones que piden dos o tres a la vez
+ * (el protosacerdote: Fortaleza +3 y Voluntad +3), que son una fila por salvación. Vacío si no se puede decir con filas:
+ * esas mismas dentro de un grupo de alternativas, donde cada fila sería una alternativa más.
+ */
+export function partesDeLectura(tipo: PrerequisiteType, item: PrerrequisitoItem): PrerrequisitoItem[] {
+    if (tipo !== 'salvacion_minimo')
+        return [item];
+    const pedidas = SALVACIONES.map(claveDeSalvacion).filter((clave) => toInt(item?.[clave]) > 0);
+    if (pedidas.length < 2)
+        return [item];
+    if (toInt(item?.Opcional) > 0)
+        return [];
+    return pedidas.map((pedida) => ({ ...item, Fortaleza: 0, Reflejos: 0, Voluntad: 0, [pedida]: item[pedida] }));
+}
+
+/**
  * Un prerrequisito de la lectura (`item`) de ese tipo como fila del editor compartido, con su `uid` y su `Opcional`; con
  * las claves propias del catálogo (`claves`) donde las tenga.
  */
@@ -126,6 +143,9 @@ export function filaDeLectura(tipo: PrerequisiteType, item: PrerrequisitoItem, u
         tipo,
         opcional: Math.max(0, toInt(item?.Opcional)),
     };
+    const { fields } = getPrerequisiteDefinition(tipo);
+    if (fields)
+        fila.campos = camposDeLectura(fields, item);
     const claveId = claves.id?.[tipo] ?? ID_DE_LECTURA[tipo];
     if (claveId)
         fila.id = toInt(item?.[claveId]);

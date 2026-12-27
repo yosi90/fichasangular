@@ -44,16 +44,30 @@ export function opcionDeHabilidad(habilidad: { Id_habilidad?: unknown; Nombre?: 
     return { id: toInt(habilidad?.Id_habilidad), nombre: toText(habilidad?.Nombre) };
 }
 
+/** Las opciones de cada lista de extras del catálogo, para dar siempre las mismas. */
+const opcionesPorExtras = new WeakMap<object, PrerequisiteCatalogItem[]>();
+const SIN_OPCIONES: PrerequisiteCatalogItem[] = [];
+
 /**
  * Los extras de una habilidad del catálogo como opciones del editor de prerrequisitos («Extras pedidos»,
- * `getHabilidadExtraOptions` de su contexto), por nombre. Los usan la dote y la clase.
+ * `getHabilidadExtraOptions` de su contexto), por nombre. Los usan la dote y la clase. Da la misma lista mientras no
+ * cambian los extras: las plantillas la piden en cada pasada, y con opciones nuevas cada vez la lista de Material las
+ * rehace, pide otra pasada y la página se queda colgada.
  */
 export function opcionesDeExtrasDeHabilidad(habilidades: readonly HabilidadBasicaDetalle[], idHabilidad: number): PrerequisiteCatalogItem[] {
     const habilidad = habilidades.find((item) => toInt(item?.Id_habilidad, 0) === toInt(idHabilidad, 0));
-    return (habilidad?.Extras ?? [])
+    const extras = habilidad?.Extras;
+    if (!extras)
+        return SIN_OPCIONES;
+    const guardadas = opcionesPorExtras.get(extras);
+    if (guardadas)
+        return guardadas;
+    const opciones = extras
         .map((extra) => ({ id: toInt(extra?.Id_extra, -1), nombre: `${extra?.Extra ?? ''}`.trim() }))
         .filter((extra) => extra.id >= 0 && extra.nombre.length > 0)
         .sort((a, b) => compararTexto(a.nombre, b.nombre));
+    opcionesPorExtras.set(extras, opciones);
+    return opciones;
 }
 
 export interface ResolverExtraHabilidadOptions {

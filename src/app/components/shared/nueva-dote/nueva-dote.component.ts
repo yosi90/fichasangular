@@ -262,6 +262,9 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     private readonly prerrequisitosSoloClase = new Set<PrerequisiteType>([
         'conjuro_conocido',
         'conocer_poder_psionico',
+        'conjuros',
+        'enemigo_predilecto',
+        'competencia_armas',
         'genero',
         'lanzar_poder_psionico_nivel',
         'ex_clase',
@@ -411,6 +414,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         especialPermiteExtra: (idEspecial) => this.especialCatalogoPermiteExtra(idEspecial),
         // El tope de una característica (Truco adicional: Int 1 a 2; catalogos.md, «Los prerrequisitos de las dotes de monstruo»).
         admiteMaximoDeCaracteristica: () => true,
+        // El segundo tipo de «tantas dotes de un tipo o de otro».
+        getCatalogByKey: (clave) => clave === 'tipos_dote' ? this.tiposDoteCatalogoPrerrequisito : [],
         // Los grupos de dotes excluyentes que ya existen (`exclusiva`, por su nombre; contenido de los manuales, lote 1).
         getTextSuggestions: (type) => type === 'exclusiva' ? this.gruposExcluyentesCatalogo : [],
     };
@@ -1656,7 +1661,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             habilidades: this.habilidadesOtorgadasEditor,
             extras: this.construirExtrasDisponiblesPayload(),
             prerrequisitos: this.prerrequisitosEditor,
-            conservados: this.prerrequisitosConservados.map((conservado) => conservado.fila),
+            conservados: this.prerrequisitosConservados.map(({ fila, item }) => fila ?? item),
         });
     }
 
@@ -2209,10 +2214,10 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     /** Las filas del editor y, tal cual, los prerrequisitos que el editor no enseña (`prerrequisitosConservados`). */
     private construirPrerrequisitosPayload(): Record<string, Array<Record<string, any>>> {
         const payload = buildPrerequisitePayload(this.prerrequisitosEditor, this.prerrequisitosCatalogContext);
-        this.prerrequisitosConservados.forEach(({ fila }) => {
-            const entrada = getPrerequisiteDefinition(fila.tipo).toPayload(fila, this.prerrequisitosCatalogContext);
+        this.prerrequisitosConservados.forEach(({ clave, item, fila }) => {
+            const entrada = fila ? getPrerequisiteDefinition(fila.tipo).toPayload(fila, this.prerrequisitosCatalogContext) : item;
             if (entrada)
-                payload[fila.tipo] = [...(payload[fila.tipo] ?? []), entrada];
+                payload[clave] = [...(payload[clave] ?? []), entrada];
         });
         return payload;
     }

@@ -6,8 +6,10 @@ export type PrerequisiteCatalogKey =
     | 'clases'
     | 'conjuros'
     | 'deidades'
+    | 'descriptores'
     | 'dominios'
     | 'dotes'
+    | 'enemigos_predilectos'
     | 'escuelas'
     | 'especiales'
     | 'extras'
@@ -23,7 +25,9 @@ export type PrerequisiteCatalogKey =
     | 'subtipos'
     | 'tamanos'
     | 'tipos_criatura'
-    | 'tipos_dote';
+    | 'tipos_dote'
+    /** Las aptitudes de la propia clase cuya elección hace una variante (`Variante`): las da quien edita, no se piden. */
+    | 'variantes';
 
 export type PrerequisiteType =
     | 'actitud_prohibido'
@@ -41,6 +45,8 @@ export type PrerequisiteType =
     | 'competencia_armadura'
     | 'competencia_grupo_arma'
     | 'competencia_grupo_armadura'
+    | 'competencia_armas'
+    | 'conjuros'
     | 'conjuros_escuela'
     | 'criaturas_compatibles'
     | 'deidad'
@@ -50,7 +56,9 @@ export type PrerequisiteType =
     | 'dg'
     | 'dominio'
     | 'dote'
+    | 'enemigo_predilecto'
     | 'escuela_nivel'
+    | 'forma_de_lanzar'
     | 'habilidad'
     | 'idioma'
     | 'lanz_espontaneo'
@@ -113,7 +121,36 @@ export type PrerequisiteEditorKind =
     /** Dos elementos de catálogo: `criaturas_compatibles` de las plantillas la `region` de las dotes, con su raza, y la `plantilla`, con su subtipo. */
     | 'catalog-pair'
     /** Un texto (la condición que confirma el máster de una raza mutada, el requisito `narrativo` de una clase). */
-    | 'text-only';
+    | 'text-only'
+    /** Solo sus campos propios (`fields`): los de `conjuros`, `forma_de_lanzar`… */
+    | 'fields-only';
+
+/** Lo que vale un campo propio de un tipo: un número o el id de un catálogo, un texto de una lista, una marca o varios ids. */
+export type PrerequisiteFieldValue = number | string | boolean | number[] | null;
+
+/**
+ * Un campo propio de un tipo de prerrequisito, con su clave de la API (la misma al leer y al escribir). El editor los pinta con
+ * `prerrequisito-fields-editor` detrás de lo común del tipo; un tipo nuevo solo tiene que decir los suyos en el registro.
+ */
+export interface PrerequisiteField {
+    clave: string;
+    etiqueta: string;
+    tipo: 'numero' | 'opciones' | 'marca' | 'catalogo' | 'lista';
+    /** Cómo se nombra dejarlo vacío (`null`); sin él, hay que elegir. */
+    vacio?: string;
+    /** Los valores de un campo de `opciones`. */
+    opciones?: ReadonlyArray<{ valor: string; nombre: string; }>;
+    /** El catálogo de un campo `catalogo` (uno) o `lista` (varios). */
+    catalogo?: PrerequisiteCatalogKey;
+    minimo?: number;
+    maximo?: number;
+    /** Lo que lleva una fila nueva. */
+    inicial?: PrerequisiteFieldValue;
+    /** Va y viene como `{ Id }` (`Variante`). */
+    referencia?: boolean;
+    /** Solo lo tienen las clases (`admiteCamposDeClase`): en los demás editores ni se ve ni se manda. */
+    soloClase?: boolean;
+}
 
 export interface PrerequisiteCatalogItem {
     id: number;
@@ -157,6 +194,8 @@ export interface PrerequisiteRowModel {
      * nivel», el asolador; tanda 8d): `Nivel_conjuro` del cuerpo, de 0 a 9; `null` o sin él, no lo pide.
      */
     nivel_conjuro?: number | null;
+    /** Lo que valen los campos propios de su tipo (`fields`), por su clave de la API. */
+    campos?: Record<string, PrerequisiteFieldValue>;
 }
 
 export interface PrerequisiteCatalogContext {
@@ -168,6 +207,10 @@ export interface PrerequisiteCatalogContext {
     admiteArmaDeidad?(): boolean;
     /** Si quien edita admite el tope de una característica (`Maximo`: las dotes y las clases; las plantillas, no). */
     admiteMaximoDeCaracteristica?(): boolean;
+    /** Si quien edita admite los campos que solo tienen las clases (`soloClase`: la variante, «en su lista»). */
+    admiteCamposDeClase?(): boolean;
+    /** El catálogo de un campo propio, por su clave. */
+    getCatalogByKey?(key: PrerequisiteCatalogKey): PrerequisiteCatalogItem[];
     getGlobalExtraOptions(): PrerequisiteCatalogItem[];
     habilidadPermiteExtra(idHabilidad: number): boolean;
     /** Los extras de esa habilidad, para elegir los que pide una fila con «requiere extra». Sin él, `getGlobalExtraOptions`. */
@@ -211,6 +254,8 @@ export interface PrerequisiteEditorDefinition {
      * su etiqueta. Elegirlo deja la fila en el id 0 con `comodin` y la da por completa.
      */
     comodinLabel?: string;
+    /** Sus campos propios. */
+    fields?: readonly PrerequisiteField[];
     isComplete(row: PrerequisiteRowModel): boolean;
     toPayload(
         row: PrerequisiteRowModel,
@@ -223,5 +268,7 @@ export interface PrerequisiteGroupModel {
     type: PrerequisiteType;
     label: string;
     definition: PrerequisiteEditorDefinition;
+    /** Los campos propios del tipo que admite quien edita. */
+    campos: PrerequisiteField[];
     rows: PrerequisiteRowModel[];
 }

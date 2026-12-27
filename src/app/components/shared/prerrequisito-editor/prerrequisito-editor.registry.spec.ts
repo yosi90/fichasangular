@@ -4,8 +4,9 @@ import {
     PrerequisiteRowModel,
 } from './prerrequisito-editor.models';
 import { registrarTiposPrerrequisito } from 'src/app/services/utils/prerrequisito-frase';
+import { filaDeLectura } from './prerrequisito-lectura';
 import {
-    TIPOS_PRERREQUISITO_SOLO_PLANTILLA, buildPrerequisitePayload, claveDeMutacion, esTipoDeMutacion, getPrerequisiteDefinition,
+    TIPOS_PRERREQUISITO_SOLO_PLANTILLA, buildPrerequisitePayload, camposDelEditor, claveDeMutacion, esTipoDeMutacion, getPrerequisiteDefinition,
     getPrerequisiteTypeOptions, registrarTiposDeMutacion, tipoDeMutacion, updatePrerequisiteRow,
 } from './prerrequisito-editor.registry';
 
@@ -40,6 +41,55 @@ describe('prerrequisito-editor.registry', () => {
             ...partial,
         };
     }
+
+    describe('los campos propios de un tipo (`fields`)', () => {
+        const deClase: PrerequisiteCatalogContext = { ...context, admiteCamposDeClase: () => true };
+        const vuelta = (tipo: PrerequisiteRowModel['tipo'], item: Record<string, any>, en = deClase) =>
+            getPrerequisiteDefinition(tipo).toPayload(filaDeLectura(tipo, item as any, 'u'), en);
+
+        it('se leen y se mandan con la misma clave: lo que da la API vuelve igual', () => {
+            const conjuros = {
+                Cantidad: 5, Tipo_lanzamiento: null, Nivel_minimo: 5, Cantidad_superior: 1, Nivel_superior: 7, Escuelas_distintas: true,
+                Mismo_descriptor: false, Escuelas: [{ Id: 2, Nombre: 'Adivinación' }], Descriptores: [], Dominios: [],
+            };
+            expect(vuelta('conjuros', { ...conjuros, Opcional: 3, Frase: 'x' })).toEqual({ ...conjuros, Escuelas: [{ Id: 2 }], Opcional: 3 });
+            expect(vuelta('competencia_armas', { Id_grupo_arma: 2, Id_grupo_arma2: 3, Cantidad: 4 })).toEqual({ Id_grupo_arma: 2, Id_grupo_arma2: 3, Cantidad: 4 });
+            expect(vuelta('forma_de_lanzar', { Forma: 'espontanea', Tipo: 'arcano' })).toEqual({ Forma: 'espontanea', Tipo: 'arcano' });
+            expect(vuelta('enemigo_predilecto', { Id_enemigo: 6 })).toEqual(jasmine.objectContaining({ Id_enemigo: 6 }));
+            expect(vuelta('tipo_dote', { Id_tipo_dote: 3, Id_tipo_dote2: 5, Cantidad: 3 })).toEqual(jasmine.objectContaining({ Id_tipo: 3, Id_tipo_dote2: 5, Cantidad: 3 }));
+            expect(vuelta('poder_seleccionar_companero', { Condicion: 'montable' })).toEqual(jasmine.objectContaining({ Condicion: 'montable' }));
+            expect(vuelta('poder_seleccionar_companero', { Condicion: null })).toEqual(jasmine.objectContaining({ Condicion: null }));
+        });
+
+        it('la variante y «en su lista», solo en las clases', () => {
+            const habilidad = { Id_habilidad: 7, Cantidad: 4, Variante: { Id: 15366, Nombre: 'Señor de los primates' } };
+            expect(vuelta('habilidad', habilidad)!['Variante']).toEqual({ Id: 15366 });
+            expect(vuelta('dote', { Id_dote_prerrequisito: 1, Variante: null })!['Variante']).toBeNull();
+            expect(vuelta('conjuro_conocido', { Id_conjuro: 9, En_su_lista: true })!['En_su_lista']).toBeTrue();
+            expect(Object.keys(vuelta('habilidad', habilidad, context)!)).not.toContain('Variante');
+            expect(camposDelEditor(getPrerequisiteDefinition('dote').fields, context)).toEqual([]);
+        });
+
+        it('una fila nueva no está completa hasta elegir lo que pide, y «de ellos» lleva las dos cifras', () => {
+            const completa = (tipo: PrerequisiteRowModel['tipo'], campos: Record<string, any>) => {
+                const definicion = getPrerequisiteDefinition(tipo);
+                const fila = definicion.createDefaultRow();
+                return definicion.isComplete({ ...fila, campos: { ...fila.campos, ...campos } });
+            };
+            expect(completa('forma_de_lanzar', {})).toBeFalse();
+            expect(completa('forma_de_lanzar', { Forma: 'preparada' })).toBeTrue();
+            expect(completa('competencia_armas', {})).toBeFalse();
+            expect(completa('competencia_armas', { Id_grupo_arma: 2 })).toBeTrue();
+            expect(completa('conjuros', {})).toBeTrue();
+            expect(completa('conjuros', { Cantidad: 0 })).toBeFalse();
+            expect(completa('conjuros', { Nivel_minimo: 10 })).toBeFalse();
+            expect(completa('conjuros', { Cantidad: 5, Cantidad_superior: 1 })).toBeFalse();
+            expect(completa('conjuros', { Cantidad: 5, Cantidad_superior: 6, Nivel_superior: 7 })).toBeFalse();
+            expect(completa('conjuros', { Cantidad: 5, Cantidad_superior: 1, Nivel_superior: 7 })).toBeTrue();
+            expect(completa('conjuros', { Mismo_descriptor: true })).toBeFalse();
+            expect(completa('conjuros', { Mismo_descriptor: true, Descriptores: [16] })).toBeTrue();
+        });
+    });
 
     it('serializa dote con repetido e id_extra', () => {
         const payload = buildPrerequisitePayload([

@@ -1,11 +1,14 @@
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import {
     PrerequisiteCatalogContext,
+    PrerequisiteCatalogItem,
+    PrerequisiteCatalogKey,
     PrerequisiteGroupModel,
     PrerequisiteRowModel,
     PrerequisiteType,
 } from './prerrequisito-editor.models';
 import {
+    camposDelEditor,
     getPrerequisiteDefinition,
     syncPrerequisiteRows,
     updatePrerequisiteRow,
@@ -16,6 +19,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { PrerrequisitoCatalogEditorComponent } from './prerrequisito-catalog-editor.component';
 import { PrerrequisitoCatalogPairEditorComponent } from './prerrequisito-catalog-pair-editor.component';
 import { PrerrequisitoCatalogValueEditorComponent } from './prerrequisito-catalog-value-editor.component';
+import { PrerrequisitoFieldsEditorComponent } from './prerrequisito-fields-editor.component';
 import { PrerrequisitoFlagEditorComponent } from './prerrequisito-flag-editor.component';
 import { PrerrequisitoSpecialEditorComponent } from './prerrequisito-special-editor.component';
 import { PrerrequisitoTextEditorComponent } from './prerrequisito-text-editor.component';
@@ -26,7 +30,7 @@ import { PrerrequisitoValueEditorComponent } from './prerrequisito-value-editor.
     templateUrl: './prerrequisito-editor-host.component.html',
     styleUrls: ['./prerrequisito-editor-host.component.sass'],
     standalone: true,
-    imports: [CommonModule, MatButtonModule, MatIconModule, PrerrequisitoCatalogEditorComponent, PrerrequisitoCatalogPairEditorComponent, PrerrequisitoCatalogValueEditorComponent, PrerrequisitoFlagEditorComponent, PrerrequisitoSpecialEditorComponent, PrerrequisitoTextEditorComponent, PrerrequisitoValueEditorComponent],
+    imports: [CommonModule, MatButtonModule, MatIconModule, PrerrequisitoCatalogEditorComponent, PrerrequisitoCatalogPairEditorComponent, PrerrequisitoCatalogValueEditorComponent, PrerrequisitoFieldsEditorComponent, PrerrequisitoFlagEditorComponent, PrerrequisitoSpecialEditorComponent, PrerrequisitoTextEditorComponent, PrerrequisitoValueEditorComponent],
 })
 export class PrerrequisitoEditorHostComponent implements OnChanges {
     @Input() selectedTypes: PrerequisiteType[] = [];
@@ -44,7 +48,7 @@ export class PrerrequisitoEditorHostComponent implements OnChanges {
     loading: boolean = false;
 
     ngOnChanges(changes: SimpleChanges): void {
-        if (changes['selectedTypes'] || changes['rows'])
+        if (changes['selectedTypes'] || changes['rows'] || changes['catalogContext'])
             this.rebuildGroups();
     }
 
@@ -110,6 +114,9 @@ export class PrerrequisitoEditorHostComponent implements OnChanges {
         return this.catalogContext?.getHabilidadExtraOptions?.(idHabilidad) ?? this.catalogContext?.getGlobalExtraOptions() ?? [];
     }
 
+    /** El catálogo de un campo propio de un tipo (`fields`). */
+    readonly catalogoPorClave = (key: PrerequisiteCatalogKey): PrerequisiteCatalogItem[] => this.catalogContext?.getCatalogByKey?.(key) ?? [];
+
     trackByGroup(_: number, group: PrerequisiteGroupModel): string {
         return group.type;
     }
@@ -131,6 +138,7 @@ export class PrerrequisitoEditorHostComponent implements OnChanges {
                 type,
                 label: definition.label,
                 definition,
+                campos: camposDelEditor(definition.fields, this.catalogContext),
                 rows: this.rows.filter((row) => row.tipo === type),
             };
         });

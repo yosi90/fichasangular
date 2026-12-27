@@ -1,0 +1,57 @@
+<div class="prereq-row-grid" *ngIf="campos.length > 0 || marcas.length > 0 || conCombinacion">
+    <mat-form-field appearance="fill" *ngFor="let campo of campos; trackBy: trackByClave">
+        <mat-label>{{campo.etiqueta}}</mat-label>
+        <input
+            *ngIf="campo.tipo === 'numero'"
+            matInput
+            type="number"
+            [min]="campo.minimo ?? 0"
+            [max]="campo.maximo ?? null"
+            [placeholder]="campo.vacio ?? ''"
+            [value]="$any(valor(campo))"
+            [disabled]="disabled"
+            (input)="escribirNumero(campo, $any($event.target).value)">
+        <mat-select
+            *ngIf="campo.tipo === 'opciones'"
+            [placeholder]="campo.vacio ?? ''"
+            [value]="valor(campo)"
+            [disabled]="disabled"
+            (selectionChange)="cambiar(campo, $event.value)">
+            <mat-option *ngIf="campo.vacio" [value]="null">{{campo.vacio}}</mat-option>
+            <mat-option *ngFor="let opcion of campo.opciones" [value]="opcion.valor">{{opcion.nombre}}</mat-option>
+        </mat-select>
+        <mat-select
+            *ngIf="campo.tipo === 'catalogo'"
+            [placeholder]="campo.vacio ?? ''"
+            [value]="valor(campo)"
+            [disabled]="disabled"
+            (selectionChange)="cambiar(campo, $event.value)">
+            <mat-option [value]="null">{{campo.vacio ?? 'Seleccionar...'}}</mat-option>
+            <mat-option *ngFor="let item of opcionesDe(campo)" [value]="item.id">{{item.nombre}}</mat-option>
+        </mat-select>
+        <mat-select
+            *ngIf="campo.tipo === 'lista'"
+            multiple
+            [placeholder]="campo.vacio ?? ''"
+            [value]="valor(campo)"
+            [disabled]="disabled"
+            (selectionChange)="cambiar(campo, $event.value)">
+            <mat-option *ngFor="let item of opcionesDe(campo)" [value]="item.id">{{item.nombre}}</mat-option>
+        </mat-select>
+    </mat-form-field>
+
+    <mat-chip-listbox class="boolean-chips" *ngIf="marcas.length > 0" aria-label="Condiciones" [multiple]="true">
+        <mat-chip-option *ngFor="let campo of marcas; trackBy: trackByClave" [selected]="valor(campo) === true" [disabled]="disabled"
+            (click)="disabled || cambiar(campo, valor(campo) !== true)">{{campo.etiqueta}}</mat-chip-option>
+    </mat-chip-listbox>
+
+    <mat-form-field appearance="fill" *ngIf="conCombinacion">
+        <mat-label>Combinación (opcional)</mat-label>
+        <input
+            matInput
+            type="number"
+            [value]="row.opcional"
+            [disabled]="disabled"
+            (input)="patchChange.emit({ opcional: +$any($event.target).value || 0 })">
+    </mat-form-field>
+</div>

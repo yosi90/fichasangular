@@ -106,7 +106,9 @@ export function agruparPrerrequisitos(prerrequisitos: object | null | undefined,
                     const condicion = { clave, item, frase: frasePrerrequisito(clave, item) };
                     const variante = `${item['Variante']?.Nombre ?? ''}`.trim();
                     if (variante.length > 0) {
-                        variantes.set(variante, [...(variantes.get(variante) ?? []), condicion]);
+                        // La frase acaba con la variante («Aguante (con Vínculo animal…)»), que aquí es el título.
+                        const sola = { ...condicion, frase: condicion.frase.split(` (con ${variante})`).join('') };
+                        variantes.set(variante, [...(variantes.get(variante) ?? []), sola]);
                         return;
                     }
                     const grupo = grupoOpcionalPrerrequisito(item);

@@ -13,6 +13,8 @@ import { MatInputModule } from '@angular/material/input';
 })
 export class PrerrequisitoFlagEditorComponent {
     @Input() row!: PrerequisiteRowModel;
+    /** Con campos propios detrás: sobra decir que no necesita valores. */
+    @Input() conCampos = false;
     @Input() disabled: boolean = false;
 
     @Output() patchChange = new EventEmitter<Partial<PrerequisiteRowModel>>();

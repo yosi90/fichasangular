@@ -524,6 +524,76 @@ describe('NuevaClaseComponent (Modificar clase: guardar sin cambios)', () => {
         expect(editor.isDirty).toBeTrue();
     });
 
+    it('los requisitos que comparte con las dotes y los suyos se cargan sin fallar y vuelven como llegaron', () => {
+        const editor = crearEditor();
+        const clase = claseCargada();
+        const ficha = { Clave: 'rangos_en_otra_habilidad', Valor: 25, Nombre: 'Piruetas', Cantidad: 13, Opcional: 0, Frase: '13 rangos en otra habilidad' };
+        clase.Prerrequisitos = {
+            ...clase.Prerrequisitos,
+            conjuros: [{ Cantidad: 5, Tipo_lanzamiento: null, Nivel_minimo: 5, Cantidad_superior: null, Nivel_superior: null, Escuelas_distintas: true,
+                Mismo_descriptor: false, Escuelas: [], Descriptores: [], Dominios: [], Opcional: 0, Frase: 'Lanzar cinco conjuros…' }],
+            forma_de_lanzar: [{ Forma: 'espontanea', Tipo: 'arcano', Opcional: 0 }],
+            competencia_armas: [{ Id_grupo_arma: 2, Grupo_arma: 'Marciales', Id_grupo_arma2: 3, Grupo_arma2: 'Exóticas', Cantidad: 4, Opcional: 0 }],
+            enemigo_predilecto: [{ Id_enemigo: 6, Enemigo: 'Dragones', Opcional: 0 }],
+            region: [{ Id_region: 96, Region: 'Zhay', Id_raza: null, Raza: null, Opcional: 0 }],
+            conjuro_conocido: [{ Id_conjuro: 9, Conjuro: 'Simulacro', Tipo_lanzamiento: null, En_su_lista: true, Opcional: 0 }],
+            rangos_habilidad: [{ Id_habilidad: 45, Habilidad: 'Trepar', Rangos: 4, Requiere_extra: 0, Extras: [], Variante: { Id: 15366, Nombre: 'Primates' }, Opcional: 0 }],
+            ficha: [ficha],
+        } as any;
+        (editor as any).hidratarDesdeClase(clase);
+        const cuerpo = (editor as any).construirPayload().Prerrequisitos;
+        expect(cuerpo.conjuros).toEqual([jasmine.objectContaining({ Cantidad: 5, Nivel_minimo: 5, Escuelas_distintas: true, Cantidad_superior: null })]);
+        expect(cuerpo.forma_de_lanzar).toEqual([{ Forma: 'espontanea', Tipo: 'arcano' }]);
+        expect(cuerpo.competencia_armas).toEqual([{ Id_grupo_arma: 2, Id_grupo_arma2: 3, Cantidad: 4 }]);
+        expect(cuerpo.enemigo_predilecto[0].Id_enemigo).toBe(6);
+        expect(cuerpo.region[0].Id_region).toBe(96);
+        expect(cuerpo.conjuro_conocido[0].En_su_lista).toBeTrue();
+        expect(cuerpo.rangos_habilidad[0].Variante).toEqual({ Id: 15366 });
+        // La cifra de la ficha no tiene editor: su frase, y vuelve tal cual.
+        expect(editor.prerrequisitosConservados.map((c) => c.frase)).toEqual(['13 rangos en otra habilidad']);
+        expect(cuerpo.ficha).toEqual([ficha]);
+        expect(editor.isDirty).toBeFalse();
+    });
+
+    it('la variante se elige entre las aptitudes opcionales de la tabla y las que ya nombra un requisito', () => {
+        const editor = crearEditor();
+        editor.relacionesRows = [
+            { tipo: 'especial', id: 1, opcional: 1, busqueda: 'Señor de los osos' }, { tipo: 'especial', id: 2, opcional: 0, busqueda: 'Forma salvaje' },
+            { tipo: 'especial', id: 3, opcional: 0, busqueda: 'Senda' }, { tipo: 'dote', id: 4, opcional: 1, busqueda: 'Esquiva' },
+        ] as any;
+        editor.prerrequisitosEditor = [{ ...getPrerequisiteDefinition('dote').createDefaultRow(), campos: { Variante: 3 } }];
+        const variantes = () => editor.prerrequisitosCatalogContext.getCatalogByKey!('variantes');
+        expect(variantes()).toEqual([{ id: 3, nombre: 'Senda' }, { id: 1, nombre: 'Señor de los osos' }]);
+        expect(variantes()).toBe(variantes());
+    });
+
+    it('la CD, el arma de su deidad, los conjuros adicionales y la otra dote que la pida se editan', () => {
+        const editor = crearEditor();
+        (editor as any).hidratarDesdeClase(normalizeClase({
+            ...JSON.parse(JSON.stringify(claseCargada())), Mod_cd_conjuros: 'Carisma', Competencia_arma_deidad: true,
+            Desglose_niveles: [{ Nivel: 1, Ataque_base: '+0', Salvaciones: { Fortaleza: '+0', Reflejos: '+0', Voluntad: '+2' }, Conjuros_diarios_adicionales: 1,
+                Dotes: [{ Dote: { Id: 11, Nombre: 'Combate con dos armas' }, Nivel: 1, Otra_si_la_tiene: true, Otra_que_la_pida: true }] }],
+        }));
+        const cuerpo = () => (editor as any).construirPayload();
+        const lee = () => [cuerpo().Mod_cd_conjuros, cuerpo().Competencia_arma_deidad, cuerpo().Desglose_niveles[0].Conjuros_diarios_adicionales,
+            cuerpo().Desglose_niveles[0].Dotes[0].Otra_que_la_pida];
+        expect(lee()).toEqual(['Carisma', true, 1, true]);
+        expect(editor.isDirty).toBeFalse();
+
+        editor.form.patchValue({ mod_cd_conjuros: '' });
+        editor.toggleBoolean('competencia_arma_deidad');
+        editor.toggleBoolean('conjuros_adicionales');
+        // Sin «Si ya la tiene, otra», tampoco la otra que la pida; se manda `false` para que la API la quite.
+        const [dote] = editor.getRelacionesNivel(1, 'dote');
+        editor.alternarMarcaDeDote(dote, 'Otra_si_la_tiene');
+        expect(lee()).toEqual([null, false, 0, false]);
+        editor.alternarMarcaDeDote(dote, 'Otra_que_la_pida');
+        expect(lee()[3]).toBeFalse();
+        editor.alternarMarcaDeDote(dote, 'Otra_si_la_tiene');
+        editor.alternarMarcaDeDote(dote, 'Otra_que_la_pida');
+        expect(lee()[3]).toBeTrue();
+    });
+
     it('lo de Magic of Incarnum se enseña sin editar y no va en el cuerpo', () => {
         const encarnado = cargada(405);
         expect(encarnado.moldeadoConservado).not.toBeNull();
@@ -585,7 +655,8 @@ describe('NuevaClaseComponent (Modificar clase: guardar sin cambios)', () => {
         const claves = crearEditor().prerrequisitoOpciones.map((opcion) => opcion.key);
         expect(claves).toContain('dote');
         expect(claves).toContain('habilidad');
-        expect(claves).not.toContain('region');
+        expect(claves).toContain('region');
+        expect(claves).toContain('conjuros');
         expect(claves).not.toContain('nivel_de_clase');
         expect(claves).not.toContain('criaturas_compatibles');
     });
