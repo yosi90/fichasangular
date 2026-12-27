@@ -6,7 +6,7 @@ import { Campana } from 'src/app/interfaces/campaña';
 import { CampaignDetailViewModel } from 'src/app/interfaces/campaign-management';
 import { environment } from 'src/environments/environment';
 import { CampanaService } from '../campana.service';
-import { NuevoPersonajeService } from '../nuevo-personaje.service';
+import { CreacionAbiertaService } from '../creacion-abierta.service';
 import { EstadoPlataforma, PlatformSessionService } from '../platform-session.service';
 import { PlatformSpacesService } from '../platform-spaces.service';
 import { TemaWebService } from '../tema-web/tema-web.service';
@@ -92,7 +92,7 @@ export class CreadorEnCampanaService {
         private campanas: CampanaService,
         private espacios: PlatformSpacesService,
         private tema: TemaWebService,
-        private creacion: NuevoPersonajeService,
+        private creacion: CreacionAbiertaService,
         @Inject(PAGINA_INCRUSTADA) private pagina: PaginaIncrustada | null,
         @Inject(MENSAJERO_DEL_MARCO) private crearMensajero: () => MensajeroDelMarco,
     ) {

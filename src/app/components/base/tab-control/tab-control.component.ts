@@ -26,7 +26,8 @@ import { EspecialClaseDetalle } from 'src/app/interfaces/especial';
 import { EspecialService } from 'src/app/services/especial.service';
 import { RacialDetalle, RacialReferencia } from 'src/app/interfaces/racial';
 import { RacialService } from 'src/app/services/racial.service';
-import { InicioPnjDeRaza, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
+import type { InicioPnjDeRaza } from 'src/app/services/nuevo-personaje.service';
+import { CreacionAbiertaService } from 'src/app/services/creacion-abierta.service';
 import { TipoCriaturaService } from 'src/app/services/tipo-criatura.service';
 import { ManualReferenciaNavegacion } from 'src/app/interfaces/manual-referencia-navegacion';
 import { ManualAsociadoDetalle } from 'src/app/interfaces/manual-asociado';
@@ -272,7 +273,7 @@ export class TabControlComponent implements OnInit, OnDestroy {
         private armaSvc: ArmaService,
         private armaduraSvc: ArmaduraService,
         private deidadSvc: DeidadService,
-        private nuevoPSvc: NuevoPersonajeService,
+        private creacion: CreacionAbiertaService,
         private navegacionRolSvc: NavegacionRolService,
         private ngZone: NgZone,
         private userProfileNavSvc?: UserProfileNavigationService,
@@ -826,7 +827,7 @@ export class TabControlComponent implements OnInit, OnDestroy {
         this.detallesChakraAbiertos = [];
         this.listadoTabsAbiertos = [];
         this.ediciones = edicionesVacias();
-        this.nuevoPSvc.resetearCreacionNuevoPersonaje();
+        this.creacion.resetearCreacionNuevoPersonaje();
         this.creadorEnCampana?.cerrar();
         this.AbrirNuevoPersonajeTab = 0;
         this.openerByTab.clear();
@@ -2650,12 +2651,12 @@ export class TabControlComponent implements OnInit, OnDestroy {
     }
     /** La pestaña dice qué se crea: «Nuevo personaje» hasta elegirlo y después «Nuevo personaje jugador» o «Nuevo PNJ». */
     get etiquetaNuevoPersonaje(): string {
-        return tituloNuevoPersonaje(this.nuevoPSvc?.TipoPersonajeCreacion);
+        return tituloNuevoPersonaje(this.creacion?.TipoPersonajeCreacion);
     }
 
     quitarNuevoPersonaje() {
         this.closeTabWithNavigation(this.TAB_NUEVO, () => {
-            this.nuevoPSvc.resetearCreacionNuevoPersonaje();
+            this.creacion.resetearCreacionNuevoPersonaje();
             this.creadorEnCampana?.cerrar();
             this.CerrarNuevoPersonajeTab.emit();
             return true;

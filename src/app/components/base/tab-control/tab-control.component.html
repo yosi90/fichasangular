@@ -116,38 +116,7 @@
             <span class="pestana-etiqueta">{{etiquetaNuevoPersonaje}}</span>
             <button *ngIf="!soloCreador" (click)="quitarNuevoPersonaje()" mat-icon-button class="pestana-cerrar" aria-label="Cerrar la pestaña"><mat-icon data-icono="accion">close</mat-icon></button>
         </ng-template>
-        <!-- Con la campaña ya elegida (enlace normal o página incrustada), antes y después del creador va su puerta. -->
-        <app-puerta-creador *ngIf="creadorEnCampana?.activo()"></app-puerta-creador>
-        <app-nuevo-personaje *ngIf="!creadorEnCampana?.activo() || creadorEnCampana?.campana()"
-            [hidden]="creadorEnCampana?.activo() && creadorEnCampana?.fase() !== 'creando'"
-            [campanaFija]="creadorEnCampana?.campana() ?? null" [aceptaAventura]="creadorEnCampana?.aceptaAventura() ?? false"
-            [cancelable]="soloCreador" [descargaHojas]="!soloCreador"
-            (cancelar)="creadorEnCampana?.cancelar($event)" (sinGuardar)="creadorEnCampana?.alCambiarLoElegido($event)"
-            (personajeGuardado)="creadorEnCampana?.alGuardar($event)" (guardadoFallido)="creadorEnCampana?.alFallar($event)"
-            (razaDetalles)="abrirDetallesRaza($event)"
-            (plantillaDetalles)="abrirDetallesPlantilla($event)"
-            (claseDetalles)="abrirDetallesClase($event)"
-            (conjuroDetalles)="abrirDetallesConjuro($event)"
-            (doteDetalles)="abrirDetallesDote($event)"
-            (especialDetallesPorNombre)="abrirDetallesEspecialPorNombre($event)"
-            (rasgoDetalles)="abrirDetallesRasgo($event)"
-            (racialDetallesPorNombre)="abrirDetallesRacialDesdeReferencia($event)"
-            (subtipoDetalles)="abrirDetallesSubtipoDesdeReferencia($event)"
-            (doteDetallesId)="abrirDetallesDotePorId($event)"
-            (plantillaDetallesId)="abrirDetallesPlantillaPorId($event)"
-            (conjuroDetallesId)="abrirDetallesConjuroPorId($event)"
-            (especialDetallesId)="abrirDetallesEspecialPorId($event)"
-            (doteDetallesPorNombre)="abrirDetallesDotePorNombre($event)"
-            (armaDetallesId)="abrirDetallesArmaPorId($event)"
-            (armaduraDetallesId)="abrirDetallesArmaduraPorId($event)"
-            (monstruoDetalles)="abrirDetallesMonstruo($event)"
-            (deidadDetallesPorNombre)="abrirDetallesDeidadPorNombre($event)"
-            (ventajaDetallesPorNombre)="abrirDetallesVentajaDesdeReferencia($event)"
-            (fusionDetallesId)="abrirDetallesFusionPorId($event)"
-            (chakraDetallesId)="abrirDetallesChakraPorId($event)"
-            (personajeFinalizado)="onNuevoPersonajeFinalizado($event)"
-            (cerrarNuevoPersonajeSolicitado)="onCerrarNuevoPersonajeSolicitado()">
-        </app-nuevo-personaje>
+        <app-creador-diferido [pestanas]="this"></app-creador-diferido>
     </mat-tab>
     <mat-tab *ngFor="let listadoTab of listadoTabsAbiertos" [label]="getEtiquetaListadoTab(listadoTab)">
         <ng-template mat-tab-label>

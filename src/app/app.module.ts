@@ -2,38 +2,14 @@ import { NgModule, CUSTOM_ELEMENTS_SCHEMA, inject, provideAppInitializer } from 
 import { BrowserModule } from '@angular/platform-browser';
 import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
 import { environment } from '../environments/environment';
-import { ReactiveFormsModule } from '@angular/forms';
 
 
 import { AppComponent } from './app.component';
 import { NavbarComponent } from './components/base/navbar/navbar.component';
 import { ContPrincipalComponent } from './components/base/cont-principal/cont-principal.component';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
-import { A11yModule } from '@angular/cdk/a11y';
-import { CdkMenuModule } from '@angular/cdk/menu';
 import { MatSidenavModule } from '@angular/material/sidenav';
 
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatButtonModule } from '@angular/material/button';
-import { MatSelectModule } from '@angular/material/select';
-import { MatAutocompleteModule } from '@angular/material/autocomplete';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatRadioModule } from '@angular/material/radio';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatExpansionModule } from '@angular/material/expansion';
-import { MatCardModule } from '@angular/material/card';
-import { MatTabsModule } from '@angular/material/tabs';
-import { MatTableModule } from '@angular/material/table';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatSortModule } from '@angular/material/sort';
-import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatStepperModule } from '@angular/material/stepper';
-import { FormsModule } from '@angular/forms';
 import { ListaPersonajesComponent } from './components/base/lista-personajes/lista-personajes.component';
 import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { NormasCreacionInterceptor } from './services/normas-creacion.interceptor';
@@ -46,14 +22,7 @@ import { forceWebSockets } from 'firebase/database';
 import { getApp } from 'firebase/app';
 import { TabControlComponent } from './components/base/tab-control/tab-control.component';
 import { BaseMenuComponent } from './components/base/base-menu/base-menu.component';
-import { DetallesPersonajeComponent } from './components/detalles/detalles-personaje/detalles-personaje.component';
-import { PuertaCreadorComponent } from './components/nuevo-personaje/en-campana/puerta-creador.component';
-import { ReglasCampanaComponent } from './components/nuevo-personaje/en-campana/reglas-campana.component';
-import { NuevoPersonajeComponent } from './components/nuevo-personaje/nuevo-personaje.component';
-import { ChipHomebrewComponent } from './components/nuevo-personaje/chip-homebrew/chip-homebrew.component';
-import { DetallesRazaComponent } from './components/detalles/detalles-raza/detalles-raza.component';
 import { ListadoComponent } from './components/shared/listado/listado.component';
-import { ListadoRazasComponent } from './components/shared/listado-razas/listado-razas.component';
 import { ListadoConjurosComponent } from './components/shared/listado-conjuros/listado-conjuros.component';
 import { DetallesConjuroComponent } from './components/detalles/detalles-conjuro/detalles-conjuro.component';
 import { ListadoTiposCriaturaComponent } from './components/shared/listado-tipos-criatura/listado-tipos-criatura.component';
@@ -62,35 +31,18 @@ import { DetallesRasgoRacialComponent } from './components/detalles/detalles-ras
 import { ListadoRasgoRacialComponent } from './components/shared/listado-rasgo/listado-rasgo.component';
 import { ListadoDotesComponent } from './components/shared/listado-dotes/listado-dotes.component';
 import { DetallesDoteComponent } from './components/detalles/detalles-dote/detalles-dote.component';
-import { CreacionAvanceDgComponent } from './components/nuevo-personaje/marco';
+import { MODULOS_DE_INTERFAZ } from './components/modulos-de-interfaz';
 import { PiezasComunesModule } from './components/piezas-comunes.module';
+import { PiezasDeCatalogoModule } from './components/piezas-de-catalogo.module';
+import { CreadorDiferidoComponent } from './components/nuevo-personaje/creador-diferido/creador-diferido.component';
 import { DescripcionEquipoComponent } from './components/shared/descripcion-equipo/descripcion-equipo.component';
 import { ListadoClasesComponent } from './components/shared/listado-clases/listado-clases.component';
-import { DetallesClaseComponent } from './components/detalles/detalles-clase/detalles-clase.component';
 import { ListadoEspecialesComponent } from './components/shared/listado-especiales/listado-especiales.component';
 import { DetallesEspecialComponent } from './components/detalles/detalles-especial/detalles-especial.component';
 import { ListadoRacialesComponent } from './components/shared/listado-raciales/listado-raciales.component';
 import { DetallesRacialComponent } from './components/detalles/detalles-racial/detalles-racial.component';
-import { GeneradorCaracteristicasModalComponent } from './components/nuevo-personaje/generador-caracteristicas-modal/generador-caracteristicas-modal.component';
 import { DetallesManualComponent } from './components/detalles/detalles-manual/detalles-manual.component';
 import { ListadoPlantillasComponent } from './components/shared/listado-plantillas/listado-plantillas.component';
-import { DetallesPlantillaComponent } from './components/detalles/detalles-plantilla/detalles-plantilla.component';
-import { SelectorIdiomaModalComponent } from './components/nuevo-personaje/selector-idioma-modal/selector-idioma-modal.component';
-import { SelectorTrucosModalComponent } from './components/nuevo-personaje/selector-trucos-modal/selector-trucos-modal.component';
-import { SelectorDominiosModalComponent } from './components/nuevo-personaje/selector-dominios-modal/selector-dominios-modal.component';
-import { SelectorRazaBaseModalComponent } from './components/nuevo-personaje/selector-raza-base-modal/selector-raza-base-modal.component';
-import { SelectorRacialesOpcionalesModalComponent } from './components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
-import { SelectorAumentosCaracteristicaModalComponent } from './components/nuevo-personaje/selector-aumentos-caracteristica-modal/selector-aumentos-caracteristica-modal.component';
-import { SelectorEspecialidadMagicaModalComponent } from './components/nuevo-personaje/selector-especialidad-magica-modal/selector-especialidad-magica-modal.component';
-import { SelectorDotesModalComponent } from './components/nuevo-personaje/selector-dotes-modal/selector-dotes-modal.component';
-import { SelectorEnemigoPredilectoModalComponent } from './components/nuevo-personaje/selector-enemigo-predilecto-modal/selector-enemigo-predilecto-modal.component';
-import { SelectorExtraHabilidadModalComponent } from './components/nuevo-personaje/selector-extra-habilidad-modal/selector-extra-habilidad-modal.component';
-import { SelectorFamiliarModalComponent } from './components/nuevo-personaje/selector-familiar-modal/selector-familiar-modal.component';
-import { SelectorCompaneroModalComponent } from './components/nuevo-personaje/selector-companero-modal/selector-companero-modal.component';
-import { SelectorPuntosGolpeModalComponent } from './components/nuevo-personaje/selector-puntos-golpe-modal/selector-puntos-golpe-modal.component';
-import { SelectorVisibilidadPersonajeModalComponent } from './components/nuevo-personaje/selector-visibilidad-personaje-modal/selector-visibilidad-personaje-modal.component';
-import { VentanaDetalleFlotanteComponent } from './components/nuevo-personaje/ventana-detalle-flotante/ventana-detalle-flotante.component';
-import { SelectorClaseOpcionalModalComponent } from './components/nuevo-personaje/selector-clase-opcional-modal/selector-clase-opcional-modal.component';
 import { ListadoSubtiposComponent } from './components/shared/listado-subtipos/listado-subtipos.component';
 import { DetallesSubtipoComponent } from './components/detalles/detalles-subtipo/detalles-subtipo.component';
 import { DetallesVentajaComponent } from './components/detalles/detalles-ventaja/detalles-ventaja.component';
@@ -98,10 +50,7 @@ import { ListadoVentajasComponent } from './components/shared/listado-ventajas/l
 import { ListadoMonstruosComponent } from './components/shared/listado-monstruos/listado-monstruos.component';
 import { DetallesMonstruoComponent } from './components/detalles/detalles-monstruo/detalles-monstruo.component';
 import { FichasDescargaToastHostComponent } from './components/shared/fichas-descarga-toast-host/fichas-descarga-toast-host.component';
-import { ManualAutocompleteComponent } from './components/shared/manual-autocomplete/manual-autocomplete.component';
 import { FormularioDeCatalogoComponent } from './components/shared/formulario-de-catalogo/formulario-de-catalogo.component';
-import { IdeasIaDiferidaComponent } from './components/shared/ideas-ia/ideas-ia-diferida.component';
-import { MultimediaPersonajeComponent } from './components/shared/ideas-ia/multimedia-personaje.component';
 import { ListadoManualesComponent } from './components/shared/listado-manuales/listado-manuales.component';
 import { DetallesArmaComponent } from './components/detalles/detalles-arma/detalles-arma.component';
 import { DetallesArmaduraComponent } from './components/detalles/detalles-armadura/detalles-armadura.component';
@@ -111,18 +60,13 @@ import { ListadoEquipoComponent } from './components/shared/listado-equipo/lista
 import { ListadoObjetosComponent } from './components/shared/listado-objetos/listado-objetos.component';
 import { HabilidadesElegidasComponent } from './components/detalles/habilidades-elegidas/habilidades-elegidas.component';
 import { DetallesEquipoComponent } from './components/detalles/detalles-equipo/detalles-equipo.component';
-import { TiendaEquipoComponent } from './components/nuevo-personaje/tienda-equipo/tienda-equipo.component';
-import { ConfigurarPiezaComponent } from './components/nuevo-personaje/configurar-pieza/configurar-pieza.component';
-import { TiendaSesionComponent } from './components/sesiones/tienda-sesion/tienda-sesion.component';
 import { DetallesDeidadComponent } from './components/detalles/detalles-deidad/detalles-deidad.component';
 import { ListadoDeidadesComponent } from './components/shared/listado-deidades/listado-deidades.component';
 import { DetallesFusionComponent } from './components/detalles/detalles-fusion/detalles-fusion.component';
 import { DetallesChakraComponent } from './components/detalles/detalles-chakra/detalles-chakra.component';
 import { ListadoFusionesComponent } from './components/shared/listado-fusiones/listado-fusiones.component';
-import { SelectorLineaDeSangreComponent } from './components/nuevo-personaje/selector-linea-de-sangre/selector-linea-de-sangre.component';
 import { ListadoLineasDeSangreComponent } from './components/shared/listado-lineas-de-sangre/listado-lineas-de-sangre.component';
 import { ListadoChakrasComponent } from './components/shared/listado-chakras/listado-chakras.component';
-import { FormacionIncarnumComponent } from './components/nuevo-personaje/formacion-incarnum/formacion-incarnum.component';
 import { ListadoIdiomasComponent } from './components/shared/listado-idiomas/listado-idiomas.component';
 import { DetallesIdiomaComponent } from './components/detalles/detalles-idioma/detalles-idioma.component';
 import { UserProfileComponent } from './components/base/user-profile/user-profile.component';
@@ -140,14 +84,8 @@ import { HelpLegalComponent } from './components/base/help-legal/help-legal.comp
 import { HelpUsageAboutComponent } from './components/base/help-usage-about/help-usage-about.component';
 import { AyudaComponent } from './components/base/ayuda/ayuda.component';
 import { DadosComponent } from './components/base/dados/dados.component';
-import { MENU_FILTROS_COMPONENTES } from './components/shared/menu-filtros/menu-filtros.component';
 import { BuscadorGlobalComponent } from './components/shared/buscador-global/buscador-global.component';
-import { ListadoCabeceraComponent } from './components/shared/listado-cabecera/listado-cabecera.component';
-import { ListadoEstadoComponent } from './components/shared/listado-estado/listado-estado.component';
-import { ListadoNombreComponent } from './components/shared/listado-nombre/listado-nombre.component';
-import { ManualListadoPipe } from './components/shared/listado-nombre/manual-listado.pipe';
 import { MarcaManualPipe } from './components/shared/listado-nombre/marca-manual.pipe';
-import { ListadoManualComponent } from './components/shared/listado-manual/listado-manual.component';
 import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
 
 @NgModule({
@@ -173,21 +111,8 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         HelpUsageAboutComponent,
         AyudaComponent,
         DadosComponent,
-        ...MENU_FILTROS_COMPONENTES,
         BuscadorGlobalComponent,
-        ListadoCabeceraComponent,
-        ListadoEstadoComponent,
-        ListadoNombreComponent,
-        ManualListadoPipe,
-        ListadoManualComponent,
-        DetallesPersonajeComponent,
-        NuevoPersonajeComponent,
-        PuertaCreadorComponent,
-        ReglasCampanaComponent,
-        ChipHomebrewComponent,
-        DetallesRazaComponent,
         ListadoComponent,
-        ListadoRazasComponent,
         ListadoConjurosComponent,
         DetallesConjuroComponent,
         ListadoTiposCriaturaComponent,
@@ -198,31 +123,12 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         DetallesDoteComponent,
         DescripcionEquipoComponent,
         ListadoClasesComponent,
-        DetallesClaseComponent,
         ListadoEspecialesComponent,
         DetallesEspecialComponent,
         ListadoRacialesComponent,
         DetallesRacialComponent,
-        GeneradorCaracteristicasModalComponent,
-        SelectorIdiomaModalComponent,
-        SelectorTrucosModalComponent,
-        SelectorDominiosModalComponent,
-        SelectorAumentosCaracteristicaModalComponent,
-        SelectorEspecialidadMagicaModalComponent,
-        SelectorDotesModalComponent,
-        SelectorEnemigoPredilectoModalComponent,
-        SelectorExtraHabilidadModalComponent,
-        SelectorFamiliarModalComponent,
-        SelectorCompaneroModalComponent,
-        SelectorPuntosGolpeModalComponent,
-        SelectorVisibilidadPersonajeModalComponent,
-        SelectorClaseOpcionalModalComponent,
-        SelectorRazaBaseModalComponent,
-        SelectorRacialesOpcionalesModalComponent,
-        VentanaDetalleFlotanteComponent,
         DetallesManualComponent,
         ListadoPlantillasComponent,
-        DetallesPlantillaComponent,
         ListadoSubtiposComponent,
         DetallesSubtipoComponent,
         DetallesVentajaComponent,
@@ -236,9 +142,6 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         ListadoEquipoComponent,
         ListadoObjetosComponent,
         DetallesEquipoComponent,
-        TiendaEquipoComponent,
-        ConfigurarPiezaComponent,
-        TiendaSesionComponent,
         DetallesDeidadComponent,
         ListadoDeidadesComponent,
         DetallesFusionComponent,
@@ -246,52 +149,24 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         ListadoFusionesComponent,
         ListadoChakrasComponent,
         ListadoLineasDeSangreComponent,
-        SelectorLineaDeSangreComponent,
-        FormacionIncarnumComponent,
         ListadoIdiomasComponent,
         DetallesIdiomaComponent,
         FichasDescargaToastHostComponent,
-        ManualAutocompleteComponent,
         ListadoManualesComponent,
     ],
     imports: [
         BrowserModule,
         HabilidadesElegidasComponent,
         MarcaManualPipe,
-        FormsModule,
         BrowserAnimationsModule,
-        CdkMenuModule,
         MatSidenavModule,
-        MatIconModule,
-        MatInputModule,
-        MatFormFieldModule,
-        MatButtonModule,
-        MatSelectModule,
-        MatAutocompleteModule,
-        MatCheckboxModule,
-        MatRadioModule,
-        MatSlideToggleModule,
-        MatExpansionModule,
-        MatCardModule,
-        MatTabsModule,
-        MatTableModule,
-        MatMenuModule,
-        MatChipsModule,
-        MatDialogModule,
-        MatSortModule,
-        MatPaginatorModule,
-        MatTooltipModule,
-        A11yModule,
-        MatStepperModule,
-        ReactiveFormsModule,
+        ...MODULOS_DE_INTERFAZ,
         PiezasComunesModule,
+        PiezasDeCatalogoModule,
         // Los formularios de catálogo, cada uno en su trozo: se cargan la primera vez que se abre su pestaña.
         FormularioDeCatalogoComponent,
-        // Las ideas, las imágenes y las voces con IA, también aparte.
-        IdeasIaDiferidaComponent,
-        MultimediaPersonajeComponent,
-        // Independiente: lo usan la creación y el bloque «Avance» del detalle del monstruo, que se carga aparte.
-        CreacionAvanceDgComponent,
+        // El creador de personajes, aparte también.
+        CreadorDiferidoComponent,
     ],
     providers: [
         DataServices,

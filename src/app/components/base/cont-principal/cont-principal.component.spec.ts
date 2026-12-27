@@ -1,5 +1,6 @@
 import { Injector } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
+import { CreacionAbiertaService } from 'src/app/services/creacion-abierta.service';
 import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { MenuLateral } from 'src/app/services/tema-web/temas-web';
 import { ACCIONES_DEL_MENU } from '../menu-catalogo/acciones-del-menu';
@@ -68,10 +69,13 @@ describe('ContPrincipalComponent: el menú lateral de cada tema', () => {
     });
 
     it('«Crear PNJ con clases» de un monstruo: abre «Nuevo personaje» con su inicio pedido (fase 5, tanda 3b)', () => {
+        const creacion = new CreacionAbiertaService();
         const nuevoPSvc = new NuevoPersonajeService();
-        const conInicio = new ContPrincipalComponent(marco, usuario, { menuLateral$: menu } as any, Injector.create({ providers: [] }), nuevoPSvc);
+        const conInicio = new ContPrincipalComponent(marco, usuario, { menuLateral$: menu } as any, Injector.create({ providers: [] }), creacion);
         conInicio.solicitarNuevoPersonaje({ idRaza: 500, nombre: 'Saga marina' });
         expect(conInicio.NuevoPersonaje).toBe(1);
+        // El motor llega después, con el creador.
+        creacion.conectar(nuevoPSvc);
         expect(nuevoPSvc.tomarInicioPedido()).toEqual({ idRaza: 500, nombre: 'Saga marina' });
         expect(nuevoPSvc.tomarInicioPedido()).toBeNull();
 
