@@ -59,8 +59,8 @@ export class RepartoRangosComponent {
     }
 
     /**
-     * Las especialidades de una habilidad que este nivel hace de clase (los Saberes del mago) o en la que se compran rangos
-     * y aún no dice cuál. La que ya tenía elegida al entrar no se cambia aquí.
+     * Las especialidades de una habilidad en la que se compran rangos (o con un bonificador) y aún no dice cuál. La que ya
+     * tenía elegida al entrar no se cambia aquí.
      */
     especialidades(habilidad: Habilidad): string[] {
         const clave = claveHabilidad(habilidad);
