@@ -18,6 +18,7 @@ import { PlatformSessionService } from 'src/app/services/platform-session.servic
 import { InvitacionRecibidaEspacio, PlatformSpacesService } from 'src/app/services/platform-spaces.service';
 import { toUserFacingErrorMessage } from 'src/app/services/utils/user-facing-error.util';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
+import { idCampanaDelEspacio } from 'src/app/services/utils/campanas';
 import { toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { SocialAmistadesEstado } from './social-amistades.estado';
 import {
@@ -171,7 +172,7 @@ export class SocialHubComponent implements OnInit, OnChanges, OnDestroy {
                 await this.platformSpacesSvc.aceptarInvitacion(inviteId);
             else
                 await this.platformSpacesSvc.rechazarInvitacion(inviteId);
-            const campaignId = this.campaignIdFromSpaceKey(invitation.espacio.idExterno);
+            const campaignId = idCampanaDelEspacio(invitation.espacio.idExterno);
             await this.campanaSvc.syncMembership(campaignId);
             await this.reloadCampaignData(respuesta === 'aceptar' ? campaignId : this.selectedCampaignId);
             this.appToastSvc.showSuccess(
@@ -558,11 +559,6 @@ export class SocialHubComponent implements OnInit, OnChanges, OnDestroy {
 
     private async handleCampaignRealtimeEvent(event: CampaignRealtimeEvent): Promise<void> {
         await this.reloadCampaignData(this.selectedCampaignId ?? event.campaignId);
-    }
-
-    private campaignIdFromSpaceKey(idExterno: string): number | null {
-        const match = /^campana-(\d+)$/.exec(`${idExterno ?? ''}`);
-        return match ? toPositiveInt(match[1]) : null;
     }
 
     private shouldRunGuardedApiAction(actionKey: string): boolean {

@@ -1,6 +1,6 @@
 import { InjectionToken } from '@angular/core';
 import { toPositiveInt } from 'src/app/services/utils/normalizacion';
-import type { ModoEfectivo } from 'src/app/services/tema-web/temas-web';
+import { ModoEfectivo, esModoEfectivo } from 'src/app/services/tema-web/temas-web';
 
 /** La página con solo el creador, para el `<iframe>` de Crónica (docs/publica/CREADOR_INCRUSTADO.md). */
 export const RUTA_CREADOR_INCRUSTADO = '/incrustado/nuevo-personaje';
@@ -14,10 +14,6 @@ export interface PaginaIncrustada {
     cuentaEsperada: string | null;
     /** `null`: el modo de la persona. */
     modo: ModoEfectivo | null;
-}
-
-export function esModoEfectivo(valor: unknown): valor is ModoEfectivo {
-    return valor === 'claro' || valor === 'oscuro';
 }
 
 /** Lo que pide la dirección de la página incrustada; `null` si la dirección es otra. */

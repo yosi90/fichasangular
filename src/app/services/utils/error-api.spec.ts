@@ -6,6 +6,7 @@ import {
     ERROR_SIN_CONEXION,
     errorDePerfil,
     esErrorDeSesion,
+    esSinAcceso,
     leerErrorDeApi,
     mensajeDeError,
     textoParaMostrar,
@@ -104,6 +105,15 @@ describe('codigoDeError y esErrorDeSesion', () => {
         expect(esErrorDeSesion(ProfileApiError.sinSesion('sin_token'))).toBeTrue();
         expect(esErrorDeSesion(http(401, { error: 'x', code: 'unauthorized_extra' }))).toBeFalse();
         expect(esErrorDeSesion(new Error('Sesión no iniciada'))).toBeFalse();
+    });
+});
+
+describe('esSinAcceso', () => {
+    it('es un 403 o un 404, y nada más', () => {
+        for (const estado of [403, 404])
+            expect(esSinAcceso(http(estado, {}))).withContext(`${estado}`).toBeTrue();
+        for (const otro of [http(500, {}), http(401, {}), new Error('x'), null])
+            expect(esSinAcceso(otro)).toBeFalse();
     });
 });
 

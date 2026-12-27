@@ -113,10 +113,9 @@ export class UserProfileNavigationService {
             return true;
         }
         if (vista === 'campanas') {
-            const campana = Math.trunc(Number(parametros.get('campana')));
             this.openSocial({
                 section: 'campanas',
-                campaignId: Number.isFinite(campana) && campana > 0 ? campana : null,
+                campaignId: toPositiveInt(parametros.get('campana')),
                 requestId: Date.now(),
             });
             return true;

@@ -37,6 +37,7 @@ import { toBoolean, toNullableText, toPositiveInt } from 'src/app/services/utils
 import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { normalizarPrecioMaximoPorPieza } from 'src/app/services/utils/tienda-equipo';
 import { tiradasPuntosGolpe } from 'src/app/services/utils/puntos-golpe';
+import { tramasParaElegir } from './utils/campanas';
 import { leerResumenCampana } from './utils/resumen-campana';
 
 @Injectable({
@@ -629,16 +630,7 @@ export class CampanaService {
                     Id: campana.id,
                     Nombre: this.resolveCampaignDisplayName(detail.campaign.nombre, campana.id, campana.nombre),
                     CampaignRole: campana.campaignRole ?? null,
-                    Tramas: detail.tramas.map((trama) => ({
-                        Id: trama.id,
-                        Nombre: trama.nombre,
-                        VisibleParaJugadores: trama.visibleParaJugadores,
-                        Subtramas: trama.subtramas.map((subtrama) => ({
-                            Id: subtrama.id,
-                            Nombre: subtrama.nombre,
-                            VisibleParaJugadores: subtrama.visibleParaJugadores,
-                        })),
-                    })),
+                    Tramas: tramasParaElegir(detail.tramas),
                 };
             })
         );

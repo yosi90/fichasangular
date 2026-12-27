@@ -80,6 +80,11 @@ export function esErrorDeSesion(error: unknown): boolean {
     return CODIGOS_DE_SESION.has(codigoDeError(error));
 }
 
+/** Si la API no deja leer algo o dice que no existe. Con una campaña, es el error de quien no está en ella. */
+export function esSinAcceso(error: unknown): boolean {
+    return [403, 404].includes(Number(comoObjeto(error)['status']));
+}
+
 /** Un error de la API (o cualquier otro) como `ProfileApiError`, con el texto para enseñar, el código y el estado. */
 export function errorDePerfil(error: unknown, porDefecto: string): ProfileApiError {
     if (error instanceof ProfileApiError)

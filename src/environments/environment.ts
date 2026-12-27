@@ -18,7 +18,7 @@ export const environment = {
     apiUrl: 'https://fichas-api.yosiftware.es/',
 
     // Quién puede enmarcar el creador de personajes (docs/publica/CREADOR_INCRUSTADO.md). La misma lista va en el
-    // `frame-ancestors` de esa ruta: scripts/csp-incrustada.mjs la saca de aquí y comprueba firebase.json al compilar.
+    // `frame-ancestors` de esa ruta: scripts/incrustado.mjs la saca de aquí y comprueba firebase.json al compilar.
     creadorIncrustado: {
         origenes: ['https://cronica.yosiftware.es'],
     },

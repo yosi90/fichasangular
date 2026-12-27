@@ -51,7 +51,11 @@ export function esTemaWeb(valor: unknown): valor is TemaWeb {
 }
 
 export function esModoWeb(valor: unknown): valor is ModoWeb {
-    return valor === 'sistema' || valor === 'claro' || valor === 'oscuro';
+    return valor === 'sistema' || esModoEfectivo(valor);
+}
+
+export function esModoEfectivo(valor: unknown): valor is ModoEfectivo {
+    return valor === 'claro' || valor === 'oscuro';
 }
 
 export function definicionTema(tema: TemaWeb): DefinicionTemaWeb {

@@ -10,10 +10,13 @@ import { NuevoPersonajeService } from '../nuevo-personaje.service';
 import { EstadoPlataforma, PlatformSessionService } from '../platform-session.service';
 import { PlatformSpacesService } from '../platform-spaces.service';
 import { TemaWebService } from '../tema-web/tema-web.service';
+import { esModoEfectivo } from '../tema-web/temas-web';
 import { UserService } from '../user.service';
+import { idCampanaDelEspacio, tramasParaElegir } from '../utils/campanas';
+import { esSinAcceso } from '../utils/error-api';
 import { normasDeCreacionAceptadas } from '../utils/normas-creacion';
 import { MensajeAlMarco, MensajeroDelMarco } from './mensajes-del-marco';
-import { PAGINA_INCRUSTADA, PaginaIncrustada, esModoEfectivo } from './pagina-incrustada';
+import { PAGINA_INCRUSTADA, PaginaIncrustada } from './pagina-incrustada';
 
 /**
  * Por dónde va: hasta `reglas`, si puede crear en la campaña; en `creando` se ve el creador; lo demás, cómo ha acabado.
@@ -49,8 +52,6 @@ export const MENSAJERO_DEL_MARCO = new InjectionToken<() => MensajeroDelMarco>('
 
 const FASES_DE_ENTRADA: readonly FaseCreador[] = ['cargando', 'sin_sesion', 'otra_cuenta', 'invitacion', 'no_esta', 'archivada', 'sin_permiso', 'no_abre'];
 const ESPERA_DE_LA_SESION_MS = 20_000;
-/** La copia de la pertenencia puede ir por detrás de la plataforma: su error es el de quien no está. */
-const SIN_ACCESO: readonly number[] = [403, 404];
 
 /**
  * Crear un personaje en una campaña que ya viene elegida (docs/publica/CREADOR_INCRUSTADO.md): la página incrustada en
@@ -228,7 +229,7 @@ export class CreadorEnCampanaService {
         }
     }
 
-    /** El detalle, o `null` si no está en ella. Recién aceptada una invitación, Rol se pone al día y se vuelve a mirar. */
+    /** El detalle, o `null` si no está en ella. Su copia de la pertenencia puede ir por detrás de la plataforma: se pone al día y se vuelve a mirar. */
     private async leerCampana(id: number): Promise<CampaignDetailViewModel | null> {
         try {
             return await this.campanas.getCampaignDetail(id);
@@ -247,7 +248,7 @@ export class CreadorEnCampanaService {
     }
 
     private async ofrecerInvitacion(id: number, vuelta: number): Promise<void> {
-        const invitacion = (await this.espacios.misInvitaciones()).find((una) => una.espacio.idExterno === `campana-${id}`);
+        const invitacion = (await this.espacios.misInvitaciones()).find((una) => idCampanaDelEspacio(una.espacio.idExterno) === id);
         if (vuelta !== this.vuelta)
             return;
         if (invitacion) {
@@ -442,20 +443,11 @@ export class CreadorEnCampanaService {
     }
 }
 
-function esSinAcceso(error: unknown): boolean {
-    return SIN_ACCESO.includes(Number((error as { status?: unknown } | null)?.status));
-}
-
 function campanaDelCreador(detalle: CampaignDetailViewModel): Campana {
     return {
         Id: detalle.campaign.id,
         Nombre: detalle.campaign.nombre,
         CampaignRole: detalle.campaign.campaignRole,
-        Tramas: detalle.tramas.map((trama) => ({
-            Id: trama.id,
-            Nombre: trama.nombre,
-            VisibleParaJugadores: trama.visibleParaJugadores,
-            Subtramas: trama.subtramas.map((subtrama) => ({ Id: subtrama.id, Nombre: subtrama.nombre, VisibleParaJugadores: subtrama.visibleParaJugadores })),
-        })),
+        Tramas: tramasParaElegir(detalle.tramas),
     };
 }

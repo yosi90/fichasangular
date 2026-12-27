@@ -3,6 +3,7 @@ import { Subscription } from 'rxjs';
 import { CampanaService } from './campana.service';
 import { PlatformSessionService } from './platform-session.service';
 import { UserProfileNavigationService } from './user-profile-navigation.service';
+import { idCampanaDelEspacio } from './utils/campanas';
 
 /**
  * Al aceptar una invitación a una campaña en la ventana del SDK (que se abre sola con el enlace del correo o de la
@@ -24,8 +25,7 @@ export class CampaignSpacesBridgeService implements OnDestroy {
         if (this.subscription)
             return;
         this.subscription = this.platformSessionSvc.espacioAceptado$.subscribe((espacio) => {
-            const match = /^campana-(\d+)$/.exec(espacio.idExterno);
-            const campaignId = match ? Number(match[1]) : null;
+            const campaignId = idCampanaDelEspacio(espacio.idExterno);
             void this.campanaSvc.syncMembership(campaignId).then(() => {
                 this.userProfileNavSvc.openSocial({ section: 'campanas', campaignId, requestId: Date.now() });
             });
