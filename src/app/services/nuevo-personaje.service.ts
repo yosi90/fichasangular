@@ -182,7 +182,7 @@ import {
 import { claveDeDote, extraComparable, idNombres, mismoExtra, normalizarTexto, primerEntero, sinRepetidos, toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 import { esPnj, leerTipoPersonaje, TipoPersonaje } from 'src/app/services/utils/tipo-personaje';
 import { caracteristicaDeHabilidadPorTipo, normalizarHabilidadesCaracteristica } from 'src/app/services/utils/tipo-habilidad-caracteristica';
-import { ID_EXTRA_HABILIDAD_SIN_EXTRA, extraHabilidadElegido, idExtraHabilidadParaGuardar } from 'src/app/services/utils/habilidad-extra-visible';
+import { ID_EXTRA_HABILIDAD_SIN_EXTRA, extraHabilidadElegido, idExtraHabilidadParaGuardar, nombreConEspecialidad } from 'src/app/services/utils/habilidad-extra-visible';
 import { NOMBRES_CARACTERISTICAS, ajustesCaracteristicaDeRaciales, caracteristicaPorId, caracteristicaPorTexto, caracteristicasPerdidasDe, modificadorCaracteristica, modificadorParaSumar } from './utils/caracteristicas';
 import { experienciaParaNivel } from './utils/experiencia-nivel';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
@@ -249,7 +249,7 @@ import { claveDeLaDoteContextual, claveDoteDeLaFicha, DoteDeLaFicha, DoteSinSusP
 import { doteContextualPorId } from './utils/perder-nivel';
 import { claseDeLaRaza, claseDeMonstruoDeLaRaza, claseObligada, ContextoClasesDeMonstruo, cuadranLosPasos, motivoClaseDeMonstruo } from './utils/clases-de-monstruo';
 import { capacidadCarga, FilaCapacidadCarga } from './utils/capacidad-carga';
-import { HabilidadSinergiaRef, bonoTamano, bonosSinergia } from './utils/habilidades-bonos';
+import { HabilidadSinergiaRef, bonoTamano, bonosSinergia, sumaDeBonosVarios, textoDeBonosVarios } from './utils/habilidades-bonos';
 import { textoAtaqueBase } from './utils/ataque-base';
 import { textoConSigno } from './utils/equipo-texto';
 import { Tamano } from '../interfaces/tamaño';
@@ -4067,9 +4067,8 @@ export class NuevoPersonajeService {
     private rangosGratuitosPorHabilidad(): Map<ClaveHabilidad, number> {
         const porClave = new Map<ClaveHabilidad, number>();
         rangosGratuitosDeRasgos(this.personajeCreacion?.Raciales, this.dgsRacialesEfectivos()).forEach(({ ref, rangos }) => {
-            const habilidad = this.buscarHabilidadDelPersonaje(toNumber(ref?.['Id_habilidad']),
-                normalizarTexto(`${ref?.['Habilidad'] ?? ''}`), false);
-            if (habilidad)
+            const { habilidad, sinHueco } = this.habilidadQueNombra(ref, false);
+            if (habilidad && !sinHueco)
                 porClave.set(claveHabilidad(habilidad), (porClave.get(claveHabilidad(habilidad)) ?? 0) + rangos);
         });
         return porClave;
@@ -4090,13 +4089,13 @@ export class NuevoPersonajeService {
                 .map((h) => ({ ref: h.ref, parte: parteCondicionalVarios(h.origen, h.cantidad, `${h.condicion}`) })),
         ];
         partes.forEach(({ ref, parte }) => {
-            const habilidad = parte
-                ? this.buscarHabilidadDelPersonaje(toNumber(ref?.['Id_habilidad']), normalizarTexto(`${ref?.['Habilidad'] ?? ''}`), false)
-                : null;
-            if (!parte || !habilidad)
+            if (!parte)
+                return;
+            const { habilidad, sinHueco } = this.habilidadQueNombra(ref, false);
+            if (!habilidad)
                 return;
             const clave = claveHabilidad(habilidad);
-            porClave.set(clave, [...(porClave.get(clave) ?? []), parte]);
+            porClave.set(clave, [...(porClave.get(clave) ?? []), sinHueco ? { ...parte, condicion: `${sinHueco}, ${parte.condicion}` } : parte]);
         });
         return porClave;
     }
@@ -8299,11 +8298,11 @@ export class NuevoPersonajeService {
         // Las habilidades que mejora la dote (`Habilidades_otorgadas`: Alerta, +2 a Avistar y a Escuchar; MJ cap. 5).
         (dote?.Habilidades_otorgadas ?? []).forEach((otorgada) => {
             const valor = toInt(otorgada?.Rangos);
-            const objetivo = (this.personajeCreacion.Habilidades ?? [])
-                .find((habilidad) => claveHabilidad(habilidad) === claveDeHabilidad(otorgada?.Id_habilidad, otorgada?.Custom));
-            if (!objetivo || valor === 0)
+            if (valor === 0)
                 return;
-            this.sumarBonoHabilidad(objetivo, valor, origen, destino?.bonosHabilidades);
+            const { habilidad, sinHueco } = this.habilidadQueNombra(otorgada, toBoolean(otorgada?.Custom));
+            if (habilidad)
+                this.sumarBonoHabilidad(habilidad, valor, origen, destino?.bonosHabilidades, sinHueco);
         });
     }
 
@@ -8313,18 +8312,17 @@ export class NuevoPersonajeService {
         valor: number,
         origen: string,
         bonosHabilidades?: Record<ClaveHabilidad, HabilidadBonoVario[]>,
+        sinHueco: string | null = null,
     ): void {
         if (bonosHabilidades) {
-            this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(objetivo), valor, origen);
+            this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(objetivo), valor, origen, undefined, sinHueco);
             return;
         }
         const bonos = Array.isArray(objetivo.Bonos_varios) ? [...objetivo.Bonos_varios] : [];
-        bonos.push({ valor, origen });
+        bonos.push({ valor, origen, ...(sinHueco ? { sin_hueco: sinHueco } : {}) });
         objetivo.Bonos_varios = bonos;
-        objetivo.Rangos_varios = bonos.reduce((acc, bono) => acc + toNumber(bono?.valor), 0);
-        objetivo.Varios = bonos
-            .map((bono) => `${bono?.origen ?? ''} ${textoConSigno(toNumber(bono?.valor))}`.trim())
-            .join(', ');
+        objetivo.Rangos_varios = sumaDeBonosVarios(bonos);
+        objetivo.Varios = textoDeBonosVarios(bonos);
     }
 
     private aplicarModificadorHabilidadDesdeDote(
@@ -9295,6 +9293,7 @@ export class NuevoPersonajeService {
     recalcularEfectosVentajas(): void {
         this.recalcularPuntosVentajas();
         this.resetearAplicacionesVentajas();
+        this.liberarHuecosDeBonificadores();
         this.sincronizarBaseVentajasDesdePersonaje();
         this.ponerAlDiaLaIdentidadGanada();
 
@@ -9602,7 +9601,8 @@ export class NuevoPersonajeService {
 
     /**
      * Un bono a la habilidad en lo que monta el recálculo de las ventajas (`estadoFlujo.ventajas.bonosHabilidades`). Los de
-     * la raza y de sus rasgos son `racial`: no se apilan entre sí (`sinApilarRaciales`).
+     * la raza y de sus rasgos son `racial`: no se apilan entre sí (`sinApilarRaciales`). El de una especialidad sin hueco
+     * (`habilidadQueNombra`) se apunta con ella y no se suma.
      */
     private agregarBonoHabilidad(
         bonosHabilidades: Record<ClaveHabilidad, HabilidadBonoVario[]>,
@@ -9610,8 +9610,61 @@ export class NuevoPersonajeService {
         valor: number,
         origen: string,
         racial?: 'raza' | 'rasgo',
+        sinHueco: string | null = null,
     ): void {
-        (bonosHabilidades[clave] ??= []).push(racial ? { valor, origen, racial } : { valor, origen });
+        (bonosHabilidades[clave] ??= []).push(sinHueco ? { valor, origen, sin_hueco: sinHueco }
+            : racial ? { valor, origen, racial } : { valor, origen });
+    }
+
+    /**
+     * La habilidad del personaje a la que va un bonificador que nombra `ref` (de una dote, la raza, un rasgo, una plantilla o
+     * una aptitud). Si pide una especialidad (Saber (psiónica)), la que la tiene en cualquier hueco de su familia; si ninguna,
+     * uno libre, que se queda con ella. Sin huecos, la de la referencia, con `sinHueco` (el bonificador se apunta y no se
+     * suma a otra especialidad). Sin especialidad, la de la referencia. `otorgar`: la añade si el personaje no la tiene.
+     */
+    private habilidadQueNombra(
+        ref: Record<string, any> | null | undefined,
+        custom: boolean,
+        otorgar = false,
+    ): { habilidad: Personaje['Habilidades'][number] | null; sinHueco: string | null; } {
+        const id = toNumber(ref?.['Id_habilidad']);
+        const nombre = normalizarTexto(`${ref?.['Habilidad'] ?? ''}`);
+        const especialidad = this.especialidadQueNombra(ref ?? {}, custom);
+        if (!especialidad && !otorgar)
+            return { habilidad: this.buscarHabilidadDelPersonaje(id, nombre, custom), sinHueco: null };
+        const suya = this.asegurarHabilidadDesdeReferencia(ref ?? {}, {
+            customPreferido: custom,
+            marcarClasea: false,
+            expandirFamiliaConDuplicados: false,
+            porBonificador: true,
+        });
+        if (suya || !especialidad)
+            return { habilidad: suya, sinHueco: null };
+        const habilidad = this.buscarHabilidadDelPersonaje(id, nombre, custom);
+        return { habilidad, sinHueco: nombreConEspecialidad(habilidad?.Nombre, especialidad) };
+    }
+
+    /** La especialidad fija que pide la referencia de una habilidad («Psiónica»); vacía si no pide ninguna. */
+    private especialidadQueNombra(ref: Record<string, any>, custom: boolean): string {
+        const delCatalogo = this.buscarDefinicionHabilidadCatalogo(toNumber(ref['Id_habilidad']), normalizarTexto(`${ref['Habilidad'] ?? ''}`), custom);
+        const { bloqueado, valor } = this.resolverExtraFijoDesdeReferencia(ref, this.resolverExtrasHabilidadDesdeReferencia(ref, delCatalogo));
+        return bloqueado ? valor : '';
+    }
+
+    /**
+     * Los huecos con la especialidad que les puso un bonificador vuelven a estar por elegir antes de repartir otra vez los
+     * bonificadores: así no se queda el de una plantilla o un rasgo que ya no tiene. Los que ya son de clase o tienen rangos
+     * se quedan como están.
+     */
+    private liberarHuecosDeBonificadores(): void {
+        (this.personajeCreacion.Habilidades ?? [])
+            .filter((habilidad) => habilidad.Extra_por_bonificador && !habilidad.Clasea && toNumber(habilidad.Rangos) <= 0)
+            .forEach((habilidad) => {
+                habilidad.Extra = '';
+                habilidad.Extra_bloqueado = false;
+                habilidad.Extra_por_bonificador = false;
+                habilidad.Rangos_varios = 0;
+            });
     }
 
     /**
@@ -9636,12 +9689,10 @@ export class NuevoPersonajeService {
         this.actualizarModsHabilidadesPorCaracteristica();
         this.personajeCreacion.Habilidades = this.personajeCreacion.Habilidades.map((h) => {
             const bonos = this.estadoFlujo.ventajas.bonosHabilidades[claveHabilidad(h)] ?? [];
-            const rangosVarios = bonos.reduce((acc, b) => acc + toNumber(b.valor), 0);
-            const diversos = bonos.map((b) => `${b.origen} ${b.valor > 0 ? '+' : ''}${b.valor}`).join(', ');
             return {
                 ...h,
-                Rangos_varios: rangosVarios,
-                Varios: diversos,
+                Rangos_varios: sumaDeBonosVarios(bonos),
+                Varios: textoDeBonosVarios(bonos),
                 Bonos_varios: bonos,
             };
         });
@@ -9873,14 +9924,13 @@ export class NuevoPersonajeService {
                 if (rangos === 0)
                     return;
 
-                const habilidad = this.asegurarHabilidadDesdePlantilla(habilidadRef);
-                if (!habilidad)
+                const ref = this.referenciaDeLaPlantilla(habilidadRef);
+                const { habilidad, sinHueco } = this.especialidadQueNombra(ref, false) ? this.habilidadQueNombra(ref, false, true)
+                    : { habilidad: this.asegurarHabilidadDesdePlantilla(habilidadRef), sinHueco: null };
+                if (!habilidad || toNumber(habilidad.Id) <= 0)
                     return;
 
-                if (toNumber(habilidad.Id) <= 0)
-                    return;
-
-                this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), rangos, origen);
+                this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), rangos, origen, undefined, sinHueco);
             });
 
             this.aplicarDotesPlantilla(plantilla, origen);
@@ -10314,7 +10364,8 @@ export class NuevoPersonajeService {
 
     /**
      * El hueco de la familia para lo que se otorga. Con una especialidad fija (Saber (los planos)), la cuenta la habilidad y
-     * no el hueco: si el personaje ya la tiene en uno, es ese; si no, uno libre que no tenga ya otra especialidad elegida.
+     * no el hueco: si el personaje ya la tiene en uno, es ese; si no, uno libre que no tenga ya otra especialidad elegida (para
+     * un bonificador, si no queda otro, uno de clase que está por elegir y sin rangos).
      */
     private resolverSlotFamiliaParaOtorgamiento(
         familia: readonly number[],
@@ -10348,7 +10399,9 @@ export class NuevoPersonajeService {
         if (preferida && slots.some((item) => claveHabilidad(item) === clavePreferida) && !ocupado(preferida))
             return preferida;
 
-        return slots.find((slot) => !ocupado(slot)) ?? sinTomar[0] ?? null;
+        const porElegir = paraClasea || extraFijoNorm.length < 1 ? undefined
+            : slots.find((slot) => toNumber(slot?.Rangos) <= 0 && !extraHabilidadElegido(`${slot?.Extra ?? ''}`));
+        return slots.find((slot) => !ocupado(slot)) ?? porElegir ?? sinTomar[0] ?? null;
     }
 
     private asegurarHabilidadDesdeReferencia(
@@ -10357,6 +10410,8 @@ export class NuevoPersonajeService {
             customPreferido?: boolean;
             marcarClasea?: boolean;
             expandirFamiliaConDuplicados?: boolean;
+            /** Lo pide un bonificador: el hueco libre al que pone la especialidad es suyo (`liberarHuecosDeBonificadores`). */
+            porBonificador?: boolean;
             extraFallback?: string;
             variosFallback?: string;
         } = {}
@@ -10396,8 +10451,9 @@ export class NuevoPersonajeService {
         const familia = custom ? [] : [especialidadesDelHueco(extras), this.especialidadesDeHabilidad(existente)]
             .find((especialidades) => especialidades.length > 0) ?? [];
         if (familia.length > 0) {
-            // Sin expandir (la raza), la referencia apunta a su hueco (Artesanía 1) y se queda en él en cada recálculo.
-            const slotFamilia = !expandirFamiliaConDuplicados && existente
+            // Sin expandir (la raza), la referencia apunta a su hueco (Artesanía 1) y se queda en él en cada recálculo, salvo que
+            // pida una especialidad: la cuenta la habilidad y no el hueco, que puede tener ya otra.
+            const slotFamilia = !expandirFamiliaConDuplicados && existente && !extraFijoReferencia.bloqueado
                 ? existente
                 : this.resolverSlotFamiliaParaOtorgamiento(familia, existente, marcarClasea, extraFijoReferencia.bloqueado ? extraFijoReferencia.valor : '');
             if (slotFamilia) {
@@ -10413,6 +10469,8 @@ export class NuevoPersonajeService {
                     slotFamilia.Mod_car = this.modificadorPorCaracteristica(keyCar);
                 }
                 if (extraFijoReferencia.bloqueado) {
+                    if (slotFamilia.Extra_por_bonificador || !extraHabilidadElegido(`${slotFamilia.Extra ?? ''}`))
+                        slotFamilia.Extra_por_bonificador = !!opciones.porBonificador;
                     slotFamilia.Extra = extraFijoReferencia.valor;
                     slotFamilia.Extra_bloqueado = true;
                 }
@@ -10424,6 +10482,10 @@ export class NuevoPersonajeService {
         }
 
         if (existente) {
+            // La misma regla sin su familia (el catálogo aún sin cargar): otra especialidad ya elegida no se pisa.
+            const suExtra = normalizarTexto(`${existente.Extra ?? ''}`);
+            if (extraFijoReferencia.bloqueado && extraHabilidadElegido(suExtra) && suExtra !== normalizarTexto(extraFijoReferencia.valor))
+                return null;
             if (marcarClasea)
                 existente.Clasea = true;
             existente.Entrenada = existente.Entrenada === true || entrenada;
@@ -10525,6 +10587,9 @@ export class NuevoPersonajeService {
         referencia: Record<string, any>,
         extrasDisponibles: Array<{ Id_extra: number; Extra: string; Descripcion: string; }>
     ): { bloqueado: boolean; valor: string; } {
+        // Con la marca de la API (`Extra_comodin`), por elegir o cualquiera: no pide ninguna.
+        if (toNullableText(referencia?.['Extra_comodin']) !== null)
+            return { bloqueado: false, valor: '' };
         const extraRaw = `${referencia?.['Extra'] ?? referencia?.['extra'] ?? ''}`.trim();
         const extraNorm = normalizarTexto(extraRaw);
         if (extraRaw.length > 0 && extraHabilidadElegido(extraNorm))
@@ -10571,17 +10636,11 @@ export class NuevoPersonajeService {
             return;
 
         refs.forEach(({ raw, custom }) => {
-            const habilidad = this.asegurarHabilidadDesdeRaza(raw, custom);
-            if (!habilidad)
-                return;
-
+            const { habilidad, sinHueco } = this.habilidadQueNombra(raw, custom, true);
             const cantidad = toNumber(raw['Cantidad'] ?? raw['cantidad'] ?? raw['Rangos'] ?? raw['rangos']);
-            if (cantidad === 0)
+            if (!habilidad || cantidad === 0 || toNumber(habilidad.Id) <= 0)
                 return;
-
-            if (toNumber(habilidad.Id) <= 0)
-                return;
-            this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), cantidad, origen, 'raza');
+            this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), cantidad, origen, 'raza', sinHueco);
         });
     }
 
@@ -10596,9 +10655,9 @@ export class NuevoPersonajeService {
         habilidadesDeRasgos(raciales)
             .filter((h) => h.condicion === null)
             .forEach((h) => {
-                const habilidad = this.asegurarHabilidadDesdeRaza(h.ref, h.custom);
+                const { habilidad, sinHueco } = this.habilidadQueNombra(h.ref, h.custom, true);
                 if (habilidad && (h.custom || toNumber(habilidad.Id) > 0))
-                    this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), h.cantidad, h.origen, h.seSuma ? undefined : 'rasgo');
+                    this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), h.cantidad, h.origen, h.seSuma ? undefined : 'rasgo', sinHueco);
             });
     }
 
@@ -13819,9 +13878,9 @@ export class NuevoPersonajeService {
             const origen = `${especial?.['Nombre'] ?? ''}`.trim();
             habilidadesEspecialNivel(especialNivel).forEach((ref) => {
                 // Del catálogo (`especiales_habilidades` no admite personalizadas), en su hueco si nombra la especialidad.
-                const habilidad = this.asegurarHabilidadDesdeReferencia(ref, { marcarClasea: false, expandirFamiliaConDuplicados: false });
+                const { habilidad, sinHueco } = this.habilidadQueNombra(ref, false, true);
                 if (habilidad && toNumber(habilidad.Id) > 0)
-                    this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), ref.Rangos, origen);
+                    this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), ref.Rangos, origen, undefined, sinHueco);
             });
         });
         // Lo que suma cada extra elegido de la aptitud (`Habilidades_por_extra`: Entrenamiento de especialista, +3 a las de
@@ -13836,9 +13895,9 @@ export class NuevoPersonajeService {
             vistas.add(clave);
             const origen = `${especial?.['Nombre'] ?? ''}`.trim();
             habilidadesPorExtraDeLaAptitud(especial, toInt(aptitud.idExtra), this.vecesElegidaEnSusNiveles(aptitud.id, toInt(aptitud.idExtra))).forEach((ref) => {
-                const habilidad = this.asegurarHabilidadDesdeReferencia(ref, { marcarClasea: false, expandirFamiliaConDuplicados: false });
+                const { habilidad, sinHueco } = this.habilidadQueNombra(ref, false, true);
                 if (habilidad && toNumber(habilidad.Id) > 0)
-                    this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), ref.Rangos, origen);
+                    this.agregarBonoHabilidad(bonosHabilidades, claveHabilidad(habilidad), ref.Rangos, origen, undefined, sinHueco);
             });
         });
     }
@@ -14389,8 +14448,9 @@ export class NuevoPersonajeService {
         return ejes.ley !== null || ejes.moral !== null;
     }
 
-    private asegurarHabilidadDesdePlantilla(habilidadRef: Plantilla['Habilidades'][number]): Personaje['Habilidades'][number] | null {
-        const raw = {
+    /** La habilidad que nombra una plantilla, como referencia de las del personaje. */
+    private referenciaDeLaPlantilla(habilidadRef: Plantilla['Habilidades'][number]): Record<string, any> {
+        return {
             Id_habilidad: toNumber(habilidadRef?.Id_habilidad),
             Habilidad: `${habilidadRef?.Habilidad ?? ''}`.trim(),
             Id_caracteristica: toNumber(habilidadRef?.Id_caracteristica),
@@ -14398,9 +14458,12 @@ export class NuevoPersonajeService {
             Extra: `${habilidadRef?.Extra ?? ''}`.trim(),
             Varios: `${habilidadRef?.Varios ?? ''}`.trim(),
             Soporta_extra: !!habilidadRef?.Soporta_extra,
+            Extra_comodin: habilidadRef?.Extra_comodin ?? null,
         };
+    }
 
-        return this.asegurarHabilidadDesdeReferencia(raw, {
+    private asegurarHabilidadDesdePlantilla(habilidadRef: Plantilla['Habilidades'][number]): Personaje['Habilidades'][number] | null {
+        return this.asegurarHabilidadDesdeReferencia(this.referenciaDeLaPlantilla(habilidadRef), {
             marcarClasea: false,
             customPreferido: false,
         });

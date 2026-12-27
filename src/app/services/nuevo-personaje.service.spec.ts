@@ -7837,6 +7837,117 @@ describe('NuevoPersonajeService (habilidades flujo)', () => {
         expect(artesania.Extra).toBe('Herrería');
     });
 
+    describe('un bonificador a una habilidad con especialidad va a la que la tiene, no a la primera de su familia', () => {
+        const SABERES: Array<[number, string]> = [[51, 'Arcano'], [55, 'Historia'], [57, 'Naturaleza'], [59, 'Los planos'], [60, 'Religión'], [61, 'Psiónica']];
+        const ARTESANIAS: Array<[number, string]> = [[2, 'Alquimia'], [3, 'Armería'], [14, 'Herrería']];
+        // «Autónomo» en `rol`: +2 a Saber (psiónica), apuntado en el hueco Saber 1.
+        const autonomo = (otorgada: Record<string, any> = { Id_extra: 61, Extra: 'Psiónica' }) => ({
+            Id: 485, Nombre: 'Autónomo', Manual: { Id: 1, Nombre: 'Manual', Pagina: 1 }, Modificadores: {},
+            Habilidades_otorgadas: [{ Id_habilidad: 32, Habilidad: 'Saber 1', Extra_comodin: null, Rangos: 2, Custom: false, ...otorgada }],
+        } as any);
+        let svc: NuevoPersonajeService;
+        const con = (id: number) => svc.PersonajeCreacion.Habilidades.find((h) => Number(h.Id) === id && !h.Custom)!;
+        const poner = (id: number, extra: string, rangos = 1, clasea = false) => Object.assign(con(id), { Extra: extra, Rangos: rangos, Clasea: clasea });
+        const saberes = () => [32, 33, 34, 35, 36].map((id) => `${con(id).Extra}:${con(id).Rangos_varios}`);
+        const darDote = (dote: any) => {
+            (svc as any).agregarDoteAlPersonaje(dote, 'Nivel 1', 0, 'No aplica');
+            (svc as any).aplicarModificadoresDote(dote, 'Nivel 1', 0, 'No aplica');
+        };
+        const elegirRaza = (raza: Record<string, any> = {}) => svc.seleccionarRaza(crearRazaConDgs({
+            ...sinDgs(), Nombre: 'Gnomo', Habilidades: { Base: [], Custom: [] }, ...raza } as any));
+
+        beforeEach(() => {
+            svc = new NuevoPersonajeService();
+            svc.setCatalogoHabilidades([
+                ...huecosDeFamilia('Artesanía', [2, 3, 4], ARTESANIAS),
+                ...huecosDeFamilia('Saber', [32, 33, 34, 35, 36], SABERES),
+            ]);
+            elegirRaza();
+        });
+
+        it('una dote: al hueco que ya tiene la especialidad, también al recalcular', () => {
+            poner(32, 'Arcano', 4);
+            poner(33, 'Psiónica', 2);
+            darDote(autonomo());
+            expect(saberes()).toEqual(['Arcano:0', 'Psiónica:2', ':0', ':0', ':0']);
+            svc.recalcularEfectosVentajas();
+            expect(saberes()).toEqual(['Arcano:0', 'Psiónica:2', ':0', ':0', ':0']);
+            expect(con(33).Varios).toBe('Dote: Autónomo +2');
+            expect(con(32).Varios).toBe('');
+        });
+
+        it('una dote: sin ella, a un hueco libre, que se queda con la especialidad', () => {
+            poner(32, 'Arcano', 4);
+            darDote(autonomo());
+            expect(saberes()).toEqual(['Arcano:0', 'Psiónica:2', ':0', ':0', ':0']);
+            svc.recalcularEfectosVentajas();
+            svc.recalcularEfectosVentajas();
+            expect(saberes()).toEqual(['Arcano:0', 'Psiónica:2', ':0', ':0', ':0']);
+            expect(svc.setExtraHabilidad(claveDeHabilidad(33, false), 'Religión')).toBeFalse();
+        });
+
+        it('una dote: si los huecos son todos de clase, a uno por elegir y sin rangos', () => {
+            poner(32, 'Arcano', 4, true);
+            [33, 34, 35, 36].forEach((id) => poner(id, 'Elegir', 0, true));
+            darDote(autonomo());
+            expect(saberes()).toEqual(['Arcano:0', 'Psiónica:2', 'Elegir:0', 'Elegir:0', 'Elegir:0']);
+        });
+
+        it('una dote: sin huecos no pisa otra especialidad ni suma a otra, y queda apuntado con la suya', () => {
+            ['Arcano', 'Historia', 'Naturaleza', 'Los planos', 'Religión'].forEach((extra, i) => poner(32 + i, extra));
+            const comprobar = () => {
+                expect(saberes()).toEqual(['Arcano:0', 'Historia:0', 'Naturaleza:0', 'Los planos:0', 'Religión:0']);
+                expect(con(32).Varios).toBe('Dote: Autónomo +2 a Saber (psiónica)');
+            };
+            darDote(autonomo());
+            comprobar();
+            svc.recalcularEfectosVentajas();
+            comprobar();
+        });
+
+        it('sin especialidad, o con cualquiera, a la habilidad que nombra', () => {
+            [{ Id_extra: -1, Extra: null }, { Id_extra: null, Extra: 'Cualquiera', Extra_comodin: 'cualquiera' }].forEach((otorgada) => {
+                elegirRaza();
+                poner(32, 'Arcano', 4);
+                darDote(autonomo(otorgada));
+                svc.recalcularEfectosVentajas();
+                expect(saberes()).withContext(JSON.stringify(otorgada)).toEqual(['Arcano:2', ':0', ':0', ':0', ':0']);
+            });
+        });
+
+        it('la raza: el +2 del gnomo a Artesanía (alquimia) no cambia la especialidad de la primera Artesanía', () => {
+            elegirRaza({ Habilidades: { Base: [], Custom: [] }, Raciales: [{
+                Id: 24, Nombre: '+2 a Artesanía (alquimia)', Habilidades: { Base: [{ Id_habilidad: 2, Habilidad: 'Artesanía 1', Id_extra: 2, Extra: 'Alquimia', Rangos: 2 }], Custom: [] },
+            }] });
+            expect([con(2).Extra, con(2).Rangos_varios]).toEqual(['Alquimia', 2]);
+            // La ficha guardada con otra en su primer hueco (la que eligió antes de la regla).
+            Object.assign(con(2), { Extra: 'Herrería', Extra_bloqueado: false, Extra_por_bonificador: false, Rangos: 3 });
+            svc.recalcularEfectosVentajas();
+            expect([2, 3, 4].map((id) => `${con(id).Extra}:${con(id).Rangos_varios}`)).toEqual(['Herrería:0', 'Alquimia:2', ':0']);
+        });
+
+        it('una aptitud de clase: Sentido de la naturaleza no quita el Saber (arcano) del mago que se hace druida', () => {
+            poner(32, 'Arcano', 4, true);
+            spyOn<any>(svc, 'especialesDeClaseDelPersonaje').and.returnValue([{ Especial: {
+                Id: 31, Nombre: 'Sentido de la naturaleza', Habilidades: [{ Id_habilidad: 32, Habilidad: 'Saber 1', Id_extra: 57, Extra: 'Naturaleza', Rangos: 2 }],
+            } }]);
+            svc.recalcularEfectosVentajas();
+            expect(saberes()).toEqual(['Arcano:0', 'Naturaleza:2', ':0', ':0', ':0']);
+        });
+
+        it('una plantilla: al hueco de la suya; al quitarla, el hueco vuelve a quedar libre', () => {
+            poner(32, 'Historia', 1);
+            svc.EstadoFlujo.plantillas.seleccionadas = [{ Id: 690, Nombre: 'Magíster', Habilidades: [
+                { Id_habilidad: 32, Habilidad: 'Saber 1', Id_extra: 51, Extra: 'Arcano', Rangos: 10 }] } as any];
+            svc.recalcularEfectosVentajas();
+            expect(saberes()).toEqual(['Historia:0', 'Arcano:10', ':0', ':0', ':0']);
+            svc.EstadoFlujo.plantillas.seleccionadas = [];
+            svc.recalcularEfectosVentajas();
+            expect(saberes()).toEqual(['Historia:0', ':0', ':0', ':0', ':0']);
+            expect(con(33).Extra_bloqueado).toBeFalse();
+        });
+    });
+
     describe('una personalizada y una del catálogo con el mismo id', () => {
         // Como en `rol_dev`: la personalizada 2 es Autohipnosis y la habilidad 2, Artesanía 1. Son catálogos distintos.
         const autohipnosis = { Id_habilidad: 2, Nombre: 'Autohipnosis', Id_caracteristica: 5, Caracteristica: 'Sabiduría', Descripcion: '', Soporta_extra: false, Entrenada: false, Extras: [] };

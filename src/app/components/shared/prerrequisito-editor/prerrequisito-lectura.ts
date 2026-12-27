@@ -32,7 +32,7 @@ export const ID_DE_LECTURA: Partial<Readonly<Record<PrerequisiteType, string>>> 
     dominio: 'Id_dominio',
     dote: 'Id_dote_prerrequisito',
     escuela_nivel: 'Id_escuela',
-    genero: 'Genero',
+    genero: 'Id_genero',
     habilidad: 'Id_habilidad',
     idioma: 'Id_idioma',
     lanz_espontaneo: 'Id_conjuro',
@@ -90,8 +90,8 @@ export const VALOR_DE_LECTURA: Partial<Readonly<Record<PrerequisiteType, string>
 
 /**
  * Las claves con las que un catálogo lee algún tipo distinto de las tablas comunes (`ID_DE_LECTURA` y
- * `VALOR_DE_LECTURA`): la clase lee el ataque base y el nivel de la escuela de `Cantidad` y los rangos de la habilidad de
- * `Rangos` (`LECTURA_DE_CLASE`, `clase-formulario.ts`).
+ * `VALOR_DE_LECTURA`): la clase lee el género de `Genero`, el ataque base y el nivel de la escuela de `Cantidad` y los
+ * rangos de la habilidad de `Rangos` (`LECTURA_DE_CLASE`, `clase-formulario.ts`).
  */
 export interface ClavesDeLectura {
     id?: Partial<Readonly<Record<PrerequisiteType, string>>>;
@@ -113,6 +113,22 @@ function idExtraLeido(item: PrerrequisitoItem): number | null {
 function extrasLeidos(item: PrerrequisitoItem): number[] {
     const extras = Array.isArray(item?.['Extras']) ? item['Extras'] as Record<string, unknown>[] : [];
     return idsUnicosOrdenados(extras.map((extra) => extra?.['Id_extra'] ?? extra?.['Id']), 0);
+}
+
+/**
+ * Un prerrequisito de la lectura en las filas que necesita: una, salvo unas salvaciones que piden dos o tres a la vez
+ * (el protosacerdote: Fortaleza +3 y Voluntad +3), que son una fila por salvación. Vacío si no se puede decir con filas:
+ * esas mismas dentro de un grupo de alternativas, donde cada fila sería una alternativa más.
+ */
+export function partesDeLectura(tipo: PrerequisiteType, item: PrerrequisitoItem): PrerrequisitoItem[] {
+    if (tipo !== 'salvacion_minimo')
+        return [item];
+    const pedidas = SALVACIONES.map(claveDeSalvacion).filter((clave) => toInt(item?.[clave]) > 0);
+    if (pedidas.length < 2)
+        return [item];
+    if (toInt(item?.Opcional) > 0)
+        return [];
+    return pedidas.map((pedida) => ({ ...item, Fortaleza: 0, Reflejos: 0, Voluntad: 0, [pedida]: item[pedida] }));
 }
 
 /**

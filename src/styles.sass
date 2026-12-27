@@ -219,9 +219,20 @@ body.rol-ocultar-chat yosi-chat,
 body.rol-ocultar-chat app-chat-floating-host
     display: none !important
 
-// Un menú abierto prevalece sobre las ventanas del chat flotante (z-index 1490). Solo mientras está abierto, para no
-// cambiar el orden de los diálogos y los avisos, que van en la misma capa. Los de `mat-menu` y los de la CDK
-// (`cdkMenu`: la cinta y los grupos «Otros» del menú lateral).
+// Las capas de la web, de abajo arriba: el contenido (1-3), las ventanas del chat flotante (990), el marco mientras hay
+// una ventana suya abierta (992), los paneles de la cinta (995), lo del overlay de la CDK (1000: el buscador, los menús,
+// las listas, los tooltips), SweetAlert2 (1060) y los avisos de descarga (1200). Los `<dialog>` van en la capa superior.
+// Nada que se abra encima de la web queda debajo del chat.
+//
+// Las ventanas que viven dentro del marco (las de la creación, los selectores de las inserciones, la tienda de una
+// sesión y un tesoro nuevo) no salen de su contexto de apilamiento: mientras hay una en la pestaña que se ve, sube el
+// marco entero.
+.marco:has(#base > app-tab-control > .mat-mdc-tab-group > .mat-mdc-tab-body-wrapper > .mat-mdc-tab-body-active :is(.creacion-ventana-fondo, .selector-overlay, .selector-dialog-backdrop, app-tienda-sesion, app-nuevo-tesoro))
+    z-index: 992
+
+// Un menú abierto prevalece también sobre la vista previa de la creación a pantalla completa (z-index 1550). Solo
+// mientras está abierto, para no cambiar el orden de los avisos. Los de `mat-menu` y los de la CDK (`cdkMenu`: la cinta
+// y los grupos «Otros» del menú lateral).
 .cdk-overlay-container:has(.mat-mdc-menu-panel, .cdk-menu)
     z-index: 1700
 

@@ -53,6 +53,11 @@ export interface HabilidadBonoVario {
     origen: string;
     /** Un bonificador de la raza o de uno de sus rasgos: no se apilan entre sí (`sinApilarRaciales`). */
     racial?: 'raza' | 'rasgo';
+    /**
+     * La habilidad con su especialidad a la que va («Saber (psiónica)»), si a la ficha no le queda hueco en su familia: se
+     * enseña con ella y no se suma a la habilidad en la que está apuntado.
+     */
+    sin_hueco?: string;
 }
 
 export interface HabilidadCustomCreateRequest {

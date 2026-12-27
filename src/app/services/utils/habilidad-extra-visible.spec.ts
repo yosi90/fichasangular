@@ -1,4 +1,4 @@
-import { esLaHabilidad, resolverExtraHabilidadVisible } from './habilidad-extra-visible';
+import { esLaHabilidad, opcionesDeExtrasDeHabilidad, resolverExtraHabilidadVisible } from './habilidad-extra-visible';
 
 describe('resolverExtraHabilidadVisible', () => {
     it('devuelve Elegir cuando idExtra es 0 y está permitido', () => {
@@ -48,6 +48,20 @@ describe('resolverExtraHabilidadVisible con el contrato sin relleno', () => {
 
     it('sin marca (el borrador de la creación), «Elegir» sigue saliendo del texto', () => {
         expect(resolverExtraHabilidadVisible({ extra: 'elegir', idExtra: 0 })).toBe('Elegir');
+    });
+});
+
+describe('opcionesDeExtrasDeHabilidad', () => {
+    const habilidades: any[] = [
+        { Id_habilidad: 32, Nombre: 'Saber', Extras: [{ Id_extra: 53, Extra: 'Dungeons' }, { Id_extra: 3, Extra: 'Arcano' }] },
+        { Id_habilidad: 1, Nombre: 'Abrir cerraduras' },
+    ];
+
+    it('los extras por nombre, y la misma lista cada vez que se piden', () => {
+        const opciones = opcionesDeExtrasDeHabilidad(habilidades, 32);
+        expect(opciones).toEqual([{ id: 3, nombre: 'Arcano' }, { id: 53, nombre: 'Dungeons' }]);
+        expect(opcionesDeExtrasDeHabilidad(habilidades, 32)).toBe(opciones);
+        expect(opcionesDeExtrasDeHabilidad(habilidades, 1)).toBe(opcionesDeExtrasDeHabilidad(habilidades, 99));
     });
 });
 

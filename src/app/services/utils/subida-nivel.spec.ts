@@ -1,6 +1,6 @@
 import { PersonajeCreateCompaneroDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { ENTRADA_ENANO_CLERIGO_1 } from 'src/testing/subida-nivel-api';
-import { claveBorradorSubida, companeroConLoDelMotor, familiarConLoDelMotor, fichaDeLaSubida, modConstitucionDeEntrada, puntosGolpeTrasSubida, tocaIntercambioConjuros } from './subida-nivel';
+import { aplicarHabilidadesDelMotor, claveBorradorSubida, companeroConLoDelMotor, familiarConLoDelMotor, fichaDeLaSubida, modConstitucionDeEntrada, puntosGolpeTrasSubida, tocaIntercambioConjuros } from './subida-nivel';
 import { fichaDeLaPlantilla } from './adquirir-plantilla';
 import { campoDelErrorASubida, PasoSubida } from './subida-nivel-vista';
 
@@ -209,5 +209,34 @@ describe('las mascotas del motor en los cambios de la ficha (tanda (f))', () => 
         const companero = (rangos: number) => ({ nombre: 'Gruk', idMonstruo: 3, dgAdi: 2, habilidades: habilidades(rangos) } as PersonajeCreateCompaneroDto);
         expect(companeroConLoDelMotor(companero(4), companero(4), companero(5)).habilidades).toEqual(habilidades(4));
         expect(companeroConLoDelMotor(companero(4), companero(4), companero(5), { conSusRangos: true }).habilidades).toEqual(habilidades(5));
+    });
+});
+
+describe('Las habilidades de la ficha con lo que cambia el motor', () => {
+    const ficha = (...base: any[]) => ({ colecciones: { habilidades: { base } } } as unknown as PersonajeCreateRequestDto);
+    const fila = (idExtra: number, rangos: number, rangosVarios = 0, modVarios = '') => ({ idHabilidad: 33, idExtra, clasea: false, rangos, rangosVarios, modVarios });
+    const conLoDelMotor = (guardada: any, antes: any, despues: any) => {
+        const suya = ficha(guardada);
+        aplicarHabilidadesDelMotor(suya, ficha(antes), ficha(despues));
+        return suya.colecciones!.habilidades!.base![0] as any;
+    };
+
+    it('los rangos en el hueco al que el motor puso la especialidad al leer la ficha la llevan', () => {
+        const suma = 'Dote: Autónomo +2';
+        expect(conLoDelMotor(fila(0, 0), fila(61, 0, 2, suma), fila(61, 1, 2, suma))).toEqual(jasmine.objectContaining({ idExtra: 61, rangos: 1 }));
+        // Sin cambios del motor, la fila de la ficha no se toca.
+        expect(conLoDelMotor(fila(0, 0), fila(61, 0, 2, suma), fila(61, 0, 2, suma))).toEqual(fila(0, 0));
+    });
+
+    it('al quitar lo que daba el bonificador, el hueco deja de sumarlo', () => {
+        expect(conLoDelMotor(fila(61, 0, 2, 'Dote: Autónomo +2'), fila(61, 0, 2, 'Dote: Autónomo +2'), fila(0, 0)))
+            .toEqual(jasmine.objectContaining({ rangos: 0, rangosVarios: 0, modVarios: '' }));
+    });
+
+    it('un bonificador sin hueco queda apuntado aunque no sume', () => {
+        const apunte = 'Dote: Autónomo +2 a Saber (psiónica)';
+        expect(conLoDelMotor(fila(51, 4), fila(51, 4), fila(51, 4, 0, apunte))).toEqual(fila(51, 4, 0, apunte));
+        // Una ficha de antes, con el bonificador sumado en otra especialidad: su cifra no se queda sin su origen.
+        expect(conLoDelMotor(fila(51, 4, 2, 'Dote: Autónomo +2'), fila(51, 4, 0, apunte), fila(51, 4))).toEqual(fila(51, 4, 2, 'Dote: Autónomo +2'));
     });
 });

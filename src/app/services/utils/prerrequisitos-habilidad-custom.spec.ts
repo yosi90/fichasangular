@@ -31,7 +31,7 @@ describe('los rangos en una habilidad personalizada como prerrequisito (`Custom`
         const dote = prerrequisitosDeDote({ Prerrequisitos: { habilidad: [{ ...item, Cantidad: 4 }] } } as unknown as Dote, tipos, () => 'u');
         expect(dote.filas).toEqual([]);
         expect(dote.conservados[0].frase).toBe('Conocimiento de psiónica 4 rangos');
-        const cuerpo = getPrerequisiteDefinition('habilidad').toPayload(dote.conservados[0].fila, { getCatalogName: () => '' } as any) as Record<string, unknown>;
+        const cuerpo = getPrerequisiteDefinition('habilidad').toPayload(dote.conservados[0].fila!, { getCatalogName: () => '' } as any) as Record<string, unknown>;
         expect([cuerpo['Id_habilidad'], cuerpo['Cantidad'], cuerpo['Custom']]).toEqual([5, 4, true]);
 
         const clase = prerrequisitosDeClase({ Prerrequisitos: { rangos_habilidad: [{ ...item, Rangos: 4 }] } } as unknown as Clase, tipos, () => 'u');

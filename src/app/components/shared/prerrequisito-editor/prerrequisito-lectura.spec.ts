@@ -1,5 +1,5 @@
 import { getPrerequisiteDefinition } from './prerrequisito-editor.registry';
-import { filaDeLectura } from './prerrequisito-lectura';
+import { filaDeLectura, partesDeLectura } from './prerrequisito-lectura';
 
 describe('filaDeLectura (los prerrequisitos de la API como filas del editor)', () => {
     it('lee el id, el valor y el opcional de su tipo', () => {
@@ -77,6 +77,15 @@ describe('filaDeLectura (los prerrequisitos de la API como filas del editor)', (
         expect(fila.valor).toBe(4);
     });
 
+    it('dos salvaciones a la vez son una fila por salvación; como alternativa de un grupo, ninguna', () => {
+        const pide = { Fortaleza: 3, Reflejos: 0, Voluntad: 3 };
+        expect(partesDeLectura('salvacion_minimo', pide).map((parte) => filaDeLectura('salvacion_minimo', parte, 'u')).map((fila) => [fila.salvacion_tipo, fila.valor]))
+            .toEqual([['fortaleza', 3], ['voluntad', 3]]);
+        expect(partesDeLectura('salvacion_minimo', { ...pide, Opcional: 1 })).toEqual([]);
+        expect(partesDeLectura('salvacion_minimo', { ...pide, Fortaleza: 0, Opcional: 1 }).length).toBe(1);
+        expect(partesDeLectura('dg', { Cantidad: 3 })).toEqual([{ Cantidad: 3 }]);
+    });
+
     it('la habilidad lee «requiere extra» y sus extras pedidos', () => {
         const fila = filaDeLectura('habilidad', {
             Id_habilidad: 30, Cantidad: 8, Requiere_extra: 1, Extras: [{ Id_extra: 12, Extra: 'Arcano' }, { Id_extra: 3, Extra: 'Planos' }],
@@ -91,7 +100,8 @@ describe('filaDeLectura (los prerrequisitos de la API como filas del editor)', (
     });
 
     it('lee los tipos psiónicos, el género y no_raza (los de la clase)', () => {
-        expect(filaDeLectura('genero', { Genero: 2 }, 'u').id).toBe(2);
+        expect(filaDeLectura('genero', { Id_genero: 2 }, 'u').id).toBe(2);
+        expect(filaDeLectura('genero', { Genero: 2 }, 'u', { id: { genero: 'Genero' } }).id).toBe(2);
         expect(filaDeLectura('no_raza', { Id_raza: 5 }, 'u').id).toBe(5);
         expect(filaDeLectura('conocer_poder_psionico', { Id_conjuro: 77 }, 'u').id).toBe(77);
         expect(filaDeLectura('reserva_psionica', { Cantidad: 3 }, 'u').valor).toBe(3);

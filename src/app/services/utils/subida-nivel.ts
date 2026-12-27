@@ -211,16 +211,25 @@ function aplicarRangos(guardadas: Lista | undefined, antes: Lista | undefined, d
     const resultado = (guardadas ?? []).map((h) => ({ ...h }));
     (despues ?? []).forEach((h) => {
         const previa = filaDeLaHabilidad(antes ?? [], h?.['idHabilidad']);
-        // La que estaba sin especialidad y la elige en este nivel (Saber (Elegir) → Saber (arcano)) es la misma fila.
-        const fila = filaDeLaHabilidad(resultado, h?.['idHabilidad'], mismoExtra(previa?.['idExtra'], h?.['idExtra']) ? undefined : h?.['idExtra']);
         const suma = toInt(h?.['rangos']) - toInt(previa?.['rangos']);
         const sumaVarios = toInt(h?.['rangosVarios']) - toInt(previa?.['rangosVarios']);
         const deClase = !!h?.['clasea'] && !previa?.['clasea'];
-        if (suma === 0 && sumaVarios === 0 && !deClase)
+        // Un bonificador a una especialidad sin hueco no suma, pero queda apuntado en los varios.
+        const otrosVarios = `${h?.['modVarios'] ?? ''}` !== `${previa?.['modVarios'] ?? ''}`;
+        const mismo = mismoExtra(previa?.['idExtra'], h?.['idExtra']);
+        const nada = suma === 0 && sumaVarios === 0 && !deClase && !otrosVarios;
+        if (nada && mismo)
+            return;
+        // La que estaba sin especialidad y la elige en este nivel (Saber (Elegir) → Saber (arcano)) es la misma fila; también
+        // si se la puso el motor al leer la ficha (la de un bonificador) y ahora cuenta.
+        const sinElegir = extraComparable(filaDeLaHabilidad(resultado, h?.['idHabilidad'])?.['idExtra']) === 0;
+        const fila = filaDeLaHabilidad(resultado, h?.['idHabilidad'], mismo && !sinElegir ? undefined : h?.['idExtra']);
+        if (nada)
             return;
         if (fila) {
             fila['rangos'] = toInt(fila['rangos']) + suma;
-            if (sumaVarios !== 0) {
+            // Si solo cambia el texto, con los varios que el motor contaba: los de una ficha de antes, con otros, son los suyos.
+            if (sumaVarios !== 0 || (otrosVarios && toInt(fila['rangosVarios']) === toInt(previa?.['rangosVarios']))) {
                 fila['rangosVarios'] = toInt(fila['rangosVarios']) + sumaVarios;
                 fila['modVarios'] = h?.['modVarios'] ?? fila['modVarios'];
             }
