@@ -246,5 +246,7 @@ describe('Las habilidades de la ficha con lo que cambia el motor', () => {
     it('un bonificador sin hueco queda apuntado aunque no sume', () => {
         const apunte = 'Dote: Autónomo +2 a Saber (psiónica)';
         expect(conLoDelMotor(fila(51, 4), fila(51, 4), fila(51, 4, 0, apunte))).toEqual(fila(51, 4, 0, apunte));
+        // Una ficha de antes, con el bonificador sumado en otra especialidad: su cifra no se queda sin su origen.
+        expect(conLoDelMotor(fila(51, 4, 2, 'Dote: Autónomo +2'), fila(51, 4, 0, apunte), fila(51, 4))).toEqual(fila(51, 4, 2, 'Dote: Autónomo +2'));
     });
 });
