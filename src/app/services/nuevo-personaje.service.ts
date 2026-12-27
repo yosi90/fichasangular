@@ -10283,12 +10283,13 @@ export class NuevoPersonajeService {
     /**
      * La habilidad pide su extra (qué Saber) y aún no lo tiene: tiene rangos o un bonificador que va a una sola. Uno de clase
      * sin rangos se queda libre (los cinco Saberes de un mago), salvo el que da a elegir un juego de sustitución al tomarlo.
+     * También si el bonificador es para toda la familia (*Maestro del conocimiento*, +1 a todos los Saberes).
      */
     esExtraHabilidadPendienteParaSesion(habilidad: Personaje['Habilidades'][number]): boolean {
         if (!this.esExtraElegibleParaSesion(habilidad))
             return false;
         const clave = claveHabilidad(habilidad);
-        const enUso = toNumber(habilidad.Rangos) > 0 || toNumber(habilidad.Rangos_varios) !== 0
+        const enUso = toNumber(habilidad.Rangos) > 0 || this.tieneUnBonificadorSoloSuyo(habilidad)
             || Object.entries(this.habilidadesDeClasePorOrigen).some(([origen, claves]) => esOrigenDeSustitucion(origen) && claves.includes(clave));
         if (!enUso)
             return false;
@@ -10296,6 +10297,17 @@ export class NuevoPersonajeService {
             return false;
 
         return !extraHabilidadElegido(normalizarTexto(`${habilidad?.Extra ?? ''}`));
+    }
+
+    /** Tiene un bonificador que no va a todos los huecos de su familia: hay que saber a cuál. */
+    private tieneUnBonificadorSoloSuyo(habilidad: Personaje['Habilidades'][number]): boolean {
+        if (toNumber(habilidad.Rangos_varios) === 0)
+            return false;
+        const suyas = this.especialidadesDeHabilidad(habilidad);
+        const huecos = this.getHabilidadesSesion().filter((otra) => sonDeLaMismaFamilia(suyas, this.especialidadesDeHabilidad(otra)));
+        const bonos = (habilidad.Bonos_varios ?? []).filter((bono) => toNumber(bono?.valor) !== 0);
+        return huecos.length < 2 || bonos.length < 1
+            || bonos.some(({ origen }) => !huecos.every((hueco) => (hueco.Bonos_varios ?? []).some((bono) => bono.origen === origen)));
     }
 
     /**

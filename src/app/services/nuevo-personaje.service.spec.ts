@@ -7903,6 +7903,21 @@ describe('NuevoPersonajeService (habilidades flujo)', () => {
             expect(saberes()).toEqual(['Arcano:0', 'Psiónica:2', 'Elegir:0', 'Elegir:0', 'Elegir:0']);
         });
 
+        it('una dote que suma a toda la familia no obliga a elegir cada especialidad; la que suma a una sola, sí', () => {
+            const maestro = { ...autonomo(), Id: 900, Nombre: 'Maestro del conocimiento', Habilidades_otorgadas: [32, 33, 34, 35, 36]
+                .map((id, i) => ({ Id_habilidad: id, Habilidad: `Saber ${i + 1}`, Id_extra: null, Extra: null, Extra_comodin: null, Rangos: 1, Custom: false })) };
+            const pendientes = () => [32, 33, 34, 35, 36].filter((id) => svc.esExtraHabilidadPendienteParaSesion(con(id)));
+            darDote(maestro);
+            svc.iniciarDistribucionHabilidadesPorClase(crearClaseBase({ Id: 80, Nombre: 'Guerrero', Puntos_habilidad: { Id: 1, Valor: 2 } }));
+            expect(saberes().map((x) => x.split(':')[1])).toEqual(['1', '1', '1', '1', '1']);
+            expect(pendientes()).toEqual([]);
+            con(33).Rangos = 1;
+            expect(pendientes()).toEqual([33]);
+            con(33).Rangos = 0;
+            darDote({ ...autonomo({ Id_extra: null, Extra: null }), Id: 901, Nombre: 'Un Saber a elegir' });
+            expect(pendientes()).toEqual([32]);
+        });
+
         describe('los cinco Saberes de clase de un mago', () => {
             const MAGO = crearClaseBase({ Id: 9, Nombre: 'Mago', Puntos_habilidad: { Id: 1, Valor: 2 }, Habilidades: {
                 Base: [32, 33, 34, 35, 36].map((id, i) => ({ Id_habilidad: id, Habilidad: `Saber ${i + 1}`, Id_extra: 0, Extra: 'Elegir', Extra_comodin: 'elegir' })), Custom: [] } } as any);
