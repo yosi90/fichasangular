@@ -194,11 +194,12 @@
 .ribbon-yosi
     display: block
 
-// Los paneles de la cinta (webs, cuenta, campana) prevalecen sobre las ventanas del chat flotante (z-index 1490).
+// Los paneles de la cinta (webs, cuenta, campana) prevalecen sobre las ventanas del chat flotante (z-index 990), y
+// quedan debajo de los avisos y los diálogos.
 .ribbon-yosi,
 .ribbon-notificaciones
     position: relative
-    z-index: 1500
+    z-index: 995
 
 .ribbon-yosi--cuenta
     padding: 0 6px 0 4px
