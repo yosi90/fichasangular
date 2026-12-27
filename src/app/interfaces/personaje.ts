@@ -36,6 +36,7 @@ import {
     PersonajeModificadorEquipoDto,
     PersonajeParteDto,
     PersonajeProgresionLanzadorDto,
+    PersonajeConjurosAdicionalesDto,
     PersonajeProgresionMoldeadorDto,
     PersonajePuntosPoderDto,
     PersonajeReservaPsionicaDto,
@@ -325,6 +326,8 @@ export interface Personaje extends PersonajeSimple {
     ProgresionLanzador?: PersonajeProgresionLanzadorDto;
     /** Los aumentos de clase moldeadora elegidos (`progresionMoldeador` de la ficha y del alta). */
     ProgresionMoldeador?: PersonajeProgresionMoldeadorDto;
+    /** A dónde fue cada conjuro diario adicional de sus clases (`conjurosAdicionales`). */
+    ConjurosAdicionales?: PersonajeConjurosAdicionalesDto;
     Niveles_lanzador?: PersonajeNivelLanzadorResumen[];
     /**
      * Solo en la creación: el orden en que se tomaron sus niveles de clase (`aplicarSiguienteNivelClase`), para mandarlo

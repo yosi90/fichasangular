@@ -61,6 +61,7 @@ import { normalizeRaciales } from './utils/racial-mapper';
 import { sortilegasPropias } from './utils/racial-sortilegas';
 import { idManiobrabilidadDelPersonaje } from './utils/racial-progresion';
 import { normalizarListasLanzamiento } from './utils/raza-mapper';
+import { normalizarConjurosAdicionales } from './utils/conjuros-adicionales';
 import { normalizarPersonajeIncarnum, normalizarProgresionMoldeador } from './utils/incarnum-mapper';
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { cabeceraApiConFirebase } from './platform-session.service';
@@ -468,6 +469,9 @@ export class PersonajeService {
         const progresionMoldeador = normalizarProgresionMoldeador(personaje?.ProgresionMoldeador);
         if (progresionMoldeador.selecciones.length > 0)
             payload.progresionMoldeador = progresionMoldeador;
+        const conjurosAdicionales = normalizarConjurosAdicionales(personaje?.ConjurosAdicionales);
+        if (conjurosAdicionales.selecciones.length > 0)
+            payload.conjurosAdicionales = conjurosAdicionales;
         if (mascotas?.familiar)
             payload.familiar = mascotas.familiar;
         if (mascotas?.companero)
@@ -1162,6 +1166,7 @@ export class PersonajeService {
         clonado.Constitucion_perdida = !!clonado?.Caracteristicas_perdidas?.Constitucion;
         clonado.ProgresionLanzador = normalizarProgresionLanzadorPersonaje(clonado?.ProgresionLanzador);
         clonado.ProgresionMoldeador = normalizarProgresionMoldeador(clonado?.ProgresionMoldeador);
+        clonado.ConjurosAdicionales = normalizarConjurosAdicionales(clonado?.ConjurosAdicionales);
         clonado.Niveles_lanzador = Array.isArray(clonado?.Niveles_lanzador) ? clonado.Niveles_lanzador : [];
         const idRegion = this.toNonNegativeIntOrNull(
             (clonado as any)?.Id_region
@@ -1361,6 +1366,7 @@ export class PersonajeService {
             desgloseClases: clases,
             ProgresionLanzador: normalizarProgresionLanzadorPersonaje(element?.progresionLanzador),
             ProgresionMoldeador: normalizarProgresionMoldeador(element?.progresionMoldeador),
+            ConjurosAdicionales: normalizarConjurosAdicionales(element?.conjurosAdicionales),
             Niveles_lanzador: [],
             Dominios: nombresConId(element?.dominios),
             ...dominiosPerdidos(element?.dominios),

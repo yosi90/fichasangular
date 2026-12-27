@@ -202,6 +202,19 @@
             <button mat-stroked-button type="button" [disabled]="repartiendo || !!repartiendoMascota || eligiendoMascota" (click)="elegirDominiosRaciales()">Elegir</button>
         </section>
 
+        <section class="subida__tarjeta" *ngIf="conjurosAdicionales.length">
+            <h2 class="subida__seccion">Conjuros diarios adicionales</h2>
+            <div class="correccion__campos">
+                <label *ngFor="let h of conjurosAdicionales; let i = index" class="correccion__campo">
+                    <span>{{h.nombreClase}} {{h.nivelClaseAplicado}}</span>
+                    <select [name]="'conjuroAdicional' + i" [ngModel]="claveDelDestino(h.destino)" (ngModelChange)="elegirConjuroAdicional(h, $event)">
+                        <option *ngIf="!h.destino" value="">Sin elegir</option>
+                        <option *ngFor="let d of destinosDe(h)" [value]="claveDelDestino(d)">{{d.nombreClase}}, nivel {{d.nivelConjuro}}</option>
+                    </select>
+                </label>
+            </div>
+        </section>
+
         <section class="subida__tarjeta" *ngIf="idiomas.length || conjuros.length">
             <h2 class="subida__seccion">Idiomas y conjuros conocidos</h2>
             <ul class="subida__lista">

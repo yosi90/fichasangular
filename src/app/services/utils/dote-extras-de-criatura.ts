@@ -62,6 +62,8 @@ export interface ClaseLanzadoraParaExtras {
     lanzaConjuros?: boolean;
     /** El nivel de conjuro más alto que lanza con ella; sin él, no se sabe (-1). */
     nivelQueLanza?: number;
+    /** Todos los niveles de conjuro que lanza con ella. */
+    nivelesQueLanza?: readonly number[];
     /** Sus niveles en la clase, para el `nivel_de_clase` de las dotes de iniciado. */
     nivel?: number;
     /** Los conjuros que sus dotes añaden a la lista de la clase (`conjuros-de-lista-de-dotes.ts`), del tipo de la clase. */

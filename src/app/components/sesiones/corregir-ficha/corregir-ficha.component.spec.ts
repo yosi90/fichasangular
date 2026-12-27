@@ -6,6 +6,7 @@ import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { DeidadService } from 'src/app/services/deidad.service';
 import { MonstruoService } from 'src/app/services/monstruo.service';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
+import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { PersonajeService } from 'src/app/services/personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
@@ -125,6 +126,25 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
         expect(componente.dominiosRacialesNuevos).toEqual([1, 4]);
         expect(componente.dominiosRaciales.map((d) => d.nombre)).toEqual(['Bien', 'Saber']);
         expect(componente.dominiosRacialesQueFaltan).toBe(0);
+    });
+
+    it('los conjuros diarios adicionales: elige el que falta, sin perder el que tenía aunque ya no lance ese nivel', async () => {
+        const hueco = (nivelClaseAplicado: number, destino: { idClase: number; nivelConjuro: number; } | null) =>
+            ({ idClaseAplicada: 90, nombreClase: 'Discípulo del dragón', nivelClaseAplicado, destino });
+        spyOn(NuevoPersonajeService.prototype, 'huecosDeConjurosAdicionales').and.callFake(() => [hueco(1, { idClase: 8, nivelConjuro: 3 }), hueco(2, null)]);
+        spyOn(NuevoPersonajeService.prototype, 'destinosDeConjuroAdicional').and.returnValue([1, 2].map((nivelConjuro) => ({ idClase: 8, nombreClase: 'Hechicero', nivelConjuro })));
+        spyOn(NuevoPersonajeService.prototype, 'claseDelCatalogo').and.returnValue({ Id: 8, Nombre: 'Hechicero' } as any);
+        const componente = await crear({});
+        await fixture.whenStable();
+        fixture.detectChanges();
+        const campos = Array.from(fixture.nativeElement.querySelectorAll('.correccion__campo') as NodeListOf<HTMLElement>);
+        const listas = campos.filter((c) => c.textContent?.includes('Discípulo del dragón')).map((c) => c.querySelector('select')!);
+        expect(listas.map((l) => Array.from(l.options).map((o) => o.text))).toEqual([
+            ['Hechicero, nivel 3', 'Hechicero, nivel 1', 'Hechicero, nivel 2'], ['Sin elegir', 'Hechicero, nivel 1', 'Hechicero, nivel 2']]);
+        expect(componente.puedeGuardar).toBeFalse();
+        componente.elegirConjuroAdicional(componente.conjurosAdicionales[1], '8|2');
+        expect(componente.cambios).toContain('Conjuro adicional de Discípulo del dragón 2: Hechicero, nivel 2');
+        expect(componente.puedeGuardar).toBeTrue();
     });
 
     describe('«Elegir dominios» desde la ficha (tanda 8p, B1): abre en «Dominios de su raza», con el foco y el selector abierto', () => {

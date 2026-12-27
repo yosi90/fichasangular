@@ -179,6 +179,18 @@ export function cambiosDeLaSubida(e: EntradaCambiosSubida): CambioSubida[] {
         && normalizarTexto(x?.Nombre ?? '') !== normalizarTexto(e.reciclado?.dominioNuevo ?? ''));
     if (dominiosNuevos.length)
         filas.push({ que: 'Dominios', antes: '—', ahora: dominiosNuevos.map((x) => x.Nombre).join(', '), porque: `${nombreClase} ${e.nivelClase}` });
+    const adicionales = (e.despues?.ConjurosAdicionales?.selecciones ?? [])
+        .filter((s) => s.idClaseAplicada === toInt(e.clase?.Id) && s.nivelClaseAplicado === toInt(e.nivelClase));
+    if (adicionales.length) {
+        const deLaClase = (id: number) => {
+            const nombre = (e.despues?.desgloseClases ?? []).find((c) => toInt(c?.Id) === toInt(id))?.Nombre;
+            return nombre ? `de ${nombre.toLowerCase()} ` : '';
+        };
+        filas.push({
+            que: 'Conjuros al día', antes: '—', porque: `${nombreClase} ${e.nivelClase}`,
+            ahora: adicionales.map((s) => `+1 ${deLaClase(s.idClaseObjetivo)}de nivel ${s.nivelConjuro}`).join(', '),
+        });
+    }
     return filas;
 }
 
@@ -200,6 +212,9 @@ export function campoDelErrorASubida(code: unknown, field: unknown, pasos: PasoS
         return elegir(pasos.includes('intercambio') ? 'intercambio' : 'conjuros');
     if (codigo === 'habilidad_repetida' && campo.includes('colecciones.habilidades'))
         return elegir('habilidades');
+    // A dónde va el conjuro adicional se elige al tomar el nivel de la clase que lo da.
+    if (codigo === 'conjuro_adicional_no_valido')
+        return elegir('clase');
     if (campo === 'ficha.colecciones.conjurosConocidos')
         return elegir('conjuros');
     if (campo === 'idClase' || campo === 'ficha.colecciones.clases' || ['multiclase_restringida', 'progresion_obligatoria_incompleta', 'clase_requiere_mutacion', 'subida_nivel_no_cuadra'].includes(codigo))

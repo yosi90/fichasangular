@@ -578,6 +578,11 @@ export function fichaConLoDelMotor(datos: EntradaFichaDelMotor): PersonajeCreate
             selecciones: aplicarDiferencia(ficha.progresionMoldeador?.selecciones as any, antes.progresionMoldeador?.selecciones as any,
                 despues.progresionMoldeador?.selecciones as any, false) as any,
         };
+    if (claveElemento(antes.conjurosAdicionales?.selecciones ?? []) !== claveElemento(despues.conjurosAdicionales?.selecciones ?? []))
+        ficha.conjurosAdicionales = {
+            selecciones: aplicarDiferencia(ficha.conjurosAdicionales?.selecciones as any, antes.conjurosAdicionales?.selecciones as any,
+                despues.conjurosAdicionales?.selecciones as any, false) as any,
+        };
 
     // El compañero animal y el familiar, puestos al día por el motor (la tabla y las aptitudes de su nivel, o inactivos).
     conLasMascotasDelMotor(ficha, antes, despues);

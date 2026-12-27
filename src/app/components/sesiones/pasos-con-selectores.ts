@@ -1,5 +1,6 @@
 import Swal from 'sweetalert2';
-import { elegirAumentoClaseMoldeadora, elegirAumentosClaseLanzadora } from 'src/app/components/nuevo-personaje/aumentos-de-clase';
+import { elegirAumentoClaseMoldeadora, elegirAumentosClaseLanzadora, elegirConjurosAdicionales } from 'src/app/components/nuevo-personaje/aumentos-de-clase';
+import { DestinoConjuroAdicional } from 'src/app/services/utils/conjuros-adicionales';
 import { SelectorAumentosCaracteristicaModalComponent } from 'src/app/components/nuevo-personaje/selector-aumentos-caracteristica-modal/selector-aumentos-caracteristica-modal.component';
 import { SelectorClaseOpcionalModalComponent } from 'src/app/components/nuevo-personaje/selector-clase-opcional-modal/selector-clase-opcional-modal.component';
 import { SelectorDominiosModalComponent } from 'src/app/components/nuevo-personaje/selector-dominios-modal/selector-dominios-modal.component';
@@ -466,8 +467,9 @@ export async function tomarNivelDeClase(svc: NuevoPersonajeService, selectores: 
     const porAlineamiento = opciones.permitirBloqueoSoloAlineamiento === true;
     let aumentos: SeleccionAumentosClaseLanzadora | null = null;
     let aumentoMoldeador: number | null = null;
+    let conjurosAdicionales: DestinoConjuroAdicional[] | null = null;
     const aplicar = () => svc.aplicarSiguienteNivelClase(clase, seleccionesOpcionales, seleccionesDominios, porAlineamiento, aumentos,
-        seleccionesExtras, aumentoMoldeador);
+        seleccionesExtras, aumentoMoldeador, conjurosAdicionales);
     let resultado = aplicar();
     if (!resultado.aplicado && (resultado.aumentosClaseLanzadoraPendientes ?? []).length > 0) {
         aumentos = await elegirAumentosClaseLanzadora(clase.Nombre, resultado.aumentosClaseLanzadoraPendientes ?? []);
@@ -478,6 +480,12 @@ export async function tomarNivelDeClase(svc: NuevoPersonajeService, selectores: 
     if (!resultado.aplicado && resultado.aumentoClaseMoldeadoraPendiente) {
         aumentoMoldeador = await elegirAumentoClaseMoldeadora(clase.Nombre, resultado.aumentoClaseMoldeadoraPendiente);
         if (aumentoMoldeador === null)
+            return { estado: 'cancelado' };
+        resultado = aplicar();
+    }
+    if (!resultado.aplicado && resultado.conjurosAdicionalesPendientes) {
+        conjurosAdicionales = await elegirConjurosAdicionales(clase.Nombre, resultado.conjurosAdicionalesPendientes);
+        if (!conjurosAdicionales)
             return { estado: 'cancelado' };
         resultado = aplicar();
     }

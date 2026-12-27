@@ -19,7 +19,7 @@ import { AlineamientoBasicoCatalogItem } from 'src/app/interfaces/alineamiento';
 import { Caracteristica } from 'src/app/interfaces/caracteristica';
 import { DeidadDetalle } from 'src/app/interfaces/deidad';
 import { Personaje } from 'src/app/interfaces/personaje';
-import { PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
+import { PersonajeConjuroAdicionalDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { CosteDeLaMascota, MAXIMO_MOTIVO_CORRECCION, SesionPersonaje, TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { AlineamientoService } from 'src/app/services/alineamiento.service';
 import { DeidadService } from 'src/app/services/deidad.service';
@@ -57,6 +57,7 @@ import {
 } from 'src/app/services/utils/correccion-ficha';
 import { comoSaleLaEdadDelManual, motivoEdadFueraDelManual } from 'src/app/services/utils/edad-personaje';
 import { alturaFueraDeRango, pesoFueraDeRango, textoRangoAltura, textoRangoPeso } from 'src/app/services/utils/medidas-raza';
+import { DestinoConjuroAdicional, HuecoConjuroAdicional, seleccionesDeLosHuecos } from 'src/app/services/utils/conjuros-adicionales';
 import { etiquetaDelNivel } from 'src/app/services/utils/niveles-creacion';
 import { costeDeLaMascota, TEXTOS_MASCOTA, textosDeLaMascota, TextosMascotaEnLaSesion } from 'src/app/services/utils/mascota-sesion';
 import { textoPrecio } from 'src/app/services/utils/equipo-texto';
@@ -234,6 +235,10 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     reglas: ReglaSaltada[] = [];
     idiomas: FilaQuitable[] = [];
     conjuros: FilaQuitable[] = [];
+    /** Los conjuros diarios adicionales que le dan sus clases, con a dónde va cada uno. */
+    conjurosAdicionales: HuecoConjuroAdicional[] = [];
+    private destinosAdicionales: DestinoConjuroAdicional[] = [];
+    private adicionalesAntes = '';
     readonly tiposCompetencia = COMPETENCIAS_DIRECTAS;
     competencias: FilaCompetencia[] = [];
     /** El tipo de competencia que se va a añadir y sus opciones (las del catálogo del motor que aún no tiene). */
@@ -380,6 +385,9 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             salida.push(`Dominios de su raza: ${this.dominiosRaciales.map((d) => d.nombre).join(', ') || 'ninguno'}`);
         this.idiomas.filter((i) => i.quitado).forEach((i) => salida.push(`Quita el idioma ${i.nombre}`));
         this.conjuros.filter((c) => c.quitado).forEach((c) => salida.push(`Quita el conjuro ${c.nombre}`));
+        if (this.adicionalesNuevos)
+            this.conjurosAdicionales.filter((h) => h.destino).forEach((h) => salida.push(
+                `Conjuro adicional de ${h.nombreClase} ${h.nivelClaseAplicado}: ${this.nombreDelDestino(h.destino!)}`));
         this.competencias.filter((c) => c.quitada || c.nueva)
             .forEach((c) => salida.push(`${c.nueva ? 'Añade' : 'Quita'} la competencia con ${c.nombre}`));
         this.tiposDeMascota.forEach((tipo) => {
@@ -418,6 +426,32 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     /** Los que tiene (o los que elige en la corrección) que siguen siendo candidatas, con su nombre. */
     get dominiosRaciales(): { id: number; nombre: string; }[] {
         return dominiosRacialesElegidos(this.dominiosRacialesAElegir, this.dominiosRacialesNuevos ?? this.dominiosRacialesGuardados);
+    }
+
+    /** A dónde puede ir un conjuro diario adicional: lo que ya lanza y, si no está, a donde iba. */
+    destinosDe(hueco: HuecoConjuroAdicional): DestinoConjuroAdicional[] {
+        const suyo = hueco.destino;
+        return !suyo || this.destinosAdicionales.some((d) => this.claveDelDestino(d) === this.claveDelDestino(suyo)) ? this.destinosAdicionales
+            : [{ ...suyo, nombreClase: this.svc.claseDelCatalogo(suyo.idClase)?.Nombre ?? '' }, ...this.destinosAdicionales];
+    }
+
+    claveDelDestino(destino: { idClase: number; nivelConjuro: number; } | null): string {
+        return destino ? `${destino.idClase}|${destino.nivelConjuro}` : '';
+    }
+
+    elegirConjuroAdicional(hueco: HuecoConjuroAdicional, clave: string): void {
+        const [idClase, nivelConjuro] = clave.split('|').map(Number);
+        hueco.destino = idClase > 0 ? { idClase, nivelConjuro } : null;
+    }
+
+    private nombreDelDestino(destino: { idClase: number; nivelConjuro: number; }): string {
+        return `${this.svc.claseDelCatalogo(destino.idClase)?.Nombre ?? ''}, nivel ${destino.nivelConjuro}`;
+    }
+
+    /** Las selecciones de conjuros adicionales, si cambian; `null`, las que tenía. */
+    private get adicionalesNuevos(): PersonajeConjuroAdicionalDto[] | null {
+        const selecciones = seleccionesDeLosHuecos(this.conjurosAdicionales);
+        return JSON.stringify(selecciones) !== this.adicionalesAntes ? selecciones : null;
     }
 
     /** Cuántos le faltan por elegir. */
@@ -594,6 +628,8 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             const clase = idClase ? ` (${nombre(s.catalogoClases, idClase).toLowerCase()})` : '';
             return { id: toInt(c.idConjuro), idClase, nombre: `${nombre(this.svc.CatalogoConjuros, toInt(c.idConjuro))}${clase}`, quitado: false };
         });
+        this.conjurosAdicionales = this.svc.huecosDeConjurosAdicionales();
+        this.adicionalesAntes = JSON.stringify(seleccionesDeLosHuecos(this.conjurosAdicionales));
         const directas = competenciasDirectasDeLaEntrada(entrada);
         this.competencias = COMPETENCIAS_DIRECTAS.flatMap(({ clave }) => directas[clave].map((c) => ({
             ...c, clave, nombre: nombre((this.pj as any)?.[clave], c.id), quitada: false, nueva: false,
@@ -623,6 +659,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
      * el peso).
      */
     private recalcular(): void {
+        this.destinosAdicionales = this.conjurosAdicionales.length > 0 ? this.svc.destinosDeConjuroAdicional() : [];
         const tiradas: Record<number, number> = {};
         this.tiradas.filter((t) => t.tirada !== null && t.tirada !== t.antes).forEach((t) => tiradas[t.indice] = t.tirada!);
         this.pg = pgTrasCorreccion(this.entrada!, this.svc.nivelDeProgresionDe(this.pj), toInt(this.svc.PersonajeCreacion.ModConstitucion), tiradas);
@@ -1141,6 +1178,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             conjurosQuitados: this.conjuros.filter((c) => c.quitado).map((c) => ({ idConjuro: c.id, idClase: c.idClase })),
             competenciasDirectas: this.competenciasQueCambian(),
             dominiosRaciales: this.dominiosRacialesNuevos,
+            conjurosAdicionales: this.adicionalesNuevos,
             personaje,
             tiradasPg,
             rangos: this.rangosRepartidos && this.cuerpoAntes

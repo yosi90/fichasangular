@@ -122,6 +122,9 @@ import {
     EntradaIncarnumBorrador, aumentosMoldeadorPorClase, calcularIncarnumBorrador, capacidadExtraDeSusClases, chakrasDeSusClases, clasesObjetivoAumentoMoldeador,
     incarnumParaPrerrequisitos, refDe,
 } from './utils/incarnum';
+import {
+    ConjurosAdicionalesPendientes, DestinoConjuroAdicional, HuecoConjuroAdicional, huecosDeConjurosAdicionales, normalizarConjurosAdicionales,
+} from './utils/conjuros-adicionales';
 import { normalizarEsenciaRasgo, normalizarProgresionMoldeador } from './utils/incarnum-mapper';
 import { mayusculaInicial, minusculaInicial } from './utils/formato-registros';
 import {
@@ -947,6 +950,8 @@ export interface AplicacionClaseResultado {
     aumentosClaseLanzadoraPendientes?: ClaseAumentoLanzadorPendiente[];
     /** El aumento de clase moldeadora del nivel cuya clase objetivo falta por elegir (hay más de una que moldea). */
     aumentoClaseMoldeadoraPendiente?: ClaseAumentoMoldeadorPendiente;
+    /** Los conjuros diarios adicionales del nivel cuya clase y cuyo nivel de conjuro faltan por elegir. */
+    conjurosAdicionalesPendientes?: ConjurosAdicionalesPendientes;
     /** Las aptitudes del nivel cuyo extra falta por elegir: el nivel no se aplica hasta que se elijan. */
     especialesExtraPendientes?: ClaseEspecialExtraPendiente[];
     especialesAplicados?: ClaseEspecialNivel[];
@@ -2536,6 +2541,7 @@ export class NuevoPersonajeService {
         this.clasesCerradasPorMulticlase.clear();
         this.progresionLanzadorSelecciones = [];
         this.personajeCreacion.ProgresionMoldeador = { selecciones: [] };
+        this.personajeCreacion.ConjurosAdicionales = { selecciones: [] };
         this.aumentosPendientesCaracteristica = [];
         this.aumentosProgresionConcedidos = 0;
         this.secuenciaAumentoPendiente = 1;
@@ -6190,6 +6196,7 @@ export class NuevoPersonajeService {
                     espontanea: !!clase.Conjuros?.Lanzamiento_espontaneo,
                     lanzaConjuros: nivelesQueLanza.length > 0,
                     nivelQueLanza: Math.max(-1, ...nivelesQueLanza),
+                    nivelesQueLanza,
                     nivel: this.obtenerNivelActualClase(nombre),
                     conjurosDeDotes: this.conjurosDeSusDotes(clase),
                     puntuacion: puntuacionLanzamiento(this.personajeCreacion, clase),
@@ -8607,7 +8614,8 @@ export class NuevoPersonajeService {
         permitirBloqueoSoloAlineamiento: boolean = false,
         seleccionesAumentosClaseLanzadora: SeleccionAumentosClaseLanzadora | null = null,
         seleccionesExtrasEspeciales: SeleccionExtrasEspecialesClase | null = null,
-        seleccionAumentoClaseMoldeadora: number | null = null
+        seleccionAumentoClaseMoldeadora: number | null = null,
+        seleccionConjurosAdicionales: readonly DestinoConjuroAdicional[] | null = null
     ): AplicacionClaseResultado {
         const evaluacion = this.evaluarClaseParaSeleccion(clase);
         const bloqueoSoloAlineamiento = this.esBloqueoSoloPorAlineamiento(evaluacion);
@@ -8667,6 +8675,15 @@ export class NuevoPersonajeService {
                 aumentoClaseMoldeadoraPendiente: aumentoMoldeador.pendiente,
             };
         }
+        const adicionales = this.resolverConjurosAdicionales(detalleSiguiente, seleccionConjurosAdicionales);
+        if (adicionales.pendientes) {
+            return {
+                aplicado: false,
+                razon: 'Falta elegir la clase y el nivel de los conjuros adicionales',
+                evaluacion,
+                conjurosAdicionalesPendientes: adicionales.pendientes,
+            };
+        }
 
         const erroresContratoConjuros = this.validarContratoConjurosParaAplicacionNivelClase(
             clase,
@@ -8713,6 +8730,13 @@ export class NuevoPersonajeService {
         // Lo que se elija hasta terminar este nivel se apunta en él (`niveles[].elecciones`; sesiones, fase 4).
         this.nivelEnCurso = { idClase: toInt(clase?.Id), nivelClase: siguienteNivel };
         this.registrarAumentoClaseMoldeadora(clase, siguienteNivel, aumentoMoldeador.idClaseObjetivo);
+        this.personajeCreacion.ConjurosAdicionales = {
+            selecciones: [
+                ...normalizarConjurosAdicionales(this.personajeCreacion.ConjurosAdicionales).selecciones,
+                ...adicionales.destinos.map(({ idClase, nivelConjuro }) =>
+                    ({ idClaseAplicada: toInt(clase?.Id), nivelClaseAplicado: siguienteNivel, idClaseObjetivo: idClase, nivelConjuro })),
+            ],
+        };
         // Un nivel épico (el NEP pasa de 20 al ganarlo) no da ataque base ni salvaciones base: los bonificadores épicos
         // van aparte (`Epico`; Guía del DM, págs. 206-207).
         const nivelEpico = this.esNivelEpico(toInt(clase?.Id), siguienteNivel);
@@ -12040,6 +12064,35 @@ export class NuevoPersonajeService {
             selecciones: [...selecciones, { idClaseAplicada: idClase, nivelClaseAplicado: nivelClase, idClaseObjetivo }],
         };
         this.apuntarEnNivel(this.nivelEnCurso, { tipo: 'aumento_moldeador', idElemento: idClaseObjetivo });
+    }
+
+    /** A dónde puede ir un conjuro diario adicional: cada clase con la que ya lanza (también la de su raza) y sus niveles. */
+    destinosDeConjuroAdicional(): DestinoConjuroAdicional[] {
+        return this.clasesLanzadorasDelPersonaje()
+            .sort((a, b) => compararTexto(a.Nombre, b.Nombre))
+            .flatMap((clase) => (clase.nivelesQueLanza ?? []).map((nivelConjuro) => ({ idClase: clase.Id, nombreClase: clase.Nombre, nivelConjuro })));
+    }
+
+    /** Los conjuros diarios adicionales que le dan sus clases, con a dónde fue cada uno (la corrección de la ficha). */
+    huecosDeConjurosAdicionales(): HuecoConjuroAdicional[] {
+        return huecosDeConjurosAdicionales(
+            (this.personajeCreacion?.desgloseClases ?? []).map((entrada) => ({ clase: this.obtenerClaseDeDesglose(entrada), nivel: toInt(entrada?.Nivel) })),
+            normalizarConjurosAdicionales(this.personajeCreacion?.ConjurosAdicionales).selecciones);
+    }
+
+    /**
+     * Los conjuros diarios adicionales de un nivel (`Conjuros_diarios_adicionales`: el discípulo del dragón): cada uno, a una clase
+     * con la que ya lanza y a un nivel que ya lanza. Con un solo destino se eligen solos; sin ninguno, no hay nada que elegir.
+     */
+    private resolverConjurosAdicionales(detalleNivel: ClaseNivelDetalle, elegidos: readonly DestinoConjuroAdicional[] | null)
+        : { destinos: DestinoConjuroAdicional[]; pendientes: ConjurosAdicionalesPendientes | null; } {
+        const cantidad = Math.max(0, toInt(detalleNivel?.Conjuros_diarios_adicionales));
+        const opciones = cantidad > 0 ? this.destinosDeConjuroAdicional() : [];
+        if (opciones.length < 2)
+            return { destinos: opciones.length === 1 ? Array.from({ length: cantidad }, () => opciones[0]) : [], pendientes: null };
+        const destinos = (elegidos ?? []).slice(0, cantidad)
+            .flatMap((elegido) => opciones.filter((o) => o.idClase === toInt(elegido?.idClase) && o.nivelConjuro === toInt(elegido?.nivelConjuro, -1)));
+        return destinos.length < cantidad ? { destinos: [], pendientes: { cantidad, opciones } } : { destinos, pendientes: null };
     }
 
     private listarOpcionesAumentoClaseLanzadora(
@@ -16021,6 +16074,7 @@ export class NuevoPersonajeService {
         this.ordenConocidoNiveles = niveles.map((n) => (n as any)?.ordenConocido !== false);
         // Los aumentos de clase moldeadora elegidos, de la entrada (como los de lanzador).
         pj.ProgresionMoldeador = normalizarProgresionMoldeador(datos.entrada?.progresionMoldeador ?? ficha.ProgresionMoldeador);
+        pj.ConjurosAdicionales = normalizarConjurosAdicionales(datos.entrada?.conjurosAdicionales ?? ficha.ConjurosAdicionales);
         // Su formación guardada (los moldeados con su esencia y la esencia de sus receptáculos): cuenta en el total de sus
         // resistencias como en la creación (E6 de la revisión del máster de la 8y).
         this.formacionParaResistencias = datos.entrada?.incarnum ? this.clonarProfundo(datos.entrada.incarnum) : null;
@@ -18211,6 +18265,7 @@ export class NuevoPersonajeService {
             RazaBase: null,
             ProgresionLanzador: { selecciones: [] },
             ProgresionMoldeador: { selecciones: [] },
+            ConjurosAdicionales: { selecciones: [] },
             Niveles_lanzador: [],
             Clases: '',
             desgloseClases: [],

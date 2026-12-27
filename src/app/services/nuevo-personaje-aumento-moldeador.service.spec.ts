@@ -6,6 +6,7 @@ import { Personaje } from '../interfaces/personaje';
 import { PersonajeCreateRequestDto } from '../interfaces/personajes-api';
 import { Raza } from '../interfaces/raza';
 import { TipoCriatura } from '../interfaces/tipo_criatura';
+import { DestinoConjuroAdicional } from './utils/conjuros-adicionales';
 import { claveHabilidad } from './utils/habilidad-clave';
 import { fichaSinElNivel, indiceDelNivelQueSePierde } from './utils/perder-nivel';
 import { moldeadoEncarnadoApi } from 'src/testing/incarnum';
@@ -66,11 +67,11 @@ const PRESTIGIO = clase(900, 'Prestigio de prueba', 2, {
 }, (n) => ({ Aumentos_clase_moldeadora: [n === 1 ? AUMENTA_TABLA : AUMENTA_NIVEL] }));
 const CLASES = [ENCARNADO, TOTEMISTA, PRESTIGIO];
 
-function crear(): NuevoPersonajeService {
+function crear(clases = CLASES): NuevoPersonajeService {
     const svc = new NuevoPersonajeService();
     svc.setCatalogoTiposCriatura([TIPO]);
     svc.setCatalogoHabilidades([]);
-    svc.setCatalogoClases(CLASES);
+    svc.setCatalogoClases(clases);
     svc.setCatalogoDotes([]);
     svc.setCatalogoConjuros([]);
     svc.seleccionarRaza(HUMANO);
@@ -79,8 +80,9 @@ function crear(): NuevoPersonajeService {
 }
 
 /** Aplica el nivel (con la clase moldeadora que recibe el aumento, si se da) y cierra lo pendiente. */
-function aplicarNivel(svc: NuevoPersonajeService, c: Clase, aumentoMoldeador: number | null = null): void {
-    const r = svc.aplicarSiguienteNivelClase(c, null, null, false, null, null, aumentoMoldeador);
+function aplicarNivel(svc: NuevoPersonajeService, c: Clase, aumentoMoldeador: number | null = null,
+    adicionales: DestinoConjuroAdicional[] | null = null): void {
+    const r = svc.aplicarSiguienteNivelClase(c, null, null, false, null, null, aumentoMoldeador, adicionales);
     expect(r.aplicado).withContext(`${c.Nombre}: ${r.razon}`).toBeTrue();
     svc.registrarDotesPendientesPorProgresion(`${c.Nombre} nivel ${r.nivelAplicado}`);
     svc.iniciarDistribucionHabilidadesPorClase(c);
@@ -92,14 +94,14 @@ function aplicarNivel(svc: NuevoPersonajeService, c: Clase, aumentoMoldeador: nu
         svc.omitirDotePendiente(p.id);
 }
 
-function guardar(svc: NuevoPersonajeService): { entrada: PersonajeCreateRequestDto; personaje: Personaje; } {
+function guardar(svc: NuevoPersonajeService, clases = CLASES): { entrada: PersonajeCreateRequestDto; personaje: Personaje; } {
     const pj = svc.PersonajeCreacion;
     pj.Nombre = 'Moldeador';
     pj.Campana = 'Sin campaña';
     const vida = svc.calcularVidaFinalAleatoria();
     pj.Vida = vida.total;
     const entrada = new PersonajeService({ currentUser: null } as any, {} as any).construirPayloadCreacionDesdePersonaje(pj,
-        { idAlineamiento: 1, idGenero: 1, idDeidad: 0, catalogos: { clases: CLASES.map((c) => ({ id: c.Id, nombre: c.Nombre })) } } as any,
+        { idAlineamiento: 1, idGenero: 1, idDeidad: 0, catalogos: { clases: clases.map((c) => ({ id: c.Id, nombre: c.Nombre })) } } as any,
         null, svc.getProgresionLanzadorPersistible());
     entrada.niveles = (svc.getNivelesParaGuardar(entrada.progresionLanzador, vida.detalle?.dados) ?? [])
         .map((n) => ({ ...n, ordenConocido: true } as any));
@@ -162,5 +164,58 @@ describe('El aumento de clase moldeadora en el motor', () => {
         expect(entrada.niveles?.[indice]).toEqual(jasmine.objectContaining({ idClase: 900, nivelClase: 2 }));
         const perdida = fichaSinElNivel({ entrada, indice, clase: PRESTIGIO, caras: 8, dgsAntes: 4 });
         expect(perdida.ficha.progresionMoldeador?.selecciones).toEqual([{ idClaseAplicada: 900, nivelClaseAplicado: 1, idClaseObjetivo: 405 }]);
+    });
+});
+
+describe('Los conjuros diarios adicionales de una clase (el discípulo del dragón; Guía del DM, pág. 185)', () => {
+    const lanzadora = (id: number, nombre: string) => clase(id, nombre, 5, { Mod_salv_conjuros: 'Sabiduria', Conjuros: { Divinos: true, Dependientes_alineamiento: false } },
+        (n) => ({ Conjuros_diarios: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`Nivel_${i}`, i === 0 ? 3 : i <= n && i < 3 ? 1 : -1])) }));
+    const CLERIGO = lanzadora(3, 'Clérigo');
+    const DRUIDA = lanzadora(4, 'Druida');
+    // Uno en el 1.º y dos en el 2.º: cuántos da cada nivel lo dice la tabla.
+    const DISCIPULO = clase(901, 'Discípulo de prueba', 2, {}, (n) => ({ Conjuros_diarios_adicionales: n }));
+    const SUYAS = [CLERIGO, DRUIDA, DISCIPULO];
+    const destino = (c: Clase, nivelConjuro: number): DestinoConjuroAdicional => ({ idClase: c.Id, nombreClase: c.Nombre, nivelConjuro });
+
+    it('pide la clase y el nivel de cada uno entre los que ya lanza; van en el alta, la subida los lee y la pérdida del nivel los quita', () => {
+        const svc = crear(SUYAS);
+        aplicarNivel(svc, CLERIGO);
+        aplicarNivel(svc, DRUIDA);
+        const pendiente = svc.aplicarSiguienteNivelClase(DISCIPULO, null, null, false, null, null);
+        expect(pendiente.aplicado).toBeFalse();
+        expect(pendiente.conjurosAdicionalesPendientes).toEqual({
+            cantidad: 1, opciones: [destino(CLERIGO, 0), destino(CLERIGO, 1), destino(DRUIDA, 0), destino(DRUIDA, 1)],
+        });
+        aplicarNivel(svc, DISCIPULO, null, [destino(DRUIDA, 1)]);
+        // Un nivel que no lanza no vale, y faltando uno de los dos se vuelve a pedir.
+        expect(svc.aplicarSiguienteNivelClase(DISCIPULO, null, null, false, null, null, null, [destino(DRUIDA, 1), destino(DRUIDA, 2)])
+            .conjurosAdicionalesPendientes?.cantidad).toBe(2);
+        aplicarNivel(svc, DISCIPULO, null, [destino(CLERIGO, 0), destino(CLERIGO, 0)]);
+
+        const fila = (nivelClaseAplicado: number, c: Clase, nivelConjuro: number) => ({ idClaseAplicada: 901, nivelClaseAplicado, idClaseObjetivo: c.Id, nivelConjuro });
+        const todas = [fila(1, DRUIDA, 1), fila(2, CLERIGO, 0), fila(2, CLERIGO, 0)];
+        const { entrada, personaje } = guardar(svc, SUYAS);
+        expect(entrada.conjurosAdicionales).toEqual({ selecciones: todas });
+
+        const subida = new NuevoPersonajeService();
+        subida.setCatalogoTiposCriatura([TIPO]);
+        subida.setCatalogoClases(SUYAS);
+        subida.iniciarSubidaDesdeFicha({ personaje: JSON.parse(JSON.stringify(personaje)), entrada, raza: HUMANO });
+        expect(subida.huecosDeConjurosAdicionales().map((h) => [h.nombreClase, h.nivelClaseAplicado, h.destino])).toEqual([
+            ['Discípulo de prueba', 1, { idClase: 4, nivelConjuro: 1 }],
+            ['Discípulo de prueba', 2, { idClase: 3, nivelConjuro: 0 }],
+            ['Discípulo de prueba', 2, { idClase: 3, nivelConjuro: 0 }],
+        ]);
+
+        const indice = indiceDelNivelQueSePierde(entrada.niveles, 901)!;
+        const perdida = fichaSinElNivel({ entrada, indice, clase: DISCIPULO, caras: 8, dgsAntes: 4 });
+        expect(perdida.ficha.conjurosAdicionales?.selecciones).toEqual([todas[0]]);
+    });
+
+    it('sin ninguna clase que lance no hay nada que elegir: toma el nivel y el hueco queda sin elegir', () => {
+        const svc = crear(SUYAS);
+        aplicarNivel(svc, DISCIPULO);
+        expect(guardar(svc, SUYAS).entrada.conjurosAdicionales).toBeUndefined();
+        expect(svc.huecosDeConjurosAdicionales().map((h) => h.destino)).toEqual([null]);
     });
 });
