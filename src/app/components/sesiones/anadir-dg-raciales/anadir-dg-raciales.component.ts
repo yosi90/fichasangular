@@ -8,6 +8,7 @@ import { ConjurosDelNivelComponent } from 'src/app/components/sesiones/conjuros-
 import { DgsNuevosEnSesion, PasoDeDgsNuevos } from 'src/app/components/sesiones/dgs-nuevos-en-sesion';
 import { NOMBRES_DE_PASOS_DEL_MOTOR, tiradasPermitidasDe } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
+import { FaltaRepartoComponent } from 'src/app/components/sesiones/reparto-rangos/falta-reparto.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { TiradaDeDgsComponent } from 'src/app/components/sesiones/tirada-de-dgs/tirada-de-dgs.component';
 import { AvanceDgDisponiblePersonaje, OpcionAvanceDgDisponible } from 'src/app/interfaces/personaje';
@@ -40,7 +41,7 @@ export type PasoDgRacial = 'dgs' | PasoDeDgsNuevos;
     selector: 'app-anadir-dg-raciales',
     standalone: true,
     imports: [CommonModule, ComparacionAvanceDgComponent, ConjurosDelNivelComponent, CreacionAvanceDgComponent, MatButtonModule, MatIconModule, PasosSesionComponent,
-        RepartoRangosComponent, TiradaDeDgsComponent],
+        FaltaRepartoComponent, RepartoRangosComponent, TiradaDeDgsComponent],
     templateUrl: './anadir-dg-raciales.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass'],
     providers: [NuevoPersonajeService],

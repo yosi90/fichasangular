@@ -111,6 +111,7 @@
                     <button mat-flat-button color="primary" type="button" [disabled]="!puedeSeguirPg" (click)="siguiente()">Continuar</button>
                 }
                 @case ('habilidades') {
+                    <app-falta-reparto [motor]="svc"></app-falta-reparto>
                     <button mat-flat-button color="primary" type="button" [disabled]="!svc.puedeCerrarDistribucionHabilidades()" (click)="cerrarHabilidades()">Continuar</button>
                 }
                 @case ('conjuros') {

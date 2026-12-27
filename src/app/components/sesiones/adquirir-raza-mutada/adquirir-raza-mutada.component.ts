@@ -12,6 +12,10 @@ import {
     catalogosDelNivel, confirmarEmpezarDeNuevo, politicaDeCreacionDe, resolverDotesPendientes, resolverIncrementoPendiente, tiradasDeLaPolitica, tomarNivelDeClase,
 } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
+import type { FaltaPaso } from 'src/app/components/nuevo-personaje/marco/creacion-falta.component';
+import { PiezasComunesModule } from 'src/app/components/piezas-comunes.module';
+import { textoPuntosPendientes } from 'src/app/services/utils/falta-habilidades';
+import { FaltaRepartoComponent } from 'src/app/components/sesiones/reparto-rangos/falta-reparto.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { Clase } from 'src/app/interfaces/clase';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -124,7 +128,7 @@ export interface FilaRangos {
 @Component({
     selector: 'app-adquirir-raza-mutada',
     standalone: true,
-    imports: [CommonModule, CosteAlAdquirirComponent, MatButtonModule, MatIconModule, NivelQuePierdeComponent, PasosSesionComponent, RepartoRangosComponent],
+    imports: [CommonModule, CosteAlAdquirirComponent, MatButtonModule, MatIconModule, NivelQuePierdeComponent, PasosSesionComponent, PiezasComunesModule, FaltaRepartoComponent, RepartoRangosComponent],
     templateUrl: './adquirir-raza-mutada.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass'],
     providers: [NuevoPersonajeService],
@@ -346,6 +350,11 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
 
     get puedeCerrarHabilidades(): boolean {
         return pagaLosPuntos(this.rangos.map((r) => ({ rangos: r.quitados, coste: r.coste })), this.pierde.puntos);
+    }
+
+    /** Los puntos de habilidad de su raza de antes que aún tiene que quitar. */
+    get faltaQuitarRangos(): FaltaPaso | null {
+        return this.puedeCerrarHabilidades ? null : { texto: textoPuntosPendientes(this.puntosPorPagar, 'quitar') };
     }
 
     px(valor: number): string {

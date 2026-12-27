@@ -10,7 +10,7 @@ import { OpcionesPasosCreacion, PasoCreacionId, PasoCreacionPintado, pintarPasos
 @Component({
     selector: 'app-creacion-marco',
     template: '<app-ficha-detalle class="creacion"><ng-content></ng-content></app-ficha-detalle>',
-    styleUrls: ['./creacion-piezas.sass', './creacion.sass'],
+    styleUrls: ['./creacion-piezas.sass', './creacion-falta.sass', './creacion.sass'],
     encapsulation: ViewEncapsulation.None,
     standalone: false
 })

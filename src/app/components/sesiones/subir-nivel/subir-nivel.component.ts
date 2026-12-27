@@ -19,6 +19,7 @@ import {
     avisarPaso, catalogosDelNivel, ClaseDelNivel, clasesParaElNivel, confirmarEmpezarDeNuevo, conElPasoDeConjurosDeDotes, doteElegidaEnElHueco, NOMBRES_DE_PASOS_DEL_MOTOR, pasosDelMotor, resolverDotesPendientes, resolverIncrementoPendiente, resolverLoQueEligeElCompanero, tiradasPermitidasDe, tomarNivelDeClase,
 } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
+import { FaltaRepartoComponent } from 'src/app/components/sesiones/reparto-rangos/falta-reparto.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { Clase } from 'src/app/interfaces/clase';
 import { Conjuro } from 'src/app/interfaces/conjuro';
@@ -167,7 +168,7 @@ function ofrecerLaMontura(textos: TextosMascotaEnLaSesion): { titulo: string; te
 @Component({
     selector: 'app-subir-nivel',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, ClasesDelNivelComponent, ConjurosDelNivelComponent, PasosSesionComponent, RepartoRangosComponent],
+    imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, ClasesDelNivelComponent, ConjurosDelNivelComponent, PasosSesionComponent, FaltaRepartoComponent, RepartoRangosComponent],
     templateUrl: './subir-nivel.component.html',
     styleUrls: ['./subir-nivel.component.sass'],
     providers: [NuevoPersonajeService],

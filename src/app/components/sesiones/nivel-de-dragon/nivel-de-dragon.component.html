@@ -79,7 +79,10 @@
             <span class="subida__hueco"></span>
             <ng-container [ngSwitch]="paso">
                 <button *ngSwitchCase="'pg'" mat-flat-button color="primary" type="button" [disabled]="!puedeSeguirPg" (click)="siguiente()">Continuar</button>
-                <button *ngSwitchCase="'habilidades'" mat-flat-button color="primary" type="button" [disabled]="!svc.puedeCerrarDistribucionHabilidades()" (click)="cerrarHabilidades()">Continuar</button>
+                <ng-container *ngSwitchCase="'habilidades'">
+                    <app-falta-reparto [motor]="svc"></app-falta-reparto>
+                    <button mat-flat-button color="primary" type="button" [disabled]="!svc.puedeCerrarDistribucionHabilidades()" (click)="cerrarHabilidades()">Continuar</button>
+                </ng-container>
                 <button *ngSwitchCase="'conjuros'" mat-flat-button color="primary" type="button" [disabled]="!svc.puedeCerrarSesionConjuros()" (click)="cerrarConjuros()">Continuar</button>
                 <button *ngSwitchCase="'resumen'" mat-flat-button color="primary" type="button" [disabled]="guardando" (click)="guardar()">Subir el nivel de dragón</button>
             </ng-container>

@@ -10,6 +10,7 @@ import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores'
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { NivelQuePierdeComponent } from 'src/app/components/sesiones/nivel-que-pierde/nivel-que-pierde.component';
 import { empezarLoQueEligeConSusDg, resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
+import { FaltaRepartoComponent } from 'src/app/components/sesiones/reparto-rangos/falta-reparto.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { obtenerLaMascotaEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
 import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle, MonstruoDetalle } from 'src/app/interfaces/monstruo';
@@ -56,7 +57,7 @@ type PasoObtener = 'inicio' | 'rangos' | 'resumen';
 @Component({
     selector: 'app-mascota-sesion',
     standalone: true,
-    imports: [CommonModule, MatButtonModule, MatIconModule, NivelQuePierdeComponent, RepartoRangosComponent, CosteAlAdquirirComponent],
+    imports: [CommonModule, MatButtonModule, MatIconModule, NivelQuePierdeComponent, FaltaRepartoComponent, RepartoRangosComponent, CosteAlAdquirirComponent],
     templateUrl: './mascota-sesion.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass'],
     providers: [NuevoPersonajeService],

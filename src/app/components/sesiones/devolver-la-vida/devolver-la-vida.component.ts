@@ -14,6 +14,7 @@ import {
     resolverIncrementoPendiente, tomarNivelDeClase,
 } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
+import { FaltaRepartoComponent } from 'src/app/components/sesiones/reparto-rangos/falta-reparto.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { Clase } from 'src/app/interfaces/clase';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -149,7 +150,7 @@ interface Renumeracion {
     standalone: true,
     imports: [
         CommonModule, MatButtonModule, MatIconModule, ClasesDelNivelComponent, ConjurosDelNivelComponent, NivelQuePierdeComponent,
-        PasosSesionComponent, RepartoRangosComponent,
+        PasosSesionComponent, FaltaRepartoComponent, RepartoRangosComponent,
     ],
     templateUrl: './devolver-la-vida.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass'],

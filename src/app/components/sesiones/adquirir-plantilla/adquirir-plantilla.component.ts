@@ -11,6 +11,7 @@ import {
     confirmarEmpezarDeNuevo, NOMBRES_DE_PASOS_DEL_MOTOR, pasosDelMotor, resolverDotesPendientes, resolverIncrementoPendiente, tiradasPermitidasDe,
 } from 'src/app/components/sesiones/pasos-con-selectores';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
+import { FaltaRepartoComponent } from 'src/app/components/sesiones/reparto-rangos/falta-reparto.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { SIN_TIRADAS, TiradaDeDgsComponent, TiradasDeDgs, tiradaElegidaDe } from 'src/app/components/sesiones/tirada-de-dgs/tirada-de-dgs.component';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -80,7 +81,7 @@ export interface OpcionPlantilla {
 @Component({
     selector: 'app-adquirir-plantilla',
     standalone: true,
-    imports: [CommonModule, CosteAlAdquirirComponent, MatButtonModule, MatIconModule, PasosSesionComponent, RepartoRangosComponent, TiradaDeDgsComponent],
+    imports: [CommonModule, CosteAlAdquirirComponent, MatButtonModule, MatIconModule, PasosSesionComponent, FaltaRepartoComponent, RepartoRangosComponent, TiradaDeDgsComponent],
     templateUrl: './adquirir-plantilla.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass'],
     providers: [NuevoPersonajeService],

@@ -6,6 +6,7 @@ import { Personaje } from 'src/app/interfaces/personaje';
 import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { ClaveHabilidad, claveHabilidad } from 'src/app/services/utils/habilidad-clave';
 import { extraHabilidadElegido } from 'src/app/services/utils/habilidad-extra-visible';
+import { idFilaHabilidad } from 'src/app/services/utils/falta-habilidades';
 import { toInt } from 'src/app/services/utils/normalizacion';
 
 type Habilidad = Personaje['Habilidades'][number];
@@ -26,6 +27,8 @@ export class RepartoRangosComponent {
     @Input({ required: true }) motor!: NuevoPersonajeService;
     /** El título de la tarjeta (por defecto, los puntos que quedan). */
     @Input() titulo = '';
+
+    readonly idFila = idFilaHabilidad;
 
     /** Las que pedían su especialidad en este reparto: se puede cambiar de idea hasta cerrarlo. */
     private readonly porElegir = new Set<ClaveHabilidad>();

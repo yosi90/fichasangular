@@ -46,7 +46,7 @@ export const hayVentanaDeCreacionAbierta = computed(() => ventanasAbiertas() > 0
                 </footer>
             </div>
         </div>`,
-    styleUrls: ['./creacion-piezas.sass', './creacion-ventana.sass'],
+    styleUrls: ['./creacion-piezas.sass', './creacion-falta.sass', './creacion-ventana.sass'],
     encapsulation: ViewEncapsulation.None,
     standalone: false
 })

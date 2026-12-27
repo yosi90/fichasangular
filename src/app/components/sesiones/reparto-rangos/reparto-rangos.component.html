@@ -4,7 +4,7 @@
 <table class="subida__tabla">
     <thead><tr><th scope="col">Habilidad</th><th scope="col">Rangos</th><th scope="col">Este nivel</th><th scope="col">Tope</th><th scope="col"><span class="solo-lectores">Cambiar</span></th></tr></thead>
     <tbody>
-        <tr *ngFor="let h of habilidades">
+        <tr *ngFor="let h of habilidades" [id]="idFila(h)">
             <th scope="row">{{h.Nombre}}<ng-container *ngIf="especialidades(h) as opciones">
                     <label *ngIf="opciones.length > 0; else suEspecialidad" class="subida__campo subida__campo--en-linea">
                         <span class="solo-lectores">Especialidad de {{h.Nombre}}</span>

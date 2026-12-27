@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
+import { FaltaRepartoComponent } from 'src/app/components/sesiones/reparto-rangos/falta-reparto.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
@@ -31,7 +32,7 @@ type PasoCompletar = 'inicio' | 'rangos' | 'resumen';
 @Component({
     selector: 'app-completar-companero',
     standalone: true,
-    imports: [CommonModule, MatButtonModule, MatIconModule, RepartoRangosComponent],
+    imports: [CommonModule, MatButtonModule, MatIconModule, FaltaRepartoComponent, RepartoRangosComponent],
     templateUrl: './completar-companero.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass'],
     providers: [NuevoPersonajeService],

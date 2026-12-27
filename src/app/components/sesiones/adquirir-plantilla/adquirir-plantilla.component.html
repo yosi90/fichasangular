@@ -121,7 +121,10 @@
             <span class="subida__hueco"></span>
             <ng-container [ngSwitch]="paso">
                 <button *ngSwitchCase="'pg'" mat-flat-button color="primary" type="button" [disabled]="!puedeSeguirPg" (click)="siguiente()">Continuar</button>
-                <button *ngSwitchCase="'habilidades'" mat-flat-button color="primary" type="button" [disabled]="!svc.puedeCerrarDistribucionHabilidades()" (click)="cerrarHabilidades()">Continuar</button>
+                <ng-container *ngSwitchCase="'habilidades'">
+                    <app-falta-reparto [motor]="svc"></app-falta-reparto>
+                    <button mat-flat-button color="primary" type="button" [disabled]="!svc.puedeCerrarDistribucionHabilidades()" (click)="cerrarHabilidades()">Continuar</button>
+                </ng-container>
                 <ng-container *ngSwitchCase="'resumen'">
                     <span *ngIf="leFaltanPo" class="subida__nota">{{leFaltanPo}}</span>
                     <button mat-flat-button color="primary" type="button" [disabled]="guardando || faltanPo" (click)="guardar()">Adquirir la plantilla</button>

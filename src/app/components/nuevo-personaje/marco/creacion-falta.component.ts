@@ -21,6 +21,7 @@ const ENFOCABLE = 'button:not([disabled]), input:not([disabled]), select:not([di
             <button type="button" class="creacion-enlace creacion-falta__ir" *ngIf="falta.destino; else soloTexto" (click)="ir()">{{falta.texto}}</button>
             <ng-template #soloTexto><span>{{falta.texto}}</span></ng-template>
         </p>`,
+    styleUrls: ['./creacion-falta.sass'],
     encapsulation: ViewEncapsulation.None,
     standalone: false
 })

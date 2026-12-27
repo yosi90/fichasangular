@@ -151,6 +151,7 @@
                 <app-reparto-rangos [motor]="svc" [titulo]="pasoRangosActual.etiqueta"></app-reparto-rangos>
                 <div class="subida__pie">
                     <span class="subida__hueco"></span>
+                    <app-falta-reparto [motor]="svc"></app-falta-reparto>
                     <button mat-flat-button color="primary" type="button" [disabled]="!puedeSeguirRangos" (click)="siguientePasoRangos()">
                         {{pasoRangos !== null && pasoRangos < pasosRangos.length - 1 ? 'Siguiente nivel' : 'Terminar el reparto'}}
                     </button>
@@ -182,6 +183,7 @@
                 <app-reparto-rangos [motor]="svc" [titulo]="'Habilidades de ' + mascotasNuevas[m.tipo]"></app-reparto-rangos>
                 <div class="subida__pie">
                     <span class="subida__hueco"></span>
+                    <app-falta-reparto [motor]="svc"></app-falta-reparto>
                     <button mat-flat-button color="primary" type="button" [disabled]="!puedeSeguirRangos || eligiendoMascota" (click)="cerrarRangosDeLaMascota()">Continuar</button>
                 </div>
             </ng-container>

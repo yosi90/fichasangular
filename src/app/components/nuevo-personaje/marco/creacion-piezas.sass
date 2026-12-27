@@ -10,44 +10,6 @@
 .ficha .creacion-titulo, .creacion-ventana .creacion-titulo
     @include ficha-versalitas
 
-// Lo que falta para seguir (`app-creacion-falta`), en el pie de un paso o de una ventana
-.creacion-falta
-    display: flex
-    align-items: center
-    gap: 8px
-    margin: 0
-    font-size: 13px
-    color: var(--rol-aviso-suave)
-
-    .mat-icon
-        flex-shrink: 0
-        width: 16px
-        height: 16px
-        font-size: 16px
-
-    .creacion-falta__ir, .creacion-falta__ir:hover
-        color: inherit
-
-.creacion-enlace
-    padding: 0
-    border: 0
-    background: none
-    font: inherit
-    font-size: 13px
-    text-align: left
-    color: $ficha-texto-suave
-    text-decoration: underline
-    text-decoration-color: $active
-    text-underline-offset: 3px
-    cursor: pointer
-
-    &:hover
-        color: $ficha-blanco
-
-    &:focus-visible
-        outline: 2px solid $active
-        outline-offset: 2px
-
 .ficha .creacion-texto-suave, .creacion-ventana .creacion-texto-suave
     margin: 0
     font-size: 13px

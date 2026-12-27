@@ -11,6 +11,7 @@ import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores'
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import { elegirDoteEnElHueco, empezarLoQueEligeConSusDg, resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
 import { obtenerLaMascotaEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
+import { FaltaRepartoComponent } from 'src/app/components/sesiones/reparto-rangos/falta-reparto.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { SelectorDominiosModalComponent } from 'src/app/components/nuevo-personaje/selector-dominios-modal/selector-dominios-modal.component';
 import { AlineamientoBasicoCatalogItem } from 'src/app/interfaces/alineamiento';
@@ -171,7 +172,7 @@ interface FilaTirada {
 @Component({
     selector: 'app-corregir-ficha',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, RepartoRangosComponent, CatalogoBuscadorComponent, CosteAlAdquirirComponent],
+    imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, FaltaRepartoComponent, RepartoRangosComponent, CatalogoBuscadorComponent, CosteAlAdquirirComponent],
     templateUrl: './corregir-ficha.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass', './corregir-ficha.component.sass'],
     providers: [NuevoPersonajeService],
