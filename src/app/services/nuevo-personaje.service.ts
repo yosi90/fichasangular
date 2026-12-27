@@ -15876,6 +15876,9 @@ export class NuevoPersonajeService {
         this.caVariosDeLaRaza = null;
         this.desvioDeArmaduraNatural = 0;
         const pj = this.personajeCreacion;
+        // La ficha no dice las especialidades que admite cada habilidad: sin ellas, los rangos de una (la segunda Artesanía) se
+        // apuntarían sin la suya y se perderían al guardar.
+        pj.Habilidades = (pj.Habilidades ?? []).map((habilidad) => this.conSusEspecialidades(habilidad));
         // Las sortílegas de sus dotes las calcula la API al leer: ni se guardan ni quitan sitio a las de un rasgo.
         pj.Sortilegas = sortilegasSinLasDeLasDotes(pj.Sortilegas, pj.DotesContextuales);
         const niveles = datos.entrada?.niveles ?? [];
@@ -17847,6 +17850,15 @@ export class NuevoPersonajeService {
         this.personajeCreacion.Habilidades = this.estadoFlujo.ventajas.catalogoHabilidades
             .map((h) => this.habilidadSesionDesdeCatalogo(h, (clave) => this.modificadorPorCaracteristica(clave)))
             .sort(porNombre);
+    }
+
+    /** Una habilidad de la ficha con las especialidades que admite, las del catálogo. */
+    private conSusEspecialidades(habilidad: Personaje['Habilidades'][number]): Personaje['Habilidades'][number] {
+        const delCatalogo = habilidad.Custom ? null : this.buscarDefinicionHabilidadCatalogo(toNumber(habilidad.Id), '', false);
+        if (!delCatalogo)
+            return habilidad;
+        const { Soporta_extra, Extras } = this.habilidadSesionDesdeCatalogo(delCatalogo, () => 0);
+        return { ...habilidad, Soporta_extra, Extras };
     }
 
     /**

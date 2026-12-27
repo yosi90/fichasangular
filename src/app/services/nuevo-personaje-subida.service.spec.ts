@@ -467,9 +467,32 @@ describe('Subida de nivel con el motor de la creación (personajes de referencia
         };
         const subirla = (g: ReturnType<typeof guardado>) => {
             const svc = conCatalogo(catalogos(new NuevoPersonajeService()));
-            svc.iniciarSubidaDesdeFicha({ personaje: g.personaje, entrada: g.entrada, raza: HUMANO } as any);
+            // Como la ficha de la API: sin las especialidades que admite cada una.
+            const personaje = { ...g.personaje, Habilidades: g.personaje.Habilidades.map(({ Soporta_extra, Extras, ...h }) => h) };
+            svc.iniciarSubidaDesdeFicha({ personaje, entrada: g.entrada, raza: HUMANO } as any);
             return svc;
         };
+
+        it('más rangos en la segunda Artesanía de la ficha: se apuntan con su especialidad y en su misma fila', () => {
+            const g = guardado();
+            const suya = g.personaje.Habilidades.find((h) => h.Id === 22)!;
+            Object.assign(suya, { Extra: 'Herrería', Rangos: 1, Clasea: true });
+            const fila = g.entrada.colecciones!.habilidades!.base!.find((h) => h.idHabilidad === 22)!;
+            Object.assign(fila, { idExtra: 5, rangos: 1, clasea: true });
+            const subida = subirla(g);
+            const cuerpo = () => new PersonajeService({ currentUser: null } as any, {} as any).construirPayloadCreacionDesdePersonaje(
+                { ...subida.PersonajeCreacion, Nombre: 'Tordek', Campana: 'Sin campaña' } as Personaje, { idAlineamiento: 1, idGenero: 1, idDeidad: 0 } as any);
+            const antes = cuerpo();
+            expect(subida.aplicarSiguienteNivelClase(ARTESANO).aplicado).toBeTrue();
+            subida.iniciarDistribucionHabilidadesPorClase(ARTESANO);
+            const segunda = subida.getHabilidadesSesion().find((h) => h.Id === 22)!;
+            while (subida.puedeSubirRangoHabilidad(claveHabilidad(segunda)))
+                subida.ajustarRangoHabilidad(claveHabilidad(segunda), 1);
+            expect(subida.cerrarDistribucionHabilidades()).not.toBeNull();
+            expect(subida.getEleccionesDelNivelEnCurso()).toContain({ tipo: 'rangos', idElemento: 22, idExtra: 5, valor: 2 });
+            const ficha = fichaDeLaSubida({ entrada: g.entrada, antes, despues: cuerpo(), idClase: 10, nivel: { idClase: 10, nivelClase: 2 } as any, puntosGolpe: 10 });
+            expect((ficha.colecciones?.habilidades?.base ?? []).filter((h) => h.idHabilidad === 22).map((h) => [h.idExtra, h.rangos])).toEqual([[5, 3]]);
+        });
 
         it('al leer la ficha, la clase se queda con la Artesanía que ya tenía: no abre otra por elegir', () => {
             const subida = subirla(guardado());

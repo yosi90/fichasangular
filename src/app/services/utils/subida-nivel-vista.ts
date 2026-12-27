@@ -6,6 +6,7 @@ import { PersonajeCreateNivelEleccionDto } from 'src/app/interfaces/personajes-a
 import { NOMBRES_CARACTERISTICAS } from './caracteristicas';
 import { SALVACIONES_DEL_ALTA } from './correccion-ficha';
 import { textoConSigno } from './equipo-texto';
+import { nombreDeHabilidadConExtra } from './habilidad-extra-visible';
 import { normalizarTexto, toInt } from './normalizacion';
 import { PgSubida } from './subida-nivel';
 import { tieneTextoVisible } from './texto-visible';
@@ -120,7 +121,7 @@ export function cambiosDeLaSubida(e: EntradaCambiosSubida): CambioSubida[] {
 
     filas.push(...filasDeCambioDeRc(e.antes, e.despues).map((fila) => ({ ...fila, porque: `Nivel ${e.nivelNuevo} del personaje` })));
 
-    const nombreHabilidad = (id: number) => (e.despues?.Habilidades ?? []).find((h) => toInt(h?.Id) === id && !(h as any)?.Custom)?.Nombre ?? `#${id}`;
+    const nombreHabilidad = (id: number) => nombreDeHabilidadConExtra((e.despues?.Habilidades ?? []).find((h) => toInt(h?.Id) === id && !(h as any)?.Custom)) || `#${id}`;
     const rangos = e.elecciones.filter((x) => x.tipo === 'rangos');
     const puntos = rangos.reduce((acc, x) => acc + toInt(x.valor), 0);
     filas.push({
