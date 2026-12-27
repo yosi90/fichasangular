@@ -872,7 +872,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
                 descripcion: this.texto(raw.descripcion),
                 ataques_naturales: textoOSinEspecificar(raw.ataques_naturales),
                 espacio: this.numeroDecimal(raw.espacio),
-                alcance: this.numero(raw.alcance),
+                alcance: this.numeroDecimal(raw.alcance),
                 id_manual: this.numero(raw.id_manual),
                 pagina: this.numero(raw.pagina),
                 id_clase_predilecta: this.numero(raw.id_clase_predilecta) < 0 ? null : this.numero(raw.id_clase_predilecta),
@@ -3212,7 +3212,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             descripcion: this.texto(raza.Descripcion),
             ataques_naturales: textoOSinEspecificar(raza.Ataques_naturales),
             espacio: this.numeroDecimal(raza.Espacio),
-            alcance: this.numero(raza.Alcance),
+            alcance: this.numeroDecimal(raza.Alcance),
             id_manual: this.numero(referencias?.Manual?.Id),
             pagina: this.numero(referencias?.Manual?.Pagina),
             id_clase_predilecta: referencias

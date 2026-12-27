@@ -41,6 +41,8 @@ describe('NuevaMonstruoComponent', () => {
             { getHabilidades: () => of([{ Id_habilidad: 6, Nombre: 'Avistar', Extras: [] }, { Id_habilidad: 32, Nombre: 'Saber', Extras: [{ Id_extra: 57, Extra: 'Naturaleza' }] }]) } as any,
             { getSubtipos: () => of([{ Id: 4, Nombre: 'Bueno' }]) } as any,
             { getIdiomas: () => of([{ Id: 22, Nombre: 'Común' }]) } as any,
+            { getDominios: () => of([{ Id: 2, Nombre: 'Aire' }]) } as any,
+            { getComponentes: () => of([{ Id: 2, Nombre: 'Somático' }]), getDescriptores: () => of([{ Id: 16, Nombre: 'Fuego' }]) } as any,
         );
         nuevo.modo = modo;
         nuevo.idMonstruo = id;
@@ -116,10 +118,32 @@ describe('NuevaMonstruoComponent', () => {
             expect([component.vecesMaximas(46), component.vecesMaximas(45)]).toEqual([20, 1]);
         });
 
+        it('las clases con las que lanza: cada una, una vez; al quitar la principal, lo es la siguiente', () => {
+            expect(component.cuerpoActual().lanzamiento).toBeNull();
+            component.anadirLanzamiento(9);
+            component.anadirLanzamiento(9);
+            component.anadirLanzamiento(5);
+            expect(component.cuerpoActual().lanzamiento).toEqual(jasmine.objectContaining({ id_clase: 9, nivel: 1 }));
+            expect(component.cuerpoActual().lanzamiento?.otras_clases.map((otra) => otra.id_clase)).toEqual([5]);
+            component.quitarLanzamiento(component.listas.lanzamientos[0].uid);
+            expect(component.cuerpoActual().lanzamiento).toEqual(jasmine.objectContaining({ id_clase: 5, otras_clases: [] }));
+            expect(component.catalogosLanzamiento.dominios).toEqual([{ id: 2, nombre: 'Aire' }]);
+        });
+
         it('al elegir el tamaño, el espacio y el alcance son los suyos', () => {
             component.alElegirTamano(3);
             expect(component.form.controls.espacio.value).toBe(2.5);
             expect(component.form.controls.alcance.value).toBe(0);
+        });
+
+        it('el alcance, en medios pies (el zurcidor mecánico, 2,5)', () => {
+            component.form.controls.alcance.setValue(2.5);
+            expect(component.form.controls.alcance.valid).toBeTrue();
+            expect(component.cuerpoActual().monstruo.alcance).toBe(2.5);
+            [2.3, -1, null].forEach((valor) => {
+                component.form.controls.alcance.setValue(valor);
+                expect(component.form.controls.alcance.valid).withContext(`${valor}`).toBeFalse();
+            });
         });
 
         it('manda el cuerpo del contrato, con «—» como null, sin extra como null y los niveles de clase, y vuelve a empezar', async () => {
@@ -224,7 +248,7 @@ describe('NuevaMonstruoComponent', () => {
                 component = crear('editar', caso.id);
 
                 expect(component.form.valid).withContext(JSON.stringify(Object.keys(component.form.controls).filter((k) => (component.form.controls as any)[k].invalid))).toBeTrue();
-                expect(component.cuerpoActual()).toEqual(caso.cuerpo);
+                expect(component.cuerpoActual()).toEqual({ ...caso.cuerpo, lanzamiento: null });
                 expect(component.hayCambios).toBeFalse();
                 expect(component.accionDesactivada).toBeTrue();
                 expect(component.notaPie).toBe('Sin cambios todavía.');

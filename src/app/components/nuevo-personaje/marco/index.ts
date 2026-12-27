@@ -12,20 +12,21 @@ export * from './creacion';
 export type { FaltaPaso } from './creacion-falta.component';
 export { modeloTuPersonaje } from './creacion-personaje.component';
 
-/**
- * Los componentes del marco de la creación de personaje. Se declaran juntos en `AppModule` y en las pruebas que pintan un
- * paso o una ventana de la creación (con `FICHA_DETALLE_COMPONENTES`, que usan la franja y las casillas). El selector de los
- * DG (`CreacionAvanceDgComponent`) es independiente: se importa.
- */
-export const CREACION_MARCO_COMPONENTES = [
+/** El marco de la creación de personaje: lo declara `CreacionModule`, que se carga aparte. */
+export const CREACION_PANTALLA_COMPONENTES = [
     CreacionMarcoComponent,
     CreacionCabeceraComponent,
     CreacionCuerpoComponent,
     CreacionPieComponent,
     CreacionPersonajeComponent,
-    CreacionVentanaComponent,
     CreacionVistaPreviaComponent,
     CreacionTipoComponent,
     CreacionEdadComponent,
-    CreacionFaltaComponent,
 ];
+
+/**
+ * El marco con su ventana y lo que falta (los dos, en `PiezasComunesModule`, que también los usan los detalles y las
+ * sesiones), para las pruebas que pintan un paso o una ventana de la creación (con `FICHA_DETALLE_COMPONENTES`, que usan
+ * la franja y las casillas). El selector de los DG (`CreacionAvanceDgComponent`) es independiente: se importa.
+ */
+export const CREACION_MARCO_COMPONENTES = [...CREACION_PANTALLA_COMPONENTES, CreacionVentanaComponent, CreacionFaltaComponent];

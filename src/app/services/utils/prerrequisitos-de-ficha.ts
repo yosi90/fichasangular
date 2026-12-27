@@ -1,9 +1,9 @@
 import { AlineamientoVector, cumpleActitud, distanciaEntreAlineamientos } from './alineamiento-contrato';
-import { toInt } from './normalizacion';
-import type { ComparacionPrerrequisito } from './prerrequisitos-evaluacion';
+import { toInt, toNumber } from './normalizacion';
+import type { ComparacionPrerrequisito, HabilidadParaPrerrequisitos } from './prerrequisitos-evaluacion';
 
 /*
- * Los prerrequisitos `ficha` de las dotes (`{ Clave, Valor, Cantidad, Nombre, Opcional, Frase }`; API 1.87.0): lo que se lee
+ * Los prerrequisitos `ficha` de las dotes y de las clases (`{ Clave, Valor, Cantidad, Nombre, Opcional, Frase }`; API 1.87.0): lo que se lee
  * de una cifra o un rasgo suelto de la ficha y piden una o dos dotes cada vez. La clave dice qué se mira y `Valor`, cuánto o
  * el id de su catálogo (`utils/prerrequisitos_de_ficha.py` de la API).
  */
@@ -32,6 +32,7 @@ export interface RasgosDeLaFicha {
     /** Los tipos de daño de las energías que resiste o a las que es inmune, por lo que sea. */
     energiasQueResiste?: readonly number[];
     resistenciaConjuros?: boolean;
+    habilidades?: readonly Pick<HabilidadParaPrerrequisitos, 'id' | 'rangos' | 'custom'>[];
 }
 
 /** Cada clave: si se cumple; `undefined`, sin el dato. */
@@ -64,6 +65,9 @@ const COMPROBACIONES: Readonly<Record<string, Comprobacion>> = {
     resistencia_energia_elegida: (r, _valor, _cantidad, idExtra) =>
         idExtra > 0 ? r.energiasQueResiste?.includes(idExtra) : r.energiasQueResiste && r.energiasQueResiste.length > 0,
     resistencia_conjuros: (r) => r.resistenciaConjuros,
+    // El ejemplar: tantos rangos en una habilidad que no sea la de `Valor`; las personalizadas llevan otros ids.
+    rangos_en_otra_habilidad: (r, valor, cantidad) => r.habilidades?.some((h) =>
+        toNumber(h.rangos) >= cantidad && (h.custom === true || toInt(h.id) !== valor)),
 };
 
 /** Si la ficha cumple un elemento de `Prerrequisitos.ficha`; sin su clave o sin el dato, no se puede comprobar. */

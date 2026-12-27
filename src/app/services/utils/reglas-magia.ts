@@ -23,6 +23,16 @@ export function puntuacionLanzamiento(
     return Number.isFinite(valor) && valor > 0 ? Math.trunc(valor) : null;
 }
 
+/**
+ * La CD de la salvación de los conjuros, sin su nivel: «13 + nivel (Carisma)» (10 + el nivel del conjuro + el modificador; MJ
+ * cap. 10); sin el modificador, solo la característica. `sinNombre`, sin ella.
+ */
+export function textoCdDeConjuros(caracteristica: string, modificador: number | null | undefined, sinNombre = false): string {
+    if (typeof modificador !== 'number')
+        return caracteristica;
+    return `${10 + modificador} + nivel${sinNombre ? '' : ` (${caracteristica})`}`;
+}
+
 /** El modificador de una puntuación (`modificadorCaracteristica`); sin característica (`null`), +0. */
 export function modificadorDePuntuacion(puntuacion: number | null): number {
     return puntuacion === null ? 0 : modificadorCaracteristica(puntuacion);

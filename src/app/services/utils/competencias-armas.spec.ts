@@ -24,6 +24,16 @@ describe('competencias-armas (MJ cap. 5)', () => {
         expect(armasDeGrupos([{ id: 4, nombre: 'Armas naturales propias' }], GRUPOS, ARMAS)).toEqual([]);
     });
 
+    it('un grupo con manejo da solo las armas de su tipo y de ese manejo; con el del tipo entero, todas', () => {
+        const LIGERA = 1;
+        const armas = [...ARMAS, { Id: 31, Nombre: 'Espada corta', Id_tipo_arma: 2, Id_manejo: LIGERA }];
+        const grupos = [...GRUPOS, { Id: 9, Nombre: 'Todas las armas marciales ligeras', Id_tipo_arma: 2, Id_manejo: LIGERA }];
+        const ids = (...suyos: number[]) => armasDeGrupos(suyos.map((id) => ({ id, nombre: '' })), grupos, armas).map((arma) => arma.id);
+        expect(ids(9)).toEqual([31]);
+        expect(ids(9, 1)).toEqual([12, 31]);
+        expect(ids(9, 2)).toEqual([30, 31]);
+    });
+
     it('Competencia con arma exótica da competencia con el arma elegida como extra; con arma sencilla, el grupo', () => {
         const exotica: any = {
             Dote: { Id: 301, Nombre: 'Competencia con arma exótica', Competencias_otorgadas: { Armas: [{ Id: 0, Nombre: 'Elegir', Arma_comodin: 'elegir' }], Grupos_arma: [] } },

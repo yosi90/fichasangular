@@ -168,14 +168,14 @@ function espacioYAlcance(
     if (espacioRaza === null || alcanceRaza === null)
         return { espacio: espacioRaza, alcance: alcanceRaza };
     if (!cambia)
-        return { espacio: espacioRaza, alcance: Math.trunc(alcanceRaza) };
+        return { espacio: espacioRaza, alcance: alcanceRaza };
     const largo = toInt(filaBase?.Alcance_largo) === toInt(filaBase?.Alcance)
         ? cuadrupedo
-        : Math.trunc(alcanceRaza) === toInt(filaBase?.Alcance_largo);
+        : alcanceRaza === toInt(filaBase?.Alcance_largo);
     const alcanceFila = (tamano: Tamano | null) => toInt(largo ? tamano?.Alcance_largo : tamano?.Alcance);
     return {
         espacio: Math.max(0, espacioRaza + toNumber(fila.Espacio) - toNumber(filaBase?.Espacio)),
-        alcance: Math.max(0, Math.trunc(alcanceRaza) + alcanceFila(fila) - alcanceFila(filaBase)),
+        alcance: Math.max(0, alcanceRaza + alcanceFila(fila) - alcanceFila(filaBase)),
     };
 }
 

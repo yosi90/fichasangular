@@ -108,8 +108,9 @@ import { sinLosQueIncluyeElTipo } from './utils/subtipos-del-tipo';
 import { ClaseTomada, daTipoOSubtipos, conLosRasgosDeSusAptitudes, IdentidadGanada, identidadGanada, subtiposConLosGanados } from './utils/identidad-ganada';
 import { armaduraNaturalConPlantilla, desvioConPlantillas, desvioDeLaArmaduraNatural, variosCaDePlantillas } from './utils/ca-de-plantillas';
 import { desvioPorSubtipos, pierdeArmaduraNaturalPorSubtipos, pierdeFuerzaPorSubtipos } from './utils/estado-incorporal';
-import { ClaseEvaluacionContexto, ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './utils/clase-elegibilidad';
-import { conjurosDeSortilegas, cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConArmasEquivalentes, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
+import { ContextoPrerrequisitosCompartidos, TipoDeDoteDelPersonaje } from './utils/prerrequisitos-compartidos';
+import { ClaseEvaluacionContexto, ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, incumpleLaVariante, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './utils/clase-elegibilidad';
+import { conjurosDeSortilegas, cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConArmasEquivalentes, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, idsDeDotesPedidas, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
 import { doteQueSeUsa, esDoteSinUso } from './utils/dote-mapper';
 import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, ExClaseDelPersonaje, HabilidadParaPrerrequisitos, conLasQueCumplenComo, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
@@ -121,6 +122,9 @@ import {
     EntradaIncarnumBorrador, aumentosMoldeadorPorClase, calcularIncarnumBorrador, capacidadExtraDeSusClases, chakrasDeSusClases, clasesObjetivoAumentoMoldeador,
     incarnumParaPrerrequisitos, refDe,
 } from './utils/incarnum';
+import {
+    ConjurosAdicionalesPendientes, DestinoConjuroAdicional, HuecoConjuroAdicional, huecosDeConjurosAdicionales, normalizarConjurosAdicionales,
+} from './utils/conjuros-adicionales';
 import { normalizarEsenciaRasgo, normalizarProgresionMoldeador } from './utils/incarnum-mapper';
 import { mayusculaInicial, minusculaInicial } from './utils/formato-registros';
 import {
@@ -466,6 +470,11 @@ function tieneIdInterno(claves: Set<string>, nombreClase: string | null | undefi
 export function tipoDeDoteDeLaAptitud(fila: { Extra?: string | null; Extra_comodin?: unknown; } | null | undefined): string | null {
     const extra = `${fila?.Extra ?? ''}`.trim();
     return fila?.Extra_comodin === 'cualquiera' || extra.length < 1 ? null : extra;
+}
+
+/** Lo que ha de pedir la que se elige en lugar de la de la fila (`Otra_que_la_pida`): esa dote. Sin la marca, nada. */
+function laQueHaDePedir(fila: ClaseDoteNivel): Pick<DotePendienteState, 'quePida'> {
+    return fila?.Otra_que_la_pida === true ? { quePida: { Id: toInt(fila.Dote?.Id), Nombre: `${fila.Dote?.Nombre ?? ''}`.trim() } } : {};
 }
 
 /**
@@ -946,6 +955,8 @@ export interface AplicacionClaseResultado {
     aumentosClaseLanzadoraPendientes?: ClaseAumentoLanzadorPendiente[];
     /** El aumento de clase moldeadora del nivel cuya clase objetivo falta por elegir (hay más de una que moldea). */
     aumentoClaseMoldeadoraPendiente?: ClaseAumentoMoldeadorPendiente;
+    /** Los conjuros diarios adicionales del nivel cuya clase y cuyo nivel de conjuro faltan por elegir. */
+    conjurosAdicionalesPendientes?: ConjurosAdicionalesPendientes;
     /** Las aptitudes del nivel cuyo extra falta por elegir: el nivel no se aplica hasta que se elijan. */
     especialesExtraPendientes?: ClaseEspecialExtraPendiente[];
     especialesAplicados?: ClaseEspecialNivel[];
@@ -1134,6 +1145,11 @@ export interface DotePendienteState {
      * dragones épicos; reglas épicas, tanda 4): solo esa dote.
      */
     soloDote?: { Id: number; Nombre: string; } | null;
+    /**
+     * La que se elige en lugar de una de la tabla que ya tenía, con `Otra_que_la_pida` (*Combate con dos armas* del guerrero de
+     * las púas): solo las que tienen esa entre sus prerrequisitos.
+     */
+    quePida?: { Id: number; Nombre: string; } | null;
     /** De dónde sale la dote única de `soloDote`, para el motivo del selector; sin él, la raza por su nivel de lanzador. */
     soloDotePor?: string | null;
     /**
@@ -2537,6 +2553,7 @@ export class NuevoPersonajeService {
         this.clasesCerradasPorMulticlase.clear();
         this.progresionLanzadorSelecciones = [];
         this.personajeCreacion.ProgresionMoldeador = { selecciones: [] };
+        this.personajeCreacion.ConjurosAdicionales = { selecciones: [] };
         this.aumentosPendientesCaracteristica = [];
         this.aumentosProgresionConcedidos = 0;
         this.secuenciaAumentoPendiente = 1;
@@ -3105,21 +3122,16 @@ export class NuevoPersonajeService {
                 const nombre = `${conjuro?.Nombre ?? ''}`.trim();
                 if (nombre.length < 1)
                     return acc;
-                const idEscuela = toNumber(conjuro?.Escuela?.Id);
                 // De qué tipo de clase lo lanza (la de su origen; tanda 8b, `Tipo_lanzamiento`).
                 const origen = `${(conjuro as any)?.Clase_origen ?? (conjuro as any)?.Origen_clase ?? ''}`.trim();
                 const claseOrigen = origen.length > 0
                     ? this.catalogoClases.find((item) => normalizarTexto(item?.Nombre ?? '') === normalizarTexto(origen))
                     : undefined;
-                acc.push({
-                    id: toNumber(conjuro?.Id) > 0 ? toNumber(conjuro?.Id) : null,
-                    nombre,
-                    idEscuela: idEscuela > 0 ? idEscuela : null,
-                    escuela: `${conjuro?.Escuela?.Nombre ?? ''}`.trim(),
-                    // Sin origen (fichas antiguas), los tipos de sus clases que lo tienen en su lista (H8 de la revisión
-                    // de la tanda 8b).
-                    tipos: origen.length > 0 ? tiposDeLanzamientoDeClase(claseOrigen) : this.tiposDeLasClasesQueLoTienen(toNumber(conjuro?.Id)),
-                });
+                // Sin origen (fichas antiguas), los tipos de sus clases que lo tienen en su lista (H8 de la revisión de la
+                // tanda 8b).
+                acc.push(this.conjuroParaPrerrequisitos(conjuro,
+                    origen.length > 0 ? tiposDeLanzamientoDeClase(claseOrigen) : this.tiposDeSuLista(toNumber(conjuro?.Id)) ?? [],
+                    this.nivelMasAltoEnSusListas(conjuro)));
                 return acc;
             }, []);
         // «Poder lanzar» (`conjuro_conocido`; D2 de la tanda 8a de las reglas épicas): sus conocidos y los de su libro y,
@@ -3129,8 +3141,10 @@ export class NuevoPersonajeService {
         this.resolverConjurosAccesiblesParaPrerrequisitosDote(preparaDeTodaSuLista).forEach((conjuro) => {
             const clave = claveConjuro(conjuro);
             const previo = porClave.get(clave);
-            if (previo)
+            if (previo) {
                 previo.tipos = [...new Set([...previo.tipos, ...conjuro.tipos])];
+                previo.nivel = Math.max(previo.nivel, conjuro.nivel);
+            }
             else {
                 const nuevo = { ...conjuro, tipos: [...conjuro.tipos] };
                 porClave.set(clave, nuevo);
@@ -3148,13 +3162,11 @@ export class NuevoPersonajeService {
                 };
             })
             .filter((item): item is { id: number | null; nombre: string; } => !!item);
-        const nivelLanzadorArcano = this.resolverNivelLanzadorMaximoPorTipo('arcano');
-        const nivelLanzadorDivino = this.resolverNivelLanzadorMaximoPorTipo('divino');
-        const nivelLanzadorPsionico = this.resolverNivelLanzadorMaximoPorTipo('psionico');
         const nombreEscuelaEspecialista = `${this.personajeCreacion?.Escuela_especialista?.Nombre ?? ''}`.trim();
+        const compartido = this.contextoCompartidoDePrerrequisitos(identidad, habilidades);
 
         return {
-            identidad,
+            ...compartido,
             caracteristicas: this.caracteristicasActuales(),
             ataqueBase: this.ataqueBaseParaPrerrequisitos(),
             alineamiento: `${this.personajeCreacion.Alineamiento ?? ''}`,
@@ -3162,8 +3174,6 @@ export class NuevoPersonajeService {
             dotes: this.conArmasEquivalentesEnLasDotes(dotesConCuentaComo([...dotesDesdeContexto, ...dotesLegacy], (id) => this.doteDelCatalogo(id))),
             claseas,
             raciales: clavesDeEntidades(this.personajeCreacion.Raciales),
-            plantillas: clavesDeEntidades(this.personajeCreacion.Plantillas),
-            habilidades,
             conjuros,
             idiomas,
             dominios,
@@ -3171,11 +3181,6 @@ export class NuevoPersonajeService {
             competenciasArmaduras: this.resolverCompetenciasArmadurasActuales(),
             competenciasGrupoArmas: this.resolverCompetenciasGrupoArmasActuales(),
             competenciasGrupoArmaduras: this.resolverCompetenciasGrupoArmadurasActuales(),
-            lanzador: {
-                arcano: nivelLanzadorArcano,
-                divino: nivelLanzadorDivino,
-                psionico: nivelLanzadorPsionico,
-            },
             nivelesConjuroMaximos: {
                 arcano: this.resolverNivelConjuroMaximoPorTipo('arcano'),
                 divino: this.resolverNivelConjuroMaximoPorTipo('divino'),
@@ -3187,14 +3192,132 @@ export class NuevoPersonajeService {
             escuelaEspecialista: {
                 id: this.resolverIdEscuelaPorNombre(nombreEscuelaEspecialista),
                 nombre: nombreEscuelaEspecialista,
-                nivelArcano: nivelLanzadorArcano,
+                nivelArcano: compartido.lanzador.arcano,
             },
-            tamanoId: this.resolverTamanoActualId(),
             deidad: this.deidadParaPrerrequisitos(),
             gradosSumados: this.gradosSumadosDelPersonaje(),
             salvacionesBase: this.salvacionesBaseConEpicas(),
             exClases: this.exClasesParaPrerrequisitos(),
+            tiposDeSuLista: (idConjuro) => this.tiposDeSuLista(idConjuro),
+            enemigosPredilectos: new Set(this.getEnemigosPredilectos().map((enemigo) => enemigo.id)),
+            armasDeLosGrupos: this.catalogoGruposArmasConTipo.length < 1 ? undefined
+                : (idsGrupos) => armasDeGrupos(idsGrupos.map((id) => ({ id, nombre: '' })), this.catalogoGruposArmasConTipo, this.catalogoArmasConTipo),
+            competenciaDeSuRaza: (idDote, idArma) => this.suRazaDaLaCompetenciaDe(idDote, idArma),
         };
+    }
+
+    /**
+     * Si por su raza ya es competente con un arma exótica de las que se eligen con esa dote (el urgrosh enano del enano y
+     * *Competencia con arma exótica*, *Manual del jugador*, pág. 13): con `idArma` o, con 0, con alguna de las que su raza trata
+     * como de otro tipo. Qué arma admite la dote se mira sin la raza: para la dote, el urgrosh sigue siendo exótico.
+     */
+    private suRazaDaLaCompetenciaDe(idDote: number, idArma: number): boolean {
+        const deSuRaza = (this.razaSeleccionada?.Armas_como_tipo ?? []).map((item) => toInt(item?.Arma?.Id))
+            .filter((id) => id > 0 && (idArma <= 0 || id === idArma));
+        const dote = deSuRaza.length > 0 ? this.doteDelCatalogo(idDote) : null;
+        return !!dote && (dote.Competencias_otorgadas?.Armas ?? []).some((arma) => leerComodin(arma?.Arma_comodin) === 'elegir')
+            && deSuRaza.some((id) => this.esCompetenteConArma(id, '') && this.doteAdmiteElArma(dote, id, this.catalogoArmasConTipo));
+    }
+
+    /** Un conjuro como lo comparan los prerrequisitos, con el nivel al que lo tiene. */
+    private conjuroParaPrerrequisitos(conjuro: Conjuro, tipos: string[], nivel: number): ConjuroConTipos {
+        const delCatalogo = this.obtenerConjuroCatalogoPorId(toInt(conjuro?.Id)) ?? conjuro;
+        const id = toNumber(conjuro?.Id);
+        const idEscuela = toNumber(conjuro?.Escuela?.Id) || toNumber(delCatalogo?.Escuela?.Id);
+        return {
+            id: id > 0 ? id : null,
+            nombre: `${conjuro?.Nombre ?? ''}`.trim(),
+            idEscuela: idEscuela > 0 ? idEscuela : null,
+            escuela: `${conjuro?.Escuela?.Nombre || delCatalogo?.Escuela?.Nombre || ''}`.trim(),
+            tipos,
+            nivel,
+            descriptores: (delCatalogo?.Descriptores ?? []).map((descriptor) => toInt(descriptor?.Id)),
+            dominios: (delCatalogo?.Nivel_dominio ?? []).map((dominio) => toInt(dominio?.Id_dominio)),
+        };
+    }
+
+    /** Los nombres de sus dominios, normalizados. */
+    private nombresDeSusDominios(): Set<string> {
+        return new Set((this.personajeCreacion?.Dominios ?? []).map((dominio) => normalizarTexto(dominio?.Nombre ?? '')).filter((nombre) => nombre.length > 0));
+    }
+
+    /** El nivel más alto al que un conjuro que conoce está en las listas de sus clases y sus dominios o, si no está, en cualquiera. */
+    private nivelMasAltoEnSusListas(conjuro: Conjuro): number {
+        const id = toInt(conjuro?.Id);
+        const delCatalogo = this.obtenerConjuroCatalogoPorId(id) ?? conjuro;
+        const susDominios = this.nombresDeSusDominios();
+        const niveles = [
+            ...this.susClasesConLista().flatMap((clase) => this.listadoConjurosDe(clase).filter((ref) => toInt(ref?.Id) === id).map((ref) => toInt(ref?.Nivel))),
+            ...(delCatalogo?.Nivel_dominio ?? []).filter((dominio) => susDominios.has(normalizarTexto(dominio?.Dominio ?? ''))).map((dominio) => toInt(dominio?.Nivel)),
+        ];
+        return Math.max(0, ...(niveles.length > 0 ? niveles : (delCatalogo?.Nivel_clase ?? []).map((clase) => toInt(clase?.Nivel))));
+    }
+
+    /**
+     * Lo que miran las familias de prerrequisitos que comparten las clases y las dotes (`prerrequisitos-compartidos.ts`), con
+     * lo que tiene ahora el personaje. `yaLaTiene`, al volver a juzgar una dote que ya tiene.
+     */
+    private contextoCompartidoDePrerrequisitos(identidad: IdentidadPrerrequisitos, habilidades: HabilidadParaPrerrequisitos[], yaLaTiene = false) {
+        return {
+            identidad,
+            habilidades,
+            lanzador: {
+                arcano: this.resolverNivelLanzadorMaximoPorTipo('arcano'),
+                divino: this.resolverNivelLanzadorMaximoPorTipo('divino'),
+                psionico: this.resolverNivelLanzadorMaximoPorTipo('psionico'),
+            },
+            plantillas: clavesDeEntidades(this.personajeCreacion.Plantillas),
+            tiposDote: this.tiposDeSusDotes(),
+            region: this.regionParaPrerrequisitos(),
+            catalogoRegiones: (this.catalogoRegiones ?? [])
+                .map((region) => ({ id: toNumber(region?.Id) > 0 ? toNumber(region?.Id) : null, nombre: `${region?.Nombre ?? ''}`.trim() }))
+                .filter((region) => region.nombre.length > 0),
+            // Las clases con las que lanza, para `lanzar_nivel_maximo` (reglas épicas, tanda 4) y `forma_de_lanzar`.
+            clasesLanzadoras: this.clasesLanzadorasDelPersonaje(),
+            conjurosSortilegos: conjurosDeSortilegas(this.personajeCreacion.Sortilegas),
+            rasgosDeFicha: this.rasgosDeFichaParaPrerrequisitos(identidad),
+            // «Poder adquirir un compañero nuevo» solo vale al elegir la dote (Libro de obras elevadas, pág. 41; GDM, pág.
+            // 200): al volver a juzgar una que ya tiene, con su mascota ya elegida, se cumple.
+            puedeSeleccionarCompanero: yaLaTiene || this.getEstadoCuposCompanero().cuposDisponibles > 0,
+            companeros: (this.personajeCreacion.Companeros ?? []).map((companero) => ({
+                idTamano: toInt(companero?.Tamano?.Id),
+                nada: toInt(companero?.Movimientos?.Nadar) > 0,
+            })),
+            tamanoId: this.resolverTamanoActualId(),
+        } satisfies ContextoPrerrequisitosCompartidos;
+    }
+
+    /**
+     * Una entrada por dote y tipo, con cuál de sus dotes es (`vez`): `tipo_dote` cuenta las dotes de ese tipo (Metamagia
+     * mejorada pide cuatro metamágicas; tanda 8a de las reglas épicas).
+     */
+    private tiposDeSusDotes(): TipoDeDoteDelPersonaje[] {
+        const contextuales = (this.personajeCreacion.DotesContextuales ?? []).map((item) => ({
+            id: toNumber(item?.Dote?.Id), nombre: `${item?.Dote?.Nombre ?? ''}`.trim(), tipos: item?.Dote?.Tipos,
+        }));
+        const nombres = new Set(contextuales.map((dote) => normalizarTexto(dote.nombre)));
+        const antiguas = (this.personajeCreacion.Dotes ?? [])
+            .map((dote) => ({ id: 0, nombre: `${dote?.Nombre ?? ''}`.trim(), tipos: undefined }))
+            .filter((dote) => dote.nombre.length > 0 && !nombres.has(normalizarTexto(dote.nombre)));
+        return [...contextuales, ...antiguas].flatMap((dote, vez) => {
+            const tipos = dote.tipos ?? (this.catalogoDotes ?? []).find((item) => (dote.id > 0 && toNumber(item?.Id) === dote.id)
+                || (dote.nombre.length > 0 && normalizarTexto(item?.Nombre ?? '') === normalizarTexto(dote.nombre)))?.Tipos ?? [];
+            return tipos
+                .map((tipo) => ({ id: toNumber(tipo?.Id) > 0 ? toNumber(tipo?.Id) : null, nombre: `${tipo?.Nombre ?? ''}`.trim(), idDote: dote.id, vez }))
+                .filter((tipo) => tipo.id !== null || tipo.nombre.length > 0);
+        });
+    }
+
+    /** Su región, por su id o por su nombre; la 0, «Sin región». */
+    private regionParaPrerrequisitos(): { id: number | null; nombre: string; } {
+        const pj = this.personajeCreacion as any;
+        const raw = pj?.Region ?? pj?.region ?? null;
+        const idRaw = raw?.Id ?? raw?.id ?? pj?.Id_region ?? pj?.id_region;
+        const conDato = idRaw !== null && idRaw !== undefined && `${idRaw}`.trim().length > 0;
+        const nombre = `${raw?.Nombre ?? raw?.nombre ?? (typeof raw === 'string' ? raw : '') ?? ''}`.trim();
+        const id = toNumber(idRaw) > 0 ? toNumber(idRaw) : toNumber(this.resolverIdRegionPorNombre(nombre));
+        const suya = id > 0 ? id : (conDato && toNumber(idRaw) === 0 ? 0 : null);
+        return { id: suya, nombre: nombre || (suya === 0 ? 'Sin región' : this.resolverNombreRegionPorId(id)) };
     }
 
     /**
@@ -5864,6 +5987,9 @@ export class NuevoPersonajeService {
             // La de la raza por su nivel de lanzador, solo su dote (reglas épicas, tanda 4).
             ?? (pendiente.soloDote && toInt(pendiente.soloDote.Id) !== toInt(dote.Id)
                 ? `En este hueco solo va ${pendiente.soloDote.Nombre} (${pendiente.soloDotePor || 'la que da su raza por su nivel de lanzador'}).` : null)
+            // La que se elige en lugar de la de la tabla, si ha de pedirla.
+            ?? (pendiente.quePida && !idsDeDotesPedidas(dote.Prerrequisitos).includes(toInt(pendiente.quePida.Id))
+                ? `En este hueco solo va una dote que tenga ${pendiente.quePida.Nombre} entre sus prerrequisitos.` : null)
             // La de una aptitud con su lista cerrada, solo una de ellas (tanda 8g, dictamen B).
             ?? motivoFueraDeLaListaDeLaAptitud(pendiente.listaDotes, toInt(dote.Id), `${dote.Nombre ?? ''}`);
         if (motivoEpica)
@@ -6089,6 +6215,7 @@ export class NuevoPersonajeService {
                     espontanea: !!clase.Conjuros?.Lanzamiento_espontaneo,
                     lanzaConjuros: nivelesQueLanza.length > 0,
                     nivelQueLanza: Math.max(-1, ...nivelesQueLanza),
+                    nivelesQueLanza,
                     nivel: this.obtenerNivelActualClase(nombre),
                     conjurosDeDotes: this.conjurosDeSusDotes(clase),
                     puntuacion: puntuacionLanzamiento(this.personajeCreacion, clase),
@@ -6399,80 +6526,16 @@ export class NuevoPersonajeService {
             .filter((item) => item.nombre.length > 0);
         const conjurosAccesibles = this.resolverConjurosAccesiblesParaPrerrequisitosDote();
 
-        const catalogoRegiones = (this.catalogoRegiones ?? [])
-            .map((regionCatalogo) => ({
-                id: toNumber(regionCatalogo?.Id) > 0 ? toNumber(regionCatalogo?.Id) : null,
-                nombre: `${regionCatalogo?.Nombre ?? ''}`.trim(),
-            }))
-            .filter((item) => item.nombre.length > 0);
-        const catalogoDotesRaw = this.catalogoDotes ?? [];
-
-        // Una entrada por dote y tipo (cada vez que tiene la dote): `tipo_dote` cuenta las dotes de ese tipo (Metamagia
-        // mejorada pide cuatro metamágicas; tanda 8a de las reglas épicas).
-        const tiposDote = (() => {
-            const resultado: { id: number | null; nombre: string; idDote: number; }[] = [];
-            const tiposDeUnaDote = (tipos: any[], idDote: number) => {
-                const vistos = new Set<string>();
-                tipos.forEach((tipo: any) => {
-                    const id = toNumber(tipo?.Id) > 0 ? toNumber(tipo?.Id) : null;
-                    const nombre = `${tipo?.Nombre ?? ''}`.trim();
-                    const clave = id !== null ? `id:${id}` : `nombre:${normalizarTexto(nombre)}`;
-                    if ((id === null && normalizarTexto(nombre).length < 1) || vistos.has(clave))
-                        return;
-                    vistos.add(clave);
-                    resultado.push({ id, nombre, idDote });
-                });
-            };
-            const buscarCatalogo = (idDote: number, nombreDote: string) => {
-                const nombreNorm = normalizarTexto(nombreDote);
-                return catalogoDotesRaw.find((item) =>
-                    (idDote > 0 && toNumber(item?.Id) === idDote)
-                    || (nombreNorm.length > 0 && normalizarTexto(item?.Nombre ?? '') === nombreNorm)
-                );
-            };
-            (this.personajeCreacion.DotesContextuales ?? []).forEach((item) => {
-                const idDote = toNumber(item?.Dote?.Id);
-                const nombreDote = `${item?.Dote?.Nombre ?? ''}`.trim();
-                const doteCatalogo = buscarCatalogo(idDote, nombreDote);
-                tiposDeUnaDote(item?.Dote?.Tipos ?? doteCatalogo?.Tipos ?? [], idDote);
-            });
-            legacySinContexto.forEach((item) => tiposDeUnaDote(buscarCatalogo(toNumber(item?.id), item?.nombre ?? '')?.Tipos ?? [], toNumber(item?.id)));
-            return resultado;
-        })();
-
-        const regionRaw = (this.personajeCreacion as any)?.Region ?? (this.personajeCreacion as any)?.region ?? null;
-        const regionIdRaw = (regionRaw as any)?.Id
-            ?? (regionRaw as any)?.id
-            ?? (this.personajeCreacion as any)?.Id_region
-            ?? (this.personajeCreacion as any)?.id_region;
-        const regionIdTieneDato = regionIdRaw !== null && regionIdRaw !== undefined && `${regionIdRaw}`.trim().length > 0;
-        const regionId = toNumber(
-            (regionRaw as any)?.Id
-            ?? (regionRaw as any)?.id
-            ?? (this.personajeCreacion as any)?.Id_region
-            ?? (this.personajeCreacion as any)?.id_region
-        );
-        const regionNombreRaw = `${(regionRaw as any)?.Nombre ?? (regionRaw as any)?.nombre ?? (typeof regionRaw === 'string' ? regionRaw : '') ?? ''}`.trim();
-        const regionIdResuelto = regionId > 0 ? regionId : toNumber(this.resolverIdRegionPorNombre(regionNombreRaw));
-        const regionIdContexto = regionIdResuelto > 0
-            ? regionIdResuelto
-            : (regionIdTieneDato && regionId === 0 ? 0 : null);
-        const regionNombre = regionNombreRaw.length > 0
-            ? regionNombreRaw
-            : (regionIdContexto === 0 ? 'Sin región' : this.resolverNombreRegionPorId(regionIdResuelto));
+        const compartido = this.contextoCompartidoDePrerrequisitos(identidad, habilidades, yaLaTiene);
         const nombreEscuelaEspecialista = `${this.personajeCreacion?.Escuela_especialista?.Nombre ?? ''}`.trim();
         // El nivel de personaje de `nivel` y `nivel_max` (Liderazgo): niveles de clase más DG raciales y de plantilla, sin
         // el ajuste de nivel (decisión del propietario del 2026-10-26, GDM págs. 106-107 y MM pág. 290).
         const nivelTotal = this.getNivelSinLinea();
-        const nivelLanzadorArcano = this.resolverNivelLanzadorMaximoPorTipo('arcano');
-        const nivelLanzadorDivino = this.resolverNivelLanzadorMaximoPorTipo('divino');
-        const nivelLanzadorPsionico = this.resolverNivelLanzadorMaximoPorTipo('psionico');
-        const estadoCuposCompanero = this.getEstadoCuposCompanero();
         const estadoCuposFamiliar = this.getEstadoCuposFamiliar();
 
         const contexto: DoteEvaluacionContexto = {
+            ...compartido,
             deidad: this.deidadParaPrerrequisitos(),
-            identidad,
             esPsionico: identidad.subtipos.some((s) => psionicos.has(toInt(s.id))),
             caracteristicas: this.caracteristicasActuales(),
             ataqueBase: this.ataqueBaseParaPrerrequisitos(),
@@ -6482,22 +6545,14 @@ export class NuevoPersonajeService {
             raciales: clavesDeEntidades(this.personajeCreacion.Raciales),
             esLicantropo: (this.estadoFlujo.plantillas.seleccionadas ?? []).some(esPlantillaLicantropa),
             genero: `${this.personajeCreacion.Genero ?? ''}`.trim(),
-            rasgosDeFicha: this.rasgosDeFichaParaPrerrequisitos(identidad),
-            plantillas: clavesDeEntidades(this.personajeCreacion.Plantillas),
             dominios,
             idiomas,
-            habilidades,
             conjuros,
             conjurosAccesibles,
             competenciasArmas: this.resolverCompetenciasArmasActuales(),
             competenciasArmaduras: this.resolverCompetenciasArmadurasActuales(),
             competenciasGrupoArmas: this.resolverCompetenciasGrupoArmasActuales(),
             competenciasGrupoArmaduras: this.resolverCompetenciasGrupoArmadurasActuales(),
-            lanzador: {
-                arcano: nivelLanzadorArcano,
-                divino: nivelLanzadorDivino,
-                psionico: nivelLanzadorPsionico,
-            },
             nivelesConjuroMaximos: {
                 arcano: this.resolverNivelConjuroMaximoPorTipo('arcano'),
                 divino: this.resolverNivelConjuroMaximoPorTipo('divino'),
@@ -6505,33 +6560,24 @@ export class NuevoPersonajeService {
             escuelaEspecialista: {
                 id: this.resolverIdEscuelaPorNombre(nombreEscuelaEspecialista),
                 nombre: nombreEscuelaEspecialista,
-                nivelArcano: nivelLanzadorArcano,
+                nivelArcano: compartido.lanzador.arcano,
             },
             dgTotal: this.resolverDgTotalActual(),
             nivelTotal,
-            tamanoId: this.resolverTamanoActualId(),
             tipoCriaturaId: toNumber(this.personajeCreacion?.Tipo_criatura?.Id) > 0
                 ? toNumber(this.personajeCreacion?.Tipo_criatura?.Id)
                 : null,
             tipoCriaturaNombre: `${this.personajeCreacion?.Tipo_criatura?.Nombre ?? ''}`.trim(),
-            tiposDote,
             gradosSumados: this.gradosSumadosDelPersonaje(),
-            region: {
-                id: regionIdContexto,
-                nombre: regionNombre,
-            },
             // Con el bonificador épico de salvación (R8 de las reglas épicas): un prerrequisito de salvación base mínima lo cuenta.
             salvacionesBase: this.salvacionesBaseConEpicas(),
             alineamiento: `${this.personajeCreacion.Alineamiento ?? ''}`.trim(),
-            // «Poder adquirir un compañero (o un familiar) nuevo» solo vale al elegir la dote (Libro de obras elevadas, pág. 41;
-            // GDM, pág. 200): al volver a juzgar una que ya tiene (`yaLaTiene`), con su mascota ya elegida, se cumple.
-            puedeSeleccionarCompanero: yaLaTiene || estadoCuposCompanero.cuposDisponibles > 0,
+            // Como el compañero (`contextoCompartidoDePrerrequisitos`).
             puedeSeleccionarFamiliar: yaLaTiene || estadoCuposFamiliar.cuposDisponibles > 0,
             // Las de su raza (resuelta a su edad), sus aptitudes de clase (el golpetazo y las garras de una clase de
             // monstruo) y sus plantillas, en la forma en que más tiene (el licántropo: la animal o la híbrida).
             armasNaturales: contarArmasNaturales(this.razaSeleccionada, this.estadoFlujo.plantillas.seleccionadas ?? [],
                 this.armasNaturalesDeAptitudesYDotes()),
-            catalogoRegiones,
             incarnum: incarnumParaPrerrequisitos(this.getIncarnumBorrador()),
             reservaPsionica: this.resolverReservaPsionicaActual(idDoteJuzgada),
             nivelPoderPsionicoMaximo: this.resolverNivelPoderPsionicoMaximo(),
@@ -6544,13 +6590,10 @@ export class NuevoPersonajeService {
                 + caDeDotes(bonificadoresDeDotes(this.dotesEnUso(idDoteJuzgada).map((dote) => ({ nombre: dote.Nombre, modificadores: dote.Modificadores }))),
                     this.personajeCreacion.Sin_armadura_natural).armaduraNatural,
             nivelLanzadorSortilegas: nivelLanzadorMaximoDeSortilegas(this.personajeCreacion.Sortilegas),
-            conjurosSortilegos: conjurosDeSortilegas(this.personajeCreacion.Sortilegas),
             velocidadNado: toNumber(this.personajeCreacion.Nadar),
             ataquesEspeciales: this.ataquesEspecialesDelPersonaje().length,
             manos: this.razaSeleccionada?.Manos ?? 2,
             trucosConocidos: 0,
-            // Las clases con las que lanza, para `lanzar_nivel_maximo` (reglas épicas, tanda 4).
-            clasesLanzadoras: this.clasesLanzadorasDelPersonaje(),
             // Las dotes excluyentes (`exclusiva`): las que cuentan y el catálogo para seguir la cadena de sus prerrequisitos.
             // Al volver a juzgar una dote que ya tiene, ninguna: la API no rechaza una pareja que ya tenía guardada.
             dotesParaExclusiva: yaLaTiene ? [] : this.dotesParaExclusiva(),
@@ -6698,37 +6741,28 @@ export class NuevoPersonajeService {
             const detallePrevio = nivelLanzadorActual > 1
                 ? this.obtenerDetallePorNivelLanzadorClase(clase, nivelLanzadorActual - 1)
                 : null;
-            const elegibles = this.obtenerConjurosElegiblesParaClase(
+            const { conjuros: elegibles, nivelesPorConjuro } = this.obtenerConjurosElegiblesParaClase(
                 clase,
                 detalleActual,
                 nivelLanzadorActual,
                 detallePrevio,
                 true
-            ).conjuros;
+            );
 
             elegibles.forEach((conjuro) => {
-                const id = toNumber(conjuro?.Id);
-                const nombre = `${conjuro?.Nombre ?? ''}`.trim();
-                const escuela = `${conjuro?.Escuela?.Nombre ?? ''}`.trim();
-                if (id <= 0 && nombre.length < 1)
+                const nuevo = this.conjuroParaPrerrequisitos(conjuro, tiposDeLanzamientoDeClase(clase), toNumber(nivelesPorConjuro[toNumber(conjuro?.Id)]));
+                if (nuevo.id === null && nuevo.nombre.length < 1)
                     return;
-                const idEscuela = toNumber(conjuro?.Escuela?.Id);
-                const clave = id > 0
-                    ? `id:${id}`
-                    : `nombre:${normalizarTexto(nombre)}:escuela:${normalizarTexto(escuela)}`;
-                const tipos = tiposDeLanzamientoDeClase(clase);
+                const clave = nuevo.id !== null
+                    ? `id:${nuevo.id}`
+                    : `nombre:${normalizarTexto(nuevo.nombre)}:escuela:${normalizarTexto(nuevo.escuela)}`;
                 const previo = resultado.get(clave);
                 if (previo) {
-                    previo.tipos = [...new Set([...previo.tipos, ...tipos])];
+                    previo.tipos = [...new Set([...previo.tipos, ...nuevo.tipos])];
+                    previo.nivel = Math.max(previo.nivel, nuevo.nivel);
                     return;
                 }
-                resultado.set(clave, {
-                    id: id > 0 ? id : null,
-                    nombre,
-                    idEscuela: idEscuela > 0 ? idEscuela : null,
-                    escuela,
-                    tipos,
-                });
+                resultado.set(clave, nuevo);
             });
         });
 
@@ -7399,6 +7433,13 @@ export class NuevoPersonajeService {
         return competenciasDeAptitudes(especiales, ids);
     }
 
+    /** El arma predilecta de su deidad, si una de sus clases da competencia con ella (`Competencia_arma_deidad`: el alma predilecta). */
+    private elArmaDeSuDeidad(): ClaveEntidadPrerrequisito[] {
+        const laDa = (this.personajeCreacion?.desgloseClases ?? []).some((entrada) => this.obtenerClaseDeDesglose(entrada)?.Competencia_arma_deidad === true);
+        const arma = laDa ? this.obtenerDeidadSeleccionada()?.Arma : null;
+        return arma ? clavesDeEntidades([arma]) : [];
+    }
+
     /** `resolverCompetenciasArmasActuales` sin las armas equivalentes. */
     private resolverCompetenciasArmasSinEquivalentes(): Array<{ id: number | null; nombre: string; }> {
         return this.fusionarCompetenciasActuales(
@@ -7415,6 +7456,7 @@ export class NuevoPersonajeService {
                 ),
                 ...clavesDeEntidades(this.razaSeleccionada?.Competencias?.Armas),
                 ...this.competenciasDeSusAptitudes().Armas,
+                ...this.elArmaDeSuDeidad(),
                 ...competenciasDeDotes(this.personajeCreacion?.DotesContextuales).armas,
                 ...armasDeGrupos(this.resolverCompetenciasGrupoArmasActuales(), this.catalogoGruposArmasConTipo, this.catalogoArmasDeSuRaza()),
             ]
@@ -8592,7 +8634,8 @@ export class NuevoPersonajeService {
         permitirBloqueoSoloAlineamiento: boolean = false,
         seleccionesAumentosClaseLanzadora: SeleccionAumentosClaseLanzadora | null = null,
         seleccionesExtrasEspeciales: SeleccionExtrasEspecialesClase | null = null,
-        seleccionAumentoClaseMoldeadora: number | null = null
+        seleccionAumentoClaseMoldeadora: number | null = null,
+        seleccionConjurosAdicionales: readonly DestinoConjuroAdicional[] | null = null
     ): AplicacionClaseResultado {
         const evaluacion = this.evaluarClaseParaSeleccion(clase);
         const bloqueoSoloAlineamiento = this.esBloqueoSoloPorAlineamiento(evaluacion);
@@ -8652,6 +8695,15 @@ export class NuevoPersonajeService {
                 aumentoClaseMoldeadoraPendiente: aumentoMoldeador.pendiente,
             };
         }
+        const adicionales = this.resolverConjurosAdicionales(detalleSiguiente, seleccionConjurosAdicionales);
+        if (adicionales.pendientes) {
+            return {
+                aplicado: false,
+                razon: 'Falta elegir la clase y el nivel de los conjuros adicionales',
+                evaluacion,
+                conjurosAdicionalesPendientes: adicionales.pendientes,
+            };
+        }
 
         const erroresContratoConjuros = this.validarContratoConjurosParaAplicacionNivelClase(
             clase,
@@ -8698,6 +8750,13 @@ export class NuevoPersonajeService {
         // Lo que se elija hasta terminar este nivel se apunta en él (`niveles[].elecciones`; sesiones, fase 4).
         this.nivelEnCurso = { idClase: toInt(clase?.Id), nivelClase: siguienteNivel };
         this.registrarAumentoClaseMoldeadora(clase, siguienteNivel, aumentoMoldeador.idClaseObjetivo);
+        this.personajeCreacion.ConjurosAdicionales = {
+            selecciones: [
+                ...normalizarConjurosAdicionales(this.personajeCreacion.ConjurosAdicionales).selecciones,
+                ...adicionales.destinos.map(({ idClase, nivelConjuro }) =>
+                    ({ idClaseAplicada: toInt(clase?.Id), nivelClaseAplicado: siguienteNivel, idClaseObjetivo: idClase, nivelConjuro })),
+            ],
+        };
         // Un nivel épico (el NEP pasa de 20 al ganarlo) no da ataque base ni salvaciones base: los bonificadores épicos
         // van aparte (`Epico`; Guía del DM, págs. 206-207).
         const nivelEpico = this.esNivelEpico(toInt(clase?.Id), siguienteNivel);
@@ -11153,8 +11212,11 @@ export class NuevoPersonajeService {
 
         const nombreNorm = normalizarTexto(nombre);
         const nivelNormalizado = Math.max(1, toInt(nivel));
-        // La característica de la CD de sus conjuros, como la da la API en la ficha guardada (`clases[]`).
-        const caracteristicaLanzamiento = tieneTextoVisible(clase?.Mod_salv_conjuros) ? `${clase.Mod_salv_conjuros}`.trim() : null;
+        // La característica con la que lanza y, si es otra, la de la CD, como las da la API en la ficha guardada (`clases[]`).
+        const caracteristicas = {
+            Caracteristica_lanzamiento: tieneTextoVisible(clase?.Mod_salv_conjuros) ? `${clase.Mod_salv_conjuros}`.trim() : null,
+            ...(tieneTextoVisible(clase?.Mod_cd_conjuros) ? { Caracteristica_cd: `${clase.Mod_cd_conjuros}`.trim() } : {}),
+        };
         const desglose = [...(this.personajeCreacion.desgloseClases ?? [])];
         const index = desglose.findIndex((item) => normalizarTexto(item?.Nombre ?? '') === nombreNorm);
 
@@ -11166,7 +11228,7 @@ export class NuevoPersonajeService {
                 Nivel: nivelNormalizado,
                 // Los DG que da a su nivel: en una clase con tabla (el engendro vampírico 5.º, 3), distintos del nivel.
                 Dgs: dgsDeClase(clase, nivelNormalizado),
-                Caracteristica_lanzamiento: caracteristicaLanzamiento,
+                ...caracteristicas,
             };
         } else {
             desglose.push({
@@ -11175,7 +11237,7 @@ export class NuevoPersonajeService {
                 Nivel: nivelNormalizado,
                 // Los DG que da a su nivel: en una clase con tabla (el engendro vampírico 5.º, 3), distintos del nivel.
                 Dgs: dgsDeClase(clase, nivelNormalizado),
-                Caracteristica_lanzamiento: caracteristicaLanzamiento,
+                ...caracteristicas,
             });
         }
 
@@ -11535,8 +11597,8 @@ export class NuevoPersonajeService {
      * cargado, solo si no mira el tipo del arma (*Soltura con un arma*, o la que lo tiene en su lista): sin con qué mirar el
      * tipo, *Competencia con arma marcial* no (E6 de la revisión del máster de la 8s), ni *Desarmar a distancia* (tanda 8v).
      */
-    private doteAdmiteElArma(dote: Dote, idArma: number): boolean {
-        const armas = this.catalogoArmasConTipo.length > 0 ? this.catalogoArmasDeSuRaza() : [{ Id: idArma, Nombre: '' }];
+    private doteAdmiteElArma(dote: Dote, idArma: number, catalogo = this.catalogoArmasDeSuRaza()): boolean {
+        const armas = this.catalogoArmasConTipo.length > 0 ? catalogo : [{ Id: idArma, Nombre: '' }];
         return opcionesDeExtraDeDote(dote, { armas, armaduras: [], escuelas: [], habilidades: [] })
             .some((opcion) => opcion.Id === idArma);
     }
@@ -11707,7 +11769,10 @@ export class NuevoPersonajeService {
         const aumentos = aumentosQuePideLaAptitud(detalleNivel, opcion.idInterno);
         if (aumentos.length > 0 && aumentos.every((a) => this.listarOpcionesAumentoClaseLanzadora(clase, a).length < 1))
             return { cumple: false, motivos: ['No tiene una clase lanzadora a la que sumar el nivel'] };
-        return actitud;
+        // La variante de la clase que nombra la aptitud, con lo que pide solo ella (el señor de los animales).
+        const incumple = incumpleLaVariante(clase, toInt((opcion.especialNivel?.Especial as Record<string, any> | undefined)?.['Id']),
+            () => this.unaVez('clase|true', () => this.contextoDeClasesActual(true)));
+        return incumple.length > 0 ? { cumple: false, motivos: incumple } : actitud;
     }
 
     private evaluarActitudOpcion(opcion: ClaseNivelOpcionInterna): { cumple: boolean; motivos: string[]; } {
@@ -11850,7 +11915,7 @@ export class NuevoPersonajeService {
             // Si ya la tiene, elige otra en su lugar, con sus prerrequisitos (`Otra_si_la_tiene`: el mágico de guerra,
             // *Potenciación espontánea*; tanda 9, regla 6.1 del dictamen).
             if (doteNivel?.Otra_si_la_tiene === true && this.yaTieneLaDote(doteNivel.Dote, idExtra)) {
-                this.dotesPendientes = [...this.dotesPendientes, this.crearDotePendiente('adicional', origen, null)];
+                this.dotesPendientes = [...this.dotesPendientes, { ...this.crearDotePendiente('adicional', origen, null), ...laQueHaDePedir(doteNivel) }];
                 this.registrarIdInternoDote(clase, toNumber(doteNivel?.Id_interno));
                 return;
             }
@@ -12094,6 +12159,35 @@ export class NuevoPersonajeService {
             selecciones: [...selecciones, { idClaseAplicada: idClase, nivelClaseAplicado: nivelClase, idClaseObjetivo }],
         };
         this.apuntarEnNivel(this.nivelEnCurso, { tipo: 'aumento_moldeador', idElemento: idClaseObjetivo });
+    }
+
+    /** A dónde puede ir un conjuro diario adicional: cada clase con la que ya lanza (también la de su raza) y sus niveles, desde el 1 (la API no admite el 0). */
+    destinosDeConjuroAdicional(): DestinoConjuroAdicional[] {
+        return this.clasesLanzadorasDelPersonaje()
+            .sort((a, b) => compararTexto(a.Nombre, b.Nombre))
+            .flatMap((clase) => (clase.nivelesQueLanza ?? []).filter((nivel) => nivel > 0).map((nivelConjuro) => ({ idClase: clase.Id, nombreClase: clase.Nombre, nivelConjuro })));
+    }
+
+    /** Los conjuros diarios adicionales que le dan sus clases, con a dónde fue cada uno (la corrección de la ficha). */
+    huecosDeConjurosAdicionales(): HuecoConjuroAdicional[] {
+        return huecosDeConjurosAdicionales(
+            (this.personajeCreacion?.desgloseClases ?? []).map((entrada) => ({ clase: this.obtenerClaseDeDesglose(entrada), nivel: toInt(entrada?.Nivel) })),
+            normalizarConjurosAdicionales(this.personajeCreacion?.ConjurosAdicionales).selecciones);
+    }
+
+    /**
+     * Los conjuros diarios adicionales de un nivel (`Conjuros_diarios_adicionales`: el discípulo del dragón): cada uno, a una clase
+     * con la que ya lanza y a un nivel que ya lanza. Con un solo destino se eligen solos; sin ninguno, no hay nada que elegir.
+     */
+    private resolverConjurosAdicionales(detalleNivel: ClaseNivelDetalle, elegidos: readonly DestinoConjuroAdicional[] | null)
+        : { destinos: DestinoConjuroAdicional[]; pendientes: ConjurosAdicionalesPendientes | null; } {
+        const cantidad = Math.max(0, toInt(detalleNivel?.Conjuros_diarios_adicionales));
+        const opciones = cantidad > 0 ? this.destinosDeConjuroAdicional() : [];
+        if (opciones.length < 2)
+            return { destinos: opciones.length === 1 ? Array.from({ length: cantidad }, () => opciones[0]) : [], pendientes: null };
+        const destinos = (elegidos ?? []).slice(0, cantidad)
+            .flatMap((elegido) => opciones.filter((o) => o.idClase === toInt(elegido?.idClase) && o.nivelConjuro === toInt(elegido?.nivelConjuro, -1)));
+        return destinos.length < cantidad ? { destinos: [], pendientes: { cantidad, opciones } } : { destinos, pendientes: null };
     }
 
     private listarOpcionesAumentoClaseLanzadora(
@@ -13109,19 +13203,26 @@ export class NuevoPersonajeService {
     }
 
     /**
-     * Los tipos de lanzamiento («arcano», «divino») de las clases del personaje con ese conjuro en su lista: los de un
-     * conocido sin `Clase_origen` (fichas antiguas) para «poder lanzar» con tipo (H8 de la revisión de la tanda 8b).
+     * Los tipos de lanzamiento («arcano», «divino») de las clases del personaje con ese conjuro en su lista, con la de su raza y
+     * sus dominios; `null` si no está en ninguna. Los de un conocido sin `Clase_origen` (fichas antiguas) para «poder lanzar»
+     * con tipo (H8 de la revisión de la tanda 8b) y `conjuro_conocido` con `En_su_lista`.
      */
-    private tiposDeLasClasesQueLoTienen(idConjuro: number): string[] {
+    private tiposDeSuLista(idConjuro: number): string[] | null {
         if (idConjuro <= 0)
-            return [];
-        const tipos = new Set<string>();
-        (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
-            const clase = this.obtenerClaseDeDesglose(entrada);
-            if (clase && this.listadoConjurosDe(clase).some((ref) => toNumber(ref?.Id) === idConjuro))
-                tiposDeLanzamientoDeClase(clase).forEach((tipo) => tipos.add(tipo));
-        });
-        return [...tipos];
+            return null;
+        const suyas = this.susClasesConLista().filter((clase) => this.listadoConjurosDe(clase).some((ref) => toNumber(ref?.Id) === idConjuro));
+        const susDominios = this.nombresDeSusDominios();
+        const deSuDominio = (this.obtenerConjuroCatalogoPorId(idConjuro)?.Nivel_dominio ?? [])
+            .some((dominio) => susDominios.has(normalizarTexto(dominio?.Dominio ?? '')));
+        return suyas.length < 1 && !deSuDominio ? null
+            : [...new Set([...suyas.flatMap((clase) => tiposDeLanzamientoDeClase(clase)), ...(deSuDominio ? ['divino'] : [])])];
+    }
+
+    /** Sus clases y la de su lanzamiento racial. */
+    private susClasesConLista(): Clase[] {
+        const suyas = (this.personajeCreacion?.desgloseClases ?? []).map((entrada) => this.obtenerClaseDeDesglose(entrada));
+        return sinRepetidos([...suyas, this.lanzamientoRacialActual()?.clase ?? null].filter((clase): clase is Clase => !!clase),
+            (clase) => `${toInt(clase.Id) || normalizarTexto(clase.Nombre ?? '')}`);
     }
 
     /**
@@ -16074,6 +16175,7 @@ export class NuevoPersonajeService {
         this.ordenConocidoNiveles = niveles.map((n) => (n as any)?.ordenConocido !== false);
         // Los aumentos de clase moldeadora elegidos, de la entrada (como los de lanzador).
         pj.ProgresionMoldeador = normalizarProgresionMoldeador(datos.entrada?.progresionMoldeador ?? ficha.ProgresionMoldeador);
+        pj.ConjurosAdicionales = normalizarConjurosAdicionales(datos.entrada?.conjurosAdicionales ?? ficha.ConjurosAdicionales);
         // Su formación guardada (los moldeados con su esencia y la esencia de sus receptáculos): cuenta en el total de sus
         // resistencias como en la creación (E6 de la revisión del máster de la 8y).
         this.formacionParaResistencias = datos.entrada?.incarnum ? this.clonarProfundo(datos.entrada.incarnum) : null;
@@ -16828,7 +16930,7 @@ export class NuevoPersonajeService {
      * adicional y las de los DG de su raza y las de sus rasgos) y sus orígenes construidos como en la creación
      * (`construirOrigenDoteDesdePendiente`). `null` si ninguno tiene ese origen (una ficha de antes con otro texto).
      */
-    private huecoDeDote(origen: string): Pick<DotePendienteState, 'fuente' | 'tipoPermitido' | 'nivelProgresion' | 'listaDotes'> | null {
+    private huecoDeDote(origen: string): Pick<DotePendienteState, 'fuente' | 'tipoPermitido' | 'nivelProgresion' | 'listaDotes' | 'quePida'> | null {
         const buscado = `${origen ?? ''}`.trim();
         const pendientes = this.dotesPendientes;
         const secuencia = this.secuenciaDotePendiente;
@@ -16852,7 +16954,8 @@ export class NuevoPersonajeService {
             this.progresionRacialActual().dotes.forEach((d) => huecos.push(this.crearDotePendiente('adicional', d.Racial.Nombre, d.Tipo_dote.Nombre)));
             // La que eligió en lugar de una de la tabla que ya tenía (`Otra_si_la_tiene`; tanda 9): de cualquier tipo.
             this.filasDeDotesDeSusClases().filter(({ fila }) => fila?.Otra_si_la_tiene === true)
-                .forEach(({ clase, nivel }) => huecos.push(this.crearDotePendiente('adicional', origenDeNivelDeClase(clase.Nombre, nivel), null)));
+                .forEach(({ clase, nivel, fila }) =>
+                    huecos.push({ ...this.crearDotePendiente('adicional', origenDeNivelDeClase(clase.Nombre, nivel), null), ...laQueHaDePedir(fila) }));
             this.rasgosGanadosPorLaProgresion().filter((racial) => (racial.Dotes ?? []).some((d) => d?.Otra_si_la_tiene === true))
                 .forEach((racial) => huecos.push(this.crearDotePendiente('adicional', racial.Nombre, null)));
             (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
@@ -16863,7 +16966,7 @@ export class NuevoPersonajeService {
             });
             const hueco = huecos.find((h) => this.construirOrigenDoteDesdePendiente(h) === buscado);
             return hueco
-                ? { fuente: hueco.fuente, tipoPermitido: hueco.tipoPermitido, nivelProgresion: hueco.nivelProgresion, listaDotes: hueco.listaDotes ?? null }
+                ? { fuente: hueco.fuente, tipoPermitido: hueco.tipoPermitido, nivelProgresion: hueco.nivelProgresion, listaDotes: hueco.listaDotes ?? null, quePida: hueco.quePida ?? null }
                 : null;
         } finally {
             this.dotesPendientes = pendientes;
@@ -16878,10 +16981,11 @@ export class NuevoPersonajeService {
      * se evalúan las candidatas. Se resuelve con `aplicarDotePendiente`, que la apunta en su nivel.
      */
     registrarDoteEnLugarDe(quitada: { idDote: number; idExtra: number; origen: string; }, indiceNivel: number | null): DotePendienteState {
-        const hueco = this.huecoDeDote(quitada.origen) ?? { fuente: 'nivel' as const, tipoPermitido: null, nivelProgresion: null, listaDotes: null };
+        const hueco = this.huecoDeDote(quitada.origen) ?? { fuente: 'nivel' as const, tipoPermitido: null, nivelProgresion: null, listaDotes: null, quePida: null };
         const nivel = indiceNivel !== null ? this.personajeCreacion.Orden_niveles?.[indiceNivel] : undefined;
         const pendiente: DotePendienteState = {
             ...this.crearDotePendiente(hueco.fuente, '', hueco.tipoPermitido, hueco.nivelProgresion ?? null, hueco.listaDotes),
+            ...(hueco.quePida ? { quePida: hueco.quePida } : {}),
             nivel: nivel ? { idClase: toInt(nivel.idClase), nivelClase: toInt(nivel.nivelClase) } : null,
             origenFijo: `${quitada.origen ?? ''}`.trim() || 'API',
             alNivel: nivel ? indiceNivel : null,
@@ -18264,6 +18368,7 @@ export class NuevoPersonajeService {
             RazaBase: null,
             ProgresionLanzador: { selecciones: [] },
             ProgresionMoldeador: { selecciones: [] },
+            ConjurosAdicionales: { selecciones: [] },
             Niveles_lanzador: [],
             Clases: '',
             desgloseClases: [],

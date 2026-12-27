@@ -8,6 +8,8 @@ import { Id_nombre } from 'src/app/interfaces/genericas';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { UserService } from 'src/app/services/user.service';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
+import { LineaCdEpica, lineasDeLaCd, textoRitual } from 'src/app/services/utils/conjuro-epico';
+import { formatoNumero, textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { frasesVisibles, tieneNumeroVisible, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 
@@ -33,6 +35,8 @@ export class DetallesConjuroComponent {
         this.etiquetas = this.construirEtiquetas();
         this.datos = this.construirDatos();
         this.datosSortilega = this.construirDatosSortilega();
+        this.desarrollo = this.construirDesarrollo();
+        this.lineasCd = lineasDeLaCd(value?.Epico?.Partes ?? []);
     }
     get conjuro(): Conjuro {
         return this.conjuroData;
@@ -62,6 +66,10 @@ export class DetallesConjuroComponent {
     datos: DatoFicha[] = [];
     /** Lo propio de la aptitud sortílega: con qué nivel la usa, cuántas veces y de dónde le viene. */
     datosSortilega: DatoFicha[] = [];
+    /** Lo que cuesta tener un conjuro épico, una vez. */
+    desarrollo: DatoFicha[] = [];
+    /** De qué sale la CD de un conjuro épico. */
+    lineasCd: LineaCdEpica[] = [];
 
     abrirDetalleManual() {
         this.manualDetalleNavSvc.abrirDetalleManual(this.conjuro?.Manual);
@@ -129,7 +137,7 @@ export class DetallesConjuroComponent {
         const c = this.conjuro;
         const clase = c?.Psionico
             ? 'Poder psiónico'
-            : `Conjuro${c?.Arcano && c?.Divino ? ' arcano y divino' : c?.Arcano ? ' arcano' : c?.Divino ? ' divino' : ''}`;
+            : `Conjuro${c?.Epico ? ' épico' : ''}${c?.Arcano && c?.Divino ? ' arcano y divino' : c?.Arcano ? ' arcano' : c?.Divino ? ' divino' : ''}`;
         // La disciplina lleva su subdisciplina entre paréntesis («Metacreatividad (Creación)»).
         const subdisciplinas = (c?.Disciplina?.Subdisciplinas ?? []).map((sub) => `${sub?.Nombre ?? ''}`.trim()).filter((nombre) => this.hasText(nombre));
         const disciplina = [c?.Disciplina?.Nombre, subdisciplinas.length > 0 ? `(${subdisciplinas.join(', ')})` : '']
@@ -165,6 +173,10 @@ export class DetallesConjuroComponent {
             { etiqueta: 'Resistencia a conjuros', valor: !psionico || c?.Resistencia_conjuros ? !!c?.Resistencia_conjuros : null },
             { etiqueta: 'Resistencia a poderes', valor: psionico || c?.Resistencia_poderes ? !!c?.Resistencia_poderes : null },
             { etiqueta: 'Puntos de poder', valor: psionico && tieneNumeroVisible(c?.Puntos_poder) ? Number(c.Puntos_poder) : null },
+            { etiqueta: 'CD de Conocimiento de conjuros', valor: c?.Epico?.Cd },
+            { etiqueta: 'Coste al lanzarlo', valor: c?.Epico && c.Coste_px ? `${formatoNumero(c.Coste_px)} PX` : null },
+            { etiqueta: 'Daño al lanzador', valor: c?.Epico?.Retroceso_d6 ? `${c.Epico.Retroceso_d6}d6` : null },
+            { etiqueta: 'Ritual', valor: textoRitual(c?.Epico?.Ritual) },
             { etiqueta: 'Listas comunes', valor: this.textoListasComunes() },
             { etiqueta: 'Requisito del lanzador', valor: this.textoRequisitosDelLanzador() },
         ];
@@ -183,6 +195,17 @@ export class DetallesConjuroComponent {
             .filter((componente) => this.hasText(componente.Frase_lanzador))
             .map((componente) => `${componente.Componente}: ${componente.Frase_lanzador}`);
         return textos.length > 0 ? textos.join('; ') : null;
+    }
+
+    private construirDesarrollo(): DatoFicha[] {
+        const desarrollo = this.conjuro?.Epico?.Desarrollo;
+        if (!desarrollo)
+            return [];
+        return [
+            { etiqueta: 'Coste', valor: textoPrecio(desarrollo.Po) },
+            { etiqueta: 'Tiempo', valor: `${formatoNumero(desarrollo.Dias)} ${desarrollo.Dias === 1 ? 'día' : 'días'}` },
+            { etiqueta: 'Experiencia', valor: `${formatoNumero(desarrollo.Px)} PX` },
+        ];
     }
 
     private construirDatosSortilega(): DatoFicha[] {

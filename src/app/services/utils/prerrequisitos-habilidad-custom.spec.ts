@@ -25,6 +25,16 @@ describe('los rangos en una habilidad personalizada como prerrequisito (`Custom`
         expect(antes.map((h) => h.rangos)).toEqual([6, 4]);
     });
 
+    it('la edición de una dote no pierde los requisitos que su formulario no ofrece', () => {
+        const ficha = { Clave: 'idiomas_minimos', Valor: 3, Cantidad: 1, Opcional: 0, Frase: 'Hablar tres idiomas o más' };
+        const { filas, conservados } = prerrequisitosDeDote({ Prerrequisitos: {
+            ficha: [ficha], genero: [{ Id_genero: 2, Opcional: 0, Frase: 'Mujer' }], esencia_minima: [{ Cantidad: 1, Frase: 'Reserva de esencia 1' }],
+        } } as unknown as Dote, new Set(['habilidad'] as const), () => 'u');
+        expect(filas).toEqual([]);
+        expect(conservados.map((c) => [c.clave, c.frase, c.fila?.id ?? null])).toEqual([['ficha', 'Hablar tres idiomas o más', null], ['genero', 'Mujer', 2]]);
+        expect(conservados[0].item).toBe(ficha);
+    });
+
     it('los editores la conservan con su marca, sin confundirla con la del catálogo', () => {
         const item = { Id_habilidad: 5, Habilidad: 'Conocimiento de psiónica', Opcional: 0, Requiere_extra: 0, Extras: [], Custom: true, Frase: 'Conocimiento de psiónica 4 rangos' };
         const tipos = new Set(['habilidad'] as const);

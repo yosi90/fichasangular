@@ -1,4 +1,5 @@
 import Swal from 'sweetalert2';
+import { elegirConjurosAdicionales } from 'src/app/components/nuevo-personaje/aumentos-de-clase';
 import { SelectorAumentosCaracteristicaModalComponent } from 'src/app/components/nuevo-personaje/selector-aumentos-caracteristica-modal/selector-aumentos-caracteristica-modal.component';
 import { SelectorDotesModalComponent } from 'src/app/components/nuevo-personaje/selector-dotes-modal/selector-dotes-modal.component';
 import { CampanaService } from 'src/app/services/campana.service';
@@ -27,6 +28,27 @@ describe('pasos-con-selectores (la subida y la adquisición de una plantilla)', 
             expect(campanas.getCampaignDetail).toHaveBeenCalledWith(4);
             campanas.getCampaignDetail.and.rejectWith(new Error('sin red'));
             expect(await tiradasPermitidasDe(entrada({ tipo: 'pj', campana: { id: 4 } }), campanas)).toBe(1);
+        });
+    });
+
+    describe('elegirConjurosAdicionales', () => {
+        const opciones = [[8, 'Hechicero', 0], [8, 'Hechicero', 1], [3, 'Clérigo', 1]].map(([idClase, nombreClase, nivelConjuro]) => ({ idClase, nombreClase, nivelConjuro }) as any);
+
+        it('una ventana por conjuro, con los niveles de cada clase', async () => {
+            const ventana = spyOn(Swal, 'fire').and.returnValues(...['2', '1'].map((value) => Promise.resolve({ isConfirmed: true, value } as any)));
+            expect(await elegirConjurosAdicionales('Discípulo del dragón', { cantidad: 2, opciones })).toEqual([opciones[2], opciones[1]]);
+            const primera = ventana.calls.argsFor(0)[0] as any;
+            expect(primera.title).toBe('Discípulo del dragón: conjuro diario adicional (1 de 2)');
+            expect(primera.inputOptions).toEqual({ Hechicero: { 0: 'Nivel 0', 1: 'Nivel 1' }, 'Clérigo': { 2: 'Nivel 1' } });
+        });
+
+        it('con una sola clase, solo el nivel; al cancelar, nada', async () => {
+            const ventana = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+            expect(await elegirConjurosAdicionales('Discípulo del dragón', { cantidad: 1, opciones: opciones.slice(0, 2) })).toBeNull();
+            const primera = ventana.calls.argsFor(0)[0] as any;
+            expect(primera.title).toBe('Discípulo del dragón: conjuro diario adicional');
+            expect(primera.text).toBe('De hechicero.');
+            expect(primera.inputOptions).toEqual({ 0: 'Nivel 0', 1: 'Nivel 1' });
         });
     });
 

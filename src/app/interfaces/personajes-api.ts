@@ -161,6 +161,21 @@ export interface PersonajeProgresionMoldeadorDto {
     selecciones: PersonajeProgresionMoldeadorSeleccionDto[];
 }
 
+/**
+ * A qué clase lanzadora y a qué nivel de conjuro va un conjuro diario adicional de un nivel de otra clase suya (desde la API
+ * 1.107.0; `Conjuros_diarios_adicionales` de la tabla de la clase).
+ */
+export interface PersonajeConjuroAdicionalDto {
+    idClaseAplicada: number;
+    nivelClaseAplicado: number;
+    idClaseObjetivo: number;
+    nivelConjuro: number;
+}
+
+export interface PersonajeConjurosAdicionalesDto {
+    selecciones: PersonajeConjuroAdicionalDto[];
+}
+
 export interface PersonajeCreateRequestDto {
     /** Su dueño deja que la web que dirige la campaña apunte en su ficha: obligatorio en una de tipo `aventura` (`409 falta_aceptar_la_aventura`). */
     aceptaAventura?: boolean;
@@ -225,6 +240,7 @@ export interface PersonajeCreateRequestDto {
     progresionLanzador?: PersonajeProgresionLanzadorDto;
     /** Los aumentos de clase moldeadora elegidos (desde la API 1.27.0). */
     progresionMoldeador?: PersonajeProgresionMoldeadorDto;
+    conjurosAdicionales?: PersonajeConjurosAdicionalesDto;
     contextoCreacionCampana?: PersonajeContextoCreacionCampanaDto;
     familiar?: PersonajeCreateFamiliarDto;
     companero?: PersonajeCreateCompaneroDto;
@@ -420,6 +436,9 @@ export interface PersonajeClaseDto extends PersonajeNombreIdDto {
     lanzaConjuros: boolean;
     caracteristicaLanzamiento: string | null;
     modificadorLanzamiento: number | null;
+    /** La de la CD de sus conjuros (la de lanzarlos, salvo `Mod_cd_conjuros`) y su modificador; desde la API 1.107.0. */
+    caracteristicaCd?: string | null;
+    modificadorCd?: number | null;
     /** Su nivel de lanzador o de manifestador; `null` si no lanza (desde 2026-10-26). */
     nivelLanzador?: number | null;
     /** Lo que le suman sus rasgos a ese nivel de lanzador (krau, sin pasar de sus DG); desde el 2026-11-12. */

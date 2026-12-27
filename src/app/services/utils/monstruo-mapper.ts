@@ -56,6 +56,7 @@ import { normalizeMovimientos } from "./movimientos-mapper";
 import { normalizeRacial } from "./racial-mapper";
 import { idNombre, toArray, toBoolean, toInt, toIntOrNull, toNumber, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
 import { normalizarNombreTraducible, nombreTraducibleONulo } from 'src/app/services/utils/incarnum-mapper';
+import { normalizarLanzamiento } from './lanzamiento-mapper';
 import { normalizeConjuroLegacy } from './conjuro-mapper';
 import { normalizeManualLegacy } from './manual-mapper';
 import { leerArmasNaturales } from './armas-naturales';
@@ -379,6 +380,7 @@ function normalizeMonstruoBase(raw: any, depth: number): MonstruoDetalle {
             : [],
         Personajes_relacionados: normalizePersonajesRelacionados(raw?.Personajes_relacionados),
         ...crisolesDelMonstruo(raw?.Crisoles),
+        Lanzamiento: normalizarLanzamiento(raw?.Lanzamiento),
     };
 }
 

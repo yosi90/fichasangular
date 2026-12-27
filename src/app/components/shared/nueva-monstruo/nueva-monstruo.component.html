@@ -113,7 +113,7 @@
                                 <input matInput type="number" step="0.5" min="0" formControlName="espacio">
                                 <mat-error *ngIf="errorDe('espacio') as error">{{error}}</mat-error>
                             </mat-form-field>
-                            <ng-container *ngTemplateOutlet="numero; context: { $implicit: 'alcance' }"></ng-container>
+                            <ng-container *ngTemplateOutlet="numero; context: { $implicit: 'alcance', paso: 0.5 }"></ng-container>
                         </div>
                     </section>
 
@@ -181,6 +181,24 @@
                     <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: 'dotes', icono: 'dote', anadir: 'Añadir dote', vacio: 'Sin dotes.' }"></ng-container>
                     <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: 'habilidades', icono: null, anadir: 'Añadir habilidad', vacio: 'Sin habilidades.' }"></ng-container>
                 </div>
+
+                <section class="insercion-tarjeta monstruo-lanzamiento" [class.insercion-tarjeta--cambiada]="cambiado('lanzamiento')">
+                    <h3 class="insercion-tarjeta__titulo">{{etiqueta('lanzamiento')}} <span class="monstruo-rasgo__cuenta">· {{listas.lanzamientos.length}}</span></h3>
+                    <p class="monstruo-error" role="alert" *ngIf="errorCampo?.campo === 'lanzamiento'">{{errorCampo?.mensaje}}</p>
+                    <p class="monstruo-rasgo__vacio" *ngIf="listas.lanzamientos.length < 1">No lanza conjuros como ninguna clase.</p>
+                    <div class="monstruo-lanzamiento__clase" *ngFor="let fila of listas.lanzamientos; let primera = first; trackBy: trackByUid">
+                        <div class="monstruo-lanzamiento__cabeza">
+                            <h4 class="monstruo-lanzamiento__nombre">Lanza como {{nombreClase(fila.idClase)}}</h4>
+                            <button mat-icon-button type="button" class="row-action-btn" [attr.aria-label]="'Quitar ' + nombreClase(fila.idClase)" (click)="quitarLanzamiento(fila.uid)">
+                                <mat-icon>delete</mat-icon>
+                            </button>
+                        </div>
+                        <app-lanzamiento-editor [fila]="fila" [catalogos]="catalogosLanzamiento" [principal]="primera" (cambio)="alCambiar()"></app-lanzamiento-editor>
+                    </div>
+                    <app-catalogo-buscador etiqueta="Añadir clase con la que lanza" [anadir]="true" [opciones]="clases" [excluir]="idsClasesConLasQueLanza"
+                        [deshabilitado]="edicion.cargando" (elegir)="anadirLanzamiento($event)">
+                    </app-catalogo-buscador>
+                </section>
             </div>
 
             <!-- Paso 5: familiar y compañero -->
@@ -290,10 +308,10 @@
         </app-insercion-marco>
 
         <!-- Piezas repetidas -->
-        <ng-template #numero let-campo let-vacio="vacio">
+        <ng-template #numero let-campo let-vacio="vacio" let-paso="paso">
             <mat-form-field appearance="fill" [class.insercion-campo-cambiado]="cambiado(campo)">
                 <mat-label>{{etiqueta(campo)}}</mat-label>
-                <input matInput type="number" step="1" [formControl]="control(campo)" [placeholder]="vacio || ''">
+                <input matInput type="number" [step]="paso || 1" [formControl]="control(campo)" [placeholder]="vacio || ''">
                 <mat-error *ngIf="errorDe(campo) as error">{{error}}</mat-error>
             </mat-form-field>
         </ng-template>

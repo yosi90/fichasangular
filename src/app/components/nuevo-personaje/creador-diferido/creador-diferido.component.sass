@@ -1,0 +1,14 @@
+@use '../../../../assets/css/preformas/inserciones' as inserciones
+
+:host
+    display: contents
+
+.creador-cargando
+    @include inserciones.aviso-de-insercion
+    @include inserciones.aviso-cargando
+    margin: 18px
+
+.creador-error
+    margin: 18px
+    padding: 10px 14px
+    font-size: 14px

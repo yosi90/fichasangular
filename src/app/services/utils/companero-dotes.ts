@@ -10,7 +10,7 @@ import { caracteristicaPorId, modificadorCaracteristica, sinPuntuacion } from 's
 import { daIncrementoPorNivelDePersonaje } from 'src/app/services/utils/clase-niveles';
 import { conjurosDeSortilegas, DoteEvaluacionContexto, dotesConCuentaComo, nivelLanzadorMaximoDeSortilegas } from 'src/app/services/utils/dote-elegibilidad';
 import { HabilidadParaPrerrequisitos } from 'src/app/services/utils/prerrequisitos-evaluacion';
-import { claveDeDote, extraComparable, normalizarTexto, sinRepetidos, toInt } from 'src/app/services/utils/normalizacion';
+import { claveDeDote, extraComparable, normalizarTexto, sinRepetidos, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { costeDelTruco } from 'src/app/services/utils/truco-coste';
 import { vecesDeLaDote } from 'src/app/services/utils/dote-mapper';
 import { dgDelMonstruoDeLaMascota } from 'src/app/services/utils/puntos-golpe';
@@ -390,7 +390,7 @@ function rasgosDeFichaDelCompanero(companero: CompaneroMonstruoDetalle, tiposCri
         tiposCriatura,
         subtipos: (companero?.Subtipos ?? []).map((s) => toInt(s?.Id)),
         armasNaturales: (id) => contarArmasNaturalesDelTipo(id, companero),
-        alcance: toInt(companero?.Alcance),
+        alcance: toNumber(companero?.Alcance),
         deidad: null,
         reduccionDanoNatural: normalizarTexto(companero?.Defensa?.Reduccion_dano ?? '').length > 0,
         resistenciaEnergiaNatural: deSuBloque || resistencias.length > 0,

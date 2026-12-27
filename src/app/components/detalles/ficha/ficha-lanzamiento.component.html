@@ -1,0 +1,40 @@
+<div class="ficha-grupo" *ngFor="let parte of partes">
+    <h3 class="ficha-subtitulo" *ngIf="parte.titulo">{{parte.titulo}}</h3>
+    <table class="ficha-pares">
+        <tbody>
+            <tr>
+                <td>Lanza como</td>
+                <td><ng-container *ngTemplateOutlet="enlace; context: { $implicit: parte.clase, tipo: 'clase' }"></ng-container></td>
+            </tr>
+            <tr *ngFor="let par of parte.pares">
+                <td>{{par.nombre}}</td>
+                <td>{{par.valor}}</td>
+            </tr>
+        </tbody>
+    </table>
+    <p class="ficha-nota" *ngIf="parte.nota">{{parte.nota}}</p>
+    <ng-container *ngIf="parte.habituales as habituales">
+        <h3 class="ficha-subtitulo">{{habituales.titulo}}</h3>
+        <table class="ficha-tabla" [attr.aria-label]="habituales.titulo">
+            <thead>
+                <tr>
+                    <th scope="col" class="ficha-num">Nivel</th>
+                    <th scope="col">Conjuros</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let fila of habituales.niveles">
+                    <td class="ficha-num">{{fila.nivel}}</td>
+                    <td>
+                        <ng-container *ngFor="let conjuro of fila.conjuros; let ultimo = last"><ng-container
+                            *ngTemplateOutlet="enlace; context: { $implicit: conjuro, tipo: 'conjuro' }"></ng-container><span
+                            class="ficha-nota" *ngIf="conjuro.detalle">{{conjuro.detalle}}</span>{{ultimo ? '' : ', '}}</ng-container>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </ng-container>
+</div>
+
+<ng-template #enlace let-ref let-tipo="tipo"><button type="button" class="ficha-enlace" *ngIf="puedeAbrir; else sinEnlace"
+    (click)="abrir(tipo, ref)">{{ref.Nombre}}</button><ng-template #sinEnlace>{{ref.Nombre}}</ng-template></ng-template>

@@ -1,7 +1,8 @@
 import { Component, Injector, OnDestroy, Type } from '@angular/core';
 import { Subscription, combineLatest } from 'rxjs';
 import { MarcoMovilService } from 'src/app/services/marco-movil.service';
-import { InicioPnjDeRaza, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
+import { CreacionAbiertaService } from 'src/app/services/creacion-abierta.service';
+import type { InicioPnjDeRaza } from 'src/app/services/nuevo-personaje.service';
 import { TemaWebService } from 'src/app/services/tema-web/tema-web.service';
 import { MenuLateral } from 'src/app/services/tema-web/temas-web';
 import { UserService } from 'src/app/services/user.service';
@@ -38,7 +39,7 @@ export class ContPrincipalComponent implements OnDestroy {
         private usrService: UserService,
         tema: TemaWebService,
         injector: Injector,
-        private nuevoPSvc?: NuevoPersonajeService,
+        private creacion?: CreacionAbiertaService,
     ) {
         const acciones: AccionesDelMenu = {
             nuevoPersonaje: () => this.solicitarNuevoPersonaje(),
@@ -74,7 +75,7 @@ export class ContPrincipalComponent implements OnDestroy {
     solicitarNuevoPersonaje(inicio?: InicioPnjDeRaza | null): void {
         pedirNuevoPersonaje(this.usrService, () => {
             if (inicio)
-                this.nuevoPSvc?.pedirInicioPnjDeRaza(inicio);
+                this.creacion?.pedirInicioPnjDeRaza(inicio);
             this.AbrirNuevoPersonaje();
         });
     }

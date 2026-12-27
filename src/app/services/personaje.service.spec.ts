@@ -300,7 +300,7 @@ describe('PersonajeService', () => {
         const personaje = (service as any).mapApiDetalleToPersonaje(crearDetalleApi({
             clases: [
                 { id: 4, nombre: 'Clérigo', nivel: 1, lanzaConjuros: true, caracteristicaLanzamiento: 'Sabiduría', modificadorLanzamiento: 3,
-                    nivelLanzador: 1, conjurosDiarios: diarios, puntosPoder: null },
+                    caracteristicaCd: 'Carisma', modificadorCd: -1, nivelLanzador: 1, conjurosDiarios: diarios, puntosPoder: null },
                 { id: 22, nombre: 'Psiónico', nivel: 1, lanzaConjuros: true, caracteristicaLanzamiento: 'Inteligencia', modificadorLanzamiento: 3,
                     nivelLanzador: 1, conjurosDiarios: null, puntosPoder: { base: 2, adicionales: 1, total: 3, puedeManifestar: true } },
             ],
@@ -308,6 +308,7 @@ describe('PersonajeService', () => {
 
         expect(personaje.desgloseClases.map((c) => [c.Nivel_lanzador, c.Conjuros_diarios, c.Puntos_poder?.total ?? null]))
             .toEqual([[1, diarios, null], [1, null, 3]]);
+        expect(personaje.desgloseClases.map((c) => [c.Caracteristica_cd, c.Modificador_cd])).toEqual([['Carisma', -1], [undefined, undefined]]);
     });
 
     it('mapApiDetalleToPersonaje lee los enemigos predilectos de la ficha con sus +2', () => {

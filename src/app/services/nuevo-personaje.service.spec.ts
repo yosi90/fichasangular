@@ -2327,6 +2327,14 @@ describe('NuevoPersonajeService (clases)', () => {
         service.aplicarSiguienteNivelClase(claseBase);
 
         expect(service.PersonajeCreacion.desgloseClases[0].Caracteristica_lanzamiento).toBe('Sabiduría');
+        expect(service.PersonajeCreacion.desgloseClases[0].Caracteristica_cd).toBeUndefined();
+    });
+
+    it('y la de la CD de sus conjuros si es otra (el chamán espiritual)', () => {
+        Object.assign(claseBase, { Mod_salv_conjuros: 'Sabiduría', Mod_cd_conjuros: 'Carisma' });
+        service.setCatalogoClases([claseBase]);
+        service.aplicarSiguienteNivelClase(claseBase);
+        expect(service.PersonajeCreacion.desgloseClases[0]).toEqual(jasmine.objectContaining({ Caracteristica_lanzamiento: 'Sabiduría', Caracteristica_cd: 'Carisma' }));
     });
 
     it('repetir clase incrementa al nivel 2', () => {

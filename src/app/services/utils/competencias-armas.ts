@@ -17,6 +17,8 @@ export interface ElementoConTipoArma {
      * manos; el arpón, marcial sin sus cualidades especiales; tanda 8s).
      */
     Id_tipo_arma_alternativo?: number | null;
+    /** El manejo del arma (ligera, a una mano…) o el de las armas que cubre el grupo («Todas las armas marciales ligeras»). */
+    Id_manejo?: number | null;
     /** Los ids de las armas que cuentan como esta (`Equivalentes` del arma; tanda 8g). */
     Equivalentes?: number[];
     /**
@@ -201,7 +203,8 @@ export function cuentaComoLosTipos(catalogo: readonly ElementoConTipoArma[]): (i
  * Las armas con las que se es competente por los grupos («Todas las armas marciales»): cada grupo cubre un tipo de arma
  * (`Tipo_arma` del grupo, en los datos) y da competencia con todas las armas que cuentan como de ese tipo
  * (`armaDeLosTipos`: las de su tipo, las de su tipo alternativo, como la espada bastarda, y las equivalentes de esas,
- * como la katana; E1 de la revisión del máster de la 8s, como la API). Un grupo sin tipo (las armas naturales propias) no
+ * como la katana; E1 de la revisión del máster de la 8s, como la API); el que tiene manejo, solo las
+ * de ese manejo. Un grupo sin tipo (las armas naturales propias) no
  * da ninguna arma del catálogo.
  */
 export function armasDeGrupos(
@@ -209,7 +212,8 @@ export function armasDeGrupos(
     catalogoGrupos: ElementoConTipoArma[],
     catalogoArmas: ElementoConTipoArma[]
 ): ClaveEntidadPrerrequisito[] {
-    const tipos = new Set<number>();
+    // De cada tipo, los manejos que cubren sus grupos; `0`, todos.
+    const manejosPorTipo = new Map<number, Set<number>>();
     grupos.forEach((grupo) => {
         const id = toNumber(grupo?.id);
         const nombre = normalizarTexto(grupo?.nombre ?? '');
@@ -217,12 +221,13 @@ export function armasDeGrupos(
             (id > 0 && toNumber(item?.Id) === id) || (id <= 0 && nombre.length > 0 && normalizarTexto(item?.Nombre ?? '') === nombre));
         const tipo = toNumber(encontrado?.Id_tipo_arma);
         if (tipo > 0)
-            tipos.add(tipo);
+            manejosPorTipo.set(tipo, (manejosPorTipo.get(tipo) ?? new Set<number>()).add(toInt(encontrado?.Id_manejo)));
     });
-    if (tipos.size < 1)
+    if (manejosPorTipo.size < 1)
         return [];
     const cuenta = cuentaComoLosTipos(catalogoArmas);
     return (catalogoArmas ?? [])
-        .filter((arma) => toNumber(arma?.Id) > 0 && cuenta(toNumber(arma.Id), [...tipos]))
+        .filter((arma) => toNumber(arma?.Id) > 0 && [...manejosPorTipo].some(([tipo, manejos]) =>
+            (manejos.has(0) || manejos.has(toInt(arma.Id_manejo))) && cuenta(toNumber(arma.Id), [tipo])))
         .map((arma) => ({ id: toNumber(arma.Id), nombre: `${arma?.Nombre ?? ''}`.trim() }));
 }

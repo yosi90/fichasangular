@@ -1,5 +1,5 @@
 import { Clase } from 'src/app/interfaces/clase';
-import { ClaseEvaluacionContexto, esClaseCompatibleConRestringida, evaluarElegibilidadClase, incumpleArmaDeSuDeidad, incumpleDeidadTutelar, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './clase-elegibilidad';
+import { ClaseEvaluacionContexto, esClaseCompatibleConRestringida, evaluarElegibilidadClase, incumpleArmaDeSuDeidad, incumpleDeidadTutelar, incumpleLaVariante, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './clase-elegibilidad';
 
 function crearClaseBase(partial?: Partial<Clase>): Clase {
     return {
@@ -913,5 +913,156 @@ describe('clase-elegibilidad', () => {
         expect(esClaseCompatibleConRestringida(monje, 9, { tiene: [10, 9], clase: catalogo })).toBeFalse();
         expect(esClaseCompatibleConRestringida(monje, 500, { tiene: [10, 239], clase: catalogo })).toBeFalse();
         expect(esClaseCompatibleConRestringida(monje, 4, { tiene: [10, 239], clase: catalogo })).toBeFalse();
+    });
+});
+
+describe('clase-elegibilidad: los requisitos que comparten las clases y las dotes (API 1.107.0)', () => {
+    const conPrerrequisitos = (familias: Record<string, Record<string, any>[]>): Clase => {
+        const base = crearClaseBase();
+        return crearClaseBase({
+            Prerrequisitos_flags: Object.fromEntries(Object.keys(familias).map((clave) => [clave, true])),
+            Prerrequisitos: { ...base.Prerrequisitos, ...Object.fromEntries(Object.entries(familias)
+                .map(([clave, filas]) => [clave, filas.map((fila) => ({ Opcional: 0, Frase: clave, ...fila }))])) },
+        });
+    };
+    const evaluar = (familias: Record<string, Record<string, any>[]>, ctx: Partial<ClaseEvaluacionContexto> = {}) =>
+        evaluarElegibilidadClase(conPrerrequisitos(familias), { ...crearContextoBase(), ...ctx });
+    const puede = (familias: Record<string, Record<string, any>[]>, ctx: Partial<ClaseEvaluacionContexto> = {}) => evaluar(familias, ctx).estado === 'eligible';
+    const conjuro = (id: number, nivel: number, idEscuela = 1, mas: Record<string, any> = {}) =>
+        ({ id, nombre: `Conjuro ${id}`, idEscuela, escuela: `Escuela ${idEscuela}`, tipos: ['arcano'], nivel, descriptores: [], dominios: [], ...mas });
+
+    it('conjuros: cinco de nivel 5 o más, cada uno de una escuela (el archimago)', () => {
+        const pide = { conjuros: [{ Cantidad: 5, Tipo_lanzamiento: 'arcano', Nivel_minimo: 5, Escuelas_distintas: true, Mismo_descriptor: false,
+            Cantidad_superior: null, Nivel_superior: null, Escuelas: [], Descriptores: [], Dominios: [], Frase: 'Lanzar cinco conjuros de nivel 5 o más' }] };
+        const cinco = [1, 2, 3, 4, 5].map((escuela) => conjuro(escuela, 5, escuela));
+        expect(puede(pide, { conjuros: cinco })).toBeTrue();
+        expect(puede(pide, { conjuros: [...cinco.slice(0, 4), conjuro(9, 5, 4)] })).toBeFalse();
+        expect(puede(pide, { conjuros: [...cinco.slice(0, 4), conjuro(5, 4, 5)] })).toBeFalse();
+        expect(puede(pide, { conjuros: cinco.map((c) => ({ ...c, tipos: ['divino'] })) })).toBeFalse();
+        expect(evaluar(pide, { conjuros: [] }).razones).toEqual(['No cumple: Lanzar cinco conjuros de nivel 5 o más']);
+    });
+
+    it('conjuros: de ellos, uno de un nivel más alto; de una escuela, de un dominio o con el mismo descriptor', () => {
+        const adivinacion = { conjuros: [{ Cantidad: 2, Nivel_minimo: 0, Cantidad_superior: 1, Nivel_superior: 3, Escuelas: [{ Id: 2, Nombre: 'Adivinación' }] }] };
+        expect(puede(adivinacion, { conjuros: [conjuro(1, 3, 2), conjuro(2, 0, 2)] })).toBeTrue();
+        expect(puede(adivinacion, { conjuros: [conjuro(1, 2, 2), conjuro(2, 1, 2)] })).toBeFalse();
+        expect(puede(adivinacion, { conjuros: [conjuro(1, 3, 2), conjuro(2, 1, 5)] })).toBeFalse();
+        const mismo = { conjuros: [{ Cantidad: 2, Mismo_descriptor: true, Descriptores: [{ Id: 1 }, { Id: 2 }] }] };
+        expect(puede(mismo, { conjuros: [conjuro(1, 1, 1, { descriptores: [1] }), conjuro(2, 1, 1, { descriptores: [2] })] })).toBeFalse();
+        expect(puede(mismo, { conjuros: [conjuro(1, 1, 1, { descriptores: [2, 7] }), conjuro(2, 1, 1, { descriptores: [2] })] })).toBeTrue();
+        // Con dos listas, uno de cada una.
+        const dosListas = { conjuros: [{ Cantidad: 1, Escuelas: [{ Id: 2 }], Dominios: [{ Id: 4 }] }] };
+        expect(puede(dosListas, { conjuros: [conjuro(1, 1, 2, { dominios: [4] })] })).toBeTrue();
+        expect(puede(dosListas, { conjuros: [conjuro(1, 1, 2), conjuro(2, 1, 1, { dominios: [4] })] })).toBeFalse();
+    });
+
+    it('tipo_dote: tres metamágicas o de creación de objetos, sumadas; la que es de los dos cuenta una vez (el maestro del saber)', () => {
+        const pide = { tipo_dote: [{ Id_tipo_dote: 3, Tipo_dote: 'Metamágica', Id_tipo_dote2: 5, Tipo_dote2: 'Creación de objetos', Cantidad: 3 }] };
+        const tipo = (id: number, vez: number) => ({ id, nombre: '', vez });
+        expect(puede(pide, { tiposDote: [tipo(3, 0), tipo(5, 1), tipo(5, 2)] })).toBeTrue();
+        expect(puede(pide, { tiposDote: [tipo(3, 0), tipo(5, 0), tipo(5, 1)] })).toBeFalse();
+    });
+
+    it('la región, la forma de lanzar, la plantilla, el nivel de manifestador y el enemigo predilecto', () => {
+        const zhay = { region: [{ Id_region: 7, Region: 'Zhay', Id_raza: null }] };
+        expect(puede(zhay, { region: { id: 7, nombre: 'Zhay' } })).toBeTrue();
+        expect(puede(zhay, { region: { id: 8, nombre: 'Rashemen' } })).toBeFalse();
+        const hechicero = { arcana: true, divina: false, espontanea: true, lanzaConjuros: true, lanzaSuNivelMaximo: false };
+        const forma = { forma_de_lanzar: [{ Forma: 'espontanea', Tipo: 'arcano' }] };
+        expect(puede(forma, { clasesLanzadoras: [hechicero] })).toBeTrue();
+        expect(puede(forma, { clasesLanzadoras: [{ ...hechicero, espontanea: false }] })).toBeFalse();
+        expect(puede({ plantilla: [{ Id_plantilla: 3, Plantilla: 'Vampiro', Id_subtipo: null }] }, { plantillas: [{ id: 3, nombre: 'Vampiro' }] })).toBeTrue();
+        expect(puede({ lanzador_psionico: [{ Nivel: 3 }] })).toBeTrue();
+        expect(puede({ lanzador_psionico: [{ Nivel: 4 }] })).toBeFalse();
+        expect(puede({ enemigo_predilecto: [{ Id_enemigo: 12, Enemigo: 'Dragones' }] }, { enemigosPredilectos: new Set([12]) })).toBeTrue();
+        expect(puede({ enemigo_predilecto: [{ Id_enemigo: 12, Enemigo: 'Dragones' }] })).toBeFalse();
+    });
+
+    it('un grupo «uno de estos» entre familias: el conjuro o la aptitud sortílega (el doblegamentes)', () => {
+        const pide = { sortilega_conjuro: [{ Id_conjuro: 44, Opcional: 1 }], conjuro_conocido: [{ Id_conjuro: 44, Conjuro: 'Hechizar persona', Opcional: 1 }] };
+        expect(puede(pide, { conjuros: [], conjurosSortilegos: new Set([44]) })).toBeTrue();
+        expect(puede(pide, { conjuros: [conjuro(44, 1)] })).toBeTrue();
+        expect(puede(pide, { conjuros: [] })).toBeFalse();
+    });
+
+    it('rangos_en_otra_habilidad: trece en una que no sea Diplomacia (el ejemplar)', () => {
+        const pide = { ficha: [{ Clave: 'rangos_en_otra_habilidad', Valor: 11, Nombre: 'Diplomacia', Cantidad: 13 }] };
+        const con = (...rangos: [number, number][]) => ({ habilidades: rangos.map(([id, n]) => ({ id, nombre: `h${id}`, rangos: n, idExtra: 0, extra: '' })) });
+        expect(puede(pide, con([11, 13], [12, 12]))).toBeFalse();
+        expect(puede(pide, con([11, 0], [12, 13]))).toBeTrue();
+    });
+
+    it('el compañero animal: poder adquirirlo o, con condición, uno más grande o que nade (el jinete escolta, el guardián de las olas)', () => {
+        const pide = (Condicion: string | null) => ({ poder_seleccionar_companero: [{ Condicion }] });
+        expect(puede(pide(null), { puedeSeleccionarCompanero: true })).toBeTrue();
+        expect(puede(pide('montable'), { companeros: [{ idTamano: 6, nada: false }] })).toBeTrue();
+        expect(puede(pide('montable'), { companeros: [{ idTamano: 5, nada: true }] })).toBeFalse();
+        expect(puede(pide('acuatico'), { companeros: [{ idTamano: 5, nada: true }] })).toBeTrue();
+        expect(puede(pide('acuatico'))).toBeFalse();
+        // Sin elegirlo todavía, se avisa.
+        const sinElegir = evaluar(pide('acuatico'), { puedeSeleccionarCompanero: true });
+        expect([sinElegir.estado, sinElegir.advertencias.length]).toEqual(['eligible', 1]);
+    });
+
+    it('competencia_armas: con cuatro de las marciales o las exóticas (el arcanamach suelio)', () => {
+        const pide = { competencia_armas: [{ Id_grupo_arma: 2, Id_grupo_arma2: 3, Cantidad: 4 }] };
+        const armasDeLosGrupos = (ids: number[]) => ids.flatMap((id) => [1, 2, 3].map((n) => ({ id: id * 10 + n, nombre: '' })));
+        const con = (...ids: number[]) => ({ armasDeLosGrupos, competenciasArmas: ids.map((id) => ({ id, nombre: '' })) });
+        expect(puede(pide, con(21, 22, 23, 31))).toBeTrue();
+        expect(puede(pide, con(21, 22, 23, 11, 12))).toBeFalse();
+        expect(evaluar(pide).estado).toBe('blocked_unknown');
+    });
+
+    it('conjuro_conocido con En_su_lista: basta con que esté en la lista de una clase suya (el maestro de las efigies)', () => {
+        const pide = (mas: Record<string, any>) => ({ conjuro_conocido: [{ Id_conjuro: 80, Conjuro: 'Simulacro', ...mas }] });
+        const ctx = { conjuros: [], tiposDeSuLista: (id: number) => id === 80 ? ['arcano'] : null };
+        expect(puede(pide({ En_su_lista: true }), ctx)).toBeTrue();
+        expect(puede(pide({ En_su_lista: true, Tipo_lanzamiento: 'divino' }), ctx)).toBeFalse();
+        expect(puede(pide({ En_su_lista: false }), ctx)).toBeFalse();
+        expect(puede(pide({ En_su_lista: true }), { ...ctx, tiposDeSuLista: () => null })).toBeFalse();
+    });
+
+    it('la familiaridad racial cuenta como la dote de competencia (el urgrosh del enano)', () => {
+        const dote = { Id_dote_prerrequisito: 301, Dote_prerrequisito: 'Competencia con arma exótica', Id_extra: 64, Extra: 'Urgrosh enano' };
+        const competenciaDeSuRaza = (idDote: number, idArma: number) => idDote === 301 && idArma === 64;
+        expect(puede({ dote_elegida: [dote] }, { competenciaDeSuRaza })).toBeTrue();
+        expect(puede({ dote_elegida: [{ ...dote, Id_extra: 65, Extra: 'Otra' }] }, { competenciaDeSuRaza })).toBeFalse();
+        expect(puede({ dote_elegida: [dote] })).toBeFalse();
+    });
+
+    describe('las variantes de una clase (el señor de los animales)', () => {
+        const OSOS = { Id: 101, Nombre: 'Señor de los osos' };
+        const PRIMATES = { Id: 102, Nombre: 'Señor de los primates' };
+        const rangos = (Id_habilidad: number, Habilidad: string, Rangos: number, Variante: unknown) => ({ Id_habilidad, Habilidad, Rangos, Variante, Frase: `${Habilidad} ${Rangos} rangos` });
+        const dote = (id: number, nombre: string, Variante: unknown) => ({ Id_dote_prerrequisito: id, Dote_prerrequisito: nombre, Variante, Frase: nombre });
+        const pide = {
+            rangos_habilidad: [rangos(1, 'Trato con animales', 8, null), rangos(2, 'Intimidar', 4, OSOS), rangos(3, 'Trepar', 4, PRIMATES)],
+            dote_elegida: [dote(50, 'Aguante', OSOS), dote(51, 'Dureza', PRIMATES)],
+        };
+        const con = (rangosDe: Record<number, number>, dotes: number[], elegida?: number): Partial<ClaseEvaluacionContexto> => ({
+            habilidades: Object.entries({ 1: 8, ...rangosDe }).map(([id, n]) => ({ id: Number(id), nombre: '', rangos: n, idExtra: 0, extra: '' })),
+            dotes: dotes.map((id) => ({ id, nombre: '', idExtra: 0, extra: '' })),
+            claseas: elegida ? [{ id: elegida, nombre: '', idExtra: 0, extra: '' }] : [],
+        });
+
+        it('sin elegir, hay que cumplir entera una cualquiera, y lo que piden todas', () => {
+            expect(puede(pide, con({ 3: 4 }, [51]))).toBeTrue();
+            expect(evaluar(pide, con({ 2: 4, 3: 4 }, [])).razones).toEqual(['No cumple: Aguante o Dureza']);
+            expect(evaluar(pide, con({ 2: 4 }, [])).razones).toEqual(['No cumple: Aguante o Trepar 4 rangos y Dureza']);
+            expect(puede(pide, con({ 1: 7, 3: 4 }, [51]))).toBeFalse();
+        });
+
+        it('la que ha elegido', () => {
+            expect(evaluar(pide, con({ 3: 4 }, [51], OSOS.Id)).razones).toEqual(['No cumple: Intimidar 4 rangos y Aguante']);
+            expect(puede(pide, con({ 3: 4 }, [51], PRIMATES.Id))).toBeTrue();
+        });
+
+        it('al elegirla en el nivel, dice lo que falta de esa', () => {
+            const clase = conPrerrequisitos(pide);
+            const ctx = () => ({ ...crearContextoBase(), ...con({ 3: 4 }, [51]) });
+            expect(incumpleLaVariante(clase, OSOS.Id, ctx)).toEqual(['No cumple: Intimidar 4 rangos y Aguante']);
+            expect(incumpleLaVariante(clase, PRIMATES.Id, ctx)).toEqual([]);
+            expect(incumpleLaVariante(clase, 999, () => { throw new Error('no hace falta'); })).toEqual([]);
+        });
     });
 });

@@ -84,7 +84,8 @@ import {
     StepNuevoPersonaje,
 } from 'src/app/services/nuevo-personaje.service';
 import { elegirExtrasDeLosPendientes } from 'src/app/services/utils/aptitudes-clase';
-import { elegirAumentoClaseMoldeadora, elegirAumentosClaseLanzadora } from './aumentos-de-clase';
+import { DestinoConjuroAdicional } from 'src/app/services/utils/conjuros-adicionales';
+import { elegirAumentoClaseMoldeadora, elegirAumentosClaseLanzadora, elegirConjurosAdicionales } from './aumentos-de-clase';
 import { TrucoService } from 'src/app/services/truco.service';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
@@ -4816,6 +4817,7 @@ export class NuevoPersonajeComponent implements DoCheck {
 
         let seleccionesAumentosClaseLanzadora: SeleccionAumentosClaseLanzadora | null = null;
         let seleccionAumentoClaseMoldeadora: number | null = null;
+        let seleccionConjurosAdicionales: DestinoConjuroAdicional[] | null = null;
         const aplicar = () => this.nuevoPSvc.aplicarSiguienteNivelClase(
             seleccion.clase,
             seleccionesOpcionales,
@@ -4823,7 +4825,8 @@ export class NuevoPersonajeComponent implements DoCheck {
             seleccion.bloqueoSoloAlineamiento,
             seleccionesAumentosClaseLanzadora,
             seleccionesExtrasEspeciales,
-            seleccionAumentoClaseMoldeadora
+            seleccionAumentoClaseMoldeadora,
+            seleccionConjurosAdicionales
         );
         let resultado = aplicar();
         if (!resultado.aplicado && (resultado.aumentosClaseLanzadoraPendientes ?? []).length > 0) {
@@ -4841,6 +4844,12 @@ export class NuevoPersonajeComponent implements DoCheck {
                 resultado.aumentoClaseMoldeadoraPendiente
             );
             if (seleccionAumentoClaseMoldeadora === null)
+                return;
+            resultado = aplicar();
+        }
+        if (!resultado.aplicado && resultado.conjurosAdicionalesPendientes) {
+            seleccionConjurosAdicionales = await elegirConjurosAdicionales(seleccion.clase?.Nombre ?? 'Clase', resultado.conjurosAdicionalesPendientes);
+            if (!seleccionConjurosAdicionales)
                 return;
             resultado = aplicar();
         }

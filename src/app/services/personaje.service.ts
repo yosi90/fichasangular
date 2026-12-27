@@ -60,7 +60,8 @@ import { normalizarProgresionLanzadorPersonaje } from './utils/nivel-lanzador-pe
 import { normalizeRaciales } from './utils/racial-mapper';
 import { sortilegasPropias } from './utils/racial-sortilegas';
 import { idManiobrabilidadDelPersonaje } from './utils/racial-progresion';
-import { normalizarListasLanzamiento } from './utils/raza-mapper';
+import { normalizarListasLanzamiento } from './utils/lanzamiento-mapper';
+import { normalizarConjurosAdicionales } from './utils/conjuros-adicionales';
 import { normalizarPersonajeIncarnum, normalizarProgresionMoldeador } from './utils/incarnum-mapper';
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { cabeceraApiConFirebase } from './platform-session.service';
@@ -422,7 +423,7 @@ export class PersonajeService {
             excavar: toInt(velocidades?.Excavar),
             // Con medios: 2,5 pies en una criatura Menuda.
             espacio: toNumber((personaje as any)?.Espacio),
-            alcance: toInt((personaje as any)?.Alcance),
+            alcance: toNumber((personaje as any)?.Alcance),
             idEspArcana: idEspArcana > 0 ? idEspArcana : 0,
             idEspPsionica: idEspPsionica > 0 ? idEspPsionica : 0,
             idDisProhibida: idDisProhibida > 0 ? idDisProhibida : 0,
@@ -468,6 +469,9 @@ export class PersonajeService {
         const progresionMoldeador = normalizarProgresionMoldeador(personaje?.ProgresionMoldeador);
         if (progresionMoldeador.selecciones.length > 0)
             payload.progresionMoldeador = progresionMoldeador;
+        const conjurosAdicionales = normalizarConjurosAdicionales(personaje?.ConjurosAdicionales);
+        if (conjurosAdicionales.selecciones.length > 0)
+            payload.conjurosAdicionales = conjurosAdicionales;
         if (mascotas?.familiar)
             payload.familiar = mascotas.familiar;
         if (mascotas?.companero)
@@ -1162,6 +1166,7 @@ export class PersonajeService {
         clonado.Constitucion_perdida = !!clonado?.Caracteristicas_perdidas?.Constitucion;
         clonado.ProgresionLanzador = normalizarProgresionLanzadorPersonaje(clonado?.ProgresionLanzador);
         clonado.ProgresionMoldeador = normalizarProgresionMoldeador(clonado?.ProgresionMoldeador);
+        clonado.ConjurosAdicionales = normalizarConjurosAdicionales(clonado?.ConjurosAdicionales);
         clonado.Niveles_lanzador = Array.isArray(clonado?.Niveles_lanzador) ? clonado.Niveles_lanzador : [];
         const idRegion = this.toNonNegativeIntOrNull(
             (clonado as any)?.Id_region
@@ -1208,6 +1213,7 @@ export class PersonajeService {
                 // Los DG que da a su nivel (desde el 2026-11-07); sin el dato, uno por nivel.
                 Dgs: toNumberOrNull(clase?.dgs) ?? toNumber(clase?.nivel),
                 Caracteristica_lanzamiento: toNullableText(clase?.caracteristicaLanzamiento),
+                ...(clase?.caracteristicaCd ? { Caracteristica_cd: clase.caracteristicaCd, Modificador_cd: toNumberOrNull(clase.modificadorCd) } : {}),
                 // Las cifras de su magia, hechas por la API (desde 2026-10-26).
                 Nivel_lanzador: clase?.nivelLanzador ?? null,
                 // Lo que le suman sus rasgos (krau, desde el 2026-11-12); solo si le suman algo.
@@ -1361,6 +1367,7 @@ export class PersonajeService {
             desgloseClases: clases,
             ProgresionLanzador: normalizarProgresionLanzadorPersonaje(element?.progresionLanzador),
             ProgresionMoldeador: normalizarProgresionMoldeador(element?.progresionMoldeador),
+            ConjurosAdicionales: normalizarConjurosAdicionales(element?.conjurosAdicionales),
             Niveles_lanzador: [],
             Dominios: nombresConId(element?.dominios),
             ...dominiosPerdidos(element?.dominios),
@@ -1612,6 +1619,7 @@ function normalizarLanzamientoRacial(raw: any): LanzamientoRacialPersonaje | nul
         nivelLanzador: toNumberOrNull(raw?.nivelLanzador),
         caracteristicaLanzamiento: toNullableText(raw?.caracteristicaLanzamiento),
         modificadorLanzamiento: toNumberOrNull(raw?.modificadorLanzamiento),
+        ...(raw?.caracteristicaCd ? { caracteristicaCd: toText(raw.caracteristicaCd), modificadorCd: toNumberOrNull(raw?.modificadorCd) } : {}),
         conjurosDiarios: toArray(raw?.conjurosDiarios),
         listas: normalizarListasLanzamiento(raw?.listas),
         listasAElegir: listasAElegirDeLaFicha(raw?.listasAElegir),

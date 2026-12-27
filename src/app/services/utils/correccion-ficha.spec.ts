@@ -139,6 +139,13 @@ describe('fichaDeLaCorreccion (la corrección de la ficha, fase 6)', () => {
         expect(ficha.niveles![1].elecciones!.filter((e) => e.tipo === 'rangos').map((e) => [e.idElemento, e.valor])).toEqual([[6, 1]]);
     });
 
+    it('a dónde van los conjuros adicionales: los de la corrección, o los que tenía', () => {
+        const fila = (nivelConjuro: number) => ({ idClaseAplicada: 90, nivelClaseAplicado: 1, idClaseObjetivo: 8, nivelConjuro });
+        const con = { ...entrada(), conjurosAdicionales: { selecciones: [fila(1)] } };
+        expect(fichaDeLaCorreccion(con, sinCambios()).conjurosAdicionales?.selecciones).toEqual([fila(1)]);
+        expect(fichaDeLaCorreccion(con, { ...sinCambios(), conjurosAdicionales: [fila(2)] }).conjurosAdicionales?.selecciones).toEqual([fila(2)]);
+    });
+
     it('las decisiones que se recalculan: las de esos tipos se sustituyen (una edad corregida a una que vale quita la suya)', () => {
         const base = entrada();
         base.decisionesHomebrew!.push({ tipo: 'edad_mayor_que_la_maxima', idElemento: 3 });

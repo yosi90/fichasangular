@@ -66,8 +66,9 @@ describe('RazaEdadesComponent', () => {
         component.numero(fila, 'edad_hasta', '');
         component.numero(fila, 'ajuste_nivel', '');
         component.numero(fila, 'espacio', '2.5');
+        component.numero(fila, 'alcance', '2.5');
         component.numero(fila, 'dgs', '7');
-        expect([fila.edad_hasta, fila.ajuste_nivel, fila.espacio, fila.dgs]).toEqual([null, null, 2.5, 7]);
+        expect([fila.edad_hasta, fila.ajuste_nivel, fila.espacio, fila.alcance, fila.dgs]).toEqual([null, null, 2.5, 2.5, 7]);
         expect(component.nivelDelPaso(component.edades.pasos[0])).toBe('Solo PNJ');
     });
 

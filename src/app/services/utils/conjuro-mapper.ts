@@ -1,5 +1,6 @@
 import { Conjuro, ListaComunConjuro, NivelLanzadorMinimo, RequisitoLanzadorConjuro } from 'src/app/interfaces/conjuro';
 import { ConjuroEditable } from 'src/app/interfaces/conjuros-api';
+import { leerEpico } from 'src/app/services/utils/conjuro-epico';
 import { leerEspontaneoCon } from 'src/app/services/utils/requisitos-de-extras';
 import { Subdisciplinas } from 'src/app/interfaces/disciplina-conjuros';
 import { idNombres, textosNoVacios, toArray, toBoolean, toInt, toNullableText, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
@@ -154,6 +155,7 @@ function createBaseConjuro(): Conjuro {
         Vale_para: [],
         Coste_material: null,
         Coste_px: null,
+        Epico: null,
         Oficial: false,
     };
 }
@@ -225,6 +227,7 @@ export function normalizeConjuroApi(raw: any): Conjuro {
         Vale_para: textosNoVacios(raw?.Vale_para ?? raw?.vp),
         Coste_material: toNumberOrNull(raw?.Coste_material ?? raw?.cmat),
         Coste_px: toNumberOrNull(raw?.Coste_px ?? raw?.cpx),
+        Epico: leerEpico(raw?.Epico ?? raw?.ep),
         Oficial: toBoolean(raw?.Oficial ?? raw?.o),
     };
 }
@@ -311,6 +314,7 @@ export function normalizeConjuroLegacy(raw: any): Conjuro {
         Vale_para: textosNoVacios(raw?.Vale_para ?? raw?.vp),
         Coste_material: toNumberOrNull(raw?.Coste_material ?? raw?.cmat),
         Coste_px: toNumberOrNull(raw?.Coste_px ?? raw?.cpx),
+        Epico: leerEpico(raw?.Epico ?? raw?.ep),
         Oficial: toBoolean(raw?.Oficial ?? raw?.o),
     };
 }

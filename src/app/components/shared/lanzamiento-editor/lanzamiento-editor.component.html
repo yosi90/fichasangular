@@ -1,0 +1,77 @@
+<div class="lanzamiento-editor__campos">
+    <mat-form-field appearance="fill">
+        <mat-label>Nivel de lanzador</mat-label>
+        <input matInput type="number" min="1" max="99" step="1" [(ngModel)]="fila.nivel" [ngModelOptions]="sinModelo" (ngModelChange)="cambio.emit()">
+    </mat-form-field>
+    <mat-form-field appearance="fill">
+        <mat-label>Característica de la CD</mat-label>
+        <mat-select [(ngModel)]="fila.idCaracteristicaCd" [ngModelOptions]="sinModelo" (ngModelChange)="cambio.emit()">
+            <mat-option [value]="0">La de la clase</mat-option>
+            <mat-option *ngFor="let caracteristica of caracteristicas" [value]="caracteristica.id">{{caracteristica.nombre}}</mat-option>
+        </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="fill">
+        <mat-label>Componentes que no necesita</mat-label>
+        <mat-select multiple [(ngModel)]="fila.componentes" [ngModelOptions]="sinModelo" (ngModelChange)="cambio.emit()">
+            <mat-option *ngFor="let componente of catalogos.componentes" [value]="componente.id">{{componente.nombre}}</mat-option>
+        </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="fill">
+        <mat-label>Descriptores que nunca lanza</mat-label>
+        <mat-select multiple [(ngModel)]="fila.descriptores" [ngModelOptions]="sinModelo" (ngModelChange)="cambio.emit()">
+            <mat-option *ngFor="let descriptor of catalogos.descriptores" [value]="descriptor.id">{{descriptor.nombre}}</mat-option>
+        </mat-select>
+    </mat-form-field>
+</div>
+
+<mat-chip-listbox class="boolean-chips" multiple aria-label="Cómo lanza" *ngIf="!principal || fila.dominios.length > 0">
+    <mat-chip-option *ngIf="!principal" [selected]="fila.alternativa" (click)="alternar('alternativa')">En vez de la principal</mat-chip-option>
+    <mat-chip-option *ngIf="fila.dominios.length > 0" [selected]="fila.poderesDeDominio" (click)="alternar('poderesDeDominio')">Recibe los poderes de sus dominios</mat-chip-option>
+</mat-chip-listbox>
+
+<div class="lanzamiento-editor__listas">
+    <app-lista-de-catalogo titulo="Listas de otras clases" [incrustada]="true" [filas]="fila.listasDeClase" [opciones]="catalogos.opcionesClases"
+        textoAnadir="Añadir la lista de una clase" vacio="Ninguna." (anadir)="anadirClase($event)" (quitar)="quitar('listasDeClase', $event)">
+    </app-lista-de-catalogo>
+
+    <div>
+        <app-lista-de-catalogo titulo="Dominios" [incrustada]="true" [filas]="fila.dominios" [opciones]="catalogos.dominios"
+            textoAnadir="Añadir dominio" vacio="Ninguno." (anadir)="anadirDominio($event)" (quitar)="quitar('dominios', $event)">
+            <ng-template let-item>
+                <mat-chip-listbox class="boolean-chips" multiple [attr.aria-label]="'Cómo tiene el dominio de ' + item.nombre" *ngIf="comoDominio(item) as dominio">
+                    <mat-chip-option [selected]="dominio.aElegir" (click)="alternarAElegir(dominio)">A elegir</mat-chip-option>
+                    <mat-chip-option *ngIf="dominio.aElegir" [selected]="dominio.habitual" (click)="alternarHabitual(dominio)">Habitual</mat-chip-option>
+                </mat-chip-listbox>
+            </ng-template>
+        </app-lista-de-catalogo>
+        <div class="lanzamiento-editor__campos" *ngIf="elegibles > 0">
+            <mat-form-field appearance="fill">
+                <mat-label>Dominios que elige</mat-label>
+                <input matInput type="number" min="1" [max]="elegibles" step="1" [(ngModel)]="fila.cuantosElige" [ngModelOptions]="sinModelo" (ngModelChange)="cambio.emit()">
+                <mat-hint>De {{elegibles}}</mat-hint>
+            </mat-form-field>
+            <mat-chip-listbox class="boolean-chips" multiple aria-label="Dominios de su deidad">
+                <mat-chip-option [selected]="fila.deLaDeidad" (click)="alternar('deLaDeidad')">También de los de su deidad</mat-chip-option>
+            </mat-chip-listbox>
+        </div>
+    </div>
+</div>
+
+<app-lista-de-catalogo [titulo]="losConoce ? 'Conjuros conocidos habituales' : 'Conjuros preparados habituales'" [incrustada]="true" [filas]="fila.conjuros"
+    [opciones]="catalogos.opcionesConjuros" [repetibles]="true" textoAnadir="Añadir conjuro" vacio="Ninguno." (anadir)="anadirConjuro($event)" (quitar)="quitar('conjuros', $event)">
+    <ng-template let-item>
+        <ng-container *ngIf="comoConjuro(item) as conjuro">
+            <mat-form-field appearance="fill" class="lanzamiento-editor__corto" subscriptSizing="dynamic">
+                <mat-label>Nivel</mat-label>
+                <input matInput type="number" min="0" max="9" step="1" [(ngModel)]="conjuro.nivel" [ngModelOptions]="sinModelo" (ngModelChange)="cambio.emit()">
+            </mat-form-field>
+            <mat-form-field appearance="fill" class="lanzamiento-editor__corto" subscriptSizing="dynamic" *ngIf="!losConoce || conjuro.veces !== 1">
+                <mat-label>Veces</mat-label>
+                <input matInput type="number" min="0" max="20" step="1" [(ngModel)]="conjuro.veces" [ngModelOptions]="sinModelo" (ngModelChange)="cambio.emit()">
+            </mat-form-field>
+            <mat-chip-listbox class="boolean-chips" [attr.aria-label]="'Cómo tiene ' + conjuro.nombre" *ngIf="conDominios || conjuro.deDominio">
+                <mat-chip-option [selected]="conjuro.deDominio" (click)="conjuro.deDominio = !conjuro.deDominio; cambio.emit()">De dominio</mat-chip-option>
+            </mat-chip-listbox>
+        </ng-container>
+    </ng-template>
+</app-lista-de-catalogo>

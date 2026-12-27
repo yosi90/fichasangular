@@ -1,6 +1,6 @@
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { PrerrequisitoItem, PrerrequisitoTipo } from 'src/app/interfaces/prerrequisito';
-import { formatearClave } from 'src/app/services/utils/formato-registros';
+import { formatearClave, mayusculaInicial } from 'src/app/services/utils/formato-registros';
 import { textosUnicos, toArray, toInt } from 'src/app/services/utils/normalizacion';
 
 // Las frases de los prerrequisitos las escribe el backend, en un solo sitio, para la web y la app (fase 3 del roadmap de
@@ -89,12 +89,14 @@ export interface GrupoPrerrequisitos {
  * Los prerrequisitos de una entidad como se enseñan en los detalles: primero los obligatorios y después cada grupo de
  * alternativas («Elección A», «Elección B»…), cada uno con su frase, en el orden de los tipos del objeto. Un grupo con una
  * sola alternativa es obligatorio (como en 3.5 Companion). Las alternativas con la misma frase salen una vez: las parejas de
- * raza y región de una dote regional comparten la de su región. `ademas`, las frases de otros obligatorios que no van en
+ * raza y región de una dote regional comparten la de su región. Los de una variante de la clase (`Variante`: el señor de los
+ * animales), al final, un grupo por variante con todos los suyos. `ademas`, las frases de otros obligatorios que no van en
  * `Prerrequisitos`.
  */
 export function agruparPrerrequisitos(prerrequisitos: object | null | undefined, ademas: readonly string[] = []): GrupoPrerrequisitos[] {
     const obligatorias: CondicionPrerrequisito[] = ademas.map((frase) => ({ clave: '', item: {} as PrerrequisitoItem, frase }));
     const alternativas = new Map<number, CondicionPrerrequisito[]>();
+    const variantes = new Map<string, CondicionPrerrequisito[]>();
 
     Object.entries((prerrequisitos ?? {}) as Record<string, unknown>)
         .forEach(([clave, items]) => {
@@ -102,6 +104,13 @@ export function agruparPrerrequisitos(prerrequisitos: object | null | undefined,
                 .filter((item) => !!item && typeof item === 'object')
                 .forEach((item) => {
                     const condicion = { clave, item, frase: frasePrerrequisito(clave, item) };
+                    const variante = `${item['Variante']?.Nombre ?? ''}`.trim();
+                    if (variante.length > 0) {
+                        // La frase acaba con la variante («Aguante (con Vínculo animal…)»), que aquí es el título.
+                        const sola = { ...condicion, frase: condicion.frase.replace(` (con ${variante})`, '') };
+                        variantes.set(variante, [...(variantes.get(variante) ?? []), sola]);
+                        return;
+                    }
                     const grupo = grupoOpcionalPrerrequisito(item);
                     if (grupo === 0) {
                         obligatorias.push(condicion);
@@ -128,6 +137,9 @@ export function agruparPrerrequisitos(prerrequisitos: object | null | undefined,
             opcional: true,
             condiciones,
         }));
+    grupos.push(...Array.from(variantes, ([variante, condiciones]): GrupoPrerrequisitos => ({
+        titulo: mayusculaInicial(variante), descripcion: 'Si se elige esta variante', opcional: false, condiciones,
+    })));
 
     return obligatorias.length > 0
         ? [{ titulo: 'Obligatorios', descripcion: 'Se deben cumplir todos', opcional: false, condiciones: obligatorias }, ...grupos]

@@ -262,6 +262,9 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     private readonly prerrequisitosSoloClase = new Set<PrerequisiteType>([
         'conjuro_conocido',
         'conocer_poder_psionico',
+        'conjuros',
+        'enemigo_predilecto',
+        'competencia_armas',
         'genero',
         'lanzar_poder_psionico_nivel',
         'ex_clase',
@@ -411,6 +414,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         especialPermiteExtra: (idEspecial) => this.especialCatalogoPermiteExtra(idEspecial),
         // El tope de una característica (Truco adicional: Int 1 a 2; catalogos.md, «Los prerrequisitos de las dotes de monstruo»).
         admiteMaximoDeCaracteristica: () => true,
+        // El segundo tipo de «tantas dotes de un tipo o de otro».
+        getCatalogByKey: (clave) => clave === 'tipos_dote' ? this.tiposDoteCatalogoPrerrequisito : [],
         // Los grupos de dotes excluyentes que ya existen (`exclusiva`, por su nombre; contenido de los manuales, lote 1).
         getTextSuggestions: (type) => type === 'exclusiva' ? this.gruposExcluyentesCatalogo : [],
     };

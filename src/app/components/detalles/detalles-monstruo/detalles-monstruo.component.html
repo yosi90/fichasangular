@@ -80,6 +80,10 @@
             </table>
         </app-ficha-lateral>
 
+        <app-ficha-lateral titulo="Lanzamiento de conjuros" *ngIf="monstruo.Lanzamiento">
+            <app-ficha-lanzamiento [lanzamiento]="monstruo.Lanzamiento"></app-ficha-lanzamiento>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Crisoles de almas" *ngIf="crisoles.length > 0">
             <table class="ficha-pares">
                 <tbody>

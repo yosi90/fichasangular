@@ -101,10 +101,20 @@ describe('subida-nivel (la subida de nivel: PG, intercambio y la ficha que se ma
         ]);
     });
 
+    it('los conjuros adicionales del nivel se añaden a los guardados, aunque sean iguales', () => {
+        const fila = (nivelClaseAplicado: number) => ({ idClaseAplicada: 90, nivelClaseAplicado, idClaseObjetivo: 8, nivelConjuro: 1 });
+        const con = (...selecciones: ReturnType<typeof fila>[]) => ({ ...ENTRADA_ENANO_CLERIGO_1, conjurosAdicionales: { selecciones } }) as PersonajeCreateRequestDto;
+        const ficha = fichaDeLaSubida({
+            entrada: con(fila(1)), antes: con(fila(1)), despues: con(fila(1), fila(2), fila(2)), puntosGolpe: 20, idClase: 4, nivel: { idClase: 4, nivelClase: 2, elecciones: [] },
+        });
+        expect(ficha.conjurosAdicionales?.selecciones).toEqual([fila(1), fila(2), fila(2)]);
+    });
+
     it('cada error de la API, en su paso (y lo demás, en el resumen)', () => {
         const pasos: PasoSubida[] = ['clase', 'incremento', 'pg', 'habilidades', 'conjuros', 'intercambio', 'resumen'];
         expect(campoDelErrorASubida('tirada_no_valida', 'pg.tiradas', pasos)).toBe('pg');
         expect(campoDelErrorASubida('multiclase_restringida', 'idClase', pasos)).toBe('clase');
+        expect(campoDelErrorASubida('conjuro_adicional_no_valido', 'conjurosAdicionales.selecciones[1].nivelConjuro', pasos)).toBe('clase');
         expect(campoDelErrorASubida('intercambio_conjuro_no_valido', 'ficha.niveles[4].elecciones[0]', pasos)).toBe('intercambio');
         expect(campoDelErrorASubida('subida_cambio_no_permitido', 'ficha.colecciones.conjurosConocidos', pasos)).toBe('conjuros');
         expect(campoDelErrorASubida('subida_cambio_no_permitido', 'ficha.personaje.nombre', pasos)).toBe('resumen');

@@ -74,6 +74,13 @@ describe('ficha: raza por edades y lanzamiento racial', () => {
         expect(lanzamiento?.conjuros).toEqual([{ nivel: '0', total: 6 }, { nivel: '1.º', total: 7 }]);
         expect(lanzamiento?.listas).toBeNull();
         expect(lanzamientoRacialPersonaje(pnjDragon({ LanzamientoRacial: null }))).toBeNull();
+
+        const cd = (caracteristicaCd: string) => lanzamientoRacialPersonaje(pnjDragon({
+            LanzamientoRacial: { ...pnjDragon().LanzamientoRacial!, caracteristicaCd, modificadorCd: 4 },
+        }))?.cd;
+        expect(lanzamiento?.cd).toBeNull();
+        expect(cd('Carisma')).toBe('14 + nivel');
+        expect(cd('Sabiduría')).toBe('14 + nivel (Sabiduría)');
     });
 
     it('las listas extra se lanzan con la clase del lanzamiento racial', () => {

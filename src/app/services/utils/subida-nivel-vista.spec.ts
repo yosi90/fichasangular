@@ -28,6 +28,16 @@ describe('cambiosDeLaSubida', () => {
         expect(filas.find((f) => f.que === 'Aptitudes')?.ahora).toBe('Fuente (Fuego), Compartir (Compañero animal)');
     });
 
+    it('a dónde van los conjuros diarios adicionales del nivel', () => {
+        const fila = (nivelClaseAplicado: number, nivelConjuro: number) => ({ idClaseAplicada: 90, nivelClaseAplicado, idClaseObjetivo: 8, nivelConjuro });
+        const filas = cambiosDeLaSubida({
+            antes: personaje({ ConjurosAdicionales: { selecciones: [fila(1, 1)] } }), clase: { Id: 90, Nombre: 'Discípulo del dragón' }, nivelClase: 2, nivelNuevo: 7,
+            pg: null, tirada: null, caras: 12, elecciones: [], nombreConjuro: () => '',
+            despues: personaje({ ConjurosAdicionales: { selecciones: [fila(1, 1), fila(2, 2)] }, desgloseClases: [{ Id: 8, Nombre: 'Hechicero', Nivel: 5 }] }),
+        } as unknown as EntradaCambiosSubida);
+        expect(filas.find((f) => f.que === 'Conjuros al día')).toEqual(jasmine.objectContaining({ ahora: '+1 de hechicero de nivel 2', porque: 'Discípulo del dragón 2' }));
+    });
+
     it('una característica que sube por un rasgo no es el incremento del nivel', () => {
         const filas = cambios({ Fuerza: 15, Sabiduria: 16 }, [{ tipo: 'incremento', idElemento: 1, valor: 1 }]);
         expect(filas.find((f) => f.que === 'Fuerza')?.porque).toBe('Incremento del nivel 5');

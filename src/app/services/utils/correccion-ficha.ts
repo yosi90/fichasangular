@@ -1,6 +1,6 @@
 import { CARACTERISTICAS, Caracteristica } from 'src/app/interfaces/caracteristica';
 import {
-    PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateMonturaDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto,
+    PersonajeConjuroAdicionalDto, PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateMonturaDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto,
 } from 'src/app/interfaces/personajes-api';
 import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { esOrigenDelFamiliar } from './familiar-reglas';
@@ -120,6 +120,8 @@ export interface CambiosCorreccion {
     competenciasDirectas?: Partial<Record<ClaveCompetenciaDirecta, CompetenciaDirecta[]>>;
     /** Los dominios de su lanzamiento racial que elige (tanda 8o); `null` o sin la clave, los que tenía. */
     dominiosRaciales?: number[] | null;
+    /** A dónde van los conjuros diarios adicionales de sus clases; `null` o sin la clave, a donde iban. */
+    conjurosAdicionales?: PersonajeConjuroAdicionalDto[] | null;
     /** Los datos de la ficha que se corrigen tal cual (alineamiento, deidad, edad, altura, peso). */
     personaje?: Partial<Pick<PersonajeCreateRequestDto['personaje'], 'idAlineamiento' | 'deidad' | 'edad' | 'altura' | 'peso'>>;
     /** Las tiradas de PG corregidas: el índice del nivel en `niveles` y la nueva (solo el máster; sin campaña, el dueño). */
@@ -283,9 +285,9 @@ export function esConjuroConocidoDeLaClase(x: any, idConjuro: unknown, idClase: 
 }
 
 /**
- * Quita de `ficha` los aumentos de nivel de lanzador y de clase moldeadora (`progresionLanzador` y `progresionMoldeador`)
- * de los niveles que `sale` dice que se van: la API rechaza el de un nivel que ya no tiene. Lo usan la pérdida de nivel y
- * el intercambio de niveles de una ex clase.
+ * Quita de `ficha` los aumentos de nivel de lanzador y de clase moldeadora (`progresionLanzador` y `progresionMoldeador`) y los
+ * conjuros diarios adicionales (`conjurosAdicionales`) de los niveles que `sale` dice que se van: la API rechaza el de un
+ * nivel que ya no tiene. Lo usan la pérdida de nivel y el intercambio de niveles de una ex clase.
  */
 export function quitarAumentosDeNiveles(ficha: PersonajeCreateRequestDto,
     sale: (s: { idClaseAplicada: number; nivelClaseAplicado: number; }) => boolean): void {
@@ -293,6 +295,8 @@ export function quitarAumentosDeNiveles(ficha: PersonajeCreateRequestDto,
         ficha.progresionLanzador = { selecciones: ficha.progresionLanzador.selecciones.filter((s) => !sale(s)) };
     if (ficha.progresionMoldeador?.selecciones)
         ficha.progresionMoldeador = { selecciones: ficha.progresionMoldeador.selecciones.filter((s) => !sale(s)) };
+    if (ficha.conjurosAdicionales?.selecciones)
+        ficha.conjurosAdicionales = { selecciones: ficha.conjurosAdicionales.selecciones.filter((s) => !sale(s)) };
 }
 
 /**
@@ -382,6 +386,8 @@ export function fichaDeLaCorreccion(entrada: PersonajeCreateRequestDto, cambios:
         nivel.elecciones = [...(nivel.elecciones ?? []),
             { tipo: 'dote', idElemento: d.idDote, idExtra: d.idExtra, origen: d.origen, ...(hueco ? { hueco } : {}) }];
     });
+    if (cambios.conjurosAdicionales)
+        ficha.conjurosAdicionales = { selecciones: cambios.conjurosAdicionales.map((s) => ({ ...s })) };
     if (cambios.dominiosRaciales)
         col.dominiosRaciales = cambios.dominiosRaciales.map((idDominio) => ({ idDominio }));
     COMPETENCIAS_DIRECTAS.forEach(({ clave, campo }) => {

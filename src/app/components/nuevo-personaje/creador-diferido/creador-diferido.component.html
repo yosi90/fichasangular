@@ -1,0 +1,10 @@
+@defer (on immediate) {
+    <app-creador [pestanas]="pestanas"></app-creador>
+} @loading (after 100ms; minimum 300ms) {
+    <p class="creador-cargando" role="status">
+        <mat-icon aria-hidden="true" data-icono="estado">hourglass_top</mat-icon>
+        <span>Cargando…</span>
+    </p>
+} @error {
+    <p class="bloque-error creador-error" role="alert">No se ha podido cargar. Recarga la página para intentarlo de nuevo.</p>
+}

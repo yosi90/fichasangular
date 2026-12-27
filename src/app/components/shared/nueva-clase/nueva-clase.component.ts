@@ -45,6 +45,7 @@ import {
     buildPrerequisitePayload,
     findCatalogName,
     getPrerequisiteCatalogsForTypes,
+    getPrerequisiteDefinition,
     getPrerequisiteTypeOptions,
     TIPOS_PRERREQUISITO_SOLO_PLANTILLA,
 } from '../prerrequisito-editor/prerrequisito-editor.registry';
@@ -55,10 +56,12 @@ import { ArmaService } from 'src/app/services/arma.service';
 import { ArmaduraService } from 'src/app/services/armadura.service';
 import { CLAVES_PRERREQUISITOS, ClaseService } from 'src/app/services/clase.service';
 import { AptitudEspecialService } from 'src/app/services/aptitud-especial.service';
+import { ConjuroCatalogosService } from 'src/app/services/conjuro-catalogos.service';
 import { ConjuroService } from 'src/app/services/conjuro.service';
 import { DeidadService } from 'src/app/services/deidad.service';
 import { DominioService } from 'src/app/services/dominio.service';
 import { DoteService } from 'src/app/services/dote.service';
+import { EnemigoPredilectoService } from 'src/app/services/enemigo-predilecto.service';
 import { EscuelaConjurosService } from 'src/app/services/escuela-conjuros.service';
 import { EspecialService } from 'src/app/services/especial.service';
 import { ExtraService } from 'src/app/services/extra.service';
@@ -67,6 +70,7 @@ import { GrupoArmaduraService } from 'src/app/services/grupo-armadura.service';
 import { HabilidadService } from 'src/app/services/habilidad.service';
 import { IdiomaService } from 'src/app/services/idioma.service';
 import { ManualService } from 'src/app/services/manual.service';
+import { PlantillaService } from 'src/app/services/plantilla.service';
 import { RazaService } from 'src/app/services/raza.service';
 import { RegionService } from 'src/app/services/region.service';
 import { SubtipoService } from 'src/app/services/subtipo.service';
@@ -82,7 +86,8 @@ import { dgsDeClase, tieneTablaPorNivel } from 'src/app/services/utils/clase-niv
 import { Raza } from 'src/app/interfaces/raza';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
 import { nombreCombinacionAlineamiento } from 'src/app/services/utils/alineamiento-contrato';
-import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
+import { CATALOGO_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
+import { extrasDisponiblesDeDote, tiposDeDoteDelCatalogo } from 'src/app/services/utils/dote-mapper';
 import { textoOSinEspecificar } from 'src/app/services/utils/texto-sin-especificar';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA, opcionDeHabilidad, opcionesDeExtrasDeHabilidad } from 'src/app/services/utils/habilidad-extra-visible';
 import { CLAVES_PRERREQUISITOS_INCARNUM } from 'src/app/services/utils/incarnum';
@@ -133,15 +138,16 @@ interface NombreIdItem {
 /**
  * Los campos de una dote o una aptitud por nivel que se devuelven tal cual (`ClaseRelacionNivelRow.conservado`); de ellos,
  * el editor cambia `Cuenta_como_clase` (`cuentaComoDeRelacion`, tanda 8d) y los de las dotes de la tabla de la tanda 9
- * (`Otra_si_la_tiene`, `Dote_extra_de` y `Extra_a_distancia`; regla 6.1 del dictamen; y `Se_pierde_ex`, C1 de su revisión).
+ * (`Otra_si_la_tiene`, `Dote_extra_de` y `Extra_a_distancia`; regla 6.1 del dictamen; `Se_pierde_ex`, C1 de su revisión; y
+ * `Otra_que_la_pida`, la otra que ha de pedir la de la tabla).
  */
 const CAMPOS_CONSERVADOS_NIVEL = [
     'Extra_arma_deidad', 'Id_enemigo_predilecto_fijo', 'Cuenta_como_clase', 'Otra_si_la_tiene', 'Dote_extra_de', 'Extra_a_distancia',
-    'Se_pierde_ex',
+    'Se_pierde_ex', 'Otra_que_la_pida',
 ] as const;
 
 /** Las marcas de una dote de la tabla que pone y quita el editor (`alternarMarcaDeDote`; tanda 9). */
-type MarcaDeDoteDeLaTabla = 'Otra_si_la_tiene' | 'Se_pierde_ex' | 'Extra_a_distancia';
+type MarcaDeDoteDeLaTabla = 'Otra_si_la_tiene' | 'Otra_que_la_pida' | 'Se_pierde_ex' | 'Extra_a_distancia';
 
 /** El extra «Elegir» de una dote de un nivel (`clases_dotes.id_extra` 0; la API lo lee con `Extra_comodin: "elegir"`). */
 const ID_EXTRA_DOTE_ELEGIR = 0;
@@ -200,6 +206,7 @@ interface ClaseRelacionNivelRow {
         Id_enemigo_predilecto_fijo?: number;
         Cuenta_como_clase?: { Id: number; Nombre: string; };
         Otra_si_la_tiene?: boolean;
+        Otra_que_la_pida?: boolean;
         Dote_extra_de?: { Id: number; Nombre: string; };
         Extra_a_distancia?: boolean;
         Se_pierde_ex?: boolean;
@@ -256,6 +263,8 @@ interface ClaseNivelEditor {
     reserva_psionica: number;
     /** La reserva de esencia propia de la clase a ese nivel (total; Magic of Incarnum). */
     reserva_esencia: number;
+    /** Los conjuros diarios que ese nivel da a otra clase lanzadora del personaje (el discípulo del dragón). */
+    conjuros_adicionales: number;
     nivel_max_poder: number;
     /** Los aumentos de clase lanzadora de ese nivel (ids de `aumentos_clase_lanzadora`). */
     aumentos: number[];
@@ -441,6 +450,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     catalogosPendientes = new Map<PrerequisiteCatalogKey, Promise<void>>();
 
     /** El texto de `Mod_salv_conjuros` (el que guarda la base: «Sabiduría», con tilde). */
+    /** Las de la CD de los conjuros que admite la API (`Mod_cd_conjuros`). */
+    readonly caracteristicasDeCd: readonly string[] = ['Inteligencia', 'Sabiduría', 'Carisma'];
     readonly caracteristicas: NombreIdItem[] = [
         { Id: 0, Nombre: 'No aplica' },
         { Id: 1, Nombre: 'Fuerza' },
@@ -500,6 +511,10 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         tipos_criatura: [],
         tipos_dote: [],
     };
+    private readonly caracteristicasPrerrequisito: PrerequisiteCatalogItem[] = [...CATALOGO_CARACTERISTICAS];
+    private variantes: { clave: string; items: PrerequisiteCatalogItem[]; } = { clave: '', items: [] };
+    private otrasClases: { base: Clase[] | null; propia: number; items: OpcionCatalogo[]; } = { base: null, propia: 0, items: [] };
+    private compatiblesPosibles: { base: OpcionCatalogo[] | null; clave: string; items: OpcionCatalogo[]; } = { base: null, clave: '', items: [] };
     private opcionesExtraDotePorId = new Map<number, PrerequisiteCatalogItem[]>();
 
     readonly prerrequisitosCatalogContext: PrerequisiteCatalogContext = {
@@ -510,6 +525,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         admiteArmaDeidad: () => true,
         // El tope de una característica (los requisitos de criatura: «Inteligencia de 3 a 10»).
         admiteMaximoDeCaracteristica: () => true,
+        admiteCamposDeClase: () => true,
+        getCatalogByKey: (clave) => this.catalogoPorClave(clave),
         getGlobalExtraOptions: () => this.catalogosPrerrequisito['extras'],
         habilidadPermiteExtra: (idHabilidad) => this.habilidadesBase.some((item) => item.Id_habilidad === this.entero(idHabilidad) && item.Soporta_extra),
         getHabilidadExtraOptions: (idHabilidad) => opcionesDeExtrasDeHabilidad(this.habilidadesBase, idHabilidad),
@@ -537,6 +554,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         reflejos_id: [2, [Validators.required, Validators.min(1)]],
         voluntad_id: [2, [Validators.required, Validators.min(1)]],
         mod_salv_conjuros: ['No aplica'],
+        // La característica de la CD de sus conjuros, si no es la de lanzarlos; vacía, la misma.
+        mod_cd_conjuros: [''],
         prestigio: [false],
         es_predilecta: [false],
         multiclase_restringida: [false],
@@ -558,6 +577,9 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         tabla_propia: [false],
         // Si la clase da reserva de esencia propia por nivel (el campeón incandescente): enseña su columna.
         esencia_propia: [false],
+        // Si da conjuros diarios adicionales a otra clase lanzadora: enseña su columna.
+        conjuros_adicionales: [false],
+        competencia_arma_deidad: [false],
         aumenta_clase_lanzadora: [false],
         rol_dps: [false],
         rol_tanque: [false],
@@ -614,6 +636,9 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         private prerrequisitosTiposSvc: PrerrequisitosTiposService,
         private razaCatalogosSvc: RazaCatalogosService,
         private deidadSvc: DeidadService,
+        private plantillaSvc: PlantillaService,
+        private conjuroCatalogosSvc: ConjuroCatalogosService,
+        private enemigoPredilectoSvc: EnemigoPredilectoService,
     ) { }
 
     ngOnInit(): void {
@@ -668,6 +693,10 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
     }
 
     /** Si la clase da reserva de esencia propia por nivel (`Desglose_niveles[].Reserva_esencia`). */
+    get daConjurosAdicionales(): boolean {
+        return this.form.controls.conjuros_adicionales.value === true;
+    }
+
     get esenciaPropia(): boolean {
         return this.form.controls.esencia_propia.value === true;
     }
@@ -862,8 +891,14 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
 
     /** Las clases que se pueden añadir como compatibles: las del catálogo, sin ella misma ni las que ya están. */
     get opcionesCompatibles(): OpcionCatalogo[] {
-        const fuera = new Set([this.entero(this.idClase), ...this.compatiblesMulticlase.map((item) => item.Id)]);
-        return opcionesDeCatalogo(this.clasesCatalogo.filter((item) => this.entero(item.Id) > 0 && !fuera.has(this.entero(item.Id))));
+        const fuera = new Set(this.compatiblesMulticlase.map((item) => item.Id));
+        const opciones = this.opcionesCondicion;
+        const { base, clave, items } = this.compatiblesPosibles;
+        const nueva = [...fuera].join(',');
+        if (base === opciones && clave === nueva)
+            return items;
+        this.compatiblesPosibles = { base: opciones, clave: nueva, items: opciones.filter((item) => !fuera.has(item.id)) };
+        return this.compatiblesPosibles.items;
     }
 
     anadirCompatible(id: number): void {
@@ -878,10 +913,19 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         this.compatiblesMulticlase = this.compatiblesMulticlase.filter((item) => item.Id !== this.entero(id));
     }
 
-    /** Las clases que pueden ser la condición de una compatible o de una familia: las del catálogo, sin ella misma. */
+    /**
+     * Las clases que pueden ser la condición de una compatible o de una familia: las del catálogo, sin ella misma. La
+     * misma lista mientras no cambia el catálogo: la piden muchas filas en cada pasada.
+     */
     get opcionesCondicion(): OpcionCatalogo[] {
         const propia = this.entero(this.idClase);
-        return opcionesDeCatalogo(this.clasesCatalogo.filter((item) => this.entero(item.Id) > 0 && this.entero(item.Id) !== propia));
+        if (this.otrasClases.base !== this.clasesCatalogo || this.otrasClases.propia !== propia)
+            this.otrasClases = {
+                base: this.clasesCatalogo,
+                propia,
+                items: opcionesDeCatalogo(this.clasesCatalogo.filter((item) => this.entero(item.Id) > 0 && this.entero(item.Id) !== propia)),
+            };
+        return this.otrasClases.items;
     }
 
     /** La condición de una compatible («solo con niveles de…»: el pícaro del paladín inquisidor azote de sombras); 0, ninguna. */
@@ -1026,12 +1070,19 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
      * Pone o quita una marca de la dote de la fila (tanda 9): `Otra_si_la_tiene`, si el personaje ya la tiene, elige otra en
      * su lugar; `Se_pierde_ex` (C1 de su revisión), la clase ex la pierde (las de una clase de prestigio, siempre, *El arcano
      * completo*, pág. 17; las de una básica, si su manual lo dice); `Extra_a_distancia`, su extra solo de un arma a
-     * distancia (pide `Dote_extra_de`).
+     * distancia (pide `Dote_extra_de`); `Otra_que_la_pida`, la otra ha de tener la de la tabla entre sus prerrequisitos
+     * (pide `Otra_si_la_tiene`, y se va con ella).
      */
     alternarMarcaDeDote(row: ClaseRelacionNivelRow, marca: MarcaDeDoteDeLaTabla): void {
-        const { [marca]: antes, ...resto } = row.conservado;
-        const admite = marca !== 'Extra_a_distancia' || !!resto.Dote_extra_de;
-        row.conservado = antes || !admite ? resto : { ...resto, [marca]: true };
+        const antes = row.conservado[marca] === true;
+        const conservado = { ...row.conservado, [marca]: true };
+        if (antes)
+            delete conservado[marca];
+        if (!conservado.Dote_extra_de)
+            delete conservado.Extra_a_distancia;
+        if (!conservado.Otra_si_la_tiene)
+            delete conservado.Otra_que_la_pida;
+        row.conservado = conservado;
     }
 
     /**
@@ -1510,6 +1561,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             Puntos_habilidad: { Id: this.entero(raw.puntos_habilidad_id), Valor: 0 },
             Nivel_max_claseo: nivelMax,
             Mod_salv_conjuros: this.texto(raw.mod_salv_conjuros, 'No aplica'),
+            Mod_cd_conjuros: this.texto(raw.mod_cd_conjuros) || null,
+            Competencia_arma_deidad: raw.competencia_arma_deidad === true,
             Conjuros: {
                 Dependientes_alineamiento: raw.conjuros_dependientes_alineamiento === true,
                 Divinos: raw.conjuros_divinos === true,
@@ -1918,6 +1971,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             nivel_max_poder_accesible_nivel_lanzadorPsionico: this.entero(nivel.nivel_max_poder, -1),
             Reserva_psionica: this.entero(nivel.reserva_psionica),
             Reserva_esencia: this.esenciaPropia ? Math.max(0, this.entero(nivel.reserva_esencia)) : 0,
+            Conjuros_diarios_adicionales: this.daConjurosAdicionales ? Math.max(0, this.entero(nivel.conjuros_adicionales)) : 0,
             Aumentos_clase_lanzadora: [...nivel.aumentos].sort((a, b) => a - b).map((id) => ({
                 Id: id,
                 Nombre: this.aumentosClaseLanzadoraCatalogo.find((item) => item.Id === id)?.Nombre ?? '',
@@ -1936,6 +1990,8 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                 Id_especial_requerido: this.entero(row.id_especial_requerido),
                 Id_dote_requerida: this.entero(row.id_dote_requerida),
                 ...row.conservado,
+                // Siempre: sin la clave, la API conserva la que tenía.
+                Otra_que_la_pida: row.conservado.Otra_que_la_pida === true,
             })),
             Especiales: this.relacionesRows.filter((row) => row.tipo === 'especial' && row.nivel === nivel.nivel && this.entero(row.id) > 0).map((row) => {
                 const especial = this.especiales.find((item) => item.Id === this.entero(row.id));
@@ -2123,6 +2179,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             this.dotes = this.ordenar(items ?? []);
             this.opcionesDotes = opcionesDeCatalogo(this.dotes.filter((item) => this.entero(item.Id) > 0));
             this.catalogosPrerrequisito['dotes'] = this.toCatalog(items, 'Id', 'Nombre');
+            this.catalogosPrerrequisito['tipos_dote'] = this.toCatalog(tiposDeDoteDelCatalogo(items), 'Id', 'Nombre');
             this.actualizarOpcionesExtraDote(items ?? []);
         });
         this.especialSvc.getEspeciales().pipe(takeUntil(this.destroy$)).subscribe((items) => {
@@ -2188,6 +2245,9 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             reflejos_id: this.entero(clase.Salvaciones?.Reflejos?.Id, this.inferirSalvacionId(clase.Desglose_niveles, 'Reflejos')),
             voluntad_id: this.entero(clase.Salvaciones?.Voluntad?.Id, this.inferirSalvacionId(clase.Desglose_niveles, 'Voluntad')),
             mod_salv_conjuros: clase.Mod_salv_conjuros ?? 'No aplica',
+            mod_cd_conjuros: clase.Mod_cd_conjuros ?? '',
+            competencia_arma_deidad: clase.Competencia_arma_deidad === true,
+            conjuros_adicionales: (clase.Desglose_niveles ?? []).some((nivel) => this.entero(nivel.Conjuros_diarios_adicionales) > 0),
             prestigio: clase.Prestigio === true,
             es_predilecta: clase.Es_predilecta === true,
             multiclase_restringida: clase.Multiclase_restringida === true,
@@ -2307,6 +2367,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                 nivel,
                 reserva_psionica: this.entero(source?.Reserva_psionica),
                 reserva_esencia: this.entero(source?.Reserva_esencia),
+                conjuros_adicionales: this.entero(source?.Conjuros_diarios_adicionales),
                 nivel_max_poder: this.entero(source?.Nivel_max_poder_accesible_nivel_lanzadorPsionico, -1),
                 aumentos: (source?.Aumentos_clase_lanzadora ?? []).map((item) => this.entero(item.Id)).filter((id) => id > 0),
                 requisitosAumentos: Object.fromEntries((source?.Aumentos_clase_lanzadora ?? [])
@@ -2376,6 +2437,7 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                 nivel,
                 reserva_psionica: 0,
                 reserva_esencia: 0,
+                conjuros_adicionales: 0,
                 nivel_max_poder: -1,
                 aumentos: [],
                 conjuros_diarios: {},
@@ -2436,6 +2498,9 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
             reflejos_id: 2,
             voluntad_id: 2,
             mod_salv_conjuros: 'No aplica',
+            mod_cd_conjuros: '',
+            competencia_arma_deidad: false,
+            conjuros_adicionales: false,
             prestigio: false,
             es_predilecta: false,
             multiclase_restringida: false,
@@ -2568,6 +2633,12 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
                 this.alineamientoSvc.getAlineamientosCombinacionesCatalogo().pipe(take(1)).subscribe({ next: (items: any[]) => done(this.toCatalog((items ?? []).map((item) => ({ Id: item?.Id, Nombre: nombreCombinacionAlineamiento(item) })), 'Id', 'Nombre')), error: () => done([]) });
             } else if (key === 'aptitudes_especiales') {
                 this.aptitudEspecialSvc.getAptitudesEspeciales().pipe(take(1)).subscribe({ next: (items) => done(this.toCatalog(items, 'Id', 'Nombre')), error: () => done([]) });
+            } else if (key === 'descriptores') {
+                this.conjuroCatalogosSvc.getDescriptores().pipe(take(1)).subscribe({ next: (items) => done(this.toCatalog(items, 'Id', 'Nombre')), error: () => done([]) });
+            } else if (key === 'enemigos_predilectos') {
+                this.enemigoPredilectoSvc.getEnemigosPredilectos().pipe(take(1)).subscribe({ next: (items) => done(this.toCatalog(items, 'Id', 'Nombre')), error: () => done([]) });
+            } else if (key === 'plantillas') {
+                this.plantillaSvc.getPlantillas().pipe(take(1)).subscribe({ next: (items) => done(this.toCatalog(items, 'Id', 'Nombre')), error: () => done([]) });
             } else if (key === 'deidades') {
                 this.deidadSvc.getDeidades().pipe(take(1)).subscribe({ next: (items) => done(this.toCatalog(items, 'Id', 'Nombre')), error: () => done([]) });
             } else if (key === 'dominios') {
@@ -2594,48 +2665,34 @@ export class NuevaClaseComponent implements OnInit, OnDestroy, OnChanges, Editor
         return promise.finally(() => this.catalogosPendientes.delete(key));
     }
 
+    /** El catálogo del que elige un tipo: el primero de los suyos en el registro; las actitudes y las características, los suyos. */
     private getCatalogoPrerrequisito(type: PrerequisiteType): PrerequisiteCatalogItem[] {
         if (type === 'actitud_prohibido' || type === 'actitud_requerido')
             return this.actitudesCatalogo;
-        if (type === 'genero')
-            return this.catalogosPrerrequisito['generos'];
-        if (type === 'alineamiento_prohibido' || type === 'alineamiento_requerido')
-            return this.catalogosPrerrequisito['alineamientos'];
-        if (type === 'competencia_arma')
-            return this.catalogosPrerrequisito['armas'];
-        if (type === 'competencia_armadura')
-            return this.catalogosPrerrequisito['armaduras'];
-        if (type === 'competencia_grupo_arma')
-            return this.catalogosPrerrequisito['grupos_arma'];
-        if (type === 'competencia_grupo_armadura')
-            return this.catalogosPrerrequisito['grupos_armadura'];
-        if (type === 'conjuro_conocido' || type === 'conocer_poder_psionico')
-            return this.catalogosPrerrequisito['conjuros'];
-        if (type === 'dominio')
-            return this.catalogosPrerrequisito['dominios'];
-        if (type === 'dote')
-            return this.catalogosPrerrequisito['dotes'];
-        if (type === 'escuela_nivel')
-            return this.catalogosPrerrequisito['escuelas'];
-        if (type === 'habilidad')
-            return this.catalogosPrerrequisito['habilidades'];
-        if (type === 'idioma')
-            return this.catalogosPrerrequisito['idiomas'];
-        if (type === 'aptitud_especial')
-            return this.catalogosPrerrequisito['aptitudes_especiales'];
-        if (type === 'clase_especial')
-            return this.catalogosPrerrequisito['especiales'];
-        if (type === 'raza' || type === 'no_raza')
-            return this.catalogosPrerrequisito['razas'];
-        if (type === 'deidad')
-            return this.catalogosPrerrequisito['deidades'];
-        if (type === 'subtipo')
-            return this.catalogosPrerrequisito['subtipos'];
-        if (type === 'tamano_maximo' || type === 'tamano_minimo')
-            return this.catalogosPrerrequisito['tamanos'];
-        if (type === 'tipo_criatura')
-            return this.catalogosPrerrequisito['tipos_criatura'];
-        return [];
+        if (type === 'caracteristica')
+            return this.caracteristicasPrerrequisito;
+        const [clave] = getPrerequisiteDefinition(type).requiredCatalogs;
+        return clave ? this.catalogoPorClave(clave) : [];
+    }
+
+    /** El de un campo propio de un tipo, por su clave; el de las variantes sale de la tabla de la clase. */
+    private catalogoPorClave(clave: PrerequisiteCatalogKey): PrerequisiteCatalogItem[] {
+        return clave === 'variantes' ? this.variantesDeLaClase() : this.catalogosPrerrequisito[clave] ?? [];
+    }
+
+    /**
+     * Las aptitudes de la tabla entre las que se elige (las opcionales) y las que ya nombra algún prerrequisito: las que pueden hacer
+     * una variante (`Variante`; el señor de los animales). La misma lista mientras no cambian.
+     */
+    private variantesDeLaClase(): PrerequisiteCatalogItem[] {
+        const nombradas = new Set(this.prerrequisitosEditor.map((fila) => this.entero(fila.campos?.['Variante'])));
+        const porId = new Map(this.relacionesRows
+            .filter((row) => row.tipo === 'especial' && this.entero(row.id) > 0 && (this.entero(row.opcional) > 0 || nombradas.has(this.entero(row.id))))
+            .map((row) => [this.entero(row.id), row.busqueda]));
+        const clave = JSON.stringify([...porId]);
+        if (clave !== this.variantes.clave)
+            this.variantes = { clave, items: this.ordenarCatalog(Array.from(porId, ([id, nombre]) => ({ id, nombre }))) };
+        return this.variantes.items;
     }
 
     private getNombreCatalogo(tipo: PrerequisiteType, id: number): string {

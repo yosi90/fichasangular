@@ -148,7 +148,7 @@ export class RazaEdadesComponent {
         if (CAMPOS_ANULABLES.has(campo) && texto === '')
             (fila as any)[campo] = null;
         else
-            (fila as any)[campo] = campo === 'espacio' || campo === 'vd' ? toNumber(texto) : toInt(texto);
+            (fila as any)[campo] = campo === 'espacio' || campo === 'alcance' || campo === 'vd' ? toNumber(texto) : toInt(texto);
         this.cambio.emit();
     }
 

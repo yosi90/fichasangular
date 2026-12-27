@@ -803,9 +803,8 @@ describe('DetallesClaseComponent', () => {
         expect(texto()).not.toContain('Conjuros que da una aptitud');
     });
 
-    it('enseña el prerrequisito «flag» detrás de los grupos y las competencias pedidas como enlaces', () => {
+    it('enseña las competencias pedidas como enlaces', () => {
         component.clase = crearClaseMock({
-            Prerrequisitos_flags: { habilidad_clase: true },
             Prerrequisitos: {
                 ...crearClaseMock().Prerrequisitos,
                 competencia_armadura: [{ Id_armadura: 5, Armadura: 'Escudo pesado', Opcional: 0, Frase: 'Competencia con escudo pesado' }],
@@ -814,11 +813,26 @@ describe('DetallesClaseComponent', () => {
         fixture.detectChanges();
 
         expect(titulos()).toContain('Prerrequisitos');
-        expect(texto()).toContain('Habilidad de clase');
         const spy = spyOn(component.armaduraDetallesId, 'emit');
         enlace('Competencia con escudo pesado').click();
         expect(spy).toHaveBeenCalledWith(5);
     });
+
+    it('enseña la característica de la CD si no es la de lanzarlos, el arma de su deidad y los conjuros adicionales de cada nivel', () => {
+        const base = crearClaseMock();
+        component.clase = crearClaseMock({
+            Mod_salv_conjuros: 'Sabiduría', Mod_cd_conjuros: 'Carisma', Competencia_arma_deidad: true,
+            Conjuros: { ...base.Conjuros, Divinos: true },
+            Desglose_niveles: base.Desglose_niveles.map((n, i) => ({ ...n, Conjuros_diarios_adicionales: i === 0 ? 1 : 0 })),
+        });
+        fixture.detectChanges();
+        expect(valor('Característica para lanzarlos')).toBe('Sabiduría');
+        expect(valor('Salvación de conjuros')).toBe('Carisma');
+        expect(texto()).toContain('El arma predilecta de su deidad');
+        expect(texto()).toContain('Conjuros diarios adicionales');
+        expect(component.filasTabla[0].conjurosAdicionales).toBe('+1');
+    });
+
     it('una clase de moldeador enseña su moldeado, su tabla por nivel, los chakras y su lista de fusiones (Magic of Incarnum)', () => {
         component.clase = crearClaseMock({ Moldeado: normalizarClaseMoldeado(moldeadoEncarnadoApi()) });
         fixture.detectChanges();

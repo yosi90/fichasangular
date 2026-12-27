@@ -147,6 +147,26 @@ describe('Reglas épicas, tanda 9: las dotes de la tabla de la clase (regla 6.1 
         expect(conElla.getDotesPendientes().map((p) => [p.fuente, p.origen, p.tipoPermitido])).toEqual([['adicional', 'Mágico de guerra nivel 1', null]]);
     });
 
+    it('con `Otra_que_la_pida`, solo una que tenga la de la tabla entre sus prerrequisitos (el guerrero de las púas); también al corregirla', () => {
+        const service = motor();
+        const fila = { Dote: { Id: 30, Nombre: 'Combate con dos armas' }, Nivel: 1, Otra_si_la_tiene: true, Otra_que_la_pida: true };
+        const clase = normalizeClase({ Id: 50, Nombre: 'Guerrero de las púas', Desglose_niveles: [{ Nivel: 1, Dotes: [{ ...fila, Id_extra: null, Extra: 'No aplica' }] }] });
+        service.setCatalogoClases([clase]);
+        const pj = service.PersonajeCreacion;
+        pj.DotesContextuales = [contextual(30, 'Combate con dos armas', 0, '', 'Dote adicional por nivel 1')] as any;
+        (service as any).aplicarDotesNivelClase(clase, 1, clase.Desglose_niveles[0].Dotes);
+        const [pendiente] = service.getDotesPendientes();
+        const motivo = (d: Dote, hueco: unknown) => (service as any).crearCandidatoDote(d, hueco)?.evaluacion.razones[0] ?? null;
+        const defensa = dote({ Id: 60, Nombre: 'Defensa con dos armas', Prerrequisitos: { dote: [{ Id_dote_prerrequisito: 30, Opcional: 0 }] } as any });
+        const alerta = dote({ Id: 61, Nombre: 'Alerta' });
+        const fuera = 'En este hueco solo va una dote que tenga Combate con dos armas entre sus prerrequisitos.';
+        expect([motivo(defensa, pendiente), motivo(alerta, pendiente)]).toEqual([null, fuera]);
+
+        pj.desgloseClases = [{ Id: 50, Nombre: 'Guerrero de las púas', Nivel: 1 }] as any;
+        const origen = (service as any).construirOrigenDoteDesdePendiente(pendiente);
+        expect(motivo(alerta, service.registrarDoteEnLugarDe({ idDote: 60, idExtra: 0, origen }, null))).toBe(fuera);
+    });
+
     it('su extra, de los que tiene con otra dote y, con «solo a distancia», de un arma con la que ataca a distancia', () => {
         const service = motor();
         service.PersonajeCreacion.DotesContextuales = [

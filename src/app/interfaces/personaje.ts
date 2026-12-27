@@ -36,6 +36,7 @@ import {
     PersonajeModificadorEquipoDto,
     PersonajeParteDto,
     PersonajeProgresionLanzadorDto,
+    PersonajeConjurosAdicionalesDto,
     PersonajeProgresionMoldeadorDto,
     PersonajePuntosPoderDto,
     PersonajeReservaPsionicaDto,
@@ -245,6 +246,9 @@ export interface LanzamientoRacialPersonaje {
     nivelLanzador: number | null;
     caracteristicaLanzamiento: string | null;
     modificadorLanzamiento: number | null;
+    /** La de la CD de sus conjuros y su modificador (desde la API 1.107.0). */
+    caracteristicaCd?: string | null;
+    modificadorCd?: number | null;
     conjurosDiarios: PersonajeConjurosDiariosNivelDto[];
     listas: ListaLanzamientoRaza[];
     /** Los dominios que elige entre las candidatas de su raza (tanda 8o), o `null` si su raza no elige ninguno. */
@@ -327,6 +331,8 @@ export interface Personaje extends PersonajeSimple {
     ProgresionLanzador?: PersonajeProgresionLanzadorDto;
     /** Los aumentos de clase moldeadora elegidos (`progresionMoldeador` de la ficha y del alta). */
     ProgresionMoldeador?: PersonajeProgresionMoldeadorDto;
+    /** A dónde fue cada conjuro diario adicional de sus clases (`conjurosAdicionales`). */
+    ConjurosAdicionales?: PersonajeConjurosAdicionalesDto;
     Niveles_lanzador?: PersonajeNivelLanzadorResumen[];
     /**
      * Solo en la creación: el orden en que se tomaron sus niveles de clase (`aplicarSiguienteNivelClase`), para mandarlo
@@ -342,8 +348,11 @@ export interface Personaje extends PersonajeSimple {
          * con tabla (el engendro vampírico 5.º, 3).
          */
         Dgs?: number;
-        /** La característica de la CD de sus conjuros; `null` o sin dato si no lanza. */
+        /** La característica con la que lanza sus conjuros; `null` o sin dato si no lanza. */
         Caracteristica_lanzamiento?: string | null;
+        /** La de la CD de sus conjuros (la misma, salvo `Mod_cd_conjuros` de la clase) y su modificador; sin ella, la de lanzarlos. */
+        Caracteristica_cd?: string | null;
+        Modificador_cd?: number | null;
         /** Solo en la ficha de la API (desde 2026-10-26): su nivel de lanzador, sus conjuros al día y sus puntos de poder. */
         Nivel_lanzador?: number | null;
         /** Lo que le suman sus rasgos a ese nivel de lanzador (krau, el sigilo de poder del iluminiano), con su rasgo. */

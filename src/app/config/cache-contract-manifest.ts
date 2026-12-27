@@ -92,7 +92,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 45, con las dotes de la 44 dentro (API 1.86.0).
     // 46, con las dotes de la 45 dentro (API 1.87.0).
     // 47, con las dotes de la 46 dentro (API 1.88.0).
-    { key: "monstruos", label: "Monstruos", schemaVersion: 49 },
+    // 50, con `Lanzamiento` (los que lanzan conjuros como una clase).
+    { key: "monstruos", label: "Monstruos", schemaVersion: 50 },
     // El índice ligero de los monstruos (`MonstruosIndice/<id>`; catalogos.md, «El índice ligero de los monstruos»):
     // lo que leen el listado, la búsqueda global y los selectores; el detalle, de `Monstruos/<id>` (2026-11-26).
     // 2 con `Montura`: alguna fila de su lista es de una montura (tanda 8j; API 1.55.0).
@@ -159,13 +160,15 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 57, con `Linea_de_sangre`, `Armadura_natural`, `Otra_si_la_tiene`, `Se_suma`, la medida `linea`, `Alternativa` y
     // `Condicion` en sus raciales (las líneas de sangre; API 1.82.0).
     // 58, con `Como_terrestre` en la velocidad de la progresión de sus raciales (API 1.83.0).
-    { key: "razas", label: "Razas", schemaVersion: 61 },
+    // 63, con lo que dice el lanzamiento de su monstruo.
+    { key: "razas", label: "Razas", schemaVersion: 63 },
     { key: "manuales", label: "Manuales", schemaVersion: 1 },
     { key: "manuales_asociados", label: "Manuales asociados", schemaVersion: 3 },
     // 4 con `Habilidades_caracteristica` (el muerto viviente, Carisma en Concentración; N1, 2026-12-04).
     // 6 con `Dg_por_vd_avance` y `Pg_por_tamano` (API 1.33.0).
     // 7, con `Vulnerabilidades_energia` e `Inmunidades_energia` en cada uno de sus `Rasgos` (E8 de la revisión del máster de la 8z; API 1.70.0).
-    { key: "tipos_criatura", label: "Tipos de criatura", schemaVersion: 7 },
+    // 8, con `Recibe_críticos` y `Puede_ser_flanqueado` del derecho.
+    { key: "tipos_criatura", label: "Tipos de criatura", schemaVersion: 8 },
     // 8 con `Por_reserva_esencia` (el incarnum; API 1.30.0).
     // 9, con `Vulnerabilidades_energia` e `Inmunidades_energia` del subtipo y de sus rasgos (tanda 8z; API 1.70.0).
     // 10, con `Por_ser_psionico` (el psiónico; API 1.83.0).
@@ -178,7 +181,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 9, con `Espontaneo_con` en sus `Nivel_clase` (las aptitudes con las que es espontáneo: curar e infligir heridas en el
     // clérigo, según su energía; tanda 11; API 1.76.0).
     // 10 con `Niveles_lanzador_minimos` (API 1.99.0); 11 con `Vale_para` (API 1.100.0).
-    { key: "conjuros", label: "Conjuros", schemaVersion: 11 },
+    // 13, con `Heredado` en `Nivel_clase` y `Epico`.
+    { key: "conjuros", label: "Conjuros", schemaVersion: 13 },
     { key: "extras", label: "Extras", schemaVersion: 2 },
     // 21 con `Incarnum.Fusiones_en_chakra` (Chakra doble; tanda 3 de Magic of Incarnum, 2026-12-04): la del backend.
     // 22 con `Solo_epica` en cada uno de sus `Tipos` y `Modificadores.Pg_por_dg_divisor` (la dote épica como regla, tanda 2 de las reglas épicas; API 1.39.0).
@@ -280,7 +284,9 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 67, con `Linea_de_sangre` (la clase de los niveles de una línea de sangre; API 1.82.0).
     // 68, con `Raciales` y `Tipo_criatura` en los `Especiales` de sus niveles (lo que da una aptitud de clase; API 1.83.0).
     // 71, con los rangos en una habilidad personalizada en `rangos_habilidad` (`Custom`) (API 1.88.0).
-    { key: "clases", label: "Clases", schemaVersion: 74 },
+    // 76, con las familias de requisitos que comparten con las dotes, `Variante`, `En_su_lista`, `Conjuros_diarios_adicionales`, `Otra_que_la_pida`,
+    // `Mod_cd_conjuros` y `Competencia_arma_deidad` (API 1.107.0); 75, con `Listas_de_origen` y `Heredado`.
+    { key: "clases", label: "Clases", schemaVersion: 76 },
     // 11 con `Enemigos_predilectos` en cada especial (la misma lista): la del backend.
     // Especiales 11 con `Esencia.Capacidad_divisor_nivel_clase` (la capacidad del receptáculo por nivel de clase; API 1.28.0).
     // 12 con `Se_pierde` (`{ Armadura, Escudo, Carga }`: con qué pierde lo que suma a la CA y a la velocidad; API 1.31.0).
@@ -340,12 +346,15 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 8 con `Energia` en cada `Tipos_dano` (`tipos_daños.energia`; correcciones del máster a la tanda 8h; API 1.53.0).
     { key: "equipo_catalogos", label: "Catálogos del equipo", schemaVersion: 9 },
     { key: "materiales", label: "Materiales", schemaVersion: 2 },
-    { key: "municiones", label: "Munición", schemaVersion: 1 },
+    // 2, con `Magica`.
+    { key: "municiones", label: "Munición", schemaVersion: 2 },
     // 2 con el tipo de cada modificador en la forma de todos (2026-11-12); 3 con `Epica` y `Aptitudes_previas` (API 1.78.0);
     // 6 con `Mejora_de_objeto` (API 1.98.0).
-    { key: "encantamientos", label: "Aptitudes especiales de armas y armaduras", schemaVersion: 6 },
+    // 7, con `Aplica_a.Solo_arrojadizas`.
+    { key: "encantamientos", label: "Aptitudes especiales de armas y armaduras", schemaVersion: 7 },
     { key: "conjuntos_objetos", label: "Conjuntos de objetos", schemaVersion: 1 },
-    { key: "grupos_armas", label: "Grupos de armas", schemaVersion: 2 },
+    // 3, con `Manejo` (API 1.107.0).
+    { key: "grupos_armas", label: "Grupos de armas", schemaVersion: 3 },
     { key: "grupos_armaduras", label: "Grupos de armaduras", schemaVersion: 1 },
     // 3 con `Solo_con_competencia` en sus `Dotes` (C10 de la revisión del máster del lote 1: Antepasado venerado; sin
     // publicar, API 1.72.0).

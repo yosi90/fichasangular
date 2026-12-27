@@ -50,6 +50,16 @@ describe('prerrequisito-frase', () => {
         expect(grupos[0].opcional).toBeTrue();
     });
 
+    it('los de una variante de la clase van juntos, detrás, sin mezclarse con los grupos de alternativas (el señor de los animales)', () => {
+        const Variante = { Id: 70, Nombre: 'señor de los primates' };
+        const grupos = agruparPrerrequisitos({
+            rangos_habilidad: [{ Rangos: 8, Opcional: 0, Frase: 'Trato con animales 8 rangos' }, { Rangos: 4, Opcional: 1, Frase: 'Trepar 4 rangos (con señor de los primates)', Variante }],
+            dote_elegida: [{ Id_dote: 5, Opcional: 1, Frase: 'Soltura con un arma (impacto sin arma)', Variante }],
+        });
+        expect(grupos.map((g) => [g.titulo, g.condiciones.map((c) => c.frase)])).toEqual([
+            ['Obligatorios', ['Trato con animales 8 rangos']], ['Señor de los primates', ['Trepar 4 rangos', 'Soltura con un arma (impacto sin arma)']]]);
+    });
+
     it('las alternativas con la misma frase salen una vez (las parejas de raza y región)', () => {
         const grupos = agruparPrerrequisitos({
             region: [

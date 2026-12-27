@@ -2,10 +2,11 @@ import { Clase, ClasePrerrequisitos } from 'src/app/interfaces/clase';
 import { PrerrequisitoItem } from 'src/app/interfaces/prerrequisito';
 import { PrerequisiteRowModel, PrerequisiteType } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-editor.models';
 import { CampoDeFormulario } from 'src/app/components/shared/insercion-marco/errores-de-formulario';
-import { getPrerequisiteDefinition } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-editor.registry';
+import { getPrerequisiteDefinition, tienePrerequisiteDefinition } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-editor.registry';
 import { ClavesDeLectura, filaDeLectura, partesDeLectura } from 'src/app/components/shared/prerrequisito-editor/prerrequisito-lectura';
 import { CLAVES_PRERREQUISITOS_INCARNUM } from './incarnum';
 import { toText } from './normalizacion';
+import { frasePrerrequisito } from './prerrequisito-frase';
 
 /**
  * «Modificar clase» (hito 5 del roadmap de inserciones, 2026-10-31): los prerrequisitos de `GET /clases/<id>` como filas
@@ -71,6 +72,7 @@ export const CAMPOS_CLASE: Readonly<Record<string, CampoDeClase>> = {
     'Conjuros.Conocidos_total': { etiqueta: 'Conocidos en total', paso: 0, control: 'conocidos_total' },
     'Conjuros.Conocidos_nivel_a_nivel': { etiqueta: 'Conocidos por nivel', paso: 0, control: 'conocidos_nivel' },
     Mod_salv_conjuros: { etiqueta: 'Salvación de los conjuros', paso: 0, control: 'mod_salv_conjuros' },
+    Mod_cd_conjuros: { etiqueta: 'CD de sus conjuros', paso: 0, control: 'mod_cd_conjuros' },
     Aumenta_clase_lanzadora: { etiqueta: 'Aumenta clase lanzadora', paso: 0, control: 'aumenta_clase_lanzadora' },
     'Ataque_base.Id': { etiqueta: 'Ataque base', paso: 1, control: 'id_ataque_base' },
     'Salvaciones.Fortaleza.Id': { etiqueta: 'Fortaleza', paso: 1, control: 'fortaleza_id' },
@@ -79,6 +81,7 @@ export const CAMPOS_CLASE: Readonly<Record<string, CampoDeClase>> = {
     // También `400 tabla_de_niveles_incompleta` y `tabla_de_niveles_no_valida`: la tabla de DG, dotes y armadura natural.
     Desglose_niveles: { etiqueta: 'Progresión', paso: 1 },
     Competencias: { etiqueta: 'Competencias', paso: 2 },
+    Competencia_arma_deidad: { etiqueta: 'El arma predilecta de su deidad', paso: 2, control: 'competencia_arma_deidad' },
     Idiomas: { etiqueta: 'Idiomas automáticos', paso: 2 },
     Idiomas_adicionales: { etiqueta: 'Idiomas adicionales', paso: 2 },
     Habilidades: { etiqueta: 'Habilidades', paso: 3 },
@@ -91,6 +94,7 @@ export const CAMPOS_CLASE: Readonly<Record<string, CampoDeClase>> = {
     'Desglose_niveles.Conjuros_diarios': { etiqueta: 'Conjuros diarios', paso: 4 },
     'Desglose_niveles.Conjuros_conocidos_nivel_a_nivel': { etiqueta: 'Conjuros conocidos por nivel', paso: 4 },
     'Desglose_niveles.Conjuros_conocidos_total': { etiqueta: 'Conjuros conocidos en total', paso: 4 },
+    'Desglose_niveles.Conjuros_diarios_adicionales': { etiqueta: 'Conjuros diarios adicionales', paso: 1 },
     'Desglose_niveles.Dotes': { etiqueta: 'Dotes por nivel', paso: 5 },
     'Desglose_niveles.Especiales': { etiqueta: 'Especiales por nivel', paso: 5 },
     // La ex clase (`400 ex_especial_ajeno`: una aptitud que pierde y la clase no da).
@@ -185,8 +189,8 @@ export function clavesPrerrequisitoEditablesDeClase(claves: readonly (keyof Clas
 }
 
 /**
- * Las claves con las que la clase lee algún tipo distinto de la tabla común (`prerrequisito-lectura.ts`): el género, de
- * `Genero`; el ataque base y el nivel de la escuela, de `Cantidad`, y los rangos de la habilidad, de `Rangos`.
+ * Las claves con las que la clase lee algún tipo distinto de la tabla común (`prerrequisito-lectura.ts`): el ataque base
+ * y el nivel de la escuela, de `Cantidad`, y los rangos de la habilidad, de `Rangos`.
  */
 export const LECTURA_DE_CLASE: ClavesDeLectura = {
     id: { genero: 'Genero' },
@@ -198,7 +202,8 @@ export const LECTURA_DE_CLASE: ClavesDeLectura = {
 };
 
 /**
- * Un prerrequisito que el editor compartido no puede enseñar como fila y que se devuelve tal cual al guardar: una fila
+ * Un prerrequisito que el editor compartido no puede enseñar como fila y que se devuelve tal cual al guardar: uno de un tipo que
+ * el editor no sabe editar (una cifra de la ficha, `ficha`), una fila
  * incompleta de los datos, los rangos en una habilidad personalizada (`Custom`) o una habilidad con extras pedidos sin «requiere extra» (el editor solo los manda con él).
  */
 export interface PrerrequisitoDeClaseConservado {
@@ -225,6 +230,10 @@ export function prerrequisitosDeClase(
         if (!tipos.has(tipo))
             return;
         ((items ?? []) as PrerrequisitoItem[]).forEach((item) => {
+            if (!tienePrerequisiteDefinition(tipo)) {
+                conservados.push({ clave: clave as keyof ClasePrerrequisitos, item, frase: frasePrerrequisito(clave, item) });
+                return;
+            }
             const definicion = getPrerequisiteDefinition(tipo);
             const partes = partesDeLectura(tipo, item).map((parte) => filaDeLectura(tipo, parte, uid(), LECTURA_DE_CLASE));
             const sinEditor = (fila: PrerequisiteRowModel) => fila.custom || (fila.extras?.length ?? 0) > 0 && !fila.requiere_extra

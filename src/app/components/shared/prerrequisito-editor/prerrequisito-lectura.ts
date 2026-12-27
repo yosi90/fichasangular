@@ -1,7 +1,7 @@
 import { PrerrequisitoItem } from 'src/app/interfaces/prerrequisito';
 import { idsUnicosOrdenados, toBoolean, toInt, toIntOrNull } from 'src/app/services/utils/normalizacion';
 import { PrerequisiteRowModel, PrerequisiteType } from './prerrequisito-editor.models';
-import { getPrerequisiteDefinition } from './prerrequisito-editor.registry';
+import { camposDeLectura, getPrerequisiteDefinition } from './prerrequisito-editor.registry';
 
 /**
  * La lectura de los prerrequisitos de la API como filas del editor compartido: dónde lee cada tipo, en la forma de
@@ -30,6 +30,7 @@ export const ID_DE_LECTURA: Partial<Readonly<Record<PrerequisiteType, string>>> 
     criaturas_compatibles: 'Id_tipo_compatible',
     deidad: 'Id_deidad',
     dominio: 'Id_dominio',
+    enemigo_predilecto: 'Id_enemigo',
     dote: 'Id_dote_prerrequisito',
     escuela_nivel: 'Id_escuela',
     genero: 'Id_genero',
@@ -142,6 +143,9 @@ export function filaDeLectura(tipo: PrerequisiteType, item: PrerrequisitoItem, u
         tipo,
         opcional: Math.max(0, toInt(item?.Opcional)),
     };
+    const { fields } = getPrerequisiteDefinition(tipo);
+    if (fields)
+        fila.campos = camposDeLectura(fields, item);
     const claveId = claves.id?.[tipo] ?? ID_DE_LECTURA[tipo];
     if (claveId)
         fila.id = toInt(item?.[claveId]);

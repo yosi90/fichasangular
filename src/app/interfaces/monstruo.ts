@@ -12,6 +12,7 @@ import { Maniobrabilidad } from "./maniobrabilidad";
 import { Movimientos } from "./movimientos";
 import { NombreTraducible } from "./incarnum";
 import { RacialDetalle } from "./racial";
+import type { LanzamientoRaza } from "./raza";
 import { Tamano } from "./tamaño";
 import type { TipoDeMascota } from "./sesiones";
 
@@ -267,6 +268,8 @@ export interface MonstruoDetalle {
      * (`null`: sin vincular) y su esencia. Sin crisoles, no está.
      */
     Crisoles?: MonstruoCrisol[];
+    /** Con qué clase lanza conjuros sin tener niveles de ella (la naga, el rakshasa; API 1.107.0); `null`, con ninguna. */
+    Lanzamiento?: LanzamientoRaza | null;
 }
 
 /** Un crisol típico del bloque de un monstruo (`MonstruoDetalle.Crisoles`). */
@@ -621,6 +624,28 @@ export interface MonstruoCreateRequest {
     ataquesEspeciales: number[];
     niveles_clase: MonstruoNivelClaseRequest[];
     alineamientos_requeridos: { familiar: number[]; companero: number[]; };
+    /** Con qué clase lanza conjuros; `null`, con ninguna. Sin la clave, la edición conserva el que tiene. */
+    lanzamiento?: MonstruoLanzamientoRequest | null;
+}
+
+/** El lanzamiento con una clase del alta de un monstruo (contrato, `catalogos.md`, «El lanzamiento de un monstruo»). */
+export interface MonstruoLanzamientoDeClaseRequest {
+    id_clase: number;
+    nivel: number;
+    listas: ({ id_clase: number; } | { id_dominio: number; a_elegir?: true; habitual?: true; })[];
+    /** Cuántos dominios se eligen entre los de `listas` con `a_elegir`; sin ninguno, 0. */
+    listas_a_elegir: number;
+    a_elegir_de_la_deidad: boolean;
+    poderes_de_dominio: boolean;
+    /** `null`: la de la clase. */
+    id_caracteristica_cd: number | null;
+    componentes_innecesarios: number[];
+    descriptores_vetados: number[];
+    conjuros_habituales: { id_conjuro: number; nivel: number; veces: number; de_dominio: boolean; }[];
+}
+
+export interface MonstruoLanzamientoRequest extends MonstruoLanzamientoDeClaseRequest {
+    otras_clases: (MonstruoLanzamientoDeClaseRequest & { alternativa: boolean; })[];
 }
 
 /** La respuesta del alta y de la edición: `{ message, idMonstruo, monstruo, licantropos }`. */

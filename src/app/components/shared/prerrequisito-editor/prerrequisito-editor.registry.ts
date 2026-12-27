@@ -5,11 +5,13 @@ import {
     PrerequisiteCatalogKey,
     PrerequisiteEditorDefinition,
     PrerequisiteEditorKind,
+    PrerequisiteField,
+    PrerequisiteFieldValue,
     PrerequisiteRowModel,
     PrerequisiteType,
     TipoEditorMutacion,
 } from './prerrequisito-editor.models';
-import { idsUnicosOrdenados, toInt, toIntOrNull } from 'src/app/services/utils/normalizacion';
+import { idsUnicosOrdenados, toArray, toBoolean, toInt, toIntOrNull } from 'src/app/services/utils/normalizacion';
 import { nombreTipoPrerrequisito } from 'src/app/services/utils/prerrequisito-frase';
 
 function withOpcional(base: Record<string, any>, payload: Record<string, any>): Record<string, any> {
@@ -55,6 +57,61 @@ function isCatalogValueComplete(row: PrerequisiteRowModel): boolean {
     return toInt(row.id, 0) > 0 && toInt(row.valor, 0) > 0;
 }
 
+/** Los campos propios de una fila nueva. */
+function camposIniciales(fields: readonly PrerequisiteField[]): Record<string, PrerequisiteFieldValue> {
+    return Object.fromEntries(fields.map((campo) => [campo.clave,
+        campo.inicial ?? (campo.tipo === 'marca' ? false : campo.tipo === 'lista' ? [] : null)]));
+}
+
+/** Lo que vale un campo propio de una fila; `null`, vacío. */
+function valorDeCampo(campo: PrerequisiteField, row: PrerequisiteRowModel): PrerequisiteFieldValue {
+    const valor = row.campos?.[campo.clave] ?? null;
+    return valor === '' ? null : valor;
+}
+
+function campoCompleto(campo: PrerequisiteField, row: PrerequisiteRowModel): boolean {
+    const valor = valorDeCampo(campo, row);
+    if (campo.tipo === 'marca' || campo.tipo === 'lista')
+        return true;
+    if (valor === null)
+        return campo.vacio !== undefined;
+    if (campo.tipo === 'catalogo')
+        return toInt(valor, 0) > 0;
+    return campo.tipo !== 'numero' || toInt(valor, -1) >= (campo.minimo ?? 0) && toInt(valor, -1) <= (campo.maximo ?? Infinity);
+}
+
+/** Los campos propios de la fila con las claves de la API. */
+function payloadDeCampos(fields: readonly PrerequisiteField[], row: PrerequisiteRowModel, context: PrerequisiteCatalogContext): Record<string, any> {
+    return Object.fromEntries(camposDelEditor(fields, context).map((campo) => {
+        const valor = valorDeCampo(campo, row);
+        if (campo.tipo === 'marca')
+            return [campo.clave, valor === true];
+        if (campo.tipo === 'lista')
+            return [campo.clave, idsUnicosOrdenados(valor as number[] | null, 0).map((Id) => ({ Id }))];
+        return [campo.clave, valor !== null && campo.referencia ? { Id: valor } : valor];
+    }));
+}
+
+/** Los campos propios que admite quien edita: sin los de las clases en los demás. */
+export function camposDelEditor(fields: readonly PrerequisiteField[] | undefined, context: PrerequisiteCatalogContext | null | undefined): PrerequisiteField[] {
+    return (fields ?? []).filter((campo) => !campo.soloClase || context?.admiteCamposDeClase?.() === true);
+}
+
+/** Los campos propios leídos de un prerrequisito de la API. */
+export function camposDeLectura(fields: readonly PrerequisiteField[], item: Record<string, any> | null | undefined): Record<string, PrerequisiteFieldValue> {
+    return Object.fromEntries(fields.map((campo): [string, PrerequisiteFieldValue] => {
+        const crudo = item?.[campo.clave] ?? null;
+        if (campo.tipo === 'marca')
+            return [campo.clave, toBoolean(crudo)];
+        if (campo.tipo === 'lista')
+            return [campo.clave, toArray<any>(crudo).map((x) => toInt(x?.Id ?? x, -1)).filter((id) => id >= 0)];
+        if (campo.tipo === 'opciones')
+            return [campo.clave, `${crudo ?? ''}`.trim().toLowerCase() || null];
+        const numero = toIntOrNull(campo.referencia ? crudo?.Id : crudo);
+        return [campo.clave, campo.tipo === 'catalogo' && !numero ? null : numero];
+    }));
+}
+
 function buildCatalogPayload(
     row: PrerequisiteRowModel,
     context: PrerequisiteCatalogContext
@@ -90,6 +147,8 @@ function buildCatalogPayload(
         return { ...base, Id_conjuro: id, Conjuro: context.getCatalogName(tipo, id), Tipo_lanzamiento: row.tipo_lanzamiento ?? null };
     if (tipo === 'conocer_poder_psionico')
         return { ...base, Id_conjuro: id, Conjuro: context.getCatalogName(tipo, id) };
+    if (tipo === 'enemigo_predilecto')
+        return { ...base, Id_enemigo: id, Enemigo: context.getCatalogName(tipo, id) };
     if (tipo === 'dominio')
         return { ...base, Id_dominio: id, Dominio: context.getCatalogName(tipo, id) };
     if (tipo === 'dote')
@@ -222,6 +281,9 @@ function definition(
         toPayload?: PrerequisiteEditorDefinition['toPayload'];
     } = {}
 ): PrerequisiteEditorDefinition {
+    const fields = config.fields ?? [];
+    const completo = config.isComplete ?? (() => true);
+    const cuerpo = config.toPayload ?? ((row) => editorKind === 'fields-only' ? buildBase(row) : null);
     return {
         type,
         // El nombre del tipo es el de `GET /prerrequisitos/tipos` (la clave del editor es la de la API); se lee cada vez
@@ -244,12 +306,30 @@ function definition(
         textMaxLength: config.textMaxLength,
         withoutOptionalGroup: config.withoutOptionalGroup,
         comodinLabel: config.comodinLabel,
-        isComplete: config.comodinLabel
-            ? (row) => (row.comodin === true && (!config.valueLabel || toInt(row.valor, 0) > 0)) || (config.isComplete ?? (() => true))(row)
-            : config.isComplete ?? (() => true),
-        toPayload: config.toPayload ?? (() => null),
-        createDefaultRow: () => createDefaultRow(type),
+        fields: config.fields,
+        isComplete: (row) => (completo(row) || config.comodinLabel !== undefined && row.comodin === true && (!config.valueLabel || toInt(row.valor, 0) > 0))
+            && fields.every((campo) => campoCompleto(campo, row)),
+        toPayload: (row, context) => {
+            const entrada = cuerpo(row, context);
+            return entrada && fields.length > 0 ? { ...entrada, ...payloadDeCampos(fields, row, context) } : entrada;
+        },
+        createDefaultRow: () => ({ ...createDefaultRow(type), ...(fields.length > 0 ? { campos: camposIniciales(fields) } : {}) }),
     };
+}
+
+const TIPOS_DE_MAGIA: NonNullable<PrerequisiteField['opciones']> = [{ valor: 'arcano', nombre: 'Arcanos' }, { valor: 'divino', nombre: 'Divinos' }];
+
+/** Solo de quien toma esa variante de la clase (el señor de los animales: «Trepar 4 rangos», el de los primates). */
+const CAMPO_VARIANTE: PrerequisiteField = {
+    clave: 'Variante', etiqueta: 'Solo con la variante', tipo: 'catalogo', catalogo: 'variantes', vacio: 'Cualquiera', referencia: true, soloClase: true,
+};
+
+/** «De ellos, tantos de tal nivel»: las dos cifras o ninguna; y el mismo descriptor, de los de la lista (`_comprobar_conjuros` de la API). */
+function conjurosCompletos(row: PrerequisiteRowModel): boolean {
+    const { Cantidad, Cantidad_superior, Nivel_superior, Mismo_descriptor, Descriptores } = row.campos ?? {};
+    return (Cantidad_superior === null) === (Nivel_superior === null)
+        && toInt(Cantidad_superior, 0) <= toInt(Cantidad, 0)
+        && (Mismo_descriptor !== true || toArray(Descriptores).length > 0);
 }
 
 export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
@@ -325,6 +405,52 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         isComplete: isCatalogOnlyComplete,
         toPayload: buildCatalogPayload,
     }),
+    // Ser competente con tantas armas de un grupo o del otro (el arcanamach suelio, El arcano completo, pág. 29).
+    definition('competencia_armas', 'fields-only', {
+        requiredCatalogs: ['grupos_arma'],
+        fields: [
+            { clave: 'Cantidad', etiqueta: 'Cuántas armas', tipo: 'numero', minimo: 1, inicial: 1 },
+            { clave: 'Id_grupo_arma', etiqueta: 'Del grupo', tipo: 'catalogo', catalogo: 'grupos_arma' },
+            { clave: 'Id_grupo_arma2', etiqueta: 'O del grupo', tipo: 'catalogo', catalogo: 'grupos_arma', vacio: 'Solo del primero' },
+        ],
+    }),
+    // Poder lanzar tantos conjuros (el archimago, Guía del Dungeon Master, pág. 176).
+    definition('conjuros', 'fields-only', {
+        requiredCatalogs: ['escuelas', 'descriptores', 'dominios'],
+        isComplete: conjurosCompletos,
+        fields: [
+            { clave: 'Cantidad', etiqueta: 'Cuántos conjuros', tipo: 'numero', minimo: 1, inicial: 1 },
+            { clave: 'Tipo_lanzamiento', etiqueta: 'Arcanos o divinos', tipo: 'opciones', opciones: TIPOS_DE_MAGIA, vacio: 'Cualquiera' },
+            { clave: 'Nivel_minimo', etiqueta: 'De nivel, como mínimo', tipo: 'numero', minimo: 0, maximo: 9, inicial: 0 },
+            { clave: 'Cantidad_superior', etiqueta: 'De ellos, cuántos', tipo: 'numero', minimo: 1, vacio: 'Opcional' },
+            { clave: 'Nivel_superior', etiqueta: 'De nivel, como mínimo', tipo: 'numero', minimo: 1, maximo: 9, vacio: 'Opcional' },
+            { clave: 'Escuelas', etiqueta: 'Escuelas', tipo: 'lista', catalogo: 'escuelas', vacio: 'Cualquiera' },
+            { clave: 'Descriptores', etiqueta: 'Descriptores', tipo: 'lista', catalogo: 'descriptores', vacio: 'Cualquiera' },
+            { clave: 'Dominios', etiqueta: 'Dominios', tipo: 'lista', catalogo: 'dominios', vacio: 'Cualquiera' },
+            { clave: 'Escuelas_distintas', etiqueta: 'Cada uno de una escuela', tipo: 'marca' },
+            { clave: 'Mismo_descriptor', etiqueta: 'Todos con el mismo descriptor', tipo: 'marca' },
+        ],
+    }),
+    // Tener ese enemigo predilecto (el cazador de leviatanes).
+    definition('enemigo_predilecto', 'catalog-only', {
+        requiredCatalogs: ['enemigos_predilectos'],
+        catalogLabel: 'Enemigo predilecto',
+        isComplete: isCatalogOnlyComplete,
+        toPayload: buildCatalogPayload,
+    }),
+    // Preparar los conjuros (el geómetra) o lanzarlos sin prepararlos (el discípulo del dragón).
+    definition('forma_de_lanzar', 'fields-only', {
+        fields: [
+            {
+                clave: 'Forma', etiqueta: 'Cómo lanza', tipo: 'opciones',
+                opciones: [{ valor: 'preparada', nombre: 'Prepara sus conjuros' }, { valor: 'espontanea', nombre: 'Espontáneamente' }],
+            },
+            {
+                clave: 'Tipo', etiqueta: 'Arcanos o divinos', tipo: 'opciones', inicial: 'cualquiera',
+                opciones: [{ valor: 'cualquiera', nombre: 'Cualquiera' }, ...TIPOS_DE_MAGIA],
+            },
+        ],
+    }),
     definition('conjuros_escuela', 'catalog-plus-value', {
         requiredCatalogs: ['escuelas'],
         catalogLabel: 'Escuela',
@@ -336,6 +462,7 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         requiredCatalogs: ['conjuros'],
         catalogLabel: 'Conjuro',
         supportsCastingType: true,
+        fields: [{ clave: 'En_su_lista', etiqueta: 'Basta con que esté en su lista', tipo: 'marca', soloClase: true }],
         isComplete: isCatalogOnlyComplete,
         toPayload: buildCatalogPayload,
     }),
@@ -432,6 +559,7 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         supportsRepeated: true,
         supportsExtraSelector: true,
         supportsCatalogExtraOptions: true,
+        fields: [CAMPO_VARIANTE],
         isComplete: isCatalogOnlyComplete,
         toPayload: buildCatalogPayload,
     }),
@@ -448,6 +576,7 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         catalogLabel: 'Habilidad',
         valueLabel: 'Rangos minimos',
         supportsRequiresExtra: true,
+        fields: [CAMPO_VARIANTE],
         isComplete: isCatalogValueComplete,
         toPayload: buildCatalogPayload,
     }),
@@ -538,6 +667,11 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         toPayload: (row) => buildValuePayload(row),
     }),
     definition('poder_seleccionar_companero', 'flag-only', {
+        // Con condición, el que tiene ha de cumplirla (el jinete escolta, el guardián de las olas).
+        fields: [{
+            clave: 'Condicion', etiqueta: 'Cómo ha de ser', tipo: 'opciones', vacio: 'Cualquiera',
+            opciones: [{ valor: 'montable', nombre: 'Más grande que el personaje' }, { valor: 'acuatico', nombre: 'Acuático o que nade' }],
+        }],
         isComplete: () => true,
         toPayload: (row) => buildFlagPayload(row),
     }),
@@ -674,6 +808,7 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
         requiredCatalogs: ['tipos_dote'],
         catalogLabel: 'Tipo dote',
         valueLabel: 'Cantidad',
+        fields: [{ clave: 'Id_tipo_dote2', etiqueta: 'O del tipo', tipo: 'catalogo', catalogo: 'tipos_dote', vacio: 'Solo del primero' }],
         // Sin cantidad (las filas de antes), una.
         isComplete: isCatalogOnlyComplete,
         toPayload: buildCatalogPayload,
