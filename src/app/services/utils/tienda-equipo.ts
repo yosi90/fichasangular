@@ -20,6 +20,7 @@ import { ConjuroDeObjeto, conjurosQueAdmite, cumpleLoQueExige, lanzadorMinimoDel
 import { mejoraSePoneEn, mejoraValeCon } from 'src/app/services/utils/mejoras-de-objeto';
 import { componentesCaros, ConjuroParaElLibro, valorPorNivelDeConjuro } from 'src/app/services/utils/libro-conjuros';
 import { esEpico, NIVEL_EPICO } from 'src/app/services/utils/niveles-epicos';
+import { ConManual, ManualesDeLaCampana } from 'src/app/services/utils/manuales-campana';
 import { normalizarTexto, redondearCentesimas, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 
 /*
@@ -44,6 +45,7 @@ export interface ArticuloTienda {
     /** Pociones, pergaminos, varitas…: su fórmula; el conjuro se elige al comprar. */
     generico: GenericoConjuro | null;
     oficial: boolean;
+    Manual?: ConManual['Manual'];
     /** Para agrupar y buscar: «Marcial», «Intermedia», «Poción»… */
     categoria: string;
     /** Si se lleva puesto al comprarlo: armas, armaduras y las armas y armaduras mágicas específicas (objetos 30 y 31). */
@@ -95,14 +97,16 @@ export interface PiezaTienda {
 
 /** Cómo se decide el dinero inicial de este personaje. */
 export interface ReglaDineroInicial {
-    /** `dados`: nivel 1, el oro de su clase (se tira o se pone a mano); `riqueza`: nivel 2 o más; `libre`: sin tope. */
-    modo: 'dados' | 'riqueza' | 'libre';
+    /** `dados`: nivel 1, el oro de su clase (se tira o se pone a mano); `riqueza`: nivel 2 o más; `campana`: el que da su campaña; `libre`: sin tope. */
+    modo: 'dados' | 'riqueza' | 'libre' | 'campana';
     /** «6d4» en `dados`. */
     dados: string | null;
     /** Lo que multiplica la tirada: ×10 po (y ×2 con la ventaja que duplica el oro). */
     multiplicador: number;
     /** El máximo que admite la API; `null` sin tope. */
     maximo: number | null;
+    /** Con cuánto empieza en su campaña (`dineroInicialPersonajeNuevo`): no puede ser menos. */
+    minimo?: number;
     /** El dinero con el que empieza la tienda: la riqueza de su nivel o, con dados, 0 hasta tirarlos. */
     sugerido: number;
     descripcion: string;
@@ -121,6 +125,8 @@ export interface ContextoDineroInicial {
     clases: { Id?: number; Nombre: string; }[];
     duplicaOro: boolean;
     aumentaOro: boolean;
+    /** El dinero con el que se empieza en su campaña (`dineroInicialPersonajeNuevo`); sin él, el de su clase o su nivel. */
+    deLaCampana?: number | null;
 }
 
 /** Lo que la campaña deja comprar (`politicaCreacion`, 2026-10-26); sin campaña, todo. */
@@ -131,6 +137,8 @@ export interface PoliticaTienda {
     precioMaximo: number | null;
     /** Copiar conjuros al libro, pagándolos (`permitirCopiarConjuros`, 2026-10-27). */
     copiarConjuros: boolean;
+    /** Los manuales de los que puede salir lo que compra (`manualesAdmitidos`); sin ellos, cualquiera. */
+    manuales?: ManualesDeLaCampana | null;
 }
 
 export const POLITICA_TIENDA_LIBRE: PoliticaTienda = { objetosMagicos: true, aMedida: true, precioMaximo: null, copiarConjuros: true };
@@ -165,7 +173,7 @@ function articuloBase(tipo: PersonajeTipoPiezaDto, id: number, nombre: string): 
 
 export function articuloDeArma(arma: ArmaDetalle): ArticuloTienda {
     return {
-        ...articuloBase('arma', arma.Id, arma.Nombre),
+        ...articuloBase('arma', arma.Id, arma.Nombre), Manual: arma.Manual,
         precio: arma.Precio, peso: arma.Peso, oficial: arma.Oficial, categoria: arma.Tipo_arma?.Nombre ?? '', sePone: true,
         cifras: [arma.Dano ?? '—', arma.Critico ?? '—'],
         pieza: 'arma', manejo: arma.Manejo?.Id ?? null, aDistancia: !!arma.A_distancia, arrojadiza: !!arma.Arrojadiza,
@@ -175,7 +183,7 @@ export function articuloDeArma(arma: ArmaDetalle): ArticuloTienda {
 
 export function articuloDeArmadura(armadura: ArmaduraDetalle): ArticuloTienda {
     return {
-        ...articuloBase('armadura', armadura.Id, armadura.Nombre),
+        ...articuloBase('armadura', armadura.Id, armadura.Nombre), Manual: armadura.Manual,
         precio: armadura.Precio, peso: armadura.Peso, oficial: armadura.Oficial,
         categoria: armadura.Es_escudo ? 'Escudo' : (armadura.Peso_armadura?.Nombre ?? ''), sePone: true,
         cifras: [textoConSigno(armadura.Ca), textoDestrezaMaxima(armadura.Bon_des)],
@@ -186,7 +194,7 @@ export function articuloDeArmadura(armadura: ArmaduraDetalle): ArticuloTienda {
 export function articuloDeMunicion(municion: MunicionDetalle): ArticuloTienda {
     const lote = Math.max(1, municion.Cantidad_por_precio ?? 1);
     return {
-        ...articuloBase('municion', municion.Id, municion.Nombre),
+        ...articuloBase('municion', municion.Id, municion.Nombre), Manual: municion.Manual,
         precio: municion.Precio, peso: municion.Peso, lote, oficial: municion.Oficial, categoria: 'Munición', sePone: false,
         cifras: [(municion.Armas ?? []).map((arma) => arma.Nombre).join(', '), `${lote}`],
         pieza: 'municion',
@@ -212,7 +220,7 @@ export function articulosDeCatalogo(
 export function articuloDeObjeto(objeto: ObjetoDetalle): ArticuloTienda {
     const base = objeto.Arma_base ?? objeto.Armadura_base;
     return {
-        ...articuloBase('objeto', objeto.Id, objeto.Nombre),
+        ...articuloBase('objeto', objeto.Id, objeto.Nombre), Manual: objeto.Manual,
         precio: objeto.Precio, peso: objeto.Peso, generico: objeto.Generico_conjuro, oficial: objeto.Oficial,
         categoria: objeto.Tipo?.Nombre ?? '', sePone: objeto.Arma_base !== null || objeto.Armadura_base !== null,
         cifras: base
@@ -648,7 +656,8 @@ export function pestanasTienda(contexto: ContextoPestanasTienda): PestanaTienda[
  * oro); con NEP 2 o más, la fila de su NEP en `Riqueza_por_nivel` (la única tabla: la web no lleva otra). Un PNJ, el valor
  * del equipo de un PNJ de su nivel (`Po_pnj` de la misma fila; Guía del DM, tabla 4-23 y pág. 199), también en el 1: su
  * NEP o, sin NEP, su nivel de personaje. Sin oro de clase, sin fila para su nivel (por encima de 20) o con la ventaja que
- * aumenta el oro, no hay tope.
+ * aumenta el oro, no hay tope. En una campaña que da el dinero con el que se empieza, ese: ni más ni menos, salvo con las
+ * ventajas (el doble con NEP 1, o ese y más).
  */
 export function reglaDineroInicial(contexto: ContextoDineroInicial, catalogos: Pick<EquipoCatalogos, 'Oro_inicial_por_clase' | 'Riqueza_por_nivel'>): ReglaDineroInicial {
     const nivel = contexto.nivelEfectivo > 0 ? contexto.nivelEfectivo : (contexto.nivelPersonaje ?? 0);
@@ -666,6 +675,16 @@ function reglaDelDinero(contexto: ContextoDineroInicial, catalogos: Pick<EquipoC
         return {
             modo: 'riqueza', dados: null, multiplicador: 1, maximo: valor, sugerido: valor,
             descripcion: `Valor del equipo de un PNJ de nivel ${nivel} (Guía del DM, tabla 4-23).`,
+        };
+    }
+    if (contexto.deLaCampana !== null && contexto.deLaCampana !== undefined) {
+        const doble = contexto.duplicaOro && nep <= 1;
+        const po = contexto.deLaCampana * (doble ? 2 : 1);
+        const porVentaja = doble ? ', el doble por tu ventaja' : contexto.aumentaOro ? ', o más por tu ventaja' : '';
+        return {
+            modo: 'campana', dados: null, multiplicador: 1, minimo: po, maximo: contexto.aumentaOro ? null : po, sugerido: po,
+            // Sin ventaja no hay nada que explicar: la cifra de arriba ya dice que es el de la campaña.
+            descripcion: porVentaja ? `En esta campaña se empieza con ${textoPrecio(contexto.deLaCampana)}${porVentaja}.` : '',
         };
     }
     if (nep >= 2) {

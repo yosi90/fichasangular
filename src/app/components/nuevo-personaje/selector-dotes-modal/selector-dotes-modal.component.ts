@@ -4,6 +4,7 @@ import { DoteSeleccionConfirmada, DoteSelectorCandidato, DotePendienteState } fr
 import { claveDeExtra } from 'src/app/services/utils/dote-extras-de-criatura';
 import { etiquetaDelExtra } from 'src/app/services/utils/familias-de-extra';
 import { normalizarTexto, toNumber } from 'src/app/services/utils/normalizacion';
+import { ManualesDeLaCampana } from 'src/app/services/utils/manuales-campana';
 import { compararTexto, textosDistintos } from 'src/app/services/utils/orden-texto';
 import type { FaltaPaso } from '../marco/creacion-falta.component';
 
@@ -19,6 +20,8 @@ export class SelectorDotesModalComponent implements OnChanges {
     @Input() pendiente: DotePendienteState | null = null;
     @Input() pendientesRestantes: number = 0;
     @Input() candidatos: DoteSelectorCandidato[] = [];
+    /** Con los que se marca lo que no admite la campaña, para su máster. */
+    @Input() manuales: ManualesDeLaCampana | null = null;
 
     @Output() confirmar = new EventEmitter<DoteSeleccionConfirmada>();
     @Output() omitir = new EventEmitter<void>();

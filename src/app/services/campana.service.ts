@@ -35,6 +35,7 @@ import { cabeceraApiConFirebase } from './platform-session.service';
 import { InvitacionEnviadaEspacio, PlatformSpacesService, SolicitudEspacio, TraspasoEspacio } from './platform-spaces.service';
 import { toBoolean, toNullableText, toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
+import { normalizarManualesAdmitidos } from 'src/app/services/utils/manuales-campana';
 import { normalizarPrecioMaximoPorPieza } from 'src/app/services/utils/tienda-equipo';
 import { tiradasPuntosGolpe } from 'src/app/services/utils/puntos-golpe';
 import { tramasParaElegir } from './utils/campanas';
@@ -1092,7 +1093,7 @@ export class CampanaService {
         const permitirHomebrewGeneral = toBoolean(raw?.permitirHomebrewGeneral, true);
         return {
             tiradaMinimaCaracteristica: this.toNullableNumber(raw?.tiradaMinimaCaracteristica),
-            nepMaximoPersonajeNuevo: this.normalizeNullableNepLimit(raw?.nepMaximoPersonajeNuevo),
+            nepMaximoPersonajeNuevo: this.normalizeNullableEntero(raw?.nepMaximoPersonajeNuevo),
             maxTablasDadosCaracteristicas: this.toNullableNumber(raw?.maxTablasDadosCaracteristicas),
             permitirHomebrewGeneral,
             permitirVentajasDesventajas: toBoolean(raw?.permitirVentajasDesventajas, true),
@@ -1113,6 +1114,9 @@ export class CampanaService {
             permitirNivelesEpicos: toBoolean(raw?.permitirNivelesEpicos, true),
             permitirLineasDeSangre: toBoolean(raw?.permitirLineasDeSangre, true),
             permitirTiendaGeneral: toBoolean(raw?.permitirTiendaGeneral, true),
+            manualesAdmitidos: normalizarManualesAdmitidos(raw?.manualesAdmitidos),
+            nepInicialPersonajeNuevo: this.normalizeNullableEntero(raw?.nepInicialPersonajeNuevo),
+            dineroInicialPersonajeNuevo: this.normalizeNullableEntero(raw?.dineroInicialPersonajeNuevo),
         };
     }
 
@@ -1216,7 +1220,7 @@ export class CampanaService {
         if ('tiradaMinimaCaracteristica' in raw)
             payload.tiradaMinimaCaracteristica = this.toNullableNumber(raw.tiradaMinimaCaracteristica);
         if ('nepMaximoPersonajeNuevo' in raw)
-            payload.nepMaximoPersonajeNuevo = this.normalizeNullableNepLimit(raw.nepMaximoPersonajeNuevo);
+            payload.nepMaximoPersonajeNuevo = this.normalizeNullableEntero(raw.nepMaximoPersonajeNuevo);
         if ('maxTablasDadosCaracteristicas' in raw)
             payload.maxTablasDadosCaracteristicas = this.toNullableNumber(raw.maxTablasDadosCaracteristicas);
         if ('permitirHomebrewGeneral' in raw)
@@ -1254,6 +1258,12 @@ export class CampanaService {
             payload.permitirLineasDeSangre = toBoolean(raw.permitirLineasDeSangre, true);
         if ('permitirTiendaGeneral' in raw)
             payload.permitirTiendaGeneral = toBoolean(raw.permitirTiendaGeneral, true);
+        if ('manualesAdmitidos' in raw)
+            payload.manualesAdmitidos = normalizarManualesAdmitidos(raw.manualesAdmitidos);
+        if ('nepInicialPersonajeNuevo' in raw)
+            payload.nepInicialPersonajeNuevo = this.normalizeNullableEntero(raw.nepInicialPersonajeNuevo);
+        if ('dineroInicialPersonajeNuevo' in raw)
+            payload.dineroInicialPersonajeNuevo = this.normalizeNullableEntero(raw.dineroInicialPersonajeNuevo);
 
         return payload;
     }
@@ -1328,7 +1338,7 @@ export class CampanaService {
         return Math.min(CampanaService.CAMPAIGN_MAX_HOMEBREW_SOURCES, Math.max(0, parsed));
     }
 
-    private normalizeNullableNepLimit(value: any): number | null {
+    private normalizeNullableEntero(value: any): number | null {
         const parsed = this.toNullableNumber(value);
         if (parsed === null)
             return null;

@@ -5,7 +5,8 @@
         <mat-option *ngIf="fueraDeLaLista as suya" [value]="suya.Id">{{suya.Nombre}}</mat-option>
         <mat-option *ngIf="cargando" disabled>Cargando líneas de sangre...</mat-option>
         <ng-container *ngIf="permitida">
-            <mat-option *ngFor="let opcion of lineas" [value]="opcion.Id">{{nombreCorto(opcion)}}</mat-option>
+            <mat-option *ngFor="let opcion of lineas" [value]="opcion.Id">{{nombreCorto(opcion)}}<ng-container
+                *ngIf="(opcion | marcaManual: manuales) as marca"> · {{marca}}</ng-container></mat-option>
         </ng-container>
     </mat-select>
     <mat-hint *ngIf="cerrada">Se elige antes del primer nivel de clase.</mat-hint>

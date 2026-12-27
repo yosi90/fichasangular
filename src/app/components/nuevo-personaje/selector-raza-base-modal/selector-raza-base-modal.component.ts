@@ -3,6 +3,7 @@ import { Raza } from 'src/app/interfaces/raza';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { EstadoBaseRazaMutada } from 'src/app/interfaces/razas-api';
 import { esElementoInteractivoParaEnter } from 'src/app/services/utils/teclado';
+import { ManualesDeLaCampana } from 'src/app/services/utils/manuales-campana';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
 
 interface CandidataRazaBaseView {
@@ -23,6 +24,8 @@ export class SelectorRazaBaseModalComponent implements OnChanges {
 
     @Input() candidatas: CandidataRazaBaseView[] = [];
     @Input() incluirHomebrew = false;
+    /** Con los que se marca lo que no admite la campaña, para su máster. */
+    @Input() manuales: ManualesDeLaCampana | null = null;
     @Input() titulo = 'Seleccionar raza base';
 
     @Output() cerrar = new EventEmitter<void>();

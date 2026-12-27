@@ -127,6 +127,7 @@ import { ListadoIdiomasComponent } from './components/shared/listado-idiomas/lis
 import { DetallesIdiomaComponent } from './components/detalles/detalles-idioma/detalles-idioma.component';
 import { UserProfileComponent } from './components/base/user-profile/user-profile.component';
 import { CampanasGestionComponent } from './components/base/campanas-gestion/campanas-gestion.component';
+import { ManualesAdmitidosComponent } from './components/base/campanas-gestion/manuales-admitidos.component';
 import { PublicUserProfileComponent } from './components/base/public-user-profile/public-user-profile.component';
 import { ChatFloatingConversationWindowComponent } from './components/chat-floating/chat-floating-conversation-window.component';
 import { ChatFloatingHostComponent } from './components/chat-floating/chat-floating-host.component';
@@ -145,6 +146,7 @@ import { ListadoCabeceraComponent } from './components/shared/listado-cabecera/l
 import { ListadoEstadoComponent } from './components/shared/listado-estado/listado-estado.component';
 import { ListadoNombreComponent } from './components/shared/listado-nombre/listado-nombre.component';
 import { ManualListadoPipe } from './components/shared/listado-nombre/manual-listado.pipe';
+import { MarcaManualPipe } from './components/shared/listado-nombre/marca-manual.pipe';
 import { ListadoManualComponent } from './components/shared/listado-manual/listado-manual.component';
 import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
 
@@ -158,6 +160,7 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         BaseMenuComponent,
         UserProfileComponent,
         CampanasGestionComponent,
+        ManualesAdmitidosComponent,
         PublicUserProfileComponent,
         ChatFloatingHostComponent,
         ChatFloatingListWindowComponent,
@@ -176,6 +179,7 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         ListadoEstadoComponent,
         ListadoNombreComponent,
         ManualListadoPipe,
+        MarcaManualPipe,
         ListadoManualComponent,
         DetallesPersonajeComponent,
         NuevoPersonajeComponent,

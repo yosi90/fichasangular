@@ -10,9 +10,11 @@ import { ChatFloatingService } from 'src/app/services/chat-floating.service';
 import { PlatformSpacesService } from 'src/app/services/platform-spaces.service';
 import { UserProfileNavigationService } from 'src/app/services/user-profile-navigation.service';
 import { UserService } from 'src/app/services/user.service';
-import { Subject } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { CampanasGestionComponent } from './campanas-gestion.component';
 import { CampanasGestionEstado } from './campanas-gestion.estado';
+import { ManualesAdmitidosComponent } from './manuales-admitidos.component';
+import { ManualService } from 'src/app/services/manual.service';
 
 @Component({ template: '' })
 class PanelDePrueba {
@@ -57,10 +59,11 @@ describe('CampanasGestionComponent', () => {
         campanaSvc.watchCampaignSummaries.and.returnValue(() => undefined);
 
         await TestBed.configureTestingModule({
-            declarations: [CampanasGestionComponent],
+            declarations: [CampanasGestionComponent, ManualesAdmitidosComponent],
             imports: [FormsModule, MatSlideToggleModule],
             providers: [
                 CampanasGestionEstado,
+                { provide: ManualService, useValue: { getManuales: () => of([]) } },
                 {
                     provide: UserService,
                     useValue: {
@@ -196,6 +199,24 @@ describe('CampanasGestionComponent', () => {
         await elegir(8);
         expect(estado.campaignCreatePolicyDraft.permitirNivelesEpicos).toBeFalse();
         expect((estado as any).buildCampaignPolicyForSave().permitirNivelesEpicos).toBeFalse();
+    });
+
+    it('el NEP y el dinero con los que se empieza y los manuales: sin dato, ninguno; se leen y se guardan', async () => {
+        await elegir(7);
+        expect(textos('.campanas-fila__etiqueta')).toContain('NEP con el que se empieza');
+        expect(textos('.campanas-fila__etiqueta')).toContain('Dinero con el que se empieza (po)');
+        expect((estado as any).buildCampaignPolicyForSave())
+            .toEqual(jasmine.objectContaining({ manualesAdmitidos: null, nepInicialPersonajeNuevo: null, dineroInicialPersonajeNuevo: null }));
+
+        const suyas = { manualesAdmitidos: [54, 47], nepMaximoPersonajeNuevo: 5, nepInicialPersonajeNuevo: 3, dineroInicialPersonajeNuevo: 0 };
+        campanaSvc.getCampaignDetail.and.resolveTo(detalle({ politicaCreacion: suyas }) as any);
+        await elegir(8);
+        expect((estado as any).buildCampaignPolicyForSave()).toEqual(jasmine.objectContaining(suyas));
+
+        // Se empieza, como mucho, con el NEP máximo.
+        estado.campaignCreatePolicyDraft.nepMaximoPersonajeNuevo = 2;
+        estado.onCampaignMaxNepBlur();
+        expect(estado.campaignCreatePolicyDraft.nepInicialPersonajeNuevo).toBe(2);
     });
 
     it('las líneas de sangre, en «Contenido»: sin dato, sí; el «no» se lee y se guarda', async () => {

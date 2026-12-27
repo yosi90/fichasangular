@@ -1,5 +1,9 @@
 import { Component, Input, OnChanges } from '@angular/core';
+import { firstValueFrom, take } from 'rxjs';
 import { CampaignCreationPolicy } from 'src/app/interfaces/campaign-management';
+import { ManualService } from 'src/app/services/manual.service';
+import { nombresDeManuales } from 'src/app/services/utils/manuales-campana';
+import { porNombre } from 'src/app/services/utils/orden-texto';
 import { ReglasDeLaCampana, reglasDeLaCampana } from 'src/app/services/utils/reglas-de-la-campana';
 
 /**
@@ -20,13 +24,21 @@ import { ReglasDeLaCampana, reglasDeLaCampana } from 'src/app/services/utils/reg
             <ng-template #sinLimites><p class="reglas-campana__nada">Sin límites</p></ng-template>
         </section>
         <div class="reglas-campana__lado">
+            <section [class.ficha-tarjeta]="tarjetas" class="reglas-campana__parte" aria-labelledby="reglas-campana-manuales" *ngIf="politica?.manualesAdmitidos?.length">
+                <h2 class="reglas-campana__titulo" id="reglas-campana-manuales">Solo de estos manuales</h2>
+                <ul class="reglas-campana__lista" *ngIf="manuales.length > 0">
+                    <li *ngFor="let nombre of manuales">{{nombre}}</li>
+                </ul>
+                <p class="reglas-campana__nada" role="alert" *ngIf="sinNombres">No se han podido cargar.
+                    <button type="button" class="creacion-enlace" (click)="cargarManuales()">Reintentar</button></p>
+            </section>
             <section [class.ficha-tarjeta]="tarjetas" class="reglas-campana__parte" aria-labelledby="reglas-campana-prohibido" *ngIf="reglas.prohibido.length > 0">
                 <h2 class="reglas-campana__titulo" id="reglas-campana-prohibido">No se puede usar</h2>
-                <ul class="reglas-campana__prohibido">
+                <ul class="reglas-campana__lista">
                     <li *ngFor="let nombre of reglas.prohibido">{{nombre}}</li>
                 </ul>
             </section>
-            <p class="reglas-campana__nada" *ngIf="!tarjetas && reglas.limites.length < 1 && reglas.prohibido.length < 1">Sin límites</p>
+            <p class="reglas-campana__nada" *ngIf="!tarjetas && reglas.limites.length < 1 && reglas.prohibido.length < 1 && !politica?.manualesAdmitidos?.length">Sin límites</p>
             <ng-content></ng-content>
         </div>`,
     styleUrls: ['./reglas-campana.component.sass'],
@@ -39,7 +51,29 @@ export class ReglasCampanaComponent implements OnChanges {
 
     reglas: ReglasDeLaCampana = { limites: [], prohibido: [] };
 
+    /** Los nombres de los manuales admitidos. */
+    manuales: string[] = [];
+    sinNombres = false;
+
+    constructor(private manualSvc: ManualService) { }
+
     ngOnChanges(): void {
         this.reglas = reglasDeLaCampana(this.politica);
+        void this.cargarManuales();
+    }
+
+    async cargarManuales(): Promise<void> {
+        const ids = this.politica?.manualesAdmitidos;
+        this.manuales = [];
+        this.sinNombres = false;
+        if (!ids?.length)
+            return;
+        try {
+            const catalogo = await firstValueFrom(this.manualSvc.getManuales().pipe(take(1)));
+            if (ids === this.politica?.manualesAdmitidos)
+                this.manuales = nombresDeManuales(ids, [...catalogo].sort(porNombre));
+        } catch {
+            this.sinNombres = true;
+        }
     }
 }

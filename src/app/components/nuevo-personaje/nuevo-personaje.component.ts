@@ -16,11 +16,12 @@ import { DisciplinaConjuros } from 'src/app/interfaces/disciplina-conjuros';
 import { Dote } from 'src/app/interfaces/dote';
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { EnemigoPredilectoDetalle } from 'src/app/interfaces/enemigo-predilecto-detalle';
+import { faltaDelReparto, idFilaHabilidad } from 'src/app/services/utils/falta-habilidades';
 import { PeticionEnemigoPredilecto } from 'src/app/services/utils/enemigos-predilectos';
 import { EscuelaConjuros } from 'src/app/interfaces/escuela-conjuros';
 import { HabilidadBasicaDetalle } from 'src/app/interfaces/habilidad';
 import { IdiomaDetalle } from 'src/app/interfaces/idioma';
-import { MonstruoDetalle } from 'src/app/interfaces/monstruo';
+import { FamiliarMonstruoDetalle, MonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { Plantilla } from 'src/app/interfaces/plantilla';
 import { RegionDetalle } from 'src/app/interfaces/region';
@@ -120,6 +121,9 @@ import {
     motivosQueConfirmar,
     DecisionHomebrew,
     decisionesHomebrewPersonaje,
+    deManualesNoAdmitidos,
+    ElementoConManual,
+    elementosConManual,
 } from 'src/app/services/utils/personaje-oficialidad';
 import { buildIdentidadPrerrequisitos } from 'src/app/services/utils/identidad-prerrequisitos';
 import { normasDeCreacionAceptadas } from 'src/app/services/utils/normas-creacion';
@@ -202,10 +206,13 @@ import { LibroTienda, libroTienda } from 'src/app/services/utils/libro-conjuros'
 import { mayusculaInicial } from 'src/app/services/utils/formato-registros';
 import { comoSaleLaEdadDelManual, edadesDeLaRaza, edadFueraDelManual, edadMinimaInicial, etapaEdad, EtapaEdad, GRUPOS_EDAD_INICIAL, GrupoEdadInicial, motivoEdadFueraDelManual, motivoEdadInicial, razaTieneEdades, textoDadosEdadInicial, textoEdadMaxima, textoEnvejecimiento, tirarEdadInicial } from 'src/app/services/utils/edad-personaje';
 import {
-    avisoPenalizacionConLimite, etiquetaPenalizacionExperiencia, limiteNepConPenalizacion, motivoLimiteNepCampana,
-    textoLimiteNepCampana, textoPenalizacionExperiencia,
+    avisoPenalizacionConLimite, etiquetaPenalizacionExperiencia, LimiteNepCampana, limiteNepConPenalizacion, motivoLimiteNepCampana,
+    PenalizacionExperiencia, textoFaltaParaElNepInicial, textoLimiteNepCampana, textoPenalizacionExperiencia,
 } from 'src/app/services/utils/penalizacion-experiencia';
-import { TopeNepRazas } from 'src/app/components/shared/listado-razas/listado-razas.component';
+import { Manual } from 'src/app/interfaces/manual';
+import { ManualService } from 'src/app/services/manual.service';
+import { ConManual, ManualesDeLaCampana } from 'src/app/services/utils/manuales-campana';
+import { LimitesRazas } from 'src/app/components/shared/listado-razas/listado-razas.component';
 import { marcaFueraDelTope, motivoNepDeLaCampana, nepMinimoDeRaza, nepMinimoSobreBase, TopeNepCampana } from 'src/app/services/utils/nep-campana';
 import { esEpico, mensajeNivelesEpicosNoPermitidos, NIVEL_MAXIMO_SIN_EPICOS, permiteNivelesEpicos } from 'src/app/services/utils/niveles-epicos';
 import { textoDesglose, textoRangosGratuitos } from 'src/app/services/utils/personaje-totales';
@@ -453,9 +460,13 @@ export class NuevoPersonajeComponent implements DoCheck {
     razasCatalogo: Raza[] = [];
     plantillasCatalogo: Plantilla[] = [];
     private plantillasPorIdCache: { de: Plantilla[]; valor: ReadonlyMap<number, Plantilla>; } = { de: [], valor: new Map() };
-    private topeNepRazasCache: { clave: string; plantillas: ReadonlyMap<number, Plantilla> | null; valor: TopeNepRazas | null; } = { clave: 'null', plantillas: null, valor: null };
+    private limitesRazasCache: { clave: string; plantillas: ReadonlyMap<number, Plantilla> | null; manuales: ManualesDeLaCampana | null; valor: LimitesRazas | null; }
+        = { clave: 'null', plantillas: null, manuales: null, valor: null };
+    /** Los manuales que admite la campaña (el único filtro por manual de los pasos); `null`, cualquiera. */
+    manualesCampana: ManualesDeLaCampana | null = null;
+    private catalogoManuales: Manual[] = [];
     /** «NEP 5 (máximo 3)» de cada plantilla que no cabe en la campaña y que su máster puede elegir, por su id. */
-    marcasNepPlantillas: ReadonlyMap<number, string> = new Map();
+    marcasPlantillas: ReadonlyMap<number, string> = new Map();
     plantillasElegibles: Plantilla[] = [];
     plantillasBloqueadasCampana: { plantilla: Plantilla; evaluacion: PlantillaEvaluacionResultado; }[] = [];
     plantillasBloqueadasUnknown: { plantilla: Plantilla; evaluacion: PlantillaEvaluacionResultado; }[] = [];
@@ -1292,9 +1303,27 @@ export class NuevoPersonajeComponent implements DoCheck {
         const politica = this.selectedCampaignPolicyResolved ? this.effectiveSelectedCampaignPolicy : null;
         if (!politica)
             return null;
-        const maximo = this.normalizarCampaignMaxNep(politica.nepMaximoPersonajeNuevo ?? null);
+        // El NEP con el que se empieza no pasa del máximo (lo comprueba la API al guardar la campaña).
+        const inicial = this.normalizarCampaignMaxNep(politica.nepInicialPersonajeNuevo);
+        const maximo = inicial ?? this.normalizarCampaignMaxNep(politica.nepMaximoPersonajeNuevo);
         const sinEpicos = !permiteNivelesEpicos(politica);
-        return maximo === null && !sinEpicos ? null : { maximo, sinEpicos, saltable: this.isSelectedCampaignActiveMaster };
+        return maximo === null && !sinEpicos
+            ? null
+            : { maximo, sinEpicos, saltable: this.isSelectedCampaignActiveMaster, ...(inicial !== null ? { inicial: true } : {}) };
+    }
+
+    /** El límite de NEP de la campaña con esa penalización de PX, si lo tiene que cumplir. */
+    private limiteNepCampana(penalizacion?: PenalizacionExperiencia): LimiteNepCampana | null {
+        const limite = this.nepLimiteCampanaClases;
+        return limite === null
+            ? null
+            : limiteNepConPenalizacion(limite, penalizacion ?? this.nuevoPSvc.penalizacionExperiencia(), this.topeNepCampana?.inicial);
+    }
+
+    /** Los niveles que le faltan para el NEP con el que se empieza en la campaña: hasta tenerlo no se puede terminar. */
+    get faltaNepInicial(): FaltaPaso | null {
+        const texto = textoFaltaParaElNepInicial(this.limiteNepCampana(), toInt(this.Personaje?.NEP));
+        return texto ? { texto } : null;
     }
 
     /** El límite de NEP de la campaña si lo tiene que cumplir: su máster se lo salta (`overrideReglasCampana`), como en la API. */
@@ -1313,23 +1342,30 @@ export class NuevoPersonajeComponent implements DoCheck {
         return this.plantillasPorIdCache.valor;
     }
 
-    /** Lo que el tope de NEP de la campaña deja en el listado de razas (el mismo objeto mientras no cambie nada). */
-    get topeNepRazas(): TopeNepRazas | null {
+    /** Lo que la campaña admite en el listado de razas, por su NEP y por sus manuales (el mismo objeto mientras no cambie nada). */
+    get limitesRazas(): LimitesRazas | null {
         const tope = this.topeNepCampana;
         const plantillas = this.plantillasPorId;
+        const manuales = this.manualesCampana;
         const clave = JSON.stringify(tope);
-        if (this.topeNepRazasCache.clave !== clave || this.topeNepRazasCache.plantillas !== plantillas)
-            this.topeNepRazasCache = {
-                clave, plantillas,
-                valor: tope ? { ocultar: !tope.saltable, marca: (raza) => marcaFueraDelTope(tope, nepMinimoDeRaza(raza, plantillas)) } : null,
+        const cache = this.limitesRazasCache;
+        if (cache.clave !== clave || cache.plantillas !== plantillas || cache.manuales !== manuales)
+            this.limitesRazasCache = {
+                clave, plantillas, manuales,
+                valor: tope || manuales ? {
+                    ocultar: !this.isSelectedCampaignActiveMaster,
+                    marca: (raza) => unirMarcas(marcaFueraDelTope(tope, nepMinimoDeRaza(raza, plantillas)), manuales?.marca(raza)),
+                } : null,
             };
-        return this.topeNepRazasCache.valor;
+        return this.limitesRazasCache.valor;
     }
 
-    /** «NEP 8 (máximo 3)» de la raza que mira, si no cabe en la campaña y se lo puede saltar; `''` si cabe. */
-    get marcaNepRazaMirada(): string {
+    /** «NEP 8 (máximo 3)» o «Manual no admitido» de la raza que mira, si no la admite la campaña y se lo puede saltar; `''` si la admite. */
+    get marcaRazaMirada(): string {
         const raza = this.razaVistaPrevia;
-        return raza && !this.razaMiradaPorEdades ? this.topeNepRazas?.marca(raza) ?? '' : '';
+        if (!raza)
+            return '';
+        return this.razaMiradaPorEdades ? this.manualesCampana?.marca(raza) ?? '' : this.limitesRazas?.marca(raza) ?? '';
     }
 
     /**
@@ -1372,9 +1408,15 @@ export class NuevoPersonajeComponent implements DoCheck {
         this.recalcularClasesVisibles();
     }
 
-    /** El NEP máximo efectivo del paso de clases, con la penalización de PX que ya tiene (`textoLimiteNepCampana`). */
+    /** El NEP máximo efectivo del paso de clases (o, a su máster, el de inicio), con la penalización de PX que ya tiene (`textoLimiteNepCampana`). */
     get avisoLimiteNepClases(): string {
-        const limite = limiteNepConPenalizacion(this.nepLimiteCampanaClases, this.nuevoPSvc.penalizacionExperiencia());
+        const tope = this.topeNepCampana;
+        // A quien lo tiene que cumplir se lo dice el pie (`faltaNepInicial`).
+        if (tope?.inicial && !tope.saltable)
+            return '';
+        const limite = tope?.inicial
+            ? limiteNepConPenalizacion(tope.maximo, this.nuevoPSvc.penalizacionExperiencia(), true)
+            : this.limiteNepCampana();
         return textoLimiteNepCampana(limite, toInt(this.Personaje?.NEP));
     }
 
@@ -1491,8 +1533,8 @@ export class NuevoPersonajeComponent implements DoCheck {
         }
         if (this.baseDeLaRazaMirada && this.razaMiradaConAvanceDg)
             return { texto: `Sobre ${this.baseDeLaRazaMirada.Nombre}: elige los DG de la raza base.`, aviso: false };
-        if (this.marcaNepRazaMirada)
-            return { texto: `La campaña no la admite: ${this.marcaNepRazaMirada}. Como máster puedes elegirla.`, aviso: true };
+        if (this.marcaRazaMirada)
+            return { texto: comoMaster(this.marcaRazaMirada), aviso: true };
         return { texto: 'Elígela con «Elegir y continuar». Un paso hecho no se puede deshacer.', aviso: false };
     }
 
@@ -1570,6 +1612,7 @@ export class NuevoPersonajeComponent implements DoCheck {
         private incarnumSvc?: IncarnumService,
         private trucoSvc?: TrucoService,
         private conjuroCatalogosSvc?: ConjuroCatalogosService,
+        private manualSvc?: ManualService,
     ) {
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
     }
@@ -1860,20 +1903,10 @@ export class NuevoPersonajeComponent implements DoCheck {
 
     /** Lo que falta en Habilidades: los puntos por repartir y la especialidad por elegir, a cuya fila lleva. */
     get faltaHabilidades(): FaltaPaso | null {
-        const { puntos, sinExtra, conExtraRepetido } = this.nuevoPSvc.faltaParaCerrarHabilidades();
-        const extra = sinExtra ?? conExtraRepetido;
-        const partes = [
-            puntos > 0 ? `${puntos === 1 ? 'Te queda 1 punto' : `Te quedan ${puntos} puntos`} por repartir.` : '',
-            puntos < 0 ? `Te has pasado ${-puntos} ${puntos === -1 ? 'punto' : 'puntos'}: quita rangos.` : '',
-            sinExtra ? `Elige el extra de ${sinExtra.Nombre}.` : '',
-            !sinExtra && conExtraRepetido ? `El extra de ${conExtraRepetido.Nombre} ya lo tiene otra: elige uno distinto.` : '',
-        ].filter(Boolean);
-        return partes.length > 0 ? { texto: partes.join(' '), destino: extra ? this.idFilaHabilidad(extra) : null } : null;
+        return faltaDelReparto(this.nuevoPSvc.faltaParaCerrarHabilidades(), 'extra');
     }
 
-    idFilaHabilidad(habilidad: Personaje['Habilidades'][number]): string {
-        return `habilidad-${claveHabilidad(habilidad)}`;
-    }
+    readonly idFilaHabilidad = idFilaHabilidad;
 
     get flujoConjuros() {
         return this.nuevoPSvc.getConjurosSesionActual();
@@ -2030,8 +2063,12 @@ export class NuevoPersonajeComponent implements DoCheck {
         return this.personajeNoOficial || this.incluirHomebrewClases;
     }
 
+    /** La campaña no las permite, o ninguna es de los manuales que admite: el paso no sale. */
     get campaignForbidsAdvantages(): boolean {
-        return this.effectiveSelectedCampaignPolicy?.permitirVentajasDesventajas === false;
+        return this.effectiveSelectedCampaignPolicy?.permitirVentajasDesventajas === false
+            || this.catalogoVentajas.length + this.catalogoDesventajas.length > 0
+            && this.ventajasVisibles.length + this.desventajasVisibles.length < 1
+            && this.ventajasElegidas().length < 1;
     }
 
     get ventajasTabDisabled(): boolean {
@@ -2093,7 +2130,7 @@ export class NuevoPersonajeComponent implements DoCheck {
     }
 
     get mostrarBotonFinalizarCreacion(): boolean {
-        return this.totalNivelesClaseActual > 0 || this.puedeTerminarSinClases;
+        return (this.totalNivelesClaseActual > 0 || this.puedeTerminarSinClases) && !this.faltaNepInicial;
     }
 
     /** «Terminar sin clases» mientras no tiene ningún nivel de clase; después, «Finalizar aquí». */
@@ -2101,9 +2138,9 @@ export class NuevoPersonajeComponent implements DoCheck {
         return this.totalNivelesClaseActual < 1 ? 'Terminar sin clases' : 'Finalizar aquí';
     }
 
-    /** En el paso de clases, sin niveles: el botón de terminar sale también desactivado si no puede (con su motivo). */
+    /** En el paso de clases, el botón de terminar sale también desactivado si aún no puede (con su motivo). */
     get mostrarTerminarEnClases(): boolean {
-        return this.mostrarBotonFinalizarCreacion || this.totalNivelesClaseActual < 1;
+        return this.mostrarBotonFinalizarCreacion || this.totalNivelesClaseActual < 1 || !!this.faltaNepInicial;
     }
 
     get incluirHomebrewPlantillasEfectivo(): boolean {
@@ -2115,11 +2152,16 @@ export class NuevoPersonajeComponent implements DoCheck {
     }
 
     get ventajasVisibles(): VentajaDetalle[] {
-        return this.catalogoVentajas;
+        return this.queAdmiteLaCampana(this.catalogoVentajas);
     }
 
     get desventajasVisibles(): VentajaDetalle[] {
-        return this.catalogoDesventajas;
+        return this.queAdmiteLaCampana(this.catalogoDesventajas);
+    }
+
+    /** Lo que se ofrece de un catálogo con los manuales de la campaña (`ManualesDeLaCampana`). */
+    queAdmiteLaCampana<T extends ConManual>(catalogo: T[]): T[] {
+        return this.manualesCampana?.ofrecidos(catalogo) ?? catalogo;
     }
 
     get idiomasSeleccionadosParaVentajas(): string[] {
@@ -2891,7 +2933,7 @@ export class NuevoPersonajeComponent implements DoCheck {
     private buildDeidadesFiltradas(): DeidadBasicosOption[] {
         const validation = this.getCampaignCreationValidation();
         const candidatas = this.catalogoDeidades
-            .filter((deidad) => `${deidad?.Nombre ?? ''}`.trim().length > 0)
+            .filter((deidad) => `${deidad?.Nombre ?? ''}`.trim().length > 0 && this.manualesCampana?.ofrece(deidad) !== false)
             .map((deidad) => ({
                 nombre: `${deidad.Nombre}`.trim(),
                 distancia: this.distanciaAlineamiento(
@@ -2900,6 +2942,7 @@ export class NuevoPersonajeComponent implements DoCheck {
                 ),
                 oficial: deidad.Oficial !== false,
                 disabledReason: this.getCampaignBlockedReasonForCandidate('deidad', deidad, validation),
+                marca: this.manualesCampana?.marca(deidad) ?? '',
             }))
             .sort((a, b) => {
                 const distA = Number.isFinite(a.distancia) ? Number(a.distancia) : 99;
@@ -2912,7 +2955,7 @@ export class NuevoPersonajeComponent implements DoCheck {
             })
             .map((item) => ({
                 nombre: item.nombre,
-                etiqueta: item.disabledReason ? `${item.nombre} (${item.disabledReason})` : item.nombre,
+                etiqueta: item.disabledReason || item.marca ? `${item.nombre} (${item.disabledReason || item.marca})` : item.nombre,
                 disabled: !!item.disabledReason,
             }));
         const lista: DeidadBasicosOption[] = [{
@@ -3925,8 +3968,8 @@ export class NuevoPersonajeComponent implements DoCheck {
         this.razaMutadaPendiente = razaMutada;
         this.incluirHomebrewRazaBase = false;
         const tope = this.topeNepCampana;
-        const cabe = (base: Raza): boolean => !tope || tope.saltable
-            || !marcaFueraDelTope(tope, nepMinimoSobreBase(razaMutada, base, this.plantillasPorId));
+        const cabe = (base: Raza): boolean => this.manualesCampana?.ofrece(base) !== false
+            && (!tope || tope.saltable || !marcaFueraDelTope(tope, nepMinimoSobreBase(razaMutada, base, this.plantillasPorId)));
         this.candidatasRazaBase = bases.Bases
             .filter((base) => base.Id !== Number(razaMutada.Id) && catalogo.has(base.Id) && cabe(catalogo.get(base.Id) as Raza))
             .map((base) => ({ raza: catalogo.get(base.Id) as Raza, estado: base.Estado, avisos: base.Avisos }));
@@ -3937,7 +3980,7 @@ export class NuevoPersonajeComponent implements DoCheck {
                 icon: 'warning',
                 title: 'Sin razas base compatibles',
                 text: bases.Bases.length > 0
-                    ? 'Con todas sus razas base pasa del NEP máximo de la campaña.'
+                    ? 'La campaña no admite ninguna de sus razas base, por su NEP o por su manual.'
                     : 'No existe ninguna raza base que cumpla los prerrequisitos de esta raza mutada.',
                 showConfirmButton: true,
             });
@@ -3976,7 +4019,7 @@ export class NuevoPersonajeComponent implements DoCheck {
                 return;
             }
             // La combinada, con el ajuste y los DG que da la API: si no cabe en la campaña, no se elige.
-            const marca = this.topeNepRazas?.ocultar ? this.topeNepRazas.marca(razaElegida) : '';
+            const marca = this.limitesRazas?.ocultar ? this.limitesRazas.marca(razaElegida) : '';
             if (marca) {
                 Swal.fire({
                     icon: 'warning',
@@ -4451,7 +4494,7 @@ export class NuevoPersonajeComponent implements DoCheck {
     /** La nota del pie de plantillas va en tono de aviso si no puede tomar la que mira o no la admite la campaña. */
     get avisoPasoPlantillas(): boolean {
         return !!this.bloqueoPlantillaMirada
-            || (this.plantillaMiradaElegible && this.marcasNepPlantillas.has(Number(this.plantillaMirada?.Id)));
+            || (this.plantillaMiradaElegible && this.marcasPlantillas.has(Number(this.plantillaMirada?.Id)));
     }
 
     /** La nota del pie del paso de plantillas. */
@@ -4460,9 +4503,9 @@ export class NuevoPersonajeComponent implements DoCheck {
             return 'Pulsa una plantilla para verla a la derecha. Las heredadas o de la raza ya vienen puestas. Un paso hecho no se puede deshacer.';
         if (this.bloqueoPlantillaMirada)
             return this.bloqueoPlantillaMirada.evaluacion.razones.join(' · ');
-        const marcaNep = this.marcasNepPlantillas.get(Number(this.plantillaMirada.Id));
-        if (this.plantillaMiradaElegible && marcaNep)
-            return `La campaña no la admite: ${marcaNep}. Como máster puedes elegirla.`;
+        const marca = this.marcasPlantillas.get(Number(this.plantillaMirada.Id));
+        if (this.plantillaMiradaElegible && marca)
+            return comoMaster(marca);
         if (this.plantillaMiradaElegible)
             return 'Elígela con su botón; puedes tomar varias antes de continuar.';
         return 'Ya la tienes elegida.';
@@ -4580,19 +4623,29 @@ export class NuevoPersonajeComponent implements DoCheck {
                 : 'su raza no tiene DG raciales: ataque base, salvaciones y PG quedan a 0';
             return `Sin clases, ${deDonde}. Termina con «Terminar sin clases» o pulsa una clase para verla a la derecha.`;
         }
-        if (!item)
-            return 'Pulsa una clase para ver a la derecha su siguiente nivel antes de elegirla.';
+        if (!item) {
+            const limite = this.limiteNepCampana();
+            return limite && toInt(this.Personaje?.NEP) >= limite.maximo
+                ? `Ya tiene el NEP de la campaña: termina con «${this.textoFinalizarCreacion}».`
+                : 'Pulsa una clase para ver a la derecha su siguiente nivel antes de elegirla.';
+        }
         if (!item.puedeAplicarse)
-            return item.campaignBlockedReason
-                ? `No puedes elegirla: ${item.campaignBlockedReason}.`
-                : 'No puedes elegirla: no cumple sus requisitos.';
+            return this.motivoDeLaCampana(item) || 'No puedes elegirla: no cumple sus requisitos.';
+        const marca = this.manualesCampana?.marca(item.clase);
+        if (marca)
+            return comoMaster(marca);
         return 'Elígela con «Elegir y continuar». Un paso hecho no se puede deshacer.';
+    }
+
+    /** Por qué la campaña no deja elegir esa clase; `''` si la deja. */
+    motivoDeLaCampana(item: ClaseListadoItem): string {
+        return item.campaignBlockedReason ? `No puedes elegirla: ${item.campaignBlockedReason.replace(/^bloqueada por campaña: /, '')}.` : '';
     }
 
     /** La nota del pie de clases va en tono de aviso si no puede elegir la que mira o si un PJ no puede quedarse sin clases. */
     get avisoPasoClases(): boolean {
         const item = this.claseSeleccionadaActual;
-        return item ? !this.puedeAplicarClaseSeleccionada : this.totalNivelesClaseActual < 1 && !this.puedeTerminarSinClases;
+        return item ? !this.puedeAplicarClaseSeleccionada || !!this.manualesCampana?.marca(item.clase) : this.totalNivelesClaseActual < 1 && !this.puedeTerminarSinClases;
     }
 
     onFiltroClasesTextoChange(value: string): void {
@@ -4646,7 +4699,7 @@ export class NuevoPersonajeComponent implements DoCheck {
             return false;
         }
         const penalizacion = this.nuevoPSvc.penalizacionExperiencia(clase);
-        const limite = limiteNepConPenalizacion(this.nepLimiteCampanaClases, penalizacion);
+        const limite = this.limiteNepCampana(penalizacion);
         if (!limite)
             return true;
         const motivo = motivoLimiteNepCampana(limite, this.nuevoPSvc.nepConUnNivelMas());
@@ -4858,6 +4911,9 @@ export class NuevoPersonajeComponent implements DoCheck {
         this.filtroConjurosNivel = null;
         this.Personaje = this.nuevoPSvc.PersonajeCreacion;
         this.recalcularClasesVisibles();
+        // La siguiente ya no se puede elegir (el NEP de la campaña, su último nivel): no se deja a la vista.
+        if (!this.puedeAplicarClaseSeleccionada)
+            this.claseSeleccionadaId = null;
         this.sincronizarTabConPaso();
     }
 
@@ -5536,7 +5592,8 @@ export class NuevoPersonajeComponent implements DoCheck {
         if (!catalogo)
             return null;
         return elegirLaMascotaEnElSelector(this.nuevoPSvc, this.selectores, tipo, {
-            catalogo,
+            // La montura no cuenta para los manuales de la campaña, como en la API.
+            catalogo: tipo === 'montura' ? catalogo : catalogo.filter((criatura) => this.ofreceLaMascota(criatura)),
             homebrew: !this.Personaje.Oficial,
             alineamiento: `${this.Personaje?.Alineamiento ?? ''}`.trim(),
             errorApi,
@@ -5554,8 +5611,15 @@ export class NuevoPersonajeComponent implements DoCheck {
         return candidato.evaluacion?.estado === 'eligible';
     }
 
+    /** El familiar cuenta por su manual y por el de su plantilla. */
+    private ofreceLaMascota(criatura: CriaturaDelSelector): boolean {
+        const manuales = this.manualesCampana;
+        const plantilla = this.plantillasPorId.get(toInt((criatura as FamiliarMonstruoDetalle).Plantilla?.Id));
+        return !manuales || (manuales.ofrece(criatura) && (!plantilla || manuales.ofrece(plantilla)));
+    }
+
     private aplicarRestriccionesCampanaADotes(candidatos: DoteSelectorCandidato[]): DoteSelectorCandidato[] {
-        return (candidatos ?? []).map((candidato) => {
+        return (candidatos ?? []).filter((candidato) => this.manualesCampana?.ofrece(candidato?.dote) !== false).map((candidato) => {
             const dote = candidato?.dote;
             const campaignBlockedReason = this.getCampaignBlockedReasonForCandidate(
                 'dote',
@@ -6030,13 +6094,13 @@ export class NuevoPersonajeComponent implements DoCheck {
         } catch {
             municiones = [];
         }
-        const ventajas = this.flujoVentajas.seleccionVentajas
-            .map((seleccion) => (this.catalogoVentajas ?? []).find((ventaja) => Number(ventaja?.Id) === Number(seleccion.id)))
-            .filter((ventaja): ventaja is VentajaDetalle => !!ventaja);
+        const ventajas = this.ventajasElegidas().filter((ventaja) => (this.catalogoVentajas ?? []).includes(ventaja));
         // Sin campaña, todo (también lo homebrew); en una campaña, su política: si no admite homebrew, solo lo oficial.
         // Con un límite de fuentes homebrew se ofrece todo y la API dice si la compra se pasa.
         this.tiendaSoloOficial = modoHomebrewDeCampana(this.effectiveSelectedCampaignPolicy) === 'forbidden';
-        this.tiendaPolitica = politicaTienda(this.effectiveSelectedCampaignPolicy);
+        // En la compra, el máster no se salta los manuales; los que ya usa el personaje sí valen (como en la API).
+        const manuales = this.manualesCampana?.con(this.elementosConManual()) ?? null;
+        this.tiendaPolitica = { ...politicaTienda(this.effectiveSelectedCampaignPolicy), manuales };
         this.tiendaArticulos = articulosDeCatalogo(this.catalogoArmas, this.catalogoArmaduras, municiones);
         this.tiendaRegla = reglaDineroInicial({
             nivelEfectivo: ficha.NEP,
@@ -6045,8 +6109,9 @@ export class NuevoPersonajeComponent implements DoCheck {
             clases: ficha.desgloseClases ?? [],
             duplicaOro: ventajas.some((ventaja) => !!ventaja.Duplica_oro),
             aumentaOro: ventajas.some((ventaja) => !!ventaja.Aumenta_oro),
+            deLaCampana: this.effectiveSelectedCampaignPolicy?.dineroInicialPersonajeNuevo ?? null,
         }, catalogos);
-        this.tiendaLibros = this.librosParaLaTienda();
+        this.tiendaLibros = this.librosParaLaTienda(manuales);
         this.tiendaPersonaje = pj;
         this.tiendaError = '';
         this.tiendaPiezaConError = null;
@@ -6056,15 +6121,25 @@ export class NuevoPersonajeComponent implements DoCheck {
         return true;
     }
 
+    /** Las ventajas y las desventajas elegidas, de sus catálogos. */
+    private ventajasElegidas(): VentajaDetalle[] {
+        const { seleccionVentajas, seleccionDesventajas } = this.flujoVentajas;
+        const de = (catalogo: VentajaDetalle[] | null | undefined, elegidas: { id: number; }[]) => elegidas
+            .map((elegida) => (catalogo ?? []).find((una) => Number(una?.Id) === Number(elegida.id)))
+            .filter((una): una is VentajaDetalle => !!una);
+        return [...de(this.catalogoVentajas, seleccionVentajas), ...de(this.catalogoDesventajas, seleccionDesventajas)];
+    }
+
     /**
      * Los libros de sus clases con libro de conjuros (`Conjuros.Libro`, un dato de la clase): lo que puede copiar a cada uno
      * es lo que da la regla única, `conjurosAniadiblesAlLibro`, y las páginas usadas, las de los que ya tiene.
      */
-    private librosParaLaTienda(): LibroTienda[] {
+    private librosParaLaTienda(manuales: ManualesDeLaCampana | null): LibroTienda[] {
         return this.clasesDelPersonajeEnElCatalogo()
             .filter((clase) => !!clase.Conjuros?.Libro)
             .filter((clase, indice, todas) => todas.findIndex((otra) => otra.Id === clase.Id) === indice)
-            .map((clase) => libroTienda(clase, this.nuevoPSvc.conjurosAniadiblesAlLibro(clase), this.nuevoPSvc.conjurosEnElLibro(clase)));
+            .map((clase) => libroTienda(clase,
+                this.nuevoPSvc.conjurosAniadiblesAlLibro(clase).filter((item) => manuales?.ofrece(item.conjuro) !== false), this.nuevoPSvc.conjurosEnElLibro(clase)));
     }
 
     /** Las clases de su desglose, del catálogo (por nombre); las que no están en el catálogo no salen. */
@@ -7393,13 +7468,22 @@ export class NuevoPersonajeComponent implements DoCheck {
      * Las fuentes homebrew del personaje para el límite de la campaña, de la misma lista que la oficialidad y con las
      * familias y la cuenta por manual de la API (`fuentesHomebrewDeCampana`, `personaje-oficialidad.ts`).
      */
+    private elementosConManual(): ElementoConManual[] {
+        const linea = this.lineaDeSangre;
+        return elementosConManual(this.Personaje, this.contextoOficialidad(), [
+            ...this.ventajasElegidas(),
+            ...(linea ? [{ Nombre: linea.Nombre, Manual: linea.Linea_de_sangre?.Manual }] : []),
+        ]);
+    }
+
     private collectCampaignHomebrewSources(): FuenteHomebrew[] {
         return fuentesHomebrewDeCampana(elementosHomebrewPersonaje(this.Personaje, this.contextoOficialidad()));
     }
 
     private getCampaignCreationValidation(): CampaignCreationValidationResult {
         const policy = this.effectiveSelectedCampaignPolicy;
-        const nepLimit = this.normalizarCampaignMaxNep(policy?.nepMaximoPersonajeNuevo ?? null);
+        const nepInicial = this.normalizarCampaignMaxNep(policy?.nepInicialPersonajeNuevo);
+        const nepLimit = nepInicial ?? this.normalizarCampaignMaxNep(policy?.nepMaximoPersonajeNuevo);
         // El NEP con el que terminaría como poco: antes de elegir su primera clase, ya cuenta ese nivel.
         const currentNep = Math.max(0, toInt(this.Personaje?.NEP), this.nuevoPSvc.nepMinimoAlTerminar(this.puedeTerminarSinClases));
         const tieneNep = currentNep > toInt(this.Personaje?.NEP)
@@ -7427,7 +7511,9 @@ export class NuevoPersonajeComponent implements DoCheck {
         const fuentesTexto = sources.map((source) => source.nombre).join(', ');
 
         if (blocksExistingNep) {
-            blockers.push(`La campaña limita el NEP de personajes nuevos a ${nepLimit} y ${tieneNep}.`);
+            blockers.push(nepInicial !== null
+                ? `En esta campaña se empieza con NEP ${nepInicial} y ${tieneNep}.`
+                : `La campaña limita el NEP de personajes nuevos a ${nepLimit} y ${tieneNep}.`);
         }
         // Sin niveles épicos (`permitirNivelesEpicos`), nadie pasa de NEP 20: tampoco por la raza o las plantillas.
         if (this.sinNivelesEpicosCampana && esEpico(currentNep)) {
@@ -7437,7 +7523,7 @@ export class NuevoPersonajeComponent implements DoCheck {
         // `400 nivel_maximo_por_penalizacion`). El paso de clases ya no deja llegar; esto lo cubre al terminar.
         const limitePx = nepLimit === null || this.isSelectedCampaignActiveMaster
             ? null
-            : limiteNepConPenalizacion(nepLimit, this.nuevoPSvc.penalizacionExperiencia());
+            : this.limiteNepCampana();
         if (limitePx && !blocksExistingNep && currentNep > limitePx.maximo) {
             blockers.push(`Con su penalización de experiencia (${limitePx.porcentaje} %), la campaña limita su NEP a ${limitePx.maximo} `
                 + `y ${tieneNep}.`);
@@ -7465,6 +7551,11 @@ export class NuevoPersonajeComponent implements DoCheck {
         const linea = this.lineaDeSangre;
         if (linea && !this.lineasDeSangrePermitidas)
             blockers.push(`La campaña no permite las líneas de sangre y el personaje tiene «${linea.Nombre}».`);
+        if (this.manualesCampana && !this.isSelectedCampaignActiveMaster) {
+            const fuera = deManualesNoAdmitidos(this.elementosConManual(), this.manualesCampana);
+            if (fuera.length > 0)
+                blockers.push(`La campaña no admite ${fuera.length === 1 ? 'este manual' : 'estos manuales'} y el personaje usa algo suyo: ${fuera.join('; ')}.`);
+        }
 
         return {
             mode,
@@ -7533,7 +7624,19 @@ export class NuevoPersonajeComponent implements DoCheck {
         return false;
     }
 
+    /** Los manuales con su nombre: las razas y los conjuros dicen el suyo sin id. Sin ellos, eso lo comprueba la API al guardar. */
+    private async leerManuales(): Promise<Manual[]> {
+        try {
+            return this.manualSvc ? await firstValueFrom(this.manualSvc.getManuales().pipe(take(1))) : [];
+        } catch {
+            return [];
+        }
+    }
+
     private syncCampaignPolicyDependentState(): void {
+        const ids = this.selectedCampaignPolicyResolved ? this.effectiveSelectedCampaignPolicy?.manualesAdmitidos : null;
+        this.manualesCampana = ids?.length ? new ManualesDeLaCampana(ids, this.catalogoManuales, this.isSelectedCampaignActiveMaster) : null;
+        this.nuevoPSvc.ponerManualesDeLaCampana(this.manualesCampana);
         this.asegurarPasoCompatibleConCampania();
         this.recalcularPlantillasVisibles();
         this.recalcularClasesVisibles();
@@ -7587,6 +7690,8 @@ export class NuevoPersonajeComponent implements DoCheck {
         this.selectedCampaignPolicyResolved = false;
         try {
             const detail = await this.campanaSvc.getCampaignDetail(campaignId);
+            if (detail?.politicaCreacion?.manualesAdmitidos?.length && this.catalogoManuales.length < 1)
+                this.catalogoManuales = await this.leerManuales();
             if (this.selectedCampaignPolicyRequestKey !== requestKey)
                 return;
             this.selectedCampaignDetail = detail ?? null;
@@ -7963,6 +8068,7 @@ export class NuevoPersonajeComponent implements DoCheck {
         // El límite de NEP de la campaña cuenta en experiencia (`limiteNepConPenalizacion`): un nivel que, con la
         // penalización de PX que tendría, pasa del NEP máximo no se puede elegir (la API lo rechazaría al guardar).
         const nepLimite = this.nepLimiteCampanaClases;
+        const inicial = this.topeNepCampana?.inicial;
         const sinEpicos = this.sinNivelesEpicosCampana;
         const nepTras = nepLimite === null && !sinEpicos ? 0 : this.nuevoPSvc.nepConUnNivelMas();
         const porcentajeActual = nepLimite === null ? 0 : this.nuevoPSvc.penalizacionExperiencia().porcentaje;
@@ -7981,6 +8087,8 @@ export class NuevoPersonajeComponent implements DoCheck {
             const suLinea = esLaClaseDeLaLinea(clase, linea);
             if (esClaseDeLinea(clase) && !suLinea)
                 return;
+            if (claseId !== idObligada && !suLinea && this.manualesCampana?.ofrece(clase) === false)
+                return;
             if (claseId !== idObligada && !suLinea && !this.cumpleFiltrosListadoClase(clase, nombre, descripcion, texto, manual))
                 return;
 
@@ -7988,7 +8096,7 @@ export class NuevoPersonajeComponent implements DoCheck {
             const bloqueoSoloAlineamiento = this.nuevoPSvc.esBloqueoSoloPorAlineamiento(evaluacion);
             const elegiblePorReglasBase = evaluacion.estado === 'eligible' || bloqueoSoloAlineamiento;
             const penalizacion = this.nuevoPSvc.penalizacionExperiencia(clase);
-            const limiteNep = limiteNepConPenalizacion(nepLimite, penalizacion);
+            const limiteNep = limiteNepConPenalizacion(nepLimite, penalizacion, inicial);
             const campaignBlockedReason = this.getCampaignBlockedReasonForCandidate('clase', clase)
                 ?? (elegiblePorReglasBase ? motivoNepDeLaCampana(sinEpicos, limiteNep, nepTras) : null);
             if (!elegiblePorReglasBase && !campaignBlockedReason)
@@ -8486,7 +8594,7 @@ export class NuevoPersonajeComponent implements DoCheck {
         const ctx = this.nuevoPSvc.getContextoEvaluacionPlantillas(raza, this.incluirHomebrewPlantillasEfectivo);
 
         const motivoCampana = this.evaluadorCampanaDePlantillas();
-        const marcasNep = new Map<number, string>();
+        const marcas = new Map<number, string>();
         const elegibles: Plantilla[] = [];
         const bloqueadasCampana: { plantilla: Plantilla; evaluacion: PlantillaEvaluacionResultado; }[] = [];
         const bloqueadasUnknown: { plantilla: Plantilla; evaluacion: PlantillaEvaluacionResultado; }[] = [];
@@ -8499,7 +8607,8 @@ export class NuevoPersonajeComponent implements DoCheck {
             const idPlantilla = Number(plantilla?.Id);
             if ((Number.isFinite(idPlantilla) && idsNoDisponibles.has(idPlantilla))
                 || this.nuevoPSvc.esPlantillaConfirmada(idPlantilla)
-                || !plantillaSeOfrece(plantilla, this.esPnjCreacion))
+                || !plantillaSeOfrece(plantilla, this.esPnjCreacion)
+                || this.manualesCampana?.ofrece(plantilla) === false)
                 return;
 
             const nombre = normalizarTexto(plantilla.Nombre);
@@ -8514,9 +8623,9 @@ export class NuevoPersonajeComponent implements DoCheck {
                 this.plantillasSeleccionadas, () => motivoCampana(plantilla));
             if (evaluacion.estado === 'eligible') {
                 elegibles.push(plantilla);
-                const marca = this.marcaNepDeLaPlantilla(plantilla);
+                const marca = unirMarcas(this.marcaNepDeLaPlantilla(plantilla), this.manualesCampana?.marca(plantilla));
                 if (marca)
-                    marcasNep.set(idPlantilla, marca);
+                    marcas.set(idPlantilla, marca);
                 return;
             }
 
@@ -8536,7 +8645,7 @@ export class NuevoPersonajeComponent implements DoCheck {
         });
 
         this.plantillasElegibles = elegibles;
-        this.marcasNepPlantillas = marcasNep;
+        this.marcasPlantillas = marcas;
         this.plantillasBloqueadasCampana = bloqueadasCampana;
         this.plantillasBloqueadasUnknown = bloqueadasUnknown;
         this.plantillasBloqueadasFailed = bloqueadasFailed;
@@ -8548,7 +8657,7 @@ export class NuevoPersonajeComponent implements DoCheck {
      */
     private evaluadorCampanaDePlantillas(): (plantilla: Plantilla) => string | null {
         const validation = this.getCampaignCreationValidation();
-        const limite = limiteNepConPenalizacion(this.nepLimiteCampanaClases, this.nuevoPSvc.penalizacionExperiencia());
+        const limite = this.limiteNepCampana();
         const sinEpicos = this.sinNivelesEpicosCampana;
         const sinClases = this.puedeTerminarSinClases;
         return (plantilla) => this.getCampaignBlockedReasonForCandidate('plantilla', plantilla, validation)
@@ -8576,13 +8685,22 @@ export class NuevoPersonajeComponent implements DoCheck {
             const idPlantilla = Number(plantilla?.Id);
             if ((Number.isFinite(idPlantilla) && idsNoDisponibles.has(idPlantilla))
                 || this.nuevoPSvc.esPlantillaConfirmada(idPlantilla)
-                || !plantillaSeOfrece(plantilla, this.esPnjCreacion))
+                || !plantillaSeOfrece(plantilla, this.esPnjCreacion)
+                || this.manualesCampana?.ofrece(plantilla) === false)
                 return false;
 
             return evaluarPlantillaParaElegir(plantilla, ctx, this.Personaje.Alineamiento, this.plantillasSeleccionadas,
                 () => motivoCampana(plantilla)).estado === 'eligible';
         });
     }
+}
+
+function unirMarcas(...marcas: (string | undefined)[]): string {
+    return marcas.filter(Boolean).join(' · ');
+}
+
+function comoMaster(marca: string): string {
+    return `${marca}. Como máster puedes elegirla igualmente.`;
 }
 
 /** Un PJ en una edad sin ajuste: solo lo guarda el máster de su campaña saltándose sus reglas (`overrideReglasCampana`). */

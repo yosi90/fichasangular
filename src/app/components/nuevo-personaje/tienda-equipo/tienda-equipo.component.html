@@ -119,13 +119,13 @@
     </div>
 
     <div creacionLateral class="tienda-lateral">
-        <section class="ficha-tarjeta tienda-tarjeta" aria-labelledby="tienda-dinero" *ngIf="modo === 'creacion'">
+        <section class="ficha-tarjeta tienda-tarjeta" aria-labelledby="tienda-dinero" *ngIf="modo === 'creacion' && regla.descripcion">
             <h2 class="ficha-titulo" id="tienda-dinero">Dinero inicial</h2>
             <p class="ficha-nota">{{regla.descripcion}}</p>
-            <div class="tienda-dinero">
+            <div class="tienda-dinero" *ngIf="regla.modo !== 'campana' || regla.maximo === null">
                 <mat-form-field appearance="fill" class="tienda-dinero__campo">
                     <mat-label>Dinero inicial (po)</mat-label>
-                    <input matInput type="number" min="0" [attr.max]="regla.maximo" [value]="dineroInicial"
+                    <input matInput type="number" [min]="regla.minimo ?? 0" [attr.max]="regla.maximo" [value]="dineroInicial"
                         [disabled]="guardando" (input)="cambiarDinero($any($event.target).value)">
                     <mat-hint *ngIf="regla.maximo !== null">Como mucho, {{textoPrecio(regla.maximo)}}</mat-hint>
                 </mat-form-field>

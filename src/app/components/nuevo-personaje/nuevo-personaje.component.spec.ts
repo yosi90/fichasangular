@@ -3199,27 +3199,81 @@ describe('NuevoPersonajeComponent', () => {
 
         it('a un jugador no se le ofrece, con su primer nivel de clase ya contado', async () => {
             await preparar('uid-otro');
-            expect(component.topeNepRazas?.ocultar).toBeTrue();
-            expect(component.topeNepRazas?.marca(razaCon(2, 2))).toBe('');
-            expect(component.topeNepRazas?.marca(razaCon(3, 5))).toBe('NEP 6 (máximo 3)');
+            expect(component.limitesRazas?.ocultar).toBeTrue();
+            expect(component.limitesRazas?.marca(razaCon(2, 2))).toBe('');
+            expect(component.limitesRazas?.marca(razaCon(3, 5))).toBe('NEP 6 (máximo 3)');
             expect(elegibles()).toEqual(['Menor']);
             expect(component.plantillasBloqueadasCampana.map((item) => item.plantilla.Nombre)).toEqual(['Mayor']);
             expect(component.plantillasBloqueadasCampana[0].evaluacion.razones.join()).toContain('NEP máximo es 3 y tendría NEP 5');
-            expect(component.marcasNepPlantillas.size).toBe(0);
+            expect(component.marcasPlantillas.size).toBe(0);
         });
 
         it('su máster lo ve marcado y lo puede elegir', async () => {
             await preparar('uid-actor');
-            expect(component.topeNepRazas?.ocultar).toBeFalse();
+            expect(component.limitesRazas?.ocultar).toBeFalse();
             expect(elegibles()).toEqual(['Menor', 'Mayor']);
-            expect([...component.marcasNepPlantillas]).toEqual([[952, 'NEP 5 (máximo 3)']]);
+            expect([...component.marcasPlantillas]).toEqual([[952, 'NEP 5 (máximo 3)']]);
+        });
+
+        it('con el NEP con el que se empieza, no se termina hasta tenerlo', async () => {
+            await preparar('uid-otro');
+            component.selectedCampaignPolicy = { ...component.selectedCampaignPolicy!, nepMaximoPersonajeNuevo: 5, nepInicialPersonajeNuevo: 3 };
+            component.Personaje.desgloseClases = [{ Nombre: 'Guerrero', Nivel: 1 }] as any;
+            component.Personaje.NEP = 1;
+            expect(component.faltaNepInicial?.texto).toBe('Se empieza con NEP 3: le faltan 2 niveles.');
+            expect(component.avisoLimiteNepClases).withContext('ya lo dice el pie').toBe('');
+            expect(component.mostrarBotonFinalizarCreacion).toBeFalse();
+            expect(component.mostrarTerminarEnClases).toBeTrue();
+            component.Personaje.NEP = 3;
+            expect(component.faltaNepInicial).toBeNull();
+            expect(component.notaPasoClases).toBe('Ya tiene el NEP de la campaña: termina con «Finalizar aquí».');
+            expect(component.mostrarBotonFinalizarCreacion).toBeTrue();
+            expect(component.limitesRazas?.marca(razaCon(3, 5))).toBe('NEP 6 (se empieza con 3)');
+
+            // Su máster puede terminar con otro, y se le dice.
+            (component as any).selectedCampaignActiveMasterUid = 'uid-actor';
+            component.Personaje.NEP = 1;
+            expect(component.mostrarBotonFinalizarCreacion).toBeTrue();
+            expect(component.avisoLimiteNepClases).toBe('En esta campaña se empieza con NEP 3; ahora tiene NEP 1.');
+        });
+
+        it('lo de un manual que no admite no se ofrece en ningún paso; a su máster, marcado', async () => {
+            const de = (Id: number, Nombre: string) => ({ Manual: { Id, Nombre, Pagina: 1 } });
+            const rara = crearPlantillaMock({ Id: 953, Nombre: 'Rara', Ajuste_nivel: 0, ...de(39, 'Libris Mortis') });
+            for (const uid of ['uid-otro', 'uid-actor']) {
+                await preparar(uid);
+                const master = uid === 'uid-actor';
+                component.plantillasCatalogo = [rara];
+                nuevoPSvc.setPlantillasDisponibles(component.plantillasCatalogo);
+                (component as any).catalogoManuales = [{ Id: 54, Nombre: 'Manual del jugador' }, { Id: 39, Nombre: 'Libris Mortis' }];
+                component.selectedCampaignPolicy = { ...component.selectedCampaignPolicy!, nepMaximoPersonajeNuevo: null, manualesAdmitidos: [54] };
+                (component as any).syncCampaignPolicyDependentState();
+
+                expect(component.limitesRazas).toEqual(jasmine.objectContaining({ ocultar: !master }));
+                expect(component.limitesRazas?.marca({ ...razaCon(4, 0), Manual: 'Libris Mortis, Página: 35' })).toBe('Manual no admitido');
+                expect(elegibles()).toEqual(master ? ['Rara'] : []);
+                expect(component.marcasPlantillas.get(953)).toBe(master ? 'Manual no admitido' : undefined);
+                component.catalogoVentajas = [{ Id: 1, Nombre: 'Rico', ...de(39, 'Libris Mortis') }, { Id: 2, Nombre: 'Veloz', ...de(54, 'Manual del jugador') }] as any;
+                expect(component.ventajasVisibles.length).toBe(master ? 2 : 1);
+                expect(component.campaignForbidsAdvantages).toBeFalse();
+                const [rico, veloz] = component.catalogoVentajas;
+                component.catalogoVentajas = [rico];
+                expect(component.campaignForbidsAdvantages).withContext('sin ninguna que ofrecer, el paso no sale').toBe(!master);
+                component.catalogoVentajas = [rico, veloz];
+                const dotes = [{ dote: { Id: 1, Nombre: 'Dote', ...de(39, 'Libris Mortis') } }];
+                expect((component as any).aplicarRestriccionesCampanaADotes(dotes).length).toBe(master ? 1 : 0);
+
+                component.Personaje.Conjuros = [{ Id: 9, Nombre: 'Frío de tumba', Manual: 'Libris Mortis' }] as any;
+                const bloqueos: string[] = (component as any).getCampaignCreationValidation().blockers;
+                expect(bloqueos.some((uno) => uno.includes('Libris Mortis (Conjuro: Frío de tumba)'))).toBe(!master);
+            }
         });
 
         it('el listado de razas recibe el mismo objeto mientras no cambie el tope', async () => {
             await preparar('uid-otro');
-            expect(component.topeNepRazas).toBe(component.topeNepRazas);
+            expect(component.limitesRazas).toBe(component.limitesRazas);
             component.selectedCampaignPolicy = { ...component.selectedCampaignPolicy!, nepMaximoPersonajeNuevo: null, permitirNivelesEpicos: true };
-            expect(component.topeNepRazas).toBeNull();
+            expect(component.limitesRazas).toBeNull();
         });
     });
 
@@ -3677,6 +3731,9 @@ describe('NuevoPersonajeComponent', () => {
             expect(item(12).campaignBlockedReason)
                 .toBe('bloqueada por campaña: con un 20 % de penalización de experiencia, su NEP máximo baja a 7 y tendría NEP 8');
             expect(component.avisoLimiteNepClases).toContain('La campaña limita el NEP de los personajes nuevos a 8');
+            component.abrirClase(picaro);
+            expect(component.notaPasoClases)
+                .toBe('No puedes elegirla: con un 20 % de penalización de experiencia, su NEP máximo baja a 7 y tendría NEP 8.');
         });
 
         it('si cabe, avisa antes de aplicarlo y no lo aplica si cancela', async () => {

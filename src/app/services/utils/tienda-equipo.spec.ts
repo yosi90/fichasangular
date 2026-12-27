@@ -78,6 +78,16 @@ describe('tienda-equipo', () => {
             expect(reglaDineroInicial({ nivelEfectivo: 25, clases: [], duplicaOro: false, aumentaOro: false }, catalogos).maximo).toBeNull();
         });
 
+        it('en una campaña que da el dinero, ese y no el de su nivel; el doble con la ventaja en NEP 1, o más con la que lo aumenta', () => {
+            const con = (nivelEfectivo: number, duplicaOro = false, aumentaOro = false, pnj = false) =>
+                reglaDineroInicial({ nivelEfectivo, clases: [{ Id: 9, Nombre: 'Guerrero' }], duplicaOro, aumentaOro, pnj, deLaCampana: 500 }, catalogos);
+            expect(con(3)).toEqual(jasmine.objectContaining({ modo: 'campana', minimo: 500, maximo: 500, sugerido: 500, descripcion: '' }));
+            expect(con(1, true)).toEqual(jasmine.objectContaining({ minimo: 1000, maximo: 1000, descripcion: 'En esta campaña se empieza con 500 po, el doble por tu ventaja.' }));
+            expect(con(2, true).maximo).toBe(500);
+            expect(con(1, false, true)).toEqual(jasmine.objectContaining({ minimo: 500, maximo: null }));
+            expect(con(3, false, false, true).modo).not.toBe('campana');
+        });
+
         it('un PNJ compra con el valor del equipo de un PNJ (Guía del DM, tabla 4-23 y pág. 199), también en el nivel 1', () => {
             const guerrero = [{ Id: 9, Nombre: 'Guerrero' }];
             const pnj5 = reglaDineroInicial({ nivelEfectivo: 5, pnj: true, clases: guerrero, duplicaOro: false, aumentaOro: false }, catalogos);

@@ -83,6 +83,13 @@
                                     [(ngModel)]="g.campaignCreatePolicyDraft.nepMaximoPersonajeNuevo" [disabled]="g.campaignEditorFormDisabled"
                                     (blur)="g.onCampaignMaxNepBlur()" />
                             </label>
+                            <label class="campanas-fila">
+                                <span class="campanas-fila__etiqueta">NEP con el que se empieza</span>
+                                <input class="campanas-valor" type="number" placeholder="Libre" [min]="g.campaignNepMin"
+                                    [max]="g.campaignCreatePolicyDraft.nepMaximoPersonajeNuevo || g.campaignNepMax"
+                                    [(ngModel)]="g.campaignCreatePolicyDraft.nepInicialPersonajeNuevo" [disabled]="g.campaignEditorFormDisabled"
+                                    (blur)="g.onCampaignInitialNepBlur()" />
+                            </label>
                         </section>
 
                         <section class="campanas-bloque">
@@ -138,6 +145,8 @@
                                     <span>En general</span>
                                 </label>
                             </div>
+                            <app-manuales-admitidos [elegidos]="g.campaignCreatePolicyDraft.manualesAdmitidos ?? []" [desactivado]="g.campaignEditorFormDisabled"
+                                (elegidosChange)="g.campaignCreatePolicyDraft.manualesAdmitidos = $event"></app-manuales-admitidos>
                             <label class="campanas-fila" *ngIf="g.showCampaignHomebrewLimitInput">
                                 <span class="campanas-fila__etiqueta">Fuentes homebrew, como mucho</span>
                                 <input class="campanas-valor" type="number" [min]="g.campaignHomebrewSourcesMin" [max]="g.campaignHomebrewSourcesMax"
@@ -207,6 +216,12 @@
 
                         <section class="campanas-bloque">
                             <h3 class="campanas-bloque__titulo">Tienda del final de la creación</h3>
+                            <label class="campanas-fila">
+                                <span class="campanas-fila__etiqueta">Dinero con el que se empieza (po)</span>
+                                <input class="campanas-valor" type="number" min="0" placeholder="Por nivel"
+                                    [(ngModel)]="g.campaignCreatePolicyDraft.dineroInicialPersonajeNuevo" [disabled]="g.campaignEditorFormDisabled"
+                                    (blur)="g.onCampaignInitialMoneyBlur()" />
+                            </label>
                             <div class="campanas-fila">
                                 <span class="campanas-fila__etiqueta">Objetos mágicos</span>
                                 <mat-slide-toggle color="primary" aria-label="Permitir comprar objetos mágicos"

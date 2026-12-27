@@ -20,6 +20,7 @@ describe('El tope de NEP de la campaña', () => {
         expect(marcaFueraDelTope(tope, 8)).toBe('NEP 8 (máximo 3)');
         expect(marcaFueraDelTope(tope, null)).toBe('');
         expect(marcaFueraDelTope(null, 8)).toBe('');
+        expect(marcaFueraDelTope({ ...tope, inicial: true }, 8)).toBe('NEP 8 (se empieza con 3)');
     });
 
     it('sin niveles épicos, dice que no los permite antes que su límite', () => {

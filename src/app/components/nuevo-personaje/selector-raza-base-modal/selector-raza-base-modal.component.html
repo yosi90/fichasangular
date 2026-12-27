@@ -45,6 +45,7 @@
                 </div>
                 <div class="raza-base-etiquetas">
                     <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="!seleccion.raza.Oficial">Homebrew</span>
+                    <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="(seleccion.raza | marcaManual: manuales) as marca">{{marca}}</span>
                     <span class="creacion-etiqueta" *ngIf="getAjusteNivel(seleccion.raza) > 0">Ajuste +{{getAjusteNivel(seleccion.raza)}}</span>
                     <span class="creacion-etiqueta" *ngIf="getDgsExtra(seleccion.raza) > 0">+{{getDgsExtra(seleccion.raza)}} DG</span>
                 </div>

@@ -119,6 +119,15 @@ export interface CampaignCreationPolicy {
      * dato, sí. Con `false`, un jugador solo compra y vende donde está el grupo (`solo_en_poblaciones`).
      */
     permitirTiendaGeneral?: boolean;
+    /**
+     * Los manuales (`Manual.Id`) de los que puede salir lo del personaje; `null` o sin dato, cualquiera. Lo que no tiene
+     * manual no cuenta (`services/utils/manuales-campana.ts`; `400 manual_no_admitido`). Con las dos que siguen, API 1.106.0.
+     */
+    manualesAdmitidos?: number[] | null;
+    /** El NEP con el que se empieza, ni más ni menos (`400 nep_inicial_no_cumplido`); `null` o sin dato, el que se quiera. */
+    nepInicialPersonajeNuevo?: number | null;
+    /** Con cuánto dinero se empieza, en po, en vez de lo de su clase o su nivel (`400 dinero_inicial_no_valido`); `null` o sin dato, lo suyo. */
+    dineroInicialPersonajeNuevo?: number | null;
 }
 
 /**

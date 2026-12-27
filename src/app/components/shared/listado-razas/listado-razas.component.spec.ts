@@ -81,11 +81,11 @@ describe('ListadoRazasComponent', () => {
         componente.razas = [{ Id: 1, Nombre: 'Elfo', Oficial: true, Manual: '' } as any, { Id: 2, Nombre: 'Ogro', Oficial: true, Manual: '' } as any];
         const marca = (raza: { Id: number }) => raza.Id === 2 ? 'NEP 6 (máximo 3)' : '';
 
-        componente.topeNep = { ocultar: true, marca };
+        componente.limites = { ocultar: true, marca };
         componente.filtroRazas();
         expect(componente.razasDS.data.map((r) => r.Nombre)).toEqual(['Elfo']);
 
-        componente.topeNep = { ocultar: false, marca };
+        componente.limites = { ocultar: false, marca };
         componente.filtroRazas();
         expect(componente.razasDS.data.map((r) => r.Nombre)).toEqual(['Elfo', 'Ogro']);
     });

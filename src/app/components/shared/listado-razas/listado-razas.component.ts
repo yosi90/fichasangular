@@ -14,8 +14,8 @@ import { NOMBRES_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas'
 import { nombreOriginalVisible } from 'src/app/components/detalles/ficha/ficha';
 import { ListadoBuscable } from '../listado-cabecera/listado-cabecera.component';
 
-/** El tope de NEP de la campaña en el listado: la marca de una raza que no cabe (`''` si cabe) y si se esconde. */
-export interface TopeNepRazas {
+/** Lo que la campaña no admite en el listado (por su NEP o por su manual): la marca de una raza (`''` si la admite) y si se esconde. */
+export interface LimitesRazas {
     ocultar: boolean;
     marca: (raza: Raza) => string;
 }
@@ -47,8 +47,8 @@ export class ListadoRazasComponent implements OnDestroy, ListadoBuscable {
     @Input() razaAbiertaId: number | null = null;
     /** En la creación de un PJ: sin las razas solo de PNJ (`Solo_pnj`), que no puede tomar (`400 raza_solo_pnj`). */
     @Input() ocultarSoloPnj = false;
-    /** En la creación, con campaña: sin las razas que no caben en su NEP máximo o, para su máster, marcadas. */
-    @Input() topeNep: TopeNepRazas | null = null;
+    /** En la creación, con campaña: sin las razas que no admite o, para su máster, marcadas. */
+    @Input() limites: LimitesRazas | null = null;
     private vistaInicializada = false;
     private catalogosSub?: Subscription;
 
@@ -113,7 +113,7 @@ export class ListadoRazasComponent implements OnDestroy, ListadoBuscable {
                 && (this.defaultManual == 'Cualquiera' || `${raza.Manual ?? ''}`.includes(this.defaultManual))
                 && (homebrew || this.esOficialParaFiltro(raza))
                 && !(this.ocultarSoloPnj && raza.Solo_pnj === true)
-                && !(this.topeNep?.ocultar && this.topeNep.marca(raza) !== '')
+                && !(this.limites?.ocultar && this.limites.marca(raza) !== '')
             )
             .sort((a, b) => {
                 const nombreA = normalizarTexto(a?.Nombre ?? '', true);

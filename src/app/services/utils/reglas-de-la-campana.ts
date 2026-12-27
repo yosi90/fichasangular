@@ -19,11 +19,13 @@ const comoMucho = (valor: number | null | undefined): string | null => valor ===
 
 // Cada regla, su nombre y cómo se lee; `null`, la campaña no la limita y no sale. Una regla nueva es una línea más.
 const LIMITES: readonly (readonly [string, LectorDeRegla])[] = [
-    ['Nivel efectivo (NEP)', (p) => comoMucho(p.nepMaximoPersonajeNuevo)],
+    // Con el que se empieza, el máximo de un personaje nuevo sobra.
+    ['Nivel efectivo (NEP)', (p) => p.nepInicialPersonajeNuevo ? `${p.nepInicialPersonajeNuevo}` : comoMucho(p.nepMaximoPersonajeNuevo)],
     ['Tirada mínima de característica', (p) => p.tiradaMinimaCaracteristica ? `${p.tiradaMinimaCaracteristica}` : null],
     ['Tablas de dados', (p) => comoMucho(p.maxTablasDadosCaracteristicas)],
     ['Tiradas de puntos de golpe', (p) => p.maxTiradasPuntosGolpe ? `${p.maxTiradasPuntosGolpe}` : null],
     ['Homebrew', textoHomebrew],
+    ['Dinero al empezar', (p) => (p.dineroInicialPersonajeNuevo ?? null) !== null ? textoPrecio(p.dineroInicialPersonajeNuevo) : null],
     ['Objetos mágicos al empezar', (p) => p.permitirObjetosMagicos !== false && (p.precioMaximoPorObjeto ?? null) !== null
         ? `Hasta ${textoPrecio(p.precioMaximoPorObjeto)} cada uno`
         : null],

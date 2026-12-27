@@ -36,6 +36,9 @@ export const POLITICA_SIN_LIMITES: Readonly<Required<CampaignCreationPolicy>> = 
     permitirNivelesEpicos: true,
     permitirLineasDeSangre: true,
     permitirTiendaGeneral: true,
+    manualesAdmitidos: null,
+    nepInicialPersonajeNuevo: null,
+    dineroInicialPersonajeNuevo: null,
 };
 
 /**

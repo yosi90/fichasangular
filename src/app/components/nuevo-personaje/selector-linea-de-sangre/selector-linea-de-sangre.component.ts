@@ -4,6 +4,7 @@ import { LineaDeSangreCatalogo } from 'src/app/interfaces/linea-de-sangre';
 import { RacialDetalle } from 'src/app/interfaces/racial';
 import { LineaDeSangreService } from 'src/app/services/linea-de-sangre.service';
 import { RacialService } from 'src/app/services/racial.service';
+import { ManualesDeLaCampana } from 'src/app/services/utils/manuales-campana';
 import { nombreCortoDeLinea, porOrigenYFuerza, rasgosPorNivelDeLinea, textoPlazos } from 'src/app/services/utils/lineas-de-sangre';
 
 /**
@@ -22,10 +23,12 @@ export class SelectorLineaDeSangreComponent implements OnChanges, OnDestroy {
     @Input() permitida = true;
     /** Con niveles de clase ya no se cambia. */
     @Input() cerrada = false;
+    /** Los manuales que admite la campaña; `null`, cualquiera. */
+    @Input() manuales: ManualesDeLaCampana | null = null;
     @Output() elegida = new EventEmitter<RacialDetalle | null>();
     @Output() racialDetalles = new EventEmitter<number>();
 
-    lineas: LineaDeSangreCatalogo[] = [];
+    private catalogo: LineaDeSangreCatalogo[] = [];
     seleccion = 0;
     cargando = false;
     error = '';
@@ -54,14 +57,18 @@ export class SelectorLineaDeSangreComponent implements OnChanges, OnDestroy {
         return this.linea && !(this.permitida && this.lineas.some((linea) => linea.Id === Number(this.linea?.Id))) ? this.linea : null;
     }
 
+    get lineas(): LineaDeSangreCatalogo[] {
+        return this.manuales?.ofrecidos(this.catalogo) ?? this.catalogo;
+    }
+
     cargarCatalogo(abierto: boolean): void {
-        if (!abierto || !this.permitida || this.cargando || this.lineas.length > 0)
+        if (!abierto || !this.permitida || this.cargando || this.catalogo.length > 0)
             return;
         this.cargando = true;
         this.error = '';
         this.catalogoSub = this.lineasSvc.getLineas().subscribe({
             next: (lineas) => {
-                this.lineas = [...lineas].sort(porOrigenYFuerza);
+                this.catalogo = [...lineas].sort(porOrigenYFuerza);
                 this.cargando = false;
             },
             error: () => {

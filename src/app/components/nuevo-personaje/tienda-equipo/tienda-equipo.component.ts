@@ -8,6 +8,7 @@ import { EquipoService } from 'src/app/services/equipo.service';
 import { textoPeso, textoPrecio, textoPrecioGenerico } from 'src/app/services/utils/equipo-texto';
 import { ConjuroDeObjeto } from 'src/app/services/utils/conjuro-de-objeto';
 import { ConjuroParaElLibro, LibroTienda, PAGINAS_POR_LIBRO } from 'src/app/services/utils/libro-conjuros';
+import { ConManual } from 'src/app/services/utils/manuales-campana';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { destinoEnTablist } from 'src/app/services/utils/teclado';
 import {
@@ -268,10 +269,14 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
         const desdeApi = this.seccion === 'objeto' || this.seccion === 'especifica';
         const fuente = desdeApi ? this.objetos : this.articulos.filter((articulo) => articulo.tipo === this.seccion);
         return fuente
-            .filter((articulo) => sePuedeComprar(articulo) && (!this.soloOficial || articulo.oficial))
+            .filter((articulo) => sePuedeComprar(articulo) && (!this.soloOficial || articulo.oficial) && this.admiteSuManual(articulo))
             .filter((articulo) => this.politica.objetosMagicos || !articulo.magico)
             .filter((articulo) => desdeApi || this.encajaConLaBusqueda(articulo.nombre, articulo.categoria))
             .slice(0, MAXIMO_OPCIONES);
+    }
+
+    private admiteSuManual(elemento: ConManual): boolean {
+        return this.politica.manuales?.ofrece(elemento) !== false;
     }
 
     /** Si alguno de los textos contiene la búsqueda (sin tildes ni mayúsculas); sin búsqueda, todo encaja. */
@@ -296,7 +301,7 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
         return [
             {
                 etiqueta: 'Dinero inicial', valor: textoPrecio(this.dineroInicial),
-                detalle: this.regla?.modo === 'riqueza' ? 'riqueza de su NEP' : this.regla?.modo === 'dados' ? `oro de ${this.regla.dados}` : null,
+                detalle: this.regla?.modo === 'riqueza' ? 'riqueza de su NEP' : this.regla?.modo === 'campana' ? 'el de la campaña' : this.regla?.modo === 'dados' ? `oro de ${this.regla.dados}` : null,
             },
             { etiqueta: 'Gastado', valor: textoPrecio(resumen.gastado) },
             { etiqueta: 'Te queda', valor: textoPrecio(resumen.queda) },
@@ -332,6 +337,8 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
             return this.motivosPiezas.some((motivo) => motivo !== null) ? 'Completa las piezas marcadas.' : null;
         if (!(this.dineroInicial >= 0))
             return 'Pon el dinero inicial.';
+        if (this.dineroInicial < (this.regla.minimo ?? 0))
+            return `En esta campaña se empieza con ${textoPrecio(this.regla.minimo)}${this.regla.maximo === null ? ' o más' : ''}.`;
         if (!resumen.dentroDelTope)
             return `El dinero inicial no puede pasar de ${textoPrecio(this.regla.maximo)}.`;
         if (!resumen.alcanza)
@@ -352,7 +359,7 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
             this.hayHomebrew ? 'Comprar algo homebrew hace homebrew al personaje.' : '',
         ].filter(Boolean).join(' ') || (this.modo === 'botin'
             ? 'Lo que obtiene no se paga; si es homebrew, el personaje pasa a homebrew.'
-            : 'Comprar algo homebrew hace homebrew al personaje. La API comprueba los precios al guardar.');
+            : 'Comprar algo homebrew hace homebrew al personaje.');
     }
 
     get puedeTirar(): boolean {
@@ -473,9 +480,10 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
             indice,
             pieza,
             materiales: materialesAplicables(pieza.articulo, this.materiales, this.aplicaciones)
-                .filter((item) => !this.soloOficial || item.material.Oficial),
-            aptitudes: aptitudesAplicables(pieza.articulo, this.aptitudes, this.regla.epico).filter((aptitud) => !this.soloOficial || aptitud.Oficial),
-            conjuros: this.soloOficial ? this.conjuros.filter((conjuro) => conjuro.Oficial) : this.conjuros,
+                .filter((item) => (!this.soloOficial || item.material.Oficial) && this.admiteSuManual(item.material)),
+            aptitudes: aptitudesAplicables(pieza.articulo, this.aptitudes, this.regla.epico)
+                .filter((aptitud) => (!this.soloOficial || aptitud.Oficial) && this.admiteSuManual(aptitud)),
+            conjuros: this.conjuros.filter((conjuro) => (!this.soloOficial || conjuro.Oficial) && this.admiteSuManual(conjuro)),
             // Lo que le queda más lo que ya costaba esta pieza; el botín no se paga, y al elegir no se compra.
             disponible: this.modo === 'botin' || this.modo === 'elegir' ? null : this.resumen.queda + yaCostaba,
         };

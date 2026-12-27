@@ -1,3 +1,4 @@
+import { of } from 'rxjs';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconModule } from '@angular/material/icon';
@@ -6,6 +7,7 @@ import { FICHA_DETALLE_COMPONENTES } from 'src/app/components/detalles/ficha';
 import { ListadoEstadoComponent } from 'src/app/components/shared/listado-estado/listado-estado.component';
 import { TextoManualComponent } from 'src/app/components/shared/texto-manual/texto-manual.component';
 import { CreadorEnCampanaService, FaseCreador } from 'src/app/services/creador-en-campana/creador-en-campana.service';
+import { ManualService } from 'src/app/services/manual.service';
 import { CREACION_MARCO_COMPONENTES } from '../marco';
 import { PuertaCreadorComponent } from './puerta-creador.component';
 import { ReglasCampanaComponent } from './reglas-campana.component';
@@ -28,7 +30,10 @@ describe('PuertaCreadorComponent', () => {
         await TestBed.configureTestingModule({
             declarations: [PuertaCreadorComponent, ReglasCampanaComponent, ListadoEstadoComponent, TextoManualComponent, ...CREACION_MARCO_COMPONENTES, ...FICHA_DETALLE_COMPONENTES],
             imports: [MatIconModule, MatTooltipModule],
-            providers: [{ provide: CreadorEnCampanaService, useValue: creador }],
+            providers: [
+                { provide: CreadorEnCampanaService, useValue: creador },
+                { provide: ManualService, useValue: { getManuales: () => of([{ Id: 54, Nombre: 'Manual del jugador' }, { Id: 39, Nombre: 'Libris Mortis' }]) } },
+            ],
         }).compileComponents();
         fixture = TestBed.createComponent(PuertaCreadorComponent);
         fixture.detectChanges();
@@ -52,6 +57,16 @@ describe('PuertaCreadorComponent', () => {
         expect(raiz().querySelector('[role=alert]')).toBeNull();
         boton('Empezar').click();
         expect(creador.empezar).toHaveBeenCalledOnceWith(true);
+    });
+
+    it('los manuales que admite, por su nombre; sin límite no salen', async () => {
+        expect(texto()).not.toContain('Solo de estos manuales');
+        creador.detalle.set({ politicaCreacion: { manualesAdmitidos: [54] } });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(texto()).toMatch(/Solo de estos manuales\s*Manual del jugador/);
+        expect(texto()).not.toContain('Libris Mortis');
     });
 
     it('en una campaña de máster no hay permiso que dar', () => {

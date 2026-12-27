@@ -22,6 +22,7 @@ import { UserProfileNavigationService } from 'src/app/services/user-profile-navi
 import { UserService } from 'src/app/services/user.service';
 import { rolCreaCampanas } from 'src/app/interfaces/user-acl';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
+import { normalizarManualesAdmitidos } from 'src/app/services/utils/manuales-campana';
 import { normalizarPrecioMaximoPorPieza } from 'src/app/services/utils/tienda-equipo';
 import { POLITICA_SIN_LIMITES, ModoHomebrewCampana, modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
 import { MAX_TIRADAS_PUNTOS_GOLPE, MIN_TIRADAS_PUNTOS_GOLPE, tiradasPuntosGolpe } from 'src/app/services/utils/puntos-golpe';
@@ -501,6 +502,15 @@ export class CampanasGestionEstado implements OnDestroy {
         this.campaignCreatePolicyDraft.nepMaximoPersonajeNuevo = this.normalizeCampaignMaxNep(
             this.campaignCreatePolicyDraft.nepMaximoPersonajeNuevo
         );
+        this.onCampaignInitialNepBlur();
+    }
+
+    onCampaignInitialNepBlur(): void {
+        this.campaignCreatePolicyDraft.nepInicialPersonajeNuevo = this.nepInicialQueCabe(this.campaignCreatePolicyDraft);
+    }
+
+    onCampaignInitialMoneyBlur(): void {
+        this.campaignCreatePolicyDraft.dineroInicialPersonajeNuevo = normalizarPrecioMaximoPorPieza(this.campaignCreatePolicyDraft.dineroInicialPersonajeNuevo);
     }
 
     onCampaignMaxTablesBlur(): void {
@@ -1159,6 +1169,9 @@ export class CampanasGestionEstado implements OnDestroy {
             permitirNivelesEpicos: this.campaignCreatePolicyDraft.permitirNivelesEpicos !== false,
             permitirLineasDeSangre: this.campaignCreatePolicyDraft.permitirLineasDeSangre !== false,
             permitirTiendaGeneral: this.campaignCreatePolicyDraft.permitirTiendaGeneral !== false,
+            manualesAdmitidos: normalizarManualesAdmitidos(this.campaignCreatePolicyDraft.manualesAdmitidos),
+            nepInicialPersonajeNuevo: this.nepInicialQueCabe(this.campaignCreatePolicyDraft),
+            dineroInicialPersonajeNuevo: normalizarPrecioMaximoPorPieza(this.campaignCreatePolicyDraft.dineroInicialPersonajeNuevo),
         };
     }
 
@@ -1174,6 +1187,13 @@ export class CampanasGestionEstado implements OnDestroy {
         if (value === null || value === undefined || `${value}`.trim() === '')
             return null;
         return enteroEntre(value, this.campaignNepMin, this.campaignNepMax, null);
+    }
+
+    /** El NEP con el que se empieza no puede pasar del máximo (`400 campo_no_valido`). */
+    private nepInicialQueCabe(politica: CampaignCreationPolicy): number | null {
+        const inicial = this.normalizeCampaignMaxNep(politica.nepInicialPersonajeNuevo);
+        const maximo = this.normalizeCampaignMaxNep(politica.nepMaximoPersonajeNuevo);
+        return inicial !== null && maximo !== null ? Math.min(inicial, maximo) : inicial;
     }
 
     private normalizeCampaignMaxTables(value: number | null | undefined): number {
@@ -1457,6 +1477,9 @@ export class CampanasGestionEstado implements OnDestroy {
             permitirNivelesEpicos: source?.permitirNivelesEpicos !== false,
             permitirLineasDeSangre: source?.permitirLineasDeSangre !== false,
             permitirTiendaGeneral: source?.permitirTiendaGeneral !== false,
+            manualesAdmitidos: normalizarManualesAdmitidos(source?.manualesAdmitidos),
+            nepInicialPersonajeNuevo: this.normalizeCampaignMaxNep(source?.nepInicialPersonajeNuevo),
+            dineroInicialPersonajeNuevo: normalizarPrecioMaximoPorPieza(source?.dineroInicialPersonajeNuevo),
         };
     }
 

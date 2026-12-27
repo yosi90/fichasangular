@@ -1,0 +1,73 @@
+@use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+
+.manuales
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 8px 12px
+    padding: 8px 0
+    border-bottom: 1px solid con-alfa(var(--rol-tinta), .06)
+
+.manuales__etiqueta
+    flex: 1 1 auto
+    font-size: 14px
+    color: $ficha-texto
+
+.manuales__elegidos
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 6px
+    min-width: 0
+
+.manuales__chip
+    @include ficha-etiqueta-borde
+    display: inline-flex
+    align-items: center
+    gap: 2px
+    min-height: 32px
+
+    button
+        display: inline-flex
+        align-items: center
+        justify-content: center
+        width: 32px
+        height: 32px
+        padding: 0
+        border: 0
+        border-radius: 50%
+        background: none
+        color: inherit
+        cursor: pointer
+
+        &:focus-visible
+            outline: 2px solid $active
+
+    .mat-icon
+        width: 18px
+        height: 18px
+        font-size: 18px
+
+.manuales__anadir
+    max-width: 100%
+    min-height: 32px
+    padding: 4px 8px
+    border: 0
+    border-bottom: 1px solid $accent
+    border-radius: 4px 4px 0 0
+    background: $primary
+    color: $ficha-blanco
+    font: inherit
+    font-size: 14px
+    @include tinte-en-claro
+
+    &:focus-visible
+        outline: 2px solid $active
+
+    &:disabled
+        color: $font-base
+
+.manuales__error
+    font-size: 13px
+    color: $ficha-texto-suave

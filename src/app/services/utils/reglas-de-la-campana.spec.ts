@@ -24,6 +24,13 @@ describe('las reglas de una campaña, antes de crear en ella', () => {
         expect(reglas.prohibido).toEqual(['Homebrew', 'Puntuaciones fijas', 'Líneas de sangre']);
     });
 
+    it('el NEP y el dinero con los que se empieza, en lugar del máximo', () => {
+        expect(reglasDeLaCampana({ nepMaximoPersonajeNuevo: 5, nepInicialPersonajeNuevo: 3, dineroInicialPersonajeNuevo: 0 }).limites).toEqual([
+            { nombre: 'Nivel efectivo (NEP)', valor: '3' },
+            { nombre: 'Dinero al empezar', valor: '0 po' },
+        ]);
+    });
+
     it('el homebrew limitado es un límite, no una prohibición', () => {
         expect(reglasDeLaCampana({ permitirHomebrewGeneral: true, maxFuentesHomebrewGeneralesPorPersonaje: 1 }))
             .toEqual({ limites: [{ nombre: 'Homebrew', valor: '1 fuente, como mucho' }], prohibido: [] });

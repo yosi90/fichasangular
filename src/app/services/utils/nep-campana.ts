@@ -7,14 +7,16 @@ import { LimiteNepCampana, motivoLimiteNepCampana } from './penalizacion-experie
 import { puedeQuedarseSinClases, razaPorEdades } from './razas-por-edades';
 
 /**
- * El tope de NEP de los personajes nuevos de una campaña (`politicaCreacion.nepMaximoPersonajeNuevo` y
- * `permitirNivelesEpicos`): qué razas, plantillas y clases caben. Cuenta el NEP mínimo con el que se puede terminar el
+ * El tope de NEP de los personajes nuevos de una campaña (`politicaCreacion.nepMaximoPersonajeNuevo`,
+ * `nepInicialPersonajeNuevo` y `permitirNivelesEpicos`): qué razas, plantillas y clases caben. Cuenta el NEP mínimo con el que se puede terminar el
  * personaje (`nepMinimo`: la raza, las plantillas y el nivel de clase que todavía le falte), con la misma suma que la API
  * al guardarlo (`utils/nivel_efectivo.py`; «El personaje supera el NEP máximo permitido por la campaña.»).
  */
 export interface TopeNepCampana {
     /** El NEP máximo de la campaña, o `null` si no lo limita. */
     maximo: number | null;
+    /** El máximo es el NEP con el que se empieza (`nepInicialPersonajeNuevo`): tampoco se puede terminar con menos. */
+    inicial?: boolean;
     /** La campaña no deja pasar de NEP 20. */
     sinEpicos: boolean;
     /** El máster de la campaña, que se salta sus reglas: ve lo que no cabe, marcado. */
@@ -36,10 +38,12 @@ export function motivoNepDeLaCampana(sinEpicos: boolean, limite: LimiteNepCampan
     return motivoLimiteNepCampana(limite, nep);
 }
 
-/** «NEP 8 (máximo 3)»: la marca de lo que no cabe para quien se lo puede saltar. `''` si cabe. */
+/** «NEP 8 (máximo 3)» o «NEP 8 (se empieza con 3)»: la marca de lo que no cabe para quien se lo puede saltar. `''` si cabe. */
 export function marcaFueraDelTope(tope: TopeNepCampana | null | undefined, nep: number | null): string {
     const maximo = nepMaximoDelTope(tope);
-    return maximo !== null && nep !== null && nep > maximo ? `NEP ${nep} (máximo ${maximo})` : '';
+    return maximo !== null && nep !== null && nep > maximo 
+        ? `NEP ${nep} (${tope?.inicial && maximo === tope.maximo ? 'se empieza con' : 'máximo'} ${maximo})`
+        : '';
 }
 
 /** El NEP mínimo de un PJ con esos DG raciales y ese ajuste, y con esas plantillas. */

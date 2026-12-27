@@ -18,6 +18,7 @@ import {
     crearObjetoApi,
     crearObjetoGenericoApi,
 } from 'src/testing/equipo-api';
+import { ManualesDeLaCampana } from 'src/app/services/utils/manuales-campana';
 import { TiendaEquipoComponent } from './tienda-equipo.component';
 
 describe('TiendaEquipoComponent', () => {
@@ -61,6 +62,20 @@ describe('TiendaEquipoComponent', () => {
         spyOn(Math, 'random').and.returnValue(0.999);
         component.tirarDados();
         expect(component.dineroInicial).toBe(240);
+    });
+
+    it('en una campaña que da el dinero no se cambia, y solo salen piezas de sus manuales', () => {
+        abrir();
+        component.regla = reglaDineroInicial({ nivelEfectivo: 1, clases: [], duplicaOro: false, aumentaOro: false, deLaCampana: 500 }, catalogos);
+        component.ngOnChanges({ regla: new SimpleChange(null, component.regla, false) });
+        expect(component.dineroInicial).toBe(500);
+        expect(component.motivoNoComprar).toBeNull();
+        component.cambiarDinero(400);
+        expect(component.motivoNoComprar).toBe('En esta campaña se empieza con 500 po.');
+
+        component.articulos = [{ ...espada, Manual: { Id: 54 } }, { ...espada, id: 31, nombre: 'Hacha rara', Manual: { Id: 12 } }];
+        component.politica = { ...component.politica, manuales: new ManualesDeLaCampana([54], [], false) };
+        expect(component.opciones.map((uno) => uno.nombre)).toEqual(['Espada larga']);
     });
 
     it('en nivel 2 o más empieza con la riqueza de su nivel', () => {

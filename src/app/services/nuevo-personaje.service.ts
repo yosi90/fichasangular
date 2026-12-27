@@ -49,6 +49,7 @@ import { aptitudesMonturaDelNivel, conLoQueEligeConSusDg, conLosValoresDeSuTabla
 import { AptitudesMascotaDelNivel, criaturaDeLaMascota, DotesDelAmo, FilaMascotaResuelta, vecesDeLaAptitud } from './utils/mascota-cupos';
 import { razonesAlineamientoMascota } from './utils/nivel-clase-monstruo';
 import { leerComodin } from './utils/comodin';
+import type { ManualesDeLaCampana } from './utils/manuales-campana';
 import type { EstadoDeLasMascotas, LoQueDanLasMascotasAlAmo } from './utils/mascota-al-dia';
 import { ResistenciaConjurosTotal } from '../interfaces/resistencia-conjuros';
 import { BonificadoresDotesPersonaje, GradoSumadoPersonaje, Personaje, PersonajeNivelLanzadorResumen } from '../interfaces/personaje';
@@ -1667,6 +1668,7 @@ export class NuevoPersonajeService {
     private progresionCompanero: CompaneroProgresion | null = null;
     /** Los trucos y los fines de Trato con animales (`GET /trucos` o su caché): los adicionales del compañero. */
     private catalogoTrucos: Truco[] = [];
+    private manualesDeLaCampana: ManualesDeLaCampana | null = null;
     /** Las tablas del familiar y lo que sigue cada pseudoplantilla (`GET /familiares/progresion`); `null` sin cargar. */
     private progresionFamiliar: FamiliarProgresion | null = null;
     /** Las tablas de la montura (`GET /monturas/progresion`; tanda 8k): sin ellas, la montura no se pone al día. */
@@ -2694,12 +2696,17 @@ export class NuevoPersonajeService {
     }
 
     /** Los trucos y los fines de Trato con animales (`GET /trucos` o su caché `Trucos`). */
+    /** Los manuales que admite la campaña en la que se crea (`null`, cualquiera): los conjuros, los trucos y los niveles de sustitución que ofrece el motor. */
+    ponerManualesDeLaCampana(manuales: ManualesDeLaCampana | null): void {
+        this.manualesDeLaCampana = manuales;
+    }
+
     setCatalogoTrucos(trucos: Truco[] | null | undefined): void {
         this.catalogoTrucos = [...(trucos ?? [])];
     }
 
     get CatalogoTrucos(): Truco[] {
-        return [...this.catalogoTrucos];
+        return [...this.trucosOfrecidos];
     }
 
     /** Los nombres de lo que elige la mascota (sus dotes, sus trucos y sus habilidades, por su id), para «Lo que cambia» de las sesiones. */
@@ -4880,7 +4887,11 @@ export class NuevoPersonajeService {
      */
     hayTrucosQueElegirDelCompanero(): boolean {
         return this.getTrucosPendientesDelCompanero() > 0
-            && hayTrucoAdicionalQueElegir((this.personajeCreacion.Companeros ?? [])[0], this.catalogoTrucos, this.IncluirTrucosHomebrew);
+            && hayTrucoAdicionalQueElegir((this.personajeCreacion.Companeros ?? [])[0], this.trucosOfrecidos, this.IncluirTrucosHomebrew);
+    }
+
+    private get trucosOfrecidos(): Truco[] {
+        return this.manualesDeLaCampana?.ofrecidos(this.catalogoTrucos) ?? this.catalogoTrucos;
     }
 
     /** Pone sus trucos adicionales (`idsTrucos`, en el orden en que se eligieron), si todos valen. */
@@ -10723,7 +10734,8 @@ export class NuevoPersonajeService {
         if (!this.permiteNivelesSustitucion)
             return [];
         const siguiente = this.obtenerNivelActualClase(clase?.Nombre ?? '') + 1;
-        const opciones = opcionesDeSustitucion(clase, siguiente);
+        const opciones = opcionesDeSustitucion(clase, siguiente)
+            .filter((opcion) => this.manualesDeLaCampana?.ofrece(opcion.juego) !== false);
         if (opciones.length < 1)
             return [];
         const contexto = this.contextoRequisitosSustitucion();
@@ -12873,6 +12885,8 @@ export class NuevoPersonajeService {
             if (!puedeLanzarNivelConjuro(puntuacion, nivelConjuro))
                 return false;
             if (incluirSoloOficiales && conjuro?.Oficial === false)
+                return false;
+            if (this.manualesDeLaCampana?.ofrece(conjuro) === false)
                 return false;
             if (opuestosFuera && this.esConjuroOpuestoAAlineamientoActual(conjuro))
                 return false;
@@ -16124,7 +16138,7 @@ export class NuevoPersonajeService {
             .sort((a, b) => a.nivel - b.nivel || porNombre(a.conjuro, b.conjuro));
         const conHomebrew = this.personajeCreacion.Oficial === false;
         const candidatos = (nivelConjuro: number): Conjuro[] => (this.catalogoConjuros ?? [])
-            .filter((c) => (conHomebrew || c?.Oficial !== false) && nivelEnLaClase(c) === nivelConjuro)
+            .filter((c) => (conHomebrew || c?.Oficial !== false) && this.manualesDeLaCampana?.ofrece(c) !== false && nivelEnLaClase(c) === nivelConjuro)
             .filter((c) => !this.esConjuroYaConocidoPorClase(clase.Nombre, toInt(c?.Id)))
             .sort(porNombre);
         return { clase: { id: toInt(clase.Id), nombre: clase.Nombre }, nivelMaximo, margen: toInt(intercambio.Margen), olvidables, candidatos };

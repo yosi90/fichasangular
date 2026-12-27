@@ -1,3 +1,4 @@
+import { ManualesDeLaCampana } from './utils/manuales-campana';
 import { NuevoPersonajeService } from './nuevo-personaje.service';
 import { PersonajeService } from './personaje.service';
 import { normalizeClase } from './clase.service';
@@ -137,6 +138,21 @@ describe('Reglas de la magia: el libro del mago (MJ cap. 3)', () => {
         expect(service.seleccionarConjuroSesion(130)).toBeFalse();
         expect(service.filtrarConjurosDisponibles('', null, true).map((c) => c.Id)).toContain(130);
         expect(service.seleccionarConjuroSesion(130, true)).toBeTrue();
+    });
+
+    it('los de un manual que no admite la campaña, ni se añaden solos ni se ofrecen; a su máster, sí', () => {
+        const manuales = [{ Id: 54, Nombre: 'Manual del jugador' }, { Id: 5, Nombre: 'Compendio de conjuros' }];
+        const de = (lista: Conjuro[], ids: number[], Manual: string) => lista.map((uno) => ids.includes(uno.Id) ? { ...uno, Manual } : uno);
+        const conjuros = de(catalogo, [101, 111], 'Compendio de conjuros');
+        for (const saltable of [false, true]) {
+            const service = crearServicio({ Inteligencia: 16 });
+            service.setCatalogoClases([mago]);
+            service.setCatalogoConjuros(conjuros);
+            service.ponerManualesDeLaCampana(new ManualesDeLaCampana([54], manuales, saltable));
+            service.aplicarSiguienteNivelClase(mago);
+            expect(service.getConjurosSesionActual().entradas[0].autoadicionadosIds.includes(101)).toBe(saltable);
+            expect(service.filtrarConjurosDisponibles().some((c) => c.Id === 111)).toBe(saltable);
+        }
     });
 
     it('mago 1 con Int 16: todos los de nivel 0 y 3 + 3 de nivel 1 a elegir; en cada nivel nuevo, 2', () => {

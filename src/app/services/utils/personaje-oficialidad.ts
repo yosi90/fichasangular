@@ -1,6 +1,10 @@
 import { Personaje } from 'src/app/interfaces/personaje';
+import { esDoteDerivada } from './dotes-derivadas';
 import { EdadFueraDelManual } from './edad-personaje';
+import { nombreDeManual } from 'src/app/components/detalles/ficha/ficha';
+import { ConManual, ManualesDeLaCampana } from './manuales-campana';
 import { normalizarTexto, toNullableText, toPositiveInt } from './normalizacion';
+import { sortilegasPropias } from './racial-sortilegas';
 
 /** Lo mínimo de un elemento de catálogo para saber si es oficial y de qué fuente es (su id y su manual). */
 export interface ConOficial {
@@ -114,10 +118,6 @@ export interface FuenteHomebrew {
     elementos: ElementoHomebrew[];
 }
 
-function nombreDeManual(manual: ConOficial['Manual']): string {
-    return `${(typeof manual === 'string' ? manual : manual?.Nombre) ?? ''}`.trim();
-}
-
 /** Un elemento de catálogo de esa familia como elemento homebrew (sin mirar su `Oficial`). */
 function elementoHomebrew(familia: FamiliaHomebrew, elemento: ConOficial): ElementoHomebrew {
     return {
@@ -153,29 +153,74 @@ function escuelaDeClaseHomebrew(escuela: ElementoHomebrew, clases: ClaseConOfici
  * saltadas (alineamiento, edad…) van aparte.
  */
 export function elementosHomebrewPersonaje(personaje: Personaje | null | undefined, contexto: ContextoOficialidad): ElementoHomebrew[] {
-    const escuelas = noOficiales('escuela_especialista', [contexto.escuelaEspecialista])
-        .map((escuela) => escuelaDeClaseHomebrew(escuela, contexto.clases) ? { ...escuela, yaContado: true } : escuela);
+    return elementosPersonaje(personaje, contexto)
+        .flatMap(([familia, elementos]) => noOficiales(familia, elementos))
+        .map((elemento) => elemento.familia === 'escuela_especialista' && escuelaDeClaseHomebrew(elemento, contexto.clases)
+            ? { ...elemento, yaContado: true }
+            : elemento);
+}
+
+/** Todo lo de catálogo que usa el personaje, oficial o no, por familia. */
+function elementosPersonaje(personaje: Personaje | null | undefined, contexto: ContextoOficialidad)
+    : [FamiliaHomebrew, (ConOficial | null | undefined)[] | undefined][] {
     return [
-        ...noOficiales('raza', [contexto.raza]),
-        ...noOficiales('raza_base', [contexto.razaBase]),
-        ...noOficiales('deidad', [contexto.deidad]),
-        ...noOficiales('clase', contexto.clases),
-        ...noOficiales('plantilla', contexto.plantillas),
-        ...noOficiales('subtipo', contexto.subtipos),
-        ...noOficiales('dote', (personaje?.DotesContextuales ?? []).map((item) => item?.Dote)),
-        ...noOficiales('racial', personaje?.Raciales as ConOficial[]),
-        ...noOficiales('idioma', personaje?.Idiomas as ConOficial[]),
-        ...noOficiales('conjuro', [
+        ['raza', [contexto.raza]],
+        ['raza_base', [contexto.razaBase]],
+        ['deidad', [contexto.deidad]],
+        ['clase', contexto.clases],
+        ['plantilla', contexto.plantillas],
+        ['subtipo', contexto.subtipos],
+        ['dote', (personaje?.DotesContextuales ?? []).map((item) => item?.Dote)],
+        ['racial', personaje?.Raciales as ConOficial[]],
+        ['idioma', personaje?.Idiomas as ConOficial[]],
+        ['conjuro', [
             ...(personaje?.Conjuros ?? []),
             ...(contexto.conjurosEnSesion ?? []),
             ...(personaje?.Sortilegas ?? []).map((sortilega) => sortilega?.Conjuro),
-        ] as ConOficial[]),
-        ...escuelas,
-        ...noOficiales('fusion', contexto.fusiones),
-        ...noOficiales('chakra', contexto.chakras),
-        ...noOficiales('familiar', personaje?.Familiares as ConOficial[]),
-        ...noOficiales('companero', personaje?.Companeros as ConOficial[]),
+        ] as ConOficial[]],
+        ['escuela_especialista', [contexto.escuelaEspecialista]],
+        ['fusion', contexto.fusiones],
+        ['chakra', contexto.chakras],
+        ['familiar', personaje?.Familiares as ConOficial[]],
+        ['companero', personaje?.Companeros as ConOficial[]],
     ];
+}
+
+/** Un elemento del personaje que cuenta para los manuales de su campaña, y cómo se nombra («Clase: Caminante»). */
+export interface ElementoConManual extends ConManual {
+    texto: string;
+}
+
+/**
+ * Lo del personaje que cuenta para los manuales de su campaña, como en la API (`manuales_de_campana.del_cuerpo`): las
+ * familias de las fuentes homebrew que tienen manual, oficiales o no, y `lasDemas`, que solo cuentan para esta regla (las
+ * ventajas y la línea de sangre).
+ */
+export function elementosConManual(personaje: Personaje | null | undefined, contexto: ContextoOficialidad, lasDemas: ConManual[] = []): ElementoConManual[] {
+    // Lo que deriva la API al leer la ficha no se guarda, y no cuenta.
+    const guardado = personaje && {
+        ...personaje,
+        DotesContextuales: (personaje.DotesContextuales ?? []).filter((dote) => !esDoteDerivada(dote)),
+        Sortilegas: sortilegasPropias(personaje.Sortilegas),
+    };
+    const conTexto = (etiqueta: string, uno: ConManual | null | undefined): ElementoConManual[] =>
+        uno ? [{ Manual: uno.Manual, texto: `${etiqueta}${`${uno.Nombre ?? ''}`.trim()}` }] : [];
+    return [
+        ...elementosPersonaje(guardado, contexto)
+            .filter(([familia]) => !FAMILIAS_HOMEBREW[familia].sinManual)
+            .flatMap(([familia, elementos]) => (elementos ?? []).flatMap((uno) => conTexto(`${FAMILIAS_HOMEBREW[familia].etiqueta}: `, uno))),
+        ...lasDemas.flatMap((uno) => conTexto('', uno)),
+    ];
+}
+
+/** Los manuales que la campaña no admite y qué usa el personaje de cada uno: «Libris Mortis (Clase: Caminante)». */
+export function deManualesNoAdmitidos(elementos: readonly ElementoConManual[], manuales: ManualesDeLaCampana): string[] {
+    const porManual = new Map<string, Set<string>>();
+    elementos.filter((uno) => !manuales.admite(uno)).forEach((uno) => {
+        const manual = nombreDeManual(uno.Manual);
+        porManual.set(manual, (porManual.get(manual) ?? new Set()).add(uno.texto));
+    });
+    return [...porManual].map(([manual, usos]) => `${manual} (${[...usos].join(', ')})`);
 }
 
 /**

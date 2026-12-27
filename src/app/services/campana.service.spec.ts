@@ -102,6 +102,23 @@ describe('CampanaService', () => {
         }));
     });
 
+    it('los manuales, el NEP y el dinero con los que se empieza: se leen y se mandan; sin dato o vacíos, sin límite', async () => {
+        httpMock.get.and.callFake((url: string) => of(url.endsWith('campanas/7')
+            ? { idCampana: 7, nombre: 'Con reglas', politicaCreacion: { manualesAdmitidos: [54, 24], nepInicialPersonajeNuevo: 3, dineroInicialPersonajeNuevo: 0 }, tramas: [] }
+            : { idCampana: 8, nombre: 'Sin reglas', politicaCreacion: {}, tramas: [] }));
+        httpMock.post.and.returnValue(of({ idCampana: 9, nombre: 'Nueva' }));
+
+        const reglas = { manualesAdmitidos: [54, 24], nepInicialPersonajeNuevo: 3, dineroInicialPersonajeNuevo: 0 };
+        const sinReglas = { manualesAdmitidos: null, nepInicialPersonajeNuevo: null, dineroInicialPersonajeNuevo: null };
+        expect((await service.getCampaignDetail(7, true)).politicaCreacion).toEqual(jasmine.objectContaining(reglas));
+        expect((await service.getCampaignDetail(8, true)).politicaCreacion).toEqual(jasmine.objectContaining(sinReglas));
+
+        await service.createCampaign({ nombre: 'Nueva', politicaCreacion: reglas });
+        expect(httpMock.post.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ politicaCreacion: jasmine.objectContaining(reglas) }));
+        await service.createCampaign({ nombre: 'Nueva', politicaCreacion: { manualesAdmitidos: [] } });
+        expect(httpMock.post.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ politicaCreacion: jasmine.objectContaining({ manualesAdmitidos: null }) }));
+    });
+
     it('createCampaign manda «hasta N fuentes» como true + N y limpia el límite sin homebrew (campanas.md)', async () => {
         httpMock.post.and.returnValue(of({ idCampana: 7, nombre: 'Campaña nueva' }));
 

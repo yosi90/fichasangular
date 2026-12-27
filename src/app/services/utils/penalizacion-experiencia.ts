@@ -142,18 +142,21 @@ export interface LimiteNepCampana {
     limite: number;
     maximo: number;
     porcentaje: number;
+    /** El límite es también el NEP con el que se empieza (`nepInicialPersonajeNuevo`). */
+    inicial?: boolean;
 }
 
 /** `null` sin límite (sin campaña, sin tope, un PNJ o el máster que se lo salta). */
 export function limiteNepConPenalizacion(
     nepLimite: number | null | undefined,
     penalizacion: PenalizacionExperiencia | null | undefined,
+    inicial = false,
 ): LimiteNepCampana | null {
     if (nepLimite === null || nepLimite === undefined)
         return null;
     const limite = Math.max(0, toInt(nepLimite));
     const porcentaje = Math.max(0, toInt(penalizacion?.porcentaje));
-    return { limite, maximo: nepMaximoConPenalizacion(limite, porcentaje), porcentaje };
+    return { limite, maximo: nepMaximoConPenalizacion(limite, porcentaje), porcentaje, ...(inicial ? { inicial } : {}) };
 }
 
 /**
@@ -163,6 +166,8 @@ export function limiteNepConPenalizacion(
 export function motivoLimiteNepCampana(limite: LimiteNepCampana | null, nepTras: number): string | null {
     if (!limite || toInt(nepTras) <= limite.maximo)
         return null;
+    if (limite.inicial)
+        return `bloqueada por campaña: se empieza con NEP ${limite.maximo}${conSuPenalizacion(limite)} y tendría NEP ${toInt(nepTras)}`;
     return limite.maximo < limite.limite
         ? `bloqueada por campaña: con un ${limite.porcentaje} % de penalización de experiencia, su NEP máximo baja a `
             + `${limite.maximo} y tendría NEP ${toInt(nepTras)}`
@@ -177,23 +182,43 @@ export function motivoLimiteNepCampana(limite: LimiteNepCampana | null, nepTras:
 export function avisoPenalizacionConLimite(limite: LimiteNepCampana | null, porcentajeActual: number): string {
     if (!limite || limite.porcentaje <= Math.max(0, toInt(porcentajeActual)))
         return '';
+    const nivel = limite.inicial ? 'el nivel (NEP) con el que empieza' : 'su nivel máximo (NEP)';
     const baja = limite.maximo < limite.limite
-        ? `su nivel máximo (NEP) baja de ${limite.limite} a ${limite.maximo}`
-        : `su nivel máximo (NEP) sigue en ${limite.limite}`;
+        ? `${nivel} baja de ${limite.limite} a ${limite.maximo}`
+        : `${nivel} sigue en ${limite.limite}`;
     return `Con esta clase tendrá un ${limite.porcentaje} % de penalización de experiencia: en esta campaña, ${baja}.`;
 }
 
 /**
  * El máximo efectivo del paso de clases: «La campaña limita el NEP a 8; ahora tiene NEP 6.», y con penalización
- * «… Con su penalización de experiencia (20 %), su NEP máximo es 7.». `''` sin límite.
+ * «… Con su penalización de experiencia (20 %), su NEP máximo es 7.». `''` sin límite o
+ * con el NEP con el que se empieza ya cumplido.
  */
 export function textoLimiteNepCampana(limite: LimiteNepCampana | null, nepActual: number): string {
     if (!limite)
         return '';
-    const base = `La campaña limita el NEP de los personajes nuevos a ${limite.limite}; ahora tiene NEP ${Math.max(0, toInt(nepActual))}.`;
+    const nep = Math.max(0, toInt(nepActual));
+    if (limite.inicial)
+        return nep === limite.maximo ? '' : `En esta campaña se empieza con NEP ${limite.maximo}${conSuPenalizacion(limite)}; ahora tiene NEP ${nep}.`;
+    const base = `La campaña limita el NEP de los personajes nuevos a ${limite.limite}; ahora tiene NEP ${nep}.`;
     return limite.maximo < limite.limite
         ? `${base} Con su penalización de experiencia (${limite.porcentaje} %), su NEP máximo es ${limite.maximo}.`
         : base;
+}
+
+function conSuPenalizacion(limite: LimiteNepCampana): string {
+    return limite.maximo < limite.limite ? ` (${limite.limite}, con un ${limite.porcentaje} % de penalización de experiencia)` : '';
+}
+
+/**
+ * Lo que le falta para el NEP con el que se empieza en la campaña: «Se empieza con NEP 3: le faltan 2 niveles.». `''` si
+ * ya lo tiene o la campaña no lo fija.
+ */
+export function textoFaltaParaElNepInicial(limite: LimiteNepCampana | null, nepActual: number): string {
+    const faltan = limite?.inicial ? limite.maximo - Math.max(0, toInt(nepActual)) : 0;
+    return limite && faltan > 0
+        ? `Se empieza con NEP ${limite.maximo}${conSuPenalizacion(limite)}: ${faltan === 1 ? 'le falta 1 nivel' : `le faltan ${faltan} niveles`}.`
+        : '';
 }
 
 /** «−20 % de PX» o `''` sin penalización. */

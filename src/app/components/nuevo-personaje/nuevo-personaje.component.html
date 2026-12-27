@@ -23,7 +23,7 @@
                     <div creacionTarea class="paso-raza">
                         <app-listado-razas [homebrewSeleccionado]="homebrewForzado ? true : undefined"
                             [homebrewBloqueado]="homebrewForzado" [vistaPrevia]="true" [razaAbiertaId]="razaMirada?.Id ?? null"
-                            [ocultarSoloPnj]="ocultarRazasSoloPnj" [topeNep]="topeNepRazas" (razaDetalles)="mirarRaza($event)">
+                            [ocultarSoloPnj]="ocultarRazasSoloPnj" [limites]="limitesRazas" (razaDetalles)="mirarRaza($event)">
                         </app-listado-razas>
                     </div>
                     <div creacionLateral class="paso-lateral">
@@ -219,7 +219,7 @@
                             </section>
                             <section class="basicos-seccion" *ngIf="ofreceLineaDeSangre">
                                 <h2 class="creacion-titulo">Línea de sangre</h2>
-                                <app-selector-linea-de-sangre [linea]="lineaDeSangre" [permitida]="lineasDeSangrePermitidas"
+                                <app-selector-linea-de-sangre [linea]="lineaDeSangre" [manuales]="manualesCampana" [permitida]="lineasDeSangrePermitidas"
                                     [cerrada]="lineaDeSangreCerrada" (elegida)="elegirLineaDeSangre($event)"
                                     (racialDetalles)="verDetallesRacialDesdeReferencia({ id: $event, nombre: '' })"></app-selector-linea-de-sangre>
                             </section>
@@ -479,6 +479,7 @@
                                         </td>
                                         <td>
                                             {{item.Nombre}}
+                                            <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="(item | marcaManual: manualesCampana) as marca">{{marca}}</span>
                                             <span class="texto-pendiente" *ngIf="!desventajas && tieneIdiomaPendiente(item)">Selecciona idioma</span>
                                         </td>
                                         <td class="ficha-num">{{item.Coste > 0 ? '+' : ''}}{{item.Coste}}</td>
@@ -588,7 +589,9 @@
                                                     matTooltipClass="tt-accent tt-multiline">{{item.penalizacionPx.etiqueta}}</span>
                                                 <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="item.edadInicial.etiqueta"
                                                     [matTooltip]="item.edadInicial.texto" matTooltipClass="tt-accent tt-multiline">{{item.edadInicial.etiqueta}}</span>
-                                                <mat-chip class="bad" *ngIf="item.campaignBlockedReason">{{item.campaignBlockedReason}}</mat-chip>
+                                                <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="(item.clase | marcaManual: manualesCampana) as marca">{{marca}}</span>
+                                                <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="item.campaignBlockedReason"
+                                                    [matTooltip]="motivoDeLaCampana(item)" matTooltipClass="tt-accent tt-multiline">No cabe en la campaña</span>
                                                 <mat-chip class="tw-h-auto aviso" *ngFor="let aviso of item.evaluacion.advertencias">{{aviso}}</mat-chip>
                                             </div>
                                         </div>
@@ -699,8 +702,7 @@
                             <p class="creacion-aviso" *ngIf="item.penalizacionPx.texto">
                                 Si coges este nivel: {{item.penalizacionPx.texto}}</p>
                             <p class="creacion-aviso" *ngIf="item.limiteNep">{{item.limiteNep}}</p>
-                            <p class="creacion-aviso" *ngIf="item.puedeAplicarse === false && item.campaignBlockedReason">
-                                No puedes elegirla: {{item.campaignBlockedReason}}.</p>
+                            <p class="creacion-aviso" *ngIf="item.puedeAplicarse === false && motivoDeLaCampana(item) as motivo">{{motivo}}</p>
                             <p class="creacion-aviso" *ngIf="item.edadInicial.texto">{{item.edadInicial.texto}}</p>
                             <app-detalles-clase [clase]="item.clase"
                                 (conjuroDetalles)="conjuroDetallesId.emit($event)"
@@ -719,7 +721,7 @@
                         </app-creacion-vista-previa>
                     </div>
                 </app-creacion-cuerpo>
-                <app-creacion-pie [nota]="notaPasoClases" [aviso]="avisoPasoClases">
+                <app-creacion-pie [falta]="claseSeleccionadaActual && avisoPasoClases ? null : faltaNepInicial" [nota]="notaPasoClases" [aviso]="avisoPasoClases">
                     <button type="button" mat-stroked-button *ngIf="mostrarInfoRecomendacionesClase"
                         (click)="abrirInfoRecomendacionesClase($event)" matTooltip="Recordar recomendación de auto-reparto">
                         <mat-icon>info</mat-icon>
@@ -865,7 +867,8 @@
                                     <tbody>
                                         <tr *ngFor="let conjuro of conjurosDisponiblesActuales">
                                             <td><button type="button" class="ficha-enlace" (click)="verDetallesConjuro(conjuro)">{{conjuro.Nombre}}</button>
-                                                <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="conjuro.Oficial === false">Homebrew</span></td>
+                                                <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="conjuro.Oficial === false">Homebrew</span>
+                                                <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="(conjuro | marcaManual: manualesCampana) as marca">{{marca}}</span></td>
                                             <td class="ficha-num">{{getNivelConjuroEntrada(conjuro)}}</td>
                                             <td class="tabla-conjuros__accion">
                                                 <button type="button" mat-stroked-button (click)="agregarConjuroSesion(conjuro)"
@@ -916,7 +919,7 @@
 
             <!-- Formación de partida (Magic of Incarnum, opcional): antes de guardar, si puede moldear fusiones -->
             <ng-container *ngSwitchCase="'formacion'">
-                <app-formacion-incarnum [bloque]="formacionBloque" [fusiones]="incarnumFusiones" [chakras]="incarnumChakras"
+                <app-formacion-incarnum [bloque]="formacionBloque" [fusiones]="queAdmiteLaCampana(incarnumFusiones)" [chakras]="incarnumChakras"
                     [alineamiento]="formacionAlineamiento" [inicial]="formacionIncarnum" [errorApi]="formacionErrorApi"
                     [guardando]="finalizacionEnCurso" (confirmar)="onConfirmarFormacion($event)" (saltar)="onSaltarFormacion()"
                     (fusionDetalles)="verDetallesFusion($event)">
@@ -997,7 +1000,7 @@
         <div class="plantilla-card__etiquetas">
             <span class="creacion-etiqueta" *ngIf="plantilla.Ajuste_nivel > 0">Ajuste +{{plantilla.Ajuste_nivel}}</span>
             <span class="creacion-etiqueta" *ngIf="getEtiquetaDgsAdicionalesPlantilla(plantilla) as etiquetaDgs">{{etiquetaDgs}}</span>
-            <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="clase === 'ok' && marcasNepPlantillas.get(plantilla.Id) as marca">{{marca}}</span>
+            <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="clase === 'ok' && marcasPlantillas.get(plantilla.Id) as marca">{{marca}}</span>
             <span class="creacion-etiqueta" *ngIf="plantilla.Nacimiento">Heredada</span>
             <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="!plantilla.Oficial">Homebrew</span>
         </div>
@@ -1039,7 +1042,7 @@
     </ng-container>
 
     <ng-container *ngIf="modalSelectorDotesAbierto">
-        <app-selector-dotes-modal [titulo]="'Seleccionar dote'" [pendiente]="selectorDotePendienteActual"
+        <app-selector-dotes-modal [titulo]="'Seleccionar dote'" [manuales]="manualesCampana" [pendiente]="selectorDotePendienteActual"
             [candidatos]="selectorDoteCandidatos" [pendientesRestantes]="selectorDotePendientesRestantes"
             (detalle)="verDetallesDote($event)" (confirmar)="onConfirmarDotePendiente($event)"
             (omitir)="onOmitirDotePendiente()">
@@ -1103,7 +1106,7 @@
     </ng-container>
 
     <ng-container *ngIf="modalSelectorRazaBaseAbierto">
-        <app-selector-raza-base-modal [candidatas]="candidatasRazaBaseModal" [incluirHomebrew]="incluirHomebrewRazaBase"
+        <app-selector-raza-base-modal [candidatas]="candidatasRazaBaseModal" [manuales]="manualesCampana" [incluirHomebrew]="incluirHomebrewRazaBase"
             [titulo]="'Seleccionar raza base'" (incluirHomebrewChange)="onToggleHomebrewRazaBase($event)"
             (info)="onInformacionRazaMutada()" (cerrar)="onCerrarModalRazaBase()"
             (confirmar)="onConfirmarRazaBase($event)">

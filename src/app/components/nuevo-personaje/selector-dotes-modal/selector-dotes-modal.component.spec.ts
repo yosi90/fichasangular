@@ -10,6 +10,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
+import { MarcaManualPipe } from 'src/app/components/shared/listado-nombre/marca-manual.pipe';
+import { ManualesDeLaCampana } from 'src/app/services/utils/manuales-campana';
 import { CreacionVentanaComponent } from '../marco/creacion-ventana.component';
 import { SelectorDotesModalComponent } from './selector-dotes-modal.component';
 
@@ -19,7 +21,7 @@ describe('SelectorDotesModalComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            declarations: [SelectorDotesModalComponent, CreacionVentanaComponent],
+            declarations: [SelectorDotesModalComponent, CreacionVentanaComponent, MarcaManualPipe],
             imports: [
                 FormsModule,
                 NoopAnimationsModule,
@@ -89,6 +91,11 @@ describe('SelectorDotesModalComponent', () => {
         fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
         fixture.detectChanges();
         expect(etiquetas()).toEqual(['Homebrew']);
+        // De un manual que la campaña no admite: se le marca a su máster (a un jugador no le llega en la lista).
+        component.manuales = new ManualesDeLaCampana([54], [{ Id: 9, Nombre: 'Compendio de dotes' }], true);
+        fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+        fixture.detectChanges();
+        expect(etiquetas().filter((e) => e === 'Manual no admitido').length).toBeGreaterThanOrEqual(2);
     });
 
     it('F24: un arma y un arma natural con el mismo id son dos opciones; la natural confirma con extraArmaNatural', () => {
