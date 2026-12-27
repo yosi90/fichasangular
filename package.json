@@ -1,6 +1,6 @@
 {
   "name": "fichas3.5",
-  "version": "1.104.2",
+  "version": "1.104.3",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
