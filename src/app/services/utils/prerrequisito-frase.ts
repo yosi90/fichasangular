@@ -107,7 +107,7 @@ export function agruparPrerrequisitos(prerrequisitos: object | null | undefined,
                     const variante = `${item['Variante']?.Nombre ?? ''}`.trim();
                     if (variante.length > 0) {
                         // La frase acaba con la variante («Aguante (con Vínculo animal…)»), que aquí es el título.
-                        const sola = { ...condicion, frase: condicion.frase.split(` (con ${variante})`).join('') };
+                        const sola = { ...condicion, frase: condicion.frase.replace(` (con ${variante})`, '') };
                         variantes.set(variante, [...(variantes.get(variante) ?? []), sola]);
                         return;
                     }

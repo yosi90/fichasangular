@@ -184,16 +184,17 @@ describe('Los conjuros diarios adicionales de una clase (el discípulo del drag�
         const pendiente = svc.aplicarSiguienteNivelClase(DISCIPULO, null, null, false, null, null);
         expect(pendiente.aplicado).toBeFalse();
         expect(pendiente.conjurosAdicionalesPendientes).toEqual({
-            cantidad: 1, opciones: [destino(CLERIGO, 0), destino(CLERIGO, 1), destino(DRUIDA, 0), destino(DRUIDA, 1)],
+            // El 0, que también lanzan, no: la API no lo admite.
+            cantidad: 1, opciones: [destino(CLERIGO, 1), destino(DRUIDA, 1)],
         });
         aplicarNivel(svc, DISCIPULO, null, [destino(DRUIDA, 1)]);
         // Un nivel que no lanza no vale, y faltando uno de los dos se vuelve a pedir.
         expect(svc.aplicarSiguienteNivelClase(DISCIPULO, null, null, false, null, null, null, [destino(DRUIDA, 1), destino(DRUIDA, 2)])
             .conjurosAdicionalesPendientes?.cantidad).toBe(2);
-        aplicarNivel(svc, DISCIPULO, null, [destino(CLERIGO, 0), destino(CLERIGO, 0)]);
+        aplicarNivel(svc, DISCIPULO, null, [destino(CLERIGO, 1), destino(CLERIGO, 1)]);
 
         const fila = (nivelClaseAplicado: number, c: Clase, nivelConjuro: number) => ({ idClaseAplicada: 901, nivelClaseAplicado, idClaseObjetivo: c.Id, nivelConjuro });
-        const todas = [fila(1, DRUIDA, 1), fila(2, CLERIGO, 0), fila(2, CLERIGO, 0)];
+        const todas = [fila(1, DRUIDA, 1), fila(2, CLERIGO, 1), fila(2, CLERIGO, 1)];
         const { entrada, personaje } = guardar(svc, SUYAS);
         expect(entrada.conjurosAdicionales).toEqual({ selecciones: todas });
 
@@ -203,8 +204,8 @@ describe('Los conjuros diarios adicionales de una clase (el discípulo del drag�
         subida.iniciarSubidaDesdeFicha({ personaje: JSON.parse(JSON.stringify(personaje)), entrada, raza: HUMANO });
         expect(subida.huecosDeConjurosAdicionales().map((h) => [h.nombreClase, h.nivelClaseAplicado, h.destino])).toEqual([
             ['Discípulo de prueba', 1, { idClase: 4, nivelConjuro: 1 }],
-            ['Discípulo de prueba', 2, { idClase: 3, nivelConjuro: 0 }],
-            ['Discípulo de prueba', 2, { idClase: 3, nivelConjuro: 0 }],
+            ['Discípulo de prueba', 2, { idClase: 3, nivelConjuro: 1 }],
+            ['Discípulo de prueba', 2, { idClase: 3, nivelConjuro: 1 }],
         ]);
 
         const indice = indiceDelNivelQueSePierde(entrada.niveles, 901)!;

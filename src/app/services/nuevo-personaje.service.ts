@@ -12082,11 +12082,11 @@ export class NuevoPersonajeService {
         this.apuntarEnNivel(this.nivelEnCurso, { tipo: 'aumento_moldeador', idElemento: idClaseObjetivo });
     }
 
-    /** A dónde puede ir un conjuro diario adicional: cada clase con la que ya lanza (también la de su raza) y sus niveles. */
+    /** A dónde puede ir un conjuro diario adicional: cada clase con la que ya lanza (también la de su raza) y sus niveles, desde el 1 (la API no admite el 0). */
     destinosDeConjuroAdicional(): DestinoConjuroAdicional[] {
         return this.clasesLanzadorasDelPersonaje()
             .sort((a, b) => compararTexto(a.Nombre, b.Nombre))
-            .flatMap((clase) => (clase.nivelesQueLanza ?? []).map((nivelConjuro) => ({ idClase: clase.Id, nombreClase: clase.Nombre, nivelConjuro })));
+            .flatMap((clase) => (clase.nivelesQueLanza ?? []).filter((nivel) => nivel > 0).map((nivelConjuro) => ({ idClase: clase.Id, nombreClase: clase.Nombre, nivelConjuro })));
     }
 
     /** Los conjuros diarios adicionales que le dan sus clases, con a dónde fue cada uno (la corrección de la ficha). */
