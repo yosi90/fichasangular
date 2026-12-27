@@ -5,6 +5,7 @@ import { deCaracteristicaALaCa } from 'src/app/services/utils/modificadores-de-c
 import { caDeSiempreDeRaciales, camposCaDeLaRaza } from 'src/app/services/utils/habilidades-raciales';
 import { toNumber } from 'src/app/services/utils/normalizacion';
 import { totalHabilidad, totalesPersonaje } from 'src/app/services/utils/personaje-totales';
+import { caDeDotes } from 'src/app/services/utils/totales-ficha';
 
 /** Cada salvación por el campo de la parte de clase que suma la plantilla (`fort_clase`). */
 const SALVACION_POR_CAMPO: ReadonlyArray<[string, 'fortaleza' | 'reflejos' | 'voluntad']> = [
@@ -35,7 +36,7 @@ function javascriptDeCalculo(campo: { acroField: { dict: PDFDict; }; }): string 
 
 /**
  * La CA de toque y la desprevenida de la hoja sin la `defensa` de la API (la creación, antes de guardar): la de toque sin
- * la armadura natural ni lo de sus rasgos que no cuenta de toque, y la desprevenida sin la Destreza positiva ni lo de sus
+ * la armadura natural (tampoco la de sus dotes) ni lo de sus rasgos que no cuenta de toque, y la desprevenida sin la Destreza positiva ni lo de sus
  * rasgos que se pierde desprevenido (la esquiva del svirfneblin; Manual del jugador, pág. 136), por el tipo de cada
  * bonificador. Con la ficha de la API, `camposPdfEquipo` pone encima las de su `defensa`.
  */
@@ -44,7 +45,8 @@ export function caToqueYDesprevenidaSinDefensa(pj: Personaje): { toque: number; 
     const deRasgos = caDeSiempreDeRaciales(pj.Raciales, camposCaDeLaRaza(pj), pj.Sin_armadura_natural);
     const deCaracteristica = deCaracteristicaALaCa(pj);
     return {
-        toque: ca - toNumber(pj.Armadura_natural) - deRasgos.sinToque - deCaracteristica.sinToque,
+        toque: ca - toNumber(pj.Armadura_natural) - deRasgos.sinToque - deCaracteristica.sinToque
+            - caDeDotes(pj.BonificadoresDotes, pj.Sin_armadura_natural).armaduraNatural,
         desprevenido: ca - Math.max(0, modificadorConEquipo(pj, 'Destreza')) - deRasgos.sinDesprevenido - deCaracteristica.sinDesprevenido,
     };
 }

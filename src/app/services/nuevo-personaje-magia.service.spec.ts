@@ -9,6 +9,8 @@ import { DeidadDetalle } from '../interfaces/deidad';
 import { Raza } from '../interfaces/raza';
 import { TipoCriatura } from '../interfaces/tipo_criatura';
 import { calcularNivelesLanzadorPersonaje } from './utils/nivel-lanzador-personaje';
+import { caToqueYDesprevenidaSinDefensa } from './utils/ficha-pdf-totales';
+import { caDeDotes } from './utils/totales-ficha';
 import { libroTienda } from './utils/libro-conjuros';
 import { normalizeEscuela } from './escuela-conjuros.service';
 import { normalizeTamano } from './tamano.service';
@@ -1853,6 +1855,25 @@ describe('Los totales de la tanda 8a de las reglas épicas en la creación', () 
         service.recalcularEfectosVentajas();
         expect(service.PersonajeCreacion.Correr_aptitudes).toBe(30);
         expect(service.PersonajeCreacion.BonificadoresDotes?.correr).toEqual([{ origen: 'Velocidad épica', extra: null, valor: 30 }]);
+    });
+
+    it('la armadura natural y la CA de las dotes suman a la CA (la natural, no de toque) y no se guardan', () => {
+        const service = crearServicio({});
+        service.recalcularEfectosVentajas();
+        const pj = service.PersonajeCreacion;
+        const [ca, natural, varios, toque] = [Number(pj.Ca), Number(pj.Armadura_natural), Number(pj.Ca_varios), caToqueYDesprevenidaSinDefensa(pj).toque];
+        darDote(service, 9731, 'Piel blindada', { Armadura_natural: 1 });
+        darDote(service, 9732, 'Voto de paz', { Armadura_natural: 2, Ca: 2 });
+        service.recalcularEfectosVentajas();
+        expect(service.PersonajeCreacion.Ca).toBe(ca + 5);
+        expect(caToqueYDesprevenidaSinDefensa(service.PersonajeCreacion).toque).toBe(toque + 2);
+        expect([service.PersonajeCreacion.Armadura_natural, service.PersonajeCreacion.Ca_varios].map(Number)).toEqual([natural, varios]);
+
+        // Un incorporal no tiene armadura natural: solo cuenta lo que suman a la CA.
+        service.PersonajeCreacion.Sin_armadura_natural = true;
+        expect(caDeDotes(service.PersonajeCreacion.BonificadoresDotes, true)).toEqual({
+            total: 2, armaduraNatural: 0, partes: [{ origen: 'Voto de paz', tipo: 'dote', valor: 2 }],
+        });
     });
 
     it('la RC de las dotes se suma a la que ya tiene', () => {

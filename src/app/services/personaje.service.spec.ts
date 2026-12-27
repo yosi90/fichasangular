@@ -813,6 +813,7 @@ describe('PersonajeService', () => {
                 ataque: [{ origen: 'Competencia épica', extra: null, valor: 1 }],
                 ataqueArma: [{ origen: 'Soltura con un arma', extra: 'Espada larga', valor: 1 }],
                 danoArma: [], resistenciaConjuros: [], correr: [{ origen: 'Velocidad épica', extra: '', valor: 30 }],
+                armaduraNatural: [{ origen: 'Piel blindada', extra: '', valor: 1 }],
             },
         })) as Personaje;
         expect(personaje.GradosSumados).toEqual([
@@ -822,6 +823,7 @@ describe('PersonajeService', () => {
             ataque: [{ origen: 'Competencia épica', extra: null, valor: 1 }],
             ataqueArma: [{ origen: 'Soltura con un arma', extra: 'Espada larga', valor: 1 }],
             danoArma: [], resistenciaConjuros: [], correr: [{ origen: 'Velocidad épica', extra: null, valor: 30 }],
+            armaduraNatural: [{ origen: 'Piel blindada', extra: null, valor: 1 }], ca: [],
         });
         const sin = (service as any).mapApiDetalleToPersonaje(crearDetalleApi({})) as Personaje;
         expect(sin.GradosSumados).toEqual([]);

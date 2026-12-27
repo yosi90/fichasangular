@@ -85,6 +85,7 @@ import { resolverExtraHabilidadVisible } from 'src/app/services/utils/habilidad-
 import { origenesDeLaReservaPsionica } from 'src/app/services/utils/reserva-psionica';
 import { deCaracteristicaACifras, deCaracteristicaALaCa } from 'src/app/services/utils/modificadores-de-caracteristica';
 import { caDeSiempreDeRaciales, camposCaDeLaRaza, partesDeSiempreDeRaciales } from 'src/app/services/utils/habilidades-raciales';
+import { caDeDotes } from 'src/app/services/utils/totales-ficha';
 import { buildManiobrabilidadInfoSecciones, ManiobrabilidadLike, tieneManiobrabilidadVisible } from 'src/app/services/utils/maniobrabilidad-info';
 import { calcularNivelesLanzadorPersonaje } from 'src/app/services/utils/nivel-lanzador-personaje';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
@@ -269,7 +270,7 @@ interface ModeloFicha {
     bonificadoresCondicionales: FilaPares[];
     presaIniciativa: FilaPares[];
     defensasEspeciales: FilaPares[];
-    /** Lo que suman sus dotes cada vez que las tiene (`bonificadoresDotes`): al ataque, al daño, a la RC y a la velocidad. */
+    /** Lo que suman sus dotes cada vez que las tiene (`bonificadoresDotes`): al ataque, al daño, a la RC, a la velocidad y a la CA. */
     bonificadoresDotes: FilaPares[];
     /** Lo que sus rasgos dan siempre a todas las tiradas de ataque (`bonificadoresRasgos`), que el ataque base no lleva. */
     bonificadoresRasgos: FilaPares[];
@@ -356,6 +357,8 @@ function filasDeBonificadoresDotes(bonificadores: BonificadoresDotesPersonaje | 
         ...filas('Daño', bonificadores.danoArma, true, textoConSigno),
         ...filas('Resistencia a conjuros', bonificadores.resistenciaConjuros, false, textoConSigno),
         ...filas('Velocidad', bonificadores.correr, false, (total) => `${textoConSigno(total)}'`),
+        ...filas('Armadura natural', bonificadores.armaduraNatural, false, textoConSigno),
+        ...filas('CA', bonificadores.ca, false, textoConSigno),
     ].filter((fila) => fila.valor !== '+0');
 }
 
@@ -1660,9 +1663,10 @@ ${envejecimiento}` : edades;
                 ['Armadura natural', this.pj.Armadura_natural],
                 ['Desvío', this.pj.Ca_desvio],
                 ['Varios', this.pj.Ca_varios],
-                // En la creación, los bonificadores de siempre de sus rasgos (la esquiva del svirfneblin).
+                // En la creación, los bonificadores de siempre de sus rasgos (la esquiva del svirfneblin) y lo de sus dotes.
                 ...[...caDeSiempreDeRaciales(this.pj.Raciales, camposCaDeLaRaza(this.pj), this.pj.Sin_armadura_natural).partes,
-                    ...deCaracteristicaALaCa(this.pj).partes].map((p) => [`${p.origen} (${p.tipo.toLowerCase()})`, p.valor]),
+                    ...deCaracteristicaALaCa(this.pj).partes,
+                    ...caDeDotes(this.pj.BonificadoresDotes, this.pj.Sin_armadura_natural).partes].map((p) => [`${p.origen} (${p.tipo.toLowerCase()})`, p.valor]),
             ].filter(([, valor]) => toNumber(valor) !== 0).map(([nombre, valor]) => `${nombre} ${textoConSigno(toNumber(valor))}`).join('\n');
         this.salvacionesVisibles = SALVACIONES.map(({ tipo, nombre }) => {
             const salvacion = totales.salvaciones[tipo];

@@ -1208,6 +1208,8 @@ describe('DetallesPersonajeComponent', () => {
                 danoArma: [{ origen: 'Especialización en arma', extra: 'Espada larga', valor: 2 }],
                 resistenciaConjuros: [],
                 correr: [{ origen: 'Velocidad épica', extra: null, valor: 30 }],
+                armaduraNatural: [{ origen: 'Piel blindada', extra: null, valor: 1 }, { origen: 'Piel dracónica', extra: null, valor: 1 }],
+                ca: [{ origen: 'Suerte de los héroes', extra: null, valor: 1 }],
             };
             verPagina();
 
@@ -1217,6 +1219,8 @@ describe('DetallesPersonajeComponent', () => {
                 ['Ataque (Espada larga) Soltura con un arma, Soltura épica con un arma', '+3'],
                 ['Daño (Espada larga) Especialización en arma', '+2'],
                 ["Velocidad Velocidad épica", "+30'"],
+                ['Armadura natural Piel blindada, Piel dracónica', '+2'],
+                ['CA Suerte de los héroes', '+1'],
             ]);
         });
 
