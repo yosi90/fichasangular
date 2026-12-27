@@ -67,6 +67,15 @@ describe('NuevaDeidadComponent', () => {
         spyOn(Swal, 'fire').and.resolveTo({} as any);
     });
 
+    it('el texto de los chips elegidos es el del tema, no el blanco de Material', async () => {
+        await montar();
+        fixture.nativeElement.style.setProperty('--rol-texto-fuerte', 'rgb(1, 2, 3)');
+        fixture.detectChanges();
+        const textos = Array.from(fixture.nativeElement.querySelectorAll('.mat-mdc-chip-selected .mdc-evolution-chip__text-label')) as HTMLElement[];
+        expect(textos.length).toBeGreaterThan(0);
+        textos.forEach((texto) => expect(getComputedStyle(texto).color).toBe('rgb(1, 2, 3)'));
+    });
+
     describe('ida y vuelta (todas las deidades de rol_dev)', () => {
         IDA_Y_VUELTA_CRIATURAS_MUNDO.deidades.forEach(({ id, nombre, get, cuerpo }) => {
             it(`«${nombre}» (${id}): cargada y sin tocar, manda el cuerpo que devuelve el mismo GET`, async () => {

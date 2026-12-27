@@ -538,6 +538,27 @@ describe('NuevaDoteComponent', () => {
         expect((component as any).construirPrerrequisitosPayload()).toEqual({ exclusiva: [{ Grupo: 'Herencia planaria' }] });
     });
 
+    it('al modificar, manda también los requisitos que el formulario no ofrece (la API borra los que no recibe)', () => {
+        const ficha = { Clave: 'idiomas_minimos', Valor: 3, Cantidad: 1, Opcional: 0, Frase: 'Hablar tres idiomas o más' };
+        (component as any).hidratarDesdeDote({
+            Id: 22, Nombre: 'Amazona', Tipos: [], Manual: { Id: 1, Pagina: 39 },
+            Extras_soportados: {}, Extras_disponibles: { Armas: [], Armaduras: [], Escuelas: [], Habilidades: [] },
+            Prerrequisitos: {
+                ficha: [ficha], dg: [{ Cantidad: 4, Opcional: 0, Frase: '4 DG' }],
+                genero: [{ Id_genero: 2, Genero_nombre: 'Hembra', Opcional: 0, Frase: 'Hembra' }],
+                esencia_minima: [{ Cantidad: 1, Frase: 'Reserva de esencia 1' }],
+            },
+        });
+        expect(component.prerrequisitosSeleccionados).toEqual(['dg']);
+        expect(component.prerrequisitosConservados.map((c) => c.frase)).toEqual(['Hablar tres idiomas o más', 'Hembra']);
+        // Los de Magic of Incarnum no: los conserva la API.
+        expect((component as any).construirPrerrequisitosPayload()).toEqual({
+            dg: [{ Cantidad: 4 }], ficha: [ficha], genero: [{ Id_genero: 2 }],
+        });
+        component.quitarPrerrequisitoConservado(0);
+        expect((component as any).construirPrerrequisitosPayload().ficha).toBeUndefined();
+    });
+
     it('filtra escudos y armaduras segun los subtipos activos', async () => {
         component.form.controls.extra_armadura_armaduras.setValue(true);
         component.form.controls.extra_armadura_escudos.setValue(false);

@@ -594,6 +594,16 @@ describe('NuevaClaseComponent (Modificar clase: guardar sin cambios)', () => {
         expect(lee()[3]).toBeTrue();
     });
 
+    it('unas salvaciones que piden dos a la vez se guardan las dos (el protosacerdote: Fortaleza +3 y Voluntad +3)', () => {
+        const editor = crearEditor();
+        const clase = claseCargada();
+        clase.Prerrequisitos = { ...clase.Prerrequisitos, salvacion_minimo: [{ Fortaleza: 3, Reflejos: 0, Voluntad: 3, Opcional: 0 }] } as any;
+        (editor as any).hidratarDesdeClase(clase);
+        expect((editor as any).construirPayload().Prerrequisitos.salvacion_minimo)
+            .toEqual([{ Fortaleza: 3, Reflejos: 0, Voluntad: 0 }, { Fortaleza: 0, Reflejos: 0, Voluntad: 3 }]);
+        expect(editor.isDirty).toBeFalse();
+    });
+
     it('lo de Magic of Incarnum se enseña sin editar y no va en el cuerpo', () => {
         const encarnado = cargada(405);
         expect(encarnado.moldeadoConservado).not.toBeNull();
