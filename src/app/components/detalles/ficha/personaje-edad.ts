@@ -3,6 +3,7 @@ import { RacialDetalle } from 'src/app/interfaces/racial';
 import { ListaLanzamientoRaza } from 'src/app/interfaces/raza';
 import { nombreEdadEnFrase, razaConEdad } from 'src/app/services/utils/razas-por-edades';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
+import { textoCdDeConjuros } from 'src/app/services/utils/reglas-magia';
 import { esPnj, textoNivelPersonaje } from 'src/app/services/utils/tipo-personaje';
 import { EtiquetaFicha, unirLista } from './ficha';
 
@@ -67,6 +68,8 @@ export interface LanzamientoRacialFicha {
     texto: string;
     detalle: string;
     caracteristica: string | null;
+    /** La CD de sus conjuros («14 + nivel»), con su característica si no es la de lanzarlos; `null`, sin el dato. */
+    cd: string | null;
     conjuros: { nivel: string; total: number; }[];
     listas: string | null;
     /**
@@ -95,6 +98,9 @@ export function lanzamientoRacialPersonaje(pj: Personaje | null | undefined): La
         texto: `Lanza conjuros como un ${clase} de nivel ${lanzamiento.nivel}`,
         detalle: `${lanzamiento.nivelRacial} ${origen} + ${lanzamiento.nivelesClase} ${niveles} de ${clase}. Si sube niveles de ${clase}, se suman.`,
         caracteristica,
+        cd: lanzamiento.caracteristicaCd && typeof lanzamiento.modificadorCd === 'number'
+            ? textoCdDeConjuros(lanzamiento.caracteristicaCd, lanzamiento.modificadorCd, lanzamiento.caracteristicaCd === lanzamiento.caracteristicaLanzamiento)
+            : null,
         conjuros: (lanzamiento.conjurosDiarios ?? [])
             .filter((fila) => fila?.puedeLanzar !== false)
             .map((fila) => ({ nivel: Number(fila.nivel) === 0 ? '0' : `${fila.nivel}.º`, total: Number(fila.total) || 0 })),

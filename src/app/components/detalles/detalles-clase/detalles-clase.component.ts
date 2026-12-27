@@ -96,6 +96,7 @@ type FilaProgresion = {
     reservaEsencia: string;
     aumentos: string;
     aumentoMoldeador: string;
+    conjurosAdicionales: string;
     /** En el orden de `columnasDiarios` y `columnasConocidos`. */
     diarios: string[];
     conocidos: string[];
@@ -154,7 +155,6 @@ export class DetallesClaseComponent {
     /** Las aptitudes de su tabla que no tienen descripción (`aptitudesSinDescripcion`): no se pulsan. */
     private aptitudesSinDescripcion = new Set<number>();
     idiomas: { Nombre: string; Descripcion: string; }[] = [];
-    flagsPrerrequisito: string[] = [];
     hayCompetencias = false;
     hayHabilidades = false;
     /** El lateral «Competencias» (D1 del lienzo de 2026-12): los grupos y después las piezas, con sus extras y su detalle. */
@@ -195,6 +195,8 @@ export class DetallesClaseComponent {
     mostrarAumentosClaseLanzadora: boolean = false;
     /** El aumento de clase moldeadora por nivel (Magic of Incarnum: el jerarca de zafiro). */
     mostrarAumentosClaseMoldeadora: boolean = false;
+    /** Los conjuros diarios que da a otra clase suya, por nivel (el discípulo del dragón). */
+    mostrarConjurosAdicionales: boolean = false;
     /**
      * Si la clase tiene su propia tabla de DG, dotes y armadura natural (las clases de monstruo de *Libris Mortis*;
      * `Desglose_niveles[].Dg`, `.Dote` y `.Armadura_natural`): la tabla lleva sus tres columnas.
@@ -249,7 +251,8 @@ export class DetallesClaseComponent {
         this.datos = this.construirDatos();
         this.flagsConjuros = this.construirFlagsConjuros();
         this.datosConjuros = datosVisibles([
-            { etiqueta: 'Salvación de conjuros', valor: value?.Mod_salv_conjuros },
+            ...(value?.Mod_cd_conjuros ? [{ etiqueta: 'Característica para lanzarlos', valor: value.Mod_salv_conjuros }] : []),
+            { etiqueta: 'Salvación de conjuros', valor: value?.Mod_cd_conjuros || value?.Mod_salv_conjuros },
             { etiqueta: 'Lista de conjuros de', valor: value?.Conjuros?.Clase_origen?.Nombre },
             {
                 etiqueta: 'Siempre especialista en',
@@ -263,7 +266,6 @@ export class DetallesClaseComponent {
         this.listadoConjurosAptitud = this.construirListadoConjurosAptitud();
         this.idiomas = idiomasVisibles(value?.Idiomas);
         this.prerrequisitosAgrupados = agruparPrerrequisitos(value?.Prerrequisitos);
-        this.flagsPrerrequisito = value?.Prerrequisitos_flags?.habilidad_clase ? ['Habilidad de clase'] : [];
         this.recalcularBloquesVisuales();
         this.recalcularTablaProgresion();
         this.recalcularProgresionEpica();
@@ -561,6 +563,7 @@ export class DetallesClaseComponent {
             this.mostrarReservaEsencia = false;
             this.mostrarAumentosClaseLanzadora = false;
             this.mostrarAumentosClaseMoldeadora = false;
+            this.mostrarConjurosAdicionales = false;
             this.mostrarTablaPropia = false;
             this.porPasos = false;
             this.deLinea = false;
@@ -602,6 +605,7 @@ export class DetallesClaseComponent {
         this.mostrarReservaEsencia = this.filasNivel.some(n => (n.Reserva_esencia ?? 0) > 0);
         this.mostrarAumentosClaseLanzadora = this.filasNivel.some(n => this.getAumentosLanzadora(n).length > 0);
         this.mostrarAumentosClaseMoldeadora = this.filasNivel.some(n => (n.Aumentos_clase_moldeadora ?? []).length > 0);
+        this.mostrarConjurosAdicionales = this.filasNivel.some(n => (n.Conjuros_diarios_adicionales ?? 0) > 0);
         // Una progresión por pasos que no da DG, dotes ni armadura natural no lleva esas columnas.
         this.mostrarTablaPropia = tieneTablaPorNivel(this.claseData) && !(esPorPasosSinDg(this.claseData)
             && this.filasNivel.every((n) => n.Dote !== true && !(Number(n.Armadura_natural) > 0)));
@@ -740,6 +744,7 @@ export class DetallesClaseComponent {
             reservaEsencia: (nivel.Reserva_esencia ?? 0) > 0 ? `${nivel.Reserva_esencia}` : '',
             aumentos: this.getAumentosLanzadora(nivel).join(', '),
             aumentoMoldeador: (nivel.Aumentos_clase_moldeadora ?? []).map((au) => mayusculaInicial(au.Nombre)).join(', '),
+            conjurosAdicionales: (nivel.Conjuros_diarios_adicionales ?? 0) > 0 ? `+${nivel.Conjuros_diarios_adicionales}` : '',
             diarios: this.columnasDiarios.map((nivelConjuro) => this.getValorDiarios(nivel, nivelConjuro)),
             conocidos: this.columnasConocidos.map((nivelConjuro) => this.getValorConocidos(nivel, nivelConjuro)),
             conocidosTotal: this.getValorConocidosTotal(nivel),
@@ -965,6 +970,8 @@ export class DetallesClaseComponent {
         });
         this.competenciasFicha = competenciasDeFicha(this.claseData?.Competencias,
             (items, conEnlace) => this.toVisualItems([...items]).map(competencia(conEnlace)));
+        if (this.claseData?.Competencia_arma_deidad)
+            this.competenciasFicha.armas.push({ nombre: 'El arma predilecta de su deidad', id: null, extras: [], detalle: '' });
         this.habilidadesVisibles = {
             Base: this.toVisualItems(this.claseData?.Habilidades?.Base ?? []),
             Custom: this.toVisualItems(this.claseData?.Habilidades?.Custom ?? []),

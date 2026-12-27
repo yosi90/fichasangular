@@ -784,7 +784,7 @@ export function cumpleAlternativaDeClase(prerrequisitos: Record<string, any> | n
 const CLAVE_EXCLUSIVA = 'exclusiva';
 
 /** Los ids de las dotes que piden unos prerrequisitos (`dote`, también las alternativas). */
-function idsDeDotesPedidas(prerrequisitos: Record<string, any> | null | undefined): number[] {
+export function idsDeDotesPedidas(prerrequisitos: Record<string, any> | null | undefined): number[] {
     return Object.keys(prerrequisitos ?? {})
         .filter((key) => normalizarClavePrerrequisito(key) === 'dote')
         .flatMap((key) => toArray<Record<string, any>>(prerrequisitos?.[key]))

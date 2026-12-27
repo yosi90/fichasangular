@@ -118,6 +118,7 @@ import { ayudaEpico } from 'src/app/services/utils/niveles-epicos';
 import { infoDelMetodo } from 'src/app/services/utils/metodos-caracteristicas';
 import { asociadasTrasCambiar, difiereDeLosDatos } from 'src/app/services/utils/clases-asociadas';
 import { etiquetaPenalizacionExperiencia, textoPenalizacionExperiencia } from 'src/app/services/utils/penalizacion-experiencia';
+import { textoCdDeConjuros } from 'src/app/services/utils/reglas-magia';
 import { motivosHomebrewGuardado } from 'src/app/services/utils/personaje-oficialidad';
 import {
     aptitudesDeEdadPersonaje, AptitudesDeEdadFicha, dominiosRacialesConPoderes, dominiosRacialesPendientes, etiquetasTipoPersonaje,
@@ -1365,9 +1366,10 @@ ${envejecimiento}` : edades;
             chips.push('Lanzamiento espontáneo');
         if (conjuros.Dependientes_alineamiento)
             chips.push('Dependiente de alineamiento');
-        const caracteristicaLanzamiento = `${claseDesglose?.Caracteristica_lanzamiento ?? ''}`.trim();
-        if (caracteristicaLanzamiento.length > 0)
-            chips.push(`Salvación (${caracteristicaLanzamiento})`);
+        const caracteristicaCd = `${claseDesglose?.Caracteristica_cd ?? claseDesglose?.Caracteristica_lanzamiento ?? ''}`.trim();
+        if (caracteristicaCd.length > 0)
+            chips.push(typeof claseDesglose?.Modificador_cd === 'number'
+                ? `CD ${textoCdDeConjuros(caracteristicaCd, claseDesglose.Modificador_cd)}` : `Salvación (${caracteristicaCd})`);
 
         const nivelClase = Math.max(0, toNumber(claseDesglose?.Nivel));
         const nivelDetalleObjetivo = resumenLanzador?.nivelDesgloseLanzador ?? nivelClase;

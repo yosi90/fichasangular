@@ -83,19 +83,12 @@
             </ul>
         </app-ficha-lateral>
 
-        <app-ficha-lateral titulo="Prerrequisitos" *ngIf="prerrequisitosAgrupados.length > 0 || flagsPrerrequisito.length > 0">
+        <app-ficha-lateral titulo="Prerrequisitos" *ngIf="prerrequisitosAgrupados.length > 0">
             <!-- Cada condición es la frase que escribe la API («Lanzador arcano de nivel 3»). -->
             <app-ficha-prerrequisitos
                 [grupos]="prerrequisitosAgrupados"
                 [esNavegable]="esPrerrequisitoNavegable"
-                (abrir)="abrirDetallePrerrequisito($event)">
-                <ul class="ficha-lista" *ngIf="flagsPrerrequisito.length > 0">
-                    <li class="ficha-lista__item" *ngFor="let flag of flagsPrerrequisito">
-                        <mat-icon class="ficha-icono" aria-hidden="true">check</mat-icon>
-                        <span>{{flag}}</span>
-                    </li>
-                </ul>
-            </app-ficha-prerrequisitos>
+                (abrir)="abrirDetallePrerrequisito($event)"></app-ficha-prerrequisitos>
         </app-ficha-lateral>
 
         <app-ficha-lateral titulo="Lanzamiento de conjuros" *ngIf="flagsConjuros.length > 0 || datosConjuros.length > 0">
@@ -165,6 +158,7 @@
                     <th scope="col" class="ficha-num" [attr.rowspan]="filasCabecera" *ngIf="mostrarReservaEsencia">Reserva de esencia</th>
                     <th scope="col" [attr.rowspan]="filasCabecera" *ngIf="mostrarAumentosClaseLanzadora">Aumentos de clase lanzadora</th>
                     <th scope="col" [attr.rowspan]="filasCabecera" *ngIf="mostrarAumentosClaseMoldeadora">Aumento de clase moldeadora</th>
+                    <th scope="col" class="ficha-num" [attr.rowspan]="filasCabecera" *ngIf="mostrarConjurosAdicionales">Conjuros diarios adicionales</th>
                     <th scope="colgroup" class="ficha-num" [attr.colspan]="columnasDiarios.length" *ngIf="columnasDiarios.length > 0">Conjuros diarios</th>
                     <th scope="colgroup" class="ficha-num" [attr.colspan]="columnasConocidos.length" *ngIf="columnasConocidos.length > 0">Conjuros conocidos</th>
                     <th scope="col" class="ficha-num" [attr.rowspan]="filasCabecera" *ngIf="mostrarConocidosTotal">Conocidos en total</th>
@@ -196,6 +190,7 @@
                     <td class="ficha-num" *ngIf="mostrarReservaEsencia">{{fila.reservaEsencia}}</td>
                     <td *ngIf="mostrarAumentosClaseLanzadora">{{fila.aumentos}}</td>
                     <td *ngIf="mostrarAumentosClaseMoldeadora">{{fila.aumentoMoldeador}}</td>
+                    <td class="ficha-num" *ngIf="mostrarConjurosAdicionales">{{fila.conjurosAdicionales}}</td>
                     <td class="ficha-num" *ngFor="let valor of fila.diarios">{{valor}}</td>
                     <td class="ficha-num" *ngFor="let valor of fila.conocidos">{{valor}}</td>
                     <td class="ficha-num" *ngIf="mostrarConocidosTotal">{{fila.conocidosTotal}}</td>

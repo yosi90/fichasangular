@@ -436,6 +436,9 @@ export interface PersonajeClaseDto extends PersonajeNombreIdDto {
     lanzaConjuros: boolean;
     caracteristicaLanzamiento: string | null;
     modificadorLanzamiento: number | null;
+    /** La de la CD de sus conjuros (la de lanzarlos, salvo `Mod_cd_conjuros`) y su modificador; desde la API 1.107.0. */
+    caracteristicaCd?: string | null;
+    modificadorCd?: number | null;
     /** Su nivel de lanzador o de manifestador; `null` si no lanza (desde 2026-10-26). */
     nivelLanzador?: number | null;
     /** Lo que le suman sus rasgos a ese nivel de lanzador (krau, sin pasar de sus DG); desde el 2026-11-12. */

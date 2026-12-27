@@ -1213,6 +1213,7 @@ export class PersonajeService {
                 // Los DG que da a su nivel (desde el 2026-11-07); sin el dato, uno por nivel.
                 Dgs: toNumberOrNull(clase?.dgs) ?? toNumber(clase?.nivel),
                 Caracteristica_lanzamiento: toNullableText(clase?.caracteristicaLanzamiento),
+                ...(clase?.caracteristicaCd ? { Caracteristica_cd: clase.caracteristicaCd, Modificador_cd: toNumberOrNull(clase.modificadorCd) } : {}),
                 // Las cifras de su magia, hechas por la API (desde 2026-10-26).
                 Nivel_lanzador: clase?.nivelLanzador ?? null,
                 // Lo que le suman sus rasgos (krau, desde el 2026-11-12); solo si le suman algo.
@@ -1616,6 +1617,7 @@ function normalizarLanzamientoRacial(raw: any): LanzamientoRacialPersonaje | nul
         nivelLanzador: toNumberOrNull(raw?.nivelLanzador),
         caracteristicaLanzamiento: toNullableText(raw?.caracteristicaLanzamiento),
         modificadorLanzamiento: toNumberOrNull(raw?.modificadorLanzamiento),
+        ...(raw?.caracteristicaCd ? { caracteristicaCd: toText(raw.caracteristicaCd), modificadorCd: toNumberOrNull(raw?.modificadorCd) } : {}),
         conjurosDiarios: toArray(raw?.conjurosDiarios),
         listas: normalizarListasLanzamiento(raw?.listas),
         listasAElegir: listasAElegirDeLaFicha(raw?.listasAElegir),

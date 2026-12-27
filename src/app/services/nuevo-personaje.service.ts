@@ -110,7 +110,7 @@ import { armaduraNaturalConPlantilla, desvioConPlantillas, desvioDeLaArmaduraNat
 import { desvioPorSubtipos, pierdeArmaduraNaturalPorSubtipos, pierdeFuerzaPorSubtipos } from './utils/estado-incorporal';
 import { ContextoPrerrequisitosCompartidos, TipoDeDoteDelPersonaje } from './utils/prerrequisitos-compartidos';
 import { ClaseEvaluacionContexto, ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, incumpleLaVariante, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './utils/clase-elegibilidad';
-import { conjurosDeSortilegas, cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConArmasEquivalentes, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
+import { conjurosDeSortilegas, cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConArmasEquivalentes, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, idsDeDotesPedidas, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
 import { doteQueSeUsa, esDoteSinUso } from './utils/dote-mapper';
 import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, ExClaseDelPersonaje, HabilidadParaPrerrequisitos, conLasQueCumplenComo, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
 import { especialidadesDelHueco, sonDeLaMismaFamilia } from './utils/habilidad-familia';
@@ -470,6 +470,11 @@ function tieneIdInterno(claves: Set<string>, nombreClase: string | null | undefi
 export function tipoDeDoteDeLaAptitud(fila: { Extra?: string | null; Extra_comodin?: unknown; } | null | undefined): string | null {
     const extra = `${fila?.Extra ?? ''}`.trim();
     return fila?.Extra_comodin === 'cualquiera' || extra.length < 1 ? null : extra;
+}
+
+/** Lo que ha de pedir la que se elige en lugar de la de la fila (`Otra_que_la_pida`): esa dote. Sin la marca, nada. */
+function laQueHaDePedir(fila: ClaseDoteNivel): Pick<DotePendienteState, 'quePida'> {
+    return fila?.Otra_que_la_pida === true ? { quePida: { Id: toInt(fila.Dote?.Id), Nombre: `${fila.Dote?.Nombre ?? ''}`.trim() } } : {};
 }
 
 /**
@@ -1140,6 +1145,11 @@ export interface DotePendienteState {
      * dragones épicos; reglas épicas, tanda 4): solo esa dote.
      */
     soloDote?: { Id: number; Nombre: string; } | null;
+    /**
+     * La que se elige en lugar de una de la tabla que ya tenía, con `Otra_que_la_pida` (*Combate con dos armas* del guerrero de
+     * las púas): solo las que tienen esa entre sus prerrequisitos.
+     */
+    quePida?: { Id: number; Nombre: string; } | null;
     /** De dónde sale la dote única de `soloDote`, para el motivo del selector; sin él, la raza por su nivel de lanzador. */
     soloDotePor?: string | null;
     /**
@@ -5971,6 +5981,9 @@ export class NuevoPersonajeService {
             // La de la raza por su nivel de lanzador, solo su dote (reglas épicas, tanda 4).
             ?? (pendiente.soloDote && toInt(pendiente.soloDote.Id) !== toInt(dote.Id)
                 ? `En este hueco solo va ${pendiente.soloDote.Nombre} (${pendiente.soloDotePor || 'la que da su raza por su nivel de lanzador'}).` : null)
+            // La que se elige en lugar de la de la tabla, si ha de pedirla.
+            ?? (pendiente.quePida && !idsDeDotesPedidas(dote.Prerrequisitos).includes(toInt(pendiente.quePida.Id))
+                ? `En este hueco solo va una dote que tenga ${pendiente.quePida.Nombre} entre sus prerrequisitos.` : null)
             // La de una aptitud con su lista cerrada, solo una de ellas (tanda 8g, dictamen B).
             ?? motivoFueraDeLaListaDeLaAptitud(pendiente.listaDotes, toInt(dote.Id), `${dote.Nombre ?? ''}`);
         if (motivoEpica)
@@ -11120,8 +11133,11 @@ export class NuevoPersonajeService {
 
         const nombreNorm = normalizarTexto(nombre);
         const nivelNormalizado = Math.max(1, toInt(nivel));
-        // La característica de la CD de sus conjuros, como la da la API en la ficha guardada (`clases[]`).
-        const caracteristicaLanzamiento = tieneTextoVisible(clase?.Mod_salv_conjuros) ? `${clase.Mod_salv_conjuros}`.trim() : null;
+        // La característica con la que lanza y, si es otra, la de la CD, como las da la API en la ficha guardada (`clases[]`).
+        const caracteristicas = {
+            Caracteristica_lanzamiento: tieneTextoVisible(clase?.Mod_salv_conjuros) ? `${clase.Mod_salv_conjuros}`.trim() : null,
+            ...(tieneTextoVisible(clase?.Mod_cd_conjuros) ? { Caracteristica_cd: `${clase.Mod_cd_conjuros}`.trim() } : {}),
+        };
         const desglose = [...(this.personajeCreacion.desgloseClases ?? [])];
         const index = desglose.findIndex((item) => normalizarTexto(item?.Nombre ?? '') === nombreNorm);
 
@@ -11133,7 +11149,7 @@ export class NuevoPersonajeService {
                 Nivel: nivelNormalizado,
                 // Los DG que da a su nivel: en una clase con tabla (el engendro vampírico 5.º, 3), distintos del nivel.
                 Dgs: dgsDeClase(clase, nivelNormalizado),
-                Caracteristica_lanzamiento: caracteristicaLanzamiento,
+                ...caracteristicas,
             };
         } else {
             desglose.push({
@@ -11142,7 +11158,7 @@ export class NuevoPersonajeService {
                 Nivel: nivelNormalizado,
                 // Los DG que da a su nivel: en una clase con tabla (el engendro vampírico 5.º, 3), distintos del nivel.
                 Dgs: dgsDeClase(clase, nivelNormalizado),
-                Caracteristica_lanzamiento: caracteristicaLanzamiento,
+                ...caracteristicas,
             });
         }
 
@@ -11820,7 +11836,7 @@ export class NuevoPersonajeService {
             // Si ya la tiene, elige otra en su lugar, con sus prerrequisitos (`Otra_si_la_tiene`: el mágico de guerra,
             // *Potenciación espontánea*; tanda 9, regla 6.1 del dictamen).
             if (doteNivel?.Otra_si_la_tiene === true && this.yaTieneLaDote(doteNivel.Dote, idExtra)) {
-                this.dotesPendientes = [...this.dotesPendientes, this.crearDotePendiente('adicional', origen, null)];
+                this.dotesPendientes = [...this.dotesPendientes, { ...this.crearDotePendiente('adicional', origen, null), ...laQueHaDePedir(doteNivel) }];
                 this.registrarIdInternoDote(clase, toNumber(doteNivel?.Id_interno));
                 return;
             }
@@ -16829,7 +16845,7 @@ export class NuevoPersonajeService {
      * adicional y las de los DG de su raza y las de sus rasgos) y sus orígenes construidos como en la creación
      * (`construirOrigenDoteDesdePendiente`). `null` si ninguno tiene ese origen (una ficha de antes con otro texto).
      */
-    private huecoDeDote(origen: string): Pick<DotePendienteState, 'fuente' | 'tipoPermitido' | 'nivelProgresion' | 'listaDotes'> | null {
+    private huecoDeDote(origen: string): Pick<DotePendienteState, 'fuente' | 'tipoPermitido' | 'nivelProgresion' | 'listaDotes' | 'quePida'> | null {
         const buscado = `${origen ?? ''}`.trim();
         const pendientes = this.dotesPendientes;
         const secuencia = this.secuenciaDotePendiente;
@@ -16853,7 +16869,8 @@ export class NuevoPersonajeService {
             this.progresionRacialActual().dotes.forEach((d) => huecos.push(this.crearDotePendiente('adicional', d.Racial.Nombre, d.Tipo_dote.Nombre)));
             // La que eligió en lugar de una de la tabla que ya tenía (`Otra_si_la_tiene`; tanda 9): de cualquier tipo.
             this.filasDeDotesDeSusClases().filter(({ fila }) => fila?.Otra_si_la_tiene === true)
-                .forEach(({ clase, nivel }) => huecos.push(this.crearDotePendiente('adicional', origenDeNivelDeClase(clase.Nombre, nivel), null)));
+                .forEach(({ clase, nivel, fila }) =>
+                    huecos.push({ ...this.crearDotePendiente('adicional', origenDeNivelDeClase(clase.Nombre, nivel), null), ...laQueHaDePedir(fila) }));
             this.rasgosGanadosPorLaProgresion().filter((racial) => (racial.Dotes ?? []).some((d) => d?.Otra_si_la_tiene === true))
                 .forEach((racial) => huecos.push(this.crearDotePendiente('adicional', racial.Nombre, null)));
             (this.personajeCreacion?.desgloseClases ?? []).forEach((entrada) => {
@@ -16864,7 +16881,7 @@ export class NuevoPersonajeService {
             });
             const hueco = huecos.find((h) => this.construirOrigenDoteDesdePendiente(h) === buscado);
             return hueco
-                ? { fuente: hueco.fuente, tipoPermitido: hueco.tipoPermitido, nivelProgresion: hueco.nivelProgresion, listaDotes: hueco.listaDotes ?? null }
+                ? { fuente: hueco.fuente, tipoPermitido: hueco.tipoPermitido, nivelProgresion: hueco.nivelProgresion, listaDotes: hueco.listaDotes ?? null, quePida: hueco.quePida ?? null }
                 : null;
         } finally {
             this.dotesPendientes = pendientes;
@@ -16879,10 +16896,11 @@ export class NuevoPersonajeService {
      * se evalúan las candidatas. Se resuelve con `aplicarDotePendiente`, que la apunta en su nivel.
      */
     registrarDoteEnLugarDe(quitada: { idDote: number; idExtra: number; origen: string; }, indiceNivel: number | null): DotePendienteState {
-        const hueco = this.huecoDeDote(quitada.origen) ?? { fuente: 'nivel' as const, tipoPermitido: null, nivelProgresion: null, listaDotes: null };
+        const hueco = this.huecoDeDote(quitada.origen) ?? { fuente: 'nivel' as const, tipoPermitido: null, nivelProgresion: null, listaDotes: null, quePida: null };
         const nivel = indiceNivel !== null ? this.personajeCreacion.Orden_niveles?.[indiceNivel] : undefined;
         const pendiente: DotePendienteState = {
             ...this.crearDotePendiente(hueco.fuente, '', hueco.tipoPermitido, hueco.nivelProgresion ?? null, hueco.listaDotes),
+            ...(hueco.quePida ? { quePida: hueco.quePida } : {}),
             nivel: nivel ? { idClase: toInt(nivel.idClase), nivelClase: toInt(nivel.nivelClase) } : null,
             origenFijo: `${quitada.origen ?? ''}`.trim() || 'API',
             alNivel: nivel ? indiceNivel : null,
