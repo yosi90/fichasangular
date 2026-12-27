@@ -1,5 +1,6 @@
 import { CreacionCabeceraComponent, CreacionCuerpoComponent, CreacionMarcoComponent, CreacionPieComponent, CreacionVistaPreviaComponent } from './creacion-marco.component';
 import { CreacionEdadComponent } from './creacion-edad.component';
+import { CreacionFaltaComponent } from './creacion-falta.component';
 import { CreacionPersonajeComponent } from './creacion-personaje.component';
 import { CreacionTipoComponent } from './creacion-tipo.component';
 import { CreacionVentanaComponent } from './creacion-ventana.component';
@@ -8,6 +9,7 @@ export { hayVentanaDeCreacionAbierta } from './creacion-ventana.component';
 export { CreacionAvanceDgComponent } from './creacion-avance-dg.component';
 
 export * from './creacion';
+export type { FaltaPaso } from './creacion-falta.component';
 export { modeloTuPersonaje } from './creacion-personaje.component';
 
 /**
@@ -25,4 +27,5 @@ export const CREACION_MARCO_COMPONENTES = [
     CreacionVistaPreviaComponent,
     CreacionTipoComponent,
     CreacionEdadComponent,
+    CreacionFaltaComponent,
 ];

@@ -23,7 +23,7 @@
                     <div creacionTarea class="paso-raza">
                         <app-listado-razas [homebrewSeleccionado]="homebrewForzado ? true : undefined"
                             [homebrewBloqueado]="homebrewForzado" [vistaPrevia]="true" [razaAbiertaId]="razaMirada?.Id ?? null"
-                            [ocultarSoloPnj]="ocultarRazasSoloPnj" (razaDetalles)="mirarRaza($event)">
+                            [ocultarSoloPnj]="ocultarRazasSoloPnj" [topeNep]="topeNepRazas" (razaDetalles)="mirarRaza($event)">
                         </app-listado-razas>
                     </div>
                     <div creacionLateral class="paso-lateral">
@@ -290,7 +290,7 @@
                     </app-creacion-cuerpo>
                     <app-creacion-pie [aviso]="motivosBloqueoBasicos.length > 0"
                         [nota]="motivosBloqueoBasicos.length > 0 ? 'No puedes continuar todavía: ' + motivosBloqueoBasicos.join(' ') : 'Al continuar se generan las características. Un paso hecho no se puede deshacer.'">
-                        <button type="button" mat-raised-button color="primary" [disabled]="!puedeContinuarBasicos"
+                        <button type="button" mat-raised-button color="primary" [disabled]="!puedeContinuarBasicos || !!trabajo"
                             (click)="continuarDesdeBasicos()">
                             {{textoContinuarPaso}}
                             <mat-icon iconPositionEnd>arrow_forward</mat-icon>
@@ -395,8 +395,8 @@
                         </app-creacion-vista-previa>
                     </div>
                 </app-creacion-cuerpo>
-                <app-creacion-pie [nota]="notaPasoPlantillas" [aviso]="!!bloqueoPlantillaMirada">
-                    <button type="button" mat-stroked-button *ngIf="mostrarBotonFinalizarCreacion"
+                <app-creacion-pie [nota]="notaPasoPlantillas" [aviso]="avisoPasoPlantillas">
+                    <button type="button" mat-stroked-button *ngIf="mostrarBotonFinalizarCreacion" [disabled]="!!trabajo"
                         (click)="onFinalizarCreacionTemporal()">
                         {{textoFinalizarCreacion}}
                         <mat-icon iconPositionEnd>task_alt</mat-icon>
@@ -405,12 +405,12 @@
                         Abrir su ficha completa
                     </button>
                     <!-- Varias plantillas: elegir una no avanza; «Continuar» cierra el paso. -->
-                    <button type="button" mat-stroked-button [disabled]="!mostrarBloquePlantillas"
+                    <button type="button" mat-stroked-button [disabled]="!mostrarBloquePlantillas || !!trabajo"
                         *ngIf="plantillaMirada; else continuarPlantillasPrincipal" (click)="continuarDesdePlantillas()">
                         {{textoContinuarPaso}}
                     </button>
                     <ng-template #continuarPlantillasPrincipal>
-                        <button type="button" mat-raised-button color="primary" [disabled]="!mostrarBloquePlantillas"
+                        <button type="button" mat-raised-button color="primary" [disabled]="!mostrarBloquePlantillas || !!trabajo"
                             (click)="continuarDesdePlantillas()">
                             {{textoContinuarPaso}}
                             <mat-icon iconPositionEnd>arrow_forward</mat-icon>
@@ -466,7 +466,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr *ngFor="let item of items" class="fila-elegible"
+                                    <tr *ngFor="let item of items" class="fila-elegible" [id]="(desventajas ? 'desventaja-' : 'ventaja-') + item.Id"
                                         [class.fila-elegida]="desventajas ? isDesventajaSeleccionada(item.Id) : isVentajaSeleccionada(item.Id)"
                                         [class.fila-pendiente]="!desventajas && tieneIdiomaPendiente(item)"
                                         (click)="desventajas ? toggleDesventajaSeleccion(item) : toggleVentajaSeleccion(item)">
@@ -495,11 +495,9 @@
                         <app-creacion-personaje [personaje]="Personaje" [campana]="campanaFija?.Nombre"></app-creacion-personaje>
                     </div>
                 </app-creacion-cuerpo>
-                <app-creacion-pie [aviso]="flujoVentajas.hayDeficit"
-                    [nota]="flujoVentajas.hayDeficit
-                        ? 'Tienes déficit de puntos de ventaja. Añade desventajas o quita ventajas para continuar.'
-                        : 'Sistema homebrew, solo con permiso del máster: el personaje deja de ser oficial si usas alguna ventaja o desventaja.'">
-                    <button type="button" mat-raised-button color="primary" [disabled]="!puedeContinuarVentajas"
+                <app-creacion-pie [falta]="faltaVentajas"
+                    nota="Sistema homebrew, solo con permiso del máster: el personaje deja de ser oficial si usas alguna ventaja o desventaja.">
+                    <button type="button" mat-raised-button color="primary" [disabled]="!puedeContinuarVentajas || !!trabajo"
                         (click)="continuarDesdeVentajas()">
                         {{textoContinuarPaso}}
                         <mat-icon iconPositionEnd>arrow_forward</mat-icon>
@@ -729,7 +727,7 @@
                     </button>
                     <!-- Sin niveles de clase: «Terminar sin clases» (un PNJ, o un PJ de una raza por edades con DG a su edad);
                          a un PJ normal le sale desactivado, con el motivo en la nota del pie. -->
-                    <button type="button" mat-stroked-button *ngIf="mostrarTerminarEnClases" [disabled]="!mostrarBotonFinalizarCreacion"
+                    <button type="button" mat-stroked-button *ngIf="mostrarTerminarEnClases" [disabled]="!mostrarBotonFinalizarCreacion || !!trabajo"
                         (click)="onFinalizarCreacionTemporal()">
                         {{textoFinalizarCreacion}}
                         <mat-icon iconPositionEnd>task_alt</mat-icon>
@@ -737,9 +735,9 @@
                     <button type="button" mat-stroked-button *ngIf="claseSeleccionadaActual as item" (click)="verDetallesClase(item.clase)">
                         Abrir su ficha completa
                     </button>
-                    <button type="button" mat-raised-button color="primary" [disabled]="!puedeAplicarClaseSeleccionada"
+                    <button type="button" mat-raised-button color="primary" [disabled]="!puedeAplicarClaseSeleccionada || !!trabajo"
                         (click)="continuarDesdeClases()">
-                        {{claseSeleccionadaActual ? 'Elegir ' + claseSeleccionadaActual.clase.Nombre + ' ' + claseSeleccionadaActual.siguienteNivel + ' y continuar' : 'Elegir y continuar'}}
+                        {{textoElegirClase}}
                         <mat-icon iconPositionEnd>arrow_forward</mat-icon>
                     </button>
                 </app-creacion-pie>
@@ -763,7 +761,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr *ngFor="let habilidad of habilidadesOrdenadas; trackBy: trackByHabilidad">
+                                <tr *ngFor="let habilidad of habilidadesOrdenadas; trackBy: trackByHabilidad" [id]="idFilaHabilidad(habilidad)">
                                     <td>
                                         {{getNombreHabilidadConMarcaEntrenada(habilidad)}}
                                         <span class="habilidad-marca" *ngIf="esHabilidadClaseaEfectiva(habilidad)">clásea</span>
@@ -815,10 +813,10 @@
                         <app-creacion-personaje [personaje]="Personaje" [campana]="campanaFija?.Nombre"></app-creacion-personaje>
                     </div>
                 </app-creacion-cuerpo>
-                <app-creacion-pie [nota]="(flujoHabilidades.puntosRestantes > 0 && puedeContinuarHabilidades
+                <app-creacion-pie [falta]="faltaHabilidades" [nota]="(flujoHabilidades.puntosRestantes > 0 && puedeContinuarHabilidades
                         ? 'Los puntos que quedan no llegan para otro rango: se pierden al continuar. '
                         : '') + 'Las transcláseas cuestan 2 puntos por rango y tienen la mitad de límite. * Solo entrenada: sin rangos no se puede usar.'">
-                    <button type="button" mat-raised-button color="primary" [disabled]="!puedeContinuarHabilidades"
+                    <button type="button" mat-raised-button color="primary" [disabled]="!puedeContinuarHabilidades || !!trabajo"
                         (click)="continuarDesdeHabilidades()">
                         {{textoContinuarPaso}}
                         <mat-icon iconPositionEnd>arrow_forward</mat-icon>
@@ -907,8 +905,8 @@
                     </div>
                 </app-creacion-cuerpo>
                 <app-creacion-pie [nota]="mensajeProgresoConjuros"
-                    [aviso]="!!entradaConjurosActual && entradaConjurosActual.sinElegibles">
-                    <button type="button" mat-raised-button color="primary" [disabled]="!puedeContinuarConjuros"
+                    [aviso]="!puedeContinuarConjuros || !!entradaConjurosActual?.sinElegibles">
+                    <button type="button" mat-raised-button color="primary" [disabled]="!puedeContinuarConjuros || !!trabajo"
                         (click)="continuarDesdeConjuros()">
                         {{textoContinuarPaso}}
                         <mat-icon iconPositionEnd>arrow_forward</mat-icon>
@@ -999,6 +997,7 @@
         <div class="plantilla-card__etiquetas">
             <span class="creacion-etiqueta" *ngIf="plantilla.Ajuste_nivel > 0">Ajuste +{{plantilla.Ajuste_nivel}}</span>
             <span class="creacion-etiqueta" *ngIf="getEtiquetaDgsAdicionalesPlantilla(plantilla) as etiquetaDgs">{{etiquetaDgs}}</span>
+            <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="clase === 'ok' && marcasNepPlantillas.get(plantilla.Id) as marca">{{marca}}</span>
             <span class="creacion-etiqueta" *ngIf="plantilla.Nacimiento">Heredada</span>
             <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="!plantilla.Oficial">Homebrew</span>
         </div>

@@ -107,7 +107,7 @@ import { sinLosQueIncluyeElTipo } from './utils/subtipos-del-tipo';
 import { ClaseTomada, daTipoOSubtipos, conLosRasgosDeSusAptitudes, IdentidadGanada, identidadGanada, subtiposConLosGanados } from './utils/identidad-ganada';
 import { armaduraNaturalConPlantilla, desvioConPlantillas, desvioDeLaArmaduraNatural, variosCaDePlantillas } from './utils/ca-de-plantillas';
 import { desvioPorSubtipos, pierdeArmaduraNaturalPorSubtipos, pierdeFuerzaPorSubtipos } from './utils/estado-incorporal';
-import { ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './utils/clase-elegibilidad';
+import { ClaseEvaluacionContexto, ClaseEvaluacionResultado, ContextoCompatibles, esClaseCompatibleConRestringida, evaluarElegibilidadClase, motivoClaseSoloPnj, tiposDeLanzamientoDeClase } from './utils/clase-elegibilidad';
 import { conjurosDeSortilegas, cumpleArmasNaturalesDeLaDote, DoteEvaluacionContexto, dotesConArmasEquivalentes, dotesConCuentaComo, evaluarElegibilidadDote, esDoteSoloEpica, motivoDoteEpicaFueraDeHueco, nivelLanzadorMaximoDeSortilegas, razaTomaDotesEpicasSinNivelEpico } from './utils/dote-elegibilidad';
 import { doteQueSeUsa, esDoteSinUso } from './utils/dote-mapper';
 import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, ExClaseDelPersonaje, HabilidadParaPrerrequisitos, conLasQueCumplenComo, sinLasDotesDe, sinLosRangosDe } from './utils/prerrequisitos-evaluacion';
@@ -227,7 +227,7 @@ import {
 import { ContextoDeRequisitosDeExtra, motivosDelExtra, requisitosDelExtraDeDote } from './utils/requisitos-de-extras';
 import { AptitudDelPersonaje, ReglasDeLosExtrasDeAptitud, armaduraNaturalEspecialNivel, armasNaturalesEspecialNivel, caEspecialNivel, caracteristicaCaEspecialNivel, clasesQueDanLaAptitud, eleccionesDeLaFila, especialDeLaTablaAlNivel, nivelesComoClaseEspecialNivel, sumarPorTipoDeBonificador, tipoBonificadorEspecialNivel, evaluarActitudEspecial, habilidadesEspecialNivel, habilidadesPorExtraDeLaAptitud, esListaDeExcluidas, listaDeDotesDeLaAptitud, listadoConjurosClase, motivoFueraDeLaListaDeLaAptitud, modificadoresCaracteristicaEspecialNivel, nivelesConjuroSinRequisito, pasosTamanoEspecialNivel, pgEspecialNivel, prerrequisitosEspecialNivel, reduccionDanoEspecialNivel, tienePrerrequisitosActitud, velocidadEspecialNivel } from './utils/aptitudes-clase';
 import { OrigenTamano, TamanoEfectivo, tamanoEfectivo, tamanoQueCuenta } from './utils/tamano-efectivo';
-import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelDeProgresionDeLaFicha, nivelDeRangos, nivelEfectivoPersonaje, nivelSinLinea, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
+import { ajusteDePlantillas, aumentosCaracteristicaPorProgresion, dgRacialSustituible, dgsDePlantilla, dgsDePlantillas, dgsRacialesQueCuentan, dgsTotales, nivelDeProgresionDeLaFicha, nivelDeRangos, nivelEfectivoPersonaje, nivelSinLinea, nepMinimo, PartesNivelPersonaje, primerDgEsRacial } from './utils/nivel-personaje';
 import { bonificadorAtaqueEpico, bonificadorSalvacionEpico, epicoDeLaFicha, EpicoDeLaFicha, marcarNivelesEpicos, nivelesEpicosPorClase } from './utils/niveles-epicos';
 import { doteEnListaEpica, HuecoDote, motivoNivelDeClase, ofreceDoteEpica } from './utils/progresion-epica';
 import {
@@ -421,6 +421,13 @@ const TIRADAS_POR_TABLA = 6;
 const FILAS_TIRADAS = MAX_TIRADA - MIN_TIRADA + 1;
 const GENERADOR_CONFIG_STORAGE_KEY = 'fichas35.nuevoPersonaje.generador.config.v1';
 const MAX_VENTAJAS_SELECCIONABLES = 3;
+
+/** Lo que falta para cerrar un reparto de habilidades (`faltaParaCerrarHabilidades`). */
+export interface FaltaDeHabilidades {
+    puntos: number;
+    sinExtra: Personaje['Habilidades'][number] | null;
+    conExtraRepetido: Personaje['Habilidades'][number] | null;
+}
 /** La descripción del incremento de característica de cada 4 niveles de personaje (MJ p. 22): la subida y la vuelta a la vida. */
 const DESCRIPCION_AUMENTO_POR_PROGRESION = 'Aumento por progresión cada 4 niveles efectivos';
 const NUEVO_PERSONAJE_DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -1747,6 +1754,8 @@ export class NuevoPersonajeService {
      * caen con ellas (`dotesQueCaenConEllas`; tanda 8h, E9). `null` fuera de esa búsqueda.
      */
     private dotesQueNoCuentan: Set<string> | null = null;
+    /** Lo ya calculado del personaje mientras se juzga una lista entera (`enUnaPasada`); `null` fuera de ella. */
+    private pasada: Map<string, unknown> | null = null;
     /**
      * `marcadasQueSiguenSinCumplir` de la última vez, con las listas de la ficha con que se calculó; se olvida al acabar
      * la tarea en curso (el selector juzga muchas dotes seguidas con la misma ficha).
@@ -3018,6 +3027,15 @@ export class NuevoPersonajeService {
             };
         }
 
+        // Las aptitudes que perdió por una ex clase (`Perdida_por`; tanda 8g, dictamen A) no le dejan entrar en una clase, pero
+        // no le impiden seguir en la que ya tiene.
+        const sinLasPerdidas = siguienteNivel <= 1;
+        return evaluarElegibilidadClase(clase,
+            this.unaVez(`clase|${sinLasPerdidas}`, () => this.contextoDeClasesActual(sinLasPerdidas)));
+    }
+
+    /** El contexto de los prerrequisitos de las clases con lo que tiene ahora el personaje (`evaluarClaseParaSeleccion`). */
+    private contextoDeClasesActual(sinLasPerdidas: boolean): ClaseEvaluacionContexto {
         const identidad = this.identidadPrerrequisitosActual();
 
         const idiomas = (this.personajeCreacion.Idiomas ?? [])
@@ -3061,9 +3079,7 @@ export class NuevoPersonajeService {
                 return acc;
             }, []);
         // Con las aptitudes cuyos prerrequisitos cumplen las suyas sin sumarse (`Cumple_como`; H3 de la revisión de la 8e).
-        // Las que perdió por una ex clase (`Perdida_por`; tanda 8g, dictamen A) no le dejan entrar en una clase, pero no le
-        // impiden seguir en la que ya tiene.
-        const claseas = this.aptitudesParaPrerrequisitos({ sinLasPerdidas: siguienteNivel <= 1 });
+        const claseas = this.aptitudesParaPrerrequisitos({ sinLasPerdidas });
         const habilidades = this.habilidadesParaPrerrequisitos();
         const conjuros = (this.personajeCreacion.Conjuros ?? [])
             .reduce<ConjuroConTipos[]>((acc, conjuro) => {
@@ -3118,7 +3134,7 @@ export class NuevoPersonajeService {
         const nivelLanzadorPsionico = this.resolverNivelLanzadorMaximoPorTipo('psionico');
         const nombreEscuelaEspecialista = `${this.personajeCreacion?.Escuela_especialista?.Nombre ?? ''}`.trim();
 
-        return evaluarElegibilidadClase(clase, {
+        return {
             identidad,
             caracteristicas: this.caracteristicasActuales(),
             ataqueBase: this.ataqueBaseParaPrerrequisitos(),
@@ -3159,7 +3175,7 @@ export class NuevoPersonajeService {
             gradosSumados: this.gradosSumadosDelPersonaje(),
             salvacionesBase: this.salvacionesBaseConEpicas(),
             exClases: this.exClasesParaPrerrequisitos(),
-        });
+        };
     }
 
     /**
@@ -3903,14 +3919,25 @@ export class NuevoPersonajeService {
     }
 
     puedeCerrarDistribucionHabilidades(): boolean {
+        const falta = this.faltaParaCerrarHabilidades();
+        return falta.puntos === 0 && !falta.sinExtra && !falta.conExtraRepetido;
+    }
+
+    /**
+     * Lo que falta para cerrar el reparto de habilidades: los puntos que aún puede gastar y la primera habilidad sin su
+     * especialidad o con la misma que otra de su familia.
+     */
+    faltaParaCerrarHabilidades(): FaltaDeHabilidades {
         if (!this.estadoFlujo.habilidades.activa)
-            return true;
-        // Los puntos que no alcanzan para ningún rango (1 punto y solo quedan transcláseas) no bloquean el cierre.
-        if (toNumber(this.estadoFlujo.habilidades.puntosRestantes) !== 0 && this.puedeComprarAlgunRangoHabilidad())
-            return false;
-        if (this.getHabilidadesSesion().some((habilidad) => this.esExtraHabilidadPendienteParaSesion(habilidad)))
-            return false;
-        return !this.hayExtrasDuplicadosClaseosParaSesion();
+            return { puntos: 0, sinExtra: null, conExtraRepetido: null };
+        const restantes = toNumber(this.estadoFlujo.habilidades.puntosRestantes);
+        const habilidades = this.getHabilidadesSesion();
+        return {
+            // Los puntos que no alcanzan para ningún rango (1 punto y solo quedan transcláseas) no bloquean el cierre.
+            puntos: restantes !== 0 && this.puedeComprarAlgunRangoHabilidad() ? restantes : 0,
+            sinExtra: habilidades.find((habilidad) => this.esExtraHabilidadPendienteParaSesion(habilidad)) ?? null,
+            conExtraRepetido: habilidades.find((habilidad) => this.tieneElExtraRepetido(habilidad)) ?? null,
+        };
     }
 
     cerrarDistribucionHabilidades(): StepNuevoPersonaje | null {
@@ -4965,6 +4992,30 @@ export class NuevoPersonajeService {
         return true;
     }
 
+    /**
+     * Juzga una lista entera (las clases o las dotes que puede tomar) sin repetir para cada una lo que es del personaje
+     * (`unaVez`): dentro de `trabajo` la ficha no puede cambiar.
+     */
+    enUnaPasada<T>(trabajo: () => T): T {
+        if (this.pasada)
+            return trabajo();
+        this.pasada = new Map();
+        try {
+            return trabajo();
+        } finally {
+            this.pasada = null;
+        }
+    }
+
+    /** Lo que da `calcular`, una sola vez por `clave` dentro de `enUnaPasada`; fuera, cada vez. */
+    private unaVez<T>(clave: string, calcular: () => T): T {
+        if (!this.pasada)
+            return calcular();
+        if (!this.pasada.has(clave))
+            this.pasada.set(clave, calcular());
+        return this.pasada.get(clave) as T;
+    }
+
     getDotesPendientes(): DotePendienteState[] {
         return this.dotesPendientes.map((item) => ({ ...item }));
     }
@@ -4979,9 +5030,9 @@ export class NuevoPersonajeService {
         if (!pendiente || pendiente.estado !== 'pendiente')
             return [];
 
-        const candidatos = (this.catalogoDotes ?? [])
+        const candidatos = this.enUnaPasada(() => (this.catalogoDotes ?? [])
             .map((dote) => this.crearCandidatoDote(dote, pendiente))
-            .filter((item) => !!item) as DoteSelectorCandidato[];
+            .filter((item) => !!item) as DoteSelectorCandidato[]);
 
         return candidatos.sort((a, b) =>
             compararTexto(a?.dote?.Nombre, b?.dote?.Nombre)
@@ -5792,7 +5843,8 @@ export class NuevoPersonajeService {
             };
         const sujeto = this.dotesDelSujetoDeLaPendiente(pendiente);
         // Sin los extras que piden algo que no tiene (`Prerrequisitos_por_extra`, tanda 11); en el compañero, no se mira.
-        const requisitos = (dote.Prerrequisitos_por_extra ?? []).length > 0 && !sujeto.companero ? this.contextoDeRequisitosDeExtra() : null;
+        const requisitos = (dote.Prerrequisitos_por_extra ?? []).length > 0 && !sujeto.companero
+            ? this.unaVez('requisitosDeExtra', () => this.contextoDeRequisitosDeExtra()) : null;
         const extrasBase = this.soloConElArmaDeSuDeidad(dote, pendiente, this.resolverExtrasDisponiblesDote(dote, sujeto))
             .filter((extra) => motivoFueraDeLaListaDeLaAptitud(pendiente.listaDotes, toInt(dote.Id), '', toInt(extra.Id)) === null)
             .filter((extra) => !requisitos || motivosDelExtra(0, toInt(extra.Id), requisitosDelExtraDeDote(dote, toInt(extra.Id)), requisitos).length < 1);
@@ -5936,6 +5988,10 @@ export class NuevoPersonajeService {
                 ataquesEspeciales: companero.Ataques_especiales ?? [],
                 sortilegas: companero.Sortilegas ?? [],
             };
+        return this.unaVez('criaturaParaExtras', () => this.personajeParaExtras());
+    }
+
+    private personajeParaExtras(): CriaturaParaExtras {
         const plantillas = this.estadoFlujo.plantillas.seleccionadas ?? [];
         const clasesLanzadoras = this.clasesLanzadorasDelPersonaje();
         const dominios = idNombres(this.personajeCreacion.Dominios);
@@ -6034,7 +6090,8 @@ export class NuevoPersonajeService {
     private resolverExtrasDisponiblesDote(dote: Dote, sujeto: SujetoDeDotes = this.dotesDelSujetoDeLaPendiente(null)): DoteExtraOpcion[] {
         // Una de sus clases lanzadoras y, en la que da un espacio de conjuro, su nivel (una opción por clase y nivel).
         if (familiaDeExtraDeCriatura(dote) === 'clase_lanzadora')
-            return sujeto.companero ? [] : extrasDeClaseLanzadora(dote, this.clasesLanzadorasDelPersonaje());
+            return sujeto.companero ? []
+                : extrasDeClaseLanzadora(dote, this.unaVez('clasesLanzadoras', () => this.clasesLanzadorasDelPersonaje()));
         // Lo que se elige es algo de la criatura (sus armas naturales, sus ataques especiales, sus sortílegas).
         if (familiaDeExtraDeCriatura(dote) !== null)
             return this.normalizarCatalogoExtras(extrasDeCriaturaDeLaDote(dote, this.criaturaParaExtras(sujeto)));
@@ -6219,9 +6276,14 @@ export class NuevoPersonajeService {
         // Con un contexto ya hecho (el del compañero animal, `contextoDeDotesDelCompanero`), se juzga con él.
         if (contextoFijo)
             return this.resultadoDeLaEvaluacionDote(dote, contextoFijo, idExtra, extraTexto, armaNatural);
-        const contexto = this.contextoDeDotesActual(yaLaTiene, yaLaTiene ? toInt(dote.Id) : 0);
-        return this.resultadoDeLaEvaluacionDote(dote, alNivel === null ? contexto : this.contextoAlNivel(contexto, alNivel), idExtra, extraTexto,
-            armaNatural);
+        const idJuzgada = yaLaTiene ? toInt(dote.Id) : 0;
+        // Lo que cuenta mientras se busca una cadena de dotes también lo cambia.
+        const clave = ['dote', yaLaTiene, idJuzgada, alNivel, this.contarLasAptitudesPerdidas, ...(this.dotesQueNoCuentan ?? [])].join('|');
+        const contexto = this.unaVez(clave, () => {
+            const actual = this.contextoDeDotesActual(yaLaTiene, idJuzgada);
+            return alNivel === null ? actual : this.contextoAlNivel(actual, alNivel);
+        });
+        return this.resultadoDeLaEvaluacionDote(dote, contexto, idExtra, extraTexto, armaNatural);
     }
 
     /** El contexto de los prerrequisitos de las dotes con lo que tiene ahora el personaje (`evaluarPrerrequisitosDote`). */
@@ -6509,6 +6571,8 @@ export class NuevoPersonajeService {
             Ataque_base: pj.Ataque_base, desgloseClases: pj.desgloseClases, DotesContextuales: pj.DotesContextuales,
             Claseas: pj.Claseas, Orden_niveles: pj.Orden_niveles,
         };
+        const pasada = this.pasada;
+        this.pasada = null;
         try {
             pj.Ataque_base = cambio.ataqueBase;
             const desglose = [...(pj.desgloseClases ?? [])].map((c) => ({ ...c }));
@@ -6539,6 +6603,7 @@ export class NuevoPersonajeService {
             const contexto = this.contextoDeDotesActual();
             return alNivel === null ? contexto : this.contextoAlNivel(contexto, alNivel);
         } finally {
+            this.pasada = pasada;
             Object.assign(pj, antes);
         }
     }
@@ -10191,10 +10256,10 @@ export class NuevoPersonajeService {
         });
     }
 
-    private hayExtrasDuplicadosClaseosParaSesion(): boolean {
-        return this.getHabilidadesSesion().some((habilidad) => this.esExtraElegibleParaSesion(habilidad)
+    private tieneElExtraRepetido(habilidad: Personaje['Habilidades'][number]): boolean {
+        return this.esExtraElegibleParaSesion(habilidad)
             && toBoolean(habilidad?.Soporta_extra)
-            && this.existeExtraDuplicadoEnGrupoParaSesion(habilidad, normalizarTexto(`${habilidad?.Extra ?? ''}`)));
+            && this.existeExtraDuplicadoEnGrupoParaSesion(habilidad, normalizarTexto(`${habilidad?.Extra ?? ''}`));
     }
 
     /** Los huecos de una familia que tiene el personaje (Saber 1 a 5), por su id. */
@@ -13429,6 +13494,18 @@ export class NuevoPersonajeService {
             nivelesClase,
             dgsRaza: dgsRacialesQueCuentan(toNumber(this.razaSeleccionada?.Dgs_adicionales?.Cantidad), nivelesClase),
         });
+    }
+
+    /**
+     * El menor NEP con el que puede terminar (`nepMinimo`), con una plantilla más si se pasa: lo que mira el tope de NEP de
+     * la campaña antes de que tenga su primer nivel de clase.
+     */
+    nepMinimoAlTerminar(sinClases: boolean, plantillaNueva?: Plantilla | null): number {
+        const plantillas = plantillaNueva ? [...this.estadoFlujo.plantillas.seleccionadas, plantillaNueva] : null;
+        return nepMinimo({
+            ...this.getPartesNivelPersonaje(plantillas),
+            dgsRaza: toNumber(this.razaSeleccionada?.Dgs_adicionales?.Cantidad),
+        }, sinClases);
     }
 
     /**

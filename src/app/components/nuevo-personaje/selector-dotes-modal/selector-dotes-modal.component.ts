@@ -5,6 +5,7 @@ import { claveDeExtra } from 'src/app/services/utils/dote-extras-de-criatura';
 import { etiquetaDelExtra } from 'src/app/services/utils/familias-de-extra';
 import { normalizarTexto, toNumber } from 'src/app/services/utils/normalizacion';
 import { compararTexto, textosDistintos } from 'src/app/services/utils/orden-texto';
+import type { FaltaPaso } from '../marco/creacion-falta.component';
 
 @Component({
     selector: 'app-selector-dotes-modal',
@@ -261,6 +262,13 @@ export class SelectorDotesModalComponent implements OnChanges {
             this.claveExtraSeleccionada = '';
 
         this.puedeConfirmar = this.computePuedeConfirmar();
+    }
+
+    /** La dote elegible elegida a falta de su extra (el arma, la escuela…). */
+    get falta(): FaltaPaso | null {
+        return this.candidatoSeleccionado && this.requiereExtraSeleccionado && this.esCandidatoElegible(this.candidatoSeleccionado) && !this.extraElegido()
+            ? { texto: `${this.etiquetaExtra}: sin elegir.`, destino: 'dote-extra' }
+            : null;
     }
 
     private computePuedeConfirmar(): boolean {

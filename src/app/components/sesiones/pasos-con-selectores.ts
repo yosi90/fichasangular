@@ -326,7 +326,7 @@ export interface ClaseDelNivel {
 export function clasesParaElNivel(svc: NuevoPersonajeService, oficial: boolean | null | undefined,
     opciones: { saltarAlineamiento?: boolean; } = {}): ClaseDelNivel[] {
     const propias = new Set((svc.PersonajeCreacion.desgloseClases ?? []).map((c) => normalizarTexto(c?.Nombre ?? '')));
-    return (((svc as any).catalogoClases ?? []) as Clase[])
+    return svc.enUnaPasada(() => (((svc as any).catalogoClases ?? []) as Clase[])
         .filter((clase) => oficial === false || clase?.Oficial !== false || propias.has(normalizarTexto(clase.Nombre)))
         .map((clase) => {
             const evaluacion = svc.evaluarClaseParaSeleccion(clase);
@@ -340,7 +340,7 @@ export function clasesParaElNivel(svc: NuevoPersonajeService, oficial: boolean |
                 motivo: evaluacion.razones?.[0] ?? '',
                 ...(soloAlineamiento ? { soloAlineamiento: true } : {}),
             };
-        })
+        }))
         .filter((item) => item.elegible || item.tiene || item.soloAlineamiento)
         .sort((a, b) => Number(b.tiene) - Number(a.tiene) || a.clase.Nombre.localeCompare(b.clase.Nombre, 'es'));
 }

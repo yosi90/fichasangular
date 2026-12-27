@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ViewEncapsulation, computed, signal } from '@angular/core';
+import { FaltaPaso } from './creacion-falta.component';
 
 let siguienteId = 0;
 
@@ -40,6 +41,7 @@ export const hayVentanaDeCreacionAbierta = computed(() => ventanasAbiertas() > 0
                 </div>
                 <footer class="creacion-ventana__pie">
                     <div class="creacion-ventana__pie-lado"><ng-content select="[ventanaSecundaria]"></ng-content></div>
+                    <app-creacion-falta class="creacion-ventana__falta" *ngIf="falta" [falta]="falta"></app-creacion-falta>
                     <div class="creacion-ventana__pie-lado"><ng-content select="[ventanaPrincipal]"></ng-content></div>
                 </footer>
             </div>
@@ -59,6 +61,8 @@ export class CreacionVentanaComponent implements OnInit, OnDestroy {
     @Input() ancho: 'estrecha' | 'normal' | 'ancha' = 'normal';
     /** El cuerpo con su margen interior; sin él, lo pone lo de dentro (las columnas de lista y detalle). */
     @Input() relleno = true;
+    /** Lo que falta para que su botón principal se encienda, si no se ve ya en el título o en la lista. */
+    @Input() falta: FaltaPaso | null = null;
     @Output() cerrar = new EventEmitter<void>();
     /** Al pulsar fuera de la ventana (las que ya se cerraban así lo siguen haciendo; las demás no lo escuchan). */
     @Output() pulsarFondo = new EventEmitter<void>();

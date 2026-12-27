@@ -5,6 +5,7 @@ import {
 } from 'src/app/services/utils/racial-opcionales';
 import { RacialEvaluacionResultado } from 'src/app/services/utils/racial-prerrequisitos';
 import { esElementoInteractivoParaEnter } from 'src/app/services/utils/teclado';
+import type { FaltaPaso } from '../marco/creacion-falta.component';
 
 export interface GrupoRacialOpcionalModal {
     grupo: number;
@@ -55,6 +56,16 @@ export class SelectorRacialesOpcionalesModalComponent implements OnChanges {
 
     get seleccionCompleta(): boolean {
         return this.grupos.every((grupo) => seleccionDelGrupoEvaluadoValida(grupo, this.seleccion[grupo.grupo]));
+    }
+
+    nombreDelGrupo(grupo: GrupoRacialOpcionalModal): string {
+        return grupo.titulo || `Grupo de opciones ${grupo.grupo}`;
+    }
+
+    /** El primer grupo sin elegir, al que lleva. */
+    get falta(): FaltaPaso | null {
+        const grupo = this.grupos.find((g) => !seleccionDelGrupoEvaluadoValida(g, this.seleccion[g.grupo]));
+        return grupo ? { texto: `Falta elegir: ${this.nombreDelGrupo(grupo)}.`, destino: `raciales-grupo-${grupo.grupo}` } : null;
     }
 
     get puedeConfirmar(): boolean {

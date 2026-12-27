@@ -5,7 +5,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { FICHA_DETALLE_COMPONENTES } from 'src/app/components/detalles/ficha';
 import { TextoManualComponent } from 'src/app/components/shared/texto-manual/texto-manual.component';
 import { Personaje } from 'src/app/interfaces/personaje';
-import { CREACION_MARCO_COMPONENTES, PasoCreacionId, hayVentanaDeCreacionAbierta, lineaPersonajeCreacion, modeloTuPersonaje, pasoCreacionDeLaPestana, pasosCreacionVisibles, textoContinuarCreacion } from '.';
+import { CREACION_MARCO_COMPONENTES, FaltaPaso, PasoCreacionId, hayVentanaDeCreacionAbierta, lineaPersonajeCreacion, modeloTuPersonaje, pasoCreacionDeLaPestana, pasosCreacionVisibles, textoContinuarCreacion } from '.';
 
 @Component({
     template: `
@@ -17,9 +17,10 @@ import { CREACION_MARCO_COMPONENTES, PasoCreacionId, hayVentanaDeCreacionAbierta
                 <div creacionTarea class="tarea">La tarea</div>
                 <div creacionLateral class="lateral">Lo que miras</div>
             </app-creacion-cuerpo>
-            <app-creacion-pie nota="Un paso hecho no se puede deshacer."><button type="button" class="seguir">Continuar</button></app-creacion-pie>
+            <input id="lejos"><p id="fila"><input class="en-la-fila"></p>
+            <app-creacion-pie nota="Un paso hecho no se puede deshacer." [falta]="falta"><button type="button" class="seguir">Continuar</button></app-creacion-pie>
         </app-creacion-marco>
-        <app-creacion-ventana *ngIf="ventana" titulo="Elige una dote" subtitulo="Dote adicional de guerrero" [cerrable]="cerrable"
+        <app-creacion-ventana *ngIf="ventana" titulo="Elige una dote" subtitulo="Dote adicional de guerrero" [cerrable]="cerrable" [falta]="falta"
             (cerrar)="vecesCerrar = vecesCerrar + 1">
             <p class="cuerpo">Lista</p>
             <button ventanaSecundaria type="button" class="secundaria">Omitir</button>
@@ -37,6 +38,7 @@ class PasoDePruebaComponent {
     franja = [{ etiqueta: 'Puntos por repartir', valor: 12, detalle: 'de 32' }];
     ventana = false;
     cerrable = true;
+    falta: FaltaPaso | null = null;
     vecesFicha = 0;
     vecesCerrar = 0;
 }
@@ -141,6 +143,27 @@ describe('El marco de la creación', () => {
         host.cerrable = false;
         fixture.detectChanges();
         expect(ventana.querySelector('[aria-label="Cerrar"]')).toBeNull();
+    });
+
+    it('lo que falta para seguir sale en el pie en lugar de la nota y lleva a su fila; en la ventana, también', () => {
+        host.falta = { texto: 'Elige el extra de Interpretar 1.', destino: 'fila' };
+        host.ventana = true;
+        fixture.detectChanges();
+        expect(el().querySelector('.creacion-pie__nota')).toBeNull();
+        expect(el().querySelector('.creacion-ventana__falta')?.textContent).toContain('Elige el extra de Interpretar 1.');
+        document.body.appendChild(el());
+        (el().querySelector('.creacion-pie__falta button') as HTMLButtonElement).click();
+        expect(document.activeElement).toBe(el().querySelector('.en-la-fila'));
+
+        // Sin un sitio al que llevar, es solo el texto.
+        host.falta = { texto: 'Tienes demasiadas ventajas: quita alguna.' };
+        fixture.detectChanges();
+        expect(el().querySelector('.creacion-pie__falta')?.textContent).toContain('quita alguna');
+        expect(el().querySelector('.creacion-pie__falta button')).toBeNull();
+
+        host.falta = null;
+        fixture.detectChanges();
+        expect(el().querySelector('.creacion-pie__nota')).not.toBeNull();
     });
 
     it('mientras hay una ventana de elección abierta, se sabe (la ficha flotante se apaga)', () => {

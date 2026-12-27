@@ -1,5 +1,6 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, Output, ViewChild, ViewEncapsulation } from '@angular/core';
 import { nombreTipoPersonaje, TipoPersonaje } from 'src/app/services/utils/tipo-personaje';
+import { FaltaPaso } from './creacion-falta.component';
 import { OpcionesPasosCreacion, PasoCreacionId, PasoCreacionPintado, pintarPasosCreacion } from './creacion';
 
 /**
@@ -150,7 +151,8 @@ export class CreacionCuerpoComponent {
     selector: 'app-creacion-pie',
     template: `
         <footer class="creacion-pie">
-            <p class="creacion-pie__nota" *ngIf="nota" [class.creacion-pie__nota--aviso]="aviso">
+            <app-creacion-falta class="creacion-pie__falta" *ngIf="falta" [falta]="falta"></app-creacion-falta>
+            <p class="creacion-pie__nota" *ngIf="nota && !falta" [class.creacion-pie__nota--aviso]="aviso">
                 <mat-icon aria-hidden="true">{{aviso ? 'error_outline' : 'info_outline'}}</mat-icon>
                 <span>{{nota}}</span>
             </p>
@@ -162,6 +164,8 @@ export class CreacionPieComponent {
     @Input() nota: string | null | undefined = '';
     /** La nota explica por qué aún no se puede seguir. */
     @Input() aviso = false;
+    /** Lo que falta para que el botón de seguir se encienda: sale en lugar de la nota y, si puede, lleva a ello. */
+    @Input() falta: FaltaPaso | null = null;
 }
 
 /**

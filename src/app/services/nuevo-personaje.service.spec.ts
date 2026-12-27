@@ -7027,9 +7027,11 @@ describe('NuevoPersonajeService (habilidades flujo)', () => {
 
         svc.EstadoFlujo.habilidades.puntosRestantes = 1;
         expect(svc.puedeCerrarDistribucionHabilidades()).toBeTrue();
+        expect(svc.faltaParaCerrarHabilidades().puntos).toBe(0);
 
         svc.EstadoFlujo.habilidades.puntosRestantes = 2;
         expect(svc.puedeCerrarDistribucionHabilidades()).toBeFalse();
+        expect(svc.faltaParaCerrarHabilidades().puntos).toBe(2);
     });
 
     it('una «solo entrenada» transclásea se compra a 2 puntos por rango (MJ cap. 4); clásea, a 1', () => {
@@ -7071,8 +7073,36 @@ describe('NuevoPersonajeService (habilidades flujo)', () => {
         expect(svc.ajustarRangoHabilidad(claveDeHabilidad(32, false), 1)).toBeTrue();
         expect(svc.esExtraElegibleHabilidad(claveDeHabilidad(32, false))).toBeTrue();
         expect(svc.puedeCerrarDistribucionHabilidades()).toBeFalse();
+        expect(svc.faltaParaCerrarHabilidades().sinExtra?.Nombre).toBe('Saber');
         expect(svc.setExtraHabilidad(claveDeHabilidad(32, false), 'Religión')).toBeTrue();
         expect(svc.puedeCerrarDistribucionHabilidades()).toBeTrue();
+    });
+
+    it('el NEP con el que terminaría como poco cuenta su primer nivel de clase y la plantilla que mira', () => {
+        const svc = new NuevoPersonajeService();
+        svc.seleccionarRaza(crearRazaConDgs({ ...sinDgs(), Ajuste_nivel: 1 } as any));
+        const plantilla = { Id: 5, Ajuste_nivel: 2, Actualiza_dg: false, Licantronia_dg: { Multiplicador: 0 } } as any;
+        expect(svc.nepMinimoAlTerminar(false)).toBe(2);
+        expect(svc.nepMinimoAlTerminar(true)).toBe(1);
+        expect(svc.nepMinimoAlTerminar(false, plantilla)).toBe(4);
+        // Mirarla no la elige.
+        expect(svc.EstadoFlujo.plantillas.seleccionadas).toEqual([]);
+    });
+
+    it('al juzgar una lista, lo del personaje se calcula una sola vez, y al terminar se vuelve a calcular', () => {
+        const svc = new NuevoPersonajeService();
+        svc.seleccionarRaza(crearRazaConDgs(sinDgs()));
+        const clases = [1, 2, 3].map((Id) => crearClaseBase({ Id, Nombre: `Clase ${Id}` }));
+        svc.setCatalogoClases(clases);
+        const contexto = spyOn<any>(svc, 'contextoDeClasesActual').and.callThrough();
+
+        const juntas = svc.enUnaPasada(() => clases.map((clase) => svc.evaluarClaseParaSeleccion(clase)));
+        expect(contexto).toHaveBeenCalledTimes(1);
+        expect(juntas).toEqual(clases.map((clase) => svc.evaluarClaseParaSeleccion(clase)));
+        expect(contexto).toHaveBeenCalledTimes(4);
+        expect(() => svc.enUnaPasada(() => { throw new Error('mal'); })).toThrowError('mal');
+        svc.evaluarClaseParaSeleccion(clases[0]);
+        expect(contexto).toHaveBeenCalledTimes(5);
     });
 
     it('no permite cerrar distribución si quedan puntos', () => {

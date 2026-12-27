@@ -3173,6 +3173,105 @@ describe('NuevoPersonajeComponent', () => {
         expect(component.plantillasElegibles.some((item) => item.Id === plantillaHomebrew.Id)).toBeFalse();
     });
 
+    describe('lo que no cabe en el NEP máximo de la campaña', () => {
+        const razaCon = (Id: number, Ajuste_nivel: number) => ({ ...crearRazaMock(), Id, Nombre: `Raza ${Id}`, Ajuste_nivel });
+        const menor = crearPlantillaMock({ Id: 951, Nombre: 'Menor', Ajuste_nivel: 2 });
+        const mayor = crearPlantillaMock({ Id: 952, Nombre: 'Mayor', Ajuste_nivel: 4 });
+
+        async function preparar(masterUid: string): Promise<void> {
+            await component.finalizarGeneracionCaracteristicas({
+                Fuerza: 14, Destreza: 15, Constitucion: 13, Inteligencia: 12, Sabiduria: 10, Carisma: 8,
+            });
+            component.Personaje.Campana = 'Campaña A';
+            component.Personaje.IdCampana = 1;
+            component.selectedCampaignPolicy = {
+                tiradaMinimaCaracteristica: null, nepMaximoPersonajeNuevo: 3, maxTablasDadosCaracteristicas: null, permitirHomebrewGeneral: true,
+                permitirVentajasDesventajas: true, permitirIgnorarRestriccionesAlineamiento: true, maxFuentesHomebrewGeneralesPorPersonaje: null,
+            };
+            (component as any).selectedCampaignPolicyResolved = true;
+            (component as any).selectedCampaignActiveMasterUid = masterUid;
+            component.seleccionarRaza(crearRazaMock());
+            component.plantillasCatalogo = [menor, mayor];
+            nuevoPSvc.setPlantillasDisponibles(component.plantillasCatalogo);
+            (component as any).recalcularPlantillasVisibles();
+        }
+        const elegibles = () => component.plantillasElegibles.map((p) => p.Nombre);
+
+        it('a un jugador no se le ofrece, con su primer nivel de clase ya contado', async () => {
+            await preparar('uid-otro');
+            expect(component.topeNepRazas?.ocultar).toBeTrue();
+            expect(component.topeNepRazas?.marca(razaCon(2, 2))).toBe('');
+            expect(component.topeNepRazas?.marca(razaCon(3, 5))).toBe('NEP 6 (máximo 3)');
+            expect(elegibles()).toEqual(['Menor']);
+            expect(component.plantillasBloqueadasCampana.map((item) => item.plantilla.Nombre)).toEqual(['Mayor']);
+            expect(component.plantillasBloqueadasCampana[0].evaluacion.razones.join()).toContain('NEP máximo es 3 y tendría NEP 5');
+            expect(component.marcasNepPlantillas.size).toBe(0);
+        });
+
+        it('su máster lo ve marcado y lo puede elegir', async () => {
+            await preparar('uid-actor');
+            expect(component.topeNepRazas?.ocultar).toBeFalse();
+            expect(elegibles()).toEqual(['Menor', 'Mayor']);
+            expect([...component.marcasNepPlantillas]).toEqual([[952, 'NEP 5 (máximo 3)']]);
+        });
+
+        it('el listado de razas recibe el mismo objeto mientras no cambie el tope', async () => {
+            await preparar('uid-otro');
+            expect(component.topeNepRazas).toBe(component.topeNepRazas);
+            component.selectedCampaignPolicy = { ...component.selectedCampaignPolicy!, nepMaximoPersonajeNuevo: null, permitirNivelesEpicos: true };
+            expect(component.topeNepRazas).toBeNull();
+        });
+    });
+
+    it('en Habilidades, el pie dice los puntos que quedan y a qué fila le falta el extra', () => {
+        const saber = { Id: 32, Nombre: 'Saber', Custom: false } as any;
+        const falta = spyOn(nuevoPSvc, 'faltaParaCerrarHabilidades').and.returnValue({ puntos: 1, sinExtra: saber, conExtraRepetido: saber });
+        expect(component.faltaHabilidades).toEqual({
+            texto: 'Te queda 1 punto por repartir. Elige el extra de Saber.', destino: component.idFilaHabilidad(saber),
+        });
+        falta.and.returnValue({ puntos: 0, sinExtra: null, conExtraRepetido: saber });
+        expect(component.faltaHabilidades?.texto).toBe('El extra de Saber ya lo tiene otra: elige uno distinto.');
+        falta.and.returnValue({ puntos: 12, sinExtra: null, conExtraRepetido: null });
+        expect(component.faltaHabilidades).toEqual({ texto: 'Te quedan 12 puntos por repartir.', destino: null });
+        falta.and.returnValue({ puntos: 0, sinExtra: null, conExtraRepetido: null });
+        expect(component.faltaHabilidades).toBeNull();
+    });
+
+    it('mientras prepara algo largo, el botón de seguir lo dice y al acabar vuelve a su texto', async () => {
+        const antes = component.textoContinuarPaso;
+        let mientras = '';
+        await (component as any).diciendo('Preparando las dotes…', () => mientras = component.textoContinuarPaso);
+        expect(mientras).toBe('Preparando las dotes…');
+        expect(component.textoContinuarPaso).toBe(antes);
+    });
+
+    it('los conjuros se adelantan al elegir la raza y, si esa lectura falla, se piden otra vez al hacer falta', async () => {
+        const conjuroSvc = (component as any).conjuroSvc;
+        const getConjuros = spyOn(conjuroSvc, 'getConjuros').and.returnValue(throwError(() => new Error('caída')));
+        // La lectura que adelantó la raza de la preparación, terminada y olvidada.
+        await (component as any).asegurarCatalogoConjuros();
+        (component as any).conjurosCatalogoCargado = false;
+        await component.seleccionarRaza(crearRazaMock());
+        expect(getConjuros).toHaveBeenCalledTimes(1);
+        getConjuros.and.returnValue(of([{ Id: 1, Nombre: 'Luz' }]));
+        await (component as any).asegurarCatalogoConjuros();
+        expect(component.catalogoConjuros.length).toBe(1);
+        await (component as any).asegurarCatalogoConjuros();
+        expect(getConjuros).toHaveBeenCalledTimes(2);
+    });
+
+    it('la lista de clases se hace una sola vez aunque se avise varias, al leerla', () => {
+        const evaluar = spyOn(nuevoPSvc, 'evaluarClaseParaSeleccion').and.callThrough();
+        component.catalogoClases = [crearClaseMock({ Id: 7, Nombre: 'Guerrero' })];
+        nuevoPSvc.setCatalogoClases(component.catalogoClases);
+        (component as any).recalcularClasesVisibles();
+        (component as any).recalcularClasesVisibles();
+        expect(evaluar).not.toHaveBeenCalled();
+        expect(component.clasesListadoFiltrado.length).toBe(1);
+        expect(component.clasesListadoFiltrado.length).toBe(1);
+        expect(evaluar).toHaveBeenCalledTimes(1);
+    });
+
     it('al mutar tipo de criatura, reevaluá compatibilidad de plantillas y mantiene otros prerrequisitos', async () => {
         await component.finalizarGeneracionCaracteristicas({
             Fuerza: 14,
@@ -5895,6 +5994,15 @@ describe('NuevoPersonajeComponent', () => {
 
         expect(component.flujoVentajas.hayDeficit).toBeTrue();
         expect(component.puedeContinuarVentajas).toBeFalse();
+        expect(component.faltaVentajas?.texto).toContain('Tienes déficit de puntos de ventaja');
+    });
+
+    it('en Ventajas, lo que falta es el idioma de una ventaja y lleva a ella; sin nada que falte, nada', () => {
+        expect(component.faltaVentajas).toBeNull();
+        spyOnProperty(component, 'puedeContinuarVentajas').and.returnValue(false);
+        spyOnProperty(component, 'ventajasVisibles').and.returnValue([{ Id: 4, Nombre: 'Otra' }, { Id: 9, Nombre: 'Políglota' }] as any);
+        spyOn(component, 'tieneIdiomaPendiente').and.callFake((ventaja: any) => ventaja.Id === 9);
+        expect(component.faltaVentajas).toEqual({ texto: 'Elige el idioma de Políglota.', destino: 'ventaja-9' });
     });
 
     it('returnStep dotes en habilidades ejecuta pipeline post-dotes y vuelve a clases', async () => {

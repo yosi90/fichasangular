@@ -38,6 +38,15 @@ describe('SelectorRacialesOpcionalesModalComponent', () => {
         expect(component.seleccionCompleta).toBeTrue();
     });
 
+    it('mientras falta un grupo, dice cuál y lleva a él', () => {
+        component.grupos[1].titulo = 'Clases predilectas';
+        expect(component.falta).toEqual({ texto: 'Falta elegir: Grupo de opciones 1.', destino: 'raciales-grupo-1' });
+        component.onSeleccionar(1, 'id:10', true);
+        expect(component.falta).toEqual({ texto: 'Falta elegir: Clases predilectas.', destino: 'raciales-grupo-2' });
+        component.onSeleccionar(2, 'id:20', true);
+        expect(component.falta).toBeNull();
+    });
+
     it('no permite seleccionar opciones bloqueadas', () => {
         component.onSeleccionar(1, 'id:11', false);
         expect(component.esSeleccionada(1, 'id:11')).toBeFalse();

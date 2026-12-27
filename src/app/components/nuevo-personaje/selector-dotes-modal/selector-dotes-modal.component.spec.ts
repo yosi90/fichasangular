@@ -104,11 +104,13 @@ describe('SelectorDotesModalComponent', () => {
         component.seleccionarCandidato(component.candidatos[0] as any);
         expect(component.extrasCandidatoSeleccionado.map((e) => e.Clave)).toEqual(['a:1', 'n:1']);
         expect(component.puedeConfirmar).toBeFalse();
+        expect(component.falta).toEqual({ texto: `${component.etiquetaExtra}: sin elegir.`, destino: 'dote-extra' });
 
         const emitidas: any[] = [];
         component.confirmar.subscribe((s) => emitidas.push(s));
         component.claveExtraSeleccionada = 'n:1';
         component.onExtraSeleccionChange();
+        expect(component.falta).toBeNull();
         component.onConfirmar();
         component.claveExtraSeleccionada = 'a:1';
         component.onExtraSeleccionChange();

@@ -76,6 +76,20 @@ describe('ListadoRazasComponent', () => {
         expect(componente.razasDS.data.map((r) => r.Nombre)).toEqual(['Locathah', 'Saga marina']);
     });
 
+    it('con el tope de NEP de la campaña no ofrece las que no caben; a su máster se las deja', () => {
+        const componente = crear();
+        componente.razas = [{ Id: 1, Nombre: 'Elfo', Oficial: true, Manual: '' } as any, { Id: 2, Nombre: 'Ogro', Oficial: true, Manual: '' } as any];
+        const marca = (raza: { Id: number }) => raza.Id === 2 ? 'NEP 6 (máximo 3)' : '';
+
+        componente.topeNep = { ocultar: true, marca };
+        componente.filtroRazas();
+        expect(componente.razasDS.data.map((r) => r.Nombre)).toEqual(['Elfo']);
+
+        componente.topeNep = { ocultar: false, marca };
+        componente.filtroRazas();
+        expect(componente.razasDS.data.map((r) => r.Nombre)).toEqual(['Elfo', 'Ogro']);
+    });
+
     it('cargar pasa a error si la lectura falla y vuelve a leer con «Reintentar»', () => {
         const getRazas = jasmine.createSpy('getRazas').and.returnValues(throwError(() => new Error('caída')), of([{ Id: 1, Nombre: 'Elfo', Oficial: true }]));
         const componente = new ListadoRazasComponent({ detectChanges: () => undefined } as any, { getRazas } as any);

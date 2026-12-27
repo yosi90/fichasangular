@@ -117,6 +117,14 @@ app-creacion-ventana
     &:last-child
         margin-left: auto
 
+.creacion-ventana__falta
+    flex: 1 1 200px
+    margin-left: auto
+    max-width: max-content
+
+    + .creacion-ventana__pie-lado
+        margin-left: 0
+
 // Lista a la izquierda y detalle de lo seleccionado a la derecha
 .creacion-ventana__columnas
     display: grid
@@ -214,14 +222,28 @@ app-creacion-ventana
         color: $ficha-blanco
 
 @media (max-width: 760px)
+    // Los botones que no caben juntos bajan, y lo que falta va encima de ellos
+    .creacion-ventana__pie
+        flex-wrap: wrap
+
+    .creacion-ventana__falta
+        flex-basis: 100%
+        order: -1
+        max-width: none
+
+        + .creacion-ventana__pie-lado
+            margin-left: auto
+
+    // La lista, con su desplazamiento y sin meterse en el detalle, que asoma debajo al elegir
     .creacion-ventana__columnas
         grid-template-columns: minmax(0, 1fr)
+        grid-auto-rows: max-content
         overflow: auto
 
     .creacion-ventana__lista
+        max-height: 45vh
         border-right: 0
         border-bottom: 1px solid var(--rol-linea-tenue)
-        overflow: visible
 
     .creacion-ventana__detalle
         overflow: visible

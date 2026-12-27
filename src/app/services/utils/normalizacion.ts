@@ -227,16 +227,30 @@ export function textosNoVacios(value: unknown): string[] {
     return toArray(value).map((texto) => toText(texto).trim()).filter((texto) => texto.length > 0);
 }
 
+/** Los textos cortos ya pasados por `normalizarTexto`: al juzgar una lista de dotes, los mismos nombres se comparan miles de veces. */
+const NORMALIZADOS = new Map<string, string>();
+const NORMALIZADOS_MAX = 20000;
+const LARGO_QUE_SE_GUARDA = 80;
+
 /**
  * Texto para comparar y buscar: sin tildes ni diacríticos, sin espacios a los lados y en minúsculas. Con
  * `juntarEspacios`, además, los espacios seguidos cuentan como uno (los buscadores lo usan así: propietario, 2026-10-24).
  */
 export function normalizarTexto(value: unknown, juntarEspacios: boolean = false): string {
-    const texto = `${value ?? ''}`
-        .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
-        .trim()
-        .toLowerCase();
+    const original = `${value ?? ''}`;
+    let texto = NORMALIZADOS.get(original);
+    if (texto === undefined) {
+        texto = original
+            .normalize('NFD')
+            .replace(/[̀-ͯ]/g, '')
+            .trim()
+            .toLowerCase();
+        if (original.length <= LARGO_QUE_SE_GUARDA) {
+            if (NORMALIZADOS.size >= NORMALIZADOS_MAX)
+                NORMALIZADOS.clear();
+            NORMALIZADOS.set(original, texto);
+        }
+    }
     return juntarEspacios ? texto.replace(/\s+/g, ' ') : texto;
 }
 

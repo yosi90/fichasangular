@@ -2,7 +2,7 @@
         ? getFuenteTexto(pendiente)
             + (pendiente.fuente !== 'raza_dg' && pendiente.fuente !== 'raza' && pendiente.origen ? ' · ' + pendiente.origen : '')
             + (pendiente.tipoPermitido ? ' · tipo ' + pendiente.tipoPermitido : '') + ' · '
-        : '') + textoPendientes" [cerrable]="false" ancho="ancha" [relleno]="false">
+        : '') + textoPendientes" [cerrable]="false" ancho="ancha" [relleno]="false" [falta]="falta">
     <div class="creacion-ventana__columnas">
         <div class="creacion-ventana__lista">
             <label class="creacion-buscador">
@@ -68,7 +68,7 @@
                 </section>
                 <mat-form-field appearance="fill" class="dotes-extra" *ngIf="requiereExtraSeleccionado">
                     <mat-label>{{etiquetaExtra}}</mat-label>
-                    <mat-select [(ngModel)]="claveExtraSeleccionada" (ngModelChange)="onExtraSeleccionChange()">
+                    <mat-select id="dote-extra" [(ngModel)]="claveExtraSeleccionada" (ngModelChange)="onExtraSeleccionChange()">
                         <mat-option value="">Elegir</mat-option>
                         <mat-option *ngFor="let extra of extrasCandidatoSeleccionado" [value]="extra.Clave">{{extra.Etiqueta}}</mat-option>
                     </mat-select>

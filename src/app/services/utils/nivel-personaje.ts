@@ -133,6 +133,15 @@ export function nivelEfectivoPersonaje(partes: PartesNivelPersonaje): number {
     return Math.max(0, dgsTotales(partes) + toInt(partes.ajusteRaza) + toInt(partes.ajustePlantillas) + toInt(partes.ajusteSubtipos));
 }
 
+/**
+ * El menor NEP con el que puede terminar el personaje, con `dgsRaza` los DG de su raza sin descontar: el de ahora y, si
+ * no puede quedarse sin clases (`sinClases`) y no tiene ninguna, con su primer nivel de clase.
+ */
+export function nepMinimo(partes: PartesNivelPersonaje, sinClases: boolean): number {
+    const nivelesClase = sinClases ? toInt(partes.nivelesClase) : Math.max(1, toInt(partes.nivelesClase));
+    return nivelEfectivoPersonaje({ ...partes, nivelesClase, dgsRaza: dgsRacialesQueCuentan(partes.dgsRaza, nivelesClase) });
+}
+
 /** El primer DG del personaje es racial: la raza tiene DG raciales (los de plantilla no cuentan). */
 export function primerDgEsRacial(partes: Pick<PartesNivelPersonaje, 'dgsRaza'>): boolean {
     return toInt(partes.dgsRaza) > 0;
