@@ -131,7 +131,7 @@ export function leerMercancia(raw: any): PaginaMercancia {
         mercancia: toArray(raw?.mercancia).map((m: any): FilaMercancia => ({
             ids: textosNoVacios(m?.ids), seCompraCon: m?.seCompraCon, pieza: m?.pieza && typeof m.pieza === 'object' ? m.pieza : null, detalle: detalleMercancia(m?.detalle),
             nombre: toText(m?.nombre),
-            precio: toNumber(m?.precio), peso: toNumberOrNull(m?.peso), tiendas: textosNoVacios(m?.tiendas), magica: toBoolean(m?.magica), unidades: toIntOrNull(m?.unidades),
+            precio: toNumber(m?.precio), peso: toNumberOrNull(m?.peso), manuales: ids(m?.manuales), tiendas: textosNoVacios(m?.tiendas), magica: toBoolean(m?.magica), unidades: toIntOrNull(m?.unidades),
             nueva: toBoolean(m?.nueva), precioOriginal: toNumberOrNull(m?.precioOriginal), notas: textosNoVacios(m?.notas),
             maldita: m?.maldita ? { nombre: toText(m.maldita.nombre) } : null, seVaElDia: toIntOrNull(m?.seVaElDia),
         })),

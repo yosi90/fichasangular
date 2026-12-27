@@ -9,7 +9,7 @@
     <label class="subida__filtro">Buscar <input type="search" [(ngModel)]="filtro" name="filtroConjuros"></label>
     <ul class="subida__lista">
         <li *ngFor="let c of disponibles" class="subida__fila">
-            <span class="subida__fila-nombre">{{c.Nombre}}</span>
+            <span class="subida__fila-nombre">{{c.Nombre}} <span *ngIf="(c | marcaManual: motor.ManualesDeLaCampana) as marca" class="subida__etiqueta">{{marca}}</span></span>
             <button mat-stroked-button type="button" (click)="elegir(c)">Elegir</button>
         </li>
     </ul>

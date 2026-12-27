@@ -9,6 +9,7 @@ import { ComercioService } from 'src/app/services/comercio.service';
 import { casosDelDetalle, nombresDeTiendas, textoDetalle } from 'src/app/services/utils/comercio-texto';
 import { formatoNumero, textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
+import { MARCA_MANUAL_NO_ADMITIDO, ManualesDeLaCampana } from 'src/app/services/utils/manuales-campana';
 import { minusculaInicial } from 'src/app/services/utils/formato-registros';
 import { redondearCentesimas } from 'src/app/services/utils/normalizacion';
 import { AlDejarDeEscribir } from 'src/app/services/utils/teclado';
@@ -63,6 +64,8 @@ export class MostradorComponent implements OnChanges {
     /** Los ids de las piezas mágicas que ya van en la compra. */
     @Input() enLaCompra: ReadonlySet<string> = new Set();
     @Input() deshabilitado = false;
+    /** Para comprar: los manuales de los que puede salir lo que se lleva; sin ellos, cualquiera. */
+    @Input() manuales: ManualesDeLaCampana | null = null;
     @Output() readonly anadir = new EventEmitter<FilaMercancia>();
     /** El precio nuevo de esas piezas; `null`, vuelve el suyo. */
     @Output() readonly cambiarPrecio = new EventEmitter<{ fila: FilaMercancia; precio: number | null; }>();
@@ -71,6 +74,7 @@ export class MostradorComponent implements OnChanges {
     @ViewChild('cuerpo') cuerpo?: ElementRef<HTMLElement>;
 
     readonly textoPrecio = textoPrecio;
+    readonly marcaManual = MARCA_MANUAL_NO_ADMITIDO;
     readonly textoDetalle = textoDetalle;
     readonly casosDelDetalle = casosDelDetalle;
     readonly minusculaInicial = minusculaInicial;
@@ -184,6 +188,11 @@ export class MostradorComponent implements OnChanges {
         const total = b.pagina?.total ?? 0;
         const hasta = Math.min(b.offset + (b.pagina?.mercancia.length ?? 0), total);
         return `${b.offset + 1}-${hasta} de ${formatoNumero(total)}`;
+    }
+
+    /** Una pieza de un manual que no admite su campaña: el jugador la ve en la tienda, pero no se la puede llevar. */
+    noAdmitida(fila: FilaMercancia): boolean {
+        return this.manuales?.admiteTodos(fila.manuales) === false;
     }
 
     /** Cuántas piezas iguales le quedan por meter en la compra; de lo que no se compra una a una no se lleva la cuenta aquí. */

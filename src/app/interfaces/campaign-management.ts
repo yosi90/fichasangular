@@ -141,7 +141,11 @@ export type CampaignPurchasePolicy = Required<Pick<CampaignCreationPolicy,
     'permitirHomebrewGeneral' | 'maxFuentesHomebrewGeneralesPorPersonaje' | 'permitirObjetosMagicos' | 'permitirObjetosAMedida'
     | 'precioMaximoPorObjeto' | 'permitirCopiarConjuros'>>
     & Partial<Pick<CampaignCreationPolicy, 'permitirIgnorarRestriccionesAlineamiento' | 'permitirReciclaje' | 'permitirNivelesSustitucion'
-        | 'permitirNivelesEpicos'>>;
+        | 'permitirNivelesEpicos' | 'permitirTiendaGeneral' | 'manualesAdmitidos'>>
+    & {
+        /** Los que ya usa el personaje: lo suyo le vale aunque su campaña no los admita; `null` si admite cualquiera. */
+        manualesQueUsa?: number[] | null;
+    };
 
 export interface CreateCampaignInput {
     nombre: string;

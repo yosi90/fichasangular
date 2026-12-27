@@ -6,6 +6,7 @@ import {
 } from 'src/app/components/nuevo-personaje/selector-familiar-modal/selector-familiar-modal.component';
 import { CompaneroMonstruoDetalle, FamiliarMonstruoDetalle, MonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { TipoDeMascota } from 'src/app/interfaces/sesiones';
+import { ConManual, LimiteDeMascotas } from 'src/app/services/utils/manuales-campana';
 import type { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import {
     claveCompanero, construirCatalogoCompanerosDesdeMonstruos, EntradasSelectorCompanero, entradasDelSelectorCompanero,
@@ -56,6 +57,8 @@ interface SelectorDeMascota<T, F, E> {
     homebrew: boolean;
     catalogo: readonly T[];
     entradas: (filtros: F) => E;
+    /** Lo que admite la campaña (`limiteDeMascotas`): lo demás no sale o, para su máster, sale marcado. */
+    limite?: LimiteDeMascotas | null;
     /** Por qué la API no ha aceptado la que se mandó (al guardar la creación): encima de la lista; sin él, nada. */
     errorApi?: string;
     /** El nombre con el que se abre (la creación: «Compañero de <personaje>»); sin él, vacío. */
@@ -73,7 +76,12 @@ interface SelectorDeMascota<T, F, E> {
 function loDelSelector<T extends { Id?: unknown; Nombre?: unknown; }, S>(selectores: HuecoDeSelectores,
     opciones: SelectorDeMascota<T, any, any>, criaturaDe: (seleccion: S) => T | null | undefined) {
     return {
-        entradas: { titulo: opciones.titulo, cuposDisponibles: opciones.cuposDisponibles, cita: opciones.cita ?? '', errorApi: opciones.errorApi ?? '' },
+        ofrecidos: <E>(lista: E[], criatura: (elemento: E) => ConManual) =>
+            opciones.limite ? lista.filter((elemento) => opciones.limite!.ofrece(criatura(elemento))) : lista,
+        entradas: {
+            titulo: opciones.titulo, cuposDisponibles: opciones.cuposDisponibles, cita: opciones.cita ?? '', errorApi: opciones.errorApi ?? '',
+            marcaDe: opciones.limite?.marca ?? null,
+        },
         cambios: {
             detalle: (criatura: T) => {
                 if (opciones.detalle)
@@ -113,8 +121,8 @@ export async function elegirCompaneroEnElSelector<T extends CompaneroMonstruoDet
         const e = opciones.entradas({ incluirHomebrew: homebrew, nivelSeleccionado: nivel });
         nivel = e.nivelSeleccionado;
         return {
-            companerosElegibles: e.elegibles, companerosBloqueados: e.bloqueados, nivelesRequeridos: e.nivelesRequeridos, ajustes: e.ajustes,
-            soloAcuaticos: e.soloAcuaticos,
+            companerosElegibles: comun.ofrecidos(e.elegibles, (c) => c), companerosBloqueados: comun.ofrecidos(e.bloqueados, (b) => b.companero),
+            nivelesRequeridos: e.nivelesRequeridos, ajustes: e.ajustes, soloAcuaticos: e.soloAcuaticos,
             nivelesDisponibles: e.nivelesDisponibles, nivelSeleccionado: e.nivelSeleccionado, incluirHomebrew: homebrew,
         };
     };
@@ -141,7 +149,8 @@ export async function elegirFamiliarEnElSelector(
     const entradas = () => {
         const e = opciones.entradas({ incluirHomebrew: homebrew, plantillaSeleccionada: plantilla });
         return {
-            familiaresElegibles: e.elegibles, familiaresBloqueados: e.bloqueados, nivelesRequeridos: e.nivelesRequeridos,
+            familiaresElegibles: comun.ofrecidos(e.elegibles, (f) => f), familiaresBloqueados: comun.ofrecidos(e.bloqueados, (b) => b.familiar),
+            nivelesRequeridos: e.nivelesRequeridos,
             plantillasDisponibles: e.plantillas, plantillaSeleccionada: plantilla, incluirHomebrew: homebrew,
         };
     };
@@ -170,7 +179,7 @@ export function catalogoDeLaMascota(tipo: TipoDeMascota, monstruos: readonly Mon
 }
 
 /** Lo que pide elegir una mascota en su selector, con su catálogo (`catalogoDeLaMascota`) y lo que usa la creación. */
-export interface OpcionesElegirMascota extends Pick<SelectorDeMascota<CriaturaDelSelector, unknown, unknown>, 'errorApi' | 'nombre' | 'detalle' | 'confirmar'> {
+export interface OpcionesElegirMascota extends Pick<SelectorDeMascota<CriaturaDelSelector, unknown, unknown>, 'errorApi' | 'nombre' | 'detalle' | 'confirmar' | 'limite'> {
     catalogo: readonly CriaturaDelSelector[];
     homebrew: boolean;
     alineamiento: string;
@@ -183,14 +192,14 @@ export interface OpcionesElegirMascota extends Pick<SelectorDeMascota<CriaturaDe
  */
 export async function elegirLaMascotaEnElSelector(svc: NuevoPersonajeService, selectores: HuecoDeSelectores, tipo: TipoDeMascota,
     opciones: OpcionesElegirMascota): Promise<ResultadoDelSelectorDeMascota<CriaturaDelSelector>> {
-    const { errorApi, nombre, detalle, confirmar } = opciones;
+    const { errorApi, nombre, detalle, confirmar, limite } = opciones;
     const dotesPersonaje = svc.idsDotesDelPersonaje();
     if (tipo === 'montura') {
         const estado = svc.getEstadoCuposMontura();
         const catalogo = [...opciones.catalogo] as MonturaDelPersonaje[];
         svc.setCatalogoMonturas(catalogo);
         return elegirCompaneroEnElSelector(selectores, {
-            ...loComunDelSelector(tipo, estado, opciones.homebrew), errorApi, nombre, detalle, confirmar,
+            ...loComunDelSelector(tipo, estado, opciones.homebrew), errorApi, nombre, detalle, confirmar, limite,
             textos: textosDelSelectorDeMontura(estado.fuentesMascota),
             catalogo,
             entradas: (filtros) => svc.entradasDelSelectorDeMontura(catalogo, filtros.incluirHomebrew),
@@ -200,7 +209,7 @@ export async function elegirLaMascotaEnElSelector(svc: NuevoPersonajeService, se
         const estado = svc.getEstadoCuposCompanero();
         const catalogo = [...opciones.catalogo] as CompaneroMonstruoDetalle[];
         return elegirCompaneroEnElSelector(selectores, {
-            ...loComunDelSelector(tipo, estado, opciones.homebrew), errorApi, nombre, detalle, confirmar,
+            ...loComunDelSelector(tipo, estado, opciones.homebrew), errorApi, nombre, detalle, confirmar, limite,
             catalogo,
             entradas: (filtros) => entradasDelSelectorCompanero({
                 companeros: catalogo, estado, alineamientoPersonaje: opciones.alineamiento, incluirHomebrew: filtros.incluirHomebrew,
@@ -211,7 +220,7 @@ export async function elegirLaMascotaEnElSelector(svc: NuevoPersonajeService, se
     const estado = svc.getEstadoCuposFamiliar();
     const catalogo = [...opciones.catalogo] as FamiliarMonstruoDetalle[];
     return elegirFamiliarEnElSelector(selectores, {
-        ...loComunDelSelector(tipo, estado, opciones.homebrew), errorApi, nombre, detalle, confirmar,
+        ...loComunDelSelector(tipo, estado, opciones.homebrew), errorApi, nombre, detalle, confirmar, limite,
         catalogo,
         entradas: (filtros) => entradasDelSelectorFamiliar({
             familiares: catalogo, estado, alineamientoPersonaje: opciones.alineamiento,
@@ -241,6 +250,7 @@ export interface OpcionesObtenerMascota {
     monstruos: MonstruoDetalle[];
     homebrew: boolean;
     alineamiento: string;
+    limite?: LimiteDeMascotas | null;
 }
 
 /**
@@ -253,6 +263,7 @@ export async function obtenerLaMascotaEnElSelector(svc: NuevoPersonajeService, s
     opciones: OpcionesObtenerMascota): Promise<string | null> {
     const elegido = sinOmitir(await elegirLaMascotaEnElSelector(svc, selectores, tipo, {
         catalogo: catalogoDeLaMascota(tipo, opciones.monstruos), homebrew: opciones.homebrew, alineamiento: opciones.alineamiento,
+        limite: opciones.limite,
     }));
     if (!elegido)
         return null;

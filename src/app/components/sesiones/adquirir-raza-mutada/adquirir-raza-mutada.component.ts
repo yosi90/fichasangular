@@ -469,13 +469,24 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         const salta = this.rolActor === 'master' || this.entrada?.personaje?.tipo === 'pnj';
         const sinHomebrew = modoHomebrewDeCampana(this.pj?.PoliticaCompra) === 'forbidden' && !salta;
         const candidatas = catalogo.filter((r) => esRazaMutadaAdquirible(r) && toInt(r.Id) !== toInt(anterior.Id))
-            .filter((r) => r.Oficial !== false || homebrewPj || !sinHomebrew);
+            .filter((r) => r.Oficial !== false || homebrewPj || !sinHomebrew)
+            .filter((r) => this.svc.ManualesDeLaCampana?.ofrece(r) !== false && this.svc.ManualesDeLaCampana?.ofrece(this.claseDeMonstruoDe(r)) !== false);
         const opciones = await Promise.all(candidatas.map((raza) => this.evaluar(raza, anterior, sinHomebrew)));
         if (!this.cuenta.sigue())
             return;
         this.opciones = opciones.sort((a, b) => Number(a.estado === 'bloqueada') - Number(b.estado === 'bloqueada')
             || a.raza.Nombre.localeCompare(b.raza.Nombre, 'es'));
         this.evaluando = false;
+    }
+
+    /** La clase de monstruo que da la conversión, que cuenta para los manuales de la campaña como la raza. */
+    private claseDeMonstruoDe(raza: Raza): Clase | null {
+        return this.svc.claseDelCatalogo(toInt(raza.Clase_de_monstruo?.Id));
+    }
+
+    marca(raza: Raza): string {
+        const manuales = this.svc.ManualesDeLaCampana;
+        return manuales?.marca(raza) || manuales?.marca(this.claseDeMonstruoDe(raza)) || '';
     }
 
     private async evaluar(raza: Raza, anterior: Raza, sinHomebrew: boolean): Promise<OpcionMutacion> {

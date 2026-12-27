@@ -27,7 +27,7 @@
                     <input matInput [value]="borrador.nombreConjuro" [matAutocomplete]="autoConjuro"
                         (input)="escribirConjuro($any($event.target).value)">
                     <mat-autocomplete #autoConjuro="matAutocomplete" (optionSelected)="elegirConjuro($event.option.value)">
-                        <mat-option *ngFor="let conjuro of conjurosPara(borrador.nombreConjuro)" [value]="conjuro.Nombre">{{conjuro.Nombre}}</mat-option>
+                        <mat-option *ngFor="let conjuro of conjurosPara(borrador.nombreConjuro)" [value]="conjuro.Nombre">{{conjuro.Nombre}}{{(conjuro | marcaManual: politica.manuales) ? ' (' + (conjuro | marcaManual: politica.manuales) + ')' : ''}}</mat-option>
                     </mat-autocomplete>
                 </mat-form-field>
                 <div class="configurar__fila">
@@ -52,7 +52,8 @@
                             [class.creacion-opcion--activa]="tieneAptitud(mejora)" [attr.aria-checked]="tieneAptitud(mejora)"
                             (click)="alternarMejoraDeObjeto(mejora)">
                             <span class="creacion-opcion__texto">{{mejora.Nombre}}<span class="creacion-opcion__nota"
-                                    *ngIf="textoSumaDeLaMejora(mejora) || mejora.Manual?.Nombre as nota">{{nota}}</span></span>
+                                    *ngIf="textoSumaDeLaMejora(mejora) || mejora.Manual?.Nombre as nota">{{nota}}</span><span class="creacion-opcion__nota"
+                                    *ngIf="mejora | marcaManual: politica.manuales as marca">{{marca}}</span></span>
                             <span class="creacion-opcion__coste">{{textoCosteAptitud(mejora)}}</span>
                         </button>
                     </li>
@@ -74,7 +75,8 @@
                             <button type="button" role="radio" class="creacion-opcion creacion-opcion--caja" *ngFor="let item of materiales"
                                 [class.creacion-opcion--activa]="esMaterial(item)" [attr.aria-checked]="esMaterial(item)"
                                 (click)="elegirMaterial(item)">
-                                <span class="creacion-opcion__texto">{{item.material.Nombre}}<span class="creacion-opcion__nota">{{notaMaterial(item)}}</span></span>
+                                <span class="creacion-opcion__texto">{{item.material.Nombre}}<span class="creacion-opcion__nota">{{notaMaterial(item)}}</span><span class="creacion-opcion__nota"
+                                        *ngIf="item.material | marcaManual: politica.manuales as marca">{{marca}}</span></span>
                                 <span class="creacion-opcion__coste">{{textoCosteMaterial(item)}}</span>
                             </button>
                         </div>
@@ -114,7 +116,8 @@
                                     [attr.aria-checked]="tieneAptitud(aptitud)" [attr.aria-disabled]="borrador.bonificadorMejora < 1"
                                     (click)="alternarAptitud(aptitud)">
                                     <span class="creacion-opcion__texto">{{aptitud.Nombre}}<span class="creacion-opcion__nota"
-                                            *ngIf="aptitud.Manual?.Nombre as manual">{{manual}}</span></span>
+                                            *ngIf="aptitud.Manual?.Nombre as manual">{{manual}}</span><span class="creacion-opcion__nota"
+                                            *ngIf="aptitud | marcaManual: politica.manuales as marca">{{marca}}</span></span>
                                     <span class="creacion-opcion__coste">{{textoCosteAptitud(aptitud)}}</span>
                                 </button>
                             </li>
@@ -135,7 +138,8 @@
                                 [class.creacion-opcion--activa]="tieneAptitud(mejora)" [attr.aria-checked]="tieneAptitud(mejora)"
                                 (click)="alternarAptitud(mejora)">
                                 <span class="creacion-opcion__texto">{{mejora.Nombre}}<span class="creacion-opcion__nota"
-                                        *ngIf="mejora.Manual?.Nombre as manual">{{manual}}</span></span>
+                                        *ngIf="mejora.Manual?.Nombre as manual">{{manual}}</span><span class="creacion-opcion__nota"
+                                        *ngIf="mejora | marcaManual: politica.manuales as marca">{{marca}}</span></span>
                                 <span class="creacion-opcion__coste">{{textoCosteAptitud(mejora)}}</span>
                             </button>
                         </li>

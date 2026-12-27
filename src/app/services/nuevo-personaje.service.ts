@@ -179,7 +179,7 @@ import {
     METODOS_CARACTERISTICAS, MetodoCaracteristicas, MetodoCaracteristicasInfo, esMetodoFijo, leerMetodoCaracteristicas,
     puntuacionesDelMetodo,
 } from './utils/metodos-caracteristicas';
-import { claveDeDote, extraComparable, idNombres, mismoExtra, normalizarTexto, primerEntero, sinRepetidos, toArray, toBoolean, toInt, toNullableText, toNumber } from 'src/app/services/utils/normalizacion';
+import { claveDeDote, extraComparable, idNombres, mismoExtra, normalizarTexto, primerEntero, sinRepetidos, toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 import { esPnj, leerTipoPersonaje, TipoPersonaje } from 'src/app/services/utils/tipo-personaje';
 import { caracteristicaDeHabilidadPorTipo, normalizarHabilidadesCaracteristica } from 'src/app/services/utils/tipo-habilidad-caracteristica';
 import { ID_EXTRA_HABILIDAD_SIN_EXTRA, extraHabilidadElegido, idExtraHabilidadParaGuardar } from 'src/app/services/utils/habilidad-extra-visible';
@@ -746,9 +746,10 @@ export interface AsignacionCaracteristicas {
     Carisma: number | null;
 }
 
+/** Lo que fija la campaña en el generador; `null`, lo que no limita. */
 interface GeneradorCampanaRestriccionNormalizada {
-    minimoSeleccionado: number;
-    tablasPermitidas: number;
+    minimoSeleccionado: number | null;
+    tablasPermitidas: number | null;
 }
 
 interface AplicarRestriccionCampanaGeneradorOptions {
@@ -1879,8 +1880,12 @@ export class NuevoPersonajeService {
         return this.catalogoConjuros;
     }
 
-    get TieneRestriccionCampanaGenerador(): boolean {
-        return this.restriccionCampanaGenerador !== null;
+    /** Si la campaña fija la tirada mínima o las tablas del generador. */
+    get RestriccionCampanaGenerador(): { minimo: boolean; tablas: boolean; } {
+        return {
+            minimo: (this.restriccionCampanaGenerador?.minimoSeleccionado ?? null) !== null,
+            tablas: (this.restriccionCampanaGenerador?.tablasPermitidas ?? null) !== null,
+        };
     }
 
     get AvisoOverrideRestriccionesCampanaGenerador(): string | null {
@@ -1890,10 +1895,11 @@ export class NuevoPersonajeService {
         const avisos: string[] = [];
         const minimoActual = this.estadoFlujo.generador.minimoSeleccionado;
         const tablasActuales = this.estadoFlujo.generador.tablasPermitidas;
-        if (minimoActual > this.referenciaRestriccionCampanaGenerador.minimoSeleccionado)
-            avisos.push(`tirada mínima ${minimoActual} frente a ${this.referenciaRestriccionCampanaGenerador.minimoSeleccionado}`);
-        if (tablasActuales > this.referenciaRestriccionCampanaGenerador.tablasPermitidas)
-            avisos.push(`tablas permitidas ${tablasActuales} frente a ${this.referenciaRestriccionCampanaGenerador.tablasPermitidas}`);
+        const { minimoSeleccionado, tablasPermitidas } = this.referenciaRestriccionCampanaGenerador;
+        if (minimoSeleccionado !== null && minimoActual > minimoSeleccionado)
+            avisos.push(`tirada mínima ${minimoActual} frente a ${minimoSeleccionado}`);
+        if (tablasPermitidas !== null && tablasActuales > tablasPermitidas)
+            avisos.push(`tablas permitidas ${tablasActuales} frente a ${tablasPermitidas}`);
 
         if (!this.puntuacionesFijasCampana && esMetodoFijo(this.MetodoGenerador))
             avisos.push('puntuaciones fijas, que no permite');
@@ -2695,12 +2701,16 @@ export class NuevoPersonajeService {
         this.progresionCompanero = progresion;
     }
 
-    /** Los trucos y los fines de Trato con animales (`GET /trucos` o su caché `Trucos`). */
-    /** Los manuales que admite la campaña en la que se crea (`null`, cualquiera): los conjuros, los trucos y los niveles de sustitución que ofrece el motor. */
+    /** Los manuales que admite la campaña (`null`, cualquiera): de ellos sale todo lo que ofrece el motor. */
+    get ManualesDeLaCampana(): ManualesDeLaCampana | null {
+        return this.manualesDeLaCampana;
+    }
+
     ponerManualesDeLaCampana(manuales: ManualesDeLaCampana | null): void {
         this.manualesDeLaCampana = manuales;
     }
 
+    /** Los trucos y los fines de Trato con animales (`GET /trucos` o su caché `Trucos`). */
     setCatalogoTrucos(trucos: Truco[] | null | undefined): void {
         this.catalogoTrucos = [...(trucos ?? [])];
     }
@@ -5036,12 +5046,19 @@ export class NuevoPersonajeService {
         return siguiente ? { ...siguiente } : null;
     }
 
+    /** Los manuales que miran las candidatas de una dote: las de una mascota no cuentan, como en la API. */
+    manualesDeLaDotePendiente(pendiente: DotePendienteState | null): ManualesDeLaCampana | null {
+        return pendiente && esFuenteDeMascotaConDg(pendiente.fuente) ? null : this.manualesDeLaCampana;
+    }
+
     obtenerCandidatosDotePendiente(idPendiente: number): DoteSelectorCandidato[] {
         const pendiente = this.dotesPendientes.find((item) => toNumber(item?.id) === toNumber(idPendiente));
         if (!pendiente || pendiente.estado !== 'pendiente')
             return [];
 
+        const manuales = this.manualesDeLaDotePendiente(pendiente);
         const candidatos = this.enUnaPasada(() => (this.catalogoDotes ?? [])
+            .filter((dote) => manuales?.ofrece(dote) !== false)
             .map((dote) => this.crearCandidatoDote(dote, pendiente))
             .filter((item) => !!item) as DoteSelectorCandidato[]);
 
@@ -15553,20 +15570,11 @@ export class NuevoPersonajeService {
     private normalizarRestriccionCampanaGenerador(
         restriccion: { tiradaMinimaCaracteristica?: number | null; maxTablasDadosCaracteristicas?: number | null; }
     ): GeneradorCampanaRestriccionNormalizada {
-        const minimo = this.normalizarMinimo(
-            Number.isFinite(Number(restriccion.tiradaMinimaCaracteristica))
-                ? Number(restriccion.tiradaMinimaCaracteristica)
-                : MIN_TIRADA
-        );
-        const tablasPermitidas = this.normalizarTablasPermitidas(
-            Number.isFinite(Number(restriccion.maxTablasDadosCaracteristicas))
-                ? Number(restriccion.maxTablasDadosCaracteristicas)
-                : MIN_TABLAS
-        );
-
+        const minimo = toNumberOrNull(restriccion.tiradaMinimaCaracteristica);
+        const tablas = toNumberOrNull(restriccion.maxTablasDadosCaracteristicas);
         return {
-            minimoSeleccionado: minimo,
-            tablasPermitidas,
+            minimoSeleccionado: minimo === null ? null : this.normalizarMinimo(minimo),
+            tablasPermitidas: tablas === null ? null : this.normalizarTablasPermitidas(tablas),
         };
     }
 
@@ -15919,7 +15927,10 @@ export class NuevoPersonajeService {
     }
 
     private getConfigGeneradorEfectiva(): { minimoSeleccionado: number; tablasPermitidas: number; } {
-        return this.restriccionCampanaGenerador ?? this.generadorConfigBase;
+        return {
+            minimoSeleccionado: this.restriccionCampanaGenerador?.minimoSeleccionado ?? this.generadorConfigBase.minimoSeleccionado,
+            tablasPermitidas: this.restriccionCampanaGenerador?.tablasPermitidas ?? this.generadorConfigBase.tablasPermitidas,
+        };
     }
 
     private getConfigGeneradorDefault(): { minimoSeleccionado: number; tablasPermitidas: number; } {
@@ -15967,6 +15978,9 @@ export class NuevoPersonajeService {
         this.caVariosDeLaRaza = null;
         this.desvioDeArmaduraNatural = 0;
         const pj = this.personajeCreacion;
+        // La ficha no dice las especialidades que admite cada habilidad: sin ellas, los rangos de una (la segunda Artesanía) se
+        // apuntarían sin la suya y se perderían al guardar.
+        pj.Habilidades = (pj.Habilidades ?? []).map((habilidad) => this.conSusEspecialidades(habilidad));
         // Las sortílegas de sus dotes las calcula la API al leer: ni se guardan ni quitan sitio a las de un rasgo.
         pj.Sortilegas = sortilegasSinLasDeLasDotes(pj.Sortilegas, pj.DotesContextuales);
         const niveles = datos.entrada?.niveles ?? [];
@@ -17938,6 +17952,15 @@ export class NuevoPersonajeService {
         this.personajeCreacion.Habilidades = this.estadoFlujo.ventajas.catalogoHabilidades
             .map((h) => this.habilidadSesionDesdeCatalogo(h, (clave) => this.modificadorPorCaracteristica(clave)))
             .sort(porNombre);
+    }
+
+    /** Una habilidad de la ficha con las especialidades que admite, las del catálogo. */
+    private conSusEspecialidades(habilidad: Personaje['Habilidades'][number]): Personaje['Habilidades'][number] {
+        const delCatalogo = habilidad.Custom ? null : this.buscarDefinicionHabilidadCatalogo(toNumber(habilidad.Id), '', false);
+        if (!delCatalogo)
+            return habilidad;
+        const { Soporta_extra, Extras } = this.habilidadSesionDesdeCatalogo(delCatalogo, () => 0);
+        return { ...habilidad, Soporta_extra, Extras };
     }
 
     /**

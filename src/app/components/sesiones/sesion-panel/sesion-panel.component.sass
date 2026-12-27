@@ -166,7 +166,7 @@
     &:not([aria-pressed="true"]):hover:not(:disabled)
         @include tinte-en-claro(.14)
 
-    &[aria-pressed="true"]
+    &[aria-pressed="true"], &[aria-pressed="true"]:hover:not(:disabled)
         border-color: $active
         background: con-alfa($active, .22)
 

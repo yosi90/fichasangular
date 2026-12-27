@@ -21,9 +21,10 @@ describe('SelectorDotesModalComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            declarations: [SelectorDotesModalComponent, CreacionVentanaComponent, MarcaManualPipe],
+            declarations: [SelectorDotesModalComponent, CreacionVentanaComponent],
             imports: [
                 FormsModule,
+                MarcaManualPipe,
                 NoopAnimationsModule,
                 MatButtonModule,
                 MatChipsModule,

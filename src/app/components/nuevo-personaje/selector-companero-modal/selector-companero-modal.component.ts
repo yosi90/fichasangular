@@ -87,6 +87,8 @@ export class SelectorCompaneroModalComponent {
     @Input() soloAcuaticos: Record<string, boolean> = {};
     @Input() companerosSeleccionados: CompaneroMonstruoDetalle[] = [];
     @Input() incluirHomebrew = false;
+    /** La marca de lo que su campaña no admite y se puede elegir igualmente; `null`, ninguna. */
+    @Input() marcaDe: ((companero: CompaneroMonstruoDetalle) => string) | null = null;
     @Input() cuposDisponibles = 0;
     /** La cita de la aptitud que da la mascota («(Manual del jugador, pág. 35)»; tanda 8l); vacía sin dato. */
     @Input() cita = '';

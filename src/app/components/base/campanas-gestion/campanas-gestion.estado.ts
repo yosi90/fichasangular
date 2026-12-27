@@ -25,7 +25,7 @@ import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { normalizarManualesAdmitidos } from 'src/app/services/utils/manuales-campana';
 import { normalizarPrecioMaximoPorPieza } from 'src/app/services/utils/tienda-equipo';
 import { POLITICA_SIN_LIMITES, ModoHomebrewCampana, modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
-import { MAX_TIRADAS_PUNTOS_GOLPE, MIN_TIRADAS_PUNTOS_GOLPE, tiradasPuntosGolpe } from 'src/app/services/utils/puntos-golpe';
+import { MAX_TIRADAS_PUNTOS_GOLPE, MIN_TIRADAS_PUNTOS_GOLPE } from 'src/app/services/utils/puntos-golpe';
 import {
     mensajeErrorDeAccion,
     permitirAccionConNormas,
@@ -130,7 +130,6 @@ export class CampanasGestionEstado implements OnDestroy {
 
     private campaignSummariesWatchStop: (() => void) | null = null;
 
-    private readonly campaignPolicyAutofixInFlight = new Set<number>();
 
     private campaignSummariesLiveReady = false;
 
@@ -520,7 +519,7 @@ export class CampanasGestionEstado implements OnDestroy {
     }
 
     onCampaignHpRollsBlur(): void {
-        this.campaignCreatePolicyDraft.maxTiradasPuntosGolpe = tiradasPuntosGolpe(
+        this.campaignCreatePolicyDraft.maxTiradasPuntosGolpe = this.normalizeCampaignHpRolls(
             this.campaignCreatePolicyDraft.maxTiradasPuntosGolpe
         );
     }
@@ -1161,7 +1160,7 @@ export class CampanasGestionEstado implements OnDestroy {
             permitirObjetosAMedida: this.campaignCreatePolicyDraft.permitirObjetosAMedida !== false,
             precioMaximoPorObjeto: normalizarPrecioMaximoPorPieza(this.campaignCreatePolicyDraft.precioMaximoPorObjeto),
             permitirCopiarConjuros: this.campaignCreatePolicyDraft.permitirCopiarConjuros !== false,
-            maxTiradasPuntosGolpe: tiradasPuntosGolpe(this.campaignCreatePolicyDraft.maxTiradasPuntosGolpe),
+            maxTiradasPuntosGolpe: this.normalizeCampaignHpRolls(this.campaignCreatePolicyDraft.maxTiradasPuntosGolpe),
             permitirClasesDeMonstruo: this.campaignCreatePolicyDraft.permitirClasesDeMonstruo !== false,
             permitirReciclaje: this.campaignCreatePolicyDraft.permitirReciclaje !== false,
             permitirNivelesSustitucion: this.campaignCreatePolicyDraft.permitirNivelesSustitucion !== false,
@@ -1179,14 +1178,21 @@ export class CampanasGestionEstado implements OnDestroy {
         this.campaignCreatePolicyDraft.precioMaximoPorObjeto = normalizarPrecioMaximoPorPieza(this.campaignCreatePolicyDraft.precioMaximoPorObjeto);
     }
 
-    private normalizeCampaignMinimumRoll(value: number | null | undefined): number {
-        return enteroEntre(value, this.campaignMinimumRollMin, this.campaignMinimumRollMax, this.campaignMinimumRollMin);
+    private normalizeCampaignMinimumRoll(value: number | null | undefined): number | null {
+        return this.limiteEntre(value, this.campaignMinimumRollMin, this.campaignMinimumRollMax);
     }
 
     private normalizeCampaignMaxNep(value: number | null | undefined): number | null {
-        if (value === null || value === undefined || `${value}`.trim() === '')
-            return null;
-        return enteroEntre(value, this.campaignNepMin, this.campaignNepMax, null);
+        return this.limiteEntre(value, this.campaignNepMin, this.campaignNepMax);
+    }
+
+    private normalizeCampaignHpRolls(value: number | null | undefined): number | null {
+        return this.limiteEntre(value, this.campaignHpRollsMin, this.campaignHpRollsMax);
+    }
+
+    /** Un límite numérico opcional de la política; vacío, `null`: la campaña no lo limita. */
+    private limiteEntre(value: number | null | undefined, min: number, max: number): number | null {
+        return value === null || value === undefined || `${value}`.trim() === '' ? null : enteroEntre(value, min, max, null);
     }
 
     /** El NEP con el que se empieza no puede pasar del máximo (`400 campo_no_valido`). */
@@ -1196,8 +1202,8 @@ export class CampanasGestionEstado implements OnDestroy {
         return inicial !== null && maximo !== null ? Math.min(inicial, maximo) : inicial;
     }
 
-    private normalizeCampaignMaxTables(value: number | null | undefined): number {
-        return enteroEntre(value, this.campaignMaxTablesMin, this.campaignMaxTablesMax, this.campaignMaxTablesMin);
+    private normalizeCampaignMaxTables(value: number | null | undefined): number | null {
+        return this.limiteEntre(value, this.campaignMaxTablesMin, this.campaignMaxTablesMax);
     }
 
     private normalizeCampaignHomebrewLimit(value: number | null | undefined, fallback: number): number {
@@ -1373,7 +1379,6 @@ export class CampanasGestionEstado implements OnDestroy {
             this.selectedCampaignDetail = detail;
             this.campaignRenameDraft = detail.campaign.nombre;
             this.syncCampaignEditorFromDetail(detail);
-            this.maybePersistLegacyCampaignPolicyDefaults(detail);
             this.resetCampaignDetailEditors();
         } catch (error: any) {
             if (this.selectedCampaignId !== id)
@@ -1440,10 +1445,6 @@ export class CampanasGestionEstado implements OnDestroy {
     }
 
     private hydrateCampaignPolicyDraft(source: Partial<CampaignCreationPolicy> | null | undefined): CampaignCreationPolicy {
-        const defaults = this.createDefaultCampaignPolicyDraft();
-        const rawMinimo = source?.tiradaMinimaCaracteristica;
-        const rawNep = source?.nepMaximoPersonajeNuevo;
-        const rawTablas = source?.maxTablasDadosCaracteristicas;
         const permitirHomebrewGeneral = source?.permitirHomebrewGeneral === true;
         // El límite solo cuenta con homebrew general (`campanas.md`, «Los tres modos de homebrew»).
         const maxFuentesRaw = source?.maxFuentesHomebrewGeneralesPorPersonaje;
@@ -1452,15 +1453,9 @@ export class CampanasGestionEstado implements OnDestroy {
             : this.normalizeCampaignHomebrewLimit(maxFuentesRaw, 0);
 
         return {
-            tiradaMinimaCaracteristica: rawMinimo === null || rawMinimo === undefined
-                ? defaults.tiradaMinimaCaracteristica
-                : this.normalizeCampaignMinimumRoll(rawMinimo),
-            nepMaximoPersonajeNuevo: rawNep === null || rawNep === undefined
-                ? defaults.nepMaximoPersonajeNuevo
-                : this.normalizeCampaignMaxNep(rawNep),
-            maxTablasDadosCaracteristicas: rawTablas === null || rawTablas === undefined
-                ? defaults.maxTablasDadosCaracteristicas
-                : this.normalizeCampaignMaxTables(rawTablas),
+            tiradaMinimaCaracteristica: this.normalizeCampaignMinimumRoll(source?.tiradaMinimaCaracteristica),
+            nepMaximoPersonajeNuevo: this.normalizeCampaignMaxNep(source?.nepMaximoPersonajeNuevo),
+            maxTablasDadosCaracteristicas: this.normalizeCampaignMaxTables(source?.maxTablasDadosCaracteristicas),
             permitirHomebrewGeneral,
             permitirVentajasDesventajas: source?.permitirVentajasDesventajas === true,
             permitirIgnorarRestriccionesAlineamiento: source?.permitirIgnorarRestriccionesAlineamiento === true,
@@ -1469,7 +1464,7 @@ export class CampanasGestionEstado implements OnDestroy {
             permitirObjetosAMedida: source?.permitirObjetosAMedida !== false,
             precioMaximoPorObjeto: normalizarPrecioMaximoPorPieza(source?.precioMaximoPorObjeto),
             permitirCopiarConjuros: source?.permitirCopiarConjuros !== false,
-            maxTiradasPuntosGolpe: tiradasPuntosGolpe(source?.maxTiradasPuntosGolpe),
+            maxTiradasPuntosGolpe: this.normalizeCampaignHpRolls(source?.maxTiradasPuntosGolpe),
             permitirClasesDeMonstruo: source?.permitirClasesDeMonstruo !== false,
             permitirReciclaje: source?.permitirReciclaje !== false,
             permitirNivelesSustitucion: source?.permitirNivelesSustitucion !== false,
@@ -1481,32 +1476,6 @@ export class CampanasGestionEstado implements OnDestroy {
             nepInicialPersonajeNuevo: this.normalizeCampaignMaxNep(source?.nepInicialPersonajeNuevo),
             dineroInicialPersonajeNuevo: normalizarPrecioMaximoPorPieza(source?.dineroInicialPersonajeNuevo),
         };
-    }
-
-    private maybePersistLegacyCampaignPolicyDefaults(detail: CampaignDetailViewModel | null): void {
-        const campaignId = Number(detail?.campaign?.id ?? 0);
-        if (!Number.isFinite(campaignId) || campaignId <= 0)
-            return;
-        if (detail?.campaign?.campaignRole !== 'master')
-            return;
-        if (this.campaignPolicyAutofixInFlight.has(campaignId))
-            return;
-
-        const rawPolicy = detail?.politicaCreacion;
-        const needsDefaults = rawPolicy?.tiradaMinimaCaracteristica === null
-            || rawPolicy?.tiradaMinimaCaracteristica === undefined
-            || rawPolicy?.maxTablasDadosCaracteristicas === null
-            || rawPolicy?.maxTablasDadosCaracteristicas === undefined;
-        if (!needsDefaults)
-            return;
-
-        this.campaignPolicyAutofixInFlight.add(campaignId);
-        const normalizedPolicy = this.hydrateCampaignPolicyDraft(rawPolicy);
-        void this.campanaSvc.updateCampaign(campaignId, {
-            politicaCreacion: normalizedPolicy,
-        }).finally(() => {
-            this.campaignPolicyAutofixInFlight.delete(campaignId);
-        });
     }
 
     private filterManageableCampaigns(campaigns: CampaignListItem[]): CampaignListItem[] {

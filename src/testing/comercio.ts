@@ -28,7 +28,7 @@ export const DETALLE_VACIO: DetalleMercancia = {
 
 export function crearFila(cambios: Partial<FilaMercancia> = {}): FilaMercancia {
     return {
-        ids: ['arma:12'], seCompraCon: 'piezas', pieza: { tipo: 'arma', id: 12 }, detalle: null, nombre: 'Espada larga', precio: 15, peso: null, tiendas: ['herreria'], magica: false, unidades: 10,
+        ids: ['arma:12'], seCompraCon: 'piezas', pieza: { tipo: 'arma', id: 12 }, detalle: null, nombre: 'Espada larga', precio: 15, manuales: [], peso: null, tiendas: ['herreria'], magica: false, unidades: 10,
         nueva: false, precioOriginal: null, notas: [], maldita: null, seVaElDia: null, ...cambios,
     };
 }

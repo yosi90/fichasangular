@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { CosteAlAdquirirComponent, faltanPo, saldoEnPo, textoLeFaltanPo } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
 import { SelectorRacialesOpcionalesModalComponent } from 'src/app/components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
+import { MarcaManualPipe } from 'src/app/components/shared/listado-nombre/marca-manual.pipe';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
 import {
@@ -81,7 +82,7 @@ export interface OpcionPlantilla {
 @Component({
     selector: 'app-adquirir-plantilla',
     standalone: true,
-    imports: [CommonModule, CosteAlAdquirirComponent, MatButtonModule, MatIconModule, PasosSesionComponent, FaltaRepartoComponent, RepartoRangosComponent, TiradaDeDgsComponent],
+    imports: [CommonModule, CosteAlAdquirirComponent, MarcaManualPipe, MatButtonModule, MatIconModule, PasosSesionComponent, FaltaRepartoComponent, RepartoRangosComponent, TiradaDeDgsComponent],
     templateUrl: './adquirir-plantilla.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass'],
     providers: [NuevoPersonajeService],
@@ -265,7 +266,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
         const alineamiento = this.svc.PersonajeCreacion.Alineamiento;
         this.opciones = (catalogo ?? [])
             // Ni las solo de catálogo ni, en un PJ, las de PNJ (API 1.29.0): ni el máster se las salta.
-            .filter((p) => esPlantillaAdquirible(p) && !tiene.has(toInt(p.Id))
+            .filter((p) => esPlantillaAdquirible(p) && this.svc.ManualesDeLaCampana?.ofrece(p) !== false && !tiene.has(toInt(p.Id))
                 && plantillaSeOfrece(p, this.entrada?.personaje?.tipo === 'pnj'))
             .map((plantilla) => this.opcion(plantilla, evaluarPlantillaParaElegir(plantilla, ctx, alineamiento, actuales),
                 sinHomebrew && !salta, saltaRequisitos))

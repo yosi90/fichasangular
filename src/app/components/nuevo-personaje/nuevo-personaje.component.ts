@@ -21,7 +21,7 @@ import { PeticionEnemigoPredilecto } from 'src/app/services/utils/enemigos-predi
 import { EscuelaConjuros } from 'src/app/interfaces/escuela-conjuros';
 import { HabilidadBasicaDetalle } from 'src/app/interfaces/habilidad';
 import { IdiomaDetalle } from 'src/app/interfaces/idioma';
-import { FamiliarMonstruoDetalle, MonstruoDetalle } from 'src/app/interfaces/monstruo';
+import { MonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { Plantilla } from 'src/app/interfaces/plantilla';
 import { RegionDetalle } from 'src/app/interfaces/region';
@@ -211,7 +211,7 @@ import {
 } from 'src/app/services/utils/penalizacion-experiencia';
 import { Manual } from 'src/app/interfaces/manual';
 import { ManualService } from 'src/app/services/manual.service';
-import { ConManual, ManualesDeLaCampana } from 'src/app/services/utils/manuales-campana';
+import { ConManual, limiteDeMascotas, ManualesDeLaCampana, unirMarcas } from 'src/app/services/utils/manuales-campana';
 import { LimitesRazas } from 'src/app/components/shared/listado-razas/listado-razas.component';
 import { marcaFueraDelTope, motivoNepDeLaCampana, nepMinimoDeRaza, nepMinimoSobreBase, TopeNepCampana } from 'src/app/services/utils/nep-campana';
 import { esEpico, mensajeNivelesEpicosNoPermitidos, NIVEL_MAXIMO_SIN_EPICOS, permiteNivelesEpicos } from 'src/app/services/utils/niveles-epicos';
@@ -1982,7 +1982,8 @@ export class NuevoPersonajeComponent implements DoCheck {
         if (!entrada)
             return '';
 
-        if (entrada.autoadicion)
+        // El libro del mago añade solos los de nivel 0 y le deja elegir los demás.
+        if (entrada.autoadicion && !entrada.seleccionManual)
             return `Se añadirán automáticamente ${entrada.autoadicionadosIds.length} conjuros.`;
         if (entrada.sinElegibles)
             return 'No hay conjuros elegibles para este avance.';
@@ -5592,8 +5593,8 @@ export class NuevoPersonajeComponent implements DoCheck {
         if (!catalogo)
             return null;
         return elegirLaMascotaEnElSelector(this.nuevoPSvc, this.selectores, tipo, {
-            // La montura no cuenta para los manuales de la campaña, como en la API.
-            catalogo: tipo === 'montura' ? catalogo : catalogo.filter((criatura) => this.ofreceLaMascota(criatura)),
+            catalogo,
+            limite: limiteDeMascotas(tipo, this.manualesCampana, this.plantillasCatalogo),
             homebrew: !this.Personaje.Oficial,
             alineamiento: `${this.Personaje?.Alineamiento ?? ''}`.trim(),
             errorApi,
@@ -5611,15 +5612,13 @@ export class NuevoPersonajeComponent implements DoCheck {
         return candidato.evaluacion?.estado === 'eligible';
     }
 
-    /** El familiar cuenta por su manual y por el de su plantilla. */
-    private ofreceLaMascota(criatura: CriaturaDelSelector): boolean {
-        const manuales = this.manualesCampana;
-        const plantilla = this.plantillasPorId.get(toInt((criatura as FamiliarMonstruoDetalle).Plantilla?.Id));
-        return !manuales || (manuales.ofrece(criatura) && (!plantilla || manuales.ofrece(plantilla)));
+    /** Los manuales con los que se marca la dote que se elige. */
+    get manualesDeLaDote(): ManualesDeLaCampana | null {
+        return this.nuevoPSvc.manualesDeLaDotePendiente(this.selectorDotePendienteActual);
     }
 
     private aplicarRestriccionesCampanaADotes(candidatos: DoteSelectorCandidato[]): DoteSelectorCandidato[] {
-        return (candidatos ?? []).filter((candidato) => this.manualesCampana?.ofrece(candidato?.dote) !== false).map((candidato) => {
+        return (candidatos ?? []).map((candidato) => {
             const dote = candidato?.dote;
             const campaignBlockedReason = this.getCampaignBlockedReasonForCandidate(
                 'dote',
@@ -6810,7 +6809,7 @@ export class NuevoPersonajeComponent implements DoCheck {
         const siguiente = opciones[0].nivel.Nivel;
         this.selectorClaseOpcionalTitulo = `Nivel ${siguiente} de ${clase.Nombre}`;
         this.selectorClaseOpcionalDescripcion = 'El nivel estándar o uno de sustitución, que lo reemplaza para siempre.';
-        this.selectorClaseOpcionalOpciones = opcionesDelSelectorDeNivel(clase, siguiente, opciones);
+        this.selectorClaseOpcionalOpciones = opcionesDelSelectorDeNivel(clase, siguiente, opciones, this.manualesCampana);
         this.modalSelectorClaseOpcionalAbierto = true;
         const clave = await new Promise<string | null>((resolve) => this.resolverSelectorClaseOpcional = resolve);
         if (!clave)
@@ -8695,9 +8694,6 @@ export class NuevoPersonajeComponent implements DoCheck {
     }
 }
 
-function unirMarcas(...marcas: (string | undefined)[]): string {
-    return marcas.filter(Boolean).join(' · ');
-}
 
 function comoMaster(marca: string): string {
     return `${marca}. Como máster puedes elegirla igualmente.`;

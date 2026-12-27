@@ -15,6 +15,7 @@
                         </span>
                         <span class="creacion-etiqueta" *ngIf="opcion.truco.Coste > 1">Cuenta {{opcion.truco.Coste}}</span>
                         <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="!opcion.truco.Oficial">Homebrew</span>
+                        <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="(opcion.truco | marcaManual: manuales) as marca">{{marca}}</span>
                         <mat-icon class="creacion-opcion__marca" aria-hidden="true">{{esElegido(opcion.truco) ? 'check_box' : 'check_box_outline_blank'}}</mat-icon>
                     </button>
                 </li>

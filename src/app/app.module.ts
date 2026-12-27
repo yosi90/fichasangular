@@ -179,7 +179,6 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
         ListadoEstadoComponent,
         ListadoNombreComponent,
         ManualListadoPipe,
-        MarcaManualPipe,
         ListadoManualComponent,
         DetallesPersonajeComponent,
         NuevoPersonajeComponent,
@@ -258,6 +257,7 @@ import { PROVEEDORES_PAGINADOR } from './services/utils/paginador-es';
     imports: [
         BrowserModule,
         HabilidadesElegidasComponent,
+        MarcaManualPipe,
         FormsModule,
         BrowserAnimationsModule,
         CdkMenuModule,

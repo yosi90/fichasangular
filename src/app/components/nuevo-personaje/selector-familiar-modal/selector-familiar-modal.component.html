@@ -29,6 +29,7 @@
                             <span class="creacion-opcion__nota"><ng-container *ngIf="getEtiquetaPlantilla(familiar) as plantilla">{{plantilla}} · </ng-container><ng-container
                                     *ngIf="getNivelRequerido(familiar) as nivel">nivel {{nivel}} · </ng-container>{{familiar.Manual.Nombre || '-'}}</span>
                         </span>
+                        <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="marcaDe?.(familiar) as marca">{{marca}}</span>
                         <span class="creacion-opcion__estado" *ngIf="!esFamiliarElegible(familiar)">{{getEtiquetaEstado(familiar)}}</span>
                     </button>
                 </li>

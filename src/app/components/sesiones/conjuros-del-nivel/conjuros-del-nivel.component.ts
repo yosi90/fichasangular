@@ -3,6 +3,7 @@ import { Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MarcaManualPipe } from 'src/app/components/shared/listado-nombre/marca-manual.pipe';
 import { Conjuro } from 'src/app/interfaces/conjuro';
 import { mensajeConjurosDeDote, NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { toInt } from 'src/app/services/utils/normalizacion';
@@ -21,7 +22,7 @@ export function nombreDeConjuro(motor: NuevoPersonajeService, id: number): strin
 @Component({
     selector: 'app-conjuros-del-nivel',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule],
+    imports: [CommonModule, FormsModule, MarcaManualPipe, MatButtonModule, MatIconModule],
     templateUrl: './conjuros-del-nivel.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass'],
 })

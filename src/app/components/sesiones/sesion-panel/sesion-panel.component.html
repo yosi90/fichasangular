@@ -162,7 +162,7 @@
                                                 <button type="button" class="sesion__conjuro" [attr.aria-pressed]="conjuroElegido?.conjuro?.Id === item.conjuro.Id"
                                                     (click)="elegirConjuro(item)">
                                                     <span>{{item.conjuro.Nombre}}</span>
-                                                    <span class="sesion__conjuro-dato">Nivel {{item.nivel}} · {{textoPrecio(item.precio)}}</span>
+                                                    <span class="sesion__conjuro-dato">{{(item.conjuro | marcaManual: manuales) ? (item.conjuro | marcaManual: manuales) + ' · ' : ''}}Nivel {{item.nivel}} · {{textoPrecio(item.precio)}}</span>
                                                 </button>
                                             </li>
                                         } @empty {
@@ -269,7 +269,7 @@
                                             <li>
                                                 <button type="button" class="sesion__conjuro" [attr.aria-pressed]="trucoElegido?.Id === opcion.truco.Id"
                                                     [disabled]="opcion.motivo !== null" [attr.title]="opcion.motivo" (click)="elegirTruco(opcion)">
-                                                    <span>{{opcion.truco.Nombre}}{{opcion.truco.Es_fin ? ' (fin)' : ''}}</span>
+                                                    <span>{{opcion.truco.Nombre}}{{opcion.truco.Es_fin ? ' (fin)' : ''}}{{(opcion.truco | marcaManual: manuales) ? ' (' + (opcion.truco | marcaManual: manuales) + ')' : ''}}</span>
                                                     <span class="sesion__conjuro-dato">{{opcion.motivo ?? opcion.sustituye ?? ('CD ' + opcion.truco.Cd + (opcion.truco.Coste > 1 ? ' · cuenta ' + opcion.truco.Coste : ''))}}</span>
                                                 </button>
                                             </li>

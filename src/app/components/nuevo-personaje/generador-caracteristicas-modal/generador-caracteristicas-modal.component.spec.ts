@@ -164,7 +164,7 @@ describe('GeneradorCaracteristicasModalComponent', () => {
     });
 
     it('deja libres los selectores cuando no hay restricción de campaña', () => {
-        expect(component.generadorRestringidoPorCampana).toBeFalse();
+        expect(component.fijaLaCampana).toEqual({ minimo: false, tablas: false });
     });
 
     it('bloquea los selectores cuando la campaña restringe tirada mínima y tablas', () => {
@@ -173,9 +173,21 @@ describe('GeneradorCaracteristicasModalComponent', () => {
             maxTablasDadosCaracteristicas: 1,
         });
 
-        expect(component.generadorRestringidoPorCampana).toBeTrue();
+        expect(component.fijaLaCampana).toEqual({ minimo: true, tablas: true });
         expect(component.estado.minimoSeleccionado).toBe(3);
         expect(component.estado.tablasPermitidas).toBe(1);
+    });
+
+    it('lo que la campaña no limita se elige, y lo que fija no', () => {
+        service.setTablasPermitidasGenerador(5);
+        service.aplicarRestriccionCampanaGenerador({ tiradaMinimaCaracteristica: 8, maxTablasDadosCaracteristicas: null });
+
+        expect(component.fijaLaCampana).toEqual({ minimo: true, tablas: false });
+        expect(component.estado.minimoSeleccionado).toBe(8);
+        expect(component.estado.tablasPermitidas).toBe(5);
+
+        component.onTablasPermitidasChange(4);
+        expect(component.estado.tablasPermitidas).toBe(4);
     });
 
     it('avisa al master cuando supera sus restricciones de dados de campaña', () => {
@@ -184,7 +196,7 @@ describe('GeneradorCaracteristicasModalComponent', () => {
             maxTablasDadosCaracteristicas: 1,
         }, { permitirOverride: true });
 
-        expect(component.generadorRestringidoPorCampana).toBeFalse();
+        expect(component.fijaLaCampana).toEqual({ minimo: false, tablas: false });
         expect(component.estado.minimoSeleccionado).toBe(13);
         expect(component.estado.tablasPermitidas).toBe(3);
         expect(component.avisoOverrideReglasCampana).toContain('tablas permitidas 3 frente a 1');
@@ -216,7 +228,7 @@ describe('GeneradorCaracteristicasModalComponent', () => {
         });
         service.aplicarRestriccionCampanaGenerador(null);
 
-        expect(component.generadorRestringidoPorCampana).toBeFalse();
+        expect(component.fijaLaCampana).toEqual({ minimo: false, tablas: false });
         expect(component.estado.minimoSeleccionado).toBe(13);
         expect(component.estado.tablasPermitidas).toBe(3);
     });

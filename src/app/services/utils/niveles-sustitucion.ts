@@ -14,6 +14,7 @@ import {
     compararDeidad, compararGenero, compararRangosHabilidad, compararSubtipo,
 } from './prerrequisitos-evaluacion';
 import { minusculaInicial } from './formato-registros';
+import type { ManualesDeLaCampana } from './manuales-campana';
 import { textoDelManual } from './manual-mapper';
 import { mismoExtra, primerEntero, toInt } from './normalizacion';
 import { nivelDeClaveConjuro } from './reglas-magia';
@@ -671,9 +672,10 @@ const NOMBRE_DE_QUITA: Record<string, string> = {
 /**
  * El selector del nivel `nivelClase` de la clase: el estándar (primero, por defecto) y uno por cada nivel de sustitución,
  * con lo que da y quita, el aviso de lo que la web no puede comprobar (D6) y, si no cumple sus requisitos, bloqueado con
- * el motivo.
+ * el motivo. Con `manuales`, el máster ve marcado el de un manual que su campaña no admite.
  */
-export function opcionesDelSelectorDeNivel(clase: Clase, nivelClase: number, opciones: readonly OpcionDeSustitucion[]): OpcionDelSelectorDeNivel[] {
+export function opcionesDelSelectorDeNivel(clase: Clase, nivelClase: number, opciones: readonly OpcionDeSustitucion[],
+    manuales: ManualesDeLaCampana | null = null): OpcionDelSelectorDeNivel[] {
     return [
         { clave: CLAVE_NIVEL_ESTANDAR, tipo: 'especial', etiqueta: 'Estándar', nombre: `${clase.Nombre} ${toInt(nivelClase)} (nivel estándar)`, extra: '' },
         ...opciones.map((opcion) => {
@@ -682,7 +684,7 @@ export function opcionesDelSelectorDeNivel(clase: Clase, nivelClase: number, opc
                 ...opcion.avisos,
             ].filter((t) => t.length > 0).join(' ');
             return {
-                clave: `sustitucion:${opcion.nivel.Id}`, tipo: 'especial' as const, etiqueta: 'Sustitución',
+                clave: `sustitucion:${opcion.nivel.Id}`, tipo: 'especial' as const, etiqueta: manuales?.marca(opcion.juego) || 'Sustitución',
                 nombre: nombreDeOpcionDeSustitucion(opcion), extra,
                 ...(!opcion.cumple ? { bloqueada: true, motivo: opcion.motivos.join(' · ') } : {}),
             };

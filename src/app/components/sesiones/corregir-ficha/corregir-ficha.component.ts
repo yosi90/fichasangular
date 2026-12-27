@@ -9,6 +9,7 @@ import { CatalogoBuscadorComponent, OpcionCatalogo, opcionesDeCatalogo } from 's
 import { CosteAlAdquirirComponent, faltanPo, saldoEnPo, textoLeFaltanPo } from 'src/app/components/sesiones/coste-al-adquirir/coste-al-adquirir.component';
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
+import { MarcaManualPipe } from 'src/app/components/shared/listado-nombre/marca-manual.pipe';
 import { elegirDoteEnElHueco, empezarLoQueEligeConSusDg, resolverLoQueEligeElCompanero } from 'src/app/components/sesiones/pasos-con-selectores';
 import { obtenerLaMascotaEnElSelector } from 'src/app/components/sesiones/selector-de-mascota';
 import { FaltaRepartoComponent } from 'src/app/components/sesiones/reparto-rangos/falta-reparto.component';
@@ -172,7 +173,7 @@ interface FilaTirada {
 @Component({
     selector: 'app-corregir-ficha',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, FaltaRepartoComponent, RepartoRangosComponent, CatalogoBuscadorComponent, CosteAlAdquirirComponent],
+    imports: [CommonModule, FormsModule, MarcaManualPipe, MatButtonModule, MatIconModule, FaltaRepartoComponent, RepartoRangosComponent, CatalogoBuscadorComponent, CosteAlAdquirirComponent],
     templateUrl: './corregir-ficha.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass', './corregir-ficha.component.sass'],
     providers: [NuevoPersonajeService],
@@ -772,13 +773,13 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
 
     /**
      * Las deidades que se pueden elegir: las oficiales, y las homebrew si la ficha ya lo es y la campaña admite homebrew
-     * (o la que tiene).
+     * (o la que tiene); de un manual que admite su campaña.
      */
     get deidadesElegibles(): DeidadDetalle[] {
         const conHomebrew = ofreceHomebrewALaFicha(this.pj?.Oficial, this.politica);
         const actual = toInt(this.entrada?.personaje?.deidad);
         return this.deidades.filter((d) => toInt(d.Id) === actual
-            || ((d.Oficial !== false || (conHomebrew && !this.superaLasFuentes('deidad', d, 'deidad'))) && !this.rompeDeidadTutelar(d)));
+            || (this.svc.ManualesDeLaCampana?.ofrece(d) !== false && (d.Oficial !== false || (conHomebrew && !this.superaLasFuentes('deidad', d, 'deidad'))) && !this.rompeDeidadTutelar(d)));
     }
 
     /**
@@ -1021,6 +1022,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
                 return;
             const nombre = await obtenerLaMascotaEnElSelector(this.svc, this.selectores, tipo, {
                 monstruos: monstruos ?? [], homebrew: this.pj?.Oficial === false, alineamiento: `${this.pj?.Alineamiento ?? ''}`.trim(),
+                limite: await this.motor.limiteDeSusMascotas(this.svc, tipo),
             });
             if (nombre === null)
                 return;

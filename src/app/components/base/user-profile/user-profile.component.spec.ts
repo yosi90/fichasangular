@@ -1482,7 +1482,7 @@ describe('UserProfileComponent', () => {
         expect(component.gestion.campaignCreatePolicyDraft.maxFuentesHomebrewGeneralesPorPersonaje).toBe(20);
     }));
 
-    it('autocompleta campañas legacy con mínimos 3/1 y persiste el autofix al cargar el detalle', fakeAsync(() => {
+    it('los límites sin poner se quedan sin poner: ni al abrir la campaña ni al guardarla se les inventa un valor', fakeAsync(() => {
         const campanaSvc = TestBed.inject(CampanaService) as jasmine.SpyObj<CampanaService>;
         campanaSvc.getCampaignDetail.and.resolveTo(buildCampaignDetail({
             politicaCreacion: {
@@ -1510,13 +1510,17 @@ describe('UserProfileComponent', () => {
         });
         tick();
 
-        expect(component.gestion.campaignCreatePolicyDraft.tiradaMinimaCaracteristica).toBe(3);
-        expect(component.gestion.campaignCreatePolicyDraft.maxTablasDadosCaracteristicas).toBe(1);
-        expect(campanaSvc.updateCampaign).toHaveBeenCalledWith(7, {
-            politicaCreacion: jasmine.objectContaining({
-                tiradaMinimaCaracteristica: 3,
-                maxTablasDadosCaracteristicas: 1,
-            }),
-        });
+        const limites = { tiradaMinimaCaracteristica: null, nepMaximoPersonajeNuevo: null, maxTablasDadosCaracteristicas: null, maxTiradasPuntosGolpe: null,
+            nepInicialPersonajeNuevo: null, dineroInicialPersonajeNuevo: null, precioMaximoPorObjeto: null, manualesAdmitidos: null };
+        expect(component.gestion.campaignCreatePolicyDraft).toEqual(jasmine.objectContaining(limites));
+        expect(campanaSvc.updateCampaign).not.toHaveBeenCalled();
+
+        component.gestion.onCampaignMinimumRollBlur();
+        component.gestion.onCampaignMaxTablesBlur();
+        component.gestion.onCampaignHpRollsBlur();
+        void component.gestion.guardarCampanaDesdeEditor();
+        tick();
+
+        expect(campanaSvc.updateCampaign).toHaveBeenCalledOnceWith(7, jasmine.objectContaining({ politicaCreacion: jasmine.objectContaining(limites) }));
     }));
 });

@@ -11,7 +11,8 @@ describe('MotorDesdeFichaService.cargarSesionDeJuego', () => {
     const FRASES = { sinPermiso: 'Sin permiso.', sinSesion: 'Sin sesión.' };
     let sesiones: jasmine.SpyObj<SesionesService>;
     let servicio: MotorDesdeFichaService;
-    const motor = {} as NuevoPersonajeService;
+    const motor = jasmine.createSpyObj<NuevoPersonajeService>('NuevoPersonajeService', ['ponerManualesDeLaCampana']);
+    let politica: Record<string, unknown> | null;
 
     const historial = (cambios: Partial<HistorialSesiones> = {}): HistorialSesiones => ({
         idPersonaje: 5, puedeApuntar: true, veNotas: true, rolActor: 'jugador',
@@ -25,9 +26,14 @@ describe('MotorDesdeFichaService.cargarSesionDeJuego', () => {
         sesiones.sesion.and.callFake(async (_id, numero) => ({
             sesion: { numero, estado: 'abierta' } as any, ficha: {}, entrada: { personaje: {} } as any, nivelesPerdidos: [],
         }));
-        const personajes = { fichaDeApi: () => ({ Nombre: 'Brunilda' }) } as unknown as PersonajeService;
+        politica = null;
+        const personajes = {
+            fichaDeApi: () => ({ Nombre: 'Brunilda' }),
+            getDetallesPersonaje: async () => of({ Nombre: 'Brunilda', IdCampana: 7, PoliticaCompra: politica }),
+        } as unknown as PersonajeService;
+        const manuales = { manualesDeAhora: async () => [{ Id: 39, Nombre: 'Libris Mortis' }] };
         const nulos = Array.from({ length: 13 }, () => null as any) as any[];
-        servicio = new (MotorDesdeFichaService as any)(...nulos, sesiones, personajes, null);
+        servicio = new (MotorDesdeFichaService as any)(...nulos, sesiones, personajes, ...nulos.slice(0, 9), manuales);
         spyOn(servicio, 'cargarCatalogos').and.resolveTo();
     });
 
@@ -40,6 +46,18 @@ describe('MotorDesdeFichaService.cargarSesionDeJuego', () => {
         expect(resultado?.cargada.pj.Nombre).toBe('Brunilda');
         expect(sesiones.sesion).toHaveBeenCalledWith(5, 3);
         expect(servicio.cargarCatalogos).toHaveBeenCalledWith(motor);
+    });
+
+    it('lo que deja su campaña es de la ficha de ahora: la de la sesión no lo trae; el motor ofrece solo sus manuales', async () => {
+        politica = { permitirNivelesEpicos: false, manualesAdmitidos: [54], manualesQueUsa: [9] };
+        for (const rolActor of ['jugador', 'master'] as const) {
+            sesiones.historial.and.resolveTo(historial({ rolActor }));
+            const pj = (await servicio.cargarSesionDeJuego(motor, 5, () => true, FRASES))!.cargada.pj;
+            expect([pj.IdCampana, pj.PoliticaCompra as any]).toEqual([7, politica]);
+            const manuales = motor.ponerManualesDeLaCampana.calls.mostRecent().args[0]!;
+            expect([{ Id: 54 }, { Id: 9 }, { Id: 39 }].map((Manual) => manuales.ofrece({ Manual }))).toEqual([true, true, rolActor === 'master']);
+            expect(manuales.admite({ Manual: 'Libris Mortis, Página: 35' })).toBeFalse();
+        }
     });
 
     it('sin poder apuntar, la frase de cada pantalla, sin cargar la sesión; `alLeer` recibe el historial antes', async () => {

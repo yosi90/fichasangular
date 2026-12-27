@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CompaneroMonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { Truco } from 'src/app/interfaces/truco';
+import { ManualesDeLaCampana } from 'src/app/services/utils/manuales-campana';
 import {
     TrucoConMotivo, contextoDeTrucosDelCompanero, motivoTrucoAdicional, porMotivoYNombre, trucosAdicionalesPendientes, trucosQueSeOfrecen,
 } from 'src/app/services/utils/companero-trucos';
@@ -23,6 +24,8 @@ export class SelectorTrucosModalComponent {
     @Input() catalogo: Truco[] = [];
     /** Si se ofrecen también los homebrew (una ficha que ya no es oficial). */
     @Input() incluirHomebrew = false;
+    /** Los manuales de la campaña, para marcarle a su máster lo que no admite. */
+    @Input() manuales: ManualesDeLaCampana | null = null;
 
     /** Los ids de los elegidos, en el orden en que se eligieron. */
     @Output() confirmar = new EventEmitter<number[]>();

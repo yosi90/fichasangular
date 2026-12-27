@@ -21,6 +21,7 @@ import { IdiomaService } from 'src/app/services/idioma.service';
 import Swal from 'sweetalert2';
 import { AppToastService } from 'src/app/services/app-toast.service';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
+import { ManualService } from 'src/app/services/manual.service';
 import { PersonajeService } from 'src/app/services/personaje.service';
 import { PlantillaService } from 'src/app/services/plantilla.service';
 import { RazaService } from 'src/app/services/raza.service';
@@ -68,7 +69,7 @@ describe('DevolverLaVidaComponent (devolver la vida a un muerto viviente, fase 7
                 { provide: UserSettingsService, useValue: {} },
                 { provide: RazaService, useValue: jasmine.createSpyObj<RazaService>('RazaService', ['getRazaSobreBase']) },
                 { provide: SubidaNivelPuertaService, useValue: new SubidaNivelPuertaService() },
-                ...[ClaseService, DoteService, ConjuroService, ConjuroCatalogosService, HabilidadService, IdiomaService, DominioService, PlantillaService,
+                ...[ClaseService, ManualService, DoteService, ConjuroService, ConjuroCatalogosService, HabilidadService, IdiomaService, DominioService, PlantillaService,
                     EscuelaConjurosService, DisciplinaConjurosService, EnemigoPredilectoService, ArmaService, ArmaduraService, GrupoArmaService,
                     GrupoArmaduraService, SubtipoService, DeidadService, MonstruoService, TipoCriaturaService, TrucoService, EquipoService, EspecialService, IncarnumService]
                     .map((provide) => ({ provide, useValue: {} })),

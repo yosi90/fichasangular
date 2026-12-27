@@ -13,13 +13,13 @@
         </mat-form-field>
         <mat-form-field appearance="fill" *ngIf="!metodoFijo">
             <mat-label>Tirada mínima</mat-label>
-            <mat-select [value]="estado.minimoSeleccionado" [disabled]="generadorRestringidoPorCampana" (selectionChange)="onMinimoChange($event.value)">
+            <mat-select [value]="estado.minimoSeleccionado" [disabled]="fijaLaCampana.minimo" (selectionChange)="onMinimoChange($event.value)">
                 <mat-option *ngFor="let minimo of minimos" [value]="minimo">{{minimo}}</mat-option>
             </mat-select>
         </mat-form-field>
         <mat-form-field appearance="fill" *ngIf="!metodoFijo">
             <mat-label>Tablas permitidas</mat-label>
-            <mat-select [value]="estado.tablasPermitidas" [disabled]="generadorRestringidoPorCampana" (selectionChange)="onTablasPermitidasChange($event.value)">
+            <mat-select [value]="estado.tablasPermitidas" [disabled]="fijaLaCampana.tablas" (selectionChange)="onTablasPermitidasChange($event.value)">
                 <mat-option *ngFor="let cantidad of tablasPermitidasOpciones" [value]="cantidad">{{cantidad}}</mat-option>
             </mat-select>
         </mat-form-field>

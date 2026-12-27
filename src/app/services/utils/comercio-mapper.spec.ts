@@ -50,13 +50,14 @@ describe('comercio-mapper (lo que responden las poblaciones, las ventas y los en
     it('la mercancía: lo que no tiene ficha no trae pieza y lo que no se acaba, unidades nulas', () => {
         const pagina = leerMercancia({ ...cabecera, total: 2, tiendas: [], mercancia: [
             { ids: ['4-0-0', '4-0-1'], pieza: { tipo: 'objeto', id: 9, cantidad: 1 }, nombre: 'Bolsa de contención tipo I', precio: 2500, tiendas: ['curiosidades'],
-                magica: true, unidades: 2, nueva: true, seCompraCon: 'mercancia', peso: 15, precioOriginal: 2600, notas: ['con una pista'], maldita: { id: 1, nombre: 'Bolsa devoradora' }, seVaElDia: 25 },
+                magica: true, unidades: 2, nueva: true, seCompraCon: 'mercancia', peso: 15, manuales: [24, 54], precioOriginal: 2600, notas: ['con una pista'], maldita: { id: 1, nombre: 'Bolsa devoradora' }, seVaElDia: 25 },
             { ids: ['nombre:Poni'], pieza: null, nombre: 'Poni', precio: 30, tiendas: ['establo'], magica: false, unidades: null, seCompraCon: 'sinFicha', peso: null },
         ] });
 
         expect(pagina.total).toBe(2);
         expect(pagina.mercancia[0].maldita).toEqual({ nombre: 'Bolsa devoradora' });
         expect(pagina.mercancia[0].precioOriginal).toBe(2600);
+        expect(pagina.mercancia.map((fila) => fila.manuales)).toEqual([[24, 54], []]);
         expect(pagina.mercancia.map((fila) => [fila.seCompraCon, fila.peso])).toEqual([['mercancia', 15], ['sinFicha', null]]);
         expect(pagina.mercancia[1]).toEqual(jasmine.objectContaining({ pieza: null, unidades: null, nueva: false, seVaElDia: null, notas: [], detalle: null }));
     });

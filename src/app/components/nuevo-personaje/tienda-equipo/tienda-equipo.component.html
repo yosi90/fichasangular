@@ -48,6 +48,7 @@
                                 {{fila.item.conjuro.Nombre}}
                                 <span class="creacion-etiqueta" *ngIf="libros.length > 1">{{fila.libro.clase}}</span>
                                 <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="fila.item.conjuro.Oficial === false">Homebrew</span>
+                                <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="fila.item.conjuro | marcaManual: politica.manuales as marca">{{marca}}</span>
                             </td>
                             <td class="tienda-num">{{fila.item.nivel}}</td>
                             <td class="tienda-suave">{{fila.item.conjuro.Escuela.Nombre}}</td>
@@ -90,6 +91,7 @@
                         <td>
                             {{articulo.nombre}}
                             <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="!articulo.oficial">Homebrew</span>
+                            <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="articulo | marcaManual: politica.manuales as marca">{{marca}}</span>
                         </td>
                         <td class="tienda-suave">{{articulo.cifras[0]}}</td>
                         <td class="tienda-suave">{{articulo.cifras[1]}}</td>

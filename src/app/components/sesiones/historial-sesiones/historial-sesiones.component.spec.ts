@@ -10,6 +10,7 @@ import { DeidadService } from 'src/app/services/deidad.service';
 import { DoteService } from 'src/app/services/dote.service';
 import { TrucoService } from 'src/app/services/truco.service';
 import { EquipoService } from 'src/app/services/equipo.service';
+import { ManualService } from 'src/app/services/manual.service';
 import { PersonajeService } from 'src/app/services/personaje.service';
 import { SesionesService, leerHistorial, leerRespuestaSesion } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
@@ -55,6 +56,7 @@ describe('HistorialSesionesComponent', () => {
             providers: [
                 { provide: SesionesService, useValue: sesiones },
                 { provide: ComercioService, useValue: {} },
+                { provide: ManualService, useValue: {} },
                 { provide: ArmaService, useValue: { getArmas: () => of([]) } },
                 { provide: ArmaduraService, useValue: { getArmaduras: () => of([]) } },
                 { provide: EquipoService, useValue: { getMuniciones: () => of([]) } },

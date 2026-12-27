@@ -33,6 +33,8 @@ export class SelectorFamiliarModalComponent {
     /** Las pseudoplantillas del filtro, de los datos (`plantillasFamiliarDisponibles`). */
     @Input() plantillasDisponibles: FamiliarPlantillaOpcion[] = [];
     @Input() incluirHomebrew = false;
+    /** La marca de lo que su campaña no admite y se puede elegir igualmente; `null`, ninguna. */
+    @Input() marcaDe: ((familiar: FamiliarMonstruoDetalle) => string) | null = null;
     @Input() cuposDisponibles = 0;
     /** La cita de la aptitud que da la mascota («(Manual del jugador, pág. 35)»; tanda 8l); vacía sin dato. */
     @Input() cita = '';

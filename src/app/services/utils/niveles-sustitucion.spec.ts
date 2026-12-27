@@ -1,3 +1,4 @@
+import { ManualesDeLaCampana } from './manuales-campana';
 import { normalizeClase } from '../clase.service';
 import {
     AVISO_DOMINIO_POR_ELEGIR, AVISO_NO_VERIFICABLE, ContextoRequisitosSustitucion, ajustarAtaqueBase, ajustarCifras, competenciasQueQuita, conjurosConocidosDelNivel,
@@ -224,6 +225,10 @@ describe('niveles-sustitucion (R8, primera tanda)', () => {
         expect(humano[1].extra).toContain('En lugar de: Dote adicional y Hachas');
         const enano = opcionesDelSelectorDeNivel(guerrero, 1, [{ ...opcion, ...evaluarRequisitosDeSustitucion(juego, 1, contexto(ID_RAZA_ENANO, 'Enano')) }]);
         expect(enano[1].bloqueada).toBeUndefined();
+        expect(enano[1].etiqueta).toBe('Sustitución');
+        const deOtroManual = { ...opcion, juego: { ...juego, Manual: { Id: 39, Nombre: 'Libris Mortis', Pagina: 1 } }, ...evaluarRequisitosDeSustitucion(juego, 1, contexto(ID_RAZA_ENANO, 'Enano')) };
+        const delMaster = opcionesDelSelectorDeNivel(guerrero, 1, [deOtroManual], new ManualesDeLaCampana([54], [], true));
+        expect(delMaster.map((o) => o.etiqueta)).toEqual(['Estándar', 'Manual no admitido']);
         expect(idDeLaClaveDelSelector('sustitucion:11')).toBe(11);
         expect(idDeLaClaveDelSelector(CLAVE_NIVEL_ESTANDAR)).toBeNull();
     });

@@ -46,16 +46,18 @@ describe('politica-campana', () => {
             expect(leerPoliticaCompra('no')).toBeNull();
         });
 
-        it('lee sus ocho campos y la tienda la entiende como la política de la creación', () => {
+        it('lee sus campos y la tienda la entiende como la política de la creación', () => {
             const politica = leerPoliticaCompra({
                 permitirHomebrewGeneral: false, maxFuentesHomebrewGeneralesPorPersonaje: 0, permitirObjetosMagicos: false,
                 permitirObjetosAMedida: true, precioMaximoPorObjeto: 500, permitirCopiarConjuros: false, nepMaximoPersonajeNuevo: 3,
-                permitirIgnorarRestriccionesAlineamiento: true, permitirReciclaje: false,
+                permitirIgnorarRestriccionesAlineamiento: true, permitirReciclaje: false, permitirNivelesEpicos: false,
+                permitirTiendaGeneral: false, manualesAdmitidos: [54, 47], manualesQueUsa: [39],
             });
             expect(politica).toEqual({
                 permitirHomebrewGeneral: false, maxFuentesHomebrewGeneralesPorPersonaje: 0, permitirObjetosMagicos: false,
                 permitirObjetosAMedida: true, precioMaximoPorObjeto: 500, permitirCopiarConjuros: false,
                 permitirIgnorarRestriccionesAlineamiento: true, permitirReciclaje: false, permitirNivelesSustitucion: true,
+                permitirNivelesEpicos: false, permitirTiendaGeneral: false, manualesAdmitidos: [54, 47], manualesQueUsa: [39],
             });
             expect(politicaTienda(politica)).toEqual({ objetosMagicos: false, aMedida: true, precioMaximo: 500, copiarConjuros: false });
             expect(modoHomebrewDeCampana(politica)).toBe('forbidden');
@@ -66,6 +68,7 @@ describe('politica-campana', () => {
                 permitirHomebrewGeneral: true, maxFuentesHomebrewGeneralesPorPersonaje: null, permitirObjetosMagicos: true,
                 permitirObjetosAMedida: true, precioMaximoPorObjeto: null, permitirCopiarConjuros: true,
                 permitirIgnorarRestriccionesAlineamiento: false, permitirReciclaje: true, permitirNivelesSustitucion: true,
+                permitirNivelesEpicos: true, permitirTiendaGeneral: true, manualesAdmitidos: null, manualesQueUsa: null,
             });
         });
     });

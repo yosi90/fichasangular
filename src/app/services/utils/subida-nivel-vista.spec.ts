@@ -13,6 +13,21 @@ describe('cambiosDeLaSubida', () => {
         expect(cambios({}, []).some((f) => f.que === 'Rasgos')).toBeFalse();
     });
 
+    it('dice los rangos con la especialidad de cada habilidad', () => {
+        const Habilidades = [{ Id: 3, Nombre: 'Artesanía', Extra: 'Alfarería' }, { Id: 4, Nombre: 'Artesanía', Extra: 'Herrería' }, { Id: 9, Nombre: 'Trepar', Extra: '' }];
+        const filas = cambios({ Habilidades }, [3, 4, 9].map((idElemento) => ({ tipo: 'rangos', idElemento, valor: 1 })));
+        expect(filas.find((f) => f.que === 'Habilidades')?.ahora).toBe('Artesanía (Alfarería) +1, Artesanía (Herrería) +1, Trepar +1');
+    });
+
+    it('una aptitud que ya tenía sin su extra no es nueva; otra igual, sí, sin repetir el extra que ya dice su nombre', () => {
+        const antes = [{ Nombre: 'Vínculo', Extra: '' }, { Nombre: 'Fuente', Extra: '' }];
+        const filas = cambiosDeLaSubida({
+            antes: personaje({ Claseas: antes }), clase: { Nombre: 'Druida' }, nivelClase: 2, nivelNuevo: 2, pg: null, tirada: null, caras: 8, elecciones: [], nombreConjuro: () => '',
+            despues: personaje({ Claseas: [{ Nombre: 'Vínculo', Extra: 'Compañero animal' }, antes[1], { Nombre: 'Fuente', Extra: 'Fuego' }, { Nombre: 'Compartir (Compañero animal)', Extra: 'Compañero animal' }] }),
+        } as unknown as EntradaCambiosSubida);
+        expect(filas.find((f) => f.que === 'Aptitudes')?.ahora).toBe('Fuente (Fuego), Compartir (Compañero animal)');
+    });
+
     it('una característica que sube por un rasgo no es el incremento del nivel', () => {
         const filas = cambios({ Fuerza: 15, Sabiduria: 16 }, [{ tipo: 'incremento', idElemento: 1, valor: 1 }]);
         expect(filas.find((f) => f.que === 'Fuerza')?.porque).toBe('Incremento del nivel 5');

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ComercioService } from 'src/app/services/comercio.service';
 import { formatoNumero } from 'src/app/services/utils/equipo-texto';
 import { DETALLE_VACIO, crearFila, crearPagina, crearPoblacion } from 'src/testing/comercio';
+import { ManualesDeLaCampana } from 'src/app/services/utils/manuales-campana';
 import { MostradorComponent } from './mostrador.component';
 
 describe('MostradorComponent', () => {
@@ -44,6 +45,19 @@ describe('MostradorComponent', () => {
         expect(raiz().textContent).toContain('En un crítico, más 1d10 de fuego');
         expect(raiz().textContent).toContain('10 o más');
         expect(raiz().textContent).toContain('Ver las 40');
+    });
+
+    it('lo de un manual que su campaña no admite se ve marcado: el jugador no lo añade; su máster, sí', async () => {
+        const raro = { ...anillo, manuales: [24, 31] };
+        comercio.mercancia.and.callFake(async (_campana, _id, filtros) => crearPagina(filtros?.magica ? [raro] : [espada]));
+        for (const master of [false, true]) {
+            await crear({ compra: true, manuales: new ManualesDeLaCampana([24], [], master) });
+            const [suya, otra] = Array.from(raiz().querySelectorAll('tbody tr'));
+            expect(suya.textContent).toContain('Manual no admitido');
+            expect(suya.querySelector<HTMLButtonElement>('.comercio-tabla__acciones button')!.disabled).toBe(!master);
+            expect(otra.textContent).not.toContain('Manual no admitido');
+            expect(otra.querySelector<HTMLButtonElement>('.comercio-tabla__acciones button')!.disabled).toBeFalse();
+        }
     });
 
     it('«Añadir» deja de poderse cuando ya lleva todas las iguales, y con la tienda apagada', async () => {

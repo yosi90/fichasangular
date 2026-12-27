@@ -1582,7 +1582,7 @@ describe('NuevoPersonajeComponent', () => {
         await (component as any).syncSelectedCampaignPolicy();
 
         expect(component.selectedCampaignPolicy?.tiradaMinimaCaracteristica).toBe(3);
-        expect(nuevoPSvc.TieneRestriccionCampanaGenerador).toBeFalse();
+        expect(nuevoPSvc.RestriccionCampanaGenerador).toEqual({ minimo: false, tablas: false });
         expect(nuevoPSvc.EstadoFlujo.generador.minimoSeleccionado).toBe(13);
         expect(nuevoPSvc.EstadoFlujo.generador.tablasPermitidas).toBe(3);
     });
@@ -1617,7 +1617,7 @@ describe('NuevoPersonajeComponent', () => {
 
         await (component as any).syncSelectedCampaignPolicy();
 
-        expect(nuevoPSvc.TieneRestriccionCampanaGenerador).toBeTrue();
+        expect(nuevoPSvc.RestriccionCampanaGenerador).toEqual({ minimo: true, tablas: true });
         expect(nuevoPSvc.EstadoFlujo.generador.minimoSeleccionado).toBe(3);
         expect(nuevoPSvc.EstadoFlujo.generador.tablasPermitidas).toBe(1);
     });
@@ -2579,7 +2579,7 @@ describe('NuevoPersonajeComponent', () => {
         expect(`${swalConfig.title ?? ''}`).toContain('La campaña bloquea continuar');
         expect(`${swalConfig.html ?? ''}`).toContain('no permite homebrew general');
         expect(component.modalCaracteristicasAbierto).toBeFalse();
-        expect(nuevoPSvc.TieneRestriccionCampanaGenerador).toBeFalse();
+        expect(nuevoPSvc.RestriccionCampanaGenerador).toEqual({ minimo: false, tablas: false });
     });
 
     it('deidad permite diferencia de un paso sin conflicto duro', async () => {
@@ -3260,8 +3260,7 @@ describe('NuevoPersonajeComponent', () => {
                 component.catalogoVentajas = [rico];
                 expect(component.campaignForbidsAdvantages).withContext('sin ninguna que ofrecer, el paso no sale').toBe(!master);
                 component.catalogoVentajas = [rico, veloz];
-                const dotes = [{ dote: { Id: 1, Nombre: 'Dote', ...de(39, 'Libris Mortis') } }];
-                expect((component as any).aplicarRestriccionesCampanaADotes(dotes).length).toBe(master ? 1 : 0);
+                expect(nuevoPSvc.ManualesDeLaCampana?.ofrece(de(39, 'Libris Mortis'))).withContext('las dotes las filtra el motor').toBe(master);
 
                 component.Personaje.Conjuros = [{ Id: 9, Nombre: 'Frío de tumba', Manual: 'Libris Mortis' }] as any;
                 const bloqueos: string[] = (component as any).getCampaignCreationValidation().blockers;
@@ -4875,6 +4874,14 @@ describe('NuevoPersonajeComponent', () => {
         await component.continuarDesdeHabilidades();
 
         expect(component.conjurosSeleccionadosActuales.length).toBe(0);
+    });
+
+    it('si unos conjuros se añaden solos y otros se eligen (el libro del mago), dice los que faltan', () => {
+        const entrada = { autoadicion: true, autoadicionadosIds: [1, 2], seleccionManual: true, cupoInicial: { total: 5, porNivel: {} }, cupoPendiente: { total: 3, porNivel: {} } };
+        const conEntrada = spyOnProperty(component, 'entradaConjurosActual').and.returnValue(entrada as any);
+        expect(component.mensajeProgresoConjuros).toBe('Te quedan 3 conjuros por elegir.');
+        conEntrada.and.returnValue({ ...entrada, seleccionManual: false } as any);
+        expect(component.mensajeProgresoConjuros).toBe('Se añadirán automáticamente 2 conjuros.');
     });
 
     it('no duplica mensajes de sin elegibles en la sesión de conjuros', async () => {

@@ -1,5 +1,6 @@
 import { Campana } from 'src/app/interfaces/campaña';
 import { CampaignCreationPolicy, CampaignPurchasePolicy } from 'src/app/interfaces/campaign-management';
+import { normalizarManualesAdmitidos } from 'src/app/services/utils/manuales-campana';
 import { toBoolean, toIntOrNull } from 'src/app/services/utils/normalizacion';
 import { normalizarPrecioMaximoPorPieza } from 'src/app/services/utils/tienda-equipo';
 
@@ -135,5 +136,9 @@ export function leerPoliticaCompra(valor: any): CampaignPurchasePolicy | null {
         permitirIgnorarRestriccionesAlineamiento: toBoolean(valor.permitirIgnorarRestriccionesAlineamiento, false),
         permitirReciclaje: toBoolean(valor.permitirReciclaje, true),
         permitirNivelesSustitucion: toBoolean(valor.permitirNivelesSustitucion, true),
+        permitirNivelesEpicos: toBoolean(valor.permitirNivelesEpicos, true),
+        permitirTiendaGeneral: toBoolean(valor.permitirTiendaGeneral, true),
+        manualesAdmitidos: normalizarManualesAdmitidos(valor.manualesAdmitidos),
+        manualesQueUsa: normalizarManualesAdmitidos(valor.manualesQueUsa),
     };
 }

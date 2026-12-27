@@ -121,7 +121,7 @@
                             <label class="subida__campo">Aprender en su lugar
                                 <select [(ngModel)]="c.aprende" [name]="'aprendeConjuro' + i" [disabled]="c.olvida === null">
                                     <option [ngValue]="null">—</option>
-                                    <option *ngFor="let k of aprendiblesDe(c)" [ngValue]="k.Id">{{k.Nombre}}</option>
+                                    <option *ngFor="let k of aprendiblesDe(c)" [ngValue]="k.Id">{{k.Nombre}}<ng-container *ngIf="(k | marcaManual: svc.ManualesDeLaCampana) as marca"> · {{marca}}</ng-container></option>
                                 </select>
                             </label>
                             <button *ngIf="cambiosConjuros.length > 1" mat-icon-button type="button" [attr.aria-label]="'Quitar el cambio ' + (i + 1)" (click)="quitarCambioConjuro(c)"><mat-icon>close</mat-icon></button>
@@ -431,7 +431,7 @@
                     <label class="subida__campo" *ngIf="olvidado">Aprender en su lugar
                         <select [(ngModel)]="idNuevoIntercambio" name="nuevo">
                             <option [ngValue]="null">—</option>
-                            <option *ngFor="let c of candidatosIntercambio" [ngValue]="c.Id">{{c.Nombre}}</option>
+                            <option *ngFor="let c of candidatosIntercambio" [ngValue]="c.Id">{{c.Nombre}}<ng-container *ngIf="(c | marcaManual: svc.ManualesDeLaCampana) as marca"> · {{marca}}</ng-container></option>
                         </select>
                     </label>
                 </ng-container>

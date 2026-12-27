@@ -184,8 +184,9 @@ export class GeneradorCaracteristicasModalComponent implements AfterViewInit, Do
         this.programarFocoModal();
     }
 
-    get generadorRestringidoPorCampana(): boolean {
-        return this.nuevoPSvc.TieneRestriccionCampanaGenerador;
+    /** Los desplegables que fija la campaña. */
+    get fijaLaCampana(): { minimo: boolean; tablas: boolean; } {
+        return this.nuevoPSvc.RestriccionCampanaGenerador;
     }
 
     get avisoOverrideReglasCampana(): string | null {

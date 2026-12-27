@@ -1,4 +1,4 @@
-import { ManualesDeLaCampana, normalizarManualesAdmitidos, nombresDeManuales } from './manuales-campana';
+import { ManualesDeLaCampana, limiteDeMascotas, manualesDelPersonaje, normalizarManualesAdmitidos, nombresDeManuales } from './manuales-campana';
 import { deManualesNoAdmitidos, elementosConManual } from './personaje-oficialidad';
 
 describe('Los manuales que admite una campaña', () => {
@@ -29,6 +29,33 @@ describe('Los manuales que admite una campaña', () => {
         const compra = master.con([{ Manual: 'Libris Mortis' }, null]);
         expect(compra.ofrece({ Manual: { Id: 39 } })).toBeTrue();
         expect(compra.ofrece({ Manual: { Id: 2 } })).toBeFalse();
+    });
+
+    it('en un personaje guardado valen los de su campaña y los que ya usa; su máster ve marcado lo demás', () => {
+        const politica = { manualesAdmitidos: [54], manualesQueUsa: [39] };
+        const suyos = manualesDelPersonaje(politica, catalogo, false)!;
+        expect([54, 39, 47].map((Id) => suyos.ofrece({ Manual: { Id } }))).toEqual([true, true, false]);
+        expect(suyos.admiteTodos([54, 39])).toBeTrue();
+        expect(suyos.admiteTodos([54, 47])).toBeFalse();
+        expect(suyos.admiteTodos([])).toBeTrue();
+        const delMaster = manualesDelPersonaje(politica, catalogo, true)!;
+        expect(delMaster.ofrece({ Manual: { Id: 47 } })).toBeTrue();
+        expect(delMaster.marca({ Manual: { Id: 47 } })).toBe('Manual no admitido');
+        expect(manualesDelPersonaje({ manualesAdmitidos: null, manualesQueUsa: null }, catalogo, false)).toBeNull();
+        expect(manualesDelPersonaje(null, catalogo, false)).toBeNull();
+    });
+
+    it('el familiar y el compañero cuentan por su manual y el de su plantilla; la montura, no', () => {
+        const plantillas = [{ Id: 7, Nombre: 'Celestial', Manual: { Id: 47 } }, { Id: 8, Nombre: 'Espectral', Manual: { Id: 39 } }];
+        const lobo = { Nombre: 'Lobo', Manual: { Id: 47 } };
+        const criaturas = [lobo, { ...lobo, Plantilla: { Id: 7 } }, { ...lobo, Plantilla: { Id: 8 } }, { Nombre: 'Rata', Manual: { Id: 39 } }];
+        const limite = limiteDeMascotas('companero', jugador, plantillas)!;
+        expect(criaturas.map((una) => limite.ofrece(una))).toEqual([true, true, false, false]);
+        const marcado = limiteDeMascotas('familiar', master, plantillas)!;
+        expect(criaturas.map((una) => marcado.ofrece(una))).toEqual([true, true, true, true]);
+        expect(criaturas.map((una) => marcado.marca(una))).toEqual(['', '', 'Manual no admitido', 'Manual no admitido']);
+        expect(limiteDeMascotas('montura', jugador, plantillas)).toBeNull();
+        expect(limiteDeMascotas('companero', null, plantillas)).toBeNull();
     });
 
     it('los de una política: sin repetir; ninguno, cualquiera', () => {

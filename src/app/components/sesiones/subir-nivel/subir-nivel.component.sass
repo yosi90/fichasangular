@@ -294,4 +294,25 @@
         font-size: 14px
 
         th, td
-            padding: 6px 8px
+            padding: 6px 4px
+
+            &:first-child
+                padding-left: 0
+
+            &:last-child
+                padding-right: 0
+
+        thead th
+            letter-spacing: 0
+
+        tbody th
+            overflow-wrap: anywhere
+
+        // Lo que llevan las celdas, debajo de su nombre y sin pasar de su ancho: los botones no se salen de la tarjeta.
+        .subida__campo--en-linea
+            display: flex
+            margin: 4px 0 0
+
+            select
+                width: 100%
+                min-width: 0

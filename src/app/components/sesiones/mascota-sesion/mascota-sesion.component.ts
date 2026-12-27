@@ -424,6 +424,7 @@ export class MascotaSesionComponent implements OnInit, OnDestroy {
     private async elegirEnElSelector(monstruos: MonstruoDetalle[]): Promise<boolean> {
         const nombre = await obtenerLaMascotaEnElSelector(this.svc, this.selectores, this.mascota, {
             monstruos, homebrew: this.conHomebrew, alineamiento: `${this.pj?.Alineamiento ?? ''}`.trim(),
+            limite: await this.motor.limiteDeSusMascotas(this.svc, this.mascota),
         });
         if (nombre === null)
             return false;

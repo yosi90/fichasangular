@@ -1,3 +1,4 @@
+import { ManualesDeLaCampana } from './utils/manuales-campana';
 import { GeneradorAutoCuestionario, NuevoPersonajeService } from './nuevo-personaje.service';
 import { Clase, ClaseEspecialMascota } from '../interfaces/clase';
 import { DeidadDetalle } from '../interfaces/deidad';
@@ -493,13 +494,18 @@ describe('NuevoPersonajeService (generador)', () => {
         expect(service.EstadoFlujo.generador.asignaciones.Fuerza).not.toBeNull();
     });
 
-    it('usa fallback conservador 3/1 cuando la campaña no aporta política completa', () => {
+    it('lo que la campaña no limita (sin dato o `null`) se queda como sin campaña, cada cosa por su lado', () => {
         const service = new NuevoPersonajeService();
+        const { minimoSeleccionado, tablasPermitidas } = service.EstadoFlujo.generador;
+        for (const restriccion of [{}, { tiradaMinimaCaracteristica: null, maxTablasDadosCaracteristicas: null }]) {
+            service.aplicarRestriccionCampanaGenerador(restriccion);
+            expect(service.RestriccionCampanaGenerador).toEqual({ minimo: false, tablas: false });
+            expect(service.EstadoFlujo.generador).toEqual(jasmine.objectContaining({ minimoSeleccionado, tablasPermitidas }));
+        }
 
-        service.aplicarRestriccionCampanaGenerador({});
-
-        expect(service.EstadoFlujo.generador.minimoSeleccionado).toBe(3);
-        expect(service.EstadoFlujo.generador.tablasPermitidas).toBe(1);
+        service.aplicarRestriccionCampanaGenerador({ tiradaMinimaCaracteristica: null, maxTablasDadosCaracteristicas: 1 });
+        expect(service.RestriccionCampanaGenerador).toEqual({ minimo: false, tablas: true });
+        expect(service.EstadoFlujo.generador).toEqual(jasmine.objectContaining({ minimoSeleccionado, tablasPermitidas: 1 }));
     });
 
     it('evaluarCuestionarioAuto aplica suelo de constitución y activa Q4 cuando hay empate cercano', () => {
@@ -9614,6 +9620,21 @@ describe('NuevoPersonajeService (dotes repetibles con extra)', () => {
             Prerrequisitos: {},
         };
     }
+
+    it('no ofrece las dotes de un manual que la campaña no admite, salvo a su máster y para una mascota', () => {
+        const svc = new NuevoPersonajeService();
+        const dote = { ...crearDoteRepetibleConExtras(), Manual: { Id: 39, Nombre: 'Libris Mortis', Pagina: 20 } };
+        svc.setCatalogoDotes([dote]);
+        (svc as any).dotesPendientes = [{ id: 1, fuente: 'nivel', origen: 'Nivel 3', tipoPermitido: null, estado: 'pendiente' }];
+        const ofrecidas = () => svc.obtenerCandidatosDotePendiente(1).map((candidato) => candidato.dote.Id);
+        expect(ofrecidas()).toEqual([77]);
+        svc.ponerManualesDeLaCampana(new ManualesDeLaCampana([54], [], false));
+        expect(ofrecidas()).toEqual([]);
+        const suyas = (fuente: string) => svc.manualesDeLaDotePendiente({ fuente } as any);
+        expect([suyas('nivel'), suyas('companero')]).toEqual([svc.ManualesDeLaCampana, null]);
+        svc.ponerManualesDeLaCampana(new ManualesDeLaCampana([54], [], true));
+        expect(ofrecidas()).toEqual([77]);
+    });
 
     it('no permite repetir el mismo extra cuando la dote exige repeticion con extra distinto', () => {
         const svc = new NuevoPersonajeService();

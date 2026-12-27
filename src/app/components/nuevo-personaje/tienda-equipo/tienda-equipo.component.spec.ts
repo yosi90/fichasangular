@@ -1,6 +1,6 @@
 import { fakeAsync, tick } from '@angular/core/testing';
 import { SimpleChange } from '@angular/core';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { normalizeArma } from 'src/app/services/arma.service';
 import { normalizeArmadura } from 'src/app/services/armadura.service';
@@ -120,6 +120,26 @@ describe('TiendaEquipoComponent', () => {
         component.cambiarSeccion('especifica');
         expect(equipoSvc.getObjetos).toHaveBeenCalledWith({ q: null, limit: 100, offset: 0, especificas: true });
     }));
+
+    it('pide las páginas que hagan falta hasta llenar la tabla con lo que admite su campaña; si una falla, se queda con lo leído', () => {
+        const pagina = (desde: number, idManual: number) => Array.from({ length: 100 }, (_, i) => normalizeObjeto(
+            crearObjetoApi({ Id: desde + i, Nombre: `Objeto ${desde + i}`, Precio: 10, Manual: { Id: idManual, Nombre: 'Uno', Pagina: 1 } })));
+        const paginas = [pagina(0, 9), [...pagina(100, 9).slice(0, 60), ...pagina(160, 54).slice(0, 40)], pagina(200, 54), pagina(300, 54)];
+        equipoSvc.getObjetos.and.callFake((filtros) => of({ items: paginas[(filtros?.offset ?? 0) / 100], total: 400, hayMas: true }));
+        abrir();
+        component.politica = { ...component.politica, manuales: new ManualesDeLaCampana([54], [], false) };
+        component.cambiarSeccion('objeto');
+        expect(equipoSvc.getObjetos.calls.allArgs().map(([filtros]) => filtros!.offset)).toEqual([0, 100, 200]);
+        expect(component.opciones.length).toBe(60);
+        expect(component.opciones.every((uno) => (uno.Manual as any).Id === 54)).toBeTrue();
+        expect(component.cargandoObjetos).toBeFalse();
+
+        equipoSvc.getObjetos.and.callFake((filtros) => filtros?.offset === 200
+            ? throwError(() => new Error('sin red')) : of({ items: paginas[(filtros?.offset ?? 0) / 100], total: 400, hayMas: true }));
+        component.cambiarSeccion('objeto');
+        expect(component.opciones.length).toBe(40);
+        expect(component.cargandoObjetos).toBeFalse();
+    });
 
     it('las pestañas son una lista con condición: sin objetos mágicos no salen las específicas', () => {
         abrir();

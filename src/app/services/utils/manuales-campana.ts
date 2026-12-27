@@ -1,5 +1,7 @@
 import { nombreDeManual } from 'src/app/components/detalles/ficha/ficha';
+import { CampaignPurchasePolicy } from 'src/app/interfaces/campaign-management';
 import { Manual } from 'src/app/interfaces/manual';
+import { TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { normalizarTexto, toInt } from './normalizacion';
 
 /** Lo que hace falta de un elemento para saber de qué manual es: su referencia (con id) o, en la raza y el conjuro, su nombre con la página. */
@@ -12,9 +14,9 @@ export interface ConManual {
 export const MARCA_MANUAL_NO_ADMITIDO = 'Manual no admitido';
 
 /**
- * Los manuales de los que puede salir lo de un personaje nuevo (`politicaCreacion.manualesAdmitidos`), con la misma regla
- * que la API (`utils/manuales_de_campana.py`, `400 manual_no_admitido`): cuenta todo lo que se elige y tiene manual, oficial
- * o no; lo que no lo tiene, no. Es el único filtro por manual de la creación: lo miran todos sus pasos, y el motor.
+ * Los manuales de los que puede salir lo de un personaje (`politicaCreacion.manualesAdmitidos`), con la misma regla que la
+ * API (`utils/manuales_de_campana.py`, `400 manual_no_admitido`): cuenta todo lo que se elige y tiene manual, oficial o no;
+ * lo que no lo tiene, no. Es el único filtro por manual: lo miran la creación, las sesiones y el motor.
  */
 export class ManualesDeLaCampana {
     private readonly admitidos: ReadonlySet<number>;
@@ -30,6 +32,11 @@ export class ManualesDeLaCampana {
     admite(elemento: ConManual | null | undefined): boolean {
         const id = this.idDelManual(elemento?.Manual);
         return id <= 0 || this.admitidos.has(id);
+    }
+
+    /** Lo que sale de varios a la vez, por sus `idManual`: una pieza con su material y sus aptitudes. */
+    admiteTodos(ids: readonly number[]): boolean {
+        return ids.every((id) => this.admite({ Manual: { Id: id } }));
     }
 
     /** Si se le ofrece a quien crea el personaje. */
@@ -65,6 +72,42 @@ export class ManualesDeLaCampana {
         const nombre = nombreDeManual(manual);
         return nombre ? this.idPorNombre.get(normalizarTexto(nombre, true)) ?? 0 : 0;
     }
+}
+
+/**
+ * Los de un personaje guardado, para lo que consigue después: los que admite su campaña y los que ya usa, que le valen
+ * igual. `null`, cualquiera. `saltable`, si apunta el máster.
+ */
+export function manualesDelPersonaje(politica: Partial<Pick<CampaignPurchasePolicy, 'manualesAdmitidos' | 'manualesQueUsa'>> | null | undefined,
+    catalogo: readonly Pick<Manual, 'Id' | 'Nombre'>[], saltable: boolean): ManualesDeLaCampana | null {
+    const admitidos = politica?.manualesAdmitidos;
+    return admitidos?.length ? new ManualesDeLaCampana([...admitidos, ...(politica?.manualesQueUsa ?? [])], catalogo, saltable) : null;
+}
+
+export function unirMarcas(...marcas: (string | undefined)[]): string {
+    return marcas.filter(Boolean).join(' · ');
+}
+
+/** Qué mascotas se ofrecen y cuáles van marcadas para quien se puede saltar la regla. */
+export interface LimiteDeMascotas {
+    ofrece(criatura: ConManual): boolean;
+    marca(criatura: ConManual): string;
+}
+
+/**
+ * El familiar y el compañero cuentan por su manual y por el de su plantilla. La montura no cuenta, como en la API: `null`,
+ * como sin manuales que mirar.
+ */
+export function limiteDeMascotas(tipo: TipoDeMascota, manuales: ManualesDeLaCampana | null,
+    plantillas: readonly (ConManual & { Id: number; })[]): LimiteDeMascotas | null {
+    if (!manuales || tipo === 'montura')
+        return null;
+    const porId = new Map(plantillas.map((plantilla) => [toInt(plantilla.Id), plantilla]));
+    const suPlantilla = (criatura: ConManual) => porId.get(toInt((criatura as { Plantilla?: { Id?: number; }; }).Plantilla?.Id));
+    return {
+        ofrece: (criatura) => manuales.ofrece(criatura) && manuales.ofrece(suPlantilla(criatura)),
+        marca: (criatura) => manuales.marca(criatura) || manuales.marca(suPlantilla(criatura)),
+    };
 }
 
 /** Los `manualesAdmitidos` de una política: ids sin repetir, o `null` (cualquiera) sin dato o sin ninguno. */

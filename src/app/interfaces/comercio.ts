@@ -176,6 +176,8 @@ export interface FilaMercancia {
     precio: number;
     /** Lo que pesa una, en libras; `null` si no se sabe. */
     peso: number | null;
+    /** Los `idManual` de los que sale: los que mira la compra si la campaña los limita. */
+    manuales: number[];
     tiendas: string[];
     magica: boolean;
     /** `null`: las que hagan falta. */

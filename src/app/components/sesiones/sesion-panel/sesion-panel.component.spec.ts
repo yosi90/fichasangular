@@ -17,6 +17,7 @@ import { ConjuroService } from 'src/app/services/conjuro.service';
 import { DeidadService } from 'src/app/services/deidad.service';
 import { DoteService } from 'src/app/services/dote.service';
 import { EquipoService } from 'src/app/services/equipo.service';
+import { ManualService } from 'src/app/services/manual.service';
 import { MonstruoService } from 'src/app/services/monstruo.service';
 import { TamanoService } from 'src/app/services/tamano.service';
 import { PersonajeService } from 'src/app/services/personaje.service';
@@ -103,6 +104,7 @@ describe('SesionPanelComponent', () => {
                 { provide: ConjuroService, useValue: { getConjuros: () => of([BOLA_DE_FUEGO]) } },
                 { provide: ComercioService, useValue: comercio },
                 { provide: BotinService, useValue: {} },
+                { provide: ManualService, useValue: { manualesDeAhora: async () => [{ Id: 39, Nombre: 'Libris Mortis' }] } },
                 { provide: MonstruoService, useValue: { getMonstruosIndice: () => of([]) } },
                 { provide: TamanoService, useValue: { getTamanos: () => of([]) } },
                 {
@@ -440,7 +442,7 @@ describe('SesionPanelComponent', () => {
         expect(tienda.regla.sugerido).toBe(132);
         expect(tienda.titulo).toBe('Sesión 1: comprar, vender o encargar');
         // Sin campaña (`politicaCompra: null`), todo.
-        expect(tienda.politica).toEqual(POLITICA_TIENDA_LIBRE);
+        expect(tienda.politica).toEqual({ ...POLITICA_TIENDA_LIBRE, manuales: null });
         expect(tienda.soloOficial).toBeFalse();
         // Con su escuela y sus descriptores: de ellos dependen las gemas que se ofrecen para una varita.
         expect(tienda.conjuros).toEqual([BOLA_DE_FUEGO]);
@@ -483,17 +485,17 @@ describe('SesionPanelComponent', () => {
 
             component.elegirTipo('comprar');
             await estable();
-            expect(tiendaAbierta()!.politica).toEqual({ objetosMagicos: false, aMedida: false, precioMaximo: 500, copiarConjuros: false });
+            expect(tiendaAbierta()!.politica).toEqual({ objetosMagicos: false, aMedida: false, precioMaximo: 500, copiarConjuros: false, manuales: null });
             expect(tiendaAbierta()!.soloOficial).toBeTrue();
             tiendaAbierta()!.cancelar.emit();
             await estable();
 
-            // El botín o regalo no se compra: la API no mira ahí los límites de la tienda, solo lo homebrew.
+            // El botín o regalo no se compra: la API no mira ahí los límites de la tienda, solo lo homebrew y los manuales.
             component.elegirTipo('objeto');
             await component.apuntar();
             await estable();
             expect(tiendaAbierta()!.modo).toBe('botin');
-            expect(tiendaAbierta()!.politica).toEqual(POLITICA_TIENDA_LIBRE);
+            expect(tiendaAbierta()!.politica).toEqual({ ...POLITICA_TIENDA_LIBRE, manuales: null });
             expect(tiendaAbierta()!.soloOficial).toBeTrue();
         });
 
@@ -505,8 +507,39 @@ describe('SesionPanelComponent', () => {
 
             component.elegirTipo('comprar');
             await estable();
-            expect(tiendaAbierta()!.politica).toEqual(POLITICA_TIENDA_LIBRE);
+            expect(tiendaAbierta()!.politica).toEqual({ ...POLITICA_TIENDA_LIBRE, manuales: null });
             expect(tiendaAbierta()!.soloOficial).toBeFalse();
+        });
+
+        it('con los manuales limitados, la compra, el botín, el libro y los trucos salen de los suyos y de los que ya usa; su máster ve marcado lo demás', async () => {
+            const politicaCompra = { permitirCopiarConjuros: true, manualesAdmitidos: [54], manualesQueUsa: [9] };
+            const conjuros = [
+                { Id: 1, Nombre: 'Luz de las hadas', Oficial: true, Manual: 'Manual del jugador, Página: 1', Nivel_clase: [{ Id_clase: 6, Nivel: 1 }] },
+                { Id: 2, Nombre: 'Luz de tumba', Oficial: true, Manual: 'Libris Mortis, Página: 65', Nivel_clase: [{ Id_clase: 6, Nivel: 1 }] },
+            ];
+            for (const master of [false, true]) {
+                crear({ pj: ficha(0, { idCampana: 2, politicaCompra }), clases: [mago], controlaAlineamiento: master });
+                await estable();
+                expect([54, 9, 39].map((Id) => component.manuales!.ofrece({ Manual: { Id } }))).toEqual([true, true, master]);
+
+                (component as any).conjurosCatalogo = conjuros;
+                component.elegirTipo('libro');
+                component.busquedaConjuro = 'luz';
+                fixture.detectChanges();
+                expect(component.conjurosDelLibro.map((item) => item.conjuro.Id)).toEqual(master ? [1, 2] : [1]);
+                expect(limpio(elemento().querySelector('.sesion__conjuros')).includes('Manual no admitido')).toBe(master);
+
+                component.elegirTipo('comprar');
+                await estable();
+                expect(tiendaAbierta()!.politica.manuales).toBe(component.manuales);
+                tiendaAbierta()!.cancelar.emit();
+                await estable();
+                component.elegirTipo('objeto');
+                await component.apuntar();
+                await estable();
+                expect(tiendaAbierta()!.politica.manuales).toBe(component.manuales);
+                fixture.destroy();
+            }
         });
 
         it('«Conjuro al libro» sale solo si la campaña deja copiar conjuros, y sin homebrew ofrece solo los oficiales', () => {

@@ -203,7 +203,7 @@ export function huecosDeNivelSustitucion(motor: NuevoPersonajeService, permiteSu
             return;
         const idClase = toInt(clase.Id);
         for (let n = 1; n <= toInt(entrada?.Nivel); n++) {
-            const juegos = opcionesDeSustitucion(clase, n);
+            const juegos = opcionesDeSustitucion(clase, n).filter((o) => motor.ManualesDeLaCampana?.ofrece(o.juego) !== false);
             const tiene = motor.sustitucionDelNivelDeClase(clase, n);
             if (juegos.length < 1 && !tiene)
                 continue;

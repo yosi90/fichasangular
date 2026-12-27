@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges } from '@angular/core';
-import { Subject, Subscription, catchError, defer, forkJoin, of, switchMap, take, timer } from 'rxjs';
+import { Observable, Subject, Subscription, catchError, concat, defer, forkJoin, of, switchMap, take, timer } from 'rxjs';
 import { DatoFranja } from 'src/app/components/detalles/ficha';
 import { AplicacionMaterial, EncantamientoDetalle, FiltrosObjetos, MaterialDetalle } from 'src/app/interfaces/equipo';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -40,6 +40,8 @@ import {
 } from 'src/app/services/utils/tienda-equipo';
 
 const MAXIMO_OPCIONES = 60;
+/** Los objetos que da la API en cada página (su máximo). */
+const OBJETOS_POR_PAGINA = 100;
 /** Los conjuros que se enseñan a la vez en «Conjuros para el libro» (el mago puede tener cientos): se busca o se filtra por nivel. */
 const MAXIMO_CONJUROS = 150;
 
@@ -156,20 +158,14 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
             switchMap(({ q, espera, especificas }) => {
                 this.cargandoObjetos = true;
                 this.errorObjetos = '';
-                const filtros: FiltrosObjetos = { q: q || null, limit: 100, offset: 0, especificas };
+                const filtros: FiltrosObjetos = { q: q || null, limit: OBJETOS_POR_PAGINA, especificas };
                 if (!this.politica.objetosMagicos)
                     filtros.categoria = 'mundano';
-                const pedir = defer(() => this.equipoSvc.getObjetos(filtros)).pipe(
-                    catchError(() => {
-                        this.errorObjetos = 'No se pudieron cargar los objetos.';
-                        return of({ items: [], total: 0, hayMas: false });
-                    }),
-                );
-                return espera > 0 ? timer(espera).pipe(switchMap(() => pedir)) : pedir;
+                return espera > 0 ? timer(espera).pipe(switchMap(() => this.reunirObjetos(filtros))) : this.reunirObjetos(filtros);
             }),
-        ).subscribe((pagina) => {
-            this.objetos = pagina.items.map((objeto) => articuloDeObjeto(objeto));
-            this.cargandoObjetos = false;
+        ).subscribe(({ objetos, faltan }) => {
+            this.objetos = objetos;
+            this.cargandoObjetos = faltan;
         }));
         // Lo que hace falta para configurar una pieza a medida: los materiales con sus costes, las aptitudes y a qué
         // piezas se aplica cada coste. Sin ellos, solo se puede elegir la mejora.
@@ -182,6 +178,23 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
             this.aptitudes = aptitudes;
             this.aplicaciones = aplicaciones?.Aplicaciones_material ?? [];
         }));
+    }
+
+    /** Las páginas que hagan falta para llenar la tabla con lo que se le ofrece: la API no filtra por lo que admite su campaña. */
+    private reunirObjetos(filtros: FiltrosObjetos, reunidos: ArticuloTienda[] = []): Observable<{ objetos: ArticuloTienda[]; faltan: boolean; }> {
+        return defer(() => this.equipoSvc.getObjetos({ ...filtros, offset: reunidos.length })).pipe(
+            catchError(() => {
+                this.errorObjetos = 'No se pudieron cargar los objetos.';
+                return of({ items: [], total: 0, hayMas: false });
+            }),
+            switchMap((pagina) => {
+                const objetos = [...reunidos, ...pagina.items.map((objeto) => articuloDeObjeto(objeto))];
+                const faltan = pagina.hayMas && pagina.items.length > 0
+                    && objetos.filter((articulo) => this.seOfrece(articulo)).length < MAXIMO_OPCIONES;
+                const hasta = of({ objetos, faltan });
+                return faltan ? concat(hasta, this.reunirObjetos(filtros, objetos)) : hasta;
+            }),
+        );
     }
 
     ngOnChanges(changes: SimpleChanges): void {
@@ -269,10 +282,14 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
         const desdeApi = this.seccion === 'objeto' || this.seccion === 'especifica';
         const fuente = desdeApi ? this.objetos : this.articulos.filter((articulo) => articulo.tipo === this.seccion);
         return fuente
-            .filter((articulo) => sePuedeComprar(articulo) && (!this.soloOficial || articulo.oficial) && this.admiteSuManual(articulo))
-            .filter((articulo) => this.politica.objetosMagicos || !articulo.magico)
+            .filter((articulo) => this.seOfrece(articulo))
             .filter((articulo) => desdeApi || this.encajaConLaBusqueda(articulo.nombre, articulo.categoria))
             .slice(0, MAXIMO_OPCIONES);
+    }
+
+    private seOfrece(articulo: ArticuloTienda): boolean {
+        return sePuedeComprar(articulo) && (!this.soloOficial || articulo.oficial) && this.admiteSuManual(articulo)
+            && (this.politica.objetosMagicos || !articulo.magico);
     }
 
     private admiteSuManual(elemento: ConManual): boolean {

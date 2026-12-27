@@ -6,7 +6,8 @@ import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service'
 import { MAX_TIRADAS_PUNTOS_GOLPE } from 'src/app/services/utils/puntos-golpe';
 import { HuecoDeSelectores } from './hueco-selectores';
 import { SelectorClaseOpcionalModalComponent } from 'src/app/components/nuevo-personaje/selector-clase-opcional-modal/selector-clase-opcional-modal.component';
-import { CatalogosDelNivel, resolverDotesPendientes, resolverIncrementoPendiente, tiradasPermitidasDe, tomarNivelDeClase } from './pasos-con-selectores';
+import { ManualesDeLaCampana } from 'src/app/services/utils/manuales-campana';
+import { CatalogosDelNivel, clasesParaElNivel, resolverDotesPendientes, resolverIncrementoPendiente, tiradasPermitidasDe, tomarNivelDeClase } from './pasos-con-selectores';
 
 describe('pasos-con-selectores (la subida y la adquisición de una plantilla)', () => {
     const entrada = (personaje: Record<string, unknown>) => ({ personaje } as any);
@@ -46,11 +47,26 @@ describe('pasos-con-selectores (la subida y la adquisición de una plantilla)', 
         });
     });
 
+    describe('clasesParaElNivel', () => {
+        it('las de un manual que su campaña no admite, solo si ya las tiene o a su máster, marcadas', () => {
+            const clase = (Nombre: string, Id: number) => ({ Nombre, Oficial: true, Manual: { Id } });
+            const ofrecidas = (master: boolean) => clasesParaElNivel({
+                PersonajeCreacion: { desgloseClases: [{ Nombre: 'Caminante', Nivel: 2 }] },
+                catalogoClases: [clase('Guerrero', 54), clase('Caminante', 39), clase('Totemista', 31)],
+                ManualesDeLaCampana: new ManualesDeLaCampana([54, 39], [], master),
+                enUnaPasada: (accion: () => unknown) => accion(),
+                evaluarClaseParaSeleccion: () => ({ estado: 'eligible', razones: [] }),
+            } as any, true).map((una) => [una.clase.Nombre, una.siguienteNivel, una.marca]);
+            expect(ofrecidas(false)).toEqual([['Caminante', 3, ''], ['Guerrero', 1, '']]);
+            expect(ofrecidas(true)).toEqual([['Caminante', 3, ''], ['Guerrero', 1, ''], ['Totemista', 1, 'Manual no admitido']]);
+        });
+    });
+
     describe('resolverDotesPendientes', () => {
         function motor(pendientes: Array<{ id: number; }>, candidatos: Record<number, any[]>) {
             const cola = [...pendientes];
             const svc = jasmine.createSpyObj<NuevoPersonajeService>('NuevoPersonajeService',
-                ['getSiguienteDotePendiente', 'obtenerCandidatosDotePendiente', 'omitirDotePendiente', 'getDotesPendientes', 'aplicarDotePendiente']);
+                ['getSiguienteDotePendiente', 'manualesDeLaDotePendiente', 'obtenerCandidatosDotePendiente', 'omitirDotePendiente', 'getDotesPendientes', 'aplicarDotePendiente']);
             svc.getSiguienteDotePendiente.and.callFake(() => cola[0] as any ?? null);
             svc.obtenerCandidatosDotePendiente.and.callFake((id: number) => candidatos[id] ?? []);
             svc.omitirDotePendiente.and.callFake(() => { cola.shift(); return true as any; });

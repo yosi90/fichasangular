@@ -8,9 +8,11 @@ import Swal from 'sweetalert2';
 import { NuevoTesoroComponent } from 'src/app/components/botin/nuevo-tesoro/nuevo-tesoro.component';
 import { ResultadoApunte, TiendaDeSesion } from 'src/app/components/comercio/tienda-de-sesion';
 import { TiendaSesionComponent } from 'src/app/components/sesiones/tienda-sesion/tienda-sesion.component';
+import { MarcaManualPipe } from 'src/app/components/shared/listado-nombre/marca-manual.pipe';
 import { Clase } from 'src/app/interfaces/clase';
 import { Conjuro } from 'src/app/interfaces/conjuro';
 import { Dote } from 'src/app/interfaces/dote';
+import { Manual } from 'src/app/interfaces/manual';
 import { CompaneroMonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { ConsumoDePieza, PersonajeCompraRequestDto, PersonajeEquipoPiezaDto } from 'src/app/interfaces/personajes-api';
@@ -38,6 +40,7 @@ import { CatalogoTiendaService } from 'src/app/services/catalogo-tienda.service'
 import { ComercioService } from 'src/app/services/comercio.service';
 import { DeidadService } from 'src/app/services/deidad.service';
 import { DoteService } from 'src/app/services/dote.service';
+import { ManualService } from 'src/app/services/manual.service';
 import { SesionesService, esSesionDesactualizada } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { TrucoService } from 'src/app/services/truco.service';
@@ -53,6 +56,7 @@ import { nombreConConjuro, textoConSigno, textoPrecio } from 'src/app/services/u
 import { conjuroVetado, LanzadorDeConjuros, lanzadorDeConjuros } from 'src/app/services/utils/conjuros-vetados';
 import { buildIdentidadPrerrequisitos } from 'src/app/services/utils/identidad-prerrequisitos';
 import { nivelLanzadorMinimo, precioCopiaLibro } from 'src/app/services/utils/libro-conjuros';
+import { ManualesDeLaCampana, manualesDelPersonaje } from 'src/app/services/utils/manuales-campana';
 import { esEpico } from 'src/app/services/utils/niveles-epicos';
 import { normalizarTexto, redondearCentesimas, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
@@ -136,7 +140,7 @@ const AVISO_DESACTUALIZADA = 'Otra persona ha apuntado algo en esta sesión mien
     selector: 'app-sesion-panel',
     templateUrl: './sesion-panel.component.html',
     styleUrls: ['./sesion-panel.component.sass'],
-    imports: [FormsModule, MatButtonModule, MatIconModule],
+    imports: [FormsModule, MarcaManualPipe, MatButtonModule, MatIconModule],
 })
 export class SesionPanelComponent implements OnChanges, OnDestroy {
     /** La ficha de ahora (su equipo para usarlo, su dinero, sus clases y su penalización de PX). */
@@ -236,6 +240,9 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             } };
         return this.textosMemo.textos;
     }
+    /** De qué manuales puede salir lo que consigue; `null`, de cualquiera. Los del máster, para marcarlos. */
+    manuales: ManualesDeLaCampana | null = null;
+    private manualesListos: Promise<void> = Promise.resolve();
     private trucosCatalogo: Truco[] | null = null;
     private dotesCatalogo: Dote[] | null = null;
 
@@ -257,6 +264,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         private deidadSvc: DeidadService,
         private trucoSvc: TrucoService,
         private doteSvc: DoteService,
+        private manualSvc: ManualService,
     ) { }
 
     ngOnChanges(changes: SimpleChanges): void {
@@ -264,6 +272,8 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             this.ponerSesion(this.sesion);
         if (changes['experiencia'])
             this.exp = this.experiencia;
+        if (changes['pj'] || changes['controlaAlineamiento'])
+            this.manualesListos = this.leerManuales();
         // La ficha vuelta a leer tras apuntar: su equipo, en las tiendas.
         if (changes['pj'])
             this.tiendas?.refrescar();
@@ -271,6 +281,16 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
 
     ngOnDestroy(): void {
         this.cerrarTienda();
+    }
+
+    private async leerManuales(): Promise<void> {
+        const poner = (catalogo: Manual[]) => {
+            this.manuales = manualesDelPersonaje(this.pj?.PoliticaCompra, catalogo, this.esMaster);
+        };
+        poner([]);
+        // Los conjuros dicen el suyo por su nombre: sin el catálogo no se sabe cuál es.
+        if (this.manuales)
+            poner(await this.manualSvc.manualesDeAhora());
     }
 
     // Lo que se ve
@@ -283,6 +303,10 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     private get idCampana(): number | null {
         const id = toInt(this.pj?.IdCampana);
         return id > 0 ? id : null;
+    }
+
+    private get esMaster(): boolean {
+        return this.controlaAlineamiento && this.idCampana !== null;
     }
 
     get abierta(): boolean {
@@ -368,10 +392,10 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
 
     /**
      * Lo que deja comprar su campaña (`PoliticaCompra` de la ficha; sin campaña, todo), leído como en la tienda de la
-     * creación: objetos mágicos, a medida, el precio por pieza y copiar conjuros al libro.
+     * creación: objetos mágicos, a medida, el precio por pieza, copiar conjuros al libro y los manuales.
      */
     get politica(): PoliticaTienda {
-        return politicaTienda(this.pj?.PoliticaCompra);
+        return { ...politicaTienda(this.pj?.PoliticaCompra), manuales: this.manuales };
     }
 
     /** En una campaña que no admite homebrew, solo lo oficial: en la compra, en el botín y en los conjuros para el libro. */
@@ -443,7 +467,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         return this.conjurosCatalogo
             .map((conjuro) => ({ conjuro, nivel: (conjuro.Nivel_clase ?? []).find((n) => toInt(n?.Id_clase) === libro.clase.Id)?.Nivel }))
             .filter((item): item is { conjuro: Conjuro; nivel: number; } => item.nivel !== undefined && item.nivel !== null)
-            .filter((item) => !this.soloOficial || item.conjuro.Oficial)
+            .filter((item) => (!this.soloOficial || item.conjuro.Oficial) && this.manuales?.ofrece(item.conjuro) !== false)
             .filter((item) => !conjuroVetado(item.conjuro, lanzador))
             .filter((item) => normalizarTexto(item.conjuro.Nombre ?? '', true).includes(busqueda))
             .sort((a, b) => a.nivel - b.nivel || `${a.conjuro.Nombre}`.localeCompare(`${b.conjuro.Nombre}`, 'es'))
@@ -626,7 +650,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             return [];
         const catalogo = this.trucosCatalogo;
         const contexto = contextoDelTrucoEnsenado(this.companero, catalogo, this.dotesCatalogo ?? [], this.idsDotesDelAmo);
-        return trucosQueSeEnsenan(catalogo, this.pj?.Oficial === false && !this.soloOficial)
+        return trucosQueSeEnsenan(this.manuales?.ofrecidos(catalogo) ?? catalogo, this.pj?.Oficial === false && !this.soloOficial)
             .map((truco) => ({ truco, motivo: motivoTrucoEnsenado(truco, contexto), sustituye: textoDeLoQueSustituye(truco, contexto) }))
             .sort(porMotivoYNombre);
     }
@@ -896,6 +920,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         // Mientras abre, el botón se apaga y pierde el foco: al cerrarla se le devuelve.
         const devolverFoco = recordarFoco();
         this.cargandoTienda = true;
+        await this.manualesListos;
         const apuntado = async (accion: () => Promise<RespuestaSesion>): Promise<ResultadoApunte> => {
             const hecho = await this.escribir(accion);
             const error = this.error || this.aviso;
@@ -906,7 +931,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             capa: this.tiendaHost,
             numero: this.actual.numero,
             idCampana: this.idCampana,
-            esMaster: this.controlaAlineamiento && this.idCampana !== null,
+            esMaster: this.esMaster,
             politica: this.politica,
             soloOficial: this.soloOficial,
             pj: () => this.pj,
@@ -933,7 +958,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             return;
         this.cargandoTienda = true;
         try {
-            const [articulos, conjuros] = await Promise.all([this.catalogoTiendaSvc.articulos(), this.catalogoTiendaSvc.conjuros()]);
+            const [articulos, conjuros] = await Promise.all([this.catalogoTiendaSvc.articulos(), this.catalogoTiendaSvc.conjuros(), this.manualesListos]);
             const ref = this.tiendaHost.createComponent(TiendaSesionComponent);
             ref.setInput('modo', 'botin');
             ref.setInput('titulo', `${this.origenObjeto === 'botin' ? 'Botín' : 'Regalo'} de la sesión ${this.actual.numero}`);
@@ -941,8 +966,8 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             ref.setInput('articulos', articulos);
             ref.setInput('conjuros', conjuros);
             ref.setInput('capacidadCarga', this.pj?.Capacidad_carga ?? null);
-            // No se compra: la API solo mira ahí lo homebrew.
-            ref.setInput('politica', POLITICA_TIENDA_LIBRE);
+            // No se compra: la API solo mira ahí lo homebrew y los manuales.
+            ref.setInput('politica', { ...POLITICA_TIENDA_LIBRE, manuales: this.manuales });
             ref.setInput('soloOficial', this.soloOficial);
             ref.instance.confirmar.subscribe((compra) => void this.confirmarBotin(compra));
             ref.instance.cancelar.subscribe(() => this.cerrarTienda());

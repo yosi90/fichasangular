@@ -3,6 +3,7 @@ import { Auth } from '@angular/fire/auth';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
 import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
+import { ManualService } from 'src/app/services/manual.service';
 import { PersonajeService } from 'src/app/services/personaje.service';
 import { RazaService } from 'src/app/services/raza.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
@@ -70,7 +71,7 @@ describe('AdquirirRazaMutadaComponent (adquirir una raza mutada, fase 7)', () =>
                 { provide: SubidaNivelPuertaService, useValue: new SubidaNivelPuertaService() },
                 { provide: NavegacionRolService, useValue: new NavegacionRolService() },
                 ...(motor ? [{ provide: MotorDesdeFichaService, useValue: motor }] : []),
-                ...[CampanaService, ClaseService, DoteService, ConjuroService, ConjuroCatalogosService, HabilidadService, IdiomaService, DominioService,
+                ...[CampanaService, ManualService, ClaseService, DoteService, ConjuroService, ConjuroCatalogosService, HabilidadService, IdiomaService, DominioService,
                     PlantillaService, EscuelaConjurosService, DisciplinaConjurosService, EnemigoPredilectoService, ArmaService, ArmaduraService,
                     GrupoArmaService, GrupoArmaduraService, SubtipoService, DeidadService, MonstruoService, TipoCriaturaService, TrucoService, EquipoService, EspecialService, IncarnumService].map((provide) => ({ provide, useValue: {} })),
             ],

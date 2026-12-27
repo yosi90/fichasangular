@@ -82,7 +82,7 @@
                     <span>Deidad</span>
                     <select name="deidad" [(ngModel)]="idDeidad" (ngModelChange)="cambiarAlineamiento()">
                         <option *ngIf="sinDeidadElegible" [ngValue]="0">Sin deidad</option>
-                        <option *ngFor="let d of deidadesElegibles" [ngValue]="d.Id">{{d.Nombre}}</option>
+                        <option *ngFor="let d of deidadesElegibles" [ngValue]="d.Id">{{d.Nombre}}<ng-container *ngIf="(d | marcaManual: svc.ManualesDeLaCampana) as marca"> · {{marca}}</ng-container></option>
                     </select>
                 </label>
             </div>

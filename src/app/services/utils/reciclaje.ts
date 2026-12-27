@@ -12,6 +12,7 @@ import { claveDoteDeLaFicha, DoteDeLaFicha, sacarDoteDeLaFicha, sacarPrimero, si
 import { textoConSigno } from './equipo-texto';
 import { esLaHabilidad, idExtraHabilidadParaGuardar, nombreDeHabilidadConExtra } from './habilidad-extra-visible';
 import { laNombraLaClase, referenciaDeHabilidad } from './habilidades-de-clase';
+import { unirMarcas } from './manuales-campana';
 import { claveDeHabilidadConExtra, extraComparable, mismoExtra, normalizarTexto, toInt, toNumber } from './normalizacion';
 import { limiteRangosHabilidad } from './puntos-habilidad';
 import type { ConocidosQueFaltan } from './reglas-magia';
@@ -780,14 +781,14 @@ export function conocidosParaReciclar(motor: NuevoPersonajeService, entrada: Per
         .filter((c) => c.conocidos.length > 0);
 }
 
-/** Los que puede aprender en lugar de un conocido de la clase: de su lista, del mismo nivel y que no conozca ya. */
+/** Los que puede aprender en lugar de un conocido de la clase: de su lista, del mismo nivel, de un manual que admite su campaña y que no conozca ya. */
 export function conjurosParaAprender(motor: NuevoPersonajeService, entrada: PersonajeCreateRequestDto, clase: { id: number; nombre: string; },
     nivel: number, conHomebrew: boolean, yaElegidos: number[] = []): Conjuro[] {
     const catalogo = motor.CatalogoConjuros;
     const conoce = new Set([...(entrada.colecciones?.conjurosConocidos ?? [])
         .filter((x) => !x.copiado && toInt(x.idClase) === clase.id).map((x) => toInt(x.idConjuro)), ...yaElegidos.map((id) => toInt(id))]);
     return catalogo
-        .filter((c) => (conHomebrew || c?.Oficial !== false) && !conoce.has(toInt(c?.Id)) && motor.nivelDelConjuroEnSuLista(c, clase) === nivel)
+        .filter((c) => (conHomebrew || c?.Oficial !== false) && motor.ManualesDeLaCampana?.ofrece(c) !== false && !conoce.has(toInt(c?.Id)) && motor.nivelDelConjuroEnSuLista(c, clase) === nivel)
         .sort((a, b) => `${a.Nombre}`.localeCompare(`${b.Nombre}`, 'es'));
 }
 
@@ -820,7 +821,9 @@ function conSusCandidatos(motor: NuevoPersonajeService, entrada: PersonajeCreate
     return grupos.map((g) => ({
         ...g,
         candidatos: g.niveles.flatMap((nivel) => conjurosParaAprender(motor, entrada, clase, nivel, conHomebrew)
-            .map((c) => ({ idConjuro: toInt(c.Id), nombre: `${c.Nombre}`, nivel }))),
+            .map((c) => ({
+                idConjuro: toInt(c.Id), nombre: unirMarcas(c.Nombre, motor.ManualesDeLaCampana?.marca(c)), nivel,
+            }))),
     }));
 }
 

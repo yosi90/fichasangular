@@ -14,7 +14,9 @@ import {
     loPermiteTodo, nombreDePieza, textoCuandoSeRecoge, textoDias, textoEntrega, textoMotivos, textoQuienLoHace,
 } from 'src/app/services/utils/comercio-texto';
 import { textoConSigno, textoCosteAptitud, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { MarcaManualPipe } from 'src/app/components/shared/listado-nombre/marca-manual.pipe';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
+import { ManualesDeLaCampana } from 'src/app/services/utils/manuales-campana';
 import { esEpico } from 'src/app/services/utils/niveles-epicos';
 import { normalizarTexto, redondearCentesimas, toInt } from 'src/app/services/utils/normalizacion';
 import { AlDejarDeEscribir } from 'src/app/services/utils/teclado';
@@ -43,7 +45,7 @@ const EN_LO_QUE_PIDE: ReadonlySet<string> = new Set(['sin_dote', 'sin_nivel', 's
     selector: 'app-encargar',
     templateUrl: './encargar.component.html',
     styleUrls: ['./encargar.component.sass'],
-    imports: [FormsModule, MatButtonModule, MatIconModule, CatalogoBuscadorComponent],
+    imports: [FormsModule, MatButtonModule, MatIconModule, CatalogoBuscadorComponent, MarcaManualPipe],
 })
 export class EncargarComponent implements OnChanges {
     @Input({ required: true }) tienda!: TiendaDeSesion;
@@ -178,6 +180,11 @@ export class EncargarComponent implements OnChanges {
         void this.preguntar();
     }
 
+    /** Los manuales de los que puede salir lo que se le pone. */
+    get manuales(): ManualesDeLaCampana | null {
+        return this.tienda.datos.politica.manuales ?? null;
+    }
+
     /** Las que admite y no lleva ya; las que piden otra antes salen cuando la lleva. */
     get admite(): EncantamientoDetalle[] {
         const suya = this.suya;
@@ -186,7 +193,8 @@ export class EncargarComponent implements OnChanges {
             return [];
         const puestas = this.puestas;
         const buscado = normalizarTexto(this.busqueda, true);
-        return aptitudesAplicables(articulo, this.catalogoAptitudes, this.epico)
+        const manuales = this.manuales;
+        return aptitudesAplicables(articulo, manuales?.ofrecidos(this.catalogoAptitudes) ?? this.catalogoAptitudes, this.epico)
             .filter((aptitud) => !suya.encantamientos.some((puesta) => puesta.id === aptitud.Id) && tieneSuPrevia(aptitud, puestas)
                 && (!buscado || normalizarTexto(aptitud.Nombre, true).includes(buscado)));
     }

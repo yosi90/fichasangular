@@ -13,6 +13,7 @@ import {
 import { HuecoDeSelectores } from 'src/app/components/sesiones/hueco-selectores';
 import { elegirCompaneroEnElSelector, elegirFamiliarEnElSelector, MascotaElegida, sinOmitir } from 'src/app/components/sesiones/selector-de-mascota';
 import { MismaCuenta } from 'src/app/components/sesiones/misma-cuenta';
+import { MarcaManualPipe } from 'src/app/components/shared/listado-nombre/marca-manual.pipe';
 import { ClasesDelNivelComponent } from 'src/app/components/sesiones/clases-del-nivel/clases-del-nivel.component';
 import { ConjurosDelNivelComponent, nombreDeConjuro } from 'src/app/components/sesiones/conjuros-del-nivel/conjuros-del-nivel.component';
 import {
@@ -22,6 +23,7 @@ import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/p
 import { FaltaRepartoComponent } from 'src/app/components/sesiones/reparto-rangos/falta-reparto.component';
 import { RepartoRangosComponent } from 'src/app/components/sesiones/reparto-rangos/reparto-rangos.component';
 import { Clase } from 'src/app/interfaces/clase';
+import { CampaignPurchasePolicy } from 'src/app/interfaces/campaign-management';
 import { Conjuro } from 'src/app/interfaces/conjuro';
 import { EscuelaConjuros } from 'src/app/interfaces/escuela-conjuros';
 import { Personaje } from 'src/app/interfaces/personaje';
@@ -168,7 +170,7 @@ function ofrecerLaMontura(textos: TextosMascotaEnLaSesion): { titulo: string; te
 @Component({
     selector: 'app-subir-nivel',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, ClasesDelNivelComponent, ConjurosDelNivelComponent, PasosSesionComponent, FaltaRepartoComponent, RepartoRangosComponent],
+    imports: [CommonModule, FormsModule, MarcaManualPipe, MatButtonModule, MatIconModule, ClasesDelNivelComponent, ConjurosDelNivelComponent, PasosSesionComponent, FaltaRepartoComponent, RepartoRangosComponent],
     templateUrl: './subir-nivel.component.html',
     styleUrls: ['./subir-nivel.component.sass'],
     providers: [NuevoPersonajeService],
@@ -264,6 +266,8 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
     mascotasReciclables: HuecoDeMascota[] = [];
     planMascota: PlanMascota | null = null;
     /** Los catálogos de la creación de las mascotas (solo si tiene alguna). */
+    /** Lo que le deja su campaña a quien sube; `null`, todo. */
+    private politica: CampaignPurchasePolicy | null = null;
     private catalogosMascotas: CatalogosDeMascotas = { companeros: null, familiares: null, monturas: null };
     readonly claveDeHabilidadConExtra = claveDeHabilidadConExtra;
     readonly nombreDeLaCriatura = nombreDeLaCriatura;
@@ -385,17 +389,19 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
             if (!leida)
                 return;
             const { sesion, entrada, pj, nivelesPerdidos, sustitucionesQueNoCumplia } = leida.cargada;
+            // Su máster se salta la política de la campaña, como en la API.
+            this.politica = leida.historial.rolActor === 'master' ? null : pj.PoliticaCompra ?? null;
             this.nivelesPerdidos = nivelesPerdidos ?? [];
             this.sustitucionesQueNoCumplia = sustitucionesQueNoCumplia ?? [];
             this.sesion = sesion;
             this.entrada = entrada;
             this.pj = pj;
             this.tiradasPermitidas = await tiradasPermitidasDe(entrada, this.campanaSvc);
-            this.permiteReciclar = pj.PoliticaCompra?.permitirReciclaje !== false;
+            this.permiteReciclar = this.politica?.permitirReciclaje !== false;
             // Los niveles de sustitución (R8): los de la campaña; sin campaña o en un PNJ, sí (D10).
-            this.permiteNivelesSustitucion = pj.PoliticaCompra?.permitirNivelesSustitucion !== false || esPnj((pj as any)?.tipo);
+            this.permiteNivelesSustitucion = this.politica?.permitirNivelesSustitucion !== false || esPnj((pj as any)?.tipo);
             // Los niveles épicos (reglas épicas, tanda 1): los de la campaña; un PNJ es del máster y no sigue la política.
-            this.permiteNivelesEpicos = pj.PoliticaCompra?.permitirNivelesEpicos !== false || esPnj((pj as any)?.tipo);
+            this.permiteNivelesEpicos = this.politica?.permitirNivelesEpicos !== false || esPnj((pj as any)?.tipo);
             this.pasos = this.pasosIniciales();
             await this.hidratar();
             if (!this.cuenta.sigue())
@@ -619,7 +625,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
 
     /** Si se ofrecen elementos homebrew al reciclar (`ofreceHomebrewALaFicha`). */
     private get conHomebrew(): boolean {
-        return ofreceHomebrewALaFicha(this.pj?.Oficial, this.pj?.PoliticaCompra);
+        return ofreceHomebrewALaFicha(this.pj?.Oficial, this.politica);
     }
 
     /** Los tipos del paso, con el motivo si no hay nada de ese tipo que mirar (al preparar el paso). */
@@ -787,6 +793,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         return sinOmitir(await elegirCompaneroEnElSelector(this.selectores, {
             titulo: `Reciclar el compañero animal ${hueco.nombrePropio || nombreDeLaCriatura(hueco.tiene)}`, cuposDisponibles: 0,
             cita: this.svc.getTextosDeLaMascota('companero').cita, homebrew: this.homebrewDelSelector, catalogo,
+            limite: await this.motor.limiteDeSusMascotas(this.svc, 'companero'),
             entradas: (filtros) => entradasDelCompaneroReciclado(this.svc, hueco, catalogo,
                 { incluirHomebrew: this.conHomebrew && filtros.incluirHomebrew, nivelSeleccionado: filtros.nivelSeleccionado }),
         }));
@@ -813,6 +820,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         return sinOmitir(await elegirFamiliarEnElSelector(this.selectores, {
             titulo: `Reciclar el familiar ${hueco.nombrePropio || nombreDeLaCriatura(hueco.tiene)}`, cuposDisponibles: 0,
             cita: this.svc.getTextosDeLaMascota('familiar').cita, homebrew: this.homebrewDelSelector, catalogo,
+            limite: await this.motor.limiteDeSusMascotas(this.svc, 'familiar'),
             entradas: (filtros) => entradasDelFamiliarReciclado(this.svc, hueco, catalogo,
                 { incluirHomebrew: this.conHomebrew && filtros.incluirHomebrew, plantillaSeleccionada: filtros.plantillaSeleccionada }),
         }));
@@ -921,7 +929,7 @@ export class SubirNivelComponent implements OnInit, OnDestroy {
         quitada: { id: number; idExtra: number; nombre: string; } | null, noLaCumple: string)
         : Promise<{ seleccion: DoteSeleccionConfirmada; pone: ReturnType<typeof doteElegidaEnElHueco>; } | null> {
         const seleccion = await this.abrirModal<DoteSeleccionConfirmada>(SelectorDotesModalComponent, {
-            titulo, pendiente: hueco.pendiente, candidatos: hueco.candidatos, pendientesRestantes: 1,
+            titulo, manuales: this.svc.manualesDeLaDotePendiente(hueco.pendiente), pendiente: hueco.pendiente, candidatos: hueco.candidatos, pendientesRestantes: 1,
         }, ['confirmar'], ['omitir']);
         if (!seleccion)
             return null;

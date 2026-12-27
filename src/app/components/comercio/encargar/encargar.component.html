@@ -75,7 +75,9 @@
                         <div class="encargar__aptitudes" role="group" aria-labelledby="encargar-aptitudes">
                             @for (a of aLaVista; track a.Id) {
                                 <button type="button" class="encargar__aptitud" [attr.aria-pressed]="tieneAptitud(a)" [disabled]="tienda.guardando" (click)="alternarAptitud(a)">
-                                    <span>{{a.Nombre}}</span><span class="encargar__coste">{{textoCosteAptitud(a)}}</span>
+                                    <span>{{a.Nombre}}
+                                        @if (a | marcaManual: manuales; as marca) { <span class="comercio-etiqueta comercio-etiqueta--aviso">{{marca}}</span> }
+                                    </span><span class="encargar__coste">{{textoCosteAptitud(a)}}</span>
                                 </button>
                             } @empty { <p class="comercio-nota">{{cargandoAptitudes ? 'Cargando…' : busqueda.trim() ? 'No admite ninguna con ese nombre.' : 'No admite ninguna.'}}</p> }
                         </div>

@@ -6,6 +6,7 @@ import { PersonajeCreateNivelEleccionDto } from 'src/app/interfaces/personajes-a
 import { NOMBRES_CARACTERISTICAS } from './caracteristicas';
 import { SALVACIONES_DEL_ALTA } from './correccion-ficha';
 import { textoConSigno } from './equipo-texto';
+import { nombreDeHabilidadConExtra } from './habilidad-extra-visible';
 import { normalizarTexto, toInt } from './normalizacion';
 import { PgSubida } from './subida-nivel';
 import { tieneTextoVisible } from './texto-visible';
@@ -120,7 +121,7 @@ export function cambiosDeLaSubida(e: EntradaCambiosSubida): CambioSubida[] {
 
     filas.push(...filasDeCambioDeRc(e.antes, e.despues).map((fila) => ({ ...fila, porque: `Nivel ${e.nivelNuevo} del personaje` })));
 
-    const nombreHabilidad = (id: number) => (e.despues?.Habilidades ?? []).find((h) => toInt(h?.Id) === id && !(h as any)?.Custom)?.Nombre ?? `#${id}`;
+    const nombreHabilidad = (id: number) => nombreDeHabilidadConExtra((e.despues?.Habilidades ?? []).find((h) => toInt(h?.Id) === id && !(h as any)?.Custom)) || `#${id}`;
     const rangos = e.elecciones.filter((x) => x.tipo === 'rangos');
     const puntos = rangos.reduce((acc, x) => acc + toInt(x.valor), 0);
     filas.push({
@@ -153,9 +154,19 @@ export function cambiosDeLaSubida(e: EntradaCambiosSubida): CambioSubida[] {
     const mismaAptitud = (x: { Nombre?: string; Extra?: string; }, y: { Nombre?: string; Extra?: string; }) =>
         normalizarTexto(y?.Nombre ?? '') === normalizarTexto(x?.Nombre ?? '') && normalizarTexto(y?.Extra ?? '') === normalizarTexto(x?.Extra ?? '');
     const delReciclaje = (e.reciclado?.aptitudesNuevas ?? []).map((a) => ({ Nombre: a.nombre, Extra: a.extra }));
-    const especialesNuevos = (e.despues?.Claseas ?? []).filter((x) => ![...(e.antes?.Claseas ?? []), ...delReciclaje].some((y) => mismaAptitud(x, y)));
+    const deAntes = [...(e.antes?.Claseas ?? []), ...delReciclaje];
+    // La ficha guardada no siempre trae el extra de una aptitud: la que lo gana al leerla con su clase no es nueva.
+    const sinExtra = deAntes.filter((y) => !tieneTextoVisible(y.Extra) && !(e.despues?.Claseas ?? []).some((x) => mismaAptitud(x, y)));
+    const especialesNuevos = (e.despues?.Claseas ?? []).filter((x) => !deAntes.some((y) => mismaAptitud(x, y))).filter((x) => {
+        const suya = sinExtra.findIndex((y) => mismaAptitud({ Nombre: x.Nombre }, y));
+        if (suya >= 0)
+            sinExtra.splice(suya, 1);
+        return suya < 0;
+    });
+    const conSuExtra = (x: { Nombre: string; Extra?: string; }) =>
+        tieneTextoVisible(x.Extra) && !normalizarTexto(x.Nombre).includes(normalizarTexto(x.Extra!)) ? `${x.Nombre} (${x.Extra})` : x.Nombre;
     if (especialesNuevos.length || nuevos('especial'))
-        filas.push({ que: 'Aptitudes', antes: '—', ahora: especialesNuevos.map((x) => tieneTextoVisible(x.Extra) ? `${x.Nombre} (${x.Extra})` : x.Nombre).join(', '), porque: `${nombreClase} ${e.nivelClase}` });
+        filas.push({ que: 'Aptitudes', antes: '—', ahora: especialesNuevos.map(conSuExtra).join(', '), porque: `${nombreClase} ${e.nivelClase}` });
     // Los que le llegan con el nivel (su línea de sangre, la progresión de su raza): vienen por NEP o DG, no por la clase.
     const rasgosNuevos = (e.despues?.Raciales ?? []).filter((x) => toInt(x?.Id) > 0 && !(e.antes?.Raciales ?? []).some((y) => toInt(y?.Id) === toInt(x?.Id)));
     if (rasgosNuevos.length)

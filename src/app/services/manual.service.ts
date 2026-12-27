@@ -109,6 +109,15 @@ export class ManualService {
         }
     }
 
+    /** El catálogo de ahora; ninguno, si no se puede leer. */
+    async manualesDeAhora(): Promise<Manual[]> {
+        try {
+            return await firstValueFrom(this.getManuales());
+        } catch {
+            return [];
+        }
+    }
+
     getManuales(): Observable<Manual[]> {
         return listaRtdb(
             escucharRtdb(this.db, this.firebaseContextSvc, 'Manuales'),

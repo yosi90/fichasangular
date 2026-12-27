@@ -4,7 +4,7 @@ import { MonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { Raza } from 'src/app/interfaces/raza';
 import { PersonajeContextoIdsDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
-import { CosteDeLaMascota, HistorialSesiones, MascotaPerdida, NivelPerdido, SesionPersonaje, SustitucionQueNoCumplia } from 'src/app/interfaces/sesiones';
+import { CosteDeLaMascota, HistorialSesiones, MascotaPerdida, NivelPerdido, SesionPersonaje, SustitucionQueNoCumplia, TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { ArmaService } from './arma.service';
 import { ArmaduraService } from './armadura.service';
 import { ClaseService } from './clase.service';
@@ -18,6 +18,7 @@ import { GrupoArmaService } from './grupo-arma.service';
 import { GrupoArmaduraService } from './grupo-armadura.service';
 import { HabilidadService } from './habilidad.service';
 import { IdiomaService } from './idioma.service';
+import { ManualService } from './manual.service';
 import { MonstruoService } from './monstruo.service';
 import { NuevoPersonajeService } from './nuevo-personaje.service';
 import { PersonajeService } from './personaje.service';
@@ -35,6 +36,7 @@ import { energiasDeLosTiposDeDano } from './utils/equipo-mapper';
 import { conLosTrucosDeSuMonstruo } from './utils/companero-trucos';
 import { extraConTipoArma, extraDeArmadura, extraDeDote } from './utils/extras-dotes';
 import { familiarConSuCriatura } from './utils/familiar-reglas';
+import { limiteDeMascotas, LimiteDeMascotas, manualesDelPersonaje } from './utils/manuales-campana';
 import { fuentesMascota, idDelMonstruo } from './utils/mascota-cupos';
 import type { RasgosQuePierde } from './utils/perder-nivel';
 import { conLoQueEligeConSusDg, construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from './utils/montura-reglas';
@@ -89,6 +91,7 @@ export class MotorDesdeFichaService {
         private especialSvc?: EspecialService,
         private equipoSvc?: EquipoService,
         private incarnumSvc?: IncarnumService,
+        private manualSvc?: ManualService,
     ) { }
 
     /** El primer valor de un catálogo, o `null` si falla. */
@@ -103,16 +106,20 @@ export class MotorDesdeFichaService {
     /**
      * La sesión abierta `numero` del personaje con su ficha y su `entrada` (`GET /personajes/{id}/sesiones/{numero}`), y
      * el motor con sus catálogos: lo que necesitan la subida y la corrección antes de hidratarlo. Si al responder ya no
-     * es la misma cuenta (`sigue`), `null` sin cargar nada; sin la `entrada`, un error.
+     * es la misma cuenta (`sigue`), `null` sin cargar nada; sin la `entrada`, un error. Lo que le deja su campaña no va en la
+     * ficha de una sesión, que es una instantánea: es de la de ahora (`GET /personajes/{id}`).
      */
     async cargarSesion(motor: NuevoPersonajeService, idPersonaje: number, numero: number, sigue: () => boolean)
         : Promise<SesionCargada | null> {
-        const { sesion, ficha, entrada, nivelesPerdidos, mascotasPerdidas, mascotas, sustitucionesQueNoCumplia } = await this.sesionesSvc.sesion(idPersonaje, numero);
+        const [{ sesion, ficha, entrada, nivelesPerdidos, mascotasPerdidas, mascotas, sustitucionesQueNoCumplia }, deAhora] = await Promise.all([
+            this.sesionesSvc.sesion(idPersonaje, numero),
+            this.personajeSvc.getDetallesPersonaje(idPersonaje).then((personaje) => firstValueFrom(personaje)),
+        ]);
         if (!sigue())
             return null;
         if (!entrada)
             throw new Error('La API no ha dado la ficha de la sesión abierta.');
-        const pj = this.personajeSvc.fichaDeApi(ficha);
+        const pj: Personaje = { ...this.personajeSvc.fichaDeApi(ficha), IdCampana: deAhora.IdCampana, PoliticaCompra: deAhora.PoliticaCompra };
         await this.cargarCatalogos(motor);
         return {
             sesion, entrada, pj, nivelesPerdidos: nivelesPerdidos ?? [], mascotasPerdidas: mascotasPerdidas ?? [], mascotas: mascotas ?? [],
@@ -148,7 +155,18 @@ export class MotorDesdeFichaService {
         if (falta)
             throw new Error(falta);
         const cargada = await this.cargarSesion(motor, idPersonaje, abierta, sigue);
-        return cargada ? { historial, cargada } : null;
+        if (!cargada)
+            return null;
+        const politica = cargada.pj.PoliticaCompra;
+        motor.ponerManualesDeLaCampana(manualesDelPersonaje(politica, politica?.manualesAdmitidos ? await this.manualSvc?.manualesDeAhora() ?? [] : [],
+            historial.rolActor === 'master'));
+        return { historial, cargada };
+    }
+
+    /** Qué mascotas puede tener con los manuales de su campaña (los que ya tiene el motor). */
+    async limiteDeSusMascotas(motor: NuevoPersonajeService, tipo: TipoDeMascota): Promise<LimiteDeMascotas | null> {
+        const manuales = motor.ManualesDeLaCampana;
+        return manuales ? limiteDeMascotas(tipo, manuales, await this.primero(this.plantillaSvc.getPlantillas()) ?? []) : null;
     }
 
     /** Los catálogos que usa el motor, como en la creación. */

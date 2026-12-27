@@ -108,6 +108,7 @@
                                         <span class="comercio-tabla__nombre">
                                             {{fila.nombre}}{{fila.magica && fila.ids.length > 1 ? ' × ' + fila.ids.length : ''}}
                                             @if (fila.maldita) { <span class="comercio-etiqueta comercio-etiqueta--aviso">Maldita</span> }
+                                            @if (noAdmitida(fila)) { <span class="comercio-etiqueta comercio-etiqueta--aviso">{{marcaManual}}</span> }
                                             @if (fila.nueva && !soloNuevas) { <span class="comercio-etiqueta">Nueva</span> }
                                         </span>
                                         @if (textoDetalle(fila); as detalle) { <span class="comercio-tabla__bajo">{{detalle}}</span> }
@@ -158,7 +159,7 @@
                                         </td>
                                     } @else if (compra) {
                                         <td class="comercio-tabla__acciones">
-                                            <button mat-stroked-button type="button" [disabled]="deshabilitado || quedan(fila) < 1" (click)="anadir.emit(fila)"
+                                            <button mat-stroked-button type="button" [disabled]="deshabilitado || quedan(fila) < 1 || (noAdmitida(fila) && !manuales?.saltable)" (click)="anadir.emit(fila)"
                                                 [attr.aria-label]="(quedan(fila) < 1 ? 'Ya va en la compra: ' : 'Añadir ') + fila.nombre">
                                                 {{quedan(fila) < 1 ? 'Añadida' : 'Añadir'}}
                                             </button>

@@ -34,6 +34,7 @@
                         </span>
                         <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="esSoloAcuatico(companero)"
                             [matTooltip]="avisoSoloAcuatico" matTooltipClass="tt-accent tt-multiline">Solo acuático</span>
+                        <span class="creacion-etiqueta creacion-etiqueta--aviso" *ngIf="marcaDe?.(companero) as marca">{{marca}}</span>
                         <span class="creacion-opcion__estado" *ngIf="!esCompaneroElegible(companero)">{{getEtiquetaEstado(companero)}}</span>
                     </button>
                 </li>

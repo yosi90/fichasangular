@@ -7,6 +7,7 @@ import { normalizeEncantamiento, normalizeEquipoCatalogos, normalizeMaterial, no
 import { aptitudesAplicables, articuloDeArma, articuloDeObjeto, materialesAplicables, nuevaPieza } from 'src/app/services/utils/tienda-equipo';
 import { crearArmaApi, crearEncantamientoApi, crearEquipoCatalogosApi, crearMaterialApi, crearObjetoApi, crearObjetoGenericoApi } from 'src/testing/equipo-api';
 import { CreacionVentanaComponent } from '../marco/creacion-ventana.component';
+import { MarcaManualPipe } from 'src/app/components/shared/listado-nombre/marca-manual.pipe';
 import { ConfigurarPiezaComponent } from './configurar-pieza.component';
 
 describe('ConfigurarPiezaComponent', () => {
@@ -51,7 +52,7 @@ describe('ConfigurarPiezaComponent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             declarations: [ConfigurarPiezaComponent, CreacionVentanaComponent],
-            imports: [FormsModule],
+            imports: [FormsModule, MarcaManualPipe],
             schemas: [NO_ERRORS_SCHEMA],
         }).compileComponents();
         fixture = TestBed.createComponent(ConfigurarPiezaComponent);

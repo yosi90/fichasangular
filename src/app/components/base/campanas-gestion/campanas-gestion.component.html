@@ -79,7 +79,7 @@
                             </div>
                             <label class="campanas-fila">
                                 <span class="campanas-fila__etiqueta">NEP máximo de un personaje nuevo</span>
-                                <input class="campanas-valor" type="number" [min]="g.campaignNepMin" [max]="g.campaignNepMax"
+                                <input class="campanas-valor" type="number" placeholder="Sin límite" [min]="g.campaignNepMin" [max]="g.campaignNepMax"
                                     [(ngModel)]="g.campaignCreatePolicyDraft.nepMaximoPersonajeNuevo" [disabled]="g.campaignEditorFormDisabled"
                                     (blur)="g.onCampaignMaxNepBlur()" />
                             </label>
@@ -96,19 +96,19 @@
                             <h3 class="campanas-bloque__titulo">Tiradas</h3>
                             <label class="campanas-fila">
                                 <span class="campanas-fila__etiqueta">Tirada mínima de característica</span>
-                                <input class="campanas-valor" type="number" [min]="g.campaignMinimumRollMin" [max]="g.campaignMinimumRollMax"
+                                <input class="campanas-valor" type="number" placeholder="Libre" [min]="g.campaignMinimumRollMin" [max]="g.campaignMinimumRollMax"
                                     [(ngModel)]="g.campaignCreatePolicyDraft.tiradaMinimaCaracteristica" [disabled]="g.campaignEditorFormDisabled"
                                     (blur)="g.onCampaignMinimumRollBlur()" />
                             </label>
                             <label class="campanas-fila">
                                 <span class="campanas-fila__etiqueta">Tablas de dados, como mucho</span>
-                                <input class="campanas-valor" type="number" [min]="g.campaignMaxTablesMin" [max]="g.campaignMaxTablesMax"
+                                <input class="campanas-valor" type="number" placeholder="Sin límite" [min]="g.campaignMaxTablesMin" [max]="g.campaignMaxTablesMax"
                                     [(ngModel)]="g.campaignCreatePolicyDraft.maxTablasDadosCaracteristicas" [disabled]="g.campaignEditorFormDisabled"
                                     (blur)="g.onCampaignMaxTablesBlur()" />
                             </label>
                             <label class="campanas-fila">
                                 <span class="campanas-fila__etiqueta">Tiradas de PG (1 = Manual del jugador)</span>
-                                <input class="campanas-valor" type="number" [min]="g.campaignHpRollsMin" [max]="g.campaignHpRollsMax"
+                                <input class="campanas-valor" type="number" [placeholder]="g.campaignHpRollsMax" [min]="g.campaignHpRollsMin" [max]="g.campaignHpRollsMax"
                                     [(ngModel)]="g.campaignCreatePolicyDraft.maxTiradasPuntosGolpe" [disabled]="g.campaignEditorFormDisabled"
                                     (blur)="g.onCampaignHpRollsBlur()" />
                             </label>

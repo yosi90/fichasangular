@@ -20,6 +20,7 @@ import { GrupoArmaduraService } from 'src/app/services/grupo-armadura.service';
 import { HabilidadService } from 'src/app/services/habilidad.service';
 import { IdiomaService } from 'src/app/services/idioma.service';
 import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
+import { ManualService } from 'src/app/services/manual.service';
 import { PersonajeService } from 'src/app/services/personaje.service';
 import { PlantillaService } from 'src/app/services/plantilla.service';
 import { RazaService } from 'src/app/services/raza.service';
@@ -67,7 +68,7 @@ describe('IntercambiarNivelesComponent (intercambiar niveles de una ex clase, ta
                 { provide: UserSettingsService, useValue: {} },
                 { provide: SubidaNivelPuertaService, useValue: new SubidaNivelPuertaService() },
                 { provide: NavegacionRolService, useValue: new NavegacionRolService() },
-                ...[CampanaService, ClaseService, DoteService, ConjuroService, ConjuroCatalogosService, HabilidadService, IdiomaService, DominioService, RazaService,
+                ...[CampanaService, ManualService, ClaseService, DoteService, ConjuroService, ConjuroCatalogosService, HabilidadService, IdiomaService, DominioService, RazaService,
                     PlantillaService, EscuelaConjurosService, DisciplinaConjurosService, EnemigoPredilectoService, ArmaService, ArmaduraService,
                     GrupoArmaService, GrupoArmaduraService, SubtipoService, DeidadService, MonstruoService, TipoCriaturaService, TrucoService, EquipoService, EspecialService, IncarnumService].map((provide) => ({ provide, useValue: {} })),
             ],

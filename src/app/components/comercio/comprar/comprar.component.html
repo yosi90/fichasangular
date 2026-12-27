@@ -9,7 +9,8 @@
 
     <div class="comprar">
         <app-mostrador class="comprar__mostrador" [poblacion]="tienda.poblacion" [vista]="tienda.datos.esMaster ? 'master' : 'jugador'" [compra]="true"
-            [revision]="revision" [enLaCompra]="enLaCompra" [deshabilitado]="tienda.guardando" (anadir)="anadir($event)"></app-mostrador>
+            [revision]="revision" [enLaCompra]="enLaCompra" [deshabilitado]="tienda.guardando" [manuales]="tienda.datos.politica.manuales ?? null"
+            (anadir)="anadir($event)"></app-mostrador>
 
         <section class="comercio-tarjeta comprar__cesta" #cesta aria-labelledby="comprar-titulo" tabindex="-1">
             <h3 class="comercio-titulo" id="comprar-titulo">Lo que compra {{tienda.nombre}} ({{cuantas}})</h3>

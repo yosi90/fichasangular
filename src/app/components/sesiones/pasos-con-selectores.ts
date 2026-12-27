@@ -172,7 +172,7 @@ export async function resolverDotesPendientes(svc: NuevoPersonajeService, select
         }
         const restantes = svc.getDotesPendientes().filter((d) => d.estado === 'pendiente').length;
         const seleccion = await selectores.abrir<DoteSeleccionConfirmada | 'omitir'>(SelectorDotesModalComponent, {
-            titulo: 'Seleccionar dote', pendiente, candidatos, pendientesRestantes: restantes,
+            titulo: 'Seleccionar dote', manuales: svc.manualesDeLaDotePendiente(pendiente), pendiente, candidatos, pendientesRestantes: restantes,
         }, ['confirmar'], [], { omitir: 'omitir' });
         if (!seleccion)
             return false;
@@ -261,7 +261,7 @@ async function resolverTrucosDelCompanero(svc: NuevoPersonajeService, selectores
     while (svc.hayTrucosQueElegirDelCompanero()) {
         const companero = svc.PersonajeCreacion.Companeros?.[0] ?? null;
         const elegidos = await selectores.abrir<number[] | 'omitir'>(SelectorTrucosModalComponent, {
-            titulo: tituloDeLosTrucosDelCompanero(companero), companero, catalogo: svc.CatalogoTrucos,
+            titulo: tituloDeLosTrucosDelCompanero(companero), companero, catalogo: svc.CatalogoTrucos, manuales: svc.ManualesDeLaCampana,
             incluirHomebrew: svc.IncluirTrucosHomebrew,
         }, ['confirmar'], [], { omitir: 'omitir' });
         if (!elegidos || elegidos === 'omitir')
@@ -294,7 +294,7 @@ export async function elegirDoteEnElHueco(svc: NuevoPersonajeService, selectores
     titulo: string, candidatos: DoteSelectorCandidato[] = svc.obtenerCandidatosDotePendiente(pendiente.id))
     : Promise<ReturnType<typeof doteElegidaEnElHueco> | null> {
     const seleccion = await selectores.abrir<DoteSeleccionConfirmada>(SelectorDotesModalComponent, {
-        titulo, pendiente, candidatos, pendientesRestantes: 1,
+        titulo, manuales: svc.manualesDeLaDotePendiente(pendiente), pendiente, candidatos, pendientesRestantes: 1,
     }, ['confirmar'], ['omitir']);
     if (!seleccion || !svc.aplicarDotePendiente(pendiente.id, seleccion)) {
         svc.omitirDotePendiente(pendiente.id);
@@ -311,6 +311,8 @@ export interface ClaseDelNivel {
     motivo: string;
     /** Si ya tiene niveles de ella. */
     tiene: boolean;
+    /** «Manual no admitido», si su campaña no lo admite y la puede tomar igualmente (su máster). */
+    marca: string;
     /** Si solo la impide su alineamiento y se puede tomar como homebrew («Elegir igualmente», la decisión `alineamiento_clase`). */
     soloAlineamiento?: boolean;
 }
@@ -319,7 +321,8 @@ export interface ClaseDelNivel {
  * Las clases que puede tomar en el nivel que gana, con el motor de la creación (`evaluarClaseParaSeleccion`: su
  * alineamiento, sus prerrequisitos, el paladín y el monje cerrados, las clases de monstruo): las que puede tomar y, de las
  * suyas, también las que no, con su motivo. Las homebrew, solo si la ficha ya lo es (`oficial` `false`) o ya tiene niveles
- * de ella. Primero las suyas y después por nombre. Con `saltarAlineamiento`, también las que solo impide su alineamiento
+ * de ella; las de un manual que su campaña no admite, solo a su máster (`marca`) o si ya las tiene. Primero las suyas y
+ * después por nombre. Con `saltarAlineamiento`, también las que solo impide su alineamiento
  * (`soloAlineamiento`), como al crear: se eligen como homebrew. La usan la subida de nivel y la vuelta a la vida sin ningún DG
  * (el 1.er nivel de una clase básica, como al crear).
  */
@@ -327,13 +330,15 @@ export function clasesParaElNivel(svc: NuevoPersonajeService, oficial: boolean |
     opciones: { saltarAlineamiento?: boolean; } = {}): ClaseDelNivel[] {
     const propias = new Set((svc.PersonajeCreacion.desgloseClases ?? []).map((c) => normalizarTexto(c?.Nombre ?? '')));
     return svc.enUnaPasada(() => (((svc as any).catalogoClases ?? []) as Clase[])
-        .filter((clase) => oficial === false || clase?.Oficial !== false || propias.has(normalizarTexto(clase.Nombre)))
+        .filter((clase) => propias.has(normalizarTexto(clase.Nombre))
+            || ((oficial === false || clase?.Oficial !== false) && svc.ManualesDeLaCampana?.ofrece(clase) !== false))
         .map((clase) => {
             const evaluacion = svc.evaluarClaseParaSeleccion(clase);
             const soloAlineamiento = opciones.saltarAlineamiento === true && svc.esBloqueoSoloPorAlineamiento(evaluacion);
             return {
                 clase,
                 tiene: propias.has(normalizarTexto(clase.Nombre)),
+                marca: svc.ManualesDeLaCampana?.marca(clase) ?? '',
                 siguienteNivel: toInt((svc.PersonajeCreacion.desgloseClases ?? [])
                     .find((c) => normalizarTexto(c?.Nombre ?? '') === normalizarTexto(clase.Nombre))?.Nivel) + 1,
                 elegible: evaluacion.estado === 'eligible',
@@ -422,7 +427,7 @@ export async function tomarNivelDeClase(svc: NuevoPersonajeService, selectores: 
         const clave = await selectores.abrir<string>(SelectorClaseOpcionalModalComponent, {
             titulo: `Nivel ${siguienteNivel} de ${clase.Nombre}`,
             descripcion: 'El nivel estándar o uno de sustitución, que lo reemplaza para siempre.',
-            opciones: opcionesDelSelectorDeNivel(clase, siguienteNivel, sustituciones),
+            opciones: opcionesDelSelectorDeNivel(clase, siguienteNivel, sustituciones, svc.ManualesDeLaCampana),
         }, ['confirmar'], ['cerrar']);
         if (!clave || !svc.elegirSustitucionSiguienteNivel(clase, idDeLaClaveDelSelector(clave)))
             return { estado: 'cancelado' };
