@@ -236,7 +236,8 @@ function aplicarRangos(guardadas: Lista | undefined, antes: Lista | undefined, d
             if (extraComparable(h?.['idExtra']) > 0)
                 fila['idExtra'] = h['idExtra'];
             fila['rangos'] = toInt(fila['rangos']) + suma;
-            if (sumaVarios !== 0 || otrosVarios) {
+            // Si solo cambia el texto, con los varios que el motor contaba: los de una ficha de antes, con otros, son los suyos.
+            if (sumaVarios !== 0 || (otrosVarios && toInt(fila['rangosVarios']) === toInt(previa?.['rangosVarios']))) {
                 fila['rangosVarios'] = toInt(fila['rangosVarios']) + sumaVarios;
                 fila['modVarios'] = h?.['modVarios'] ?? fila['modVarios'];
             }
