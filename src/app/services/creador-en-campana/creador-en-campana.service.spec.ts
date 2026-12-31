@@ -10,7 +10,7 @@ const conSesion = (id: string): EstadoPlataforma => ({ tipo: 'con_sesion', cuent
 
 function detalleDe(cambios: Record<string, unknown> = {}): any {
     return {
-        campaign: { id: 7, nombre: 'El faro', campaignRole: 'jugador', membershipStatus: 'activo' }, tipo: 'aventura', enlace: { servicio: 'cronica', id: 'x' }, archivada: false,
+        campaign: { id: 7, nombre: 'El faro', campaignRole: 'jugador' }, members: [{ uid: 'ana', isActive: true }, { uid: 'luis', isActive: true }], tipo: 'aventura', enlace: { servicio: 'cronica', id: 'x' }, archivada: false,
         politicaCreacion: {}, tramas: [{ id: 3, nombre: 'La costa', visibleParaJugadores: true, subtramas: [{ id: 4, nombre: 'El puerto', visibleParaJugadores: true }] }],
         ...cambios,
     };
@@ -128,14 +128,19 @@ describe('CreadorEnCampanaService', () => {
         expect(espacios.misInvitaciones).not.toHaveBeenCalled();
     });
 
-    it('la administración lee la campaña sin estar en ella, pero no crea ahí', async () => {
-        campanas.getCampaignDetail.and.resolveTo(detalleDe({ campaign: { id: 7, nombre: 'El faro', campaignRole: null, membershipStatus: null } }));
+    it('la administración lee cualquier campaña, pero solo crea donde está', async () => {
+        const sinPapel = { id: 7, nombre: 'El faro', campaignRole: null, membershipStatus: null };
+        campanas.getCampaignDetail.and.resolveTo(detalleDe({ campaign: sinPapel, members: [{ uid: 'luis', isActive: true }] }));
         servicio.abrirIncrustado();
         await entrarCon();
-        await esperar();
         expect(campanas.syncMembership).toHaveBeenCalledOnceWith(7);
-        expect(servicio.fase()).toBe('no_esta');
-        expect(tipos()).toContain('error:fuera_de_la_campana');
+        expect(servicio.fase() as string).toBe('no_esta');
+        expect(tipos().at(-1)).toBe('error:fuera_de_la_campana');
+
+        campanas.getCampaignDetail.and.resolveTo(detalleDe({ campaign: sinPapel }));
+        servicio.abrir(7, true);
+        await esperar();
+        expect(servicio.fase()).toBe('reglas');
     });
 
     it('invitado: la acepta y sigue; si la rechaza, no está en ella', async () => {
