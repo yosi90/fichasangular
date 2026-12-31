@@ -413,6 +413,15 @@ app-ficha-detalle.creacion > .ficha
             .mat-mdc-button-base
                 min-height: 44px
 
+    // Lo que se abre con la hoja delante (la ventana del nivel, un aviso, una lista) va por encima de ella y de su pie.
+    body:has(.creacion-cuerpo__lateral app-creacion-vista-previa)
+        .creacion-ventana-fondo
+            position: fixed
+            z-index: 1552
+
+        .swal2-container, .cdk-overlay-container
+            z-index: 1700
+
     .creacion-vista-previa__cerrar.mat-mdc-icon-button
         width: 44px
         height: 44px
