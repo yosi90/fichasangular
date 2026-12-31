@@ -238,11 +238,12 @@ export class CreadorEnCampanaService {
         return this.leerSiEsta(id);
     }
 
-    /** La administración puede leer cualquier campaña, pero solo quien está en ella guarda personajes. */
+    /** La administración lee cualquier campaña, y la API no le dice su papel; solo guarda personajes quien sale entre los miembros. */
     private async leerSiEsta(id: number): Promise<CampaignDetailViewModel | null> {
         try {
             const detalle = await this.campanas.getCampaignDetail(id);
-            return detalle.campaign.membershipStatus === 'activo' ? detalle : null;
+            const cuenta = this.sesion.cuenta?.id;
+            return detalle.members.some((miembro) => miembro.uid === cuenta && miembro.isActive) ? detalle : null;
         } catch (error) {
             if (!esSinAcceso(error))
                 throw error;
