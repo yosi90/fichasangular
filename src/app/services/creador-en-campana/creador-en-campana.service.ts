@@ -231,15 +231,18 @@ export class CreadorEnCampanaService {
 
     /** El detalle, o `null` si no está en ella. Su copia de la pertenencia puede ir por detrás de la plataforma: se pone al día y se vuelve a mirar. */
     private async leerCampana(id: number): Promise<CampaignDetailViewModel | null> {
-        try {
-            return await this.campanas.getCampaignDetail(id);
-        } catch (error) {
-            if (!esSinAcceso(error))
-                throw error;
-        }
+        const detalle = await this.leerSiEsta(id);
+        if (detalle)
+            return detalle;
         await this.campanas.syncMembership(id);
+        return this.leerSiEsta(id);
+    }
+
+    /** La administración puede leer cualquier campaña, pero solo quien está en ella guarda personajes. */
+    private async leerSiEsta(id: number): Promise<CampaignDetailViewModel | null> {
         try {
-            return await this.campanas.getCampaignDetail(id);
+            const detalle = await this.campanas.getCampaignDetail(id);
+            return detalle.campaign.membershipStatus === 'activo' ? detalle : null;
         } catch (error) {
             if (!esSinAcceso(error))
                 throw error;
