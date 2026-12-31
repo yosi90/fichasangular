@@ -10,7 +10,7 @@ const conSesion = (id: string): EstadoPlataforma => ({ tipo: 'con_sesion', cuent
 
 function detalleDe(cambios: Record<string, unknown> = {}): any {
     return {
-        campaign: { id: 7, nombre: 'El faro', campaignRole: 'jugador' }, tipo: 'aventura', enlace: { servicio: 'cronica', id: 'x' }, archivada: false,
+        campaign: { id: 7, nombre: 'El faro', campaignRole: 'jugador', membershipStatus: 'activo' }, tipo: 'aventura', enlace: { servicio: 'cronica', id: 'x' }, archivada: false,
         politicaCreacion: {}, tramas: [{ id: 3, nombre: 'La costa', visibleParaJugadores: true, subtramas: [{ id: 4, nombre: 'El puerto', visibleParaJugadores: true }] }],
         ...cambios,
     };
@@ -126,6 +126,16 @@ describe('CreadorEnCampanaService', () => {
         expect(campanas.syncMembership).toHaveBeenCalledOnceWith(7);
         expect(servicio.fase()).toBe('reglas');
         expect(espacios.misInvitaciones).not.toHaveBeenCalled();
+    });
+
+    it('la administración lee la campaña sin estar en ella, pero no crea ahí', async () => {
+        campanas.getCampaignDetail.and.resolveTo(detalleDe({ campaign: { id: 7, nombre: 'El faro', campaignRole: null, membershipStatus: null } }));
+        servicio.abrirIncrustado();
+        await entrarCon();
+        await esperar();
+        expect(campanas.syncMembership).toHaveBeenCalledOnceWith(7);
+        expect(servicio.fase()).toBe('no_esta');
+        expect(tipos()).toContain('error:fuera_de_la_campana');
     });
 
     it('invitado: la acepta y sigue; si la rechaza, no está en ella', async () => {
