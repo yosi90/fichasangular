@@ -126,7 +126,7 @@
                 "rol.dev.yosiftware.es"
               ],
               "headers": {
-                "Content-Security-Policy": "default-src 'self'; script-src 'self' https://qa-cuentas.yosiftware.es https://estadisticas.yosiftware.es; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://qa-cuentas-api.yosiftware.es; connect-src 'self' ws://127.0.0.1:8011 https://qa-cuentas-api.yosiftware.es wss://qa-cuentas-ws.yosiftware.es https://estadisticas.yosiftware.es https://*.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://qa-cuentas.yosiftware.es; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+                "Content-Security-Policy": "default-src 'self'; script-src 'self' https://qa-cuentas.yosiftware.es https://estadisticas.yosiftware.es; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://qa-cuentas-api.yosiftware.es; connect-src 'self' wss://qa-fichas-ws.yosiftware.es https://qa-cuentas-api.yosiftware.es wss://qa-cuentas-ws.yosiftware.es https://estadisticas.yosiftware.es https://*.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://qa-cuentas.yosiftware.es; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
                 "Cross-Origin-Opener-Policy": "same-origin-allow-popups"
               }
             }
