@@ -7,6 +7,7 @@
     "prebuild": "node scripts/comprobar-version.mjs && node scripts/comprobar-incrustado.mjs",
     "build": "ng build",
     "postbuild": "node scripts/crear-incrustado.mjs",
+    "build:qa": "npm run prebuild && ng build --configuration production,qa-publicada && node scripts/preparar-qa.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },

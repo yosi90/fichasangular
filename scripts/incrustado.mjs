@@ -2,7 +2,7 @@
 // siempre, con quién lo puede enmarcar y sin Yosiftadísticas (estadisticas-kit/IMPLANTACION.md, punto 3: lo incrustado no
 // se mide). Quién puede sale de un solo sitio, `creadorIncrustado.origenes` de `src/environments/`: lo usan la web, el
 // servidor de QA y firebase.json.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 export const RUTA_INCRUSTADA = '/incrustado/nuevo-personaje';
 /** El documento que se sirve en esa ruta: lo crea `npm run build` a partir de `index.html`. */
@@ -25,6 +25,11 @@ export function htmlIncrustado(html) {
     if (sinEl === html || sinEl.includes(ESTADISTICAS))
         throw new Error('index.html ya no lleva el script de Yosiftadísticas como se esperaba (una sola vez).');
     return sinEl;
+}
+
+/** Deja en `carpeta` (la URL de lo compilado) la página incrustada, sacada de su `index.html`. */
+export function crearPaginaIncrustada(carpeta) {
+    writeFileSync(new URL(`.${PAGINA_INCRUSTADA}`, carpeta), htmlIncrustado(readFileSync(new URL('index.html', carpeta), 'utf8')));
 }
 
 export function cspIncrustada(csp, origenes) {

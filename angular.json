@@ -78,6 +78,15 @@
                 }
               ]
             },
+            "qa-publicada": {
+              "outputPath": "dist/qa",
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.qa-publicada.ts"
+                }
+              ]
+            },
             "qa": {
               "buildOptimizer": false,
               "optimization": false,
