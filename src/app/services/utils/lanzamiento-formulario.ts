@@ -2,6 +2,7 @@ import { FilaNombrada } from 'src/app/components/shared/insercion-marco/filas-re
 import { Conjuro } from 'src/app/interfaces/conjuro';
 import { MonstruoLanzamientoDeClaseRequest, MonstruoLanzamientoRequest } from 'src/app/interfaces/monstruo';
 import { LanzamientoCriatura, LanzamientoRaza, OtraClaseLanzamiento } from 'src/app/interfaces/raza';
+import { nivelesDeClaseDelConjuro, nivelesDeDominioDelConjuro } from './niveles-de-conjuro';
 import { idsUnicosOrdenados, toInt, toPositiveInt } from './normalizacion';
 
 // Con qué clases lanza un monstruo, en su alta y su edición (`lanzamiento` del cuerpo; contrato, `catalogos.md`, «El
@@ -83,8 +84,9 @@ export function dominiosQueElige(fila: FilaLanzamiento): FilaDominioLanzamiento[
 
 /** El nivel de un conjuro en la lista de una clase (o, si no lo tiene, en sus dominios): el que se propone al añadirlo; si no, 0. */
 export function nivelPropuestoDelConjuro(conjuro: Pick<Conjuro, 'Nivel_clase' | 'Nivel_dominio'> | null | undefined, fila: FilaLanzamiento): number {
-    const enClase = (id: number) => conjuro?.Nivel_clase?.find((item) => toInt(item.Id_clase) === id)?.Nivel;
-    const enDominio = (id: number) => conjuro?.Nivel_dominio?.find((item) => toInt(item.Id_dominio) === id)?.Nivel;
+    const [deClase, deDominio] = [nivelesDeClaseDelConjuro(conjuro), nivelesDeDominioDelConjuro(conjuro)];
+    const enClase = (id: number) => deClase.find((item) => item.id === id)?.nivel;
+    const enDominio = (id: number) => deDominio.find((item) => item.id === id)?.nivel;
     const niveles = [
         enClase(fila.idClase),
         ...fila.listasDeClase.map((lista) => enClase(lista.id)),

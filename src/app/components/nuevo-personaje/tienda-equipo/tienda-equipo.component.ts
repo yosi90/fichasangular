@@ -292,6 +292,11 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
             && (this.politica.objetosMagicos || !articulo.magico);
     }
 
+    /** Un material, una aptitud o un conjuro de los que puede llevar una pieza. */
+    private seOfreceDelCatalogo(elemento: ConManual & { Oficial?: boolean; }): boolean {
+        return (!this.soloOficial || !!elemento.Oficial) && this.admiteSuManual(elemento);
+    }
+
     private admiteSuManual(elemento: ConManual): boolean {
         return this.politica.manuales?.ofrece(elemento) !== false;
     }
@@ -497,10 +502,10 @@ export class TiendaEquipoComponent implements OnInit, OnChanges, OnDestroy {
             indice,
             pieza,
             materiales: materialesAplicables(pieza.articulo, this.materiales, this.aplicaciones)
-                .filter((item) => (!this.soloOficial || item.material.Oficial) && this.admiteSuManual(item.material)),
+                .filter((item) => this.seOfreceDelCatalogo(item.material)),
             aptitudes: aptitudesAplicables(pieza.articulo, this.aptitudes, this.regla.epico)
-                .filter((aptitud) => (!this.soloOficial || aptitud.Oficial) && this.admiteSuManual(aptitud)),
-            conjuros: this.conjuros.filter((conjuro) => (!this.soloOficial || conjuro.Oficial) && this.admiteSuManual(conjuro)),
+                .filter((aptitud) => this.seOfreceDelCatalogo(aptitud)),
+            conjuros: this.conjuros.filter((conjuro) => this.seOfreceDelCatalogo(conjuro)),
             // Lo que le queda más lo que ya costaba esta pieza; el botín no se paga, y al elegir no se compra.
             disponible: this.modo === 'botin' || this.modo === 'elegir' ? null : this.resumen.queda + yaCostaba,
         };

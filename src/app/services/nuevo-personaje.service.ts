@@ -3232,7 +3232,7 @@ export class NuevoPersonajeService {
             tipos,
             nivel,
             descriptores: (delCatalogo?.Descriptores ?? []).map((descriptor) => toInt(descriptor?.Id)),
-            dominios: (delCatalogo?.Nivel_dominio ?? []).map((dominio) => toInt(dominio?.Id_dominio)),
+            dominios: nivelesDeDominioDelConjuro(delCatalogo).map((dominio) => dominio.id),
         };
     }
 
@@ -3248,9 +3248,9 @@ export class NuevoPersonajeService {
         const susDominios = this.nombresDeSusDominios();
         const niveles = [
             ...this.susClasesConLista().flatMap((clase) => this.listadoConjurosDe(clase).filter((ref) => toInt(ref?.Id) === id).map((ref) => toInt(ref?.Nivel))),
-            ...(delCatalogo?.Nivel_dominio ?? []).filter((dominio) => susDominios.has(normalizarTexto(dominio?.Dominio ?? ''))).map((dominio) => toInt(dominio?.Nivel)),
+            ...nivelesDeDominioDelConjuro(delCatalogo).filter((dominio) => susDominios.has(dominio.nombre)).map((dominio) => dominio.nivel),
         ];
-        return Math.max(0, ...(niveles.length > 0 ? niveles : (delCatalogo?.Nivel_clase ?? []).map((clase) => toInt(clase?.Nivel))));
+        return Math.max(0, ...(niveles.length > 0 ? niveles : nivelesDeClaseDelConjuro(delCatalogo).map((clase) => clase.nivel)));
     }
 
     /**
@@ -3269,9 +3269,7 @@ export class NuevoPersonajeService {
             plantillas: clavesDeEntidades(this.personajeCreacion.Plantillas),
             tiposDote: this.tiposDeSusDotes(),
             region: this.regionParaPrerrequisitos(),
-            catalogoRegiones: (this.catalogoRegiones ?? [])
-                .map((region) => ({ id: toNumber(region?.Id) > 0 ? toNumber(region?.Id) : null, nombre: `${region?.Nombre ?? ''}`.trim() }))
-                .filter((region) => region.nombre.length > 0),
+            catalogoRegiones: clavesDeEntidades(this.catalogoRegiones),
             // Las clases con las que lanza, para `lanzar_nivel_maximo` (reglas épicas, tanda 4) y `forma_de_lanzar`.
             clasesLanzadoras: this.clasesLanzadorasDelPersonaje(),
             conjurosSortilegos: conjurosDeSortilegas(this.personajeCreacion.Sortilegas),
@@ -13212,8 +13210,7 @@ export class NuevoPersonajeService {
             return null;
         const suyas = this.susClasesConLista().filter((clase) => this.listadoConjurosDe(clase).some((ref) => toNumber(ref?.Id) === idConjuro));
         const susDominios = this.nombresDeSusDominios();
-        const deSuDominio = (this.obtenerConjuroCatalogoPorId(idConjuro)?.Nivel_dominio ?? [])
-            .some((dominio) => susDominios.has(normalizarTexto(dominio?.Dominio ?? '')));
+        const deSuDominio = nivelesDeDominioDelConjuro(this.obtenerConjuroCatalogoPorId(idConjuro)).some((dominio) => susDominios.has(dominio.nombre));
         return suyas.length < 1 && !deSuDominio ? null
             : [...new Set([...suyas.flatMap((clase) => tiposDeLanzamientoDeClase(clase)), ...(deSuDominio ? ['divino'] : [])])];
     }
