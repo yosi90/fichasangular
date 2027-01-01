@@ -109,11 +109,7 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
     }
 
     async descartar(cambio: CambioPendiente): Promise<void> {
-        const r = await Swal.fire({
-            icon: 'question', title: '¿Descartar este cambio?', text: 'Su ficha se queda como está y no se volverá a proponer.',
-            showCancelButton: true, confirmButtonText: 'Descartar', cancelButtonText: 'Volver',
-        });
-        if (r.isConfirmed)
+        if (await this.confirma('¿Descartar este cambio?', 'Su ficha se queda como está y no se volverá a proponer.', 'Descartar'))
             await this.cerrar(cambio);
     }
 
@@ -131,23 +127,15 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
     }
 
     private async subir(cambio: CambioPendiente, version: string): Promise<void> {
-        await this.hacer(async () => {
-            await this.sesionesSvc.subirCaracteristica(this.idPersonaje, cambio.idCambio, version);
-            this.puerta.subidaHecha(this.idPersonaje);
-        }, 'No se ha podido subir la característica.');
+        await this.hacerEnLaFicha(() => this.sesionesSvc.subirCaracteristica(this.idPersonaje, cambio.idCambio, version),
+            'No se ha podido subir la característica.');
     }
 
     private async quitarElNivel(conjuro: string, causa: string | null, version: string): Promise<void> {
-        const r = await Swal.fire({
-            icon: 'question', title: '¿Quitarle el nivel?', text: 'Pierde el último que ganó, con todo lo que le dio; con un solo dado de golpe, 2 puntos de Constitución.',
-            showCancelButton: true, confirmButtonText: 'Quitárselo', cancelButtonText: 'Volver',
-        });
-        if (!r.isConfirmed)
+        if (!await this.confirma('¿Quitarle el nivel?', 'Pierde el último que ganó, con todo lo que le dio; con un solo dado de golpe, 2 puntos de Constitución.', 'Quitárselo'))
             return;
-        await this.hacer(async () => {
-            await this.sesionesSvc.perderElNivelDeVolver(this.idPersonaje, { conjuro, version, ...(causa && causa !== conjuro ? { concepto: causa } : {}) });
-            this.puerta.subidaHecha(this.idPersonaje);
-        }, 'No se ha podido quitar el nivel.');
+        await this.hacerEnLaFicha(() => this.sesionesSvc.perderElNivelDeVolver(this.idPersonaje,
+            { conjuro, version, ...(causa && causa !== conjuro ? { concepto: causa } : {}) }), 'No se ha podido quitar el nivel.');
     }
 
     private async quitar(plantilla: PlantillaQuitable | undefined, causa: string | null): Promise<void> {
@@ -169,6 +157,18 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             if (porRevisar.length > 0)
                 await Swal.fire({ icon: 'info', title: 'Revisa su ficha', text: `Subió de nivel con la plantilla puesta. ${porRevisar.join(' ')} Se arregla en «Corregir la ficha».` });
         }, 'No se ha podido quitar la plantilla.');
+    }
+
+    private async confirma(title: string, text: string, confirmButtonText: string): Promise<boolean> {
+        return (await Swal.fire({ icon: 'question', title, text, showCancelButton: true, confirmButtonText, cancelButtonText: 'Volver' })).isConfirmed;
+    }
+
+    /** Lo que cambia la ficha: hecho, se avisa para que se vuelva a leer. */
+    private async hacerEnLaFicha(que: () => Promise<void>, siFalla: string): Promise<void> {
+        await this.hacer(async () => {
+            await que();
+            this.puerta.subidaHecha(this.idPersonaje);
+        }, siFalla);
     }
 
     private async hacer(que: () => Promise<void>, siFalla: string): Promise<void> {

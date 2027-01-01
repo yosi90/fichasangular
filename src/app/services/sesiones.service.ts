@@ -29,6 +29,7 @@ import {
     RespuestaCorreccion,
     RespuestaPerdida,
     PerderPlantillaDto,
+    QUE_CAMBIA_LA_FICHA,
     RespuestaPlantilla,
     RespuestaRazaMutada,
     RespuestaSesion,
@@ -70,6 +71,7 @@ export const CODIGO_SESION_DESACTUALIZADA = 'sesion_desactualizada';
 /** Los tipos de evento que conoce la web: las claves de `ETIQUETA_EVENTO`, que tiene uno por cada `TipoEventoSesion`. */
 const TIPOS_EVENTO: ReadonlySet<string> = new Set<string>(Object.keys(ETIQUETA_EVENTO));
 
+const CAMBIOS_CONOCIDOS: ReadonlySet<string> = new Set<string>(QUE_CAMBIA_LA_FICHA);
 const MASCOTAS: ReadonlySet<string> = new Set<string>(TIPOS_DE_MASCOTA);
 const CAUSAS_MASCOTA: ReadonlySet<string> = new Set<CausaMascotaPerdida>(['muerte', 'liberacion', 'abandono']);
 
@@ -225,7 +227,7 @@ export function leerHistorial(valor: any): HistorialSesiones {
 /** Los cambios de `GET /personajes/{id}/cambios-pendientes`; uno de un tipo que esta web no conoce, fuera. */
 export function leerCambiosPendientes(valor: any): CambioPendiente[] {
     return toArray<any>(valor?.cambios)
-        .filter((c) => ['adquiere_plantilla', 'pierde_plantilla', 'adquiere_raza', 'deja_de_jugarse', 'sube_caracteristica', 'vuelve_a_la_vida'].includes(c?.que) && ['incuba', 'listo'].includes(c?.estado))
+        .filter((c) => CAMBIOS_CONOCIDOS.has(c?.que) && ['incuba', 'listo'].includes(c?.estado))
         .map((c) => ({
             idCambio: toInt(c.idCambio), que: c.que, estado: c.estado,
             en: c.plantilla || c.raza || c.caracteristica || c.conjuro ? idNombreFicha(c.plantilla ?? c.raza ?? c.caracteristica ?? c.conjuro) : null,
@@ -418,19 +420,19 @@ export class SesionesService {
 
     /** Lo que le ha pasado jugando y falta aceptar en su ficha: solo para quien decide (`HistorialSesiones.decideLaFicha`). */
     async cambiosPendientes(idPersonaje: number): Promise<CambioPendiente[]> {
-        return leerCambiosPendientes(await this.pedir<any>('GET', `${environment.apiUrl}personajes/${toInt(idPersonaje)}/cambios-pendientes`, undefined,
+        return leerCambiosPendientes(await this.pedir<any>('GET', this.rutaDeCambios(idPersonaje), undefined,
             'No se han podido cargar los cambios pendientes.'));
     }
 
     async descartarCambioPendiente(idPersonaje: number, idCambio: number): Promise<CambioPendiente[]> {
-        return leerCambiosPendientes(await this.pedir<any>('POST',
-            `${environment.apiUrl}personajes/${toInt(idPersonaje)}/cambios-pendientes/${toInt(idCambio)}/descartar`, {}, 'No se ha podido descartar.'));
+        return leerCambiosPendientes(await this.pedir<any>('POST', this.rutaDeCambios(idPersonaje, idCambio, 'descartar'), {},
+            'No se ha podido descartar.'));
     }
 
     /** Subirle la característica que pide ese cambio: queda en la sesión de juego abierta. */
     async subirCaracteristica(idPersonaje: number, idCambio: number, version: string): Promise<void> {
-        this.conAviso(leerRespuestaSesion(await this.pedir<any>('POST',
-            `${environment.apiUrl}personajes/${toInt(idPersonaje)}/cambios-pendientes/${toInt(idCambio)}/aceptar`, { version }, 'No se ha podido subir la característica.')));
+        this.conAviso(leerRespuestaSesion(await this.pedir<any>('POST', this.rutaDeCambios(idPersonaje, idCambio, 'aceptar'), { version },
+            'No se ha podido subir la característica.')));
     }
 
     /** El nivel que le cuesta haber vuelto a la vida jugando: la ficha sin él la hace la API (`POST /personajes/{id}/resurreccion`, API 1.116.0). */
@@ -618,6 +620,11 @@ export class SesionesService {
             throw new Error('Id de personaje no válido');
         const base = `${environment.apiUrl}personajes/${id}/sesiones`;
         return numero === undefined ? base : `${base}/${Math.max(0, toInt(numero))}`;
+    }
+
+    private rutaDeCambios(idPersonaje: number, idCambio?: number, que?: 'aceptar' | 'descartar'): string {
+        const base = `${environment.apiUrl}personajes/${toInt(idPersonaje)}/cambios-pendientes`;
+        return idCambio === undefined ? base : `${base}/${toInt(idCambio)}/${que}`;
     }
 
     private pedir<T>(metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', url: string, cuerpo: unknown, porDefecto: string): Promise<T> {
