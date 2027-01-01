@@ -99,18 +99,27 @@ export function evaluarTipoDote(entry: Record<string, any>, tiposDote: readonly 
     };
 }
 
+/**
+ * `plantilla` (dotes, clases y plantillas: el demiliche, un liche): si tiene la pedida, por su id o su nombre. Sin el `razonUnknown`:
+ * cada evaluador pone el suyo.
+ */
+export function compararPlantilla(pedido: Record<string, any>, plantillas: ClaveEntidadPrerrequisito[]): { evaluable: boolean; cumple: boolean; } {
+    const id = primerIdPositivo(pedido, ['Id_plantilla', 'id_plantilla']);
+    const nombre = primerTexto(pedido, ['Plantilla', 'plantilla']);
+    const evaluable = id > 0 || normalizarTexto(nombre).length > 0;
+    return { evaluable, cumple: evaluable && existeCoincidenciaClaveEntidad(plantillas, id, nombre) };
+}
+
 /** `plantilla`: tenerla y, si lo pide, ser de ese subtipo (Herencia humana: el humano semidragón). */
 function evaluarPlantilla(entry: Record<string, any>, ctx: ContextoPrerrequisitosCompartidos): EvaluacionItem {
-    const idPlantilla = primerIdPositivo(entry, ['Id_plantilla', 'id_plantilla']);
-    const nombre = primerTexto(entry, ['Plantilla', 'plantilla']);
+    const { evaluable, cumple } = compararPlantilla(entry, ctx.plantillas ?? []);
     const idSubtipo = primerIdPositivo(entry, ['Id_subtipo', 'id_subtipo']);
     const nombreSubtipo = primerTexto(entry, ['Subtipo', 'subtipo']);
-    const evaluable = idPlantilla > 0 || normalizarTexto(nombre).length > 0;
     const pideSubtipo = idSubtipo > 0 || normalizarTexto(nombreSubtipo).length > 0;
     return {
         grupoOpcional: grupoOpcionalPrerrequisito(entry),
         evaluable,
-        cumple: evaluable && existeCoincidenciaClaveEntidad(ctx.plantillas ?? [], idPlantilla, nombre)
+        cumple: cumple
             && (!pideSubtipo || existeCoincidenciaClaveEntidad(ctx.identidad.subtipos, idSubtipo, nombreSubtipo)),
         razonUnknown: 'Prerrequisito de plantilla con formato no reconocido',
     };

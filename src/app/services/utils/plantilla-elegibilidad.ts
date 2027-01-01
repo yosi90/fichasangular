@@ -12,6 +12,7 @@ import { normalizarTexto, toNumber } from 'src/app/services/utils/normalizacion'
 import { leerComodin } from './comodin';
 import { ClaveEntidadPrerrequisito, existeCoincidenciaClaveEntidad } from './identidad-prerrequisitos';
 import { frasePrerrequisito } from './prerrequisito-frase';
+import { compararPlantilla } from './prerrequisitos-compartidos';
 import { ClaseConNivel, MotivosPrerrequisitos, compararActitud, compararNivelDeClase, compararSubtipo, compararTamano } from './prerrequisitos-evaluacion';
 
 export type EstadoElegibilidadPlantilla = "eligible" | "blocked_failed" | "blocked_unknown";
@@ -523,10 +524,8 @@ export function evaluarElegibilidadPlantilla(
     if (flags.plantilla) {
         const suyas = ctx.seleccionadas.map((s) => ({ id: s.Id, nombre: s.Nombre }));
         (prer.plantilla ?? []).forEach((entry) => {
-            const id = toNumber(entry?.["Id_plantilla"]);
-            const nombre = `${entry?.["Plantilla"] ?? ""}`;
-            const evaluable = id > 0 || normalizarTexto(nombre).length > 0;
-            registrarPrerrequisito(motivos, "plantilla", entry, evaluable, evaluable && existeCoincidenciaClaveEntidad(suyas, id, nombre), "Plantilla de prerrequisito con formato no reconocido");
+            const { evaluable, cumple } = compararPlantilla(entry, suyas);
+            registrarPrerrequisito(motivos, "plantilla", entry, evaluable, cumple, "Plantilla de prerrequisito con formato no reconocido");
         });
     }
 
