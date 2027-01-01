@@ -155,7 +155,8 @@ export class VolverALaVidaComponent implements OnInit {
                 this.alTerminar();
         } catch (error: any) {
             this.faltan = error instanceof ProfileApiError ? error.faltan : [];
-            this.error = this.faltan.length > 0 ? 'No se puede calcular su ficha con ese cuerpo:' : mensajeDeError(error, 'No se ha podido devolver a la vida.');
+            const deQue = error?.code === 'nivel_sin_apuntar' ? 'La ficha no guarda todo lo que ganó en el nivel que pierde. Falta:' : 'No se puede calcular su ficha con ese cuerpo:';
+            this.error = this.faltan.length > 0 ? deQue : mensajeDeError(error, 'No se ha podido devolver a la vida.');
         } finally {
             this.guardando = false;
         }

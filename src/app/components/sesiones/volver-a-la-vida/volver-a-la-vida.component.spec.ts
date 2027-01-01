@@ -123,6 +123,11 @@ describe('VolverALaVidaComponent', () => {
         enviar().click();
         await pintar();
         expect(Array.from(elemento().querySelectorAll('.vuelta__error li')).map((li) => li.textContent)).toEqual(['Un rasgo a elegir.', 'Su edad.']);
+        expect(elemento().querySelector('.vuelta__error span')?.textContent).toContain('con ese cuerpo');
+        sesiones.volverALaVida.and.rejectWith(new ProfileApiError('No se puede.', 'nivel_sin_apuntar', 409, null, ['Su dado de golpe.']));
+        enviar().click();
+        await pintar();
+        expect(elemento().querySelector('.vuelta__error span')?.textContent).toContain('el nivel que pierde');
         expect(hechas).toEqual([]);
     });
 });
