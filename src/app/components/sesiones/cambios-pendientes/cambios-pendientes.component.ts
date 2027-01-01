@@ -1,13 +1,17 @@
-import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewContainerRef } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
+import { elegirPieza } from 'src/app/components/comercio/elegir-pieza';
 import { CambioPendiente, PLAZO_DEL_RESTABLECIMIENTO } from 'src/app/interfaces/sesiones';
+import { CatalogoTiendaService } from 'src/app/services/catalogo-tienda.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
+import { textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { piezaSuelta, POLITICA_TIENDA_LIBRE } from 'src/app/services/utils/tienda-equipo';
 
 /** La licantropía que le contagiaron jugando: la única plantilla que se le puede quitar. */
 export interface PlantillaQuitable {
@@ -18,7 +22,7 @@ export interface PlantillaQuitable {
 /**
  * Lo que le ha pasado jugando y le cambia la ficha para siempre (contrato: `personajes.md`, «Cambios pendientes de la
  * ficha»): quien decide, el máster o el dueño sin máster, lo acepta o lo descarta. Poner la plantilla, o la raza mutada de
- * quien se levanta como muerto viviente, abre su vía con ella la primera; quitarla, subir una característica, perder el nivel de haber vuelto a la vida o recuperar uno consumido lo hace la API. De quien deja de ser un
+ * quien se levanta como muerto viviente, abre su vía con ella la primera; quitarla, subir una característica, perder el nivel de haber vuelto a la vida o recuperar uno consumido lo hace la API. El objeto sin magia que pide con un deseo lo elige quien acepta, del catálogo. De quien deja de ser un
  * personaje no hay nada que poner: basta con darse por enterado. También cura, sin que nadie lo haya pedido, la licantropía.
  */
 @Component({
@@ -39,7 +43,7 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
 
     private hechasSub?: Subscription;
 
-    constructor(private sesionesSvc: SesionesService, private puerta: SubidaNivelPuertaService) { }
+    constructor(private sesionesSvc: SesionesService, private puerta: SubidaNivelPuertaService, private catalogo: CatalogoTiendaService, private capa: ViewContainerRef) { }
 
     ngOnInit(): void {
         // Aceptado desde su pestaña, deja de estar pendiente.
@@ -71,7 +75,11 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
 
     async aceptar(cambio: CambioPendiente): Promise<void> {
         // El botón sigue respondiendo apagado, para que se lea por qué (`disabledInteractive`).
-        if (!this.version || !cambio.en)
+        if (!this.version)
+            return;
+        if (cambio.que === 'recibe_objeto')
+            return this.darElObjeto(cambio, this.version);
+        if (!cambio.en)
             return;
         if (cambio.que === 'adquiere_plantilla')
             this.puerta.solicitar(this.idPersonaje, 'plantilla', { plantilla: cambio.en.id });
@@ -96,12 +104,15 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             case 'sube_caracteristica': return 'Subir la característica';
             case 'vuelve_a_la_vida': return 'Quitarle el nivel';
             case 'recupera_nivel': return 'Restablecer el nivel';
+            case 'recibe_objeto': return 'Elegir el objeto';
             default: return '';
         }
     }
 
     /** De qué trata, en una línea: «Fuerza +2», la plantilla, la raza o la criatura. */
     titulo(cambio: CambioPendiente): string {
+        if (cambio.que === 'recibe_objeto')
+            return `Un objeto sin magia, de hasta ${textoPrecio(cambio.valor ?? 0)}`;
         return cambio.valor ? `${cambio.en?.nombre} +${cambio.valor}` : cambio.en?.nombre ?? cambio.criatura ?? '';
     }
 
@@ -132,6 +143,20 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
     private async subir(cambio: CambioPendiente, version: string): Promise<void> {
         await this.hacerEnLaFicha(() => this.sesionesSvc.subirCaracteristica(this.idPersonaje, cambio.idCambio, version),
             'No se ha podido subir la característica.');
+    }
+
+    /** Del catálogo, solo lo que no es mágico y no pasa de lo que puede valer; la API lo comprueba. Cerrarlo sin elegir lo deja pendiente. */
+    private async darElObjeto(cambio: CambioPendiente, version: string): Promise<void> {
+        await this.hacer(async () => {
+            const pieza = await elegirPieza(this.capa, this.catalogo, {
+                titulo: this.titulo(cambio),
+                politica: { ...POLITICA_TIENDA_LIBRE, objetosMagicos: false, precioMaximo: cambio.valor, sinMagia: 'Tiene que ser un objeto sin magia.' },
+            });
+            if (!pieza)
+                return;
+            await this.sesionesSvc.recibirObjeto(this.idPersonaje, cambio.idCambio, { version, pieza: piezaSuelta(pieza) });
+            this.puerta.subidaHecha(this.idPersonaje);
+        }, 'No se ha podido dar el objeto.');
     }
 
     private async quitarElNivel(conjuro: string, causa: string | null, version: string): Promise<void> {

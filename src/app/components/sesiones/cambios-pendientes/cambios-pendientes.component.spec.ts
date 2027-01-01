@@ -1,6 +1,9 @@
+import { EventEmitter } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { CatalogoTiendaService } from 'src/app/services/catalogo-tienda.service';
 import { leerCambiosPendientes, SesionesService } from 'src/app/services/sesiones.service';
 import { SolicitudDeSesion, SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
+import { ArticuloTienda, nuevaPieza, PiezaTienda } from 'src/app/services/utils/tienda-equipo';
 import Swal from 'sweetalert2';
 import { CambiosPendientesComponent } from './cambios-pendientes.component';
 
@@ -23,14 +26,15 @@ describe('CambiosPendientesComponent', () => {
     };
 
     async function crear(cambios: unknown[], entradas: Record<string, unknown> = { version: 'aa' }): Promise<void> {
-        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['cambiosPendientes', 'descartarCambioPendiente', 'perderPlantilla', 'subirCaracteristica', 'perderElNivelDeVolver', 'restablecerNivel']);
+        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['cambiosPendientes', 'descartarCambioPendiente', 'perderPlantilla', 'subirCaracteristica', 'perderElNivelDeVolver', 'restablecerNivel', 'recibirObjeto']);
         sesiones.cambiosPendientes.and.resolveTo(leerCambiosPendientes({ cambios }));
         sesiones.descartarCambioPendiente.and.resolveTo([]);
         sesiones.perderPlantilla.and.resolveTo([]);
         puerta = new SubidaNivelPuertaService();
         await TestBed.configureTestingModule({
             imports: [CambiosPendientesComponent],
-            providers: [{ provide: SesionesService, useValue: sesiones }, { provide: SubidaNivelPuertaService, useValue: puerta }],
+            providers: [{ provide: SesionesService, useValue: sesiones }, { provide: SubidaNivelPuertaService, useValue: puerta },
+                { provide: CatalogoTiendaService, useValue: { articulos: async () => [], conjuros: async () => [] } }],
         }).compileComponents();
         fixture = TestBed.createComponent(CambiosPendientesComponent);
         for (const [clave, valor] of Object.entries({ idPersonaje: 5, ...entradas }))
@@ -169,6 +173,35 @@ describe('CambiosPendientesComponent', () => {
             expect(sesiones.restablecerNivel).toHaveBeenCalledOnceWith(5, { conjuro: conjuro as any, version: 'aa' });
             expect(hechas).toEqual([5]);
         });
+    });
+
+    it('«Elegir el objeto» abre el catálogo sin lo mágico ni lo que pasa del tope, y da el elegido; cerrarlo lo deja como estaba', async () => {
+        await crear([deLaApi({ idCambio: 4, que: 'recibe_objeto', plantilla: null, valor: 25000, causa: 'Deseo', seEvita: [] })]);
+        sesiones.recibirObjeto.and.resolveTo();
+        const hechas: number[] = [];
+        puerta.subidasHechas$.subscribe((id) => hechas.push(id));
+        const entradas: Record<string, any> = {};
+        let instance = { elegida: new EventEmitter<PiezaTienda>(), cancelar: new EventEmitter<void>() };
+        const destroy = jasmine.createSpy('destroy');
+        (fixture.componentInstance as any).capa = { createComponent: () => ({ instance, destroy, setInput: (clave: string, valor: unknown) => entradas[clave] = valor }) };
+        expect(elemento().querySelector('.historial__titulo')?.textContent).toBe('Un objeto sin magia, de hasta 25.000 po');
+        boton('Elegir el objeto')!.click();
+        await new Promise((seguir) => setTimeout(seguir));
+        expect(entradas['politica']).toEqual(jasmine.objectContaining({ objetosMagicos: false, precioMaximo: 25000 }));
+        instance.cancelar.emit();
+        await pintar();
+        await pintar();
+        expect(sesiones.recibirObjeto).not.toHaveBeenCalled();
+        expect(hechas).toEqual([]);
+        instance = { elegida: new EventEmitter<PiezaTienda>(), cancelar: new EventEmitter<void>() };
+        boton('Elegir el objeto')!.click();
+        await new Promise((seguir) => setTimeout(seguir));
+        instance.elegida.emit(nuevaPieza({ tipo: 'armadura', id: 12, nombre: 'Coraza', precio: 200, lote: 1, generico: null, sePone: true } as ArticuloTienda));
+        await pintar();
+        await pintar();
+        expect(sesiones.recibirObjeto).toHaveBeenCalledOnceWith(5, 4, { version: 'aa', pieza: jasmine.objectContaining({ tipo: 'armadura', id: 12, cantidad: 1 }) as any });
+        expect(destroy).toHaveBeenCalledTimes(2);
+        expect(hechas).toEqual([5]);
     });
 
     it('un cambio que esta web no conoce no se pinta', async () => {

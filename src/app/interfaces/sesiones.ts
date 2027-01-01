@@ -386,17 +386,17 @@ export interface CosteCobrado {
 }
 
 /** Lo que puede pedir un cambio pendiente (`CambioPendiente.que`), lo que esta web conoce. */
-export const QUE_CAMBIA_LA_FICHA = ['adquiere_plantilla', 'pierde_plantilla', 'adquiere_raza', 'deja_de_jugarse', 'sube_caracteristica', 'vuelve_a_la_vida', 'recupera_nivel'] as const;
+export const QUE_CAMBIA_LA_FICHA = ['adquiere_plantilla', 'pierde_plantilla', 'adquiere_raza', 'deja_de_jugarse', 'sube_caracteristica', 'vuelve_a_la_vida', 'recupera_nivel', 'recibe_objeto'] as const;
 
 /** Lo que le ha pasado jugando y falta aceptar en su ficha (`GET /personajes/{id}/cambios-pendientes`). */
 export interface CambioPendiente {
     idCambio: number;
     que: typeof QUE_CAMBIA_LA_FICHA[number];
-    /** La plantilla, la raza mutada o la característica que pide, o el conjuro con el que ha vuelto a la vida o recupera un nivel; `null` si deja de ser un personaje (`criatura`). */
+    /** La plantilla, la raza mutada o la característica que pide, o el conjuro con el que ha vuelto a la vida o recupera un nivel; `null` si deja de ser un personaje (`criatura`) o recibe un objeto. */
     en: { id: number; nombre: string } | null;
     /** Como qué se levanta quien deja de ser un personaje. */
     criatura: string | null;
-    /** El bonificador inherente con el que se queda la característica que sube. */
+    /** El bonificador inherente con el que se queda la característica que sube, o lo más que puede valer, en po, el objeto que recibe. */
     valor: number | null;
     /** `incuba`: aún puede evitarse, y el personaje no lo sabe. */
     estado: 'incuba' | 'listo';

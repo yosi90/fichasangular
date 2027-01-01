@@ -49,6 +49,7 @@ import {
     TipoDeMascota,
     SustitucionQueNoCumplia,
 } from 'src/app/interfaces/sesiones';
+import { PersonajeCompraPiezaDto } from 'src/app/interfaces/personajes-api';
 import { environment } from 'src/environments/environment';
 import { AppToastService } from './app-toast.service';
 import { avisarReglasIgnoradas, leerReglasIgnoradas } from './utils/reglas-ignoradas';
@@ -433,6 +434,12 @@ export class SesionesService {
     async subirCaracteristica(idPersonaje: number, idCambio: number, version: string): Promise<void> {
         this.conAviso(leerRespuestaSesion(await this.pedir<any>('POST', this.rutaDeCambios(idPersonaje, idCambio, 'aceptar'), { version },
             'No se ha podido subir la característica.')));
+    }
+
+    /** Darle el objeto sin magia que ha pedido con un deseo: queda en la sesión de juego abierta (API 1.119.0). */
+    async recibirObjeto(idPersonaje: number, idCambio: number, cuerpo: { version: string; pieza: Omit<PersonajeCompraPiezaDto, 'equipado'>; }): Promise<void> {
+        this.conAviso(leerRespuestaSesion(await this.pedir<any>('POST', this.rutaDeCambios(idPersonaje, idCambio, 'aceptar'), cuerpo,
+            'No se ha podido dar el objeto.')));
     }
 
     /** El nivel que le cuesta haber vuelto a la vida jugando: la ficha sin él la hace la API (`POST /personajes/{id}/resurreccion`, API 1.116.0). */

@@ -139,6 +139,8 @@ export interface PoliticaTienda {
     copiarConjuros: boolean;
     /** Los manuales de los que puede salir lo que compra (`manualesAdmitidos`); sin ellos, cualquiera. */
     manuales?: ManualesDeLaCampana | null;
+    /** Por qué no puede ser mágico, si no es cosa de la campaña. */
+    sinMagia?: string;
 }
 
 export const POLITICA_TIENDA_LIBRE: PoliticaTienda = { objetosMagicos: true, aMedida: true, precioMaximo: null, copiarConjuros: true };
@@ -516,7 +518,7 @@ export function pesoEstimado(pieza: PiezaTienda): number {
 export function motivoPiezaNoValida(pieza: PiezaTienda, politica: PoliticaTienda = POLITICA_TIENDA_LIBRE, epico = false): string | null {
     if (pieza.articulo.tipo === 'objeto') {
         if (!politica.objetosMagicos && tieneMagia(pieza))
-            return 'Esta campaña no permite comprar objetos mágicos.';
+            return politica.sinMagia ?? 'Esta campaña no permite comprar objetos mágicos.';
         const unicas = pieza.aptitudes.filter((mejora) => mejora.Mejora_de_objeto?.Unica);
         if (unicas.length > 1)
             return `${unirLista(unicas.map((mejora) => `«${mejora.Nombre}»`), 'y')} no pueden ir en la misma pieza.`;
@@ -605,7 +607,7 @@ export function politicaTienda(politica: Partial<CampaignCreationPolicy> | null 
 /** La nota del pie de la tienda: lo que la campaña no deja comprar (o vacío). */
 export function notaPoliticaTienda(politica: PoliticaTienda): string {
     return [
-        politica.objetosMagicos ? '' : 'Esta campaña no permite objetos mágicos.',
+        politica.objetosMagicos ? '' : politica.sinMagia ?? 'Esta campaña no permite objetos mágicos.',
         politica.aMedida ? '' : 'Esta campaña no permite objetos a medida.',
         politica.precioMaximo === null ? '' : `Como mucho ${textoPrecio(politica.precioMaximo)} por pieza.`,
     ].filter(Boolean).join(' ');
