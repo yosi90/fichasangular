@@ -51,7 +51,7 @@ import {
 import { environment } from 'src/environments/environment';
 import { AppToastService } from './app-toast.service';
 import { avisarReglasIgnoradas, leerReglasIgnoradas } from './utils/reglas-ignoradas';
-import { idNombreFicha, toArray, toBoolean, toInt, toIntOrNull, toNumberOrNull, toText } from './utils/normalizacion';
+import { idNombreFicha, toArray, toBoolean, toInt, toIntOrNull, toNullableText, toNumberOrNull, toText } from './utils/normalizacion';
 import { pedirALaApi } from './utils/peticion-api';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
 import { leerAvanceDgDisponible } from './utils/avance-dg';
@@ -227,8 +227,8 @@ export function leerCambiosPendientes(valor: any): CambioPendiente[] {
     return toArray<any>(valor?.cambios)
         .filter((c) => ['adquiere_plantilla', 'pierde_plantilla'].includes(c?.que) && ['incuba', 'listo'].includes(c?.estado))
         .map((c) => ({
-            idCambio: toInt(c.idCambio), que: c.que, estado: c.estado, plantilla: { id: toInt(c.plantilla?.id), nombre: `${c.plantilla?.nombre ?? ''}` },
-            texto: `${c.texto ?? ''}`, causa: c.causa ? `${c.causa}` : null, seEvita: toArray<any>(c.seEvita).map((s) => `${s?.texto ?? ''}`).filter(Boolean),
+            idCambio: toInt(c.idCambio), que: c.que, estado: c.estado, plantilla: idNombreFicha(c.plantilla),
+            texto: toText(c.texto).trim(), causa: toNullableText(c.causa), seEvita: toArray<any>(c.seEvita).map((s) => toText(s?.texto)).filter(Boolean),
         }));
 }
 
