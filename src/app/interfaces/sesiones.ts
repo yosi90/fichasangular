@@ -630,6 +630,9 @@ export interface RespuestaVuelta extends RespuestaSesion {
 
 export type ConjuroRestablecimiento = 'restablecimiento' | 'restablecimiento_mayor';
 
+/** Hasta cuándo se puede restablecer un nivel (*Manual del jugador*, pág. 284), como se le dice a quien lo confirma. */
+export const PLAZO_DEL_RESTABLECIMIENTO = 'Solo si no ha pasado más de 1 día por nivel del lanzador (una semana con el mayor).';
+
 /** El cuerpo de `POST /personajes/{id}/niveles/restablecimiento`: el conjuro y, opcional, el nivel del lanzador. */
 export interface RestablecerNivelDto {
     conjuro: ConjuroRestablecimiento;

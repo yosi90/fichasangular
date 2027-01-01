@@ -8,7 +8,7 @@ import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import { Clase } from 'src/app/interfaces/clase';
 import { AvanceDgDisponiblePersonaje, Personaje } from 'src/app/interfaces/personaje';
-import { ExperienciaPersonaje, HistorialSesiones, MAXIMO_TITULO_SESION, RespuestaSesion, SesionPersonaje } from 'src/app/interfaces/sesiones';
+import { ExperienciaPersonaje, HistorialSesiones, MAXIMO_TITULO_SESION, PLAZO_DEL_RESTABLECIMIENTO, RespuestaSesion, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { CambiosPendientesComponent, PlantillaQuitable } from '../cambios-pendientes/cambios-pendientes.component';
 import { DatosLibresComponent } from '../datos-libres/datos-libres.component';
@@ -238,7 +238,7 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
             icon: 'question',
             title: 'Restablecer un nivel',
             html: `<p>Devuelve el último nivel consumido por un nivel negativo, tal como era (su clase, lo que eligió y su tirada).
-                Solo si no ha pasado más de 1 día por nivel del lanzador (una semana con el mayor).</p>
+                ${PLAZO_DEL_RESTABLECIMIENTO}</p>
                 ${conMascota ? `<p>Su compañero animal o su familiar vuelve también como era, activo si quedó inactivo por ese nivel,
                 con los PG y el ataque base de su amo restablecido.</p>` : ''}
                 <label style="display:block;margin-top:.75rem;text-align:left">Conjuro

@@ -4,7 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
-import { CambioPendiente } from 'src/app/interfaces/sesiones';
+import { CambioPendiente, PLAZO_DEL_RESTABLECIMIENTO } from 'src/app/interfaces/sesiones';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
@@ -143,7 +143,7 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
 
     /** Uno por cada cambio: el conjuro mayor, que los devuelve todos, trae uno por nivel. */
     private async devolverElNivel(conjuro: string, version: string): Promise<void> {
-        if (!await this.confirma('¿Restablecer el nivel?', 'Vuelve el último que le consumieron, tal como era. Solo si no ha pasado más de 1 día por nivel del lanzador (una semana con el mayor).', 'Restablecerlo'))
+        if (!await this.confirma('¿Restablecer el nivel?', `Vuelve el último que le consumieron, tal como era. ${PLAZO_DEL_RESTABLECIMIENTO}`, 'Restablecerlo'))
             return;
         await this.hacerEnLaFicha(async () => {
             await this.sesionesSvc.restablecerNivel(this.idPersonaje, { conjuro: /mayor/i.test(conjuro) ? 'restablecimiento_mayor' : 'restablecimiento', version });
