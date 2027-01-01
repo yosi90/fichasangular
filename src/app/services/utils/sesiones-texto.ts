@@ -131,6 +131,7 @@ export const ETIQUETA_EVENTO: Record<TipoEventoSesion, string> = {
     nivel_perdido: 'Nivel perdido',
     niveles_intercambiados: 'Niveles intercambiados',
     vuelta_a_la_vida: 'Vuelta a la vida',
+    cuerpo_nuevo: 'Cuerpo',
     nivel_restablecido: 'Nivel restablecido',
     cambio_alineamiento: 'Alineamiento',
     caida: 'Caída',

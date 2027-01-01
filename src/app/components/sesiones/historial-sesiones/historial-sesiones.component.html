@@ -16,13 +16,16 @@
             }
 
             @if (datos.decideLaFicha) {
-                <app-cambios-pendientes [idPersonaje]="idPersonaje" [version]="abiertaDeJuego?.version ?? null" [plantillas]="plantillasQuitables"></app-cambios-pendientes>
+                <app-cambios-pendientes [idPersonaje]="idPersonaje" [version]="abiertaDeJuego?.version ?? null" [plantillas]="plantillasQuitables" (otroCuerpo)="volverALaVida($event)"></app-cambios-pendientes>
             }
 
             @if (puedeApuntar) {
                 <!-- Modificar y corregir (fase 6): los datos libres aquí mismo; la corrección, en su pestaña -->
                 <div class="historial__nueva historial__modificar">
-                    @if (!datosAbiertos) {
+                    @if (vuelta && puedeAdquirirPlantilla) {
+                        <app-volver-a-la-vida [pj]="pj" [version]="abiertaDeJuego?.version ?? ''" [decideLaFicha]="!!datos.decideLaFicha"
+                            [idConjuro]="vuelta.idConjuro" [causa]="vuelta.causa" [alTerminar]="alTerminarVuelta"></app-volver-a-la-vida>
+                    } @else if (!datosAbiertos) {
                         <button type="button" mat-stroked-button class="historial__boton" (click)="datosAbiertos = true">
                             <mat-icon aria-hidden="true">edit</mat-icon>
                             Nombre e historia
@@ -72,6 +75,18 @@
                                     matTooltip="Intercambia niveles de su ex clase por niveles de otra: queda en la sesión abierta">
                                     <mat-icon aria-hidden="true">swap_horiz</mat-icon>
                                     Intercambiar niveles
+                                </button>
+                            }
+                            <button type="button" mat-stroked-button class="historial__boton" (click)="volverALaVida()"
+                                matTooltip="Revivir a los muertos, Reencarnar…: queda en la sesión abierta">
+                                <mat-icon aria-hidden="true">favorite_border</mat-icon>
+                                Volver a la vida
+                            </button>
+                            @if (puedeRecuperarSuCuerpo) {
+                                <button type="button" mat-stroked-button class="historial__boton" (click)="recuperarSuCuerpo()" [disabled]="recuperando"
+                                    matTooltip="Un deseo, un milagro…: queda en la sesión abierta">
+                                    <mat-icon aria-hidden="true">accessibility_new</mat-icon>
+                                    Recuperar su cuerpo
                                 </button>
                             }
                             <!-- Fase 7, segunda tanda: volver a la vida, un nivel negativo permanente… en su pestaña -->

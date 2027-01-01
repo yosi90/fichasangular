@@ -26,9 +26,10 @@ describe('CambiosPendientesComponent', () => {
     };
 
     async function crear(cambios: unknown[], entradas: Record<string, unknown> = { version: 'aa' }): Promise<void> {
-        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['cambiosPendientes', 'descartarCambioPendiente', 'perderPlantilla', 'subirCaracteristica', 'perderElNivelDeVolver', 'restablecerNivel', 'recibirObjeto']);
+        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['cambiosPendientes', 'descartarCambioPendiente', 'perderPlantilla', 'subirCaracteristica', 'volverALaVida', 'conjurosQueDevuelvenLaVida', 'restablecerNivel', 'recibirObjeto']);
         sesiones.cambiosPendientes.and.resolveTo(leerCambiosPendientes({ cambios }));
         sesiones.descartarCambioPendiente.and.resolveTo([]);
+        sesiones.conjurosQueDevuelvenLaVida.and.resolveTo([{ id: 70, nombre: 'Reencarnar', pierdeNivel: true, cuerpo: { idTipoDeLaTabla: 1, tabla: [] } }]);
         sesiones.perderPlantilla.and.resolveTo([]);
         puerta = new SubidaNivelPuertaService();
         await TestBed.configureTestingModule({
@@ -144,16 +145,26 @@ describe('CambiosPendientesComponent', () => {
     it('«Quitarle el nivel» a quien ha vuelto a la vida, con el conjuro que dice cómo y lo que se lanzó', async () => {
         await crear([deLaApi({ que: 'vuelve_a_la_vida', plantilla: null, conjuro: { id: 7, nombre: 'Resurrección' }, causa: 'Deseo', seEvita: [] })]);
         const fuego = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
-        sesiones.perderElNivelDeVolver.and.resolveTo();
+        sesiones.volverALaVida.and.resolveTo(null);
         expect(elemento().querySelector('.historial__titulo')?.textContent).toBe('Resurrección');
         boton('Quitarle el nivel')!.click();
         await pintar();
-        expect(sesiones.perderElNivelDeVolver).not.toHaveBeenCalled();
+        expect(sesiones.volverALaVida).not.toHaveBeenCalled();
         fuego.and.resolveTo({ isConfirmed: true } as any);
         boton('Quitarle el nivel')!.click();
         await pintar();
         await pintar();
-        expect(sesiones.perderElNivelDeVolver).toHaveBeenCalledOnceWith(5, { conjuro: 'Resurrección', version: 'aa', concepto: 'Deseo' });
+        expect(sesiones.volverALaVida).toHaveBeenCalledOnceWith(5, { conjuro: 'Resurrección', version: 'aa', concepto: 'Deseo' });
+    });
+
+    it('con un conjuro que cambia el cuerpo, pide abrir «Volver a la vida» con él', async () => {
+        await crear([deLaApi({ que: 'vuelve_a_la_vida', plantilla: null, conjuro: { id: 70, nombre: 'Reencarnar' }, causa: 'Una druida', seEvita: [] })]);
+        const pedidas: unknown[] = [];
+        fixture.componentInstance.otroCuerpo.subscribe((p) => pedidas.push(p));
+        boton('Darle su nuevo cuerpo')!.click();
+        await pintar();
+        expect(pedidas).toEqual([{ idConjuro: 70, causa: 'Una druida' }]);
+        expect(sesiones.volverALaVida).not.toHaveBeenCalled();
     });
 
     [['Restablecimiento', 'restablecimiento'], ['Restablecimiento mayor', 'restablecimiento_mayor']].forEach(([nombre, conjuro]) => {

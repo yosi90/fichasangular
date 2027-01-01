@@ -10,7 +10,8 @@ import { Clase } from 'src/app/interfaces/clase';
 import { AvanceDgDisponiblePersonaje, Personaje } from 'src/app/interfaces/personaje';
 import { ExperienciaPersonaje, HistorialSesiones, MAXIMO_TITULO_SESION, PLAZO_DEL_RESTABLECIMIENTO, RespuestaSesion, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { SesionesService } from 'src/app/services/sesiones.service';
-import { CambiosPendientesComponent, PlantillaQuitable } from '../cambios-pendientes/cambios-pendientes.component';
+import { CambiosPendientesComponent, PlantillaQuitable, VueltaPedida } from '../cambios-pendientes/cambios-pendientes.component';
+import { VolverALaVidaComponent } from '../volver-a-la-vida/volver-a-la-vida.component';
 import { DatosLibresComponent } from '../datos-libres/datos-libres.component';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { cambiosSesion, fechaSesion, tituloSesion, ultimaSesion } from 'src/app/services/utils/sesiones-texto';
@@ -60,7 +61,7 @@ interface FilaSesion {
     selector: 'app-historial-sesiones',
     templateUrl: './historial-sesiones.component.html',
     styleUrls: ['./historial-sesiones.component.sass'],
-    imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, NgComponentOutlet, CambiosPendientesComponent, DatosLibresComponent],
+    imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, NgComponentOutlet, CambiosPendientesComponent, DatosLibresComponent, VolverALaVidaComponent],
 })
 export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy {
     /** La ficha de ahora (la vuelve a leer la ficha tras cada cambio). */
@@ -156,10 +157,10 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
 
     /**
      * «Adquirir una raza mutada» (fase 7): como la plantilla, y solo si aún no tiene una (`RazaBase`, la de antes de una
-     * raza mutada): no se pone una mutación sobre otra.
+     * raza mutada): no se pone una mutación sobre otra. Con otro cuerpo, tampoco: antes ha de recuperar el suyo.
      */
     get puedeAdquirirRazaMutada(): boolean {
-        return this.puedeAdquirirPlantilla && !this.pj?.RazaBase;
+        return this.puedeAdquirirPlantilla && !this.pj?.RazaBase && !this.pj?.Cuerpo;
     }
 
     adquirirRazaMutada(): void {
@@ -173,7 +174,8 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
      * sesión», B1).
      */
     get avanceDgDisponible(): AvanceDgDisponiblePersonaje | null {
-        return this.puedeAdquirirPlantilla ? this.pj?.AvanceDgDisponible ?? null : null;
+        // Con otro cuerpo no se sabe qué parte de esos DG es de él.
+        return this.puedeAdquirirPlantilla && !this.pj?.Cuerpo ? this.pj?.AvanceDgDisponible ?? null : null;
     }
 
     get avanceDgAlMaximo(): boolean {
@@ -197,6 +199,48 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
 
     devolverLaVida(): void {
         this.puertaSubida.solicitar(this.idPersonaje, 'vuelta');
+    }
+
+    /** «Volver a la vida», abierta aquí mismo: el conjuro con el que vuelve, si ya se sabe. */
+    vuelta: VueltaPedida | null = null;
+
+    volverALaVida(pedida: VueltaPedida = { idConjuro: 0, causa: null }): void {
+        this.datosAbiertos = false;
+        this.vuelta = pedida;
+    }
+
+    readonly alTerminarVuelta = (): void => { this.vuelta = null; };
+
+    /** «Recuperar su cuerpo»: quien apunta, con una sesión de juego abierta, si tiene otro. */
+    get puedeRecuperarSuCuerpo(): boolean {
+        return this.puedeAdquirirPlantilla && !!this.pj?.Cuerpo;
+    }
+
+    recuperando = false;
+
+    async recuperarSuCuerpo(): Promise<void> {
+        const version = this.abiertaDeJuego?.version;
+        if (!version || this.recuperando)
+            return;
+        const r = await Swal.fire({
+            icon: 'question', title: 'Recuperar su cuerpo',
+            text: 'Vuelve a tener el cuerpo de su raza. No recupera el nivel ni las plantillas que perdió.',
+            input: 'text', inputLabel: 'Cómo lo recupera (opcional)', inputAttributes: { maxlength: '200' },
+            showCancelButton: true, confirmButtonText: 'Recuperarlo', cancelButtonText: 'Volver',
+        });
+        if (!r.isConfirmed)
+            return;
+        this.recuperando = true;
+        this.error = '';
+        try {
+            const concepto = `${r.value ?? ''}`.trim();
+            await this.sesionesSvc.recuperarSuCuerpo(this.idPersonaje, { version, ...(concepto ? { concepto } : {}) });
+            this.puertaSubida.subidaHecha(this.idPersonaje);
+        } catch (error: any) {
+            this.error = mensajeDeError(error, 'No se ha podido recuperar su cuerpo.');
+        } finally {
+            this.recuperando = false;
+        }
     }
 
     /** «Perder un nivel» (fase 7, segunda tanda): quien apunta, con una sesión de juego abierta, como la plantilla. */

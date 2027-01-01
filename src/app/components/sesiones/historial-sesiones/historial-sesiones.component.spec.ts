@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import Swal from 'sweetalert2';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { ArmaService } from 'src/app/services/arma.service';
 import { ArmaduraService } from 'src/app/services/armadura.service';
@@ -50,7 +51,7 @@ describe('HistorialSesionesComponent', () => {
     }
 
     beforeEach(async () => {
-        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['historial', 'abrir', 'reabrir', 'apuntar']);
+        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['historial', 'abrir', 'reabrir', 'apuntar', 'recuperarSuCuerpo']);
         await TestBed.configureTestingModule({
             imports: [HistorialSesionesComponent],
             providers: [
@@ -85,6 +86,25 @@ describe('HistorialSesionesComponent', () => {
         expect(primera.querySelector('.historial__notas')?.textContent).toContain('Secreto del máster');
         // Con una sesión de juego abierta no se abre otra.
         expect(boton('Nueva sesión')).toBeUndefined();
+    });
+
+    it('«Recuperar su cuerpo» solo si tiene otro; entonces no adquiere una raza mutada', async () => {
+        await crear('historial_con_abierta');
+        expect(boton('Volver a la vida')).toBeTruthy();
+        expect(boton('Recuperar su cuerpo')).toBeUndefined();
+        expect(boton('Adquirir una raza mutada')).toBeTruthy();
+
+        fixture.componentRef.setInput('pj', { ...component.pj, Cuerpo: { Id: 77, Nombre: 'Orco' } });
+        fixture.detectChanges();
+        expect(boton('Adquirir una raza mutada')).toBeUndefined();
+        spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true, value: 'Un deseo' } as any);
+        sesiones.recuperarSuCuerpo.and.resolveTo();
+        const hechas: number[] = [];
+        puerta.subidasHechas$.subscribe((id) => hechas.push(id));
+        boton('Recuperar su cuerpo')!.click();
+        await fixture.whenStable();
+        expect(sesiones.recuperarSuCuerpo).toHaveBeenCalledOnceWith(129, { version: component.abiertaDeJuego!.version, concepto: 'Un deseo' });
+        expect(hechas).toEqual([129]);
     });
 
     it('sin sesión de juego abierta: «Nueva sesión» y «Reabrir» solo en la última', async () => {

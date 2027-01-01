@@ -612,6 +612,16 @@ describe('SesionPanelComponent', () => {
         expect(fixture.debugElement.query(By.directive(TiendaSesionComponent))).toBeNull();
     });
 
+    it('deshacer un cuerpo nuevo, un nivel perdido o una plantilla que se fue vuelve a leer la ficha', async () => {
+        crear();
+        spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+        sesiones.deshacer.and.resolveTo(leerRespuestaSesion(respuestaSesiones('botin')));
+        const hecha = spyOn(TestBed.inject(SubidaNivelPuertaService), 'subidaHecha');
+        for (const tipo of ['cuerpo_nuevo', 'nivel_perdido', 'plantilla_perdida', 'nota'] as const)
+            await component.deshacer({ tipo, texto: '', deshacible: true } as any);
+        expect(hecha.calls.count()).toBe(3);
+    });
+
     it('«Deshacer» y «Cerrar la sesión», tras confirmarlo', async () => {
         crear();
         spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);

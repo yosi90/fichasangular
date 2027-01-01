@@ -91,9 +91,14 @@ export function errorDePerfil(error: unknown, porDefecto: string): ProfileApiErr
         return error;
     if (error instanceof HttpErrorResponse) {
         const leido = leerErrorDeApi(error, porDefecto);
-        return new ProfileApiError(textoParaMostrar(leido), leido.codigo, leido.estado, leido.campo);
+        return new ProfileApiError(textoParaMostrar(leido), leido.codigo, leido.estado, leido.campo, frasesDeFaltan(comoObjeto(error.error)['faltan']));
     }
     return new ProfileApiError(mensajeDeError(error, porDefecto), '', 0);
+}
+
+/** `faltan` del cuerpo de un error: `[{ que, texto }]`. */
+function frasesDeFaltan(valor: unknown): string[] {
+    return Array.isArray(valor) ? valor.map((falta) => textoNoVacio(comoObjeto(falta)['texto'])).filter((t): t is string => t !== null) : [];
 }
 
 function comoObjeto(valor: unknown): Record<string, unknown> {

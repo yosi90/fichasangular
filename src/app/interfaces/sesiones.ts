@@ -64,6 +64,8 @@ export type TipoEventoSesion =
     | 'niveles_intercambiados'
     /** Devolver la vida a un muerto viviente de clase de monstruo (*Libris Mortis*, pág. 35; `POST /personajes/{id}/vuelta-a-la-vida`). */
     | 'vuelta_a_la_vida'
+    /** Un cuerpo que no es el de su raza, o recuperar el suyo (API 1.123.0, `POST /personajes/{id}/resurreccion` y `…/cuerpo-de-origen`). */
+    | 'cuerpo_nuevo'
     /** Un nivel consumido que devuelve un restablecimiento (`POST /personajes/{id}/niveles/restablecimiento`). */
     | 'nivel_restablecido'
     /** El alineamiento o la deidad cambian en juego, una clase cae por su conducta o la recupera con una expiación (solo el máster). */
@@ -408,6 +410,41 @@ export interface CambioPendiente {
     causa: string | null;
     /** Cómo se evita, cada forma con su frase. */
     seEvita: string[];
+}
+
+/** Un conjuro que devuelve la vida (`GET /conjuros/vuelta-a-la-vida`). */
+export interface ConjuroVueltaALaVida {
+    id: number;
+    nombre: string;
+    pierdeNivel: boolean;
+    /** La tabla del cuerpo en el que vuelve (d100), si es otro. */
+    cuerpo: {
+        /** El tipo de criatura al que vale la tabla; `null`, a cualquiera. */
+        idTipoDeLaTabla: number | null;
+        /** `raza` nula: la elige quien dirige. */
+        tabla: { desde: number; hasta: number; raza: { id: number; nombre: string } | null; }[];
+    } | null;
+}
+
+/** El cuerpo de `POST /personajes/{id}/resurreccion`. */
+export interface VolverALaVidaDto {
+    conjuro: string;
+    version: string;
+    concepto?: string;
+    /** Con un conjuro que cambia el cuerpo: `tirada` o `raza`, una de las dos; todo menos la tirada, solo quien decide la ficha. */
+    cuerpo?: { tirada?: number; raza?: number; conserva?: number[]; sinAjusteDeNivel?: boolean; };
+}
+
+/** Lo que cambió con el cuerpo (`vuelta.cuerpo`). */
+export interface CambioDeCuerpo {
+    raza: { id: number; nombre: string };
+    era: { id: number; nombre: string };
+    tirada: number | null;
+    nepAntes: number | null;
+    nepDespues: number | null;
+    plantillasPerdidas: string[];
+    dotesSinPrerrequisitos: string[];
+    avisos: string[];
 }
 
 /** El cuerpo de `POST /personajes/{id}/plantillas/perdida`. */

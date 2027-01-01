@@ -1,0 +1,93 @@
+@if (hecho) {
+    <section class="historial__formulario vuelta" aria-label="Lo que ha cambiado">
+        <div role="status" class="vuelta__hecho">
+            <span class="historial__titulo">{{hecho.era.nombre}} → {{hecho.raza.nombre}}</span>
+            <ul class="historial__eventos">
+                @if (hecho.nepAntes !== hecho.nepDespues) {
+                    <li>NEP {{hecho.nepAntes}} → {{hecho.nepDespues}}</li>
+                }
+                @if (hecho.plantillasPerdidas.length > 0) {
+                    <li>Pierde {{hecho.plantillasPerdidas.join(', ')}}</li>
+                }
+                @if (hecho.dotesSinPrerrequisitos.length > 0) {
+                    <li>Ya no cumple los prerrequisitos de {{hecho.dotesSinPrerrequisitos.join(', ')}}</li>
+                }
+                @for (aviso of hecho.avisos; track $index) {
+                    <li>{{aviso}}</li>
+                }
+            </ul>
+        </div>
+        <div class="historial__acciones">
+            <button type="button" mat-raised-button color="primary" (click)="alTerminar()">Entendido</button>
+        </div>
+    </section>
+} @else {
+    <form class="historial__formulario vuelta" (ngSubmit)="guardar()" aria-label="Volver a la vida">
+        @if (cargando) {
+            <p class="historial__nota">Cargando los conjuros…</p>
+        } @else {
+            <label class="historial__campo">
+                <span>Conjuro</span>
+                <select name="conjuro" [(ngModel)]="idConjuro" [disabled]="guardando || conjuroFijo">
+                    <option [ngValue]="0" disabled>Elige el conjuro</option>
+                    @for (c of conjuros; track c.id) {
+                        <option [ngValue]="c.id">{{c.nombre}}</option>
+                    }
+                </select>
+            </label>
+            @if (conjuro?.cuerpo) {
+                <label class="historial__campo">
+                    <span>Tirada (d100)</span>
+                    <input type="number" name="tirada" min="1" max="100" step="1" inputmode="numeric" [(ngModel)]="tirada" [disabled]="guardando || idRaza > 0">
+                </label>
+                <button type="button" mat-stroked-button class="historial__boton" (click)="tirar()" [disabled]="guardando">Tirar</button>
+                @if (decideLaFicha) {
+                    <label class="historial__campo">
+                        <span>Cuerpo</span>
+                        <select name="raza" [(ngModel)]="idRaza" [disabled]="guardando">
+                            <option [ngValue]="0">El de la tirada</option>
+                            @for (r of razas; track r.Id) {
+                                <option [ngValue]="r.Id">{{r.Nombre}}</option>
+                            }
+                        </select>
+                    </label>
+                }
+                <p class="vuelta__sale" aria-live="polite">{{queSale}}</p>
+                @if (decideLaFicha) {
+                    <fieldset class="vuelta__casillas" [disabled]="guardando">
+                        <legend>Lo que decides tú</legend>
+                        @for (p of plantillas; track p.id) {
+                            <label class="vuelta__casilla">
+                                <input type="checkbox" [checked]="conserva.has(p.id)" (change)="conservar(p.id, $any($event.target).checked)">
+                                Conserva «{{p.nombre}}»
+                            </label>
+                        }
+                        <label class="vuelta__casilla">
+                            <input type="checkbox" [checked]="sinAjusteDeNivel" (change)="sinAjusteDeNivel = $any($event.target).checked">
+                            Sin ajuste de nivel
+                        </label>
+                    </fieldset>
+                }
+            }
+            @if (conjuro) {
+                <p class="historial__nota vuelta__nota">{{conjuro.pierdeNivel ? 'Pierde el último nivel que ganó; con un solo dado de golpe, 2 puntos de Constitución.' : 'No pierde ningún nivel.'}}</p>
+            }
+        }
+        @if (error) {
+            <div class="bloque-error historial__error vuelta__error" role="alert">
+                <span>{{error}}</span>
+                @if (faltan.length > 0) {
+                    <ul>
+                        @for (falta of faltan; track $index) {
+                            <li>{{falta}}</li>
+                        }
+                    </ul>
+                }
+            </div>
+        }
+        <div class="historial__acciones">
+            <button type="button" mat-button (click)="alTerminar()" [disabled]="guardando">Cancelar</button>
+            <button type="submit" mat-raised-button color="primary" [disabled]="!puedeGuardar">{{guardando ? 'Guardando…' : 'Volver a la vida'}}</button>
+        </div>
+    </form>
+}

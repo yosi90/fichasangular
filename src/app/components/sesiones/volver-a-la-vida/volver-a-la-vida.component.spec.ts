@@ -1,0 +1,126 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { ConjuroVueltaALaVida } from 'src/app/interfaces/sesiones';
+import { ProfileApiError } from 'src/app/interfaces/user-account';
+import { RazaService } from 'src/app/services/raza.service';
+import { SesionesService } from 'src/app/services/sesiones.service';
+import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
+import { VolverALaVidaComponent } from './volver-a-la-vida.component';
+
+const CONJUROS: ConjuroVueltaALaVida[] = [
+    { id: 1, nombre: 'Resurrección', pierdeNivel: true, cuerpo: null },
+    {
+        id: 2, nombre: 'Reencarnar', pierdeNivel: true, cuerpo: {
+            idTipoDeLaTabla: 1, tabla: [{ desde: 1, hasta: 50, raza: { id: 7, nombre: 'Elfo' } }, { desde: 51, hasta: 99, raza: { id: 8, nombre: 'Orco' } }, { desde: 100, hasta: 100, raza: null }],
+        },
+    },
+];
+const PJ = { Id: 5, tipo: 'pj', Tipo_criatura: { Id: 1 }, Plantillas: [{ Id: 9, Nombre: 'Celestial' }] };
+const CAMBIO = {
+    raza: { id: 8, nombre: 'Orco' }, era: { id: 7, nombre: 'Elfo' }, tirada: 60, nepAntes: 5, nepDespues: 6,
+    plantillasPerdidas: ['Celestial'], dotesSinPrerrequisitos: ['Gran hendidura'], avisos: ['Su equipo sigue siendo del tamaño que tenía.'],
+};
+
+describe('VolverALaVidaComponent', () => {
+    let fixture: ComponentFixture<VolverALaVidaComponent>;
+    let component: VolverALaVidaComponent;
+    let sesiones: jasmine.SpyObj<SesionesService>;
+    let terminar: jasmine.Spy;
+    let hechas: number[];
+    const elemento = (): HTMLElement => fixture.nativeElement as HTMLElement;
+    const enviar = (): HTMLButtonElement => elemento().querySelector('button[type=submit]') as HTMLButtonElement;
+    const pintar = async (): Promise<void> => {
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+    };
+
+    async function crear(entradas: Record<string, unknown> = {}): Promise<void> {
+        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['conjurosQueDevuelvenLaVida', 'volverALaVida']);
+        sesiones.conjurosQueDevuelvenLaVida.and.resolveTo(CONJUROS);
+        sesiones.volverALaVida.and.resolveTo(CAMBIO);
+        terminar = jasmine.createSpy('alTerminar');
+        const puerta = new SubidaNivelPuertaService();
+        hechas = [];
+        puerta.subidasHechas$.subscribe((id) => hechas.push(id));
+        await TestBed.configureTestingModule({
+            imports: [VolverALaVidaComponent],
+            providers: [{ provide: SesionesService, useValue: sesiones }, { provide: SubidaNivelPuertaService, useValue: puerta },
+                { provide: RazaService, useValue: { getRazas: () => of([{ Id: 30, Nombre: 'Trol' }, { Id: 31, Nombre: 'Vampiro', Mutada: true }, { Id: 32, Nombre: 'Dragón', Pasos_edad: [{ Id: 1 }] }, { Id: 33, Nombre: 'Gólem', Solo_pnj: true }]) } }],
+        }).compileComponents();
+        fixture = TestBed.createComponent(VolverALaVidaComponent);
+        component = fixture.componentInstance;
+        for (const [clave, valor] of Object.entries({ pj: PJ, version: 'aa', alTerminar: terminar, ...entradas }))
+            fixture.componentRef.setInput(clave, valor);
+        await pintar();
+    }
+
+    it('quien juega tira en la tabla, ve la raza que sale y vuelve con ella; después, lo que cambió', async () => {
+        await crear({ idConjuro: 2, causa: 'Una druida' });
+        expect(elemento().querySelector('select[name=raza]')).toBeNull();
+        expect(enviar().disabled).toBeTrue();
+        component.tirada = 60;
+        await pintar();
+        expect(elemento().querySelector('.vuelta__sale')?.textContent).toBe('Vuelve en un cuerpo de orco.');
+        enviar().click();
+        await pintar();
+        expect(sesiones.volverALaVida).toHaveBeenCalledOnceWith(5, { conjuro: 'Reencarnar', version: 'aa', concepto: 'Una druida', cuerpo: { tirada: 60 } });
+        expect(hechas).toEqual([5]);
+        expect(terminar).not.toHaveBeenCalled();
+        const texto = elemento().textContent;
+        ['Elfo → Orco', 'NEP 5 → 6', 'Pierde Celestial', 'Gran hendidura', 'Su equipo sigue siendo'].forEach((t) => expect(texto).toContain(t));
+    });
+
+    it('«Tirar» da de 1 a 100; con un 100, o si la tabla no es de su tipo, lo elige el máster', async () => {
+        await crear({ idConjuro: 2 });
+        component.tirar();
+        expect(component.tiradaValida).toBeTrue();
+        component.tirada = 100;
+        await pintar();
+        expect(elemento().querySelector('.vuelta__sale')?.textContent).toBe('Con un 100, el cuerpo lo elige el máster.');
+        expect(enviar().disabled).toBeTrue();
+        component.tirada = 60;
+        fixture.componentRef.setInput('pj', { ...PJ, Tipo_criatura: { Id: 2 } });
+        await pintar();
+        expect(elemento().querySelector('.vuelta__sale')?.textContent).toContain('otro tipo de criatura');
+        expect(enviar().disabled).toBeTrue();
+    });
+
+    it('quien decide elige el cuerpo entre las razas que valen, lo que conserva y si cobra el ajuste', async () => {
+        await crear({ idConjuro: 2, decideLaFicha: true });
+        const razas = Array.from(elemento().querySelectorAll('select[name=raza] option')).map((o) => o.textContent?.trim());
+        expect(razas).toEqual(['El de la tirada', 'Trol']);
+        component.idRaza = 30;
+        component.conservar(9, true);
+        component.sinAjusteDeNivel = true;
+        await pintar();
+        enviar().click();
+        await pintar();
+        expect(sesiones.volverALaVida.calls.mostRecent().args[1]).toEqual({ conjuro: 'Reencarnar', version: 'aa', cuerpo: { raza: 30, conserva: [9], sinAjusteDeNivel: true } });
+    });
+
+    it('un conjuro que no cambia el cuerpo no lo pide y se cierra al hacerlo', async () => {
+        await crear();
+        sesiones.volverALaVida.and.resolveTo(null);
+        expect(enviar().disabled).toBeTrue();
+        component.idConjuro = 1;
+        await pintar();
+        expect(elemento().querySelector('input[name=tirada]')).toBeNull();
+        enviar().click();
+        await pintar();
+        expect(sesiones.volverALaVida).toHaveBeenCalledOnceWith(5, { conjuro: 'Resurrección', version: 'aa' });
+        expect(terminar).toHaveBeenCalled();
+    });
+
+    it('si no se puede calcular, lo que falta, una cosa por línea', async () => {
+        await crear({ idConjuro: 2 });
+        sesiones.volverALaVida.and.rejectWith(new ProfileApiError('No se puede.', 'cuerpo_sin_calcular', 409, 'cuerpo', ['Un rasgo a elegir.', 'Su edad.']));
+        component.tirada = 3;
+        await pintar();
+        enviar().click();
+        await pintar();
+        expect(Array.from(elemento().querySelectorAll('.vuelta__error li')).map((li) => li.textContent)).toEqual(['Un rasgo a elegir.', 'Su edad.']);
+        expect(hechas).toEqual([]);
+    });
+});

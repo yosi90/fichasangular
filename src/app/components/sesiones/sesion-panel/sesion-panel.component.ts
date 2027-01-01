@@ -1,3 +1,4 @@
+import { razaBaseDelCuerpo, razaDelCuerpo } from 'src/app/services/utils/cuerpo';
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { Component, ComponentRef, Input, OnChanges, OnDestroy, SimpleChanges, ViewChild, ViewContainerRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -30,6 +31,7 @@ import {
     SesionPersonaje,
     TIPOS_DE_MASCOTA,
     TipoDeMascota,
+    TipoEventoSesion,
 } from 'src/app/interfaces/sesiones';
 import {
     fuentesDeLaMascota, mascotaDeLaFicha, nombrePropioDeLaMascota, puedeObtenerLaMascota, TEXTOS_MASCOTA, TextosMascotaEnLaSesion, textosDeLaMascota,
@@ -124,8 +126,10 @@ export function notaDelCumpleanos(pj: Pick<Personaje, 'Edad' | 'CategoriaEdad'> 
     return `${ahora} A los ${toInt(siguiente.edad)} su siguiente nivel será de dragón (${textoDelNivelDeDragon(siguiente)}).`;
 }
 
-/** Los eventos del panel que cambian la ficha (su alineamiento, su deidad o sus ex clases): al apuntarlos o deshacerlos se vuelve a leer. */
-const CAMBIAN_LA_FICHA: ReadonlySet<string> = new Set(['cambio_alineamiento', 'caida', 'expiacion', 'truco_ensenado', 'mascota_perdida',
+/** Los eventos que cambian la ficha: al apuntarlos o deshacerlos, se vuelven a leer ella, su historial y sus cambios pendientes. */
+const CAMBIAN_LA_FICHA: ReadonlySet<TipoEventoSesion> = new Set<TipoEventoSesion>(['subida_nivel', 'modificacion', 'correccion_master', 'plantilla_adquirida',
+    'plantilla_perdida', 'raza_mutada_adquirida', 'conversion_muerto_viviente', 'nivel_perdido', 'niveles_intercambiados', 'vuelta_a_la_vida', 'nivel_restablecido', 'cuerpo_nuevo',
+    'cambio_alineamiento', 'caida', 'expiacion', 'truco_ensenado', 'mascota_perdida',
     'mascota_obtenida', 'mascota_revivida', 'mascota_plazo_cumplido', 'objeto_consumido', 'bonificador_inherente', 'cumpleanos', 'nivel_dragon', 'dgs_raciales_anadidos']);
 const AVISO_DESACTUALIZADA = 'Otra persona ha apuntado algo en esta sesión mientras la tenías abierta. Ya está al día: '
     + 'revisa lo que ha cambiado y, si hace falta, vuelve a apuntarlo.';
@@ -485,7 +489,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
      */
     private lanzadorDeLaFicha(): LanzadorDeConjuros {
         const pj = this.pj;
-        return lanzadorDeConjuros(pj?.Alineamiento, buildIdentidadPrerrequisitos(pj?.Raza as any, (pj?.RazaBase ?? null) as any,
+        return lanzadorDeConjuros(pj?.Alineamiento, buildIdentidadPrerrequisitos(razaDelCuerpo(pj) as any, razaBaseDelCuerpo(pj) as any,
             pj?.Subtipos ?? [], pj?.Raciales?.length ? pj.Raciales : null, { tipoActual: pj?.Tipo_criatura ?? null }));
     }
 

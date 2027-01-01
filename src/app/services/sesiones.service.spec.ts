@@ -87,6 +87,35 @@ describe('SesionesService', () => {
 
         beforeEach(() => http.request.and.returnValue(of(respuestaSesiones('venta'))));
 
+        it('volver a la vida en otro cuerpo, recuperar el suyo y los conjuros con su tabla (API 1.123.0)', async () => {
+            http.request.and.returnValue(of({
+                ...respuestaSesiones<any>('venta'),
+                vuelta: { idEvento: 9, cuerpo: { raza: { id: 8, nombre: 'Orco' }, era: { id: 7, nombre: 'Elfo' }, tirada: 96, ajusteDe: 'cuerpo', nepAntes: 5, nepDespues: 6, plantillasPerdidas: ['Celestial'], dotesSinPrerrequisitos: [], avisos: ['Su equipo.'] } },
+            }));
+            const pide = { conjuro: 'Reencarnar', version: 'aa', cuerpo: { tirada: 96 } };
+            expect(await servicio.volverALaVida(129, pide)).toEqual({
+                raza: { id: 8, nombre: 'Orco' }, era: { id: 7, nombre: 'Elfo' }, tirada: 96, nepAntes: 5, nepDespues: 6, plantillasPerdidas: ['Celestial'], dotesSinPrerrequisitos: [], avisos: ['Su equipo.'],
+            });
+            expect([ultima()[0], ultima()[1], ultima()[2].body]).toEqual(['POST', `${environment.apiUrl}personajes/129/resurreccion`, pide]);
+
+            await servicio.recuperarSuCuerpo(129, { version: 'aa' });
+            expect([ultima()[0], ultima()[1]]).toEqual(['POST', `${environment.apiUrl}personajes/129/cuerpo-de-origen`]);
+
+            http.request.and.returnValue(of({ conjuros: [
+                { id: 1, nombre: 'Resurrección', pierdeNivel: true, cuerpo: null },
+                { id: 2, nombre: 'Reencarnar', pierdeNivel: true, cuerpo: { idTipoDeLaTabla: 4, tabla: [{ desde: 1, hasta: 99, raza: { id: 8, nombre: 'Orco' } }, { desde: 100, hasta: 100, raza: null }] } },
+            ] }));
+            const conjuros = await servicio.conjurosQueDevuelvenLaVida();
+            expect(ultima()[1]).toBe(`${environment.apiUrl}conjuros/vuelta-a-la-vida`);
+            expect(conjuros.map((c) => c.cuerpo?.tabla.map((t) => t.raza?.nombre ?? null) ?? null)).toEqual([null, ['Orco', null]]);
+        });
+
+        it('`cuerpo_sin_calcular` lleva lo que falta', async () => {
+            http.request.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { error: 'No se puede.', code: 'cuerpo_sin_calcular', faltan: [{ que: 'edad', texto: 'Su raza cambia con la edad.' }] } })));
+            await expectAsync(servicio.volverALaVida(129, { conjuro: 'Reencarnar', version: 'aa', cuerpo: { tirada: 1 } }))
+                .toBeRejectedWith(jasmine.objectContaining({ code: 'cuerpo_sin_calcular', faltan: ['Su raza cambia con la edad.'] }));
+        });
+
         it('el historial y una sesión, con el Bearer', async () => {
             http.request.and.returnValue(of(respuestaSesiones('historial')));
             await servicio.historial(129);

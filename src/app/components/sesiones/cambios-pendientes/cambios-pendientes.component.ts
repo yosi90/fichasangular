@@ -1,17 +1,23 @@
-import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewContainerRef } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewContainerRef } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import { elegirPieza } from 'src/app/components/comercio/elegir-pieza';
-import { CambioPendiente, PLAZO_DEL_RESTABLECIMIENTO } from 'src/app/interfaces/sesiones';
+import { CambioPendiente, ConjuroVueltaALaVida, PLAZO_DEL_RESTABLECIMIENTO } from 'src/app/interfaces/sesiones';
 import { CatalogoTiendaService } from 'src/app/services/catalogo-tienda.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { piezaSuelta, POLITICA_TIENDA_LIBRE } from 'src/app/services/utils/tienda-equipo';
+
+/** Con qué conjuro vuelve a la vida (0, por elegir) y qué lo causó. */
+export interface VueltaPedida {
+    idConjuro: number;
+    causa: string | null;
+}
 
 /** La licantropía que le contagiaron jugando: la única plantilla que se le puede quitar. */
 export interface PlantillaQuitable {
@@ -36,11 +42,14 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
     /** La versión de la sesión de juego abierta, donde queda el cambio; sin ella, no se puede aceptar. */
     @Input() version: string | null = null;
     @Input() plantillas: PlantillaQuitable[] = [];
+    /** Ha vuelto en otro cuerpo: el historial abre «Volver a la vida» con ese conjuro. */
+    @Output() readonly otroCuerpo = new EventEmitter<VueltaPedida>();
 
     cambios: CambioPendiente[] = [];
     error = '';
     ocupado = false;
 
+    private conjuros: ConjuroVueltaALaVida[] = [];
     private hechasSub?: Subscription;
 
     constructor(private sesionesSvc: SesionesService, private puerta: SubidaNivelPuertaService, private catalogo: CatalogoTiendaService, private capa: ViewContainerRef) { }
@@ -66,6 +75,8 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
         const id = this.idPersonaje;
         try {
             const cambios = await this.sesionesSvc.cambiosPendientes(id);
+            if (this.conjuros.length < 1 && cambios.some((c) => c.que === 'vuelve_a_la_vida'))
+                this.conjuros = await this.sesionesSvc.conjurosQueDevuelvenLaVida();
             if (id === this.idPersonaje)
                 this.cambios = cambios;
         } catch (error: any) {
@@ -87,6 +98,8 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             this.puerta.solicitar(this.idPersonaje, 'mutacion', { raza: cambio.en.id });
         else if (cambio.que === 'sube_caracteristica')
             await this.subir(cambio, this.version);
+        else if (this.enOtroCuerpo(cambio))
+            this.otroCuerpo.emit({ idConjuro: cambio.en.id, causa: cambio.causa });
         else if (cambio.que === 'vuelve_a_la_vida')
             await this.quitarElNivel(cambio.en.nombre, cambio.causa, this.version);
         else if (cambio.que === 'recupera_nivel')
@@ -102,11 +115,15 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             case 'adquiere_raza': return 'Convertirlo';
             case 'pierde_plantilla': return 'Quitar la plantilla';
             case 'sube_caracteristica': return 'Subir la característica';
-            case 'vuelve_a_la_vida': return 'Quitarle el nivel';
+            case 'vuelve_a_la_vida': return this.enOtroCuerpo(cambio) ? 'Darle su nuevo cuerpo' : 'Quitarle el nivel';
             case 'recupera_nivel': return 'Restablecer el nivel';
             case 'recibe_objeto': return 'Elegir el objeto';
             default: return '';
         }
+    }
+
+    private enOtroCuerpo(cambio: CambioPendiente): boolean {
+        return cambio.que === 'vuelve_a_la_vida' && !!this.conjuros.find((c) => c.id === cambio.en?.id)?.cuerpo;
     }
 
     /** De qué trata, en una línea: «Fuerza +2», la plantilla, la raza o la criatura. */
@@ -162,8 +179,9 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
     private async quitarElNivel(conjuro: string, causa: string | null, version: string): Promise<void> {
         if (!await this.confirma('¿Quitarle el nivel?', 'Pierde el último que ganó, con todo lo que le dio; con un solo dado de golpe, 2 puntos de Constitución.', 'Quitárselo'))
             return;
-        await this.hacerEnLaFicha(() => this.sesionesSvc.perderElNivelDeVolver(this.idPersonaje,
-            { conjuro, version, ...(causa && causa !== conjuro ? { concepto: causa } : {}) }), 'No se ha podido quitar el nivel.');
+        await this.hacerEnLaFicha(async () => {
+            await this.sesionesSvc.volverALaVida(this.idPersonaje, { conjuro, version, ...(causa && causa !== conjuro ? { concepto: causa } : {}) });
+        }, 'No se ha podido quitar el nivel.');
     }
 
     /** Uno por cada cambio: el conjuro mayor, que los devuelve todos, trae uno por nivel. */

@@ -61,6 +61,8 @@ export class ProfileApiError extends Error {
         public readonly status: number = 0,
         /** El `field` de la API: el campo afectado («piezas[2].cantidad»), si lo dice. */
         public readonly field: string | null = null,
+        /** Las frases de `faltan`, una por cada cosa que impide hacerlo, en los errores que lo dan. */
+        public readonly faltan: readonly string[] = [],
     ) {
         super(message);
         this.name = 'ProfileApiError';

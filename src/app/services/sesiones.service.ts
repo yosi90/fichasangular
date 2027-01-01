@@ -48,6 +48,9 @@ import {
     TIPOS_DE_MASCOTA,
     TipoDeMascota,
     SustitucionQueNoCumplia,
+    CambioDeCuerpo,
+    ConjuroVueltaALaVida,
+    VolverALaVidaDto,
 } from 'src/app/interfaces/sesiones';
 import { PersonajeCompraPiezaDto } from 'src/app/interfaces/personajes-api';
 import { environment } from 'src/environments/environment';
@@ -236,6 +239,29 @@ export function leerCambiosPendientes(valor: any): CambioPendiente[] {
             sePuedeAceptar: c.estado === 'listo' || toArray<any>(c.seEvita).some((s) => toArray(s?.con).includes('volver_a_la_vida')),
             texto: toText(c.texto).trim(), causa: toNullableText(c.causa), seEvita: toArray<any>(c.seEvita).map((s) => toText(s?.texto)).filter(Boolean),
         }));
+}
+
+/** `GET /conjuros/vuelta-a-la-vida`. */
+export function leerConjurosVueltaALaVida(valor: any): ConjuroVueltaALaVida[] {
+    return toArray<any>(valor?.conjuros).map((c) => ({
+        ...idNombreFicha(c), pierdeNivel: c?.pierdeNivel === true,
+        cuerpo: c?.cuerpo ? {
+            idTipoDeLaTabla: toIntOrNull(c.cuerpo.idTipoDeLaTabla),
+            tabla: toArray<any>(c.cuerpo.tabla).map((t) => ({ desde: toInt(t?.desde), hasta: toInt(t?.hasta), raza: t?.raza ? idNombreFicha(t.raza) : null })),
+        } : null,
+    }));
+}
+
+/** `vuelta.cuerpo`, o `null` si vuelve en el suyo. */
+export function leerCambioDeCuerpo(valor: any): CambioDeCuerpo | null {
+    if (!valor || typeof valor !== 'object')
+        return null;
+    const frases = (lista: unknown) => toArray(lista).map((f) => toText(f).trim()).filter(Boolean);
+    return {
+        raza: idNombreFicha(valor.raza), era: idNombreFicha(valor.era), tirada: toIntOrNull(valor.tirada),
+        nepAntes: toIntOrNull(valor.nepAntes), nepDespues: toIntOrNull(valor.nepDespues),
+        plantillasPerdidas: frases(valor.plantillasPerdidas), dotesSinPrerrequisitos: frases(valor.dotesSinPrerrequisitos), avisos: frases(valor.avisos),
+    };
 }
 
 /** Lo que costó adquirir una raza mutada, o `null` si la API no lo da. */
@@ -442,10 +468,27 @@ export class SesionesService {
             'No se ha podido dar el objeto.')));
     }
 
-    /** El nivel que le cuesta haber vuelto a la vida jugando: la ficha sin él la hace la API (`POST /personajes/{id}/resurreccion`, API 1.116.0). */
-    async perderElNivelDeVolver(idPersonaje: number, cuerpo: { conjuro: string; version: string; concepto?: string; }): Promise<void> {
-        this.conAviso(leerRespuestaSesion(await this.pedir<any>('POST', `${environment.apiUrl}personajes/${toInt(idPersonaje)}/resurreccion`, cuerpo,
-            'No se ha podido quitar el nivel.')));
+    /** Los conjuros que devuelven la vida y, en los que lo hacen en otro cuerpo, su tabla (API 1.123.0). */
+    async conjurosQueDevuelvenLaVida(): Promise<ConjuroVueltaALaVida[]> {
+        return leerConjurosVueltaALaVida(await this.pedir<any>('GET', `${environment.apiUrl}conjuros/vuelta-a-la-vida`, undefined,
+            'No se han podido cargar los conjuros que devuelven la vida.'));
+    }
+
+    /**
+     * Volver a la vida, o lo que le cuesta haber vuelto jugando: el nivel y, con *Reencarnar* o *Último aliento*, el cuerpo. La
+     * ficha la hace la API (`POST /personajes/{id}/resurreccion`). Da lo que cambió con el cuerpo, o `null` si es el mismo.
+     */
+    async volverALaVida(idPersonaje: number, cuerpo: VolverALaVidaDto): Promise<CambioDeCuerpo | null> {
+        const respuesta = await this.pedir<any>('POST', `${environment.apiUrl}personajes/${toInt(idPersonaje)}/resurreccion`, cuerpo,
+            'No se ha podido devolver a la vida.');
+        this.conAviso(leerRespuestaSesion(respuesta));
+        return leerCambioDeCuerpo(respuesta?.vuelta?.cuerpo);
+    }
+
+    /** Recuperar el cuerpo de su raza: ni el nivel ni las plantillas vuelven. */
+    async recuperarSuCuerpo(idPersonaje: number, cuerpo: { version: string; concepto?: string; }): Promise<void> {
+        this.conAviso(leerRespuestaSesion(await this.pedir<any>('POST', `${environment.apiUrl}personajes/${toInt(idPersonaje)}/cuerpo-de-origen`, cuerpo,
+            'No se ha podido recuperar su cuerpo.')));
     }
 
     /** Quitarle una plantilla que adquirió: queda en la sesión de juego abierta, con la ficha que hace la API. Da lo que no le cuadra si subió de nivel con ella (`porRevisar`). */
