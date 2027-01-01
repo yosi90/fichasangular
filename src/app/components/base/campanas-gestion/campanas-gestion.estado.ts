@@ -192,7 +192,7 @@ export class CampanasGestionEstado implements OnDestroy {
     /** La lista de campañas al cargar el perfil (sin error: si falla, ninguna). */
     async cargarListaInicial(): Promise<void> {
         const campaigns = await this.campanaSvc.listProfileCampaigns().catch(() => []);
-        this.campaigns = this.filterManageableCampaigns(campaigns);
+        this.ponLaLista(campaigns);
         this.campaignsLoaded = true;
     }
 
@@ -235,7 +235,7 @@ export class CampanasGestionEstado implements OnDestroy {
     }
 
     get manageableCampaigns(): CampaignListItem[] {
-        return this.campaigns.filter((campaign) => campaign.campaignRole === 'master');
+        return this.filterManageableCampaigns(this.campaigns);
     }
 
     get selectedCampaignSummary(): CampaignListItem | null {
@@ -265,6 +265,30 @@ export class CampanasGestionEstado implements OnDestroy {
 
     get selectedCampaignCanManage(): boolean {
         return this.selectedCampaignActorRole === 'master' && this.userSvc.canProceed('creation');
+    }
+
+    /** La dirige la aventura y es suya: solo lleva el grupo. */
+    get selectedCampaignIsOwnAdventure(): boolean {
+        return this.selectedCampaignSummary?.propietarioDeAventura === true;
+    }
+
+    /** Invitar, ver y retirar invitaciones y sacar a alguien. */
+    get selectedCampaignCanManageGroup(): boolean {
+        return this.selectedCampaignCanManage || (this.selectedCampaignIsOwnAdventure && this.userSvc.canProceed('creation'));
+    }
+
+    /** Una de la aventura puede no tener espacio todavía: se crea al invitar (`espacioParaInvitar`). */
+    get selectedCampaignCanInvite(): boolean {
+        return this.selectedCampaignCanManageGroup && (!!this.selectedCampaignSpace || this.selectedCampaignIsOwnAdventure);
+    }
+
+    puedeSacar(member: CampaignMemberItem): boolean {
+        return this.selectedCampaignCanManageGroup && !!this.selectedCampaignSpace && member.campaignRole !== 'master' && member.isActive
+            && member.uid.toLowerCase() !== `${this.uidActual ?? ''}`.trim().toLowerCase();
+    }
+
+    private async espacioParaInvitar(idCampana: number): Promise<CampaignSpace> {
+        return this.selectedCampaignSpace ?? await this.campanaSvc.createCampaignSpace(idCampana);
     }
 
     get canOpenSelectedCampaignChat(): boolean {
@@ -686,15 +710,14 @@ export class CampanasGestionEstado implements OnDestroy {
     }
 
     async agregarJugador(result: CampaignUserSearchResult): Promise<void> {
-        const espacio = this.selectedCampaignSpace;
-        if (!this.selectedCampaignId || !this.selectedCampaignCanManage || !espacio)
+        if (!this.selectedCampaignId || !this.selectedCampaignCanInvite || this.memberInviteInFlightUid)
             return;
         if (!this.puedeLanzar(`campaign.member.invite.${this.selectedCampaignId}.${result.uid}`))
             return;
 
         this.memberInviteInFlightUid = result.uid;
         try {
-            await this.platformSpacesSvc.invitarCuenta(espacio.id, result.uid);
+            await this.platformSpacesSvc.invitarCuenta((await this.espacioParaInvitar(this.selectedCampaignId)).id, result.uid);
             this.memberSearchQuery = '';
             this.memberSearchResults = [];
             this.memberSearchErrorMessage = '';
@@ -709,9 +732,8 @@ export class CampanasGestionEstado implements OnDestroy {
 
     /** La plataforma envía el correo y nunca dice si es de una cuenta. */
     async invitarPorCorreo(): Promise<void> {
-        const espacio = this.selectedCampaignSpace;
         const correo = `${this.memberInviteEmailDraft ?? ''}`.trim();
-        if (!this.selectedCampaignId || !this.selectedCampaignCanManage || !espacio || this.memberInviteEmailSending)
+        if (!this.selectedCampaignId || !this.selectedCampaignCanInvite || this.memberInviteEmailSending)
             return;
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
             this.appToastSvc.showError('Escribe un correo válido.');
@@ -722,7 +744,7 @@ export class CampanasGestionEstado implements OnDestroy {
 
         this.memberInviteEmailSending = true;
         try {
-            await this.platformSpacesSvc.invitarCorreo(espacio.id, correo);
+            await this.platformSpacesSvc.invitarCorreo((await this.espacioParaInvitar(this.selectedCampaignId)).id, correo);
             this.memberInviteEmailDraft = '';
             this.showCampaignSuccess('Invitación enviada a ese correo.');
             await this.reloadSelectedCampaign();
@@ -755,7 +777,7 @@ export class CampanasGestionEstado implements OnDestroy {
 
     async resolverSolicitud(request: SolicitudEspacio, accion: 'aprobar' | 'rechazar'): Promise<void> {
         const espacio = this.selectedCampaignSpace;
-        if (!this.selectedCampaignId || !this.selectedCampaignCanManage || !espacio || this.joinRequestInFlightId === request.id)
+        if (!this.selectedCampaignId || !this.selectedCampaignCanManageGroup || !espacio || this.joinRequestInFlightId === request.id)
             return;
         if (!this.puedeLanzar(`campaign.request.${request.id}.${accion}`))
             return;
@@ -817,7 +839,7 @@ export class CampanasGestionEstado implements OnDestroy {
 
     async retirarJugador(member: CampaignMemberItem): Promise<void> {
         const espacio = this.selectedCampaignSpace;
-        if (!this.selectedCampaignId || !this.selectedCampaignCanManage || !espacio || member.campaignRole === 'master')
+        if (!this.selectedCampaignId || !espacio || !this.puedeSacar(member))
             return;
 
         const result = await Swal.fire({
@@ -1239,7 +1261,7 @@ export class CampanasGestionEstado implements OnDestroy {
         this.campaignsErrorMessage = '';
         try {
             const campaigns = await this.campanaSvc.listProfileCampaigns();
-            this.campaigns = this.filterManageableCampaigns(campaigns);
+            this.ponLaLista(campaigns);
             this.campaignsLoaded = true;
 
             const nextId = this.resolveNextSelectedCampaignId(preferredCampaignId);
@@ -1283,6 +1305,12 @@ export class CampanasGestionEstado implements OnDestroy {
             ...previousById.get(campaign.id),
             ...campaign,
         }));
+
+        const sinMirar = this.creadasPorMi(incoming).filter((campaign) => !this.creadasMiradas.has(campaign.id));
+        if (sinMirar.length > 0) {
+            sinMirar.forEach((campaign) => this.creadasMiradas.add(campaign.id));
+            void this.reloadCampaigns(this.selectedCampaignId);
+        }
 
         const nextManageable = this.filterManageableCampaigns(merged);
         this.campaigns = nextManageable;
@@ -1478,9 +1506,20 @@ export class CampanasGestionEstado implements OnDestroy {
         };
     }
 
+    private ponLaLista(campaigns: CampaignListItem[]): void {
+        this.creadasPorMi(campaigns).forEach((campaign) => this.creadasMiradas.add(campaign.id));
+        this.campaigns = this.filterManageableCampaigns(campaigns);
+    }
+
+    /** Las que creó y no dirige. El resumen en vivo no dice si son de la aventura: se mira una vez, al leer la lista. */
+    private creadasPorMi(campaigns: CampaignListItem[]): CampaignListItem[] {
+        return (campaigns ?? []).filter((campaign) => campaign?.isOwner === true && campaign.campaignRole === 'jugador');
+    }
+    private readonly creadasMiradas = new Set<number>();
+
     private filterManageableCampaigns(campaigns: CampaignListItem[]): CampaignListItem[] {
         return (campaigns ?? [])
-            .filter((campaign) => campaign?.campaignRole === 'master')
+            .filter((campaign) => campaign?.campaignRole === 'master' || campaign?.propietarioDeAventura === true)
             .sort((a, b) => compararTexto(a.nombre, b.nombre));
     }
 

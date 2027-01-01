@@ -145,11 +145,11 @@ export class CampanaService {
         try {
             const headers = await this.buildAuthHeaders();
             const campaignDetail = await this.fetchCampaignDetailHeader(id, headers);
-            const isMaster = campaignDetail.campaign.campaignRole === 'master';
+            const llevaElGrupo = campaignDetail.campaign.campaignRole === 'master' || campaignDetail.campaign.propietarioDeAventura === true;
 
             const [members, spaceState] = await Promise.all([
                 this.fetchCampaignMembers(id, headers, includeInactive),
-                this.fetchSpaceStateBestEffort(campaignDetail.espacio, isMaster),
+                this.fetchSpaceStateBestEffort(campaignDetail.espacio, llevaElGrupo),
             ]);
 
             return {
@@ -258,6 +258,22 @@ export class CampanaService {
             // La lectura periódica del feed lo pondrá al día.
         }
         this.notifyCampaignListChange(toPositiveInt(idCampana) ?? undefined);
+    }
+
+    /** El espacio de una campaña en solitario, que nace al ir a invitar a alguien. Repetirlo no crea otro. */
+    async createCampaignSpace(idCampana: number): Promise<CampaignSpace> {
+        const id = toPositiveInt(idCampana);
+        try {
+            const response = await firstValueFrom(
+                this.http.post<any>(`${this.campanasBaseUrl}/${id}/espacio`, {}, { headers: await this.buildAuthHeaders() })
+            );
+            const espacio = this.normalizeCampaignSpace(response?.espacio);
+            if (!espacio)
+                throw new Error('No se pudo preparar la campaña para invitar.');
+            return espacio;
+        } catch (error) {
+            throw this.toError(error, 'No se pudo preparar la campaña para invitar.');
+        }
     }
 
     /** Lo justo para pedir entrar en una campaña que admite solicitudes (`GET /campanas/{id}/entrada`); null si no. */
@@ -543,9 +559,9 @@ export class CampanaService {
             (campanas ?? []).map(async (campana) => {
                 if (this.hasActiveMembership(campana)) {
                     const normalized = await this.ensureCanonicalCampaignName(campana, headers);
-                    return campana?.isOwner === true
-                        ? { ...normalized, isOwner: true }
-                        : normalized;
+                    if (campana?.isOwner !== true)
+                        return normalized;
+                    return { ...normalized, isOwner: true, ...(await this.esPropietarioDeAventura(campana, headers) ? { propietarioDeAventura: true } : {}) };
                 }
 
                 if (campana?.membershipStatus === 'expulsado')
@@ -573,6 +589,13 @@ export class CampanaService {
         );
 
         return filtered.filter((campana): campana is CampaignListItem => campana !== null);
+    }
+
+    /** Solo lo dice el detalle: quien la creó puede ser jugador porque la dirige la aventura o porque traspasó el máster. */
+    private async esPropietarioDeAventura(campana: CampaignListItem, headers: HttpHeaders): Promise<boolean> {
+        if (campana.campaignRole !== 'jugador')
+            return false;
+        return this.fetchCampaignDetailHeader(campana.id, headers, false).then((detalle) => detalle.campaign.propietarioDeAventura === true, () => false);
     }
 
     private async filterCampaignsForSocial(
@@ -713,7 +736,7 @@ export class CampanaService {
                 : [];
 
         return {
-            campaign,
+            campaign: response?.tipo === 'aventura' && response?.esPropietario === true ? { ...campaign, propietarioDeAventura: true } : campaign,
             tipo: response?.tipo === 'aventura' ? 'aventura' : 'master',
             enlace: this.normalizeCampaignLink(response?.enlace),
             archivada: response?.archivada === true,
@@ -750,12 +773,12 @@ export class CampanaService {
     }
 
     /**
-     * Lo que solo está en la plataforma: las invitaciones y solicitudes pendientes (para el máster) y el traspaso
+     * Lo que solo está en la plataforma: las invitaciones y solicitudes pendientes (para quien lleva el grupo) y el traspaso
      * pendiente. Si la plataforma no responde, la gestión sigue con lo de Rol.
      */
     private async fetchSpaceStateBestEffort(
         espacio: CampaignSpace | null,
-        isMaster: boolean
+        llevaElGrupo: boolean
     ): Promise<{ pendingInvitations: InvitacionEnviadaEspacio[]; joinRequests: SolicitudEspacio[]; pendingTransfer: TraspasoEspacio | null; }> {
         const empty = { pendingInvitations: [], joinRequests: [], pendingTransfer: null };
         if (!espacio || !this.platformSpacesSvc)
@@ -763,8 +786,8 @@ export class CampanaService {
         const spaces = this.platformSpacesSvc;
         const [space, invitations, requests] = await Promise.allSettled([
             spaces.espacio(espacio.id),
-            isMaster ? spaces.invitacionesEnviadas(espacio.id) : Promise.resolve([]),
-            isMaster && espacio.entrada === 'solicitud' ? spaces.solicitudes(espacio.id) : Promise.resolve([]),
+            llevaElGrupo ? spaces.invitacionesEnviadas(espacio.id) : Promise.resolve([]),
+            llevaElGrupo && espacio.entrada === 'solicitud' ? spaces.solicitudes(espacio.id) : Promise.resolve([]),
         ]);
         return {
             pendingInvitations: invitations.status === 'fulfilled' ? invitations.value : [],

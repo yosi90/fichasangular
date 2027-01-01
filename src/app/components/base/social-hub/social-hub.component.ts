@@ -345,7 +345,7 @@ export class SocialHubComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     get selectedCampaignCanOpenManagement(): boolean {
-        return this.selectedCampaignSummary?.campaignRole === 'master';
+        return this.selectedCampaignSummary?.campaignRole === 'master' || this.selectedCampaignDetail?.campaign?.propietarioDeAventura === true;
     }
 
     /** Lo que recibe «El botín del grupo»; el máster lo lleva en la gestión. La misma referencia mientras no cambie la campaña. */

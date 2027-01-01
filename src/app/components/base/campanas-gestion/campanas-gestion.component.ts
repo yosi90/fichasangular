@@ -6,7 +6,7 @@ export type PestanaCampana = 'politica' | 'jugadores' | 'historias' | PestanaApa
 
 /**
  * La gestión de campañas de «Mi perfil» (lienzo «Rol: las vistas que faltan», vista 8): la lista de tarjetas de las
- * campañas que dirige la cuenta y, a la derecha, la cabecera de la campaña y sus pestañas (Política de creación ·
+ * campañas que dirige la cuenta (y las suyas que dirige la aventura, solo con su grupo) y, a la derecha, la cabecera de la campaña y sus pestañas (Política de creación ·
  * Jugadores · Historias · Poblaciones · Tesoros; las dos últimas se cargan al abrirlas). Solo pinta: el estado y las acciones
  * son de `CampanasGestionEstado`, que provee `UserProfileComponent`.
  */
@@ -17,20 +17,28 @@ export type PestanaCampana = 'politica' | 'jugadores' | 'historias' | PestanaApa
     standalone: false
 })
 export class CampanasGestionComponent {
-    readonly pestanas: readonly { id: PestanaCampana; etiqueta: string; }[] = [
+    private readonly todas: readonly { id: PestanaCampana; etiqueta: string; }[] = [
         { id: 'politica', etiqueta: 'Política de creación' },
         { id: 'jugadores', etiqueta: 'Jugadores' },
         { id: 'historias', etiqueta: 'Historias' },
         { id: 'poblaciones', etiqueta: 'Poblaciones' },
         { id: 'tesoros', etiqueta: 'Tesoros' },
     ];
+    private readonly soloElGrupo = this.todas.filter((p) => p.id === 'jugadores');
     /** El componente de cada pestaña que se carga al abrirla. */
     componentesAparte: Partial<Record<PestanaCampana, Type<unknown>>> = {};
 
     constructor(readonly g: CampanasGestionEstado) { }
 
+    /** En una suya que dirige la aventura, solo el grupo: lo demás no es suyo. */
+    get pestanas(): readonly { id: PestanaCampana; etiqueta: string; }[] {
+        return this.g.selectedCampaignIsOwnAdventure ? this.soloElGrupo : this.todas;
+    }
+
     /** Sin pestaña elegida (recién elegida la campaña), se ve la política. */
     get pestana(): PestanaCampana {
+        if (this.g.selectedCampaignIsOwnAdventure && !this.g.isCreatingCampaign)
+            return 'jugadores';
         if (this.g.isCampaignWorkspacePeopleStories)
             return this.g.campaignWorkspaceTab === 'usuarios' ? 'jugadores' : this.g.campaignWorkspaceTab;
         return 'politica';

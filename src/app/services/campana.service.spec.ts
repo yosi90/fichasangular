@@ -1051,6 +1051,15 @@ describe('CampanaService', () => {
         ]);
     });
 
+    it('listProfileCampaigns marca la que dirige la aventura y es suya, y no la que creó y traspasó', async () => {
+        const mia = { campaignRole: 'jugador' as const, membershipStatus: 'activo' as const, isOwner: true };
+        privateUserFirestoreSvcMock.listCampaigns.and.resolveTo([{ id: 11, nombre: 'La torre', ...mia }, { id: 12, nombre: 'Traspasada', ...mia }]);
+        httpMock.get.and.callFake((url: string) => of(url.endsWith('campanas/11')
+            ? { idCampana: 11, nombre: 'La torre', ...mia, tipo: 'aventura', esPropietario: true }
+            : { idCampana: 12, nombre: 'Traspasada', ...mia, tipo: 'master', esPropietario: false }));
+        expect((await service.listProfileCampaigns()).map((c) => [c.id, c.propietarioDeAventura])).toEqual([[11, true], [12, undefined]]);
+    });
+
     it('listProfileCampaigns sustituye nombres sintéticos del summary por el nombre real', async () => {
         privateUserFirestoreSvcMock.listCampaigns.and.resolveTo([
             { id: 7, nombre: 'Campaña 7', campaignRole: 'master', membershipStatus: 'activo' },

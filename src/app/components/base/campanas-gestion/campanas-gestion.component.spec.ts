@@ -53,7 +53,7 @@ describe('CampanasGestionComponent', () => {
     });
 
     beforeEach(async () => {
-        campanaSvc = jasmine.createSpyObj<CampanaService>('CampanaService', ['listProfileCampaigns', 'getCampaignDetail', 'watchCampaignSummaries', 'updateCampaign', 'avisarVista']);
+        campanaSvc = jasmine.createSpyObj<CampanaService>('CampanaService', ['listProfileCampaigns', 'getCampaignDetail', 'watchCampaignSummaries', 'updateCampaign', 'avisarVista', 'createCampaignSpace']);
         campanaSvc.getCampaignDetail.and.resolveTo(detalle() as any);
         campanaSvc.updateCampaign.and.resolveTo({} as any);
         campanaSvc.watchCampaignSummaries.and.returnValue(() => undefined);
@@ -265,6 +265,43 @@ describe('CampanasGestionComponent', () => {
 
         tab.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
         expect(abrir).toHaveBeenCalledWith('tesoros');
+    });
+
+    describe('en una suya que dirige la aventura', () => {
+        const mia = { id: 9, nombre: 'La torre hundida', campaignRole: 'jugador', membershipStatus: 'activo', isOwner: true, propietarioDeAventura: true } as any;
+        let espacios: jasmine.SpyObj<PlatformSpacesService>;
+
+        const abrir = async (espacio: unknown): Promise<void> => {
+            espacios = TestBed.inject(PlatformSpacesService) as jasmine.SpyObj<PlatformSpacesService>;
+            espacios.invitarCorreo = jasmine.createSpy('invitarCorreo').and.resolveTo();
+            campanaSvc.getCampaignDetail.and.resolveTo(detalle({
+                campaign: mia, tipo: 'aventura', activeMasterUid: null, espacio,
+                members: ['uid-1', 'uid-2'].map((uid) => ({ uid, displayName: uid, email: null, campaignRole: 'jugador', membershipStatus: 'activo', isActive: true })),
+            }) as any);
+            estado.campaigns = [mia, { ...mia, id: 10, propietarioDeAventura: undefined }];
+            await elegir(9);
+        };
+
+        it('solo se ve su grupo, y no se puede sacar a sí misma', async () => {
+            await abrir({ id: 41, entrada: 'invitacion' });
+            expect(textos('.campanas-tarjeta__nombre')).toEqual(['La torre hundida']);
+            expect(textos('.campanas-pestana')).toEqual(['Jugadores']);
+            expect(component.pestana).toBe('jugadores');
+            expect(raiz().textContent).toContain('La dirige la aventura');
+            expect(raiz().textContent).not.toContain('Traspasar el máster');
+            expect(textos('button').filter((b) => b === 'Sacar').length).toBe(1);
+            expect(estado.selectedCampaignCanManage).toBeFalse();
+        });
+
+        it('sin espacio todavía, lo crea al invitar', async () => {
+            await abrir(null);
+            campanaSvc.createCampaignSpace.and.resolveTo({ id: 55, entrada: 'invitacion' });
+            expect(raiz().textContent).not.toContain('aún no tiene su espacio');
+            estado.memberInviteEmailDraft = 'ana@ejemplo.es';
+            await estado.invitarPorCorreo();
+            expect(campanaSvc.createCampaignSpace).toHaveBeenCalledOnceWith(9);
+            expect(espacios.invitarCorreo).toHaveBeenCalledOnceWith(55, 'ana@ejemplo.es');
+        });
     });
 
     it('al crear una campaña no hay pestañas y la acción es «Crear campaña»', () => {

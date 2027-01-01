@@ -268,6 +268,7 @@
                     <div class="campanas-bloques">
                         <section class="campanas-bloque">
                             <h3 class="campanas-bloque__titulo">Estado privado</h3>
+                            <p class="campanas-texto-ayuda" *ngIf="g.selectedCampaignIsOwnAdventure">La dirige la aventura, que también pone las normas de los personajes.</p>
                             <p class="campanas-texto-ayuda" *ngIf="g.selectedCampaignHasActiveMaster">
                                 Máster actual: {{g.selectedCampaignDetail.activeMasterDisplayName || g.textoPersona(g.selectedCampaignMaster?.displayName, g.selectedCampaignMaster?.email)}}
                             </p>
@@ -277,7 +278,7 @@
                             <p class="campanas-texto-ayuda">
                                 {{g.selectedCampaignAcceptsRequests ? 'Se entra por invitación o pidiendo entrar.' : 'Solo se entra por invitación.'}}
                             </p>
-                            <p class="campanas-texto-ayuda" *ngIf="!g.selectedCampaignSpace">
+                            <p class="campanas-texto-ayuda" *ngIf="!g.selectedCampaignSpace && !g.selectedCampaignIsOwnAdventure">
                                 La campaña aún no tiene su espacio en Yosiftware: podrás invitar en cuanto esté listo.
                             </p>
                         </section>
@@ -326,7 +327,7 @@
                             </div>
                             <p class="campanas-texto-ayuda">La pertenencia la lleva Yosiftware: las invitaciones y las salidas pasan por el espacio de la campaña.</p>
 
-                            <div class="campanas-invitar" *ngIf="g.selectedCampaignCanManage && g.selectedCampaignSpace">
+                            <div class="campanas-invitar" *ngIf="g.selectedCampaignCanInvite">
                                 <label class="campanas-campo">
                                     <span class="solo-lectores">Buscar usuario para invitar</span>
                                     <mat-icon aria-hidden="true">search</mat-icon>
@@ -347,7 +348,7 @@
                             <p class="campanas-nota" *ngIf="g.memberSearchLoading" role="status">Buscando usuarios…</p>
                             <p class="bloque-error campanas-error" *ngIf="g.memberSearchErrorMessage.length > 0" role="alert">{{g.memberSearchErrorMessage}}</p>
 
-                            <div class="campanas-grupo" *ngIf="g.selectedCampaignCanManage && g.memberSearchResults.length > 0">
+                            <div class="campanas-grupo" *ngIf="g.selectedCampaignCanInvite && g.memberSearchResults.length > 0">
                                 <span class="campanas-subtitulo">Resultados de búsqueda</span>
                                 <button type="button" class="campanas-elegible" *ngFor="let result of g.memberSearchResults; trackBy: g.trackByUserUid"
                                     (click)="g.agregarJugador(result)" [disabled]="g.isAddingMember(result.uid)">
@@ -363,14 +364,14 @@
                                         <strong>{{invitation.alias || invitation.correo || 'Invitación'}}</strong>
                                         <span>{{invitation.correo ? 'Invitación por correo' : 'Invitación pendiente'}}<ng-container *ngIf="invitation.caduca"> · caduca {{g.formatOptionalDateTime(invitation.caduca)}}</ng-container></span>
                                     </div>
-                                    <button mat-stroked-button color="warn" type="button" *ngIf="g.selectedCampaignCanManage"
+                                    <button mat-stroked-button color="warn" type="button" *ngIf="g.selectedCampaignCanManageGroup"
                                         (click)="g.cancelarInvitacionCampana(invitation)" [disabled]="g.isCancelingCampaignInvitation(invitation.id)">
                                         {{g.isCancelingCampaignInvitation(invitation.id) ? 'Retirando…' : 'Retirar'}}
                                     </button>
                                 </div>
                             </div>
 
-                            <div class="campanas-grupo" *ngIf="g.selectedCampaignCanManage && g.selectedCampaignJoinRequests.length > 0">
+                            <div class="campanas-grupo" *ngIf="g.selectedCampaignCanManageGroup && g.selectedCampaignJoinRequests.length > 0">
                                 <span class="campanas-subtitulo">Solicitudes para entrar</span>
                                 <div class="campanas-persona" *ngFor="let request of g.selectedCampaignJoinRequests">
                                     <div class="campanas-persona__texto">
@@ -392,7 +393,7 @@
                                         <span>{{g.getCampaignRoleLabel(member.campaignRole)}} · {{g.getMembershipStatusLabel(member.membershipStatus)}}<ng-container *ngIf="member.addedAtUtc"> · alta {{g.formatOptionalDateTime(member.addedAtUtc)}}</ng-container></span>
                                     </div>
                                     <button mat-stroked-button color="warn" type="button"
-                                        *ngIf="g.selectedCampaignCanManage && g.selectedCampaignSpace && member.campaignRole !== 'master' && member.isActive"
+                                        *ngIf="g.puedeSacar(member)"
                                         (click)="g.retirarJugador(member)" [disabled]="g.isRemovingMember(member.uid)">
                                         {{g.isRemovingMember(member.uid) ? 'Sacando…' : 'Sacar'}}
                                     </button>

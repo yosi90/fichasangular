@@ -23,6 +23,8 @@ export interface CampaignListItem {
     campaignRole: CampaignRoleCode | null;
     membershipStatus: CampaignMembershipStatus | null;
     isOwner?: boolean;
+    /** La dirige la aventura y es de esta cuenta, que juega en ella: lleva su grupo, pero no lo del máster. */
+    propietarioDeAventura?: boolean;
     detailRevision?: string | null;
     /** Cambia cuando cambia una población de la campaña que esta cuenta ve, dónde está el grupo o el día; `null`, no ve ninguna. */
     comercioRevision?: string | null;
