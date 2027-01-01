@@ -23,7 +23,7 @@ describe('CambiosPendientesComponent', () => {
     };
 
     async function crear(cambios: unknown[], entradas: Record<string, unknown> = { version: 'aa' }): Promise<void> {
-        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['cambiosPendientes', 'descartarCambioPendiente', 'perderPlantilla', 'subirCaracteristica', 'perderElNivelDeVolver']);
+        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['cambiosPendientes', 'descartarCambioPendiente', 'perderPlantilla', 'subirCaracteristica', 'perderElNivelDeVolver', 'restablecerNivel']);
         sesiones.cambiosPendientes.and.resolveTo(leerCambiosPendientes({ cambios }));
         sesiones.descartarCambioPendiente.and.resolveTo([]);
         sesiones.perderPlantilla.and.resolveTo([]);
@@ -150,6 +150,25 @@ describe('CambiosPendientesComponent', () => {
         await pintar();
         await pintar();
         expect(sesiones.perderElNivelDeVolver).toHaveBeenCalledOnceWith(5, { conjuro: 'Resurrección', version: 'aa', concepto: 'Deseo' });
+    });
+
+    [['Restablecimiento', 'restablecimiento'], ['Restablecimiento mayor', 'restablecimiento_mayor']].forEach(([nombre, conjuro]) => {
+        it(`«Restablecer el nivel» con «${nombre}» lo devuelve y avisa a la ficha`, async () => {
+            await crear([deLaApi({ que: 'recupera_nivel', plantilla: null, conjuro: { id: 8, nombre }, causa: 'Deseo', seEvita: [] })]);
+            const fuego = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+            sesiones.restablecerNivel.and.resolveTo({} as any);
+            const hechas: number[] = [];
+            puerta.subidasHechas$.subscribe((id) => hechas.push(id));
+            boton('Restablecer el nivel')!.click();
+            await pintar();
+            expect(sesiones.restablecerNivel).not.toHaveBeenCalled();
+            fuego.and.resolveTo({ isConfirmed: true } as any);
+            boton('Restablecer el nivel')!.click();
+            await pintar();
+            await pintar();
+            expect(sesiones.restablecerNivel).toHaveBeenCalledOnceWith(5, { conjuro: conjuro as any, version: 'aa' });
+            expect(hechas).toEqual([5]);
+        });
     });
 
     it('un cambio que esta web no conoce no se pinta', async () => {

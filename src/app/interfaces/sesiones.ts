@@ -386,13 +386,13 @@ export interface CosteCobrado {
 }
 
 /** Lo que puede pedir un cambio pendiente (`CambioPendiente.que`), lo que esta web conoce. */
-export const QUE_CAMBIA_LA_FICHA = ['adquiere_plantilla', 'pierde_plantilla', 'adquiere_raza', 'deja_de_jugarse', 'sube_caracteristica', 'vuelve_a_la_vida'] as const;
+export const QUE_CAMBIA_LA_FICHA = ['adquiere_plantilla', 'pierde_plantilla', 'adquiere_raza', 'deja_de_jugarse', 'sube_caracteristica', 'vuelve_a_la_vida', 'recupera_nivel'] as const;
 
 /** Lo que le ha pasado jugando y falta aceptar en su ficha (`GET /personajes/{id}/cambios-pendientes`). */
 export interface CambioPendiente {
     idCambio: number;
     que: typeof QUE_CAMBIA_LA_FICHA[number];
-    /** La plantilla, la raza mutada o la característica que pide, o el conjuro con el que ha vuelto a la vida; `null` si deja de ser un personaje (`criatura`). */
+    /** La plantilla, la raza mutada o la característica que pide, o el conjuro con el que ha vuelto a la vida o recupera un nivel; `null` si deja de ser un personaje (`criatura`). */
     en: { id: number; nombre: string } | null;
     /** Como qué se levanta quien deja de ser un personaje. */
     criatura: string | null;

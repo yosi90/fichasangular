@@ -18,7 +18,7 @@ export interface PlantillaQuitable {
 /**
  * Lo que le ha pasado jugando y le cambia la ficha para siempre (contrato: `personajes.md`, «Cambios pendientes de la
  * ficha»): quien decide, el máster o el dueño sin máster, lo acepta o lo descarta. Poner la plantilla, o la raza mutada de
- * quien se levanta como muerto viviente, abre su vía con ella la primera; quitarla, subir una característica o perder el nivel de haber vuelto a la vida lo hace la API. De quien deja de ser un
+ * quien se levanta como muerto viviente, abre su vía con ella la primera; quitarla, subir una característica, perder el nivel de haber vuelto a la vida o recuperar uno consumido lo hace la API. De quien deja de ser un
  * personaje no hay nada que poner: basta con darse por enterado. También cura, sin que nadie lo haya pedido, la licantropía.
  */
 @Component({
@@ -81,6 +81,8 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             await this.subir(cambio, this.version);
         else if (cambio.que === 'vuelve_a_la_vida')
             await this.quitarElNivel(cambio.en.nombre, cambio.causa, this.version);
+        else if (cambio.que === 'recupera_nivel')
+            await this.devolverElNivel(cambio.en.nombre, this.version);
         else
             await this.quitar(cambio.en, cambio.causa);
     }
@@ -93,6 +95,7 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             case 'pierde_plantilla': return 'Quitar la plantilla';
             case 'sube_caracteristica': return 'Subir la característica';
             case 'vuelve_a_la_vida': return 'Quitarle el nivel';
+            case 'recupera_nivel': return 'Restablecer el nivel';
             default: return '';
         }
     }
@@ -136,6 +139,15 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             return;
         await this.hacerEnLaFicha(() => this.sesionesSvc.perderElNivelDeVolver(this.idPersonaje,
             { conjuro, version, ...(causa && causa !== conjuro ? { concepto: causa } : {}) }), 'No se ha podido quitar el nivel.');
+    }
+
+    /** Uno por cada cambio: el conjuro mayor, que los devuelve todos, trae uno por nivel. */
+    private async devolverElNivel(conjuro: string, version: string): Promise<void> {
+        if (!await this.confirma('¿Restablecer el nivel?', 'Vuelve el último que le consumieron, tal como era. Solo si no ha pasado más de 1 día por nivel del lanzador (una semana con el mayor).', 'Restablecerlo'))
+            return;
+        await this.hacerEnLaFicha(async () => {
+            await this.sesionesSvc.restablecerNivel(this.idPersonaje, { conjuro: /mayor/i.test(conjuro) ? 'restablecimiento_mayor' : 'restablecimiento', version });
+        }, 'No se ha podido restablecer el nivel.');
     }
 
     private async quitar(plantilla: PlantillaQuitable | undefined, causa: string | null): Promise<void> {
