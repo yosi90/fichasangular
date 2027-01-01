@@ -21,6 +21,7 @@ import { InvitacionEnviadaEspacio, PlatformSpacesService, SolicitudEspacio, Tras
 import { UserProfileNavigationService } from 'src/app/services/user-profile-navigation.service';
 import { UserService } from 'src/app/services/user.service';
 import { rolCreaCampanas } from 'src/app/interfaces/user-acl';
+import { llevaElGrupo } from 'src/app/services/utils/campanas';
 import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { normalizarManualesAdmitidos } from 'src/app/services/utils/manuales-campana';
 import { normalizarPrecioMaximoPorPieza } from 'src/app/services/utils/tienda-equipo';
@@ -245,10 +246,12 @@ export class CampanasGestionEstado implements OnDestroy {
     }
 
     get selectedCampaignCurrentMembership(): CampaignMemberItem | null {
-        const currentUid = `${this.uidActual ?? ''}`.trim();
-        if (currentUid.length < 1)
-            return null;
-        return this.selectedCampaignMembers.find((member) => member.uid === currentUid) ?? null;
+        return this.selectedCampaignMembers.find((member) => this.esMiCuenta(member.uid)) ?? null;
+    }
+
+    private esMiCuenta(uid: string): boolean {
+        const mio = `${this.uidActual ?? ''}`.trim().toLowerCase();
+        return mio.length > 0 && uid.toLowerCase() === mio;
     }
 
     get selectedCampaignActorRole(): 'master' | 'jugador' | null {
@@ -284,7 +287,7 @@ export class CampanasGestionEstado implements OnDestroy {
 
     puedeSacar(member: CampaignMemberItem): boolean {
         return this.selectedCampaignCanManageGroup && !!this.selectedCampaignSpace && member.campaignRole !== 'master' && member.isActive
-            && member.uid.toLowerCase() !== `${this.uidActual ?? ''}`.trim().toLowerCase();
+            && !this.esMiCuenta(member.uid);
     }
 
     private async espacioParaInvitar(idCampana: number): Promise<CampaignSpace> {
@@ -1519,7 +1522,7 @@ export class CampanasGestionEstado implements OnDestroy {
 
     private filterManageableCampaigns(campaigns: CampaignListItem[]): CampaignListItem[] {
         return (campaigns ?? [])
-            .filter((campaign) => campaign?.campaignRole === 'master' || campaign?.propietarioDeAventura === true)
+            .filter((campaign) => llevaElGrupo(campaign))
             .sort((a, b) => compararTexto(a.nombre, b.nombre));
     }
 
@@ -1614,13 +1617,12 @@ export class CampanasGestionEstado implements OnDestroy {
                 .map((invitation) => `${invitation.cuenta ?? ''}`.trim())
                 .filter((uid) => uid.length > 0)
         );
-        const currentActorUid = `${this.uidActual ?? ''}`.trim();
 
         return (results ?? []).filter((result) => {
             const uid = `${result?.uid ?? ''}`.trim();
             if (uid.length < 1)
                 return false;
-            if (uid === currentActorUid)
+            if (this.esMiCuenta(uid))
                 return false;
 
             if (kind === 'member')

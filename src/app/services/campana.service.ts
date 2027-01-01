@@ -38,7 +38,7 @@ import { compararTexto } from 'src/app/services/utils/orden-texto';
 import { normalizarManualesAdmitidos } from 'src/app/services/utils/manuales-campana';
 import { normalizarPrecioMaximoPorPieza } from 'src/app/services/utils/tienda-equipo';
 import { tiradasPuntosGolpe } from 'src/app/services/utils/puntos-golpe';
-import { tramasParaElegir } from './utils/campanas';
+import { llevaElGrupo, tramasParaElegir } from './utils/campanas';
 import { leerResumenCampana } from './utils/resumen-campana';
 
 @Injectable({
@@ -145,11 +145,10 @@ export class CampanaService {
         try {
             const headers = await this.buildAuthHeaders();
             const campaignDetail = await this.fetchCampaignDetailHeader(id, headers);
-            const llevaElGrupo = campaignDetail.campaign.campaignRole === 'master' || campaignDetail.campaign.propietarioDeAventura === true;
 
             const [members, spaceState] = await Promise.all([
                 this.fetchCampaignMembers(id, headers, includeInactive),
-                this.fetchSpaceStateBestEffort(campaignDetail.espacio, llevaElGrupo),
+                this.fetchSpaceStateBestEffort(campaignDetail.espacio, llevaElGrupo(campaignDetail.campaign)),
             ]);
 
             return {
@@ -778,7 +777,7 @@ export class CampanaService {
      */
     private async fetchSpaceStateBestEffort(
         espacio: CampaignSpace | null,
-        llevaElGrupo: boolean
+        conElGrupo: boolean
     ): Promise<{ pendingInvitations: InvitacionEnviadaEspacio[]; joinRequests: SolicitudEspacio[]; pendingTransfer: TraspasoEspacio | null; }> {
         const empty = { pendingInvitations: [], joinRequests: [], pendingTransfer: null };
         if (!espacio || !this.platformSpacesSvc)
@@ -786,8 +785,8 @@ export class CampanaService {
         const spaces = this.platformSpacesSvc;
         const [space, invitations, requests] = await Promise.allSettled([
             spaces.espacio(espacio.id),
-            llevaElGrupo ? spaces.invitacionesEnviadas(espacio.id) : Promise.resolve([]),
-            llevaElGrupo && espacio.entrada === 'solicitud' ? spaces.solicitudes(espacio.id) : Promise.resolve([]),
+            conElGrupo ? spaces.invitacionesEnviadas(espacio.id) : Promise.resolve([]),
+            conElGrupo && espacio.entrada === 'solicitud' ? spaces.solicitudes(espacio.id) : Promise.resolve([]),
         ]);
         return {
             pendingInvitations: invitations.status === 'fulfilled' ? invitations.value : [],

@@ -18,7 +18,7 @@ import { PlatformSessionService } from 'src/app/services/platform-session.servic
 import { InvitacionRecibidaEspacio, PlatformSpacesService } from 'src/app/services/platform-spaces.service';
 import { toUserFacingErrorMessage } from 'src/app/services/utils/user-facing-error.util';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
-import { idCampanaDelEspacio } from 'src/app/services/utils/campanas';
+import { idCampanaDelEspacio, llevaElGrupo } from 'src/app/services/utils/campanas';
 import { toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { SocialAmistadesEstado } from './social-amistades.estado';
 import {
@@ -345,7 +345,10 @@ export class SocialHubComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     get selectedCampaignCanOpenManagement(): boolean {
-        return this.selectedCampaignSummary?.campaignRole === 'master' || this.selectedCampaignDetail?.campaign?.propietarioDeAventura === true;
+        return llevaElGrupo({
+            campaignRole: this.selectedCampaignSummary?.campaignRole,
+            propietarioDeAventura: this.selectedCampaignDetail?.campaign?.propietarioDeAventura,
+        });
     }
 
     /** Lo que recibe «El botín del grupo»; el máster lo lleva en la gestión. La misma referencia mientras no cambie la campaña. */
