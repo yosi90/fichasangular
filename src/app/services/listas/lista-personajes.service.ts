@@ -1,3 +1,4 @@
+import { leerCuerpoDeListado, razaConCuerpo } from 'src/app/services/utils/cuerpo';
 import { Injectable } from '@angular/core';
 import { leerTipoYNivelPersonaje } from '../utils/tipo-personaje';
 import { leerCategoriaEdadListado } from '../utils/razas-por-edades';
@@ -71,7 +72,7 @@ export class ListaPersonajesService {
                 title: 'Raza del personaje',
                 columnDef: 'expand',
                 header: 'Raza',
-                cell: (pj: PersonajeSimple) => `${pj.Raza.Nombre}`,
+                cell: (pj: PersonajeSimple) => razaConCuerpo(pj.Raza.Nombre, pj.CuerpoListado),
             },
             {
                 title: 'Estado de la ficha',
@@ -184,6 +185,7 @@ export class ListaPersonajesService {
             ?? element?.Raza
             ?? element?.raza
             ?? { Id: 0, Nombre: 'Sin raza' }) as RazaSimple;
+        const cuerpo = leerCuerpoDeListado(element?.Cuerpo ?? element?.cuerpo);
         // `GET /personajes` da las clases como lista (`clases`); las proyecciones de Firestore y la RTDB, como texto.
         const clases = Array.isArray(element?.clases)
             ? resumenClases(element.clases.map((clase: any) => ({ Nombre: clase?.nombre, Nivel: clase?.nivel })))
@@ -237,6 +239,7 @@ export class ListaPersonajesService {
                 Nombre: nombreRegion,
             },
             Raza: raza,
+            ...(cuerpo ? { CuerpoListado: cuerpo } : {}),
             Clases: clases,
             Contexto: contexto,
             Personalidad: personalidad,

@@ -1,3 +1,4 @@
+import { razaDelCuerpo } from 'src/app/services/utils/cuerpo';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, ElementRef, inject, Input, OnDestroy, OnInit, ViewChild, ViewContainerRef } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -343,11 +344,11 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
     }
 
     get rangoAltura(): string {
-        return textoRangoAltura(this.svc.RazaSeleccionada);
+        return textoRangoAltura(this.svc.razaDelCuerpo);
     }
 
     get rangoPeso(): string {
-        return textoRangoPeso(this.svc.RazaSeleccionada);
+        return textoRangoPeso(this.svc.razaDelCuerpo);
     }
 
     /** Lo que cambia, en frases (el resumen antes de guardar). */
@@ -466,7 +467,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             return;
         const ids = await this.selectores.abrir<number[]>(SelectorDominiosModalComponent, {
             opciones: elegir.candidatas.map((c) => ({ id: c.id, nombre: c.nombre, oficial: true })),
-            titulo: `Dominios de su raza${this.pj?.Raza?.Nombre ? ` (${this.pj.Raza.Nombre})` : ''}`,
+            titulo: `Dominios de su raza${razaDelCuerpo(this.pj)?.Nombre ? ` (${razaDelCuerpo(this.pj)!.Nombre})` : ''}`,
             cantidadObjetivo: elegir.cantidad, cantidadSeleccionada: 0, bloquearCierreHastaCompletar: false,
         }, ['confirmar'], ['cerrar']);
         if (!ids || !this.cuenta.sigue())
@@ -762,14 +763,16 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
             else if (conflicto?.severidad === 'soft')
                 this.avisos.push(`${raza?.Nombre ?? 'Su raza'} suele ser ${conflicto.requerido.toLowerCase()}: un caso muy inusual, pero no homebrew.`);
         }
+        // La edad, la altura y el peso, contra las de su cuerpo.
+        const cuerpo = this.svc.razaDelCuerpo;
         const grupo = this.svc.clasePrimerNivel()?.Grupo_edad_inicial;
-        if (this.edad !== toInt(p.edad) && comoSaleLaEdadDelManual(this.edad, raza, grupo))
+        if (this.edad !== toInt(p.edad) && comoSaleLaEdadDelManual(this.edad, cuerpo, grupo))
             reglas.push({ clave: 'edad', tipo: 'edad', nombre: `La edad ${this.edad}`, puedeMantener: true, mantenida: false,
-                razones: [motivoEdadFueraDelManual(this.edad, raza, grupo, this.svc.clasePrimerNivel()?.Nombre)] });
-        if (this.altura !== toNumber(p.altura) && alturaFueraDeRango(this.altura, raza))
+                razones: [motivoEdadFueraDelManual(this.edad, cuerpo, grupo, this.svc.clasePrimerNivel()?.Nombre)] });
+        if (this.altura !== toNumber(p.altura) && alturaFueraDeRango(this.altura, cuerpo))
             reglas.push({ clave: 'altura', tipo: 'altura', nombre: `La altura ${this.altura} m`, puedeMantener: true, mantenida: false,
                 razones: [`Fuera del rango de su raza (${this.rangoAltura})`] });
-        if (this.peso !== toNumber(p.peso) && pesoFueraDeRango(this.peso, raza))
+        if (this.peso !== toNumber(p.peso) && pesoFueraDeRango(this.peso, cuerpo))
             reglas.push({ clave: 'peso', tipo: 'peso', nombre: `El peso ${this.peso} kg`, puedeMantener: true, mantenida: false,
                 razones: [`Fuera del rango de su raza (${this.rangoPeso})`] });
         return reglas.map((r) => ({
@@ -1128,7 +1131,7 @@ export class CorregirFichaComponent implements OnInit, OnDestroy {
         if (this.edad !== toInt(p.edad)) {
             tipos.push('edad_menor_que_la_mayoria', 'edad_menor_que_la_inicial', 'edad_mayor_que_la_maxima');
             if (mantenida('edad')) {
-                estado.edad = comoSaleLaEdadDelManual(this.edad, this.svc.RazaSeleccionada, this.svc.clasePrimerNivel()?.Grupo_edad_inicial);
+                estado.edad = comoSaleLaEdadDelManual(this.edad, this.svc.razaDelCuerpo, this.svc.clasePrimerNivel()?.Grupo_edad_inicial);
                 estado.idClasePrimerNivel = toInt(this.svc.clasePrimerNivel()?.Id);
             }
         }

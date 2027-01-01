@@ -265,7 +265,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     private recalcularOpciones(catalogo: Plantilla[]): void {
         const tiene = new Set((this.entrada?.colecciones?.plantillas ?? []).map((p) => toInt(p?.idPlantilla)));
         const homebrewPj = this.pj?.Oficial === false;
-        const ctx = this.svc.getContextoEvaluacionPlantillas(this.svc.RazaSeleccionada, true);
+        const ctx = this.svc.getContextoEvaluacionPlantillas(this.svc.razaDelCuerpo, true);
         const sinHomebrew = modoHomebrewDeCampana(this.pj?.PoliticaCompra) === 'forbidden';
         const salta = this.rolActor === 'master' || this.entrada?.personaje?.tipo === 'pnj';
         // Sin sus requisitos, con la regla de la creación: solo si la campaña admite homebrew sin límite (o se salta su política).

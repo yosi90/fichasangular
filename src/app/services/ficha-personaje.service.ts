@@ -1,3 +1,4 @@
+import { razaConCuerpo, razaDelCuerpo } from './utils/cuerpo';
 import { modificadorConEquipo, puntuacionConEquipo } from 'src/app/services/utils/caracteristicas-con-equipo';
 import { velocidadesDeLaFicha } from 'src/app/services/utils/movimiento-ficha';
 import { reduccionesConEquipo, vidaConEquipo } from 'src/app/services/utils/equipo-puesto';
@@ -80,7 +81,7 @@ export class FichaPersonajeService {
         form.getTextField('nombre').setText(pj.Nombre);
         this.trySetText(form, 'jugador', jugadorFicha);
         form.getTextField('clase').setText(`${pj.Clases ?? ''}`.replace(/[()]/g, ''));
-        let raza = pj.Raza.Nombre;
+        let raza = razaConCuerpo(pj.Raza.Nombre, pj.Cuerpo);
         if (pj.Plantillas)
             pj.Plantillas.forEach(p => {
                 raza += ` ${p.Nombre}`;
@@ -830,7 +831,7 @@ export class FichaPersonajeService {
 
     private obtenerRacialesParaFicha(pj: Personaje): Array<{ nombre: string; origen: string; }> {
         const base = toArray((pj as any)?.Raciales);
-        const fallbackRaza = toArray((pj as any)?.Raza?.Raciales);
+        const fallbackRaza = toArray((razaDelCuerpo(pj) as any)?.Raciales);
         const fuente = base.length > 0 ? base : fallbackRaza;
         const vistos = new Set<string>();
         const raciales: Array<{ nombre: string; origen: string; }> = [];

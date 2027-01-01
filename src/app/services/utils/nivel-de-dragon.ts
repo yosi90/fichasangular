@@ -1,3 +1,4 @@
+import { razaDelCuerpo } from './cuerpo';
 import { CategoriaEdadPersonaje, NivelDeDragonPersonaje, Personaje } from 'src/app/interfaces/personaje';
 import { ExperienciaPersonaje } from 'src/app/interfaces/sesiones';
 import {
@@ -62,7 +63,7 @@ export function cambiosDelNivelDeDragon(e: EntradaCambiosNivelDeDragon): CambioP
         return c ? `${c.categoria?.Nombre ?? ''} (${toInt(c.dgs)} DG)` : '';
     };
     texto(categoria(e.antes), categoria(e.despues), 'Edad');
-    texto(`${e.antes?.Raza?.Tamano?.Nombre ?? ''}`, `${e.despues?.Raza?.Tamano?.Nombre ?? ''}`, 'Tamaño');
+    texto(`${razaDelCuerpo(e.antes)?.Tamano?.Nombre ?? ''}`, `${razaDelCuerpo(e.despues)?.Tamano?.Nombre ?? ''}`, 'Tamaño');
     filas.push(...filasDeCaracteristicas(e.antes, e.despues, porque));
     filas.push(...filasDePgYCombate(e.antes, e.despues, e.pg, e.tiradas, porque));
     filas.push(...filasDeRasgosRaciales(e.antes, e.despues, porque));

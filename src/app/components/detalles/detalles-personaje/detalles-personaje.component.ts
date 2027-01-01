@@ -1,3 +1,4 @@
+import { razaDelCuerpo } from 'src/app/services/utils/cuerpo';
 import { ayudaDelMovimiento, velocidadesDeLaFicha } from 'src/app/services/utils/movimiento-ficha';
 import { CambioDePieza } from 'src/app/interfaces/movimiento-ficha';
 import { desgloseDeLaVida, filasDeAtaqueDelEquipo, reduccionesConEquipo, vidaConEquipo } from 'src/app/services/utils/equipo-puesto';
@@ -1167,7 +1168,7 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
         // Con 1 DG racial y algún nivel de clase, ese DG no cuenta (Guía del DM, pág. 172), como en el NEP de la API.
         const dg = dgsRacialesQueCuentan(toNumber(this.pj?.Raza?.Dgs_adicionales?.Cantidad), clase)
             + plantillas.reduce((c, p) => c + toNumber(p?.Multiplicador_dgs_lic), 0);
-        const ajusteRazaYPlantillas = toNumber(this.pj?.Raza?.Ajuste_nivel) + ajusteDePlantillas(plantillas);
+        const ajusteRazaYPlantillas = toNumber(razaDelCuerpo(this.pj)?.Ajuste_nivel) + ajusteDePlantillas(plantillas);
         // El de los subtipos (el NEP de la API lo cuenta y la ficha no trae el de cada uno): lo que le falta para cuadrar.
         const ajusteSubtipos = this.positivo(this.pj?.NEP)
             ? Math.max(0, toNumber(this.pj?.NEP) - dg - clase - ajusteRazaYPlantillas) : 0;
@@ -1271,7 +1272,7 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
         const directa = (this.pj as any)?.Maniobrabilidad;
         if (tieneManiobrabilidadVisible(directa))
             return directa;
-        const raza = (this.pj as any)?.Raza?.Maniobrabilidad;
+        const raza = (razaDelCuerpo(this.pj) as any)?.Maniobrabilidad;
         if (tieneManiobrabilidadVisible(raza))
             return raza;
         const plantilla = (this.pj?.Plantillas ?? [])
@@ -1308,11 +1309,11 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
     get madurezEdad(): EtapaEdad | null {
         if (this.pj?.CategoriaEdad)
             return null;
-        return etapaEdad(this.pj?.Edad, this.pj?.Raza);
+        return etapaEdad(this.pj?.Edad, razaDelCuerpo(this.pj));
     }
 
     private getTooltipMadurezEdad(madurez: EtapaEdad): string {
-        const edades = edadesDeLaRaza(this.pj?.Raza).map(({ nombre, valor }) => `${nombre}: ${valor}`).join(' | ');
+        const edades = edadesDeLaRaza(razaDelCuerpo(this.pj)).map(({ nombre, valor }) => `${nombre}: ${valor}`).join(' | ');
         const envejecimiento = textoEnvejecimiento(madurez);
         return envejecimiento ? `${edades}
 ${envejecimiento}` : edades;
@@ -1540,7 +1541,7 @@ ${envejecimiento}` : edades;
         const racialesDesdePersonaje = toArray((this.pj as any)?.Raciales);
         const racialesFuente = racialesDesdePersonaje.length > 0
             ? racialesDesdePersonaje
-            : toArray((this.pj as any)?.Raza?.Raciales);
+            : toArray((razaDelCuerpo(this.pj) as any)?.Raciales);
 
         return racialesFuente
             .map((racial: RacialDetalle | string | Record<string, any>) => {
@@ -1856,6 +1857,8 @@ ${envejecimiento}` : edades;
         const preview = this.esPreviewNuevoPersonaje;
         const idRaza = toNumber(pj.Raza?.Id);
         const subtipos = this.getSubtiposVisibles();
+        const cuerpo = pj.Cuerpo;
+        const ajusteNivel = razaDelCuerpo(pj)?.Ajuste_nivel;
         const dgsRaza = pj.Raza?.Dgs_adicionales;
         const madurez = this.madurezEdad;
         const deidad = this.texto(pj.Deidad);
@@ -1863,9 +1866,15 @@ ${envejecimiento}` : edades;
             {
                 etiqueta: 'Raza',
                 valor: this.texto(pj.Raza?.Nombre) || null,
-                detalle: this.texto(pj.Raza?.Tamano?.Nombre) ? `· ${pj.Raza.Tamano.Nombre.trim()}` : null,
+                detalle: !cuerpo && this.texto(pj.Raza?.Tamano?.Nombre) ? `· ${pj.Raza.Tamano.Nombre.trim()}` : null,
                 alPulsar: idRaza > 0 ? () => this.verDetallesRaza(this.pj.Raza.Id) : undefined,
             },
+            ...(cuerpo ? [{
+                etiqueta: 'Cuerpo',
+                valor: this.texto(cuerpo.Nombre) || null,
+                detalle: this.texto(cuerpo.Via?.Nombre) ? `· por ${cuerpo.Via!.Nombre}` : null,
+                alPulsar: () => this.verDetallesRaza(toNumber(cuerpo.Id)),
+            }] : []),
             this.datoTamano(),
             {
                 etiqueta: 'Tipo de criatura',
@@ -1925,7 +1934,7 @@ ${envejecimiento}` : edades;
                     ? `+${textoDadosRaciales(dgsRaza)}${this.texto(dgsRaza.Tipo_criatura) ? ` de ${dgsRaza.Tipo_criatura.trim()}` : ''}`
                     : null,
             },
-            { etiqueta: 'Ajuste de nivel', valor: this.positivo(pj.Raza?.Ajuste_nivel) ? `+${toNumber(pj.Raza.Ajuste_nivel)}` : null },
+            { etiqueta: 'Ajuste de nivel', valor: this.positivo(ajusteNivel) ? `+${toNumber(ajusteNivel)}` : null },
             { etiqueta: 'Alineamiento', valor: this.texto(pj.Alineamiento) || null },
             { etiqueta: 'Deidad', valor: deidad || null, alPulsar: deidad ? () => this.verDetallesDeidadPorNombre(this.pj.Deidad) : undefined },
             { etiqueta: 'Región', valor: this.obtenerIdRegionPersonaje() > 0 ? this.nombreRegionPrincipal() : null },

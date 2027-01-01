@@ -1,3 +1,4 @@
+import { razaConCuerpo } from 'src/app/services/utils/cuerpo';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { RacialDetalle } from 'src/app/interfaces/racial';
 import { ListaLanzamientoRaza } from 'src/app/interfaces/raza';
@@ -14,9 +15,9 @@ import { EtiquetaFicha, unirLista } from './ficha';
  * ficha solo lo pinta.
  */
 
-/** «Dragón rojo (adulto maduro)»; sin edad, la raza. */
+/** «Dragón rojo (adulto maduro)»; sin edad, la raza. Con otro cuerpo, «Elfo (cuerpo de orco)». */
 export function razaConEdadPersonaje(pj: Personaje | null | undefined): string {
-    return razaConEdad(pj?.Raza?.Nombre, pj?.CategoriaEdad?.categoria?.Nombre);
+    return razaConCuerpo(razaConEdad(pj?.Raza?.Nombre, pj?.CategoriaEdad?.categoria?.Nombre), pj?.Cuerpo);
 }
 
 /** Las etiquetas del tipo de la cabecera: «PNJ» y su nivel («VD 18»); un PJ no lleva ninguna. */

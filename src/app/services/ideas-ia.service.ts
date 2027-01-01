@@ -1,3 +1,4 @@
+import { razaConCuerpo } from './utils/cuerpo';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -406,7 +407,7 @@ export function datosIdeaDePersonaje(pj: Partial<Personaje> | null | undefined):
     const campana = texto(pj.Campana);
     return limpiarDatos({
         nombre: pj.Nombre,
-        raza: pj.Raza?.Nombre,
+        raza: razaConCuerpo(pj.Raza?.Nombre, pj.Cuerpo) || undefined,
         clases: (pj.desgloseClases ?? []).map(c => ({ nombre: c?.Nombre, nivel: c?.Nivel })),
         alineamiento: pj.Alineamiento,
         deidad: pj.Deidad,

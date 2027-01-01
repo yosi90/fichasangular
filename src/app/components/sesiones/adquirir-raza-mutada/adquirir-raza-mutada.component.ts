@@ -411,6 +411,8 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
             this.pj = cargada.pj;
             if (toInt(this.entrada.personaje?.idRazaBase) > 0 || this.pj?.RazaBase)
                 throw new Error('Ya tiene una raza mutada: no se pone una mutación sobre otra.');
+            if (this.pj?.Cuerpo)
+                throw new Error('Tiene un cuerpo que no es el de su raza: antes ha de recuperar el suyo.');
             await this.hidratar();
             const [catalogo, modelo] = await Promise.all([
                 this.motor.primero(this.razaSvc.getRazas()),

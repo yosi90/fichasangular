@@ -310,12 +310,14 @@ export class MotorDesdeFichaService {
         const razaBase = idRazaBase > 0 && idRazaBase !== idRaza
             ? (dgsAvance > 0 ? await this.razaSvc.getRazaAvanzada(idRazaBase, dgsAvance) : await this.primero(this.razaSvc.getRaza(idRazaBase)))
             : null;
+        const idCuerpo = toInt(pj.Cuerpo?.Id);
+        const cuerpo = idCuerpo > 0 ? await this.primero(this.razaSvc.getRaza(idCuerpo)) : null;
         const plantillas = (await Promise.all((entrada.colecciones?.plantillas ?? [])
             .map((p) => this.primero(this.plantillaSvc.getPlantilla(toInt(p.idPlantilla))))))
             .filter((p): p is NonNullable<typeof p> => !!p);
         const conSusMascotas = await this.conLaCriaturaDelCompanero(await this.conLaCriaturaDelFamiliar(pj), motor.CatalogoTrucos);
         const personaje = await this.conSuMontura(motor, conSusMascotas, entrada);
-        motor.iniciarSubidaDesdeFicha({ personaje, entrada, raza, razaBase, plantillas, nivelesPerdidos });
+        motor.iniciarSubidaDesdeFicha({ personaje, entrada, raza, razaBase, cuerpo, plantillas, nivelesPerdidos });
     }
 
     /**

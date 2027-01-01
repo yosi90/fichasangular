@@ -260,6 +260,7 @@ import { Tamano } from '../interfaces/tamaño';
 import { ElementoConTipoArma, armasDeGrupos, atacaADistancia, competenciasDeDotes, conArmasEquivalentes, conLasDeSuGrupo, conLasDeSuRaza, idsDeSuGrupo, idsEquivalentes } from './utils/competencias-armas';
 import { DEIDAD_SIN_SELECCION, esSinDeidad } from './utils/deidad-seleccion';
 import { vectorAlineamientoDeidad } from './utils/alineamiento-deidad';
+import { cuerpoConSuRaza, modificadoresRaciales, razaDelCuerpo } from './utils/cuerpo';
 import { ajustesEnvejecimiento, edadPorDefecto, etapaEdad } from './utils/edad-personaje';
 import { categoriaEdadDelPaso } from './utils/razas-por-edades';
 import { doteAdmiteExtra, opcionesDeExtraDeDote } from './utils/dote-extras-soportados';
@@ -1538,6 +1539,8 @@ export interface DatosSubidaDesdeFicha {
     /** La raza del catálogo (la de la ficha si no llega) y su base, si es mutada. */
     raza?: Raza | null;
     razaBase?: Raza | null;
+    /** La raza del catálogo de su cuerpo, si no es el de la suya. */
+    cuerpo?: Raza | null;
     /** Sus plantillas, del catálogo (cuentan para los DG y el NEP). */
     plantillas?: Plantilla[];
     /**
@@ -1889,6 +1892,15 @@ export class NuevoPersonajeService {
         return this.razaBaseSeleccionadaCompleta;
     }
 
+    /** La raza de su cuerpo: la suya, salvo si tiene otro (*Reencarnar*, `utils/cuerpo.ts`). Todo lo físico sale de ella. */
+    get razaDelCuerpo(): Raza | null {
+        return this.personajeCreacion?.Cuerpo ? this.personajeCreacion.Cuerpo as unknown as Raza : this.razaSeleccionada;
+    }
+
+    private get razaBaseDelCuerpo(): Raza | null {
+        return this.personajeCreacion?.Cuerpo ? null : this.razaBaseSeleccionadaCompleta;
+    }
+
     get EstadoFlujo(): EstadoFlujoNuevoPersonaje {
         return this.estadoFlujo;
     }
@@ -1987,7 +1999,7 @@ export class NuevoPersonajeService {
         const subtipos = subtiposConLosGanados(propia?.Subtipos ?? this.personajeCreacion?.Subtipos ?? [], ganada, this.catalogoSubtipos);
         const porReserva = this.subtiposPorReserva(undefined, subtipos);
         const psionicos = this.subtiposPorSerPsionico(idDoteJuzgada, subtipos);
-        return buildIdentidadPrerrequisitos(this.razaSeleccionada, this.razaBaseSeleccionadaCompleta,
+        return buildIdentidadPrerrequisitos(this.razaDelCuerpo, this.razaBaseDelCuerpo,
             [...subtipos, ...porReserva, ...psionicos],
             this.personajeCreacion?.Raciales?.length ? this.personajeCreacion.Raciales : null,
             { catalogoSubtipos: this.catalogoSubtipos, tipoActual: ganada.tipo ?? propia?.Tipo_criatura ?? this.personajeCreacion?.Tipo_criatura });
@@ -2923,7 +2935,7 @@ export class NuevoPersonajeService {
      * enano; tanda 8u, `conLasDeSuRaza`): lo leen la lista de *Competencia con arma marcial* y los grupos de un tipo.
      */
     private catalogoArmasDeSuRaza(): ElementoConTipoArma[] {
-        const raza = this.razaSeleccionada?.Armas_como_tipo;
+        const raza = this.razaDelCuerpo?.Armas_como_tipo;
         if (this.armasDeSuRaza?.catalogo !== this.catalogoArmasConTipo || this.armasDeSuRaza.raza !== raza)
             this.armasDeSuRaza = { catalogo: this.catalogoArmasConTipo, raza, armas: conLasDeSuRaza(this.catalogoArmasConTipo, raza) };
         return this.armasDeSuRaza.armas;
@@ -3212,7 +3224,7 @@ export class NuevoPersonajeService {
      * como de otro tipo. Qué arma admite la dote se mira sin la raza: para la dote, el urgrosh sigue siendo exótico.
      */
     private suRazaDaLaCompetenciaDe(idDote: number, idArma: number): boolean {
-        const deSuRaza = (this.razaSeleccionada?.Armas_como_tipo ?? []).map((item) => toInt(item?.Arma?.Id))
+        const deSuRaza = (this.razaDelCuerpo?.Armas_como_tipo ?? []).map((item) => toInt(item?.Arma?.Id))
             .filter((id) => id > 0 && (idArma <= 0 || id === idArma));
         const dote = deSuRaza.length > 0 ? this.doteDelCatalogo(idDote) : null;
         return !!dote && (dote.Competencias_otorgadas?.Armas ?? []).some((arma) => leerComodin(arma?.Arma_comodin) === 'elegir')
@@ -4207,7 +4219,7 @@ export class NuevoPersonajeService {
      * bonificador de siempre: `aplicarHabilidadesOtorgadasPorRaza` y `aplicarHabilidadesDeRasgos`).
      */
     private bonosRacialesCondicionales(): Map<ClaveHabilidad, PersonajeParteDto[]> {
-        const raza = this.razaSeleccionada;
+        const raza = this.razaDelCuerpo;
         const porClave = new Map<ClaveHabilidad, PersonajeParteDto[]>();
         const partes: Array<{ ref: Record<string, any>; parte: PersonajeParteDto | null; }> = [
             ...(raza?.Habilidades?.Base ?? []).map((ref) => ({ ref, parte: bonoRacialCondicional(ref, `${raza?.Nombre ?? ''}`) })),
@@ -4626,7 +4638,7 @@ export class NuevoPersonajeService {
         const tiene = new Set((this.personajeCreacion?.Raciales ?? []).map((racial) => toInt(racial?.Id)));
         const delGrupo = this.racialesOpcionalesRaza.length > 0
             ? this.racialesOpcionalesRaza
-            : (this.razaSeleccionada?.Raciales ?? []).filter((racial) => toInt(racial?.Opcional) > 0);
+            : (this.razaDelCuerpo?.Raciales ?? []).filter((racial) => toInt(racial?.Opcional) > 0);
         const progresion = this.progresionRacialActual();
         const deSusRasgos = progresion.alternativas.length < 1 ? [] : rasgosPosibles(this.personajeCreacion?.Raciales ?? []);
         const alternativas: EleccionRacialPendiente[] = progresion.alternativas.map((eleccion) => ({
@@ -4727,7 +4739,7 @@ export class NuevoPersonajeService {
      * Los rasgos de su raza con lo que les da la progresión (los que gana a N DG o a nivel N, sin los que deja de tener) y
      * los elegidos con ella. Las salvaciones de la raza salen de aquí (`aplicarSalvacionesRaza`).
      */
-    private rasgosDeLaRazaConProgresion(raza: Raza | null = this.razaSeleccionada): RacialDetalle[] {
+    private rasgosDeLaRazaConProgresion(raza: Raza | null = this.razaDelCuerpo): RacialDetalle[] {
         const linea = this.lineaDeSangreActual();
         return this.progresionRacialActual([...this.rasgosDeSuRaza(raza), ...(linea ? [linea] : []), ...this.racialesElegidosPorProgresion]).raciales;
     }
@@ -4783,7 +4795,7 @@ export class NuevoPersonajeService {
     }
 
     /** Los rasgos que tiene además de los de su raza: los que gana con la progresión y los elegidos con ella. */
-    private rasgosGanadosPorLaProgresion(raza: Raza | null = this.razaSeleccionada): RacialDetalle[] {
+    private rasgosGanadosPorLaProgresion(raza: Raza | null = this.razaDelCuerpo): RacialDetalle[] {
         const deLaRaza = new Set(this.rasgosDeSuRaza(raza).map((racial) => toInt(racial?.Id)));
         return this.rasgosDeLaRazaConProgresion(raza).filter((racial) => !deLaRaza.has(toInt(racial?.Id)));
     }
@@ -5325,7 +5337,7 @@ export class NuevoPersonajeService {
 
     /** El tamaño del amo (el de su raza), el que mira una fila de la lista de la montura con `Tamano_amo`. */
     private idTamanoDelAmo(): number | null {
-        const id = toInt(this.personajeCreacion?.Raza?.Tamano?.Id);
+        const id = toInt(razaDelCuerpo(this.personajeCreacion)?.Tamano?.Id);
         return id > 0 ? id : null;
     }
 
@@ -6154,7 +6166,7 @@ export class NuevoPersonajeService {
         const clasesLanzadoras = this.clasesLanzadorasDelPersonaje();
         const dominios = idNombres(this.personajeCreacion.Dominios);
         return {
-            armasNaturales: tiposDeArmasNaturales(this.razaSeleccionada, plantillas, this.armasNaturalesDeAptitudesYDotes()),
+            armasNaturales: tiposDeArmasNaturales(this.razaDelCuerpo, plantillas, this.armasNaturalesDeAptitudesYDotes()),
             ataquesEspeciales: this.ataquesEspecialesDelPersonaje(),
             sortilegas: this.personajeCreacion.Sortilegas ?? [],
             clasesLanzadoras,
@@ -6574,7 +6586,7 @@ export class NuevoPersonajeService {
             puedeSeleccionarFamiliar: yaLaTiene || estadoCuposFamiliar.cuposDisponibles > 0,
             // Las de su raza (resuelta a su edad), sus aptitudes de clase (el golpetazo y las garras de una clase de
             // monstruo) y sus plantillas, en la forma en que más tiene (el licántropo: la animal o la híbrida).
-            armasNaturales: contarArmasNaturales(this.razaSeleccionada, this.estadoFlujo.plantillas.seleccionadas ?? [],
+            armasNaturales: contarArmasNaturales(this.razaDelCuerpo, this.estadoFlujo.plantillas.seleccionadas ?? [],
                 this.armasNaturalesDeAptitudesYDotes()),
             incarnum: incarnumParaPrerrequisitos(this.getIncarnumBorrador()),
             reservaPsionica: this.resolverReservaPsionicaActual(idDoteJuzgada),
@@ -6590,7 +6602,7 @@ export class NuevoPersonajeService {
             nivelLanzadorSortilegas: nivelLanzadorMaximoDeSortilegas(this.personajeCreacion.Sortilegas),
             velocidadNado: toNumber(this.personajeCreacion.Nadar),
             ataquesEspeciales: this.ataquesEspecialesDelPersonaje().length,
-            manos: this.razaSeleccionada?.Manos ?? 2,
+            manos: this.razaDelCuerpo?.Manos ?? 2,
             trucosConocidos: 0,
             // Las dotes excluyentes (`exclusiva`): las que cuentan y el catálogo para seguir la cadena de sus prerrequisitos.
             // Al volver a juzgar una dote que ya tiene, ninguna: la API no rechaza una pareja que ya tenía guardada.
@@ -6603,7 +6615,7 @@ export class NuevoPersonajeService {
     /** Las cifras y los rasgos sueltos de la ficha que miran los prerrequisitos `ficha` de las dotes (`compararConLaFicha`). */
     private rasgosDeFichaParaPrerrequisitos(identidad: IdentidadPrerrequisitos): RasgosDeLaFicha {
         const pj = this.personajeCreacion;
-        const raza = this.razaSeleccionada;
+        const raza = this.razaDelCuerpo;
         const plantillas = this.estadoFlujo.plantillas.seleccionadas ?? [];
         const deidad = this.deidadParaPrerrequisitos();
         const detalleDeidad = this.obtenerDeidadSeleccionada();
@@ -6951,7 +6963,7 @@ export class NuevoPersonajeService {
             return { nivel: toInt(entrada?.Nivel), dgs: dgsDeClase(clase, toInt(entrada?.Nivel)), deRaza: toInt(clase?.Mutacion?.Id) > 0 };
         });
         return calcularResistenciaConjuros([
-            rcDeLaRaza(this.razaSeleccionada, this.razaBaseSeleccionadaCompleta),
+            rcDeLaRaza(this.razaDelCuerpo, this.razaBaseDelCuerpo),
             ...(this.estadoFlujo.plantillas.seleccionadas ?? []).map(rcDeLaPlantilla),
             ...rcDeLosRasgos(this.personajeCreacion?.Raciales),
         ], medidasDelPersonaje(clases, { dg: this.resolverDgTotalActual(), nivel, vd: esPnj(this.TipoPersonajeCreacion) ? null : nivel }),
@@ -7452,7 +7464,7 @@ export class NuevoPersonajeService {
                     ['Id', 'id', 'Id_arma', 'id_arma'],
                     ['Nombre', 'nombre', 'Arma', 'arma']
                 ),
-                ...clavesDeEntidades(this.razaSeleccionada?.Competencias?.Armas),
+                ...clavesDeEntidades(this.razaDelCuerpo?.Competencias?.Armas),
                 ...this.competenciasDeSusAptitudes().Armas,
                 ...this.elArmaDeSuDeidad(),
                 ...competenciasDeDotes(this.personajeCreacion?.DotesContextuales).armas,
@@ -7474,7 +7486,7 @@ export class NuevoPersonajeService {
                     ['Id', 'id', 'Id_armadura', 'id_armadura', 'Id_arma', 'id_arma'],
                     ['Nombre', 'nombre', 'Armadura', 'armadura', 'Arma', 'arma']
                 ),
-                ...clavesDeEntidades(this.razaSeleccionada?.Competencias?.Armaduras),
+                ...clavesDeEntidades(this.razaDelCuerpo?.Competencias?.Armaduras),
                 ...this.competenciasDeSusAptitudes().Armaduras,
                 ...competenciasDeDotes(this.personajeCreacion?.DotesContextuales).armaduras,
             ]
@@ -7494,7 +7506,7 @@ export class NuevoPersonajeService {
                     ['Id', 'id', 'Id_grupo', 'id_grupo'],
                     ['Nombre', 'nombre', 'Grupo', 'grupo']
                 ),
-                ...clavesDeEntidades(this.razaSeleccionada?.Competencias?.Grupos_arma),
+                ...clavesDeEntidades(this.razaDelCuerpo?.Competencias?.Grupos_arma),
                 ...this.competenciasDeSusAptitudes().Grupos_arma,
                 ...competenciasDeDotes(this.personajeCreacion?.DotesContextuales).grupos,
             ]
@@ -7514,7 +7526,7 @@ export class NuevoPersonajeService {
                     ['Id', 'id', 'Id_grupo', 'id_grupo'],
                     ['Nombre', 'nombre', 'Grupo', 'grupo']
                 ),
-                ...clavesDeEntidades(this.razaSeleccionada?.Competencias?.Grupos_armadura),
+                ...clavesDeEntidades(this.razaDelCuerpo?.Competencias?.Grupos_armadura),
                 ...this.competenciasDeSusAptitudes().Grupos_armadura,
                 ...competenciasDeDotes(this.personajeCreacion?.DotesContextuales).gruposArmadura,
             ]
@@ -9425,7 +9437,7 @@ export class NuevoPersonajeService {
         // Las sortílegas de sus rasgos, también de los que gana con la progresión (los poderes del githyanki a nivel 3, 6 y
         // 9), y sin las de uno que ya no tiene (`racial-sortilegas.ts`, la regla de la ficha de la API).
         this.personajeCreacion.Sortilegas = sortilegasConLasDeRasgos(this.personajeCreacion.Sortilegas, nuevosRaciales,
-            [...(this.estadoFlujo.ventajas.baseRaciales ?? []), ...(this.razaSeleccionada?.Raciales ?? [])]);
+            [...(this.estadoFlujo.ventajas.baseRaciales ?? []), ...(this.razaDelCuerpo?.Raciales ?? [])]);
         this.ponerAlDiaLaLineaDeSangre();
         // Lo que sus rasgos suman solo en un caso (el +1 al ataque contra orcos), aparte: no entra en la CA ni en el ataque.
         this.ponerLosModificadoresDeCaracteristica();
@@ -9596,9 +9608,11 @@ export class NuevoPersonajeService {
             this.personajeCreacion.Salvaciones[tipo].modsVarios.push({ valor, origen });
         };
 
-        const deDgsRaciales = this.salvacionesDeDgsRaciales(raza);
+        // Sus DG son los de su raza, también con otro cuerpo.
+        const deDgsRaciales = this.salvacionesDeDgsRaciales(this.razaSeleccionada);
+        const origenDgs = `${`${this.razaSeleccionada?.Nombre ?? 'Raza'}`.trim() || 'Raza'} DG racial`;
         (['fortaleza', 'reflejos', 'voluntad'] as SalvacionKey[])
-            .forEach((tipo) => registrar(tipo, deDgsRaciales[tipo], `${nombreRaza} DG racial`));
+            .forEach((tipo) => registrar(tipo, deDgsRaciales[tipo], origenDgs));
 
         // Los de su raza con lo que les da la progresión: también los que gana a N DG o a nivel N o elige con ella, sin
         // los que deja de tener (los de sus plantillas van aparte).
@@ -9839,7 +9853,7 @@ export class NuevoPersonajeService {
         bonosHabilidades: Record<ClaveHabilidad, HabilidadBonoVario[]>
     ): void {
         const seleccionadas = this.estadoFlujo.plantillas.seleccionadas;
-        const raza = this.razaSeleccionada;
+        const raza = this.razaDelCuerpo;
         this.limpiarDotesAplicadasPorPlantillas();
         this.dotesCondicionalesDePlantillas = [];
 
@@ -9883,7 +9897,7 @@ export class NuevoPersonajeService {
 
         const ataqueClases = this.calcularAtaqueBaseDesdeClases();
         // El ataque base de los DG raciales, si cuentan (con 1 DG racial y un nivel de clase, no: Guía del DM, pág. 172).
-        const ataqueRacial = this.dgsRacialesEfectivos() > 0 ? toNumber(raza?.Dgs_adicionales?.Ataque_base) : 0;
+        const ataqueRacial = this.dgsRacialesEfectivos() > 0 ? toNumber(this.razaSeleccionada?.Dgs_adicionales?.Ataque_base) : 0;
         let ataqueBase = ataqueRacial + ataqueClases;
         let armaduraNatural = toNumber(raza?.Armadura_natural) + this.armaduraNaturalDeAptitudes() + this.armaduraNaturalDeClases();
         let desvioDeNatural = 0;
@@ -11982,7 +11996,7 @@ export class NuevoPersonajeService {
 
     /** La aptitud que su raza de ahora pone en lugar de la de `idEspecial` (`especialQueLaSustituye`), o `null`. */
     private especialSustituto(idEspecial: number): { Id: number; Nombre: string; } | null {
-        return especialQueLaSustituye(this.razaSeleccionada?.Especiales_sustituidos, idEspecial);
+        return especialQueLaSustituye(this.razaDelCuerpo?.Especiales_sustituidos, idEspecial);
     }
 
     /** Las aptitudes de sus clases que sustituye su raza (`especialSustituto`), ya cambiadas y sin repetir. */
@@ -12532,7 +12546,7 @@ export class NuevoPersonajeService {
 
     /** La clase del lanzamiento racial de la raza elegida (del catálogo) y su nivel a su edad; `null` si no lanza. */
     private lanzamientoRacialActual(): LanzamientoRacialCreacion | null {
-        const lanzamiento = this.razaSeleccionada?.Lanzamiento ?? null;
+        const lanzamiento = this.razaDelCuerpo?.Lanzamiento ?? null;
         const nivel = Math.max(0, toInt(lanzamiento?.Nivel));
         if (!lanzamiento || nivel < 1)
             return null;
@@ -12583,7 +12597,7 @@ export class NuevoPersonajeService {
         this.nivelLanzamientoRacialAplicado = racial.nivel;
         const { entrada, avisos } = this.crearEntradaSesionConjuros(
             racial.clase,
-            `Lanzamiento racial (${this.razaSeleccionada?.Nombre ?? 'raza'}: ${racial.clase.Nombre} de nivel ${racial.nivel})`,
+            `Lanzamiento racial (${this.razaDelCuerpo?.Nombre ?? 'raza'}: ${racial.clase.Nombre} de nivel ${racial.nivel})`,
             nivelPrevio,
             nivelPrevio + pendiente
         );
@@ -12596,13 +12610,13 @@ export class NuevoPersonajeService {
      */
     private listasLanzamientoRacial(claseObjetivo: Clase | null | undefined): ListaLanzamientoRaza[] {
         return this.esLaClaseDeSuLanzamientoRacial(claseObjetivo)
-            ? listasDelLanzamientoRacial(this.razaSeleccionada?.Lanzamiento, this.personajeCreacion.Dominios_raciales)
+            ? listasDelLanzamientoRacial(this.razaDelCuerpo?.Lanzamiento, this.personajeCreacion.Dominios_raciales)
             : [];
     }
 
     /** La clase del catálogo de su lanzamiento racial (el clérigo de la androesfinge); `null` si no lanza o no está. */
     private claseDeSuLanzamientoRacial(): Clase | null {
-        const lanzamiento = this.razaSeleccionada?.Lanzamiento ?? null;
+        const lanzamiento = this.razaDelCuerpo?.Lanzamiento ?? null;
         return lanzamiento ? this.obtenerClaseDeDesglose(lanzamiento.Clase) : null;
     }
 
@@ -12622,7 +12636,7 @@ export class NuevoPersonajeService {
      */
     dominiosDeLaRazaParaLaClase(clase: Clase | null | undefined): { Id: number; Nombre: string; }[] | null {
         return this.esLaClaseDeSuLanzamientoRacial(clase)
-            ? dominiosDeLaRazaParaSuClase(this.razaSeleccionada?.Lanzamiento, this.personajeCreacion.Dominios_raciales)
+            ? dominiosDeLaRazaParaSuClase(this.razaDelCuerpo?.Lanzamiento, this.personajeCreacion.Dominios_raciales)
             : null;
     }
 
@@ -12643,7 +12657,7 @@ export class NuevoPersonajeService {
      * pág. 32), como la API (`utils/dominios_raciales.candidatas_de`). `conSuAlineamiento: false`, sin mirarlo (al elegir
      * la raza, antes de los básicos). Sin elección, `null`.
      */
-    dominiosRacialesAElegir(raza: Raza | null = this.razaSeleccionada, opciones: { conSuAlineamiento?: boolean; } = {}): DominiosAElegir | null {
+    dominiosRacialesAElegir(raza: Raza | null = this.razaDelCuerpo, opciones: { conSuAlineamiento?: boolean; } = {}): DominiosAElegir | null {
         const idAlineamiento = opciones.conSuAlineamiento === false ? null : this.alineamientoBasicoDeLosDominios();
         return dominiosAElegirDeLaRaza(raza?.Lanzamiento, this.obtenerDominiosDeidadSeleccionada(),
             (id) => idAlineamiento === null || this.dominioPermiteAlineamiento({ Id: id } as DominioDetalle, idAlineamiento));
@@ -12667,7 +12681,7 @@ export class NuevoPersonajeService {
      * candidatas que se le ofrecieron, para `dominiosRacialesPorRevisar`.
      */
     elegirDominiosRaciales(ids: readonly number[], opciones: { conSuAlineamiento?: boolean; } = { conSuAlineamiento: false }): void {
-        const elegir = this.dominiosRacialesAElegir(this.razaSeleccionada, opciones);
+        const elegir = this.dominiosRacialesAElegir(this.razaDelCuerpo, opciones);
         this.personajeCreacion.Dominios_raciales = dominiosRacialesElegidos(elegir, ids).map((d) => ({ Id: d.id, Nombre: d.nombre }));
         this.dominiosRacialesOfrecidos = elegir ? elegir.candidatas.map((c) => toInt(c.id)) : null;
     }
@@ -13807,7 +13821,7 @@ export class NuevoPersonajeService {
     private recalcularCapacidadCarga(): void {
         this.recalcularTamanoEfectivo();
         const tamano = this.resolverTamanoActual();
-        const multiplicador = this.razaSeleccionada?.Cuadrupedo
+        const multiplicador = this.razaDelCuerpo?.Cuadrupedo
             ? tamano?.Multiplicador_carga_cuadrupedo
             : tamano?.Multiplicador_carga;
         this.personajeCreacion.Capacidad_carga = capacidadCarga(toInt(this.personajeCreacion?.Fuerza), this.tablaCarga, multiplicador);
@@ -13821,7 +13835,8 @@ export class NuevoPersonajeService {
         const efectivo = this.calcularTamanoEfectivo();
         if (efectivo)
             return efectivo.tamano;
-        return toInt(this.personajeCreacion?.Raza?.Tamano?.Id) > 0 ? (this.personajeCreacion.Raza.Tamano as Tamano) : null;
+        const tamano = razaDelCuerpo(this.personajeCreacion)?.Tamano;
+        return toInt(tamano?.Id) > 0 ? (tamano as Tamano) : null;
     }
 
     private obtenerMinimoCaracteristicaPorPlantillas(key: CaracteristicaKey): number {
@@ -13846,8 +13861,8 @@ export class NuevoPersonajeService {
     }
 
     private calcularTamanoEfectivo(): TamanoEfectivo | null {
-        const raza = this.razaSeleccionada;
-        const tamanoRaza = this.personajeCreacion?.Raza?.Tamano;
+        const raza = this.razaDelCuerpo;
+        const tamanoRaza = razaDelCuerpo(this.personajeCreacion)?.Tamano;
         // Lo que trae la raza manda; el catálogo añade lo que no trae (espacio, alcance, carga).
         const delCatalogo = this.catalogoTamanos.find((tamano) => toInt(tamano?.Id) === toInt(tamanoRaza?.Id));
         const base = tamanoRaza ? ({ ...(delCatalogo ?? {}), ...tamanoRaza } as Tamano) : (delCatalogo ?? null);
@@ -13950,7 +13965,7 @@ export class NuevoPersonajeService {
      */
     private aplicarEnvejecimiento(caracteristicasVarios: Personaje['CaracteristicasVarios']): void {
         const base = this.estadoFlujo.ventajas.baseCaracteristicas;
-        const etapa = etapaEdad(this.personajeCreacion?.Edad, this.razaSeleccionada);
+        const etapa = etapaEdad(this.personajeCreacion?.Edad, this.razaDelCuerpo);
         if (!this.estadoFlujo.caracteristicasGeneradas || !base || !etapa)
             return;
         const valores: Partial<Record<CaracteristicaKey, number>> = {};
@@ -14147,7 +14162,7 @@ export class NuevoPersonajeService {
      * plantillas o los rasgos, al tomar una dote y al subir un nivel de clase.
      */
     private recalcularResistenciasEnergia(): void {
-        const raza = this.razaSeleccionada;
+        const raza = this.razaDelCuerpo;
         this.personajeCreacion.ResistenciasEnergia = totalesDeResistencias(
             tieneResistenciasComoDato(raza) ? { nombre: `${raza?.Nombre ?? 'Raza'}`.trim(), filas: raza!.Resistencias_energia! } : null,
             (this.estadoFlujo?.plantillas?.seleccionadas ?? []).filter((plantilla) => tieneResistenciasComoDato(plantilla))
@@ -14402,7 +14417,7 @@ export class NuevoPersonajeService {
             return 0;
         const idTamano = this.resolverTamanoActualId();
         const pg = (this.buscarTipoCriaturaPorId(tipo.Id)?.Pg_por_tamano ?? []).find((fila) => toInt(fila.Id_tamano) === idTamano)?.Pg;
-        return Math.max(0, toInt(pg) - Math.max(0, toInt(this.razaSeleccionada?.Pg_adicionales)));
+        return Math.max(0, toInt(pg) - Math.max(0, toInt(this.razaDelCuerpo?.Pg_adicionales)));
     }
 
     /**
@@ -14723,7 +14738,7 @@ export class NuevoPersonajeService {
             simulacion.tipoCriaturaActualId,
             simulacion.tipoCriaturaActualNombre
         );
-        const subtiposBase = this.copiarSubtipos(this.razaSeleccionada?.Subtipos ?? []);
+        const subtiposBase = this.copiarSubtipos(this.razaDelCuerpo?.Subtipos ?? []);
         const subtipos = this.resolverSubtiposResultantes(subtiposBase, seleccionadas,
             simulacion.cambianElTipo.length > 0 || this.mutacionCambiaElTipo(), toNumber(tipoResultante?.Id));
         return { Tipo_criatura: tipoResultante, Subtipos: subtipos, simulacion };
@@ -14789,8 +14804,8 @@ export class NuevoPersonajeService {
     }
 
     private resolverTipoBaseRaza(): TipoCriatura {
-        if (this.razaSeleccionada?.Tipo_criatura)
-            return this.copiarTipoCriatura(this.razaSeleccionada.Tipo_criatura);
+        if (this.razaDelCuerpo?.Tipo_criatura)
+            return this.copiarTipoCriatura(this.razaDelCuerpo.Tipo_criatura);
         if (this.personajeCreacion?.Tipo_criatura)
             return this.copiarTipoCriatura(this.personajeCreacion.Tipo_criatura);
         return this.crearTipoCriaturaFallback(0, '-');
@@ -14824,8 +14839,8 @@ export class NuevoPersonajeService {
      * agrandado (Manual de monstruos, pág. 311), al crear y al convertirse.
      */
     private mutacionCambiaElTipo(): boolean {
-        const base = toNumber(this.razaBaseSeleccionadaCompleta?.Tipo_criatura?.Id);
-        const mutada = toNumber(this.razaSeleccionada?.Tipo_criatura?.Id);
+        const base = toNumber(this.razaBaseDelCuerpo?.Tipo_criatura?.Id);
+        const mutada = toNumber(this.razaDelCuerpo?.Tipo_criatura?.Id);
         return base > 0 && mutada > 0 && base !== mutada;
     }
 
@@ -15601,7 +15616,7 @@ export class NuevoPersonajeService {
             // Con 1 DG racial y algún nivel de clase, ese DG no cuenta (Guía del DM, pág. 172).
             dgsRaza: this.dgsRacialesEfectivos(),
             dgsPlantillas: dgsDePlantillas(seleccionadas),
-            ajusteRaza: toNumber(this.razaSeleccionada?.Ajuste_nivel),
+            ajusteRaza: toNumber(this.razaDelCuerpo?.Ajuste_nivel),
             ajustePlantillas: ajusteDePlantillas(seleccionadas),
             ajusteSubtipos: this.getAjusteSubtiposActual(),
             // Un PNJ avanzado por DG: los aumentos de sus DG añadidos sí le tocan (MM, pág. 291).
@@ -16181,6 +16196,8 @@ export class NuevoPersonajeService {
             .filter((d) => d?.tipo === 'requisitos_dote').map((d) => toInt(d?.idElemento)).filter((id) => id > 0));
         this.razaSeleccionada = this.clonarProfundo(datos.raza ?? (pj.Raza as Raza) ?? null);
         this.razaBaseSeleccionadaCompleta = this.clonarProfundo(datos.razaBase ?? null);
+        if (pj.Cuerpo)
+            pj.Cuerpo = cuerpoConSuRaza(pj.Cuerpo, this.clonarProfundo(datos.cuerpo ?? null));
         const plantillas = this.clonarProfundo(datos.plantillas ?? []).map((p) => plantillaConLoQueTiene(p, pj.Raciales));
         this.estadoFlujo.plantillas.seleccionadas = plantillas;
         this.estadoFlujo.plantillas.confirmadasIds = plantillas.map((p) => toInt(p?.Id)).filter((id) => id > 0);
@@ -16282,7 +16299,7 @@ export class NuevoPersonajeService {
         this.estadoFlujo.ventajas.baseCaracteristicas = { ...finales };
         pj.Identidad_propia = this.identidadPropiaDeLaFicha();
         // Sin lo que ya le dio la progresión, que se vuelve a aplicar con sus niveles de cada momento.
-        this.estadoFlujo.ventajas.baseRaciales = rasgosSinLaProgresion(this.reconstruirBaseRacialesDesdeBorrador(), this.razaSeleccionada?.Raciales ?? []);
+        this.estadoFlujo.ventajas.baseRaciales = rasgosSinLaProgresion(this.reconstruirBaseRacialesDesdeBorrador(), this.razaDelCuerpo?.Raciales ?? []);
         this.estadoFlujo.ventajas.baseIdiomas = this.reconstruirBaseIdiomasDesdeBorrador();
         this.recalcularEfectosConservandoVentajas();
         const base = this.estadoFlujo.ventajas.baseCaracteristicas!;
@@ -16381,7 +16398,7 @@ export class NuevoPersonajeService {
 
     /** El ajuste racial de una característica (`Modificadores` de la raza): la creación lo suma a la tirada en la base. */
     private ajusteRacialCaracteristica(key: Caracteristica): number {
-        return this.esCaracteristicaPerdida(key) ? 0 : toNumber(this.razaSeleccionada?.Modificadores?.[key]);
+        return this.esCaracteristicaPerdida(key) ? 0 : toNumber(modificadoresRaciales(this.razaSeleccionada, this.personajeCreacion.Cuerpo)?.[key]);
     }
 
     /**
@@ -17367,7 +17384,7 @@ export class NuevoPersonajeService {
      */
     adquirirRazaMutada(combinada: Raza, seleccionOpcionales: SeleccionRacialesOpcionales | null = null): boolean {
         const anterior = this.razaSeleccionada;
-        if (!anterior || !esRazaMutada(combinada) || esRazaMutada(anterior) || this.razaBaseSeleccionadaCompleta)
+        if (!anterior || !esRazaMutada(combinada) || esRazaMutada(anterior) || this.razaBaseSeleccionadaCompleta || this.personajeCreacion.Cuerpo)
             return false;
         const nueva = this.copiarRaza(combinada);
         const opcionales = this.copiarRaciales(nueva.Raciales).filter((racial) => toInt(racial?.Opcional) > 0);
@@ -17454,7 +17471,8 @@ export class NuevoPersonajeService {
      */
     private cambiarARazaConOtrosDg(actual: Raza, nueva: Raza, origen: string, anotar: (pj: Personaje) => void): NivelDeDragonTomado | null {
         const delMotor = this.razaSeleccionada;
-        if (!delMotor || !actual || !nueva)
+        // Con otro cuerpo no se sabe qué parte de esos DG es del cuerpo y cuál de su raza: la API tampoco lo calcula.
+        if (!delMotor || !actual || !nueva || this.personajeCreacion.Cuerpo)
             return null;
         const pj = this.personajeCreacion;
         const tomado: NivelDeDragonTomado = {
@@ -17851,7 +17869,7 @@ export class NuevoPersonajeService {
         // Los DG raciales que cuentan los decide `calcularPuntosGolpe` (con 1 o menos, el primer nivel de clase ocupa su lugar).
         flags.dgsRacialesExtra = resultado.dgsRaciales > 0;
         // Los PG adicionales de su tipo por su tamaño (el constructo, MM, pág. 315): se suman una vez, sin dado.
-        const pgAdicionales = Math.max(0, toInt(raza?.Pg_adicionales));
+        const pgAdicionales = Math.max(0, toInt(this.razaDelCuerpo?.Pg_adicionales));
         // Y los de sus aptitudes (Ignorar castigo, «+12 PG»; tanda 8a de las reglas épicas).
         const pgAptitudes = this.pgDeAptitudes();
 

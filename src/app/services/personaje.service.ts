@@ -1,6 +1,7 @@
 import { CambioDePieza } from 'src/app/interfaces/movimiento-ficha';
 import { normalizarMovimiento } from 'src/app/services/utils/movimiento-ficha';
 import { normalizarEquipoPuesto, normalizarInherentes } from 'src/app/services/utils/equipo-puesto';
+import { leerCuerpo, razaDelCuerpo } from './utils/cuerpo';
 import { normalizarResistenciasEnergiaTotales } from './utils/resistencias-energia';
 import { normalizarVulnerabilidadesEnergiaTotales } from './utils/vulnerabilidades-energia';
 import { Injectable } from '@angular/core';
@@ -389,7 +390,8 @@ export class PersonajeService {
             throw new Error('No se pudo resolver el id de deidad para el payload de creación.');
 
         const caracteristicasPerdidas = caracteristicasPerdidasDe(personaje);
-        const idTamano = toInt(personaje?.Raza?.Tamano?.Id);
+        const cuerpo = razaDelCuerpo(personaje);
+        const idTamano = toInt(cuerpo?.Tamano?.Id);
         const idRazaBase = toInt((personaje as any)?.RazaBase?.Id);
         const modificadores = this.construirPayloadModificadores(personaje);
         const colecciones = this.construirPayloadColecciones(personaje, mapasCatalogo);
@@ -408,7 +410,7 @@ export class PersonajeService {
             altura: toNumber(personaje?.Altura),
             edad: toInt(personaje?.Edad),
             peso: toNumber(personaje?.Peso),
-            ajuste: toInt((personaje as any)?.Raza?.Ajuste_nivel),
+            ajuste: toInt(cuerpo?.Ajuste_nivel),
             deidad: idDeidad > 0 ? idDeidad : 0,
             idAlineamiento,
             idGenero,
@@ -1205,6 +1207,7 @@ export class PersonajeService {
 
     private mapApiDetalleToPersonaje(element: any): Personaje {
         const raza = element?.ra;
+        const cuerpo = leerCuerpo(element?.cuerpo);
         const clases = toArray<PersonajeClaseDto>(element?.clases)
             .map((clase) => ({
                 Id: toInt(clase?.id),
@@ -1281,7 +1284,7 @@ export class PersonajeService {
             Contexto: toText(element?.dh),
             Ataque_base: toText(element?.a, '0'),
             Totales: totales,
-            Tamano: element?.tamano?.nombre ?? raza?.Tamano?.Nombre,
+            Tamano: element?.tamano?.nombre ?? (cuerpo ?? raza)?.Tamano?.Nombre,
             Tamano_efectivo: normalizarTamanoFicha(element?.tamano),
             Ca: element?.ca,
             Equipo: normalizarPiezasEquipo(element?.equipo),
@@ -1300,6 +1303,7 @@ export class PersonajeService {
             Presa: totales.presa?.total ?? 0,
             Presa_varios: modificadoresDePartes(totales.presa, 'varios').map(({ valor, origen }) => ({ Valor: valor, Origen: origen })),
             Raza: raza,
+            ...(cuerpo ? { Cuerpo: cuerpo } : {}),
             // La raza base de una raza mutada (`rb`, `{ Id, Nombre }`); `null` en las demás.
             RazaBase: idNombre(element?.rb, { filtro: 'conIdONombre' }),
             Tipo_criatura: element?.tc,

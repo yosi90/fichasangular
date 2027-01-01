@@ -1,3 +1,4 @@
+import { razaConCuerpo } from 'src/app/services/utils/cuerpo';
 import { Component, ViewChild, OnInit, AfterViewInit, Output, EventEmitter, OnDestroy } from '@angular/core';
 import { animate, state, style, transition, trigger } from '@angular/animations';
 import { ListaPersonajesService } from '../../../services/listas/lista-personajes.service';
@@ -221,7 +222,7 @@ export class ListaPersonajesComponent implements OnInit, AfterViewInit, OnDestro
 
     /** La raza con su edad, «Dragón rojo (cría)» (`categoriaEdad` del listado); sin edad, solo la raza. */
     textoRaza(pj: PersonajeSimple): string {
-        return razaConEdad(pj?.Raza?.Nombre, pj?.categoriaEdad);
+        return razaConCuerpo(razaConEdad(pj?.Raza?.Nombre, pj?.categoriaEdad), pj?.CuerpoListado);
     }
 
     esPnj(pj: PersonajeSimple): boolean {
@@ -342,6 +343,7 @@ export class ListaPersonajesComponent implements OnInit, AfterViewInit, OnDestro
             || normalizarTexto(pj?.Personalidad, true).includes(texto)
             || normalizarTexto(pj?.Clases, true).includes(texto)
             || normalizarTexto(pj?.Raza?.Nombre, true).includes(texto)
+            || normalizarTexto(pj?.CuerpoListado?.Nombre, true).includes(texto)
             || normalizarTexto(pj?.Campana, true).includes(texto)
             || normalizarTexto(pj?.Trama, true).includes(texto)
             || normalizarTexto(pj?.Subtrama, true).includes(texto);

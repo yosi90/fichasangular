@@ -283,6 +283,38 @@ describe('Subida de nivel con el motor de la creación (personajes de referencia
     const ENANO = crearRaza('Enano', { Constitucion: 2, Carisma: -2 });
     const HUMANO = crearRaza('Humano');
 
+    it('con otro cuerpo, lo físico sale de él y lo demás, de su raza', () => {
+        const OGRO: Raza = {
+            ...crearRaza('Ogro', { Fuerza: 10, Destreza: -2, Constitucion: 4, Inteligencia: -4, Carisma: -4 }), Id: 77, Ajuste_nivel: 2, Correr: 40, Armadura_natural: 5,
+            Tamano: { Id: 5, Nombre: 'Grande', Modificador: -1, Modificador_presa: 4 } as any, Espacio: 10, Alcance: 10,
+            Dgs_adicionales: { ...HUMANO.Dgs_adicionales, Cantidad: 4, Ataque_base: 3, Fortaleza: 4 },
+        };
+        const svc = crear(ENANO, { Inteligencia: 14 });
+        aplicarNivel(svc, GUERRERO);
+        const { entrada, personaje } = guardar(svc);
+        const montar = (pj: Personaje, cuerpo: Raza | null) => {
+            const motor = catalogos(new NuevoPersonajeService());
+            motor.iniciarSubidaDesdeFicha({ personaje: JSON.parse(JSON.stringify(pj)), entrada, raza: ENANO, cuerpo });
+            return motor;
+        };
+        const suyo = montar(personaje, null);
+        // La ficha de la API: con las puntuaciones físicas de su cuerpo y el ajuste que cuenta (aquí, ninguno).
+        const otro = montar({ ...personaje, Fuerza: personaje.Fuerza + 10, Cuerpo: { Id: 77, Nombre: 'Ogro', Ajuste_nivel: 0, Ajuste_de: 'ninguno', Via: null } } as any, OGRO);
+
+        expect(suyo.razaDelCuerpo).toBe(suyo.RazaSeleccionada);
+        expect([otro.RazaSeleccionada?.Nombre, otro.razaDelCuerpo?.Nombre]).toEqual(['Enano', 'Ogro']);
+        expect([otro.PersonajeCreacion.Fuerza, otro.PersonajeCreacion.Carisma]).toEqual([personaje.Fuerza + 10, personaje.Carisma]);
+        const [a, b] = [guardar(suyo).entrada, guardar(otro).entrada];
+        // El tamaño, la velocidad y la armadura natural, del cuerpo; los DG, el ataque base y las salvaciones, los de siempre; el ajuste, el de la ficha.
+        expect([b.personaje.idRaza, b.tamano?.idTamano, b.personaje.correr, b.personaje.armaduraNatural, b.personaje.ajuste]).toEqual([10, 5, 40, 5, 0]);
+        expect([b.personaje.ataqueBase, b.colecciones?.dgsExtra, b.modificadores?.salvaciones])
+            .toEqual([a.personaje.ataqueBase, a.colecciones?.dgsExtra, a.modificadores?.salvaciones]);
+        // Sube de nivel como los demás y el cuerpo sigue; una raza mutada, no.
+        aplicarNivel(otro, GUERRERO);
+        expect(otro.PersonajeCreacion.Cuerpo?.Nombre).toBe('Ogro');
+        expect(otro.adquirirRazaMutada({ ...HUMANO, Mutada: true } as Raza)).toBeFalse();
+    });
+
     it('la creación apunta en cada nivel lo que se elige en él: dotes, rangos e incrementos (sin leer frases)', () => {
         const svc = crear(ENANO, { Fuerza: 15, Constitucion: 13 });
         [1, 2, 3, 4].forEach(() => aplicarNivel(svc, GUERRERO, 'Fuerza'));

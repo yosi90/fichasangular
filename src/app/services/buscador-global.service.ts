@@ -1,3 +1,4 @@
+import { razaConCuerpo } from './utils/cuerpo';
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, Subject, catchError, from, map, of, switchMap, take } from 'rxjs';
 import { ArmaService } from './arma.service';
@@ -182,7 +183,7 @@ export class BuscadorGlobalService {
                     switchMap((personajes) => personajes),
                     take(1),
                     map((personajes) => this.filas(personajes).map((pj): ElementoBusqueda => {
-                        const subtitulo = [textoVisible(pj.Raza?.Nombre), textoVisible(pj.Clases)].filter((t) => t).join(' · ');
+                        const subtitulo = [textoVisible(razaConCuerpo(pj.Raza?.Nombre, pj.CuerpoListado)), textoVisible(pj.Clases)].filter((t) => t).join(' · ');
                         return {
                             clave: `personaje:${pj.Id}`, tipo: 'personaje', nombre: pj.Nombre, subtitulo,
                             buscable: textoBuscable(pj.Nombre, subtitulo),

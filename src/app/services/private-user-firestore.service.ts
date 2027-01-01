@@ -1,3 +1,4 @@
+import { leerCuerpoDeListado } from './utils/cuerpo';
 import { Injectable } from '@angular/core';
 import { leerTipoYNivelPersonaje } from './utils/tipo-personaje';
 import { leerCategoriaEdadListado } from './utils/razas-por-edades';
@@ -182,6 +183,7 @@ export class PrivateUserFirestoreService {
             ?? raw?.region?.nombre
         );
 
+        const cuerpo = leerCuerpoDeListado(raw?.cuerpo ?? raw?.Cuerpo);
         return {
             Id: id,
             Nombre: toNullableText(raw?.Nombre ?? raw?.n) ?? `Personaje ${id}`,
@@ -198,6 +200,7 @@ export class PrivateUserFirestoreService {
             },
             Raza: raw?.Raza ?? raw?.r ?? { Id: 0, Nombre: 'Sin raza' },
             RazaBase: raw?.RazaBase ?? raw?.razaBase ?? null,
+            ...(cuerpo ? { CuerpoListado: cuerpo } : {}),
             Clases: toNullableText(raw?.Clases ?? raw?.c) ?? '',
             Contexto: toNullableText(raw?.Contexto ?? raw?.co) ?? '',
             Personalidad: toNullableText(raw?.Personalidad ?? raw?.p) ?? '',

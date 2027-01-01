@@ -555,7 +555,7 @@ async function resolverEnemigos(svc: NuevoPersonajeService, selectores: HuecoDeS
 function resolverEleccionesRaciales(svc: NuevoPersonajeService, selectores: HuecoDeSelectores): Promise<boolean> {
     return svc.resolverEleccionesRacialesPendientes(async ({ pendiente, grupos, titulo }) => {
         const seleccion = await selectores.abrir<Record<number, string>>(SelectorRacialesOpcionalesModalComponent, {
-            grupos, titulo, razaContextoNombre: `${svc.RazaSeleccionada?.Nombre ?? ''}`.trim(),
+            grupos, titulo, razaContextoNombre: `${svc.razaDelCuerpo?.Nombre ?? ''}`.trim(),
         }, ['confirmar'], ['cerrar']);
         return seleccion ? `${seleccion[pendiente.grupo] ?? ''}` : null;
     });

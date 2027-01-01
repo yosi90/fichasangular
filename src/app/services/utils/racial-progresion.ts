@@ -1,3 +1,4 @@
+import { razaDelCuerpo } from './cuerpo';
 import type { Personaje } from 'src/app/interfaces/personaje';
 import { RacialDetalle, RacialProgresion, RacialProgresionVelocidad } from 'src/app/interfaces/racial';
 import { EleccionDeRasgoPendiente } from 'src/app/interfaces/linea-de-sangre';
@@ -295,11 +296,11 @@ export function velocidadesConProgresion(
 
 /**
  * El id de la maniobrabilidad con la que vuela el personaje: la del vuelo que le da la progresión de un rasgo
- * (`Personaje.Maniobrabilidad`: las alas de la prole de Bahamut a 6 DG) o, si no, la de su raza; 0 si ninguna. La usan la
+ * (`Personaje.Maniobrabilidad`: las alas de la prole de Bahamut a 6 DG) o, si no, la de su cuerpo; 0 si ninguna. La usan la
  * creación al montar su contexto y `PersonajeService` al guardar.
  */
 export function idManiobrabilidadDelPersonaje(personaje: Personaje | null | undefined): number {
-    return toPositiveInt(personaje?.Maniobrabilidad?.Id) ?? toPositiveInt((personaje as any)?.Raza?.Maniobrabilidad?.Id) ?? 0;
+    return toPositiveInt(personaje?.Maniobrabilidad?.Id) ?? toPositiveInt((razaDelCuerpo(personaje) as any)?.Maniobrabilidad?.Id) ?? 0;
 }
 
 /** Las frases de lo que da o cambia un rasgo a N DG o a nivel N, para su detalle; `null` si nada. */

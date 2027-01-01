@@ -1,3 +1,4 @@
+import { razaDelCuerpo } from './cuerpo';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeTamanoDto } from 'src/app/interfaces/personajes-api';
 import { Tamano } from 'src/app/interfaces/tamaño';
@@ -44,9 +45,9 @@ export interface TamanoQueCuenta {
  * El tamaño que cuenta del personaje (la ficha, su PDF, sus totales y la creación): el efectivo (`Tamano_efectivo`, el de
  * su raza movido por sus aptitudes) o, sin él, el de su raza. `null` sin ninguno de los dos.
  */
-export function tamanoQueCuenta(pj: Pick<Personaje, 'Tamano_efectivo' | 'Raza'> | null | undefined): TamanoQueCuenta | null {
+export function tamanoQueCuenta(pj: Pick<Personaje, 'Tamano_efectivo' | 'Raza' | 'Cuerpo'> | null | undefined): TamanoQueCuenta | null {
     const efectivo = pj?.Tamano_efectivo;
-    const raza = pj?.Raza?.Tamano;
+    const raza = razaDelCuerpo(pj)?.Tamano;
     if (efectivo)
         return {
             nombre: toText(efectivo.nombre).trim() || toText(raza?.Nombre).trim() || null,
