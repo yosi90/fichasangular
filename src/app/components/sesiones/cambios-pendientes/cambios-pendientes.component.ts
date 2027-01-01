@@ -1,0 +1,138 @@
+import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { Subscription } from 'rxjs';
+import Swal from 'sweetalert2';
+import { CambioPendiente } from 'src/app/interfaces/sesiones';
+import { SesionesService } from 'src/app/services/sesiones.service';
+import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
+import { mensajeDeError } from 'src/app/services/utils/error-api';
+
+/** La licantropía que le contagiaron jugando: la única plantilla que se le puede quitar. */
+export interface PlantillaQuitable {
+    id: number;
+    nombre: string;
+}
+
+/**
+ * Lo que le ha pasado jugando y le cambia la ficha para siempre (contrato: `personajes.md`, «Cambios pendientes de la
+ * ficha»): quien decide, el máster o el dueño sin máster, lo acepta o lo descarta. Poner la plantilla abre «Adquirir una
+ * plantilla» con ella la primera; quitarla la hace la API. También cura, sin que nadie lo haya pedido, la licantropía.
+ */
+@Component({
+    selector: 'app-cambios-pendientes',
+    templateUrl: './cambios-pendientes.component.html',
+    styleUrls: ['../historial-sesiones/historial-sesiones.component.sass', './cambios-pendientes.component.sass'],
+    imports: [MatButtonModule, MatIconModule, MatTooltipModule],
+})
+export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy {
+    @Input({ required: true }) idPersonaje = 0;
+    /** La versión de la sesión de juego abierta, donde queda el cambio; sin ella, no se puede aceptar. */
+    @Input() version: string | null = null;
+    @Input() plantillas: PlantillaQuitable[] = [];
+
+    cambios: CambioPendiente[] = [];
+    error = '';
+    ocupado = false;
+
+    private hechasSub?: Subscription;
+
+    constructor(private sesionesSvc: SesionesService, private puerta: SubidaNivelPuertaService) { }
+
+    ngOnInit(): void {
+        // Aceptado desde su pestaña, deja de estar pendiente.
+        this.hechasSub = this.puerta.subidasHechas$.subscribe((id) => {
+            if (id === this.idPersonaje)
+                void this.cargar();
+        });
+    }
+
+    ngOnChanges(changes: SimpleChanges): void {
+        if (changes['idPersonaje'])
+            void this.cargar();
+    }
+
+    ngOnDestroy(): void {
+        this.hechasSub?.unsubscribe();
+    }
+
+    async cargar(): Promise<void> {
+        const id = this.idPersonaje;
+        try {
+            const cambios = await this.sesionesSvc.cambiosPendientes(id);
+            if (id === this.idPersonaje)
+                this.cambios = cambios;
+        } catch (error: any) {
+            this.error = mensajeDeError(error, 'No se han podido cargar los cambios pendientes.');
+        }
+    }
+
+    async aceptar(cambio: CambioPendiente): Promise<void> {
+        // El botón sigue respondiendo apagado, para que se lea por qué (`disabledInteractive`).
+        if (!this.version)
+            return;
+        if (cambio.que === 'adquiere_plantilla')
+            this.puerta.solicitar(this.idPersonaje, 'plantilla', { plantilla: cambio.plantilla.id });
+        else
+            await this.quitar(cambio.plantilla, cambio.causa);
+    }
+
+    async descartar(cambio: CambioPendiente): Promise<void> {
+        const r = await Swal.fire({
+            icon: 'question', title: '¿Descartar este cambio?', text: 'Su ficha se queda como está y no se volverá a proponer.',
+            showCancelButton: true, confirmButtonText: 'Descartar', cancelButtonText: 'Volver',
+        });
+        if (r.isConfirmed)
+            await this.hacer(async () => { this.cambios = await this.sesionesSvc.descartarCambioPendiente(this.idPersonaje, cambio.idCambio); },
+                'No se ha podido descartar.');
+    }
+
+    /** «Curar la licantropía», sin que haya un cambio que lo pida. */
+    async quitarUna(): Promise<void> {
+        if (this.plantillas.length < 2)
+            return this.quitar(this.plantillas[0], null);
+        const r = await Swal.fire({
+            title: 'Curar la licantropía', input: 'select', inputOptions: Object.fromEntries(this.plantillas.map((p) => [p.id, p.nombre])),
+            showCancelButton: true, confirmButtonText: 'Seguir', cancelButtonText: 'Volver',
+        });
+        const elegida = r.isConfirmed ? this.plantillas.find((p) => `${p.id}` === `${r.value}`) : undefined;
+        if (elegida)
+            await this.quitar(elegida, null);
+    }
+
+    private async quitar(plantilla: PlantillaQuitable | undefined, causa: string | null): Promise<void> {
+        const version = this.version;
+        if (!plantilla || !version)
+            return;
+        const r = await Swal.fire({
+            icon: 'question', title: `¿Quitarle «${plantilla.nombre}»?`,
+            text: 'Su ficha vuelve a ser la de antes de tenerla, con lo que ha ganado desde entonces. Sus PX no cambian.',
+            input: 'text', inputLabel: 'Cómo se libra de ella (opcional)', inputValue: causa ?? '', inputAttributes: { maxlength: '200' },
+            showCancelButton: true, confirmButtonText: 'Quitarla', cancelButtonText: 'Volver',
+        });
+        if (!r.isConfirmed)
+            return;
+        await this.hacer(async () => {
+            const concepto = `${r.value ?? ''}`.trim();
+            const porRevisar = await this.sesionesSvc.perderPlantilla(this.idPersonaje, { idPlantilla: plantilla.id, version, ...(concepto ? { concepto } : {}) });
+            this.puerta.subidaHecha(this.idPersonaje);
+            if (porRevisar.length > 0)
+                await Swal.fire({ icon: 'info', title: 'Revisa su ficha', text: `Subió de nivel con la plantilla puesta. ${porRevisar.join(' ')} Se arregla en «Corregir la ficha».` });
+        }, 'No se ha podido quitar la plantilla.');
+    }
+
+    private async hacer(que: () => Promise<void>, siFalla: string): Promise<void> {
+        if (this.ocupado)
+            return;
+        this.ocupado = true;
+        this.error = '';
+        try {
+            await que();
+        } catch (error: any) {
+            this.error = mensajeDeError(error, siFalla);
+        } finally {
+            this.ocupado = false;
+        }
+    }
+}

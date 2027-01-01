@@ -50,6 +50,8 @@ export type TipoEventoSesion =
     | 'correccion_master'
     /** Una plantilla adquirida con el personaje ya creado (fase 7, `POST /personajes/{id}/plantillas`). */
     | 'plantilla_adquirida'
+    /** Una plantilla adquirida que se le quita (API 1.112.0, `POST /personajes/{id}/plantillas/perdida`). */
+    | 'plantilla_perdida'
     /** Una raza mutada adquirida con el personaje ya creado (fase 7, `POST /personajes/{id}/raza-mutada`). */
     | 'raza_mutada_adquirida'
     /** Convertirse en muerto viviente (*Libris Mortis*, pág. 34): la raza mutada con su clase de monstruo, en la misma ruta. */
@@ -150,6 +152,8 @@ export interface HistorialSesiones {
     veNotas: boolean;
     /** Con qué rol apunta (`jugador` o `master`; `null` si no apunta): lo que solo corrige el máster (fase 6). */
     rolActor: 'jugador' | 'master' | null;
+    /** Si decide lo que le cambia la ficha para siempre: el máster o, sin él, su dueño (API 1.112.0). */
+    decideLaFicha?: boolean;
     experiencia: ExperienciaPersonaje | null;
     /** Cuántos niveles perdidos por consunción de energía le devolvería un restablecimiento (0 si no apunta). */
     nivelesRestablecibles?: number;
@@ -377,6 +381,27 @@ export interface CosteCobrado {
     po: number;
     poCoste: number;
     poPagadasPorOtro: boolean;
+}
+
+/** Lo que le ha pasado jugando y falta aceptar en su ficha (`GET /personajes/{id}/cambios-pendientes`). */
+export interface CambioPendiente {
+    idCambio: number;
+    que: 'adquiere_plantilla' | 'pierde_plantilla';
+    plantilla: { id: number; nombre: string };
+    /** `incuba`: aún puede evitarse, y el personaje no lo sabe. */
+    estado: 'incuba' | 'listo';
+    texto: string;
+    causa: string | null;
+    /** Cómo se evita, cada forma con su frase. */
+    seEvita: string[];
+}
+
+/** El cuerpo de `POST /personajes/{id}/plantillas/perdida`. */
+export interface PerderPlantillaDto {
+    idPlantilla: number;
+    /** La de la sesión de juego abierta. */
+    version: string;
+    concepto?: string;
 }
 
 /** Lo que costó adquirir una plantilla (`plantilla.coste` de la respuesta): el de la raza mutada y los niveles que perdió. */

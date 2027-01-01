@@ -25,7 +25,7 @@ import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { PlantillaService } from 'src/app/services/plantilla.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
-import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
+import { DestinoEnSesion, SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { cambiosDeLaPlantilla, CambioPlantilla, esPlantillaAdquirible, fichaDeLaPlantilla, loQuePierdeDeSuMagia, PgPlantilla, puntosGolpeTrasPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import { evaluarAlineamientoClase } from 'src/app/services/utils/alineamiento-clase';
 import { evaluarAlineamientoRaza } from 'src/app/services/utils/alineamiento-raza';
@@ -91,6 +91,13 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     @Input() idPersonaje = 0;
     /** Lo que hace la pestaña al terminar o cancelar (la cierra). */
     @Input() alTerminar: (() => void) | null = null;
+    /** La que se pone la primera de la lista: la que pide un cambio pendiente. */
+    @Input() set destino(valor: DestinoEnSesion | null) {
+        this.pedida = typeof valor?.donde === 'object' ? valor.donde.plantilla : 0;
+        this.ponerPedidaLaPrimera();
+    }
+
+    private pedida = 0;
 
     @ViewChild('modalHost', { read: ViewContainerRef }) modalHost?: ViewContainerRef;
 
@@ -272,6 +279,15 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
                 sinHomebrew && !salta, saltaRequisitos))
             .filter((o) => o.estado !== 'bloqueada' || o.plantilla.Oficial !== false || homebrewPj || !sinHomebrew)
             .sort((a, b) => ORDEN_ESTADO[a.estado] - ORDEN_ESTADO[b.estado] || a.plantilla.Nombre.localeCompare(b.plantilla.Nombre, 'es'));
+        this.ponerPedidaLaPrimera();
+    }
+
+    esLaPedida(opcion: OpcionPlantilla): boolean {
+        return this.pedida > 0 && toInt(opcion.plantilla.Id) === this.pedida;
+    }
+
+    private ponerPedidaLaPrimera(): void {
+        this.opciones = [...this.opciones.filter((o) => this.esLaPedida(o)), ...this.opciones.filter((o) => !this.esLaPedida(o))];
     }
 
     /**

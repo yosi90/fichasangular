@@ -4,6 +4,7 @@ import { Auth } from '@angular/fire/auth';
 import {
     AbrirSesionDto,
     AdquirirPlantillaDto,
+    CambioPendiente,
     AdquirirRazaMutadaDto,
     CAUSAS_NIVEL_PERDIDO,
     CausaNivelPerdido,
@@ -27,6 +28,7 @@ import {
     RespuestaNivelDeDragon,
     RespuestaCorreccion,
     RespuestaPerdida,
+    PerderPlantillaDto,
     RespuestaPlantilla,
     RespuestaRazaMutada,
     RespuestaSesion,
@@ -213,10 +215,21 @@ export function leerHistorial(valor: any): HistorialSesiones {
         puedeApuntar: toBoolean(valor?.puedeApuntar),
         veNotas: toBoolean(valor?.veNotas),
         rolActor: valor?.rolActor === 'master' || valor?.rolActor === 'jugador' ? valor.rolActor : null,
+        decideLaFicha: valor?.decideLaFicha === true,
         experiencia: leerExperiencia(valor?.experiencia),
         nivelesRestablecibles: Math.max(0, toInt(valor?.nivelesRestablecibles)),
         sesiones: toArray(valor?.sesiones).map(leerSesion).sort((a, b) => a.numero - b.numero),
     };
+}
+
+/** Los cambios de `GET /personajes/{id}/cambios-pendientes`; uno de un tipo que esta web no conoce, fuera. */
+export function leerCambiosPendientes(valor: any): CambioPendiente[] {
+    return toArray<any>(valor?.cambios)
+        .filter((c) => ['adquiere_plantilla', 'pierde_plantilla'].includes(c?.que) && ['incuba', 'listo'].includes(c?.estado))
+        .map((c) => ({
+            idCambio: toInt(c.idCambio), que: c.que, estado: c.estado, plantilla: { id: toInt(c.plantilla?.id), nombre: `${c.plantilla?.nombre ?? ''}` },
+            texto: `${c.texto ?? ''}`, causa: c.causa ? `${c.causa}` : null, seEvita: toArray<any>(c.seEvita).map((s) => `${s?.texto ?? ''}`).filter(Boolean),
+        }));
 }
 
 /** Lo que costó adquirir una raza mutada, o `null` si la API no lo da. */
@@ -398,6 +411,24 @@ export class SesionesService {
                 coste: leerCosteDePlantilla(respuesta?.plantilla?.coste),
             },
         };
+    }
+
+    /** Lo que le ha pasado jugando y falta aceptar en su ficha: solo para quien decide (`HistorialSesiones.decideLaFicha`). */
+    async cambiosPendientes(idPersonaje: number): Promise<CambioPendiente[]> {
+        return leerCambiosPendientes(await this.pedir<any>('GET', `${environment.apiUrl}personajes/${toInt(idPersonaje)}/cambios-pendientes`, undefined,
+            'No se han podido cargar los cambios pendientes.'));
+    }
+
+    async descartarCambioPendiente(idPersonaje: number, idCambio: number): Promise<CambioPendiente[]> {
+        return leerCambiosPendientes(await this.pedir<any>('POST',
+            `${environment.apiUrl}personajes/${toInt(idPersonaje)}/cambios-pendientes/${toInt(idCambio)}/descartar`, {}, 'No se ha podido descartar.'));
+    }
+
+    /** Quitarle una plantilla que adquirió: queda en la sesión de juego abierta, con la ficha que hace la API. Da lo que no le cuadra si subió de nivel con ella (`porRevisar`). */
+    async perderPlantilla(idPersonaje: number, cuerpo: PerderPlantillaDto): Promise<string[]> {
+        const respuesta = await this.pedir<any>('POST', `${environment.apiUrl}personajes/${toInt(idPersonaje)}/plantillas/perdida`, cuerpo, 'No se ha podido quitar la plantilla.');
+        this.conAviso(leerRespuestaSesion(respuesta));
+        return toArray(respuesta?.plantillaPerdida?.porRevisar).map((frase) => toText(frase)).filter(Boolean);
     }
 
     /**

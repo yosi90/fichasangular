@@ -12,8 +12,11 @@ export type ModoPestanaSesion = 'subida' | 'dragon' | 'dgRacial' | 'correccion' 
 /** Las vías que se piden solo con el id del personaje: todas menos la mascota, que lleva su acción (`solicitarMascota`). */
 export type VistaDeSesion = Exclude<ModoPestanaSesion, 'mascota'>;
 
-/** Dónde abre una vía (tanda 8p): «Corregir la ficha» en «Dominios de su raza», con su selector abierto. */
-export type DestinoDeSesion = 'dominiosRaciales';
+/**
+ * Dónde abre una vía: «Corregir la ficha» en «Dominios de su raza», con su selector abierto (tanda 8p), o «Adquirir una
+ * plantilla» con una la primera (la de un cambio pendiente).
+ */
+export type DestinoDeSesion = 'dominiosRaciales' | { plantilla: number };
 
 /**
  * El destino que recibe el componente de la vía (`destino`): dónde y una cuenta que cambia cada vez que se pide, para que

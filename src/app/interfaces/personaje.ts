@@ -652,6 +652,8 @@ export interface Personaje extends PersonajeSimple {
         Presa: number;
         Ajuste_nivel: number;
         Heredada: boolean;
+        /** El número de la sesión en que la adquirió; sin él, la tiene desde la creación. */
+        Sesion_adquirida?: number | null;
     }[]
     Familiares: FamiliarMonstruoDetalle[];
     Companeros: CompaneroMonstruoDetalle[];

@@ -1,0 +1,25 @@
+@use '../../detalles/ficha/ficha-tonos' as *
+
+// Las tarjetas y los botones, los del historial.
+:host
+    display: flex
+    flex-direction: column
+    align-items: flex-start
+    gap: 12px
+
+.cambios
+    display: flex
+    flex-direction: column
+    gap: 12px
+    width: 100%
+
+.cambios__texto
+    margin: 0
+    font-size: 14px
+    line-height: 1.5
+    color: $ficha-texto
+
+@media (max-width: 699px)
+    .cambios__uno
+        padding: 14px 16px
+        gap: 8px

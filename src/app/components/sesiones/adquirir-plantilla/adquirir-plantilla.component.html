@@ -33,6 +33,7 @@
                         <div class="subida__fila-texto">
                             <span class="subida__fila-nombre">{{o.plantilla.Nombre}}</span>
                             <span class="subida__fila-motivo" *ngIf="o.motivo">{{o.motivo}}</span>
+                            <span *ngIf="esLaPedida(o)" class="subida__etiqueta">La que tiene pendiente</span>
                             <span *ngIf="o.plantilla.Oficial === false" class="subida__etiqueta">Homebrew</span>
                             <span *ngIf="(o.plantilla | marcaManual: svc.ManualesDeLaCampana) as marca" class="subida__etiqueta">{{marca}}</span>
                             <span *ngIf="o.plantilla.Ajuste_nivel" class="subida__etiqueta">Ajuste {{o.plantilla.Ajuste_nivel > 0 ? '+' : ''}}{{o.plantilla.Ajuste_nivel}}</span>

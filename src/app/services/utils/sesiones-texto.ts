@@ -124,6 +124,7 @@ export const ETIQUETA_EVENTO: Record<TipoEventoSesion, string> = {
     modificacion: 'Corrección',
     correccion_master: 'Corrección del máster',
     plantilla_adquirida: 'Plantilla',
+    plantilla_perdida: 'Plantilla',
     raza_mutada_adquirida: 'Raza mutada',
     conversion_muerto_viviente: 'Conversión',
     nivel_perdido: 'Nivel perdido',

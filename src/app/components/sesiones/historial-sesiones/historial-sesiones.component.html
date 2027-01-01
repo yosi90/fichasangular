@@ -15,6 +15,10 @@
                 <p class="bloque-error historial__error" role="alert">{{error}}</p>
             }
 
+            @if (datos.decideLaFicha) {
+                <app-cambios-pendientes [idPersonaje]="idPersonaje" [version]="abiertaDeJuego?.version ?? null" [plantillas]="plantillasQuitables"></app-cambios-pendientes>
+            }
+
             @if (puedeApuntar) {
                 <!-- Modificar y corregir (fase 6): los datos libres aquí mismo; la corrección, en su pestaña -->
                 <div class="historial__nueva historial__modificar">

@@ -10,6 +10,7 @@ import { Clase } from 'src/app/interfaces/clase';
 import { AvanceDgDisponiblePersonaje, Personaje } from 'src/app/interfaces/personaje';
 import { ExperienciaPersonaje, HistorialSesiones, MAXIMO_TITULO_SESION, RespuestaSesion, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { SesionesService } from 'src/app/services/sesiones.service';
+import { CambiosPendientesComponent, PlantillaQuitable } from '../cambios-pendientes/cambios-pendientes.component';
 import { DatosLibresComponent } from '../datos-libres/datos-libres.component';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { cambiosSesion, fechaSesion, tituloSesion, ultimaSesion } from 'src/app/services/utils/sesiones-texto';
@@ -59,7 +60,7 @@ interface FilaSesion {
     selector: 'app-historial-sesiones',
     templateUrl: './historial-sesiones.component.html',
     styleUrls: ['./historial-sesiones.component.sass'],
-    imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, NgComponentOutlet, DatosLibresComponent],
+    imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, NgComponentOutlet, CambiosPendientesComponent, DatosLibresComponent],
 })
 export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy {
     /** La ficha de ahora (la vuelve a leer la ficha tras cada cambio). */
@@ -107,8 +108,13 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
         void this.cargar();
     }
 
+    /** La licantropía que le contagiaron jugando, que se le puede quitar: la que añade los DG de un animal. */
+    plantillasQuitables: PlantillaQuitable[] = [];
+
     /** La ficha vuelta a leer llega también al panel (su equipo, su dinero, sus clases). */
     ngOnChanges(changes: SimpleChanges): void {
+        if (changes['pj'])
+            this.plantillasQuitables = (this.pj?.Plantillas ?? []).filter((p) => toNumber(p?.Sesion_adquirida) > 0 && !p.Heredada && !!p.Tipo_dgs_lic).map((p) => ({ id: toNumber(p.Id), nombre: `${p.Nombre ?? ''}` }));
         if ((changes['pj'] || changes['clases']) && this.panelEntradas)
             this.panelEntradas = { ...this.panelEntradas, pj: this.pj, clases: this.clases };
     }
