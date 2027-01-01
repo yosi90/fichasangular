@@ -205,6 +205,7 @@ export function crearObjetoApi(cambios: Record<string, any> = {}): Record<string
         Peso: 1,
         Ranura: { Id: 4, Nombre: 'Hombros' },
         Nivel_lanzador: 5,
+        Magico: true,
         Aura: { Intensidad: { Id: 1, Nombre: 'Débil' }, Escuelas: [{ Id: 1, Nombre: 'Abjuración' }] },
         Activaciones: [{ Id: 1, Nombre: 'Uso o continuo', Accion: null }],
         Cargas: null,

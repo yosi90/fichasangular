@@ -147,6 +147,11 @@ describe('tienda-equipo', () => {
         expect(faltaEnPieza(nuevaPieza(espada))).toBeNull();
     });
 
+    it('una prenda corriente con aura es mágica: lo dice la API, no su categoría', () => {
+        const prenda = (Magico: boolean) => articuloDeObjeto(normalizeObjeto(crearObjetoApi({ Tipo: { Id: 2, Nombre: 'Indumentaria', Categoria: 'mundano' }, Magico })));
+        expect([prenda(true).magico, prenda(false).magico]).toEqual([true, false]);
+    });
+
     describe('los objetos gastados (Guía del DM, pág. 199)', () => {
         const varita = articuloDeObjeto(normalizeObjeto(crearObjetoGenericoApi({ Id: 3, Nombre: 'Varita', Cargas: 50,
             Generico_conjuro: { Precio_por_nivel: 750, Nivel_maximo: 4, Usos_componente_caro: 50 } })));

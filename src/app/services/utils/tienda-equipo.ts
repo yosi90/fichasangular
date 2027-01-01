@@ -229,7 +229,7 @@ export function articuloDeObjeto(objeto: ObjetoDetalle): ArticuloTienda {
             ? [base.Nombre, objeto.Bonificador_mejora ? textoConSigno(objeto.Bonificador_mejora) : '—']
             : [objeto.Tipo?.Nombre ?? '', objeto.Ranura?.Nombre ?? '—'],
         idTipoObjeto: objeto.Tipo?.Id ?? null,
-        magico: !!objeto.Tipo && objeto.Tipo.Categoria !== 'mundano',
+        magico: objeto.Magico,
         psionico: objeto.Tipo?.Categoria === 'psionico',
         cargas: (objeto.Cargas ?? 0) > 0 && !objeto.Cargas_se_recuperan ? Math.trunc(objeto.Cargas ?? 0) : null,
     };

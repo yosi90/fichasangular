@@ -333,6 +333,7 @@ export function normalizeObjeto(raw: any): ObjetoDetalle {
         Peso: toNumberOrNull(raw?.Peso),
         Ranura: idNombre(raw?.Ranura, { filtro: 'conIdONombre' }),
         Nivel_lanzador: toNumberOrNull(raw?.Nivel_lanzador),
+        Magico: toBoolean(raw?.Magico),
         Aura: normalizeAura(raw?.Aura),
         Activaciones: toArray(raw?.Activaciones).map((activacion: any) => ({
             Id: toNumber(activacion?.Id),

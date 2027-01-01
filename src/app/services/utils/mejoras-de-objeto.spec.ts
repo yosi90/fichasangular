@@ -22,7 +22,7 @@ function gema(cambios: Partial<MejoraDeObjeto> = {}, id = 1): EncantamientoDetal
 const varita = articuloDeObjeto({
     Id: 3, Nombre: 'Varita', Tipo: { Id: VARITA, Nombre: 'Varita', Categoria: 'magico' }, Precio: null, Peso: null,
     Generico_conjuro: { Precio_por_nivel: 750, Nivel_maximo: 4, Usos_componente_caro: 50 }, Cargas: 50, Cargas_se_recuperan: false,
-    Arma_base: null, Armadura_base: null, Oficial: true,
+    Arma_base: null, Armadura_base: null, Oficial: true, Magico: true,
 } as any);
 
 const llamar = { Id: 9, Nombre: 'Llamar', Escuela: { Id: 3 }, Descriptores: [{ Id: 3 }], Psionico: false, Oficial: true };

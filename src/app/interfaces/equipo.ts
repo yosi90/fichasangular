@@ -318,6 +318,8 @@ export interface ObjetoDetalle extends TextoEquipo {
     Peso: number | null;
     Ranura: EquipoRef | null;
     Nivel_lanzador: number | null;
+    /** Si es mágico o psiónico de verdad, también en una categoría corriente (API 1.120.0). */
+    Magico: boolean;
     Aura: EquipoAura;
     Activaciones: (EquipoRef & { Accion: EquipoRef | null; })[];
     Cargas: number | null;
