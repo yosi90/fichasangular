@@ -34,6 +34,7 @@ import { PersonajeService } from 'src/app/services/personaje.service';
 import { RazaService } from 'src/app/services/raza.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { DestinoEnSesion, SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
+import { conLaPedidaPrimera, pedidaEn } from 'src/app/services/utils/la-pedida';
 import { CambioPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import {
     cambiosDeLaMutacion, condicionesDelMaster, edadNoAdulta, esRazaMutadaAdquirible, fichaDeLaMutacion, loQuePierdeEnSuHueco, MOMENTO_DESPUES, nepTrasLaMutacion,
@@ -142,8 +143,8 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
 
     /** La que se pone la primera de la lista: la que pide un cambio pendiente. */
     @Input() set destino(valor: DestinoEnSesion | null) {
-        this.pedida = typeof valor?.donde === 'object' && 'raza' in valor.donde ? valor.donde.raza : 0;
-        this.opciones = this.ordenadas(this.opciones);
+        this.pedida = pedidaEn(valor, 'raza');
+        this.ponerPedidaLaPrimera();
     }
 
     private pedida = 0;
@@ -482,8 +483,9 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         const opciones = await Promise.all(candidatas.map((raza) => this.evaluar(raza, anterior, sinHomebrew)));
         if (!this.cuenta.sigue())
             return;
-        this.opciones = this.ordenadas(opciones.sort((a, b) => Number(a.estado === 'bloqueada') - Number(b.estado === 'bloqueada')
-            || a.raza.Nombre.localeCompare(b.raza.Nombre, 'es')));
+        this.opciones = opciones.sort((a, b) => Number(a.estado === 'bloqueada') - Number(b.estado === 'bloqueada')
+            || a.raza.Nombre.localeCompare(b.raza.Nombre, 'es'));
+        this.ponerPedidaLaPrimera();
         this.evaluando = false;
     }
 
@@ -491,9 +493,8 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         return this.pedida > 0 && toInt(opcion.raza.Id) === this.pedida;
     }
 
-    /** La pedida, la primera; las demás, como estaban. */
-    private ordenadas(opciones: OpcionMutacion[]): OpcionMutacion[] {
-        return [...opciones.filter((o) => this.esLaPedida(o)), ...opciones.filter((o) => !this.esLaPedida(o))];
+    private ponerPedidaLaPrimera(): void {
+        this.opciones = conLaPedidaPrimera(this.opciones, (o) => this.esLaPedida(o));
     }
 
     /** La clase de monstruo que da la conversión, que cuenta para los manuales de la campaña como la raza. */

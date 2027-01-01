@@ -34,6 +34,7 @@ import { caracteristicasPerdidasDe, modConstitucionQueCuenta, modificadorCaracte
 import { ajusteDePlantillas, dgsDePlantilla } from 'src/app/services/utils/nivel-personaje';
 import { normalizarTexto, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { confirmarEleccionHomebrew } from 'src/app/services/utils/confirmar-homebrew';
+import { conLaPedidaPrimera, pedidaEn } from 'src/app/services/utils/la-pedida';
 import { DecisionHomebrew, motivoHomebrew, motivosQueConfirmar } from 'src/app/services/utils/personaje-oficialidad';
 import { evaluarPlantillaParaElegir, PlantillaEvaluacionParaElegir, plantillaSeOfrece } from 'src/app/services/utils/plantilla-elegibilidad';
 import { campanaDejaSaltarAlineamiento, campanaDejaSaltarRequisitosPlantilla, modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
@@ -93,7 +94,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     @Input() alTerminar: (() => void) | null = null;
     /** La que se pone la primera de la lista: la que pide un cambio pendiente. */
     @Input() set destino(valor: DestinoEnSesion | null) {
-        this.pedida = typeof valor?.donde === 'object' && 'plantilla' in valor.donde ? valor.donde.plantilla : 0;
+        this.pedida = pedidaEn(valor, 'plantilla');
         this.ponerPedidaLaPrimera();
     }
 
@@ -287,7 +288,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     }
 
     private ponerPedidaLaPrimera(): void {
-        this.opciones = [...this.opciones.filter((o) => this.esLaPedida(o)), ...this.opciones.filter((o) => !this.esLaPedida(o))];
+        this.opciones = conLaPedidaPrimera(this.opciones, (o) => this.esLaPedida(o));
     }
 
     /**
