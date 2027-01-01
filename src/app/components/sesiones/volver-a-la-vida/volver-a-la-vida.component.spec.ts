@@ -9,6 +9,7 @@ import { VolverALaVidaComponent } from './volver-a-la-vida.component';
 
 const CONJUROS: ConjuroVueltaALaVida[] = [
     { id: 1, nombre: 'Resurrección', pierdeNivel: true, cuerpo: null },
+    { id: 3, nombre: 'Resurrección verdadera', pierdeNivel: false, cuerpo: null },
     {
         id: 2, nombre: 'Reencarnar', pierdeNivel: true, cuerpo: {
             idTipoDeLaTabla: 1, tabla: [{ desde: 1, hasta: 50, raza: { id: 7, nombre: 'Elfo' } }, { desde: 51, hasta: 99, raza: { id: 8, nombre: 'Orco' } }, { desde: 100, hasta: 100, raza: null }],
@@ -103,6 +104,7 @@ describe('VolverALaVidaComponent', () => {
     it('un conjuro que no cambia el cuerpo no lo pide y se cierra al hacerlo', async () => {
         await crear();
         sesiones.volverALaVida.and.resolveTo(null);
+        expect(component.conjuros.map((c) => c.nombre)).toEqual(['Resurrección', 'Reencarnar']);
         expect(enviar().disabled).toBeTrue();
         component.idConjuro = 1;
         await pintar();

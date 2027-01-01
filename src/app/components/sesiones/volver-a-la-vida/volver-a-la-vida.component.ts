@@ -111,7 +111,8 @@ export class VolverALaVidaComponent implements OnInit {
                 this.sesionesSvc.conjurosQueDevuelvenLaVida(),
                 this.decideLaFicha ? firstValueFrom(this.razaSvc.getRazas().pipe(take(1))) : Promise.resolve([] as Raza[]),
             ]);
-            this.conjuros = conjuros;
+            // Solo los que cambian la ficha: el que no quita nada deja un evento `estado`, que el historial de la web aún no enseña ni deshace.
+            this.conjuros = conjuros.filter((c) => c.pierdeNivel || c.cuerpo !== null);
             // Un cuerpo no es de una raza mutada ni de una que cambia con la edad; lo demás lo comprueba la API.
             this.razas = razas.filter((raza) => !esRazaMutada(raza) && !razaPorEdades(raza) && categoriasEdadOrdenadas(raza).length < 1
                 && (!raza.Solo_pnj || esPnj(this.pj?.tipo))).sort((a, b) => a.Nombre.localeCompare(b.Nombre, 'es'));

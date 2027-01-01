@@ -689,12 +689,14 @@ describe('DetallesPersonajeComponent', () => {
             expect(raza).toHaveBeenCalledWith(10);
         });
 
+        it('con el cuerpo de su raza, no hay dato de cuerpo', () => {
+            verPagina();
+            expect(valor('Cuerpo')).toBeNull();
+        });
+
         it('con un cuerpo que no es el de su raza, salen los dos, y el ajuste de nivel es el del cuerpo', () => {
             component.pj.Raza.Nombre = 'Elfo';
             component.pj.Raza.Ajuste_nivel = 0;
-            verPagina();
-            expect(valor('Cuerpo')).toBeNull();
-
             component.pj.Cuerpo = { ...component.pj.Raza, Id: 77, Nombre: 'Orco', Ajuste_nivel: 2, Ajuste_de: 'cuerpo', Via: { Clave: 'reencarnar', Nombre: 'Reencarnar' } };
             const raza = spyOn(component.razaDetalles, 'emit');
             verPagina();
