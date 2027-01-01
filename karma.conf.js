@@ -1,5 +1,7 @@
 const path = require('path');
 
+require('./scripts/limpiar-cache-de-angular.cjs').limpiar();
+
 module.exports = function (config) {
     config.set({
         basePath: '',
