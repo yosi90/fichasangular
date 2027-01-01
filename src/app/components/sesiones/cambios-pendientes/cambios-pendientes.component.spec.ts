@@ -41,7 +41,7 @@ describe('CambiosPendientesComponent', () => {
 
     it('lo que incuba dice cómo se evita y no se acepta todavía', async () => {
         await crear([deLaApi({ estado: 'incuba' })]);
-        expect(elemento().textContent).toContain('Aún no lo sabe');
+        expect(elemento().textContent).toContain('Aún no ha pasado');
         expect(elemento().textContent).toContain('Belladona fresca.');
         expect(boton('Poner la plantilla')).toBeUndefined();
         expect(boton('Descartar')).toBeTruthy();
@@ -99,6 +99,30 @@ describe('CambiosPendientesComponent', () => {
         await pintar();
         expect(sesiones.perderPlantilla).toHaveBeenCalledOnceWith(5, { idPlantilla: 9, version: 'aa' });
         expect(elemento().querySelector('[role=alert]')?.textContent).toContain('La ficha ha cambiado.');
+    });
+
+    it('«Convertirlo» abre «Adquirir una raza mutada» con ella', async () => {
+        await crear([deLaApi({ que: 'adquiere_raza', plantilla: null, raza: { id: 1009, nombre: 'Engendro vampírico' }, seEvita: [] })]);
+        const pedidas: SolicitudDeSesion[] = [];
+        puerta.solicitudes$.subscribe((s) => pedidas.push(s));
+        expect(elemento().textContent).toContain('Engendro vampírico');
+        boton('Convertirlo')!.click();
+        expect(pedidas).toEqual([{ idPersonaje: 5, modo: 'mutacion', destino: { raza: 1009 } }]);
+    });
+
+    it('a quien espera levantarse se le puede convertir ya: muerto, no suele seguir en la escena', async () => {
+        await crear([deLaApi({ estado: 'incuba', seEvita: [{ con: ['volver_a_la_vida'], texto: 'Devolverlo a la vida.', quedanSegundos: null }] })]);
+        expect(elemento().textContent).toContain('Aún no ha pasado');
+        expect(boton('Poner la plantilla')).toBeTruthy();
+    });
+
+    it('de quien deja de ser un personaje basta con darse por enterado, también sin sesión abierta', async () => {
+        await crear([deLaApi({ que: 'deja_de_jugarse', plantilla: null, raza: null, criatura: 'espectro', seEvita: [] })], { version: null });
+        expect(elemento().textContent).toContain('espectro');
+        boton('Entendido')!.click();
+        await pintar();
+        expect(sesiones.descartarCambioPendiente).toHaveBeenCalledOnceWith(5, 1);
+        expect(elemento().querySelector('.cambios')).toBeNull();
     });
 
     it('un cambio que esta web no conoce no se pinta', async () => {

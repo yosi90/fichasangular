@@ -17,8 +17,9 @@ export interface PlantillaQuitable {
 
 /**
  * Lo que le ha pasado jugando y le cambia la ficha para siempre (contrato: `personajes.md`, «Cambios pendientes de la
- * ficha»): quien decide, el máster o el dueño sin máster, lo acepta o lo descarta. Poner la plantilla abre «Adquirir una
- * plantilla» con ella la primera; quitarla la hace la API. También cura, sin que nadie lo haya pedido, la licantropía.
+ * ficha»): quien decide, el máster o el dueño sin máster, lo acepta o lo descarta. Poner la plantilla, o la raza mutada de
+ * quien se levanta como muerto viviente, abre su vía con ella la primera; quitarla la hace la API. De quien deja de ser un
+ * personaje no hay nada que poner: basta con darse por enterado. También cura, sin que nadie lo haya pedido, la licantropía.
  */
 @Component({
     selector: 'app-cambios-pendientes',
@@ -70,12 +71,30 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
 
     async aceptar(cambio: CambioPendiente): Promise<void> {
         // El botón sigue respondiendo apagado, para que se lea por qué (`disabledInteractive`).
-        if (!this.version)
+        if (!this.version || !cambio.en)
             return;
         if (cambio.que === 'adquiere_plantilla')
-            this.puerta.solicitar(this.idPersonaje, 'plantilla', { plantilla: cambio.plantilla.id });
+            this.puerta.solicitar(this.idPersonaje, 'plantilla', { plantilla: cambio.en.id });
+        else if (cambio.que === 'adquiere_raza')
+            this.puerta.solicitar(this.idPersonaje, 'mutacion', { raza: cambio.en.id });
         else
-            await this.quitar(cambio.plantilla, cambio.causa);
+            await this.quitar(cambio.en, cambio.causa);
+    }
+
+    /** Lo que dice el botón de aceptarlo; nada si no hay nada que poner en la ficha. */
+    queHace(cambio: CambioPendiente): string {
+        switch (cambio.que) {
+            case 'adquiere_plantilla': return 'Poner la plantilla';
+            case 'adquiere_raza': return 'Convertirlo';
+            case 'pierde_plantilla': return 'Quitar la plantilla';
+            default: return '';
+        }
+    }
+
+    /** Deja de estar pendiente, sin tocar la ficha. */
+    async cerrar(cambio: CambioPendiente): Promise<void> {
+        await this.hacer(async () => { this.cambios = await this.sesionesSvc.descartarCambioPendiente(this.idPersonaje, cambio.idCambio); },
+            'No se ha podido quitar de la lista.');
     }
 
     async descartar(cambio: CambioPendiente): Promise<void> {
@@ -84,8 +103,7 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             showCancelButton: true, confirmButtonText: 'Descartar', cancelButtonText: 'Volver',
         });
         if (r.isConfirmed)
-            await this.hacer(async () => { this.cambios = await this.sesionesSvc.descartarCambioPendiente(this.idPersonaje, cambio.idCambio); },
-                'No se ha podido descartar.');
+            await this.cerrar(cambio);
     }
 
     /** «Curar la licantropía», sin que haya un cambio que lo pida. */

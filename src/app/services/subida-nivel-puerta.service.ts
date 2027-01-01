@@ -14,9 +14,9 @@ export type VistaDeSesion = Exclude<ModoPestanaSesion, 'mascota'>;
 
 /**
  * Dónde abre una vía: «Corregir la ficha» en «Dominios de su raza», con su selector abierto (tanda 8p), o «Adquirir una
- * plantilla» con una la primera (la de un cambio pendiente).
+ * plantilla» o «una raza mutada» con una la primera (la de un cambio pendiente).
  */
-export type DestinoDeSesion = 'dominiosRaciales' | { plantilla: number };
+export type DestinoDeSesion = 'dominiosRaciales' | { plantilla: number } | { raza: number };
 
 /**
  * El destino que recibe el componente de la vía (`destino`): dónde y una cuenta que cambia cada vez que se pide, para que

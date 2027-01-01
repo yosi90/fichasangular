@@ -6,8 +6,8 @@
         @for (cambio of cambios; track cambio.idCambio) {
             <article class="historial__sesion cambios__uno">
                 <div class="historial__cabecera">
-                    <span class="historial__titulo">{{cambio.plantilla.nombre}}</span>
-                    <span class="historial__estado" [class.historial__estado--neutro]="cambio.estado === 'incuba'">{{cambio.estado === 'incuba' ? 'Aún no lo sabe' : 'Por aceptar'}}</span>
+                    <span class="historial__titulo">{{cambio.en?.nombre ?? cambio.criatura}}</span>
+                    <span class="historial__estado" [class.historial__estado--neutro]="cambio.estado === 'incuba'">{{cambio.estado === 'incuba' ? 'Aún no ha pasado' : 'Por aceptar'}}</span>
                 </div>
                 <p class="cambios__texto">{{cambio.texto}}</p>
                 @if (cambio.seEvita.length > 0) {
@@ -18,11 +18,15 @@
                     </ul>
                 }
                 <div class="historial__acciones">
-                    <button type="button" mat-button (click)="descartar(cambio)" [disabled]="ocupado">Descartar</button>
-                    @if (cambio.estado === 'listo') {
+                    @if (queHace(cambio)) {
+                        <button type="button" mat-button (click)="descartar(cambio)" [disabled]="ocupado">Descartar</button>
+                    } @else {
+                        <button type="button" mat-raised-button color="primary" (click)="cerrar(cambio)" [disabled]="ocupado">Entendido</button>
+                    }
+                    @if (cambio.sePuedeAceptar && queHace(cambio)) {
                         <button type="button" mat-raised-button color="primary" (click)="aceptar(cambio)" [disabled]="ocupado || !version"
                             [disabledInteractive]="!version" [matTooltip]="version ? '' : 'Abre antes una sesión: el cambio queda en ella'">
-                            {{cambio.que === 'adquiere_plantilla' ? 'Poner la plantilla' : 'Quitar la plantilla'}}
+                            {{queHace(cambio)}}
                         </button>
                     }
                 </div>

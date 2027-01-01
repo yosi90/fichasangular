@@ -93,7 +93,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
     @Input() alTerminar: (() => void) | null = null;
     /** La que se pone la primera de la lista: la que pide un cambio pendiente. */
     @Input() set destino(valor: DestinoEnSesion | null) {
-        this.pedida = typeof valor?.donde === 'object' ? valor.donde.plantilla : 0;
+        this.pedida = typeof valor?.donde === 'object' && 'plantilla' in valor.donde ? valor.donde.plantilla : 0;
         this.ponerPedidaLaPrimera();
     }
 

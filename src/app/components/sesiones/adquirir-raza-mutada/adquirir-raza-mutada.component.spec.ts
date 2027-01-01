@@ -134,6 +134,15 @@ describe('AdquirirRazaMutadaComponent (adquirir una raza mutada, fase 7)', () =>
             expect(razas.getRazaSobreBase).toHaveBeenCalledWith(21, 5, null, 'despues', null);
         });
 
+        it('la que pide un cambio pendiente va la primera, también si la lista ya estaba', async () => {
+            const componente = await preparado();
+            componente.opciones = [NACIDO, PROLE].map((raza) => ({ raza, estado: 'elegible', motivo: '', avisos: [] }));
+            fixture.componentRef.setInput('destino', { donde: { raza: 21 }, vez: 1 });
+            expect(componente.opciones.map((o: any) => o.raza.Id)).toEqual([21, NACIDO.Id]);
+            expect(componente.esLaPedida(componente.opciones[0])).toBeTrue();
+            expect(componente.esLaPedida(componente.opciones[1])).toBeFalse();
+        });
+
         it('un PNJ avanzado por DG: sobre su base con esos DG (`dgsAvance`), y la nota dice sus DG y su tamaño', async () => {
             const componente = await preparado();
             componente.entrada.personaje = { ...componente.entrada.personaje, tipo: 'pnj', dgsRacialesAvance: 8 };

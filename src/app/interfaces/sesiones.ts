@@ -386,10 +386,15 @@ export interface CosteCobrado {
 /** Lo que le ha pasado jugando y falta aceptar en su ficha (`GET /personajes/{id}/cambios-pendientes`). */
 export interface CambioPendiente {
     idCambio: number;
-    que: 'adquiere_plantilla' | 'pierde_plantilla';
-    plantilla: { id: number; nombre: string };
+    que: 'adquiere_plantilla' | 'pierde_plantilla' | 'adquiere_raza' | 'deja_de_jugarse';
+    /** La plantilla o la raza mutada que pide; `null` si deja de ser un personaje (`criatura`). */
+    en: { id: number; nombre: string } | null;
+    /** Como qué se levanta quien deja de ser un personaje. */
+    criatura: string | null;
     /** `incuba`: aún puede evitarse, y el personaje no lo sabe. */
     estado: 'incuba' | 'listo';
+    /** Ya se puede aceptar: está `listo`, o está muerto y se levantará si nadie lo devuelve a la vida. */
+    sePuedeAceptar: boolean;
     texto: string;
     causa: string | null;
     /** Cómo se evita, cada forma con su frase. */

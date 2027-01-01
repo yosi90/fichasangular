@@ -36,6 +36,7 @@
                             <span class="subida__fila-nombre">{{o.raza.Nombre}}</span>
                             <span class="subida__fila-motivo" *ngIf="o.motivo">{{o.motivo}}</span>
                             <span class="subida__fila-motivo" *ngFor="let a of o.avisos">{{a}}</span>
+                            <span *ngIf="esLaPedida(o)" class="subida__etiqueta">La que tiene pendiente</span>
                             <span *ngIf="o.raza.Clase_de_monstruo?.Id" class="subida__etiqueta">Conversión: {{o.raza.Clase_de_monstruo?.Nombre}}</span>
                             <span *ngIf="o.raza.Oficial === false" class="subida__etiqueta">Homebrew</span>
                             <span *ngIf="marca(o.raza) as marcaRaza" class="subida__etiqueta">{{marcaRaza}}</span>

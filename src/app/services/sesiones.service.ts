@@ -225,9 +225,11 @@ export function leerHistorial(valor: any): HistorialSesiones {
 /** Los cambios de `GET /personajes/{id}/cambios-pendientes`; uno de un tipo que esta web no conoce, fuera. */
 export function leerCambiosPendientes(valor: any): CambioPendiente[] {
     return toArray<any>(valor?.cambios)
-        .filter((c) => ['adquiere_plantilla', 'pierde_plantilla'].includes(c?.que) && ['incuba', 'listo'].includes(c?.estado))
+        .filter((c) => ['adquiere_plantilla', 'pierde_plantilla', 'adquiere_raza', 'deja_de_jugarse'].includes(c?.que) && ['incuba', 'listo'].includes(c?.estado))
         .map((c) => ({
-            idCambio: toInt(c.idCambio), que: c.que, estado: c.estado, plantilla: idNombreFicha(c.plantilla),
+            idCambio: toInt(c.idCambio), que: c.que, estado: c.estado,
+            en: c.plantilla || c.raza ? idNombreFicha(c.plantilla ?? c.raza) : null, criatura: toNullableText(c.criatura),
+            sePuedeAceptar: c.estado === 'listo' || toArray<any>(c.seEvita).some((s) => toArray(s?.con).includes('volver_a_la_vida')),
             texto: toText(c.texto).trim(), causa: toNullableText(c.causa), seEvita: toArray<any>(c.seEvita).map((s) => toText(s?.texto)).filter(Boolean),
         }));
 }
