@@ -18,7 +18,7 @@ export interface PlantillaQuitable {
 /**
  * Lo que le ha pasado jugando y le cambia la ficha para siempre (contrato: `personajes.md`, «Cambios pendientes de la
  * ficha»): quien decide, el máster o el dueño sin máster, lo acepta o lo descarta. Poner la plantilla, o la raza mutada de
- * quien se levanta como muerto viviente, abre su vía con ella la primera; quitarla la hace la API. De quien deja de ser un
+ * quien se levanta como muerto viviente, abre su vía con ella la primera; quitarla, o subir una característica, lo hace la API. De quien deja de ser un
  * personaje no hay nada que poner: basta con darse por enterado. También cura, sin que nadie lo haya pedido, la licantropía.
  */
 @Component({
@@ -77,6 +77,8 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             this.puerta.solicitar(this.idPersonaje, 'plantilla', { plantilla: cambio.en.id });
         else if (cambio.que === 'adquiere_raza')
             this.puerta.solicitar(this.idPersonaje, 'mutacion', { raza: cambio.en.id });
+        else if (cambio.que === 'sube_caracteristica')
+            await this.subir(cambio, this.version);
         else
             await this.quitar(cambio.en, cambio.causa);
     }
@@ -87,8 +89,14 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             case 'adquiere_plantilla': return 'Poner la plantilla';
             case 'adquiere_raza': return 'Convertirlo';
             case 'pierde_plantilla': return 'Quitar la plantilla';
+            case 'sube_caracteristica': return 'Subir la característica';
             default: return '';
         }
+    }
+
+    /** De qué trata, en una línea: «Fuerza +2», la plantilla, la raza o la criatura. */
+    titulo(cambio: CambioPendiente): string {
+        return cambio.valor ? `${cambio.en?.nombre} +${cambio.valor}` : cambio.en?.nombre ?? cambio.criatura ?? '';
     }
 
     /** Deja de estar pendiente, sin tocar la ficha. */
@@ -117,6 +125,13 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
         const elegida = r.isConfirmed ? this.plantillas.find((p) => `${p.id}` === `${r.value}`) : undefined;
         if (elegida)
             await this.quitar(elegida, null);
+    }
+
+    private async subir(cambio: CambioPendiente, version: string): Promise<void> {
+        await this.hacer(async () => {
+            await this.sesionesSvc.subirCaracteristica(this.idPersonaje, cambio.idCambio, version);
+            this.puerta.subidaHecha(this.idPersonaje);
+        }, 'No se ha podido subir la característica.');
     }
 
     private async quitar(plantilla: PlantillaQuitable | undefined, causa: string | null): Promise<void> {

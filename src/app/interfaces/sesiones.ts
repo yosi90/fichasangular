@@ -52,6 +52,8 @@ export type TipoEventoSesion =
     | 'plantilla_adquirida'
     /** Una plantilla adquirida que se le quita (API 1.112.0, `POST /personajes/{id}/plantillas/perdida`). */
     | 'plantilla_perdida'
+    /** Una característica que sube para siempre con deseos (API 1.115.0, `POST /personajes/{id}/cambios-pendientes/{idCambio}/aceptar`). */
+    | 'bonificador_inherente'
     /** Una raza mutada adquirida con el personaje ya creado (fase 7, `POST /personajes/{id}/raza-mutada`). */
     | 'raza_mutada_adquirida'
     /** Convertirse en muerto viviente (*Libris Mortis*, pág. 34): la raza mutada con su clase de monstruo, en la misma ruta. */
@@ -386,11 +388,13 @@ export interface CosteCobrado {
 /** Lo que le ha pasado jugando y falta aceptar en su ficha (`GET /personajes/{id}/cambios-pendientes`). */
 export interface CambioPendiente {
     idCambio: number;
-    que: 'adquiere_plantilla' | 'pierde_plantilla' | 'adquiere_raza' | 'deja_de_jugarse';
-    /** La plantilla o la raza mutada que pide; `null` si deja de ser un personaje (`criatura`). */
+    que: 'adquiere_plantilla' | 'pierde_plantilla' | 'adquiere_raza' | 'deja_de_jugarse' | 'sube_caracteristica';
+    /** La plantilla, la raza mutada o la característica que pide; `null` si deja de ser un personaje (`criatura`). */
     en: { id: number; nombre: string } | null;
     /** Como qué se levanta quien deja de ser un personaje. */
     criatura: string | null;
+    /** El bonificador inherente con el que se queda la característica que sube. */
+    valor: number | null;
     /** `incuba`: aún puede evitarse, y el personaje no lo sabe. */
     estado: 'incuba' | 'listo';
     /** Ya se puede aceptar: está `listo`, o está muerto y se levantará si nadie lo devuelve a la vida. */

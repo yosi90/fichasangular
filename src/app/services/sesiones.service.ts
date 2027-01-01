@@ -225,10 +225,11 @@ export function leerHistorial(valor: any): HistorialSesiones {
 /** Los cambios de `GET /personajes/{id}/cambios-pendientes`; uno de un tipo que esta web no conoce, fuera. */
 export function leerCambiosPendientes(valor: any): CambioPendiente[] {
     return toArray<any>(valor?.cambios)
-        .filter((c) => ['adquiere_plantilla', 'pierde_plantilla', 'adquiere_raza', 'deja_de_jugarse'].includes(c?.que) && ['incuba', 'listo'].includes(c?.estado))
+        .filter((c) => ['adquiere_plantilla', 'pierde_plantilla', 'adquiere_raza', 'deja_de_jugarse', 'sube_caracteristica'].includes(c?.que) && ['incuba', 'listo'].includes(c?.estado))
         .map((c) => ({
             idCambio: toInt(c.idCambio), que: c.que, estado: c.estado,
-            en: c.plantilla || c.raza ? idNombreFicha(c.plantilla ?? c.raza) : null, criatura: toNullableText(c.criatura),
+            en: c.plantilla || c.raza || c.caracteristica ? idNombreFicha(c.plantilla ?? c.raza ?? c.caracteristica) : null,
+            criatura: toNullableText(c.criatura), valor: toIntOrNull(c.valor),
             sePuedeAceptar: c.estado === 'listo' || toArray<any>(c.seEvita).some((s) => toArray(s?.con).includes('volver_a_la_vida')),
             texto: toText(c.texto).trim(), causa: toNullableText(c.causa), seEvita: toArray<any>(c.seEvita).map((s) => toText(s?.texto)).filter(Boolean),
         }));
@@ -424,6 +425,12 @@ export class SesionesService {
     async descartarCambioPendiente(idPersonaje: number, idCambio: number): Promise<CambioPendiente[]> {
         return leerCambiosPendientes(await this.pedir<any>('POST',
             `${environment.apiUrl}personajes/${toInt(idPersonaje)}/cambios-pendientes/${toInt(idCambio)}/descartar`, {}, 'No se ha podido descartar.'));
+    }
+
+    /** Subirle la característica que pide ese cambio: queda en la sesión de juego abierta. */
+    async subirCaracteristica(idPersonaje: number, idCambio: number, version: string): Promise<void> {
+        this.conAviso(leerRespuestaSesion(await this.pedir<any>('POST',
+            `${environment.apiUrl}personajes/${toInt(idPersonaje)}/cambios-pendientes/${toInt(idCambio)}/aceptar`, { version }, 'No se ha podido subir la característica.')));
     }
 
     /** Quitarle una plantilla que adquirió: queda en la sesión de juego abierta, con la ficha que hace la API. Da lo que no le cuadra si subió de nivel con ella (`porRevisar`). */

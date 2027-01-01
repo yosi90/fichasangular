@@ -6,7 +6,7 @@
         @for (cambio of cambios; track cambio.idCambio) {
             <article class="historial__sesion cambios__uno">
                 <div class="historial__cabecera">
-                    <span class="historial__titulo">{{cambio.en?.nombre ?? cambio.criatura}}</span>
+                    <span class="historial__titulo">{{titulo(cambio)}}</span>
                     <span class="historial__estado" [class.historial__estado--neutro]="cambio.estado === 'incuba'">{{cambio.estado === 'incuba' ? 'Aún no ha pasado' : 'Por aceptar'}}</span>
                 </div>
                 <p class="cambios__texto">{{cambio.texto}}</p>

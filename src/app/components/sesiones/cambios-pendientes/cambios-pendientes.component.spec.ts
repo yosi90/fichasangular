@@ -23,7 +23,7 @@ describe('CambiosPendientesComponent', () => {
     };
 
     async function crear(cambios: unknown[], entradas: Record<string, unknown> = { version: 'aa' }): Promise<void> {
-        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['cambiosPendientes', 'descartarCambioPendiente', 'perderPlantilla']);
+        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['cambiosPendientes', 'descartarCambioPendiente', 'perderPlantilla', 'subirCaracteristica']);
         sesiones.cambiosPendientes.and.resolveTo(leerCambiosPendientes({ cambios }));
         sesiones.descartarCambioPendiente.and.resolveTo([]);
         sesiones.perderPlantilla.and.resolveTo([]);
@@ -125,8 +125,20 @@ describe('CambiosPendientesComponent', () => {
         expect(elemento().querySelector('.cambios')).toBeNull();
     });
 
+    it('«Subir la característica» la sube en la sesión abierta y avisa a la ficha', async () => {
+        await crear([deLaApi({ idCambio: 3, que: 'sube_caracteristica', plantilla: null, caracteristica: { id: 1, nombre: 'Fuerza' }, valor: 2, seEvita: [] })]);
+        sesiones.subirCaracteristica.and.resolveTo();
+        const hechas: number[] = [];
+        puerta.subidasHechas$.subscribe((id) => hechas.push(id));
+        expect(elemento().querySelector('.historial__titulo')?.textContent).toBe('Fuerza +2');
+        boton('Subir la característica')!.click();
+        await pintar();
+        expect(sesiones.subirCaracteristica).toHaveBeenCalledOnceWith(5, 3, 'aa');
+        expect(hechas).toEqual([5]);
+    });
+
     it('un cambio que esta web no conoce no se pinta', async () => {
-        await crear([deLaApi({ que: 'sube_una_caracteristica' })]);
+        await crear([deLaApi({ que: 'otra_cosa' })]);
         expect(elemento().querySelector('.cambios')).toBeNull();
     });
 });
