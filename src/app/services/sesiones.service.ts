@@ -225,10 +225,10 @@ export function leerHistorial(valor: any): HistorialSesiones {
 /** Los cambios de `GET /personajes/{id}/cambios-pendientes`; uno de un tipo que esta web no conoce, fuera. */
 export function leerCambiosPendientes(valor: any): CambioPendiente[] {
     return toArray<any>(valor?.cambios)
-        .filter((c) => ['adquiere_plantilla', 'pierde_plantilla', 'adquiere_raza', 'deja_de_jugarse', 'sube_caracteristica'].includes(c?.que) && ['incuba', 'listo'].includes(c?.estado))
+        .filter((c) => ['adquiere_plantilla', 'pierde_plantilla', 'adquiere_raza', 'deja_de_jugarse', 'sube_caracteristica', 'vuelve_a_la_vida'].includes(c?.que) && ['incuba', 'listo'].includes(c?.estado))
         .map((c) => ({
             idCambio: toInt(c.idCambio), que: c.que, estado: c.estado,
-            en: c.plantilla || c.raza || c.caracteristica ? idNombreFicha(c.plantilla ?? c.raza ?? c.caracteristica) : null,
+            en: c.plantilla || c.raza || c.caracteristica || c.conjuro ? idNombreFicha(c.plantilla ?? c.raza ?? c.caracteristica ?? c.conjuro) : null,
             criatura: toNullableText(c.criatura), valor: toIntOrNull(c.valor),
             sePuedeAceptar: c.estado === 'listo' || toArray<any>(c.seEvita).some((s) => toArray(s?.con).includes('volver_a_la_vida')),
             texto: toText(c.texto).trim(), causa: toNullableText(c.causa), seEvita: toArray<any>(c.seEvita).map((s) => toText(s?.texto)).filter(Boolean),
@@ -431,6 +431,12 @@ export class SesionesService {
     async subirCaracteristica(idPersonaje: number, idCambio: number, version: string): Promise<void> {
         this.conAviso(leerRespuestaSesion(await this.pedir<any>('POST',
             `${environment.apiUrl}personajes/${toInt(idPersonaje)}/cambios-pendientes/${toInt(idCambio)}/aceptar`, { version }, 'No se ha podido subir la característica.')));
+    }
+
+    /** El nivel que le cuesta haber vuelto a la vida jugando: la ficha sin él la hace la API (`POST /personajes/{id}/resurreccion`, API 1.116.0). */
+    async perderElNivelDeVolver(idPersonaje: number, cuerpo: { conjuro: string; version: string; concepto?: string; }): Promise<void> {
+        this.conAviso(leerRespuestaSesion(await this.pedir<any>('POST', `${environment.apiUrl}personajes/${toInt(idPersonaje)}/resurreccion`, cuerpo,
+            'No se ha podido quitar el nivel.')));
     }
 
     /** Quitarle una plantilla que adquirió: queda en la sesión de juego abierta, con la ficha que hace la API. Da lo que no le cuadra si subió de nivel con ella (`porRevisar`). */

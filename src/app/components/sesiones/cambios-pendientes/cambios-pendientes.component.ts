@@ -18,7 +18,7 @@ export interface PlantillaQuitable {
 /**
  * Lo que le ha pasado jugando y le cambia la ficha para siempre (contrato: `personajes.md`, «Cambios pendientes de la
  * ficha»): quien decide, el máster o el dueño sin máster, lo acepta o lo descarta. Poner la plantilla, o la raza mutada de
- * quien se levanta como muerto viviente, abre su vía con ella la primera; quitarla, o subir una característica, lo hace la API. De quien deja de ser un
+ * quien se levanta como muerto viviente, abre su vía con ella la primera; quitarla, subir una característica o perder el nivel de haber vuelto a la vida lo hace la API. De quien deja de ser un
  * personaje no hay nada que poner: basta con darse por enterado. También cura, sin que nadie lo haya pedido, la licantropía.
  */
 @Component({
@@ -79,6 +79,8 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             this.puerta.solicitar(this.idPersonaje, 'mutacion', { raza: cambio.en.id });
         else if (cambio.que === 'sube_caracteristica')
             await this.subir(cambio, this.version);
+        else if (cambio.que === 'vuelve_a_la_vida')
+            await this.quitarElNivel(cambio.en.nombre, cambio.causa, this.version);
         else
             await this.quitar(cambio.en, cambio.causa);
     }
@@ -90,6 +92,7 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             case 'adquiere_raza': return 'Convertirlo';
             case 'pierde_plantilla': return 'Quitar la plantilla';
             case 'sube_caracteristica': return 'Subir la característica';
+            case 'vuelve_a_la_vida': return 'Quitarle el nivel';
             default: return '';
         }
     }
@@ -132,6 +135,19 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             await this.sesionesSvc.subirCaracteristica(this.idPersonaje, cambio.idCambio, version);
             this.puerta.subidaHecha(this.idPersonaje);
         }, 'No se ha podido subir la característica.');
+    }
+
+    private async quitarElNivel(conjuro: string, causa: string | null, version: string): Promise<void> {
+        const r = await Swal.fire({
+            icon: 'question', title: '¿Quitarle el nivel?', text: 'Pierde el último que ganó, con todo lo que le dio; con un solo dado de golpe, 2 puntos de Constitución.',
+            showCancelButton: true, confirmButtonText: 'Quitárselo', cancelButtonText: 'Volver',
+        });
+        if (!r.isConfirmed)
+            return;
+        await this.hacer(async () => {
+            await this.sesionesSvc.perderElNivelDeVolver(this.idPersonaje, { conjuro, version, ...(causa && causa !== conjuro ? { concepto: causa } : {}) });
+            this.puerta.subidaHecha(this.idPersonaje);
+        }, 'No se ha podido quitar el nivel.');
     }
 
     private async quitar(plantilla: PlantillaQuitable | undefined, causa: string | null): Promise<void> {

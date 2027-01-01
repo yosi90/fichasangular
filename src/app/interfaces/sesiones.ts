@@ -388,8 +388,8 @@ export interface CosteCobrado {
 /** Lo que le ha pasado jugando y falta aceptar en su ficha (`GET /personajes/{id}/cambios-pendientes`). */
 export interface CambioPendiente {
     idCambio: number;
-    que: 'adquiere_plantilla' | 'pierde_plantilla' | 'adquiere_raza' | 'deja_de_jugarse' | 'sube_caracteristica';
-    /** La plantilla, la raza mutada o la característica que pide; `null` si deja de ser un personaje (`criatura`). */
+    que: 'adquiere_plantilla' | 'pierde_plantilla' | 'adquiere_raza' | 'deja_de_jugarse' | 'sube_caracteristica' | 'vuelve_a_la_vida';
+    /** La plantilla, la raza mutada o la característica que pide, o el conjuro con el que ha vuelto a la vida; `null` si deja de ser un personaje (`criatura`). */
     en: { id: number; nombre: string } | null;
     /** Como qué se levanta quien deja de ser un personaje. */
     criatura: string | null;

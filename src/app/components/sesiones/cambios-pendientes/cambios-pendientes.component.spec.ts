@@ -23,7 +23,7 @@ describe('CambiosPendientesComponent', () => {
     };
 
     async function crear(cambios: unknown[], entradas: Record<string, unknown> = { version: 'aa' }): Promise<void> {
-        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['cambiosPendientes', 'descartarCambioPendiente', 'perderPlantilla', 'subirCaracteristica']);
+        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['cambiosPendientes', 'descartarCambioPendiente', 'perderPlantilla', 'subirCaracteristica', 'perderElNivelDeVolver']);
         sesiones.cambiosPendientes.and.resolveTo(leerCambiosPendientes({ cambios }));
         sesiones.descartarCambioPendiente.and.resolveTo([]);
         sesiones.perderPlantilla.and.resolveTo([]);
@@ -135,6 +135,21 @@ describe('CambiosPendientesComponent', () => {
         await pintar();
         expect(sesiones.subirCaracteristica).toHaveBeenCalledOnceWith(5, 3, 'aa');
         expect(hechas).toEqual([5]);
+    });
+
+    it('«Quitarle el nivel» a quien ha vuelto a la vida, con el conjuro que dice cómo y lo que se lanzó', async () => {
+        await crear([deLaApi({ que: 'vuelve_a_la_vida', plantilla: null, conjuro: { id: 7, nombre: 'Resurrección' }, causa: 'Deseo', seEvita: [] })]);
+        const fuego = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+        sesiones.perderElNivelDeVolver.and.resolveTo();
+        expect(elemento().querySelector('.historial__titulo')?.textContent).toBe('Resurrección');
+        boton('Quitarle el nivel')!.click();
+        await pintar();
+        expect(sesiones.perderElNivelDeVolver).not.toHaveBeenCalled();
+        fuego.and.resolveTo({ isConfirmed: true } as any);
+        boton('Quitarle el nivel')!.click();
+        await pintar();
+        await pintar();
+        expect(sesiones.perderElNivelDeVolver).toHaveBeenCalledOnceWith(5, { conjuro: 'Resurrección', version: 'aa', concepto: 'Deseo' });
     });
 
     it('un cambio que esta web no conoce no se pinta', async () => {
