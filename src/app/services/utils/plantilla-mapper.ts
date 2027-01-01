@@ -65,6 +65,7 @@ function normalizePrerrequisitosFlags(raw: any): PlantillaPrerrequisitosFlags {
         subtipo_prohibido: toBoolean(raw?.subtipo_prohibido),
         nivel_de_clase: toBoolean(raw?.nivel_de_clase),
         lanzar_poder_psionico_nivel: toBoolean(raw?.lanzar_poder_psionico_nivel),
+        plantilla: toBoolean(raw?.plantilla),
     };
 }
 
@@ -84,6 +85,7 @@ function normalizePrerrequisitosApi(raw: any): PlantillaPrerrequisitos {
         subtipo_prohibido: toStrictArray(raw?.subtipo_prohibido),
         nivel_de_clase: toStrictArray(raw?.nivel_de_clase),
         lanzar_poder_psionico_nivel: toStrictArray(raw?.lanzar_poder_psionico_nivel),
+        plantilla: toStrictArray(raw?.plantilla),
     };
 }
 
@@ -313,6 +315,7 @@ function normalizePrerrequisitos(raw: any): PlantillaPrerrequisitos {
         subtipo_prohibido: toArray(raw?.subtipo_prohibido),
         nivel_de_clase: toArray(raw?.nivel_de_clase),
         lanzar_poder_psionico_nivel: toArray(raw?.lanzar_poder_psionico_nivel),
+        plantilla: toArray(raw?.plantilla),
     };
 }
 

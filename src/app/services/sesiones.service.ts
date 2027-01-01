@@ -232,7 +232,7 @@ export function leerCambiosPendientes(valor: any): CambioPendiente[] {
         .map((c) => ({
             idCambio: toInt(c.idCambio), que: c.que, estado: c.estado,
             en: c.plantilla || c.raza || c.caracteristica || c.conjuro ? idNombreFicha(c.plantilla ?? c.raza ?? c.caracteristica ?? c.conjuro) : null,
-            criatura: toNullableText(c.criatura), valor: toIntOrNull(c.valor),
+            criatura: toNullableText(c.criatura), valor: toIntOrNull(c.valor), conMagia: c.conMagia === true,
             sePuedeAceptar: c.estado === 'listo' || toArray<any>(c.seEvita).some((s) => toArray(s?.con).includes('volver_a_la_vida')),
             texto: toText(c.texto).trim(), causa: toNullableText(c.causa), seEvita: toArray<any>(c.seEvita).map((s) => toText(s?.texto)).filter(Boolean),
         }));

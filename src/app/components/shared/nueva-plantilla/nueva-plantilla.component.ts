@@ -156,6 +156,7 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
     subtipos: OpcionCatalogo[] = [];
     /** Las clases, para el requisito de nivel en una clase (el liche seco: caminante del yermo 10). */
     clases: OpcionCatalogo[] = [];
+    plantillas: OpcionCatalogo[] = [];
     /** Los rasgos de los tipos de criatura (los que puede quitar la plantilla del tipo de la criatura). */
     rasgosTipo: OpcionCatalogo[] = [];
     dotes: Dote[] = [];
@@ -635,6 +636,8 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
                 return this.dotesOpciones;
             case 'nivel_de_clase':
                 return this.clases;
+            case 'plantilla':
+                return this.plantillas;
             default:
                 return [];
         }
@@ -722,6 +725,7 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
         // No hay catálogo de pasos de modificación en el contrato: salen de los que ya usan las plantillas, más el 0
         // (no cambia, que la lectura da como relleno).
         suscribir(this.plantillaSvc.getPlantillas(), (items) => {
+            this.plantillas = opcionesDeCatalogo(items).filter((item) => item.id > 0);
             const pasos = new Map<number, string>([[0, TEXTO_SIN_CAMBIO]]);
             (items ?? []).forEach((plantilla) => [plantilla.Modificacion_tamano, plantilla.Modificacion_dg].forEach((paso) => {
                 const id = toInt(paso?.Id_paso_modificacion);

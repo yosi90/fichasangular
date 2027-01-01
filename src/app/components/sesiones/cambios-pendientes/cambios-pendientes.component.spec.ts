@@ -204,6 +204,18 @@ describe('CambiosPendientesComponent', () => {
         expect(hechas).toEqual([5]);
     });
 
+    it('«Elegir el objeto» deja elegir uno mágico si el cambio lo dice', async () => {
+        await crear([deLaApi({ idCambio: 4, que: 'recibe_objeto', plantilla: null, valor: 30000, conMagia: true, causa: 'Deseo', seEvita: [] })]);
+        const entradas: Record<string, any> = {};
+        const instance = { elegida: new EventEmitter<PiezaTienda>(), cancelar: new EventEmitter<void>() };
+        (fixture.componentInstance as any).capa = { createComponent: () => ({ instance, destroy: () => undefined, setInput: (clave: string, valor: unknown) => entradas[clave] = valor }) };
+        expect(elemento().querySelector('.historial__titulo')?.textContent).toBe('Un objeto, que puede ser mágico, de hasta 30.000 po');
+        boton('Elegir el objeto')!.click();
+        await new Promise((seguir) => setTimeout(seguir));
+        expect(entradas['politica']).toEqual(jasmine.objectContaining({ objetosMagicos: true, precioMaximo: 30000 }));
+        instance.cancelar.emit();
+    });
+
     it('un cambio que esta web no conoce no se pinta', async () => {
         await crear([deLaApi({ que: 'otra_cosa' })]);
         expect(elemento().querySelector('.cambios')).toBeNull();

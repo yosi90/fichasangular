@@ -76,6 +76,7 @@ export const TIPOS_PRERREQUISITO_PLANTILLA: readonly PrerequisiteType[] = [
     'lanzar_poder_psionico_nivel',
     'nivel_de_clase',
     'dote',
+    'plantilla',
 ];
 
 /**
@@ -437,6 +438,7 @@ const PRERREQUISITOS_PLANTILLA: Readonly<Record<string, { escribir: (fila: Prere
     subtipo_prohibido: { escribir: (f) => ({ id_subtipo: toInt(f.id) }) },
     nivel_de_clase: { escribir: (f) => ({ id_clase: toInt(f.id), nivel: toInt(f.valor) }) },
     lanzar_poder_psionico_nivel: { escribir: (f) => ({ nivel: toInt(f.valor) }) },
+    plantilla: { escribir: (f) => ({ id_plantilla_requerida: toInt(f.id) }) },
 };
 
 /** Los requisitos de una plantilla como filas del editor, con la `Frase` de la API de cada una (por `uid`). */

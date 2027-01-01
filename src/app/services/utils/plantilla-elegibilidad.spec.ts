@@ -143,6 +143,24 @@ describe("plantilla-elegibilidad: reglas de la auditoría del 2026-10-26", () =>
         expect(evaluarElegibilidadPlantilla(liche, { ...crearContextoBase(), nivelLanzador: 11, dotes: [] }).estado).toBe("blocked_failed");
     });
 
+    it("el demiliche pide ser ya un liche, de cualquiera de los tres (Manual de niveles épicos, pág. 180)", () => {
+        const demiliche = crearPlantillaMock({
+            Id: 1146,
+            Nombre: "Demiliche",
+            Prerrequisitos_flags: { plantilla: true },
+            Prerrequisitos: {
+                ...crearPlantillaMock().Prerrequisitos,
+                plantilla: [{ Id_plantilla: 4, Plantilla: "Liche", Opcional: 1, Frase: "Liche" }, { Id_plantilla: 1111, Plantilla: "Liche bueno", Opcional: 1, Frase: "Liche bueno" }],
+            },
+        });
+        const con = (...seleccionadas: { Id: number; Nombre: string; Nacimiento: boolean; }[]) => evaluarElegibilidadPlantilla(demiliche, { ...crearContextoBase(), seleccionadas });
+
+        expect(con({ Id: 1111, Nombre: "Liche bueno", Nacimiento: false }).estado).toBe("eligible");
+        expect(con().estado).toBe("blocked_failed");
+        expect(con().razones).toEqual(["No cumple: Liche o Liche bueno"]);
+        expect(con({ Id: 9, Nombre: "Vampiro", Nacimiento: false }).estado).toBe("blocked_failed");
+    });
+
     it("semicelestial: alineamiento no maligno (actitud prohibida, MM 1, pág. 237)", () => {
         const semicelestial = crearPlantillaMock({
             Id: 5,

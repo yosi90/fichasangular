@@ -112,7 +112,7 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
     /** De qué trata, en una línea: «Fuerza +2», la plantilla, la raza o la criatura. */
     titulo(cambio: CambioPendiente): string {
         if (cambio.que === 'recibe_objeto')
-            return `Un objeto sin magia, de hasta ${textoPrecio(cambio.valor ?? 0)}`;
+            return `Un objeto${cambio.conMagia ? ', que puede ser mágico' : ' sin magia'}, de hasta ${textoPrecio(cambio.valor ?? 0)}`;
         return cambio.valor ? `${cambio.en?.nombre} +${cambio.valor}` : cambio.en?.nombre ?? cambio.criatura ?? '';
     }
 
@@ -145,12 +145,12 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             'No se ha podido subir la característica.');
     }
 
-    /** Del catálogo, solo lo que no es mágico y no pasa de lo que puede valer; la API lo comprueba. Cerrarlo sin elegir lo deja pendiente. */
+    /** Del catálogo, solo lo que no pasa de lo que puede valer ni es mágico, salvo que el cambio lo deje; la API lo comprueba. Cerrarlo sin elegir lo deja pendiente. */
     private async darElObjeto(cambio: CambioPendiente, version: string): Promise<void> {
         await this.hacer(async () => {
             const pieza = await elegirPieza(this.capa, this.catalogo, {
                 titulo: this.titulo(cambio),
-                politica: { ...POLITICA_TIENDA_LIBRE, objetosMagicos: false, precioMaximo: cambio.valor, sinMagia: 'Tiene que ser un objeto sin magia.' },
+                politica: { ...POLITICA_TIENDA_LIBRE, objetosMagicos: cambio.conMagia, precioMaximo: cambio.valor, sinMagia: 'Tiene que ser un objeto sin magia.' },
             });
             if (!pieza)
                 return;

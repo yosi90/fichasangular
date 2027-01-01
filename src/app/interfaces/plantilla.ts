@@ -120,6 +120,8 @@ export interface PlantillaPrerrequisitosFlags {
     /** Una clase y su nivel (el liche seco), y manifestar poderes de un nivel (el erudito espectral). Desde el 2026-11-13. */
     nivel_de_clase?: boolean;
     lanzar_poder_psionico_nivel?: boolean;
+    /** Otra plantilla que tiene que llevar ya (el demiliche, un liche). Desde la API 1.121.0. */
+    plantilla?: boolean;
 }
 
 export type PlantillaPrerrequisitoItem = PrerrequisitoItem;
@@ -144,6 +146,8 @@ export interface PlantillaPrerrequisitos {
     nivel_de_clase?: PlantillaPrerrequisitoItem[];
     /** `{ Nivel, Opcional, Frase }`: el nivel de poder psiónico más alto que manifiesta (como el de las dotes). */
     lanzar_poder_psionico_nivel?: PlantillaPrerrequisitoItem[];
+    /** `{ Id_plantilla, Plantilla, Opcional, Frase }`: las plantillas ya elegidas. */
+    plantilla?: PlantillaPrerrequisitoItem[];
 }
 
 export interface PlantillaCompatibilidadTipo {
@@ -370,6 +374,7 @@ export interface PlantillaPrerrequisitosRequest {
     subtipo_prohibido: { id_subtipo: number; opcional: number; }[];
     nivel_de_clase: { id_clase: number; nivel: number; opcional: number; }[];
     lanzar_poder_psionico_nivel: { nivel: number; opcional: number; }[];
+    plantilla: { id_plantilla_requerida: number; opcional: number; }[];
 }
 
 /** El cuerpo de `POST /plantillas/add`. */

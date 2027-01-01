@@ -519,6 +519,17 @@ export function evaluarElegibilidadPlantilla(
         });
     }
 
+    // Llevar ya otra plantilla (el demiliche, un liche: Manual de niveles épicos, pág. 180; API 1.121.0).
+    if (flags.plantilla) {
+        const suyas = ctx.seleccionadas.map((s) => ({ id: s.Id, nombre: s.Nombre }));
+        (prer.plantilla ?? []).forEach((entry) => {
+            const id = toNumber(entry?.["Id_plantilla"]);
+            const nombre = `${entry?.["Plantilla"] ?? ""}`;
+            const evaluable = id > 0 || normalizarTexto(nombre).length > 0;
+            registrarPrerrequisito(motivos, "plantilla", entry, evaluable, evaluable && existeCoincidenciaClaveEntidad(suyas, id, nombre), "Plantilla de prerrequisito con formato no reconocido");
+        });
+    }
+
     // Las plantillas de los manuales (desde el 2026-10-29): lo que piden a la criatura base.
     ([["tamano_minimo", false], ["tamano_maximo", true]] as const).forEach(([clave, maximo]) => {
         if (!flags[clave])

@@ -398,6 +398,8 @@ export interface CambioPendiente {
     criatura: string | null;
     /** El bonificador inherente con el que se queda la característica que sube, o lo más que puede valer, en po, el objeto que recibe. */
     valor: number | null;
+    /** El objeto que recibe puede ser mágico: lo ha dicho quien dirige (API 1.121.0). */
+    conMagia: boolean;
     /** `incuba`: aún puede evitarse, y el personaje no lo sabe. */
     estado: 'incuba' | 'listo';
     /** Ya se puede aceptar: está `listo`, o está muerto y se levantará si nadie lo devuelve a la vida. */

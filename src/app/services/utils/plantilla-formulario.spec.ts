@@ -157,6 +157,7 @@ describe('plantilla-formulario', () => {
             fila('dote', { id: 99 }),
             fila('nivel_de_clase', { id: 22, valor: 1, opcional: 1 }),
             fila('lanzar_poder_psionico_nivel', { valor: 6 }),
+            fila('plantilla', { id: 4, opcional: 1 }),
             fila('caracteristica', { id: 4, valor: 3 }),
             fila('alineamiento_requerido', { id: 2 }),
             fila('actitud_prohibido', { id: 6 }),
@@ -174,6 +175,7 @@ describe('plantilla-formulario', () => {
         // El erudito espectral: un psiónico que manifieste poderes de 6.º nivel (El psiónico completo, pág. 138).
         expect(prerrequisitos.nivel_de_clase).toEqual([{ id_clase: 22, nivel: 1, opcional: 1 }]);
         expect(prerrequisitos.lanzar_poder_psionico_nivel).toEqual([{ nivel: 6, opcional: 0 }]);
+        expect(prerrequisitos.plantilla).toEqual([{ id_plantilla_requerida: 4, opcional: 1 }]);
         expect(prerrequisitos.caracteristica).toEqual([{ id_caracteristica: 4, cantidad: 3, opcional: 0 }]);
         expect(prerrequisitos.alineamiento_requerido).toEqual([{ id_alineamiento: 2, opcional: 0 }]);
         expect(prerrequisitos.actitud_prohibido).toEqual([{ id_actitud: 6, opcional: 0 }]);
