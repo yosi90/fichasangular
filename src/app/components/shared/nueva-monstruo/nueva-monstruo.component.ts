@@ -34,6 +34,8 @@ import {
     MonstruoFormularioValor,
     PASOS_MONSTRUO,
     camposCambiadosMonstruo,
+    conElAvanceCambiado,
+    filaRangoDgNueva,
     construirMonstruoRequest,
     filaNivelClaseNueva,
     filasDeAptitudDelMonstruo,
@@ -476,6 +478,18 @@ export class NuevaMonstruoComponent implements OnInit, OnChanges, OnDestroy, Edi
         this.alCambiar();
     }
 
+    // Avance
+
+    anadirRangoDg(): void {
+        this.listas.rangos_dg = [...this.listas.rangos_dg, filaRangoDgNueva(this.uid(), this.listas.rangos_dg, this.form.controls.cantidad_dg.value, this.form.controls.id_tamano.value)];
+        this.alCambiar();
+    }
+
+    quitarRangoDg(uid: string): void {
+        this.listas.rangos_dg = this.listas.rangos_dg.filter((fila) => fila.uid !== uid);
+        this.alCambiar();
+    }
+
     elegirDoteDeNivel(fila: FilaNivelClaseMonstruo, id: number): void {
         fila.id_dote = Math.max(0, toInt(id));
         this.alCambiar();
@@ -520,7 +534,7 @@ export class NuevaMonstruoComponent implements OnInit, OnChanges, OnDestroy, Edi
         this.guardando = true;
         try {
             if (this.esEdicion) {
-                const respuesta = await this.monstruoSvc.actualizarMonstruo(this.edicion.id, cuerpo);
+                const respuesta = await this.monstruoSvc.actualizarMonstruo(this.edicion.id, conElAvanceCambiado(this.cuerpoInicial, cuerpo));
                 await avisarGuardado(MONSTRUO, true, mensajeConLicantropos(respuesta));
                 if (respuesta.monstruo) {
                     this.hidratar(respuesta.monstruo);

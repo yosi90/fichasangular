@@ -626,6 +626,8 @@ export interface MonstruoCreateRequest {
     alineamientos_requeridos: { familiar: number[]; companero: number[]; };
     /** Con qué clase lanza conjuros; `null`, con ninguna. Sin la clave, la edición conserva el que tiene. */
     lanzamiento?: MonstruoLanzamientoRequest | null;
+    /** Su avance (API 1.134.0); `null`, sin él. Sin la clave, la edición conserva el que tiene. */
+    avance?: { segun_clase: boolean | null; rangos_dg: { desde: number; hasta: number; id_tamano: number; }[]; } | null;
 }
 
 /** El lanzamiento con una clase del alta de un monstruo (contrato, `catalogos.md`, «El lanzamiento de un monstruo»). */

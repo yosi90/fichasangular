@@ -92,6 +92,39 @@
                         </div>
                     </section>
 
+                    <section class="insercion-tarjeta" [class.insercion-tarjeta--cambiada]="cambiado('avance')">
+                        <h3 class="insercion-tarjeta__titulo">{{etiqueta('avance')}}</h3>
+                        <p class="monstruo-error" role="alert" *ngIf="errorCampo?.campo === 'avance'">{{errorCampo?.mensaje}}</p>
+                        <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                            <mat-label>Según clase de personaje</mat-label>
+                            <mat-select [(ngModel)]="listas.segun_clase" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alCambiar()">
+                                <mat-option [value]="null">Sin decir</mat-option>
+                                <mat-option [value]="true">Sí</mat-option>
+                                <mat-option [value]="false">No</mat-option>
+                            </mat-select>
+                        </mat-form-field>
+                        <div class="monstruo-rango" *ngFor="let fila of listas.rangos_dg; let i = index; trackBy: trackByUid">
+                            <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                                <mat-label>Desde (DG)</mat-label>
+                                <input matInput type="number" min="1" step="1" [(ngModel)]="fila.desde" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alCambiar()">
+                            </mat-form-field>
+                            <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                                <mat-label>Hasta (DG)</mat-label>
+                                <input matInput type="number" min="1" step="1" [(ngModel)]="fila.hasta" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alCambiar()">
+                            </mat-form-field>
+                            <mat-form-field appearance="fill" subscriptSizing="dynamic">
+                                <mat-label>Tamaño</mat-label>
+                                <mat-select [(ngModel)]="fila.id_tamano" [ngModelOptions]="{ standalone: true }" (ngModelChange)="alCambiar()">
+                                    <mat-option *ngFor="let tamano of tamanos" [value]="tamano.Id">{{tamano.Nombre}}</mat-option>
+                                </mat-select>
+                            </mat-form-field>
+                            <button mat-icon-button type="button" class="row-action-btn" [attr.aria-label]="'Quitar el rango ' + (i + 1)" (click)="quitarRangoDg(fila.uid)">
+                                <mat-icon>delete</mat-icon>
+                            </button>
+                        </div>
+                        <button mat-stroked-button type="button" [disabled]="edicion.cargando" (click)="anadirRangoDg()"><mat-icon>add</mat-icon> Añadir rango de DG</button>
+                    </section>
+
                     <section class="insercion-tarjeta">
                         <h3 class="insercion-tarjeta__titulo">Clase de armadura</h3>
                         <div class="insercion-campos monstruo-campos-2">

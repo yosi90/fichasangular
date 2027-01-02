@@ -62,8 +62,38 @@ describe('NuevaMonstruoComponent', () => {
 
     afterEach(() => component?.ngOnDestroy());
 
+    it('el avance: al editarlo va solo si cambia, `null` si se quita, y el error de un rango lleva a su paso', async () => {
+        monstruoSvc.getMonstruoFresco.and.callFake((id: number) => of({
+            ...monstruo(id), Avance: { Segun_clase: null, Rangos_dg: [{ Desde: 7, Hasta: 12, Tamano: { Id: 6, Nombre: 'Grande' } }] },
+        }));
+        component = crear('editar', 48);
+        const enviado = () => monstruoSvc.actualizarMonstruo.calls.mostRecent().args[1];
+        component.form.controls.nombre.setValue('Otro');
+        await component.guardar();
+        expect('avance' in enviado()).toBeFalse();
+
+        component = crear('editar', 48);
+        component.anadirRangoDg();
+        expect(component.cambios).toEqual(['avance']);
+        monstruoSvc.actualizarMonstruo.and.rejectWith(new ProfileApiError('Ese rango se pisa con el anterior.', 'avance_no_valido', 400, 'avance.rangos_dg[1].desde'));
+        await component.guardar();
+        expect(enviado().avance).toEqual({ segun_clase: null, rangos_dg: [{ desde: 7, hasta: 12, id_tamano: 6 }, { desde: 13, hasta: 13, id_tamano: 6 }] });
+        expect(component.errorCampo?.campo).toBe('avance');
+        expect(component.pasoActual).toBe(1);
+
+        component.listas.rangos_dg.forEach((fila) => component.quitarRangoDg(fila.uid));
+        await component.guardar();
+        expect(enviado().avance).toBeNull();
+    });
+
     describe('crear', () => {
         beforeEach(() => component = crear());
+
+        it('sin decir nada del avance, no va', () => {
+            expect('avance' in component.cuerpoActual()).toBeFalse();
+            component.listas.segun_clase = true;
+            expect(component.cuerpoActual().avance).toEqual({ segun_clase: true, rangos_dg: [] });
+        });
 
         it('tiene seis pasos, empieza en el primero y dice «Crear monstruo»', () => {
             expect(component.pasos.length).toBe(6);

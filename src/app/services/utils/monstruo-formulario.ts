@@ -99,6 +99,7 @@ export const CAMPOS_MONSTRUO: CamposDeFormulario = {
     id_tipo_dado: { etiqueta: 'Dado de golpe', paso: 1 },
     suma_dg: { etiqueta: 'Suma a los DG', paso: 1 },
     iniciativa: { etiqueta: 'Iniciativa', paso: 1 },
+    avance: { etiqueta: 'Avance', paso: 1 },
     ca: { etiqueta: 'CA', paso: 1 },
     toque: { etiqueta: 'CA de toque', paso: 1 },
     desprevenido: { etiqueta: 'CA desprevenido', paso: 1 },
@@ -174,6 +175,14 @@ export interface FilaNivelClaseMonstruo {
     ataque_base_minimo: number | null;
 }
 
+/** Un rango de DG de su avance, con el tamaño que tiene en él. */
+export interface FilaRangoDg {
+    uid: string;
+    desde: number | null;
+    hasta: number | null;
+    id_tamano: number;
+}
+
 /** Las listas del formulario. */
 export interface ListasMonstruo {
     subtipos: FilaNombrada[];
@@ -188,6 +197,9 @@ export interface ListasMonstruo {
     alineamientos_companero: number[];
     /** Las clases con las que lanza conjuros, la principal primero. */
     lanzamientos: FilaLanzamiento[];
+    /** Su avance: si es según clase de personaje (`null`, sin decir) y sus rangos de DG. */
+    segun_clase: boolean | null;
+    rangos_dg: FilaRangoDg[];
 }
 
 /** El formulario vacío de un monstruo nuevo: homebrew, con las cifras de una criatura corriente (CA 10, todo a 10). */
@@ -246,6 +258,7 @@ export function listasMonstruoVacias(): ListasMonstruo {
     return {
         subtipos: [], idiomas: [], raciales: [], ataquesEspeciales: [], sortilegas: [], dotes: [], habilidades: [],
         niveles_clase: [], alineamientos_familiar: [], alineamientos_companero: [], lanzamientos: [],
+        segun_clase: null, rangos_dg: [],
     };
 }
 
@@ -346,6 +359,8 @@ export function listasDesdeMonstruo(monstruo: MonstruoDetalle, uid: () => string
         alineamientos_familiar: idsUnicosOrdenados((monstruo.Alineamientos_requeridos?.Familiar ?? []).map((item) => item?.Id)),
         alineamientos_companero: idsUnicosOrdenados((monstruo.Alineamientos_requeridos?.Companero ?? []).map((item) => item?.Id)),
         lanzamientos: filasDeLanzamiento(monstruo.Lanzamiento, uid),
+        segun_clase: monstruo.Avance?.Segun_clase ?? null,
+        rangos_dg: (monstruo.Avance?.Rangos_dg ?? []).map((r) => ({ uid: uid(), desde: r.Desde, hasta: r.Hasta, id_tamano: toInt(r.Tamano?.Id) })),
     };
 }
 
@@ -370,6 +385,26 @@ export function filaNivelClaseNueva(uid: string, idClase: number): FilaNivelClas
         uid, id_clase: toInt(idClase), nivel: 1, id_plantilla: 0, id_preferencia_legal: 0, id_preferencia_moral: 0, id_dote: 0,
         ajuste: 0, ataque_base_minimo: null,
     };
+}
+
+/** El rango que sigue al último o, si es el primero, a sus DG; con el tamaño del anterior. */
+export function filaRangoDgNueva(uid: string, rangos: readonly FilaRangoDg[], dgs: unknown, idTamano: unknown): FilaRangoDg {
+    const ultimo = rangos.at(-1);
+    const desde = Math.max(1, toInt(ultimo ? ultimo.hasta : dgs) + 1);
+    return { uid, desde, hasta: desde, id_tamano: ultimo ? ultimo.id_tamano : Math.max(0, toInt(idTamano)) };
+}
+
+/** Su avance, si se ha dicho algo de él. */
+function avanceParaGuardar({ segun_clase, rangos_dg }: ListasMonstruo): Pick<MonstruoCreateRequest, 'avance'> {
+    return segun_clase === null && rangos_dg.length < 1 ? {} : {
+        avance: { segun_clase, rangos_dg: rangos_dg.map((r) => ({ desde: toInt(r.desde), hasta: toInt(r.hasta), id_tamano: toInt(r.id_tamano) })) },
+    };
+}
+
+/** El cuerpo de una edición: el avance solo va si ha cambiado (`null`, si se ha quitado); sin él, la API conserva el que tiene. */
+export function conElAvanceCambiado(antes: MonstruoCreateRequest | null, ahora: MonstruoCreateRequest): MonstruoCreateRequest {
+    const { avance, ...resto } = ahora;
+    return JSON.stringify(antes?.avance ?? null) === JSON.stringify(avance ?? null) ? resto : { ...resto, avance: avance ?? null };
 }
 
 /** Las veces de una fila de dote (vacía, 1). */
@@ -449,6 +484,7 @@ export function construirMonstruoRequest(valor: MonstruoFormularioValor, listas:
             companero: idsUnicosOrdenados(listas.alineamientos_companero),
         },
         lanzamiento: lanzamientoParaGuardar(listas.lanzamientos),
+        ...avanceParaGuardar(listas),
     };
 }
 
@@ -464,5 +500,7 @@ export function camposCambiadosMonstruo(antes: MonstruoCreateRequest, ahora: Mon
         cambiados.add('alineamientos_requeridos');
     if (JSON.stringify(antes.lanzamiento ?? null) !== JSON.stringify(ahora.lanzamiento ?? null))
         cambiados.add('lanzamiento');
+    if (JSON.stringify(antes.avance ?? null) !== JSON.stringify(ahora.avance ?? null))
+        cambiados.add('avance');
     return enOrdenDeCampos(cambiados, CAMPOS_MONSTRUO);
 }
