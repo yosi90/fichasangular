@@ -48,6 +48,7 @@ export function nombreQueCambia(actual: () => ElementoDeCatalogo): ElementoDeCat
         get singular() { return actual().singular; },
         get plural() { return actual().plural; },
         get femenino() { return actual().femenino; },
+        get aTonica() { return actual().aTonica; },
     };
 }
 

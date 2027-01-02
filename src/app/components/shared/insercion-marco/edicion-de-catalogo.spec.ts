@@ -1,7 +1,7 @@
 import { FormControl } from '@angular/forms';
 import { Subject, of, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
-import { CLASE, IDIOMA } from 'src/app/services/utils/nombres-de-catalogo';
+import { ARMA, ARMADURA, CLASE, IDIOMA, nombreQueCambia } from 'src/app/services/utils/nombres-de-catalogo';
 import { avisarErrorAlGuardar, avisarGuardado, delCatalogo } from './avisos-insercion';
 import { CatalogosPendientes, EdicionDeCatalogo } from './edicion-de-catalogo';
 import { alternarControl, elegirEnControl, quitarFila } from './filas-repetibles';
@@ -185,6 +185,14 @@ describe('EdicionDeCatalogo (el modo «Modificar» común de las inserciones)', 
 });
 
 describe('Avisos de las inserciones', () => {
+    it('«del arma», también en la pantalla que comparte con la armadura', () => {
+        let actual = ARMA;
+        const nombre = nombreQueCambia(() => actual);
+        expect(delCatalogo(nombre)).toBe('del arma');
+        actual = ARMADURA;
+        expect(delCatalogo(nombre)).toBe('de la armadura');
+    });
+
     it('dicen el elemento con su género', async () => {
         const swal = spyOn(Swal, 'fire').and.resolveTo({} as any);
 
