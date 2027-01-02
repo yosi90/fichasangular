@@ -1,9 +1,9 @@
 import { Component, Input } from '@angular/core';
 import { NoGastado } from 'src/app/interfaces/como-esta';
 import { PersonajeEquipoPiezaDto } from 'src/app/interfaces/personajes-api';
-import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
 import { formatoNumero, textoCargas } from 'src/app/services/utils/equipo-texto';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
+import { QueGasta } from './que-gasta';
 
 const POR_QUE_NO: Record<string, string> = {
     ya_no_esta: 'Ya no le queda ninguna', no_quedan_tantas: 'Ya no le quedan tantas', no_se_gasta: 'No se gasta al usarla',
@@ -46,15 +46,9 @@ interface FilaDePieza {
     styleUrls: ['./gastar-equipo.component.sass'],
     imports: [AvisoDeApunteComponent],
 })
-export class GastarEquipoComponent {
-    @Input({ required: true }) cuaderno!: CuadernoComoEsta;
-    @Input() puede = false;
+export class GastarEquipoComponent extends QueGasta {
     @Input() equipo: PersonajeEquipoPiezaDto[] = [];
     tocado = false;
-
-    get gasta(): boolean {
-        return this.puede && this.cuaderno.puedeGastar;
-    }
 
     get filas(): FilaDePieza[] {
         const noGastados = this.cuaderno.noGastados;

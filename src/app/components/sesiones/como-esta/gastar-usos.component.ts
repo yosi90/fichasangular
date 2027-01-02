@@ -1,9 +1,9 @@
-import { Component, Input } from '@angular/core';
+import { Component } from '@angular/core';
 import { UsoDelDia } from 'src/app/interfaces/como-esta';
-import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
 import { conUsoGastado, usosDeLoSuyo } from 'src/app/services/utils/como-esta';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
 import { FilaDeUsoComponent } from './fila-de-uso.component';
+import { QueGasta } from './que-gasta';
 
 /** Lo que gasta cada día o cada semana: sus aptitudes, rasgos, dotes y los objetos que se recargan. */
 @Component({
@@ -25,14 +25,8 @@ import { FilaDeUsoComponent } from './fila-de-uso.component';
     styleUrls: ['./gastar-usos.component.sass'],
     imports: [AvisoDeApunteComponent, FilaDeUsoComponent],
 })
-export class GastarUsosComponent {
-    @Input({ required: true }) cuaderno!: CuadernoComoEsta;
-    @Input() puede = false;
+export class GastarUsosComponent extends QueGasta {
     tocado = false;
-
-    get gasta(): boolean {
-        return this.puede && this.cuaderno.puedeGastar;
-    }
 
     get usos(): UsoDelDia[] {
         return usosDeLoSuyo(this.cuaderno.como);

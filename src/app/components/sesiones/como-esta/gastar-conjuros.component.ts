@@ -2,12 +2,12 @@ import { Component, Input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { ConjurosDelDia, NivelDelDia, UsoDelDia } from 'src/app/interfaces/como-esta';
 import { Personaje } from 'src/app/interfaces/personaje';
-import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
 import { clasesQueLanzan, conConjuroGastado, ConjuroPreparado, conjurosDelNivel, conUsoGastado, preparadosDeLaClase, reservas } from 'src/app/services/utils/como-esta';
 import { nombreDelNivelDeConjuro } from 'src/app/services/utils/conjuros-que-prepara';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
 import { FilaDeUsoComponent } from './fila-de-uso.component';
 import { PrepararConjurosComponent } from './preparar-conjuros.component';
+import { QueGasta } from './que-gasta';
 
 interface NivelPreparado {
     nivel: number;
@@ -26,9 +26,7 @@ interface NivelPreparado {
     styleUrls: ['./gastar-conjuros.component.sass'],
     imports: [MatIconModule, AvisoDeApunteComponent, FilaDeUsoComponent, PrepararConjurosComponent],
 })
-export class GastarConjurosComponent {
-    @Input({ required: true }) cuaderno!: CuadernoComoEsta;
-    @Input() puede = false;
+export class GastarConjurosComponent extends QueGasta {
     /** De quién son: de su ficha salen los que puede preparar. */
     @Input() pj: Personaje | null = null;
 
@@ -38,10 +36,6 @@ export class GastarConjurosComponent {
     preparando = '';
     /** La clase de lo último que se ha tocado aquí: su aviso va en su tarjeta. */
     tocada = '';
-
-    get gasta(): boolean {
-        return this.puede && this.cuaderno.puedeGastar;
-    }
 
     get clases(): ConjurosDelDia[] {
         return clasesQueLanzan(this.cuaderno.como);
