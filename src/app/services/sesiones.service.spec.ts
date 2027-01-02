@@ -93,9 +93,9 @@ describe('SesionesService', () => {
                 vuelta: { idEvento: 9, cuerpo: { raza: { id: 8, nombre: 'Orco' }, era: { id: 7, nombre: 'Elfo' }, tirada: 96, ajusteDe: 'cuerpo', nepAntes: 5, nepDespues: 6, plantillasPerdidas: ['Celestial'], dotesSinPrerrequisitos: [], avisos: ['Su equipo.'] } },
             }));
             const pide = { conjuro: 'Reencarnar', version: 'aa', cuerpo: { tirada: 96 } };
-            expect(await servicio.volverALaVida(129, pide)).toEqual({
+            expect(await servicio.volverALaVida(129, pide)).toEqual({ texto: '', cuerpo: {
                 raza: { id: 8, nombre: 'Orco' }, era: { id: 7, nombre: 'Elfo' }, tirada: 96, nepAntes: 5, nepDespues: 6, plantillasPerdidas: ['Celestial'], dotesSinPrerrequisitos: [], avisos: ['Su equipo.'],
-            });
+            } });
             expect([ultima()[0], ultima()[1], ultima()[2].body]).toEqual(['POST', `${environment.apiUrl}personajes/129/resurreccion`, pide]);
 
             await servicio.recuperarSuCuerpo(129, { version: 'aa' });
@@ -108,6 +108,17 @@ describe('SesionesService', () => {
             const conjuros = await servicio.conjurosQueDevuelvenLaVida();
             expect(ultima()[1]).toBe(`${environment.apiUrl}conjuros/vuelta-a-la-vida`);
             expect(conjuros.map((c) => c.cuerpo?.tabla.map((t) => t.raza?.nombre ?? null) ?? null)).toEqual([null, ['Orco', null]]);
+        });
+
+        it('volver sin que cambie la ficha: la frase de su evento `estado`; uno de un tipo que no conoce también se lee', async () => {
+            const venta = respuestaSesiones<any>('venta');
+            const eventos = [...venta.sesion.eventos, { id: 90, orden: 90, tipo: 'de_otra_version', texto: 'hizo algo nuevo' },
+                { id: 91, orden: 91, tipo: 'estado', texto: 'vuelve a la vida (resurrección verdadera)', deshacible: true }];
+            http.request.and.returnValue(of({ ...venta, sesion: { ...venta.sesion, eventos }, vuelta: { idEvento: 91, cuerpo: null } }));
+            expect(await servicio.volverALaVida(129, { conjuro: 'Resurrección verdadera', version: 'aa' }))
+                .toEqual({ cuerpo: null, texto: 'vuelve a la vida (resurrección verdadera)' });
+            expect(leerRespuestaSesion({ sesion: { eventos } }).sesion.eventos.slice(-2).map((e) => [e.texto, e.deshacible]))
+                .toEqual([['hizo algo nuevo', false], ['vuelve a la vida (resurrección verdadera)', true]]);
         });
 
         it('`cuerpo_sin_calcular` lleva lo que falta', async () => {

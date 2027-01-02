@@ -1,7 +1,7 @@
 import { leerHistorial, leerRespuestaSesion } from 'src/app/services/sesiones.service';
 import { SolicitudDeSesion, SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { respuestaSesiones } from 'src/testing/sesiones-api';
-import { barraExperiencia, cambiosSesion, fechaSesion, pxConPenalizacion, tituloSesion } from './sesiones-texto';
+import { barraExperiencia, cambiosSesion, eventosPrincipales, fechaSesion, pxConPenalizacion, tituloSesion } from './sesiones-texto';
 
 describe('sesiones-texto', () => {
     it('la barra de PX: lo que lleva del nivel actual al siguiente', () => {
@@ -22,6 +22,15 @@ describe('sesiones-texto', () => {
         expect(barraExperiencia({ ...venta.experiencia!, px: 6100, nivelesPorSubir: 2 }).varios).toBe('(2 niveles)');
         // Con un nivel de dragón pendiente, el botón es ese (contrato: «El avance de edad»).
         expect(barraExperiencia(venta.experiencia!, true).boton).toBe('Nivel de dragón');
+    });
+
+    it('de lo de cada escena, solo lo que está entero en el relato y lo que se deshace; lo demás, siempre', () => {
+        const evento = (id: number, tipo: string, texto: string, deshacible = false): any => ({ id, tipo, texto, deshacible });
+        const eventos = [evento(1, 'estado', 'PG 38 → 21'), evento(2, 'nota', 'nota'), evento(3, 'estado', 'murió'), evento(4, 'estado', 'murió (la cripta)'),
+            evento(5, 'descanso', 'descansó una noche'), evento(6, 'estado', 'vuelve a la vida'), evento(7, 'estado', 'PG 5 → 4', true)];
+        const ids = (relato: string): number[] => eventosPrincipales({ eventos, relato }).map(({ id }) => id);
+        expect(ids('Sesión 3 · nota · murió (la cripta) · vuelve a la vida.')).toEqual([2, 4, 6, 7]);
+        expect(ids('Sesión 3.')).toEqual([2, 7]);
     });
 
     it('la penalización por multiclase, como la API: el neto hacia abajo', () => {

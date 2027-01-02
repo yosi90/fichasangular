@@ -6,6 +6,7 @@ import { Personaje } from 'src/app/interfaces/personaje';
 import { Raza } from 'src/app/interfaces/raza';
 import { CambioDeCuerpo, ConjuroVueltaALaVida, VolverALaVidaDto } from 'src/app/interfaces/sesiones';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
+import { AppToastService } from 'src/app/services/app-toast.service';
 import { RazaService } from 'src/app/services/raza.service';
 import { conceptoDeLaVuelta, SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
@@ -55,7 +56,8 @@ export class VolverALaVidaComponent implements OnInit {
     /** Si el conjuro ya venía puesto: no se cambia. */
     conjuroFijo = false;
 
-    constructor(private sesionesSvc: SesionesService, private razaSvc: RazaService, private puerta: SubidaNivelPuertaService) { }
+    constructor(private sesionesSvc: SesionesService, private razaSvc: RazaService, private puerta: SubidaNivelPuertaService,
+        private toasts: AppToastService) { }
 
     ngOnInit(): void {
         this.conjuroFijo = this.idConjuro > 0;
@@ -111,8 +113,7 @@ export class VolverALaVidaComponent implements OnInit {
                 this.sesionesSvc.conjurosQueDevuelvenLaVida(),
                 this.decideLaFicha ? firstValueFrom(this.razaSvc.getRazas().pipe(take(1))) : Promise.resolve([] as Raza[]),
             ]);
-            // Solo los que cambian la ficha: el que no quita nada deja un evento `estado`, que el historial de la web aún no enseña ni deshace.
-            this.conjuros = conjuros.filter((c) => c.pierdeNivel || c.cuerpo !== null);
+            this.conjuros = conjuros;
             // Un cuerpo no es de una raza mutada ni de una que cambia con la edad; lo demás lo comprueba la API.
             this.razas = razas.filter((raza) => !esRazaMutada(raza) && !razaPorEdades(raza) && categoriasEdadOrdenadas(raza).length < 1
                 && motivoRazaSoloPnj(raza, this.pj?.tipo) === null).sort((a, b) => a.Nombre.localeCompare(b.Nombre, 'es'));
@@ -144,15 +145,18 @@ export class VolverALaVidaComponent implements OnInit {
         this.faltan = [];
         try {
             const id = toInt(this.pj?.Id);
-            const hecho = await this.sesionesSvc.volverALaVida(id, {
+            const { cuerpo, texto } = await this.sesionesSvc.volverALaVida(id, {
                 conjuro: conjuro.nombre, version: this.version,
                 ...conceptoDeLaVuelta(conjuro.nombre, this.causa),
                 ...(conjuro.cuerpo ? { cuerpo: this.cuerpoPedido() } : {}),
             });
-            this.hecho = hecho;
+            this.hecho = cuerpo;
             this.puerta.subidaHecha(id);
-            if (!hecho)
+            if (!cuerpo) {
+                // La frase del historial (la de la API), con su nombre delante.
+                this.toasts.showSuccess(`${this.pj?.Nombre ?? ''} ${texto || 'ha vuelto a la vida.'}`.trim());
                 this.alTerminar();
+            }
         } catch (error: any) {
             this.faltan = error instanceof ProfileApiError ? error.faltan : [];
             const deQue = error?.code === 'nivel_sin_apuntar' ? 'La ficha no guarda todo lo que ganó en el nivel que pierde. Falta:' : 'No se puede calcular su ficha con ese cuerpo:';

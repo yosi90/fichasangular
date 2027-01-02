@@ -8,13 +8,13 @@ import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import { Clase } from 'src/app/interfaces/clase';
 import { AvanceDgDisponiblePersonaje, Personaje } from 'src/app/interfaces/personaje';
-import { ExperienciaPersonaje, HistorialSesiones, MAXIMO_TITULO_SESION, PLAZO_DEL_RESTABLECIMIENTO, RespuestaSesion, SesionPersonaje } from 'src/app/interfaces/sesiones';
+import { ExperienciaPersonaje, HistorialSesiones, MAXIMO_TITULO_SESION, PLAZO_DEL_RESTABLECIMIENTO, RespuestaSesion, SesionEvento, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { CambiosPendientesComponent, PlantillaQuitable, VueltaPedida } from '../cambios-pendientes/cambios-pendientes.component';
 import { VolverALaVidaComponent } from '../volver-a-la-vida/volver-a-la-vida.component';
 import { DatosLibresComponent } from '../datos-libres/datos-libres.component';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
-import { cambiosSesion, fechaSesion, tituloSesion, ultimaSesion } from 'src/app/services/utils/sesiones-texto';
+import { cambiosSesion, eventosPrincipales, fechaSesion, tituloSesion, ultimaSesion } from 'src/app/services/utils/sesiones-texto';
 import { claseDeMonstruoDeLaRaza } from 'src/app/services/utils/clases-de-monstruo';
 import { intercambiosPosibles } from 'src/app/services/utils/intercambio-ex-clase';
 import { toNumber } from 'src/app/services/utils/normalizacion';
@@ -46,6 +46,8 @@ interface FilaSesion {
     /** La sesión de juego abierta (no la 0): la de «Seguir la sesión». */
     deJuego: boolean;
     /** Las frases de sus eventos (las de la API, tal cual); si no tiene, su relato. */
+    todas: string[];
+    /** Las que se enseñan sin pedirlas todas (`eventosPrincipales`). */
     lineas: string[];
     puedeReabrir: boolean;
 }
@@ -81,6 +83,8 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
     filas: FilaSesion[] = [];
     /** Las plegables (móvil) que se han desplegado. */
     desplegadas = new Set<number>();
+    /** Las que enseñan también lo de cada escena. */
+    completas = new Set<number>();
 
     nuevaAbierta = false;
     nuevaTitulo = '';
@@ -373,6 +377,11 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
             this.desplegadas.add(numero);
     }
 
+    alternarCompleta(numero: number): void {
+        if (!this.completas.delete(numero))
+            this.completas.add(numero);
+    }
+
     verVersion(fila: FilaSesion): void {
         this.alVerVersion(fila.sesion.numero, ultimaSesion(this.datos?.sesiones ?? []));
     }
@@ -491,6 +500,8 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
         this.datos = datos;
         const ultima = ultimaSesion(datos.sesiones);
         const hayAbierta = datos.sesiones.some((sesion) => sesion.estado === 'abierta');
+        const frases = (sesion: SesionPersonaje, eventos: SesionEvento[]): string[] =>
+            (sesion.eventos.length > 0 ? eventos.map((evento) => evento.texto) : [sesion.relato]).filter(Boolean);
         // La de juego abierta arriba; las demás, de la más nueva a la más vieja (la 0, al final).
         this.filas = [...datos.sesiones]
             .sort((a, b) => Number(b.estado === 'abierta' && b.numero > 0) - Number(a.estado === 'abierta' && a.numero > 0) || b.numero - a.numero)
@@ -501,7 +512,8 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
                 cambios: cambiosSesion(sesion.resumen),
                 abierta: sesion.estado === 'abierta',
                 deJuego: sesion.estado === 'abierta' && sesion.numero > 0,
-                lineas: sesion.eventos.length > 0 ? sesion.eventos.map((evento) => evento.texto).filter(Boolean) : [sesion.relato].filter(Boolean),
+                todas: frases(sesion, sesion.eventos),
+                lineas: frases(sesion, eventosPrincipales(sesion)),
                 puedeReabrir: datos.puedeApuntar && !hayAbierta && sesion.estado === 'cerrada' && sesion.numero === ultima,
             }));
     }

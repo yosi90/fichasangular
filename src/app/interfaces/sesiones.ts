@@ -91,6 +91,9 @@ export type TipoEventoSesion =
     | 'nivel_dragon'
     /** Los DG raciales que añade un PNJ cuya raza avanza (API 1.36.0; `POST /personajes/{id}/niveles/dg-racial`). */
     | 'dgs_raciales_anadidos'
+    /** Cómo está entre escenas (API 1.106.0): los puntos de golpe, los estados, lo gastado y la muerte; y lo que recupera al descansar. */
+    | 'estado'
+    | 'descanso'
     | 'nota';
 
 export type ActorRolSesion = 'jugador' | 'master' | 'sistema';

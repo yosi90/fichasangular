@@ -180,19 +180,25 @@
                             }
                         </div>
                         <div class="historial__cuerpo" [id]="'historial-cuerpo-' + fila.sesion.numero">
-                            @if (fila.lineas.length > 0) {
+                            @let completa = completas.has(fila.sesion.numero);
+                            @let lineas = completa ? fila.todas : fila.lineas;
+                            @if (lineas.length > 0) {
                                 <ul class="historial__eventos">
-                                    @for (linea of fila.lineas; track $index) {
+                                    @for (linea of lineas; track $index) {
                                         <li>{{linea}}</li>
                                     }
                                 </ul>
-                            } @else {
+                            } @else if (fila.todas.length < 1) {
                                 <p class="historial__nota">Todavía no ha pasado nada.</p>
                             }
                             @if (datos.veNotas && fila.sesion.notas) {
                                 <p class="historial__notas"><span class="historial__notas-etiqueta">Notas</span> {{fila.sesion.notas}}</p>
                             }
                             <div class="historial__pie">
+                                @if (fila.todas.length > fila.lineas.length) {
+                                    <button type="button" class="ficha-enlace" [attr.aria-expanded]="completa" (click)="alternarCompleta(fila.sesion.numero)">
+                                        {{completa ? 'Ver menos' : 'Ver todo (' + (fila.todas.length - fila.lineas.length) + ' más)'}}</button>
+                                }
                                 <button type="button" class="ficha-enlace" (click)="verVersion(fila)">Ver la ficha en esta sesión</button>
                                 @if (fila.puedeReabrir) {
                                     <button type="button" class="ficha-enlace" [disabled]="reabriendo" (click)="reabrir(fila)">Reabrir</button>

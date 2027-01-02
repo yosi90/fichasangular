@@ -88,6 +88,34 @@ describe('HistorialSesionesComponent', () => {
         expect(boton('Nueva sesión')).toBeUndefined();
     });
 
+    it('lo de cada escena no llena la sesión: la muerte sí sale; lo demás, con «Ver todo»', async () => {
+        await crear('historial_con_abierta');
+        const datos = leerHistorial(respuestaSesiones('historial_con_abierta'));
+        const abierta = datos.sesiones[2];
+        const de = (id: number, tipo: 'estado' | 'descanso', texto: string): any => ({ id, tipo, texto, deshacible: false });
+        abierta.eventos = [de(91, 'estado', 'PG 38 → 21'), de(92, 'descanso', 'descansó una noche')];
+        const pintar = async (): Promise<void> => {
+            sesiones.historial.and.resolveTo(datos);
+            await component.cargar();
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+        };
+        const lineas = (): string[] => Array.from(elemento().querySelector('.historial__sesion')!.querySelectorAll('.historial__eventos li')).map((li) => li.textContent!.trim());
+        await pintar();
+        expect(lineas()).toEqual([]);
+        expect(elemento().querySelector('.historial__sesion')!.textContent).not.toContain('Todavía no ha pasado nada');
+        abierta.eventos = [...abierta.eventos, de(93, 'estado', 'murió (la cripta)')];
+        abierta.relato = 'Sesión 2 · murió (la cripta).';
+        await pintar();
+        expect(lineas()).toEqual(['murió (la cripta)']);
+        boton('Ver todo (2 más)')!.click();
+        fixture.detectChanges();
+        expect(lineas()).toEqual(['PG 38 → 21', 'descansó una noche', 'murió (la cripta)']);
+        boton('Ver menos')!.click();
+        fixture.detectChanges();
+        expect(lineas()).toEqual(['murió (la cripta)']);
+    });
+
     it('«Recuperar su cuerpo» solo si tiene otro; entonces no adquiere una raza mutada', async () => {
         await crear('historial_con_abierta');
         expect(boton('Volver a la vida')).toBeTruthy();

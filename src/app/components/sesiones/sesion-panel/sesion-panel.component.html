@@ -393,9 +393,15 @@
                         }
                     </li>
                 } @empty {
-                    <li class="sesion__nota">Todavía no ha pasado nada.</li>
+                    @if (eventosDeMas === 0) {
+                        <li class="sesion__nota">Todavía no ha pasado nada.</li>
+                    }
                 }
             </ol>
+            @if (eventosDeMas > 0) {
+                <button type="button" class="ficha-enlace sesion__ver-todo" [attr.aria-expanded]="verTodo" (click)="verTodo = !verTodo">
+                    {{verTodo ? 'Ver menos' : 'Ver todo (' + eventosDeMas + ' más)'}}</button>
+            }
             @if (!tipo && error && !editable) {
                 <p class="bloque-error sesion__error" role="alert">{{error}}</p>
             }

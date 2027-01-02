@@ -1,4 +1,4 @@
-import { ExperienciaPersonaje, ResumenSesion, SesionPersonaje, TipoEventoSesion } from 'src/app/interfaces/sesiones';
+import { ExperienciaPersonaje, ResumenSesion, SesionEvento, SesionPersonaje, TipoEventoSesion } from 'src/app/interfaces/sesiones';
 import { textoPrecio } from './equipo-texto';
 import { redondearCentesimas } from './normalizacion';
 
@@ -144,5 +144,21 @@ export const ETIQUETA_EVENTO: Record<TipoEventoSesion, string> = {
     cumpleanos: 'Cumpleaños',
     nivel_dragon: 'Nivel de dragón',
     dgs_raciales_anadidos: 'DG raciales',
+    estado: 'Estado',
+    descanso: 'Descanso',
     nota: 'Nota',
 };
+
+/** Los que se apuntan en cada escena: muchos en una partida larga. */
+const DE_CADA_ESCENA: ReadonlySet<TipoEventoSesion> = new Set<TipoEventoSesion>(['estado', 'descanso']);
+
+/**
+ * Lo que se enseña de una sesión sin pedirlo todo: de lo de cada escena, solo lo que la API lleva a su `relato` (la muerte y la
+ * vuelta a la vida) y lo que se puede deshacer.
+ */
+export function eventosPrincipales({ eventos, relato }: Pick<SesionPersonaje, 'eventos' | 'relato'>): SesionEvento[] {
+    // El relato une las frases con « · » y acaba en punto.
+    const partes = `${relato} · `;
+    const enElRelato = (texto: string): boolean => partes.includes(` · ${texto} · `) || partes.includes(` · ${texto}. · `);
+    return eventos.filter((evento) => !DE_CADA_ESCENA.has(evento.tipo) || evento.deshacible || enElRelato(evento.texto));
+}

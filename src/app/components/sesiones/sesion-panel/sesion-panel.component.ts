@@ -62,7 +62,7 @@ import { ManualesDeLaCampana, manualesDelPersonaje } from 'src/app/services/util
 import { esEpico } from 'src/app/services/utils/niveles-epicos';
 import { normalizarTexto, redondearCentesimas, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { modoHomebrewDeCampana } from 'src/app/services/utils/politica-campana';
-import { ETIQUETA_EVENTO, barraExperiencia, cambiosSesion, formatoPx, pxConPenalizacion } from 'src/app/services/utils/sesiones-texto';
+import { ETIQUETA_EVENTO, barraExperiencia, cambiosSesion, eventosPrincipales, formatoPx, pxConPenalizacion } from 'src/app/services/utils/sesiones-texto';
 import { nivelDeDragonPendiente, textoDelNivelDeDragon } from 'src/app/services/utils/razas-por-edades';
 import {
     POLITICA_TIENDA_LIBRE,
@@ -130,7 +130,9 @@ export function notaDelCumpleanos(pj: Pick<Personaje, 'Edad' | 'CategoriaEdad'> 
 const CAMBIAN_LA_FICHA: ReadonlySet<TipoEventoSesion> = new Set<TipoEventoSesion>(['subida_nivel', 'modificacion', 'correccion_master', 'plantilla_adquirida',
     'plantilla_perdida', 'raza_mutada_adquirida', 'conversion_muerto_viviente', 'nivel_perdido', 'niveles_intercambiados', 'vuelta_a_la_vida', 'nivel_restablecido', 'cuerpo_nuevo',
     'cambio_alineamiento', 'caida', 'expiacion', 'truco_ensenado', 'mascota_perdida',
-    'mascota_obtenida', 'mascota_revivida', 'mascota_plazo_cumplido', 'objeto_consumido', 'bonificador_inherente', 'cumpleanos', 'nivel_dragon', 'dgs_raciales_anadidos']);
+    'mascota_obtenida', 'mascota_revivida', 'mascota_plazo_cumplido', 'objeto_consumido', 'bonificador_inherente', 'cumpleanos', 'nivel_dragon', 'dgs_raciales_anadidos', 'estado', 'descanso']);
+/** Uno que esta web no conoce también puede cambiarla. */
+const cambiaLaFicha = (tipo: TipoEventoSesion): boolean => CAMBIAN_LA_FICHA.has(tipo) || !(tipo in ETIQUETA_EVENTO);
 const AVISO_DESACTUALIZADA = 'Otra persona ha apuntado algo en esta sesión mientras la tenías abierta. Ya está al día: '
     + 'revisa lo que ha cambiado y, si hace falta, vuelve a apuntarlo.';
 
@@ -330,8 +332,18 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         return toNumber(this.actual?.resumen?.poFin ?? this.pj?.Dinero?.po);
     }
 
+    /** Si enseña también lo de cada escena (`eventosPrincipales`). */
+    verTodo = false;
+
     get eventos(): SesionEvento[] {
-        return this.actual?.eventos ?? [];
+        if (!this.actual)
+            return [];
+        return this.verTodo ? this.actual.eventos : eventosPrincipales(this.actual);
+    }
+
+    /** Cuántos no se enseñan hasta pedirlo. */
+    get eventosDeMas(): number {
+        return this.actual ? this.actual.eventos.length - eventosPrincipales(this.actual).length : 0;
     }
 
     get botones(): BotonApunte[] {
@@ -822,7 +834,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         const hecho = await this.escribir(() => this.sesionesSvc.apuntar(this.idPersonaje, this.actual, evento));
         if (hecho)
             this.limpiarFormulario();
-        if (hecho && CAMBIAN_LA_FICHA.has(evento.tipo))
+        if (hecho && cambiaLaFicha(evento.tipo))
             this.puertaSubida.subidaHecha(this.idPersonaje);
     }
 
@@ -870,7 +882,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             focusCancel: true,
         });
         if (confirmacion.isConfirmed && await this.escribir(() => this.sesionesSvc.deshacer(this.idPersonaje, this.actual))
-            && CAMBIAN_LA_FICHA.has(evento.tipo))
+            && cambiaLaFicha(evento.tipo))
             this.puertaSubida.subidaHecha(this.idPersonaje);
     }
 

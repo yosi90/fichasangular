@@ -60,7 +60,6 @@ import { idNombreFicha, textosNoVacios, toArray, toBoolean, toInt, toIntOrNull, 
 import { pedirALaApi } from './utils/peticion-api';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
 import { leerAvanceDgDisponible } from './utils/avance-dg';
-import { ETIQUETA_EVENTO } from './utils/sesiones-texto';
 
 /*
  * El cliente de las rutas de sesiones (`docs/publica/endpoints/personajes.md`, «Sesiones e historial»; guía
@@ -71,9 +70,6 @@ import { ETIQUETA_EVENTO } from './utils/sesiones-texto';
  */
 
 export const CODIGO_SESION_DESACTUALIZADA = 'sesion_desactualizada';
-
-/** Los tipos de evento que conoce la web: las claves de `ETIQUETA_EVENTO`, que tiene uno por cada `TipoEventoSesion`. */
-const TIPOS_EVENTO: ReadonlySet<string> = new Set<string>(Object.keys(ETIQUETA_EVENTO));
 
 const CAMBIOS_CONOCIDOS: ReadonlySet<string> = new Set<string>(QUE_CAMBIA_LA_FICHA);
 const MASCOTAS: ReadonlySet<string> = new Set<string>(TIPOS_DE_MASCOTA);
@@ -172,9 +168,10 @@ function leerResumen(valor: any): ResumenSesion {
     };
 }
 
+/** Uno de un tipo que esta web no conoce se enseña igual, con su `texto` (contrato, «Sesiones e historial»). */
 function leerEvento(valor: any): SesionEvento | null {
     const tipo = toText(valor?.tipo).trim();
-    if (!TIPOS_EVENTO.has(tipo))
+    if (!tipo)
         return null;
     return {
         id: toInt(valor?.id),
@@ -480,13 +477,14 @@ export class SesionesService {
 
     /**
      * Volver a la vida, o lo que le cuesta haber vuelto jugando: el nivel y, con *Reencarnar* o *Último aliento*, el cuerpo. La
-     * ficha la hace la API (`POST /personajes/{id}/resurreccion`). Da lo que cambió con el cuerpo, o `null` si es el mismo.
+     * ficha la hace la API (`POST /personajes/{id}/resurreccion`). Da lo que cambió con el cuerpo (`null` si es el mismo) y la frase del evento.
      */
-    async volverALaVida(idPersonaje: number, cuerpo: VolverALaVidaDto): Promise<CambioDeCuerpo | null> {
+    async volverALaVida(idPersonaje: number, cuerpo: VolverALaVidaDto): Promise<{ cuerpo: CambioDeCuerpo | null; texto: string; }> {
         const respuesta = await this.pedir<any>('POST', `${environment.apiUrl}personajes/${toInt(idPersonaje)}/resurreccion`, cuerpo,
             'No se ha podido devolver a la vida.');
-        this.conAviso(leerRespuestaSesion(respuesta));
-        return leerCambioDeCuerpo(respuesta?.vuelta?.cuerpo);
+        const { sesion } = this.conAviso(leerRespuestaSesion(respuesta));
+        const idEvento = toInt(respuesta?.vuelta?.idEvento);
+        return { cuerpo: leerCambioDeCuerpo(respuesta?.vuelta?.cuerpo), texto: sesion.eventos.find((evento) => evento.id === idEvento)?.texto ?? '' };
     }
 
     /** Recuperar el cuerpo de su raza: ni el nivel ni las plantillas vuelven. */

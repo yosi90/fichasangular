@@ -145,7 +145,7 @@ describe('CambiosPendientesComponent', () => {
     it('«Quitarle el nivel» a quien ha vuelto a la vida, con el conjuro que dice cómo y lo que se lanzó', async () => {
         await crear([deLaApi({ que: 'vuelve_a_la_vida', plantilla: null, conjuro: { id: 7, nombre: 'Resurrección' }, causa: 'Deseo', seEvita: [] })]);
         const fuego = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
-        sesiones.volverALaVida.and.resolveTo(null);
+        sesiones.volverALaVida.and.resolveTo({ cuerpo: null, texto: '' });
         expect(elemento().querySelector('.historial__titulo')?.textContent).toBe('Resurrección');
         boton('Quitarle el nivel')!.click();
         await pintar();

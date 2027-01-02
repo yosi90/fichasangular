@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ConjuroVueltaALaVida } from 'src/app/interfaces/sesiones';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
+import { AppToastService } from 'src/app/services/app-toast.service';
 import { RazaService } from 'src/app/services/raza.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
@@ -16,7 +17,7 @@ const CONJUROS: ConjuroVueltaALaVida[] = [
         },
     },
 ];
-const PJ = { Id: 5, tipo: 'pj', Tipo_criatura: { Id: 1 }, Plantillas: [{ Id: 9, Nombre: 'Celestial' }] };
+const PJ = { Id: 5, Nombre: 'Tordek', tipo: 'pj', Tipo_criatura: { Id: 1 }, Plantillas: [{ Id: 9, Nombre: 'Celestial' }] };
 const CAMBIO = {
     raza: { id: 8, nombre: 'Orco' }, era: { id: 7, nombre: 'Elfo' }, tirada: 60, nepAntes: 5, nepDespues: 6,
     plantillasPerdidas: ['Celestial'], dotesSinPrerrequisitos: ['Gran hendidura'], avisos: ['Su equipo sigue siendo del tamaño que tenía.'],
@@ -28,6 +29,7 @@ describe('VolverALaVidaComponent', () => {
     let sesiones: jasmine.SpyObj<SesionesService>;
     let terminar: jasmine.Spy;
     let hechas: number[];
+    let toasts: jasmine.SpyObj<AppToastService>;
     const elemento = (): HTMLElement => fixture.nativeElement as HTMLElement;
     const enviar = (): HTMLButtonElement => elemento().querySelector('button[type=submit]') as HTMLButtonElement;
     const pintar = async (): Promise<void> => {
@@ -40,7 +42,8 @@ describe('VolverALaVidaComponent', () => {
     async function crear(entradas: Record<string, unknown> = {}): Promise<void> {
         sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['conjurosQueDevuelvenLaVida', 'volverALaVida']);
         sesiones.conjurosQueDevuelvenLaVida.and.resolveTo(CONJUROS);
-        sesiones.volverALaVida.and.resolveTo(CAMBIO);
+        sesiones.volverALaVida.and.resolveTo({ cuerpo: CAMBIO, texto: 'volvió en otro cuerpo' });
+        toasts = jasmine.createSpyObj<AppToastService>('AppToastService', ['showSuccess']);
         terminar = jasmine.createSpy('alTerminar');
         const puerta = new SubidaNivelPuertaService();
         hechas = [];
@@ -48,6 +51,7 @@ describe('VolverALaVidaComponent', () => {
         await TestBed.configureTestingModule({
             imports: [VolverALaVidaComponent],
             providers: [{ provide: SesionesService, useValue: sesiones }, { provide: SubidaNivelPuertaService, useValue: puerta },
+                { provide: AppToastService, useValue: toasts },
                 { provide: RazaService, useValue: { getRazas: () => of([{ Id: 30, Nombre: 'Trol' }, { Id: 31, Nombre: 'Vampiro', Mutada: true }, { Id: 32, Nombre: 'Dragón', Pasos_edad: [{ Id: 1 }] }, { Id: 33, Nombre: 'Gólem', Solo_pnj: true }]) } }],
         }).compileComponents();
         fixture = TestBed.createComponent(VolverALaVidaComponent);
@@ -69,6 +73,7 @@ describe('VolverALaVidaComponent', () => {
         expect(sesiones.volverALaVida).toHaveBeenCalledOnceWith(5, { conjuro: 'Reencarnar', version: 'aa', concepto: 'Una druida', cuerpo: { tirada: 60 } });
         expect(hechas).toEqual([5]);
         expect(terminar).not.toHaveBeenCalled();
+        expect(toasts.showSuccess).not.toHaveBeenCalled();
         const texto = elemento().textContent;
         ['Elfo → Orco', 'NEP 5 → 6', 'Pierde Celestial', 'Gran hendidura', 'Su equipo sigue siendo'].forEach((t) => expect(texto).toContain(t));
     });
@@ -101,17 +106,19 @@ describe('VolverALaVidaComponent', () => {
         expect(sesiones.volverALaVida.calls.mostRecent().args[1]).toEqual({ conjuro: 'Reencarnar', version: 'aa', cuerpo: { raza: 30, conserva: [9], sinAjusteDeNivel: true } });
     });
 
-    it('un conjuro que no cambia el cuerpo no lo pide y se cierra al hacerlo', async () => {
+    it('uno que no cambia la ficha también se ofrece; al hacerlo se cierra y lo dice con la frase de la API', async () => {
         await crear();
-        sesiones.volverALaVida.and.resolveTo(null);
-        expect(component.conjuros.map((c) => c.nombre)).toEqual(['Resurrección', 'Reencarnar']);
+        sesiones.volverALaVida.and.resolveTo({ cuerpo: null, texto: 'vuelve a la vida (resurrección verdadera)' });
+        expect(component.conjuros.map((c) => c.nombre)).toEqual(['Resurrección', 'Resurrección verdadera', 'Reencarnar']);
         expect(enviar().disabled).toBeTrue();
-        component.idConjuro = 1;
+        component.idConjuro = 3;
         await pintar();
         expect(elemento().querySelector('input[name=tirada]')).toBeNull();
         enviar().click();
         await pintar();
-        expect(sesiones.volverALaVida).toHaveBeenCalledOnceWith(5, { conjuro: 'Resurrección', version: 'aa' });
+        expect(sesiones.volverALaVida).toHaveBeenCalledOnceWith(5, { conjuro: 'Resurrección verdadera', version: 'aa' });
+        expect(hechas).toEqual([5]);
+        expect(toasts.showSuccess).toHaveBeenCalledOnceWith('Tordek vuelve a la vida (resurrección verdadera)');
         expect(terminar).toHaveBeenCalled();
     });
 

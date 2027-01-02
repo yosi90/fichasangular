@@ -612,14 +612,36 @@ describe('SesionPanelComponent', () => {
         expect(fixture.debugElement.query(By.directive(TiendaSesionComponent))).toBeNull();
     });
 
+    it('lo de cada escena: a la vista lo último, que se deshace; lo demás, con «Ver todo»', async () => {
+        const { sesion } = leerRespuestaSesion(respuestaSesiones('venta'));
+        const de = (id: number, tipo: 'estado' | 'descanso', texto: string, deshacible = false) => ({ ...sesion.eventos[0], id, tipo, texto, deshacible });
+        sesion.eventos = [...sesion.eventos.map((e) => ({ ...e, deshacible: false })), de(91, 'estado', 'PG 38 → 21'), de(92, 'descanso', 'descansó una noche'), de(93, 'estado', 'PG 30 → 12', true)];
+        crear({ sesion });
+        const frases = () => Array.from(elemento().querySelectorAll('.sesion__evento-texto')).map(limpio);
+        expect(frases().slice(-2)).toEqual([sesion.eventos.at(-4)!.texto, 'PG 30 → 12']);
+        expect(limpio(elemento().querySelector('.sesion__evento:last-child .sesion__evento-tipo'))).toBe('Estado');
+        boton('Ver todo (2 más)')!.click();
+        fixture.detectChanges();
+        expect(frases()).toEqual(sesion.eventos.map((e) => e.texto));
+        expect(boton('Ver menos')).toBeTruthy();
+
+        spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+        sesiones.deshacer.and.resolveTo(leerRespuestaSesion(respuestaSesiones('venta')));
+        const hecha = spyOn(TestBed.inject(SubidaNivelPuertaService), 'subidaHecha');
+        boton('Deshacer')!.click();
+        await estable();
+        expect(hecha).toHaveBeenCalledOnceWith(129);
+        expect(boton('Ver menos')).toBeUndefined();
+    });
+
     it('deshacer un cuerpo nuevo, un nivel perdido o una plantilla que se fue vuelve a leer la ficha', async () => {
         crear();
         spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
         sesiones.deshacer.and.resolveTo(leerRespuestaSesion(respuestaSesiones('botin')));
         const hecha = spyOn(TestBed.inject(SubidaNivelPuertaService), 'subidaHecha');
-        for (const tipo of ['cuerpo_nuevo', 'nivel_perdido', 'plantilla_perdida', 'nota'] as const)
+        for (const tipo of ['cuerpo_nuevo', 'nivel_perdido', 'plantilla_perdida', 'estado', 'descanso', 'de_otra_version', 'nota'] as const)
             await component.deshacer({ tipo, texto: '', deshacible: true } as any);
-        expect(hecha.calls.count()).toBe(3);
+        expect(hecha.calls.count()).toBe(6);
     });
 
     it('«Deshacer» y «Cerrar la sesión», tras confirmarlo', async () => {
