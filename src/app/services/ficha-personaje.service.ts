@@ -315,22 +315,7 @@ export class FichaPersonajeService {
 
 
         // form.getCheckBox('agreed').check();
-        dejarTextosParaLaFuente(pdfDoc);
-        const pdfBytes = await pdfDoc.save();
-
-
-        // save to a file
-        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-        saveAs(blob, `${pj.Nombre}.pdf`);
-
-
-        // send to server
-        // const formData = new FormData();
-        // formData.append('file', new File([pdfBytes], 'filled-form.pdf'));
-        // const response = await fetch('url/to/server', {
-        //   method: 'POST',
-        //   body: formData,
-        // });
+        await this.guardarPdf(pdfDoc, `${pj.Nombre}.pdf`);
 
         function Rellenar_habilidades(): string {
             var notas = "";
@@ -418,19 +403,7 @@ export class FichaPersonajeService {
             contador++;
         });
 
-        dejarTextosParaLaFuente(pdfDoc);
-        const pdfBytes = await pdfDoc.save();
-        // save to a file
-        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-        saveAs(blob, `${pj.Nombre} conjuros.pdf`);
-
-        // send to server
-        // const formData = new FormData();
-        // formData.append('file', new File([pdfBytes], 'filled-form.pdf'));
-        // const response = await fetch('url/to/server', {
-        //   method: 'POST',
-        //   body: formData,
-        // });
+        await this.guardarPdf(pdfDoc, `${pj.Nombre} conjuros.pdf`);
     }
 
     async generarPDF_Familiar(pj: Personaje, familiar: FamiliarMonstruoDetalle, index: number): Promise<void> {
@@ -444,11 +417,8 @@ export class FichaPersonajeService {
         this.trySetText(form, 'Conjuros', 'Listas mixtas');
         this.rellenarListasMonstruo(form, familiar);
 
-        dejarTextosParaLaFuente(pdfDoc);
-        const pdfBytes = await pdfDoc.save();
-        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
         const i = Math.max(0, Math.trunc(Number(index) || 0));
-        saveAs(blob, `${this.normalizarNombreArchivo(pj.Nombre)} familiar ${i + 1}.pdf`);
+        await this.guardarPdf(pdfDoc, `${this.normalizarNombreArchivo(pj.Nombre)} familiar ${i + 1}.pdf`);
     }
 
     async generarPDF_Companero(pj: Personaje, companero: CompaneroMonstruoDetalle, index: number): Promise<void> {
@@ -462,11 +432,14 @@ export class FichaPersonajeService {
         this.trySetText(form, 'Conjuros', 'Listas mixtas');
         this.rellenarListasMonstruo(form, companero);
 
-        dejarTextosParaLaFuente(pdfDoc);
-        const pdfBytes = await pdfDoc.save();
-        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
         const i = Math.max(0, Math.trunc(Number(index) || 0));
-        saveAs(blob, `${this.normalizarNombreArchivo(pj.Nombre)} compañero ${i + 1}.pdf`);
+        await this.guardarPdf(pdfDoc, `${this.normalizarNombreArchivo(pj.Nombre)} compañero ${i + 1}.pdf`);
+    }
+
+    /** Descarga la hoja ya rellena, con los signos que su fuente no tiene escritos de otra forma. */
+    private async guardarPdf(pdfDoc: PDFDocument, nombre: string): Promise<void> {
+        dejarTextosParaLaFuente(pdfDoc);
+        saveAs(new Blob([await pdfDoc.save()], { type: 'application/pdf' }), nombre);
     }
 
     private rellenarBasicosCompaneroOamiliar(form: any, monstruo: MonstruoDetalle, nombre: string, jugador: string, esFamiliar: boolean): void {

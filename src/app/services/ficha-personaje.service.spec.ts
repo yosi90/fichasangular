@@ -109,7 +109,7 @@ describe('FichaPersonajeService', () => {
         await service.generarPDF_Familiar(pj, familiar, 0);
 
         expect(fetchSpy).toHaveBeenCalledWith('../../assets/pdf/familiar.pdf');
-        expect(saveAsSpy).toHaveBeenCalled();
+        expect(saveAsSpy).toHaveBeenCalledOnceWith(jasmine.any(Blob), jasmine.stringMatching(/ familiar 1\.pdf$/));
     });
 
     it('la raza de la hoja del familiar lleva el nombre de su pseudoplantilla del catálogo, sea cual sea', async () => {
@@ -130,7 +130,7 @@ describe('FichaPersonajeService', () => {
         await service.generarPDF_Companero(pj, companero, 1);
 
         expect(fetchSpy).toHaveBeenCalledWith('../../assets/pdf/compañero.pdf');
-        expect(saveAsSpy).toHaveBeenCalled();
+        expect(saveAsSpy).toHaveBeenCalledOnceWith(jasmine.any(Blob), jasmine.stringMatching(/ compañero 2\.pdf$/));
     });
 
     it('la hoja de un compañero usa los modificadores de la API y «—» sin valor (no -5 a un constructo)', async () => {
@@ -373,6 +373,21 @@ describe('FichaPersonajeService', () => {
         const textos = form.getFields().map((campo) => (campo as { getText?: () => string | undefined; }).getText?.() ?? '').join('\n');
         expect(textos).toContain('-4');
         expect(textos).not.toContain('−');
+    });
+
+    it('las cuatro hojas se descargan igual: PDF, con su nombre y los signos que la fuente no tiene ya cambiados', async () => {
+        const pdf = await PDFDocument.create();
+        const campo = pdf.getForm().createTextField('notas');
+        spyOn(campo, 'getText').and.returnValue('−4');
+        const escribir = spyOn(campo, 'setText');
+        spyOn(pdf.getForm(), 'getFields').and.returnValue([campo]);
+
+        await (service as any).guardarPdf(pdf, 'Brann.pdf');
+
+        expect(escribir).toHaveBeenCalledWith('-4');
+        const [blob, nombre] = saveAsSpy.calls.mostRecent().args as [Blob, string];
+        expect([blob.type, nombre]).toEqual(['application/pdf', 'Brann.pdf']);
+        expect(blob.size).toBeGreaterThan(0);
     });
 
     it('enseña el aviso de elementos no oficiales solo en un personaje homebrew', async () => {
