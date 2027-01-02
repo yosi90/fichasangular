@@ -81,6 +81,9 @@ export function normalizarTotal(raw: any): PersonajeTotalDto | null {
     return total;
 }
 
+/** Las partes de una cifra que llegan sueltas, sin su total. */
+export const normalizarPartes = (raw: unknown): PersonajeParteDto[] => toArray<PersonajeParteDto>(raw).map(normalizarParte);
+
 function normalizarParte(parte: any): PersonajeParteDto {
     const normalizada: PersonajeParteDto = {
         tipo: parte?.tipo,

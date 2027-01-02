@@ -703,6 +703,8 @@ export interface PersonajeAtaqueConArmaDto {
     critico: { texto: string; origenes: string[]; condicionales: CriticoEnUnCasoDto[]; } | null;
     /** Los dados que añaden sus aptitudes (API 1.104.0): no están en `dano`. Sin `condicion`, en todos los golpes. */
     danosExtra: DanoExtraDto[];
+    /** Lo que solo cuenta en un caso, sin sumar: el −4 de atacar solo con la mano torpe (API 1.134.0). */
+    condicionales?: { ataque: PersonajeParteDto[]; dano: PersonajeParteDto[]; };
 }
 
 /** El crítico que tiene un arma solo en un caso («contra dragones», «19-20/x3»). */

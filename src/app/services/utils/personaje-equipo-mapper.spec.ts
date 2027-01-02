@@ -99,6 +99,16 @@ describe('El equipo de la ficha', () => {
         expect(casosDeLaPieza(doble)).toEqual(['Contra malignos, más 2d6 (cabeza 1)']);
         expect(camposPdfEquipo({ Equipo: [doble] } as unknown as Personaje)['notas_arma1']).toContain('Más 1d6 de fuego (cabeza 1), Contra malignos, más 2d6 (cabeza 1)');
         expect(casosDeLaPieza(normalizarPiezasEquipo([daga])[0])).toEqual([]);
+
+        // Atacar solo con la mano torpe (API 1.134.0); lo que suma la propia pieza ya se dice con ella.
+        const torpe = de(ataque({ uso: 'manoTorpe', condicionales: {
+            ataque: [
+                { tipo: 'penalizador', origen: 'Mano torpe', valor: -4, condicion: 'Al atacar solo con la mano torpe', bonificador: null },
+                { tipo: 'equipo', origen: 'Azote', valor: 2, condicion: 'contra orcos', bonificador: 'Mejora' },
+            ], dano: [],
+        } }));
+        expect(casosDeLaPieza(torpe)).toEqual(['Al atacar solo con la mano torpe, ataque −4']);
+        expect(camposPdfEquipo({ Equipo: [torpe] } as unknown as Personaje)['notas_arma1']).toContain('Al atacar solo con la mano torpe, ataque −4');
     });
 
     it('la fortificación: una cifra si es la misma, dos si no, y lo que solo vale en un caso', () => {

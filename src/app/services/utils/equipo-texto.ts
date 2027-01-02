@@ -3,7 +3,7 @@ import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { CambiosArmadura, MaterialCambio, OrigenDescripcion } from 'src/app/interfaces/equipo';
 import {
     CriticoEnUnCasoDto, DanoExtraDto, FortificacionDto, IncrementoDistanciaDto, MejoraPorPoderDto, PersonajeAtaqueConArmaDto, PersonajeEquipoPiezaDto, PersonajeModificadorEquipoDto,
-    PersonajeTotalDto, ProteccionDeCriticosDto,
+    PersonajeParteDto, PersonajeTotalDto, ProteccionDeCriticosDto,
 } from 'src/app/interfaces/personajes-api';
 import { mayusculaInicial } from 'src/app/services/utils/formato-registros';
 import { nombreConEspecialidad } from 'src/app/services/utils/habilidad-extra-visible';
@@ -336,9 +336,16 @@ function sinRepetirPorCabezas<T extends { cabeza: number | null; }>(ataques: rea
     });
 }
 
+/** «Al atacar solo con la mano torpe, ataque −4». Lo de una pieza (`equipo`) ya se dice con ella. */
+function sumasDeUnCaso(cifra: string, partes: readonly PersonajeParteDto[] = []): string[] {
+    return partes.filter((parte) => parte.tipo !== 'equipo' && !!parte.condicion).map((parte) => `${mayusculaInicial(parte.condicion)}, ${cifra} ${textoConSigno(parte.valor, '−')}`);
+}
+
 /** Lo que un arma, natural o no, solo hace en un caso, una línea cada cosa: «En un crítico, más 1d10 de fuego». */
 export function casosDeLosAtaques(ataques: readonly PersonajeAtaqueConArmaDto[]): string[] {
-    return sinRepetirPorCabezas(ataques, ({ danosExtra, critico }) => textosDeCasos(danosExtra, critico?.condicionales));
+    return sinRepetirPorCabezas(ataques, ({ danosExtra, critico, condicionales }) => [
+        ...textosDeCasos(danosExtra, critico?.condicionales), ...sumasDeUnCaso('ataque', condicionales?.ataque), ...sumasDeUnCaso('daño', condicionales?.dano),
+    ]);
 }
 
 /** Los dados que suma en todos los golpes, aparte del daño: «Más 1d6 de fuego». */

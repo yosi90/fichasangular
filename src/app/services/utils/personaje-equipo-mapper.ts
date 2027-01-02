@@ -14,7 +14,7 @@ import {
     PersonajeTipoPiezaDto,
 } from 'src/app/interfaces/personajes-api';
 import { textosNoVacios, toArray, toBoolean, toNullableText, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
-import { normalizarTotal, totalVacio } from 'src/app/services/utils/personaje-totales';
+import { normalizarPartes, normalizarTotal, totalVacio } from 'src/app/services/utils/personaje-totales';
 
 /*
  * El equipo de la ficha que da la API (`equipo`, `modificadoresEquipo`, `defensa`, `pesoEquipo` y `dinero` de
@@ -177,6 +177,7 @@ export function normalizarAtaqueConArma(raw: any): PersonajeAtaqueConArmaDto {
         dano: dano && { ...dano, texto: toText(raw.dano.texto), minimo: toNumberOrNull(raw.dano.minimo) },
         critico: leerCritico(raw?.critico),
         danosExtra: leerDanosExtra(raw?.danosExtra),
+        condicionales: { ataque: normalizarPartes(raw?.condicionales?.ataque), dano: normalizarPartes(raw?.condicionales?.dano) },
     };
 }
 
